@@ -7,12 +7,13 @@
 //   commandState(cmd, ctx)        -> { disabled, reason }   role, selection, undo stack, saved project ...
 //   defineCommandKeys(hotkeys, ctx?)  registers every command that carries keys (+ the keys other owners already handle) in a hotkey registry
 //   coverage(commands)            -> { total, withHandler, notAvailable, missing }   missing must be empty (test)
-// ctx = { app, api, t, tabs?, platform? }; api = workspace/api.js makeApi(app). Calculations load calcCommands.js on first use (it pulls the Spider engines).
-import * as QE from './quickEdit.js';
+// ctx = { app, api, t, tabs?, platform? }; api = workspace/api.js makeApi(app). Calculations load calcCommands.js on first use (it pulls the Spider engines);
+// the row edits load quickEdit.js on first use, so neither is in the first-load bundle.
 import { kitEmit } from './kitBus.js';
 import { openHelp } from '../../help/open.js';
 import { getPanels } from './panels.js';
 
+const qe = () => import('./quickEdit.js');
 const sel = (c) => c.api.selection();
 const rowsTab = (c) => ['gantt', 'data'].includes(c.app.state && c.app.state.tab);
 const needSel = (n = 1) => (c) => (sel(c).length >= n ? '' : n > 1 ? 'ws.cmd.r_select_two' : 'ws.cmd.r_select');
@@ -65,28 +66,28 @@ export const COMMANDS = [
     c.api.toast(c.t('ws.q.copied', { n: rowClip.ids.length }));
   } },
   { id: 'edit.paste', group: 'edit', keys: ['Ctrl+V', 'Shift+Insert'], rows: true, needs: 'planner', when: (c) => (rowClip.ids.length ? '' : 'ws.cmd.r_no_clip'),
-    run: (c) => { const ids = sel(c); const p = QE.duplicateActivities(c.api.project(), rowClip.ids, { role: role(c), after: ids[ids.length - 1] || null }); commit(c, p, p.ok ? p.ids : null); } },
+    run: async (c) => { const QE = await qe(), ids = sel(c); const p = QE.duplicateActivities(c.api.project(), rowClip.ids, { role: role(c), after: ids[ids.length - 1] || null }); commit(c, p, p.ok ? p.ids : null); } },
   { id: 'edit.duplicate', group: 'edit', keys: 'Ctrl+D', rows: true, needs: 'planner', when: needSel(),
-    run: (c) => { const p = QE.duplicateActivities(c.api.project(), sel(c), { role: role(c) }); commit(c, p, p.ok ? p.ids : null); } },
+    run: async (c) => { const QE = await qe(); const p = QE.duplicateActivities(c.api.project(), sel(c), { role: role(c) }); commit(c, p, p.ok ? p.ids : null); } },
   { id: 'edit.delete', group: 'edit', keys: 'Delete', rows: true, needs: 'planner', when: needSel(),
-    run: (c) => commit(c, QE.deleteActivities(c.api.project(), sel(c), { role: role(c) })) },
+    run: async (c) => { const QE = await qe(); commit(c, QE.deleteActivities(c.api.project(), sel(c), { role: role(c) })); } },
   { id: 'edit.new-after', group: 'edit', keys: 'Insert', rows: true, needs: 'planner', when: needSel(),
-    run: (c) => { const ids = sel(c); const p = QE.newAfter(c.api.project(), ids[ids.length - 1], { role: role(c) }); commit(c, p, p.ok ? [p.id] : null); } },
+    run: async (c) => { const QE = await qe(), ids = sel(c); const p = QE.newAfter(c.api.project(), ids[ids.length - 1], { role: role(c) }); commit(c, p, p.ok ? [p.id] : null); } },
   { id: 'edit.rename', group: 'edit', needs: 'planner', when: needSel(), run: (c) => kitEmit('rename', { id: sel(c)[0] }) },
   { id: 'edit.link', group: 'edit', keys: 'Ctrl+L', rows: true, needs: 'planner', when: needSel(2),
-    run: (c) => { const ids = sel(c); commit(c, QE.linkSelected(c.api.project(), c.api.cpm(), ids, { role: role(c) }), ids); } },
+    run: async (c) => { const QE = await qe(), ids = sel(c); commit(c, QE.linkSelected(c.api.project(), c.api.cpm(), ids, { role: role(c) }), ids); } },
   { id: 'edit.unlink', group: 'edit', keys: 'Ctrl+Alt+L', rows: true, needs: 'planner', when: needSel(2),
-    run: (c) => { const ids = sel(c); commit(c, QE.unlinkSelected(c.api.project(), ids, { role: role(c) }), ids); } },
+    run: async (c) => { const QE = await qe(), ids = sel(c); commit(c, QE.unlinkSelected(c.api.project(), ids, { role: role(c) }), ids); } },
   { id: 'edit.assign', group: 'edit', keys: 'Ctrl+R', rows: true, needs: 'planner', when: needSel(), run: () => kitEmit('quick', { do: 'assign' }) },
   { id: 'edit.duration', group: 'edit', needs: 'planner', when: needSel(), run: () => kitEmit('quick', { do: 'duration' }) },
   { id: 'edit.delay', group: 'edit', keys: 'Ctrl+Alt+D', rows: true, needs: 'planner', when: needSel(), run: () => kitEmit('quick', { do: 'delay' }) },
   { id: 'edit.move-up', group: 'edit', keys: 'Alt+Up', rows: true, needs: 'planner', when: needSel(),
-    run: (c) => { const id = sel(c)[0]; commit(c, QE.stepRow(c.api.project(), id, -1, { role: role(c) }), [id]); } },
+    run: async (c) => { const QE = await qe(), id = sel(c)[0]; commit(c, QE.stepRow(c.api.project(), id, -1, { role: role(c) }), [id]); } },
   { id: 'edit.move-down', group: 'edit', keys: 'Alt+Down', rows: true, needs: 'planner', when: needSel(),
-    run: (c) => { const id = sel(c)[0]; commit(c, QE.stepRow(c.api.project(), id, 1, { role: role(c) }), [id]); } },
+    run: async (c) => { const QE = await qe(), id = sel(c)[0]; commit(c, QE.stepRow(c.api.project(), id, 1, { role: role(c) }), [id]); } },
   { id: 'edit.copy-sum', group: 'edit', keys: 'Ctrl+Shift+C', rows: true, when: needSel(), run: (c) => {
-    const s = QE.selectionSum(c.api.project(), sel(c));
-    copyText(String(s.wd)); c.api.toast(c.t('ws.q.sum_copied', { n: s.n, wd: s.wd }));
+    const set = new Set(sel(c)), rows = c.api.project().activities.filter(a => set.has(a.id)), wd = rows.reduce((t, a) => t + (a.dur | 0), 0);
+    copyText(String(wd)); c.api.toast(c.t('ws.q.sum_copied', { n: rows.length, wd }));
   } },
   { id: 'edit.properties', group: 'edit', keyId: 'feature:F01', when: needSel(), run: (c) => c.api.open('F01', { id: sel(c)[0] }) },
   { id: 'edit.why', group: 'edit', keys: 'Ctrl+Shift+Y', rows: true, when: needSel(), run: (c) => { const id = sel(c)[0]; if (c.app.whyOpen) c.app.whyOpen(id, 'start'); else c.api.open('F53', { id, field: 'start' }); } },
@@ -123,19 +124,19 @@ export const COMMANDS = [
   { id: 'help.notes', group: 'help', run: () => openHelp('notes') },
   { id: 'help.api', group: 'help', run: (c) => c.api.open('F38', { section: 'schema' }) },
   // ---- Spider keys the app does not carry, each with its reason (the hotkey sheet and the palette show it)
-  { id: 'na.cut', group: 'edit', na: 'ws.cmd.na_cut' },
-  { id: 'na.phase-same', group: 'edit', na: 'ws.cmd.na_phase' },
-  { id: 'na.phase-below', group: 'edit', na: 'ws.cmd.na_phase' },
-  { id: 'na.distribute', group: 'edit', na: 'ws.cmd.na_distribute' },
-  { id: 'na.favourite-script', group: 'edit', na: 'ws.cmd.na_script' },
-  { id: 'na.exit', group: 'file', na: 'ws.cmd.na_exit' },
-  { id: 'na.all-windows', group: 'view', na: 'ws.cmd.na_windows' },
-  { id: 'na.sort', group: 'view', na: 'ws.cmd.na_sort' },
-  { id: 'na.filter-value', group: 'view', na: 'ws.cmd.na_filter_value' },
-  { id: 'na.row-order', group: 'view', na: 'ws.cmd.na_row_order' },
-  { id: 'na.hide-selected', group: 'view', na: 'ws.cmd.na_hide' },
-  { id: 'na.invert-filter', group: 'view', na: 'ws.cmd.na_invert' },
-  { id: 'na.autofit-col', group: 'view', na: 'ws.cmd.na_autofit_col' },
+  { id: 'na.cut', group: 'edit', na: 'ws.cmd.why_cut' },
+  { id: 'na.phase-same', group: 'edit', na: 'ws.cmd.why_phase' },
+  { id: 'na.phase-below', group: 'edit', na: 'ws.cmd.why_phase' },
+  { id: 'na.distribute', group: 'edit', na: 'ws.cmd.why_distribute' },
+  { id: 'na.favourite-script', group: 'edit', na: 'ws.cmd.why_script' },
+  { id: 'na.exit', group: 'file', na: 'ws.cmd.why_exit' },
+  { id: 'na.all-windows', group: 'view', na: 'ws.cmd.why_windows' },
+  { id: 'na.sort', group: 'view', na: 'ws.cmd.why_sort' },
+  { id: 'na.filter-value', group: 'view', na: 'ws.cmd.why_filter_value' },
+  { id: 'na.row-order', group: 'view', na: 'ws.cmd.why_row_order' },
+  { id: 'na.hide-selected', group: 'view', na: 'ws.cmd.why_hide' },
+  { id: 'na.invert-filter', group: 'view', na: 'ws.cmd.why_invert' },
+  { id: 'na.autofit-col', group: 'view', na: 'ws.cmd.why_autofit_col' },
 ];
 
 export const commandName = (id) => 'ws.cmd.' + id.replace(/[.-]/g, '_');

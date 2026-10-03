@@ -32,9 +32,9 @@ function finish(it, ctx) {
   const out = { ...it };
   out.group = GROUP_ORDER.includes(it.group) ? it.group : 'other';
   const t = ctx.t || ((k) => k);
-  if (it.needs && (ROLE_RANK[ctx.role || 'planner'] || 0) < (ROLE_RANK[it.needs] || 0)) { out.disabled = true; out.reason = it.reason || t('ws.ctx.r_viewer'); }
+  if (it.needs && (ROLE_RANK[ctx.role || 'planner'] || 0) < (ROLE_RANK[it.needs] || 0)) { out.disabled = true; out.reason = it.reason || t('ws.cmd.r_viewer'); }
   if (it.disabled && typeof it.disabled === 'string') { out.reason = out.reason || it.disabled; out.disabled = true; }
-  if (out.disabled && !out.reason) out.reason = t('ws.ctx.r_unavailable');
+  if (out.disabled && !out.reason) out.reason = t('ws.cmd.r_unavailable');
   out.disabled = !!out.disabled;
   if (it.hotkey && ctx.hotkeys) {
     const k = ctx.hotkeys.keyOf(it.hotkey);

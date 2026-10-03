@@ -38,7 +38,7 @@ export const SPIDER_ROWS = [
   R(45, 'Alt+H', 'hide_selected', 'na.hide-selected'), R(46, 'Alt+C', 'cancel_filter', 'view.clear-filter'),
   R(47, 'Alt+I', 'invert_filter', 'na.invert-filter'), R(48, 'Alt+X / Alt+F4', 'exit', 'na.exit'),
   R(49, 'Alt+Shift+E / R', 'language', 'lang', { refKind: 'f50' }), R(50, 'Shift+wheel', 'hscroll', null, { refKind: 'native' }),
-  R(51, 'Enter / F2', 'edit_cell', 'gantt.edit-bar'), R(52, 'Dbl-click col. border', 'autofit_dbl', null, { refKind: 'na', na: 'ws.cmd.na_autofit_col' }),
+  R(51, 'Enter / F2', 'edit_cell', 'gantt.edit-bar'), R(52, 'Dbl-click col. border', 'autofit_dbl', null, { refKind: 'na', na: 'ws.cmd.why_autofit_col' }),
 ];
 
 // a Spider key 'F3 / Ctrl+N' -> combos [F3, Ctrl+N]; 'Alt+1...9' -> Alt+1..9; 'Ctrl+ / Ctrl-' and 'Ctrl+Shift+' name the plus key

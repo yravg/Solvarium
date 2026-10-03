@@ -10,6 +10,23 @@ const T = (k, v) => tr('ws.f22.' + k, v);
 const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
 
 export const ganttEditActions = {
+  // Row click (U06): plain = select / deselect that row, Ctrl or Cmd = add / remove it, Shift = the rows between the last selected row and this one (table order).
+  // `was` = whether the row looked selected when it was drawn (a Start / Finish cell click opens the Why? panel, which selects the row, before this click arrives).
+  gtPick(id, e, was) {
+    const cur = this.state.selection, list = cur == null ? [] : Array.isArray(cur) ? cur : [cur];
+    const ev = e || {};
+    // a plain click on a Start / Finish cell belongs to the Why? trace (F53), which has just selected the row: leave its selection alone
+    if (!ev.ctrlKey && !ev.metaKey && !ev.shiftKey && ev.target && ev.target.closest && ev.target.closest('[data-testid="gt-cell-sd"],[data-testid="gt-cell-fd"]') && ((this.state.gantt || {}).whyClick !== false)) return;
+    let next;
+    if (ev.ctrlKey || ev.metaKey) next = list.includes(id) ? list.filter(x => x !== id) : [...list, id];
+    else if (ev.shiftKey && list.length) {
+      const rows = [...document.querySelectorAll('[data-testid^="gt-row-"][data-aid]')].map(el => el.getAttribute('data-aid'));
+      const a = rows.indexOf(list[list.length - 1]), b = rows.indexOf(id);
+      next = a < 0 || b < 0 ? [...list, id] : [...new Set([...list, ...rows.slice(Math.min(a, b), Math.max(a, b) + 1)])];
+    } else if (list.length > 1 && list.includes(id)) next = [id];
+    else next = (was != null ? was : list.length === 1 && list[0] === id) ? [] : [id];
+    this.setState({ selection: next.length === 0 ? null : next.length === 1 ? next[0] : next });
+  },
   gtIsViewer() { return getRole() === 'viewer' || this.state.role === 'viewer'; },
 
   gtEditApi({ p, cpm, dd, ppd, fvs, gs }) {
@@ -27,6 +44,7 @@ export const ganttEditActions = {
     };
     const api = {
       role, ppd,
+      ctxState: () => ({ app: this, api: this.wsApi(), t: tr }), // the shared context-menu contributions of workspace/kit read the app through this
       canEdit: (id, o) => canEditBar(byId.get(id), role, o),
       /** bar drag: what the tooltip says while moving ("NET 29-Jul-24 (+3 wd)") */
       previewMove: (id, dxDays) => {
@@ -118,7 +136,7 @@ export const ganttEditActions = {
         this._gtClip = line;
         this.toastUndo(T('copied', { id }), 3000);
       },
-      select: (id) => this.setState(s => ({ selection: s.selection === id ? s.selection : id })),
+      select: (id) => this.setState(s => ({ selection: s.selection === id || (Array.isArray(s.selection) && s.selection.includes(id)) ? s.selection : id })), // a right click inside a multi-selection keeps it
       linkTypeFor,
       enabled: gs.chartEdit !== false,
       selectedId: (() => { const s = this.state.selection; return Array.isArray(s) ? s[0] : s || null; })(),

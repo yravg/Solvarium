@@ -11,6 +11,8 @@
 //   tooltip           hover or keyboard focus on a bar: styled popover with the configured fields and the driving predecessor
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { buildContextMenu } from '../workspace/logic/contextMenu.js';
+import { getHotkeys, detectPlatform } from '../workspace/logic/hotkeys.js';
 
 const T = (k, v) => tr('ws.f22.' + k, v);
 const mono = "'IBM Plex Mono',monospace";
@@ -300,6 +302,7 @@ export default function GanttInteract({ v, host, onColumns }) {
   // ------------------------------------------------------------------ context menu: items and what each one does
   const run = (item, m) => {
     patch({ menu: null });
+    if (item.kitRun) { item.kitRun(); return; } // an entry contributed through api.contextMenu (workspace/kit)
     const id = m.id;
     const fail = (r) => { if (r && !r.ok) say(r.text); else if (r && r.committed) say(r.label, 'ok'); };
     switch (item.id) {
@@ -335,9 +338,16 @@ export default function GanttInteract({ v, host, onColumns }) {
     }
   };
 
+  // U06: rows and bars also carry the shared entries (api.contextMenu contributions, same four groups and key hints as every table), then What is this?
+  const kitItems = (m) => {
+    if ((m.kind !== 'row' && m.kind !== 'bar') || !ed.ctxState) return [];
+    const st = ed.ctxState(), built = buildContextMenu('gantt:' + m.kind, { role: ed.role, t: tr, hotkeys: getHotkeys(), platform: detectPlatform(), state: st, host: 'gantt', aid: m.id });
+    const mapped = built.items.map(it => (it.sep ? { sep: true } : { id: it.key, label: it.label, hotkey: it.hint || undefined, disabled: it.disabled ? 'kit' : undefined, reason: it.reason, kitRun: it.run }));
+    return [{ sep: true }, ...mapped, { sep: true }, { id: 'kit-what', label: tr('ws.kit.what_is'), kitRun: () => st.api.tip.whatIsThis('gantt') }];
+  };
   const itemsFor = (m) => {
     const raw = ed.menuFor(m.kind, { id: m.id, columnKey: m.col, hideable: m.hideable });
-    return raw.map(it => {
+    return [...raw, ...kitItems(m)].map(it => {
       if (it.id !== 'removeLinks') return it;
       const L = ed.linksOf(m.id);
       const sub = [...L.preds.map(l => ({ id: 'rm:' + l.from + '>' + l.to, label: T('rm_pred', { id: l.from, type: l.type }) })), ...L.succs.map(l => ({ id: 'rm:' + l.from + '>' + l.to, label: T('rm_succ', { id: l.to, type: l.type }) }))];
@@ -351,7 +361,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     const off = !!it.disabled;
     return (
       <div key={it.id} className={'mi' + (off ? ' off' : '') + (it.danger ? ' danger' : '')} role="menuitem" aria-disabled={off || undefined} data-testid={'gt-menu-' + it.id}
-        title={off ? T('reason_' + it.disabled) : undefined}
+        title={off ? (it.reason || T('reason_' + it.disabled)) : undefined}
         onClick={(e) => { e.stopPropagation(); if (off || (it.sub && it.sub.length)) return; run(it, m); }}>
         <span>{label(it)}</span>
         {it.hotkey ? <span className="hk">{it.hotkey}</span> : null}

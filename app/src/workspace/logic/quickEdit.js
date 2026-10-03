@@ -194,6 +194,7 @@ export function moveRow(project, id, target, o = {}) {
     wbs = target.wbs || null;
     for (let i = acts.length - 1; i >= 0; i--) if ((acts[i].wbs || null) === wbs) { at = i + 1; break; }
   }
+  if (o.keepWbs) wbs = a.wbs || null;   // Shift: re-order only, the row keeps its phase
   const { wbs: old, ...rest } = a; void old;
   const moved = wbs ? { ...rest, wbs } : rest;
   acts.splice(at, 0, moved);

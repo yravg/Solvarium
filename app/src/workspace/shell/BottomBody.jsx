@@ -54,7 +54,7 @@ function Problems({ app }) {
           <span className="sev">{r.sev === 'error' ? tr('ws.bp.sev_error') : tr('ws.bp.sev_warn')}</span>
           <button type="button" className="ttl" onClick={() => jump(app, r)} title={tr('ws.bp.jump')}>{r.title}{r.count > 1 && r.source === 'dcma' ? ' (' + r.count + ')' : ''}</button>
           <span className="msg">{r.message}</span>
-          <span className="ids">{r.ids.slice(0, 8).map(id => <button type="button" className="aid" key={id} onClick={() => { api.select([id]); api.goTab('gantt'); }}>{id}</button>)}{r.ids.length > 8 ? <span className="more">+{r.ids.length - 8}</span> : null}</span>
+          <span className="ids">{r.ids.slice(0, 8).map(id => <button type="button" className="aid" key={id} data-ctx="table:row" data-aid={id} onClick={() => { api.select([id]); api.goTab('gantt'); }}>{id}</button>)}{r.ids.length > 8 ? <span className="more">+{r.ids.length - 8}</span> : null}</span>
         </div>
       ))}
     </div>
