@@ -257,6 +257,13 @@ export default function GanttInteract({ v, host, onColumns }) {
       if (e.key === 'Delete') { e.preventDefault(); const r = ed.commitDelete(id); if (!r.ok) say(r.text); return; }
       if (e.key === 'Insert') { e.preventDefault(); const r = ed.commitNewAfter(id); if (!r.ok) say(r.text); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); ed.copyRow(id); }
+      // the keys the menus show: Ctrl+X cut, Ctrl+V paste after the focused bar, Ctrl+D fill (the duration of the row above)
+      else if ((e.ctrlKey || e.metaKey) && 'xvd'.includes(e.key.toLowerCase())) {
+        e.preventDefault();
+        const k = e.key.toLowerCase(), order = [...el.querySelectorAll('[data-testid^="gt-row-"][data-aid]')].map(n => n.dataset.aid);
+        const r = k === 'x' ? ed.commitCut(id) : k === 'v' ? ed.commitPaste(id) : ed.commitFill(id, 'dur', 'row', order);
+        if (!r.ok) say(r.text); else if (r.label) say(r.label, 'ok');
+      }
     };
 
     // F53: a click on a Start or Finish cell opens the "Why?" trace of that date (gantt.whyClick)
