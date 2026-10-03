@@ -170,6 +170,8 @@ function builtins() {
     mk({ id: 'edit-cell', group: 'edit', keys: ['Enter'], run: editCell, enabled: both(needEdit, (app) => (O.selIds(app).length === 1 ? null : tr('ws.cmd.reason_one'))), plainOnly: true }),
     mk({ id: 'copy-total', group: 'edit', keys: ['Ctrl+Shift+C'], run: copyTotal, enabled: needSel, plainOnly: true }),
     mk({ id: 'context-menu', group: 'edit', keys: ['Shift+F10'], run: (app) => { const fn = getQuick().hooks.rowMenuAt; if (fn) fn(app); }, enabled: needProject }),
+    mk({ id: 'row-up', group: 'edit', keys: ['Ctrl+Shift+Up'], run: (app) => O.moveRowsBy(app, -1), enabled: both(needEdit, needSel), plainOnly: true }),
+    mk({ id: 'row-down', group: 'edit', keys: ['Ctrl+Shift+Down'], run: (app) => O.moveRowsBy(app, 1), enabled: both(needEdit, needSel), plainOnly: true }),
     mk({ id: 'link-selected', group: 'edit', keys: ['Ctrl+L'], run: O.linkRows, enabled: both(needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
     mk({ id: 'unlink-selected', group: 'edit', keys: ['Ctrl+Shift+L'], run: O.unlinkRows, enabled: both(needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
     // Calculate

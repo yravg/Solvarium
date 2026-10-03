@@ -3,6 +3,7 @@
 import { tr } from '../../i18n/index.js';
 import { getRole, canEdit } from '../../projects/role.js';
 import * as S from './selectionOps.js';
+import { stepRows } from './dnd.js';
 
 export const canEditNow = (app) => canEdit(getRole()) && (app.wsRole ? app.wsRole() : 'planner') !== 'viewer';
 export const cannotEditReason = () => tr('ws.cmd.reason_viewer');
@@ -93,6 +94,8 @@ export function deleteRows(app) {
   if (!ids.length) { app.toastUndo(tr('ws.op.note_none')); return false; }
   return runOp(app, tr('ws.op.delete', { n: ids.length }), p => S.removeSelected(p, ids)).ok;
 }
+// The keyboard alternative of a row drag: the selected rows one row up (-1) or down (+1).
+export function moveRowsBy(app, dir) { const ids = selIds(app); return runOp(app, tr('ws.dnd.move_label'), p => stepRows(p, ids, dir), { keep: ids }).ok; }
 export function linkRows(app) { const ids = orderedSel(app); return runOp(app, tr('ws.op.link'), p => S.linkSelected(p, ids), { keep: ids }).ok; }
 export function unlinkRows(app) { const ids = selIds(app); return runOp(app, tr('ws.op.unlink'), p => S.unlinkSelected(p, ids), { keep: ids }).ok; }
 export function durationRows(app, dur) { const ids = selIds(app); return runOp(app, tr('ws.op.duration'), p => S.setDuration(p, ids, dur), { keep: ids }).ok; }

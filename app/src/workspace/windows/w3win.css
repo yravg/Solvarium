@@ -78,3 +78,13 @@
 .u08-row .dl { position: absolute; top: 4px; font: 700 9.5px var(--font-mono); color: var(--accent-ink); white-space: nowrap; }
 .u08-row.mv .nm { font-weight: 700; }
 .u08-axis { display: flex; justify-content: space-between; padding: 4px 2px 0; }
+
+/* drag and drop (U07) */
+.u07-zone { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px; text-align: center; border: 2px dashed var(--line-2); border-radius: 12px; background: #FFFDF6; }
+.u07-zone.on { border-color: var(--accent); background: var(--accent-soft); }
+.u07-zone.off { opacity: .6; }
+.u07-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); font: 700 12px var(--font-mono); cursor: grab; color: var(--text); }
+.u07-chip i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.u07-chip small { color: var(--muted); font-weight: 500; }
+.u07-chip:disabled { cursor: not-allowed; opacity: .5; }
+.u07-card { display: flex; flex-direction: column; gap: 6px; }

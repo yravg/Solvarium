@@ -27,6 +27,7 @@ import QuickStrip from './QuickStrip.jsx';
 import Extras from './Extras.jsx';
 import HelpCard from './HelpCard.jsx';
 import DocTabs from './DocTabs.jsx';
+import DndLayer from './DndLayer.jsx';
 import useDiscover from './useDiscover.js';
 
 const platform = K.detectPlatform();
@@ -208,6 +209,7 @@ export default function QuickAccess({ app, v }) {
       {qs.open === 'find' ? <FindBar app={app} matches={matches} onClose={onClose} /> : null}
       {qs.menu ? <ContextMenu menu={qs.menu} /> : null}
       {showMini ? <MiniToolbar app={app} ids={ids} /> : null}
+      <DndLayer app={app} />
       <Extras app={app} v={v} />
     </>
   );

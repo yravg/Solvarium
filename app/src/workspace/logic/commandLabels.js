@@ -36,6 +36,8 @@ export const CMD_LABELS = {
   'edit-cell': ['Edit the selected activity (Data tab)', 'Edit aktivitas terpilih (tab Data)'],
   'copy-total': ['Copy total of selected rows', 'Salin total baris terpilih'],
   'context-menu': ['Context menu', 'Menu konteks'],
+  'row-up': ['Move selected rows up', 'Pindahkan baris terpilih ke atas'],
+  'row-down': ['Move selected rows down', 'Pindahkan baris terpilih ke bawah'],
   'link-selected': ['Link selected', 'Hubungkan yang dipilih'],
   'unlink-selected': ['Unlink selected', 'Putuskan yang dipilih'],
   'cpm': ['Calculate CPM', 'Hitung CPM'],
