@@ -94,13 +94,24 @@ export function Pricing({ provider = billing(), onBilling, legal = [], onLegal, 
 }
 
 export function Billing({ provider = billing() }) {
-  const [sub, refresh] = useSubscription(provider);
+  const [localSub, refresh] = useSubscription(provider);
+  const [hosted, setHosted] = useState(null); // signed in to an organisation: the server's billing summary replaces the local sandbox
+  const [server, setServer] = useState(null);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { let off = false; openHostedBilling().then(async h => { const sm = h && await h.summary(); if (!off && sm) { setHosted(h); setServer(sm); } }).catch(() => {}); return () => { off = true; }; }, []);
+  const ss = server && server.subscription;
+  const sub = server ? (ss && server.tier !== 'free' ? { tier: server.tier, status: 'active', renewsAt: ss.renews_at, cancelAtPeriodEnd: !!ss.cancel_at_period_end, provider: server.provider, currency: server.currency } : null) : localSub;
   const tier = tierOf(sub);
-  const invoices = provider.invoices();
+  const invoices = server ? server.invoices.map(i => ({ id: i.id, amountCents: i.amount_cents, currency: i.currency, issuedAt: i.issued_at, provider: (server.invoiceProviders || {})[i.id] })) : provider.invoices();
   const act = (fn) => async () => { await fn(); refresh(); };
+  const change = (what) => async () => {
+    const r = await hosted[what]();
+    if (r.ok) { setServer(r.summary); setMsg(''); } else setMsg(r.error === 'resume_not_supported' ? tr('billing.resume_new_checkout') : tr('billing.hosted_error', { error: r.error }));
+  };
   return (
     <div data-testid="billing" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <SandboxNote />
+      {hosted && sub && sub.provider !== 'sandbox' ? null : <SandboxNote />}
+      {msg ? <div className="card" data-testid="billing-msg" style={{ fontSize: 12.5 }}>{msg}</div> : null}
       <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flexGrow: 1 }}>
           <b data-testid="billing-plan">{tr('billing.plan_' + tier)}</b>
@@ -108,8 +119,8 @@ export function Billing({ provider = billing() }) {
             : sub.cancelAtPeriodEnd ? tr('billing.ends_on', { date: day(sub.renewsAt) }) : tr('billing.renews_on', { date: day(sub.renewsAt) })}</span>
         </div>
         {tier === 'pro' ? (sub.cancelAtPeriodEnd
-          ? <button className="btn sm" type="button" data-testid="billing-resume" onClick={act(() => provider.resume())}>{tr('billing.resume')}</button>
-          : <button className="btn ghost sm" type="button" data-testid="billing-cancel" onClick={act(() => provider.cancel())}>{tr('billing.cancel_period_end')}</button>) : null}
+          ? <button className="btn sm" type="button" data-testid="billing-resume" onClick={hosted ? change('resume') : act(() => provider.resume())}>{tr('billing.resume')}</button>
+          : <button className="btn ghost sm" type="button" data-testid="billing-cancel" onClick={hosted ? change('cancel') : act(() => provider.cancel())}>{tr('billing.cancel_period_end')}</button>) : null}
       </div>
       {tier === 'pro' && sub.cancelAtPeriodEnd ? <span className="cap">{tr('billing.cancel_effect')}</span> : null}
       {sub && sub.provider ? <span className="cap mono" data-testid="billing-provider">{tr('billing.via', { provider: sub.provider, currency: sub.currency || 'USD' })}</span> : null}
