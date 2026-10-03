@@ -8,7 +8,9 @@ import { A20, a20Project, scenOf, variantProject, evaluate, threeVersions, setDu
 import { MODELS, SPIDER_K, cdf, quantile, targetAt, probAt, wdToMoment, momentText, compareModels, A20_REFERENCE } from '../src/workspace/logic/riskCurves.js';
 
 import * as M from '../src/workspace/logic/mcSetup.js';
-import { scenarioVersionPlan, bindVersion, generateFromFactors } from '../src/workspace/logic/riskVersions.js';
+import { scenarioVersionPlan, bindVersion, generateFromFactors, generateFromBooks, bookPreview, syncVersionsPlan, syncVersions, goalSummary } from '../src/workspace/logic/riskVersions.js';
+import * as NB from '../src/workspace/logic/normBooks.js';
+import * as RM from '../src/workspace/logic/resModel.js';
 import { nodeWorkers } from './mc-lib.mjs';
 import { targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
 
@@ -367,6 +369,56 @@ await t('F60 Risk menu: six entries routed to the existing windows, two hotkeys'
   eq(f60.hotkeys, ['Ctrl+,', 'Ctrl+R'], 'F60 descriptor registers both hotkeys');
   eq([riskKeyAction({ ctrlKey: true, key: ',' }), riskKeyAction({ ctrlKey: true, key: 'r' }), riskKeyAction({ metaKey: true, key: 'R' }), riskKeyAction({ ctrlKey: true, code: 'Comma', key: ';' })], ['settings', 'analyze', 'analyze', 'settings'], 'key matching');
   eq([riskKeyAction({ key: 'r' }), riskKeyAction({ ctrlKey: true, altKey: true, key: 'r' }), riskKeyAction({ ctrlKey: true, shiftKey: true, key: 'r' }), riskKeyAction(null)], [null, null, null, null], 'no Ctrl, Alt or Shift variants do nothing');
+});
+
+// ============================================================================================================ F60 majors: books, synchronize to new versions, goal summary
+await t('F60 generate from books: multiplier on the day grid (hand computed)', () => {
+  const base = { ...A20P, ext: undefined };            // ML 4 6 7 3 2
+  const r = generateFromBooks(base, { opt: { mult: 0.5 }, pes: { mult: 2 } });
+  eq(variantProject(r.project, 'opt').activities.map(a => a.dur), [2, 3, 4, 2, 1], 'opt = round(ML x 0.5): 2, 3, 3.5 -> 4, 1.5 -> 2, 1 (never 0 for work)');
+  eq(variantProject(r.project, 'pes').activities.map(a => a.dur), [8, 12, 14, 6, 4], 'pes = ML x 2');
+  eq(r.project.activities.map(a => a.dur), [4, 6, 7, 3, 2], 'ML is untouched without an ML book');
+  eq([r.changed.opt.length, r.changed.pes.length, r.problems], [5, 5, []], 'five activities change in each version');
+  const same = generateFromBooks(base, { opt: { mult: 1 }, pes: { mult: 1 } });
+  eq([same.changed.opt, same.changed.pes], [[], []], 'x 1.00 changes nothing');
+  eq(generateFromBooks({ ...base, activities: base.activities.map(a => (a.id === 'A1' ? { ...a, status: 'Complete' } : a)) }, { opt: { mult: 0.5 }, pes: { mult: 2 } }).changed.opt.includes('A1'), false, 'a finished activity is history');
+  // with norm books: N1 960 m3 by EXC x 2; the book sets the productivity, the duration follows, then the multiplier
+  const E0 = E.buildConstruction();
+  const act = (id, dur, req) => ({ id, name: id, dur, preds: [], req, cal: 'wd5' });
+  let p = { ...E0, activities: [act('N1', 5, { EXC: 2 }), act('N2', 5, {})], ext: undefined };
+  p = RM.setAssignment(p, 'N1|r|EXC', { typeKey: 'ZEM_EX', unit: 'm3' }).project; p = RM.setVolume(p, 'N1', 960, 'm3').project;
+  const book = (code, v) => NB.newBook({ code, kind: 'productivity', rows: [{ key: 'ZEM_EX', value: v, unit: 'm3/h' }] });
+  const g = generateFromBooks(p, { opt: { book: book('OPT', 40), mult: 0.5 }, pes: { book: book('PES', 16), mult: 1.5 } });
+  eq(g.problems, [], 'books pass the gate');
+  eq([variantProject(g.project, 'opt').activities.map(a => a.dur), variantProject(g.project, 'pes').activities.map(a => a.dur)], [[1, 5], [6, 5]], 'N1: 960/(40x2) = 12 h = 2 d x 0.5 = 1; 960/(16x2) = 30 h = 4 d x 1.5 = 6; N2 has no norm and stays 5');
+  const pv = bookPreview(p, { opt: { book: book('OPT', 40), mult: 0.5 }, pes: { book: book('PES', 16), mult: 1.5 } }, 'N1');
+  eq(pv.map(x => [x.which, x.before, x.after]), [['opt', 5, 1], ['exp', 5, 5], ['pes', 5, 6]], 'A7-style preview of one activity: before -> after');
+  eq(generateFromBooks(p, { opt: { book: { ...book('X', 1), code: '' }, mult: 1 }, pes: {} }).problems.length > 0, true, 'a bad book is reported, nothing generated from it');
+  const ml = generateFromBooks(p, { exp: { book: book('ML', 32) } });
+  eq([ml.project.activities.find(a => a.id === 'N1').dur, ml.mlChanged], [2, ['N1']], 'an ML book is applied to the open version: 960/(32x2) = 15 h = 2 d');
+});
+
+await t('F60 synchronize writes new Opt / Pess versions, report and untouched scenario values', () => {
+  const src = { ...A20P, ext: undefined, dataDate: 5, activities: A20P.activities.map(a => (a.id === 'A1' ? { ...a, status: 'Complete', actStart: 0, actFinish: 3, remain: 0 } : a)) };
+  const plan = syncVersionsPlan([{ id: 1, label: 'TUT1_opt', cutoff_date: '2024-07-15' }, { id: 2, label: 'TUT1_pes', cutoff_date: '2024-07-15' }, { id: 3, label: 'Update 1', cutoff_date: '2024-07-15' }], 'TUT1');
+  eq(plan.map(x => [x.which, x.label, x.cutoff_date]), [['opt', 'TUT1_opt Update 2', '2024-07-16'], ['pes', 'TUT1_pes Update 2', '2024-07-17']], 'labels count the existing versions; each scenario takes its own free data date');
+  eq(syncVersionsPlan([], 'TUT1').map(x => x.label), ['TUT1_opt Update 1', 'TUT1_pes Update 1'], 'first time: Update 1');
+  const r = syncVersions(src, A20P);
+  eq(Object.keys(r.versions), ['opt', 'pes'], 'a new project per scenario');
+  eq(r.versions.opt.project.activities.find(a => a.id === 'A1').status, 'Complete', 'actuals copied into the opt version');
+  eq(r.versions.opt.project.activities.map(a => a.dur), [3, 4, 4, 1, 1], 'scenario durations kept in the opt version');
+  eq(r.versions.pes.project.activities.map(a => a.dur), [7, 11, 13, 5, 4], 'scenario durations kept in the pes version');
+  eq(r.versions.opt.project.dataDate, 5, 'the data date is copied');
+  eq(r.rows[0], { item: 'dataDate', what: 'dataDate', value: '5', was: '0', versions: ['opt', 'pes'] }, 'first report row: data date, copied to both');
+  ok(r.rows.some(x => x.item === 'A1' && x.versions.join() === 'opt,pes' && /status/.test(x.what)), 'A1 actuals copied to opt and pes');
+  ok(r.untouched.some(x => /A2/.test(x)) && /opt/.test(r.untouched.join()), 'untouched scenario-specific durations are listed');
+  ok(A20P.activities.every(a => a.status !== 'Complete'), 'the open project is not mutated');
+});
+
+await t('F60 goal summary: buffers between the plans (A20 hand computed)', () => {
+  const three = threeVersions(A20P), g = goalSummary(three, 'A20');
+  eq([g.optLabel, g.optWd, g.time.wd, g.range.wd, g.cost.amount, g.cost.ml, g.cost.opt], ['A20_opt', 12, 7, 16, 3600, 8800, 5200], 'works to opt 12 wd; ML-OPT 19-12 = 7 wd; PES-ML 35-19 = 16 wd; cost buffer 8800-5200');
+  eq(goalSummary({ ...three, opt: { ok: false } }, 'A20'), null, 'no summary when a version cannot be evaluated');
 });
 
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);
