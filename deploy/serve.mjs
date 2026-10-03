@@ -1,0 +1,217 @@
+#!/usr/bin/env node
+// Production server for the SchedMate web build (the container's only process).
+//
+//   node deploy/serve.mjs                      serve app/dist on 0.0.0.0:33033
+//   node deploy/serve.mjs --precompress [dir]  write .br / .gz next to the build's compressible files, then exit
+//
+// Why this and not `vite preview`: preview is a development tool. It needs vite and every devDependency installed
+// in the runtime image, sends no compression, no long cache for hashed files and no security headers. This file
+// has no npm dependency (node:http only), serves dist/ with brotli / gzip and immutable caching for /assets/*,
+// and mounts the SAME two API modules the dev and preview servers mount (app/modelsetup.mjs, app/library.mjs),
+// so what runs in production is the code that is tested in development. See docs/ops/DEPLOY.md.
+//
+// Environment (all optional):
+//   PORT / HOST                  listen address, default 33033 on 0.0.0.0
+//   SCHEDMATE_APP_DIR            where app/ lives (dist/, modelsetup.mjs, library.mjs); default ../app next to this file
+//   SCHEDMATE_DATA_DIR           where model-setup.local.json (provider keys) is kept; default <app>/ (the dev place).
+//                                The container sets /data, a volume, so keys survive a restart and are never in the image.
+//   SCHEDMATE_LIBRARY_DIR        the folder-library API (/api/library) is OFF unless this names a mounted folder
+//                                (several: separated by the OS path delimiter).
+//   SCHEDMATE_COMMIT             commit stamp for /healthz (the footer's copy is baked into the JS at build time)
+import http from 'node:http';
+import { createReadStream, existsSync, mkdirSync } from 'node:fs';
+import { readdir, stat, readFile, writeFile } from 'node:fs/promises';
+import { createGzip, brotliCompress, gzip, constants as zc } from 'node:zlib';
+import { promisify } from 'node:util';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf',
+  '.wasm': 'application/wasm', '.map': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.csv': 'text/csv; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8', '.sm': 'text/plain; charset=utf-8', '.xer': 'text/plain; charset=utf-8',
+};
+// Worth compressing (text-like). Images and fonts such as woff2 are already compressed.
+const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.wasm', '.map', '.txt', '.md', '.csv', '.xml', '.sm', '.xer', '.ttf', '.otf']);
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
+};
+
+export function acceptedEncodings(header = '') {
+  const out = new Set();
+  for (const part of String(header).split(',')) {
+    const [name, ...params] = part.trim().toLowerCase().split(';');
+    const q = params.map(p => p.trim()).find(p => p.startsWith('q='));
+    if (name && !(q && Number(q.slice(2)) === 0)) out.add(name.trim());
+  }
+  return out;
+}
+
+/** Hashed build output (/assets/<name>-<hash>.js) never changes under the same name: cache it for a year. Everything else revalidates. */
+export function cacheControlFor(pathname) {
+  return pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
+}
+
+/** Absolute file inside root for a URL path, or null (traversal, NUL bytes, bad escapes). */
+export function safeJoin(root, pathname) {
+  let p;
+  try { p = decodeURIComponent(pathname); } catch { return null; }
+  if (p.includes('\0')) return null;
+  const full = path.resolve(root, '.' + path.posix.normalize('/' + p));
+  return full === root || full.startsWith(root + path.sep) ? full : null;
+}
+
+async function statFile(f) {
+  try { const s = await stat(f); return s.isFile() ? s : null; } catch { return null; }
+}
+
+/** Captures the connect-style handler a Vite plugin registers on a preview server, so the plugin file is reused unchanged. */
+function middlewareOf(plugin) {
+  let handler = null;
+  plugin.configurePreviewServer({ middlewares: { use(fn) { handler = fn; } } });
+  return handler;
+}
+
+export async function createApp(opts = {}) {
+  const appDir = path.resolve(opts.appDir || process.env.SCHEDMATE_APP_DIR || path.join(HERE, '..', 'app'));
+  const root = path.resolve(opts.dist || path.join(appDir, 'dist'));
+  const dataDir = opts.dataDir || process.env.SCHEDMATE_DATA_DIR || '';
+  const libraryDir = opts.libraryDir ?? process.env.SCHEDMATE_LIBRARY_DIR ?? '';
+  if (!existsSync(path.join(root, 'index.html'))) throw new Error('no build at ' + root + ' (run npm run build in app/)');
+
+  const imp = (f) => import(pathToFileURL(path.join(appDir, f)).href);
+  const { modelSetupMiddleware } = await imp('modelsetup.mjs');
+  if (dataDir) mkdirSync(dataDir, { recursive: true });
+  const modelFile = dataDir ? path.join(dataDir, 'model-setup.local.json') : undefined;
+  const modelApi = modelSetupMiddleware(modelFile);
+
+  // The folder library lists server-side files. It is only mounted when a folder was handed over explicitly.
+  let libraryApi = null;
+  if (libraryDir) {
+    process.env.SCHEDMATE_LIBRARY_DIR = libraryDir;
+    libraryApi = middlewareOf((await imp('library.mjs')).folderLibrary);
+  }
+
+  const { buildInfo } = await imp('buildinfo.mjs');
+  const info = buildInfo();
+
+  const sendJson = (res, code, j) => {
+    res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
+    res.end(JSON.stringify(j));
+  };
+
+  async function serveStatic(req, res, pathname) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+    let file = safeJoin(root, pathname);
+    if (!file) { res.writeHead(400); return res.end('bad path'); }
+    let st = await statFile(file);
+    if (!st && pathname.endsWith('/')) { file = path.join(file, 'index.html'); st = await statFile(file); }
+    let urlPath = pathname;
+    if (!st) {
+      // The app is one page without a router; an extension-less miss is the page itself, a file-looking miss is a 404.
+      if (path.extname(pathname)) { res.writeHead(404, { 'Content-Type': 'text/plain', ...SECURITY_HEADERS }); return res.end('not found'); }
+      file = path.join(root, 'index.html'); st = await statFile(file); urlPath = '/index.html';
+    }
+    const ext = path.extname(file).toLowerCase();
+    const type = MIME[ext] || 'application/octet-stream';
+    const headers = { 'Content-Type': type, 'Cache-Control': cacheControlFor(urlPath), ...SECURITY_HEADERS };
+    let src = file, size = st.size, mtime = st.mtimeMs, enc = '', stream = false;
+    if (COMPRESSIBLE.has(ext) && st.size > 256) {
+      headers.Vary = 'Accept-Encoding';
+      const accept = acceptedEncodings(req.headers['accept-encoding']);
+      for (const [name, suffix] of [['br', '.br'], ['gzip', '.gz']]) {
+        if (!enc && accept.has(name)) {
+          const pre = await statFile(file + suffix);
+          if (pre && pre.size < st.size) { src = file + suffix; size = pre.size; mtime = pre.mtimeMs; enc = name; }
+        }
+      }
+      if (!enc && accept.has('gzip')) { enc = 'gzip'; stream = true; } // not precompressed (uploads, a build served without --precompress)
+    }
+    if (enc) headers['Content-Encoding'] = enc;
+    headers.ETag = `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}${enc ? '-' + enc : ''}"`;
+    headers['Last-Modified'] = new Date(mtime).toUTCString();
+    const inm = req.headers['if-none-match'];
+    if (inm && inm.split(',').map(s => s.trim()).includes(headers.ETag)) { res.writeHead(304, headers); return res.end(); }
+    if (!stream) headers['Content-Length'] = size;
+    res.writeHead(200, headers);
+    if (req.method === 'HEAD') return res.end();
+    const rs = createReadStream(src);
+    rs.on('error', () => res.destroy());
+    (stream ? rs.pipe(createGzip({ level: 5 })) : rs).pipe(res);
+  }
+
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://local');
+    const pathname = url.pathname;
+    const fail = (e) => { console.error('request failed:', req.method, pathname, e && e.message); if (!res.headersSent) sendJson(res, 500, { error: 'server error' }); else res.destroy(); };
+    try {
+      if (pathname === '/healthz') return sendJson(res, 200, { ok: true, version: info.version, commit: info.commit });
+      if (pathname.startsWith('/api/library')) {
+        if (!libraryApi) return sendJson(res, 404, { error: 'folder library is off on this server' });
+        return libraryApi(req, res, () => sendJson(res, 404, { error: 'not found' }));
+      }
+      if (pathname.startsWith('/api/')) {
+        return Promise.resolve(modelApi(req, res, () => sendJson(res, 404, { error: 'not found' }))).catch(fail);
+      }
+      serveStatic(req, res, pathname).catch(fail);
+    } catch (e) { fail(e); }
+  });
+  server.keepAliveTimeout = 65_000;
+  server.info = { root, appDir, dataDir, libraryOn: !!libraryApi, ...info };
+  return server;
+}
+
+/** Write <file>.br and <file>.gz for the build's text files (build stage of the Dockerfile; run once on the finished dist/). */
+export async function precompress(dir, { only = (rel) => rel === 'index.html' || rel.startsWith('assets/') || !rel.includes('/') } = {}) {
+  const br = promisify(brotliCompress), gz = promisify(gzip);
+  let files = 0, saved = 0;
+  async function walk(d) {
+    for (const e of await readdir(d, { withFileTypes: true })) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) { await walk(full); continue; }
+      const rel = path.relative(dir, full).split(path.sep).join('/');
+      if (!COMPRESSIBLE.has(path.extname(e.name).toLowerCase()) || /\.(br|gz)$/.test(e.name) || !only(rel)) continue;
+      const buf = await readFile(full);
+      if (buf.length <= 256) continue;
+      const [b, g] = await Promise.all([
+        br(buf, { params: { [zc.BROTLI_PARAM_QUALITY]: 11, [zc.BROTLI_PARAM_SIZE_HINT]: buf.length } }),
+        gz(buf, { level: 9 }),
+      ]);
+      await Promise.all([writeFile(full + '.br', b), writeFile(full + '.gz', g)]);
+      files++; saved += buf.length - b.length;
+    }
+  }
+  await walk(dir);
+  return { files, saved };
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  if (args[0] === '--precompress') {
+    const dir = path.resolve(args[1] || path.join(process.env.SCHEDMATE_APP_DIR || path.join(HERE, '..', 'app'), 'dist'));
+    const r = await precompress(dir);
+    console.log(`precompressed ${r.files} files in ${dir} (brotli saves ${(r.saved / 1024).toFixed(0)} KB)`);
+    return;
+  }
+  process.umask(0o077); // the keys file (model-setup.local.json) is created readable by this user only
+  const port = Number(process.env.PORT || 33033), host = process.env.HOST || '0.0.0.0';
+  const server = await createApp();
+  const i = server.info;
+  server.listen(port, host, () => {
+    console.log(`SchedMate ${i.version} (${i.commit}) on http://${host}:${port}  dist=${i.root}  data=${i.dataDir || '(app dir)'}  library=${i.libraryOn ? process.env.SCHEDMATE_LIBRARY_DIR : 'off'}`);
+  });
+  const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => { console.error(e.message); process.exit(1); });
+}
