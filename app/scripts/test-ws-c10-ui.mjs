@@ -350,6 +350,80 @@ if (want('F29')) {
   await shot('F29');
 }
 
+if (want('F37')) {
+  console.log('F37 Plans, limits and editions');
+  await openWin('F37');
+  // the local build: the Free rules are shown, but nothing is enforced and no banner claims a project is read-only
+  ok((await text('f37-enforced')).toLowerCase().includes('not enforced'), 'the local build says its limits are not enforced');
+  ok(!(await pg.$(T('f37-ro-banner'))), 'no read-only banner while nothing is enforced');
+  // a Free account with three projects, the way the store reports it when it enforces F46
+  await pg.evaluate(() => {
+    const row = (id, code, name, n) => ({ id, code, name, kind: 'my', archived_at: null, cutoffs: [{ id: id * 10, cutoff_date: '2026-09-01', activity_count: n }] });
+    const app = window.__wsApp;
+    app.projApi.planStatus = () => ({ plan: { tier: 'free', activeLimit: 2, archivesPerWeek: 2 }, tz: null, used: 3, limit: 2, free: 0, readOnlyIds: [3], pendingIds: [], enforced: true });
+    app.projApi.audit = () => [{ at: '2026-10-01T14:12:41Z', user: 'SM', action: 'save', subject: 'MP-98', result: 'refuse', message: 'FinMat is read-only' }, { at: '2026-10-01T14:13:00Z', user: 'SM', action: 'import', subject: 'X', result: 'allow', message: 'slot 1 of 2' }, { at: '2026-10-01T14:14:03Z', user: 'SM', action: 'import', subject: 'Y', result: 'refuse', message: 'Free plan: 2 active projects.' }];
+    app.setState({ projRows: [row(1, 'DEMO-RIV', 'Riverside Depot', 30), row(2, 'CF-S1', 'House A', 31), row(3, 'MP-98', 'FinMat', 98)] });
+  });
+  await pg.click(T('tab-downgrade')); await pg.click(T('tab-plans'));
+  ok((await text('f37-price-free')) === '0 USD' && (await text('f37-price-pro')) === '29 USD / month', 'Free is 0 USD, Pro 29 USD / month');
+  ok((await text('f37-plan-pro')).toLowerCase().includes('draft price'), 'the Pro price is marked as a draft');
+  ok((await text('f37-price-team')).toLowerCase() === 'not available' && (await text('f37-plan-team')).toLowerCase().includes('not buyable'), 'Team is not available and not buyable');
+  ok((await text('f37-plan-academic')).toLowerCase().includes('not built') && (await text('f37-plan-academic')).includes('200'), 'Academic is a reference card: 200 activities, not built');
+  ok((await text('f37-plan-free')).toLowerCase().includes('current'), 'Free is the current plan');
+  const cap = (await text('f37-cap-free')).toLowerCase();
+  ok(cap.includes('2 of 2 active projects') && cap.includes('unit: projects') && cap.includes('1 blocked'), 'cap statement: 2 of 2 active projects, unit projects, 1 blocked');
+  ok((await text('f37-dec-free_counts_projects')).includes('decided') && (await text('f37-dec-cap_40_or_200')).includes('pending'), 'owner decision record: one decided, the cap question pending');
+  const banner = await text('f37-ro-banner');
+  ok(banner.includes('plan limit reached') && banner.includes('FinMat') && banner.includes('Nothing was deleted'), 'the banner names the read-only project and says nothing was deleted');
+  ok((await text('f37-proj-1')).includes('active 1 of 2') && (await text('f37-proj-2')).includes('active 2 of 2'), 'projects 1 and 2 hold the slots');
+  ok((await text('f37-proj-3')).includes('read-only: limit') && (await text('f37-proj-3')).includes('98'), 'FinMat (98 activities) is read-only: limit');
+  ok((await pg.$$(T('f37-proj-table') + ' tbody tr')).length === 3, 'one row per project');
+  // downgrade preview: 3 active -> 2 stay, 1 read-only; padded to 5 -> 3 read-only; 1 -> none
+  await pg.click(T('tab-downgrade'));
+  ok((await num('f37-k-stay')) === 2 && (await num('f37-k-ro')) === 1 && (await num('f37-k-del')) === 0, 'downgrade with 3 projects: 2 stay, 1 read-only, 0 deleted');
+  await pg.fill(T('f37-down-n'), '5');
+  ok((await num('f37-k-stay')) === 2 && (await num('f37-k-ro')) === 3 && (await num('f37-k-del')) === 0, 'with 5 projects: 2 stay, 3 read-only, still 0 deleted');
+  await pg.fill(T('f37-down-n'), '1');
+  ok((await num('f37-k-stay')) === 2 && (await num('f37-k-ro')) === 1, 'asking for 1 never shrinks the real list: still 2 stay, 1 read-only');
+  // FinMat-size what-if
+  ok((await text('f37-wi-result')).toLowerCase().includes('opens editable') && (await text('f37-wi-result')).toLowerCase().includes('no activity cap'), 'no cap: opens editable');
+  await pg.click(T('f37-wi-cap') + ' >> text=40');
+  const w40 = (await text('f37-wi-result')).toLowerCase();
+  ok(w40.includes('opens read-only') && w40.includes('58 over') && w40.includes('number 41'), 'cap 40: 98 opens read-only, 58 over, activity 41 is the first blocked');
+  await pg.click(T('f37-wi-cap') + ' >> text=200');
+  ok((await text('f37-wi-result')).toLowerCase().includes('opens editable') && (await text('f37-wi-result')).toLowerCase().includes('it fits'), 'cap 200: 98 opens editable');
+  await pg.fill(T('f37-wi-n'), '41'); await pg.click(T('f37-wi-cap') + ' >> text=40');
+  ok((await text('f37-wi-result')).toLowerCase().includes('1 over'), '41 under a cap of 40: 1 over');
+  ok((await text('f37-wi-note')).toLowerCase().includes('no activity cap is built'), 'the what-if says no activity cap is built');
+  // refusals: the real decide() on this account
+  await pg.click(T('tab-refusals'));
+  ok((await pg.$$(T('f37-code-table') + ' tbody tr')).length === 8, 'eight refusal codes');
+  ok((await text('f37-code-limit')).includes('402') && (await text('f37-code-not_found')).includes('404') && (await text('f37-code-already_archived')).includes('409'), 'status codes: 402, 404, 409');
+  await pg.click(T('f37-dry-btn'));
+  const no = await text('f37-dry-result');
+  ok(no.includes('entitlement_limit') && no.includes('HTTP 402') && no.includes('Free plan: 2 active projects. Archive one'), 'a new project at the limit: refused, entitlement_limit, HTTP 402, the real message');
+  await pg.fill(T('f37-dry-code'), 'DEMO-RIV'); await pg.click(T('f37-dry-btn'));
+  ok((await text('f37-dry-result')).includes('New revision of Riverside Depot') && (await text('f37-dry-result')).includes('no slot used'), 'the code of an existing project is a revision: allowed, no slot used');
+  ok((await pg.$$(T('f37-audit-row'))).length === 2, 'the audit trail lists the two refusals and leaves out the allowed row');
+  ok((await pg.innerText(T('f37-audit-table') + ' tbody tr:first-child')).includes('Free plan: 2 active projects.'), 'newest refusal first');
+  // viewer and editions
+  await pg.click(T('tab-viewer'));
+  ok((await text('f37-v-save')).includes('403') && (await text('f37-v-edit')).includes('403') && (await text('f37-v-print')).includes('Print'), 'a viewer prints, but edit and save are refused with 403');
+  ok((await text('f37-role')).toLowerCase().includes('role'), 'your own role is shown');
+  ok((await pg.$$('[data-testid^="f37-ed-"]')).length === 7, 'six capability rows and the note');
+  ok((await text('f37-ed-optimisation')).replace(/[^✓–]/g, '') === '✓–––', 'optimisation is Pro only');
+  ok((await text('f37-ed-exchange')).replace(/[^✓–]/g, '') === '✓✓✓✓', 'file exchange is in every edition');
+  ok((await text('f37-ed-note')).includes('decision D4'), 'the matrix is reference only: no flags are shipped');
+  // tooltips
+  ok(!!(await pg.getAttribute(T('f37'), 'data-tip')), 'the window has a tooltip');
+  await pg.click(T('tab-plans'));
+  ok(!!(await pg.getAttribute(T('f37-copy'), 'data-tip')) && !!(await pg.getAttribute(T('f37-go-projects'), 'data-tip')), 'Copy and Archive-a-project have tooltips');
+  await pg.click(T('tab-refusals'));
+  ok(!!(await pg.getAttribute(T('f37-dry-btn'), 'data-tip')), 'Check import has a tooltip');
+  await pg.click(T('tab-plans'));
+  await shot('F37');
+}
+
 if (want('TIPS')) {
   console.log('Tooltips and What is this?');
   await openWin('F08');
