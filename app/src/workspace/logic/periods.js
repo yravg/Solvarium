@@ -10,7 +10,10 @@
 // stepped "available" line; the Spider levelling books against the resource's constant Number, so a period that changes the quantity is shown and
 // reported but not enforced by the levelling (the window says so). A resource that is NOT available at all (quantity 0) can be turned into
 // calendar exceptions of the resource's own Spider calendar, which the Spider CPM and RSC do use (effective calendar): see unavailabilityExceptions().
-import { readResources } from './resModel.js';
+import { readResources, readAssignments, srcOf, extOf, withExt, hoursPerDay, activityHours, setActivityHours, otRule, str, num, round6 } from './resModel.js';
+import { normalizeRule, checkTier } from './overtime.js';
+import { formatSpiderDate } from '../../io/spider.js';
+import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 
 const DAY = 86400000;
 export const REPEATS = ['none', 'weekly', 'monthly', 'yearly'];
@@ -51,18 +54,64 @@ export function costOn(baseCost, periods, dayMs) {
   return best ? +best.cost : baseCost;
 }
 
-/** (resource row, project day) -> available quantity, or undefined when no resource has periods (the loading then uses the constant capacity). */
-export function availabilityFn(project, day0Ms) {
+/**
+ * (resource row, project day) -> available quantity of that day: the base quantity, changed by the availability periods and by the production events.
+ * undefined when the project has neither (the loading then uses the constant capacity). plan = { S, F } of the plan shown (anchored events follow its activities).
+ */
+export function availabilityFn(project, day0Ms, plan = null) {
   const x = project && project.ext && project.ext.F57;
-  const av = x && x.avail;
-  if (!av || !Object.values(av).some(l => l && l.length)) return undefined;
-  const ev = x.events;
-  const evFn = ev ? eventsFn(project, ev, day0Ms) : null;
-  return (r, t) => availableOn(r.cap, av[r.id], day0Ms + t * DAY) + (evFn ? evFn(r.id, t) : 0);
+  const av = (x && x.avail) || {}, ev = (x && x.events) || {};
+  const hasAv = Object.values(av).some(l => l && l.length), hasEv = Object.values(ev).some(l => l && l.length);
+  if (!hasAv && !hasEv) return undefined;
+  const evFn = hasEv ? eventsFn(ev, day0Ms, plan) : null, zero = (x && x.zeroBase) || {};
+  return (r, t) => availableOn(zero[r.id] ? 0 : r.cap, av[r.id], day0Ms + t * DAY) + (evFn ? evFn(r.id, t) : 0);
 }
 
-// production events are added in the production section below (kept next to their tests)
-function eventsFn() { return null; }
+// ------------------------------------------------------------------------------------------------------------ production events
+/** a production event: { id, kind: 'date' | 'start' | 'finish', date 'YYYY-MM-DD', act, offset (days), delta (+ / - quantity) } */
+export const EVENT_KINDS = ['date', 'start', 'finish'];
+/** the project day an event takes effect: a date, or the start / finish (exclusive, so the day after the last working day) of its activity in the plan, plus its offset */
+export function eventDay(ev, plan, day0Ms) {
+  if (ev.kind === 'date') { const d = parseDay(ev.date); return d == null ? null : Math.round((d - day0Ms) / DAY); }
+  const base = plan && (ev.kind === 'start' ? plan.S : plan.F)[ev.act];
+  return base == null ? null : base + (Number(ev.offset) || 0);
+}
+/** (resource id, day) -> units added by the events up to and including that day */
+export function eventsFn(events, day0Ms, plan) {
+  const byRes = {};
+  for (const [rid, list] of Object.entries(events)) byRes[rid] = (list || []).map(e => ({ d: eventDay(e, plan, day0Ms), delta: Number(e.delta) || 0 })).filter(e => e.d != null).sort((a, b) => a.d - b.d);
+  return (rid, t) => { let s = 0; for (const e of byRes[rid] || []) { if (e.d > t) break; s += e.delta; } return s; };
+}
+/** the stepped available line of a resource over days 0..span: [{ d, qty }] at every change, the quantity before the first one included */
+export function eventSteps(project, rid, plan, day0Ms, span) {
+  const x = extOf(project, 'F57') || {}, list = (x.events || {})[rid] || [], r = readResources(project).find(q => q.id === rid);
+  const base = r && !(x.zeroBase && x.zeroBase[rid]) ? r.cap : 0, fn = eventsFn({ [rid]: list }, day0Ms, plan);
+  const days = [...new Set(list.map(e => eventDay(e, plan, day0Ms)).filter(d => d != null && d >= 0 && d <= span))].sort((a, b) => a - b);
+  const steps = [{ d: 0, qty: availableOn(base, ((x.avail || {})[rid] || []), day0Ms) + fn(rid, 0) }];
+  for (const d of days) { const q = availableOn(base, ((x.avail || {})[rid] || []), day0Ms + d * DAY) + fn(rid, d); if (q !== steps[steps.length - 1].qty) steps.push({ d, qty: q }); }
+  return steps;
+}
+export function checkEvent(e) {
+  if (!EVENT_KINDS.includes(e.kind)) return 'kind';
+  if (e.kind === 'date' && parseDay(e.date) == null) return 'date';
+  if (e.kind !== 'date' && !str(e.act)) return 'act';
+  if (!(Number.isFinite(+e.delta) && +e.delta !== 0)) return 'delta';
+  if (e.offset != null && e.offset !== '' && !Number.isFinite(+e.offset)) return 'offset';
+  return null;
+}
+
+/** consumables of a pool resource: ext.F57.consume[rid] = [{ unit, perHour }] per resource-hour. consumption of an activity = its resource-hours x perHour. -> { act: { unit: amount } } and totals */
+export function consumption(project, rid, assignments = readAssignments(project)) {
+  const list = (((extOf(project, 'F57') || {}).consume || {})[rid]) || [], byAct = {}, total = {};
+  for (const r of assignments.rows) {
+    const hours = r.members ? r.members.filter(m => m.res === rid).reduce((s, m) => s + m.hours, 0) : r.code === rid ? r.hours : 0;
+    if (!hours) continue;
+    const o = byAct[r.act] || (byAct[r.act] = { hours: 0, units: {} });
+    o.hours += hours;
+    for (const c of list) { const v = hours * (Number(c.perHour) || 0); o.units[c.unit] = (o.units[c.unit] || 0) + v; total[c.unit] = (total[c.unit] || 0) + v; }
+  }
+  return { byAct, total, list };
+}
 
 /** the rows of a periods table in start order, with the derived "Qty %" and "Cost %" against the previous period (the first against the base) */
 export function periodRows(base, baseCost, periods) {
@@ -87,4 +136,190 @@ export function checkPeriod(p) {
   return null;
 }
 /** the resources' base quantity and cost per day, for the table's first row */
-export function baseOf(project, rid) { const r = readResources(project).find(x => x.id === rid); return r ? { qty: r.cap, cost: r.perHour * 8 } : { qty: 0, cost: 0 }; }
+export function baseOf(project, rid) { const r = readResources(project).find(x => x.id === rid); return r ? { qty: r.cap, cost: r.perHour * hoursPerDay(project, project.defaultCal) } : { qty: 0, cost: 0 }; }
+
+// ------------------------------------------------------------------------------------------------------------ writers
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const f57 = (p) => clone(extOf(p, 'F57') || { v: 1 });
+/** replace the availability / cost periods of a resource -> { project } | { error: 'unknown' | 'dates' | 'order' | 'qty' | 'cost' | 'repeat' } */
+export function setPeriods(project, rid, periods) {
+  if (!project.resources.some(r => r.id === rid)) return { error: 'unknown' };
+  for (const p of periods) { const e = checkPeriod(p); if (e) return { error: e }; }
+  const x = f57(project); x.avail = x.avail || {};
+  const list = periods.map((p, i) => ({ id: p.id || 'p' + (i + 1), start: p.start, finish: p.finish, qty: +p.qty, ...(p.cost != null && p.cost !== '' ? { cost: +p.cost } : {}), repeat: p.repeat || 'none' }));
+  if (list.length) x.avail[rid] = list; else delete x.avail[rid];
+  return { project: withExt(project, 'F57', x) };
+}
+
+/** production events of a resource (replaces the list) -> { project } | { error: 'unknown' | 'kind' | 'date' | 'act' | 'delta' | 'offset' } */
+export function setEvents(project, rid, events, { zeroBase } = {}) {
+  if (!project.resources.some(r => r.id === rid)) return { error: 'unknown' };
+  for (const e of events) { const c = checkEvent(e); if (c) return { error: c }; }
+  const x = f57(project); x.events = x.events || {};
+  if (zeroBase !== undefined) { x.zeroBase = x.zeroBase || {}; if (zeroBase) x.zeroBase[rid] = true; else delete x.zeroBase[rid]; }
+  const list = events.map((e, i) => ({ id: e.id || 'e' + (i + 1), kind: e.kind, ...(e.kind === 'date' ? { date: e.date } : { act: e.act, offset: Number(e.offset) || 0 }), delta: +e.delta }));
+  if (list.length) x.events[rid] = list; else delete x.events[rid];
+  return { project: withExt(project, 'F57', x) };
+}
+/** consumables of a pool resource: [{ unit, perHour }] per resource-hour */
+export function setConsumables(project, rid, list) {
+  if (!project.resources.some(r => r.id === rid)) return { error: 'unknown' };
+  if (list.some(c => !str(c.unit).trim() || !(Number.isFinite(+c.perHour) && +c.perHour >= 0))) return { error: 'consume' };
+  const x = f57(project); x.consume = x.consume || {};
+  if (list.length) x.consume[rid] = list.map(c => ({ unit: str(c.unit).trim(), perHour: +c.perHour })); else delete x.consume[rid];
+  return { project: withExt(project, 'F57', x) };
+}
+
+// ------------------------------------------------------------------------------------------------------------ overtime rule
+/** the pay-tier example of the Spider acceptance test (AT-050): 16-22 +20 %, 22-24 +50 %, weekend +100 % */
+export const OT_PRESET = Object.freeze({
+  tiers: [
+    { comp: '*', from: '16:00', to: '22:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 20, label: '16-22' },
+    { comp: '*', from: '22:00', to: '24:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 50, label: '22-24' },
+    { comp: '*', from: '00:00', to: '24:00', days: [5, 6], pct: 100, label: 'weekend' },
+  ],
+  weekly: { regular: 40, pct: 0 }, applies: 'cost',
+});
+/** the three pay cases of the tier card, with the working hours behind each one stated (the PRD does not give them): week = [{ day, from, to }] */
+export const OT_CASES = Object.freeze([
+  { id: 'weekend', rate: 100, segments: [0, 1, 2, 5, 6].map(day => ({ day, from: '08:00', to: '16:00' })), assumed: true, computed: false },
+  { id: 'weekdays', rate: 100, segments: [0, 1, 2, 3, 4].map(day => ({ day, from: '08:00', to: '16:00' })), assumed: true, computed: false },
+  { id: 'to18', rate: 100, segments: [...[0, 1, 2, 3, 4].map(day => ({ day, from: '08:00', to: '16:00' })), { day: 5, from: '08:00', to: '18:00' }], assumed: true, computed: true },
+]);
+/** change the overtime rule of the project; null removes it -> { project } | { error: 'time' | 'order' | 'days' | 'pct' | 'weekly' } */
+export function setOvertime(project, rule) {
+  const x = f57(project);
+  if (rule == null) { delete x.ot; return { project: withExt(project, 'F57', x) }; }
+  for (const t of rule.tiers || []) { const e = checkTier(t); if (e) return { error: e }; }
+  if (!(Number(rule.weekly && rule.weekly.regular) > 0) || !(Number(rule.weekly && rule.weekly.pct) >= 0)) return { error: 'weekly' };
+  x.ot = normalizeRule(rule);
+  return { project: withExt(project, 'F57', x) };
+}
+/** what the rule does to the project cost: base cost, cost with the tiers, and per resource the factor on the activity calendars: { base, withRule, delta, byRes: [{ id, base, cost, factor }] } */
+export function overtimeEffect(project) {
+  const A = readAssignments(project), res = readResources(project);
+  const rule = otRule(project);
+  if (!rule) return { base: 0, withRule: 0, delta: 0, byRes: [] };
+  const byRes = new Map();
+  let base = 0, withRule = 0;
+  const add = (rid, h, c) => { const r = res.find(x => x.id === rid); if (!r) return; const b = h * r.perHour; const o = byRes.get(rid) || { id: rid, base: 0, cost: 0 }; o.base += b; o.cost += c; byRes.set(rid, o); base += b; withRule += c; };
+  for (const row of A.rows) { if (row.members) for (const m of row.members) add(m.res, m.hours, m.cost); else add(row.code, row.hours, row.cost); }
+  return { base, withRule, delta: withRule - base, byRes: [...byRes.values()].map(o => ({ ...o, factor: o.base ? o.cost / o.base : 1 })) };
+}
+
+// ------------------------------------------------------------------------------------------------------------ zero availability -> calendar exceptions (Spider)
+/** the periods of a resource with quantity 0: the resource is not there. The Spider calculation can honour exactly these, through the resource's calendar. */
+export const zeroPeriods = (project, rid) => ((((extOf(project, 'F57') || {}).avail || {})[rid]) || []).filter(p => +p.qty === 0 && !checkPeriod(p));
+const UNIT = { weekly: 'Week', monthly: 'Month', yearly: 'Year' };
+/**
+ * Write the quantity-0 periods of a resource into a calendar of its own in the Spider source: a copy of the resource's calendar (or the main one) with one
+ * exception per period (non-working, repeating weekly / monthly / yearly as the period does), set as the resource's calendar. The activity's effective calendar is
+ * its own AND the resource's, so the CPM and the levelling do not work on that resource in those periods. Idempotent: the copy is rebuilt.
+ * -> { project, calendar } | { error: 'no-source' | 'none' | 'unknown' }
+ */
+export function applyUnavailability(project, rid) {
+  const src = srcOf(project);
+  if (!src) return { error: 'no-source' };
+  const row = (src.resources || []).find(r => str(r.Code) === rid); if (!row) return { error: 'unknown' };
+  const zero = zeroPeriods(project, rid); if (!zero.length) return { error: 'none' };
+  const s = clone(src), cal0 = str(row.Calen), main = str(s.obsCont && s.obsCont[0] && s.obsCont[0].Calen) || (s.calendars || []).find(c => str(c.Main) === 'Main')?.Code || (s.calendars || [])[0]?.Code;
+  let baseCode = cal0 || main; if (/~off$/.test(baseCode || '')) baseCode = baseCode.replace(new RegExp('-' + rid + '~off$'), '');
+  const base = (s.calendars || []).find(c => str(c.Code) === baseCode); if (!base) return { error: 'unknown' };
+  const code = `${baseCode}-${rid}~off`;
+  s.calendars = (s.calendars || []).filter(c => str(c.Code) !== code); s.excepts = (s.excepts || []).filter(e => !str(e.Code).startsWith(`${rid}~off`));
+  s.calendarsExcepts = (s.calendarsExcepts || []).filter(r => str(r.Calen) !== code);
+  s.calendars.push({ ...base, Code: code, Name: `${str(base.Name, baseCode)} without ${rid}`, Main: 'No' });
+  for (const r of (s.calendarsExcepts || []).filter(r => str(r.Calen) === baseCode)) s.calendarsExcepts.push({ Except: r.Except, Calen: code });
+  zero.forEach((p, i) => {
+    const a = parseDay(p.start), b = parseDay(p.finish) + DAY, ec = `${rid}~off${i + 1}`;
+    s.excepts.push({ Code: ec, Name: `${rid} unavailable`, Start: formatSpiderDate(new Date(a)), Fin: formatSpiderDate(new Date(b)), WeekCode: '0', ...(UNIT[p.repeat] ? { f_ExPeriod: '1', f_ExPeriodUnit: UNIT[p.repeat] } : {}) });
+    s.calendarsExcepts.push({ Except: ec, Calen: code });
+  });
+  const r2 = (s.resources || []).find(r => str(r.Code) === rid); r2.Calen = code;
+  return { project: { ...project, spiderSource: s }, calendar: code };
+}
+
+// ------------------------------------------------------------------------------------------------------------ seasonal productivity
+/** seasonal productivity of a resource: { months: [12 percentages Jan..Dec], dated: [{ start, finish, pct }] } (ext.F57.prod[rid]); a dated period wins over the month */
+export const seasonOf = (project, rid) => { const c = ((((extOf(project, 'F57') || {}).prod || {})[rid])) || {}; return { months: Array.from({ length: 12 }, (_, i) => (c.months && Number.isFinite(+c.months[i]) ? +c.months[i] : 100)), dated: c.dated || [] }; };
+export function seasonalFactor(season, dayMs) {
+  let hit = null, st = -Infinity;
+  for (const d of season.dated || []) { const s0 = parseDay(d.start), f0 = parseDay(d.finish); if (s0 != null && f0 != null && dayMs >= s0 && dayMs <= f0 && s0 >= st) { hit = d; st = s0; } }
+  return (hit ? +hit.pct : season.months[new Date(dayMs).getUTCMonth()]) / 100;
+}
+export function setSeason(project, rid, season) {
+  if (!project.resources.some(r => r.id === rid)) return { error: 'unknown' };
+  const months = season.months || [];
+  if (months.length !== 12 || months.some(m => !(Number.isFinite(+m) && +m > 0 && +m <= 200))) return { error: 'pct' };
+  for (const d of season.dated || []) { if (parseDay(d.start) == null || parseDay(d.finish) == null || parseDay(d.finish) < parseDay(d.start)) return { error: 'dates' }; if (!(+d.pct > 0 && +d.pct <= 200)) return { error: 'pct' }; }
+  const x = f57(project); x.prod = x.prod || {};
+  const flat = months.every(m => +m === 100) && !(season.dated || []).length;
+  if (flat) delete x.prod[rid]; else x.prod[rid] = { months: months.map(Number), dated: (season.dated || []).map(d => ({ start: d.start, finish: d.finish, pct: +d.pct })) };
+  return { project: withExt(project, 'F57', x) };
+}
+/**
+ * Working days an activity needs when its productive output per day is hpd x factor of that day: starting on project day `start`, each working day of the
+ * calendar contributes hpd x factor productive hours until `hours` (the work at normal productivity) are done. -> days (fractional; the last day counts for the part used)
+ */
+export function seasonalDays({ hours, hpd, start, day0Ms, isWork, season, horizon = 4000 }) {
+  let left = hours, days = 0;
+  for (let t = Math.max(0, start); t < horizon && left > 1e-9; t++) {
+    if (!isWork(t)) continue;
+    const f = seasonalFactor(season, day0Ms + t * DAY), cap = hpd * f;
+    if (cap <= 0) { days += 1; continue; }
+    if (left >= cap - 1e-9) { left -= cap; days += 1; } else { days += left / cap; left = 0; }
+  }
+  return days;
+}
+/** the activities a resource's seasonal productivity governs: those where the resource's assignment has a productivity (F11 Prod) */
+export function drivenBy(project, rid, assignments = readAssignments(project)) { return [...new Set(assignments.rows.filter(r => r.code === rid && r.prod != null && r.kind === 'res').map(r => r.act))]; }
+
+/**
+ * Preview (and build) what a seasonal productivity does to the activities it drives, on the day grid: durations stretch by the days the season costs, the CPM is
+ * solved again (E.solveCPM) and the float used and the finish are reported. The start of each activity follows the stretched plan (a few passes until stable).
+ * plan = { S } day starts of the plan shown (the unleveled CPM). -> { rows: [{ act, name, base, dur, start, tfBefore, tfAfter }], project (edited copy), finishBefore, finishAfter }
+ */
+export function seasonalEffect(project, rid, plan, day0Ms, E) {
+  const season = seasonOf(project, rid), applied = (extOf(project, 'F57') || {}).prodApplied || {};
+  const A = readAssignments(project), acts = drivenBy(project, rid, A);
+  const base = (a) => (applied[a.id] ? applied[a.id].baseDur : a.dur);
+  const baseP = { ...project, activities: project.activities.map(a => (applied[a.id] ? { ...a, dur: applied[a.id].baseDur } : a)) };
+  const cal0 = E.solveCPM(baseP);
+  const durs = {}; for (const id of acts) durs[id] = base(project.activities.find(a => a.id === id));
+  let S = plan && plan.S ? plan.S : cal0.S, edited = baseP, cpm = cal0;
+  for (let pass = 0; pass < 6; pass++) {
+    let moved = false;
+    for (const id of acts) {
+      const a = baseP.activities.find(x => x.id === id); if (a.dur <= 0) continue;
+      const cal = project.calendars[a.cal || project.defaultCal], hpd = hoursPerDay(project, a.cal || project.defaultCal);
+      const d = Math.ceil(seasonalDays({ hours: base(a) * hpd, hpd, start: S[id] ?? 0, day0Ms, isWork: t => !!cal.isWork[t], season, horizon: cal.horizon }) - 1e-9);
+      const nd = Math.max(base(a), d);
+      if (nd !== durs[id]) { durs[id] = nd; moved = true; }
+    }
+    edited = { ...baseP, activities: baseP.activities.map(a => (a.id in durs && durs[a.id] !== a.dur ? { ...a, dur: durs[a.id] } : a)) };
+    cpm = E.solveCPM(edited);
+    if (!moved || !cpm.ok) break;
+    S = cpm.S;
+  }
+  const rows = acts.map(id => { const a = baseP.activities.find(x => x.id === id); return { act: id, name: a.name, base: base(a), dur: durs[id], start: (cpm.ok ? cpm.S : cal0.S)[id], tfBefore: cal0.TF ? cal0.TF[id] : null, tfAfter: cpm.ok && cpm.TF ? cpm.TF[id] : null }; });
+  return { rows, project: edited, finishBefore: cal0.makespanWd ?? cal0.makespan, finishAfter: cpm.ok ? (cpm.makespanWd ?? cpm.makespan) : null, ok: cpm.ok };
+}
+/** write the stretched durations (remembering each activity's own duration so a second apply does not stretch twice); { remove: true } restores them */
+export function applySeasonal(project, rid, plan, day0Ms, E, { remove = false } = {}) {
+  const x = f57(project), applied = x.prodApplied || {};
+  if (remove) {
+    let next = project;
+    for (const [act, b] of Object.entries(applied)) { if (!b.res || b.res !== rid) continue; const r = setActivityHours(next, act, b.baseHours); if (!r.error) next = r.project; delete applied[act]; }
+    x.prodApplied = applied; return { project: withExt(next, 'F57', x) };
+  }
+  const eff = seasonalEffect(project, rid, plan, day0Ms, E); if (!eff.ok) return { error: 'cpm' };
+  let next = project;
+  for (const r of eff.rows) {
+    const a = project.activities.find(q => q.id === r.act), hpd = hoursPerDay(project, a.cal || project.defaultCal);
+    if (!applied[r.act]) applied[r.act] = { res: rid, baseDur: a.dur, baseHours: activityHours(project, a) };
+    const hours = r.dur === applied[r.act].baseDur ? applied[r.act].baseHours : r.dur * hpd;
+    const w = setActivityHours(next, r.act, hours); if (!w.error) next = w.project;
+  }
+  x.prodApplied = applied;
+  return { project: withExt(next, 'F57', x), rows: eff.rows };
+}
