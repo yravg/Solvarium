@@ -604,6 +604,18 @@ await t('F65 viewer page and offline package (SP-16-09, SP-16-08)', () => {
   const dd = PB.viewerHtml(c, { scope: 'gantt', dataDay: 14 }); ok(/Data date 2024-07-29/.test(dd), 'data date line drawn at day 14 = 2024-07-29');
 });
 
+await t('F65 layout (plan shown) and the owner / editor / viewer matrix (SP-16-09, SP-AA-04)', () => {
+  const p = riverside(), cpm = E.solveCPM(p), a4 = cpm.ES.A4;
+  const lev = { S: { ...cpm.ES, A4: a4 + 3 }, F: { ...cpm.EF, A4: cpm.EF.A4 + 3 }, makespan: cpm.makespan + 3 };
+  const lc = ctxOf(p, { res: lev }), row = (h) => (/<tr><td>A4<\/td>.*?<\/tr>/.exec(h) || [''])[0];
+  const auto = PB.viewerHtml(lc, { scope: 'pack' }), cp = PB.viewerHtml(lc, { scope: 'pack', plan: 'cpm' }), lv = PB.viewerHtml(lc, { scope: 'pack', plan: 'levelled' });
+  ok(row(auto) === row(lv) && row(cp) !== row(lv), 'layout: auto and levelled follow the levelled plan, cpm keeps the early dates');
+  ok(/Layout: Planner \(CPM\)/.test(cp) && /Layout: Levelled plan/.test(lv) && /Layout: Planner \(CPM\)/.test(PB.viewerHtml(ctxOf(p), { scope: 'gantt' })), 'the page header names the layout; with no levelled plan it is the CPM one');
+  ok(PB.publishZip(lc, { plan: 'cpm' }).files.includes('index.html'), 'the offline package takes the layout too');
+  eq(PB.PUBLISH_ACTIONS.map(a => a.id + ':' + a.roles.map(x => (x ? 'y' : 'n')).join('')), ['upload:yyn', 'notes:yyn', 'delete:yyn', 'open:yyy'], 'matrix: owner / editor / viewer per action');
+  eq([PB.canPublish('admin', 'upload'), PB.canPublish('planner', 'delete'), PB.canPublish('viewer', 'upload'), PB.canPublish('viewer', 'open'), PB.canPublish('viewer', 'nothing')], [true, true, false, true, false], 'roles: admin = owner, planner = editor, viewer only opens');
+});
+
 await t('F65 notes come back keyed by activity id (SP-AA-04)', () => {
   const p = riverside();
   const file = JSON.stringify({ kind: 'schedmate-notes', project: 'x', notes: [{ activity: 'A14', text: 'Crane booked late', by: 'Site manager', at: '2024-10-02' }, { activity: 'A16', text: 'Weather hold', by: 'Site manager', at: '2024-10-03' }, { activity: 'ZZ', text: 'who?' }, { activity: 'A1', text: ' ' }] });
@@ -790,6 +802,8 @@ await t('Strings: every key the windows use exists in English and Indonesian wit
   for (const s of ['carry', 'spider', 'day']) used.add('f13_source_' + s);
   for (const k of ['duration', 'lag', 'deadline']) used.add('f12_conv_' + k);
   for (const k of ['auto', 'learned', 'manual', 'unmapped']) used.add('f16_tag_' + k);
+  for (const k of ['owner', 'editor', 'viewer']) used.add('f65_role_' + k);
+  for (const k of ['upload', 'notes', 'delete', 'open']) used.add('f65_act_' + k);
   { const { XER_MAP, SPIDER_MAP } = await import('../src/workspace/logic/importMapping.js'); for (const [, , tg] of [...XER_MAP, ...SPIDER_MAP]) used.add('f16_tg_' + tg); used.add('f16_tg_user_field'); used.add('f16_tg_activity_code'); }
   for (const k of ['activities', 'links', 'durations', 'lags']) used.add('f12_pre_' + k);
   const bare = [...used].filter(k => /_$/.test(k)); // 'f13_source_' + x style prefixes are covered above
