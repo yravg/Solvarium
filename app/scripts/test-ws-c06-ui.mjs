@@ -262,10 +262,10 @@ if (want('F59')) {
   // Columns chooser
   await pg.click(tid('f59-cols'));
   await pg.uncheck(tid('f59-col-price')); await pg.uncheck(tid('f59-col-periods'));
-  ok(!/Periods/.test(await text(pg, tid('f59-table'))) && /Consumption/.test(await text(pg, tid('f59-table'))), 'Columns chooser: price columns hidden, Consumption stays');
+  ok(!/periods/i.test(await text(pg, tid('f59-table'))) && /Consumption/i.test(await text(pg, tid('f59-table'))), 'Columns chooser: price columns hidden, Consumption stays');
   ok(await app(pg, () => JSON.parse(localStorage.getItem('airl.ws.F59.cols')).join() === 'code,name,unit,type,opening,consumption,supply,net,cost_plan,deficit'), 'the choice is saved per user');
   await pg.click(tid('f59-cols-reset')); await pg.click(tid('f59-cols'));
-  ok(/Periods/.test(await text(pg, tid('f59-table'))), 'Show every column restores the table');
+  ok(/periods/i.test(await text(pg, tid('f59-table'))), 'Show every column restores the table');
   await pg.click(tid('f59-open-f14')); await pg.waitForTimeout(300);
   // a new material with the four entry types and a negative (supply) entry
   await pg.click(tid('f59-add')); await pg.waitForTimeout(300);
