@@ -361,6 +361,7 @@ export function solveTimeCpm(net, over = {}) {
       else v = c.add(c.snapStart(lc.add(EF[s], -l.lag, true)), d, false);
       ef = ef == null ? v : Math.min(ef, v);
     }
+    if (ef == null && t.status === 'Active') continue; // nothing open after a started activity: it stays
     if (ef == null) ef = c.snapFinish(finish);
     if (ef == null || ef <= EF[i]) continue;
     EF[i] = ef;
