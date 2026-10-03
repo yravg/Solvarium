@@ -10,6 +10,7 @@ import { createAi } from './ai.mjs';
 import { createAccount, accountRoutes } from './account.mjs';
 import { createUsage, usageRoutes } from './usage.mjs';
 import { planRoutes } from './plans.mjs';
+import { billingRoutes } from './billing/routes.mjs';
 import { createAudit, auditRoutes } from './audit.mjs';
 import { pdfRoutes } from './pdf.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
@@ -29,7 +30,8 @@ async function bodyOf(req) {
   let size = 0; const parts = [];
   for await (const chunk of req) { size += chunk.length; if (size > MAX_BODY) throw new HttpError(413, 'Request too large.'); parts.push(chunk); }
   if (!parts.length) return {};
-  try { return JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { throw new HttpError(400, 'Body must be JSON.'); }
+  req.rawBody = Buffer.concat(parts).toString('utf8'); // billing webhooks verify the bytes that were signed
+  try { return JSON.parse(req.rawBody); } catch { throw new HttpError(400, 'Body must be JSON.'); }
 }
 const send = (res, status, data, headers = {}) => {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
@@ -38,7 +40,7 @@ const send = (res, status, data, headers = {}) => {
 
 /** The request handler, so tests and a host process can mount it. */
 export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
-  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
+  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
   const auth = createAuth({ db, mailer, now, appUrl });
   const records = createRecords({ db, auth, now });
   const ai = createAi({ db, now, ...aiOpts });
@@ -72,6 +74,7 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
     ...accountRoutes(account),
     ...usageRoutes(usage),
     ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive
+    ...billingRoutes(db, auth, { now, appUrl, ...billingOpts }), // D3: checkout (Xendit / Paddle / sandbox by country), billing summary, provider webhooks
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ['GET', /^\/api\/ai\/setup$/, ({ req, user }) => ai.setup(orgFor(req, user)), true],
