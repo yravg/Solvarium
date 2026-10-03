@@ -66,3 +66,13 @@ How a feature screen of the "SchedMate Spider Feature Screens" design canvas bec
 | c10 | Testing, documentation, help, reports | F08 F27 F29 F33 F37 F38 F42 F47 | `i18n/ws/c10.js` | `test-ws-c10.mjs` |
 | c11 | Automation, platform, portfolio | F30 F35 F71 F74 F75 | `i18n/ws/c11.js` | `test-ws-c11.mjs` |
 | c12 | Settings and appearance | F40 F48 F50 F56 | `i18n/ws/c12.js` | `test-ws-c12.mjs` |
+
+## Dev harness and browsers
+
+* Before the shell hosts a window, or to test one in isolation: `http://localhost:<port>/ws-harness.html?f=F03` mounts the real App and your
+  descriptor's window over it with the real `api` (`app/src/workspace/dev/harness.jsx`, dev only, not in the build). `window.__wsApi` and
+  `window.__wsApp` are exposed for tests.
+* Playwright in this sandbox needs the matching browser build: run UI tests with
+  `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/-home-user-yraverageSchedMate/7ff82e3e-9d3e-52d6-a882-e0251418c039/scratchpad/pw node scripts/test-....mjs`
+  (the default `/opt/pw-browsers` lacks chromium 1243; the shim folder has it).
+* Each builder serves Vite on its own port (`npx vite --port <port>`), never on 33033.
