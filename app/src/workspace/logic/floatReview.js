@@ -1,0 +1,150 @@
+// F06 Float, drag and criticality: the review model behind the window (pure, no React, no state).
+//
+//   reviewModel(project, startDate, opts)  -> { ok, source, rows[], counts, note, ... }   one row per activity, hours and days side by side
+//   thresholdCritical(project, cpm)        -> Set of ids | null   the day-grid critical set under the saved threshold (null = the engine's own set)
+//   consistency(project, startDate)        -> { agree, day[], minute[], onlyDay[], onlyMinute[], unmapped[] }   two CPMs, one set of flags
+//   fnltExample() / dragSamples()          -> the worked examples of the screen, computed by the engine (never typed in)
+//
+// Where the numbers come from (nothing is calculated here, this file only picks, converts and classifies):
+//   * a project that carries a live Spider source: spiderAnalysis(project), the Spider float set (analysis/parity/spiderFloats.js);
+//   * any other project: the SAME Spider float set computed on the day grid project, through a minute net built from it
+//     (networkFromProject, profile 'spider'). SNET and FNLT are carried into the net as Spider's StartDir / FinDir; the other
+//     constraint types are not, and are listed in `unmapped` (the consistency check then says so instead of claiming a match).
+// Criticality is a pure function of the float: float <= threshold (hours) on the chosen basis (start float = LS - ES, finish float
+// = LF - EF). Type: P = project-critical (the late dates come from the project finish), M = target-critical (a finish or start
+// directive, FNLT / SNLT / FinDir, tightens the late dates of the activity or of something it drives; HANDOFF.md: Spider never
+// exported an M, so this is the stated rule, not a measured one).
+import * as E from '../../engine/engine.js';
+import { networkFromProject } from '../../analysis/parity/network.js';
+import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
+import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { computeSpiderDrag } from '../../analysis/parity/spiderDrag.js';
+import { constraintMarks } from '../../analysis/gantt/layers.js';
+import { BASES, DRAG_CALS, reviewSettings, thresholdCritical } from './critThreshold.js';
+
+const DAY = 86400000;
+export const CRIT_H_DEFAULT = 0.01; // Spider: critical when total float <= 0.01 h
+export { BASES, DRAG_CALS, reviewSettings, thresholdCritical };
+
+const cstrOf = (a) => [a.cstr, a.cstr2].filter(c => c && c.type);
+
+/** Minute net of a day-grid project in the Spider profile. SNET / FNLT become StartDir / FinDir; the rest is listed as unmapped. */
+export function dayGridNet(project, startDate, unit = 60000) {
+  const net = networkFromProject(project, startDate, { unit });
+  const U = 3600000 / unit;
+  const day0 = Date.UTC(+startDate.slice(0, 4), +startDate.slice(5, 7) - 1, +startDate.slice(8, 10));
+  const projCal = project.defaultCal && net.cals[project.defaultCal] ? project.defaultCal : Object.keys(net.cals)[0];
+  net.options = { ...net.options, profile: 'spider', projCal, floatType: 'FT_SF', criticalUnits: Math.floor(CRIT_H_DEFAULT * U + 1e-9), lagCal: 'rcal_Predecessor' };
+  const unmapped = [];
+  project.activities.forEach((a, i) => {
+    const t = net.tasks[i]; t.plainCal = t.cal; t.cstr = [];
+    for (const c of cstrOf(a)) {
+      const at = day0 + (c.day | 0) * DAY;
+      if (c.type === 'SNET') t.cstr.push({ type: 'CS_MSOA', t: at });
+      else if (c.type === 'FNLT') t.cstr.push({ type: 'CS_MEOB', t: at });
+      else unmapped.push(a.id + ':' + c.type);
+    }
+  });
+  net.unmapped = unmapped;
+  return net;
+}
+
+/** The net and its Spider result for the review: the live Spider source, else the day grid project. */
+export function reviewNet(project, startDate, opts = {}) {
+  const a = project && project.spiderSource ? spiderAnalysis(project) : null;
+  if (a && a.ok && !a.stale) return { source: 'spider', net: a.net, res: a.res, unmapped: [], analysis: a };
+  const net = dayGridNet(project, startDate, opts.unit || 60000);
+  const res = solveTimeCpm(net, opts.floats === false ? { floats: false } : {});
+  return { source: 'daygrid', net, res, unmapped: net.unmapped, stale: !!(a && a.stale) };
+}
+
+// P / M: re-solve with the directives removed from the late pass; an activity whose late finish a directive tightens is target-critical.
+function typeMap(net, res, project, critical) {
+  const out = new Map();
+  const noDir = { ...net, tasks: net.tasks.map(t => ({ ...t, cstr: (t.cstr || []).filter(k => k.type !== 'CS_MEOB' && k.type !== 'CS_MEO') })), _prep: undefined };
+  const hasDir = net.tasks.some(t => (t.cstr || []).some(k => k.type === 'CS_MEOB' || k.type === 'CS_MEO'));
+  const r2 = hasDir ? solveTimeCpm(noDir, { floats: false }) : res;
+  net.tasks.forEach((t, i) => {
+    if (!critical[i]) return;
+    out.set(t.code, hasDir && res.LF[i] != null && r2.LF[i] != null && res.LF[i] < r2.LF[i] ? 'M' : 'P');
+  });
+  return out;
+}
+
+/**
+ * The review: one row per activity.
+ *   opts { thresholdH, basis, dragCal, floats (false = no float table, DRAG only), withDrag }
+ * row = { id, name, cal, calName, hpd, milestone, hammock, marks, tfH tfD finH finD freeH freeD superH superD flexSH flexSD flexFH flexFD, dragH dragD, floatH (the basis float),
+ *         critical, type, neg }
+ */
+export function reviewModel(project, startDate, opts = {}) {
+  const s = reviewSettings(opts);
+  const { source, net, res, unmapped, stale } = reviewNet(project, startDate, { floats: s.floats });
+  if (!res.ok) return { ok: false, source, error: res.error || 'loop in logic', rows: [], counts: { critical: 0, total: 0 }, settings: s };
+  const U = 3600000 / net.unit;
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  let drag = null;
+  if (opts.withDrag !== false) drag = computeSpiderDrag(net, { calendar: s.dragCal });
+  const flags = net.tasks.map((t, i) => {
+    const f = res.floats ? res.floats[i] : null;
+    if (f) return (s.basis === 'finish' ? f.finFloatH : f.tfH) <= s.thresholdH + 1e-9;
+    return res.TF[i] != null && res.TF[i] / U <= s.thresholdH + 1e-9;
+  });
+  const types = typeMap(net, res, project, flags);
+  const rows = net.tasks.map((t, i) => {
+    const f = res.floats ? res.floats[i] : null, a = byId.get(t.code);
+    const meta = (net.calMeta && net.calMeta[t.cal]) || {};
+    const row = {
+      i, id: t.code, name: t.name, cal: t.cal, calName: meta.name || t.cal, hpd: meta.hoursPerDay || 8,
+      milestone: !!(f && f.milestone), hammock: t.type === 'hammock', marks: a ? constraintMarks(a) : [],
+      tfH: f ? f.tfH : null, tfD: f ? f.tfD : null, finH: f ? f.finFloatH : null, finD: f ? f.finFloatD : null,
+      freeH: f ? f.freeH : null, freeD: f ? f.freeD : null, superH: f ? f.superH : null, superD: f ? f.superD : null,
+      flexSH: f ? f.flexStartH : null, flexSD: f ? f.flexStartD : null, flexFH: f ? f.flexFinH : null, flexFD: f ? f.flexFinD : null,
+      dragH: drag && drag.hours[i] != null ? drag.hours[i] : null, dragD: drag && drag.days[i] != null ? drag.days[i] : null,
+      critical: !!flags[i], type: types.get(t.code) || null,
+    };
+    row.floatH = s.basis === 'finish' ? row.finH : row.tfH;
+    row.neg = row.floatH != null && row.floatH < -1e-9;
+    return row;
+  });
+  return {
+    ok: true, source, stale: !!stale, settings: s, rows, unmapped, net,
+    counts: { critical: rows.filter(r => r.critical).length, total: rows.length, p: rows.filter(r => r.type === 'P').length, m: rows.filter(r => r.type === 'M').length, negative: rows.filter(r => r.neg).length },
+    finish: res.finish,
+    note: source === 'spider' ? 'Spider float set of the Spider source' : 'Spider float set computed on the day-grid schedule' + (unmapped.length ? ' (' + unmapped.length + ' constraint(s) not carried)' : ''),
+  };
+}
+
+/** Day-grid critical set (engine) against the minute net's, so the two CPMs can be seen to agree. */
+export function consistency(project, startDate) {
+  const cpm = E.solveCPM(project);
+  if (!cpm.ok) return { ok: false, agree: false, error: cpm.error, day: [], minute: [], onlyDay: [], onlyMinute: [], unmapped: [] };
+  const net = dayGridNet(project, startDate), res = solveTimeCpm(net, {});
+  if (!res.ok) return { ok: false, agree: false, error: res.error, day: [], minute: [], onlyDay: [], onlyMinute: [], unmapped: net.unmapped };
+  const day = [...cpm.critical].sort(), minute = net.tasks.filter((t, i) => res.critical[i]).map(t => t.code).sort();
+  const dset = new Set(day), mset = new Set(minute);
+  const onlyDay = day.filter(x => !mset.has(x)), onlyMinute = minute.filter(x => !dset.has(x));
+  return { ok: true, agree: !onlyDay.length && !onlyMinute.length && !net.unmapped.length, setsEqual: !onlyDay.length && !onlyMinute.length, day, minute, onlyDay, onlyMinute, unmapped: net.unmapped };
+}
+
+/** The worked example of the screen: a 5-5-5 chain on a Mon-Fri calendar with FNLT on B at day 8, solved by the engine. */
+export function fnltExample() {
+  const H = 60, wk5 = [true, true, true, true, true, false, false];
+  const mk = (cstr) => ({
+    key: 'fnlt-example', name: 'FNLT example', unit: 'd', horizon: H, defaultCal: 'wd5', calendars: { wd5: E.makeCalendar('wd5', '5-day week', wk5, 0, H) },
+    resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '',
+    activities: ['A', 'B', 'C'].map((id, i) => ({ id, name: id, dur: 5, cal: 'wd5', preds: i ? [{ id: ['A', 'B'][i - 1], type: 'FS', lag: 0 }] : [], req: {}, ...(id === 'B' && cstr ? { cstr } : {}) })),
+  });
+  const plain = mk(null), withC = mk({ type: 'FNLT', day: 8 });
+  const a = E.solveCPM(plain), b = E.solveCPM(withC);
+  const rows = ['A', 'B', 'C'].map(id => ({ id, tf: b.TF[id], tfWithout: a.TF[id], type: b.TF[id] <= 0 ? (b.LF[id] < a.LF[id] ? 'M' : 'P') : null, lf: b.LF[id], lfWithout: a.LF[id] }));
+  return { project: withC, makespan: b.makespan, makespanWd: b.makespanWd, makespanWithout: a.makespan, rows };
+}
+
+/** The three drag samples the screen quotes (Fig1, reverse path, calendar), in days of the engine's day grid. */
+export function dragSamples() {
+  const t = (p) => Object.fromEntries(E.computeDragTable(p, { mode: 'cpm' }).rows.map(r => [r.id, r.dragWd]));
+  const fig1 = E.buildDragFig1(), rev = E.buildDragReverse(), cal = E.buildDragCalendar();
+  const dr = t(fig1), rr = t(rev), cr = t(cal);
+  return { fig1: { A: dr.A, B: dr.B, C: dr.C, D: dr.D || 0 }, reverse: { path: rr.B, dur: 5 }, calendar: { drag: cr.L, dur: cal.activities.find(a => a.id === 'L').dur } };
+}
