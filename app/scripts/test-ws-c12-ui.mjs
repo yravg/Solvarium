@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOTS || '';
+const run = (id) => !process.env.ONLY || process.env.ONLY.split(',').includes(id);   // ONLY=F50 runs one section
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
@@ -63,7 +64,7 @@ async function open(pg, fid) {
 
 // ---------------------------------------------------------------- F48 fragnets and reference books
 console.log('F48 Fragnets and reference books');
-{
+if (run('F48')) {
   const pg = await page();
   await open(pg, 'F48');
   ok(await has(pg, 'f48'), 'the window opens over the saved project');
@@ -162,7 +163,7 @@ console.log('F48 Fragnets and reference books');
 
 // ---------------------------------------------------------------- F40 workplace settings and colours
 console.log('F40 Workplace settings and colours');
-{
+if (run('F40')) {
   const pg = await page();
   await open(pg, 'F40');
   ok(await has(pg, 'f40'), 'the window opens over the saved project');
@@ -250,6 +251,88 @@ console.log('F40 Workplace settings and colours');
   // persists across reload
   await saveReload(pg);
   ok((await pref('density')) === '24', 'the density choice survives a reload');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F50 language, locale and date order
+console.log('F50 Language, locale and date order');
+if (run('F50')) {
+  const pg = await page();
+  await open(pg, 'F50');
+  ok(await has(pg, 'f50'), 'the window opens over the saved project');
+  const lang = () => app(pg, () => document.documentElement.lang);
+  const val = (id) => pg.locator(sel(id)).first().inputValue();
+  const f50 = () => ext(pg, 'F50');
+  const fmt0 = () => app(pg, () => window.__wsApp.fmtDate(0));
+
+  // picker
+  ok(/Português/.test(await text(pg, 'f50-row-pt')) && /Русский/.test(await text(pg, 'f50-row-ru')) && /日本語/.test(await text(pg, 'f50-row-ja')), 'each language is listed in its own name');
+  ok(/reviewed/.test(await text(pg, 'f50-status-en')) && /reviewed/.test(await text(pg, 'f50-status-id')) && /machine draft/.test(await text(pg, 'f50-status-pt')), 'en and id reviewed, pt a machine draft');
+  await pg.waitForFunction(() => /\d+ \/ \d+ keys/.test((document.querySelector('[data-testid="f50-cov-pt"]') || {}).textContent || ''), null, { timeout: 15000 });
+  ok(/^\d[\d,.]* \/ \d[\d,.]* keys$/.test(await text(pg, 'f50-cov-pt')), 'key-coverage meter is measured from the loaded table: ' + await text(pg, 'f50-cov-pt'));
+  ok(/\/ \d/.test(await text(pg, 'f50-cov-id')), 'every language shows done / total keys');
+  ok(await has(pg, 'f50-active-en') && (await lang()) === 'en', 'English is in use');
+
+  // PT-BR and Riverside previews
+  ok(await text(pg, 'f50-br-money') === 'R$ 1.234,56' && await text(pg, 'f50-br-date') === '15/07/2024', 'pt-BR preview: R$ 1.234,56 and 15/07/2024');
+  ok(await text(pg, 'f50-en-date') === '15-Jul-24', 'English preview: 15-Jul-24');
+  await fill(pg, 'f50-amount', 55000);
+  ok(await text(pg, 'f50-br-money') === 'R$ 55.000,00' && await text(pg, 'f50-en-money') === '£55,000', 'amount 55000: R$ 55.000,00 vs £55,000');
+  ok(await text(pg, 'f50-rv-en-A1') === '15-Jul-24' && await text(pg, 'f50-rv-br-A1') === '15/07/2024', 'Riverside A1: 15-Jul-24 vs 15/07/2024');
+  ok(await text(pg, 'f50-rv-cost-en') === '£55,000' && await text(pg, 'f50-rv-cost-br') === 'R$ 55.000,00', 'Riverside cost: £55,000 vs R$ 55.000,00');
+
+  // date order
+  ok(await text(pg, 'f50-ord-prev-DMY') === '31/05/2010' && await text(pg, 'f50-ord-prev-MDY') === '05/31/2010', 'live order preview: 31/05/2010 vs 05/31/2010');
+  ok(await fmt0() === '15-Jul-24', 'no project order: the app date is the P6 look');
+  await click(pg, 'f50-ord-DMY');
+  ok((await f50()).dateOrder === 'DMY' && await fmt0() === '15/07/2024', 'DMY: ext.F50 stored, the app date reads 15/07/2024');
+  ok(await text(pg, 'f50-rv-own-A1') === '15/07/2024', 'the project column shows the order');
+  await click(pg, 'f50-ord-MDY');
+  ok(await fmt0() === '07/15/2024', 'MDY: 07/15/2024');
+  await click(pg, 'f50-ord-YMD');
+  ok(await fmt0() === '2024-07-15', 'YMD: 2024-07-15');
+  await undo(pg);
+  ok(((await f50()) || {}).dateOrder === 'MDY' && await fmt0() === '07/15/2024', 'Undo takes the last change (YMD) back to MDY');
+  await click(pg, 'f50-ord-DMY');
+  await saveReload(pg);
+  ok((await f50()).dateOrder === 'DMY' && await fmt0() === '15/07/2024', 'the order survives Save version and a reload');
+  await click(pg, 'f50-ord-lang');
+  ok((await f50()) === null && await fmt0() === '15-Jul-24', 'Follow the language: ext.F50 is removed');
+
+  // hot keys
+  await pg.locator(sel('f50-key-pt')).focus(); await pg.keyboard.press('Alt+Shift+P'); await pg.waitForTimeout(250);
+  ok(await val('f50-key-pt') === 'Alt+Shift+P', 'the field records the pressed combination');
+  const hk = await app(pg, () => JSON.parse(localStorage.getItem('airl.ws.F50.hotkeys')));
+  ok(hk && hk.pt === 'Alt+Shift+P', 'stored per user: ' + JSON.stringify(hk));
+  await pg.locator(sel('f50-key-en')).focus(); await pg.keyboard.press('Alt+Shift+P'); await pg.waitForTimeout(250);
+  ok(await has(pg, 'f50-key-err-en') && await has(pg, 'f50-key-err-pt'), 'the same combination for two languages is refused on both rows');
+  await pg.keyboard.press('Backspace'); await pg.waitForTimeout(200);
+  ok(!(await has(pg, 'f50-key-err-pt')) && await val('f50-key-en') === '', 'Backspace clears a key and the conflict goes');
+  await pg.locator(sel('f50-key-id')).focus(); await pg.keyboard.press('Control+Z'); await pg.waitForTimeout(200);
+  ok(await has(pg, 'f50-key-err-id'), 'Ctrl+Z is reserved and refused');
+  await pg.keyboard.press('Backspace'); await pg.waitForTimeout(150);
+  await pg.locator('body').click({ position: { x: 5, y: 5 } }); await pg.keyboard.press('Alt+Shift+P'); await pg.waitForTimeout(500);
+  ok((await lang()) === 'pt' && await has(pg, 'f50-active-pt'), 'Alt+Shift+P switches the app to Portuguese at runtime');
+  await click(pg, 'f50-keys-spider');
+  await pg.keyboard.press('Alt+Shift+E'); await pg.waitForTimeout(500);
+  ok((await lang()) === 'en' && await has(pg, 'f50-active-en'), 'Spider analogue: Alt+Shift+E back to English');
+  ok(await val('f50-key-ru') === 'Alt+Shift+R', 'Spider analogue assigns R to Russian');
+  ok(/./.test(await pg.locator(sel('f50-key-pt')).getAttribute('title') || '') && await pg.locator(sel('f50-key-pt')).getAttribute('data-ctx') === 'c12.f50', 'controls carry tooltip and context-menu hooks');
+  await click(pg, 'f50-use-id');
+  ok((await lang()) === 'id' && /dipakai/.test(await text(pg, 'f50-active-id')), 'Use switches the language; the window follows (Indonesian)');
+  await click(pg, 'f50-use-en');
+
+  // notice and parity
+  ok(/byte-identical/.test(await text(pg, 'f50-exports-note')) && /hold all/.test(await text(pg, 'f50-par-status')), 'exports notice and the parity status: ' + await text(pg, 'f50-par-status'));
+  await shot(pg, 'F50');
+
+  // the saved key works in the real app after a cold start (the lazy boot)
+  const pg2 = await page();
+  await pg2.addInitScript(() => { try { localStorage.setItem('airl.ws.F50.hotkeys', JSON.stringify({ pt: 'Alt+Shift+P', en: 'Alt+Shift+E' })); } catch { /* none */ } });
+  await pg2.goto(BASE + '/'); await pg2.waitForTimeout(3500);
+  await pg2.keyboard.press('Alt+Shift+P'); await pg2.waitForTimeout(700);
+  ok((await pg2.evaluate(() => document.documentElement.lang)) === 'pt', 'cold start: a saved key switches the language in the real app (lazy boot)');
+  await pg2.context().close();
   await pg.context().close();
 }
 
