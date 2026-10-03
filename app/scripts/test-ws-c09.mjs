@@ -7,6 +7,8 @@ import * as E from '../src/engine/engine.js';
 import { A20, a20Project, scenOf, variantProject, evaluate, threeVersions, setDur, addActivity, removeActivity, setCodes, onlyIn, orderIssues, finishTriples, syncActuals, SYNC_FIELDS } from '../src/workspace/logic/riskScenarios.js';
 import { MODELS, SPIDER_K, cdf, quantile, targetAt, probAt, wdToMoment, momentText, compareModels, A20_REFERENCE } from '../src/workspace/logic/riskCurves.js';
 
+import { targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
+
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : `  [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`));
@@ -142,6 +144,80 @@ await t('F60 synchronize actual data', () => {
   const gone = { ...src, activities: [...src.activities, { id: 'A9', name: 'x', dur: 1, preds: [], req: {}, status: 'Active', actStart: 1 }] };
   eq(syncActuals(gone, opt).report.missing, ['A9'], 'an activity only in the source is reported, not created');
   eq(SYNC_FIELDS, ['status', 'actStart', 'actFinish', 'remain'], 'the fields that count as actual data');
+});
+
+await t('F43 targets and buffers (A20, Spider-calibrated curve)', () => {
+  const rows = targetRows(A20P, { prob: 70 }), by = Object.fromEntries(rows.map(r => [r.key, r]));
+  near(by.project.finish.target, 23.046, 1e-9, 'project finish target at 70 % = 23.046 wd (the published Spider point)');
+  near(by.project.finish.buffer, 4.046, 1e-9, 'time buffer = target - ML = 23.046 - 19 = 4.046 wd');
+  near(by.project.cost.target, 10478.67, 0.5, 'cost target about R$10,478.67 (published 10,488.64, within R$10)');
+  near(by.project.cost.buffer, 10478.67 - 8800, 0.5, 'cost buffer = target - R$8,800');
+  near(by.project.finish.planProb, 100 * (1 - (15.08333 ** 2) / 368), 0.1, 'probability of the ML plan value 19 wd: 19 maps to 19.9167 on the triangle, 1 - 15.0833^2 / 368 = 38.18 %');
+  eq(rows.map(r => r.key), ['project', 'act:A1', 'act:A2', 'act:A3', 'act:A4', 'act:A5'], 'project row first, then the activities in project order');
+  near(targetRows(A20P)[0].finish.target, 23.8554, 0.002, 'the default required probability is 75 %');
+  near(targetRows(A20P, { prob: 70, probs: { 'act:A5': 90 } }).find(r => r.key === 'act:A5').prob, 90, 1e-9, 'one parameter can carry its own probability');
+  eq(targetRows(A20P, { prob: 70, probs: { project: 250 } })[0].prob, 100, 'a probability is clamped to 0..100');
+  near(targetRows(A20P, { prob: 70, base: 'opt' })[0].finish.buffer, 23.046 - 12, 1e-9, 'buffer against the optimistic value when that base is chosen');
+  near(probOfValue(by.project, 'finish', 25, 'tri'), 100 * (1 - 100 / 368), 1e-6, 'value to probability: triangle P(25) = 72.83 %');
+  near(probOfValue(by.project, 'finish', 23.046), 70, 1e-6, 'value to probability: the target gives back its probability');
+  const w = { ...A20P, activities: A20P.activities.map(a => ({ ...a, wbs: a.id === 'A1' || a.id === 'A3' ? 'Design' : 'Build' })) };
+  eq(targetRows(w, { prob: 70 }).filter(r => r.kind === 'wbs').map(r => r.key), ['wbs:Build', 'wbs:Design'], 'WBS phases get their own rows');
+  near(targetRows(w, { prob: 70 }).find(r => r.key === 'wbs:Build').finish.target, 23.046, 1e-9, 'a phase that ends with the project has the project target');
+});
+
+await t('F63 fixed targets, buffer consumption, trends', () => {
+  const fixed = fixTargets(A20P, { prob: 70 });
+  near(fixed.targets.project.finish, 23.046, 1e-9, 'fixed finish target 23.046');
+  eq([fixed.targets.project.finishPlan, fixed.targets.project.costPlan], [19, 8800], 'the plan values at the baseline are kept');
+  const slip = (d) => ({ ...A20P, activities: A20P.activities.map(a => a.id === 'A2' ? { ...a, dur: d } : a) });
+  const b21 = bufferState(fixed, slip(8));
+  near(b21.finish.buffer0, 4.046, 1e-9, 'baseline time buffer 4.046');
+  near(b21.finish.remaining, 2.046, 1e-9, 'ML finish slipped to 21: remaining buffer 23.046 - 21 = 2.046');
+  near(b21.finish.consumed, (2 / 4.046) * 100, 1e-6, 'consumed 2 / 4.046 = 49.4 %');
+  eq(b21.finish.state, 'ok', 'below 50 % the indicator is ok');
+  eq(bufferState(fixed, slip(9)).finish.state, 'watch', 'ML 22 consumes 74 %: watch');
+  eq(bufferState(fixed, slip(12)).finish.state, 'over', 'ML 25 is beyond the target: over');
+  eq(bufferState(fixed, A20P).finish.consumed, 0, 'an unchanged project consumes nothing');
+  const prog = { ...A20P, dataDate: 15, activities: A20P.activities.map(a => a.id === 'A1' ? { ...a, status: 'Complete', actStart: 0, actFinish: 6 } : a.id === 'A3' ? { ...a, status: 'Complete', actStart: 6, actFinish: 15 } : a) };
+  eq(finishTriples(prog).project.finish, { o: 16, ml: 19, p: 26 }, 'A1 and A3 done as planned: remaining triple 16 / 19 / 26');
+  const pt0 = trendPoint(A20P, fixed), pt1 = trendPoint(prog, fixed);
+  near(pt0.finishProb, 70, 1e-6, 'at the baseline the probability of the fixed target is the required 70 %');
+  near(pt1.finishProb, 94.107, 0.01, 'after A1 and A3 finish as planned: 1 - (26 - 23.9689)^2 / 70 = 94.11 %');
+  near(pt1.costProb, 89.72, 0.1, 'cost probability of the fixed R$10,478.67 target after the same progress = 89.7 %');
+  eq([pt1.dataDate, pt1.model, typeof pt1.fingerprint, pt1.seed, pt1.iterations], [15, 'spider', 'string', null, null], 'a point carries data date, curve model, fingerprint (analytic: no seed)');
+  ok(pt1.fingerprint !== pt0.fingerprint && trendPoint(prog, fixed).fingerprint === pt1.fingerprint, 'the fingerprint is stable and changes with the inputs');
+  const tr = recreateTrends([{ label: 'Update 0', project: A20P }, { label: 'Update 1', project: prog }], fixed);
+  eq(tr.map(p => p.label), ['Update 0', 'Update 1'], 'trends are re-created per version');
+  ok(tr[1].finishProb > tr[0].finishProb, 'the trend rises when work finishes as planned');
+});
+
+await t('F63 critical schedule (end at the target, late finishes are target finishes)', () => {
+  const c = criticalSchedule(A20P, { prob: 70, durations: 'exp' }), by = Object.fromEntries(c.rows.map(r => [r.id, r]));
+  ok(c.ok, 'solves');
+  near(c.target, 23.046, 1e-9, 'target 23.046 wd');
+  eq(['A1', 'A2', 'A3', 'A4', 'A5'].map(id => by[id].targetFinish), [9, 22, 16, 22, 24], 'target finish (working days): A5 24, A3 24-2-6 = 16, A1 16-7 = 9, A4 22');
+  eq(['A1', 'A2', 'A3', 'A4', 'A5'].map(id => by[id].tf), [5, 5, 5, 8, 5], 'total float = 24 - 19 = 5 wd on the critical path; A4 has 3 more');
+  eq(['A1', 'A2', 'A3', 'A4', 'A5'].map(id => by[id].finish), [4, 17, 11, 14, 19], 'ML finish per activity');
+  const o = criticalSchedule(A20P, { prob: 70, durations: 'opt' });
+  eq(o.rows.map(r => r.tf), [12, 12, 12, 15, 12], 'optimistic durations: float 24 - 12 = 12 wd (A4 has 3 more)');
+  eq(o.copy.activities.map(a => a.dur), [3, 4, 4, 1, 1], 'the copy carries the optimistic durations');
+  ok(o.copy.name.endsWith('(critical schedule)') && !o.copy.activities.some(a => a.id === '__END__'), 'the copy is named and holds no helper activity');
+  ok(o.copy.activities.every(a => a.cstr && a.cstr.type === 'FNLT'), 'every activity gets its target finish as an FNLT constraint');
+  eq(c.applied.activities.map(a => a.dur), A20P.activities.map(a => a.dur), 'Apply keeps the project durations');
+  eq(c.applied.activities.map(a => a.cstr.day), c.rows.map(r => r.lateDay), 'Apply sets each late finish day as the target finish');
+  eq(E.solveCPM(c.applied).makespanWd, 19, 'the constrained project still schedules to 19 wd');
+  eq(criticalSchedule(A20P, { target: 9999, durations: 'exp' }).ok, false, 'a target beyond the calendar horizon is refused');
+});
+
+await t('F43 / F63 export rows (seed, iterations, fingerprint, curve model per row)', () => {
+  const ex = exportRows(targetRows(A20P, { prob: 70 }), { model: 'spider', seed: 42, iterations: 10000 });
+  eq([ex.length, ex[0].model, ex[0].seed, ex[0].iterations], [6, 'spider', 42, 10000], 'one row per parameter, each with model / seed / iterations');
+  ok(ex.every(r => /^[0-9a-f]{8}$/.test(r.fingerprint)) && new Set(ex.map(r => r.fingerprint)).size === ex.length, 'each row has its own 8-hex fingerprint');
+  ok(exportRows(targetRows(A20P, { prob: 70 }), { model: 'tri' })[0].fingerprint !== ex[0].fingerprint, 'the fingerprint changes with the curve model');
+  const csv = toCsv(ex).split('\n');
+  eq([csv.length, csv[0]], [7, 'key,kind,name,prob,finishTarget,finishBuffer,costTarget,costBuffer,model,seed,iterations,fingerprint'], 'CSV: header + one line per row');
+  ok(csv[1].startsWith('project,project,A20 SDPM example,70,23.05,4.05,10478.67,'), 'CSV values are rounded to 2 decimals: ' + csv[1].slice(0, 60));
+  eq(toMarkdown(ex).split('\n').length, 8, 'Markdown: header, rule, six rows');
 });
 
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);
