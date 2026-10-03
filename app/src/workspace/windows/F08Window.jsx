@@ -5,6 +5,7 @@ import React from 'react';
 import { REGISTER, EXPECT, runAll, summarize, goldenReport, resolveReq, metrics, LICENCES, toMarkdown, fmtMs } from '../logic/acceptance.js';
 import { casaFelizLike, goldenText } from '../logic/goldenSet.js';
 import { benchSynthetic } from '../logic/levelBench.js';
+import CI_SUITES from '../logic/ciSuites.json';
 import { Chip, Btn, Sec, Kpi, Tabs, Gauge, STATUS_KIND, readFile, winTip, onCtx, tipProps } from './c10kit.jsx';
 
 const readPublic = async (rel) => { try { const r = await fetch('/' + rel); return r.ok ? await r.text() : null; } catch { return null; } };
@@ -60,10 +61,10 @@ export default function F08Window({ api }) {
     (!q || (r.id + ' ' + r.req + ' ' + r.check + ' ' + r.source + ' ' + r.expected).toLowerCase().includes(q.toLowerCase())));
   const resList = Object.values(results);
   const sm = summarize(resList);
-  const mt = metrics(resList, bench);
+  const mt = metrics(resList, bench, CI_SUITES);
   const sel1 = all.find(r => r.id === sel[sel.length - 1]);
   const lines = REGISTER.filter(r => results[r.id]).map(r => { const x = results[r.id]; return (x.status === 'pass' ? 'ok   ' : x.status.toUpperCase().padEnd(5)) + r.id.padEnd(8) + x.detail; });
-  const reqIds = [...new Set(REGISTER.map(r => r.req))];
+  const reqIds = [...new Set(REGISTER.map(r => r.req))].filter(x => /^SP-\d/.test(x));
   const ok = (v) => <span className={v ? 'c10-ok' : 'c10-no'}>{v ? '✓' : '✗'}</span>;
   const c = rep.counts, e = EXPECT;
 
@@ -86,6 +87,7 @@ export default function F08Window({ api }) {
           <Kpi label={t('ws.f08.k_fail')} value={sm.fail} testid="f08-fail" />
           <Kpi label={t('ws.f08.k_warn')} value={sm.warn} sub={t('ws.f08.k_warn_sub')} />
           <Kpi label={t('ws.f08.k_skip')} value={sm.skip} sub={t('ws.f08.k_skip_sub')} testid="f08-skip" />
+          <Kpi label={t('ws.f08.k_todo')} value={sm.todo} sub={t('ws.f08.k_todo_sub')} testid="f08-todo" />
           <Kpi label={t('ws.f08.k_time')} value={ms == null ? '—' : (ms / 1000).toFixed(1) + ' s'} />
         </div>
 
@@ -96,7 +98,7 @@ export default function F08Window({ api }) {
                 <input type="search" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder={t('ws.f08.search')} aria-label={t('ws.f08.search')} data-testid="f08-q" />
                 {['exact', 'tolerance', 'behaviour', 'render'].map(k => <button key={k} type="button" className="c10-pill" aria-pressed={cls === k} onClick={() => setCls(cls === k ? null : k)}>{k}</button>)}
                 {['RUN', 'BOOK', 'DOC', 'APP', 'OURS'].map(k => <button key={k} type="button" className="c10-pill" aria-pressed={basis === k} onClick={() => setBasis(basis === k ? null : k)}>{k}</button>)}
-                {['pass', 'fail', 'warn', 'skip', 'notrun'].map(k => <button key={k} type="button" className="c10-pill" aria-pressed={stat === k} onClick={() => setStat(stat === k ? null : k)} data-testid={'f08-st-' + k}>{k === 'notrun' ? t('ws.f08.notrun') : k.toUpperCase()}</button>)}
+                {['pass', 'fail', 'warn', 'skip', 'todo', 'notrun'].map(k => <button key={k} type="button" className="c10-pill" aria-pressed={stat === k} onClick={() => setStat(stat === k ? null : k)} data-testid={'f08-st-' + k}>{k === 'notrun' ? t('ws.f08.notrun') : t('ws.f08.st_' + k)}</button>)}
               </div>
               <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
                 <table className="c4-tbl" data-testid="f08-table">
@@ -173,7 +175,7 @@ export default function F08Window({ api }) {
 
         {tab === 'files' && (
           <div className="c4-grid" data-testid="f08-files">
-            {[['AT-010', 'tmd001'], ['AT-011', 'tmd001'], ['AT-020', 'tmd001'], ['AT-021', null], ['AT-022', 'meupredio']].map(([id, slot]) => {
+            {[['AT-010', 'tmd001'], ['AT-011', 'tmd001'], ['AT-W01', 'tmd001'], ['AT-W02', null], ['AT-W03', 'meupredio']].map(([id, slot]) => {
               const reg = REGISTER.find(r => r.id === id), res = results[id];
               return (
                 <div className="c10-card" key={id} data-testid={'f08-card-' + id}>
@@ -204,7 +206,7 @@ export default function F08Window({ api }) {
               <Gauge label={t('ws.f08.m_rcs')} value={mt.rcs.value} target={90} note={mt.rcs.note} na={t('ws.f08.target', { v: '≥ 90 %' })} testid="f08-g-rcs" />
               <Gauge label={t('ws.f08.m_first')} value={mt.first.value} target={30} unit=" min" dir="max" note={t('ws.f08.m_first_note')} na={t('ws.f08.target', { v: '≤ 30 min' })} testid="f08-g-first" />
               <Gauge label={t('ws.f08.m_tsv')} value={mt.tsv.value} target={0} unit="" dir="max" note={t('ws.f08.m_tsv_note')} na={t('ws.f08.target', { v: '0' })} testid="f08-g-tsv" />
-              <Gauge label={t('ws.f08.m_ci')} value={null} target={0} note={t('ws.f08.m_ci_note')} na={t('ws.f08.target', { v: 'green' })} testid="f08-g-ci" />
+              <Gauge label={t('ws.f08.m_ci')} value={mt.ci.value} target={mt.ci.target} unit="" note={mt.ci.note + ' · ' + t('ws.f08.m_ci_note')} na={t('ws.f08.target', { v: mt.ci.target + ' + build' })} testid="f08-g-ci" />
             </div>
           </Sec>
         )}

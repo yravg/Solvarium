@@ -277,12 +277,84 @@ console.log('F60 Three scenarios');
   ok(await app(pg, () => window.__wsApi.project().activities.find(a => a.id === 'A1').status) !== 'Complete', 'version 1 is open without actuals');
   const v2 = await app(pg, () => { const a = window.__wsApp, row = a.state.projRows.find(r => r.id === a._custom.proj.id); return row.cutoffs.map(c => c.id).find(id => id !== a._custom.proj.cutoffId); });
   await pg.selectOption(sel('f60-sync-src'), String(v2));
-  await click(pg, 'f60-sync-go'); await pg.waitForTimeout(500);
+  // default: the actuals go into NEW Opt and Pess versions; the open version is not changed
+  await click(pg, 'f60-sync-go'); await pg.waitForTimeout(1200);
+  ok(/Created .*_opt Update 1, .*_pes Update 1 as new versions/.test(await text(pg, 'f60-msg')), 'Synchronize writes new Opt / Pess versions: ' + await text(pg, 'f60-msg'));
+  ok(await app(pg, () => window.__wsApi.project().activities.find(a => a.id === 'A1').status) !== 'Complete', 'the open version is not changed');
+  ok(/dataDate|Data date/i.test(await text(pg, 'f60-sync-report')) && /A1/.test(await text(pg, 'f60-sync-report')), 'the report table lists the data date and A1 with the versions it went to');
+  const nv = await app(pg, async () => { const e = window.__wsApi.ext('F60').versions, a = window.__wsApp; const o = await a.projApi.loadVersion(e.opt), q = await a.projApi.loadVersion(e.pes); return [o.project.activities.find(x => x.id === 'A1').status, q.project.activities.find(x => x.id === 'A1').status, o.project.activities.find(x => x.id === 'A2').dur, q.project.activities.find(x => x.id === 'A2').dur]; });
+  ok(nv[0] === 'Complete' && nv[1] === 'Complete', 'A1 is complete in both new versions');
+  // the earlier behaviour stays as an option
+  await click(pg, 'f60-sync-to-open'); await click(pg, 'f60-sync-go'); await pg.waitForTimeout(500);
   ok(/Copied actuals for 1 activities \(A1/.test(await text(pg, 'f60-msg')), 'Synchronize actual data reports what it copied: ' + await text(pg, 'f60-msg'));
   ok(await app(pg, () => window.__wsApi.project().activities.find(a => a.id === 'A1').status) === 'Complete', 'the actuals are in the open version');
   await undo(pg);
   ok(await app(pg, () => window.__wsApi.project().activities.find(a => a.id === 'A1').status) !== 'Complete', 'one Undo takes the synchronisation back');
   await pg.context().close();
+}
+
+console.log('F60 Risk menu, books; F43 picker; F63 buffer table; F66 setup parts');
+{
+  const pg = await page();
+  await open(pg, 'F60');
+  await app(pg, () => { window.__opened = []; window.__wsApp.wsOpen = (id, props) => window.__opened.push([id, props]); });
+  await click(pg, 'f60-menu');
+  ok(await pg.locator('[data-testid^="f60-menu-"]:not([data-testid="f60-menu-list"])').count() === 6, 'the Risk menu lists six entries');
+  await click(pg, 'f60-menu-success');
+  ok(JSON.stringify(await app(pg, () => window.__opened.at(-1))) === JSON.stringify(['F43', { tab: 'value' }]), 'Success probability opens the value page of Analyze risks');
+  await click(pg, 'f60-menu'); await click(pg, 'f60-menu-delete');
+  ok(JSON.stringify(await app(pg, () => window.__opened.at(-1))) === JSON.stringify(['F66', { tab: 'setup', menu: 'delete' }]), 'Delete results opens the confirm step of the Monte Carlo window');
+  await pg.keyboard.press('Control+,');
+  ok((await app(pg, () => window.__opened.at(-1)))[0] === 'F66', 'Ctrl+, opens Settings');
+  await pg.keyboard.press('Control+r'); await pg.waitForTimeout(200);
+  ok((await app(pg, () => window.__opened.at(-1)))[0] === 'F43' && await app(pg, () => true), 'Ctrl+R opens Analyze risks (and does not reload the page)');
+  await click(pg, 'f60-menu'); await click(pg, 'f60-menu-sync');
+  ok(await pg.locator(sel('f60-sync')).isVisible(), 'Synchronize shows the synchronize section');
+  // generate from books: multiplier on the day grid
+  await fill(pg, 'f60-bk-mult-opt', 0.5); await fill(pg, 'f60-bk-mult-pes', 2);
+  ok(/Optimistic \d+ -> \d+ wd/.test(await text(pg, 'f60-bk-preview')), 'the preview shows one activity before -> after: ' + await text(pg, 'f60-bk-preview'));
+  await click(pg, 'f60-bk-go'); await pg.waitForTimeout(400);
+  ok(/Generated: 5 optimistic and 5 pessimistic/.test(await text(pg, 'f60-msg')), 'Generate three versions from the multipliers: ' + await text(pg, 'f60-msg'));
+  await click(pg, 'tab-results');
+  ok(await text(pg, 'f60-wd-opt') === '10' && await text(pg, 'f60-wd-pes') === '38', 'A20 x 0.5 / x 2: finish 10 and 38 wd (A1 2 + A3 4 + A2 3 + A5 1; 8 + 14 + 12 + 4)');
+  ok(/works to the optimistic plan/.test(await text(pg, 'f60-goalsum-line')) && /^\d+ wd/.test(await text(pg, 'f60-gs-time')), 'goal summary: buffers ML - OPT and PES - ML');
+  ok(/^\(-?\+?/.test('') || (await text(pg, 'f60-dwd-pes')).includes('+19'), 'pessimistic is +19 wd against the most likely');
+  await pg.context().close();
+
+  const pf = await page();
+  await open(pf, 'F43');
+  await click(pf, 'tab-analyze');
+  ok(await pf.locator(sel('f43-picker')).isVisible() && await pf.locator(sel('f43-chosen-dur_cum')).count() === 1, 'the picker and the chosen list (Duration [Cumulative], Finish, Total Cost) show');
+  await click(pf, 'f43-add-start');
+  ok(await pf.locator(sel('f43-chosen-start')).count() === 1, 'Start is added to the chosen list');
+  ok(await pf.locator(sel('f43-cp-start')).inputValue() === '75', 'a new parameter starts at 75 %');
+  await pf.selectOption(sel('f43-groups'), 'materials');
+  ok(await pf.locator('[data-testid^="f43-item-"]').count() === 0, 'a group with no items for the project is empty');
+  await pf.selectOption(sel('f43-groups'), 'all');
+  await click(pf, 'f43-run'); await pf.waitForTimeout(300);
+  ok(await pf.locator(sel('f43-res-project')).count() === 1 && await pf.locator(sel('f43-report')).count() === 1, 'Analyze risks shows the results table and the calculation report');
+  await click(pf, 'f43-sw-report'); await pf.waitForTimeout(250);
+  ok(await pf.locator(sel('f43-report')).count() === 0, 'the Show calculation report switch hides the report');
+  await click(pf, 'f43-sw-before'); await pf.waitForTimeout(250);
+  ok(await app(pf, () => !!window.__wsApi.ext('F43').showBefore), 'Show this window before risk analysis is saved with the project');
+  await pf.context().close();
+
+  const pb = await page();
+  await open(pb, 'F63');
+  await click(pb, 'tab-table');
+  ok(await pb.locator(sel('f63-table')).isVisible() && await pb.locator('[data-testid^="f63-tb-act:"]').count() === 5, 'the buffer table lists every activity');
+  ok(/^\d/.test(await text(pb, 'f63-tb-res-project')) && await text(pb, 'f63-tb-share-act:A4') === '—', 'the project reserve shows; a non-critical activity has no share');
+  await pb.context().close();
+
+  const pm = await page();
+  await open(pm, 'F66');
+  await click(pm, 'f66-defaults'); await pm.waitForTimeout(250);
+  ok(/Run 10,000/.test(await text(pm, 'f66-run')), 'the Run button names the iteration count');
+  await pm.selectOption(sel('f66-fd-volume'), 'logn'); await pm.waitForTimeout(250);
+  ok(await app(pm, () => window.__wsApi.ext('F66').fieldDist.volume) === 'logn', 'the Volume distribution is kept with the setup');
+  ok(!/not available/i.test(await pm.innerText(sel('f66-setup'))), 'the RCS mode text does not say it is not available');
+  await pm.keyboard.press('F8'); ok(await pm.locator(sel('f66-fields')).isVisible(), 'F8 shows Setup');
+  await pm.context().close();
 }
 
 console.log(errors.length ? '\npage errors:\n  ' + errors.join('\n  ') : '\nno page errors');
