@@ -55,6 +55,7 @@
     "test:spider-golden": "node scripts/test-spider-golden.mjs",
     "test:spider-floats": "node scripts/test-spider-floats.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",
+    "test:netlify-auth": "node scripts/test-netlify-auth.mjs",
     "test:workspace": "node scripts/test-workspace.mjs",
     "test:deploy": "node scripts/test-deploy.mjs",
     "test:spider-app": "node scripts/test-spider-app.mjs",
