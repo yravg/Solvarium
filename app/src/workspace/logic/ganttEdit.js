@@ -16,6 +16,9 @@ import { applyStructural, nextActivityId } from '../../agent/agent.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 
 export const LINK_TYPES = ['FS', 'SS', 'FF', 'SF'];
+/** the table field behind a Gantt column (null = none): id, name, dur, sd -> start, fd -> finish, tf, ff, crit -> critical */
+const COLS = { id: 'id', name: 'name', dur: 'dur', sd: 'start', fd: 'finish', tf: 'tf', ff: 'ff', crit: 'critical' };
+export const cellKeyOf = (colKey) => COLS[colKey] || null;
 /** The modifier map of link drawing: none = FS, Shift = SS, Ctrl = FF, Alt = SF. */
 export const linkTypeFor = (m = {}) => (m.alt ? 'SF' : m.ctrl || m.meta ? 'FF' : m.shift ? 'SS' : 'FS');
 
@@ -190,18 +193,28 @@ export function menuModel(kind, o = {}) {
   const props = o.canProps === false ? [] : [{ id: 'props', hotkey: 'Enter' }];
   const why = { id: 'why' }; // F53: the "Why?" trace of the date, on an activity row or bar
   const sep = { sep: true };
+  const filterValue = { id: 'filterValue' }; // F22 board: Filter by value (the Gantt focus filter), also open to a viewer
   if (kind === 'column') {
-    return [{ id: 'autofit' }, ...(o.columnKey && o.hideable ? [{ id: 'hide' }] : []), sep, { id: 'sortAsc' }, { id: 'sortDesc' }, sep, { id: 'columns' }];
+    return [{ id: 'autofit' }, ...(o.columnKey && o.hideable ? [{ id: 'hide' }] : []), edit({ id: 'fillDown', hotkey: 'Ctrl+D' }), sep, { id: 'sortAsc' }, { id: 'sortDesc' }, filterValue, sep, { id: 'columns' }];
   }
   if (kind === 'group') return [...props, sep, { id: 'toggleGroup' }, edit({ id: 'newAfterGroup' })];
   if (kind === 'area') {
+    const clip = o.hasClip === false ? { disabled: 'noclip' } : {};
     return [
       ...props,
       { id: 'reports', sub: [{ id: 'openDiagrams' }, { id: 'openTrace' }, { id: 'openFloat' }, { id: 'openLoB' }] },
       { id: 'color', sub: [{ id: 'colorCrit' }, { id: 'colorFloat' }, { id: 'colorWbs' }, { id: 'colorRes' }, { id: 'colorNone' }] },
       { id: 'filter', sub: [{ id: 'filterNone' }, { id: 'filterNoPred' }, { id: 'filterNoSucc' }] },
       sep,
+      ...(o.hasSel ? [edit({ id: 'addPerf' })] : []),
+      edit({ id: 'newPhase', hotkey: 'Alt+Ins' }),
       edit({ id: 'newHere' }), ...(o.hasSel ? [edit({ id: 'delete', hotkey: 'Del', danger: true })] : []),
+      sep,
+      ...(o.hasSel ? [edit({ id: 'exclude' }), edit({ id: 'enclose' })] : []),
+      edit({ id: 'payment' }),
+      sep,
+      ...(o.hasSel ? [{ id: 'copy', hotkey: 'Ctrl+C' }, edit({ id: 'cut', hotkey: 'Ctrl+X' })] : []),
+      edit({ id: 'paste', hotkey: 'Ctrl+V', ...clip }),
     ];
   }
   const link = [
@@ -209,7 +222,10 @@ export function menuModel(kind, o = {}) {
     edit({ id: 'linkTo' }),
     ...(o.hasPredLinks || o.hasSuccLinks ? [edit({ id: 'removeLinks', sub: [...(o.hasPredLinks ? [{ id: 'removePred' }] : []), ...(o.hasSuccLinks ? [{ id: 'removeSucc' }] : [])].map(edit) })] : []),
   ];
-  const rowItems = [...props, why, edit({ id: 'newAfter', hotkey: 'Ins' }), edit({ id: 'delete', hotkey: 'Del', danger: true }), sep, { id: 'copy', hotkey: 'Ctrl+C' }];
-  if (kind === 'bar') return [...props, why, edit({ id: 'newAfter', hotkey: 'Ins' }), edit({ id: 'delete', hotkey: 'Del', danger: true }), sep, ...link, edit({ id: 'setNet' }), sep, { id: 'copy', hotkey: 'Ctrl+C' }];
+  const clip = o.hasClip === false ? { disabled: 'noclip' } : {};
+  // the commands that act on the clicked cell exist only when the click was on one
+  const cell = o.cellKey ? [edit({ id: 'clear' }), edit({ id: 'fill', hotkey: 'Ctrl+D' }), filterValue] : [];
+  const rowItems = [...props, why, edit({ id: 'newAfter', hotkey: 'Ins' }), edit({ id: 'delete', hotkey: 'Del', danger: true }), sep, { id: 'copy', hotkey: 'Ctrl+C' }, edit({ id: 'paste', hotkey: 'Ctrl+V', ...clip }), ...cell, { id: 'link', sub: link }, ...(o.cellKey ? [edit({ id: 'editCell', hotkey: 'F2' })] : [])];
+  if (kind === 'bar') return [...props, why, edit({ id: 'newAfter', hotkey: 'Ins' }), edit({ id: 'delete', hotkey: 'Del', danger: true }), sep, ...link, edit({ id: 'setNet' }), sep, { id: 'copy', hotkey: 'Ctrl+C' }, edit({ id: 'fill', hotkey: 'Ctrl+D' })];
   return rowItems;
 }

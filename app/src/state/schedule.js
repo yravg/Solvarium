@@ -296,8 +296,8 @@ export const scheduleActions = {
     if (!dd.crashed && dd.kind === 'cpm' && this.spiderOn()) { const sd = this.spiderDisplay({ kind: 'cpm' }), d = sd && this.spiderCpmDays(sd.a); if (d) return d.critical; }
     if (dd.kind === 'airl') { const run = this.spiderRunOf(this.leveled); if (run && this.spiderOn()) return new Set(run.resourceCritical); }
     if (dd.kind === 'cpm') return dd.crashed ? dd.res.critical : thresholdCritical(this.project, this.baseline) || this.baseline.critical; // F06: a saved critical threshold widens the set (null = the engine's own)
-    if ((dd.kind === 'airl') && this.state.anim.phase === 'done') {
-      if (!this._critCache) this._critCache = this.E.airlCritical(this.project, this.leveled);
+    if (dd.kind === 'airl' && this.leveled) { // a levelled plan on screen (search finished, or Level from the header / F10 / F18): the resource critical path
+      if (!this._critCache || this._critCacheFor !== this.leveled) { this._critCache = this.E.airlCritical(this.project, this.leveled); this._critCacheFor = this.leveled; }
       return this._critCache;
     }
     return new Set();

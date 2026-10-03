@@ -87,14 +87,16 @@ export function costsOf(app, kind) {
 }
 
 /**
- * Run one command. options = the F19 record (chainPeaks, chainCosts, scope, scopeDay, level: { field, direction, variant }).
- * o: { log (createRunLog), at }. Returns the run record { ...snapshot, cmd, ms, peaks?, costs?, aborts, warnings }.
+ * The steps of one command. options = the F19 record (chainPeaks, chainCosts, scope, scopeDay, level: { field, direction, variant }).
+ * o: { log (createRunLog), at, state }. Yields { label, pct } between the steps (a stepped run can show progress and be cancelled there) and
+ * returns the run record { ...snapshot, cmd, ms, peaks?, costs?, aborts, warnings }. o.state.committed is set once the scope step changed the project.
  */
-export function runCommand(api, cmd, options = {}, o = {}) {
+export function* commandSteps(api, cmd, options = {}, o = {}) {
   const app = api.app;
   const pre = evaluate(app, { method: options.method });
   const rec = (snap, extra = {}) => { const r = { ...snap, cmd, ...extra }; return o.log ? o.log.push(r) : r; };
   if (pre.aborts.length && (cmd === 'cpm' || cmd === 'level')) return rec({ ...pre.snap, status: 'aborted', ms: null }, { abortItems: pre.aborts.map(a => ({ rule: a.rule, ids: a.ids, vals: a.vals })) });
+  yield { label: 'check', pct: 15 };
   let ms = null;
   if (cmd === 'cpm') {
     // scope "Following date": not-started work no earlier than that day = the engine's data-date floor, committed like any edit (one Undo step)
@@ -102,6 +104,8 @@ export function runCommand(api, cmd, options = {}, o = {}) {
     if (options.scope === 'afterDate' && Number.isInteger(options.scopeDay) && options.scopeDay >= 0 && (p.dataDate | 0) !== options.scopeDay) {
       const r = api.commit({ ...p, dataDate: options.scopeDay }, 'Scope: following day ' + options.scopeDay);
       if (!r.ok) return rec({ ...pre.snap, status: 'aborted', ms: null }, { error: r.error });
+      if (o.state) o.state.committed = true;
+      yield { label: 'scope', pct: 30 };
     }
     const t0 = now();
     const res = app.E.solveCPM(app.project);
@@ -109,17 +113,52 @@ export function runCommand(api, cmd, options = {}, o = {}) {
     ms = now() - t0;
     if (!res.ok) return rec({ ...pre.snap, status: 'aborted', ms }, { error: res.error });
     if (app.state.display !== 'cpm') app.setState(s => ({ display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false } }));
+    yield { label: 'cpm', pct: 55 };
   } else if (cmd === 'level') {
     const t0 = now();
     if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({ ...(options.level || {}) });
     else app.runLevel(false);
     ms = now() - t0;
+    yield { label: 'level', pct: 55 };
   }
   const kind = cmd === 'cpm' ? 'cpm' : cmd === 'level' ? 'level' : undefined;
   const post = evaluate(app, { method: options.method, at: o.at, kind });
+  yield { label: 'report', pct: 70 };
   const extra = { ms: ms == null ? null : Math.round(ms * 10) / 10 };
-  if (cmd === 'peaks' || (cmd === 'cpm' && options.chainPeaks !== false) || cmd === 'level') extra.peaks = peaksOf(app, kind);
-  if (cmd === 'costs' || (cmd === 'cpm' && options.chainCosts !== false)) extra.costs = costsOf(app, kind);
+  if (cmd === 'peaks' || ((cmd === 'cpm' || cmd === 'level') && options.chainPeaks !== false)) { extra.peaks = peaksOf(app, kind); yield { label: 'peaks', pct: 85 }; }
+  if (cmd === 'costs' || ((cmd === 'cpm' || cmd === 'level') && options.chainCosts !== false)) extra.costs = costsOf(app, kind);
   if (options.seed != null) extra.seed = options.seed;
   return rec({ ...post.snap, ...extra }, { options: { ...options } });
+}
+
+/** Run one command in one go: every step in a row, the run record back. */
+export function runCommand(api, cmd, options = {}, o = {}) {
+  const g = commandSteps(api, cmd, options, o);
+  let r = g.next();
+  while (!r.done) r = g.next();
+  return r.value;
+}
+
+/**
+ * Run one command in steps with a pause between them (the page can paint and answer a click), report each step to o.onProgress({ label, pct }) and stop at the next
+ * step when cancel() is called: the run is not recorded, and a project change the scope step made is undone. -> { promise, cancel }
+ * The promise gives the run record, or { cancelled: true }. The work inside one step is one engine call and cannot be interrupted.
+ */
+export function runCommandAsync(api, cmd, options = {}, o = {}) {
+  let cancelled = false;
+  const state = { committed: false }, tick = o.tick || (() => new Promise(r => setTimeout(r, 0)));
+  const promise = (async () => {
+    await tick(); // the caller holds the handle before the first step runs
+    if (cancelled) return { cancelled: true };
+    const g = commandSteps(api, cmd, options, { ...o, state });
+    let r = g.next();
+    while (!r.done) {
+      if (o.onProgress) o.onProgress(r.value);
+      await tick();
+      if (cancelled) { g.return(); if (state.committed && api.app.undo) api.app.undo(); return { cancelled: true }; }
+      r = g.next();
+    }
+    return r.value;
+  })();
+  return { promise, cancel: () => { cancelled = true; } };
 }

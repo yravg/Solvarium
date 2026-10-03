@@ -11,9 +11,9 @@
 // super reserve = ReservSuper, FLEX start / finish, DRAG = f_DRAG); this file only formats and orders them, it calculates nothing.
 // The settings that choose them (visible columns, hours or days, the sort) live in analysis/gantt/settings.js and are saved with a layout.
 import { userPref } from '../../util/userPrefs.js';
-export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'why', 'sig']; // 'why' (F53) and 'sig' (F52) are drawn by the Gantt itself
+export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'why', 'sig']; // 'why' (F53) and 'sig' (F52) are drawn by the Gantt itself
 // the table always has the TF column; these are the others the chooser can add (rcf / dly appear with a levelled plan only)
-export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
+export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 export const LEVEL_ONLY_COLS = ['rcf', 'dly'];
 export const DEFAULT_SPIDER_COLS = ['ff', 'drag', 'crit'];
 export const FLOAT_UNITS = ['h', 'd'];
@@ -26,6 +26,7 @@ export const SPIDER_COLS = {
   sup: { label: 'spider.col_sup', title: 'spider.col_sup_title', w: 70, num: true },
   fxs: { label: 'spider.col_fxs', title: 'spider.col_fxs_title', w: 70, num: true },
   fxf: { label: 'spider.col_fxf', title: 'spider.col_fxf_title', w: 70, num: true },
+  neg: { label: 'ws.f06.col_neg', title: 'ws.f06.col_neg_title', w: 92, num: true }, // F06: ReservNeg, the signed start and finish float side by side
   drag: { label: 'spider.col_drag', title: 'spider.col_drag_title', w: 66, num: true },
   acal: { label: 'spider.col_cal', title: 'spider.col_cal_title', w: 96, num: false },
   crit: { label: 'spider.col_crit', title: 'spider.col_crit_title', w: 44, num: false },
@@ -57,6 +58,7 @@ export function spiderSortValue(col, row, o = {}) {
     case 'sup': return row.hammock || row.milestone ? null : pick(row, 'super', unit) ?? null;
     case 'fxs': return row.hammock || row.milestone ? null : pick(row, 'flexStart', unit) ?? null;
     case 'fxf': return row.hammock || row.milestone ? null : pick(row, 'flexFin', unit) ?? null;
+    case 'neg': { const a = row.hammock ? null : unit === 'd' ? row.tfD : row.tfH, b = unit === 'd' ? row.finFloatD : row.finFloatH; const v = [a, b].filter(x => x != null); return v.length ? Math.min(...v) : null; }
     case 'drag': { const x = o.drag && o.drag.get ? o.drag.get(row.code) : null; if (x == null) return null; return unit === 'd' ? x.d : x.h; }
     case 'acal': return row.calName || null;
     case 'crit': return row.critical ? 1 : 0;
@@ -74,6 +76,11 @@ export function spiderCell(col, row, o = {}) {
   const RED = '#D9482B', MUTED = '#8A8264', INK = '#3E4B41';
   if (col === 'acal') return { text: v || '—', num: null, color: INK };
   if (col === 'dly') return { text: o.delayText || '—', num: v, color: v ? '#B4451F' : MUTED };
+  if (col === 'neg') {
+    const a = row && !row.hammock ? (unit === 'd' ? row.tfD : row.tfH) : null, b = row ? (unit === 'd' ? row.finFloatD : row.finFloatH) : null;
+    if (a == null && b == null) return { text: '—', num: null, color: MUTED };
+    return { text: fmtFloatValue(a, unit) + ' / ' + fmtFloatValue(b, unit), num: v, color: v < 0 ? RED : INK };
+  }
   if (col === 'crit') return { text: row && row.critical ? '●' : '–', num: v, color: row && row.critical ? RED : MUTED };
   if (col === 'ctype') return { text: row && row.critType ? row.critType : '–', num: null, color: row && row.critType ? RED : MUTED };
   if (v == null) return { text: o.pending && col === 'drag' ? '…' : '—', num: null, color: MUTED };

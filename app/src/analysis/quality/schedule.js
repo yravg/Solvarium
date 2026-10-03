@@ -2,6 +2,7 @@
 // Units: durations and float in working days on each activity's OWN calendar; dates are engine day indices.
 import { solveCPM, wdBetween } from '../../engine/engine.js';
 import { solveTimeCpm } from '../parity/timeCpm.js';
+import { thresholdCritical } from '../../workspace/logic/critThreshold.js';
 
 // P6 hard/soft constraint classes (spec s2 point 5). Engine codes: SO = Start On, FO = Finish On,
 // SNLT = Start On or Before, FNLT = Finish On or Before, MSO/MFO = Mandatory; SNET/FNET = On or After.
@@ -22,6 +23,7 @@ export function scheduleOf(project, cpm) {
   const calOf = a => cals[a.cal || project.defaultCal] || defCal;
   const DD = project.dataDate | 0;
   const ok = !!(cpm && cpm.ok);
+  const critSet = ok && !cpm.spiderView ? thresholdCritical(project, cpm) || cpm.critical : ok ? cpm.critical : null; // the one saved critical threshold (F23, else F06); the Spider view keeps its own flags
   const known = new Set(project.activities.map(a => a.id));
   const links = [];
   const nPred = {}, nSucc = {};
@@ -49,7 +51,7 @@ export function scheduleOf(project, cpm) {
       blS: a.blStart != null ? a.blStart : null, blF: a.blFinish != null ? a.blFinish : null,
       es, ef: ok ? cpm.EF[a.id] : null, ls, lf: ok ? cpm.LF[a.id] : null,
       tf, tfWd: tf == null ? null : signedWd(cal, es, ls),
-      crit: ok && cpm.critical.has(a.id),
+      crit: ok && critSet.has(a.id),
     };
   });
   const byId = new Map(acts.map(a => [a.id, a]));

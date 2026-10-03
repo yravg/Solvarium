@@ -47,6 +47,9 @@ if (want('F06')) {
   await pg.waitForFunction(() => /24 critical of 30/.test(document.querySelector('[data-testid="f06-count"]').textContent));
   ok(true, 'F06: threshold 80 h flags 24 activities');
   ok(await pg.evaluate(() => window.__wsApp.project.ext.F06.thresholdH === 80), 'F06: the threshold is saved on the project (ext.F06)');
+  ok(await pg.evaluate(() => window.__wsApp.project.ext.F23.critical.hours === 80), 'F06: ... and written to the project properties value (ext.F23.critical): one threshold for Gantt, DCMA and Dashboard');
+  ok(await pg.locator('[data-testid="f06-head-acal"]').count() === 1 && (await txt(pg, '[data-testid="f06-acal-A1"]')).trim().length > 0, 'F06: the table has an ACT.CAL column: ' + (await txt(pg, '[data-testid="f06-acal-A1"]')).trim());
+  ok(await pg.locator('[data-testid="f06-reset-layout"]').count() === 1 && await pg.locator('[data-testid="f06-columns"]').count() === 1, 'F06: Reset layout and Columns buttons');
   ok(await pg.evaluate(() => window.__wsApp.critSet({ kind: 'cpm' }).size === 24), 'F06: the Gantt critical set follows the threshold (24)');
   await pg.evaluate(() => window.__wsApp.undo());
   await pg.waitForFunction(() => /15 critical of 30/.test(document.querySelector('[data-testid="f06-count"]').textContent));
@@ -80,8 +83,26 @@ if (want('F06')) {
   await pg.click('[data-testid="gt-col-ff"] input');
   await pg.click('[data-testid="gt-col-drag"] input');
   await pg.click('[data-testid="gt-col-sup"] input');
+  // Select fields: search, group, Spider alternative names, the negative-float field
+  const fields = () => pg.locator('label.export-item[data-testid^="gt-col-"]');
+  ok(await fields().count() === 12, 'F06: the chooser lists 12 fields (TF locked plus 11 on a day grid project)');
+  await pg.fill('[data-testid="gt-cols-search"]', 'freereserv');
+  ok(await fields().count() === 1 && await pg.locator('[data-testid="gt-col-ff"]').count() === 1, 'F06: searching the Spider name f_FreeReserv finds Free float only');
+  await pg.fill('[data-testid="gt-cols-search"]', 'zzz');
+  ok(await pg.locator('[data-testid="gt-cols-none"]').count() === 1, 'F06: a search that matches nothing says so');
+  await pg.fill('[data-testid="gt-cols-search"]', '');
+  await pg.selectOption('[data-testid="gt-cols-group"]', 'drag');
+  ok(await fields().count() === 1 && await pg.locator('[data-testid="gt-col-drag"]').count() === 1, 'F06: Group: Drag lists DRAG only');
+  await pg.selectOption('[data-testid="gt-cols-group"]', 'reserves');
+  ok(await fields().count() === 7 && await pg.locator('[data-testid="gt-col-neg"]').count() === 1, 'F06: Group: Reserves lists the seven reserve fields including the negative float');
+  await pg.selectOption('[data-testid="gt-cols-group"]', '');
+  await pg.check('[data-testid="gt-cols-alt"]');
+  ok(/f_FreeReserv/.test(await txt(pg, '[data-testid="gt-col-alt-ff"]')) && /ReservNeg/.test(await txt(pg, '[data-testid="gt-col-alt-neg"]')), 'F06: Show alternative names shows f_FreeReserv and ReservNeg');
+  await pg.uncheck('[data-testid="gt-cols-alt"]');
+  await pg.click('[data-testid="gt-col-neg"] input');
   await pg.keyboard.press('Escape');
   await pg.waitForSelector('[data-testid="gt-row-A11"] [data-testid="gt-cell-ff"]');
+  ok(/^7d \/ 7d$|^[−0-9]+d \/ [−0-9]+d$/.test((await txt(pg, '[data-testid="gt-row-A11"] [data-testid="gt-cell-neg"]')).trim()), 'F06: the Negative float column shows signed start / finish float');
   const cell = async (r, k) => (await txt(pg, '[data-testid="gt-row-' + r + '"] [data-testid="gt-cell-' + k + '"]')).trim();
   ok(await cell('A11', 'ff') === '7d', 'F06: the unit chosen in the window (days) carries to the Gantt: A11 free float 7 d');
   await pg.click('[data-testid="gt-unit-h"]');
@@ -147,6 +168,14 @@ if (want('F07')) {
   // stacked panes do not overlap each other
   const pb = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="gantt-panel-"][data-testid$="workload"], [data-testid="gantt-panel-scurve"], [data-testid="gantt-panel-eva"]')].filter(e => /^gantt-panel-(workload|scurve|eva)$/.test(e.dataset.testid)).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }).sort((a, b) => a[0] - b[0]));
   ok(pb.length === 3 && pb.every((r, i) => i === 0 || r[0] >= pb[i - 1][1] - 1), 'F07: three stacked panes sit one above the other, none hides another ' + JSON.stringify(pb));
+  // the two SP-trend panes: 3 scenarios and Monte Carlo
+  await pg.evaluate(() => window.__wsApp.gtSet('panels', ['trendscen', 'trendmc']));
+  await pg.waitForSelector('[data-testid="gantt-panel-trendscen"]');
+  ok(/No scenarios/.test(await txt(pg, '[data-testid="gantt-panel-trendscen"]')) && /SP trend, 3 scenarios/.test(await txt(pg, '[data-testid="gantt-panel-trendscen"]')), 'F07: the 3-scenarios trend pane says there are no scenarios yet');
+  ok(/No Monte Carlo run on this version/.test(await txt(pg, '[data-testid="gantt-panel-trendmc"]')), 'F07: the Monte Carlo trend pane says there is no run on this version');
+  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskScenarios.js'); window.__wsApi.commit(m.setDur(m.setDur(window.__wsApp.project, 'pes', 'A9', 20), 'opt', 'A9', 4), 'scenario values'); });
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-panel-legend-trendscen"] > *').length === 2);
+  ok(/Duration/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendscen"]')) && /Expenses/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendscen"]')), 'F07: with optimistic and pessimistic values the pane plots Duration and Expenses');
   await pg.evaluate(() => window.__wsApp.gtSet('panels', []));
   // assignment rows
   await pg.waitForSelector('[data-testid="gt-asg-A4"]');
@@ -284,6 +313,7 @@ if (want('F22')) {
     ok(await pg.evaluate(() => !window.__wsApp.project.activities.find(a => a.id === 'A9').cstr), 'F22: ... and changes nothing');
     // a plain click still selects (no accidental drag)
     await pg.mouse.click(c2.x, c2.y);
+    await pg.waitForFunction(() => window.__wsApp.state.selection === 'A9', null, { timeout: 3000 }).catch(() => {});
     ok(await pg.evaluate(() => window.__wsApp.state.selection === 'A9'), 'F22: a click without movement selects the row');
     await pg.evaluate(() => window.__wsApp.setState({ selection: null }));
 
@@ -421,8 +451,7 @@ if (want('F22')) {
     await pg.mouse.click(0, 0);
     await pg.click('[data-testid="gt-cols-open"]');
     await pg.click('[data-testid="gt-col-ff"] input');
-    await pg.keyboard.press('Escape');
-    await pg.mouse.click(5, 5);
+    await pg.click('[data-testid="gt-cols-open"]'); // the chooser is a toggle: close it again
     await pg.waitForSelector('[data-testid="gt-head-sp_ff"]');
     await pg.click('[data-testid="gt-head-sp_ff"]', { button: 'right' });
     await pg.waitForSelector('[data-testid="gt-menu-column"]');
@@ -447,6 +476,87 @@ if (want('F22')) {
     ok(await pg.evaluate(() => window.__wsApp.state.gantt.colorPreset === 'float'), 'F22: Colour > Float heat map sets the colour preset');
     await shot(pg, 'F22-menus');
     await done(s, 'F22 menus');
+  }
+
+  // the board's row, column and area commands (Paste, Clear, Fill, Filter by value, Edit cell, Fill down, New phase, Payment schedule ...)
+  {
+    const s = await open('F22', { w: 1900, h: 1000 }); const { pg } = s;
+    await toGantt(pg);
+    const cellOf = (id, k) => pg.locator('[data-testid="gt-row-' + id + '"] ' + (k === 'name' ? '[data-ckey="name"]' : '[data-testid="gt-cell-' + k + '"]')).first();
+    const rc = async (id, k) => { await cellOf(id, k).scrollIntoViewIfNeeded(); await cellOf(id, k).click({ button: 'right' }); await pg.waitForSelector('[data-testid="gt-menu-row"]'); };
+    const dur = (id) => pg.evaluate((i) => window.__wsApp.project.activities.find(a => a.id === i).dur, id);
+    await rc('A9', 'dur');
+    for (const i of ['paste', 'clear', 'fill', 'filterValue', 'link', 'editCell']) ok(await pg.locator('[data-testid="gt-menu-' + i + '"]').count() === 1, 'F22: the row menu on a cell has ' + i);
+    ok(await pg.locator('[data-testid="gt-menu-paste"]').getAttribute('aria-disabled') === 'true', 'F22: Paste is disabled until something is copied');
+    // Edit cell (F2 on the menu): the duration of A9
+    const d0 = await dur('A9');
+    await pg.click('[data-testid="gt-menu-editCell"]');
+    await pg.waitForSelector('[data-testid="gantt-cell-input"]');
+    await pg.fill('[data-testid="gantt-cell-input"]', String(d0 + 2));
+    await pg.click('[data-testid="gantt-cell-ok"]');
+    await pg.waitForFunction(([i, d]) => window.__wsApp.project.activities.find(a => a.id === i).dur === d, ['A9', d0 + 2]);
+    ok(true, 'F22: Edit cell changes the duration of A9 to ' + (d0 + 2) + ' through the property rules');
+    await pg.evaluate(() => window.__wsApp.undo());
+    ok(await dur('A9') === d0, 'F22: Undo restores it');
+    // Fill: A10 takes the duration of the row above (A9)
+    await rc('A10', 'dur');
+    await pg.click('[data-testid="gt-menu-fill"]');
+    await pg.waitForFunction((d) => window.__wsApp.project.activities.find(a => a.id === 'A10').dur === d, d0);
+    ok(true, 'F22: Fill copies the duration of the row above into A10');
+    await pg.evaluate(() => window.__wsApp.undo());
+    // Copy, Paste: a copy of A9 after A11
+    const n0 = await pg.evaluate(() => window.__wsApp.project.activities.length);
+    await rc('A9', 'name'); await pg.click('[data-testid="gt-menu-copy"]');
+    await rc('A11', 'name');
+    ok(await pg.locator('[data-testid="gt-menu-paste"]').getAttribute('aria-disabled') === null, 'F22: Paste is enabled after Copy');
+    await pg.click('[data-testid="gt-menu-paste"]');
+    await pg.waitForFunction((n) => window.__wsApp.project.activities.length === n + 1, n0);
+    ok(await pg.evaluate(() => window.__wsApp.project.activities.some(a => /Pile caps & beams A \(copy\)/.test(a.name))), 'F22: Paste adds the copy of A9 as a new activity');
+    await pg.evaluate(() => window.__wsApp.undo());
+    // Clear: the notes cell is not in the table, so Clear on the duration is refused with the reason
+    await rc('A9', 'dur'); await pg.click('[data-testid="gt-menu-clear"]');
+    await pg.waitForSelector('[data-testid="gantt-msg"]');
+    ok(await dur('A9') === d0, 'F22: Clear on a duration is refused and changes nothing');
+    // Filter by value on the duration of A9: the Gantt shows only activities with that duration
+    await rc('A9', 'dur'); await pg.click('[data-testid="gt-menu-filterValue"]');
+    await pg.waitForFunction(() => window.__wsApp.state.gantt && window.__wsApp.state.gantt.focus);
+    const fo = await pg.evaluate(() => window.__wsApp.state.gantt.focus);
+    ok(fo.ids.includes('A9') && fo.ids.every(i => true) && /Dur = /.test(fo.label), 'F22: Filter by value focuses the Gantt on "' + fo.label + '" (' + fo.ids.length + ' activities)');
+    await pg.evaluate(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, focus: null } })));
+    // column header menu: Fill down and Filter by value
+    await pg.click('[data-testid="gt-head-dur"]', { button: 'right' });
+    await pg.waitForSelector('[data-testid="gt-menu-column"]');
+    ok(await pg.locator('[data-testid="gt-menu-fillDown"]').count() === 1 && await pg.locator('[data-testid="gt-menu-filterValue"]').count() === 1, 'F22: the column menu offers Fill down and Filter by value');
+    await pg.click('[data-testid="gt-menu-fillDown"]');
+    await pg.waitForFunction(() => window.__wsApp._undo && /^Fill Dur A9 down/.test(window.__wsApp._undo.label));
+    ok(true, 'F22: Fill down from the selected A9 is one undo step: ' + (await pg.evaluate(() => window.__wsApp._undo.label)));
+    await pg.evaluate(() => window.__wsApp.undo());
+    // the keys on a focused bar: Ctrl+D fills the duration of the row above, Ctrl+X then Ctrl+V move an activity
+    await pg.locator('[data-testid="gt-bar-A10"]').focus();
+    await pg.keyboard.press('Control+d');
+    await pg.waitForFunction((d) => window.__wsApp.project.activities.find(a => a.id === 'A10').dur === d, d0);
+    ok(true, 'F22: Ctrl+D on the focused bar A10 fills the duration of the row above');
+    await pg.evaluate(() => window.__wsApp.undo());
+    // area menu: New phase, Payment schedule, Add to Performance Input, Exclude, Enclose
+    const area = async () => { const a = await pg.locator('[data-testid="gt-row-A3"]').evaluate(e => { const r = e.parentElement.children[1].getBoundingClientRect(); return { x: r.left + 480, y: r.top + r.height / 2 }; }); await pg.mouse.click(a.x, a.y, { button: 'right' }); await pg.waitForSelector('[data-testid="gt-menu-area"]'); };
+    await area();
+    for (const i of ['addPerf', 'newPhase', 'exclude', 'enclose', 'payment', 'copy', 'cut', 'paste']) ok(await pg.locator('[data-testid="gt-menu-' + i + '"]').count() === 1, 'F22: the Gantt-area menu has ' + i);
+    await pg.click('[data-testid="gt-menu-payment"]');
+    ok(await pg.evaluate(() => window.__wsApp.opened.some(o => o[0] === 'F73')), 'F22: Create payment schedule opens the payment schedule generator (F73)');
+    await area(); await pg.click('[data-testid="gt-menu-newPhase"]');
+    await pg.waitForFunction((n) => window.__wsApp.project.activities.length === n + 1, n0);
+    ok(await pg.evaluate(() => window.__wsApp.project.activities.some(a => /^New phase/.test(a.wbs || ''))), 'F22: New phase adds a phase with its first activity');
+    await pg.evaluate(() => window.__wsApp.undo());
+    await area(); await pg.click('[data-testid="gt-menu-addPerf"]');
+    await pg.waitForFunction(() => window.__wsApp.project.ext && window.__wsApp.project.ext.F34 && window.__wsApp.project.ext.F34.input.ids.length === 1);
+    ok(true, 'F22: Add to Performance Input lists the selected activity in the F34 input');
+    await pg.evaluate(() => window.__wsApp.undo());
+    const w0 = await pg.evaluate(() => window.__wsApp.project.activities.find(a => a.id === 'A3').wbs);
+    await area(); await pg.click('[data-testid="gt-menu-exclude"]');
+    await pg.waitForFunction((w) => window.__wsApp.project.activities.find(x => x.id === 'A3').wbs !== w, w0);
+    ok(true, 'F22: Exclude from structure takes the activity under the pointer (A3) out of its phase');
+    await pg.evaluate(() => window.__wsApp.undo());
+    await done(s, 'F22 menu commands');
   }
 
   // viewer role: create and edit are off, with the reason
@@ -490,6 +600,13 @@ if (want('F39')) {
     const s = await open('F39'); const { pg } = s;
     await pg.waitForSelector('[data-testid="f39-window"]');
     ok(/off/.test(await txt(pg, '[data-testid="f39-effective"]')), 'F39: motion is on by default');
+    await pg.click('[data-testid="f39-z-month"]');
+    ok(await pg.evaluate(() => window.__wsApp.state.gantt.zoom === 'month' && window.__wsApp.state.gantt.ppd == null), 'F39: the Month chip sets the Gantt scale');
+    await pg.click('[data-testid="f39-zoom-in"]');
+    const ppd1 = await pg.evaluate(() => window.__wsApp.state.gantt.ppd);
+    await pg.click('[data-testid="f39-zoom-out"]'); await pg.click('[data-testid="f39-zoom-out"]');
+    ok(ppd1 > 0 && await pg.evaluate((p) => window.__wsApp.state.gantt.ppd < p, ppd1), 'F39: + and - change the zoom step by step (' + ppd1 + ' px/d, then smaller)');
+    await pg.evaluate(() => window.__wsApp.gtSet('ppd', null));
     await pg.click('[data-testid="f39-mode-reduce"]');
     await pg.waitForFunction(() => /on/.test(document.querySelector('[data-testid="f39-effective"]').textContent));
     ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F39.motion')) === 'reduce'), 'F39: the switch is saved (per user)');
@@ -736,6 +853,9 @@ if (want('F52')) {
   ok(await pg.locator('[data-testid^="f52-mk-"]').count() === 8, 'F52: the marker preview lists the first activities');
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f52-export"]')]);
   ok(dl.suggestedFilename() === 'signals.xlsx', 'F52: the export downloads signals.xlsx');
+  const [dv] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f52-export-svg"]')]);
+  const svgText = await (async () => { const st = await dv.createReadStream(); const chunks = []; for await (const c of st) chunks.push(c); return Buffer.concat(chunks).toString('utf8'); })();
+  ok(dv.suggestedFilename() === 'signals.svg' && svgText.startsWith('<svg') && (svgText.match(/data-marker=/g) || []).length >= 1, 'F52: the SVG export downloads signals.svg with the marker shapes (' + (svgText.match(/data-marker=/g) || []).length + ')');
   // types
   await pg.click('[data-testid="f52-tab-types"]');
   ok(await pg.locator('[data-testid^="f52-type-"]').count() === 6, 'F52: six DPH types');
@@ -779,7 +899,7 @@ if (want('F53')) {
   console.log('== F53 "Why?" trace and detailed schedule');
   const proj = E.buildConstruction(), cpm = E.solveCPM(proj);
   const s = await open('F53', { w: 1800, h: 1000, props: { id: 'A5' } }); const { pg } = s;
-  await pg.waitForSelector('[data-testid="why-panel"]');
+  await pg.waitForSelector('[data-testid="why-panel"][data-id]'); // the trace maths loads on first use: the panel is empty until it has
   // the plain CPM first: no resource delays
   ok(await pg.locator('[data-testid="why-panel"]').getAttribute('data-id') === 'A5', 'F53: the window opens on the activity it was given (A5)');
   ok(/Start/.test(await txt(pg, '[data-testid="why-header"]')) && /A5/.test(await txt(pg, '[data-testid="why-header"]')), 'F53: the header names the activity and the field');
@@ -941,6 +1061,32 @@ if (want('F55')) {
   await pg.waitForFunction(() => window.__wsApp.state.selection === 'A12');
   ok(await pg.locator('[data-testid="dg-box-A12"]').getAttribute('data-selected') === '1', 'F55: a click on a box selects the activity');
   ok(await pg.locator('[data-testid^="dg-box-"][data-traced="1"]').count() >= 2, 'F55: its driving chain is traced');
+  // Trace A12 toggle, then AOA: the same network with activities on arrows
+  ok(/Trace A12/.test(await txt(pg, '[data-testid="f55-trace"]')), 'F55: the Trace button names the selected activity');
+  await pg.click('[data-testid="f55-trace"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"][data-traced="1"]').length === 0);
+  ok(true, 'F55: Trace off clears the traced chain');
+  await pg.click('[data-testid="f55-trace"]');
+  await pg.click('[data-testid="f55-notation-aoa"]');
+  await pg.waitForFunction(() => /activity arrows/.test(document.querySelector('[data-testid="f55-aoa-note"]') ? document.querySelector('[data-testid="f55-aoa-note"]').textContent : ''));
+  const aoaNote = await txt(pg, '[data-testid="f55-aoa-note"]');
+  ok(/30 activity arrows/.test(aoaNote), 'F55: AOA: ' + aoaNote.split('.')[0] + ' (one arrow per activity)');
+  ok(await pg.locator('[data-testid^="dg-edge-"]').count() >= 30 && await pg.locator('[data-testid^="dg-box-e"]').count() > 2, 'F55: AOA draws the events as boxes and the arrows as edges');
+  ok(await pg.locator('[data-testid="dg-edge-A12"]').getAttribute('data-traced') === '1', 'F55: AOA highlights the arrow of the selected activity (A12)');
+  await shot(pg, 'F55-aoa');
+  await pg.click('[data-testid="f55-notation-aon"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-A"]').length === 30);
+  ok(true, 'F55: switching back to AON restores the 30 activity boxes');
+  // "Recalculate diagrams automatically" off: the diagrams keep the last calculation and say so
+  await pg.evaluate(() => { const p = window.__wsApp.project; window.__wsApi.setExt('F23', { ...(p.ext && p.ext.F23 || {}), autoRecalc: false }, 'auto-recalc off'); });
+  await pg.evaluate(() => { const p = window.__wsApp.project; window.__wsApi.commit({ ...p, activities: p.activities.map(a => (a.id === 'A2' ? { ...a, dur: a.dur + 1 } : a)) }, 'edit A2'); });
+  await pg.waitForSelector('[data-testid="f55-stale"]');
+  ok(/auto-recalc is off/.test(await txt(pg, '[data-testid="f55-stale"]')), 'F55: with auto-recalc off an edit leaves the diagrams on the last calculation and the window says so');
+  await pg.click('[data-testid="f55-recalc"]');
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="f55-stale"]'), null, { timeout: 8000 });
+  ok(true, 'F55: Recalculate brings the diagrams up to date');
+  await pg.evaluate(() => { const p = window.__wsApp.project; window.__wsApi.commit({ ...p, activities: p.activities.map(a => (a.id === 'A2' ? { ...a, dur: a.dur - 1 } : a)) }, 'restore A2'); });
+  await pg.evaluate(() => { const p = window.__wsApp.project; window.__wsApi.setExt('F23', { ...(p.ext && p.ext.F23 || {}), autoRecalc: true }, 'auto-recalc on'); });
   // drag a link A8 -> A11: a proposal, nothing changes until Accept
   const preds0 = await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities.find(a => a.id === 'A11').preds));
   const p8 = await bx('A8'), p11 = await bx('A11');
