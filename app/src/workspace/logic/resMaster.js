@@ -39,6 +39,7 @@ export function resourceTable(project, assignments, plan) {
 // ------------------------------------------------------------------------------------------------------------ pool filter, columns, export
 /** The pool types of the board's example (people, machines, equipment, services); any other pool code a project uses is listed after them. */
 export const POOL_TYPES = ['MO', 'MAQ', 'EQP', 'SRV'];
+export const POOL_NONE = '(none)'; // filter value for resources that have no pool
 /** The table's twelve columns in order, and the two extra ones the chooser can add (pool and type are shown inside the name cell by default). */
 export const TABLE_COLUMNS = ['code', 'name', 'flags', 'qty', 'cost', 'dur', 'workers', 'vol_rem', 'vol_act', 'days_act', 'start', 'finish'];
 export const EXTRA_COLUMNS = ['pool', 'type'];
@@ -54,7 +55,7 @@ export function poolsOf(table) {
 /** The rows the toolbar shows: type chip (all, labour, nonlabour, nouse, nopeak), pool ('' / undefined = any) and the search text (code, name, pool). */
 export function filterResourceTable(table, { filter = 'all', pool, q = '' } = {}) {
   return table.filter(r => (filter === 'all' || (filter === 'labour' && r.type === 'labour') || (filter === 'nonlabour' && r.type !== 'labour') || (filter === 'nouse' && !r.flags.use) || (filter === 'nopeak' && !r.flags.peak))
-    && (!pool || r.pool === pool) && (!q || (r.id + ' ' + r.name + ' ' + (r.pool || '')).toLowerCase().includes(q.toLowerCase())));
+    && (!pool || (pool === POOL_NONE ? !r.pool : r.pool === pool)) && (!q || (r.id + ' ' + r.name + ' ' + (r.pool || '')).toLowerCase().includes(q.toLowerCase())));
 }
 /** Group by pool (standard order, then others, then no pool): [{ pool, rows, qty, cost }]. */
 export function groupByPool(rows) {
