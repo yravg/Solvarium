@@ -18,7 +18,9 @@ const DAY_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MS_DAY = 86400000;
 const TYPE_TO_SPIDER = { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' };
 const SPIDER_TO_TYPE = { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' };
-const SKIP_DPH = new Set(['Hammock', 'Switch', 'Trigger']);
+// Switch / Trigger are not scheduled by the day grid (left out with a warning). A Hammock is kept as the day grid's level-of-effort
+// kind (never drives; start from its start-side links, finish from its finish-side links), with its links (SP-05-44, SP-06-17).
+const SKIP_DPH = new Set(['Switch', 'Trigger']);
 
 export function parseSpiderJSON(text) {
   if (typeof text !== 'string') return text;
@@ -243,12 +245,12 @@ function readWbs(sp, warnings) {
 const KEEP_COLS = {
   project: ['Code', 'Name', 'Version', 'CurTime'],
   obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolDone', 'Unit', 'MultSpend', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
     'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
   links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink'],
   resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'f_UseInSched'],
-  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable'],
+  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
   // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
@@ -405,6 +407,8 @@ export function spiderToProject(textOrObj, opts = {}) {
     acts.push({
       id: code, name: str(a.Name, code), dur, preds: [], req: {}, cal: cals[str(a.Calen)] ? str(a.Calen) : defaultCal, crash: null,
       wbs: wbs.actWbs.get(code)?.path || '',
+      ...(dph === 'Hammock' ? { kind: 'LOE', dph: 'Hammock' } : dph === 'Productivity' ? { dph: 'Productivity' } : {}),
+      ...(num(a.VolPlan) > 0 && (a.Unit || dph === 'Productivity') ? { vol: { plan: num(a.VolPlan), done: num(a.VolDone), unit: str(a.Unit) } } : {}),
       spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen) },
     });
   }
@@ -562,9 +566,11 @@ export function projectToSpiderJSON(project, res = null, opts = {}) {
     c.week.forEach((w, i) => { if (w) days.push({ WeekCode: c.id, DayNumber: String(i === 6 ? 1 : i + 2), Start: `${startHour}:00`, Fin: `${startHour + hpd}:00` }); });
   }
   const activities = project.activities.map(a => {
-    const row = { Code: a.id, Name: a.name, Calen: a.cal || project.defaultCal, DPH: a.dur > 0 ? 'Duration' : 'Milestone', Alap: 'ASAP', Split: 'No', Start: startOf(a), Fin: finOf(a) };
-    if (a.dur > 0) { row.DurPlan = String(a.dur * hpd); row.DurPlanD = String(a.dur); row.VolPlan = String(a.dur * hpd); }
+    const dph = a.dph || (a.kind === 'LOE' ? 'Hammock' : a.dur > 0 ? 'Duration' : 'Milestone');
+    const row = { Code: a.id, Name: a.name, Calen: a.cal || project.defaultCal, DPH: dph, Alap: 'ASAP', Split: 'No', Start: startOf(a), Fin: finOf(a) };
+    if (a.dur > 0) { row.DurPlan = String(a.durH > 0 ? a.durH : a.dur * hpd); row.DurPlanD = String(a.dur); row.VolPlan = String(a.dur * hpd); }
     else row.VolPlan = '100';
+    if (a.vol && a.vol.plan > 0) { row.VolPlan = String(a.vol.plan); if (a.vol.unit) row.Unit = a.vol.unit; if (a.vol.done > 0) row.VolDone = String(a.vol.done); }
     row.AsapStart = row.Start; row.AsapFin = row.Fin; row.AlapStart = dateAt(sched.LS?.[a.id] ?? S[a.id] ?? 0, startHour); row.AlapFin = a.dur > 0 ? dateAt((sched.LF?.[a.id] ?? F[a.id] ?? 1) - 1, startHour + hpd) : row.AlapStart;
     if (sched.TF) { row.Reserv = String(sched.TF[a.id] * hpd); row.ReservD = String(sched.TF[a.id]); }
     return row;
@@ -579,7 +585,7 @@ export function projectToSpiderJSON(project, res = null, opts = {}) {
   const resourcesCosts = project.resources.filter(r => r.rate).map(r => ({ ResCode: r.id, CostCode: 'cost', Hour: String(+(r.rate / hpd).toFixed(4)) }));
   const assigns = [];
   for (const a of project.activities) for (const [rid, n] of Object.entries(a.req || {})) if (n > 0)
-    assigns.push({ OperCode: a.id, ResCode: rid, Number: String(n), NumPlan: String(n), Load: '100', LoadPlan: '100', Start: startOf(a), Fin: finOf(a), DurPlan: String(a.dur * hpd), DurPlanD: String(a.dur) });
+    assigns.push({ OperCode: a.id, ResCode: rid, Number: String(n), NumPlan: String(n), Load: '100', LoadPlan: '100', Start: startOf(a), Fin: finOf(a), DurPlan: String(a.dur * hpd), DurPlanD: String(a.dur), ...(a.prod && a.prod[rid] > 0 ? { Prod: String(a.prod[rid]) } : {}) });
   const wbs = wbsTables(project, structCode);
   const out = {
     project: { Code: opts.code || (project.key === 'custom' ? project.name : project.key).replace(/[^\w.-]+/g, '_').slice(0, 32), Version: '1', Name: project.name, Notes: opts.notes || 'Exported by AIRL Scheduling Engine', CurTime: Math.floor(day0M / 1000) + startHour * 3600 },

@@ -16,12 +16,17 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1500, height: 960 } });
-await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
-const pg = await ctx.newPage();
 const errors = [];
-pg.on('pageerror', e => errors.push(e.message));
-pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT_AUTHORITY_INVALID|Failed to load resource/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+let ctx = null, pg = null;
+// every feature starts in a fresh browser context (empty storage: the Riverside demo opens, no project session to restore)
+const fresh = async () => {
+  if (ctx) await ctx.close();
+  ctx = await browser.newContext({ viewport: { width: 1500, height: 960 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  pg = await ctx.newPage();
+  pg.on('pageerror', e => errors.push(e.message));
+  pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT_AUTHORITY_INVALID|Failed to load resource/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+};
 const text = async (sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
 const ev = (fn, arg) => pg.evaluate(fn, arg);
 const shot = async (name) => { if (SHOTS) await pg.screenshot({ path: SHOTS + '/' + name + '.png' }); };
@@ -52,6 +57,7 @@ const saveVersionAndReload = async (fid) => {
 
 // ================================================================ F03 Calendars
 if (want('F03')) {
+  await fresh();
   console.log('F03 Calendars · day grid (Riverside)');
   await open('F03');
   ok(/wd5/.test(await text('[data-testid="f03-row-wd5"]')) && /8\.00/.test(await text('[data-testid="f03-row-wd5"]')), 'Calendars table: wd5 with 8.00 h weekdays');
@@ -152,6 +158,73 @@ if (want('F03')) {
   ok(/09\/01\/2024 12:00/.test(await text('[data-testid="f03-finish"]')), 'the calendars survive Save version + reload (finish 09/01/2024 12:00)');
   await pg.click('[data-testid="f03-view"] [data-k="exceptions"]');
   ok(/2024-01-03/.test(await text('[data-testid="f03-table"]')), 'the exception is listed after the reload');
+}
+
+// ================================================================ F04 Activity types
+const proj = () => ev(() => window.__wsApp.project);
+const actOf = (id) => ev((i) => { const a = window.__wsApp.project.activities.find(x => x.id === i); return JSON.parse(JSON.stringify(a)); }, id);
+const blurFill = async (sel, v) => { await pg.fill(sel, String(v)); await pg.press(sel, 'Enter'); await pg.waitForTimeout(150); };
+if (want('F04')) {
+  await fresh();
+  console.log('F04 Activity types · day grid (Riverside)');
+  await open('F04');
+  ok(/Milestone/.test(await text('[data-testid="f04-row-A1"]')) && /Duration/.test(await text('[data-testid="f04-row-A28"]')), 'type column: A1 Milestone, A28 Duration');
+  await pg.click('[data-testid="f04-row-A28"]');
+  await pg.click('[data-testid="f04-dph"] [data-k="Productivity"]');
+  ok(/Cannot calculate A28 External works: no assignment has a productivity/.test(await text('[data-testid="f04-msg"]')), 'Productivity without a productivity: the abort names the activity');
+  await blurFill('[data-testid="f04-vol"]', 1800);
+  await blurFill('[data-testid="f04-unit"]', 'm2');
+  await blurFill('[data-testid="f04-wprod-LAB"]', 7.5);
+  await pg.waitForSelector('[data-testid="f04-wl"]');
+  ok(/83\.333 %/.test(await text('[data-testid="f04-wl"]')), 'workload back-calculated: 1,800 / (72 h x 30) = 83.333 % (' + await text('[data-testid="f04-wl"]') + ')');
+  await pg.click('[data-testid="f04-dph"] [data-k="Productivity"]');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A28').dph === 'Productivity');
+  const a28 = await actOf('A28');
+  ok(a28.dur === 8 && a28.durH === 60, 'A28 Productivity: 1,800 / (7.5 x 4) = 60 h -> 8 wd (got ' + a28.dur + ' d, ' + a28.durH + ' h)');
+  ok(/60 h/.test(await text('[data-testid="f04-formula"]')) && /8 wd/.test(await text('[data-testid="f04-formula"]')), 'formula panel: 60 h -> 8 wd');
+  await shot('F04-day-productivity');
+  await blurFill('[data-testid="f04-num-LAB"]', 2);
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A28').durH === 120);
+  ok((await actOf('A28')).dur === 15, 'number 2: 1,800 / 15 = 120 h -> 15 wd, the duration follows the crew');
+  await ev(() => window.__wsApp.undo());
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A28').durH === 60);
+  ok((await actOf('A28')).req.LAB === 4, 'Undo restores 4 LAB and 60 h');
+  await pg.click('[data-testid="f04-row-A27"]');
+  await blurFill('[data-testid="f04-vol"]', 300);
+  await blurFill('[data-testid="f04-wprod-LAB"]', 2);
+  ok(await pg.waitForSelector('[data-testid="f04-wl-warn"]', { timeout: 3000 }).then(() => true, () => false) && /125 %/.test(await text('[data-testid="f04-wl-warn"]')), 'workload 300 / (40 h x 6) = 125 %: the 100 % warning');
+  await pg.click('[data-testid="f04-row-A20"]');
+  await pg.click('[data-testid="f04-dph"] [data-k="Hammock"]');
+  ok(/hammock A20 has no finish condition/.test(await text('[data-testid="f04-msg"]')), 'a hammock without a finish condition is refused with the abort message');
+  await pg.click('[data-testid="f04-row-A30"]');
+  await blurFill('[data-testid="f04-fixed"]', 50000);
+  ok((await actOf('A30')).fixedCost === 50000, 'milestone A30 carries a fixed cost of 50,000');
+
+  console.log('F04 Activity types · Spider project');
+  const f04File = build({
+    acts: [act('drl', 40, { Name: 'Drilling' }), act('snb', 40, { Name: 'Sand base' }), act('H', 0, { Name: 'Supervision', DPH: 'Hammock' })],
+    links: [link('drl', 'snb'), link('drl', 'H', 'SS'), link('snb', 'H', 'FF')],
+    over: { assigns: [{ OperCode: 'drl', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'snb', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'H', ResCode: 'R3', Number: '1', Load: '100' }] },
+  });
+  await importSpider('c02-types.json', f04File);
+  await pg.waitForSelector('[data-testid="f04-row-H"]');
+  ok(/Hammock/.test(await text('[data-testid="f04-row-H"]')), 'the imported hammock is listed as Hammock (kept by the import)');
+  await pg.click('[data-testid="f04-row-H"]');
+  ok(/HS 01\/01\/2024 08:00 → HF 12\/01\/2024 17:00 = 80 h/.test(await text('[data-testid="f04-span"]')), 'hammock span drl start -> snb finish = 80 h (' + await text('[data-testid="f04-span"]') + ')');
+  ok(/80 h/.test(await text('[data-testid="f04-hammock"]')), 'resource-hours follow the span (R3 x 1 x 100 % = 80 h)');
+  await pg.click('[data-testid="f04-row-drl"]');
+  await blurFill('[data-testid="f04-vol"]', 5000);
+  await blurFill('[data-testid="f04-unit"]', 'm2');
+  await blurFill('[data-testid="f04-wprod-R2"]', 105);
+  await pg.click('[data-testid="f04-dph"] [data-k="Productivity"]');
+  await pg.waitForFunction(() => window.__wsApp.project.spiderSource.activities.find(r => r.Code === 'drl').DPH === 'Productivity');
+  ok(await ev(() => window.__wsApp.project.spiderSource.activities.find(r => r.Code === 'drl').DurPlan) === '47.619048', 'Spider DurPlan 47.619048 h (5,000 / 105)');
+  ok(await pg.waitForFunction(() => /08\/01\/2024 16:37/.test(document.querySelector('[data-testid="f04-row-drl"]').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'the minute CPM finishes drl Mon 08/01/2024 16:37 (fractional hours kept)');
+  ok(await ev(() => !window.__wsApp.spiderStaleInfo()), 'the Spider view stays live');
+  await shot('F04-spider');
+  await saveVersionAndReload('F04');
+  ok((await actOf('drl')).dph === 'Productivity' && (await actOf('drl')).durH > 47.6, 'Save version + reload: drl is still a Productivity activity with its hours');
+  ok(/08\/01\/2024 16:37/.test(await text('[data-testid="f04-row-drl"]')), 'and the same minute finish');
 }
 
 console.log(errors.length ? '  ✗ page errors: ' + errors.slice(0, 5).join(' | ') : '  ✓ no page errors');
