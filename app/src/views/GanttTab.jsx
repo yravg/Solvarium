@@ -1,4 +1,5 @@
 import React from 'react';
+import WhyPanel from './WhyPanel.jsx';
 import sx from '../util/sx.js';
 import TimelineView from './TimelineView.jsx';
 import { critSource, critMarks, critBar, critLegend, CritPanel } from './GanttCrit.jsx';
@@ -494,6 +495,7 @@ export default function GanttTab({ v, ctx }) {
     <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
       <div style={{ flex: 1, minWidth: 0 }}>{body}</div>
       {critOn ? <CritPanel ctx={ctx} src={csrc} /> : null}
+      {v.gtWhy ? <aside data-testid="gantt-why" style={{ width: 360, flex: 'none', borderLeft: '1px solid #E0D6C2', background: '#FBF7EE', display: 'flex', flexDirection: 'column', minHeight: 0 }}><WhyPanel compact {...v.gtWhy} /></aside> : null}
       {panel}
       {scaleMenu}
     </div>
