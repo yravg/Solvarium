@@ -94,6 +94,20 @@ try {
   await pg.keyboard.press('Alt+1');
   ok(await pg.locator(T('nav-panel')).count() === 1, 'Alt+1 opens it again');
 
+  // auto-hide: unpin slides the navigator over the main view; an outside click or Esc hides it; pinned docks it
+  const cw = async () => (await pg.locator('.ws-center').boundingBox()).width;
+  const wPinned = await cw();
+  await pg.click(T('nav-pin'));
+  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '0' && await cw() > wPinned + 200, 'unpinned: the navigator floats over the main view, which takes its full width back (' + Math.round(wPinned) + ' to ' + Math.round(await cw()) + ' px)');
+  await pg.mouse.click(900, 600); await pg.waitForTimeout(150);
+  ok(await pg.locator(T('nav-panel')).count() === 0, 'an outside click hides it');
+  await pg.click(T('ws-rail-nav')); await pg.waitForSelector(T('nav-panel'));
+  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '0', 'the choice is remembered: it opens unpinned again');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+  ok(await pg.locator(T('nav-panel')).count() === 0, 'Esc hides it');
+  await pg.click(T('ws-rail-nav')); await pg.click(T('nav-pin'));
+  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '1' && Math.abs(await cw() - wPinned) < 3, 'pinned again: docked, the main view gives the space back');
+
   // ---------------- U03: flyout, reorder, hide ----------------
   await pg.keyboard.press('Alt+3');
   await pg.waitForSelector(T('ws-fly-resources'));
@@ -118,6 +132,19 @@ try {
   ok(await pg.locator(T('ws-rail-menu-show-cat:help')).count() === 1, 'the context menu lists the hidden slot to restore');
   await pg.click(T('ws-rail-menu-show-cat:help'));
   ok(await pg.locator(T('ws-rail-cat-help')).count() === 1, 'Show brings it back');
+  // pin by dragging a screen from the Project Window onto the rail (the contract W1's pin store defines)
+  await pg.keyboard.press('F2'); await pg.waitForSelector(T('pw'));
+  const src = await pg.locator(T('pw-entry-U02')).boundingBox();
+  await pg.mouse.move(src.x + 40, src.y + 10); await pg.mouse.down(); await pg.mouse.move(src.x + 60, src.y + 20, { steps: 4 });
+  const slot = pg.locator(T('ws-rail-slot')); await slot.waitFor({ timeout: 3000 });
+  const sb = await slot.boundingBox(); await pg.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2, { steps: 8 }); await pg.mouse.up(); await pg.waitForTimeout(200);
+  ok(await pg.locator(T('ws-rail-pin-U02')).count() === 1 && !/Alt\+/.test(await pg.getAttribute(T('ws-rail-pin-U02'), 'title')), 'dragging a Project Window entry onto the rail pins it (slot 12: no Alt+n, only the first nine have one)');
+  await pg.click(T('ws-close-U01'));
+  await pg.click(T('ws-rail-pin-U02')); await pg.waitForSelector(T('ws-win-U02'));
+  ok(await pg.locator(T('ws-win-U02')).isVisible(), 'a pinned slot opens its screen');
+  await pg.click(T('ws-close-U02'));
+  await pg.hover(T('ws-rail-pin-U02')); await pg.click(T('ws-rail-pin-U02') + ' .unpin');
+  ok(await pg.locator(T('ws-rail-pin-U02')).count() === 0, 'the x unpins it');
   // layout survives a reload
   await pg.click(T('ws-rail-cat-help'), { button: 'right' }); await pg.click(T('ws-rail-menu-hide'));
   await pg.reload(); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
@@ -154,7 +181,7 @@ try {
   ok(await pg.locator(T('insp-props') + ' .err').count() === 1 && await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 9, 'a bad value shows its reason and changes nothing');
   await pg.press(T('insp-dur'), 'Escape');
   // lag edit keeps the link type (A6: 4SS+3)
-  await app(() => window.__wsApp.setState({ selection: 'A6' })); await pg.waitForSelector(T('insp-lag-0'));
+  await app(() => window.__wsApp.setState({ selection: 'A6' })); await pg.waitForFunction(() => document.querySelector('[data-testid="insp-name"]').value === 'Drainage trenching');
   await pg.fill(T('insp-lag-0'), '4'); await pg.press(T('insp-lag-0'), 'Enter'); await pg.waitForTimeout(300);
   const l = await app(() => window.__wsApp.project.activities.find(a => a.id === 'A6').preds[0]);
   ok(l.lag === 4 && l.type === 'SS', 'link lag 3 to 4 keeps the SS type');
