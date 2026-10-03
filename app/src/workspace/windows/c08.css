@@ -23,4 +23,9 @@
 .c4 .c8-legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
 .c4 .c8-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .c4 .c8-mono { font-family: var(--font-mono, monospace); }
+/* Performance Input: Lev / Code / Name stay in view while the input columns scroll */
+.c4 .c8-perf th:nth-child(1), .c4 .c8-perf td:nth-child(1) { position: sticky; left: 0; min-width: 36px; width: 36px; background: var(--c4-card); z-index: 2; }
+.c4 .c8-perf th:nth-child(2), .c4 .c8-perf td:nth-child(2) { position: sticky; left: 36px; min-width: 56px; width: 56px; background: var(--c4-card); z-index: 2; }
+.c4 .c8-perf th:nth-child(3), .c4 .c8-perf td:nth-child(3) { position: sticky; left: 92px; background: var(--c4-card); z-index: 2; box-shadow: 1px 0 0 var(--c4-line); }
+.c4 .c8-perf tr.c8-head td { background: #F6F0E2; }
 .c4 .c8-over { position: absolute; inset: 0; z-index: 5; background: var(--c4-soft); display: flex; flex-direction: column; min-height: 0; }

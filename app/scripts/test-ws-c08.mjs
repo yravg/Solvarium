@@ -165,4 +165,96 @@ console.log('F05 storage, Save as and version manager');
   V.clearAutoSave(sa, 'p1'); ok(V.readAutoSave(sa, 'p1') === null, 'cleared after a save');
 }
 
+// ============================================================ F34 Performance Input
+console.log('F34 Performance Input');
+const wk7 = [1, 1, 1, 1, 1, 1, 1];
+const chain = (extra = {}) => {
+  const H = 60, cal = E.makeCalendar('all7', '24/7', wk7, 0, H);
+  const mk = (id, dur, preds, more = {}) => ({ id, name: 'Act ' + id, dur, preds, req: {}, crash: null, cal: 'all7', ...more });
+  return { key: 'custom', name: 't', unit: 'd', horizon: H, defaultCal: 'all7', calendars: { all7: cal }, resources: [{ id: 'R', name: 'Crew', cap: 5, rate: 800 }],
+    activities: [mk('A', 5, [], { req: { R: 1 } }), mk('B', 4, [{ id: 'A', type: 'FS', lag: 0 }]), mk('C', 3, [{ id: 'B', type: 'FS', lag: 0 }]), mk('D', 5, [])], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '£', ...extra };
+};
+{
+  const P = await import('../src/workspace/logic/perfInput.js');
+  const p0 = chain(), S = '2024-07-15', END = '2024-07-22'; // ddFrom 0, ddTo 7
+  eq(E.solveCPM(p0).makespan, 12, 'hand: A5 + B4 + C3 = 12 before progress');
+  const rec = (plan, rows, mode = 'cum') => ({ plan, input: { ...P.emptyInput(END), volMode: mode, rows }, archive: [] });
+  const run = (project, r, ids) => P.applyInput(project, r, { startDate: S, startIso: S, endIso: END, ids });
+  // Duration activity with volume: 240 of 400 m3 = 60 %
+  let r = run(p0, rec({ A: { vol: 400, unit: 'm3' } }, { A: { volDone: 240 } }), ['A']);
+  const a1 = r.project.activities.find(a => a.id === 'A');
+  ok(r.errors.length === 0 && a1.status === 'Active' && a1.p6.phys === 60 && a1.remain === 2 && a1.actStart === 0 && r.project.dataDate === 7, 'A 240/400 m3 = 60 %: Active, remaining round(5 x 0.4) = 2 wd, data date day 7');
+  ok(E.solveCPM(r.project).makespan === 16, 'hand CPM: A remaining 2 from day 7 ends 9, B 9-13, C 13-16');
+  eq(r.period, { id: 1, start: S, finish: END, fromVer: null, toVer: null, rows: r.period.rows }, 'archive entry of the period'); ok(r.period.rows[0].volDone === 240 && r.period.rows[0].volPeriod === 240, 'fact: cumulative and period volume');
+  // period mode adds to Volume Before
+  const pAfter = r.project, rec2 = P.readRecord(pAfter);
+  ok(P.rowBefore(pAfter.activities[0], rec2.plan, rec2.archive).volBefore === 240, 'Volume Before of the next period = last archived cumulative volume');
+  const r2 = P.applyInput(pAfter, { ...rec2, input: { ...P.emptyInput('2024-07-29'), volMode: 'period', rows: { A: { volDone: 100 } } } }, { startDate: S, startIso: END, endIso: '2024-07-29', ids: ['A'] });
+  ok(r2.project.activities[0].p6.phys === 85 && r2.project.activities[0].remain === 1, 'period mode: 240 + 100 = 340 of 400 = 85 %, remaining round(5 x 0.15) = 1');
+  ok(r2.project.dataDate === 14 && r2.project.ext.F34.archive.length === 2, 'second period: data date day 14, two archive entries');
+  // DurDone and Workload ignored and flagged on a Duration activity (AT-064)
+  r = run(p0, rec({ A: { vol: 400 } }, { A: { volDone: 240, durSpentH: 16, workload: 5 } }), ['A']);
+  eq(r.flags.map(f => f.field).sort(), ['durSpentH', 'workload'], 'AT-064: the ignored inputs are named');
+  ok(/Dur\. h Spent is ignored/.test(r.flags[0].text) && r.project.activities[0].p6.phys === 60, 'the ignored input does not change the progress');
+  // Productivity activity: remaining duration from volume remaining, Dur. h Remain ignored
+  r = run(p0, rec({ B: { vol: 100, productivity: true } }, { B: { volDone: 25, durRemainH: 8 } }), ['B']);
+  const b1 = r.project.activities.find(a => a.id === 'B');
+  ok(b1.remain === 3 && b1.p6.phys === 25 && r.flags.some(f => f.field === 'durRemainH'), 'Productivity B 25 of 100: remaining ceil(4 x 0.75) = 3 wd, Dur. h Remain ignored and flagged');
+  // percent rule
+  r = run(p0, rec({ A: { vol: 400 } }, { A: { volDone: 400 } }), ['A']);
+  ok(r.project.activities[0].status === 'Complete' && r.project.activities[0].actFinish === 7 && r.project.activities[0].remain === 0, '100 % = Complete, finish at the period end');
+  r = run(p0, rec({}, { D: { pct: 0 } }), ['D']);
+  ok(r.results.length === 1 && r.project.activities[3].status === 'NotStart', '0 % = NotStart');
+  r = run(p0, rec({}, { D: { pct: 0, actStart: '2024-07-17' } }), ['D']);
+  ok(r.project.activities[3].status === 'Active' && r.project.activities[3].actStart === 2, '0 % with an actual start = Active');
+  r = run(p0, rec({}, { D: { pct: 40 } }), ['D']);
+  const { applyProposals } = await import('../src/analysis/reports/portfolio.js');
+  const ap = applyProposals(p0, [{ id: 'D', prop: 40 }], 7).activities[3];
+  ok(r.project.activities[3].remain === ap.remain && r.project.activities[3].status === ap.status, 'pct-only rule equals the progress rounds rule (applyProposals): remaining 3');
+  // actual finish makes it complete; dates validated
+  r = run(p0, rec({}, { A: { actFinish: '2024-07-20' } }), ['A']);
+  ok(r.project.activities[0].status === 'Complete' && r.project.activities[0].actFinish === 6, 'actual finish 20-Jul = exclusive day 6');
+  r = run(p0, rec({}, { A: { actFinish: '2024-07-30', pct: 50 } }), ['A']);
+  ok(r.errors.length === 1 && /after the period end/.test(r.errors[0].text) && r.project === p0, 'an actual finish after the period end is refused and nothing changes');
+  r = run(p0, rec({ A: { vol: 400 } }, { A: { volDone: 500 } }), ['A']);
+  ok(r.errors.some(e => /above the planned volume/.test(e.text)), 'volume done above the plan is refused');
+  r = P.applyInput(p0, rec({}, {}), { startDate: S, startIso: END, endIso: S, ids: [] });
+  ok(r.errors.length === 1 && /after the period start/.test(r.errors[0].text), 'a period that ends before it starts is refused');
+  // remaining hours and costs
+  r = run(p0, rec({}, { A: { durRemainH: 20, resHours: 40, matConsumed: 500, matFixed: 100 } }), ['A']);
+  const fa = r.period.rows[0];
+  ok(r.project.activities[0].remain === 3 && fa.pct === 50, 'Dur. h Remain 20 h = ceil(2.5) = 3 wd; progress = 1 - 20/40 = 50 %');
+  ok(fa.actualCost === 4600 && fa.matCost === 600, 'actual cost = 40 h x 800/8 + 600 material = 4,600');
+  // auto rows and context
+  const cpm = E.solveCPM(p0), per = P.periodOf({ startDate: S, startIso: S, endIso: END });
+  eq(P.autoIds(p0, cpm, per), ['A', 'B', 'D'], 'rows planned inside days 0-7 by themselves: A 0-5, B 5-9 and D 0-5 (C 9-12 is outside)');
+  ok(P.includedIds(p0, cpm, per, { ids: ['C'] }).includes('C'), 'Add to Performance Input adds a row outside the period');
+  ok(P.kindOf(p0.activities[0], {}) === 'duration' && P.kindOf({ ...p0.activities[0], spider: { dph: 'Productivity' } }, {}) === 'productivity', 'activity type from the Spider DPH or the plan record');
+  const split = P.assignmentSplit(p0, p0.activities[0], fa);
+  ok(split.length === 1 && split[0].hours === 40 && split[0].cost === 4000, 'assignment drill-down: hours and cost');
+  eq([...P.archiveTotals(r.project.ext.F34.archive).values()].map(t => [t.id, t.actualCost, t.matCost]), [['A', 4600, 600]], 'archive totals');
+
+  // Apply over the store: next version, data date, lifecycle, stale and duplicate-date refusals
+  const { applyPeriod } = await import('../src/workspace/logic/perfApply.js');
+  const { createStore } = await import('../src/projects/store.js');
+  const V = await import('../src/workspace/logic/versions.js');
+  const store = createStore({ E, storage: mem() });
+  const row0 = await store.createProject({ from_template: 'blank', project: p0, name: 'Chain', code: 'CH', cutoff_date: S, startDate: S });
+  const cid = row0.cutoffs[0].id;
+  const withRec = P.withRecord(p0, rec({ A: { vol: 400, unit: 'm3' } }, { A: { volDone: 240, resHours: 40 } }));
+  const app1 = await applyPeriod(store, E, { cid, project: withRec, startDate: S, endIso: END, ids: ['A'] });
+  ok(app1.cutoff.ver === 2 && app1.cutoff.cutoff_date === END && app1.cutoff.label === 'Update 2' && app1.file === 'CH.002', 'Apply result is CH.002 at the new data date');
+  ok(V.readState(store, app1.cutoff.id) === 'Updated', 'the new version is Updated');
+  const saved = (await store.loadVersion(app1.cutoff.id)).project;
+  ok(saved.dataDate === 7 && saved.activities[0].p6.phys === 60 && saved.ext.F34.archive.length === 1 && Object.keys(saved.ext.F34.input.rows).length === 0, 'stored: progress, data date 7, archive entry, input cleared');
+  ok(E.solveCPM(saved).makespan === 16 && app1.cpm.makespan === 16, 'rescheduled finish 16');
+  ok((await store.loadVersion(cid)).project.activities[0].status === undefined, 'the base version is not written');
+  const rej = async (f, re) => { try { await f(); } catch (e) { return re.test(e.message); } return false; };
+  ok(await rej(() => applyPeriod(store, E, { cid, project: withRec, startDate: S, endIso: '2024-07-29', ids: ['A'] }), /Stale base version: Update 2 is newer than Update 1/), 'stale base version refused');
+  ok(await rej(() => applyPeriod(store, E, { cid: app1.cutoff.id, project: saved, startDate: S, endIso: END, ids: [] }), /A version already exists for 2024-07-22/), 'duplicate data date refused');
+  const bad = P.withRecord(saved, { ...P.readRecord(saved), input: { ...P.emptyInput('2024-07-29'), rows: { A: { actFinish: '2024-08-30' } } } });
+  ok(await rej(() => applyPeriod(store, E, { cid: app1.cutoff.id, project: bad, startDate: S, endIso: '2024-07-29', ids: ['A'] }), /A: Actual finish is after the period end/), 'invalid input refused with the row named');
+  ok((await store.projects())[0].cutoffs.length === 2, 'refusals saved nothing');
+}
+
 console.log('\n' + n + ' checks passed');

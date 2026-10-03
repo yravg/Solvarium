@@ -152,6 +152,69 @@ console.log('F05 storage, Save as and versions');
   await pg.close();
 }
 
+// ---------------------------------------------------------------- F34 Performance Input
+console.log('F34 Performance Input');
+{
+  const pg = await page();
+  await open(pg, 'F34');
+  await app(pg, async () => {
+    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
+  });
+  await pg.waitForSelector('[data-testid="f34-table"]');
+  ok((await text(pg, '[data-testid="f34-period"]')).includes('Mon 15-Jul-24') && (await text(pg, '[data-testid="f34-period"]')).includes('Mon 22-Jul-24'), 'the period follows the version data date: 15-Jul-24 to 22-Jul-24');
+  ok(await pg.isVisible('[data-testid="f34-row-A2"]') && !(await pg.isVisible('[data-testid="f34-row-A3"]')) && !(await pg.isVisible('[data-testid="f34-row-A4"]')), 'rows planned in the period are in the table by themselves (A2 15-Jul to 19-Jul); A3 starts 22-Jul, A4 later');
+  await pg.selectOption('[data-testid="f34-add-pick"]', 'A3'); await pg.waitForSelector('[data-testid="f34-row-A3"]');
+  await pg.selectOption('[data-testid="f34-add-pick"]', 'A4'); await pg.waitForSelector('[data-testid="f34-row-A4"]');
+  await pg.selectOption('[data-testid="f34-add-pick"]', 'A5'); await pg.waitForSelector('[data-testid="f34-row-A5"]');
+  ok(true, 'Add to Performance Input brings A3, A4 and A5 in');
+  const cell = async (id, v) => { await pg.fill('[data-testid="' + id + '"]', v); await pg.press('[data-testid="' + id + '"]', 'Enter'); await pg.waitForTimeout(120); };
+  await cell('f34-plan-A4', '400'); await cell('f34-voldone-A4', '240');
+  await cell('f34-pct-A5', '40');
+  await cell('f34-spent-A3', '16'); await cell('f34-pct-A3', '50');
+  await cell('f34-reshours-A4', '80');
+  ok((await text(pg, '[data-testid="f34-res-A4"]')).includes('Active') && (await text(pg, '[data-testid="f34-res-A4"]')).includes('60%'), 'A4 240 of 400 m3 = 60 % Active');
+  ok((await text(pg, '[data-testid="f34-remain-A4"]')).startsWith('24') && (await text(pg, '[data-testid="f34-remain-A4"]')).includes('(3 d)'), 'A4 remaining round(8 x 0.4) = 3 wd = 24 h');
+  ok((await text(pg, '[data-testid="f34-res-A5"]')).includes('40%'), 'A5 40 %');
+  ok((await text(pg, '[data-testid="f34-flag-A3"]')).includes('durSpentH'), 'DurDone typed on A3 is flagged as ignored');
+  ok((await pg.getAttribute('[data-testid="f34-spent-A3"]', 'data-testid')) === 'f34-spent-A3' && (await pg.locator('td.c8-flag [data-testid="f34-spent-A3"]').count()) === 1, 'the ignored cell is highlighted');
+  await pg.click('[data-testid="f34-mode"]'); await pg.selectOption('[data-testid="f34-mode"]', 'period'); await pg.selectOption('[data-testid="f34-mode"]', 'cum');
+  await pg.uncheck('[data-testid="f34-only"]');
+  ok((await pg.locator('[data-testid^="f34-row-"]').count()) > 5, 'the filter off shows every work activity');
+  await pg.check('[data-testid="f34-only"]');
+  await shot(pg, 'F34');
+  await pg.click('[data-testid="f34-apply"]');
+  await pg.waitForSelector('[data-testid="f34-dialog"]');
+  ok((await text(pg, '[data-testid="f34-flags"]')).includes('Dur. h Spent is ignored'), 'the apply dialog names the ignored input');
+  ok((await text(pg, '[data-testid="f34-result"]')).includes('DEMO-RIV.002'), 'the result will be DEMO-RIV.002');
+  const before = await app(pg, () => window.__wsApp.E.solveCPM(window.__wsApp.project).makespanWd);
+  const dialogAfter = await text(pg, '[data-testid="f34-finish-after"]');
+  await pg.click('[data-testid="f34-do-apply"]');
+  await pg.waitForSelector('[data-testid="f34-ok"]');
+  ok((await text(pg, '[data-testid="f34-ok"]')).includes('DEMO-RIV.002') && (await text(pg, '[data-testid="f34-ok"]')).includes('Mon 22-Jul-24'), 'applied: DEMO-RIV.002 at data date 22-Jul-24');
+  const st = await app(pg, async () => {
+    const a = window.__wsApp, A = (id) => a.project.activities.find(x => x.id === id), row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV');
+    return { label: a._custom.proj.label, dd: a.project.dataDate, a4: A('A4'), a5: A('A5'), a3: A('A3'), n: row.cutoffs.length, base: (await a.projApi.loadVersion(row.cutoffs[0].id)).project.activities.find(x => x.id === 'A4').status,
+      after: a.E.solveCPM(a.project).makespanWd, arch: a.project.ext.F34.archive.length };
+  });
+  ok(st.label === 'Update 2' && st.dd === 7 && st.n === 2, 'the new version Update 2 is open with data date day 7');
+  ok(st.a4.status === 'Active' && st.a4.remain === 3 && st.a4.p6.phys === 60 && st.a5.p6.phys === 40 && st.a3.p6.phys === 50, 'the progress is on the schedule: A4 60 % remain 3 wd, A5 40 %, A3 50 %');
+  ok(st.base === undefined, 'the base version Update 1 is not changed');
+  ok(st.after !== before && dialogAfter.includes(st.after + ' wd') && st.arch === 1, 'the schedule moved with the progress (finish ' + before + ' -> ' + st.after + ' wd, as the dialog said: ' + dialogAfter + ') and one period is archived');
+  await pg.click('[data-testid="tab-archive"]');
+  await pg.click('[data-testid^="f34-period-"]');
+  ok(await pg.isVisible('[data-testid="f34-fact-A4"]'), 'archive: the period lists the fact rows (A4)');
+  await pg.click('[data-testid="f34-fact-A4"]');
+  ok(await pg.isVisible('[data-testid="f34-assign-A4-EXC"]'), 'drill-down to the assignments of A4');
+  ok((await text(pg, '[data-testid="f34-facts"]')).includes('240'), 'fact row holds 240 m3 volume from start');
+  // reload: the saved version keeps the progress
+  await pg.goto(BASE + '/ws-harness.html?f=F34');
+  await pg.waitForSelector('[data-ws-harness] .c4', { timeout: 30000 });
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.label === 'Update 2');
+  ok(await app(pg, () => window.__wsApp.project.activities.find(x => x.id === 'A4').p6.phys === 60), 'after a reload the stored version still carries the progress');
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors');
 if (errors.length) fails++;
 await browser.close();
