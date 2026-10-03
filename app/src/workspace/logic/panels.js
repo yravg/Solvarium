@@ -1,0 +1,86 @@
+// Layout state of the shell panels (U03 navigator + rail, U04 inspector, U05 bottom dock, U10 header options, U11 activity centre).
+// One small store per user in localStorage 'airl.ws.panels.v1:<user>', read at start (every field validated: storage is a trust boundary)
+// and written on every change. Pure JS, no React: React reads it with useSyncExternalStore(p.subscribe, p.version).
+//
+//   const P = getPanels();  P.get('nav') -> { open, tab, w }   P.patch('nav', { open: true })   P.view('insp', 'gantt') -> { tab }
+//   P.patchView('insp', 'gantt', { tab: 'why' })   (a panel remembers its tab per main view: SP-UX-04-06 / SP-UX-05-06)
+export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
+export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading'];
+export const BOTTOM_TABS = ['report', 'problems', 'log', 'resources', 'eva', 'console', 'notes'];
+export const DENSITIES = ['comfortable', 'compact'];
+export const NAV_MODES = ['tabs', 'groups'];
+export const BOTTOM_MIN = 120, SNAPS = [25, 50, 75], SNAP_PX = 18;
+export const NAV_W = [200, 420], INSP_W = [260, 520];
+
+export const DEFAULTS = Object.freeze({
+  nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 270 },
+  insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 330, byView: {} },
+  bottom: { open: false, tab: 'report', h: 260, max: false, hidden: [], byView: {} },
+  rail: { hidden: [], order: [] },
+  header: { density: 'comfortable', kpi: 'open', nav: 'tabs' },
+  activity: { dnd: false, clearedAt: 0 },
+});
+
+const num = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
+const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+const strs = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 64) : []);
+const byView = (v, tabs) => { const o = {}; if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (typeof k === 'string' && x && typeof x === 'object' && tabs.includes(x.tab)) o[k] = { tab: x.tab, ...(x.w ? { w: num(x.w, 0, 9999, 0) } : {}), ...(x.h ? { h: num(x.h, 0, 9999, 0) } : {}) }; return o; };
+
+const bottomOf = (b, d) => {
+  const hidden = strs(b.hidden).filter(t => BOTTOM_TABS.includes(t));
+  const shown = BOTTOM_TABS.filter(t => !hidden.includes(t)), tab = oneOf(b.tab, BOTTOM_TABS, d.bottom.tab);
+  return { open: !!b.open, tab: shown.length && !shown.includes(tab) ? shown[0] : tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], byView: byView(b.byView, BOTTOM_TABS) };
+};
+
+// Validate a stored blob into a full state (unknown fields dropped, bad values replaced by the defaults).
+export function sanitize(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS;
+  const n = r.nav || {}, i = r.insp || {}, b = r.bottom || {}, rl = r.rail || {}, h = r.header || {}, a = r.activity || {};
+  return {
+    nav: { open: !!n.open, folded: !!n.folded, pinned: n.pinned !== false, tab: oneOf(n.tab, NAV_TABS, d.nav.tab), w: num(n.w, NAV_W[0], NAV_W[1], d.nav.w) },
+    insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_TABS, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_TABS) },
+    bottom: bottomOf(b, d),
+    rail: { hidden: strs(rl.hidden), order: strs(rl.order) },
+    header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: oneOf(h.nav, NAV_MODES, d.header.nav) },
+    activity: { dnd: !!a.dnd, clearedAt: num(a.clearedAt, 0, 8.64e15, 0) },
+  };
+}
+
+export function createPanels(storage, user = 'local') {
+  const key = 'airl.ws.panels.v1:' + user;
+  let st;
+  try { st = sanitize(JSON.parse(storage && storage.getItem(key))); } catch { st = sanitize(null); }
+  let ver = 0;
+  const subs = new Set();
+  const save = () => { try { storage && storage.setItem(key, JSON.stringify(st)); } catch { /* storage blocked: the layout stays for this session */ } };
+  const commit = (next) => { st = sanitize(next); save(); ver++; subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } }); };
+  return {
+    all: () => st,
+    get: (sec) => st[sec],
+    patch(sec, p) { if (st[sec]) commit({ ...st, [sec]: { ...st[sec], ...p } }); },
+    // the tab (and size) a panel remembers for one main view; falls back to the panel's own current tab
+    view(sec, view) { const s = st[sec]; return (s.byView && s.byView[view]) || { tab: s.tab }; },
+    patchView(sec, view, p) {
+      const s = st[sec];
+      if (!s || !s.byView || !view) return;
+      commit({ ...st, [sec]: { ...s, ...(p.tab ? { tab: p.tab } : {}), byView: { ...s.byView, [view]: { ...(s.byView[view] || {}), ...p } } } });
+    },
+    reset() { commit(null); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    version: () => ver,
+  };
+}
+
+let shared = null;
+export function getPanels() {
+  if (!shared) shared = createPanels(typeof localStorage !== 'undefined' ? localStorage : null, 'local');
+  return shared;
+}
+
+// The bottom dock height after a drag: snaps to 25 / 50 / 75 percent of the host when within SNAP_PX, stays within [BOTTOM_MIN, 90%].
+export function snapBottom(px, hostH) {
+  const max = Math.max(BOTTOM_MIN, Math.round(hostH * 0.9));
+  const raw = Math.max(BOTTOM_MIN, Math.min(max, Math.round(px)));
+  for (const s of SNAPS) { const at = Math.round(hostH * s / 100); if (Math.abs(raw - at) <= SNAP_PX && at >= BOTTOM_MIN) return { h: at, snap: s }; }
+  return { h: raw, snap: null };
+}
