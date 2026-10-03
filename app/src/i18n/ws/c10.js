@@ -461,6 +461,10 @@ const P = {
   'ws.f29.u_agent-request': ['Agent requests', 'Permintaan agen'],
   'ws.f29.u_server': ['From the server recorder, {from} to {to}, {n} tenants (operator account).', 'Dari pencatat server, {from} sampai {to}, {n} penyewa (akun operator).'],
   'ws.f29.u_local': ['Counted from this browser: versions saved, Level and Optimize runs in the updates feed, your messages in saved chats. API calls need the server.', 'Dihitung dari peramban ini: versi tersimpan, proses Level dan Optimize di umpan pembaruan, pesan Anda di obrolan tersimpan. Panggilan API butuh server.'],
+  'ws.f33.ev_build': ['Build', 'Build'],
+  'ws.f29.health': ['Server /healthz', 'Server /healthz'],
+  'ws.f29.health_none': ['no server answers here (a static build or a file); the deployed server returns {"ok":true,"version","commit"}', 'tidak ada server yang menjawab di sini (build statis atau berkas); server terpasang mengembalikan {"ok":true,"version","commit"}'],
+  'ws.f29.checklist': ['Release checklist: docs/RELEASE.md (steps 1 to 7: clean clone, tests, web build, single-file build and its size, release notes and tag).', 'Daftar periksa rilis: docs/RELEASE.md (langkah 1 sampai 7: klon bersih, uji, build web, build berkas tunggal dan ukurannya, catatan rilis dan tag).'],
   'ws.f29.usage_title': ['Server usage counters', 'Penghitung pemakaian server'], 'ws.f29.usage_text': ['Signed-in organisations are counted for the operator page (/ops): counts only, never content. The counters stay hidden until the owner switches them on below.', 'Organisasi yang masuk dihitung untuk halaman operator (/ops): hanya hitungan, tidak pernah isi. Penghitung tetap tersembunyi sampai pemilik menyalakannya di bawah.'],
   // ---- F37 plans, limits and editions
   'ws.f37.title': ['Plans, limits & editions', 'Paket, batas & edisi'], 'ws.f37.sub': ['what the plan allows, what it blocks, and what is not built', 'apa yang diizinkan paket, apa yang diblokir, dan apa yang belum dibuat'],

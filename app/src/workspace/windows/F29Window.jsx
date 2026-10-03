@@ -58,6 +58,12 @@ export default function F29Window({ api }) {
   const buildInfo = [`SchedMate ${APP_VERSION}`, `commit ${APP_COMMIT}`, `data format ${dataFormatOf(STORE_KEY)}`, act ? `open version ${code} · ${label} · ${dd}` : 'no saved version open', `platform ${platformName()}`].join('\n');
   const doCopy = (id, text) => copyText(text).then(() => { setCopied(id); setTimeout(() => setCopied(c => (c === id ? '' : c)), 1500); });
   const pick = (e) => { const f = e.target.files && e.target.files[0]; setPicked(f ? { name: f.name, size: f.size } : null); };
+  const [health, setHealth] = React.useState(null);   // GET /healthz of the server that served this page; null while asking, false when nothing answers (a static build)
+  React.useEffect(() => {
+    let live = true;
+    (typeof fetch === 'function' ? fetch('/healthz').then(r => (r.ok ? r.json() : false)).catch(() => false) : Promise.resolve(false)).then(j => { if (live) setHealth(j && typeof j === 'object' && j.ok ? j : false); });
+    return () => { live = false; };
+  }, []);
   const toggleCrash = (b) => { setCrashOn(b); prefs.set('crash', b); };
 
   const sample = React.useMemo(() => { const e = new TypeError('cannot read properties of undefined'); e.stack = 'TypeError: x\n    at solveCPM (engine.js:1:1)\n    at onLevel (App.js:1:1)'; return e; }, []);
@@ -78,6 +84,11 @@ export default function F29Window({ api }) {
         <div className="c10-filters" style={{ marginTop: 8 }}>
           <Btn onClick={() => doCopy('build', buildInfo)} tip="ws.f29.tip_copy_build" testid="f29-copy-build">{copied === 'build' ? t('ws.f29.copied') : t('ws.f29.copy_build')}</Btn>
         </div>
+        <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f29-health">
+          <span className="c4-muted">{t('ws.f29.health')}</span>
+          {health ? <code className="c4-mono" data-testid="f29-health-json">{JSON.stringify(health)}</code> : <span className="c4-muted" data-testid="f29-health-none">{health === null ? '…' : t('ws.f29.health_none')}</span>}
+        </div>
+        <div className="c10-note" style={{ marginTop: 6 }} data-testid="f29-checklist">{t('ws.f29.checklist')}</div>
       </Sec>
       <Sec title={t('ws.f29.notes')} right={<span className="c4-muted">{t('ws.f29.notes_sub')}</span>} testid="f29-notes">
         {notes.map(n => (
