@@ -75,7 +75,9 @@ jobs:
       - run: npm run test:cleanse-rules
       - run: npm run test:analysis-timecost
       - run: npm run test:analysis-weather
-      # API server suites: throwaway in-memory node:sqlite databases on a random local port
+      # API server suites: throwaway in-memory node:sqlite databases on a random local port (DATABASE_URL is not set
+      # here, so SQLite; the same suites run on PostgreSQL in the server-postgres job below)
+      - run: npm run test:server-db
       - run: npm run test:server
       - run: npm run test:server-auth
       - run: npm run test:server-ai
@@ -93,12 +95,59 @@ jobs:
       - run: npm run test:onboarding
       - run: npm run test:synth-fixtures
       - run: npm run test:remote-store
+      # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
+      - run: npm run test:server-pg
       - run: npm run build
       # T-62-01: the single-file build stays under its tested size budget (reuses the dist/ just built)
       - name: single-file size budget
         run: SINGLE_DIST=dist npm run test:singlefile-size
       - name: dist carries no client data
         run: test ! -e dist/data
+
+  # The API server suites on a real PostgreSQL 16 (decision D1: the VPS database): the same assertions as the SQLite
+  # run above, plus the plan 3.2 race (24 parallel imports against the free limit on row locks), pg_dump / pg_restore
+  # backups and the concurrent first start of the migrations. The service container is throwaway: its password
+  # is not a secret and the database is gone when the job ends.
+  server-postgres:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: schedmate
+          POSTGRES_PASSWORD: schedmate-ci
+          POSTGRES_DB: schedmate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U schedmate -d schedmate"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgres://schedmate:schedmate-ci@localhost:5432/schedmate
+      PG_BIN_DIR: /usr/lib/postgresql/16/bin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      # pg_dump must not be older than the server: take the 16 client tools (PGDG repository script from postgresql-common)
+      - name: PostgreSQL 16 client tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-16
+          "$PG_BIN_DIR/pg_dump" --version
+      - name: server suites on PostgreSQL (test:server-pg)
+        run: npm run test:server-pg
 
   # Browser flows (T-08-02): build the app, serve it on :33033 and drive it in Chromium. Each UI script is its
   # own named step; SHOT_DIR collects screenshots (and the dev-server log), uploaded only when a step fails.
