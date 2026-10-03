@@ -56,6 +56,7 @@ export default function F71Window({ api, props }) {
     setDirty(false); api.toast(t('lib_saved'));
   };
   const create = (name, body) => { const s = newScript(name || t('lib_untitled') + ' ' + (userScripts.length + 1), body || '', user, 'user', Date.now()); saveUser([...userScripts, s]); setSel(s.id); setText(s.text); setDirty(false); setRes(null); setTab('editor'); return s; };
+  React.useEffect(() => { if (props && props.insert) create(props.insertName || '', props.insert); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- F70 'Insert into script' opens this editor with a new script
   const share = () => {
     if (!cur || !admin) { api.toast(t('lib_admin_only')); return; }
     if (cur.scope === 'user') { const s = { ...cur, text, scope: 'project' }; delete s.lastRun; delete s.lastExit; saveUser(remove(userScripts, cur.id)); writeProject(upsert(projectScripts, s), t('lib_label_share')); }

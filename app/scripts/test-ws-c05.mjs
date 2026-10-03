@@ -33,6 +33,14 @@ const near = (a, b, m, tol = 1e-6) => { assert.ok(Math.abs(a - b) <= tol, m + ` 
 const section = (name) => console.log(name);
 
 // ================================================================= F11 the relation: volume = prod x number x load x hours
+section('F11 table settings: which optional columns the assignments grid shows (SP-05-05)');
+{
+  eq(CALC.GRID_COLUMNS.map(c => c.key).join(), 'act,res,type,num,nummin,prod,load,ldmin,var,team,flag,hours,cost,x', 'the grid has fourteen tracks in board order');
+  eq(CALC.OPTIONAL_COLUMNS.join(), 'type,nummin,prod,load,ldmin,var,team,flag', 'eight columns can be hidden; activity, resource, Number, hours and cost cannot');
+  eq(CALC.gridTemplate([]), '46px minmax(150px,1.4fr) 84px 62px 58px 62px 58px 58px 32px 52px 24px 72px 82px 24px', 'no choice: the grid as before');
+  eq(CALC.gridTemplate(['prod', 'team', 'act', 'nope']).split(' ').map((x, i) => (x === '0px' ? CALC.GRID_COLUMNS[i].key : null)).filter(Boolean).join(), 'prod,team', 'a hidden column has a 0 px track; the fixed columns and unknown keys are ignored');
+  eq(CALC.cleanHidden(['team', 'act', 'x', 'team', 'prod']).join(), 'prod,team', 'the saved list is cut to optional keys, once each, in grid order');
+}
 section('F11 assignCalc: the productivity / workload relation');
 {
   // 300 m2 in 5 d (40 h) with RH011 x 2 (AT-052): each unit 3.75 m2/h, the set 7.5 m2/h
@@ -283,6 +291,31 @@ section('F17 resource table: Spider shot 38 on the levelled Riverside plan');
   const act = { ...p, activities: p.activities.map(a => (a.id === 'A4' ? { ...a, status: 'Active', remain: 2 } : a)) };
   near(MST.resourceTable(act, RM.readAssignments(act), plan).find(r => r.id === 'EXC').volActual, 0.75 * 2 * 64, 'A4 active with 2 of 8 days left: 75 % of its 128 EXC hours (96) are actual', 1e-9);
 }
+section('F17 canvas alignment: pool filter and group, columns chooser, table export (SP-07-01)');
+{
+  let p = E.buildConstruction();
+  const pools = { LAB: 'MO', CRP: 'MO', EXC: 'MAQ', PIL: 'MAQ', STL: 'EQP', MEP: 'SRV' };
+  for (const [id, pool] of Object.entries(pools)) p = MST.setResource(p, id, { pool }).project;
+  const lv = E.airl(p, E.makeOrder(p, 'LST')), plan = { usage: lv.usage, S: lv.S, F: lv.F, makespan: lv.makespan, day0: 0 };
+  const tbl = MST.resourceTable(p, RM.readAssignments(p), plan);
+  eq(MST.POOL_TYPES, ['MO', 'MAQ', 'EQP', 'SRV'], 'the four pool types of the board');
+  eq(MST.poolsOf(tbl).map(x => [x.pool, x.n]), [['MO', 2], ['MAQ', 2], ['EQP', 1], ['SRV', 1]], 'pools counted, the standard ones first');
+  eq(MST.poolsOf(tbl.map(r => (r.id === 'LAB' ? { ...r, pool: '' } : r))).find(x => x.pool === '').n, 1, 'resources with no pool are counted under the empty pool');
+  eq(MST.filterResourceTable(tbl, { pool: 'MAQ' }).map(r => r.id), ['EXC', 'PIL'], 'filter by pool MAQ');
+  eq(MST.filterResourceTable(tbl, { pool: 'MO', filter: 'labour' }).map(r => r.id).sort(), tbl.filter(r => r.pool === 'MO' && r.type === 'labour').map(r => r.id).sort(), 'pool combines with the type chips');
+  eq(MST.filterResourceTable(tbl.map(r => (r.id === 'LAB' ? { ...r, pool: '' } : r)), { pool: MST.POOL_NONE }).map(r => r.id), ['LAB'], 'the (none) pool shows the resources without a pool');
+  eq(MST.filterResourceTable(tbl, { q: 'eqp' }).map(r => r.id), ['STL'], 'the search also matches the pool');
+  eq(MST.filterResourceTable(tbl, {}).length, 6, 'no filter keeps every row');
+  const g = MST.groupByPool(tbl);
+  eq(g.map(x => [x.pool, x.rows.map(r => r.id).join('+')]), [['MO', 'LAB+CRP'], ['MAQ', 'EXC+PIL'], ['EQP', 'STL'], ['SRV', 'MEP']], 'groups in pool order, rows keep their order');
+  eq(g[0].cost, 92620 + 37960, 'group cost = sum of its rows'); eq(g.reduce((s, x) => s + x.cost, 0), 222870, 'group costs add up to the total');
+  eq(MST.TABLE_COLUMNS.length, 12, 'twelve table columns'); eq(MST.visibleColumns(null), MST.TABLE_COLUMNS, 'no choice shows every column');
+  eq(MST.visibleColumns(['cost', 'nope', 'code']), ['code', 'name', 'cost'], 'the chooser keeps table order and drops unknown keys');
+  eq(MST.visibleColumns([]), ['code', 'name'], 'code and name can never be hidden');
+  const ex = MST.tableForExport(MST.filterResourceTable(tbl, { pool: 'MO' }), ['code', 'pool', 'qty', 'cost'], (k) => 'L:' + k, (d) => 'D' + d);
+  eq(ex.cols, ['L:code', 'L:pool', 'L:qty', 'L:cost'], 'export header uses the labels'); eq(ex.rows.map(r => [r[0], r[1], r[3]]), [['LAB', 'MO', 92620], ['CRP', 'MO', 37960]], 'export rows follow the filter, numbers stay numbers');
+  eq(MST.tableForExport(tbl, ['start'], (k) => k, (d) => 'D' + d).rows[0][0], 'D0', 'dates go through the formatter');
+}
 section('F17 properties: decimal quantity, calendar, cost components, flags, notify, add / remove');
 {
   const p0 = road(), P = (patch, rid = 'R1', p = p0) => MST.setResource(p, rid, patch);
@@ -385,6 +418,8 @@ const conc = () => SP.spiderToProject(concFile()).project;
   // add, assign, unassign, remove
   const add = CR.addCrew(p, { code: 'LAYOUT', name: 'Layout crew', members: [{ code: 'CRP', units: 1 }, { code: 'LAB', units: 3, load: 50 }] }); ok(!add.error, 'a crew is added');
   eq(add.project.spiderSource.resourcesMults.at(-1).ContentCodes, '1 CRP R 100 |3 LAB R 50', 'with a member load of 50 %');
+  eq([CR.readCrews(p).find(x => x.code === 'CONC').imported, CR.readCrews(add.project).find(x => x.code === 'LAYOUT').imported, CR.readCrews(add.project).find(x => x.code === 'CONC').imported], [true, false, true], 'crews read from the imported file carry the imported tag; a crew made here and the frozen copies do not');
+  eq(CR.readCrews(f.project).find(x => x.code === 'CONC~1').imported, false, 'a frozen copy is not imported');
   eq([CR.addCrew(p, { code: 'CONC', name: 'x', members: [{ code: 'CRP', units: 1 }] }).error, CR.addCrew(p, { code: 'a b', name: 'x', members: [{ code: 'CRP', units: 1 }] }).error, CR.addCrew(p, { code: 'Z', name: 'x', members: [] }).error, CR.addCrew(p, { code: 'Z', name: 'x', members: [{ code: 'NOPE', units: 1 }] }).error, CR.addCrew(p, { code: 'Z', name: 'x', members: [{ code: 'CRP', units: 0 }] }).error, CR.addCrew(p, { code: 'Z', name: 'x', members: [{ code: 'CRP', units: 1, load: 150 }] }).error], ['exists', 'code', 'members', 'member', 'units', 'load'], 'input errors carry a reason');
   const as = CR.assignCrew(add.project, 'A16', 'LAYOUT'); eq(CR.readCrews(as.project).find(x => x.code === 'LAYOUT').usedBy, ['A16'], 'assigned to A16'); eq(CR.assignCrew(as.project, 'A16', 'LAYOUT').error, 'exists', 'twice is refused');
   eq(RM.readAssignments(as.project).rows.filter(x => x.act === 'A16').map(x => x.code), ['PILC', 'LAYOUT'], 'F11 lists the crew rows of the activity');
