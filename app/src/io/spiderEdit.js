@@ -106,8 +106,9 @@ export function syncSpiderSource(project) {
   const crewActs = new Set([...(out.assignsResourcesMults || []).map(r => str(r.OperCode))]);
   const setDur = (row, a) => {
     const hpd = hpdForActivity(a), hours = String(+(a.dur * hpd).toFixed(6));
-    if (a.dur > 0) { row.DPH = 'Duration'; row.DurPlan = hours; row.DurPlanD = String(a.dur); if (!nz(row.VolPlan)) row.VolPlan = hours; }
-    else { row.DPH = 'Milestone'; delete row.DurPlan; delete row.DurPlanD; if (!nz(row.VolPlan)) row.VolPlan = '100'; }
+    const ham = row.DPH === 'Hammock' || a.kind === 'LOE'; // a hammock (day-grid LOE) stays one: its span comes from its links
+    if (a.dur > 0) { row.DPH = ham ? 'Hammock' : 'Duration'; row.DurPlan = hours; row.DurPlanD = String(a.dur); if (!nz(row.VolPlan)) row.VolPlan = hours; }
+    else { row.DPH = ham ? 'Hammock' : 'Milestone'; delete row.DurPlan; delete row.DurPlanD; if (!nz(row.VolPlan)) row.VolPlan = '100'; }
   };
   const linkRows = () => out.links || (out.links = []);
   const activeLink = (l, pc, sc, type) => str(l.PredCode) === pc && str(l.SuccCode) === sc && str(l.f_UseInSched || 'Yes') !== 'No' && (TYPE_TO_SPIDER[type] === str(l.TypeSF) || (!l.TypeSF && type === 'FS'));
