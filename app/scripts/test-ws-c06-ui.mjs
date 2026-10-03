@@ -5,6 +5,7 @@
 // Usage: npx vite --port 33116 & UI_URL=http://localhost:33116 node scripts/test-ws-c06-ui.mjs   (SHOTS=<dir> saves a screenshot per window)
 import { chromium } from 'playwright';
 import { build, act, link } from './spider-synth.mjs';
+import * as E from '../src/engine/engine.js';
 
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOTS || '';
@@ -157,6 +158,79 @@ console.log('F32 cost components, entries and calculation');
   ok(after.durs === cpmBefore, 'the cost model changed no duration');
   await pg.click(tid('f32-tab-calc'));
   ok(/1,000\.00/.test(await text(pg, tid('f32-calc-FX'))), 'and the calculation shows it again');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F58 cost centres
+console.log('F58 cost centres and derived centres');
+{
+  const pg = await page();
+  await open(pg, 'F58');
+  ok(/No cost centres yet/.test(await text(pg, tid('f58-table'))), 'starts with no centres on the demo project');
+  await pg.click(tid('f58-suggest')); await pg.waitForTimeout(400);
+  const codes = await app(pg, () => window.__wsApp.project.ext.F58.centres.map(c => c.code));
+  ok(codes.join() === 'LAB,PLA,MAT,PRE', 'suggested centres saved on the project: ' + codes.join());
+  ok(/unit cost ignored/.test(await text(pg, tid('f58-row-MAT'))), 'the Materials centre ignores the unit cost by default');
+  ok(await pg.isChecked(tid('f58-incspend-LAB')), 'IncSpend is on by default');
+  await shot(pg, 'F58-centres');
+  await pg.click(tid('f58-tab-rollup'));
+  const p0 = E.buildConstruction(); const rate = Object.fromEntries(p0.resources.map(r => [r.id, r.rate]));
+  let exc = 0, all = 0; for (const a of p0.activities) for (const [k, u] of Object.entries(a.req)) { all += a.dur * u * rate[k]; if (k === 'EXC') exc += a.dur * u * rate[k]; }
+  const fm = (v) => v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  ok((await text(pg, tid('f58-ru-total-PRE'))).includes('790,500.00'), 'WBS phases: Prelims = 8,500 x 93 wd = 790,500.00 held at project level');
+  ok((await text(pg, tid('f58-ru-grand'))).includes('1,013,370.00'), 'phase roll-up adds to 1,013,370.00');
+  await pg.click(tid('f58-dim-resource')); await pg.waitForTimeout(300);
+  ok((await text(pg, tid('f58-ru-EXC-PLA'))).includes(fm(exc)), 'resources: excavators ' + fm(exc) + ' in Plant');
+  await pg.click(tid('f58-dim-assignment')); await pg.waitForTimeout(300);
+  ok((await text(pg, tid('f58-ru-A4|EXC'))).includes('9,600.00'), 'assignments: A4 x EXC = 8 wd x 600 x 2 = 9,600.00');
+  await pg.click(tid('f58-dim-activity')); await pg.waitForTimeout(300);
+  ok((await text(pg, tid('f58-ru-A4'))).includes('14,880.00'), 'activities: A4 = 14,880.00');
+  await shot(pg, 'F58-rollup');
+  // edit: a centre, a member, the unit cost mode, then Undo
+  await pg.click(tid('f58-tab-centres'));
+  await pg.click(tid('f58-add')); await pg.waitForTimeout(300);
+  const n1 = await app(pg, () => window.__wsApp.project.ext.F58.centres.length);
+  ok(n1 === 5, 'a centre was added');
+  await pg.click(tid('f58-mode-MAT')); await pg.waitForTimeout(300);
+  ok(/unit cost applied/.test(await text(pg, tid('f58-row-MAT'))), 'toggled to unit cost applied');
+  await set(pg, tid('f58-code-LAB'), 'PLA');
+  ok(/already used/.test(await text(pg, tid('f58-msg'))), 'a duplicate centre code is refused');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F58.centres.find(c => c.code === 'MAT').ignoreUnitCost) === true, 'Undo returns the unit cost mode');
+  // structure
+  await pg.click(tid('f58-tab-structure'));
+  const firstBefore = await app(pg, () => window.__wsApp.project.ext.F58.centres[0].code);
+  await pg.click(tid('f58-cdown-' + firstBefore)); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F58.centres[1].code) === firstBefore, 'reordering a centre is saved');
+  await pg.selectOption(tid('f58-comp-centre-FX'), { index: 1 }); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F58.centres.some(c => c.members.some(m => m.type === 'component' && m.id === 'FX'))), 'a component points at one centre');
+  await shot(pg, 'F58-structure');
+  // the Casa Feliz example
+  await pg.click(tid('f58-source-example')); await pg.click(tid('f58-tab-centres')); await pg.waitForTimeout(300);
+  const v = async (c) => text(pg, tid('f58-value-' + c));
+  ok((await v('INV')).includes('43,600.00') && (await v('OPE')).includes('2,880.00') && (await v('DES')).includes('1,200.00') && (await v('RES')).includes('4,010.00'), 'Investimento 43,600.00 · Operacao 2,880.00 · Despesas 1,200.00 · Reserva 4,010.00');
+  ok((await v('FIN')).includes('-55,000.00') && /27,368\.58/.test(await text(pg, tid('f58-formula-FIN'))), 'Financiamento -55,000.00 beside the formula total 27,368.58');
+  ok((await v('CT')).includes('51,690.00') && (await v('FC')).includes('-3,310.00'), 'Custo Total 51,690.00 · Fluxo de Caixa -3,310.00');
+  ok(/not converted/.test(await text(pg, tid('f58-noconv'))), 'the two figures are stated as not converted');
+  ok(await pg.isVisible(tid('f58-open-question')), 'open-question callout on the Fluxo de Caixa sign convention');
+  ok((await pg.$$('[data-testid="f58-table"] .c6-badge.applied')).length >= 5 && (await pg.$$('[data-testid="f58-table"] .c6-badge.ignored')).length >= 1, 'column and row badges say unit cost applied / ignored');
+  await shot(pg, 'F58-example');
+  await pg.click(tid('f58-tab-structure'));
+  ok((await pg.$$('[data-testid="f58-struct-comps"] tbody tr')).length === 6 && (await pg.$$('[data-testid="f58-struct-centres"] tbody tr')).length === 7, 'structure lists the 6 example components and 7 centres');
+  await pg.context().close();
+}
+{
+  const pg = await page();
+  await open(pg, 'F58');
+  await importSpider(pg, file('synthetic-spider.json', spiderFile()));
+  await open(pg, 'F58');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await pg.click(tid('f58-suggest')); await pg.waitForTimeout(300);
+  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
+  await open(pg, 'F58');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(600);
+  ok(await app(pg, () => window.__wsApp.project.ext && window.__wsApp.project.ext.F58 && window.__wsApp.project.ext.F58.centres.length) === 4, 'the centres are on the new version after Save version and a reload');
   await pg.context().close();
 }
 

@@ -87,3 +87,4 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-mat-row td:first-child { padding-left: 24px; color: #5C5640; }
 .c6-tbl.fixed { table-layout: fixed; }
 .c6-tbl.fixed td { overflow: hidden; }
+.c6-banner { padding: 8px 14px 6px; flex: none; background: var(--c6-card); border-bottom: 1px solid var(--c6-line); }

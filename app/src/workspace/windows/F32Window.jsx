@@ -346,7 +346,7 @@ export default function F32Window({ api }) {
         {rec ? <Chip kind={rec.ok ? 'good' : 'bad'} testid="f32-head-chip">{rec.ok ? '✓ ' + t('ws.cost.reconciled_short') : t('ws.cost.not_reconciled')}</Chip> : null}
         <Seg testid="f32-source" value={source} onChange={setSource} options={[{ v: 'project', label: t('ws.cost.src_project') }, { v: 'example', label: t('ws.cost.src_example') }]} />
       </div>
-      {example ? <div className="c6-body" style={{ flex: 'none', paddingBottom: 0 }}><div className="c6-ro" data-testid="f32-example-note">{t('ws.cost.example_note')}</div></div> : null}
+      {example ? <div className="c6-banner"><div className="c6-ro" data-testid="f32-example-note">{t('ws.cost.example_note')}</div></div> : null}
       <Tabs tabs={tabs} value={tab} onChange={setTab} prefix="f32-tab" />
       <div className="c6-body">
         {tab === 'components' ? renderComponents() : tab === 'entries' ? renderEntries() : tab === 'periods' ? renderPeriods() : tab === 'calc' ? renderCalc() : tab === 'profile' ? renderProfile() : renderOptions()}
