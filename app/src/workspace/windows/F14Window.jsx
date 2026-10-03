@@ -1,0 +1,378 @@
+// F14 Resource loading: peaks (Ctrl+F8), the red overload strip and the overload window, a resource Gantt with required-vs-available histograms in
+// day / week / month buckets, centre and department roll-ups, histogram types (resource, cost, material, user field), the peak table, the package
+// roll-up and the Markdown overload report for the unlevelled and the levelled plan. Numbers: workspace/logic/loading.js over the usage arrays the app
+// already computed (workspace/logic/plan.js usageOf: day-grid CPM / AIRL, or the Spider minute CPM / RSC plan).
+import React from 'react';
+import * as RM from '../logic/resModel.js';
+import * as LD from '../logic/loading.js';
+import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.js';
+import { availabilityFn } from '../logic/periods.js';
+import { fmtDay, monthYear } from '../../i18n/format.js';
+import { S, mono, useLive, Btn, Pill, Tabs, Sel, n0, n1, n2 } from './c05ui.jsx';
+
+const DAY = 86400000;
+const PPD = { day: 14, week: 6, month: 2.2 };
+const LABW = 290;
+
+export default function F14Window({ api, props }) {
+  const bump = useLive(api);
+  const t = api.t, p = api.project(), app = api.app;
+  const [tab, setTab] = React.useState((props && props.tab) || 'gantt');
+  const [view, setView] = React.useState((props && props.view) || 'unleveled');
+  const [mode, setMode] = React.useState('units');
+  const [bucket, setBucket] = React.useState('week');
+  const [group, setGroup] = React.useState('resource');
+  const [htype, setHtype] = React.useState('resource');
+  const [onlyActs, setOnlyActs] = React.useState(false);
+  const [resFilter, setResFilter] = React.useState('');
+  const [range, setRange] = React.useState(null); // [from, to] day range picked on the overload strip
+  const [open, setOpen] = React.useState({});
+  const [hsel, setHsel] = React.useState('');
+  const [note, setNote] = React.useState('');
+  const pc = planContext(app);
+
+  const R = React.useMemo(() => RM.readResources(p), [p]);
+  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned }), [p, pc.run]);
+  const bk = React.useMemo(() => bookingsOf(A.rows), [A]);
+  const uU = usageOf(app, 'unleveled'), uL = usageOf(app, 'leveled');
+  const build = (u) => (u ? LD.loadingModel({ project: p, resources: R, usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, bookings: bk, day0: u.day0, avail: availabilityFn(p, u.day0, u) }) : null);
+  const mU = React.useMemo(() => build(uU), [p, uU && uU.usage, uU && uU.makespan, R]);
+  const mL = React.useMemo(() => build(uL), [p, uL && uL.usage, uL && uL.makespan, R]);
+  const cur = view === 'leveled' ? mL : mU, curU = view === 'leveled' ? uL : uU;
+  const day0 = (curU && curU.day0) || (app && app.startUTC ? app.startUTC() : 0);
+  const hpd = RM.hoursPerDay(p, p.defaultCal);
+  const centres = ((RM.extOf(p, 'F17') || {}).centres || []).filter(c => c && c.members && c.members.length);
+  const label = view === 'leveled' ? t('ws.f14.view_leveled') : t('ws.f14.view_unleveled');
+  const engineTag = curU ? t('ws.f14.engine_' + curU.engine.replace('-', '_')) : '';
+  const df = (d) => fmtDay(day0 + d * DAY);
+
+  const level = () => { if (spiderOn(app) && app.spiderLevelRun) app.spiderLevelRun({}); else app.runLevel(false); setView('leveled'); bump(); };
+  const calc = () => { bump(); const m = mU; setNote(t('ws.f14.calculated', { w: m ? m.totals.windows : 0, d: m ? m.totals.resDays : 0 })); };
+  React.useEffect(() => { if (props && props.calc) calc(); }, []);
+  // Ctrl+F8 inside the window calculates the peaks too (the shell binds the same key to open it)
+  React.useEffect(() => { const h = (e) => { if (e.ctrlKey && e.key === 'F8') { e.preventDefault(); calc(); } }; document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h); });
+
+  // ---- rows of the Gantt tab by group
+  const rowsBy = () => {
+    if (!cur) return [];
+    if (group === 'centre') return centres.map(c => { const rs = cur.res.filter(r => c.members.includes(r.id)); const g = LD.sumGroup(rs, c.mode === 'sum' && c.limit != null ? c.limit : null); return { id: 'c:' + c.id, name: c.name || c.id, sub: c.members.join('+'), color: '#7D5BA6', cap: g.cap, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true }; });
+    if (group === 'department') return LD.departmentsOf(R).map(d => { const rs = cur.res.filter(r => d.ids.includes(r.id)); const g = LD.sumGroup(rs); return { id: 'd:' + d.name, name: ['labour', 'nonlabour', 'material'].includes(d.name) ? t('ws.f14.dept_' + d.name) : d.name, sub: d.ids.join('+'), color: '#14332C', cap: g.cap, peak: g.peak, over: g.overDays, series: g.series, avail: g.avail, group: true }; });
+    return cur.res.map(r => ({ id: r.id, name: r.name, sub: r.id, color: r.color, cap: Math.min(...r.avail.slice(0, cur.span + 1)), peak: r.peak, over: r.counted ? r.overDays : 0, series: r.series, avail: r.avail, counted: r.counted, res: r }));
+  };
+  const rows = rowsBy();
+  const strip = React.useMemo(() => {
+    if (!cur) return [];
+    const flags = new Uint8Array(cur.span + 1);
+    for (const w of cur.windows) for (let d = w.from; d <= w.to; d++) flags[d] = 1;
+    const segs = []; let s = -1;
+    for (let d = 0; d <= cur.span + 1; d++) { if (flags[d] && s < 0) s = d; if (!flags[d] && s >= 0) { segs.push([s, d - 1]); s = -1; } }
+    return segs;
+  }, [cur]);
+  const wins = (cur ? cur.windows : []).filter(w => (!resFilter || w.res === resFilter) && (!range || (w.to >= range[0] && w.from <= range[1])));
+  const actSet = new Set((cur ? cur.windows : []).flatMap(w => w.acts));
+
+  const tabs = [
+    { id: 'gantt', label: t('ws.f14.tab_gantt') }, { id: 'over', label: t('ws.f14.tab_over'), count: cur ? cur.totals.windows : 0 },
+    { id: 'peaks', label: t('ws.f14.tab_peaks') }, { id: 'hist', label: t('ws.f14.tab_hist') }, { id: 'pkg', label: t('ws.f14.tab_pkg') }, { id: 'report', label: t('ws.f14.tab_report') },
+  ];
+  const kpi = (lab, val, tone, tid) => <div style={{ ...S.card, padding: '6px 12px', minWidth: 118 }}><div style={S.lbl}>{lab}</div><div style={{ fontFamily: mono, fontSize: 18, fontWeight: 700, color: tone === 'bad' ? 'var(--bad-ink)' : tone === 'ok' ? 'var(--ok-ink)' : 'var(--text)' }} data-testid={tid}>{val}</div></div>;
+  const mUt = mU ? mU.totals : null, mLt = mL ? mL.totals : null;
+
+  return (
+    <div style={S.root} data-testid="f14-root">
+      <div style={S.bar}>
+        <span style={S.title}>{t('ws.f14.title')}</span>
+        <span style={S.sub}>{t('ws.f14.sub')}</span>
+        <span style={{ flex: 1 }} />
+        <Pill tone={curU && curU.engine === 'spider' || curU && curU.engine === 'spider-rsc' ? 'ok' : undefined} title={t('ws.f14.engine_tip')} testid="f14-engine">{engineTag}</Pill>
+        <Btn kind="primary" onClick={calc} title="Ctrl+F8" testid="f14-calc">{t('ws.f14.calc')} <span style={{ fontFamily: mono, opacity: .7 }}>Ctrl+F8</span></Btn>
+      </div>
+      <div style={{ ...S.bar, gap: 8, padding: '6px 14px' }}>
+        <Seg label={t('ws.f14.show')} value={view} onChange={setView} testid="f14-view" items={[{ id: 'unleveled', label: t('ws.f14.view_unleveled') }, { id: 'leveled', label: t('ws.f14.view_leveled'), disabled: !mL }]} />
+        <Seg label={t('ws.f14.units')} value={mode} onChange={setMode} testid="f14-mode" items={[{ id: 'units', label: t('ws.f14.units_units') }, { id: 'hours', label: t('ws.f14.units_hours') }]} />
+        <Seg label={t('ws.f14.bucket')} value={bucket} onChange={setBucket} testid="f14-bucket" items={[{ id: 'day', label: t('ws.f14.b_day') }, { id: 'week', label: t('ws.f14.b_week') }, { id: 'month', label: t('ws.f14.b_month') }]} />
+        <Seg label={t('ws.f14.group')} value={group} onChange={setGroup} testid="f14-group" items={[{ id: 'resource', label: t('ws.f14.g_resource') }, { id: 'centre', label: t('ws.f14.g_centre'), disabled: !centres.length }, { id: 'department', label: t('ws.f14.g_dept') }]} />
+        <span style={{ flex: 1 }} />
+        {!mL ? <Btn onClick={level} testid="f14-level">{t('ws.f14.level_now')}</Btn> : null}
+      </div>
+      <div style={{ display: 'flex', gap: 10, padding: '4px 14px 8px', flexWrap: 'wrap' }} data-testid="f14-kpis">
+        {kpi(t('ws.f14.kpi_resdays'), mUt ? mUt.resDays : '—', mUt && mUt.resDays ? 'bad' : 'ok', 'f14-kpi-resdays')}
+        {kpi(t('ws.f14.kpi_after'), mLt ? mLt.resDays : '—', mLt ? (mLt.resDays ? 'bad' : 'ok') : undefined, 'f14-kpi-after')}
+        {kpi(t('ws.f14.kpi_deficit'), mUt ? n1(mUt.maxDeficit) : '—', mUt && mUt.maxDeficit ? 'bad' : 'ok', 'f14-kpi-deficit')}
+        {kpi(t('ws.f14.kpi_flag'), mUt ? mUt.counted + ' / ' + (mU ? mU.res.length : 0) : '—', undefined, 'f14-kpi-flag')}
+        {note ? <span style={{ ...S.sub, alignSelf: 'center' }} data-testid="f14-note">{note}</span> : null}
+      </div>
+      <div style={{ padding: '0 14px 6px' }}><Tabs items={tabs} value={tab} onChange={setTab} testid="f14-tab" /></div>
+      <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '0 14px 12px' }}>
+        {!cur && view === 'leveled' ? <div style={S.warn} data-testid="f14-nolevel">{t('ws.f14.no_level')} <Btn onClick={level} testid="f14-level2">{t('ws.f14.level_now')}</Btn></div> : null}
+        {!cur && view !== 'leveled' ? <div style={S.warn}>{t('ws.f14.no_plan')}</div> : null}
+        {cur && tab === 'gantt' ? <GanttTab {...{ t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, setOpen, onStrip: (s) => { setRange(s); setTab('over'); }, curU, A, onSelect: (id) => { api.select([id]); } }} /> : null}
+        {cur && tab === 'over' ? <OverTab {...{ t, p, cur, wins, resFilter, setResFilter, range, setRange, onlyActs, setOnlyActs, actSet, df, label, api, R, A, bump }} /> : null}
+        {cur && tab === 'peaks' ? <PeaksTab {...{ t, mU, mL, R, hpd }} /> : null}
+        {cur && tab === 'hist' ? <HistTab {...{ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group }} /> : null}
+        {cur && tab === 'pkg' ? <PkgTab {...{ t, p, api, A, bump }} /> : null}
+        {cur && tab === 'report' ? <ReportTab {...{ t, p, api, mU, mL, view, setView, df, A, bump }} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function Seg({ label, value, onChange, items, testid }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }} data-testid={testid}>
+      <span style={S.lbl}>{label}</span>
+      <span style={{ display: 'inline-flex', border: '1px solid var(--line-2)', borderRadius: 8, overflow: 'hidden' }}>
+        {items.map(it => (
+          <button key={it.id} type="button" disabled={it.disabled} data-testid={testid + '-' + it.id} aria-pressed={value === it.id} onClick={() => onChange(it.id)}
+            style={{ font: 'inherit', fontSize: 11.5, fontWeight: 600, padding: '3px 9px', border: 0, borderRight: '1px solid var(--line-2)', background: value === it.id ? 'var(--accent-soft)' : 'transparent', color: it.disabled ? 'var(--dim)' : 'var(--text)', cursor: it.disabled ? 'default' : 'pointer' }}>{it.label}</button>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+// the monthly header and the red strip share the day -> x mapping of the chart
+function Axis({ span, ppd, day0, strip, onStrip, t }) {
+  const w = (span + 1) * ppd, months = [];
+  for (let d = 0; d <= span;) { const dt = new Date(day0 + d * DAY), nxt = Math.round((Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1) - day0) / DAY); months.push({ d, x: d * ppd, w: Math.max(1, (Math.min(nxt, span + 1) - d) * ppd), label: monthYear(day0 + d * DAY) }); d = nxt; }
+  return (
+    <svg width={w} height={46} style={{ display: 'block' }} data-testid="f14-axis">
+      {months.map((m, i) => <g key={i}><rect x={m.x} y={0} width={m.w} height={20} fill={i % 2 ? 'var(--card-2)' : 'var(--card)'} /><text x={m.x + 4} y={14} fontSize={10.5} fill="var(--text)" fontFamily={mono}>{m.w > 46 ? m.label : ''}</text></g>)}
+      <text x={2} y={40} fontSize={9} fill="var(--muted)" fontFamily={mono}>{t('ws.f14.strip')}</text>
+      <rect x={0} y={25} width={w} height={14} fill="var(--card-2)" opacity={0.6} />
+      {strip.map(([a, b], i) => (
+        <rect key={i} x={a * ppd} y={25} width={Math.max(3, (b - a + 1) * ppd)} height={14} fill="#D9482B" rx={2} style={{ cursor: 'pointer' }} data-testid={'f14-strip-' + i} data-from={a} data-to={b} onClick={() => onStrip([a, b])}><title>{t('ws.f14.strip_tip')}</title></rect>
+      ))}
+    </svg>
+  );
+}
+
+function HistSvg({ series, avail, bucket, mode, hpd, day0, h = 44, ppd, vmaxIn, color }) {
+  const bk = LD.bucketSeries(series, avail, bucket, day0, mode, hpd);
+  const vmax = vmaxIn || Math.max(1e-6, ...bk.map(b => Math.max(b.v, b.avail)));
+  const sc = (h - 4) / vmax, w = series.length * ppd;
+  const bars = [], av = [];
+  bk.forEach((b, i) => {
+    const x = b.t0 * ppd, bw = Math.max(1, (b.t1 - b.t0) * ppd - 0.5), base = Math.min(b.v, b.avail), ov = b.v - base;
+    if (b.v > 0) bars.push(<rect key={'b' + i} x={x} y={h - base * sc} width={bw} height={Math.max(0, base * sc)} fill={color} opacity={0.62} />);
+    if (ov > 1e-9) bars.push(<rect key={'o' + i} x={x} y={h - b.v * sc} width={bw} height={ov * sc} fill="#D9482B" />);
+    av.push((i ? 'L' : 'M') + x.toFixed(1) + ',' + (h - b.avail * sc).toFixed(1) + ' L' + (b.t1 * ppd).toFixed(1) + ',' + (h - b.avail * sc).toFixed(1));
+  });
+  return <svg width={w} height={h} style={{ display: 'block' }}>{bars}<path d={av.join(' ')} fill="none" stroke="#16261F" strokeWidth={1.2} strokeDasharray="3 2" /></svg>;
+}
+
+function GanttTab({ t, p, cur, rows, strip, bucket, mode, hpd, day0, df, open, setOpen, onStrip, curU, A, onSelect }) {
+  const ppd = PPD[bucket], span = cur.span, w = (span + 1) * ppd;
+  const gridCols = LABW + 'px 1fr';
+  const lanes = (rid) => {
+    const items = A.rows.filter(r => (r.code === rid || (r.members && r.members.some(m => m.res === rid))) && curU.S[r.act] !== undefined && p.activities.find(a => a.id === r.act).dur > 0)
+      .map(r => ({ r, S: curU.S[r.act], F: curU.F[r.act] })).sort((a, b) => a.S - b.S || a.F - b.F);
+    const laneEnd = [], placed = [];
+    for (const it of items) { let li = laneEnd.findIndex(e => e <= it.S); if (li === -1) { li = laneEnd.length; laneEnd.push(it.F); } else laneEnd[li] = it.F; placed.push({ ...it, lane: li }); }
+    return { placed, n: laneEnd.length };
+  };
+  return (
+    <div style={{ ...S.card, overflow: 'auto', maxHeight: '100%' }} data-testid="f14-gantt">
+      <div style={{ display: 'grid', gridTemplateColumns: gridCols, minWidth: LABW + w }}>
+        <div style={{ position: 'sticky', left: 0, background: 'var(--card)', zIndex: 3, borderRight: '1px solid var(--line)', padding: '24px 8px 0', display: 'grid', gridTemplateColumns: '1fr 38px 38px 44px', fontFamily: mono, fontSize: 9.5, color: 'var(--muted)', letterSpacing: '.08em', alignItems: 'center' }}>
+          <span>{t('ws.f14.col_resource')}</span><span style={{ textAlign: 'right' }}>{t('ws.f14.col_cap')}</span><span style={{ textAlign: 'right' }}>{t('ws.f14.col_peak')}</span><span style={{ textAlign: 'right' }}>{t('ws.f14.col_deficit')}</span>
+        </div>
+        <Axis span={span} ppd={ppd} day0={day0} strip={strip} onStrip={onStrip} t={t} />
+        {rows.map(r => {
+          const isOpen = !!open[r.id] && !r.group, L = isOpen ? lanes(r.id) : { placed: [], n: 0 };
+          const deficit = Math.max(0, r.peak - r.cap);
+          return (
+            <React.Fragment key={r.id}>
+              <div style={{ position: 'sticky', left: 0, background: r.over ? 'rgba(217,72,43,.07)' : 'var(--card)', zIndex: 2, borderRight: '1px solid var(--line)', borderTop: '1px solid var(--track)', padding: '6px 8px', display: 'grid', gridTemplateColumns: '1fr 38px 38px 44px', alignItems: 'center', fontSize: 12 }} data-testid={'f14-row-' + r.id}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                  {!r.group ? <button type="button" onClick={() => setOpen(o => ({ ...o, [r.id]: !o[r.id] }))} data-testid={'f14-expand-' + r.id} style={{ border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--muted)', padding: 0 }}>{isOpen ? '▾' : '▸'}</button> : null}
+                  <span style={{ width: 9, height: 9, borderRadius: 2, background: r.color, flexShrink: 0 }} />
+                  <b style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</b><span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 10 }}>{r.sub}</span>
+                  {r.counted === false ? <Pill title={t('ws.f14.peak_off_tip')}>{t('ws.f14.peak_off')}</Pill> : null}
+                </span>
+                <span style={{ ...S.num, color: 'var(--muted)' }}>{n1(r.cap)}</span>
+                <span style={{ ...S.num, color: r.peak > r.cap + 1e-9 ? 'var(--bad-ink)' : 'var(--text)' }} data-testid={'f14-peak-' + r.id}>{n1(r.peak)}</span>
+                <span style={{ ...S.num, color: deficit ? 'var(--bad-ink)' : 'var(--muted)' }} data-testid={'f14-def-' + r.id}>{n1(deficit)}</span>
+              </div>
+              <div style={{ borderTop: '1px solid var(--track)', padding: '4px 0 2px', position: 'relative' }}>
+                <HistSvg series={r.series} avail={r.avail} bucket={bucket} mode={mode} hpd={hpd} day0={day0} ppd={ppd} color={r.color} />
+                {isOpen ? (
+                  <div style={{ position: 'relative', height: L.n * 14 + 4, width: w }}>
+                    {L.placed.map(it => <div key={it.r.key} onClick={() => onSelect(it.r.act)} title={it.r.act + ' ' + it.r.actName + ' - ' + n1(it.r.number) + ' x ' + it.r.code + ' - ' + df(it.S) + ' > ' + df(Math.max(it.S, it.F - 1))} data-testid={'f14-lane-' + r.id + '-' + it.r.act}
+                      style={{ position: 'absolute', left: it.S * ppd, width: Math.max(3, (it.F - it.S) * ppd), top: 2 + it.lane * 14, height: 11, background: r.color, borderRadius: 2, opacity: .85, cursor: 'pointer', fontSize: 9, color: '#fff', overflow: 'hidden', whiteSpace: 'nowrap', paddingLeft: 2 }}>{(it.F - it.S) * ppd > 24 ? it.r.act : ''}</div>)}
+                  </div>
+                ) : null}
+              </div>
+            </React.Fragment>
+          );
+        })}
+      </div>
+      <div style={{ padding: '6px 10px', borderTop: '1px solid var(--line)', color: 'var(--muted)', fontSize: 11 }}>{t('ws.f14.legend')}</div>
+    </div>
+  );
+}
+
+function OverTab({ t, p, cur, wins, resFilter, setResFilter, range, setRange, onlyActs, setOnlyActs, actSet, df, label, api, R, A, bump }) {
+  const all = [...actSet];
+  const actName = (id) => (p.activities.find(a => a.id === id) || {}).name || id;
+  return (
+    <div style={{ ...S.card, padding: 0 }} data-testid="f14-over">
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 12px', borderBottom: '1px solid var(--line)', flexWrap: 'wrap' }}>
+        <b>{t('ws.f14.over_title')}</b><Pill testid="f14-over-label">{label}</Pill>
+        <label style={{ display: 'flex', gap: 5, alignItems: 'center' }}><input type="checkbox" checked={onlyActs} onChange={e => setOnlyActs(e.target.checked)} data-testid="f14-only-acts" />{t('ws.f14.only_acts')}</label>
+        <Sel value={resFilter} onChange={setResFilter} width={150} testid="f14-over-res" options={[{ value: '', label: t('ws.f14.all_res') }, ...R.map(r => ({ value: r.id, label: r.name }))]} />
+        {range ? <Btn onClick={() => setRange(null)} testid="f14-range-clear">{t('ws.f14.range_clear', { a: df(range[0]), b: df(range[1]) })}</Btn> : null}
+        <span style={{ flex: 1 }} />
+        <span style={S.sub}>{t('ws.f14.over_count', { w: wins.length, d: wins.reduce((s, w) => s + w.wd, 0) })}</span>
+      </div>
+      {wins.length === 0 ? <div style={{ padding: 14, color: 'var(--ok-ink)' }} data-testid="f14-over-none">{t('ws.f14.none')}</div> : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <thead><tr>{['resource', 'from', 'to', 'wd', 'peak', 'cap', 'deficit', 'acts'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i > 0 && i < 7 ? 'right' : 'left' }}>{t('ws.f14.oc_' + k)}</th>)}</tr></thead>
+          <tbody>
+            {wins.map((w, i) => (
+              <tr key={i} data-testid={'f14-win-' + i} style={{ borderTop: '1px solid var(--track)' }}>
+                <td style={S.td}><b>{(R.find(r => r.id === w.res) || {}).name}</b> <span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 10 }}>{w.res}</span></td>
+                <td style={{ ...S.td, ...S.num }}>{df(w.from)}</td><td style={{ ...S.td, ...S.num }}>{df(w.to)}</td>
+                <td style={{ ...S.td, ...S.num }}>{w.wd}</td><td style={{ ...S.td, ...S.num }}>{n1(w.peak)}</td><td style={{ ...S.td, ...S.num }}>{n1(w.cap)}</td>
+                <td style={{ ...S.td, ...S.num, color: 'var(--bad-ink)', fontWeight: 700 }}>{n1(w.deficit)}</td>
+                <td style={S.td}>{w.acts.map(a => <button key={a} type="button" title={actName(a)} onClick={() => { api.select([a]); api.goTab('gantt'); }} style={{ border: 0, background: 'transparent', color: 'var(--accent-ink)', cursor: 'pointer', fontFamily: mono, fontSize: 11, padding: '0 4px 0 0' }}>{a}</button>)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 12px', borderTop: '1px solid var(--line)', flexWrap: 'wrap' }}>
+        <span style={S.sub} data-testid="f14-over-total">{t('ws.f14.over_total', { d: cur.totals.resDays, m: n1(cur.totals.maxDeficit), a: all.length })}</span>
+        <span style={{ flex: 1 }} />
+        <Btn onClick={() => { api.select(all); api.goTab('gantt'); }} disabled={!all.length} testid="f14-show-acts">{t('ws.f14.show_acts', { n: all.length })}</Btn>
+      </div>
+      {onlyActs && all.length ? (
+        <div style={{ padding: '0 12px 10px' }} data-testid="f14-acts-list">
+          {all.map(id => <div key={id} style={{ fontSize: 12 }}><b style={{ fontFamily: mono }}>{id}</b> {actName(id)} <span style={{ color: 'var(--muted)' }}>{(A.byAct.get(id) || []).map(r => n1(r.number) + ' ' + r.code).join(', ')}</span></div>)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PeaksTab({ t, mU, mL, R }) {
+  const rows = LD.peakTable(mU, mL);
+  const over = rows.filter(r => r.deficit > 0).length;
+  return (
+    <div style={S.card} data-testid="f14-peaks">
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <thead><tr>{['resource', 'avail', 'peak', 'def', 'lpeak', 'ldef', 'resd'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i ? 'right' : 'left' }}>{t('ws.f14.pk_' + k)}</th>)}</tr></thead>
+        <tbody>{rows.map(r => (
+          <tr key={r.id} style={{ borderTop: '1px solid var(--track)' }} data-testid={'f14-pk-' + r.id}>
+            <td style={S.td}><b>{r.name}</b> <span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 10 }}>{r.id}</span></td>
+            <td style={{ ...S.td, ...S.num }}>{n1(r.cap)}</td>
+            <td style={{ ...S.td, ...S.num, color: r.deficit ? 'var(--bad-ink)' : 'var(--text)' }}>{n1(r.peak)}{r.deficit ? ' > ' + n1(r.cap) : ''}</td>
+            <td style={{ ...S.td, ...S.num }}>{n1(r.deficit)}</td>
+            <td style={{ ...S.td, ...S.num }}>{r.levPeak == null ? '—' : n1(r.levPeak) + ' / ' + n1(r.cap)}</td>
+            <td style={{ ...S.td, ...S.num }}>{r.levDeficit == null ? '—' : n1(r.levDeficit)}</td>
+            <td style={{ ...S.td, ...S.num }}>{r.resDays}{r.levResDays != null ? ' → ' + r.levResDays : ''}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      <div style={{ padding: '8px 12px', borderTop: '1px solid var(--line)', fontFamily: mono, fontSize: 11.5 }} data-testid="f14-pk-total">{t('ws.f14.pk_total', { n: over, of: rows.length, max: n1(Math.max(0, ...rows.map(r => r.deficit))), a: mU.totals.resDays, b: mL ? mL.totals.resDays : '—' })}</div>
+    </div>
+  );
+}
+
+function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group }) {
+  const ppd = Math.max(PPD[bucket], 3), cap = cur.span + 1;
+  const ufs = LD.userFieldKeys(p), uf = ufs.find(x => x.key === hsel) || ufs[0];
+  const types = [{ id: 'resource', label: t('ws.f14.h_resource') }, { id: 'cost', label: t('ws.f14.h_cost') }, { id: 'material', label: t('ws.f14.h_material'), disabled: true }, { id: 'user', label: t('ws.f14.h_user'), disabled: !ufs.length }];
+  const row = rows.find(r => r.id === hsel) || rows[0];
+  let body = null;
+  if (htype === 'resource' && row) {
+    const bk = LD.bucketSeries(row.series, row.avail, bucket, day0, mode, hpd);
+    const peakB = bk.reduce((m, b) => (b.v > m.v ? b : m), { v: -1 });
+    body = (<div>
+      <div style={{ overflowX: 'auto' }}><HistSvg series={row.series} avail={row.avail} bucket={bucket} mode={mode} hpd={hpd} day0={day0} ppd={ppd} h={150} color={row.color} /></div>
+      <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-h-caption">{t('ws.f14.h_caption', { name: row.name, peak: n1(peakB.v), cap: n1(row.cap) })}</div>
+    </div>);
+  } else if (htype === 'cost') {
+    const cs = LD.costSeries(p, A.rows, curU.S, cur.span), z = new Float32Array(cs.length);
+    const bk = LD.bucketSeries(cs, z, bucket, day0, 'hours', 1);
+    const cum = []; let s = 0; for (const b of bk) { s += b.v; cum.push(s); }
+    const total = s, vmax = Math.max(1, ...bk.map(b => b.v)), h = 150, sc = (h - 6) / vmax;
+    const pk = bk.reduce((m, b) => (b.v > m.v ? b : m), { v: -1, t0: 0 });
+    body = (<div>
+      <svg width={cs.length * ppd} height={h} style={{ display: 'block' }} data-testid="f14-cost-svg">
+        {bk.map((b, i) => <rect key={i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(1, (b.t1 - b.t0) * ppd - 0.5)} height={b.v * sc} fill="#3E7CB1" opacity={0.7} />)}
+        <path d={cum.map((c, i) => (i ? 'L' : 'M') + (bk[i].t1 * ppd).toFixed(1) + ',' + (h - 3 - (c / Math.max(1, total)) * (h - 8)).toFixed(1)).join(' ')} fill="none" stroke="#B4451F" strokeWidth={1.6} />
+      </svg>
+      <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-cost-caption">{t('ws.f14.cost_caption', { total: n0(total), cur: p.currency || '', peak: n0(pk.v) })}</div>
+    </div>);
+  } else if (htype === 'user' && uf) {
+    const us = LD.userFieldSeries(p, uf.key, curU.S, cur.span), z = new Float32Array(us.length), bk = LD.bucketSeries(us, z, bucket, day0, 'hours', 1);
+    const vmax = Math.max(1e-6, ...bk.map(b => b.v)), h = 150, sc = (h - 6) / vmax, tot = bk.reduce((s, b) => s + b.v, 0);
+    body = (<div>
+      <svg width={us.length * ppd} height={h} style={{ display: 'block' }} data-testid="f14-uf-svg">{bk.map((b, i) => <rect key={i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(1, (b.t1 - b.t0) * ppd - 0.5)} height={b.v * sc} fill="#7D5BA6" opacity={0.7} />)}</svg>
+      <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-uf-caption">{t('ws.f14.uf_caption', { key: uf.key, total: n1(tot) })}</div>
+    </div>);
+  } else body = <div style={S.warn}>{t(htype === 'material' ? 'ws.f14.h_material_off' : 'ws.f14.h_user_off')}</div>;
+  return (
+    <div style={{ ...S.card, padding: 12 }} data-testid="f14-hist">
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
+        <Tabs items={types} value={htype} onChange={(v) => { const it = types.find(x => x.id === v); setHtype(v); }} testid="f14-htype" />
+        {htype === 'resource' ? <Sel value={row ? row.id : ''} onChange={setHsel} width={200} testid="f14-hsel" options={rows.map(r => ({ value: r.id, label: r.name }))} /> : null}
+        {htype === 'user' && ufs.length ? <Sel value={uf ? uf.key : ''} onChange={setHsel} width={200} testid="f14-ufsel" options={ufs.map(x => ({ value: x.key, label: x.key }))} /> : null}
+      </div>
+      <div style={{ ...S.sub, marginBottom: 6 }}>{t('ws.f14.h_off_note')}</div>
+      {body}
+    </div>
+  );
+}
+
+function PkgTab({ t, p, api, A, bump }) {
+  const ro = RM.rollup(p, A.rows);
+  const x14 = api.ext('F14') || {};
+  const pk = LD.packageRollup(p, ro.byAct, { mgmt: x14.mgmt || null });
+  const cur = p.currency || '';
+  const setMgmt = (name) => { api.setExt('F14', { ...x14, mgmt: name || null }, t('ws.f14.mgmt_label')); bump(); };
+  return (
+    <div style={S.card} data-testid="f14-pkg">
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f14.pkg_package')}</th><th style={{ ...S.th, textAlign: 'right' }}>{cur}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f14.pkg_share')}</th><th style={S.th} /></tr></thead>
+        <tbody>
+          {pk.rows.map(r => (
+            <React.Fragment key={r.name}>
+              <tr style={{ borderTop: '1px solid var(--track)', fontWeight: 700 }} data-testid={'f14-pkg-' + r.name}>
+                <td style={S.td}>{r.name}</td><td style={{ ...S.td, ...S.num }}>{fmt2(r.cost)}</td><td style={{ ...S.td, ...S.num }}>{(r.share * 100).toFixed(2)} %</td>
+                <td style={S.td}><label style={{ fontWeight: 400, fontSize: 11 }}><input type="radio" name="mgmt" checked={!!pk.mgmt && pk.mgmt.name === r.name} onChange={() => setMgmt(r.name)} data-testid={'f14-mgmt-' + r.name} /> {t('ws.f14.pkg_mgmt')}</label></td>
+              </tr>
+              {r.children.map(c => <tr key={c.name}><td style={{ ...S.td, paddingLeft: 24, color: 'var(--muted)' }}>{c.name}</td><td style={{ ...S.td, ...S.num, color: 'var(--muted)' }}>{fmt2(c.cost)}</td><td style={{ ...S.td, ...S.num, color: 'var(--muted)' }}>{(c.share * 100).toFixed(2)} %</td><td /></tr>)}
+            </React.Fragment>
+          ))}
+        </tbody>
+      </table>
+      <div style={{ padding: '8px 12px', borderTop: '1px solid var(--line)', display: 'flex', gap: 18, fontFamily: mono, fontSize: 11.5 }}>
+        <span data-testid="f14-pkg-total">{t('ws.f14.pkg_total')} {cur}{fmt2(pk.total)}</span>
+        {pk.mgmt ? <span data-testid="f14-pkg-mgmt">{t('ws.f14.pkg_mgmt_share', { name: pk.mgmt.name, pct: (pk.mgmt.share * 100).toFixed(2) })}</span> : <span style={{ color: 'var(--muted)' }}>{t('ws.f14.pkg_no_mgmt')}</span>}
+      </div>
+    </div>
+  );
+}
+const fmt2 = (x) => (Math.round(x * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function ReportTab({ t, p, api, mU, mL, view, setView, df, A, bump }) {
+  const m = view === 'leveled' && mL ? mL : mU, vname = view === 'leveled' && mL ? 'leveled' : 'unleveled';
+  const stamp = api.app && api.app.calcStamp ? api.app.calcStamp() : '';
+  const md = LD.overloadReportMd(m, { project: p.name || '', view: vname, stamp, fmtDay: df });
+  const download = () => { if (api.app.downloadText) api.app.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-overloads-' + vname + '.md', md, 'text/markdown'); };
+  const toPack = () => { const x14 = api.ext('F14') || {}; api.setExt('F14', { ...x14, report: { view: vname, md, at: Date.now() } }, t('ws.f14.pack_label')); api.toast(t('ws.f14.pack_done')); bump(); };
+  const inPack = (api.ext('F14') || {}).report;
+  return (
+    <div style={{ ...S.card, padding: 12 }} data-testid="f14-report">
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+        <Seg label={t('ws.f14.show')} value={vname} onChange={setView} testid="f14-rview" items={[{ id: 'unleveled', label: t('ws.f14.view_unleveled') }, { id: 'leveled', label: t('ws.f14.view_leveled'), disabled: !mL }]} />
+        <Btn kind="primary" onClick={download} testid="f14-md">{t('ws.f14.md')}</Btn>
+        <Btn onClick={toPack} testid="f14-pack">{t('ws.f14.pack')}</Btn>
+        {inPack ? <Pill tone="ok" testid="f14-inpack">{t('ws.f14.in_pack', { view: inPack.view })}</Pill> : null}
+      </div>
+      <pre style={{ background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 6, padding: 10, fontFamily: mono, fontSize: 11, whiteSpace: 'pre-wrap', maxHeight: 320, overflow: 'auto', margin: 0 }} data-testid="f14-md-text">{md}</pre>
+    </div>
+  );
+}
