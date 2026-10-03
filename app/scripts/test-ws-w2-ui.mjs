@@ -452,6 +452,11 @@ try {
   ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 5 && /Reports/.test(await txt(T('hdr-menu-grp-more'))), 'More holds the other three groups (Risk, Assist, Report: five screens)');
   await pg.click(T('hdr-menu-grp-more') + ' ' + T('hdr-item-reports')); await pg.waitForTimeout(150);
   ok(await app(() => window.__wsApp.state.tab) === 'reports' && await pg.getAttribute(T('hdr-more'), 'aria-selected') === 'true', 'a screen under More opens and More shows as the active group');
+  // the shell works down to 1024 px with no page-level sideways scroll; Help, Layout and Save stay on screen
+  for (const [w, h] of [[1100, 800], [1024, 768]]) {
+    await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && ['help-link', 'hdr-layout', 'bar-tb-save'].every(id => { const e = document.querySelector('[data-testid="' + id + '"]'); if (!e) return false; const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })), 'at ' + w + ' px no page overflow; Help, Layout and Save inside the viewport');
+  }
   await pg.setViewportSize({ width: 1500, height: 900 }); await pg.waitForTimeout(250);
   await gotoTab2('plan', 'dash');
   // search + project switcher stay in the dark header row
