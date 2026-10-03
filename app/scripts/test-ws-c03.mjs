@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import fs from 'node:fs';
 import { createStore, reviveProject, serializeProject } from '../src/projects/store.js';
+import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, changedCells, toastModel, createProgress, zoomAt, scrubDay, stepFor, FLASH_COLOR, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS } from '../src/workspace/logic/motion.js';
 import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
@@ -230,6 +231,73 @@ async function versionKeeps(key, value) {
   const vm = menuModel('bar', { role: 'viewer' });
   ok(vm.find(x => x.id === 'newAfter').disabled === 'viewer' && vm.find(x => x.id === 'props').disabled === undefined && vm.find(x => x.id === 'copy').disabled === undefined, 'F22: a viewer keeps Properties and Copy, create and edit are disabled with the reason');
   ok(menuModel('bar', { role: 'planner' }).every(x => x.disabled === undefined), 'F22: a planner has nothing disabled');
+}
+
+// ---------------------------------------------------------------------------------------------------------------- F39
+{
+  const keys = ['A', 'A / B', 'A / B / C', 'A / D', 'E', 'E / F'];
+  const o = (extra) => ({ keys, collapsed: {}, selected: [], ...extra });
+  eq(collapseCommand('collapse', o({ selected: ['A'] })), { collapsed: { A: true }, expandLevel: null }, 'F39: Ctrl- collapses the selected phase');
+  eq(collapseCommand('expand', o({ selected: ['A / B'], collapsed: { A: true, 'A / B': true } })).collapsed, { A: false, 'A / B': false }, 'F39: Ctrl+ expands the selected phase and the ones above it');
+  const nx = collapseCommand('expandNext', o({ selected: ['A'], collapsed: { A: true } }));
+  eq([nx.collapsed.A, nx.collapsed['A / B'], nx.collapsed['A / D'], nx.collapsed['A / B / C']], [false, true, true, undefined], 'F39: Ctrl+Shift+ opens A one level: its children stay closed');
+  eq(collapseCommand('invert', o({ collapsed: { A: true } })).collapsed, { A: false, 'A / B': true, 'A / B / C': true, 'A / D': true, E: true, 'E / F': true }, 'F39: Ctrl* inverts every phase when none is selected');
+  eq(collapseCommand('invert', o({ selected: ['E'], collapsed: { 'E / F': true } })).collapsed, { 'E / F': false, E: true }, 'F39: Ctrl* with a selection inverts that phase and its descendants only');
+  eq(collapseCommand({ level: 2 }, o({ collapsed: { A: true } })), { collapsed: {}, expandLevel: 2 }, 'F39: Alt+2 expands to level 2 and clears the individual collapses');
+  eq(collapseCommand({ level: 2, selected: true }, o({ selected: ['A'] })).collapsed, { A: false, 'A / B': true, 'A / B / C': true, 'A / D': true }, 'F39: Shift+Alt+2 applies level 2 to the selected phase only (E is untouched)');
+  eq(collapseCommand({ level: 1 }, o()).expandLevel, 1, 'F39: Alt+1');
+  eq(collapseCommand('collapse', o({ selected: ['ZZ'] })).collapsed, {}, 'F39: a phase that does not exist is ignored');
+  const k = (e) => keyCommand(e);
+  eq(k({ ctrlKey: true, key: '=', code: 'Equal' }), 'expand', 'F39: Ctrl+= is expand');
+  eq(k({ ctrlKey: true, key: '+', code: 'Equal', shiftKey: true }), 'expandNext', 'F39: Ctrl+Shift++ is expand next level');
+  eq(k({ ctrlKey: true, key: '-', code: 'Minus' }), 'collapse', 'F39: Ctrl+- is collapse');
+  eq(k({ ctrlKey: true, key: '*', code: 'Digit8', shiftKey: true }), 'invert', 'F39: Ctrl+* is invert');
+  eq(k({ altKey: true, code: 'Digit3', key: 'e' }), { level: 3, selected: false }, 'F39: Alt+3 is level 3');
+  eq(k({ altKey: true, shiftKey: true, code: 'Digit9' }), { level: 9, selected: true }, 'F39: Shift+Alt+9 is level 9 for the selection');
+  ok(k({ code: 'Digit1' }) === null && k({ ctrlKey: true, key: 'c', code: 'KeyC' }) === null, 'F39: other keys mean nothing');
+  // animation rules
+  ok(animateRows(120, false) && animateRows(2000, false) && !animateRows(2001, false) && !animateRows(10, true), 'F39: rows animate up to 2,000 rows and never under reduced motion');
+  ok(ROW_MS === 120 && FLASH_MS === 800 && GHOST_MS === 600 && FLASH_COLOR === '#FFF3B0' && TOAST_MS === 3000 && PROGRESS_DELAY_MS === 300, 'F39: the stated timings and colour (120 ms, 800 ms, 600 ms, #FFF3B0, 3 s, 300 ms)');
+  ok(isReduced('reduce', false) && !isReduced('full', true) && isReduced('auto', true) && !isReduced('auto', false), 'F39: the motion switch beats the system setting; auto follows it');
+  eq(flipDeltas({ a: 0, b: 26, c: 52 }, { a: 0, b: 26, c: 26, d: 52 }), [{ key: 'c', dy: 26 }], 'F39: FLIP: only the row that moved slides back (26 px)');
+  // change highlight
+  const prev = { S: { A: 0, B: 5, C: 9 }, F: { A: 5, B: 9, C: 12 }, tf: { A: 0, B: 3, C: 0 }, dur: { A: 5, B: 4, C: 3 } };
+  const cur = { S: { A: 0, B: 8, C: 12 }, F: { A: 5, B: 12, C: 15 }, tf: { A: 0, B: 3, C: 0 }, dur: { A: 5, B: 4, C: 3 } };
+  const ch = changedCells(prev, cur);
+  eq(ch.cells, { B: { sd: true, fd: true, dur: false, tf: false }, C: { sd: true, fd: true, dur: false, tf: false } }, 'F39: B and C flash, A does not');
+  eq(ch.ghosts, { B: { S: 5, F: 9 }, C: { S: 9, F: 12 } }, 'F39: the moved bars leave a ghost at the old place');
+  eq(changedCells(prev, prev).n, 0, 'F39: nothing changed, nothing flashes');
+  eq(changedCells(prev, { ...prev, tf: { A: 2, B: 3, C: 0 } }).cells, { A: { sd: false, fd: false, dur: false, tf: true } }, 'F39: a float change flashes the float cell but leaves no ghost');
+  eq(changedCells(prev, { S: { ...cur.S, N: 3 }, F: { ...cur.F, N: 4 } }).cells.N, undefined, 'F39: a new activity has no previous run to compare with');
+  // toasts
+  eq(toastModel({ finish: '14-Mar-25', delta: -3 }), { text: 'Finish 14-Mar-25, -3 wd', detail: '', ms: 3000, tone: 'ok' }, 'F39: success toast "Finish 14-Mar-25, -3 wd", 3 s');
+  eq(toastModel({ finish: '14-Mar-25', delta: 0 }).text, 'Finish 14-Mar-25', 'F39: no change, no delta');
+  eq(toastModel({ finish: '1-Apr-25', delta: 2, unit: 'd' }).text, 'Finish 1-Apr-25, +2 d', 'F39: later finish: +2 d');
+  eq(toastModel({ error: 'LAB 12 of 8 on 03-Sep' }), { text: 'LAB 12 of 8 on 03-Sep', ms: 0, tone: 'error' }, 'F39: an error toast stays until dismissed (ms 0)');
+  // progress toast: only after 300 ms
+  {
+    let now = 0, id = 0; const timers = new Map(); const log = [];
+    const setT = (f, ms) => { timers.set(++id, { f, at: now + ms }); return id; }, clearT = (i) => timers.delete(i);
+    const advance = (ms) => { now += ms; for (const [i, t] of [...timers]) if (t.at <= now) { timers.delete(i); t.f(); } };
+    const pr = createProgress({ show: (l, p) => log.push('show ' + l + ' ' + p), hide: () => log.push('hide'), setT, clearT });
+    pr.start('Levelling'); advance(200); pr.done(); advance(500);
+    eq(log, [], 'F39: a run shorter than 300 ms shows no progress toast');
+    pr.start('Levelling'); advance(299);
+    ok(!pr.shown(), 'F39: still hidden at 299 ms');
+    advance(1); pr.update(38); advance(900); pr.done();
+    eq(log, ['show Levelling null', 'show Levelling 38', 'hide'], 'F39: it appears at 300 ms, follows the progress and hides when the run ends');
+  }
+  // zoom anchored at the pointer
+  {
+    const z = zoomAt({ ppd: 8, deltaY: -200, pointerX: 300, scrollLeft: 100 });
+    near(z.ppd, 8 * Math.exp(0.3), 'F39: wheel up by 200 zooms in by e^0.3', 1e-9);
+    near(((z.scrollLeft + 300) / z.ppd) - ((100 + 300) / 8), 0, 'F39: the date under the pointer stays under it', 1e-9);
+    eq(zoomAt({ ppd: 190, deltaY: -2000, pointerX: 0, scrollLeft: 0 }).ppd, 200, 'F39: zoom stops at 200 px/day');
+    eq(zoomAt({ ppd: 0.3, deltaY: 2000, pointerX: 0, scrollLeft: 0 }).ppd, 0.2, 'F39: zoom stops at 0.2 px/day');
+    ok(zoomAt({ ppd: 8, deltaY: 500, pointerX: 400, scrollLeft: 0 }).scrollLeft >= 0, 'F39: the scroll never goes negative');
+  }
+  eq([scrubDay(0, 10, 100), scrubDay(0.5, 10, 100), scrubDay(1, 10, 100), scrubDay(2, 10, 100)], [10, 55, 100, 100], 'F39: scrub maps 0..1 onto the data date .. finish');
+  eq([stepFor(5), stepFor('0'), stepFor(1000), stepFor(2.4)], [5, 1, 365, 2], 'F39: days per second becomes a whole step');
 }
 
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
