@@ -1,0 +1,25 @@
+// Billing against the hosted API (server/billing/routes.mjs). Signed in to an organisation it gives the server's
+// quote, status and checkout; otherwise openHostedBilling resolves null and the screens keep the local sandbox.
+import { readAccount, pickOrg, savedOrg } from '../projects/account.js';
+
+export async function openHostedBilling({ fetchImpl = globalThis.fetch, storage, base = '' } = {}) {
+  const acct = await readAccount({ fetchImpl });
+  const org = acct.state === 'signed-in' && pickOrg(acct.me, savedOrg(storage || (typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null })));
+  if (!org) return null;
+  const url = (p) => `${base}/api/orgs/${encodeURIComponent(org.id)}/billing${p}`;
+  const call = async (p, init) => {
+    const r = await fetchImpl(url(p), { credentials: 'same-origin', ...init, headers: { 'content-type': 'application/json' } });
+    return { r, j: await r.json().catch(() => ({})) };
+  };
+  const cc = (c) => String(c || '').toUpperCase();
+  return {
+    org: org.id,
+    async quote(country) { const { r, j } = await call('/quote?country=' + encodeURIComponent(cc(country))); return r.ok ? j : null; },
+    async summary() { const { r, j } = await call(''); return r.ok ? j : null; },
+    /** -> { ok: true, provider, mode, checkoutUrl } | { ok: false, error: code } */
+    async checkout({ email, country, termsVersion }) {
+      const { r, j } = await call('/checkout', { method: 'POST', body: JSON.stringify({ email, country: cc(country), termsVersion }) });
+      return r.ok ? { ok: true, ...j } : { ok: false, error: j.code || 'provider_error', message: j.error };
+    },
+  };
+}
