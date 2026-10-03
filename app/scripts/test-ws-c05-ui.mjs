@@ -519,6 +519,7 @@ await openWin('F51');
 await pg.waitForSelector('[data-testid="f51-crew-CRW"]');
 ok(/1,840/.test(await text('[data-testid="f51-crew-CRW"]')) && /used by 1/.test(await text('[data-testid="f51-crew-CRW"]')), 'crew CRW: R3 x 1 + R2 x 2 = 1,840 a day, used by D: ' + await text('[data-testid="f51-crew-CRW"]'));
 ok(await pg.isVisible('[data-testid="f51-where-D"]'), 'where used: D');
+ok(await pg.isVisible('[data-testid="f51-imported-CRW"]'), 'the crew read from the imported file carries the imported tag');
 await pg.fill('[data-testid="f51-member-qty-1"]', '5');
 ok(/R2 2 → 5/.test(await text('[data-testid="f51-change-D"]')) && /3,300/.test(await text('[data-testid="f51-change-D"]')), 'change list: D, R2 2 -> 5, +3,300 (40 h x 3 x 27.5): ' + await text('[data-testid="f51-change-D"]'));
 await pg.click('[data-testid="f51-crew-apply"]'); await pg.waitForTimeout(500);

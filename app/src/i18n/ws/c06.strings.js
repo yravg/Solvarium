@@ -3,6 +3,11 @@
 // Other locales fall back to English per key. Rows are [key, English, Indonesian].
 const ROWS = [
   // ---- F32 cost components, entries, calculation
+  ['ws.cost.open_f58', 'Open Cost centres', 'Buka Pusat biaya'],
+  ['ws.cost.tried', 'Tried this session', 'Dicoba pada sesi ini'],
+  ['ws.cost.tried_result', 'Result', 'Hasil'],
+  ['ws.cost.tried_accepted', 'accepted', 'diterima'],
+  ['ws.cost.tried_rejected', 'rejected', 'ditolak'],
   ['ws.cost.title', 'Cost components, entries and calculation', 'Komponen biaya, entri dan perhitungan'],
   ['ws.cost.no_schedule', 'No schedule is open.', 'Belum ada jadwal yang dibuka.'],
   ['ws.cost.data_date', 'data date', 'tanggal data'],
