@@ -24,17 +24,18 @@ double-click.
 
 ## Tests
 
-Fifteen suites must stay green; `docs/TESTS.md` maps each one. CI
-(`.github/workflows/test.yml`) runs all fifteen plus the build on every push to
-`main` and on pull requests. `app/package.json` holds more `test:*` area
-suites (analysis, forensics, reports and others) that run on a laptop only.
-Real P6 and Excel client files are read from `AIRL_P6_DIR` on the owner's
-machine only; the suites skip them when missing.
+Every suite must stay green; `docs/TESTS.md` maps each one. CI
+(`.github/workflows/test.yml`) runs thirty-four npm suites plus the build on every
+push to `main` and on pull requests, and a second job runs the analysis suites with
+a browser and the Playwright flows. `app/package.json` holds more `test:*` area
+suites (Monte Carlo, risk, reports and others) that run on a laptop or in that
+browser job. Real P6 and Excel client files are read from `AIRL_P6_DIR` on the
+owner's machine only; the suites skip them when missing.
 
-To run the fifteen CI suites from `app/`:
+To run the thirty-four CI suites from `app/`:
 
 ```bash
-for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes server server-auth server-ai; do npm run test:$s || break; done
+for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes parity xml cleanse cleanse-rules analysis-timecost analysis-weather server server-auth server-ai server-tenants server-backup server-account server-usage server-audit roles plan-api plan-ui upload-local offline-zip onboarding synth-fixtures remote-store; do npm run test:$s || break; done
 ```
 
 To see the Riverside Depot demo: open http://localhost:33033, go to the

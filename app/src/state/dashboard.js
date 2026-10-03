@@ -15,7 +15,16 @@ export const dashboardActions = {
     const fmtD = (t) => this.fmtDate(t);
     const spanShown = this.span(shown), cpmSpan = this.span(bl);
     const delta = spanShown - cpmSpan;
-    const critIds = p.activities.filter(a => bl.TF[a.id] === 0);
+    // Spider profile: critical count, float histogram, duration and finish come from the Spider minute CPM (or the Spider RSC plan on screen)
+    const sdv = this.spiderDisplay(dd), spFmt = sdv ? this.spiderFmt() : null;
+    const spRow = (id) => (sdv ? sdv.a.byCode.get(id) : null), spLev = (id) => (sdv && sdv.run ? sdv.run.rows.get(id) : null);
+    const spDayH = (id) => (spRow(id) ? spRow(id).dayH || 8 : 8);
+    const isCrit = (a) => (sdv ? (sdv.run ? sdv.run.rows.get(a.id) && sdv.run.rows.get(a.id).rcCritical : !!(spRow(a.id) && spRow(a.id).critical && !spRow(a.id).hammock)) : bl.TF[a.id] === 0);
+    const critIds = p.activities.filter(isCrit);
+    const spStart = (id) => spFmt.date(spLev(id) ? spLev(id).S : spRow(id).ES), spFin = (id) => spFmt.date(spLev(id) ? spLev(id).F : spRow(id).EF);
+    const spDurD = sdv ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanD : null, spDurH = sdv ? (sdv.run ? sdv.run.summary : sdv.a.project).durPlanH : null;
+    const spFinish = sdv ? (sdv.run ? sdv.run.finish : sdv.a.finish) : null;
+    const tfDays = (id) => (sdv ? (sdv.run ? (spLev(id) && spLev(id).rcTfH != null ? spLev(id).rcTfH / spDayH(id) : null) : (spRow(id) ? spRow(id).tfD : null)) : bl.TF[id]);
     const dcmaF = st.dcma;
     const score = dcmaF ? dcmaHealthScore(dcmaF) : null;
     const c = dcmaF ? dcmaSummary(dcmaF) : null;
@@ -34,7 +43,7 @@ export const dashboardActions = {
     let msRows, msLabel;
     if (ms.length) {
       msLabel = 'MILESTONES';
-      msRows = ms.map(a => ({ key: a.id, t: dd.S[a.id] ?? 0, name: a.name, date: fmtD(dd.S[a.id] ?? 0), tf: tfOf(a.id), tfColor: bl.TF[a.id] === 0 ? '#D9482B' : '#8A8264', color: bl.TF[a.id] === 0 ? '#D9482B' : '#2F5347', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
+      msRows = ms.map(a => ({ key: a.id, t: dd.S[a.id] ?? 0, name: a.name, date: sdv && spRow(a.id) ? spStart(a.id) : fmtD(dd.S[a.id] ?? 0), tf: sdv ? (tfDays(a.id) == null ? '—' : Math.round(tfDays(a.id) * 10) / 10 + 'd') : tfOf(a.id), tfColor: isCrit(a) ? '#D9482B' : '#8A8264', color: isCrit(a) ? '#D9482B' : '#2F5347', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
         .sort((x, y) => x.t - y.t);
     } else {
       msLabel = 'WBS PHASES';
@@ -45,16 +54,17 @@ export const dashboardActions = {
     }
     const FLOAT_CLR = { neg: '#D9482B', zero: '#D9482B', low: '#C88A2D', mid: '#3E7CB1', high: '#2F6B4F' };
     const nAct = p.activities.length || 1;
-    const floatRows = floatHistogram(p, bl).map(b => ({ key: b.key, label: b.label, count: b.count, pct: (b.count / nAct) * 100, color: FLOAT_CLR[b.key] }));
+    const floatTF = sdv ? { TF: Object.fromEntries(p.activities.filter(a => tfDays(a.id) != null).map(a => { const d = tfDays(a.id); return [a.id, d < -0.005 ? -1 : isCrit(a) ? 0 : Math.max(1, Math.floor(d))]; })) } : bl;
+    const floatRows = floatHistogram(p, floatTF).map(b => ({ key: b.key, label: b.label, count: b.count, pct: (b.count / nAct) * 100, color: FLOAT_CLR[b.key] }));
     const KIND_LBL = { accepted: 'ACCEPT', rejected: 'REJECT', level: 'LEVEL', optimize: 'OPTIMIZE', dcma: 'DCMA', data: 'DATA', loaded: 'LOAD', reset: 'RESET', version: 'VERSION', export: 'EXPORT' };
     const KIND_CLR = { accepted: '#2F6B4F', rejected: '#8A8264', level: '#3E7CB1', optimize: '#D9482B', dcma: '#7D5BA6', data: '#C88A2D' };
     const go = (tab) => () => this.setState({ tab, tour: -1 });
     return {
       title: p.name || 'Project',
-      subtitle: `${p.activities.length} activities · ${p.resources.length} resources · start ${fmtD(0)} · ${dd.kind === 'cpm' ? 'CPM dates' : 'AIRL leveled dates'}`,
+      subtitle: sdv ? tr('spider.dash_sub', { n: p.activities.length, r: p.resources.length, start: fmtD(0), src: tr(sdv.run ? 'spider.dash_src_rsc' : 'spider.dash_src_cpm') }) : `${p.activities.length} activities · ${p.resources.length} resources · start ${fmtD(0)} · ${dd.kind === 'cpm' ? 'CPM dates' : 'AIRL leveled dates'}`,
       status: statusText, statusBg, statusColor,
       cards: [
-        { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
+        { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
         { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run health checks', color: score == null ? '#8A8264' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
         { key: 'res', label: 'Over capacity', value: String(overRes), unit: ' res', sub: overRes ? 'peak demand above cap' : 'all within capacity', color: overRes ? '#D9482B' : '#2F6B4F', onClick: () => this.setState({ tab: 'gantt', gantt: { ...(st.gantt || {}), view: 'res' } }) },
         { key: 'scen', label: 'Scenarios', value: String((this.scenarios || []).length), unit: '', sub: this.activeScenarioId ? 'one active' : 'baseline shown', color: '#16261F', onClick: go('agent') },
@@ -62,9 +72,10 @@ export const dashboardActions = {
       healthLine: c ? `${c.pass}/${dcmaF.length} pass` : '',
       healthRows: (dcmaF || []).map(f => ({ key: f.id, title: f.title, status: f.status, message: f.message, count: f.ids.length ? f.ids.length + ' act' : '' })),
       onRunChecks: this.runDcmaChecks,
-      onReport: dcmaF ? () => this.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-health-report.md', buildHealthReportMd(p, bl, dcmaF), 'text/markdown') : null,
-      critLine: critIds.length + ' activities · ' + cpmSpan + unit,
-      critRows: critIds.slice().sort((a, b) => (dd.S[a.id] ?? 0) - (dd.S[b.id] ?? 0)).slice(0, 40).map(a => ({ key: a.id, id: a.id, name: a.name, dates: fmtD(dd.S[a.id] ?? 0) + ' → ' + fmtD(Math.max(dd.S[a.id] ?? 0, (dd.F[a.id] ?? 0) - 1)), onClick: () => this.setState({ tab: 'gantt', selection: a.id }) })),
+      onReport: dcmaF ? () => this.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-health-report.md', '> ' + this.calcStamp() + '\n\n' + buildHealthReportMd(p, this.cpmForView(), dcmaF), 'text/markdown') : null,
+      critLine: critIds.length + ' activities · ' + (sdv ? Math.round(spDurD * 10) / 10 + 'wd' : cpmSpan + unit),
+      spiderLine: sdv ? tr('spider.dash_dur', { h: Math.round(spDurH * 100) / 100, finish: spFmt.dateLong(spFinish) }) : null,
+      critRows: critIds.slice().sort((a, b) => (dd.S[a.id] ?? 0) - (dd.S[b.id] ?? 0)).slice(0, 40).map(a => ({ key: a.id, id: a.id, name: a.name, dates: sdv && spRow(a.id) ? spStart(a.id) + ' → ' + spFin(a.id) : fmtD(dd.S[a.id] ?? 0) + ' → ' + fmtD(Math.max(dd.S[a.id] ?? 0, (dd.F[a.id] ?? 0) - 1)), onClick: () => this.setState({ tab: 'gantt', selection: a.id }) })),
       onOpenGantt: go('gantt'), onOpenAgent: go('agent'),
       msLabel, msRows, floatRows,
       resLine: overRes ? overRes + ' over capacity' : 'within capacity',
@@ -119,8 +130,10 @@ export const dashboardActions = {
     return makeAnalysisContext({
       tab: st.tab, subState: st.sub, v, E: this.E, project: this.project, cpm: this.baseline, plan: this.leveled,
       startDate: st.startDate, datasetKey: st.datasetKey,
-      source: c && this.project && this.project.key === 'custom' ? { kind: c.kind, name: c.name, xer: c.xer || null } : null,
-      realMeta: { name: v.switchLabel, rev: c && c.proj ? c.proj.label : '—', dataDate: (c && c.meta && c.meta.dataDate) || st.startDate, source: c ? c.kind : st.datasetKey },
+      // Spider profile: the analysis CPM of every screen is the Spider minute CPM of the (live) Spider source: one CPM, no second calculation
+      source: c && this.project && this.project.key === 'custom' ? { kind: c.kind, name: c.name, xer: c.xer || null, spider: this.spiderOn() && this.spiderStaleInfo() === null && this.project.spiderSource ? this.project.spiderSource : null } : null,
+      calc: this.calcStamp(),
+      realMeta: { name: v.switchLabel, rev: c && c.proj ? c.proj.label : '—', dataDate: (c && c.meta && c.meta.dataDate) || st.startDate, source: c ? c.kind : st.datasetKey, p6Dates: (c && c.meta && c.meta.p6Dates) || null },
       go: (tab, sub) => this.setState(s => ({ tab, menu: null, sub: sub ? { ...s.sub, [tab]: sub } : s.sub })),
       an: st.an,
       setAn: (area, patch) => this.setState(s => { const prev = s.an[area] || {}; return { an: { ...s.an, [area]: { ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) } } }; }),
@@ -130,7 +143,7 @@ export const dashboardActions = {
       proposeEdits: this.proposeFromAnalysis,
       modelChat: this.modelChatOf(),
       refAgent: (ids) => this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread', draft: [String(s.agent.draft || '').trim(), ...ids.map(pillText)].filter(Boolean).join(' ') + ' ', draftRev: s.agent.draftRev + 1 } })),
-      store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null } : null,
+      store: this.projApi ? { api: this.projApi, rows: st.projRows, open: this.projGo, reload: () => this.projLoad(), openId: c && c.proj ? c.proj.id : null, openCutoffId: c && c.proj ? c.proj.cutoffId : null, exportXer: (cid, pid) => this.openXerDialog(cid, pid) } : null,
     });
   },
 };

@@ -1,10 +1,10 @@
 import React from 'react';
 import { riskState, storedRun, isStale, pctS } from './analysis/risk/common.jsx';
 import { pathThresholds } from './analysis/risk/Results.jsx';
-import { criticalityResults } from '../analysis/risk/sensitivity.js';
+import { criticalityResults, ciColor, CI_GRADIENT, NEAR_CRITICAL_TOP } from '../analysis/risk/sensitivity.js';
 import { tr } from '../i18n/index.js';
 
-// Gantt "Criticality" colour mode (F28, T-49-02/10): bars shaded grey (0 %) to red (100 %) by the criticality
+// Gantt "Criticality" colour mode (F28, T-49-02/10): bars shaded green (0 %) to red (100 %) by the criticality
 // index of the last Monte Carlo run, from the session run or else the version's results store.
 
 // The run behind the colours: { crit (criticality.v1), iterations, rc, stale } or null ('No simulation yet').
@@ -16,8 +16,7 @@ export function critSource(ctx) {
   return { crit: row.criticality, iterations: row.criticality.iterations, rc: !!(row.stamp && row.stamp.rc), stale: isStale(ctx, row) };
 }
 
-const GREY = [201, 195, 181], RED = [217, 72, 43];
-export const critColor = ci => 'rgb(' + GREY.map((g, i) => Math.round(g + (RED[i] - g) * Math.min(1, Math.max(0, ci || 0)))).join(',') + ')';
+export const critColor = ciColor; // shared 0 % green → 100 % red scale (sensitivity.js), same as Risk · Paths
 
 // Marks on top of the colours (T-49-04): merge-bias points over the gap threshold and the driving path picked in the panel.
 export function critMarks(ctx, src) {
@@ -34,7 +33,7 @@ export function critBar(r, src, marks = { merge: {}, path: new Set() }) {
   return { barStyle: r.barStyle + paint, msStyle: r.msStyle + paint, tip };
 }
 
-export const critLegend = [{ key: 'mb', label: tr('gantt.crit_merge_legend'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C9C3B5; border-right:4px solid #16261F; display:inline-block;' },{ key: 'ci', label: tr('gantt.crit_legend'), swatch: 'width:46px; height:10px; border-radius:2px; background:linear-gradient(90deg,' + critColor(0) + ',' + critColor(1) + '); display:inline-block;' }];
+export const critLegend = [{ key: 'mb', label: tr('gantt.crit_merge_legend'), swatch: 'width:10px; height:10px; border-radius:2px; background:#C9C3B5; border-right:4px solid #16261F; display:inline-block;' },{ key: 'ci', label: tr('gantt.crit_legend'), swatch: 'width:46px; height:10px; border-radius:2px; background:' + CI_GRADIENT + '; display:inline-block;' }];
 
 const pick = (ctx, ids, label) => { ctx.select(ids[0]); if (ctx.showInGantt) ctx.showInGantt(ids, label); };
 const row = { display: 'flex', gap: 8, alignItems: 'center', padding: '4px 12px', fontSize: 11, cursor: 'pointer', borderBottom: '1px solid #EFE6D4' };
@@ -52,7 +51,7 @@ export function CritPanel({ ctx, src }) {
   );
   const thr = pathThresholds(ctx), P = ctx.project, name = id => ((P && P.activities.find(a => a.id === id)) || {}).name || '';
   const tf = (ctx.cpm && ctx.cpm.TF) || {};
-  const nc = Object.entries(src.crit.index).filter(([id, ci]) => ci >= thr.nc / 100 && (tf[id] || 0) > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const nc = Object.entries(src.crit.index).filter(([id, ci]) => ci >= thr.nc / 100 && (tf[id] || 0) > 0).sort((a, b) => b[1] - a[1]).slice(0, NEAR_CRITICAL_TOP);
   const merges = (src.crit.merges || []).filter(m => m.gap >= Math.max(1, thr.gap)).slice(0, 6);
   return (
     <div style={box} data-testid="gantt-crit-panel">

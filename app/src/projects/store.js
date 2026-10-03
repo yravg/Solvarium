@@ -10,11 +10,12 @@
 //   airl.projects.v1.p.<cid>   serialized payload of one version { project, startDate }
 //   airl.projects.v1.session   { project_id, cutoff_id }
 
-import { spiderToProject } from '../io/spider.js';
+import { spiderToProject, migrateSpiderSource } from '../io/spider.js';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.js';
 import { portfolioRow } from '../analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
 import { diffRevisions } from '../analysis/forensics/diff.js';
+import { auditUser, logAudit } from './auditLog.js';
 
 const KEY = 'airl.projects.v1';
 const DAY = 86400000;
@@ -70,7 +71,7 @@ export function reviveProject(E, text) {
   const p = JSON.parse(text, (k, v) => (v && typeof v === 'object' && Array.isArray(v.__set) ? new Set(v.__set) : v));
   p.calendars = Object.fromEntries(Object.entries(p.calendars || {}).map(([k, c]) => [k,
     E.makeCalendar(c.id, c.name, c.week, c.day0, c.horizon, { nonWorkDays: c.exceptions, workDays: c.workExceptions })]));
-  return p;
+  return migrateSpiderSource(p); // a version saved before the Spider source carried the resource columns loads clean (io/spider.js)
 }
 export function blankProject(E) {
   const H = 60, wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
@@ -91,10 +92,11 @@ const memoryStorage = () => { const m = new Map(); return { getItem: k => (m.has
 
 // E = engine module; fetchText(name) → Promise<string> for catalog .sm files.
 // plan: null (local / offline build: no limits) or 'free' / { activeLimit, archivesPerWeek } (F46).
-// clock: () => ms (tests); user: name written to the audit log.
+// clock: () => ms (tests); user: name written to the audit log (a string or a () => string; unset = the signed-in
+// member projects/auditLog.js knows, else 'local user').
 // planApi (T-14-12, projects/planApi.js): signed in, the server decides every import, archive and un-archive and
 // holds the slot counter and audit log; `plan` is then ignored and nothing is enforced twice.
-export function createStore({ E, storage, fetchText, plan = null, clock = () => Date.now(), user = 'local user', planApi = null }) {
+export function createStore({ E, storage, fetchText, plan = null, clock = () => Date.now(), user = null, planApi = null }) {
   const PLAN = planApi ? null : plan === 'free' ? FREE_PLAN : plan ? { ...FREE_PLAN, ...plan } : null;
   const st = storage || (typeof localStorage !== 'undefined' ? localStorage : memoryStorage());
   const read = () => { try { return JSON.parse(st.getItem(KEY) || 'null') || { seq: 0, projects: [], audit: [] }; } catch { return { seq: 0, projects: [], audit: [] }; } };
@@ -102,8 +104,18 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
   const pkey = (cid) => KEY + '.p.' + cid;
   const fail = (msg) => { throw new Error(msg); };
   const now = () => new Date(clock()).toISOString();
-  const audit = (db, row) => { db.audit = [...(db.audit || []), { at: now(), user, ...row }].slice(-200); };
-  const writable = (p) => { if (p.archived_at) fail(p.name + ' is archived and read-only'); };
+  const who = () => (typeof user === 'function' ? user() : user) || auditUser();
+  const audit = (db, row) => { db.audit = [...(db.audit || []), { at: now(), user: who(), ...row }].slice(-200); };
+  // Archived projects, and the ones a downgrade put beyond the plan limit (readOnlyIds), take no changes.
+  const readOnlyRow = (db, p) => {
+    const snap = planApi && planApi.snapshot;
+    if (snap) return p.plan_id != null && (snap.readOnlyIds || []).includes(p.plan_id);
+    return !!PLAN && planStatus(db.projects, db.archives || [], clock(), PLAN).readOnlyIds.includes(p.id);
+  };
+  const writable = (p, db) => {
+    if (p.archived_at) fail(p.name + ' is archived and read-only');
+    if (readOnlyRow(db || read(), p)) fail(p.name + ' is read-only: it is beyond the plan limit. Archive another project or upgrade to change it.');
+  };
   // F46: one decision, audited; refusals are written before the throw. Runs synchronously on `db`.
   const gate = (db, action, args, subject) => {
     const d = decide(action, { projects: db.projects, archives: db.archives || [], now: clock(), plan: PLAN || FREE_PLAN, ...args });
@@ -118,9 +130,28 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
   // The server's decision, before the local read-check-write; a refusal throws like the local gate does.
   const planGate = async (action, body) => {
     const d = await planApi.act(action, body);
-    if (!d.allow) { const e = new Error(d.message); e.planRefused = true; throw e; }
+    if (!d.allow) { const e = new Error(d.message); e.planRefused = true; e.code = d.code; throw e; }
     return d.projectId ?? null;
   };
+  // The records the server refused (HTTP 402: the project has no plan entry, is archived or read-only): the storage
+  // rolled its copy back, so this throws the refusal like a plan refusal. A no-op for localStorage.
+  const settle = async () => {
+    if (!st.flush) return;
+    await st.flush();
+    const r = st.takeRefusal && st.takeRefusal();
+    while (st.takeRefusal && st.takeRefusal()) { /* one refusal is reported; the rest of this batch is the same cause */ }
+    if (r) { const e = new Error(r.message || 'The plan service refused this change.'); e.planRefused = true; e.code = r.code; throw e; }
+  };
+  // A project written before the server gate has no plan entry: take one through the plan route before it is
+  // changed (a refusal, e.g. over the free limit after a downgrade, stops the change like any plan refusal).
+  const adopt = async (id) => {
+    if (!planApi) return;
+    const db = read(), p = find(db, id);
+    if (p.kind === 'catalog' || p.plan_id != null) return;
+    const planId = await planGate('import', { identity: p.identity || { short: p.code, db: 'local' }, name: p.name });
+    const db2 = read(), p2 = find(db2, id); p2.plan_id = planId; write(db2);
+  };
+  const freshIdentity = () => ({ short: 'SM-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), db: 'local' });
   const find = (db, id) => db.projects.find(p => p.id === id) || fail('Project not found');
   const findCut = (db, cid) => {
     for (const p of db.projects) { const c = p.cutoffs.find(x => x.id === cid); if (c) return [p, c]; }
@@ -202,16 +233,18 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (body.cutoff_date && !validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
       const payload = body.project || await catalogProject(entry);
       // with no identity (a template or blank project) the project always takes a slot of its own
-      const planId = planApi ? await planGate('import', { identity: body.identity || { short: 'SM-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), db: 'local' }, name: body.name || payload.name || entry.name }) : null;
+      // body.schedmateId (a file import): the project keeps that SchedMate ID, so it is not keyed on a short name that changes monthly
+      const identity = body.identity || (body.schedmateId ? { ...freshIdentity(), schedmateId: String(body.schedmateId) } : null);
+      const planId = planApi ? await planGate('import', { identity: identity || freshIdentity(), name: body.name || payload.name || entry.name }) : null;
       const db = read();
       // F46: identity match → new revision of that project (no slot); else a slot is needed.
-      const identity = body.identity || null;
       const g = gate(db, 'import', { identity }, (body.name || payload.name || entry.name) + (identity ? ' · ' + identity.short : ''));
       if (g.revisionOf) {
         const p = find(db, g.revisionOf);
         const ver = Math.max(...p.cutoffs.map(x => x.ver)) + 1;
         addCutoff(db, p, { label: versionLabel(ver), cutoff_date: body.cutoff_date || isoToday(), ver }, payload, body.startDate);
         p.updated_at = now(); write(db);
+        await settle();
         return p;
       }
       const clone = entry.key !== 'blank' && !body.project;
@@ -225,10 +258,12 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       db.projects.push(p);
       addCutoff(db, p, { label: versionLabel(1), cutoff_date: body.cutoff_date || isoToday(), ver: 1 }, payload, body.startDate);
       write(db);
+      await settle();
       return p;
     },
     async patchProject(id, body = {}) {
-      const db = read(); const p = find(db, id); writable(p);
+      await adopt(id);
+      const db = read(); const p = find(db, id); writable(p, db);
       if (body.code !== undefined && String(body.code).toUpperCase() !== p.code) {
         const code = String(body.code).trim().toUpperCase();
         if (!/^[A-Z0-9][A-Z0-9-]{0,15}$/.test(code)) fail('Code: letters, digits and - only (max 16)');
@@ -236,7 +271,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         p.code = code;
       }
       for (const k of ['name', 'location', 'industry', 'contract_no', 'notes']) if (body[k] !== undefined) p[k] = String(body[k]);
-      p.updated_at = now(); write(db); return p;
+      p.updated_at = now(); write(db); await settle(); return p;
     },
     // DELETE /api/projects/:id { code } — typed-code match, never catalog, never the last `my` project; audited.
     // allowLast: the AI builder's Undo may remove the project it just created even when it is the only one.
@@ -253,20 +288,24 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     },
     // POST /api/projects/:id/duplicate — whole tree, unique code, " copy", kind 'my'
     async duplicateProject(id) {
+      // a copy is a project of its own: signed in, it takes a slot through the plan route (and none of the source's identity)
+      const planId = planApi ? await planGate('import', { identity: freshIdentity(), name: find(read(), id).name + ' copy' }) : null;
       const db = read(); const src = find(db, id);
-      const p = { ...src, id: ++db.seq, code: uniqueCode(db, src.code), name: src.name + ' copy', kind: 'my', cutoffs: [], updated_at: now() };
+      const p = { ...src, id: ++db.seq, code: uniqueCode(db, src.code), name: src.name + ' copy', kind: 'my', cutoffs: [], updated_at: now(), archived_at: null };
+      if (planApi) { delete p.identity; p.plan_id = planId; }
       for (const c of src.cutoffs) {
         const n = { ...c, id: ++db.seq, project_id: p.id };
         st.setItem(pkey(n.id), st.getItem(pkey(c.id)));
         copyRecs(c.id, n.id, false);
         p.cutoffs.push(n);
       }
-      db.projects.push(p); write(db); return p;
+      db.projects.push(p); write(db); await settle(); return p;
     },
     // PATCH /api/cutoffs/:id { label?, cutoff_date?, notes?, parity? } — a date change does not clone;
     // parity = { state, mismatches, at }: the last parity result of that version (Assurance · Parity cards)
     async patchCutoff(cid, body = {}) {
-      const db = read(); const [p, c] = findCut(db, cid); writable(p);
+      await adopt(findCut(read(), cid)[0].id);
+      const db = read(); const [p, c] = findCut(db, cid); writable(p, db);
       if (body.cutoff_date !== undefined) {
         if (!validIso(body.cutoff_date)) fail('Date must be yyyy-mm-dd');
         if (p.cutoffs.some(x => x.id !== cid && x.cutoff_date === body.cutoff_date)) fail('Another version already uses ' + body.cutoff_date);
@@ -275,14 +314,17 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (body.label !== undefined) c.label = String(body.label).trim() || c.label;
       if (body.notes !== undefined) c.notes = String(body.notes);
       if (body.parity !== undefined) c.parity = body.parity && { state: String(body.parity.state), mismatches: body.parity.mismatches ?? null, at: body.parity.at || now() };
-      p.updated_at = now(); write(db); return c;
+      p.updated_at = now(); write(db); await settle(); return c;
     },
     // Parity of one version (Assurance · Parity): run records a fresh result, read returns it (or
     // 'not_checked'), markParityStale flags a recorded result stale after the version's data changed.
     // run(cid, check): check() → { state, mismatches } (the caller runs the analysis CPM on its file).
     async runParity(cid, check) {
       const r = await check();
-      return (await this.patchCutoff(cid, { parity: { state: r.state, mismatches: r.mismatches ?? null } })).parity;
+      const parity = (await this.patchCutoff(cid, { parity: { state: r.state, mismatches: r.mismatches ?? null } })).parity;
+      const [p, c] = findCut(read(), cid); // the audit trail: who ran the parity check, on which version, and how it came out
+      logAudit('parity', { project: p.code, version: c.label, subject: 'Parity', result: r.state, message: r.state + (r.mismatches != null ? ' · ' + r.mismatches + ' mismatches' : '') });
+      return parity;
     },
     readParity(cid) { const [, c] = findCut(read(), cid); return c.parity ? { ...c.parity } : { state: 'not_checked', mismatches: null, at: null }; },
     markParityStale(cid, reason = 'data changed') {
@@ -294,7 +336,8 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     // POST /api/cutoffs/:id/save-version { cutoff_date?, label?, notes?, project?, startDate? }
     // Clones the source version (or the caller's working state, passed as `project`) to ver+1, next period.
     async saveVersion(cid, body = {}) {
-      const db = read(); const [p, src] = findCut(db, cid); writable(p);
+      await adopt(findCut(read(), cid)[0].id);
+      const db = read(); const [p, src] = findCut(db, cid); writable(p, db);
       const ver = Math.max(...p.cutoffs.map(x => x.ver)) + 1;
       const latest = p.cutoffs.reduce((a, b) => (a.cutoff_date >= b.cutoff_date ? a : b));
       const date = body.cutoff_date || nextPeriod(latest.cutoff_date > src.cutoff_date ? latest.cutoff_date : src.cutoff_date);
@@ -314,15 +357,16 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
         try { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); } catch { /* nothing more to undo */ }
         fail('Storage is full: ' + c.label + ' was not written and ' + src.label + ' is unchanged. Delete old versions or export a project, then try again. (' + (e && e.name || 'error') + ')');
       }
+      await settle();
       return c;
     },
     // Remove one version (never the only one) with its payload and records: the AI builder's Undo.
     async deleteCutoff(cid) {
-      const db = read(); const [p] = findCut(db, cid); writable(p);
+      const db = read(); const [p] = findCut(db, cid); writable(p, db);
       if (p.cutoffs.length <= 1) fail('Cannot delete the only version');
       p.cutoffs = p.cutoffs.filter(x => x.id !== cid);
       st.removeItem(pkey(cid)); st.removeItem(rkey(cid));
-      p.updated_at = now(); write(db); return true;
+      p.updated_at = now(); write(db); await settle(); return true;
     },
     // Payload of one version → { project (engine-ready), startDate }
     async loadVersion(cid) {
@@ -344,7 +388,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     // saveRecord upserts by rec.id (a missing id gets the next number) → the stored row.
     // The three record calls are synchronous (sync screens read them while rendering) and safe to await.
     saveRecord(cid, kind, rec, { carry } = {}) {
-      const db = read(); const [p] = findCut(db, cid); writable(p);
+      const db = read(); const [p] = findCut(db, cid); writable(p, db);
       if (!kind || typeof kind !== 'string') fail('Record kind is required');
       const all = readRecs(cid), b = all[kind] || (all[kind] = { carry: !!carry, next: 1, rows: [] });
       if (carry !== undefined) b.carry = !!carry;
@@ -359,7 +403,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     },
     loadRecords(cid, kind) { return ((readRecs(cid)[kind] || {}).rows || []).map(r => ({ ...r })); },
     deleteRecord(cid, kind, id) {
-      const db = read(); const [p] = findCut(db, cid); writable(p);
+      const db = read(); const [p] = findCut(db, cid); writable(p, db);
       const all = readRecs(cid), b = all[kind];
       const n = b ? b.rows.length : 0;
       if (b) b.rows = b.rows.filter(r => r.id !== id);
@@ -391,15 +435,15 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (planApi && p0.plan_id != null) await planGate('archive', { projectId: p0.plan_id });
       const db = read(); const p = find(db, id);
       gate(db, 'archive', { projectId: id }, p.name);
-      p.archived_at = now(); db.archives = [...(db.archives || []), p.archived_at].slice(-50);
-      write(db); return p;
+      p.archived_at = now(); db.archives = [...(db.archives || []), { at: p.archived_at, id }].slice(-50);
+      write(db); await settle(); return p;
     },
     async unarchiveProject(id) {
       const p0 = find(read(), id);
       if (planApi && p0.plan_id != null) await planGate('unarchive', { projectId: p0.plan_id });
       const db = read(); const p = find(db, id);
       gate(db, 'unarchive', { projectId: id }, p.name);
-      p.archived_at = null; p.updated_at = now(); write(db); return p;
+      p.archived_at = null; p.updated_at = now(); write(db); await settle(); return p;
     },
     // Plan status for the Plan & limits screen (free-plan rules even when the local build does not enforce them).
     planStatus() {
@@ -407,9 +451,12 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (!snap) return { ...planStatus(db.projects, db.archives || [], clock(), PLAN || FREE_PLAN), enforced: !!PLAN };
       // Counter, allowance and read-only ids from the server (JSON null = unlimited); the lists stay this store's rows.
       const inf = (n) => (n == null ? Infinity : n), ro = new Set(snap.readOnlyIds || []);
-      const s = planStatus(db.projects, db.archives || [], clock(), { tier: snap.tier, activeLimit: inf(snap.limit), archivesPerWeek: inf(snap.archivesPerWeek) });
+      const s = planStatus(db.projects, db.archives || [], clock(), { tier: snap.tier, activeLimit: inf(snap.limit), archivesPerWeek: inf(snap.archivesPerWeek) }, snap.timeZone || undefined);
+      const held = new Set(snap.pendingIds || []);
       return { ...s, used: snap.used, limit: inf(snap.limit), free: inf(snap.free), archivesUsed: snap.archivesUsed, archivesLeft: inf(snap.archivesLeft),
-        weekOf: snap.weekOf, resetsAt: snap.resetsAt, readOnlyIds: db.projects.filter(p => ro.has(p.plan_id)).map(p => p.id), enforced: true };
+        weekOf: snap.weekOf, resetsAt: snap.resetsAt, tz: snap.timeZone || null,
+        pending: snap.pending || 0, pendingIds: db.projects.filter(p => held.has(p.plan_id)).map(p => p.id), pendingUntil: snap.pendingUntil || null,
+        readOnlyIds: db.projects.filter(p => ro.has(p.plan_id)).map(p => p.id), enforced: true };
     },
   };
 }

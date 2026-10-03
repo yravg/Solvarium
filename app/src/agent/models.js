@@ -168,10 +168,11 @@ function activityLines(project, chips, cpm, cap = 150) {
     const bits = [`${a.id} ${a.name}`, `${a.dur}d`, a.wbs || '-'];
     const crew = Object.entries(a.req || {}).filter(([, n]) => n > 0).map(([r, n]) => `${n} ${r}`).join('+');
     if (crew) bits.push(crew);
-    if (cpm && cpm.ES && cpm.ES[a.id] != null) bits.push(`ES ${cpm.ES[a.id]} EF ${cpm.EF[a.id]} TF ${cpm.TF[a.id]}${cpm.TF[a.id] === 0 ? ' critical' : ''}`);
+    if (cpm && cpm.facts) { const sp = cpm.facts(a.id); if (sp) bits.push(sp); } // a Spider project: the Spider minute CPM, floats with their unit (agent/spiderAnswers.js)
+    else if (cpm && cpm.ES && cpm.ES[a.id] != null) bits.push(`ES ${cpm.ES[a.id]} EF ${cpm.EF[a.id]} TF ${cpm.TF[a.id]}${cpm.TF[a.id] === 0 ? ' critical' : ''}`);
     return bits.join(' · ');
   };
-  const head = cpm && cpm.makespan != null ? `CPM finish day ${cpm.makespan} (day numbers on the project calendar, day 0 = start).\n` : '';
+  const head = cpm && cpm.head ? cpm.head : cpm && cpm.makespan != null ? `CPM finish day ${cpm.makespan} (day numbers on the project calendar, day 0 = start).\n` : '';
   return head + list.map(fact).join('\n') + (list.length < acts.length ? `\n(${acts.length - list.length} more not listed)` : '');
 }
 

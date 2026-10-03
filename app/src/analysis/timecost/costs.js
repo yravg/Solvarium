@@ -9,13 +9,14 @@ import { unxml, colToIdx } from '../../io/xlsxGantt.js';
 import { parseXER, xerToProject } from '../../io/xer.js';
 import { wdBetween } from '../../engine/engine.js';
 import { addWd } from '../forensics/eot.js';
+import { drivingNet } from './crash.js';
 
 export const TEMPLATE_SHEETS = ['Project', 'Rates', 'Spreads', 'Spread_Tags', 'LumpSums', 'WBSEstimate', 'Crash_Options'];
 
 export function emptyInputs() {
   return {
     demo: false,
-    money: { ldRate: null, ldCap: null, sectional: {}, sectionalCap: {}, vesselDayRate: null, indirectRateWeek: null, weatherAllowance: null, tdShare: null },
+    money: { ldRate: null, ldCap: null, contractValue: null, ldCapPct: null, sectional: {}, sectionalCap: {}, vesselDayRate: null, indirectRateWeek: null, weatherAllowance: null, tdShare: null },
     ldRefs: {}, ldSource: {}, ldStart: {}, indirectEndMilestone: null, crashLimitPct: 20, contract: [], activities: {},
     rates: [], spreads: [], spreadTags: [], lumpSums: [], wbsEstimate: [], crashOptions: [], audit: [], entered: null, reviewed: null,
   };
@@ -56,6 +57,9 @@ export function validateSetup(inputs) {
 // The whole-works rate stays in money.ldRate and sectional rates in money.sectional[id], so every reader keeps working;
 // inputs.ldRefs[id] = { exhibit, clause, page } holds the reference, keyed by the contract milestone id.
 export const LD_REF_FIELDS = ['exhibit', 'clause', 'page'];
+/** LD cap as a share of the contract value (US-LD01): contractValue x ldCapPct / 100, or null while either is blank. An LD cap entered
+ *  directly (money.ldCap) wins; this fills the whole-works cap only when that one is blank. ldCapPct is in percent (10 = 10 %). */
+export const ldCapFrom = (money) => { const v = money && +money.contractValue, p = money && +money.ldCapPct; return v > 0 && p > 0 ? Math.round(v * p) / 100 : null; };
 export const wholeKey = (inputs) => ((inputs.contract || []).find(c => c.main) || {}).id || 'main';
 
 /** Rows for the LD table: whole works first, then the other contract milestones, then sectional rates entered without a contract row.
@@ -69,7 +73,7 @@ export function ldRows(inputs) {
     return { key: id, id, name, whole, rate, cap: capV, ref: r, ldDate: (c && c.ldDate) || null, start: st[id] > 0 ? Math.floor(st[id]) : 0, source: has ? src[id] || (inputs && inputs.demo ? 'demo' : 'manual') : null, status: !has ? 'empty' : ldComplete(r) ? 'referenced' : 'draft' };
   };
   const main = ((inputs && inputs.contract) || []).find(c => c.main);
-  const rows = [row(wk, main ? main.name : '', true, m.ldRate ?? null, m.ldCap ?? null)];
+  const rows = [row(wk, main ? main.name : '', true, m.ldRate ?? null, m.ldCap ?? ldCapFrom(m))];
   const seen = new Set([wk]);
   for (const c of (inputs && inputs.contract) || []) {
     if (!c.id || seen.has(c.id) || c.timeBarred || !(c.ldDate || c.contractDate || sec[c.id] != null)) continue;
@@ -101,10 +105,12 @@ export const ldRefMissing = (inputs) => ldRows(inputs).filter(r => r.status === 
  *  Returns the same object when nothing is draft. Setup keeps editing the raw inputs. */
 export function ldReferenced(inputs) {
   const drafts = ldRows(inputs || {}).filter(r => r.status === 'draft');
-  if (!drafts.length) return inputs;
+  const derived = inputs && inputs.money && inputs.money.ldCap == null && !drafts.some(r => r.whole) ? ldCapFrom(inputs.money) : null; // cap from contract value x cap %
+  if (!drafts.length && derived == null) return inputs;
   const money = { ...inputs.money, sectional: { ...(inputs.money.sectional || {}) }, sectionalCap: { ...(inputs.money.sectionalCap || {}) } };
   for (const r of drafts) { if (r.whole) { money.ldRate = null; money.ldCap = null; } else { delete money.sectional[r.id]; delete money.sectionalCap[r.id]; } }
-  return { ...inputs, money, ldDrafts: drafts.map(r => ({ id: r.id, missing: ldMissingParts(r.ref) })) };
+  if (derived != null) money.ldCap = derived;
+  return { ...inputs, money, ...(derived != null ? { ldCapDerived: true } : {}), ...(drafts.length ? { ldDrafts: drafts.map(r => ({ id: r.id, missing: ldMissingParts(r.ref) })) } : {}) };
 }
 
 /** New inputs with one LD row changed: patch = { rate?, cap?, exhibit?, clause?, page? } (blank clears). An edit marks the row manual. */
@@ -249,7 +255,7 @@ const yes = (v) => ['Y', 'YES', 'TRUE', '1'].includes(str(v).toUpperCase());
 export function templateSheets(inputs, project) {
   const i = inputs || {}, m = i.money || {}, e = (v) => (v == null ? '' : v);
   return [
-    { name: 'Project', rows: [['field', 'value'], ['indirect_rate_week', e(m.indirectRateWeek)], ['indirect_end_milestone', e(i.indirectEndMilestone)]] },
+    { name: 'Project', rows: [['field', 'value'], ['indirect_rate_week', e(m.indirectRateWeek)], ['indirect_end_milestone', e(i.indirectEndMilestone)], ['contract_value', e(m.contractValue)], ['ld_cap_pct', e(m.ldCapPct)]] },
     { name: 'Rates', rows: [['rsrc_short_name', 'rate_per_unit', 'exclude'], ...(i.rates || []).map(r => [r.rsrc, e(r.rate), r.exclude ? 'Y' : ''])] },
     { name: 'Spreads', rows: [['spread_id', 'day_rate'], ...(i.spreads || []).map(r => [r.id, e(r.dayRate)])] },
     { name: 'Spread_Tags', rows: [['spread_id', 'task_code', 'wbs_code'], ...(i.spreadTags || []).map(r => [r.spread, e(r.act), e(r.wbs)])] },
@@ -310,6 +316,8 @@ export function applyTemplate(base, sheets, project) {
   const P = Object.fromEntries((sheets.Project || []).filter(r => r.field).map(r => [str(r.field), r.value]));
   if (P.indirect_rate_week != null) inputs.money.indirectRateWeek = num(P.indirect_rate_week);
   if (P.indirect_end_milestone != null) inputs.indirectEndMilestone = str(P.indirect_end_milestone);
+  if (P.contract_value != null) inputs.money.contractValue = num(P.contract_value); // the LD cap as a share of it (US-LD01)
+  if (P.ld_cap_pct != null) inputs.money.ldCapPct = num(P.ld_cap_pct);
   for (const req of ['indirect_rate_week', 'indirect_end_milestone']) if (P[req] == null) warnings.push('Project: ' + req + ' is empty · no least-cost point until it is set');
   if (inputs.indirectEndMilestone && ids.size && !ids.has(inputs.indirectEndMilestone)) errors.push('Project: indirect_end_milestone ' + inputs.indirectEndMilestone + ' is not in the schedule');
   const seen = new Set();
@@ -377,10 +385,11 @@ const under = (code, node) => !!code && (code === node || code.startsWith(node +
 const remOf = (a) => (a.status === 'Active' ? (a.remain ?? a.dur) : a.dur);
 
 /**
- * Price the remaining work. cpm = solveCPM(project) (for dates and float); xer = xerCostRows() or null.
- * Returns { per: {id: {td, fixed, total, sources[], unrated[]}}, missing[], coverage: {state, priced, of, missing[]}, direct }
+ * Price the remaining work. cpm = solveCPM(project) (for dates and float); xer = xerCostRows() or null; endOverride = end milestone id
+ * (default: the setup's indirect end milestone, else the project finish).
+ * Returns { per: {id: {td, fixed, total, sources[], unrated[]}}, missing[], coverage: {state, priced, of, missing[], pct, wd, wdMissing, endId}, direct }
  */
-export function priceProject(project, cpm, inputs, xer) {
+export function priceProject(project, cpm, inputs, xer, endOverride) {
   const live = project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE' && remOf(a) > 0);
   const per = {};
   const slot = (id) => per[id] || (per[id] = { td: 0, fixed: 0, sources: [], unrated: [] });
@@ -446,11 +455,25 @@ export function priceProject(project, cpm, inputs, xer) {
     if (!s || (!s.td && !s.fixed)) { if (s) s.total = null; else per[a.id] = { td: null, fixed: null, total: null, sources: [], unrated: [] }; missing.push(a.id); continue; }
     s.total = s.td + s.fixed; direct += s.total;
   }
-  // coverage on the driving path (zero float, remaining, with duration)
-  const path = live.filter(a => (cpm.TF[a.id] | 0) <= 0);
+  // coverage of the remaining driving-path DURATION (US-CC01): the activities whose duration drives the end milestone
+  // (drivingNet durOn, recomputed on the CPM; not TF <= 0, which also catches deadline-constrained work off the path),
+  // weighted by remaining working days. pct = priced share of that duration; 'full' only at 100%.
+  const endId = pathEnd(project, cpm, inputs, endOverride);
+  const net = endId ? drivingNet(project, cpm, endId) : null;
+  const path = live.filter(a => net && net.durOn.has(a.id));
   const pm = path.filter(a => missing.includes(a.id) || (per[a.id].unrated || []).length);
-  const state = !path.length ? 'none' : pm.length === 0 ? 'full' : pm.length === path.length ? 'none' : 'partial';
-  return { per, missing, direct: missing.length === live.length ? null : direct, coverage: { state, priced: path.length - pm.length, of: path.length, missing: pm.map(a => a.id) } };
+  const wdAll = path.reduce((t, a) => t + remOf(a), 0), wdMiss = pm.reduce((t, a) => t + remOf(a), 0);
+  const state = !path.length ? 'none' : pm.length === 0 ? 'full' : wdMiss >= wdAll ? 'none' : 'partial';
+  const pct = wdAll > 0 ? Math.round((1000 * (wdAll - wdMiss)) / wdAll) / 10 : null;
+  return { per, missing, direct: missing.length === live.length ? null : direct, coverage: { state, priced: path.length - pm.length, of: path.length, missing: pm.map(a => a.id), pct, wd: wdAll, wdMissing: wdMiss, endId } };
+}
+// the end milestone the driving path is traced to: the setup's indirect end milestone when it is in the project, else the latest early finish
+function pathEnd(project, cpm, inputs, endOverride) {
+  const ids = new Set(project.activities.map(a => a.id));
+  const given = endOverride || (inputs && inputs.indirectEndMilestone);
+  if (given && ids.has(given)) return given;
+  const last = project.activities.filter(a => a.kind !== 'LOE').reduce((b, a) => (!b || cpm.EF[a.id] > cpm.EF[b.id] ? a : b), null);
+  return last ? last.id : null;
 }
 
 /** Days past the LD date → LD exposure, capped. Null when the rate is not set. */

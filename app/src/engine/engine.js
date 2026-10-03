@@ -282,6 +282,18 @@ function placeLOE(project, map, succLinks, id, S, F, DD) {
   return wdBetween(cal, s, f);
 }
 export function wdBetween(cal, s, f) { return wdBefore(cal, f) - wdBefore(cal, s); }
+// Working days of `cal` before day t, continued as one-per-day outside the grid (negative days, past the horizon) so
+// float stays finite and ordered for constraint-induced extrapolated dates. On a calendar where every day works this
+// is t itself, so float on a continuous calendar is exactly the elapsed-day difference it always was.
+function wdAt(cal, t) {
+  if (t < 0) return t;
+  const h = cal.horizon + 1;
+  return t > h ? cal.idxBefore[h] + (t - h) : cal.idxBefore[t];
+}
+// Float from day `from` to day `to` measured in WORKING time of the activity's own calendar (P6 / Spider Project).
+// The grid keeps early starts unsnapped (a successor of a Friday finish has ES = Saturday while it really starts
+// Monday), so a plain `to - from` counts the weekend as float; counting working days does not.
+function floatWd(cal, from, to) { return wdAt(cal, to) - wdAt(cal, from); }
 
 // ----------------------------------------------------------- CPM
 // opts.durOverride {id: dur}; opts.outOfSequence 'retained' (default, P6 retained
@@ -343,12 +355,12 @@ export function solveCPM(project, opts = {}) {
     if (st === 'Complete') { LS[id] = S[id]; LF[id] = F[id]; RLS[id] = F[id]; TF[id] = 0; continue; }
     const d = st === 'Active' ? REM[id] : D(id);
     let lf = latestFinishFromSuccs(project, map, id, succLinks.get(id), makespan, lateStartOf, lateFinishOf, d, skipLate);
-    if (st === 'Active') { LF[id] = lf; RLS[id] = lsFromLf(cal, lf, d); LS[id] = S[id]; TF[id] = LF[id] - EF[id]; continue; }
+    if (st === 'Active') { LF[id] = lf; RLS[id] = lsFromLf(cal, lf, d); LS[id] = S[id]; TF[id] = floatWd(cal, EF[id], LF[id]); continue; }
     let ls = lsFromLf(cal, lf, d);
     ({ ls, lf } = applyBackwardCstr(a, cal, d, ls, lf));
     if (ls < 0 && !allowNeg) ls = 0; // legacy clamp; negative float only through date constraints
     LF[id] = lf; LS[id] = ls; RLS[id] = ls;
-    TF[id] = LS[id] - ES[id];
+    TF[id] = floatWd(cal, ES[id], LS[id]);
   }
   // ---- ALAP (P6: as late as possible without delaying any successor's early dates,
   // i.e. free float is consumed; no successors → at the late finish). Reverse topo
@@ -363,7 +375,7 @@ export function solveCPM(project, opts = {}) {
     if (es2 > ES[id]) {
       ES[id] = es2; EF[id] = d > 0 ? addWork(cal, es2, d) : es2;
       S[id] = d > 0 ? snapStart(cal, es2, d) : es2; F[id] = EF[id]; RS[id] = S[id];
-      TF[id] = LS[id] - ES[id];
+      TF[id] = floatWd(cal, ES[id], LS[id]);
     }
   }
   // ---- LOE spans (after every driving activity has its dates)

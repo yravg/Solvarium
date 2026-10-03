@@ -20,8 +20,9 @@ export default defineConfig({
   plugins: [react(), dropLocalData, folderLibrary, modelSetup],
   // T-11-02: the footer shows the deployed version and commit.
   define: { __SM_VERSION__: JSON.stringify(info.version), __SM_COMMIT__: JSON.stringify(info.commit) },
-  // One JS chunk on purpose: scripts/build-singlefile.mjs inlines exactly one
-  // .js file, so code-splitting would break the single-file build.
+  // One entry JS chunk on purpose: scripts/build-singlefile.mjs inlines the entry named by index.html plus
+  // import-free lazy chunks (the locale tables). A lazy chunk that imports from the entry would not load
+  // from the single file, and splitting would not shrink that file anyway (docs/RELEASE.md, size budget).
   build: { chunkSizeWarningLimit: 800 },
   server: { port: 33033 },
   preview: { port: 33033 },

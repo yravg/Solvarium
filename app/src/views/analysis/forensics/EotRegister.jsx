@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey } from './useRevisions.js';
-import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, calOf, withCalendar, loadRegister, saveRegisterResult, blankRegister, eotRows, withNoticeDefault, noticeDeadlines, contractSelector } from '../../../analysis/forensics/eot.js';
+import { ldDate, registerTotals, validateRegister, claimStatus, wdBetweenIso, calOf, withCalendar, loadRegister, saveRegisterResult, blankRegister, eotRows, MIP_EOT, withNoticeDefault, noticeDeadlines, contractSelector } from '../../../analysis/forensics/eot.js';
 import { writeXlsx, download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, fin, wdDiff, finishIso, milestoneIds, dataDateIso, finishActivity } from '../../../analysis/forensics/rev.js';
 import { loadEvents } from '../../../analysis/forensics/tia.js';
@@ -33,7 +33,7 @@ export function EotPanel({ ctx, reg, fc, last, onEdit, onExport }) {
   const variance = (m) => { const p = past(m); return p == null ? <span className="num mut">—</span> : <span className={'num ' + (p > 0 ? 'up' : 'dn')}>{(p > 0 ? '+' : '') + p} wd</span>; };
   return (
     <div className="panel t-eot" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-      <div className="ph"><span className="lbl">{tr('forensics.contract_eot_register')}</span><span className="cap">{tr('forensics.read_only_to_schedule_calculations')}</span><div style={{ flexGrow: 1 }} />
+      <div className="ph"><span className="lbl">{tr('forensics.contract_eot_register')}</span><span className="tag sm ink" data-testid="fx-eot-mip">{MIP_EOT}</span><span className="cap">{tr('forensics.read_only_to_schedule_calculations')}</span><div style={{ flexGrow: 1 }} />
         <button className="btn sm" type="button" onClick={onEdit}>{tr('forensics.claim')}</button><button className="btn ghost sm" type="button" onClick={() => onExport('xlsx')}>{tr('forensics.export')}</button><button className="btn ghost sm" type="button" title={tr('forensics.export_csv_title')} onClick={() => onExport('csv')}>{tr('shell.ext_csv')}</button><button className="btn ghost sm" type="button" title={tr('forensics.export_md_title')} onClick={() => onExport('md')}>{tr('shell.ext_md')}</button>
       </div>
       <div className="mono" data-testid="fx-eot-totals" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', padding: '6px 12px', borderBottom: '1px solid #EAE0CC', fontSize: 10.5, color: '#3E4B41' }}>
@@ -113,7 +113,7 @@ export function useRegister(ctx) {
 export const exportRegister = (reg, fmt = 'xlsx', name = 'eot-register') => {
   const rows = eotRows(reg);
   if (fmt === 'csv') return download(name + '.csv', rowsCsv(rows), 'text/csv');
-  if (fmt === 'md') return download(name + '.md', `# ${tr('forensics.contract_eot_register')}\n\n` + rowsMd(rows), 'text/markdown');
+  if (fmt === 'md') return download(name + '.md', `# ${tr('forensics.contract_eot_register')} · ${MIP_EOT}\n\n` + rowsMd(rows), 'text/markdown');
   download(name + '.xlsx', writeXlsx([{ name: 'EoT register', rows }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 };
 

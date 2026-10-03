@@ -15,11 +15,18 @@ import { BENCH, benchValues, entryOf, pct, quartilesOf, quartile, positionAll, n
 import { loadSchemes, saveSchemes, createSet, updateSet, duplicateSet, deleteSet, attachSet, attachedSet, exportSet, importSet, STORE_KEY as SCHEME_STORE } from '../src/analysis/quality/schemeStore.js';
 import { HEADLINE, DEFAULT_WEIGHTS, maturity, compositeOf, buildScorecard, headerScore } from '../src/analysis/quality/scorecard.js';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
+import { longLags, sortDrill, cpliMissing } from '../src/analysis/quality/dcma14.js';
+import { STANDARDS, PRESETS, STARTER_NOTE } from '../src/analysis/quality/metrics.js';
+import { groupCards, PRD_GROUPS, xerVersionOf, scorecardMarkdown } from '../src/analysis/quality/scorecard.js';
+import { negativeFloatGroups, constraintFloat, NEG_GROUPS } from '../src/analysis/quality/floatDiag.js';
+import { scoreTrend, sparkline } from '../src/analysis/quality/trend.js';
+import { floatGradientRule, presetRule, colorOf, legendOf, ruleFor, FLOAT_GRADIENT } from '../src/analysis/gantt/colors.js';
+import { portfolioRow } from '../src/analysis/reports/portfolio.js';
 import * as E from '../src/engine/engine.js';
 import { makeAnalysisContext } from '../src/analysis/context.js';
 import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'fs';
-import { execFileSync } from 'child_process';
+import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 
@@ -90,7 +97,7 @@ if (sec('F06 DCMA 14-point', 'dcma')) {
   const res = runDcma14(s);
   const R = k => res.rows.find(r => r.key === k);
   ok(res.rows.length === 14 && res.rows.map(r => r.no).join() === '1,2,3,4,5,6,7,8,9,10,11,12,13,14', 'lists 14 checks in order');
-  ok(res.rows.every(r => 'num' in r && 'den' in r && 'thr' in r && ['pass', 'warn', 'fail', 'n/c'].includes(r.result)), 'each row has num, denom, threshold, result');
+  ok(res.rows.every(r => 'num' in r && 'den' in r && 'thr' in r && ['pass', 'warn', 'fail', 'n/c', 'info'].includes(r.result) && (r.result !== 'info' || r.key === 'res')), 'each row has num, denom, threshold, result; only #10 Resources is informational');
   ok(R('hard').num === 1 && R('hard').ids.join() === 'B', 'Start On counted hard; Start On or After not');
   ok(R('leads').den === 11 && R('lags').num === 2, 'links denominator 11, 2 lags');
   ok(R('fs').num === 10 && R('fs').links.length === 1, 'FS share 10/11; the SS link drills down');
@@ -135,7 +142,7 @@ if (sec('F06 DCMA 14-point', 'dcma')) {
     ['B', 3, 'A', { blFinish: 6 }], ['C', 3, 'B', { blFinish: 20 }], ['Z', 0, 'C']], { dataDate: 7 });
   const rb = runDcma14(scheduleOf(pb, solveCPM(pb)));
   const m = rb.rows.find(r => r.key === 'missed'), b = rb.rows.find(r => r.key === 'bei');
-  ok(m.den === 3 && m.num === 2 && m.ids.join() === 'A,B', 'missed tasks: A finished late, B not done, over 3 due');
+  ok(m.den === 3 && m.num === 1 && m.ids.join() === 'B', 'missed tasks (#11): only B (due, not finished) counts; A finished late does not; over 3 due');
   ok(b.num === 2 && b.den === 3 && b.fmt === '0.67', 'BEI 2/3');
 }
 
@@ -182,7 +189,7 @@ if (sec('F07 drill-down and report', 'dcma')) {
 
   const r3 = res.rows[2];
   const dc = drillCsv(drillRows(s, r3));
-  ok(dc.split('\r\n')[0] === 'ID,Name,Calendar,EF,LF,Value' && dc.split('\r\n').length - 2 === drillRows(s, r3).length, 'T-24-11: drill-down CSV has one line per panel row');
+  ok(dc.split('\r\n')[0] === 'ID,Name,WBS,Calendar,EF,LF,Value' && dc.split('\r\n').length - 2 === drillRows(s, r3).length, 'T-24-11: drill-down CSV has one line per panel row');
 }
 
 if (sec('F08/F09 metric library and schemes', 'metrics')) {
@@ -206,7 +213,12 @@ if (sec('F08/F09 metric library and schemes', 'metrics')) {
   // agent/dcma.js runDcma before removal (commit 46dc401), are status letters and counts per check VT1-VT13.
   {
     const { runHealth, dcmaHealthScore } = await import('../src/agent/dcma.js');
-    const OLD = { 'Riverside Depot': ['pppwwppppwppp', 88, '1,1,0,3,2,0,0,0,0,0.4,0,14,3'], 'edited copy': ['fpfwwwpwpwwpp', 62, '2,1,1,3,3,1,0,1,0,0.3333,1,14,3'], 'with progress': ['pppwwwpppwppp', 85, '1,1,0,3,2,1,0,0,0,0.3333,0,14,3'] };
+    // Frozen from the removed suite, then re-based once for float in working days (2 Oct 2026, test-cpm-float-calendars.mjs):
+    // the Mon-Fri weekends that used to count as float are gone, so the critical share (VT10) rises (Riverside 12 -> 15 of 30
+    // = 0.4 -> 0.5; edited copy 10 -> 13 = 0.3333 -> 0.4333; with progress 10 -> 11 = 0.3333 -> 0.3667) and one activity of the
+    // edited copy drops under the 40 d high-float line (VT6 count 1 -> 0, status warn -> pass, health 62 -> 65). Everything else
+    // is the removed suite's figure.
+    const OLD = { 'Riverside Depot': ['pppwwppppwppp', 88, '1,1,0,3,2,0,0,0,0,0.5,0,14,3'], 'edited copy': ['fpfwwppwpwwpp', 65, '2,1,1,3,3,0,0,1,0,0.4333,1,14,3'], 'with progress': ['pppwwwpppwppp', 85, '1,1,0,3,2,1,0,0,0,0.3667,0,14,3'] };
     const riv = buildConstruction(), bent = buildConstruction();
     bent.activities[4].preds = [...(bent.activities[4].preds || []), { id: bent.activities[1].id, type: 'SS', lag: -2 }];
     bent.activities[7].dur = 30; bent.activities[9].req = {}; bent.activities[2].preds = [];
@@ -225,7 +237,7 @@ if (sec('F08/F09 metric library and schemes', 'metrics')) {
   const json = exportScheme({ ...sc, metrics: [...sc.metrics, { code: 'ZZ1', weight: 5 }], custom: [custom] });
   const back = importScheme(json);
   const run = runScheme(back, s);
-  ok(back.metrics.length === 17 && run.rows.some(r => r.def.code === 'ZZ1'), 'JSON export → import round trip keeps the custom metric');
+  ok(back.metrics.length === sc.metrics.length + 1 && run.rows.some(r => r.def.code === 'ZZ1'), 'JSON export → import round trip keeps the custom metric');
   const fe = validateFields({ ...custom, code: 'bad', filter: 'incomplete AND bogus', bands: { pass: 'x' }, direction: 'up', weight: -1 });
   ok(fe.map(e => e.field).join() === 'code,filter,bands.pass,direction,weight' && fe.find(e => e.field === 'filter').message === 'unknown field "bogus"' && validateFields(custom).length === 0, 'validator returns every field-level error, [] when valid');
   ok(JSON.parse(json).format === SCHEME_FORMAT && SCHEME_FORMAT === 'schedmate.scheme.v1', 'export carries the format version');
@@ -257,6 +269,7 @@ export { WriteConfirm } from ${fwd('../src/views/analysis/quality/Cleanse.jsx')}
 export { exportState } from ${fwd('../src/views/analysis/quality/Quality.jsx')};
 export { default as DcmaDrill, itemValue } from ${fwd('../src/views/DcmaDrill.jsx')};
 export { default as ImportPanel } from ${fwd('../src/views/ImportPanel.jsx')};
+export { primeRevisions } from ${fwd('../src/views/analysis/forensics/useRevisions.js')};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
@@ -526,22 +539,22 @@ if (sec('F11 ribbon', 'ribbon')) {
 }
 
 if (sec('F19 cleanse', 'cleanse')) {
-  // S start · B lead into C · C lag into D · E hard SO · F open end · G long · Z finish with FNLT (kept) · X done with MSO (excluded)
-  const p = mk([['S', 0, ''], ['B', 6, 'S'], ['C', 4, 'B-2'], ['D', 3, 'C+5'], ['E', 2, 'D', { cstr: { type: 'SO', day: 30 } }], ['F', 3, 'S'],
+  // S start · B lead into C · C lag into D (+6, over the PRD's 5) · E hard MSO · F open end · G long · Z finish with FNLT (kept) · X done with MSO (excluded)
+  const p = mk([['S', 0, ''], ['B', 6, 'S'], ['C', 4, 'B-2'], ['D', 3, 'C+6'], ['E', 2, 'D', { cstr: { type: 'MSO', day: 30 } }], ['F', 3, 'S'],
     ['G', 60, 'S'], ['X', 2, 'S', { status: 'Complete', actStart: 0, actFinish: 2, cstr: { type: 'MSO', day: 0 } }], ['Z', 0, 'E,G,X', { cstr: { type: 'FNLT', day: 20 } }]]);
   const before = JSON.stringify(p.activities);
   const r = proposeCleanse(p, solveCPM(p), { startDate: '2024-06-03' });
   const of = k => r.props.filter(x => x.rule === k);
-  ok(of('open').length === 1 && of('open')[0].change.from === 'F' && of('open')[0].change.to === 'Z', 'open end: F gets a candidate link to the finish, start and finish excluded');
+  ok(of('open').length === 1 && of('open')[0].change.from === 'F' && of('open')[0].candidates.length > 1 && of('open')[0].candidates.some(c => c.id === 'Z'), 'open end: F gets a list of candidate successors (the finish among them), start and finish excluded');
   ok(of('leads').length === 1 && of('leads')[0].change.type === 'SS' && of('leads')[0].change.lag === 4, 'lead FS−2 → SS+(6 − 2)');
-  ok(of('lags').length === 1 && of('lags')[0].change.nid === 'D-L', 'lag +5 → explicit activity');
-  ok(of('hard').length === 1 && of('hard')[0].change.type === 'SNET' && r.excluded.map(x => x.id).sort().join() === 'X,Z', 'SO → SNET; project finish and complete activities excluded');
+  ok(of('lags').length === 1 && of('lags')[0].change.nid === 'D-L', 'lag +6 (> 5 wd) → explicit activity');
+  ok(of('hard').length === 1 && of('hard')[0].change.type === 'SNET' && r.excluded.map(x => x.id).sort().join() === 'X', 'MSO → SNET; complete activities excluded (the finish FNLT is outside the PRD rule, so left alone)');
   ok(of('dur').length === 1 && of('dur')[0].change.first === 30, 'rem dur 60 > 44 → split 30 + 30');
   ok(r.neg && r.neg.ids.length > 0 && /FOB/.test(r.neg.detail) && !r.props.some(x => x.rule === 'neg'), 'negative float reported with its driving constraint, never proposed');
   const all = applyProposals(p, r.props);
   ok(JSON.stringify(p.activities) === before, 'source project untouched by apply');
   const m = new Map(all.project.activities.map(a => [a.id, a]));
-  ok(m.get('D').preds[0].id === 'D-L' && m.get('D-L').dur === 5 && m.get('C').preds[0].type === 'SS' && m.get('E').cstr.type === 'SNET' && m.get('G').dur === 30 && m.get('G-2').dur === 30 && m.get('Z').preds.some(x => x.id === 'G-2'), 'apply: insert, relink, soften, split');
+  ok(m.get('D').preds[0].id === 'D-L' && m.get('D-L').dur === 6 && m.get('C').preds[0].type === 'SS' && m.get('E').cstr.type === 'SNET' && m.get('G').dur === 30 && m.get('G-2').dur === 30 && m.get('Z').preds.some(x => x.id === 'G-2'), 'apply: insert, relink, soften, split');
   {
     // T-39-04: proposals and change log stored as records beside the draft version.
     const m2 = new Map(), api = createStore({ E, storage: { getItem: k => (m2.has(k) ? m2.get(k) : null), setItem: (k, v) => m2.set(k, String(v)), removeItem: k => m2.delete(k) } });
@@ -554,7 +567,7 @@ if (sec('F19 cleanse', 'cleanse')) {
     ok(P.length === r.props.length && P.filter(x => x.status === 'accepted').length === 2 && P.filter(x => x.status === 'rejected').length === 1 && P.every(x => x.rule && x.change && x.source.key === src.key), 'T-39-04: every proposal stored with rule, change, status and source fingerprint');
     ok(L.length === ap.log.length && L.every((x, i) => x.id === i + 1 && x.proposal && x.act && x.before && x.after && x.at) && api.loadRecords(pr.cutoffs[0].id, CLEANSE_KINDS.log).length === 0, 'T-39-04: change log stored on the draft version only, source version untouched');
     const csrc = readFileSync(new URL('../src/views/analysis/quality/Cleanse.jsx', import.meta.url), 'utf8');
-    ok(csrc.includes('saveCleanseRecords(ctx.store.api, nv.id, cleanseRecords(base.props, decisions, applied,'), 'T-39-04: Write revision stores the records on the new version');
+    ok(csrc.includes('saveCleanseRecords(ctx.store.api, nv.id, cleanseRecords(list, decisions, applied,'), 'T-39-04: Write revision stores the records on the new version');
   }
   ok(all.log.length === r.props.length && all.log.every(l => l.pid && l.before && l.after), 'change log: one line per applied proposal');
   ok(!runGuards(all.project).blocked && solveCPM(all.project).ok !== false, 'draft network stays loop-free and solvable');
@@ -727,6 +740,155 @@ if (sec('scorecard edge files', 'scorecard')) {
   ok(once() === once(), 'determinism: a re-run gives identical numbers, headline and maturity');
 }
 
+
+if (sec('WP1 quality: DCMA preset, #10/#11, long lags, standards, drill sort, float diagnostics', 'dcma', 'metrics', 'scorecard')) {
+  const rowsOf = p => scheduleOf(p, solveCPM(p));
+  // 1. the DCMA preset carries the check-spec limits, not the library defaults
+  {
+    const B = c => presetScheme('DCMA').metrics.find(m => m.code === c);
+    const lim = (c, pass, warn) => B(c).bands && B(c).bands.pass === pass && B(c).bands.warn === warn;
+    ok(lim('LG1', 0.05, 0.06) && lim('LG3', 0.05, 0.06) && lim('CN1', 0.05, 0.06) && lim('FL1', 0.05, 0.06) && lim('DU1', 0.05, 0.06) && lim('PR1', 0.05, 0.06), 'DCMA preset: logic, lags, hard constraints, high float, high duration, missed all ≤ 5% (warn band 1 point)');
+    ok(lim('LG2', 0, 0) && lim('FL2', 0, 0) && lim('PR3', 0, 0) && lim('LG4', 0.9, 0.89) && lim('PR2', 0.95, 0.94) && lim('CP2', 0.95, 0.94), 'DCMA preset: leads 0, negative float 0, invalid dates 0, FS ≥ 90%, BEI ≥ 0.95, CPLI ≥ 0.95');
+    ok(B('RC1').report === true && DEFAULT_THRESHOLDS.lagsPct === 5, 'DCMA preset: Resources is report-only (informational)');
+    ok(libraryByCode.get('LG3').bands.pass === 0.10, 'library defaults are untouched (LG3 ≤ 10%); only the DCMA preset tightens them');
+    // 7% lags: the preset says fail like the 14-point table; the library default would pass
+    const rows = [['S', 0, '']];
+    for (let i = 1; i <= 14; i++) rows.push(['A' + i, 2, i === 1 ? 'S' : 'A' + (i - 1) + (i === 5 ? '+2' : '')]);
+    const lp = mk(rows), ls = rowsOf(lp);
+    const t = runDcma14(ls).rows.find(r => r.key === 'lags'), pr = runScheme(presetScheme('DCMA'), ls).rows.find(r => r.def.code === 'LG3');
+    ok(t.result === 'fail' && pr.result === 'fail' && evaluate(libraryByCode.get('LG3'), ls).result === 'pass', 'lags 1 of 14 (7%): DCMA table fail = DCMA preset fail; library default would pass (' + t.fmt + ')');
+    // every DCMA-spec check agrees between the table and the preset on the metrics fixture
+    const pf = buildConstruction(), c0 = solveCPM(pf);
+    pf.dataDate = Math.round(c0.makespan / 3);
+    pf.activities.forEach((a, i) => { a.blStart = c0.ES[a.id]; a.blFinish = c0.EF[a.id] - (i % 4 === 0 ? 3 : 0); if (c0.EF[a.id] <= pf.dataDate && i % 5) { a.status = 'Complete'; a.actStart = c0.ES[a.id]; a.actFinish = c0.EF[a.id]; } });
+    pf.deadlineWd = 400;
+    const fs = rowsOf(pf), tab = runDcma14(fs), run = runScheme(presetScheme('DCMA'), fs);
+    const bad = tab.rows.filter(r => [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14].includes(r.no) && r.result !== run.rows.find(x => x.def.code === DCMA_MAP[r.no]).result);
+    ok(!bad.length, 'DCMA preset results = 14-point table results on checks 1-9, 11, 13, 14' + (bad.length ? ' · differ: ' + bad.map(r => r.no + ' ' + r.result).join() : ''));
+  }
+  // 2. #10 informational, #11 not-finished only
+  {
+    const p = buildConstruction(), s = rowsOf(p), r10 = runDcma14(s).rows.find(r => r.no === 10);
+    ok(s.hasResources && r10.result === 'info' && r10.thr === 'informational' && typeof r10.num === 'number' && runDcma14(s).counts.info === 1, '#10 Resources is informational: a count, never pass or fail');
+    const none = mk([['A', 2, ''], ['B', 2, 'A']]), r10n = runDcma14(rowsOf(none)).rows.find(r => r.no === 10);
+    ok(r10n.result === 'n/c' && /no resources/.test(r10n.over), '#10 with no resources loaded is not computable, and says why');
+    const pb = mk([['S', 0, '', { status: 'Complete', actStart: 0, actFinish: 0, blFinish: 0 }], ['A', 3, 'S', { status: 'Complete', actStart: 0, actFinish: 5, blFinish: 3 }],
+      ['B', 3, 'A', { blFinish: 6 }], ['C', 3, 'B', { blFinish: 20 }], ['Z', 0, 'C']], { dataDate: 7 });
+    const sb = rowsOf(pb), m11 = runDcma14(sb).rows.find(r => r.no === 11), pr1 = evaluate(libraryByCode.get('PR1'), sb);
+    ok(m11.ids.join() === 'B' && m11.num === 1 && pr1.num === 1 && pr1.ids.join() === 'B', '#11 and PR1 count only baseline-due activities that are not finished (A finished late is excluded)');
+  }
+  // 3. drill sort and CSV
+  {
+    const rows = [{ id: 'B2', name: 'beta', wbs: '1.2', cal: 'Std', efN: 30, lfN: 33, ef: '30/01/24', value: '12 wd' }, { id: 'A1', name: 'Alpha', wbs: '1.10', cal: 'Std', efN: 5, lfN: 9, ef: '05/01/24', value: '-3 wd' }, { id: 'C3', name: 'gamma', wbs: '', cal: 'Std', efN: 12, lfN: 12, ef: '12/01/24', value: '100 wd' }];
+    const ids = (k, d) => sortDrill(rows, k, d).map(r => r.id).join();
+    ok(ids('id', 1) === 'A1,B2,C3' && ids('id', -1) === 'C3,B2,A1' && ids('name', 1) === 'A1,B2,C3', 'drill sort: text columns, ascending and descending, case-insensitive');
+    ok(ids('value', 1) === 'A1,B2,C3' && ids('value', -1) === 'C3,B2,A1', 'drill sort: value on its number ("-3 wd" < "12 wd" < "100 wd")');
+    ok(ids('ef', 1) === 'A1,C3,B2' && ids('ef', -1) === 'B2,C3,A1', 'drill sort: dates on the day index');
+    ok(ids('wbs', 1) === 'A1,B2,C3' && ids('wbs', -1) === 'B2,A1,C3', 'drill sort: empty values go last either way');
+    ok(sortDrill(rows, 'nope', 1).map(r => r.id).join() === 'B2,A1,C3' && rows[0].id === 'B2', 'unknown column keeps the order; the input is not changed');
+    ok(drillCsv(sortDrill(rows, 'id', 1)).split('\r\n')[1].startsWith('A1,Alpha,1.10,Std,'), 'drill CSV follows the sorted order and carries the WBS');
+  }
+  // 6. excessive lags
+  {
+    ok(DEFAULT_THRESHOLDS.lagWd === 5 && THRESHOLD_ROWS.some(t => t.key === 'lagWd'), 'lagWd default is 5 wd and is an editable threshold');
+    const p = mk([['S', 0, ''], ['A', 2, 'S+7'], ['B', 2, 'A+5'], ['C', 2, 'B+3'], ['D', 2, 'C+9', { status: 'Complete' }], ['Z', 0, 'D']]);
+    const s = rowsOf(p), l5 = longLags(s), l3 = longLags(s, 3);
+    ok(l5.n === 1 && l5.ids.join() === 'A' && l3.n === 2 && l3.ids.join() === 'A,B' && longLags(s, 0).n === 3, 'long lags: > 5 wd by default (A+7), a lower limit finds more; a lag into finished work is out');
+    ok(thresholdSetText({ lagWd: 8 }).includes('#3 Excessive lag limit 8 wd'), 'a changed lag limit shows as a project override');
+  }
+  // 7. standards and starter presets
+  {
+    ok(LIBRARY.every(m => STANDARDS.includes(m.std)) && STANDARDS.join() === 'DCMA,GAO,AACE,NASA,DECM,DOE,contract', 'every one of the 44 library metrics names a standard');
+    const fe = validateFields({ ...libraryByCode.get('LG1'), std: 'ISO' });
+    ok(fe.length === 1 && fe[0].field === 'std' && validateFields({ ...libraryByCode.get('LG1'), std: 'DOE' }).length === 0 && validateFields({ ...libraryByCode.get('LG1'), std: undefined }).length === 0, 'validation names a std outside the list; none is allowed');
+    ok(STARTER_NOTE === 'starter — verify against contract' && ['DOE', 'NASA'].every(k => PRESETS[k].starter && PRESETS[k].note === STARTER_NOTE) && !PRESETS.DCMA.note, 'DOE and NASA are labelled starter — verify against contract');
+    const s = rowsOf(buildConstruction());
+    for (const k of ['DOE', 'NASA']) {
+      const sc = presetScheme(k), run = runScheme(sc, s);
+      ok(sc.metrics.every(m => libraryByCode.has(m.code)) && run.composite != null && importScheme(exportScheme(sc)).metrics.length === sc.metrics.length, k + ' starter: every code is in the library, it scores, and round-trips as JSON');
+    }
+    let cpliWhy = evaluate(libraryByCode.get('CP2'), rowsOf(mk([['A', 2, ''], ['B', 2, 'A']]))).why;
+    ok(/contract finish date/.test(cpliWhy) && /contract finish date/.test(cpliMissing(rowsOf(mk([['A', 2, '']])))) && runDcma14(rowsOf(mk([['A', 2, '']]))).rows.find(r => r.no === 13).over.includes('contract finish date'), 'CPLI n/c names what is missing: the contract finish date');
+  }
+  // 4. scorecard categories, file facts, trend
+  {
+    const p = buildConstruction(), s = rowsOf(p);
+    const flat = [...new Set(PRD_GROUPS.flatMap(g => g.cats))];
+    ok(flat.length === CATEGORIES.length && CATEGORIES.every(c => flat.includes(c)) && PRD_GROUPS.map(g => g.name).join() === 'Logic,Resources,Dates,Baseline,Progress', 'the five PRD groups cover the nine shipped categories exactly once');
+    for (const [label, scheme] of [['scheme', presetScheme('VALIDATION')], ['DCMA headline', null]]) {
+      const m = buildScorecard(s, { meta: { dataDate: 'x' }, startDate: '2024-07-15', scheme });
+      const total = m.groups.reduce((a, g) => a + g.cards.length, 0);
+      ok(total === m.cards.length && m.groups.every(g => CATEGORIES.includes(g.cat) && g.prd) && m.groups.every(g => g.score == null || (g.score >= 0 && g.score <= 100)), label + ': every card sits in one of the nine categories with a sub-score (' + m.groups.map(g => g.cat + ' ' + (g.score == null ? '—' : g.score.toFixed(0))).join(', ') + ')');
+      if (scheme) {
+        const run = runScheme(scheme, s), g = m.groups.find(x => x.cat === 'Logic'), want = composite(run.rows.filter(r => r.def.cat === 'Logic')).composite;
+        ok(g && Math.abs(g.score - want) < 1e-9, 'sub-score = the composite rule over that category\'s rows (Logic ' + g.score.toFixed(1) + ')');
+      }
+    }
+    ok(groupCards([{ cat: 'Float', result: 'pass', weight: 2 }, { cat: 'Float', result: 'fail', weight: 2 }, { cat: 'Float', result: 'n/c', weight: 9 }, { cat: 'Logic', result: 'warn', weight: 1 }]).map(g => g.cat + ':' + g.score).join() === 'Logic:50,Float:50', 'sub-score: weighted pass 1, warn ½, fail 0; n/c left out; categories in library order');
+    ok(xerVersionOf({ meta: { xerVersion: '19.12' } }, null) === '19.12' && xerVersionOf({}, 'ERMHDR\t8.4\t2024-01-01\tProject\n%T\tX') === '8.4' && xerVersionOf({}, null) === 'n/a' && xerVersionOf(null, '') === 'n/a', 'P6 export version: parsed header, else the ERMHDR line, else n/a');
+    const f = buildScorecard(s, { meta: {}, startDate: '2024-07-15', xerVersion: '19.12' }).facts.find(x => x[0] === 'P6 export'), f2 = buildScorecard(s, { meta: {}, startDate: '2024-07-15' }).facts.find(x => x[0] === 'P6 export');
+    ok(f && f[1] === '19.12' && f2 && f2[1] === 'n/a', 'scorecard file facts show the P6 export version, n/a when unknown');
+    const md = scorecardMarkdown(buildScorecard(s, { meta: {}, startDate: '2024-07-15', scheme: presetScheme('VALIDATION') }), { name: 'X' });
+    ok(md.includes('## By category (sub-score)') && md.includes('| Logic | Logic |'), 'Markdown scorecard has the by-category table');
+    // trend: the same scoring the portfolio uses
+    const p1 = buildConstruction(), p2 = buildConstruction(); p2.activities[4].preds = [];
+    const tr2 = scoreTrend(E, [{ key: 'a', label: 'Update 1', project: p1, startDate: '2024-07-15' }, { key: 'b', label: 'Update 2', project: p2, startDate: '2024-07-15' }, { key: 'c', label: 'broken', project: null }]);
+    const row = portfolioRow(E, { id: 'p1', code: 'P1', name: 'x', kind: 'my', updated_at: '2026-01-01' }, [{ cutoff: { id: 'a', label: 'Update 1', cutoff_date: '2026-01-01' }, project: p1, startDate: '2024-07-15' }, { cutoff: { id: 'b', label: 'Update 2', cutoff_date: '2026-01-08' }, project: p2, startDate: '2024-07-15' }], null);
+    ok(tr2.length === 2 && tr2.map(t => t.score).join() === row.trend.join() && tr2[0].score !== tr2[1].score, 'score trend = the portfolio trend column (' + tr2.map(t => t.score).join(' → ') + '); an unsolvable version is skipped');
+    const sp = sparkline(tr2, 100, 30);
+    ok(sp && sp.dots.length === 2 && sp.delta === tr2[1].score - tr2[0].score && sparkline([{ score: 50, label: 'a' }]) === null, 'sparkline needs two versions');
+  }
+  // 5. float diagnostics
+  {
+    const fake = vals => ({ cpm: {}, acts: vals.map((v, i) => ({ id: 'N' + i, name: 'n' + i, wbs: 'W', incomplete: true, loe: false, tfWd: v })) });
+    const g = negativeFloatGroups(fake([-1, -5, -6, -20, -21, -40, 0, 3, -0.5]));
+    ok(g.total === 7 && g.groups.map(x => x.n).join() === '3,2,2' && g.worst === -40 && g.groups[2].rows[0].tfWd === -40 && NEG_GROUPS.length === 3, 'negative float groups: −1…−5, −6…−20, < −20 (boundaries −5/−6 and −20/−21), worst first');
+    ok(negativeFloatGroups({ cpm: null, acts: [] }).total === 0 && negativeFloatGroups(fake([2, 0])).total === 0, 'no negative float: empty groups');
+    const p = mk([['S', 0, ''], ['A', 5, 'S'], ['B', 5, 'A', { cstr: { type: 'FNLT', day: 6 } }], ['C', 5, 'B'], ['Z', 0, 'C']]);
+    const s = rowsOf(p), cf = constraintFloat(s), r = cf.rows.find(x => x.id === 'B');
+    ok(cf.total === 1 && r && r.types === 'FNLT' && r.tfWd < 0 && r.relaxedWd >= 0 && r.gainWd === r.relaxedWd - r.tfWd && r.gainWd > 0 && !cf.capped, 'constraint analysis: FNLT on B gives TF ' + (r && r.tfWd) + ', relaxed ' + (r && r.relaxedWd));
+    ok(p.activities.find(a => a.id === 'B').cstr.type === 'FNLT', 'relaxing re-solves a copy; the project keeps its constraint');
+    const capped = constraintFloat(s, { cap: 0 });
+    ok(capped.capped && capped.rows[0].relaxedWd === null && capped.rows[0].tfWd === r.tfWd, 'over the cap the relaxed TF is not computed and the result says it was capped');
+    ok(constraintFloat(rowsOf(mk([['A', 2, ''], ['B', 2, 'A']]))).total === 0, 'no hard constraints: empty analysis');
+  }
+  // 9. float heat map colours
+  {
+    const r = floatGradientRule();
+    ok(r.kind === 'range' && r.field === 'tf' && r.bands.length === FLOAT_GRADIENT.length && legendOf(presetRule('float')).length === 7, 'float preset: 7 bands in the legend');
+    ok(colorOf(r, -3) === '#8E1B1B' && colorOf(r, 0) === '#D9482B' && colorOf(r, 4) === '#E8832B' && colorOf(r, 12) === '#8DB04A' && colorOf(r, 60) === '#3E7CB1', 'float preset: negative deep red, zero red, small amber, mid green-yellow, large blue');
+    const e = floatGradientRule({ edges: [3, 15] });
+    ok(e.bands.length === 5 && colorOf(e, 2) === colorOf(e, 3) && colorOf(e, 3) !== colorOf(e, 4) && legendOf(e)[2].label === 'TF ≤ 3 d', 'float preset: edges configure the bands');
+    const c = floatGradientRule({ bands: [{ max: 0, color: '#111111', label: 'neg' }, { max: null, color: '#eeeeee', label: 'ok' }] });
+    ok(colorOf(c, -1) === '#111111' && colorOf(c, 9999) === '#eeeeee' && colorOf(JSON.parse(JSON.stringify(r)), 60) === '#3E7CB1', 'float preset: custom bands, and Infinity survives a JSON round trip');
+    ok(ruleFor({ colorPreset: 'none', colorRules: floatGradientRule() }).bands.length === 7 && presetRule('criticality').bands.length === 4, 'a saved float rule is used by ruleFor; criticality is unchanged');
+  }
+}
+
+if (sec('WP1 quality screens: drill WBS and sort, scorecard groups, float panels, metric standards', 'dcma', 'metrics', 'scorecard')) {
+  const many = mk(Array.from({ length: 3 }, (_, i) => ['M' + i, 2, '', { wbs: 'W / ' + i }]));
+  const q = render('quality', ctxOf('quality', many, { an: { quality: { openRow: 1 } } }));
+  ok(['id', 'name', 'wbs', 'cal', 'ef', 'lf', 'value'].every(k => q.includes('data-testid="dcma-drill-sort-' + k + '"')) && /aria-sort="none"/.test(q), 'Quality drill-down: every column header is a sort button');
+  ok(/>WBS</.test(q.slice(q.indexOf('data-testid="dcma-drill-head"'))) && q.includes('>W / 0<'), 'Quality drill-down: WBS column header and values');
+  const rp = buildConstruction(), rq = render('quality', ctxOf('quality', rp));
+  ok(rq.includes('data-testid="guard-long-lags"') && rq.includes('Long lags') && rq.includes('data-testid="negfloat-panel"') && rq.includes('data-testid="constraint-float-panel"'), 'Quality: long-lag card, negative-float panel and constraint panel render');
+  const cp = mk([['S', 0, ''], ['A', 5, 'S'], ['B', 5, 'A', { cstr: { type: 'FNLT', day: 6 } }], ['C', 5, 'B'], ['Z', 0, 'C']]);
+  const cq = render('quality', ctxOf('quality', cp));
+  ok(cq.includes('data-testid="negfloat-group-g1"') && cq.includes('data-testid="constraint-float-row"') && !cq.includes('data-testid="negfloat-none"'), 'Quality: a constrained project shows its negative-float group and the constraint row');
+  ok(render('quality', ctxOf('quality', mk([['A', 2, ''], ['B', 2, 'A']]))).includes('data-testid="negfloat-none"'), 'Quality: no negative float says so');
+  const sc = render('scorecard', ctxOf('scorecard', buildConstruction()));
+  ok(sc.includes('data-testid="scorecard-group-Logic"') && sc.includes('data-testid="scorecard-group-score-Logic"') && sc.includes('data-testid="scorecard-prd-legend"') && /Dates = Constraints, Float/.test(sc), 'Scorecard: cards grouped by category with sub-scores and the PRD legend');
+  ok(sc.includes('data-testid="scorecard-trend"') && sc.includes('data-testid="scorecard-trend-none"') && sc.includes('P6 export'), 'Scorecard: trend area (needs two saved versions) and the P6 export fact');
+  {
+    const t1 = buildConstruction(), t2 = buildConstruction(); t2.activities[4].preds = [];
+    M.primeRevisions(t2, [{ key: 'a', label: 'Update 1', project: t1, startDate: '2024-07-15' }, { key: 'b', label: 'Update 2', project: t2, startDate: '2024-07-15' }]);
+    const tq = render('scorecard', ctxOf('scorecard', t2));
+    ok(tq.includes('data-testid="scorecard-trend-line"') && !tq.includes('scorecard-trend-none') && /2<!-- -->? saved versions|2 saved versions/.test(tq) && tq.includes('<polyline'), 'Scorecard: two saved versions draw the score trend line');
+  }
+  const mt = render('metrics', ctxOf('metrics', buildConstruction(), { an: { quality: { scheme: presetScheme('DOE') } } }));
+  ok(mt.includes('data-testid="metric-preset-note"') && mt.includes('starter — verify against contract') && mt.includes('data-testid="metric-std"') && mt.includes('data-testid="metric-preset-NASA"'), 'Metrics: starter preset note, standard chip and the NASA / DOE presets');
+}
+
 if (sec('engine invariants', 'guards', 'metrics', 'scorecard', 'cleanse')) {
   const opt = E.createOptimizer(E.buildJ30(), { objective: 'time', seed: 12, iters: 20000 });
   while (opt.iter < opt.total) opt.step();
@@ -736,7 +898,7 @@ if (sec('engine invariants', 'guards', 'metrics', 'scorecard', 'cleanse')) {
   const jp = E.buildFromSMText(sm, 'j12051_2.sm');
   const res = E.airl(jp, bo.order);
   ok(res.ok && res.makespan === 227 && E.auditSchedule(jp, res).ok, 'j12051_2 stored order still replays at 227 d');
-  let diff = null; try { diff = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', 'src/engine/engine.js'], { cwd: join(here, '..'), encoding: 'utf8' }).trim(); } catch { diff = null; }
+  const diff = engineDiffOutsideFloatFix(); // HEAD vs working tree, apart from the sanctioned float-in-working-days lines (scripts/engineGuard.mjs)
   ok(diff === '' || diff === null, 'src/engine/engine.js has no uncommitted edits' + (diff === null ? ' (git not available, skipped)' : ''));
 }
 

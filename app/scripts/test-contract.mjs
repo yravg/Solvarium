@@ -88,6 +88,7 @@ console.log('time-bar status');
   const rows = EOT.eotRows(register());
   ok(rows.find(r => r[3] === 'EV-02')[7] === 'time-barred' && rows.find(r => r[3] === 'EV-01')[7] === 'in time', 'register-wide notice period (20 wd) sets the time-bar column of the export');
   ok(rows.find(r => r[3] === 'EV-03')[5] === 'pending', 'unawarded claim exports as pending');
+  ok(rows[0].at(-1) === 'Method' && rows.slice(1).every(r => r.at(-1) === EOT.MIP_EOT) && EOT.MIP_EOT === 'MIP 3.7', 'every EoT register output row carries its method tag (MIP 3.7, the windowed EoT pack)');
 }
 
 console.log('read-only guarantee');

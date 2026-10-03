@@ -1,7 +1,7 @@
 // test:tia — time impact analysis with fragnets (F16, MIP 3.6/3.7; Hub T-34-11): the source update never
 // changes, two events on different dates give two windows in date order with a running total, an event
 // before every update is refused, and the same run twice gives the same dates. Engine source untouched.
-import { execFileSync } from 'node:child_process';
+import { engineDiffOutsideFloatFix } from './engineGuard.mjs';
 import { ok, done, riverside, rev, edit } from './forensics-fixture.mjs';
 import { prep, finishIso, wdDiff, dataDateIso, daysBetweenIso } from '../src/analysis/forensics/rev.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
@@ -64,8 +64,7 @@ ok(JSON.stringify(TIA.tiaRows(again)) === JSON.stringify(table), 'the same analy
   const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/forensics/Tia.jsx', import.meta.url), 'utf8');
   ok(/list="tia-acts"/.test(src) && /<datalist id="tia-acts">/.test(src) && /resolveId\(e\.target\.value, endpoints\)/.test(src), 'fragnet links and tie-ins use the # activity picker over the fragnet and the update');
 }
-let diff = '';
-try { diff = execFileSync('git', ['status', '--porcelain', '--', 'src/engine/engine.js'], { encoding: 'utf8' }).trim(); } catch { diff = '(git unavailable)'; }
-ok(diff === '', 'src/engine/engine.js has no changes' + (diff ? ': ' + diff : ''));
+const diff = engineDiffOutsideFloatFix(); // git diff HEAD on engine.js, apart from the sanctioned float lines (scripts/engineGuard.mjs)
+ok(diff === '', 'src/engine/engine.js has no changes' + (diff ? ': ' + diff.slice(0, 200) : ''));
 
 done('test:tia');

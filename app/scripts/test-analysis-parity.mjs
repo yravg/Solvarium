@@ -17,7 +17,10 @@ import { P6_DIR } from './fixtures.mjs';
 import { writeXER } from '../src/io/xer.js';
 import { p6xmlToProject, p6xmlToTables } from '../src/io/p6xml.js';
 import { writeP6XML } from '../src/io/p6xmlWrite.js';
-import { mspxmlToProject, isMSPXML } from '../src/io/mspxml.js';
+import { mspxmlToProject, isMSPXML, writeMSPXML } from '../src/io/mspxml.js';
+import { readSchedule } from '../src/io/readSchedule.js';
+import { guardUpload } from '../src/io/uploadGuard.js';
+import { mkXer, DAY24 as WP2_DAY24, DAY5 as WP2_DAY5 } from './wp2-fixtures.mjs';
 import { precheck, xmlProblem, noActivities } from '../src/io/importCheck.js';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
@@ -148,6 +151,64 @@ async function xmlSection() {
     ok(/^<\?xml/.test(xml) && !/<\/?undefined/.test(xml) && p6xmlToTables(writeP6XML(back)).px.tables.TASK.rows.length === 4, 'P6 XML writer: well-formed, and writing a read-back file again is stable');
   }
 
+  // ---- WP2: .p6xml opens, and Microsoft Project XML can be written (inverse of mspxmlToTables)
+  {
+    const enc2 = (t) => new TextEncoder().encode(t);
+    const buf = enc2(p6xml()).buffer;
+    const rs = readSchedule(buf, 'plan.p6xml');
+    ok(rs.kind === 'P6XML' && rs.project.activities.length === 4, 'WP2: a .p6xml file opens as P6 XML (' + rs.project.activities.length + ' activities)');
+    ok(precheck(enc2(p6xml()), 'plan.p6xml') === null && guardUpload(enc2(p6xml()), 'plan.p6xml') === null, 'WP2: import check and upload guard accept .p6xml');
+    ok(/cannot open \.p6xml/.test(guardUpload(enc2('ERMHDR\t19.12'), 'plan.p6xml') || '') === false && !!guardUpload(enc2('ERMHDR\t19.12'), 'plan.p6xml'), 'WP2: a .p6xml that is not XML is refused by signature');
+    const hsrc = readFileSync(new URL('../src/views/Header.jsx', import.meta.url), 'utf8'), psrc = readFileSync(new URL('../src/projects/ProjectsTab.jsx', import.meta.url), 'utf8');
+    ok(/accept="[^"]*\.p6xml[^"]*"[^>]*data-testid="import-input"/.test(hsrc) && /accept="[^"]*\.p6xml[^"]*" onChange=\{pv\.onProjFile\}/.test(psrc), 'WP2: both file pickers (Header, Projects) list .p6xml');
+
+    const sameSchedule = (a, b, label) => {
+      const A = Object.fromEntries(a.activities.map(x => [x.id, x])), B = Object.fromEntries(b.activities.map(x => [x.id, x]));
+      const bad = [];
+      if (Object.keys(A).join() !== Object.keys(B).join()) bad.push('ids');
+      for (const id of Object.keys(A)) {
+        const x = A[id], y = B[id]; if (!y) continue;
+        const hrs = (p, act) => (p.calendars[act.cal] || p.calendars[p.defaultCal]).hoursPerDay;
+        for (const k of ['dur', 'status', 'actStart', 'actFinish', 'remain', 'wbs']) if (String(x[k] ?? '') !== String(y[k] ?? '')) bad.push(id + '.' + k + ' ' + x[k] + '→' + y[k]);
+        if (hrs(a, x) !== hrs(b, y)) bad.push(id + ' calendar hours');
+        if (JSON.stringify((x.preds || []).map(p => [p.id, p.type, p.lag]).sort()) !== JSON.stringify((y.preds || []).map(p => [p.id, p.type, p.lag]).sort())) bad.push(id + '.preds');
+        if (String(x.cstr && x.cstr.type + x.cstr.day) !== String(y.cstr && y.cstr.type + y.cstr.day)) bad.push(id + '.cstr');
+      }
+      ok(!bad.length, label + (bad.length ? ' · ' + bad.slice(0, 4).join('; ') : ''));
+    };
+    // a progressed project: complete, in progress, constraint, lag, a 24 h calendar, a holiday
+    const holiday = WP2_DAY5.replace('(0||Exceptions()())', '(0||Exceptions()((0||0(d|45672)())))');
+    const px = parseXER(mkXer({ calendars: [{ id: 1, name: 'Std', hpd: 8, data: holiday }, { id: 2, name: 'Round the clock', hpd: 24, data: WP2_DAY24 }], dd: undefined,
+      projects: [{ id: 1, name: 'MSPRT', dd: '2025-01-13 08:00', tasks: [
+        { id: 101, code: 'A', h: 24, rh: 0, status: 'TK_Complete', as: '2025-01-06 08:00', ae: '2025-01-08 16:00', tgtS: '2025-01-06 08:00', tgtE: '2025-01-08 16:00', es: '2025-01-06 08:00', ef: '2025-01-08 16:00' },
+        { id: 102, code: 'B', h: 40, rh: 16, status: 'TK_Active', as: '2025-01-09 08:00', es: '2025-01-09 08:00', ef: '2025-01-14 16:00' },
+        { id: 103, code: 'C', h: 16, cstr: 'CS_MSOA', cstrDate: '2025-01-20 08:00' }, { id: 104, code: 'N', h: 48, cal: 2 }, { id: 105, code: 'M', h: 0, type: 'TT_FinMile' }] }],
+      links: [[102, 101], [103, 102, 'FS', 8], [104, 102, 'SS', 16], [105, 103], [105, 104]] }));
+    const rep = {};
+    const msp = writeMSPXML(px, { report: rep });
+    ok(isMSPXML(msp.slice(0, 400)) && xmlProblem(msp) === null && msp.startsWith('<?xml'), 'WP2: writeMSPXML gives well-formed MS Project XML (SaveVersion 14)');
+    const back = mspxmlToProject(msp), orig = xerToProject(px);
+    sameSchedule(orig.project, back.project, 'WP2: MSP XML round trip keeps ids, durations (24 h calendar included), status, actuals, links, lags and constraints');
+    const cw = (p, id) => { const c = p.calendars[p.activities.find(a => a.id === id).cal || p.defaultCal]; return [...c.isWork].slice(0, 60).join(''); };
+    ok(cw(orig.project, 'A') === cw(back.project, 'A') && cw(orig.project, 'N') === cw(back.project, 'N') && orig.project.calendars[orig.project.defaultCal].exceptions.length === 1 && back.project.calendars[back.project.defaultCal].exceptions.length === 1, 'WP2: MSP XML round trip keeps each calendar\'s working days and the holiday');
+    ok(E.solveCPM(orig.project).makespan === E.solveCPM(back.project).makespan, 'WP2: the MSP-written project solves to the same finish (' + E.solveCPM(back.project).makespan + ')');
+    ok(back.project.dataDate === orig.project.dataDate && back.meta.day0 === orig.meta.day0, 'WP2: data date and day 0 carried (status date)');
+    // MSP XML written from the built-in construction project, with WBS summaries
+    const cons = E.buildConstruction(), ccpm = E.solveCPM(cons), cpx = parseXER(projectToXER(cons, ccpm, { cpm: ccpm, start: '2024-07-15' }));
+    const cm = mspxmlToProject(writeMSPXML(cpx)), co = xerToProject(cpx);
+    sameSchedule(co.project, cm.project, 'WP2: construction project (' + co.project.activities.length + ' activities, WBS tree, resources) round-trips through MSP XML');
+    ok(co.project.resources.length === cm.project.resources.length && co.project.activities.every(a => JSON.stringify(a.req) === JSON.stringify(cm.project.activities.find(b => b.id === a.id).req)), 'WP2: resources and assignments carried through MSP XML');
+    // what MSP cannot hold is named
+    const lo = parseXER(mkXer({ projects: [{ id: 1, name: 'W', tasks: [{ id: 101, code: 'A', h: 8, cstr: 'CS_MSO', cstrDate: '2025-01-06 08:00' }, { id: 102, code: 'L', h: 8, type: 'TT_LOE' }, { id: 103, code: 'B', h: 8 }] }, { id: 2, name: 'EXT', flag: 'N', tasks: [{ id: 201, code: 'X', h: 8 }] }], links: [[103, 201, 'FS', 0, 1, 2]] }));
+    const r2 = {}; writeMSPXML(lo, { report: r2 });
+    ok(JSON.stringify(r2.warnings.map(w => [w.code, w.ids.join()]).sort()) === JSON.stringify([['msp-constraint', 'A'], ['msp-ext-links', 'B'], ['msp-loe', 'L']]), 'WP2: LOE, Start On and inter-project links are listed as warnings with their activity IDs');
+    ok(!/<Task>(?:(?!<\/Task>).)*<UID>4001<\/UID>(?:(?!<\/Task>).)*<Summary>1/.test(msp) && (msp.match(/<Summary>1<\/Summary>/g) || []).length === 1, 'WP2: only the project summary task is a summary when the file has no WBS nodes below the project');
+    // the same XML, read as the dialog does
+    const { roundTripCheck } = await import('../src/io/xerExport.js');
+    ok(roundTripCheck(orig.project, msp).state !== 'unreadable', 'WP2: the export round-trip check can read MSP XML back');
+    const dlg = readFileSync(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8'), io = readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8');
+    ok(/<option value="msp">\{tr\('export\.format_msp'\)\}<\/option>/.test(dlg) && /fmt === 'msp' \? exportVersionMSP/.test(io), 'WP2: Export to P6 dialog offers MS Project XML and the app routes it to exportVersionMSP');
+  }
   const xmls = existsSync(P6_DIR) ? readdirSync(P6_DIR).filter(f => /\.xml$/i.test(f)).sort() : [];
   if (!xmls.length) console.log('  · no .xml under AIRL_P6_DIR, fixture scan skipped');
   xmls.forEach((f, idx) => {
@@ -391,6 +452,32 @@ const withDates = (spec, net, res, tweak = {}) => ({
   const ad = analysisDates({ source: { xer: good }, project: null });
   ok(ad.source === 'xer' && ad.rows.length === 5 && ad.byCode.get('B').TFh === 0 && ad.parity.state === 'passed', 'analysisDates on an XER source: rows, float in hours, parity');
   ok(analysisDates({ isDemo: true }).source === 'demo', 'analysisDates on the demo');
+}
+
+console.log('P6 parity preconditions: levelling and in-progress activities (WP2)');
+{
+  // levelling: a not-started activity whose remaining early start differs from its early start was moved by resource levelling
+  const lev = runParity(xer(withDates(base, n0, r0, { C: { restart_date: '2024-10-17 08:00', reend_date: '2024-10-17 12:00' } })));
+  const levItem = lev.pre.items.find(i => i.key === 'level');
+  ok(lev.state === 'rejected' && !levItem.ok && /levelling applied to 1 not-started activity \(C\)/.test(levItem.note) && /^Unlevelled dates compared: levelling applied/.test(lev.reason), 'levelled in P6 (remaining early start differs from early start): rejected as levelled, not scored');
+  ok(lev.pre.items.find(i => i.key === 'level').note !== 'no levelling in file' && lev.mismatches === null, 'a rejected levelled file reports no mismatch count');
+  const unlev = runParity(xer(withDates(base, n0, r0)));
+  ok(unlev.state === 'passed' && unlev.pre.items.find(i => i.key === 'level').ok && unlev.pre.items.find(i => i.key === 'level').note === 'no levelling in file', 'an unlevelled file keeps the "no levelling in file" note and passes');
+  // in-progress activities: remaining early finish, late finish and float are compared (early start = actual start is an input)
+  const act = { tasks: [{ code: 'S', h: 0, type: 'TT_Mile' }, { code: 'A', h: 24, status: 'TK_Active', rh: 12, p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 12 } }, { code: 'B', h: 16 }, { code: 'D', h: 0, type: 'TT_FinMile' }],
+    links: [['S', 'A'], ['A', 'B'], ['B', 'D']] };
+  const nA = networkFromXer(xer(act)), rA = solveTimeCpm(nA);
+  const aTw = { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 12 }; // withDates replaces a task's p6 block: the actuals ride in the tweak
+  const pA = runParity(xer(withDates(act, nA, rA, { A: aTw })));
+  ok(pA.state === 'passed' && pA.cmp.activeActs === 1 && pA.cmp.activities === 4, 'in-progress activity scored: 1 active + 3 not started (incl. the start milestone) compared, 0 mismatches');
+  const iA = code(nA, 'A');
+  ok(pA.cmp.fields === 5 * 3 + 3, 'three not-started activities × 5 values + the active one × 3 (EF, LF, TF) = 18 fields compared');
+  const bad = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] - 60 * 60000) } })));
+  ok(bad.state === 'failed' && bad.cmp.mismatches.some(m => m.code === 'A' && m.field === 'EF'), 'an in-progress finish that differs from P6 by 1 h is a mismatch on EF');
+  const off = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_end_date: p6(rA.EF[iA] - 60 * 60000) } })), { scoreActive: false });
+  ok(off.state === 'passed' && off.cmp.activeActs === 0, 'scoreActive:false compares only the not-started activities (previous behaviour)');
+  const eStart = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_start_date: '2024-10-01 08:00', late_start_date: '2024-10-02 08:00' } })));
+  ok(eStart.state === 'passed', 'an in-progress early / late start is not compared (the actual start is an input)');
 }
 
 console.log('engine project source');

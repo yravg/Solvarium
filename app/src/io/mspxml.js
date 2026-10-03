@@ -8,7 +8,9 @@
 // start milestone when it has no predecessors, else a finish milestone; summary tasks become
 // WBS nodes; everything else is a task-dependent activity.
 import { xerToProject } from './xer.js';
-import { parseXML, kid, kidsOf, txt, findAll, xerDate, clndrData, tables } from './p6xml.js';
+import { parseXML, kid, kidsOf, txt, findAll, xerDate, clndrData, tables, hoursOfWeek } from './p6xml.js';
+import { calendarParts } from './p6xmlWrite.js';
+import { projectSelection } from './schedOptions.js';
 
 export function isMSPXML(head) { return /<Project\b[^>]*schemas\.microsoft\.com\/project/.test(head); }
 
@@ -45,19 +47,19 @@ export function mspxmlToTables(text) {
       for (const d of txt(e, 'Type') && txt(e, 'Type') !== '1' ? ds.slice(0, 1) : ds) exc.push({ date: d, shifts: txt(e, 'DayWorking') === '1' ? shiftsOf(e) : [] });
     }
     for (let d = 1; d <= 7; d++) if (!week[d]) week[d] = d === 1 || d === 7 ? [] : [['08:00', '12:00'], ['13:00', '17:00']];
-    CAL.push({ clndr_id: uid, clndr_name: txt(c, 'Name') || 'Calendar ' + uid, clndr_type: txt(c, 'IsBaseCalendar') === '1' ? 'CA_Base' : 'CA_Rsrc', default_flag: uid === projCal ? 'Y' : 'N', day_hr_cnt: minPerDay / 60, clndr_data: clndrData(week, exc) });
+    CAL.push({ clndr_id: uid, clndr_name: txt(c, 'Name') || 'Calendar ' + uid, clndr_type: txt(c, 'IsBaseCalendar') === '1' ? 'CA_Base' : 'CA_Rsrc', default_flag: uid === projCal ? 'Y' : 'N', day_hr_cnt: Object.values(week).some(d => d.length) ? hoursOfWeek(week).hpd : minPerDay / 60, clndr_data: clndrData(week, exc) });
   }
   const pid = '1';
-  const PROJECT = [{ proj_id: pid, proj_short_name: txt(P, 'Name') || txt(P, 'Title') || 'MSP', clndr_id: projCal, plan_start_date: xerDate(txt(P, 'StartDate')), plan_end_date: xerDate(txt(P, 'FinishDate')), last_recalc_date: xerDate(txt(P, 'StatusDate') || txt(P, 'CurrentDate') || txt(P, 'StartDate')), export_flag: 'Y' }];
+  const PROJECT = [{ proj_id: pid, proj_short_name: txt(P, 'Name') || txt(P, 'Title') || 'MSP', clndr_id: projCal, plan_start_date: xerDate(txt(P, 'StartDate')), plan_end_date: '', scd_end_date: xerDate(txt(P, 'FinishDate')), last_recalc_date: xerDate(txt(P, 'StatusDate') || txt(P, 'CurrentDate') || txt(P, 'StartDate')), export_flag: 'Y' }];
   const SCHED = [{ proj_id: pid, sched_retained_logic: 'Y', sched_progress_override: 'N', sched_calendar_on_relationship_lag: 'rcal_Successor', sched_float_type: 'FT_FF', sched_open_critical_flag: 'N' }];
   const WBS = [{ wbs_id: 'W0', proj_id: pid, proj_node_flag: 'Y', wbs_short_name: PROJECT[0].proj_short_name, wbs_name: PROJECT[0].proj_short_name, parent_wbs_id: '' }];
   const TASK = [], PRED = [], TR = [], RSRC = [];
   const tasks = kidsOf(kid(P, 'Tasks'), 'Task').filter(t => txt(t, 'IsNull') !== '1');
   const parentAt = []; // outline level -> wbs id
-  let baseline = 0;
+  let baseline = 0, otherBaselines = 0;
   const leaf = new Set();
   for (const t of tasks) {
-    const lvl = +txt(t, 'OutlineLevel') || 1, uid = txt(t, 'UID');
+    const lvl = txt(t, 'OutlineLevel') === '' ? 1 : +txt(t, 'OutlineLevel'), uid = txt(t, 'UID'); // level 0 = the project summary task (a falsy 0 must not become 1)
     if (lvl === 0) continue; // project summary task
     const parent = parentAt[lvl - 1] || 'W0';
     if (txt(t, 'Summary') === '1') { WBS.push({ wbs_id: 'W' + uid, proj_id: pid, proj_node_flag: 'N', wbs_short_name: txt(t, 'WBS') || txt(t, 'OutlineNumber') || uid, wbs_name: txt(t, 'Name'), parent_wbs_id: parent }); parentAt[lvl] = 'W' + uid; parentAt.length = lvl + 1; continue; }
@@ -71,6 +73,7 @@ export function mspxmlToTables(text) {
     if (ct > 7) unmapped.add('constraint type ' + ct);
     const bl = kidsOf(t, 'Baseline').find(b => txt(b, 'Number') === '0');
     if (bl) baseline++;
+    if (kidsOf(t, 'Baseline').some(b => txt(b, 'Number') !== '0')) otherBaselines++;
     const cal = txt(t, 'CalendarUID');
     TASK.push({ task_id: uid, proj_id: pid, wbs_id: parent, clndr_id: cal && cal !== '-1' && cals[cal] ? cal : projCal, task_code: txt(t, 'WBS') || txt(t, 'ID') || uid, task_name: txt(t, 'Name'),
       task_type: mile ? (preds.length ? 'TT_FinMile' : 'TT_Mile') : 'TT_Task', status_code: aF || pct >= 100 ? 'TK_Complete' : aS || pct > 0 ? 'TK_Active' : 'TK_NotStart',
@@ -89,7 +92,7 @@ export function mspxmlToTables(text) {
   if (dropped) unmapped.add(dropped + ' link(s) to or from summary tasks');
   for (const r of kidsOf(kid(P, 'Resources'), 'Resource')) { if (!txt(r, 'Name')) continue; RSRC.push({ rsrc_id: txt(r, 'UID'), rsrc_short_name: txt(r, 'Initials') || txt(r, 'Name'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'Type') === '0' ? 'RT_Mat' : txt(r, 'Type') === '2' ? 'RT_Equip' : 'RT_Labor', def_qty_per_hr: txt(r, 'MaxUnits') || '1' }); }
   for (const a of kidsOf(kid(P, 'Assignments'), 'Assignment')) if (leaf.has(txt(a, 'TaskUID')) && RSRC.some(r => r.rsrc_id === txt(a, 'ResourceUID'))) TR.push({ taskrsrc_id: txt(a, 'UID'), task_id: txt(a, 'TaskUID'), proj_id: pid, rsrc_id: txt(a, 'ResourceUID'), target_qty_per_hr: txt(a, 'Units') || '1' });
-  if (baseline) unmapped.add('baseline dates kept as planned dates on ' + baseline + ' activities (not a separate baseline)');
+  if (otherBaselines) unmapped.add('baselines 1-10 on ' + otherBaselines + ' activities (only baseline 0 is read, as the baseline start / finish)');
   const px = { header: { raw: 'ERMHDR\tMSP XML\t\tProject\t\t\t\tMS Project XML\t', version: 'MSP XML ' + (txt(P, 'SaveVersion') || ''), date: '', kind: 'Project', user: '', db: '', dbName: '', product: 'MS Project XML', currency: txt(P, 'CurrencyCode') },
     tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED.filter(r => leaf.has(r.pred_task_id)), TASKRSRC: TR }) };
   return { px, unmapped: [...unmapped] };
@@ -97,9 +100,142 @@ export function mspxmlToTables(text) {
 
 export function mspxmlToProject(text, opts = {}) {
   const { px, unmapped } = mspxmlToTables(text);
-  const { project, meta } = xerToProject(px, opts);
+  const { project, meta } = xerToProject(px, { targetIsBaseline: true, ...opts }); // MSP baseline 0 rides in the planned dates; it is the baseline
   meta.source = 'MSP XML'; meta.unmapped = unmapped;
   for (const u of unmapped) meta.warnings.push('not mapped: ' + u);
   project.note = project.note.replace('Imported from XER', 'Imported from MS Project XML');
   return { project, meta, px };
+}
+
+// ------------------------------------------------------------ writer (inverse of mspxmlToTables)
+//
+//   writeMSPXML(px, { report })   px = { header, tables } (XER-shaped) -> MSPDI XML text (SaveVersion 14: Project 2010-2021)
+//
+// The subject project (export_flag Y, largest) becomes one MSP project: calendars with their weekly shifts and holiday /
+// working exceptions, a summary task per WBS node (OutlineLevel = depth) with the activities beneath, durations and remaining
+// durations in hours, status, actual dates and percent complete, links (FF 0 / FS 1 / SF 2 / SS 3, lag in tenths of a minute),
+// constraints, resources and assignments, and the planned (target) dates as baseline 0. mspxmlToTables(writeMSPXML(px)) gives
+// the schedule back: same activity IDs, WBS, durations, links, constraints, status and calendars.
+// Conventions, so the round trip is exact: a leaf task's <WBS> holds its P6 activity ID (the reader takes the activity ID from
+// it); a WBS summary's <WBS> holds the P6 WBS short name. MSP has no level-of-effort or WBS-summary activity type, no
+// secondary constraint and no external (inter-project) links: those are written as plain tasks / left out and named in
+// report.warnings ({ code, ids }). P6 'Start On' / 'Finish On' go out as Must Start On / Must Finish On.
+const X = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+const E = (n, v) => (v == null || v === '' ? '' : '<' + n + '>' + X(v) + '</' + n + '>');
+const mdate = (v) => { const m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/); return m ? m[1] + 'T' + m[2] + ':00' : (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v + 'T00:00:00' : ''); };
+const mdur = (h) => { const m = Math.max(0, Math.round((+h || 0) * 60)); return 'PT' + Math.floor(m / 60) + 'H' + (m % 60) + 'M0S'; };
+const MSP_LINK = { PR_FF: 0, PR_FS: 1, PR_SF: 2, PR_SS: 3 };
+const MSP_CSTR = { CS_ALAP: 1, CS_MANDSTART: 2, CS_MANDFIN: 3, CS_MSOA: 4, CS_MSOB: 5, CS_MEOA: 6, CS_MEOB: 7, CS_MSO: 2, CS_MEO: 3 };
+
+export function writeMSPXML(px, { report } = {}) {
+  const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
+  const warn = (code, ids) => { if (report && ids.length) (report.warnings || (report.warnings = [])).push({ code, ids }); };
+  const { proj } = projectSelection(px);
+  if (!proj) throw new Error('no PROJECT row to write');
+  const pid = proj.proj_id;
+  const tasks = T('TASK').filter(t => t.proj_id === pid).slice().sort((a, b) => (+a.task_id || 0) - (+b.task_id || 0));
+  const mine = new Set(tasks.map(t => t.task_id));
+  const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
+
+  // ---- calendars (those the project uses; one default when the file has none)
+  const calRows = T('CALENDAR');
+  const used = new Set(tasks.map(t => t.clndr_id).filter(Boolean)); if (proj.clndr_id) used.add(proj.clndr_id);
+  let cals = calRows.filter(c => used.has(c.clndr_id));
+  if (!cals.length) cals = [{ clndr_id: '1', clndr_name: 'Standard', day_hr_cnt: 8, clndr_data: '' }];
+  const calUid = new Set(cals.map(c => String(c.clndr_id)));
+  const defCal = String(calUid.has(String(proj.clndr_id)) ? proj.clndr_id : cals[0].clndr_id);
+  const hpdOf = (c) => num(c.day_hr_cnt) > 0 ? num(c.day_hr_cnt) : 8;
+  const defHpd = hpdOf(cals.find(c => String(c.clndr_id) === defCal) || cals[0]);
+  const tt = (a) => a.map(([s, f]) => '<WorkingTime><FromTime>' + s + ':00</FromTime><ToTime>' + f + ':00</ToTime></WorkingTime>').join('');
+  const calXml = cals.map(c => {
+    const parts = calendarParts(c);
+    const hpd = hpdOf(c), full = hpd >= 24;
+    const week = parts.hasDays ? parts.week : { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
+    if (!parts.hasDays) for (let d = 2; d <= 6; d++) week[d] = full ? [['00:00', '00:00']] : [['08:00', '12:00'], ['13:00', '17:00']];
+    const days = [1, 2, 3, 4, 5, 6, 7].map(d => '<WeekDay><DayType>' + d + '</DayType><DayWorking>' + (week[d].length ? 1 : 0) + '</DayWorking>' + (week[d].length ? '<WorkingTimes>' + tt(week[d]) + '</WorkingTimes>' : '') + '</WeekDay>').join('');
+    const exc = parts.holidays.map(h => '<Exception><EnteredByOccurrences>0</EnteredByOccurrences><TimePeriod><FromDate>' + h.date + 'T00:00:00</FromDate><ToDate>' + h.date + 'T23:59:00</ToDate></TimePeriod><Type>1</Type><DayWorking>' + (h.shifts.length ? 1 : 0) + '</DayWorking>' + (h.shifts.length ? '<WorkingTimes>' + tt(h.shifts) + '</WorkingTimes>' : '') + '</Exception>').join('');
+    return '<Calendar><UID>' + X(c.clndr_id) + '</UID><Name>' + X(c.clndr_name || 'Calendar ' + c.clndr_id) + '</Name><IsBaseCalendar>1</IsBaseCalendar><WeekDays>' + days + '</WeekDays>' + (exc ? '<Exceptions>' + exc + '</Exceptions>' : '') + '</Calendar>';
+  }).join('');
+
+  // ---- UIDs: leaf tasks keep their numeric task_id when it is usable; WBS nodes and the rest take free numbers above them
+  const uidOf = {}, taken = new Set([0]);
+  for (const t of tasks) { const n = /^\d+$/.test(String(t.task_id)) ? +t.task_id : 0; if (n > 0 && !taken.has(n)) { uidOf[t.task_id] = n; taken.add(n); } }
+  let nextUid = Math.max(0, ...taken) + 1; const freeUid = () => { while (taken.has(nextUid)) nextUid++; taken.add(nextUid); return nextUid; };
+  for (const t of tasks) if (uidOf[t.task_id] == null) uidOf[t.task_id] = freeUid();
+
+  // ---- WBS tree -> summary tasks (project node = the level-0 summary, dropped by the reader)
+  const wbs = T('PROJWBS').filter(w => w.proj_id === pid || !w.proj_id);
+  const root = wbs.find(w => w.proj_node_flag === 'Y') || null;
+  const kidsOfWbs = {}; for (const w of wbs) if (w !== root) (kidsOfWbs[w.parent_wbs_id || (root ? root.wbs_id : '')] || (kidsOfWbs[w.parent_wbs_id || (root ? root.wbs_id : '')] = [])).push(w);
+  for (const k of Object.values(kidsOfWbs)) k.sort((a, b) => num(a.seq_num) - num(b.seq_num));
+  const tasksBy = {}; const rootId = root ? root.wbs_id : '__root';
+  const known = new Set(wbs.map(w => w.wbs_id));
+  for (const t of tasks) (tasksBy[known.has(t.wbs_id) ? t.wbs_id : rootId] || (tasksBy[known.has(t.wbs_id) ? t.wbs_id : rootId] = [])).push(t);
+  const pred = {}; for (const r of T('TASKPRED')) if (mine.has(r.task_id) && mine.has(r.pred_task_id)) (pred[r.task_id] || (pred[r.task_id] = [])).push(r);
+  const extOnly = T('TASKPRED').filter(r => (mine.has(r.task_id) !== mine.has(r.pred_task_id)));
+  if (extOnly.length) { const code = new Map(tasks.map(t => [t.task_id, t.task_code])); warn('msp-ext-links', [...new Set(extOnly.map(r => code.get(r.task_id) || code.get(r.pred_task_id) || r.task_id))]); }
+  const loeIds = tasks.filter(t => t.task_type === 'TT_LOE' || t.task_type === 'TT_WBS').map(t => t.task_code); warn('msp-loe', loeIds);
+  const softCstr = tasks.filter(t => t.cstr_type === 'CS_MSO' || t.cstr_type === 'CS_MEO' || t.cstr_type2).map(t => t.task_code); warn('msp-constraint', softCstr);
+
+  // Lags: P6 holds hours on its lag calendar (predecessor / successor / 24 h / project default); MS Project (and this reader) count a
+  // link's lag on the successor's calendar. The same number of working days is written, in successor-calendar hours.
+  const hpdById = {}; for (const c of cals) hpdById[String(c.clndr_id)] = hpdOf(c);
+  const hpdFor = (id) => hpdById[String(id)] || defHpd;
+  const lagRule = (T('SCHEDOPTIONS').find(o => o.proj_id === pid) || T('SCHEDOPTIONS')[0] || {}).sched_calendar_on_relationship_lag || 'rcal_Successor';
+  const taskById = {}; for (const t of tasks) taskById[t.task_id] = t;
+  const lagHours = (r, succ) => {
+    const h = lagRule === 'rcal_Predecessor' ? hpdFor((taskById[r.pred_task_id] || {}).clndr_id) : lagRule === 'rcal_24hr' ? 24 : lagRule === 'rcal_Project' ? hpdFor(proj.clndr_id) : hpdFor(succ.clndr_id);
+    return num(r.lag_hr_cnt) / h * hpdFor(succ.clndr_id);
+  };
+  let seqId = 0;
+  const out = [];
+  const taskXml = (t, level, outline) => {
+    const mile = t.task_type === 'TT_Mile' || t.task_type === 'TT_FinMile';
+    const tgt = num(t.target_drtn_hr_cnt), rem = t.status_code === 'TK_Complete' ? 0 : (t.remain_drtn_hr_cnt === '' || t.remain_drtn_hr_cnt == null ? tgt : num(t.remain_drtn_hr_cnt));
+    let pct = t.phys_complete_pct !== '' && t.phys_complete_pct != null ? num(t.phys_complete_pct) : null;
+    if (t.status_code === 'TK_Complete') pct = 100;
+    else if (pct == null || (t.status_code === 'TK_Active' && pct === 0)) pct = t.status_code === 'TK_Active' && tgt > 0 ? Math.max(1, Math.round(100 * (1 - rem / tgt))) : 0;
+    if (t.status_code === 'TK_NotStart') pct = 0;
+    const es = t.early_start_date || t.restart_date || t.target_start_date, ef = t.early_end_date || t.reend_date || t.target_end_date;
+    const aS = t.act_start_date || (t.status_code !== 'TK_NotStart' ? proj.last_recalc_date : ''), aF = t.act_end_date || (t.status_code === 'TK_Complete' ? ef : '');
+    const cs = MSP_CSTR[t.cstr_type];
+    const links = (pred[t.task_id] || []).map(r => '<PredecessorLink><PredecessorUID>' + uidOf[r.pred_task_id] + '</PredecessorUID><Type>' + (MSP_LINK[r.pred_type] ?? 1) + '</Type><CrossProject>0</CrossProject><LinkLag>' + Math.round(lagHours(r, t) * 600) + '</LinkLag><LagFormat>5</LagFormat></PredecessorLink>').join('');
+    const bl = t.target_start_date || t.target_end_date ? '<Baseline><Number>0</Number>' + E('Start', mdate(t.target_start_date)) + E('Finish', mdate(t.target_end_date)) + '</Baseline>' : '';
+    return '<Task>' + E('UID', uidOf[t.task_id]) + E('ID', ++seqId) + E('Name', t.task_name || t.task_code) + '<Type>0</Type><IsNull>0</IsNull>' + E('WBS', t.task_code) + E('OutlineNumber', outline) + E('OutlineLevel', level)
+      + E('Start', mdate(es)) + E('Finish', mdate(ef)) + E('Duration', mdur(mile ? 0 : tgt)) + '<DurationFormat>7</DurationFormat><Milestone>' + (mile ? 1 : 0) + '</Milestone><Summary>0</Summary>'
+      + E('EarlyStart', mdate(t.early_start_date)) + E('EarlyFinish', mdate(t.early_end_date)) + E('LateStart', mdate(t.late_start_date)) + E('LateFinish', mdate(t.late_end_date))
+      + (t.total_float_hr_cnt !== '' && t.total_float_hr_cnt != null ? '<TotalSlack>' + Math.round(num(t.total_float_hr_cnt) * 600) + '</TotalSlack>' : '')
+      + '<PercentComplete>' + pct + '</PercentComplete>' + E('ActualStart', mdate(aS)) + E('ActualFinish', mdate(aF)) + E('RemainingDuration', mdur(mile ? 0 : rem))
+      + '<ConstraintType>' + (cs != null ? cs : 0) + '</ConstraintType>' + (calUid.has(String(t.clndr_id)) ? '<CalendarUID>' + X(t.clndr_id) + '</CalendarUID>' : '') + (cs != null && cs !== 1 ? E('ConstraintDate', mdate(t.cstr_date)) : '')
+      + '<PhysicalPercentComplete>' + pct + '</PhysicalPercentComplete>' + links + bl + '</Task>';
+  };
+  const emit = (w, level, outline) => { // summary task for the WBS node, its activities, then its child nodes
+    const isRoot = w === root || w === null;
+    const name = isRoot ? (proj.proj_short_name || 'Project') : w.wbs_name || w.wbs_short_name;
+    const uid = isRoot ? 0 : freeUid();
+    out.push('<Task>' + E('UID', uid) + E('ID', ++seqId) + E('Name', name) + '<Type>0</Type><IsNull>0</IsNull>' + (isRoot ? '' : E('WBS', w.wbs_short_name || w.wbs_name)) + E('OutlineNumber', outline || '0') + E('OutlineLevel', level) + '<Milestone>0</Milestone><Summary>1</Summary></Task>');
+    let n = 0;
+    for (const t of tasksBy[isRoot ? rootId : w.wbs_id] || []) out.push(taskXml(t, level + 1, (outline ? outline + '.' : '') + (++n)));
+    for (const c of kidsOfWbs[isRoot ? rootId : w.wbs_id] || []) emit(c, level + 1, (outline ? outline + '.' : '') + (++n));
+  };
+  emit(root, 0, '');
+  // activities in a WBS node the tree does not reach (orphaned parents) are appended under the project node
+  const reached = new Set(); { const walk = (id) => { reached.add(id); for (const c of kidsOfWbs[id] || []) walk(c.wbs_id); }; walk(rootId); }
+  const orphans = tasks.filter(t => !reached.has(known.has(t.wbs_id) ? t.wbs_id : rootId));
+  let on = 0; for (const t of orphans) out.push(taskXml(t, 1, 'x' + (++on)));
+
+  // ---- resources and assignments
+  const asg = T('TASKRSRC').filter(x => mine.has(x.task_id) && x.rsrc_id);
+  const rids = [...new Set(asg.map(x => x.rsrc_id))];
+  const rsrc = T('RSRC').filter(r => rids.includes(r.rsrc_id));
+  const resXml = rsrc.map((r, i) => '<Resource>' + E('UID', r.rsrc_id) + E('ID', i + 1) + E('Name', r.rsrc_name || r.rsrc_short_name) + '<Type>' + (r.rsrc_type === 'RT_Mat' ? 0 : 1) + '</Type>' + E('Initials', r.rsrc_short_name) + E('MaxUnits', r.def_qty_per_hr || 1) + '</Resource>').join('');
+  const known2 = new Set(rsrc.map(r => r.rsrc_id));
+  const asgXml = asg.filter(x => known2.has(x.rsrc_id)).map((x, i) => '<Assignment>' + E('UID', x.taskrsrc_id || i + 1) + E('TaskUID', uidOf[x.task_id]) + E('ResourceUID', x.rsrc_id) + E('Units', x.target_qty_per_hr || 1) + '</Assignment>').join('');
+
+  const cur = (px.header && px.header.currency) || '';
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Project xmlns="http://schemas.microsoft.com/project"><SaveVersion>14</SaveVersion>'
+    + E('Name', proj.proj_short_name || 'Project') + E('Title', proj.proj_short_name || 'Project') + '<ScheduleFromStart>1</ScheduleFromStart>' + E('StartDate', mdate(proj.plan_start_date)) + E('FinishDate', mdate(proj.scd_end_date || proj.plan_end_date))
+    + (/^[A-Z]{3}$/.test(cur) ? E('CurrencyCode', cur) : '') + E('CalendarUID', defCal) + '<DefaultStartTime>08:00:00</DefaultStartTime><DefaultFinishTime>17:00:00</DefaultFinishTime><MinutesPerDay>' + Math.round(defHpd * 60) + '</MinutesPerDay><MinutesPerWeek>' + Math.round(defHpd * 60 * 5) + '</MinutesPerWeek><DaysPerMonth>20</DaysPerMonth>'
+    + E('StatusDate', mdate(proj.last_recalc_date)) + E('CurrentDate', mdate(proj.last_recalc_date));
+  return head + '<Calendars>' + calXml + '</Calendars><Tasks>' + out.join('') + '</Tasks>' + (resXml ? '<Resources>' + resXml + '</Resources>' : '') + (asgXml ? '<Assignments>' + asgXml + '</Assignments>' : '') + '</Project>';
 }

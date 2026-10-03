@@ -79,10 +79,7 @@ export function costTornado(r, top = 6) {
 // det. TF = smallest deterministic float on the path in working days. Hidden critical = TF > 0 and index ≥ 5%.
 // hiddenAt: share of iterations from which a path with positive float is flagged hidden critical (default 10%).
 export function pathTable(r, top = 4, hiddenAt = 0.1) {
-  const tfWd = id => {
-    const es = r.det.ES[id], tf = r.det.TF[id] || 0;
-    return wdAt(r, es + tf) - wdAt(r, es);
-  };
+  const tfWd = id => r.det.TF[id] || 0; // the CPM's TF is working days of the activity's own calendar
   const rows = r.paths.map((p, i) => {
     const first = p.acts[0], last = p.acts[p.acts.length - 1];
     const tf = Math.min(...p.acts.map(tfWd));
@@ -99,14 +96,15 @@ export function pathTable(r, top = 4, hiddenAt = 0.1) {
 // Near-critical activities: criticality index between 10% and 90% with positive deterministic float.
 export function nearCritical(r, top = 8, min = 0.1) {
   return Object.entries(r.crit).filter(([id, ci]) => ci >= min && (r.det.TF[id] || 0) > 0)
-    .map(([id, ci]) => ({ id, name: r.names[id], ci, tf: wdAt(r, r.det.ES[id] + r.det.TF[id]) - wdAt(r, r.det.ES[id]) }))
+    .map(([id, ci]) => ({ id, name: r.names[id], ci, tf: r.det.TF[id] }))
     .sort((a, b) => b.ci - a.ci).slice(0, top);
 }
 
 // Merge-bias points: merge nodes whose P80 start is later than their deterministic start (working days).
 export function mergeBias(r, top = 5, minGap = 1) {
   return r.merges.map(m => {
-    const p80 = pct(Array.from(m.es).sort((a, b) => a - b), 0.8), det = r.det.ES[m.id];
+    // m.p80 is exact; m.es is thinned to 5,000 quantile points past 5,000 iterations, so its own P80 is only the fallback for an older result
+    const p80 = m.p80 != null && !Number.isNaN(m.p80) ? m.p80 : pct(Array.from(m.es).sort((a, b) => a - b), 0.8), det = r.det.ES[m.id];
     return { id: m.id, name: r.names[m.id], det, p80, gap: wdAt(r, p80) - wdAt(r, det) };
   }).filter(x => x.gap >= Math.max(1, minGap)).sort((a, b) => b.gap - a.gap).slice(0, top);
 }
@@ -120,21 +118,44 @@ export function convergence(r) {
   return { delta, converged: delta <= 0.5, window: last.n - ref.n, points: c };
 }
 
-// Pre-run criticality heuristic per WBS chain (never called an index): 1 − min TF ÷ max TF.
+// Pre-run criticality heuristic per level-2 WBS chain (never called an index, never from iterations). Score =
+// 0.6 × float margin (1 − smallest float in the chain ÷ largest such float) + 0.4 × share of the driving
+// (zero-float) path that runs through the chain. WBS levels are split on ' / '; a one-level WBS is its own chain.
+export const HEURISTIC_WEIGHTS = { float: 0.6, share: 0.4 };
+export const wbsLevel2 = w => { const p = String(w || '').split(' / ').map(x => x.trim()).filter(Boolean); return p.length ? p.slice(0, 2).join(' / ') : 'All activities'; };
 export function heuristic(project, cpm) {
   if (!project || !cpm || !cpm.TF) return [];
   const groups = new Map();
   for (const a of project.activities) {
     if (a.status === 'Complete' || a.kind === 'LOE') continue;
-    const k = a.wbs || 'All activities';
-    const g = groups.get(k) || { wbs: k, acts: [], minTF: Infinity };
+    const k = wbsLevel2(a.wbs);
+    const g = groups.get(k) || { wbs: k, acts: [], minTF: Infinity, driving: 0 };
     g.acts.push(a.id); g.minTF = Math.min(g.minTF, cpm.TF[a.id] ?? Infinity);
+    if ((cpm.TF[a.id] ?? Infinity) <= 0 && a.dur > 0) g.driving++;
     groups.set(k, g);
   }
-  const maxTF = Math.max(1, ...[...groups.values()].map(g => (isFinite(g.minTF) ? g.minTF : 0)));
-  return [...groups.values()].map(g => ({ ...g, score: isFinite(g.minTF) ? Math.max(0, 1 - g.minTF / maxTF) : 0 }))
-    .sort((a, b) => b.score - a.score);
+  const list = [...groups.values()];
+  const maxTF = Math.max(1, ...list.map(g => (isFinite(g.minTF) ? g.minTF : 0)));
+  const nDriving = list.reduce((n, g) => n + g.driving, 0);
+  return list.map(g => {
+    const floatScore = isFinite(g.minTF) ? Math.max(0, 1 - g.minTF / maxTF) : 0, share = nDriving ? g.driving / nDriving : 0;
+    return { ...g, floatScore, share, score: HEURISTIC_WEIGHTS.float * floatScore + HEURISTIC_WEIGHTS.share * share };
+  }).sort((a, b) => b.score - a.score);
 }
+
+// One colour scale for criticality: 0 % green → 100 % red through amber. Shared by the Gantt colour mode and the
+// Risk · Paths views so a percentage looks the same everywhere. t is clamped to 0..1.
+const CI_STOPS = [[47, 158, 91], [227, 178, 60], [217, 72, 43]];
+export const ciColor = t => {
+  const x = Math.min(1, Math.max(0, Number.isFinite(+t) ? +t : 0)) * 2, i = Math.min(1, Math.floor(x)), f = x - i;
+  return 'rgb(' + CI_STOPS[i].map((c, k) => Math.round(c + (CI_STOPS[i + 1][k] - c) * f)).join(',') + ')';
+};
+export const CI_GRADIENT = 'linear-gradient(90deg,' + ciColor(0) + ',' + ciColor(0.5) + ',' + ciColor(1) + ')';
+// Tornado bars: colour by magnitude relative to the largest bar of the chart (the same green → red scale).
+export const magnitudeColor = (v, max) => ciColor(max > 0 ? Math.abs(v) / max : 0);
+export const NEAR_CRITICAL_TOP = 20; // US-PP01: the near-critical table lists the top 20 by criticality index
+export const TOP_CHOICES = [10, 15, 20];
+export const topOf = n => (TOP_CHOICES.includes(+n) ? +n : TOP_CHOICES[0]);
 
 /**
  * Confidence results record (F48), one plain object per run that panels and exports read:

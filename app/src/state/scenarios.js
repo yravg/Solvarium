@@ -4,6 +4,7 @@ import { DS_LABEL, lsRead, lsWrite } from './shared.js';
 import { activeScheme } from '../analysis/quality/schemeStore.js';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
+import { logAudit } from '../projects/auditLog.js';
 
 export const scenarioActions = {
   // ---------- updates feed (append-only, newest first) ----------
@@ -19,10 +20,12 @@ export const scenarioActions = {
   // ---------- scenarios (PlanLab-style named forks) ----------
   // Stored per project + version. Calendars hold typed arrays, so they are
   // dropped and rebuilt on restore with the same wd5/all7 recipe accept uses.
+  // The retained Spider source (project.spiderSource, io/spider.js) is dropped too: it can be large, and a scenario is an edited copy
+  // that the Spider file no longer describes; the version it was forked from keeps the source.
   scenarioKey() { const t = this.agentProjectTag(); return 'airl.scenarios.v1:' + t.project + '|' + t.version + '|' + this.project.name; },
   saveScenarios() {
     lsWrite(this.scenarioKey(), (this.scenarios || []).slice(-10).map(s => ({
-      ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined },
+      ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined, spiderSource: undefined },
     })));
   },
   loadScenarios() { return lsRead(this.scenarioKey(), []); },
@@ -54,6 +57,8 @@ export const scenarioActions = {
   },
   attachProposalImpact(proposal) {
     if (!proposal || !this.project || !this.E) return proposal;
+    const spImpact = this.spiderProposalImpact ? this.spiderProposalImpact(proposal) : null; // a Spider project: before / after from the Spider engine (state/spider.js)
+    if (spImpact) return { ...proposal, impact: spImpact };
     const unit = this.unit();
     const impact = Agent.estimateProposalImpact(
       this.project, proposal, (proj) => this.E.solveCPM(proj), (res) => this.span(res),
@@ -66,7 +71,10 @@ export const scenarioActions = {
   restoreScenario(id) {
     const sc = (this.scenarios || []).find(s => s.id === id);
     if (!sc) return;
+    const prev = this.project;
     this.project = this.cloneProject(sc.project);
+    // a scenario keeps no Spider source once stored (saveScenarios drops it): the open project's source follows the scenario's edits instead
+    if (prev && prev.spiderSource && !this.project.spiderSource) this.project = this.spiderSyncEdit({ ...this.project, spiderSource: prev.spiderSource, spiderFp: prev.spiderFp, spiderFpR: prev.spiderFpR });
     if (!this.project.calendars) {
       const h = this.project.horizon, E = this.E;
       this.project.calendars = { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], sc.day0, h), all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], sc.day0, h) };
@@ -100,6 +108,14 @@ export const scenarioActions = {
     return activeScheme({ an: st.an, isDemo: st.datasetKey === 'construction' || !this.project, project: this.project,
       store: c && c.proj ? { openId: c.proj.id } : null, meta: { name: c && c.proj ? '' : st.datasetKey === 'custom' && c ? '⬆ ' + String(st.customName || 'imported').replace(/.[^.]*$/, '').slice(0, 12) + ' · ' + (st.customKind || 'SM') : DS_LABEL[st.datasetKey] || st.datasetKey } }); // = switchLabel, the Metrics view's attach key
   },
+  // Audit trail row for a DCMA run (projects/auditLog.js). Project / version are the open saved version when there is one. Never throws.
+  auditDcma(label, findings, c) {
+    try {
+      const pr = this._custom && this._custom.proj;
+      logAudit('dcma', { project: pr ? pr.code : (this.project && this.project.name) || null, version: pr ? pr.label : null, subject: 'DCMA 14-point',
+        result: c.fail ? 'fail' : c.warn ? 'warn' : 'pass', message: label + ' · ' + c.pass + ' pass · ' + c.warn + ' warn · ' + c.fail + ' fail', checks: findings.length });
+    } catch { /* the trail never blocks a run */ }
+  },
   runDcmaChecks() {
     if (!this.state.ready) return;
     const blocked = loopBlock(this.project);
@@ -109,10 +125,11 @@ export const scenarioActions = {
       return { blocked };
     }
     const scheme = this.activeScheme(), label = schemeLabel(scheme);
-    const findings = runHealth(this.project, this.baseline, scheme);
+    const findings = runHealth(this.project, this.cpmForView(), scheme); // the Spider CPM under the Spider profile
     const c = dcmaSummary(findings);
     this.setState({ dcma: findings, dcmaScheme: label, dcmaBlocked: false });
     this.pushUpdate('dcma', 'Health checks run · ' + label, `${c.pass} pass · ${c.warn} warn · ${c.fail} fail`);
+    this.auditDcma(label, findings, c);
     return { findings, c, label };
   },
 };

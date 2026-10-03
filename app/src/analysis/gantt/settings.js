@@ -10,13 +10,18 @@ export const ALIGN = ['none', 'day', 'week', 'month'];
 export const LABEL_FIELDS = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs'];
 export const LABEL_POS = ['beside', 'above', 'inside'];
 export const COLOR_FIELDS = ['none', 'tf', 'wbs', 'res', 'type', 'cal', 'pct'];
-export const COLOR_PRESETS = ['criticality', 'wbs', 'resource', 'none'];
+export const COLOR_PRESETS = ['criticality', 'float', 'wbs', 'resource', 'none'];
 export const STRUCTURES = ['wbs', 'code', 'obs'];
 export const OPEN_FILTERS = ['none', 'noPred', 'noSucc', 'danglingStart', 'danglingFinish'];
 export const PANELS = ['cost', 'scurve', 'eva', 'workload', 'trend'];
 export const HIST_MODES = ['units', 'hours'];
 export const HIST_BUCKETS = ['day', 'week', 'month'];
 export const PAGE_SIZES = ['none', 'A3', 'A1'];
+// the Spider float / drag / criticality columns of the activity table (analysis/gantt/spiderCols.js), hours or days, and the header-click sort
+export const SPIDER_COLS_ALL = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+export const FLOAT_UNITS = ['h', 'd'];
+export const DRAG_CALS = ['activity', 'project', '24h']; // the calendar the drag is counted in: the activity's own, the project (Main) one, a 24 h day
+export const SORT_KEYS = ['id', 'name', 'dur', 'sd', 'fd', 'tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
 
 export const DEFAULT_SETTINGS = Object.freeze({
   // links (SPG-13/14/15/16)
@@ -41,6 +46,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   pageSize: 'none', annotations: [],
   // table side: column widths, split position, collapsed nodes, which Gantt view (saved with the layout)
   colW: {}, tableW: null, collapsed: {}, view: 'act', wbs: null,
+  // Spider columns (F06): which of them show, the unit of every float / drag cell, and the table sort (a header click)
+  spiderCols: ['ff', 'drag', 'crit'], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
 });
 
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
@@ -85,6 +92,11 @@ export function normalizeSettings(s) {
   o.collapsed = mapOf(o.collapsed, x => (typeof x === 'boolean' ? x : undefined));
   o.tableW = o.tableW == null || o.tableW === '' ? null : num(o.tableW, 380, 760, null);
   o.view = oneOf(o.view, ['act', 'res', 'tl'], 'act');
+  o.spiderCols = (Array.isArray(o.spiderCols) ? o.spiderCols : D.spiderCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i);
+  o.floatUnit = oneOf(o.floatUnit, FLOAT_UNITS, D.floatUnit);
+  o.dragCal = oneOf(o.dragCal, DRAG_CALS, D.dragCal);
+  o.sortKey = SORT_KEYS.includes(o.sortKey) ? o.sortKey : null;
+  o.sortDir = oneOf(o.sortDir, ['asc', 'desc'], 'asc');
   o.wbs = o.wbs == null ? null : !!o.wbs;
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));

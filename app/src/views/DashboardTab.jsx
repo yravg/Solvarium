@@ -35,6 +35,7 @@ export default function DashboardTab({ v }) {
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flex: 'none' }}>
         <div style={{ fontSize: 17, fontWeight: 700, color: '#16261F' }}>{d.title}</div>
         <div style={dim}>{d.subtitle}</div>
+        {d.spiderLine ? <div style={dim} data-testid="dash-spider-line">{d.spiderLine}</div> : null}
         <div style={{ flex: 1 }} />
         <span className="tag" style={{ background: d.statusBg, color: d.statusColor, borderColor: 'transparent', fontWeight: 600 }}>{d.status}</span>
       </div>

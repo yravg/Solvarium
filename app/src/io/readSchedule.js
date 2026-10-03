@@ -35,7 +35,7 @@ export function readSchedule(buf, name = '', opts = {}) {
     kind = 'XER';
     xerText = decodeXERBytes(bytes);
     ({ project, meta } = xerToProject(xerText, {}));
-  } else if (head.startsWith('<') || ext === 'xml') {
+  } else if (head.startsWith('<') || ext === 'xml' || ext === 'p6xml') {
     // P6 XML or MS Project XML: mapped onto XER tables, so parity and write-back read it like an XER (F04)
     const text = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '');
     const bad = xmlProblem(text);

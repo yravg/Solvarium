@@ -31,11 +31,20 @@ export function freeFloats(project, cpm) {
   return ff;
 }
 
-/** Float in days for the chosen kind: tf = the CPM's own TF, ff = free float, tff = finish float (LF - EF). */
-export function floatOf(kind, id, cpm, ff) {
+/** Float in working days (of the activity's own calendar `cal`) for the chosen kind: tf = the CPM's own TF, ff = free
+ *  float, tff = finish float (late finish - early finish counted in working days; elapsed days when no calendar is given). */
+export function floatOf(kind, id, cpm, ff, cal) {
   if (kind === 'ff') return ff ? ff[id] : undefined;
-  if (kind === 'tff') return cpm.LF && cpm.EF && cpm.LF[id] !== undefined ? cpm.LF[id] - cpm.EF[id] : undefined;
+  if (kind === 'tff') return cpm.LF && cpm.EF && cpm.LF[id] !== undefined ? (cal ? wdBetween(cal, cpm.EF[id], cpm.LF[id]) : cpm.LF[id] - cpm.EF[id]) : undefined;
   return cpm.TF ? cpm.TF[id] : undefined;
+}
+
+/** A float of `fl` working days drawn as calendar time: the tail runs to the day the work would finish `fl` working days
+ *  later (right of F), or starts `|fl|` working days before the start (left of S, negative float). Equal to `fl` on a
+ *  calendar where every day works. → elapsed days, signed like fl. */
+export function floatSpan(cal, S, F, fl) {
+  if (!cal || !fl || !isFinite(fl)) return fl;
+  return fl > 0 ? E.advanceWork(cal, F, fl) - F : -(S - E.advanceWork(cal, S, fl));
 }
 
 /** Float tail: positive draws right of the bar, negative draws left in red. x/w in px. → { x, w, neg } | null */

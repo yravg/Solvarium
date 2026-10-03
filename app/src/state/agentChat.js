@@ -1,5 +1,5 @@
 // Agent chat: examples, send, analysis questions, proposals from analysis screens, accept/reject decisions and the Agent tab's values. Mixed into App (T-08-01).
-import { ANALYSIS_PRESETS, analysisLesson, answerAnalysis, compareEarlier, detectAnalysisIntent, earlierRuns, presetQuestion } from '../agent/analysisTools.js';
+import { ANALYSIS_PRESETS, analysisLesson, answerAnalysis, answerRisksWithModel, compareEarlier, detectAnalysisIntent, earlierRuns, presetQuestion, riskHistoryFrom } from '../agent/analysisTools.js';
 import * as Agent from '../agent/agent.js';
 import { DEMO_TAG } from '../analysis/reports/demoInputs.js';
 import { EVAL_CASES } from '../agent/evalset.js';
@@ -21,6 +21,7 @@ import { runPeriod } from '../analysis/forensics/monthly.js';
 import { scorecardModel } from '../views/analysis/quality/Scorecard.jsx';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { tr } from '../i18n/index.js';
+import { growCalendars } from './shared.js';
 import { ANALYSIS_TABS } from '../analysis/context.js';
 import { collectFindings } from '../analysis/reports/collect.js';
 import { readRegister } from '../analysis/forensics/eot.js';
@@ -110,7 +111,7 @@ export const agentChatActions = {
         try {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
-          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION, cpm: this.baseline });
+          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm() });
           const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }]).finally(() => this.refreshAiUsage());
           const modeTag = 'llm:' + prov.id + '/' + prov.model;
           if (out.toolArgs) {
@@ -188,7 +189,25 @@ export const agentChatActions = {
         else if (revs.length > 1) { try { env.monthly = runPeriod(revs); } catch (e) { env.monthly = { error: e.message }; } }
       }
     }
-    const a = answerAnalysis(msg, env);
+    let a;
+    if (key === 'risks' && !ctx.isDemo && p) {
+      // Identify risks: rule rows plus history (lessons, earlier register decisions) and, when a provider is ready,
+      // model suggestions. The model only proposes; nothing reaches the register until the planner accepts a row there.
+      const risk = this.state.an.risk || {};
+      env.lessons = this.lessons ? this.lessons.list() : [];
+      env.projectCode = this.agentProjectTag().project;
+      env.register = risk.register || [];
+      env.decided = risk.decided || [];
+      try {
+        const row = ctx.store && (ctx.store.rows || []).find(r => r.id === ctx.store.openId);
+        const cuts = row ? [...row.cutoffs].sort((x, y) => x.cutoff_date.localeCompare(y.cutoff_date)) : [];
+        env.riskHistory = ctx.store && ctx.store.api ? riskHistoryFrom(ctx.store.api, cuts.map(c => ({ id: c.id, label: c.label })), { skip: ctx.store.openCutoffId }) : [];
+      } catch { env.riskHistory = []; }
+      const ag = this.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
+      a = prov && providerReady(prov)
+        ? await answerRisksWithModel(msg, env, (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages).finally(() => this.refreshAiUsage()), prov.model)
+        : answerAnalysis(msg, env);
+    } else a = answerAnalysis(msg, env);
     if (!a) return null;
     const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join('');
     const R = a.record, tag = this.agentProjectTag();
@@ -260,9 +279,11 @@ export const agentChatActions = {
     // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
     const preChange = this.snapshotChangeBaseline(this.project, this.curSchedule());
     const E = this.E;
-    const before = this.span(this.curSchedule());
+    let before = this.span(this.curSchedule());
     const wasLeveled = !!(this.leveled && this.leveled.ok);
-    const unit = this.unit();
+    let unit = this.unit();
+    const spSv = this.agentSpider(); // a Spider project: the numbers are the Spider view's (working days, finish with the time), before and after
+    const spBefore = spSv ? this.spiderHeadline(spSv.sd.kind) : null;
     const edited = prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
     const loop = prop.fix || prop.kind === 'analysis' ? loopBlock(edited) : null;
     if (loop) {
@@ -271,14 +292,12 @@ export const agentChatActions = {
     }
     const totalDur = edited.activities.reduce((s, a) => s + a.dur, 0);
     const horizon = Math.max(this.project.horizon, Math.ceil(totalDur * 1.6) + 20);
-    const wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
     const day0 = this.project.calendars[this.project.defaultCal].day0;
-    // an imported schedule (XER, P6 / MS Project XML) runs on its own calendars: keep them, or every activity loses its calendar
-    // ponytail: imported calendars keep their import horizon; work past it clamps to the horizon (rebuild them if that bites)
-    const own = Object.keys(this.project.calendars || {}).some(k => k !== 'wd5' && k !== 'all7');
+    // every calendar the project has stays (an imported schedule runs on its own, holidays included); each is rebuilt from its own
+    // week and exception days when the horizon grows, and the built-in 5-day / 24/7 ones are added only when an added activity names them
     const proj = {
-      ...edited, horizon: own ? this.project.horizon : horizon,
-      calendars: own ? this.project.calendars : { wd5: E.makeCalendar('wd5', '5-day week', wk5, day0, horizon), all7: E.makeCalendar('all7', '24/7', wk7, day0, horizon) },
+      ...edited, horizon,
+      calendars: growCalendars(E, this.project.calendars, horizon, day0, edited.activities.some(a => a.cal === 'wd5' || a.cal === 'all7')),
     };
     const cpm = E.solveCPM(proj);
     if (!cpm.ok) {
@@ -288,12 +307,16 @@ export const agentChatActions = {
     }
     this.snapUndo('Accept');
     const auditChanges = diffProjects(this.project, proj);
-    this.project = proj; this.baseline = cpm;
+    const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
+    this.project = this.spiderSyncEdit(proj); this.baseline = cpm; // the Spider source follows the edit (io/spiderEdit.js)
     this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
     if (prop.structural) { this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST'; }
     this.stopLoop();
     let after, kind;
-    if (wasLeveled) {
+    if (wasLeveled && hadSpiderPlan && this.spiderOn()) {
+      this.spiderLevelRun({}, { silent: true }); // the Spider plan is levelled again on the edited project
+      after = this.span(this.leveled); kind = 'Spider RSC leveled';
+    } else if (wasLeveled) {
       const res = E.airl(proj, this.order);
       this.leveled = res; this.levelEvents = res.events;
       after = this.span(res); kind = 'AIRL leveled';
@@ -301,6 +324,11 @@ export const agentChatActions = {
       after = this.span(cpm); kind = 'CPM';
     }
     this.changeBaseline = preChange;
+    let finishText = null;
+    if (spBefore) { // the same view after the edit: the Spider CPM, or the Spider RSC plan levelled again
+      const spAfter = this.spiderHeadline(kind === 'Spider RSC leveled' ? 'rsc' : 'cpm');
+      if (spAfter && spAfter.kind === spBefore.kind) { before = spBefore.dur; after = spAfter.dur; unit = 'wd'; finishText = spAfter.finishText; }
+    }
     const scenarioName = prop.scenarioName || prop.structural?.scenarioName || 'Agent edits';
     const scId = 'sc' + Date.now() + Math.random().toString(36).slice(2, 6);
     const entry = {
@@ -330,12 +358,12 @@ export const agentChatActions = {
         dragLab: { ...s.dragLab, zeroed: null, results: {} },
       };
     });
-    const d = after - before;
+    const d = Math.round((after - before) * 10) / 10;
     this.toastUndo('Accepted · ' + before + ' → ' + after + ' ' + unit);
     // Scenario line only on the accept message (not duplicated on ProposalCard).
     this.agentPush({
       role: 'agent',
-      text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${this.fmtDate(this.curSchedule().makespan)}.`,
+      text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${finishText || this.fmtDate(this.curSchedule().makespan)}.`,
       chips: [], mode: 'rules', scenarioLine: scenarioName,
     });
     this.parityStale('agent proposal accepted');
