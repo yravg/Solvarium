@@ -45,9 +45,9 @@ try {
   ok(await pg.locator('[data-testid^="pw-cat-"]').count() === 10, 'ten category groups');
   const nEntries = await pg.locator('[data-testid^="pw-entry-"]').count();
   ok(nEntries >= 87, 'every catalog entry is listed (' + nEntries + ')');
-  ok(await pg.getAttribute('[data-testid="pw-entry-F28"]', 'aria-disabled') === 'true' && await pg.getAttribute('[data-testid="pw-entry-F28"]', 'data-state') === 'planned', 'an unbuilt screen is planned and greyed');
-  await pg.click('[data-testid="pw-entry-F28"]', { force: true });
-  ok(!(await win('F28').count()), 'a planned entry does not open');
+  ok(await pg.getAttribute('[data-testid="pw-entry-U09"]', 'aria-disabled') === 'true' && await pg.getAttribute('[data-testid="pw-entry-U09"]', 'data-state') === 'planned', 'an unbuilt screen is planned and greyed');
+  await pg.click('[data-testid="pw-entry-U09"]', { force: true });
+  ok(!(await win('U09').count()), 'a planned entry does not open');
   ok(/Calculation|day grid|Spider|P6/i.test(await pg.innerText('[data-testid="pw-stamp"]')), 'health strip carries the calculation stamp');
   await shot(pg, '01-project-window');
   await pg.click('[data-testid="pw-star-F02"]');

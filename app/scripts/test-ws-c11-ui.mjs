@@ -163,7 +163,7 @@ try {
     await pg.selectOption('[data-testid="f30-tokenrole"]', ''); await pg.selectOption('[data-testid="f30-org"]', 'other'); await pg.click('[data-testid="f30-try-send"]');
     eq(await rl(), ['404'], 'another organisation gets 404 (tenant isolation)');
     await pg.click('[data-testid="f30-tab-openapi"]');
-    eq(await n(pg, '[data-testid="f30-route-row"]'), 36, 'OpenAPI lists all 36 routes');
+    eq(await n(pg, '[data-testid="f30-route-row"]'), 40, 'OpenAPI lists all 40 routes');
     await pg.fill('[data-testid="f30-oa-search"]', 'scripts/run');
     ok((await n(pg, '[data-testid="f30-route-row"]')) >= 1 && (await n(pg, '[data-testid="f30-route-row"]')) < 36, 'the route search filters the listing');
     await pg.fill('[data-testid="f30-oa-search"]', '');
