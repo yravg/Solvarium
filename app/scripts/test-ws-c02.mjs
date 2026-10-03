@@ -5,6 +5,7 @@
 //
 // Usage: npm run test:ws-c02
 import * as E from '../src/engine/engine.js';
+import * as GB from '../src/workspace/logic/ganttBranch.js';
 import * as SP from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
@@ -577,6 +578,16 @@ t('F61 switch on the Riverside demo: branch taken, cancelled branch out of sched
   const ax = yes.project.activities.find(a => a.id === 'A7X');
   eq(ax.dur + ' ' + JSON.stringify(ax.req) + ' ' + ax.cx.dur, '0 {} 12', 'cancelled: zero duration, no demand (its 12 wd kept aside)');
   eq(yes.project.activities.find(a => a.id === 'A9').preds.map(p => p.id).join() + ' | ' + yes.project.activities.find(a => a.id === 'A9').predsOff.map(p => p.id + (p.cx ? '*' : '')).join(), 'A7 | A7X*', 'the join A9 keeps A7; the link from the cancelled A7X is kept, not scheduled');
+  { // SP-20-07: the Gantt keeps a dashed bar of the cancelled branch and says '31 scheduled · 1 cancelled'
+    const cc = E.solveCPM(yes.project), ax2 = yes.project.activities.find(a => a.id === 'A7X');
+    const cb = GB.cancelledBar(yes.project, ax2, cc.S.A7X, E), cal = yes.project.calendars.wd5;
+    ok(cb && cb.x0 === cc.S.A7X && E.wdBetween(cal, cb.x0, cb.x1) === 12, 'cancelled A7X: a bar of its own 12 wd from where the branch would start');
+    eq(GB.cancelledBar(yes.project, yes.project.activities.find(a => a.id === 'A7'), cc.S.A7, E), null, 'a scheduled activity has no cancelled bar');
+    eq(GB.cancelledBar(yes.project, ax2, undefined, E), null, 'not placed, no bar');
+    const nT = (k, v) => ({ 'ws.switch.counts': '{s} scheduled · {c} cancelled' })[k].replace('{s}', v.s).replace('{c}', v.c);
+    eq(GB.branchCaption(yes.project, nT), ' · ' + (yes.project.activities.length - 1) + ' scheduled · 1 cancelled', 'caption counts scheduled and cancelled');
+    eq(GB.branchCaption(p0, nT), '', 'no cancelled activity, no caption');
+  }
   const cy = E.solveCPM(yes.project);
   eq(cy.makespan, c0.makespan, 'Yes: the same finish as the demo (' + c0.makespan + ')');
   const no = R(SW.setSwitch(yes.project, 'SW1', { state: 'No' }));
@@ -680,6 +691,12 @@ t('F69 stages on the day grid: the duration includes the lags, the split bar sho
   const c = E.solveCPM(p1), pcs = IN.stagePiecesDays(p1, a, c.S.A12, E), cal = p1.calendars.wd5;
   eq(pcs.map(x => E.wdBetween(cal, x.s, x.f)).join(' + '), '3 + 3', 'two pieces of 3 wd');
   eq(E.wdBetween(cal, pcs[0].f, pcs[1].s) + ' ' + pcs[1].f + '=' + c.F.A12, '2 ' + c.F.A12 + '=' + c.F.A12, 'a 2 wd gap, and the last piece ends where the CPM ends A12');
+  { // SP-06-25: the Gantt draws the pauses between stage pieces (same pieces as the F69 bar)
+    const gp = IN.stageGapsDays(p1, a, c.S.A12, E);
+    eq(gp.length, 1, 'one pause between two stages');
+    eq(gp[0].x0 + ' ' + gp[0].x1, pcs[0].f + ' ' + pcs[1].s, 'the pause runs from the end of piece 1 to the start of piece 2');
+    eq(IN.stageGapsDays(p0, p0.activities.find(x => x.id === 'A12'), c.S.A12, E).length, 0, 'no stages, no pause');
+  }
   eq(IN.stageRows(p1, a).map(r => r.stage + ':' + r.pct + '%/' + r.workH + 'h+' + r.lag).join(' '), '1:50%/24h+2 2:50%/24h+0', 'stage table: volume share, hours, lag');
   eq(R(IN.setStages(p1, 'A12', null)).activities.find(x => x.id === 'A12').dur, 6, 'removing the stages gives the 6 wd back');
   const j = E.buildJ30();
