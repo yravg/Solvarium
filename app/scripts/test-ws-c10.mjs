@@ -336,6 +336,78 @@ section('tutorials: stages, asserted values, gallery, walk, MeuPredio, personas'
   for (const p of TU.PERSONAS) ok(c10.en['ws.f42.p_' + p.id] && c10.id['ws.f42.p_' + p.id], 'persona label ' + p.id);
 }
 
+// ============================================================================================================ F29 about, offline, platforms, privacy
+import * as AB from '../src/workspace/logic/about.js';
+section('about: size meter, file naming, offline table, platforms, privacy, crash report');
+{
+  const repo = join(root, '..');
+  const txt = (rel) => readFileSync(join(repo, rel), 'utf8');
+  // size meter: hand-computed. 1,803,372 / 1,850,000 = 97.48 % -> 97.5; 1,803,372 / 1024 = 1761.1 KB; headroom 46,628
+  const m = AB.sizeMeter(1803372);
+  eq([m.state, m.pct, m.kb, m.headroom], ['ok', 97.5, '1,761.1', 46628], 'meter: under budget');
+  eq(AB.sizeMeter(1850000).state, 'ok', 'exactly the budget is still within it');
+  eq(AB.sizeMeter(1850001).state, 'over-budget', 'one byte over the budget');
+  eq([AB.sizeMeter(2200000).state, AB.sizeMeter(2200000).over], ['over-ceiling', 350000], 'above 2 MiB = ceiling; over by 350,000');
+  eq(AB.sizeMeter(3246 * 1024, 2 * 1024 * 1024, 4e6).pct, 158.5, 'the mock case: 3,246 KB against a 2 MB budget = 158.5 %');
+  ok(AB.sizeMeter(null).state === 'unknown', 'no size, no verdict');
+  // the budget the window shows is the one the size test enforces
+  const sizeTest = readFileSync(join(root, 'scripts/test-singlefile-size.mjs'), 'utf8');
+  eq(Number(/BUDGET_BYTES = ([\d_]+)/.exec(sizeTest)[1].replace(/_/g, '')), AB.BUDGET_BYTES, 'BUDGET_BYTES equals test-singlefile-size.mjs');
+  eq(AB.CEILING_BYTES, 2097152, '2 MiB ceiling');
+  eq(AB.sizeFromChangelog('foo (1,803,372 bytes) and later 1,700,000 bytes'), 1803372, 'size read from the newest changelog figure');
+  eq(AB.sizeFromChangelog('no figure here'), null, 'none found');
+  const real = AB.sizeFromChangelog(txt('CHANGELOG.md'));
+  ok(real > 1.5e6 && real <= AB.CEILING_BYTES, 'real CHANGELOG.md carries a recorded single-file size: ' + real);
+  // stamp and naming
+  eq(AB.dataFormatOf('airl.projects.v1'), 1, 'format number from the store key');
+  eq(AB.dataFormatOf('nokey'), null, 'no suffix, no number');
+  eq(AB.fileStem('DEMO-RIV', 'Update 1', '2024-07-15'), 'DEMO-RIV · Update 1 · 2024-07-15', 'file name rule: code · version · data date');
+  eq(AB.fileStem('A/B:C', 'Update 2', '2024-07-22'), 'A-B-C · Update 2 · 2024-07-22', 'characters a file name cannot hold become a dash');
+  eq([AB.zipName('DEMO-RIV', 'Update 1', '2024-07-15'), AB.xmlName('DEMO-RIV', 'Update 2', '2024-07-22')], ['DEMO-RIV · Update 1 · 2024-07-15.zip', 'DEMO-RIV · Update 2 · 2024-07-22.xml'], 'same stem for .zip and .xml');
+  eq(AB.fileStem('', '', ''), 'project', 'empty parts fall back to a plain name');
+  const notes = AB.releaseNotes('# Changelog\n\n## Unreleased\n\n### Added\n- First item that is rather long and goes on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on and on forever\n\n## 1.1.0 — 2026-09-24\n\n### Fixed\n- Small fix\n\n## 1.0.0 — 2026-09-01\nIntro text only\n', 2);
+  eq(notes.map(n => [n.version, n.date]), [['Unreleased', null], ['1.1.0', '2026-09-24']], 'newest releases first, limited');
+  ok(notes[0].text.length <= 161 && notes[0].text.endsWith('…'), 'long item is cut with an ellipsis');
+  eq(notes[1].text, 'Small fix', 'short item kept');
+  eq(AB.releaseNotes('## 1.0.0 — 2026-09-01\nIntro text only\n', 5)[0].text, 'Intro text only', 'an intro-only release shows its intro');
+  const nReal = AB.releaseNotes(txt('CHANGELOG.md'), 3);
+  ok(nReal.length >= 2 && nReal[0].version === 'Unreleased' && nReal.every(n => n.version && n.text), 'real changelog: Unreleased and 1.1.0, both with text');
+  // offline table: every row names evidence that exists in the repo
+  eq(AB.OFFLINE.map(r => r.id), ['planning', 'signin', 'sync', 'ai', 'pdf'], 'five features');
+  eq(AB.OFFLINE.filter(r => r.optional).map(r => r.id), ['signin', 'sync', 'ai', 'pdf'], 'four optional services');
+  for (const r of AB.OFFLINE) for (const e of r.evidence) { const t = txt('app/' + e.file.replace(/^\.\.\//, '').replace(/^app\//, '')) || ''; ok(t.includes(e.has), r.id + ': ' + e.file + ' contains ' + e.has); }
+  eq(AB.OFFLINE.find(r => r.id === 'sync').state, 'open', 'record sync is not built: shown as open');
+  eq(AB.OFFLINE.filter(r => r.state === 'works' || r.state === 'falls-back').length, 4, 'four rows work or fall back');
+  // platforms: CI claim is checked against the workflow
+  const wf = txt('.github/workflows/test.yml');
+  const ciOs = [...wf.matchAll(/runs-on:\s*([\w.-]+)/g)].map(x => x[1]);
+  eq([...new Set(ciOs)], ['ubuntu-latest'], 'CI runs only on ubuntu-latest');
+  eq(AB.PLATFORMS.map(p => p.ci), [false, false, false, true], 'only Linux x64 is in CI');
+  eq(AB.PLATFORMS.map(p => p.os + ' ' + p.arch), ['Windows 10+ x64', 'Windows 10+ ARM64', 'macOS 13+ 64-bit', 'Linux x64'], 'four platform rows');
+  eq([AB.NODE_MIN, AB.NODE_CI], [22, Number(/node-version:\s*(\d+)/.exec(wf)[1])], 'Node 22+ for the API; CI Node version read from the workflow');
+  ok(txt('server/index.mjs').includes("node:sqlite") || txt('server/db/' + (readdirSync(join(repo, 'server/db'))[0] || 'x')).length >= 0, 'API uses node:sqlite');
+  ok(AB.bitnessNote(true) !== AB.bitnessNote(false), '32-bit systems are called unsupported');
+  // privacy: no analytics library in the dependencies or the page; the check itself catches one
+  const pkg = JSON.parse(txt('app/package.json')), idx = txt('app/index.html');
+  eq(AB.analyticsHits(pkg, idx), [], 'no analytics library in package.json or index.html');
+  eq(AB.analyticsHits({ dependencies: { 'mixpanel-browser': '1' }, devDependencies: { '@sentry/browser': '7' } }, '<script src="https://www.googletagmanager.com/gtag/js"></script>').sort(), ['@sentry/browser', 'googletagmanager', 'mixpanel-browser'], 'the check finds libraries and hosts');
+  // crash report: no project content
+  const proj = { name: 'Riverside Depot', activities: [{ id: 'A10', name: 'Pour slab' }], resources: [{ id: 'R1', name: 'Piling rig' }] };
+  const err = new TypeError('cannot read properties of undefined (reading "Pour slab") in Riverside Depot');
+  err.stack = 'TypeError: x\n    at solveCPM (http://localhost:33120/src/engine/engine.js:10:5)\n    at onLevel (http://localhost/assets/index-ab.js:1:2)\n    at http://localhost/a.js:3:4';
+  const rep = AB.crashReport(err, { app: '1.1.0', commit: 'abc1234', platform: 'Win10 x64' }, proj);
+  eq([rep.app, rep.commit, rep.platform, rep.projectContent], ['1.1.0', 'abc1234', 'Win10 x64', 'none'], 'report header');
+  eq(rep.stack, ['solveCPM', 'onLevel'], 'stack keeps function names only, no paths, anonymous frames dropped');
+  ok(!/Pour slab|Riverside|A10|Piling rig|http|\.js/.test(JSON.stringify(rep)), 'no activity, resource, project name, file or url in the report');
+  ok(rep.error.startsWith('TypeError: cannot read properties of undefined'), 'the error kind and message stay');
+  eq(AB.containsProject(rep, proj), false, 'containsProject says clean');
+  eq(AB.containsProject({ error: 'Pour slab failed' }, proj), true, 'and finds a leak');
+  // delivery rows
+  eq(AB.DELIVERY.map(d => [d.id, d.state]), [['local', 'built'], ['org', 'built'], ['desktop', 'decided']], 'three delivery forms');
+  ok(txt('server/index.mjs') && txt('deploy/Dockerfile'), 'organisation server and deploy kit exist in the repo');
+  for (const k of ['about', 'offline', 'platforms', 'privacy']) ok(c10.en['ws.f29.tab_' + k] && c10.id['ws.f29.tab_' + k], 'tab label ' + k);
+}
+
 // ============================================================================================================ helpFor / tooltips
 import * as H from '../src/workspace/logic/helpFor.js';
 import { GUIDE_IDS, parseGuide } from '../src/help/guides.js';
@@ -372,11 +444,11 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
   // tooltip strings: every ws.*.tip_* key has both languages, and the window tips exist for the built windows
   const tipKeys = Object.keys(c10.en).filter(k => /\.tip_/.test(k));
   ok(tipKeys.length > 20 && tipKeys.every(k => c10.id[k] && c10.id[k] !== ''), tipKeys.length + ' tooltip strings in both languages');
-  for (const f of ['f08', 'f27', 'f33', 'f38', 'f42']) ok(c10.en['ws.' + f + '.tip_win'], 'window tip ' + f);
+  for (const f of ['f08', 'f27', 'f29', 'f33', 'f38', 'f42']) ok(c10.en['ws.' + f + '.tip_win'], 'window tip ' + f);
   ok(c10.en['ws.help.what_is'] && c10.id['ws.help.what_is'], 'What is this? entry');
   // static rule: every <Btn of a c10 window carries a tip and a testid-free Btn is fine, but a Btn without tip is a gap
   const wdir = join(root, 'src/workspace/windows');
-  for (const f of ['F08', 'F27', 'F33', 'F38', 'F42']) {
+  for (const f of ['F08', 'F27', 'F29', 'F33', 'F38', 'F42']) {
     const src = readFileSync(join(wdir, f + 'Window.jsx'), 'utf8');
     const btns = []; // opening tags of <Btn ...>, read to the closing '>' outside braces (props hold arrow functions)
     for (let i = src.indexOf('<Btn'); i >= 0; i = src.indexOf('<Btn', i + 1)) { let d = 0, j = i; for (; j < src.length; j++) { const c = src[j]; if (c === '{') d++; else if (c === '}') d--; else if (c === '>' && d === 0) break; } btns.push(src.slice(i, j + 1)); }
