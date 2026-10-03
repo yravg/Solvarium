@@ -39,6 +39,7 @@ export default function DocTabs({ app }) {
   const rowOf = (t) => rows.find(r => r.id === t.pid);
 
   const open = (t) => { const r = rowOf(t); if (r) app.projGo(r, t.cid); };
+  const openNow = (t) => { const r = rowOf(t); if (r) app.projOpen(r, t.cid); }; // Discard was the answer to this guard: projGo would ask again (F02 wsGuard)
   const switchTo = (t) => { if (t.cid === activeCid) return; if (dirty && a) setPending({ tab: t }); else open(t); };
   const closeTab = (t) => {
     if (t.cid === activeCid) { const n = neighbour(list, t.cid); if (n != null) { const nt = tabs.get(n); tabs.remove(t.cid); if (nt) switchTo(nt); return; } }
@@ -108,7 +109,7 @@ export default function DocTabs({ app }) {
           <p className="note">{tr('ws.dt.dirty_body')}</p>
           <div className="row">
             <button type="button" className="btn sm primary" data-testid="wq-dirty-save" onClick={async () => { const t = pending.tab; setPending(null); const c = await app.projSaveVersion(a.cutoff.id); if (c) open(t); }}>{tr('ws.dt.dirty_save')}</button>
-            <button type="button" className="btn sm" data-testid="wq-dirty-discard" onClick={() => { const t = pending.tab; setPending(null); open(t); }}>{tr('ws.dt.dirty_discard')}</button>
+            <button type="button" className="btn sm" data-testid="wq-dirty-discard" onClick={() => { const t = pending.tab; setPending(null); openNow(t); }}>{tr('ws.dt.dirty_discard')}</button>
             <button type="button" className="btn sm" data-testid="wq-dirty-cancel" onClick={() => setPending(null)}>{tr('ws.dt.dirty_cancel')}</button>
           </div>
         </div></div>

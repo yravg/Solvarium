@@ -56,13 +56,13 @@ export default async function f28(h) {
   await pg.click(T('f28-cancel'));
   ok(await pg.locator(T('ws-win-U01')).count() === 0, 'pressing a key in the capture field does not run it');
   await pg.click(T('f28-change-peaks'));
-  await pg.locator(T('f28-capture')).press('Control+Alt+p');
-  ok(await pg.locator(T('f28-yours-peaks')).innerText() === 'Ctrl+Alt+P' && /differs/.test(await pg.innerText(T('f28-parity-peaks'))), 'a free key is bound at once, parity says differs');
+  await pg.locator(T('f28-capture')).press('Control+Alt+q'); // Ctrl+Alt+P is the inspector's Props key (shell/keys.js), so it cannot carry a command
+  ok(await pg.locator(T('f28-yours-peaks')).innerText() === 'Ctrl+Alt+Q' && /differs/.test(await pg.innerText(T('f28-parity-peaks'))), 'a free key is bound at once, parity says differs');
   ok(await app(() => !!localStorage.getItem('airl.ws.keymap.v1:local')), 'the remap is stored per user');
   // the remapped key now runs the command, the old one does not
   await h.toGantt();
   await app(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, view: 'act' } })));
-  await pg.keyboard.press('Control+Alt+p');
+  await pg.keyboard.press('Control+Alt+q');
   await pg.waitForFunction(() => window.__wsApp.state.gantt.view === 'res');
   ok(true, 'the remapped key runs Peak workloads');
   await app(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, view: 'act' } })));
