@@ -439,6 +439,22 @@ section('F24 filters, saved filters, sort');
   const or = Fb.evalFilter(P0, { conds: [{ field: 'dur', op: '>', value: '8' }, { join: 'OR', field: 'name', op: 'contains', value: 'roof' }, { join: 'AND', field: 'tf', op: '=', value: '0' }] }, fctx);
   eq([...or.ids].sort(), P0.activities.filter(a => a.dur > 8 || (/roof/i.test(a.name) && base.TF[a.id] === 0)).map(a => a.id).sort(), 'AND binds tighter than OR');
   eq([...Fb.evalFilter(P0, { conds: [{ field: 'start', op: '≥', value: '2024-10-01' }] }, fctx).ids].sort(), P0.activities.filter(a => base.S[a.id] >= 78).map(a => a.id).sort(), 'date condition against the CPM start (day 78 = 1-Oct-24)');
+  { // the toolbar menu (Gantt and Data toolbars): saved filters with counts, one filter state for every view, sorting rows
+    const FM = await import('../src/workspace/logic/filterMenu.js');
+    const pf = { ...P0, ext: { ...(P0.ext || {}), F24: Fb.saveFilter(P0, 'Critical LAB', { conds: [{ field: 'tf', op: '≤', value: '0' }, { join: 'AND', field: 'resource', op: '=', value: 'LAB' }] }) } };
+    const rows = FM.savedRows(pf, fctx);
+    ok(rows.length === 1 && rows[0].name === 'Critical LAB' && rows[0].count === 10 && rows[0].of === 30, 'saved filter listed with its row count (10 of 30)');
+    const fs = FM.filterState(pf, rows[0].def, fctx, 'Critical LAB');
+    ok(fs && fs.ids.length === 10 && fs.label === 'Critical LAB' && fs.chips[0].id === 'f' && fs.def === rows[0].def, 'filter state: ids, label, chip, definition');
+    eq(FM.filterState(pf, { conds: [] }, fctx, 'x'), null, 'an empty definition is no filter');
+    eq(FM.hiddenCount(fs, 30), 20, '20 rows hidden by the filter');
+    eq(FM.hiddenCount(null, 30), 0, 'no filter, nothing hidden');
+    const items = [{ id: 'A2', name: 'b', dur: '10' }, { id: 'A10', name: 'a', dur: '9' }, { id: 'A1', name: 'c', dur: '9' }];
+    eq(FM.sortRows(items, { key: 'id', dir: 'asc' }).map(x => x.id), ['A1', 'A2', 'A10'], 'ID sorts naturally (A2 before A10)');
+    eq(FM.sortRows(items, { key: 'dur', dir: 'desc' }).map(x => x.id), ['A2', 'A10', 'A1'], 'duration descending, ties keep the input order');
+    eq(FM.sortRows(items, null).map(x => x.id), ['A2', 'A10', 'A1'], 'no sort = initial order');
+    eq(FM.sortRows(items, { key: 'tf', dir: 'asc' }).map(x => x.id), ['A2', 'A10', 'A1'], 'a key the table does not carry leaves the order');
+  }
   const bm = Fb.beam(P0, 'A14', fctx);
   ok(bm.size === 23 && ['A1', 'A2', 'A3', 'A4', 'A6', 'A7', 'A9', 'A11', 'A12'].every(id => bm.has(id)) && bm.has('A30') && !bm.has('A5'), 'beam of A14: 9 before + itself + 13 after = 23 rows');
   const bd = Fb.beam(P0, 'A14', fctx, true);
