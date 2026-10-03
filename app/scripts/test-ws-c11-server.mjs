@@ -2,7 +2,7 @@
 // HTTP 402 on an archived project, personal API tokens scoped to a role, and the OpenAPI listing equal to the routes the server registers.
 // Usage: node --no-warnings scripts/test-ws-c11-server.mjs
 import { createServer } from 'node:http';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { ROUTES, shapeOf, openApi } from '../src/workspace/logic/hostedApi.js';
@@ -12,7 +12,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : `  [got ${JSON.stringify(a)}, want ${JSON.stringify(b)}]`));
 
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openTestDb();
 const app = createApp({ db, mailer });
 const srv = createServer(app);
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
@@ -87,7 +87,7 @@ try {
   eq(adm.status, 403, 'a viewer cannot mint a planner or admin token');
   const list = await call('GET', `/api/orgs/${A}/tokens`, null, ana);
   ok(list.body.tokens.length === 1 && !JSON.stringify(list.body).includes(tok), 'the list never shows the secret');
-  const stored = db.prepare('SELECT token_hash FROM api_tokens').all();
+  const stored = await db.all('SELECT token_hash FROM api_tokens');
   ok(stored.every(x => x.token_hash !== tok && x.token_hash.length === 64), 'only a hash is stored');
   eq((await call('DELETE', `/api/orgs/${A}/tokens/${mint.body.id}`, null, ana)).body, { revoked: true }, 'revoke');
   eq((await run(A, { script: 'PROJCALCSCHED ();' }, tok)).status, 401, 'a revoked token stops at once');
@@ -116,6 +116,6 @@ try {
   eq(listed, live2, 'ROUTES lists exactly the routes the server registers');
   const oa = await call('GET', '/api/openapi.json');
   eq([oa.status, oa.body.openapi, Object.keys(oa.body.paths).length], [200, '3.0.3', Object.keys(openApi().paths).length], 'GET /api/openapi.json serves the listing');
-} finally { srv.close(); db.close(); }
+} finally { srv.close(); await db.close(); }
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);
