@@ -1041,6 +1041,22 @@ if (want('F55')) {
   await pg.waitForFunction(() => window.__wsApp.state.selection === 'A12');
   ok(await pg.locator('[data-testid="dg-box-A12"]').getAttribute('data-selected') === '1', 'F55: a click on a box selects the activity');
   ok(await pg.locator('[data-testid^="dg-box-"][data-traced="1"]').count() >= 2, 'F55: its driving chain is traced');
+  // Trace A12 toggle, then AOA: the same network with activities on arrows
+  ok(/Trace A12/.test(await txt(pg, '[data-testid="f55-trace"]')), 'F55: the Trace button names the selected activity');
+  await pg.click('[data-testid="f55-trace"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-"][data-traced="1"]').length === 0);
+  ok(true, 'F55: Trace off clears the traced chain');
+  await pg.click('[data-testid="f55-trace"]');
+  await pg.click('[data-testid="f55-notation-aoa"]');
+  await pg.waitForFunction(() => /activity arrows/.test(document.querySelector('[data-testid="f55-aoa-note"]') ? document.querySelector('[data-testid="f55-aoa-note"]').textContent : ''));
+  const aoaNote = await txt(pg, '[data-testid="f55-aoa-note"]');
+  ok(/30 activity arrows/.test(aoaNote), 'F55: AOA: ' + aoaNote.split('.')[0] + ' (one arrow per activity)');
+  ok(await pg.locator('[data-testid^="dg-edge-"]').count() >= 30 && await pg.locator('[data-testid^="dg-box-e"]').count() > 2, 'F55: AOA draws the events as boxes and the arrows as edges');
+  ok(await pg.locator('[data-testid="dg-edge-A12"]').getAttribute('data-traced') === '1', 'F55: AOA highlights the arrow of the selected activity (A12)');
+  await shot(pg, 'F55-aoa');
+  await pg.click('[data-testid="f55-notation-aon"]');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid^="dg-box-A"]').length === 30);
+  ok(true, 'F55: switching back to AON restores the 30 activity boxes');
   // drag a link A8 -> A11: a proposal, nothing changes until Accept
   const preds0 = await pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities.find(a => a.id === 'A11').preds));
   const p8 = await bx('A8'), p11 = await bx('A11');

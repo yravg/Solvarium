@@ -3,7 +3,7 @@
 // A dragged link is a PROPOSAL (Accept / Reject card with before and after); nothing changes until Accept, and Accept goes through api.commit.
 import React from 'react';
 import SceneSvg from './SceneSvg.jsx';
-import { DIAGRAMS, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, sceneSvg } from '../logic/diagrams.js';
+import { DIAGRAMS, aoaLayout, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, sceneSvg } from '../logic/diagrams.js';
 import { linkTypeFor } from '../logic/ganttEdit.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
@@ -18,6 +18,8 @@ export default function F55Window({ api, props }) {
   const prefs = api.prefs('F55');
   const [view, setView] = React.useState((props && props.view) || 'network');
   const [critOnly, setCritOnly] = React.useState(false);
+  const [notation, setNotation] = React.useState(prefs.get('notation', 'aon')); // AON (activity on node) or AOA (activity on arrow)
+  const [traceOn, setTraceOn] = React.useState(true);
   const [scale, setScale] = React.useState(1);
   const [coll, setColl] = React.useState({ wbs: prefs.get('collapsed.wbs', []), obs: prefs.get('collapsed.obs', []) });
   const [proposal, setProposal] = React.useState(null);
@@ -37,16 +39,17 @@ export default function F55Window({ api, props }) {
   const setCollapsed = (kind, ids) => { setColl(c => ({ ...c, [kind]: ids })); prefs.set('collapsed.' + kind, ids); };
 
   // the trace of the selected activity: its driving chain, the same one the Why? panel shows
-  const trace = React.useMemo(() => { try { const m = sel ? app.whyModel(sel, 'start') : null; return m ? m.upstream.map(n => n.id) : []; } catch { return []; } }, [sel, project, cpm, app.whyReady()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trace = React.useMemo(() => { try { const m = sel && traceOn ? app.whyModel(sel, 'start') : null; return m ? m.upstream.map(n => n.id) : []; } catch { return []; } }, [sel, traceOn, project, cpm, app.whyReady()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const model = React.useMemo(() => {
     if (!project || !cpm || cpm.ok === false) return null;
+    if (view === 'network' && notation === 'aoa') return aoaLayout(project, { cpm, critical, fmt, selected: sel });
     if (view === 'network') return layeredLayout(project, { cpm, critical, criticalOnly: critOnly, fmt, selected: sel, trace });
     if (view === 'neighbours') return neighbourhood(project, cpm, nb, { fmt, critical });
     if (view === 'wbs') return wbsTree(project, cpm, { fmt, critical, collapsed: new Set(coll.wbs), selected: sel });
     if (view === 'obs') return obsTree(project, cpm, ext.obs || null, { fmt, critical, collapsed: new Set(coll.obs), selected: sel });
     return null;
-  }, [project, cpm, view, critOnly, sel, nb, coll, ext.obs, trace]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [project, cpm, view, critOnly, notation, sel, nb, coll, ext.obs, trace]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (d) => {
     if (!d.built) return;
@@ -59,11 +62,13 @@ export default function F55Window({ api, props }) {
   };
   const toTimeScaled = () => app.setState(s => ({ tab: 'timecost', sub: { ...s.sub, timecost: 'network' } }));
 
+  const aoa = view === 'network' && notation === 'aoa';
   const onBox = (b) => {
+    if (aoa) return; // an AOA box is an event, not an activity
     if (view === 'network' || view === 'neighbours') api.select([b.id]);
     else setFocus(b.meta ? b.meta : null);
   };
-  const onDouble = (b) => { if (view === 'network' || view === 'neighbours') { api.select([b.id]); setNbId(b.id); setView('neighbours'); } };
+  const onDouble = (b) => { if (aoa) return; if (view === 'network' || view === 'neighbours') { api.select([b.id]); setNbId(b.id); setView('neighbours'); } };
   const onFold = (b) => {
     const kind = view === 'wbs' ? 'wbs' : 'obs', cur = new Set(coll[kind]);
     if (cur.has(b.id)) cur.delete(b.id); else cur.add(b.id);
@@ -91,7 +96,7 @@ export default function F55Window({ api, props }) {
 
   const exportSvg = () => {
     if (!model) return;
-    const name = { network: 'activity-network', neighbours: 'predecessors-successors-' + nb, wbs: 'wbs-chart', obs: 'obs-chart' }[view];
+    const name = { network: aoa ? 'activity-network-aoa' : 'activity-network', neighbours: 'predecessors-successors-' + nb, wbs: 'wbs-chart', obs: 'obs-chart' }[view];
     download(safeName(project.name) + '-' + name + '.svg', sceneSvg(model.scene, { title: (project.name || '') + ' · ' + t('ws.f55.v_' + view) }), SVG_MIME);
   };
   const fit = () => { const el = scRef.current; if (!el || !model) return; const w = el.clientWidth - 8; setScale(Math.max(0.15, Math.min(1.5, Math.round((w / (model.scene.width + 40)) * 100) / 100))); };
@@ -146,7 +151,9 @@ export default function F55Window({ api, props }) {
             {view === 'network' ? (
               <>
                 <Seg testid="f55-layout" value="layered" onChange={(v) => { if (v === 'time') toTimeScaled(); }} options={[{ value: 'layered', label: t('ws.f55.layout_layered') }, { value: 'time', label: t('ws.f55.layout_time'), title: t('ws.f55.layout_time_title') }]} />
-                <button type="button" className={'pill' + (critOnly ? ' on' : '')} aria-pressed={critOnly} data-testid="f55-crit-only" onClick={() => setCritOnly(v => !v)}>{t('ws.f55.crit_only')}</button>
+                <Seg testid="f55-notation" value={notation} onChange={(v) => { setNotation(v); prefs.set('notation', v); setProposal(null); setRefusal(null); }} options={[{ value: 'aon', label: 'AON', title: t('ws.f55.aon_title') }, { value: 'aoa', label: 'AOA', title: t('ws.f55.aoa_title') }]} />
+                <button type="button" className={'pill' + (critOnly ? ' on' : '')} aria-pressed={critOnly} disabled={aoa} data-testid="f55-crit-only" onClick={() => setCritOnly(v => !v)}>{t('ws.f55.crit_only')}</button>
+                <button type="button" className={'pill' + (traceOn ? ' on' : '')} aria-pressed={traceOn} disabled={aoa || !sel} data-testid="f55-trace" title={t('ws.f55.trace_title')} onClick={() => setTraceOn(v => !v)}>{t('ws.f55.trace', { id: sel || '' })}</button>
               </>
             ) : null}
             {view === 'neighbours' ? (
@@ -171,7 +178,7 @@ export default function F55Window({ api, props }) {
           </div>
 
           <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#FBF7EE', padding: 4 }}>
-            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' ? onDragLink : null} canDrag={!viewer} title={null} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
+            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} canDrag={!viewer} title={null} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
           </div>
 
           {proposal ? (
@@ -202,7 +209,8 @@ export default function F55Window({ api, props }) {
           ) : null}
 
           <div style={{ borderTop: '1px solid ' + C.line, padding: '6px 14px', fontSize: 11.5, color: C.soft, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', background: C.card }} data-testid="f55-status">
-            {view === 'network' && model ? <><span data-testid="f55-shown">{t('ws.f55.shown', { n: model.shown, total: model.total })}</span><span>{t('ws.f55.rank_note')}</span><span style={{ color: '#B4451F' }}>■ {t('ws.f55.legend_crit')}</span><span>■ {t('ws.f55.legend_normal')}</span><span>- - {t('ws.f55.legend_ss')}</span><span>{t('ws.f55.drag_hint')}</span></> : null}
+            {aoa && model ? <><span data-testid="f55-aoa-note">{t('ws.f55.aoa_note', { events: model.events.length, arrows: model.arrows.length - model.dummies, dummies: model.dummies })}</span><span style={{ color: '#B4451F' }}>■ {t('ws.f55.legend_crit')}</span><span>- - {t('ws.f55.legend_dummy')}</span></> : null}
+            {view === 'network' && !aoa && model ? <><span data-testid="f55-shown">{t('ws.f55.shown', { n: model.shown, total: model.total })}</span><span>{t('ws.f55.rank_note')}</span><span style={{ color: '#B4451F' }}>■ {t('ws.f55.legend_crit')}</span><span>■ {t('ws.f55.legend_normal')}</span><span>- - {t('ws.f55.legend_ss')}</span><span>{t('ws.f55.drag_hint')}</span></> : null}
             {view === 'neighbours' && model ? <span data-testid="f55-notes">{model.notes.join(' · ')}</span> : null}
             {view === 'wbs' && model ? <span data-testid="f55-wbs-note">{t('ws.f55.wbs_note', { n: model.phases, cost: String(Math.round(model.root.roll.cost)) })}</span> : null}
             {view === 'obs' && model ? <span data-testid="f55-obs-note">{t('ws.f55.obs_note', { n: model.root.children.length })}{model.orphans.length ? ' · ' + t('ws.f55.obs_orphans', { list: model.orphans.join(', ') }) : ''}</span> : null}
