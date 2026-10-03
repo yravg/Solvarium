@@ -482,6 +482,11 @@ console.log('P6 parity preconditions: levelling and in-progress activities (WP2)
   const mso = networkFromXer(xer({ tasks: [{ code: 'S', h: 0, type: 'TT_Mile' }, { code: 'A', h: 24, status: 'TK_Active', cstr: 'CS_MSO', cstrDate: '2024-10-10 08:00', p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 12 } }, { code: 'B', h: 16 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['S', 'A'], ['A', 'B'], ['B', 'D']] }));
   const rm = solveTimeCpm(mso), iM = code(mso, 'A');
   ok(rm.EF[iM] === U(2024, 10, 15, 12) && rm.LF[iM] === U(2024, 10, 15, 12) && rm.TF[iM] === 0, 'started activity with an MSO before its actual start: LF follows its successor (Tue 12:00), float 0');
+  // SS lag out of a started activity: A started Mon 14 Oct 08:00, 2 of its 5 days of SS lag to B have run by the data date (Wed 16 Oct 08:00), 3 d are left.
+  // Z (10 d) holds the project finish at Tue 29 Oct 17:00, so B starts late Tue 29 08:00 and A's late start is that minus 1 d: Mon 28 08:00 + 2 d remaining = Tue 29 17:00
+  const ssn = networkFromXer(xer({ dd: '2024-10-16 08:00', tasks: [{ code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 16 } }, { code: 'B', h: 8 }, { code: 'Z', h: 80 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['A', 'B', 'SS', 40], ['B', 'D'], ['Z', 'D']] }));
+  const rs = solveTimeCpm(ssn), iS = code(ssn, 'A');
+  ok(rs.EF[iS] === U(2024, 10, 17, 17) && rs.LF[iS] === U(2024, 10, 25, 17) && rs.TF[iS] === 6 * 480, 'SS lag from a started activity: only the lag left (3 of 5 d) counts in the backward pass -> A late finish Fri 25 Oct 17:00, float 6 wd');
 }
 
 console.log('engine project source');
