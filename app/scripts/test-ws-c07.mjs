@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import { build, act, link } from './spider-synth.mjs';
 import { spiderToProject } from '../src/io/spider.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
-import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET } from '../src/workspace/logic/spiderSchema.js';
+import { SPIDER_TABLES, TABLE_JSON, MAPPED, MINIMAL_SET, IGNORED, tableStatus } from '../src/workspace/logic/spiderSchema.js';
 import { decodeTsvBytes, encodeTsvText, parseDelimited, splitTableFiles, scanDateOrder, spiderJsonToTables, readTsvSet, projectToTsv, diffTables, tsvZip, tsvBytesOf } from '../src/workspace/logic/spiderTsv.js';
 
 let fails = 0, passes = 0;
@@ -73,7 +73,8 @@ await t('F13 import of a table set (SP-14-01, SP-02-10, SP-05-65, SP-05-67, SP-2
   eq(E.solveCPM(r.project).makespan, 3, 'CPM 3 working days (A Mon-Tue, C Wed)');
   ok(r.project.spiderSource && r.project.spiderSource.activities.length === 3, 'the Spider source is kept (the minute engine reads it)');
   const st = Object.fromEntries(r.report.rows.map(x => [x.table, x.status]));
-  eq([st.oper, st.link, st.oper_cost, st.printpat, st.cost], ['mapped', 'mapped', 'parked', 'parked', 'parked'], 'status per table: mapped / parked');
+  eq([st.oper, st.link, st.oper_cost, st.printpat, st.cost], ['mapped', 'mapped', 'parked', 'ignored', 'parked'], 'status per table: mapped / parked / ignored (print layouts)');
+  eq([r.report.counts.ignored, tableStatus('config'), tableStatus('oper_cost'), [...IGNORED].length], [1, 'ignored', 'parked', 6], 'ignored tables are counted: config, printpat, report, report_field, report_par, standfield (6)');
   eq(r.report.refs.rows.map(x => x.table + ':' + x.code), ['oper_cost:ZZ'], 'a parked row naming a missing activity code is reported');
   ok(r.meta.warnings.some(w => /reference a code missing/.test(w)), 'and warned on the import');
   ok(r.carry && r.carry.tables.printpat.rows.length === 1, 'the parked table is carried raw');
