@@ -49,13 +49,32 @@ export function completions(text, offset, limit = 12) {
     const p = (/^\s*([A-Za-z][A-Za-z0-9_]*)?$/.exec(String(text).slice(st.start, offset)) || [])[1] || '';
     if (!p) return [];
     const up = p.toUpperCase();
-    return registry().filter(e => e.overload === 1 && e.name.startsWith(up)).slice(0, limit).map(e => ({ label: e.name, kind: 'command', detail: e.signature + (e.status === 'unsupported' ? '  (not supported)' : '') }));
+    return registry().filter(e => e.overload === 1 && e.name.startsWith(up)).slice(0, limit).map(e => ({ label: e.name, kind: 'command', detail: e.name + ' (' + e.signature + ')' + (e.status === 'unsupported' ? '  (not supported)' : ''), desc: e.description, effect: e.effect, status: e.status }));
   }
   const e = entryOf(st.name); if (!e) return [];
   const cur = (st.args.split(',').pop() || '').trim(), used = new Set([...st.args.matchAll(/([A-Za-z][A-Za-z0-9_]+)\s*:/g)].map(m => m[1].toUpperCase()));
   if (/:/.test(cur)) return [];
   const keys = (e.params || []).filter(x => x.key).map(x => x.name.toUpperCase());
   return keys.filter(k => k.startsWith(cur.toUpperCase()) && !used.has(k)).slice(0, limit).map(k => ({ label: k, kind: 'key', detail: e.name + ' key' }));
+}
+
+/** syntax highlighting: one array of spans { c: 'k' command | 'c' comment | 's' string | 'm' macro / #include | '' plain, x } per line; the spans join back into the line */
+export function highlightLines(text) {
+  let atStart = true;
+  return String(text).split('\n').map(line => {
+    if (/^\s*#/.test(line)) return [{ c: 'm', x: line }];
+    const out = []; let plain = '';
+    const flush = () => { if (plain) { out.push({ c: '', x: plain }); plain = ''; } };
+    for (let i = 0; i < line.length;) {
+      const ch = line[i];
+      if (ch === '/' && line[i + 1] === '/' && (i === 0 || /\s/.test(line[i - 1]))) { flush(); out.push({ c: 'c', x: line.slice(i) }); i = line.length; }
+      else if (ch === '"') { flush(); const j = line.indexOf('"', i + 1), e = j < 0 ? line.length : j + 1; out.push({ c: 's', x: line.slice(i, e) }); i = e; }
+      else if (ch === '<' && line[i + 1] === '<' && line.indexOf('>>', i + 2) > 0) { flush(); const e = line.indexOf('>>', i + 2) + 2; out.push({ c: 'm', x: line.slice(i, e) }); i = e; }
+      else if (atStart && /[A-Za-z]/.test(ch)) { flush(); const m = /^[A-Za-z0-9_]+/.exec(line.slice(i))[0]; out.push({ c: 'k', x: m }); i += m.length; atStart = false; }
+      else { if (ch === ';') atStart = true; else if (!/\s/.test(ch)) atStart = false; plain += ch; i++; }
+    }
+    flush(); return out;
+  });
 }
 
 // ---------------------------------------------------------------- the library
@@ -84,6 +103,25 @@ export function recorderLine(kind, a) {
   if (kind === 'demand') return st('SM_SETDEMAND', [a.id, a.res, a.units]);
   if (kind === 'delay') return st('SM_DELAY', [a.id, a.days]);
   return null;
+}
+
+/** the Record toggle: what the user changed between two schedules (durations, link lags, demands), as SM_ lines in activity order; added / removed activities have no command */
+export function diffRows(before, after) {
+  const bm = new Map(((before && before.activities) || []).map(a => [a.id, a])), rows = [];
+  const am = new Set(((after && after.activities) || []).map(a => a.id)); let skipped = 0;
+  for (const a of (after && after.activities) || []) {
+    const b = bm.get(a.id);
+    if (!b) { skipped++; continue; }
+    if (b.dur !== a.dur) rows.push({ kind: 'duration', id: a.id, before: b.dur, after: a.dur });
+    for (const p of a.preds || []) { const q = (b.preds || []).find(x => x.id === p.id && x.type === p.type); if (q && (q.lag || 0) !== (p.lag || 0)) rows.push({ kind: 'lag', id: a.id, pred: p.id, before: q.lag || 0, after: p.lag || 0 }); }
+    for (const [r, u] of Object.entries(a.req || {})) if ((b.req || {})[r] !== u) rows.push({ kind: 'demand', id: a.id, res: r, before: (b.req || {})[r] || 0, after: u });
+  }
+  for (const id of bm.keys()) if (!am.has(id)) skipped++;
+  return { rows, skipped };
+}
+export function diffToLines(before, after) {
+  const { rows, skipped } = diffRows(before, after);
+  return { lines: rows.map(r => (r.kind === 'duration' ? recorderLine('duration', { id: r.id, days: r.after }) : r.kind === 'lag' ? recorderLine('lag', { pred: r.pred, succ: r.id, days: r.after }) : recorderLine('demand', { id: r.id, res: r.res, units: r.after }))), skipped };
 }
 
 // ---------------------------------------------------------------- the agent proposal as a script (what Accept does, as commands)

@@ -255,6 +255,8 @@ await t('F30 command line: product-cli run nightly.pscript --macros site.pmac --
   eq(cliExecute('run nightly.pscript --dry-run --json o.json', { E, fs: demoFs() }).lines.some(l => /not written/.test(l)), true, 'dry run does not write the report');
   const p = parityOf(E, SCRIPT_2, () => demoFs(), { macros: { CODE: 'CF' } });
   eq([p.identical, p.exit], [true, [0, 0]], 'headless parity: the session and the command line give the same JSON report');
+  const p2 = parityOf(E, 'SM_SETDUR (A, 2);\nPROJCALCSCHED ();', () => demoFs(), { project: E.buildDragFig1(), startDate: '2024-01-01' });
+  eq([p2.identical, p2.exit, p2.reports], [true, [0, 0], [1, 1]], 'parity on an open project: the same script on the same project gives the same report through both doors');
 });
 
 await t('F71 editor: diagnostics, completion, recorder (SP-15-01, SP-15-08, SP-15-10)', () => {
@@ -266,6 +268,24 @@ await t('F71 editor: diagnostics, completion, recorder (SP-15-01, SP-15-08, SP-1
   eq(SL.completions('PROJMONITORINCLUDE (ST', 22).map(x => x.label), ['START'], 'inside the brackets: the keys of that command');
   eq(SL.completions('PROJMONITORINCLUDE (START : 1, ', 31).map(x => x.label), ['FINISH', 'SCHEDULING', 'PERIOD'], 'a key already used is not offered again');
   eq(SL.completions('PROJCALCSCHED ();\n', 18), [], 'nothing to complete on an empty statement');
+  { // syntax highlighting: the command at a statement start, comments, strings, macros and #include
+    const hl = SL.highlightLines('PROJCALCSCHED (<<CODE>>, "a;b"); // x\n#include "m.pmac"\nSETFILEEXPIMP (TEXT : cf);');
+    eq(hl[0].map(s => [s.c, s.x]), [['k', 'PROJCALCSCHED'], ['', ' ('], ['m', '<<CODE>>'], ['', ', '], ['s', '"a;b"'], ['', '); '], ['c', '// x']], 'command, macro, string and comment are separate spans');
+    eq([hl[1][0].c, hl[2][0].c, hl[2].map(s => s.x).join('')], ['m', 'k', 'SETFILEEXPIMP (TEXT : cf);'], '#include is a macro-coloured line; the next statement starts with its command; the spans join back into the line');
+    eq(SL.highlightLines('A;\n\nB;').length, 3, 'one entry per line, empty lines kept');
+    const cm = SL.completions('PROJCALCSCHED', 13)[0]; ok(cm && /PROJCALCSCHED/.test(cm.detail) && cm.effect != null && cm.desc, 'a command completion carries the signature, the description and the effect');
+  }
+  { // the Record toggle: the difference between the schedule before and after the user's edit, as SM_ lines, in activity order
+    const A = (id, dur, preds = [], req = {}) => ({ id, dur, preds, req });
+    const b = { activities: [A('A', 2), A('B', 3, [{ id: 'A', type: 'FS', lag: 0 }], { R1: 1 }), A('C', 4, [{ id: 'B', type: 'FS', lag: 1 }])] };
+    const a = { activities: [A('A', 2), A('B', 5, [{ id: 'A', type: 'FS', lag: 2 }], { R1: 3 }), A('C', 4, [{ id: 'B', type: 'FS', lag: 1 }])] };
+    eq(SL.diffToLines(b, a), { lines: ['SM_SETDUR (B, 5);', 'SM_SETLAG (A, B, 2);', 'SM_SETDEMAND (B, R1, 3);'], skipped: 0 }, 'a duration, a lag and a demand edit become three lines');
+    eq(SL.diffRows(b, a).rows, [{ kind: 'duration', id: 'B', before: 3, after: 5 }, { kind: 'lag', id: 'B', pred: 'A', before: 0, after: 2 }, { kind: 'demand', id: 'B', res: 'R1', before: 1, after: 3 }], 'the before / after rows of the same edits (the proposal card)');
+    eq(SL.diffToLines(b, b), { lines: [], skipped: 0 }, 'no edit, no line');
+    const c = { activities: [...b.activities, A('D', 1)] }, d2 = { activities: b.activities.filter(x => x.id !== 'C') };
+    eq([SL.diffToLines(b, c).skipped, SL.diffToLines(b, d2).skipped], [1, 1], 'an added or removed activity has no command and is counted as skipped');
+    eq(SL.diffToLines(b, { activities: [A('A', 2), A('B', 3, [{ id: 'A', type: 'FS', lag: 0 }], { R1: 1, R2: 2 }), A('C', 4, [{ id: 'B', type: 'FS', lag: 1 }])] }).lines, ['SM_SETDEMAND (B, R2, 2);'], 'a new demand line');
+  }
   eq([SL.recorderLine('duration', { id: 'B', days: 3 }), SL.recorderLine('lag', { pred: 'A', succ: 'B', days: 1 }), SL.recorderLine('demand', { id: 'B', res: 'R2', units: 2 }), SL.recorderLine('x', {})], ['SM_SETDUR (B, 3);', 'SM_SETLAG (A, B, 1);', 'SM_SETDEMAND (B, R2, 2);', null], 'the recorder writes the SM_ lines');
 });
 
