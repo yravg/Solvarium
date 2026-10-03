@@ -142,7 +142,7 @@ export default function QuickAccess({ app, v }) {
       if (!a.state.ready || e.defaultPrevented || e.shiftKey || !t || !t.closest || t.closest(NO_MENU) || String(window.getSelection ? window.getSelection() : '').length) return;
       const el = t.closest(SEL) || t, featureId = featureOfFrame(t), f = featureId && a.wsFeature ? a.wsFeature(featureId) : null;
       const name = plain(el.getAttribute('data-wq-title') || el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent);
-      const cmds = build(), cid = name && tooltipIndex(cmds, TOOLTIP_ALIASES).get(clean(name)), cmd = cid && cmds.find(c => c.id === cid);
+      const cmds = build(), tidx = tooltipIndex(cmds, TOOLTIP_ALIASES), cid = name && (tidx.get(clean(name)) || tidx.get(clean(el.textContent))), cmd = cid && cmds.find(c => c.id === cid);
       const label = el.hasAttribute('data-ws-title') && f ? f.name : name;
       const helpEl = t.closest('[data-help]'), ctxEl = t.closest('[data-ctx]');
       const scopes = [helpEl && helpEl.getAttribute('data-help'), ctxEl && ctxEl.getAttribute('data-ctx'), featureId || a.state.tab]; // inside a window: its own page, never the tab's
