@@ -248,7 +248,7 @@ const KEEP_COLS = {
   activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolDone', 'Unit', 'MultSpend', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
     'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
-  links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink'],
+  links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink', 'f_Double', 'f_LagType2', 'f_Lag2', 'f_LagUnit2', 'f_Calen2', 'f_LinkKind', 'f_Strict', 'f_BrokenLink'],
   resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'f_UseInSched'],
   assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
   // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
@@ -419,7 +419,12 @@ export function spiderToProject(textOrObj, opts = {}) {
   for (const l of sp.links || []) {
     const pc = str(l.PredCode), sc = str(l.SuccCode);
     const type = SPIDER_TO_TYPE[str(l.TypeSF)] || 'FS';
-    if (str(l.f_UseInSched, 'Yes') === 'No') { warnings.push(`link ${pc}->${sc}: f_UseInSched=No, skipped`); continue; }
+    if (str(l.f_UseInSched, 'Yes') === 'No') {
+      // kept on the successor as a link that does not schedule (shown dotted, skipped by CPM and levelling), not dropped (SP-05-22, SP-06-14)
+      const so = actMap.get(sc);
+      if (so && actMap.get(pc) && str(l.f_ResourLink) !== 'Yes') (so.predsOff = so.predsOff || []).push({ id: pc, type, lag: 0, spider: { lagType: str(l.LagType, 'Time'), lagUnit: str(l.LagUnit, 'Hour'), lag: num(l.Lag) } });
+      warnings.push(`link ${pc}->${sc}: f_UseInSched=No, kept but not scheduled`); continue;
+    }
     const pa = actMap.get(pc), sa = actMap.get(sc);
     if (!pa || !sa) {
       const why = !byCode.has(pc) || !byCode.has(sc) ? 'unknown activity' : 'endpoint skipped (hammock/switch/trigger)';
@@ -440,8 +445,15 @@ export function spiderToProject(textOrObj, opts = {}) {
       else lagHours = lagRaw; // Hour
     }
     const lagHpd = hpdOf(l.Calen || (lagType === 'Volume' ? byCode.get(refCode)?.Calen : pa.cal));
-    const lag = Math.round(lagHours / lagHpd);
-    sa.preds.push({ id: pc, type, lag, spider: { lagType, lagUnit: unit, lag: lagRaw, lagHours } });
+    // a double link (f_Double = Yes) adds a second relationship whose lag refers to the successor: the later of the two holds (F15)
+    let lag2Hours = null;
+    if (str(l.f_Double) === 'Yes') {
+      const v2 = num(l.f_Lag2), u2 = str(l.f_LagUnit2, 'Hour'), sRef = byCode.get(sc);
+      lag2Hours = str(l.f_LagType2, 'Time') === 'Volume' ? (u2 === '% of volume' ? num(sRef?.DurPlan) * v2 / 100 : num(sRef?.VolPlan) > 0 && num(sRef?.DurPlan) > 0 ? v2 / (num(sRef.VolPlan) / num(sRef.DurPlan)) : 0)
+        : u2 === 'Day' ? v2 * hpdOf(l.f_Calen2 || l.Calen || pa.cal) : v2;
+    }
+    const lag = Math.round(Math.max(lagHours, lag2Hours ?? -Infinity) / lagHpd);
+    sa.preds.push({ id: pc, type, lag, spider: { lagType, lagUnit: unit, lag: lagRaw, lagHours, ...(lag2Hours != null ? { lag2Hours } : {}) } });
     linkCount++;
   }
 

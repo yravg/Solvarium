@@ -13,6 +13,7 @@ import { build, act, link, sd, iso } from './spider-synth.mjs';
 import * as CB from '../src/workspace/logic/calendarBook.js';
 import * as CC from '../src/workspace/logic/c02common.js';
 import * as AT from '../src/workspace/logic/activityTypes.js';
+import * as LK from '../src/workspace/logic/links.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -296,6 +297,112 @@ t('F04 Spider project: Productivity hours to the second, hammock from its links,
   eq(ms.spiderSource.activities.find(r => r.Code === 'snb').DPH + ' ' + ms.activities.find(a => a.id === 'snb').dur, 'Milestone 0', 'Milestone: DPH and zero duration');
   const json = JSON.parse(SP.projectToSpiderJSON(q, null, { bom: false }));
   eq(json.activities.find(r => r.Code === 'H').DPH + ' ' + json.activities.find(r => r.Code === 'drl').DPH + ' ' + json.activities.find(r => r.Code === 'drl').Unit, 'Hammock Productivity m2', 'the Spider export writes DPH and Unit back');
+});
+
+// ================================================================ F15 Links
+t('F15 Spider engine: a double link schedules as two constraints on the pair, the second lag measured on the successor', () => {
+  // P 40 h, S 40 h on CAL from Mon 08:00. SS 25 % of volume (reference = predecessor: 10 h) -> S starts Tue 10:00
+  const base = (extra) => build({ acts: [act('P', 40), act('S', 40)], links: [{ ...link('P', 'S', 'SS', 25, '% of volume'), LagType: 'Volume', ...extra }] });
+  eq(finOf(spider(base({})), 'S'), '2024-01-09 10:00', 'single link: S Tue 10:00 + 40 h (Tue 6, Wed-Fri 24, Mon 8, Tue 2) -> Tue 9 Jan 10:00');
+  eq(iso(spiderAnalysis(spider(base({}))).byCode.get('S').ES), '2024-01-02 10:00', 'single SS 25 %: S starts Tue 2 Jan 10:00');
+  // second relationship: 16 h -> P start + 16 h = Tue 17:00, a start rolls to Wed 08:00; the later date wins
+  const d1 = spider(base({ f_Double: 'Yes', f_LagType2: 'Time', f_Lag2: '16', f_LagUnit2: 'Hour', f_Calen2: 'CAL' }));
+  eq(iso(spiderAnalysis(d1).byCode.get('S').ES), '2024-01-03 08:00', 'double link, 16 h: S starts Wed 3 Jan 08:00');
+  // second relationship 50 % of the SUCCESSOR volume (40 h -> 20 h): Mon 8 + Tue 8 + Wed 4 = Wed 12:00, the start rolls to 13:00
+  const d2 = spider(base({ f_Double: 'Yes', f_LagType2: 'Volume', f_Lag2: '50', f_LagUnit2: '% of volume' }));
+  eq(iso(spiderAnalysis(d2).byCode.get('S').ES), '2024-01-03 13:00', 'double link, 50 % of the successor: S starts Wed 3 Jan 13:00');
+  const d0 = spider(base({ f_Double: 'Yes', f_LagType2: 'Time', f_Lag2: '4', f_LagUnit2: 'Hour' }));
+  eq(iso(spiderAnalysis(d0).byCode.get('S').ES), '2024-01-02 10:00', 'a second lag shorter than the first does not move anything (max wins)');
+  eq(iso(spiderAnalysis(spider(base({ f_Double: 'No', f_Lag2: '16', f_LagUnit2: 'Hour' }))).byCode.get('S').ES), '2024-01-02 10:00', 'f_Double = No ignores the second lag');
+});
+
+t('F15 links table on the Riverside demo: attributes, driving, cycles with the path, use in scheduling, lag units', () => {
+  const p0 = E.buildConstruction();
+  const rows = LK.linkList(p0);
+  eq(rows.length, p0.activities.reduce((s, a) => s + a.preds.length, 0), 'one row per link');
+  const r46 = rows.find(r => r.key === 'A4>A6:SS');
+  eq([r46.type, r46.lagVal, r46.lagUnit, r46.lagType, r46.lagCal, r46.kind, r46.use].join(' '), 'SS 3 Day Time wd5 Mandatory true', 'A4 -> A6 SS +3 d on wd5, mandatory, scheduled');
+  const solved = CC.solve(p0, { E });
+  const drv = LK.drivingKeys(p0, solved, E);
+  ok(drv.has('A4>A6:SS'), 'A4 -> A6 drives A6 (its only predecessor)');
+  const c = solved.cpm, a12 = p0.activities.find(a => a.id === 'A12');
+  for (const p of a12.preds) eq(drv.has(LK.keyOf(p.id, 'A12', p.type)), c.EF[p.id] === c.ES.A12, 'A12 driving flag of ' + p.id + ' = its finish equals A12 start (' + c.EF[p.id] + ' vs ' + c.ES.A12 + ')');
+  eq(LK.addLink(p0, { pred: 'A7', succ: 'A3' }).error, 'Link refused: it closes a cycle A7 -> A3 -> A4 -> A7.', 'a cycle is refused with its path');
+  ok(/Self link refused/.test(LK.addLink(p0, { pred: 'A4', succ: 'A4' }).error), 'a self link is refused');
+  ok(/already has a FS link/.test(LK.addLink(p0, { pred: 'A3', succ: 'A4' }).error), 'a duplicate link of the same type is refused');
+  const add = R(LK.addLink(p0, { pred: 'A9', succ: 'A10', type: 'SS', lagVal: 1, lagUnit: 'Day' }));
+  ok(add.activities.find(a => a.id === 'A10').preds.some(p => p.id === 'A9' && p.type === 'SS' && p.lag === 1), 'A9 -> A10 SS +1 d added');
+  // 12 h on the 8 h wd5 calendar = 1.5 d -> 2 d on the day grid
+  const hr = R(LK.updateLink(p0, 'A23>A25:SS', { lagVal: 12, lagUnit: 'Hour' }));
+  const p2325 = hr.activities.find(a => a.id === 'A25').preds.find(p => p.id === 'A23');
+  eq(p2325.lag + ' ' + p2325.lagVal + ' ' + p2325.lagUnit, '2 12 Hour', 'SS 12 h -> 2 working days on the day grid (1.5 rounded), 12 h kept');
+  const off = R(LK.updateLink(p0, 'A24>A27:FS', { use: false }));
+  ok(!off.activities.find(a => a.id === 'A27').preds.length && off.activities.find(a => a.id === 'A27').predsOff.length === 1, 'use in scheduling = No: the link is kept on A27 (predsOff), not dropped');
+  eq(E.solveCPM(off).ES.A27, 0, 'and the CPM skips it: A27 has no scheduling predecessor left');
+  eq(LK.linkList(off).find(r => r.key === 'A24>A27:FS').use, false, 'the table lists it as not used');
+  const back = R(LK.updateLink(off, 'A24>A27:FS', { use: true }));
+  eq(E.solveCPM(back).ES.A27, E.solveCPM(p0).ES.A27, 'switched on again: the original dates');
+  const kind = R(LK.updateLink(p0, 'A4>A6:SS', { kind: 'Discretionary', strict: true }));
+  const rv = reviveProject(E, serializeProject(kind)).activities.find(a => a.id === 'A6').preds[0];
+  eq(rv.kind + ' ' + rv.strict + ' ' + rv.lag, 'Discretionary true 3', 'kind and strict are stored on the link and survive a saved version');
+  const ty = R(LK.updateLink(p0, 'A4>A6:SS', { type: 'FS' }));
+  ok(ty.activities.find(a => a.id === 'A6').preds.some(p => p.id === 'A4' && p.type === 'FS' && p.lag === 3), 'type changed SS -> FS, lag kept');
+});
+
+t('F15 Spider links: volume lags with the reference rule, % import kept in hours, lag calendar, double link, driving', () => {
+  // P 80 h (10 d) -> S: SS 25 % of volume = 20 h (AT-023): Mon 8 + Tue 8 + Wed 4 = Wed 12:00, the start rolls to 13:00; the day grid holds 3 d (2.5 rounded)
+  const spj = build({ acts: [act('P', 80, { VolPlan: '100' }), act('S', 40), act('Q', 8)], links: [{ ...link('P', 'S', 'SS', 25, '% of volume'), LagType: 'Volume' }, link('P', 'Q')] });
+  const p0 = spider(spj);
+  const r = LK.linkList(p0).find(x => x.key === 'P>S:SS');
+  eq(r.lagType + ' ' + r.lagVal + ' ' + r.lagUnit + ' ' + r.hours + ' h, day grid ' + r.lag + ' d', 'Volume 25 % of volume 20 h, day grid 3 d', '25 % of an 80 h predecessor = 20 h, not rounded to 3 d in the minute CPM');
+  eq(iso(spiderAnalysis(p0).byCode.get('S').ES), '2024-01-03 13:00', 'S starts Wed 3 Jan 13:00 (20 h after P starts)');
+  // 10 units of volume on P (100 units over 80 h -> 1.25 u/h): 8 h -> S starts Mon 17:00, rolls to Tue 08:00
+  const u = commit(R(LK.updateLink(p0, 'P>S:SS', { lagVal: 10, lagUnit: 'Unit of volume' })));
+  eq(u.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'S').LagUnit + ' ' + LK.linkList(u).find(x => x.key === 'P>S:SS').hours, 'Unit of volume 8', '10 units / (100 / 80 h) = 8 h');
+  eq(iso(spiderAnalysis(u).byCode.get('S').ES), '2024-01-02 08:00', 'S starts after one working day: Tue 2 Jan 08:00');
+  ok(!spiderAnalysis(u).stale && !syncSpiderSource(u).changed, 'the source and the day grid stay in step');
+  // the volume lag follows its reference: P doubled to 160 h -> 25 % = 40 h
+  const longer = commit({ ...p0, activities: p0.activities.map(a => (a.id === 'P' ? { ...a, dur: 20 } : a)) });
+  eq(longer.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'S').LagType, 'Volume', 'a duration edit of the reference keeps the volume lag a volume lag');
+  eq(iso(spiderAnalysis(longer).byCode.get('S').ES), '2024-01-08 08:00', 'P 160 h: 25 % = 40 h -> S starts a week after P (Mon 8 Jan 08:00)');
+  eq(LK.refreshVolumeLags(longer).activities.find(a => a.id === 'S').preds.find(p => p.id === 'P').lag, 5, 'refreshVolumeLags: the day-grid lag follows (40 h = 5 d)');
+  // double link: the second relationship 16 h (successor reference) wins over 20 h? no: 20 h > 16 h; 24 h wins
+  const dbl = commit(R(LK.updateLink(p0, 'P>S:SS', { double: { lagVal: 24, lagUnit: 'Hour' } })));
+  const row = dbl.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'S');
+  eq([row.f_Double, row.f_LagType2, row.f_Lag2, row.f_LagUnit2].join(' '), 'Yes Time 24 Hour', 'double link written: f_Double, f_LagType2, f_Lag2, f_LagUnit2');
+  eq(iso(spiderAnalysis(dbl).byCode.get('S').ES), '2024-01-04 08:00', 'second lag 24 h > 20 h: S starts Thu 4 Jan 08:00 (Wed 17:00 rolls)');
+  eq(dbl.activities.find(a => a.id === 'S').preds.find(p => p.id === 'P').lag, 3, 'day grid: max(20 h, 24 h) / 8 h = 3 d');
+  const drv = LK.drivingKeys(dbl, CC.solve(dbl, { E, spider: true }), E);
+  ok(drv.has('P>S:SS') && drv.has('P>Q:FS'), 'driving flags from the Spider CPM: P -> S and P -> Q drive');
+  const off = commit(R(LK.updateLink(p0, 'P>Q:FS', { use: false })));
+  eq(off.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'Q').f_UseInSched, 'No', 'use in scheduling = No written to the source');
+  eq(iso(spiderAnalysis(off).byCode.get('Q').ES), '2024-01-01 08:00', 'the minute CPM skips it: Q starts at the data date');
+  const re = spider(SP.parseSpiderJSON(JSON.stringify({ ...spj, links: [...spj.links.slice(0, 1), { ...link('P', 'Q'), f_UseInSched: 'No' }] })));
+  ok(re.activities.find(a => a.id === 'Q').predsOff.some(p => p.id === 'P'), 'import keeps a f_UseInSched = No link on the activity (not dropped)');
+});
+
+t('F15 lag calendar to the minute: painting on a 24 h calendar with FS + 4 h gaps (AT-020)', () => {
+  // five coats of 1, 2, 1, 2, 1 h on the round-the-clock calendar, FS + 4 h on C24: 7 h of work + 16 h of gaps from 12/09/2011 08:00 -> 13/09/2011 07:00
+  const coats = [1, 2, 1, 2, 1].map((h, i) => act('C' + (i + 1), h, { Calen: 'C24' }));
+  const links = [1, 2, 3, 4].map(i => link('C' + i, 'C' + (i + 1), 'FS', 4, 'Hour', 'C24'));
+  const p = spider(build({ start: sd(2011, 9, 12, 8), acts: coats, links }));
+  const a = spiderAnalysis(p);
+  eq(iso(a.byCode.get('C1').ES) + ' -> ' + iso(a.byCode.get('C5').EF), '2011-09-12 08:00 -> 2011-09-13 07:00', 'the chain runs 12/09/2011 08:00 -> 13/09/2011 07:00');
+  const gaps = [1, 2, 3, 4].map(i => (a.byCode.get('C' + (i + 1)).ES - a.byCode.get('C' + i).EF) / 3600000);
+  eq(gaps.join(' '), '4 4 4 4', 'every gap is exactly 4 h');
+  // the same lag counted on CAL (Mon-Fri 08-12, 13-17): C1 ends 09:00, 4 working hours of CAL -> 14:00
+  const q = commit(R(LK.updateLink(p, 'C1>C2:FS', { lagCal: 'CAL' })));
+  eq(iso(spiderAnalysis(q).byCode.get('C2').ES), '2011-09-12 14:00', 'lag calendar CAL: 09:00 + 4 h of 08-12/13-17 -> C2 starts 14:00');
+});
+
+t('F15 broken dependencies of progressed work and the restore option', () => {
+  const p0 = E.buildConstruction();
+  const prog = { ...p0, dataDate: 20, activities: p0.activities.map(a => (a.id === 'A2' ? { ...a, status: 'Complete', actStart: 0, actFinish: 5 } : a.id === 'A3' ? { ...a, status: 'Active', actStart: 3, remain: 4 } : a)) };
+  eq(LK.brokenState(prog, { pred: 'A2', succ: 'A3', type: 'FS' }), 'broken', 'A3 started on day 3 before A2 finished on day 5: broken');
+  const both = { ...prog, activities: prog.activities.map(a => (a.id === 'A3' ? { ...a, status: 'Complete', actFinish: 9 } : a)) };
+  eq(LK.brokenState(both, { pred: 'A2', succ: 'A3', type: 'FS' }), 'was_broken', 'both finished: was broken');
+  eq(LK.brokenState(p0, { pred: 'A2', succ: 'A3', type: 'FS' }), 'intact', 'no progress: intact');
+  eq(LK.RESTORE.all + ' ' + LK.RESTORE.none + ' ' + LK.RESTORE.except_active + ' ' + LK.RESTORE.active_only, 'retained progressOverride progressOverride retained', 'options map onto the two out-of-sequence rules the engine schedules');
 });
 
 console.log(`\ntest-ws-c02: ${passes} passed, ${fails} failed`);

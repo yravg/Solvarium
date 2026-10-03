@@ -158,6 +158,9 @@ export function syncSpiderSource(project) {
       if (!old) { addLink(p.id, a.id, p, a); note('link-add', a.id, p.id + '>' + a.id + ' ' + (p.type || 'FS') + ((p.lag || 0) ? ' ' + (p.lag > 0 ? '+' : '') + p.lag : '')); continue; }
       if ((old.lag || 0) !== (p.lag || 0)) {
         const l = linkRows().find(x => activeLink(x, p.id, a.id, p.type || 'FS'));
+        // a volume lag the day grid still carries as one (the same pred object) is a volume on the link, re-converted from the reference
+        // activity by the minute CPM: a different day count is rounding drift, not an edit (a Data-tab lag edit makes a new pred object)
+        if (l && str(l.LagType) === 'Volume' && ((p.spider && p.spider.lagType === 'Volume') || p.lagType === 'Volume')) continue;
         if (l) {
           const lagCal = str(l.Calen) || str((curAct.get(p.id) || a).cal) || mainCal;
           const hpd = hpdByCal.get(lagCal) || hpdForActivity(a);
