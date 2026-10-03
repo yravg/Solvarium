@@ -227,6 +227,54 @@ if (want('F04')) {
   ok(/08\/01\/2024 16:37/.test(await text('[data-testid="f04-row-drl"]')), 'and the same minute finish');
 }
 
+// ================================================================ F15 Links
+if (want('F15')) {
+  await fresh();
+  console.log('F15 Links · day grid (Riverside)');
+  await open('F15');
+  const r46 = await text('[data-testid="f15-row-A4-A6-SS"]');
+  ok(/\+3\s*d\s*Time\s*24\s*wd5/.test(r46) && /Yes/.test(r46), 'A4 -> A6 SS +3 d (24 h on wd5), driving: ' + r46);
+  await pg.selectOption('[data-testid="f15-new-pred"]', 'A7');
+  await pg.selectOption('[data-testid="f15-new-succ"]', 'A3');
+  await pg.click('[data-testid="f15-new-add"]');
+  ok(/Link refused: it closes a cycle A7 -> A3 -> A4 -> A7\./.test(await text('[data-testid="f15-msg"]')), 'a cycle is refused and named before anything is saved');
+  const es27 = await ev(() => window.__wsApp.baseline.ES.A27);
+  await pg.click('[data-testid="f15-row-A24-A27-FS"]');
+  await pg.click('[data-testid="f15-use"]');
+  await pg.click('[data-testid="f15-apply"]');
+  await pg.waitForFunction(() => (window.__wsApp.project.activities.find(a => a.id === 'A27').predsOff || []).length === 1);
+  ok(await ev(() => window.__wsApp.baseline.ES.A27) === 0, 'use in scheduling = No: kept on A27, skipped by the CPM (A27 starts at day 0)');
+  ok(await pg.waitForFunction(() => /skipped/.test(document.querySelector('[data-testid="f15-row-A24-A27-FS"]').textContent), null, { timeout: 3000 }).then(() => true, () => false), 'the row stays in the table, marked skipped');
+  await shot('F15-day');
+  await ev(() => window.__wsApp.undo());
+  await pg.waitForFunction((v) => window.__wsApp.baseline.ES.A27 === v, es27);
+  ok(true, 'Undo restores the link');
+  await pg.click('[data-testid="f15-row-A23-A25-SS"]');
+  await pg.selectOption('[data-testid="f15-unit"]', 'Hour');
+  await pg.fill('[data-testid="f15-lag"]', '12');
+  await pg.click('[data-testid="f15-apply"]');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A25').preds.find(p => p.id === 'A23').lagUnit === 'Hour');
+  ok(await ev(() => window.__wsApp.project.activities.find(a => a.id === 'A25').preds.find(p => p.id === 'A23').lag) === 2, 'SS 12 h -> 2 working days on the day grid, 12 h kept on the link');
+
+  console.log('F15 Links · Spider project');
+  const f15File = build({ acts: [act('P', 80, { Name: 'Road base', VolPlan: '100' }), act('S', 40, { Name: 'Asphalt' }), act('Q', 8, { Name: 'Markings' })],
+    links: [{ ...link('P', 'S', 'SS', 25, '% of volume'), LagType: 'Volume' }, link('P', 'Q')] });
+  await importSpider('c02-links.json', f15File);
+  await pg.waitForSelector('[data-testid="f15-row-P-S-SS"]');
+  const rps = await text('[data-testid="f15-row-P-S-SS"]');
+  ok(/\+25\s*%\s*% vol\s*20/.test(rps) && /03\/01\/2024 13:00/.test(rps), '25 % of volume = 20 h (not rounded to 3 d); S starts 03/01/2024 13:00: ' + rps);
+  await pg.click('[data-testid="f15-row-P-S-SS"]');
+  await pg.click('[data-testid="f15-double"]');
+  await pg.fill('[data-testid="f15-lag2"]', '24');
+  await pg.click('[data-testid="f15-apply"]');
+  await pg.waitForFunction(() => window.__wsApp.project.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'S').f_Double === 'Yes');
+  ok(await pg.waitForFunction(() => /04\/01\/2024 08:00/.test(document.querySelector('[data-testid="f15-row-P-S-SS"]').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'double link: the second relationship (24 h) wins, S starts 04/01/2024 08:00');
+  ok(await ev(() => !window.__wsApp.spiderStaleInfo()), 'the Spider view stays live');
+  await shot('F15-spider');
+  await saveVersionAndReload('F15');
+  ok(/04\/01\/2024 08:00/.test(await text('[data-testid="f15-row-P-S-SS"]')) && /2nd/.test(await text('[data-testid="f15-row-P-S-SS"]')), 'Save version + reload keeps the double link and its dates');
+}
+
 console.log(errors.length ? '  ✗ page errors: ' + errors.slice(0, 5).join(' | ') : '  ✓ no page errors');
 if (errors.length) fails++;
 await browser.close();
