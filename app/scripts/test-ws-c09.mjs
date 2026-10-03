@@ -353,5 +353,21 @@ await t('c09 strings: same keys in en and id, every key the windows use exists',
   for (const v of M.viewStatus()) ok(S.en['ws.mc.view_' + v.id.replace(/[A-Z]/g, c => '_' + c.toLowerCase())], 'view entry ' + v.id + ' has a label');
 });
 
+// ============================================================================================================ F60 Risk menu (SP-09-06 / SP-09-10)
+import { RISK_MENU, RISK_HOTKEYS, riskKeyAction, riskMenuEntry } from '../src/workspace/logic/riskMenu.js';
+import { loadFeatures } from './lib-workspace.mjs';
+await t('F60 Risk menu: six entries routed to the existing windows, two hotkeys', async () => {
+  eq(RISK_MENU.map(m => m.id), ['settings', 'analyze', 'success', 'trends', 'sync', 'delete'], 'Settings, Analyze, Success probability, Re-create trends, Synchronize, Delete results');
+  eq(RISK_HOTKEYS, ['Ctrl+,', 'Ctrl+R'], 'Ctrl+, and Ctrl+R');
+  const feats = (await loadFeatures()).map(f => f.d), ids = new Set(feats.map(f => f.id));
+  ok(RISK_MENU.every(m => m.target.local || ids.has(m.target.open)), 'every route lands on a registered feature');
+  eq([riskMenuEntry('settings').target.open, riskMenuEntry('analyze').target.open, riskMenuEntry('success').target, riskMenuEntry('trends').target.open], ['F66', 'F43', { open: 'F43', props: { tab: 'value' } }, 'F63'], 'routes');
+  eq(riskMenuEntry('delete').target.props.menu, 'delete', 'delete goes to the confirm step of F66, never deletes silently');
+  const f60 = feats.find(f => f.id === 'F60');
+  eq(f60.hotkeys, ['Ctrl+,', 'Ctrl+R'], 'F60 descriptor registers both hotkeys');
+  eq([riskKeyAction({ ctrlKey: true, key: ',' }), riskKeyAction({ ctrlKey: true, key: 'r' }), riskKeyAction({ metaKey: true, key: 'R' }), riskKeyAction({ ctrlKey: true, code: 'Comma', key: ';' })], ['settings', 'analyze', 'analyze', 'settings'], 'key matching');
+  eq([riskKeyAction({ key: 'r' }), riskKeyAction({ ctrlKey: true, altKey: true, key: 'r' }), riskKeyAction({ ctrlKey: true, shiftKey: true, key: 'r' }), riskKeyAction(null)], [null, null, null, null], 'no Ctrl, Alt or Shift variants do nothing');
+});
+
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);
 if (fails) process.exit(1);
