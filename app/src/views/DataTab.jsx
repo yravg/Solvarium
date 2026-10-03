@@ -39,8 +39,8 @@ export default function DataTab({ v, ctx }) {
             {v.dRes.map(r => (
               <div key={r.key} style={{ display: 'grid', gridTemplateColumns: '1fr 64px 74px', gap: 8, alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#16261F' }}><span style={{ width: 9, height: 9, borderRadius: 2, background: r.color }} />{r.name}</div>
-                <input key={r.capKey} defaultValue={r.cap} onBlur={r.onCap} style={{ fontSize: 11.5, padding: '4px 6px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', textAlign: 'right', color: '#16261F' }} />
-                <input key={r.rateKey} defaultValue={r.rate} onBlur={r.onRate} style={{ fontSize: 11.5, padding: '4px 6px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', textAlign: 'right', color: '#16261F' }} />
+                <input key={r.capKey} aria-label={'CAP ' + r.name} defaultValue={r.cap} onBlur={r.onCap} style={{ fontSize: 11.5, padding: '4px 6px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', textAlign: 'right', color: '#16261F' }} />
+                <input key={r.rateKey} aria-label={'RATE/D ' + r.name} defaultValue={r.rate} onBlur={r.onRate} style={{ fontSize: 11.5, padding: '4px 6px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', textAlign: 'right', color: '#16261F' }} />
               </div>
             ))}
           </div>
@@ -93,27 +93,27 @@ export default function DataTab({ v, ctx }) {
           {v.dEditable ? v.dActs.filter(a => !u || u.show(a.id)).map(a => (
             <div key={a.id} style={sx(a.grid)}>
               <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 600, color: '#5C6B60' }}>{a.id}</span>
-              <input key={a.nameKey} defaultValue={a.name} onBlur={a.onName} style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 12, padding: '4px 7px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }} />
-              <input key={a.durKey} defaultValue={a.dur} onBlur={a.onDur} data-testid={'dur-' + a.id} style={{ ...cellInput, fontSize: 11.5, padding: '4px 6px', textAlign: 'right' }} />
+              <input key={a.nameKey} aria-label={'NAME ' + a.id} defaultValue={a.name} onBlur={a.onName} style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 12, padding: '4px 7px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }} />
+              <input key={a.durKey} aria-label={'DUR ' + a.id} defaultValue={a.dur} onBlur={a.onDur} data-testid={'dur-' + a.id} style={{ ...cellInput, fontSize: 11.5, padding: '4px 6px', textAlign: 'right' }} />
               <UncCells u={u} id={a.id} />
               <span style={{ fontFamily: mono, fontSize: 10, color: '#3E4B41', whiteSpace: 'nowrap' }}>{a.sd}</span>
               <span style={{ fontFamily: mono, fontSize: 10, color: '#3E4B41', whiteSpace: 'nowrap' }}>{a.fd}</span>
-              <select key={a.calKey} defaultValue={a.cal} onChange={a.onCal} style={{ fontSize: 10.5, padding: '4px 3px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }}>
+              <select key={a.calKey} aria-label={'CAL ' + a.id} defaultValue={a.cal} onChange={a.onCal} style={{ fontSize: 10.5, padding: '4px 3px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }}>
                 <option value="wd5">{tr('datatab.5_day')}</option>
                 <option value="all7">24/7</option>
                 {a.calOpts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }} title={a.contractErr || v.dContractTip}>
-                <input type="checkbox" key={a.contractKey + 'f'} defaultChecked={a.contract} onChange={a.onContract} data-testid={'contract-' + a.id} />
-                <input type="date" key={a.contractKey} defaultValue={a.contractDate} onBlur={a.onContractDate} disabled={!a.contract} data-bad={a.contractErr ? '1' : undefined} style={{ ...cellInput, width: 108, padding: '3px 4px', fontSize: 10.5, ...(a.contractErr ? { borderColor: '#D9482B', boxShadow: '0 0 0 1px #D9482B' } : null) }} />
+                <input type="checkbox" aria-label={v.dContractHead + ' ' + a.id} key={a.contractKey + 'f'} defaultChecked={a.contract} onChange={a.onContract} data-testid={'contract-' + a.id} />
+                <input type="date" aria-label={v.dContractHead + ' ' + a.id} key={a.contractKey} defaultValue={a.contractDate} onBlur={a.onContractDate} disabled={!a.contract} data-bad={a.contractErr ? '1' : undefined} style={{ ...cellInput, width: 108, padding: '3px 4px', fontSize: 10.5, ...(a.contractErr ? { borderColor: '#D9482B', boxShadow: '0 0 0 1px #D9482B' } : null) }} />
               </span>
               {['Cut', 'Cost'].map(k => (
-                <input key={a.crashKey + k} defaultValue={a['crash' + k]} onBlur={a['onCrash' + k]} inputMode="decimal" title={a.crashErr || v.dCrashTip} data-bad={a.crashErr ? '1' : undefined} data-testid={'crash-' + k.toLowerCase() + '-' + a.id}
+                <input key={a.crashKey + k} aria-label={(k === 'Cut' ? v.dCrashCutHead : v.dCrashCostHead) + ' ' + a.id} defaultValue={a['crash' + k]} onBlur={a['onCrash' + k]} inputMode="decimal" title={a.crashErr || v.dCrashTip} data-bad={a.crashErr ? '1' : undefined} data-testid={'crash-' + k.toLowerCase() + '-' + a.id}
                   style={{ ...cellInput, padding: '4px 5px', textAlign: 'right', ...(a.crashErr ? { borderColor: '#D9482B', boxShadow: '0 0 0 1px #D9482B' } : null) }} />
               ))}
-              <input key={a.predsKey} defaultValue={a.preds} onBlur={a.onPreds} title={a.predErr || a.predTip} data-bad={a.predErr ? '1' : undefined} data-testid={'pred-' + a.id} style={a.predErr ? { ...cellInput, borderColor: '#D9482B', boxShadow: '0 0 0 1px #D9482B' } : cellInput} />
+              <input key={a.predsKey} aria-label={tr('datatab.predecessors_id_type_lag') + ' ' + a.id} defaultValue={a.preds} onBlur={a.onPreds} title={a.predErr || a.predTip} data-bad={a.predErr ? '1' : undefined} data-testid={'pred-' + a.id} style={a.predErr ? { ...cellInput, borderColor: '#D9482B', boxShadow: '0 0 0 1px #D9482B' } : cellInput} />
               {a.reqCells.map(c => (
-                <input key={c.key} defaultValue={c.val} onBlur={c.onBlur} data-testid={'req-' + a.id + '-' + c.rid} style={{ ...cellInput, padding: '4px 5px', textAlign: 'right' }} />
+                <input key={c.key} aria-label={c.rid + ' ' + a.id} defaultValue={c.val} onBlur={c.onBlur} data-testid={'req-' + a.id + '-' + c.rid} style={{ ...cellInput, padding: '4px 5px', textAlign: 'right' }} />
               ))}
             </div>
           )) : null}
