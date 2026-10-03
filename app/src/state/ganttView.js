@@ -80,7 +80,7 @@ export const ganttViewActions = {
       const view0 = gt.view === 'res' ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
       const spFmt = sdv ? this.spiderFmt() : null, spU = gs.floatUnit, spDrag = sdv && gs.spiderCols.includes('drag') && !sdv.run ? this.spiderDragState() : null;
       // F06: a project without a Spider source can still show the Spider reserve columns the user chose (gantt.reserveCols), computed on the day grid schedule
-      const dgv = !sdv && view0 === 'act' && dd.kind === 'cpm' && !dd.crashed ? daygridAnalysis(p, st.startDate) : null, dgOk = !!(dgv && dgv.ok);
+      const dgv = !sdv && !p.spiderSource && view0 === 'act' && dd.kind === 'cpm' && !dd.crashed ? daygridAnalysis(p, st.startDate) : null, dgOk = !!(dgv && dgv.ok);
       const dgDrag = dgOk && gs.reserveCols.includes('drag') ? this.dgDragState(dgv.a) : null;
       const spRc = sdv && sdv.run ? sdv.run.rows : null;
       const wide = md ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[md.disp] || 0 : spFmt ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[spFmt.disp] || 0 : 0;
