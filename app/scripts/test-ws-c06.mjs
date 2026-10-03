@@ -277,4 +277,19 @@ function miniProject() {
   ok(M.plannedRows(imp.model, ctx).every(x => x.source === 'planned'), 'planned rows are labelled planned');
 }
 
+// resource totals and the Riverside example
+{
+  const { p, ctx } = mk();
+  const rt = M.resourceTotals(ctx), hrs = Object.fromEntries(rt.map(r => [r.id, r.hours]));
+  let exc = 0, lab = 0; for (const a of p.activities) { if (a.req.EXC) exc += a.req.EXC * a.dur * 8; if (a.req.LAB) lab += a.req.LAB * a.dur * 8; }
+  near(hrs.EXC, exc, 'excavator hours = units x 8 h x days'); near(hrs.LAB, lab, 'laborer hours'); near(hrs.EXC, 408, 'excavators 408 h (the F59 report totals)'); near(hrs.LAB, 3368, 'laborers 3,368 h');
+  const ex = M.riversideExample(), s = M.summarize(ex, ctx), by = Object.fromEntries(s.map(r => [r.mat.code, r]));
+  eq(s.length, 7, 'seven materials in the example'); eq(ex.sets.length, 1, 'one set'); eq(ex.centres.length, 3, 'three centres');
+  near(by.C30.consumption, 40, 'concrete 20 + 20 m3'); near(by.C30.supply, 30, 'concrete supply 10 + 20'); near(by.C30.deficit, 10, 'concrete is 10.0 m3 short on A12 / A13'); ok(by.C30.negFrom != null, 'concrete goes negative');
+  near(by.R50.consumption, 3.2, 'rebar 1.6 t x 2'); near(by.R50.deficit, 0, 'rebar covered'); near(by.F18.consumption, 320, 'formwork 160 x 2'); near(by.P30.consumption, 120, 'drain pipe');
+  near(by.H01.consumption, 24, 'hard hats 24 from the kit'); near(by.H02.consumption, 24, 'vests'); near(by.H03.consumption, 24, 'glasses');
+  ok(M.warnings(ex, ctx).some(w => w.kind === 'negative' && w.mat === 'M1'), 'concrete warning'); eq(M.warnings(ex, ctx).filter(w => w.kind === 'negative').length, 1, 'only concrete is negative');
+  ok(M.warnings(ex, ctx).some(w => w.kind === 'budget'), 'concrete cost is above its 4,500 budget (40 m3 at 115-121)');
+}
+
 console.log('test-ws-c06: ' + n + ' checks passed');
