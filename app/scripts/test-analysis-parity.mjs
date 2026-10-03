@@ -478,6 +478,10 @@ console.log('P6 parity preconditions: levelling and in-progress activities (WP2)
   ok(off.state === 'passed' && off.cmp.activeActs === 0, 'scoreActive:false compares only the not-started activities (previous behaviour)');
   const eStart = runParity(xer(withDates(act, nA, rA, { A: { ...aTw, early_start_date: '2024-10-01 08:00', late_start_date: '2024-10-02 08:00' } })));
   ok(eStart.state === 'passed', 'an in-progress early / late start is not compared (the actual start is an input)');
+  // a start constraint on a started activity is replaced by its actual start: MSO 10 Oct on A (actual start Mon 14 Oct) must not cap A's late finish
+  const mso = networkFromXer(xer({ tasks: [{ code: 'S', h: 0, type: 'TT_Mile' }, { code: 'A', h: 24, status: 'TK_Active', cstr: 'CS_MSO', cstrDate: '2024-10-10 08:00', p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 12 } }, { code: 'B', h: 16 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['S', 'A'], ['A', 'B'], ['B', 'D']] }));
+  const rm = solveTimeCpm(mso), iM = code(mso, 'A');
+  ok(rm.EF[iM] === U(2024, 10, 15, 12) && rm.LF[iM] === U(2024, 10, 15, 12) && rm.TF[iM] === 0, 'started activity with an MSO before its actual start: LF follows its successor (Tue 12:00), float 0');
 }
 
 console.log('engine project source');
