@@ -240,12 +240,15 @@ export function buildCommands(ctx) {
   // every feature screen: open it (its hotkey is the key); minRole / gated state decide enabled
   const rank = { viewer: 0, planner: 1, admin: 2 };
   const covered = new Set(out.map(c => c.covers).filter(Boolean)); // a built-in already carries these screens' keys (F2, Ctrl+K)
+  // a screen whose hotkey is Spider's own key of a built-in command (F9 calculate, Ctrl+F9 level, Ctrl+O ...): the command keeps the key (Spider semantics),
+  // the screen is opened from the palette; it carries no second binding, so the sheet has no duplicate and a key never does two things
+  const taken = new Set(out.flatMap(c => c.keys || []).map(canon));
   for (const f of features) {
     let why = null;
     if (f.state === 'gated') why = (f.gate && f.gate.reason) || tr('ws.cmd.reason_gated');
     else if ((rank[role] || 0) < (rank[f.minRole] || 0)) why = tr('ws.cmd.reason_role', { role: f.minRole });
     out.push(mk({
-      id: 'open:' + f.id, kind: 'feature', featureId: f.id, label: f.name, group: 'screens', groupLabel: tr('ws.grp.screens'), keys: f.hotkey && !covered.has(f.id) ? [canon(f.hotkey)] : [],
+      id: 'open:' + f.id, kind: 'feature', featureId: f.id, label: f.name, group: 'screens', groupLabel: tr('ws.grp.screens'), keys: f.hotkey && !covered.has(f.id) && !taken.has(canon(f.hotkey)) ? [canon(f.hotkey)] : [], sharedKey: f.hotkey && !covered.has(f.id) && taken.has(canon(f.hotkey)) ? canon(f.hotkey) : '',
       keywords: [f.id, ...(f.keywords || [])], run: (a) => a.wsOpen(f.id), enabled: () => why, owner: f.id === 'U01' ? 'shell' : f.id === 'F28' ? 'quick' : null,
     }));
   }

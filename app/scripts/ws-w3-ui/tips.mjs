@@ -74,8 +74,15 @@ export default async function (h) {
   const wm = await pg.innerText('.wq-cm');
   ok(/Maximise or restore/.test(wm) && /Dock left/.test(wm) && /What is this\?/.test(wm), 'right-click on a window title: the window actions and What is this?');
   await pg.click('.wq-cm :text("What is this?")');
-  await pg.waitForSelector(T('wq-help'), { timeout: 4000 });
-  ok(true, 'What is this? opens the help card');
+  await pg.waitForSelector(T('ws-win-F38'), { timeout: 4000 });
+  ok(true, 'What is this? on a window without a guide opens the documentation hub window (helpFor)');
+  await app(() => window.__wsApp.wsClose('F38'));
+  await pg.click(T('level-airl'), { button: 'right' });
+  await pg.click('.wq-cm :text("What is this?")');
+  await pg.waitForFunction(() => document.querySelector('[data-testid="help-overlay"]') || document.querySelector('[data-testid="ws-win-F38"]'), null, { timeout: 4000 });
+  ok(true, 'What is this? on a header control opens the help of the tab (guide or hub)');
+  await app(() => window.__wsApp.wsClose('F38'));
+  if (await pg.locator(T('help-overlay')).count()) { await pg.mouse.click(5, 5); await pg.waitForSelector(T('help-overlay'), { state: 'detached' }); }
   await pg.keyboard.press('Escape');
   // Shift + right-click keeps the browser's own menu: ours does not open
   await pg.click(T('level-airl'), { button: 'right', modifiers: ['Shift'] });

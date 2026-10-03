@@ -47,7 +47,8 @@ export default async function u09(h) {
 
   // scheduler: the Gantt in resource mode, windows left and bottom, screens that do not exist are listed
   await pg.click(T('u09-preview-scheduler'));
-  ok(/F17/.test(await pg.innerText(T('u09-prev-rail'))) && /Stub F17/.test(await pg.innerText(T('u09-prev-wins'))) && /F51/.test(await pg.innerText(T('u09-prev-skipped'))), 'preview: rail items, windows, and the screens not in this build');
+  const missing = await app(() => ['F17', 'F11', 'F14', 'F51', 'F44', 'F18'].filter(id => !window.__wsApp.wsFeature(id)));
+  ok(/F17/.test(await pg.innerText(T('u09-prev-rail'))) && /F17/.test(await pg.innerText(T('u09-prev-wins'))) && (missing.length ? (await pg.innerText(T('u09-prev-skipped'))).includes(missing[0]) : await pg.locator(T('u09-prev-skipped')).count() === 0), 'preview: rail items, windows, and the screens not in this build (' + (missing.join(', ') || 'none') + ')');
   await pg.click(T('u09-apply-scheduler'));
   await pg.waitForFunction(() => window.__wsApp.state.gantt && window.__wsApp.state.gantt.view === 'res');
   const w2 = await wsOf();

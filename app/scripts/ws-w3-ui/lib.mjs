@@ -12,6 +12,9 @@ export async function start() {
   h.ctx = await h.browser.newContext({ viewport: { width: 1500, height: 900 } });
   await h.ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   h.pg = await h.ctx.newPage();
+  // a click on a Gantt row lands on its id cell: the centre is a start / finish cell, which opens the F53 Why panel and toggles the selection back off
+  const click = h.pg.click.bind(h.pg);
+  h.pg.click = (sel, o = {}) => click(sel, /^\[data-testid="gt-row-/.test(sel) && !o.position ? { ...o, position: { x: 20, y: 8 } } : o);
   h.pg.on('pageerror', e => h.errors.push(e.message));
   await h.pg.goto(BASE);
   await h.pg.waitForSelector('.gtop');
