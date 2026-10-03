@@ -102,7 +102,7 @@ export default function F23Window({ api, props }) {
             <Sec title={t('ws.props.data_date') + ' / ' + t('ws.props.target')} testid="f23-dates">
               <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                 <label className="c4-field">{t('ws.props.data_date')}<input type="date" value={d.dataDate} onChange={(e) => set({ dataDate: e.target.value })} data-testid="f23-data-date" /></label>
-                <label className="c4-field">&nbsp;<input type="time" value={r.dataTime} onChange={(e) => setRec({ dataTime: e.target.value })} data-testid="f23-data-time" /></label>
+                <label className="c4-field">&nbsp;<input type="time" value={r.dataTime} onChange={(e) => setRec({ dataTime: e.target.value })} data-testid="f23-data-time" title={t('ws.tipfix.data_time')} /></label>
               </div>
               {cp && cut && d.dataDate && d.dataDate !== cut.cutoff_date ? (
                 <div data-testid="f23-newver" style={{ marginTop: 6 }}>
@@ -111,7 +111,7 @@ export default function F23Window({ api, props }) {
               ) : null}
               <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 6 }}>
                 <label className="c4-field">{t('ws.props.target')}<input type="date" value={d.target} onChange={(e) => set({ target: e.target.value })} data-testid="f23-target" /></label>
-                <label className="c4-field">&nbsp;<input type="time" value={r.targetTime} onChange={(e) => setRec({ targetTime: e.target.value })} /></label>
+                <label className="c4-field">&nbsp;<input type="time" value={r.targetTime} onChange={(e) => setRec({ targetTime: e.target.value })} title={t('ws.tipfix.target_time')} /></label>
                 {d.target ? <Btn kind="link" onClick={() => set({ target: '' })}>x</Btn> : null}
               </div>
               <div style={{ marginTop: 8 }} data-testid="f23-variance">{variance == null ? <Chip kind="na">{t('ws.props.no_target')}</Chip>
@@ -124,7 +124,7 @@ export default function F23Window({ api, props }) {
           </div>
           <Sec title={t('ws.props.critical')} testid="f23-critical">
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <input type="number" min="0" step="0.5" value={r.critical.hours} onChange={(e) => setRec({ critical: { ...r.critical, hours: Math.max(0, +e.target.value || 0) } })} style={{ width: 80 }} data-testid="f23-crit-hours" />
+              <input type="number" min="0" step="0.5" value={r.critical.hours} onChange={(e) => setRec({ critical: { ...r.critical, hours: Math.max(0, +e.target.value || 0) } })} style={{ width: 80 }} title={t('ws.tipfix.crit_hours')} data-testid="f23-crit-hours" />
               <span>{t('ws.props.hours')}</span>
               <Radio value={r.critical.basis} onChange={(v) => setRec({ critical: { ...r.critical, basis: v } })} options={[{ v: 'start', label: t('ws.props.b_start') }, { v: 'finish', label: t('ws.props.b_finish') }]} />
               <Chip kind="warn" testid="f23-crit-count">{t('ws.props.crit_count', { n: criticalCount(rows, r.critical) })}</Chip>
@@ -242,9 +242,9 @@ export default function F23Window({ api, props }) {
             ) : (
               <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
                 <label className="c4-field">{t('ws.props.data_date')}<input type="date" value={nw.dataDate} onChange={(e) => setNw({ ...nw, dataDate: e.target.value })} data-testid="f23-new-data" /></label>
-                <label className="c4-field">&nbsp;<input type="time" value={nw.dataTime} onChange={(e) => setNw({ ...nw, dataTime: e.target.value })} /></label>
+                <label className="c4-field">&nbsp;<input type="time" value={nw.dataTime} onChange={(e) => setNw({ ...nw, dataTime: e.target.value })} title={t('ws.tipfix.data_time')} /></label>
                 <label className="c4-field">{t('ws.props.target')}<input type="date" value={nw.targetDate} onChange={(e) => setNw({ ...nw, targetDate: e.target.value })} data-testid="f23-new-target" /></label>
-                <label className="c4-field">&nbsp;<input type="time" value={nw.targetTime} onChange={(e) => setNw({ ...nw, targetTime: e.target.value })} /></label>
+                <label className="c4-field">&nbsp;<input type="time" value={nw.targetTime} onChange={(e) => setNw({ ...nw, targetTime: e.target.value })} title={t('ws.tipfix.target_time')} /></label>
                 <label className="c4-field">{t('ws.props.calendar')}<select value={nw.cal} onChange={(e) => setNw({ ...nw, cal: e.target.value })} data-testid="f23-new-cal"><option value="wd5">{t('ws.props.cal_5')}</option><option value="all7">{t('ws.props.cal_7')}</option></select></label>
                 <label className="c4-field">{t('ws.props.format')}<select value={nw.fmt} onChange={(e) => setNw({ ...nw, fmt: e.target.value })} data-testid="f23-new-fmt">{['dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd', 'dd-Mon-yy'].map(f => <option key={f}>{f}</option>)}</select></label>
                 <label className="c4-field">{t('ws.props.crit_if')}<input type="number" min="0" step="0.5" value={nw.crit} onChange={(e) => setNw({ ...nw, crit: Math.max(0, +e.target.value || 0) })} data-testid="f23-new-crit" /></label>

@@ -144,15 +144,15 @@ function AsgRow({ r, sel, onSel, edit, num, t, src, onRemove, tpl }) {
         style={{ display: 'grid', gridTemplateColumns: tpl, alignItems: 'center', background: sel ? 'var(--accent-soft)' : 'transparent', cursor: 'pointer', borderTop: '1px solid var(--track)' }}>
         <span style={{ ...S.td, color: 'var(--muted)', fontFamily: mono, fontSize: 10.5 }}>{kindTag}</span>
         <span style={S.td}><b style={{ fontFamily: mono, fontSize: 11 }}>{r.code}</b> {r.name !== r.code ? <span style={{ color: 'var(--muted)' }}>{r.name}</span> : null}</span>
-        <span data-c="type" style={S.td}><TextCell value={r.typeKey} upper onCommit={v => edit(r.key, { typeKey: v || null })} width={78} testid={'f11-type-' + r.key} placeholder="—" />
+        <span data-c="type" style={S.td}><TextCell value={r.typeKey} upper onCommit={v => edit(r.key, { typeKey: v || null })} width={78} title={t('ws.f11.col_type')} testid={'f11-type-' + r.key} placeholder="—" />
           {r.typeKey ? <span title={r.norm ? t('ws.f11.norm_matched') : t('ws.f11.norm_none')} style={{ marginLeft: 3, color: r.norm ? 'var(--ok-ink)' : 'var(--warn-ink)', fontSize: 11 }}>{r.norm ? '•' : '!'}</span> : null}</span>
-        <span style={{ ...S.td, position: 'relative' }}>{r.overCap ? <span title={t('ws.f11.over_cap_tip')} data-testid={'f11-overcap-' + r.key} style={{ position: 'absolute', left: -4, top: 7, color: 'var(--accent)', fontSize: 10 }}>{'\u25b2'}</span> : null}<NumCell value={r.number} onCommit={num(r.key, 'number')} disabled={fixedCrew} title={fixedCrew ? t('ws.f11.crew_number_tip') : undefined} testid={'f11-number-' + r.key} blankOk={false} width={56} /></span>
-        <span data-c="nummin" style={S.td}><NumCell value={r.numberMin} onCommit={num(r.key, 'numberMin')} disabled={fixedCrew} testid={'f11-numbermin-' + r.key} width={52} placeholder="—" /></span>
-        <span data-c="prod" style={S.td}><NumCell value={r.prod} onCommit={num(r.key, 'prod')} disabled={fixedCrew} testid={'f11-prod-' + r.key} width={56} placeholder="—" /></span>
-        <span data-c="load" style={S.td}><NumCell value={r.load} onCommit={num(r.key, 'load')} disabled={fixedCrew} testid={'f11-load-' + r.key} blankOk={false} width={52} /></span>
-        <span data-c="ldmin" style={S.td}><NumCell value={r.loadMin} onCommit={num(r.key, 'loadMin')} disabled={fixedCrew} testid={'f11-loadmin-' + r.key} width={52} placeholder="—" /></span>
+        <span style={{ ...S.td, position: 'relative' }}>{r.overCap ? <span title={t('ws.f11.over_cap_tip')} data-testid={'f11-overcap-' + r.key} style={{ position: 'absolute', left: -4, top: 7, color: 'var(--accent)', fontSize: 10 }}>{'\u25b2'}</span> : null}<NumCell value={r.number} onCommit={num(r.key, 'number')} disabled={fixedCrew} title={fixedCrew ? t('ws.f11.crew_number_tip') : t('ws.tipfix.number')} testid={'f11-number-' + r.key} blankOk={false} width={56} /></span>
+        <span data-c="nummin" style={S.td}><NumCell value={r.numberMin} onCommit={num(r.key, 'numberMin')} disabled={fixedCrew} title={t('ws.f11.col_nummin')} testid={'f11-numbermin-' + r.key} width={52} placeholder="—" /></span>
+        <span data-c="prod" style={S.td}><NumCell value={r.prod} onCommit={num(r.key, 'prod')} disabled={fixedCrew} title={t('ws.f11.col_prod')} testid={'f11-prod-' + r.key} width={56} placeholder="—" /></span>
+        <span data-c="load" style={S.td}><NumCell value={r.load} onCommit={num(r.key, 'load')} disabled={fixedCrew} title={t('ws.tipfix.load')} testid={'f11-load-' + r.key} blankOk={false} width={52} /></span>
+        <span data-c="ldmin" style={S.td}><NumCell value={r.loadMin} onCommit={num(r.key, 'loadMin')} disabled={fixedCrew} title={t('ws.f11.col_ldmin')} testid={'f11-loadmin-' + r.key} width={52} placeholder="—" /></span>
         <span data-c="var" style={S.td}><Check checked={r.variable} onChange={v => edit(r.key, { variable: v })} testid={'f11-var-' + r.key} title={t('ws.f11.var_tip')} /></span>
-        <span data-c="team" style={S.td}><TextCell value={r.team} onCommit={v => edit(r.key, { team: v || null })} width={44} testid={'f11-team-' + r.key} /></span>
+        <span data-c="team" style={S.td}><TextCell value={r.team} onCommit={v => edit(r.key, { team: v || null })} width={44} title={t('ws.f11.col_team')} testid={'f11-team-' + r.key} /></span>
         <span data-c="flag" style={{ ...S.td, color: 'var(--accent)' }} title={r.delay ? (r.delay.text || t('ws.f11.delay_by', { by: r.delay.blocker })) : ''} data-testid={r.delayFlag ? 'f11-flag-' + r.key : undefined}>{r.delayFlag ? '⚑' : ''}</span>
         <span style={{ ...S.td, ...S.num }}>{n1(r.hours)}</span>
         <span style={{ ...S.td, ...S.num }}>{n0(r.cost)}</span>
@@ -170,9 +170,9 @@ function AddRow({ p, t, A, onAdd, src }) {
   return (
     <div style={{ borderTop: '1px solid var(--line)', padding: '6px 10px', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }} data-testid="f11-add">
       <span style={S.lbl}>{t('ws.f11.add')}</span>
-      <Sel value={act} onChange={setAct} width={170} testid="f11-add-act" options={[{ value: '', label: t('ws.f11.add_act') }, ...acts.map(a => ({ value: a.id, label: a.id + ' ' + a.name }))]} />
-      <Sel value={res} onChange={setRes} width={130} testid="f11-add-res" options={[{ value: '', label: t('ws.f11.add_res') }, ...rs.map(r => ({ value: r.id, label: r.id + ' ' + r.name }))]} />
-      <input value={n} onChange={e => setN(e.target.value.replace(',', '.'))} data-testid="f11-add-number" style={{ ...S.input, ...S.num, width: 52 }} />
+      <Sel value={act} onChange={setAct} width={170} title={t('ws.f11.add_act')} testid="f11-add-act" options={[{ value: '', label: t('ws.f11.add_act') }, ...acts.map(a => ({ value: a.id, label: a.id + ' ' + a.name }))]} />
+      <Sel value={res} onChange={setRes} width={130} title={t('ws.f11.add_res')} testid="f11-add-res" options={[{ value: '', label: t('ws.f11.add_res') }, ...rs.map(r => ({ value: r.id, label: r.id + ' ' + r.name }))]} />
+      <input value={n} onChange={e => setN(e.target.value.replace(',', '.'))} title={t('ws.tipfix.number')} data-testid="f11-add-number" style={{ ...S.input, ...S.num, width: 52 }} />
       <Btn kind="primary" disabled={!ready} onClick={() => { onAdd(act, res, Number(n)); setAct(''); setRes(''); }} testid="f11-add-go">{t('ws.f11.add_go')}</Btn>
     </div>
   );
