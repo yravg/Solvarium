@@ -54,6 +54,7 @@ export const ganttViewActions = {
     // ------- gantt tab (P6-style table + timeline) -------
     const gt = st.gantt || { zoom: 'week', links: null };
     const gs = normalizeSettings(gt);
+    if (!gs.rcpHighlight && dd.kind !== 'cpm' && !dd.crashed && this.baseline) geom = { ...geom, crit: this.baseline.critical }; // F44: a levelled plan shows the CPM critical path instead of the resource critical path
     const nAct = p.activities.length;
     const lc = lineColorsOf(p.ext); // F40: data-date line colour / dash and the root row
     const pal = paletteOf(p.ext); // F07: the bar colours of this project (defaults = the classic look)
@@ -387,7 +388,7 @@ export const ganttViewActions = {
           const deps = sdv && sdv.run ? sdv.run.links.map(l => ({ from: l.pred, to: l.succ })) : resourceDependencies(p, this.leveled); // Spider's generated finish-to-start resource dependencies
           for (const rd of deps) {
             const b1 = linkEnd(rd.from), b2 = linkEnd(rd.to); if (!b1 || !b2) continue;
-            gtLinks.push({ key: 'rd:' + rd.from + '>' + rd.to, d: linkPath('spider', 'FS', { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH }), stroke: '#7D5BA6', op: 0.9, w: 1.4, dash: true, mk: 'url(#garrG)' });
+            gtLinks.push({ key: 'rd:' + rd.from + '>' + rd.to, d: linkPath('spider', 'FS', { S: b1.S, F: b1.F, y: b1.y }, { S: b2.S, F: b2.F, y: b2.y }, { rowH, barH }), stroke: geom.crit.has(rd.from) && geom.crit.has(rd.to) ? '#D9482B' : '#7D5BA6', op: 0.9, w: geom.crit.has(rd.from) && geom.crit.has(rd.to) ? 2.2 : 1.4, dash: true, mk: 'url(#garrG)' });
           }
         }
       }
