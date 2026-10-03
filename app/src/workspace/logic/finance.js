@@ -202,5 +202,26 @@ export function houseAFunding() {
   const expense = [7370, 7130, 7800, 7800, 7100, 7170, 3430]; // per week; cumulative 7,370 / 14,500 / 22,300 / 30,100 / 37,200 / 44,370 / 47,800
   return { funding: nets.map((d, i) => ({ id: 'F' + (i + 1), name: 'Funding tranche ' + (i + 1), date: d, amount: amounts[i] })), expense: nets.map((d, i) => ({ date: d, amount: expense[i] })) };
 }
+/**
+ * Funding by day for the cost-constrained scheduler: the dated tranches (NET dates) plus an optional periodic limit (an amount made available
+ * at the start of every week / month from the project start). ext = { tranches: [{ date, amount }], limit: { amount, period } }.
+ * Returns [{ day, amount }] sorted, days relative to startIso, up to horizon days.
+ */
+export function fundingSchedule(ext, startIso, horizon = 400) {
+  const out = [];
+  for (const f of (ext && ext.tranches) || []) if (validIso(f.date) && +f.amount > 0) out.push({ day: isoToDay(startIso, f.date), amount: +f.amount });
+  const lim = ext && ext.limit;
+  if (lim && +lim.amount > 0) {
+    const y = +startIso.slice(0, 4), m = +startIso.slice(5, 7) - 1, d = +startIso.slice(8, 10);
+    for (let k = 0; k < 600; k++) {
+      let day;
+      if (lim.period === 'week') day = k * 7;
+      else { const tgt = Date.UTC(y, m + k, 1), last = new Date(Date.UTC(y, m + k + 1, 0)).getUTCDate(); day = Math.round((tgt + (Math.min(d, last) - 1) * DAYMS - isoToMs(startIso)) / DAYMS); }
+      if (day > horizon) break;
+      out.push({ day, amount: +lim.amount });
+    }
+  }
+  return out.sort((a, b) => a.day - b.day);
+}
 export const round2 = r2;
 export { isoToDay };

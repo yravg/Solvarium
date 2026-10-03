@@ -35,7 +35,7 @@ const open = async (pg, fid, props) => {
   await pg.waitForSelector('[data-ws-harness] .c6', { timeout: 30000 });
   await pg.waitForTimeout(400);
 };
-const text = async (pg, sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
+const text = async (pg, sel) => (await pg.locator(sel).first().evaluate(e => e.innerText != null ? e.innerText : e.textContent)).replace(/\s+/g, ' ').trim();
 const app = (pg, fn, arg) => pg.evaluate(fn, arg);
 const shot = async (pg, name) => { if (SHOTS) await pg.locator('[data-ws-harness]').screenshot({ path: SHOTS + '/' + name + '.png' }); };
 const tid = (id) => '[data-testid="' + id + '"]';
@@ -311,6 +311,105 @@ console.log('F59 materials, sets and consumption / supply entries');
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(600);
   ok(await app(pg, () => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F59; return e && e.materials.length === 1 && e.entries.length === 1 && e.entries[0].qty === 50; }), 'material and entry are on the new version after Save version and a reload');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F68 material balance, Material Gantt, constrained scheduling
+console.log('F68 material balance, Material Gantt and constrained scheduling');
+const loadExample = (pg) => pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApi.setExt('F59', M.riversideExample(), 'Riverside materials'); });
+{
+  const pg = await page();
+  await open(pg, 'F68');
+  ok(/No materials or entries yet/.test(await text(pg, tid('f68-gantt'))), 'empty state points at F59');
+  await loadExample(pg); await pg.waitForTimeout(600);
+  ok(/negative from 02-Sep-24 \(day 49\)/.test(await text(pg, tid('f68-row-C30'))), 'Material Gantt: concrete goes negative from 02-Sep-24 (day 49)');
+  ok(/Min balance -13\.33/.test(await text(pg, tid('f68-label-C30'))), 'lowest balance -13.33 shown with its date');
+  ok(await pg.isVisible(tid('f68-row-R50')) && await pg.isVisible(tid('f68-row-F18')), 'one row per material on the shared time axis');
+  const w = await text(pg, tid('f68-warn-negative-C30'));
+  ok(/negative from 02-Sep-24/.test(w) && /A12/.test(w), 'warning: material, date negative, activity causing it: ' + w.slice(0, 120));
+  ok(await pg.isVisible(tid('f68-warn-budget-C30')), 'cost above budget is a warning, not an abort');
+  ok(await pg.isVisible(tid('f68-info-off')), 'constrained scheduling is off by default (stated)');
+  ok(await pg.isVisible(tid('f68-flow-chart')), 'flows histogram of supply and consumption per week');
+  await pg.click(tid('f68-scale-day')); await pg.waitForTimeout(250); await pg.click(tid('f68-scale-month')); await pg.waitForTimeout(250); await pg.click(tid('f68-scale-week'));
+  await shot(pg, 'F68-gantt');
+  // off by default: the plan equals today's
+  const base = await app(pg, () => JSON.stringify(window.__wsApp.baseline.S));
+  ok(await app(pg, () => !window.__wsApp.project.activities.some(a => a.cstr)), 'with the switch off no constraint is on any activity (results equal today)');
+  // preview then apply
+  ok(await pg.isVisible(tid('f68-preview-table')), 'preview table off (today) against on (preview)');
+  ok(await pg.isVisible(tid('f68-unresolved')) && /no further supply/.test(await text(pg, tid('f68-unresolved'))), 'with 30 m3 supplied against 40 m3 used the gap cannot be closed: reported, not hidden (' + (await text(pg, tid('f68-unresolved'))).slice(0, 110) + ')');
+  // a third delivery of 10 m3 covers the use: now waiting for D3 closes it
+  await pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); const a = window.__wsApp; const m = M.normalizeMaterials(a.project.ext.F59); window.__wsApi.setExt('F59', M.addDelivery(m, { mat: m.materials[0].id, date: '2024-09-11', qty: 10, ref: 'D3' }).model, 'Delivery D3'); });
+  await pg.waitForTimeout(700);
+  ok(/-13\.33/.test(await text(pg, tid('f68-prev-min-off'))) && /^0/.test(await text(pg, tid('f68-prev-min-on'))), 'with D3 (+10 m3 on 11-Sep): concrete lowest balance -13.33 off, 0 on');
+  ok(!(await pg.isVisible(tid('f68-unresolved'))), 'nothing left unresolved');
+  ok(/waits for supply/.test(await text(pg, tid('f68-constrained'))), 'a delayed activity is named: ' + (await text(pg, tid('f68-constrained'))).match(/A1\d waits for supply: it starts \S+/)); 
+  const durOn = await text(pg, tid('f68-prev-dur-on'));
+  ok(parseInt(durOn, 10) > 93, 'the preview project is longer than 93 wd (' + durOn + ')');
+  await shot(pg, 'F68-preview');
+  await pg.click(tid('f68-switch-on')); await pg.waitForTimeout(700);
+  const on = await app(pg, () => { const a = window.__wsApp; return { flag: a.project.ext.F59.constrained, applied: a.project.ext.F59.applied, snet: a.project.activities.filter(x => x.cstr && x.cstr.type === 'SNET').map(x => x.id), sig: JSON.stringify(a.baseline.S), mk: a.baseline.makespanWd }; });
+  ok(on.flag === true && on.applied.length >= 1 && on.snet.length === on.applied.length, 'Switch on commits the delays as ordinary SNET constraints (' + on.snet.join() + ')');
+  ok(on.sig !== base && on.mk > 93, 'the committed plan changed: ' + on.mk + ' wd');
+  ok(!(await pg.isVisible(tid('f68-warn-negative-C30'))), 'the negative-balance warning is gone after switching on');
+  ok(/on/.test(await text(pg, tid('f68-state'))) && await pg.isVisible(tid('f68-switch-off')), 'state chip says on; Switch off is offered');
+  const rp = await app(pg, () => { const a = window.__wsApp, E = a.E; const c = E.solveCPM(a.project), o = E.makeOrder(a.project, 'LST'); const r1 = E.airl(a.project, o), r2 = E.airl(a.project, o); return { cpmSame: JSON.stringify(c.S) === JSON.stringify(a.baseline.S), replay: JSON.stringify(r1.S) === JSON.stringify(r2.S), ok: r1.ok !== false }; });
+  ok(rp.cpmSame && rp.replay && rp.ok, 'plain CPM reproduces the plan and an AIRL order replays identically on the constrained project');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(500);
+  ok(await app(pg, () => !window.__wsApp.project.ext.F59.constrained && !window.__wsApp.project.activities.some(a => a.cstr)), 'one Undo takes the switch-on back (constraints and flag)');
+  await pg.click(tid('f68-switch-on')); await pg.waitForTimeout(600);
+  await pg.click(tid('f68-switch-off')); await pg.waitForTimeout(600);
+  ok(await app(pg, () => !window.__wsApp.project.ext.F59.constrained && !window.__wsApp.project.activities.some(a => a.cstr) && JSON.stringify(window.__wsApp.baseline.S)) === base, 'Switch off removes only its constraints: the plan is today\'s again');
+  // actual material costs
+  await pg.selectOption(tid('f68-na-mat'), { label: 'C30' }); await pg.fill(tid('f68-na-period'), '2024-08'); await pg.fill(tid('f68-na-qty'), '230'); await pg.fill(tid('f68-na-unit'), '120');
+  await pg.click(tid('f68-na-add')); await pg.waitForTimeout(400);
+  ok(/27,600\.00/.test(await text(pg, tid('f68-actual-table'))), 'hand entry: 230 m3 x 120 = 27,600.00');
+  ok(/AC \+£27,600\.00/.test(await text(pg, tid('f68-actual-ac'))) || /27,600\.00/.test(await text(pg, tid('f68-actual-ac'))), 'actual to 2024-08 feeds the AC line');
+  await pg.fill(tid('f68-import-text'), 'code,period,qty,unit cost\nR50,2024-08,16,675\nZZZ,2024-08,1,1'); await pg.click(tid('f68-import')); await pg.waitForTimeout(400);
+  ok(/10,800\.00/.test(await text(pg, tid('f68-actual-table'))) && /38,400\.00/.test(await text(pg, tid('f68-actual-ac'))), 'import from the cost template: 16 t x 675 = 10,800.00, actual total 38,400.00');
+  ok(/unknown material ZZZ/.test(await text(pg, tid('f68-msg'))), 'an unknown code is listed, not guessed');
+  ok((await pg.$$('[data-testid^="f68-actual-planned-"]')).length >= 1, 'planned rows are shown and labelled planned');
+  await shot(pg, 'F68-actuals');
+  // RCS page and the funding limit
+  await set(pg, tid('f68-limit'), '250000');
+  ok(await app(pg, () => window.__wsApp.project.ext.F64 && window.__wsApp.project.ext.F64.limit && window.__wsApp.project.ext.F64.limit.amount === 250000), 'the funding limit is saved (read by cost-constrained scheduling)');
+  await pg.click(tid('f68-limit-period-week')); await pg.waitForTimeout(250);
+  ok(await app(pg, () => window.__wsApp.project.ext.F64.limit.period === 'week'), 'limit period per week');
+  ok(await pg.isDisabled(tid('f68-rcs-centres')), 'cost centres are listed as not levelled separately');
+  await pg.evaluate(() => { const b = document.querySelector('[data-testid="f68"] .c6-body'); b.scrollTop = b.scrollHeight; }); await pg.waitForTimeout(200);
+  await shot(pg, 'F68-bottom');
+  await pg.context().close();
+}
+{
+  // a saved Spider project: constrained scheduling commits through the Spider source, survives Save version and a reload
+  const pg = await page();
+  await open(pg, 'F68');
+  await importSpider(pg, file('synthetic-spider.json', spiderFile()));
+  await open(pg, 'F68');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await pg.evaluate(async () => {
+    const M = await import('/src/workspace/logic/materials.js'); const a = window.__wsApp, start = a.state.startDate;
+    const iso = (d) => new Date(Date.parse(start) + d * 86400000).toISOString().slice(0, 10);
+    let m = M.emptyMaterials(); const r = M.addMaterial(m, { code: 'CEM', name: 'Cement', unit: 't' }); m = r.model;
+    m = M.addEntry(m, { mat: r.id, kind: 'activity', obj: 'A', mode: 'fixed', qty: 10, timing: 'start' }).model; m = M.addEntry(m, { mat: r.id, kind: 'activity', obj: 'C', mode: 'fixed', qty: 10, timing: 'start' }).model;
+    m = M.addDelivery(m, { mat: r.id, date: iso(0), qty: 10, ref: 'D1' }).model; m = M.addDelivery(m, { mat: r.id, date: iso(21), qty: 10, ref: 'D2' }).model;
+    window.__wsApi.setExt('F59', m, 'Spider materials');
+  });
+  await pg.waitForTimeout(700);
+  ok(await app(pg, () => window.__wsApp.calcProfile()) === 'spider', 'Spider profile on the saved project');
+  ok(/negative/.test(await text(pg, tid('f68-label-CEM'))), 'balance on the Spider dates: cement goes negative');
+  ok(/C waits for supply/.test(await text(pg, tid('f68-constrained'))), 'preview: C waits for the second delivery');
+  await pg.click(tid('f68-switch-on')); await pg.waitForTimeout(900);
+  const st = await app(pg, async () => { const api = await import('/src/analysis/parity/api.js'); const a = window.__wsApp; const an = api.spiderAnalysis(a.project); return { stale: an.stale, snet: a.project.activities.find(x => x.id === 'C').cstr, flag: a.project.ext.F59.constrained, profile: a.calcProfile() }; });
+  ok(st.snet && st.snet.type === 'SNET' && st.flag === true, 'C carries an SNET constraint');
+  ok(st.stale === false && st.profile === 'spider', 'the Spider source followed the edit (not stale), profile still Spider');
+  ok(!(await pg.isVisible(tid('f68-warn-negative-CEM'))), 'no negative warning on the Spider dates after switching on');
+  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
+  await open(pg, 'F68');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(700);
+  ok(await app(pg, () => { const a = window.__wsApp; const c = a.project.activities.find(x => x.id === 'C'); return a.project.ext.F59.constrained === true && c.cstr && c.cstr.type === 'SNET'; }), 'after Save version and a reload the switch and the SNET are on the new version');
+  ok(await pg.isVisible(tid('f68-switch-off')), 'and the window shows it on');
   await pg.context().close();
 }
 
