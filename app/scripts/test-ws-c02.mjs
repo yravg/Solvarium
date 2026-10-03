@@ -16,6 +16,9 @@ import * as AT from '../src/workspace/logic/activityTypes.js';
 import * as LK from '../src/workspace/logic/links.js';
 import * as ST from '../src/workspace/logic/structures.js';
 import * as SW from '../src/workspace/logic/switches.js';
+import * as NW from '../src/analysis/parity/network.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as IN from '../src/workspace/logic/interruptions.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -609,6 +612,78 @@ t('F61 Spider project: import keeps switches and conditions, the editor flips th
   const lc = commit(R(SW.setLinkCond(q, 'SW', 'Y', 'FS', 'Always')));
   eq(lc.spiderSource.links.find(l => l.PredCode === 'SW' && l.SuccCode === 'Y').f_LinkCondition + ' ' + !!lc.activities.find(a => a.id === 'Y').cancelled, 'Always false', 'an Always link: Y runs whatever the state');
   ok(!spiderAnalysis(lc).stale, 'still live');
+});
+
+// ================================================================ F69 Interruptions
+t('F69 Spider engine: continuous work keeps an activity inside one working interval (forward and backward)', () => {
+  // A 2 h Mon 08-10 -> P 3 h. Plain: 10-12 + 13-14 -> 14:00. Continuous: 10-12 is too short, P runs 13-16
+  const f = (cont) => build({ acts: [act('A', 2), act('P', 3, cont ? { f_ContinuousWork: 'Yes' } : {}), act('Z', 16)], links: [link('A', 'P')] });
+  eq(finOf(spider(f(false)), 'P'), '2024-01-01 14:00', 'plain: P straddles lunch, Mon 14:00');
+  const a = spiderAnalysis(spider(f(true)));
+  eq(iso(a.byCode.get('P').ES) + ' -> ' + iso(a.byCode.get('P').EF), '2024-01-01 13:00 -> 2024-01-01 16:00', 'continuous: P Mon 13:00-16:00');
+  // backward: the project ends Tue 17:00 (Z 16 h); P's latest continuous window is Tue 13:00-16:00? no: 14:00-17:00
+  eq(iso(a.byCode.get('P').LS) + ' -> ' + iso(a.byCode.get('P').LF), '2024-01-02 14:00 -> 2024-01-02 17:00', 'continuous late dates: Tue 14:00-17:00');
+  eq(a.byCode.get('P').tfH, 9, 'total float 9 h (Mon 13:00 -> Tue 14:00 in working hours)');
+});
+
+// RSC: R1 capacity 1. X 16 h on R1 is interruptible (Split = Yes); Y 8 h on R1 is fixed on Tuesday (StartDir Tue 08:00) and levelled first
+const rscFile = (x = {}, sched = null) => build({
+  acts: [act('X', 16, { Split: 'Yes', ...x }), act('Y', 8, { StartDir: sd(2024, 1, 2, 8) })],
+  over: { resources: [{ Code: 'R1', Name: 'Crane', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'X', ResCode: 'R1', Number: '1', Load: '100' }, { OperCode: 'Y', ResCode: 'R1', Number: '1', Load: '100' }], ...(sched ? { schedmate: { interruptions: sched } } : {}) },
+});
+const levelX = (spj) => { const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj); const yi = net.tasks.findIndex(t => t.code === 'Y'); return { net, r: RSC.solveSpiderRsc(net, model, { priorityValues: net.tasks.map((_, i) => (i === yi ? 0 : 1)) }) }; };
+t('F69 Spider RSC: a Split activity is interrupted by a shortage, minimum chunk and restrict limit respected; off by default', () => {
+  const off = levelX(rscFile());
+  const xi = off.net.tasks.findIndex(t => t.code === 'X');
+  eq(iso(off.r.S[xi]) + ' -> ' + iso(off.r.F[xi]), '2024-01-03 08:00 -> 2024-01-04 17:00', 'interruptions off (default): X waits for Y (its start rolls to Wed 08:00) and runs Wed-Thu');
+  const on = levelX(rscFile({}, { mode: 'allow' }));
+  eq(iso(on.r.S[xi]) + ' -> ' + iso(on.r.F[xi]), '2024-01-01 08:00 -> 2024-01-03 17:00', 'allowed: X works Mon, pauses Tue for Y, resumes Wed -> Wed 17:00');
+  eq(on.r.pieces[xi].map(([a, b]) => iso(a).slice(5) + '-' + iso(b).slice(11)).join(' | '), '01-01 08:00-12:00 | 01-01 13:00-17:00 | 01-03 08:00-12:00 | 01-03 13:00-17:00', 'working intervals of the split bar');
+  eq(JSON.stringify(on.r.interruptions[xi].map(p => [iso(p.from), iso(p.to), p.by])), '[["2024-01-01 17:00","2024-01-03 08:00",["Y"]]]', 'one interruption Mon 17:00 -> Wed 08:00 by Y');
+  const chunk = levelX(rscFile({ f_InterruptNotLong: '10', f_InterruptNotLongUnit: 'Hour' }, { mode: 'allow' }));
+  eq(iso(chunk.r.F[xi]), '2024-01-04 17:00', 'continuous performance not less than 10 h: the 8 h Monday window is skipped, X runs Wed-Thu');
+  eq(iso(levelX(rscFile({}, { mode: 'restrict', restrictH: 4 })).r.F[xi]), '2024-01-04 17:00', 'restrict interruptions to 4 h: the 8 h pause is too long, X runs Wed-Thu');
+  eq(iso(levelX(rscFile({}, { mode: 'restrict', restrictH: 8 })).r.F[xi]), '2024-01-03 17:00', 'restrict to 8 h: the pause fits, Wed 17:00');
+  eq(iso(levelX(rscFile({ Split: 'No' }, { mode: 'allow' })).r.F[xi]), '2024-01-04 17:00', 'a non-interruptible activity keeps contiguous placement');
+  const yi = on.net.tasks.findIndex(t => t.code === 'Y');
+  eq(iso(on.r.S[yi]) + ' -> ' + iso(on.r.F[yi]), '2024-01-02 08:00 -> 2024-01-02 17:00', 'Y keeps Tuesday');
+});
+
+t('F69 stages on the day grid: the duration includes the lags, the split bar shows the gaps; j301_1 stays 43', () => {
+  const p0 = E.buildConstruction();
+  ok(/add up to 90 %/.test(IN.setStages(p0, 'A12', [{ pct: 50, lag: 2 }, { pct: 40, lag: 0 }]).error), 'stage volumes must add up to 100 %');
+  // A12 Ground slab A 6 wd in two stages of 50 % with 2 wd before the second: 3 + 2 + 3 = 8 wd
+  const p1 = R(IN.setStages(p0, 'A12', [{ pct: 50, lag: 2 }, { pct: 50, lag: 0 }]));
+  const a = p1.activities.find(x => x.id === 'A12');
+  eq(a.dur + ' ' + a.intr.workDur, '8 6', 'duration = 6 wd of work + 2 wd lag = 8 wd');
+  const c = E.solveCPM(p1), pcs = IN.stagePiecesDays(p1, a, c.S.A12, E), cal = p1.calendars.wd5;
+  eq(pcs.map(x => E.wdBetween(cal, x.s, x.f)).join(' + '), '3 + 3', 'two pieces of 3 wd');
+  eq(E.wdBetween(cal, pcs[0].f, pcs[1].s) + ' ' + pcs[1].f + '=' + c.F.A12, '2 ' + c.F.A12 + '=' + c.F.A12, 'a 2 wd gap, and the last piece ends where the CPM ends A12');
+  eq(IN.stageRows(p1, a).map(r => r.stage + ':' + r.pct + '%/' + r.workH + 'h+' + r.lag).join(' '), '1:50%/24h+2 2:50%/24h+0', 'stage table: volume share, hours, lag');
+  eq(R(IN.setStages(p1, 'A12', null)).activities.find(x => x.id === 'A12').dur, 6, 'removing the stages gives the 6 wd back');
+  const j = E.buildJ30();
+  eq(E.createOptimizer ? E.solveCPM(j).makespan : 0, 38, 'j301_1 CPM 38 (engine untouched)');
+});
+
+t('F69 Spider project: Split / continuous / minimum chunk and the option travel through the source; levelling interrupts; the rule check', () => {
+  const p0 = spider(rscFile({ Split: 'No' }));
+  let p = R(IN.setInterruptible(p0, 'X', { split: true, minChunk: 2, minChunkUnit: 'Hour' }));
+  p = commit(R(IN.setOptions(p, { mode: 'allow' })));
+  const row = p.spiderSource.activities.find(r => r.Code === 'X');
+  eq(row.Split + ' ' + row.f_InterruptNotLong + ' ' + row.f_InterruptNotLongUnit + ' ' + JSON.stringify(p.spiderSource.schedmate.interruptions), 'Yes 2 Hour {"mode":"allow","restrictH":0}', 'source: Split, f_InterruptNotLong, option');
+  const re = spider(p.spiderSource);
+  eq(JSON.stringify(re.activities.find(a => a.id === 'X').intr), '{"split":true,"continuous":false,"minChunk":2,"minChunkUnit":"Hour"}', 're-import reads them back');
+  const net = NW.networkFromSpider(p.spiderSource), model = RSC.readSpiderResourceModel(p.spiderSource), yi = net.tasks.findIndex(t => t.code === 'Y'), xi = net.tasks.findIndex(t => t.code === 'X');
+  const r = RSC.solveSpiderRsc(net, model, { priorityValues: net.tasks.map((_, i) => (i === yi ? 0 : 1)) });
+  eq(iso(r.F[xi]) + ' ' + r.interruptions[xi].length, '2024-01-03 17:00 1', 'levelled from the project source: X interrupted once by Y, Wed 17:00');
+  const q = commit(R(IN.setStages(p, 'X', [{ pct: 50, lag: 1 }, { pct: 50, lag: 0 }])));
+  eq(q.activities.find(a => a.id === 'X').dur + ' ' + q.spiderSource.activities.find(rw => rw.Code === 'X').DurPlan + ' ' + q.spiderSource.workInterruptions.length, '3 24 2', 'stages: 2 d work + 1 d lag = 3 d = 24 h in the source, two stage rows');
+  eq(JSON.stringify(spider(q.spiderSource).activities.find(a => a.id === 'X').intr.stages), '[{"pct":50,"lag":1},{"pct":50,"lag":0}]', 'the stages round-trip through the source');
+  ok(!spiderAnalysis(q).stale, 'the Spider view stays live');
+  const fake = { net: { tasks: [{ code: 'X' }, { code: 'Y' }] }, res: { interruptions: [[{ by: ['Y'] }], null] } };
+  const linkedP = { ...q, activities: q.activities.map(a => (a.id === 'X' ? { ...a, preds: [{ id: 'Y', type: 'SS', lag: 0 }] } : a)) };
+  eq(JSON.stringify(IN.linkedInterrupters(linkedP, fake)), '[{"activity":"X","by":"Y"}]', 'rule: an interruptible activity linked to the activity that interrupts it is reported');
+  eq(IN.linkedInterrupters(q, fake).length, 0, 'no link, no warning');
 });
 
 console.log(`\ntest-ws-c02: ${passes} passed, ${fails} failed`);

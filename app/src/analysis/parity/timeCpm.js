@@ -107,6 +107,30 @@ export class WorkCalendar {
   }
 }
 
+// F69 continuous work (Spider f_ContinuousWork): an activity of d units must lie inside ONE working interval of its calendar (no lunch,
+// night or weekend break inside it). Working interval k of a WorkCalendar covers the units (cum[k], cum[k] + span_k].
+//   fitContinuous(c, w, d)      the earliest w' >= w whose units (w', w' + d] are in one interval (a start at an interval's end rolls on)
+//   fitContinuousBack(c, w, d)  the latest w'' <= w whose units (w'' - d, w''] are in one interval
+// Both return the input when d fits in no interval at all (the activity is longer than every interval: nothing to keep continuous).
+export function fitContinuous(c, w, d) {
+  const span = (k) => Math.floor((c.ends[k] - c.starts[k]) / c.unit);
+  let k = Math.max(0, bisectRight(c.cum, w) - 1);
+  for (; k < c.starts.length; k++) {
+    const lo = Math.max(w, c.cum[k]);
+    if (lo - c.cum[k] < span(k) && lo + d <= c.cum[k] + span(k)) return lo;
+  }
+  return w;
+}
+export function fitContinuousBack(c, w, d) {
+  const span = (k) => Math.floor((c.ends[k] - c.starts[k]) / c.unit);
+  let k = Math.min(c.starts.length - 1, bisectLeft(c.cum, w) - 1);
+  for (; k >= 0; k--) {
+    const hi = Math.min(w, c.cum[k] + span(k));
+    if (hi > c.cum[k] && hi - d >= c.cum[k]) return hi;
+  }
+  return w;
+}
+
 // Topological order (Kahn). null when the logic has a loop.
 export function topoOrder(n, links) {
   const indeg = new Int32Array(n), succ = Array.from({ length: n }, () => []);
@@ -438,6 +462,7 @@ function solveSpiderCpm(net, over, P) {
       const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : ES[l.from], l.lag, lagCal(l)));
       w = Math.max(w, l.type === 'FF' || l.type === 'SF' ? x - d : x);
     }
+    if (tasks[i].continuous) w = fitContinuous(c, w, d); // F69: no calendar break inside a continuous activity
     wES[i] = w; ES[i] = c.startAt(w); EF[i] = c.finishAt(w + d);
   }
   let finish = -Infinity;
@@ -457,7 +482,8 @@ function solveSpiderCpm(net, over, P) {
     }
     const cands = []; if (!succ.length) cands.push(c.idx(finish)); if (fDir != null) cands.push(c.idx(fDir));
     for (const l of succ) { const w = c.idx(shift(anchorOf(l), -l.lag, lagCal(l))); cands.push(l.type === 'SS' || l.type === 'SF' ? w + d : w); }
-    const wLF = Math.min(...cands);
+    let wLF = Math.min(...cands);
+    if (tasks[i].continuous) wLF = fitContinuousBack(c, wLF, d);
     wLS[i] = wLF - d; LF[i] = c.finishAt(wLF); LS[i] = c.startAt(wLS[i]);
   }
 

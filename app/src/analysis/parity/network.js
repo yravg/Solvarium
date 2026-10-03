@@ -245,6 +245,10 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
       // reserves and their days are counted in it; total and finish float in the effective calendar `cal`)
       plainCal: calFor([known(a.Calen) || projCalCode]),
       dur: Math.round(durH * U), actStart: null, actEnd: null, cstr: cancelled ? [] : cstr, extES: null, extLF: null, ...(cancelled ? { cancelled: true } : {}),
+      // F69: Split = Yes (the levelling may interrupt it, when the project allows interruptions), its minimum continuous chunk
+      // (f_InterruptNotLong in f_InterruptNotLongUnit Hour | Day, in units), f_ContinuousWork = Yes (no calendar break inside the activity)
+      ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.round(nm(a.f_InterruptNotLong) * (/^day/i.test(String(a.f_InterruptNotLongUnit || 'Hour')) ? (calMeta[cal].hoursPerDay || 8) : 1) * U) } : {}),
+      ...(String(a.f_ContinuousWork) === 'Yes' ? { continuous: true } : {}),
       ownCal: calFor([known(a.Calen) || projCalCode]), // the activity's own calendar without its resources' (the drag calendar, spiderDrag.js)
       spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, prior: nm(a.Prior), alap: String(a.Alap || 'ASAP'), calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
       p6: null,
@@ -288,7 +292,10 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
   return {
     source: 'Spider', unit, dataDate, cals, calMeta, tasks, links, resourceLinks, warnings,
-    options: { profile: 'spider', lagCal: 'rcal_Predecessor', projCal, floatType: 'FT_SF', criticalType: 'CT_TotFloat', criticalUnits: Math.floor(0.01 * U), retained: true, progress: 'Retained logic' },
+    options: { profile: 'spider', lagCal: 'rcal_Predecessor', projCal, floatType: 'FT_SF', criticalType: 'CT_TotFloat', criticalUnits: Math.floor(0.01 * U), retained: true, progress: 'Retained logic',
+      // F69 scheduling option (source.schedmate.interruptions): null = interruptions disabled (every activity continuous, the default);
+      // { mode: 'allow' } = Split activities may be interrupted; { mode: 'restrict', restrictH } = and no pause longer than restrictH working hours
+      interruptions: sp.schedmate && sp.schedmate.interruptions && sp.schedmate.interruptions.mode !== 'off' ? { ...sp.schedmate.interruptions, restrict: sp.schedmate.interruptions.mode === 'restrict' ? Math.round((Number(sp.schedmate.interruptions.restrictH) || 0) * U) : null } : null },
     optionRows: null,
     info: { project: String(obs.Name || (sp.project && sp.project.Name) || ''), projId: String((sp.project && sp.project.Code) || ''), version: String((sp.project && sp.project.Version) || ''), dataDate, external: 0, openEnds: tasks.filter((t, i) => t.type !== 'hammock' && (!hasSucc[i] || !hasPred[i])).length },
   };
