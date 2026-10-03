@@ -1,0 +1,125 @@
+// The calculation commands of F19 / F10 (CPM F9, resource-constrained Ctrl+F9, peaks Ctrl+F8, costs F8) on the open project, through the app's own
+// engines (no second calculation): the day-grid CPM (engine.js), AIRL levelling, the Spider minute CPM and Spider RSC when the Spider profile is on.
+// Every command first checks the abort rules (calcReport.js): with an abort nothing is calculated and the run is recorded as aborted.
+//
+//   planOnScreen(app)                 -> { plan, kind, critical, run, cpm, spider, capOf, profile }  what the screens show now
+//   engineLabel(app, kind)            -> 'Spider minute CPM' | 'Spider RSC' | 'SchedMate day grid' | 'AIRL' | 'P6 minute CPM' (+ version)
+//   evaluate(app, o)                  -> { abortRules, aborts, warnRules, warnings, snap }   the report of the plan on screen
+//   runCommand(api, cmd, options, o)  -> the run record (also pushed to o.log when given)
+//   peaksOf(app) / costsOf(app)       -> the chained Peak workloads and Costs results
+//
+// `app` is the App instance (api.app); the functions only call what the app exposes (displayData, critSet, spiderOn, spiderLevelRun, runLevel ...).
+import { checkAborts, checkWarnings, snapshotRun, overloadRows } from './calcReport.js';
+import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { networkFromSpider } from '../../analysis/parity/network.js';
+import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
+import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
+import { APP_VERSION } from '../../version.js';
+
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/** kind: 'cpm' | 'level' (default: what the screen shows). Read from the app objects, not from React state, so a command can evaluate its own
+ *  result in the same event (state updates are batched). */
+export function planOnScreen(app, kind0) {
+  const project = app.project, profile = app.calcProfile ? app.calcProfile() : 'day';
+  const spiderOn = !!(app.spiderOn && app.spiderOn());
+  let kind = kind0;
+  if (!kind) { const dd = app.displayData ? app.displayData() : null; kind = dd && dd.kind !== 'cpm' && app.leveled ? 'level' : 'cpm'; }
+  if (kind === 'level' && !app.leveled) kind = 'cpm';
+  const run = kind === 'level' && app.spiderRunOf ? app.spiderRunOf(app.leveled) : null;
+  let plan, critical;
+  if (kind === 'level') {
+    plan = app.leveled;
+    critical = run ? new Set(run.resourceCritical) : (app._critCache || app.E.airlCritical(project, plan));
+  } else {
+    plan = app.baseline; critical = app.baseline ? app.baseline.critical : new Set();
+    const sd = spiderOn && app.spiderDisplay ? app.spiderDisplay({ kind: 'cpm' }) : null, d = sd && app.spiderCpmDays(sd.a);
+    if (d) { plan = { ...app.baseline, S: { ...app.baseline.S, ...d.S }, F: { ...app.baseline.F, ...d.F }, makespan: d.makespan }; critical = d.critical; }
+  }
+  const spider = project && project.spiderSource ? spiderAnalysis(project) : null;
+  const capOf = run ? (r) => { const m = run.model.resources.get(r.id); return m ? (m.use ? m.capacity : Infinity) : r.cap; } : null;
+  return { project, plan, kind, critical, run, cpm: app.cpmForView ? app.cpmForView() : app.baseline, spider, capOf, profile, spiderOn };
+}
+
+export function engineLabel(app, kind) {
+  const prof = app.calcProfile ? app.calcProfile() : 'day';
+  const base = prof === 'spider' ? (kind === 'level' ? 'Spider RSC' : 'Spider minute CPM') : prof === 'p6' && kind !== 'level' ? 'P6 minute CPM' : kind === 'level' ? 'AIRL' : 'SchedMate day grid';
+  return base + ' ' + APP_VERSION;
+}
+
+/** finish of the plan on screen in working days of the project calendar (the Spider plans: working days of the Spider project duration) */
+function finishOf(app, ctx) {
+  if (ctx.spiderOn && app.spiderHeadline) { const h = app.spiderHeadline(ctx.kind === 'level' ? 'rsc' : 'cpm'); if (h) return { wd: h.dur, text: h.finishText }; }
+  const p = ctx.plan; if (!p) return { wd: null, text: null };
+  return { wd: app.span ? app.span(p) : p.makespanWd, text: app.fmtDate ? app.fmtDate(p.makespan) : null };
+}
+
+export function evaluate(app, o = {}) {
+  const ctx = planOnScreen(app, o.kind);
+  const ab = checkAborts(ctx.project, o);
+  const wa = checkWarnings(ctx.project, ctx.plan, { cpm: ctx.cpm, spider: ctx.spider, capOf: ctx.capOf });
+  const fin = finishOf(app, ctx);
+  const snap = snapshotRun(ctx.project, ctx.plan, { kind: ctx.kind, critical: ctx.critical, finishWd: fin.wd, finishText: fin.text, aborts: ab.aborts, warnings: wa.warnings, capOf: ctx.capOf, engine: engineLabel(app, ctx.kind), at: o.at });
+  if (ab.aborts.length) snap.status = 'aborted';
+  return { ctx, abortRules: ab.rules, aborts: ab.aborts, warnRules: wa.rules, warnings: wa.warnings, snap };
+}
+
+/** Peak workloads of the plan on screen against the CPM: per resource capacity, peak, days over capacity. */
+export function peaksOf(app, kind) {
+  const ctx = planOnScreen(app, kind), base = app.baseline;
+  const peak = (plan, id) => { const u = plan && plan.usage && plan.usage[id]; if (!u) return 0; let m = 0; for (let t = 0; t <= (plan.makespan || 0) && t < u.length; t++) m = Math.max(m, u[t]); return Math.round(m * 100) / 100; };
+  const ovPlan = new Map(overloadRows(ctx.project, ctx.plan, ctx.capOf).map(o => [o.res, o.days]));
+  const ovCpm = new Map(overloadRows(ctx.project, base).map(o => [o.res, o.days]));
+  return (ctx.project.resources || []).map(r => ({ res: r.id, name: r.name || r.id, cap: ctx.capOf ? ctx.capOf(r) : r.cap, peakCpm: peak(base, r.id), overCpm: ovCpm.get(r.id) || 0, peak: peak(ctx.plan, r.id), over: ovPlan.get(r.id) || 0 }));
+}
+
+/** Costs of the plan on screen: engine computeCosts (time-related, idle crew, damages) and, with a Spider source, the cost roll-up of the file. */
+export function costsOf(app, kind) {
+  const ctx = planOnScreen(app, kind);
+  let c = null;
+  try { c = app.E.computeCosts(ctx.project, ctx.plan); } catch { c = null; }
+  const r2 = (x) => Math.round(x * 100) / 100;
+  return {
+    currency: ctx.project.currency || '£',
+    time: c ? r2(c.timeCost) : null, idle: c ? r2(c.idleCost) : null, penalty: c ? r2(c.penalty) : null, total: c ? r2(c.total) : null, lateWd: c ? c.lateWd : null,
+    spider: ctx.project.spiderSource ? spiderCostRollup(ctx.project.spiderSource) : null,
+  };
+}
+
+/**
+ * Run one command. options = the F19 record (chainPeaks, chainCosts, scope, scopeDay, level: { field, direction, variant }).
+ * o: { log (createRunLog), at }. Returns the run record { ...snapshot, cmd, ms, peaks?, costs?, aborts, warnings }.
+ */
+export function runCommand(api, cmd, options = {}, o = {}) {
+  const app = api.app;
+  const pre = evaluate(app, { method: options.method });
+  const rec = (snap, extra = {}) => { const r = { ...snap, cmd, ...extra }; return o.log ? o.log.push(r) : r; };
+  if (pre.aborts.length && (cmd === 'cpm' || cmd === 'level')) return rec({ ...pre.snap, status: 'aborted', ms: null }, { abortItems: pre.aborts.map(a => ({ rule: a.rule, ids: a.ids, vals: a.vals })) });
+  let ms = null;
+  if (cmd === 'cpm') {
+    // scope "Following date": not-started work no earlier than that day = the engine's data-date floor, committed like any edit (one Undo step)
+    const p = app.project;
+    if (options.scope === 'afterDate' && Number.isInteger(options.scopeDay) && options.scopeDay >= 0 && (p.dataDate | 0) !== options.scopeDay) {
+      const r = api.commit({ ...p, dataDate: options.scopeDay }, 'Scope: following day ' + options.scopeDay);
+      if (!r.ok) return rec({ ...pre.snap, status: 'aborted', ms: null }, { error: r.error });
+    }
+    const t0 = now();
+    const res = app.E.solveCPM(app.project);
+    if (app.spiderOn && app.spiderOn() && app.project.spiderSource) { const net = networkFromSpider(app.project.spiderSource, { unit: 1000 }); solveTimeCpm(net); }
+    ms = now() - t0;
+    if (!res.ok) return rec({ ...pre.snap, status: 'aborted', ms }, { error: res.error });
+    if (app.state.display !== 'cpm') app.setState(s => ({ display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false } }));
+  } else if (cmd === 'level') {
+    const t0 = now();
+    if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({ ...(options.level || {}) });
+    else app.runLevel(false);
+    ms = now() - t0;
+  }
+  const kind = cmd === 'cpm' ? 'cpm' : cmd === 'level' ? 'level' : undefined;
+  const post = evaluate(app, { method: options.method, at: o.at, kind });
+  const extra = { ms: ms == null ? null : Math.round(ms * 10) / 10 };
+  if (cmd === 'peaks' || (cmd === 'cpm' && options.chainPeaks !== false) || cmd === 'level') extra.peaks = peaksOf(app, kind);
+  if (cmd === 'costs' || (cmd === 'cpm' && options.chainCosts !== false)) extra.costs = costsOf(app, kind);
+  if (options.seed != null) extra.seed = options.seed;
+  return rec({ ...post.snap, ...extra }, { options: { ...options } });
+}
