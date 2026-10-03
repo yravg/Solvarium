@@ -50,6 +50,7 @@ The Node job runs these thirty-eight npm scripts in this order, then `npm run bu
 | `test:roles` | `test-roles.mjs` | Project roles: the app's rules and the API refusing the same actions. |
 | `test:plan-api` | `test-plan-api.mjs` | The Projects store against the plan API: slot counter, refusals (HTTP 402 with an `entitlement_*` code), weekly archive allowance, read-only state, the plan audit, and the records write gate (a write that skips the plan route is refused). |
 | `test:plan-ui` | `test-plan-ui.mjs` | The Plan & limits screen rendered to static HTML with mock data. |
+| `test:acceptance` | `test-acceptance.mjs` | The acceptance register AT-001..AT-110 (F08, `workspace/logic/acceptance.js`): rows with a runner are measured, rows mapped to a test script run that script and take its exit code, rows with no test are 'not yet automated' and never pass. Fails on a FAIL, a missing id, a cited test or marker that does not exist, a pass without a test; a stale `ciSuites.json` (the CI gauge's data, `node scripts/gen-ci-suites.mjs`) only warns. `ACCEPTANCE_SPAWN=0` only checks the mapping. |
 | `test:upload-local` | `test-upload-local.mjs` | Copying what this browser saved into an organisation through the records API. |
 | `test:offline-zip` | `test-offline-zip.mjs` | The offline `index.html` of the ZIP export for a served build, the single-file build and the dev server. |
 | `test:onboarding` | `test-onboarding.mjs` | The onboarding checklist: steps per user, ticked by app events, skip and restart. |
