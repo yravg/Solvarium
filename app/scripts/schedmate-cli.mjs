@@ -19,7 +19,7 @@ export function rootedFs(root) {
 }
 
 export function main(argv, out = (l) => console.log(l)) {
-  const a = parseArgs(argv[0] === 'run' ? argv : ['run', ...argv]);
+  const a = parseArgs(argv[0] === 'run' || argv[0] === 'commands' ? argv : ['run', ...argv]);
   const r = cliExecute(argv, { E, fs: rootedFs(a.root || process.cwd()) });
   for (const l of r.lines) out(l);
   return r.exit;

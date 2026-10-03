@@ -5,8 +5,9 @@ import React from 'react';
 import { registry, GROUPS, FAMILY_IDS, PRIORITY_21, familyCounts, statusCounts, appendixEntries, policyOf } from '../logic/cmdRegistry.js';
 import { createSession, memFs, logLine } from '../logic/cmdSession.js';
 import { proposalToScript } from '../logic/scriptLib.js';
+import { coverage, coverageLines, registryJson, policyTranscript, paramMeaning, paramExample } from '../logic/cmdCoverage.js';
 import * as AG from '../../agent/agent.js';
-import { useT, useRev, useTips, Chip, Btn, Sec, Kpi, Row, Lab, Check, copyText } from './c11kit.jsx';
+import { useT, useRev, useTips, Chip, Btn, Sec, Kpi, Row, Lab, Check, copyText, download } from './c11kit.jsx';
 
 const ST = { implemented: 'good', stub: 'warn', unsupported: 'bad' };
 const ROLES = ['viewer', 'planner', 'admin'], STATES = ['active', 'readonly', 'archived'];
@@ -33,7 +34,7 @@ export default function F35Window({ api, props }) {
   const reg = registry(), fc = familyCounts(), total = appendixEntries().length;
   const list = React.useMemo(() => reg.filter(e => (fam === 'ALL' || e.family === fam) && (!st || e.status === st) && (!pri || e.priority) && (!grp || e.group === grp)
     && (!q || (e.name + ' ' + e.description).toLowerCase().includes(q.toLowerCase()))), [reg, fam, st, pri, grp, q]);
-  const sc = statusCounts(list);
+  const sc = statusCounts(list), cov = React.useMemo(() => coverage(), []), pol = React.useMemo(() => policyTranscript(E), [E]);
   const cur = reg.find(e => e.name === sel) || list[0] || reg[0];
   const groupCounts = React.useMemo(() => { const c = {}; for (const e of appendixEntries()) c[e.group] = (c[e.group] || 0) + 1; return c; }, []);
   const ctxOf = () => ({ role, readOnly: state === 'readonly', archived: state === 'archived', hidden: hiddenIds.trim() ? ((code) => hiddenIds.split(/[\s,;]+/).filter(Boolean).includes(String(code))) : null });
@@ -83,8 +84,10 @@ export default function F35Window({ api, props }) {
   return (
     <div className="c11" data-testid="f35" ref={root}>
       <div className="c11-head"><span className="c11-title">{t('f35_title')}</span><span className="c11-sub">{t('f35_sub', { n: total })}</span><span className="c11-grow" />
-        <Chip kind="good" testid="f35-st-implemented-n">{t('f35_n_impl', { n: statusCounts(appendixEntries()).implemented })}</Chip></div>
+        <Chip kind="good" testid="f35-st-implemented-n">{t('f35_n_impl', { n: statusCounts(appendixEntries()).implemented })}</Chip>
+        <Btn onClick={() => download(api, 'schedmate-registry.json', registryJson(), 'application/json')} testid="f35-export-json">{t('f35_export_json')}</Btn></div>
       <div className="c11-body">
+        <div className="c11-note" data-testid="f35-coverage">{coverageLines(cov)[0]} <span className="c11-mono">schedmate commands --coverage</span></div>
         <Row>
           {['ALL', ...FAMILY_IDS, 'EXT'].map(f => <Chip key={f} kind={f === fam ? 'info' : ''} pressed={f === fam} onClick={() => setFam(f)} testid={'f35-fam-' + f}>{f === 'ALL' ? t('f35_all') : f}{' '}<b data-testid={'f35-famn-' + f}>{f === 'ALL' ? reg.length : f === 'EXT' ? reg.length - total : fc[f]}</b></Chip>)}
           <span className="c11-grow" />
@@ -111,7 +114,8 @@ export default function F35Window({ api, props }) {
               <div className="c11-note" style={{ marginTop: 4 }}>{t('f35_d_meta', { family: cur.family, group: cur.groupLabel, role: cur.minRole, effect: cur.effect })}{cur.audit ? ' · ' + t('f35_d_audited') : ''}</div>
               {cur.statusNote ? <div className="c11-note" data-testid="f35-drawer-note">{cur.statusNote}</div> : null}
               <div className="c11-note">{t('f35_d_ui')}: <b>{cur.ui ? (cur.ui.label || cur.ui.feature) : t('f35_d_noui')}</b>{cur.ui && cur.ui.feature ? ' (' + cur.ui.feature + ')' : ''}</div>
-              {cur.params.length ? <ul className="c11-list" data-testid="f35-drawer-params">{cur.params.map(p => <li key={p.name}><span className="c11-mono">{p.name}</span> <span className="c11-note">{p.type}{p.key ? ' · KEY' : ''}</span></li>)}</ul> : <div className="c11-note">{t('f35_d_noparams')}</div>}
+              {cur.params.length ? <table className="c11-tbl" data-testid="f35-drawer-params"><thead><tr><th>{t('f35_p_name')}</th><th>{t('f35_p_type')}</th><th>{t('f35_p_meaning')}</th><th>{t('f35_p_example')}</th></tr></thead>
+                <tbody>{cur.params.map(p => <tr key={p.name} data-testid={'f35-param-' + p.name}><td className="c11-mono">{p.name}{p.key ? <> <Chip kind="info">KEY</Chip></> : null}</td><td>{p.type}</td><td>{paramMeaning(cur, p) || '-'}</td><td className="c11-mono">{paramExample(p)}</td></tr>)}</tbody></table> : <div className="c11-note">{t('f35_d_noparams')}</div>}
               <Row><Btn onClick={() => setScript(s => s + (s && !s.endsWith('\n') ? '\n' : '') + cmdLine(cur.name) + '\n')} testid="f35-d-toscript">{t('f35_d_toscript')}</Btn><Btn onClick={() => copyText(api, cur.name + ' (' + cur.signature + ')')} testid="f35-d-copy">{t('f35_d_copy')}</Btn></Row>
             </Sec>
           ) : null}
@@ -136,6 +140,14 @@ export default function F35Window({ api, props }) {
           </Sec>
         </div>
 
+        <Sec title={t('f35_transcript')} testid="f35-transcript">
+          <div className="c11-note">{t('f35_transcript_note')}</div>
+          {pol.map(x => (
+            <div key={x.title} data-testid={'f35-tr-' + x.title} data-exit={x.exit} style={{ marginTop: 6 }}>
+              <Row><b>{t('f35_tr_' + x.title)}</b><span className="c11-exit" data-exit={x.exit}>{x.exit}</span><span className="c11-mono">{x.cmd}</span></Row>
+              <div className="c11-log">{x.lines.map((l, i) => <div key={i}>{l}</div>)}</div>
+            </div>))}
+        </Sec>
         <Sec title={t('f35_bridge')} testid="f35-bridge">
           <div className="c11-note">{t('f35_bridge_note')}</div>
           <Row><input type="text" style={{ flex: 1, minWidth: 260 }} value={ask} onChange={e => setAsk(e.target.value)} data-testid="f35-ask" aria-label={t('f35_ask')} onKeyDown={e => { if (e.key === 'Enter') propose(ask); }} />
