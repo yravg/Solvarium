@@ -1,0 +1,114 @@
+// Project shell chrome (F02): the header's Project Window button and View menu, the status bar, and a left rail stub that shows the
+// rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
+import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { tr } from '../i18n/index.js';
+import { APP_VERSION, APP_COMMIT } from '../version.js';
+import { buildViewMenu } from './logic/viewMenu.js';
+import { getPins } from './logic/pins.js';
+import { Icon } from './icons.jsx';
+
+const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
+
+function ViewMenu({ app, v, anchor }) {
+  const [pos, setPos] = useState(null);
+  useLayoutEffect(() => { const r = anchor.current && anchor.current.getBoundingClientRect(); if (r) setPos({ left: r.left, top: r.bottom + 6 }); }, []);
+  const views = [...(v.mainTabs || []), ...(v.labTabs || [])].map(t => ({ key: t.key, label: t.label }));
+  const menu = buildViewMenu({ app, t: tr, views });
+  const close = () => app.setState({ menu: null });
+  if (!pos) return null;
+  return createPortal(
+    <div className="export-menu ws-viewmenu" role="menu" data-testid="ws-view-menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95 }}>
+      {menu.map(sec => (
+        <React.Fragment key={sec.id}>
+          <div className="menu-hd">{sec.title}</div>
+          {sec.items.map(it => (
+            <React.Fragment key={it.key}>
+              {it.sep ? <div className="msep" /> : null}
+              <button type="button" role="menuitem" className="export-item" disabled={it.disabled} title={it.disabled ? it.reason : undefined} data-testid={'ws-view-' + it.key}
+                onClick={() => { close(); if (it.onClick) it.onClick(); }}>
+                <span className="ck">{it.on ? <Icon n="check" s={12} /> : null}</span>
+                <span className="lb">{it.label}</span>
+                {it.hint ? <span className="ht">{it.hint}</span> : null}
+              </button>
+            </React.Fragment>
+          ))}
+        </React.Fragment>
+      ))}
+    </div>,
+    document.body,
+  );
+}
+
+// Next to the Projects tab: Project Window (F2) and View.
+export function HeaderButtons({ app, v }) {
+  const anchor = useRef(null);
+  if (!app || !app.wsOpen) return null;
+  const open = app.state.menu === 'ws-view';
+  const pwOpen = app.wsIsOpen('U01');
+  return (
+    <>
+      <span className="ws-hsep" />
+      <button type="button" className={'ws-hbtn' + (pwOpen ? ' open' : '')} data-testid="ws-pw-open" title={tr('ws.view.pw_title')} onClick={() => app.wsOpen('U01')}>
+        <Icon n="grid" s={13} />{tr('ws.view.project_window')}<kbd>F2</kbd>
+      </button>
+      <button type="button" ref={anchor} className={'ws-hbtn' + (open ? ' open' : '')} data-testid="ws-view-toggle" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
+        onClick={() => app.setState(s => ({ menu: s.menu === 'ws-view' ? null : 'ws-view', exportOpen: false, twOpen: false }))}>
+        {tr('ws.view.menu')}<Icon n="down" s={10} />
+      </button>
+      {open ? <ViewMenu app={app} v={v} anchor={anchor} /> : null}
+      <span className="ws-hsep" />
+    </>
+  );
+}
+
+// The status bar (SP-17-08): project [version] name, data date, selection, unsaved flag, engine state, calculation stamp, app version.
+export function StatusBar({ app, v }) {
+  const ver = tr('app.version', { version: APP_VERSION, commit: APP_COMMIT });
+  const ws = app.state.ws;
+  if ((ws && ws.panels && ws.panels.status === false) || !app.state.ready) {
+    return <div data-testid="app-version" style={{ flex: 'none', padding: '2px 12px', fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, color: '#8A8264', textAlign: 'right', borderTop: '1px solid #EAE0CC' }}>{ver}</div>;
+  }
+  const i = app.wsShellInfo(), stamp = v.calcStamp || i.stamp, nWin = ws ? Object.keys(ws.wins).length : 0;
+  return (
+    <div className="ws-status" data-testid="ws-status" aria-label={tr('ws.sb.aria')}>
+      <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
+      <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
+      <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
+      <span className="it" data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'}><i className={'dot' + (i.dirty ? ' dirty' : '')} />{i.dirty ? tr('ws.sb.dirty') : tr('ws.sb.clean')}</span>
+      <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
+      {nWin ? <button type="button" className="it lnk" data-testid="ws-sb-windows" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
+      <span className="it" data-testid="ws-sb-stamp" title={stamp} style={{ borderRight: 0, minWidth: 0, flex: '0 1 auto' }}><span className="stamp">{stamp}</span></span>
+      <span className="sp" />
+      <span className="ver" data-testid="app-version">{ver}</span>
+    </div>
+  );
+}
+
+// Left rail stub: pinned screens (click opens, x unpins) and, while an entry is dragged, the drop slot. Hidden when nothing is pinned.
+export function LeftRailHost({ app }) {
+  const pins = usePins();
+  const [over, setOver] = useState(false);
+  const list = pins.list(), dragging = pins.dragging();
+  if (!list.length && !dragging) return null;
+  const accept = (e) => { if (pins.dragging() || [...(e.dataTransfer.types || [])].includes('application/x-ws-feature')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(true); } };
+  const drop = (e) => {
+    e.preventDefault(); setOver(false);
+    const id = e.dataTransfer.getData('application/x-ws-feature') || pins.dragging();
+    pins.setDragging(null);
+    if (id) pins.pin(id);
+  };
+  return (
+    <nav className="ws-rail" data-testid="ws-rail" aria-label={tr('ws.rail.aria')} onDragOver={accept} onDragLeave={() => setOver(false)} onDrop={drop}>
+      <button type="button" className="pin pwbtn" title={tr('ws.view.project_window') + ' (F2)'} aria-label={tr('ws.view.project_window')} onClick={() => app.wsOpen('U01')}><Icon n="grid" s={14} /></button>
+      <span className="sep" />
+      {list.map(id => (
+        <button type="button" key={id} className="pin" data-testid={'ws-rail-pin-' + id} title={app.wsFeatureName(id)} onClick={() => app.wsOpen(id)}>
+          {id}
+          <span className="unpin" role="button" aria-label={tr('ws.rail.unpin', { name: app.wsFeatureName(id) })} onClick={e => { e.stopPropagation(); pins.unpin(id); }}>×</span>
+        </button>
+      ))}
+      {dragging || over ? <div className={'slot' + (over ? ' over' : '')} data-testid="ws-rail-slot" title={tr('ws.rail.drop')}>+</div> : null}
+    </nav>
+  );
+}
