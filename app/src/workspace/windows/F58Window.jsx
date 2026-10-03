@@ -162,7 +162,9 @@ export default function F58Window({ api }) {
       <Sec title={t('ws.cent.centre_struct', { n: cm.centres.length })} sub={t('ws.cent.centre_struct_sub')} testid="f58-struct-centres">
         <table className="c6-tbl"><tbody>
           {cm.centres.map((c, i) => (
-            <tr key={c.id} data-testid={'f58-cstruct-' + c.code}><td className="c6-mono">{i + 1}</td><td className="c6-mono"><b>{c.code}</b></td><td>{c.name}</td><td className="c6-muted">{c.derived ? t('ws.cent.derived') : (c.members || []).length}</td>
+            <tr key={c.id} data-testid={'f58-cstruct-' + c.code} draggable={!example} title={example ? undefined : t('ws.cent.drag_tip')} style={{ cursor: example ? undefined : 'grab' }}
+              onDragStart={e => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; }} onDragOver={e => { if (!example) e.preventDefault(); }}
+              onDrop={e => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (id && !example) edit(m => ({ ok: true, model: G.moveCentreTo(m, id, c.id) }), t('ws.cent.reorder')); }}><td className="c6-mono">{i + 1}</td><td className="c6-mono"><b>{c.code}</b></td><td>{c.name}</td><td className="c6-muted">{c.derived ? t('ws.cent.derived') : (c.members || []).length}</td>
               <td style={{ whiteSpace: 'nowrap' }}><button type="button" className="c6-x" disabled={example || i === 0} onClick={() => edit(m => G.moveCentre(m, c.id, -1), t('ws.cent.reorder'))} data-testid={'f58-cup-' + c.code} aria-label={t('ws.cent.up')}>↑</button><button type="button" className="c6-x" disabled={example || i === cm.centres.length - 1} onClick={() => edit(m => G.moveCentre(m, c.id, 1), t('ws.cent.reorder'))} data-testid={'f58-cdown-' + c.code} aria-label={t('ws.cent.down')}>↓</button></td></tr>
           ))}
         </tbody></table>

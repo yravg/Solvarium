@@ -5,7 +5,8 @@ import React from 'react';
 import * as T from '../logic/trendTable.js';
 import { baselineOf, baselineStatus } from '../logic/versions.js';
 import { dayIso } from '../../analysis/forensics/rev.js';
-import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, downloadText } from './c08kit.jsx';
+import * as RF from '../logic/reportFormats.js';
+import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, downloadText, downloadBytes, printHtml } from './c08kit.jsx';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
 const wd = (n) => (n == null ? '—' : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' wd');
@@ -42,6 +43,7 @@ export default function F62Window({ api, props }) {
   const series = React.useMemo(() => (revs.length ? T.seriesTable(revs, { baseIdx, contractIso }) : []), [revs, baseIdx, contractIso]);
   const curObj = (shown && shown.table.find(g => g.object.code === obj)) || (shown && shown.table[0]) || null;
   const vrows = shown && curObj ? shown.variance.find(g => g.object.code === curObj.object.code).rows : [];
+  const [fmt, setFmt] = React.useState('md');
   const [collapsed, setCollapsed] = React.useState(() => new Set());
 
   const setContract = (iso) => api.setExt('F62', { ...rec, contract: iso || null }, t('ws.trd.contract_label'));
@@ -52,8 +54,10 @@ export default function F62Window({ api, props }) {
     setDlg(false); setOk(t('ws.trd.recreated', { versions: revs.length, trend: s.trendRows, variance: s.varianceRows }));
   });
   const report = () => run(async () => {
-    const r = T.runReport(tpl, { revs, stored: shown, series, versions: range || null });
-    downloadText(api, tpl + '.md', r.md, 'text/markdown'); setOk(t('ws.trd.report_done', { name: r.name, n: r.versions }));
+    const r = T.runReport(tpl, { revs, stored: shown, series, versions: range || null, format: fmt });
+    if (fmt === 'md') downloadText(api, tpl + '.md', r.md, 'text/markdown');
+    else { const b = RF.build(r.rep, fmt, tpl); if (b.html) printHtml(b.html); else if (b.bytes) downloadBytes(api, b.name, b.bytes, b.mime); else downloadText(api, b.name, b.text, b.mime); }
+    setOk(t('ws.trd.report_done', { name: r.name, n: r.versions }));
   });
   const csv = () => downloadText(api, 'trend.csv', T.rowsToCsv([['Version', 'ObjCode', 'SpentObjType', 'SpentObjCode', 'StructCode', 'Directive', 'Date', 'ProbTerm', 'Method'], ...shown.table.flatMap(g => g.points.map(p => [p.version, p.objCode, p.spentObjType, p.spentObjCode, p.structCode, p.directive, p.date, p.probTerm || '', p.method]))]));
 
@@ -163,9 +167,10 @@ export default function F62Window({ api, props }) {
             <div className="c8-bar">
               <select value={tpl} onChange={e => setTpl(e.target.value)} aria-label={t('ws.trd.templates')} data-testid="f62-tpl">{T.TEMPLATES.map(x => <option key={x.id} value={x.id}>{x.name} ({x.outputs.join(' / ')})</option>)}</select>
               <input value={range} onChange={e => setRange(e.target.value)} placeholder={'1..' + revs.length} aria-label={t('ws.trd.versions')} style={{ width: 90, font: 'inherit', padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5 }} data-testid="f62-range" />
+              <select value={fmt} onChange={e => setFmt(e.target.value)} aria-label={t('ws.trd.format')} data-testid="f62-fmt">{T.OUTPUT_IDS.map(k => <option key={k} value={k}>{RF.formatOf(k).label}</option>)}</select>
               <Btn kind="primary" onClick={report} disabled={!shown} data-testid="f62-run">{t('ws.trd.run')}</Btn>
             </div>
-            <pre className="c4-stamp" data-testid="f62-call" style={{ marginTop: 8 }}>{'report.run("' + tpl + '", { versions: "' + (range || '1..' + revs.length) + '" })'}</pre>
+            <pre className="c4-stamp" data-testid="f62-call" style={{ marginTop: 8 }}>{'report.run("' + tpl + '", { versions: "' + (range || '1..' + revs.length) + '"' + (fmt === 'md' ? '' : ', format: "' + fmt + '"') + ' })'}</pre>
             <div className="c4-note">{t('ws.trd.report_note')}</div>
           </Sec>
         ) : null}

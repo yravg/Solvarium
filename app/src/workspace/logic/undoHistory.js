@@ -41,6 +41,19 @@ export const reset = (h) => { h.steps.length = 0; h.cursor = 0; h.tail = null; r
 
 export const rows = (h) => h.steps.map((s, index) => ({ index, id: s.id, label: s.label, kind: s.kind, at: s.at, user: s.user, applied: index < h.cursor })).reverse();
 
+/**
+ * The toolbar Undo menu: the newest `limit` (20) steps, newest first. An applied row undoes back through it (`target` = the index undoTo takes, `steps` = how many steps that is);
+ * an undone row (redo is still possible) redoes up to and including it. -> [{ index, id, label, kind, at, applied, target, steps }]
+ */
+export function menuRows(h, limit = 20) {
+  return rows(h).slice(0, Math.max(0, limit | 0)).map(r => ({ ...r, target: r.applied ? r.index : r.index + 1, steps: r.applied ? h.cursor - r.index : r.index + 1 - h.cursor }));
+}
+
+/** what restoring a step brings back, next to the live state: display, finish, overloaded days and the logic hash -> [{ key, then, now, same }] ('-' = not known for that snapshot) */
+export function restoreRows(then, now) {
+  return ['display', 'finish', 'overloaded', 'logic'].map(key => ({ key, then: then[key] == null ? '-' : then[key], now: now[key] == null ? '-' : now[key], same: then[key] != null && then[key] === now[key] }));
+}
+
 // ---- logbook: what changed between two projects, per object and field (activities, links, resources, project fields) ----
 const linkText = (x) => (x.preds || []).map(l => l.id + ':' + (l.type || 'FS') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '')).join(' ');
 const reqText = (x) => Object.entries(x.req || {}).filter(([, v]) => v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => k + '=' + v).join(' ');

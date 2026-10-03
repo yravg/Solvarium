@@ -4,6 +4,11 @@ import React from 'react';
 import css from './c07.css?inline';
 import { injectCss } from './injectCss.js';
 import { levelResults } from '../logic/levelResults.js';
+import * as CM from '../logic/costModel.js';
+import * as CC from '../logic/costCentres.js';
+import * as MT from '../logic/materials.js';
+import { costBasis } from '../logic/eva.js';
+import { makeCtx } from '../logic/ctx.js';
 import c07 from '../../i18n/ws/c07.js';
 import { TABLES } from '../../i18n/index.js';
 
@@ -16,7 +21,7 @@ export const useT = (api) => React.useCallback((k, v) => api.t('ws.c7.' + k, v),
 /** re-render when the schedule on screen changes (an edit, a replaced project) even when the host does not re-render the window */
 export function useRev(api) {
   const [, tick] = React.useReducer(n => n + 1, 0);
-  const sig = () => { const a = api.app; return a && a.state ? [a.state.editRev, a.state.tab, a.project && a.project.name, a.project && a.project.activities.length].join('|') : ''; };
+  const sig = () => { const a = api.app; return a && a.state ? [a.state.editRev, a.state.tab, a.state.display, a.leveled ? 1 : 0, a.project && a.project.name, a.project && a.project.activities.length].join('|') : ''; };
   React.useEffect(() => { let last = sig(); const h = setInterval(() => { const s = sig(); if (s !== last) { last = s; tick(); } }, 300); return () => clearInterval(h); }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
   return sig();
 }
@@ -60,14 +65,20 @@ export function Findings({ list, title, kind, testid }) {
 /** FileList -> [{ name, bytes: Uint8Array }] */
 export async function readFiles(list) { return Promise.all([...list].map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))); }
 /** a drop zone + file picker: onFiles([{ name, bytes }]) */
-export function DropZone({ onFiles, label, accept, multiple = true, testid }) {
-  const [over, setOver] = React.useState(false), ref = React.useRef(null);
+export function DropZone({ onFiles, label, accept, multiple = true, testid, folderLabel }) {
+  const [over, setOver] = React.useState(false), ref = React.useRef(null), dirRef = React.useRef(null);
+  const exts = accept ? accept.split(',').map(x => x.trim().toLowerCase()) : null;
+  const folderFiles = (list) => [...list].filter(f => !exts || exts.some(x => f.name.toLowerCase().endsWith(x)));
   return (
     <div className={'c7-drop' + (over ? ' over' : '')} data-testid={testid}
       onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={async e => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) onFiles(await readFiles(e.dataTransfer.files)); }}>
       <div>{label}</div>
       <div style={{ marginTop: 8 }}><Btn onClick={() => ref.current && ref.current.click()} testid={testid && testid + '-pick'}>{'…'}</Btn>
-        <input ref={ref} type="file" multiple={multiple} accept={accept} style={{ display: 'none' }} data-testid={testid ? testid + '-input' : undefined} onChange={async e => { if (e.target.files.length) onFiles(await readFiles(e.target.files)); e.target.value = ''; }} /></div>
+        <input ref={ref} type="file" multiple={multiple} accept={accept} style={{ display: 'none' }} data-testid={testid ? testid + '-input' : undefined} onChange={async e => { if (e.target.files.length) onFiles(await readFiles(e.target.files)); e.target.value = ''; }} />
+        {folderLabel ? <>
+          <Btn onClick={() => dirRef.current && dirRef.current.click()} data-testid={testid && testid + '-folder'}>{folderLabel}</Btn>
+          <input ref={dirRef} type="file" webkitdirectory="" directory="" multiple style={{ display: 'none' }} data-testid={testid ? testid + '-folder-input' : undefined} onChange={async e => { const fs = folderFiles(e.target.files); if (fs.length) onFiles(await readFiles(fs)); e.target.value = ''; }} />
+        </> : null}</div>
     </div>
   );
 }
@@ -84,7 +95,11 @@ export function exportCtx(api, extra = {}) {
   let resourceLinks = []; try { const r = levelResults(app); resourceLinks = r && r.links ? r.links.map(l => ({ from: l.from, to: l.to })) : []; } catch { /* no levelling run */ }
   let info = {}; try { info = app.wsShellInfo ? app.wsShellInfo() : {}; } catch { /* no shell info */ }
   return { E: api.engine(), project: p, cpm: app.baseline, res: app.exportRes ? app.exportRes() : app.baseline, startISO: app.day0ISO ? app.day0ISO() : '2024-07-15', base: app.exportBase ? app.exportBase() : p.name,
-    stamp: app.calcStamp ? app.calcStamp() : '', custom, resourceLinks, hoursPerDay: 8, versionLabel: info.version ? String(info.version) : '', user: info.user || '', ...extra };
+    stamp: app.calcStamp ? app.calcStamp() : '', custom, resourceLinks, hoursPerDay: 8, versionLabel: info.version ? String(info.version) : '', user: info.user || '',
+    // the cost centres of the project (F58) and, per centre, the cost the F32 calculation books on each activity (lazy: only the MS Project cost option asks)
+    costCentres: () => CC.normalizeCentres(api.ext('F58')).centres.map(c => ({ id: c.id, code: c.code, name: c.name })),
+    costByAct: (centreId) => { try { const cpm = app.baseline; if (!cpm || !cpm.S) return null; const calc = CM.calcModel(CM.normalizeModel(api.ext('F32'), p), makeCtx(p, cpm, app.day0ISO ? app.day0ISO() : '2024-07-15'), { materials: MT.normalizeMaterials(api.ext('F59')) }); return costBasis(calc, CC.normalizeCentres(api.ext('F58')), { kind: 'centre', centre: centreId }); } catch { return null; } },
+    ...extra };
 }
 
 // ---- F70's data on the project (documents, reference books, audit) is written by more than one window
