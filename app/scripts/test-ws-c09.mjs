@@ -13,7 +13,7 @@ import * as NB from '../src/workspace/logic/normBooks.js';
 import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, startTriples, calcRows, analysisReport, itemOf } from '../src/workspace/logic/riskParams.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import { nodeWorkers } from './mc-lib.mjs';
-import { bufferTable, targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
+import { a20Fixture, bufferTable, targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -483,6 +483,18 @@ await t('F66 setup: Defaults patch, per-field distribution kept (not applied), R
   const pl = M.payloadOf(A20P, { ...M.setupOf(A20P), mode: 'rcs' });
   eq(pl.opts.rc, true, 'RCS mode passes rc to the simulator');
   ok(/not sampled by the simulator/.test(c09.en['ws.mc.f_note']) && /kernel/.test(c09.en['ws.mc.f_note']), 'the field note says why Volume and Productivity are not sampled');
+});
+
+// ============================================================================================================ F43 A20 regression fixture card (SP-09-14)
+await t('F43 A20 fixture: six hard checks pass, differences from the book are tracked with both numbers', () => {
+  const f = a20Fixture(E);
+  eq([f.hard, f.passed], [6, 6], '6 of 6 hard checks pass: durations 4/6/7/3/2, finishes 12 / 19 / 35, 70 % target 23.046, reserve 4.05');
+  eq(f.checks.map(c => c.id), ['durations', 'ml_finish', 'opt_finish', 'pes_finish', 'target70', 'time_reserve'], 'the checks');
+  eq(f.tracked.map(x => x.id), ['p23', 'p25', 'cost_target'], 'tracked: P(23 d), P(25 d), cost target');
+  near(f.tracked[0].here, 69.7, 0.05, 'P(23 d) here 69.7 %'); near(f.tracked[0].book, 71.6, 1e-9, 'book 71.6 %'); near(f.tracked[0].diff, -1.9, 0.06, 'difference -1.9 points (as the board)');
+  near(f.tracked[1].here, 81.3, 0.05, 'P(25 d) here 81.3 %'); near(f.tracked[1].diff, 1.3, 0.06, 'difference +1.3 points');
+  near(f.tracked[2].here, 10478.67, 0.01, 'cost target here 10,478.67 against the board 10,488.64: tracked, not hidden');
+  near(f.costBuffer, 1678.67, 0.01, 'cost reserve');
 });
 
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);
