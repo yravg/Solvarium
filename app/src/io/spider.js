@@ -247,7 +247,7 @@ function readWbs(sp, warnings) {
 const KEEP_COLS = {
   project: ['Code', 'Name', 'Version', 'CurTime'],
   obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolDone', 'Unit', 'MultSpend', 'f_SwitchState', 'f_SwitchCondition', 'f_TriggerProb', 'f_DoMC', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolDone', 'Unit', 'MultSpend', 'f_SwitchState', 'f_SwitchCondition', 'f_TriggerProb', 'f_DoMC', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
     'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
   links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink', 'f_LinkCondition', 'f_Double', 'f_LagType2', 'f_Lag2', 'f_LagUnit2', 'f_Calen2', 'f_LinkKind', 'f_Strict', 'f_BrokenLink'],
@@ -261,13 +261,13 @@ const KEEP_COLS = {
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
 };
-const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts']; // small tables, every column
+const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts', 'workInterruptions']; // small tables, every column (workInterruptions: F69 stages)
 // A very large project must not make every saved version overflow the browser's storage (the server takes 8 MB per project record):
 // above SOFT the columns Spider exported for display are dropped (the analysis is unchanged, only `exported` is empty), above MAX nothing is kept.
 export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
 const LOGIC_COLS = {
   obsCont: ['Code', 'Name', 'Calen', 'AsapStart'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'f_SwitchState', 'f_TriggerProb', 'StartDir', 'FinDir', 'AsapStart'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'StartDir', 'FinDir', 'AsapStart'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC'],
 };
 const pick = (row, cols) => { const o = {}; for (const c of cols) if (row[c] !== undefined && row[c] !== null && row[c] !== '') o[c] = row[c]; return o; };
@@ -425,6 +425,19 @@ export function spiderToProject(textOrObj, opts = {}) {
     });
   }
   const actMap = new Map(acts.map(a => [a.id, a]));
+  // F69: interruptible activities and their work interruption stages (the duration already holds the lags between stages)
+  for (const r of rows) {
+    const a = actMap.get(str(r.Code)); if (!a) continue;
+    const split = str(r.Split) === 'Yes', cont = str(r.f_ContinuousWork) === 'Yes', chunk = num(r.f_InterruptNotLong);
+    if (split || cont || chunk > 0) a.intr = { split, continuous: cont, ...(chunk > 0 ? { minChunk: chunk, minChunkUnit: str(r.f_InterruptNotLongUnit, 'Hour') === 'Day' ? 'Day' : 'Hour' } : {}) };
+  }
+  const stagesBy = new Map();
+  for (const r of sp.workInterruptions || []) { const k = str(r.OperCode); (stagesBy.get(k) || stagesBy.set(k, []).get(k)).push(r); }
+  for (const [code, list] of stagesBy) {
+    const a = actMap.get(code); if (!a) continue;
+    const stages = list.sort((x, y) => num(x.Stage) - num(y.Stage)).map(r => ({ pct: num(r.Volume), lag: num(r.Lag) }));
+    a.intr = { ...(a.intr || {}), stages, workDur: Math.max(0, a.dur - stages.slice(0, -1).reduce((t, x) => t + x.lag, 0)) };
+  }
 
   // links
   let linkCount = 0;
