@@ -1,0 +1,239 @@
+// F55 Diagrams hub: the View > Diagrams list, the activity network with a layered layout and drag-to-link proposals, the predecessor / successor diagram of
+// one activity, and the WBS and OBS org charts with roll-ups. The scenes come from workspace/logic/diagrams.js; Export SVG writes the same scene.
+// A dragged link is a PROPOSAL (Accept / Reject card with before and after); nothing changes until Accept, and Accept goes through api.commit.
+import React from 'react';
+import SceneSvg from './SceneSvg.jsx';
+import { DIAGRAMS, layeredLayout, neighbourhood, wbsTree, obsTree, defaultObs, proposeLink, sceneSvg } from '../logic/diagrams.js';
+import { linkTypeFor } from '../logic/ganttEdit.js';
+import { download } from '../../analysis/quality/xlsx.js';
+import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
+
+const SVG_MIME = 'image/svg+xml';
+const safeName = (s) => String(s || 'diagram').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 60);
+
+export default function F55Window({ api, props }) {
+  const t = api.t, app = api.app;
+  const [project] = useAppRev(api);
+  const viewer = useViewer(api);
+  const prefs = api.prefs('F55');
+  const [view, setView] = React.useState((props && props.view) || 'network');
+  const [critOnly, setCritOnly] = React.useState(false);
+  const [scale, setScale] = React.useState(1);
+  const [coll, setColl] = React.useState({ wbs: prefs.get('collapsed.wbs', []), obs: prefs.get('collapsed.obs', []) });
+  const [proposal, setProposal] = React.useState(null);
+  const [refusal, setRefusal] = React.useState(null);
+  const [focus, setFocus] = React.useState(null);
+  const [editObs, setEditObs] = React.useState(false);
+  const [nbId, setNbId] = React.useState(props && props.id ? props.id : null);
+  const scRef = React.useRef(null);
+  const ext = (project && project.ext && project.ext.F55) || {};
+  const cpm = api.cpm();
+  const fmt = (d) => app.fmtDate(d);
+  const sel = (() => { const s = app.state.selection; return Array.isArray(s) ? s[0] : s; })();
+  const critical = project && cpm ? app.critSet({ kind: 'cpm' }) : new Set();
+  const nb = nbId || sel || (project && project.activities[0] && project.activities[0].id);
+
+  React.useEffect(() => { if (props && props.view) setView(props.view); if (props && props.id) { setNbId(props.id); api.select([props.id]); } }, [props && props.view, props && props.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setCollapsed = (kind, ids) => { setColl(c => ({ ...c, [kind]: ids })); prefs.set('collapsed.' + kind, ids); };
+
+  // the trace of the selected activity: its driving chain, the same one the Why? panel shows
+  const trace = React.useMemo(() => { try { const m = sel ? app.whyModel(sel, 'start') : null; return m ? m.upstream.map(n => n.id) : []; } catch { return []; } }, [sel, project, cpm, app.whyReady()]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const model = React.useMemo(() => {
+    if (!project || !cpm || cpm.ok === false) return null;
+    if (view === 'network') return layeredLayout(project, { cpm, critical, criticalOnly: critOnly, fmt, selected: sel, trace });
+    if (view === 'neighbours') return neighbourhood(project, cpm, nb, { fmt, critical });
+    if (view === 'wbs') return wbsTree(project, cpm, { fmt, critical, collapsed: new Set(coll.wbs), selected: sel });
+    if (view === 'obs') return obsTree(project, cpm, ext.obs || null, { fmt, critical, collapsed: new Set(coll.obs), selected: sel });
+    return null;
+  }, [project, cpm, view, critOnly, sel, nb, coll, ext.obs, trace]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const open = (d) => {
+    if (!d.built) return;
+    const o = d.opens;
+    if (o.startsWith('F55:')) { setView(o.slice(4)); setProposal(null); setRefusal(null); setFocus(null); }
+    else if (o === 'tab:gantt') { app.setState(s => ({ tab: 'gantt', gantt: { ...(s.gantt || {}), view: 'act' } })); }
+    else if (o === 'gantt:res') { app.setState(s => ({ tab: 'gantt', gantt: { ...(s.gantt || {}), view: 'res' } })); }
+    else if (o === 'tab:dash') api.goTab('dash');
+    else if (o === 'F72' || o === 'F72:2d') { if (app.wsOpen) api.open('F72', o === 'F72' ? {} : { tab: '2d' }); else api.toast(t('ws.f55.no_host')); }
+  };
+  const toTimeScaled = () => app.setState(s => ({ tab: 'timecost', sub: { ...s.sub, timecost: 'network' } }));
+
+  const onBox = (b) => {
+    if (view === 'network' || view === 'neighbours') api.select([b.id]);
+    else setFocus(b.meta ? b.meta : null);
+  };
+  const onDouble = (b) => { if (view === 'network' || view === 'neighbours') { api.select([b.id]); setNbId(b.id); setView('neighbours'); } };
+  const onFold = (b) => {
+    const kind = view === 'wbs' ? 'wbs' : 'obs', cur = new Set(coll[kind]);
+    if (cur.has(b.id)) cur.delete(b.id); else cur.add(b.id);
+    setCollapsed(kind, [...cur]);
+  };
+  const allFold = (collapse) => {
+    const kind = view === 'wbs' ? 'wbs' : 'obs', root = model && model.root;
+    if (!root) return;
+    const ids = []; const walk = (n) => { if (n.children.length) { ids.push(n.id); n.children.forEach(walk); } }; root.children.forEach(walk);
+    setCollapsed(kind, collapse ? ids : []);
+  };
+
+  const onDragLink = (from, to, mods) => {
+    setRefusal(null);
+    if (viewer) { setRefusal({ reason: 'viewer' }); return; }
+    const r = proposeLink(project, from, to, linkTypeFor(mods), { role: api.role() });
+    if (r.ok) setProposal(r); else { setProposal(null); setRefusal({ ...r, from, to }); }
+  };
+  const accept = () => {
+    if (!proposal) return;
+    const res = api.commit(proposal.edited, proposal.label);
+    if (res && res.ok === false) { setRefusal({ reason: 'commit', error: res.error }); return; }
+    setProposal(null);
+  };
+
+  const exportSvg = () => {
+    if (!model) return;
+    const name = { network: 'activity-network', neighbours: 'predecessors-successors-' + nb, wbs: 'wbs-chart', obs: 'obs-chart' }[view];
+    download(safeName(project.name) + '-' + name + '.svg', sceneSvg(model.scene, { title: (project.name || '') + ' · ' + t('ws.f55.v_' + view) }), SVG_MIME);
+  };
+  const fit = () => { const el = scRef.current; if (!el || !model) return; const w = el.clientWidth - 8; setScale(Math.max(0.15, Math.min(1.5, Math.round((w / (model.scene.width + 40)) * 100) / 100))); };
+  // a view opens at a readable size: the tree and neighbour diagrams fit the window (never above 100 %), the wide network opens at half size and scrolls
+  const fitKey = React.useRef('');
+  React.useEffect(() => {
+    const el = scRef.current; if (!el || !model || !model.scene.boxes.length) return;
+    if (fitKey.current === view) return; fitKey.current = view;
+    const w = el.clientWidth - 8, f = Math.round((w / (model.scene.width + 40)) * 100) / 100;
+    setScale(view === 'network' ? Math.max(0.5, Math.min(1, f)) : Math.max(0.4, Math.min(1, f)));
+  }, [view, !!model]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // OBS structure editing: the nodes are saved on the project (ext.F55.obs)
+  const obsNodes = (ext.obs && ext.obs.nodes) || null;
+  const saveObs = (nodes, label) => { if (!viewer) api.setExt('F55', { ...ext, obs: { nodes } }, label || t('ws.f55.obs_edit')); };
+  const startObs = () => { if (!obsNodes) saveObs(defaultObs(project).nodes, t('ws.f55.obs_make')); setEditObs(true); };
+  const patchNode = (id, patch) => saveObs(obsNodes.map(n => (n.id === id ? { ...n, ...patch } : n)));
+  const addNode = () => { let k = 1; while (obsNodes.some(n => n.id === 'obs-n' + k)) k++; saveObs([...obsNodes, { id: 'obs-n' + k, name: t('ws.f55.obs_new') + ' ' + k, parent: obsNodes[0].id, person: '', resources: [] }]); };
+  const delNode = (id) => saveObs(obsNodes.filter(n => n.id !== id).map(n => (n.parent === id ? { ...n, parent: obsNodes[0].id } : n)));
+  const toggleRes = (id, rid) => patchNode(id, { resources: (() => { const n = obsNodes.find(x => x.id === id); const has = (n.resources || []).includes(rid); return has ? n.resources.filter(x => x !== rid) : [...(n.resources || []), rid]; })() });
+  const resetObs = () => { if (!viewer) { const e = { ...ext }; delete e.obs; api.setExt('F55', e, t('ws.f55.obs_reset')); setEditObs(false); } };
+
+  const entries = DIAGRAMS;
+  const active = (d) => d.opens && d.opens.startsWith('F55:') && d.opens.slice(4) === (view === 'neighbours' ? 'network' : view);
+  const th = { ...thStyle, textAlign: 'left' }, td = { ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12 };
+  const sc = model ? model.scene : null;
+  const fmtDelta = (n) => (n > 0 ? '+' : '') + n;
+
+  return (
+    <WinFrame testid="f55-window">
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '216px 1fr' }}>
+        <nav data-testid="f55-list" style={{ borderRight: '1px solid ' + C.line, background: C.card, overflow: 'auto', padding: '10px 8px' }}>
+          <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.12em', color: C.muted, padding: '2px 8px 6px' }}>{t('ws.f55.list_title')}</div>
+          {entries.map((d, i) => (d.sep ? <div key={'s' + i} style={{ borderTop: '1px solid ' + C.line2, margin: '6px 8px' }} /> : (
+            <button key={d.id} type="button" data-testid={'f55-d-' + d.id} data-built={d.built ? '1' : '0'} data-active={active(d) ? '1' : '0'} disabled={!d.built} onClick={() => open(d)}
+              title={d.built ? '' : t('ws.f55.gated_' + d.gated, { story: d.story })}
+              style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, textAlign: 'left', padding: '6px 8px', border: 'none', borderRadius: 6, cursor: d.built ? 'pointer' : 'default', background: active(d) ? '#E3D9C3' : 'transparent', color: d.built ? C.text : C.dim, font: 'inherit', fontSize: 12.5 }}>
+              <span style={{ flex: 1 }}>{t('ws.f55.d_' + d.id)}</span>
+              <span style={{ fontFamily: mono, fontSize: 9, color: d.built ? C.green : C.dim }}>{d.built ? (d.opens && d.opens.startsWith('F55:') ? t('ws.f55.here') : t('ws.f55.opens')) : t('ws.f55.gated')}</span>
+            </button>)))}
+          <div style={{ fontSize: 11, color: C.muted, padding: '10px 8px 0', lineHeight: 1.4 }}>{t('ws.f55.list_note')}</div>
+          <div data-testid="f55-selection" style={{ margin: '12px 8px 0', padding: '8px 10px', background: '#FFFDF7', border: '1px solid ' + C.line2, borderRadius: 6, fontSize: 11.5 }}>
+            <div style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.1em', color: C.muted }}>{t('ws.f55.selection')}</div>
+            {sel ? <div><b style={{ fontFamily: mono }}>{sel}</b> {((project && project.activities.find(a => a.id === sel)) || {}).name}</div> : <div style={{ color: C.muted }}>{t('ws.f55.no_selection')}</div>}
+            <div style={{ color: C.muted, marginTop: 3 }}>{t('ws.f55.selection_note')}</div>
+          </div>
+        </nav>
+
+        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: C.card, borderBottom: '1px solid ' + C.line, flexWrap: 'wrap' }}>
+            <Seg testid="f55-view" value={view} onChange={(v) => { setView(v); setProposal(null); setRefusal(null); setFocus(null); }} options={[{ value: 'network', label: t('ws.f55.v_network') }, { value: 'neighbours', label: t('ws.f55.v_neighbours') }, { value: 'wbs', label: t('ws.f55.v_wbs') }, { value: 'obs', label: t('ws.f55.v_obs') }]} />
+            {view === 'network' ? (
+              <>
+                <Seg testid="f55-layout" value="layered" onChange={(v) => { if (v === 'time') toTimeScaled(); }} options={[{ value: 'layered', label: t('ws.f55.layout_layered') }, { value: 'time', label: t('ws.f55.layout_time'), title: t('ws.f55.layout_time_title') }]} />
+                <button type="button" className={'pill' + (critOnly ? ' on' : '')} aria-pressed={critOnly} data-testid="f55-crit-only" onClick={() => setCritOnly(v => !v)}>{t('ws.f55.crit_only')}</button>
+              </>
+            ) : null}
+            {view === 'neighbours' ? (
+              <select data-testid="f55-nb" style={{ ...inputStyle, maxWidth: 260 }} value={nb || ''} onChange={e => { setNbId(e.target.value); api.select([e.target.value]); }}>
+                {(project ? project.activities : []).map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}
+              </select>
+            ) : null}
+            {view === 'wbs' || view === 'obs' ? (
+              <>
+                <button type="button" className="btn" data-testid="f55-collapse" onClick={() => allFold(true)}>{t('ws.f55.collapse_all')}</button>
+                <button type="button" className="btn" data-testid="f55-expand" onClick={() => allFold(false)}>{t('ws.f55.expand_all')}</button>
+              </>
+            ) : null}
+            {view === 'obs' ? <button type="button" className={'pill' + (editObs ? ' on' : '')} data-testid="f55-obs-edit" aria-pressed={editObs} onClick={() => (editObs ? setEditObs(false) : startObs())} disabled={viewer && !obsNodes}>{t('ws.f55.obs_edit')}</button> : null}
+            <span style={{ flex: 1 }} />
+            {viewer ? <Badge tone="warn" testid="f55-viewer">{t('ws.f55.viewer')}</Badge> : null}
+            <button type="button" className="btn" data-testid="f55-zoom-out" onClick={() => setScale(s => Math.max(0.15, Math.round((s - 0.1) * 100) / 100))}>−</button>
+            <span data-testid="f55-zoom" style={{ fontFamily: mono, fontSize: 11, minWidth: 38, textAlign: 'center' }}>{Math.round(scale * 100)}%</span>
+            <button type="button" className="btn" data-testid="f55-zoom-in" onClick={() => setScale(s => Math.min(3, Math.round((s + 0.1) * 100) / 100))}>+</button>
+            <button type="button" className="btn" data-testid="f55-fit" onClick={fit}>{t('ws.f55.fit')}</button>
+            <button type="button" className="btn ink" data-testid="f55-export" onClick={exportSvg} disabled={!model}>↓ SVG</button>
+          </div>
+
+          <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#FBF7EE', padding: 4 }}>
+            {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' ? onDragLink : null} canDrag={!viewer} title={null} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
+          </div>
+
+          {proposal ? (
+            <div data-testid="f55-proposal" style={{ borderTop: '1px solid ' + C.line2, background: '#FFFDF7', padding: '10px 14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <b>{t('ws.f55.proposal')}</b>
+                <span data-testid="f55-proposal-text" style={{ fontFamily: mono, fontSize: 12 }}>{t(proposal.changed ? 'ws.f55.change_link' : 'ws.f55.add_link', { from: proposal.from, to: proposal.to, type: proposal.type })}</span>
+                <span style={{ flex: 1 }} />
+                <button type="button" className="btn primary" data-testid="f55-accept" onClick={accept}>{t('ws.f55.accept')}</button>
+                <button type="button" className="btn" data-testid="f55-reject" onClick={() => setProposal(null)}>{t('ws.f55.reject')}</button>
+              </div>
+              <table style={{ borderCollapse: 'collapse', marginTop: 6 }}>
+                <thead><tr><th style={th} /><th style={th}>{t('ws.f55.before')}</th><th style={th}>{t('ws.f55.after')}</th><th style={th} /></tr></thead>
+                <tbody>
+                  <tr data-testid="f55-p-start"><td style={td}>{proposal.to} {t('ws.f55.start')}</td><td style={{ ...td, fontFamily: mono }}>{fmt(proposal.before.start)}</td><td style={{ ...td, fontFamily: mono, fontWeight: 700 }}>{fmt(proposal.after.start)}</td><td style={{ ...td, color: C.muted }}>{proposal.delta.start ? fmtDelta(proposal.delta.start) + ' d' : ''}</td></tr>
+                  <tr data-testid="f55-p-tf"><td style={td}>{proposal.to} {t('ws.f55.tf')}</td><td style={{ ...td, fontFamily: mono }}>{proposal.before.tf} wd</td><td style={{ ...td, fontFamily: mono, fontWeight: 700 }}>{proposal.after.tf} wd</td><td style={td} /></tr>
+                  <tr data-testid="f55-p-finish"><td style={td}>{t('ws.f55.finish')}</td><td style={{ ...td, fontFamily: mono }}>{fmt(proposal.before.finish)}</td><td style={{ ...td, fontFamily: mono, fontWeight: 700 }}>{fmt(proposal.after.finish)}</td><td style={{ ...td, color: C.muted }}>{proposal.delta.finishWd ? fmtDelta(proposal.delta.finishWd) + ' wd' : ''}</td></tr>
+                </tbody>
+              </table>
+              <div style={{ fontSize: 11.5, color: C.green, marginTop: 4 }}>✓ {t('ws.f55.no_cycle')}</div>
+            </div>
+          ) : null}
+          {refusal ? (
+            <div data-testid="f55-refusal" role="alert" style={{ borderTop: '1px solid ' + C.line2, background: '#FBEDE8', color: '#B4451F', padding: '8px 14px', fontSize: 12 }}>
+              {refusal.reason === 'loop' ? t('ws.f55.r_loop', { path: refusal.path.join(' → ') }) : t('ws.f55.r_' + refusal.reason, { from: refusal.from, to: refusal.to, error: refusal.error || '' })}
+              <button type="button" className="btn ghost sm" style={{ marginLeft: 10 }} onClick={() => setRefusal(null)}>×</button>
+            </div>
+          ) : null}
+
+          <div style={{ borderTop: '1px solid ' + C.line, padding: '6px 14px', fontSize: 11.5, color: C.soft, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', background: C.card }} data-testid="f55-status">
+            {view === 'network' && model ? <><span data-testid="f55-shown">{t('ws.f55.shown', { n: model.shown, total: model.total })}</span><span>{t('ws.f55.rank_note')}</span><span style={{ color: '#B4451F' }}>■ {t('ws.f55.legend_crit')}</span><span>■ {t('ws.f55.legend_normal')}</span><span>- - {t('ws.f55.legend_ss')}</span><span>{t('ws.f55.drag_hint')}</span></> : null}
+            {view === 'neighbours' && model ? <span data-testid="f55-notes">{model.notes.join(' · ')}</span> : null}
+            {view === 'wbs' && model ? <span data-testid="f55-wbs-note">{t('ws.f55.wbs_note', { n: model.phases, cost: String(Math.round(model.root.roll.cost)) })}</span> : null}
+            {view === 'obs' && model ? <span data-testid="f55-obs-note">{t('ws.f55.obs_note', { n: model.root.children.length })}{model.orphans.length ? ' · ' + t('ws.f55.obs_orphans', { list: model.orphans.join(', ') }) : ''}</span> : null}
+          </div>
+
+          {(view === 'wbs' || view === 'obs') && focus && focus.ids ? (
+            <div data-testid="f55-focus" style={{ borderTop: '1px solid ' + C.line, padding: '6px 14px', background: '#FFFDF7', fontSize: 12 }}>
+              <b>{focus.name}</b> · {focus.ids.length} {t('ws.f55.activities')}:{' '}
+              {focus.ids.slice(0, 40).map(id => <button key={id} type="button" className="btn ghost sm" data-testid={'f55-chip-' + id} style={{ fontFamily: mono, padding: '0 5px', marginRight: 2 }} onClick={() => api.select([id])}>{id}</button>)}
+            </div>
+          ) : null}
+
+          {view === 'obs' && editObs && obsNodes ? (
+            <div data-testid="f55-obs-editor" style={{ borderTop: '1px solid ' + C.line2, background: '#FFFDF7', padding: '8px 14px', maxHeight: 230, overflow: 'auto' }}>
+              <Section title={t('ws.f55.obs_structure')} hint={t('ws.f55.obs_hint')} right={<><button type="button" className="btn" data-testid="f55-obs-add" disabled={viewer} onClick={addNode}>+ {t('ws.f55.obs_add')}</button> <button type="button" className="btn ghost" data-testid="f55-obs-reset" disabled={viewer} onClick={resetObs}>{t('ws.f55.obs_reset')}</button></>}>
+                <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+                  <thead><tr><th style={th}>{t('ws.f55.obs_name')}</th><th style={th}>{t('ws.f55.obs_person')}</th><th style={th}>{t('ws.f55.obs_parent')}</th><th style={th}>{t('ws.f55.obs_resources')}</th><th style={th} /></tr></thead>
+                  <tbody>{obsNodes.map((n, i) => (
+                    <tr key={n.id} data-testid={'f55-obs-row-' + n.id}>
+                      <td style={td}><input style={{ ...inputStyle, width: 170 }} data-testid={'f55-obs-name-' + n.id} defaultValue={n.name} key={n.id + n.name} disabled={viewer} onBlur={e => { if (e.target.value && e.target.value !== n.name) patchNode(n.id, { name: e.target.value }); }} /></td>
+                      <td style={td}><input style={{ ...inputStyle, width: 170 }} data-testid={'f55-obs-person-' + n.id} placeholder={t('ws.f55.obs_person_ph')} defaultValue={n.person || ''} key={n.id + (n.person || '')} disabled={viewer} onBlur={e => { if (e.target.value !== (n.person || '')) patchNode(n.id, { person: e.target.value }); }} /></td>
+                      <td style={td}>{i === 0 ? '—' : <select style={inputStyle} data-testid={'f55-obs-parent-' + n.id} value={n.parent || obsNodes[0].id} disabled={viewer} onChange={e => patchNode(n.id, { parent: e.target.value })}>{obsNodes.filter(x => x.id !== n.id).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</td>
+                      <td style={td}>{project.resources.map(r => <label key={r.id} style={{ marginRight: 6, fontFamily: mono, fontSize: 10.5, whiteSpace: 'nowrap' }}><input type="checkbox" data-testid={'f55-obs-res-' + n.id + '-' + r.id} checked={(n.resources || []).includes(r.id)} disabled={viewer} onChange={() => toggleRes(n.id, r.id)} /> {r.id}</label>)}</td>
+                      <td style={td}>{i === 0 ? null : <button type="button" className="btn ghost" data-testid={'f55-obs-del-' + n.id} disabled={viewer} onClick={() => delNode(n.id)} title={t('ws.f55.obs_del')}>×</button>}</td>
+                    </tr>))}</tbody>
+                </table>
+              </Section>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </WinFrame>
+  );
+}

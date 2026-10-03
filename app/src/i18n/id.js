@@ -1,4 +1,5 @@
 // Indonesian table (F40): complete. Glossary terms stay English (glossary.js). status: draft, owner review pending
+import ws from './ws/index.js';
 export default {
   // forensics
   'forensics.18_metrics_this_and_last_period': '18 metrik × periode ini dan sebelumnya',
@@ -4013,4 +4014,5 @@ export default {
   "spider.dragcal_activity": "Aktivitas",
   "spider.dragcal_project": "Utama",
   "spider.dragcal_24h": "24 jam",
+  ...ws.id,
 };

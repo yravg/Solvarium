@@ -1,0 +1,404 @@
+// F22 Gantt interactions: the pointer and keyboard layer over the Gantt chart. One component, mounted inside the chart's scroll content
+// (views/GanttTab.jsx); it listens on that element and draws only its own overlays (ghost bar, link line, drag tip, styled tooltip,
+// context menus, messages) from its own state, so a drag never re-renders the Gantt. All edits are plans from workspace/logic/ganttEdit.js
+// committed through v.gtEdit (state/ganttEdit.js -> wsCommit): one gesture = one undo step.
+//
+//   bar drag          pointerdown on a bar, move, release: SNET at the new start (ghost at the old place, tip "NET 29-Jul-24 (+3 wd)")
+//   Alt-drag          Alt + pointerdown at the right end of a bar: duration in whole working days (productivity preview when a volume exists)
+//   draw a link       drag from the round handle at a bar's end onto another bar: FS, Shift SS, Ctrl FF, Alt SF; a phase row is "forbidden"
+//   double-click      on a bar or row: Properties; on empty chart: a new 1 d activity as a NET at that date in the nearest group
+//   right-click       row, bar, column header, chart area; Shift+F10 / the menu key on a focused bar
+//   tooltip           hover or keyboard focus on a bar: styled popover with the configured fields and the driving predecessor
+import React from 'react';
+import { tr } from '../i18n/index.js';
+
+const T = (k, v) => tr('ws.f22.' + k, v);
+const mono = "'IBM Plex Mono',monospace";
+const DRAG_PX = 4;
+
+const CSS = `
+.gt-bar{outline:none}
+.gt-bar:focus-visible{box-shadow:0 0 0 2px #16261F,0 0 0 4px #F2EBDD!important}
+.gt-bar .gt-lh{position:absolute;right:-12px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#16261F;border:1.5px solid #FBF7EE;opacity:0;cursor:crosshair;transition:opacity .12s;z-index:6}
+.gt-bar:hover .gt-lh,.gt-bar:focus .gt-lh,.gt-armed .gt-lh{opacity:.9}
+.gt-linkto{outline:2px solid #2F6B4F!important;outline-offset:2px}
+.gt-linkbad{outline:2px solid #D9482B!important;outline-offset:2px}
+body.gt-dragging,body.gt-dragging *{cursor:grabbing!important;user-select:none!important}
+body.gt-linking,body.gt-linking *{cursor:crosshair!important;user-select:none!important}
+body.gt-forbidden,body.gt-forbidden *{cursor:not-allowed!important}
+.gt-menu{position:fixed;z-index:80;min-width:200px;background:#FBF7EE;border:1px solid #D8CDB8;border-radius:8px;box-shadow:0 8px 28px rgba(20,40,32,.28);padding:4px;font-family:'Space Grotesk',sans-serif;font-size:12px;color:#16261F}
+.gt-menu .mi{display:flex;align-items:center;gap:14px;padding:6px 10px;border-radius:5px;cursor:pointer;white-space:nowrap;position:relative}
+.gt-menu .mi:hover,.gt-menu .mi.on{background:#EFE6D4}
+.gt-menu .mi.off{color:#B3A88C;cursor:default}
+.gt-menu .mi.danger{color:#B4451F}
+.gt-menu .mi .hk{margin-inline-start:auto;font-family:${mono};font-size:10px;color:#8A8264}
+.gt-menu .sep{height:1px;background:#E0D6C2;margin:4px 6px}
+.gt-menu .sub{position:absolute;left:100%;top:-4px;display:none}
+.gt-menu .mi:hover>.sub,.gt-menu .mi.on>.sub{display:block}
+`;
+
+const clampX = (x, w, pad = 8) => Math.max(pad, Math.min(x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - w - pad));
+const clampY = (y, h, pad = 8) => Math.max(pad, Math.min(y, (typeof window !== 'undefined' ? window.innerHeight : 800) - h - pad));
+
+export default function GanttInteract({ v, host, onColumns }) {
+  const vRef = React.useRef(v); vRef.current = v;
+  const [st, setSt] = React.useState({ tip: null, ghost: null, dtip: null, link: null, msg: null, menu: null, net: null, armed: null, hint: null });
+  const stRef = React.useRef(st); stRef.current = st;
+  const patch = (o) => setSt(s => ({ ...s, ...o }));
+  const drag = React.useRef(null), tipTimer = React.useRef(0), msgTimer = React.useRef(0), raf = React.useRef(0);
+  const say = (text, tone = 'bad') => { clearTimeout(msgTimer.current); patch({ msg: { text, tone } }); msgTimer.current = setTimeout(() => patch({ msg: null }), 5200); };
+
+  React.useEffect(() => {
+    const el = host.current; if (!el) return undefined;
+    const rectOf = () => el.getBoundingClientRect();
+    const rel = (e) => { const r = rectOf(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const edit = () => { const cv = vRef.current; return cv && cv.gtEdit && cv.gtEdit.enabled !== false ? cv.gtEdit : null; };
+    const clearTip = () => { clearTimeout(tipTimer.current); if (stRef.current.tip) patch({ tip: null }); };
+    const resetDrag = () => {
+      const d = drag.current; drag.current = null;
+      if (d && d.el) { d.el.style.transform = ''; d.el.style.width = d.w0css; d.el.style.opacity = ''; d.el.style.zIndex = d.z0; }
+      document.body.classList.remove('gt-dragging', 'gt-linking', 'gt-forbidden');
+      el.querySelectorAll('.gt-linkto,.gt-linkbad').forEach(n => n.classList.remove('gt-linkto', 'gt-linkbad'));
+      patch({ ghost: null, dtip: null, link: null });
+    };
+    const reasonText = (cv, id, can) => T('no_' + can.reason, { id });
+
+    // F53: a click (no drag) on the left or right end of a bar explains its start or finish
+    const whyEnd = (id, br, x, still) => {
+      const cv = vRef.current; if (!still || !cv || !cv.gtWhyClick || !cv.gtWhyOpen) return;
+      const tol = Math.min(6, br.width / 3);
+      if (x - br.left <= tol) cv.gtWhyOpen(id, 'start'); else if (br.right - x <= tol) cv.gtWhyOpen(id, 'finish');
+    };
+
+    // ---------------------------------------------------------------- pointer down: start a move, a resize or a link
+    const onDown = (e) => {
+      if (e.button !== 0) return;
+      const ed = edit(); if (!ed) return;
+      const handle = e.target.closest && e.target.closest('[data-link-handle]');
+      const bar = e.target.closest && e.target.closest('[data-bar]');
+      const armed = stRef.current.armed;
+      if (armed && bar) {
+        e.preventDefault(); e.stopPropagation();
+        const id = bar.dataset.bar, from = armed.reverse ? id : armed.from, to = armed.reverse ? armed.from : id;
+        patch({ armed: null }); document.body.classList.remove('gt-linking');
+        const r = ed.commitLink(from, to, armed.type);
+        if (r.committed) say(T('linked', { from, to, type: armed.type }), 'ok'); else say(r.text);
+        return;
+      }
+      if (!bar && !handle) return;
+      const id = handle ? handle.dataset.linkHandle : bar.dataset.bar;
+      clearTip();
+      const br = (bar || handle.parentElement).getBoundingClientRect();
+      let kind = handle ? 'link' : 'move';
+      if (!handle && e.altKey && e.clientX >= br.right - 10) kind = 'dur';
+      const can = ed.canEdit(id, { duration: kind === 'dur' });
+      if (!can.ok) {
+        if (kind !== 'move' || can.reason === 'viewer') say(reasonText(vRef.current, id, can));
+        if (kind === 'move') {
+          ed.select(id);
+          // F53: a bar that cannot be dragged (levelled plan, viewer) still explains its start or finish when its end is clicked
+          const x0 = e.clientX, y0 = e.clientY, brr = br;
+          const up = (ev) => { window.removeEventListener('pointerup', up); whyEnd(id, brr, ev.clientX, Math.abs(ev.clientX - x0) <= 4 && Math.abs(ev.clientY - y0) <= 4); };
+          window.addEventListener('pointerup', up);
+        }
+        return;
+      }
+      const target = bar || handle.parentElement;
+      drag.current = { kind, id, x0: e.clientX, y0: e.clientY, started: false, el: target, br, w0css: target.style.width, z0: target.style.zIndex, hostRect: rectOf() };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('keydown', onEsc, true);
+      if (kind === 'link') e.preventDefault();
+    };
+
+    const targetAt = (e) => {
+      const n = document.elementFromPoint(e.clientX, e.clientY);
+      if (!n) return {};
+      const bar = n.closest('[data-bar]');
+      if (bar) return { bar: bar.dataset.bar, node: bar };
+      const grp = n.closest('[data-gkey]');
+      if (grp) return { phase: true };
+      return {};
+    };
+
+    const onMove = (e) => {
+      const d = drag.current; if (!d) return;
+      const cv = vRef.current, ed = cv.gtEdit; if (!ed) return;
+      const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+      if (!d.started) {
+        if (Math.abs(dx) + Math.abs(dy) < DRAG_PX) return;
+        d.started = true;
+        document.body.classList.add(d.kind === 'link' ? 'gt-linking' : 'gt-dragging');
+        const hr = d.hostRect;
+        if (d.kind !== 'link') patch({ ghost: { x: d.br.left - hr.left, y: d.br.top - hr.top, w: d.br.width, h: d.br.height } });
+        if (d.kind === 'move') { d.el.style.zIndex = 9; d.el.style.opacity = '.92'; }
+      }
+      cancelAnimationFrame(raf.current);
+      const cx = e.clientX, cy = e.clientY, mods = { shift: e.shiftKey, ctrl: e.ctrlKey, meta: e.metaKey, alt: e.altKey };
+      raf.current = requestAnimationFrame(() => {
+        const dd = drag.current; if (!dd) return;
+        if (dd.kind === 'move') {
+          dd.el.style.transform = 'translateX(' + (cx - dd.x0) + 'px)';
+          const pv = ed.previewMove(dd.id, Math.round((cx - dd.x0) / cv.gtPpd));
+          patch({ dtip: { x: cx + 14, y: cy + 16, text: pv.text, bad: !pv.ok } });
+        } else if (dd.kind === 'dur') {
+          dd.el.style.width = Math.max(4, dd.br.width + (cx - dd.x0)) + 'px';
+          const chartLeft = dd.hostRect.left + cv.gtTableW, endDay = (dd.br.right + (cx - dd.x0) - chartLeft) / cv.gtPpd;
+          const pv = ed.previewDur(dd.id, endDay);
+          patch({ dtip: { x: cx + 14, y: cy + 16, text: pv.text, bad: !pv.ok && !/\d/.test(pv.text || '') } });
+        } else {
+          const tg = targetAt({ clientX: cx, clientY: cy });
+          const type = ed.linkTypeFor(mods), hr = dd.hostRect;
+          el.querySelectorAll('.gt-linkto,.gt-linkbad').forEach(n => n.classList.remove('gt-linkto', 'gt-linkbad'));
+          let text = T('link_hint', { from: dd.id }), ok = false, forbidden = false;
+          document.body.classList.toggle('gt-forbidden', !!tg.phase); document.body.classList.toggle('gt-linking', !tg.phase);
+          if (tg.phase) { text = T('no_phase'); forbidden = true; }
+          else if (tg.bar && tg.bar !== dd.id) {
+            const pv = ed.previewLink(dd.id, tg.bar, type);
+            ok = pv.ok; text = pv.text; if (tg.node) tg.node.classList.add(pv.ok ? 'gt-linkto' : 'gt-linkbad');
+          } else if (tg.bar === dd.id) text = T('no_self');
+          patch({ link: { x1: dd.br.right - hr.left, y1: dd.br.top + dd.br.height / 2 - hr.top, x2: cx - hr.left, y2: cy - hr.top, ok, forbidden, type }, dtip: { x: cx + 14, y: cy + 16, text, bad: !ok } });
+        }
+      });
+    };
+
+    const swallowClick = () => { const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; el.addEventListener('click', stop, true); setTimeout(() => el.removeEventListener('click', stop, true), 0); };
+    const onUp = (e) => {
+      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onEsc, true);
+      cancelAnimationFrame(raf.current);
+      const d = drag.current, cv = vRef.current, ed = cv && cv.gtEdit;
+      if (!d || !d.started || !ed) {
+        // F53: a click (no drag) on the left or right end of a bar explains its start or finish
+        if (d && !d.started && d.kind === 'move') whyEnd(d.id, d.br, e.clientX, true);
+        resetDrag(); return;
+      }
+      swallowClick();
+      const mods = { shift: e.shiftKey, ctrl: e.ctrlKey, meta: e.metaKey, alt: e.altKey }, dxPx = e.clientX - d.x0;
+      let res = null;
+      if (d.kind === 'move') res = ed.commitMove(d.id, Math.round(dxPx / cv.gtPpd));
+      else if (d.kind === 'dur') res = ed.commitDur(d.id, (d.br.right + dxPx - (d.hostRect.left + cv.gtTableW)) / cv.gtPpd);
+      else {
+        const tg = targetAt(e);
+        if (tg.phase) res = { ok: false, text: T('no_phase') };
+        else if (tg.bar && tg.bar !== d.id) res = ed.commitLink(d.id, tg.bar, ed.linkTypeFor(mods));
+        else res = null;
+      }
+      resetDrag();
+      if (res && res.committed) say(T('moved', { label: res.label, n: res.moved ? res.moved.moved : 0 }), 'ok');
+      else if (res && !res.ok) say(res.text);
+    };
+    const onEsc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onEsc, true); resetDrag(); } };
+
+    // ---------------------------------------------------------------- double-click
+    const onDbl = (e) => {
+      const ed = edit(); if (!ed) return;
+      const bar = e.target.closest('[data-bar]'); if (bar) { ed.openProps(bar.dataset.bar); return; }
+      const rowCell = e.target.closest('[data-testid^="gt-row-"][data-aid]'); if (rowCell) { ed.openProps(rowCell.dataset.aid); return; }
+      const cv = vRef.current, r = rectOf(), x = e.clientX - r.left - cv.gtTableW;
+      if (x < 0 || e.target.closest('[data-gt-table]')) return;
+      const act = e.target.closest('[data-aid]'), grp = e.target.closest('[data-gkey]');
+      if (!act && !grp) return;
+      let wbs;
+      if (grp) wbs = grp.dataset.gkey; else if (act) wbs = act.dataset.wbs || undefined;
+      const res = ed.commitCreate(x / cv.gtPpd, wbs);
+      if (res.committed) say(T('created', { id: res.id, date: ed.dateAt(res.day) }), 'ok'); else say(res.text);
+    };
+
+    // ---------------------------------------------------------------- tooltip
+    const showTip = (bar, delay) => {
+      const ed = edit(); if (!ed || drag.current || stRef.current.menu) return;
+      clearTimeout(tipTimer.current);
+      tipTimer.current = setTimeout(() => {
+        const data = ed.tipOf(bar.dataset.bar); if (!data) return;
+        const r = bar.getBoundingClientRect();
+        patch({ tip: { id: data.id, x: r.left, y: r.bottom + 6, top: r.top, data } });
+      }, delay);
+    };
+    const onOver = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar && !bar.contains(e.relatedTarget)) showTip(bar, 260); };
+    const onOut = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar && !bar.contains(e.relatedTarget)) clearTip(); };
+    const onFocus = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar) showTip(bar, 0); };
+    const onBlur = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar) clearTip(); };
+
+    // ---------------------------------------------------------------- context menus
+    const openMenu = (o) => { clearTip(); patch({ menu: { ...o, sub: null } }); };
+    const onCtx = (e) => {
+      const ed = edit(); if (!ed) return;
+      if (e.target.closest('[data-testid="gantt-scale"]')) return; // the time-scale menu keeps its own
+      const base = { x: e.clientX, y: e.clientY };
+      const bar = e.target.closest('[data-bar]');
+      if (bar) { e.preventDefault(); ed.select(bar.dataset.bar); openMenu({ ...base, kind: 'bar', id: bar.dataset.bar }); return; }
+      const head = e.target.closest('[data-colkey]');
+      if (head) { e.preventDefault(); openMenu({ ...base, kind: 'column', col: head.dataset.colkey, hideable: head.dataset.hideable === '1' }); return; }
+      const rowCell = e.target.closest('[data-testid^="gt-row-"][data-aid]');
+      if (rowCell) { e.preventDefault(); ed.select(rowCell.dataset.aid); openMenu({ ...base, kind: 'row', id: rowCell.dataset.aid }); return; }
+      const grp = e.target.closest('[data-gkey]');
+      if (grp && e.target.closest('[data-gt-table]')) { e.preventDefault(); openMenu({ ...base, kind: 'group', gkey: grp.dataset.gkey }); return; }
+      const cv = vRef.current, r = rectOf(), x = e.clientX - r.left - cv.gtTableW;
+      if (x >= 0 && !e.target.closest('[data-gt-table]')) {
+        e.preventDefault();
+        const act = e.target.closest('[data-aid]');
+        openMenu({ ...base, kind: 'area', day: x / cv.gtPpd, wbs: grp ? grp.dataset.gkey : act ? act.dataset.wbs || undefined : undefined, id: act ? act.dataset.aid : undefined });
+      }
+    };
+
+    // ---------------------------------------------------------------- keyboard on a focused bar
+    const onKey = (e) => {
+      const t = e.target; if (!t || !t.closest) return;
+      const bar = t.closest('[data-bar]'); if (!bar || !el.contains(bar)) return;
+      const ed = edit(); if (!ed) return;
+      const id = bar.dataset.bar;
+      if ((e.shiftKey && e.key === 'F10') || e.key === 'ContextMenu') { e.preventDefault(); const r = bar.getBoundingClientRect(); ed.select(id); openMenu({ x: r.left + 8, y: r.bottom, kind: 'bar', id }); return; }
+      if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); ed.openProps(id); return; }
+      if (e.key === 'Delete') { e.preventDefault(); const r = ed.commitDelete(id); if (!r.ok) say(r.text); return; }
+      if (e.key === 'Insert') { e.preventDefault(); const r = ed.commitNewAfter(id); if (!r.ok) say(r.text); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); ed.copyRow(id); }
+    };
+
+    // F53: a click on a Start or Finish cell opens the "Why?" trace of that date (gantt.whyClick)
+    const onCell = (e) => {
+      const cv = vRef.current; if (!cv || !cv.gtWhyClick || !cv.gtWhyOpen || e.button !== 0) return;
+      const cell = e.target.closest && e.target.closest('[data-testid="gt-cell-sd"],[data-testid="gt-cell-fd"]'); if (!cell) return;
+      const row = cell.closest('[data-testid^="gt-row-"][data-aid]'); if (!row) return;
+      cv.gtWhyOpen(row.dataset.aid, cell.dataset.testid === 'gt-cell-fd' ? 'finish' : 'start');
+    };
+    el.addEventListener('click', onCell);
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('dblclick', onDbl);
+    el.addEventListener('contextmenu', onCtx);
+    el.addEventListener('mouseover', onOver);
+    el.addEventListener('mouseout', onOut);
+    el.addEventListener('focusin', onFocus);
+    el.addEventListener('focusout', onBlur);
+    el.addEventListener('keydown', onKey);
+    return () => {
+      el.removeEventListener('click', onCell); el.removeEventListener('pointerdown', onDown); el.removeEventListener('dblclick', onDbl); el.removeEventListener('contextmenu', onCtx);
+      el.removeEventListener('mouseover', onOver); el.removeEventListener('mouseout', onOut); el.removeEventListener('focusin', onFocus);
+      el.removeEventListener('focusout', onBlur); el.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onEsc, true);
+      clearTimeout(tipTimer.current); clearTimeout(msgTimer.current); cancelAnimationFrame(raf.current);
+      document.body.classList.remove('gt-dragging', 'gt-linking', 'gt-forbidden');
+    };
+  }, [host]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Esc closes the menu, the tip and a pending link
+  React.useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      const s = stRef.current;
+      if (s.menu || s.net || s.armed || s.tip) { patch({ menu: null, net: null, armed: null, tip: null }); document.body.classList.remove('gt-linking'); }
+    };
+    const onDown = (e) => { if (stRef.current.menu && !(e.target.closest && e.target.closest('.gt-menu'))) patch({ menu: null }); };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onDown, true);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown, true); };
+  }, []);
+
+  const ed = v.gtEdit;
+  if (!ed) return null;
+  const hr = host.current ? host.current.getBoundingClientRect() : { left: 0, top: 0 };
+
+  // ------------------------------------------------------------------ context menu: items and what each one does
+  const run = (item, m) => {
+    patch({ menu: null });
+    const id = m.id;
+    const fail = (r) => { if (r && !r.ok) say(r.text); else if (r && r.committed) say(r.label, 'ok'); };
+    switch (item.id) {
+      case 'props': if (id) ed.openProps(id); else if (m.kind === 'area' && ed.selectedId) ed.openProps(ed.selectedId); break;
+      case 'newAfter': fail(ed.commitNewAfter(id)); break;
+      case 'newHere': fail(ed.commitCreate(m.day, m.wbs)); break;
+      case 'delete': fail(ed.commitDelete(id || ed.selectedId)); break;
+      case 'copy': ed.copyRow(id); break;
+      case 'setNet': patch({ net: { id, x: m.x, y: m.y } }); break;
+      case 'removePred': case 'removeSucc': break;
+      case 'autofit': if (m.col === 'name') v.gtSplit && v.gtSplit.onFit(); else ed.autofitCol(m.col); break;
+      case 'hide': ed.hideCol(m.col); break;
+      case 'sortAsc': ed.sortBy(m.col, 'asc'); break;
+      case 'sortDesc': ed.sortBy(m.col, 'desc'); break;
+      case 'columns': if (onColumns) onColumns(); break;
+      case 'toggleGroup': ed.toggleGroup(m.gkey); break;
+      case 'openDiagrams': ed.openFeature('F55', { id }); break;
+      case 'openTrace': case 'why': { const wid = id || ed.selectedId; if (wid) ed.openWhy(wid, 'start'); break; }
+      case 'openFloat': ed.openFeature('F06', {}); break;
+      case 'openLoB': ed.openFeature('F72', {}); break;
+      case 'colorCrit': ed.setView('colorPreset', 'criticality'); break;
+      case 'colorFloat': ed.setView('colorPreset', 'float'); break;
+      case 'colorWbs': ed.setView('colorPreset', 'wbs'); break;
+      case 'colorRes': ed.setView('colorPreset', 'resource'); break;
+      case 'colorNone': ed.setView('colorPreset', 'none'); break;
+      case 'filterNone': ed.setView('openFilter', 'none'); break;
+      case 'filterNoPred': ed.setView('openFilter', 'noPred'); break;
+      case 'filterNoSucc': ed.setView('openFilter', 'noSucc'); break;
+      default:
+        if (/^linkFrom(FS|SS|FF|SF)$/.test(item.id)) { patch({ armed: { from: id, type: item.id.slice(-2), reverse: false } }); document.body.classList.add('gt-linking'); }
+        else if (item.id === 'linkTo') { patch({ armed: { from: id, type: 'FS', reverse: true } }); document.body.classList.add('gt-linking'); }
+        else if (item.id.startsWith('rm:')) { const [f, t] = item.id.slice(3).split('>'); fail(ed.commitUnlink(f, t)); }
+    }
+  };
+
+  const itemsFor = (m) => {
+    const raw = ed.menuFor(m.kind, { id: m.id, columnKey: m.col, hideable: m.hideable });
+    return raw.map(it => {
+      if (it.id !== 'removeLinks') return it;
+      const L = ed.linksOf(m.id);
+      const sub = [...L.preds.map(l => ({ id: 'rm:' + l.from + '>' + l.to, label: T('rm_pred', { id: l.from, type: l.type }) })), ...L.succs.map(l => ({ id: 'rm:' + l.from + '>' + l.to, label: T('rm_succ', { id: l.to, type: l.type }) }))];
+      return { ...it, sub: sub.map(s => (it.disabled ? { ...s, disabled: it.disabled } : s)) };
+    });
+  };
+  const label = (it) => it.label || T('m_' + it.id.toLowerCase());
+
+  const renderItems = (items, m, depth = 0) => items.map((it, i) => {
+    if (it.sep) return <div key={'s' + i} className="sep" />;
+    const off = !!it.disabled;
+    return (
+      <div key={it.id} className={'mi' + (off ? ' off' : '') + (it.danger ? ' danger' : '')} role="menuitem" aria-disabled={off || undefined} data-testid={'gt-menu-' + it.id}
+        title={off ? T('reason_' + it.disabled) : undefined}
+        onClick={(e) => { e.stopPropagation(); if (off || (it.sub && it.sub.length)) return; run(it, m); }}>
+        <span>{label(it)}</span>
+        {it.hotkey ? <span className="hk">{it.hotkey}</span> : null}
+        {it.sub && it.sub.length ? <><span className="hk">▸</span><div className="gt-menu sub" role="menu">{renderItems(it.sub, m, depth + 1)}</div></> : null}
+      </div>
+    );
+  });
+
+  const tip = st.tip;
+  return (
+    <>
+      <style>{CSS}</style>
+      {st.ghost ? <div data-testid="gantt-ghost" style={{ position: 'absolute', left: st.ghost.x, top: st.ghost.y, width: st.ghost.w, height: st.ghost.h, border: '1.5px dashed #8A8264', borderRadius: 2, background: 'rgba(194,182,149,.28)', zIndex: 8, pointerEvents: 'none', boxSizing: 'border-box' }} /> : null}
+      {st.link ? (
+        <svg style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', zIndex: 31, pointerEvents: 'none', overflow: 'visible' }}>
+          <line data-testid="gantt-linkline" x1={st.link.x1} y1={st.link.y1} x2={st.link.x2} y2={st.link.y2} stroke={st.link.forbidden ? '#D9482B' : '#2F6B4F'} strokeWidth="2" strokeDasharray="5 3" />
+          <circle cx={st.link.x2} cy={st.link.y2} r="4" fill={st.link.forbidden ? '#D9482B' : '#2F6B4F'} />
+        </svg>
+      ) : null}
+      {st.dtip ? <div data-testid="gantt-dragtip" style={{ position: 'fixed', left: clampX(st.dtip.x, 260), top: clampY(st.dtip.y, 40), zIndex: 90, maxWidth: 300, padding: '5px 9px', borderRadius: 7, fontSize: 11.5, background: st.dtip.bad ? '#FBEDE8' : '#16261F', color: st.dtip.bad ? '#B4451F' : '#F2EBDD', boxShadow: '0 4px 14px rgba(0,0,0,.25)', pointerEvents: 'none', whiteSpace: 'normal' }}>{st.dtip.text}</div> : null}
+      {tip ? (
+        <div role="tooltip" data-testid="gantt-tip" style={{ position: 'fixed', left: clampX(tip.x, 280), top: tip.y + 190 > (typeof window !== 'undefined' ? window.innerHeight : 800) ? Math.max(8, tip.top - 190) : tip.y, zIndex: 85, width: 270, maxHeight: 360, overflow: 'hidden', padding: '8px 12px', borderRadius: 9, background: '#FBF7EE', border: '1px solid #D8CDB8', boxShadow: '0 8px 26px rgba(20,40,32,.28)', pointerEvents: 'none', fontSize: 11.5, color: '#16261F' }}>
+          <div style={{ fontWeight: 700, fontSize: 12.5, marginBottom: 5, color: tip.data.crit ? '#B4451F' : '#16261F' }}>{tip.data.title}</div>
+          {tip.data.fields.filter(f => f.k !== 'name' && f.k !== 'id').map(f => (
+            <div key={f.k} style={{ display: 'flex', gap: 8, padding: '1.5px 0' }}><span style={{ width: 82, flex: 'none', fontFamily: mono, fontSize: 9, letterSpacing: '.06em', textTransform: 'uppercase', color: '#8A8264', paddingTop: 2 }}>{f.label}</span><span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{f.value}</span></div>
+          ))}
+        </div>
+      ) : null}
+      {st.msg ? <div data-testid="gantt-msg" role="status" style={{ position: 'fixed', right: 24, top: 150, zIndex: 88, maxWidth: 360, padding: '9px 13px', borderRadius: 9, fontSize: 12, lineHeight: 1.4, background: st.msg.tone === 'ok' ? '#E6EFE7' : '#FBEDE8', color: st.msg.tone === 'ok' ? '#2F6B4F' : '#B4451F', border: '1px solid ' + (st.msg.tone === 'ok' ? '#9FB8A6' : '#D9482B'), boxShadow: '0 6px 20px rgba(20,40,32,.22)' }}>{st.msg.text}</div> : null}
+      {st.armed ? <div data-testid="gantt-armed" style={{ position: 'sticky', top: 50, left: v.gtTableW + 12, zIndex: 40, width: 'fit-content', margin: '4px 0 0 ' + (v.gtTableW + 12) + 'px', padding: '5px 10px', borderRadius: 7, background: '#16261F', color: '#F2EBDD', fontSize: 11.5 }}>{T(st.armed.reverse ? 'armed_to' : 'armed', { id: st.armed.from, type: st.armed.type })}</div> : null}
+      {st.menu ? (() => {
+        const m = st.menu, items = itemsFor(m), viewer = ed.role === 'viewer';
+        return (
+          <div className="gt-menu" role="menu" data-testid={'gt-menu-' + m.kind} style={{ left: clampX(m.x, 220), top: clampY(m.y, 40 + items.length * 30) }} onContextMenu={e => e.preventDefault()}>
+            {renderItems(items, m)}
+            {viewer ? <div style={{ margin: '4px 8px 2px', padding: '6px 4px 2px', borderTop: '1px solid #E0D6C2', fontSize: 10.5, color: '#8A8264', maxWidth: 240, whiteSpace: 'normal' }} data-testid="gt-menu-viewer-note">{T('viewer_note')}</div> : null}
+          </div>
+        );
+      })() : null}
+      {st.net ? (
+        <form data-testid="gantt-net-form" style={{ position: 'fixed', left: clampX(st.net.x, 240), top: clampY(st.net.y, 90), zIndex: 90, padding: 10, borderRadius: 9, background: '#FBF7EE', border: '1px solid #D8CDB8', boxShadow: '0 8px 26px rgba(20,40,32,.28)', fontSize: 12 }}
+          onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget.elements.d.value; if (f) { const r = ed.commitNet(st.net.id, ed.dayOfIso(f)); patch({ net: null }); if (!r.ok) say(r.text); } }}>
+          <div style={{ marginBottom: 6, fontWeight: 600 }}>{T('net_title', { id: st.net.id })}</div>
+          <input name="d" type="date" data-testid="gantt-net-date" autoFocus defaultValue={ed.isoOfDay(ed.startOfDay(st.net.id))} style={{ font: 'inherit', padding: '4px 6px', border: '1px solid #D8CDB8', borderRadius: 5 }} />
+          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}><button type="submit" className="btn ink" data-testid="gantt-net-ok" style={{ padding: '4px 10px' }}>{T('net_set')}</button><button type="button" className="btn" style={{ padding: '4px 10px' }} onClick={() => patch({ net: null })}>{T('cancel')}</button></div>
+        </form>
+      ) : null}
+    </>
+  );
+}

@@ -1,0 +1,116 @@
+// F36 Comparison: the current schedule against its baseline, another project, or the previous version. The difference engine is the forensic one
+// (analysis/forensics/diff.js diffRevisions, MIP 3.3): this module picks the two sides, labels each row Added / Deleted / Changed, builds the rows of
+// the comparison Gantt, creates the activities that exist only in the compared project, stores the result per comparison kind and lists the finish
+// of the CPM plan against the levelled / optimised one. Pure over { label, project, startDate } sides; the store calls are in the window.
+//
+//   KINDS                       'baseline' | 'project' | 'previous'
+//   sideOf(label, project, startDate)
+//   pickCompared(kind, ctx)     -> { cid, label, reason } the version to compare with (ctx: rows, active, baseline, otherCode, otherVer)
+//   runCompare(cmp, cur, { settings, swap })   diff + status per row + summary
+//   ganttRows(cmp, cur)         rows for the two-bar Gantt: current over compared, plus the activities only in the compared project
+//   createMissing(curProject, cmpSide)   the compared project's activities (and resources) that the current one lacks, flagged, as a new project
+//   resultRecord / withResult / dropResult   results kept on the project (ext.F36.results[kind]), deletable per kind
+//   planFinishes(o)             CPM against levelled / optimised: finish dates and the difference in days
+import { diffRevisions, defaultFieldSettings, matchActivities, CATS, CAT_LABEL, CHIPS, FIELDS } from '../../analysis/forensics/diff.js';
+import { prep, finishActivity, finishIso, startIso, dayIso, daysBetweenIso, wdDiff } from '../../analysis/forensics/rev.js';
+
+export const KINDS = ['baseline', 'project', 'previous'];
+export { CATS, CAT_LABEL, CHIPS, FIELDS, defaultFieldSettings };
+export const sideOf = (label, project, startDate) => ({ label, project, startDate });
+
+// ---------------------------------------------------------------- which version is compared
+// rows = project rows of the store ({ code, cutoffs }); active = { project, cutoff } of the open version or null; baseline = project.ext.F23.baseline ref
+export function pickCompared(kind, { rows = [], active = null, baseline = null, otherCode = '', otherVer = '' } = {}) {
+  const find = (code, ver) => { const p = rows.find(x => x.code === code); const c = p && p.cutoffs.find(x => String(x.ver) === String(ver)); return c ? { p, c } : null; };
+  if (kind === 'baseline') {
+    if (!baseline) return { reason: 'no-baseline' };
+    const hit = find(baseline.code || (active && active.project.code), baseline.version);
+    return hit ? { cid: hit.c.id, label: hit.p.code + ' ' + hit.c.label } : { reason: 'baseline-missing' };
+  }
+  if (kind === 'previous') {
+    if (!active) return { reason: 'not-stored' };
+    const older = active.project.cutoffs.filter(c => c.ver < active.cutoff.ver).sort((a, b) => b.ver - a.ver)[0];
+    return older ? { cid: older.id, label: active.project.code + ' ' + older.label } : { reason: 'no-previous' };
+  }
+  const hit = otherCode && otherVer ? find(otherCode, otherVer) : null;
+  return hit ? { cid: hit.c.id, label: hit.p.code + ' ' + hit.c.label } : { reason: 'pick-project' };
+}
+
+// ---------------------------------------------------------------- the comparison
+export const statusOf = (r) => (r.field === 'Added' ? 'added' : r.field === 'Deleted' ? 'deleted' : 'changed');
+// cmp = the compared side, cur = the current schedule. The change list reads from the first to the second side; swap reverses the direction.
+export function runCompare(cmp, cur, { settings = defaultFieldSettings(), swap = false } = {}) {
+  const [A, B] = swap ? [cur, cmp] : [cmp, cur];
+  const Ap = prep(A), Bp = prep(B);
+  const d = diffRevisions(Ap, Bp, settings);
+  const changes = d.changes.map(r => ({ ...r, status: statusOf(r) }));
+  const fa = finishActivity(Ap), fb = finishActivity(Bp);
+  const finA = fa ? finishIso(Ap, fa) : null, finB = fb ? finishIso(Bp, fb) : null;
+  const statusCounts = { added: 0, deleted: 0, changed: 0 };
+  for (const r of changes) statusCounts[r.status]++;
+  return { ...d, changes, statusCounts, swap, from: A.label, to: B.label, finishFrom: finA, finishTo: finB, finishDeltaWd: finA && finB ? wdDiff(Bp, finA, finB) : null,
+    finishDeltaDays: finA && finB ? daysBetweenIso(finA, finB) : null };
+}
+
+// ---------------------------------------------------------------- the comparison Gantt
+// One row per activity of the current schedule that the compared one also holds (matched by code, or by name and WBS for renumbered ones),
+// then the activities only in the compared project. Dates are ISO days; `shift` = finish difference in calendar days (current - compared).
+export function ganttRows(cmp, cur) {
+  const C = prep(cmp), U = prep(cur), m = matchActivities(C, U), rows = [];
+  const span = (r, id) => { const s = startIso(r, id), f = finishIso(r, id); return s && f ? { s, f } : null; };
+  for (const [x, y] of m.pairs) {
+    const a = U.byId.get(y); if (!a) continue;
+    const c = span(C, x), u = span(U, y);
+    rows.push({ id: y, name: a.name, cur: u, cmp: c, only: null, shift: u && c ? daysBetweenIso(c.f, u.f) : null, renumbered: x !== y ? x : null });
+  }
+  for (const id of m.added) { const a = U.byId.get(id); rows.push({ id, name: a.name, cur: span(U, id), cmp: null, only: 'cur', shift: null }); }
+  for (const id of m.deleted) { const a = C.byId.get(id); rows.push({ id, name: a.name, cur: null, cmp: span(C, id), only: 'cmp', shift: null }); }
+  const order = new Map(U.project.activities.map((a, i) => [a.id, i]));
+  rows.sort((p, q) => (order.has(p.id) ? order.get(p.id) : 1e6) - (order.has(q.id) ? order.get(q.id) : 1e6));
+  return rows;
+}
+
+// ---------------------------------------------------------------- create the missing activities (one commit = one undo step)
+// Activities of the compared project that the current one lacks (not renumbered ones) are added, flagged `fromCompare`, not started; links to
+// activities the current project does not have are dropped; resources they use that the current project lacks are added too.
+export function createMissing(curProject, cmpSide) {
+  const C = prep(cmpSide), U = prep({ label: 'current', project: curProject, startDate: cmpSide.startDate });
+  const m = matchActivities(C, U), missing = m.deleted;
+  if (!missing.length) return { project: curProject, created: [], resources: [] };
+  const has = new Set([...curProject.activities.map(a => a.id), ...missing]);
+  const resIds = new Set((curProject.resources || []).map(r => r.id)), addRes = [];
+  const cals = curProject.calendars || {};
+  const flag = { label: cmpSide.label };
+  const made = missing.map(id => {
+    const a = C.byId.get(id);
+    const req = {};
+    for (const [k, n] of Object.entries(a.req || {})) {
+      req[k] = n;
+      if (!resIds.has(k)) { const r = (C.project.resources || []).find(x => x.id === k); if (r) { addRes.push({ ...r, fromCompare: flag }); resIds.add(k); } }
+    }
+    const { status, actStart, actFinish, remain, p6, ...rest } = a;
+    return { ...rest, req, preds: (a.preds || []).filter(p => has.has(p.id)).map(p => ({ ...p })), cal: cals[a.cal] ? a.cal : curProject.defaultCal, fromCompare: flag };
+  });
+  return { project: { ...curProject, resources: [...(curProject.resources || []), ...addRes], activities: [...curProject.activities, ...made] }, created: missing, resources: addRes.map(r => r.id) };
+}
+
+// ---------------------------------------------------------------- results kept on the project, one per kind
+export const emptyResults = () => ({ results: {}, fields: null, swap: false });
+export const readResults = (project) => { const r = (project && project.ext && project.ext.F36) || {}; return { ...emptyResults(), ...r, results: { ...(r.results || {}) } }; };
+export function resultRecord(kind, d, extra = {}) {
+  return { kind, at: extra.at || Date.now(), from: d.from, to: d.to, total: d.total, chips: d.chips, statusCounts: d.statusCounts, finishFrom: d.finishFrom, finishTo: d.finishTo, finishDeltaWd: d.finishDeltaWd, matched: d.matched,
+    rows: d.changes.slice(0, 400).map(r => ({ cat: r.cat, id: r.id, item: r.item, field: r.field, a: r.a, b: r.b, note: r.note, status: r.status, flag: r.flag })), truncated: d.changes.length > 400 };
+}
+export const withResult = (rec, kind, result) => ({ ...rec, results: { ...rec.results, [kind]: result } });
+export const dropResult = (rec, kind) => { const results = { ...rec.results }; delete results[kind]; return { ...rec, results }; };
+
+// ---------------------------------------------------------------- CPM plan against the levelled / optimised plan
+// cpm / lev = results with makespan (calendar days) and makespanWd; both finish dates come from day 0 = startDate. The finish is the last working day.
+export function planFinishes({ cpm, lev, startDate, wd = false, label = 'Levelled' }) {
+  if (!cpm || !startDate) return null;
+  const day = (r) => dayIso({ startDate }, Math.max(0, r.makespan - 1));
+  const rows = [{ key: 'cpm', label: 'CPM', finish: day(cpm), days: cpm.makespan, wd: cpm.makespanWd }];
+  if (lev && lev.ok !== false && lev.makespan != null) rows.push({ key: 'lev', label, finish: day(lev), days: lev.makespan, wd: lev.makespanWd });
+  for (const r of rows) { r.deltaDays = r.days - cpm.makespan; r.deltaWd = r.wd != null && cpm.makespanWd != null ? r.wd - cpm.makespanWd : null; }
+  return { rows, unit: wd ? 'wd' : 'd' };
+}

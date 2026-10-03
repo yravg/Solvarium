@@ -1,0 +1,317 @@
+// F21 WBS / phases & additional structures: the selector bar 'WBS 1 (Code: struct_main)', the structure tree with roll-ups (start, finish,
+// duration, cost, volume by the key-volume rule, resource-hours), phase properties (code, name, parent, priority, manager, phase-level cost
+// and material), the phase operations menu (New phase Alt+Ins / Ctrl+Alt+Ins, enclose, add level by field values, copy as project, insert
+// project as phase, update phase from project, exclude / include), expand to level (Alt+1..9), additional structures (OBS by hand, RBS by
+// resource, structures by fields with Other), memberships and the WBS-OBS cross view. Main-WBS edits rewrite the activities' paths, so the
+// Gantt regroups at once; every operation is one api.commit (one undo step, one row in the updates feed).
+import React, { useMemo, useState } from 'react';
+import * as ST from '../logic/structures.js';
+import { solve, fmtWhen } from '../logic/c02common.js';
+import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, inp, lbl, mono } from './c02ui.jsx';
+
+const money = (x) => (x ? Math.round(x).toLocaleString('en-GB') : '–');
+const fmtN = (x) => (x ? (+x.toFixed(1)).toLocaleString('en-GB') : '–');
+
+export default function F21Window({ api }) {
+  const T = (k, v) => api.t('ws.struct.' + k, v);
+  const app = api.app, E = api.engine(), project = api.project();
+  const startUTC = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
+  const spiderOn = !!(app.spiderOn && app.spiderOn());
+  const [activeCode, setActive] = useState(null);
+  const [level, setLevel] = useState(null);
+  const [collapsed, setCollapsed] = useState({});
+  const [showActs, setShowActs] = useState(false);
+  const [sel, setSel] = useState([]); // node codes
+  const [selAct, setSelAct] = useState([]); // activity ids
+  const [menu, setMenu] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [builder, setBuilder] = useState(null); // { name, fields: [], delimiter, filterField, filterValue, sort, includeNew }
+  const [crossObs, setCrossObs] = useState('');
+  const [other, setOther] = useState({ mode: null, list: [], pick: '' });
+  const solved = useMemo(() => { try { return project ? solve(project, { E, spider: spiderOn, startUTC }) : null; } catch { return null; } }, [project, spiderOn, startUTC]);
+  if (!project) return <Root testid="f21"><div style={{ padding: 16 }}>{T('no_project')}</div></Root>;
+  const structs = ST.structureList(project);
+  const s = structs.find(x => x.code === (activeCode || (project.ext && project.ext.F21 && project.ext.F21.active))) || structs[0];
+  const tree = ST.treeOf(project, s);
+  const attrsAll = ((project.ext && project.ext.F21 && project.ext.F21.attrs) || {})[s.code] || {};
+  const names = new Map(project.activities.map(a => [a.id, a]));
+  const kind = solved ? solved.kind : 'day';
+  const maxLevel = Math.max(1, ...tree.nodes.map(x => x.level));
+  const commit = (r, label) => {
+    if (r.error) { setMsg({ kind: 'bad', text: r.error }); return false; }
+    const c = api.commit(r.project, label);
+    if (!c || !c.ok) { setMsg({ kind: 'bad', text: (c && c.error) || T('commit_failed') }); return false; }
+    setMsg({ kind: 'ok', text: T('applied', { label }) }); return true;
+  };
+  const extOnly = (r, label) => { // feature data only (structures, attributes): no re-solve
+    if (r.error) { setMsg({ kind: 'bad', text: r.error }); return false; }
+    api.setExt('F21', r.project.ext.F21, label);
+    const changedActs = r.project.activities !== project.activities;
+    if (changedActs) return commit({ project: r.project }, label);
+    setMsg({ kind: 'ok', text: T('applied', { label }) }); return true;
+  };
+  const cur = tree.nodes.find(x => x.code === sel[0]) || null;
+  const isMain = s.kind === 'main';
+  // ---- rows: nodes (with roll-ups), activities under them when asked, expand to level
+  const hiddenBy = (x) => { for (let p = x.parent ? tree.byCode.get(x.parent) : null; p; p = p.parent ? tree.byCode.get(p.parent) : null) if (collapsed[p.code] || (level != null && p.level >= level)) return true; return false; };
+  const rows = [];
+  const rollOf = (x) => ST.rollup(project, x.all, { solved, nodeCodes: subtreeCodes(tree, x), attrsOf: (c) => attrsAll[c] });
+  const root = ST.rollup(project, project.activities.map(a => a.id), { solved, nodeCodes: tree.nodes.map(x => x.code), attrsOf: (c) => attrsAll[c] });
+  rows.push({ id: '~root', kind: 'root', code: '', name: project.name || T('project'), level: 0, parent: '', r: root, wd: ST.workingDays(project, solved, project.activities.map(a => a.id)) });
+  for (const x of tree.nodes) {
+    if (hiddenBy(x)) continue;
+    rows.push({ id: x.code, kind: 'node', code: x.code, name: x.name, level: x.level, parent: x.parent || '', count: x.all.length, r: rollOf(x), wd: ST.workingDays(project, solved, x.all), hasKids: x.children.length > 0 || (showActs && x.acts.length > 0) });
+    if (showActs && !collapsed[x.code] && !(level != null && x.level >= level)) for (const id of x.acts) { const a = names.get(id); rows.push({ id: 'a:' + id, kind: 'act', code: id, name: a.name, level: x.level + 1, parent: x.code, r: ST.rollup(project, [id], { solved }), wd: ST.workingDays(project, solved, [id]) }); }
+  }
+  if (tree.loose.length && showActs) for (const id of tree.loose) rows.push({ id: 'a:' + id, kind: 'act', code: id, name: names.get(id).name, level: 1, parent: T('unassigned'), r: ST.rollup(project, [id], { solved }) });
+  const cols = [
+    { k: 'code', label: T('code'), w: '62px', mono: true, render: r => (r.kind === 'act' ? <span style={{ color: 'var(--muted)' }}>{r.code}</span> : <b>{r.code}</b>) },
+    { k: 'name', label: T('node'), w: 'minmax(170px,2fr)', render: r => (
+      <span style={{ paddingLeft: r.level * 14, fontWeight: r.kind === 'act' ? 400 : 600, color: r.kind === 'act' ? 'var(--muted)' : 'var(--text)' }}>
+        {r.kind === 'node' ? <button type="button" data-testid={'f21-tog-' + r.code} onClick={(e) => { e.stopPropagation(); setCollapsed(c => ({ ...c, [r.code]: !c[r.code] })); }} style={{ border: 0, background: 'transparent', cursor: 'pointer', width: 14, padding: 0, color: 'var(--muted)' }}>{r.hasKids ? (collapsed[r.code] ? '▸' : '▾') : '·'}</button> : null}
+        {r.name}
+      </span>) },
+    { k: 'parent', label: T('parent'), w: '50px', mono: true },
+    { k: 'level', label: T('lvl'), w: '30px', align: 'right', mono: true },
+    { k: 'count', label: T('acts'), w: '38px', align: 'right', mono: true, render: r => (r.kind === 'act' ? '' : r.r.count) },
+    { k: 'start', label: T('start'), w: kind === 'spider' ? '104px' : '78px', mono: true, render: r => fmtWhen(r.r.start, kind, 'h:mm') },
+    { k: 'finish', label: T('finish'), w: kind === 'spider' ? '104px' : '78px', mono: true, render: r => fmtWhen(r.r.finish, kind, 'h:mm') },
+    { k: 'dur', label: T('dur'), w: '44px', align: 'right', mono: true, render: r => (r.wd != null ? r.wd : r.r.days != null ? r.r.days + 'cd' : '–') },
+    { k: 'cost', label: T('cost'), w: '74px', align: 'right', mono: true, render: r => money(r.r.cost) },
+    { k: 'vol', label: T('vol'), w: '70px', align: 'right', mono: true, render: r => (r.r.volume ? fmtN(r.r.volume) + ' ' + (r.r.volUnit || '') : '–') },
+    { k: 'rh', label: T('res_h'), w: '56px', align: 'right', mono: true, render: r => fmtN(r.r.resHours) },
+  ];
+  // ---- operations
+  const at = cur ? cur.path : null;
+  const ops = {
+    new_same: () => commit(ST.newPhase(project, { at, name: T('new_phase_name') }), T('op_new_same')),
+    new_below: () => (at ? commit(ST.newPhase(project, { at, below: true, name: T('new_phase_name') }), T('op_new_below')) : setMsg({ kind: 'bad', text: T('pick_phase') })),
+    enclose: () => commit(ST.enclose(project, { paths: sel.map(c => tree.byCode.get(c)).filter(Boolean).map(x => x.path), ids: selAct, name: T('new_phase_name') }), T('op_enclose')),
+    level: (field) => (at ? commit(ST.addLevelByField(project, at, field), T('op_level', { field: ST.FIELDS[field].label })) : setMsg({ kind: 'bad', text: T('pick_phase') })),
+    del: () => (at ? commit(ST.deletePhase(project, at), T('op_delete')) : null),
+    copy: async () => {
+      if (!at) { setMsg({ kind: 'bad', text: T('pick_phase') }); return; }
+      const r = ST.phaseAsProject(project, at); if (r.error) { setMsg({ kind: 'bad', text: r.error }); return; }
+      try {
+        const p = await app.projApi.createProject({ project: r.project, name: r.project.name, startDate: new Date(startUTC).toISOString().slice(0, 10) });
+        if (app.projLoad) await app.projLoad();
+        api.log('data', T('op_copy'), p.code + ' · ' + r.count);
+        setMsg({ kind: 'ok', text: T('copied', { code: p.code, n: r.count }) });
+      } catch (e) { setMsg({ kind: 'bad', text: String((e && e.message) || e) }); }
+    },
+    insert: async () => { const list = await app.projApi.projects(); setOther({ mode: 'insert', list, pick: '' }); },
+    update: async () => {
+      const ins = (((project.ext || {}).F21 || {}).inserted || {})[at];
+      if (!ins || !ins.projectId) { setMsg({ kind: 'bad', text: T('not_inserted') }); return; }
+      const loaded = await loadLatest(app, ins.projectId);
+      if (!loaded) { setMsg({ kind: 'bad', text: T('source_gone') }); return; }
+      commit(ST.updatePhaseFromProject(project, at, loaded.project), T('op_update'));
+    },
+    exclude: () => (s.kind !== 'main' ? extOnly(ST.updateStructure(project, s.code, { hidden: !s.hidden }), s.hidden ? T('op_include') : T('op_exclude')) : setMsg({ kind: 'bad', text: T('main_stays') })),
+  };
+  const doInsert = async () => {
+    const p = other.list.find(x => String(x.id) === other.pick); if (!p) return;
+    const loaded = await loadLatest(app, p.id);
+    if (!loaded) { setMsg({ kind: 'bad', text: T('source_gone') }); return; }
+    if (commit(ST.insertProjectAsPhase(project, loaded.project, { name: p.name, source: { projectId: p.id, cutoffId: loaded.cutoffId } }), T('op_insert'))) setOther({ mode: null, list: [], pick: '' });
+  };
+  const onKey = (e) => {
+    if (e.altKey && e.key === 'Insert') { e.preventDefault(); if (e.ctrlKey) ops.new_below(); else ops.new_same(); }
+    else if (e.altKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); setLevel(+e.key); }
+  };
+  const menuItems = [
+    { k: 'new_same', label: T('op_new_same'), key: 'Alt+Ins', disabled: !isMain }, { k: 'new_below', label: T('op_new_below'), key: 'Ctrl+Alt+Ins', disabled: !isMain || !cur },
+    { k: 'enclose', label: T('op_enclose'), disabled: !isMain || (!sel.length && !selAct.length) }, { k: 'del', label: T('op_delete'), disabled: !isMain || !cur },
+    { sep: true }, { k: 'exclude', label: s.hidden ? T('op_include') : T('op_exclude'), disabled: isMain },
+    ...Object.keys(ST.FIELDS).map(f => ({ k: 'level:' + f, label: T('op_level', { field: ST.FIELDS[f].label }), disabled: !isMain || !cur })),
+    { sep: true }, { k: 'copy', label: T('op_copy'), disabled: !isMain || !cur }, { k: 'insert', label: T('op_insert'), disabled: !isMain }, { k: 'update', label: T('op_update'), disabled: !isMain || !cur },
+  ];
+  const pick = (k) => { if (k.startsWith('level:')) ops.level(k.slice(6)); else if (ops[k]) ops[k](); };
+  // ---- properties of the selected node
+  const props = cur && (isMain || s.kind === 'manual') ? (
+    <Panel testid="f21-props" title={T('props') + ' · ' + cur.code} sub={T('stable_code')}>
+      <div style={{ display: 'grid', gridTemplateColumns: '70px 1fr', gap: 8 }}>
+        <Field label={T('code')}><input readOnly style={{ ...inp, background: 'var(--card-2)' }} value={cur.code} /></Field>
+        <Field label={T('name')}><input style={inp} data-testid="f21-name" key={cur.code + cur.name} defaultValue={cur.name} onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+          onBlur={e => { if (e.target.value === cur.name) return; if (isMain) commit(ST.renamePhase(project, cur.path, e.target.value), T('op_rename')); else extOnly(ST.updateStructure(project, s.code, { nodes: (s.nodes || []).map(x => (x.code === cur.code ? { ...x, name: e.target.value } : x)) }), T('op_rename')); }} /></Field>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginTop: 6 }}>
+        <Field label={T('parent')}><input readOnly style={{ ...inp, background: 'var(--card-2)' }} value={cur.parent ? cur.parent + ' · ' + tree.byCode.get(cur.parent).name : T('top')} /></Field>
+        <Field label={T('priority')}><input style={{ ...inp, textAlign: 'right' }} data-testid="f21-priority" key={'p' + cur.code + (attrsAll[cur.code] || {}).priority} defaultValue={(attrsAll[cur.code] || {}).priority ?? ''} onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+          onBlur={e => { if (String((attrsAll[cur.code] || {}).priority ?? '') !== e.target.value) extOnly(ST.setPhaseAttrs(project, s.code, cur.code, { priority: e.target.value === '' ? null : Number(e.target.value) }), T('op_attrs')); }} /></Field>
+        <Field label={T('manager')}><input style={inp} data-testid="f21-manager" key={'m' + cur.code + (attrsAll[cur.code] || {}).manager} defaultValue={(attrsAll[cur.code] || {}).manager || ''} onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+          onBlur={e => { if (((attrsAll[cur.code] || {}).manager || '') !== e.target.value) extOnly(ST.setPhaseAttrs(project, s.code, cur.code, { manager: e.target.value }), T('op_attrs')); }} /></Field>
+      </div>
+      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{T('priority_note')}</div>
+      <PhaseEntries T={T} entries={(attrsAll[cur.code] || {}).costs || []} testid="f21-costs" title={T('phase_cost')} onChange={(costs) => extOnly(ST.setPhaseAttrs(project, s.code, cur.code, { costs }), T('op_attrs'))} />
+      <PhaseEntries T={T} entries={(attrsAll[cur.code] || {}).mats || []} testid="f21-mats" title={T('phase_mat')} onChange={(mats) => extOnly(ST.setPhaseAttrs(project, s.code, cur.code, { mats }), T('op_attrs'))} />
+      {(() => { const r = rollOf(cur); return (
+        <div data-testid="f21-rollup" style={{ ...mono, fontSize: 12, background: 'var(--card)', borderRadius: 8, padding: 8, marginTop: 8, lineHeight: 1.6 }}>
+          {T('r_acts')} {money(r.actCost)}<br />{T('r_phase')} {money(r.phaseCost)}<br /><b>{T('r_total')} {money(r.cost)}</b> <Tag kind="ok">{T('no_double')}</Tag>
+        </div>); })()}
+    </Panel>
+  ) : null;
+  const selActObj = selAct.length === 1 ? names.get(selAct[0]) : null;
+  const memberPanel = selActObj ? (
+    <Panel testid="f21-member" title={T('membership') + ' · ' + selActObj.id} sub={selActObj.name}>
+      {structs.map(x => {
+        const tr = ST.treeOf(project, x), node = tr.nodes.find(nd => nd.acts.includes(selActObj.id));
+        return (
+          <div key={x.code} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, marginBottom: 4 }}>
+            <span style={{ ...mono, width: 130 }}>{x.name}</span>
+            {x.kind === 'main' ? (
+              <select style={{ ...inp, flex: 1 }} data-testid={'f21-move-' + x.code} value={node ? node.path : ''} onChange={e => commit(ST.moveActivities(project, [selActObj.id], e.target.value), T('op_move', { id: selActObj.id }))}>
+                <option value="">{T('unassigned')}</option>{tr.nodes.map(nd => <option key={nd.code} value={nd.path}>{nd.code} · {nd.path}</option>)}
+              </select>
+            ) : x.kind === 'manual' ? (
+              <select style={{ ...inp, flex: 1 }} data-testid={'f21-assign-' + x.code} value={node ? node.code : ''} onChange={e => commit(ST.assignMember(project, x.code, selActObj.id, e.target.value), T('op_assign', { id: selActObj.id }))}>
+                <option value="">{T('unassigned')}</option>{tr.nodes.map(nd => <option key={nd.code} value={nd.code}>{nd.code} · {nd.name}</option>)}
+              </select>
+            ) : <span style={{ color: 'var(--muted)' }}>{node ? node.name : '–'} <i>({x.kind === 'resources' ? T('derived_res') : T('derived_fields')})</i></span>}
+          </div>
+        );
+      })}
+    </Panel>
+  ) : null;
+  const structTable = (
+    <Panel testid="f21-structs" title={T('structures')} sub={T('structures_sub')}>
+      <Table cols={[{ k: 'code', label: T('code'), w: '96px', mono: true }, { k: 'name', label: T('name'), w: '1fr', render: r => <b>{r.name}</b> }, { k: 'type', label: T('type'), w: '50px', mono: true },
+        { k: 'kind', label: T('kind'), w: '70px', render: r => T('kind_' + r.kind) }, { k: 'nodes', label: T('nodes'), w: '44px', align: 'right', mono: true, render: r => ST.treeOf(project, r).nodes.length }, { k: 'h', label: '', w: '50px', render: r => (r.hidden ? <Tag>{T('excluded')}</Tag> : '') }]}
+        rows={structs.map(x => ({ ...x, id: x.code }))} selected={[s.code]} onSelect={(k) => { setActive(k); setSel([]); }} rowTestid={r => 'f21-struct-' + r.code} />
+      <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
+        <Btn testid="f21-add-obs" onClick={() => { const r = ST.addStructure(project, { name: 'OBS ' + (structs.filter(x => x.type === 'OBS').length + 1), type: 'OBS' }); if (extOnly(r, T('op_add_struct'))) setActive(r.code); }}>+ OBS</Btn>
+        <Btn testid="f21-add-mbs" onClick={() => { const r = ST.addStructure(project, { name: 'MBS ' + (structs.filter(x => x.type === 'MBS').length + 1), type: 'MBS' }); if (extOnly(r, T('op_add_struct'))) setActive(r.code); }}>+ MBS</Btn>
+        <Btn testid="f21-add-fields" onClick={() => setBuilder({ name: T('by_fields_name'), fields: ['discipline'], delimiter: ' > ', filterField: '', filterValue: '', sort: 'asc', includeNew: true })}>+ {T('by_fields')}</Btn>
+      </div>
+    </Panel>
+  );
+  const builderPanel = builder ? (
+    <Panel testid="f21-builder" title={T('by_fields')} sub={T('builder_sub')}>
+      <Field label={T('name')}><input style={inp} data-testid="f21-b-name" value={builder.name} onChange={e => setBuilder({ ...builder, name: e.target.value })} /></Field>
+      <div style={{ ...lbl, marginTop: 6 }}>FieldCodes</div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+        {builder.fields.map((f, i) => <Tag key={f + i} kind="ink">{ST.FIELDS[f].label} <span style={{ cursor: 'pointer' }} onClick={() => setBuilder({ ...builder, fields: builder.fields.filter((_, j) => j !== i) })}>×</span></Tag>)}
+        <select style={{ ...inp, height: 22 }} data-testid="f21-b-field" value="" onChange={e => e.target.value && setBuilder({ ...builder, fields: [...builder.fields, e.target.value] })}>
+          <option value="">+ {T('field')}</option>{Object.entries(ST.FIELDS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
+        </select>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '70px 1fr 1fr', gap: 6, marginTop: 6 }}>
+        <Field label={T('delimiter')}><input style={inp} value={builder.delimiter} onChange={e => setBuilder({ ...builder, delimiter: e.target.value })} /></Field>
+        <Field label={T('filter')}><select style={inp} value={builder.filterField} onChange={e => setBuilder({ ...builder, filterField: e.target.value })}><option value="">{T('not_filtered')}</option>{Object.entries(ST.FIELDS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}</select></Field>
+        <Field label={T('equals')}><input style={inp} value={builder.filterValue} disabled={!builder.filterField} onChange={e => setBuilder({ ...builder, filterValue: e.target.value })} /></Field>
+      </div>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 6 }}>
+        <Seg value={builder.sort} onChange={v => setBuilder({ ...builder, sort: v })} options={[{ k: 'asc', label: T('sort_asc') }, { k: 'desc', label: T('sort_desc') }]} />
+        <Check checked={builder.includeNew} onChange={v => setBuilder({ ...builder, includeNew: v })} testid="f21-b-new">{T('include_new')}</Check>
+        <Check checked={false} disabled>{T('by_formula')}</Check>
+      </div>
+      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{T('other_note')}</div>
+      <div style={{ display: 'flex', gap: 6, marginTop: 8, justifyContent: 'flex-end' }}>
+        <Btn onClick={() => setBuilder(null)}>{T('cancel')}</Btn>
+        <Btn kind="primary" testid="f21-b-create" disabled={!builder.fields.length} onClick={() => {
+          const r = ST.addStructure(project, { name: builder.name, type: 'WBS', kind: 'fields', byFields: { fields: builder.fields, delimiter: builder.delimiter || ' > ', filter: builder.filterField ? { field: builder.filterField, value: builder.filterValue } : null, sort: builder.sort, includeNew: builder.includeNew } });
+          if (extOnly(r, T('op_add_struct'))) { setActive(r.code); setBuilder(null); }
+        }}>{T('create')}</Btn>
+      </div>
+    </Panel>
+  ) : null;
+  const obsList = structs.filter(x => x.type === 'OBS');
+  const cross = obsList.length ? (
+    <Panel testid="f21-cross" title={T('cross')} sub={T('cross_sub')} right={<select style={{ ...inp, height: 22 }} value={crossObs || obsList[0].code} onChange={e => setCrossObs(e.target.value)}>{obsList.map(o => <option key={o.code} value={o.code}>{o.name}</option>)}</select>}>
+      {(() => {
+        const ob = obsList.find(o => o.code === (crossObs || obsList[0].code)), ot = ST.treeOf(project, ob), mt = ST.mainTree(project);
+        const list = project.activities.map(a => ({ id: a.id, name: a.name, wbs: (mt.nodes.find(nd => nd.acts.includes(a.id)) || {}).name || '–', resp: (ot.nodes.find(nd => nd.acts.includes(a.id)) || {}).name || '' })).filter(r => r.resp);
+        return <Table testid="f21-cross-table" cols={[{ k: 'id', label: 'ID', w: '46px', mono: true }, { k: 'name', label: T('activity'), w: '1fr' }, { k: 'wbs', label: T('wbs_node'), w: '1fr' }, { k: 'resp', label: T('responsible'), w: '110px', render: r => <Tag kind="ok">{r.resp}</Tag> }]} rows={list} empty={T('cross_empty')} maxHeight={160} />;
+      })()}
+    </Panel>
+  ) : null;
+  return (
+    <Root testid="f21">
+      <div tabIndex={0} onKeyDown={onKey} style={{ outline: 'none', display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }} data-testid="f21-keys">
+        <Strip title={T('title')} sub={<span style={{ fontSize: 11.5 }}>{isMain ? T('main_sub') : T('extra_sub')}</span>}>
+          <span style={lbl}>{T('structure')}</span>
+          <select style={{ ...inp, minWidth: 230 }} data-testid="f21-selector" value={s.code} onChange={e => { setActive(e.target.value); setSel([]); }}>
+            {structs.map(x => <option key={x.code} value={x.code}>{ST.structLabel(x)} · {x.type}{x.hidden ? ' · ' + T('excluded') : ''}</option>)}
+          </select>
+          <span style={lbl}>{T('level')}</span>
+          <select style={inp} data-testid="f21-level" value={level == null ? '' : String(level)} onChange={e => setLevel(e.target.value === '' ? null : +e.target.value)}>
+            <option value="">{T('all_levels')}</option>{Array.from({ length: Math.max(maxLevel, 3) }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+          </select>
+          <Check testid="f21-show-acts" checked={showActs} onChange={setShowActs}>{T('show_acts')}</Check>
+          <Btn kind="ink" testid="f21-phase-menu" onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); setMenu({ x: b.left, y: b.bottom + 4 }); }}>{T('phase')} ▾</Btn>
+          <Btn testid="f21-new-phase" disabled={!isMain} onClick={ops.new_same} title="Alt+Ins">+ {T('new_phase')}</Btn>
+        </Strip>
+        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 10, padding: 10, overflow: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+            <Panel testid="f21-tree" title={ST.structLabel(s)} sub={s.hidden ? T('excluded_note') : isMain ? T('tree_main_note') : T('tree_note')} bodyStyle={{ padding: 0 }}>
+              <Table cols={cols} rows={rows} rowKey={r => r.id} selected={[...sel, ...selAct.map(id => 'a:' + id)]} rowTestid={r => 'f21-row-' + r.id.replace(/[^\w.:~-]/g, '_')} maxHeight={420}
+                onSelect={(k, e) => {
+                  const multi = e && (e.ctrlKey || e.metaKey);
+                  if (k.startsWith('a:')) { const id = k.slice(2); setSelAct(multi ? (selAct.includes(id) ? selAct.filter(x => x !== id) : [...selAct, id]) : [id]); if (!multi) setSel([]); }
+                  else if (k !== '~root') { setSel(multi ? (sel.includes(k) ? sel.filter(x => x !== k) : [...sel, k]) : [k]); if (!multi) setSelAct([]); }
+                }}
+                onMenu={(k, e) => { if (k !== '~root' && !k.startsWith('a:') && !sel.includes(k)) setSel([k]); setMenu({ x: e.clientX, y: e.clientY }); }}
+                rowStyle={r => (r.kind === 'root' ? { background: 'var(--card)', fontWeight: 700 } : {})} />
+              {s.kind === 'manual' ? (
+                <div style={{ padding: 8, borderTop: '1px solid var(--line)', display: 'flex', gap: 6 }}>
+                  <Btn testid="f21-add-node" onClick={() => extOnly(ST.addNode(project, s.code, { name: T('new_node'), parent: cur ? cur.code : null }), T('op_add_node'))}>+ {T('node_btn')}</Btn>
+                  <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>{T('manual_note')}</span>
+                </div>
+              ) : null}
+            </Panel>
+            {other.mode === 'insert' ? (
+              <Panel testid="f21-insert" title={T('op_insert')} sub={T('insert_sub')}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <select style={{ ...inp, flex: 1 }} data-testid="f21-insert-pick" value={other.pick} onChange={e => setOther({ ...other, pick: e.target.value })}>
+                    <option value="">—</option>{other.list.map(p => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
+                  </select>
+                  <Btn kind="primary" testid="f21-insert-go" disabled={!other.pick} onClick={doInsert}>{T('insert')}</Btn>
+                  <Btn onClick={() => setOther({ mode: null, list: [], pick: '' })}>{T('cancel')}</Btn>
+                </div>
+              </Panel>
+            ) : null}
+            {cross}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+            {builderPanel}
+            {props}
+            {memberPanel}
+            {structTable}
+          </div>
+        </div>
+        {msg ? <div style={{ borderTop: '1px solid var(--line)', padding: '8px 12px', background: 'var(--card)' }}><Note kind={msg.kind} testid="f21-msg">{msg.text}</Note></div> : null}
+      </div>
+      <Menu testid="f21-menu" at={menu} items={menuItems} onPick={pick} onClose={() => setMenu(null)} />
+    </Root>
+  );
+}
+
+function subtreeCodes(tree, x) { const out = [x.code]; for (const c of x.children || []) out.push(...subtreeCodes(tree, tree.byCode.get(c))); return out; }
+async function loadLatest(app, projectId) {
+  try {
+    const list = await app.projApi.projects(), p = list.find(x => x.id === projectId);
+    if (!p || !p.cutoffs || !p.cutoffs.length) return null;
+    const c = p.cutoffs[p.cutoffs.length - 1], v = await app.projApi.loadVersion(c.id);
+    return v && v.project ? { project: v.project, cutoffId: c.id } : null;
+  } catch { return null; }
+}
+// phase-level cost or material entries: name, Plan, Fact, Total, Contr, Risk
+function PhaseEntries({ T, entries, onChange, testid, title }) {
+  const [rows, setRows] = useState(null);
+  const list = rows || entries;
+  const set = (i, k, v) => { const next = list.map((e, j) => (j === i ? { ...e, [k]: k === 'name' ? v : (v === '' ? '' : Number(v)) } : e)); setRows(next); };
+  return (
+    <div data-testid={testid} style={{ marginTop: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={lbl}>{title}</span><span style={{ flex: 1 }} />
+        <Btn testid={testid + '-add'} onClick={() => setRows([...list, { name: '', plan: '', fact: '', total: '', contr: '', risk: '' }])}>+</Btn>
+        {rows ? <Btn kind="primary" testid={testid + '-save'} onClick={() => { onChange(rows.filter(e => e.name || e.plan || e.total)); setRows(null); }}>{T('save')}</Btn> : null}
+      </div>
+      {list.length ? (
+        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr repeat(5, 1fr)', gap: 3, marginTop: 4 }}>
+          {['name', 'plan', 'fact', 'total', 'contr', 'risk'].map(k => <span key={k} style={{ ...lbl, fontSize: 8.5 }}>{T('e_' + k)}</span>)}
+          {list.map((e, i) => ['name', 'plan', 'fact', 'total', 'contr', 'risk'].map(k => <input key={i + k} data-testid={testid + '-' + i + '-' + k} style={{ ...inp, height: 22, fontSize: 11, textAlign: k === 'name' ? 'left' : 'right' }} value={e[k] ?? ''} onChange={ev => set(i, k, ev.target.value)} />))}
+        </div>
+      ) : <div style={{ fontSize: 11.5, color: 'var(--muted)' }}>–</div>}
+    </div>
+  );
+}
