@@ -7,7 +7,7 @@
 //   unlinkSelected(project, ids)                    -> every link between two selected activities removed
 //   setDurations(project, ids, dur, o)              -> whole working days, complete / LOE / viewer refused
 //   delayActivities(project, cpm, ids, wd, o)       -> +wd lag on every incoming link; an activity with no predecessor gets a SNET wd later
-//   duplicateActivities(project, ids, o)            -> copies placed after the last selected row, links of the original kept
+//   duplicateActivities(project, ids, o)            -> copies placed after the last selected row (o.after: after that row, paste), links of the original kept
 //   deleteActivities(project, ids, o)               -> the successors keep the chain (as the Gantt delete does)
 //   newAfter(project, id, o)                        -> a new activity after one
 //   resourcesOf / assignResource(project, ids, resId, o) / assignPreview(project, ids, resId, o)   U07 resource chip onto a bar: add (+units) or replace
@@ -111,7 +111,8 @@ export function duplicateActivities(project, ids, o = {}) {
     const { codes, status, remain, pct, ...rest } = a; void codes; void status; void remain; void pct;
     return { ...rest, id, name: a.name + ' (copy)', preds: (a.preds || []).map(l => ({ ...l })), req: { ...(a.req || {}) } };
   });
-  const out = acts.slice(); out.splice(last + 1, 0, ...copies);
+  const ai = o.after ? acts.findIndex(a => a.id === o.after) : -1;
+  const out = acts.slice(); out.splice(ai >= 0 ? ai + 1 : last + 1, 0, ...copies);
   return { ok: true, edited: { ...project, activities: out }, ids: made, label: 'Duplicate ' + (sel.length === 1 ? sel[0] : sel.length + ' activities') };
 }
 

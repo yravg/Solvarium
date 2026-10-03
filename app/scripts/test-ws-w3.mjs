@@ -8,6 +8,12 @@ import { matchPanelKey } from '../src/workspace/shell/keys.js';
 import * as CM from '../src/workspace/logic/contextMenu.js';
 import * as TP from '../src/workspace/logic/tips.js';
 import * as QE from '../src/workspace/logic/quickEdit.js';
+import * as CMD from '../src/workspace/logic/commands.js';
+import * as HD from '../src/workspace/logic/hotkeyDefs.js';
+import { loadFeatures } from './lib-workspace.mjs';
+import * as SK from '../src/workspace/logic/spiderKeys.js';
+import * as PAL from '../src/workspace/logic/palette.js';
+import * as NV from '../src/workspace/logic/navigate.js';
 import * as HK from '../src/workspace/logic/hotkeys.js';
 import { normCombo as f50Norm, comboOfEvent as f50Event } from '../src/workspace/logic/locale.js';
 
@@ -223,6 +229,170 @@ void proj; void cpm;
   const up = QE.stepRow(p0, 'A15', -1); ok(up.ok && ids(up.edited).indexOf('A15') < ids(up.edited).indexOf('A14'), 'Alt+Up moves a row up one');
   eq(QE.stepRow(p0, p0.activities[0].id, -1).reason, 'edge', 'at the top there is nowhere to go');
   const cross = QE.stepRow(p0, 'A14', -1); ok(cross.ok && cross.reparented, 'one step across a phase edge re-parents');
+}
+
+// ---------- commands and the registry the app really has ----------
+{
+  const feats = (await loadFeatures()).map(f => f.d);
+  const hk = HK.createHotkeys(mem());
+  HD.defineAllKeys(hk, feats);
+  const cov = CMD.coverage();
+  eq(cov.missing, [], 'every command has a handler or a reason');
+  ok(cov.total > 55 && cov.withHandler > 40 && cov.notAvailable >= 10, 'the command list is real: ' + cov.total + ' commands, ' + cov.withHandler + ' with a handler, ' + cov.notAvailable + ' with a reason');
+  ok(CMD.COMMANDS.filter(c => c.na).every(c => /^ws\.cmd\.na_/.test(c.na)), 'every reason is a string key');
+  ok(new Set(CMD.COMMANDS.map(c => c.id)).size === CMD.COMMANDS.length, 'command ids are unique');
+  // the list and the real handlers agree
+  const shell = hk.list().filter(d => d.owner === 'shell' && d.action && !d.pattern);
+  for (const d of shell) {
+    const c = HK.parseCombo(d.keys[0]);
+    const e = ev(c.key.length === 1 ? c.key.toLowerCase() : c.key === 'Enter' ? 'Enter' : c.key, { code: /^[A-Z]$/.test(c.key) ? 'Key' + c.key : c.key, ctrl: c.ctrl, alt: c.alt, shift: c.shift });
+    eq(matchShellKey(e), d.action, 'matchShellKey agrees: ' + d.id + ' = ' + d.keys[0]);
+  }
+  eq(matchShellKey(ev('P', { code: 'KeyP', ctrl: true, shift: true })), 'project-window', 'Ctrl+Shift+P still opens the Project Window');
+  eq(matchShellKey(ev('F6', { code: 'F6', shift: true })), 'prev-view', 'Shift+F6 previous view');
+  eq(matchShellKey(ev('ArrowLeft', { code: 'ArrowLeft', alt: true })), 'snap-left', 'Alt+Left is the window snap');
+  eq(matchShellKey(ev('3', { code: 'Digit3', ctrl: true, alt: true })), 'focus-3', 'Ctrl+Alt+3 focuses window 3');
+  eq(matchPanelKey(ev('i', { code: 'KeyI', alt: true })), { do: 'inspector' }, 'Alt+I toggles the inspector');
+  eq(matchPanelKey(ev('j', { code: 'KeyJ', ctrl: true })), { do: 'bottom' }, 'Ctrl+J toggles the bottom panel');
+  eq(matchPanelKey(ev('4', { code: 'Digit4', alt: true })), { do: 'rail', n: 4 }, 'Alt+4 is rail slot 4');
+  for (const k of hk.get('panels.bottom-tabs').keys) { const c = HK.parseCombo(k); ok(matchPanelKey(ev(c.key, { code: 'Key' + c.key, alt: true, shift: true })).do === 'bottom-tab', 'bottom tab key ' + k); }
+  // the keys of the board
+  for (const [id, key] of [['calc.cpm', 'F9'], ['calc.level', 'Ctrl+F9'], ['calc.peaks', 'Ctrl+F8'], ['calc.cost', 'F8'], ['file.save', 'Ctrl+S'], ['view.palette', 'Ctrl+K'], ['find.go-to', 'Ctrl+G'], ['edit.link', 'Ctrl+L'], ['edit.assign', 'Ctrl+R'], ['edit.delay', 'Ctrl+Alt+D'], ['help.help', 'F1']]) eq(hk.keyOf(id), key, 'default key ' + id);
+  eq(hk.get('gantt.level').keys.length, 9, 'Alt+1..9 are nine keys');
+  eq(hk.keyOf('history.undo'), 'Ctrl+Z', 'undo');
+  // feature descriptors: their hotkeys are in the registry; a combo another owner has makes the descriptor a hint
+  const withKey = feats.filter(f => f.hotkey);
+  ok(withKey.length >= 10, 'descriptors with a hotkey: ' + withKey.length);
+  for (const f of withKey) ok(hk.get('feature:' + f.id), 'registry has feature:' + f.id);
+  const f19 = hk.get('feature:F19'); ok(f19.shadowedBy === 'calc.cpm' && typeof f19.run !== 'function', 'F19 declares F9: the command owns it, the descriptor is a hint');
+  const f05 = hk.get('feature:F05'); ok(!f05.shadowedBy && typeof f05.run === 'function', 'F05 Ctrl+O opens Storage (nobody else has Ctrl+O)');
+  ok(hk.get('feature:U01').shadowedBy === 'shell.project-window', 'U01 F2 belongs to the shell');
+  // conflicts the app really has today
+  const cons = hk.conflicts();
+  ok(cons.some(c => c.combo === 'Alt+1' && c.ids.includes('panels.rail') && c.ids.includes('gantt.level')), 'real conflict found: Alt+1..9 is the rail slot and the Gantt level key');
+  ok(cons.some(c => c.combo === 'F2' && c.ids.includes('shell.project-window') && c.ids.includes('gantt.edit-bar')), 'real conflict found: F2 opens the Project Window and edits a focused bar');
+  ok(!cons.some(c => c.combo === 'F9'), 'F9 is no conflict: the descriptor of F19 is shadowed, not a second owner');
+  ok(!cons.some(c => c.ids.includes('shell.snap') && c.ids.includes('view.back')), 'window snap (inside a frame) and Back (main view) do not collide');
+  // dispatch
+  const m = hk.match(ev('F9', { code: 'F9' })); eq(m && m.id, 'calc.cpm', 'F9 dispatches Calculate CPM');
+  eq(hk.match(ev('F2', { code: 'F2' })), null, 'F2 is handled by the shell: the kit does not run it');
+  eq(hk.match(ev('o', { code: 'KeyO', ctrl: true })).id, 'feature:F05', 'Ctrl+O dispatches the Storage window');
+  ok(hk.match(ev('l', { code: 'KeyL', ctrl: true })).id === 'edit.link', 'Ctrl+L links');
+  // a command's state
+  const api = (o = {}) => ({ role: () => o.role || 'planner', selection: () => o.sel || [] });
+  const ctx = (o) => ({ api: api(o), app: { state: { tab: 'gantt' }, projActive: () => null, _undo: null } });
+  const byId = (id) => CMD.COMMANDS.find(c => c.id === id);
+  eq(CMD.commandState(byId('edit.link'), ctx({ sel: ['A1'] })), { disabled: true, reason: 'ws.cmd.r_select_two' }, 'link needs two rows');
+  eq(CMD.commandState(byId('edit.link'), ctx({ sel: ['A1', 'A2'] })).disabled, false, 'two rows: link is available');
+  eq(CMD.commandState(byId('edit.delete'), ctx({ sel: ['A1'], role: 'viewer' })).reason, 'ws.cmd.r_viewer', 'a viewer cannot delete: the reason is the role');
+  eq(CMD.commandState(byId('file.save'), ctx()).reason, 'ws.cmd.r_no_saved', 'save needs a saved project');
+  eq(CMD.commandState(byId('edit.undo'), ctx()).reason, 'ws.cmd.r_no_undo', 'undo needs an undo step');
+  ok(CMD.commandState(byId('na.cut'), ctx()).na, 'a not-available command says so');
+  eq(CMD.commandState(byId('calc.cpm'), ctx({ role: 'viewer' })).disabled, false, 'a viewer may calculate');
+}
+
+// ---------- the Spider 17.6 table ----------
+{
+  const feats = (await loadFeatures()).map(f => f.d);
+  const hk = HK.createHotkeys(mem()); HD.defineAllKeys(hk, feats);
+  const rows = SK.spiderRows(hk);
+  eq(rows.length, 52, 'the board lists 52 rows');
+  eq(rows.map(r => r.n), [...Array(52).keys()].map(i => i + 1), 'in Spider 17.6 order');
+  const c = SK.rowCounts(rows); eq(c.built + c.alt + c.na, 52, 'every row has a status');
+  ok(c.built >= 30 && c.na >= 8, 'counts: built ' + c.built + ', alt ' + c.alt + ', na ' + c.na);
+  const row = (n) => rows.find(r => r.n === n);
+  eq([row(19).status, row(19).mine], ['built', 'F9'], 'F9 CPM is built');
+  eq(row(21).status, 'built', 'Ctrl+F9 is built'); eq(row(17).status, 'built', 'Ctrl+F8 is built'); eq(row(15).status, 'built', 'F8 is built');
+  eq(row(2).status, 'built', 'Ctrl+S is built'); eq(row(10).status, 'built', 'Ctrl+Z is built'); eq(row(36).status, 'built', 'Alt+1...9 is built');
+  eq(row(7).status, 'alt', 'F5 is reloaded by the browser: the alternative Alt+Shift+Enter is bound'); eq(row(7).mine, 'Alt+Shift+Enter', 'the alternative is named');
+  eq(row(22).status, 'alt', 'Ctrl+W closes the tab: the alternative is bound');
+  eq(row(20).status, 'na', 'cut is not available'); ok(row(20).reason.startsWith('ws.cmd.na_'), 'with its reason key');
+  eq(row(50).status, 'built', 'Shift+wheel is the browser own scroll'); ok(row(50).native, 'marked native');
+  eq(row(52).status, 'na', 'a double-click on a column border is not built');
+  for (const r of rows.filter(x => x.status === 'na' && x.n !== 49)) ok(/^ws\.(cmd|hk)\.(na_|r_)/.test(r.reason), 'row ' + r.n + ' names a real reason key: ' + r.reason);
+  ok(row(49).status === 'na', 'language keys: not built until the user assigns one');
+  hk.assign('calc.cpm', 'Ctrl+Alt+P'); eq(SK.spiderRows(hk).find(r => r.n === 19).status, 'alt', 'a remap away from Spider turns the row to alt'); ok(SK.spiderRows(hk).find(r => r.n === 19).changed, 'and marks it changed');
+  hk.unbind('calc.cpm'); eq(SK.spiderRows(hk).find(r => r.n === 19).status, 'na', 'an unbound key is not available, reason: unbound');
+  hk.reset('calc.cpm');
+  eq(SK.spiderRows(hk, { platform: 'mac' }).find(r => r.n === 19).mine, 'Fn+F9', 'macOS text');
+  eq(SK.searchRows(rows, 'peak', (k) => k.replace('ws.hk.s_', '')).map(r => r.n), [17], 'search by action word');
+  ok(SK.searchRows(rows, 'F9').some(r => r.n === 19), 'search by key');
+  eq(SK.searchRows(rows, 'na').every(r => r.status === 'na' || /na/.test(r.spider + r.mine + r.actionKey)), true, 'search by status word');
+  eq(SK.searchRows(rows, '').length, 52, 'empty search keeps all');
+  eq(SK.PLATFORM_ROWS.length, 10, 'ten browser-reserved Spider keys');
+  for (const p of SK.PLATFORM_ROWS) ok(p.ref.startsWith('na.') || p.ref.startsWith('feature:') || hk.get(p.ref), 'platform row ' + p.spider + ' points at a real def');
+}
+
+// ---------- palette ----------
+{
+  const feats = (await loadFeatures()).map(f => f.d);
+  const hk = HK.createHotkeys(mem()); HD.defineAllKeys(hk, feats);
+  const ran = []; const api = (role = 'planner', sel = []) => ({ role: () => role, selection: () => sel, goTab: t => ran.push('tab:' + t), open: id => ran.push('open:' + id), select: ids => ran.push('sel:' + ids.join()), toast: () => {} });
+  const dict = (k) => ({ 'ws.cmd.calc_level': 'Level - AIRL' }[k] || k.replace(/^ws\.cmd\./, '').replace(/_/g, ' '));
+  const mk = (role, sel) => ({ t: dict, role, commands: CMD.COMMANDS, features: feats, hotkeys: hk, project: proj, tabs: [{ key: 'gantt', label: 'Gantt' }, { key: 'data', label: 'Data' }], state: { api: api(role, sel), app: { state: { tab: 'gantt' }, projActive: () => null, _undo: null } } });
+  const items = PAL.buildPaletteItems(mk('planner', []));
+  ok(items.length > 87 + 50, 'commands + windows + views + activities: ' + items.length);
+  const kinds = new Set(items.map(i => i.kind)); eq([...kinds].sort(), ['activity', 'command', 'feature', 'view'], 'four kinds');
+  const r1 = PAL.searchPalette(items, 'calc cpm');
+  ok(r1.rows[0].item.id === 'cmd:calc.cpm' && r1.rows[0].item.key === 'F9', 'calc cpm finds Calculate CPM with its key F9');
+  const r2 = PAL.searchPalette(items, 'F9'); ok(r2.rows.some(r => r.item.id === 'cmd:calc.cpm'), 'searching by key text finds the command');
+  const r3 = PAL.searchPalette(items, 'A14'); eq(r3.rows[0].item.id, 'act:A14', 'an activity id ranks first');
+  ok(PAL.searchPalette(items, 'steel').rows.some(r => r.item.id === 'act:A14'), 'activities are found by name');
+  ok(PAL.searchPalette(items, 'excavat').rows.some(r => r.item.kind === 'activity'), 'and by partial name');
+  ok(PAL.searchPalette(items, 'calendars').rows.some(r => r.item.id === 'win:F03'), 'windows are found by name (F03 Calendars)');
+  ok(PAL.searchPalette(items, 'holiday').rows.some(r => r.item.id === 'win:F03'), 'and by registry keyword');
+  ok(PAL.searchPalette(items, '>save').rows.every(r => r.item.kind === 'command'), '> restricts to commands');
+  ok(PAL.searchPalette(items, '@A1').rows.every(r => r.item.kind === 'activity'), '@ restricts to activities');
+  ok(PAL.searchPalette(items, ':calendar').rows.every(r => r.item.kind === 'feature'), ': restricts to windows');
+  const e0 = PAL.searchPalette(items, ''); ok(e0.rows.length > 5 && e0.rows.every(r => r.item.kind !== 'activity'), 'empty query lists commands and windows, not 30 activities');
+  eq(PAL.searchPalette(items, '', { recent: ['win:F03'] }).rows[0].item.id, 'win:F03', 'recent first');
+  ok(e0.total === items.filter(i => i.kind === 'command' || i.kind === 'feature').length, 'the total counts commands and windows');
+  // disabled rows stay visible and say why
+  const v = PAL.buildPaletteItems(mk('viewer', ['A1']));
+  const lv = v.find(i => i.id === 'cmd:calc.level'); ok(lv.disabled && lv.reason === 'r viewer', 'a viewer sees Level greyed with the reason (' + lv.reason + ')');
+  const vr = PAL.searchPalette(v, 'level'); ok(vr.rows.some(r => r.item.id === 'cmd:calc.level' && r.item.disabled), 'the greyed row stays in the result');
+  eq(PAL.activate(vr.rows.find(r => r.item.id === 'cmd:calc.level')), { ran: false, reason: 'r viewer' }, 'Enter on a disabled row does nothing');
+  const cut = items.find(i => i.id === 'cmd:na.cut'); ok(cut.disabled && cut.na && cut.reason.length > 3, 'a not-available command shows its reason: ' + cut.reason);
+  const gated = items.filter(i => i.kind === 'feature' && i.disabled); ok(gated.every(g => g.reason), 'a gated window says why');
+  // Enter runs
+  const nothing = PAL.buildPaletteItems(mk('planner', [])).find(i => i.id === 'cmd:edit.link'); ok(nothing.disabled && nothing.reason === 'r select two', 'link with no selection: greyed, reason');
+  const w = PAL.searchPalette(items, 'calendars').rows.find(r => r.item.id === 'win:F03'); eq(PAL.activate(w), { ran: true }, 'Enter on a window runs'); ok(ran.includes('open:F03'), 'and opens F03');
+  const a = PAL.searchPalette(items, 'A14').rows[0]; PAL.activate(a); ok(ran.includes('sel:A14') && ran.includes('tab:gantt'), 'an activity selects and goes to the Gantt');
+  eq(PAL.pushRecentId(['a', 'b', 'c'], 'c', 2), ['c', 'a'], 'recent is capped and deduplicated');
+  ok(PAL.searchPalette(items, 'zzzzqqq').rows.length === 0, 'nothing matches nonsense');
+}
+
+// ---------- go to, find, breadcrumb, history ----------
+{
+  const p0 = E.buildConstruction(), c0 = E.solveCPM(p0);
+  const g = NV.gotoMatches(p0, c0, 'A14'); eq(g[0].id, 'A14', 'Go to A14: the id is first');
+  ok(g[0].name === 'Steel frame A' && g[0].wbs === 'Superstructure' && g[0].dur === 10 && g[0].S === c0.S.A14 && g[0].crit === c0.critical.has('A14') && g[0].tf === c0.TF.A14, 'the preview carries name, WBS, duration, dates, float and criticality');
+  ok(g.length >= 1 && g.every(x => x.id.toLowerCase().startsWith('a14') || x.name.toLowerCase().includes('a14')), 'A14 matches only A14');
+  ok(NV.gotoMatches(p0, c0, 'piling').every(x => /piling/i.test(x.name)), 'by name');
+  ok(NV.gotoMatches(p0, c0, 'superstructure').length > 0, 'by WBS');
+  ok(NV.gotoMatches(p0, c0, 'PIL').some(x => x.res.includes('PIL')), 'by resource');
+  eq(NV.gotoMatches(p0, c0, '', { recent: ['A7', 'A28'] }).slice(0, 2).map(x => x.id), ['A7', 'A28'], 'empty query: Recent A7 A28 first');
+  eq(NV.gotoMatches(p0, c0, 'zzz').length, 0, 'nothing');
+  const f = NV.findMatches(p0, 'steel'); ok(f.length >= 2 && f.includes('A14') && f.includes('A15'), 'find "steel": ' + f.join());
+  eq(NV.findMatches(p0, 'a14', { mode: 'ids' }), ['A14'], 'ids only');
+  ok(NV.findMatches(p0, 'PIL', { mode: 'res' }).length >= 2, 'resources only');
+  eq(NV.findMatches(p0, ''), [], 'empty query finds nothing');
+  eq([NV.findStep(-1, 7, 1), NV.findStep(0, 7, 1), NV.findStep(6, 7, 1), NV.findStep(0, 7, -1), NV.findStep(-1, 7, -1)], [0, 1, 0, 6, 6], 'next, wrap, previous, wrap, previous from none = last');
+  eq(NV.findLabel(2, 7), '3 / 7', 'the board label 3 of 7'); eq(NV.findLabel(-1, 0), '0', 'no match');
+  const ph = NV.phasesOf(p0, c0.critical); eq(ph.length, 6, 'six phases'); eq(ph[2].name, 'Superstructure', 'in order');
+  ok(ph[2].count === p0.activities.filter(a => a.wbs === 'Superstructure').length && ph[2].crit <= ph[2].count, 'counts per phase');
+  eq(NV.siblingsOf(p0, 'A14').map(a => a.id), p0.activities.filter(a => a.wbs === 'Superstructure').map(a => a.id), 'activities of the same phase');
+  const h = NV.createNavHistory(5);
+  ok(h.push({ kind: 'tab', tab: 'gantt', label: 'Gantt' }, 0) && h.push({ kind: 'act', tab: 'gantt', id: 'A7', label: 'A7' }, 60000) && h.push({ kind: 'act', tab: 'gantt', id: 'A14', label: 'A14' }, 120000), 'three entries');
+  ok(!h.push({ kind: 'act', tab: 'gantt', id: 'A14', label: 'A14' }, 130000), 'the same place again is not a new step');
+  eq([h.canBack(), h.canForward()], [true, false], 'at the end: back yes, forward no');
+  eq(h.back().id, 'A7', 'back goes to A7'); eq(h.forward().id, 'A14', 'forward returns');
+  h.back(); h.push({ kind: 'act', tab: 'gantt', id: 'A20', label: 'A20' }, 200000);
+  eq([h.canForward(), h.size()], [false, 3], 'a new step after going back drops the forward branch');
+  const l = h.list(300000); eq(l[0].id, 'A20', 'the list is newest first'); ok(l[0].now && l[0].ago === 2 && l[2].ago === 5, 'with minutes ago and a now marker');
+  for (let k = 0; k < 10; k++) h.push({ kind: 'act', tab: 'data', id: 'X' + k, label: 'X' + k }, 400000 + k);
+  eq(h.size(), 5, 'capped at max'); eq(h.go(0).id, 'X5', 'go to a step by index'); eq(h.go(99), null, 'out of range is null');
+  eq(NV.createNavHistory().back(), null, 'back on an empty history');
 }
 
 console.log('ws-w3: ' + n + ' checks');

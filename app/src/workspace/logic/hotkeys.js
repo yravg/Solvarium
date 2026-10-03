@@ -8,7 +8,7 @@
 //     list() / get(id) / keyOf(id) / keysOf(id)    resolved: the effective keys (the remap, else the default), `changed`, `bound`
 //     assign(id, combo, { replace }) -> { ok, error?, conflict?, reserved? }   refuses a bare letter, a browser-reserved key and (unless `replace`) a taken one
 //     unbind(id) / reset(id) / resetAll()          unbound = a remap to nothing
-//     conflicts() -> [{ combo, ids }]              two bound defs on one combo in overlapping scopes (global overlaps every scope)
+//     conflicts() -> [{ combo, ids }]              two bound defs on one combo in overlapping scopes (global overlaps every scope; main overlaps gantt and data); a def with `shadowedBy` is a hint only
 //     match(e, { scope }) -> def | null            the def with a `run` that the event means
 //     exportJson() / importJson(text) -> { ok, applied, skipped }      one setup, shareable
 //   getHotkeys() -> the app's registry (localStorage); `owner` says who handles the key: 'hk' (the kit's dispatcher runs `run`), 'shell', 'panels', 'gantt',
@@ -112,7 +112,9 @@ export function createHotkeys(storage) {
     const keys = has ? (remap[d.id] ? [normCombo(remap[d.id])] : []) : defaults;
     return { scope: 'global', group: 'other', owner: 'hk', ...d, defaults, keys, changed: has, bound: keys.length > 0, remappable: canRemap(d) };
   };
-  const overlap = (a, b) => a.scope === 'global' || b.scope === 'global' || a.scope === b.scope;
+  // scopes: 'global' (everywhere), 'main' (the main view, outside a window frame) with 'gantt' and 'data' inside it, 'frame' (inside a focused window)
+const PARENT = { gantt: 'main', data: 'main' };
+const overlap = (a, b) => a.scope === 'global' || b.scope === 'global' || a.scope === b.scope || PARENT[a.scope] === b.scope || PARENT[b.scope] === a.scope;
 
   const reg = {
     define(def) {
@@ -126,7 +128,7 @@ export function createHotkeys(storage) {
     keyOf: (id) => reg.keysOf(id)[0] || '',
     conflicts() {
       const by = new Map();
-      for (const d of reg.list()) for (const k of d.keys) { if (!by.has(k)) by.set(k, []); by.get(k).push(d); }
+      for (const d of reg.list()) { if (d.shadowedBy) continue; for (const k of d.keys) { if (!by.has(k)) by.set(k, []); by.get(k).push(d); } }
       const out = [];
       for (const [combo, ds] of by) {
         const hit = ds.filter((d, i) => ds.some((o, j) => j !== i && overlap(d, o)));
@@ -144,7 +146,7 @@ export function createHotkeys(storage) {
       if (!p.ctrl && !p.alt && !/^F\d/.test(p.key) && !['Insert', 'Delete', 'Esc', 'Home', 'End', 'PgUp', 'PgDn'].includes(p.key)) return { ok: false, error: 'bare' };
       if (BROWSER_RESERVED.includes(c)) return { ok: false, error: 'reserved', reserved: true };
       const me = resolve(d);
-      const clash = reg.list().find(x => x.id !== id && x.bound && x.keys.includes(c) && overlap(me, x));
+      const clash = reg.list().find(x => x.id !== id && x.bound && !x.shadowedBy && x.keys.includes(c) && overlap(me, x));
       if (clash && !o.replace) return { ok: false, error: 'conflict', conflict: { id: clash.id, label: clash.label } };
       if (clash) { if (!clash.remappable) return { ok: false, error: 'fixed-conflict', conflict: { id: clash.id, label: clash.label } }; remap[clash.id] = ''; }
       remap[id] = c; save();
@@ -158,7 +160,7 @@ export function createHotkeys(storage) {
       const c = eventCombo(e);
       if (!c) return null;
       for (const d of reg.list()) {
-        if (typeof d.run !== 'function' || !d.keys.includes(c)) continue;
+        if (typeof d.run !== 'function' || d.shadowedBy || !d.keys.includes(c)) continue;
         if (o.scope && d.scope !== 'global' && d.scope !== o.scope) continue;
         return d;
       }
