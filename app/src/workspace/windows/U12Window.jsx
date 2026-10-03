@@ -1,0 +1,152 @@
+// U12 Discoverability: the shortcut overlay (? / a tab here), the tooltip with its shortcut, helpful empty states, F1 help, what is new,
+// the role-aware first-steps checklist, and the switches (tips, shortcuts in tooltips, reduce hints). Everything can be turned off.
+import React, { useMemo, useReducer, useState } from 'react';
+import { tr } from '../../i18n/index.js';
+import { buildCommands, overlayColumns, AREAS } from '../logic/commands.js';
+import * as K from '../logic/keys.js';
+import { getQuick } from '../logic/quick.js';
+import { probeEmpty, EMPTY_KINDS, checklistState, readFlags, TIPS } from '../logic/discover.js';
+import { readOnboarding } from '../../onboarding/checklist.js';
+import { parseChangelog } from '../../help/releases.js';
+import { openHelp } from '../../help/open.js';
+import changelog from '../../../../CHANGELOG.md?raw';
+import EmptyState from '../EmptyState.jsx';
+import { injectCss } from './injectCss.js';
+import css from './w3win.css?inline';
+
+injectCss('w3win', css);
+const platform = K.detectPlatform();
+
+export default function U12Window({ api, props }) {
+  const app = api.app, prefs = api.prefs('U12'), km = K.getKeymap();
+  const [tab, setTab] = useState((props && props.tab) || 'keys');
+  const [, bump] = useReducer(n => n + 1, 0);
+  const set = (k, v) => { prefs.set(k, v); app.setState(s => ({ wsRev: (s.wsRev || 0) + 1 })); bump(); };
+  const cmds = useMemo(() => buildCommands({ app, features: app.wsFeatures(), views: [], role: api.role() }), [km.version()]);
+  const tabs = [['keys', 'ws.dc.tab_keys'], ['empty', 'ws.dc.tab_empty'], ['settings', 'ws.dc.tab_settings'], ['new', 'ws.dc.tab_new'], ['start', 'ws.dc.tab_start']];
+  return (
+    <div className="w3" data-testid="u12">
+      <div className="w3-tabs" role="tablist">
+        {tabs.map(([k, l]) => <button type="button" key={k} role="tab" className="w3-tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'u12-tab-' + k} onClick={() => setTab(k)}>{tr(l)}</button>)}
+      </div>
+      <div className="w3-body">
+        {tab === 'keys' ? <Keys cmds={cmds} km={km} app={app} /> : null}
+        {tab === 'empty' ? <Empty app={app} /> : null}
+        {tab === 'settings' ? <Settings prefs={prefs} set={set} /> : null}
+        {tab === 'new' ? <WhatsNew /> : null}
+        {tab === 'start' ? <Start app={app} api={api} cmds={cmds} prefs={prefs} set={set} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function Keys({ cmds, km, app }) {
+  const cols = overlayColumns(cmds, km, platform);
+  const level = cmds.find(c => c.id === 'level');
+  return (
+    <>
+      <div className="w3-bar">
+        <span className="note">{tr('ws.dc.keys_note', { key: K.formatCombo('?', platform) })}</span>
+        <span className="sp" />
+        <button type="button" className="btn sm" data-testid="u12-open-overlay" onClick={() => getQuick().open('overlay')}>{tr('ws.dc.keys_open')}</button>
+        <button type="button" className="btn sm" data-testid="u12-open-sheet" onClick={() => app.wsOpen('F28')}>{tr('ws.dc.overlay_sheet')}</button>
+      </div>
+      <div className="grid g2" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} data-testid="u12-cols">
+        {AREAS.map(a => (
+          <div key={a}><h4 style={{ marginTop: 0 }}>{tr('ws.dc.area_' + a)}</h4>
+            {cols[a].slice(0, 14).map(r => <div key={r.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', padding: '2px 0' }}><span>{r.label}</span><span>{r.keys.map(k => <kbd key={k}>{k}</kbd>)}</span></div>)}
+          </div>
+        ))}
+      </div>
+      <h4>{tr('ws.dc.tip_example')}</h4>
+      <div className="card" style={{ display: 'inline-block' }} data-testid="u12-tooltip-example">
+        <b>{level ? level.label : ''}</b><div className="note">{tr('ws.dc.tip_example_body')}</div>
+        {level ? level.keys.map(k => <kbd key={k}>{K.formatCombo(k, platform)}</kbd>) : null}
+      </div>
+    </>
+  );
+}
+
+function Empty({ app }) {
+  const probe = probeEmpty(app.project, { baseline: app.changeBaseline });
+  return (
+    <>
+      <p className="note">{tr('ws.dc.es_note')}</p>
+      <div className="grid g3" data-testid="u12-empty">
+        {EMPTY_KINDS.map(k => (
+          <div key={k} data-testid={'u12-es-' + k} data-active={probe[k] ? '1' : '0'}>
+            <div style={{ marginBottom: 6 }}><span className={'pill' + (probe[k] ? '' : ' off')}>{probe[k] ? tr('ws.dc.es_active') : tr('ws.dc.es_not_active')}</span></div>
+            <EmptyState kind={k} app={app} />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Settings({ prefs, set }) {
+  const sw = (k, def, label, hint) => (
+    <label className="row" style={{ marginBottom: 10, alignItems: 'flex-start' }}>
+      <input type="checkbox" checked={!!prefs.get(k, def)} onChange={e => set(k, e.target.checked)} data-testid={'u12-' + k} />
+      <span><b>{tr(label)}</b><br /><span className="note">{tr(hint)}</span></span>
+    </label>
+  );
+  const dismissed = prefs.get('tipsDismissed', []);
+  return (
+    <div className="card" style={{ maxWidth: 620 }}>
+      {sw('tips', true, 'ws.dc.set_tips', 'ws.dc.set_tips_h')}
+      {sw('tooltips', true, 'ws.dc.set_tooltips', 'ws.dc.set_tooltips_h')}
+      {sw('reduce', false, 'ws.dc.set_reduce', 'ws.dc.set_reduce_h')}
+      <div className="row">
+        <span className="note" data-testid="u12-dismissed">{tr('ws.dc.tips_seen', { n: dismissed.length, m: TIPS.length })}</span>
+        <button type="button" className="btn sm" data-testid="u12-tips-reset" disabled={!dismissed.length} onClick={() => set('tipsDismissed', [])}>{tr('ws.dc.tips_reset')}</button>
+      </div>
+    </div>
+  );
+}
+
+function WhatsNew() {
+  const rel = useMemo(() => parseChangelog(changelog).slice(0, 6), []);
+  return (
+    <table data-testid="u12-new"><tbody>
+      {rel.map(r => (
+        <tr key={r.version}><td><b>{r.version}</b></td><td className="note">{r.date || tr('ws.dc.new_undated')}</td>
+          <td>{(r.sections[0] && r.sections[0].title) || r.intro || ''}</td>
+          <td><button type="button" className="btn sm" data-testid={'u12-new-open-' + r.version} onClick={() => openHelp('notes')}>{tr('ws.dc.new_open')}</button></td></tr>
+      ))}
+    </tbody></table>
+  );
+}
+
+const STEP_CMD = { import: 'open-file', level: 'level', optimize: 'optimize', version: 'save-version' };
+function Start({ app, api, cmds, prefs, set }) {
+  const role = api.role();
+  const st = checklistState(role, readFlags(), readOnboarding(app.wsUser ? app.wsUser() : undefined).done || {});
+  const on = prefs.get('checklist', true) !== false;
+  const doIt = (id) => {
+    if (id === 'palette') getQuick().open('palette');
+    else if (id === 'hotkeys') getQuick().open('overlay');
+    else if (id === 'preset') app.wsOpen('U09');
+    else { const c = cmds.find(x => x.id === STEP_CMD[id]); if (c && c.run) c.run(app); }
+  };
+  return (
+    <>
+      <div className="w3-bar">
+        <b data-testid="u12-progress">{tr('ws.dc.start_progress', { n: st.done, m: st.total })}</b>
+        <span className="pill">{tr('ws.dc.start_role', { role: tr('ws.pal.role_' + role) })}</span>
+        <span className="sp" />
+        <label className="row"><input type="checkbox" checked={on} onChange={e => set('checklist', e.target.checked)} data-testid="u12-checklist" /><span>{tr('ws.dc.start_show')}</span></label>
+      </div>
+      <div className="card" style={{ maxWidth: 620, opacity: on ? 1 : 0.5 }}>
+        <table data-testid="u12-checklist-items"><tbody>
+          {st.items.map(i => (
+            <tr key={i.id} data-testid={'u12-step-' + i.id} data-done={i.done ? '1' : '0'}>
+              <td style={{ width: 24 }}>{i.done ? '✓' : '○'}</td><td>{tr('ws.dc.step_' + i.id)}</td>
+              <td style={{ textAlign: 'right' }}>{i.done ? null : <button type="button" className="btn sm" data-testid={'u12-do-' + i.id} onClick={() => doIt(i.id)}>{tr('ws.dc.step_do')}</button>}</td>
+            </tr>
+          ))}
+        </tbody></table>
+      </div>
+    </>
+  );
+}
