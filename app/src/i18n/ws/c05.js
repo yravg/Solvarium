@@ -104,6 +104,7 @@ const P = {
   'ws.f11.alloc_title': ['Allocation', 'Alokasi'],
   'ws.f11.alloc_each': ['each unit', 'tiap unit'],
   'ws.f11.alloc_set': ['whole set', 'seluruh set'],
+  'ws.f11.split': ['Split of the volume by productivity:', 'Pembagian volume menurut produktivitas:'],
   'ws.f11.alloc_at': ['At', 'Pada'],
   'ws.f11.calc_label_workload': ['Workload calculated for {act}', 'Beban kerja dihitung untuk {act}'],
   'ws.f11.calc_label_productivity': ['Productivity calculated for {act}', 'Produktivitas dihitung untuk {act}'],
