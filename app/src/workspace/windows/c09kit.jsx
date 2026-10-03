@@ -56,7 +56,7 @@ export function Lines({ series, w = 520, h = 160, xLabels, testid, yMax = 100 })
           {s.pts.map((p, i) => <circle key={i} cx={X(p[0])} cy={Y(p[1])} r="3.5" fill={s.color} data-testid={testid && testid + '-pt-' + s.name + '-' + i} />)}
         </g>
       ))}
-      {xLabels ? xLabels.map(([x, l]) => <text key={x + l} x={X(x)} y={h - 4} fontSize="9" fill="#8A8264" textAnchor="middle">{l}</text>) : null}
+      {xLabels ? xLabels.map(([x, l]) => <text key={x + l} x={X(x)} y={h - 4} fontSize="9" fill="#8A8264" textAnchor={x === xLabels[xLabels.length - 1][0] && xLabels.length > 1 ? "end" : x === xLabels[0][0] ? "start" : "middle"}>{l}</text>) : null}
     </svg>
   );
 }
