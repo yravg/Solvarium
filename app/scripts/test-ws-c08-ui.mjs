@@ -215,6 +215,67 @@ console.log('F34 Performance Input');
   await pg.close();
 }
 
+// ---------------------------------------------------------------- F36 Comparison
+console.log('F36 Comparison');
+{
+  const pg = await page();
+  await open(pg, 'F36');
+  // DEMO-RIV Update 1 stored, A4 lengthened and saved as Update 2 with Update 1 designated as the baseline
+  const mk = await app(pg, async () => {
+    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
+    await new Promise(r => setTimeout(r, 400)); // React flushes the open version's state
+    const api = window.__wsApi, pr = api.project();
+    api.commit({ ...pr, activities: pr.activities.map(x => (x.id === 'A4' ? { ...x, dur: x.dur + 4 } : x)), ext: { ...(pr.ext || {}), F23: { baseline: { code: 'DEMO-RIV', version: '1', storage: 'local' } } } }, 'A4 +4');
+    await a.projSaveVersion((a.projActive()).cutoff.id);
+    const cpmNow = a.E.solveCPM(a.project).makespanWd, cpm1 = a.E.solveCPM((await a.projApi.loadVersion(p.cutoffs[0].id)).project).makespanWd;
+    return { delta: cpmNow - cpm1 };
+  });
+  await pg.waitForSelector('[data-testid="f36-table"]', { timeout: 20000 });
+  ok(mk.delta > 0, 'A4 +4 wd lengthens the schedule (hand: A4 is on the critical path, +' + mk.delta + ' wd)');
+  ok((await text(pg, '[data-testid="f36-shift"]')).includes('+' + mk.delta + ' wd'), 'the comparison with the baseline shows the same finish shift as the two schedules');
+  ok((await text(pg, '[data-testid="f36-sides"]')).includes('DEMO-RIV Update 1') && (await text(pg, '[data-testid="f36-sides"]')).includes('Update 2'), 'sides: baseline Update 1 to the current Update 2');
+  ok((await pg.locator('[data-testid="f36-row-inputs"]').count()) >= 1 && (await text(pg, '[data-testid="f36-table"]')).includes('Original duration'), 'field-level difference: original duration of A4');
+  await shot(pg, 'F36-top');
+  await pg.click('[data-testid="f36-setup-btn"]'); await pg.click('[data-testid="f36-swap"]'); await pg.waitForTimeout(250);
+  ok((await text(pg, '[data-testid="f36-sides"]')).startsWith('Current'), 'swap direction reverses the sides');
+  await pg.click('[data-testid="f36-swap"]'); await pg.waitForTimeout(250);
+  await pg.click('[data-testid="f36-compared-dur"]'); await pg.waitForTimeout(250);
+  ok(!(await text(pg, '[data-testid="f36-table"]')).includes('Original duration'), 'a field switched off in Setup is no longer compared');
+  await pg.click('[data-testid="f36-compared-dur"]'); await pg.waitForTimeout(250);
+  ok(await pg.isVisible('[data-testid="f36-bar-A4"]'), 'the comparison Gantt draws A4 with its compared bar');
+  // previous version and other project
+  await pg.click('[data-testid="f36-kind-previous"]'); await pg.waitForTimeout(500);
+  ok((await text(pg, '[data-testid="f36-sides"]')).includes('Update 1'), 'with previous version = Update 1');
+  await pg.click('[data-testid="f36-kind-project"]'); await pg.waitForTimeout(300);
+  ok((await text(pg, '[data-testid="f36-reason"]')).includes('Pick the project'), 'other project asks for the project and version');
+  // activities only in the compared project: remove A5 here, then create it back
+  await pg.click('[data-testid="f36-kind-baseline"]');
+  await app(pg, () => { const a = window.__wsApi, p = a.project(); a.commit({ ...p, activities: p.activities.filter(x => x.id !== 'A5').map(x => ({ ...x, preds: x.preds.filter(q => q.id !== 'A5') })) }, 'Remove A5'); });
+  await pg.waitForTimeout(500);
+  ok((await text(pg, '[data-testid="f36-table"]')).includes('Deleted'), 'A5 removed here shows as Deleted');
+  await pg.click('[data-testid="f36-create-opt"]');
+  ok((await text(pg, '[data-testid="f36-create-n"]')).includes('A5'), 'the create option lists A5 (off by default, now on)');
+  const steps0 = await app(pg, () => window.__wsApp.histInfo().count);
+  await pg.click('[data-testid="f36-create-go"]'); await pg.waitForSelector('[data-testid="f36-ok"]');
+  const made = await app(pg, () => { const a = window.__wsApp.project.activities.find(x => x.id === 'A5'); return a && a.fromCompare && a.fromCompare.label; });
+  ok(made && made.includes('Update 1') && (await app(pg, () => window.__wsApp.histInfo().count)) === steps0 + 1, 'A5 is back, flagged from the compared project, in ONE undo step');
+  await app(pg, () => window.__wsApp.undo());
+  ok(!(await app(pg, () => window.__wsApp.project.activities.some(x => x.id === 'A5'))), 'undo removes the created activity');
+  // keep and delete the result per kind
+  await pg.click('[data-testid="f36-keep"]'); await pg.waitForSelector('[data-testid="f36-result-baseline"]');
+  ok(await app(pg, () => !!window.__wsApp.project.ext.F36.results.baseline), 'the result is kept per kind on the project');
+  await pg.click('[data-testid="f36-drop-baseline"]'); await pg.waitForTimeout(250);
+  ok(await app(pg, () => !window.__wsApp.project.ext.F36.results.baseline), 'deleting that kind removes only it');
+  // CPM against the levelled plan
+  ok(await pg.isVisible('[data-testid="f36-plan-cpm"]') && await pg.isVisible('[data-testid="f36-level"]'), 'plans card: CPM, with a Level button when no levelled plan exists');
+  await pg.click('[data-testid="f36-level"]'); await pg.waitForSelector('[data-testid="f36-plan-lev"]');
+  const lv = await app(pg, () => ({ c: window.__wsApp.baseline.makespan, l: window.__wsApp.leveled.makespan }));
+  ok((await text(pg, '[data-testid="f36-plan-lev"]')).includes((lv.l - lv.c >= 0 ? '+' : '') + (lv.l - lv.c) + ' d'), 'levelled finish against CPM: ' + (lv.l - lv.c) + ' d');
+  await shot(pg, 'F36');
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors');
 if (errors.length) fails++;
 await browser.close();
