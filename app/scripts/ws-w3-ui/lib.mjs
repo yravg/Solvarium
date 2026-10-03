@@ -23,7 +23,7 @@ export async function start() {
   await h.pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
   h.T = (id) => '[data-testid="' + id + '"]';
   h.app = (fn, arg) => h.pg.evaluate(fn, arg);
-  h.toGantt = async () => { await h.app(() => window.__wsApp.setState({ tab: 'gantt', menu: null })); await h.pg.waitForSelector(h.T('gantt-scroll')); };
+  h.toGantt = async () => { await h.app(() => window.__wsApp.setState({ tab: 'gantt', menu: null })); await h.pg.waitForSelector(h.T('gantt-scroll')); await h.pg.mouse.move(700, 600); };
   h.makespan = () => h.pg.evaluate(() => window.__wsApp.baseline.makespanWd);
   h.act = (id) => h.pg.evaluate((i) => window.__wsApp.project.activities.find(x => x.id === i) || null, id);
   h.undo = async () => { await h.app(() => window.__wsApp.undo()); await h.pg.waitForTimeout(90); };

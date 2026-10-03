@@ -9,7 +9,8 @@ import * as H from '../src/workspace/logic/history.js';
 import { createQuick } from '../src/workspace/logic/quick.js';
 import * as C from '../src/workspace/logic/commands.js';
 import { defineFeature } from '../src/workspace/registry.js';
-import ws from '../src/i18n/ws/index.js';
+import ws from '../src/i18n/ws/w3.js';
+import '../src/i18n/ws/w3reg.js'; // the w3 strings are a lazy table: register them like the app does
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
