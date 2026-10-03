@@ -1,7 +1,8 @@
 // F06 Float, drag and criticality columns: the review window. The numbers are the Spider float set (workspace/logic/floatReview.js);
 // the threshold, basis, unit and drag calendar are saved on the project (ext.F06) and the Gantt reads the threshold.
 import React from 'react';
-import { reviewModel, reviewSettings, consistency, fnltExample, dragSamples } from '../logic/floatReview.js';
+import { reviewModel, consistency, fnltExample, dragSamples } from '../logic/floatReview.js';
+import { effectiveReview } from '../logic/critThreshold.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf, isViewer } from './c03ui.jsx';
 
 const fmt = (v, unit) => {
@@ -23,7 +24,7 @@ const COLS = [
 export default function F06Window({ api }) {
   const t = api.t;
   const [project] = useAppRev(api);
-  const saved = reviewSettings(api.ext('F06'));
+  const saved = effectiveReview(project || api.project()); // threshold and basis: the one in force (F23 first, F06 fallback)
   const [sort, setSort] = React.useState({ key: null, dir: 1 });
   const [tab, setTab] = React.useState('rows');
   const [model, setModel] = React.useState(null);
@@ -31,6 +32,8 @@ export default function F06Window({ api }) {
   const save = (patch) => {
     if (isViewer(api)) return;
     api.setExt('F06', { ...saved, ...patch }, t('ws.f06.title'));
+    // the threshold is one value: a change here is written to the project properties record too, so the two dialogs never disagree
+    if (patch.thresholdH !== undefined || patch.basis !== undefined) api.setExt('F23', { ...(api.ext('F23') || {}), critical: { hours: patch.thresholdH ?? saved.thresholdH, basis: patch.basis ?? saved.basis } }, t('ws.f06.title'));
     // the Gantt columns follow the unit and the drag calendar chosen here
     if (api.app.gtSet) { if (patch.dragCal) api.app.gtSet('dragCal', patch.dragCal); if (patch.unit) api.app.gtSet('floatUnit', patch.unit); }
   };
