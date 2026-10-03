@@ -11,10 +11,13 @@ import { availabilityFn } from '../logic/periods.js';
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
 import { parseXER } from '../../io/xer.js';
 import { fmtDay } from '../../i18n/format.js';
+import { tableToXlsx, tableToCsv } from '../logic/tableExport.js';
+import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
 
 const DAY = 86400000;
-const COLS = '52px minmax(110px,1fr) 52px 56px 88px 66px 64px 84px 76px 64px 78px 78px';
+const COLW = { code: '52px', name: 'minmax(110px,1fr)', pool: '58px', type: '78px', flags: '52px', qty: '56px', cost: '88px', dur: '66px', workers: '64px', vol_rem: '84px', vol_act: '76px', days_act: '64px', start: '78px', finish: '78px' };
+const NUMCOL = new Set(['qty', 'cost', 'dur', 'workers', 'vol_rem', 'vol_act', 'days_act']);
 const TH = { whiteSpace: 'normal', lineHeight: 1.15, verticalAlign: 'bottom', padding: '6px 4px', fontSize: 9 };
 const FILTERS = ['all', 'labour', 'nonlabour', 'nouse', 'nopeak'];
 
@@ -24,6 +27,10 @@ export default function F17Window({ api, props }) {
   const [tab, setTab] = React.useState((props && props.tab) || 'resources');
   const [filter, setFilter] = React.useState('all');
   const [q, setQ] = React.useState('');
+  const prefs = React.useMemo(() => api.prefs('F17'), [api]);
+  const [pool, setPool] = React.useState('');
+  const [grouped, setGrouped] = React.useState(false);
+  const [colsPick, setColsPick] = React.useState(() => prefs.get('cols', null)), [colsOpen, setColsOpen] = React.useState(false);
   const [sel, setSel] = React.useState((props && props.id) || null);
   const [which, setWhich] = React.useState(null); // plan shown: null = the levelled plan when there is one
   const [msg, setMsg] = React.useState(null);
@@ -37,11 +44,42 @@ export default function F17Window({ api, props }) {
   const row = table.find(r => r.id === sel) || null;
   const cur = p.currency || '';
   const counts = { all: table.length, labour: table.filter(r => r.type === 'labour').length, nonlabour: table.filter(r => r.type !== 'labour').length, nouse: table.filter(r => !r.flags.use).length, nopeak: table.filter(r => !r.flags.peak).length };
-  const shown = table.filter(r => (filter === 'all' || (filter === 'labour' && r.type === 'labour') || (filter === 'nonlabour' && r.type !== 'labour') || (filter === 'nouse' && !r.flags.use) || (filter === 'nopeak' && !r.flags.peak))
-    && (!q || (r.id + ' ' + r.name + ' ' + r.pool).toLowerCase().includes(q.toLowerCase())));
+  const shown = MST.filterResourceTable(table, { filter, pool, q });
+  const cols = MST.visibleColumns(colsPick), COLS = cols.map(k => COLW[k]).join(' ');
+  const pools = MST.poolsOf(table), groups = grouped ? MST.groupByPool(shown) : null;
+  const pickCols = (list) => { setColsPick(list); prefs.set('cols', list); };
+  const toggleCol = (k) => pickCols(MST.visibleColumns(cols.includes(k) ? cols.filter(x => x !== k) : [...cols, k]));
+  const exportTable = (kind) => {
+    const tb = MST.tableForExport(shown, cols, (k) => t('ws.f17.col_' + k), df), stamp = t('ws.f17.title') + ' ' + (planKey === 'leveled' ? t('ws.f17.plan_lev') : t('ws.f17.plan_unlev'));
+    if (kind === 'xlsx') saveFile('resources.xlsx', tableToXlsx(tb, { stamp }), XLSX_MIME); else saveFile('resources.csv', tableToCsv(tb, { stamp }), 'text/csv');
+    setMsg({ tone: 'ok', text: t('ws.f17.exported', { n: shown.length, c: tb.cols.length }) });
+  };
   const tot = shown.reduce((a, r) => ({ qty: a.qty + r.qty, cost: a.cost + r.cost, dur: a.dur + r.durHours, vol: a.vol + r.volRemaining, act: a.act + r.volActual }), { qty: 0, cost: 0, dur: 0, vol: 0, act: 0 });
   const first = Math.min(...shown.map(r => r.start ?? Infinity)), last = Math.max(...shown.map(r => r.finish ?? -Infinity));
 
+  const cell = (k, r) => {
+    switch (k) {
+      case 'code': return <span key={k} style={{ ...S.td, fontFamily: mono, fontWeight: 700 }}>{r.id}</span>;
+      case 'name': return <span key={k} style={{ ...S.td, display: 'flex', gap: 6, alignItems: 'center' }}><span style={{ width: 9, height: 9, borderRadius: 2, background: r.color }} />{r.name}{r.pool && !cols.includes('pool') ? <Pill>{r.pool}</Pill> : null}</span>;
+      case 'pool': return <span key={k} style={{ ...S.td, fontFamily: mono }} data-testid={'f17-pool-' + r.id}>{r.pool || '—'}</span>;
+      case 'type': return <span key={k} style={S.td}>{r.type}</span>;
+      case 'flags': return (
+        <span key={k} style={{ ...S.td, fontFamily: mono, fontSize: 10, letterSpacing: '.1em' }} data-testid={'f17-flags-' + r.id}>
+          {[['S', 'use'], ['P', 'peak'], ['A', 'aggregate']].map(([c, f]) => <span key={f} title={t('ws.f17.flag_' + f)} style={{ textDecoration: r.flags[f] ? 'none' : 'line-through', opacity: r.flags[f] ? 1 : .45, marginRight: 3 }} data-flag={f + (r.flags[f] ? '1' : '0')}>{c}</span>)}
+        </span>);
+      case 'qty': return <span key={k} style={{ ...S.td, ...S.num }}>{n2(r.qty)}</span>;
+      case 'cost': return <span key={k} style={{ ...S.td, ...S.num }}>{n0(r.cost)}</span>;
+      case 'dur': return <span key={k} style={{ ...S.td, ...S.num }} data-testid={'f17-dur-' + r.id}>{n0(r.durHours)}</span>;
+      case 'workers': return <span key={k} style={{ ...S.td, ...S.num }} data-testid={'f17-workers-' + r.id}>{n0(r.workers)}</span>;
+      case 'vol_rem': return <span key={k} style={{ ...S.td, ...S.num }} data-testid={'f17-vol-' + r.id}>{n0(r.volRemaining)} h</span>;
+      case 'vol_act': return <span key={k} style={{ ...S.td, ...S.num }}>{n0(r.volActual)} h</span>;
+      case 'days_act': return <span key={k} style={{ ...S.td, ...S.num }}>{n0(r.durDaysActual)}</span>;
+      case 'start': return <span key={k} style={{ ...S.td, ...S.num }}>{df(r.start)}</span>;
+      default: return <span key={k} style={{ ...S.td, ...S.num }}>{df(r.finish)}</span>;
+    }
+  };
+  const totCell = (k, i) => (k === 'code' ? t('ws.f17.total') : k === 'qty' ? n2(tot.qty) : k === 'cost' ? cur + n0(tot.cost) : k === 'vol_rem' ? n0(tot.vol) + ' h' : k === 'vol_act' ? n0(tot.act) + ' h'
+    : k === 'start' ? (isFinite(first) ? df(first) : '—') : k === 'finish' ? (isFinite(last) ? df(last) : '—') : '');
   const subs = [
     { id: 'resources', label: t('ws.f17.sub_resources'), count: table.length }, { id: 'multi', label: t('ws.f17.sub_multi') + ' ↗' }, { id: 'skills', label: t('ws.f17.sub_skills') + ' ↗' },
     { id: 'centres', label: t('ws.f17.sub_centres'), count: MST.readCentres(p).length }, { id: 'periods', label: t('ws.f17.sub_periods') + ' ↗' }, { id: 'overtime', label: t('ws.f17.sub_overtime') + ' ↗' }, { id: 'production', label: t('ws.f17.sub_production') + ' ↗' },
@@ -73,43 +111,44 @@ export default function F17Window({ api, props }) {
         {plan ? <Seg value={planKey} onChange={setWhich} items={[{ id: 'unleveled', label: t('ws.f17.plan_unlev') }, { id: 'leveled', label: t('ws.f17.plan_lev'), disabled: !uL }]} /> : null}
       </div>
       <div style={{ ...S.bar, padding: '5px 14px' }}><Tabs items={subs} value={tab} onChange={goSub} testid="f17-sub" /></div>
-      {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : S.warn), margin: '8px 14px 0' }} data-testid="f17-msg">{msg.text}</div> : null}
+      {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : msg.tone === 'ok' ? S.good : S.warn), margin: '8px 14px 0' }} data-testid="f17-msg">{msg.text}</div> : null}
       {tab === 'resources' ? (
         <div style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }}>
           <div style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', gap: 6, padding: '8px 10px', alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid var(--line)' }}>
               {FILTERS.map(f => <button key={f} type="button" onClick={() => setFilter(f)} data-testid={'f17-filter-' + f} style={{ font: 'inherit', fontSize: 11.5, padding: '2px 10px', borderRadius: 12, border: '1px solid ' + (filter === f ? 'var(--accent)' : 'var(--line-2)'), background: filter === f ? 'var(--accent-soft)' : 'transparent', color: 'var(--text)', cursor: 'pointer' }}>{t('ws.f17.filter_' + f)} <b style={{ fontFamily: mono, fontSize: 10.5 }}>{counts[f]}</b></button>)}
               <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('ws.f17.search')} data-testid="f17-search" style={{ ...S.input, width: 150 }} />
+              <Sel value={pool} onChange={setPool} width={118} testid="f17-pool" title={t('ws.f17.pool_filter')} options={[{ value: '', label: t('ws.f17.pool_all') }, ...pools.map(x => ({ value: x.pool, label: (x.pool || t('ws.f17.pool_none')) + ' (' + x.n + ')' }))]} />
+              <label style={{ fontSize: 11.5, display: 'flex', gap: 4, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={grouped} onChange={e => setGrouped(e.target.checked)} data-testid="f17-group" />{t('ws.f17.group_pool')}</label>
               <span style={{ flex: 1 }} />
+              <span style={{ position: 'relative' }}>
+                <Btn onClick={() => setColsOpen(o => !o)} testid="f17-cols">{t('ws.f17.columns')} {cols.length}/{MST.TABLE_COLUMNS.length + MST.EXTRA_COLUMNS.length}</Btn>
+                {colsOpen ? <div style={{ position: 'absolute', right: 0, top: '100%', zIndex: 6, background: 'var(--card)', border: '1px solid var(--line-2)', borderRadius: 6, padding: 8, minWidth: 190, boxShadow: '0 4px 14px rgba(0,0,0,.12)' }} data-testid="f17-cols-menu">
+                  {[...MST.TABLE_COLUMNS.slice(0, 2), ...MST.EXTRA_COLUMNS, ...MST.TABLE_COLUMNS.slice(2)].map(k => <label key={k} style={{ display: 'flex', gap: 6, fontSize: 11.5, padding: '2px 0', opacity: k === 'code' || k === 'name' ? .6 : 1 }}><input type="checkbox" checked={cols.includes(k)} disabled={k === 'code' || k === 'name'} onChange={() => toggleCol(k)} data-testid={'f17-col-' + k} />{t('ws.f17.col_' + k)}</label>)}
+                  <button type="button" onClick={() => pickCols(null)} data-testid="f17-cols-reset" style={{ font: 'inherit', fontSize: 11, marginTop: 4, border: 'none', background: 'transparent', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>{t('ws.f17.cols_reset')}</button>
+                </div> : null}
+              </span>
+              <Btn onClick={() => exportTable('xlsx')} testid="f17-xlsx">Excel</Btn>
+              <Btn onClick={() => exportTable('csv')} testid="f17-csv">CSV</Btn>
               <AddResource t={t} p={p} onAdd={(v) => { const r = MST.addResource(api.project(), v); if (r.error) return setMsg({ tone: 'bad', text: t('ws.f17.err_' + r.error) }); saveProject(api, api.project(), r.project, t('ws.f17.add_label')); bump(); setSel(v.id); setMsg(null); }} />
             </div>
             <div style={{ overflow: 'auto', flex: 1 }} data-testid="f17-table">
               <div style={{ display: 'grid', gridTemplateColumns: COLS, position: 'sticky', top: 0, background: 'var(--card)', zIndex: 2, borderBottom: '1px solid var(--line)' }}>
-                {['code', 'name', 'flags', 'qty', 'cost', 'dur', 'workers', 'vol_rem', 'vol_act', 'days_act', 'start', 'finish'].map((k, i) => <span key={k} style={{ ...S.th, ...TH, textAlign: i >= 3 && i <= 9 ? 'right' : 'left' }} title={t('ws.f17.col_' + k + '_tip')}>{t('ws.f17.col_' + k)}</span>)}
+                {cols.map(k => <span key={k} style={{ ...S.th, ...TH, textAlign: NUMCOL.has(k) ? 'right' : 'left' }} title={t('ws.f17.col_' + k + '_tip')}>{t('ws.f17.col_' + k)}</span>)}
               </div>
-              {shown.map(r => (
-                <div key={r.id} onClick={() => setSel(r.id)} data-testid={'f17-row-' + r.id} data-sel={sel === r.id ? '1' : undefined} style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', borderTop: '1px solid var(--track)', cursor: 'pointer', background: sel === r.id ? 'var(--accent-soft)' : 'transparent' }}>
-                  <span style={{ ...S.td, fontFamily: mono, fontWeight: 700 }}>{r.id}</span>
-                  <span style={{ ...S.td, display: 'flex', gap: 6, alignItems: 'center' }}><span style={{ width: 9, height: 9, borderRadius: 2, background: r.color }} />{r.name}{r.pool ? <Pill>{r.pool}</Pill> : null}</span>
-                  <span style={{ ...S.td, fontFamily: mono, fontSize: 10, letterSpacing: '.1em' }} data-testid={'f17-flags-' + r.id}>
-                    {[['S', 'use'], ['P', 'peak'], ['A', 'aggregate']].map(([c, k]) => <span key={k} title={t('ws.f17.flag_' + k)} style={{ textDecoration: r.flags[k] ? 'none' : 'line-through', opacity: r.flags[k] ? 1 : .45, marginRight: 3 }} data-flag={k + (r.flags[k] ? '1' : '0')}>{c}</span>)}
-                  </span>
-                  <span style={{ ...S.td, ...S.num }}>{n2(r.qty)}</span>
-                  <span style={{ ...S.td, ...S.num }}>{n0(r.cost)}</span>
-                  <span style={{ ...S.td, ...S.num }} data-testid={'f17-dur-' + r.id}>{n0(r.durHours)}</span>
-                  <span style={{ ...S.td, ...S.num }} data-testid={'f17-workers-' + r.id}>{n0(r.workers)}</span>
-                  <span style={{ ...S.td, ...S.num }} data-testid={'f17-vol-' + r.id}>{n0(r.volRemaining)} h</span>
-                  <span style={{ ...S.td, ...S.num }}>{n0(r.volActual)} h</span>
-                  <span style={{ ...S.td, ...S.num }}>{n0(r.durDaysActual)}</span>
-                  <span style={{ ...S.td, ...S.num }}>{df(r.start)}</span>
-                  <span style={{ ...S.td, ...S.num }}>{df(r.finish)}</span>
-                </div>
+              {(groups || [{ pool: null, rows: shown }]).map(g => (
+                <React.Fragment key={g.pool == null ? 'all' : 'g:' + g.pool}>
+                  {g.pool == null ? null : <div style={{ display: 'flex', gap: 10, padding: '4px 8px', background: 'var(--track)', fontSize: 11, fontWeight: 700, borderTop: '1px solid var(--line)' }} data-testid={'f17-group-' + (g.pool || 'none')}>
+                    <span>{g.pool || t('ws.f17.pool_none')}</span><span style={{ fontWeight: 400, color: 'var(--muted)' }}>{g.rows.length}</span><span style={{ flex: 1 }} /><span style={{ fontFamily: mono }} data-testid={'f17-group-cost-' + (g.pool || 'none')}>{cur}{n0(g.cost)}</span></div>}
+                  {g.rows.map(r => (
+                    <div key={r.id} onClick={() => setSel(r.id)} data-testid={'f17-row-' + r.id} data-sel={sel === r.id ? '1' : undefined} style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', borderTop: '1px solid var(--track)', cursor: 'pointer', background: sel === r.id ? 'var(--accent-soft)' : 'transparent' }}>
+                      {cols.map(k => cell(k, r))}
+                    </div>
+                  ))}
+                </React.Fragment>
               ))}
               <div style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', borderTop: '2px solid var(--line-2)', fontWeight: 700 }} data-testid="f17-total">
-                <span style={S.td}>{t('ws.f17.total')}</span><span /><span />
-                <span style={{ ...S.td, ...S.num }}>{n2(tot.qty)}</span><span style={{ ...S.td, ...S.num }} data-testid="f17-total-cost">{cur}{n0(tot.cost)}</span><span /><span />
-                <span style={{ ...S.td, ...S.num }}>{n0(tot.vol)} h</span><span style={{ ...S.td, ...S.num }}>{n0(tot.act)} h</span><span />
-                <span style={{ ...S.td, ...S.num }}>{isFinite(first) ? df(first) : '—'}</span><span style={{ ...S.td, ...S.num }}>{isFinite(last) ? df(last) : '—'}</span>
+                {cols.map((k, i) => <span key={k} style={k === 'code' ? S.td : { ...S.td, ...(NUMCOL.has(k) || k === 'start' || k === 'finish' ? S.num : {}) }} data-testid={k === 'cost' ? 'f17-total-cost' : undefined}>{totCell(k, i)}</span>)}
               </div>
             </div>
             <div style={{ padding: '6px 10px', borderTop: '1px solid var(--line)', color: 'var(--muted)', fontSize: 11 }}>{t('ws.f17.legend')}</div>
