@@ -112,6 +112,14 @@ function miniProject() {
   const tr = FN.generateTranches({ startIso: '2024-07-15', count: 3, every: 'week', total: 100 }); eq(tr.map(t => t.date).join(), '2024-07-15,2024-07-22,2024-07-29', 'weekly tranches'); near(tr.reduce((s, t) => s + t.amount, 0), 100, 'tranches add to the total'); eq(FN.generateTranches({ startIso: '2024-01-31', count: 2, every: 'month', total: 10 }).length, 2, 'monthly');
 }
 
+{
+  const fs = FN.fundingSchedule({ tranches: [{ date: '2024-07-22', amount: 500 }], limit: { amount: 1000, period: 'month' } }, '2024-07-15', 100);
+  eq(fs.map(f => f.day + ':' + f.amount).join(), '0:1000,7:500,31:1000,62:1000,92:1000', 'tranche on 22-Jul, then 1,000 on the 15th of every month');
+  eq(FN.fundingSchedule({ limit: { amount: 5, period: 'week' } }, '2024-07-15', 20).map(f => f.day).join(), '0,7,14', 'weekly limit');
+  eq(FN.fundingSchedule(null, '2024-07-15').length, 0, 'no funding data');
+  eq(FN.fundingSchedule({ limit: { amount: 1, period: 'month' } }, '2024-01-31', 70).map(f => f.day).join(), '0,29,60', 'month end start day is clamped (31-Jan, 29-Feb, 31-Mar)');
+}
+
 // ============================================================ F73 payments
 {
   const { p, ctx } = mk(), cal = p.calendars.wd5;
