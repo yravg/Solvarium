@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import fs from 'node:fs';
 import { createStore, reviveProject, serializeProject } from '../src/projects/store.js';
+import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
 
@@ -134,6 +135,101 @@ async function versionKeeps(key, value) {
   const dc2 = dcmaCounts(p, cpm);
   eq([dc2.noPred, dc2.noSucc], [2, 1], 'F07: starts A E G minus the project start A = 2; ends D F minus the sink F = 1 (the DCMA exclusions)');
   eq(statusLine({ n: 30, linkBeam: 'A14', drivingOnly: true, counts: { noPred: 1, noSucc: 1 }, tableW: 420, ppd: 8, cursor: '12-Sep-24' }), '30 activities · Links: beam of A14, driving only · no predecessors 1 · no successors 1 · table 420 px · 8 px/day · cursor 12-Sep-24', 'F07: status line');
+}
+
+// ---------------------------------------------------------------------------------------------------------------- F22
+{
+  const wk7 = [1, 1, 1, 1, 1, 1, 1], wk5 = [1, 1, 1, 1, 1, 0, 0], H = 80;
+  const mk = (week, acts) => ({ key: 'x', name: 'x', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', week, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: acts });
+  const A = (id, dur, preds = [], extra = {}) => ({ id, name: 'Act ' + id, dur, preds, req: {}, cal: 'c', ...extra });
+  const L = (id, type = 'FS') => ({ id, type, lag: 0 });
+  // continuous calendar, A(3) -> B(5) -> C(2): B starts day 3, ends 8
+  const p7 = mk(wk7, [A('A', 3, [], { wbs: 'G1' }), A('B', 5, [L('A')], { wbs: 'G1' }), A('C', 2, [L('B')], { wbs: 'G2' })]);
+  const c7 = E.solveCPM(p7);
+  eq([c7.ES.B, c7.EF.B, c7.makespan], [3, 8, 10], 'F22: setup: B runs day 3 to 8, project 10 days');
+  const mv = planMove(p7, c7, 'B', 3);
+  ok(mv.ok && mv.day === 6 && mv.shiftWd === 3 && mv.label === 'Drag B', 'F22: dragging B 3 days right gives a NET at day 6 (+3 wd), the undo entry is "Drag B"');
+  eq(mv.edited.activities[1].cstr, { type: 'SNET', day: 6 }, 'F22: the NET is a SNET constraint on B');
+  ok(p7.activities[1].cstr === undefined, 'F22: the plan never mutates the project');
+  const c7b = E.solveCPM(mv.edited);
+  eq([c7b.ES.B, c7b.EF.B, c7b.ES.C, c7b.makespan], [6, 11, 11, 13], 'F22: after the drag B starts day 6, C follows to 11, the project ends 13');
+  eq(impact(c7, c7b), { moved: 2, finishWd: 3 }, 'F22: B and C moved, the finish is 3 wd later');
+  const back = planMove(mv.edited, c7b, 'B', -3);
+  ok(back.ok && back.day === 3 && back.edited.activities[1].cstr.day === 3, 'F22: dragging back moves the existing NET (no second constraint)');
+  eq(planMove(p7, c7, 'B', -2).reason, 'earliest', 'F22: dragging left of what the logic allows, with no NET, changes nothing');
+  eq(planMove(p7, c7, 'B', 3, { role: 'viewer' }).reason, 'viewer', 'F22: a viewer cannot drag');
+  eq(planMove({ ...p7, activities: p7.activities.map(a => (a.id === 'B' ? { ...a, status: 'Complete', actStart: 3, actFinish: 8 } : a)) }, c7, 'B', 3).reason, 'complete', 'F22: a completed activity cannot be dragged');
+  ok(canEditBar({ kind: 'LOE', dur: 3 }).reason === 'loe' && canEditBar({ dur: 0 }, 'planner', { duration: true }).reason === 'milestone', 'F22: LOE and milestone (duration) are refused');
+  // Mon-Fri: A(4) Mon-Thu, B starts Friday day 4; one day right = Saturday -> Monday day 7, which is +1 working day
+  const p5 = mk(wk5, [A('A', 4), A('B', 3, [L('A')])]);
+  const c5 = E.solveCPM(p5);
+  eq(c5.ES.B, 4, 'F22: setup: B starts on Friday (day 4)');
+  const w5 = planMove(p5, c5, 'B', 1);
+  ok(w5.ok && w5.day === 7 && w5.shiftWd === 1, 'F22: a drop on a non-working day snaps to the next working start: Friday + 1 day = Monday, +1 wd');
+  // a second constraint slot, and refusing a third
+  const two = { ...p7, activities: p7.activities.map(a => (a.id === 'B' ? { ...a, cstr: { type: 'FNLT', day: 30 }, cstr2: { type: 'MSO', day: 5 } } : a)) };
+  eq(planMove(two, E.solveCPM(two), 'B', 3).reason, 'slots', 'F22: with two other constraints there is no slot for the NET: refused');
+  const one = { ...p7, activities: p7.activities.map(a => (a.id === 'B' ? { ...a, cstr: { type: 'FNLT', day: 30 } } : a)) };
+  const o1 = planMove(one, E.solveCPM(one), 'B', 3);
+  ok(o1.ok && o1.edited.activities[1].cstr.type === 'FNLT' && o1.edited.activities[1].cstr2.type === 'SNET', 'F22: the NET takes the free second slot, the FNLT stays');
+  // Alt-drag duration
+  const dur = planDuration(p7, c7, 'B', 6);
+  ok(dur.ok && dur.dur === 3 && dur.durWas === 5 && dur.edited.activities[1].dur === 3 && dur.label === 'Resize B', 'F22: Alt-drag of the right end to day 6 gives 3 working days');
+  eq(planDuration(p7, c7, 'B', 3).dur, 1, 'F22: the duration never goes below 1 wd');
+  eq(planDuration(p7, c7, 'B', 8).reason, 'same', 'F22: no change when the end stays where it was');
+  const pv = { ...p7, activities: p7.activities.map(a => (a.id === 'B' ? { ...a, vol: 300, volUnit: 'm2' } : a)) };
+  const dp = planDuration(pv, E.solveCPM(pv), 'B', 6);
+  eq([dp.prod.volume, dp.prod.unit, dp.prod.perH, dp.prod.perHWas], [300, 'm2', 12.5, 7.5], 'F22: productivity preview: 300 m2 / 3 d = 12.5 m2/h (was 7.5)');
+  const p5d = planDuration(p5, c5, 'B', 12);
+  eq(p5d.dur, 6, 'F22: on a Mon-Fri calendar from Friday day 4 to day 12 is 6 working days (Fri, then Mon-Fri)');
+  // links
+  eq(linkTypeFor({}) + linkTypeFor({ shift: true }) + linkTypeFor({ ctrl: true }) + linkTypeFor({ alt: true }), 'FSSSFFSF', 'F22: link modifiers: none FS, Shift SS, Ctrl FF, Alt SF');
+  const lk = planLink(p7, 'A', 'C', 'FS');
+  ok(lk.ok && lk.label === 'Link A → C FS' && lk.edited.activities[2].preds.length === 2 && lk.edited.activities[2].preds[1].id === 'A', 'F22: A -> C is added as an FS predecessor of C');
+  const loop = planLink(p7, 'B', 'A', 'FS');
+  eq([loop.ok, loop.reason, loop.path], [false, 'loop', ['A', 'B', 'A']], 'F22: B -> A would close a loop; the path is named A -> B -> A');
+  const loop2 = planLink(p7, 'C', 'A', 'SS');
+  eq(loop2.path, ['A', 'B', 'C', 'A'], 'F22: C -> A names the longer loop A -> B -> C -> A');
+  eq(planLink(p7, 'A', 'A').reason, 'self', 'F22: a self link is refused');
+  eq(planLink(p7, 'A', 'B', 'FS').reason, 'exists', 'F22: the same link twice is refused');
+  const ch = planLink(p7, 'A', 'B', 'SS');
+  ok(ch.ok && ch.changed && ch.edited.activities[1].preds.length === 1 && ch.edited.activities[1].preds[0].type === 'SS', 'F22: an existing link with another type is changed, not duplicated');
+  eq(planLink(p7, 'A', 'Z').reason, 'missing', 'F22: an unknown activity is refused');
+  eq(planLink(p7, 'A', 'C', 'FS', { role: 'viewer' }).reason, 'viewer', 'F22: a viewer cannot link');
+  const ul = planUnlink(p7, 'A', 'B');
+  ok(ul.ok && ul.edited.activities[1].preds.length === 0, 'F22: unlink removes the predecessor');
+  // create at a date
+  const cr = planCreate(p5, 5, { wbs: undefined });
+  ok(cr.ok && cr.id === 'A3' && cr.day === 7 && cr.edited.activities.length === 3 && cr.edited.activities[2].dur === 1 && cr.edited.activities[2].cstr.type === 'SNET' && cr.edited.activities[2].cstr.day === 7, 'F22: double-click on Saturday creates A3, 1 d, SNET on Monday (day 7)');
+  const cg = planCreate(p7, 20, { wbs: 'G1' });
+  eq(cg.edited.activities.map(a => a.id), ['A', 'B', 'A4', 'C'], 'F22: the new activity lands at the end of the nearest group (G1: after B)');
+  eq(E.solveCPM(cg.edited).ES.A4, 20, 'F22: the created activity starts at the clicked date');
+  eq(planCreate(p7, 5, { role: 'viewer' }).reason, 'viewer', 'F22: a viewer cannot create');
+  // menu commands
+  const na = planNewAfter(p7, 'B');
+  ok(na.ok && na.edited.activities.length === 4 && na.edited.activities[2].preds[0].id === 'B', 'F22: "New activity" after B adds an FS successor');
+  const dl = planDelete(p7, 'B');
+  ok(dl.ok && dl.edited.activities.length === 2 && dl.edited.activities[1].preds[0].id === 'A', 'F22: deleting B bridges C to A');
+  eq(planDelete(mk(wk7, [A('A', 1)]), 'A').reason, 'last', 'F22: the last activity cannot be deleted');
+  const sn = planSetNet(p7, 'B', 9);
+  ok(sn.ok && sn.day === 9 && sn.edited.activities[1].cstr.day === 9, 'F22: "Set start constraint" puts a SNET');
+  // driving predecessor
+  const pd = mk(wk7, [A('A', 3), A('E', 1), A('B', 5, [L('A')]), A('C', 2, [L('B'), L('E')])]);
+  const dpred = drivingPredOf(pd, E.solveCPM(pd), 'C');
+  eq([dpred.id, dpred.type, dpred.lag], ['B', 'FS', 0], 'F22: C is driven by B, not by E (E finishes at day 1)');
+  ok(drivingPredOf(pd, E.solveCPM(pd), 'A') === null, 'F22: a start activity has no driving predecessor');
+  // menus
+  const ids = (m) => m.filter(x => !x.sep).map(x => x.id);
+  eq(ids(menuModel('row', { role: 'planner' })), ['props', 'newAfter', 'delete', 'copy'], 'F22: row menu: Properties, New, Delete, Copy');
+  eq(ids(menuModel('bar', { role: 'planner', hasPredLinks: true })), ['props', 'newAfter', 'delete', 'linkFrom', 'linkTo', 'removeLinks', 'setNet', 'copy'], 'F22: bar menu adds the link commands and the start constraint');
+  eq(ids(menuModel('column', { columnKey: 'ff', hideable: true })), ['autofit', 'hide', 'sortAsc', 'sortDesc', 'columns'], 'F22: column menu: autofit, hide, sort, columns');
+  ok(!ids(menuModel('column', { columnKey: 'name', hideable: false })).includes('hide'), 'F22: a column that cannot be hidden has no Hide');
+  const area = menuModel('area', { role: 'planner', hasSel: true });
+  ok(['reports', 'color', 'filter', 'newHere', 'delete'].every(x => ids(area).includes(x)), 'F22: Gantt-area menu: reports, colour, filter, new, delete');
+  eq(area.find(x => x.id === 'reports').sub.map(x => x.id), ['openDiagrams', 'openTrace', 'openFloat', 'openLoB'], 'F22: Reports and diagrams opens F55, F53, F06 and F72');
+  const vm = menuModel('bar', { role: 'viewer' });
+  ok(vm.find(x => x.id === 'newAfter').disabled === 'viewer' && vm.find(x => x.id === 'props').disabled === undefined && vm.find(x => x.id === 'copy').disabled === undefined, 'F22: a viewer keeps Properties and Copy, create and edit are disabled with the reason');
+  ok(menuModel('bar', { role: 'planner' }).every(x => x.disabled === undefined), 'F22: a planner has nothing disabled');
 }
 
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
