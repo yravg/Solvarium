@@ -1,0 +1,281 @@
+// UI smoke of cluster c04 (F10 F18 F19 F23 F25 F41 F44) in the workspace dev harness (dev server, UI_URL; the harness mounts the real App and one
+// feature window with the real api). Drives the real behaviour: calculation commands and their report, aborts from an imported file, options that
+// change the engines, levelling options and results, resource links committed and disabled, the benchmark table, project properties and a new
+// project, the performance monitor; Undo, Save version and a reload keep what they should. Synthetic Spider JSON only (scripts/spider-synth.mjs).
+//
+// Usage: npx vite --port 33114 & UI_URL=http://localhost:33114 node scripts/test-ws-c04-ui.mjs   (SHOTS=<dir> saves a screenshot per window)
+import { chromium } from 'playwright';
+import { build, act, link } from './spider-synth.mjs';
+import { benchSpiderFile } from './spider-bench-synth.mjs';
+
+const BASE = process.env.UI_URL || 'http://localhost:33033';
+const SHOTS = process.env.SHOTS || '';
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const res = (code, number, x = {}) => ({ Code: code, Name: 'Res ' + code, Number: String(number), Calen: 'CAL', ...x });
+const asg = (op, rc, number = 1) => ({ OperCode: op, ResCode: rc, Number: String(number), Load: '100' });
+const file = (name, spj) => ({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(spj)) });
+// S -> A 16 h (R1) -> C -> E ; S -> B 8 h (R1) -> D -> E ; R1 capacity 1 (hand-computed in scripts/test-spider-ui.mjs: RSC B Mon, A Tue-Wed, E Fri 17:00)
+const spiderFile = () => build({
+  acts: [act('S', 0, { Name: 'Notice' }), act('A', 16, { Name: 'Excavation' }), act('B', 8, { Name: 'Clearing' }), act('C', 8, { Name: 'Piling' }), act('D', 8, { Name: 'Drainage' }), act('E', 8, { Name: 'Slab' })],
+  links: [link('S', 'A'), link('S', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'E'), link('D', 'E')],
+  over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1')] },
+});
+// a file with a link cycle C <-> D and a negative duration on B (the abort example)
+const badFile = () => build({
+  acts: [act('A', 16, { Name: 'Alpha' }), act('B', -8, { Name: 'Beta' }), act('C', 8, { Name: 'Gamma' }), act('D', 8, { Name: 'Delta' })],
+  links: [link('A', 'B'), link('B', 'C'), link('C', 'D'), link('D', 'C')],
+});
+
+const browser = await chromium.launch();
+const errors = [];
+async function page() {
+  const ctx = await browser.newContext({ viewport: { width: 1560, height: 1000 }, acceptDownloads: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  const pg = await ctx.newPage();
+  pg.on('pageerror', e => errors.push(e.message));
+  pg.on('console', m => { if (m.type() === 'error' && !/ERR_CERT|Failed to load resource|favicon/i.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  return pg;
+}
+const open = async (pg, fid, props) => {
+  await pg.goto(BASE + '/ws-harness.html?f=' + fid + (props ? '&props=' + encodeURIComponent(JSON.stringify(props)) : ''));
+  await pg.waitForSelector('[data-ws-harness] .c4', { timeout: 30000 });
+  await pg.waitForTimeout(400);
+};
+const text = async (pg, sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
+const app = (pg, fn, arg) => pg.evaluate(fn, arg);
+const shot = async (pg, name) => { if (SHOTS) await pg.screenshot({ path: SHOTS + '/' + name + '.png' }); };
+const importSpider = async (pg, f) => {
+  await pg.setInputFiles('[data-testid="project-import-input"]', f);
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource && window.__wsApp._custom && window.__wsApp._custom.proj, null, { timeout: 20000 }).catch(() => {});
+  if (await pg.isVisible('[data-testid="parent-new"]').catch(() => false)) { await pg.click('[data-testid="parent-new"]', { force: true }); await pg.waitForTimeout(800); }
+  await pg.waitForTimeout(600);
+};
+
+// ---------------------------------------------------------------- F10 calculation report
+console.log('F10 calculation report');
+{
+  const pg = await page();
+  await open(pg, 'F10');
+  ok(/OK/.test(await text(pg, '[data-testid="f10-status"]')), 'opens on Riverside: ' + await text(pg, '[data-testid="f10-status"]'));
+  await pg.click('[data-testid="f10-cpm"]'); await pg.waitForTimeout(500);
+  ok((await pg.$$('[data-testid="f10-warn-overload"]')).length === 5, 'Calculate CPM: five overload warnings (EXC, PIL, CRP, STL, MEP)');
+  ok(/EXC Excavators overloaded: 8 d, peak 5 of 2/.test(await text(pg, '[data-testid="f10-warnings"]')), 'EXC overloaded 8 d, peak 5 of 2');
+  ok(await pg.isVisible('[data-testid="f10-peaks-table"]') && await pg.isVisible('[data-testid="f10-costs-table"]'), 'chained peaks and costs tables');
+  await pg.click('[data-testid="f10-level"]'); await pg.waitForTimeout(700);
+  ok(/\+14/.test(await text(pg, '[data-testid="f10-delta-finishWd"]')), 'Level: finish +14 wd against the CPM run (93 -> 107)');
+  ok((await pg.$$('[data-testid="f10-resolved-item"]')).length === 5, 'the five overloads are resolved');
+  ok(/0 warnings/.test(await text(pg, '[data-testid="f10-status"]')), 'no warning on the levelled plan');
+  await shot(pg, 'F10-level');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(700);
+  ok(/5 warnings/.test(await text(pg, '[data-testid="f10-status"]')) && /93/.test(await text(pg, '[data-testid="f10-delta-finishWd"]')), 'Undo: back to the CPM, the panel records it (93 wd, 5 warnings)');
+  // aborts: a file with a cycle and a negative duration
+  await importSpider(pg, file('bad-network.json', badFile()));
+  await pg.waitForTimeout(800);
+  const ab = await text(pg, '[data-testid="f10-aborts"]');
+  ok(/Negative duration/.test(ab) && /B Beta: negative duration -8 h/.test(ab), 'abort: B Beta negative duration -8 h');
+  ok(await pg.isVisible('[data-testid="f10-loop"]') && /C -> D -> C/.test(await text(pg, '[data-testid="f10-loop"]')), 'loop block names C -> D -> C');
+  await pg.click('[data-testid="f10-cpm"]'); await pg.waitForTimeout(500);
+  ok(/No schedule was produced/.test(await text(pg, '[data-testid="f10-noschedule"]')), 'Calculate CPM: no schedule, the run is aborted');
+  await shot(pg, 'F10-abort');
+  await pg.click('[data-testid="f10-loop-C"]'); await pg.waitForTimeout(300);
+  const sel = await app(pg, () => ({ tab: window.__wsApp.state.tab, sel: window.__wsApp.state.selection }));
+  ok(sel.tab === 'gantt' && (sel.sel === 'C' || (Array.isArray(sel.sel) && sel.sel.includes('C'))), 'Show in Gantt: the Gantt tab with C selected');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F19 scheduling options
+console.log('F19 scheduling options');
+{
+  const pg = await page();
+  await open(pg, 'F19');
+  await pg.click('[data-testid="f19-chain-costs"]');
+  await pg.click('[data-testid="f19-scope-afterDate"]');
+  await pg.fill('[data-testid="f19-scope-date"]', '2024-07-29');
+  ok(await pg.isVisible('[data-testid="f19-dirty"]'), 'edits show "Changes not applied"');
+  await pg.click('[data-testid="f19-run-cpm"]'); await pg.waitForTimeout(700);
+  const r = await app(pg, () => { const a = window.__wsApp; return { ext: a.project.ext && a.project.ext.F19, dd: a.project.dataDate, minS: Math.min(...a.project.activities.map(x => a.baseline.S[x.id])) }; });
+  ok(r.ext && r.ext.scope === 'afterDate' && r.ext.chainCosts === false, 'Calculate applies the options first (saved on the project)');
+  ok(r.dd === 14 && r.minS >= 14, 'scope Following date 29-Jul-24: data date day 14, nothing starts earlier');
+  await pg.click('[data-testid="tab-rcs"]');
+  await pg.click('[data-testid="f19-rule-LFT"]');
+  await pg.fill('[data-testid="f19-seed"]', '33');
+  await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(300);
+  const tw = await app(pg, () => window.__wsApp.tw());
+  ok(tw.rule === 'LFT' && tw.seed === 33, 'RCS page: priority rule LFT and seed 33 reach the engine settings');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(300);
+  ok(await app(pg, () => !(window.__wsApp.project.ext && window.__wsApp.project.ext.F19 && window.__wsApp.project.ext.F19.rcs && window.__wsApp.project.ext.F19.rcs.seed === 33)), 'Undo takes the last options record back');
+  // a saved Spider project: the profile switch, options saved with the version and back after a reload
+  await importSpider(pg, file('synthetic-spider.json', spiderFile()));
+  await pg.click('[data-testid="tab-profile"]');
+  await pg.click('[data-testid="f19-prof-day"]'); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.calcProfile()) === 'day', 'profile switch to the day grid');
+  await pg.click('[data-testid="f19-prof-spider"]'); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.calcProfile()) === 'spider', 'and back to Spider');
+  const diffs = await text(pg, '[data-testid="f19-diffs"]');
+  ok(/FinDir/.test(diffs) && /effective calendar/i.test(diffs), 'where P6 and Spider differ is listed' + (/FinDir/.test(diffs) ? '' : ': ' + diffs.slice(0, 200)));
+  await pg.click('[data-testid="tab-general"]');
+  await pg.click('[data-testid="f19-chain-peaks"]');
+  await pg.click('[data-testid="f19-apply"]'); await pg.waitForTimeout(300);
+  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
+  await shot(pg, 'F19');
+  await open(pg, 'F19');
+  await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
+  const after = await app(pg, () => ({ ext: window.__wsApp.project.ext && window.__wsApp.project.ext.F19, label: window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.label }));
+  ok(after.ext && after.ext.chainPeaks === false && /2/.test(after.label || ''), 'after Save version and a reload the options are on the new version (' + after.label + ')');
+  ok(!(await pg.isChecked('[data-testid="f19-chain-peaks"]')), 'and the dialog shows them');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F18 RCS options (Spider and day grid)
+console.log('F18 resource-constrained scheduling options');
+{
+  const pg = await page();
+  await open(pg, 'F18');
+  await importSpider(pg, file('synthetic-spider.json', spiderFile()));
+  await open(pg, 'F18');
+  await pg.click('[data-testid="f18-m-advanced"] input');
+  await pg.click('[data-testid="f18-level"]'); await pg.waitForSelector('[data-testid="f18-result"]', { timeout: 10000 });
+  const r1 = await app(pg, () => { const a = window.__wsApp, run = a.spiderRunOf(a.leveled); return run ? { links: run.links.map(l => l.pred + '>' + l.succ), finish: new Date(run.finish).toISOString() } : null; });
+  ok(r1 && r1.links.join() === 'B>A' && r1.finish === '2024-01-05T17:00:00.000Z', 'Advanced = Spider RSC: B -> A, finish Fri 05-Jan 17:00 (hand-computed)');
+  await pg.click('[data-testid="tab-res"]');
+  await pg.click('[data-testid="f18-lv-R1-off"]');
+  await pg.click('[data-testid="f18-level"]'); await pg.waitForTimeout(800);
+  const r2 = await app(pg, () => { const a = window.__wsApp, run = a.spiderRunOf(a.leveled); return { use: a.project.spiderSource.resources[0].f_UseInSched, links: run ? run.links.length : -1 }; });
+  ok(r2.use === 'No' && r2.links === 0, 'R1 Do not level: Spider f_UseInSched = No on the source, no resource dependency');
+  await pg.click('[data-testid="f18-lv-R1-on"]');
+  await pg.click('[data-testid="tab-method"]');
+  await pg.click('[data-testid="f18-m-optimization"] input');
+  await pg.click('[data-testid="f18-level"]'); await pg.waitForSelector('[data-testid="f18-result"]', { timeout: 15000 });
+  const r3 = await app(pg, () => { const a = window.__wsApp, run = a.spiderRunOf(a.leveled); return { picked: run && run.picked, use: a.project.spiderSource.resources[0].f_UseInSched }; });
+  ok(r3.picked && r3.use === 'Yes', 'Optimization: best of the dispatch variants (' + (r3.picked && r3.picked.field) + '), R1 levelled again');
+  await pg.click('[data-testid="tab-general"]');
+  ok(/PROJSETSCHED\(TYPE:OPTIM/.test(await text(pg, '[data-testid="f18-script"]')), 'script equivalent line');
+  await shot(pg, 'F18-spider');
+  await pg.context().close();
+  // day grid: the AIRL search with a 1 s budget, progress, result
+  const pd = await page();
+  await open(pd, 'F18');
+  await pd.click('[data-testid="f18-m-optimization"] input');
+  await pd.fill('[data-testid="f18-budget"]', '1');
+  await pd.click('[data-testid="f18-level"]');
+  await pd.waitForSelector('[data-testid="f18-progress"]', { timeout: 5000 }).catch(() => {});
+  ok(await pd.isVisible('[data-testid="f18-progress"]').catch(() => false) || await pd.isVisible('[data-testid="f18-result"]'), 'the AIRL search shows its progress bar');
+  await pd.waitForSelector('[data-testid="f18-result"]', { timeout: 20000 });
+  const day = await app(pd, () => ({ wd: window.__wsApp.span(window.__wsApp.leveled), phase: window.__wsApp.state.anim.phase }));
+  ok(day.wd > 0 && day.wd <= 107 && /wd/.test(await text(pd, '[data-testid="f18-result"]')), 'budget reached or search done: the best plan is kept (' + day.wd + ' wd <= one AIRL pass 107 wd)');
+  await shot(pd, 'F18-day');
+  await pd.context().close();
+}
+
+// ---------------------------------------------------------------- F44 levelling results
+console.log('F44 levelling results');
+{
+  const pg = await page();
+  await open(pg, 'F44');
+  ok(await pg.isVisible('[data-testid="f44-none"]'), 'no levelled plan: says so');
+  await pg.click('[data-testid="f44-level"]'); await pg.waitForSelector('[data-testid="f44-report"]', { timeout: 10000 });
+  ok(/107/.test(await text(pg, '[data-testid="f44-k-dur"]')) && /CPM 93/.test(await text(pg, '[data-testid="f44-k-dur"]')), 'post-run report: 107 wd against CPM 93 wd');
+  ok((await pg.$$('[data-testid^="f44-link-"]')).length === 5, 'five resource dependencies listed');
+  ok(/Identical/.test(await text(pg, '[data-testid="f44-det"]')) && /RCP = CPM path/.test(await text(pg, '[data-testid="f44-unl"]')), 'determinism and unlimited-resource chips');
+  ok(/held by A4/.test(await text(pg, '[data-testid="f44-delay-A5"]')), 'reason for delay: A5 held by A4');
+  await pg.waitForFunction(() => /227 d ok/.test(document.querySelector('[data-testid="f44-invariants"]').textContent), null, { timeout: 15000 }).catch(() => {});
+  ok(/j301_1 optimum 43 ok/.test(await text(pg, '[data-testid="f44-invariants"]')) && /227 d ok/.test(await text(pg, '[data-testid="f44-invariants"]')), 'engine invariants: j301_1 43, j12051_2 227 d');
+  await shot(pg, 'F44');
+  const before = await app(pg, () => window.__wsApp.baseline.makespanWd);
+  await pg.click('[data-testid="f44-store"]'); await pg.waitForTimeout(600);
+  const st = await app(pg, () => ({ rl: window.__wsApp.project.activities.flatMap(a => a.preds.filter(p => p.rl)).length, wd: window.__wsApp.baseline.makespanWd }));
+  ok(st.rl === 5 && st.wd > before, 'Add as logic links: 5 flagged FS links, the CPM now ' + st.wd + ' wd (was ' + before + ')');
+  ok(await pg.isVisible('[data-testid="f44-stored"]'), 'the stored links stay listed without a levelled plan');
+  await pg.click('[data-testid^="f44-stored-A4-A5"] button'); await pg.waitForTimeout(500);
+  const dis = await app(pg, () => ({ rl: window.__wsApp.project.activities.flatMap(a => a.preds.filter(p => p.rl)).length, off: (window.__wsApp.project.ext.F44 || {}).disabled }));
+  ok(dis.rl === 4 && dis.off && dis.off.length === 1, 'Disable A4 -> A5: 4 links left, listed as disabled');
+  await pg.click('[data-testid^="f44-stored-A4-A5"] button'); await pg.waitForTimeout(500);
+  ok(await app(pg, () => window.__wsApp.project.activities.flatMap(a => a.preds.filter(p => p.rl)).length) === 5, 'Enable puts it back');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(400);
+  ok(await app(pg, () => window.__wsApp.project.activities.flatMap(a => a.preds.filter(p => p.rl)).length) === 4, 'Undo: one step back');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F41 levelling benchmark
+console.log('F41 levelling benchmark vs Spider');
+{
+  const pg = await page();
+  await open(pg, 'F41');
+  await pg.waitForFunction(() => /PASS/.test((document.querySelector('[data-testid="f41-res-j120"]') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});
+  ok(/PASS/.test(await text(pg, '[data-testid="f41-res-syn-a"]')) && /PASS/.test(await text(pg, '[data-testid="f41-res-syn-b"]')), 'synthetic Spider RSC exports reproduced');
+  ok(/PASS/.test(await text(pg, '[data-testid="f41-res-j120"]')) && /PASS/.test(await text(pg, '[data-testid="f41-res-j30"]')), 'PSPLIB rows pass (j301_1 43, j12051_2 227 d)');
+  ok(/SKIP/.test(await text(pg, '[data-testid="f41-res-cf-s2-std"]')), 'House A SKIP without the file');
+  ok(/goal met/.test(await text(pg, '[data-testid="f41-goal"]')), 'goal G2 met on the evaluated rows');
+  await pg.setInputFiles('[data-testid="f41-file"]', file('stand-in.json', benchSpiderFile(40, 5)));
+  await pg.waitForTimeout(800);
+  ok(!/SKIP/.test(await text(pg, '[data-testid="f41-res-cf-s2-std"]')), 'a loaded file is levelled and scored (s2 Standard row evaluated)');
+  await shot(pg, 'F41');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F23 project properties
+console.log('F23 project properties');
+{
+  const pg = await page();
+  await open(pg, 'F23');
+  ok(/\+12\.0 wd/.test(await text(pg, '[data-testid="f23-variance"]')), 'Riverside: target finish (working day 105) +12 wd against the CPM 93 wd');
+  await pg.fill('[data-testid="f23-target"]', '2024-11-29');
+  ok(/\+7\.0 wd/.test(await text(pg, '[data-testid="f23-variance"]')), 'target 29-Nov-24 = working day 100: +7 wd, live');
+  const c0 = await text(pg, '[data-testid="f23-crit-count"]');
+  await pg.fill('[data-testid="f23-crit-hours"]', '40');
+  ok(c0 !== await text(pg, '[data-testid="f23-crit-count"]'), 'critical threshold 40 h: the live count changes (' + c0 + ' -> ' + await text(pg, '[data-testid="f23-crit-count"]') + ')');
+  await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(500);
+  const sv = await app(pg, () => ({ dl: window.__wsApp.project.deadlineWd, crit: window.__wsApp.project.ext.F23.critical }));
+  ok(sv.dl === 100 && sv.crit.hours === 40, 'Save: deadlineWd 100 on the project, threshold 40 h in the record');
+  await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.deadlineWd) === 105, 'Undo: deadline back to 105');
+  await pg.click('[data-testid="tab-portfolio"]');
+  await pg.click('[data-testid="f23-member"]');
+  await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(300);
+  // the demo project is not saved, so a reload would rebuild it: the report's own check runs in the page (the dev server serves the module)
+  const pf = await pg.evaluate(async () => { const m = await import('/src/workspace/logic/calcReport.js'); return m.checkAborts(window.__wsApp.project).aborts.map(a => a.rule); });
+  ok(pf.includes('portfolioNoPortfolio'), 'a member flag without a portfolio is an abort of the calculation report');
+  await open(pg, 'F23', { mode: 'new' });
+  await pg.click('[data-testid="f23-create"]');
+  await pg.waitForFunction(() => window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.code === 'SW001', null, { timeout: 10000 }).catch(() => {});
+  const np = await app(pg, () => { const a = window.__wsApp; return { code: a._custom && a._custom.proj && a._custom.proj.code, n: a.project.activities.length, wbs: a.project.activities[0].wbs, dl: a.project.deadlineWd, start: a.state.startDate }; });
+  ok(np.code === 'SW001' && np.n === 1 && np.wbs === 'Teste de Marcos Decisorios' && np.dl === 24 && np.start === '2010-05-31', 'New project: SW001 opens with a root phase, data date 31/05/2010, target = working day 24');
+  await pg.waitForTimeout(500);
+  ok(await pg.inputValue('[data-testid="f23-code"]') === 'SW001' && await pg.inputValue('[data-testid="f23-target"]') === '2010-07-01', 'the dialog follows the new project (code SW001, target 01/07/2010)');
+  await shot(pg, 'F23');
+  // a saved project: properties survive Save version and a reload
+  await pg.fill('[data-testid="f23-crit-hours"]', '8');
+  await pg.fill('[data-testid="f23-version"]', 'v1');
+  await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(600);
+  await app(pg, () => window.__wsApp.projSaveVersion(window.__wsApp._custom.proj.cutoffId)); await pg.waitForTimeout(800);
+  await open(pg, 'F23');
+  await pg.waitForFunction(() => window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.code === 'SW001', null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(600);
+  const rl = await app(pg, () => ({ ext: window.__wsApp.project.ext && window.__wsApp.project.ext.F23, dl: window.__wsApp.project.deadlineWd }));
+  ok(rl.ext && rl.ext.critical.hours === 8 && rl.dl === 24 && await pg.inputValue('[data-testid="f23-crit-hours"]') === '8', 'after Save version and a reload: threshold 8 h and the target are on the new version');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F25 performance monitor
+console.log('F25 performance, capacity and determinism');
+{
+  const pg = await page();
+  await open(pg, 'F25');
+  await pg.click('[data-testid="f25-quick"]');
+  await pg.waitForFunction(() => /within budget|over budget/.test((document.querySelector('[data-testid="f25-b-riverside"]') || {}).textContent || ''), null, { timeout: 60000 });
+  ok(/within budget/.test(await text(pg, '[data-testid="f25-b-cpm10k"]')), 'CPM 10,000 activities within 1 s: ' + await text(pg, '[data-testid="f25-b-cpm10k"]'));
+  await pg.click('[data-testid="f25-det-run"]');
+  await pg.waitForFunction(() => /identical|differs/.test((document.querySelector('[data-testid="f25-det-mc"]') || {}).textContent || ''), null, { timeout: 30000 }).catch(() => {});
+  ok(/identical/.test(await text(pg, '[data-testid="f25-det-search"]')) && /identical/.test(await text(pg, '[data-testid="f25-det-mc"]')), 'determinism: seeded search x5 and Monte Carlo on 1 vs 3 workers identical');
+  await pg.click('[data-testid="f25-measure"]');
+  await pg.waitForSelector('[data-testid="f25-rows"]', { timeout: 10000 });
+  ok(/: (\d+) of 30 activities/.test(await text(pg, '[data-testid="f25-rows"]')) && !/: 0 of/.test(await text(pg, '[data-testid="f25-rows"]')), 'UI readout on the Gantt: ' + await text(pg, '[data-testid="f25-rows"]'));
+  await shot(pg, 'F25');
+  await pg.context().close();
+}
+
+ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
+await browser.close();
+console.log(fails ? `\ntest-ws-c04-ui: ${fails} FAILED` : '\ntest-ws-c04-ui: all passed');
+if (fails) process.exit(1);

@@ -19,8 +19,10 @@ export default function F44Window({ api }) {
   const isStored = (l) => stored.some(x => key(x) === key(l)), isOff = (l) => disabled.some(x => key(x) === key(l));
   const commit = (p, label) => api.commit(p, label);
   const storeAll = (links) => commit(spider ? storeSpiderResourceLinks(app.project, links) : withResourceLinks(app.project, links), t(spider ? 'ws.lev.store_spider' : 'ws.lev.add_logic'));
-  const disable = (l) => { const res = commit(spider ? dropSpiderResourceLinks(app.project, [l]) : withoutResourceLinks(app.project, [l]), t('ws.lev.disable') + ' ' + l.from + ' -> ' + l.to); if (res.ok) api.setExt('F44', { ...ext, disabled: [...disabled.filter(x => key(x) !== key(l)), { from: l.from, to: l.to, resource: l.resource || '' }] }); };
-  const enable = (l) => { const res = commit(spider ? storeSpiderResourceLinks(app.project, [l]) : withResourceLinks(app.project, [l]), t('ws.lev.enable') + ' ' + l.from + ' -> ' + l.to); if (res.ok) api.setExt('F44', { ...ext, disabled: disabled.filter(x => key(x) !== key(l)) }); };
+  // the link and the disabled list change in ONE commit (one Undo step)
+  const withExt = (p, list) => ({ ...p, ext: { ...(p.ext || {}), F44: { ...ext, disabled: list } } });
+  const disable = (l) => commit(withExt(spider ? dropSpiderResourceLinks(app.project, [l]) : withoutResourceLinks(app.project, [l]), [...disabled.filter(x => key(x) !== key(l)), { from: l.from, to: l.to, resource: l.resource || '' }]), t('ws.lev.disable') + ' ' + l.from + ' -> ' + l.to);
+  const enable = (l) => commit(withExt(spider ? storeSpiderResourceLinks(app.project, [l]) : withResourceLinks(app.project, [l]), disabled.filter(x => key(x) !== key(l))), t('ws.lev.enable') + ' ' + l.from + ' -> ' + l.to);
   const csv = (rows) => app.downloadText && app.downloadText('resource-links.csv', 'pred,succ,resource,gap,status\n' + rows.map(l => [l.from, l.to, l.resource || '', l.gap ?? '', l.status].join(',')).join('\n') + '\n', 'text/csv');
   const tests = (app.state.tests || []);
   const testOk = (re) => { const x = tests.find(y => re.test(y.name)); return x ? x.pass : null; };

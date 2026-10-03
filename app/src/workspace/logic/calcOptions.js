@@ -51,7 +51,7 @@ export const PROFILE_DIFFS = ['calendar', 'float', 'finishLimit', 'lag', 'hammoc
 
 // ---------------------------------------------------------------- F18
 export const RCS_METHODS = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'];
-export const RCS_DEFAULTS = Object.freeze({ method: 'standard', field: 'start', direction: 'asc', budgetMs: 10000, levelRes: {}, createDeps: true, showReport: true, showBefore: false });
+export const RCS_DEFAULTS = Object.freeze({ method: 'standard', field: 'start', direction: 'asc', budgetMs: 10000, levelRes: {}, showReport: true, showBefore: false });
 export function normalizeRcsOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = RCS_DEFAULTS;
   const levelRes = {};
@@ -59,7 +59,7 @@ export function normalizeRcsOptions(rec) {
   return {
     method: pick(r.method, RCS_METHODS, D.method), field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : D.budgetMs,
-    levelRes, createDeps: r.createDeps !== false, showReport: r.showReport !== false, showBefore: !!r.showBefore,
+    levelRes, showReport: r.showReport !== false, showBefore: !!r.showBefore,
   };
 }
 // which engine runs a method on the active profile; null = not in SchedMate
