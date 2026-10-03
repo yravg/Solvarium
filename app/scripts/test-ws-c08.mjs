@@ -257,4 +257,67 @@ const chain = (extra = {}) => {
   ok((await store.projects())[0].cutoffs.length === 2, 'refusals saved nothing');
 }
 
+// ============================================================ F36 Comparison
+console.log('F36 Comparison');
+{
+  const C = await import('../src/workspace/logic/compare.js');
+  const S = '2024-07-15';
+  const base = chain(), edit = (p, id, d) => ({ ...p, activities: p.activities.map(a => (a.id === id ? { ...a, dur: d } : a)) });
+  const cmp = C.sideOf('Update 1', base, S), cur = C.sideOf('Update 3', edit(base, 'A', 8), S);
+  let d = C.runCompare(cmp, cur);
+  const fin = d.changes.find(r => r.cat === 'rollup' && r.field === 'Finish');
+  ok(fin && fin.a === '26/07/2024 17:00' && fin.b === '29/07/2024 17:00' && fin.note === '+3 wd' && d.finishDeltaWd === 3 && d.finishDeltaDays === 3, 'hand: A 5 -> 8 moves the finish from day 11 to day 14 (26-Jul to 29-Jul, +3 wd)');
+  const dur = d.changes.find(r => r.fkey === 'dur');
+  ok(dur.id === 'A' && dur.a === '5 d' && dur.b === '8 d' && dur.status === 'changed', 'field level: A original duration 5 d -> 8 d, status Changed');
+  const bES = d.changes.find(r => r.id === 'B' && r.fkey === 'ES');
+  ok(bES && bES.a === '20/07/2024 08:00'.replace('20', '20') && bES.b === '23/07/2024 08:00', 'B early start moves 20-Jul -> 23-Jul');
+  ok(d.statusCounts.added === 0 && d.statusCounts.deleted === 0 && d.statusCounts.changed === d.total && d.from === 'Update 1' && d.to === 'Update 3', 'only changes, read from Update 1 to Update 3');
+  const sw = C.runCompare(cmp, cur, { swap: true });
+  ok(sw.from === 'Update 3' && sw.finishDeltaWd === -3 && sw.changes.find(r => r.cat === 'rollup' && r.field === 'Finish').a === '29/07/2024 17:00', 'swap direction reverses the change list');
+  const off = C.defaultFieldSettings(); off.dur.compared = false;
+  ok(!C.runCompare(cmp, cur, { settings: off }).changes.some(r => r.fkey === 'dur'), 'a field switched off is not compared');
+  // added / deleted / renumbered
+  const dropD = { ...base, activities: base.activities.filter(a => a.id !== 'D') };
+  const withE = { ...dropD, activities: [...dropD.activities, { id: 'E', name: 'Act E', dur: 2, preds: [{ id: 'C', type: 'FS', lag: 0 }], req: {}, crash: null, cal: 'all7' }] };
+  d = C.runCompare(cmp, C.sideOf('Update 3', withE, S));
+  ok(d.statusCounts.added === 2 && d.statusCounts.deleted === 1 && d.changes.some(r => r.cat === 'activities' && r.status === 'deleted' && r.id === 'D') && d.changes.some(r => r.cat === 'activities' && r.status === 'added' && r.id === 'E') && d.changes.some(r => r.cat === 'relationships' && r.status === 'added'), 'status chips: activity D Deleted, activity E Added, link C -> E Added');
+  const renum = { ...dropD, activities: [...dropD.activities, { id: 'D2', name: 'Act D', dur: 5, preds: [], req: {}, crash: null, cal: 'all7' }] };
+  d = C.runCompare(cmp, C.sideOf('Update 3', renum, S));
+  ok(d.statusCounts.added === 0 && d.statusCounts.deleted === 0 && d.changes.some(r => r.flag === 'renumbered' && r.id === 'D → D2'), 'a renumbered activity is matched by name and WBS, not delete + add');
+  // Gantt rows
+  const g = C.ganttRows(cmp, cur);
+  const gA = g.find(r => r.id === 'A');
+  ok(gA.cmp.f === '2024-07-19' && gA.cur.f === '2024-07-22' && gA.shift === 3 && g.length === 4, 'Gantt: A compared finish 19-Jul, current 22-Jul, shift +3 d');
+  const g2 = C.ganttRows(cmp, C.sideOf('x', withE, S));
+  ok(g2.find(r => r.id === 'D').only === 'cmp' && g2.find(r => r.id === 'E').only === 'cur', 'Gantt: activities only in the compared / only in the current project');
+  // create the missing ones
+  const cmpX = C.sideOf('Update 1', { ...base, resources: [...base.resources, { id: 'X', name: 'Extra crew', cap: 1, rate: 100 }], activities: base.activities.map(a => (a.id === 'D' ? { ...a, req: { X: 1 }, preds: [{ id: 'C', type: 'FS', lag: 0 }, { id: 'ZZ', type: 'FS', lag: 0 }] } : a)) }, S);
+  const miss = C.createMissing(dropD, cmpX);
+  const nd = miss.project.activities.find(a => a.id === 'D');
+  ok(miss.created.join() === 'D' && nd.fromCompare.label === 'Update 1' && nd.status === undefined && nd.preds.length === 1 && nd.preds[0].id === 'C', 'created D from the compared project, flagged, links to unknown activities dropped');
+  ok(miss.resources.join() === 'X' && miss.project.resources.find(r => r.id === 'X').fromCompare && E.solveCPM(miss.project).ok, 'the resource it needs came along and the schedule solves');
+  ok(C.createMissing(miss.project, cmpX).created.length === 0, 'nothing is created twice');
+  ok(C.createMissing(base, cmp).project === base, 'nothing missing: the project object is returned unchanged');
+  ok(dropD.activities.length === 3 && !('fromCompare' in dropD.activities[0]), 'the input project is not mutated');
+  // which version
+  const rows = [{ id: 1, code: 'RIV', cutoffs: [{ id: 11, ver: 1, label: 'Update 1' }, { id: 12, ver: 2, label: 'Update 2' }, { id: 13, ver: 3, label: 'Update 3' }] }, { id: 2, code: 'OTH', cutoffs: [{ id: 21, ver: 1, label: 'Update 1' }] }];
+  const active = { project: rows[0], cutoff: rows[0].cutoffs[2] };
+  eq(C.pickCompared('baseline', { rows, active, baseline: { code: 'RIV', version: '1' } }), { cid: 11, label: 'RIV Update 1' }, 'baseline: the designated version');
+  ok(C.pickCompared('baseline', { rows, active, baseline: null }).reason === 'no-baseline' && C.pickCompared('baseline', { rows, active, baseline: { code: 'RIV', version: '9' } }).reason === 'baseline-missing', 'baseline: none set / missing');
+  eq(C.pickCompared('previous', { rows, active }), { cid: 12, label: 'RIV Update 2' }, 'previous version');
+  ok(C.pickCompared('previous', { rows, active: { project: rows[0], cutoff: rows[0].cutoffs[0] } }).reason === 'no-previous', 'no previous version of Update 1');
+  eq(C.pickCompared('project', { rows, active, otherCode: 'OTH', otherVer: 1 }), { cid: 21, label: 'OTH Update 1' }, 'other project');
+  ok(C.pickCompared('project', { rows, active }).reason === 'pick-project', 'other project: pick one');
+  // results per kind
+  let rec = C.readResults(base);
+  rec = C.withResult(rec, 'baseline', C.resultRecord('baseline', C.runCompare(cmp, cur), { at: 1 }));
+  rec = C.withResult(rec, 'previous', C.resultRecord('previous', C.runCompare(cmp, cur), { at: 2 }));
+  ok(Object.keys(rec.results).join() === 'baseline,previous' && rec.results.baseline.finishDeltaWd === 3 && rec.results.baseline.rows.length > 0, 'results stored per kind');
+  ok(Object.keys(C.dropResult(rec, 'baseline').results).join() === 'previous' && Object.keys(rec.results).length === 2, 'deleting one kind keeps the other');
+  // CPM against levelled
+  const pf = C.planFinishes({ cpm: { makespan: 12, makespanWd: 12 }, lev: { ok: true, makespan: 16, makespanWd: 16 }, startDate: S });
+  ok(pf.rows[0].finish === '2024-07-26' && pf.rows[1].finish === '2024-07-30' && pf.rows[1].deltaDays === 4, 'CPM finish 26-Jul against levelled 30-Jul: +4 d');
+  ok(C.planFinishes({ cpm: { makespan: 12 }, lev: null, startDate: S }).rows.length === 1, 'no levelled plan: CPM only');
+}
+
 console.log('\n' + n + ' checks passed');
