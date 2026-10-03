@@ -222,7 +222,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     // ---------------------------------------------------------------- context menus
     const openMenu = (o) => { clearTip(); patch({ menu: { ...o, sub: null } }); };
     const onCtx = (e) => {
-      const ed = edit(); if (!ed) return;
+      const ed = edit(); if (!ed || e.defaultPrevented) return; // a menu of the quick-access layer (several rows selected) already answered
       if (e.target.closest('[data-testid="gantt-scale"]')) return; // the time-scale menu keeps its own
       const base = { x: e.clientX, y: e.clientY };
       const bar = e.target.closest('[data-bar]');

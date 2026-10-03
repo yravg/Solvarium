@@ -612,6 +612,11 @@ const ROWS = [
   ['ws.pay.rerun_note', 'Re-running replaces only the milestones the generator made and nobody changed. An edited or manual milestone is kept and listed.', 'Menjalankan ulang hanya mengganti milestone buatan pembuat yang belum diubah siapa pun. Milestone yang diedit atau manual dipertahankan dan didaftar.'],
   ['ws.pay.preview', 'Preview on the Gantt', 'Pratinjau di Gantt'],
   ['ws.pay.after_finish', 'The last payment falls due {last}, after the project finish {finish}. Like any activity, a milestone on that date moves the schedule finish (and the time-related cost) to it.', 'Pembayaran terakhir jatuh tempo {last}, setelah selesai proyek {finish}. Seperti aktivitas lain, milestone pada tanggal itu memindahkan selesai jadwal (dan biaya terkait waktu) ke tanggal tersebut.'],
+  ['ws.tipfix.new_date', 'Date of the new entry', 'Tanggal entri baru'],
+  ['ws.tipfix.material', 'Material', 'Material'],
+  ['ws.tipfix.period', 'Month the entry belongs to', 'Bulan entri'],
+  ['ws.tipfix.due', 'Due date', 'Tanggal jatuh tempo'],
+  ['ws.tipfix.script', 'Command script, one command per line', 'Skrip perintah, satu perintah per baris'],
   // @@END
 ];
 export default { en: Object.fromEntries(ROWS.map(r => [r[0], r[1]])), id: Object.fromEntries(ROWS.map(r => [r[0], r[2]])) };
