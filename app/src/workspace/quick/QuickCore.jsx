@@ -1,0 +1,245 @@
+// Quick access core (lazy chunk of quick/QuickAccess.jsx, mounted once in App.jsx): the global key dispatcher for the command registry
+// (Spider's hot keys, every screen's hotkey, the user's remaps), the overlays (command palette Ctrl+K, shortcut overlay ?, go to Ctrl+G,
+// find bar Ctrl+F / F7, context menu), the mini toolbar over a selection, multi-select (Ctrl / Shift + click on Gantt rows), the
+// breadcrumb strip with back / forward, focus mode and the first-run hint. It renders nothing it does not need: the strip is one row.
+// Keys the window host owns (F2, F6, Alt+arrows in a window, Ctrl+Alt+n, Alt+Shift+Enter, Ctrl+Shift+P) are left to it.
+import { matchPanelKey } from '../shell/keys.js';
+import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import './quick.css';
+import { tr } from '../../i18n/index.js';
+import '../../i18n/ws/w3reg.js';
+import LazyBoundary from '../../views/LazyBoundary.jsx';
+import { getQuick } from '../logic/quick.js';
+import { buildCommands, stateOf } from '../logic/commands.js';
+import * as K from '../logic/keys.js';
+import { navHistory, Z } from './QuickAccess.jsx';
+import { rowMenuGroups } from '../logic/contextMenu.js';
+import { findMatches } from '../logic/selectionOps.js';
+import * as O from '../logic/appOps.js';
+import * as P from '../logic/presets.js';
+import { applyBuiltin } from '../logic/presetOps.js';
+import { rowIdOf, visibleRows, paintSelection, rowsRect } from './rowDom.js';
+import { openContextMenu } from './menuApi.js';
+import Extras from './Extras.jsx';
+import TipLayer, { SEL, clean, plain, featureOfFrame } from './TipLayer.jsx';
+import useDiscover from './useDiscover.js';
+import { whatIsThis } from './whatIs.js';
+import { contextModel } from '../logic/tips.js';
+import { tooltipIndex, TOOLTIP_ALIASES } from '../logic/discover.js';
+
+// The overlays and layers are lazy chunks (the single-file build is a lite edition): the eager part is the key dispatcher, the tooltip layer and the stores.
+const Palette = React.lazy(() => import('./Palette.jsx'));
+const ShortcutOverlay = React.lazy(() => import('./ShortcutOverlay.jsx'));
+const GoTo = React.lazy(() => import('./GoTo.jsx'));
+const FindBar = React.lazy(() => import('./FindBar.jsx'));
+const ContextMenu = React.lazy(() => import('./ContextMenu.jsx'));
+const MiniToolbar = React.lazy(() => import('./MiniToolbar.jsx'));
+const QuickStrip = React.lazy(() => import('./QuickStrip.jsx'));
+const HelpCard = React.lazy(() => import('./HelpCard.jsx'));
+const DocTabs = React.lazy(() => import('./DocTabs.jsx'));
+const DndLayer = React.lazy(() => import('./DndLayer.jsx'));
+
+const platform = K.detectPlatform();
+const history = navHistory;
+let anchor = null; // the row a Shift+click range starts from
+const NO_MENU = 'input, textarea, select, [contenteditable="true"], [data-wq-capture], .wq-cm, [data-testid="gantt-scale"]'; // own menu, or text editing
+const OVERLAY_KEYS = ['Ctrl+K', 'Ctrl+G', 'Ctrl+F', 'F7', 'F3', 'Shift+F3']; // still answered while an overlay is open
+
+export default function QuickAccess({ app, v }) {
+  const quick = getQuick();
+  useSyncExternalStore(quick.subscribe, quick.version, quick.version);
+  const keymap = K.getKeymap();
+  useSyncExternalStore(keymap.subscribe, keymap.version, keymap.version);
+  const qs = quick.get();
+  const appRef = useRef(app); appRef.current = app;
+  const vRef = useRef(v); vRef.current = v;
+  const ready = !!app.state.ready;
+
+  const views = () => [...((vRef.current && vRef.current.mainTabs) || []), ...((vRef.current && vRef.current.labTabs) || [])].map(t => ({ key: t.key, label: t.label }));
+  const build = () => buildCommands({ app: appRef.current, features: appRef.current.wsFeatures ? appRef.current.wsFeatures() : [], views: views(), role: appRef.current.wsRole ? appRef.current.wsRole() : 'planner', projects: appRef.current.state.projRows || [] });
+  const cmds = useMemo(() => (qs.open === 'palette' || qs.open === 'overlay' ? build() : null), [qs.open, qs.rev, app.state.role, app.state.tab, app.state.projRows]);
+
+  // hooks other layers call (the shared context menu, Shift+F10, copy total)
+  quick.hooks.ctx = () => ({ cmds: build(), app: appRef.current, keymap, platform });
+  quick.hooks.rowMenuAt = (a) => {
+    const ids = O.selIds(a), r = rowsRect(ids.length ? ids : []) || { left: window.innerWidth / 3, bottom: window.innerHeight / 3 };
+    openRowMenu(a, r.left + 40, r.bottom - 4, ids);
+  };
+  quick.hooks.copyTotal = () => { const c = build().find(x => x.id === 'copy-total'); if (c) c.run(appRef.current); };
+
+  function openRowMenu(a, x, y, ids) {
+    const title = ids.length === 1 ? ids[0] + ' ' + ((a.project.activities.find(z => z.id === ids[0]) || {}).name || '') : tr('ws.q.mt_n', { n: ids.length });
+    openContextMenu({ x, y, title, groups: rowMenuGroups(tr, {
+      assign: () => quick.mt('assign'), duration: () => quick.mt('duration'), delay: () => quick.mt('delay'),
+    }) });
+  }
+
+  // ---- the key dispatcher ----
+  useEffect(() => {
+    const onKey = (e) => {
+      const a = appRef.current;
+      if (!a.state.ready || e.isComposing) return;
+      if (e.target && e.target.closest && e.target.closest('[data-wq-capture]')) return; // a key-capture field records the key, it does not run it
+      const combo = K.fromEvent(e, platform);
+      if (!combo) return;
+      const q = getQuick(), s = q.get();
+      const stop = () => { e.preventDefault(); e.stopPropagation(); };
+      if (combo === 'Esc') {
+        if (s.menu) { stop(); q.closeMenu(); } else if (s.open) { stop(); q.close(); } else if (s.focusMode) { stop(); q.focus(false); }
+        return;
+      }
+      if (s.open && !OVERLAY_KEYS.includes(combo)) return; // an overlay owns the keyboard
+      if (s.menu) return;
+      if (K.isShellKey(combo) && combo !== 'Alt+Left' && combo !== 'Alt+Right') return; // the window host owns it
+      if (matchPanelKey(e)) return; // the panel keys (Alt+1..9, Alt+I, Ctrl+J, Alt+Shift+letter) belong to the shell (shell/keys.js)
+      if (!/\+/.test(combo) && combo.length === 1 && combo !== '?') return; // plain typing
+      const typing = K.isTypingTarget(e.target);
+      if (typing && !K.worksWhileTyping(combo) && combo !== 'Ctrl+G') return;
+      if ((combo === 'Alt+Left' || combo === 'Alt+Right')) {
+        if (e.target && e.target.closest && e.target.closest('[data-ws-gid]')) return; // snapping a window
+        stop(); navStep(a, combo === 'Alt+Left' ? -1 : 1); return;
+      }
+      const list = build(), hit = (K.bindingIndex(list, keymap).get(combo) || [])[0];
+      if (!hit || hit.owner) return;
+      if (hit.plainOnly) {
+        const el = document.activeElement, idle = !el || el === document.body || (el.closest && !!el.closest('[data-testid="gantt-scroll"]') && !K.isTypingTarget(el));
+        if (!idle) return;
+        if ((combo === 'Ctrl+C' || combo === 'Ctrl+X') && String(window.getSelection ? window.getSelection() : '').length) return; // text selected: the browser copies it
+      }
+      stop();
+      const st = stateOf(hit, a);
+      if (!st.ok) { a.toastUndo(hit.label + ': ' + st.reason); return; }
+      hit.run(a);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+
+  // ---- multi-select (Ctrl / Shift + click) and the row context menu ----
+  useEffect(() => {
+    const onClick = (e) => {
+      const a = appRef.current;
+      if (!a.state.ready || a.state.tab !== 'gantt') return;
+      const id = rowIdOf(e.target);
+      if (!id) return;
+      if (!(e.ctrlKey || e.metaKey || e.shiftKey)) { anchor = id; return; } // a plain click only sets the range anchor
+      e.preventDefault(); e.stopPropagation();
+      const cur = O.selIds(a);
+      if (e.shiftKey && anchor && anchor !== id) {
+        const rows = visibleRows().map(r => r.id), i = rows.indexOf(anchor), j = rows.indexOf(id);
+        if (i >= 0 && j >= 0) { O.setSel(a, rows.slice(Math.min(i, j), Math.max(i, j) + 1)); return; }
+      }
+      anchor = id;
+      O.setSel(a, cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
+    };
+    // anything else (a window title bar, a header button, a panel, a tab): the shared menu of logic/tips.js. It runs in the bubble phase and leaves a
+    // control alone that opened its own menu (Gantt bars and columns, the window kit's api.contextMenu); Shift + right-click keeps the browser's
+    const anyMenu = (e) => {
+      const a = appRef.current, t = e.target;
+      if (!a.state.ready || e.defaultPrevented || e.shiftKey || !t || !t.closest || t.closest(NO_MENU) || String(window.getSelection ? window.getSelection() : '').length) return;
+      const el = t.closest(SEL) || t, featureId = featureOfFrame(t), f = featureId && a.wsFeature ? a.wsFeature(featureId) : null;
+      const name = plain(el.getAttribute('data-wq-title') || el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent);
+      const cmds = build(), cid = name && tooltipIndex(cmds, TOOLTIP_ALIASES).get(clean(name)), cmd = cid && cmds.find(c => c.id === cid);
+      const label = el.hasAttribute('data-ws-title') && f ? f.name : name;
+      const helpEl = t.closest('[data-help]'), ctxEl = t.closest('[data-ctx]');
+      const scopes = [helpEl && helpEl.getAttribute('data-help'), ctxEl && ctxEl.getAttribute('data-ctx'), featureId || a.state.tab]; // inside a window: its own page, never the tab's
+      e.preventDefault();
+      const items = contextModel({ app: a, t: tr, el, featureId, label, cmd: cmd || null, keys: cmd ? K.effectiveKeys(cmd, keymap) : null, help: () => whatIsThis(a, scopes) });
+      quick.menu({ x: e.clientX, y: e.clientY, title: label || '', items });
+    };
+    // the Gantt keeps its own menus (bar, row, column, group); this one takes a right-click on a selection of several rows, and the Data tab's rows
+    const onMenu = (e) => {
+      const a = appRef.current;
+      if (!a.state.ready) return;
+      const id = a.state.tab === 'gantt' || a.state.tab === 'data' ? rowIdOf(e.target) : null;
+      if (!id) return;
+      let ids = O.selIds(a);
+      if (a.state.tab === 'gantt' && !(ids.length > 1 && ids.includes(id))) return;
+      e.preventDefault();
+      const x = e.clientX, y = e.clientY;
+      if (!ids.includes(id)) { ids = [id]; O.setSel(a, ids); setTimeout(() => openRowMenu(a, x, y, ids), 0); return; } // after the selection state landed: item states read it
+      openRowMenu(a, x, y, ids);
+    };
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('contextmenu', onMenu, true);
+    document.addEventListener('contextmenu', anyMenu);
+    return () => { document.removeEventListener('click', onClick, true); document.removeEventListener('contextmenu', onMenu, true); document.removeEventListener('contextmenu', anyMenu); };
+  }, []);
+
+  // ---- navigation history (what was opened) ----
+  const last = useRef({ tab: null, id: null, ver: null });
+  useEffect(() => {
+    if (!ready) return;
+    const st = app.state, ids = O.selIds(app), c = app._custom && app._custom.proj && st.datasetKey === 'custom' ? app._custom.proj : null;
+    const tabLabel = (views().find(t => t.key === st.tab) || { label: st.tab }).label;
+    const act = ids.length === 1 && (st.tab === 'gantt' || st.tab === 'data') && app.project ? app.project.activities.find(x => x.id === ids[0]) : null;
+    const ver = c ? c.cutoffId : null;
+    if (ver !== last.current.ver && last.current.ver !== null && ver) history.push({ kind: 'ver', tab: st.tab, ver, id: c.id, label: tr('ws.q.hist_version', { v: c.label || '' }) });
+    else if (act) { if (act.id !== last.current.id || st.tab !== last.current.tab) history.push({ kind: 'act', tab: st.tab, id: act.id, label: act.id + ' ' + act.name }); }
+    else if (st.tab !== last.current.tab || last.current.id) history.push({ kind: 'tab', tab: st.tab, label: tabLabel });
+    last.current = { tab: st.tab, id: act ? act.id : null, ver };
+  });
+
+  function navStep(a, dir) {
+    const e = dir < 0 ? history.back() : history.forward();
+    if (!e) return;
+    if (e.kind === 'ver') {
+      const row = (a.state.projRows || []).find(r => r.id === e.id);
+      if (row) a.projGo(row, e.ver);
+      return;
+    }
+    a.setState({ tab: e.tab, selection: e.kind === 'act' ? e.id : null, menu: null });
+    if (e.kind === 'act') O.revealActivity(a, e.id, { tab: e.tab });
+  }
+
+  // ---- paint multi-selection and find matches; focus mode class ----
+  const ids = O.selIds(app);
+  const matches = useMemo(() => (qs.open === 'find' && app.project ? findMatches(app.project, qs.find.q, qs.find.scope) : []), [qs.open, qs.find.q, qs.find.scope, app.project]);
+  useEffect(() => { paintSelection(ids, qs.open === 'find' ? matches : null); });
+  useEffect(() => { document.documentElement.classList.toggle('ws-focus', !!qs.focusMode); return () => document.documentElement.classList.remove('ws-focus'); }, [qs.focusMode]);
+
+  // workspace presets (U09): the note with its own undo fades, a locked layout cannot be dragged, a viewer starts on the read-only preset
+  const effRole = ready ? (O.canEditNow(app) ? app.wsRole() : 'viewer') : 'planner';
+  const locked = ready && P.lockedFor(effRole, app.wsApi().prefs('U09').get('locked', false));
+  const lockedRef = useRef(false); lockedRef.current = locked;
+  useEffect(() => { document.documentElement.classList.toggle('ws-locked', !!locked); return () => document.documentElement.classList.remove('ws-locked'); }, [locked]);
+  useEffect(() => {
+    const down = (e) => {
+      if (!lockedRef.current || !e.target || !e.target.closest) return;
+      if (e.target.closest('.ws-grip, .ws-tab') || (e.target.closest('[data-ws-title]') && !e.target.closest('button'))) { e.stopPropagation(); e.preventDefault(); }
+    };
+    window.addEventListener('pointerdown', down, true);
+    return () => window.removeEventListener('pointerdown', down, true);
+  }, []);
+  useEffect(() => { if (!qs.note) return undefined; const t = setTimeout(() => getQuick().undoNote(null), 9000); return () => clearTimeout(t); }, [qs.note]);
+  useEffect(() => {
+    // only on a workspace with nothing open: a role change in a busy workspace locks the layout (above) but moves nothing
+    if (!ready || effRole !== 'viewer' || Object.keys((app.state.ws && app.state.ws.wins) || {}).length) return;
+    let done = false; try { done = !!sessionStorage.getItem('airl.ws.U09.viewer'); sessionStorage.setItem('airl.ws.U09.viewer', '1'); } catch { /* no session storage: apply once per mount */ }
+    if (!done && app.wsApi().prefs('U09').get('active', null) !== 'viewer') applyBuiltin(app, 'viewer');
+  }, [ready, effRole]);
+
+  const { tip } = useDiscover({ app, build, keymap, platform, ready, qs });
+
+  if (!ready) return null;
+  const prefs = app.wsApi().prefs('U06');
+  const showStrip = prefs.get('strip', true) !== false;
+  const showMini = prefs.get('mini', true) !== false && app.state.tab === 'gantt' && ids.length > 0 && !qs.open && !qs.menu;
+  const onClose = () => quick.close();
+  return (
+    <>
+      <Z><DocTabs app={app} /></Z>
+      {showStrip ? <Z><QuickStrip app={app} history={history} rev={app.state.editRev} tip={tip} /></Z> : null}
+      {qs.open === 'palette' && cmds ? <LazyBoundary name="palette"><Palette cmds={cmds} app={app} keymap={keymap} platform={platform} onClose={onClose} /></LazyBoundary> : null}
+      {qs.open === 'overlay' && cmds ? <LazyBoundary name="shortcuts"><ShortcutOverlay cmds={cmds} keymap={keymap} platform={platform} app={app} onClose={onClose} /></LazyBoundary> : null}
+      {qs.open === 'goto' ? <LazyBoundary name="go to"><GoTo app={app} history={history} onClose={onClose} /></LazyBoundary> : null}
+      {qs.open === 'help' ? <LazyBoundary name="help"><HelpCard ctx={qs.helpCtx || {}} app={app} onClose={onClose} /></LazyBoundary> : null}
+      {qs.open === 'find' ? <LazyBoundary name="find"><FindBar app={app} matches={matches} onClose={onClose} /></LazyBoundary> : null}
+      {qs.menu ? <LazyBoundary name="menu"><ContextMenu menu={qs.menu} /></LazyBoundary> : null}
+      {showMini ? <Z><MiniToolbar app={app} ids={ids} /></Z> : null}
+      <TipLayer app={app} build={build} keymap={keymap} platform={platform} ready={ready} />
+      <Z><DndLayer app={app} /></Z>
+      <Extras app={app} v={v} />
+    </>
+  );
+}

@@ -72,7 +72,7 @@ await runFlow('gantt', async (pg, ok0) => {
   const w3 = +(await pg.locator('[data-testid="gantt-scroll"] > div').first().evaluate(e => e.getBoundingClientRect().width));
   const vw = +(await pg.locator('[data-testid="gantt-scroll"]').evaluate(e => e.clientWidth));
   ok(w3 <= vw + 200, 'Whole project fits the project into the view width (' + Math.round(w3) + ' vs ' + vw + ')');
-  await pg.locator('[data-testid="gantt-scale"]').click({ button: 'right' });
+  await pg.locator('[data-testid="gantt-scale"]').click({ button: 'right', position: { x: 40, y: 12 } }); // the scale's centre can sit under the docked panels: aim at its visible left end
   ok(await pg.locator('[data-testid="gantt-scale-menu"]').count() === 1, 'right-click on the scale opens the zoom menu');
   await pg.click('[data-testid="gantt-scale-quarter"]');
   await pg.click('[data-testid="gantt-opt-weekNumbering-project"]');

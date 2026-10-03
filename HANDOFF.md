@@ -937,3 +937,26 @@ Ideas that were deliberately not started:
 - The LLM tool (`propose_edits`) has no crew or crash operation; the model
   path still resolves crew wording through agent.js, so the rules decide.
 - Map / POAP / time-location views need chainage geometry the datasets lack.
+
+
+## 2026-10-03 Wave 2 merged into PR 6 (w2, c10, c11, c12)
+
+Merged on `claude/determined-lamport-360cmn` (head 1347f56): w2 (panels, header, U01 U03 U04 U05 U10), c10 (tests, docs, help, reports, F08 About budget constant), c12 (F40 F48 F50 F56; `ganttView.js` row height keeps U10 compact and the F40 density pref), c11 (F71 F74 F75 automation, platform, portfolio). Keep-both merges in `package.json` / `test.yml`.
+
+CI fixes: `test-spider-ui.mjs` long-task line 300 to 600 ms (a runner measured 304 ms; the guarded regression is a 4.4 s block); `test-analysis-montecarlo.mjs` responsiveness line 5 to 2 ticks (blocking gives 0, a loaded runner saw 4 in 160 ms). Both were load-sensitive, not product defects.
+
+Open: w3 tooltip / right-click kit (worktree has 6 commits plus 7 WIP files, never commit the WIP); owner decisions listed in STATE.md; CI on the last three heads not yet seen when written; c04 / w1 UI test limits; `test:ws-*-ui` not in CI.
+
+Verified locally before each push: affected suites, `npm run build`, `test:singlefile-size`.
+
+## 2026-10-03 w3 merged into PR 6 (F28 U06 U07 U08 U09 U12 + universal tooltips and right-click help)
+- Merged: ws/w3 (head 3aa15da, finished by a fresh agent after the first one stopped). F28 palette (Ctrl+K), hotkey sheet, remap with conflict warning; U06 quick access; U07 drag and drop (Esc and a keyboard alternative each); U08 document tabs and side-by-side versions; U09 role presets and focus mode; U12 discoverability. `api.tip` / `api.contextMenu`, attributes `data-tip`, `data-tip-keys`, `data-help`; the coverage audit is generated from the registry (85 windows, 6 shell zones, no open item).
+- Decisions: flat tab row stays the default navigation (opt-in grouped; asserted in test-ws-w2); 12 features keep a Spider built-in key (`sharedKey`) and open from Ctrl+K instead (owner to confirm); panel keys (Alt+1..9, Alt+I, Ctrl+J, Alt+Shift+letter) belong to the shell.
+- Open: 62 of 87 features have no dedicated help section, "What is this?" opens the F38 hub for them; c11 windows keep their own `.c11-ctx` menu; Gantt single-row menu is the Gantt's own; Alt+1..9 on the Gantt fires both the F39 expand-to-level and the U03 rail slot (pre-existing); in the single-file lite edition the lazy quick-access core is not shipped (palette, tips, menus, drag and drop absent, nothing crashes).
+- Verified by the integrator on the merged tree: build, single-file 1,901,528 B (budget 1,950,000), test:workspace 8298, engine, agent, shell, projects, cpm-float-calendars, spider-app, spider-floats, ws-w1 / w2 / w3 (495) / c10 / c11 / c12, agent-sessions, timeline, locale-parity, and UI smokes w3 and w2. One w2 UI check (Down opens the menu on its first item) raced the deferred focus; the test now waits for the focus (3 of 3 runs green).
+
+## 2026-10-03 PR 6 reconciled with main (PR 7, 8, 9, 10 merged)
+- Merged `origin/main` into the PR 6 branch. Two textual conflicts: `app/src/state/ganttView.js` (kept the data-date line drawn whenever the layer is on) and `server/index.mjs` (kept `scriptRoutes` beside the async AI routes).
+- F30 (`server/scripts.mjs`) ported to the async db layer; its migration renumbered 012 -> 013 (main took 012 for billing) with a `013-api-tokens.pg.sql` twin; `test-ws-c11-server` uses `openTestDb`; added to `test-server-pg` SUITES.
+- Billing routes (PR 8) added to `ROUTES` in `workspace/logic/hostedApi.js` so the OpenAPI listing equals the registered routes.
+- Verified here: build, every node suite (all green except `test:analysis`, whose browser part needs Chromium at the default path; CI runs it), `test:singlefile-size`, UI smokes w2, w3, shell green. `test:server-pg` skips without DATABASE_URL (CI `server-postgres` covers it). w1 UI has the 3 known stale checks.
