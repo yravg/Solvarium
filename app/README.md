@@ -14,8 +14,8 @@ npm run build      # production build in dist/
 npm run test:engine  # headless engine verification (self-tests + benchmarks)
 ```
 
-The core fifteen of the thirty-four suites the CI Node job runs (each must stay green;
-`../docs/TESTS.md` lists all thirty-four):
+The core fifteen of the suites the CI Node job runs (each must stay green;
+`../docs/TESTS.md` lists all of them):
 
 ```bash
 npm run test:engine     # engine self-tests, j30 optimum 43, j12051_2 replay 227 d
@@ -54,7 +54,7 @@ node scripts/test-io-ui.mjs         # Playwright, dev server on :33033
 They read them from `AIRL_P6_DIR` and skip any file that is missing. Those files
 are never copied into the repository. `test:spider` uses the demos committed in
 `public/uploads/spider-demo/`. CI (`../.github/workflows/test.yml`) runs the
-thirty-four suites and the build in one job and the browser scripts in another.
+the suites and the build in one job and the browser scripts in another.
 
 `node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` (after
 `npm run build`) writes a self-contained single-file build.
