@@ -1,0 +1,163 @@
+// F46 Earned value: the indicator set at project, phase and activity level, the planned-value curve, earned schedule, and the control trend over
+// versions. Pure over day-grid projects ({ activities, resources, calendars, dataDate, ext.F34 archive }); the baseline is a project too (the
+// designated baseline version, F05). Planned dates come from the day-grid CPM of the baseline (the Spider minute CPM has no progress or cost inputs).
+//
+//   BAC   sum of the activity budgets (analysis/gantt/progress.js activityBac: a.cost, else units x rate x duration)
+//   BCWS  sum of BAC x planned share at the data date; planned share = working time elapsed between the baseline early start and the data date
+//         divided by the baseline duration (linear in working time of the activity's calendar, clamped 0..1)
+//   BCWP  sum of BAC x physical % complete (a.p6.phys, set by Performance Input; 100 for Complete)
+//   ACWP  actual cost from the performance archive (res-hours x rate per hour + material cost), cumulative
+//   CV = BCWP - ACWP     SV = BCWP - BCWS     CV% = CV / BCWP     SV% = SV / BCWS     CPI = BCWP / ACWP     SPI = BCWP / BCWS
+//   PF    performance factor on the remaining work, default 1 / CPI (needs actual cost: otherwise not available)
+//   EAC = ACWP + (BAC - BCWP) x PF      VAC = BAC - EAC      VAC% = VAC / BAC      TCPI = (BAC - BCWP) / (BAC - ACWP)
+//   PSc = BCWP / BAC (percent complete)  PSp = BCWS / BAC (percent planned)
+//   ES    earned schedule: the time on the planned-value curve at which PV equals BCWP;  AT = working time from the start to the data date
+//   SV(t) = ES - AT (working days; hours = x the calendar's hours per day)     SPI(t) = ES / AT
+// CV%, VAC, TCPI, PSc, PSp and SV(t) are the standard definitions above; the Spider screen documents SPI / CPI / EAC only, so these are labelled
+// "standard" in the formula help until the owner confirms them.
+import * as E from '../../engine/engine.js';
+import { activityBac } from '../../analysis/gantt/progress.js';
+import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.js';
+
+export const PARAM_KINDS = ['cost', 'resource', 'hours', 'volume', 'materials'];
+const r6 = (v) => Math.round(v * 1e6) / 1e6;
+const div = (a, b) => (b ? a / b : null);
+const calOf = (p, a) => (p.calendars && (p.calendars[a.cal] || p.calendars[p.defaultCal])) || null;
+const wdIdx = (cal, t) => { if (!cal) return t; const c = Math.max(0, Math.min(Math.round(t), cal.horizon + 1)); return cal.idxBefore[c] + (t > cal.horizon + 1 ? t - cal.horizon - 1 : 0); };
+const ratesOf = (p) => Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
+export const phaseOf = (a) => String(a.wbs || '').split(' / ')[0] || '';
+
+// ---------------------------------------------------------------- the budget of an activity under an EVA parameter
+// param: { kind: 'cost' | 'resource' | 'hours' | 'volume' | 'materials', resource }
+export function budgetOf(p, a, param, rates = ratesOf(p), plan = null) {
+  const hpd = hpdOf(p, a);
+  switch (param.kind) {
+    case 'resource': return (a.req && a.req[param.resource] ? a.req[param.resource] : 0) * (rates[param.resource] || 0) * a.dur;
+    case 'hours': return Object.values(a.req || {}).reduce((t, n) => t + (+n || 0), 0) * a.dur * hpd;
+    case 'volume': { const v = (plan && plan[a.id] && plan[a.id].vol) || (a.spider && a.spider.volPlan) || 0; return +v > 0 ? +v : 0; }
+    case 'materials': return 0; // no planned material cost on the day grid: the screen says so
+    default: return activityBac(a, rates);
+  }
+}
+// what was actually spent / used on an activity (cumulative, from the archive facts) under a parameter; null = this parameter has no actuals
+export function actualOf(p, a, param, totals) {
+  const t = totals.get(a.id);
+  switch (param.kind) {
+    case 'resource': { if (!t || !t.resHours) return 0; const s = assignmentSplit(p, a, { resHours: t.resHours }).find(x => x.resource === param.resource); return s ? s.cost : 0; }
+    case 'hours': return t ? t.resHours : 0;
+    case 'volume': return null;
+    case 'materials': return t ? t.matCost : 0;
+    default: return t ? t.actualCost : 0;
+  }
+}
+
+// ---------------------------------------------------------------- planned share at time t (start of day t) from the baseline schedule
+function plannedShare(cal, es, ef, t) {
+  if (ef <= es) return t >= es ? 1 : 0;
+  const total = wdIdx(cal, ef) - wdIdx(cal, es);
+  if (total <= 0) return t >= ef ? 1 : 0;
+  return Math.max(0, Math.min(1, (wdIdx(cal, Math.min(t, ef)) - wdIdx(cal, es)) / total));
+}
+
+// ---------------------------------------------------------------- indicators from the totals
+export function indicators({ bac, bcws, bcwp, acwp, pf = null, atWd = null, esWd = null, hpd = 8 }) {
+  const noActual = acwp == null || !(acwp > 0);
+  const cpi = noActual ? null : div(bcwp, acwp), spi = div(bcwp, bcws);
+  const pfDefault = cpi ? 1 / cpi : null;
+  const pfUsed = pf != null ? pf : pfDefault;
+  const eac = !noActual && pfUsed != null ? acwp + (bac - bcwp) * pfUsed : null;
+  const out = {
+    bac: r6(bac), bcws: r6(bcws), bcwp: r6(bcwp), acwp: acwp == null ? null : r6(acwp),
+    cv: noActual ? null : r6(bcwp - acwp), cvPct: noActual ? null : div(bcwp - acwp, bcwp), sv: r6(bcwp - bcws), svPct: div(bcwp - bcws, bcws),
+    cpi, spi, pf: pfUsed, pfDefault, noActual, eac: eac == null ? null : r6(eac), vac: eac == null ? null : r6(bac - eac), vacPct: eac == null ? null : div(bac - eac, bac),
+    tcpi: noActual || !(bac - acwp) ? null : (bac - bcwp) / (bac - acwp), psc: div(bcwp, bac), psp: div(bcws, bac),
+    esWd, atWd, svtWd: esWd != null && atWd != null ? esWd - atWd : null, svtHours: esWd != null && atWd != null ? (esWd - atWd) * hpd : null, spit: esWd != null && atWd ? esWd / atWd : null,
+  };
+  return out;
+}
+
+// ---------------------------------------------------------------- the whole computation
+// o: { project, baseline (a project; default = the project itself), startDate, param, scope (phase name or null), pf (number or null), dd (day index), plan }
+// -> { ok, reason, project (indicators), phases: [{ name, ...ind }], activities: [{ id, name, phase, ...ind }], curve: { t: [], pv: [] }, notes }
+export function evaCompute(o) {
+  const p = o.project, base = o.baseline || p, param = o.param || { kind: 'cost' }, dd = o.dd != null ? o.dd : (p.dataDate | 0);
+  const notes = [];
+  const bcpm = E.solveCPM(base);
+  if (!bcpm.ok) return { ok: false, reason: 'baseline-unsolved', notes };
+  const rates = ratesOf(p), brates = ratesOf(base), baseById = new Map(base.activities.map(a => [a.id, a]));
+  const totals = archiveTotals((p.ext && p.ext.F34 && p.ext.F34.archive) || []);
+  const plan = (p.ext && p.ext.F34 && p.ext.F34.plan) || null;
+  const H = Math.max(p.horizon || 0, base.horizon || 0, dd + 2);
+  const items = [];
+  let unmatched = 0;
+  for (const a of p.activities) {
+    if (a.kind === 'LOE' || a.kind === 'WBS') continue;
+    const b = baseById.get(a.id);
+    if (!b) { unmatched++; continue; }
+    if (o.scope && phaseOf(a) !== o.scope) continue;
+    const bac = budgetOf(base, b, param, brates, plan);
+    if (!(bac > 0)) continue;
+    const cal = calOf(base, b), es = bcpm.ES[a.id], ef = bcpm.EF[a.id];
+    const earned = (a.status === 'Complete' ? 100 : pctNow(a)) / 100;
+    items.push({ id: a.id, name: a.name, phase: phaseOf(a), bac, cal, es, ef, earned, acwp: actualOf(p, a, param, totals), a });
+  }
+  if (unmatched) notes.push({ code: 'unmatched', n: unmatched });
+  const totalBac = items.reduce((t, i) => t + i.bac, 0);
+  if (!(totalBac > 0)) return { ok: false, reason: param.kind === 'materials' ? 'no-material-budget' : param.kind === 'volume' ? 'no-volume' : 'no-cost', notes, project: null };
+  const pvAt = (t, subset = items) => subset.reduce((s, i) => s + i.bac * plannedShare(i.cal, i.es, i.ef, t), 0);
+  const curve = { t: [], pv: [] };
+  for (let t = 0; t <= H; t++) { curve.t.push(t); curve.pv.push(pvAt(t)); }
+  const dcal = base.calendars && base.calendars[base.defaultCal];
+  const hpd = (dcal && dcal.hoursPerDay) || 8;
+  const at = wdIdx(dcal, dd) - wdIdx(dcal, 0);
+  // earned schedule: where on the planned-value curve PV equals BCWP, in working days (interpolated inside the day it falls in)
+  const esOf = (bcwp, curveT, curvePv) => {
+    if (!(bcwp > 0)) return 0;
+    for (let k = 1; k < curvePv.length; k++) {
+      if (curvePv[k] >= bcwp - 1e-9) {
+        const span = curvePv[k] - curvePv[k - 1];
+        return wdIdx(dcal, curveT[k - 1]) + (span > 0 ? (bcwp - curvePv[k - 1]) / span : 1);
+      }
+    }
+    return wdIdx(dcal, curveT[curveT.length - 1]);
+  };
+  const sums = (subset) => {
+    const bac = subset.reduce((t, i) => t + i.bac, 0), bcws = pvAt(dd, subset), bcwp = subset.reduce((t, i) => t + i.bac * i.earned, 0);
+    const has = param.kind !== 'volume';
+    const acwp = has ? subset.reduce((t, i) => t + (i.acwp || 0), 0) : null;
+    const cv = []; for (let t = 0; t <= H; t++) cv.push(subset === items ? curve.pv[t] : pvAt(t, subset));
+    return { bac, bcws, bcwp, acwp, es: esOf(bcwp, curve.t, cv) };
+  };
+  const mk = (subset) => { const s = sums(subset); return indicators({ ...s, pf: o.pf, atWd: at, esWd: s.es, hpd }); };
+  const phases = [...new Set(items.map(i => i.phase))].map(name => ({ name, ...mk(items.filter(i => i.phase === name)) }));
+  const activities = items.map(i => ({ id: i.id, name: i.name, phase: i.phase, ...indicators({ bac: i.bac, bcws: i.bac * plannedShare(i.cal, i.es, i.ef, dd), bcwp: i.bac * i.earned, acwp: param.kind === 'volume' ? null : i.acwp || 0, pf: o.pf, hpd }) }));
+  return { ok: true, project: mk(items), phases, activities, curve, dd, atWd: at, param, notes };
+}
+
+// ---------------------------------------------------------------- the cost forecast and the control trend over versions
+// remaining cost at the current plan rates: units x rate x remaining duration of unfinished work, plus the day cost over the remaining project days
+export function forecastCost(p, acwp = 0) {
+  const rates = ratesOf(p), cpm = E.solveCPM(p);
+  if (!cpm.ok) return null;
+  let rem = 0;
+  for (const a of p.activities) {
+    if (a.status === 'Complete' || a.kind === 'LOE' || a.kind === 'WBS') continue;
+    const d = a.status === 'Active' ? (a.remain ?? a.dur) : a.dur;
+    rem += (a.cost > 0 ? a.cost * (a.dur ? d / a.dur : 0) : Object.entries(a.req || {}).reduce((t, [k, n]) => t + (+n || 0) * (rates[k] || 0) * d, 0));
+  }
+  const cal = p.calendars && p.calendars[p.defaultCal], done = wdIdx(cal, p.dataDate | 0);
+  const remDays = Math.max(0, cpm.makespanWd - done);
+  return { remaining: r6(rem), time: r6((p.dayCost || 0) * remDays), total: r6(acwp + rem + (p.dayCost || 0) * remDays), makespan: cpm.makespan, makespanWd: cpm.makespanWd };
+}
+// versions: [{ label, cutoff, project, startDate }] oldest first; one row per version: data date, forecast finish, forecast cost, SPI, CPI, EAC
+export function evaTrend(versions, { baseline = null, param = { kind: 'cost' }, scope = null, pf = null } = {}) {
+  const rows = [];
+  for (const v of versions) {
+    const r = evaCompute({ project: v.project, baseline: baseline || versions[0].project, startDate: v.startDate, param, scope, pf });
+    const fc = forecastCost(v.project, r.ok ? r.project.acwp || 0 : 0);
+    const finishDay = fc ? Math.max(0, fc.makespan - 1) : null;
+    const iso = (d) => (d == null || !v.startDate ? null : new Date(Date.parse(v.startDate + 'T00:00:00Z') + d * 86400000).toISOString().slice(0, 10));
+    rows.push({ label: v.label, cutoff: v.cutoff, ok: r.ok, reason: r.reason || null, finish: iso(finishDay), cost: fc ? fc.total : null, ...(r.ok ? { spi: r.project.spi, cpi: r.project.cpi, eac: r.project.eac, spit: r.project.spit, bcws: r.project.bcws, bcwp: r.project.bcwp, acwp: r.project.acwp, bac: r.project.bac } : {}) });
+  }
+  return rows;
+}

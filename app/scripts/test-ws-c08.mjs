@@ -320,4 +320,58 @@ console.log('F36 Comparison');
   ok(C.planFinishes({ cpm: { makespan: 12 }, lev: null, startDate: S }).rows.length === 1, 'no levelled plan: CPM only');
 }
 
+// ============================================================ F46 Earned value
+console.log('F46 Earned value');
+{
+  const X = await import('../src/workspace/logic/eva.js');
+  const P = await import('../src/workspace/logic/perfInput.js');
+  const S = '2024-07-15';
+  const H = 60, cal = E.makeCalendar('all7', '24/7', wk7, 0, H);
+  const mk = (id, dur, preds, wbs) => ({ id, name: 'Act ' + id, dur, preds, req: { R1: 1 }, crash: null, cal: 'all7', wbs });
+  const base = { key: 'custom', name: 't', unit: 'd', horizon: H, defaultCal: 'all7', calendars: { all7: cal }, resources: [{ id: 'R1', name: 'Crew', cap: 5, rate: 100 }],
+    activities: [mk('A', 4, [], 'Phase 1'), mk('B', 6, [{ id: 'A', type: 'FS', lag: 0 }], 'Phase 2')], dayCost: 50, deadlineWd: null, penaltyPerDay: 0, currency: '£' };
+  // progress to day 5: A complete (33.6 res-hours = 420), B 10 % (4 res-hours = 50)
+  const rec0 = { plan: {}, input: { ...P.emptyInput('2024-07-20'), rows: { A: { pct: 100, resHours: 33.6 }, B: { pct: 10, resHours: 4 } } }, archive: [] };
+  const prog = P.applyInput(base, rec0, { startDate: S, startIso: S, endIso: '2024-07-20', ids: ['A', 'B'] }).project;
+  const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
+  const r = X.evaCompute({ project: prog, baseline: base, startDate: S });
+  const pj = r.project;
+  ok(r.ok && pj.bac === 1000 && pj.bcws === 500 && pj.bcwp === 460 && pj.acwp === 470, 'hand: BAC 1,000, BCWS 400 + 100 = 500, BCWP 400 + 60 = 460, ACWP 420 + 50 = 470');
+  ok(pj.sv === -40 && pj.cv === -10 && near(pj.spi, 0.92) && near(pj.cpi, 460 / 470), 'SV -40, CV -10, SPI 0.920, CPI 0.979');
+  ok(near(pj.svPct, -0.08) && near(pj.cvPct, -10 / 460), 'SV% -8 %, CV% -2.17 %');
+  ok(near(pj.pf, 470 / 460) && near(pj.eac, 1000 * 470 / 460, 1e-4) && near(pj.vac, 1000 - 1000 * 470 / 460, 1e-4), 'PF = 1 / CPI, EAC = ACWP + (BAC - BCWP) x PF = BAC / CPI = 1,021.74, VAC -21.74');
+  ok(near(pj.tcpi, 540 / 530) && near(pj.psc, 0.46) && near(pj.psp, 0.5), 'TCPI 540 / 530, PSc 46 %, PSp 50 %');
+  ok(near(pj.esWd, 4.6) && pj.atWd === 5 && near(pj.svtWd, -0.4) && near(pj.svtHours, -3.2) && near(pj.spit, 0.92), 'earned schedule: PV(4) = 400, PV(5) = 500, BCWP 460 -> ES 4.6 d, AT 5 d, SV(t) -0.4 d = -3.2 h, SPI(t) 0.92');
+  ok(r.curve.pv[4] === 400 && r.curve.pv[5] === 500 && r.curve.pv[10] === 1000, 'planned value curve 400 at day 4, 500 at day 5, 1,000 at day 10');
+  const ph = Object.fromEntries(r.phases.map(x => [x.name, x]));
+  ok(ph['Phase 1'].bcwp === 400 && ph['Phase 1'].bcws === 400 && near(ph['Phase 1'].spi, 1) && ph['Phase 2'].bcwp === 60 && ph['Phase 2'].bcws === 100 && ph['Phase 2'].acwp === 50, 'phase level: Phase 1 on plan, Phase 2 earned 60 of 100 planned');
+  const act = Object.fromEntries(r.activities.map(x => [x.id, x]));
+  ok(act.A.bcwp === 400 && act.B.bcws === 100 && act.B.bcwp === 60 && near(act.B.cpi, 60 / 50), 'activity level: B 60 earned, 100 planned, 50 spent');
+  const pf1 = X.evaCompute({ project: prog, baseline: base, startDate: S, pf: 1 }).project;
+  ok(pf1.pf === 1 && near(pf1.eac, 1010), 'a typed PF of 1: EAC = 470 + 540 = 1,010');
+  const sc = X.evaCompute({ project: prog, baseline: base, startDate: S, scope: 'Phase 2' }).project;
+  ok(sc.bac === 600 && sc.bcwp === 60, 'a WBS phase scope restricts every figure');
+  // no actual cost: PF and CPI are not available, SPI still is
+  const noAct = X.evaCompute({ project: { ...prog, ext: undefined }, baseline: base, startDate: S }).project;
+  ok(noAct.noActual && noAct.cpi === null && noAct.pf === null && noAct.eac === null && near(noAct.spi, 0.92), 'without actual cost: CPI, PF and EAC are not available (greyed), SPI is');
+  // parameters
+  const hr = X.evaCompute({ project: prog, baseline: base, startDate: S, param: { kind: 'hours' } }).project;
+  ok(hr.bac === 80 && near(hr.bcwp, 36.8) && near(hr.bcws, 40) && near(hr.acwp, 37.6), 'hours: BAC 32 + 48 = 80 h, BCWP 36.8 h, BCWS 40 h, ACWP 33.6 + 4 = 37.6 h');
+  const rs = X.evaCompute({ project: prog, baseline: base, startDate: S, param: { kind: 'resource', resource: 'R1' } }).project;
+  ok(rs.bac === 1000 && rs.bcwp === 460 && near(rs.acwp, 470), 'cost component = one resource: same as total here (R1 is the only one)');
+  const vol = X.evaCompute({ project: P.withRecord(prog, { plan: { A: { vol: 100 }, B: { vol: 200 } }, input: P.emptyInput(''), archive: P.readRecord(prog).archive }), baseline: base, startDate: S, param: { kind: 'volume' } });
+  ok(vol.project.bac === 300 && near(vol.project.bcwp, 100 + 20) && vol.project.noActual && vol.project.cpi === null, 'volumes: BAC 300, BCWP 100 + 20, no actuals so CPI is greyed');
+  ok(X.evaCompute({ project: prog, baseline: base, startDate: S, param: { kind: 'materials' } }).reason === 'no-material-budget', 'materials: no planned material cost, the screen says why');
+  ok(X.evaCompute({ project: { ...base, resources: [], dayCost: 0 }, startDate: S }).reason === 'no-cost', 'no cost set up: BAC 0 is reported, not divided by');
+  // House A checkpoint values through the indicator formulas
+  const m1 = X.indicators({ bac: 502094.4, bcws: 288009.6, bcwp: 268736.2, acwp: 268736.3 }), m4 = X.indicators({ bac: 502094.4, bcws: 502094.4, bcwp: 502094.4, acwp: 519486.05 });
+  ok(m1.spi.toFixed(3) === '0.933' && m1.cpi.toFixed(3) === '1.000' && m4.spi.toFixed(3) === '1.000' && m4.cpi.toFixed(3) === '0.967', 'House A m1 SPI 0.933 CPI 1.000, m4 SPI 1.000 CPI 0.967');
+  ok(m4.eac.toFixed(2) === '519486.05' && m4.vac.toFixed(2) === '-17391.65', 'House A m4 EAC 519,486.05 (finished work: EAC = ACWP)');
+  // forecast cost and the trend over versions
+  const fc = X.forecastCost(prog, 470);
+  ok(fc.remaining === 500 && fc.time === 250 && fc.total === 1220 && fc.makespan === 10, 'forecast: 470 + B remaining 5 d x 100 + day cost 50 x 5 d = 1,220');
+  const tr = X.evaTrend([{ label: 'Update 1', cutoff: S, project: base, startDate: S }, { label: 'Update 2', cutoff: '2024-07-20', project: prog, startDate: S }], { baseline: base });
+  ok(tr.length === 2 && near(tr[1].spi, 0.92) && tr[1].finish === '2024-07-24' && tr[1].cost === 1220 && tr[0].finish === '2024-07-24', 'trend rows: Update 2 SPI 0.920, forecast finish 24-Jul, forecast cost 1,220');
+}
+
 console.log('\n' + n + ' checks passed');
