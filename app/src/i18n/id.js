@@ -3997,4 +3997,9 @@ export default {
   "spider.chip_spider": "Spider",
   "spider.chip_p6": "P6",
   "spider.stamp_p6_unchecked": "Paritas P6 belum lulus: tanggal grid hari",
+  "spider.parity_mode_cpm": "CPM Spider",
+  "spider.parity_mode_rsc": "Rencana Spider RSC",
+  "spider.parity_rsc_with": "Rencana hasil perataan mereproduksi file dengan kolom prioritas {field}, {dir}",
+  "spider.field_exportedAlapStart": "mulai ALAP yang tersimpan di file (perataan sebelumnya)",
+  "spider.field_exportedAsapStart": "mulai ASAP yang tersimpan di file (perataan sebelumnya)",
 };

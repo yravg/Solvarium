@@ -15,6 +15,7 @@
 // `drag`: hours per task index (computeSpiderDrag(net).hours), optional; without it the drag column is left out and said so.
 import { spiderAnalysis } from './api.js';
 import { parseSpiderDate } from '../../io/spider.js';
+import { runSpiderLevel, LEVEL_FIELDS, LEVEL_DIRECTIONS } from './spiderLevel.js';
 
 export const PARITY_FIELDS = ['ES', 'EF', 'LS', 'LF', 'TF', 'FF', 'crit', 'drag'];
 const num = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : null; };
@@ -62,4 +63,64 @@ export function spiderParity(project, { tolH = 0.5, drag = null } = {}) {
   const edits = a.edits || 0;
   const state = !exportedAny && !proj.some(x => x.f !== 'start') ? 'nothing' : a.stale ? 'stale' : edits > 0 ? 'edited' : allOk ? 'passed' : 'failed';
   return { state, tolH, rows, fields, activities: [okAct, rows.length], project: proj, edits, hasDrag, warnings: a.warnings || [], pct: rows.length ? Math.floor((1000 * okAct) / rows.length) / 10 : 0 };
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// The same card for a file Spider calculated WITH resource levelling (an RSC export: its Start / Fin are the levelled dates): the levelled plan
+// of this engine against the exported start and finish of every activity (0.5 h), and the project finish and duration.
+// The priority field is a Spider run option that no export records, so the variants are tried in this fixed order (Start [ALAP] ascending first, the
+// default) until one reproduces the file; the best one is reported with the option it used. -> { state, options, rows, fields, activities, project, pct } | null
+export function spiderParityRsc(project, { tolH = 0.5 } = {}) {
+  const a = spiderAnalysis(project);
+  if (!a || !a.ok) return null;
+  // the ten variants, then the state of an earlier levelling that the file itself carries (a project levelled before it was exported: its Alap / Asap dates)
+  const order = [{ field: 'start', direction: 'asc' }, ...LEVEL_FIELDS.flatMap(field => LEVEL_DIRECTIONS.map(direction => ({ field, direction }))).filter(v => !(v.field === 'start' && v.direction === 'asc')),
+    { field: 'exportedAlapStart', direction: 'asc', allowExported: true }, { field: 'exportedAsapStart', direction: 'asc', allowExported: true }];
+  const H = 3600000;
+  let best = null;
+  for (const o of order) {
+    const run = runSpiderLevel(project, o);
+    if (!run.ok) continue;
+    const fields = { ES: [0, 0], EF: [0, 0] }, rows = [];
+    run.net.tasks.forEach((tk, i) => {
+      const x = tk.spider, r = run.rows.get(tk.code); if (!x || !r) return;
+      const checks = [];
+      for (const [f, live, exp] of [['ES', r.S, x.ES], ['EF', r.F, x.EF]]) {
+        if (exp == null) continue;
+        const d = Math.abs(live - exp) / H;
+        checks.push({ f, ok: d <= tolH, live, exp, d, kind: 'date' });
+        fields[f][1]++; if (d <= tolH) fields[f][0]++;
+      }
+      if (checks.length) rows.push({ code: tk.code, name: tk.name, i, checks, ok: checks.every(c => c.ok), misses: checks.filter(c => !c.ok) });
+    });
+    const obs = (project.spiderSource.obsCont && project.spiderSource.obsCont[0]) || {};
+    const proj = [];
+    const fin = parseSpiderDate(obs.AsapFin); if (fin) proj.push({ f: 'finish', ok: Math.abs(run.finish - fin.getTime()) / H <= tolH, live: run.finish, exp: fin.getTime(), kind: 'date' });
+    const dur = parseFloat(obs.DurPlan); if (Number.isFinite(dur)) proj.push({ f: 'duration', ok: Math.abs(run.summary.durPlanH - dur) <= tolH, live: run.summary.durPlanH, exp: dur, kind: 'hours' });
+    const okAct = rows.filter(r => r.ok).length;
+    const res = { options: run.options, rows, fields, project: proj, activities: [okAct, rows.length], pct: rows.length ? Math.floor((1000 * okAct) / rows.length) / 10 : 0, allOk: rows.length > 0 && rows.every(r => r.ok) && proj.every(p => p.ok) };
+    if (!best || okAct > best.activities[0] || (okAct === best.activities[0] && res.project.filter(p => p.ok).length > best.project.filter(p => p.ok).length)) best = res;
+    if (res.allOk) break;
+  }
+  if (!best) return null;
+  const edits = a.edits || 0;
+  const state = !best.rows.length ? 'nothing' : a.stale ? 'stale' : edits > 0 ? 'edited' : best.allOk ? 'passed' : 'failed';
+  return { mode: 'rsc', state, tolH, edits, hasDrag: false, warnings: a.warnings || [], ...best };
+}
+
+// the one verdict the shell badge and the banners use: passed when the CPM OR the levelled plan reproduces the file (a file calculated with resource
+// levelling is judged on its levelled plan). Cached per project object: the levelled trial runs up to twelve levellings.
+const overall = new WeakMap();
+export function spiderParityState(project) {
+  if (!project || !project.spiderSource) return null;
+  if (overall.has(project)) return overall.get(project);
+  const cpm = spiderParity(project);
+  let out = cpm ? { state: cpm.state, mismatches: cpm.rows.filter(r => !r.ok).length, mode: 'cpm' } : null;
+  if (cpm && cpm.state === 'failed') {
+    const rsc = spiderParityRsc(project);
+    if (rsc && rsc.state === 'passed') out = { state: 'passed', mismatches: 0, mode: 'rsc' };
+  }
+  overall.set(project, out);
+  return out;
 }

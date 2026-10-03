@@ -13,7 +13,7 @@ import * as SP from '../src/io/spider.js';
 import { syncSpiderSource, EDIT_KINDS } from '../src/io/spiderEdit.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions, LEVEL_FIELDS } from '../src/analysis/parity/spiderLevel.js';
-import { spiderParity } from '../src/analysis/parity/spiderParity.js';
+import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
 import { SPIDER_COLS, SPIDER_COL_KEYS, spiderCell, spiderSortValue, sortCodes, fmtFloatValue } from '../src/analysis/gantt/spiderCols.js';
 import { availableProfiles, defaultProfile, effectiveProfile, normalizeCalc, saveSpiderCalc, loadSpiderCalc, SPIDER_CALC_KIND } from '../src/projects/spiderCalc.js';
 import { createStore, serializeProject, reviveProject } from '../src/projects/store.js';
@@ -318,6 +318,27 @@ t('Spider parity: 100 % against hand-computed exported values, a miss is named, 
   eq(spiderParity(plain).state, 'nothing', 'a file without exported values: nothing to compare');
 });
 
+t('Spider parity of a levelled export: the RSC plan against the exported (levelled) start and finish', () => {
+  // the levelFile network levelled by hand (R1 capacity 1): B Mon 08-17, A Tue 08 -> Wed 17, C Thu 08-17, D Tue 08-17; finish Thu 4 Jan 17:00, 32 h executing
+  const lev = (o = {}) => build({
+    acts: [act('A', 16, { AsapStart: sd(2024, 1, 2, 8), AsapFin: sd(2024, 1, 3, 17) }), act('B', 8, { AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 1, 17) }), act('C', 8, { AsapStart: sd(2024, 1, 4, 8), AsapFin: sd(2024, 1, 4, 17) }), act('D', 8, { AsapStart: sd(2024, 1, 2, 8), AsapFin: sd(2024, 1, 2, 17), ...o.D })],
+    links: [link('A', 'C'), link('B', 'D')],
+    over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1'), asg('C', 'R1')], obsCont: [{ Calen: 'CAL', AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 4, 17), DurPlan: '32' }] },
+  });
+  const { project } = SP.spiderToProject(lev());
+  const r = spiderParityRsc(project);
+  eq(r.state, 'passed', 'the levelled plan reproduces the exported dates');
+  eq(r.activities.join('/') + ' ' + r.fields.ES.join('/') + ' ' + r.fields.EF.join('/'), '4/4 4/4 4/4', 'four activities, start and finish 4/4');
+  eq(r.options.field + ' ' + r.options.direction, 'start asc', 'reproduced with the default priority field');
+  eq(r.project.map(x => x.f + ':' + x.ok).join(), 'finish:true,duration:true', 'project finish and duration (the levelled plan\'s executing time, 32 h)');
+  eq(spiderParity(project).state, 'failed', 'the unlevelled CPM does NOT match this file (A starts Monday there): the CPM card alone would call it a failure');
+  const { project: bad } = SP.spiderToProject(lev({ D: { AsapStart: sd(2024, 1, 3, 8), AsapFin: sd(2024, 1, 3, 17) } }));
+  const rb = spiderParityRsc(bad);
+  eq(rb.state + ' ' + rb.activities.join('/'), 'failed 3/4', 'a wrong exported start: one activity outside the tolerance');
+  eq(JSON.stringify(rb.rows.find(x => !x.ok).misses.map(m => m.f)), '["ES","EF"]', 'named by field');
+  eq(spiderParityRsc({ activities: [] }), null, 'no source: null');
+});
+
 // ---------------------------------------------------------------- 5. Gantt columns
 t('Spider columns: hours and days, signs, drag, sort', () => {
   const { project } = SP.spiderToProject(build({
@@ -426,6 +447,15 @@ else {
       const miss = r.rows.filter(x => !x.ok).slice(0, 3).map(x => x.code + ':' + x.misses.map(m => m.f).join('/')).join(' ');
       ok(r.state === 'passed', `state ${r.state}: ${r.activities.join('/')} activities, fields ${Object.entries(r.fields).filter(([, v]) => v[1]).map(([k, v]) => k + ' ' + v.join('/')).join(' ')}${miss ? ' · misses ' + miss : ''}`);
       ok(r.project.every(x => x.ok) && r.project.length >= 2, 'project start / finish / duration within 0.5 h (' + r.project.map(x => x.f).join(', ') + ')');
+    });
+  }
+  for (const key of SPIDER_RSC_KEYS) {
+    const spj = load(key); if (!spj) continue;
+    t('real export ' + key + ': the levelled-export parity reads 100 % (priority field found by trial)', () => {
+      const { project } = SP.spiderToProject(spj);
+      if (!project.spiderSource) { ok(true, 'too large to keep (skipped)'); return; }
+      const r = spiderParityRsc(project);
+      ok(r && r.state === 'passed', `${r ? r.state : 'null'} · ${r ? r.activities.join('/') : ''} activities with ${r ? r.options.field + ' ' + r.options.direction : ''}${r && r.state !== 'passed' ? ' · ' + r.rows.filter(x => !x.ok).slice(0, 3).map(x => x.code).join(' ') : ''}`);
     });
   }
 }
