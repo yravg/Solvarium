@@ -1,11 +1,20 @@
 // F53 "Why?" trace, the app side: which date or cost is being explained (state.why = { id, field }), the model the panel and the F53 window draw
 // (workspace/logic/whyTrace.js, read from the schedule on screen: the CPM the Validation tab scores, or the levelled plan the Gantt shows) and the
 // "Reason of delay" column. Nothing here edits the schedule.
-import { explainWhy, delayReasons } from '../workspace/logic/whyTrace.js';
+// The trace maths (workspace/logic/whyTrace.js) loads on first use, so the main bundle does not carry it: until it has loaded the model is null and the
+// app re-renders when it arrives.
+let TRACE = null, LOADING = null;
+function trace(app) {
+  if (TRACE) return TRACE;
+  if (!LOADING) LOADING = import('../workspace/logic/whyTrace.js').then(m => { TRACE = m; if (app && app.forceUpdate) app.forceUpdate(); }).catch(() => { LOADING = null; });
+  return null;
+}
 
 const FIELDS = ['start', 'finish', 'cost'];
 
 export const whyActions = {
+  /** true once the trace maths has loaded (it loads on first use) */
+  whyReady() { return !!trace(this); },
   /** open the panel on an activity's start, finish or cost (a click on the cell, a bar end, the context menu, or the F53 window) */
   whyOpen(id, field) {
     const f = FIELDS.includes(field) ? field : 'start';
@@ -28,19 +37,19 @@ export const whyActions = {
   },
   /** explainWhy for one activity on the plan on screen, or null */
   whyModel(id, field) {
-    const w = this.whyPlan(); if (!w || !id) return null;
+    const w = this.whyPlan(), T = trace(this); if (!w || !id || !T) return null;
     try {
-      const m = explainWhy({ project: w.project, cpm: w.cpm, plan: w.plan, id, field: field || 'start', spiderRow: w.spiderRows ? w.spiderRows.get(id) : null });
+      const m = T.explainWhy({ project: w.project, cpm: w.cpm, plan: w.plan, id, field: field || 'start', spiderRow: w.spiderRows ? w.spiderRows.get(id) : null });
       return m && m.ok ? { ...m, planLabel: w.levelled ? (w.plan.mode === 'spider-rsc' ? 'Spider RSC' : 'AIRL') : 'CPM' } : null;
     } catch { return null; }
   },
   /** the reason of every activity of the plan on screen, cached per plan object */
   whyReasons() {
-    const w = this.whyPlan(); if (!w) return null;
+    const w = this.whyPlan(), T = trace(this); if (!w || !T) return null;
     const c = this._whyCache;
     if (c && c.project === w.project && c.plan === w.plan && c.rows === w.spiderRows) return c.value;
     let value = null;
-    try { value = delayReasons({ project: w.project, cpm: w.cpm, plan: w.plan, spiderRows: w.spiderRows }); } catch { value = null; }
+    try { value = T.delayReasons({ project: w.project, cpm: w.cpm, plan: w.plan, spiderRows: w.spiderRows }); } catch { value = null; }
     this._whyCache = { project: w.project, plan: w.plan, rows: w.spiderRows, value };
     return value;
   },

@@ -1,7 +1,7 @@
 import React from 'react';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
-import IndicatorTiles from './IndicatorTiles.jsx';
+const IndicatorsDash = React.lazy(() => import('./IndicatorsDash.jsx')); // the indicator maths loads with the tiles, not with the app
 
 // Project dashboard (PlanLab-style overview): KPIs, health checks, critical
 // path, milestones/phases, float distribution, resources, scenarios, updates.
@@ -54,10 +54,10 @@ export default function DashboardTab({ v }) {
       </div>
 
       {/* indicator tiles coloured by signals (F52) */}
-      {d.indicators && d.indicators.length ? (
+      {d.indicators ? (
         <div style={{ flex: 'none' }}>
           <div style={{ ...dim, letterSpacing: '.13em', fontWeight: 600, color: '#5C6B60', marginBottom: 6 }}>{tr('ws.f52.indicators')}</div>
-          <IndicatorTiles tiles={d.indicators} testid="dash-indicators" />
+          <React.Suspense fallback={null}><IndicatorsDash inputs={d.indicators} /></React.Suspense>
         </div>
       ) : null}
 
