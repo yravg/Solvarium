@@ -321,6 +321,33 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(mine.get('nope', null) === null, 'unknown preset');
 }
 
+// ---------- discoverability (U12) ----------
+{
+  const X = await import('../src/workspace/logic/discover.js');
+  ok(X.nextTip([]).id === 'palette' && X.nextTip(['palette']).id === 'overlay' && X.nextTip(X.TIPS.map(t => t.id)) === null, 'tips come one at a time, a dismissed tip is not shown again');
+  ok(X.TIPS.filter(t => t.cmd).every(t => byId.has(t.cmd) && byId.get(t.cmd).keys.length), 'every tip that names a shortcut names a registry command that has one');
+  eq(X.withShortcut('Level', ['Ctrl+F9']), 'Level (Ctrl+F9)', 'a tooltip gets its shortcut');
+  eq(X.withShortcut('Level (Ctrl+F9)', ['Ctrl+F9']), 'Level (Ctrl+F9)', 'adding the shortcut twice changes nothing');
+  eq(X.withShortcut('Save', ['Ctrl+S'], 'mac'), 'Save (Cmd+S)', 'Mac tooltip');
+  eq(X.withShortcut('Dashboard', []), 'Dashboard', 'no shortcut: unchanged');
+  eq(X.withShortcut('', ['F9']), 'F9', 'a bare key tooltip');
+  const idx = X.tooltipIndex(cmds, X.TOOLTIP_ALIASES);
+  ok(idx.get('calculate cpm') === 'cpm' && idx.get('level airl') === 'level' && idx.get('undo') === 'undo', 'tooltip index: registry labels and the header button names');
+  ok(!idx.has('formulas'), 'a not-available command gets no shortcut tooltip');
+  ok(X.probeEmpty({ resources: [] , ext: {} }).resources === true && X.probeEmpty(P).resources === false, 'empty state: no resources');
+  ok(X.probeEmpty(P, { baseline: null }).baseline === true && X.probeEmpty(P, { baseline: {} }).baseline === false, 'empty state: no baseline');
+  ok(X.probeEmpty({ ...P, ext: { F60: [1] } }).risks === false && X.probeEmpty(P).risks === true, 'empty state: no risks');
+  const guides = [{ id: 'dcma', title: 'DCMA checks', sections: [{ id: 'checks', title: 'The 14 checks', body: 'One line.\nSecond line.\nThird.' }, { id: 'other', title: 'Other', body: 'x' }] }, { id: 'airl-search', title: 'Search', sections: [{ id: 'budget', title: 'Search budget', body: 'Evaluations.' }] }];
+  const ht = X.helpTarget({ label: 'Search budget', tab: 'gantt' }, guides, 'airl-search');
+  ok(ht.guideId === 'airl-search' && ht.sectionId === 'budget' && ht.snippet === 'Evaluations.', 'F1 on a control opens the section that names it');
+  ok(X.helpTarget({ label: 'Quarter', tab: 'gantt' }, guides, 'airl-search').guideId === 'airl-search', 'F1 on an unknown control falls back to the guide of the view');
+  ok(X.helpTarget({ label: 'The 14 checks' }, guides, null).snippet === 'One line. Second line.', 'the snippet is the first two lines');
+  ok(X.helpTarget({ label: 'zzz' }, guides, null).guideId === null, 'nothing found: no guide');
+  const c1 = X.checklistState('planner', { palette: true }, { import: 'x' });
+  ok(c1.done === 2 && c1.total === 6, 'planner checklist: 2 of 6');
+  ok(X.checklistState('viewer', {}, {}).total === 3 && X.checklistState('nobody', {}, {}).total === 6, 'checklist is role aware, unknown role = planner');
+}
+
 // ---------- i18n: same keys in both languages, real text ----------
 {
   const bad = Object.keys(ws.en).filter(k => k.startsWith('ws.') && (typeof ws.en[k] !== 'string' || !ws.en[k]));

@@ -207,7 +207,7 @@ function builtins() {
     mk({ id: 'focus-mode', group: 'window', keys: ['F11', 'Ctrl+Alt+F'], run: () => getQuick().focus() }),
     mk({ id: 'back', group: 'window', keys: ['Alt+Left'], owner: 'quick-history', run: null }),
     mk({ id: 'forward', group: 'window', keys: ['Alt+Right'], owner: 'quick-history', run: null }),
-    mk({ id: 'help', group: 'help', keys: ['F1'], run: () => openHelp('help') }),
+    mk({ id: 'help', group: 'help', keys: ['F1'], run: () => { const h = getQuick().hooks.helpAt; if (h) h(); else openHelp('help'); } }),
     mk({ id: 'whats-new', group: 'help', run: () => openHelp('notes') }),
     mk({ id: 'windows-all', group: 'window', keys: ['Shift+F5', 'Ctrl+F5'], run: (app) => app.wsOpen('U02') }),
     mk({ id: 'project-window', group: 'window', keys: ['F2', 'Ctrl+Shift+P'], covers: 'U01', owner: 'shell', run: (app) => app.wsOpen('U01') }),
@@ -222,6 +222,10 @@ function findStep(dir) { const h = getQuick().hooks; if (h.findStep) h.findStep(
 
 // Spider rows whose keys the dispatcher must never take while a modal text field is focused are flagged `plainOnly` above: they act
 // on rows, so typing in an input keeps them (Ctrl+A in a text box selects the text).
+
+// Default keys of a built-in command (the tips name them without building the whole registry).
+let bk = null;
+export const builtinKeys = (id) => { bk = bk || new Map(builtins().map(c => [c.id, c.keys])); return bk.get(id) || []; };
 
 export function buildCommands(ctx) {
   const { app, features = [], views = null, role = 'planner', projects = [] } = ctx;

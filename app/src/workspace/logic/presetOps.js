@@ -6,6 +6,7 @@ import * as P from './presets.js';
 import { getPins } from './pins.js';
 import { getQuick } from './quick.js';
 import { tr } from '../../i18n/index.js';
+import { tickFlag } from './discover.js';
 
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
 export const mine = (app) => P.createMine(store(), app.wsUser ? app.wsUser() : 'local');
@@ -48,6 +49,7 @@ export function applyBuiltin(app, id) {
   prefs(app).set('locked', P.lockedFor(app.wsRole(), plan.locked));
   app.setState(st => ({ wsRev: (st.wsRev || 0) + 1 }));
   remember(app, tr('ws.ps.applied', { name: tr('ws.ps.p_' + id) }), before);
+  tickFlag('preset');
   return plan;
 }
 

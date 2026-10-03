@@ -25,6 +25,8 @@ import ContextMenu from './ContextMenu.jsx';
 import MiniToolbar from './MiniToolbar.jsx';
 import QuickStrip from './QuickStrip.jsx';
 import Extras from './Extras.jsx';
+import HelpCard from './HelpCard.jsx';
+import useDiscover from './useDiscover.js';
 
 const platform = K.detectPlatform();
 const history = createHistory(40);
@@ -181,10 +183,13 @@ export default function QuickAccess({ app, v }) {
   }, []);
   useEffect(() => { if (!qs.note) return undefined; const t = setTimeout(() => getQuick().undoNote(null), 9000); return () => clearTimeout(t); }, [qs.note]);
   useEffect(() => {
-    if (!ready || effRole !== 'viewer') return;
+    // only on a workspace with nothing open: a role change in a busy workspace locks the layout (above) but moves nothing
+    if (!ready || effRole !== 'viewer' || Object.keys((app.state.ws && app.state.ws.wins) || {}).length) return;
     let done = false; try { done = !!sessionStorage.getItem('airl.ws.U09.viewer'); sessionStorage.setItem('airl.ws.U09.viewer', '1'); } catch { /* no session storage: apply once per mount */ }
     if (!done && app.wsApi().prefs('U09').get('active', null) !== 'viewer') applyBuiltin(app, 'viewer');
   }, [ready, effRole]);
+
+  const { tip } = useDiscover({ app, build, keymap, platform, ready, qs });
 
   if (!ready) return null;
   const prefs = app.wsApi().prefs('U06');
@@ -193,10 +198,11 @@ export default function QuickAccess({ app, v }) {
   const onClose = () => quick.close();
   return (
     <>
-      {showStrip ? <QuickStrip app={app} history={history} rev={app.state.editRev} /> : null}
+      {showStrip ? <QuickStrip app={app} history={history} rev={app.state.editRev} tip={tip} /> : null}
       {qs.open === 'palette' && cmds ? <Palette cmds={cmds} app={app} keymap={keymap} platform={platform} onClose={onClose} /> : null}
       {qs.open === 'overlay' && cmds ? <ShortcutOverlay cmds={cmds} keymap={keymap} platform={platform} app={app} onClose={onClose} /> : null}
       {qs.open === 'goto' ? <GoTo app={app} history={history} onClose={onClose} /> : null}
+      {qs.open === 'help' ? <HelpCard ctx={qs.helpCtx || {}} app={app} onClose={onClose} /> : null}
       {qs.open === 'find' ? <FindBar app={app} matches={matches} onClose={onClose} /> : null}
       {qs.menu ? <ContextMenu menu={qs.menu} /> : null}
       {showMini ? <MiniToolbar app={app} ids={ids} /> : null}
