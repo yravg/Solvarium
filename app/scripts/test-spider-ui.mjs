@@ -33,6 +33,12 @@ const parityFile = (wrongFinish) => build({
   links: [link('A', 'B')],
   over: { obsCont: [{ Calen: 'CAL', AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 3, 17), DurPlan: '24' }] },
 });
+// a file Spider calculated WITH resource levelling (R1 capacity 1): its exported dates are the levelled ones (hand-computed): B Mon, A Tue-Wed, C Thu, D Tue
+const levelledExport = () => build({
+  acts: [act('A', 16, { AsapStart: sd(2024, 1, 2, 8), AsapFin: sd(2024, 1, 3, 17) }), act('B', 8, { AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 1, 17) }), act('C', 8, { AsapStart: sd(2024, 1, 4, 8), AsapFin: sd(2024, 1, 4, 17) }), act('D', 8, { AsapStart: sd(2024, 1, 2, 8), AsapFin: sd(2024, 1, 2, 17) })],
+  links: [link('A', 'C'), link('B', 'D')],
+  over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1'), asg('C', 'R1')], obsCont: [{ Calen: 'CAL', AsapStart: sd(2024, 1, 1, 8), AsapFin: sd(2024, 1, 4, 17), DurPlan: '32' }] },
+});
 const file = (name, spj) => ({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(spj)) });
 
 const browser = await chromium.launch();
@@ -201,6 +207,14 @@ await importProject(file('synthetic-parity-bad.json', parityFile(true)));
 await lab('Validation');
 await pg.waitForSelector('[data-testid="spider-parity-card"]');
 ok(await pg.getAttribute('[data-testid="spider-parity-state"]', 'data-state') === 'failed' && /EARLY FINISH|EF/.test(await text('[data-testid="spider-parity-misses"]')), 'a wrong exported finish: differences, the field is named');
+
+await importProject(file('synthetic-levelled.json', levelledExport()));
+await lab('Validation');
+await pg.waitForSelector('[data-testid="spider-parity-card"]');
+ok(await pg.isVisible('[data-testid="spider-parity-modes"]') && /levelled plan reproduces/.test(await text('[data-testid="spider-parity-options"]')), 'a file calculated with resource levelling is compared with the levelled plan: ' + await text('[data-testid="spider-parity-options"]'));
+ok(await pg.getAttribute('[data-testid="spider-parity-state"]', 'data-state') === 'passed' && /4\/4/.test(await text('[data-testid="spider-parity-activities"]')), 'start and finish of all four activities reproduced');
+await pg.click('[data-testid="spider-parity-mode-cpm"]');
+ok(await pg.getAttribute('[data-testid="spider-parity-state"]', 'data-state') === 'failed', 'the unlevelled CPM does not match that file, and the card says so under its own tab');
 
 // ---- 7. edits keep the Spider source live; the stale notice
 console.log('edits');

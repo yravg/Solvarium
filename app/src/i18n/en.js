@@ -3997,4 +3997,9 @@ export default {
   "spider.chip_spider": "Spider",
   "spider.chip_p6": "P6",
   "spider.stamp_p6_unchecked": "P6 parity not passed: day-grid dates",
+  "spider.parity_mode_cpm": "Spider CPM",
+  "spider.parity_mode_rsc": "Spider RSC plan",
+  "spider.parity_rsc_with": "The levelled plan reproduces the file with the priority field {field}, {dir}",
+  "spider.field_exportedAlapStart": "the ALAP start kept in the file (an earlier levelling)",
+  "spider.field_exportedAsapStart": "the ASAP start kept in the file (an earlier levelling)",
 };

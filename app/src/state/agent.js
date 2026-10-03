@@ -155,7 +155,7 @@ export const agentActions = {
       return { text: `Schedule health (metric set: ${label}, score ${dcmaHealthScore(findings)}/100): ${c.pass} pass · ${c.warn} warn · ${c.fail} fail.` + (bad.length ? '\n' + bad.join('\n') : '\nAll checks clean.') + offer + '\nFull table on the Validation tab.' };
     }
     if (q.type === 'assurance') {
-      const findings = runHealth(p, this.baseline, this.activeScheme());
+      const findings = runHealth(p, this.cpmForView(), this.activeScheme());
       const text = buildAssuranceNarrative(p, this.baseline, findings);
       this.setState({ dcma: findings });
       return { text };

@@ -35,7 +35,7 @@ export function normalizeLevelOptions(o = {}) {
 export function runSpiderLevel(project, o = {}) {
   const src = project && project.spiderSource;
   if (!src) return { ok: false, error: 'no Spider source on this project' };
-  const options = normalizeLevelOptions(o);
+  const options = o.allowExported && PRIORITY_FIELDS.includes(o.field) ? { ...normalizeLevelOptions(o), field: o.field } : normalizeLevelOptions(o); // exported* = the state of an earlier levelling kept in the file (parity only)
   const unit = o.unit || 1000;
   try {
     const net = networkFromSpider(src, { unit });

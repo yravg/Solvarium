@@ -2,7 +2,7 @@
 // Plain JS (no JSX) so node test scripts can import it directly.
 import { RIVERSIDE } from './demo/riverside.js';
 import { parityFor } from './parity/api.js';
-import { spiderParity } from './parity/spiderParity.js';
+import { spiderParityState } from './parity/spiderParity.js';
 import { DEMO_INPUTS, inputsFor } from './reports/demoInputs.js';
 import { loadDemoInputs } from './reports/demoStore.js';
 import { loadSourceXer } from '../projects/sourceXer.js';
@@ -146,9 +146,9 @@ export function makeAnalysisContext({ calc, tab, subState, go, v, E, project, cp
   const xp = !isDemo && source && source.xer ? parityFor(source.xer) : null;
   const tooBig = !xp && stored && stored.truncated ? { state: 'unknown', mismatches: null, reason: 'the source file was too large to keep with this version: ' + stored.reason + '. Import it again to check parity.' } : null;
   // a Spider source drives the dates (state/spider.js): its parity is the in-app Spider parity (analysis/parity/spiderParity.js), not P6's
-  const spp = !xp && !isDemo && source && source.spider && project ? spiderParity(project) : null;
+  const spp = !xp && !isDemo && source && source.spider && project ? spiderParityState(project) : null;
   const spiderState = !spp ? null : spp.state === 'passed' ? 'passed' : spp.state === 'failed' ? 'failed' : 'unknown';
-  const parity = spp ? { rev: meta.rev, state: spiderState, mismatches: spp.rows.filter(r => !r.ok).length, reason: spiderState === 'unknown' ? 'Spider parity: ' + spp.state : null }
+  const parity = spp ? { rev: meta.rev, state: spiderState, mismatches: spp.mismatches, reason: spiderState === 'unknown' ? 'Spider parity: ' + spp.state : null }
     : xp ? { rev: meta.rev, state: xp.state, mismatches: xp.mismatches, reason: xp.reason || null }
     : tooBig ? { rev: meta.rev, ...tooBig }
     : pr ? { rev: meta.rev, ...pr }
