@@ -341,6 +341,18 @@ await importProject(file('synthetic-spider-3.json', mainFile()));
 await tab('Gantt'); await pg.waitForSelector('[data-testid="gt-row-A"]');
 ok(!(await pg.isVisible('[data-testid="spider-varload-chip"]')), 'no chip on a project without one');
 
+// ---- 8c. the Spider screens speak the chosen language (draft tables of the ten locales carry the spider.* strings)
+console.log('locales');
+await pg.evaluate(() => localStorage.setItem('schedmate_locale', 'es'));
+await pg.reload(); await pg.waitForSelector('.gtop'); await pg.waitForSelector('[data-testid="calc-chip"]', { timeout: 15000 });
+await tab('Gantt'); await pg.waitForSelector('[data-testid="level-caret"]');
+await pg.click('[data-testid="level-caret"]');
+await pg.waitForFunction(() => /Programación con restricción de recursos/i.test((document.querySelector('[data-testid="level-menu"]') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});
+ok(/Programación con restricción de recursos/i.test(await text('[data-testid="level-menu"]')) && /Mejor de las variantes/i.test(await text('[data-testid="level-menu"]')), 'Spanish: the Level menu is translated: ' + (await text('[data-testid="level-menu"]')).slice(0, 90));
+await pg.click('.menu-backdrop');
+await pg.evaluate(() => localStorage.setItem('schedmate_locale', 'en'));
+await pg.reload(); await pg.waitForSelector('.gtop');
+
 // ---- 8. P6 file: the same switch, nothing else changes
 console.log('P6 profile');
 {
