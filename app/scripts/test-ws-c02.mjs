@@ -132,6 +132,16 @@ t('F03 resource calendars: the team works when the activity AND its resources wo
   const def = commit(write(act1, must(CB.setOverlap(CB.readBook(act1), 'default'))));
   eq(finOf(def, 'A'), '2024-01-03 10:00', 'back to "default" (intersection): Wed 10:00 again');
   ok(!def.spiderSource.schedmate, 'the default leaves no trace in the source');
+  // third rule "by code" (SP-05-61): only the resource calendars whose CODE is listed join the intersection
+  const byRc = commit(write(p, must(CB.setOverlap(CB.readBook(p), 'code', ['RC']))));
+  eq(finOf(byRc, 'A'), '2024-01-03 10:00', 'by code, RC listed: intersection as in the default -> Wed 10:00');
+  const byOther = commit(write(p, must(CB.setOverlap(CB.readBook(p), 'code', ['C24']))));
+  eq(byOther.spiderSource.schedmate.overlapCodes.join(), 'C24', 'the listed codes are kept on the source');
+  eq(finOf(byOther, 'A'), '2024-01-02 17:00', 'by code, RC not listed: R1 ignored -> Tue 17:00');
+  eq(CB.readBook(byOther).overlapCodes.join(), 'C24', 'the book reads the codes back');
+  eq(CB.overlapProblems(p, must(CB.setOverlap(b2, 'code', ['RC'])), { startIso: '2024-01-01' }).length, 0, 'by code: SAT not listed, no abort');
+  eq(CB.overlapProblems(p, must(CB.setOverlap(b2, 'code', ['SAT'])), { startIso: '2024-01-01' }).length, 1, 'by code: SAT listed, aborts as the default does');
+  ok(CB.setOverlap(b2, 'code', ['NOPE']).error, 'unknown calendar code refused');
 });
 
 t('F03 main calendar, where used, delete refused while used, duplicate', () => {
