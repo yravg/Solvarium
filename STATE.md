@@ -3,7 +3,7 @@
 The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-03 (local main: Option A grouped-ribbon header, billing / mail / upload guard, UI scripts green; nothing pushed yet)
+Updated: 2026-10-04 (local main: Option A ribbon reaches every menu entry and feature, shell reflows down to 1024 px; nothing pushed after 9c3eda5)
 
 ## Where things are
 - Repo `yraveragework/yraverageSchedMate`. On `main`: PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing).
@@ -16,7 +16,7 @@ Updated: 2026-10-03 (local main: Option A grouped-ribbon header, billing / mail 
 - Merge every open PR, then the owner continues locally (Orca desktop).
 
 ## Open
-- Owner: confirm the 12 `sharedKey` features that keep a Spider built-in key; preview password rotation; approve the Netlify preview redeploy; optional SessionStart hook for `tools/session-start.sh`.
+- Owner: go-ahead to fix the in-progress CPM gap in `timeCpm.js` (EF/LF/TF on started activities with actual-start constraints, ALAP zero-duration; not gated, `scoreActive:false`); confirm the 12 `sharedKey` features that keep a Spider built-in key; preview password rotation; approve the Netlify preview redeploy; optional SessionStart hook for `tools/session-start.sh`.
 - Unverified provider notes (Xendit / Paddle live, PostgreSQL on a real server) are in the bodies of PR 8 and PR 10.
 - Known limits: `test:ws-*-ui` and test:analysis-ui need browsers and a dev server (not in CI); heavy runs can hit low memory, run one browser script at a time. test:deploy fails on Windows only (file modes). Parity gate: owner chose B (keep in-progress scoring, fix tests / fixtures).
 
