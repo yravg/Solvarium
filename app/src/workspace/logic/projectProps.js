@@ -91,14 +91,15 @@ export function newProjectPayload(E, o) {
   const d0 = utc(o.dataDate); if (d0 == null) throw new Error('data date must be yyyy-mm-dd');
   const days = o.targetDate ? Math.max(0, dayOf(o.targetDate, o.dataDate)) : 30;
   const H = Math.max(60, days + 60), wd = (new Date(d0).getUTCDay() + 6) % 7; // weekday of day 0, Monday = 0
-  const cal = E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], wd, H);
+  const cal = E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], wd, H), all7 = E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], wd, H);
+  const main = o.calendar === 'all7' ? 'all7' : 'wd5', mainCal = main === 'all7' ? all7 : cal;
   const root = String(o.name || o.code || 'Project');
   const p = {
-    key: 'custom', name: root, unit: 'wd', horizon: H, defaultCal: 'wd5', // 'custom' like an import: every screen treats it as a saved project
-    calendars: { wd5: cal, all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], wd, H) },
+    key: 'custom', name: root, unit: 'wd', horizon: H, defaultCal: main, // 'custom' like an import: every screen treats it as a saved project
+    calendars: { wd5: cal, all7 },
     resources: [],
-    activities: [{ id: 'A1', name: root, dur: 0, preds: [], req: {}, crash: null, cal: 'wd5', wbs: root }],
-    dayCost: 0, deadlineWd: o.targetDate ? wdBefore(cal, days + 1) : null, penaltyPerDay: 0, currency: '£',
+    activities: [{ id: 'A1', name: root, dur: 0, preds: [], req: {}, crash: null, cal: main, wbs: root }],
+    dayCost: 0, deadlineWd: o.targetDate ? wdBefore(mainCal, days + 1) : null, penaltyPerDay: 0, currency: '£',
   };
   return p;
 }
