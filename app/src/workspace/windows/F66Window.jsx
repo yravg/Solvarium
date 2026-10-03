@@ -1,0 +1,278 @@
+// F66 Monte Carlo risk analysis: the setup (mode, base values, distribution, correlation, iterations, seed, field table, activity selection), the
+// results (criticality, histogram + cumulative, finish-cost scatter, P10-P90, data table), tornados, the risk Gantt, risk events with the trigger
+// chart, periods and areas, common risks, the Risk menu edits and the determinism check. The simulation is the seeded src/analysis/risk/mc.js.
+import React from 'react';
+import { setupOf, inputsOf, payloadOf, runPayload, critText, summary, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT } from '../logic/mcSetup.js';
+import { finishTriples } from '../logic/riskScenarios.js';
+import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, money } from './c09kit.jsx';
+import { Num, Sel, Txt, saveText, HBars } from './c09kit.jsx';
+
+const snake = (s) => String(s).replace(/[A-Z]/g, c => '_' + c.toLowerCase());
+const f1 = (x) => (x == null ? '—' : (Math.round(x * 10) / 10).toString());
+const PLEVELS = [10, 50, 80, 90];
+
+function Hist({ bins, p }) {
+  const w = 520, h = 150, mx = Math.max(1, ...bins.map(b => b.n)), bw = (w - 40) / bins.length;
+  const pos = (wd) => { const i = bins.findIndex(b => wd >= b.from && wd <= b.to); return 30 + (i < 0 ? 0 : i + 0.5) * bw; };
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ maxWidth: w }} data-testid="f66-hist">
+      {bins.map((b, i) => <rect key={i} x={30 + i * bw + 1} y={10 + (1 - b.n / mx) * (h - 34)} width={Math.max(1, bw - 2)} height={(b.n / mx) * (h - 34)} fill="#14332C" opacity=".75"><title>{b.from}-{b.to} wd: {b.n}</title></rect>)}
+      <polyline fill="none" stroke="#D9482B" strokeWidth="2" points={bins.map((b, i) => (30 + (i + 0.5) * bw) + ',' + (10 + (1 - b.cum) * (h - 34))).join(' ')} data-testid="f66-cum" />
+      {PLEVELS.map(q => <g key={q}><line x1={pos(p[q])} x2={pos(p[q])} y1="10" y2={h - 24} stroke="#B4451F" strokeDasharray="3 3" /><text x={pos(p[q])} y={h - 12} fontSize="9" textAnchor="middle" fill="#B4451F">P{q}</text></g>)}
+      <text x="2" y="14" fontSize="9" fill="#8A8264">{bins.length ? '100%' : ''}</text>
+    </svg>
+  );
+}
+function Scatter({ pts }) {
+  if (!pts.length) return null;
+  const w = 520, h = 170, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const X = (x) => 40 + (x1 === x0 ? 0.5 : (x - x0) / (x1 - x0)) * (w - 50), Y = (y) => 10 + (1 - (y1 === y0 ? 0.5 : (y - y0) / (y1 - y0))) * (h - 30);
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ maxWidth: w }} data-testid="f66-scatter">
+      {pts.map((p, i) => <circle key={i} cx={X(p[0])} cy={Y(p[1])} r="2.2" fill="#14332C" opacity=".5" />)}
+      <text x="40" y={h - 4} fontSize="9" fill="#8A8264">{x0} wd</text><text x={w - 10} y={h - 4} fontSize="9" textAnchor="end" fill="#8A8264">{x1} wd</text>
+      <text x="2" y="14" fontSize="9" fill="#8A8264">{Math.round(y1)}</text><text x="2" y={h - 22} fontSize="9" fill="#8A8264">{Math.round(y0)}</text>
+    </svg>
+  );
+}
+function RiskGantt({ rows, onPick }) {
+  if (!rows.length) return null;
+  const max = Math.max(1, ...rows.map(r => r.finish)), w = 520, rh = 16, label = 120, X = (v) => label + (v / max) * (w - label - 10);
+  return (
+    <svg viewBox={`0 0 ${w} ${rows.length * rh + 6}`} width="100%" style={{ maxWidth: w }} data-testid="f66-rgantt">
+      {rows.map((r, i) => (
+        <g key={r.id} data-testid={'f66-rg-' + r.id} onClick={() => onPick(r.id)} style={{ cursor: 'pointer' }}>
+          <text x="2" y={i * rh + 12} fontSize="10">{r.id} {r.name.slice(0, 14)}</text>
+          <rect x={X(r.start)} y={i * rh + 3} width={Math.max(2, X(r.finish) - X(r.start))} height={rh - 5} fill="#D9482B" opacity={0.12 + 0.88 * r.crit} />
+          <text x={X(r.finish) + 3} y={i * rh + 12} fontSize="9" fill="#8A8264">{r.crit.toFixed(2)}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export default function F66Window({ api }) {
+  const t = api.t, app = api.app;
+  useAppRev(api);
+  const project = app.project, s = setupOf(project);
+  const [tab, setTab] = React.useState('setup'), [view, setView] = React.useState(null), [busy, setBusy] = React.useState(null), [err, setErr] = React.useState('');
+  const [menu, setMenu] = React.useState(false), [pv, setPv] = React.useState(50), [report, setReport] = React.useState(''), [confirmDel, setConfirmDel] = React.useState(false);
+  const [det, setDet] = React.useState(null), [torn, setTorn] = React.useState('ssi');
+  const [ev, setEv] = React.useState({ id: '', acts: '', prob: 30, o: 1, ml: 3, p: 8, cost: 0 }), [gr, setGr] = React.useState({ id: '', acts: '', rho: 0.5 });
+  const upd = (patch, label) => api.setExt('F66', { ...setupOf(app.project), ...patch }, label || t('ws.mc.edit'));
+  const live = inputsOf(project, s), all = inputsOf(project, { ...s, select: null }).inputs, ro = api.role() === 'viewer';
+  const tri = React.useMemo(() => finishTriples(project), [project]);
+
+  const run = async () => {
+    const st = setupOf(app.project), pl = payloadOf(app.project, st);
+    if (!pl.ok) { setErr(t('ws.mc.err_' + pl.error) || pl.error); return; }
+    setErr(''); setBusy(0);
+    try {
+      const res = await runPayload(pl, { onProgress: (d, n) => setBusy(Math.round(d / n * 100)) });
+      setView({ res, project: app.project, setup: st });
+      api.setExt('F66', { ...setupOf(app.project), runs: [...setupOf(app.project).runs, runRecord(res, st)].slice(-20) }, t('ws.mc.run'));
+      setTab('results');
+    } catch (e) { setErr(String(e && e.message || e)); }
+    setBusy(null);
+  };
+  const setValues = () => {
+    const r = setProjectValues(app.project, s, pv);
+    if (!r.changed.length) { setReport(t('ws.mc.sv_none')); return; }
+    const c = api.commit(r.project, t('ws.mc.sv_label', { p: pv }));
+    if (c && c.ok === false) { setErr(String(c.error)); return; }
+    const e = r.changed[0];
+    setReport(t('ws.mc.sv_report', { n: r.changed.length, id: e.id, from: e.from, to: e.to }));
+  };
+  const exportScen = () => { const r = exportToScenarios(app.project, s); api.commit(r.project, t('ws.mc.to_scen')); setReport(t('ws.mc.to_scen_report', { n: r.n })); };
+  const importScen = () => { upd({ base: 'scenarios', select: null }, t('ws.mc.from_scen')); setReport(t('ws.mc.from_scen_report', { n: Object.keys(inputsOf(app.project, { ...s, base: 'scenarios', select: null }).inputs).length })); };
+  const del = () => { const d = deleteResults(s); upd({ runs: [], trends: [] }, t('ws.mc.delete')); setView(null); setConfirmDel(false); setReport(t('ws.mc.deleted', { runs: d.runs, trends: d.trends })); };
+  const verify = async () => {
+    const pl = payloadOf(app.project, s); if (!pl.ok) { setErr(pl.error); return; }
+    setBusy(0);
+    try { setDet(await verifyWorkers(pl, [1, 4, 8])); } catch (e) { setErr(String(e && e.message || e)); }
+    setBusy(null);
+  };
+  const toggleSel = (id) => {
+    const ids = Object.keys(all), cur = new Set(s.select || ids);
+    cur.has(id) ? cur.delete(id) : cur.add(id);
+    upd({ select: cur.size === ids.length ? null : [...cur] }, t('ws.mc.select'));
+  };
+  const setManual = (id, k, v) => upd({ inputs: { ...s.inputs, [id]: { ...(s.inputs[id] || all[id] || { o: 0, ml: 0, p: 0 }), [k]: v } } });
+  const addEvent = () => {
+    const acts = ev.acts.split(/[\s,;]+/).filter(x => project.activities.some(a => a.id === x));
+    if (!ev.id || !acts.length || s.events.some(e => e.id === ev.id)) { setErr(t('ws.mc.err_event')); return; }
+    setErr(''); upd({ events: [...s.events, { id: ev.id, name: ev.id, acts, prob: +ev.prob, o: +ev.o, ml: +ev.ml, p: +ev.p, cost: +ev.cost }] }, t('ws.mc.add_event')); setEv({ ...ev, id: '', acts: '' });
+  };
+  const addGroup = () => {
+    const acts = gr.acts.split(/[\s,;]+/).filter(x => project.activities.some(a => a.id === x));
+    if (!gr.id || acts.length < 2) { setErr(t('ws.mc.err_group')); return; }
+    setErr(''); upd({ groups: [...s.groups, { id: gr.id, acts, rho: +gr.rho }] }, t('ws.mc.add_group')); setGr({ ...gr, id: '', acts: '' });
+  };
+  const sum = view ? summary(view.res) : null;
+  const cur = project.currency || '';
+  const tabs = [{ v: 'setup', label: t('ws.mc.tab_setup') }, { v: 'results', label: t('ws.mc.tab_results') }, { v: 'tornado', label: t('ws.mc.tab_tornado') }, { v: 'gantt', label: t('ws.mc.tab_gantt') }, { v: 'risks', label: t('ws.mc.tab_risks') }, { v: 'data', label: t('ws.mc.tab_data') }, { v: 'views', label: t('ws.mc.tab_views') }];
+  const NoRun = () => <div className="c4-note" data-testid="f66-norun">{t('ws.mc.norun')}</div>;
+  const names = new Map(project.activities.map(a => [a.id, a.name]));
+
+  return (
+    <div className="c4" data-testid="f66">
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.mc.title')}</span>
+        <Chip kind="good" testid="f66-mode-chip">{t('ws.mc.mode_' + s.mode)}</Chip>
+        <span className="c4-sub">{t('ws.mc.sub', { n: Object.keys(live.inputs).length })}</span>
+        <span className="c4-grow" />
+        <Btn kind="primary" onClick={run} disabled={busy != null} data-testid="f66-run">{t('ws.mc.run')}</Btn>
+        <Btn onClick={() => setMenu(m => !m)} data-testid="f66-menu">{t('ws.mc.menu')}</Btn>
+      </div>
+      {busy != null ? <div style={{ padding: '4px 14px' }} data-testid="f66-progress"><Bar pct={busy} /></div> : null}
+      {menu ? (
+        <div className="c4-sec" style={{ margin: '6px 14px 0' }} data-testid="f66-menu-list">
+          <div className="c4-row"><b>{t('ws.mc.m_values')}</b>
+            <Sel value={String(pv)} onChange={v => setPv(+v)} testid="f66-pv" options={PLEVELS.map(q => ({ v: String(q), label: 'P' + q + (q === 50 ? ' (' + t('ws.mc.default') + ')' : '') }))} />
+            <Btn onClick={setValues} disabled={ro} data-testid="f66-setvalues">{t('ws.mc.apply')}</Btn></div>
+          <div className="c4-row"><b>{t('ws.mc.m_import')}</b><span className="c4-grow" /><Btn onClick={importScen} disabled={ro} data-testid="f66-import">{t('ws.mc.apply')}</Btn></div>
+          <div className="c4-row"><b>{t('ws.mc.m_export')}</b><span className="c4-grow" /><Btn onClick={exportScen} disabled={ro} data-testid="f66-export">{t('ws.mc.apply')}</Btn></div>
+          <div className="c4-row"><b>{t('ws.mc.m_trends')}</b><span className="c4-grow" /><Btn onClick={() => api.open('F63', { recreate: true })} data-testid="f66-trends">{t('ws.mc.open')}</Btn></div>
+          <div className="c4-row"><b>{t('ws.mc.m_delete')}</b><span className="c4-grow" /><Btn onClick={() => setConfirmDel(true)} disabled={ro} data-testid="f66-delete">{t('ws.mc.apply')}</Btn></div>
+          {confirmDel ? (
+            <div className="c4-sec bad" data-testid="f66-confirm"><div>{t('ws.mc.confirm', { v: (app._custom && app._custom.proj && app._custom.proj.label) || project.name || '', runs: s.runs.length, trends: s.trends.length })}</div>
+              <div style={{ display: 'flex', gap: 6, marginTop: 6 }}><Btn kind="primary" onClick={del} data-testid="f66-confirm-yes">{t('ws.mc.delete_yes')}</Btn><Btn onClick={() => setConfirmDel(false)}>{t('ws.mc.cancel')}</Btn></div></div>
+          ) : null}
+        </div>
+      ) : null}
+      {report ? <div className="c4-note" style={{ padding: '6px 14px 0' }} data-testid="f66-report">{report}</div> : null}
+      {err ? <div className="c4-note c4-bad" style={{ padding: '4px 14px' }} data-testid="f66-err">{err}</div> : null}
+      <Tabs tabs={tabs} value={tab} onChange={setTab} />
+      <div className="c4-body">
+        {tab === 'setup' ? (<>
+          <Sec title={t('ws.mc.s_mode')} testid="f66-setup">
+            <Radio value={s.mode} onChange={v => upd({ mode: v }, t('ws.mc.s_mode'))} testid="f66-mode" options={MODES.map(m => ({ v: m, label: t('ws.mc.mode_' + m), title: t('ws.mc.mode_' + m + '_sub') }))} />
+            <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.mc.mode_' + s.mode + '_sub')}</div>
+          </Sec>
+          <div className="c4-grid">
+            <Sec title={t('ws.mc.s_base')}>
+              <Radio value={s.base} onChange={v => upd({ base: v }, t('ws.mc.s_base'))} testid="f66-base" options={['scenarios', 'template', 'manual'].map(b => ({ v: b, label: t('ws.mc.base_' + b) }))} />
+              {s.base === 'template' ? <div style={{ display: 'flex', gap: 6, marginTop: 6, alignItems: 'center', fontSize: 12 }}>
+                O x<Num value={s.tpl.lo} step={0.05} width={60} onChange={v => upd({ tpl: { ...s.tpl, lo: v } })} testid="f66-tpl-lo" /> P x<Num value={s.tpl.hi} step={0.05} width={60} onChange={v => upd({ tpl: { ...s.tpl, hi: v } })} testid="f66-tpl-hi" /></div> : null}
+              <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center', fontSize: 12 }}>{t('ws.mc.s_dist')}<Sel value={s.dist} onChange={v => upd({ dist: v })} testid="f66-dist" options={['tri', 'pert', 'logn'].map(d => ({ v: d, label: DIST_LABELS[d] }))} /></div>
+            </Sec>
+            <Sec title={t('ws.mc.s_run')}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, flexWrap: 'wrap' }}>
+                {t('ws.mc.s_iter')}<Num value={s.iterations} min={100} max={100000} width={80} onChange={v => upd({ iterations: v })} testid="f66-iter" />
+                {t('ws.mc.s_seed')}<Num value={s.seed} width={80} onChange={v => upd({ seed: v })} testid="f66-seed" /></div>
+              <Check checked={s.corr.groups} onChange={v => upd({ corr: { ...s.corr, groups: v } })} label={t('ws.mc.c_groups')} testid="f66-c-groups" />
+              <Check checked={s.corr.fields} onChange={v => upd({ corr: { ...s.corr, fields: v } })} label={t('ws.mc.c_fields')} sub={t('ws.mc.c_fields_sub')} testid="f66-c-fields" />
+              <Check checked={false} off label={t('ws.mc.c_res')} sub={t('ws.mc.c_res_sub')} />
+            </Sec>
+          </div>
+          <Sec title={t('ws.mc.s_fields')} testid="f66-fields">
+            <table className="c4-tbl"><thead><tr><th>{t('ws.mc.f_field')}</th><th className="n">{t('ws.mc.f_opt')}</th><th className="n">{t('ws.mc.f_ml')}</th><th className="n">{t('ws.mc.f_pes')}</th><th>{t('ws.mc.f_state')}</th></tr></thead>
+              <tbody>{FIELDS.map(f => {
+                const tp = f === 'duration' ? tri.project.finish : f === 'cost' ? tri.project.cost : null;
+                return <tr key={f} data-testid={'f66-field-' + f}><td><b>{t('ws.mc.field_' + f)}</b></td>
+                  {['o', 'ml', 'p'].map(k => <td key={k} className="n">{tp ? (f === 'cost' ? money(cur, tp[k]) : tp[k] + ' wd') : '—'}</td>)}
+                  <td><Chip kind={FIELD_SUPPORT[f] === 'none' ? 'na' : 'good'}>{t('ws.mc.sup_' + FIELD_SUPPORT[f])}</Chip></td></tr>;
+              })}</tbody></table>
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.mc.f_note')}</div>
+          </Sec>
+          <Sec title={t('ws.mc.s_acts') + ' · ' + Object.keys(live.inputs).length + '/' + Object.keys(all).length} testid="f66-acts"
+            right={<Btn kind="link" onClick={() => upd({ select: null }, t('ws.mc.select'))} data-testid="f66-select-all">{t('ws.mc.all')}</Btn>}>
+            <table className="c4-tbl"><thead><tr><th /><th>ID</th><th className="n">O</th><th className="n">ML</th><th className="n">P</th></tr></thead>
+              <tbody>{Object.keys(s.base === 'manual' ? { ...all, ...s.inputs } : all).map(id => {
+                const r = s.base === 'manual' ? (s.inputs[id] || all[id]) : all[id], on = !!live.inputs[id];
+                return <tr key={id} data-testid={'f66-in-' + id}><td><input type="checkbox" checked={on} onChange={() => toggleSel(id)} data-testid={'f66-sel-' + id} /></td><td><b>{id}</b> <span className="c4-muted">{names.get(id)}</span></td>
+                  {['o', 'ml', 'p'].map(k => <td key={k} className="n">{s.base === 'manual' ? <Num width={56} value={r[k]} min={0} onChange={v => setManual(id, k, v)} testid={'f66-in-' + id + '-' + k} /> : r[k]}</td>)}</tr>;
+              })}</tbody></table>
+            {live.skipped.length ? <div className="c4-note c4-warn" data-testid="f66-skipped">{t('ws.mc.skipped', { ids: live.skipped.map(x => x.id).join(', ') })}</div> : null}
+          </Sec>
+        </>) : null}
+
+        {tab === 'results' ? (!view ? <NoRun /> : (<>
+          <Sec title={t('ws.mc.r_finish')} testid="f66-results">
+            <div className="c4-kpis">
+              {PLEVELS.map(q => <Kpi key={q} label={'P' + q} value={sum.p[q] + ' wd'} testid={'f66-p' + q} />)}
+              <Kpi label={t('ws.mc.r_det')} value={sum.det + ' wd'} sub={t('ws.mc.r_detrank', { x: Math.round(sum.detRank * 100) })} testid="f66-det" />
+              {sum.cost ? <Kpi label={t('ws.mc.r_cost80')} value={money(cur, sum.cost[80])} sub={'P50 ' + money(cur, sum.cost[50])} testid="f66-cost" /> : null}
+            </div>
+            <div className="c4-stamp" style={{ marginTop: 6 }} data-testid="f66-stamp">{t('ws.mc.stamp', { seed: view.res.seed, n: view.res.iterations, fp: view.res.fingerprint || '—', mode: t('ws.mc.mode_' + view.setup.mode) })}</div>
+            <div style={{ marginTop: 8 }}><Hist bins={histogramWd(view.res)} p={sum.p} /></div>
+          </Sec>
+          <div className="c4-grid">
+            <Sec title={t('ws.mc.r_crit')} testid="f66-crit">
+              {Object.keys(view.res.crit).sort((a, b) => view.res.crit[b] - view.res.crit[a]).slice(0, 8).map(id => <div key={id} className="c4-row" data-testid={'f66-crit-' + id}><b>{id}</b><span className="c4-muted">{names.get(id)}</span><span className="c4-grow" /><span className="c4-mono">{critText(view.res, id)}</span></div>)}
+            </Sec>
+            {view.res.hasCost ? <Sec title={t('ws.mc.r_scatter')}><Scatter pts={scatter(view.res)} /></Sec> : null}
+          </div>
+        </>)) : null}
+
+        {tab === 'tornado' ? (!view ? <NoRun /> : (
+          <Sec title={t('ws.mc.tab_tornado')} testid="f66-tornado">
+            <Radio value={torn} onChange={setTorn} testid="f66-torn" options={[{ v: 'ssi', label: t('ws.mc.t_ssi') }, { v: 'cru', label: t('ws.mc.t_cru') }, { v: 'rho', label: t('ws.mc.t_rho') }]} />
+            <div style={{ marginTop: 8 }}>{(() => { const rows = tornado(view.res, torn); return rows.length ? <HBars testid="f66-torn-bars" rows={rows.map(r => ({ label: r.id + (r.name && r.name !== r.id ? ' ' + r.name : ''), value: r.value }))} /> : <div className="c4-note">{t('ws.mc.t_none')}</div>; })()}</div>
+          </Sec>
+        )) : null}
+
+        {tab === 'gantt' ? (!view ? <NoRun /> : (
+          <Sec title={t('ws.mc.tab_gantt')} testid="f66-gantt"><div className="c4-note">{t('ws.mc.g_note')}</div><RiskGantt rows={riskGantt(view.res, view.project)} onPick={id => showInGantt(api, [id])} /></Sec>
+        )) : null}
+
+        {tab === 'risks' ? (<>
+          <Sec title={t('ws.mc.e_events')} testid="f66-events">
+            <table className="c4-tbl"><thead><tr><th>ID</th><th>{t('ws.mc.e_acts')}</th><th className="n">%</th><th className="n">O</th><th className="n">ML</th><th className="n">P</th><th className="n">{t('ws.mc.e_cost')}</th><th /></tr></thead>
+              <tbody>{s.events.map(e => <tr key={e.id} data-testid={'f66-ev-' + e.id}><td><b>{e.id}</b></td><td>{e.acts.join(', ')}</td><td className="n">{e.prob}</td><td className="n">{e.o}</td><td className="n">{e.ml}</td><td className="n">{e.p}</td><td className="n">{e.cost}</td>
+                <td><Btn kind="link" onClick={() => upd({ events: s.events.filter(x => x.id !== e.id) }, t('ws.mc.rm_event'))}>{t('ws.mc.remove')}</Btn></td></tr>)}</tbody></table>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, fontSize: 12 }}>
+              <Txt value={ev.id} onChange={v => setEv({ ...ev, id: v })} width={60} placeholder="ID" testid="f66-ev-id" /><Txt value={ev.acts} onChange={v => setEv({ ...ev, acts: v })} width={110} placeholder={t('ws.mc.e_acts')} testid="f66-ev-acts" />
+              %<Num value={ev.prob} width={50} onChange={v => setEv({ ...ev, prob: v })} testid="f66-ev-prob" />O<Num value={ev.o} width={46} onChange={v => setEv({ ...ev, o: v })} />ML<Num value={ev.ml} width={46} onChange={v => setEv({ ...ev, ml: v })} testid="f66-ev-ml" />P<Num value={ev.p} width={46} onChange={v => setEv({ ...ev, p: v })} />
+              <Btn onClick={addEvent} disabled={ro} data-testid="f66-ev-add">{t('ws.mc.add')}</Btn></div>
+          </Sec>
+          <Sec title={t('ws.mc.g_groups')} testid="f66-groups">
+            {s.groups.map(g => <div key={g.id} className="c4-row" data-testid={'f66-gr-' + g.id}><b>{g.id}</b><span>{g.acts.join(', ')}</span><span className="c4-mono">rho {g.rho}</span><span className="c4-grow" /><Btn kind="link" onClick={() => upd({ groups: s.groups.filter(x => x.id !== g.id) })}>{t('ws.mc.remove')}</Btn></div>)}
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 6, fontSize: 12 }}><Txt value={gr.id} onChange={v => setGr({ ...gr, id: v })} width={60} placeholder="ID" testid="f66-gr-id" /><Txt value={gr.acts} onChange={v => setGr({ ...gr, acts: v })} width={120} placeholder={t('ws.mc.e_acts')} testid="f66-gr-acts" />rho<Num value={gr.rho} step={0.1} min={0} max={1} width={56} onChange={v => setGr({ ...gr, rho: v })} /><Btn onClick={addGroup} disabled={ro} data-testid="f66-gr-add">{t('ws.mc.add')}</Btn></div>
+          </Sec>
+          <Sec title={t('ws.mc.cr_title')} testid="f66-common">
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', fontSize: 12 }}>
+              {t('ws.mc.cr_upper')}<Num value={s.limits.upper} width={52} onChange={v => upd({ limits: { ...s.limits, upper: v } })} testid="f66-lim-upper" />
+              {t('ws.mc.cr_avg')}<Num value={s.limits.average} width={52} onChange={v => upd({ limits: { ...s.limits, average: v } })} testid="f66-lim-avg" />
+              {t('ws.mc.cr_classes')}{s.classes.map((c, i) => <Num key={i} value={c} width={46} min={0} max={100} onChange={v => upd({ classes: s.classes.map((x, j) => (j === i ? v : x)) })} testid={'f66-cls-' + i} />)}</div>
+            <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>ID</th><th className="n">%</th><th>{t('ws.mc.cr_class')}</th><th className="n">{t('ws.mc.cr_impact')}</th><th className="n">{t('ws.mc.cr_score')}</th><th>{t('ws.mc.cr_level')}</th><th /></tr></thead>
+              <tbody>{commonRisks(s).map(r => <tr key={r.id} data-testid={'f66-cr-' + r.id}><td><b>{r.id}</b></td><td className="n">{r.prob}</td><td>{r.cls}</td><td className="n">{r.impact}</td><td className="n">{r.score}</td><td><Chip kind={r.level === 'upper' ? 'bad' : r.level === 'average' ? 'warn' : 'good'}>{t('ws.mc.lv_' + r.level)}</Chip></td><td>{r.common ? <Chip>{t('ws.mc.cr_common')}</Chip> : null}</td></tr>)}</tbody></table>
+          </Sec>
+          {view ? (<>
+            <Sec title={t('ws.mc.trig_title')} testid="f66-trigger">
+              {triggerChart(view.res).length ? <HBars fmt={v => Math.round(v * 100) + ' %'} max={1} rows={triggerChart(view.res).map(x => ({ label: x.id, value: x.share, sub: x.fired + ' / ' + x.n }))} /> : <div className="c4-note">{t('ws.mc.trig_none')}</div>}
+            </Sec>
+            <Sec title={t('ws.mc.per_title')} testid="f66-periods">
+              {riskPeriods(view.res, view.project).map(p => <div key={p.id} className="c4-row"><b>{p.id}</b><span className="c4-mono">{p.from} - {p.to} wd</span></div>)}
+              <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.mc.per_note')}</div>
+            </Sec>
+            <Sec title={t('ws.mc.area_title')} testid="f66-areas">
+              <table className="c4-tbl"><thead><tr><th>{t('ws.mc.area')}</th><th className="n">#</th><th className="n">{t('ws.mc.area_crit')}</th><th>{t('ws.mc.e_events')}</th></tr></thead>
+                <tbody>{areas(view.res, view.project).map(a => <tr key={a.area}><td><b>{a.area}</b></td><td className="n">{a.n}</td><td className="n">{a.maxCrit.toFixed(2)}</td><td>{a.events.join(', ')}</td></tr>)}</tbody></table>
+            </Sec>
+          </>) : null}
+        </>) : null}
+
+        {tab === 'data' ? (!view ? <NoRun /> : (
+          <Sec title={t('ws.mc.d_title')} testid="f66-data" right={<Btn onClick={() => saveText(api, dataFileName(view.res), dataCsv(view.res))} data-testid="f66-csv">{t('ws.mc.d_csv')}</Btn>}>
+            <div className="c4-stamp" data-testid="f66-csvname">{dataFileName(view.res)}</div>
+            <table className="c4-tbl"><tbody>{dataTable(view.res).slice(0, 13).map((r, i) => i === 0 ? <tr key={i}>{r.map(c => <th key={c} className="n">{c}</th>)}</tr> : <tr key={i}>{r.map((c, j) => <td key={j} className="n">{c}</td>)}</tr>)}</tbody></table>
+            <div className="c4-note">{t('ws.mc.d_note', { n: view.res.iterations })}</div>
+          </Sec>
+        )) : null}
+
+        {tab === 'views' ? (<>
+          <Sec title={t('ws.mc.v_title')} testid="f66-views">
+            {viewStatus().map(v => <div key={v.id} className="c4-row" data-testid={'f66-view-' + v.id}><b>{t('ws.mc.view_' + snake(v.id))}</b><Chip kind={v.status === 'built' ? 'good' : v.status === 'partial' ? 'warn' : 'na'}>{t('ws.mc.st_' + v.status)}</Chip><span className="c4-muted">{v.why}</span></div>)}
+          </Sec>
+          <Sec title={t('ws.mc.det_title')} testid="f66-determinism" right={<Btn onClick={verify} disabled={busy != null} data-testid="f66-verify">{t('ws.mc.det_run')}</Btn>}>
+            {det ? <div className={'c4-stamp ' + (det.identical ? 'c4-good' : 'c4-bad')} data-testid="f66-detline">{determinismLine(det)}</div> : <div className="c4-note">{t('ws.mc.det_note')}</div>}
+          </Sec>
+          <Sec title={t('ws.mc.hist_title')} testid="f66-runs">
+            {s.runs.length ? s.runs.slice().reverse().map((r, i) => <div key={i} className="c4-row c4-mono">seed {r.seed} · {r.iterations} · {t('ws.mc.mode_' + r.mode)} · P50 {f1(r.p[50])} · P80 {f1(r.p[80])} · {r.fingerprint}</div>) : <div className="c4-note">{t('ws.mc.hist_none')}</div>}
+          </Sec>
+        </>) : null}
+      </div>
+    </div>
+  );
+}
