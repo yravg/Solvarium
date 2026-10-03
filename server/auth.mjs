@@ -1,8 +1,10 @@
 // Accounts and organisations (T-10-01): register and sign in by email magic link (D2), sign out,
 // organisations, invites and roles. Tokens are random and stored only as SHA-256 hashes.
 // Roles: owner (manages members), editor, viewer (plan 2.8 default).
+// Every method that touches the database is async (db/index.mjs). The read-check-write ones run in one transaction and
+// lock what they check (a row FOR UPDATE on PostgreSQL; SQLite's BEGIN IMMEDIATE already serialises writers), so a
+// sign-in link works once and the last owner cannot be demoted by two requests at the same moment.
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
-import { tx } from './db/migrate.mjs';
 
 export const ROLES = ['owner', 'editor', 'viewer'];
 const LINK_MIN = 15, SESSION_DAYS = 30, INVITE_DAYS = 7;
@@ -21,7 +23,7 @@ export function memoryMailer() {
 
 export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now(), appUrl = 'http://localhost:33033' }) {
   const iso = (plusMs = 0) => new Date(now() + plusMs).toISOString();
-  const one = (sql, ...a) => db.prepare(sql).get(...a);
+  const one = (h, sql, ...a) => h.get(sql, ...a);
 
   const auth = {
     /** Register or sign in: mail a one-time link. Never says whether the email already has an account. */
@@ -29,96 +31,100 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       const e = normEmail(email);
       if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
       const t = token();
-      db.prepare('INSERT INTO magic_links (token_hash, email, expires_at) VALUES (?, ?, ?)').run(hash(t), e, iso(LINK_MIN * 60000));
+      await db.run('INSERT INTO magic_links (token_hash, email, expires_at) VALUES (?, ?, ?)', hash(t), e, iso(LINK_MIN * 60000));
       await mailer.send({ to: e, subject: 'Your SchedMate sign-in link', text: `Sign in to SchedMate: ${appUrl}/?signin=${t}\nThe link works once, for ${LINK_MIN} minutes.` });
       return { sent: true };
     },
 
     /** Exchange a link token for a session; the first sign-in creates the account. */
     signIn(linkToken, name = '') {
-      return tx(db, () => {
-        const row = one('SELECT * FROM magic_links WHERE token_hash = ?', hash(linkToken));
+      return db.tx(async (t) => {
+        const row = await one(t, 'SELECT * FROM magic_links WHERE token_hash = ?' + t.forUpdate, hash(linkToken)); // locked: two requests with one link cannot both use it
         if (!row || row.used_at || row.expires_at < iso()) throw new HttpError(401, 'This sign-in link is invalid or has expired. Ask for a new one.');
-        db.prepare('UPDATE magic_links SET used_at = ? WHERE token_hash = ?').run(iso(), row.token_hash);
-        let user = one('SELECT * FROM users WHERE email = ?', row.email);
+        await t.run('UPDATE magic_links SET used_at = ? WHERE token_hash = ?', iso(), row.token_hash);
+        let user = await one(t, 'SELECT * FROM users WHERE email = ?', row.email);
         if (!user) {
           user = { id: randomUUID(), email: row.email, name: String(name || '').slice(0, 120), created_at: iso() };
-          db.prepare('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?)').run(user.id, user.email, user.name, user.created_at);
+          // two different links for one new address at once: the second finds the user the first created
+          await t.run('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING', user.id, user.email, user.name, user.created_at);
+          user = await one(t, 'SELECT * FROM users WHERE email = ?', row.email);
         }
         const session = token();
-        db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(hash(session), user.id, iso(SESSION_DAYS * 86400000));
+        await t.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
         return { session, user };
       });
     },
 
     /** The signed-in user for a session token, or null. */
-    userFor(session) {
+    async userFor(session) {
       if (!session) return null;
-      return one('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?', hash(session), iso()) || null;
+      return (await one(db, 'SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?', hash(session), iso())) || null;
     },
 
-    signOut(session) { db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hash(session)); return { signedOut: true }; },
+    async signOut(session) { await db.run('DELETE FROM sessions WHERE token_hash = ?', hash(session)); return { signedOut: true }; },
 
-    createOrg(user, name) {
+    async createOrg(user, name) {
       const n = String(name || '').trim();
       if (!n) throw new HttpError(400, 'Give the organisation a name.');
       const org = { name: n.slice(0, 120) };
-      tx(db, () => {
-        org.id = Number(db.prepare('INSERT INTO accounts (name, created_at) VALUES (?, ?)').run(org.name, iso()).lastInsertRowid);
-        db.prepare('INSERT INTO members (account_id, user_id, role, created_at) VALUES (?, ?, ?, ?)').run(org.id, user.id, 'owner', iso());
+      await db.tx(async (t) => {
+        org.id = Number((await t.get('INSERT INTO accounts (name, created_at) VALUES (?, ?) RETURNING id', org.name, iso())).id);
+        await t.run('INSERT INTO members (account_id, user_id, role, created_at) VALUES (?, ?, ?, ?)', org.id, user.id, 'owner', iso());
       });
       return { ...org, role: 'owner' };
     },
 
-    orgsOf(user) { return db.prepare('SELECT o.id, o.name, m.role FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name').all(user.id); },
+    orgsOf(user) { return db.all('SELECT o.id, o.name, m.role FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name' + db.bin, user.id); },
 
-    roleIn(userId, orgId) { orgId = Number(orgId); const r = one('SELECT role FROM members WHERE account_id = ? AND user_id = ?', orgId, userId); return r ? r.role : null; },
+    /** h: pass the transaction handle when called inside db.tx (db itself also works: calls inside a tx join it). */
+    async roleIn(userId, orgId, h = db) { orgId = Number(orgId); const r = await one(h, 'SELECT role FROM members WHERE account_id = ? AND user_id = ?', orgId, userId); return r ? r.role : null; },
 
     /** Members of an org; only its members may list them. An outsider gets "not found" (no existence leak). */
-    members(user, orgId) {
-      if (!auth.roleIn(user.id, orgId)) throw new HttpError(404, 'Organisation not found.');
-      return db.prepare('SELECT u.id, u.email, u.name, m.role FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email').all(orgId);
+    async members(user, orgId) {
+      if (!(await auth.roleIn(user.id, orgId))) throw new HttpError(404, 'Organisation not found.');
+      return db.all('SELECT u.id, u.email, u.name, m.role FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email' + db.bin, orgId);
     },
 
     async invite(user, orgId, email, role = 'editor') {
-      const own = auth.roleIn(user.id, orgId);
+      const own = await auth.roleIn(user.id, orgId);
       if (!own) throw new HttpError(404, 'Organisation not found.');
       if (own !== 'owner') throw new HttpError(403, 'Only an owner can invite members.');
       const e = normEmail(email);
       if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
       if (!ROLES.includes(role)) throw new HttpError(400, 'Role must be owner, editor or viewer.');
       const t = token();
-      db.prepare('INSERT INTO invites (token_hash, account_id, email, role, invited_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)').run(hash(t), orgId, e, role, user.id, iso(INVITE_DAYS * 86400000));
-      const org = one('SELECT name FROM accounts WHERE id = ?', orgId);
+      await db.run('INSERT INTO invites (token_hash, account_id, email, role, invited_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)', hash(t), orgId, e, role, user.id, iso(INVITE_DAYS * 86400000));
+      const org = await one(db, 'SELECT name FROM accounts WHERE id = ?', orgId);
       await mailer.send({ to: e, subject: `You are invited to ${org.name} on SchedMate`, text: `Join ${org.name}: ${appUrl}/?invite=${t}\nThe invite works for ${INVITE_DAYS} days.` });
       return { invited: e, role, token: t };
     },
 
     /** The invited user (signed in with the invited email) joins the org. */
     acceptInvite(user, inviteToken) {
-      return tx(db, () => {
-        const inv = one('SELECT * FROM invites WHERE token_hash = ?', hash(inviteToken));
+      return db.tx(async (t) => {
+        const inv = await one(t, 'SELECT * FROM invites WHERE token_hash = ?' + t.forUpdate, hash(inviteToken));
         if (!inv || inv.accepted_at || inv.expires_at < iso()) throw new HttpError(404, 'This invite is invalid or has expired.');
         if (inv.email !== user.email) throw new HttpError(403, 'This invite was sent to a different email address.');
-        db.prepare('UPDATE invites SET accepted_at = ? WHERE token_hash = ?').run(iso(), inv.token_hash);
-        if (!auth.roleIn(user.id, inv.account_id)) db.prepare('INSERT INTO members (account_id, user_id, role, created_at) VALUES (?, ?, ?, ?)').run(inv.account_id, user.id, inv.role, iso());
-        const org = one('SELECT id, name FROM accounts WHERE id = ?', inv.account_id);
-        return { ...org, role: auth.roleIn(user.id, inv.account_id) };
+        await t.run('UPDATE invites SET accepted_at = ? WHERE token_hash = ?', iso(), inv.token_hash);
+        if (!(await auth.roleIn(user.id, inv.account_id, t))) await t.run('INSERT INTO members (account_id, user_id, role, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING', inv.account_id, user.id, inv.role, iso());
+        const org = await one(t, 'SELECT id, name FROM accounts WHERE id = ?', inv.account_id);
+        return { ...org, role: await auth.roleIn(user.id, inv.account_id, t) };
       });
     },
 
     /** Owner changes a member's role; the last owner cannot be demoted. */
-    setRole(user, orgId, memberId, role) {
-      const own = auth.roleIn(user.id, orgId);
+    async setRole(user, orgId, memberId, role) {
+      const own = await auth.roleIn(user.id, orgId);
       if (!own) throw new HttpError(404, 'Organisation not found.');
       if (own !== 'owner') throw new HttpError(403, 'Only an owner can change roles.');
       if (!ROLES.includes(role)) throw new HttpError(400, 'Role must be owner, editor or viewer.');
-      return tx(db, () => {
-        const cur = auth.roleIn(memberId, orgId);
+      return db.tx(async (t) => {
+        await t.lockAccount(Number(orgId)); // two demotions at once cannot both see "another owner exists"
+        const cur = await auth.roleIn(memberId, orgId, t);
         if (!cur) throw new HttpError(404, 'Member not found.');
-        const owners = one("SELECT COUNT(*) AS n FROM members WHERE account_id = ? AND role = 'owner'", orgId).n;
+        const owners = (await one(t, "SELECT COUNT(*) AS n FROM members WHERE account_id = ? AND role = 'owner'", Number(orgId))).n;
         if (cur === 'owner' && role !== 'owner' && owners <= 1) throw new HttpError(409, 'An organisation needs at least one owner.');
-        db.prepare('UPDATE members SET role = ? WHERE account_id = ? AND user_id = ?').run(role, orgId, memberId);
+        await t.run('UPDATE members SET role = ? WHERE account_id = ? AND user_id = ?', role, Number(orgId), memberId);
         return { userId: memberId, role };
       });
     },

@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { ROLES, canEdit, canManage, roleFromMe, getRole, setRole } from '../src/projects/role.js';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 
@@ -27,7 +27,8 @@ ok(/member-role-/.test(src('AccountSettings.jsx')) && /member-invite-/.test(src(
 
 console.log('the API refuses the same actions');
 const mailer = memoryMailer();
-const srv = createServer(createApp({ db: openDb(':memory:'), mailer }));
+const db = await openTestDb();
+const srv = createServer(createApp({ db, mailer }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
 const call = async (method, path, body, s) => { const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(s ? { authorization: 'Bearer ' + s } : {}) }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, body: await r.json().catch(() => null), cookie: r.headers.get('set-cookie') || '' }; };
@@ -48,7 +49,7 @@ try {
   ok((await call('PUT', `/api/orgs/${A}/members/${viId}`, { role: 'editor' }, vi)).status === 403, 'a viewer cannot promote themself');
   ok((await call('PUT', `/api/orgs/${A}/members/${viId}`, { role: 'editor' }, ana)).status === 200, 'the owner makes them an editor from the Members panel');
   ok((await call('PUT', `/api/orgs/${A}/records/project/p1`, { data: { name: 'changed' } }, vi)).status === 200, 'as editor the same save now succeeds');
-} finally { srv.closeAllConnections(); await new Promise(r => srv.close(r)); }
+} finally { srv.closeAllConnections(); await new Promise(r => srv.close(r)); await db.close(); }
 
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ roles suite passed');
 process.exitCode = fails ? 1 : 0;

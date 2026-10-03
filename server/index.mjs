@@ -1,9 +1,10 @@
-// SchedMate API: /health and the account routes (T-10-01). Local only for now: no deploy, no real mail
-// provider (the memory mailer stands in until D1/D2 hosting lands). Start: node server/index.mjs [db file].
+// SchedMate API: /health and the account routes (T-10-01). No real mail provider yet (the memory mailer stands in
+// until D2 lands). Start: node server/index.mjs [db file]. The database is PostgreSQL when DATABASE_URL is a
+// postgres:// URL (D1: the VPS), else the SQLite file (default schedmate.db): see db/index.mjs.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { openDb } from './db/migrate.mjs';
+import { openDb, databaseTarget } from './db/index.mjs';
 import { createAuth, memoryMailer, HttpError } from './auth.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
@@ -36,9 +37,10 @@ const send = (res, status, data, headers = {}) => {
   res.end(JSON.stringify(data));
 };
 
-/** The request handler, so tests and a host process can mount it. */
-export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
+/** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
+export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
   operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
+  if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
   const records = createRecords({ db, auth, now });
   const ai = createAi({ db, now, ...aiOpts });
@@ -46,9 +48,9 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
   const usage = createUsage({ db, auth, now, operators, backupDir });
   const audit = createAudit({ db, auth, now });
   // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
-  const orgFor = (req, user, roles) => {
+  const orgFor = async (req, user, roles) => {
     const q = new URL(req.url, 'http://x').searchParams.get('org');
-    const orgs = auth.orgsOf(user), org = q ? orgs.find(o => String(o.id) === q) : orgs[0];
+    const orgs = await auth.orgsOf(user), org = q ? orgs.find(o => String(o.id) === q) : orgs[0];
     if (!org) throw new HttpError(404, 'Organisation not found.');
     if (roles && !roles.includes(org.role)) throw new HttpError(403, 'Only an owner can change the model setup.');
     return org.id;
@@ -56,13 +58,13 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
   const routes = [
     ['GET', /^\/health$/, () => ({ ok: true, version: VERSION, commit: COMMIT })],
     ['POST', /^\/api\/auth\/link$/, async ({ body }) => auth.requestLink(body.email)],
-    ['POST', /^\/api\/auth\/signin$/, ({ body, res }) => {
-      const { session, user } = auth.signIn(body.token, body.name);
+    ['POST', /^\/api\/auth\/signin$/, async ({ body, res }) => {
+      const { session, user } = await auth.signIn(body.token, body.name);
       res.setHeader('set-cookie', `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}`);
-      return { user: { id: user.id, email: user.email, name: user.name }, orgs: auth.orgsOf(user) };
+      return { user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user) };
     }],
     ['POST', /^\/api\/auth\/signout$/, ({ req, res }) => { res.setHeader('set-cookie', `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`); return auth.signOut(sessionOf(req) || ''); }],
-    ['GET', /^\/api\/auth\/me$/, ({ user }) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: auth.orgsOf(user) }), true],
+    ['GET', /^\/api\/auth\/me$/, async ({ user }) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user) }), true],
     ['POST', /^\/api\/orgs$/, ({ user, body }) => auth.createOrg(user, body.name), true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/members$/, ({ user, m }) => auth.members(user, m[1]), true],
     ['POST', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, body, m }) => auth.invite(user, m[1], body.email, body.role), true],
@@ -74,11 +76,11 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
     ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
-    ['GET', /^\/api\/ai\/setup$/, ({ req, user }) => ai.setup(orgFor(req, user)), true],
-    ['PUT', /^\/api\/ai\/setup$/, ({ req, user, body }) => ai.save(orgFor(req, user, ['owner']), body), true],
-    ['POST', /^\/api\/ai\/setup\/test$/, ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(orgFor(req, user, ['owner']), id, rest); }, true],
-    ['GET', /^\/api\/ai\/usage$/, ({ req, user }) => ai.usage(orgFor(req, user)), true],
-    ['POST', /^\/api\/ai\/chat$/, ({ req, user, body }) => ai.chat(orgFor(req, user), body), true],
+    ['GET', /^\/api\/ai\/setup$/, async ({ req, user }) => ai.setup(await orgFor(req, user)), true],
+    ['PUT', /^\/api\/ai\/setup$/, async ({ req, user, body }) => ai.save(await orgFor(req, user, ['owner']), body), true],
+    ['POST', /^\/api\/ai\/setup\/test$/, async ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(await orgFor(req, user, ['owner']), id, rest); }, true],
+    ['GET', /^\/api\/ai\/usage$/, async ({ req, user }) => ai.usage(await orgFor(req, user)), true],
+    ['POST', /^\/api\/ai\/chat$/, async ({ req, user, body }) => ai.chat(await orgFor(req, user), body), true],
   ];
   const handler = async (req, res) => {
     try {
@@ -86,11 +88,11 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
       const hit = routes.map(([method, re, fn, signedIn]) => ({ method, m: re.exec(path), fn, signedIn })).filter(r => r.m);
       const r = hit.find(h => h.method === req.method);
       if (!r) return send(res, hit.length ? 405 : 404, { error: hit.length ? 'Method not allowed.' : 'Not found.' });
-      const user = r.signedIn ? auth.userFor(sessionOf(req)) : null;
+      const user = r.signedIn ? await auth.userFor(sessionOf(req)) : null;
       if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
       const body = req.method === 'GET' ? {} : await bodyOf(req);
       const out = await r.fn({ req, res, body, user, m: r.m });
-      try { usage.track(req, path, user); } catch (e) { console.error(e); } // counting never fails a request
+      try { await usage.track(req, path, user); } catch (e) { console.error(e); } // counting never fails a request
       if (out && out.html) { // the operations page
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" });
         return res.end(out.html);
@@ -112,5 +114,7 @@ export function createApp({ db = openDb(), mailer = memoryMailer(), now, appUrl,
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const port = Number(process.env.PORT) || 33034;
-  createServer(createApp({ db: openDb(process.argv[2] || 'schedmate.db') })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port}`));
+  const target = databaseTarget(process.argv[2]);
+  const db = await openDb(target);
+  createServer(createApp({ db })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port} (${db.dialect})`));
 }
