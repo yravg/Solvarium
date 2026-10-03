@@ -67,9 +67,9 @@ const strip = (json) => JSON.stringify(JSON.parse(json), (k, v) => (k === 'elaps
 /** the same script through the session and through the command line, on two fresh copies of the files: the reports must be equal (time apart) */
 export function parityOf(E, text, fsFactory, env = {}) {
   const a = fsFactory(), b = fsFactory();
-  const direct = createSession({ E, fs: a, user: 'cli', macros: env.macros || {}, now: env.now, profile: env.profile }).run(text, { file: 'script.pscript' });
+  const direct = createSession({ E, fs: a, user: 'cli', macros: env.macros || {}, now: env.now, profile: env.profile, project: env.project, startDate: env.startDate }).run(text, { file: 'script.pscript' });
   b.writeFile('script.pscript', text);
-  const cli = cliExecute(['run', 'script.pscript', '--quiet'], { E, fs: b, now: env.now, extraEnv: { macros: env.macros || {} } });
+  const cli = cliExecute(['run', 'script.pscript', '--quiet'], { E, fs: b, now: env.now, extraEnv: { macros: env.macros || {}, project: env.project, startDate: env.startDate } });
   const j1 = strip(reportJson(direct)), j2 = strip(cli.json);
   return { identical: j1 === j2 && direct.exit === cli.exit, exit: [direct.exit, cli.exit], reports: [direct.reports.length, JSON.parse(cli.json).reports.length] };
 }

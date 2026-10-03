@@ -183,6 +183,116 @@ try {
     await pg.click('[data-testid="f30-tab-console"]'); await shot(pg, 'F30');
     await pg.context().close();
   }
+  if (!ONLY || ONLY === 'F71') {
+    console.log('F71 script editor, library and recorder');
+    const pg = await page(); await open(pg, 'F71');
+    const ed = '[data-testid="f71-editor"]';
+    ok(/Script editor/.test(await text(pg, '[data-testid="f71"] .c11-title')), 'the window opens');
+    const sel = () => pg.evaluate((s) => { const e = document.querySelector(s); return [e.selectionStart, e.selectionEnd]; }, ed);
+    // editor: highlighting, completion with signature and effect, line-linked errors
+    await pg.fill(ed, 'PROJCALCSCHED ();\nNOTACOMMAND (x);\n// note\nPROJSAVEAS (CF, 001, storage);\n');
+    ok((await n(pg, '[data-testid="f71-hl"] .k')) >= 2 && (await n(pg, '[data-testid="f71-hl"] .c')) === 1, 'the highlight layer marks commands and comments');
+    await pg.waitForSelector('[data-testid="f71-err-2"]');
+    eq(await n(pg, '[data-testid="f71-gl-2"].e'), 1, 'the gutter marks line 2 as an error');
+    await pg.click('[data-testid="f71-err-2"]');
+    eq(await sel(), [18, 18 + 'NOTACOMMAND (x);'.length], 'clicking the error selects its line in the editor');
+    ok(/1 errors/.test(await text(pg, '[data-testid="f71-diag-chip"]')), 'the chip counts the error');
+    await pg.fill(ed, 'PROJCALCS');
+    await pg.waitForSelector('[data-testid="f71-complete"]');
+    const det = await text(pg, '[data-testid="f71-comp-detail"]');
+    ok(/PROJCALCSCHED \(/.test(det) && /Effect/.test(det), 'completion shows the signature and the effect [' + det.slice(0, 120) + ']');
+    await pg.press(ed, 'Tab');
+    ok(/^PROJCALCSCHED \(\)/.test(await val(pg, ed)), 'Tab inserts the command with its brackets');
+    // Run / Step / Stop with the CLI parity
+    await pg.fill(ed, '');
+    await pg.click('[data-testid="f71-tab-library"]');
+    eq(await n(pg, '[data-testid^="f71-script-"]'), 2, 'the library holds the two Casa Feliz scripts');
+    eq(await text(pg, '[data-testid^="f71-script-"]:nth-of-type(1) td:nth-child(5)'), '-', 'a script never run shows no last run');
+    await pg.dblclick('[data-testid^="f71-script-"] >> nth=0');
+    ok(/script 1/.test(await text(pg, '[data-testid="f71-name"]')) && /CREATEPROJFILE/.test(await val(pg, ed)), 'a double click opens the script');
+    await pg.click('[data-testid="f71-run"]');
+    await pg.waitForSelector('[data-testid="f71-exit"]');
+    eq(await text(pg, '[data-testid="f71-exit"]'), '0', 'Casa Feliz script 1 ends with exit 0');
+    ok(/PROJCALCSCHED/.test(await text(pg, '[data-testid="f71-log"]')) && /identical|Same result/.test(await text(pg, '[data-testid="f71-parity"]')), 'the log lists the commands and the result equals the command line');
+    await pg.click('[data-testid="f71-tab-library"]');
+    ok(/^20\d\d-/.test(await text(pg, '[data-testid^="f71-script-"] >> nth=0 >> td:nth-child(5)')) , 'the library row now shows the last run');
+    eq(await text(pg, '[data-testid^="f71-script-"] >> nth=0 >> td:nth-child(6)'), '0', 'and the last exit');
+    await pg.dblclick('[data-testid^="f71-script-"] >> nth=1');
+    await pg.click('[data-testid="f71-run"]'); await pg.waitForSelector('[data-testid="f71-exit"]');
+    eq(await text(pg, '[data-testid="f71-exit"]'), '0', 'script 2 resolves its macro and ends with exit 0');
+    await pg.click('[data-testid="f71-step"]');
+    const stp = await text(pg, '[data-testid="f71-stepping"]');
+    ok(/Stopped before statement 2 of 7/.test(stp), 'Step runs one statement and stops before the next [' + stp + ']');
+    eq(await n(pg, '[data-testid="f71-log"] > div'), 1, 'the log holds the first statement');
+    await pg.click('[data-testid="f71-step"]');
+    eq(await n(pg, '[data-testid="f71-log"] > div'), 2, 'the second Step adds the second statement');
+    await pg.click('[data-testid="f71-stop"]');
+    ok(/Stopped by the user/.test(await text(pg, '[data-testid="f71-log"]')) && (await text(pg, '[data-testid="f71-exit"]')) === '2', 'Stop ends the run with exit 2');
+    // the Action menu
+    await pg.click('[data-testid="f71-action"]');
+    for (const id of ['new', 'file', 'fav', 'lib']) eq(await n(pg, '[data-testid="f71-act-' + id + '"]'), 1, 'Action > Script has "' + id + '"');
+    ok(/Execute from project/.test(await text(pg, '[data-testid="f71-menu"]')), 'and Execute from project');
+    await pg.click('[data-testid="f71-act-lib"]');
+    ok((await n(pg, '[data-testid="f71-lib"]')) === 1, 'Script library opens the library');
+    // favourite and F10
+    await pg.click('[data-testid^="f71-fav-"] >> nth=0');
+    ok(/Favourite/.test(await text(pg, '[data-testid^="f71-fav-"] >> nth=0')), 'a script can be marked favourite');
+    await pg.click('[data-testid="f71-tab-editor"]'); await pg.keyboard.press('F10');
+    await pg.waitForSelector('[data-testid="f71-exit"]');
+    ok(/script 1/.test(await text(pg, '[data-testid="f71-name"]')), 'F10 runs the favourite');
+    // library scopes: planner cannot share, admin can; project scripts live in ext.F71
+    await pg.click('[data-testid="f71-tab-library"]');
+    ok(await pg.isDisabled('[data-testid="f71-share"]'), 'a planner cannot share to the project');
+    await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' }));
+    await pg.click('[data-testid="f71-tab-editor"]'); await pg.click('[data-testid="f71-tab-library"]');
+    await pg.click('[data-testid^="f71-script-"] >> nth=0'); await pg.click('[data-testid="f71-share"]');
+    await pg.waitForTimeout(200);
+    eq(await pg.evaluate(() => (window.__wsApi.ext('F71') || {}).scripts.map(s => s.scope)), ['project'], 'the shared script is stored in ext.F71 with scope project');
+    ok(/Project/.test(await text(pg, '[data-testid^="f71-script-"][data-scope="project"] td:nth-child(4)')), 'the row shows the project scope');
+    await pg.click('[data-testid="f71-action"]');
+    ok((await n(pg, '[data-testid^="f71-act-proj-"]')) === 1, 'Execute from project lists the shared script');
+    await pg.click('[data-testid^="f71-act-proj-"]');
+    // proposal mode: before and after, applied only on Accept, one undo
+    const before = await acts(pg); const a0 = before[0]; const nd = a0[1] + 3;
+    await pg.fill(ed, 'SM_SETDUR (' + a0[0] + ', ' + nd + ');\n');
+    await pg.click('[data-testid="f71-run"]'); await pg.waitForSelector('[data-testid="f71-prop-row-0"]');
+    eq([await text(pg, '[data-testid="f71-prop-row-0"] td:nth-child(3)'), await text(pg, '[data-testid="f71-prop-row-0"] td:nth-child(4)')], [String(a0[1]), String(nd)], 'the proposal lists the before and the after');
+    eq((await acts(pg))[0][1], a0[1], 'nothing is applied before Accept');
+    const e0 = await edits(pg);
+    await pg.click('[data-testid="f71-accept"]');
+    eq((await acts(pg))[0][1], nd, 'Accept applies the duration');
+    eq(await edits(pg), e0 + 1, 'in one undo step');
+    await pg.evaluate(() => window.__wsApp.undo());
+    eq((await acts(pg))[0][1], a0[1], 'one undo restores it');
+    await pg.click('[data-testid="f71-mode-sandbox"]'); await pg.click('[data-testid="f71-run"]'); await pg.waitForSelector('[data-testid="f71-sandbox-note"]');
+    eq(await n(pg, '[data-testid="f71-accept"]'), 0, 'the sandbox mode offers no Accept');
+    await pg.click('[data-testid="f71-mode-proposal"]');
+    // the recorder
+    await pg.click('[data-testid="f71-tab-record"]'); await pg.click('[data-testid="f71-record"]');
+    await pg.evaluate(() => { const P = window.__wsApi.project(); window.__wsApi.commit({ ...P, activities: P.activities.map((a, i) => (i === 1 ? { ...a, dur: a.dur + 2 } : a)) }, 'rec test'); });
+    await pg.waitForTimeout(300);
+    const rt = await text(pg, '[data-testid="f71-rec-text"]');
+    ok(/^SM_SETDUR \(/.test(rt) && rt.split('SM_SETDUR').length === 2, 'one accepted edit records one registry command [' + rt + ']');
+    await pg.click('[data-testid="f71-record"]');
+    await pg.click('[data-testid="f71-rec-save"]');
+    ok(/Recorded script/.test(await text(pg, '[data-testid="f71-name"]')), 'the recording saves as a library script');
+    // batches
+    await pg.click('[data-testid="f71-tab-batch"]');
+    await pg.click('[data-testid="f71-batch-run"]'); await pg.waitForSelector('[data-testid="f71-batch-exit"]');
+    eq(await n(pg, '[data-testid^="f71-batch-step-"]'), 3, 'the batch logs every step');
+    const ex = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="f71-batch-step-"]')].map(e => e.getAttribute('data-exit')));
+    eq(ex, ['1', '0', '2'], 'nightly ends with warnings (1), monthly clean (0), the unsupported publish aborts (2)');
+    ok(/overall exit 2/.test(await text(pg, '[data-testid="f71-batch-exit"]')), 'the overall exit is the worst');
+    ok(/Riverside nightly batch/.test(await text(pg, '[data-testid="f71-batch-subject"]')) && /PROJTABUPLOADTOWEB/.test(await text(pg, '[data-testid="f71-batch-body"]')) && /owner@riverside/.test(await text(pg, '[data-testid="f71-batch-to"]')), 'the failure notification names the batch, the failed step and the recipient');
+    // tips and context menus
+    for (const tb of ['batch', 'record', 'library', 'editor']) { await pg.click('[data-testid="f71-tab-' + tb + '"]'); await tipsOf(pg, '[data-testid="f71"]', 'F71 ' + tb); }
+    await pg.click('[data-testid="f71-action"]'); await tipsOf(pg, '[data-testid="f71"]', 'F71 menu'); await pg.click('[data-testid="f71-action"]');
+    await ctxOpen(pg, '[data-testid="f71-editor"]', 'F71 editor'); await pg.keyboard.press('Escape');
+    await pg.click('[data-testid="f71-tab-library"]');
+    await ctxOpen(pg, '[data-testid^="f71-script-"] >> nth=0', 'F71 library row'); await pg.keyboard.press('Escape');
+    await pg.click('[data-testid="f71-tab-editor"]'); await shot(pg, 'F71');
+    await pg.context().close();
+  }
 } catch (e) { console.log('  ✗ crashed: ' + (e.stack || e)); fails++; }
 
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
