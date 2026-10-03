@@ -6,6 +6,6 @@
 import { createSession, memFs } from './cmdSession.js';
 
 const envOf = (o = {}) => ({ E: o.E, fs: o.fs || memFs(o.files || {}), now: o.now, user: o.user || 'api', role: o.role || 'admin', dryRun: !!o.dryRun, skipUnsupported: !!o.skipUnsupported,
-  profile: o.profile || 'auto', macros: o.macros || {}, project: o.project, code: o.code, ver: o.ver });
+  startDate: o.startDate, profile: o.profile || 'auto', macros: o.macros || {}, project: o.project, code: o.code, ver: o.ver });
 export function run(scriptText, options = {}) { return createSession(envOf(options)).run(String(scriptText), { file: options.file || 'script' }); }
 export function command(name, args = [], options = {}) { return createSession(envOf(options)).command(name, args.map(String)); }

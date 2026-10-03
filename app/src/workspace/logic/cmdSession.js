@@ -70,6 +70,7 @@ export function createSession(env = {}) {
   const E = env.E, fs = env.fs || memFs(), now = env.now || (() => Date.now());
   const S = { project: env.project ? structuredClone(env.project) : null, code: env.code || (env.project && env.project.key) || null, ver: env.ver || '1', open: {}, fileOptions: {}, sched: {}, resSel: null, calcRes: { all: false },
     risk: {}, monitor: { include: null, rows: null }, plan: null, cost: null, base: null, trend: [], c07: undefined, mc: null };
+  const injected = !!(S.project && !S.project.startDate && env.startDate); if (injected) S.project.startDate = env.startDate; // the open app project carries no date of its own: day 0 is the KPI start date
   if (S.project) S.open[S.code] = { project: S.project, ver: S.ver };
   const cfg = { role: env.role || 'admin', readOnly: !!env.readOnly, archived: !!env.archived, hidden: env.hidden || null, dryRun: !!env.dryRun, skip: !!env.skipUnsupported, profile: env.profile || 'auto', seed: env.seed ?? 12, iters: env.iters || 300 };
   const out = { log: [], reports: [], files: [], audit: [], planned: [], writes: [], warnings: 0, skipped: 0, aborted: false, executed: 0 };
@@ -443,7 +444,7 @@ export function createSession(env = {}) {
     for (const a of args) { const m = /^\s*([A-Za-z][A-Za-z0-9_]+)\s*:\s*([\s\S]*)$/.exec(String(a)); if (m) { opts[m[1].toUpperCase()] = m[2].trim(); optKeys.push(m[1].toUpperCase()); } else pos.push(String(a)); }
     const e = step({ name: String(name).toUpperCase(), pos, opts, optKeys, raw: name, file: 'api', line: 0 }); return e;
   };
-  return { run, step, finish, command, state: S, bound: BOUND_NAMES, plan: () => S.plan, project: () => S.project };
+  return { run, step, finish, command, state: S, bound: BOUND_NAMES, plan: () => S.plan, project: () => { const P = S.project; if (!injected || !P || P.startDate !== env.startDate) return P; const { startDate, ...rest } = P; return rest; } };
 }
 
 // ---------------------------------------------------------------- text of a run (the console and the CLI print the same lines)
