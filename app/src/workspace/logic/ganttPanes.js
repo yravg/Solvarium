@@ -35,6 +35,13 @@ export function lineColorsOf(ext) {
   return out;
 }
 
+/** colour of the phase (group) row text of the table: the dark ink the Gantt always used, the user's F40 colour, the project's ext.F40.lines.phaseText */
+export function phaseTextOf(ext) {
+  let c = '#16261F';
+  for (const p of [userPref('lines', null), ext && ext.F40 && ext.F40.lines]) if (p && typeof p === 'object' && HEX.test(p.phaseText)) c = p.phaseText.toUpperCase();
+  return c;
+}
+
 export const isHammock = (a) => !!a && (a.kind === 'LOE' || a.type === 'hammock' || a.kind === 'hammock');
 
 /** Transitive predecessors and successors of `id`, and the links that join them: the chain (beam) through the activity. */
