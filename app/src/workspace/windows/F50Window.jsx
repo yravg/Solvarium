@@ -10,7 +10,7 @@ import { useAppRev, Chip, Btn, Sec, Radio, Num, usePref, tp } from './c12kit.jsx
 const mono = { fontFamily: 'var(--font-mono, monospace)', fontSize: 11.5 };
 const DAY = 86400000;
 
-export default function F50Window({ api }) {
+export default function F50Window({ api, close }) {
   const t = api.t, ro = api.role() === 'viewer';
   useAppRev(api);
   const active = useLocale();
@@ -34,11 +34,16 @@ export default function F50Window({ api }) {
     return [...project.activities.slice(0, 4).map(a => ({ id: a.id, name: a.name, ms: u0 + c.S[a.id] * DAY })), { id: '', name: t('ws.c12.f50_rv_finish'), ms: u0 + c.makespan * DAY }];
   }, [project, api, t]);
   const sbs = L.sideBySide(rows, order);
-  const par = L.parityStatus();
+  const par = L.parityStatus(), gates = L.parityRows();
+  const sum = L.localeSummary({ os: typeof navigator !== 'undefined' ? navigator.language : '', ui: active, order });
+  const resetAll = () => { setKeys({}); setOrder('lang'); L.installHotkeys(); };
   return (
     <div className="c4" data-testid="f50">
-      <div className="c4-head"><span className="c4-title">{t('ws.c12.f50_title')}</span><span className="c4-sub">{t('ws.c12.f50_sub')}</span></div>
+      <div className="c4-head"><span className="c4-title">{t('ws.c12.f50_title')}</span><span className="c4-sub">{t('ws.c12.f50_sub')}</span><span className="c4-grow" />
+        <Btn data-testid="f50-reset" disabled={ro || (!Object.keys(keys || {}).length && !order)} onClick={resetAll} {...tp(api, 'f50.reset')}>{t('ws.c12.f50_reset')}</Btn>
+        {close ? <Btn data-testid="f50-close" onClick={close} {...tp(api, 'f50.close')}>{t('ws.c12.f50_close')}</Btn> : null}</div>
       <div className="c4-body">
+        <div className="c4-note" data-testid="f50-summary" {...tp(api, 'f50.summary')}>{t('ws.c12.f50_summary', { os: sum.os, ui: (LOCALES.find(l => l.code === sum.ui) || { name: sum.ui }).name, order: sum.order === 'lang' ? t('ws.c12.f50_ord_follow') : sum.order + ' (' + sum.sample + ')' })}</div>
         <Sec title={t('ws.c12.f50_lang_title')} testid="f50-lang" right={<>
           <Btn data-testid="f50-keys-spider" onClick={() => { const n = { ...L.SPIDER_ANALOGUE }; setKeys(n); L.installHotkeys(); }} {...tp(api, 'f50.keys_spider')}>{t('ws.c12.f50_keys_spider')}</Btn>
           <Btn data-testid="f50-keys-clear" disabled={!Object.keys(keys || {}).length} onClick={() => { setKeys({}); }} {...tp(api, 'f50.keys_clear')}>{t('ws.c12.f50_keys_clear')}</Btn>
@@ -90,6 +95,7 @@ export default function F50Window({ api }) {
               <thead><tr><th /><th>English</th><th>Português (BR)</th></tr></thead>
               <tbody>
                 <tr><td>{t('ws.c12.f50_br_money')}</td><td className="c4-mono" data-testid="f50-en-money">{L.enMoney(amount)}</td><td className="c4-mono" data-testid="f50-br-money">{L.brMoney(amount)}</td></tr>
+                <tr><td>{t('ws.c12.f50_br_dur')}</td><td className="c4-mono" data-testid="f50-en-dur">{L.enDuration(7.5)}</td><td className="c4-mono" data-testid="f50-br-dur">{L.brDuration(7.5)}</td></tr>
                 <tr><td>{t('ws.c12.f50_br_date')}</td><td className="c4-mono" data-testid="f50-en-date">{L.enDate(Date.UTC(2024, 6, 15))}</td><td className="c4-mono" data-testid="f50-br-date">{L.brDate(Date.UTC(2024, 6, 15))}</td></tr>
               </tbody>
             </table>
@@ -113,6 +119,10 @@ export default function F50Window({ api }) {
           <div style={{ marginTop: 6 }}>
             <Chip kind={par.ok ? 'good' : 'bad'} testid="f50-par-status">{par.ok ? t('ws.c12.f50_par_ok', { n: par.keys }) : Object.entries(par.missing).map(([c, m]) => t('ws.c12.f50_par_bad', { code: c, n: m.length })).join('; ')}</Chip>
           </div>
+          <table className="c4-tbl" style={{ width: 'auto', marginTop: 8 }} data-testid="f50-gates"><thead><tr><th>{t('ws.c12.f50_gate')}</th><th>{t('ws.c12.f50_gate_cmd')}</th><th>{t('ws.c12.f50_gate_state')}</th></tr></thead>
+            <tbody>{gates.map(g => (
+              <tr key={g.id} data-testid={'f50-gate-' + g.id}><td>{t('ws.c12.f50_gate_' + g.id.replace('-', '_'))}</td><td className="c4-mono">{g.cmd}</td>
+                <td><Chip kind={g.ok === true ? 'good' : g.ok === false ? 'bad' : 'na'}>{g.ok === true ? t('ws.c12.f50_gate_pass') : g.ok === false ? t('ws.c12.f50_gate_fail') : t('ws.c12.f50_gate_ci')}</Chip></td></tr>))}</tbody></table>
           <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.c12.f50_par_cmd')}</div>
         </Sec>
       </div>

@@ -5,6 +5,10 @@ export const userPref = (key, def) => {
   try { const r = localStorage.getItem('airl.ws.F40.' + key); return r == null ? def : JSON.parse(r); } catch { return def; }
 };
 
+/** F40 feature flag (spiderTsv, timeLocation, materials, changeHighlight): the user's choice, else the default of the flag */
+const FLAG_DEF = { spiderTsv: true, timeLocation: true, materials: false, changeHighlight: true };
+export const featureFlag = (k) => { const o = userPref('flags', null); return o && typeof o === 'object' && k in o ? !!o[k] : !!FLAG_DEF[k]; };
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 /** The user's colour of an EVA / trend series (key pv, ev, dur ...), or `def`. */
 export const evaColor = (k, def) => { const e = userPref('eva', null); return e && HEX.test(e[k]) ? e[k] : def; };

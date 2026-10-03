@@ -8,12 +8,26 @@
 //   setPriority / ranked / sharedLevel   priorities (1 = first) and the shared-resource levelling that delays whole members, not their activities
 //   ganttRows / dashboard / reportRows / reportCsv / reportHtml   the Projects Gantt, the tiles (each figure cites version and data date), the report
 //   consolidate(facts)                   what PROJPORTFOLIOCONSOLIDATE reports; the members stay as they were
+import { headerScore, maturity } from '../../analysis/quality/scorecard.js';
+import { scheduleOf } from '../../analysis/quality/schedule.js';
+import { runDcma14 } from '../../analysis/quality/dcma14.js';
 const DAY = 864e5;
 export const dayNum = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
 export const isoOf = (n) => new Date(n * DAY).toISOString().slice(0, 10);
 const r2 = (x) => Math.round(x * 100) / 100;
 
 // ---------------------------------------------------------------- reading a member
+const r1 = (x) => Math.round(x * 10) / 10;
+/** health score of a member (the Assurance scorecard composite, one figure everywhere), its maturity level and the first failing headline check as the top risk */
+export function healthOf(project, c) {
+  try {
+    const h = headerScore(project, c); if (!h || h.score == null) return { score: null, level: null, topRisk: null };
+    const s = scheduleOf(project, c), bad = runDcma14(s, (project.assurance || {}).thresholds || {}).rows.find(x => x.result === 'fail' && x.no !== 12);
+    let topRisk = null;
+    if (bad) { const id = bad.ids && bad.ids[0], a = id != null && s.acts.find(x => x.id === id), lab = String(bad.name).split(' \u00b7 ')[0]; topRisk = { no: bad.no, text: (a ? id + ' ' + a.name + ': ' : '') + lab.toLowerCase() + (bad.den != null ? ' ' + bad.num + '/' + bad.den : '') }; }
+    return { score: r1(h.score), level: h.level, topRisk };
+  } catch { return { score: null, level: null, topRisk: null }; }
+}
 export function readFacts(E, project, spec = {}) {
   const c = E.solveCPM(project);
   if (!c || c.ok === false) throw new Error((c && c.error) || 'the schedule has a logic loop');
@@ -26,7 +40,8 @@ export function readFacts(E, project, spec = {}) {
   }
   const late = project.deadlineWd != null && c.makespanWd > project.deadlineWd;
   const base = dayNum(start), ms = (project.activities || []).filter(a => (a.dur | 0) === 0).map(a => ({ id: a.id, name: a.name, date: isoOf(base + (c.ES[a.id] | 0)) }));
-  return { status: 'ok', id: spec.id, name: spec.name || project.name, version: spec.version || 'Update 1', dataDate: spec.dataDate || isoOf(base + (project.dataDate | 0)), start, finish: isoOf(base + Math.max(0, c.makespan - 1)),
+  const hl = healthOf(project, c), prev = spec.prevScore == null ? null : +spec.prevScore;
+  return { status: 'ok', id: spec.id, name: spec.name || project.name, score: hl.score, level: hl.level, topRisk: hl.topRisk, trend: hl.score != null && prev != null ? r1(hl.score - prev) : null, rounds: Array.isArray(spec.rounds) ? spec.rounds : null, version: spec.version || 'Update 1', dataDate: spec.dataDate || isoOf(base + (project.dataDate | 0)), start, finish: isoOf(base + Math.max(0, c.makespan - 1)),
     makespan: c.makespan, makespanWd: c.makespanWd, cost: k.total, load, progress: spec.progress == null ? 0 : +spec.progress, health: late ? 'bad' : over ? 'warn' : 'good', overloads: over, milestones: ms, cpm: { ES: c.ES, EF: c.EF }, usage: c.usage, caps: Object.fromEntries((project.resources || []).map(r => [r.id, r.cap])) };
 }
 export function readMember(E, spec, loader) {
@@ -78,7 +93,9 @@ export function pbsRows(prog, facts = {}) {
 export const depthOf = (prog, id) => { const up = new Map(prog.pbs.map(n => [n.id, n.parent])); let d = 0, p = up.get(id); while (p != null) { d++; p = up.get(p); } return d; };
 
 // ---------------------------------------------------------------- cross-project links and the dates they give
-const TYPES = ['FS', 'SS', 'FF', 'SF'];
+const TYPES = ['FS', 'SS', 'FF', 'SF'], KINDS = ['scheduled', 'carried'];
+/** a carried link (P6 inter-project style) is kept and shown, never calculated: it moves nothing and cannot close a loop */
+const sched = (prog) => prog.links.filter(l => l.kind !== 'carried');
 /** link: { id, from: { member, activity }, to: { member, activity }, type, lag } (lag in calendar days, may be negative) */
 export function addLink(prog, link, facts = null) {
   const m = new Set(prog.members.map(x => x.id));
@@ -87,21 +104,28 @@ export function addLink(prog, link, facts = null) {
   if (link.from.member === link.to.member) return { ok: false, error: 'a cross-project link joins two different projects' };
   const type = link.type || 'FS'; if (!TYPES.includes(type)) return { ok: false, error: 'type is FS, SS, FF or SF' };
   if (facts) for (const e of [link.from, link.to]) { const f = facts[e.member]; if (f && f.status === 'ok' && !(e.activity in f.cpm.ES)) return { ok: false, error: 'no activity ' + e.activity + ' in ' + e.member }; }
-  const next = { id: link.id || 'L' + (prog.links.length + 1), from: link.from, to: link.to, type, lag: link.lag | 0 };
+  const kind = link.kind || 'scheduled'; if (!KINDS.includes(kind)) return { ok: false, error: 'kind is scheduled or carried' };
+  const next = { id: link.id || 'L' + (prog.links.length + 1), from: link.from, to: link.to, type, lag: link.lag | 0, kind };
   if (memberOrder({ ...prog, links: [...prog.links, next] }) == null) return { ok: false, error: 'this link closes a loop between projects' };
   return { ok: true, prog: { ...prog, links: [...prog.links, next] }, link: next };
 }
 export const removeLink = (prog, id) => ({ ...prog, links: prog.links.filter(l => l.id !== id) });
+export function setLinkKind(prog, id, kind) {
+  if (!KINDS.includes(kind)) return { ok: false, error: 'kind is scheduled or carried' };
+  const next = { ...prog, links: prog.links.map(l => (l.id === id ? { ...l, kind } : l)) };
+  return memberOrder(next) == null ? { ok: false, error: 'making this link scheduled closes a loop between projects' } : { ok: true, prog: next };
+}
 /** members in link order, the first available of highest priority first (Kahn); null when the member graph has a loop */
 function memberOrder(prog) {
   const ids = prog.members.map(m => m.id), indeg = Object.fromEntries(ids.map(i => [i, 0]));
-  for (const l of prog.links) indeg[l.to.member]++;
+  const links = sched(prog);
+  for (const l of links) indeg[l.to.member]++;
   const rank = (i) => (prog.priority[i] == null ? 1e9 : prog.priority[i]), pos = Object.fromEntries(ids.map((i, k) => [i, k])), out = [], left = new Set(ids);
   while (left.size) {
     const ready = [...left].filter(i => indeg[i] === 0).sort((a, b) => rank(a) - rank(b) || pos[a] - pos[b]);
     if (!ready.length) return null;
     const i = ready[0]; left.delete(i); out.push(i);
-    for (const l of prog.links) if (l.from.member === i) indeg[l.to.member]--;
+    for (const l of links) if (l.from.member === i) indeg[l.to.member]--;
   }
   return out;
 }
@@ -117,7 +141,7 @@ export function programmeDates(prog, facts, base = {}) {
   for (const id of order) {
     const f = facts[id]; if (!f || f.status !== 'ok') continue;
     let off = Math.max(0, base[id] | 0);
-    for (const l of prog.links) {
+    for (const l of sched(prog)) {
       if (l.to.member !== id) continue; const fa = facts[l.from.member], d = dates[l.from.member];
       if (!fa || fa.status !== 'ok' || !d) continue; // a failed predecessor cannot push: said by the window
       off = Math.max(off, needed(l, fa, f, dayNum(fa.start) + d.offset, dayNum(f.start)));
@@ -137,18 +161,19 @@ export const ranked = (prog) => { const r = (m) => (prog.priority[m.id] == null 
  */
 export function sharedLevel(prog, facts) {
   const order = memberOrder(prog); if (!order) return { ok: false, error: 'the cross-project links form a loop' };
-  const caps = {}, used = {}, dates = {}, placements = [];
+  const caps = {}, used = {}, dates = {}, placements = [], rsv = prog.reserves || {};
+  const capFor = (r, id) => { const h = rsv[r]; return caps[r] - (h && h.member !== id ? h.units : 0); }; // units held for another project are not available to this one
   for (const id of order) { const f = facts[id]; if (f && f.status === 'ok') for (const [r, c] of Object.entries(f.caps)) caps[r] = Math.max(caps[r] || 0, c); }
   for (const id of order) {
     const f = facts[id]; if (!f || f.status !== 'ok') continue;
     let lower = 0;
-    for (const l of prog.links) if (l.to.member === id && dates[l.from.member]) { const fa = facts[l.from.member]; lower = Math.max(lower, needed(l, fa, f, dayNum(fa.start) + dates[l.from.member].offset, dayNum(f.start))); }
+    for (const l of sched(prog)) if (l.to.member === id && dates[l.from.member]) { const fa = facts[l.from.member]; lower = Math.max(lower, needed(l, fa, f, dayNum(fa.start) + dates[l.from.member].offset, dayNum(f.start))); }
     lower = Math.max(0, lower);
     const abs0 = dayNum(f.start), fits = (off) => {
-      for (const [r, u] of Object.entries(f.usage)) for (let t = 0; t < u.length; t++) { if (!u[t]) continue; const day = abs0 + off + t; if ((used[r] && used[r][day] || 0) + u[t] > caps[r] + 1e-9) return false; }
+      for (const [r, u] of Object.entries(f.usage)) for (let t = 0; t < u.length; t++) { if (!u[t]) continue; const day = abs0 + off + t; if ((used[r] && used[r][day] || 0) + u[t] > capFor(r, id) + 1e-9) return false; }
       return true;
     };
-    let off = lower; const solo = Object.entries(f.usage).some(([r, u]) => { for (let t = 0; t < u.length; t++) if (u[t] > caps[r] + 1e-9) return true; return false; });
+    let off = lower; const solo = Object.entries(f.usage).some(([r, u]) => { for (let t = 0; t < u.length; t++) if (u[t] > capFor(r, id) + 1e-9) return true; return false; });
     if (!solo) { const limit = lower + 4000; while (!fits(off) && off < limit) off++; }
     for (const [r, u] of Object.entries(f.usage)) { const m = used[r] || (used[r] = {}); for (let t = 0; t < u.length; t++) if (u[t]) m[abs0 + off + t] = (m[abs0 + off + t] || 0) + u[t]; }
     dates[id] = { offset: off, start: isoOf(abs0 + off), finish: isoOf(dayNum(f.finish) + off) };
@@ -157,6 +182,34 @@ export function sharedLevel(prog, facts) {
   let over = 0; for (const [r, m] of Object.entries(used)) for (const v of Object.values(m)) if (v > caps[r] + 1e-9) over++;
   return { ok: true, placements, dates, over };
 }
+/** units of a pool held out for one named project: every other project sees the capacity less this reserve. units 0 clears it. */
+export function setReserve(prog, pool, member, units, facts = {}) {
+  const cap = Math.max(0, ...prog.members.map(m => (facts[m.id] && facts[m.id].status === 'ok' && facts[m.id].caps[pool]) || 0));
+  const n = Math.round(+units);
+  if (!cap) return { ok: false, error: 'no pool ' + pool + ' in the projects read' };
+  if (!(n >= 0)) return { ok: false, error: 'a reserve is a whole number of units, 0 or more' };
+  if (n > cap) return { ok: false, error: 'a reserve cannot exceed the pool capacity (' + cap + ')' };
+  if (!prog.members.some(m => m.id === member)) return { ok: false, error: 'no project ' + member + ' in the programme' };
+  const reserves = { ...(prog.reserves || {}) };
+  if (n === 0) delete reserves[pool]; else reserves[pool] = { member, units: n };
+  return { ok: true, prog: { ...prog, reserves } };
+}
+/** the pool table of the shared-levelling card: per resource id CAP, RESERVE (held for whom), each project's peak and RESULT (days over the pool on the dates shown) */
+export function poolTable(prog, facts) {
+  const p = planDates(prog, facts), dates = p.ok ? p.dates : {}, rsv = prog.reserves || {};
+  const ok = prog.members.filter(m => facts[m.id] && facts[m.id].status === 'ok'), caps = {};
+  for (const m of ok) for (const [r, c] of Object.entries(facts[m.id].caps)) caps[r] = Math.max(caps[r] || 0, c);
+  return Object.keys(caps).sort().map(r => {
+    const day = {}, peaks = {};
+    for (const m of ok) {
+      const f = facts[m.id], u = f.usage[r]; if (!u) continue;
+      const abs0 = dayNum(f.start) + (dates[m.id] ? dates[m.id].offset : 0); peaks[m.id] = f.load[r] ? f.load[r].peak : 0;
+      for (let t = 0; t < u.length; t++) if (u[t]) day[abs0 + t] = (day[abs0 + t] || 0) + u[t];
+    }
+    const over = Object.values(day).filter(v => v > caps[r] + 1e-9).length, h = rsv[r] || null;
+    return { pool: r, cap: caps[r], reserve: h ? { member: h.member, units: h.units } : null, heldFor: h ? h.member : null, peaks, over, result: over ? 'over' : 'ok' };
+  });
+}
 /** the dates the programme shows: the cross links alone, or links plus shared levelling when the toggle is on */
 export function planDates(prog, facts) {
   if (prog.sharedLevelling) { const s = sharedLevel(prog, facts); return s.ok ? { ok: true, dates: s.dates, shared: s } : s; }
@@ -164,38 +217,65 @@ export function planDates(prog, facts) {
 }
 
 // ---------------------------------------------------------------- the Projects Gantt, tiles, report
+/** one row per cross-project link for the link table: the offset the target needs for the link to hold, its total float against the dates shown (target offset - needed), whether it drives */
+export function linkRows(prog, facts) {
+  const p = planDates(prog, facts), dates = p.ok ? p.dates : {};
+  return prog.links.map(l => {
+    const fa = facts[l.from.member], ft = facts[l.to.member], kind = l.kind || 'scheduled';
+    if (!fa || !ft || fa.status !== 'ok' || ft.status !== 'ok') return { id: l.id, kind, status: 'unread', offset: null, tf: null, drives: false };
+    const offFrom = dates[l.from.member] ? dates[l.from.member].offset : 0, offTo = dates[l.to.member] ? dates[l.to.member].offset : 0;
+    const need = needed(l, fa, ft, dayNum(fa.start) + offFrom, dayNum(ft.start)), tf = offTo - need;
+    return { id: l.id, kind, status: 'ok', offset: need, tf, drives: kind === 'scheduled' && tf === 0 && offTo > 0 };
+  });
+}
+/** the programme line of the report: mean health score of the members read, progress rounds summed, how many were read */
+export function programmeScore(prog, facts) {
+  const ok = prog.members.map(m => facts[m.id]).filter(f => f && f.status === 'ok'), sc = ok.filter(f => f.score != null), rd = ok.filter(f => f.rounds);
+  const score = sc.length ? r1(sc.reduce((x, f) => x + f.score, 0) / sc.length) : null, m = maturity(score);
+  return { score, level: m ? m.code : null, rounds: rd.length ? [rd.reduce((x, f) => x + f.rounds[0], 0), rd.reduce((x, f) => x + f.rounds[1], 0)] : null, read: ok.length, failed: prog.members.length - ok.length };
+}
 export function ganttRows(prog, facts) {
   const p = planDates(prog, facts), dates = p.ok ? p.dates : {};
   return ranked({ ...prog, members: prog.members }).map(m => {
     const f = facts[m.id], d = dates[m.id];
     if (!f || f.status !== 'ok') return { id: m.id, name: m.name, status: 'failed', error: f && f.error, version: m.version || null, dataDate: m.dataDate || null, priority: prog.priority[m.id] || null };
-    return { id: m.id, name: m.name, status: 'ok', version: f.version, dataDate: f.dataDate, start: d ? d.start : f.start, finish: d ? d.finish : f.finish, ownStart: f.start, ownFinish: f.finish, offset: d ? d.offset : 0, health: f.health, progress: f.progress, priority: prog.priority[m.id] || null, milestones: f.milestones.map(x => ({ ...x, date: isoOf(dayNum(x.date) + (d ? d.offset : 0)) })), node: m.node || null };
+    return { id: m.id, name: m.name, status: 'ok', version: f.version, dataDate: f.dataDate, start: d ? d.start : f.start, finish: d ? d.finish : f.finish, ownStart: f.start, ownFinish: f.finish, offset: d ? d.offset : 0, health: f.health, score: f.score, level: f.level, trend: f.trend, rounds: f.rounds, topRisk: f.topRisk, progress: f.progress, priority: prog.priority[m.id] || null, milestones: f.milestones.map(x => ({ ...x, date: isoOf(dayNum(x.date) + (d ? d.offset : 0)) })), node: m.node || null };
   });
 }
 /** tiles: cost, resource load and progress summed over the members READ; a failed read stays in `rows` with no figure and is counted, every figure cites version and data date */
 export function dashboard(prog, facts) {
-  const rows = prog.members.map(m => { const f = facts[m.id]; return f && f.status === 'ok' ? { id: m.id, name: m.name, status: 'ok', version: f.version, dataDate: f.dataDate, cost: f.cost, progress: f.progress, load: f.load } : { id: m.id, name: m.name, status: 'failed', version: (f && f.version) || m.version || null, dataDate: (f && f.dataDate) || m.dataDate || null, error: (f && f.error) || 'not read' }; });
+  const rows = prog.members.map(m => { const f = facts[m.id]; return f && f.status === 'ok' ? { id: m.id, name: m.name, status: 'ok', version: f.version, dataDate: f.dataDate, cost: f.cost, progress: f.progress, load: f.load, overloads: f.overloads } : { id: m.id, name: m.name, status: 'failed', version: (f && f.version) || m.version || null, dataDate: (f && f.dataDate) || m.dataDate || null, error: (f && f.error) || 'not read' }; });
   const ok = rows.filter(r => r.status === 'ok'), cite = (r, v) => ({ member: r.name, version: r.version, dataDate: r.dataDate, value: v });
   const cost = { sum: ok.reduce((s, r) => s + r.cost, 0), from: ok.map(r => cite(r, r.cost)) };
   const res = {};
   for (const r of ok) for (const [id, l] of Object.entries(r.load)) { const x = res[id] || (res[id] = { name: l.name, total: 0, from: [] }); x.total += l.total; x.from.push(cite(r, l.total)); }
   const w = ok.reduce((s, r) => s + r.cost, 0), progress = { value: ok.length ? r2(w ? ok.reduce((s, r) => s + r.progress * r.cost, 0) / w : ok.reduce((s, r) => s + r.progress, 0) / ok.length) : null, weighting: w ? 'cost' : 'equal', from: ok.map(r => cite(r, r.progress)) };
-  return { rows, read: ok.length, failed: rows.length - ok.length, members: rows.length, cost, load: res, progress };
+  const overload = { sum: ok.reduce((x, r) => x + (r.overloads || 0), 0), from: ok.map(r => cite(r, r.overloads || 0)) };
+  const last = prog.members.map(m => facts[m.id]).filter(f => f && f.status === 'ok').sort((a, b) => (a.finish < b.finish ? 1 : a.finish > b.finish ? -1 : 0))[0];
+  return { rows, read: ok.length, failed: rows.length - ok.length, members: rows.length, cost, load: res, progress, overload, latestFinish: last ? { date: last.finish, member: last.name, version: last.version, dataDate: last.dataDate } : { date: null, member: '', version: null, dataDate: null } };
 }
+const sgn = (n) => (n > 0 ? '+' : '') + n;
 export function reportRows(prog, facts) {
   const g = ganttRows(prog, facts), pbs = new Map(prog.pbs.map(n => [n.id, n.name]));
-  return g.map(r => ({ member: r.name, pbs: r.node ? pbs.get(r.node) || '' : '', version: r.version || '', dataDate: r.dataDate || '', start: r.start || '', finish: r.finish || '', health: r.status === 'ok' ? r.health : 'failed read', cost: r.status === 'ok' ? facts[r.id].cost : '', progress: r.status === 'ok' ? r.progress : '', priority: r.priority == null ? '' : r.priority, note: r.status === 'ok' ? '' : r.error }));
+  return g.map(r => {
+    const ok = r.status === 'ok', nx = ok ? r.milestones.filter(x => x.date >= (r.dataDate || '')).sort((a, b) => (a.date < b.date ? -1 : 1))[0] : null;
+    return { member: r.name, pbs: r.node ? pbs.get(r.node) || '' : '', version: r.version || '', dataDate: r.dataDate || '', start: r.start || '', finish: r.finish || '', slip: ok ? r.offset + ' d' : '',
+      score: ok && r.score != null ? r.score.toFixed(1) + ' ' + r.level : '', trend: ok && r.trend != null ? sgn(r.trend) : '', rounds: ok && r.rounds ? r.rounds[0] + ' / ' + r.rounds[1] : '', topRisk: ok && r.topRisk ? r.topRisk.text : '',
+      nextMs: nx ? nx.name + ' ' + nx.date : '', health: ok ? r.health : 'failed read', cost: ok ? facts[r.id].cost : '', progress: ok ? r.progress : '', priority: r.priority == null ? '' : r.priority, note: ok ? '' : r.error };
+  });
 }
 const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-export const CSV_HEAD = ['Project', 'PBS', 'Version', 'Data date', 'Start', 'Finish', 'Health', 'Cost', 'Progress %', 'Priority', 'Note'];
-export const reportCsv = (rows) => [CSV_HEAD, ...rows.map(r => [r.member, r.pbs, r.version, r.dataDate, r.start, r.finish, r.health, r.cost, r.progress, r.priority, r.note])].map(l => l.map(csvCell).join(',')).join('\r\n') + '\r\n';
+export const CSV_HEAD = ['Project', 'PBS', 'Version', 'Data date', 'Start', 'Finish', 'Slip', 'Score', 'Trend', 'Rounds', 'Top risk', 'Next milestone', 'Health', 'Cost', 'Progress %', 'Priority', 'Note'];
+/** the cells of one report row in CSV_HEAD order (the window table, the CSV and the print page all read this one list) */
+export const reportCells = (r) => [r.member, r.pbs, r.version, r.dataDate, r.start, r.finish, r.slip, r.score, r.trend, r.rounds, r.topRisk, r.nextMs, r.health, r.cost, r.progress, r.priority, r.note].map(v => (v == null ? '' : v));
+export const reportCsv = (rows) => [CSV_HEAD, ...rows.map(reportCells)].map(l => l.map(csvCell).join(',')).join('\r\n') + '\r\n';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 /** a print-ready page (A4, repeated head): the browser's Print to PDF, or the server's /reports/pdf, turns it into the PDF */
 export function reportHtml(prog, facts, o = {}) {
-  const rows = reportRows(prog, facts), d = dashboard(prog, facts);
-  const body = rows.map(r => '<tr><td>' + [r.member, r.pbs, r.version, r.dataDate, r.start, r.finish, r.health, r.cost === '' ? '' : Math.round(r.cost).toLocaleString('en-US'), r.progress, r.priority, r.note].map(esc).join('</td><td>') + '</td></tr>').join('');
+  const rows = reportRows(prog, facts), d = dashboard(prog, facts), ps = programmeScore(prog, facts);
+  const body = rows.map(r => '<tr><td>' + reportCells(r).map((v, i) => esc(i === 13 && v !== '' ? Math.round(v).toLocaleString('en-US') : v)).join('</td><td>') + '</td></tr>').join('');
   return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(prog.name) + ' portfolio report</title><style>@page{size:A4;margin:14mm}body{font:11px/1.4 sans-serif;color:#16261F}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:3px 5px;text-align:left}thead{display:table-header-group}tr{break-inside:avoid}h1{font-size:16px}</style></head><body><h1>' + esc(prog.name) + '</h1><p>'
-    + esc(o.line || '') + ' ' + d.read + ' of ' + d.members + ' projects read' + (d.failed ? ', ' + d.failed + ' failed read (no figure counted)' : '') + '. Cost ' + Math.round(d.cost.sum).toLocaleString('en-US') + '.</p><table><thead><tr>' + CSV_HEAD.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></body></html>';
+    + esc(o.line || '') + ' ' + d.read + ' of ' + d.members + ' projects read'+ (ps.score != null ? ', score ' + ps.score.toFixed(1) + ' ' + ps.level : '') + (ps.rounds ? ', rounds ' + ps.rounds[0] + ' / ' + ps.rounds[1] : '') + (d.failed ? ', ' + d.failed + ' failed read (no figure counted)' : '') + '. Cost ' + Math.round(d.cost.sum).toLocaleString('en-US') + '.</p><table><thead><tr>' + CSV_HEAD.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></body></html>';
 }
 /** what PROJPORTFOLIOCONSOLIDATE reports: the span and cost of the members read; the members are untouched */
 export function consolidate(facts) {

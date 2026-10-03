@@ -3,9 +3,11 @@
 // (before / after, applied only on Accept, one undo step), the Record toggle, and the monthly control / nightly batch with a per-step log and a failure notice.
 // A run is the same session the command line and the hosted API use (cmdSession.js): no eval, no Function.
 import React from 'react';
-import { parseScript, parseMacroFile } from '../logic/cmdScript.js';
+import { parseScript, macroSources, deleteConfirmed, fmtScriptDate } from '../logic/cmdScript.js';
+import { userPref } from '../../util/userPrefs.js';
+import { entryOf } from '../logic/cmdRegistry.js';
 import { createSession, logLine } from '../logic/cmdSession.js';
-import { parityOf } from '../logic/cmdCli.js';
+import { parityOf, cliLine } from '../logic/cmdCli.js';
 import { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
 import { diagnose, completions, highlightLines, newScript, upsert, remove, visibleScripts, diffRows, diffToLines, runBatch } from '../logic/scriptLib.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, copyText } from './c11kit.jsx';
@@ -41,7 +43,13 @@ export default function F71Window({ api, props }) {
   const [rec, setRec] = React.useState({ on: false, lines: [], skipped: 0 }), snap = React.useRef(null);
   const [batchUse, setBatchUse] = React.useState({ nightly: true, monthly: true, publish: true }), [stopFail, setStopFail] = React.useState(false), [batch, setBatch] = React.useState(null);
   const [notify, setNotify] = React.useState(() => pf.get('notify', 'ana@riverside.example'));
-  const macroMap = React.useMemo(() => { try { return parseMacroFile(macros); } catch { return {}; } }, [macros]);
+  const optionMacros = userPref('scriptMacros', '') || ''; // F40 Script macros: the macros every script of this user starts with
+  const stdNow = (() => { const P = api.project(); try { return { CurrentDate: fmtScriptDate(new Date()), DataDate: fmtScriptDate(new Date(Date.parse(api.app.state.startDate + 'T00:00:00Z') + ((P.dataDate | 0) * 864e5))), ProjCode: (api.app._custom && api.app._custom.proj && api.app._custom.proj.code) || '' }; } catch { return {}; } })();
+  const macroInfo = React.useMemo(() => macroSources({ window: macros, option: optionMacros, std: stdNow }), [macros, optionMacros, rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const macroMap = macroInfo.map;
+  const [delCode, setDelCode] = React.useState('');
+  const caretLine = (text.slice(0, caret).split('\n').pop() || '') + (text.slice(caret).split('\n')[0] || ''), helpEntry = entryOf((/^\s*([A-Za-z_][A-Za-z0-9_]*)/.exec(caretLine) || [])[1] || '');
+  const projCode = (api.app._custom && api.app._custom.proj && api.app._custom.proj.code) || api.project().name || '';
 
   const openScript = (id) => { const s = lib.find(x => x.id === id); if (!s) return; setSel(id); setText(s.text); setDirty(false); setRes(null); stepRef.current = null; setStepper(null); setTab('editor'); };
   const setRunInfo = (id, exit) => { const nx = { ...runs, [id]: { at: new Date().toISOString().slice(0, 16).replace('T', ' '), exit } }; setRuns(nx); pf.set('runs', nx); };
@@ -66,7 +74,7 @@ export default function F71Window({ api, props }) {
   const dup = () => { if (cur) create(cur.name + ' ' + t('lib_copy'), text); };
   const del = () => {
     if (!cur) return;
-    if (cur.scope === 'project') { if (!admin) { api.toast(t('lib_admin_only')); return; } writeProject(remove(projectScripts, cur.id), t('lib_label_delete')); } else saveUser(remove(userScripts, cur.id));
+    if (cur.scope === 'project') { if (!admin) { api.toast(t('lib_admin_only')); return; } if (!deleteConfirmed(delCode, projCode)) { api.toast(t('del_type_code', { c: projCode })); return; } setDelCode(''); writeProject(remove(projectScripts, cur.id), t('lib_label_delete')); } else saveUser(remove(userScripts, cur.id));
     setSel(''); setText(''); setDirty(false);
   };
   const toggleFav = (id) => { const nx = fav === id ? '' : id; setFav(nx); pf.set('fav', nx); };
@@ -188,7 +196,7 @@ export default function F71Window({ api, props }) {
               <Chip onClick={() => setMode('proposal')} pressed={mode === 'proposal'} testid="f71-mode-proposal" kind={mode === 'proposal' ? 'info' : 'na'}>{t('mode_proposal')}</Chip>
               <span className="c11-grow" />
               <Chip kind={errCount ? 'bad' : warnCount ? 'warn' : 'good'} testid="f71-diag-chip">{t('diag_n', { e: errCount, w: warnCount })}</Chip>
-              <label className="c11-lab"><span>{t('macros')}</span><input type="text" value={macros} onChange={e => setMacros(e.target.value)} data-testid="f71-macros" style={{ width: 150 }} /></label>
+              <label className="c11-lab"><span>{t('macros')}</span><textarea rows={2} spellCheck={false} value={macros} onChange={e => setMacros(e.target.value)} data-testid="f71-macros" style={{ width: 190, fontFamily: 'var(--font-mono, monospace)', fontSize: 11 }} /></label>
             </Row>
             <div className="c11-edit" style={{ minHeight: 250, maxHeight: 300 }} data-testid="f71-editor-box">
               <div className="c11-gutter" ref={gut} data-testid="f71-gutter">{lines.map((_, i) => <div key={i} className={sevOf[i + 1] === 'error' ? 'e' : sevOf[i + 1] === 'warning' ? 'w' : ''} data-testid={'f71-gl-' + (i + 1)} style={stepper && stepper.line === i + 1 ? { background: '#14332C', color: '#fff', borderRadius: 3 } : undefined}>{i + 1}</div>)}</div>
@@ -207,11 +215,26 @@ export default function F71Window({ api, props }) {
             <Sec title={t('errors')} testid="f71-errors-box">
               {diag.length ? <ul className="c11-list" data-testid="f71-errors">{diag.slice(0, 40).map((d, i) => <li key={i}><button type="button" className="c11-chip" style={{ cursor: 'pointer' }} data-line={d.line} data-sev={d.severity} data-testid={'f71-err-' + d.line + (d.severity === 'warning' ? 'w' : '')} onClick={() => goLine(d.line)}>{t('line')} {d.line}</button> <span className={d.severity === 'error' ? 'c11-note' : 'c11-note'} style={{ color: d.severity === 'error' ? '#B4451F' : '#8A5A00' }}>{d.message}</span></li>)}</ul> : <div className="c11-note" data-testid="f71-noerr">{t('no_errors')}</div>}
             </Sec>
+            <Sec title={t('cmd_help')} testid="f71-help">
+              {helpEntry ? (
+                <>
+                  <div className="c11-code" data-testid="f71-help-sig">{helpEntry.name + ' (' + helpEntry.signature + ')'}</div>
+                  <div style={{ marginTop: 4 }}>{helpEntry.description}</div>
+                  <div className="c11-note" data-testid="f71-help-effect">{helpEntry.status === 'unsupported' ? t('help_unsupported') : helpEntry.effect === 'read' ? t('help_read') : t('help_proposal')}</div>
+                  {helpEntry.params.length ? <table className="c11-tbl" data-testid="f71-help-params"><tbody>{helpEntry.params.map(p => <tr key={p.name}><td className="c11-mono">{p.name}{p.key ? ' (KEY)' : ''}</td><td>{p.type}</td></tr>)}</tbody></table> : null}
+                </>) : <div className="c11-note" data-testid="f71-help-none">{t('help_none')}</div>}
+            </Sec>
+            <Sec title={t('macro_table')} testid="f71-macrobox">
+              <table className="c11-tbl" data-testid="f71-macro-table"><thead><tr><th>{t('macro_name')}</th><th>{t('macro_value')}</th><th>{t('macro_source')}</th></tr></thead>
+                <tbody>{macroInfo.rows.map(r => <tr key={r.name} data-testid={'f71-macro-' + r.name} data-source={r.source}><td className="c11-mono">{r.name}</td><td className="c11-mono">{r.value || '-'}</td><td><Chip kind={r.source === 'standard' ? 'na' : r.source === 'option' ? 'info' : 'good'}>{t('macro_src_' + r.source)}</Chip></td></tr>)}</tbody></table>
+              {macroInfo.errors.length ? <ul className="c11-list" data-testid="f71-macro-errors">{macroInfo.errors.map((e, i) => <li key={i}><Chip kind="bad">{t('macro_src_' + e.where)} {e.line}</Chip> {t('macro_bad')}: <span className="c11-mono">{e.text}</span></li>)}</ul> : null}
+              <div className="c11-note">{t('macro_note')}</div>
+            </Sec>
             {stepper ? <Row><Chip kind="info" testid="f71-stepping">{t('stepping', { i: stepper.i, n: stepper.total, l: stepper.line })}</Chip></Row> : null}
             <div className="c11-cols">
               <Sec title={t('log')} testid="f71-logbox" right={res ? <span className="c11-exit" data-exit={res.exit} data-testid="f71-exit">{res.exit}</span> : null}>
                 <div className="c11-log" data-testid="f71-log" aria-live="polite">{(res ? res.log : stepper ? stepper.log : []).length ? (res ? res.log : stepper.log).map((e, i) => <div key={i} className={e.status === 'error' || e.status === 'refused' || e.status === 'unsupported' ? 'error' : e.status === 'warn' ? 'warn' : ''} data-line={e.line} style={{ cursor: e.line ? 'pointer' : undefined }} onClick={() => e.line && goLine(e.line)}>{logLine(e)}</div>) : <div className="skipped">{t('log_empty')}</div>}</div>
-                {res ? <Row><Chip kind={EXIT_KIND[res.exit]} testid="f71-exit-chip">{t('exit_' + res.exit)}</Chip>
+                {res ? <Row><Btn onClick={() => copyText(api, cliLine({ script: ((cur && cur.name) || 'script').replace(/[^\w.-]+/g, '-') + '.pscript', macros: Object.keys(macroMap).length ? 'site.pmac' : '', dryRun: mode === 'proposal', role: api.role() }))} testid="f71-copy-cli">{t('copy_cli')}</Btn><Chip kind={EXIT_KIND[res.exit]} testid="f71-exit-chip">{t('exit_' + res.exit)}</Chip>
                   {res.parity ? <Chip kind={res.parity.identical ? 'good' : 'bad'} testid="f71-parity">{res.parity.identical ? t('parity_ok') : t('parity_bad')}</Chip> : null}</Row> : null}
               </Sec>
               <Sec title={t('proposal')} testid="f71-proposal">
@@ -221,14 +244,14 @@ export default function F71Window({ api, props }) {
                       <tbody>{res.rows.map((r, i) => <tr key={i} data-testid={'f71-prop-row-' + i}><td>{r.id}</td><td>{r.kind === 'duration' ? t('f_duration') : r.kind === 'lag' ? t('f_lag', { p: r.pred }) : t('f_demand', { r: r.res })}</td><td>{r.before}</td><td><b>{r.after}</b></td></tr>)}</tbody></table>
                     {res.skipped ? <div className="c11-note" data-testid="f71-prop-skipped">{t('p_skipped', { n: res.skipped })}</div> : null}
                     {!res.same ? <div className="c11-note" data-testid="f71-prop-other">{t('p_other')}</div> : null}
-                    {res.applied ? <Chip kind="good" testid="f71-applied">{t('applied')}</Chip> : mode === 'proposal' && res.same ? <Row><Btn kind="primary" onClick={accepted} disabled={res.exit === 2} testid="f71-accept">{t('accept')}</Btn><Btn onClick={() => setRes(r => ({ ...r, rows: [], skipped: 0 }))} testid="f71-reject">{t('reject')}</Btn></Row> : <div className="c11-note" data-testid="f71-sandbox-note">{t('p_sandbox')}</div>}
+                    {res.applied ? <><Chip kind="good" testid="f71-applied">{t('applied')}</Chip><Btn onClick={() => { if (api.app.undo) api.app.undo(); setRes(r => ({ ...r, applied: false })); }} testid="f71-undo">{t('undo')}</Btn></> : mode === 'proposal' && res.same ? <Row><Btn kind="primary" onClick={accepted} disabled={res.exit === 2} testid="f71-accept">{t('accept')}</Btn><Btn onClick={() => setRes(r => ({ ...r, rows: [], skipped: 0 }))} testid="f71-reject">{t('reject')}</Btn></Row> : <div className="c11-note" data-testid="f71-sandbox-note">{t('p_sandbox')}</div>}
                   </>) : <div className="c11-note" data-testid="f71-prop-none">{res ? t('p_none') : t('p_hint')}</div>}
               </Sec>
             </div>
           </>) : null}
 
         {tab === 'library' ? (
-          <Sec title={t('library')} testid="f71-lib" right={<><Btn onClick={() => create()} testid="f71-new">{t('act_new')}</Btn><Btn onClick={dup} disabled={!cur} testid="f71-dup">{t('dup')}</Btn><Btn onClick={share} disabled={!cur || !admin} testid="f71-share">{cur && cur.scope === 'project' ? t('unshare') : t('share')}</Btn><Btn onClick={del} disabled={!cur || (cur.scope === 'project' && !admin)} testid="f71-del">{t('del')}</Btn></>}>
+          <Sec title={t('library')} testid="f71-lib" right={<><Btn onClick={() => create()} testid="f71-new">{t('act_new')}</Btn><Btn onClick={dup} disabled={!cur} testid="f71-dup">{t('dup')}</Btn><Btn onClick={share} disabled={!cur || !admin} testid="f71-share">{cur && cur.scope === 'project' ? t('unshare') : t('share')}</Btn><Btn onClick={del} disabled={!cur || (cur.scope === 'project' && (!admin || !deleteConfirmed(delCode, projCode)))} testid="f71-del">{t('del')}</Btn></>}>
             <Row><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} data-testid="f71-search" />{!admin ? <span className="c11-note" data-testid="f71-admin-note">{t('lib_admin_only')}</span> : null}</Row>
             <table className="c11-tbl" data-testid="f71-lib-table"><thead><tr><th /><th>{t('c_name')}</th><th>{t('c_owner')}</th><th>{t('c_scope')}</th><th>{t('c_lastrun')}</th><th>{t('c_lastexit')}</th></tr></thead>
               <tbody>{shownLib.map(s => (
@@ -236,7 +259,8 @@ export default function F71Window({ api, props }) {
                   <td><button type="button" className="c11-chip" aria-pressed={fav === s.id} data-testid={'f71-fav-' + s.id} onClick={(e) => { e.stopPropagation(); toggleFav(s.id); }}>{fav === s.id ? t('fav_on') : t('fav_off')}</button></td>
                   <td>{s.name}</td><td>{s.owner}</td><td><Chip kind={s.scope === 'project' ? 'info' : 'na'}>{t('scope_' + s.scope)}</Chip></td><td className="c11-mono">{s.lastRun || '-'}</td>
                   <td>{s.lastExit != null ? <span className="c11-exit" data-exit={s.lastExit}>{s.lastExit}</span> : '-'}</td></tr>))}</tbody></table>
-            <Row><Btn onClick={() => cur && openScript(cur.id)} disabled={!cur} testid="f71-open">{t('open')}</Btn><span className="c11-note">{t('lib_note')}</span></Row>
+            <Row><Btn onClick={() => cur && openScript(cur.id)} disabled={!cur} testid="f71-open">{t('open')}</Btn><span className="c11-note">{t('lib_note')}</span>
+              {cur && cur.scope === 'project' ? <label className="c11-lab"><span>{t('del_type_code', { c: projCode })}</span><input type="text" value={delCode} onChange={e => setDelCode(e.target.value)} placeholder={projCode} data-testid="f71-del-code" /></label> : null}</Row>
           </Sec>) : null}
 
         {tab === 'record' ? (
