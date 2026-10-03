@@ -225,12 +225,12 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <div className="spacer" />
           {v.kpiVisible ? <KpiChips v={v} /> : null}
           <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onLevel} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || (nextLevel ? tr('ws.rb.next_step') : undefined)}>{tr('ws.rb.level_now')}</button>
+            <button onClick={v.onLevel} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || (nextLevel ? tr('ws.rb.level_now').replace(/\s*▸$/, '') + ': ' + tr('ws.rb.next_step') : undefined)}>{tr('ws.rb.level_now')}</button>
             {lv ? <button onClick={lv.onToggle} className="btn primary caret" data-testid="level-caret" title={tr('spider.level_caret_title')}>▾</button> : null}
             {lv && lv.open ? <SpiderLevelMenu lv={lv} /> : null}
           </div>
           <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? tr('ws.rb.next_step') : undefined)}>{v.optimizeLabel}</button>
+            <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') : undefined)}>{v.optimizeLabel}</button>
             <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn caret' + (v.twOpen ? ' on' : '')}>▾</button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
