@@ -31,9 +31,13 @@ export default function F06Window({ api }) {
   const [busy, setBusy] = React.useState(false);
   const save = (patch) => {
     if (isViewer(api)) return;
-    api.setExt('F06', { ...saved, ...patch }, t('ws.f06.title'));
-    // the threshold is one value: a change here is written to the project properties record too, so the two dialogs never disagree
-    if (patch.thresholdH !== undefined || patch.basis !== undefined) api.setExt('F23', { ...(api.ext('F23') || {}), critical: { hours: patch.thresholdH ?? saved.thresholdH, basis: patch.basis ?? saved.basis } }, t('ws.f06.title'));
+    const f06 = { ...saved, ...patch };
+    if (patch.thresholdH !== undefined || patch.basis !== undefined) {
+      // the threshold is ONE value: it is written to the project properties record (ext.F23.critical) in the same step, so the two dialogs never disagree
+      const p = api.project(), ext = { ...(p.ext || {}) };
+      ext.F06 = f06; ext.F23 = { ...(ext.F23 || {}), critical: { hours: f06.thresholdH, basis: f06.basis } };
+      api.commit({ ...p, ext }, t('ws.f06.title'));
+    } else api.setExt('F06', f06, t('ws.f06.title'));
     // the Gantt columns follow the unit and the drag calendar chosen here
     if (api.app.gtSet) { if (patch.dragCal) api.app.gtSet('dragCal', patch.dragCal); if (patch.unit) api.app.gtSet('floatUnit', patch.unit); }
   };

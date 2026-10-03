@@ -248,6 +248,10 @@ console.log('F23 project properties');
   await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(500);
   const sv = await app(pg, () => ({ dl: window.__wsApp.project.deadlineWd, crit: window.__wsApp.project.ext.F23.critical }));
   ok(sv.dl === 100 && sv.crit.hours === 40, 'Save: deadlineWd 100 on the project, threshold 40 h in the record');
+  // the blocker: the value of this dialog is the one the Gantt, DCMA and Dashboard read
+  const nChip = +(c0 === '' ? 0 : (await text(pg, '[data-testid="f23-crit-count"]')).match(/\d+/)[0]);
+  const reads = await app(pg, () => { const a = window.__wsApp; return { gantt: a.critSet({ kind: 'cpm' }).size, dash: a.dashVals ? null : null }; });
+  ok(reads.gantt === nChip, 'the Gantt critical set follows the F23 threshold: ' + reads.gantt + ' = the live count ' + nChip);
   await app(pg, () => window.__wsApp.undo()); await pg.waitForTimeout(300);
   ok(await app(pg, () => window.__wsApp.project.deadlineWd) === 105, 'Undo: deadline back to 105');
   await pg.click('[data-testid="tab-portfolio"]');

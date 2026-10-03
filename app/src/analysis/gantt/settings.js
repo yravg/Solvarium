@@ -19,7 +19,7 @@ export const HIST_MODES = ['units', 'hours'];
 export const HIST_BUCKETS = ['day', 'week', 'month'];
 export const PAGE_SIZES = ['none', 'A3', 'A1'];
 // the Spider float / drag / criticality columns of the activity table (analysis/gantt/spiderCols.js), hours or days, and the header-click sort
-export const SPIDER_COLS_ALL = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
+export const SPIDER_COLS_ALL = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 export const FLOAT_UNITS = ['h', 'd'];
 export const DRAG_CALS = ['activity', 'project', '24h']; // the calendar the drag is counted in: the activity's own, the project (Main) one, a 24 h day
 export const SORT_KEYS = ['id', 'name', 'dur', 'sd', 'fd', 'tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
