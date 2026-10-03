@@ -44,6 +44,7 @@ export default function F12Window({ api, props }) {
   const ctx = React.useMemo(() => { const x = exportCtx(api, o.table === 'gantt' && onScreen && !other ? { table: onScreen } : {}); return other ? { ...x, project: other.project, cpm: other.cpm, res: other.cpm, startISO: other.startISO || x.startISO, custom: null, resourceLinks: [], base: other.file, versionLabel: other.label } : x; }, [rev, key, onScreen, other]); // eslint-disable-line react-hooks/exhaustive-deps
   const report = React.useMemo(() => { try { return exportReport(ctx, fmt, o); } catch (e) { return { ok: false, errors: [{ code: 'x', ids: [], text: String(e.message || e) }], warnings: [], lost: [], notes: [], carries: {}, name: '' }; } }, [ctx, fmt, key]); // eslint-disable-line react-hooks/exhaustive-deps
   const res = icsResources(project);
+  const centres = ctx.costCentres ? ctx.costCentres() : [];
   const [pre, setPre] = React.useState(null);
   const preKey = fmt + '|' + key + '|' + (other ? other.file : '');
   const hasLev = !!(ctx.res && ctx.res.S && ctx.res !== ctx.cpm);
@@ -84,7 +85,8 @@ export default function F12Window({ api, props }) {
                 <Check checked={o.resources} onChange={v => setO({ resources: v })} label={t('f12_msp_resources')} testid="f12-msp-resources" />
                 <Check checked={o.manual} onChange={v => setO({ manual: v })} label={t('f12_msp_manual')} testid="f12-msp-manual" />
                 <Check checked={o.deadline} onChange={v => setO({ deadline: v })} label={t('f12_msp_deadline')} sub={t('f12_msp_deadline_sub')} testid="f12-msp-deadline" />
-                <Check checked={false} off label={t('f12_msp_cost')} sub={t('f12_msp_cost_off')} />
+                <div className="c7-row"><label className="c7-lab">{t('f12_msp_cost')}<select value={o.costCentre || ''} onChange={e => setO({ costCentre: e.target.value })} disabled={!centres.length} data-testid="f12-msp-cost"><option value="">{centres.length ? t('f12_cost_none') : t('f12_msp_cost_off')}</option>{centres.map(c => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</select></label>
+                  <span className="c7-note">{t('f12_msp_cost_sub')}</span></div>
                 <div className="c7-row">
                   <label className="c7-lab">{t('f12_msp_dur')}<select value={o.durFormat} onChange={e => setO({ durFormat: +e.target.value })} data-testid="f12-msp-dur"><option value={7}>{t('f12_days')}</option><option value={5}>{t('f12_hours')}</option></select></label>
                   <label className="c7-lab">{t('f12_msp_lag')}<select value={o.lagFormat} onChange={e => setO({ lagFormat: e.target.value === 'auto' ? 'auto' : +e.target.value })} data-testid="f12-msp-lag"><option value={5}>{t('f12_hours')}</option><option value={7}>{t('f12_days')}</option><option value="auto">{t('f12_lag_auto')}</option></select></label>

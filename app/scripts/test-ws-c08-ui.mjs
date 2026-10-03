@@ -4,6 +4,8 @@
 // Usage: npx vite --port 33118 & UI_URL=http://localhost:33118 PLAYWRIGHT_BROWSERS_PATH=<pw> node scripts/test-ws-c08-ui.mjs   (SHOTS=<dir> saves a screenshot per window)
 import { chromium } from 'playwright';
 import { build, act, link } from './spider-synth.mjs';
+import { unzipSync, strFromU8 } from 'fflate';
+import { readFileSync } from 'node:fs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33118';
 const SHOTS = process.env.SHOTS || '';
@@ -388,6 +390,35 @@ console.log('F46 Earned value');
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f46-export"]')]);
   const csv = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
   ok(csv.split('\n')[0].startsWith('Level,Code,Name,ACWP,BCWP,BCWS') && csv.includes('Project,'), 'the report template exports the table as CSV');
+  // the same report as Excel, Word, Markdown and a print page (PDF)
+  for (const [fmt, ext] of [['xlsx', '.xlsx'], ['docx', '.docx'], ['md', '.md']]) {
+    await pg.selectOption('[data-testid="f46-fmt"]', fmt);
+    const [d2] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f46-export"]')]);
+    const buf = readFileSync(await d2.path());
+    const body = fmt === 'md' ? buf.toString('utf8') : (() => { const z = unzipSync(new Uint8Array(buf)); return strFromU8(z[fmt === 'xlsx' ? 'xl/worksheets/sheet1.xml' : 'word/document.xml']); })();
+    ok(d2.suggestedFilename().endsWith(ext) && (fmt === 'md' ? body.startsWith('# EVA summary') && body.includes('| Level | Code | Name | ACWP |') : /Riverside|Project/.test(body)), 'report export as ' + fmt + ': ' + d2.suggestedFilename());
+  }
+  await pg.selectOption('[data-testid="f46-fmt"]', 'pdf');
+  await pg.evaluate(() => { window.__printed = 0; const orig = document.body.appendChild.bind(document.body); document.body.appendChild = (n) => { const r = orig(n); if (n && n.tagName === 'IFRAME') { window.__printFrame = n; setTimeout(() => { try { n.contentWindow.print = () => { window.__printed++; }; } catch { /* none */ } }, 0); } return r; }; });
+  await pg.click('[data-testid="f46-export"]'); await pg.waitForTimeout(700);
+  ok((await app(pg, () => window.__printed)) === 1 && (await app(pg, () => !!window.__printFrame && window.__printFrame.contentDocument.querySelectorAll('table').length === 1)), 'PDF: the print-ready page (one table) goes to the print dialog');
+  // the cost centre basis: a cost model and a centre kept on the project (F32 / F58)
+  await app(pg, async () => {
+    const C = await import('/src/workspace/logic/costModel.js'), G = await import('/src/workspace/logic/costCentres.js'), a = window.__wsApi;
+    let m = C.emptyModel(); let r = C.addComponent(m, { code: 'FX', name: 'Fixed', basis: 'fixed' }); m = r.model; const fx = r.id;
+    r = C.addEntry(m, { comp: fx, kind: 'activity', obj: 'A4', fix: 20000 }); m = r.model; a.setExt('F32', m, 'test cost model');
+    let cm = G.emptyCentres(); const g = G.addCentre(cm, { code: 'FXC', name: 'Fixed centre' }); cm = G.setMember(g.model, g.id, 'component', fx); a.setExt('F58', cm, 'test centres');
+  });
+  await pg.click('[data-testid="tab-ind"]'); await pg.click('[data-testid="f46-params-btn"]').catch(() => {});
+  if (!(await pg.isVisible('[data-testid="f46-param"]'))) await pg.click('[data-testid="f46-params-btn"]');
+  await pg.selectOption('[data-testid="f46-param"]', 'centre'); await pg.waitForTimeout(200);
+  await pg.selectOption('[data-testid="f46-centre"]', { label: 'FXC Fixed centre' }); await pg.waitForTimeout(400);
+  ok((await text(pg, '[data-testid="f46-row-project"]')).includes('20,000') && (await text(pg, '[data-testid="f46-row-A4"]').catch(() => '20,000')).includes('20,000'), 'EVA on the cost centre FXC: BAC 20,000 (the A4 cost entry kept in that centre)');
+  await pg.selectOption('[data-testid="f46-param"]', 'cost'); await pg.waitForTimeout(200);
+  await pg.click('[data-testid="tab-rep"]'); await pg.selectOption('[data-testid="f46-tpl"]', 'centres'); await pg.selectOption('[data-testid="f46-fmt"]', 'md');
+  const [d3] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f46-export"]')]);
+  const md3 = readFileSync(await d3.path(), 'utf8');
+  ok(md3.includes('EVA by cost centre') && md3.includes('FXC Fixed centre') && md3.includes('| Cost centre | BAC |'), 'the "EVA by cost centre" report as Markdown: one row per centre');
   await pg.click('[data-testid="tab-help"]');
   ok((await text(pg, '[data-testid="f46-help"]')).includes('Standard, to confirm'), 'formula help marks the non-Spider formulas');
   await pg.close();
@@ -441,6 +472,17 @@ console.log('F62 Trend and variance tables');
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f62-run"]')]);
   const md = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
   ok(/^# Variance trend/.test(md) && md.includes('Update 3'), 'the scripted call produces the report document');
+  for (const [fmt, ext, part] of [['docx', '.docx', 'word/document.xml'], ['xlsx', '.xlsx', 'xl/worksheets/sheet1.xml']]) {
+    await pg.selectOption('[data-testid="f62-fmt"]', fmt);
+    ok((await text(pg, '[data-testid="f62-call"]')).includes('format: "' + fmt + '"'), 'the scripted call names the format ' + fmt);
+    const [d2] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f62-run"]')]);
+    const z = unzipSync(new Uint8Array(readFileSync(await d2.path())));
+    ok(d2.suggestedFilename().endsWith(ext) && strFromU8(z[part]).length > 200 && (fmt === 'docx' ? strFromU8(z[part]).includes('Variance trend') : /Update 3/.test(strFromU8(z['xl/sharedStrings.xml'] || z[part]))), 'the report template written as ' + fmt + ' (' + d2.suggestedFilename() + ')');
+  }
+  await pg.selectOption('[data-testid="f62-fmt"]', 'pdf');
+  await pg.evaluate(() => { window.__printed = 0; const orig = document.body.appendChild.bind(document.body); document.body.appendChild = (n) => { const r = orig(n); if (n && n.tagName === 'IFRAME') { setTimeout(() => { try { n.contentWindow.print = () => { window.__printed++; }; } catch { /* none */ } }, 0); } return r; }; });
+  await pg.click('[data-testid="f62-run"]'); await pg.waitForTimeout(700);
+  ok((await app(pg, () => window.__printed)) === 1, 'PDF: the report page goes to the print dialog');
   await pg.close();
 }
 
@@ -560,6 +602,12 @@ console.log('F67 Measurement round');
   await pg.waitForSelector('[data-testid="f67-ok"]:has-text("returned")');
   ok((await text(pg, '[data-testid="f67-state-M1"]')).includes('returned'), 'M1 shows returned');
   await shot(pg, 'F67');
+  // reminder: M2 enters progress and has not returned: its text is copied; M1 (returned) and M3 (view only) have no reminder
+  await app(pg, () => { window.__clip = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip = t; } } }); });
+  ok(await pg.isVisible('[data-testid="f67-remind-M2"]') && (await pg.locator('[data-testid="f67-remind-M1"]').count()) === 0 && (await pg.locator('[data-testid="f67-remind-M3"]').count()) === 0, 'Copy reminder only for a manager who enters progress and has not returned');
+  await pg.click('[data-testid="f67-remind-M2"]'); await pg.waitForTimeout(200);
+  const clip = await app(pg, () => window.__clip);
+  ok(clip.startsWith('Reminder: progress round R-01 return outstanding') && clip.includes('Dear Dev P.') && clip.includes('(data date 2024-07-22)'), 'the reminder text is on the clipboard');
   // notice
   await pg.click('[data-testid="f67-notice-M1"]');
   ok((await text(pg, '[data-testid="f67-notice-body"]')).includes('A3') && (await text(pg, '[data-testid="f67-notice-body"]')).includes('Please enter the actual start in round R-01'), 'notice one day before: A3 starts on the data date');

@@ -35,7 +35,7 @@ export const FORMATS = [
 export const formatById = (id) => FORMATS.find(f => f.id === id) || null;
 
 export const DEFAULT_OPTIONS = {
-  msp: { links: true, resources: true, manual: false, deadline: false, durFormat: 7, lagFormat: 5, minutesPerDay: null, minutesPerWeek: null, daysPerMonth: null },
+  msp: { links: true, resources: true, manual: false, deadline: false, costCentre: '', durFormat: 7, lagFormat: 5, minutesPerDay: null, minutesPerWeek: null, daysPerMonth: null },
   xer: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false },
   p6xml: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false },
   xlsx: { scope: 'gantt', table: 'activities' },
@@ -138,7 +138,11 @@ export function exportReport(ctx, fmt, options) {
     if (fmt === 'msp') {
       add(finding('msp-loe', loe, 'Level-of-effort activities are written as plain tasks'));
       add(finding('msp-constraint', p.activities.filter(a => [a.cstr, a.cstr2].some(c => c && (c.type === 'SO' || c.type === 'FO')) || a.cstr2).map(a => a.id), 'Start On / Finish On or secondary constraints are written as Must Start / Must Finish or left out'));
-      add({ code: 'msp-cost', ids: [], text: 'Cost centres as total cost: the day-grid project has no cost centres (the Spider cost tables stay in the table set)' });
+      if (o.costCentre) {
+        const list = ctx.costCentres ? ctx.costCentres() : [], c = list.find(x => x.id === o.costCentre), by = c && ctx.costByAct ? ctx.costByAct(o.costCentre) : null;
+        if (!c || !by) errors.push({ code: 'msp-cost-centre', ids: [], text: 'The cost centre ' + o.costCentre + ' is not defined in Cost centres' });
+        else { const n = [...by.entries()].filter(([id, v]) => v.bac && p.activities.some(a => a.id === id)).length; notes.push(n + ' tasks carry the total cost of centre ' + c.code + ' (' + c.name + ') as the task Cost'); }
+      } else add({ code: 'msp-cost', ids: [], text: 'Cost centres as total cost: none is chosen, so no task Cost is written (choose a cost centre defined in Cost centres)' });
       for (const [k, lo, hi] of [['minutesPerDay', 60, 1440], ['minutesPerWeek', 60, 10080], ['daysPerMonth', 1, 31]]) if (o[k] != null && o[k] !== '' && !(Number.isInteger(+o[k]) && +o[k] >= lo && +o[k] <= hi)) errors.push({ code: 'msp-conversion', ids: [], text: k + ' must be a whole number from ' + lo + ' to ' + hi });
     }
     if ((fmt === 'xer' || fmt === 'p6xml') && loe.length) notes.push(loe.length + ' level-of-effort activities are written as TT_LOE');
@@ -203,7 +207,8 @@ export function buildExport(ctx, fmt, options) {
   if (fmt === 'xer') out.text = xerText(ctx, p, o);
   else if (fmt === 'p6xml') { const r = xerToP6XML(xerText(ctx, p, o)); out.text = r.text; if (r.crossDates.length) report.warnings.push({ code: 'xml-cross-dates', ids: r.crossDates, text: 'Cross-project link dates are not carried by P6 XML (' + r.crossDates.length + '): ' + ids(r.crossDates, 10) }); }
   else if (fmt === 'msp') {
-    const rep = { warnings: [] }, m = { ...o }; if (m.lagFormat === 'auto') m.lagFormat = m.durFormat === 5 ? 5 : 7;
+    const rep = { warnings: [] }, m = { ...o };
+    if (o.costCentre && ctx.costByAct) { const by = ctx.costByAct(o.costCentre); m.costs = {}; if (by) for (const [id, v] of by) if (v.bac) m.costs[id] = v.bac; } if (m.lagFormat === 'auto') m.lagFormat = m.durFormat === 5 ? 5 : 7;
     for (const k of ['minutesPerDay', 'minutesPerWeek', 'daysPerMonth']) m[k] = m[k] == null || m[k] === '' ? undefined : +m[k];
     out.text = writeMSPXML(parseXER(xerText(ctx, p, o)), { report: rep, msp: m });
     const TXT = { 'msp-loe': null, 'msp-constraint': null, 'msp-ext-links': 'Inter-project links are not carried by MS Project XML' };

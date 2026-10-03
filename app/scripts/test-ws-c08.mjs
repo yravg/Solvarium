@@ -365,6 +365,45 @@ console.log('F36 Comparison');
   ok(C.planFinishes({ cpm: { makespan: 12 }, lev: null, startDate: S }).rows.length === 1, 'no levelled plan: CPM only');
 }
 
+// ---- EVA on a cost centre and on a cost component (F46 bases from the F32 cost model and the F58 centres)
+console.log('F46 EVA bases: cost centre and cost component');
+{
+  const X = await import('../src/workspace/logic/eva.js');
+  const C = await import('../src/workspace/logic/costModel.js');
+  const G = await import('../src/workspace/logic/costCentres.js');
+  const P = await import('../src/workspace/logic/perfInput.js');
+  const { makeCtx } = await import('../src/workspace/logic/ctx.js');
+  const S = '2024-07-15', p0 = chain(), cpm0 = E.solveCPM(p0);
+  let m = C.emptyModel(), r = C.addComponent(m, { code: 'FX', name: 'Fixed', basis: 'fixed' }); m = r.model; const fx = r.id;
+  r = C.addComponent(m, { code: 'HR', name: 'Hire', basis: 'fixed' }); m = r.model; const hr = r.id;
+  for (const e of [{ comp: fx, kind: 'activity', obj: 'A', fix: 1000 }, { comp: fx, kind: 'activity', obj: 'B', fix: 500 }, { comp: hr, kind: 'activity', obj: 'A', fix: 200 }]) { r = C.addEntry(m, e); m = r.model; }
+  let cm = G.emptyCentres(), g = G.addCentre(cm, { code: 'FXC', name: 'Fixed centre' }); cm = g.model; const g1 = g.id;
+  g = G.addCentre(cm, { code: 'HRC', name: 'Hire centre' }); cm = g.model; const g2 = g.id;
+  cm = G.setMember(cm, g1, 'component', fx); cm = G.setMember(cm, g2, 'component', hr);
+  g = G.addCentre(cm, { code: 'ALL', name: 'Total', derived: [{ centre: g1, sign: 1 }, { centre: g2, sign: 1 }] }); cm = g.model; const g3 = g.id;
+  // A 60 % done at day 7 (A 5 d from day 0, B 4 d from day 5): the cost calculation books what lies before the data date
+  const rec = { plan: { A: { vol: 400 } }, input: { ...P.emptyInput('2024-07-22'), rows: { A: { volDone: 240 } } }, archive: [] };
+  const done = P.applyInput(p0, rec, { startDate: S, startIso: S, endIso: '2024-07-22', ids: ['A'] }).project;
+  const ctx = { ...makeCtx(p0, cpm0, S), dd: 7 }, calc = C.calcModel(m, ctx), cost = { calc, cmodel: cm };
+  const run = (param) => X.evaCompute({ project: done, baseline: p0, startDate: S, param, cost });
+  const fxr = run({ kind: 'centre', centre: g1 });
+  ok(fxr.ok && fxr.project.bac === 1500 && fxr.project.bcwp === 600 && fxr.project.bcws === 1250 && fxr.project.acwp === 1250, 'centre FXC by hand: BAC 1000 + 500, BCWP 60 % of A = 600, BCWS A 1000 + B 2/4 x 500 = 1250, ACWP 1000 + 250 = 1250 (' + JSON.stringify(fxr.project && [fxr.project.bac, fxr.project.bcwp, fxr.project.bcws, fxr.project.acwp]) + ')');
+  eq([fxr.project.spi, fxr.project.cpi], [0.48, 0.48], 'SPI = CPI = 600 / 1250');
+  const all = run({ kind: 'centre', centre: g3 });
+  ok(all.ok && all.project.bac === 1700 && all.project.bcwp === 720 && all.project.bcws === 1450 && all.project.acwp === 1450, 'derived centre ALL = FXC + HRC: BAC 1700, BCWP 720, BCWS 1450, ACWP 1450');
+  const hrr = run({ kind: 'component', component: hr });
+  ok(hrr.ok && hrr.project.bac === 200 && hrr.project.bcwp === 120 && hrr.project.bcws === 200 && hrr.project.acwp === 200, 'component HR: BAC 200, BCWP 120, BCWS 200, ACWP 200');
+  eq(run({ kind: 'component', component: fx }).project.bac, fxr.project.bac, 'the one component of a centre gives the same budget as the centre');
+  eq(run({ kind: 'centre', centre: 'nope' }).reason, 'no-basis-cost', 'a centre with no cost: named, not zeros');
+  eq(X.evaCompute({ project: done, baseline: p0, startDate: S, param: { kind: 'centre', centre: g1 } }).reason, 'no-cost-model', 'without a cost calculation the basis says so');
+  eq(fxr.activities.map(a => a.id), ['A', 'B'], 'the activity rows are the activities with cost in the centre');
+  eq(X.PARAM_KINDS.slice(0, 5), ['cost', 'resource', 'hours', 'volume', 'materials'], 'the five existing bases are unchanged');
+  const byC = X.evaByCost({ project: done, baseline: p0, startDate: S, cost }, 'centre');
+  eq(byC.map(x => x.code + ':' + (x.ok ? x.bac + '/' + x.acwp : x.reason)), ['FXC:1500/1250', 'HRC:200/200', 'ALL:1700/1450'], 'report by cost centre: one row per centre, derived centres included');
+  eq(X.evaByCost({ project: done, baseline: p0, startDate: S, cost }, 'component').map(x => x.code + ':' + x.bac), ['FX:1500', 'HR:200'], 'report by cost component: one row per component');
+  eq(X.evaByCost({ project: done, baseline: p0, startDate: S }, 'centre'), [], 'no cost calculation: no rows');
+}
+
 // ============================================================ F46 Earned value
 console.log('F46 Earned value');
 {
@@ -461,6 +500,11 @@ console.log('F62 Trend and variance tables');
   ok(T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '2..3' }).rows.length === 3, 'report.run("variance-trend", { versions: "2..3" }) covers two versions');
   ok((() => { try { T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '0..9' }); } catch (e) { return /versions must look like/.test(e.message); } return false; })() && (() => { try { T.runReport('nope', { revs, stored: st, series: ser }); } catch (e) { return /Unknown report template/.test(e.message); } return false; })(), 'a bad range or template is refused with the reason');
   eq(T.runReport('finish-trend', { revs, stored: st, series: ser }).rows[1], ['Update 1', '2024-07-27'], 'finish trend by milestone');
+  { const RF = await import('../src/workspace/logic/reportFormats.js'), { unzipSync, strFromU8 } = await import('fflate');
+    const rr = T.runReport('variance-trend', { revs, stored: st, series: ser, versions: '1..4', format: 'docx' });
+    eq([rr.format, rr.rep.title, rr.rep.subtitle, rr.rep.sections[0].cols[0], rr.rep.sections[0].rows.length], ['docx', 'Variance trend · monthly', 'Versions 1..4 of ' + revs.length, 'Object', rr.rows.length - 1], 'the report carries its model: title, version range, header, rows');
+    ok(strFromU8(unzipSync(RF.toDocx(rr.rep))['word/document.xml']).includes('Variance trend') && T.TEMPLATES.every(x => x.outputs.join() === 'DOCX,PDF,MD,CSV,XLSX'), 'a template is written as Word; every template names DOCX, PDF, MD, CSV and XLSX');
+    ok((() => { try { T.runReport('variance-trend', { revs, stored: st, series: ser, format: 'odt' }); } catch (e) { return /format must be one of/.test(e.message); } return false; })(), 'an unknown output format is refused'); }
   ok(T.runReport('eva-series', { revs, stored: st, series: ser }).rows[0].length === 8, 'EVA series template: version, data date and the six series');
 }
 
@@ -539,6 +583,13 @@ console.log('F67 Measurement round');
   const csv = M.formCsv(form);
   ok(csv.startsWith('# round: R-02') && csv.includes('Activity ID,Activity,Plan start') && csv.includes('A,Act A,2024-07-15'), 'form CSV with the round and manager tags');
   ok(M.formSheets(form)[0].rows[1][0] === 'Activity ID' && M.formSheets(form)[0].rows.length === 4, 'form as an Excel sheet');
+  // reminders for a return that has not come back
+  { const sentM = [{ ...m1, sentAt: 5 }, { ...m2, sentAt: 5 }, { ...mgrs[0], id: 'M3', sentAt: null }];
+    eq(M.outstanding({ returns: {} }, sentM).map(m => m.id), ['M1'], 'outstanding: managers that enter progress, were sent the form and have no return (view-only and not-sent are not chased)');
+    eq(M.outstanding({ returns: { M1: { entries: [] } } }, sentM), [], 'a manager whose return is in is not outstanding');
+    const rm = M.reminderText(proj, round, m1);
+    eq([rm.to, rm.subject], ['marta@example.test', 'Reminder: progress round R-02 return outstanding'], 'reminder: address and subject');
+    ok(rm.body.startsWith('Dear Marta K.,') && rm.body.includes('round R-02 (data date 2024-07-22)') && rm.body.includes('for Groundworks') && rm.body.includes('2 open activities: A, B'), 'reminder body names the round, data date, phase and the open activities'); }
   // returns
   const filled = csv.split('\n').map(l => (l.startsWith('A,') ? 'A,Act A,2024-07-15,2024-07-19,100,2024-07-14,2024-07-19,' : l.startsWith('B,') ? 'B,Act B,2024-07-20,2024-07-23,40,,,16' : l)).join('\n');
   const ret = M.parseReturn(filled, { project: proj, round, manager: m1 });
@@ -590,6 +641,37 @@ console.log('F67 Measurement round');
   const gone = { ...sub, project: { activities: sub.project.activities.filter(a => a.id !== 'B') } };
   ok(M.mergePreview(proj, gone).removed === 1 && !M.applyMerge(proj, gone, M.mergePreview(proj, gone)).activities.some(a => a.id === 'B'), 'a removed activity leaves the master and the links to it');
   ok(M.CHANNELS.filter(c => !c.ok).every(c => c.reason) && M.CHANNELS.filter(c => c.ok).map(c => c.id).join() === 'files,json,web', 'FTP, SFTP and cloud folder name their reason; files, JSON and WEB are available');
+}
+
+// ============================================================ report outputs (F46, F62): Markdown, CSV, Excel, Word, print-ready page
+console.log('report formats');
+{
+  const RF = await import('../src/workspace/logic/reportFormats.js');
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const { parseXML, findAll } = await import('../src/io/p6xml.js');
+  const rep = { title: 'EVA <summary>', subtitle: 'Data date 22/07/24', sections: [
+    { heading: 'Project', note: 'cost basis', cols: ['Level', 'Name', 'BCWP', 'SPI'], rows: [['Project', 'Riverside | Depot', 2400, '0.600'], ['Phase', 'Groundworks & foundations', '1,200.5', '—']] },
+    { heading: 'Trend', cols: ['Version', 'SPI'], rows: [['Update 1', '1.000']] }] };
+  eq(RF.FORMATS.map(f => f.id), ['docx', 'pdf', 'xlsx', 'md', 'csv'], 'formats: Word, PDF, Excel, Markdown, CSV');
+  const md = RF.toMarkdown(rep);
+  ok(md.startsWith('# EVA <summary>\n') && md.includes('## Project') && md.includes('| Level | Name | BCWP | SPI |') && md.includes('Riverside \\| Depot') && md.includes('|---|---|---|---|'), 'Markdown: title, section headings, table with a pipe escaped');
+  const csv = RF.toCsv(rep);
+  ok(csv.startsWith('﻿Project\r\nLevel,Name,BCWP,SPI\r\nProject,Riverside | Depot,2400,0.600') && csv.includes('\r\n\r\nTrend\r\nVersion,SPI'), 'CSV: BOM, one block per section, a heading line');
+  const html = RF.toHtml(rep);
+  ok(/<title>EVA &lt;summary&gt;<\/title>/.test(html) && /@page\{size:A4 landscape/.test(html) && (html.match(/<table>/g) || []).length === 2 && /<td class="n">2400<\/td>/.test(html) && /Groundworks &amp; foundations/.test(html) && !/<script/.test(html), 'print page: escaped, A4 landscape, two tables, numbers right-aligned, no script');
+  const x = unzipSync(RF.toXlsx(rep)), wb = strFromU8(x['xl/workbook.xml']);
+  ok(/name="Project"/.test(wb) && /name="Trend"/.test(wb) && x['xl/worksheets/sheet2.xml'], 'Excel: one sheet per section, named by its heading');
+  ok(/<v>2400<\/v>/.test(strFromU8(x['xl/worksheets/sheet1.xml'])), 'Excel: a numeric cell stays a number');
+  const z = unzipSync(RF.toDocx(rep));
+  eq(Object.keys(z).sort(), ['[Content_Types].xml', '_rels/.rels', 'word/_rels/document.xml.rels', 'word/document.xml', 'word/styles.xml'].sort(), 'Word: the five parts of a minimal package');
+  const doc = parseXML(strFromU8(z['word/document.xml'])), tbls = findAll(doc, 'tbl'), rowsN = findAll(doc, 'tr'); // the reader drops the namespace prefix
+  ok(tbls.length === 2 && rowsN.length === 5 && strFromU8(z['word/document.xml']).includes('EVA &lt;summary&gt;') && strFromU8(z['word/document.xml']).includes('Groundworks &amp; foundations'), 'Word: well-formed XML, two tables, five rows (2 headers + 3), text escaped');
+  const balanced = (xml) => { const st = []; for (const m of xml.matchAll(/<(\/?)([\w:.]+)[^>]*?(\/?)>/g)) { if (m[3] || /^\?|^!/.test(m[2])) continue; if (m[1]) { if (st.pop() !== m[2]) return false; } else st.push(m[2]); } return st.length === 0; };
+  ok(['[Content_Types].xml', 'word/styles.xml', '_rels/.rels', 'word/_rels/document.xml.rels', 'word/document.xml'].every(k => balanced(strFromU8(z[k]).replace(/<\?xml[^>]*\?>/, ''))), 'Word: every part has balanced tags');
+  const b = RF.build(rep, 'docx', 'EVA by cost centre');
+  ok(b.name === 'EVA_by_cost_centre.docx' && b.bytes.length > 500 && RF.build(rep, 'pdf').html.startsWith('<!doctype html>') && RF.build(rep, 'md').name === 'EVA_summary.md', 'build(): named files; the PDF route returns the print page');
+  let threw = false; try { RF.build(rep, 'odt'); } catch { threw = true; } ok(threw, 'an unknown format is refused');
+  eq(RF.reportFromRows('T', [['a', 'b'], [1, 2]]).sections[0], { heading: '', note: '', cols: ['a', 'b'], rows: [[1, 2]] }, 'reportFromRows: the first row is the header');
 }
 
 // ============================================================ tooltips: every interactive control of a c08 window has a ws.tip string (en + id)

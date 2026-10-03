@@ -33,7 +33,7 @@ const S = {
   'f12_msp_deadline': ['Finish No Later Than as deadline', 'Selesai Paling Lambat sebagai tenggat'],
   'f12_msp_deadline_sub': ['Off: written as the Finish No Later Than constraint', 'Mati: ditulis sebagai batasan Selesai Paling Lambat'],
   'f12_msp_cost': ['Cost centre as total cost', 'Pusat biaya sebagai biaya total'],
-  'f12_msp_cost_off': ['Not available: the day-grid project has no cost centres', 'Tidak tersedia: proyek kisi hari tidak punya pusat biaya'],
+  'f12_msp_cost_off': ['No cost centre is defined yet (Cost centres)', 'Belum ada pusat biaya (Pusat biaya)'],
   'f12_msp_dur': ['Duration format', 'Format durasi'],
   'f12_msp_lag': ['Link format', 'Format hubungan'],
   'f12_msp_mpd': ['Minutes per day', 'Menit per hari'],
@@ -535,6 +535,8 @@ const S = {
   'f70_book_update': ['Update ref book version', 'Perbarui versi buku acuan'],
   'f70_book_update_l': ['Reference book {c} version {v}', 'Buku acuan {c} versi {v}'],
   'f70_book_updated': ['Book {c}: version {from} -> {to} stored in the project; {a} rules added, {ch} changed, {r} removed. Nothing is applied until you apply it.', 'Buku {c}: versi {from} -> {to} disimpan di proyek; {a} aturan ditambah, {ch} diubah, {r} dihapus. Belum ada yang diterapkan sampai Anda menerapkannya.'],
+  'f12_cost_none': ['Not written', 'Tidak ditulis'],
+  'f12_msp_cost_sub': ['The total cost of the chosen cost centre on each activity is written as the task Cost (in hundredths of the currency unit, as MS Project XML keeps it)', 'Total biaya pusat biaya terpilih pada tiap aktivitas ditulis sebagai Cost tugas (dalam seperseratus satuan mata uang, seperti disimpan MS Project XML)'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en['ws.c7.' + k] = e; id['ws.c7.' + k] = i; }
