@@ -113,7 +113,7 @@ export function cpmForApp(project, analysis, { day0 }) {
 // units booked per resource and day: the PEAK number of units working at the same moment on that day (the levelled plan is feasible hour by hour, so a
 // day shared by two activities at different hours is not an overload). An activity books what the levelling gave it (run.res.assigned): its fixed demands,
 // the members of a crew and the member of every skill pool the rule picked. A variable load is not modelled: it is booked at Number x Load.
-function spiderUsage(project, run, day0) {
+export function spiderUsage(project, run, day0) {
   const H = project.horizon, usage = {}, ev = {};
   for (const r of project.resources) { usage[r.id] = new Float32Array(H + 2); ev[r.id] = []; }
   const bisect = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; };
