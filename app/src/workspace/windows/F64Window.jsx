@@ -1,0 +1,272 @@
+// F64 Funding, financing, cost of money and currencies (SP-08-08/09/12/13, SP-18-19/21, SP-20-20/21/44/45).
+// Funding activities (negative-cost milestones on NET dates) against expense per period, red where expense exceeds funding; cost-constrained
+// scheduling that delays work to stay within funding (only components flagged use-in-scheduling count); the cost of money at a monthly rate;
+// first-class currencies with dated rates. Data: project.ext.F64. Logic: logic/finance.js, fundingActs.js, constrain.js, over the F32 cost calculation.
+import React from 'react';
+import * as C from '../logic/costModel.js';
+import * as M from '../logic/materials.js';
+import * as FN from '../logic/finance.js';
+import * as FA from '../logic/fundingActs.js';
+import * as X from '../logic/constrain.js';
+import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
+import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
+
+const EX_START = '2009-05-11';
+
+export default function F64Window({ api }) {
+  const t = api.t;
+  const S = useSchedule(api);
+  const [fund, save] = useExt(api, 'F64', FN.normalizeFunding);
+  const [cost] = useExt(api, 'F32', C.normalizeModel);
+  const [mats] = useExt(api, 'F59', M.normalizeMaterials);
+  const [tab, setTab] = React.useState('funding'), [source, setSource] = React.useState('project');
+  const [msg, setMsg] = React.useState(null), [note, setNote] = React.useState(null);
+  const [nt, setNt] = React.useState({ date: '', amount: '', name: '' }), [gen, setGen] = React.useState({ count: '6', every: 'week', total: '' });
+  const [com, setCom] = React.useState({ src: 'typed', text: '10912, 31336, 44448, 46536' });
+  const [nc, setNc] = React.useState({ code: '', symbol: '' }), [nr, setNr] = React.useState({ cur: '', date: '', rate: '' });
+  const example = source === 'example';
+  const ctx = S.ctx, project = S.project, E = api.engine();
+  const exFund = React.useMemo(() => FN.casaFelizFunding(), []);
+  const exCur = React.useMemo(() => ({ ...FN.normalizeFunding(null), ...FN.casaFelizCurrencies(), tranches: exFund.funding.map(f => ({ ...f, act: null })), rate: 10 }), [exFund]);
+  const F = example ? exCur : fund;
+  const startIso = example ? EX_START : S.startIso;
+  const calc = React.useMemo(() => (ctx && !example ? C.calcModel(cost, ctx, { materials: mats }) : null), [cost, ctx, mats, example]);
+  const fe = React.useMemo(() => {
+    if (example) return { funding: exFund.funding.map(f => ({ date: f.date, amount: f.amount })), expense: exFund.expense };
+    return calc ? FA.fundingExpense(calc, cost, fund, dayToIso, S.startIso) : { funding: [], expense: [] };
+  }, [example, calc, cost, fund, S.startIso, exFund]);
+  const kind = example ? 'week' : 'week';
+  const rows = React.useMemo(() => FN.fundingVsExpense(fe.funding, fe.expense, kind), [fe, kind]);
+  const edit = (fn, label) => {
+    if (example) return t('ws.cost.example_ro');
+    const r = fn(fund);
+    if (r && r.ok === false) { setMsg(r.error); return r.error; }
+    setMsg(null); save(r && r.model ? r.model : r, label || t('ws.fin.title')); return null;
+  };
+  if (!ctx) return <div className="c6" data-testid="f64"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
+  const cur = (project && project.currency) || '£';
+  const base = example ? 'BRL' : FN.baseCodeOf(fund, project && project.currency);
+  const symbol = example ? 'R$' : cur;
+
+  // ---------------- funding vs expense
+  const runs = FN.shortfallRuns(rows);
+  const renderCharts = () => {
+    const W = 1000, H = 250, L = 56, R = 16, T = 18, B = 30, iw = W - L - R, ih = H - T - B, n = rows.length;
+    const max = Math.max(1, ...rows.map(r => Math.max(r.fundCum, r.expCum))), tk = ticks(0, max, 4), top = tk.list[tk.list.length - 1] || max;
+    const x = (i) => L + (n > 1 ? i * iw / (n - 1) : iw / 2), y = (v) => T + ih - (v / top) * ih;
+    const fl = rows.map((r, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(r.fundCum).toFixed(1)).join(' '), el = rows.map((r, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(r.expCum).toFixed(1)).join(' ');
+    const fills = runs.map(rn => { const a = rows.slice(rn.from, rn.to + 1); if (a.length === 1) { const r0 = a[0], xx = x(rn.from); return 'M' + (xx - 5) + ',' + y(r0.expCum) + ' L' + (xx + 5) + ',' + y(r0.expCum) + ' L' + (xx + 5) + ',' + y(r0.fundCum) + ' L' + (xx - 5) + ',' + y(r0.fundCum) + ' Z'; } return a.map((r, k) => (k ? 'L' : 'M') + x(rn.from + k).toFixed(1) + ',' + y(r.expCum).toFixed(1)).join(' ') + ' ' + a.map((r, k) => 'L' + x(rn.to - k).toFixed(1) + ',' + y(a[a.length - 1 - k].fundCum).toFixed(1)).join(' ') + ' Z'; });
+    const shorts = rows.filter(r => r.short), first = shorts[0], worst = shorts.slice().sort((a, b) => a.flowCum - b.flowCum)[0];
+    const W2 = 1000, H2 = 170, T2 = 14, B2 = 24, ih2 = H2 - T2 - B2;
+    const maxP = Math.max(1, ...rows.map(r => Math.abs(r.flowPeriod)), ...rows.map(r => Math.abs(r.flowCum))), y2 = (v) => T2 + ih2 / 2 - (v / maxP) * (ih2 / 2), bw = n ? iw / n : iw;
+    return (
+      <Sec title={t('ws.fin.chart')} sub={t('ws.fin.chart_sub', { cur: symbol })} testid="f64-chart-sec">
+        {!rows.length ? <div className="c6-note" data-testid="f64-empty">{t('ws.fin.no_data')}</div> : (<>
+          <svg className="c6-chart" viewBox={'0 0 ' + W + ' ' + H} data-testid="f64-chart" role="img" aria-label={t('ws.fin.chart')}>
+            {tk.list.map(v => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#E0D6C2" /><text x={L - 5} y={y(v) + 3} textAnchor="end">{kfmt(v)}</text></g>)}
+            {fills.map((d, i) => <path key={i} d={d} fill="#C5412A" opacity=".28" data-testid="f64-red-fill" />)}
+            <path d={fl} fill="none" stroke="#14332C" strokeWidth="2" /><path d={el} fill="none" stroke="#D9482B" strokeWidth="2" />
+            {rows.map((r, i) => <g key={r.key}><circle cx={x(i)} cy={y(r.fundCum)} r="3" fill="#14332C" /><circle cx={x(i)} cy={y(r.expCum)} r="3" fill="#fff" stroke="#D9482B" strokeWidth="1.6" /><text x={x(i)} y={H - 10} textAnchor="middle">{r.label}</text></g>)}
+            {first ? <text x={x(rows.indexOf(first)) + 8} y={y(first.expCum) - 8} className="red">{first.label}: {t('ws.fin.expense')} {money0(first.expCum)} &gt; {t('ws.fin.funding_l')} {money0(first.fundCum)}</text> : null}
+            {worst && worst !== first ? <text x={x(rows.indexOf(worst)) - 8} y={y(worst.expCum) - 10} textAnchor="end" className="red">{worst.label}: {t('ws.fin.expense')} {money0(worst.expCum)} &gt; {t('ws.fin.funding_l')} {money0(worst.fundCum)}</text> : null}
+          </svg>
+          <div className="c6-legend"><span><i style={{ background: '#14332C' }} />{t('ws.fin.funding_cum')}</span><span><i style={{ background: '#D9482B' }} />{t('ws.fin.expense_cum')}</span><span><i style={{ background: '#C5412A', opacity: .35 }} />{t('ws.fin.above')}</span></div>
+          <svg className="c6-chart" viewBox={'0 0 ' + W2 + ' ' + H2} data-testid="f64-cash-chart" role="img" aria-label={t('ws.fin.cash_flow')} style={{ marginTop: 6 }}>
+            <line x1={L} x2={W2 - R} y1={y2(0)} y2={y2(0)} stroke="#B3A88C" />
+            {rows.map((r, i) => <g key={r.key}><rect x={L + bw * i + bw * .2} width={bw * .6} y={r.flowPeriod >= 0 ? y2(r.flowPeriod) : y2(0)} height={Math.abs(y2(r.flowPeriod) - y2(0))} fill={r.flowPeriod >= 0 ? '#2F6B4F' : '#C5412A'} /><text x={L + bw * i + bw / 2} y={r.flowPeriod >= 0 ? y2(r.flowPeriod) - 3 : y2(r.flowPeriod) + 10} textAnchor="middle" className={r.flowPeriod < 0 ? 'red' : ''}>{r.flowPeriod > 0 ? '+' : ''}{Math.round(r.flowPeriod)}</text></g>)}
+            <path d={rows.map((r, i) => (i ? 'L' : 'M') + (L + bw * i + bw / 2) + ',' + y2(r.flowCum)).join(' ')} fill="none" stroke="#14332C" strokeDasharray="5 3" strokeWidth="1.6" />
+          </svg>
+          <div className="c6-legend"><span><i style={{ background: '#C5412A' }} />{t('ws.fin.cash_period')}</span><span><i style={{ background: '#14332C' }} />{t('ws.fin.cash_cum')}</span></div>
+          <table className="c6-tbl" style={{ marginTop: 8 }} data-testid="f64-table"><thead><tr><th>{t('ws.fin.week_ending')}</th><th className="n">{t('ws.fin.funding_cum')}</th><th className="n">{t('ws.fin.expense_cum')}</th><th className="n">{t('ws.fin.cash_cum')}</th><th className="n">{t('ws.fin.cash_period')}</th><th>{t('ws.fin.status')}</th></tr></thead>
+            <tbody>{rows.map(r => <tr key={r.key} data-testid={'f64-row-' + r.end}><td className="c6-mono">{r.label}</td><td className="n">{money0(r.fundCum)}</td><td className="n">{money0(r.expCum)}</td><td className={'n' + (r.flowCum < 0 ? ' c6-bad' : '')}><b>{money0(r.flowCum)}</b></td><td className={'n' + (r.flowPeriod < 0 ? ' c6-bad' : '')}>{money0(r.flowPeriod)}</td><td><Chip kind={r.short ? 'bad' : 'good'}>{r.short ? t('ws.fin.short') : t('ws.fin.funded')}</Chip></td></tr>)}</tbody></table>
+          <div className="c6-note" style={{ marginTop: 6 }} data-testid="f64-summary">{t('ws.fin.summary', { n: rows.filter(r => r.short).length, of: rows.length })}</div>
+        </>)}
+      </Sec>
+    );
+  };
+
+  const setFund = (fn, label) => edit(fn, label);
+  const linkAll = () => {
+    if (example) return;
+    const r = FA.linkTranches(project, cost, fund, S.startIso);
+    if (!r.added.length) { setNote(t('ws.fin.nothing_to_link')); return; }
+    const next = { ...r.project, ext: { ...(project.ext || {}), F32: r.cost, F64: r.fund } };
+    const res = api.commit(next, t('ws.fin.link'));
+    if (!res.ok) setMsg(res.error); else { setMsg(null); setNote(t('ws.fin.linked', { n: r.added.length })); }
+  };
+  const dropTranche = (tr) => {
+    if (tr.act) { const r = FA.unlinkTranche(project, cost, fund, tr.id); const res = api.commit({ ...r.project, ext: { ...(project.ext || {}), F32: r.cost, F64: r.fund } }, t('ws.fin.remove_tranche')); if (!res.ok) setMsg(res.error); } else edit(m => ({ ok: true, model: FN.removeTranche(m, tr.id) }), t('ws.fin.remove_tranche'));
+  };
+  const renderTranches = () => (
+    <Sec title={t('ws.fin.activities')} sub={t('ws.fin.activities_sub')} testid="f64-activities"
+      right={<>{example ? null : <Btn onClick={linkAll} disabled={!fund.tranches.some(x => !x.act)} testid="f64-link">{t('ws.fin.link')}</Btn>}</>}>
+      <table className="c6-tbl" data-testid="f64-tranches"><thead><tr><th>{t('ws.fin.id')}</th><th>{t('ws.fin.activity')}</th><th>NET</th><th className="n">{t('ws.fin.cost_neg')}</th><th>{t('ws.fin.in_schedule')}</th><th /></tr></thead><tbody>
+        {F.tranches.map(tr => (
+          <tr key={tr.id} data-testid={'f64-tranche-' + tr.id}><td className="c6-mono"><b>{tr.id}</b></td>
+            <td style={{ minWidth: 200 }}><Txt value={tr.name} disabled={example} onCommit={v => setFund(m => FN.updateTranche(m, tr.id, { name: v }), t('ws.fin.edit'))} /></td>
+            <td><DateCell value={tr.date} disabled={example} testid={'f64-date-' + tr.id} onCommit={d => setFund(m => FN.updateTranche(m, tr.id, { date: d }), t('ws.fin.edit'))} /></td>
+            <td className="n"><Num value={-tr.amount} dec={2} grouped width={110} disabled={example} testid={'f64-amount-' + tr.id} onCommit={v => setFund(m => FN.updateTranche(m, tr.id, { amount: v == null ? 0 : Math.abs(v) }), t('ws.fin.edit'))} /></td>
+            <td className="c6-mono">{tr.act ? <Chip kind="good">{tr.act}</Chip> : <span className="c6-muted">–</span>}</td>
+            <td>{example ? null : <Del title={t('ws.cost.remove')} testid={'f64-del-' + tr.id} onClick={() => dropTranche(tr)} />}</td></tr>
+        ))}
+        {!F.tranches.length ? <tr><td colSpan={6} className="c6-note">{t('ws.fin.none')}</td></tr> : null}
+      </tbody></table>
+      <Err text={msg} testid="f64-msg" />{note ? <div className="c6-ok" style={{ marginTop: 6 }} data-testid="f64-note">{note}</div> : null}
+      {!example ? (<>
+        <div className="c6-row" style={{ marginTop: 8 }}>
+          <input className="c6-in text" style={{ width: 150, border: '1px solid var(--line-2)' }} placeholder={t('ws.fin.activity')} value={nt.name} onChange={e => setNt(x => ({ ...x, name: e.target.value }))} data-testid="f64-new-name" />
+          <input type="date" className="c6-in" style={{ width: 140, border: '1px solid var(--line-2)' }} value={nt.date} onChange={e => setNt(x => ({ ...x, date: e.target.value }))} data-testid="f64-new-date" />
+          <input className="c6-in n" style={{ width: 110, border: '1px solid var(--line-2)' }} placeholder={t('ws.fin.amount')} value={nt.amount} onChange={e => setNt(x => ({ ...x, amount: e.target.value }))} data-testid="f64-new-amount" />
+          <Btn onClick={() => { const r = setFund(m => FN.addTranche(m, { date: nt.date, amount: nt.amount, ...(nt.name ? { name: nt.name } : {}) }), t('ws.fin.add')); if (!r) setNt({ date: '', amount: '', name: '' }); }} testid="f64-add">+ {t('ws.fin.tranche')}</Btn>
+        </div>
+        <div className="c6-row" style={{ marginTop: 8 }}>
+          <span className="c6-lbl">{t('ws.fin.generate')}</span>
+          <input className="c6-in n" style={{ width: 54, border: '1px solid var(--line-2)' }} value={gen.count} onChange={e => setGen(g => ({ ...g, count: e.target.value }))} data-testid="f64-gen-count" />
+          <Seg value={gen.every} onChange={v => setGen(g => ({ ...g, every: v }))} options={[{ v: 'week', label: t('ws.fin.weekly') }, { v: 'month', label: t('ws.fin.monthly') }]} testid="f64-gen-every" />
+          <input className="c6-in n" style={{ width: 120, border: '1px solid var(--line-2)' }} placeholder={t('ws.fin.total_expense', { n: money0(fe.expense.reduce((s, e) => s + e.amount, 0)) })} value={gen.total} onChange={e => setGen(g => ({ ...g, total: e.target.value }))} data-testid="f64-gen-total" />
+          <Btn onClick={() => { const total = gen.total === '' ? fe.expense.reduce((s, e) => s + e.amount, 0) : +gen.total; const tr = FN.generateTranches({ startIso: S.startIso, count: +gen.count, every: gen.every, total }); if (!tr.length) { setMsg(t('ws.fin.gen_bad')); return; } edit(m => ({ ok: true, model: tr.reduce((mm, x) => (FN.addTranche(mm, x).model || mm), m) }), t('ws.fin.generate')); }} testid="f64-gen">{t('ws.fin.generate_btn')}</Btn>
+        </div>
+        <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.fin.link_note')}</div>
+      </>) : null}
+    </Sec>
+  );
+
+  // ---------------- cost of money
+  const monthly = (() => {
+    if (example || com.src === 'typed') return com.text.split(/[\s,;]+/).map(x => +x.replace(/,/g, '')).filter(x => isFinite(x) && x > 0);
+    const map = new Map(); for (const e of fe.expense) { const d = isoToDay(S.startIso, e.date); map.set(d, (map.get(d) || 0) + e.amount); }
+    return FN.monthlyCumulative(map, S.startIso).map(r => r.cum);
+  })();
+  const rate = example ? 10 : fund.rate;
+  const com1 = FN.costOfMoney(monthly, rate);
+  const renderMoney = () => {
+    const last = com1.length ? com1[com1.length - 1].cumFin : 0;
+    const tr = example || (com.src === 'typed' && monthly.join() === '10912,31336,44448,46536') ? FN.digitTransposition(14768.92, last) : { transposed: false };
+    return (
+      <Sec title={t('ws.fin.cost_of_money')} sub={t('ws.fin.cost_of_money_sub')} testid="f64-money">
+        <div className="c6-row" style={{ marginBottom: 8 }}>
+          <span className="c6-lbl">{t('ws.fin.rate')}</span><Num value={rate} dec={4} width={70} disabled={example} testid="f64-rate" onCommit={v => setFund(m => ({ ok: true, model: { ...m, rate: v == null ? 0 : v } }), t('ws.fin.rate'))} /><span>% {t('ws.fin.per_month')}</span>
+          {example ? null : <Seg value={com.src} onChange={v => setCom(c => ({ ...c, src: v }))} options={[{ v: 'project', label: t('ws.fin.src_plan') }, { v: 'typed', label: t('ws.fin.src_typed') }]} testid="f64-money-src" />}
+        </div>
+        {!example && com.src === 'typed' ? <div className="c6-row" style={{ marginBottom: 8 }}><span className="c6-lbl">{t('ws.fin.cum_costs')}</span><input className="c6-in text" style={{ flex: 1, border: '1px solid var(--line-2)', fontFamily: 'var(--font-mono)' }} value={com.text} onChange={e => setCom(c => ({ ...c, text: e.target.value }))} data-testid="f64-money-text" /></div> : null}
+        <div className="c6-eq">{t('ws.fin.formula_money')}</div>
+        <table className="c6-tbl" style={{ marginTop: 8 }} data-testid="f64-money-table"><thead><tr><th>{t('ws.fin.month')}</th><th className="n">{t('ws.fin.cum_cost')}</th><th className="n">{t('ws.fin.instalment')}</th><th className="n">{t('ws.fin.cum_fin')}</th></tr></thead>
+          <tbody>{com1.map(r => <tr key={r.n} data-testid={'f64-money-' + r.n}><td className="c6-mono">{r.n}</td><td className="n">{money0(r.cum)}</td><td className="n">{money(r.instalment)}</td><td className="n"><b>{money(r.cumFin)}</b></td></tr>)}
+            {!com1.length ? <tr><td colSpan={4} className="c6-note">{t('ws.fin.no_data')}</td></tr> : null}</tbody></table>
+        {tr.transposed ? <div className="c6-row" style={{ marginTop: 8 }} data-testid="f64-book"><Chip kind="warn">{t('ws.fin.book_prints', { v: '14,768.92' })}</Chip><span className="c6-note">{t('ws.fin.transposition', { v: money(last) })}</span></div> : null}
+        <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.fin.money_note')}</div>
+      </Sec>
+    );
+  };
+
+  // ---------------- currencies
+  const reporting = example ? 'BRL' : (F.reporting || base), reportDate = example ? '2009-06-22' : (F.reportDate || S.startIso);
+  const currencies = F.currencies;
+  const addRate = (c) => { if (!nr.date || !(+nr.rate > 0)) { setMsg(t('ws.fin.rate_bad')); return; } const r = setFund(m => FN.updateCurrency(m, c.id, { rates: [...c.rates, { date: nr.date, rate: +nr.rate }] }), t('ws.fin.edit_rates')); if (!r) setNr({ cur: '', date: '', rate: '' }); };
+  const renderCurrencies = () => {
+    const warn = example ? [{ comp: 'C6', multiplier: -3.234, text: t('ws.fin.export_warning', { name: 'Funding EUR', mult: '-3.234' }) }] : FN.exportMultiplierWarnings(cost, base).map(w => ({ ...w, text: t('ws.fin.export_warning', { name: (cost.components.find(c => c.id === w.comp) || {}).name, mult: w.multiplier }) }));
+    const codes = [base, ...currencies.map(c => c.code)];
+    const totals = !example && calc ? Object.values(calc.components).map(r => { const comp = cost.components.find(c => c.id === r.id); const cc = comp && comp.currency || base; const cv = FN.convert(r.total, cc, reporting, reportDate, currencies, base); return { r, comp, cc, cv }; }).filter(x => Math.abs(x.r.total) > 0.004) : [];
+    const rep = totals.reduce((s, x) => s + (x.cv.amount || 0), 0);
+    return (
+      <Sec title={t('ws.fin.currencies')} sub={t('ws.fin.currencies_sub')} testid="f64-currencies">
+        <div className="c6-row" style={{ marginBottom: 8 }}>
+          <span className="c6-lbl">{t('ws.fin.reporting')}</span><Sel value={reporting} options={codes.map(c => ({ v: c, label: c }))} disabled={example} onChange={v => setFund(m => ({ ok: true, model: { ...m, reporting: v } }), t('ws.fin.reporting'))} width={90} testid="f64-reporting" />
+          <span className="c6-lbl">{t('ws.fin.rate_date')}</span><DateCell value={reportDate} disabled={example} testid="f64-report-date" onCommit={d => setFund(m => ({ ok: true, model: { ...m, reportDate: d } }), t('ws.fin.rate_date'))} />
+          <Chip testid="f64-report-chip">{t('ws.fin.rates_of', { date: fmtDate(reportDate) })}</Chip>
+        </div>
+        <table className="c6-tbl" data-testid="f64-cur-table"><thead><tr><th>{t('ws.fin.code')}</th><th>{t('ws.fin.symbol')}</th><th>{t('ws.fin.used_for')}</th><th>{t('ws.fin.rate_table', { base })}</th><th /></tr></thead><tbody>
+          <tr data-testid={'f64-cur-' + base}><td className="c6-mono"><b>{base}</b></td><td>{symbol}</td><td className="c6-muted">{t('ws.fin.base_cur')}</td><td className="c6-muted">1</td><td /></tr>
+          {currencies.map(c => (
+            <tr key={c.id} data-testid={'f64-cur-' + c.code}><td className="c6-mono"><b>{c.code}</b></td><td><Txt value={c.symbol} width={50} disabled={example} onCommit={v => setFund(m => FN.updateCurrency(m, c.id, { symbol: v }), t('ws.fin.edit'))} /></td>
+              <td><Txt value={c.usedFor} disabled={example} onCommit={v => setFund(m => FN.updateCurrency(m, c.id, { usedFor: v }), t('ws.fin.edit'))} /></td>
+              <td>{c.rates.map((r, i) => <span key={i} className="c6-pill" data-testid={'f64-rate-' + c.code + '-' + r.date}>{fmtDate(r.date)} · {r.rate}{example ? null : <button type="button" aria-label={t('ws.cost.remove')} onClick={() => setFund(m => FN.updateCurrency(m, c.id, { rates: c.rates.filter((_, j) => j !== i) }), t('ws.fin.edit_rates'))}>×</button>}</span>)}
+                {example ? null : (nr.cur === c.id ? <span className="c6-row" style={{ gap: 4, display: 'inline-flex' }}><input type="date" className="c6-in" style={{ width: 130, border: '1px solid var(--line-2)' }} value={nr.date} onChange={e => setNr(x => ({ ...x, date: e.target.value }))} data-testid="f64-newrate-date" /><input className="c6-in n" style={{ width: 70, border: '1px solid var(--line-2)' }} value={nr.rate} placeholder="2.81" onChange={e => setNr(x => ({ ...x, rate: e.target.value }))} data-testid="f64-newrate-value" /><Btn kind="sm" onClick={() => addRate(c)} testid="f64-newrate-add">+</Btn></span> : <Btn kind="sm" onClick={() => setNr({ cur: c.id, date: '', rate: '' })} testid={'f64-addrate-' + c.code}>+ {t('ws.fin.rate_btn')}</Btn>)}</td>
+              <td>{example ? null : <Del title={t('ws.cost.remove')} onClick={() => setFund(m => ({ ok: true, model: FN.removeCurrency(m, c.id) }), t('ws.fin.remove_cur'))} />}</td></tr>
+          ))}
+        </tbody></table>
+        {!example ? <div className="c6-row" style={{ marginTop: 8 }}><input className="c6-in" style={{ width: 80, border: '1px solid var(--line-2)' }} placeholder="EUR" value={nc.code} onChange={e => setNc(x => ({ ...x, code: e.target.value }))} data-testid="f64-cur-new-code" /><input className="c6-in" style={{ width: 60, border: '1px solid var(--line-2)' }} placeholder="€" value={nc.symbol} onChange={e => setNc(x => ({ ...x, symbol: e.target.value }))} />
+          <Btn onClick={() => { const r = setFund(m => FN.addCurrency(m, { code: nc.code.trim(), symbol: nc.symbol }), t('ws.fin.add_cur')); if (!r) setNc({ code: '', symbol: '' }); }} testid="f64-cur-add">+ {t('ws.fin.currency')}</Btn></div> : null}
+        <Err text={msg} testid="f64-msg" />
+        <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.fin.currency_note')}</div>
+        {example ? (
+          <div className="c6-row" style={{ marginTop: 10, alignItems: 'stretch', gap: 12 }} data-testid="f64-eur-box">
+            <div className="c6-kpi" style={{ flex: 1 }}><span>{t('ws.fin.formula_total_eur')}</span><b data-testid="f64-eur-formula">27,368.58</b></div><div style={{ alignSelf: 'center', fontSize: 18 }}>≠</div>
+            <div className="c6-kpi" style={{ flex: 1 }}><span>{t('ws.fin.centre_total_brl')}</span><b data-testid="f64-eur-centre">-55,000.00</b></div>
+          </div>) : null}
+        {example ? <div className="c6-note" style={{ marginTop: 6 }} data-testid="f64-noconv">{t('ws.fin.not_converted')}</div> : null}
+        {warn.length ? <div className="c6-row" style={{ marginTop: 8, alignItems: 'flex-start' }} data-testid="f64-export-warning"><Chip kind="warn">{t('ws.fin.warning')}</Chip><span>{warn.map(w => w.text).join(' ')}</span></div> : null}
+        {totals.length ? (
+          <table className="c6-tbl" style={{ marginTop: 8 }} data-testid="f64-report-table"><thead><tr><th>{t('ws.cost.component')}</th><th>{t('ws.cost.currency')}</th><th className="n">{t('ws.cost.total')}</th><th className="n">{reporting}</th></tr></thead><tbody>
+            {totals.map(x => <tr key={x.r.id}><td>{x.comp.code} {x.comp.name}</td><td className="c6-mono">{x.cc}</td><td className="n">{money(x.r.total)}</td><td className="n">{x.cv.error ? <span className="c6-bad">{x.cv.error}</span> : money(x.cv.amount)}</td></tr>)}
+            <tr className="tot"><td colSpan={3}>{t('ws.cost.total')} · {t('ws.fin.rates_of', { date: fmtDate(reportDate) })}</td><td className="n" data-testid="f64-report-total">{money(rep)}</td></tr></tbody></table>) : null}
+      </Sec>
+    );
+  };
+
+  // ---------------- cost-constrained scheduling
+  const flagged = cost.components.filter(c => c.sched && !c.funding);
+  const fundingDays = React.useMemo(() => FN.fundingSchedule(fund, S.startIso, Math.ceil((ctx.cpm.makespan || 100) * 2 + 60)), [fund, S.startIso, ctx]);
+  const prev = React.useMemo(() => {
+    if (example || !E || !fundingDays.length || (project.activities.length > 800)) return null;
+    try { return X.delayToFit({ E, project, startIso: S.startIso, violation: X.fundingViolation({ costModel: cost, materials: mats, funding: fundingDays }) }); } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+  }, [fundingDays, cost, mats, project, example]); // eslint-disable-line react-hooks/exhaustive-deps
+  const applyC = () => {
+    if (!prev || !prev.ok) return;
+    const res = api.commit({ ...prev.project, ext: { ...(project.ext || {}), F64: { ...fund, constrained: true, applied: X.appliedOf(prev) } } }, t('ws.fin.constrained'));
+    if (!res.ok) setMsg(res.error); else { setMsg(null); setNote(t('ws.fin.switched_on', { n: prev.delays.length })); }
+  };
+  const offC = () => {
+    const back = X.undoDelays(project, fund.applied);
+    const res = api.commit({ ...back, ext: { ...(project.ext || {}), F64: { ...fund, constrained: false, applied: [] } } }, t('ws.fin.constrained_off'));
+    if (!res.ok) setMsg(res.error); else { setMsg(null); setNote(t('ws.fin.switched_off')); }
+  };
+  const renderConstrained = () => {
+    if (example) {
+      const d = FN.deferExpense(rows), lastRow = rows[rows.length - 1];
+      return (
+        <Sec title={t('ws.fin.constrained_title')} sub={t('ws.fin.example_defer')} testid="f64-constrained">
+          <table className="c6-tbl" data-testid="f64-defer-table"><thead><tr><th>{t('ws.fin.week_ending')}</th><th className="n">{t('ws.fin.expense')}</th><th className="n">{t('ws.fin.spent')}</th><th className="n">{t('ws.fin.carried')}</th></tr></thead><tbody>
+            {d.rows.map((r, i) => <tr key={r.key}><td className="c6-mono">{r.label}</td><td className="n">{money0(rows[i].expense)}</td><td className="n">{money0(r.spent)}</td><td className={'n' + (r.backlog > 0 ? ' c6-bad' : '')}>{money0(r.backlog)}</td></tr>)}</tbody></table>
+          <div className={d.closed ? 'c6-ok' : 'c6-err'} style={{ marginTop: 8 }} data-testid="f64-defer-result">{d.closed ? t('ws.fin.defer_closed', { weeks: d.periodsDeferred, last: lastRow.label }) : t('ws.fin.gap_open', { gap: money0(d.gap), last: lastRow.label })}</div>
+          <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.fin.example_defer_note')}</div>
+        </Sec>
+      );
+    }
+    const on = !!fund.constrained, p = prev, base0 = ctx.cpm, aft = p && p.ok ? p.cpm : null;
+    return (
+      <Sec title={t('ws.fin.constrained_title')} sub={on ? t('ws.bal.applied') : t('ws.bal.not_applied')} testid="f64-constrained"
+        right={on ? <Btn kind="primary" onClick={offC} testid="f64-switch-off">{t('ws.bal.switch_off')}</Btn> : null}>
+        <div className="c6-row" style={{ marginBottom: 8 }}><span className="c6-lbl">{t('ws.fin.counted')}</span>{flagged.map(c => <Chip key={c.id} kind="good">{c.code}</Chip>)}{!flagged.length ? <span className="c6-note">{t('ws.fin.none_flagged')}</span> : null}<span className="c6-note">{t('ws.fin.counted_note')}</span></div>
+        {!fundingDays.length ? <div className="c6-note" data-testid="f64-no-funding">{t('ws.fin.no_funding')}</div> : p && !p.ok ? <Err text={p.error} /> : p ? (
+          <>
+            <table className="c6-tbl" data-testid="f64-prev-table"><thead><tr><th /><th className="n">{t('ws.bal.off_today')}</th><th className="n">{t('ws.bal.on_preview')}</th></tr></thead><tbody>
+              <tr><td>{t('ws.bal.duration')}</td><td className="n">{base0.makespanWd != null ? base0.makespanWd + ' ' + t('ws.cost.wd') : '–'}</td><td className="n" data-testid="f64-prev-dur">{aft.makespanWd != null ? aft.makespanWd + ' ' + t('ws.cost.wd') : '–'}</td></tr>
+              <tr><td>{t('ws.bal.finish_date')}</td><td className="n">{fmtDate(dayToIso(S.startIso, Math.ceil(base0.makespan)))}</td><td className="n">{fmtDate(dayToIso(S.startIso, Math.ceil(aft.makespan)))}</td></tr>
+              <tr><td>{t('ws.fin.delays')}</td><td className="n">0</td><td className="n" data-testid="f64-prev-delays">{p.delays.length}</td></tr></tbody></table>
+            {p.delays.map(d => <div key={d.act} className="c6-note" style={{ marginTop: 4 }} data-testid={'f64-prev-text-' + d.act}>{t('ws.fin.waits', { act: d.act, date: fmtDate(dayToIso(S.startIso, Math.floor(aft.S[d.act]))) })}</div>)}
+            {p.unresolved.map((u, i) => <div key={i} className="c6-err" style={{ marginTop: 6 }} data-testid="f64-gap">{t('ws.fin.gap_report', { reason: u.reason, gap: u.gap != null ? money0(u.gap) : '–', day: dayToIso(S.startIso, u.day) })}</div>)}
+            {!p.unresolved.length && !p.delays.length ? <div className="c6-ok" style={{ marginTop: 6 }} data-testid="f64-within">{t('ws.fin.within')}</div> : null}
+            <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.bal.constrained_note')}</div>
+            {!on ? <div className="c6-row" style={{ marginTop: 8 }}><Btn kind="primary" onClick={applyC} disabled={!p.delays.length} testid="f64-switch-on">{t('ws.bal.switch_on')}</Btn><span className="c6-note">{t('ws.bal.keep_off')}</span></div> : null}
+          </>
+        ) : null}
+        {on && fund.applied.length ? <div className="c6-note" style={{ marginTop: 8 }} data-testid="f64-applied">{t('ws.bal.applied_list')}: {fund.applied.map(d => d.act + ' ' + fmtDate(dayToIso(S.startIso, d.from)) + ' → ' + fmtDate(dayToIso(S.startIso, d.to))).join(' · ')}</div> : null}
+      </Sec>
+    );
+  };
+
+  const tabs = [{ v: 'funding', label: t('ws.fin.tab_funding') }, { v: 'money', label: t('ws.fin.tab_money') }, { v: 'currencies', label: t('ws.fin.tab_currencies') }, { v: 'constrained', label: t('ws.fin.tab_constrained') }];
+  return (
+    <div className="c6" data-testid="f64">
+      <div className="c6-head"><span className="c6-title">{t('ws.fin.title')}</span><span className="c6-sub">{example ? 'Casa Feliz · R$ · ' + t('ws.fin.weekly_periods') : (project && project.name) + ' · ' + cur}</span><span className="c6-grow" />
+        <Chip kind={fund.constrained && !example ? 'good' : ''} testid="f64-state">{t('ws.fin.constrained')}: {fund.constrained && !example ? t('ws.bal.on') : t('ws.bal.off_default')}</Chip>
+        <Seg testid="f64-source" value={source} onChange={setSource} options={[{ v: 'project', label: t('ws.cost.src_project') }, { v: 'example', label: t('ws.cost.src_example') }]} /></div>
+      {example ? <div className="c6-banner"><div className="c6-ro" data-testid="f64-example-note">{t('ws.fin.example_note')}</div></div> : null}
+      <Tabs tabs={tabs} value={tab} onChange={setTab} prefix="f64-tab" />
+      <div className="c6-body">
+        {tab === 'funding' ? <>{renderCharts()}{renderTranches()}</> : tab === 'money' ? renderMoney() : tab === 'currencies' ? renderCurrencies() : renderConstrained()}
+      </div>
+    </div>
+  );
+}

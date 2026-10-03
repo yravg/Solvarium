@@ -10,6 +10,7 @@ import * as FN from '../src/workspace/logic/finance.js';
 import * as P from '../src/workspace/logic/payments.js';
 import * as K from '../src/workspace/logic/financeCommands.js';
 import * as X from '../src/workspace/logic/constrain.js';
+import * as FA from '../src/workspace/logic/fundingActs.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -82,6 +83,8 @@ function miniProject() {
   const an = FN.analyse({ components: [{ name: 'Investment', rate: 8, flows: [-10000, 0, 0, 0, 0, 0] }, { name: 'Receipts', rate: 8, capitalise: true, capRate: 10, flows: [0, 2500, 3000, 3500, 4000, 2000] }], period: 'year', method: 'complex', at: 'end', payback: 'first' });
   near(an.npv, 1966.5, 'analysis NPV', 0.6); near(an.irr, 15.1, 'analysis IRR', 0.05); near(an.mirr, 12.83, 'analysis MIRR picks finance 8 % and capitalisation 10 %', 0.01); near(an.payback, 3.25, 'analysis payback');
   eq(an.rows.length, 6, '6 rows'); near(an.rows[1].factor, 0.9259, 'factor 0.9259 for Y1', 0.0001); near(an.rows[2].pv, 3000 / 1.08 ** 2, 'PV'); near(an.rows[1].cum, -7500, 'cumulative flow'); near(an.rows[5].cum, 5000, 'Y5 cumulative +5,000'); near(an.rows[5].cumPv, an.npv, 'cumulative PV ends at the NPV', 1e-9);
+  const tb = FN.analyse({ components: FN.textbookComponents(), period: 'year', method: 'complex', at: 'end', payback: 'first' }); near(tb.npv, 1966.5, 'textbook preset NPV', 0.6); near(tb.payback, 3.25, 'textbook preset payback');
+  const hc = FN.handCalculation(tb); ok(hc && hc.matches && /^NPV = -10,000 \+ 2,500 \/ 1\.08 \+ 3,000 \/ 1\.08\^2/.test(hc.text), 'the hand calculation text matches: ' + (hc && hc.text)); ok(FN.handCalculation({ ...tb, options: { ...tb.options, method: 'simple' } }) === null, 'no hand text for the simple method');
   eq(an.financeRate, 8, 'finance rate'); eq(an.reinvestRate, 10, 'reinvest rate'); ok(/year · complex · end of period/.test(an.optionText), 'options stated: ' + an.optionText);
   const an2 = FN.analyse({ components: [{ name: 'Cost', rate: 12, flows: [-100, 0] }, { name: 'In', rate: 5, flows: [0, 120] }], period: 'month' }); near(an2.npv, -100 + 120 / 1.05, 'per-component discount rates apply to their own flows', 1e-9);
   eq(FN.periodFlows([{ date: '2024-07-15', amount: -5 }, { date: '2024-09-02', amount: 7 }], 'month').join(), '-5,0,7', 'monthly buckets');
@@ -112,6 +115,41 @@ function miniProject() {
   const tr = FN.generateTranches({ startIso: '2024-07-15', count: 3, every: 'week', total: 100 }); eq(tr.map(t => t.date).join(), '2024-07-15,2024-07-22,2024-07-29', 'weekly tranches'); near(tr.reduce((s, t) => s + t.amount, 0), 100, 'tranches add to the total'); eq(FN.generateTranches({ startIso: '2024-01-31', count: 2, every: 'month', total: 10 }).length, 2, 'monthly');
 }
 
+{
+  const ex = FN.casaFelizFunding(), rows = FN.fundingVsExpense(ex.funding, ex.expense, 'week'), d = FN.deferExpense(rows);
+  eq(d.rows.map(r => r.spent).join(), '6776,6820,6900,6850,6925,6880,6649', 'delayed expense: each week spends what the cumulative funding allows');
+  eq(d.rows.map(r => r.backlog).join(), '594,904,1804,2754,2929,3219,0', 'the carried backlog');
+  ok(d.closed && d.gap === 0, 'the gap is closed in the last week (funding 48,051 covers the expense 47,800)'); eq(d.periodsDeferred, 6, 'six weeks have work carried over');
+  near(d.rows.reduce((s, r) => s + r.spent, 0), 47800, 'nothing lost: total spent = total expense'); ok(d.rows.every(r => r.cumSpent <= r.fundCum + 1e-9), 'cumulative spend never above cumulative funding');
+  const short = FN.deferExpense(FN.fundingVsExpense([{ date: '2024-07-01', amount: 100 }], [{ date: '2024-07-01', amount: 150 }, { date: '2024-07-08', amount: 10 }], 'week'));
+  ok(!short.closed && short.gap === 60, 'funding 100 against expense 160: a gap of 60 that no delay can close');
+}
+{
+  let m = FN.emptyFunding(); let r = FN.addTranche(m, { date: '2024-07-22', amount: 500 }); ok(r.ok, 'tranche added'); m = r.model; eq(m.tranches[0].name, 'Funding tranche 1', 'default name');
+  ok(!FN.addTranche(m, { date: '22/07/2024', amount: 5 }).ok && !FN.addTranche(m, { date: '2024-07-22', amount: 0 }).ok && !FN.addTranche(m, { date: '2024-07-22', amount: -5 }).ok, 'bad tranches refused');
+  r = FN.updateTranche(m, m.tranches[0].id, { amount: '750' }); eq(r.model.tranches[0].amount, 750, 'update coerces to a number'); ok(!FN.updateTranche(m, m.tranches[0].id, { date: 'x' }).ok, 'bad date refused');
+  eq(FN.removeTranche(m, m.tranches[0].id).tranches.length, 0, 'remove');
+  r = FN.addCurrency(m, { code: 'eur', rates: [{ date: '2009-05-11', rate: 2.8 }] }); ok(r.ok && r.model.currencies[0].code === 'EUR', 'currency code upper-cased'); m = r.model;
+  ok(!FN.addCurrency(m, { code: 'EUR' }).ok, 'duplicate currency refused'); ok(!FN.addCurrency({ ...m, base: 'BRL' }, { code: 'BRL' }).ok, 'the base currency is not a row'); ok(!FN.addCurrency(m, { code: 'E' }).ok, 'bad code refused');
+  ok(!FN.updateCurrency(m, m.currencies[0].id, { rates: [{ date: '2009-05-11', rate: 0 }] }).ok, 'zero rate refused'); eq(FN.baseCodeOf(null, '£'), 'GBP', 'base code from the symbol'); eq(FN.baseCodeOf({ base: 'EUR' }, '£'), 'EUR', 'explicit base wins');
+  eq(FN.normalizeFunding(null).rate, 10, 'defaults'); eq(FN.casaFelizCurrencies().currencies[0].rates[1].rate, 2.7364, 'example EUR rate 22/06/2009');
+}
+{
+  // funding as activities: milestones on NET dates carrying a negative cost, linked in one step
+  const { p, ctx } = mk(); let fund = FN.emptyFunding(), cost = C.seedModel(p);
+  fund = FN.addTranche(fund, { date: '2024-07-22', amount: 100000 }).model; fund = FN.addTranche(fund, { date: '2024-08-19', amount: 250000, name: 'Second tranche' }).model;
+  const lk = FA.linkTranches(p, cost, fund, START);
+  eq(lk.added.length, 2, 'two milestones created'); eq(lk.project.activities.length, p.activities.length + 2, 'added to the project'); ok(lk.project.activities.slice(-2).every(a => a.dur === 0 && a.cstr.type === 'SNET' && a.wbs === 'Funding'), 'zero-duration milestones with an SNET');
+  eq(lk.project.activities.slice(-2).map(a => a.cstr.day).join(), '7,35', 'on the NET dates (22-Jul = day 7, 19-Aug = day 35)'); ok(lk.fund.tranches.every(t => t.act), 'tranches point at their activity');
+  const comp = lk.cost.components.find(c => c.code === 'FND'); ok(comp && comp.funding && !comp.sched && !comp.risk, 'funding component FND: money in, off in scheduling and risk');
+  const cpm = E.solveCPM(lk.project), cx = makeCtx(lk.project, cpm, START), calc = C.calcModel(lk.cost, cx);
+  near(calc.components[comp.id].total, -350000, 'negative cost: -100,000 and -250,000'); eq(dayToIso(START, cpm.S[lk.added[0].act]), '2024-07-22', 'the milestone sits on its NET date');
+  const fe = FA.fundingExpense(calc, lk.cost, lk.fund, dayToIso, START); eq(fe.funding.map(f => f.date + ':' + f.amount).join(), '2024-07-22:100000,2024-08-19:250000', 'funding from the money-in lines'); ok(fe.expense.length > 0 && fe.expense.every(e => e.amount > 0), 'expense = the other positive lines');
+  near(fe.expense.reduce((s, e) => s + e.amount, 0), 1013370, 'expense total is the project cost (funding is not expense)');
+  const again = FA.linkTranches(lk.project, lk.cost, lk.fund, START); eq(again.added.length, 0, 'linking twice adds nothing');
+  const un = FA.unlinkTranche(lk.project, lk.cost, lk.fund, lk.fund.tranches[0].id); eq(un.project.activities.length, p.activities.length + 1, 'unlink removes the milestone'); eq(un.cost.entries.length, 1, 'and its cost entry'); eq(un.fund.tranches.length, 1, 'and the row');
+  const loose = FA.fundingExpense(C.calcModel(cost, ctx), cost, fund, dayToIso, START); eq(loose.funding.length, 2, 'unlinked tranches count as funding as they are');
+}
 {
   const fs = FN.fundingSchedule({ tranches: [{ date: '2024-07-22', amount: 500 }], limit: { amount: 1000, period: 'month' } }, '2024-07-15', 100);
   eq(fs.map(f => f.day + ':' + f.amount).join(), '0:1000,7:500,31:1000,62:1000,92:1000', 'tranche on 22-Jul, then 1,000 on the 15th of every month');
@@ -148,6 +186,15 @@ function miniProject() {
   eq(rr.project.activities.filter(a => a.wbs === 'Payment').length, 2 + 6, 'two kept + six new');
   eq(P.removeActivities({ ...p, activities: [...p.activities, { id: 'Z', name: 'z', dur: 0, preds: [{ id: 'A1', type: 'FS', lag: 0 }], req: {}, cal: 'wd5' }, { id: 'Y', name: 'y', dur: 0, preds: [{ id: 'Z', type: 'FS', lag: 0 }], req: {}, cal: 'wd5' }] }, ['Z']).activities.find(a => a.id === 'Y').preds.length, 0, 'removing an activity removes its links');
   eq(P.receipts(plan.rows).length, 6, 'receipts for the investment analysis');
+  // planning again on the project that already holds the milestones gives the same plan (the payment phase does not move the finish)
+  const ctx3 = makeCtx(made.project, E.solveCPM(made.project), START), plan3 = P.planPayments(ctx3, { ...P.defaultOptions(3100000), delayHours: 80 });
+  eq(JSON.stringify(plan3.rows.map(r => [r.label, r.due, r.amount])), JSON.stringify(plan.rows.map(r => [r.label, r.due, r.amount])), 'the plan is the same with the milestones in the project');
+  eq(P.planPayments(ctx3, { ...P.defaultOptions(3100000), mode: 'phases' }).rows.length, 7, 'by phases the Payment phase is not counted as a phase');
+  ok(E.solveCPM(made.project).makespan > E.solveCPM(p).makespan, 'a payment due after the finish does extend the schedule finish (any activity does): the generator says so');
+  // edit and add
+  const ed = P.editMilestone(made.project, START, made.rows[1].id, { label: 'Payment July (revised)', due: '2024-08-21' }); const ea = ed.activities.find(a => a.id === made.rows[1].id);
+  eq(ea.name, 'Payment July (revised)', 'rename'); eq(dayToIso(START, ea.cstr.day), '2024-08-21', 'moved: the SNET follows the due date'); eq(P.classify(ed, made.rows, START)[1].state, 'edited', 'a moved milestone is classified edited');
+  const am = P.addManualMilestone(made.project, START, { label: 'Retention release', due: '2025-01-15', amount: 155000 }); eq(am.project.activities.length, made.project.activities.length + 1, 'manual milestone added'); eq(am.row.source, 'manual', 'marked manual'); ok(!made.project.activities.some(a => a.id === am.row.id), 'with a fresh id');
 }
 
 // ============================================================ commands (SP-AB-06)
@@ -163,6 +210,8 @@ function miniProject() {
   r = K.runCommands('PROJSETCOST (USEDISCOUNT : N); PROJCALCNPV ()', K.defaultSettings(), get); ok(/NPV = 5000\.00/.test(r.output[1]), 'no discounting: NPV is the plain sum ' + r.output[1]);
   const txt = K.commandsFor({ period: 'month', method: 'simple', at: 'start', payback: 'last', useDiscount: true }, ['INV']); ok(/PERIOD : M/.test(txt) && /SIMPLE : Y/.test(txt) && /END : N/.test(txt) && /moment : N/.test(txt) && /PROJCALCIRR/.test(txt), 'copy commands reproduce the options');
   const rt = K.runCommands(txt, K.defaultSettings(), get); eq(rt.settings.period, 'month', 'round trip period'); eq(rt.settings.at, 'start', 'round trip at'); eq(rt.errors.length, 0, 'round trip runs clean: ' + rt.errors.join('|'));
+  const cc = K.commandsFor(K.defaultSettings(), [{ code: 'INV', capitalise: false }, { code: 'REC', capitalise: true }]); ok(/PROJSETNPV \(INV, D\)/.test(cc) && /PROJSETNPV \(REC, C\)/.test(cc), 'a capitalised component is written as C, so running the default script changes nothing');
+  const same = K.runCommands(cc, K.defaultSettings(), get); eq(K.applyRules(comps, same.settings)[1].capitalise, true, 'the default script keeps the capitalisation');
   eq(K.parseCommands('PROJCALCIRR(); // note\nPROJCALCMIRR ();').length, 2, 'comments and spacing');
 }
 

@@ -148,7 +148,7 @@ export function validateCurrency(cur) {
 }
 /** Components whose unit cost is a currency multiplier: the Spider export writes it and the reader must be warned (SP-08-13, SP-20-45). */
 export function exportMultiplierWarnings(costModel, baseCode) {
-  return costModel.components.filter(c => c.currency && c.currency !== baseCode && Math.abs(+c.unitCost) !== 1)
+  return costModel.components.filter(c => !c.system && c.currency && c.currency !== baseCode && Math.abs(+c.unitCost) !== 1)
     .map(c => ({ comp: c.id, currency: c.currency, multiplier: +c.unitCost, text: c.name + ' is exported with multiplier ' + (+c.unitCost) + '. Check that it reads back as intended: the meaning of the Spider CostCur columns is undocumented.' }));
 }
 
@@ -182,6 +182,21 @@ export function shortfallRuns(rows) {
   const out = []; let cur = null;
   rows.forEach((r, i) => { if (r.short) { if (!cur) { cur = { from: i, to: i }; out.push(cur); } else cur.to = i; } else cur = null; });
   return out;
+}
+
+/**
+ * Delay expense to stay within funding on a period series (the example sheet, where the expense is a list of amounts, not activities):
+ * each period spends what the cumulative funding allows and carries the rest forward. rows = fundingVsExpense() rows.
+ * Returns { rows: [{ key, label, spent, carried, backlog }], closed, gap, deferred } where gap is what is still unspent after the last period.
+ */
+export function deferExpense(rows) {
+  let backlog = 0, spentCum = 0, deferred = 0;
+  const out = rows.map(r => {
+    const demand = r.expense + backlog, room = Math.max(0, r.fundCum - spentCum), spent = Math.min(demand, room);
+    spentCum += spent; backlog = demand - spent; if (backlog > 1e-9) deferred += Math.max(0, backlog - (r.expense + 0 > 0 ? 0 : 0));
+    return { key: r.key, label: r.label, end: r.end, demand, spent, backlog, cumSpent: spentCum, fundCum: r.fundCum };
+  });
+  return { rows: out, closed: backlog < 0.005, gap: backlog, periodsDeferred: out.filter(o => o.backlog > 0.005).length };
 }
 
 /** Equal funding tranches from `startIso` every week / month until `total` is covered: [{ date, amount }]. */
@@ -222,6 +237,67 @@ export function fundingSchedule(ext, startIso, horizon = 400) {
     }
   }
   return out.sort((a, b) => a.day - b.day);
+}
+/** The textbook cash flow of the F73 mock: -10,000 then 2,500 / 3,000 / 3,500 / 4,000 / 2,000 at 8 % per year (NPV 1,967, IRR 15.10 %, MIRR 12.83 %, payback 3.25 years). */
+export const textbookComponents = () => [
+  { name: 'Investment', code: 'INV', rate: 8, capitalise: false, capRate: null, flows: [-10000, 0, 0, 0, 0, 0] },
+  { name: 'Receipts', code: 'REC', rate: 8, capitalise: true, capRate: 10, flows: [0, 2500, 3000, 3500, 4000, 2000] },
+];
+/** The hand calculation of an analysis with one discount rate, as text: NPV = -10,000 + 2,500 / 1.08 + 3,000 / 1.08^2 ... */
+export function handCalculation(analysis) {
+  const o = analysis.options, rates = new Set((o.components || []).map(c => c.rate));
+  if (rates.size !== 1 || o.method !== 'complex') return null;
+  const r = [...rates][0], f = (1 + r / 100), fmt = (v) => (Math.round(v * 100) / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 });
+  let first = true;
+  const parts = analysis.net.map((v, i) => { const tt = timeOf(i, o.at); if (v === 0) return null; const den = tt === 0 ? '' : tt === 1 ? ' / ' + f : ' / ' + f + '^' + tt; const sign = first ? (v < 0 ? '-' : '') : (v < 0 ? '- ' : '+ '); first = false; return sign + fmt(Math.abs(v)) + den; }).filter(Boolean);
+  const hand = analysis.net.reduce((s, v, i) => s + v / Math.pow(f, timeOf(i, o.at)), 0);
+  return { text: 'NPV = ' + parts.join(' '), value: hand, matches: Math.abs(hand - analysis.npv) < 0.005 };
+}
+
+// ---------------------------------------------------------------- the F64 data kept on the project (project.ext.F64)
+export const emptyFunding = () => ({ v: 1, tranches: [], limit: { amount: 0, period: 'month' }, constrained: false, applied: [], rate: 10, currencies: [], base: '', reporting: '', reportDate: '', seq: 0 });
+export function normalizeFunding(raw) {
+  if (!raw || typeof raw !== 'object') return emptyFunding();
+  const m = { ...emptyFunding(), ...raw };
+  m.tranches = (raw.tranches || []).map(x => ({ name: '', act: null, ...x })); m.currencies = (raw.currencies || []).map(c => ({ symbol: '', name: '', usedFor: '', rates: [], ...c }));
+  m.limit = { amount: 0, period: 'month', ...(raw.limit || {}) }; m.applied = raw.applied || [];
+  return m;
+}
+const nid = (m, p) => { let n = (m.seq || 0) + 1; const used = new Set([...m.tranches, ...m.currencies].map(x => x.id)); while (used.has(p + n)) n++; return { id: p + n, seq: n }; };
+export function addTranche(m, t) {
+  if (!validIso(t.date)) return { ok: false, error: 'a funding activity needs a valid NET date (YYYY-MM-DD)' };
+  if (!isFinite(+t.amount) || !(+t.amount > 0)) return { ok: false, error: 'the funding amount must be above zero (it is entered as money in; the cost is its negative)' };
+  const { id, seq } = nid(m, 'F');
+  return { ok: true, id, model: { ...m, seq, tranches: [...m.tranches, { name: 'Funding tranche ' + (m.tranches.length + 1), act: null, ...t, id, amount: +t.amount }] } };
+}
+export function updateTranche(m, id, patch) {
+  if ('date' in patch && !validIso(patch.date)) return { ok: false, error: 'a funding activity needs a valid NET date (YYYY-MM-DD)' };
+  if ('amount' in patch && !(+patch.amount > 0)) return { ok: false, error: 'the funding amount must be above zero' };
+  return { ok: true, model: { ...m, tranches: m.tranches.map(x => (x.id === id ? { ...x, ...patch, ...('amount' in patch ? { amount: +patch.amount } : {}) } : x)) } };
+}
+export const removeTranche = (m, id) => ({ ...m, tranches: m.tranches.filter(x => x.id !== id) });
+export function addCurrency(m, c) {
+  const err = validateCurrency({ rates: [], ...c }); if (err) return { ok: false, error: err };
+  const code = c.code.toUpperCase();
+  if (m.currencies.some(x => x.code === code) || code === (m.base || '').toUpperCase()) return { ok: false, error: 'currency ' + code + ' already exists' };
+  const { id, seq } = nid(m, 'U');
+  return { ok: true, id, model: { ...m, seq, currencies: [...m.currencies, { symbol: '', name: '', usedFor: '', rates: [], ...c, id, code }] } };
+}
+export function updateCurrency(m, id, patch) {
+  const cur = m.currencies.find(x => x.id === id); if (!cur) return { ok: false, error: 'no currency ' + id };
+  const next = { ...cur, ...patch }; if ('code' in patch) next.code = String(patch.code).toUpperCase();
+  const err = validateCurrency(next); if (err) return { ok: false, error: err };
+  if (m.currencies.some(x => x.id !== id && x.code === next.code)) return { ok: false, error: 'currency ' + next.code + ' already exists' };
+  return { ok: true, model: { ...m, currencies: m.currencies.map(x => (x.id === id ? next : x)) } };
+}
+export const removeCurrency = (m, id) => ({ ...m, currencies: m.currencies.filter(x => x.id !== id) });
+const CODE_OF = { '£': 'GBP', '$': 'USD', '€': 'EUR', 'R$': 'BRL', '¥': 'JPY', 'Rp': 'IDR', 'k': 'BASE' };
+/** ISO-like code of the project currency (the symbol the project carries); BASE when unknown. */
+export const baseCodeOf = (m, projectCurrency) => (m && m.base) || CODE_OF[projectCurrency] || (/^[A-Z]{3}$/.test(projectCurrency || '') ? projectCurrency : 'BASE');
+export function casaFelizCurrencies() {
+  return { base: 'BRL', reporting: 'BRL', reportDate: '2009-06-22', currencies: [
+    { id: 'U1', code: 'EUR', symbol: '€', name: 'Euro', usedFor: 'EUR funding · multiplier -3.234', rates: [{ date: '2009-05-11', rate: 2.812 }, { date: '2009-06-22', rate: 2.7364 }] },
+    { id: 'U2', code: 'GBP', symbol: '£', name: 'Pound sterling', usedFor: 'Riverside Depot · LD rates', rates: [{ date: '2024-07-15', rate: 4.0 }] }] };
 }
 export const round2 = r2;
 export { isoToDay };
