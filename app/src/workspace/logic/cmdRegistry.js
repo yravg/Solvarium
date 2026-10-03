@@ -88,6 +88,12 @@ export const BOUND = {
   PROJSETSCHEDCOST: ['stub', 'cost options kept'], PROJSETSCHEDCOSTCENT: ['stub', 'cost options kept'], PROJSETSCHEDMAT: ['stub', 'material options kept'],
   PROJSETSCHEDMATCENT: ['stub', 'material options kept'], PROJSETSCHEDMATSET: ['stub', 'material options kept'],
   SETCURRPROJ: ['implemented', 'selects an open project of the session by code'],
+  CREATEPORTFOLIONEW: ['implemented', 'starts an empty portfolio in the session'],
+  PROJADDPROJ: ['implemented', 'reads <code>.<ver>.sprj.json from the storage folder; a file that cannot be read stays as a failed row (warning), the portfolio never changes the project'],
+  PROJPORTFOLIOCONSOLIDATE: ['implemented', 'reports span and cost of the members read and writes the portfolio file; the members are not changed'],
+  PROJPORTFOLIOCONSOLIDATENEW: ['implemented', 'same, as the next portfolio version'],
+  PROJPORTFOLIODISTRIBUTECURR: ['unsupported', 'distributing writes into the member projects; a portfolio here only reads its members (F75)'],
+  PROJPORTFOLIODISTRIBUTENEW: ['unsupported', 'distributing writes into the member projects; a portfolio here only reads its members (F75)'],
 };
 
 // SchedMate extension commands: gaps Spider has no script command for (SP-15-09) and the edits an Agent proposal makes (SP-15-15). Same grammar, prefix SM_.
@@ -98,6 +104,7 @@ export const EXTENSIONS = [
   ['SM_DELAY', 'code, days', 'delay an activity: add working days to the lag of its incoming links (no incoming link: add the lag to a start-no-earlier-than)', 'implemented'],
   ['SM_SETLAG', 'pred, succ, days', 'set the lag of the link pred to succ in working days', 'implemented'],
   ['SM_SETDEMAND', 'code, resource, units', 'set the units of a resource on an activity', 'implemented'],
+  ['SM_NOTIFY', 'subject, body', 'send a notification to the users of the organisation (F74 previews it, lists who has no e-mail and logs it; no mail is sent without the mail contract)', 'unsupported'],
 ];
 
 const ROLE_OF = { read: 'viewer', write: 'planner', admin: 'admin' };
