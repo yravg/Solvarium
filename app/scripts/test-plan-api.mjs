@@ -3,7 +3,7 @@
 // refusals, weekly archive allowance, read-only state and audit log come from the server. The server is closed
 // before exit. Usage: npm run test:plan-api
 import { createServer } from 'node:http';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { setPlan, auditLog } from '../../server/plans.mjs';
@@ -17,7 +17,7 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 const memory = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openTestDb();
 const srv = createServer(createApp({ db, mailer }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -85,10 +85,10 @@ try {
   ok(store.audit().some(a => a.user === 'ana@example.com' && a.result === 'refuse'), 'the store reads the server audit log, with the user');
 
   console.log('read-only after a downgrade');
-  setPlan(db, { accountId: Number(org), user: 'ops', tier: 'pro' });
+  await setPlan(db, { accountId: Number(org), user: 'ops', tier: 'pro' });
   await planApi.refresh();
   const extra = await imp(store, 'CCC');
-  setPlan(db, { accountId: Number(org), user: 'ops', tier: 'free' });
+  await setPlan(db, { accountId: Number(org), user: 'ops', tier: 'free' });
   await planApi.refresh();
   s = store.planStatus();
   ok(s.readOnlyIds.includes(extra.id) && s.used === 3 && s.limit === 2, 'back on free, the project beyond the limit is read-only in the store (' + s.readOnlyIds.join(',') + ')');
@@ -137,12 +137,12 @@ try {
   r = await putIndex([row(1, { plan_id: sid(a1), archived_at: 'now', name: 'renamed' }), row(2, { plan_id: sid(a2) })]);
   ok(r.status === 402 && r.body.code === 'entitlement_project_archived', 'changing an archived project in the index is refused');
   await plan('unarchive', { projectId: sid(a1) });
-  setPlan(db, { accountId: Number(orgC), user: 'ops', tier: 'pro' });
+  await setPlan(db, { accountId: Number(orgC), user: 'ops', tier: 'pro' });
   const a3b = await plan('import', { identity: { short: 'CCC', db: 'p6' }, name: 'CCC' });
   ok(a3b.status === 200, 'on Pro a third project imports');
   r = await putIndex([row(1, { plan_id: sid(a1) }), row(2, { plan_id: sid(a2) }), row(3, { plan_id: sid(a3b) })]);
   ok(r.status === 200, 'and is written');
-  setPlan(db, { accountId: Number(orgC), user: 'ops', tier: 'free' });
+  await setPlan(db, { accountId: Number(orgC), user: 'ops', tier: 'free' });
   r = await call('PUT', `/api/orgs/${orgC}/records/version/30`, { data: '{"edit":1}' }, cy);
   ok(r.status === 402 && r.body.code === 'entitlement_project_read_only', 'after the downgrade a write to the read-only project is refused: ' + r.body.code);
   r = await call('PUT', `/api/orgs/${orgC}/records/scenario/30`, { data: '{}' }, cy);
@@ -151,7 +151,7 @@ try {
   ok(r.status === 402 && r.body.code === 'entitlement_project_read_only', 'and a change to its index entry');
   r = await call('PUT', `/api/orgs/${orgC}/records/version/10`, { data: '{"edit":1}' }, cy);
   ok(r.status === 200, 'the projects inside the limit stay writable');
-  const refusals = auditLog(db, Number(orgC)).filter(a => a.action === 'write');
+  const refusals = (await auditLog(db, Number(orgC))).filter(a => a.action === 'write');
   ok(refusals.length >= 6 && refusals.every(a => a.result === 'refuse' && a.planTier && a.code && a.user === 'cy@example.com'), 'every refused write is in the plan audit: who, project, refused, plan tier, code (' + refusals.length + ' rows)');
 
   console.log('the Projects store with and without the plan service');
@@ -200,6 +200,7 @@ try {
   ok((await local.projects()).length === 5 && !local.planStatus().enforced, 'a store with no plan service (local and single-file build) imports five projects with no refusal');
 } finally {
   srv.close();
+  await db.close();
 }
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);
