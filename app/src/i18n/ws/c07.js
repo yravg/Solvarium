@@ -530,6 +530,11 @@ const S = {
   'f65_yes': ['yes', 'ya'],
   'f65_no': ['no', 'tidak'],
   'f65_matrix_n': ['Owner is an administrator, editor a planner. A viewer sees Upload and Delete disabled: they need owner or editor. The page itself opens for everyone with the link.', 'Pemilik adalah administrator, penyunting adalah perencana. Pembaca melihat Unggah dan Hapus nonaktif: perlu pemilik atau penyunting. Halaman terbuka untuk siapa pun yang punya tautan.'],
+  'f70_insert': ['Insert into script', 'Sisipkan ke skrip'],
+  'f70_insert_n': ['Opens the script editor with this command as a new script: fill in the parameters, then run or step it.', 'Membuka editor skrip dengan perintah ini sebagai skrip baru: isi parameternya, lalu jalankan atau langkah demi langkah.'],
+  'f70_book_update': ['Update ref book version', 'Perbarui versi buku acuan'],
+  'f70_book_update_l': ['Reference book {c} version {v}', 'Buku acuan {c} versi {v}'],
+  'f70_book_updated': ['Book {c}: version {from} -> {to} stored in the project; {a} rules added, {ch} changed, {r} removed. Nothing is applied until you apply it.', 'Buku {c}: versi {from} -> {to} disimpan di proyek; {a} aturan ditambah, {ch} diubah, {r} dihapus. Belum ada yang diterapkan sampai Anda menerapkannya.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en['ws.c7.' + k] = e; id['ws.c7.' + k] = i; }
