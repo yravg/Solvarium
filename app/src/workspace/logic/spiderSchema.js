@@ -1,6 +1,6 @@
 // Spider relational table set (Appendix C of the Spider PRD): the 77 tables of one real export with their column counts and first columns.
 // Pure data. `status` tells what SchedMate does with a table: 'mapped' = read into the scheduling model (and the Spider source), 'parked' = kept
-// as raw rows and written back unchanged. JSON keys are the names the Spider JSON export uses for the same table (io/spider.js reads them).
+// as raw rows and written back unchanged, 'ignored' = display / print tables with no schedule meaning (also carried raw). JSON keys are the names the Spider JSON export uses for the same table (io/spider.js reads them).
 // Tables that only appear with certain features (except, calen_except, fact*, trenddif*, signal*, matset*, projport, pbs ...) are accepted
 // and parked even though they are not in this list.
 export const SPIDER_TABLES = [
@@ -97,4 +97,7 @@ export const MINIMAL_SET = ['proj', 'oper', 'link', 'calen', 'week', 'day', 'res
 // feature-dependent tables the importer reads although Appendix C does not list them (column count unknown)
 const EXTRA = [{ table: 'except', columns: null, first: ['Code', 'Start', 'Fin', 'WeekCode', 'f_ExPeriod', 'f_ExPeriodUnit'] }, { table: 'calen_except', columns: null, first: ['Except', 'Calen'] }];
 export const tableInfo = (name) => SPIDER_TABLES.find(t => t.table === name) || EXTRA.find(t => t.table === name) || null;
-export const tableStatus = (name) => (MAPPED.has(name) ? 'mapped' : 'parked');
+// display / print / report-layout tables: no schedule meaning, never interpreted. Like parked tables they are carried raw and written back unchanged
+// (the round trip stays at 0 differing cells); the report names them separately so the planner sees nothing in them can change a date.
+export const IGNORED = new Set(['config', 'printpat', 'report', 'report_field', 'report_par', 'standfield']);
+export const tableStatus = (name) => (MAPPED.has(name) ? 'mapped' : IGNORED.has(name) ? 'ignored' : 'parked');

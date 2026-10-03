@@ -153,10 +153,10 @@ export function tableReport(tables, ignored = []) {
   const rows = Object.entries(tables).map(([name, t]) => {
     const info = tableInfo(name);
     return { table: name, rows: t.rows.length, columns: t.fields.length, schemaColumns: info ? info.columns : null, status: tableStatus(name), known: !!info,
-      note: !info ? 'not in Appendix C: kept as raw rows' : info.columns && t.fields.length !== info.columns ? 'file has ' + t.fields.length + ' columns, Appendix C lists ' + info.columns : '' };
+      note: !info ? 'not in Appendix C: kept as raw rows' : tableStatus(name) === 'ignored' ? 'display / print table: no schedule meaning, kept raw' : info.columns && t.fields.length !== info.columns ? 'file has ' + t.fields.length + ' columns, Appendix C lists ' + info.columns : '' };
   }).sort((a, b) => a.table.localeCompare(b.table));
   const missing = SPIDER_TABLES.filter(t => !tables[t.table]).map(t => t.table);
-  return { rows, ignored, missingTables: missing, refs, counts: { tables: rows.length, mapped: rows.filter(r => r.status === 'mapped').length, parked: rows.filter(r => r.status === 'parked').length, ignored: ignored.length } };
+  return { rows, ignored, missingTables: missing, refs, counts: { tables: rows.length, mapped: rows.filter(r => r.status === 'mapped').length, parked: rows.filter(r => r.status === 'parked').length, ignored: rows.filter(r => r.status === 'ignored').length, skippedFiles: ignored.length } };
 }
 
 /**

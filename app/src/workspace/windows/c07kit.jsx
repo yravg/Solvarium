@@ -60,14 +60,20 @@ export function Findings({ list, title, kind, testid }) {
 /** FileList -> [{ name, bytes: Uint8Array }] */
 export async function readFiles(list) { return Promise.all([...list].map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))); }
 /** a drop zone + file picker: onFiles([{ name, bytes }]) */
-export function DropZone({ onFiles, label, accept, multiple = true, testid }) {
-  const [over, setOver] = React.useState(false), ref = React.useRef(null);
+export function DropZone({ onFiles, label, accept, multiple = true, testid, folderLabel }) {
+  const [over, setOver] = React.useState(false), ref = React.useRef(null), dirRef = React.useRef(null);
+  const exts = accept ? accept.split(',').map(x => x.trim().toLowerCase()) : null;
+  const folderFiles = (list) => [...list].filter(f => !exts || exts.some(x => f.name.toLowerCase().endsWith(x)));
   return (
     <div className={'c7-drop' + (over ? ' over' : '')} data-testid={testid}
       onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={async e => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) onFiles(await readFiles(e.dataTransfer.files)); }}>
       <div>{label}</div>
       <div style={{ marginTop: 8 }}><Btn onClick={() => ref.current && ref.current.click()} testid={testid && testid + '-pick'}>{'…'}</Btn>
-        <input ref={ref} type="file" multiple={multiple} accept={accept} style={{ display: 'none' }} data-testid={testid ? testid + '-input' : undefined} onChange={async e => { if (e.target.files.length) onFiles(await readFiles(e.target.files)); e.target.value = ''; }} /></div>
+        <input ref={ref} type="file" multiple={multiple} accept={accept} style={{ display: 'none' }} data-testid={testid ? testid + '-input' : undefined} onChange={async e => { if (e.target.files.length) onFiles(await readFiles(e.target.files)); e.target.value = ''; }} />
+        {folderLabel ? <>
+          <Btn onClick={() => dirRef.current && dirRef.current.click()} data-testid={testid && testid + '-folder'}>{folderLabel}</Btn>
+          <input ref={dirRef} type="file" webkitdirectory="" directory="" multiple style={{ display: 'none' }} data-testid={testid ? testid + '-folder-input' : undefined} onChange={async e => { const fs = folderFiles(e.target.files); if (fs.length) onFiles(await readFiles(fs)); e.target.value = ''; }} />
+        </> : null}</div>
     </div>
   );
 }
