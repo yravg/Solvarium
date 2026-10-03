@@ -213,7 +213,7 @@ export default function F60Window({ api }) {
         {tab === 'results' ? (<>
           <Sec title={t('ws.scn.res_title')} testid="f60-results">
             <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th className="n">{t('ws.scn.finish_wd')}</th><th>{t('ws.scn.finish_date')}</th><th className="n">{t('ws.scn.cost')}</th><th className="n">{t('ws.scn.acts')}</th></tr></thead>
-              <tbody>{['opt', 'exp', 'pes'].map(w => <tr key={w} data-testid={'f60-res-' + w}><td><b>{t('ws.scn.w_' + w)}</b></td><td className="n" data-testid={'f60-wd-' + w}>{three[w].ok ? three[w].wd : '—'}<span className="c4-muted" data-testid={'f60-dwd-' + w}>{dwd(w)}</span></td><td className="c4-mono">{fmtD(three[w])}</td><td className="n">{three[w].ok ? money(project.currency, three[w].cost) : '—'}</td><td className="n">{three[w].n}</td></tr>)}</tbody></table>
+              <tbody>{['opt', 'exp', 'pes'].map(w => <tr key={w} data-testid={'f60-res-' + w}><td><b>{t('ws.scn.w_' + w)}</b></td><td className="n"><span data-testid={'f60-wd-' + w}>{three[w].ok ? three[w].wd : '—'}</span><span className="c4-muted" data-testid={'f60-dwd-' + w}>{dwd(w)}</span></td><td className="c4-mono">{fmtD(three[w])}</td><td className="n">{three[w].ok ? money(project.currency, three[w].cost) : '—'}</td><td className="n">{three[w].n}</td></tr>)}</tbody></table>
           </Sec>
           {gs ? (
             <Sec title={t('ws.scn.goal_sum')} testid="f60-goalsum">
