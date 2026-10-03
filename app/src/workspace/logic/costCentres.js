@@ -97,15 +97,15 @@ export function centreValues(calc, cmodel) {
   const done = new Set(), by = new Map(cs.map(c => [c.id, c]));
   const resolve = (c) => {
     if (done.has(c.id) || !c.derived) return;
-    let v = 0, q = 0, f = null;
+    let v = 0, q = 0;
     for (const p of c.derived) {
       const src = by.get(p.centre); if (!src) continue;
       if (src.derived) resolve(src);
       const s = out[p.centre]; if (!s) continue;
       v += (p.sign || 1) * s.value; q += (p.sign || 1) * s.qty;
-      if (s.formulaTotal != null) f = (f || 0) + (p.sign || 1) * s.formulaTotal;
     }
-    out[c.id] = { id: c.id, code: c.code, value: v, qty: q, formulaTotal: f, lines: 0, derived: true, comps: new Set() };
+    // a derived centre has no formula total: adding formula results of unlike centres would mix what the book keeps apart
+    out[c.id] = { id: c.id, code: c.code, value: v, qty: q, formulaTotal: null, lines: 0, derived: true, comps: new Set() };
     done.add(c.id);
   };
   for (const c of cs) resolve(c);
