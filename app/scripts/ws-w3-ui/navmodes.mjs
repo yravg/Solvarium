@@ -1,10 +1,10 @@
-// The header navigation default stays the flat tab row ('tabs'); the U06 breadcrumb and quick toggles, U09 focus mode and the palette work in both modes ('tabs' and 'groups').
+// The header navigation default is the grouped ribbon ('groups'); the flat tab row ('tabs') stays selectable; the U06 breadcrumb and quick toggles, U09 focus mode and the palette work in both modes ('tabs' and 'groups').
 export default async function navmodes(h) {
   const { pg, ok, app, T } = h;
   console.log('Navigation modes');
   await h.reset();
   const mode = () => pg.evaluate(async () => (await import('/src/workspace/logic/panels.js')).getPanels().get('header').nav);
-  ok(await mode() === 'tabs', 'a fresh profile has the flat tab row (nav "tabs")');
+  ok(await mode() === 'groups', 'a fresh profile has the grouped ribbon (nav "groups")');
   for (const m of ['tabs', 'groups']) {
     await pg.evaluate(async (v) => (await import('/src/workspace/logic/panels.js')).getPanels().patch('header', { nav: v }), m);
     await h.toGantt();
