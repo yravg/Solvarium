@@ -1,0 +1,62 @@
+// The ribbon (Option A): the commands of the active header group in labelled clusters. Pure data; Ribbon.jsx draws it and runs `act` through
+// barActions.runAct (or `onClick` when the item brings its own). Every screen of the group is a button in the first cluster, so no tab can be dropped.
+//   item = { key, label, icon, tip, hint?, act?, onClick?, testid?, on?, disabled?, reason?, special?: 'undo' | 'redo' | 'save' | 'dock' }
+import { GROUPS, GO_KEYS } from './headerNav.js';
+import { canOpen } from '../registry.js';
+import { CALC } from './menuBar.js';
+
+// 16x16 stroke paths (same look as the canvas icons)
+export const ICONS = {
+  cpm: 'M2 8h3l2-5 3 10 2-5h2', level: 'M2 4h6M2 8h10M2 12h8', peaks: 'M2 13l3-6 3 3 3-8 3 11', costs: 'M8 2v12M11 5H7a2 2 0 000 4h2a2 2 0 010 4H5',
+  opt: 'M3 13l4-4 2 2 4-7M10 4h3v3', reset: 'M3 8a5 5 0 105-5H5M5 1L3 3l2 2', gantt: 'M2 4h6M5 8h7M3 12h5', tl: 'M2 8h12M5 5v6M10 4v8', sim: 'M5 3l8 5-8 5z',
+  res: 'M8 3a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM3 14c0-3 2-4 5-4s5 1 5 4', proj: 'M2 4h5l1 2h6v7H2z', dash: 'M2 2h5v5H2zM9 2h5v3H9zM9 7h5v7H9zM2 9h5v5H2z',
+  data: 'M3 3h10v10H3zM3 7h10M7 3v10', drag: 'M3 12L12 3M8 3h4v4', valid: 'M3 8l3 3 7-7', cmp: 'M5 3v10M11 3v10M2 6h6M8 10h6', mc: 'M2 13c2 0 2-9 6-9s4 9 6 9',
+  ag: 'M3 4h10v7H8l-3 3v-3H3z', mod: 'M8 2v3M8 11v3M2 8h3M11 8h3M4 4l2 2M10 10l2 2M12 4l-2 2M6 10l-2 2', how: 'M8 14V8M8 5v-1M3 8a5 5 0 1010 0 5 5 0 10-10 0',
+  rep: 'M4 2h6l3 3v9H4zM6 8h5M6 11h5', lay: 'M2 3h12v10H2zM6 3v10', und: 'M5 3L2 6l3 3M2 6h7a4 4 0 010 8H6', rdo: 'M11 3l3 3-3 3M14 6H7a4 4 0 000 8h3',
+  save: 'M3 2h8l2 2v10H3zM5 2v4h5V2M5 14v-4h6v4', dock: 'M2 3h12v10H2zM9 3v10', all: 'M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z', fx: 'M3 3h10v10H3zM6 6h4M6 10h4',
+};
+const SCREEN_ICON = { projects: 'proj', dash: 'dash', data: 'data', gantt: 'gantt', sim: 'sim', timecost: 'costs', assurance: 'valid', forensics: 'cmp', drag: 'drag', valid: 'valid', risk: 'mc', agent: 'ag', models: 'mod', how: 'how', reports: 'rep' };
+
+// which extra commands each group carries: [cluster id, [item specs]]  (calc:x = calculation command, f:ID = feature window, gv:v = Gantt view, reset)
+const EXTRA = {
+  plan: [['project', ['f:F05']]],
+  schedule: [['calc', CALC.map(([c]) => 'calc:' + c)], ['optimize', ['reset']], ['gantt', ['gv:act', 'gv:tl']]],
+  resources: [['views', ['gv:res']], ['calc', ['calc:level', 'calc:peaks', 'calc:costs']]],
+  analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']]],
+  risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61']]],
+  assist: [],
+  report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46']], ['layouts', ['f:U02']]],
+};
+const FEATURE_ICON = { U01: 'all', F05: 'proj', F36: 'cmp', F62: 'cmp', F54: 'cmp', F43: 'mc', F66: 'mc', F60: 'mc', F63: 'mc', F61: 'mc', U02: 'lay' };
+
+export function ribbonModel(gid, ctx, tabs) {
+  const { t } = ctx, g = GROUPS.find(x => x.id === gid) || GROUPS[0];
+  const feature = (id) => {
+    const f = ctx.features.get(id), name = ctx.nameOf(id);
+    const base = { key: 'f:' + id, label: name, icon: FEATURE_ICON[id] || 'fx', tip: name, act: { do: 'open', id } };
+    if (!f) return { ...base, disabled: true, reason: t('ws.shell.not_available') };
+    const ok = canOpen(f, ctx.role);
+    return ok.ok ? base : { ...base, disabled: true, reason: ok.reason };
+  };
+  const item = (spec) => {
+    if (spec.startsWith('f:')) return feature(spec.slice(2));
+    if (spec.startsWith('calc:')) {
+      const c = spec.slice(5), hint = (CALC.find(x => x[0] === c) || [])[1], label = t('ws.bar.c_' + c);
+      return { key: spec, label, icon: c, tip: label + ' (' + hint + ')', hint, act: { do: 'calc', cmd: c }, testid: 'bar-tb-calc-' + c };
+    }
+    if (spec.startsWith('gv:')) {
+      const v = spec.slice(3), label = t('ws.bar.gantt_' + (v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'act'));
+      return { key: spec, label, icon: v === 'tl' ? 'tl' : v === 'res' ? 'res' : 'gantt', tip: label, act: { do: 'gantt-view', view: v }, testid: 'rb-gv-' + v };
+    }
+    return { key: 'reset', label: t('ws.rb.back_cpm'), icon: 'reset', tip: t('ws.rb.back_cpm_tip'), act: { do: 'reset' }, testid: 'rb-reset' };
+  };
+  const screens = g.tabs.filter(k => tabs[k]).map(k => ({
+    key: 'tab:' + k, label: tabs[k].label, icon: SCREEN_ICON[k] || 'fx', tip: tabs[k].label + ' · ' + t('ws.hdr.h_' + k) + (GO_KEYS[k] ? ' (G ' + GO_KEYS[k] + ')' : ''),
+    onClick: tabs[k].onClick, testid: k === 'projects' ? 'hdr-home' : 'hdr-item-' + k, on: ctx.tab === k,
+  }));
+  const clusters = [{ id: 'screens', label: t('ws.rb.c_screens'), items: screens }];
+  for (const [id, specs] of EXTRA[gid] || []) clusters.push({ id, label: t('ws.rb.c_' + id), items: specs.map(item) });
+  // the same on every group: Undo / Redo / Save / Dock (the toolbar of the old menu-bar row)
+  clusters.push({ id: 'edit', label: t('ws.rb.c_edit'), items: [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }] });
+  return clusters;
+}

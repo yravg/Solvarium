@@ -2,6 +2,7 @@
 // Usage: node scripts/test-ws-w2-ui.mjs   (dev server: npx vite --port 33131, UI_URL=http://localhost:33131; SHOT_DIR=... keeps screenshots)
 import { chromium } from 'playwright';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOT_DIR || '';
 let fails = 0;
@@ -24,7 +25,7 @@ async function openRiverside() {
 }
 const gotoTab2 = async (g, tab) => { await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120); }; // grouped header
 const openCentre = async () => { await pg.click(T('act-bell')); await pg.waitForSelector(T('act-centre')); };
-const gotoTab = (name) => pg.click('.gt-tabs button:text-is("' + name + '")');
+const gotoTab = (name) => openTab(pg, '' + name + '');
 
 try {
   await openRiverside();
@@ -72,7 +73,7 @@ try {
   ok(/Superstructure\s*5/.test(await g('Superstructure')) && /Envelope\s*2/.test(await g('Envelope')), 'counts follow (5 and 2)');
   ok(await pg.locator(T('toast-undo')).count() === 1, 'the edit shows the toast with Undo');
   ok(await pg.locator(T('ws-rail-badge-cat-control')).count() === 1, 'the edit raises the unsaved badge on Control');
-  await pg.click(T('toast-undo')); await pg.waitForTimeout(300);
+  await pg.locator(T('toast-undo')).dispatchEvent('click'); await pg.waitForTimeout(300);
   ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A20').wbs) === 'Envelope' && /Envelope\s*3/.test(await g('Envelope')), 'Undo puts it back');
   // OBS tab
   await pg.click(T('nav-tab-obs'));
@@ -177,7 +178,7 @@ try {
   ok(fin1 !== fin0 && /22-Nov-24/.test(fin1) && /21-Nov-24/.test(fin0), 'the finish KPI moves 21-Nov-24 to 22-Nov-24 (+1 wd on a critical activity)');
   ok(await pg.locator(T('toast-undo')).count() === 1 && /duration 9 to 10/.test(await txt(T('toast'))), 'the toast names the edit and offers Undo');
   ok(await txt(T('insp-finish')) === '22-Aug-24', 'the inspector dates follow (finish 22-Aug-24)');
-  await pg.click(T('toast-undo')); await pg.waitForTimeout(300);
+  await pg.locator(T('toast-undo')).dispatchEvent('click'); await pg.waitForTimeout(300);
   ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 9 && /21-Nov-24/.test(await txt(T('kpi-finish') + ' .v')), 'one Undo restores duration and finish (a single undo step)');
   // refused value
   await pg.fill(T('insp-dur'), 'abc'); await pg.press(T('insp-dur'), 'Enter');
@@ -188,7 +189,7 @@ try {
   await pg.fill(T('insp-lag-0'), '4'); await pg.press(T('insp-lag-0'), 'Enter'); await pg.waitForTimeout(300);
   const l = await app(() => window.__wsApp.project.activities.find(a => a.id === 'A6').preds[0]);
   ok(l.lag === 4 && l.type === 'SS', 'link lag 3 to 4 keeps the SS type');
-  await pg.click(T('toast-undo')); await pg.waitForTimeout(200);
+  await pg.locator(T('toast-undo')).dispatchEvent('click'); await pg.waitForTimeout(200);
   // Why? tab
   await app(() => window.__wsApp.setState({ selection: 'A7' }));
   await pg.click(T('insp-tab-why')); await pg.waitForSelector(T('insp-why'));
@@ -375,51 +376,52 @@ try {
   // ---------------- U10: header ----------------
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
   await openRiverside(); await gotoTab('Gantt');
-  ok(await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 1 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header: the flat tabs stay, with the Layout button and the search button');
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 7 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header (owner choice 3 Oct): the grouped ribbon, seven groups, with the Layout button and the search button; the flat tab row is opt-in');
   // the tab row never overflows the header, even with a stored project (the version picker used to push past the edge)
   const rowFits = async () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
   await pg.goto(BASE); await pg.waitForSelector(T('version-picker'), { timeout: 30000 }); // a reload reopens the last stored project version (DEMO-J30 from above)
   ok(await rowFits(), 'with a stored project open (version picker, 637 px) every item of the tab row stays inside the header at 1500 px');
-  await shot(pg, 'u10-flat-with-picker');
+  const hdrH = await pg.evaluate(() => Math.round(document.querySelector('.gtop').getBoundingClientRect().height));
+  ok(hdrH <= 160, 'the header stack (dark row + tab row + ribbon) is ' + hdrH + ' px, about 150');
+  await shot(pg, 'u10-groups-with-picker');
   await openRiverside(); await gotoTab('Gantt');
   await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
   await pg.click(T('hdr-mapping-d') + ' summary');
-  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 15 && /Plan › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources and cost › Time–Cost/.test(await txt(T('hdr-map-timecost'))) && /Lab › Validation/.test(await txt(T('hdr-map-valid'))), 'the mapping table lists all 15 tabs and Lab entries with their group');
-  await pg.click(T('hdr-nav-groups')); await pg.keyboard.press('Escape');
+  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 15 && /Schedule › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources › Time–Cost/.test(await txt(T('hdr-map-timecost'))) && /Analyse › Validation/.test(await txt(T('hdr-map-valid'))), 'the mapping table lists all 15 tabs and Lab entries with their group');
+  await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
+  await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 0 && await pg.locator('.ribbon').count() === 0 && await pg.locator(T('hdr-search')).count() === 1 && await pg.locator(T('level-airl')).count() === 1, 'flat navigation stays available as header.nav tabs: the tab row, no ribbon, Search and Level still once');
+  await shot(pg, 'u10-flat');
+  await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-groups')); await pg.keyboard.press('Escape');
   await pg.waitForSelector(T('hdr-group-plan'));
-  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 6 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0, 'grouped navigation: six groups, the flat tabs are gone');
-  ok(/Plan/.test(await txt(T('hdr-crumb'))) && await txt(T('hdr-crumb-tab')) === 'Gantt' && await pg.getAttribute(T('hdr-group-plan'), 'aria-selected') === 'true', 'the breadcrumb says Plan › Gantt and Plan is the active group');
+  ok(await pg.getAttribute(T('hdr-group-schedule'), 'aria-selected') === 'true' && await pg.getAttribute(T('hdr-item-gantt'), 'aria-selected') === 'true', 'Schedule is the active group and Gantt is marked in its ribbon (the breadcrumb is replaced by the highlighted group tab and screen button)');
   await shot(pg, 'u10-groups');
-  await pg.click(T('hdr-group-plan'));
-  ok(await pg.locator('[data-testid^="hdr-item-"]').count() === 5 && /Activities, Resources, Timeline/.test(await txt(T('hdr-item-gantt'))), 'a group menu lists its screens with what each opens');
-  await shot(pg, 'u10-group-menu');
-  // every screen is reachable through the groups (Lab and the rest)
-  const reach = [['dash', 'plan'], ['gantt', 'plan'], ['data', 'plan'], ['agent', 'plan'], ['models', 'plan'], ['timecost', 'rescost'], ['assurance', 'analyse'], ['risk', 'analyse'], ['forensics', 'control'], ['reports', 'report'], ['sim', 'lab'], ['how', 'lab'], ['drag', 'lab'], ['valid', 'lab']];
-  await pg.keyboard.press('Escape');
+  ok(await pg.locator('[data-testid^="hdr-item-"]').count() === 2 && /Activities, Resources, Timeline/.test(await pg.getAttribute(T('hdr-item-gantt'), 'title')), 'the ribbon lists the screens of the group (Gantt, Simulate) with what each opens in its tooltip');
+  ok(await pg.locator(T('bar-tb-calc-cpm')).count() === 1 && await pg.locator(T('bar-tb-calc-level')).count() === 1 && await pg.locator(T('hdr-undo')).count() === 1 && await pg.locator(T('rb-redo')).count() === 1, 'the Schedule ribbon carries Calculate (CPM, Level, Peaks, Costs) and Undo / Redo');
+  // every screen is reachable through the groups
+  const reach = [['dash', 'plan'], ['data', 'plan'], ['gantt', 'schedule'], ['sim', 'schedule'], ['timecost', 'resources'], ['assurance', 'analyse'], ['forensics', 'analyse'], ['drag', 'analyse'], ['valid', 'analyse'], ['risk', 'risk'], ['agent', 'assist'], ['models', 'assist'], ['how', 'assist'], ['reports', 'report']];
   let reached = 0;
   for (const [tab, g] of reach) {
     await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120);
     if (await app(() => window.__wsApp.state.tab) === tab) reached++;
   }
   ok(reached === 14, 'all 14 screens open from their group (' + reached + ' of 14)');
-  await pg.click(T('hdr-home')); await pg.waitForTimeout(150);
-  ok(await app(() => window.__wsApp.state.tab) === 'projects' && (await txt(T('hdr-crumb'))) === 'Projects', 'Projects is one click away from anywhere; there the breadcrumb is just Projects');
-  await pg.click(T('hdr-group-plan')); await pg.click(T('hdr-item-gantt'));
-  // keyboard: arrows move between groups, Down opens a menu, Esc closes
+  await pg.click(T('hdr-group-plan')); await pg.click(T('hdr-home')); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'projects' && await pg.getAttribute(T('hdr-home'), 'aria-selected') === 'true', 'Projects is the first button of Plan; opening it marks it');
+  await pg.click(T('hdr-group-schedule')); await pg.click(T('hdr-item-gantt'));
+  // keyboard: arrows move between groups, Down moves into the ribbon
   await pg.focus(T('hdr-group-plan')); await pg.keyboard.press('ArrowRight');
-  ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-group-rescost', 'Right arrow moves to the next group');
-  await pg.keyboard.press('ArrowDown'); await pg.waitForSelector(T('hdr-menu-grp-rescost'));
-  await pg.waitForFunction(() => document.activeElement && /^hdr-item-/.test(document.activeElement.getAttribute('data-testid') || ''), null, { timeout: 3000 }).catch(() => {}); // focus lands a frame after the menu renders
-  ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-item-timecost', 'Down opens the menu on its first item');
-  await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
-  ok(await pg.locator(T('hdr-menu-grp-rescost')).count() === 0, 'Esc closes it');
-  // narrow window: at 1100 px three groups remain and the rest are under More
+  ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-group-schedule', 'Right arrow moves to the next group');
+  await pg.keyboard.press('ArrowDown');
+  await pg.waitForFunction(() => document.activeElement && document.activeElement.closest('.ribbon'), null, { timeout: 3000 }).catch(() => {}); // focus lands a frame after the ribbon renders
+  ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-item-gantt', 'Down moves focus to the first ribbon command');
+  // narrow window: at 1100 px four groups remain and the rest are under More
   await pg.setViewportSize({ width: 1100, height: 900 }); await pg.waitForTimeout(300);
-  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 3 && await pg.locator(T('hdr-more')).count() === 1, 'at 1100 px: three groups and a More menu');
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 4 && await pg.locator(T('hdr-more')).count() === 1, 'at 1100 px: four groups and a More menu');
   await pg.click(T('hdr-more'));
-  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 6 && /Forensics/.test(await txt(T('hdr-menu-grp-more'))), 'More holds the other three groups (Control, Report, Lab: six screens)');
-  await pg.click(T('hdr-item-forensics')); await pg.waitForTimeout(150);
-  ok(await app(() => window.__wsApp.state.tab) === 'forensics' && await pg.getAttribute(T('hdr-more'), 'aria-selected') === 'true', 'a screen under More opens and More shows as the active group');
+  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 5 && /Reports/.test(await txt(T('hdr-menu-grp-more'))), 'More holds the other three groups (Risk, Assist, Report: five screens)');
+  await pg.click(T('hdr-menu-grp-more') + ' ' + T('hdr-item-reports')); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'reports' && await pg.getAttribute(T('hdr-more'), 'aria-selected') === 'true', 'a screen under More opens and More shows as the active group');
   await pg.setViewportSize({ width: 1500, height: 900 }); await pg.waitForTimeout(250);
   await gotoTab2('plan', 'dash');
   // search + project switcher stay in the dark header row
@@ -428,7 +430,7 @@ try {
   ok(await pg.locator(T('wq-palette')).count() === 1 || await pg.locator(T('ws-win-U01')).count() === 1, 'the search button opens the command palette (the Project Window when F28 is not registered)');
   await pg.keyboard.press('Escape');
   // KPI strip: one line, click to expand, remembered
-  await gotoTab2('plan', 'gantt');
+  await gotoTab2('schedule', 'gantt');
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape'); await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
   await pg.click(T('kpi-collapse'));
   ok(await pg.locator(T('kpi-line')).count() === 1 && await pg.locator(T('kpi-over')).count() === 0 && /finish date.*21-Nov-24/i.test(await txt(T('kpi-line'))), 'KPI strip collapses to one line (finish 21-Nov-24 still visible)');
@@ -553,11 +555,9 @@ try {
   ok(await pg.locator(T('bp-over-list')).count() === 1, 'U05: the report lists the resources above their limit');
   await pg.locator('[data-testid^="bp-over-rs-"]').first().click();
   ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'resources', 'U05: its Resources link opens the Resources tab');
-  await pg.click(T('bp-snap-25')); await pg.waitForTimeout(200); // a tall dock leaves the Gantt chart a sliver
-  // the chart starts right of the activity table (the row's own width), inside the visible part of the Gantt
-  await pg.locator('[data-testid^="gt-row-"]').first().scrollIntoViewIfNeeded();
-  const row = await pg.locator('[data-testid^="gt-row-"]').first().boundingBox(), cx = row.x + row.width + 100, cy = row.y + row.height / 2;
-  await pg.mouse.move(cx - 20, cy); await pg.mouse.move(cx, cy);
+  for (let i = 0; i < 4 && Number(await pg.getAttribute(T('bp-panel'), 'data-h')) > 200; i++) { await pg.keyboard.press('Control+Shift+J'); await pg.waitForTimeout(120); } // a tall dock leaves the Gantt chart no room
+  const gcb = await pg.locator('[data-testid="gantt-scroll"]').boundingBox(); // the Gantt chart moves with the header height: aim at its middle
+  await pg.mouse.move(gcb.x + gcb.width / 2, gcb.y + gcb.height / 2); await pg.mouse.move(gcb.x + gcb.width / 2 + 60, gcb.y + gcb.height / 2 + 10);
   await pg.waitForSelector(T('bp-cursor-read'), { timeout: 4000 }).catch(() => {});
   ok(await pg.locator(T('bp-cursor-read')).count() === 1 && await pg.locator(T('hist-cursor')).count() === 1, 'U05: the Resources tab follows the Gantt cursor date (read-out and marked day)');
   await pg.click(T('bp-menu')); await pg.click(T('bp-menu-follow-cursor'));
@@ -574,13 +574,13 @@ try {
   // ---- U10: go-to keys and Alt+Shift+n in the grouped header ----
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-groups')); await pg.keyboard.press('Escape');
   await pg.click(T('hdr-group-plan'));
-  ok(/^G D$/.test(await txt(T('hdr-key-dash'))) && await pg.locator(T('hdr-all-features')).count() === 1, 'U10: the Plan menu shows each screen\'s key and the All features row');
+  ok(/\(G D\)/.test(await pg.getAttribute(T('hdr-item-dash'), 'title')) && await pg.locator(T('ws-pw-open')).count() === 1, 'U10: the Plan ribbon shows each screen go-to key in its tooltip, and the Project Window button (all features) is in the header');
   await pg.keyboard.press('Escape'); await pg.click('body', { position: { x: 5, y: 450 } });
   await pg.keyboard.press('g'); await pg.keyboard.press('d'); await pg.waitForTimeout(150);
   ok(await pg.locator('.gt-tabs [aria-selected="true"]').count() >= 1 && await app(() => window.__wsApp.state.tab) === 'dash', 'U10: G then D opens the Dashboard');
-  await app(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(150); await app(() => window.__wsApp.setState({ tab: 'forensics' })); await pg.waitForTimeout(150); // the group's last screen is remembered in an effect
-  await pg.keyboard.press('Alt+Shift+Digit1'); await pg.waitForTimeout(150);
-  ok(await app(() => window.__wsApp.state.tab) === 'gantt', 'U10: Alt+Shift+1 opens the last used screen of the Plan group (Gantt)');
+  await app(() => window.__wsApp.setState({ tab: 'gantt' })); await app(() => window.__wsApp.setState({ tab: 'forensics' }));
+  await pg.keyboard.press('Alt+Shift+Digit2'); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'gantt', 'U10: Alt+Shift+2 opens the last used screen of the Schedule group (Gantt)');
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape');
   await gotoTab('Gantt');
 

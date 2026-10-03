@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { unzipSync, strFromU8 } from 'fflate';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -31,7 +32,7 @@ const net = [], errors = [];
 await ctx.route('**/*', r => { const u = r.request().url(); if (/^(file|data|blob):/.test(u)) return r.continue(); net.push(u); return r.abort(); });
 const pg = await ctx.newPage();
 pg.on('pageerror', e => errors.push(e.message));
-const tab = (name) => pg.click('.gt-tabs button:text-is("' + name + '")');
+const tab = (name) => openTab(pg, '' + name + '');
 const dl = async (sel) => { const [d] = await Promise.all([pg.waitForEvent('download'), pg.click(sel)]); return { name: d.suggestedFilename(), buf: readFileSync(await d.path()) }; };
 const text = (h) => h.replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const versions = () => pg.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => /^airl\.projects\.v1\.p\./.test(k)).map(k => [k, localStorage[k]])));

@@ -5,6 +5,7 @@
 // Usage: node scripts/test-ws-w1-ui.mjs   (dev server: npx vite --port 33101, UI_URL=http://localhost:33101; SHOT_DIR=... keeps screenshots)
 import { chromium } from 'playwright';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOTS = process.env.SHOT_DIR || '';
 let fails = 0;
@@ -216,15 +217,15 @@ try {
   // ---- Reset layout from the View menu; Projects home button ----
   await pg.click('[data-testid="ws-view-toggle"]'); await pg.click('[data-testid="ws-view-reset"]');
   ok(!(await pg.locator('[data-testid^="ws-win-"]').count()), 'Reset layout closes every window');
-  await pg.click('.gt-tabs button:text-is("Projects")');
+  await openTab(pg, 'Projects');
   await pg.click('[data-testid="projects-pw-open"]');
   await win('U01').waitFor();
   ok(await win('U01').isVisible(), 'Projects home opens the Project Window');
   await pg.keyboard.press('F6');
-  ok(await pg.locator('.gt-tabs button[aria-selected="true"]').first().innerText() === 'Dashboard', 'F6 cycles to the next view');
+  ok(await activeTab(pg) === 'Dashboard', 'F6 cycles to the next view');
 
   // ---- a saved project version: code [version] in the status bar and the window title, clean after opening ----
-  await pg.click('.gt-tabs button:text-is("Projects")');
+  await openTab(pg, 'Projects');
   // the demo dataset has unsaved edits (above): opening a copy of another project asks first, before anything is created (F02 SP-04-10)
   const card = () => pg.click('[data-testid="catalog-card-DEMO-J30"]');
   await card();
@@ -251,9 +252,9 @@ try {
   await shot(pg, '09-saved-version');
 
   // ---- canvas alignment: menu bar, toolbar, layout chip, window keys (F02 SP-04-02 / SP-04-04, U01 Alt+0, U02 layouts) ----
-  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(150); // the tab row is grouped now
-  ok(await pg.locator('[data-testid="ws-shellbar"] .mb [role="menuitem"]').count() === 11, 'menu bar: the 11 groups');
-  ok(await pg.locator('[data-testid="bar-tb-calc-cpm"]').count() === 1 && await pg.locator('[data-testid="bar-tb-calc-costs"]').count() === 1 && await pg.locator('[data-testid="bar-tb-undo"]').count() === 1 && await pg.locator('[data-testid="bar-tb-save"]').count() === 1 && await pg.locator('[data-testid="bar-tb-dock"]').count() === 1, 'toolbar: F9 / Ctrl+F9 / Ctrl+F8 / F8, Undo, Save, Dock');
+  await openTab(pg, 'Gantt');
+  ok(await pg.locator('.ribbon .rb-grid [role="menuitem"]').count() === 11, 'menu bar: the 11 groups (the Menus cluster of the ribbon)');
+  ok(await pg.locator('[data-testid="bar-tb-calc-cpm"]').count() === 1 && await pg.locator('[data-testid="bar-tb-calc-costs"]').count() === 1 && await pg.locator('[data-testid="hdr-undo"]').count() === 1 && await pg.locator('[data-testid="bar-tb-save"]').count() === 1 && await pg.locator('[data-testid="bar-tb-dock"]').count() === 1, 'ribbon: F9 / Ctrl+F9 / Ctrl+F8 / F8 (Schedule group), Undo (the header one), Save, Dock');
   ok(await pg.isDisabled('[data-testid="bar-tb-dock"]') && /window/i.test(await pg.getAttribute('[data-testid="bar-tb-dock"]', 'title')), 'Dock is disabled with a reason while no window is open');
   await pg.click('[data-testid="bar-calc"]');
   ok(await pg.locator('[data-testid="bar-item-calc:level"] .ht').innerText() === 'Ctrl+F9', 'Calculation menu lists Level with Ctrl+F9');
@@ -270,7 +271,7 @@ try {
   ok(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus')), 'F11 enters focus mode (the Spider key it replaced is now Ctrl+Alt+F)');
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
   ok(!(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus'))), 'Esc leaves focus mode');
-  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(150); // the tab row is grouped now
+  await openTab(pg, 'Gantt');
   await pg.keyboard.press('F5'); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => document.documentElement.dataset.uimax) === '1', 'F5 maximises: rails and KPI strip fold');
   await pg.keyboard.press('F5'); await pg.waitForTimeout(150);
@@ -292,14 +293,14 @@ try {
   ok(await pg.locator('[data-testid^="ws-preset-"]').count() === 5, 'Layout menu: five role presets');
   await pg.click('[data-testid="ws-preset-cost"]');
   await pg.waitForTimeout(300);
-  ok(await pg.locator('.gt-tabs button[aria-selected="true"]').first().innerText() === 'Time–Cost' && /Cost controller/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the Cost controller preset opens Time-Cost and names the layout');
+  ok(await activeTab(pg) === 'Time–Cost' && /Cost controller/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the Cost controller preset opens Time-Cost and names the layout');
   await pg.click('[data-testid="ws-layout-chip"]');
   ok(await pg.locator('[data-testid="ws-layout-restore"]').count() === 1, 'the last auto-saved layout can be restored');
   await pg.click('[data-testid="ws-layout-restore"]'); await pg.waitForTimeout(200);
   ok(await win('F10').count() === 1, 'Restore brings back the layout from before the preset (the docked report)');
 
   // ---- SP-04-03: the Gantt and a table window docked below it show one edit together ----
-  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(150); // the tab row is grouped now
+  await openTab(pg, 'Gantt');
   await pg.evaluate(() => window.__wsApp.wsOpen('F09'));
   await win('F09').waitFor();
   await pg.evaluate(() => { const a = window.__wsApp, g = a.wsGroupOfKey('F09'); a.wsDock(g.gid, 'bottom'); });

@@ -9,6 +9,7 @@ Answers from Enrico to the open items in `phases-0-3.plan.md` ("Decisions for En
 | D4 | Price, project limit, Team plan | Not answered; best recommendation taken (see "Defaults taken while the owner is away") | Taken as a default, to audit. |
 | D9 | Support email | `nriico103@gmail.com` for now | Applied in `support.js`. Response targets are still the plan's drafts. |
 | D10 | Legal texts | Best recommendation, supplied by the agent | Applied as `0.2-draft`. Needs counsel review before launch. |
+| D11 | Header navigation | Option A, the grouped ribbon, chosen by the owner on 3 Oct | Applied: the default `header.nav` is `groups`; the flat tab row stays as `header.nav` `tabs`. |
 
 Defaults taken earlier by the plan and still to confirm: D2 magic-link sign-in, D5 no trial, D6 synthetic CI fixtures, D7 tenant's own AI key, D8 account time zone for the weekly reset.
 
@@ -80,6 +81,15 @@ Enrico asked for every open item to proceed on generic information and the best 
 | D7 AI keys | The tenant's own key through the proxy; an operator key is a later paid add-on. | No AI cost to the operator. | `server/ai.mjs` |
 | D8 time zone | The weekly archive reset uses the account's time zone, UTC as fallback. | The plan's default. | `server/plans.mjs` |
 | D9 targets | Blocker 4 business hours, major 1 business day, minor 3 business days, question 5 business days. | The plan's drafts are reasonable for a one-person operation. | `help/support.js` `SEVERITIES` |
+
+### Header navigation (D11)
+
+Navigation default is now the grouped ribbon (Option A) by owner choice 3 Oct; the flat tab row stays available as header.nav tabs.
+
+- Header stack is 150 px (dark row 44, tab row 30, ribbon 76) instead of 353. Seven groups: Plan, Schedule, Resources, Analyse, Risk, Assist, Report. Every screen sits in exactly one group (Projects first in Plan, Simulate under Schedule, Drag Lab and Validation under Analyse, How it works under Assist).
+- Level, Optimize, Undo, Search, Help and Save are each visible once. The eleven menu-bar menus stay reachable in the ribbon's Menus cluster.
+- The breadcrumb is replaced by the highlighted group tab and screen button. The KPI strip collapse (`kpi-line`) applies to the flat mode only; the grouped header always shows the five KPI chips.
+- Tests that pinned flat as the default were updated (`test-ws-w2.mjs`, `test-ws-w2-ui.mjs`, the screen-opening helper `scripts/nav-lib.mjs`).
 
 Open and still needing the owner, because no default can stand in for them:
 - The Hostinger VPS, a domain and the SSH deploy key (D1).

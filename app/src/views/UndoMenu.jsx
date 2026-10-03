@@ -6,7 +6,7 @@ import { menuRows } from '../workspace/logic/undoHistory.js';
 
 const hhmm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
-export default function UndoMenu({ app }) {
+export default function UndoMenu({ app, ribbon }) {
   const [open, setOpen] = React.useState(false);
   const [, tick] = React.useReducer(n => n + 1, 0);
   const box = React.useRef(null);
@@ -22,9 +22,9 @@ export default function UndoMenu({ app }) {
   const info = app.histInfo(), rows = open ? menuRows(app.histSync(), 20) : [];
   const go = (r) => { app.undoTo(r.target); setOpen(false); };
   return (
-    <div className="split" style={{ position: 'relative' }} ref={box}>
-      <button type="button" className="btn" disabled={!info.canUndo} onClick={() => app.undo()} data-testid="hdr-undo" title={tr('ws.undo.menu_undo_tip') + (info.label ? ': ' + info.label : '')}>{tr('ws.undo.undo')}</button>
-      <button type="button" className={'btn caret' + (open ? ' on' : '')} onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} aria-label={tr('ws.undo.menu_title')} title={tr('ws.undo.menu_title')} data-testid="hdr-undo-caret" style={{ borderLeft: '1px solid var(--ink-line-2)' }}>{'▾'}</button>
+    <div className={'split' + (ribbon ? ' rb-undo' : '')} style={{ position: 'relative' }} ref={box}>
+      <button type="button" className={ribbon ? 'cmd rb-cmd' : 'btn'} disabled={!info.canUndo} onClick={() => app.undo()} data-testid="hdr-undo" title={tr('ws.undo.menu_undo_tip') + (info.label ? ': ' + info.label : '')}>{ribbon ? <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 3L2 6l3 3M2 6h7a4 4 0 010 8H6" /></svg> : null}<span>{tr('ws.undo.undo')}</span></button>
+      <button type="button" className={(ribbon ? 'rb-caret' : 'btn caret') + (open ? ' on' : '')} onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} aria-label={tr('ws.undo.menu_title')} title={tr('ws.undo.menu_title')} data-testid="hdr-undo-caret" style={{ borderLeft: '1px solid var(--ink-line-2)' }}>{'▾'}</button>
       {open ? (
         <div className="export-menu left" role="menu" data-testid="hdr-undo-menu" style={{ width: 300 }}>
           <div className="menu-hd">{tr('ws.undo.menu_title')}</div>

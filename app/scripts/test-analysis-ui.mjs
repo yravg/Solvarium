@@ -5,11 +5,12 @@
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const LAB = ['Simulate', 'How it works', 'Drag Lab', 'Validation'];
 export const tab = async (pg, name) => {
-  if (LAB.includes(name)) { await pg.click('[data-testid="lab-toggle"]'); await pg.click('[data-testid="lab"] button:text-is("' + name + '")'); }
-  else await pg.click('.gt-tabs button:text-is("' + name + '")');
+  if (LAB.includes(name)) await openTab(pg, name);
+  else await openTab(pg, '' + name + '');
 };
 const sub = async (pg, main, key) => { await tab(pg, main); await pg.click('[data-testid="sub-' + key + '"]'); };
 // the Portfolio and Ribbon screens open in their board layouts; the older sections below are about the Full portfolio and the Below ribbon
@@ -121,8 +122,8 @@ export const SECTIONS = {
     ok(/limit/.test(first), 'row shows the value next to its limit: ' + first.replace(/\s+/g, ' '));
     const id = first.split(/\s/)[0];
     await rows.first().click();
-    await pg.waitForSelector('.gt-tabs button.on:text-is("Gantt"), .gt-tabs button[aria-selected="true"]:text-is("Gantt")', { timeout: 5000 }).catch(() => {});
-    ok(/Gantt/.test(await pg.locator('.gt-tabs button.on, .gt-tabs button[aria-selected="true"]').first().innerText().catch(() => '')), 'row click opens the Gantt');
+    await pg.waitForSelector('[data-testid="hdr-item-gantt"][aria-selected="true"], .gt-tabs button[aria-selected="true"]:text-is("Gantt")', { timeout: 5000 }).catch(() => {});
+    ok(/Gantt/.test(await activeTab(pg).catch(() => '')), 'row click opens the Gantt');
     ok(await pg.locator('body').innerText().then(t => t.includes(id)), 'Gantt shows ' + id);
     await tab(pg, 'Validation');
     ok(await pg.locator('[data-testid="' + key + '"] [data-testid="dcma-drill-table"]').isVisible(), 'back on Validation the check is still expanded');
@@ -460,7 +461,7 @@ SECTIONS.contract = async function (pg, ok) {
   ok(/N-001/.test(reg) && /"limitDays":28/.test(reg), 'the register keeps the notice reference and time-bar limit');
   // Level and a DCMA run change no register value
   await tab(pg, 'Gantt');
-  await pg.click('button:text-is("Level · AIRL")');
+  await pg.click('[data-testid="level-airl"]');
   await pg.waitForTimeout(1500);
   await tab(pg, 'Validation');
   await pg.click('button:text-is("Run checks")');
@@ -634,7 +635,7 @@ SECTIONS.portfoliodash = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="portfolio-dash"]');
   await pg.locator('[data-testid="portfolio-row"]').first().click();
   await pg.waitForSelector('.gtop');
-  ok(await pg.locator('[data-testid="gantt-focus-chip"], .gt-tabs button[aria-selected="true"]:text-is("Gantt")').count() >= 1, 'a row opens the project on the Gantt tab');
+  ok(await pg.locator('[data-testid="gantt-focus-chip"], [data-testid="hdr-item-gantt"][aria-selected="true"]').count() >= 1, 'a row opens the project on the Gantt tab');
 };
 SECTIONS.ribbon = async function (pg, ok) {
   await openDemo(pg, 'DEMO-RIV');
@@ -1162,7 +1163,7 @@ SECTIONS.portfolio = async function (pg, ok) {
   const pick = await pg.locator('[data-testid="version-picker"] option:checked').innerText();
   const [, rev, d] = riv.match(/(Update \d+) (\d\d\/\d\d\/\d{4})/);
   const hd = new Date(Date.UTC(+d.slice(6), +d.slice(3, 5) - 1, +d.slice(0, 2))).toUTCString().split(' '); // "Tue, 29 Sep 2026" → 29-Sep-26
-  ok(await pg.locator('.gt-tabs button[aria-selected="true"]').first().innerText() === 'Gantt', 'the row opens the Gantt tab');
+  ok(await activeTab(pg) === 'Gantt', 'the row opens the Gantt tab');
   ok(pick.startsWith(rev) && pick.includes(hd[1] + '-' + hd[2] + '-' + hd[3].slice(2)), 'header: DEMO-RIV, ' + pick + ' (row: ' + rev + ', ' + d + ')');
   // an unreadable project: its badge, the other row still loads
   await pg.evaluate(() => { const k = Object.keys(localStorage).filter(x => /^airl\.projects\.v1\.p\./.test(x)).sort()[0]; localStorage[k] = '{not json'; });
@@ -1449,7 +1450,7 @@ SECTIONS.importpreview = async function (pg, ok) {
     const msg = (await pg.locator('.gtop').innerText()).split('\n').find(l => why.test(l)) || '';
     ok(msg && !(await P.count()) && (await ganttSnap(pg)).includes('Msp Dig'), name + ' is refused with "' + msg.slice(0, 90) + '" and the open project is unchanged');
   }
-  await pg.click('.gt-tabs button:has-text("Agent")');
+  await openTab(pg, 'Agent');
   await pg.setInputFiles('[data-testid="agent-attach"]', xer);
   p = await shown();
   ok(p.fmt === 'Primavera P6 XER', 'the agent 📎 attach opens the same preview: ' + p.fmt + ' · ' + p.counts);
@@ -1467,7 +1468,7 @@ SECTIONS.fixopenends = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="import-panel"]');
   await pg.locator('[data-testid="import-panel"] button[title="Close"]').click();
   const csv0 = await scheduleCsv(pg);
-  await pg.click('.gt-tabs button:has-text("Agent")');
+  await openTab(pg, 'Agent');
   await pg.click('[data-testid="agent-presets"] button:has-text("Fix open ends")'); // a task preset fills the composer
   const box = pg.locator('[data-testid="agent-composer"] textarea, [data-testid="agent-composer"] [contenteditable="true"]').first();
   await pg.waitForFunction(() => /Fix open ends/.test((document.querySelector('[data-testid="agent-composer"] textarea') || document.querySelector('[data-testid="agent-composer"] [contenteditable="true"]') || {}).value || (document.querySelector('[data-testid="agent-composer"] [contenteditable="true"]') || {}).innerText || ''));
@@ -1478,7 +1479,7 @@ SECTIONS.fixopenends = async function (pg, ok) {
   ok(/Fix open ends:/.test(t) && /A30 Xml A30: no successor → link to M99/.test(t), 'Fix open ends answers with the cleanse open-end fix: ' + (t.match(/Fix open ends:.{0,120}/) || [''])[0]);
   ok(!/Schedule Housekeeping/.test(t), 'the older housekeeping proposal is not used');
   ok(await scheduleCsv(pg) === csv0, 'nothing in the schedule changes before Accept (schedule export identical)');
-  await pg.click('.gt-tabs button:has-text("Agent")');
+  await openTab(pg, 'Agent');
   const acc = P.locator('[data-testid="agent-accept"]');
   if (!(await acc.count())) await P.locator('button[aria-expanded]').first().click();
   await acc.click();
@@ -1505,7 +1506,7 @@ SECTIONS.healthmd = async function (pg, ok) {
   ok(/\.md$/.test(dl.suggestedFilename()) && md.replace(/^> .*\n+/, '').startsWith('# Health scorecard') && head[1] && head[2] && head[2] !== '—', 'Markdown report ' + dl.suggestedFilename() + ': version ' + head[1] + ', data date ' + head[2]);
   // the headline table now ends at the next heading (a By category table sits between it and the WBS table)
   ok(md.includes('Score ' + sc.composite + ' / 100') && (md.split('## Headline checks')[1] || '').split(/\n## /)[0].split('\n').filter(l => l.startsWith('| ')).length === labels + 2 && /## WBS level 1/.test(md) && /## Reading/.test(md), 'the report carries the screen composite ' + sc.composite + ', all ' + labels + ' headline checks, the WBS table and the reading');
-  await pg.click('.gt-tabs button:has-text("Agent")');
+  await openTab(pg, 'Agent');
   await pg.click('[data-testid="agent-analysis-presets"] button:has-text("Health score")');
   await pg.waitForFunction(() => /Scorecard · .+ · DD /.test(document.body.innerText), null, { timeout: 20000 });
   const t = (await pg.locator('body').innerText()).replace(/\s+/g, ' ');

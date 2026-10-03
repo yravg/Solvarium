@@ -7,6 +7,7 @@ import path from 'node:path';
 import { P6_DIR as P6, clientFixture } from './fixtures.mjs';
 import { runAnalysisChecks } from './test-analysis-ui.mjs';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SHOT = process.env.SHOT_DIR || path.join(process.env.LOCALAPPDATA || '.', 'hermes/profiles/plan-schedule-bot/cache/scratch');
 const FILES = [
@@ -22,8 +23,8 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 // Tabs: Simulate / How it works / Drag Lab / Validation live in the Lab ▾ menu.
 const LAB = ['Simulate', 'How it works', 'Drag Lab', 'Validation'];
 const tab = async (pg, name) => {
-  if (LAB.includes(name)) { await pg.click('[data-testid="lab-toggle"]'); await pg.click('[data-testid="lab"] button:text-is("' + name + '")'); }
-  else await pg.click('.gt-tabs button:text-is("' + name + '")');
+  if (LAB.includes(name)) await openTab(pg, name);
+  else await openTab(pg, '' + name + '');
 };
 
 const browser = await chromium.launch();

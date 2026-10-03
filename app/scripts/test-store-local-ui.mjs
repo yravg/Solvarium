@@ -6,11 +6,12 @@ import { chromium } from 'playwright';
 import { existsSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
+import { openTab, activeTab } from './nav-lib.mjs';
 const BASE = process.env.UI_URL || 'http://localhost:33033';
 const SINGLE = process.env.SINGLE_FILE || fileURLToPath(new URL('../../airl-engine-singlefile.html', import.meta.url));
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
-const tab = (pg, name) => pg.click('.gt-tabs button:text-is("' + name + '")');
+const tab = (pg, name) => openTab(pg, '' + name + '');
 const versions = (pg) => pg.locator('[data-testid="version-picker"] option').count();
 
 async function localMode(browser, url, label, offline) {
