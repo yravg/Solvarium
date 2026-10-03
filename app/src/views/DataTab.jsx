@@ -72,14 +72,14 @@ export default function DataTab({ v, ctx, app }) {
         <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #EAE0CC' }}>
           <span style={secLbl}>{tr('datatab.activities')}</span>
           <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.dActsCaption}</span>
-          <div style={{ flex: 1 }} />
           <WsEmbed app={app} kind="filters" mode="data" />
+          <div style={{ flex: 1 }} />
           <UncBar u={u} />
           {v.dEditable ? (
             <button onClick={v.onAddAct} className="btn sm">{tr('datatab.add_activity')}</button>
           ) : null}
         </div>
-        <WsEmbed app={app} kind="selector" tableView="activities" />
+        <div style={{ position: 'sticky', left: 0, width: 'min(100%, calc(100vw - 460px))', boxSizing: 'border-box' }}><WsEmbed app={app} kind="selector" tableView="activities" /></div>
         <div style={sx(v.dHeadGrid)}>
           <span style={headCell}>ID</span>
           <span style={headCell}>NAME</span>
