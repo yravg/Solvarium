@@ -75,6 +75,9 @@ export default function F66Window({ api, props }) {
     } catch (e) { setErr(String(e && e.message || e)); }
     setBusy(null);
   };
+  // "Show this window before risk analysis" (F43): the Run button opens the Analyze risks window first, which opens this one again with { run: true }
+  const runClick = () => { if (api.ext('F43') && api.ext('F43').showBefore && !(props && props.run)) api.open('F43', { tab: 'analyze', before: true }); else run(); };
+  React.useEffect(() => { if (props && props.run) run(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const setValues = () => {
     const r = setProjectValues(app.project, s, pv);
     if (!r.changed.length) { setReport(t('ws.mc.sv_none')); return; }
@@ -121,7 +124,7 @@ export default function F66Window({ api, props }) {
         <Chip kind="good" testid="f66-mode-chip">{t('ws.mc.mode_' + s.mode)}</Chip>
         <span className="c4-sub">{t('ws.mc.sub', { n: Object.keys(live.inputs).length })}</span>
         <span className="c4-grow" />
-        <Btn kind="primary" onClick={run} disabled={busy != null} data-testid="f66-run">{t('ws.mc.run')}</Btn>
+        <Btn kind="primary" onClick={runClick} disabled={busy != null} data-testid="f66-run">{t('ws.mc.run')}</Btn>
         <Btn onClick={() => setMenu(m => !m)} data-testid="f66-menu">{t('ws.mc.menu')}</Btn>
       </div>
       {busy != null ? <div style={{ padding: '4px 14px' }} data-testid="f66-progress"><Bar pct={busy} /></div> : null}
