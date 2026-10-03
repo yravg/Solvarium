@@ -3993,8 +3993,8 @@ export default {
   "spider.dash_src_rsc": "tanggal Spider RSC",
   "spider.dash_crit_sub": "{pct}% aktivitas · total float 0 atau kurang",
   "spider.dash_dur": "{h} jam waktu kerja · selesai {finish}",
-  "spider.dash_milestone_tf": "{v}",
   "spider.chip_day": "Grid hari",
   "spider.chip_spider": "Spider",
   "spider.chip_p6": "P6",
+  "spider.stamp_p6_unchecked": "Paritas P6 belum lulus: tanggal grid hari",
 };
