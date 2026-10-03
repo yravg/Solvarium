@@ -1,6 +1,6 @@
 // The project shell's menu bar (11 groups) and toolbar (F9 / Ctrl+F9 / Ctrl+F8 / F8, Undo, Save, Dock): F02 SP-04-02. One compact row under
 // the header. Entries come from logic/menuBar.js, actions from barActions.js; a disabled entry carries its reason as the tooltip.
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import { Icon } from '../icons.jsx';
@@ -23,14 +23,25 @@ export function ctxOf(app, v, P) {
   };
 }
 
-export function Pop({ anchor, items, onPick, testid, width = 260 }) {
-  const [pos, setPos] = useState(null);
+export function Pop({ anchor, items, onPick, onClose, testid, width = 260 }) {
+  const [pos, setPos] = useState(null), box = useRef(null);
   useLayoutEffect(() => { const r = anchor.current && anchor.current.getBoundingClientRect(); if (r) setPos({ left: Math.min(r.left, window.innerWidth - width - 8), top: r.bottom + 2 }); }, []);
+  useLayoutEffect(() => { if (!pos || !box.current) return; const over = box.current.getBoundingClientRect().right - (window.innerWidth - 8); if (over > 0) setPos(p => ({ ...p, left: Math.max(8, p.left - over) })); }, [!!pos]); // a long entry never pushes the menu off the screen
+  // opened from the keyboard: focus lands on the first entry; Arrow keys walk the entries, Esc closes and returns to the opener
+  useEffect(() => { const a = anchor.current; if (pos && a && a.matches && a.matches(':focus-visible')) { const f = box.current && box.current.querySelector('button:not(:disabled)'); if (f) f.focus(); } }, [!!pos]);
+  const key = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (onClose) onClose(); if (anchor.current) anchor.current.focus(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const row = [...box.current.querySelectorAll('button:not(:disabled)')], i = row.indexOf(document.activeElement);
+    row[(i + (e.key === 'ArrowDown' ? 1 : -1) + row.length) % row.length].focus();
+  };
   if (!pos) return null;
   return createPortal(
-    <div className="export-menu ws-barmenu" role="menu" data-testid={testid} style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, minWidth: width }}>
+    <div ref={box} onKeyDown={key} className="export-menu ws-barmenu" role="menu" data-testid={testid} style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, minWidth: width, maxHeight: window.innerHeight - pos.top - 12, overflowY: 'auto' }}>
       {items.map(it => (
         <React.Fragment key={it.key}>
+          {it.hd ? <div className="menu-hd" role="presentation">{it.hd}</div> : null}
           {it.sep ? <div className="msep" /> : null}
           <button type="button" role="menuitem" className="export-item" disabled={it.disabled} title={it.disabled ? it.reason : undefined} data-testid={'bar-item-' + it.key} onClick={() => onPick(it)}>
             <span className="ck">{it.on ? <Icon n="check" s={12} /> : null}</span><span className="lb">{it.label}</span>{it.hint ? <span className="ht">{it.hint}</span> : null}
@@ -48,13 +59,14 @@ export function useBar(app, v) {
   const ready = !!(app && app.wsOpen && app.state.ready);
   const ctx = ready ? ctxOf(app, v, P) : null, open = app.state.menu, tabs = [...(v.mainTabs || [])];
   const toggle = (k) => app.setState(s => ({ menu: s.menu === k ? null : k, exportOpen: false, twOpen: false }));
-  const pick = (it) => { app.setState({ menu: null }); runAct(app, it.act, { tabs }); };
+  const close = () => app.setState({ menu: null });
+  const pick = (it) => { close(); runAct(app, it.act, { tabs }); };
   const hover = (k) => { if (open && String(open).startsWith('bar:') && open !== k) app.setState({ menu: k }); };
-  return { ready, ctx, bar: ready ? buildMenuBar(ctx) : [], tb: ready ? toolbarModel(ctx) : [], open, tabs, toggle, pick, hover, refs };
+  return { ready, ctx, bar: ready ? buildMenuBar(ctx) : [], tb: ready ? toolbarModel(ctx) : [], open, tabs, toggle, pick, close, hover, refs };
 }
 
 /** The 11 menu-bar groups (Project ... Help) with their pop-up menus. */
-export function BarMenus({ app, m, className = 'mb' }) {
+export function BarMenus({ app, m, className = 'mb', extra }) {
   const { bar, open, toggle, pick, hover, refs } = m;
   return (
     <div className={className} role="menubar" aria-label={tr('ws.bar.aria')}>
@@ -64,10 +76,11 @@ export function BarMenus({ app, m, className = 'mb' }) {
           <React.Fragment key={g.id}>
             <button type="button" ref={el => { refs.current[g.id] = el; }} role="menuitem" className={'mbtn' + (open === k ? ' open' : '')} aria-haspopup="menu" aria-expanded={open === k ? 'true' : 'false'} data-testid={'bar-' + g.id}
               onClick={() => toggle(k)} onMouseEnter={() => hover(k)}>{g.label}</button>
-            {open === k ? <Pop anchor={{ current: refs.current[g.id] }} items={g.items} onPick={pick} testid={'bar-menu-' + g.id} /> : null}
+            {open === k ? <Pop anchor={{ current: refs.current[g.id] }} items={g.items} onPick={pick} onClose={m.close} testid={'bar-menu-' + g.id} /> : null}
           </React.Fragment>
         );
       })}
+      {extra}
     </div>
   );
 }

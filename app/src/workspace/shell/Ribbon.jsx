@@ -90,12 +90,34 @@ export function MetaBar({ app, v }) {
   );
 }
 
-function Cmd({ it, app, tabs, dis }) {
+function Cmd({ it, app, tabs, dis, m }) {
+  if (it.rows) {
+    const k = 'rb:' + it.key, open = m.open === k;
+    return (
+      <React.Fragment>
+        <button type="button" ref={el => { m.refs.current[k] = el; }} className={'cmd rb-cmd rb-sub' + (open ? ' on' : '')} data-testid={it.testid} title={it.tip} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>
+          <Svg d={ICONS[it.icon] || ICONS.fx} /><span>{it.label} {'▾'}</span>
+        </button>
+        {open ? <Pop anchor={{ current: m.refs.current[k] }} items={it.rows} onPick={m.pick} onClose={m.close} testid={'rb-menu-' + it.key} width={250} /> : null}
+      </React.Fragment>
+    );
+  }
   const click = it.onClick || (() => (it.act.do === 'reset' ? (app.state.ready && app.reset()) : runAct(app, it.act, { tabs })));
   return (
     <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '')} data-testid={it.testid} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} disabled={it.disabled || dis} title={it.disabled ? it.reason : it.tip} onClick={click}>
       <Svg d={ICONS[it.icon] || ICONS.fx} /><span>{it.label}</span>{it.hint ? <kbd>{it.hint}</kbd> : null}
     </button>
+  );
+}
+
+// The per-group Features submenu: one button in the Menus grid, same popover as every submenu command.
+function FeatMenu({ it, m }) {
+  const k = 'rb:feat', open = m.open === k;
+  return (
+    <>
+      <button type="button" ref={el => { m.refs.current[k] = el; }} className={'mbtn' + (open ? ' open' : '')} data-testid={it.testid} title={it.tip} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>{it.label} {'▾'}</button>
+      {open ? <Pop anchor={{ current: m.refs.current[k] }} items={it.rows} onPick={m.pick} onClose={m.close} testid="rb-menu-feat" width={250} /> : null}
+    </>
   );
 }
 
@@ -113,7 +135,7 @@ export function Ribbon({ app, v, tabs, extra }) {
     return (
       <React.Fragment key="dock">
         <button type="button" ref={el => { m.refs.current.dock = el; }} className={'cmd rb-cmd' + (m.open === 'bar:dock' ? ' on' : '')} data-testid="bar-tb-dock" disabled={!ready || dock.disabled} title={dock.disabled ? dock.reason : tr('ws.bar.dock')} aria-haspopup="menu" onClick={() => m.toggle('bar:dock')}><Svg d={ICONS.dock} /><span>{tr('ws.bar.dock')} {'▾'}</span></button>
-        {ready && m.open === 'bar:dock' ? <Pop anchor={{ current: m.refs.current.dock }} items={dockItems(ctx)} onPick={m.pick} testid="bar-menu-dock" width={170} /> : null}
+        {ready && m.open === 'bar:dock' ? <Pop anchor={{ current: m.refs.current.dock }} items={dockItems(ctx)} onPick={m.pick} onClose={m.close} testid="bar-menu-dock" width={170} /> : null}
       </React.Fragment>
     );
   };
@@ -121,13 +143,13 @@ export function Ribbon({ app, v, tabs, extra }) {
     <div className="ribbon" data-testid="ribbon" data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })}>
       {model.map(c => (
         <div className="rb-cl" key={c.id} data-testid={'rb-cl-' + c.id}>
-          <div className="rb-items">{c.items.map(it => it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} />)}</div>
+          <div className="rb-items">{c.items.map(it => it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />)}</div>
           <div className="cl">{c.label}</div>
         </div>
       ))}
       {extra ? <div className="rb-cl rb-ctx" data-testid="rb-cl-context"><div className="rb-items rb-wrap">{extra}</div><div className="cl">{tr('ws.rb.c_context')}</div></div> : null}
       <div className="rb-sp" />
-      {ready ? <div className="rb-cl rb-menus" data-testid="rb-cl-menus"><BarMenus app={app} m={m} className="mb rb-grid" /><div className="cl">{tr('ws.rb.c_menus')}</div></div> : null}
+      {ready ? <div className="rb-cl rb-menus" data-testid="rb-cl-menus"><BarMenus app={app} m={m} className="mb rb-grid" extra={<FeatMenu it={model.featItem} m={m} />} /><div className="cl">{tr('ws.rb.c_menus')}</div></div> : null}
     </div>
   );
 }

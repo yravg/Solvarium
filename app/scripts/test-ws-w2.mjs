@@ -456,6 +456,26 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
     ...fam('ws.act.job_', ['montecarlo', 'rscdrag', 'optimize']), ...fam('ws.act.n_', ['errors', 'warnings', 'proposal', 'stale', 'import']), ...fam('ws.bp.pf_', ['all', 'error', 'warn']),
     ...fam('ws.insp.step_', ['select', 'level', 'problems', 'critical', 'agent'])], [], 'every dynamic string family is complete (groups, hints, tabs, errors, jobs, notifications)');
 }
+// the ribbon reaches every registry feature: each of the 7 groups lists its categories in the Features submenu; every menuBar entry is a command or submenu row
+{
+  const { loadFeatures } = await import('./lib-workspace.mjs');
+  const { ribbonModel, CAT_GROUP } = await import('../src/workspace/logic/ribbon.js');
+  const { CATEGORY_IDS } = await import('../src/workspace/registry.js');
+  const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
+  const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map(f => [f.id, f]));
+  const t = (k) => k, ctx = { t, features, nameOf: (id) => (features.get(id) ? features.get(id).name : id), role: 'admin', tab: 'gantt', canUndo: true, canRedo: true, windows: [], panels: {} };
+  eq(Object.keys(CAT_GROUP).sort(), [...CATEGORY_IDS].sort(), 'every registry category is mapped to a ribbon group');
+  const seen = new Set(), rows = new Set();
+  for (const g of HN.GROUPS) {
+    const m = ribbonModel(g.id, ctx, {});
+    m.featItem.rows.forEach(r => seen.add(r.key.slice(2)));
+    m.flatMap(c => c.items).forEach(i => (i.rows || []).forEach(r => rows.add(r.key)));
+  }
+  eq(feats.filter(f => !seen.has(f.id)).map(f => f.id), [], 'every registry feature (F01..F75, U01..U12) is in a Features submenu');
+  const direct = new Set(HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).flatMap(c => c.items.map(i => i.key))));
+  const bar = buildMenuBar(ctx).flatMap(g => g.items.map(i => [g.id, i.key]));
+  eq(bar.filter(([, k]) => !(rows.has(k) || direct.has(k) || /^(tab:|w:)/.test(k))).map(x => x.join(':')), [], 'every menuBar entry is a ribbon command or a row of a ribbon submenu (screens and open windows aside)');
+}
 ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
 
 console.log('test-ws-w2: ' + n + ' checks passed');

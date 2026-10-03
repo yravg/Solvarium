@@ -380,6 +380,18 @@ const T = [
   ['ws.rb.gv_act', 'Activities', 'Aktivitas'],
   ['ws.rb.gv_res', 'Resources', 'Sumber daya'],
   ['ws.rb.c_menus', 'Menus', 'Menu'],
+  ['ws.rb.s_F05', 'Storage', 'Penyimpanan'],
+  ['ws.rb.s_F62', 'Trend & variance', 'Tren & varians'],
+  ['ws.rb.s_F54', 'Control cycle', 'Siklus kendali'],
+  ['ws.rb.s_F43', 'Analyze', 'Analisis'],
+  ['ws.rb.s_F66', 'Monte Carlo', 'Monte Carlo'],
+  ['ws.rb.s_F60', '3 scenarios', '3 skenario'],
+  ['ws.rb.s_F63', 'Targets', 'Target'],
+  ['ws.rb.s_F61', 'Switch', 'Switch'],
+  ['ws.rb.s_F47', 'Templates', 'Templat'],
+  ['ws.rb.s_U02', 'Layouts', 'Tata letak'],
+  ['ws.rb.features', 'Features', 'Fitur'],
+  ['ws.rb.features_tip', 'Every feature window of this group, by category', 'Semua jendela fitur grup ini, per kategori'],
 ];
 
 export default { en: Object.fromEntries(T.map(([k, e]) => [k, e])), id: Object.fromEntries(T.map(([k, , i]) => [k, i])) };
