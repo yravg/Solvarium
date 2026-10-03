@@ -464,5 +464,69 @@ await t('F16 Undo import restores the previous state (SP-14-05)', async () => {
   eq(app.state.customName, before.st.customName, 'the dataset name is restored');
 });
 
+// ================================================================ F45 fidelity, Spider-only carry
+const FD = await import('../src/workspace/logic/fidelity.js');
+const { buildSpiderCarry, spiderFromSource, carriedAttributes, CARRY_MAX_CHARS } = await import('../src/io/spiderCarry.js');
+const { stripCarry, pickCarry } = await import('../src/workspace/logic/carry.js');
+const { readFileSync } = await import('node:fs');
+// canonical form for comparing two exports: sorted keys, empty arrays and empty strings dropped (the export omits them)
+const canonJ = (v) => (Array.isArray(v) ? v.map(canonJ) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter(k => !(Array.isArray(v[k]) && !v[k].length) && v[k] !== '').map(k => [k, canonJ(v[k])])) : v);
+
+const rich = () => {
+  const sp = synth();
+  sp.project = { ...sp.project, Notes: 'kept note', Version: '3' };
+  sp.activities = sp.activities.map((a, i) => ({ ...a, Unit: 'm3', Prod: String(10 + i), Notes: 'n' + i, VolPlan: String(100 + i), ...(i === 0 ? { StartDir: '01/01/24  08:00:00' } : {}) }));
+  sp.activities.push({ Code: 'H', Name: 'Hammock', Calen: 'CAL', DPH: 'Hammock' }, { Code: 'W', Name: 'Switch', Calen: 'CAL', DPH: 'Switch' });
+  sp.links = sp.links.map(l => ({ ...l, Severity: 'Not earlier than' })); sp.links.push({ ...link('A', 'B'), f_UseInSched: 'No', f_ResourLink: 'Yes' });
+  sp.costs = [{ Code: 'k', Name: 'Labour', Cost: '1' }]; sp.resourcesCosts = [{ ResCode: 'R1', CostCode: 'k', Hour: '12.5' }]; sp.printpat = [{ Code: 'P', Name: 'Layout' }];
+  sp.resources = sp.resources.map(r => ({ ...r, Notes: 'crew' }));
+  return sp;
+};
+
+await t('F45 Spider-only attributes carried and written back (SP-AD-03)', () => {
+  const sp = rich(), r = spiderToProject(sp), c = r.project.ext && r.project.ext.F13j;
+  ok(c && !c.dropped, 'the import keeps a carry (' + (c && c.chars) + ' chars)');
+  ok(c.counts.extraColumns.includes('activities.Unit') && c.counts.extraColumns.includes('activities.Prod') && c.counts.tables.includes('resourcesCosts') && c.counts.tables.includes('costs'), 'columns Unit and Prod, tables resourcesCosts and costs are carried');
+  const back = spiderFromSource(r.project.spiderSource, c);
+  eq(canonJ(back), canonJ(sp), 'written back: the same Spider file (every table, every column)');
+  const edited = syncSpiderSource({ ...r.project, activities: r.project.activities.map(a => (a.id === 'B' ? { ...a, dur: 2 } : a)) }).project;
+  const b2 = spiderFromSource(edited.spiderSource, edited.ext.F13j);
+  const rowB = b2.activities.find(x => x.Code === 'B');
+  eq([rowB.DurPlan, rowB.Unit, rowB.Prod], ['16', 'm3', '11'], 'an edit lands in the file; the carried Unit and Prod of that row stay');
+  eq(b2.links.filter(l => l.Severity === 'Not earlier than').length, 2, 'link columns stay on their links');
+  const gone = syncSpiderSource({ ...r.project, activities: r.project.activities.filter(a => a.id !== 'B').map(a => ({ ...a, preds: a.preds.filter(p => p.id !== 'B') })) }).project;
+  eq(spiderFromSource(gone.spiderSource, gone.ext.F13j).activities.map(x => x.Code), ['A', 'C', 'H', 'W'], 'a deleted activity is gone from the file');
+  eq(spiderFromSource(gone.spiderSource, gone.ext.F13j).printpat.length, 1, 'carried tables stay');
+  const exp = buildExport(ctxOf(r.project), 'json', {});
+  ok(exp.report.notes.some(n => /every carried column/.test(n)) && JSON.parse(exp.text).costs.length === 1, 'the Export dialog JSON writes the kept Spider file with its carry');
+  ok(buildExport(ctxOf(r.project), 'json', { scope: 'day-grid' }).report.lost.some(x => x.code === 'spider-only'), 'the day-grid JSON names what it leaves out');
+  const att = carriedAttributes(r.project.spiderSource, c);
+  eq(att.find(a => /Hammock/.test(a.label)).count + '/' + att.find(a => /Switch/.test(a.label)).count + '/' + att.find(a => /not used/.test(a.label)).count, '1/1/1', 'attribute counts: 1 hammock, 1 switch, 1 link not used in scheduling');
+  eq(att.find(a => /Imposed start/.test(a.label)).count, 1, 'StartDir counted');
+  const big = { ...sp, huge: [{ x: 'y'.repeat(CARRY_MAX_CHARS) }] };
+  const d = spiderToProject(big).project.ext.F13j; ok(d.dropped && d.chars > CARRY_MAX_CHARS && d.counts.tables.includes('huge'), 'over the size limit: only the counts are kept, and they say so');
+  eq(Object.keys(stripCarry({ F13: 1, F13j: 2, F10: 3 })), ['F10'], 'a stored scenario does not keep the carry');
+  eq(Object.keys(pickCarry({ F13: 1, F10: 3 })), ['F13'], 'and a restored scenario gets it back from the open project');
+});
+
+await t('F45 matrix and live round trips (SP-01-03, SP-02-13, SP-19-11)', () => {
+  const m = FD.matrix();
+  eq(m.map(f => f.id), ['spj', 'tsv', 'xer', 'p6xml', 'msp', 'xlsx', 'csv'], 'formats');
+  ok(m.every(f => FD.ENTITIES.every(e => ['S', 'C', 'L'].includes(f.cells[e].in) && ['S', 'C', 'L'].includes(f.cells[e].out))), 'every cell is Scheduled, Carried or Lost both ways');
+  eq([m.find(f => f.id === 'msp').cells.hammocks.out, m.find(f => f.id === 'tsv').cells.costs.out, m.find(f => f.id === 'xlsx').cells.links.in], ['L', 'C', 'L'], 'spot checks: MSP hammock lost, TSV costs carried, Excel links lost');
+  const rt = FD.roundTrips({ E, project: riverside(), startISO: '2024-07-15' });
+  for (const id of ['spj', 'tsv', 'xer', 'p6xml', 'msp']) { const r = rt.find(x => x.id === id); ok(r.ok && r.mismatches === 0 && r.cpm[0] === r.cpm[1], r.label + ': 0 mismatches in activities, links, durations, lags; CPM ' + r.cpm[0] + ' -> ' + r.cpm[1]); }
+  ok(rt.find(x => x.id === 'xlsx').lossy && /not carried/.test(rt.find(x => x.id === 'xlsx').detail), 'Excel states that links are not carried');
+  eq(rt.find(x => x.id === 'spj').cpm, [129, 129], 'Riverside through Spider JSON: 129 -> 129');
+  const j30 = FD.roundTrips({ E, project: E.datasets.j30(), startISO: '2024-07-15' }, ['spj']);
+  eq(j30[0].cpm, [38, 38], 'j30 through Spider JSON: 38 -> 38');
+  const pk = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts;
+  ok(FD.CI_SUITES.every(x => pk[x.script]), 'every CI tile names a script in package.json');
+  const sp = FD.nativeFileMessage('Building.001.sprj', enc('SPIDER v26.10 project'));
+  ok(sp && sp.version === '26.10' && /export the project as JSON/.test(sp.text) && sp.routes.length === 2, '.sprj message names the supported routes and the Spider version in the header');
+  eq(FD.nativeFileMessage('plan.xer', enc('x')), null, 'other files get no .sprj message');
+  ok(FD.DECISION_SPRJ.reason.length > 100 && FD.IFC.state === 'gated', 'decision record and the gated IFC card carry a reason');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
