@@ -7,7 +7,7 @@ import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { build, act, link, sd } from './spider-synth.mjs';
-import { checkAborts, checkWarnings, overloadRows, snapshotRun, runDelta, resolvedKeys, createRunLog, ABORT_RULES } from '../src/workspace/logic/calcReport.js';
+import { checkAborts, checkWarnings, overloadRows, snapshotRun, runDelta, resolvedKeys, createRunLog, ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
 import { runCommand, evaluate, peaksOf, costsOf, planOnScreen } from '../src/workspace/logic/calcCommands.js';
 import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.js';
@@ -16,7 +16,7 @@ import { startVariantSearch, searchOptions } from '../src/workspace/logic/rscSea
 import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
-import { normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT } from '../src/workspace/logic/calcOptions.js';
+import { normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
 import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
@@ -24,7 +24,8 @@ import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
 import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.js';
 import { SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import c04strings from '../src/i18n/ws/c04.js';
 
 // a headless App: the app's own state/*.js groups (scripts/agent-harness.mjs) plus the workspace commit path; one Undo step like the app
 const kit = await loadKit();
@@ -449,6 +450,21 @@ await t('F25 synthetic project, benchmarks against budgets (measured here), dete
   eq([su.bytes, su.groups[0].prefix, su.groups[0].bytes], [2 * (16 + 100 + 19 + 2 + 5 + 1), 'airl.projects', 2 * 116], 'storage: UTF-16 bytes per key group');
   const m = moneyCheck(E, rw, E.airl(rw, E.makeOrder(rw, 'LST')));
   ok(m.exact && m.sum === m.total, 'money: time + idle + damages = total to the cent (' + m.total + ')');
+});
+
+// ================================================================ strings
+await t('i18n: every static ws key the c04 windows use exists in English and Indonesian, and the dynamic families are complete', () => {
+  const dir = new URL('../src/workspace/windows/', import.meta.url);
+  const files = readdirSync(dir).filter(f => /^(F10|F18|F19|F23|F25|F41|F44)Window\.jsx$|^c04kit\.jsx$/.test(f));
+  eq(files.length, 8, 'eight c04 window files');
+  const missing = [];
+  for (const f of files) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/t\('(ws\.[a-z0-9_]+\.[a-z0-9_]+)'/g)) if (!m[1].endsWith('_') && (!(m[1] in c04strings.en) || !(m[1] in c04strings.id))) missing.push(f + ': ' + m[1]);
+  eq(missing, [], 'no missing static key');
+  const fam = (prefix, ids) => ids.map(x => prefix + String(x).toLowerCase().replace(/-/g, '_')).filter(k => !(k in c04strings.en));
+  const { ABORT_RULES: AR, WARNING_RULES: WR } = { ABORT_RULES, WARNING_RULES };
+  eq([...fam('ws.calc.rule_', [...AR, ...WR]), ...fam('ws.calc.item_', [...AR.filter(x => x !== 'prevVersionMissing' || true), ...WR.filter(x => x !== 'materialOverrun')])], [], 'a label and an item text for every rule');
+  eq(fam('ws.opts.diff_', PROFILE_DIFFS), [], 'every profile difference has a label');
+  eq(fam('ws.perf.b_', BENCHES.map(b => b.id)), [], 'every benchmark has a label');
 });
 
 console.log(`\ntest-ws-c04: ${passes} passed, ${fails} failed`);

@@ -113,7 +113,7 @@ export default function F18Window({ api }) {
             <Radio value="forward" onChange={() => {}} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: true, title: t('ws.c4.not_in_engine') }]} />
           </Sec>
           <Sec title={t('ws.rcs.p_general')}>
-            <Check checked={d.createDeps} onChange={(v) => set({ createDeps: v })} label={t('ws.rcs.create_deps')} sub={t('ws.rcs.create_deps_sub')} />
+            <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
             <Check checked={d.showReport} onChange={(v) => set({ showReport: v })} label={t('ws.rcs.show_report')} testid="f18-show-report" />
             <Check checked={d.showBefore} onChange={(v) => set({ showBefore: v })} label={t('ws.opts.show_before')} />
           </Sec>

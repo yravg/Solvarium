@@ -10,7 +10,7 @@ export default function F23Window({ api, props }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const p = app.project, start = app.state.startDate || '2024-07-15';
-  const cp = app._custom && p && p.key === 'custom' ? app._custom.proj : null;
+  const act = app.projActive ? app.projActive() : null, cp = act ? app._custom.proj : null; // a saved project version is open
   const row = cp ? (app.state.projRows || []).find(r => r.id === cp.id) : null, cut = row ? (row.cutoffs || []).find(c => c.id === cp.cutoffId) : null;
   const init = () => ({
     rec: normalizeProps(api.ext('F23')), name: p.name || '', code: cp ? cp.code : '', label: cp ? cp.label : '', notes: cut ? cut.notes || '' : '',
@@ -20,6 +20,10 @@ export default function F23Window({ api, props }) {
   const [d, setD] = React.useState(init);
   const [msg, setMsg] = React.useState('');
   const [nw, setNw] = React.useState({ code: 'SW001', name: 'Teste de Marcos Decisorios', label: 'v1', dataDate: '2010-05-31', dataTime: '08:00', targetDate: '2010-07-01', targetTime: '08:00' });
+  // another project or version opened (New project, the version picker): the form follows it
+  const openKey = (cp ? cp.id + ':' + cp.cutoffId : 'demo') + '|' + (p && p.key) + '|' + start;
+  const lastKey = React.useRef(openKey);
+  React.useEffect(() => { if (lastKey.current !== openKey) { lastKey.current = openKey; setD(init()); } }); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (patch) => setD(x => ({ ...x, ...patch }));
   const setRec = (patch) => setD(x => ({ ...x, rec: { ...x.rec, ...patch } }));
   const rows = floatRows(app), r = d.rec;
@@ -64,7 +68,7 @@ export default function F23Window({ api, props }) {
       await app.projLoad();
       await app.projGo(pr);
       setMsg(t('ws.props.saved') + ': ' + pr.code);
-      setD(init()); setPage('general');
+      setPage('general');
     } catch (e) { setMsg(String((e && e.message) || e)); }
   };
   const num = (v, f) => <input type="number" min="0" value={v} onChange={(e) => f(e.target.value === '' ? 0 : +e.target.value)} style={{ width: 80 }} />;

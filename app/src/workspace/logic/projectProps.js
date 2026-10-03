@@ -83,7 +83,7 @@ export function newProjectPayload(E, o) {
   const cal = E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], wd, H);
   const root = String(o.name || o.code || 'Project');
   const p = {
-    key: 'blank', name: root, unit: 'wd', horizon: H, defaultCal: 'wd5',
+    key: 'custom', name: root, unit: 'wd', horizon: H, defaultCal: 'wd5', // 'custom' like an import: every screen treats it as a saved project
     calendars: { wd5: cal, all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], wd, H) },
     resources: [],
     activities: [{ id: 'A1', name: root, dur: 0, preds: [], req: {}, crash: null, cal: 'wd5', wbs: root }],
