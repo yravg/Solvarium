@@ -5,6 +5,7 @@
 import React, { useMemo, useState } from 'react';
 import * as AT from '../logic/activityTypes.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
+import * as LK from '../logic/links.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.jsx';
 
 const TYPE_TAG = { Duration: null, Productivity: 'ok', Hammock: 'warn', Milestone: 'ink', Switch: 'bad', Trigger: 'bad' };
@@ -54,6 +55,8 @@ export default function F04Window({ api, props }) {
     { k: 'f', label: T('finish'), w: kind === 'spider' ? '104px' : '74px', mono: true, render: r => fmtWhen(r.f, kind, display) },
   ];
   const v = a ? AT.volumeOf(a) : null;
+  // SP-01-07: the volume-driven lags that start from this activity (the lag follows its volume); the table of all links is F15
+  const volLags = a ? LK.linkList(project).filter(l => l.pred === a.id && l.lagType === 'Volume') : [];
   const prodD = a && type === 'Productivity' ? AT.productivityDuration(project, a) : null;
   const wl = a && type === 'Duration' ? AT.workloadOf(project, a) : null;
   const span = a && type === 'Hammock' && result ? result.rows.get(a.id) : null;
@@ -166,6 +169,11 @@ export default function F04Window({ api, props }) {
           </div>
         ) : null}
       </Panel>
+      {volLags.length ? (
+        <Panel testid="f04-vol-lags" title={T('vol_lags')} sub={T('vol_lags_sub')} right={<Btn testid="f04-open-f15" onClick={() => api.open('F15', { filter: 'volume' })}>{T('open_links')}</Btn>}>
+          {volLags.map(l => <div key={l.key} style={{ ...mono, fontSize: 12 }}>{l.pred + ' \u2192 ' + l.succ + ' ' + l.type + ' \u00B7 ' + (l.lagVal > 0 ? '+' : '') + f2(l.lagVal) + ' ' + (/%/.test(l.lagUnit) ? '%' : l.lagUnit) + ' = ' + f2(l.hours) + ' h'}</div>)}
+        </Panel>
+      ) : null}
     </div>
   ) : null;
 
