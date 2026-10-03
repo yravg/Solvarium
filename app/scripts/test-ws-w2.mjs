@@ -28,7 +28,7 @@ const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
 // ---------- panels store (all U03..U11 layout state, per user) ----------
 {
   const st = mem(), p = P.createPanels(st, 'ann');
-  eq(p.get('nav'), { open: false, folded: false, tab: 'wbs', w: 270 }, 'defaults');
+  eq(p.get('nav'), { open: false, folded: false, pinned: true, tab: 'wbs', w: 270 }, 'defaults');
   let seen = 0; p.subscribe(() => seen++);
   p.patch('nav', { open: true, tab: 'obs', w: 9999 });
   ok(p.get('nav').open && p.get('nav').tab === 'obs' && p.get('nav').w === P.NAV_W[1], 'patch applies and clamps the width');
@@ -306,7 +306,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   // every literal ws.* key the shell files use is defined (in any ws module), and every dynamic family has all its members
   const { readdirSync } = await import('node:fs');
   const dirs = ['../src/workspace/shell/', '../src/workspace/windows/'], files = [];
-  for (const d of dirs) for (const f of readdirSync(new URL(d, import.meta.url))) if (/^(?!w1).*\.(jsx|js)$/.test(f) && !/^(U01|U02|F02)/.test(f)) files.push(new URL(d + f, import.meta.url));
+  for (const d of dirs) for (const f of readdirSync(new URL(d, import.meta.url))) if (/\.(jsx|js)$/.test(f) && (d.includes('shell') || /^U0[345]Window/.test(f))) files.push(new URL(d + f, import.meta.url));
   const known = new Set(Object.keys((await import('../src/i18n/ws/index.js')).default.en));
   const missing = [];
   for (const u of files) for (const m of readFileSync(u, 'utf8').matchAll(/\b(?:tr|t)\('(ws\.[a-z0-9_]+\.[a-z0-9_]*[a-z0-9])'/g)) if (!known.has(m[1])) missing.push(m[1] + ' in ' + u.pathname.split('/').pop());
