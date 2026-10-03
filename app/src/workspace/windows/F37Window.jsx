@@ -3,7 +3,7 @@
 // Nothing here changes a plan or a project; what is not built (academic tier, activity cap, sign-in-free viewer, edition flags) says so.
 import React from 'react';
 import { FREE_PLAN, planStatus as realStatus, fmtDmyHm } from '../../analysis/reports/plan.js';
-import { catalogue, ACADEMIC, capStatement, projectRows, downgradePreview, padRows, ERROR_CODES, httpFor, importCheck, archivesFromRows, capWhatIf, VIEWER, EDITION_MATRIX, EDITIONS, DECISIONS, auditRows } from '../logic/plansView.js';
+import { catalogue, tierTable, ACADEMIC, capStatement, projectRows, downgradePreview, padRows, ERROR_CODES, httpFor, importCheck, archivesFromRows, capWhatIf, VIEWER, EDITION_MATRIX, EDITIONS, DECISIONS, auditRows } from '../logic/plansView.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
 
 const CAPS = [{ v: 'none', label: 'ws.f37.wi_c_none' }, { v: '40', label: '40' }, { v: '200', label: '200' }];
@@ -76,6 +76,17 @@ export default function F37Window({ api }) {
             <p className="c4-muted">{t('ws.f37.ac_t')}</p>
           </div>
         </div>
+      </Sec>
+      <Sec title={t('ws.f37.tiers')} right={<span className="c4-muted">{t('ws.f37.tiers_sub')}</span>} testid="f37-tiers">
+        <div className="c10-tbl-wrap"><table className="c4-tbl" data-testid="f37-tier-table">
+          <thead><tr><th>{t('ws.f37.col_tier')}</th><th>{t('ws.f37.col_price')}</th><th className="n">{t('ws.f37.col_active')}</th><th className="n">{t('ws.f37.col_arch')}</th><th className="n">{t('ws.f37.col_acts')}</th><th>{t('ws.f37.col_state')}</th></tr></thead>
+          <tbody>{tierTable(plan.tier).map(r => (
+            <tr key={r.id} data-testid={'f37-tier-' + r.id}><td><b>{t('ws.f37.p_' + r.id)}</b> {r.current ? <Chip kind="good">{t('ws.f37.p_current')}</Chip> : null}</td><td>{r.price || '—'}</td>
+              <td className="n">{r.id === 'team' ? '—' : r.activeProjects == null ? t('ws.f37.unlimited') : r.activeProjects}</td><td className="n">{r.id === 'team' ? '—' : r.archivesPerWeek == null ? (r.id === 'academic' ? '—' : t('ws.f37.unlimited')) : r.archivesPerWeek}</td>
+              <td className="n">{r.activityCap == null ? t('ws.f37.none') : r.activityCap}</td>
+              <td><Chip kind={r.state === 'enforced' ? 'good' : r.state === 'draft' ? 'warn' : 'na'}>{t('ws.f37.ts_' + r.state)}</Chip></td></tr>))}</tbody>
+        </table></div>
+        <div className="c10-note" style={{ marginTop: 6 }}>{t('ws.f37.tiers_note')}</div>
       </Sec>
       <Sec title={t('ws.f37.sec_cap')} right={<span className="c4-muted">{t('ws.f37.cap_sub')}</span>} testid="f37-cap">
         <div className="c4-kpis">

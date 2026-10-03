@@ -486,6 +486,7 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
 
 // ============================================================================================================ F37 plans, limits, editions
 import * as PV from '../src/workspace/logic/plansView.js';
+import { PLANS as PLANS_FOR_TEST } from '../src/billing/plans.js';
 import { PLANS } from '../src/billing/plans.js';
 import { planStatus as realStatus, FREE_PLAN } from '../src/analysis/reports/plan.js';
 import { canEdit } from '../src/projects/role.js';
@@ -504,6 +505,13 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   eq(cat.map(c => c.buyable), [false, true, false], 'only pro can be bought (BUYABLE)');
   eq([cat[0].activeLimit, cat[0].archivesPerWeek, cat[1].unlimited, cat[1].draft, cat[2].available], [2, 2, true, true, false], 'limits and draft and availability come from PLANS');
   eq(PV.catalogue('pro').map(c => c.current), [false, true, false], 'current follows the tier');
+  const tt = PV.tierTable('free'), tb = Object.fromEntries(tt.map(r => [r.id, r]));
+  eq(tt.map(r => r.id), ['free', 'pro', 'team', 'academic'], 'tier table: Free, Pro, Team, Academic');
+  eq([tb.free.activeProjects, tb.free.archivesPerWeek, tb.free.activityCap, tb.free.state, tb.free.current], [2, 2, null, 'enforced', true], 'Free: 2 active projects, 2 archives a week, no activity cap, enforced');
+  eq([tb.pro.activeProjects, tb.pro.price, tb.pro.state], [null, '29 USD / month', 'draft'], 'Pro: no project limit (null), 29 USD / month, draft price');
+  eq([tb.team.state, tb.team.activeProjects], ['not-buyable', null], 'Team is not buyable');
+  eq([tb.academic.activityCap, tb.academic.activeProjects, tb.academic.state], [200, 12, 'reference'], 'Academic: 200 activities, 12 open projects, reference only (not enforced)');
+  ok(!('academic' in PLANS_FOR_TEST), 'Academic is still not in PLANS: nothing enforces it');
   eq(PLANS.academic, undefined, 'there is no academic tier in PLANS');
   eq([PV.ACADEMIC.built, PV.ACADEMIC.activityCap, PV.ACADEMIC.openProjects], [false, 200, 12], 'academic is a reference record, not a built plan');
 
@@ -581,7 +589,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   const used = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
   eq(used.filter(k => !(c10.en[k] && c10.id[k])), [], used.length + ' literal string keys of the window exist in en and id');
   const dyn = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+_)' \+/g)].map(m => m[1]);
-  const need = { 'ws.f37.p_': ['free', 'pro', 'team'], 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
+  const need = { 'ws.f37.p_': ['free', 'pro', 'team', 'academic'], 'ws.f37.ts_': PV.tierTable().map(r => r.state), 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
   for (const p of new Set(dyn)) ok(need[p], 'dynamic key prefix ' + p + ' is covered by this test');
   for (const [p, ids] of Object.entries(need)) for (const i of ids) ok(c10.en[p + i] && c10.id[p + i], 'string ' + p + i);
   for (const k of ['tab_plans', 'tab_downgrade', 'tab_refusals', 'tab_viewer', 'tip_win']) ok(c10.en['ws.f37.' + k] && c10.id['ws.f37.' + k], 'f37 string ' + k);
