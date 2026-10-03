@@ -10,7 +10,7 @@
 //   airl.projects.v1.p.<cid>   serialized payload of one version { project, startDate }
 //   airl.projects.v1.session   { project_id, cutoff_id }
 
-import { spiderToProject } from '../io/spider.js';
+import { spiderToProject, migrateSpiderSource } from '../io/spider.js';
 import { FREE_PLAN, decide, planStatus } from '../analysis/reports/plan.js';
 import { portfolioRow } from '../analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
@@ -71,7 +71,7 @@ export function reviveProject(E, text) {
   const p = JSON.parse(text, (k, v) => (v && typeof v === 'object' && Array.isArray(v.__set) ? new Set(v.__set) : v));
   p.calendars = Object.fromEntries(Object.entries(p.calendars || {}).map(([k, c]) => [k,
     E.makeCalendar(c.id, c.name, c.week, c.day0, c.horizon, { nonWorkDays: c.exceptions, workDays: c.workExceptions })]));
-  return p;
+  return migrateSpiderSource(p); // a version saved before the Spider source carried the resource columns loads clean (io/spider.js)
 }
 export function blankProject(E) {
   const H = 60, wk5 = [1, 1, 1, 1, 1, 0, 0], wk7 = [1, 1, 1, 1, 1, 1, 1];
