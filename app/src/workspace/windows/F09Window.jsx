@@ -9,7 +9,7 @@ import SelectorBar from '../components/SelectorBar.jsx';
 import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
-import { insertRow, deleteRows, copyRows, pasteRows, pasteText, rowsToTsv, fill, propagateDown, distribute, dragFill } from '../logic/bulkEdit.js';
+import { insertRow, deleteRows, copyRows, cutRows, pasteRows, pasteText, rowsToTsv, fill, propagateDown, distribute, dragFill } from '../logic/bulkEdit.js';
 
 const ROW_H = 26, GUT_W = 46, OVER = 8;
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -133,6 +133,7 @@ export default function F09Window({ api, props }) {
     else if (ctl && (k === 'a' || k === 'A')) { e.preventDefault(); setSel({ ids: rows.filter(x => x.kind === 'row').map(x => x.row.id), anchor: 0 }); }
     else if (ctl && e.shiftKey && (k === 'c' || k === 'C')) { e.preventDefault(); const st = statsNow(); if (st && st.sum != null) { copyText(String(st.sum)); setMsg(T('copied_total', { v: st.sum })); } }
     else if (ctl && (k === 'c' || k === 'C') && view === 'activities') { e.preventDefault(); const ids = selIds(); bus.set('clip', copyRows(project, ids)); const tsv = rowsToTsv(project, ids, cols.map(c => c.key), ctx); bus.set('clipText', tsv); copyText(tsv); setMsg(T('copied_rows', { n: ids.length })); }
+    else if (ctl && (k === 'x' || k === 'X') && view === 'activities' && !ro) { e.preventDefault(); const ids = selIds(); if (!ids.length) return; const r = cutRows(project, ids); bus.set('clip', r.payload); const tsv = rowsToTsv(project, ids, cols.map(c => c.key), ctx); bus.set('clipText', tsv); copyText(tsv); put(r.project, 1, T('cut_rows', { ids: ids.join(', ') })); setSel({ ids: [], anchor: null }); }
     else if (ctl && (k === 'd' || k === 'D') && view === 'activities' && !ro) { e.preventDefault(); const clip = bus.get('clip'); const row = rowAt(cur.r); if (clip && row) { const r = pasteRows(project, clip, row.id, { sameLevel: true }); put(r.project, 1, T('pasted', { ids: r.ids.join(', ') })); } else fillSel(); }
     else if (ctl && (k === 'f' || k === 'F')) { e.preventDefault(); api.open('F26', { tab: 'search', field: cols[cur.c] && cols[cur.c].key }); }
   };
