@@ -4,7 +4,7 @@
 //
 // Usage: npm run test:ws-c11
 import '../src/i18n/ws/register.js';
-import { parseScript, parseMacroFile, expandStd, highlightLine, scriptText, stripComment } from '../src/workspace/logic/cmdScript.js';
+import { parseScript, parseMacroFile, parseMacroTable, expandStd, highlightLine, scriptText, stripComment } from '../src/workspace/logic/cmdScript.js';
 import { registry, entryOf, FAMILY_IDS, familyCounts, statusCounts, PRIORITY_21, complete, checkArgs, policyOf, argDigest, parseParams, BOUND, EXTENSIONS } from '../src/workspace/logic/cmdRegistry.js';
 
 let fails = 0, passes = 0;
@@ -555,6 +555,15 @@ await t('F74 users, invites, notifications, chat, security (SP-01-10, SP-19-10, 
   eq(AC.personalNotice(ho, 'b', 'Hello', AC.periodEvents(hp, hc, 6, 6), (d) => 'd' + d).body, null, 'nothing to report: no message');
   eq(AC.GATED.map(([n]) => entryOf(n).name), ['DOCCLOSE', 'PROJTABDOCCOPY', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'], 'Close, Copy as new document, Send notifications, Upload to WEB are listed in the registry');
   eq(['DOCCLOSE', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'].map(n => entryOf(n).status), ['unsupported', 'unsupported', 'unsupported'], 'Close, Send notifications and Upload to WEB do not run from a script (the Organisation window shows them disabled; Copy as new document runs from c07)');
+});
+
+await t('F71 macro table: standard macros, own macros with their source, bad lines (SP-15-08)', () => {
+  const mt = parseMacroTable('// site\nDIR = C:\\w\\\nCODE : WB-9 // trailing\nthis is not a macro\nQ = "a b"\nCODE = CF', { std: { CurrentDate: '01/06/2024', DataDate: '15/07/2024', ProjCode: 'DEMO-RIV' }, source: 'window' });
+  eq(mt.rows.map(r => [r.name, r.value, r.source]), [['CURRENTDATE', '01/06/2024', 'standard'], ['DATADATE', '15/07/2024', 'standard'], ['PROJCODE', 'DEMO-RIV', 'standard'], ['DIR', 'C:\\w\\', 'window'], ['CODE', 'CF', 'window'], ['Q', 'a b', 'window']], 'standard macros first, then each own macro (the last definition of CODE wins) with its source');
+  eq(mt.errors.map(e => [e.line, e.text]), [[4, 'this is not a macro']], 'a line that is not NAME = value is an error with its line number');
+  eq(parseMacroTable('X = 1', { source: 'option' }).rows.filter(r => r.source !== 'standard').map(r => r.source), ['option'], 'the source label is the caller\'s (window, option, file)');
+  eq(parseMacroTable('', {}).rows.length, 3, 'an empty text leaves the three standard macros, with no value until the project gives them');
+  eq(parseMacroTable('X = 1').rows.find(r => r.name === 'DATADATE').value, '', 'a standard macro without a value shows empty');
 });
 
 await t('F74 period filter, project and node chat threads, user folder (SP-04-15, SP-AB-18)', () => {

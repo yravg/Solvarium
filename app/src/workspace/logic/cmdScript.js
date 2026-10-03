@@ -32,6 +32,19 @@ export function parseMacroFile(text) {
   return out;
 }
 
+/** the macro panel: the standard macros (std = their values from the project) then each own macro with its source label; lines that are not NAME = value are errors */
+export function parseMacroTable(text, { std = {}, source = 'window' } = {}) {
+  const own = new Map(), errors = [];
+  String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).forEach((raw, i) => {
+    const line = stripComment(raw).trim(); if (!line) return;
+    const m = /^([A-Za-z_][A-Za-z0-9_]*)\s*[=:]\s*([\s\S]*)$/.exec(line);
+    if (m) own.set(m[1].toUpperCase(), unquote(m[2].trim())); else errors.push({ line: i + 1, text: raw.trim() });
+  });
+  const rows = STD_MACROS.map(n => ({ name: n.toUpperCase(), value: std[n] == null ? '' : String(std[n]), source: 'standard' }));
+  for (const [name, value] of own) rows.push({ name, value, source });
+  return { rows, errors };
+}
+
 const unquote = (s) => (s.length > 1 && s[0] === '"' && s[s.length - 1] === '"' ? s.slice(1, -1).replace(/""/g, '"') : s);
 
 /** the line without its // comment (outside quotes) */

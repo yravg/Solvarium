@@ -6,10 +6,10 @@ import React from 'react';
 import * as WS from '../logic/wsSettings.js';
 import { fmtFloatValue } from '../../analysis/gantt/spiderCols.js';
 import { applyAppearance } from '../logic/appearance.js';
+import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Num, Sel, usePref, tp } from './c12kit.jsx';
 
 const mono = { fontFamily: 'var(--font-mono, monospace)', fontSize: 11 };
-const LABEL = { decimals: 'dec', backups: 'bak', highlightOver: 'hi', calcReport: 'rep', font: 'font', pageSize: 'page', tabularNums: 'tab' };
 
 export default function F40Window({ api, props }) {
   const t = api.t, ro = api.role() === 'viewer';
@@ -32,7 +32,10 @@ export default function F40Window({ api, props }) {
 function Options({ api, t, refresh }) {
   const P = React.useMemo(() => api.prefs('F40'), [api]);
   const [vals, setVals] = React.useState(() => WS.readOptions(P.get));
+  const [flags, setFlags] = React.useState(() => WS.readFlags(P.get));
   const set = (k, v) => { const n = WS.normOption(k, v); P.set(k, n); setVals(c => ({ ...c, [k]: n })); refresh(); };
+  const setFlag = (k, v) => setFlags(c => { const n = WS.normFlags({ ...c, [k]: v }); P.set('flags', n); return n; });
+  const flagMarks = WS.changedFlags(flags);
   const marks = WS.changedKeys(vals);
   const reset = (k) => set(k, WS.OPTIONS[k].def);
   const ctl = (k) => {
@@ -41,14 +44,16 @@ function Options({ api, t, refresh }) {
       case 'decimals': return <Num value={vals[k]} min={0} max={4} step={1} width={64} testid={d['data-testid']} onChange={v => set(k, v)} />;
       case 'backups': return <Num value={vals[k]} min={1} max={50} step={1} width={64} testid={d['data-testid']} onChange={v => set(k, v)} />;
       case 'font': return <Sel value={vals[k]} testid={d['data-testid']} options={WS.FONTS.map(v => ({ v, label: t('ws.c12.f40_font_' + v) }))} onChange={v => set(k, v)} />;
+      case 'scriptMacros': return <textarea value={vals[k]} rows={3} spellCheck={false} onChange={e => set(k, e.target.value)} data-testid={d['data-testid']} style={{ width: 260, fontFamily: 'var(--font-mono, monospace)', fontSize: 11 }} placeholder={t('ws.c12.f40_macros_ph')} />;
       case 'pageSize': return <Sel value={vals[k]} testid={d['data-testid']} options={WS.PAGE_SIZES.map(v => ({ v, label: v === 'none' ? t('ws.c12.f40_page_none') : v }))} onChange={v => set(k, v)} />;
       default: return <Check checked={vals[k]} testid={d['data-testid']} onChange={v => set(k, v)} label={t('ws.c12.f40_on')} />;
     }
   };
-  const rows = ['decimals', 'backups', 'highlightOver', 'calcReport', 'font', 'pageSize', 'tabularNums'];
+  const rows = ['decimals', 'backups', 'highlightOver', 'calcReport', 'font', 'pageSize', 'tabularNums', 'scriptMacros'];
+  const macroErr = WS.macroCheck(vals.scriptMacros).errors;
   return (
     <>
-      <Sec title={t('ws.c12.f40_opt_title')} testid="f40-options" right={<Btn data-testid="f40-reset-all" disabled={!marks.length} onClick={() => WS.OPTION_KEYS.forEach(reset)} {...tp(api, 'f40.reset_all')}>{t('ws.c12.f40_reset_all')}</Btn>}>
+      <Sec title={t('ws.c12.f40_opt_title')} testid="f40-options" right={<Btn data-testid="f40-reset-all" disabled={!marks.length && !flagMarks.length} onClick={() => { WS.OPTION_KEYS.forEach(reset); setFlags(() => { P.set('flags', WS.normFlags(null)); return WS.normFlags(null); }); }} {...tp(api, 'f40.reset_all')}>{t('ws.c12.f40_reset_all')}</Btn>}>
         <table className="c4-tbl">
           <thead><tr><th>{t('ws.c12.f40_opt')}</th><th>{t('ws.c12.f40_value')}</th><th>{t('ws.c12.f40_default')}</th><th /></tr></thead>
           <tbody>
@@ -56,13 +61,24 @@ function Options({ api, t, refresh }) {
               <tr key={k} data-testid={'f40-row-' + k} {...tp(api, `f40.opt_${k.toLowerCase()}`)}>
                 <td><b>{t('ws.c12.f40_opt_' + k.toLowerCase())}</b><div className="c4-note">{t('ws.c12.f40_note_' + k.toLowerCase())}</div></td>
                 <td>{ctl(k)}</td>
-                <td className="c4-mono">{String(WS.OPTIONS[k].def)}{marks.includes(k) ? <Chip kind="warn" testid={'f40-changed-' + k}>{t('ws.c12.f40_changed')}</Chip> : null}</td>
+                <td className="c4-mono">{k === 'scriptMacros' ? t('ws.c12.f40_macros_none') : String(WS.OPTIONS[k].def)}{marks.includes(k) ? <Chip kind="warn" testid={'f40-changed-' + k}>{t('ws.c12.f40_changed')}</Chip> : null}</td>
                 <td><Btn kind="link" data-testid={'f40-reset-' + k} disabled={!marks.includes(k)} onClick={() => reset(k)} {...tp(api, 'f40.reset')}>{t('ws.c12.f40_reset')}</Btn></td>
               </tr>
             ))}
           </tbody>
         </table>
+        {macroErr.length ? <div className="c4-note c4-bad" data-testid="f40-macro-err">{t('ws.c12.f40_macro_err', { n: macroErr.length, l: macroErr.map(e => e.line).join(', ') })}</div> : null}
         <div className="c4-note" style={{ marginTop: 8 }} data-testid="f40-dec-preview">{t('ws.c12.f40_dec_preview', { a: fmtFloatValue(1.23456, 'd'), b: fmtFloatValue(-12.3456, 'h') })}</div>
+      </Sec>
+      <Sec title={t('ws.c12.f40_flags_title')} testid="f40-flags">
+        <div className="c4-note">{t('ws.c12.f40_flags_note')}</div>
+        {WS.FLAG_KEYS.map(k => (
+          <div key={k} className="c4-row" data-testid={'f40-flagrow-' + k} {...tp(api, 'f40.flag')}>
+            <Check checked={flags[k]} onChange={v => setFlag(k, v)} testid={'f40-flag-' + k} label={t('ws.c12.f40_flag_' + k.toLowerCase())} sub={t('ws.c12.f40_flagnote_' + k.toLowerCase())} />
+            {flagMarks.includes(k) ? <Chip kind="warn" testid={'f40-flag-changed-' + k}>{t('ws.c12.f40_changed')}</Chip> : null}
+            <Btn kind="link" data-testid={'f40-flag-reset-' + k} disabled={!flagMarks.includes(k)} onClick={() => setFlag(k, WS.FLAGS[k])} {...tp(api, 'f40.reset')}>{t('ws.c12.f40_reset')}</Btn>
+          </div>
+        ))}
       </Sec>
     </>
   );
@@ -78,7 +94,7 @@ function Colours({ api, t, ro, refresh }) {
   useAppRev(api);
   const project = api.project(), ext = project.ext || {};
   const L = WS.colorLayers({ palette, lines }, ext);
-  const isLine = (k) => k === 'dataDate' || k === 'rootRow';
+  const isLine = (k) => k === 'dataDate' || k === 'rootRow' || k === 'phaseText';
   const setUser = (k, hex) => { (isLine(k) ? setLines : setPalette)(c => ({ ...(c || {}), [k]: hex })); refresh(); };
   const clearUser = (k) => { (isLine(k) ? setLines : setPalette)(c => { const n = { ...(c || {}) }; delete n[k]; return n; }); refresh(); };
   const setProject = (k, hex) => {
@@ -97,6 +113,7 @@ function Colours({ api, t, ro, refresh }) {
   };
   const reset = () => { setPalette({}); setLines({}); setEva({}); refresh(); };
   const dashSet = (on) => (scope === 'project' ? api.setExt('F40', { ...(ext.F40 || {}), lines: { ...((ext.F40 || {}).lines || {}), dash: on } }, t('ws.c12.f40_commit', { k: t('ws.c12.f40_dash') })) : setLines(c => ({ ...(c || {}), dash: on })), refresh());
+  const preset = WS.presetOf({ palette, lines });
   const projOverrides = WS.COLOR_KEYS.filter(k => L.source[k] === 'project').length;
   return (
     <>
@@ -104,6 +121,10 @@ function Colours({ api, t, ro, refresh }) {
         <Btn data-testid="f40-spider" onClick={spider} {...tp(api, 'f40.spider')}>{t('ws.c12.f40_spider')}</Btn>
         <Btn data-testid="f40-col-reset-all" onClick={reset} {...tp(api, 'f40.col_reset_all')}>{t('ws.c12.f40_col_reset_all')}</Btn>
       </>}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }} {...tp(api, 'f40.preset')}>
+          <span className="c4-note">{t('ws.c12.f40_preset')}</span>
+          <Radio testid="f40-preset" value={preset} onChange={(v) => (v === 'spider' ? spider() : v === 'schedmate' ? reset() : null)} options={WS.PRESETS.map(v => ({ v, label: t('ws.c12.f40_preset_' + v), no: v === 'custom' && preset !== 'custom' }))} />
+        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
           <span className="c4-note">{t('ws.c12.f40_scope')}</span>
           <Radio testid="f40-scope" value={scope} onChange={setScope} options={[{ v: 'user', label: t('ws.c12.f40_scope_user') }, { v: 'project', label: t('ws.c12.f40_scope_project'), no: ro }]} />
@@ -190,12 +211,19 @@ function Thumb({ project, L, t }) {
 function Density({ api, t, refresh }) {
   const [mode, setMode] = usePref(api, 'F40', 'density', 'auto');
   const project = api.project(), n = project.activities.length;
-  const px = WS.densityPx(mode, n);
+  useAppRev(api);
+  const rowsPc = normalizeSettings(api.app.state.gantt || {}).rowsPerCell;
+  const px = WS.rowHeightPx(mode, n, rowsPc);
   const pick = (v) => { setMode(WS.normOption('density', v)); refresh(); };
   const rows = project.activities.slice(0, 7);
   return (
     <Sec title={t('ws.c12.f40_dens_title')} testid="f40-density">
       <Radio testid="f40-dens" value={mode} onChange={pick} options={[{ v: 'auto', label: t('ws.c12.f40_dens_auto') }, { v: '20', label: t('ws.c12.f40_dens_20') }, { v: '24', label: t('ws.c12.f40_dens_24') }]} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }} {...tp(api, 'f40.rows')}>
+        <span className="c4-note">{t('ws.c12.f40_rows')}</span>
+        <Radio testid="f40-rows" value={rowsPc} onChange={v => { if (api.app.gtSet) api.app.gtSet('rowsPerCell', v); refresh(); }} options={[1, 2, 3].map(v => ({ v, label: String(v) }))} />
+        <span className="c4-note">{t('ws.c12.f40_rows_note')}</span>
+      </div>
       <div className="c4-note" style={{ margin: '6px 0' }} data-testid="f40-dens-note">{t('ws.c12.f40_dens_note', { px, n })}</div>
       <table className="c4-tbl" data-testid="f40-dens-preview" data-row-h={px} style={{ width: 'auto', minWidth: 380 }}>
         <thead><tr><th>ID</th><th>{t('ws.c12.f40_dens_name')}</th><th className="n">{t('ws.c12.f40_dens_dur')}</th></tr></thead>
