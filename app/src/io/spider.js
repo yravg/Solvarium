@@ -301,6 +301,35 @@ export function spiderResourceFingerprint(project) {
   return h.toString(16).padStart(8, '0');
 }
 
+// A version saved before the Spider source carried the resource model (the reduce kept resources as { Code, Calen } and assigns as { OperCode, ResCode }, and
+// no spiderFpR existed) loads the way it was: the source says capacity 1 and no demand while the day grid has the real ones, so the first sync used to log
+// every resource as an "edit since import". This brings such a project to the current format WITHOUT marking it stale: the resource columns of the source are
+// written from the version's own day grid (capacity -> Number / NumPlan, demand -> Number of one assign row per activity and resource) and the resource
+// fingerprint is stamped, but only when the source then describes exactly that day grid. What the old reduce threw away (crews, skill pools, Load, Prior,
+// ALAP, f_Adjusted, the exported drag) cannot be recovered; re-importing the file brings them back. Logic edits made in the old app stay stale. Pure, idempotent
+// (a project that already has spiderFpR is returned as is), never mutates its input.
+export function migrateSpiderSource(project) {
+  const src = project && project.spiderSource;
+  if (!src || project.spiderFpR !== undefined) return project;
+  const out = JSON.parse(JSON.stringify(src));
+  const cap = new Map((project.resources || []).map(r => [String(r.id), r.cap]));
+  const noNum = (r) => (r.Number === undefined || r.Number === '') && (r.NumPlan === undefined || r.NumPlan === '');
+  for (const r of out.resources || []) if (noNum(r) && cap.has(String(r.Code))) { r.Number = String(cap.get(String(r.Code))); r.NumPlan = r.Number; }
+  const req = new Map((project.activities || []).map(a => [String(a.id), a.req || {}]));
+  const seen = new Set();
+  out.assigns = (out.assigns || []).filter(r => {
+    if (!noNum(r)) return true;
+    const key = r.OperCode + '\u0000' + r.ResCode, n = (req.get(String(r.OperCode)) || {})[r.ResCode];
+    if (!(n > 0)) return true; // no demand in the day grid: the row stays without a Number (it asks for nothing)
+    if (seen.has(key)) return false; // one row carries the whole demand of the pair (the import summed the rows)
+    seen.add(key); r.Number = String(n); r.NumPlan = r.Number;
+    return true;
+  });
+  const next = { ...project, spiderSource: out };
+  try { if (spiderResourceFingerprint(spiderToProject(out).project) === spiderResourceFingerprint(project)) next.spiderFpR = spiderResourceFingerprint(project); } catch { /* the source is left as the old reduce made it */ }
+  return next;
+}
+
 // ----------------------------------------------------------------- import
 export function spiderToProject(textOrObj, opts = {}) {
   const sp = parseSpiderJSON(textOrObj);
