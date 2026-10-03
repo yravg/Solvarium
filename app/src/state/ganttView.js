@@ -510,7 +510,8 @@ export const ganttViewActions = {
         gtSpUnitChips: ['h', 'd'].map(k => ({ key: k, label: tr('spider.unit_' + k), title: tr('spider.unit_' + k + '_title'), onClick: () => this.gtSet('floatUnit', k), style: chipG(spU === k) })),
         gtSpChooser: sdv ? {
           items: CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) || sdv.run).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: LEVEL_ONLY_COLS.includes(k) ? true : gs.spiderCols.includes(k), locked: LEVEL_ONLY_COLS.includes(k), onClick: () => this.gtToggleIn('spiderCols', k) })),
-          onReset: () => { this.gtSet('spiderCols', ['ff', 'drag', 'crit']); this.gtSet('floatUnit', 'h'); },
+          dragCals: ['activity', 'project', '24h'].map(k => ({ key: k, label: tr('spider.dragcal_' + k), on: gs.dragCal === k, onClick: () => this.gtSet('dragCal', k) })),
+          onReset: () => { this.gtSet('spiderCols', ['ff', 'drag', 'crit']); this.gtSet('floatUnit', 'h'); this.gtSet('dragCal', 'activity'); },
         } : null,
         gtSort: { key: gs.sortKey, dir: gs.sortDir, onSort: (k) => this.gtSortBy(k), onClear: () => this.gtSet('sortKey', null), label: gs.sortKey ? tr('spider.sorted_by', { col: (headCols.find(c => c.sortKey === gs.sortKey) || { label: gs.sortKey }).label, dir: tr('spider.dir_' + gs.sortDir) }) : '' },
         gtZoomChips: [['hour', T('z.hour')], ['day', T('z.day')], ['week', T('z.week')], ['month', T('z.month')], ['quarter', T('z.quarter')], ['year', T('z.year')], ['whole', T('z.whole')], ['fromDD', T('z.fromDD')]].map(([k, label]) => ({
