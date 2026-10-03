@@ -4,6 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import * as LK from '../logic/links.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
+import { tableToCsv } from '../logic/tableExport.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.jsx';
 
 const f2 = (x) => (x == null || !Number.isFinite(+x) ? '—' : String(+(+x).toFixed(3)));
@@ -22,6 +23,9 @@ export default function F15Window({ api, props }) {
   const [sel, setSel] = useState((props && props.key) || null);
   const [draft, setDraft] = useState(null); // { key, ...patch }
   const [msg, setMsg] = useState(null);
+  const prefs = api.prefs('F15');
+  const [hidden, setHidden] = useState(() => prefs.get('hiddenCols', []));
+  const [colMenu, setColMenu] = useState(false);
   const [nl, setNl] = useState({ pred: '', succ: '', type: 'FS', lagVal: '0', lagUnit: 'Day' });
   const solved = useMemo(() => { try { return project ? solve(project, { E, spider: spiderOn, startUTC }) : null; } catch { return null; } }, [project, spiderOn, startUTC]);
   const links = useMemo(() => (project ? LK.linkList(project) : []), [project]);
@@ -69,6 +73,14 @@ export default function F15Window({ api, props }) {
     { k: 'start', label: T('succ_start'), w: kind === 'spider' ? '104px' : '78px', mono: true, render: r => (r.use ? fmtWhen(r.start, kind, display) : <i style={{ color: 'var(--muted)' }}>{T('skipped')}</i>) },
     ...(progress ? [{ k: 'broken', label: T('state'), w: '78px', render: r => (r.broken === 'broken' ? <Tag kind="bad">{T('broken')}</Tag> : r.broken === 'was_broken' ? <Tag kind="warn">{T('was_broken')}</Tag> : <span style={{ color: 'var(--muted)', fontSize: 11 }}>{T('intact')}</span>) }] : []),
   ];
+  const colsShown = cols.filter(c => !hidden.includes(c.k));
+  const toggleCol = (k) => { const n = hidden.includes(k) ? hidden.filter(x => x !== k) : [...hidden, k]; setHidden(n); prefs.set('hiddenCols', n); };
+  const exportCsv = () => {
+    const t = LK.linkTable(shown, colsShown.map(c => c.k), (k) => (cols.find(c => c.k === k) || {}).label || k);
+    const text = tableToCsv(t);
+    try { if (app.downloadText) app.downloadText('links.csv', text, 'text/csv;charset=utf-8'); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'links.csv'; a.click(); } } catch { /* no download here */ }
+    setMsg({ kind: 'ok', text: T('csv_done', { n: shown.length }) });
+  };
   const counts = { all: rows.length, driving: rows.filter(r => r.driving).length, off: rows.filter(r => !r.use).length, double: rows.filter(r => r.double).length, volume: rows.filter(r => r.lagType === 'Volume').length };
   const calCodes = Object.keys(project.calendars || {});
   const unitsFor = (lt) => (lt === 'Volume' ? ['% of volume', 'Unit of volume'] : ['Hour', 'Day']);
@@ -148,9 +160,16 @@ export default function F15Window({ api, props }) {
             <Panel testid="f15-table" title={T('t_links') + ' · ' + rows.length} bodyStyle={{ padding: 0 }}
               right={<span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <Seg testid="f15-filter" value={filter} onChange={setFilter} options={[{ k: 'all', label: T('f_all', { n: counts.all }) }, { k: 'driving', label: T('f_driving', { n: counts.driving }) }, { k: 'off', label: T('f_off', { n: counts.off }) }, { k: 'double', label: T('f_double', { n: counts.double }) }, { k: 'volume', label: T('f_volume', { n: counts.volume }) }]} />
+                <span style={{ position: 'relative' }}>
+                  <Btn testid="f15-cols-open" onClick={() => setColMenu(!colMenu)}>{T('columns')} {'\u25BE'}</Btn>
+                  {colMenu ? <div data-testid="f15-cols-menu" style={{ position: 'absolute', right: 0, top: 30, zIndex: 20, background: 'var(--panel)', border: '1px solid var(--line-2)', borderRadius: 10, padding: 8, minWidth: 170, boxShadow: 'var(--shadow-pop)' }} onMouseLeave={() => setColMenu(false)}>
+                    {cols.map(c => <label key={c.k} style={{ display: 'flex', gap: 6, fontSize: 12, padding: '2px 0' }}><input type="checkbox" checked={!hidden.includes(c.k)} disabled={c.k === 'pred' || c.k === 'succ'} onChange={() => toggleCol(c.k)} data-testid={'f15-col-' + c.k} />{c.label}</label>)}
+                  </div> : null}
+                </span>
+                <Btn testid="f15-csv" onClick={exportCsv}>CSV</Btn>
                 <input style={{ ...inp, width: 130 }} placeholder={T('search')} value={q} onChange={e => setQ(e.target.value)} data-testid="f15-search" />
               </span>}>
-              <Table cols={cols} rows={shown} selected={cur ? [cur.key] : []} onSelect={(k) => { setSel(k); setDraft(null); }} rowTestid={r => 'f15-row-' + r.pred + '-' + r.succ + '-' + r.type} maxHeight={330}
+              <Table cols={colsShown} rows={shown} selected={cur ? [cur.key] : []} onSelect={(k) => { setSel(k); setDraft(null); }} rowTestid={r => 'f15-row-' + r.pred + '-' + r.succ + '-' + r.type} maxHeight={330}
                 rowStyle={r => (r.use ? {} : { opacity: .62, fontStyle: 'italic', borderBottom: '1px dashed var(--line-2)' })} gap={7} />
             </Panel>
             {props_}
