@@ -10,6 +10,7 @@
 // Dates are `MM/DD/YY  HH:MM:SS` (two spaces). CurTime is unix seconds.
 
 import { makeCalendar, makeCalendarWithExceptions, solveCPM } from '../engine/engine.js';
+import { branchState, linkLive } from '../analysis/parity/branches.js';
 
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -18,7 +19,10 @@ const DAY_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MS_DAY = 86400000;
 const TYPE_TO_SPIDER = { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' };
 const SPIDER_TO_TYPE = { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' };
-const SKIP_DPH = new Set(['Hammock', 'Switch', 'Trigger']);
+// Every activity type is kept. A Hammock becomes the day grid's level-of-effort kind (never drives; start from its start-side links, finish
+// from its finish-side links), with its links (SP-05-44, SP-06-17). A Switch / Trigger is a zero-duration activity; the branch it does not take
+// is cancelled (analysis/parity/branches.js, the decision the minute CPM takes too): zero duration, no demand, its links kept but not scheduled.
+const SKIP_DPH = new Set();
 
 export function parseSpiderJSON(text) {
   if (typeof text !== 'string') return text;
@@ -243,12 +247,12 @@ function readWbs(sp, warnings) {
 const KEEP_COLS = {
   project: ['Code', 'Name', 'Version', 'CurTime'],
   obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolDone', 'Unit', 'MultSpend', 'f_SwitchState', 'f_SwitchCondition', 'f_TriggerProb', 'f_DoMC', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
     'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
-  links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink'],
+  links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink', 'f_LinkCondition', 'f_Double', 'f_LagType2', 'f_Lag2', 'f_LagUnit2', 'f_Calen2', 'f_LinkKind', 'f_Strict', 'f_BrokenLink'],
   resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'f_UseInSched'],
-  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable'],
+  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
   // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
@@ -257,13 +261,13 @@ const KEEP_COLS = {
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
 };
-const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts']; // small tables, every column
+const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts', 'workInterruptions']; // small tables, every column (workInterruptions: F69 stages)
 // A very large project must not make every saved version overflow the browser's storage (the server takes 8 MB per project record):
 // above SOFT the columns Spider exported for display are dropped (the analysis is unchanged, only `exported` is empty), above MAX nothing is kept.
 export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
 const LOGIC_COLS = {
   obsCont: ['Code', 'Name', 'Calen', 'AsapStart'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'AsapStart'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'StartDir', 'FinDir', 'AsapStart'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC'],
 };
 const pick = (row, cols) => { const o = {}; for (const c of cols) if (row[c] !== undefined && row[c] !== null && row[c] !== '') o[c] = row[c]; return o; };
@@ -275,6 +279,7 @@ function reduceTables(sp, cols) {
     out[table] = (table === 'project' || table === 'obsCont' ? rows.slice(0, 1) : rows).map(r => pick(r, cs));
   }
   for (const table of KEEP_WHOLE) out[table] = Array.isArray(sp[table]) ? sp[table].map(r => ({ ...r })) : [];
+  if (sp.schedmate && typeof sp.schedmate === 'object') out.schedmate = JSON.parse(JSON.stringify(sp.schedmate)); // SchedMate calculation options (overlap rule, most likely schedule)
   return out;
 }
 // -> the reduced source ({ v: 1, kept: 'full' | 'logic', ...tables }) or null when even the logic-only source exceeds `max`
@@ -383,6 +388,11 @@ export function spiderToProject(textOrObj, opts = {}) {
   const spiderDates = {};
   const acts = [];
   const kept = new Set();
+  const bs = branchState({
+    acts: rows.map(a => ({ code: str(a.Code), dph: str(a.DPH), state: a.f_SwitchState, prob: a.f_TriggerProb })),
+    links: (sp.links || []).filter(l => str(l.f_UseInSched, 'Yes') === 'Yes' && str(l.f_ResourLink) !== 'Yes').map(l => ({ from: str(l.PredCode), to: str(l.SuccCode), cond: l.f_LinkCondition })),
+    mostLikely: sp.schedmate && sp.schedmate.mostLikely,
+  });
   for (const a of rows) {
     const code = str(a.Code);
     const dph = str(a.DPH, a.DurPlan !== undefined ? 'Duration' : 'Milestone');
@@ -395,8 +405,9 @@ export function spiderToProject(textOrObj, opts = {}) {
     };
     if (SKIP_DPH.has(dph)) { skipped.push({ code, name: str(a.Name), reason: `DPH=${dph}` }); continue; }
     const hpd = hpdOf(a.Calen);
+    const cancelled = bs.cancelled.has(code);
     let dur = 0;
-    if (dph !== 'Milestone') {
+    if (dph !== 'Milestone' && dph !== 'Switch' && dph !== 'Trigger' && !cancelled) {
       const hours = a.DurPlan !== undefined ? num(a.DurPlan) : num(a.DurPlanD) * hpd;
       dur = Math.round(hours / hpd);
       if (hours > 0 && dur < 1) dur = 1;
@@ -405,17 +416,40 @@ export function spiderToProject(textOrObj, opts = {}) {
     acts.push({
       id: code, name: str(a.Name, code), dur, preds: [], req: {}, cal: cals[str(a.Calen)] ? str(a.Calen) : defaultCal, crash: null,
       wbs: wbs.actWbs.get(code)?.path || '',
-      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen) },
+      ...(dph === 'Hammock' ? { kind: 'LOE', dph: 'Hammock' } : dph === 'Productivity' ? { dph: 'Productivity' } : {}),
+      ...(num(a.VolPlan) > 0 && (a.Unit || dph === 'Productivity') ? { vol: { plan: num(a.VolPlan), done: num(a.VolDone), unit: str(a.Unit) } } : {}),
+      ...(dph === 'Switch' ? { dph: 'Switch', sw: { state: str(a.f_SwitchState, 'Yes') === 'No' ? 'No' : 'Yes', ...(a.f_SwitchCondition ? { formula: str(a.f_SwitchCondition) } : {}) } } : {}),
+      ...(dph === 'Trigger' ? { dph: 'Trigger', trig: { prob: num(a.f_TriggerProb), mc: str(a.f_DoMC, 'Yes') !== 'No' } } : {}),
+      ...(cancelled ? { cancelled: true } : {}),
+      spider: { dph, alap: str(a.Alap, 'ASAP'), volPlan: num(a.VolPlan, null), unit: str(a.Unit), durPlanH: num(a.DurPlan, null), calen: str(a.Calen), ...(a.FactStart ? { factStart: str(a.FactStart) } : {}), ...(a.FactFin ? { factFin: str(a.FactFin) } : {}) },
     });
   }
   const actMap = new Map(acts.map(a => [a.id, a]));
+  // F69: interruptible activities and their work interruption stages (the duration already holds the lags between stages)
+  for (const r of rows) {
+    const a = actMap.get(str(r.Code)); if (!a) continue;
+    const split = str(r.Split) === 'Yes', cont = str(r.f_ContinuousWork) === 'Yes', chunk = num(r.f_InterruptNotLong);
+    if (split || cont || chunk > 0) a.intr = { split, continuous: cont, ...(chunk > 0 ? { minChunk: chunk, minChunkUnit: str(r.f_InterruptNotLongUnit, 'Hour') === 'Day' ? 'Day' : 'Hour' } : {}) };
+  }
+  const stagesBy = new Map();
+  for (const r of sp.workInterruptions || []) { const k = str(r.OperCode); (stagesBy.get(k) || stagesBy.set(k, []).get(k)).push(r); }
+  for (const [code, list] of stagesBy) {
+    const a = actMap.get(code); if (!a) continue;
+    const stages = list.sort((x, y) => num(x.Stage) - num(y.Stage)).map(r => ({ pct: num(r.Volume), lag: num(r.Lag) }));
+    a.intr = { ...(a.intr || {}), stages, workDur: Math.max(0, a.dur - stages.slice(0, -1).reduce((t, x) => t + x.lag, 0)) };
+  }
 
   // links
   let linkCount = 0;
   for (const l of sp.links || []) {
     const pc = str(l.PredCode), sc = str(l.SuccCode);
     const type = SPIDER_TO_TYPE[str(l.TypeSF)] || 'FS';
-    if (str(l.f_UseInSched, 'Yes') === 'No') { warnings.push(`link ${pc}->${sc}: f_UseInSched=No, skipped`); continue; }
+    if (str(l.f_UseInSched, 'Yes') === 'No') {
+      // kept on the successor as a link that does not schedule (shown dotted, skipped by CPM and levelling), not dropped (SP-05-22, SP-06-14)
+      const so = actMap.get(sc);
+      if (so && actMap.get(pc) && str(l.f_ResourLink) !== 'Yes') (so.predsOff = so.predsOff || []).push({ id: pc, type, lag: 0, spider: { lagType: str(l.LagType, 'Time'), lagUnit: str(l.LagUnit, 'Hour'), lag: num(l.Lag) } });
+      warnings.push(`link ${pc}->${sc}: f_UseInSched=No, kept but not scheduled`); continue;
+    }
     const pa = actMap.get(pc), sa = actMap.get(sc);
     if (!pa || !sa) {
       const why = !byCode.has(pc) || !byCode.has(sc) ? 'unknown activity' : 'endpoint skipped (hammock/switch/trigger)';
@@ -436,8 +470,18 @@ export function spiderToProject(textOrObj, opts = {}) {
       else lagHours = lagRaw; // Hour
     }
     const lagHpd = hpdOf(l.Calen || (lagType === 'Volume' ? byCode.get(refCode)?.Calen : pa.cal));
-    const lag = Math.round(lagHours / lagHpd);
-    sa.preds.push({ id: pc, type, lag, spider: { lagType, lagUnit: unit, lag: lagRaw, lagHours } });
+    // a double link (f_Double = Yes) adds a second relationship whose lag refers to the successor: the later of the two holds (F15)
+    let lag2Hours = null;
+    if (str(l.f_Double) === 'Yes') {
+      const v2 = num(l.f_Lag2), u2 = str(l.f_LagUnit2, 'Hour'), sRef = byCode.get(sc);
+      lag2Hours = str(l.f_LagType2, 'Time') === 'Volume' ? (u2 === '% of volume' ? num(sRef?.DurPlan) * v2 / 100 : num(sRef?.VolPlan) > 0 && num(sRef?.DurPlan) > 0 ? v2 / (num(sRef.VolPlan) / num(sRef.DurPlan)) : 0)
+        : u2 === 'Day' ? v2 * hpdOf(l.f_Calen2 || l.Calen || pa.cal) : v2;
+    }
+    const lag = Math.round(Math.max(lagHours, lag2Hours ?? -Infinity) / lagHpd);
+    const entry = { id: pc, type, lag, ...(l.f_LinkCondition ? { cond: str(l.f_LinkCondition) } : {}), spider: { lagType, lagUnit: unit, lag: lagRaw, lagHours, ...(lag2Hours != null ? { lag2Hours } : {}) } };
+    // a branch not taken (or a link touching a cancelled activity) stays on the activity, not scheduled (F61)
+    if (!linkLive(bs, { from: pc, to: sc, cond: l.f_LinkCondition })) { (sa.predsOff = sa.predsOff || []).push({ ...entry, cx: true }); continue; }
+    sa.preds.push(entry);
     linkCount++;
   }
 
@@ -474,7 +518,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   });
   const resIds = new Set(resources.map(r => r.id));
   for (const as of sp.assigns || []) {
-    const a = actMap.get(str(as.OperCode)); if (!a) continue;
+    const a = actMap.get(str(as.OperCode)); if (!a || a.cancelled) continue;
     const rid = str(as.ResCode); if (!resIds.has(rid)) { warnings.push(`assign ${as.OperCode}/${rid}: unknown resource`); continue; }
     const n = num(as.Number) || num(as.NumPlan);
     if (n > 0) a.req[rid] = (a.req[rid] || 0) + n;
@@ -562,9 +606,11 @@ export function projectToSpiderJSON(project, res = null, opts = {}) {
     c.week.forEach((w, i) => { if (w) days.push({ WeekCode: c.id, DayNumber: String(i === 6 ? 1 : i + 2), Start: `${startHour}:00`, Fin: `${startHour + hpd}:00` }); });
   }
   const activities = project.activities.map(a => {
-    const row = { Code: a.id, Name: a.name, Calen: a.cal || project.defaultCal, DPH: a.dur > 0 ? 'Duration' : 'Milestone', Alap: 'ASAP', Split: 'No', Start: startOf(a), Fin: finOf(a) };
-    if (a.dur > 0) { row.DurPlan = String(a.dur * hpd); row.DurPlanD = String(a.dur); row.VolPlan = String(a.dur * hpd); }
+    const dph = a.dph || (a.kind === 'LOE' ? 'Hammock' : a.dur > 0 ? 'Duration' : 'Milestone');
+    const row = { Code: a.id, Name: a.name, Calen: a.cal || project.defaultCal, DPH: dph, Alap: 'ASAP', Split: 'No', Start: startOf(a), Fin: finOf(a) };
+    if (a.dur > 0) { row.DurPlan = String(a.durH > 0 ? a.durH : a.dur * hpd); row.DurPlanD = String(a.dur); row.VolPlan = String(a.dur * hpd); }
     else row.VolPlan = '100';
+    if (a.vol && a.vol.plan > 0) { row.VolPlan = String(a.vol.plan); if (a.vol.unit) row.Unit = a.vol.unit; if (a.vol.done > 0) row.VolDone = String(a.vol.done); }
     row.AsapStart = row.Start; row.AsapFin = row.Fin; row.AlapStart = dateAt(sched.LS?.[a.id] ?? S[a.id] ?? 0, startHour); row.AlapFin = a.dur > 0 ? dateAt((sched.LF?.[a.id] ?? F[a.id] ?? 1) - 1, startHour + hpd) : row.AlapStart;
     if (sched.TF) { row.Reserv = String(sched.TF[a.id] * hpd); row.ReservD = String(sched.TF[a.id]); }
     return row;
@@ -579,7 +625,7 @@ export function projectToSpiderJSON(project, res = null, opts = {}) {
   const resourcesCosts = project.resources.filter(r => r.rate).map(r => ({ ResCode: r.id, CostCode: 'cost', Hour: String(+(r.rate / hpd).toFixed(4)) }));
   const assigns = [];
   for (const a of project.activities) for (const [rid, n] of Object.entries(a.req || {})) if (n > 0)
-    assigns.push({ OperCode: a.id, ResCode: rid, Number: String(n), NumPlan: String(n), Load: '100', LoadPlan: '100', Start: startOf(a), Fin: finOf(a), DurPlan: String(a.dur * hpd), DurPlanD: String(a.dur) });
+    assigns.push({ OperCode: a.id, ResCode: rid, Number: String(n), NumPlan: String(n), Load: '100', LoadPlan: '100', Start: startOf(a), Fin: finOf(a), DurPlan: String(a.dur * hpd), DurPlanD: String(a.dur), ...(a.prod && a.prod[rid] > 0 ? { Prod: String(a.prod[rid]) } : {}) });
   const wbs = wbsTables(project, structCode);
   const out = {
     project: { Code: opts.code || (project.key === 'custom' ? project.name : project.key).replace(/[^\w.-]+/g, '_').slice(0, 32), Version: '1', Name: project.name, Notes: opts.notes || 'Exported by AIRL Scheduling Engine', CurTime: Math.floor(day0M / 1000) + startHour * 3600 },

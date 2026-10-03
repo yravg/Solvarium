@@ -1,0 +1,62 @@
+/* Cluster c04 windows (F10 F18 F19 F23 F25 F41 F44): one calm look on the app palette (styles.css tokens). Scoped under .c4. */
+.c4 { --c4-line: var(--line, #E0D6C2); --c4-card: #FFFDF7; --c4-soft: var(--card, #F6F0E2); font-family: var(--font-sans, 'Space Grotesk', sans-serif); color: var(--text, #16261F); font-size: 12.5px; height: 100%; display: flex; flex-direction: column; background: var(--panel, #FBF7EE); min-width: 0; }
+.c4 * { box-sizing: border-box; }
+.c4-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--c4-line); background: var(--c4-card); }
+.c4-title { font-weight: 700; font-size: 14px; margin-right: 4px; }
+.c4-sub { color: var(--muted, #8A8264); font-size: 11.5px; }
+.c4-body { flex: 1; overflow: auto; padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+.c4-grow { flex: 1; }
+.c4-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--c4-line); padding: 0 14px; background: var(--c4-card); }
+.c4-tab { border: none; background: transparent; padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--muted, #8A8264); cursor: pointer; border-bottom: 2px solid transparent; }
+.c4-tab[aria-selected="true"] { color: var(--text, #16261F); border-bottom-color: var(--accent, #D9482B); }
+.c4-sec { background: var(--c4-card); border: 1px solid var(--c4-line); border-radius: 8px; padding: 10px 12px; }
+.c4-sec > h4 { margin: 0 0 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #8A8264); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.c4-sec.bad { border-color: #E4B4A4; background: #FCF1EC; }
+.c4-sec.warn { border-color: #E6CF9F; background: #FCF7EA; }
+.c4-sec.good { border-color: #B9D2C2; background: #F1F7F2; }
+.c4-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(0,0,0,.05); }
+.c4-row:first-of-type { border-top: none; }
+.c4-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2, #D8CDB8); background: #fff; color: var(--text, #16261F); padding: 5px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.c4-btn:hover { background: #F6F0E2; }
+.c4-btn.primary { background: var(--ink, #14332C); border-color: var(--ink, #14332C); color: #F2EBDD; }
+.c4-btn.primary:hover { background: #1D4038; }
+.c4-btn.link { border: none; background: none; color: var(--accent-ink, #B4451F); padding: 2px 4px; font-weight: 600; }
+.c4-btn:disabled { opacity: .45; cursor: not-allowed; }
+.c4-key { font-family: var(--font-mono, monospace); font-size: 10.5px; color: var(--muted, #8A8264); }
+.c4-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; background: #EFE6D4; color: #5C5640; white-space: nowrap; }
+.c4-chip.bad { background: #F7E3DC; color: #B4451F; }
+.c4-chip.warn { background: #F8ECD2; color: #8C5E12; }
+.c4-chip.good { background: #DFEDE3; color: #2F6B4F; }
+.c4-chip.na { background: #EEE9DE; color: #8A8264; font-weight: 600; }
+.c4-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.c4-tbl th { text-align: left; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted, #8A8264); font-weight: 700; padding: 4px 6px; border-bottom: 1px solid var(--c4-line); }
+.c4-tbl td { padding: 4px 6px; border-bottom: 1px solid rgba(0,0,0,.05); vertical-align: top; }
+.c4-tbl td.n, .c4-tbl th.n { text-align: right; font-family: var(--font-mono, monospace); }
+.c4-mono { font-family: var(--font-mono, monospace); }
+.c4-muted { color: var(--muted, #8A8264); }
+.c4-bad { color: #B4451F; } .c4-good { color: #2F6B4F; } .c4-warn { color: #8C5E12; }
+.c4-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.c4-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.c4-kpi { background: var(--c4-soft); border-radius: 6px; padding: 7px 9px; }
+.c4-kpi b { display: block; font-size: 16px; font-family: var(--font-mono, monospace); }
+.c4-kpi span { font-size: 10.5px; color: var(--muted, #8A8264); text-transform: uppercase; letter-spacing: .05em; }
+.c4-field { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--muted, #8A8264); font-weight: 600; }
+.c4-field input, .c4-field select, .c4-field textarea { font-size: 12.5px; padding: 5px 7px; border: 1px solid var(--line-2, #D8CDB8); border-radius: 5px; background: #fff; color: var(--text, #16261F); font-weight: 400; }
+.c4-check { display: flex; align-items: flex-start; gap: 7px; padding: 4px 0; font-size: 12.5px; cursor: pointer; }
+.c4-check input { margin-top: 2px; }
+.c4-check small { display: block; color: var(--muted, #8A8264); font-size: 11px; }
+.c4-check.off { opacity: .6; cursor: default; }
+.c4-bar { height: 6px; border-radius: 3px; background: #EAE0CC; overflow: hidden; }
+.c4-bar > i { display: block; height: 100%; background: var(--accent, #D9482B); }
+.c4-toast { position: sticky; bottom: 0; align-self: center; display: flex; align-items: center; gap: 10px; background: var(--ink, #14332C); color: #F2EBDD; padding: 8px 12px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 12px; }
+.c4-toast .c4-btn { background: transparent; color: #F2EBDD; border-color: #4A6E62; }
+.c4-flow { display: flex; flex-wrap: wrap; gap: 4px; }
+.c4-flow span { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: #EFE6D4; color: #5C5640; }
+.c4-flow span.on { background: #14332C; color: #F2EBDD; }
+.c4-flow span.off { opacity: .55; }
+.c4-note { font-size: 11.5px; color: var(--muted, #8A8264); line-height: 1.45; }
+.c4-stamp { font-family: var(--font-mono, monospace); font-size: 11px; color: #5C5640; background: #EFE6D4; padding: 6px 9px; border-radius: 5px; word-break: break-word; }
+.c4-radio { display: flex; flex-wrap: wrap; gap: 6px; }
+.c4-radio label { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 1px solid var(--line-2, #D8CDB8); border-radius: 5px; background: #fff; font-size: 12px; cursor: pointer; }
+.c4-radio label.on { border-color: var(--ink, #14332C); box-shadow: inset 0 0 0 1px var(--ink, #14332C); }
+.c4-radio label.no { opacity: .55; cursor: default; }
