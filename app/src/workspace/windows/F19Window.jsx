@@ -1,0 +1,197 @@
+// F19 Scheduling options dialog: the four calculation commands with their chained options, scope and direction, the semantics profile (day grid,
+// Spider, P6) with where they differ, the RCS page (the AIRL search settings and the Spider RSC field) and the imported P6 SCHEDOPTIONS. Options the
+// engines do not have are shown and marked, never faked. The record is saved on the project (api.setExt('F19')) and so with every version.
+import React from 'react';
+import { normalizeCalcOptions, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, p6Options, p6WhatIf } from '../logic/calcOptions.js';
+import { createRunLog } from '../logic/calcReport.js';
+import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { calcCommand } from './F10Window.jsx';
+import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
+
+const RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
+const EFFORTS = ['quick', 'standard', 'deep'];
+
+function liveRcs(app) {
+  const tw = app.tw ? app.tw() : {};
+  return { rule: tw.rule || 'LST', objective: app.state.objective || 'time', effort: tw.searchEffort || 'standard', iters: tw.saIterations ?? null, samples: tw.saSamples ?? null, seed: tw.seed ?? 12, links: tw.showDependencyLinks ?? true };
+}
+const sameRcs = (a, b) => ['rule', 'objective', 'effort', 'iters', 'samples', 'seed', 'links'].every(k => a[k] === b[k]);
+
+export default function F19Window({ api, props }) {
+  const t = api.t, app = api.app;
+  useAppRev(api);
+  const saved = normalizeCalcOptions(api.ext('F19'));
+  const savedRcs = (api.ext('F19') || {}).rcs || null;
+  const [page, setPage] = React.useState((props && props.page) || 'general');
+  const [d, setD] = React.useState(() => ({ ...saved, rcs: { ...liveRcs(app) } }));
+  const [busy, setBusy] = React.useState(null);
+  const [, bump] = React.useReducer(n => n + 1, 0);
+  const set = (patch) => setD(x => ({ ...x, ...patch }));
+  const setR = (patch) => setD(x => ({ ...x, rcs: { ...x.rcs, ...patch } }));
+  const dirty = JSON.stringify(normalizeCalcOptions(d)) !== JSON.stringify(saved) || !sameRcs(d.rcs, liveRcs(app)) || (!!savedRcs && !sameRcs(d.rcs, savedRcs));
+  const profile = app.calcProfile ? app.calcProfile() : 'day';
+  const avail = app.calcAvail ? app.calcAvail() : { spider: false, xer: false };
+  const xer = app._custom && app.project && app.project.key === 'custom' ? app._custom.xer : null;
+  const day0 = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
+  const dayOf = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return null; const v = Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - day0) / 86400000); return v >= 0 ? v : null; };
+  const isoOf = (day) => (day == null ? '' : new Date(day0 + day * 86400000).toISOString().slice(0, 10));
+
+  // Apply: the record on the project (one Undo step) and the search settings into the engine
+  const apply = () => {
+    const rec = { ...normalizeCalcOptions(d), rcs: { ...d.rcs } };
+    api.setExt('F19', rec, t('ws.opts.title'));
+    const live = liveRcs(app), r = d.rcs;
+    if (r.rule !== live.rule && app.setRule) app.setRule(r.rule);
+    if (app.setTweak) app.setTweak({ ...(app.tw ? app.tw() : {}), rule: r.rule, searchEffort: r.effort, saIterations: r.iters, saSamples: r.samples, seed: r.seed, showDependencyLinks: r.links });
+    if (r.objective !== live.objective) app.setState({ objective: r.objective });
+    bump();
+  };
+  const run = (cmd) => { apply(); setTimeout(() => calcCommand(api, cmd, setBusy, () => bump()), 0); };
+  const onKey = (e) => {
+    if (e.key === 'F9') { e.preventDefault(); run(e.ctrlKey ? 'level' : 'cpm'); }
+    else if (e.key === 'F8') { e.preventDefault(); run(e.ctrlKey ? 'peaks' : 'costs'); }
+  };
+  const log = createRunLog(api.prefs('F10'), runKey(api)), runs = log.list();
+  const lastOf = (cmd) => runs.slice().reverse().find(r => r.cmd === cmd);
+  const lastTxt = (r) => (r ? (r.status === 'ok' ? (r.finishText || '') + (r.finishWd != null ? ' · ' + r.finishWd + ' wd' : '') : r.status) : '—');
+  const no = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no'; };
+  const tag = (k, v) => { const s = CALC_SUPPORT[k]; const x = typeof s === 'string' ? s : s[v]; return x === 'no' ? t('ws.c4.not_in_engine') : x === 'same' ? t('ws.c4.same_here') : x === 'always' ? t('ws.c4.always') : ''; };
+  const levelled = !!app.leveled;
+  const flowOn = { validate: 1, durations: 1, forward: 1, backward: 1, hammocks: profile === 'spider' ? 1 : 0, floats: 1, level: levelled ? 1 : 0, peaks: d.chainPeaks ? 1 : 0, costs: d.chainCosts ? 1 : 0 };
+  const cmdCard = (cmd, key, label, sub, lastRun) => (
+    <div className="c4-sec" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="c4-key">{key}</span><b>{label}</b></div>
+      <div className="c4-note">{sub}</div>
+      <div className="c4-mono" style={{ fontSize: 11 }}>{t('ws.opts.last', { v: lastTxt(lastRun) })}</div>
+      <Btn kind={cmd === 'cpm' ? 'primary' : null} onClick={() => run(cmd)} data-testid={'f19-run-' + cmd}>{label}</Btn>
+    </div>
+  );
+  const pages = [{ v: 'general', label: t('ws.opts.p_general') }, { v: 'profile', label: t('ws.opts.p_profile') }, { v: 'rcs', label: t('ws.opts.p_rcs') }, { v: 'p6', label: t('ws.opts.p_p6') }];
+  const p6 = page === 'p6' && xer ? p6Options(xer) : null;
+  const wi = page === 'p6' && xer ? p6WhatIf(xer, d.p6) : null;
+  const P6EDIT = { progress: ['Retained logic', 'Progress override'], lagCal: ['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'], float: ['FT_FF', 'FT_SF', 'FT_Smallest'] };
+  const p6Key = { progress: 'progress', lagCal: 'lagCal', float: 'floatType' };
+  return (
+    <div className="c4" data-testid="f19" tabIndex={-1} onKeyDown={onKey}>
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.opts.title')}</span>
+        <Chip>{t('ws.opts.prof_' + profile)}</Chip>
+        <span className="c4-grow" />
+        {dirty ? <span className="c4-sub c4-warn" data-testid="f19-dirty">{t('ws.opts.unsaved')}</span> : savedRcs ? <span className="c4-sub c4-good" data-testid="f19-saved">{t('ws.opts.applied')}</span> : <span className="c4-sub">{t('ws.opts.defaults')}</span>}
+        <Btn kind="primary" onClick={apply} data-testid="f19-apply">{t('ws.c4.apply')}</Btn>
+      </div>
+      <Tabs tabs={pages} value={page} onChange={setPage} />
+      <div className="c4-body">
+        {page === 'general' ? (<>
+          <Sec title={t('ws.opts.commands')} testid="f19-commands">
+            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+              {cmdCard('cpm', 'F9', t('ws.opts.c_cpm'), t('ws.opts.c_cpm_sub'), lastOf('cpm'))}
+              {cmdCard('level', 'Ctrl+F9', t('ws.opts.c_rcs'), t('ws.opts.c_rcs_sub'), lastOf('level'))}
+              {cmdCard('peaks', 'Ctrl+F8', t('ws.opts.c_peaks'), t('ws.opts.c_peaks_sub'), lastOf('peaks'))}
+              {cmdCard('costs', 'F8', t('ws.opts.c_costs'), t('ws.opts.c_costs_sub'), lastOf('costs'))}
+            </div>
+          </Sec>
+          <Sec title={t('ws.opts.flow')} testid="f19-flow">
+            <div className="c4-flow">{FLOW_STEPS.map((s, i) => <span key={s} className={flowOn[s] ? 'on' : 'off'}>{i + 1} {t('ws.opts.f_' + s)}</span>)}</div>
+          </Sec>
+          <div className="c4-grid">
+            <Sec title={t('ws.opts.chain')}>
+              <Check checked={d.chainPeaks} onChange={(v) => set({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="Ctrl+F8" testid="f19-chain-peaks" />
+              <Check checked={d.chainCosts} onChange={(v) => set({ chainCosts: v })} label={t('ws.opts.chain_costs')} sub="F8" testid="f19-chain-costs" />
+              <Check checked={d.showBefore} onChange={(v) => set({ showBefore: v })} label={t('ws.opts.show_before')} testid="f19-show-before" />
+              <Check checked={d.openReport} onChange={(v) => { set({ openReport: v }); api.prefs('F10').set('showReports', v); }} label={t('ws.opts.open_report')} testid="f19-open-report" />
+            </Sec>
+            <Sec title={t('ws.opts.scope')} testid="f19-scope">
+              <Radio value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-scope" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
+              {d.scope === 'afterDate' ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.s_date')}<input type="date" value={isoOf(d.scopeDay)} onChange={(e) => set({ scopeDay: dayOf(e.target.value) })} data-testid="f19-scope-date" /></label> : null}
+              <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
+            </Sec>
+          </div>
+          <div className="c4-grid">
+            <Sec title={t('ws.opts.direction')}>
+              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: true, title: t('ws.c4.not_in_engine') }]} testid="f19-dir" />
+              <div style={{ height: 6 }} />
+              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: true, title: t('ws.c4.not_in_engine') }]} />
+              <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.d_bwd')}, ALAP: {t('ws.c4.not_in_engine')}</div>
+            </Sec>
+            <Sec title={t('ws.opts.restore')}>
+              <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: true, title: t('ws.c4.not_in_engine') }]} />
+              <Check off checked={false} label={t('ws.opts.adjust')} sub={tag('adjustDurations')} />
+              <Check off checked={false} label={t('ws.opts.cancel_adjust')} sub={tag('cancelAdjust')} />
+              <Check off checked={false} label={t('ws.opts.most_likely')} sub={tag('mostLikely')} />
+              <Check off checked label={t('ws.opts.fill_delay')} sub={tag('fillDelay')} />
+            </Sec>
+          </div>
+        </>) : null}
+        {page === 'profile' ? (<>
+          <Sec title={t('ws.opts.p_profile')} testid="f19-profile">
+            <div className="c4-grid">
+              {['day', 'spider', 'p6'].map(k => {
+                const ok = k === 'day' || (k === 'spider' ? avail.spider : avail.xer);
+                return (
+                  <button key={k} type="button" className="c4-sec" data-testid={'f19-prof-' + k} disabled={!ok} onClick={() => ok && app.setCalcProfile(k)}
+                    style={{ textAlign: 'left', cursor: ok ? 'pointer' : 'default', opacity: ok ? 1 : 0.55, boxShadow: profile === k ? 'inset 0 0 0 2px #14332C' : 'none', font: 'inherit', color: 'inherit' }}>
+                    <b>{t('ws.opts.prof_' + k)}</b>{profile === k ? <> <Chip kind="good">{t('ws.c4.on')}</Chip></> : null}
+                    <div className="c4-note">{ok ? t('ws.opts.prof_' + k + '_sub') : t('ws.opts.prof_unavail', { src: k === 'spider' ? 'Spider' : 'P6 XER' })}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </Sec>
+          <Sec title={t('ws.opts.diff_head')} testid="f19-diffs">
+            <table className="c4-tbl"><thead><tr><th /><th>P6</th><th>Spider</th></tr></thead>
+              <tbody>{PROFILE_DIFFS.map(k => <tr key={k}><td><b>{t('ws.opts.diff_' + k)}</b></td><td>{t('ws.opts.diff_' + k + '_p6')}</td><td>{t('ws.opts.diff_' + k + '_sp')}</td></tr>)}</tbody></table>
+          </Sec>
+        </>) : null}
+        {page === 'rcs' ? (<>
+          <div className="c4-grid">
+            <Sec title={t('ws.opts.rule')} testid="f19-rcs">
+              <Radio value={d.rcs.rule} onChange={(v) => setR({ rule: v })} options={RULES.map(v => ({ v, label: v }))} testid="f19-rule" />
+              <div style={{ height: 8 }} />
+              <div className="c4-field">{t('ws.opts.objective')}</div>
+              <Radio value={d.rcs.objective} onChange={(v) => setR({ objective: v })} options={[{ v: 'time', label: t('ws.opts.o_time') }, { v: 'cost', label: t('ws.opts.o_cost') }]} testid="f19-objective" />
+              <div style={{ height: 8 }} />
+              <div className="c4-field">{t('ws.opts.effort')}</div>
+              <Radio value={d.rcs.effort} onChange={(v) => setR({ effort: v })} options={EFFORTS.map(v => ({ v, label: v }))} testid="f19-effort" />
+            </Sec>
+            <Sec title={t('ws.opts.seed')}>
+              <div className="c4-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
+                <label className="c4-field">{t('ws.opts.iters')}<input type="number" min="50" max="200000" placeholder={t('ws.opts.auto')} value={d.rcs.iters ?? ''} onChange={(e) => setR({ iters: e.target.value === '' ? null : Math.max(50, Math.min(200000, parseInt(e.target.value, 10) || 50)) })} data-testid="f19-iters" /></label>
+                <label className="c4-field">{t('ws.opts.samples')}<input type="number" min="0" max="20000" placeholder={t('ws.opts.auto')} value={d.rcs.samples ?? ''} onChange={(e) => setR({ samples: e.target.value === '' ? null : Math.max(0, Math.min(20000, parseInt(e.target.value, 10) || 0)) })} /></label>
+                <label className="c4-field">{t('ws.opts.seed')}<input type="number" min="1" max="9999" value={d.rcs.seed} onChange={(e) => setR({ seed: Math.max(1, Math.min(9999, parseInt(e.target.value, 10) || 12)) })} data-testid="f19-seed" /></label>
+              </div>
+              <Check checked={d.rcs.links} onChange={(v) => setR({ links: v })} label={t('ws.opts.links')} />
+              <div className="c4-note">{t('ws.opts.determinism')}</div>
+              {savedRcs && !sameRcs(savedRcs, liveRcs(app)) ? <div style={{ marginTop: 6 }}><Btn onClick={() => setR({ ...savedRcs })} data-testid="f19-use-saved">{t('ws.c4.saved_version')}: {savedRcs.rule} · seed {savedRcs.seed}</Btn></div> : null}
+            </Sec>
+          </div>
+          {profile === 'spider' ? <Sec title={t('ws.opts.spider_level')}>
+            <div className="c4-note">{LEVEL_FIELDS.join(' · ')}</div>
+          </Sec> : null}
+          <div><Btn kind="link" onClick={() => api.open('F18')} data-testid="f19-open-f18">{t('ws.opts.rcs_more')}</Btn></div>
+        </>) : null}
+        {page === 'p6' ? (xer && p6 ? (
+          <Sec title={t('ws.opts.p_p6')} testid="f19-p6">
+            <table className="c4-tbl"><thead><tr><th>{t('ws.opts.p6_col_opt')}</th><th>{t('ws.opts.p6_col_file')}</th><th>{t('ws.opts.p6_col_here')}</th></tr></thead>
+              <tbody>{p6.rows.map(r => (
+                <tr key={r.key}><td><b>{r.label}</b></td><td>{r.value}<div className="c4-key">{r.field}</div></td>
+                  <td>{P6EDIT[r.key] ? (
+                    <select value={d.p6[p6Key[r.key]] || ''} onChange={(e) => set({ p6: { ...d.p6, [p6Key[r.key]]: e.target.value || undefined } })} data-testid={'f19-p6-' + r.key}>
+                      <option value="">{t('ws.opts.p6_as_file')}</option>{P6EDIT[r.key].map(v => <option key={v} value={v}>{v}</option>)}
+                    </select>
+                  ) : r.key === 'critical' ? (
+                    <input type="number" min="0" style={{ width: 90 }} placeholder={t('ws.opts.p6_as_file')} value={d.p6.criticalHours ?? ''} onChange={(e) => set({ p6: { ...d.p6, criticalHours: e.target.value === '' ? undefined : Math.max(0, +e.target.value) } })} data-testid="f19-p6-critical" />
+                  ) : <span className="c4-muted">{t('ws.opts.p6_as_file')}</span>}</td></tr>
+              ))}</tbody></table>
+            {wi && wi.file && wi.file.ok && wi.edited && wi.edited.ok ? <div className="c4-stamp" style={{ marginTop: 8 }} data-testid="f19-p6-whatif">{t('ws.opts.p6_whatif', { fin: new Date(wi.edited.finish).toISOString().slice(0, 16).replace('T', ' '), d: ((wi.edited.finish - wi.file.finish) / 3600000).toFixed(1) + ' h', c: wi.edited.critical, cf: wi.file.critical })}</div> : null}
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.p6_note')}</div>
+          </Sec>
+        ) : <Sec><div className="c4-note" data-testid="f19-p6-none">{t('ws.opts.p6_none')}</div></Sec>) : null}
+        <Sec title={t('ws.opts.stamp')} testid="f19-stamp">
+          <div className="c4-stamp">{app.calcStamp ? app.calcStamp() : ''} · {d.scope}{d.scope === 'afterDate' && d.scopeDay != null ? ' ' + isoOf(d.scopeDay) : ''} · {d.direction} · {d.rcs.rule} · seed {d.rcs.seed}{runs.length ? ' · ' + t('ws.calc.run_n', { n: runs[runs.length - 1].n }) + (runs[runs.length - 1].ms != null ? ' ' + runs[runs.length - 1].ms + ' ms' : '') : ''}</div>
+        </Sec>
+        {busy ? <div className="c4-toast" data-testid="f19-toast"><span>{t('ws.c4.calculating', { what: t('ws.opts.c_rcs') })} {busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()}>{t('ws.c4.cancel')}</Btn></div> : null}
+      </div>
+    </div>
+  );
+}
