@@ -31,7 +31,7 @@ const run = (cmd, args, o = {}) => spawnSync(cmd, args, { encoding: 'utf8', time
 
 // ---------------------------------------------------------------- 1. static
 console.log('static');
-const FILES = ['Dockerfile', 'docker-compose.yml', 'docker-compose.tls.yml', 'docker-compose.library.yml', 'caddy/Caddyfile.on', 'caddy/Caddyfile.off',
+const FILES = ['Dockerfile', 'docker-compose.yml', 'docker-compose.tls.yml', 'docker-compose.library.yml', 'docker-compose.postgres.yml', 'caddy/Caddyfile.on', 'caddy/Caddyfile.off',
   'serve.mjs', 'deploy.sh', 'bootstrap.sh', 'set-auth.sh', 'ssh-gate.sh', 'local.sh', '.env.example', 'local.env'];
 for (const f of FILES) ok(existsSync(D(f)), 'deploy/' + f + ' exists');
 for (const f of ['.dockerignore', '.github/workflows/deploy.yml', 'start-preview.bat', 'docs/ops/DEPLOY.md']) ok(existsSync(path.join(REPO, f)), f + ' exists');
@@ -119,6 +119,25 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   has(tls, /:443"/, 'tls file publishes 443');
   has(lib, /SCHEDMATE_LIBRARY_DIR: \/library/, 'library file turns the API on');
   has(lib, /\$\{LIBRARY_DIR:\?[^}]+\}:\/library:ro/, 'library file mounts the folder read-only and needs LIBRARY_DIR');
+  // PostgreSQL overlay (decision D1): the database service, its volume and health check, the URL for the app, no secret in the repo
+  const pg = read(D('docker-compose.postgres.yml')), pgCode = pg.replace(/^\s*#.*$/gm, '').replace(/\s#.*$/gm, '');
+  has(pgCode, /^\s{2}postgres:\s*$/m, 'postgres file: service postgres');
+  has(pgCode, /image: \$\{POSTGRES_IMAGE:-postgres:16-/, 'postgres file: PostgreSQL 16 image, overridable');
+  has(pgCode, /POSTGRES_PASSWORD: \$\{POSTGRES_PASSWORD:\?[^}]+\}/, 'postgres file: the password comes from the env file and is required');
+  has(pgCode, /- pgdata:\/var\/lib\/postgresql\/data/, 'postgres file: data in the named volume pgdata');
+  has(pgCode, /^volumes:\n\s+pgdata:/m, 'postgres file: volume pgdata declared');
+  has(pgCode, /pg_isready/, 'postgres file: health check with pg_isready');
+  has(pgCode, /"127\.0\.0\.1:\$\{POSTGRES_PORT:-5432\}:5432"/, 'postgres file: published on 127.0.0.1 only');
+  has(pgCode, /condition: service_healthy/, 'postgres file: the app waits for a healthy database');
+  has(pgCode, /DATABASE_URL: \$\{DATABASE_URL:-postgres:\/\/\$\{POSTGRES_USER:-schedmate\}:\$\{POSTGRES_PASSWORD\}@postgres:5432\//, 'postgres file: the app gets DATABASE_URL (the env file value, else the bundled database)');
+  lacks(pgCode, /POSTGRES_PASSWORD: [^$\s]/, 'postgres file: no literal password');
+  lacks(pgCode, /^\s+env_file:/m, 'postgres file: no env_file');
+  const envx = read(D('.env.example'));
+  has(envx, /^POSTGRES_PASSWORD=\s*$/m, '.env.example documents POSTGRES_PASSWORD and ships it empty');
+  has(envx, /^DATABASE_URL=\s*$/m, '.env.example documents DATABASE_URL and ships it empty');
+  const sh = read(D('deploy.sh'));
+  has(sh, /envget POSTGRES_PASSWORD\)" \] \|\| COMPOSE_FILES\+=\(-f "\$d\/docker-compose\.postgres\.yml"\)/, 'deploy.sh layers the postgres file only when POSTGRES_PASSWORD is set');
+  has(sh, /POSTGRES_PASSWORD in .* must be 16\+ characters/, 'deploy.sh refuses a short or URL-unsafe POSTGRES_PASSWORD');
 }
 {
   const on = read(D('caddy/Caddyfile.on')), off = read(D('caddy/Caddyfile.off'));
@@ -431,6 +450,15 @@ if (noDocker) {
     }
     const noLib = run('docker', ['compose', '--env-file', D('.env.example'), '-f', D('docker-compose.yml'), '-f', D('docker-compose.library.yml'), 'config', '-q'], { env: { ...process.env, LIBRARY_DIR: '' } });
     ok(noLib.status !== 0, 'the library file refuses to apply without LIBRARY_DIR');
+    const pgArgs = ['compose', '--env-file', D('.env.example'), '-f', D('docker-compose.yml'), '-f', D('docker-compose.postgres.yml')];
+    const pgOk = run('docker', [...pgArgs, 'config', '--format', 'json'], { env: { ...process.env, POSTGRES_PASSWORD: 'abcdef0123456789abcdef', DATABASE_URL: '' } });
+    let pgCfg = null; try { pgCfg = JSON.parse(pgOk.stdout); } catch { /* reported below */ }
+    ok(pgOk.status === 0 && pgCfg && pgCfg.services.postgres && pgCfg.volumes.pgdata, 'docker compose config parses with the postgres file (postgres service, pgdata volume): ' + (pgOk.stderr || '').trim().slice(0, 200));
+    ok(pgCfg && pgCfg.services.app.environment.DATABASE_URL === 'postgres://schedmate:abcdef0123456789abcdef@postgres:5432/schedmate' && pgCfg.services.app.depends_on.postgres.condition === 'service_healthy', 'the app gets the bundled database URL and waits for it');
+    const pgExt = run('docker', [...pgArgs, 'config', '--format', 'json'], { env: { ...process.env, POSTGRES_PASSWORD: 'abcdef0123456789abcdef', DATABASE_URL: 'postgres://u:p@db.example:5432/x?sslmode=require' } });
+    ok(pgExt.status === 0 && JSON.parse(pgExt.stdout).services.app.environment.DATABASE_URL === 'postgres://u:p@db.example:5432/x?sslmode=require', 'a DATABASE_URL in the env file wins over the bundled one');
+    const noPg = run('docker', [...pgArgs, 'config', '-q'], { env: { ...process.env, POSTGRES_PASSWORD: '' } });
+    ok(noPg.status !== 0, 'the postgres file refuses to apply without POSTGRES_PASSWORD');
   } else { console.log('  SKIP docker compose config: no compose plugin'); skipped++; }
 }
 console.log(`\ntest:deploy ${n} checks passed${skipped ? ', ' + skipped + ' layer(s) skipped' : ''}`);

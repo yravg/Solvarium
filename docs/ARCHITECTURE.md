@@ -131,10 +131,19 @@ may suggest rows, and every row stays a proposal until accepted
 
 ## API server (`server/`)
 
-A plain Node HTTP server (`node server/index.mjs [db file]`, SQLite through
-`node:sqlite`, migrations in `server/db/migrations/`). Every organisation route
-takes the membership from the session, never from the body; a non-member gets
-404, a viewer cannot write.
+A plain Node HTTP server (`node server/index.mjs [db file]`). The database is
+PostgreSQL when `DATABASE_URL` is a `postgres://` URL (decision D1, the VPS; `pg`
+package), else SQLite through `node:sqlite` (local use, the single-file build,
+CI). One small async layer, `server/db/index.mjs`, gives both the same calls
+(`all` / `get` / `run` / `exec` / `tx`, SQL written once with `?` placeholders);
+drivers in `db/sqlite.mjs` and `db/postgres.mjs`. Migrations are one list in
+`server/db/migrations/` (SQLite SQL, ids = file names); a `NNN-name.pg.sql` twin
+runs instead on PostgreSQL where the dialects differ. Plan actions and other
+read-check-write paths run in one transaction under the account row lock
+(`BEGIN IMMEDIATE` on SQLite, `SELECT ... FOR UPDATE` on PostgreSQL).
+Backups: `pg_dump` / `VACUUM INTO` (`server/backup.mjs`, `docs/ops/restore.md`).
+Every organisation route takes the membership from the session, never from the
+body; a non-member gets 404, a viewer cannot write.
 
 - Records gate (`records.mjs`, US-EN01): organisation-scoped records (project
   index, versions, scenarios, sessions, lessons, benchmarks, settings). A write
