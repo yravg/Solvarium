@@ -55,6 +55,7 @@ jobs:
       - run: npm run test:ws-c03
       - run: npm run test:ws-c09
       - run: npm run test:ws-c08
+      - run: npm run test:ws-c10
       # float and the critical flag in working days on non-continuous calendars (P6 / Spider semantics)
       - run: npm run test:cpm-float-calendars
       # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)
