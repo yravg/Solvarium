@@ -3,15 +3,15 @@
 import React from 'react';
 import { TERMS, counts, filterTerms, lockedTerms, noteKey, P6_CONSTRAINTS, ONE_NAME, explainWarning, constraintExamples, glossaryMarkdown } from '../logic/glossary.js';
 import { setLocale, getLocale, useLocale } from '../../i18n/index.js';
-import { Chip, Btn, Sec, STATUS_KIND } from './c10kit.jsx';
+import { Chip, Btn, Sec, STATUS_KIND, winTip, onCtx, tipProps } from './c10kit.jsx';
 
 const EV_KEY = { DOC: 'ws.f27.ev_doc', INF: 'ws.f27.ev_inf', RUN: 'ws.f27.ev_run' };
 const ST_KEY = { built: 'ws.f27.f_built', partial: 'ws.f27.f_partial', na: 'ws.f27.f_na' };
 
-export default function F27Window({ api }) {
+export default function F27Window({ api, props }) {
   useLocale();
   const t = api.t;
-  const [status, setStatus] = React.useState(null), [ev, setEv] = React.useState(null), [q, setQ] = React.useState('');
+  const [status, setStatus] = React.useState(null), [ev, setEv] = React.useState(null), [q, setQ] = React.useState((props && props.term) || '');
   const [warn, setWarn] = React.useState('');
   const c = counts(), lk = lockedTerms();
   const rows = filterTerms({ status, ev, q });
@@ -24,19 +24,19 @@ export default function F27Window({ api }) {
   const pill = (on, label, onClick, testid) => <button key={testid} type="button" className="c10-pill" aria-pressed={on} onClick={onClick} data-testid={testid}>{label}</button>;
 
   return (
-    <div className="c4" data-testid="f27">
+    <div className="c4" data-testid="f27" {...winTip('F27')} onContextMenu={onCtx(api)}>
       <div className="c4-head">
         <span className="c4-title">{t('ws.f27.title')}</span>
         <span className="c4-grow" />
         <span className="c4-muted">{t('ws.f27.lang')}</span>
-        <button type="button" className="c10-pill" aria-pressed={lang === 'en'} onClick={() => setLocale('en')} data-testid="f27-lang-en">EN</button>
-        <button type="button" className="c10-pill" aria-pressed={lang === 'id'} onClick={() => setLocale('id')} data-testid="f27-lang-id">ID</button>
-        <Btn onClick={exMd} testid="f27-md">{t('ws.f27.md')}</Btn>
+        <button type="button" className="c10-pill" aria-pressed={lang === 'en'} onClick={() => setLocale('en')} data-testid="f27-lang-en" {...tipProps('ws.f27.tip_lang')}>EN</button>
+        <button type="button" className="c10-pill" aria-pressed={lang === 'id'} onClick={() => setLocale('id')} data-testid="f27-lang-id" {...tipProps('ws.f27.tip_lang')}>ID</button>
+        <Btn onClick={exMd} tip="ws.f27.tip_md" testid="f27-md">{t('ws.f27.md')}</Btn>
       </div>
       <div className="c4-body">
       <div className="c4-muted">{t('ws.f27.sub')}</div>
 
-      <div className="c10-filters" data-testid="f27-filters">
+      <div className="c10-filters" data-testid="f27-filters" {...tipProps('ws.f27.tip_filters')}>
         {pill(!status && !ev, t('ws.f27.f_all') + ' ' + c.all, () => { setStatus(null); setEv(null); }, 'f27-f-all')}
         {['built', 'partial', 'na'].map(s => pill(status === s, t(ST_KEY[s]) + ' ' + c[s], () => setStatus(status === s ? null : s), 'f27-f-' + s))}
         {['DOC', 'INF', 'RUN'].map(e => pill(ev === e, e + ' ' + t(EV_KEY[e]), () => setEv(ev === e ? null : e), 'f27-e-' + e))}
@@ -99,7 +99,7 @@ export default function F27Window({ api }) {
           <input className="c10-input" style={{ width: '100%', marginTop: 8 }} value={warn} onChange={(e) => setWarn(e.target.value)} placeholder={t('ws.f27.warn_try')} aria-label={t('ws.f27.warn_try')} data-testid="f27-warn-in" />
           {warn.trim() && (
             <div style={{ marginTop: 6 }} data-testid="f27-warn-out">
-              {hit ? <>{t('ws.f27.warn_hit', { term: hit.spider, p6: hit.p6 || '—', sm: hit.sm || t('ws.f27.na') })} <Btn kind="link" onClick={() => show(hit)} testid="f27-warn-open">{t('ws.f27.warn_open')}</Btn></> : <span className="c4-muted">{t('ws.f27.warn_miss')}</span>}
+              {hit ? <>{t('ws.f27.warn_hit', { term: hit.spider, p6: hit.p6 || '—', sm: hit.sm || t('ws.f27.na') })} <Btn kind="link" onClick={() => show(hit)} tip="ws.f27.tip_warn_open" testid="f27-warn-open">{t('ws.f27.warn_open')}</Btn></> : <span className="c4-muted">{t('ws.f27.warn_miss')}</span>}
             </div>
           )}
         </Sec>
