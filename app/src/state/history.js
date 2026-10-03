@@ -111,7 +111,7 @@ export const historyActions = {
   histAutosave() {
     if (!this.project || !(this._histDirty > 0) || typeof localStorage === 'undefined') return false;
     const steps = this._hist ? this._hist.steps.slice(0, this._hist.cursor).map(s => s.label) : [];
-    if (!this._V) { versionsMod().then(m => { this._V = m; }); return false; } // the module loads on the first tick; the next one writes
+    if (!this._V) { versionsMod().then(m => { this._V = m; }, () => {}); return false; } // the module loads on the first tick; the next one writes
     const ok = this._V.autoSave(localStorage, this.histAutoId(), { project: this.project, startDate: this.state.startDate, edits: this._histDirty, labels: steps });
     this._auto = { at: Date.now(), ok, edits: this._histDirty };
     return ok;
@@ -134,7 +134,7 @@ export const historyActions = {
   histInstallKeys() {
     this._histKeys = true;
     if (typeof window === 'undefined') return;
-    versionsMod().then(m => { this._V = m; });
+    versionsMod().then(m => { this._V = m; }, () => {});
     this._autoH = setInterval(() => this.histAutosave(), AUTOSAVE_MS);
     window.addEventListener('keydown', (e) => {
       if (!this.state || !this.state.ready || editable(e.target)) return;
