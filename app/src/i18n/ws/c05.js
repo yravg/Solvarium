@@ -437,6 +437,8 @@ const P = {
   'ws.f51.qty': ['Qty', 'Jml'],
   'ws.f51.load': ['Load', 'Load'],
   'ws.f51.rate': ['Rate / day', 'Tarif / hari'],
+  'ws.f51.imported': ['imported', 'diimpor'],
+  'ws.f51.imported_tip': ['This crew came with the imported file (a multi-resource of the Spider JSON)', 'Kru ini berasal dari berkas yang diimpor (multi-sumber daya pada Spider JSON)'],
   'ws.f51.cost_day': ['Cost / day', 'Biaya / hari'],
   'ws.f51.was': ['was {n}', 'semula {n}'],
   'ws.f51.member_add': ['Add member', 'Tambah anggota'],
