@@ -45,9 +45,9 @@ try {
   ok(await pg.locator('[data-testid^="pw-cat-"]').count() === 10, 'ten category groups');
   const nEntries = await pg.locator('[data-testid^="pw-entry-"]').count();
   ok(nEntries >= 87, 'every catalog entry is listed (' + nEntries + ')');
-  ok(await pg.getAttribute('[data-testid="pw-entry-F03"]', 'aria-disabled') === 'true' && await pg.getAttribute('[data-testid="pw-entry-F03"]', 'data-state') === 'planned', 'an unbuilt screen is planned and greyed');
-  await pg.click('[data-testid="pw-entry-F03"]', { force: true });
-  ok(!(await win('F03').count()), 'a planned entry does not open');
+  ok(await pg.getAttribute('[data-testid="pw-entry-F28"]', 'aria-disabled') === 'true' && await pg.getAttribute('[data-testid="pw-entry-F28"]', 'data-state') === 'planned', 'an unbuilt screen is planned and greyed');
+  await pg.click('[data-testid="pw-entry-F28"]', { force: true });
+  ok(!(await win('F28').count()), 'a planned entry does not open');
   ok(/Calculation|day grid|Spider|P6/i.test(await pg.innerText('[data-testid="pw-stamp"]')), 'health strip carries the calculation stamp');
   await shot(pg, '01-project-window');
   await pg.click('[data-testid="pw-star-F02"]');
@@ -55,7 +55,7 @@ try {
   await pg.click('[data-testid="pw-role-viewer"]');
   ok(await pg.isVisible('[data-testid="pw-preview-note"]'), 'role preview: viewer note shown');
   await pg.click('[data-testid="pw-role-planner"]');
-  await pg.fill('[data-testid="pw-search"]', 'layouts');
+  await pg.fill('[data-testid="pw-search"]', 'windows and layouts');
   ok(/match/.test(await pg.innerText('[data-testid="pw-count"]')) && await pg.locator('[data-testid="pw-entry-U02"] mark').count() === 1, 'search filters and highlights the match');
   ok(await pg.locator('[data-testid="pw-entry-U02"].sel').count() === 1, 'the first openable hit is marked for Enter');
   await pg.press('[data-testid="pw-search"]', 'Enter');
@@ -222,7 +222,21 @@ try {
 
   // ---- a saved project version: code [version] in the status bar and the window title, clean after opening ----
   await pg.click('.gt-tabs button:text-is("Projects")');
-  await pg.click('[data-testid="catalog-card-DEMO-J30"]');
+  // the demo dataset has unsaved edits (above): opening a copy of another project asks first, before anything is created (F02 SP-04-10)
+  const card = () => pg.click('[data-testid="catalog-card-DEMO-J30"]');
+  await card();
+  await pg.waitForSelector('[data-testid="ws-unsaved"]');
+  ok(/unsaved edits/i.test(await pg.innerText('[data-testid="ws-unsaved-body"]')), 'opening another project with unsaved edits raises the Save / Discard / Cancel prompt');
+  ok(await pg.isDisabled('[data-testid="ws-unsaved-save"]') && await pg.isVisible('[data-testid="ws-unsaved-nosave"]'), 'a dataset that is not a project cannot be saved: Save is disabled and says why');
+  await pg.click('[data-testid="ws-unsaved-cancel"]');
+  ok(!(await pg.locator('[data-testid="ws-unsaved"]').count()) && await pg.getAttribute('[data-testid="ws-sb-dirty"]', 'data-dirty') === '1', 'Cancel keeps the project and its edits');
+  await card();
+  await pg.waitForSelector('[data-testid="ws-unsaved"]');
+  await pg.keyboard.press('Escape');
+  ok(!(await pg.locator('[data-testid="ws-unsaved"]').count()), 'Esc cancels the prompt');
+  await card();
+  await pg.waitForSelector('[data-testid="ws-unsaved"]');
+  await pg.click('[data-testid="ws-unsaved-discard"]');
   await pg.click('button:text-is("Just open")');
   await pg.waitForSelector('[data-testid="version-picker"]');
   await pg.waitForTimeout(400);
@@ -232,6 +246,52 @@ try {
   ok(await pg.getAttribute('[data-testid="ws-sb-dirty"]', 'data-dirty') === '0', 'a freshly opened version has no unsaved changes');
   ok(!(await pg.locator('[data-testid^="ws-win-"]').count()), 'the other project has its own (empty) window layout');
   await shot(pg, '09-saved-version');
+
+  // ---- canvas alignment: menu bar, toolbar, layout chip, window keys (F02 SP-04-02 / SP-04-04, U01 Alt+0, U02 layouts) ----
+  await pg.click('.gt-tabs button:text-is("Gantt")');
+  ok(await pg.locator('[data-testid="ws-shellbar"] .mb [role="menuitem"]').count() === 11, 'menu bar: the 11 groups');
+  ok(await pg.locator('[data-testid="bar-tb-calc-cpm"]').count() === 1 && await pg.locator('[data-testid="bar-tb-calc-costs"]').count() === 1 && await pg.locator('[data-testid="bar-tb-undo"]').count() === 1 && await pg.locator('[data-testid="bar-tb-save"]').count() === 1 && await pg.locator('[data-testid="bar-tb-dock"]').count() === 1, 'toolbar: F9 / Ctrl+F9 / Ctrl+F8 / F8, Undo, Save, Dock');
+  ok(await pg.isDisabled('[data-testid="bar-tb-dock"]') && /window/i.test(await pg.getAttribute('[data-testid="bar-tb-dock"]', 'title')), 'Dock is disabled with a reason while no window is open');
+  await pg.click('[data-testid="bar-calc"]');
+  ok(await pg.locator('[data-testid="bar-item-calc:level"] .ht').innerText() === 'Ctrl+F9', 'Calculation menu lists Level with Ctrl+F9');
+  await pg.click('[data-testid="bar-item-calc:cpm"]');
+  await win('F10').waitFor();
+  ok(await win('F10').isVisible(), 'Calculation > CPM runs the calculation and opens its report');
+  await pg.click('[data-testid="bar-tb-dock"]');
+  await pg.click('[data-testid="bar-item-dock:right"]');
+  ok(await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-win-F10"]').count() === 1, 'Dock > Dock right docks the focused window');
+  await pg.click('[data-testid="bar-window"]');
+  ok(await pg.locator('[data-testid="bar-item-w:F10"]').count() === 1, 'Window lists the open windows');
+  await pg.keyboard.press('Escape'); await pg.click('[data-testid="bar-window"]'); // close the open menu
+  await pg.keyboard.press('F11'); await pg.waitForTimeout(150);
+  ok(await pg.locator('.gt-tabs button[aria-selected="true"]').first().innerText() === 'Projects', 'F11 goes back to the Projects home');
+  await pg.click('.gt-tabs button:text-is("Gantt")');
+  await pg.keyboard.press('F5'); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => document.documentElement.dataset.uimax) === '1', 'F5 maximises: rails and KPI strip fold');
+  await pg.keyboard.press('F5'); await pg.waitForTimeout(150);
+  ok(!(await pg.evaluate(() => document.documentElement.dataset.uimax)), 'F5 again restores them');
+  await pg.keyboard.press('Alt+0'); await win('U01').waitFor();
+  ok(await win('U01').isVisible(), 'Alt+0 opens the Project Window');
+  await pg.keyboard.press('Alt+0'); await pg.waitForTimeout(150);
+  ok(!(await win('U01').count()), 'and closes it again');
+  // layout chip: Ctrl+Alt+S names a layout, presets, restore the last auto-save
+  ok(/Layout: Auto-saved/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the chip reads Layout: Auto-saved before any layout is named');
+  await pg.keyboard.press('Control+Alt+s');
+  await pg.waitForSelector('[data-testid="ws-layout-menu"]');
+  await pg.fill('[data-testid="ws-layout-name"]', 'Planning');
+  await pg.click('[data-testid="ws-layout-savenew"]');
+  ok(/Layout: Planning/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'Save as new names the layout: the chip reads Layout: Planning');
+  await pg.keyboard.press('Control+Alt+s'); await pg.waitForTimeout(150);
+  ok(!(await pg.locator('[data-testid="ws-layout-menu"]').count()), 'Ctrl+Alt+S with a named layout saves it without a menu');
+  await pg.click('[data-testid="ws-layout-chip"]');
+  ok(await pg.locator('[data-testid^="ws-preset-"]').count() === 5, 'Layout menu: five role presets');
+  await pg.click('[data-testid="ws-preset-cost"]');
+  await pg.waitForTimeout(300);
+  ok(await pg.locator('.gt-tabs button[aria-selected="true"]').first().innerText() === 'Time–Cost' && /Cost controller/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the Cost controller preset opens Time-Cost and names the layout');
+  await pg.click('[data-testid="ws-layout-chip"]');
+  ok(await pg.locator('[data-testid="ws-layout-restore"]').count() === 1, 'the last auto-saved layout can be restored');
+  await pg.click('[data-testid="ws-layout-restore"]'); await pg.waitForTimeout(200);
+  ok(await win('F10').count() === 1, 'Restore brings back the layout from before the preset (the docked report)');
 } catch (e) { ok(false, 'threw: ' + e.message.split('\n')[0]); }
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
