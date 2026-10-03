@@ -216,6 +216,11 @@ if (want('F09')) {
   const order = await pg.$$eval('[data-testid^="f09-row-"]', els => els.map(e => e.dataset.testid.replace('f09-row-', '')));
   ok(order.slice(0, 6).join() === 'A3,A2,A1,A7,A4,A8', 'sort descending inside each phase: ' + order.slice(0, 6).join());
   await pg.click('[data-testid="f09-sort-clear"]');
+  await pg.click('[data-testid="f09-h-tf"] .h'); await pg.focus('[data-testid="f09"]'); await pg.keyboard.press('Delete');
+  ok(!(await pg.isVisible('[data-testid="f09-h-tf"]')), 'Del on a column hides it');
+  await pg.click('[data-testid="f09-h-dur"] .h'); await pg.focus('[data-testid="f09"]'); await pg.keyboard.press('Insert');
+  ok(await pg.isVisible('[data-testid="f09-chooser"]'), 'Ins on a column shows the field chooser');
+  await pg.click('[data-testid="f09-chooser-close"]');
   // other views
   await pg.click('[data-testid="f09-view-links"]');
   ok(/of 41/.test(await T('[data-testid="f09-status"]')), 'links view: 41 links');
