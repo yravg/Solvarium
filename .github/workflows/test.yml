@@ -45,6 +45,8 @@ jobs:
       - run: npm run test:spider-floats
       # Spider resource-constrained scheduling (RSC Advance) on the minute CPM: synthetic hand-computed levelling (real exports are optional and skip here)
       - run: npm run test:spider-rsc
+      # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
+      - run: npm run test:spider-app
       # P6 parity and the XML importers (no browser; fixture scans skip without AIRL_P6_DIR files)
       - run: npm run test:parity
       - run: npm run test:xml
@@ -119,6 +121,9 @@ jobs:
       - name: "e2e: shell UI (test-shell-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-shell-ui.mjs
+      - name: "e2e: Spider engine UI (test-spider-ui.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-spider-ui.mjs
       - name: "e2e flow: import (test-e2e-import.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-e2e-import.mjs
