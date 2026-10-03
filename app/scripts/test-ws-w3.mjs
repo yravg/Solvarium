@@ -480,4 +480,102 @@ void proj; void cpm;
   eq(unused, [], 'no stray keys');
 }
 
+
+// ---------- U08 multi-project workspace: document tabs, split, side by side, baseline pin, bring across ----------
+import * as DT from '../src/workspace/logic/docTabs.js';
+import { createDocs } from '../src/workspace/logic/docStore.js';
+{
+  const R = (pid, cid, o = {}) => ({ pid, cid, code: o.code || 'RIV', name: o.name || 'Riverside Depot', label: o.label || 'Update ' + cid, dataDate: o.dataDate || '2024-07-15' });
+  let st = DT.emptyDocs();
+  eq(st.tabs, [], 'no tab at the start'); ok(st.active === null && st.split === null && st.baseline === null, 'no active tab, no split, no baseline');
+  st = DT.openTab(st, R(1, 3)); st = DT.openTab(st, R(1, 1)); st = DT.openTab(st, R(2, 7, { code: 'CAS', name: 'Casa Feliz', label: 's1' }));
+  eq(st.tabs.map(t => t.key), ['1:3', '1:1', '2:7'], 'tabs open in order, key = project:version');
+  eq(st.active, '2:7', 'the tab opened last is active');
+  st = DT.openTab(st, R(1, 3)); eq(st.tabs.length, 3, 'opening a version that is open again adds no tab'); eq(st.active, '1:3', 'but it activates it');
+  eq(DT.tabKey(1, 3), '1:3', 'tabKey');
+  // per-tab labels and the unsaved marker
+  const view = DT.tabView(st, { dirty: (k) => k === '1:1' });
+  eq(view.map(v => v.label), ['RIV · Update 3', 'RIV · Update 1', 'CAS · s1'], 'tab label = code and version');
+  eq(view.map(v => v.dirty), [false, true, false], 'the unsaved dot comes from the dirty test');
+  eq(view.map(v => v.active), [true, false, false], 'one tab is active');
+  // baseline pin: one at a time, toggles
+  st = DT.pinBaseline(st, '1:1'); eq(st.baseline, '1:1', 'pin as baseline'); st = DT.pinBaseline(st, '2:7'); eq(st.baseline, '2:7', 'a second pin replaces the first');
+  st = DT.pinBaseline(st, '2:7'); eq(st.baseline, null, 'pin again unpins');
+  st = DT.pinBaseline(st, '1:1'); eq(DT.tabView(st, {}).map(v => v.baseline), [false, true, false], 'the pinned tab is marked');
+  // split: the active tab is the current pane, the other one is the read-only reference
+  eq(DT.canSplit(st, '1:3'), 'self', 'the active tab cannot be split against itself'); eq(DT.canSplit(st, 'nope'), 'missing', 'an unknown tab');
+  eq(DT.canSplit(st, '1:1'), '', 'another tab can be split in');
+  let sp = DT.splitWith(st, '1:1', 'right'); eq(sp.split, { other: '1:1', side: 'right' }, 'split right: the reference sits right of the current pane');
+  sp = DT.splitWith(sp, '2:7', 'left'); eq(sp.split, { other: '2:7', side: 'left' }, 'split left puts another tab on the left');
+  sp = DT.splitWith(sp, '1:1', 'replace'); eq(sp.split, { other: '1:1', side: 'left' }, 'replace keeps the side and swaps the reference');
+  eq(DT.splitWith(st, '1:3', 'right').split, null, 'a refused split changes nothing');
+  eq(DT.paneKeys(sp), { left: '1:1', right: '1:3' }, 'pane keys: reference left, current right'); eq(DT.paneKeys(st), { left: '1:3', right: null }, 'one pane');
+  sp = DT.swapPanes(sp); eq(sp.split.side, 'right', 'swap panes flips the side'); eq(DT.paneKeys(sp), { left: '1:3', right: '1:1' }, 'swapped');
+  eq(DT.unsplit(sp).split, null, 'one pane again');
+  sp = DT.setRatio(sp, 10); eq(sp.ratio, 20, 'the splitter stays between 20 and 80'); sp = DT.setRatio(sp, 99); eq(sp.ratio, 80, 'upper bound'); sp = DT.setRatio(sp, 'x'); eq(sp.ratio, 80, 'a bad ratio is ignored');
+  sp = DT.toggleLink(sp, 'scroll'); eq(sp.link.scroll, false, 'link scroll toggles off'); eq(sp.link.selection, true, 'the others stay'); ok(DT.toggleLink(sp, 'banana').link.banana === undefined, 'unknown switch ignored');
+  // activating the reference swaps: the old current pane becomes the reference
+  sp = DT.splitWith(DT.activate(st, '1:3'), '1:1', 'right'); sp = DT.activate(sp, '1:1');
+  eq(sp.active, '1:1', 'the reference was activated'); eq(sp.split, { other: '1:3', side: 'left' }, 'the old current pane is the reference now, on the other side');
+  // moving and closing
+  let mv = DT.moveTab(st, '2:7', 0); eq(mv.tabs.map(t => t.key), ['2:7', '1:3', '1:1'], 'a tab moves to a position'); eq(DT.moveTab(st, '2:7', 99).tabs.map(t => t.key), ['1:3', '1:1', '2:7'], 'past the end clamps');
+  let cl = DT.closeTab(DT.activate(st, '1:1'), '1:1'); eq(cl.tabs.map(t => t.key), ['1:3', '2:7'], 'close removes the tab'); eq(cl.active, '2:7', 'the neighbour to the right takes over'); eq(cl.baseline, null, 'closing the baseline tab drops the pin');
+  cl = DT.closeTab(DT.activate(st, '2:7'), '2:7'); eq(cl.active, '1:1', 'the last tab closed: the one before it');
+  cl = DT.closeTab(DT.splitWith(DT.activate(st, '1:3'), '1:1', 'right'), '1:1'); eq(cl.split, null, 'closing the reference leaves one pane');
+  eq(DT.closeTab(DT.openTab(DT.emptyDocs(), R(1, 1)), '1:1').active, null, 'closing the only tab leaves none');
+  eq(DT.closeOthers(st, '1:1').tabs.map(t => t.key), ['1:1'], 'close others'); eq(DT.closeOthers(st, '1:1').active, '1:1', 'the kept tab is active');
+  eq(DT.closeRight(st, '1:3').tabs.map(t => t.key), ['1:3'], 'close tabs to the right'); eq(DT.closeRight(st, '2:7').tabs.length, 3, 'nothing to the right: unchanged');
+  // a tab of another version of the same project
+  const rt = DT.retarget(DT.activate(st, '2:7'), '1:3', R(1, 2)); eq(rt.tabs.map(t => t.key), ['1:2', '1:1', '2:7'], 'per-tab version: the tab points at another version'); eq(rt.active, '2:7', 'the active tab stays');
+  eq(DT.retarget(DT.activate(st, '1:3'), '1:3', R(1, 2)).active, '1:2', 'retargeting the active tab keeps it active'); eq(DT.retarget(st, '1:3', R(1, 1)).tabs.length, 3, 'retarget onto an open version is refused');
+  // the store changed: renamed versions, deleted versions
+  const sy = DT.syncTabs(st, [{ id: 1, code: 'RIV', name: 'Riverside Depot', cutoffs: [{ id: 3, label: 'Update 3 final', cutoff_date: '2024-07-29' }, { id: 1, label: 'Update 1', cutoff_date: '2024-07-15' }] }]);
+  eq(sy.tabs.map(t => t.key), ['1:3', '1:1'], 'a version that no longer exists loses its tab'); eq(sy.tabs[0].label, 'Update 3 final', 'a renamed version shows its new label'); eq(sy.tabs[0].dataDate, '2024-07-29', 'and its data date');
+  eq(DT.syncTabs(st, null).tabs.length, 3, 'no store rows yet: nothing is dropped');
+  // stored data is a trust boundary
+  const bad = DT.sanitizeDocs({ tabs: [{ pid: 1, cid: 2, code: 'X', label: 'a' }, { pid: 'x' }, null, { pid: 1, cid: 2 }], active: 'zzz', baseline: 'zzz', split: { other: 'zzz', side: 'up' }, ratio: 5000, link: { scroll: 0, bogus: 1 } });
+  eq(bad.tabs.map(t => t.key), ['1:2'], 'bad and duplicate tabs are dropped'); eq(bad.active, '1:2', 'active falls back to the first tab'); eq(bad.baseline, null, 'unknown baseline dropped'); eq(bad.split, null, 'bad split dropped');
+  eq(bad.ratio, 80, 'ratio clamped'); eq(bad.link, { scroll: false, selection: true, markers: true }, 'only the three switches are kept');
+  eq(DT.sanitizeDocs('junk').tabs, [], 'junk gives the empty state'); eq(DT.sanitizeDocs(JSON.parse(JSON.stringify(st))).tabs.length, 3, 'a saved state round-trips');
+}
+{
+  // the store: persisted per user, validated on read, silent when nothing changed
+  const st = mem(); let d = createDocs(st, 'u1'); let hits = 0; d.subscribe(() => hits++);
+  eq(d.all().tabs, [], 'empty store');
+  ok(d.set(s => DT.openTab(s, { pid: 1, cid: 2, code: 'A', label: 'Update 2' })), 'a change is reported'); eq(hits, 1, 'subscribers are told once');
+  ok(!d.set(s => s) && !d.set(s => DT.openTab(s, { pid: 1, cid: 2, code: 'A', label: 'Update 2' })), 'no change, no write'); eq(hits, 1, 'and nobody is told');
+  const again = createDocs(st, 'u1'); eq(again.all().tabs.map(t => t.key), ['1:2'], 'a new store reads the saved tabs'); eq(createDocs(st, 'u2').all().tabs, [], 'tabs are per user');
+  st.s['airl.ws.U08.tabs.v1:u3'] = '{not json'; eq(createDocs(st, 'u3').all().tabs, [], 'broken storage gives the empty state');
+  const view = DT.tabView(DT.openTab(DT.emptyDocs(), { pid: 1, cid: 2, code: 'A', label: 'Update 2' }), { active: null }); eq(view[0].active, false, 'a demo on screen: no tab is current');
+}
+
+{
+  // the side-by-side difference: Update 3 (A7 re-estimated 9 -> 15) against Update 1 on the real CPM
+  const base = E.buildConstruction(), a7 = base.activities.find(a => a.id === 'A7'), d0 = a7.dur;
+  const cur = { ...base, activities: base.activities.map(a => (a.id === 'A7' ? { ...a, dur: d0 + 6 } : a)) };
+  const sdf = DT.sideDiff({ label: 'Update 3', project: cur, startDate: '2024-07-29' }, { label: 'Update 1', project: base, startDate: '2024-07-29' });
+  ok(sdf.finishDeltaWd > 0, 'finish moved later: +' + sdf.finishDeltaWd + ' wd'); eq(sdf.finishDeltaWd, sdf.durCur - sdf.durRef, 'finish delta equals the duration delta when both start together');
+  eq(sdf.causes.map(c => c.id), ['A7'], 'the re-estimated activity is the cause'); eq([sdf.causes[0].from, sdf.causes[0].to], [d0, d0 + 6], 'with its two durations');
+  const r7 = sdf.rows.find(r => r.id === 'A7'); eq(r7.dStart, 0, 'A7 starts where it did'); eq(r7.dFinish, 6, 'and finishes 6 wd later');
+  ok(sdf.moved.length >= 2 && sdf.moved.every(r => r.dFinish !== 0 || r.dStart !== 0), 'moved rows all moved: ' + sdf.moved.length);
+  ok(sdf.rows.filter(r => !sdf.moved.includes(r)).every(r => r.dFinish === 0 && r.dStart === 0), 'the others did not');
+  eq(sdf.rows.length, 30, 'one row per matched activity'); ok(sdf.moved.some(r => r.critical) && sdf.counts.critical + sdf.counts.noncritical === sdf.moved.length, 'moved rows split into critical and non-critical');
+  const same = DT.sideDiff({ label: 'a', project: base, startDate: '2024-07-15' }, { label: 'b', project: base, startDate: '2024-07-15' }); eq(same.moved.length, 0, 'identical versions: nothing moved'); eq(same.finishDeltaWd, 0, 'no finish change');
+  const sh = DT.sideDiff({ label: 'a', project: base, startDate: '2024-07-29' }, { label: 'b', project: base, startDate: '2024-07-15' }); eq(sh.dataDateDeltaDays, 14, 'start dates 14 days apart');
+  const onlyRef = DT.sideDiff({ label: 'a', project: { ...base, activities: base.activities.slice(0, 29).map(a => ({ ...a, preds: a.preds.filter(p => p.id !== 'A30') })) }, startDate: '2024-07-15' }, { label: 'b', project: base, startDate: '2024-07-15' });
+  ok(onlyRef.rows.some(r => r.id === 'A30' && r.only === 'ref'), 'an activity only in the reference is a row marked ref'); ok(onlyRef.rows.length === 30, 'and still listed');
+  // bring across: one commit plan, never an in-place write
+  const cut = { ...base, activities: base.activities.filter(a => a.id !== 'A7') };
+  const b1 = DT.bringActivities(cut, base, ['A7'], { role: 'planner' });
+  ok(b1.ok && b1.edited !== cut && b1.edited.activities.length === 30, 'the activity is copied into the target'); eq(cut.activities.length, 29, 'the target project is not mutated');
+  eq(b1.added, ['A7'], 'it keeps its id when free'); ok(b1.label.length > 0, 'the plan carries the undo label'); ok(E.solveCPM(b1.edited).ok, 'the edited project solves');
+  const b2 = DT.bringActivities(base, base, ['A7'], { role: 'planner' }); ok(b2.ok && b2.added.length === 1 && b2.added[0] !== 'A7', 'a taken id gets a fresh one: ' + b2.added[0]); eq(b2.edited.activities.length, 31, 'one more activity');
+  ok(b2.edited.activities.find(a => a.id === b2.added[0]).preds.every(p => base.activities.some(x => x.id === p.id)), 'links to existing activities are kept');
+  const b3 = DT.bringActivities({ ...base, activities: base.activities.slice(0, 3) }, base, ['A10'], { role: 'planner' }); ok(b3.ok && b3.droppedLinks > 0, 'links to activities the target lacks are dropped and counted: ' + b3.droppedLinks);
+  const noRes = { ...cut, resources: cut.resources.filter(r => r.id !== 'PIL') }; const b4 = DT.bringActivities(noRes, base, ['A7'], { role: 'planner' }); ok(b4.ok && b4.resources.includes('PIL') && b4.edited.resources.some(r => r.id === 'PIL'), 'a resource the target lacks comes with the activity');
+  eq(DT.bringActivities(cut, base, ['A7'], { role: 'viewer' }).reason, 'viewer', 'a viewer cannot bring'); eq(DT.bringActivities(cut, base, [], { role: 'planner' }).reason, 'none', 'nothing selected'); eq(DT.bringActivities(cut, base, ['ZZ'], { role: 'planner' }).reason, 'missing', 'unknown activity');
+  const rr = DT.bringResource(noRes, base, 'PIL', { role: 'planner' }); ok(rr.ok && rr.edited.resources.some(r => r.id === 'PIL'), 'a resource is brought'); eq(DT.bringResource(base, base, 'PIL', { role: 'planner' }).reason, 'exists', 'one that exists is refused'); eq(DT.bringResource(noRes, base, 'NOPE', { role: 'planner' }).reason, 'missing', 'unknown resource'); eq(DT.bringResource(noRes, base, 'PIL', { role: 'viewer' }).reason, 'viewer', 'viewer refused');
+  eq(DT.missingResources(noRes, base).map(r => r.id), ['PIL'], 'the reference resources the current project lacks');
+}
+
 console.log('ws-w3: ' + n + ' checks');
