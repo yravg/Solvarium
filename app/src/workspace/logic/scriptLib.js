@@ -1,0 +1,121 @@
+// Script editor and library logic (F71: SP-15-01, SP-15-02, SP-15-08, SP-15-09, SP-15-10, SP-15-11, SP-15-12, SP-AA-08, SP-18-33) and the agent proposal as a script
+// (F35: SP-15-15). Pure: the windows call these and keep the results in ext.F71 (project scripts) or the user's preferences (user scripts).
+//
+//   diagnose(text, { macros, readFile })      -> [{ line, severity: 'error' | 'warning', message, command? }]   the editor's line-linked errors
+//   completions(text, offset)                  -> [{ label, kind: 'command' | 'key', detail }]                    at a statement start: commands; inside ( ): the keys of that command
+//   statementAt(text, offset)                  -> { name, startOffset, argIndex } | null
+//   newScript / upsert / remove / recordRun    the library (name, owner, scope 'user' | 'project', last run, last exit)
+//   visibleScripts(project, user, scope)       project scripts + the user's own
+//   recorderLine(kind, args)                   one script line for an edit the user made (Record toggle), or null when the edit has no command
+//   proposalToScript(proposal)                 -> { text, count, skipped: [{ field, activityId }] }  Copy as script: running it equals Accept
+//   runBatch(steps, runStep, { notify })       -> { steps: [{ name, exit, log, ms }], exit, notification | null }  nightly / monthly runs with a per-step log and a failure notice
+import { parseScript, scriptText } from './cmdScript.js';
+import { entryOf, registry, checkArgs } from './cmdRegistry.js';
+
+// ---------------------------------------------------------------- the editor
+export function diagnose(text, o = {}) {
+  const out = [], p = parseScript(text, { file: 'script', macros: o.macros, readFile: o.readFile });
+  for (const e of p.errors) out.push({ line: e.line, severity: 'error', message: e.message });
+  for (const w of p.warnings) out.push({ line: w.line, severity: 'warning', message: w.message });
+  for (const st of p.statements) {
+    const e = entryOf(st.name);
+    if (!e) { out.push({ line: st.line, severity: 'error', message: st.name + ' is not a command of the catalogue', command: st.name }); continue; }
+    if (e.status === 'unsupported') out.push({ line: st.line, severity: 'warning', message: st.name + ' is not supported here: the run stops with exit 2 (or skips it with --skip-unsupported)', command: st.name });
+    else if (e.status === 'stub') out.push({ line: st.line, severity: 'warning', message: st.name + ' runs a shortened version: ' + e.statusNote, command: st.name });
+    const c = checkArgs(e, st);
+    for (const m of c.errors) out.push({ line: st.line, severity: 'error', message: st.name + ': ' + m, command: st.name });
+    for (const m of c.warnings) out.push({ line: st.line, severity: 'warning', message: st.name + ': ' + m, command: st.name });
+  }
+  return out.sort((a, b) => a.line - b.line);
+}
+
+/** the statement the cursor is in: text since the last ';' outside quotes. { name, args (text of the brackets so far), argIndex, start } */
+export function statementAt(text, offset) {
+  const src = String(text).slice(0, offset); let start = 0, q = false, lineComment = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '\n') lineComment = false;
+    else if (!q && c === '/' && src[i + 1] === '/' && (i === 0 || /\s/.test(src[i - 1]))) lineComment = true;
+    else if (!lineComment) { if (c === '"') q = !q; else if (!q && c === ';') start = i + 1; }
+  }
+  const body = src.slice(start), m = /^\s*([A-Za-z][A-Za-z0-9_]*)?/.exec(body);
+  const open = body.indexOf('(');
+  return { name: m && m[1] ? m[1].toUpperCase() : '', typing: open < 0, args: open < 0 ? '' : body.slice(open + 1), argIndex: open < 0 ? 0 : (body.slice(open + 1).match(/,/g) || []).length, start };
+}
+
+export function completions(text, offset, limit = 12) {
+  const st = statementAt(text, offset);
+  if (st.typing) {
+    const p = (/^\s*([A-Za-z][A-Za-z0-9_]*)?$/.exec(String(text).slice(st.start, offset)) || [])[1] || '';
+    if (!p) return [];
+    const up = p.toUpperCase();
+    return registry().filter(e => e.overload === 1 && e.name.startsWith(up)).slice(0, limit).map(e => ({ label: e.name, kind: 'command', detail: e.signature + (e.status === 'unsupported' ? '  (not supported)' : '') }));
+  }
+  const e = entryOf(st.name); if (!e) return [];
+  const cur = (st.args.split(',').pop() || '').trim(), used = new Set([...st.args.matchAll(/([A-Za-z][A-Za-z0-9_]+)\s*:/g)].map(m => m[1].toUpperCase()));
+  if (/:/.test(cur)) return [];
+  const keys = (e.params || []).filter(x => x.key).map(x => x.name.toUpperCase());
+  return keys.filter(k => k.startsWith(cur.toUpperCase()) && !used.has(k)).slice(0, limit).map(k => ({ label: k, kind: 'key', detail: e.name + ' key' }));
+}
+
+// ---------------------------------------------------------------- the library
+const slug = (s) => String(s || 'script').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'script';
+/** { id, name, text, owner, scope: 'user' | 'project', lastRun: iso | null, lastExit: 0 | 1 | 2 | null } */
+export function newScript(name, text, owner, scope = 'user', now = Date.now()) {
+  return { id: slug(name) + '-' + now.toString(36), name: String(name), text: String(text), owner: String(owner || 'me'), scope: scope === 'project' ? 'project' : 'user', lastRun: null, lastExit: null, created: new Date(now).toISOString() };
+}
+export const upsert = (list, s) => (list.some(x => x.id === s.id) ? list.map(x => (x.id === s.id ? { ...x, ...s } : x)) : [...list, s]);
+export const remove = (list, id) => list.filter(x => x.id !== id);
+export const recordRun = (list, id, run) => list.map(x => (x.id === id ? { ...x, lastRun: run.at, lastExit: run.exit } : x));
+/** project scripts live on the project (ext.F71.scripts, carried by every version), user scripts with the user */
+export function visibleScripts(projectScripts, userScripts) {
+  const seen = new Set(), out = [];
+  for (const s of [...(projectScripts || []).map(x => ({ ...x, scope: 'project' })), ...(userScripts || []).map(x => ({ ...x, scope: 'user' }))]) { if (!seen.has(s.id)) { seen.add(s.id); out.push(s); } }
+  return out;
+}
+export const moveScope = (s, scope) => ({ ...s, scope });
+
+// ---------------------------------------------------------------- the recorder
+/** edits the user makes on the screens, as script lines of the SM_ commands (kind: 'duration' | 'lag' | 'demand' | 'delay') */
+export function recorderLine(kind, a) {
+  const st = (name, pos) => scriptText([{ name, pos: pos.map(String), opts: {} }]).trim();
+  if (kind === 'duration') return st('SM_SETDUR', [a.id, a.days]);
+  if (kind === 'lag') return st('SM_SETLAG', [a.pred, a.succ, a.days]);
+  if (kind === 'demand') return st('SM_SETDEMAND', [a.id, a.res, a.units]);
+  if (kind === 'delay') return st('SM_DELAY', [a.id, a.days]);
+  return null;
+}
+
+// ---------------------------------------------------------------- the agent proposal as a script (what Accept does, as commands)
+export function proposalToScript(proposal) {
+  const lines = [], skipped = [];
+  for (const e of (proposal && proposal.edits) || []) {
+    if (e.field === 'duration') lines.push(recorderLine('duration', { id: e.activityId, days: e.after }));
+    else if (e.field === 'lag_after') lines.push(recorderLine('lag', { pred: e.activityId, succ: e.relatedId, days: e.after }));
+    else if (e.field === 'lag_before') lines.push(recorderLine('lag', { pred: e.relatedId, succ: e.activityId, days: e.after }));
+    else if (e.field === 'resource') lines.push(recorderLine('demand', { id: e.activityId, res: e.relatedId, units: e.after }));
+    else skipped.push({ field: e.field, activityId: e.activityId });
+  }
+  const head = proposal && proposal.summary ? '// ' + String(proposal.summary).replace(/\s+/g, ' ').slice(0, 200) + '\n' : '';
+  const tail = skipped.length ? skipped.map(s => '// not scriptable: ' + s.field + ' on ' + s.activityId).join('\n') + '\n' : '';
+  return { text: head + lines.join('\n') + (lines.length ? '\n' : '') + tail, count: lines.length, skipped };
+}
+
+// ---------------------------------------------------------------- batches (nightly, monthly)
+/**
+ * steps: [{ name, text, ... }]; runStep(step) -> a run result { exit, log, stats }. Every step runs, in order; a step that ends with exit 2 is a failure
+ * and the batch carries ONE notification for the owner (the preview the window shows; sending it is F74's mail log), exit = the worst exit.
+ */
+export function runBatch(steps, runStep, o = {}) {
+  const out = [];
+  for (const s of steps) {
+    const t0 = Date.now(); let r;
+    try { r = runStep(s); } catch (e) { r = { exit: 2, log: [{ status: 'error', command: '', line: 0, message: String((e && e.message) || e), warnings: [], notes: [] }], stats: { statements: 0, executed: 0, warnings: 0 } }; }
+    out.push({ name: s.name, exit: r.exit, log: r.log, stats: r.stats, ms: Date.now() - t0 });
+    if (r.exit === 2 && o.stopOnFail) break;
+  }
+  const failed = out.filter(s => s.exit === 2), exit = out.reduce((m, s) => Math.max(m, s.exit), 0);
+  const notification = failed.length ? { to: o.notify || null, subject: (o.title || 'Batch') + ': ' + failed.length + ' step' + (failed.length > 1 ? 's' : '') + ' failed',
+    body: failed.map(s => s.name + ': ' + ((s.log.find(e => e.status === 'error' || e.status === 'refused' || e.status === 'unsupported') || {}).message || 'aborted')).join('\n') } : null;
+  return { steps: out, exit, notification, ran: out.length, planned: steps.length };
+}
