@@ -15,7 +15,7 @@
 - New UI script `node scripts/test-spider-library-ui.mjs` (Project folders shelf with a temporary folder of synthetic Spider JSON).
 
 ### Changed — single-file build (3 Oct 2026)
-- `airl-engine-singlefile.html` regenerated: SINGLE_BYTES bytes (SINGLE_KB KB), SINGLE_PCT % of the 1,800,000-byte budget (1,612,494 on 1 Oct). The growth is the Spider engine in the app,
+- `airl-engine-singlefile.html` regenerated: 1,756,456 bytes (1,715 KB), 97.6 % of the 1,800,000-byte budget (1,612,494 on 1 Oct). The growth is the Spider engine in the app,
   the drag worker and the `spider.*` strings of the ten locales with 37 KB more font glyphs for them. A locale chunk is now inlined unless it has a real import statement (a translation
   containing the word "import" used to drop it from the page).
 
