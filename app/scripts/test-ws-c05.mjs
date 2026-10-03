@@ -19,6 +19,9 @@ import { resizePreview, variableRows } from '../src/workspace/logic/resize.js';
 import { planContext, bookingsOf, usageOf } from '../src/workspace/logic/plan.js';
 import * as LD from '../src/workspace/logic/loading.js';
 import * as MST from '../src/workspace/logic/resMaster.js';
+import * as CR from '../src/workspace/logic/crews.js';
+// the demand the Spider levelling reads for one activity: { resource: units } (crew members expanded)
+const RSCmodel = (p, actCode) => Object.fromEntries(readSpiderResourceModel(p.spiderSource).demands.get(actCode).fixed.map(d => [d.res, d.units]));
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 
 let passes = 0;
@@ -341,6 +344,121 @@ section('F17 flag-effect previews and resource centres');
     RSRCRCAT: { rows: [{ rsrc_id: '100', rsrc_catg_type_id: '1', rsrc_catg_id: '10' }, { rsrc_id: '103', rsrc_catg_type_id: '1', rsrc_catg_id: '10' }, { rsrc_id: '101', rsrc_catg_type_id: '1', rsrc_catg_id: '11' }, { rsrc_id: '102', rsrc_catg_type_id: '1', rsrc_catg_id: '11' }, { rsrc_id: '999', rsrc_catg_type_id: '1', rsrc_catg_id: '11' }] } };
   eq(MST.centresFromXer(px, tables).map(g => [g.type, g.value, g.id, g.members]), [['Trade', 'Civil', 'CIV', ['LAB', 'CRP']], ['Trade', 'Plant', 'PLT', ['EXC', 'PIL']]], 'P6 resource codes become centres: Trade / Civil = LAB + CRP, Trade / Plant = EXC + PIL (unknown ids skipped)');
   eq(MST.centresFromXer(px, {}), [], 'a file without resource codes gives none');
+}
+
+// ================================================================= F51 crews, skill pools, teams
+section('F51 crews: members x quantities, cost, change list, future-only updates (Spider source)');
+// A9 56 h, A10 48 h, A12 48 h, A13 48 h all work with the Concrete crew CONC = CRP 2 + LAB 4; CRP 4 @ 32.5/h (260/d), LAB 8 @ 27.5/h (220/d)
+const concFile = () => build({
+  acts: [act('A9', 56, { Name: 'Pile caps A' }), act('A10', 48, { Name: 'Pile caps B' }), act('A12', 48, { Name: 'Ground slab A' }), act('A13', 48, { Name: 'Ground slab B' }), act('A16', 40, { Name: 'Roof structure' })],
+  over: {
+    resources: [{ Code: 'CRP', Name: 'Carpenters', Calen: 'CAL', Number: '4' }, { Code: 'LAB', Name: 'Laborers', Calen: 'CAL', Number: '8' }, { Code: 'PIL', Name: 'Piling rig', Calen: 'CAL', Number: '1' }],
+    resourcesCosts: [{ ResCode: 'CRP', CostCode: 'x', Hour: '32.5' }, { ResCode: 'LAB', CostCode: 'x', Hour: '27.5' }, { ResCode: 'PIL', CostCode: 'x', Hour: '175' }],
+    resourcesMults: [{ Code: 'CONC', Name: 'Concrete crew', ContentCodes: '2 CRP R 100 |4 LAB R 100' }, { Code: 'PILC', Name: 'Piling crew', ContentCodes: '1 PIL R 100 |2 LAB R 100' }],
+    resourcesSkills: [{ Code: 'CARP', Name: 'Carpenter', ContentCodes: 'R CRP  100' }],
+    assignsResourcesMults: ['A9', 'A10', 'A12', 'A13'].map(a => ({ OperCode: a, Code: 'CONC', Number: '1' })).concat([{ OperCode: 'A16', Code: 'PILC', Number: '1' }]),
+  },
+});
+const conc = () => SP.spiderToProject(concFile()).project;
+{
+  const p = conc(), crews = CR.readCrews(p), c = (k) => crews.find(x => x.code === k);
+  eq(crews.map(x => [x.code, x.name, x.costDay, x.usedBy]), [['CONC', 'Concrete crew', 1400, ['A9', 'A10', 'A12', 'A13']], ['PILC', 'Piling crew', 1840, ['A16']]], 'Piling crew PIL 1 + LAB 2 = 1,840 a day, Concrete crew CRP 2 + LAB 4 = 1,400 a day, with where they are used');
+  eq(c('CONC').members.map(m => [m.kind, m.code, m.units, m.load]), [['R', 'CRP', 2, 100], ['R', 'LAB', 4, 100]], 'members x quantities x load');
+  // changing LAB 4 -> 5: the change list names every activity and the cost
+  const next = [{ code: 'CRP', units: 2 }, { code: 'LAB', units: 5 }];
+  const cl = CR.crewChangeList(p, 'CONC', next);
+  eq(cl.rows.map(r => [r.act, r.wd, r.before.LAB, r.after.LAB, Math.round(r.costAfter - r.costBefore)]), [['A9', 7, 4, 5, 1540], ['A10', 6, 4, 5, 1320], ['A12', 6, 4, 5, 1320], ['A13', 6, 4, 5, 1320]], 'LAB 4 -> 5: A9 +1,540, A10 / A12 / A13 +1,320 each');
+  near(cl.total, 5500, 'crew change +5,500 over 4 activities');
+  const r = CR.setCrew(p, 'CONC', { members: next }); ok(!r.error, 'the crew is updated');
+  eq(r.project.spiderSource.resourcesMults[0].ContentCodes, '2 CRP R 100 |5 LAB R 100', 'ContentCodes written in the Spider format');
+  eq(RSCmodel(r.project, 'A9'), { LAB: 5, CRP: 2 }, 'the levelling now books LAB 5 for A9 (it reads the crew rows)'); ok(!spiderAnalysis(r.project).stale, 'in step');
+  eq(r.changed, ['A9', 'A10', 'A12', 'A13'], 'all four change in full when nothing has started');
+  // update participants: future assignments only. A9 has started: it keeps the old crew (a frozen copy)
+  const f = CR.setCrew(p, 'CONC', { members: next }, { futureOnly: true, started: new Set(['A9']) });
+  eq([f.changed, f.frozen, f.copy], [['A10', 'A12', 'A13'], ['A9'], 'CONC~1'], 'A9 started: three activities change, A9 keeps the old members through the copy CONC~1');
+  eq(RSCmodel(f.project, 'A9'), { CRP: 2, LAB: 4 }, 'A9 still books LAB 4'); eq(RSCmodel(f.project, 'A10'), { CRP: 2, LAB: 5 }, 'A10 books LAB 5');
+  near(CR.crewChangeList(p, 'CONC', next, { only: new Set(['A10', 'A12', 'A13']) }).total, 3960, 'the change list of the future part: +3,960');
+  eq(CR.readCrews(f.project).map(x => [x.code, x.usedBy.length]), [['CONC', 3], ['PILC', 1], ['CONC~1', 1]], 'the crew list shows the copy with its one activity');
+  eq(CR.whereUsed(f.project, 'crew', 'CONC~1').map(x => x.act), ['A9'], 'where used: A9 via the frozen copy');
+  // add, assign, unassign, remove
+  const add = CR.addCrew(p, { code: 'LAYOUT', name: 'Layout crew', members: [{ code: 'CRP', units: 1 }, { code: 'LAB', units: 3, load: 50 }] }); ok(!add.error, 'a crew is added');
+  eq(add.project.spiderSource.resourcesMults.at(-1).ContentCodes, '1 CRP R 100 |3 LAB R 50', 'with a member load of 50 %');
+  eq([CR.addCrew(p, { code: 'CONC', name: 'x', members: [{ code: 'CRP', units: 1 }] }).error, CR.addCrew(p, { code: 'a b', name: 'x', members: [{ code: 'CRP', units: 1 }] }).error, CR.addCrew(p, { code: 'Z', name: 'x', members: [] }).error, CR.addCrew(p, { code: 'Z', name: 'x', members: [{ code: 'NOPE', units: 1 }] }).error, CR.addCrew(p, { code: 'Z', name: 'x', members: [{ code: 'CRP', units: 0 }] }).error, CR.addCrew(p, { code: 'Z', name: 'x', members: [{ code: 'CRP', units: 1, load: 150 }] }).error], ['exists', 'code', 'members', 'member', 'units', 'load'], 'input errors carry a reason');
+  const as = CR.assignCrew(add.project, 'A16', 'LAYOUT'); eq(CR.readCrews(as.project).find(x => x.code === 'LAYOUT').usedBy, ['A16'], 'assigned to A16'); eq(CR.assignCrew(as.project, 'A16', 'LAYOUT').error, 'exists', 'twice is refused');
+  eq(RM.readAssignments(as.project).rows.filter(x => x.act === 'A16').map(x => x.code), ['PILC', 'LAYOUT'], 'F11 lists the crew rows of the activity');
+  ok(!spiderAnalysis(as.project).stale && syncSpiderSource(as.project).changed === false, 'in step, nothing for the sync to rewrite');
+  eq(CR.unassignCrew(as.project, 'A16', 'LAYOUT').project.spiderSource.assignsResourcesMults.length, 5, 'unassigned');
+  const rm = CR.removeCrew(p, 'CONC'); eq([rm.error, rm.n], ['in-use', 4], 'a used crew is not removed silently');
+  const gone = CR.removeCrew(p, 'CONC', { withAssignments: true }).project; ok(!gone.spiderSource.resourcesMults.some(m => m.Code === 'CONC') && !gone.spiderSource.assignsResourcesMults.some(r => r.Code === 'CONC'), 'removed with its assignments');
+  eq(CR.removeCrew(add.project, 'LAYOUT').project.spiderSource.resourcesMults.length, 2, 'an unused crew goes');
+  // the assignment hierarchy of A16: team -> multi-resource -> resources
+  const h = CR.hierarchy(p, 'A16'); eq(h.length, 1, 'one (unnamed) team'); eq([h[0].crews[0].code, h[0].crews[0].resources.map(x => [x.res, x.units, x.costDay])], ['PILC', [['PIL', 1, 1400], ['LAB', 2, 440]]], 'crew PILC: PIL x 1 at 1,400 a day, LAB x 2 at 440');
+}
+section('F51 crews on the day grid: members expand into the whole-unit demand');
+{
+  const p = E.buildConstruction(), A2 = (q) => q.activities.find(a => a.id === 'A2').req;
+  const add = CR.addCrew(p, { code: 'PC', name: 'Piling crew', members: [{ code: 'PIL', units: 1 }, { code: 'LAB', units: 2 }] }); ok(!add.error, 'crew added to the ext store');
+  eq(CR.readCrews(add.project)[0].store, 'ext', 'stored with the project');
+  const as = CR.assignCrew(add.project, 'A2', 'PC'); eq(A2(as.project), { LAB: 5, PIL: 1 }, 'assigning adds PIL 1 + LAB 2 to A2 (LAB 3 + 2)');
+  const up = CR.setCrew(as.project, 'PC', { members: [{ code: 'PIL', units: 1 }, { code: 'LAB', units: 3 }] }); eq([A2(up.project), up.changed], [{ LAB: 6, PIL: 1 }, ['A2']], 'the crew edit changes exactly the crew part: LAB 3 + 3');
+  const fz = CR.setCrew(as.project, 'PC', { members: [{ code: 'PIL', units: 1 }, { code: 'LAB', units: 3 }] }, { futureOnly: true, started: new Set(['A2']) }); eq([A2(fz.project), fz.frozen], [{ LAB: 5, PIL: 1 }, ['A2']], 'a started activity keeps the old demand');
+  eq(A2(CR.unassignCrew(up.project, 'A2', 'PC').project), { LAB: 3 }, 'unassigning takes the crew part away again, the direct demand stays');
+  eq(CR.assignCrew(CR.addCrew(p, { code: 'H', name: 'Half', members: [{ code: 'LAB', units: 1.5 }] }).project, 'A2', 'H').error, 'fraction', 'a fractional crew demand needs the Spider calculation: refused on the day grid');
+  eq(CR.setCrew(as.project, 'PC', { members: [{ code: 'PIL', units: 1 }, { code: 'LAB', units: 2.5 }] }).error, 'fraction', 'and so is an edit to a fraction');
+  const del = CR.removeCrew(as.project, 'PC'); eq([del.error, del.n], ['in-use', 1], 'in use');
+  eq(A2(CR.removeCrew(as.project, 'PC', { withAssignments: true }).project), { LAB: 3 }, 'removed with its demand'); ok(JSON.parse(JSON.stringify(as.project)).ext.F51.contrib.A2.PC.LAB === 2, 'what the crew added is remembered (plain JSON)');
+}
+section('F51 skill pools: priority, productivity, resolution order');
+{
+  const p = conc();
+  const mk = (members, type = 'quantity') => CR.setSkill(p, { code: 'EXOP', name: 'Excavator operator', type, members });
+  const r = mk([{ res: 'LAB', priority: 2, load: 100 }, { res: 'CRP', priority: 1, load: 100, prod: 32 }], 'productivity'); ok(!r.error, 'a skill is created');
+  eq(r.project.spiderSource.resourcesSkills.find(s => s.Code === 'EXOP').ContentCodes, 'R CRP 100 |R LAB 100', 'ContentCodes in priority order (the levelling tries the first member first)');
+  const sk = CR.readSkills(r.project).find(s => s.code === 'EXOP');
+  eq([sk.type, sk.resolves, sk.members.map(m => [m.res, m.priority, m.prod])], ['productivity', ['CRP', 'LAB'], [['CRP', 1, 32], ['LAB', 2, null]]], 'type, resolution order and productivity per member read back');
+  // equal priority: the cheaper member first (LAB 27.5 / h before CRP 32.5 / h)
+  eq(CR.readSkills(mk([{ res: 'CRP', priority: 1 }, { res: 'LAB', priority: 1 }]).project).find(s => s.code === 'EXOP').resolves, ['LAB', 'CRP'], 'same priority: cost decides (LAB 27.5 before CRP 32.5)');
+  eq([mk([]).error, mk([{ res: 'NOPE', priority: 1 }]).error, mk([{ res: 'CRP', priority: 0 }]).error, mk([{ res: 'CRP', priority: 1, load: 0 }]).error, mk([{ res: 'CRP', priority: 1, prod: -1 }]).error, mk([{ res: 'CRP', priority: 1 }, { res: 'CRP', priority: 2 }]).error], ['members', 'member', 'priority', 'load', 'prod', 'member'], 'skill input is checked');
+  // the Spider levelling takes the first member that fits: with priority CRP first the skill resolves to CRP, flipped to LAB
+  const build2 = (order) => { const q = CR.setSkill(p, { code: 'POOLX', name: 'Pool', type: 'quantity', members: order.map((id, i) => ({ res: id, priority: i + 1 })) }).project; let s2 = JSON.parse(JSON.stringify(q.spiderSource)); s2.resourcesMults.push({ Code: 'ONEPOOL', Name: 'One of pool', ContentCodes: '1 POOLX P 100' }); s2.assignsResourcesMults.push({ OperCode: 'A16', Code: 'ONEPOOL', Number: '1' }); return { ...q, spiderSource: s2 }; };
+  const pick = (q) => { const run = runSpiderLevel(q, {}), i = run.net.tasks.findIndex(t => t.code === 'A16'); return run.res.assigned[i].filter(x => x.pool).map(x => x.res); };
+  eq([pick(build2(['CRP', 'LAB'])), pick(build2(['LAB', 'CRP']))], [['CRP'], ['LAB']], 'the pool resolves to the highest-priority member that fits (CRP first, then LAB first)');
+  // where used: skill CARP is not in any crew yet; add it to a crew
+  const withP = CR.setCrew(p, 'PILC', { members: [{ code: 'PIL', units: 1 }, { kind: 'P', code: 'CARP', units: 1 }] });
+  eq(CR.whereUsed(withP.project, 'skill', 'CARP').map(x => [x.act, x.via, x.crew]), [['A16', 'skill', 'PILC']], 'where used: skill Carpenter is drawn by A16 through the Piling crew');
+  eq(CR.removeSkill(withP.project, 'CARP').error, 'in-use', 'a skill in a crew is not removed'); eq(CR.removeSkill(p, 'CARP').project.spiderSource.resourcesSkills.length, 0, 'an unused skill is removed');
+  const hp = CR.hierarchy(withP.project, 'A16')[0].crews[0]; eq([hp.skills[0].code, hp.skills[0].member.res], ['CARP', 'CRP'], 'hierarchy: crew -> skill Carpenter -> resource CRP');
+}
+section('F51 teams: independent timing, start lag, share rule, priority, calendar check');
+{
+  let p = E.buildConstruction();
+  const H = p.horizon, wdWE = E.makeCalendar('wdWE', 'Weekend', [0, 0, 0, 0, 0, 1, 1], 0, H);
+  p = { ...p, calendars: { ...p.calendars, wdWE } };
+  p = RM.setVolume(p, 'A4', 6400, 'm3').project;
+  const asg = (q, key, patch) => RM.setAssignment(q, key, patch).project;
+  p = asg(p, 'A4|r|EXC', { prod: 35, team: 'T1' }); p = asg(p, 'A4|r|LAB', { prod: 10, team: 'T2' });
+  p = CR.setTeam(p, 'A4', 'T2', { lag: 8 }).project;
+  const m = CR.teamModel(p, 'A4'); ok(m.ok, 'teams calculate');
+  eq(m.teams.map(t => [t.id, t.rate, t.share, t.vol, t.hours, t.start, t.finish]), [['T1', 70, 70, 4480, 64, 0, 64], ['T2', 30, 30, 1920, 64, 8, 72]], 'T1 EXC 2 x 35 = 70 / h gets 4,480 m3 (70 %), T2 LAB 3 x 10 = 30 / h gets 1,920 m3 (30 %); T2 starts one working day later');
+  eq([m.hours, m.cost], [72, 14880], 'the activity lasts 72 h (T2: 8 + 64); team costs roll up: 9,600 + 5,280 = 14,880');
+  // priority decides when the number of teams is capped
+  p = CR.setTeam(p, 'A4', 'T1', { prio: 2 }).project; p = CR.setTeam(p, 'A4', 'T2', { prio: 1 }).project;
+  const cap = CR.teamModel(CR.setTeamRule(p, 'A4', { maxTeams: 1 }).project, 'A4');
+  eq(cap.teams.map(t => [t.id, t.used, t.share]), [['T1', false, 0], ['T2', true, 100]], 'maxTeams 1: priority decides (T2 first), T1 is listed as not used');
+  near(cap.hours, 6400 / 30, 'T2 alone: 6,400 / 30 = 213.33 h', 1e-4);
+  // manual shares
+  let pm = CR.setTeamRule(p, 'A4', { share: 'manual' }).project; pm = CR.setTeam(pm, 'A4', 'T1', { share: 80 }).project; pm = CR.setTeam(pm, 'A4', 'T2', { share: 20 }).project;
+  const mm = CR.teamModel(pm, 'A4'); eq(mm.teams.map(t => [t.id, t.vol, t.hours]), [['T1', 5120, 73.142857], ['T2', 1280, 42.666667]], 'manual 80 / 20: 5,120 m3 in 73.14 h, 1,280 m3 in 42.67 h'); near(mm.hours, 73.142857, 'activity = max(0 + 73.14, 8 + 42.67)', 1e-6);
+  eq(CR.teamModel(CR.setTeam(pm, 'A4', 'T2', { share: 30 }).project, 'A4').error, 'share-sum', 'manual shares must add up to 100');
+  // calendar: a team on a weekend-only calendar never overlaps the activity's 5-day calendar: the calculation is aborted with the reason
+  let pc = asg(p, 'A4|r|LAB', { team: 'T3' }); pc = CR.setTeam(pc, 'A4', 'T3', { calendar: 'wdWE' }).project;
+  const ab = CR.teamModel(pc, 'A4'); eq([ab.ok, ab.error, ab.team, ab.calendar], [false, 'no-overlap', 'T3', 'wdWE'], 'team calendar wdWE has no overlap with the activity calendar wd5: aborted');
+  eq(CR.calendarOverlap(p, 'wd5', 'wd5'), { days: CR.calendarOverlap(p, 'wd5', 'wd5').of, of: CR.calendarOverlap(p, 'wd5', 'wd5').of, pct: 100 }, 'wd5 with wd5: 100 %'); eq(CR.calendarOverlap(p, 'wd5', 'wdWE').pct, 0, 'wd5 with the weekend calendar: 0 %'); eq(CR.calendarOverlap(p, 'all7', 'wd5').pct, 100, 'a 5-day team inside a 24/7 activity overlaps 100 %'); const o75 = CR.calendarOverlap(p, 'wd5', 'all7').pct; ok(o75 > 70 && o75 < 72.5, 'a 24/7 team against a 5-day activity overlaps 5 / 7 = 71 %: ' + o75);
+  eq(CR.teamModel(RM.setVolume(p, 'A4', null).project, 'A4').error, 'no-volume', 'no volume: nothing to share');
+  eq(CR.teamModel(asg(p, 'A4|r|EXC', { prod: null }), 'A4').error, 'no-prod', 'a team without productivity cannot share by productivity');
+  eq(CR.teamModel(E.buildConstruction(), 'A4').error, 'no-teams', 'no teams on the activity');
+  eq([CR.setTeam(p, 'A4', 'T1', { lag: -1 }).error, CR.setTeam(p, 'A4', 'T1', { prio: 0 }).error, CR.setTeam(p, 'A4', 'T1', { share: 101 }).error, CR.setTeam(p, 'A4', 'T1', { calendar: 'nope' }).error], ['lag', 'prio', 'share', 'calendar'], 'team input is checked');
+  eq(CR.readTeams(p, 'A4').map(t => [t.id, t.lag, t.prio]), [['T1', 0, 2], ['T2', 8, 1]], 'readTeams groups the F11 team labels with their parameters');
 }
 
 // ================================================================= strings: every key a c05 window uses exists in English and Indonesian

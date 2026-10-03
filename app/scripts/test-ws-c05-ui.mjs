@@ -181,6 +181,34 @@ ok(/GWP|Groundworks/.test(await pg.evaluate(() => JSON.stringify(window.__wsApp.
 ok(await pg.isVisible('[data-testid="f17-p6-none"]'), 'no P6 resource codes in a demo project: the import offer says so');
 await shot('f17-centres');
 
+// ================================================================= F51 on the Riverside demo: a crew expands into the whole-unit demand
+await openWin('F51');
+console.log('F51 crews (Riverside demo, day grid)');
+await pg.waitForSelector('[data-testid="f51-crews"]');
+ok(await pg.isVisible('[data-testid="f51-crews-none"]') && /0 crews/.test(await text('[data-testid="f51-counts"]')), 'no crews yet: ' + await text('[data-testid="f51-counts"]'));
+await pg.click('[data-testid="f51-crew-new"]');
+await pg.waitForSelector('[data-testid="f51-crew-editor"]');
+await pg.selectOption('[data-testid="f51-member-sel-0"]', 'R:LAB'); await pg.fill('[data-testid="f51-member-qty-0"]', '2');
+await pg.click('[data-testid="f51-member-add"]'); await pg.selectOption('[data-testid="f51-member-sel-1"]', 'R:PIL'); await pg.fill('[data-testid="f51-member-qty-1"]', '1');
+await pg.click('[data-testid="f51-crew-apply"]'); await pg.waitForTimeout(400);
+ok(/1,840|1840/.test(await text('[data-testid="f51-crew-CREW1"]')), 'crew LAB 2 + PIL 1 costs 1,840 a day (2 x 220 + 1,400): ' + await text('[data-testid="f51-crew-CREW1"]'));
+await pg.selectOption('[data-testid="f51-assign-act"]', 'A2'); await pg.click('[data-testid="f51-assign-go"]'); await pg.waitForTimeout(400);
+const req2 = () => pg.evaluate(() => JSON.stringify(window.__wsApp.project.activities.find(a => a.id === 'A2').req));
+ok(await req2() === '{"LAB":5,"PIL":1}', 'assigning the crew to A2 adds its demand to the whole units the day grid books: ' + await req2());
+ok(await pg.isVisible('[data-testid="f51-where-A2"]'), 'where used lists A2');
+await pg.fill('[data-testid="f51-member-qty-0"]', '3');
+ok(await pg.isVisible('[data-testid="f51-change-A2"]') && /LAB 5 → 6|LAB 2 → 3/.test(await text('[data-testid="f51-change-A2"]')), 'the change list names A2 before anything is written: ' + await text('[data-testid="f51-change-A2"]'));
+ok(/\+USD|\+£|\+/.test(await text('[data-testid="f51-changes-total"]')) && /1 activities|1 activity|1/.test(await text('[data-testid="f51-changes-total"]')), 'change list total: ' + await text('[data-testid="f51-changes-total"]'));
+await pg.click('[data-testid="f51-crew-apply"]'); await pg.waitForTimeout(400);
+ok(await req2() === '{"LAB":6,"PIL":1}', 'Update participants changes exactly the crew part: LAB 3 + 3');
+await pg.evaluate(() => window.__wsApp.undo()); await pg.waitForTimeout(400);
+ok(await req2() === '{"LAB":5,"PIL":1}', 'Undo restores the crew');
+// a decimal quantity is refused on the day grid
+await pg.fill('[data-testid="f51-member-qty-0"]', '2.5'); await pg.click('[data-testid="f51-crew-apply"]');
+ok(/whole units/.test(await text('[data-testid="f51-msg"]')), 'a fraction on the day grid is refused with the reason');
+await pg.click('[data-testid="f51-tab-skills"]');
+ok(await pg.isVisible('[data-testid="f51-skills-none"]'), 'no skills yet');
+
 await openWin('F11');
 
 // ================================================================= F11
@@ -314,6 +342,63 @@ await pg.click('[data-testid="f17-apply"]'); await pg.waitForTimeout(500);
 ok((await src()).resources.find(r => r.Code === 'R2').f_UseInSched === 'No' && await pg.isVisible('[data-flag="use0"]'), 'f_UseInSched = No written; the S flag is struck through');
 ok(!(await stale()), 'still in step');
 await shot('f17-spider');
+
+// ================================================================= F51 on a Spider project: crews and skill pools are what the levelling reads
+console.log('F51 crews, skills, teams (Spider project)');
+await openWin('F51');
+await pg.waitForSelector('[data-testid="f51-crew-CRW"]');
+ok(/1,840/.test(await text('[data-testid="f51-crew-CRW"]')) && /used by 1/.test(await text('[data-testid="f51-crew-CRW"]')), 'crew CRW: R3 x 1 + R2 x 2 = 1,840 a day, used by D: ' + await text('[data-testid="f51-crew-CRW"]'));
+ok(await pg.isVisible('[data-testid="f51-where-D"]'), 'where used: D');
+await pg.fill('[data-testid="f51-member-qty-1"]', '5');
+ok(/R2 2 → 5/.test(await text('[data-testid="f51-change-D"]')) && /3,300/.test(await text('[data-testid="f51-change-D"]')), 'change list: D, R2 2 -> 5, +3,300 (40 h x 3 x 27.5): ' + await text('[data-testid="f51-change-D"]'));
+await pg.click('[data-testid="f51-crew-apply"]'); await pg.waitForTimeout(500);
+ok((await src()).resourcesMults.find(m => m.Code === 'CRW').ContentCodes === '1 R3 R 100 |5 R2 R 100' && !(await stale()), 'the crew rows are written into the Spider source (the levelling reads them), in step');
+await pg.evaluate(() => window.__wsApp.undo()); await pg.waitForTimeout(400);
+ok((await src()).resourcesMults.find(m => m.Code === 'CRW').ContentCodes === '1 R3 R 100 |2 R2 R 100', 'Undo restores the crew');
+// started activities keep the old crew
+await pg.evaluate(() => { const a = window.__wsApi, p = a.project(); a.commit({ ...p, activities: p.activities.map(x => (x.id === 'D' ? { ...x, status: 'Active', remain: 3, actStart: 0 } : x)) }, 'D started'); });
+await pg.waitForTimeout(500);
+await pg.fill('[data-testid="f51-member-qty-1"]', '5');
+ok(/1 have started|1 has started|1 have started|; 1/.test(await text('[data-testid="f51-update-note"]')), 'the note says D has started: ' + await text('[data-testid="f51-update-note"]'));
+await pg.click('[data-testid="f51-crew-apply"]'); await pg.waitForTimeout(500);
+const s2 = await src();
+ok(s2.assignsResourcesMults.find(r => r.OperCode === 'D').Code === 'CRW~1' && s2.resourcesMults.find(m => m.Code === 'CRW').ContentCodes === '1 R3 R 100 |5 R2 R 100' && s2.resourcesMults.find(m => m.Code === 'CRW~1').ContentCodes === '1 R3 R 100 |2 R2 R 100', 'Update participants for future assignments only: the started D keeps the old members through the copy CRW~1');
+ok(await pg.isVisible('[data-testid="f51-crew-CRW~1"]'), 'the copy is listed');
+await pg.click('[data-testid="f51-tab-tree"]');
+await pg.selectOption('[data-testid="f51-tree-act"]', 'D');
+ok(await pg.isVisible('[data-testid="f51-tree-crew-CRW~1"]') && await pg.isVisible('[data-testid="f51-tree-res-CRW~1-R3"]'), 'the assignment hierarchy shows D > crew > resources');
+// skills
+await pg.click('[data-testid="f51-tab-skills"]');
+await pg.click('[data-testid="f51-skill-new"]');
+await pg.waitForSelector('[data-testid="f51-skill-editor"]');
+await pg.click('[data-testid="f51-smember-add"]');
+await pg.selectOption('[data-testid="f51-smember-sel-0"]', 'R1'); await pg.fill('[data-testid="f51-smember-prio-0"]', '1'); await pg.fill('[data-testid="f51-smember-prio-1"]', '1');
+ok(/R2, then R1|R2,\s*then\s*R1/.test(await text('[data-testid="f51-resolves"]')), 'same priority: the cheaper member first: ' + await text('[data-testid="f51-resolves"]'));
+await pg.fill('[data-testid="f51-smember-prio-1"]', '2');
+ok(/R1, then R2|R1,\s*then\s*R2/.test(await text('[data-testid="f51-resolves"]')), 'priority 1 wins over cost: ' + await text('[data-testid="f51-resolves"]'));
+await pg.selectOption('[data-testid="f51-skill-type"]', 'productivity'); await pg.fill('[data-testid="f51-smember-prod-0"]', '32');
+await pg.click('[data-testid="f51-skill-apply"]'); await pg.waitForTimeout(500);
+ok((await src()).resourcesSkills.find(r => r.Code === 'SKILL1').ContentCodes === 'R R1 100 |R R2 100' && /By Productivity/.test(await text('[data-testid="f51-skill-SKILL1"]')), 'the skill pool is written in priority order; type By Productivity kept');
+ok(/Resolution order/.test(await text('[data-testid="f51-resolution-note"]')), 'the resolution-order note is shown');
+// teams: labels and productivities come from the Assignments grid (F11)
+await pg.evaluate(() => { const a = window.__wsApi; a.setExt('F11', { v: 1, asg: { 'A|r|R1': { team: 'T1', prod: 5 }, 'A|r|R2': { team: 'T2', prod: 10 } }, vol: { A: { vol: 640, unit: 'm3' } } }, 'test teams'); });
+await pg.waitForTimeout(300);
+await pg.click('[data-testid="f51-tab-teams"]');
+await pg.selectOption('[data-testid="f51-team-act"]', 'A');
+await pg.waitForSelector('[data-testid="f51-team-T1"]');
+ok(/25 %/.test(await text('[data-testid="f51-team-sharev-T1"]')) && /75 %/.test(await text('[data-testid="f51-team-sharev-T2"]')), 'volume shares by productivity: T1 (R1 2 x 5 = 10 / h) 25 %, T2 (R2 3 x 10 = 30 / h) 75 %: ' + await text('[data-testid="f51-team-sharev-T1"]') + ' / ' + await text('[data-testid="f51-team-sharev-T2"]'));
+await setCell('f51-team-lag-T2', '8');
+ok(/24/.test(await text('[data-testid="f51-team-hours"]')), 'T2 starts 8 h after T1: the activity lasts 16 + 8 = 24 working hours: ' + await text('[data-testid="f51-team-hours"]'));
+await pg.evaluate(() => { const a = window.__wsApi, p = a.project(), E = window.__wsApp.E; a.commit({ ...p, calendars: { ...p.calendars, WE: E.makeCalendar('WE', 'Weekend', [0, 0, 0, 0, 0, 1, 1], 0, p.horizon) } }, 'test calendar'); });
+await pg.waitForTimeout(400);
+await pg.selectOption('[data-testid="f51-team-cal-T2"]', 'WE');
+ok(/no overlap/.test(await text('[data-testid="f51-team-error"]')) && (await text('[data-testid="f51-team-check-T2"]')) === 'abort', 'a team calendar with no overlap aborts the calculation with the reason: ' + await text('[data-testid="f51-team-error"]'));
+await pg.selectOption('[data-testid="f51-team-cal-T2"]', '');
+await pg.click('[data-testid="f51-team-apply"]'); await pg.waitForTimeout(500);
+ok((await src()).activities.find(a => a.Code === 'A').DurPlan === '24' && (await pg.evaluate(() => window.__wsApp.project.activities.find(a => a.id === 'A').dur)) === 3, 'Write duration: DurPlan 24 h in the Spider source, 3 wd on the day grid');
+await setCell('f51-team-max', '1');
+ok(await text('[data-testid="f51-team-check-T2"]') === 'not used' || await text('[data-testid="f51-team-check-T1"]') === 'not used', 'capping the teams at 1 leaves one team out (priority decides)');
+await shot('f51-teams');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall c05 UI checks passed');
 console.log(errors.length ? 'page errors: ' + errors.join(' | ') : 'no page errors');
