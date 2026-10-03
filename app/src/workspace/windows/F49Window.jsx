@@ -10,7 +10,9 @@ import { compile, FUNCTIONS, AGGREGATES } from '../logic/formula.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const TABS = ['fields', 'formula', 'fill', 'change', 'standard'];
-const RENAMABLE = [['Duration', 'DurPlan'], ['Start', 'Start'], ['Finish', 'Fin'], ['Total float', 'Reserv'], ['Free float', 'f_FreeReservH'], ['Volume', 'VolPlan'], ['Priority', 'Prior'], ['Name', 'Name'], ['Calendar', 'Calen'], ['Cost', 'CostPlan']];
+const RENAMABLE = [['Duration', 'DurPlan'], ['Start', 'Start'], ['Finish', 'Fin'], ['Total float', 'Reserv'], ['Free float', 'f_FreeReservH'], ['Volume', 'VolPlan'], ['Priority', 'Prior'], ['Name', 'Name'], ['Calendar', 'Calen'], ['Cost', 'CostPlan'], ['State', 'State'], ['Type', 'DPH'], ['Scheduling', 'Alap']];
+// enumerated standard fields: the standard values a project may label (SP-05-26, e.g. State: Not started / In progress / Completed)
+const ENUM_VALUES = { State: ['Not started', 'In progress', 'Interrupted', 'Completed', 'Cancelled'], DPH: ['Duration', 'Productivity', 'Milestone', 'Hammock'], Alap: ['ASAP', 'ALAP'] };
 const blankField = () => ({ code: '', name: '', type: 'number', options: [], byFormula: false, formula: '', sumToPhase: '', signal: false, monteCarlo: false, useInRisk: false, changeInTables: true, role: '' });
 
 // the TAM worked example of the PRD on synthetic rows (the users table): Interest x Authority = Score, nested if = Class, Class -> signal
@@ -203,11 +205,12 @@ export default function F49Window({ api, props, close }) {
 
   const standardTab = () => (
     <>
-      <table className="c01-tbl" data-testid="f49-std"><thead><tr><th>{T('std_field')}</th><th>{T('spider_name')}</th><th>{T('alt_name')}</th><th>{T('short')}</th></tr></thead>
+      <table className="c01-tbl" data-testid="f49-std"><thead><tr><th>{T('std_field')}</th><th>{T('spider_name')}</th><th>{T('alt_name')}</th><th>{T('short')}</th><th>{T('enum_labels')}</th></tr></thead>
         <tbody>{RENAMABLE.map(([name, alt]) => { const rn = ext.renames[alt] || {}; const upd = (patch) => write(setRename(project, alt, { ...rn, ...patch }), T('l_rename', { f: name })); return (
           <tr key={alt}><td>{name}</td><td className="c01-mono">{alt}</td>
             <td><input className="c01-in" defaultValue={rn.alt || ''} disabled={ro} data-testid={'f49-alt-' + alt} onBlur={e => { if (e.target.value !== (rn.alt || '')) upd({ alt: e.target.value }); }} /></td>
-            <td><input className="c01-in" style={{ width: 80 }} defaultValue={rn.short || ''} disabled={ro} data-testid={'f49-short-' + alt} onBlur={e => { if (e.target.value !== (rn.short || '')) upd({ short: e.target.value }); }} /></td></tr>); })}</tbody></table>
+            <td><input className="c01-in" style={{ width: 80 }} defaultValue={rn.short || ''} disabled={ro} data-testid={'f49-short-' + alt} onBlur={e => { if (e.target.value !== (rn.short || '')) upd({ short: e.target.value }); }} /></td>
+            <td>{ENUM_VALUES[alt] ? <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{ENUM_VALUES[alt].map(v => <label key={v} className="c01-muted" style={{ fontSize: 11 }}>{v}<br /><input className="c01-in" style={{ width: 96 }} defaultValue={(rn.enumLabels || {})[v] || ''} placeholder={v} disabled={ro} data-testid={'f49-enum-' + alt + '-' + v} onBlur={e => { if (e.target.value !== ((rn.enumLabels || {})[v] || '')) upd({ enumLabels: { ...(rn.enumLabels || {}), [v]: e.target.value } }); }} /></label>)}</div> : null}</td></tr>); })}</tbody></table>
       <p className="c01-muted">{T('std_note')}</p>
     </>
   );
