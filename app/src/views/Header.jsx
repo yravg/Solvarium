@@ -14,6 +14,7 @@ import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { GroupNav, LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
+import UndoMenu from './UndoMenu.jsx';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
@@ -120,6 +121,7 @@ export default function Header({ v, pv, app }) {
           <div className="spacer" />
           {v.playChip ? <button type="button" onClick={v.playChip.onClick} className="pill on" data-testid="header-playback" title="Time–Cost playback day · open Time–Cost">{v.playChip.label}</button> : null}
           {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}
+          {app ? <UndoMenu app={app} /> : null}
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onLevel} className="btn" data-testid="level-airl">Level · AIRL</button>
             {v.spider && v.spider.level && v.spider.level.available ? <button onClick={v.spider.level.onToggle} className="btn caret" data-testid="level-caret" title={tr('spider.level_caret_title')} style={{ borderLeft: '1px solid var(--ink-line-2)' }}>▾</button> : null}
