@@ -226,6 +226,7 @@ try {
 
   // ---- a saved project version: code [version] in the status bar and the window title, clean after opening ----
   await openTab(pg, 'Projects');
+  if (await win('U01').count()) await pg.click('[data-testid="ws-close-U01"]'); // the floating Project Window from the step above covers the project cards
   // the demo dataset has unsaved edits (above): opening a copy of another project asks first, before anything is created (F02 SP-04-10)
   const card = () => pg.click('[data-testid="catalog-card-DEMO-J30"]');
   await card();
@@ -266,7 +267,7 @@ try {
   ok(await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-win-F10"]').count() === 1, 'Dock > Dock right docks the focused window');
   await pg.click('[data-testid="bar-window"]');
   ok(await pg.locator('[data-testid="bar-item-w:F10"]').count() === 1, 'Window lists the open windows');
-  await pg.keyboard.press('Escape'); await pg.click('[data-testid="bar-window"]'); // close the open menu
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(100); // Esc closes the open menu
   await pg.keyboard.press('F11'); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus')), 'F11 enters focus mode (the Spider key it replaced is now Ctrl+Alt+F)');
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
@@ -314,7 +315,7 @@ try {
     return row && new RegExp('(^|\\D)' + nd + '(wd|d)').test(row.textContent) && cells.some(c => c.trim().startsWith(String(nd)));
   }, { id: pick.id, nd }, { timeout: 2000 }).then(() => ok(true, 'SP-04-03: an edit shows in the Gantt row and in the docked table (' + (Date.now() - t0) + ' ms)'), () => ok(false, 'SP-04-03: an edit shows in the Gantt row and in the docked table'));
   await pg.evaluate(() => window.__wsApp.wsClose('F09'));
-} catch (e) { ok(false, 'threw: ' + e.message.split('\n')[0]); }
+} catch (e) { ok(false, 'threw: ' + e.message.split(String.fromCharCode(10)).slice(0, 3).join(' ') + ' @' + (e.stack.match(/w1-ui.mjs:[0-9]+/) || '')); }
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 if (fails && SHOTS) await pg.screenshot({ path: SHOTS + '/ws-w1-ui-failed.png' });
