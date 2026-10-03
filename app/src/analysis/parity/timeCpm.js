@@ -333,6 +333,7 @@ export function solveTimeCpm(net, over = {}) {
     if (extFinish && t.extLF != null) fin(c.snapFinish(t.extLF));
     for (const q of t.status === 'Complete' ? [] : t.cstr || []) {
       if (q.type === 'CS_MEOB' || q.type === 'CS_MEO') fin(c.snapFinish(q.t));
+      else if (t.status === 'Active' && /^CS_(MSOB|MSO|MANDSTART)$/.test(q.type)) continue; // the actual start replaces a start constraint
       else if (q.type === 'CS_MSOB' || q.type === 'CS_MSO') sta(q.t);
       else if (q.type === 'CS_MANDFIN') { lf = c.snapFinish(q.t); lsRaw = null; }
       else if (q.type === 'CS_MANDSTART') { lf = c.add(c.snapStart(q.t), d, false); lsRaw = q.t; }
