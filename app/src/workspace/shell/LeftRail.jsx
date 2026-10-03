@@ -13,6 +13,7 @@ import * as D from '../logic/dock.js';
 import { G } from './glyphs.jsx';
 import NavPanel from './NavPanel.jsx';
 import { usePanels, overloadDays, unsavedEdits } from './adapter.js';
+import { getPanels } from '../logic/panels.js';
 import { problemCounts } from './problemsFeed.js';
 import { toggleNav, useShellKeys } from './keys.js';
 import './viewSections.js';
@@ -166,6 +167,14 @@ function Rail({ app }) {
 
 export function LeftRailHost({ app }) {
   useShellKeys(app);
+  // header options (U10): density is an attribute on <html> for the CSS; a change re-renders the app so the Gantt rows follow it too
+  useEffect(() => {
+    const P = getPanels();
+    let last = JSON.stringify(P.get('header'));
+    const apply = () => { try { document.documentElement.dataset.density = P.get('header').density; } catch { /* no DOM */ } };
+    apply();
+    return P.subscribe(() => { apply(); const cur = JSON.stringify(P.get('header')); if (cur !== last) { last = cur; app.forceUpdate(); } });
+  }, []);
   return <><Rail app={app} /><NavPanel app={app} /></>;
 }
 export default LeftRailHost;

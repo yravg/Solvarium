@@ -10,6 +10,7 @@ import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progres
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
 import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel } from '../analysis/gantt/layers.js';
+import { getPanels } from '../workspace/logic/panels.js';
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { departments, bucketize, sumSeries, dailySeries, costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
@@ -70,7 +71,8 @@ export const ganttViewActions = {
       const spW = spCols.reduce((t, c) => t + c.w, 0);
       const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
       const chartW = Math.ceil(win * ppd) + 170;
-      const baseRowH = nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19;
+      const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1; // U10 density: compact rows
+      const baseRowH = Math.round((nAct <= 45 ? 26 : nAct <= 80 ? 22 : 19) * denseK);
       const rowH = rowHeightFor(baseRowH, gs.rowsPerCell);
       const fsN = nAct <= 45 ? 11.5 : nAct <= 80 ? 10.5 : 9.5;
       const headerH = 46, sumH = 30;
@@ -216,7 +218,7 @@ export const ganttViewActions = {
         const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || '#14332C' }) : [];
         const geo = { bar: placed && gs.showGroupBars ? { x: gx, w: gw2, color: '#14332C' } : null, segs, barTop: 10, barH: 6 };
         return {
-          key: 'g_' + node.key, isGroup: true, isAct: false, h: 26, lvl: node.level - 1, gKey: node.key, showRow, geo, tint: gs.groupTint,
+          key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: node.level - 1, gKey: node.key, showRow, geo, tint: gs.groupTint,
           gName: (isCol ? '▸ ' : '▾ ') + (gs.structure === 'wbs' ? node.key.split(' / ').pop() : node.key), gCount: isCol ? node.all.length + ' hidden' : node.all.length + ' activities',
           dur: placed ? gdur + unit : '—', sd: placed ? this.fmtDate(minS) : '—', fd: placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
           change: '—', changeColor: '#B3A88C', spCells: [],
