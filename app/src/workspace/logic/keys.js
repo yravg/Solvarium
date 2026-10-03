@@ -162,3 +162,10 @@ export function duplicateBindings(commands, keymap) {
   for (const [combo, list] of bindingIndex(commands, keymap)) if (list.length > 1) out.push({ combo, commands: list });
   return out;
 }
+
+// The app's one keymap (signed-out / local user), shared by the dispatcher, the sheet and the Keyboard settings.
+let shared = null;
+export function getKeymap(user = 'local') {
+  if (!shared) shared = createKeymap(typeof localStorage !== 'undefined' ? localStorage : null, user);
+  return shared;
+}
