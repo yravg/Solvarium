@@ -6,6 +6,9 @@ import { CATALOG } from '../catalog.js';
 import * as P from '../logic/projectWindow.js';
 import { getPins } from '../logic/pins.js';
 import { ROLES } from '../registry.js';
+import { unsavedEdits } from '../shell/adapter.js';
+import { problemsOf } from '../shell/problemsFeed.js';
+import * as PB from '../logic/problems.js';
 import { Icon } from '../icons.jsx';
 import css from './w1win.css?inline';
 import { injectCss } from './injectCss.js';
@@ -34,9 +37,9 @@ export default function U01Window({ api, win }) {
   const first = q ? P.firstOpenable(hits) : null;
   const counts = P.counts(entries);
   const recent = (prefs.get('recent', []) || []).filter(id => byId.has(id));
-  const info = app.wsShellInfo();
+  const info = app.wsShellInfo(), edits = unsavedEdits(app), pc = PB.counts(problemsOf(app));
 
-  const open = (e) => { if (e && e.openable) api.open(e.id); };
+  const open = (e, ev) => { if (e && e.openable) api.open(e.id, undefined, P.openMode(ev)); };
   const star = (id) => { const next = P.toggleFav(favs, id); setFavs(next); prefs.set('favs', next); };
   const reason = (e) => {
     if (e.state === 'planned') return t('ws.pw.reason_planned');
@@ -44,7 +47,7 @@ export default function U01Window({ api, win }) {
     return m ? t('ws.pw.needs_role', { role: t('ws.pw.role_' + m[1]) }) : e.reason;
   };
   const onKey = (ev) => {
-    if (ev.key === 'Enter' && first) { ev.preventDefault(); open(first); }
+    if (ev.key === 'Enter' && first) { ev.preventDefault(); open(first, ev); }
     else if (ev.key === 'Escape' && q) { ev.preventDefault(); ev.stopPropagation(); setQ(''); }
   };
   const dragStart = (ev, e) => {
@@ -57,7 +60,7 @@ export default function U01Window({ api, win }) {
   const chip = (id) => {
     const e = byId.get(id);
     return (
-      <button type="button" key={id} className="pw-chip" disabled={!e.openable} title={e.openable ? t('ws.pw.open_title', { name: e.name }) : reason(e)} onClick={() => open(e)} data-testid={'pw-chip-' + id}>
+      <button type="button" key={id} className="pw-chip" disabled={!e.openable} title={e.openable ? t('ws.pw.open_title', { name: e.name }) : reason(e)} onClick={(ev) => open(e, ev)} data-testid={'pw-chip-' + id}>
         {favs.includes(id) ? <span className="st"><Icon n="star" s={11} fill /></span> : null}{e.name}<span className="fid">{e.id}</span>
       </button>
     );
@@ -73,7 +76,8 @@ export default function U01Window({ api, win }) {
         <span><span className="k">{info.dataDate ? t('ws.pw.data_date') : t('ws.pw.start')}</span><span className="v">{info.dataDate || info.start}</span></span>
         <span style={{ minWidth: 0, display: 'flex', alignItems: 'baseline' }}><span className="k">{t('ws.pw.calculated')}</span><span className="stamp" title={info.stamp} data-testid="pw-stamp">{info.stamp}</span></span>
         <span className="sp" />
-        <span className={'dirty' + (info.dirty ? ' on' : '')} data-testid="pw-dirty"><i />{info.dirty ? t('ws.pw.unsaved') : t('ws.pw.saved')}</span>
+        <span className={'dirty' + (info.dirty ? ' on' : '')} data-testid="pw-dirty"><i />{info.dirty ? t('ws.pw.unsaved') : t('ws.pw.saved')}{info.dirty && edits ? ' \u00b7 ' + t('ws.pw.n_edits', { n: edits }) : ''}</span>
+        <span data-testid="pw-warnings" className={pc.warn + pc.error ? 'dirty on' : 'dirty'}><i />{t('ws.pw.n_warnings', { n: pc.warn + pc.error })}</span>
         <span><span className="k">{t('ws.pw.role')}</span><span className="chip" data-testid="pw-role">{t('ws.pw.role_' + role)}</span></span>
       </div>
 
@@ -109,7 +113,8 @@ export default function U01Window({ api, win }) {
                 return (
                   <div key={e.id} style={{ display: 'flex', alignItems: 'center' }}>
                     <button type="button" className={'pw-ent' + (e.openable ? '' : ' off') + (first && first.id === e.id ? ' sel' : '')} data-testid={'pw-entry-' + e.id} data-state={e.state}
-                      aria-disabled={e.openable ? 'false' : 'true'} title={e.openable ? e.long : reason(e)} onClick={() => open(e)}
+                      aria-disabled={e.openable ? 'false' : 'true'} title={e.openable ? e.long + ' \u00b7 ' + t('ws.pw.open_modes') : reason(e)} onClick={(ev) => open(e, ev)}
+                      onKeyDown={ev => { if (ev.key === ' ' && e.described) { ev.preventDefault(); star(e.id); } }} onKeyUp={ev => { if (ev.key === ' ') ev.preventDefault(); }}
                       draggable={e.described} onDragStart={ev => dragStart(ev, e)} onDragEnd={dragEnd}>
                       <span className={'dot ' + e.state} />
                       <span className="tx">

@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
-import { selectedIds, criticalIds, overloadDays } from './adapter.js';
+import { selectedIds, criticalIds, overloadDays, usePanels } from './adapter.js';
+import { useBus } from '../components/useBus.js';
 import { problemsOf } from './problemsFeed.js';
 import { activityFacts } from './inspectorFeed.js';
 import { planFacts } from './runs.js';
@@ -20,13 +21,25 @@ import { runCommand, COMMANDS } from '../logic/console.js';
 function Report({ app, runs }) {
   const pf = planFacts(app), pc = PB.counts(problemsOf(app));
   const m = RP.reportModel({ plan: pf && pf.plan, cpmSpan: pf && pf.cpmSpan, runs: RP.withDeltas(runs), problems: pc, stamp: app.calcStamp ? app.calcStamp() : '' });
-  const hist = m.runs.slice(0, 8);
+  const hist = m.runs.slice(0, 8), dd = app.displayData(), P = usePanels();
+  const over = dd ? H.overloaded(H.resourceLoad(app.project, dd.usage, dd.makespan)) : [];
+  const goTab = (t) => { P.patchView('bottom', app.state.tab, { tab: t }); P.patch('bottom', { open: true }); };
   return (
     <div className="ws-bp-report" data-testid="bp-report">
       <div className="tiles">
         {m.rows.map(r => <div key={r.key} className={'tile' + (r.tone ? ' ' + r.tone : '')} data-testid={'bp-rep-' + r.key}><span className="k">{tr('ws.bp.r_' + r.key)}</span><span className="v">{r.none ? tr('ws.bp.none') : r.value}</span></div>)}
       </div>
       <div className="ws-bp-stamp" data-testid="bp-stamp">{m.stamp}{app.wsFeature('F10') ? <button type="button" className="btn sm ghost" data-testid="bp-full-report" onClick={() => app.wsOpen('F10')}>{tr('ws.bp.full_report')}</button> : null}</div>
+      {over.length ? (
+        <div className="over-list" data-testid="bp-over-list">
+          <div className="ws-bp-h">{tr('ws.bp.over_by_res')}</div>
+          {over.map(r => (
+            <div className="r" key={r.id} data-testid={'bp-over-' + r.id}><b>{r.name}</b><span>{tr('ws.bp.peak_vs_limit', { peak: r.peak, cap: r.cap })}</span><span className="muted">{tr('ws.bp.over_days_n', { n: r.over })}</span>
+              <button type="button" className="btn sm ghost" data-testid={'bp-over-pb-' + r.id} onClick={() => goTab('problems')}>{tr('ws.bp.tab_problems')}</button>
+              <button type="button" className="btn sm ghost" data-testid={'bp-over-rs-' + r.id} onClick={() => goTab('resources')}>{tr('ws.bp.tab_resources')}</button></div>
+          ))}
+        </div>
+      ) : null}
       <div className="ws-bp-h">{tr('ws.bp.history')}</div>
       <table className="ws-bp-table" data-testid="bp-runs"><thead><tr><th>{tr('ws.bp.h_when')}</th><th>{tr('ws.bp.h_plan')}</th><th>{tr('ws.bp.h_duration')}</th><th>{tr('ws.bp.h_change')}</th><th>{tr('ws.bp.h_over')}</th><th>{tr('ws.bp.h_finish')}</th></tr></thead>
         <tbody>{hist.map((r, i) => <tr key={i}><td>{stamp(r.at).slice(11)}</td><td>{r.label}</td><td>{r.span} {r.unit}</td><td className={r.spanDelta > 0 ? 'bad' : r.spanDelta < 0 ? 'good' : ''}>{r.spanDelta == null ? '—' : RP.signed(r.spanDelta)}</td><td>{r.over}</td><td>{r.finish}</td></tr>)}</tbody></table>
@@ -42,17 +55,26 @@ function jump(app, row) {
 }
 
 function Problems({ app }) {
-  const rows = problemsOf(app), [f, setF] = useState('all'), api = app.wsApi();
-  const show = rows.filter(r => f === 'all' || r.sev === f);
+  const rows = problemsOf(app), [f, setF] = useState('all'), [q, setQ] = useState(''), [cur, setCur] = useState(null), api = app.wsApi();
+  const needle = q.trim().toLowerCase();
+  const show = rows.filter(r => (f === 'all' || r.sev === f) && (!needle || (r.title + ' ' + r.message + ' ' + r.ids.join(' ')).toLowerCase().includes(needle)));
   const c = PB.counts(rows);
+  // F8: the next problem (wraps), selected in the Gantt like a click on its title
+  const next = () => { if (!show.length) return; const i = show.findIndex(r => r.id === cur), r = show[(i + 1) % show.length]; setCur(r.id); jump(app, r); };
+  const copy = () => { const text = show.map(r => r.sev + '\t' + r.title + '\t' + r.message + '\t' + r.ids.join(' ')).join('\n'); try { navigator.clipboard.writeText(text); } catch { /* clipboard blocked: nothing copied */ } };
   return (
-    <div className="ws-bp-problems" data-testid="bp-problems">
-      <div className="seg">{[['all', rows.length], ['error', c.error], ['warn', c.warn]].map(([k, n]) => <button type="button" key={k} className={'pill' + (f === k ? ' on' : '')} data-testid={'bp-pf-' + k} onClick={() => setF(k)}>{tr('ws.bp.pf_' + k)} {n}</button>)}</div>
+    <div className="ws-bp-problems" data-testid="bp-problems" tabIndex={-1} onKeyDown={e => { if (e.key === 'F8' && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); next(); } }}>
+      <div className="tools">
+        <div className="seg">{[['all', rows.length], ['error', c.error], ['warn', c.warn]].map(([k, n]) => <button type="button" key={k} className={'pill' + (f === k ? ' on' : '')} data-testid={'bp-pf-' + k} onClick={() => setF(k)}>{tr('ws.bp.pf_' + k)} {n}</button>)}</div>
+        <input type="search" value={q} placeholder={tr('ws.bp.filter_ph')} aria-label={tr('ws.bp.filter_ph')} data-testid="bp-pfilter" onChange={e => setQ(e.target.value)} />
+        <button type="button" className="btn sm ghost" data-testid="bp-pnext" title="F8" onClick={next}>{tr('ws.bp.next_problem')}</button>
+        <button type="button" className="btn sm ghost" data-testid="bp-pcopy" onClick={copy}>{tr('ws.bp.copy')}</button>
+      </div>
       {!show.length ? <div className="ws-bp-empty">{tr('ws.bp.no_problems')}</div> : null}
       {show.map(r => (
-        <div className={'prow ' + r.sev} key={r.id} data-testid={'bp-prob-' + r.id} data-sev={r.sev}>
+        <div className={'prow ' + r.sev + (r.id === cur ? ' cur' : '')} key={r.id} data-testid={'bp-prob-' + r.id} data-sev={r.sev}>
           <span className="sev">{r.sev === 'error' ? tr('ws.bp.sev_error') : tr('ws.bp.sev_warn')}</span>
-          <button type="button" className="ttl" onClick={() => jump(app, r)} title={tr('ws.bp.jump')}>{r.title}{r.count > 1 && r.source === 'dcma' ? ' (' + r.count + ')' : ''}</button>
+          <button type="button" className="ttl" onClick={() => { setCur(r.id); jump(app, r); }} title={tr('ws.bp.jump')}>{r.title}{r.count > 1 && r.source === 'dcma' ? ' (' + r.count + ')' : ''}</button>
           <span className="msg">{r.message}</span>
           <span className="ids">{r.ids.slice(0, 8).map(id => <button type="button" className="aid" key={id} data-ctx="table:row" data-aid={id} onClick={() => { api.select([id]); api.goTab('gantt'); }}>{id}</button>)}{r.ids.length > 8 ? <span className="more">+{r.ids.length - 8}</span> : null}</span>
         </div>
@@ -88,21 +110,28 @@ function Log({ app }) {
 }
 
 function Resources({ app }) {
-  const dd = app.displayData(), [sel, setSel] = useState(null);
+  const dd = app.displayData(), [sel, setSel] = useState(null), P = usePanels(), follow = P.get('bottom').follow, [cursor] = useBus('ganttCursor', null);
   const ids = selectedIds(app), a = ids.length === 1 ? app.project.activities.find(x => x.id === ids[0]) : null;
   if (!dd) return <div className="ws-bp-empty">{tr('ws.bp.no_plan')}</div>;
   const rows = H.resourceLoad(app.project, dd.usage, dd.makespan);
   if (!rows.length) return <div className="ws-bp-empty">{tr('ws.insp.no_resources')}</div>;
   const rid = rows.some(r => r.id === sel) ? sel : (a && Object.keys(a.req || {}).find(k => rows.some(r => r.id === k))) || (rows.find(r => r.over > 0) || rows[0]).id;
   const cur = rows.find(r => r.id === rid);
-  const mark = a && (a.req || {})[rid] ? new Set(app.occupied(a, dd.S[a.id] === undefined ? 0 : dd.S[a.id])) : null;
+  const cDay = follow.cursor && cursor != null && cursor >= 0 && cursor < cur.series.length ? cursor : null, atDay = cDay != null ? H.usageAtDay(rows, cDay) : [];
+  const mark = follow.row && a && (a.req || {})[rid] ? new Set(app.occupied(a, dd.S[a.id] === undefined ? 0 : dd.S[a.id])) : null;
   return (
     <div className="ws-bp-res" data-testid="bp-resources">
       <table className="ws-bp-table list"><thead><tr><th>{tr('ws.bp.res')}</th><th>{tr('ws.bp.limit')}</th><th>{tr('ws.bp.peak')}</th><th>{tr('ws.bp.over_days')}</th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.id} className={r.id === rid ? 'sel' : ''} data-testid={'bp-res-' + r.id} onClick={() => setSel(r.id)}><td><i style={{ background: r.color }} />{r.name}</td><td>{r.cap}</td><td className={r.peak > r.cap ? 'bad' : ''}>{r.peak}</td><td className={r.over ? 'bad' : ''}>{r.over}</td></tr>)}</tbody></table>
       <div className="chart">
         <div className="cap"><b>{cur.name}</b> {tr('ws.bp.peak_vs_limit', { peak: cur.peak, cap: cur.cap })}{mark ? <span className="muted"> {tr('ws.bp.follows', { id: a.id })}</span> : null}{app.wsFeature('F14') ? <button type="button" className="btn sm ghost" data-testid="bp-res-full" onClick={() => app.wsOpen('F14')}>{tr('ws.bp.res_full')}</button> : null}</div>
-        <Histogram series={cur.series} cap={cur.cap} color={cur.color} mark={mark} width={640} height={120} testid="bp-hist" />
+        {cDay != null ? (
+          <div className="cursor-read" data-testid="bp-cursor-read">
+            <span>{tr('ws.bp.cursor_day', { date: app.fmtDate ? app.fmtDate(cDay) : 'day ' + cDay })}</span>
+            {atDay.map(r => <span key={r.id} className={r.over ? 'bad' : ''} data-testid={'bp-cursor-' + r.id}><b>{r.name}</b> {r.use}/{r.cap}</span>)}
+          </div>
+        ) : null}
+        <Histogram series={cur.series} cap={cur.cap} color={cur.color} mark={mark} cursor={cDay} width={640} height={120} testid="bp-hist" />
       </div>
     </div>
   );

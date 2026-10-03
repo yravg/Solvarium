@@ -37,7 +37,7 @@ export function makeApi(app) {
     prefs: (id) => ({ get: (k, d) => lsGet('airl.ws.' + id + '.' + k, d), set: (k, v) => lsSet('airl.ws.' + id + '.' + k, v) }),
     selection: () => ((app.state && app.state.selection) ? (Array.isArray(app.state.selection) ? app.state.selection : [app.state.selection]) : []),
     select: (ids) => app.setState({ selection: ids && ids.length ? (ids.length === 1 ? ids[0] : ids) : null }),
-    open: (id, props) => (app.wsOpen ? app.wsOpen(id, props) : undefined),
+    open: (id, props, mode) => (app.wsOpen ? app.wsOpen(id, props, mode) : undefined),
     close: (id) => (app.wsClose ? app.wsClose(id) : undefined),
     goTab: (tab) => app.setState({ tab }),
     toast: (text, ms) => (app.toastUndo ? app.toastUndo(text, ms) : undefined),

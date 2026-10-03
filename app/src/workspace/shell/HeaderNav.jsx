@@ -26,12 +26,13 @@ function GroupMenu({ app, ids, tabs, testid }) {
         const g = HN.GROUPS.find(x => x.id === gid);
         return (
           <React.Fragment key={gid}>
-            {ids.length > 1 ? <div className="menu-hd">{tr('ws.hdr.g_' + gid)}</div> : null}
+            {ids.length > 1 ? <div className="menu-hd">{tr('ws.hdr.g_' + gid)}</div> : <div className="menu-hd">{tr('ws.hdr.g_' + gid)} <span className="muted">{tr('ws.hdr.n_screens', { n: g.tabs.length })} · {tr('ws.hdr.last_hint', { n: HN.GROUPS.findIndex(x => x.id === gid) + 1 })}</span></div>}
             {g.tabs.map(k => tabs[k] ? (
               <button type="button" role="menuitem" key={k} className={'export-item grp-item' + (tabs[k].on ? ' on' : '')} data-testid={'hdr-item-' + k} onClick={tabs[k].onClick}>
-                <b>{tabs[k].label}</b><small>{tr('ws.hdr.h_' + k)}</small>
+                <b>{tabs[k].label}</b><small>{tr('ws.hdr.h_' + k)}</small>{HN.GO_KEYS[k] ? <kbd className="go" data-testid={'hdr-key-' + k}>{'G ' + HN.GO_KEYS[k]}</kbd> : null}
               </button>
             ) : null)}
+            {gid === 'plan' && app.wsOpen ? <button type="button" role="menuitem" className="export-item grp-item all" data-testid="hdr-all-features" onClick={() => { app.setState({ menu: null }); app.wsOpen('U01'); }}><b>{tr('ws.hdr.all_features')}</b><small>{tr('ws.view.project_window')}</small><kbd className="go">Ctrl+Shift+W</kbd></button> : null}
           </React.Fragment>
         );
       })}
