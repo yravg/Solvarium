@@ -15,13 +15,15 @@ import { finishTriples, actCost, setDur, scenOf } from './riskScenarios.js';
 export const MODES = ['sched', 'rcs', 'none'];
 export const DIST_LABELS = { tri: 'Triangle', pert: 'Beta (PERT)', logn: 'Log-normal', uni: 'Uniform' };
 export const FIELDS = ['duration', 'cost', 'volume', 'productivity'];
+/** The Setup "Defaults" button: the run settings back to their defaults; the inputs, events, groups, runs and trends the user built are kept. */
+export const DEFAULTS_PATCH = () => ({ mode: DEFAULT.mode, base: DEFAULT.base, tpl: { ...DEFAULT.tpl }, dist: DEFAULT.dist, iterations: DEFAULT.iterations, seed: DEFAULT.seed, corr: { ...DEFAULT.corr }, fieldDist: {}, select: null });
 /** Which of the four Spider fields the simulation really samples. Cost follows the sampled duration; volume and productivity are not sampled. */
 export const FIELD_SUPPORT = { duration: 'sampled', cost: 'derived', volume: 'none', productivity: 'none' };
 
 // ------------------------------------------------------------------ stored setup
 const DEFAULT = {
   mode: 'sched', base: 'scenarios', tpl: { lo: 0.9, hi: 1.4, minDur: 3 }, dist: 'tri', iterations: DEFAULT_ITERATIONS, seed: 42,
-  corr: { fields: true, groups: true, resources: false }, select: null, inputs: {}, events: [], groups: [],
+  corr: { fields: true, groups: true, resources: false }, fieldDist: {}, select: null, inputs: {}, events: [], groups: [],
   limits: { upper: 20, average: 8 }, classes: [80, 60, 40, 20], runs: [], trends: [],
 };
 /** ext.F66 normalised (every field present, numbers clamped). */
@@ -31,6 +33,7 @@ export function setupOf(project) {
   if (!MODES.includes(s.mode)) s.mode = 'sched';
   if (!['scenarios', 'template', 'manual'].includes(s.base)) s.base = 'scenarios';
   if (!DIST_LABELS[s.dist]) s.dist = 'tri';
+  s.fieldDist = Object.fromEntries(Object.entries(s.fieldDist || {}).filter(([f, d]) => FIELDS.includes(f) && DIST_LABELS[d]));
   s.iterations = clampIterations(s.iterations) || DEFAULT_ITERATIONS;
   s.seed = Number.isFinite(+s.seed) ? Math.trunc(+s.seed) : DEFAULT.seed;
   s.events = (s.events || []).map(e => ({ ...e })); s.groups = (s.groups || []).map(g => ({ ...g })); s.runs = [...(s.runs || [])]; s.trends = [...(s.trends || [])];

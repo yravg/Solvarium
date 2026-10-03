@@ -2,7 +2,7 @@
 // results (criticality, histogram + cumulative, finish-cost scatter, P10-P90, data table), tornados, the risk Gantt, risk events with the trigger
 // chart, periods and areas, common risks, the Risk menu edits and the determinism check. The simulation is the seeded src/analysis/risk/mc.js.
 import React from 'react';
-import { setupOf, inputsOf, payloadOf, runPayload, critText, summary, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT } from '../logic/mcSetup.js';
+import { setupOf, inputsOf, payloadOf, runPayload, critText, summary, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, money } from './c09kit.jsx';
 import { Num, Sel, Txt, saveText, HBars } from './c09kit.jsx';
@@ -35,34 +35,42 @@ function Scatter({ pts }) {
     </svg>
   );
 }
-function RiskGantt({ rows, onPick }) {
+function RiskGantt({ rows, periods = [], onPick }) {
   if (!rows.length) return null;
-  const max = Math.max(1, ...rows.map(r => r.finish)), w = 520, rh = 16, label = 120, X = (v) => label + (v / max) * (w - label - 10);
+  const max = Math.max(1, ...rows.map(r => r.finish)), w = 520, rh = 16, label = 120, top = 16, X = (v) => label + (v / max) * (w - label - 10);
+  const step = max <= 12 ? 1 : max <= 30 ? 5 : max <= 80 ? 10 : 20, ticks = []; for (let v = 0; v <= max; v += step) ticks.push(v);
   return (
-    <svg viewBox={`0 0 ${w} ${rows.length * rh + 6}`} width="100%" style={{ maxWidth: w }} data-testid="f66-rgantt">
+    <svg viewBox={`0 0 ${w} ${rows.length * rh + top + 6}`} width="100%" style={{ maxWidth: w }} data-testid="f66-rgantt">
+      <defs><pattern id="f66-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#7B5CC4" strokeWidth="2" opacity=".5" /></pattern></defs>
+      {ticks.map(v => <g key={v}><line x1={X(v)} x2={X(v)} y1={top - 3} y2={rows.length * rh + top} stroke="#E4DAC6" /><text x={X(v)} y="10" fontSize="9" textAnchor="middle" fill="#8A8264">{v}</text></g>)}
+      {periods.map(p => <rect key={p.id} x={X(p.from)} y={top - 3} width={Math.max(3, X(p.to) - X(p.from))} height={rows.length * rh + 3} fill="url(#f66-hatch)" data-testid={'f66-rp-' + p.id}><title>{p.id}</title></rect>)}
       {rows.map((r, i) => (
         <g key={r.id} data-testid={'f66-rg-' + r.id} onClick={() => onPick(r.id)} style={{ cursor: 'pointer' }}>
-          <text x="2" y={i * rh + 12} fontSize="10">{r.id} {r.name.slice(0, 14)}</text>
-          <rect x={X(r.start)} y={i * rh + 3} width={Math.max(2, X(r.finish) - X(r.start))} height={rh - 5} fill="#D9482B" opacity={0.12 + 0.88 * r.crit} />
-          <text x={X(r.finish) + 3} y={i * rh + 12} fontSize="9" fill="#8A8264">{r.crit.toFixed(2)}</text>
+          <text x="2" y={top + i * rh + 12} fontSize="10">{r.id} {r.name.slice(0, 14)}</text>
+          <rect x={X(r.start)} y={top + i * rh + 3} width={Math.max(2, X(r.finish) - X(r.start))} height={rh - 5} fill="#D9482B" opacity={0.12 + 0.88 * r.crit} />
+          <text x={X(r.finish) + 3} y={top + i * rh + 12} fontSize="9" fill="#8A8264">{r.crit.toFixed(2)}</text>
         </g>
       ))}
     </svg>
   );
 }
-
 export default function F66Window({ api, props }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const project = app.project, s = setupOf(project);
   const [tab, setTab] = React.useState(props && props.tab && ['setup', 'results', 'tornado', 'gantt', 'risks', 'data'].includes(props.tab) ? props.tab : 'setup'), [view, setView] = React.useState(null), [busy, setBusy] = React.useState(null), [err, setErr] = React.useState('');
   const [menu, setMenu] = React.useState(!!(props && props.menu)), [pv, setPv] = React.useState(50), [report, setReport] = React.useState(''), [confirmDel, setConfirmDel] = React.useState(!!(props && props.menu === 'delete'));
-  const [det, setDet] = React.useState(null), [torn, setTorn] = React.useState('ssi');
+  const [det, setDet] = React.useState(null), [torn, setTorn] = React.useState('ssi'), [area, setArea] = React.useState('');
   const [ev, setEv] = React.useState({ id: '', acts: '', prob: 30, o: 1, ml: 3, p: 8, cost: 0 }), [gr, setGr] = React.useState({ id: '', acts: '', rho: 0.5 });
   const upd = (patch, label) => api.setExt('F66', { ...setupOf(app.project), ...patch }, label || t('ws.mc.edit'));
   const live = inputsOf(project, s), all = inputsOf(project, { ...s, select: null }).inputs, ro = api.role() === 'viewer';
   const tri = React.useMemo(() => finishTriples(project), [project]);
 
+  React.useEffect(() => {              // F8: Spider's Setup key
+    const onKey = (ev) => { if (ev.key === 'F8' && !ev.ctrlKey && !ev.altKey && !ev.shiftKey && !ev.metaKey) { ev.preventDefault(); setTab('setup'); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const run = async () => {
     const st = setupOf(app.project), pl = payloadOf(app.project, st);
     if (!pl.ok) { setErr(t('ws.mc.err_' + pl.error) || pl.error); return; }
@@ -124,7 +132,8 @@ export default function F66Window({ api, props }) {
         <Chip kind="good" testid="f66-mode-chip">{t('ws.mc.mode_' + s.mode)}</Chip>
         <span className="c4-sub">{t('ws.mc.sub', { n: Object.keys(live.inputs).length })}</span>
         <span className="c4-grow" />
-        <Btn kind="primary" onClick={runClick} disabled={busy != null} data-testid="f66-run">{t('ws.mc.run')}</Btn>
+        <Btn kind="primary" onClick={runClick} disabled={busy != null} data-testid="f66-run">{t('ws.mc.run_n', { n: s.iterations.toLocaleString('en-US') })}</Btn>
+        <Btn onClick={() => { upd(DEFAULTS_PATCH(), t('ws.mc.defaults')); setTab('setup'); }} disabled={ro} data-testid="f66-defaults">{t('ws.mc.defaults')}</Btn>
         <Btn onClick={() => setMenu(m => !m)} data-testid="f66-menu">{t('ws.mc.menu')}</Btn>
       </div>
       {busy != null ? <div style={{ padding: '4px 14px' }} data-testid="f66-progress"><Bar pct={busy} /></div> : null}
@@ -169,12 +178,15 @@ export default function F66Window({ api, props }) {
             </Sec>
           </div>
           <Sec title={t('ws.mc.s_fields')} testid="f66-fields">
-            <table className="c4-tbl"><thead><tr><th>{t('ws.mc.f_field')}</th><th className="n">{t('ws.mc.f_opt')}</th><th className="n">{t('ws.mc.f_ml')}</th><th className="n">{t('ws.mc.f_pes')}</th><th>{t('ws.mc.f_state')}</th></tr></thead>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.mc.f_field')}</th><th className="n">{t('ws.mc.f_opt')}</th><th className="n">{t('ws.mc.f_ml')}</th><th className="n">{t('ws.mc.f_pes')}</th><th>{t('ws.mc.f_dist')}</th><th>{t('ws.mc.f_state')}</th></tr></thead>
               <tbody>{FIELDS.map(f => {
                 const tp = f === 'duration' ? tri.project.finish : f === 'cost' ? tri.project.cost : null;
                 return <tr key={f} data-testid={'f66-field-' + f}><td><b>{t('ws.mc.field_' + f)}</b></td>
                   {['o', 'ml', 'p'].map(k => <td key={k} className="n">{tp ? (f === 'cost' ? money(cur, tp[k]) : tp[k] + ' wd') : '—'}</td>)}
-                  <td><Chip kind={FIELD_SUPPORT[f] === 'none' ? 'na' : 'good'}>{t('ws.mc.sup_' + FIELD_SUPPORT[f])}</Chip></td></tr>;
+                  <td>{f === 'cost' ? <span className="c4-muted">{t('ws.mc.sup_derived')}</span> : f === 'duration'
+                    ? <Sel value={s.dist} onChange={v => upd({ dist: v })} testid={'f66-fd-' + f} options={['tri', 'pert', 'logn'].map(d => ({ v: d, label: DIST_LABELS[d] }))} />
+                    : <Sel value={s.fieldDist[f] || s.dist} onChange={v => upd({ fieldDist: { ...s.fieldDist, [f]: v } }, t('ws.mc.f_dist'))} testid={'f66-fd-' + f} options={['tri', 'pert', 'logn'].map(d => ({ v: d, label: DIST_LABELS[d] }))} />}</td>
+                  <td><Chip kind={FIELD_SUPPORT[f] === 'none' ? 'na' : 'good'}>{t('ws.mc.sup_' + FIELD_SUPPORT[f])}</Chip>{FIELD_SUPPORT[f] === 'none' ? <> <Chip kind="warn">{t('ws.mc.f_stored')}</Chip></> : null}</td></tr>;
               })}</tbody></table>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.mc.f_note')}</div>
           </Sec>
@@ -216,7 +228,10 @@ export default function F66Window({ api, props }) {
         )) : null}
 
         {tab === 'gantt' ? (!view ? <NoRun /> : (
-          <Sec title={t('ws.mc.tab_gantt')} testid="f66-gantt"><div className="c4-note">{t('ws.mc.g_note')}</div><RiskGantt rows={riskGantt(view.res, view.project)} onPick={id => showInGantt(api, [id])} /></Sec>
+          <Sec title={t('ws.mc.tab_gantt')} testid="f66-gantt"><div className="c4-note">{t('ws.mc.g_note')}</div><div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, margin: '6px 0' }}>{t('ws.mc.g_area')}
+              <Sel value={area} onChange={setArea} testid="f66-area" options={[{ v: '', label: t('ws.mc.g_all') }, ...areas(view.res, view.project).map(a => ({ v: a.area, label: a.area + ' (' + a.n + ')' }))]} /></div>
+            <RiskGantt rows={riskGantt(view.res, view.project).filter(r => !area || String(((view.project.activities.find(a => a.id === r.id) || {}).wbs || '')).split(' / ')[0] === area)} periods={riskPeriods(view.res, view.project)} onPick={id => showInGantt(api, [id])} />
+            <div className="c4-note">{t('ws.mc.g_periods')}</div></Sec>
         )) : null}
 
         {tab === 'risks' ? (<>
