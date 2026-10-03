@@ -100,6 +100,12 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
 { // type, resources, crash, links
   ok(applyProps(P0, 'A4', { ...f0, dph: 'Milestone' }, ctx).project.activities.find(a => a.id === 'A4').dur === 0, 'Milestone = 0 duration');
   ok(applyProps(P0, 'A4', { ...f0, dph: 'Hammock' }, ctx).project.activities.find(a => a.id === 'A4').kind === 'LOE', 'Hammock = level of effort');
+  { // SP-05-16: Type DPH offers Productivity (F01 select and Type column); leaving it restores a plain Duration
+    const pr = applyProps(P0, 'A4', { ...f0, dph: 'Productivity' }, ctx), a4p = pr.project.activities.find(a => a.id === 'A4');
+    ok(!pr.errors.length && a4p.dph === 'Productivity' && a4p.dur === 8 && !a4p.kind && propsOf(pr.project, 'A4', ctx).dph === 'Productivity', 'F01 Type Productivity: stored, keeps the duration, read back');
+    const back = applyProps(pr.project, 'A4', { ...propsOf(pr.project, 'A4', ctx), dph: 'Duration' }, ctx).project.activities.find(a => a.id === 'A4');
+    ok(!('dph' in back) && !('durH' in back), 'back to Duration clears the Productivity marks');
+  }
   const r = applyProps(P0, 'A4', { ...f0, req: { ...f0.req, LAB: '5', EXC: '' } }, ctx), a4 = r.project.activities.find(a => a.id === 'A4');
   ok(a4.req.LAB === 5 && !('EXC' in a4.req), 'demand edit: LAB 5, EXC cleared');
   ok(/longer than the duration/.test(applyProps(P0, 'A4', { ...f0, crashCut: '9' }, ctx).errors[0].msg), 'crash cut longer than the duration rejected');
@@ -273,6 +279,8 @@ section('F09 table engine');
   const TE = await import('../src/workspace/logic/tableEngine.js');
   const tctx = { E, cpm: base, day0: DAY0, unit: 'wd' };
   const cat = TE.catalog('activities', P0, tctx);
+  ok(TE.editCell('activities', P0, 'A4', 'dph', 'Productivity', tctx).project.activities.find(a => a.id === 'A4').dph === 'Productivity', 'Type column accepts Productivity');
+  ok(TE.catalog('activities', P0, tctx).find(f => f.key === 'dph').options.some(o => o.value === 'Productivity'), 'Type column lists Productivity');
   ok(cat.find(f => f.key === 'dur').alt === 'DurPlan' && cat.find(f => f.key === 'finish').alt === 'Fin' && cat.find(f => f.key === 'tf').alt === 'Reserv', 'alternative (Spider) names');
   ok(['durFact', 'durSum', 'volFact', 'volSum', 'costFact', 'costTotal'].every(k => cat.some(f => f.key === k)), 'Plan / Fact / Total triples for duration, volume, cost');
   ok(cat.filter(f => f.group === 'assign').map(f => f.key).join() === 'req.LAB,req.EXC,req.PIL,req.CRP,req.STL,req.MEP', 'one units column per resource');
@@ -386,6 +394,11 @@ section('F26 bulk editing');
   ok(pasted.project.activities.find(a => a.id === 'A31').preds.length === 0 && pasted.project.activities.findIndex(a => a.id === 'A31') === P0.activities.findIndex(a => a.id === 'A6') + 1, 'links to rows outside the copy dropped; pasted after A6');
   ok(solve(pasted.project).ok, 'pasted rows solve');
   ok(B.pasteRows(P0, clip, 'A16', { sameLevel: true }).project.activities.find(a => a.id === 'A31').wbs === 'Superstructure', 'paste at the same level takes the anchor phase');
+  // SP-17-42: Ctrl+X = copy + delete in one project value; the payload pastes back like a copy
+  const cut = B.cutRows(P0, ['A4', 'A6']);
+  ok(cut.payload.acts.map(a => a.id).join() === 'A4,A6' && !cut.project.activities.some(a => a.id === 'A4' || a.id === 'A6') && cut.bridged.length === 2, 'cut: payload holds A4, A6; both rows leave the project; successors bridged');
+  const back = B.pasteRows(cut.project, cut.payload, cut.project.activities[3].id);
+  ok(back.ids.length === 2 && solve(back.project).ok && solve(cut.project).ok, 'cut then paste: pasted rows solve');
   const pt = B.pasteText('activities', P0, ['A4', 'A5', 'A6'], ['name', 'dur', 'priority'], 'Zone A\t8\t80\nZone B\t7\t80\nZone C\t6\t70\n', tctx);
   ok(pt.filled === 9 && pt.project.activities.find(a => a.id === 'A6').name === 'Zone C' && pt.project.activities.find(a => a.id === 'A6').priority === 70, 'paste text from Excel: 3 rows x 3 cells');
   const pt2 = B.pasteText('activities', P0, ['A4', 'A5'], ['name', 'start'], 'X\t2024-01-01\nY\t2024-01-01', tctx);
