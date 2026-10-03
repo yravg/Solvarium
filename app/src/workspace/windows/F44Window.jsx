@@ -2,25 +2,11 @@
 // resource dependencies with Disable / Enable (AIRL: as flagged FS logic links; Spider: as Spider's own f_ResourLink links), resource-constrained
 // floats, the Resource Critical Path with its unlimited-resource check, reasons for delay, assignment floats, determinism and the engine invariants.
 import React from 'react';
-import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks, replayJ12051 } from '../logic/levelResults.js';
+import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../logic/levelResults.js';
 import { peaksOf, costsOf } from '../logic/calcCommands.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { calcCommand } from './F10Window.jsx';
-import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, signed, money, runKey } from './c04kit.jsx';
-
-let j227 = null; // the j12051_2 replay, once per page (the stored order through plain airl())
-function useJ227(api) {
-  const [v, setV] = React.useState(j227);
-  React.useEffect(() => {
-    if (j227) return;
-    const app = api.app, order = app._fileBest && app._fileBest.order;
-    const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
-    const text = emb && emb.sm ? Promise.resolve(emb.sm) : fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null));
-    const ord = order ? Promise.resolve(order) : fetch('/best-order-227.json').then(r => (r.ok ? r.json() : null)).then(j => j && j.order);
-    Promise.all([text, ord]).then(([t, o]) => { if (t && o) { j227 = replayJ12051(app.E, t, o); setV(j227); } }).catch(() => {});
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return v;
-}
+import { useAppRev, useJ227, showInGantt, Chip, Btn, Sec, Kpi, signed, money, runKey } from './c04kit.jsx';
 
 export default function F44Window({ api }) {
   const t = api.t, app = api.app, rev = useAppRev(api);
