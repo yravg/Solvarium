@@ -468,6 +468,25 @@ t('F21 main WBS: stable codes, roll-ups (cost, resource-hours, key volume), phas
   eq(ST.workingDays(p0, solved, g.all), 30, 'Groundworks spans 30 working days (Gantt summary figure)');
 });
 
+t('F21 sw001-shaped tree (synthetic): 29 items, Producao 185 d = 76 + 37 + 72, three deliveries under it', () => {
+  // the board's sw001 v1 card rebuilt without the owner's file: 2 administrative items, then 27 production items in three
+  // contractual deliveries of 9 items each that run one after the other (76, 37 and 72 days on a 7-day calendar)
+  const base = E.buildConstruction(), mk = (id, name, dur, wbs, pred) => ({ id, name, dur, preds: pred ? [{ id: pred, type: 'FS', lag: 0 }] : [], req: {}, cal: 'all7', crash: null, wbs });
+  const acts = []; let prev = null;
+  const push = (name, dur, wbs) => { const id = 'T' + (acts.length + 1); acts.push(mk(id, name, dur, wbs, prev)); prev = id; };
+  push('Kick-off', 1, 'Administrativo'); push('Mobilisation', 1, 'Administrativo');
+  const parts = [['Entrega contratual 1', 76], ['Entrega contratual 2', 37], ['Entrega contratual 3', 72]];
+  for (const [name, total] of parts) { const w = 'Producao / ' + name; for (let k = 0; k < 9; k++) push(name + ' item ' + (k + 1), k < 8 ? Math.floor(total / 9) : total - 8 * Math.floor(total / 9), w); }
+  const p = { ...base, activities: acts, defaultCal: 'all7', startDate: base.startDate };
+  const tree = ST.mainTree(p), top = tree.nodes.find(x => x.name === 'Producao');
+  eq(acts.length, 29, 'the tree holds 29 items');
+  eq(tree.nodes.filter(x => x.parent === top.code).map(x => x.name).join(' | '), 'Entrega contratual 1 | Entrega contratual 2 | Entrega contratual 3', 'three deliveries under Producao');
+  eq(top.all.length, 27, 'Producao holds 27 items');
+  const solved = CC.solve(p, { E });
+  const dl = tree.nodes.filter(x => x.parent === top.code).map(x => ST.rollup(p, x.all, { solved }).days);
+  eq(dl.join(' + '), '76 + 37 + 72', 'deliveries span 76, 37 and 72 days');
+  eq(ST.rollup(p, top.all, { solved }).days, 185, 'Producao spans 185 d = 76 + 37 + 72');
+});
 t('F21 phase operations: new phase, rename keeps the code, move, enclose, add level by field, delete empty', () => {
   const p0 = E.buildConstruction();
   const below = R(ST.newPhase(p0, { at: 'Groundworks & foundations', below: true, name: 'Piling works' }));
