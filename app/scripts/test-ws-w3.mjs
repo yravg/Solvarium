@@ -321,6 +321,58 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(mine.get('nope', null) === null, 'unknown preset');
 }
 
+// ---------- multi-project workspace (U08) ----------
+{
+  const T = await import('../src/workspace/logic/docTabs.js');
+  const SB = await import('../src/workspace/logic/sideBySide.js');
+  const rows = [{ id: 1, code: 'RIV', name: 'Riverside', cutoffs: [{ id: 11, label: 'Update 1', cutoff_date: '2024-07-15' }, { id: 12, label: 'Update 3', cutoff_date: '2024-07-29' }] }, { id: 2, code: 'CASA', name: 'House A', cutoffs: [{ id: 21, label: 's1', cutoff_date: '2024-05-01' }] }];
+  const st = memStore(), tabs = T.createDocTabs(st, 'ann', 3);
+  tabs.add(T.tabFromRow(rows[0], rows[0].cutoffs[1])); tabs.add(T.tabFromRow(rows[0], rows[0].cutoffs[0])); tabs.add(T.tabFromRow(rows[1], rows[1].cutoffs[0]));
+  eq(tabs.list().map(t => t.cid), [12, 11, 21], 'tabs keep the order they were opened in');
+  ok(tabs.list()[0].code === 'RIV' && tabs.list()[0].label === 'Update 3' && tabs.list()[0].date === '2024-07-29', 'a tab carries code, version label and data date');
+  tabs.add(T.tabFromRow(rows[0], rows[0].cutoffs[1]));
+  eq(tabs.list().length, 3, 'opening an open version again adds no tab');
+  ok(tabs.toggleBaseline(11) === true && tabs.get(11).baseline && tabs.baselineOf(1) === 11 && tabs.baselineOf(1, 11) === null, 'pin a baseline: one per project');
+  tabs.toggleBaseline(12); ok(tabs.get(12).baseline && !tabs.get(11).baseline && tabs.baselineOf(2) === null, 'pinning another version of the project moves the pin; other projects are not touched');
+  tabs.toggleBaseline(12); ok(!tabs.get(12).baseline, 'toggling again unpins');
+  tabs.add({ pid: 3, cid: 31, code: 'X', name: 'X', label: 'v', date: '' });
+  eq(tabs.list().length, 3, 'a full bar drops the oldest tab (' + tabs.list().map(t => t.cid).join() + ')');
+  const t2 = T.createDocTabs(st, 'ann', 3); eq(t2.list().map(t => t.cid), tabs.list().map(t => t.cid), 'tabs survive a reload, per user');
+  ok(T.createDocTabs(st, 'bob').list().length === 0, 'another user has none');
+  tabs.closeOthers(31); eq(tabs.list().map(t => t.cid), [31], 'close others');
+  tabs.add(T.tabFromRow(rows[0], rows[0].cutoffs[0])); tabs.add(T.tabFromRow(rows[1], rows[1].cutoffs[0]));
+  eq([T.neighbour(tabs.list(), 11), T.neighbour(tabs.list(), 21), T.neighbour([{ cid: 5 }], 5), T.neighbour(tabs.list(), 99)], [21, 11, null, null], 'the tab to open after a close: right, else left, else none');
+  ok(T.compareTarget(tabs, 11) === 31 && T.compareTarget(tabs, 99) === null, 'compare target: the first other open tab when no baseline is pinned and the project has no other version');
+  tabs.add(T.tabFromRow(rows[0], rows[0].cutoffs[1]));
+  ok(T.compareTarget(tabs, 11) === 12 && T.compareTarget(tabs, 12) === 11, 'compare target prefers another version of the same project');
+  tabs.toggleBaseline(12); ok(T.compareTarget(tabs, 11) === 12, 'and the pinned baseline of the project above all'); tabs.toggleBaseline(12); tabs.remove(12);
+  tabs.remove(31);
+  tabs.prune([{ ...rows[0], cutoffs: [{ id: 11, label: 'Update 1 (renamed)', cutoff_date: '2024-07-16' }] }]);
+  eq(tabs.list().map(t => t.cid), [11], 'prune drops a version that no longer exists');
+  ok(tabs.get(11).label === 'Update 1 (renamed)' && tabs.get(11).date === '2024-07-16', 'prune refreshes the label and data date from the store');
+  let n = 0; const off = tabs.subscribe(() => n++); tabs.setCalc(11, 'spider'); tabs.setCalc(11, 'spider'); ok(n === 1 && tabs.get(11).calc === 'spider', 'subscribers hear a change once'); off();
+
+  // side by side: the current version A14 + 3 wd against the baseline, cross-checked with the engine
+  const baseP = E.buildConstruction(), curP = JSON.parse(JSON.stringify(baseP));
+  curP.activities.find(a => a.id === 'A14').dur += 3;
+  const sBase = { label: 'Update 1', project: baseP, startDate: '2024-07-15' }, sCur = { label: 'Update 3', project: curP, startDate: '2024-07-15' };
+  const cmp = SB.compare(sBase, sCur);
+  const c0 = E.solveCPM(baseP), c1 = E.solveCPM(curP);
+  eq(cmp.finish.wd, c1.makespanWd - c0.makespanWd, 'finish delta in working days equals the engine\'s makespan difference (' + (c1.makespanWd - c0.makespanWd) + ')');
+  eq([...cmp.moved.keys()].sort(), baseP.activities.filter(a => c0.EF[a.id] !== c1.EF[a.id] || c0.ES[a.id] !== c1.ES[a.id]).map(a => a.id).sort(), 'the moved markers are exactly the activities whose CPM dates changed');
+  ok(!cmp.moved.has('A1') && !cmp.moved.has('A12') && cmp.moved.has('A14') && cmp.moved.has('A30'), 'A1 and A12 did not move; A14 and the handover did');
+  ok(cmp.moved.get('A14').ds === 0 && cmp.moved.get('A14').df > 0, 'A14 starts where it did and finishes later');
+  ok(cmp.diffCount > 0 && cmp.A.n === 30 && cmp.B.n === 30 && cmp.A.label === 'Update 1' && cmp.B.dataDate, 'the change count and both pane headers');
+  const same = SB.compare(sBase, sBase);
+  ok(same.moved.size === 0 && same.finish.wd === 0 && same.diffCount === 0 && same.added.length === 0, 'a version against itself: no marker, no change');
+  ok(cmp.axis.from === '2024-07-15' && cmp.axis.days > 100, 'the shared time axis starts at the project start');
+  const bb = SB.barBox(cmp.axis, '2024-07-15', '2024-07-15'), bm = SB.barBox(cmp.axis, '2024-07-15', '2024-07-15', true);
+  ok(bb.left === 0 && bb.width > 0 && bm.width === 0, 'a one-day bar has width, a milestone none');
+  eq([SB.deltaText(6), SB.deltaText(-3), SB.deltaText(0), SB.deltaText(null)], ['+6 wd', '-3 wd', '0 wd', ''], 'delta text');
+  const removed = SB.compare(sBase, { label: 'x', project: { ...curP, activities: curP.activities.filter(a => a.id !== 'A11').map(a => ({ ...a, preds: a.preds.filter(l => l.id !== 'A11') })) }, startDate: '2024-07-15' });
+  eq(removed.removed, ['A11'], 'an activity only in the baseline is listed as removed');
+}
+
 // ---------- discoverability (U12) ----------
 {
   const X = await import('../src/workspace/logic/discover.js');

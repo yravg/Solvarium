@@ -54,3 +54,27 @@
 .u09-thumb .z { background: var(--accent-soft); border: 1px solid rgba(217,72,43,.35); display: block; }
 .u09-thumb .z.left, .u09-thumb .z.right { width: 24%; }
 .u09-thumb .z.bottom { height: 28%; }
+
+/* side-by-side (U08) */
+.u08 .chipdiff.late { background: #F7E3DC; border-color: #E4B4A4; color: var(--bad-ink); }
+.u08 .chipdiff.early { background: #E7F1EA; border-color: #BFD8C8; color: var(--ok-ink); }
+.u08-split { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 14px 10px; }
+.u08-heads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 8px 0; }
+.u08-head { padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.u08-body { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: grid; grid-template-columns: 1fr; background: #FFFDF6; }
+.u08-split.free .u08-body { grid-template-columns: 1fr 1fr; }
+.u08-scroll { overflow: auto; height: 100%; min-height: 0; }
+.u08-split.linked .u08-scroll { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+.u08-pane { min-width: 0; border-right: 1px solid var(--line); }
+.u08-row { display: grid; grid-template-columns: 34px minmax(80px, 150px) 1fr; align-items: center; height: 22px; padding: 0 6px; font-size: 11.5px; border-bottom: 1px solid rgba(224,214,194,.5); cursor: pointer; }
+.u08-row.sel { background: rgba(59,111,212,.14); }
+.u08-row .id { font: 700 10.5px var(--font-mono); color: var(--muted); }
+.u08-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u08-row .trk { position: relative; height: 100%; }
+.u08-row .bar { position: absolute; top: 6px; height: 10px; background: var(--ink); border-radius: 2px; }
+.u08-row .bar.ms { width: 0; height: 0; background: transparent; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 10px solid var(--ink); border-radius: 0; }
+.u08-row .bar.mv { background: var(--accent); }
+.u08-row .ghost { position: absolute; top: 3px; height: 16px; border: 1px dashed var(--muted); border-radius: 3px; }
+.u08-row .dl { position: absolute; top: 4px; font: 700 9.5px var(--font-mono); color: var(--accent-ink); white-space: nowrap; }
+.u08-row.mv .nm { font-weight: 700; }
+.u08-axis { display: flex; justify-content: space-between; padding: 4px 2px 0; }

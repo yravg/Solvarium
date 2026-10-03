@@ -12,6 +12,7 @@ import { getQuick } from './quick.js';
 import * as O from './appOps.js';
 import { GROUPS } from './commandLabels.js';
 import { PRESETS } from './presets.js';
+import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
 import { applyBuiltin } from './presetOps.js';
 import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
 
@@ -209,6 +210,7 @@ function builtins() {
     mk({ id: 'forward', group: 'window', keys: ['Alt+Right'], owner: 'quick-history', run: null }),
     mk({ id: 'help', group: 'help', keys: ['F1'], run: () => { const h = getQuick().hooks.helpAt; if (h) h(); else openHelp('help'); } }),
     mk({ id: 'whats-new', group: 'help', run: () => openHelp('notes') }),
+    mk({ id: 'split-compare', group: 'window', run: (app) => { const a = app.projActive && app.projActive(), t = a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id); if (t != null) openBeside(app, '$cur', t); }, enabled: (app) => { const a = app.projActive && app.projActive(); return a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id) != null ? null : tr('ws.dt.m_need2'); } }),
     mk({ id: 'windows-all', group: 'window', keys: ['Shift+F5', 'Ctrl+F5'], run: (app) => app.wsOpen('U02') }),
     mk({ id: 'project-window', group: 'window', keys: ['F2', 'Ctrl+Shift+P'], covers: 'U01', owner: 'shell', run: (app) => app.wsOpen('U01') }),
     mk({ id: 'next-view', group: 'window', keys: ['F6'], owner: 'shell', run: null }),
