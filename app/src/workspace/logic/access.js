@@ -134,13 +134,13 @@ export function previewNotification(org, n) {
   return { send, skipped, subject: String(n.subject || ''), body: String(n.body || ''), node: n.node || null };
 }
 /** activities starting or finishing in [from, to] (day numbers of the day grid, cpm = { S, F } by id); finish = last day (F - 1), a milestone finishes on F */
-export function periodEvents(project, cpm, from, to) {
+export function periodEvents(project, cpm, from, to, mode = 'both') {
   const ev = [];
   for (const a of project.activities || []) {
     const s = cpm.S[a.id], f = cpm.F[a.id]; if (s == null || f == null) continue;
     const fin = a.dur > 0 ? f - 1 : f;
-    if (a.dur > 0 && s >= from && s <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'starts', day: s });
-    if (fin >= from && fin <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'finishes', day: fin });
+    if (mode !== 'finishes' && a.dur > 0 && s >= from && s <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'starts', day: s });
+    if (mode !== 'starts' && fin >= from && fin <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'finishes', day: fin });
   }
   return ev.sort((x, y) => x.day - y.day || (x.event === y.event ? 0 : x.event === 'starts' ? -1 : 1) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 }
@@ -171,20 +171,40 @@ export function setChat(org, enabled, by, now = Date.now()) {
   if (!isAdmin(org, by)) return denied('only an admin switches chat');
   return { ok: true, org: withAudit(org, { chat: { ...org.chat, enabled: !!enabled } }, rowOf(org, by, 'chat', enabled ? 'on' : 'off', '', now)) };
 }
+/** m: { user, text } plus one scope: activityId (default), node (a WBS node) or scope 'project'. Threads: { id, scope, activityId | null, node ('*' = the project), messages } */
 export function postMessage(org, m, project, now = Date.now()) {
   if (!org.chat.enabled) return { ok: false, status: 409, error: 'chat is off for this organisation' };
-  const c = checkAccess(org, m.user, project, { activityId: m.activityId, group: 'notes', write: true }); if (!c.ok) return { ok: false, status: c.status, error: c.reason };
+  let scope = 'activity', node;
+  if (m.scope === 'project') {
+    scope = 'project'; node = '*';
+    if (!userOf(org, m.user)) return { ok: false, status: 404, error: 'no such user' };
+    if (levelOf(org, m.user, '*', 'notes') !== 'write') return { ok: false, status: 403, error: 'no write access to the notes of the project' };
+  } else if (m.node != null && m.activityId == null) {
+    scope = 'node'; node = m.node;
+    if (!(project.activities || []).some(a => (a.wbs || '') === node) || !userOf(org, m.user) || !nodeVisible(org, m.user, node)) return { ok: false, status: 404, error: 'node ' + node + ' does not exist' };
+    if (levelOf(org, m.user, node, 'notes') !== 'write') return { ok: false, status: 403, error: 'no write access to the notes of "' + node + '"' };
+  } else {
+    const c = checkAccess(org, m.user, project, { activityId: m.activityId, group: 'notes', write: true }); if (!c.ok) return { ok: false, status: c.status, error: c.reason };
+    node = c.node;
+  }
   if (!String(m.text || '').trim()) return { ok: false, status: 400, error: 'a message needs text' };
-  const threads = [...org.chat.threads]; let t = threads.find(x => x.activityId === m.activityId);
-  if (!t) { t = { id: 'T' + (threads.length + 1), activityId: m.activityId, node: c.node, messages: [] }; threads.push(t); }
+  const threads = [...org.chat.threads], same = (x) => (scope === 'activity' ? x.activityId === m.activityId : (x.scope || 'activity') === scope && x.node === node); let t = threads.find(same);
+  if (!t) { t = { id: 'T' + (threads.length + 1), scope, activityId: scope === 'activity' ? m.activityId : null, node, messages: [] }; threads.push(t); }
   const msg = { user: m.user, text: String(m.text), at: new Date(now).toISOString() };
   return { ok: true, org: { ...org, chat: { ...org.chat, threads: threads.map(x => (x === t ? { ...t, messages: [...t.messages, msg] } : x)) } } };
+}
+/** the one editable field of a user the window keeps: the remote folder their notices and files go to (admin only, audited) */
+export function setUserField(org, userId, patch, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin edits a user');
+  const u = userOf(org, userId); if (!u) return { ok: false, status: 404, error: 'no such user' };
+  const folder = String(patch.folder == null ? u.folder || '' : patch.folder).trim();
+  return { ok: true, org: withAudit(org, { users: org.users.map(x => (x.id === u.id ? { ...x, folder } : x)) }, rowOf(org, by, 'user-field', u.id, 'folder: ' + (folder || '(none)'), now)) };
 }
 /** a user sees the threads of the nodes where they can read the notes */
 export const visibleThreads = (org, userId) => (org.chat.enabled ? org.chat.threads.filter(t => levelOf(org, userId, t.node, 'notes') !== 'none') : []);
 
 // ---------------------------------------------------------------- security card
-export function securityCard(org) {
+export function securityCard(org, o = {}) {
   const dom = org.security.allowedDomains || [], admins = org.users.filter(u => u.role === 'admin').length;
   const outside = dom.length ? org.users.filter(u => u.email && !dom.includes(u.email.split('@')[1].toLowerCase())) : [];
   const noMail = org.users.filter(u => !u.email);
@@ -198,6 +218,7 @@ export function securityCard(org) {
     item('domains', outside.length === 0, dom.length ? (outside.length ? outside.length + ' user(s) outside ' + dom.join(', ') + ': ' + outside.map(u => u.name).join(', ') : 'every user is on ' + dom.join(', ')) : 'no domain restriction set'),
     item('contact', noMail.length === 0, noMail.length ? noMail.length + ' user(s) without an e-mail address cannot be notified: ' + noMail.map(u => u.name).join(', ') : 'every user can be notified'),
     item('invites', !org.invites.some(i => i.status === 'pending'), org.invites.filter(i => i.status === 'pending').length + ' invitation(s) pending'),
+    item('exports', true, o.exportEncrypted ? 'Export passphrase: set (exports can be written encrypted with AES-GCM; the passphrase lives in memory for this session only)' : 'Export passphrase: not set (optional; set one to write encrypted exports)'),
     item('chat', true, org.chat.enabled ? 'Chat is on: threads follow the access rights of their node' : 'Chat is off (the default)'),
   ];
 }
