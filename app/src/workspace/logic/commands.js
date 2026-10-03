@@ -292,6 +292,22 @@ export function searchCommands(cmds, query, platform = 'win') {
   return out.sort((a, b) => b.score - a.score || a.cmd.label.length - b.cmd.label.length || a.cmd.label.localeCompare(b.cmd.label));
 }
 
+// Prefixes: '>' commands only, ':' windows (feature screens) only, '@' activities of the open project. No prefix -> searchCommands, unchanged.
+const PREFIX_KIND = { '>': 'cmd', ':': 'feature' };
+export const paletteMode = (query) => { const s = String(query || '').trimStart(), c = s[0]; return PREFIX_KIND[c] || c === '@' ? { prefix: c, q: s.slice(1).trim() } : { prefix: '', q: String(query || '') }; };
+export function searchPalette(cmds, query, platform = 'win', project = null, limit = 60) {
+  const m = paletteMode(query);
+  if (!m.prefix) return searchCommands(cmds, query, platform).slice(0, limit).map(r => ({ cmd: r.cmd }));
+  if (m.prefix === '@') {
+    const q = m.q.toLowerCase(), acts = (project && project.activities) || [];
+    const hit = (a) => !q || (a.id + ' ' + a.name + ' ' + (a.wbs || '')).toLowerCase().includes(q);
+    const rank = (a) => (String(a.id).toLowerCase() === q ? 0 : String(a.id).toLowerCase().startsWith(q) ? 1 : 2);
+    return acts.filter(hit).sort((a, b) => rank(a) - rank(b)).slice(0, limit).map(a => ({ cmd: mk({ id: 'act:' + a.id, kind: 'activity', label: a.id + '  ' + a.name, group: 'rows', groupLabel: tr('ws.pal.p_activity') + (a.wbs ? ' › ' + a.wbs : ''), run: (app) => { O.setSel(app, [a.id]); goTab(app, 'gantt'); } }) }));
+  }
+  const pool = cmds.filter(c => c.kind === PREFIX_KIND[m.prefix]);
+  return (m.q ? searchCommands(pool, m.q, platform) : pool.map(cmd => ({ cmd }))).slice(0, limit).map(r => ({ cmd: r.cmd }));
+}
+
 // ---------- coverage (SP-04-11): how many commands have a handler, how many are "not available" with a reason ----------
 export function coverage(cmds) {
   const real = cmds.filter(c => c.kind === 'cmd');
