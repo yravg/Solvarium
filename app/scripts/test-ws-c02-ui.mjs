@@ -15,6 +15,11 @@ const want = (id) => !ONLY.length || ONLY.includes(id);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
+// S -> SW switch -> Y 16 h (Yes) / N 40 h (No) -> J 8 h (join)
+const swFile = (state) => build({
+  acts: [act('S', 0), act('SW', 0, { DPH: 'Switch', f_SwitchState: state, Name: 'Method switch' }), act('Y', 16, { Name: 'Option yes' }), act('N', 40, { Name: 'Option no' }), act('J', 8, { Name: 'Join' })],
+  links: [link('S', 'SW'), { ...link('SW', 'Y'), f_LinkCondition: 'Yes' }, { ...link('SW', 'N'), f_LinkCondition: 'No' }, link('Y', 'J'), link('N', 'J')],
+});
 const browser = await chromium.launch();
 const errors = [];
 let ctx = null, pg = null;
@@ -345,6 +350,60 @@ if (want('F21')) {
   await pg.waitForFunction(() => (window.__wsApp.project.ext.F21.structures || []).some(s => s.type === 'OBS'));
   await saveVersionAndReload('F21');
   ok(await ev(() => window.__wsApp.project.activities.find(a => a.id === 'A').wbs) === 'Site works' && await ev(() => (window.__wsApp.project.ext.F21.structures || []).some(s => s.code === 'struct_obs1')), 'Save version + reload keeps the renamed phase and the OBS');
+}
+
+// ================================================================ F61 Switch & Trigger
+if (want('F61')) {
+  await fresh();
+  console.log('F61 Switch & Trigger · Riverside');
+  await open('F61');
+  ok(/no switch or trigger yet/.test(await text('[data-testid="f61"]')), 'empty state explains switches and triggers');
+  const ms0 = await ev(() => window.__wsApp.baseline.makespan);
+  await pg.click('[data-testid="f61-example"]');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.some(a => a.id === 'SW1'));
+  ok(/31 scheduled · 1 cancelled/.test(await text('[data-testid="f61-counts"]')), 'the piling switch: 32 activities, A7X (No branch) cancelled');
+  ok(/Cancelled/.test(await text('[data-testid="f61-row-A7X"]')) && await ev(() => window.__wsApp.baseline.makespan) === ms0, 'A7X listed Cancelled; state Yes keeps the demo finish');
+  const pvo = await text('[data-testid="f61-pv-other"]');
+  ok(/state no/i.test(pvo) && /cancelled: A7\b/.test(pvo), 'flip preview: state No would cancel A7 (' + pvo + ')');
+  await shot('F61-day');
+  await pg.click('[data-testid="f61-flip"]');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A7').cancelled === true);
+  const ms1 = await ev(() => window.__wsApp.baseline.makespan);
+  ok(ms1 > ms0 && /Cancelled/.test(await text('[data-testid="f61-row-A7"]')), 'Flip to No: A7 cancelled, screw piling (12 wd) moves the finish (' + ms0 + ' -> ' + ms1 + ')');
+  await ev(() => window.__wsApp.undo());
+  await pg.waitForFunction(() => !window.__wsApp.project.activities.find(a => a.id === 'A7').cancelled);
+  ok(await ev(() => window.__wsApp.baseline.makespan) === ms0, 'Undo: back to Yes, the original finish');
+  await pg.fill('[data-testid="f61-formula"]', 'Dur[A7] + Dur[A8] > 20');
+  ok(/now false → state No/.test(await text('[data-testid="f61-eval"]')), 'live evaluation: 9 + 8 > 20 is false');
+  await pg.click('[data-testid="f61-formula-apply"]');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'SW1').sw.mode === 'formula');
+  ok(await ev(() => window.__wsApp.project.activities.find(a => a.id === 'SW1').sw.state) === 'No' && await ev(() => window.__wsApp.project.activities.find(a => a.id === 'A7').cancelled), 'formula mode sets the state (No) and cancels A7');
+  await pg.selectOption('[data-testid="f61-cond-A7"]', 'Always');
+  ok(await pg.waitForFunction(() => /0 cancelled/.test(document.querySelector('[data-testid="f61-counts"]').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'the A7 link set to Always: A7 runs whatever the state, nothing cancelled');
+  await pg.selectOption('[data-testid="f61-conv-act"]', 'A11');
+  await pg.click('[data-testid="f61-make-trigger"]');
+  await pg.waitForSelector('[data-testid="f61-trigger"]');
+  await pg.fill('[data-testid="f61-prob"]', '30'); await pg.press('[data-testid="f61-prob"]', 'Enter');
+  await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A11').trig.prob === 30);
+  await pg.click('[data-testid="f61-mc-run"]');
+  const mcr = await text('[data-testid="f61-mc-result"]');
+  const fired = +((/A11 fired in (\d+) of 1000/.exec(mcr) || [])[1] || -1);
+  ok(fired > 250 && fired < 350 && /Picked: iteration \d+ of 1000 · A11 not fired · 70 %/.test(mcr), 'Monte Carlo over the trigger: fired ' + fired + ' of 1000; most likely schedule picked (A11 not fired, 70 %)');
+  await pg.click('[data-testid="f61-ml-on"]');
+  await pg.waitForFunction(() => ((window.__wsApp.project.ext || {}).F61 || {}).mostLikely && window.__wsApp.project.ext.F61.mostLikely.on);
+  ok(true, 'Select most likely schedule stored with the project');
+  await shot('F61-trigger');
+
+  console.log('F61 Switch & Trigger · Spider project');
+  await importSpider('c02-switch.json', swFile('Yes'));
+  await pg.waitForSelector('[data-testid="f61-switch"]');
+  ok(/Cancelled/.test(await text('[data-testid="f61-row-N"]')) && /03\/01\/2024 17:00/.test(await text('[data-testid="f61-row-J"]')), 'imported switch (Yes): N cancelled, J Wed 03/01/2024 17:00 on the minute CPM');
+  await pg.click('[data-testid="f61-state"] [data-k="No"]');
+  await pg.waitForFunction(() => window.__wsApp.project.spiderSource.activities.find(r => r.Code === 'SW').f_SwitchState === 'No');
+  ok(await pg.waitForFunction(() => /08\/01\/2024 17:00/.test(document.querySelector('[data-testid="f61-row-J"]').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'state No: J follows N, Mon 08/01/2024 17:00');
+  ok(await ev(() => !window.__wsApp.spiderStaleInfo()), 'the Spider view stays live');
+  await saveVersionAndReload('F61');
+  ok(/Cancelled/.test(await text('[data-testid="f61-row-Y"]')) && /08\/01\/2024 17:00/.test(await text('[data-testid="f61-row-J"]')), 'Save version + reload keeps state No (Y cancelled, J Mon 8 Jan)');
 }
 
 console.log(errors.length ? '  ✗ page errors: ' + errors.slice(0, 5).join(' | ') : '  ✓ no page errors');

@@ -62,7 +62,7 @@ export function Field({ label, children, style }) {
 // dense table on a CSS grid; cols = [{ k, label, w ('80px' | '1fr'), align, mono, render(row) }]
 export function Table({ cols, rows, rowKey = (r) => r.id, selected, onSelect, onOpen, onMenu, testid, empty, maxHeight, rowStyle, rowTestid, gap = 8 }) {
   const tpl = cols.map(c => c.w || '1fr').join(' ');
-  const cell = (c) => ({ textAlign: c.align || 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(c.mono ? mono : {}), fontSize: c.mono ? 11.5 : 12 });
+  const cell = (c) => ({ textAlign: c.align || 'left', whiteSpace: c.wrap ? 'normal' : 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(c.mono ? mono : {}), fontSize: c.mono ? 11.5 : 12, ...(c.wrap ? { padding: '3px 0' } : {}) });
   return (
     <div data-testid={testid} style={{ minWidth: 0, overflow: 'auto', maxHeight }}>
       <div style={{ display: 'grid', gridTemplateColumns: tpl, columnGap: gap, padding: '0 10px', height: 24, alignItems: 'center', borderBottom: '1px solid var(--line)', position: 'sticky', top: 0, background: 'var(--panel)', zIndex: 1 }}>
