@@ -216,8 +216,8 @@ export default function F68Window({ api }) {
       <div className="c6-ok" style={{ marginTop: 8 }} data-testid="f68-actual-ac">{t('ws.bal.ac_line', { to: lastActual || '–', cost: cur + money(actualTotal) })} <Chip kind="good">AC +{cur}{money(actualTotal)}</Chip></div>
       <Err text={msg} testid="f68-msg" />
       <div className="c6-row" style={{ marginTop: 8 }}>
-        <Sel value={naMat} options={mats.materials.map(x => ({ v: x.id, label: x.code }))} onChange={v => setNa(a => ({ ...a, mat: v }))} width={90} testid="f68-na-mat" />
-        <input type="month" className="c6-in" style={{ width: 130, border: '1px solid var(--line-2)' }} value={na.period} onChange={e => setNa(a => ({ ...a, period: e.target.value }))} data-testid="f68-na-period" />
+        <Sel value={naMat} options={mats.materials.map(x => ({ v: x.id, label: x.code }))} onChange={v => setNa(a => ({ ...a, mat: v }))} width={90} testid="f68-na-mat" title={t('ws.tipfix.material')} />
+        <input type="month" className="c6-in" style={{ width: 130, border: '1px solid var(--line-2)' }} value={na.period} onChange={e => setNa(a => ({ ...a, period: e.target.value }))} data-testid="f68-na-period" title={t('ws.tipfix.period')} />
         <input className="c6-in n" style={{ width: 80, border: '1px solid var(--line-2)' }} value={na.qty} onChange={e => setNa(a => ({ ...a, qty: e.target.value }))} placeholder={t('ws.bal.act_qty')} data-testid="f68-na-qty" />
         <input className="c6-in n" style={{ width: 90, border: '1px solid var(--line-2)' }} value={na.unitCost} onChange={e => setNa(a => ({ ...a, unitCost: e.target.value }))} placeholder={t('ws.bal.unit_cost')} data-testid="f68-na-unit" />
         <Btn onClick={() => { const r = edit(m => M.addActual(m, { mat: naMat, period: na.period, qty: na.qty, unitCost: na.unitCost === '' ? null : na.unitCost }), t('ws.bal.add_actual')); if (!r) setNa({ mat: naMat, period: '', qty: '', unitCost: '' }); }} disabled={!naMat} testid="f68-na-add">+ {t('ws.bal.row')}</Btn>
