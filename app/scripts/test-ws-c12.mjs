@@ -8,6 +8,7 @@ import * as FG from '../src/workspace/logic/fragnets.js';
 import * as NB from '../src/workspace/logic/normBooks.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import * as WS from '../src/workspace/logic/wsSettings.js';
+import * as LC from '../src/workspace/logic/locale.js';
 import { paletteOf, lineColorsOf, PALETTE_DEFAULT } from '../src/workspace/logic/ganttPanes.js';
 import { fmtFloatValue } from '../src/analysis/gantt/spiderCols.js';
 import { normalizeSettings } from '../src/analysis/gantt/settings.js';
@@ -274,6 +275,64 @@ await t('F40 storages: working / baseline / portfolio over the Projects store ro
   eq(WS.storages(null).map(x => x.count), [0, 0, 0], 'no rows, no storages');
 });
 
+// ---------------------------------------------------------------- F50 language, locale, date order
+await t('F50 date order: DMY / MDY / YMD, per project, display only', async () => {
+  const { fmtDay, fmtDayOrder } = await import('../src/i18n/format.js');
+  eq([fmtDayOrder(LC.SAMPLE_DAY, 'DMY'), fmtDayOrder(LC.SAMPLE_DAY, 'MDY'), fmtDayOrder(LC.SAMPLE_DAY, 'YMD')], ['31/05/2010', '05/31/2010', '2010-05-31'], 'the three orders of 31 May 2010');
+  eq(fmtDayOrder(LC.SAMPLE_DAY, 'XYZ'), null, 'an unknown order gives null');
+  const d = Date.UTC(2024, 6, 15);
+  eq([fmtDay(d, 'en'), fmtDay(d, 'en', 'MDY'), fmtDay(d, 'en', 'bad')], ['15-Jul-24', '07/15/2024', '15-Jul-24'], 'fmtDay: no order keeps the P6 look, MDY goes numeric, a bad order is ignored');
+  eq([LC.orderPreview('DMY'), LC.orderPreview('MDY')], ['31/05/2010', '05/31/2010'], 'live previews of the brief: 31/05/2010 vs 05/31/2010');
+  const p = { ext: { F50: { dateOrder: 'YMD', other: 1 } } };
+  eq([LC.orderOf(p), LC.orderOf({}), LC.orderOf({ ext: { F50: { dateOrder: 'QQQ' } } })], ['YMD', null, null], 'orderOf reads the project, a bad value is none');
+  eq([LC.orderPatch({ dateOrder: 'DMY', other: 1 }, 'MDY'), LC.orderPatch({ dateOrder: 'DMY' }, null), LC.orderPatch({ dateOrder: 'DMY', other: 1 }, null), LC.orderPatch(null, 'DMY')], [{ dateOrder: 'MDY', other: 1 }, null, { other: 1 }, { dateOrder: 'DMY' }], 'orderPatch sets, clears and drops an empty ext key');
+});
+
+await t('F50 formats: PT-BR money and date, English side by side', () => {
+  eq([LC.brMoney(1234.56), LC.brDate(Date.UTC(2024, 6, 15))], ['R$ 1.234,56', '15/07/2024'], 'the brief: R$ 1.234,56 and 15/07/2024');
+  eq([LC.enMoney(55000), LC.brMoney(55000), LC.enDate(Date.UTC(2024, 6, 15))], ['£55,000', 'R$ 55.000,00', '15-Jul-24'], 'Riverside: £55,000 vs R$ 55.000,00, 15-Jul-24 vs 15/07/2024');
+  eq(LC.enMoney(1234.56), '£1,234.56', 'a fractional amount keeps its pence');
+  const rows = LC.sideBySide([{ id: 'A1', name: 'x', ms: Date.UTC(2024, 6, 15) }], 'MDY');
+  eq(rows, [{ id: 'A1', name: 'x', en: '15-Jul-24', br: '15/07/2024', own: '07/15/2024' }], 'side-by-side row with the project order');
+});
+
+await t('F50 hot keys: canonical combos, validation, runtime switch', async () => {
+  eq([LC.normCombo('shift + alt + e'), LC.normCombo('Ctrl+Alt+7'), LC.normCombo('alt+f12')], ['Alt+Shift+E', 'Ctrl+Alt+7', 'Alt+F12'], 'normCombo orders the modifiers and upper-cases the key');
+  eq([LC.normCombo('E'), LC.normCombo('Shift+E'), LC.normCombo('Alt+F13'), LC.normCombo('Alt+Foo+E'), LC.normCombo('')], [null, null, null, null, null], 'a bare key, Shift only, F13, an unknown modifier and nothing are refused');
+  eq(LC.comboOfEvent({ code: 'KeyE', altKey: true, shiftKey: true, key: 'É' }), 'Alt+Shift+E', 'the physical key is read, so Alt on any layout still gives E');
+  eq([LC.comboOfEvent({ code: 'AltLeft', key: 'Alt', altKey: true }), LC.comboOfEvent({ code: 'F5', key: 'F5', ctrlKey: true })], [null, 'Ctrl+F5'], 'a bare modifier is nothing; Ctrl+F5');
+  const v = LC.validateHotkeys({ en: 'alt+shift+e', pt: 'Alt+Shift+E', id: 'Ctrl+Z', ru: 'x', zz: 'Alt+Shift+Q', fr: '' });
+  eq(v.errors, { pt: 'dup', en: 'dup', id: 'reserved', ru: 'bad', zz: 'unknown' }, 'duplicate, reserved, bad and unknown are each named; blank is not an error');
+  eq(v.map, {}, 'refused keys are not active');
+  eq(LC.validateHotkeys(LC.SPIDER_ANALOGUE).errors, {}, 'the Spider analogue is valid');
+  eq(LC.localeForEvent({ pt: 'Alt+Shift+P' }, { code: 'KeyP', altKey: true, shiftKey: true, key: 'P' }), 'pt', 'an event finds its language');
+  eq(LC.localeForEvent({ pt: 'Alt+Shift+P' }, { code: 'KeyP', key: 'p' }), null, 'a plain P finds none');
+  const I = await import('../src/i18n/index.js'); const keep = globalThis.localStorage;
+  const store = { 'airl.ws.F50.hotkeys': JSON.stringify({ pt: 'Alt+Shift+P' }) };
+  globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, x) => { store[k] = String(x); } };
+  const win = { listeners: [], addEventListener(n, f) { this.listeners.push(f); } };
+  eq([LC.installHotkeys(win), LC.installHotkeys(win)], [true, false], 'one listener only');
+  const fire = (e) => { let pd = false; win.listeners[0]({ ...e, preventDefault: () => { pd = true; } }); return pd; };
+  eq([fire({ code: 'KeyP', key: 'p' }), I.getLocale()], [false, 'en'], 'no modifier: nothing happens');
+  eq([fire({ code: 'KeyP', altKey: true, shiftKey: true, repeat: true }), I.getLocale()], [false, 'en'], 'a held key does not repeat the switch');
+  eq([fire({ code: 'KeyP', altKey: true, shiftKey: true }), I.getLocale()], [true, 'pt'], 'Alt+Shift+P switches to Portuguese at runtime');
+  I.setLocale('en'); globalThis.localStorage = keep;
+  eq(I.getLocale(), 'en', 'back to English');
+});
+
+await t('F50 coverage and parity; exports never see the language or the date order', async () => {
+  const I = await import('../src/i18n/index.js');
+  const rows = LC.coverageRows();
+  eq([rows.length, rows.find(r => r.code === 'en').pct >= 99.9, rows.find(r => r.code === 'en').reviewed, rows.find(r => r.code === 'ja').reviewed], [12, true, true, false], 'twelve languages; English complete and reviewed; ja a machine draft');
+  eq(LC.parityStatus({ en: { a: 'x', b: 'y' }, id: { a: 'x' } }), { ok: false, missing: { id: ['b'] }, keys: 2 }, 'a reviewed language missing a key is named');
+  ok(LC.parityStatus().ok, 'English and Indonesian hold the same keys: ' + LC.parityStatus().keys);
+  const P = E.buildConstruction(), c = E.solveCPM(P), base = E.scheduleCSV(P, c), xer = E.toXER(P, c);
+  const P2 = JSON.parse(JSON.stringify(P)); P2.ext = { ...(P2.ext || {}), F50: { dateOrder: 'MDY' } };
+  I.setLocale('pt');
+  eq([E.scheduleCSV(P2, E.solveCPM(P2)), E.toXER(P2, E.solveCPM(P2))], [base, xer], 'CSV and XER are identical with a date order set and the language switched');
+  I.setLocale('en');
+});
+
 // ---------------------------------------------------------------- strings: every literal key a c12 window uses, and every tip id, has en + id text
 await t('c12 strings: every key used by a window and every tooltip id exists in en and id', async () => {
   const { TABLES } = await import('../src/i18n/index.js'), fs = await import('node:fs'), dir = new URL('../src/workspace/windows/', import.meta.url);
@@ -295,6 +354,7 @@ await t('c12 strings: every key used by a window and every tooltip id exists in 
     ...WS.COLOR_KEYS.flatMap(k => ['f40_col_' + lc(k), 'tip_f40_col_' + lc(k)]), ...WS.EVA_LEGEND.map(e => 'tip_f40_eva_' + e.key), ...WS.FONTS.map(f => 'f40_font_' + f),
     ...['options', 'colours', 'density', 'storages'].flatMap(x => ['f40_tab_' + x, 'tip_f40_tab_' + x]), ...['default', 'user', 'project'].map(x => 'f40_src_' + x), ...['auto', '20', '24'].map(x => 'f40_dens_' + x),
     ...['working', 'baseline', 'portfolio'].flatMap(x => ['f40_stor_' + x, 'f40_stor_' + x + '_hint', 'tip_f40_stor_' + x]),
+    ...['unknown', 'bad', 'reserved', 'dup'].map(x => 'f50_err_' + x), ...['dmy', 'mdy', 'ymd'].map(x => 'f50_ord_' + x),
   ];
   for (const k of dyn) for (const l of ['en', 'id']) if (!TABLES[l]['ws.c12.' + k]) miss.push(l + ' ws.c12.' + k);
   eq(miss, [], 'no missing string');

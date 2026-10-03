@@ -8,6 +8,7 @@ import { installColResize } from './util/colResize.js';
 
 registerFonts();
 installColResize();
+try { if (Object.keys(localStorage).some(k => /^airl\.ws\.(F40|F50|F56)\./.test(k))) import('./workspace/logic/appearanceBoot.js').catch(() => {}); } catch { /* no storage */ }
 
 // T-15-01: /welcome (or ?landing) is the public landing page; everything else is the app.
 const landing = /\/welcome\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('landing');
