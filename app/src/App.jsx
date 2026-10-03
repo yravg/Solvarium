@@ -67,12 +67,17 @@ import { settingsActions } from './state/settings.js';
 import { dashboardActions } from './state/dashboard.js';
 import { spiderActions } from './state/spider.js';
 import { workspaceActions } from './state/workspace.js';
+import { historyActions } from './state/history.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
 import WindowHost from './workspace/WindowHost.jsx';
 import { StatusBar } from './workspace/ShellChrome.jsx';
+import { ganttEditActions } from './state/ganttEdit.js';
+import { ganttMotionActions } from './state/ganttMotion.js';
+import { signalsActions } from './state/signalsView.js';
+import { whyActions } from './state/whyView.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)

@@ -871,6 +871,17 @@ Owner decision unchanged (SchedMate follows P6 / Spider; AIRL, `engine.js`, the 
 7. **Release.** Root `airl-engine-singlefile.html` regenerated, size in CHANGELOG.md and `docs/RELEASE.md`.
 
 
+## Workspace programme: 87 screens (F01-F75 + U01-U12), state 3 Oct 2026
+
+Source of the screens: canvas "SchedMate Spider Feature Screens" (https://claude.ai/artifact/WH6FRrvEVi512rGZbHLDRW). Contract and file layout: `docs/WORKSPACE.md` (descriptor per screen in `app/src/workspace/features/<ID>.js`, lazy window `workspace/windows/<ID>Window.jsx`, pure logic in `workspace/logic/`, `makeApi(app)`, strings lazy in `i18n/ws/lazy.js`; shell strings eager in `i18n/ws/index.js`).
+
+Merged on branch `claude/determined-lamport-360cmn` (PR 4, draft, head 6584bfa when written): W1 host (windows, View menu, status bar), infra, clusters c01 (activity and data editing), c02 (Spider import / calendars), c03 (Gantt panes, signals, why-trace, diagrams, LOB), c04, c05 (resources, periods, crews, overtime), c06 (cost, finance, funding, payments), c07 (export, commands, Spider carry), c09 (risk: F66 F43 F60 F63).
+In flight, not merged: w2 (left rail / navigator, right inspector, bottom dock, header: U01 U03 U04 U05 U10), w3 (quick access, command palette, drag and drop, presets, U12 discoverability), c08 (versions, progress, control), c10 (tests, docs, help, reports, build), c11 (automation, platform, portfolio), c12 (settings and appearance: F40 F48 F50 F56).
+Owner requirements added late: (a) every control and window gets a hover tooltip (what it is + shortcut) and a right-click context menu with relevant actions, from one shared kit (`api.tip` / `api.contextMenu`, owner w3) plus an audit test; (b) a composed left / top / right / bottom panel layout only where it helps UX, built in the working app.
+Single-file budget: 1.85 MB (1,847,160 B at 6584bfa; ceiling 2 MiB). Lazy windows cannot load in the single file, strategy still open. Open items: Gantt row double-click to F01, c04 UI test (overload warnings after Calculate CPM), layers.js resourceDependencies weekend case, c09 limits (no volume / productivity sampling, RC mode, MC arrays not persisted), regenerate `airl-engine-singlefile.html` at release.
+Preview: static Netlify site behind a login (`deploy/netlify`, README there); VPS deploy is the owner's step (`docs/ops/DEPLOY.md`). Credentials never go in the repo.
+Verification at 6584bfa: test:workspace 4156, ws-c01..c07 and c09 green, engine, agent, shell, projects, spider-app, locale-parity green, build and single-file size green.
+
 ## Verification status (all green at handoff)
 
 v1.1.0 (2026-09-24): all 9 `npm run test:*` suites, `npm run build`, and both

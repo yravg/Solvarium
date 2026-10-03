@@ -12,7 +12,7 @@ import * as RP from '../logic/runReport.js';
 import * as PB from '../logic/problems.js';
 import * as H from '../logic/histogram.js';
 import * as I from '../logic/inspector.js';
-import { evaModel } from '../logic/eva.js';
+import { evaCompute } from '../logic/eva.js';
 import { runCommand, COMMANDS } from '../logic/console.js';
 
 function Report({ app, runs }) {
@@ -96,15 +96,16 @@ function Resources({ app }) {
 function Eva({ app }) {
   const dd = app.displayData();
   if (!dd) return <div className="ws-bp-empty">{tr('ws.bp.no_plan')}</div>;
-  const m = evaModel(app.project, app.baseline.S, app.baseline.F), cur = (app.project.currency || '');
-  if (!m.available) return <div className="ws-bp-empty" data-testid="bp-eva">{tr('ws.bp.eva_none')}</div>;
-  const money = (x) => cur + Math.round(x).toLocaleString('en-GB');
+  const r = evaCompute({ project: app.project, startDate: app.state.startDate }), cur = app.project.currency || '';
+  if (!r.ok) return <div className="ws-bp-empty" data-testid="bp-eva">{tr('ws.bp.eva_none')}</div>;
+  const m = r.project, has = m.bcwp > 0, money = (x) => cur + Math.round(x).toLocaleString('en-GB'), pc = (x) => (x == null ? '' : ' (' + Math.round(x * 1000) / 10 + '%)');
+  const tiles = [['bac', money(m.bac)], ['pv', money(m.bcws) + pc(m.psp)], ['ev', has ? money(m.bcwp) + pc(m.psc) : tr('ws.bp.none')], ['spi', has && m.spi != null ? m.spi.toFixed(2) : tr('ws.bp.none')], ['cpi', m.noActual || m.cpi == null ? tr('ws.bp.none') : m.cpi.toFixed(2)]];
   return (
     <div className="ws-bp-eva" data-testid="bp-eva">
       <div className="tiles">
-        {[['bac', money(m.bac)], ['pv', money(m.pv) + ' (' + m.pctPlanned + '%)'], ['ev', m.hasProgress ? money(m.ev) + ' (' + m.pctEarned + '%)' : tr('ws.bp.none')], ['spi', m.spi == null ? tr('ws.bp.none') : m.spi.toFixed(2)]].map(([k, v]) => <div key={k} className={'tile' + (k === 'spi' && m.spi != null ? (m.spi >= 1 ? ' good' : ' bad') : '')} data-testid={'bp-eva-' + k}><span className="k">{tr('ws.bp.eva_' + k)}</span><span className="v">{v}</span></div>)}
+        {tiles.map(([k, v]) => <div key={k} className={'tile' + ((k === 'spi' || k === 'cpi') && v !== tr('ws.bp.none') ? (parseFloat(v) >= 1 ? ' good' : ' bad') : '')} data-testid={'bp-eva-' + k}><span className="k">{tr('ws.bp.eva_' + k)}</span><span className="v">{v}</span></div>)}
       </div>
-      <div className="ws-bp-stamp">{m.hasProgress ? tr('ws.bp.eva_basis', { n: m.withProgress }) : tr('ws.bp.eva_noprogress')}</div>
+      <div className="ws-bp-stamp">{has ? tr('ws.bp.eva_basis') : tr('ws.bp.eva_noprogress')}{app.wsFeature('F46') ? <button type="button" className="btn sm ghost" data-testid="bp-eva-full" onClick={() => app.wsOpen('F46')}>{tr('ws.bp.eva_full')}</button> : null}</div>
     </div>
   );
 }
