@@ -134,7 +134,8 @@ export const dataTabActions = {
     if (!cpm.ok) { this.setState({ draftErrors: [{ msg: cpm.error }] }); return; }
     this.snapUndo('Apply');
     this.toastUndo('Data applied · ' + this._undo.before + ' → ' + this.span(cpm) + ' ' + this.unit());
-    this.project = proj; this.baseline = cpm;
+    const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
+    this.project = this.spiderSyncEdit(proj); this.baseline = cpm; // the Spider source follows the edit (io/spiderEdit.js)
     this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST';
     this.leveled = null; this.levelEvents = null; this._opt = null; this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
     this.stopLoop();
@@ -144,6 +145,7 @@ export const dataTabActions = {
       dragLab: { ...this.state.dragLab, zeroed: null, results: {} }, convRev: this.state.convRev + 1,
     });
     this.parityStale('data edits applied');
+    if (hadSpiderPlan && this.spiderOn()) this.spiderLevelRun({}, { silent: true }); // a Spider plan is levelled again on the edited project
     this.pushUpdate('data', 'Data edits applied', proj.activities.length + ' activities · CPM ' + this.span(cpm) + this.unit());
   },
   // ---------- benchmarks ----------

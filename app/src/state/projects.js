@@ -212,7 +212,7 @@ export const projectActions = {
   projVals() {
     const u = this.state.projUi, a = this.projActive();
     return {
-      rows: this.state.projRows, error: u.error,
+      rows: this.state.projRows, error: u.error, calc: a ? this.spiderVals(this.state) : null, // the calculation profile of the open version (state/spider.js)
       activeId: a ? a.project.id : null, activeProject: a ? a.project : null, activeCutoff: a ? a.cutoff : null,
       navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor, parentFor: u.parentFor || null, chooseParent: this.projParentChoose,
       setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),

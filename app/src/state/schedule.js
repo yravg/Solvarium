@@ -49,6 +49,8 @@ export const scheduleActions = {
       agent: { ...this.state.agent, msgs: [], busy: false, sessionId: null, preset: null },
       dcma: null,
     });
+    this._spDrag = null; this._spStale = null; this._spCpm = null;
+    this.calcRestore(); // the calculation profile and the Spider levelling saved with this version (state/spider.js)
     this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
     if (firstLoad) setTimeout(() => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] }), 600);
   },
@@ -132,7 +134,7 @@ export const scheduleActions = {
     this.stopLoop();
     this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'done', playing: false }, convRev: this.state.convRev + 1, tour: this.state.tour === 3 ? 4 : this.state.tour });
   },
-  reset() { this.initDataset(this.state.datasetKey, false); },
+  reset() { this._calcFresh = true; this.initDataset(this.state.datasetKey, false); },
   // ---------- one-step undo ----------
   // Level, Optimize, Apply and Accept replace this.project/baseline/leveled rather than mutate
   // them, so the snapshot holds references. ponytail: one step only; a history stack when asked.
@@ -265,7 +267,13 @@ export const scheduleActions = {
       return { S, F, makespan: mk, usage, overloads: [], kind: 'placing', partial: placed, res: this.leveled, current: evs[evs.length - 1] || null };
     }
     const r = display === 'airl' && this.leveled ? this.leveled : this.baseline;
-    return { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: r === this.baseline ? 'cpm' : 'airl', partial: null, res: r };
+    const out = { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: r === this.baseline ? 'cpm' : 'airl', partial: null, res: r };
+    // Spider profile: the bars follow the Spider minute CPM (day index of its early dates), the table reads the minute dates themselves
+    if (out.kind === 'cpm' && this.spiderOn()) {
+      const sd = this.spiderDisplay({ kind: 'cpm' }), d = sd && this.spiderCpmDays(sd.a);
+      if (d) return { ...out, S: { ...r.S, ...d.S }, F: { ...r.F, ...d.F }, makespan: d.makespan };
+    }
+    return out;
   },
   // Main Gantt follows the crash step (opt-in, ctx.an.timecost.showCrashed): the active crash state's solved CPM replaces the baseline
   // dates when the display is CPM. `crash` = activeCrash(...) from App.renderVals; any other case returns dd untouched.
@@ -278,6 +286,9 @@ export const scheduleActions = {
     return { ...dd, S: r.S, F: r.F, makespan: (r.makespan || 0) + shift, usage: r.usage || dd.usage, overloads: r.overloads || [], res: r, crashed: true, crashDur, crashStep: crash.state.log.length - 1 };
   },
   critSet(dd) {
+    // Spider profile: critical = total float <= 0 on the Spider CPM; a Spider-levelled plan: resource-critical (RC float 0)
+    if (!dd.crashed && dd.kind === 'cpm' && this.spiderOn()) { const sd = this.spiderDisplay({ kind: 'cpm' }), d = sd && this.spiderCpmDays(sd.a); if (d) return d.critical; }
+    if (dd.kind === 'airl') { const run = this.spiderRunOf(this.leveled); if (run && this.spiderOn()) return new Set(run.resourceCritical); }
     if (dd.kind === 'cpm') return dd.crashed ? dd.res.critical : this.baseline.critical;
     if ((dd.kind === 'airl') && this.state.anim.phase === 'done') {
       if (!this._critCache) this._critCache = this.E.airlCritical(this.project, this.leveled);

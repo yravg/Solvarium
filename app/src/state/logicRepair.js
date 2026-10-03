@@ -31,7 +31,7 @@ export default {
     const proj = applyLogic(this.project, pass.links), cpm = this.E.solveCPM(proj);
     if (!cpm.ok) { this.logicSet({ error: 'Not saved: ' + cpm.error }); return; }
     this.snapUndo('AI logic');
-    this.project = proj; this.baseline = cpm; this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null;
+    this.project = this.spiderSyncEdit(proj); this.baseline = cpm; this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null;
     this.stopLoop();
     this.setState(s => ({ logic: null, display: 'cpm', editRev: s.editRev + 1, convRev: s.convRev + 1, selection: null, draft: null, draftErrors: [] }));
     this.toastUndo('Saved ' + pass.links.length + ' generated links');

@@ -6,6 +6,7 @@ import DcmaDrill from './DcmaDrill.jsx';
 import TranslationCoverage from './TranslationCoverage.jsx';
 import Benchmark from './analysis/quality/Benchmark.jsx';
 import HelpDot from '../help/HelpDot.jsx';
+import { SpiderParityCard } from './SpiderBits.jsx';
 
 const mono = "'IBM Plex Mono',monospace";
 const card = { background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8 };
@@ -206,6 +207,7 @@ export default function ValidationTab({ v, ctx }) {
               </div>
             </div>
             ) : null}
+        {v.spiderParity ? <SpiderParityCard p={v.spiderParity} /> : null}
         {v.vParity ? (
           <div style={card} data-testid="parity-card">
             <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>

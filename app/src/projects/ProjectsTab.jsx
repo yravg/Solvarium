@@ -5,6 +5,7 @@ import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago }
 import ParityBadge from './ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
 import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
+import { ProfileChoice } from '../views/SpiderBits.jsx';
 
 // Project folders (library.mjs): every file under the configured folders, read in
 // place, grouped by the origin of the import file. Without the dev server's
@@ -299,6 +300,13 @@ function VersionProperties({ pv }) {
         <label>Label<input value={label} onChange={(e) => setLabel(e.target.value)} /></label>
         <label>Data date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label>Notes<input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+        {pv.calc && pv.calc.canSwitch ? (
+          <div data-testid="props-calc" style={{ margin: '8px 0 4px' }}>
+            <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 4 }}>{tr('spider.props_profile')}</div>
+            <ProfileChoice s={pv.calc} testid="props-profile" />
+            <div style={{ fontSize: 10.5, color: '#8A8264', marginTop: 4, lineHeight: 1.45 }}>{tr('spider.props_profile_note')}</div>
+          </div>
+        ) : null}
         {pv.error ? <div className="error">{pv.error}</div> : null}
         <div className="actions">
           <button className="dc-btn ghost" onClick={() => pv.setProps(false)}>Cancel</button>
