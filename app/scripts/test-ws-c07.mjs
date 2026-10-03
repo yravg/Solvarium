@@ -768,6 +768,22 @@ await t('F70 document sheet: fields, filter, formula, apply (SP-AB-15)', () => {
 });
 function throwsC(f) { try { f(); return false; } catch { return true; } }
 
+await t('F70 update a reference book version, insert a command into a script (SP-AB-16, SP-AB-10)', async () => {
+  const RB = await import('../src/workspace/logic/refBooks.js');
+  const v3 = { code: 'RIV-NORMS', version: '3', name: 'Norms', rules: [{ wbs: 'Groundworks', field: 'dur', op: 'mul', value: 1.1, label: 'excavator norm' }] };
+  const first = RB.updateBookVersion([], v3);
+  ok(first.ok && first.from === null && first.to === '3' && first.books.length === 1, 'the first version of a code is stored as given');
+  const edited = { ...v3, rules: [{ ...v3.rules[0], value: 1.2 }, { wbs: 'Envelope', field: 'dur', op: 'add', value: 1 }] };
+  const up = RB.updateBookVersion(first.books, edited);
+  eq([up.from, up.to, up.books.length, up.diff.added.length, up.diff.changed.length, up.diff.removed.length], ['3', '4', 1, 1, 1, 0], 'same version number: raised to 4; one rule added, one changed');
+  eq(RB.updateBookVersion(up.books, { ...edited, version: '9' }).to, '9', 'a higher version number is kept');
+  ok(!RB.updateBookVersion(first.books, { ...v3, rules: [] }).ok, 'the plan gate still refuses a book without rules');
+  eq([RB.nextVersion('3'), RB.nextVersion('A'), RB.nextVersion('')], ['4', 'A.1', '2'], 'version labels count up');
+  // a reference command as a script line
+  const sn = CR.scriptSnippet(CR.commands().find(c => c.name === 'PROJCOPYPHASEASPROJ'));
+  ok(/^\/\/ .+\nPROJCOPYPHASEASPROJ \(phasecode, strcode\);\n$/.test(sn.text) && sn.name === 'Reference: PROJCOPYPHASEASPROJ', 'insert into script: description as a comment, the signature as a statement');
+});
+
 await t('F70 reference book: audited, reversible, with a diff (SP-AB-16)', () => {
   const p = riverside(), book = { code: 'RIV-NORMS', version: '3', name: 'Riverside norms', rules: [{ wbs: 'Groundworks', field: 'dur', op: 'mul', value: 1.1, label: 'excavator and piling norm' }] };
   const r = RB.applyBook(p, book);
