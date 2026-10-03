@@ -5,7 +5,6 @@
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto';
 import { applyPatch, publicSetup } from '../app/modelsetup.mjs';
 import { providerFor, providerHealth, callModel, presetById, pickModel } from '../app/src/agent/models.js';
-import { tx } from './db/migrate.mjs';
 import { HttpError } from './auth.mjs';
 
 export const DEFAULT_LIMIT = { requests: 60, windowMin: 60 };
@@ -26,46 +25,44 @@ export function open(key, text) {
 
 export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit = DEFAULT_LIMIT, now = () => Date.now(), fetchImpl = globalThis.fetch }) {
   const key = keyFrom(secret);
-  const load = (acc) => {
-    const row = db.prepare('SELECT cfg_enc FROM ai_setup WHERE account_id = ?').get(acc);
+  const load = async (acc) => {
+    const row = await db.get('SELECT cfg_enc FROM ai_setup WHERE account_id = ?', acc);
     return row && key ? open(key, row.cfg_enc) : { ...EMPTY };
   };
-  const store = (acc, cfg) => {
+  const store = async (acc, cfg) => {
     if (!key) throw new HttpError(503, 'Model keys cannot be stored: the server has no SCHEDMATE_AI_SECRET.');
-    db.prepare('INSERT INTO ai_setup (account_id, cfg_enc, updated_at) VALUES (?, ?, ?) ON CONFLICT (account_id) DO UPDATE SET cfg_enc = excluded.cfg_enc, updated_at = excluded.updated_at')
-      .run(acc, seal(key, cfg), new Date(now()).toISOString());
+    await db.run('INSERT INTO ai_setup (account_id, cfg_enc, updated_at) VALUES (?, ?, ?) ON CONFLICT (account_id) DO UPDATE SET cfg_enc = excluded.cfg_enc, updated_at = excluded.updated_at',
+      acc, seal(key, cfg), new Date(now()).toISOString());
   };
   const patch = (cfg, p) => { try { return applyPatch(cfg, p); } catch (e) { throw new HttpError(400, e.message); } };
   const windowOf = () => { const ms = limit.windowMin * 60000, start = Math.floor(now() / ms) * ms; return { start: new Date(start).toISOString(), resetsAt: new Date(start + ms).toISOString() }; };
 
   const ai = {
-    setup: (acc) => publicSetup(load(acc)),
-    save(acc, p) { const next = patch(load(acc), p); store(acc, next); return publicSetup(next); },
+    setup: async (acc) => publicSetup(await load(acc)),
+    async save(acc, p) { const next = patch(await load(acc), p); await store(acc, next); return publicSetup(next); },
     async test(acc, id, p = {}) {
-      let next = patch(load(acc), { provider: { id, ...p } });
+      let next = patch(await load(acc), { provider: { id, ...p } });
       const h = await providerHealth(providerFor(next, id), fetchImpl);
       const cur = next.providers[id] || {};
       const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
       next = patch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });
-      store(acc, next);
+      await store(acc, next);
       return { ...h, cfg: publicSetup(next) };
     },
-    usage(acc) {
+    async usage(acc) {
       const w = windowOf();
-      const row = db.prepare('SELECT count FROM ai_usage WHERE account_id = ? AND window_start = ?').get(acc, w.start);
+      const row = await db.get('SELECT count FROM ai_usage WHERE account_id = ? AND window_start = ?', acc, w.start);
       return { used: row ? row.count : 0, limit: limit.requests, windowMin: limit.windowMin, resetsAt: w.resetsAt };
     },
-    /** Count the request first (inside one write transaction), then call the provider with the stored key. */
+    /** Count the request first, then call the provider with the stored key. The check and the increment are ONE
+     *  statement (the upsert only bumps a counter that is still under the limit), so parallel requests can never
+     *  pass the limit, on SQLite and on PostgreSQL alike, with no lock to hold. */
     async chat(acc, { id, model, system, messages }) {
       const w = windowOf();
-      const allowed = tx(db, () => {
-        const row = db.prepare('SELECT count FROM ai_usage WHERE account_id = ? AND window_start = ?').get(acc, w.start);
-        if (row && row.count >= limit.requests) return false;
-        db.prepare('INSERT INTO ai_usage (account_id, window_start, count) VALUES (?, ?, 1) ON CONFLICT (account_id, window_start) DO UPDATE SET count = count + 1').run(acc, w.start);
-        return true;
-      });
-      if (!allowed) { const e = new HttpError(429, 'AI limit reached, resets at ' + w.resetsAt.slice(11, 16) + ' UTC.'); e.extra = { resetsAt: w.resetsAt }; throw e; }
-      const p = providerFor(load(acc), String(id || ''));
+      const counted = await db.get('INSERT INTO ai_usage (account_id, window_start, count) VALUES (?, ?, 1) ON CONFLICT (account_id, window_start) DO UPDATE SET count = ai_usage.count + 1 WHERE ai_usage.count < ? RETURNING count',
+        acc, w.start, limit.requests);
+      if (!counted) { const e = new HttpError(429, 'AI limit reached, resets at ' + w.resetsAt.slice(11, 16) + ' UTC.'); e.extra = { resetsAt: w.resetsAt }; throw e; }
+      const p = providerFor(await load(acc), String(id || ''));
       if (p.needsKey && !p.apiKey) throw new HttpError(400, p.name + ' has no API key. An owner adds one on the Model setup screen.');
       try {
         return await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, String(system || ''), Array.isArray(messages) ? messages : [], fetchImpl);
