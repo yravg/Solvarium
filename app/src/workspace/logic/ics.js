@@ -1,0 +1,76 @@
+// Resource working periods as iCalendar (F12, SP-AA-01 / SP-05-64): one calendar per resource, one VEVENT per working interval, no event on a
+// non-working day (a calendar exception). Times are floating local times (the site clock): no conversion, the zone the planner states is written
+// as X-WR-TIMEZONE and in the calendar description. Pure.
+//   Spider source: the resource's own calendar (readSpiderCalendarModel + spiderShiftsFn: weeks, intra-day shifts, exceptions with repeat).
+//   Day grid: the default calendar's working days, one block of `hoursPerDay` from 08:00 (the grid has no intra-day shifts).
+import { readSpiderCalendarModel, spiderShiftsFn } from '../../io/spider.js';
+
+const DAY = 86400000;
+const p2 = (n) => String(n).padStart(2, '0');
+const stamp = (ms) => { const d = new Date(ms); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + '00'; };
+const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+// RFC 5545: lines folded at 75 octets (here: characters, names are short), CRLF between lines
+const fold = (l) => { if (l.length <= 74) return l; const out = [l.slice(0, 74)]; for (let i = 74; i < l.length; i += 73) out.push(' ' + l.slice(i, i + 73)); return out.join('\r\n'); };
+
+/** the resources of a project and the calendar each works to: [{ id, name, cal }] */
+export function icsResources(project) {
+  const src = project.spiderSource;
+  const rows = src && Array.isArray(src.resources) ? new Map(src.resources.map(r => [String(r.Code), r])) : null;
+  return (project.resources || []).map(r => ({ id: r.id, name: r.name || r.id, cal: rows && rows.get(r.id) && rows.get(r.id).Calen ? String(rows.get(r.id).Calen) : null }));
+}
+
+/**
+ * Working intervals of one resource between two ISO dates (inclusive): [{ start: ms, end: ms, day: iso }].
+ * ctx = { project, startISO } ; opts = { from, to }
+ */
+export function resourceIntervals(ctx, resId, { from, to } = {}) {
+  const { project } = ctx;
+  const f = Date.parse((from || ctx.startISO) + 'T00:00:00Z'), t = Date.parse((to || from || ctx.startISO) + 'T00:00:00Z');
+  const out = [];
+  const src = project.spiderSource;
+  if (src && Array.isArray(src.calendars) && src.calendars.length) {
+    const model = readSpiderCalendarModel(src), res = icsResources(project).find(r => r.id === resId);
+    const main = (src.calendars.find(c => String(c.Main) === 'Main') || src.calendars[0]).Code;
+    const code = res && res.cal && model.calendars[res.cal] ? res.cal : String(main);
+    const shifts = spiderShiftsFn(model, code, f, t + DAY);
+    for (let d = f; d <= t; d += DAY) for (const [s, e] of shifts(d) || []) out.push({ start: d + s * 60000, end: d + e * 60000, day: new Date(d).toISOString().slice(0, 10) });
+    return out;
+  }
+  const cal = project.calendars && project.calendars[project.defaultCal];
+  const day0 = Date.parse(ctx.startISO + 'T00:00:00Z'), hpd = (ctx.hoursPerDay || 8) * 60;
+  for (let d = f; d <= t; d += DAY) {
+    const i = Math.round((d - day0) / DAY);
+    const work = cal && cal.isWork && i >= 0 && i < cal.isWork.length ? !!cal.isWork[i] : cal ? !!cal.week[(new Date(d).getUTCDay() + 6) % 7] : true;
+    if (work) out.push({ start: d + 480 * 60000, end: d + (480 + hpd) * 60000, day: new Date(d).toISOString().slice(0, 10) });
+  }
+  return out;
+}
+
+/** the activities a resource is booked on, per ISO day: Map day -> [{ id, name, n }] (day-grid placement `sched.S` / `sched.F`, F exclusive) */
+export function bookedByDay(ctx, resId, sched) {
+  const m = new Map(), day0 = Date.parse(ctx.startISO + 'T00:00:00Z');
+  if (!sched || !sched.S) return m;
+  for (const a of ctx.project.activities) {
+    const n = (a.req || {})[resId]; if (!(n > 0) || sched.S[a.id] == null) continue;
+    const s = sched.S[a.id], e = Math.max(sched.F[a.id], s + (a.dur > 0 ? 1 : 0));
+    for (let d = s; d < e; d++) { const k = new Date(day0 + d * DAY).toISOString().slice(0, 10); (m.get(k) || m.set(k, []).get(k)).push({ id: a.id, name: a.name, n }); }
+  }
+  return m;
+}
+
+/** one VCALENDAR for one resource -> { text, events, name } */
+export function resourceIcs(ctx, resId, { from, to, tz = '', sched = null } = {}) {
+  const res = icsResources(ctx.project).find(r => r.id === resId); if (!res) throw new Error('unknown resource ' + resId);
+  const ivs = resourceIntervals(ctx, resId, { from, to }), booked = bookedByDay(ctx, resId, sched);
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SchedMate//Resource working periods//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + esc(res.name + ' working periods'),
+    'X-WR-CALDESC:' + esc('Working periods of ' + res.name + (tz ? ', times in ' + tz : ', floating local times (no time zone conversion)') + '. Source: ' + (ctx.project.spiderSource ? 'Spider calendar ' + (res.cal || 'main') : 'project calendar')) ];
+  if (tz) L.push('X-WR-TIMEZONE:' + esc(tz));
+  ivs.forEach((iv, i) => {
+    const b = booked.get(iv.day) || [];
+    const summary = b.length ? b.map(x => x.id + ' ' + x.name).join(' / ') : res.name + ' available';
+    L.push('BEGIN:VEVENT', 'UID:' + esc(resId) + '-' + stamp(iv.start) + '-' + i + '@schedmate', 'DTSTAMP:' + stamp(Date.parse((from || ctx.startISO) + 'T00:00:00Z')) + 'Z', 'DTSTART:' + stamp(iv.start), 'DTEND:' + stamp(iv.end),
+      'SUMMARY:' + esc(summary), 'DESCRIPTION:' + esc(b.length ? b.map(x => x.id + ' ' + x.name + ' (' + x.n + ' ' + res.name + ')').join('\n') : 'Working interval'), 'TRANSP:OPAQUE', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return { text: L.map(fold).join('\r\n') + '\r\n', events: ivs.length, name: res.name };
+}
