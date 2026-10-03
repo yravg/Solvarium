@@ -276,6 +276,65 @@ console.log('F36 Comparison');
   await pg.close();
 }
 
+// ---------------------------------------------------------------- F46 Earned value
+console.log('F46 Earned value');
+{
+  const pg = await page();
+  await open(pg, 'F46');
+  await app(pg, async () => {
+    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
+    await new Promise(r => setTimeout(r, 400));
+  });
+  await pg.waitForSelector('[data-testid="f46-table"]');
+  ok((await text(pg, '[data-testid="f46-base"]')).includes('current plan'), 'one version and no designated baseline: the current plan is the baseline');
+  await pg.click('[data-testid="f46-params-btn"]');
+  ok(await pg.isDisabled('[data-testid="f46-pf"]') && (await text(pg, '[data-testid="f46-pf-why"]')).includes('Needs actual cost'), 'Performance Factor is greyed with the reason when no actual cost exists');
+  ok((await text(pg, '[data-testid="f46-cpi"]')).includes('—'), 'CPI is not available without actual cost');
+  // progress: A2 complete (120 res-hours), A3 50 % (40 res-hours), applied as Update 2 at 22-Jul-24
+  const exp = await app(pg, async () => {
+    const a = window.__wsApp, P = await import('/src/workspace/logic/perfInput.js'), AP = await import('/src/workspace/logic/perfApply.js');
+    const pr = a.project, act = a.projActive(), S = a.state.startDate;
+    const rec = { plan: {}, input: { ...P.emptyInput('2024-07-22'), rows: { A2: { pct: 100, resHours: 120 }, A3: { pct: 50, resHours: 40 } } }, archive: [] };
+    const res = await AP.applyPeriod(a.projApi, a.E, { cid: act.cutoff.id, project: P.withRecord(pr, rec), startDate: S, endIso: '2024-07-22', ids: ['A2', 'A3'] });
+    await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === res.row.id), res.cutoff.id);
+    await new Promise(r => setTimeout(r, 400));
+    // the same maths by hand from the resource table
+    const rate = Object.fromEntries(pr.resources.map(r => [r.id, r.rate])), A = (id) => pr.activities.find(x => x.id === id);
+    const bac = (x) => Object.entries(x.req).reduce((t, [k, n]) => t + n * rate[k], 0) * x.dur, perH = (x) => Object.entries(x.req).reduce((t, [k, n]) => t + n * rate[k], 0) / Object.values(x.req).reduce((t, n) => t + n, 0) / 8;
+    const bcwp = bac(A('A2')) + 0.5 * bac(A('A3')), bcws = bac(A('A2')), acwp = 120 * perH(A('A2')) + 40 * perH(A('A3')), BAC = pr.activities.reduce((t, x) => t + bac(x), 0);
+    return { bcwp, bcws, acwp, BAC, spi: bcwp / bcws, cpi: bcwp / acwp, eac: BAC / (bcwp / acwp), eac1: acwp + BAC - bcwp };
+  });
+  await pg.waitForTimeout(800);
+  const num = async (id) => parseFloat((await text(pg, '[data-testid="' + id + '"]')).replace(/[^0-9.\-]/g, '').replace(/^(?:SPI|CPI)/, ''));
+  const kpi = async (id) => { const m = (await text(pg, '[data-testid="' + id + '"]')).match(/-?[\d,]+\.?\d*/g); return parseFloat(m[m.length - 1].replace(/,/g, '')); };
+  ok(Math.abs((await kpi('f46-spi')) - exp.spi) < 0.0006 && Math.abs((await kpi('f46-cpi')) - exp.cpi) < 0.0006, 'SPI ' + exp.spi.toFixed(3) + ' and CPI ' + exp.cpi.toFixed(3) + ' on screen equal the hand figures');
+  ok(Math.abs((await kpi('f46-bcwp')) - exp.bcwp) < 0.01 && Math.abs((await kpi('f46-bcws')) - exp.bcws) < 0.01 && Math.abs((await kpi('f46-acwp')) - exp.acwp) < 0.01, 'BCWP, BCWS and ACWP equal the hand figures (' + exp.bcwp + ' / ' + exp.bcws + ' / ' + exp.acwp.toFixed(2) + ')');
+  ok(Math.abs((await kpi('f46-eac')) - exp.eac) < 0.01, 'EAC = BAC / CPI = ' + exp.eac.toFixed(2));
+  ok((await pg.locator('[data-testid^="f46-row-"]').count()) > 3 && await pg.isVisible('[data-testid="f46-row-project"]'), 'the table has the project row, the phase rows and the activity rows');
+  await pg.fill('[data-testid="f46-pf"]', '1'); await pg.press('[data-testid="f46-pf"]', 'Enter'); await pg.waitForTimeout(300);
+  ok(Math.abs((await kpi('f46-eac')) - exp.eac1) < 0.01, 'a typed Performance Factor of 1: EAC = ACWP + BAC - BCWP = ' + exp.eac1.toFixed(2));
+  await pg.fill('[data-testid="f46-pf"]', ''); await pg.press('[data-testid="f46-pf"]', 'Enter'); await pg.waitForTimeout(300);
+  await pg.selectOption('[data-testid="f46-param"]', 'hours'); await pg.waitForTimeout(300);
+  ok((await text(pg, '[data-testid="f46-row-project"]')).includes(' h'), 'EVA on hours shows hours');
+  await pg.selectOption('[data-testid="f46-param"]', 'materials'); await pg.waitForTimeout(300);
+  ok((await text(pg, '[data-testid="f46-none"]')).includes('Materials have no planned cost'), 'materials: the screen says why there is nothing to earn against');
+  await pg.selectOption('[data-testid="f46-param"]', 'cost'); await pg.waitForTimeout(300);
+  await pg.click('[data-testid="tab-pane"]');
+  ok(await pg.isVisible('[data-testid="f46-bcws-line"]') && await pg.isVisible('[data-testid="f46-bcwp-line"]') && await pg.isVisible('[data-testid="f46-acwp-line"]') && (await pg.locator('[data-testid="f46-dd-line"]').count()) === 1, 'EVA pane: BCWS, BCWP and ACWP series with the data date line');
+  await shot(pg, 'F46');
+  await pg.click('[data-testid="tab-trend"]');
+  ok((await pg.locator('[data-testid^="f46-trend-"]').count()) === 2 && (await text(pg, '[data-testid="f46-trend-1"]')).includes('Update 2'), 'control trend: one row per version');
+  ok(Math.abs(parseFloat((await text(pg, '[data-testid="f46-trend-1"]')).match(/\b(\d\.\d{3})\b/)[1]) - exp.spi) < 0.0006, 'the trend row of Update 2 carries SPI ' + exp.spi.toFixed(3));
+  await pg.click('[data-testid="tab-rep"]');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f46-export"]')]);
+  const csv = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
+  ok(csv.split('\n')[0].startsWith('Level,Code,Name,ACWP,BCWP,BCWS') && csv.includes('Project,'), 'the report template exports the table as CSV');
+  await pg.click('[data-testid="tab-help"]');
+  ok((await text(pg, '[data-testid="f46-help"]')).includes('Standard, to confirm'), 'formula help marks the non-Spider formulas');
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors');
 if (errors.length) fails++;
 await browser.close();
