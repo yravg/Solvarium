@@ -242,6 +242,16 @@ set the keys below in the environment of the API process; they never go in the r
 | `PADDLE_ENV` | optional | `sandbox` (default) or `production`; picks `sandbox-api.paddle.com` or `api.paddle.com` |
 | `BILLING_SANDBOX_SECRET` | optional | Signing secret of the sandbox webhook endpoint; unset = that endpoint answers 404 |
 
+### Mail (sign-in links)
+
+The sign-in link is mailed through an HTTP mail API chosen by the environment of the API process. Unset, nothing is sent (the log shows recipient and subject only, never the link), so set it before inviting anyone.
+
+| Variable | Meaning |
+|---|---|
+| `MAIL_PROVIDER` | `resend` or `postmark`; `console` prints whole messages (development only); unset = no mail |
+| `MAIL_API_KEY` | The provider's API key (Resend key, or Postmark server token) |
+| `MAIL_FROM` | Verified sender address, for example `SchedMate <no-reply@YOUR_DOMAIN>` |
+
 Both providers need a provider account first (merchant approval takes days to weeks). Set these webhook URLs in the dashboards:
 
 * Xendit: `https://YOUR_DOMAIN/api/webhooks/billing/xendit` (recurring and invoice callbacks)
