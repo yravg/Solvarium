@@ -40,7 +40,7 @@ export default function FilterSortMenu({ api, mode }) {
       <span style={{ position: 'relative' }}>
         {btn('f', T('menu_filters'), !!filter)}
         {open === 'f' ? (
-          <div className="c01-menu" role="menu" style={{ top: 30, left: 0, minWidth: 260 }} onMouseLeave={() => setOpen(null)} data-testid="fs-f-menu">
+          <div className="c01-menu" role="menu" style={{ top: 30, left: 0, minWidth: 260, zIndex: 90 }} onMouseLeave={() => setOpen(null)} data-testid="fs-f-menu">
             <button type="button" role="menuitem" data-testid="fs-builder" onClick={() => { setOpen(null); api.open('F24', {}); }}>{T('builder')}<kbd>Alt+F</kbd></button>
             <button type="button" role="menuitem" data-testid="fs-cancel" disabled={!filter} onClick={cancel}>{T('cancel_all')}<kbd>Alt+C</kbd></button>
             <hr />
@@ -52,7 +52,7 @@ export default function FilterSortMenu({ api, mode }) {
       <span style={{ position: 'relative' }}>
         {btn('s', T('menu_sort'), !!(sort && sort.key))}
         {open === 's' ? (
-          <div className="c01-menu" role="menu" style={{ top: 30, left: 0, minWidth: 220 }} onMouseLeave={() => setOpen(null)} data-testid="fs-s-menu">
+          <div className="c01-menu" role="menu" style={{ top: 30, left: 0, minWidth: 220, zIndex: 90 }} onMouseLeave={() => setOpen(null)} data-testid="fs-s-menu">
             <button type="button" role="menuitem" data-testid="fs-sort-initial" onClick={() => setSort(null)}>{T('initial_order')}<kbd>Alt+Shift+O</kbd></button>
             <hr />
             {keys.map(([k, label]) => [
