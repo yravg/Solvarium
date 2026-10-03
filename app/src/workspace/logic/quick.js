@@ -7,10 +7,11 @@
 const OVERLAYS = ['palette', 'overlay', 'goto', 'find'];
 
 export function createQuick() {
-  let s = { open: null, menu: null, focusMode: false, find: { q: '', repl: '', scope: 'both', i: 0, showRepl: false }, rev: 0 };
+  let s = { open: null, menu: null, focusMode: false, mtOpen: null, find: { q: '', repl: '', scope: 'both', i: 0, showRepl: false }, rev: 0 };
   const subs = new Set();
   const set = (patch) => { s = { ...s, ...patch, rev: s.rev + 1 }; subs.forEach(f => { try { f(); } catch { /* a bad listener never breaks the others */ } }); };
   return {
+    hooks: {}, // set by QuickAccess: ctx() -> { cmds, app, keymap, platform }, rowMenuAt(app), findStep(dir)
     get: () => s,
     open(name) { if (OVERLAYS.includes(name)) set({ open: name, menu: null }); },
     close() { if (s.open || s.menu) set({ open: null, menu: null }); },
@@ -18,6 +19,8 @@ export function createQuick() {
     menu(m) { set({ menu: m && m.items && m.items.length ? { x: m.x || 0, y: m.y || 0, items: m.items, title: m.title || '' } : null }); },
     closeMenu() { if (s.menu) set({ menu: null }); },
     focus(on) { const v = on == null ? !s.focusMode : !!on; if (v !== s.focusMode) set({ focusMode: v }); },
+    // ask the mini toolbar to open one of its popovers ('duration' | 'delay' | 'assign'); null clears the request
+    mt(name) { set({ mtOpen: name || null }); },
     find(patch) { set({ find: { ...s.find, ...patch } }); },
     subscribe(f) { subs.add(f); return () => subs.delete(f); },
     version: () => s.rev,

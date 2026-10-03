@@ -106,6 +106,15 @@ export function peakOf(project, cpm, resId) {
   return { peak, cap: r ? r.cap : 0 };
 }
 
+// What an assignment would do before it is made (the mini toolbar and the resource-chip drag show it): the peak of the resource on the
+// CPM dates now and after, against its capacity. `E` = the engine module (solveCPM). { ok:false } when the assignment is refused.
+export function assignPreview(project, E, ids, resId, units) {
+  const r = assignResource(project, ids, resId, units);
+  if (!r.changed) return { ok: false, note: r.note, before: peakOf(project, E.solveCPM(project), resId), after: null, over: false };
+  const before = peakOf(project, E.solveCPM(project), resId), after = peakOf(r.project, E.solveCPM(r.project), resId);
+  return { ok: true, note: '', before, after, over: after.cap > 0 && after.peak > after.cap, changed: r.changed };
+}
+
 // Insert: a new 1-day activity after `afterId` (FS from it), same calendar and WBS; returns the new id.
 export function insertAfter(project, afterId, name = 'New activity', dur = 1) {
   if (!byId(project).has(afterId)) return { ...unchanged(project, 'missing'), id: null };
