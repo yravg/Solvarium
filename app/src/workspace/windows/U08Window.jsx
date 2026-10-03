@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useReducer, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { getDocTabs, tabLabel } from '../logic/docTabs.js';
 import { compare, barBox, deltaText } from '../logic/sideBySide.js';
+import { sideDiff, bringActivities, bringResource, missingResources } from '../logic/versionBring.js';
 import { injectCss } from './injectCss.js';
 import css from './w3win.css?inline';
 
@@ -59,6 +60,17 @@ export default function U08Window({ api, props }) {
     return () => { live = false; };
   }, [key]);
 
+  // bring-across: the open (live) side is the target, the other side the source; one api.commit = one undo step
+  const tgt = data && (data.L.live ? data.L : data.R.live ? data.R : null), srcS = tgt && (tgt === data.L ? data.R : data.L);
+  const diff = useMemo(() => (tgt ? sideDiff({ label: tgt.label, project: tgt.project, startDate: tgt.startDate }, { label: srcS.label, project: srcS.project, startDate: srcS.startDate }) : null), [data]);
+  const miss = useMemo(() => (tgt ? missingResources(tgt.project, srcS.project) : []), [data]);
+  const viewer = api.role() === 'viewer';
+  const bring = (plan) => {
+    if (!plan.ok) { api.toast(tr(plan.reason === 'viewer' ? 'ws.dt.bring_viewer' : 'ws.dt.bring_fail')); return; }
+    api.commit(plan.edited, plan.label);
+    api.toast(tr('ws.dt.brought', { l: plan.label }));
+  };
+  const o = () => ({ role: api.role(), sourceLabel: srcS.label });
   const swap = () => { setLeft(rc); setRight(lc); };
   const pick = (setter) => (e) => setter(e.target.value === '$cur' ? '$cur' : Number(e.target.value));
   const optionsList = options.map(t => <option key={t.cid} value={t.cid}>{tabLabel(t)}{t.baseline ? ' (' + tr('ws.dt.baseline') + ')' : ''}</option>);
@@ -147,6 +159,22 @@ export default function U08Window({ api, props }) {
             )}
           </div>
           <div className="u08-axis note"><span>{data.cmp.axis.from}</span><span>{tr('ws.dt.axis_note')}</span><span>{data.cmp.axis.to}</span></div>
+          {diff && (diff.moved.length || diff.rows.some(r => r.only === 'ref') || miss.length) ? (
+            <div className="u08-diffs" data-testid="u08-diffs" style={{ maxHeight: 150, overflow: 'auto', fontSize: 12, marginTop: 6 }}>
+              <div className="note">{tr('ws.dt.bring_head', { d: deltaText(diff.finishDeltaWd) })}{diff.causes.length ? ' · ' + tr('ws.dt.cause') + ': ' + diff.causes.map(c => c.id + ' ' + c.from + '>' + c.to + tr('ws.dt.d')).join(', ') : ''}</div>
+              {diff.rows.filter(r => r.moved || r.only === 'ref').map(r => (
+                <div key={r.id} className="row" data-testid={'u08-drow-' + r.id}>
+                  <span className="id">{r.id}</span><span className="nm">{r.name}</span>
+                  {r.only === 'ref' ? <button type="button" className="btn sm" disabled={viewer} data-testid={'u08-bring-' + r.id} onClick={() => bring(bringActivities(tgt.project, srcS.project, [r.id], o()))}>{tr('ws.dt.bring')}</button>
+                    : <span data-testid={'u08-shift-' + r.id}>{deltaText(r.dFinish)}{r.critical ? ' · ' + tr('ws.dt.critical') : ''}</span>}
+                </div>
+              ))}
+              {miss.map(r => (
+                <div key={'r' + r.id} className="row"><span className="id">{r.id}</span><span className="nm">{r.name || ''}</span>
+                  <button type="button" className="btn sm" disabled={viewer} data-testid={'u08-bring-res-' + r.id} onClick={() => bring(bringResource(tgt.project, srcS.project, r.id, o()))}>{tr('ws.dt.bring')}</button></div>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
