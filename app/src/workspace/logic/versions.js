@@ -1,0 +1,240 @@
+// F05 Storage, Save as and the version manager: pure rules plus thin helpers over the Projects store (projects/store.js) and a Storage
+// (localStorage-shaped). Nothing here changes the engine or the store: records (store.saveRecord) carry what the store has no column for.
+//
+//   versionFileName(code, ver) / parseVersionFileName(name)     'RIV.005' <-> { code, ver }   (the screen shows 5)
+//   FORMAT, readContainer(text), containerOf(...)               the native versioned container (format number, undo journal, TSV text)
+//   costFields(project) / stripCosts(project)                   Save without costs: what goes, and the project without it
+//   lifecycleOf(ctx)                                            Draft | Calculated | Saved | Updated | Scenario | Truncated (+ baseline, exported, superseded)
+//   baselineOf(project) / withBaseline(project, ref) / baselineStatus(rows, baseline)   the designated baseline (project.ext.F23.baseline) and its relink check
+//   saveAs(store, o)                                            Save as CODE.VERSION: a new project, or a new version of an existing code (never overwrites)
+//   makeBackup / listBackups / pruneBackups / restoreBackup / testRestore   backups on save, 30-day retention, restore as a NEW version, restore test
+//   atomicSet / autoSave / readAutoSave / clearAutoSave / recoveryNote       autosave every 30 s with atomic writes and the crash-recovery note
+import { addDays, versionLabel, nextPeriod, serializeProject, reviveProject } from '../../projects/store.js';
+import { projectToSpiderTabText } from '../../io/spider.js';
+
+export const FORMAT = 1;
+export const KIND = 'schedmate-version';
+export const RETENTION_DAYS = 30;
+export const AUTOSAVE_MS = 30000;
+export const BACKUP_MAX = 8; // per project: a backup is a full copy, the browser quota is small
+export const STATES = ['Draft', 'Calculated', 'Saved', 'Baseline', 'Scenario', 'Updated', 'Truncated', 'Exported'];
+// transitions a version may take (the screen offers only these): a stored version never goes back to Draft, and never changes once superseded
+export const TRANSITIONS = { Draft: ['Calculated', 'Saved'], Calculated: ['Saved'], Saved: ['Baseline', 'Scenario', 'Updated', 'Truncated', 'Exported'], Scenario: ['Saved'], Updated: ['Baseline', 'Exported'], Truncated: ['Exported'], Baseline: ['Exported'], Exported: [] };
+
+// ---------------------------------------------------------------- names
+export const pad = (ver) => String(ver).padStart(3, '0');
+export const versionFileName = (code, ver) => String(code) + '.' + pad(ver);
+export function parseVersionFileName(name) {
+  const m = /^(.+)\.(\d{3,})$/.exec(String(name || '').trim());
+  return m ? { code: m[1], ver: parseInt(m[2], 10) } : null;
+}
+export const noCostsLabel = (label) => (/\(no costs\)$/.test(label) ? label : label + ' (no costs)');
+const CODE = /^[A-Z0-9][A-Z0-9-]{0,15}$/;
+export const validCode = (c) => CODE.test(String(c || '').trim().toUpperCase());
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+export const validIso = (s) => ISO.test(s || '') && !isNaN(Date.parse(s + 'T00:00:00Z'));
+
+// ---------------------------------------------------------------- Save without costs
+// Cost-bearing data of the day-grid project: resource rates, day cost and delay penalty, activity cost, crash costs, and the cost records of the
+// cost screens (project.ext keys) and the actual costs of the performance archive. The Spider source never holds costs (io/spider.js drops them).
+export const COST_EXT_KEYS = ['F32', 'F58', 'F64', 'F73'];
+export function costFields(project) {
+  const out = [], acts = project.activities || [];
+  const rated = (project.resources || []).filter(r => +r.rate > 0);
+  if (rated.length) out.push({ id: 'rate', field: 'Resource day rates', count: rated.length, sample: rated.slice(0, 3).map(r => r.id + ' ' + r.rate).join(', ') });
+  if (+project.dayCost > 0) out.push({ id: 'dayCost', field: 'Project day cost', count: 1, sample: String(project.dayCost) });
+  if (+project.penaltyPerDay > 0) out.push({ id: 'penalty', field: 'Delay penalty per day', count: 1, sample: String(project.penaltyPerDay) });
+  const costed = acts.filter(a => +a.cost > 0);
+  if (costed.length) out.push({ id: 'cost', field: 'Activity cost', count: costed.length, sample: costed.slice(0, 3).map(a => a.id + ' ' + a.cost).join(', ') });
+  const crash = acts.filter(a => a.crash);
+  if (crash.length) out.push({ id: 'crash', field: 'Crash costs', count: crash.length, sample: crash.slice(0, 3).map(a => a.id + ' ' + a.crash.costPerDay + '/d').join(', ') });
+  const ext = COST_EXT_KEYS.filter(k => project.ext && project.ext[k] != null);
+  if (ext.length) out.push({ id: 'ext', field: 'Cost records', count: ext.length, sample: ext.join(', ') });
+  const arch = project.ext && project.ext.F34 && Array.isArray(project.ext.F34.archive) ? project.ext.F34.archive : [];
+  const facts = arch.reduce((n, p) => n + (p.rows || []).filter(r => r.actualCost > 0 || r.matCost > 0).length, 0);
+  if (facts) out.push({ id: 'archive', field: 'Actual costs in the performance archive', count: facts, sample: '' });
+  return out;
+}
+export function stripCosts(project) {
+  const ext = { ...(project.ext || {}) };
+  for (const k of COST_EXT_KEYS) delete ext[k];
+  if (ext.F34 && Array.isArray(ext.F34.archive)) ext.F34 = { ...ext.F34, archive: ext.F34.archive.map(p => ({ ...p, rows: (p.rows || []).map(r => { const { actualCost, matCost, ...rest } = r; return rest; }) })) };
+  const out = {
+    ...project, dayCost: 0, penaltyPerDay: 0,
+    resources: (project.resources || []).map(r => (r.rate ? { ...r, rate: 0 } : r)),
+    activities: (project.activities || []).map(a => { if (!(+a.cost > 0) && !a.crash) return a; const { cost, ...rest } = a; return { ...rest, crash: null }; }),
+  };
+  if (Object.keys(ext).length) out.ext = ext; else delete out.ext;
+  return out;
+}
+
+// ---------------------------------------------------------------- the native container
+// A version file: format number first, so an older build refuses a newer file with a plain message instead of misreading it.
+export function containerOf({ code, name, ver, label, cutoff_date, startDate, project, journal = [], notes = '' }) {
+  let tsv = '';
+  try { tsv = projectToSpiderTabText(project); } catch { tsv = ''; }
+  return { format: FORMAT, kind: KIND, code, name, ver, label, cutoff_date, startDate: startDate || null, notes, journal, tsv, project: serializeProject(project) };
+}
+export const serializeContainer = (c) => JSON.stringify(c);
+export const ROUTES = ['XER (Primavera P6)', 'Excel (.xlsx)', 'Spider Project JSON'];
+// text -> container; throws an Error with .code 'notcontainer' | 'newer' | 'bad'
+export function readContainer(text) {
+  let c;
+  try { c = JSON.parse(text); } catch { throw Object.assign(new Error('The file is not a SchedMate version file'), { code: 'notcontainer' }); }
+  if (!c || c.kind !== KIND) throw Object.assign(new Error('The file is not a SchedMate version file'), { code: 'notcontainer' });
+  if (!Number.isInteger(c.format) || c.format < 1) throw Object.assign(new Error('The version file has no valid format number'), { code: 'bad' });
+  if (c.format > FORMAT) throw Object.assign(new Error('File format ' + c.format + ' is newer than this build (it reads format ' + FORMAT + '). Export it as ' + ROUTES.join(', ') + ' from the build that wrote it, then open that file.'), { code: 'newer', format: c.format });
+  if (typeof c.project !== 'string') throw Object.assign(new Error('The version file holds no schedule'), { code: 'bad' });
+  return c;
+}
+export const isContainerText = (text) => { try { const c = JSON.parse(text); return !!c && c.kind === KIND; } catch { return false; } };
+
+// ---------------------------------------------------------------- lifecycle
+// ctx: { stored: record state ('Updated' | 'Truncated' | 'Scenario' | null), open (this is the working version), dirty (unsaved edits), calculated (a levelled plan on screen),
+//        baseline (designated), exported, superseded (a later version exists) }
+export function lifecycleOf(ctx) {
+  let state = ctx.stored || 'Saved';
+  if (ctx.open && ctx.dirty) state = ctx.calculated ? 'Calculated' : 'Draft';
+  return { state, baseline: !!ctx.baseline, exported: !!ctx.exported, superseded: !!ctx.superseded, immutable: !!ctx.superseded || state === 'Baseline',
+    next: (TRANSITIONS[state] || []).filter(s => s !== 'Baseline') };
+}
+export const LIFECYCLE_KIND = 'lifecycle';
+export const readState = (store, cid) => { const r = store.loadRecords(cid, LIFECYCLE_KIND).find(x => x.id === 'state'); return r ? r.state : null; };
+export function setState(store, cid, state, at = new Date().toISOString()) {
+  if (!['Updated', 'Truncated', 'Scenario', 'Saved'].includes(state)) throw new Error('A version cannot be set to ' + state + ' by hand');
+  return store.saveRecord(cid, LIFECYCLE_KIND, { id: 'state', state, at });
+}
+// versions the audit trail shows as exported ('export' rows carry project code and version label)
+export const exportedSet = (auditRows, code) => new Set(auditRows.filter(r => r.action === 'export' && r.project === code && r.version).map(r => r.version));
+
+// ---------------------------------------------------------------- baseline (project.ext.F23.baseline = { code, version, storage }, the project properties record)
+export const baselineOf = (project) => { const b = project && project.ext && project.ext.F23 && project.ext.F23.baseline; return b && b.version ? { code: String(b.code || ''), version: String(b.version), storage: String(b.storage || '') } : null; };
+export function withBaseline(project, ref) {
+  const f23 = { ...((project.ext && project.ext.F23) || {}), baseline: ref ? { code: ref.code, version: String(ref.version), storage: ref.storage || '' } : { code: '', version: '', storage: '' } };
+  return { ...project, ext: { ...(project.ext || {}), F23: f23 } };
+}
+// rows = the project row's cutoffs; the baseline is found by version number when its code is this project's, by code on another project otherwise
+export function baselineStatus(baseline, projects, thisCode) {
+  if (!baseline) return { set: false, ok: false, missing: false };
+  const p = projects.find(x => x.code === (baseline.code || thisCode));
+  const c = p && p.cutoffs.find(x => String(x.ver) === String(baseline.version));
+  return c ? { set: true, ok: true, missing: false, project: p, cutoff: c } : { set: true, ok: false, missing: true, reason: p ? 'version ' + baseline.version + ' of ' + p.code + ' no longer exists' : 'project ' + (baseline.code || thisCode) + ' is not in this storage' };
+}
+
+// ---------------------------------------------------------------- Save as
+// o: { cid (open version), code, name, label, date, project (working), startDate, noCosts }.
+// code of another project -> a new version of THAT project (next ver); a new code -> a new project, version 1; the same code -> next version here.
+export async function saveAs(store, o) {
+  const code = String(o.code || '').trim().toUpperCase();
+  if (!CODE.test(code)) throw new Error('Code: letters, digits and - only (max 16)');
+  if (o.date && !validIso(o.date)) throw new Error('Date must be yyyy-mm-dd');
+  let project = o.project;
+  if (o.noCosts) project = stripCosts(project);
+  const rows = await store.projects();
+  const target = rows.find(p => p.code === code);
+  const label = o.label ? String(o.label).trim() : '';
+  const finalLabel = (l) => (o.noCosts ? noCostsLabel(l) : l);
+  if (target) {
+    const latest = target.cutoffs.reduce((a, b) => (a.cutoff_date >= b.cutoff_date ? a : b));
+    const ver = Math.max(...target.cutoffs.map(x => x.ver)) + 1;
+    const c = await store.saveVersion(latest.id, { project, startDate: o.startDate, cutoff_date: o.date || nextPeriod(latest.cutoff_date), label: finalLabel(label || versionLabel(ver)) });
+    return { project: target, cutoff: c, created: false };
+  }
+  const p = await store.createProject({ from_template: 'blank', project, name: o.name || project.name, code, cutoff_date: o.date, startDate: o.startDate });
+  let c = p.cutoffs[0];
+  if (label || o.noCosts) c = await store.patchCutoff(c.id, { label: finalLabel(label || c.label) });
+  return { project: p, cutoff: c, created: true };
+}
+// label / date / notes of a superseded version are frozen: the one rule the version manager adds on top of the store
+export const supersededIds = (row) => { const last = row.cutoffs.reduce((a, b) => (a.ver >= b.ver ? a : b)); return new Set(row.cutoffs.filter(c => c.id !== last.id).map(c => c.id)); };
+export async function patchVersionMeta(store, row, cid, body) {
+  if (supersededIds(row).has(cid)) throw new Error('This version is superseded and read-only. Save a new version to change anything.');
+  return store.patchCutoff(cid, body);
+}
+
+// ---------------------------------------------------------------- atomic writes, autosave, crash recovery
+// write the new text beside the old one, check it reads back, then swap: a refused write (quota) leaves the previous value in place
+export function atomicSet(storage, key, text) {
+  const tmp = key + '.tmp';
+  try {
+    storage.setItem(tmp, text);
+    if (storage.getItem(tmp) !== text) throw new Error('read-back differs');
+    storage.setItem(key, text);
+    storage.removeItem(tmp);
+    return true;
+  } catch { try { storage.removeItem(tmp); } catch { /* nothing to clean */ } return false; }
+}
+const AUTO = 'airl.ws.F05.auto.';
+export const autoKey = (id) => AUTO + String(id);
+// { project (engine project), startDate, edits, labels: [last step labels] } -> true when written
+export function autoSave(storage, id, { project, startDate = null, edits = 0, labels = [], at = Date.now() }) {
+  return atomicSet(storage, autoKey(id), JSON.stringify({ v: 1, at, edits, labels: labels.slice(-5), startDate, project: serializeProject(project) }));
+}
+export function readAutoSave(storage, id) { try { const r = JSON.parse(storage.getItem(autoKey(id)) || 'null'); return r && r.v === 1 && r.edits > 0 ? r : null; } catch { return null; } }
+export function clearAutoSave(storage, id) { try { storage.removeItem(autoKey(id)); storage.removeItem(autoKey(id) + '.tmp'); } catch { /* blocked storage */ } }
+export const recoveryNote = (a) => 'Recovered ' + a.edits + ' edit' + (a.edits === 1 ? '' : 's') + ' from ' + String(new Date(a.at).getHours()).padStart(2, '0') + ':' + String(new Date(a.at).getMinutes()).padStart(2, '0');
+export const reviveAutoSave = (E, a) => reviveProject(E, a.project);
+
+// ---------------------------------------------------------------- backups on save
+// index airl.projects.v1.bak = { seq, items: [{ id, pid, code, cid, ver, label, at, activities, bytes }] }, payload airl.projects.v1.bak.<id>, restore test airl.projects.v1.bak.test
+const BAK = 'airl.projects.v1.bak';
+const readIdx = (st) => { try { return JSON.parse(st.getItem(BAK) || 'null') || { seq: 0, items: [] }; } catch { return { seq: 0, items: [] }; } };
+export function makeBackup(storage, { pid, code, cid, ver, label, project, startDate = null, at = Date.now() }) {
+  const idx = readIdx(storage), text = JSON.stringify({ project: serializeProject(project), startDate });
+  const item = { id: ++idx.seq, pid, code, cid, ver, label, at, activities: project.activities.length, bytes: text.length };
+  try {
+    storage.setItem(BAK + '.' + item.id, text);
+    idx.items.push(item);
+    // keep the newest BACKUP_MAX per project
+    const mine = idx.items.filter(x => x.pid === pid).sort((a, b) => b.at - a.at || b.id - a.id);
+    for (const old of mine.slice(BACKUP_MAX)) { storage.removeItem(BAK + '.' + old.id); idx.items = idx.items.filter(x => x.id !== old.id); }
+    storage.setItem(BAK, JSON.stringify(idx));
+    return item;
+  } catch (e) { try { storage.removeItem(BAK + '.' + item.id); } catch { /* none */ } return null; } // quota: the version itself is saved, the backup is reported as missing
+}
+export function listBackups(storage, pid = null, now = Date.now()) {
+  return readIdx(storage).items.filter(x => (pid == null || x.pid === pid) && now - x.at <= RETENTION_DAYS * 86400000).sort((a, b) => b.at - a.at || b.id - a.id);
+}
+export function pruneBackups(storage, now = Date.now()) {
+  const idx = readIdx(storage), keep = [];
+  for (const it of idx.items) { if (now - it.at > RETENTION_DAYS * 86400000) { try { storage.removeItem(BAK + '.' + it.id); } catch { /* none */ } } else keep.push(it); }
+  if (keep.length !== idx.items.length) storage.setItem(BAK, JSON.stringify({ ...idx, items: keep }));
+  return idx.items.length - keep.length;
+}
+export const lastRestoreTest = (storage) => { try { return JSON.parse(storage.getItem(BAK + '.test') || 'null'); } catch { return null; } };
+// reads the backup, rebuilds the project and solves it: the result is what "restores cleanly" means
+export function testRestore(storage, E, id, now = Date.now()) {
+  const item = readIdx(storage).items.find(x => x.id === id);
+  let res;
+  try {
+    const raw = JSON.parse(storage.getItem(BAK + '.' + id) || 'null');
+    if (!item || !raw) throw new Error('backup ' + id + ' has no data');
+    const p = reviveProject(E, raw.project), cpm = E.solveCPM(p);
+    res = { at: now, id, ok: !!cpm.ok && p.activities.length === item.activities, activities: p.activities.length, expected: item.activities, error: cpm.ok ? (p.activities.length === item.activities ? '' : 'activity count differs') : cpm.error };
+  } catch (e) { res = { at: now, id, ok: false, activities: 0, expected: item ? item.activities : 0, error: e.message }; }
+  try { storage.setItem(BAK + '.test', JSON.stringify(res)); } catch { /* quota: the result is still returned */ }
+  return res;
+}
+// Restore never overwrites: the backup becomes the next version of its project (label says where it came from)
+export async function restoreBackup(store, storage, E, id, { at = Date.now() } = {}) {
+  const item = readIdx(storage).items.find(x => x.id === id); if (!item) throw new Error('Backup not found');
+  const raw = JSON.parse(storage.getItem(BAK + '.' + id) || 'null'); if (!raw) throw new Error('Backup has no data');
+  const row = (await store.projects()).find(p => p.id === item.pid); if (!row) throw new Error('Project ' + item.code + ' is no longer in this storage');
+  const latest = row.cutoffs.reduce((a, b) => (a.cutoff_date >= b.cutoff_date ? a : b)), ver = Math.max(...row.cutoffs.map(x => x.ver)) + 1;
+  const d = new Date(item.at), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const c = await store.saveVersion(latest.id, { project: reviveProject(E, raw.project), startDate: raw.startDate, cutoff_date: nextPeriod(latest.cutoff_date), label: versionLabel(ver) + ' (restored ' + stamp + ')' });
+  setState(store, c.id, 'Saved', new Date(at).toISOString());
+  return c;
+}
+// what a successful Save version leaves behind: backup + journal record + lifecycle (called by state/history.js projSaveVersion)
+export const JOURNAL_KIND = 'journal';
+export function onVersionSaved(store, storage, { row, cutoff, project, startDate, steps = [], state = 'Saved' }) {
+  const out = { backup: null };
+  try { store.saveRecord(cutoff.id, JOURNAL_KIND, { id: 'j', steps: steps.slice(-200).map(s => ({ label: s.label, kind: s.kind, at: s.at, user: s.user })) }); } catch { /* quota: the version stands */ }
+  if (state !== 'Saved') { try { setState(store, cutoff.id, state); } catch { /* none */ } }
+  out.backup = makeBackup(storage, { pid: row.id, code: row.code, cid: cutoff.id, ver: cutoff.ver, label: cutoff.label, project, startDate, at: Date.now() });
+  pruneBackups(storage);
+  return out;
+}
+export const journalOf = (store, cid) => { const r = store.loadRecords(cid, JOURNAL_KIND).find(x => x.id === 'j'); return r ? r.steps : []; };
+export { addDays };
