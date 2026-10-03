@@ -647,5 +647,23 @@ else {
   }
 }
 
+// the drag pool on the owner's RSC exports: workers and the one-go run agree (every activity, hours and days)
+if (DIR) {
+  const NW2 = nodeDragWorkers();
+  for (const key of SPIDER_RSC_KEYS) {
+    const f = spiderFixture(key); if (!existsSync(f)) continue;
+    const { project } = SP.spiderToProject(SP.parseSpiderJSON(readFileSync(f, 'utf8')));
+    if (!project.spiderSource) continue;
+    const run = runSpiderLevel(project, {});
+    if (!run.ok || run.net.tasks.length > 120) continue; // the larger exports are covered by the synthetic networks above
+    console.log('real export ' + key + ': RSC drag through the worker pool');
+    const whole = runSpiderRscDrag(run);
+    const pooled = await new Promise((resolve, reject) => startRscDrag(run, { onDone: resolve, onError: reject }, { spawn: NW2.spawn, workers: 2 }));
+    const sig = (m) => JSON.stringify([...m.entries()].map(([k, v]) => [k, Math.round(v.h * 1e6) / 1e6, Math.round(v.d * 1e6) / 1e6]));
+    ok(!!whole && !!pooled && sig(whole) === sig(pooled), pooled.size + ' activities identical to the one-go drag');
+  }
+  NW2.cleanup();
+}
+
 console.log(`\n${fails ? '✗' : '✓'} spider-app suite ${fails ? 'FAILED' : 'passed'} (${passes} checks${fails ? ', ' + fails + ' failed' : ''})`);
 process.exit(fails ? 1 : 0);
