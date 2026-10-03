@@ -134,6 +134,14 @@ export function evaCompute(o) {
   return { ok: true, project: mk(items), phases, activities, curve, dd, atWd: at, param, notes };
 }
 
+// the project finish day, as the forensic screens read it: the latest early finish among the work (ties: the last in the list); a milestone sits on its
+// day, work ends on the day before its exclusive finish index
+export function finishDay(p, cpm) {
+  let best = null;
+  for (const a of p.activities) if (a.kind !== 'LOE' && a.kind !== 'WBS' && cpm.F[a.id] != null && (best == null || cpm.F[a.id] >= cpm.F[best.id])) best = a;
+  if (!best) return Math.max(0, cpm.makespan - 1);
+  return cpm.F[best.id] > cpm.S[best.id] ? cpm.F[best.id] - 1 : cpm.F[best.id];
+}
 // ---------------------------------------------------------------- the cost forecast and the control trend over versions
 // remaining cost at the current plan rates: units x rate x remaining duration of unfinished work, plus the day cost over the remaining project days
 export function forecastCost(p, acwp = 0) {
@@ -147,7 +155,7 @@ export function forecastCost(p, acwp = 0) {
   }
   const cal = p.calendars && p.calendars[p.defaultCal], done = wdIdx(cal, p.dataDate | 0);
   const remDays = Math.max(0, cpm.makespanWd - done);
-  return { remaining: r6(rem), time: r6((p.dayCost || 0) * remDays), total: r6(acwp + rem + (p.dayCost || 0) * remDays), makespan: cpm.makespan, makespanWd: cpm.makespanWd };
+  return { remaining: r6(rem), time: r6((p.dayCost || 0) * remDays), total: r6(acwp + rem + (p.dayCost || 0) * remDays), makespan: cpm.makespan, makespanWd: cpm.makespanWd, finishDay: finishDay(p, cpm) };
 }
 // versions: [{ label, cutoff, project, startDate }] oldest first; one row per version: data date, forecast finish, forecast cost, SPI, CPI, EAC
 export function evaTrend(versions, { baseline = null, param = { kind: 'cost' }, scope = null, pf = null } = {}) {
@@ -155,9 +163,8 @@ export function evaTrend(versions, { baseline = null, param = { kind: 'cost' }, 
   for (const v of versions) {
     const r = evaCompute({ project: v.project, baseline: baseline || versions[0].project, startDate: v.startDate, param, scope, pf });
     const fc = forecastCost(v.project, r.ok ? r.project.acwp || 0 : 0);
-    const finishDay = fc ? Math.max(0, fc.makespan - 1) : null;
     const iso = (d) => (d == null || !v.startDate ? null : new Date(Date.parse(v.startDate + 'T00:00:00Z') + d * 86400000).toISOString().slice(0, 10));
-    rows.push({ label: v.label, cutoff: v.cutoff, ok: r.ok, reason: r.reason || null, finish: iso(finishDay), cost: fc ? fc.total : null, ...(r.ok ? { spi: r.project.spi, cpi: r.project.cpi, eac: r.project.eac, spit: r.project.spit, bcws: r.project.bcws, bcwp: r.project.bcwp, acwp: r.project.acwp, bac: r.project.bac } : {}) });
+    rows.push({ label: v.label, cutoff: v.cutoff, ok: r.ok, reason: r.reason || null, finish: iso(fc ? fc.finishDay : null), cost: fc ? fc.total : null, ...(r.ok ? { spi: r.project.spi, cpi: r.project.cpi, eac: r.project.eac, spit: r.project.spit, bcws: r.project.bcws, bcwp: r.project.bcwp, acwp: r.project.acwp, bac: r.project.bac } : {}) });
   }
   return rows;
 }

@@ -419,4 +419,60 @@ console.log('F62 Trend and variance tables');
   ok(T.runReport('eva-series', { revs, stored: st, series: ser }).rows[0].length === 8, 'EVA series template: version, data date and the six series');
 }
 
+// ============================================================ F54 Monthly control cycle, corrective action, change request, truncation
+console.log('F54 control cycle');
+{
+  const K = await import('../src/workspace/logic/control.js');
+  const X = await import('../src/workspace/logic/eva.js');
+  const T = await import('../src/workspace/logic/trendTable.js');
+  const S = '2024-07-15';
+  // cycle: data dates 15-Jul, 22-Jul, 29-Jul, 05-Aug, 12-Aug (Update 1..5): the last of each month is measured
+  const dds = [0, 7, 14, 21, 28];
+  const mkv = (i) => ({ label: 'Update ' + (i + 1), cutoff: '', project: { ...chain(), dataDate: dds[i], activities: chain().activities.map((a, k) => (i === 3 && a.id === 'A' ? { ...a, dur: 7 } : a)) }, startDate: S });
+  const { revs } = T.revisions([0, 1, 2, 3, 4].map(mkv));
+  const rows = K.cycleRows(revs);
+  eq(rows.map(r => r.measured), [false, false, true, false, true], 'the last revision of each calendar month is the measured one (29-Jul, 12-Aug)');
+  ok(rows[2].baseline === null && rows[2].status === 'Unknown' && rows[4].baseline === 'Update 3' && rows[4].status === 'Confirmed', 'the opening update has no baseline; Update 5 is measured against the previous month-end (Update 3), Confirmed');
+  ok(rows[4].plan && typeof rows[4].plan.spit !== 'undefined' && rows[3].plan === null, 'period metrics only on measured rows');
+  eq(rows.map(r => r.vsBl), [0, 7, 14, 23, 28], 'hand: no progress entered, so unstarted work moves to each data date (P6 rule): finish +7, +14 wd; Update 4 also has A 5 -> 7 (+2): 21 + 2 = 23; Update 5: +28');
+  // corrective action: rework 3 d with 24 h x (42.75 + 2 x 38.50) = 2,874
+  const proj = { ...chain(), resources: [{ id: 'R', name: 'Crew', cap: 9, rate: 800 }, { id: 'R1', name: 'Foreman', cap: 3, rate: 342 }, { id: 'R2', name: 'Labourer', cap: 6, rate: 308 }], dayCost: 0 };
+  const ic = K.itemCost(proj, { dur: 3, req: { R1: 1, R2: 2 } });
+  ok(ic.cost === 2874 && ic.hours === 24 && ic.formula === '24 h x (42.75 + 2 x 38.50)', 'rework cost: 24 h x (42.75 + 2 x 38.50) = 2,874.00');
+  const item = { name: 'Rework', dur: 3, req: { R1: 1, R2: 2 }, preds: ['B'], succs: ['C'] };
+  const pv = K.actionPreview(proj, [item], { startDate: S });
+  ok(pv.ok && pv.before.days === 12 && pv.after.days === 15 && pv.shiftDays === 3 && pv.before.finish === '2024-07-26' && pv.after.finish === '2024-07-29', 'hand: B -> rework 3 d -> C moves the finish from day 12 to day 15 (26-Jul to 29-Jul)');
+  ok(pv.addedCost === 2874 && pv.costChange === 2874 && pv.timeCost === 0 && pv.ids[0] === 'RW1', 'cost at completion rises by exactly the rework cost (no day cost): +2,874');
+  const pv2 = K.actionPreview({ ...proj, dayCost: 100 }, [item], { startDate: S });
+  ok(pv2.costChange === 2874 + 300 && pv2.timeCost === 300, 'with a day cost of 100 the three extra days add 300 of time cost');
+  ok(proj.activities.length === 4 && !K.addItems(proj, [item]).project.activities.every(a => a.id !== 'RW1') && K.addItems(K.addItems(proj, [item]).project, [item]).ids[0] === 'RW2', 'the project is not mutated and ids do not collide');
+  ok(!K.actionPreview(proj, [{ name: 'Loop', dur: 1, preds: ['C'], succs: ['A'] }], { startDate: S }).ok, 'an action that makes a loop is refused with a reason');
+  // change request: Casa Feliz numbers
+  eq(K.crImpact({ bac: 502094.4, eac: 519486.05 }, 9580), { bac: 511674.4, eac: 529066.05 }, 'new baseline BL2: BAC 511,674.40 and EAC 529,066.05');
+  const cr = K.actionPreview(proj, [{ name: 'Fence F1', dur: 3, cost: 3000, preds: ['C'] }, { name: 'Fence F2', dur: 4, cost: 4000, preds: ['RW1'] }, { name: 'Fence F3', dur: 3, cost: 2580, preds: ['RW2'] }], { startDate: S, prefix: 'RW' });
+  ok(cr.ok && cr.addedCost === 9580 && cr.shiftDays === 10 && cr.after.finish === '2024-08-05', 'change request 3 / 4 / 3 d, cost 9,580, finish 12 + 10 days = 05-Aug');
+  // truncation
+  const prog = { ...chain(), dataDate: 7, activities: chain().activities.map(a => (a.id === 'A' ? { ...a, status: 'Complete', actStart: 0, actFinish: 5, remain: 0 } : a.id === 'B' ? { ...a, status: 'Active', actStart: 5, remain: 2 } : a)) };
+  const base0 = E.solveCPM(prog);
+  ok(base0.makespan === 12, 'hand: B remaining 2 from day 7 ends 9, C 12, D 7 + 5 = 12');
+  let tr = K.truncate(prog, { mode: 'after', link: 'snet' });
+  ok(tr.ok && tr.kept === 3 && tr.removed === 1 && tr.removedIds.join() === 'A' && tr.project.activities.find(a => a.id === 'B').cstr.day === 7 && tr.cpm.makespan === 12, 'work after the data date: A (complete) removed, B starts no earlier than the data date, finish unchanged (12)');
+  tr = K.truncate(prog, { mode: 'after', link: 'drop' });
+  ok(tr.ok && !tr.project.activities.find(a => a.id === 'B').cstr && tr.project.activities.find(a => a.id === 'B').preds.length === 0, 'link treatment drop: the link from removed work disappears');
+  tr = K.truncate(prog, { mode: 'after', link: 'milestone' });
+  ok(tr.ok && tr.project.activities[0].id === 'TRUNC' && tr.project.activities[0].dur === 0 && tr.project.activities.find(a => a.id === 'B').preds.some(p => p.id === 'TRUNC'), 'link treatment milestone: a Truncation start milestone holds the kept work');
+  tr = K.truncate(prog, { mode: 'before' });
+  ok(tr.ok && tr.kept === 2 && tr.removedIds.join() === 'C,D', 'work before the data date: A and B (started before day 7) kept, C and D removed');
+  tr = K.truncate({ ...chain(), dataDate: 0 }, { mode: 'interval', from: 3, to: 6 });
+  ok(tr.ok && tr.kept === 3 && tr.removedIds.join() === 'C', 'interval day 3 to 6: A (0-5), B (5-9) and D (0-5) overlap it, C starts on day 9 and goes');
+  ok(!K.truncate(chain(), { mode: 'interval', from: 6, to: 3 }).ok, 'an interval that ends before it starts is refused');
+  // checkpoints and the Casa Feliz values
+  const cf = K.CASA_FELIZ, ind = (m) => X.indicators({ bac: cf.m4.bcwp, bcws: m.bcws, bcwp: m.bcwp, acwp: m.acwp });
+  ok(ind(cf.m1).spi.toFixed(3) === cf.m1.spi.toFixed(3) && ind(cf.m1).cpi.toFixed(3) === cf.m1.cpi.toFixed(3) && ind(cf.m4).spi.toFixed(3) === cf.m4.spi.toFixed(3) && ind(cf.m4).cpi.toFixed(3) === cf.m4.cpi.toFixed(3), 'Casa Feliz regression: SPI and CPI of m1 and m4 from BCWS, BCWP, ACWP');
+  ok(Math.abs(ind(cf.m4).eac - cf.m4.cost) < 0.005 && Math.abs(cf.m4.cost + cf.rework.change - cf.rework.cost) < 0.005, 'Casa Feliz: EAC at m4 519,486.05; the rework adds 2,874.00 to 522,360.05');
+  ok(Math.abs(cf.m4.cost + cf.cr.cost - cf.cr.eac) < 0.005 && Math.abs(cf.m4.bcwp + cf.cr.cost - cf.cr.bac) < 0.005, 'Casa Feliz: BL2 EAC 529,066.05 and BAC 511,674.40 follow from the 9,580 change');
+  ok(['m1', 'm2', 'm3', 'm4'].map(k => cf[k].spi).join() === '0.933,0.937,0.975,1' && ['m1', 'm2', 'm3', 'm4'].map(k => cf[k].cpi).join() === '1,0.989,0.973,0.967', 'checkpoint series SPI 0.933 / 0.937 / 0.975 / 1.000 and CPI 1.000 / 0.989 / 0.973 / 0.967');
+  ok(K.checkpoints([{ label: 'U1', cutoff: S, spi: 1, cpi: 1, cost: 5 }, { label: 'U2' }]).map(c => c.name).join() === 'm1,m2', 'checkpoints are named m1, m2, ...');
+}
+
 console.log('\n' + n + ' checks passed');

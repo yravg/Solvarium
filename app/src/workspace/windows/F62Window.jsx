@@ -5,7 +5,7 @@ import React from 'react';
 import * as T from '../logic/trendTable.js';
 import { baselineOf, baselineStatus } from '../logic/versions.js';
 import { dayIso } from '../../analysis/forensics/rev.js';
-import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, downloadText } from './c08kit.jsx';
+import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, downloadText } from './c08kit.jsx';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
 const wd = (n) => (n == null ? '—' : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' wd');
@@ -18,34 +18,14 @@ export default function F62Window({ api, props }) {
   const project = api.project(), rows = app.state.projRows || [], active = app.projActive ? app.projActive() : null;
   const rec = (project.ext && project.ext.F62) || {};
   const [tab, setTab] = React.useState((props && props.tab) || 'trend');
-  const [versions, setVersions] = React.useState(null);
-  const [risk, setRisk] = React.useState({});
   const [obj, setObj] = React.useState(null);
   const [dlg, setDlg] = React.useState(!!(props && props.recreate));
   const [run, err, setErr] = useRun();
   const [ok, setOk] = React.useState('');
   const [tpl, setTpl] = React.useState('variance-trend');
   const [range, setRange] = React.useState('');
-  React.useEffect(() => { app.projLoad && app.projLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  React.useEffect(() => {
-    let dead = false;
-    (async () => {
-      if (!active) { setVersions([]); return; }
-      const out = [], rk = {};
-      for (const c of active.project.cutoffs.slice().sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date) || a.ver - b.ver)) {
-        try {
-          const v = await store.loadVersion(c.id); out.push({ id: c.id, ver: c.ver, label: c.label, cutoff: c.cutoff_date, project: v.project, startDate: v.startDate || app.state.startDate });
-          const rr = store.loadRecords(c.id, 'risk-result').find(x => x.id === 'pre') || store.loadRecords(c.id, 'risk-result')[0];
-          if (rr) rk[c.label] = { record: rr, startDate: v.startDate || app.state.startDate };
-        } catch { /* an unreadable version is left out */ }
-      }
-      if (!dead) { setVersions(out); setRisk(rk); }
-    })();
-    return () => { dead = true; };
-  }, [active && active.cutoff.id, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const vers = (versions || []).map(v => (active && v.id === active.cutoff.id ? { ...v, project } : v));
+  const { versions, vers } = useVersionList(api, { records: ['risk-result'] });
+  const risk = React.useMemo(() => Object.fromEntries((versions || []).map(v => { const rr = (v.records['risk-result'] || []).find(x => x.id === 'pre') || (v.records['risk-result'] || [])[0]; return rr ? [v.label, { record: rr, startDate: v.startDate }] : null; }).filter(Boolean)), [versions]);
   const { revs, skipped } = React.useMemo(() => (vers.length ? T.revisions(vers) : { revs: [], skipped: [] }), [versions, project]); // eslint-disable-line react-hooks/exhaustive-deps
   const bref = baselineOf(project), bst = baselineStatus(bref, rows, active ? active.project.code : '');
   const baseIdx = bst.ok ? Math.max(0, revs.findIndex(r => r.cid === bst.cutoff.id)) : 0;

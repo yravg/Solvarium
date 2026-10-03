@@ -386,6 +386,83 @@ console.log('F62 Trend and variance tables');
   await pg.close();
 }
 
+// ---------------------------------------------------------------- F54 control cycle (the whole loop: measure, log, action, change, baseline, truncate, close)
+console.log('F54 control cycle');
+{
+  const pg = await page();
+  await open(pg, 'F54');
+  // five weekly versions with progress (15-Jul .. 12-Aug): data dates in July and August, so 29-Jul and 12-Aug are the measured month-ends
+  const mk = await app(pg, async () => {
+    const a = window.__wsApp, p = await a.projApi.createProject({ from_template: 'demo-riv', code: 'DEMO-RIV', cutoff_date: '2024-07-15' });
+    await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === p.id), p.cutoffs[0].id);
+    await new Promise(r => setTimeout(r, 400));
+    const P = await import('/src/workspace/logic/perfInput.js'), AP = await import('/src/workspace/logic/perfApply.js');
+    const ends = ['2024-07-22', '2024-07-29', '2024-08-05', '2024-08-12'], pct = [{ A2: 40 }, { A2: 100, A3: 30 }, { A3: 70 }, { A3: 100, A4: 20 }];
+    for (let k = 0; k < 4; k++) {
+      const pr = a.project, act = a.projActive(), rows = Object.fromEntries(Object.entries(pct[k]).map(([id, v]) => [id, { pct: v, resHours: 10 }]));
+      const res = await AP.applyPeriod(a.projApi, a.E, { cid: act.cutoff.id, project: P.withRecord(pr, { plan: {}, input: { ...P.emptyInput(ends[k]), rows }, archive: P.readRecord(pr).archive }), startDate: a.state.startDate, endIso: ends[k], ids: Object.keys(rows) });
+      await a.projLoad(); await a.projOpen((await a.projApi.projects()).find(x => x.id === res.row.id), res.cutoff.id);
+      await new Promise(r => setTimeout(r, 400));
+    }
+    const pr = a.project, rate = Object.fromEntries(pr.resources.map(r => [r.id, r.rate]));
+    const bac = pr.activities.reduce((t, x) => t + Object.entries(x.req).reduce((s, [k, n]) => s + n * rate[k], 0) * x.dur, 0);
+    return { bac, lab: rate.LAB, dayCost: pr.dayCost, n: (await a.projApi.projects())[0].cutoffs.length };
+  });
+  await pg.waitForSelector('[data-testid="f54-cycle"]', { timeout: 20000 });
+  await pg.waitForSelector('[data-testid="f54-row-4"]', { timeout: 20000 });
+  ok(mk.n === 5, 'five versions stored (15-Jul to 12-Aug)');
+  const meas = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="f54-row-"]')].map(r => r.innerText.trim().startsWith('●')));
+  ok(JSON.stringify(meas) === JSON.stringify([false, false, true, false, true]), 'the last revision of each month is the measured one (29-Jul, 12-Aug)');
+  ok((await text(pg, '[data-testid="f54-row-4"]')).includes('Update 3') && (await text(pg, '[data-testid="f54-row-4"]')).includes('Confirmed'), 'Update 5 is measured against the previous month-end update, Confirmed');
+  ok((await text(pg, '[data-testid="f54-row-3"]')).includes('not measured'), 'a weekly update inside the month is not measured');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f54-export"]')]);
+  ok(dl.suggestedFilename().endsWith('_control_log.xlsx') && (await (await import('node:fs/promises')).stat(await dl.path())).size > 2000, 'control log workbook exported (.xlsx)');
+  ok((await pg.locator('[data-testid="f54-checks"] th').count()) >= 6 && (await text(pg, '[data-testid="f54-check-spi"]')).includes('SPI'), 'checkpoint strip m1..m5 with finish, BCWS, BCWP, ACWP, SPI, CPI, cost');
+  ok(await pg.isVisible('[data-testid="f54-step-measure"]') && (await text(pg, '[data-testid="f54-step-measure"]')).includes('4'), 'the loop strip counts the 4 applied periods');
+  await shot(pg, 'F54');
+  // corrective action: rework 3 wd with one LAB
+  await pg.click('[data-testid="tab-action"]');
+  await pg.selectOption('[data-testid="f54-ca-after"]', 'A29'); await pg.fill('[data-testid="f54-ca-res-LAB"]', '1'); await pg.waitForTimeout(300);
+  const cc = parseFloat((await text(pg, '[data-testid="f54-ca-cost-change"]')).replace(/[^0-9.\-]/g, ''));
+  ok((await text(pg, '[data-testid="f54-ca-added"]')).includes((3 * mk.lab).toLocaleString('en-GB', { minimumFractionDigits: 2 })) && Math.abs(cc - 3 * mk.lab - 3 * mk.dayCost) < 0.01, 'rework 3 wd x 1 LAB: added cost ' + 3 * mk.lab + ', plus 3 wd of day cost ' + 3 * mk.dayCost + ' = cost at completion +' + (3 * mk.lab + 3 * mk.dayCost) + ' (' + (await text(pg, '[data-testid="f54-ca-formula"]')) + ')');
+  ok((await text(pg, '[data-testid="f54-ca-fin-before"]')) !== (await text(pg, '[data-testid="f54-ca-fin-after"]')), 'the finish moves');
+  const steps0 = await app(pg, () => window.__wsApp.histInfo().count);
+  await pg.click('[data-testid="f54-ca-accept"]'); await pg.waitForSelector('[data-testid="f54-ok"]');
+  ok(await app(pg, () => { const p = window.__wsApp.project; return p.activities.some(a => a.id === 'RW1') && p.ext.F54.events.length === 1; }) && (await app(pg, () => window.__wsApp.histInfo().count)) === steps0 + 1, 'Accept adds the rework activity and the event in ONE undo step');
+  await app(pg, () => window.__wsApp.undo());
+  ok(await app(pg, () => !window.__wsApp.project.activities.some(a => a.id === 'RW1') && !(window.__wsApp.project.ext && window.__wsApp.project.ext.F54 && window.__wsApp.project.ext.F54.events.length)), 'one Undo takes both back');
+  // change request: Fence phase 3 / 4 / 3 d, 3,000 + 4,000 + 2,580 = 9,580
+  await pg.click('[data-testid="tab-change"]');
+  await pg.fill('[data-testid="f54-cr-title"]', 'Fence phase');
+  await pg.fill('[data-testid="f54-cr-name-0"]', 'Fence F1'); await pg.fill('[data-testid="f54-cr-dur-0"]', '3'); await pg.fill('[data-testid="f54-cr-cost-0"]', '3000');
+  await pg.click('[data-testid="f54-cr-add"]'); await pg.fill('[data-testid="f54-cr-name-1"]', 'Fence F2'); await pg.fill('[data-testid="f54-cr-dur-1"]', '4'); await pg.fill('[data-testid="f54-cr-cost-1"]', '4000');
+  await pg.click('[data-testid="f54-cr-add"]'); await pg.fill('[data-testid="f54-cr-name-2"]', 'Fence F3'); await pg.fill('[data-testid="f54-cr-dur-2"]', '3'); await pg.fill('[data-testid="f54-cr-cost-2"]', '2580');
+  await pg.waitForTimeout(400);
+  const pbac = parseFloat((await pg.innerText('[data-testid="f54-bl-bac"] b')).replace(/[^0-9.]/g, ''));
+  ok(Math.abs(pbac - (mk.bac + 9580)) < 0.01, 'new baseline BL2: BAC = BAC + 9,580 = ' + (mk.bac + 9580).toFixed(2));
+  ok((await text(pg, '[data-testid="f54-cr-added"]')).includes('9,580.00'), 'the change request adds 9,580.00 at plan rates');
+  await pg.click('[data-testid="f54-cr-accept"]'); await pg.waitForSelector('[data-testid="f54-ok"]:has-text("approved and saved as BL2")');
+  const st = await app(pg, async () => { const a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV'), p = a.project; return { n: row.cutoffs.length, label: a._custom.proj.label, bl: p.ext.F23.baseline.version, ver: a._custom.proj.cutoffId && row.cutoffs.find(c => c.id === a._custom.proj.cutoffId).ver, bls: p.ext.F54.baselines.map(b => b.id), crs: p.ext.F54.crs.map(c => c.status), fence: p.activities.filter(x => /^CR1-/.test(x.id)).length }; });
+  ok(st.n === 6 && st.label.startsWith('BL2') && String(st.ver) === st.bl && st.bls.join() === 'BL2' && st.crs.join() === 'Approved' && st.fence === 3, 'Accept saved the change as version "' + st.label + '", designated it the baseline and recorded CR-01 + BL2');
+  // truncation: work after the data date
+  await pg.click('[data-testid="tab-trunc"]'); await pg.waitForTimeout(300);
+  const pre = await text(pg, '[data-testid="f54-tr-result"]');
+  ok(/\d+ kept, \d+ removed/.test(pre), 'truncate preview: ' + pre.slice(0, 40));
+  await pg.click('[data-testid="f54-tr-go"]'); await pg.waitForSelector('[data-testid="f54-ok"]:has-text("Truncated")');
+  const tr = await app(pg, async () => { const a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV-T1'), v = await a.projApi.loadVersion(row.cutoffs[0].id); return { label: row.cutoffs[0].label, state: a.projApi.loadRecords(row.cutoffs[0].id, 'lifecycle')[0].state, src: v.project.ext.F54.truncation.source.code, kept: v.project.activities.length }; });
+  ok(tr.state === 'Truncated' && tr.src === 'DEMO-RIV' && tr.label.includes(' / T1') && tr.kept > 0, 'truncation: project DEMO-RIV-T1 ("' + tr.label + '"), state Truncated, links back to its source');
+  // close: lessons, archive, reopen
+  await pg.click('[data-testid="tab-close"]');
+  await pg.fill('[data-testid="f54-lessons"]', 'Order steel earlier\nAgree the fence scope up front');
+  await pg.click('[data-testid="f54-close-go"]'); await pg.waitForSelector('[data-testid="f54-ok"]:has-text("archived")');
+  const cl = await app(pg, async () => { const a = window.__wsApp, row = (await a.projApi.projects()).find(x => x.code === 'DEMO-RIV'); return { archived: !!row.archived_at, lessons: a.project.ext.F54.closed.lessons.length, n: row.cutoffs.length }; });
+  ok(cl.archived && cl.lessons === 2 && cl.n === 7, 'closed: 2 lessons, a Closed version written, the project archived (never deleted)');
+  await pg.waitForSelector('[data-testid="f54-closed"]');
+  await pg.click('[data-testid="f54-reopen"]'); await pg.waitForSelector('[data-testid="f54-ok"]:has-text("reopened")');
+  ok(await app(pg, async () => !(await window.__wsApp.projApi.projects()).find(x => x.code === 'DEMO-RIV').archived_at), 'Reopen restores the archived project');
+  await pg.close();
+}
+
 console.log(errors.length ? 'console errors:\n' + errors.join('\n') : 'no console errors');
 if (errors.length) fails++;
 await browser.close();
