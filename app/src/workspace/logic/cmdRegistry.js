@@ -74,7 +74,6 @@ export const BOUND = {
   PROJFILEEXPORT: ['implemented', 'Spider tables <prefix><table>.txt'],
   PROJSETRISK: ['implemented', 'PROBOPT, USEDIRFIN kept for the risk calculation'],
   PROJSETRISKMC: ['implemented', 'NUMBER of iterations, SCHEDULING, DISTRIBUTION, COST kept for the Monte Carlo run'],
-  PROJCALCRISK: ['stub', 'three-point CPM (optimistic / most likely / pessimistic) on the day grid'],
   PROJCALCRISKMC: ['implemented', 'seeded Monte Carlo on the activity three-point durations: P50 / P80 finish'],
   PROJCALCPROB: ['unsupported', 'success probabilities of the general fields are not modelled'],
   PROJCALCPROBMC: ['unsupported', 'success probabilities of the general fields are not modelled'],
@@ -89,23 +88,16 @@ export const BOUND = {
   PROJSETSCHEDCOST: ['stub', 'cost options kept'], PROJSETSCHEDCOSTCENT: ['stub', 'cost options kept'], PROJSETSCHEDMAT: ['stub', 'material options kept'],
   PROJSETSCHEDMATCENT: ['stub', 'material options kept'], PROJSETSCHEDMATSET: ['stub', 'material options kept'],
   SETCURRPROJ: ['implemented', 'selects an open project of the session by code'],
-  DOCAPPLYUSERSLIST: ['implemented', 'applies the users document of the session to the organisation members (F74)'],
-  CREATEPORTFOLIONEW: ['implemented', 'creates a portfolio record (F75); member projects are never changed'],
-  PROJPORTFOLIOCONSOLIDATE: ['implemented', 'consolidates the portfolio as the current version; member projects are never changed'],
-  PROJPORTFOLIOCONSOLIDATENEW: ['implemented', 'consolidates the portfolio as a new version; member projects are never changed'],
-  PROJPORTFOLIODISTRIBUTECURR: ['implemented', 'lists the members with their data dates; member projects are never changed'],
-  PROJPORTFOLIODISTRIBUTENEW: ['implemented', 'lists the members with their data dates; member projects are never changed'],
 };
 
 // SchedMate extension commands: gaps Spider has no script command for (SP-15-09) and the edits an Agent proposal makes (SP-15-15). Same grammar, prefix SM_.
 export const EXTENSIONS = [
   ['SM_CREATERESDEPS', '', 'create the finish-to-start resource dependencies of the latest resource-constrained run as links (Spider has no script switch for this)', 'implemented'],
-  ['SM_FIXSKILLS', '', 'report the resource-skill problems of the project (activities no resource of the pool can do)', 'implemented'],
+  ['SM_FIXSKILLS', '', 'report the skill pools of the project that no resource can serve (an empty pool, a member that is not a resource)', 'implemented'],
   ['SM_SETDUR', 'code, days', 'set the duration of an activity in working days', 'implemented'],
   ['SM_DELAY', 'code, days', 'delay an activity: add working days to the lag of its incoming links (no incoming link: add the lag to a start-no-earlier-than)', 'implemented'],
   ['SM_SETLAG', 'pred, succ, days', 'set the lag of the link pred to succ in working days', 'implemented'],
   ['SM_SETDEMAND', 'code, resource, units', 'set the units of a resource on an activity', 'implemented'],
-  ['SM_NOTIFY', 'START : start, FINISH : finish, SEND : send', 'list the activities starting or finishing in the period per recipient; SEND : Y writes the notifications (F74)', 'implemented'],
 ];
 
 const ROLE_OF = { read: 'viewer', write: 'planner', admin: 'admin' };
