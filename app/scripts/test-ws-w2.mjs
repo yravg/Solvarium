@@ -1,0 +1,146 @@
+// Cluster w2 (workspace panels): panel layout store, left rail model, navigator tree, inspector, bottom panel, header navigation, activity centre.
+// Pure logic on the Riverside demo and the real engine; hand-computed expectations. Usage: node scripts/test-ws-w2.mjs
+import assert from 'node:assert/strict';
+import * as E from '../src/engine/engine.js';
+import * as P from '../src/workspace/logic/panels.js';
+import * as R from '../src/workspace/logic/rail.js';
+import * as N from '../src/workspace/logic/navTree.js';
+import * as PB from '../src/workspace/logic/problems.js';
+import { matchPanelKey } from '../src/workspace/shell/keys.js';
+import { runHealth } from '../src/agent/dcma.js';
+import w2 from '../src/i18n/ws/w2.js';
+
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+const mem = () => { const s = {}; return { getItem: k => (k in s ? s[k] : null), setItem: (k, v) => { s[k] = String(v); }, s }; };
+
+const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
+
+// ---------- panels store (all U03..U11 layout state, per user) ----------
+{
+  const st = mem(), p = P.createPanels(st, 'ann');
+  eq(p.get('nav'), { open: false, folded: false, tab: 'wbs', w: 270 }, 'defaults');
+  let seen = 0; p.subscribe(() => seen++);
+  p.patch('nav', { open: true, tab: 'obs', w: 9999 });
+  ok(p.get('nav').open && p.get('nav').tab === 'obs' && p.get('nav').w === P.NAV_W[1], 'patch applies and clamps the width');
+  ok(seen === 1 && p.version() === 1, 'subscribers notified once');
+  p.patch('nav', { tab: 'nope' }); ok(p.get('nav').tab === 'wbs', 'an unknown tab falls back to the default');
+  ok(JSON.parse(st.s['airl.ws.panels.v1:ann']).nav.open === true, 'saved per user');
+  ok(P.createPanels(st, 'ann').get('nav').open && !P.createPanels(st, 'bob').get('nav').open, 'reloads for the same user, other users keep the defaults');
+  st.s['airl.ws.panels.v1:eve'] = '{"bottom":{"h":"x","tab":"zzz","open":1},"header":{"density":"huge"},"rail":{"hidden":[1,"cat:plan"]}}';
+  const e = P.createPanels(st, 'eve');
+  ok(e.get('bottom').h === P.DEFAULTS.bottom.h && e.get('bottom').tab === 'report' && e.get('bottom').open === true && e.get('header').density === 'comfortable', 'corrupt storage is sanitised field by field');
+  eq(e.get('rail').hidden, ['cat:plan'], 'non-string hidden entries dropped');
+  st.s['airl.ws.panels.v1:bad'] = '{not json'; ok(P.createPanels(st, 'bad').get('insp').tab === 'props', 'unparseable storage gives the defaults');
+  // per view memory (SP-UX-04-06, SP-UX-05-06)
+  p.patchView('insp', 'gantt', { tab: 'notes' }); p.patchView('insp', 'data', { tab: 'why' });
+  ok(p.view('insp', 'gantt').tab === 'notes' && p.view('insp', 'data').tab === 'why' && p.view('insp', 'dash').tab === p.get('insp').tab, 'each view remembers its own tab, others use the current one');
+  p.patchView('bottom', 'gantt', { tab: 'problems' }); ok(p.view('bottom', 'gantt').tab === 'problems', 'bottom panel remembers per view');
+  ok(P.createPanels(st, 'ann').view('bottom', 'gantt').tab === 'problems', 'and across a reload');
+  // snap heights 25 / 50 / 75 percent
+  eq(P.snapBottom(250, 1000), { h: 250, snap: 25 }, '250 of 1000 snaps to 25 %');
+  eq(P.snapBottom(512, 1000), { h: 500, snap: 50 }, 'within 18 px snaps to 50 %');
+  eq(P.snapBottom(380, 1000), { h: 380, snap: null }, 'in between: free height');
+  eq(P.snapBottom(990, 1000), { h: 900, snap: null }, 'at most 90 % of the host');
+  ok(P.snapBottom(10, 1000).h === P.BOTTOM_MIN, 'at least the minimum');
+}
+
+// ---------- rail model ----------
+{
+  const items = R.railItems({ order: [], pins: ['F07', 'U02'] });
+  ok(items.length === 1 + 10 + 2, 'navigator + ten categories + two pins');
+  ok(items[0].key === 'nav' && items[0].hotkey === 'Alt+1' && items[8].hotkey === 'Alt+9' && items[9].hotkey === null, 'Alt+1..9 follow the position, nothing beyond nine');
+  // reordering renumbers: move Cost (index 3) between Control and Compare
+  const ord = R.systemOrder([]); eq(ord.slice(0, 4), ['nav', 'cat:plan', 'cat:resources', 'cat:cost'], 'default system order');
+  const moved = R.moveKey(ord, 'cat:cost', 5);
+  eq(moved.slice(0, 6), ['nav', 'cat:plan', 'cat:resources', 'cat:risk', 'cat:control', 'cat:cost'], 'moveKey puts Cost after Control');
+  const it2 = R.railItems({ order: moved, pins: [] });
+  ok(it2.find(i => i.key === 'cat:cost').hotkey === 'Alt+6' && it2.find(i => i.key === 'cat:risk').hotkey === 'Alt+4', 'the shortcuts shift with the order (Cost Alt+4 to Alt+6)');
+  eq(R.stepKey(['a', 'b', 'c'], 'c', -1), ['a', 'c', 'b'], 'step up'); eq(R.stepKey(['a', 'b'], 'a', -1), ['a', 'b'], 'step at the top stays');
+  // hide / show
+  const h = R.hideKey([], 'cat:help'); ok(R.railItems({ order: [], hidden: h }).every(i => i.key !== 'cat:help'), 'hidden slot leaves the rail');
+  eq(R.showKey(h, 'cat:help'), [], 'show restores it');
+  eq(R.systemOrder(['cat:help', 'x', 'cat:help', 'nav']).slice(0, 2), ['cat:help', 'nav'], 'a stale order is cleaned and completed');
+  ok(R.railItems({ order: [], pins: Array.from({ length: 16 }, (_, i) => 'F' + String(i + 1).padStart(2, '0')) }).length === R.RAIL_MAX, 'the rail holds at most 16 slots');
+  // badges: warnings on Plan, overload res-days on Resources, unsaved edits on Control; zero shows nothing
+  const b = R.railBadges({ warnings: 3, overload: 29, unsaved: 2 });
+  ok(b['cat:plan'].n === 3 && b['cat:resources'].n === 29 && b['cat:control'].n === 2 && b['cat:plan'].tone === 'warn', 'badge counts');
+  ok(R.railBadges({ warnings: 1, errors: 2 })['cat:plan'].tone === 'bad' && Object.keys(R.railBadges({})).length === 0, 'errors make the badge red; zero shows no badge');
+  ok(R.railItems({ order: [], badges: b }).find(i => i.key === 'cat:resources').badge.n === 29, 'badge reaches its slot');
+  ok(R.itemForDigit(it2, 6).key === 'cat:cost' && R.itemForDigit(it2, 9).key && R.itemForDigit(it2, 0) === null, 'Alt+digit finds its slot');
+}
+
+// ---------- navigator tree ----------
+{
+  const t = N.buildTree(proj, 'wbs', crit);
+  ok(t.root.n === 30 && t.root.kids.length === 6, 'Riverside: 30 activities in 6 phases');
+  eq(t.root.kids.map(g => g.n), [3, 10, 4, 3, 7, 3], 'activity counts per phase');
+  ok(t.root.crit === crit.size && t.root.kids.reduce((s, g) => s + g.crit, 0) === crit.size, 'critical counts add up to the CPM critical set (' + crit.size + ')');
+  ok(t.acts.get('A7').crit === crit.has('A7') && t.acts.get('A7').parent.label === 'Groundworks & foundations', 'A7 sits under Groundworks and keeps its critical mark');
+  const all = N.flatten(t, proj, {});
+  ok(all.rows.length === 1 + 6 + 30 && all.rows[0].label === proj.name && all.rows[0].depth === 0, 'everything open: root + phases + activities');
+  ok(N.flatten(t, proj, { collapsed: N.collapseAll(t) }).rows.length === 7, 'collapse all: the root and its six phases');
+  ok(Object.keys(N.expandAll(t)).length === 0 && N.flatten(t, proj, { collapsed: N.expandAll(t) }).rows.length === 37, 'expand all');
+  // filter: name, id, resource
+  const f = N.flatten(t, proj, { filter: 'piling' });
+  eq(f.rows.filter(r => r.type === 'act').map(r => r.id), ['A7', 'A8'], 'filter by name keeps the matching activities');
+  ok(f.rows.filter(r => r.type === 'group').length === 2 && f.matches === 2, 'and only the branches that lead to them');
+  eq(N.flatten(t, proj, { filter: 'a12' }).rows.filter(r => r.type === 'act').map(r => r.id), ['A12'], 'filter by id');
+  const byRes = N.flatten(t, proj, { filter: 'steel crew' }).rows.filter(r => r.type === 'act').map(r => r.id);
+  eq(byRes, proj.activities.filter(a => a.req.STL).map(a => a.id), 'filter by resource name');
+  ok(N.flatten(t, proj, { filter: 'zzz' }).rows.length === 0 && N.flatten(t, proj, { filter: 'zzz' }).matches === 0, 'no match: no rows');
+  // OBS: by main resource
+  const o = N.buildTree(proj, 'obs', crit);
+  eq(['LAB', 'STL', 'CRP', 'MEP'].map(k => o.groups.get('obs:' + k).n), [18, 3, 3, 4], 'OBS groups by the resource an activity uses most (hand count: Laborers 18, Steel 3, Carpenters 3, MEP 4)');
+ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.has('obs:PIL'), 'named by the resource; the piling rig is never the main resource');
+  ok(o.groups.get('obs:-').label === 'Unassigned' && o.groups.get('obs:-').n === 2, 'milestones without a resource are Unassigned');
+  // re-parent
+  const r = N.reparent(proj, ['A20'], 'Superstructure');
+  ok(r.moved === 1 && r.project.activities.find(a => a.id === 'A20').wbs === 'Superstructure' && proj.activities.find(a => a.id === 'A20').wbs === 'Envelope', 'drag onto a phase edits a copy');
+  ok(N.reparent(proj, ['A20'], 'Envelope') === null && N.reparent(proj, ['A20'], 'obs:LAB') === null && N.reparent(proj, [], 'Envelope') === null, 'no change, resource group or nothing dragged: no edit');
+  ok(!('wbs' in N.reparent(proj, ['A20'], N.ROOT).project.activities.find(a => a.id === 'A20')), 'dropped on the root: leaves its phase');
+  const t2 = N.buildTree(r.project, 'wbs', crit); eq(t2.root.kids.map(g => g.n), [3, 10, 5, 2, 7, 3], 'the tree follows the edit');
+  // recent items
+  let rc = N.pushRecentItem([], { kind: 'act', id: 'A7', label: 'Piling' }, 1000);
+  rc = N.pushRecentItem(rc, { kind: 'feature', id: 'F11', label: 'x' }, 2000); rc = N.pushRecentItem(rc, { kind: 'act', id: 'A7', label: 'Piling' }, 3000);
+  eq(rc.map(x => x.id), ['A7', 'F11'], 'recent: newest first, one entry per item'); ok(rc[0].at === 3000, 'with its time');
+  ok(N.pushRecentItem(Array.from({ length: 12 }, (_, i) => ({ kind: 'act', id: 'x' + i })), { kind: 'act', id: 'new' }).length === N.RECENT_MAX, 'recent is capped');
+  ok(N.ago(0, 120000) === '2 min' && N.ago(0, 30000) === '30 s' && N.ago(0, 7200000) === '2 h', 'ago text');
+}
+
+// ---------- problems (U05) ----------
+{
+  const rows = PB.overloadRows([{ res: 'PIL', from: 10, to: 13, peak: 2 }, { res: 'PIL', from: 20, to: 22, peak: 3 }, { res: 'LAB', from: 5, to: 6, peak: 9 }], proj.resources);
+  eq(rows.map(r => [r.id, r.count]), [['over:PIL', 5], ['over:LAB', 1]], 'overload windows add up per resource (3 + 2 days, 1 day)');
+  ok(rows[0].message === '5 resource-days over capacity (peak 3 against 1) in 2 windows' && rows[1].message.endsWith('in 1 window'), 'overload message: days, peak against capacity, windows');
+  // the real Riverside CPM: the rows count the same overloaded res-days as the Overloaded res-days KPI (App.overloadCount)
+  let kpi = 0; for (const r of proj.resources) for (let t = 0; t <= cpm.makespan; t++) if (cpm.usage[r.id][t] > r.cap) kpi++;
+  const real = PB.overloadRows(cpm.overloads, proj.resources);
+  ok(kpi > 0 && real.reduce((s, r) => s + r.count, 0) === kpi, 'Riverside CPM: overload rows sum to the KPI (' + kpi + ' res-days)');
+  const findings = runHealth(proj, cpm);
+  const hr = PB.healthRows(findings);
+  eq(hr.map(r => r.code), findings.filter(f => f.status !== 'pass').map(f => f.code), 'health rows are exactly the warning and failing checks');
+  ok(hr.every(r => r.sev === 'warn' && r.count === r.ids.length), 'health rows are warnings carrying their activity ids');
+  const abort = PB.calcRows({ ok: false, error: 'Precedence cycle detected' });
+  ok(abort.length === 1 && abort[0].sev === 'error' && abort[0].message === 'Precedence cycle detected', 'a calculation abort is an error');
+  const viol = PB.calcRows({ ok: true, violations: [{ id: 'A5', type: 'MSO', msg: 'A5: mandatory start day 3 is before logic allows (9)' }] });
+  ok(viol[0].sev === 'error' && viol[0].ids[0] === 'A5', 'a mandatory-date violation is an error on its activity');
+  const all = PB.buildProblems({ cpm: { ok: true, violations: [{ id: 'A5', type: 'MSO', msg: 'x' }] }, overloads: cpm.overloads, resources: proj.resources, findings });
+  ok(all[0].sev === 'error' && all.slice(1).every(r => r.sev === 'warn'), 'errors sort before warnings');
+  const c = PB.counts(all); ok(c.error === 1 && c.warn === all.length - 1, 'counts by severity (' + c.error + ' error, ' + c.warn + ' warnings)');
+  eq(PB.counts([]), { error: 0, warn: 0, info: 0 }, 'no problems');
+}
+
+// ---------- shell keys ----------
+{
+  const k = (key, o = {}) => matchPanelKey({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...o });
+  eq(k('3', { altKey: true }), { do: 'rail', n: 3 }, 'Alt+3 is rail slot 3'); ok(k('0', { altKey: true }) === null, 'Alt+0 is nothing');
+  ok(k('j', { ctrlKey: true }).do === 'bottom' && k('J', { metaKey: true }).do === 'bottom', 'Ctrl+J (Cmd+J) toggles the bottom dock');
+  ok(k('i', { altKey: true }).do === 'inspector', 'Alt+I toggles the inspector');
+  ok(k('1', { altKey: true, ctrlKey: true }) === null && k('ArrowUp', { altKey: true, shiftKey: true }) === null, 'the window host keys (Ctrl+Alt+n, Alt+Shift+arrows) are left alone');
+}
+
+// ---------- strings ----------
+ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
+
+console.log('test-ws-w2: ' + n + ' checks passed');

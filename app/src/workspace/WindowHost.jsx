@@ -9,7 +9,7 @@ import * as SH from './logic/shell.js';
 import { tr } from '../i18n/index.js';
 import LazyWindow from './LazyWindow.jsx';
 import { Icon } from './icons.jsx';
-import { LeftRailHost } from './ShellChrome.jsx';
+import { LeftRailHost } from './shell/LeftRail.jsx';
 import { OPEN_EVENT } from './open.js';
 
 const ZONE_LABEL = { left: 'ws.win.dock_left', right: 'ws.win.dock_right', bottom: 'ws.win.dock_bottom', center: 'ws.win.dock_center' };
