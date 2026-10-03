@@ -14,7 +14,7 @@ import { evaCompute } from '../src/workspace/logic/eva.js';
 import * as CO from '../src/workspace/logic/console.js';
 import * as I from '../src/workspace/logic/inspector.js';
 import * as H from '../src/workspace/logic/histogram.js';
-import { drivingPreds } from '../src/analysis/forensics/windows.js';
+import { explainWhy } from '../src/workspace/logic/whyTrace.js';
 import { matchPanelKey } from '../src/workspace/shell/keys.js';
 import { runHealth } from '../src/agent/dcma.js';
 import w2 from '../src/i18n/ws/w2.js';
@@ -174,13 +174,12 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const lr = I.linkRows(proj, 'A9');
   eq([lr.preds.map(x => x.id), lr.succs.map(x => x.id)], [['A7'], ['A12']], 'A9 links: pred A7, succ A12 (hand read of the data)');
   eq(I.linkRows(proj, 'A6').preds.map(x => [x.id, x.type, x.lag]), [['A4', 'SS', 3]], 'link type and lag shown');
-  // Why? trace from the real driving predecessors of the engine
-  const rev = { project: proj, cpm, byId: new Map(proj.activities.map(a => [a.id, a])) };
-  const drv = drivingPreds(rev, 'A7'); eq(drv, ['A4'], 'engine: A7 is driven by A4');
-  const w = I.whyTrace({ project: proj, id: 'A7', driving: drv, critical: true, wait: { by: 'A8', res: 'PIL', days: 2 } });
-  ok(w.driving[0].name === 'Bulk excavation — zone A' && w.wait.byName === 'Piling — zone B' && !w.free && w.critical, 'Why? names the driver and the resource blocker');
-  ok(I.whyTrace({ project: proj, id: 'A1', driving: [] }).free, 'a start with no driver, constraint or wait is free');
-  ok(I.whyTrace({ project: { ...proj, activities: proj.activities.map(a => (a.id === 'A3' ? { ...a, cstr: { type: 'SNET', day: 4 } } : a)) }, id: 'A3' }).constraints[0].type === 'SNET', 'constraint shown');
+  // Why? tab = the F53 explanation of the plan on screen (the inspector wires to explainWhy, it does not compute its own)
+  const w7 = explainWhy({ project: proj, cpm, plan: cpm, id: 'A7' });
+  eq([w7.ok, w7.driver.id, w7.links.filter(l => l.drives).map(l => l.id), w7.reason], [true, 'A4', ['A4'], 'link'], 'F53: A7 is driven by A4 (a link fixes its start)');
+  ok(explainWhy({ project: proj, cpm, plan: cpm, id: 'A1' }).reason === '', 'F53: the first activity is delayed by nothing');
+  const w3 = explainWhy({ project: { ...proj, activities: proj.activities.map(a => (a.id === 'A3' ? { ...a, cstr: { type: 'SNET', day: 30 } } : a)) }, cpm: E.solveCPM({ ...proj, activities: proj.activities.map(a => (a.id === 'A3' ? { ...a, cstr: { type: 'SNET', day: 30 } } : a)) }), plan: null, id: 'A3' });
+  ok(w3.ok && w3.constraints.some(c => c.type === 'SNET'), 'F53: a date constraint is listed');
   // notes + mentions
   let ext = I.addNote(null, 'A7', '  Check #A12 with #"Site clearing" and #Zed  ', 1000);
   ok(I.notesOf(ext, 'A7').length === 1 && I.notesOf(ext, 'A7')[0].text.startsWith('Check') && I.notesOf(ext, 'A7')[0].at === 1000, 'note is trimmed and date-stamped');
@@ -292,8 +291,9 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   let tl = AC.pushToast([], 'Saved', 1000); tl = AC.pushToast(tl, 'Saved', 1500); tl = AC.pushToast(tl, 'Import failed', 3000);
   ok(tl.length === 2 && tl[0].error && !tl[1].error && AC.pushToast(tl, '  ').length === 2, 'toast history: duplicates in a burst collapse, errors flagged, blanks ignored');
   ok(AC.pushToast(Array.from({ length: 30 }, (_, i) => ({ text: 't' + i, at: i })), 'new', 99999).length === AC.TOASTS_MAX, 'the toast history is capped');
-  const s = AC.saveState({ unsaved: 3, updates: ups.concat([{ t: 0, kind: 'export', when: new Date(500) }]), canSave: true });
-  ok(s.state === 'dirty' && s.unsaved === 3 && s.lastSaved === 1000 && s.lastExport === 500 && s.canSave, 'save state: 3 unsaved edits, last saved and last export from the feed');
+  const s = AC.saveState({ unsaved: 3, updates: ups.concat([{ t: 0, kind: 'export', when: new Date(500) }]), canSave: true, autosave: { at: 800, ok: true, edits: 3 }, lastBackup: 900 });
+  ok(s.state === 'dirty' && s.unsaved === 3 && s.lastSaved === 1000 && s.lastExport === 500 && s.canSave && s.lastAuto === 800 && s.lastBackup === 900, 'save state: 3 unsaved edits, the autosave, the last backup, last saved and last export from the feed');
+  ok(AC.saveState({ unsaved: 1, autosave: { at: 5, ok: false } }).lastAuto === null && AC.saveState({}).lastBackup === null, 'a failed autosave is not shown as saved; no backup yet');
   ok(AC.saveState({ unsaved: 0 }).state === 'clean' && AC.saveState({}).lastSaved === null, 'clean state, nothing saved yet');
   ok(AC.badgeCount({ running: 1, notes: 2, errorToast: true }) === 4 && AC.badgeCount({}) === 0, 'the bell badge counts running jobs, notifications and a persistent error');
 }

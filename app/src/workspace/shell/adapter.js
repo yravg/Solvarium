@@ -21,11 +21,13 @@ export function criticalIds(app) {
 
 export const overloadDays = (app) => { try { const dd = app.displayData && app.displayData(); return dd ? app.overloadCount(dd) | 0 : 0; } catch { return 0; } };
 
-// Unsaved edits of the open version: how many edits since it was opened or saved (the status bar's dirty flag counts the same rev).
+// Unsaved edits of the open version: the undo history's own counter (state/history.js histInfo, reset by Save version), the status bar's dirty flag
+// counted from the edit revision when that is not there.
 export function unsavedEdits(app) {
   try {
-    const c = app._wsClean, cur = app.state.editRev;
-    return c && app.wsDirty() ? Math.max(1, cur - c.rev) : 0;
+    if (app.histInfo) return app.histInfo().unsaved | 0;
+    const c = app._wsClean;
+    return c && app.wsDirty() ? Math.max(1, app.state.editRev - c.rev) : 0;
   } catch { return 0; }
 }
 
