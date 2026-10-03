@@ -1,7 +1,7 @@
 // F65 Publish: a version as a self-contained read-only page or offline ZIP (Gantt pages, table, dashboard, notes and progress forms), an optional hosting
 // target (upload, check, download notes, delete), and the way back: notes by activity id and progress proposals, reviewed before they touch the plan.
 import React from 'react';
-import { viewerHtml, publishZip, parseNotes, acceptNotes, parseProposals, applyProposals, webStore, PAGE_SIZES } from '../logic/publish.js';
+import { viewerHtml, publishZip, parseNotes, acceptNotes, parseProposals, applyProposals, webStore, PAGE_SIZES, PLANS, planName, PUBLISH_ACTIONS, ROLE_COLS, roleKey, canPublish } from '../logic/publish.js';
 import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.jsx';
 
 const dec = (b) => new TextDecoder().decode(b);
@@ -10,17 +10,18 @@ export default function F65Window({ api }) {
   const t = useT(api), rev = useRev(api), prefs = api.prefs('F65');
   const project = api.project();
   const [tab, setTab] = React.useState('publish');
-  const [o, setO] = React.useState({ scope: 'pack', pageSize: '', title: '', dataDay: '', progressIds: '', notesUrl: '' });
+  const [o, setO] = React.useState({ scope: 'pack', plan: 'auto', pageSize: '', title: '', dataDay: '', progressIds: '', notesUrl: '' });
   const [preview, setPreview] = React.useState(null);
   const [web, setWeb] = React.useState({ base: prefs.get('base', ''), slug: '', token: '' });
   const [webMsg, setWebMsg] = React.useState(null);
   const [notes, setNotes] = React.useState(null);
   const [props, setProps] = React.useState(null);
-  const viewer = api.role() === 'viewer';
+  const role = api.role(), viewer = !canPublish(role, 'upload');
   const ext = api.ext('F65') || {};
   const slug = web.slug || String(project.name || 'plan').replace(/[^\w.-]+/g, '_');
   const ctx = () => exportCtx(api);
-  const opts = () => ({ scope: o.scope, pageSize: o.pageSize, title: o.title || undefined, dataDay: o.dataDay === '' ? undefined : +o.dataDay, notes: Object.entries(ext.notes || {}).flatMap(([activity, list]) => list.map(n => ({ activity, ...n }))),
+  const hasLev = (() => { const c = exportCtx(api); return !!(c.res && c.res.S && c.res !== c.cpm); })();
+  const opts = () => ({ scope: o.scope, plan: o.plan, pageSize: o.pageSize, title: o.title || undefined, dataDay: o.dataDay === '' ? undefined : +o.dataDay, notes: Object.entries(ext.notes || {}).flatMap(([activity, list]) => list.map(n => ({ activity, ...n }))),
     progressIds: o.progressIds.split(/[\s,;]+/).filter(Boolean), notesUrl: o.notesUrl || '' });
   const setW = (patch) => { setWeb(w => ({ ...w, ...patch })); if (patch.base != null) prefs.set('base', patch.base); };
 
@@ -34,7 +35,7 @@ export default function F65Window({ api }) {
     if (!web.base) { setWebMsg({ kind: 'bad', text: t('f65_web_nobase') }); return; }
     try {
       const s = store();
-      if (what === 'upload') { const r = await s.upload(html()); setWebMsg(r.ok ? { kind: 'good', text: t('f65_web_up', { url: r.url, status: r.status }), url: r.url } : { kind: 'bad', text: t('f65_web_fail', { status: r.status }) }); }
+      if (what === 'upload') { const r = await s.upload(html()); setWebMsg(r.ok ? { kind: 'good', text: t('f65_web_up', { url: r.url, status: r.status }), url: r.url, state: t('f65_web_state', { at: new Date().toTimeString().slice(0, 5), layout: planName(ctx(), o.plan), dd: o.dataDay === '' ? String(project.dataDate | 0) : o.dataDay }) } : { kind: 'bad', text: t('f65_web_fail', { status: r.status }) }); }
       else if (what === 'check') { const r = await s.check(); setWebMsg({ kind: r.ok ? 'good' : 'warn', text: r.ok ? t('f65_web_open', { status: r.status }) : t('f65_web_closed', { status: r.status }) }); }
       else if (what === 'delete') { const r = await s.remove(); const c = await s.check(); setWebMsg({ kind: r.ok ? 'good' : 'bad', text: r.ok ? t('f65_web_deleted', { status: c.status }) : t('f65_web_fail', { status: r.status }) }); }
       else if (what === 'notes') { const r = await s.downloadNotes(); if (!r.ok) { setWebMsg({ kind: 'warn', text: t('f65_web_nonotes', { status: r.status }) }); return; } setNotes(parseNotes(r.text, project)); setTab('notes'); setWebMsg({ kind: 'good', text: t('f65_web_notes') }); }
@@ -61,6 +62,7 @@ export default function F65Window({ api }) {
             <Sec title={t('f65_options')} testid="f65-options">
               <div className="c7-row">
                 <label className="c7-lab">{t('f65_scope')}<select value={o.scope} onChange={e => setO({ ...o, scope: e.target.value })} data-testid="f65-scope"><option value="pack">{t('f65_scope_pack')}</option><option value="gantt">{t('f65_scope_gantt')}</option></select></label>
+                <label className="c7-lab">{t('f65_layout')}<select value={o.plan} onChange={e => setO({ ...o, plan: e.target.value })} data-testid="f65-layout"><option value="auto">{t('f65_plan_auto')}</option><option value="cpm">{t('f65_plan_cpm')}</option><option value="levelled" disabled={!hasLev}>{t('f65_plan_lev')}{hasLev ? '' : ' (' + t('f65_plan_nolev') + ')'}</option></select></label>
                 <label className="c7-lab">{t('f65_page')}<select value={o.pageSize} onChange={e => setO({ ...o, pageSize: e.target.value })} data-testid="f65-page">{Object.entries(PAGE_SIZES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
                 <label className="c7-lab">{t('f65_title_l')}<input type="text" value={o.title} placeholder={project.name} onChange={e => setO({ ...o, title: e.target.value })} data-testid="f65-title-in" /></label>
                 <label className="c7-lab">{t('f65_dd')}<input type="number" min="0" value={o.dataDay} placeholder={String(project.dataDate | 0)} onChange={e => setO({ ...o, dataDay: e.target.value })} data-testid="f65-dd" /></label>
@@ -89,7 +91,12 @@ export default function F65Window({ api }) {
               <Btn disabled={viewer} onClick={() => webDo('notes')} data-testid="f65-web-notes">{t('f65_web_dl_notes')}</Btn>
               <Btn disabled={viewer} onClick={() => webDo('delete')} data-testid="f65-web-delete">{t('f65_web_delete')}</Btn>
             </div>
-            {webMsg ? <Sec kind={webMsg.kind} testid="f65-web-msg"><span data-testid="f65-web-msg-text">{webMsg.text}</span></Sec> : null}
+            {webMsg ? <Sec kind={webMsg.kind} testid="f65-web-msg"><span data-testid="f65-web-msg-text">{webMsg.text}</span>{webMsg.state ? <div className="c7-note" data-testid="f65-web-state">{webMsg.state}</div> : null}</Sec> : null}
+            <Sec title={t('f65_matrix_h')} testid="f65-matrix">
+              <table className="c7-tbl"><thead><tr><th>{t('f65_matrix_action')}</th>{ROLE_COLS.map(r => <th key={r} data-testid={'f65-role-' + r} style={roleKey(role) === r ? { fontWeight: 800 } : undefined}>{t('f65_role_' + r)}{roleKey(role) === r ? ' (' + t('f65_you') + ')' : ''}</th>)}</tr></thead>
+                <tbody>{PUBLISH_ACTIONS.map(a => <tr key={a.id} data-testid={'f65-mx-' + a.id}><td>{t('f65_act_' + a.id)}</td>{a.roles.map((y, i) => <td key={i} data-testid={'f65-mx-' + a.id + '-' + ROLE_COLS[i]}><Chip kind={y ? 'good' : 'na'}>{y ? t('f65_yes') : t('f65_no')}</Chip></td>)}</tr>)}</tbody></table>
+              <div className="c7-note">{t('f65_matrix_n')}</div>
+            </Sec>
           </Sec>
         ) : null}
 

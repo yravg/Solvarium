@@ -74,3 +74,24 @@ export function resourceIcs(ctx, resId, { from, to, tz = '', sched = null } = {}
   L.push('END:VCALENDAR');
   return { text: L.map(fold).join('\r\n') + '\r\n', events: ivs.length, name: res.name };
 }
+
+/** which plan the calendar names its activities from: 'cpm' (early dates), 'levelled' (the resource-levelled plan) or 'auto' (levelled when there is one) */
+export function icsSched(ctx, dates = 'auto') {
+  const lev = ctx.res && ctx.res.S && ctx.res !== ctx.cpm ? ctx.res : null;
+  if (dates === 'levelled' && lev) return lev;
+  if (dates === 'cpm' || !lev) return ctx.cpm && ctx.cpm.ES ? { S: ctx.cpm.ES, F: ctx.cpm.EF } : lev;
+  return lev;
+}
+
+/** the first days of one resource's calendar as the file will have them (F12 preview): [{ day, intervals: ['08:00-16:00'], summary, event }]; a day without an interval is "non-working, no event" */
+export function icsPreview(ctx, resId, { from, to, sched = null, days = 14 } = {}) {
+  const f = from || ctx.startISO, last = Date.parse(f + 'T00:00:00Z') + (days - 1) * DAY, end = to ? Math.min(Date.parse(to + 'T00:00:00Z'), last) : last;
+  const ivs = resourceIntervals(ctx, resId, { from: f, to: new Date(end).toISOString().slice(0, 10) }), booked = bookedByDay(ctx, resId, sched);
+  const res = icsResources(ctx.project).find(r => r.id === resId), out = [];
+  const hm = (ms) => { const d = new Date(ms); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+  for (let d = Date.parse(f + 'T00:00:00Z'); d <= end; d += DAY) {
+    const day = new Date(d).toISOString().slice(0, 10), mine = ivs.filter(x => x.day === day), b = booked.get(day) || [];
+    out.push({ day, intervals: mine.map(x => hm(x.start) + '-' + hm(x.end)), event: mine.length > 0, summary: mine.length ? (b.length ? b.map(x => x.id + ' ' + x.name).join(' / ') : (res ? res.name : resId) + ' available') : '' });
+  }
+  return out;
+}

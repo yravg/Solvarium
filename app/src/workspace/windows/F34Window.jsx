@@ -2,7 +2,7 @@
 // archive with drill-down and the actual material costs. Rules and maths: workspace/logic/perfInput.js, Apply over the store: perfApply.js.
 import React from 'react';
 import * as P from '../logic/perfInput.js';
-import { applyPeriod } from '../logic/perfApply.js';
+import { applyPeriod, dryRun, defaultApply, normalizeApply } from '../logic/perfApply.js';
 import { fmtDate, nextPeriod } from '../../projects/store.js';
 import { useAppRev, useRun, Btn, Chip, Sec, Tabs, Check, Kpi, money } from './c08kit.jsx';
 
@@ -30,6 +30,9 @@ export default function F34Window({ api, props }) {
   const [ok, setOk] = React.useState('');
   const [onlyIn, setOnlyIn] = React.useState(true);
   const [dlg, setDlg] = React.useState(false);
+  const [ao, setAo] = React.useState(defaultApply());
+  const [dry, setDry] = React.useState(null);
+  const [done, setDone] = React.useState(null);
   const [arch, setArch] = React.useState(null);
   const [open, setOpen] = React.useState(() => new Set());
   const tab = tabSel;
@@ -61,18 +64,23 @@ export default function F34Window({ api, props }) {
   const errOf = (id, f) => preview.out.errors.find(e => e.id === id && e.field === f);
   const flagOf = (id, f) => preview.out.flags.find(x => x.id === id && x.field === f);
 
+  const setOpt = (patch) => { setAo(o => normalizeApply({ ...o, ...patch })); setDry(null); };
+  const doDry = () => setDry(dryRun(E, { project, rec, startDate, startIso, endIso, ids, fromVer: active ? active.cutoff.ver : null, toVer: active ? active.cutoff.ver + 1 : null }, ao));
   const doApply = () => run(async () => {
     if (preview.out.errors.length) throw new Error(preview.out.errors.map(e => (e.id ? e.id + ': ' : '') + e.text).join('; '));
     if (active) {
-      const res = await applyPeriod(store, E, { cid: active.cutoff.id, project, startDate, endIso, ids });
+      const res = await applyPeriod(store, E, { cid: active.cutoff.id, project, startDate, endIso, ids, options: ao });
       app.pushUpdate('version', 'Saved ' + res.row.code + ' · ' + res.cutoff.label, 'performance input · data date ' + res.cutoff.cutoff_date);
       await app.projLoad();
       await app.projOpen((await store.projects()).find(p => p.id === res.row.id), res.cutoff.id);
-      setDlg(false); setOk(t('ws.perf.applied', { file: res.file, date: fmtDate(res.cutoff.cutoff_date) }));
+      if (res.options.level && app.runLevel) app.runLevel(false); // Ctrl+F9: levelled as well, one calculation step on the new version
+      setDlg(false); setDry(null); setDone({ file: res.file, base: res.baseFile, baseCid: res.baseCid, eva: res.eva, options: res.options, date: fmtDate(res.cutoff.cutoff_date) });
+      setOk(t('ws.perf.applied', { file: res.file, date: fmtDate(res.cutoff.cutoff_date) }));
     } else {
       const r = api.commit(preview.out.project, t('ws.perf.apply_label'));
       if (!r.ok) throw new Error(r.error);
-      setDlg(false); setOk(t('ws.perf.applied_open', { date: fmtDate(endIso) }));
+      if (ao.level && app.runLevel) app.runLevel(false);
+      setDlg(false); setDry(null); setDone({ file: '', base: '', baseCid: null, eva: null, options: ao, date: fmtDate(endIso) }); setOk(t('ws.perf.applied_open', { date: fmtDate(endIso) }));
     }
   });
 
@@ -118,13 +126,37 @@ export default function F34Window({ api, props }) {
               <Kpi label={t('ws.perf.result')} value={active ? active.project.code + '.' + String(active.cutoff.ver + 1).padStart(3, '0') : '—'} testid="f34-result" />
             </div>
             <div className="c4-note" style={{ margin: '6px 0' }}>{t(active ? 'ws.perf.apply_steps' : 'ws.perf.apply_steps_open')}</div>
-            <Check checked disabled off label={t('ws.perf.opt_resched')} sub={t('ws.perf.opt_always')} />
-            <Check checked disabled off label={t('ws.perf.opt_eva')} sub={t('ws.perf.opt_always')} />
+            <Check checked={ao.reschedule} onChange={v => setOpt({ reschedule: v })} label={t('ws.perf.opt_resched')} sub={t('ws.perf.opt_resched_sub')} testid="f34-opt-resched" />
+            <Check checked={ao.level} onChange={v => setOpt({ level: v })} off={!ao.reschedule} label={t('ws.perf.opt_level')} sub={t('ws.perf.opt_level_sub')} testid="f34-opt-level" />
+            <Check checked={ao.eva} onChange={v => setOpt({ eva: v })} label={t('ws.perf.opt_eva')} sub={t('ws.perf.opt_eva_sub')} testid="f34-opt-eva" />
             {preview.out.flags.length ? <div className="c4-note" data-testid="f34-flags">{preview.out.flags.map(f => f.id + ': ' + f.text).join(' · ')}</div> : null}
             {preview.out.errors.length ? <div className="c4-bad" role="alert">{preview.out.errors.map(e => (e.id ? e.id + ': ' : '') + e.text).join('; ')}</div> : null}
             <div className="c8-bar" style={{ marginTop: 8 }}>
+              <Btn onClick={doDry} data-testid="f34-dry">{t('ws.perf.dry')}</Btn>
               <Btn kind="primary" onClick={doApply} disabled={!preview.out.results.length || preview.out.errors.length > 0} data-testid="f34-do-apply">{t('ws.perf.apply')}</Btn>
               <Btn onClick={() => setDlg(false)}>{t('ws.ver.cancel')}</Btn>
+            </div>
+          </Sec>
+        ) : null}
+
+        {dry && dlg ? (
+          <Sec title={t('ws.perf.dry_title')} kind={dry.errors.length ? 'bad' : 'good'} testid="f34-dry-result">
+            <div data-testid="f34-dry-line">{dry.errors.length ? dry.errors.map(e => (e.id ? e.id + ': ' : '') + e.text).join('; ') : t('ws.perf.dry_line', { rows: dry.rows, n: dry.changes.length, a: dry.finishBefore == null ? '-' : dry.finishBefore, b: dry.finishAfter == null ? '-' : dry.finishAfter, u: dry.wd ? 'wd' : 'd' })}</div>
+            {dry.options.reschedule ? null : <div className="c4-note">{t('ws.perf.dry_nores')}</div>}
+            {dry.eva ? <div className="c4-note" data-testid="f34-dry-eva">{dry.eva.ok ? t('ws.perf.eva_line', { bcwp: dry.eva.bcwp, acwp: dry.eva.acwp, bcws: dry.eva.bcws, spi: dry.eva.spi == null ? '-' : dry.eva.spi.toFixed(2), cpi: dry.eva.cpi == null ? '-' : dry.eva.cpi.toFixed(2) }) : t('ws.perf.eva_none', { why: dry.eva.reason })}</div> : null}
+            <div className="c4-note">{t('ws.perf.dry_nothing')}</div>
+          </Sec>
+        ) : null}
+        {done ? (
+          <Sec title={t('ws.perf.res_title')} kind="good" testid="f34-result-card">
+            <div data-testid="f34-res-line">{done.file ? t('ws.perf.res_line', { file: done.file, base: done.base, date: done.date }) : t('ws.perf.applied_open', { date: done.date })}</div>
+            {done.options.reschedule ? <div className="c4-note">{done.options.level ? t('ws.perf.res_level') : t('ws.perf.res_resched')}</div> : <div className="c4-note">{t('ws.perf.dry_nores')}</div>}
+            {done.eva ? <div className="c4-note" data-testid="f34-res-eva">{done.eva.ok ? t('ws.perf.eva_line', { bcwp: done.eva.bcwp, acwp: done.eva.acwp, bcws: done.eva.bcws, spi: done.eva.spi == null ? '-' : done.eva.spi.toFixed(2), cpi: done.eva.cpi == null ? '-' : done.eva.cpi.toFixed(2) }) : t('ws.perf.eva_none', { why: done.eva.reason })}</div> : null}
+            <div className="c8-bar" style={{ marginTop: 6 }}>
+              {done.baseCid ? <Btn onClick={() => api.open('F36', { a: done.baseCid })} data-testid="f34-res-compare">{t('ws.perf.res_compare')}</Btn> : null}
+              <Btn onClick={() => api.open('F62')} data-testid="f34-res-variance">{t('ws.perf.res_variance')}</Btn>
+              <Btn onClick={() => api.open('F62')} data-testid="f34-res-trend">{t('ws.perf.res_trend')}</Btn>
+              <Btn kind="link" onClick={() => setDone(null)}>{t('ws.ver.dismiss')}</Btn>
             </div>
           </Sec>
         ) : null}

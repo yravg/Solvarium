@@ -5,7 +5,12 @@ import * as X from '../logic/eva.js';
 import { baselineOf, baselineStatus } from '../logic/versions.js';
 import { fmtDate } from '../../projects/store.js';
 import { isoOf } from '../logic/projectProps.js';
-import { useAppRev, useVersionList, Btn, Chip, Sec, Tabs, Kpi, money, downloadText } from './c08kit.jsx';
+import * as C from '../logic/costModel.js';
+import * as G from '../logic/costCentres.js';
+import * as M from '../logic/materials.js';
+import { makeCtx } from '../logic/ctx.js';
+import * as RF from '../logic/reportFormats.js';
+import { useAppRev, useVersionList, Btn, Chip, Sec, Tabs, Kpi, money, downloadText, downloadBytes, printHtml } from './c08kit.jsx';
 
 const nf = (v, d = 3) => (v == null ? '—' : v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }));
 const pct = (v) => (v == null ? '—' : (v * 100).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%');
@@ -22,6 +27,8 @@ export default function F46Window({ api, props }) {
   const [tab, setTab] = React.useState((props && props.tab) || 'ind');
   const [open, setOpen] = React.useState(false);
   const [tpl, setTpl] = React.useState('summary');
+  const [fmt, setFmt] = React.useState('csv');
+  const [calcN, setCalcN] = React.useState(0); // Calculate EVA / ES: a fresh calculation on demand
   const cur = money.bind(null, project.currency);
   const { versions, vers } = useVersionList(api);
 
@@ -31,7 +38,17 @@ export default function F46Window({ api, props }) {
   else if (!bref && vers.length > 1) { baseline = vers[0].project; baseNote = vers[0].label + ' (' + t('ws.eva.first_version') + ')'; }
 
   const dd = project.dataDate | 0;
-  const res = React.useMemo(() => X.evaCompute({ project, baseline, startDate, param, scope, pf: pfTyped }), [project, baseline, startDate, JSON.stringify(param), scope, pfTyped]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the cost bases (cost centre, cost component) read the F32 cost calculation with the F58 centres; calculated only when one of them is chosen or reported
+  const needCost = X.COST_BASES.has(param.kind) || tpl === 'centres' || tpl === 'components';
+  const cost = React.useMemo(() => {
+    if (!needCost) return null;
+    try {
+      const cpm = api.cpm(); if (!cpm || !cpm.S) return null;
+      const ctx = makeCtx(project, cpm, isoOf(0, startDate));
+      return { calc: C.calcModel(C.normalizeModel(api.ext('F32'), project), ctx, { materials: M.normalizeMaterials(api.ext('F59')) }), cmodel: G.normalizeCentres(api.ext('F58')) };
+    } catch { return null; }
+  }, [needCost, project, startDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const res = React.useMemo(() => X.evaCompute({ project, baseline, startDate, param, scope, pf: pfTyped, cost }), [project, baseline, startDate, JSON.stringify(param), scope, pfTyped, cost, calcN]); // eslint-disable-line react-hooks/exhaustive-deps
   const p = res.ok ? res.project : null;
   const trend = React.useMemo(() => (versions && versions.length ? X.evaTrend(vers, { baseline, param, scope, pf: pfTyped }) : []), [versions, project, baseline, JSON.stringify(param), scope, pfTyped]); // eslint-disable-line react-hooks/exhaustive-deps
   const phases = [...new Set(project.activities.map(X.phaseOf).filter(Boolean))];
@@ -64,13 +81,24 @@ export default function F46Window({ api, props }) {
   const csvRows = () => {
     const head = ['Level', 'Code', 'Name', 'ACWP', 'BCWP', 'BCWS', 'CV', 'CV%', 'SV', 'SV%', 'CPI', 'SPI', 'PF', 'BAC', 'EAC', 'VAC', 'VAC%', 'TCPI', 'PSc', 'PSp', 'SV(t) h', 'SV(t) d', 'SPI(t)', 'ES'];
     const line = (lev, code, name, r) => [lev, code, name, r.acwp, r.bcwp, r.bcws, r.cv, r.cvPct, r.sv, r.svPct, r.cpi, r.spi, r.pf, r.bac, r.eac, r.vac, r.vacPct, r.tcpi, r.psc, r.psp, r.svtHours, r.svtWd, r.spit, r.esWd];
+    if (tpl === 'centres' || tpl === 'components') {
+      const list = X.evaByCost({ project, baseline, startDate, scope, pf: pfTyped, cost }, tpl === 'centres' ? 'centre' : 'component');
+      return [[t(tpl === 'centres' ? 'ws.eva.col_centre' : 'ws.eva.col_component'), 'BAC', 'BCWS', 'BCWP', 'ACWP', 'CV', 'SV', 'CPI', 'SPI', 'EAC'], ...list.map(x => (x.ok ? [x.code + ' ' + x.name, x.bac, x.bcws, x.bcwp, x.acwp, x.cv, x.sv, x.cpi, x.spi, x.eac] : [x.code + ' ' + x.name, t('ws.eva.r_' + String(x.reason).replace(/-/g, '_'))]))];
+    }
     if (tpl === 'trend') return [['Version', 'Data date', 'Finish', 'Cost', 'SPI', 'CPI', 'EAC', 'SPI(t)'], ...trend.map(x => [x.label, x.cutoff, x.finish, x.cost, x.spi, x.cpi, x.eac, x.spit])];
     const out = [head, line('Project', '', project.name, p)];
     if (tpl !== 'summary') for (const ph of res.phases) out.push(line('Phase', '', ph.name, ph));
     if (tpl === 'activities') for (const a of res.activities) out.push(line('Activity', a.id, a.name, a));
     return out;
   };
-  const exportCsv = () => downloadText(api, 'eva-' + tpl + '.csv', csvRows().map(r => r.map(c => { const s = c == null ? '' : String(c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n') + '\n', 'text/csv');
+  const r4 = (v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v);
+  const exportReport = () => {
+    const rows = csvRows().map(r => r.map(r4));
+    if (fmt === 'csv') { downloadText(api, 'eva-' + tpl + '.csv', rows.map(r => r.map(c => { const s = c == null ? '' : String(c); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n') + '\n', 'text/csv'); return; }
+    const rep = RF.reportFromRows(t('ws.eva.t_' + tpl), rows, { subtitle: project.name + ' · ' + t('ws.eva.dd', { date: fmtDate(isoOf(dd, startDate)) }) + ' · ' + t('ws.eva.p_' + param.kind) + ' · ' + baseTxt });
+    const b = RF.build(rep, fmt, 'eva-' + tpl);
+    if (b.html) printHtml(b.html); else if (b.bytes) downloadBytes(api, b.name, b.bytes, b.mime); else downloadText(api, b.name, b.text, b.mime);
+  };
   const baseTxt = baseNote === 'current' ? t('ws.eva.no_baseline') : baseNote;
 
   return (
@@ -88,9 +116,17 @@ export default function F46Window({ api, props }) {
           <Sec title={t('ws.eva.params')} testid="f46-params">
             <div className="c8-form">
               <label className="c4-field">{t('ws.eva.param')}
-                <select value={param.kind} onChange={e => save({ param: { kind: e.target.value, resource: (project.resources[0] || {}).id } })} data-testid="f46-param">
+                <select value={param.kind} onChange={e => save({ param: { kind: e.target.value, resource: (project.resources[0] || {}).id, centre: '', component: '' } })} data-testid="f46-param">
                   {X.PARAM_KINDS.map(k => <option key={k} value={k}>{t('ws.eva.p_' + k)}</option>)}
                 </select></label>
+              {param.kind === 'centre' ? (
+                <label className="c4-field">{t('ws.eva.centre')}
+                  <select value={param.centre || ''} onChange={e => save({ param: { kind: 'centre', centre: e.target.value } })} data-testid="f46-centre"><option value="">-</option>{G.normalizeCentres(api.ext('F58')).centres.map(c => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</select></label>
+              ) : null}
+              {param.kind === 'component' ? (
+                <label className="c4-field">{t('ws.eva.component')}
+                  <select value={param.component || ''} onChange={e => save({ param: { kind: 'component', component: e.target.value } })} data-testid="f46-component"><option value="">-</option>{C.normalizeModel(api.ext('F32'), project).components.map(c => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}</select></label>
+              ) : null}
               {param.kind === 'resource' ? (
                 <label className="c4-field">{t('ws.eva.component')}
                   <select value={param.resource || ''} onChange={e => save({ param: { kind: 'resource', resource: e.target.value } })} data-testid="f46-resource">{(project.resources || []).map(r => <option key={r.id} value={r.id}>{r.id} {r.name}</option>)}</select></label>
@@ -100,6 +136,10 @@ export default function F46Window({ api, props }) {
               <label className="c4-field" title={pfDisabled ? t('ws.eva.pf_needs') : ''}>{t('ws.eva.pf')}
                 <input type="number" step="0.01" min="0" disabled={pfDisabled} placeholder={p && p.pfDefault ? nf(p.pfDefault) : '1 / CPI'} defaultValue={pfTyped == null ? '' : pfTyped} key={String(pfTyped) + pfDisabled}
                   onBlur={e => { const v = e.target.value === '' ? null : +e.target.value; if (v !== pfTyped) save({ pf: v }, t('ws.eva.pf')); }} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }} data-testid="f46-pf" /></label>
+            </div>
+            <div className="c8-bar" style={{ marginTop: 6 }}>
+              <Btn kind="primary" onClick={() => { setCalcN(n => n + 1); if (app.projLoad) app.projLoad(); }} data-testid="f46-calc">{t('ws.eva.calc')}</Btn>
+              <Btn onClick={() => { api.setExt('F46', {}, t('ws.eva.reset_label')); setCalcN(n => n + 1); }} disabled={!rec.param && !rec.scope && rec.pf == null} data-testid="f46-reset">{t('ws.eva.reset')}</Btn>
             </div>
             {pfDisabled && p ? <div className="c4-note" data-testid="f46-pf-why">{t('ws.eva.pf_needs')}</div> : null}
             <div className="c4-note">{t('ws.eva.pf_note')}</div>
@@ -158,8 +198,9 @@ export default function F46Window({ api, props }) {
         {tab === 'rep' ? (
           <Sec title={t('ws.eva.templates')} testid="f46-report">
             <div className="c8-bar">
-              <select value={tpl} onChange={e => setTpl(e.target.value)} aria-label={t('ws.eva.templates')} data-testid="f46-tpl">{['summary', 'phases', 'activities', 'trend'].map(k => <option key={k} value={k}>{t('ws.eva.t_' + k)}</option>)}</select>
-              <Btn kind="primary" onClick={exportCsv} disabled={tpl !== 'trend' && !res.ok} data-testid="f46-export">{t('ws.eva.export')}</Btn>
+              <select value={tpl} onChange={e => setTpl(e.target.value)} aria-label={t('ws.eva.templates')} data-testid="f46-tpl">{['summary', 'phases', 'activities', 'trend', 'centres', 'components'].map(k => <option key={k} value={k}>{t('ws.eva.t_' + k)}</option>)}</select>
+              <select value={fmt} onChange={e => setFmt(e.target.value)} aria-label={t('ws.eva.format')} data-testid="f46-fmt">{['csv', 'docx', 'pdf', 'xlsx', 'md'].map(k => <option key={k} value={k}>{RF.formatOf(k) ? RF.formatOf(k).label : 'CSV'}</option>)}</select>
+              <Btn kind="primary" onClick={exportReport} disabled={tpl === 'trend' || tpl === 'centres' || tpl === 'components' ? !(tpl === 'trend' || cost) : !res.ok} data-testid="f46-export">{t('ws.eva.export')}</Btn>
             </div>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.eva.report_note')}</div>
           </Sec>

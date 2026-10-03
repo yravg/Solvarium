@@ -87,18 +87,28 @@ export const CI_SUITES = [
   { script: 'test:xlsx', what: 'Excel Gantt and task-table import / export' }, { script: 'test:ws-c07', what: 'table sets, export formats, import wizard, fidelity (this screen)' },
   { script: 'test:spider-app', what: 'edits carried into the Spider source' }, { script: 'test:workspace', what: 'workspace contract' },
 ];
+/** the .sprj container format SchedMate documents (the table set of that generation is the proven route); a file that says a higher number is newer than documented */
+export const SPRJ_DOCUMENTED_FORMAT = 9;
 /** .sprj / .sdoc: what to say, and which Spider version wrote it when the header says so */
 export function nativeFileMessage(name, bytes) {
   const ext = ((/\.([^.]+)$/.exec(name) || [])[1] || '').toLowerCase();
   if (ext !== 'sprj' && ext !== 'sdoc') return null;
   const head = bytes ? new TextDecoder('latin1').decode(bytes.subarray(0, 512)) : '';
   const v = /(\d{2}\.\d{2}(?:\.\d+)?)/.exec(head.replace(/[^\x20-\x7E]+/g, ' '));
-  return { ext, version: v ? v[1] : null, text: 'SchedMate does not read Spider\'s native ' + ext + ' file. In Spider, export the project as JSON (Project, Export) or as the relational table set (text), then import that here.' + (v ? ' This file was written by Spider ' + v[1] + '.' : '') + ' The table set keeps all 77 tables, so nothing is lost on the way.', routes: ['Spider JSON', 'Spider tables (TSV)'] };
+  const fm = /format\s*(?:no\.?|number)?\s*[:=]?\s*(\d{1,3})/i.exec(head.replace(/[^\x20-\x7E]+/g, ' ')), formatNo = fm ? +fm[1] : null;
+  return { ext, version: v ? v[1] : null, formatNo, newer: formatNo != null && formatNo > SPRJ_DOCUMENTED_FORMAT, documented: SPRJ_DOCUMENTED_FORMAT, text: 'SchedMate does not read Spider\'s native ' + ext + ' file. In Spider, export the project as JSON (Project, Export) or as the relational table set (text), then import that here.' + (v ? ' This file was written by Spider ' + v[1] + '.' : '') + ' The table set keeps all 77 tables, so nothing is lost on the way.', routes: ['Spider JSON', 'Spider tables (TSV)'] };
 }
 export const DECISION_SPRJ = {
   title: 'Native .sprj / .sdoc reader',
   status: 'rely on TSV and JSON',
   reason: 'The .sprj container is a closed binary format with no public specification and no sample in this repository; a reader would be reverse-engineered per Spider version and break with each release. The relational table set round-trips with 0 differing cells and the JSON export carries the full calculation inputs, both documented and versioned. Revisit only if Spider publishes the container format.',
   revisit: 'a published format description, or three samples from different Spider versions that a parser can be tested against',
+};
+// the owner's Q3 decision on a native reader: 'rely' (TSV and JSON, the recorded default) or 'pursue' (a read-only importer, size L); kept on the project with the date
+export const DECISIONS = ['rely', 'pursue'];
+export const decisionOf = (project) => { const d = project && project.ext && project.ext.F45 && project.ext.F45.decision; return DECISIONS.includes(d) ? { ...project.ext.F45 } : { decision: 'rely', at: null, by: '' }; };
+export const withDecision = (project, decision, { at = new Date().toISOString().slice(0, 10), by = '' } = {}) => {
+  if (!DECISIONS.includes(decision)) throw new Error('unknown decision ' + decision);
+  return { ...(project.ext || {}), F45: { ...((project.ext && project.ext.F45) || {}), decision, at, by } };
 };
 export const IFC = { state: 'gated', reason: 'IFC 4D binds building-model elements to activities and needs an IFC (STEP) geometry reader and a 3D viewer; neither is in the app and the single-file build budget is 1.8 MB. The activity side of the link (element ids per activity) is the part that can be carried today.' };
