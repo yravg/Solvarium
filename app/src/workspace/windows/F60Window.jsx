@@ -45,6 +45,7 @@ export default function F60Window({ api }) {
   const gs = React.useMemo(() => goalSummary(three, S.codes.base || (active ? active.project.code : 'SCN')), [three]); // eslint-disable-line react-hooks/exhaustive-deps
   const dwd = (w) => (w === 'exp' || !three[w].ok || !three.exp.ok ? '' : ' (' + (three[w].wd - three.exp.wd > 0 ? '+' : three[w].wd - three.exp.wd < 0 ? '-' : '') + Math.abs(three[w].wd - three.exp.wd) + ' wd)');
   const code = S.codes.base || (active ? active.project.code : 'SCN'), fmtD = (r) => (r.ok ? (app.fmtDate ? app.fmtDate(r.finish - 1) : r.finish) : '—');
+  const verOf = (cid) => { for (const p of rows) { const c = (p.cutoffs || []).find(x => x.id === cid); if (c) return c; } return null; };
   const labelOf = (cid) => { for (const p of rows) { const c = (p.cutoffs || []).find(x => x.id === cid); if (c) return p.code + ' · ' + c.label; } return '—'; };
 
   const clear = (w) => {
@@ -138,17 +139,18 @@ export default function F60Window({ api }) {
         {tab === 'settings' ? (<>
           <Sec title={t('ws.scn.settings')} testid="f60-settings">
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, marginBottom: 6 }}>{t('ws.scn.code')}<Txt value={code} onChange={v => put(setCodes(project, { base: v.trim().toUpperCase() }), t('ws.scn.code'))} width={90} testid="f60-code" /></div>
-            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.version')}</th><th>{t('ws.scn.storage')}</th><th /></tr></thead>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.version')}</th><th className="n">{t('ws.scn.ver')}</th><th>{t('ws.scn.storage')}</th><th /></tr></thead>
               <tbody>{WHICH.map(w => {
                 const bound = S.versions[w];
                 return <tr key={w} data-testid={'f60-row-' + w}><td><b>{t('ws.scn.w_' + w)}</b> <span className="c4-mono c4-muted">{code}{w === 'opt' ? '_opt' : w === 'pes' ? '_pes' : '_exp'}</span></td>
                   <td>
                     <Sel value={bound ? String(bound) : ''} onChange={v => select(w, v)} testid={'f60-select-' + w} options={[{ v: '', label: t('ws.scn.none') }, ...rows.flatMap(p => (p.cutoffs || []).map(c => ({ v: String(c.id), label: p.code + ' · ' + c.label })))]} />
                   </td>
+                  <td className="n c4-mono" data-testid={'f60-ver-' + w}>{bound && verOf(bound) ? verOf(bound).ver + ' · ' + verOf(bound).cutoff_date : '—'}</td>
                   <td>{bound ? <Chip kind="good">{t('ws.scn.st_version', { v: labelOf(bound) })}</Chip> : <Chip>{t(w === 'exp' ? 'ws.scn.st_open' : 'ws.scn.st_ext')}</Chip>}</td>
                   <td><Btn kind="link" onClick={() => clear(w)} disabled={ro} data-testid={'f60-clear-' + w}>{t('ws.scn.clear')}</Btn></td></tr>;
               })}</tbody></table>
-            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.scn.settings_note')}</div>
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.scn.settings_note')} {t('ws.scn.own_date')}</div>
           </Sec>
           <Sec title={t('ws.scn.sync')} testid="f60-sync">
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>{t('ws.scn.sync_from')}
@@ -232,6 +234,10 @@ export default function F60Window({ api }) {
               </div>
               <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.scn.goal_note')}</div>
             </Sec>) : null}
+          <Sec title={t('ws.scn.branch_title')} testid="f60-branch">
+            <div className="c4-note">{t('ws.scn.branch_note')}</div>
+            <Btn onClick={() => api.open('F61')} data-testid="f60-open-f61">{t('ws.scn.branch_open')}</Btn>
+          </Sec>
           <Sec title={t('ws.scn.only_title') + ' · ' + only.length} testid="f60-only">
             {only.length ? only.map(o => <div key={o.id} className="c4-row" data-testid={'f60-only-' + o.id}><b>{o.id}</b><span className="c4-muted">{o.name}</span><span className="c4-grow" />{WHICH.map(w => <Chip key={w} kind={o.in.includes(w) ? 'good' : 'na'}>{t('ws.scn.w_' + w)}</Chip>)}</div>) : <div className="c4-note">{t('ws.scn.only_none')}</div>}
           </Sec>
