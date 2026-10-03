@@ -223,6 +223,17 @@ t('F03 / SP-18-09 NET and NLT constraints with a holiday (U4 set-up without a fi
   eq(CC.dateConstraints(net, { startIso: '2024-01-01' }).map(c => c.id + ' ' + c.type + ' ' + c.date).join(), 'A SNET 2024-01-04', 'the constraint list for the window');
 });
 
+t('F03 / SP-20-11 a Friday-only hammock spans Fridays only', () => {
+  // A 8 h Mon 1 Jan; B 56 h Mon 1 -> Tue 9 Jan 17:00; H hammock on a Friday-only calendar, SS from A, FF from B
+  const spj = build({ acts: [act('A', 8), act('B', 56), act('H', 0, { DPH: 'Hammock', Calen: 'FRI' })], links: [link('A', 'H', 'SS'), link('B', 'H', 'FF')] });
+  spj.weeks.push({ Code: 'WF', Name: 'Friday only', Fri: '8', MeanWorkDay: '8' });
+  spj.days.push({ WeekCode: 'WF', DayNumber: '6', Start: '8:00', Fin: '12:00' }, { WeekCode: 'WF', DayNumber: '6', Start: '13:00', Fin: '17:00' });
+  spj.calendars.push({ Code: 'FRI', Name: 'Friday only', WeekCode: 'WF', MeanWorkDay: '8', Fri: '8' });
+  const h = spiderAnalysis(spider(spj)).byCode.get('H');
+  eq(iso(h.ES) + ' -> ' + iso(h.EF), '2024-01-05 08:00 -> 2024-01-05 17:00', 'H: from A start (Mon) rolled to Fri 5 Jan 08:00, to B finish (Tue 9 Jan) back to the last Friday shift end, Fri 5 Jan 17:00');
+  ok(new Date(h.ES).getUTCDay() === 5 && new Date(h.EF).getUTCDay() === 5, 'both ends on a Friday');
+});
+
 // ================================================================ F04 Activity types
 const R = (p) => { if (p.error) throw new Error(p.error); return p.project; };
 t('F04 types on the Riverside demo: Productivity from volume, abort without productivity, recompute on volume change', () => {
