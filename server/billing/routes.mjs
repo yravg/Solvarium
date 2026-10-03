@@ -1,0 +1,53 @@
+// HTTP face of billing (D3), in index.mjs's [method, pattern, handler, signedIn] shape.
+//   GET  /api/orgs/:org/billing/quote?country=ID   provider, currency and price for that buyer (any member)
+//   POST /api/orgs/:org/billing/checkout           start a checkout (owner); { email, country, termsVersion }
+//   GET  /api/orgs/:org/billing                    plan, subscription (provider, currency) and invoices (any member)
+//   POST /api/webhooks/billing/:provider           the provider's webhook; the raw body is what was signed
+// A webhook answers 401 for a bad signature, 400 for a bad payload and 200 otherwise (applied, duplicate, stale, ignored).
+import { HttpError } from '../auth.mjs';
+import { handleWebhook, billingSummary } from '../billing.mjs';
+import { configured, providerNameFor, buildProvider, startCheckout, SIGNATURE_HEADER, PROVIDERS } from './providers.mjs';
+import { billingDetails } from './meta.mjs';
+import { ProviderError } from './common.mjs';
+import { normCountry, currencyForCountry, priceFor } from '../../app/src/billing/plans.js';
+
+export function billingRoutes(db, auth, { env = process.env, transport, now, appUrl } = {}) {
+  const member = (user, org, owner) => {
+    const role = auth.roleIn(user.id, org);
+    if (!role) throw new HttpError(404, 'Not found.');
+    if (owner && role !== 'owner') throw new HttpError(403, 'Only an owner can change billing.');
+    return Number(org);
+  };
+  const quote = (country) => {
+    const provider = providerNameFor(country, env);
+    const currency = provider === 'xendit' ? 'IDR' : provider === 'paddle' ? 'USD' : currencyForCountry(country);
+    const p = priceFor('pro', currency);
+    return { country: normCountry(country) || null, provider, currency, amountCents: p.cents, draft: p.draft };
+  };
+  const url = (req) => new URL(req.url, 'http://x');
+  return [
+    ['GET', /^\/api\/orgs\/([\w-]+)\/billing\/quote$/, ({ req, user, m }) => { member(user, m[1]); return quote(url(req).searchParams.get('country')); }, true],
+    ['GET', /^\/api\/orgs\/([\w-]+)\/billing$/, ({ user, m }) => { const a = member(user, m[1]); return { ...billingSummary(db, a), ...billingDetails(db, a) }; }, true],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/billing\/checkout$/, async ({ user, m, body }) => {
+      const accountId = member(user, m[1], true);
+      const email = String(body.email || user.email || '').trim();
+      if (!/^[^@\s]+@[^@\s]+$/.test(email)) throw new HttpError(400, 'A billing email is required.');
+      try {
+        return await startCheckout(env, { accountId, email, country: body.country, termsVersion: body.termsVersion, returnUrl: appUrl ? appUrl.replace(/\/$/, '') + '/' : undefined }, { transport, now });
+      } catch (e) {
+        if (e instanceof ProviderError && e.message === 'terms_not_accepted') throw new HttpError(400, 'Accept the current terms first.', { code: 'terms_not_accepted' });
+        if (e instanceof ProviderError && e.message === 'not_buyable') throw new HttpError(400, 'That plan is not on sale.', { code: 'not_buyable' });
+        if (e instanceof ProviderError) { console.error('billing checkout:', e.message, e.status, JSON.stringify(e.body)); throw new HttpError(502, 'The payment provider did not answer. Try again.', { code: 'provider_error' }); }
+        throw e;
+      }
+    }, true],
+    ['POST', /^\/api\/webhooks\/billing\/(sandbox|xendit|paddle)$/, ({ req, m }) => {
+      const name = m[1];
+      if (!PROVIDERS.includes(name) || !configured(env)[name]) throw new HttpError(404, 'Not found.');
+      const raw = req.rawBody || '';
+      const out = handleWebhook(db, buildProvider(name, env, { transport, now }), raw, req.headers[SIGNATURE_HEADER[name]], now ? { now: now() } : undefined);
+      if (out.status !== 200) throw new HttpError(out.status, out.result, { result: out.result });
+      return { result: out.result };
+    }, false],
+  ];
+}
