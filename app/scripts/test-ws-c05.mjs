@@ -295,6 +295,7 @@ section('F17 canvas alignment: pool filter and group, columns chooser, table exp
   eq(MST.poolsOf(tbl.map(r => (r.id === 'LAB' ? { ...r, pool: '' } : r))).find(x => x.pool === '').n, 1, 'resources with no pool are counted under the empty pool');
   eq(MST.filterResourceTable(tbl, { pool: 'MAQ' }).map(r => r.id), ['EXC', 'PIL'], 'filter by pool MAQ');
   eq(MST.filterResourceTable(tbl, { pool: 'MO', filter: 'labour' }).map(r => r.id).sort(), tbl.filter(r => r.pool === 'MO' && r.type === 'labour').map(r => r.id).sort(), 'pool combines with the type chips');
+  eq(MST.filterResourceTable(tbl.map(r => (r.id === 'LAB' ? { ...r, pool: '' } : r)), { pool: MST.POOL_NONE }).map(r => r.id), ['LAB'], 'the (none) pool shows the resources without a pool');
   eq(MST.filterResourceTable(tbl, { q: 'eqp' }).map(r => r.id), ['STL'], 'the search also matches the pool');
   eq(MST.filterResourceTable(tbl, {}).length, 6, 'no filter keeps every row');
   const g = MST.groupByPool(tbl);

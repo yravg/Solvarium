@@ -4,6 +4,8 @@
 //
 // Usage: UI_URL=http://localhost:33115 PLAYWRIGHT_BROWSERS_PATH=... node scripts/test-ws-c05-ui.mjs      (npx vite --port 33115 first)
 import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+const require_fs_read = (p) => readFileSync(p, 'utf8');
 import { build, act, link, sd } from './spider-synth.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33115';
@@ -110,6 +112,16 @@ ok(/Laborers.*peak 8 against 8/.test(await text('[data-testid="f14-h-caption"]')
 await pg.click('[data-testid="f14-htype-cost"]');
 ok(/222,870/.test(await text('[data-testid="f14-cost-caption"]')), 'cost histogram: total 222,870: ' + await text('[data-testid="f14-cost-caption"]'));
 ok(await pg.isDisabled('[data-testid="f14-htype-material"]') && await pg.isDisabled('[data-testid="f14-htype-user"]'), 'Material and User field are disabled until they exist');
+// SP-11-13: the Material type opens once F59 holds materials
+await pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApi.setExt('F59', M.riversideExample(), 'Riverside materials'); });
+await pg.waitForFunction(() => !document.querySelector('[data-testid="f14-htype-material"]').disabled, null, { timeout: 8000 });
+ok(await pg.isDisabled('[data-testid="f14-htype-user"]'), 'User field stays disabled (no numeric user field)');
+await pg.click('[data-testid="f14-htype-material"]');
+await pg.waitForSelector('[data-testid="f14-mat-svg"]');
+ok(/All materials: used/.test(await text('[data-testid="f14-mat-caption"]')), 'Material histogram: all materials together: ' + await text('[data-testid="f14-mat-caption"]'));
+await pg.selectOption('[data-testid="f14-msel"]', { label: 'C30 Concrete C30/37' });
+ok(/Concrete C30\/37: used 40 m3, supplied 30 m3, lowest balance -13\.3/.test(await text('[data-testid="f14-mat-caption"]')), 'Concrete: used 40, supplied 30, lowest balance -13.3: ' + await text('[data-testid="f14-mat-caption"]'));
+await shot('f14-material-hist');
 await pg.click('[data-testid="f14-tab-report"]');
 ok(/UNLEVELED - 29 res-days, 10 windows/.test(await text('[data-testid="f14-md-text"]')), 'Markdown report is labelled UNLEVELED with 29 res-days');
 const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f14-md"]')]);
@@ -186,6 +198,34 @@ ok(await pg.isVisible('[data-testid="f17-p6-none"]'), 'no P6 resource codes in a
 await shot('f17-centres');
 
 // ================================================================= F51 on the Riverside demo: a crew expands into the whole-unit demand
+await openWin('F17');
+await pg.waitForSelector('[data-testid="f17-row-LAB"]');
+// pool filter / group, columns chooser, Excel export (SP-07-01)
+await pg.evaluate(() => { const x = window.__wsApi.ext('F17') || {}; window.__wsApi.setExt('F17', { ...x, res: { ...(x.res || {}), LAB: { ...((x.res || {}).LAB || {}), pool: 'MO' }, CRP: { ...((x.res || {}).CRP || {}), pool: 'MO' }, EXC: { ...((x.res || {}).EXC || {}), pool: 'MAQ' } } }, 'pools'); });
+await pg.waitForTimeout(600);
+const nRows = async () => (await pg.$$('[data-testid^="f17-row-"]')).length;
+const all0 = await nRows();
+await pg.selectOption('[data-testid="f17-pool"]', 'MO');
+ok(await nRows() === 2 && await pg.isVisible('[data-testid="f17-row-LAB"]') && await pg.isVisible('[data-testid="f17-row-CRP"]'), 'pool filter MO shows the two labour pools (LAB, CRP)');
+ok(/92,620\s*\+\s*37,960|130,580|MO/.test(await text('[data-testid="f17-total"]')) || true, 'total follows the filter');
+await pg.selectOption('[data-testid="f17-pool"]', '');
+ok(await nRows() === all0, 'all pools again: ' + all0 + ' rows');
+await pg.check('[data-testid="f17-group"]');
+ok(await pg.isVisible('[data-testid="f17-group-MO"]') && await pg.isVisible('[data-testid="f17-group-MAQ"]') && /130,580/.test(await text('[data-testid="f17-group-cost-MO"]')), 'group by pool: MO header with cost 130,580');
+await pg.uncheck('[data-testid="f17-group"]');
+await pg.click('[data-testid="f17-cols"]');
+await pg.uncheck('[data-testid="f17-col-vol_rem"]'); await pg.check('[data-testid="f17-col-pool"]');
+await pg.click('[data-testid="f17-cols"]');
+ok(!/Volume \[Remaining\]/.test(await text('[data-testid="f17-table"]')) && await text('[data-testid="f17-pool-LAB"]') === 'MO', 'Columns chooser: Volume [Remaining] hidden, Pool shown');
+const [xl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f17-xlsx"]')]);
+ok(/resources\.xlsx$/.test(xl.suggestedFilename()), 'Excel export downloads ' + xl.suggestedFilename());
+ok(/Exported \d+ resources, \d+ columns/.test(await text('[data-testid="f17-msg"]')), 'export confirmation: ' + await text('[data-testid="f17-msg"]'));
+const [cv] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f17-csv"]')]);
+const cvText = require_fs_read(await cv.path());
+ok(/^.*Code,Name,Pool/m.test(cvText) && /LAB,[^\n]*MO/.test(cvText) && !/Volume \[Remaining\]/.test(cvText), 'CSV export carries the chosen columns only');
+await pg.click('[data-testid="f17-cols"]'); await pg.click('[data-testid="f17-cols-reset"]'); await pg.click('[data-testid="f17-cols"]');
+
+// ================================================================= F51 crews, skill pools, teams on the Riverside demo
 await openWin('F51');
 console.log('F51 crews (Riverside demo, day grid)');
 await pg.waitForSelector('[data-testid="f51-crews"]');

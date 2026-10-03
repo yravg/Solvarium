@@ -323,6 +323,41 @@ if (want('F59')) {
   await pg.context().close();
 }
 
+// ---------------------------------------------------------------- canvas alignment: F59 CSV import, Gantt material rows, Materials mode, global Ctrl+M
+console.log('F59 CSV import and the Gantt material rows');
+if (want('F59')) {
+  const pg = await page();
+  await open(pg, 'F59');
+  await pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApi.setExt('F59', M.riversideExample(), 'Riverside materials'); });
+  await pg.waitForTimeout(600);
+  // CSV import next to export: a known code is updated, a new code is added, entries stay
+  await pg.click(tid('f59-tab-materials'));
+  const csv = 'code,name,unit,type,opening,price\nR50,Rebar B500,t,consumable,5,790\nZ99,Zinc sheet,kg,consumable,0,3\nBAD,,,weird,x,y\n';
+  const entriesBefore = await app(pg, () => window.__wsApp.project.ext.F59.entries.length);
+  await pg.setInputFiles(tid('f59-import-input'), { name: 'materials.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }); await pg.waitForTimeout(500);
+  ok(/1 added, 1 updated, 1 rows refused/.test(await text(pg, tid('f59-import-note'))), 'CSV import: 1 added, 1 updated, 1 refused (listed)');
+  ok(await app(pg, () => { const m = window.__wsApp.project.ext.F59.materials; return m.some(x => x.code === 'Z99' && x.price === 3) && m.find(x => x.code === 'R50').opening === 5; }), 'the new material is saved and the known one updated');
+  ok(await app(pg, (n) => window.__wsApp.project.ext.F59.entries.length === n, entriesBefore), 'an import never touches the entries');
+  // material rows under the Gantt bars and the Materials mode (the switch is the one Ctrl+M flipped above: on)
+  await app(pg, () => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState(s => ({ tab: 'gantt', gantt: { ...(s.gantt || {}), view: 'act', showMaterials: true } })); });
+  await pg.waitForSelector(tid('gantt-mat-row'), { timeout: 8000 });
+  const under = await pg.locator(tid('gantt-mat-row')).count();
+  ok(under >= 3, 'Gantt Activities mode: material rows under the bars (' + under + ')');
+  ok(await pg.locator(tid('gantt-mat-row')).filter({ hasText: 'C30' }).count() >= 2, 'a material row names its material and quantity (C30 on A12 and A13)');
+  await pg.click('button:text-is("Materials")'); await pg.waitForTimeout(500);
+  ok(await pg.locator('[data-testid="gt-row-A12"]').count() === 1 && await pg.locator('[data-testid="gt-row-A1"]').count() === 0, 'Materials mode lists only the activities that use material');
+  ok(await pg.locator('[data-rowkey^="matsum_"]').count() >= 1 && /min/.test(await text(pg, '[data-rowkey^="matsum_"]')), 'Materials mode: a balance summary row per material');
+  await pg.click('button:text-is("Activities")'); await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), showMaterials: false } }))); await pg.waitForTimeout(300);
+  ok(await pg.locator(tid('gantt-mat-row')).count() === 0, 'switched off: no material rows');
+  await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);
+  ok(await pg.locator(tid('gantt-mat-row')).count() > 0, 'Ctrl+M on the Gantt turns them on again');
+  await app(pg, () => window.__wsApp.setState({ tab: 'dash' })); await pg.waitForTimeout(300);
+  await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);
+  ok(await app(pg, () => !window.__wsApp.state.gantt.showMaterials), 'Ctrl+M on another screen flips the same switch (now off)');
+  await app(pg, () => { document.querySelector('[data-ws-harness]').style.display = ''; });
+  await pg.context().close();
+}
+
 // ---------------------------------------------------------------- F68 material balance, Material Gantt, constrained scheduling
 console.log('F68 material balance, Material Gantt and constrained scheduling');
 const loadExample = (pg) => pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApi.setExt('F59', M.riversideExample(), 'Riverside materials'); });
