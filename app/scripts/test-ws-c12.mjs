@@ -446,7 +446,7 @@ await t('c12 strings: every key used by a window and every tooltip id exists in 
     ...['working', 'baseline', 'portfolio'].flatMap(x => ['f40_stor_' + x, 'f40_stor_' + x + '_hint', 'tip_f40_stor_' + x]),
     ...['unknown', 'bad', 'reserved', 'dup'].map(x => 'f50_err_' + x), ...['dmy', 'mdy', 'ymd'].map(x => 'f50_ord_' + x),
     ...AY.THEMES.flatMap(x => ['f56_theme_' + x, 'tip_f56_theme_' + x]), ...AY.CRIT_STYLES.flatMap(x => ['f56_crit_' + x, 'tip_f56_crit_' + x]), ...AY.MOTION_MODES.flatMap(x => ['f56_mot_' + x, 'tip_f56_mot_' + x]),
-    ...AY.TEXT_ROWS.map(r => 'f56_row_' + r[0]), ...AY.SCHED_KEYS.map(k => (WS.COLOR_KEYS.includes(k) ? 'f40_col_' : 'f56_col_') + k.toLowerCase()), ...AY.MOTION.map(m => 'f56_mot_' + m.key), ...AY.KEYMAP.map(k => 'f56_key_' + k.id),
+    ...AY.TEXT_ROWS.map(r => 'f56_row_' + r[0].toLowerCase()), ...AY.SCHED_KEYS.map(k => (WS.COLOR_KEYS.includes(k) ? 'f40_col_' : 'f56_col_') + k.toLowerCase()), ...AY.MOTION.map(m => 'f56_mot_' + m.key), ...AY.KEYMAP.map(k => 'f56_key_' + k.id),
     ...['text', 'graphic'].map(x => 'f56_con_' + x), ...['projects', 'gantt', 'data', 'reports'].map(x => 'f56_chk_screen_' + x),
   ];
   for (const k of dyn) for (const l of ['en', 'id']) if (!TABLES[l]['ws.c12.' + k]) miss.push(l + ' ws.c12.' + k);
