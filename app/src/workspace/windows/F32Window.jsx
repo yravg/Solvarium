@@ -24,6 +24,7 @@ export default function F32Window({ api }) {
   const [addComp, setAddComp] = React.useState(''), [nd, setNd] = React.useState(''), [nk, setNk] = React.useState('rate'), [nv, setNv] = React.useState(''), [actId, setActId] = React.useState('');
   const [ufName, setUfName] = React.useState(''), [ufVal, setUfVal] = React.useState('');
   const [tc, setTc] = React.useState(null);
+  const [tried, setTried] = React.useState([]); // the board's TRIED / RESULT table: formulas typed this session and what became of them
   const example = source === 'example';
   const exModel = React.useMemo(() => C.casaFelizModel(), []);
   const exCentres = React.useMemo(() => G.casaFelizCentres(exModel), [exModel]);
@@ -84,7 +85,7 @@ export default function F32Window({ api }) {
                   <td><Sel value={c.basis} disabled={dis} options={C.BASES.map(b => ({ v: b, label: t('ws.cost.basis_' + b) }))} onChange={v => setComp(c.id, { basis: v })} testid={'f32-basis-' + c.code} /></td>
                   <td className="n"><Num value={c.unitCost} dec={4} disabled={example} onCommit={v => setComp(c.id, { unitCost: v == null ? 0 : v })} testid={'f32-unit-' + c.code} />{now != null ? <div className="c6-note" title={t('ws.cost.periods_hint')}>→ {now}</div> : null}</td>
                   <td className="n"><Num value={c.basis === 'amount' ? c.quantity : null} dec={4} disabled={example || c.basis !== 'amount'} onCommit={v => setComp(c.id, { quantity: v == null ? 0 : v })} testid={'f32-qty-' + c.code} /></td>
-                  <td><Txt mono value={c.formula} placeholder={c.basis === 'formula' ? "'Cost:..' * 'UserField:..'" : ''} disabled={example || !!c.system} onCommit={v => setComp(c.id, { formula: v })} testid={'f32-formula-' + c.code} />
+                  <td><Txt mono value={c.formula} placeholder={c.basis === 'formula' ? "'Cost:..' * 'UserField:..'" : ''} disabled={example || !!c.system} onCommit={v => { const err = setComp(c.id, { formula: v }); if (String(v || '').trim()) setTried(l => [{ comp: c.code, formula: v, error: err }, ...l.filter(x => x.formula !== v || x.comp !== c.code)].slice(0, 8)); }} testid={'f32-formula-' + c.code} />
                     {row.error ? <div className="c6-bad" style={{ fontSize: 11 }} data-testid={'f32-ferr-' + c.code}>{row.error}</div> : null}
                     {row.formulaTotal != null ? <div className="c6-note c6-mono" data-testid={'f32-ftotal-' + c.code}>= {money(row.formulaTotal)}</div> : null}</td>
                   <td className="n"><Num value={c.discount} dec={2} disabled={example} onCommit={v => setComp(c.id, { discount: v == null ? 0 : v })} testid={'f32-disc-' + c.code} /></td>
@@ -112,6 +113,9 @@ export default function F32Window({ api }) {
           {!example ? userFieldAdd() : null}
         </div>
         <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.cost.formula_help')}</div>
+        {tried.length ? <table className="c6-tbl" style={{ marginTop: 8 }} data-testid="f32-tried"><thead><tr><th>{t('ws.cost.tried')}</th><th>{t('ws.cost.tried_result')}</th></tr></thead><tbody>
+          {tried.map((x, i) => <tr key={i} data-testid={'f32-tried-' + i}><td className="c6-mono">{x.comp}: {x.formula}</td><td className={x.error ? 'c6-bad' : 'c6-ok'}>{x.error ? t('ws.cost.tried_rejected') + ' - ' + x.error : t('ws.cost.tried_accepted')}</td></tr>)}
+        </tbody></table> : null}
       </Sec>
     </>
   );
@@ -362,6 +366,7 @@ export default function F32Window({ api }) {
         <Seg testid="f32-source" value={source} onChange={setSource} options={[{ v: 'project', label: t('ws.cost.src_project') }, { v: 'example', label: t('ws.cost.src_example') }]} />
       </div>
       {example ? <div className="c6-banner"><div className="c6-ro" data-testid="f32-example-note">{t('ws.cost.example_note')}</div></div> : null}
+      {example ? <div className="c6-callout" style={{ margin: '8px 14px 0' }} data-testid="f32-open-question"><b>{t('ws.cent.open_question')}</b> {t('ws.cent.sign_question')} <Btn onClick={() => api.open('F58')} testid="f32-open-f58">{t('ws.cost.open_f58')}</Btn></div> : null}
       <Tabs tabs={tabs} value={tab} onChange={setTab} prefix="f32-tab" />
       <div className="c6-body">
         {tab === 'components' ? renderComponents() : tab === 'entries' ? renderEntries() : tab === 'periods' ? renderPeriods() : tab === 'calc' ? renderCalc() : tab === 'profile' ? renderProfile() : renderOptions()}

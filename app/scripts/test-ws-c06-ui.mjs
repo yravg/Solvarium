@@ -124,6 +124,7 @@ if (want('F32')) {
   ok(/769\.50/.test(await text(pg, tid('f32-total-RFEE'))), 'formula component = 10 % of HAUL 7,695.00 = 769.50');
   await set(pg, tid('f32-formula-HAUL'), "'Cost:RFEE'");
   ok(/circular/.test(await text(pg, tid('f32-msg'))) && /Spoil haulage/.test(await text(pg, tid('f32-msg'))) && /Reserve fee/.test(await text(pg, tid('f32-msg'))), 'a circular reference is refused naming the components: ' + await text(pg, tid('f32-msg')));
+  ok(/rejected/.test(await text(pg, tid('f32-tried-0'))) && /circular/.test(await text(pg, tid('f32-tried-0'))) && /accepted/.test(await text(pg, tid('f32-tried-1'))) && /rejected - .*unknown group/.test(await text(pg, tid('f32-tried-2'))), 'Tried this session lists the three formulas with their result (newest first)');
   await shot(pg, 'F32-formula');
   // Undo takes the last edit back
   const n0 = await app(pg, () => window.__wsApp.project.ext.F32.components.length);
@@ -131,6 +132,7 @@ if (want('F32')) {
   ok(await app(pg, () => (window.__wsApp.project.ext.F32 ? window.__wsApp.project.ext.F32.components.length : 0)) < n0 || await app(pg, () => window.__wsApp.project.ext.F32.components.find(x => x.code === 'RFEE').formula) !== "'Cost:HAUL' * 10%", 'Undo takes the last edit back');
   // the Casa Feliz estimate example (read-only)
   await pg.click(tid('f32-source-example')); await pg.click(tid('f32-tab-calc')); await pg.waitForTimeout(300);
+  ok(await pg.isVisible(tid('f32-open-question')) && /income|sign/i.test(await text(pg, tid('f32-open-question'))), 'the open question (Custo Total and income) is shown on the Casa Feliz estimate, with a way to F58');
   ok(/4,010\.00/.test(await text(pg, tid('f32-calc-C5'))), 'example: Reserve fee = 10 % of Custo Basico = 4,010.00');
   ok(/-55,000\.00/.test(await text(pg, tid('f32-calc-C6'))), 'example: Financiamento -55,000.00');
   ok(/-3,310\.00/.test(await text(pg, tid('f32-comp-table') + ', ' + tid('f32-by-comp'))) || /51,690|3,310/.test(await text(pg, tid('f32-by-comp'))), 'example totals shown');
