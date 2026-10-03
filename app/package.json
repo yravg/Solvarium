@@ -60,6 +60,8 @@
     "test:deploy": "node scripts/test-deploy.mjs",
     "test:ws-w1": "node scripts/test-ws-w1.mjs",
     "test:ws-w1-ui": "node scripts/test-ws-w1-ui.mjs",
+    "test:ws-w3": "node scripts/test-ws-w3.mjs",
+    "test:ws-w3-ui": "node scripts/test-ws-w3-ui.mjs",
     "test:spider-app": "node scripts/test-spider-app.mjs",
     "test:agent-spider": "node scripts/test-agent-spider.mjs",
     "test:spider-ui": "node scripts/test-spider-ui.mjs",
