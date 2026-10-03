@@ -85,7 +85,7 @@ export default function F50Window({ api }) {
           </Sec>
 
           <Sec title={t('ws.c12.f50_br_title')} testid="f50-br">
-            <div className="c4-row"><span className="c4-note">{t('ws.c12.f50_br_amount')}</span><Num value={amount} min={0} max={1e12} step={0.01} width={110} testid="f50-amount" onChange={setAmount} /></div>
+            <label className="c4-row"><span className="c4-note">{t('ws.c12.f50_br_amount')}</span><Num value={amount} min={0} max={1e12} step={0.01} width={110} testid="f50-amount" onChange={setAmount} /></label>
             <table className="c4-tbl" style={{ width: 'auto', marginTop: 6 }}>
               <thead><tr><th /><th>English</th><th>Português (BR)</th></tr></thead>
               <tbody>

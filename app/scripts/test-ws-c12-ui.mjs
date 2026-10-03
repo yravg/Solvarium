@@ -336,6 +336,143 @@ if (run('F50')) {
   await pg.context().close();
 }
 
+// ---------------------------------------------------------------- F56 themes, accessibility and contrast
+console.log('F56 Themes, accessibility and contrast');
+if (run('F56')) {
+  const pg = await page();
+  await open(pg, 'F56');
+  ok(await has(pg, 'f56'), 'the window opens over the saved project');
+  const pref = (fid, k) => app(pg, ([f, kk]) => { const v = localStorage.getItem('airl.ws.' + f + '.' + kk); return v == null ? null : JSON.parse(v); }, [fid, k]);
+  const css = () => app(pg, () => { const e = document.getElementById('airl-ws-appearance'); return e ? e.textContent : ''; });
+  const filt = (s) => app(pg, (q) => { const e = document.querySelector(q); return e ? getComputedStyle(e).filter : null; }, s);
+  const fill0 = (id) => pg.locator(sel(id) + ' > rect').first().getAttribute('fill');
+  const pixel = async (loc, x, y) => {   // the colour on screen at (x, y) of an element: a real screenshot decoded in the page (canvas pixels ignore the page filter)
+    const buf = await loc.first().screenshot();
+    return pg.evaluate(async ([b64, px, py]) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const bm = await createImageBitmap(new Blob([u], { type: 'image/png' })); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; const g = c.getContext('2d'); g.drawImage(bm, 0, 0); return [...g.getImageData(Math.min(px, bm.width - 1), Math.min(py, bm.height - 1), 1, 1).data].slice(0, 3); }, [buf.toString('base64'), x, y]);
+  };
+  const lumOf = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  const prevPx = (id) => pixel(pg.locator(sel(id)), 265, 97);
+
+  // theme: light default, a Gantt preview in each
+  ok(await pref('F56', 'theme') === null && (await css()) === '', 'default: light, no appearance css, the dark chrome as it is');
+  ok(await fill0('f56-prev-light') === '#FBF7EE' && await fill0('f56-prev-dark') !== '#FBF7EE', 'the light and dark previews paint different backgrounds');
+  const L0 = await prevPx('f56-prev-light'), D0 = await prevPx('f56-prev-dark');
+  ok(L0[0] > 235 && D0[0] < 40, 'on screen: light preview ' + L0 + ', dark preview ' + D0);
+  const chrome = pg.locator('.gtop .gt-row'), hasChrome = (await chrome.count()) > 0;
+  const chromeL = hasChrome ? lumOf(await pixel(chrome, 6, 28)) : null;
+  await click(pg, 'f56-th-dark');
+  ok(await pref('F56', 'theme') === 'dark' && /invert\(1\) hue-rotate\(180deg\)/.test(await css()), 'Dark: stored per user, the root filter is applied');
+  ok(/invert/.test(await filt('html')), 'the page filter is live: ' + await filt('html'));
+  const Dd = await prevPx('f56-prev-dark'), Ld = await prevPx('f56-prev-light');
+  ok(Dd[0] < 40 && Ld[0] > 225, 'previews keep their own theme on a dark page: dark ' + Dd + ', light ' + Ld);
+  ok(lumOf(await pixel(pg.locator(sel('f56-theme')), 3, 3)) < 80, 'the window itself is dark now');
+  if (hasChrome) ok(chromeL < 90 && lumOf(await pixel(chrome, 6, 28)) < 90, 'the dark header stays dark in the dark theme (' + chromeL.toFixed(0) + ' before)'); else ok(true, 'no header in the harness: chrome check done in the unit test');
+  await pg.emulateMedia({ colorScheme: 'dark' });
+  await click(pg, 'f56-th-system');
+  ok(await pref('F56', 'theme') === 'system' && /prefers-color-scheme: dark/.test(await css()) && /invert/.test(await filt('html')), 'Follow system with a dark OS: the page is dark');
+  ok(await fill0('f56-prev-system') === await fill0('f56-prev-dark'), 'the system preview shows what the OS gives (dark)');
+  await pg.emulateMedia({ colorScheme: 'light' }); await pg.waitForTimeout(300);
+  ok(!/invert/.test(await filt('html')), 'Follow system with a light OS: the page is light');
+  await click(pg, 'f56-th-light');
+  ok(await css() === '' && !/invert/.test(await filt('html')), 'Light again: no css left');
+
+  // scale preview
+  await click(pg, 'f56-sc-150');
+  const edges = await app(pg, () => [...document.querySelectorAll('[data-testid="f56-scale-prev"] g rect')].map(r => ['x', 'y', 'width', 'height'].map(a => +r.getAttribute(a) * 1.5)).flat());
+  ok(edges.length >= 16 && edges.every(v => Math.abs(v - Math.round(v)) < 1e-6), 'at 150 % every bar edge sits on a whole device pixel (' + edges.length + ' edges)');
+  await click(pg, 'f56-sc-300');
+  ok(+(await pg.locator(sel('f56-scale-prev')).getAttribute('width')) === 720 && await pg.locator(sel('f56-scale-prev')).getAttribute('shape-rendering') === 'crispEdges', '300 %: the SVG is 720 px wide with crisp edges');
+  ok(await text(pg, 'f56-sc-dev-300') === '36 px' && await text(pg, 'f56-sc-dev-150') === '18 px', 'a 12 px bar is 18 / 36 device px at 150 / 300 %');
+  ok(/device pixel ratio/.test(await text(pg, 'f56-scale-note')), 'the device pixel ratio of this screen is stated');
+
+  // critical style
+  const gen = (id, q) => pg.locator(sel(id) + ' ' + q).count();
+  ok(await gen('f56-critprev-hatched', 'rect[fill^="url(#h"]') === 3 && await gen('f56-critprev-outline', 'rect[stroke-width="3"]') === 3 && await gen('f56-critprev-colour', 'rect[fill^="url(#h"]') === 0 && await gen('f56-critprev-colour', 'rect[stroke-width="3"]') === 0, 'Riverside A4, A7, A9 (critical): hatched has 3 stripe overlays, outline 3 outlines, colour only none');
+  ok(/A4, A7, A9/.test(await text(pg, 'f56-crit')), 'the critical path of the preview is A4, A7, A9');
+  await app(pg, () => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(1500);
+  const gantt = () => app(pg, () => { const s = [...document.querySelectorAll('[style*="repeating-linear-gradient"]')].length, o = [...document.querySelectorAll('[style*="0px 0px 0px 3px"], [style*="0 0 0 3px"]')].length; return { s, o }; });
+  const g0 = await gantt();
+  await click(pg, 'f56-cs-hatched');
+  const g1 = await gantt();
+  ok(await pref('F56', 'critStyle') === 'hatched' && g0.s === 0 && g1.s > 0, 'hatched: the real Gantt now draws striped critical bars (' + g0.s + ' -> ' + g1.s + ')');
+  await click(pg, 'f56-cs-outline');
+  const g2 = await gantt();
+  ok(g2.s === 0 && g2.o > 0 && g2.o === g1.s, 'outline: the same critical bars get a 3 px outline (' + g2.o + ')');
+  await click(pg, 'f56-cs-colour');
+  const g3 = await gantt();
+  ok(g3.s === 0 && g3.o === 0, 'colour only: back to plain bars');
+  await click(pg, 'f56-cs-hatched');
+  const nm = await app(pg, () => { const el = document.querySelector('[data-testid="gt-bar-A4"]'); return el ? (el.getAttribute('aria-label') || el.getAttribute('title')) : null; });
+  ok(nm && /A4/.test(nm) && /Bulk excavation/.test(nm) && /TF: 0d/.test(nm), 'the real Gantt bar for A4 carries a name with its dates and float: ' + nm);
+
+  // contrast table
+  ok(await text(pg, 'f56-con-l-muted') === '3.39:1' && await text(pg, 'f56-con-l-body') !== '' && /^\d+\.\d\d:1$/.test(await text(pg, 'f56-con-d-g_normal')), 'muted text on the card is 3.39:1; every row has a light and a dark ratio');
+  ok(/\d+ of \d+ pass/i.test(await text(pg, 'f56-con-light')) && await has(pg, 'f56-con-g_critical') && await has(pg, 'f56-con-g_dataDate'), 'one row per schedule colour (critical, data date ...) with a pass count per theme');
+  ok(/^#[0-9A-F]{6}$/.test(await text(pg, 'f56-con-fix-muted')) && await text(pg, 'f56-con-fix-body') === '—', 'a failing colour shows the nearest pass; a passing one shows a dash');
+  const before = await text(pg, 'f56-con-light');
+  await click(pg, 'f56-aa');
+  ok(await pref('F56', 'aa') === true && /--muted: #[0-9A-F]{6} !important/.test(await css()), 'Raise to AA: stored, the muted token is overridden');
+  const mutedNow = await app(pg, () => getComputedStyle(document.documentElement).getPropertyValue('--muted').trim());
+  ok(/^#[0-9a-f]{6}$/i.test(mutedNow) && mutedNow.toUpperCase() !== '#8A8264', 'the page token really changed: --muted ' + mutedNow);
+  ok(parseFloat(await text(pg, 'f56-con-l-muted')) >= 4.5 && before !== await text(pg, 'f56-con-light'), 'the table now passes the muted rows: ' + await text(pg, 'f56-con-light'));
+  await click(pg, 'f56-aa');
+  ok(!/--muted/.test(await css()) && await text(pg, 'f56-con-l-muted') === '3.39:1', 'off again: the original value returns');
+
+  // reduced motion
+  ok(await pg.locator(sel('f56-mot-table') + ' tr').count() === 4 && /MOT-001/.test(await text(pg, 'f56-mot-MOT-001')) && /MOT-004/.test(await text(pg, 'f56-mot-MOT-004')), 'MOT-001 to MOT-004 are listed');
+  ok(/120 ms/.test(await text(pg, 'f56-mot-MOT-001')) && /800 ms/.test(await text(pg, 'f56-mot-MOT-002')) && /300 ms/.test(await text(pg, 'f56-mot-MOT-003')), 'with their times: 120, 800 and 300 ms');
+  ok(/Animations on/i.test(await text(pg, 'f56-mot-now')), 'default (auto, OS asks nothing): animations on');
+  await click(pg, 'f56-mo-reduce');
+  ok(await pref('F39', 'motion') === 'reduce' && /animation-duration/.test(await css()) && /Animations off/i.test(await text(pg, 'f56-mot-now')) && /Stopped/i.test(await text(pg, 'f56-mot-MOT-004')), 'Reduce: stored in the shared motion pref, the page css stops animation, all four read Stopped');
+  const td = await app(pg, () => getComputedStyle(document.body).transitionDuration);
+  ok(parseFloat(td) < 0.001, 'a transition on the page now lasts ' + td);
+  await click(pg, 'f56-mo-full');
+  ok(!/animation-duration/.test(await css()) && /Animations on/i.test(await text(pg, 'f56-mot-now')), 'Full motion: nothing stopped');
+  await pg.emulateMedia({ reducedMotion: 'reduce' });
+  await click(pg, 'f56-mo-auto');
+  ok(/prefers-reduced-motion/.test(await css()) && /Animations off/i.test(await text(pg, 'f56-mot-now')), 'Follow system with a reduced-motion OS: off ' + await text(pg, 'f56-mot-now'));
+  await pg.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // keyboard map and accessible name
+  const keyIds = ['esc', 'f2', 'f6', 'snap', 'focus', 'max', 'phase'];
+  const okKeys = await Promise.all(keyIds.map(async k => /matches/.test(await text(pg, 'f56-key-' + k))));
+  ok(okKeys.every(Boolean) && !/differs/.test(await text(pg, 'f56-key-table')), 'every key row with a sample event matches the real handler');
+  ok(await has(pg, 'f56-key-tab') && await has(pg, 'f56-key-lang'), 'Tab and the language keys are in the map');
+  const sample = await text(pg, 'f56-name-sample');
+  ok(sample === 'A4 Bulk excavation — zone A, 30 Jul to 8 Aug, float 0, critical', 'accessible-name sample from the engine CPM: ' + sample);
+
+  // automated check card
+  ok(/Not run/.test(await text(pg, 'f56-check')), 'the check is not run until asked');
+  const tabNow = await app(pg, () => window.__wsApp.state.tab);
+  await app(pg, () => { const b = document.createElement('button'); b.id = 'f56-bad'; b.style.cssText = 'position:fixed;left:0;bottom:0;width:20px;height:20px'; document.body.appendChild(b); });
+  await click(pg, 'f56-run');
+  await pg.waitForSelector(sel('f56-chk-total'), { timeout: 40000 });
+  ok(/serious violations/.test(await text(pg, 'f56-chk-total')) && /button-name/.test(await text(pg, 'f56-chk-gantt')), 'a planted unnamed button is caught: ' + await text(pg, 'f56-chk-total'));
+  await app(pg, () => document.getElementById('f56-bad').remove());
+  ok(await app(pg, () => window.__wsApp.state.tab) === tabNow, 'the check returns to the screen you were on (' + tabNow + ')');
+  await click(pg, 'f56-run');
+  await pg.waitForFunction(() => /Zero|serious violations/.test((document.querySelector('[data-testid="f56-chk-total"]') || {}).textContent || '') && !document.querySelector('[data-testid="f56-run"]').disabled, null, { timeout: 40000 });
+  const rowsTxt = await Promise.all(['projects', 'gantt', 'data', 'reports'].map(k => text(pg, 'f56-chk-' + k)));
+  ok(/Zero serious violations/.test(await text(pg, 'f56-chk-total')) && rowsTxt.every(r => /0 serious, \d+ checked/.test(r)), 'Projects, Gantt, Data and Reports: zero serious violations (' + rowsTxt.map(r => r.replace(/^\S+ /, '')).join(' | ') + ')');
+  ok(await text(pg, 'f56-width') === 'Minimum width 1340 px. This window is 1500 px wide; a narrower page scrolls sideways instead of squeezing the Gantt.', 'the minimum width statement');
+  ok(/axe/.test(await text(pg, 'f56-check')), 'the card says what the check covers and that it is not a full axe run');
+
+  // tooltips and context hooks
+  const tips = await app(pg, () => [...document.querySelectorAll('[data-testid="f56"] [data-tip]')].map(e => [e.getAttribute('data-tip'), e.getAttribute('data-ctx'), (e.getAttribute('title') || '').length > 3]));
+  ok(tips.length >= 8 && tips.every(x => x[2] && x[1] === 'c12.f56'), 'every F56 control with a hook has a tooltip and the c12.f56 context group (' + tips.length + ')');
+  ok(/dark/i.test(await pg.locator(sel('f56-th-dark')).locator('xpath=..').getAttribute('title')), 'the theme radios carry a hover text');
+  await app(pg, () => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(800);
+  await shot(pg, 'F56');
+
+  // cold start: a saved theme is applied by the real app before the window is ever opened
+  const pg2 = await page();
+  await pg2.addInitScript(() => { try { localStorage.setItem('airl.ws.F56.theme', JSON.stringify('dark')); localStorage.setItem('airl.ws.F56.critStyle', JSON.stringify('outline')); } catch { /* none */ } });
+  await pg2.goto(BASE + '/'); await pg2.waitForTimeout(3500);
+  ok(await pg2.evaluate(() => /invert/.test(getComputedStyle(document.documentElement).filter)), 'cold start: the saved dark theme is on in the real app (lazy boot)');
+  await pg2.context().close();
+  await pg.context().close();
+}
+
 console.log(errors.length ? '\npage errors:\n  ' + errors.join('\n  ') : '\nno page errors');
 await browser.close();
 console.log(`\ntest-ws-c12-ui: ${fails} failed`);
