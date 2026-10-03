@@ -28,7 +28,7 @@ function barOf(id) {
   const wrap = rowEl(id);
   const chart = wrap && wrap.children[1];
   if (!chart) return null;
-  for (const c of chart.children) { if (c.getAttribute && (c.getAttribute('title') || c.getAttribute('data-wq-title')) && c.getBoundingClientRect().width > 0) return c; }
+  for (const c of chart.children) { if (c.getAttribute && (c.getAttribute('title') || c.getAttribute('data-wq-title') || c.hasAttribute('data-bar')) && c.getBoundingClientRect().width > 0) return c; }
   return null;
 }
 // the text field under a drag: the Agent composer (contentEditable) or a plain input

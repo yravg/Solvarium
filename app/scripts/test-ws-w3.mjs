@@ -505,8 +505,56 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(T.getCtxRegistry().collect({}).some(i => i.label === 'Via api'), 'api.contextMenu registers in the shared registry');
   off();
   ok(!T.getCtxRegistry().collect({}).some(i => i.label === 'Via api'), 'and its off() removes it');
+  // c10 form: api.contextMenu({ x, y, items }) opens the shared menu now; the scope form still registers
+  {
+    const { getQuick } = await import('../src/workspace/logic/quick.js');
+    const { makeApi } = await import('../src/workspace/api.js');
+    const api = makeApi({ state: {}, wsOpen() {} });
+    let shown = null;
+    const q = getQuick(), keep = q.menu;
+    q.menu = (m) => { shown = m; };
+    const ran = [];
+    ok(api.contextMenu({ x: 3, y: 4, items: [{ id: 'what-is-this', label: 'What is this?', run: () => ran.push('help') }, { label: '' }] }) === true, 'the object form opens a menu');
+    q.menu = keep;
+    ok(shown && shown.x === 3 && shown.items.length === 1 && shown.items[0].type === 'item' && shown.items[0].key === 'what-is-this', 'items map to the shared model (empty labels dropped)');
+    shown.items[0].run(); ok(ran[0] === 'help', 'and run is kept');
+    const off2 = api.contextMenu('any', [{ label: 'Via scope form', onClick() {} }]);
+    ok(typeof off2 === 'function' && T.getCtxRegistry().collect({}).some(i => i.label === 'Via scope form'), 'the scope form still registers');
+    off2();
+  }
+  // What is this?: the first scope with a page of its own, else the hub
+  {
+    const hub = { kind: 'window', open: 'F38', props: { section: 'tags' } };
+    const fake = (c) => (c === 'F18' ? { kind: 'guide', help: 'airl-search#level' } : c === 'F10' ? { kind: 'window', open: 'F38', props: { section: 'formulas' } } : { ...hub, scope: c });
+    ok(T.pickHelp(['', 'c12.x', 'F18', 'gantt'], fake).help === 'airl-search#level', 'skips scopes that only reach the hub');
+    ok(T.pickHelp(['F10'], fake).props.section === 'formulas', 'a window page other than the hub tags counts');
+    ok(T.pickHelp(['zzz', 'yyy'], fake).scope === 'zzz', 'nothing known: the hub for the first scope');
+    ok(T.pickHelp([], fake).kind === 'window', 'no scope at all still answers');
+  }
   // strings in both languages
   for (const k of ['ws.cm.here', 'ws.cm.control', 'ws.cm.run', 'ws.cm.window', 'ws.cm.maximise', 'ws.cm.help', 'ws.cm.what']) ok(ws.en[k] && ws.id[k] && ws.en[k] !== ws.id[k], 'both languages: ' + k);
+}
+
+// ---------- real registry: no duplicate default binding, every feature hotkey is wired or shared ----------
+{
+  const fs = await import('node:fs');
+  const root = new URL('../src/workspace/', import.meta.url);
+  globalThis.localStorage ||= { getItem: () => null, setItem() {}, removeItem() {} };
+  const { collectFeatures } = await import(new URL('registry.js', root));
+  const mods = {};
+  for (const f of fs.readdirSync(new URL('features/', root)).filter(f => /^[FU]\d\d\.js$/.test(f))) mods['./features/' + f] = await import(new URL('features/' + f, root));
+  const feats = collectFeatures(mods);
+  const app = { project: null, state: { tab: 'gantt', ws: { wins: {}, groups: [], panels: {} } }, wsRole: () => 'planner', wsLayouts: () => [], wsRecent: () => [], wsFeatureName: id => id, projActive: () => null };
+  const cmds = C.buildCommands({ app, features: feats, views: [{ key: 'gantt', label: 'Gantt' }], role: 'planner' });
+  ok(feats.length >= 80, 'the real registry has every screen: ' + feats.length);
+  ok(K.duplicateBindings(cmds, null).length === 0, 'no two commands share a default binding in the real registry');
+  const bad = feats.filter(f => f.hotkey).filter(f => {
+    const c = cmds.find(x => x.id === 'open:' + f.id);
+    const builtIn = cmds.some(x => x.covers === f.id && (x.keys || []).length);
+    return !c || !(builtIn || (c.keys || []).includes(K.canon(f.hotkey)) || K.canon(c.sharedKey || '') === K.canon(f.hotkey));
+  });
+  ok(bad.length === 0, 'every feature hotkey is a key of its open command, a covering built-in, or marked shared: ' + bad.map(f => f.id));
+  ok(feats.filter(f => cmds.find(x => x.id === 'open:' + f.id)).length === feats.length, 'the palette lists every feature (wave 2 included)');
 }
 
 // ---------- i18n: same keys in both languages, real text ----------
