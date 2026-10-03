@@ -48,7 +48,7 @@ export default function F45Window({ api }) {
             <>
               <div className="c7-note" data-testid="f45-rt-title">{t('f45_rt_title', { name: rt.name, n: rt.n })}</div>
               <table className="c7-tbl"><thead><tr><th>{t('f45_format')}</th><th>{t('f45_result')}</th><th className="n">{t('f45_cpm')}</th></tr></thead>
-                <tbody>{rt.rows.map(r => <tr key={r.id} data-testid={'f45-rt-' + r.id}><td>{r.label}</td><td><Chip kind={r.ok ? 'good' : r.lossy ? 'warn' : 'bad'}>{r.ok ? t('f45_pass') : r.lossy ? t('f45_lossy') : t('f45_fail')}</Chip> {r.detail}</td><td className="n">{r.cpm[1] == null ? r.cpm[0] : r.cpm[0] + ' → ' + r.cpm[1]}</td></tr>)}</tbody></table>
+                <tbody>{rt.rows.map(r => <tr key={r.id} data-testid={'f45-rt-' + r.id}><td>{r.label}</td><td><Chip kind={r.lossy ? 'warn' : r.ok ? 'good' : 'bad'}>{r.lossy ? t('f45_lossy') : r.ok ? t('f45_pass') : t('f45_fail')}</Chip> {r.detail}</td><td className="n">{r.cpm[1] == null ? r.cpm[0] : r.cpm[0] + ' → ' + r.cpm[1]}</td></tr>)}</tbody></table>
             </>
           )}
         </Sec>
