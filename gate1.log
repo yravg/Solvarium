@@ -1,0 +1,60 @@
+== test:engine
+PASS  MSO overrides logic and records a violation
+PASS  completed frozen; active remaining work continues at the data date
+
+All checks passed
+== test:agent
+PASS  hosted: over the limit the chat error carries the reset time
+PASS  hosted: no request goes to a provider domain
+
+All agent checks passed
+== test:agent-spider
+  ✓ agentCpm() is the baseline itself
+  ✓ a Spider project switched to the day-grid profile answers from the day grid
+
+✓ agent-spider suite passed (63 checks)
+== test:timeline
+  ok   DashboardTab panel dash-updates
+  ok   dashboard uses DCMA float histogram + run checks
+
+82/82 checks passed
+== test:shell
+  ✓ toggle on: bars, makespan and durations come from the crash state
+  ✓ critSet: the red path follows the crash only when crashed
+
+all passed
+== test:gantt-parity
+  ✓ a user cannot overwrite another user layout
+  ✓ five built-in layouts
+  ✓ only the owner deletes
+all passed
+== test:gantt-layers
+  ✓ admin renames
+  ✓ a retired layout disappears but users’ copies remain
+  ✓ import names settings the project cannot support
+all passed
+== test:cpm-float-calendars
+PASS  Riverside: every date and the LST / LFT / ES orders identical
+PASS  j30: TF = LS - ES on every activity
+
+41 passed, 0 failed
+== test:spider-app
+  ✗ the longest stretch the page was held: 253 ms (< 200 ms), 167 timer ticks during the run
+real exports: SKIP (set AIRL_SPIDER_DIR and AIRL_SPIDER_MAP)
+
+✗ spider-app suite FAILED (225 checks, 1 failed)
+== test:arcl
+PASS  best order replays identically through arclPlace
+PASS  j30 → fast memetic optimizer with det attached
+
+All checks passed
+== test:projects
+  ✓ a full storage never throws: dates (Storage is full: the source-xe)
+  ✓ the default cap suits a 5 MB localStorage (1200000 chars)
+
+all passed
+== test:progress
+PASS  exception far beyond the makespan still routes to the general optimizer
+PASS  fast-kernel best order replays identically through the general AIRL on the exception-flagged copy (holiday at day 150) (43)
+
+51 passed, 0 failed
