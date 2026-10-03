@@ -1,7 +1,8 @@
 // Spider Project resource-constrained scheduling (RSC "Advance") on the minute CPM.
 //
 //   readSpiderResourceModel(spiderJson)          -> { resources, skills, demands, prior, alap }   what the levelling needs besides the net
-//   solveSpiderRsc(net, model, opts)             -> { ok, S, F, start, finish, delay, links, order, priority, ... }
+//   solveSpiderRsc(net, model, opts)             -> { ok, S, F, start, finish, delay, assigned, links, order, priority, ... }   assigned[i] = [{ res, units, pool? }]: what activity i books (crew members expanded, the pool member picked)
+//   spiderVariableLoad(source)                   -> { n, items }   assignments flagged Variable = Yes (a load that varies over time: NOT modelled, levelled at Number x Load)
 //   levelSpider(spiderJson, opts)                -> { net, model, res }                            one call from a Spider export
 //   rscDrag(net, model, opts)                    -> RSC drag per activity: removal + full re-levelling (may exceed the duration)
 //   bestOfDispatchVariants(net, model, opts)     -> SchedMate's explicit "Optimization (dispatch variants)": see the end of this file
@@ -50,6 +51,8 @@ export function parseContentCodes(value) {
   }
   return items;
 }
+
+export { spiderVariableLoad } from '../../io/spider.js'; // assignments with a variable load (not modelled; the screens count them)
 
 // Resources, demands (fixed + skill pools) per activity code, activity priority (Prior) and ASAP / ALAP flag.
 export function readSpiderResourceModel(input) {
@@ -168,7 +171,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   const cmp = (a, b) => { for (let k = 0; k < a.length; k++) { if (a[k] < b[k]) return -1; if (a[k] > b[k]) return 1; } return 0; };
 
   const S = new Array(n).fill(null), F = new Array(n).fill(null);
-  const occ = new Map(), done = new Uint8Array(n), order = [], delay = new Array(n).fill(null);
+  const occ = new Map(), done = new Uint8Array(n), order = [], delay = new Array(n).fill(null), assigned = new Array(n).fill(null);
   const logicStart = new Array(n).fill(null);
   let left = 0; for (let i = 0; i < n; i++) if (!isHam(i)) left++;
   // nothing starts before the data date or its StartDir (early-start floor)
@@ -233,6 +236,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       for (const a of chosen) { if (!occ.has(a.res)) occ.set(a.res, []); occ.get(a.res).push({ s: start, f: finish, u: a.units, code: t.code, segs }); }
     }
     S[i] = start; F[i] = finish; done[i] = 1; left--; order.push(i);
+    assigned[i] = dd > 0 ? chosen : []; // what the activity books: its fixed demands, the members of a crew and the member of each skill pool Spider's rule picked
     if (blockers.length) {
       // the reason is the binding (last) jump; when several resources block at once Spider names the scarcest one (smallest capacity, ties in
       // demand order): road stb names bld (1) over grd (2), road rds names bl1 (1) over trc (9)
@@ -265,7 +269,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   }
   let finish = -Infinity, start0 = Infinity;
   for (let i = 0; i < n; i++) if (!isHam(i) && F[i] != null) { finish = Math.max(finish, F[i]); start0 = Math.min(start0, S[i]); }
-  return { ok: true, S, F, start: start0, finish, delay, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own }, cpm: logic, augmented: aug, options: o };
+  return { ok: true, S, F, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own }, cpm: logic, augmented: aug, options: o };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).

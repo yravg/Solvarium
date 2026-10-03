@@ -111,19 +111,21 @@ export function cpmForApp(project, analysis, { day0 }) {
 }
 
 // units booked per resource and day: the PEAK number of units working at the same moment on that day (the levelled plan is feasible hour by hour, so a
-// day shared by two activities at different hours is not an overload). Fixed demands only: a skill pool's member is chosen inside the levelling.
+// day shared by two activities at different hours is not an overload). An activity books what the levelling gave it (run.res.assigned): its fixed demands,
+// the members of a crew and the member of every skill pool the rule picked. A variable load is not modelled: it is booked at Number x Load.
 function spiderUsage(project, run, day0) {
   const H = project.horizon, usage = {}, ev = {};
   for (const r of project.resources) { usage[r.id] = new Float32Array(H + 2); ev[r.id] = []; }
   const bisect = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; };
-  run.net.tasks.forEach((t) => {
+  run.net.tasks.forEach((t, i) => {
     const r = run.rows.get(t.code), dem = run.model.demands.get(t.code);
-    if (!r || !dem || t.type === 'hammock' || !(r.F > r.S) || !dem.fixed.length) return;
+    const booked = (run.res.assigned && run.res.assigned[i]) || (dem ? dem.fixed : []);
+    if (!r || t.type === 'hammock' || !(r.F > r.S) || !booked.length) return;
     const c = run.net.cals[t.cal];
     for (let k = Math.max(0, bisect(c.starts, r.S) - 1); k < c.starts.length && c.starts[k] < r.F; k++) {
       const a = Math.max(c.starts[k], r.S), b = Math.min(c.ends[k], r.F);
       if (b <= a) continue;
-      for (const d of dem.fixed) if (ev[d.res]) { ev[d.res].push([a, d.units], [b, -d.units]); }
+      for (const d of booked) if (ev[d.res]) { ev[d.res].push([a, d.units], [b, -d.units]); }
     }
   });
   for (const [rid, list] of Object.entries(ev)) {
