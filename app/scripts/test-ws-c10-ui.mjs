@@ -307,7 +307,7 @@ if (want('F29')) {
   ok((await text('f29-d-desktop')).toLowerCase().includes('decided'), 'desktop shell is decided, not built');
   // size meter: the changelog figure first, then three measured files
   ok((await text('f29-size-src')).toLowerCase().includes('changelog'), 'the meter starts from the size recorded in the changelog');
-  const sizes = [[1800000, 'within budget', '92.3', 'headroom 150,000'], [2000000, 'over budget', '102.6', 'by 50,000'], [2200000, 'over the 2 mib ceiling', '112.8', 'by 250,000']] // budget 1,950,000 (docs/RELEASE.md);
+  const sizes = [[1800000, 'within budget', '87.8', 'headroom 250,000'], [2090000, 'over budget', '102', 'by 40,000'], [2200000, 'over the 2 mib ceiling', '107.3', 'by 150,000']] // budget 2,050,000 (docs/RELEASE.md);
   for (const [n, state, pct, extra] of sizes) {
     await pg.setInputFiles(T('f29-size-file'), { name: 'out.html', mimeType: 'text/html', buffer: Buffer.alloc(n, 97) });
     await pg.waitForFunction((s) => document.querySelector('[data-testid="f29-size-chip"]')?.innerText.toLowerCase().includes(s), state);
