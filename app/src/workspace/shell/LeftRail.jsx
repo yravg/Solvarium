@@ -15,6 +15,7 @@ import { getPanels } from '../logic/panels.js';
 import { problemCounts } from './problemsFeed.js';
 import { toggleNav, useShellKeys } from './keys.js';
 import './viewSections.js';
+import './viewSectionsRes.js';
 
 // the shell styles ride inside the app script (gzipped there) instead of the uncompressed stylesheet of the single-file build
 injectCss('w2shell', css);
