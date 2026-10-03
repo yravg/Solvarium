@@ -408,6 +408,109 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
   for (const k of ['about', 'offline', 'platforms', 'privacy']) ok(c10.en['ws.f29.tab_' + k] && c10.id['ws.f29.tab_' + k], 'tab label ' + k);
 }
 
+// ============================================================================================================ F37 plans, limits, editions
+import * as PV from '../src/workspace/logic/plansView.js';
+import { PLANS } from '../src/billing/plans.js';
+import { planStatus as realStatus, FREE_PLAN } from '../src/analysis/reports/plan.js';
+import { canEdit } from '../src/projects/role.js';
+section('plans view: catalogue, cap statement, projects on the plan, downgrade, refusals, cap what-if');
+{
+  const NOW = utc(2026, 9, 7, 12); // Wed 7 Oct 2026; the week runs Mon 5 Oct to Mon 12 Oct (UTC)
+  const row = (id, code, name, n, extra = {}) => ({ id, code, name, kind: 'my', archived_at: null, cutoffs: [{ id: id * 10, cutoff_date: '2026-09-01', activity_count: n }], ...extra });
+  const three = [row(1, 'DEMO-RIV', 'Riverside Depot', 30), row(2, 'CF-S1', 'House A', 31), row(3, 'MP-98', 'FinMat', 98)];
+  const st = (rows, plan = FREE_PLAN, archives = []) => ({ ...realStatus(rows, archives, NOW, plan, 'UTC'), enforced: true });
+
+  // catalogue: read from the real PLANS
+  const cat = PV.catalogue('free');
+  eq(cat.map(c => c.id), ['free', 'pro', 'team'], 'three plans in the catalogue');
+  eq(cat.map(c => c.current), [true, false, false], 'free is the current plan');
+  eq(cat.map(c => c.priceText), ['0 USD', '29 USD / month', null], 'price text: free 0, pro 29 USD a month, team none');
+  eq(cat.map(c => c.buyable), [false, true, false], 'only pro can be bought (BUYABLE)');
+  eq([cat[0].activeLimit, cat[0].archivesPerWeek, cat[1].unlimited, cat[1].draft, cat[2].available], [2, 2, true, true, false], 'limits and draft and availability come from PLANS');
+  eq(PV.catalogue('pro').map(c => c.current), [false, true, false], 'current follows the tier');
+  eq(PLANS.academic, undefined, 'there is no academic tier in PLANS');
+  eq([PV.ACADEMIC.built, PV.ACADEMIC.activityCap, PV.ACADEMIC.openProjects], [false, 200, 12], 'academic is a reference record, not a built plan');
+
+  // cap statement
+  eq(PV.capStatement(st(three)), { inUse: 2, limit: 2, blocked: 1, unit: 'projects', unlimited: false, enforced: true }, '3 active on Free: 2 of 2, one blocked');
+  eq(PV.capStatement(st(three.slice(0, 1))), { inUse: 1, limit: 2, blocked: 0, unit: 'projects', unlimited: false, enforced: true }, '1 active: 1 of 2');
+  eq(PV.capStatement(st(three, PLANS.pro)), { inUse: 3, limit: null, blocked: 0, unit: 'projects', unlimited: true, enforced: true }, 'pro: unlimited');
+  eq(PV.capStatement({ ...st(three), enforced: false }).enforced, false, 'the local build reports not enforced');
+
+  // projects on the plan
+  const arch = row(4, 'OLD-1', 'Old job', 12, { archived_at: '2026-09-20T10:00:00.000Z' });
+  const cat0 = { id: 9, code: 'CAT', name: 'Catalog', kind: 'catalog', cutoffs: [] };
+  const multi = row(5, 'MULTI', 'Two versions', 0, { cutoffs: [{ id: 51, cutoff_date: '2026-08-01', activity_count: 10 }, { id: 52, cutoff_date: '2026-09-01', activity_count: 44 }] });
+  const rows = PV.projectRows([...three, arch, cat0], st([...three, arch, cat0]));
+  eq(rows.map(r => [r.id, r.state, r.slot, r.activities]), [[1, 'active', 1, 30], [2, 'active', 2, 31], [3, 'readonly', null, 98], [4, 'archived', null, 12]], 'active k of N, read-only beyond the limit, archived; catalogue rows left out');
+  eq(rows[0].limit, 2, 'each row knows the limit');
+  eq(PV.projectRows([multi], st([multi]))[0].activities, 44, 'activities come from the latest data date');
+
+  // downgrade preview
+  eq(PV.downgradePreview(three, [], NOW, FREE_PLAN, 'UTC'), { stay: 2, readOnly: 1, deleted: 0, readOnlyIds: [3] }, '3 active -> 2 stay, 1 read-only, 0 deleted');
+  eq(PV.downgradePreview(PV.padRows(three, 5), [], NOW, FREE_PLAN, 'UTC').readOnly, 3, '5 active -> 3 read-only');
+  eq(PV.downgradePreview(three.slice(0, 1), [], NOW, FREE_PLAN, 'UTC'), { stay: 1, readOnly: 0, deleted: 0, readOnlyIds: [] }, '1 active -> all stay');
+  eq(PV.downgradePreview([three[0], three[1], arch], [], NOW, FREE_PLAN, 'UTC').readOnly, 0, 'an archived project is not counted');
+  const padded = PV.padRows(three.slice(0, 1), 4);
+  eq([padded.length, padded.filter(r => r.id < 0).length], [4, 3], 'padRows adds synthetic rows up to N active');
+  ok(padded.every(r => r.kind === 'my' && !r.archived_at), 'synthetic rows are active');
+  eq(PV.padRows(three, 2).length, 3, 'padRows never shrinks');
+
+  // import dry run: the real decide(), code as the server names it, HTTP status
+  const newId = { short: 'NEW-1', db: 'local' };
+  const full = three.slice(0, 2);
+  const refuse = PV.importCheck(full, [], NOW, FREE_PLAN, newId, 'UTC');
+  eq([refuse.allow, refuse.code, refuse.http], [false, 'entitlement_limit', 402], 'at the limit: refused, entitlement_limit, 402');
+  ok(refuse.message.startsWith('Free plan: 2 active projects. Archive one (2 archives left this week) or upgrade.'), 'refusal wording is the real one');
+  eq(PV.importCheck(three.slice(0, 1), [], NOW, FREE_PLAN, newId, 'UTC'), { allow: true, code: null, http: null, revisionOf: null, message: 'slot 2 of 2' }, 'one slot free: allowed');
+  const rev = PV.importCheck(full, [], NOW, FREE_PLAN, { short: 'DEMO-RIV', db: 'local' }, 'UTC');
+  eq([rev.allow, rev.revisionOf, rev.message], [true, 1, 'New revision of Riverside Depot · no slot used'], 'the same identity is a revision: no slot used');
+  const back = PV.importCheck([arch], [], NOW, FREE_PLAN, { short: 'OLD-1', db: 'local' }, 'UTC');
+  eq([back.allow, back.code, back.http], [false, 'entitlement_project_archived', 402], 'an archived identity cannot take a revision');
+  eq(PV.importCheck(full, [], NOW, PLANS.pro, newId, 'UTC').allow, true, 'pro: unlimited');
+  eq(PV.archivesFromRows([...three, arch, cat0]), [{ at: '2026-09-20T10:00:00.000Z', id: 4 }], 'the archive events a window can see are the archived rows');
+  const thisWeek = row(6, 'WK', 'This week', 5, { archived_at: '2026-10-06T08:00:00.000Z' });
+  ok(PV.importCheck([...full, thisWeek], PV.archivesFromRows([...full, thisWeek]), NOW, FREE_PLAN, newId, 'UTC').message.includes('(1 archive left this week)'), 'one archive made this week leaves one: the allowance reads from the rows');
+
+  // status codes
+  eq(['limit', 'project_archived', 'no_slot', 'unknown_action', 'project_read_only', 'not_found', 'already_archived', 'not_archived'].map(PV.httpFor), [402, 402, 402, 402, 402, 404, 409, 409], 'HTTP status per refusal code');
+  const planSrc = readFileSync(join(root, 'src/analysis/reports/plan.js'), 'utf8');
+  const srvSrc = readFileSync(join(root, '..', 'server/plans.mjs'), 'utf8');
+  const found = new Set([...(planSrc + srvSrc).matchAll(/code: '([a-z]+(?:_[a-z]+)*)'/g)].map(m => m[1]));
+  eq([...found].sort(), [...PV.ERROR_CODES].sort(), 'ERROR_CODES are exactly the refusal codes in plan.js and server/plans.mjs');
+  ok(srvSrc.includes("'entitlement_' + code") && srvSrc.includes('not_found: 404, already_archived: 409, not_archived: 409'), 'the server prefixes entitlement_ and maps 404 / 409 as httpFor does');
+
+  // cap what-if (FinMat: 98 activities)
+  eq(PV.capWhatIf(98, 40), { activities: 98, cap: 40, editable: false, over: 58, firstBlocked: 41 }, '98 vs cap 40: read-only, 58 over, 41st blocked');
+  eq(PV.capWhatIf(98, 200), { activities: 98, cap: 200, editable: true, over: 0, firstBlocked: 201 }, '98 vs cap 200: editable');
+  eq([PV.capWhatIf(40, 40).editable, PV.capWhatIf(41, 40).editable, PV.capWhatIf(41, 40).over], [true, false, 1], 'the cap itself is allowed, one above is not');
+  eq(PV.capWhatIf(98, null), { activities: 98, cap: null, editable: true, over: 0, firstBlocked: null }, 'no cap: editable (today)');
+
+  // viewer mode and edition matrix
+  eq(PV.VIEWER.allowed, ['open', 'filter', 'reports', 'print'], 'a viewer can open, filter, report, print');
+  eq(PV.VIEWER.refused, [{ id: 'edit', http: 403 }, { id: 'save', http: 403 }], 'edit and save are refused with 403');
+  eq(canEdit('viewer'), false, 'the real role module agrees: a viewer cannot edit');
+  eq([PV.EDITION_MATRIX.length, PV.EDITION_MATRIX.every(r => r.flags.length === 4), PV.FLAGS_ENFORCED], [6, true, false], 'six Spider rows, four editions, never enforced (D4)');
+  eq(PV.EDITION_MATRIX[5].flags, [true, true, true, true], 'file exchange is in every edition');
+  eq(PV.EDITION_MATRIX[0].flags, [true, false, false, false], 'optimisation is Pro only');
+  ok(Object.values(PLANS).every(p => !('features' in p || 'flags' in p)), 'PLANS carries no feature flags');
+  eq(PV.DECISIONS.map(d => [d.date, d.state]), [['2026-09-29', 'decided'], [null, 'open']], 'decision record: Free counts projects (decided), cap 40 vs 200 (open)');
+
+  // audit trail: refusals only, newest first
+  const audit = [{ at: '2026-10-01T14:12:41Z', user: 'SM', action: 'save', subject: 'MP-98', result: 'refuse', message: 'read-only' }, { at: '2026-10-01T14:13:00Z', user: 'SM', action: 'import', subject: 'X', result: 'allow', message: 'ok' }, { at: '2026-10-01T14:14:03Z', user: 'SM', action: 'import', subject: 'Y', result: 'refuse', message: 'limit' }];
+  eq(PV.auditRows(audit, 5).map(r => r.subject), ['Y', 'MP-98'], 'refusal rows, newest first, allowed rows left out');
+  eq(PV.auditRows(audit, 1).length, 1, 'limited to n');
+  eq(PV.auditRows(null, 5), [], 'no audit, no rows');
+  const wsrc = readFileSync(join(root, 'src/workspace/windows/F37Window.jsx'), 'utf8');
+  const used = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
+  eq(used.filter(k => !(c10.en[k] && c10.id[k])), [], used.length + ' literal string keys of the window exist in en and id');
+  const dyn = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+_)' \+/g)].map(m => m[1]);
+  const need = { 'ws.f37.p_': ['free', 'pro', 'team'], 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
+  for (const p of new Set(dyn)) ok(need[p], 'dynamic key prefix ' + p + ' is covered by this test');
+  for (const [p, ids] of Object.entries(need)) for (const i of ids) ok(c10.en[p + i] && c10.id[p + i], 'string ' + p + i);
+  for (const k of ['tab_plans', 'tab_downgrade', 'tab_refusals', 'tab_viewer', 'tip_win']) ok(c10.en['ws.f37.' + k] && c10.id['ws.f37.' + k], 'f37 string ' + k);
+}
+
 // ============================================================================================================ helpFor / tooltips
 import * as H from '../src/workspace/logic/helpFor.js';
 import { GUIDE_IDS, parseGuide } from '../src/help/guides.js';
@@ -444,11 +547,11 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
   // tooltip strings: every ws.*.tip_* key has both languages, and the window tips exist for the built windows
   const tipKeys = Object.keys(c10.en).filter(k => /\.tip_/.test(k));
   ok(tipKeys.length > 20 && tipKeys.every(k => c10.id[k] && c10.id[k] !== ''), tipKeys.length + ' tooltip strings in both languages');
-  for (const f of ['f08', 'f27', 'f29', 'f33', 'f38', 'f42']) ok(c10.en['ws.' + f + '.tip_win'], 'window tip ' + f);
+  for (const f of ['f08', 'f27', 'f29', 'f33', 'f37', 'f38', 'f42']) ok(c10.en['ws.' + f + '.tip_win'], 'window tip ' + f);
   ok(c10.en['ws.help.what_is'] && c10.id['ws.help.what_is'], 'What is this? entry');
   // static rule: every <Btn of a c10 window carries a tip and a testid-free Btn is fine, but a Btn without tip is a gap
   const wdir = join(root, 'src/workspace/windows');
-  for (const f of ['F08', 'F27', 'F29', 'F33', 'F38', 'F42']) {
+  for (const f of ['F08', 'F27', 'F29', 'F33', 'F37', 'F38', 'F42']) {
     const src = readFileSync(join(wdir, f + 'Window.jsx'), 'utf8');
     const btns = []; // opening tags of <Btn ...>, read to the closing '>' outside braces (props hold arrow functions)
     for (let i = src.indexOf('<Btn'); i >= 0; i = src.indexOf('<Btn', i + 1)) { let d = 0, j = i; for (; j < src.length; j++) { const c = src[j]; if (c === '{') d++; else if (c === '}') d--; else if (c === '>' && d === 0) break; } btns.push(src.slice(i, j + 1)); }
