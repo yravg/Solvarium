@@ -90,6 +90,52 @@ if (want('F08')) {
   await shot('F08');
 }
 
+if (want('F33')) {
+  console.log('F33 Discrepancy and gap register');
+  await openWin('F33');
+  ok((await pg.$$('[data-testid^="f33-gap-"]')).length === 20, '20 gaps listed');
+  const cn = async () => (await Promise.all(['built', 'partial', 'missing', 'na'].map(s => text('f33-n-' + s)))).map(x => parseInt(x.replace(/\D/g, ''), 10)).join('/');
+  ok((await cn()) === '3/11/2/4', 'counts built 3 / partial 11 / missing 2 / n/a 4');
+  ok((await text('f33-chk-D-01')).includes('121') && (await text('f33-chk-D-01')).includes('124'), 'D-01 recomputes 121 and 124 working days');
+  ok((await text('f33-chk-D-03')).includes('33.157'), 'D-03 recomputes 33.157 %');
+  ok((await text('f33-chk-D-06')).includes('14,786.92'), 'D-06 components add to 14,786.92');
+  ok((await text('f33-chk-D-09')).includes('98'), 'D-09 recomputes 98 working days');
+  await pg.click(T('f33-basis-asserted'));
+  ok((await pg.$$('[data-testid^="f33-d-"]')).length === 6, 'basis filter Asserted: 6 rows');
+  await pg.click(T('f33-basis-excluded'));
+  ok((await pg.$$('[data-testid^="f33-d-"]')).length === 1, 'basis filter Excluded: 1 row');
+  await pg.click(T('f33-basis-all'));
+  // edit a gap: status, owner, story
+  await pg.selectOption(T('f33-status-G-05'), 'partial');
+  await pg.waitForTimeout(300);
+  ok((await cn()) === '3/12/1/4', 'G-05 Missing -> Partial moves the counts');
+  ok(/^\d{4}-\d\d-\d\d$/.test(await text('f33-rev-G-05')), 'the review date is stamped');
+  await pg.fill(T('f33-owner-G-05'), 'Risk team');
+  await pg.fill(T('f33-story-G-05'), 'SP-19-99');
+  await pg.press(T('f33-story-G-05'), 'Tab');
+  await pg.waitForTimeout(300);
+  const ext = await pg.evaluate(() => window.__wsApi.ext('F33'));
+  ok(ext && ext.gaps && ext.gaps['G-05'] && ext.gaps['G-05'].status === 'partial', 'the status is saved in project.ext.F33');
+  ok(ext.gaps['G-05'].owner === 'Risk team' && ext.gaps['G-05'].story === 'SP-19-99', 'owner and story are saved on blur');
+  ok(ext.log && ext.log.length >= 1 && /G-05/.test(ext.log[0].title), 'the change is logged');
+  // evidence run
+  await pg.selectOption(T('f33-ev-EV-01'), 'run');
+  await pg.waitForTimeout(200);
+  ok((await pg.evaluate(() => window.__wsApi.ext('F33'))).evidence['EV-01'] === 'run', 'an evidence run status is saved');
+  // log entry
+  await pg.fill(T('f33-log-title'), 'Release 1.1.1 review');
+  await pg.fill(T('f33-log-text'), 'G-05 partial');
+  await pg.click(T('f33-log-add'));
+  await pg.waitForTimeout(200);
+  ok((await text('f33-log')).includes('Release 1.1.1 review'), 'a review entry is added to the log');
+  // markdown export carries our edits
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(T('f33-md'))]);
+  const md = await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8');
+  ok(/G-05.*Partial.*Risk team.*SP-19-99/.test(md) && /Release 1.1.1 review/.test(md), 'the Markdown export carries the edited gap and the log');
+  ok(/## Engine parity/.test(md), 'the export has the parity section');
+  await shot('F33');
+}
+
 await browser.close();
 if (errors.length) { console.log('console errors:', errors.slice(0, 5)); fails++; }
 console.log(fails ? 'FAILED ' + fails : 'test-ws-c10-ui: all checks passed');
