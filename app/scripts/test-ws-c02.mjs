@@ -366,6 +366,16 @@ t('F15 links table on the Riverside demo: attributes, driving, cycles with the p
   const off = R(LK.updateLink(p0, 'A24>A27:FS', { use: false }));
   ok(!off.activities.find(a => a.id === 'A27').preds.length && off.activities.find(a => a.id === 'A27').predsOff.length === 1, 'use in scheduling = No: the link is kept on A27 (predsOff), not dropped');
   eq(E.solveCPM(off).ES.A27, 0, 'and the CPM skips it: A27 has no scheduling predecessor left');
+  { // F15 CSV and Columns chooser (the board's "Columns | Table | CSV")
+    const lr = LK.linkList(p0).map((l, i) => ({ ...l, n: i + 1, driving: i === 0, start: null }));
+    const tb = LK.linkTable(lr, ['n', 'pred', 'succ', 'type', 'lag', 'drv'], (k) => k.toUpperCase());
+    eq(tb.cols.join(), 'N,PRED,SUCC,TYPE,LAG,DRV', 'CSV header = the chosen columns in table order');
+    eq(tb.rows.length, lr.length, 'one CSV row per link');
+    eq(tb.rows[0].slice(1, 4).join(), lr[0].pred + ',' + lr[0].succ + ',' + lr[0].type, 'pred, succ, type of the first link');
+    eq(tb.rows[0][5], 'Yes', 'driving prints Yes / No');
+    eq(LK.linkTable(lr, ['nope'], (k) => k).cols.length, 0, 'an unknown column is left out');
+    eq(LK.LINK_COLS.length, 16, 'the chooser knows every column of the table');
+  }
   eq(LK.linkList(off).find(r => r.key === 'A24>A27:FS').use, false, 'the table lists it as not used');
   const back = R(LK.updateLink(off, 'A24>A27:FS', { use: true }));
   eq(E.solveCPM(back).ES.A27, E.solveCPM(p0).ES.A27, 'switched on again: the original dates');
