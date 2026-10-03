@@ -13,7 +13,7 @@ import * as NB from '../src/workspace/logic/normBooks.js';
 import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, startTriples, calcRows, analysisReport, itemOf } from '../src/workspace/logic/riskParams.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import { nodeWorkers } from './mc-lib.mjs';
-import { targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
+import { bufferTable, targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -453,6 +453,23 @@ await t('F43 parameter picker: groups, chosen list at 75 %, calculation of the c
   const bad = analysisReport({ ...base, ext: { F60: { opt: { durs: { A1: 9 }, add: [], remove: [] } } } }, [], []);
   ok(bad.warnings.some(w => w.code === 'order' && w.ids.includes('A1')), 'optimistic above most likely is a warning');
   ok(itemOf(g, 'start').group === 'general', 'itemOf finds the group');
+});
+
+// ============================================================================================================ F63 buffer table (SP-09-05)
+await t('F63 buffer table: reserve and buffer versus optimistic per activity, phase and project; critical share (A20 hand computed)', () => {
+  const rows = bufferTable(A20P, { prob: 100, model: 'tri' }), by = Object.fromEntries(rows.map(r => [r.key, r]));
+  eq(rows.length, 1 + 5, 'project and five activities (A20 has no phases)');
+  const P = by.project;
+  eq([P.probable, P.target, P.reserve, P.optimistic, P.bufferVsOpt], [19, 35, 16, 12, 23], 'project: probable 19, target 35 (100 % on the triangle), reserve 16, buffer vs optimistic 35 - 12 = 23');
+  eq([P.costProbable, P.costTarget, P.costReserve, P.costBufferVsOpt], [8800, 16000, 7200, 10800], 'cost: 8,800 / 16,000 / 7,200 / 16,000 - 5,200');
+  eq([by['act:A3'].probable, by['act:A3'].target, by['act:A3'].reserve, by['act:A3'].bufferVsOpt], [11, 20, 9, 13], 'A3 finishes at 11 (ML), 20 (pess), 7 (opt = 3 + 4): reserve 9, buffer vs optimistic 20 - 7 = 13');
+  const crit = ['A1', 'A3', 'A2', 'A5'], dur = { A1: 4, A3: 7, A2: 6, A5: 2 };
+  for (const id of crit) near(by['act:' + id].share, 16 * dur[id] / 19, 1e-9, id + ' takes ' + dur[id] + '/19 of the 16 wd reserve');
+  eq(by['act:A4'].share, null, 'A4 has float: no share');
+  near(crit.reduce((sum, id) => sum + by['act:' + id].share, 0), 16, 1e-9, 'the shares add up to the project reserve');
+  eq(by.project.consumed, null, 'without fixed targets nothing is consumed');
+  const fx = fixTargets(A20P, { prob: 70, model: 'tri' }), withFx = bufferTable(A20P, { prob: 70, model: 'tri', fixed: fx });
+  eq([withFx[0].consumed], [0], 'at the baseline nothing is consumed: 0 %');
 });
 
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);

@@ -119,3 +119,26 @@ export function exportRows(rows, { model = 'spider', seed = null, iterations = n
 const cell = (x) => { const s = x == null ? '' : String(x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export const toCsv = (rows) => [COLS.join(','), ...rows.map(r => COLS.map(c => cell(r[c])).join(','))].join('\n');
 export const toMarkdown = (rows) => [`| ${COLS.join(' | ')} |`, `|${COLS.map(() => '---').join('|')}|`, ...rows.map(r => `| ${COLS.map(c => String(r[c] == null ? '' : r[c]).replace(/\|/g, '/')).join(' | ')} |`)].join('\n');
+
+// ------------------------------------------------------------------ buffer table (F63): every activity, phase and the project
+/**
+ * One row per object: the probable value (plan), the target at the required probability, the reserve (target - probable), the buffer against the optimistic value
+ * (target - optimistic), cost the same, and the consumed share where the targets were fixed (project and phases). `share` = the project's time reserve spread
+ * over the critical activities of the most likely schedule in proportion to their duration (null for the others).
+ */
+export function bufferTable(project, { prob = DEFAULT_PROB, probs = {}, model = 'spider', base = 'ml', fixed = null, triples } = {}) {
+  const tr = triples || finishTriples(project), rows = targetRows(project, { prob, probs, model, base, triples: tr });
+  const res = E.solveCPM(project), crit = res.ok ? res.critical : new Set();
+  const proj = rows[0] && rows[0].finish, dur = new Map(project.activities.map(a => [a.id, a.dur || 0]));
+  const critDur = project.activities.filter(a => crit.has(a.id)).reduce((s, a) => s + (a.dur || 0), 0);
+  return rows.map((r) => {
+    const f = r.finish, c = r.cost, st = fixed && fixed.targets && fixed.targets[r.key] ? bufferState(fixed, project, r.key, tr) : null;
+    return {
+      key: r.key, kind: r.kind, id: r.id, name: r.name, prob: r.prob,
+      probable: f && f.plan, target: f && f.target, reserve: f && f.buffer, optimistic: f && f.tp.o, bufferVsOpt: f && f.target - f.tp.o,
+      costProbable: c && c.plan, costTarget: c && c.target, costReserve: c && c.buffer, costBufferVsOpt: c && c.target - c.tp.o,
+      consumed: st ? st.finish.consumed : null, costConsumed: st ? st.cost.consumed : null,
+      share: r.kind === 'act' && proj && crit.has(r.id) && critDur > 0 ? proj.buffer * dur.get(r.id) / critDur : null,
+    };
+  });
+}
