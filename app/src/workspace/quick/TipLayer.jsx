@@ -54,7 +54,7 @@ export default function TipLayer({ app, build, keymap, platform, ready }) {
       setTip(null);
     };
     const start = (target, delay) => {
-      if (!target || !target.closest || target.closest('[data-wq-capture], .wq-cm, .wq-tipbubble')) return;
+      if (!target || !target.closest || target.closest('[data-wq-capture], .wq-cm, .wq-tipbubble, [data-bar]')) return;
       const el = target.closest(SEL);
       if (!el || el === s.el) return;
       hide();

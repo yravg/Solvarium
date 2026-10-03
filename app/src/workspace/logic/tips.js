@@ -64,6 +64,18 @@ let shared = null;
 export const getCtxRegistry = () => shared || (shared = createCtxRegistry());
 export const registerContextMenu = (scope, items) => getCtxRegistry().register(scope, items);
 
+/** api.contextMenu({ x, y, items: [{ id, label, run }] }) (the c10 kit form) -> the flat model of the shared menu */
+export const menuFromItems = (items) => (items || []).filter(i => i && i.label).map(i => ({ type: 'item', key: i.id || i.label, label: i.label, hint: i.hint || '', disabled: !!i.disabled, reason: i.reason || '', run: i.run || i.onClick }));
+
+/** the help target of the first candidate scope that has a page of its own (data-help, data-ctx, the window, the tab); when none has, the first one's
+ *  fallback (the documentation hub). `helpFor` is passed in (it is a lazy chunk). Candidates may be empty strings. */
+export function pickHelp(cands, helpFor) {
+  const list = cands.filter(Boolean);
+  const hub = (r) => r.kind === 'window' && r.open === 'F38' && r.props && r.props.section === 'tags';
+  for (const c of list) { const r = helpFor(c); if (!hub(r)) return r; }
+  return helpFor(list[0] || '');
+}
+
 // The menu a right-click opens: registered items first, then (on a window) the window actions, then the common group. Returns the flat
 // model ContextMenu.jsx renders: [{ type: 'head', title } | { type: 'item', key, label, hint, disabled, reason, run }].
 // ctx = { app, t, featureId?, label?, cmd?, keys?, registry?, close? }; `t` = tr.
