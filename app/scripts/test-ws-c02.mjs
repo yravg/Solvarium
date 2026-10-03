@@ -697,6 +697,16 @@ t('F69 stages on the day grid: the duration includes the lags, the split bar sho
     eq(gp[0].x0 + ' ' + gp[0].x1, pcs[0].f + ' ' + pcs[1].s, 'the pause runs from the end of piece 1 to the start of piece 2');
     eq(IN.stageGapsDays(p0, p0.activities.find(x => x.id === 'A12'), c.S.A12, E).length, 0, 'no stages, no pause');
   }
+  { // SP-06-24 (SCH-011): adding a link between an interruptible activity and the one that interrupts it is refused
+    const run = { net: { tasks: [{ code: 'A12' }, { code: 'A13' }, { code: 'A14' }] }, res: { interruptions: [[{ by: ['A14'] }], null, null] } };
+    const stub = { activities: [{ id: 'A12', preds: [] }, { id: 'A13', preds: [] }, { id: 'A14', preds: [] }] };
+    const lk = (pred, succ) => LK.addLink(stub, { pred, succ });
+    ok(/SCH-011/.test(IN.interrupterLinkError(stub, lk('A14', 'A12').project, run)), 'A14 -> A12 refused: A14 interrupts A12');
+    ok(/SCH-011/.test(IN.interrupterLinkError(stub, lk('A12', 'A14').project, run)), 'A12 -> A14 refused too (either direction)');
+    eq(IN.interrupterLinkError(stub, lk('A13', 'A12').project, run), null, 'a link to an activity that does not interrupt is fine');
+    eq(IN.interrupterLinkError(stub, lk('A14', 'A12').project, null), null, 'without a levelled run there is nothing to check');
+    eq(LK.addLink(stub, { pred: 'A14', succ: 'A12', run }).error.slice(0, 7), 'SCH-011', 'addLink takes the run and refuses');
+  }
   eq(IN.stageRows(p1, a).map(r => r.stage + ':' + r.pct + '%/' + r.workH + 'h+' + r.lag).join(' '), '1:50%/24h+2 2:50%/24h+0', 'stage table: volume share, hours, lag');
   eq(R(IN.setStages(p1, 'A12', null)).activities.find(x => x.id === 'A12').dur, 6, 'removing the stages gives the 6 wd back');
   const j = E.buildJ30();
