@@ -150,6 +150,18 @@ export function noticeText(manager, round, items) {
   return { to: manager.address, subject: 'Progress round ' + round.id + ': ' + items.length + ' notice' + (items.length === 1 ? '' : 's'), body: lines.join('\n') };
 }
 
+// ---------------------------------------------------------------- reminders for a return that has not come back
+/** managers that enter progress, were sent the form and have no return yet; with view access nobody is expected to return anything */
+export const outstanding = (round, managers) => managers.filter(m => m.access === 'enter' && m.sentAt && !(round.returns && round.returns[m.id]));
+/** the reminder to copy: { to, subject, body } - the open activities of the manager's phase, the data date of the round and what to send back */
+export function reminderText(project, round, manager) {
+  const open = openActivities(project, manager), who = manager.name || manager.id;
+  const body = ['Dear ' + who + ',', '', 'The progress return for round ' + round.id + ' (data date ' + round.dataDate + ') has not reached us yet' + (manager.phase ? ' for ' + manager.phase : '') + '.',
+    open.length ? 'It covers ' + open.length + ' open ' + (open.length === 1 ? 'activity' : 'activities') + ': ' + open.slice(0, 8).map(a => a.id).join(', ') + (open.length > 8 ? ', ...' : '') + '.' : 'There are no open activities in your phase; please confirm that nothing changed.',
+    'Please fill in the form (Done %, actual start, actual finish) and send it back through the channel it came by.', '', 'Thank you.'].join('\n');
+  return { to: manager.address || '', subject: 'Reminder: progress round ' + round.id + ' return outstanding', body };
+}
+
 // ---------------------------------------------------------------- sub-file split and merge
 const FIELDS_M = ['name', 'dur', 'cal', 'wbs'];
 const linkKey = (p) => p.id + '|' + (p.type || 'FS') + '|' + (p.lag || 0);

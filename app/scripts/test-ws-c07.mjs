@@ -866,6 +866,19 @@ await t('F12 editable file name and lag format (SP-14-07)', () => {
   ok(/<LagFormat>5<\/LagFormat>/.test(M({})) && /<LagFormat>7<\/LagFormat>/.test(M({ lagFormat: 'auto' })) && /<LagFormat>5<\/LagFormat>/.test(M({ lagFormat: 'auto', durFormat: 5 })), 'link format "according to settings" follows the duration format');
 });
 
+await t('F12 MS Project: a cost centre as the total cost of each task (SP-14-07)', () => {
+  const p = riverside(), cen = [{ id: 'G1', code: 'CIVIL', name: 'Civil works' }];
+  const c = ctxOf(p, { costCentres: () => cen, costByAct: (id) => (id === 'G1' ? new Map([['A4', { bac: 20000, actual: 0 }], ['A5', { bac: 12500.5, actual: 0 }], ['ZZ', { bac: 99, actual: 0 }]]) : null) });
+  const x = buildExport(c, 'msp', { costCentre: 'G1' }).text, task = (id) => (new RegExp('<Task>(?:(?!</Task>).)*<WBS>' + id + '</WBS>.*?</Task>').exec(x) || [''])[0];
+  ok(/<Cost>2000000<\/Cost>/.test(task('A4')) && /<Cost>1250050<\/Cost>/.test(task('A5')) && !/<Cost>/.test(task('A6')), 'A4 20,000 -> Cost 2000000 (hundredths), A5 12,500.50 -> 1250050, a task with no cost in the centre has none');
+  const r = exportReport(c, 'msp', { costCentre: 'G1' });
+  ok(r.ok && r.notes.some(n => /2 tasks carry the total cost of centre CIVIL/.test(n)) && !r.lost.some(l => l.code === 'msp-cost'), 'the report counts the tasks that carry cost (the unknown id ZZ is not counted) and drops the "not available" line');
+  ok(!exportReport(c, 'msp', { costCentre: 'NOPE' }).ok && exportReport(c, 'msp', { costCentre: 'NOPE' }).errors.some(e => e.code === 'msp-cost-centre'), 'a cost centre that is not defined blocks the export');
+  ok(exportReport(c, 'msp', {}).lost.some(l => l.code === 'msp-cost'), 'no centre chosen: the line says so');
+  eq(buildExport(c, 'msp', {}).text, writeMSPXML(parseXER(buildExport(c, 'xer', {}).text), { report: { warnings: [] } }), 'no centre: byte for byte the same file as before');
+  ok(mspxmlToProject(x).project.activities.length === 30, 'the file with costs still reads back');
+});
+
 await t('F12 conversion preview and the check before writing (SP-14-07, SP-19-11)', () => {
   const p = riverside(); p.activities = p.activities.map(a => (a.id === 'A5' ? { ...a, cstr: { type: 'FNLT', day: 40 } } : a));
   const c = ctxOf(p), rows = conversionPreview(c, 'msp', { deadline: true });
