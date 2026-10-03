@@ -69,9 +69,10 @@ import { spiderActions } from './state/spider.js';
 import { workspaceActions } from './state/workspace.js';
 import { ganttEditActions } from './state/ganttEdit.js';
 import { ganttMotionActions } from './state/ganttMotion.js';
+import { signalsActions } from './state/signalsView.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, ganttEditActions, ganttMotionActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, ganttEditActions, ganttMotionActions, signalsActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
