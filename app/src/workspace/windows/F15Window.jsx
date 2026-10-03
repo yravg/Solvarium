@@ -1,0 +1,251 @@
+// F15 Links table & link properties: one row per link (type, lag, unit, lag type, lag calendar, strict, use in scheduling, kind, driving from
+// the CPM on screen, double flag, successor start), the link properties with the second relationship and the P1 / P2 diagram, add with cycle
+// refusal (the path is named), the reference-activity rule, restore of broken dependencies, resource dependencies and work interruptions.
+import React, { useMemo, useState } from 'react';
+import * as LK from '../logic/links.js';
+import { solve, fmtWhen } from '../logic/c02common.js';
+import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Check, inp, lbl, mono } from './c02ui.jsx';
+
+const f2 = (x) => (x == null || !Number.isFinite(+x) ? '—' : String(+(+x).toFixed(3)));
+const UNIT_SHORT = { Hour: 'h', Day: 'd', '% of volume': '%', 'Unit of volume': 'u' };
+const UNIT_KEY = { Hour: 'h', Day: 'd', '% of volume': 'pct', 'Unit of volume': 'u' };
+
+export default function F15Window({ api, props }) {
+  const T = (k, v) => api.t('ws.links.' + k, v);
+  const app = api.app, E = api.engine(), project = api.project();
+  const startUTC = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
+  const spiderOn = !!(app.spiderOn && app.spiderOn());
+  const display = (((app.state || {}).an || {}).parity || {}).display || 'h:mm';
+  const [tab, setTab] = useState('links');
+  const [filter, setFilter] = useState('all');
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState((props && props.key) || null);
+  const [draft, setDraft] = useState(null); // { key, ...patch }
+  const [msg, setMsg] = useState(null);
+  const [nl, setNl] = useState({ pred: '', succ: '', type: 'FS', lagVal: '0', lagUnit: 'Day' });
+  const solved = useMemo(() => { try { return project ? solve(project, { E, spider: spiderOn, startUTC }) : null; } catch { return null; } }, [project, spiderOn, startUTC]);
+  const links = useMemo(() => (project ? LK.linkList(project) : []), [project]);
+  const driving = useMemo(() => (project && solved ? LK.drivingKeys(project, solved, E) : new Set()), [project, solved]);
+  if (!project) return <Root testid="f15"><div style={{ padding: 16 }}>{T('no_project')}</div></Root>;
+  const names = new Map(project.activities.map(a => [a.id, a.name]));
+  const kind = solved ? solved.kind : 'day';
+  const progress = project.activities.some(a => a.status && a.status !== 'NotStart');
+  const rows = links.map((l, i) => ({ ...l, n: i + 1, id: l.key, driving: driving.has(l.key), start: solved && solved.rows.get(l.succ) ? solved.rows.get(l.succ).s : null, broken: progress ? LK.brokenState(project, l) : 'intact' }));
+  const shown = rows.filter(r => (filter === 'all' || (filter === 'driving' && r.driving) || (filter === 'off' && !r.use) || (filter === 'double' && r.double) || (filter === 'volume' && r.lagType === 'Volume'))
+    && (!q || (r.pred + ' ' + r.succ + ' ' + (names.get(r.pred) || '') + ' ' + (names.get(r.succ) || '')).toLowerCase().includes(q.toLowerCase())));
+  const cur = rows.find(r => r.key === sel) || null;
+  const d0 = cur && draft && draft.key === cur.key ? { ...cur, ...draft } : cur;
+  const d = d0 ? { ...d0, lagType: /volume/i.test(d0.lagUnit || '') ? 'Volume' : 'Time' } : null;
+  const commit = (r, label) => {
+    if (r.error) { setMsg({ kind: 'bad', text: r.error }); return false; }
+    const c = api.commit(r.project, label);
+    if (!c || !c.ok) { setMsg({ kind: 'bad', text: (c && c.error) || T('commit_failed') }); return false; }
+    setMsg({ kind: 'ok', text: T('applied', { label }) }); return true;
+  };
+  const edit = (patch) => setDraft({ ...(draft && draft.key === cur.key ? draft : { key: cur.key }), ...patch });
+  const applyDraft = () => {
+    if (!draft || !cur) return;
+    const patch = { ...draft }; delete patch.key;
+    if (patch.lagVal != null) patch.lagVal = Number(String(patch.lagVal).replace(',', '.')) || 0;
+    if (patch.double) patch.double = { ...patch.double, lagVal: Number(String(patch.double.lagVal).replace(',', '.')) || 0 };
+    const r = LK.updateLink(project, cur.key, patch);
+    if (commit(r, T('label_edit', { link: cur.pred + ' → ' + cur.succ }))) { setDraft(null); if (patch.type) setSel(LK.keyOf(cur.pred, cur.succ, patch.type)); }
+  };
+  const cols = [
+    { k: 'n', label: '#', w: '26px', mono: true, align: 'right' },
+    { k: 'pred', label: T('pred'), w: 'minmax(90px,1fr)', render: r => <span><b style={mono}>{r.pred}</b> <span style={{ color: 'var(--muted)', fontSize: 11 }}>{names.get(r.pred)}</span></span> },
+    { k: 'succ', label: T('succ'), w: 'minmax(90px,1fr)', render: r => <span><b style={mono}>{r.succ}</b> <span style={{ color: 'var(--muted)', fontSize: 11 }}>{names.get(r.succ)}</span></span> },
+    { k: 'type', label: T('type'), w: '34px', mono: true, render: r => <b>{r.type}</b> },
+    { k: 'lag', label: T('lag'), w: '44px', align: 'right', mono: true, render: r => (r.lagVal > 0 ? '+' : '') + f2(r.lagVal) },
+    { k: 'unit', label: T('unit'), w: '34px', mono: true, render: r => UNIT_SHORT[r.lagUnit] || r.lagUnit },
+    { k: 'lt', label: T('lag_type'), w: '58px', render: r => (r.lagType === 'Volume' ? <Tag kind="warn">{/%/.test(r.lagUnit) ? '% vol' : T('volume')}</Tag> : T('time')) },
+    { k: 'h', label: T('hours'), w: '48px', align: 'right', mono: true, render: r => f2(r.hours) },
+    { k: 'cal', label: T('lag_cal'), w: '54px', mono: true, render: r => r.lagCal || '—' },
+    { k: 'strict', label: T('strict'), w: '40px', align: 'center', render: r => (r.strict ? '✓' : '') },
+    { k: 'use', label: T('use'), w: '34px', align: 'center', render: r => (r.use ? '✓' : <span style={{ color: 'var(--bad-ink)' }}>✕</span>) },
+    { k: 'kind', label: T('kind'), w: '84px', render: r => T('k_' + String(r.kind).toLowerCase()) },
+    { k: 'drv', label: T('driving'), w: '50px', render: r => (r.use ? (r.driving ? <Tag kind="ok">{T('yes')}</Tag> : <Tag>{T('no')}</Tag>) : '—') },
+    { k: 'dbl', label: '2nd', w: '30px', render: r => (r.double ? <Tag kind="warn">2nd</Tag> : '–') },
+    { k: 'start', label: T('succ_start'), w: kind === 'spider' ? '104px' : '78px', mono: true, render: r => (r.use ? fmtWhen(r.start, kind, display) : <i style={{ color: 'var(--muted)' }}>{T('skipped')}</i>) },
+    ...(progress ? [{ k: 'broken', label: T('state'), w: '78px', render: r => (r.broken === 'broken' ? <Tag kind="bad">{T('broken')}</Tag> : r.broken === 'was_broken' ? <Tag kind="warn">{T('was_broken')}</Tag> : <span style={{ color: 'var(--muted)', fontSize: 11 }}>{T('intact')}</span>) }] : []),
+  ];
+  const counts = { all: rows.length, driving: rows.filter(r => r.driving).length, off: rows.filter(r => !r.use).length, double: rows.filter(r => r.double).length, volume: rows.filter(r => r.lagType === 'Volume').length };
+  const calCodes = Object.keys(project.calendars || {});
+  const unitsFor = (lt) => (lt === 'Volume' ? ['% of volume', 'Unit of volume'] : ['Hour', 'Day']);
+  const props_ = d ? (
+    <Panel testid="f15-props" title={T('props') + ' · ' + d.pred + ' → ' + d.succ} sub={d.use ? (d.driving ? T('driving_now') : T('not_driving')) : T('skipped_note')}
+      right={<Btn kind="primary" testid="f15-apply" disabled={!draft || draft.key !== cur.key} onClick={applyDraft}>{T('apply')}</Btn>}>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
+        <Field label={T('type')}><Seg testid="f15-type" value={d.type} onChange={(t) => edit({ type: t })} options={['FS', 'SS', 'FF', 'SF'].map(t => ({ k: t, label: t }))} /></Field>
+        <Field label={T('kind')}>
+          <select style={inp} data-testid="f15-kind" value={d.kind} onChange={e => edit({ kind: e.target.value })}>{LK.KINDS.map(k => <option key={k} value={k}>{T('k_' + k.toLowerCase())}</option>)}</select>
+        </Field>
+        <Check testid="f15-strict" checked={d.strict} onChange={v => edit({ strict: v })}>{T('strict_l')}</Check>
+        <Check testid="f15-use" checked={d.use} onChange={v => edit({ use: v })}>{T('use_l')}</Check>
+      </div>
+      <div style={{ border: '1px solid var(--line)', borderRadius: 8, padding: 8, marginTop: 8 }}>
+        <div style={{ ...lbl, marginBottom: 6 }}>{T('first_rel', { ref: d.type === 'FF' || d.type === 'SF' ? T('ref_succ') : T('ref_pred') })}</div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+          <Field label={T('lag_type')}><Seg testid="f15-lagtype" value={d.lagType} onChange={(lt) => edit({ lagUnit: lt === 'Volume' ? '% of volume' : 'Day' })} options={[{ k: 'Time', label: T('time') }, { k: 'Volume', label: T('volume') }]} /></Field>
+          <Field label={T('lag')}><input style={{ ...inp, width: 80, textAlign: 'right' }} data-testid="f15-lag" value={d.lagVal} onChange={e => edit({ lagVal: e.target.value })} /></Field>
+          <Field label={T('unit')}><select style={inp} data-testid="f15-unit" value={d.lagUnit} onChange={e => edit({ lagUnit: e.target.value })}>{unitsFor(d.lagType).map(u => <option key={u} value={u}>{T('u_' + UNIT_KEY[u])}</option>)}</select></Field>
+          <Field label={T('lag_cal')}><select style={inp} data-testid="f15-cal" value={d.lagCal || ''} onChange={e => edit({ lagCal: e.target.value })}>{calCodes.map(c => <option key={c} value={c}>{c}</option>)}</select></Field>
+          <span data-testid="f15-hours" style={{ ...mono, fontSize: 12 }}>= {f2(cur.hours)} h · {cur.lag} {T('wd')}</span>
+        </div>
+      </div>
+      <div style={{ border: '1px solid ' + (d.double ? 'var(--accent)' : 'var(--line)'), borderRadius: 8, padding: 8, marginTop: 8 }}>
+        <Check testid="f15-double" checked={!!d.double} onChange={v => edit({ double: v ? (cur.double || { lagType: 'Time', lagVal: 0, lagUnit: 'Hour', cal: d.lagCal }) : null })}><b>{T('second_rel')}</b> <span style={{ color: 'var(--muted)', fontSize: 11 }}>{T('second_ref')}</span></Check>
+        {d.double ? (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap', marginTop: 6 }}>
+            <Field label="f_LagType2"><Seg testid="f15-lagtype2" value={/volume/i.test(d.double.lagUnit) ? 'Volume' : 'Time'} onChange={(lt) => edit({ double: { ...d.double, lagUnit: lt === 'Volume' ? '% of volume' : 'Hour' } })} options={[{ k: 'Time', label: T('time') }, { k: 'Volume', label: T('volume') }]} /></Field>
+            <Field label="f_Lag2"><input style={{ ...inp, width: 80, textAlign: 'right' }} data-testid="f15-lag2" value={d.double.lagVal} onChange={e => edit({ double: { ...d.double, lagVal: e.target.value } })} /></Field>
+            <Field label="f_LagUnit2"><select style={inp} data-testid="f15-unit2" value={d.double.lagUnit} onChange={e => edit({ double: { ...d.double, lagUnit: e.target.value } })}>{unitsFor(/volume/i.test(d.double.lagUnit) ? 'Volume' : 'Time').map(u => <option key={u} value={u}>{T('u_' + UNIT_KEY[u])}</option>)}</select></Field>
+            <Field label="f_Calen2"><select style={inp} data-testid="f15-cal2" value={d.double.cal || d.lagCal || ''} onChange={e => edit({ double: { ...d.double, cal: e.target.value } })}>{calCodes.map(c => <option key={c} value={c}>{c}</option>)}</select></Field>
+            {cur.hours2 != null ? <span style={{ ...mono, fontSize: 12 }}>= {f2(cur.hours2)} h</span> : null}
+          </div>
+        ) : null}
+      </div>
+      <PointDiagram cur={cur} project={project} solved={solved} T={T} E={E} startUTC={startUTC} />
+    </Panel>
+  ) : <Panel testid="f15-props" title={T('props')}><span style={{ color: 'var(--muted)', fontSize: 12 }}>{T('pick_row')}</span></Panel>;
+
+  const addPanel = (
+    <Panel testid="f15-add" title={T('add_link')} sub={T('add_sub')}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+        <Field label={T('pred')}><select style={inp} data-testid="f15-new-pred" value={nl.pred} onChange={e => setNl({ ...nl, pred: e.target.value })}><option value="">—</option>{project.activities.map(a => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}</select></Field>
+        <Field label={T('succ')}><select style={inp} data-testid="f15-new-succ" value={nl.succ} onChange={e => setNl({ ...nl, succ: e.target.value })}><option value="">—</option>{project.activities.map(a => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}</select></Field>
+      </div>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'end', marginTop: 6, flexWrap: 'wrap' }}>
+        <Seg testid="f15-new-type" value={nl.type} onChange={t => setNl({ ...nl, type: t })} options={['FS', 'SS', 'FF', 'SF'].map(t => ({ k: t, label: t }))} />
+        <input style={{ ...inp, width: 56, textAlign: 'right' }} data-testid="f15-new-lag" value={nl.lagVal} onChange={e => setNl({ ...nl, lagVal: e.target.value })} />
+        <select style={inp} value={nl.lagUnit} onChange={e => setNl({ ...nl, lagUnit: e.target.value })}>{['Day', 'Hour', '% of volume', 'Unit of volume'].map(u => <option key={u} value={u}>{T('u_' + UNIT_KEY[u])}</option>)}</select>
+        <Btn kind="primary" testid="f15-new-add" disabled={!nl.pred || !nl.succ} onClick={() => {
+          const r = LK.addLink(project, { pred: nl.pred, succ: nl.succ, type: nl.type, lagVal: Number(nl.lagVal) || 0, lagUnit: nl.lagUnit });
+          if (r.error) { setMsg({ kind: 'bad', text: r.error }); return; }
+          if (commit(r, T('label_add', { link: nl.pred + ' → ' + nl.succ + ' ' + nl.type }))) setSel(LK.keyOf(nl.pred, nl.succ, nl.type));
+        }}>{T('add')}</Btn>
+      </div>
+    </Panel>
+  );
+  const restoreOpt = ((api.ext('F15') || {}).restore) || 'all';
+  const restorePanel = (
+    <Panel testid="f15-restore" title={T('restore')} sub={T('restore_sub')}>
+      <Seg testid="f15-restore-opt" value={restoreOpt} onChange={(k) => api.setExt('F15', { ...(api.ext('F15') || {}), restore: k }, T('label_restore'))}
+        options={[{ k: 'all', label: T('r_all') }, { k: 'except_active', label: T('r_except') }, { k: 'active_only', label: T('r_active') }, { k: 'none', label: T('r_none') }]} />
+      <RestorePreview project={project} E={E} opt={restoreOpt} startUTC={startUTC} T={T} rows={rows} />
+    </Panel>
+  );
+  const resLinks = (project.spiderSource && project.spiderSource.links || []).filter(l => String(l.f_ResourLink) === 'Yes');
+  const runLinks = (() => { try { const run = app.spiderRunOf && app.spiderRunOf(app.leveled); return run && run.links ? run.links : []; } catch { return []; } })();
+  return (
+    <Root testid="f15">
+      <Strip title={T('title')} sub={<>{project.spiderSource ? <Tag kind="ink">{T('src_spider')}</Tag> : <Tag>{T('src_grid')}</Tag>} <span style={{ fontSize: 11.5 }}>{kind === 'spider' ? T('driving_spider') : T('driving_grid')}</span></>}>
+        <Seg testid="f15-tab" value={tab} onChange={setTab} options={[{ k: 'links', label: T('t_links') }, { k: 'intr', label: T('t_intr') }]} />
+      </Strip>
+      {tab === 'links' ? (
+        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 330px', gap: 10, padding: 10, overflow: 'auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+            <Panel testid="f15-table" title={T('t_links') + ' · ' + rows.length} bodyStyle={{ padding: 0 }}
+              right={<span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <Seg testid="f15-filter" value={filter} onChange={setFilter} options={[{ k: 'all', label: T('f_all', { n: counts.all }) }, { k: 'driving', label: T('f_driving', { n: counts.driving }) }, { k: 'off', label: T('f_off', { n: counts.off }) }, { k: 'double', label: T('f_double', { n: counts.double }) }, { k: 'volume', label: T('f_volume', { n: counts.volume }) }]} />
+                <input style={{ ...inp, width: 130 }} placeholder={T('search')} value={q} onChange={e => setQ(e.target.value)} data-testid="f15-search" />
+              </span>}>
+              <Table cols={cols} rows={shown} selected={cur ? [cur.key] : []} onSelect={(k) => { setSel(k); setDraft(null); }} rowTestid={r => 'f15-row-' + r.pred + '-' + r.succ + '-' + r.type} maxHeight={330}
+                rowStyle={r => (r.use ? {} : { opacity: .62, fontStyle: 'italic', borderBottom: '1px dashed var(--line-2)' })} gap={7} />
+            </Panel>
+            {props_}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+            {addPanel}
+            <Panel testid="f15-rule" title={T('ref_rule')} sub={T('ref_rule_sub')}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 11.5 }}>
+                {[['SS', 'pred', T('rr_ss')], ['SF', 'succ', T('rr_sf')], ['FS', 'pred', T('rr_fs')], ['FF', 'succ', T('rr_ff')]].map(([t, ref, txt]) => (
+                  <div key={t} style={{ border: '1px solid var(--line)', borderRadius: 6, padding: 6 }}><b>{t}</b> <Tag kind={ref === 'pred' ? 'ink' : undefined}>{ref === 'pred' ? T('ref_pred') : T('ref_succ')}</Tag><div style={{ color: 'var(--muted)', marginTop: 3 }}>{txt}</div></div>
+                ))}
+              </div>
+              <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 5 }}>{T('rr_note')}</div>
+            </Panel>
+            {restorePanel}
+            <Panel testid="f15-reslinks" title={T('res_links')} sub={T('res_links_sub')}>
+              {[...resLinks.map(l => ({ id: 'f' + l.PredCode + l.SuccCode, pred: String(l.PredCode), succ: String(l.SuccCode), res: '', src: T('from_file') })), ...runLinks.map((l, i) => ({ id: 'r' + i, pred: l.pred, succ: l.succ, res: l.resource || '', src: T('from_run') }))].slice(0, 12).map(l => (
+                <div key={l.id} style={{ display: 'flex', gap: 8, fontSize: 12, ...mono }}><b>{l.pred} → {l.succ}</b><span>{l.res}</span><span style={{ flex: 1 }} /><span style={{ color: 'var(--muted)' }}>{l.src}</span></div>
+              ))}
+              {!resLinks.length && !runLinks.length ? <span style={{ fontSize: 12, color: 'var(--muted)' }}>{T('no_res_links')}</span> : null}
+            </Panel>
+          </div>
+        </div>
+      ) : (
+        <div style={{ flex: 1, minHeight: 0, padding: 10, overflow: 'auto' }}>
+          <Panel testid="f15-intr" title={T('t_intr')} sub={T('intr_sub')} right={<Btn testid="f15-open-f69" onClick={() => api.open('F69')}>{T('open_f69')} →</Btn>}>
+            <Table cols={[{ k: 'id', label: 'ID', w: '60px', mono: true }, { k: 'name', label: T('activity'), w: '1fr' }, { k: 'start', label: T('i_start'), w: '120px', mono: true }, { k: 'len', label: T('i_length'), w: '120px', mono: true }]}
+              rows={project.activities.flatMap(a => (a.intr && a.intr.stages ? a.intr.stages.slice(0, -1).map((s, i) => ({ id: a.id + ':' + i, name: a.name, start: T('after_stage', { n: i + 1 }), len: f2(s.lag) + ' ' + T('wd') })) : []))}
+              empty={T('no_intr')} />
+          </Panel>
+        </div>
+      )}
+      {msg ? <div style={{ borderTop: '1px solid var(--line)', padding: '8px 12px', background: 'var(--card)' }}><Note kind={msg.kind} testid="f15-msg">{msg.text}</Note></div> : null}
+    </Root>
+  );
+}
+
+// P1 / P2 point diagram: the predecessor bar, the point the first lag reaches (P1), the second relationship's point (P2) and the successor
+function PointDiagram({ cur, project, solved, T, E, startUTC }) {
+  if (!cur || !solved || !solved.ok) return null;
+  const p = solved.rows.get(cur.pred), s = solved.rows.get(cur.succ);
+  if (!p || !s || p.s == null || s.s == null) return null;
+  const DAY = 86400000;
+  // a point `h` working hours after the anchor, counted on the lag calendar (the minute CPM's calendar, or whole days of the day grid)
+  const pointAt = (h, startSide) => {
+    if (h == null) return null;
+    if (solved.kind === 'spider') {
+      const net = solved.analysis.net, cal = net.cals[cur.lagCal] || net.cals[net.options.projCal];
+      const anchor = startSide ? p.s : p.f;
+      return cal ? cal.add(anchor, Math.round(h * 3600000 / net.unit), false) : anchor;
+    }
+    const cal = project.calendars[cur.lagCal] || project.calendars[project.defaultCal];
+    const day = E.advanceWork(cal, startSide ? p.S : p.F, Math.round(h / 8));
+    return startUTC + day * DAY;
+  };
+  const startSide = cur.type === 'SS' || cur.type === 'SF';
+  const P1 = pointAt(cur.hours, startSide), P2 = cur.hours2 != null ? pointAt(cur.hours2, startSide) : null;
+  const t0 = Math.min(p.s, s.s), t1 = Math.max(p.f, s.f, P1 || 0, P2 || 0, p.s + 1), W = 420, x = (t) => 8 + ((t - t0) / (t1 - t0 || 1)) * (W - 16);
+  const mark = (t, label, y, color) => (t == null ? null : (
+    <g key={label}>
+      <line x1={x(t)} x2={x(t)} y1={6} y2={52} stroke={color} strokeDasharray="3 2" />
+      <rect x={x(t) - 2} y={y - 9} width={label.length * 6 + 6} height={12} rx={3} fill={color} />
+      <text x={x(t) + 1} y={y} fontSize="9" fontFamily="IBM Plex Mono" fill="#FFF3E8">{label}</text>
+    </g>
+  ));
+  return (
+    <div data-testid="f15-diagram" style={{ marginTop: 8 }}>
+      <div style={{ ...lbl, marginBottom: 4 }}>{T('diagram')}</div>
+      <svg width={W} height={70} style={{ display: 'block', background: 'var(--card)', borderRadius: 6 }}>
+        <rect x={x(p.s)} y={8} width={Math.max(2, x(p.f) - x(p.s))} height={12} rx={3} fill="#2F6B4F" />
+        <text x={x(p.s) + 3} y={18} fontSize="9" fontFamily="IBM Plex Mono" fill="#F2EBDD">{cur.pred}</text>
+        <rect x={x(s.s)} y={38} width={Math.max(2, x(s.f) - x(s.s))} height={12} rx={3} fill="#D9482B" />
+        <text x={x(s.s) + 3} y={48} fontSize="9" fontFamily="IBM Plex Mono" fill="#FFF3E8">{cur.succ}</text>
+        {mark(P1, 'P1 +' + (+cur.hours.toFixed(2)) + 'h', 32, '#14332C')}
+        {P2 != null ? mark(P2, 'P2 +' + (+cur.hours2.toFixed(2)) + 'h', 65, '#B4451F') : null}
+      </svg>
+    </div>
+  );
+}
+
+// the restore option: the two out-of-sequence rules the day-grid engine schedules, previewed on the project's progress
+function RestorePreview({ project, E, opt, startUTC, T, rows }) {
+  const out = useMemo(() => {
+    try {
+      const a = E.solveCPM(project, { outOfSequence: 'retained' }), b = E.solveCPM(project, { outOfSequence: 'progressOverride' });
+      return a.ok && b.ok ? { retained: a.makespan, override: b.makespan } : null;
+    } catch { return null; }
+  }, [project]);
+  const broken = rows.filter(r => r.broken === 'broken').length, was = rows.filter(r => r.broken === 'was_broken').length;
+  const day = (m) => new Date(startUTC + m * 86400000).toISOString().slice(0, 10);
+  return (
+    <div data-testid="f15-restore-body" style={{ fontSize: 12, marginTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <span>{T('broken_count', { b: broken, w: was })}</span>
+      {out ? <span style={mono}>{T('restore_preview', { a: day(out.retained), b: day(out.override) })}</span> : null}
+      <span style={{ fontSize: 11, color: 'var(--muted)' }}>{T('restore_note', { rule: T(LK.RESTORE[opt] === 'retained' ? 'rule_retained' : 'rule_override') })}</span>
+    </div>
+  );
+}

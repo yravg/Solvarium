@@ -96,6 +96,9 @@ export function fmt(s, vals) {
   return out.map(x => (x == null || typeof x === 'boolean' ? '' : String(x))).join('');
 }
 
+// Adds strings to the bundled tables (feature-window strings arrive when their window first opens).
+export function addStrings(t) { Object.assign(TABLES.en, t.en || {}); Object.assign(TABLES.id, t.id || {}); }
+
 // tr(key, vals): the UI string for the current locale, English when the locale has no entry.
 export function tr(key, vals) {
   const tb = TABLES[locale];
