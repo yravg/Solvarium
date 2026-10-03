@@ -34,11 +34,10 @@ export default function F14Window({ api, props }) {
   const R = React.useMemo(() => RM.readResources(p), [p]);
   const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned }), [p, pc.run]);
   const bk = React.useMemo(() => bookingsOf(A.rows), [A]);
-  const avail = React.useMemo(() => availabilityFn(p, app && app.startUTC ? app.startUTC() : 0), [p]);
   const uU = usageOf(app, 'unleveled'), uL = usageOf(app, 'leveled');
-  const build = (u) => (u ? LD.loadingModel({ project: p, resources: R, usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, bookings: bk, day0: u.day0, avail }) : null);
-  const mU = React.useMemo(() => build(uU), [p, uU && uU.usage, uU && uU.makespan, R, avail]);
-  const mL = React.useMemo(() => build(uL), [p, uL && uL.usage, uL && uL.makespan, R, avail]);
+  const build = (u) => (u ? LD.loadingModel({ project: p, resources: R, usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, bookings: bk, day0: u.day0, avail: availabilityFn(p, u.day0, u) }) : null);
+  const mU = React.useMemo(() => build(uU), [p, uU && uU.usage, uU && uU.makespan, R]);
+  const mL = React.useMemo(() => build(uL), [p, uL && uL.usage, uL && uL.makespan, R]);
   const cur = view === 'leveled' ? mL : mU, curU = view === 'leveled' ? uL : uU;
   const day0 = (curU && curU.day0) || (app && app.startUTC ? app.startUTC() : 0);
   const hpd = RM.hoursPerDay(p, p.defaultCal);

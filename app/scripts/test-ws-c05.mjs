@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import c05 from '../src/i18n/ws/c05.js';
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
-import { BASE, act, link, build, sd } from './spider-synth.mjs';
+import { BASE, act, link, build, sd, iso } from './spider-synth.mjs';
 import * as CALC from '../src/workspace/logic/assignCalc.js';
 import * as RM from '../src/workspace/logic/resModel.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
@@ -20,6 +20,8 @@ import { planContext, bookingsOf, usageOf } from '../src/workspace/logic/plan.js
 import * as LD from '../src/workspace/logic/loading.js';
 import * as MST from '../src/workspace/logic/resMaster.js';
 import * as CR from '../src/workspace/logic/crews.js';
+import * as PR from '../src/workspace/logic/periods.js';
+import * as OT from '../src/workspace/logic/overtime.js';
 // the demand the Spider levelling reads for one activity: { resource: units } (crew members expanded)
 const RSCmodel = (p, actCode) => Object.fromEntries(readSpiderResourceModel(p.spiderSource).demands.get(actCode).fixed.map(d => [d.res, d.units]));
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
@@ -459,6 +461,145 @@ section('F51 teams: independent timing, start lag, share rule, priority, calenda
   eq(CR.teamModel(E.buildConstruction(), 'A4').error, 'no-teams', 'no teams on the activity');
   eq([CR.setTeam(p, 'A4', 'T1', { lag: -1 }).error, CR.setTeam(p, 'A4', 'T1', { prio: 0 }).error, CR.setTeam(p, 'A4', 'T1', { share: 101 }).error, CR.setTeam(p, 'A4', 'T1', { calendar: 'nope' }).error], ['lag', 'prio', 'share', 'calendar'], 'team input is checked');
   eq(CR.readTeams(p, 'A4').map(t => [t.id, t.lag, t.prio]), [['T1', 0, 2], ['T2', 8, 1]], 'readTeams groups the F11 team labels with their parameters');
+}
+
+// ================================================================= F57 periods
+section('F57 availability and cost periods: table, recurrence, derived percentages');
+const CRP_PERIODS = [
+  { start: '2024-07-15', finish: '2024-08-23', qty: 4, cost: 260 },
+  { start: '2024-08-26', finish: '2024-08-30', qty: 3, cost: 260, repeat: 'yearly' },
+  { start: '2024-09-02', finish: '2024-09-30', qty: 4, cost: 260 },
+  { start: '2024-10-01', finish: '2024-10-31', qty: 5, cost: 273 },
+  { start: '2024-11-01', finish: '2024-11-21', qty: 4, cost: 273 },
+];
+{
+  const rows = PR.periodRows(4, 260, CRP_PERIODS);
+  eq(rows.map(r => [r.qtyPct, r.costPct]), [[null, null], [-25, null], [33.3, null], [25, 5], [-20, null]], 'derived Qty % and Cost % against the previous period: -25 %, +33 %, +25 % / +5 %, -20 %');
+  const av = (d) => PR.availableOn(4, CRP_PERIODS, PR.parseDay(d));
+  eq([av('2024-07-20'), av('2024-08-27'), av('2024-09-10'), av('2024-10-15'), av('2024-11-05'), av('2024-12-01')], [4, 3, 4, 5, 4, 4], 'available on a day: the covering period, else the base quantity');
+  eq([av('2025-08-27'), av('2025-08-25'), av('2026-08-28')], [3, 4, 3], 'the leave week repeats every year on the same dates (27-Aug-2025 is in it, 25-Aug is not, 28-Aug-2026 is)');
+  eq(PR.availableOn(2, [{ start: '2024-01-01', finish: '2024-12-31', qty: 3 }, { start: '2024-06-03', finish: '2024-06-07', qty: 0 }], PR.parseDay('2024-06-05')), 0, 'a period inside a longer one wins (the latest start)');
+  const wk = { start: '2024-01-01', finish: '2024-01-02', qty: 9, repeat: 'weekly' }; eq(['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-08', '2024-01-09', '2024-01-10'].map(d => PR.availableOn(1, [wk], PR.parseDay(d))), [9, 9, 1, 9, 9, 1], 'weekly repeat: Mon and Tue of every week');
+  const mo = { start: '2024-01-30', finish: '2024-02-02', qty: 7, repeat: 'monthly' }; eq([PR.availableOn(1, [mo], PR.parseDay('2024-02-29')), PR.availableOn(1, [mo], PR.parseDay('2024-03-31')), PR.availableOn(1, [mo], PR.parseDay('2024-03-05'))], [7, 7, 1], 'monthly repeat from 30 Jan: 29 Feb (clipped month end) and 31 Mar are inside, 5 Mar is not');
+  eq([PR.checkPeriod({ start: 'x', finish: '2024-01-01', qty: 1 }), PR.checkPeriod({ start: '2024-02-01', finish: '2024-01-01', qty: 1 }), PR.checkPeriod({ start: '2024-01-01', finish: '2024-01-02', qty: -1 }), PR.checkPeriod({ start: '2024-01-01', finish: '2024-01-02', qty: 1, cost: 'a' }), PR.checkPeriod({ start: '2024-01-01', finish: '2024-01-02', qty: 1, repeat: 'x' }), PR.checkPeriod(CRP_PERIODS[0])], ['dates', 'order', 'qty', 'cost', 'repeat', null], 'period input is checked');
+  eq(PR.costOn(260, CRP_PERIODS, PR.parseDay('2024-10-10')), 273, 'cost per day follows the period');
+  const p = E.buildConstruction(), r = PR.setPeriods(p, 'CRP', CRP_PERIODS); ok(!r.error, 'the periods are stored'); eq(JSON.parse(JSON.stringify(r.project)).ext.F57.avail.CRP.length, 5, 'plain JSON on the project');
+  eq(PR.setPeriods(p, 'ZZ', []).error, 'unknown', 'unknown resource'); eq(PR.setPeriods(p, 'CRP', [{ start: 'q', finish: 'q', qty: 1 }]).error, 'dates', 'bad dates refused'); ok(!('F57' in (PR.setPeriods(r.project, 'CRP', []).project.ext || {})) || !PR.setPeriods(r.project, 'CRP', []).project.ext.F57.avail.CRP, 'an empty list removes them');
+}
+section('F57 the available line follows the periods: overload where demand exceeds THAT day\'s availability');
+{
+  const p0 = E.buildConstruction(), p = PR.setPeriods(p0, 'CRP', CRP_PERIODS).project, c = E.solveCPM(p), day0 = Date.UTC(2024, 6, 15);
+  const R = RM.readResources(p), A = RM.readAssignments(p), bk = bookingsOf(A.rows);
+  const av = PR.availabilityFn(p, day0); ok(typeof av === 'function', 'a project with periods has an availability function'); eq(PR.availabilityFn(p0, day0), undefined, 'a project without periods does not');
+  const crp = R.find(x => x.id === 'CRP');
+  eq([av(crp, 0), av(crp, 43), av(crp, 75), av(crp, 85), av(crp, 112), av(crp, 150)], [4, 3, 4, 5, 4, 4], 'day 0 (15-Jul) 4, day 43 (27-Aug, leave week) 3, day 75 (28-Sep) 4, day 85 (7-Oct) 5, day 112 (4-Nov) 4, day 150 back to the base 4');
+  eq(av(R.find(x => x.id === 'LAB'), 43), 8, 'other resources keep their quantity');
+  // independent count: demand above THAT day's availability, by date ranges written out by hand
+  const hand = (t) => { const d = new Date(day0 + t * 86400000).toISOString().slice(0, 10); return d >= '2024-08-26' && d <= '2024-08-30' ? 3 : d >= '2024-10-01' && d <= '2024-10-31' ? 5 : 4; };
+  let want = 0; for (let t = 0; t <= c.makespan + 1; t++) if ((c.usage.CRP[t] || 0) > hand(t)) want++;
+  const m = LD.loadingModel({ project: p, resources: R, usage: c.usage, S: c.S, F: c.F, makespan: c.makespan, bookings: bk, avail: av });
+  const mine = m.res.find(x => x.id === 'CRP');
+  eq(mine.overDays, want, 'CRP overloaded days = the hand count against the stepped availability'); ok(want !== 5, 'which differs from the constant-capacity count (5): the leave week adds days, October (5 available) removes one');
+  eq(m.totals.resDays, 29 - 5 + want, 'the project total changes by exactly that');
+  eq(mine.windows.map(w => [w.from, w.to]).every(([a, b]) => b >= a), true, 'windows are intact');
+  const steps = Math.min(...Array.from(mine.avail.slice(0, 130))); eq(steps, 3, 'the lowest availability on the line is the leave week (3)');
+  // the histogram buckets use the lowest availability inside the bucket (units) and the sum (hours)
+  const wb = LD.bucketSeries(mine.series, mine.avail, 'week', day0, 'units'); ok(wb.some(b => b.avail === 3) && wb.some(b => b.avail === 5), 'week buckets carry 3 (leave week) and 5 (October)');
+}
+section('F57 production events (date and anchored) and the consumption check');
+{
+  let p = E.buildConstruction();
+  const day0 = Date.UTC(2009, 4, 1);
+  const evs = [{ kind: 'date', date: '2009-06-01', delta: 2 }, { kind: 'date', date: '2009-07-02', delta: 3 }, { kind: 'date', date: '2009-08-01', delta: -1 }, { kind: 'finish', act: 'A12', delta: -2 }];
+  p = PR.setEvents(p, 'CRP', evs, { zeroBase: true }).project;
+  const plan = { S: { A12: 100 }, F: { A12: 120 } };
+  const fn = PR.availabilityFn(p, day0, plan), crp = RM.readResources(p).find(x => x.id === 'CRP');
+  eq([0, 30, 31, 61, 62, 91, 92, 119, 120, 200].map(t => fn(crp, t)), [0, 0, 2, 2, 5, 5, 4, 4, 2, 2], 'RH 011 style: +2 on 1 Jun (day 31), +3 on 2 Jul (day 62), -1 on 1 Aug (day 92), -2 at the end of Activity 12 (day 120)');
+  const moved = PR.availabilityFn(p, day0, { S: { A12: 110 }, F: { A12: 135 } });
+  eq([119, 120, 134, 135].map(t => moved(crp, t)), [4, 4, 4, 2], 'anchored: the -2 event moves with Activity 12 (now day 135)');
+  eq(PR.eventSteps(p, 'CRP', plan, day0, 200), [{ d: 0, qty: 0 }, { d: 31, qty: 2 }, { d: 62, qty: 5 }, { d: 92, qty: 4 }, { d: 120, qty: 2 }], 'the stepped line: 0, 2, 5, 4, 2');
+  eq(PR.eventDay({ kind: 'start', act: 'A12', offset: 3 }, plan, day0), 103, 'a start event with an offset of 3 days'); eq(PR.eventDay({ kind: 'finish', act: 'NOPE' }, plan, day0), null, 'an event of an unknown activity has no day');
+  eq([PR.checkEvent({ kind: 'x' }), PR.checkEvent({ kind: 'date', date: 'q', delta: 1 }), PR.checkEvent({ kind: 'start', delta: 1 }), PR.checkEvent({ kind: 'date', date: '2009-01-01', delta: 0 }), PR.checkEvent(evs[0])], ['kind', 'date', 'act', 'delta', null], 'event input is checked');
+  eq(PR.setEvents(p, 'ZZ', []).error, 'unknown', 'unknown resource');
+  // consumption: Activity 12 uses RH 011 x 2 for 5 working days (80 resource-hours): 1 L and 0.2 pcs per resource-hour
+  const q = RM.setAssignment(E.buildConstruction(), 'A12|r|CRP', { number: 2 }).project, withC = PR.setConsumables(q, 'CRP', [{ unit: 'L', perHour: 1 }, { unit: 'pcs', perHour: 0.2 }]).project;
+  const cs = PR.consumption(withC, 'CRP').byAct.A12; eq([cs.hours, cs.units.L, Math.round(cs.units.pcs * 100) / 100], [96, 96, 19.2], 'A12 (6 wd x 8 h x 2 units = 96 h) draws 96 L and 19.2 pcs');
+  const q5 = { ...withC, activities: withC.activities.map(a => (a.id === 'A12' ? { ...a, dur: 5 } : a)) }; const c5 = PR.consumption(q5, 'CRP').byAct.A12; eq([c5.hours, c5.units.L, Math.round(c5.units.pcs * 100) / 100], [80, 80, 16], 'with 5 working days: 80 L and 16 pcs (AT-051)');
+  ok(PR.consumption(q5, 'CRP').total.L > 80, 'the total adds the other activities that use the resource'); eq(PR.setConsumables(q, 'CRP', [{ unit: '', perHour: 1 }]).error, 'consume', 'a consumable needs a unit and a rate');
+}
+section('F57 overtime pay tiers and the cost they put on assignments');
+{
+  const rule = PR.OT_PRESET, pay = (segs, r = 100, rl = rule) => OT.payBreakdown(segs, r, rl);
+  const [c1, c2, c3] = PR.OT_CASES.map(c => pay(c.segments, c.rate));
+  eq([c1.hours, c1.base, c1.surcharge, c1.total], [40, 4000, 1600, 5600], '40 h incl. weekend: base 4,000 + surcharge 1,600 = R$5,600.00 (16 weekend hours at +100 %)');
+  eq([c2.hours, c2.base, c2.surcharge, c2.total], [40, 4000, 0, 4000], '40 h weekdays only: R$4,000.00');
+  eq([c3.hours, c3.base, c3.surcharge, c3.total], [50, 5000, 1000, 6000], '50 h to 18:00 (40 weekday hours + Saturday 08:00-18:00): R$6,000.00');
+  ok(PR.OT_CASES[2].computed && PR.OT_CASES.every(c => c.assumed), 'the third figure is marked computed, the hour breakdowns assumed');
+  // tier edges split a segment: Mon 15:00-23:00 = 1 h normal, 6 h at +20 %, 1 h at +50 %
+  const e = pay([{ day: 0, from: '15:00', to: '23:00' }]); eq([e.base, e.surcharge, e.total, e.lines.map(l => [l.from, l.to, l.pct])], [800, 170, 970, [['15:00', '16:00', 0], ['16:00', '22:00', 20], ['22:00', '23:00', 50]]], 'a segment is split at the tier edges: 800 + (6 x 20 + 1 x 50) = 970');
+  // a weekly threshold: Mon-Fri 08-18 = 50 h, beyond 40 h pays +50 % at least (Friday); 16-18 pays +20 % on Mon-Thu
+  const wk = { ...rule, tiers: rule.tiers, weekly: { regular: 40, pct: 50 } }; const w = pay([0, 1, 2, 3, 4].map(day => ({ day, from: '08:00', to: '18:00' })), 100, wk);
+  eq([w.hours, w.base, w.surcharge], [50, 5000, 660], 'weekly overtime: Mon-Thu 4 x 2 h x 20 = 160, Friday all 10 h beyond 40 at +50 % = 500');
+  eq(pay([{ day: 5, from: '10:00', to: '11:00' }, { day: 0, from: '23:00', to: '24:00' }], 100, { tiers: [{ comp: 'Fuel', from: '00:00', to: '24:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 100 }], weekly: { regular: 40, pct: 0 } }).surcharge, 0, 'a tier of another cost component does not apply to the base cost');
+  eq(OT.payBreakdown([{ day: 5, from: '10:00', to: '11:00' }], 100, { tiers: [{ comp: 'Fuel', from: '00:00', to: '24:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 100 }] }, 'Fuel').surcharge, 100, 'but it applies to that component');
+  eq([OT.checkTier({ from: '25:00', to: '26:00', days: [0], pct: 1 }), OT.checkTier({ from: '10:00', to: '09:00', days: [0], pct: 1 }), OT.checkTier({ from: '10:00', to: '12:00', days: [], pct: 1 }), OT.checkTier({ from: '10:00', to: '12:00', days: [0], pct: -1 }), OT.checkTier({ from: '10:00', to: '24:00', days: [0, 6], pct: 10 })], ['time', 'order', 'days', 'pct', null], 'tier input is checked');
+  // factors on a calendar: 8-12 + 13-17 Mon-Fri with 16-22 +20 %: one hour in eight pays more: 1.025; 24/7 shifts 08-16 on the day grid with weekend +100 %: 72 / 56
+  const cal = [0, 1, 2, 3, 4].map(() => [[480, 720], [780, 1020]]).concat([[], []]);
+  near(OT.calendarFactor(rule, cal), 1.025, 'calendar 8-12 + 13-17: factor 1.025', 1e-12);
+  near(OT.calendarFactor(rule, [1, 1, 1, 1, 1, 1, 1].map(() => [[480, 960]])), 72 / 56, '7 days of 08-16 with weekend +100 %: 72 / 56 = 1.2857', 1e-12);
+  eq(OT.calendarFactor({ tiers: [], weekly: { regular: 40, pct: 0 } }, cal), 1, 'no rule, no factor');
+  // the project: the road fixture (Spider calendar CAL) gets +2.5 % cost with the preset; without a rule nothing changes
+  const p0 = road(), base = RM.readAssignments(p0).rows.find(x => x.key === 'drl|r|R1').cost;
+  const pr = PR.setOvertime(p0, rule); ok(!pr.error, 'the rule is stored');
+  near(RM.readAssignments(pr.project).rows.find(x => x.key === 'drl|r|R1').cost / base, 1.025, 'assignment cost scales by the calendar factor (CAL has one hour in eight after 16:00)', 1e-12);
+  const ef = PR.overtimeEffect(pr.project); near(ef.delta / ef.base, 0.025, 'the effect on the project cost: +2.5 %', 1e-12); ok(ef.byRes.every(r => Math.abs(r.factor - 1.025) < 1e-12), 'every resource carries it');
+  near(RM.rollup(pr.project, RM.readAssignments(pr.project).rows).cost / RM.rollup(p0, RM.readAssignments(p0).rows).cost, 1.025, 'the roll-up (F17 / F14 cost) follows');
+  eq(PR.overtimeEffect(p0), { base: 0, withRule: 0, delta: 0, byRes: [] }, 'no rule: no effect'); eq(PR.setOvertime(pr.project, null).project.ext.F57.ot, undefined, 'a rule is removed');
+  // the day grid: wd5 is 08-16 on weekdays: the preset does nothing there; the 24/7 calendar picks up the weekend
+  const rv = E.buildConstruction(), rvOt = PR.setOvertime(rv, rule).project; eq(RM.readAssignments(rvOt).rows.find(x => x.key === 'A4|r|EXC').cost, 9600, 'Riverside on wd5 (08-16): no tier hour, cost unchanged');
+  const j = E.buildJ30(), jOt = PR.setOvertime(j, rule).project; near(RM.readAssignments(jOt).rows[0].cost / RM.readAssignments(j).rows[0].cost, 72 / 56, 'a 24/7 day-grid project: x 72 / 56', 1e-12);
+  eq([PR.setOvertime(p0, { tiers: [{ from: 'x', to: '10:00', days: [0], pct: 1 }], weekly: { regular: 40, pct: 0 } }).error, PR.setOvertime(p0, { tiers: [], weekly: { regular: 0, pct: 0 } }).error], ['time', 'weekly'], 'the rule is checked');
+}
+section('F57 seasonal productivity: durations stretch by the days the season costs');
+{
+  const hpd = 8, day0 = Date.UTC(2024, 9, 28); // Mon 28 Oct 2024
+  const season = { months: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 90, 100], dated: [] };
+  eq(PR.seasonalFactor(season, Date.UTC(2024, 10, 5)), 0.9, 'November: 90 %'); eq(PR.seasonalFactor(season, Date.UTC(2024, 9, 31)), 1, 'October 100 %');
+  eq(PR.seasonalFactor({ ...season, dated: [{ start: '2024-11-04', finish: '2024-11-08', pct: 50 }] }, Date.UTC(2024, 10, 5)), 0.5, 'a dated period wins over the month');
+  const wd = (t) => { const d = new Date(day0 + t * 86400000).getUTCDay(); return d >= 1 && d <= 5; };
+  // 48 h starting Mon 4 Nov at 90 %: 7.2 productive hours a day: 48 / 7.2 = 6.667 days
+  const sd1 = PR.seasonalDays({ hours: 48, hpd, start: 7, day0Ms: day0, isWork: wd, season }); near(sd1, 6.666667, 'Mon 4 Nov: 6.67 working days', 1e-6);
+  eq(Math.ceil(sd1 - 1e-9), 7, '6 wd become 7 (the Spider example: A26 Floor finishes, 6 wd -> 7 wd)');
+  // starting Wed 30 Oct: Wed + Thu in October (16 h), then 32 h at 7.2 = 4.444 days -> 6.444
+  near(PR.seasonalDays({ hours: 48, hpd, start: 2, day0Ms: day0, isWork: wd, season }), 2 + 32 / 7.2, 'straddling the month: 2 + 4.44 = 6.44 days', 1e-9);
+  near(PR.seasonalDays({ hours: 48, hpd, start: 0, day0Ms: day0, isWork: wd, season }), 4 + 2 + 1.6 / 7.2, 'starting Mon 28 Oct: Mon-Thu 32 h at 100 %, Fri 7.2 + Mon 7.2 at 90 %, 1.6 h on Tuesday: 6.22 days', 1e-9);
+  // the day grid on the Riverside demo: A26 (6 wd from 4 Nov, TF 1) is the carpenters' driven activity
+  let p = E.buildConstruction(); p = RM.setAssignment(p, 'A26|r|CRP', { prod: 5 }).project;
+  eq(PR.drivenBy(p, 'CRP'), ['A26'], 'the activities a resource drives are the ones where its assignment has a productivity');
+  p = PR.setSeason(p, 'CRP', { months: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 90, 85] }).project;
+  const c = E.solveCPM(p), plan = { S: c.S }, d0 = Date.UTC(2024, 6, 15), eff = PR.seasonalEffect(p, 'CRP', plan, d0, E);
+  eq(eff.rows.map(r => [r.act, r.base, r.dur, r.tfBefore, r.tfAfter]), [['A26', 6, 7, 1, 0]], 'A26: 6 wd -> 7 wd, its 1 wd of float is used up');
+  eq([eff.finishBefore, eff.finishAfter], [93, 93], 'the project still finishes on day 93 wd');
+  const ap = PR.applySeasonal(p, 'CRP', plan, d0, E); ok(!ap.error, 'applied'); eq(ap.project.activities.find(a => a.id === 'A26').dur, 7, 'the duration is written'); eq(ap.project.ext.F57.prodApplied.A26.baseDur, 6, 'the original duration is remembered');
+  const ap2 = PR.applySeasonal(ap.project, 'CRP', plan, d0, E); eq(ap2.project.activities.find(a => a.id === 'A26').dur, 7, 'a second apply does not stretch twice (7, not 8)');
+  const back = PR.applySeasonal(ap.project, 'CRP', plan, d0, E, { remove: true }).project; eq([back.activities.find(a => a.id === 'A26').dur, back.ext.F57.prodApplied.A26], [6, undefined], 'Remove restores 6 wd');
+  const flat = PR.setSeason(p, 'CRP', { months: Array(12).fill(100) }).project; ok(!(flat.ext.F57 && flat.ext.F57.prod && flat.ext.F57.prod.CRP), 'a flat season is not stored');
+  eq([PR.setSeason(p, 'CRP', { months: [100] }).error, PR.setSeason(p, 'CRP', { months: Array(12).fill(0) }).error, PR.setSeason(p, 'CRP', { months: Array(12).fill(100), dated: [{ start: 'x', finish: 'y', pct: 50 }] }).error], ['pct', 'pct', 'dates'], 'season input is checked');
+}
+section('F57 zero availability reaches the Spider calendars (the one thing the engine can use)');
+{
+  const f = build({ acts: [act('P', 24)], over: { resources: [{ Code: 'Q', Name: 'Crane', Calen: 'CAL', Number: '1' }], assigns: [{ OperCode: 'P', ResCode: 'Q', Number: '1' }] } });
+  const p0 = SP.spiderToProject(f).project, fin = (q) => iso(spiderAnalysis(q).byCode.get('P').EF);
+  eq(fin(p0), '2024-01-03 17:00', 'precondition: 24 h from Mon 1 Jan 08:00 end Wed 3 Jan 17:00');
+  const withP = PR.setPeriods(p0, 'Q', [{ start: '2024-01-03', finish: '2024-01-03', qty: 0 }, { start: '2024-01-02', finish: '2024-01-02', qty: 2 }]).project;
+  eq(PR.zeroPeriods(withP, 'Q').length, 1, 'only the quantity-0 period counts');
+  const r = PR.applyUnavailability(withP, 'Q'); ok(!r.error, 'applied'); eq(r.calendar, 'CAL-Q~off', 'a calendar of its own');
+  eq(fin(r.project), '2024-01-04 17:00', 'Wed 3 Jan is lost: the activity ends Thu 4 Jan 17:00 (CPM, effective calendar)');
+  eq(r.project.spiderSource.resources[0].Calen, 'CAL-Q~off', 'the resource works on it'); ok(!spiderAnalysis(r.project).stale, 'in step');
+  const r2 = PR.applyUnavailability(r.project, 'Q'); eq([r2.project.spiderSource.calendars.filter(c => c.Code === 'CAL-Q~off').length, r2.project.spiderSource.excepts.filter(e => e.Code.startsWith('Q~off')).length], [1, 1], 'idempotent: the copy is rebuilt, not duplicated');
+  eq(PR.applyUnavailability(p0, 'Q').error, 'none', 'no zero period: nothing to apply'); eq(PR.applyUnavailability({ ...withP, spiderSource: null }, 'Q').error, 'no-source', 'the day grid has no resource calendars');
+  const yearly = PR.setPeriods(p0, 'Q', [{ start: '2024-01-03', finish: '2024-01-03', qty: 0, repeat: 'yearly' }]).project, ry = PR.applyUnavailability(yearly, 'Q').project;
+  eq(ry.spiderSource.excepts.find(e => e.Code === 'Q~off1').f_ExPeriodUnit, 'Year', 'a yearly period repeats yearly in the calendar exception'); eq(fin(ry), '2024-01-04 17:00', 'same dates');
 }
 
 // ================================================================= strings: every key a c05 window uses exists in English and Indonesian
