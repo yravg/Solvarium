@@ -1,0 +1,322 @@
+// Cluster w2 (workspace panels): panel layout store, left rail model, navigator tree, inspector, bottom panel, header navigation, activity centre.
+// Pure logic on the Riverside demo and the real engine; hand-computed expectations. Usage: node scripts/test-ws-w2.mjs
+import assert from 'node:assert/strict';
+import * as E from '../src/engine/engine.js';
+import * as P from '../src/workspace/logic/panels.js';
+import * as R from '../src/workspace/logic/rail.js';
+import * as N from '../src/workspace/logic/navTree.js';
+import * as PB from '../src/workspace/logic/problems.js';
+import { readFileSync } from 'node:fs';
+import * as HN from '../src/workspace/logic/headerNav.js';
+import * as AC from '../src/workspace/logic/activity.js';
+import * as RP from '../src/workspace/logic/runReport.js';
+import { evaCompute } from '../src/workspace/logic/eva.js';
+import * as CO from '../src/workspace/logic/console.js';
+import * as I from '../src/workspace/logic/inspector.js';
+import * as H from '../src/workspace/logic/histogram.js';
+import { explainWhy } from '../src/workspace/logic/whyTrace.js';
+import { matchPanelKey } from '../src/workspace/shell/keys.js';
+import { runHealth } from '../src/agent/dcma.js';
+import w2 from '../src/i18n/ws/w2.js';
+
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+const mem = () => { const s = {}; return { getItem: k => (k in s ? s[k] : null), setItem: (k, v) => { s[k] = String(v); }, s }; };
+
+const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
+
+// ---------- panels store (all U03..U11 layout state, per user) ----------
+{
+  const st = mem(), p = P.createPanels(st, 'ann');
+  eq(p.get('nav'), { open: false, folded: false, pinned: true, tab: 'wbs', w: 270 }, 'defaults');
+  let seen = 0; p.subscribe(() => seen++);
+  p.patch('nav', { open: true, tab: 'obs', w: 9999 });
+  ok(p.get('nav').open && p.get('nav').tab === 'obs' && p.get('nav').w === P.NAV_W[1], 'patch applies and clamps the width');
+  ok(seen === 1 && p.version() === 1, 'subscribers notified once');
+  p.patch('nav', { tab: 'nope' }); ok(p.get('nav').tab === 'wbs', 'an unknown tab falls back to the default');
+  ok(JSON.parse(st.s['airl.ws.panels.v1:ann']).nav.open === true, 'saved per user');
+  ok(P.createPanels(st, 'ann').get('nav').open && !P.createPanels(st, 'bob').get('nav').open, 'reloads for the same user, other users keep the defaults');
+  st.s['airl.ws.panels.v1:eve'] = '{"bottom":{"h":"x","tab":"zzz","open":1},"header":{"density":"huge"},"rail":{"hidden":[1,"cat:plan"]}}';
+  const e = P.createPanels(st, 'eve');
+  ok(e.get('bottom').h === P.DEFAULTS.bottom.h && e.get('bottom').tab === 'report' && e.get('bottom').open === true && e.get('header').density === 'comfortable', 'corrupt storage is sanitised field by field');
+  eq(e.get('rail').hidden, ['cat:plan'], 'non-string hidden entries dropped');
+  st.s['airl.ws.panels.v1:bad'] = '{not json'; ok(P.createPanels(st, 'bad').get('insp').tab === 'props', 'unparseable storage gives the defaults');
+  // per view memory (SP-UX-04-06, SP-UX-05-06)
+  p.patchView('insp', 'gantt', { tab: 'notes' }); p.patchView('insp', 'data', { tab: 'why' });
+  ok(p.view('insp', 'gantt').tab === 'notes' && p.view('insp', 'data').tab === 'why' && p.view('insp', 'dash').tab === p.get('insp').tab, 'each view remembers its own tab, others use the current one');
+  p.patchView('bottom', 'gantt', { tab: 'problems' }); ok(p.view('bottom', 'gantt').tab === 'problems', 'bottom panel remembers per view');
+  ok(P.createPanels(st, 'ann').view('bottom', 'gantt').tab === 'problems', 'and across a reload');
+  // snap heights 25 / 50 / 75 percent
+  eq(P.snapBottom(250, 1000), { h: 250, snap: 25 }, '250 of 1000 snaps to 25 %');
+  eq(P.snapBottom(512, 1000), { h: 500, snap: 50 }, 'within 18 px snaps to 50 %');
+  eq(P.snapBottom(380, 1000), { h: 380, snap: null }, 'in between: free height');
+  eq(P.snapBottom(990, 1000), { h: 900, snap: null }, 'at most 90 % of the host');
+  ok(P.snapBottom(10, 1000).h === P.BOTTOM_MIN, 'at least the minimum');
+}
+
+// ---------- rail model ----------
+{
+  const items = R.railItems({ order: [], pins: ['F07', 'U02'] });
+  ok(items.length === 1 + 10 + 2, 'navigator + ten categories + two pins');
+  ok(items[0].key === 'nav' && items[0].hotkey === 'Alt+1' && items[8].hotkey === 'Alt+9' && items[9].hotkey === null, 'Alt+1..9 follow the position, nothing beyond nine');
+  // reordering renumbers: move Cost (index 3) between Control and Compare
+  const ord = R.systemOrder([]); eq(ord.slice(0, 4), ['nav', 'cat:plan', 'cat:resources', 'cat:cost'], 'default system order');
+  const moved = R.moveKey(ord, 'cat:cost', 5);
+  eq(moved.slice(0, 6), ['nav', 'cat:plan', 'cat:resources', 'cat:risk', 'cat:control', 'cat:cost'], 'moveKey puts Cost after Control');
+  const it2 = R.railItems({ order: moved, pins: [] });
+  ok(it2.find(i => i.key === 'cat:cost').hotkey === 'Alt+6' && it2.find(i => i.key === 'cat:risk').hotkey === 'Alt+4', 'the shortcuts shift with the order (Cost Alt+4 to Alt+6)');
+  eq(R.stepKey(['a', 'b', 'c'], 'c', -1), ['a', 'c', 'b'], 'step up'); eq(R.stepKey(['a', 'b'], 'a', -1), ['a', 'b'], 'step at the top stays');
+  // hide / show
+  const h = R.hideKey([], 'cat:help'); ok(R.railItems({ order: [], hidden: h }).every(i => i.key !== 'cat:help'), 'hidden slot leaves the rail');
+  eq(R.showKey(h, 'cat:help'), [], 'show restores it');
+  eq(R.systemOrder(['cat:help', 'x', 'cat:help', 'nav']).slice(0, 2), ['cat:help', 'nav'], 'a stale order is cleaned and completed');
+  ok(R.railItems({ order: [], pins: Array.from({ length: 16 }, (_, i) => 'F' + String(i + 1).padStart(2, '0')) }).length === R.RAIL_MAX, 'the rail holds at most 16 slots');
+  // badges: warnings on Plan, overload res-days on Resources, unsaved edits on Control; zero shows nothing
+  const b = R.railBadges({ warnings: 3, overload: 29, unsaved: 2 });
+  ok(b['cat:plan'].n === 3 && b['cat:resources'].n === 29 && b['cat:control'].n === 2 && b['cat:plan'].tone === 'warn', 'badge counts');
+  ok(R.railBadges({ warnings: 1, errors: 2 })['cat:plan'].tone === 'bad' && Object.keys(R.railBadges({})).length === 0, 'errors make the badge red; zero shows no badge');
+  ok(R.railItems({ order: [], badges: b }).find(i => i.key === 'cat:resources').badge.n === 29, 'badge reaches its slot');
+  ok(R.itemForDigit(it2, 6).key === 'cat:cost' && R.itemForDigit(it2, 9).key && R.itemForDigit(it2, 0) === null, 'Alt+digit finds its slot');
+}
+
+// ---------- navigator tree ----------
+{
+  const t = N.buildTree(proj, 'wbs', crit);
+  ok(t.root.n === 30 && t.root.kids.length === 6, 'Riverside: 30 activities in 6 phases');
+  eq(t.root.kids.map(g => g.n), [3, 10, 4, 3, 7, 3], 'activity counts per phase');
+  ok(t.root.crit === crit.size && t.root.kids.reduce((s, g) => s + g.crit, 0) === crit.size, 'critical counts add up to the CPM critical set (' + crit.size + ')');
+  ok(t.acts.get('A7').crit === crit.has('A7') && t.acts.get('A7').parent.label === 'Groundworks & foundations', 'A7 sits under Groundworks and keeps its critical mark');
+  const all = N.flatten(t, proj, {});
+  ok(all.rows.length === 1 + 6 + 30 && all.rows[0].label === proj.name && all.rows[0].depth === 0, 'everything open: root + phases + activities');
+  ok(N.flatten(t, proj, { collapsed: N.collapseAll(t) }).rows.length === 7, 'collapse all: the root and its six phases');
+  ok(Object.keys(N.expandAll(t)).length === 0 && N.flatten(t, proj, { collapsed: N.expandAll(t) }).rows.length === 37, 'expand all');
+  // filter: name, id, resource
+  const f = N.flatten(t, proj, { filter: 'piling' });
+  eq(f.rows.filter(r => r.type === 'act').map(r => r.id), ['A7', 'A8'], 'filter by name keeps the matching activities');
+  ok(f.rows.filter(r => r.type === 'group').length === 2 && f.matches === 2, 'and only the branches that lead to them');
+  eq(N.flatten(t, proj, { filter: 'a12' }).rows.filter(r => r.type === 'act').map(r => r.id), ['A12'], 'filter by id');
+  const byRes = N.flatten(t, proj, { filter: 'steel crew' }).rows.filter(r => r.type === 'act').map(r => r.id);
+  eq(byRes, proj.activities.filter(a => a.req.STL).map(a => a.id), 'filter by resource name');
+  ok(N.flatten(t, proj, { filter: 'zzz' }).rows.length === 0 && N.flatten(t, proj, { filter: 'zzz' }).matches === 0, 'no match: no rows');
+  // OBS: by main resource
+  const o = N.buildTree(proj, 'obs', crit);
+  eq(['LAB', 'STL', 'CRP', 'MEP'].map(k => o.groups.get('obs:' + k).n), [18, 3, 3, 4], 'OBS groups by the resource an activity uses most (hand count: Laborers 18, Steel 3, Carpenters 3, MEP 4)');
+ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.has('obs:PIL'), 'named by the resource; the piling rig is never the main resource');
+  ok(o.groups.get('obs:-').label === 'Unassigned' && o.groups.get('obs:-').n === 2, 'milestones without a resource are Unassigned');
+  // re-parent
+  const r = N.reparent(proj, ['A20'], 'Superstructure');
+  ok(r.moved === 1 && r.project.activities.find(a => a.id === 'A20').wbs === 'Superstructure' && proj.activities.find(a => a.id === 'A20').wbs === 'Envelope', 'drag onto a phase edits a copy');
+  ok(N.reparent(proj, ['A20'], 'Envelope') === null && N.reparent(proj, ['A20'], 'obs:LAB') === null && N.reparent(proj, [], 'Envelope') === null, 'no change, resource group or nothing dragged: no edit');
+  ok(!('wbs' in N.reparent(proj, ['A20'], N.ROOT).project.activities.find(a => a.id === 'A20')), 'dropped on the root: leaves its phase');
+  const t2 = N.buildTree(r.project, 'wbs', crit); eq(t2.root.kids.map(g => g.n), [3, 10, 5, 2, 7, 3], 'the tree follows the edit');
+  // recent items
+  let rc = N.pushRecentItem([], { kind: 'act', id: 'A7', label: 'Piling' }, 1000);
+  rc = N.pushRecentItem(rc, { kind: 'feature', id: 'F11', label: 'x' }, 2000); rc = N.pushRecentItem(rc, { kind: 'act', id: 'A7', label: 'Piling' }, 3000);
+  eq(rc.map(x => x.id), ['A7', 'F11'], 'recent: newest first, one entry per item'); ok(rc[0].at === 3000, 'with its time');
+  ok(N.pushRecentItem(Array.from({ length: 12 }, (_, i) => ({ kind: 'act', id: 'x' + i })), { kind: 'act', id: 'new' }).length === N.RECENT_MAX, 'recent is capped');
+  ok(N.ago(0, 120000) === '2 min' && N.ago(0, 30000) === '30 s' && N.ago(0, 7200000) === '2 h', 'ago text');
+}
+
+// ---------- problems (U05) ----------
+{
+  const rows = PB.overloadRows([{ res: 'PIL', from: 10, to: 13, peak: 2 }, { res: 'PIL', from: 20, to: 22, peak: 3 }, { res: 'LAB', from: 5, to: 6, peak: 9 }], proj.resources);
+  eq(rows.map(r => [r.id, r.count]), [['over:PIL', 5], ['over:LAB', 1]], 'overload windows add up per resource (3 + 2 days, 1 day)');
+  ok(rows[0].message === '5 resource-days over capacity (peak 3 against 1) in 2 windows' && rows[1].message.endsWith('in 1 window'), 'overload message: days, peak against capacity, windows');
+  // the real Riverside CPM: the rows count the same overloaded res-days as the Overloaded res-days KPI (App.overloadCount)
+  let kpi = 0; for (const r of proj.resources) for (let t = 0; t <= cpm.makespan; t++) if (cpm.usage[r.id][t] > r.cap) kpi++;
+  const real = PB.overloadRows(cpm.overloads, proj.resources);
+  ok(kpi > 0 && real.reduce((s, r) => s + r.count, 0) === kpi, 'Riverside CPM: overload rows sum to the KPI (' + kpi + ' res-days)');
+  const findings = runHealth(proj, cpm);
+  const hr = PB.healthRows(findings);
+  eq(hr.map(r => r.code), findings.filter(f => f.status !== 'pass').map(f => f.code), 'health rows are exactly the warning and failing checks');
+  ok(hr.every(r => r.sev === 'warn' && r.count === r.ids.length), 'health rows are warnings carrying their activity ids');
+  const abort = PB.calcRows({ ok: false, error: 'Precedence cycle detected' });
+  ok(abort.length === 1 && abort[0].sev === 'error' && abort[0].message === 'Precedence cycle detected', 'a calculation abort is an error');
+  const viol = PB.calcRows({ ok: true, violations: [{ id: 'A5', type: 'MSO', msg: 'A5: mandatory start day 3 is before logic allows (9)' }] });
+  ok(viol[0].sev === 'error' && viol[0].ids[0] === 'A5', 'a mandatory-date violation is an error on its activity');
+  const all = PB.buildProblems({ cpm: { ok: true, violations: [{ id: 'A5', type: 'MSO', msg: 'x' }] }, overloads: cpm.overloads, resources: proj.resources, findings });
+  ok(all[0].sev === 'error' && all.slice(1).every(r => r.sev === 'warn'), 'errors sort before warnings');
+  const c = PB.counts(all); ok(c.error === 1 && c.warn === all.length - 1, 'counts by severity (' + c.error + ' error, ' + c.warn + ' warnings)');
+  eq(PB.counts([]), { error: 0, warn: 0, info: 0 }, 'no problems');
+}
+
+// ---------- shell keys ----------
+{
+  const k = (key, o = {}) => matchPanelKey({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...o });
+  eq(k('3', { altKey: true }), { do: 'rail', n: 3 }, 'Alt+3 is rail slot 3'); ok(k('0', { altKey: true }) === null, 'Alt+0 is nothing');
+  ok(k('j', { ctrlKey: true }).do === 'bottom' && k('J', { metaKey: true }).do === 'bottom', 'Ctrl+J (Cmd+J) toggles the bottom dock');
+  ok(k('i', { altKey: true }).do === 'inspector', 'Alt+I toggles the inspector');
+  ok(k('1', { altKey: true, ctrlKey: true }) === null && k('ArrowUp', { altKey: true, shiftKey: true }) === null, 'the window host keys (Ctrl+Alt+n, Alt+Shift+arrows) are left alone');
+}
+
+// ---------- inspector (U04) ----------
+{
+  const base = cpm.makespanWd, solve = (p) => E.solveCPM(p);
+  // quick edits return a copy; the numbers are the engine's
+  const e1 = I.editActivity(proj, 'A7', 'dur', '10');
+  ok(e1.ok && !e1.same && e1.project !== proj && proj.activities.find(a => a.id === 'A7').dur === 9 && e1.project.activities.find(a => a.id === 'A7').dur === 10, 'duration edit returns a copy, the project is untouched');
+  ok(crit.has('A7') && solve(e1.project).makespanWd === base + 1, 'A7 is critical: +1 wd on its duration moves the finish by 1 wd (engine: ' + base + ' to ' + (base + 1) + ')');
+  ok(!crit.has('A5') && solve(I.editActivity(proj, 'A5', 'dur', '8').project).makespanWd === base, 'A5 has float: +1 wd leaves the finish where it was');
+  ok(I.editActivity(proj, 'A7', 'dur', '9').same === true, 'the same value is not an edit');
+  for (const bad of ['', 'x', '-1', '2.5', '10000', ' ']) ok(I.editActivity(proj, 'A7', 'dur', bad).ok === false && I.editActivity(proj, 'A7', 'dur', bad).error === 'dur', 'duration "' + bad + '" is refused');
+  ok(I.editActivity(proj, 'A7', 'dur', ' 0 ').ok && I.editActivity(proj, 'A7', 'dur', '0').project.activities.find(a => a.id === 'A7').dur === 0, 'zero makes a milestone');
+  eq([I.editActivity(proj, 'A7', 'name', '  Piling zone A2 ').project.activities.find(a => a.id === 'A7').name, I.editActivity(proj, 'A7', 'name', '   ').error, I.editActivity(proj, 'A7', 'name', 'x'.repeat(201)).error], ['Piling zone A2', 'name', 'name_long'], 'name is trimmed, empty and over-long refused');
+  const c1 = I.editActivity(proj, 'A7', 'cal', 'all7'); ok(c1.ok && c1.project.activities.find(a => a.id === 'A7').cal === 'all7' && solve(c1.project).ok, 'calendar edit to a known calendar solves');
+  ok(I.editActivity(proj, 'A7', 'cal', 'nope').error === 'cal' && I.editActivity(proj, 'A7', 'cal', 'wd5').same === true, 'unknown calendar refused, same calendar is not an edit');
+  const r1 = I.editActivity(proj, 'A7', 'req:LAB', '4').project.activities.find(a => a.id === 'A7');
+  eq([r1.req.LAB, r1.req.PIL], [4, 1], 'resource demand edit keeps the other demands');
+  ok(!('LAB' in I.editActivity(proj, 'A7', 'req:LAB', '0').project.activities.find(a => a.id === 'A7').req), 'a demand of 0 removes the resource');
+  ok(I.editActivity(proj, 'A7', 'req:ZZZ', '1').error === 'res' && I.editActivity(proj, 'A7', 'req:LAB', '-2').error === 'qty', 'unknown resource and negative demand refused');
+  const l1 = I.editActivity(proj, 'A6', 'lag:0', '5'); ok(l1.ok && l1.project.activities.find(a => a.id === 'A6').preds[0].lag === 5 && l1.project.activities.find(a => a.id === 'A6').preds[0].type === 'SS', 'link lag edit keeps the link type (4SS+3 becomes 4SS+5)');
+  ok(I.editActivity(proj, 'A6', 'lag:3', '5').error === 'link' && I.editActivity(proj, 'A6', 'lag:0', '1000').error === 'lag', 'missing link and an out-of-range lag refused');
+  ok(I.editActivity(proj, 'A99', 'dur', '1').ok === false && I.editActivity(proj, 'A7', 'zip', '1').error === 'field', 'unknown activity or field refused');
+  // links
+  const lr = I.linkRows(proj, 'A9');
+  eq([lr.preds.map(x => x.id), lr.succs.map(x => x.id)], [['A7'], ['A12']], 'A9 links: pred A7, succ A12 (hand read of the data)');
+  eq(I.linkRows(proj, 'A6').preds.map(x => [x.id, x.type, x.lag]), [['A4', 'SS', 3]], 'link type and lag shown');
+  // Why? tab = the F53 explanation of the plan on screen (the inspector wires to explainWhy, it does not compute its own)
+  const w7 = explainWhy({ project: proj, cpm, plan: cpm, id: 'A7' });
+  eq([w7.ok, w7.driver.id, w7.links.filter(l => l.drives).map(l => l.id), w7.reason], [true, 'A4', ['A4'], 'link'], 'F53: A7 is driven by A4 (a link fixes its start)');
+  ok(explainWhy({ project: proj, cpm, plan: cpm, id: 'A1' }).reason === '', 'F53: the first activity is delayed by nothing');
+  const w3 = explainWhy({ project: { ...proj, activities: proj.activities.map(a => (a.id === 'A3' ? { ...a, cstr: { type: 'SNET', day: 30 } } : a)) }, cpm: E.solveCPM({ ...proj, activities: proj.activities.map(a => (a.id === 'A3' ? { ...a, cstr: { type: 'SNET', day: 30 } } : a)) }), plan: null, id: 'A3' });
+  ok(w3.ok && w3.constraints.some(c => c.type === 'SNET'), 'F53: a date constraint is listed');
+  // notes + mentions
+  let ext = I.addNote(null, 'A7', '  Check #A12 with #"Site clearing" and #Zed  ', 1000);
+  ok(I.notesOf(ext, 'A7').length === 1 && I.notesOf(ext, 'A7')[0].text.startsWith('Check') && I.notesOf(ext, 'A7')[0].at === 1000, 'note is trimmed and date-stamped');
+  ext = I.addNote(ext, 'A7', 'later', 2000); eq(I.notesOf(ext, 'A7').map(n => n.text.slice(0, 5)), ['later', 'Check'], 'newest first');
+  ok(I.addNote(ext, 'A7', '   ') === null, 'an empty note is refused');
+  const ch = I.mentions('Check #A12 with #"Site clearing" and #Zed', proj);
+  eq(ch.filter(x => x.t === 'chip').map(x => [x.v, x.id]), [['A12', 'A12'], ['Site clearing', 'A3'], ['Zed', null]], 'mention chips resolve by id or name, unknown stay unlinked');
+  ext = I.removeNote(ext, 'A7', I.notesOf(ext, 'A7')[0].id); ok(I.notesOf(ext, 'A7').length === 1, 'remove a note');
+  ok(!('A7' in I.removeNote(ext, 'A7', I.notesOf(ext, 'A7')[0].id).notes), 'the last note removed drops the key');
+  eq(I.nextSteps({ over: 29, problems: 8, critical: 15 }).map(x => x.key), ['select', 'level', 'problems', 'critical'], 'empty state hints');
+  eq(I.nextSteps({ selected: 1 }), [], 'nothing to hint when all is quiet');
+}
+
+// ---------- resource loading series ----------
+{
+  const rl = H.resourceLoad(proj, cpm.usage, cpm.makespan), pil = rl.find(r => r.id === 'PIL');
+  ok(pil.series.reduce((s, x) => s + x, 0) === 9 * 1 + 8 * 1, 'PIL: usage adds up to the demand (A7 9 wd x 1 + A8 8 wd x 1 = 17 unit-days)');
+  ok(pil.cap === 1 && pil.peak >= 1 && pil.over === cpm.overloads.filter(o => o.res === 'PIL').reduce((s, o) => s + o.to - o.from, 0), 'PIL: overloaded days equal the engine overload windows');
+  let tot = 0; for (const r of rl) tot += r.over; let kpi2 = 0; for (const r of proj.resources) for (let t = 0; t <= cpm.makespan; t++) if (cpm.usage[r.id][t] > r.cap) kpi2++;
+  ok(tot === kpi2, 'all resources: overloaded days equal the KPI count (' + kpi2 + ')');
+  const g = H.histogramGeometry([1, 2, 3], 2, 90, 40); ok(g.bars.length === 3 && g.bars[2].over && !g.bars[1].over && g.capY > 0 && g.bars[2].h > g.bars[1].h, 'histogram geometry: bars above the limit flagged');
+}
+
+// ---------- calculation report, run history, EVA, console (U05) ----------
+{
+  const lev = E.airl(proj, E.makeOrder(proj, 'LST'));
+  const cpmRun = { at: 1, kind: 'cpm', label: 'CPM', span: cpm.makespanWd, finish: 'f1', over: 29 };
+  const levRun = { at: 2, kind: 'airl', label: 'AIRL', span: lev.makespanWd, finish: 'f2', over: lev.overloads.length ? 1 : 0 };
+  let runs = RP.pushRun([], cpmRun); runs = RP.pushRun(runs, levRun);
+  ok(RP.pushRun(runs, { ...levRun, at: 99 }) === runs, 'the same state is not a new run (no duplicate row on a re-render)');
+  ok(RP.pushRun(runs, { ...levRun, span: levRun.span + 1 }).length === 3 && RP.pushRun(Array.from({ length: 20 }, (_, i) => ({ ...cpmRun, span: i })), levRun).length === RP.RUNS_MAX, 'a changed span is a new run; the history is capped');
+  const d = RP.withDeltas(runs);
+  ok(d[0].spanDelta === lev.makespanWd - cpm.makespanWd && d[1].spanDelta === null, 'delta against the previous run = the engine spans (' + cpm.makespanWd + ' to ' + lev.makespanWd + ' wd)');
+  eq(['+3', '−3', '±0'].map((x, i) => RP.signed([3, -3, 0][i])), ['+3', '−3', '±0'], 'signed deltas use a real minus');
+  const rep = RP.reportModel({ plan: { label: 'AIRL levelled', finish: '21-Nov-24', span: lev.makespanWd, unit: 'wd', over: 0, critical: 15, activities: 30 }, cpmSpan: cpm.makespanWd, runs: d, problems: { error: 2, warn: 5 }, stamp: 'x' });
+  const row = (k) => rep.rows.find(r => r.key === k);
+  ok(row('vs_prev').value === RP.signed(lev.makespanWd - cpm.makespanWd, 'wd') && row('vs_prev').tone === (lev.makespanWd > cpm.makespanWd ? 'bad' : 'good'), 'report: change against the previous run, bad when longer');
+  ok(row('vs_cpm').value === row('vs_prev').value && row('overload').tone === 'good' && row('problems').value === '2 / 5' && row('problems').tone === 'bad', 'report: against the CPM bound, no overload, 2 errors / 5 warnings');
+  ok(RP.reportModel({ plan: null, cpmSpan: null, runs: [], problems: null }).rows.find(r => r.key === 'vs_prev').none, 'no previous run: nothing to compare');
+  // EVA tab = the F46 computation: A1 to A3 complete at data date 40 -> earned value is their budget, hand computed (units x rate x duration)
+  const done = { ...proj, dataDate: 40, activities: proj.activities.map(a => (['A1', 'A2', 'A3'].includes(a.id) ? { ...a, status: 'Complete', p6: { phys: 100 } } : a)) };
+  const ev = evaCompute({ project: done, startDate: '2024-07-15' });
+  ok(ev.ok && ev.project.bcwp === 3 * 220 * 5 + (4 * 220 * 6 + 1 * 600 * 6), 'EVA: earned value of A2 + A3 = 3 LAB x 220 x 5 + (4 LAB x 220 x 6 + 1 EXC x 600 x 6) = 12,180');
+  ok((ev.project.spi === null ? ev.project.bcws === 0 : Math.abs(ev.project.spi - ev.project.bcwp / ev.project.bcws) < 1e-6) && ev.project.noActual, 'SPI = earned / planned (none while nothing is planned), no CPI without actual cost');
+  ok(evaCompute({ project: { ...proj, activities: [{ id: 'x', dur: 2, preds: [], req: {} }], resources: [] }, startDate: '2024-07-15' }).ok === false, 'a project with no cost data: EVA not available');
+  // console
+  const ctx = { project: proj, finish: () => 'Finish 21-Nov-24', critical: () => [...crit], facts: (id) => ({ tf: id === 'A7' ? '0d' : '4d', critical: id === 'A7' }), problems: () => ({ error: 0, warn: 8 }), over: () => 29, canUndo: () => true };
+  const cmd = (l) => CO.runCommand(l, ctx);
+  ok(cmd('finish').text === 'Finish 21-Nov-24' && cmd('  ').text === '' && cmd('help').text.split('\n').length === CO.COMMANDS.length, 'console: finish, blank, help');
+  ok(cmd('critical 3').text.startsWith(crit.size + ' critical activities: ') && /\(\+12 more\)$/.test(cmd('critical 3').text) && !cmd('critical 0').ok, 'console: critical n lists n of ' + crit.size);
+  ok(cmd('float a7').text === 'A7 Piling — zone A: total float 0d (critical)' && !cmd('float zz').ok, 'console: float is case-insensitive, unknown id refused');
+  eq(cmd('find piling').text.split('\n'), ['A7 Piling — zone A', 'A8 Piling — zone B'], 'console: find by name');
+  eq(cmd('select a7 A8').effect, { do: 'select', ids: ['A7', 'A8'] }, 'console: select returns the effect for the panel');
+  ok(!cmd('select A7 nope').ok && cmd('problems').text === '0 errors, 8 warnings, 29 overloaded res-days', 'console: bad select refused, problems summary');
+  ok(cmd('goto dashboard').effect.tab === 'dash' && cmd('goto Gantt').effect.tab === 'gantt' && !cmd('goto zzz').ok, 'console: goto resolves names and aliases');
+  ok(cmd('undo').effect.do === 'undo' && !CO.runCommand('undo', { ...ctx, canUndo: () => false }).ok && !cmd('frob').ok, 'console: undo, unknown command');
+  // panel store: hidden tabs
+  const st = mem(), pp = P.createPanels(st, 'z'); pp.patch('bottom', { hidden: ['eva', 'console', 'bogus'] });
+  eq(pp.get('bottom').hidden, ['eva', 'console'], 'hidden bottom tabs are validated');
+  pp.patch('bottom', { tab: 'eva' }); ok(pp.get('bottom').tab === 'report', 'the current tab cannot be a hidden one');
+  pp.patch('bottom', { hidden: P.BOTTOM_TABS.slice() }); eq(pp.get('bottom').hidden, [], 'hiding every tab is refused');
+  const kk = (key, code, o = {}) => matchPanelKey({ key, code, ctrlKey: false, metaKey: false, altKey: true, shiftKey: true, ...o });
+  eq([kk('P', 'KeyP'), kk('Ø', 'KeyO'), kk('ArrowUp', 'ArrowUp'), kk('Enter', 'Enter')].map(x => x && x.tab), ['problems', null, null, null], 'Alt+Shift+letter picks a tab (by physical key), arrows and Enter are left to the window host');
+}
+
+// ---------- header navigation (U10) ----------
+{
+  const all = [...HN.MAIN_TABS, ...HN.LAB_TABS];
+  eq(HN.MAIN_TABS, ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'assurance', 'forensics', 'risk', 'timecost', 'reports'], 'the 11 main tabs of the header today');
+  const mt = HN.mappingTable();
+  ok(mt.rows.length === 15 && mt.missing.length === 0, 'every one of the 15 tabs and Lab entries has a place (nothing missing)');
+  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 14, 'and each is in exactly one group (14 + Projects as home)');
+  eq(HN.GROUPS.map(g => g.id), ['plan', 'rescost', 'analyse', 'control', 'report', 'lab'], 'six groups');
+  eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim'].map(HN.groupOf), ['plan', 'plan', 'rescost', 'analyse', 'control', 'report', 'lab'], 'group of each tab');
+  eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'plan' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Plan > Gantt');
+  eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
+  ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
+  ok(HN.visibleGroups(1100).shown.length === 3 && HN.visibleGroups(1100).more.length === 3 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1500).shown.length === 6, 'narrow window: 1100 px shows three groups and folds three into More; 1340 px shows all six');
+  ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
+  // App.jsx builds its tabs from the same lists
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  ok(/mainTabs: MAIN_TABS\.map\(tabItem\)/.test(app) && /LAB_TABS\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
+  // header settings are validated like every other panel setting
+  const st = mem(), hp = P.createPanels(st, 'h');
+  eq(hp.get('header').nav, 'tabs', 'the flat tab row is the default navigation (owner decision), grouped is opt-in');
+  hp.patch('header', { density: 'compact', kpi: 'line', nav: 'groups' });
+  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'groups' }, 'header options stored');
+  hp.patch('header', { nav: 'weird', density: 3 }); eq([hp.get('header').nav, hp.get('header').density], ['tabs', 'comfortable'], 'bad header options fall back to the defaults');
+}
+
+// ---------- activity centre (U11) ----------
+{
+  const j = AC.runningJobs({ mc: { done: 6200, total: 10000, mode: 'pre' }, drag: { done: 3, total: 12, pct: 25, mode: 'workers' }, opt: { running: true, paused: false, iter: 400 }, workers: 4 });
+  eq(j.map(x => [x.id, x.pct]), [['mc', 62], ['drag', 25], ['opt', null]], 'running: Monte Carlo 6,200 of 10,000 is 62 percent, the RSC drag 25, the search has no total');
+  ok(j[0].cancel && j[0].keepsPartial && j[0].detail === 'workers 4' && j[1].cancel && !j[1].keepsPartial && !j[2].cancel && j[2].pause, 'Monte Carlo cancel keeps the first n, the drag cancel keeps nothing, the search can pause');
+  eq(AC.runningJobs({ mc: null, drag: null, opt: { running: false } }), [], 'nothing running');
+  ok(AC.runningJobs({ mc: { done: 5, total: 0 } })[0].pct === 0 && AC.runningJobs({ mc: { done: 20, total: 10 } })[0].pct === 100, 'the percentage is clamped and safe without a total');
+  const ups = [{ t: 3, kind: 'level', title: 'Leveled', detail: '93 to 107', when: new Date(3000) }, { t: 2, kind: 'import', title: 'Import', detail: '30 activities', when: new Date(2000) }, { t: 1, kind: 'version', title: 'Saved', detail: '', when: new Date(1000) }];
+  const d = AC.doneItems(ups, { canUndo: true });
+  ok(d.length === 3 && d[0].undo && d[0].report && !d[1].undo && !d[2].undo, 'done: Undo and Open report only on the newest undoable run');
+  ok(!AC.doneItems(ups, { canUndo: false })[0].undo && !AC.doneItems([{ ...ups[1], when: new Date(5000) }, ...ups], { canUndo: true })[0].undo, 'no undo step, or the newest item is not undoable: no Undo');
+  eq(AC.doneItems(ups, { clearedAt: 2500 }).map(x => x.id), ['3'], 'Clear all hides what is older than the clear time');
+  ok(AC.doneItems(Array.from({ length: 30 }, (_, i) => ({ t: i, kind: 'data', title: 'x', when: new Date(i + 1) }))).length === AC.DONE_MAX, 'the done list is capped');
+  const nf = AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, proposal: { status: 'pending', summary: 'A12 duration +20%' }, imports: [{ id: 'a', title: 'XER', detail: '30 activities' }] });
+  eq(nf.map(n => n.key), ['warnings', 'proposal', 'import'], 'notifications: warnings, a pending proposal, the import result');
+  ok(nf[0].n === 5 && nf[0].over === 29 && nf[0].link.kind === 'problems' && nf[1].link.kind === 'agent' && nf[2].link.kind === 'projects', 'each carries a deep link');
+  ok(AC.notifications({ problems: { error: 2, warn: 0 } })[0].sev === 'error' && AC.notifications({ proposal: { status: 'accepted', summary: 's' } }).length === 0, 'errors are red; a decided proposal is no notification');
+  ok(AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, dismissed: new Set([nf[0].id]) }).length === 0, 'a dismissed notification stays dismissed until the count changes');
+  ok(AC.notifications({ problems: { error: 0, warn: 6 }, over: 29, dismissed: new Set([nf[0].id]) }).length === 1, 'and returns when the numbers change');
+  ok(AC.isErrorToast('Not a readable Excel workbook') && AC.isErrorToast('Export to P6: failed') && !AC.isErrorToast('Level · 93 to 107 wd') && !AC.isErrorToast('Saved'), 'error toasts are told from the rest');
+  let tl = AC.pushToast([], 'Saved', 1000); tl = AC.pushToast(tl, 'Saved', 1500); tl = AC.pushToast(tl, 'Import failed', 3000);
+  ok(tl.length === 2 && tl[0].error && !tl[1].error && AC.pushToast(tl, '  ').length === 2, 'toast history: duplicates in a burst collapse, errors flagged, blanks ignored');
+  ok(AC.pushToast(Array.from({ length: 30 }, (_, i) => ({ text: 't' + i, at: i })), 'new', 99999).length === AC.TOASTS_MAX, 'the toast history is capped');
+  const s = AC.saveState({ unsaved: 3, updates: ups.concat([{ t: 0, kind: 'export', when: new Date(500) }]), canSave: true, autosave: { at: 800, ok: true, edits: 3 }, lastBackup: 900 });
+  ok(s.state === 'dirty' && s.unsaved === 3 && s.lastSaved === 1000 && s.lastExport === 500 && s.canSave && s.lastAuto === 800 && s.lastBackup === 900, 'save state: 3 unsaved edits, the autosave, the last backup, last saved and last export from the feed');
+  ok(AC.saveState({ unsaved: 1, autosave: { at: 5, ok: false } }).lastAuto === null && AC.saveState({}).lastBackup === null, 'a failed autosave is not shown as saved; no backup yet');
+  ok(AC.saveState({ unsaved: 0 }).state === 'clean' && AC.saveState({}).lastSaved === null, 'clean state, nothing saved yet');
+  ok(AC.badgeCount({ running: 1, notes: 2, errorToast: true }) === 4 && AC.badgeCount({}) === 0, 'the bell badge counts running jobs, notifications and a persistent error');
+}
+
+// ---------- strings ----------
+{
+  // every literal ws.* key the shell files use is defined (in any ws module), and every dynamic family has all its members
+  const { readdirSync } = await import('node:fs');
+  const dirs = ['../src/workspace/shell/', '../src/workspace/windows/'], files = [];
+  for (const d of dirs) for (const f of readdirSync(new URL(d, import.meta.url))) if (/\.(jsx|js)$/.test(f) && (d.includes('shell') || /^U0[345]Window/.test(f))) files.push(new URL(d + f, import.meta.url));
+  const known = new Set(Object.keys((await import('../src/i18n/ws/index.js')).default.en));
+  const missing = [];
+  for (const u of files) for (const m of readFileSync(u, 'utf8').matchAll(/\b(?:tr|t)\('(ws\.[a-z0-9_]+\.[a-z0-9_]*[a-z0-9])'/g)) if (!known.has(m[1])) missing.push(m[1] + ' in ' + u.pathname.split('/').pop());
+  eq(missing, [], 'every ws.* key used by the shell panels is defined');
+  const fam = (prefix, list) => list.filter(k => !known.has(prefix + k));
+  eq([...fam('ws.hdr.g_', ['plan', 'rescost', 'analyse', 'control', 'report', 'lab']), ...fam('ws.hdr.h_', [...HN.MAIN_TABS.filter(t => t !== 'projects'), ...HN.LAB_TABS]),
+    ...fam('ws.bp.tab_', P.BOTTOM_TABS), ...fam('ws.bp.r_', ['plan', 'finish', 'duration', 'vs_prev', 'vs_cpm', 'activities', 'critical', 'overload', 'problems']),
+    ...fam('ws.insp.tab_', P.INSP_TABS), ...fam('ws.insp.err_', ['name', 'name_long', 'dur', 'cal', 'res', 'qty', 'link', 'lag', 'field']), ...fam('ws.nav.tab_', P.NAV_TABS),
+    ...fam('ws.act.job_', ['montecarlo', 'rscdrag', 'optimize']), ...fam('ws.act.n_', ['errors', 'warnings', 'proposal', 'stale', 'import']), ...fam('ws.bp.pf_', ['all', 'error', 'warn']),
+    ...fam('ws.insp.step_', ['select', 'level', 'problems', 'critical'])], [], 'every dynamic string family is complete (groups, hints, tabs, errors, jobs, notifications)');
+}
+ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
+
+console.log('test-ws-w2: ' + n + ' checks passed');

@@ -1,0 +1,281 @@
+// F74 Users, access rights, notifications & chat: the organisation of the open project (users and roles, the access matrix user x WBS node x field group,
+// viewer mode with the 404 / 403 the hosted API gives, invitations by e-mail, a notification preview that needs a confirmation before anything is logged as
+// sent, a security card, chat threads that are off by default, the audit log and the commands that stay disabled until their contract exists).
+// The organisation lives in ext.F74.org of the project (api.setExt), so it travels with every saved version. All rules are in logic/access.js.
+import React from 'react';
+import { createSession, logLine } from '../logic/cmdSession.js';
+import { demoFs } from '../logic/cmdDemo.js';
+import { entryOf } from '../logic/cmdRegistry.js';
+import { TOKEN_RULES } from '../logic/hostedApi.js';
+import { dayOfIso, isoOfDay } from '../logic/projectEdit.js';
+import * as AC from '../logic/access.js';
+import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
+
+const DAY0 = Date.UTC(2024, 6, 15);
+const TABS = ['users', 'access', 'viewer', 'invites', 'notify', 'security', 'chat', 'audit', 'commands'];
+const LV_KIND = { none: 'bad', read: 'info', write: 'good' };
+const lastOf = (rows, pick) => { const r = rows.filter(pick).map(x => x.at).sort().pop(); return r ? r.slice(0, 16).replace('T', ' ') : '-'; };
+
+export default function F74Window({ api, props }) {
+  const t = useT(api); useRev(api);
+  const root = React.useRef(null);
+  const E = api.engine(), project = api.project(), ext = api.ext('F74') || {}, org = ext.org || null;
+  const [tab, setTab] = React.useState((props && props.notice) ? 'notify' : (props && props.tab) || 'users');
+  const [by, setBy] = React.useState('');
+  const [msg, setMsg] = React.useState(null);
+  const [node, setNode] = React.useState('*');
+  const [orgName, setOrgName] = React.useState('Riverside');
+  const nodes = React.useMemo(() => [...new Set((project.activities || []).map(a => a.wbs || '').filter(Boolean))], [project]);
+  const day0 = api.app.startUTC ? api.app.startUTC() : DAY0;
+  const fmtDay = (d) => (api.app.fmtDate ? api.app.fmtDate(d) : isoOfDay(d, day0));
+  const actor = org ? (org.users.find(u => u.id === by) || org.users.find(u => u.role === 'admin') || org.users[0] || null) : null;
+  const actorId = actor ? actor.id : '';
+
+  const save = (r, label) => {
+    if (!r.ok) { setMsg({ ok: false, status: r.status, text: r.error || r.reason }); return false; }
+    api.setExt('F74', { ...(api.ext('F74') || {}), org: r.org }, label); setMsg({ ok: true, status: 200, text: label }); return true;
+  };
+  const store = (o, label) => save({ ok: true, org: o }, label);
+  const loadDemo = () => { store(AC.demoOrg(), t('f74_l_demo')); setBy('u1'); };
+  const createOrg = () => { const o = AC.newOrg(orgName); o.users = [{ id: 'u1', name: 'Me', email: '', role: 'admin' }]; store(o, t('f74_l_create')); setBy('u1'); };
+
+  // ---- viewer mode
+  const [vUser, setVUser] = React.useState('u3'), [vAct, setVAct] = React.useState(''), [vGrp, setVGrp] = React.useState('schedule'), [vRes, setVRes] = React.useState(null), [vDur, setVDur] = React.useState('9');
+  const acts = project.activities || [];
+  const vActId = vAct || (acts.find(a => a.wbs === 'Envelope') || acts[0] || {}).id || '';
+  const vNode = (acts.find(a => a.id === vActId) || {}).wbs || '';
+  const vLevel = org ? AC.levelOf(org, vUser, vNode, vGrp) : 'none';
+  const tryAccess = (write) => { if (org) setVRes({ ...AC.checkAccess(org, vUser, project, { activityId: vActId, group: vGrp, write }), write }); };
+  const tryScript = () => {
+    if (!org) return;
+    const u = org.users.find(x => x.id === vUser), proj = { ...project, startDate: api.app.state.startDate };
+    const r = createSession({ E, fs: demoFs(), user: u.id, role: u.role, project: proj, dryRun: true, hidden: AC.hiddenFor(org, u.id, proj), guard: AC.guardFor(org, u.id, proj) }).run('SM_SETDUR (' + vActId + ', ' + (parseInt(vDur, 10) || 1) + ');\n', { file: 'script' });
+    const e = r.log[0] || {}; setVRes({ script: true, exit: r.exit, status: e.code || (r.exit === 0 ? 200 : 0), text: logLine(e).split('\n')[0] });
+  };
+
+  // ---- access matrix
+  const setCell = (uid, group, level) => save(AC.setGrant(org, { user: uid, node, group, level }, actorId), t('f74_l_grant'));
+  const resetRow = (uid) => {
+    let o = org, bad = null;
+    for (const g of org.grants.filter(x => x.user === uid && x.node === node)) { const r = AC.clearGrant(o, g, actorId); if (!r.ok) { bad = r; break; } o = r.org; }
+    if (bad) setMsg({ ok: false, status: bad.status, text: bad.error }); else store(o, t('f74_l_reset'));
+  };
+  const mx = org ? AC.matrix(org, [node]) : [];
+
+  // ---- invitations
+  const [invEmail, setInvEmail] = React.useState(''), [invRole, setInvRole] = React.useState('viewer'), [invName, setInvName] = React.useState('Fay');
+
+  // ---- notifications
+  const notice = props && props.notice;
+  const dayOfA = (id) => { const c = api.cpm(); return c && c.S && c.S[id] != null ? c.S[id] : 0; };
+  const a14 = dayOfA('A14');
+  const [subject, setSubject] = React.useState((notice && notice.subject) || '');
+  const [body, setBody] = React.useState((notice && notice.body) || t('f74_intro'));
+  const [useList, setUseList] = React.useState(!notice);
+  const [from, setFrom] = React.useState(isoOfDay(a14, day0)), [to, setTo] = React.useState(isoOfDay(a14 + 6, day0));
+  const [picked, setPicked] = React.useState(() => (notice && notice.to ? { byEmail: String(notice.to).toLowerCase() } : null));
+  const [confirmed, setConfirmed] = React.useState(false), [sentInfo, setSentInfo] = React.useState(null);
+  const isPicked = (u) => (picked == null ? true : picked.byEmail ? (u.email || '').toLowerCase() === picked.byEmail : !!picked[u.id]);
+  const togglePick = (u, v) => setPicked(p => { const base = {}; if (org) for (const x of org.users) base[x.id] = isPicked(x); base[u.id] = v; return base; });
+  const fd = dayOfIso(from, day0), td = dayOfIso(to, day0);
+  const events = React.useMemo(() => (useList && fd != null && td != null && api.cpm() ? AC.periodEvents(project, api.cpm(), fd, td) : []), [project, useList, fd, td, api.cpm()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const preview = React.useMemo(() => {
+    if (!org) return null;
+    const base = AC.previewNotification(org, { to: org.users.filter(isPicked).map(u => u.id), subject, body }), send = [], skipped = [...base.skipped];
+    for (const r of base.send) {
+      if (!useList) { send.push({ ...r, message: body }); continue; }
+      const p = AC.personalNotice(org, r.id, body, events, fmtDay);
+      if (p.body == null) skipped.push({ id: r.id, name: r.name, reason: t('f74_nothing') }); else send.push({ ...r, message: p.body, count: p.count });
+    }
+    return { send, skipped, subject };
+  }, [org, subject, body, useList, events, picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const doSend = () => {
+    if (!org || !preview) return;
+    let o = org, sent = 0, last = null;
+    for (const r of preview.send) {
+      const res = AC.sendNotifications(o, { send: [r], skipped: [], subject: preview.subject, body: r.message }, { by: actorId, confirmed });
+      if (!res.ok) { last = res; break; } o = res.org; sent += res.sent.length;
+    }
+    if (last) { setMsg({ ok: false, status: last.status, text: last.error }); return; }
+    store(o, t('f74_l_notify')); setConfirmed(false); setSentInfo({ sent, skipped: preview.skipped.length });
+  };
+
+  // ---- chat
+  const [chatAct, setChatAct] = React.useState(''), [chatText, setChatText] = React.useState('');
+  const chatActId = chatAct || (acts.find(a => a.wbs === 'Envelope') || acts[0] || {}).id || '';
+  const post = () => { if (save(AC.postMessage(org, { user: actorId, activityId: chatActId, text: chatText }, project), t('f74_l_post'))) setChatText(''); };
+
+  const spec = React.useMemo(() => ({
+    ctx: { '': ['copyaudit'], f74_user: ['copyname', 'asuser', 'viewas'], f74_cell: ['resetrow', 'copyname'], f74_audit: ['copyaudit', 'csv'], f74_mail: ['copyaudit'], f74_inv: ['copyname'] },
+    act: { copyaudit: () => copyText(api, org ? AC.auditCsv(org) : ''), csv: () => org && download(api, 'audit.csv', AC.auditCsv(org), 'text/csv'), copyname: (el) => copyText(api, el.getAttribute('data-name') || el.innerText),
+      asuser: (el) => setBy(el.getAttribute('data-id')), viewas: (el) => { setVUser(el.getAttribute('data-id')); setTab('viewer'); }, resetrow: (el) => resetRow(el.getAttribute('data-user')) },
+  }), [api, org, node, actorId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ctxMenu = useTips(root, api, spec);
+
+  const gated = AC.GATED.map(([name, label]) => ({ name, label, status: (entryOf(name) || {}).status || 'unsupported' }));
+  const sec = org ? AC.securityCard(org) : [];
+
+  return (
+    <div className="c11" data-testid="f74" ref={root}>
+      <div className="c11-head"><span className="c11-title">{t('f74_title')}</span><span className="c11-sub">{org ? org.name + ': ' + t('f74_n_users', { n: org.users.length }) : t('f74_sub')}</span><span className="c11-grow" />
+        {org ? <label className="c11-lab" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><span>{t('f74_acting')}</span>
+          <select value={actorId} onChange={e => setBy(e.target.value)} data-testid="f74-by">{org.users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}</select></label> : null}</div>
+      {!org ? (
+        <div className="c11-body">
+          <Sec title={t('f74_none')} testid="f74-empty">
+            <div className="c11-note">{t('f74_none_note')}</div>
+            <Row><Btn kind="primary" onClick={loadDemo} testid="f74-demo">{t('f74_demo')}</Btn>
+              <input type="text" value={orgName} onChange={e => setOrgName(e.target.value)} aria-label={t('f74_org_name')} data-testid="f74-org-name" />
+              <Btn onClick={createOrg} testid="f74-new">{t('f74_new')}</Btn></Row>
+            {notice ? <div className="c11-note" data-testid="f74-notice-wait">{t('f74_notice_wait')}</div> : null}
+          </Sec>
+        </div>) : (
+        <>
+          <Tabs tabs={TABS.map(id => [id, t('f74_tab_' + id)])} value={tab} onChange={setTab} testid="f74-tab" />
+          <div className="c11-body">
+            {msg ? <Row><Chip kind={msg.ok ? 'good' : 'bad'} testid="f74-msg">{msg.ok ? msg.text : msg.status + ' ' + msg.text}</Chip></Row> : null}
+
+            {tab === 'users' ? (
+              <Sec title={t('f74_users')} testid="f74-users">
+                <table className="c11-tbl" data-testid="f74-user-table"><thead><tr><th>{t('f74_c_code')}</th><th>{t('f74_c_name')}</th><th>{t('f74_c_role')}</th><th>{t('f74_c_email')}</th><th>{t('f74_c_addr')}</th><th>{t('f74_c_notify')}</th><th>{t('f74_c_folder')}</th><th>{t('f74_c_dist')}</th><th>{t('f74_c_access')}</th></tr></thead>
+                  <tbody>{org.users.map(u => {
+                    const dom = (org.security.allowedDomains || []), inn = u.email && dom.length ? dom.includes(u.email.split('@')[1].toLowerCase()) : null;
+                    return (
+                      <tr key={u.id} data-testid={'f74-user-' + u.id} data-id={u.id} data-name={u.name}>
+                        <td className="c11-mono">{u.id}</td><td>{u.name}</td>
+                        <td><select value={u.role} onChange={e => save(AC.setRole(org, u.id, e.target.value, actorId), t('f74_l_role'))} data-testid={'f74-role-' + u.id}>{AC.ROLES.map(r => <option key={r} value={r}>{r}</option>)}</select></td>
+                        <td>{u.email || '-'}</td>
+                        <td>{!u.email ? <Chip kind="bad">{t('f74_none_addr')}</Chip> : inn == null ? <Chip kind="na">-</Chip> : <Chip kind={inn ? 'good' : 'warn'}>{inn ? t('f74_in') : t('f74_out')}</Chip>}</td>
+                        <td><Chip kind={u.email ? 'good' : 'na'}>{u.email ? t('f74_yes') : t('f74_no')}</Chip></td>
+                        <td className="c11-mono">-</td>
+                        <td className="c11-mono">{lastOf(org.mail, m => m.user === u.id)}</td>
+                        <td className="c11-mono">{lastOf(org.audit, r => r.user === u.id)}</td>
+                      </tr>);
+                  })}</tbody></table>
+                <div className="c11-note">{t('f74_users_note')}</div>
+              </Sec>) : null}
+
+            {tab === 'access' ? (
+              <Sec title={t('f74_access')} testid="f74-access" right={<label className="c11-lab" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><span>{t('f74_node')}</span>
+                <select value={node} onChange={e => setNode(e.target.value)} data-testid="f74-node"><option value="*">{t('f74_all_nodes')}</option>{nodes.map(n => <option key={n} value={n}>{n}</option>)}</select></label>}>
+                <div className="c11-note">{t('f74_access_note')}</div>
+                <table className="c11-tbl" data-testid="f74-matrix"><thead><tr><th>{t('f74_c_name')}</th>{AC.GROUPS.map(g => <th key={g}>{t('f74_g_' + g)}</th>)}<th /></tr></thead>
+                  <tbody>{mx.map(r => (
+                    <tr key={r.user} data-testid={'f74-mrow-' + r.user}><td>{r.name} <span className="c11-note">({r.role})</span></td>
+                      {r.cells.map(c => <td key={c.group}><select value={c.level} onChange={e => setCell(r.user, c.group, e.target.value)} data-source={c.source} data-level={c.level} data-testid={'f74-cell-' + r.user + '-' + c.group} data-user={r.user}
+                        style={{ background: c.level === 'none' ? '#F7E3DC' : c.level === 'read' ? '#E1EAF3' : '#DFEDE3', fontWeight: c.source === 'grant' ? 700 : 400 }}>{AC.LEVELS.map(l => <option key={l} value={l}>{t('f74_lv_' + l)}</option>)}</select></td>)}
+                      <td><Btn onClick={() => resetRow(r.user)} disabled={!org.grants.some(g => g.user === r.user && g.node === node)} testid={'f74-reset-' + r.user}>{t('f74_reset')}</Btn></td></tr>))}</tbody></table>
+                <div className="c11-note" data-testid="f74-legend">{t('f74_legend')}</div>
+              </Sec>) : null}
+
+            {tab === 'viewer' ? (
+              <>
+                <Sec title={t('f74_viewer')} testid="f74-viewer">
+                  <div className="c11-note">{t('f74_viewer_note')}</div>
+                  <Row><Lab label={t('f74_as')}><select value={vUser} onChange={e => { setVUser(e.target.value); setVRes(null); }} data-testid="f74-as">{org.users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}</select></Lab>
+                    <Lab label={t('f74_activity')}><select value={vActId} onChange={e => { setVAct(e.target.value); setVRes(null); }} data-testid="f74-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name} ({a.wbs})</option>)}</select></Lab>
+                    <Lab label={t('f74_group')}><select value={vGrp} onChange={e => { setVGrp(e.target.value); setVRes(null); }} data-testid="f74-grp">{AC.GROUPS.map(g => <option key={g} value={g}>{t('f74_g_' + g)}</option>)}</select></Lab>
+                    <Chip kind={LV_KIND[vLevel]} testid="f74-level">{t('f74_lv_' + vLevel)}</Chip></Row>
+                  <Row><Btn onClick={() => tryAccess(true)} testid="f74-try-write">{t('f74_try_write')}</Btn><Btn onClick={() => tryAccess(false)} testid="f74-try-read">{t('f74_try_read')}</Btn><Btn onClick={tryScript} testid="f74-try-script">{t('f74_try_script')}</Btn>
+                    <input type="number" min="1" value={vDur} onChange={e => setVDur(e.target.value)} aria-label={t('f74_dur')} style={{ width: 70 }} data-testid="f74-script-dur" /></Row>
+                  {vRes ? (
+                    <Row><Chip kind={vRes.script ? (vRes.exit === 0 ? 'good' : 'bad') : vRes.ok ? 'good' : 'bad'} testid="f74-verdict">
+                      {(vRes.script ? vRes.status : vRes.ok ? 200 : vRes.status) + ' ' + (vRes.script ? vRes.text : vRes.ok ? t('f74_allowed') : vRes.reason)}</Chip></Row>) : null}
+                  <div className="c11-note" data-testid="f74-visible">{t('f74_visible', { n: AC.visibleNodes(org, vUser, nodes).length, m: nodes.length })}: {AC.visibleNodes(org, vUser, nodes).join(', ') || '-'}</div>
+                </Sec>
+                <Sec title={t('f74_surface')} testid="f74-surface">
+                  <Row><Lab label={t('f74_dur')}><input type="number" defaultValue={(acts.find(a => a.id === vActId) || {}).dur} disabled={vLevel !== 'write'} title={vLevel !== 'write' ? t('f74_why_ro') : undefined} data-testid="f74-edit-dur" style={{ width: 80 }} /></Lab>
+                    <Btn disabled={vLevel !== 'write'} title={vLevel !== 'write' ? t('f74_why_ro') : undefined} testid="f74-edit-apply">{t('f74_apply')}</Btn>
+                    {vLevel !== 'write' ? <Chip kind="warn" testid="f74-edit-reason">{t('f74_why_ro')}</Chip> : <Chip kind="good" testid="f74-edit-reason">{t('f74_can_edit')}</Chip>}</Row>
+                </Sec>
+              </>) : null}
+
+            {tab === 'invites' ? (
+              <Sec title={t('f74_invites')} testid="f74-invites">
+                <Row><Lab label={t('f74_c_email')}><input type="email" value={invEmail} onChange={e => setInvEmail(e.target.value)} placeholder="name@riverside.example" data-testid="f74-inv-email" /></Lab>
+                  <Lab label={t('f74_c_role')}><select value={invRole} onChange={e => setInvRole(e.target.value)} data-testid="f74-inv-role">{AC.ROLES.map(r => <option key={r} value={r}>{r}</option>)}</select></Lab>
+                  <Btn kind="primary" onClick={() => { if (save(AC.invite(org, { email: invEmail, role: invRole }, actorId), t('f74_l_invite'))) setInvEmail(''); }} testid="f74-inv-send">{t('f74_invite')}</Btn></Row>
+                <div className="c11-note">{t('f74_invite_note')}</div>
+                <table className="c11-tbl" data-testid="f74-inv-table"><thead><tr><th>{t('f74_c_email')}</th><th>{t('f74_c_role')}</th><th>{t('f74_status')}</th><th>{t('f74_link')}</th><th /></tr></thead>
+                  <tbody>{org.invites.map((i, k) => (
+                    <tr key={i.token} data-testid={'f74-inv-' + k} data-name={i.email} data-status={i.status}><td>{i.email}</td><td>{i.role}</td><td><Chip kind={i.status === 'pending' ? 'warn' : i.status === 'accepted' ? 'good' : 'na'}>{t('f74_s_' + i.status)}</Chip></td><td className="c11-mono">/invite/{i.token}</td>
+                      <td>{i.status === 'pending' ? <><input type="text" value={invName} onChange={e => setInvName(e.target.value)} aria-label={t('f74_c_name')} style={{ width: 80 }} data-testid={'f74-inv-name-' + k} />
+                        <Btn onClick={() => save(AC.acceptInvite(org, i.token, invName), t('f74_l_accept'))} testid={'f74-inv-accept-' + k}>{t('f74_accept')}</Btn>
+                        <Btn onClick={() => save(AC.revokeInvite(org, i.token, actorId), t('f74_l_revoke'))} testid={'f74-inv-revoke-' + k}>{t('f74_revoke')}</Btn></> : null}</td></tr>))}</tbody></table>
+              </Sec>) : null}
+
+            {tab === 'notify' ? (
+              <>
+                <Sec title={t('f74_notify')} testid="f74-notify">
+                  <div className="c11-note">{t('f74_notify_note')}</div>
+                  <Row><Lab label={t('f74_subject')}><input type="text" value={subject} onChange={e => { setSubject(e.target.value); setConfirmed(false); }} style={{ width: 380 }} data-testid="f74-subject" /></Lab>
+                    <Check checked={useList} onChange={v => { setUseList(v); setConfirmed(false); }} label={t('f74_use_list')} testid="f74-use-list" /></Row>
+                  <Lab label={t('f74_intro_l')}><textarea value={body} rows={3} onChange={e => { setBody(e.target.value); setConfirmed(false); }} style={{ width: '100%' }} data-testid="f74-body" /></Lab>
+                  {useList ? <Row><Lab label={t('f74_from')}><input type="date" value={from} onChange={e => setFrom(e.target.value)} data-testid="f74-from" /></Lab><Lab label={t('f74_until')}><input type="date" value={to} onChange={e => setTo(e.target.value)} data-testid="f74-until" /></Lab>
+                    <Btn onClick={() => { setSubject(t('f74_subj_period', { a: from, b: to })); setConfirmed(false); }} testid="f74-fill-subject">{t('f74_fill')}</Btn></Row> : null}
+                  <Row>{org.users.map(u => <Check key={u.id} checked={isPicked(u)} onChange={v => togglePick(u, v)} label={u.name + (u.email ? '' : ' (' + t('f74_none_addr') + ')')} testid={'f74-to-' + u.id} />)}</Row>
+                </Sec>
+                <Sec title={t('f74_preview')} testid="f74-preview-box">
+                  <div className="c11-note" data-testid="f74-preview-sum">{t('f74_prev_sum', { n: preview.send.length, m: preview.skipped.length })}</div>
+                  {preview.send.map(r => (
+                    <div key={r.id} data-testid={'f74-prev-' + r.id} style={{ margin: '6px 0' }}><b>{r.name}</b> <span className="c11-note">&lt;{r.email}&gt;</span>
+                      <pre className="c11-code" data-testid={'f74-text-' + r.id}>{t('f74_subject')}: {preview.subject}{'\n\n'}{r.message}</pre></div>))}
+                  {preview.skipped.length ? <ul className="c11-list" data-testid="f74-skipped">{preview.skipped.map(s => <li key={s.id} data-testid={'f74-skip-' + s.id}><b>{s.name}</b>: {s.reason}</li>)}</ul> : null}
+                  <Row><Check checked={confirmed} onChange={setConfirmed} label={t('f74_confirm', { n: preview.send.length })} off={!preview.send.length || !subject.trim()} testid="f74-confirm" />
+                    <Btn kind="primary" onClick={doSend} disabled={!confirmed || !preview.send.length || !subject.trim()} testid="f74-send">{t('f74_send')}</Btn></Row>
+                  {sentInfo ? <div className="c11-note" data-testid="f74-sent">{t('f74_sent', { n: sentInfo.sent, m: sentInfo.skipped })}</div> : null}
+                </Sec>
+                <Sec title={t('f74_maillog')} testid="f74-maillog">
+                  {org.mail.length ? <table className="c11-tbl" data-testid="f74-mail-table"><thead><tr><th>{t('f74_c_when')}</th><th>{t('f74_to')}</th><th>{t('f74_subject')}</th><th>{t('f74_c_by')}</th><th>{t('f74_c_delivery')}</th></tr></thead>
+                    <tbody>{org.mail.map((m, i) => <tr key={i} data-testid={'f74-mail-' + i}><td className="c11-mono">{m.at.slice(0, 16).replace('T', ' ')}</td><td>{m.to}</td><td>{m.subject}</td><td>{m.by}</td><td><Chip kind={m.delivered ? 'good' : 'warn'}>{m.delivered ? t('f74_delivered') : t('f74_not_sent')}</Chip></td></tr>)}</tbody></table> : <div className="c11-note" data-testid="f74-mail-none">{t('f74_mail_none')}</div>}
+                </Sec>
+              </>) : null}
+
+            {tab === 'security' ? (
+              <>
+                <Sec title={t('f74_security')} testid="f74-security">
+                  <ul className="c11-list" data-testid="f74-sec-list">{sec.map(s => <li key={s.id} data-testid={'f74-sec-' + s.id} data-ok={s.ok}><Chip kind={s.ok ? 'good' : 'warn'}>{s.ok ? t('f74_ok') : t('f74_check')}</Chip> {s.text}</li>)}</ul>
+                </Sec>
+                <Sec title={t('f74_transport')} testid="f74-transport">
+                  <ul className="c11-list">
+                    <li data-testid="f74-tr-token"><Chip kind="good">{t('f74_ok')}</Chip> {TOKEN_RULES[3]}</li>
+                    <li data-testid="f74-tr-local"><Chip kind={/^(localhost|127\.|\[::1\])/.test(location.hostname) ? 'good' : 'info'}>{/^(localhost|127\.|\[::1\])/.test(location.hostname) ? t('f74_local') : t('f74_remote')}</Chip> {t('f74_tr_local')}</li>
+                    <li data-testid="f74-tr-tls"><Chip kind={location.protocol === 'https:' ? 'good' : 'warn'}>{location.protocol === 'https:' ? 'TLS' : t('f74_no_tls')}</Chip> {t('f74_tr_tls')}</li>
+                    <li data-testid="f74-tr-enc"><Chip kind="na">{t('f74_open')}</Chip> {t('f74_tr_enc')}</li>
+                  </ul>
+                </Sec>
+              </>) : null}
+
+            {tab === 'chat' ? (
+              <Sec title={t('f74_chat')} testid="f74-chat">
+                <Row><Check checked={org.chat.enabled} onChange={v => save(AC.setChat(org, v, actorId), t('f74_l_chat'))} label={t('f74_chat_on')} testid="f74-chat-on" /><span className="c11-note">{t('f74_chat_note')}</span></Row>
+                {org.chat.enabled ? (
+                  <>
+                    <Row><Lab label={t('f74_activity')}><select value={chatActId} onChange={e => setChatAct(e.target.value)} data-testid="f74-chat-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name} ({a.wbs})</option>)}</select></Lab>
+                      <Lab label={t('f74_message')}><input type="text" value={chatText} onChange={e => setChatText(e.target.value)} style={{ width: 320 }} data-testid="f74-chat-text" /></Lab>
+                      <Btn kind="primary" onClick={post} disabled={!chatText.trim()} testid="f74-chat-post">{t('f74_post')}</Btn></Row>
+                    {AC.visibleThreads(org, actorId).map(th => (
+                      <div key={th.id} className="c11-kpi" style={{ margin: '6px 0' }} data-testid={'f74-thread-' + th.id}><b style={{ fontSize: 13 }}>{th.activityId} <span className="c11-note">{th.node}</span></b>
+                        {th.messages.map((m, i) => <div key={i} data-testid={'f74-thread-' + th.id + '-msg-' + i}><b>{(org.users.find(u => u.id === m.user) || {}).name || m.user}</b> <span className="c11-note">{m.at.slice(0, 16).replace('T', ' ')}</span><div>{m.text}</div></div>)}</div>))}
+                    {!AC.visibleThreads(org, actorId).length ? <div className="c11-note" data-testid="f74-no-threads">{t('f74_no_threads')}</div> : null}
+                  </>) : <div className="c11-note" data-testid="f74-chat-off">{t('f74_chat_off')}</div>}
+              </Sec>) : null}
+
+            {tab === 'audit' ? (
+              <Sec title={t('f74_audit')} testid="f74-audit" right={<Btn onClick={() => download(api, 'audit.csv', AC.auditCsv(org), 'text/csv')} testid="f74-audit-csv">{t('f74_csv')}</Btn>}>
+                <table className="c11-tbl" data-testid="f74-audit-table"><thead><tr><th>{t('f74_c_when')}</th><th>{t('f74_c_by')}</th><th>{t('f74_c_action')}</th><th>{t('f74_c_target')}</th><th>{t('f74_c_detail')}</th></tr></thead>
+                  <tbody>{[...org.audit].reverse().map((r, i) => <tr key={i} data-testid={'f74-audit-' + i} data-action={r.action}><td className="c11-mono">{r.at.slice(0, 16).replace('T', ' ')}</td><td>{r.user}</td><td>{r.action}</td><td>{r.target}</td><td>{r.detail}</td></tr>)}</tbody></table>
+              </Sec>) : null}
+
+            {tab === 'commands' ? (
+              <Sec title={t('f74_commands')} testid="f74-commands">
+                <div className="c11-note">{t('f74_cmd_note')}</div>
+                <table className="c11-tbl" data-testid="f74-cmd-table"><tbody>{gated.map(g => (
+                  <tr key={g.name} data-testid={'f74-cmdrow-' + g.name}><td><Btn disabled title={t('f74_why_' + g.name.toLowerCase())} testid={'f74-cmd-' + g.name}>{g.label}</Btn></td><td className="c11-mono">{g.name}</td><td><Chip kind="na">{g.status}</Chip></td><td className="c11-note">{t('f74_why_' + g.name.toLowerCase())}</td></tr>))}</tbody></table>
+              </Sec>) : null}
+          </div>
+        </>)}
+      {ctxMenu}
+    </div>
+  );
+}

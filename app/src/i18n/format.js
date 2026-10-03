@@ -14,8 +14,16 @@ const intl = (Kind, code, opts) => {
 };
 const parts = (f, ms) => Object.fromEntries(f.formatToParts(ms).map(p => [p.type, p.value]));
 
-/** Day date: 15-Jul-24 in English, the locale's short day-month-year elsewhere. utcMs = UTC midnight. */
-export function fmtDay(utcMs, code = getLocale()) {
+/** Numeric day date in a project date order (F50): DMY 31/05/2010, MDY 05/31/2010, YMD 2010-05-31; null for any other order. */
+export function fmtDayOrder(utcMs, order) {
+  const t = new Date(utcMs), d = pad(t.getUTCDate()), m = pad(t.getUTCMonth() + 1), y = t.getUTCFullYear();
+  return order === 'DMY' ? d + '/' + m + '/' + y : order === 'MDY' ? m + '/' + d + '/' + y : order === 'YMD' ? y + '-' + m + '-' + d : null;
+}
+
+/** Day date: 15-Jul-24 in English, the locale's short day-month-year elsewhere; with a project date order (F50) the numeric form. utcMs = UTC midnight. */
+export function fmtDay(utcMs, code = getLocale(), order) {
+  const o = order && fmtDayOrder(utcMs, order);
+  if (o) return o;
   const d = new Date(utcMs);
   if (code === 'en') return pad(d.getUTCDate()) + '-' + MON[d.getUTCMonth()] + '-' + String(d.getUTCFullYear()).slice(-2);
   return intl(Intl.DateTimeFormat, code, { day: '2-digit', month: 'short', year: '2-digit' }).format(d);

@@ -14,6 +14,7 @@ import { planRoutes } from './plans.mjs';
 import { billingRoutes } from './billing/routes.mjs';
 import { createAudit, auditRoutes } from './audit.mjs';
 import { pdfRoutes } from './pdf.mjs';
+import { scriptRoutes } from './scripts.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -79,6 +80,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...billingRoutes(db, auth, { now, appUrl, ...billingOpts }), // D3: checkout (Xendit / Paddle / sandbox by country), billing summary, provider webhooks
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
+    ...scriptRoutes({ db, auth, audit, now }), // F30: POST /api/orgs/:org/scripts/run, personal API tokens, GET /api/openapi.json
     ['GET', /^\/api\/ai\/setup$/, async ({ req, user }) => ai.setup(await orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, async ({ req, user, body }) => ai.save(await orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, async ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(await orgFor(req, user, ['owner']), id, rest); }, true],
@@ -111,7 +113,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       console.error(e);
     }
   };
-  handler.auth = auth; handler.ai = ai; handler.audit = audit;
+  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.routes = routes;
   return handler;
 }
 

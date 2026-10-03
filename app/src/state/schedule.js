@@ -240,7 +240,8 @@ export const scheduleActions = {
     return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(2024, 6, 15);
   },
   fmtDate(t) {
-    return fmtDay(this.startUTC() + t * 86400000);
+    const x = this.project && this.project.ext && this.project.ext.F50;
+    return fmtDay(this.startUTC() + t * 86400000, undefined, x && x.dateOrder);
   },
   unit() { return this.project && this.project.defaultCal === 'wd5' ? 'wd' : 'd'; },
   span(res) { return this.project.defaultCal === 'wd5' ? res.makespanWd : res.makespan; },
