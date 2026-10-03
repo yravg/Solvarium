@@ -2,8 +2,8 @@
 // every WBS phase and every activity; a value gives its probability; the curve model page compares the models with Spider's published points.
 // The three-point values come from the three versions (F60); targets are fixed for the trend and buffers in F63.
 import React from 'react';
-import { targetRows, probOfValue, fixTargets, exportRows, toCsv, toMarkdown, DEFAULT_PROB, clampProb } from '../logic/riskTargets.js';
-import { MODELS, MODEL_LABELS, A20_REFERENCE, compareModels } from '../logic/riskCurves.js';
+import { a20Fixture, targetRows, probOfValue, fixTargets, exportRows, toCsv, toMarkdown, DEFAULT_PROB, clampProb } from '../logic/riskTargets.js';
+import { MODELS, MODEL_LABELS, A20_REFERENCE, compareModels, cdf } from '../logic/riskCurves.js';
 import { parameterGroups, cleanChosen, addChosen, removeChosen, DEFAULT_CHOSEN, calcRows, analysisReport, itemOf } from '../logic/riskParams.js';
 import { useAppRev, Chip, Btn, Sec, Tabs, Radio, Check, money } from './c09kit.jsx';
 import { Num, Sel, saveText, saveXlsx } from './c09kit.jsx';
@@ -41,6 +41,7 @@ export default function F43Window({ api, props }) {
     if (props && props.before) api.open('F66', { tab: 'results', run: true });
   };
   const vfP = proj && proj.finish && vf !== '' ? probOfValue(proj, 'finish', +vf, model) : null, vcP = proj && proj.cost && vc !== '' ? probOfValue(proj, 'cost', +vc, model) : null;
+  const fx = React.useMemo(() => a20Fixture(api.engine ? api.engine() : undefined), [api]);
   const ref = compareModels(A20_REFERENCE_TP, { prob: 0.7, values: [23, 25] });
   const tabs = [{ v: 'targets', label: t('ws.risk.tab_targets') }, { v: 'analyze', label: t('ws.risk.tab_analyze') }, { v: 'value', label: t('ws.risk.tab_value') }, { v: 'curve', label: t('ws.risk.tab_curve') }, { v: 'export', label: t('ws.risk.tab_export') }];
   return (
@@ -134,12 +135,24 @@ export default function F43Window({ api, props }) {
         {tab === 'curve' ? (<>
           <Sec title={t('ws.risk.curve_title')} testid="f43-curve">
             <div className="c4-note">{t('ws.risk.curve_ref')}</div>
-            <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>{t('ws.risk.model')}</th><th className="n">{t('ws.risk.c_p70')}</th><th className="n">P(23 d)</th><th className="n">P(25 d)</th></tr></thead>
+            <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>{t('ws.risk.model')}</th><th className="n">{t('ws.risk.c_p70')}</th><th className="n">P(23 d)</th><th className="n">P(25 d)</th><th className="n">{t('ws.risk.c_vs')}</th></tr></thead>
               <tbody>
-                <tr data-testid="f43-ref-published"><td><b>Spider</b> <span className="c4-muted">{t('ws.risk.published')}</span></td><td className="n">{f2(A20_REFERENCE.target)}</td><td className="n">71.6 %</td><td className="n">80 %</td></tr>
-                {ref.map(r => <tr key={r.model} data-testid={'f43-ref-' + r.model}><td>{MODEL_LABELS[r.model]}</td>{r.compared ? <><td className="n">{f2(r.target)}</td>{r.at.map((p, i) => <td key={i} className="n">{f2(p * 100)} %</td>)}</> : <td colSpan="3" className="c4-muted">{t('ws.risk.not_compared')}</td>}</tr>)}
+                <tr data-testid="f43-ref-published"><td><b>Spider</b> <span className="c4-muted">{t('ws.risk.published')}</span></td><td className="n">{f2(A20_REFERENCE.target)}</td><td className="n">71.6 %</td><td className="n">80 %</td><td className="c4-muted">{t('ws.risk.c_ref')}</td></tr>
+                {ref.map(r => <tr key={r.model} data-testid={'f43-ref-' + r.model}><td>{MODEL_LABELS[r.model]}</td>{r.compared ? <><td className="n">{f2(r.target)}</td>{r.at.map((p, i) => <td key={i} className="n">{f2(p * 100)} %</td>)}<td className="n" data-testid={'f43-vs-' + r.model}>{r.at.map((p, i) => { const d = p * 100 - A20_REFERENCE.at[i ? 25 : 23] * 100; return (d > 0 ? '+' : '') + (Math.round(d * 10) / 10); }).join(' / ')} {t('ws.risk.pts')}</td></> : <td colSpan="3" className="c4-muted">{t('ws.risk.not_compared')}</td>}</tr>)}
               </tbody></table>
             <div className="c4-note c4-bad" style={{ marginTop: 8 }} data-testid="f43-statement">{t('ws.risk.statement')}</div>
+          </Sec>
+          <Sec title={t('ws.risk.chart_title')} testid="f43-chart-sec"><CurveChart tp={A20_REFERENCE_TP} t={t} /></Sec>
+          <Sec title={t('ws.risk.fix_title')} right={<span className="c4-muted">{t('ws.risk.fix_sub')}</span>} testid="f43-fixture">
+            <div className="c4-kpis">
+              <div className="c4-kpi"><span>{t('ws.risk.fx_ml')}</span><b>{fx.ml.wd} wd</b></div><div className="c4-kpi"><span>{t('ws.risk.fx_opt')}</span><b>{fx.opt.wd} wd</b></div><div className="c4-kpi"><span>{t('ws.risk.fx_pes')}</span><b>{fx.pes.wd} wd</b></div>
+              <div className="c4-kpi"><span>{t('ws.risk.fx_t70')}</span><b>{f2(fx.target)} wd</b></div><div className="c4-kpi"><span>{t('ws.risk.fx_res')}</span><b>{f2(fx.timeBuffer)} wd</b></div>
+            </div>
+            <table className="c4-tbl" style={{ marginTop: 6 }}><tbody>
+              {fx.checks.map(c => <tr key={c.id} data-testid={'f43-fx-' + c.id}><td>{t('ws.risk.fxc_' + c.id)}</td><td className="c4-mono">{Array.isArray(c.got) ? c.got.join(' / ') : f2(c.got)}</td><td><Chip kind={c.ok ? 'good' : 'bad'}>{c.ok ? t('ws.risk.fx_pass') : t('ws.risk.fx_fail')}</Chip></td></tr>)}
+              {fx.tracked.map(x => <tr key={x.id} data-testid={'f43-fx-' + x.id}><td>{t('ws.risk.fxt_' + x.id)}</td><td className="c4-mono">{t('ws.risk.fx_book')} {f2(x.book)} · {t('ws.risk.fx_here')} {f2(x.here)}</td><td><Chip kind="warn">{t('ws.risk.fx_tracked')}</Chip></td></tr>)}
+            </tbody></table>
+            <div className="c4-note" style={{ marginTop: 6 }} data-testid="f43-fx-summary">{t('ws.risk.fx_summary', { a: fx.passed, b: fx.hard, n: fx.tracked.length })}</div>
           </Sec>
         </>) : null}
 
@@ -158,3 +171,20 @@ export default function F43Window({ api, props }) {
   );
 }
 const A20_REFERENCE_TP = { o: 12, ml: 19, p: 35 };
+
+const CURVE_COLORS = { spider: '#D9482B', tri: '#2457C5', pert: '#1E7A4D', uniform: '#8A8264' };
+/** the probability curves of the models for the A20 triple, with the 70 % line, Spider's two published points and the three versions on the axis */
+function CurveChart({ tp, t }) {
+  const w = 520, h = 190, x0 = 40, x1 = w - 12, y0 = h - 28, y1 = 10, lo = tp.o - 1, hi = tp.p + 1, X = (v) => x0 + (v - lo) / (hi - lo) * (x1 - x0), Y = (p) => y0 - p * (y0 - y1);
+  const pts = (m) => { const o = []; for (let v = tp.o; v <= tp.p + 1e-9; v += 0.5) o.push(X(v).toFixed(1) + ',' + Y(cdf(m, tp, v)).toFixed(1)); return o.join(' '); };
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ maxWidth: w }} data-testid="f43-chart" role="img" aria-label={t('ws.risk.chart_title')}>
+      {[0, 0.25, 0.5, 0.75, 1].map(p => <g key={p}><line x1={x0} x2={x1} y1={Y(p)} y2={Y(p)} stroke="#E4DAC6" /><text x="2" y={Y(p) + 3} fontSize="9" fill="#8A8264">{Math.round(p * 100)}%</text></g>)}
+      <line x1={x0} x2={x1} y1={Y(0.7)} y2={Y(0.7)} stroke="#B4451F" strokeDasharray="4 3" /><text x={x1} y={Y(0.7) - 3} fontSize="9" textAnchor="end" fill="#B4451F">70 %</text>
+      {Object.entries(CURVE_COLORS).map(([m, c]) => <polyline key={m} fill="none" stroke={c} strokeWidth="1.6" points={pts(m)} data-testid={'f43-curve-' + m} />)}
+      <circle cx={X(A20_REFERENCE.target)} cy={Y(0.7)} r="4" fill="none" stroke="#000" /><circle cx={X(23)} cy={Y(A20_REFERENCE.at[23])} r="4" fill="#000" /><circle cx={X(25)} cy={Y(A20_REFERENCE.at[25])} r="4" fill="#000" />
+      {[['O', tp.o], ['ML', tp.ml], ['P', tp.p]].map(([k, v]) => <g key={k}><line x1={X(v)} x2={X(v)} y1={y0} y2={y0 + 4} stroke="#555" /><text x={X(v)} y={h - 8} fontSize="9" textAnchor="middle" fill="#555">{k} {v}</text></g>)}
+      <g fontSize="9">{Object.entries(CURVE_COLORS).map(([m, c], i) => <g key={m}><rect x={x0 + 6 + i * 92} y="4" width="8" height="3" fill={c} /><text x={x0 + 17 + i * 92} y="9" fill="#555">{m}</text></g>)}</g>
+    </svg>
+  );
+}
