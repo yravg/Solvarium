@@ -4,8 +4,12 @@ import React from 'react';
 import css from './c07.css?inline';
 import { injectCss } from './injectCss.js';
 import { levelResults } from '../logic/levelResults.js';
+import c07 from '../../i18n/ws/c07.js';
+import { TABLES } from '../../i18n/index.js';
 
 injectCss('c07', css);
+// the strings travel with the window chunk, not the main one: registered once, English and Indonesian (other locales fall back to English per key)
+Object.assign(TABLES.en, c07.en); if (TABLES.id) Object.assign(TABLES.id, c07.id);
 
 export const useT = (api) => React.useCallback((k, v) => api.t('ws.c7.' + k, v), [api]);
 

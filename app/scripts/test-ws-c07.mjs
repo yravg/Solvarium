@@ -153,7 +153,7 @@ await t('F13 a project that never saw a table set (day grid -> tables, SP-18-34)
 });
 
 // ================================================================ F12 export
-const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts } = await import('../src/workspace/logic/exportFormats.js');
+const { FORMATS, DEFAULT_OPTIONS, cutCodes, exportReport, buildExport, spiderFacts, exportRoundTrip } = await import('../src/workspace/logic/exportFormats.js');
 const { resourceIcs, resourceIntervals, icsResources } = await import('../src/workspace/logic/ics.js');
 const { tableToCsv, tableToJson, tableToHtml, tableToXlsx, columnKeys, projectTables } = await import('../src/workspace/logic/tableExport.js');
 const { mspxmlToProject } = await import('../src/io/mspxml.js');
@@ -718,6 +718,47 @@ await t('F70 reference book: audited, reversible, with a diff (SP-AB-16)', () =>
   ok(!CR.executeCommand('PROJAPPLYREF', ['NOPE'], c).ok, 'an unknown book is an error');
   const rec = RB.auditRecord([{ id: 416 }], { command: 'PROJAPPLYREF RIV-NORMS', book, changes: r.changes, hash: r.hash, before: 129, after: E.solveCPM(r.project).makespan });
   eq([rec.id, rec.book, rec.gate, rec.changes], [417, 'RIV-NORMS v3', 'passed', 10], 'audit record: next id, book and version, gate, change count');
+});
+
+// ================================================================ strings, round trip of the dialog, descriptors
+await t('Strings: every key the windows use exists in English and Indonesian with the same placeholders', async () => {
+  const { default: c07 } = await import('../src/i18n/ws/c07.js');
+  const { readdirSync } = await import('node:fs');
+  const dir = new URL('../src/workspace/windows/', import.meta.url), used = new Set();
+  for (const f of readdirSync(dir).filter(x => /^F(12|13|16|45|65|70)Window\.jsx$/.test(x))) {
+    const src = readFileSync(new URL(f, dir), 'utf8');
+    for (const m of src.matchAll(/\bt\('([a-z0-9_]+)'/g)) used.add(m[1]);
+  }
+  for (const e of ['activities', 'links', 'calendars', 'resources', 'assignments', 'costs', 'volumes', 'hammocks']) used.add('f45_e_' + e);
+  for (const f of ['id', 'name', 'duration', 'start', 'finish', 'float', 'progress']) used.add('f16_f_' + f);
+  for (const f of ['phase', 'structure', 'compare', 'export', 'view', 'docs', 'ref']) used.add('f70_fam_' + f);
+  for (const s of ['implemented', 'stub', 'unsupported']) used.add('f70_st_' + s);
+  for (const s of ['carry', 'spider', 'day']) used.add('f13_source_' + s);
+  const bare = [...used].filter(k => /_$/.test(k)); // 'f13_source_' + x style prefixes are covered above
+  const missing = [...used].filter(k => !/_$/.test(k) && !(('ws.c7.' + k) in c07.en));
+  eq(missing, [], 'no missing key (' + used.size + ' keys used)'); void bare;
+  eq(Object.keys(c07.en).sort(), Object.keys(c07.id).sort(), 'English and Indonesian carry the same keys (' + Object.keys(c07.en).length + ')');
+  const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
+  const drift = Object.keys(c07.en).filter(k => ph(c07.en[k]) !== ph(c07.id[k]));
+  eq(drift, [], 'the same placeholders in both languages');
+  const unusedKeys = Object.keys(c07.en).filter(k => !used.has(k.slice(6)));
+  eq(unusedKeys, [], 'no string without a use');
+});
+
+await t('F12 round trip of what was written (SP-14-07, SP-19-11)', () => {
+  const c = ctxOf(riverside());
+  for (const fmt of ['msp', 'xer', 'p6xml', 'json', 'tsv']) { const b = buildExport(c, fmt, {}), r = exportRoundTrip(c, fmt, {}, b); ok(r.ok && r.mismatches === 0 && r.cpm[0] === r.cpm[1], fmt + ': ' + r.text); }
+  eq(exportRoundTrip(c, 'svg', {}, buildExport(c, 'svg', {})).ok, null, 'a format with no reader says so');
+  const noLinks = buildExport(c, 'msp', { links: false }), r = exportRoundTrip(c, 'msp', { links: false }, noLinks);
+  ok(r.ok === false && r.counts.links === 41, 'MSP without links: the round trip reports the 41 links that are not in the file');
+});
+
+await t('Descriptors (the workspace contract)', async () => {
+  const { loadFeatures } = await import('./lib-workspace.mjs');
+  const all = (await loadFeatures()).map(x => x.d), mine = all.filter(d => ['F12', 'F13', 'F16', 'F45', 'F65', 'F70'].includes(d.id));
+  eq(mine.map(d => d.id + ':' + d.category), ['F12:exchange', 'F13:exchange', 'F16:exchange', 'F45:exchange', 'F65:exchange', 'F70:automation'], 'six descriptors, categories from the catalogue');
+  ok(mine.every(d => d.stories.length >= 3 && typeof d.load === 'function'), 'each names its stories and lazy-loads its window');
+  const keys = mine.map(d => d.hotkey).filter(Boolean); eq(new Set(keys).size, keys.length, 'no hotkey clash within the cluster');
 });
 
 console.log(`\n${passes} passed, ${fails} failed`);
