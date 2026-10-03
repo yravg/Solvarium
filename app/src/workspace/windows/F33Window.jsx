@@ -45,6 +45,7 @@ export default function F33Window({ api }) {
         <Btn onClick={exportMd} testid="f33-md">{t('ws.f33.md')}</Btn>
         <Btn onClick={comment} testid="f33-comment">{copied ? t('ws.f33.copied') : t('ws.f33.comment')}</Btn>
       </div>
+      <div className="c4-body">
       <div className="c10-note" data-testid="f33-rule">{t('ws.f33.rule')}</div>
 
       <Sec title={t('ws.f33.gaps')} right={<span className="c4-muted">{t('ws.f33.gaps_sub')}</span>} testid="f33-gaps">
@@ -140,6 +141,7 @@ export default function F33Window({ api }) {
           </div>
         )) : <div className="c4-muted" data-testid="f33-log-empty">{t('ws.f33.log_none')}</div>}
       </Sec>
+      </div>
     </div>
   );
 }

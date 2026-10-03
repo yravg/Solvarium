@@ -136,6 +136,51 @@ if (want('F33')) {
   await shot('F33');
 }
 
+if (want('F27')) {
+  console.log('F27 Glossary');
+  await openWin('F27');
+  const rowsN = async () => (await pg.$$('[data-testid^="f27-row-"]')).length;
+  ok((await rowsN()) === 30, '30 terms in the table');
+  ok((await text('f27-filters')).includes('All 30') && (await text('f27-filters')).includes('Built 9') && (await text('f27-filters')).includes('Partial 11') && (await text('f27-filters')).includes('Not available 10'), 'filter chips carry the counts 30 / 9 / 11 / 10');
+  await pg.click(T('f27-f-na'));
+  ok((await rowsN()) === 10, 'Not available: 10 rows');
+  ok((await text('f27-st-volume')).includes('SP-01-07'), 'Volume points to SP-01-07');
+  await pg.click(T('f27-f-na'));
+  await pg.click(T('f27-e-RUN'));
+  ok((await rowsN()) === 3, 'evidence RUN: 3 rows');
+  await pg.click(T('f27-e-RUN'));
+  await pg.fill(T('f27-q'), 'float');
+  ok((await rowsN()) === 1 && (await text('f27-row-reserve')).includes('Total float (TF)'), 'search "float" finds Reserve = Total float (TF)');
+  await pg.fill(T('f27-q'), 'zzz');
+  ok(await pg.isVisible(T('f27-none')), 'no match says so');
+  await pg.fill(T('f27-q'), '');
+  ok((await pg.$$('#__none, [data-testid="f27-locked"] .c10-kbd')).length === 8 && (await text('f27-locked')).includes('+ 27 more'), 'locked terms: 8 shown, + 27 more');
+  ok((await pg.$$('[data-testid^="f27-c-CS_"]')).length === 9, 'nine P6 constraint codes');
+  ok((await text('f27-c-CS_MEOB')).includes('FNLT'), 'CS_MEOB maps to FNLT');
+  // examples from this project: none carries a constraint, the target finish is shown; commit one and the example appears
+  ok(await pg.isVisible(T('f27-ex-target')) && await pg.isVisible(T('f27-ex-none')), 'no constraint in the demo: the target finish is still shown');
+  await pg.evaluate(() => { const p = structuredClone(window.__wsApi.project()); const a = p.activities.find(x => x.dur > 0 && !x.cstr); a.cstr = { type: 'FNLT', day: 3 }; window.__wsApi.commit(p, 'test constraint'); });
+  await pg.waitForSelector(T('f27-ex-fnlt'), { timeout: 5000 });
+  ok(/total float -\d+ wd/.test(await text('f27-ex-fnlt')), 'a Finish no later than on the project shows its negative float');
+  // import warnings
+  await pg.click(T('f27-wex-1'));
+  ok((await text('f27-warn-out')).includes('Level of effort'), 'the Hammock warning names Level of effort');
+  await pg.click(T('f27-warn-open'));
+  ok((await rowsN()) === 1 && await pg.isVisible(T('f27-row-hammock')), 'Show in the table filters to the Hammock row');
+  await pg.fill(T('f27-q'), '');
+  // language switch: Indonesian notes, locked terms stay English
+  await pg.click(T('f27-lang-id'));
+  await pg.waitForTimeout(400);
+  ok((await text('f27-row-phase')).includes('Fase adalah simpul WBS'), 'Indonesian note under Phase');
+  ok((await text('f27-locked')).includes('Data Date') && (await text('f27-locked')).includes('WBS'), 'locked terms stay English in Indonesian');
+  await pg.click(T('f27-lang-en'));
+  await pg.waitForTimeout(300);
+  ok((await text('f27-row-phase')).includes('A phase is a WBS node'), 'back to English');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click(T('f27-md'))]);
+  ok(/glossary/.test(dl.suggestedFilename()), 'Markdown export');
+  await shot('F27');
+}
+
 await browser.close();
 if (errors.length) { console.log('console errors:', errors.slice(0, 5)); fails++; }
 console.log(fails ? 'FAILED ' + fails : 'test-ws-c10-ui: all checks passed');
