@@ -157,6 +157,21 @@ export default {
   'ws.cm.maximise': ['Maximise or restore', 'Perbesar atau pulihkan'],
   'ws.cm.help': ['Help', 'Bantuan'],
   'ws.cm.what': ['What is this?', 'Apa ini?'],
+  // controls that had no name for the tooltip (found by the coverage audit, scripts/ws-w3-ui/audit.mjs)
+  'ws.tipfix.cstr_act': ['Activity the constraint applies to', 'Aktivitas yang dikenai batasan'],
+  'ws.tipfix.layout': ['Saved layout', 'Tata letak tersimpan'],
+  'ws.tipfix.number': ['Number of units of the resource', 'Jumlah unit sumber daya'],
+  'ws.tipfix.data_time': ['Data time, time of day', 'Waktu data, jam'],
+  'ws.tipfix.sort_field': ['Sort by field', 'Urutkan menurut kolom'],
+  'ws.tipfix.zoom': ['Timescale zoom', 'Zoom skala waktu'],
+  'ws.tipfix.new_date': ['Date of the new entry', 'Tanggal entri baru'],
+  'ws.tipfix.material': ['Material', 'Material'],
+  'ws.tipfix.load': ['Load of the resource, percent of its capacity', 'Beban sumber daya, persen dari kapasitasnya'],
+  'ws.tipfix.target_time': ['Target time, time of day', 'Waktu target, jam'],
+  'ws.tipfix.period': ['Month the entry belongs to', 'Bulan entri'],
+  'ws.tipfix.crit_hours': ['Hours of work in the period that make it critical', 'Jam kerja dalam periode yang membuatnya kritis'],
+  'ws.tipfix.due': ['Due date', 'Tanggal jatuh tempo'],
+  'ws.tipfix.script': ['Command script, one command per line', 'Skrip perintah, satu perintah per baris'],
 
   // focus mode (U09)
   'ws.ps.focus_on': ['Focus mode', 'Mode fokus'],

@@ -115,7 +115,7 @@ export default function F64Window({ api }) {
       {!example ? (<>
         <div className="c6-row" style={{ marginTop: 8 }}>
           <input className="c6-in text" style={{ width: 150, border: '1px solid var(--line-2)' }} placeholder={t('ws.fin.activity')} value={nt.name} onChange={e => setNt(x => ({ ...x, name: e.target.value }))} data-testid="f64-new-name" />
-          <input type="date" className="c6-in" style={{ width: 140, border: '1px solid var(--line-2)' }} value={nt.date} onChange={e => setNt(x => ({ ...x, date: e.target.value }))} data-testid="f64-new-date" />
+          <input type="date" className="c6-in" style={{ width: 140, border: '1px solid var(--line-2)' }} value={nt.date} onChange={e => setNt(x => ({ ...x, date: e.target.value }))} data-testid="f64-new-date" title={t('ws.tipfix.new_date')} />
           <input className="c6-in n" style={{ width: 110, border: '1px solid var(--line-2)' }} placeholder={t('ws.fin.amount')} value={nt.amount} onChange={e => setNt(x => ({ ...x, amount: e.target.value }))} data-testid="f64-new-amount" />
           <Btn onClick={() => { const r = setFund(m => FN.addTranche(m, { date: nt.date, amount: nt.amount, ...(nt.name ? { name: nt.name } : {}) }), t('ws.fin.add')); if (!r) setNt({ date: '', amount: '', name: '' }); }} testid="f64-add">+ {t('ws.fin.tranche')}</Btn>
         </div>
