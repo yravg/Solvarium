@@ -116,3 +116,7 @@ export function translationCoverage(tables = TABLES) {
     return { code: l.code, name: l.name, rtl: !!l.rtl, done, total: keys.length, pct: keys.length ? Math.floor(done * 1000 / keys.length) / 10 : 0, fallback: !tb, missing: tb ? keys.length - done : keys.length };
   });
 }
+
+// A saved (or browser-chosen) language that is not bundled loads its table at start; before, only picking it again in the menu did,
+// so a page reload showed English until then.
+if (!TABLES[locale] && LOADERS[locale]) loadTable(locale);
