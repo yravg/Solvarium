@@ -27,7 +27,7 @@ import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows,
 import { runBenchSearch, suiteChips } from '../src/workspace/logic/levelBench.js';
 import { levelFollowUps } from '../src/workspace/logic/levelRun.js';
 import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
-import { thresholdCritical, reviewSettings, criticalSettings } from '../src/workspace/logic/critThreshold.js';
+import { thresholdCritical, reviewSettings, criticalSettings, applyReview, effectiveReview } from '../src/workspace/logic/critThreshold.js';
 import { scheduleOf } from '../src/analysis/quality/schedule.js';
 import { createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -564,6 +564,11 @@ await t('F23 critical threshold is the one value the Gantt, DCMA and Dashboard r
   eq(scheduleOf(p, cpm).acts.filter(a => a.crit).length, cpm.critical.size, 'DCMA: no threshold = the engine set');
   const { app } = headless(f23);
   eq(app.critSet({ kind: 'cpm' }).size, 16, 'Gantt: critSet follows F23');
+  // one writer for the threshold: the F06 window and the F19 Reserves page
+  const w = applyReview(p, { thresholdH: 16, basis: 'start' });
+  eq([w.ext.F06.thresholdH, w.ext.F23.critical, criticalSettings(w).source, effectiveReview(w).thresholdH], [16, { hours: 16, basis: 'start' }, 'F23', 16], 'applyReview writes the F06 record and the F23 critical value together');
+  const u = applyReview(p, { unit: 'd' });
+  eq([u.ext.F06.unit, u.ext.F23], ['d', undefined], 'a unit change leaves the project properties alone');
 });
 await t('F23 "if the limit were" strip, DCMA bands, time units, portfolio list and the per-risk re-band', () => {
   const p = E.buildConstruction(), cpm = E.solveCPM(p), { app } = headless(p), rows = floatRows(app);

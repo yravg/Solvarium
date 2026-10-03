@@ -6,6 +6,7 @@ import { normalizeCalcOptions, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, p6Option
 import { createRunLog } from '../logic/calcReport.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { checkpointG1 } from '../logic/levelBench.js';
+import { effectiveReview, applyReview, BASES, DRAG_CALS } from '../logic/critThreshold.js';
 import { determinism } from '../logic/perfMonitor.js';
 import { costsOf } from '../logic/calcCommands.js';
 import { calcCommand } from './F10Window.jsx';
@@ -70,7 +71,7 @@ export default function F19Window({ api, props, close }) {
       <Btn kind={cmd === 'cpm' ? 'primary' : null} onClick={() => run(cmd)} data-testid={'f19-run-' + cmd}>{label}</Btn>
     </div>
   );
-  const pages = [{ v: 'general', label: t('ws.opts.p_general') }, { v: 'profile', label: t('ws.opts.p_profile') }, { v: 'rcs', label: t('ws.opts.p_rcs') }, { v: 'p6', label: t('ws.opts.p_p6') }];
+  const pages = [{ v: 'general', label: t('ws.opts.p_general') }, { v: 'reserves', label: t('ws.opts.p_reserves') }, { v: 'profile', label: t('ws.opts.p_profile') }, { v: 'rcs', label: t('ws.opts.p_rcs') }, { v: 'p6', label: t('ws.opts.p_p6') }];
   const p6 = page === 'p6' && xer ? p6Options(xer) : null;
   const wi = page === 'p6' && xer ? p6WhatIf(xer, d.p6) : null;
   const P6EDIT = { progress: ['Retained logic', 'Progress override'], lagCal: ['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'], float: ['FT_FF', 'FT_SF', 'FT_Smallest'] };
@@ -146,6 +147,17 @@ export default function F19Window({ api, props, close }) {
             </Sec>
           </div>
         </>) : null}
+        {page === 'reserves' ? (() => { const rv = effectiveReview(app.project), setRv = (patch) => { const r = api.commit(applyReview(app.project, patch), t('ws.opts.p_reserves')); if (r && r.ok && patch.unit && app.gtSet) app.gtSet('floatUnit', patch.unit); if (r && r.ok && patch.dragCal && app.gtSet) app.gtSet('dragCal', patch.dragCal); }; return (
+          <Sec title={t('ws.opts.p_reserves')} testid="f19-reserves">
+            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+              <label className="c4-field">{t('ws.opts.rv_threshold')}<input type="number" min="0" step="0.5" value={rv.thresholdH} onChange={(e) => setRv({ thresholdH: Math.max(0, +e.target.value || 0) })} data-testid="f19-rv-threshold" /></label>
+              <div className="c4-field">{t('ws.opts.rv_basis')}<Radio value={rv.basis} onChange={(v) => setRv({ basis: v })} options={BASES.map(v => ({ v, label: t('ws.opts.rv_basis_' + v) }))} testid="f19-rv-basis" /></div>
+              <div className="c4-field">{t('ws.opts.rv_units')}<Radio value={rv.unit} onChange={(v) => setRv({ unit: v })} options={[{ v: 'h', label: t('ws.opts.rv_hours') }, { v: 'd', label: t('ws.opts.rv_days') }]} testid="f19-rv-unit" /></div>
+              <div className="c4-field">{t('ws.opts.rv_dragcal')}<Radio value={rv.dragCal} onChange={(v) => setRv({ dragCal: v })} options={DRAG_CALS.map(v => ({ v, label: t('ws.opts.rv_cal_' + (v === 'project' ? 'main' : v === 'activity' ? 'activity' : '24h')) }))} testid="f19-rv-dragcal" /></div>
+            </div>
+            <Check checked={rv.floats === false} onChange={(v) => setRv({ floats: !v })} label={t('ws.opts.rv_nofloats')} sub={t('ws.opts.rv_nofloats_hint')} testid="f19-rv-nofloats" />
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.rv_note')} <Btn kind="link" onClick={() => api.open('F06')}>F06</Btn> <Btn kind="link" onClick={() => api.open('F23')}>F23</Btn></div>
+          </Sec>); })() : null}
         {page === 'profile' ? (<>
           <Sec title={t('ws.opts.p_profile')} testid="f19-profile">
             <div className="c4-grid">

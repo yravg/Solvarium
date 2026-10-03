@@ -43,6 +43,13 @@ export function effectiveReview(project) {
   return c ? { ...s, thresholdH: c.thresholdH, basis: c.basis } : s;
 }
 
+/** The project with a change of the review settings applied: the F06 record, and the threshold / basis written to the project properties record (ext.F23.critical) in the same edit. */
+export function applyReview(project, patch) {
+  const f06 = { ...effectiveReview(project), ...patch }, ext = { ...(project.ext || {}), F06: f06 };
+  if (patch.thresholdH !== undefined || patch.basis !== undefined) ext.F23 = { ...(ext.F23 || {}), critical: { hours: f06.thresholdH, basis: f06.basis } };
+  return { ...project, ext };
+}
+
 /**
  * The day-grid critical set under the saved threshold (criticalSettings), or null when none is saved (the engine's own set, TF <= 0, stays in charge).
  * threshold in hours of the activity's own calendar; basis 'finish' reads LF - EF in working days of that calendar.
