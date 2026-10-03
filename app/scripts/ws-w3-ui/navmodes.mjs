@@ -1,0 +1,34 @@
+// The header navigation default stays the flat tab row ('tabs'); the U06 breadcrumb and quick toggles, U09 focus mode and the palette work in both modes ('tabs' and 'groups').
+export default async function navmodes(h) {
+  const { pg, ok, app, T } = h;
+  console.log('Navigation modes');
+  await h.reset();
+  const mode = () => pg.evaluate(async () => (await import('/src/workspace/logic/panels.js')).getPanels().get('header').nav);
+  ok(await mode() === 'tabs', 'a fresh profile has the flat tab row (nav "tabs")');
+  for (const m of ['tabs', 'groups']) {
+    await pg.evaluate(async (v) => (await import('/src/workspace/logic/panels.js')).getPanels().patch('header', { nav: v }), m);
+    await h.toGantt();
+    ok(await mode() === m, m + ': header navigation set');
+    const hdr = await pg.locator('.gtop').boundingBox();
+    await app(() => window.__wsApp.setState({ selection: null }));
+    await pg.click(T('gt-row-A14'));
+    await pg.waitForSelector(T('wq-bc-act'));
+    const bc = await pg.locator(T('wq-strip')).boundingBox();
+    ok(/A14 Steel frame A/.test(await pg.innerText(T('wq-bc-act'))) && bc.y >= hdr.y + hdr.height - 1, m + ': the breadcrumb shows below the header');
+    await pg.click(T('wq-tg-days'));
+    ok(await app(() => window.__wsApp.state.gantt.floatUnit) === 'd', m + ': a quick toggle works');
+    await pg.click(T('wq-tg-days'));
+    await pg.keyboard.press('Control+Alt+f');
+    await pg.waitForSelector(T('wq-focus-pill'));
+    ok(await pg.locator('.gtop').isHidden(), m + ': focus mode hides the header');
+    await pg.keyboard.press('Escape');
+    await pg.waitForFunction(() => !document.documentElement.classList.contains('ws-focus'));
+    ok(await pg.locator('.gtop').isVisible() && await mode() === m, m + ': Esc restores the header and keeps the mode');
+    await pg.keyboard.press('Control+k');
+    await pg.waitForSelector(T('wq-palette-input'));
+    await pg.fill(T('wq-palette-input'), 'F53');
+    ok(await pg.waitForSelector(T('wq-pal-row-open:F53'), { timeout: 2000 }).then(() => true, () => false), m + ': the palette opens and lists the features');
+    await pg.keyboard.press('Escape');
+  }
+  await pg.evaluate(async () => (await import('/src/workspace/logic/panels.js')).getPanels().patch('header', { nav: 'tabs' }));
+}
