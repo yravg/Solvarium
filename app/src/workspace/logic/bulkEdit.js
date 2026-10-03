@@ -8,6 +8,17 @@ import { catalog, editCell, editText } from './tableEngine.js';
 import { extOf, setUserValue } from './userFields.js';
 import { applyStructural } from '../../agent/agent.js';
 
+/** A typed selection: "A4..A9, A12" or "A4-A9" (ranges in project order) -> ids in project order; unknown ids are reported. */
+export function parseIds(text, project) {
+  const order = project.activities.map(a => a.id), pos = new Map(order.map((id, i) => [id, i])), out = new Set(), unknown = [];
+  for (const part of String(text || '').split(/[,;\s]+/).filter(Boolean)) {
+    const m = /^(.+?)(?:\.\.|–|-(?=[^-]*$))(.+)$/.exec(part);
+    if (m && pos.has(m[1]) && pos.has(m[2])) { const [a, b] = [pos.get(m[1]), pos.get(m[2])].sort((x, y) => x - y); for (let i = a; i <= b; i++) out.add(order[i]); }
+    else if (pos.has(part)) out.add(part); else unknown.push(part);
+  }
+  return { ids: order.filter(id => out.has(id)), unknown };
+}
+
 // ------------------------------------------------------------------ search and replace (SP-17-36, SP-AA-07)
 /** The text fields search / replace may change: name, short name, notes, activity code (soft code) and text user fields. Ids, durations, logic: never. */
 export function textFields(project) {

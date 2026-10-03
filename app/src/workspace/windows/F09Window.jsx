@@ -5,6 +5,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useC01Css } from '../components/c01css.js';
 import { useBus, bus } from '../components/useBus.js';
+import SelectorBar from '../components/SelectorBar.jsx';
 import { VIEWS, GROUPS, EXP_MODS, CMP_MODS, RISK_MODS, DEFAULT_COLS, catalog, buildRows, valueOf, formatValue, editText, editCell, autofit, stats, colId, parseCol, modAvailability } from '../logic/tableEngine.js';
 import { computeTable } from '../logic/userFields.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
@@ -51,7 +52,7 @@ export default function F09Window({ api, props }) {
     return c;
   }, [project, cpm, day0]);
   const fields = useMemo(() => (project ? catalog(view, project, ctx) : []), [view, project, ctx]);
-  const cols = tbl.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: c.w || f.w } : null; }).filter(Boolean);
+  const cols = tbl.cols.map(c => { const m = parseCol(c.id), f = fields.find(x => x.key === m.key); return f ? { ...m, id: c.id, f, w: c.w || f.w, title: c.title || '' } : null; }).filter(Boolean);
   const filterIds = view === 'activities' && filter && filter.ids ? new Set(filter.ids) : view === 'links' && filter && filter.links ? new Set(filter.links) : null;
   const rows = useMemo(() => (project ? buildRows(view, project, { filterIds, sort, structure: tbl.structure, collapsed: tbl.collapsed, level: tbl.level, fields }, ctx) : []), [project, view, filterIds && [...filterIds].join(), sort, tbl.structure, tbl.collapsed, tbl.level, fields, ctx]);
   const fctx = { fmtDay: api.app && api.app.fmtDate ? (d) => api.app.fmtDate(d) : null, day0, currency: (project && project.currency) || '£' };
@@ -96,7 +97,7 @@ export default function F09Window({ api, props }) {
   const autofitAll = () => setTbl({ cols: tbl.cols.map((x, i) => { const col = cols[i]; if (!col) return x; const texts = rows.filter(r => r.kind === 'row').slice(0, 5000).map(r => formatValue(col.f, valueOf(col.f, r.row, col), fctx)); return { ...x, w: autofit(col.f, texts, label(col)) }; }) });
   const hideCol = (c) => setTbl({ cols: tbl.cols.filter((_, i) => i !== c) });
   const hideRight = (c) => setTbl({ cols: tbl.cols.slice(0, c + 1) });
-  const label = (col) => { const base = tbl.altNames ? col.f.alt : col.f.short || col.f.name; const m = [col.exp !== 'plan' ? T('exp_' + col.exp.toLowerCase()) : '', col.cmp !== 'current' ? T('cmp_' + col.cmp) : ''].filter(Boolean).join(', '); return m ? base + ' (' + m + ')' : base; };
+  const label = (col) => { if (col.title) return col.title; const base = tbl.altNames ? col.f.alt : col.f.short || col.f.name; const m = [col.exp !== 'plan' ? T('exp_' + col.exp.toLowerCase()) : '', col.cmp !== 'current' ? T('cmp_' + col.cmp) : ''].filter(Boolean).join(', '); return m ? base + ' (' + m + ')' : base; };
   const resizeDown = (c, e) => {
     e.preventDefault(); e.stopPropagation();
     const x0 = e.clientX, w0 = cols[c].w;
@@ -223,6 +224,7 @@ export default function F09Window({ api, props }) {
 
   return (
     <div className="c01" ref={root} tabIndex={0} onKeyDown={onKey} onPaste={onPaste} data-testid="f09" style={{ position: 'relative', outline: 'none' }}>
+      {view === 'activities' || view === 'assignments' ? <SelectorBar api={api} compact tableView={view} onTableView={(v) => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); }} onMsg={setMsg} /> : null}
       <div className="c01-tb">
         <span className="c01-seg" role="tablist">{VIEWS.map(v => <button key={v} type="button" role="tab" aria-selected={v === view} className={v === view ? 'on' : ''} data-testid={'f09-view-' + v} onClick={() => { setView(v); setSel({ ids: [], anchor: null }); setCur({ r: 0, c: 0 }); setEditing(null); }}>{T('view_' + v)}</button>)}</span>
         <button type="button" className="btn sm ink" data-testid="f09-chooser-open" onClick={() => setChooser(true)}>{T('select_fields')}</button>
@@ -334,6 +336,7 @@ function Chooser({ T, fields, tbl, setTbl, groupCount, modAv, onClose }) {
                   <button type="button" className="mv" aria-label={T('up')} onClick={() => move(i, -1)}>↑</button><button type="button" className="mv" aria-label={T('down')} onClick={() => move(i, 1)}>↓</button>
                 </div>); })}
             </div>
+            {ff ? <div className="c01-f" style={{ marginBottom: 8 }}><label>{T('col_title')}</label><input className="c01-in" data-testid="f09-col-title" placeholder={ff.name} value={fc.title || ''} onChange={e => setTbl({ cols: tbl.cols.map((c, i) => (i === focus ? { ...c, title: e.target.value || undefined } : c)) })} /></div> : null}
             {ff ? <div data-testid="f09-mods">
               <div className="c01-lbl">{T('expenditure')}</div>
               {EXP_MODS.map(m => { const why = !ff.mods.exp ? T('mod_na') : modAv[m] || ''; return <label key={m} className="c01-check" style={{ display: 'flex', opacity: why ? .5 : 1 }} title={why}><input type="radio" name="exp" disabled={!!why} checked={fm.exp === m} onChange={() => setMod({ exp: m })} data-testid={'f09-mod-exp-' + m} />{T('exp_' + m.toLowerCase())}</label>; })}
