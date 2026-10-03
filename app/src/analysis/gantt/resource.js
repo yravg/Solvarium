@@ -1,4 +1,5 @@
 // Resource Gantt roll-up, histogram modes, and diagram-strip series (SPG-26..29 / F52). Pure.
+import { evaColor } from '../../util/userPrefs.js';
 import { sCurve } from '../timecost/playback.js';
 
 /** Department rows: resources grouped by type (P6 rsrc_type) with quantity, duration and cost roll-ups. */
@@ -71,8 +72,8 @@ export function evaPanel(project, cpm, { bacOf, pctOf }) {
   for (let t = 0; t <= n; t++) { let v = 0; for (const a of acts) { const s = cpm.S[a.id], f = cpm.F[a.id]; v += bacOf(a) * (t <= s ? 0 : t >= f || f <= s ? 1 : (t - s) / (f - s)); } pv.push({ t, v }); }
   let ev = 0; for (const a of acts) ev += bacOf(a) * ((pctOf(a) || 0) / 100);
   const pvDd = (pv[Math.min(dd, n)] || { v: 0 }).v;
-  const series = [{ name: 'PV', color: '#B3A88C', pts: pv }];
-  if (dd > 0) series.push({ name: 'EV', color: '#2F6B4F', pts: [{ t: dd, v: ev }], point: true });
+  const series = [{ name: 'PV', color: evaColor('pv', '#B3A88C'), pts: pv }];
+  if (dd > 0) series.push({ name: 'EV', color: evaColor('ev', '#2F6B4F'), pts: [{ t: dd, v: ev }], point: true });
   return { series, spi: pvDd > 0 && dd > 0 ? +(ev / pvDd).toFixed(2) : null };
 }
 /** Workload of a chosen resource or group: daily units or hours over time. */
@@ -86,7 +87,7 @@ export function workloadPanel(project, usage, win, resId, mode, centre) {
 /** Trend across revisions (F17): finish day of each stored revision, oldest first. revs: [{label, finishDay}] */
 export function trendPanel(revs) {
   const pts = (revs || []).filter(r => r.finishDay != null).map((r, i) => ({ t: i, v: r.finishDay, label: r.label }));
-  return pts.length > 1 ? { series: [{ name: 'Finish (project day)', color: '#B4451F', pts }], unit: 'd', indexed: true } : { note: 'needs at least two stored revisions' };
+  return pts.length > 1 ? { series: [{ name: 'Finish (project day)', color: evaColor('dur', '#B4451F'), pts }], unit: 'd', indexed: true } : { note: 'needs at least two stored revisions' };
 }
 /** Path for a series scaled into a panel of height h (top pad 6, bottom pad 6) and x = t*ppd. */
 export function seriesPath(pts, ppd, h, vmax, vmin = 0) {

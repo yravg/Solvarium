@@ -11,6 +11,15 @@ export const tp = (api, id, hot) => {
   return { title: hot ? s + ' (' + hot + ')' : s, 'data-tip': id, 'data-ctx': 'c12.' + id.split('.')[0] };
 };
 
+/** The c04 tab row with a hover tip and a context-menu group on each tab: tabs [{ v, label, tip (the attributes tp() returns) }]. */
+export function Tabs({ tabs, value, onChange }) {
+  return (
+    <div className="c4-tabs" role="tablist">
+      {tabs.map(x => <button key={x.v} type="button" role="tab" className="c4-tab" aria-selected={x.v === value} onClick={() => onChange(x.v)} data-testid={'tab-' + x.v} {...(x.tip || {})}>{x.label}</button>)}
+    </div>
+  );
+}
+
 /** A stored value in api.prefs(fid): [value, set]; the setter takes a value or a function of the current one (functional form). */
 export function usePref(api, fid, key, def) {
   const P = React.useMemo(() => api.prefs(fid), [api, fid]);

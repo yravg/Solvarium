@@ -5,6 +5,7 @@ import { activeScheme } from '../analysis/quality/schemeStore.js';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';
+import { userPref } from '../util/userPrefs.js';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
 
 export const scenarioActions = {
@@ -25,7 +26,7 @@ export const scenarioActions = {
   // that the Spider file no longer describes; the version it was forked from keeps the source.
   scenarioKey() { const t = this.agentProjectTag(); return 'airl.scenarios.v1:' + t.project + '|' + t.version + '|' + this.project.name; },
   saveScenarios() {
-    lsWrite(this.scenarioKey(), (this.scenarios || []).slice(-10).map(s => ({
+    lsWrite(this.scenarioKey(), (this.scenarios || []).slice(-Math.max(1, Math.min(50, userPref('backups', 10) | 0))).map(s => ({
       ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined, spiderSource: undefined, ext: stripCarry(s.project.ext) },
     })));
   },
