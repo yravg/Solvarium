@@ -19,6 +19,7 @@ import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { daygridAnalysis, daygridDrag } from '../workspace/logic/reserveView.js';
+import { reasonText } from '../workspace/logic/whyTrace.js';
 import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
 import { paletteOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, fitNameWidth } from '../workspace/logic/ganttPanes.js';
 import { SPIDER_COLS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
@@ -93,6 +94,8 @@ export const ganttViewActions = {
       const view = view0;
       // the Spider columns the chooser selected (a levelled Spider plan adds RC float and the delay reason)
       const spKeys = sdv && view === 'act' ? [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.spiderCols.includes(k)), ...(sdv.run ? LEVEL_ONLY_COLS : [])] : dgOk && view === 'act' ? CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.reserveCols.includes(k)) : [];
+      const whyOn = view === 'act' && gs.whyCol, whyMap = whyOn ? (this.whyReasons() || {}).byId : null; // F53: the reason-of-delay column follows the plan on screen
+      if (whyOn && !spKeys.includes('why')) spKeys.push('why');
       const spCols = spKeys.map(k => ({ k, key: 'sp_' + k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), w: cwv('sp_' + k, SPIDER_COLS[k].w), num: SPIDER_COLS[k].num }));
       const spW = spCols.reduce((t, c) => t + c.w, 0);
       const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
@@ -143,8 +146,12 @@ export const ganttViewActions = {
         const sigMark = sigDef && sigVal != null ? markerOf(sigDef, sigVal) : null;
         const spOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: lr ? this.spiderDelayText(lr) : '' };
         const sigCell = () => (sigMark ? { text: sigMark.glyph + ' ' + sigMark.code, num: sigVal, color: sigMark.color, title: sigDef.code + ' · ' + sigVal } : { text: '—', num: null, color: '#8A8264' });
-        const spCells = sr ? spCols.map(c => (c.k === 'sig' ? sigCell() : spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' })))
-          : dsr ? spCols.map(c => (c.k === 'sig' ? sigCell() : spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }))) : [];
+        const whyCell = () => {
+          const r = whyMap && whyMap.get(a.id), text = reasonText(r, (d) => this.fmtDate(d));
+          return { text: text || '—', num: null, color: r && r.kind === 'resource' ? '#B4451F' : r && r.kind === 'constraint' ? '#7A5314' : r && r.kind ? '#3E4B41' : '#8A8264', title: text || '' };
+        };
+        const cellOf = (c) => (c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
+        const spCells = spCols.map(cellOf);
         const placed = Sv !== undefined;
         const isCrit = geom.crit.has(a.id);
         const isMs = a.dur === 0;
@@ -586,6 +593,8 @@ export const ganttViewActions = {
         gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? '#14332C' : '#D8CDB8'), background: useWbs ? '#14332C' : 'transparent', color: useWbs ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
         gtColDown: (k, w, e) => this.gtColDown(k, w, e),
         gtHeadCols: headCols,
+        gtWhy: st.why && view === 'act' ? { model: this.whyModel(st.why.id, st.why.field), fmt: (d) => this.fmtDate(d), currency: p.currency || '', onField: (f) => this.whyField(f), onJump: (id) => this.whyOpen(id, st.why.field), onClose: () => this.whyClose(), onReports: () => this.whyGoReports(st.why.id), onForensics: () => this.whyGoForensics(), onWindow: typeof this.wsOpen === 'function' ? () => this.wsOpen('F53', { id: st.why.id, field: st.why.field }) : null } : null,
+        gtWhyClick: gs.whyClick !== false && view === 'act', gtWhyOpen: (id, field) => this.whyOpen(id, field),
         gtSpActive: !!sdv || dgOk, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
         gtSpUnitChips: ['h', 'd'].map(k => ({ key: k, label: tr('spider.unit_' + k), title: tr('spider.unit_' + k + '_title'), onClick: () => this.gtSet('floatUnit', k), style: chipG(spU === k) })),
         gtSpChooser: dgOk ? {

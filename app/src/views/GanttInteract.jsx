@@ -63,6 +63,13 @@ export default function GanttInteract({ v, host, onColumns }) {
     };
     const reasonText = (cv, id, can) => T('no_' + can.reason, { id });
 
+    // F53: a click (no drag) on the left or right end of a bar explains its start or finish
+    const whyEnd = (id, br, x, still) => {
+      const cv = vRef.current; if (!still || !cv || !cv.gtWhyClick || !cv.gtWhyOpen) return;
+      const tol = Math.min(6, br.width / 3);
+      if (x - br.left <= tol) cv.gtWhyOpen(id, 'start'); else if (br.right - x <= tol) cv.gtWhyOpen(id, 'finish');
+    };
+
     // ---------------------------------------------------------------- pointer down: start a move, a resize or a link
     const onDown = (e) => {
       if (e.button !== 0) return;
@@ -85,7 +92,17 @@ export default function GanttInteract({ v, host, onColumns }) {
       let kind = handle ? 'link' : 'move';
       if (!handle && e.altKey && e.clientX >= br.right - 10) kind = 'dur';
       const can = ed.canEdit(id, { duration: kind === 'dur' });
-      if (!can.ok) { if (kind !== 'move' || can.reason === 'viewer') say(reasonText(vRef.current, id, can)); if (kind === 'move') ed.select(id); return; }
+      if (!can.ok) {
+        if (kind !== 'move' || can.reason === 'viewer') say(reasonText(vRef.current, id, can));
+        if (kind === 'move') {
+          ed.select(id);
+          // F53: a bar that cannot be dragged (levelled plan, viewer) still explains its start or finish when its end is clicked
+          const x0 = e.clientX, y0 = e.clientY, brr = br;
+          const up = (ev) => { window.removeEventListener('pointerup', up); whyEnd(id, brr, ev.clientX, Math.abs(ev.clientX - x0) <= 4 && Math.abs(ev.clientY - y0) <= 4); };
+          window.addEventListener('pointerup', up);
+        }
+        return;
+      }
       const target = bar || handle.parentElement;
       drag.current = { kind, id, x0: e.clientX, y0: e.clientY, started: false, el: target, br, w0css: target.style.width, z0: target.style.zIndex, hostRect: rectOf() };
       window.addEventListener('pointermove', onMove);
@@ -150,7 +167,11 @@ export default function GanttInteract({ v, host, onColumns }) {
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onEsc, true);
       cancelAnimationFrame(raf.current);
       const d = drag.current, cv = vRef.current, ed = cv && cv.gtEdit;
-      if (!d || !d.started || !ed) { resetDrag(); return; }
+      if (!d || !d.started || !ed) {
+        // F53: a click (no drag) on the left or right end of a bar explains its start or finish
+        if (d && !d.started && d.kind === 'move') whyEnd(d.id, d.br, e.clientX, true);
+        resetDrag(); return;
+      }
       swallowClick();
       const mods = { shift: e.shiftKey, ctrl: e.ctrlKey, meta: e.metaKey, alt: e.altKey }, dxPx = e.clientX - d.x0;
       let res = null;
@@ -233,6 +254,14 @@ export default function GanttInteract({ v, host, onColumns }) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); ed.copyRow(id); }
     };
 
+    // F53: a click on a Start or Finish cell opens the "Why?" trace of that date (gantt.whyClick)
+    const onCell = (e) => {
+      const cv = vRef.current; if (!cv || !cv.gtWhyClick || !cv.gtWhyOpen || e.button !== 0) return;
+      const cell = e.target.closest && e.target.closest('[data-testid="gt-cell-sd"],[data-testid="gt-cell-fd"]'); if (!cell) return;
+      const row = cell.closest('[data-testid^="gt-row-"][data-aid]'); if (!row) return;
+      cv.gtWhyOpen(row.dataset.aid, cell.dataset.testid === 'gt-cell-fd' ? 'finish' : 'start');
+    };
+    el.addEventListener('click', onCell);
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('dblclick', onDbl);
     el.addEventListener('contextmenu', onCtx);
@@ -242,7 +271,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     el.addEventListener('focusout', onBlur);
     el.addEventListener('keydown', onKey);
     return () => {
-      el.removeEventListener('pointerdown', onDown); el.removeEventListener('dblclick', onDbl); el.removeEventListener('contextmenu', onCtx);
+      el.removeEventListener('click', onCell); el.removeEventListener('pointerdown', onDown); el.removeEventListener('dblclick', onDbl); el.removeEventListener('contextmenu', onCtx);
       el.removeEventListener('mouseover', onOver); el.removeEventListener('mouseout', onOut); el.removeEventListener('focusin', onFocus);
       el.removeEventListener('focusout', onBlur); el.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onEsc, true);
@@ -288,7 +317,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       case 'columns': if (onColumns) onColumns(); break;
       case 'toggleGroup': ed.toggleGroup(m.gkey); break;
       case 'openDiagrams': ed.openFeature('F55', { id }); break;
-      case 'openTrace': ed.openFeature('F53', { id: id || ed.selectedId }); break;
+      case 'openTrace': case 'why': { const wid = id || ed.selectedId; if (wid) ed.openWhy(wid, 'start'); break; }
       case 'openFloat': ed.openFeature('F06', {}); break;
       case 'openLoB': ed.openFeature('F72', {}); break;
       case 'colorCrit': ed.setView('colorPreset', 'criticality'); break;
