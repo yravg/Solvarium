@@ -45,9 +45,11 @@ try {
   ok(await pg.locator('[data-testid^="pw-cat-"]').count() === 10, 'ten category groups');
   const nEntries = await pg.locator('[data-testid^="pw-entry-"]').count();
   ok(nEntries >= 87, 'every catalog entry is listed (' + nEntries + ')');
-  ok(await pg.getAttribute('[data-testid="pw-entry-F28"]', 'aria-disabled') === 'true' && await pg.getAttribute('[data-testid="pw-entry-F28"]', 'data-state') === 'planned', 'an unbuilt screen is planned and greyed');
-  await pg.click('[data-testid="pw-entry-F28"]', { force: true });
-  ok(!(await win('F28').count()), 'a planned entry does not open');
+  ok(await pg.locator('[data-testid^="pw-entry-"][data-state="planned"]').count() === 0 && await pg.getAttribute('[data-testid="pw-entry-F28"]', 'aria-disabled') !== 'true', 'no screen is planned any more: every entry is built and enabled');
+  await pg.click('[data-testid="pw-entry-F28"]');
+  await win('F28').waitFor({ timeout: 5000 });
+  ok(await win('F28').count() === 1, 'a built entry opens as a window');
+  await pg.click('[data-testid="ws-close-F28"]');
   ok(/Calculation|day grid|Spider|P6/i.test(await pg.innerText('[data-testid="pw-stamp"]')), 'health strip carries the calculation stamp');
   await shot(pg, '01-project-window');
   await pg.click('[data-testid="pw-star-F02"]');
@@ -249,7 +251,7 @@ try {
   await shot(pg, '09-saved-version');
 
   // ---- canvas alignment: menu bar, toolbar, layout chip, window keys (F02 SP-04-02 / SP-04-04, U01 Alt+0, U02 layouts) ----
-  await pg.click('.gt-tabs button:text-is("Gantt")');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(150); // the tab row is grouped now
   ok(await pg.locator('[data-testid="ws-shellbar"] .mb [role="menuitem"]').count() === 11, 'menu bar: the 11 groups');
   ok(await pg.locator('[data-testid="bar-tb-calc-cpm"]').count() === 1 && await pg.locator('[data-testid="bar-tb-calc-costs"]').count() === 1 && await pg.locator('[data-testid="bar-tb-undo"]').count() === 1 && await pg.locator('[data-testid="bar-tb-save"]').count() === 1 && await pg.locator('[data-testid="bar-tb-dock"]').count() === 1, 'toolbar: F9 / Ctrl+F9 / Ctrl+F8 / F8, Undo, Save, Dock');
   ok(await pg.isDisabled('[data-testid="bar-tb-dock"]') && /window/i.test(await pg.getAttribute('[data-testid="bar-tb-dock"]', 'title')), 'Dock is disabled with a reason while no window is open');
@@ -265,8 +267,10 @@ try {
   ok(await pg.locator('[data-testid="bar-item-w:F10"]').count() === 1, 'Window lists the open windows');
   await pg.keyboard.press('Escape'); await pg.click('[data-testid="bar-window"]'); // close the open menu
   await pg.keyboard.press('F11'); await pg.waitForTimeout(150);
-  ok(await pg.locator('.gt-tabs button[aria-selected="true"]').first().innerText() === 'Projects', 'F11 goes back to the Projects home');
-  await pg.click('.gt-tabs button:text-is("Gantt")');
+  ok(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus')), 'F11 enters focus mode (the Spider key it replaced is now Ctrl+Alt+F)');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+  ok(!(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus'))), 'Esc leaves focus mode');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(150); // the tab row is grouped now
   await pg.keyboard.press('F5'); await pg.waitForTimeout(150);
   ok(await pg.evaluate(() => document.documentElement.dataset.uimax) === '1', 'F5 maximises: rails and KPI strip fold');
   await pg.keyboard.press('F5'); await pg.waitForTimeout(150);
@@ -295,7 +299,7 @@ try {
   ok(await win('F10').count() === 1, 'Restore brings back the layout from before the preset (the docked report)');
 
   // ---- SP-04-03: the Gantt and a table window docked below it show one edit together ----
-  await pg.click('.gt-tabs button:text-is("Gantt")');
+  await pg.evaluate(() => window.__wsApp.setState({ tab: 'gantt' })); await pg.waitForTimeout(150); // the tab row is grouped now
   await pg.evaluate(() => window.__wsApp.wsOpen('F09'));
   await win('F09').waitFor();
   await pg.evaluate(() => { const a = window.__wsApp, g = a.wsGroupOfKey('F09'); a.wsDock(g.gid, 'bottom'); });
