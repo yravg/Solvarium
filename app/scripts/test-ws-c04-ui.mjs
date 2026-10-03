@@ -387,6 +387,10 @@ console.log('F23 project properties');
   const pf = await pg.evaluate(async () => { const m = await import('/src/workspace/logic/calcReport.js'); return m.checkAborts(window.__wsApp.project).aborts.map(a => a.rule); });
   ok(pf.includes('portfolioNoPortfolio'), 'a member flag without a portfolio is an abort of the calculation report');
   await open(pg, 'F23', { mode: 'new' });
+  ok(/1 of 2/i.test(await text(pg, '[data-testid="f23-new"]')) && await pg.locator('[data-testid="f23-new-from"]').count() === 1, 'New project step 1 of 2: name, code, version, start from');
+  await pg.click('[data-testid="f23-new-next"]');
+  ok(/2 of 2/i.test(await text(pg, '[data-testid="f23-new"]')) && await pg.locator('[data-testid="f23-new-cal"]').count() === 1 && await pg.locator('[data-testid="f23-new-crit"]').count() === 1 && await pg.locator('[data-testid="f23-new-dur"]').count() === 1, 'step 2 of 2: data date, target, calendar, date-time format, critical if float, default duration');
+  await pg.click('[data-testid="f23-new-back"]'); await pg.click('[data-testid="f23-new-next"]');
   await pg.click('[data-testid="f23-create"]');
   await pg.waitForFunction(() => window.__wsApp._custom && window.__wsApp._custom.proj && window.__wsApp._custom.proj.code === 'SW001', null, { timeout: 10000 }).catch(() => {});
   const np = await app(pg, () => { const a = window.__wsApp; return { code: a._custom && a._custom.proj && a._custom.proj.code, n: a.project.activities.length, wbs: a.project.activities[0].wbs, dl: a.project.deadlineWd, start: a.state.startDate }; });
@@ -404,6 +408,13 @@ console.log('F23 project properties');
   await pg.waitForTimeout(600);
   const rl = await app(pg, () => ({ ext: window.__wsApp.project.ext && window.__wsApp.project.ext.F23, dl: window.__wsApp.project.deadlineWd }));
   ok(rl.ext && rl.ext.critical.hours === 8 && rl.dl === 24 && await pg.inputValue('[data-testid="f23-crit-hours"]') === '8', 'after Save version and a reload: threshold 8 h and the target are on the new version');
+  // a changed data date on a saved version: Apply creates the next version and keeps the first
+  const v0 = await app(pg, () => ({ n: (window.__wsApp.state.projRows.find(r => r.code === 'SW001') || { cutoffs: [] }).cutoffs.length, id: window.__wsApp._custom.proj.cutoffId }));
+  await pg.fill('[data-testid="f23-data-date"]', '2010-06-14');
+  ok(await pg.locator('[data-testid="f23-newver"]').count() === 1, 'a changed data date offers the next version');
+  await pg.click('[data-testid="f23-save"]'); await pg.waitForTimeout(1500);
+  const v1 = await app(pg, () => { const row = window.__wsApp.state.projRows.find(r => r.code === 'SW001'); return { n: row.cutoffs.length, id: window.__wsApp._custom.proj.cutoffId, dates: row.cutoffs.map(c => c.cutoff_date).sort() }; });
+  ok(v1.n === v0.n + 1 && v1.id !== v0.id && v1.dates.includes('2010-06-14') && v1.dates.includes('2010-06-07') && v1.dates.includes('2010-05-31'), 'Apply: ' + v1.n + ' versions now (was ' + v0.n + '), the earlier ones keep their dates, the new one has 14/06/2010');
   await pg.context().close();
 }
 
