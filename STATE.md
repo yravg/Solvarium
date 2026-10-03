@@ -3,11 +3,11 @@
 The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-03 (all 87 screens built; PRs 7 8 9 10 merged; PR 6 = w2 + w3 + merge of main, last to merge)
+Updated: 2026-10-03 (all 87 screens built; PRs 4 6 7 8 9 10 merged, no open PR; the owner continues locally)
 
 ## Where things are
-- Repo `yraveragework/yraverageSchedMate`. On `main`: PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing).
-- PR 6 (branch `claude/determined-lamport-360cmn`): w2 panels and header (U01 U03 U04 U05 U10), c10 tests / docs / help / reports, c11 automation / platform / portfolio (F30 on the async db, migration 013, billing routes in `ROUTES`), c12 settings, w3 (F28 U06 U07 U08 U09 U12 + universal tooltips and right-click help).
+- Repo `yraveragework/yraverageSchedMate`. On `main` (all merged): PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing), PR 6 (d5d53c1).
+- PR 6 holds: w2 panels and header (U01 U03 U04 U05 U10), c10 tests / docs / help / reports, c11 automation / platform / portfolio (F30 on the async db, migration 013, billing routes in `ROUTES`), c12 settings, w3 (F28 U06 U07 U08 U09 U12 + universal tooltips and right-click help).
 - Programme: 87 screens (F01-F75 + U01-U12) of the canvas "SchedMate Spider Feature Screens". Contract: `docs/WORKSPACE.md` (incl. "Tooltips and right-click help": `api.tip`, `api.contextMenu`, `data-tip`, `data-help`).
 - Single file = lite edition (lazy windows degrade offline), budget 1.95 MB (`docs/RELEASE.md`).
 
@@ -29,6 +29,5 @@ Updated: 2026-10-03 (all 87 screens built; PRs 7 8 9 10 merged; PR 6 = w2 + w3 +
 - Netlify preview: `deploy/netlify/stage.sh` into a fresh dir, deploy, check 401. No password in the repo.
 
 ## Next
-1. CI green on the PR 6 head, then merge PR 6 (owner authorized).
-2. Redeploy the Netlify preview once the owner approves; regenerate `airl-engine-singlefile.html` at release.
-3. Cross-cutting tooltip / right-click audit and four-panel layout review in the local session.
+1. Redeploy the Netlify preview once the owner approves; regenerate `airl-engine-singlefile.html` at release.
+2. Cross-cutting tooltip / right-click audit and four-panel layout review in the local session.
