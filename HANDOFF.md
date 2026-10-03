@@ -961,3 +961,19 @@ Built from the boards (the earlier w3 session's unpushed work was not used). Con
 - Decisions: the palette key is Ctrl+K (Ctrl+Shift+P stays the Project Window; the user can remap either). Unlink is Ctrl+Alt+L, Why Ctrl+Shift+Y (the boards' Ctrl+Shift+L and Ctrl+Y belong to F20 and Redo). Snap in the status bar is shown locked on (bars always snap to a working day); Calendar days changes the selection sum only.
 - Open / far-fetched: Cut (would orphan links), new phase keys, favourite script, Alt+O / V / Shift+O / D / H / I Spider keys, column-border double click: listed in the sheet with reasons. Rows in the Resources table and the Gantt resource view have no row menu yet. Real two-finger / Esc-during-drag cancel is the browser's own (not machine-tested). Single-file budget: the kit adds about 30 KB (headroom noted in the final report); everything else is lazy.
 - Verified: `test:ws-w3` (node), `scripts/test-ws-w3-ui.mjs` (Playwright, Riverside demo), w1 / w2 / workspace / locale-parity / engine / agent / c03 / c10 / c12 / gantt / timeline / shell / projects / spider-app suites, build, single-file size.
+
+
+## 2026-10-03 canvas alignment integrated (branch `claude/canvas-alignment`)
+
+Merged into one branch: `ws-align/{c0102,c0304,c0506,c0708,c0910,c1112,w3a,w12}`, the PR 6 head (wave 2) and `main` (PRs 7-10). Register and per-cluster reports: `docs/plans/canvas-alignment/`.
+
+Integration notes:
+- Conflicts resolved keep-both in `ganttView.js` (data-date line for every project with the layer on, `rowsInView`, `gtPhaseText`, `gtStick`), `GanttTab.jsx`, `GanttInteract.jsx` (kit context entries after the Gantt ones), `Header.jsx`, `ShellChrome.jsx`, `WindowHost.jsx`, `F10Window.jsx` (levelling is both a `calcState` run and a `jobs` job), `w2.js` strings, `test-ws-w2.mjs`.
+- F30 `server/scripts.mjs` was written for the sync SQLite API: ported to the async `db.get/all/run`; migration renumbered `013-api-tokens.sql` (+ `.pg.sql` twin, identity column) because 012 was taken by billing; `hostedApi.js` ROUTES now lists the billing routes.
+- F66's F8 became a window-local key (`hotkeys`), the global F8 stays F10 Costs.
+- Single-file budget 1.95 -> 2.05 MB (`BUDGET_BYTES` in `test-singlefile-size.mjs` and `about.js`, `docs/RELEASE.md`, `CHANGELOG.md`): the eight branches together used the headroom; build is 2,003,934 bytes.
+- Test fixes: `test-help.mjs` stubs `import.meta.glob` in its esbuild bundle; `test-ws-c10.mjs` fake usage db is async and its size meter numbers follow the new budget.
+
+Verified: every Node suite in `test.yml`, build, size budget, the UI scripts listed in the PR. Not run here: `test:server-pg` (needs PostgreSQL; CI job), `test:deploy`, Docker, client-fixture gates.
+
+Open: w3b (U08 U09 U12), the NOT-ADDED list, billing wiring, owner-only items (see STATE.md).
