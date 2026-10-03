@@ -23,7 +23,7 @@ function SettingsMenu() {
   return (
     <div style={{ position: 'relative' }}>
       <button type="button" className="avatar" data-testid="settings-toggle" title={tr('shell.settings')} aria-label={tr('shell.settings')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)} style={{ border: 0, cursor: 'pointer' }}>SM</button>
-      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260 }}><div className="menu-hd">{tr('shell.settings')}</div><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings /></div> : null}
+      {open ? <div className="export-menu" data-testid="settings-panel" style={{ width: 260 }}><div className="menu-hd">{tr('shell.settings')}</div><LangSettings /><SheetAskSetting /><LearnedExport /><AccountSettings /><button type="button" className="export-item" data-testid="settings-help" onClick={() => { setOpen(false); openHelp('help'); }}>{tr('ws.hdr.help_in_menu')}</button></div> : null}
     </div>
   );
 }

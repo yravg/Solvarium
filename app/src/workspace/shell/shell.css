@@ -133,6 +133,7 @@ button.aid { cursor: pointer; text-decoration: underline dotted; }
 .ws-bp-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 .bd { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; font: 700 9.5px/16px var(--font-mono); text-align: center; color: #fff; background: var(--warn-ink); }
 .bd.bad { background: var(--accent); }
+.bd.nt { background: var(--ink-muted); }
 .ws-bp-tools { display: flex; align-items: center; gap: 2px; }
 .ib.txt { width: auto; padding: 0 6px; font: 600 10px var(--font-mono); }
 .ws-bp-menu { right: 0; left: auto; bottom: 30px; position: absolute; width: 270px; }
@@ -229,3 +230,21 @@ button.aid { cursor: pointer; text-decoration: underline dotted; }
 [data-density="compact"] .kpis { padding-top: 6px; gap: 8px; } [data-density="compact"] .kpi { padding: 5px 12px; } [data-density="compact"] .kpi .v { font-size: 18px; }
 [data-density="compact"] .an .tr { height: 18px; } [data-density="compact"] .an .tr.h { height: 19px; }
 [data-density="compact"] .ws-nav-row { height: 22px; } [data-density="compact"] .ws-ins-f { padding: 1px 0; } [data-density="compact"] .ws-bp-table td { padding: 2px 8px; } [data-density="compact"] .prow { padding: 2px 4px; } [data-density="compact"] .lrow { padding: 2px; }
+
+/* F5 maximise: the icon rail folds with the panels (F5 again restores) */
+html[data-uimax="1"] .ws-rail2 { display: none; }
+
+/* U05: the Gantt cursor day in the Resources tab, the Problems filter / current row, resources over the limit in the report */
+.ws-bp-res .cursor-read { margin: 4px 0 6px; font: 500 11px var(--font-mono); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ws-bp-res .cursor-read b { color: var(--text); }
+.ws-bp-res .cursor-read .bad { color: var(--accent); }
+.ws-bp-problems .tools { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.ws-bp-problems .tools input { flex: 1; min-width: 0; max-width: 260px; font: 500 11.5px var(--font-sans); padding: 3px 7px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--card); color: var(--text); }
+.prow.cur { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+.ws-bp-report .over-list { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; }
+.ws-bp-report .over-list .r { display: flex; gap: 10px; align-items: center; }
+
+/* U10: the go-to key column of the grouped menus */
+.hdr-menu .grp-item { position: relative; }
+.hdr-menu .grp-item kbd.go { position: absolute; right: 10px; top: 8px; font: 500 9.5px var(--font-mono); color: var(--ink-muted); border: 1px solid var(--ink-line-2); border-radius: 4px; padding: 0 4px; }
+.hdr-menu .menu-hd .muted { text-transform: none; letter-spacing: 0; font-weight: 400; opacity: .8; }

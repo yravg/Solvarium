@@ -12,11 +12,12 @@ export function Chips({ text, project, onPick }) {
 }
 
 // Histogram of one resource: bars per day, the limit line, the days the selected activity is working outlined.
-export function Histogram({ series, cap, color, mark, width = 280, height = 96, testid }) {
+export function Histogram({ series, cap, color, mark, cursor = null, width = 280, height = 96, testid }) {
   const g = useMemo(() => H.histogramGeometry(series, cap, width, height), [series, cap, width, height]);
   return (
     <svg className="ws-hist" viewBox={'0 0 ' + width + ' ' + height} width="100%" height={height} role="img" data-testid={testid} aria-label={tr('ws.insp.hist_aria', { cap })}>
       {g.bars.map(b => <rect key={b.t} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.over ? '#D9482B' : color || '#2F5347'} opacity={mark && !mark.has(b.t) ? 0.35 : 1}><title>{'day ' + b.t + ': ' + b.u}</title></rect>)}
+      {cursor != null && g.bars[cursor] ? <rect x={g.bars[cursor].x - 0.5} y={0} width={Math.max(2, g.bars[cursor].w + 1)} height={height} fill="#D9482B" opacity=".22" data-testid="hist-cursor" /> : null}
       <line x1="0" x2={width} y1={g.capY} y2={g.capY} stroke="#16261F" strokeDasharray="4 3" strokeWidth="1.2" />
       <text x={width - 2} y={Math.max(9, g.capY - 3)} textAnchor="end" fontSize="9" fill="#16261F">{tr('ws.insp.limit', { cap })}</text>
     </svg>

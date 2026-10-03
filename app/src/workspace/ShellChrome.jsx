@@ -6,6 +6,7 @@ import { tr } from '../i18n/index.js';
 import { APP_VERSION, APP_COMMIT } from '../version.js';
 import { buildViewMenu } from './logic/viewMenu.js';
 import { getPins } from './logic/pins.js';
+import { ROLE_PRESETS, presetForRole } from './logic/layouts.js';
 import { Icon } from './icons.jsx';
 import { ActivityBell } from './shell/ActivityCentre.jsx';
 
@@ -38,6 +39,62 @@ function ViewMenu({ app, v, anchor }) {
       ))}
     </div>,
     document.body,
+  );
+}
+
+// Header Layout menu (U02): "Layout: <name>" chip -> saved layouts, role presets, Save current (Ctrl+Alt+S), Save as new, Reset, Restore the last auto-save.
+function LayoutMenu({ app, anchor }) {
+  const [pos, setPos] = useState(null), [name, setName] = useState('');
+  useLayoutEffect(() => { const r = anchor.current && anchor.current.getBoundingClientRect(); if (r) setPos({ left: Math.min(r.left, window.innerWidth - 330), top: r.bottom + 6 }); }, []);
+  if (!pos) return null;
+  const close = () => app.setState({ menu: null });
+  const layouts = app.wsLayouts(), cur = app.wsLayoutName(), auto = app.wsAutoInfo(), prev = app.wsLastAuto(), role = app.wsRole(), mine = presetForRole(role);
+  const when = (at) => (at ? new Date(at).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+  const act = (fn) => () => { close(); fn(); };
+  const saveNew = () => { const n = name.trim(); if (!n) return; if (app.wsSaveLayout(n)) { app.wsToast(tr('ws.lay.saved', { name: n })); setName(''); close(); } };
+  return createPortal(
+    <div className="export-menu ws-layoutmenu" role="menu" data-testid="ws-layout-menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, width: 320 }}>
+      <div className="menu-hd">{tr('ws.lay.hd_saved', { role: tr('ws.lay.p_' + mine) })}</div>
+      <div className="export-item cur" aria-disabled="true"><span className="lb">{cur || tr('ws.lay.auto')}</span><span className="ht">{auto ? tr('ws.lay.auto').toLowerCase() + ' ' + when(auto.at) : ''}</span></div>
+      {layouts.map(l => (
+        <button type="button" role="menuitem" key={l.name} className="export-item" data-testid={'ws-layout-' + l.name} onClick={act(() => app.wsRestoreLayout(l.name))}>
+          <span className="ck">{l.name === cur ? <Icon n="check" s={12} /> : null}</span><span className="lb">{l.name}</span><span className="ht">{when(Date.parse(l.at))}</span>
+        </button>
+      ))}
+      {!layouts.length ? <div className="note">{tr('ws.lay.none_saved')}</div> : null}
+      <div className="msep" />
+      <button type="button" role="menuitem" className="export-item" data-testid="ws-layout-save" onClick={act(() => { if (cur) app.wsSaveCurrentLayout(); else app.wsSaveLayoutPrompt(); })}><span className="lb">{tr('ws.lay.save_current')}</span><span className="ht">Ctrl+Alt+S</span></button>
+      <div className="row" style={{ display: 'flex', gap: 6, padding: '2px 10px 6px' }}>
+        <input type="text" value={name} placeholder={tr('ws.lay.name_ph')} data-testid="ws-layout-name" onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveNew(); e.stopPropagation(); }} style={{ flex: 1, minWidth: 0 }} />
+        <button type="button" className="btn sm" disabled={!name.trim()} data-testid="ws-layout-savenew" onClick={saveNew}>{tr('ws.lay.save_new')}</button>
+      </div>
+      <button type="button" role="menuitem" className="export-item" data-testid="ws-layout-reset" onClick={act(() => app.wsResetLayout())}><span className="lb">{tr('ws.lay.reset')}</span></button>
+      <div className="msep" />
+      <div className="export-item cur" aria-disabled="true" data-testid="ws-layout-last"><span className="lb">{tr('ws.lay.last')}</span><span className="ht">{prev ? when(prev.at) + ' · ' + tr('ws.lay.panels', { n: prev.count }) : ''}</span></div>
+      {prev ? <button type="button" role="menuitem" className="export-item" data-testid="ws-layout-restore" onClick={act(() => app.wsRestorePrevious())}><span className="lb">{tr('ws.lay.restore')}</span></button> : <div className="note">{tr('ws.lay.none_prev')}</div>}
+      <div className="menu-hd">{tr('ws.lay.hd_presets')}</div>
+      {ROLE_PRESETS.map(p => (
+        <button type="button" role="menuitem" key={p.id} className="export-item" data-testid={'ws-preset-' + p.id} onClick={act(() => app.wsApplyPreset(p.id))}>
+          <span className="lb">{tr('ws.lay.p_' + p.id)}</span><span className="ht">{p.id === mine ? tr('ws.lay.current') : p.readOnly ? tr('ws.lay.readonly') : ''}</span>
+        </button>
+      ))}
+      <div className="note">{tr('ws.lay.note')}</div>
+    </div>,
+    document.body,
+  );
+}
+
+// The "Layout: <name>" chip (U02), shown in the menu bar row.
+export function LayoutChip({ app }) {
+  const lanchor = useRef(null), lopen = app.state.menu === 'ws-layout';
+  return (
+    <>
+      <button type="button" ref={lanchor} className={'ws-hbtn' + (lopen ? ' open' : '')} data-testid="ws-layout-chip" title={tr('ws.lay.chip_title')} aria-haspopup="menu" aria-expanded={lopen ? 'true' : 'false'}
+        onClick={() => app.setState(s => ({ menu: s.menu === 'ws-layout' ? null : 'ws-layout', exportOpen: false, twOpen: false }))}>
+        {tr('ws.lay.chip', { name: app.wsLayoutName() || tr('ws.lay.auto') })}<Icon n="down" s={10} />
+      </button>
+      {lopen ? <LayoutMenu app={app} anchor={lanchor} /> : null}
+    </>
   );
 }
 
