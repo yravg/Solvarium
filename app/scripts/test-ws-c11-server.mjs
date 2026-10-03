@@ -92,6 +92,24 @@ try {
   eq((await call('DELETE', `/api/orgs/${A}/tokens/${mint.body.id}`, null, ana)).body, { revoked: true }, 'revoke');
   eq((await run(A, { script: 'PROJCALCSCHED ();' }, tok)).status, 401, 'a revoked token stops at once');
 
+  console.log('the token panel client (F30)');
+  const TA = await import('../src/workspace/logic/tokenApi.js');
+  const asAna = TA.tokenClient(async (m, p, b) => { const r = await call(m, p, b, ana); return { status: r.status, body: r.body }; }, A);
+  const asEd = TA.tokenClient(async (m, p, b) => { const r = await call(m, p, b, ed); return { status: r.status, body: r.body }; }, A);
+  const m1 = await asAna.mint({ role: 'planner', label: 'panel' });
+  ok(m1.ok && /^smt_/.test(m1.token) && m1.role === 'planner' && m1.masked.startsWith('smt_') && !m1.masked.includes(m1.token.slice(6, 20)), 'the client mints a planner token and returns it masked beside the one-time secret');
+  const l1 = await asAna.list();
+  const mine1 = l1.rows.find(r => r.id === m1.id) || {};
+  eq([l1.ok, mine1.role, mine1.label, mine1.revoked], [true, 'planner', 'panel', false], 'the list gives scope, label and state (the secret is never in it)');
+  ok(l1.rows.every(r => /^smt_\u2022+$/.test(r.masked)), 'each row shows the token masked');
+  const bad = await asEd.mint({ role: 'admin' });
+  eq([bad.ok, bad.status], [false, 403], 'an editor cannot mint an admin token: the server says 403 and the client reports it');
+  const rv = await asAna.revoke(m1.id);
+  eq(rv.ok, true, 'revoke');
+  eq((await asAna.list()).rows.find(r => r.id === m1.id).revoked, true, 'the row is marked revoked');
+  eq((await asAna.revoke(99999)).status, 404, 'revoking an unknown token: 404');
+  eq((await TA.tokenClient(async () => { throw new Error('offline'); }, A).list()).ok, false, 'no server: a refusal the user can read, not a crash');
+
   console.log('OpenAPI');
   const live2 = app.routes.map(([m, re]) => m + ' ' + shapeOf(re.source)).sort();
   const listed = ROUTES.map(r => r.method + ' ' + shapeOf(r.path)).sort();

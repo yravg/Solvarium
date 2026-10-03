@@ -566,6 +566,81 @@ await t('F71 macro table: standard macros, own macros with their source, bad lin
   eq(parseMacroTable('X = 1').rows.find(r => r.name === 'DATADATE').value, '', 'a standard macro without a value shows empty');
 });
 
+await t('F35 registry JSON, coverage and `commands` in the command line, policy transcript (SP-AB-01, SP-15-06)', async () => {
+  const CV = await import('../src/workspace/logic/cmdCoverage.js'), { cliExecute, parseArgs } = await import('../src/workspace/logic/cmdCli.js'), { memFs: mfs } = await import('../src/workspace/logic/cmdSession.js');
+  const Ex = await import('../src/engine/engine.js');
+  const cov = CV.coverage(), sc = statusCounts(registry().filter(e => !e.ext));
+  eq([cov.total, cov.implemented + cov.stub + cov.unsupported], [364, 364], 'the Appendix B rows: 364, every one has a status');
+  eq([cov.implemented, cov.stub, cov.unsupported], [sc.implemented, sc.stub, sc.unsupported], 'the coverage counts are the registry counts');
+  eq(Object.values(cov.byFamily).reduce((s, f) => s + f.total, 0), 364, 'the families add up');
+  eq(Object.values(cov.byGroup).reduce((s, f) => s + f.total, 0), 364, 'the groups add up');
+  eq([cov.priority.total, cov.priority.implemented + cov.priority.stub + cov.priority.unsupported], [21, 21], 'the priority-21 commands are counted apart');
+  eq(cov.percent, Math.round(1000 * (cov.implemented + cov.stub) / 364) / 10, 'percent = (implemented + shortened) of the 364');
+  const lines = CV.coverageLines(cov);
+  ok(/364/.test(lines[0]) && lines.some(l => /^PROJ\b/.test(l)) && lines.some(l => /priority/i.test(l)), 'the report lines name the total, every family and the priority 21');
+  const rj = JSON.parse(CV.registryJson());
+  eq(rj.length, registry().length, 'registry JSON: one object per row, the overloaded command twice');
+  ok(rj.every(r => r.name && r.family && r.group && r.status && r.minRole && r.effect && Array.isArray(r.params)), 'each row carries name, family, group, status, role, effect, params');
+  eq(rj.find(r => r.name === 'PROJCALCSCHED').status, entryOf('PROJCALCSCHED').status, 'and the real status');
+  eq(parseArgs(['commands', '--coverage']).cmd, 'commands', 'parseArgs knows the commands command');
+  eq(parseArgs(['commands', '--coverage']).errors, [], 'with no script needed');
+  const fs0 = mfs({});
+  const c1 = cliExecute(['commands', '--coverage'], { E: Ex, fs: fs0 });
+  eq([c1.exit, c1.lines[0]], [0, lines[0]], 'schedmate commands --coverage prints the report, exit 0');
+  const c2 = cliExecute(['commands'], { E: Ex, fs: fs0 });
+  eq([c2.exit, c2.lines.length > 364], [0, true], 'schedmate commands lists the rows');
+  const c3 = cliExecute(['commands', '--json', 'registry.json'], { E: Ex, fs: fs0 });
+  eq([c3.exit, JSON.parse(new TextDecoder().decode(fs0.readFile('registry.json'))).length], [0, registry().length], 'commands --json writes the registry file');
+  eq(cliExecute(['commands', '--bogus'], { E: Ex, fs: fs0 }).exit, 2, 'an unknown option is still exit 2');
+  const pt = CV.policyTranscript(Ex);
+  eq(pt.map(x => x.exit), [2, 1, 1], 'policy transcript: unsupported stops with exit 2, --skip-unsupported gives exit 1, a tolerant key gives exit 1');
+  ok(/PROJTABUPLOADTOWEB UNSUPPORTED/.test(pt[0].lines.join('\n')) && /Export, line 2/.test(pt[0].lines.join('\n')), 'the stop names the command, its group and the line');
+  ok(/skipped/.test(pt[1].lines.join('\n')) && /--skip-unsupported/.test(pt[1].cmd), 'the skip run logs the command as skipped');
+  ok(/unknown key BOGUSKEY ignored/.test(pt[2].lines.join('\n')), 'the tolerant key warns and the run goes on');
+});
+
+await t('F71 macro sources, Copy CLI line, delete by typed code (SP-15-08, SP-15-09)', async () => {
+  const { macroSources, deleteConfirmed } = await import('../src/workspace/logic/cmdScript.js'), { cliLine } = await import('../src/workspace/logic/cmdCli.js');
+  const ms = macroSources({ window: 'CODE = CF\nQ = 2', option: 'CODE = DEMO\nDIR = C:\\w', std: { DataDate: '15/07/2024' } });
+  eq(ms.rows.filter(r => r.source !== 'standard').map(r => [r.name, r.value, r.source]), [['CODE', 'CF', 'window'], ['DIR', 'C:\\w', 'option'], ['Q', '2', 'window']], 'an own macro shows its value and where it comes from; the window overrides the option text (CODE = CF)');
+  eq(ms.map, { CODE: 'CF', DIR: 'C:\\w', Q: '2' }, 'the map a run uses');
+  eq(ms.rows.find(r => r.name === 'DATADATE').value, '15/07/2024', 'a standard macro shows the value it has now');
+  eq(macroSources({ window: 'bad line\nX = 1', option: 'worse' }).errors.map(e => [e.where, e.line]), [['option', 1], ['window', 1]], 'a line that is not NAME = value is an error, with where it is');
+  eq(macroSources({}).rows.length, 3, 'only the standard macros without any text');
+  eq(cliLine({ script: 'nightly.pscript', macros: 'site.pmac', dryRun: true }), 'schedmate-cli run nightly.pscript --macros site.pmac --dry-run', 'Copy CLI line: the command that gives the same run');
+  eq(cliLine({ script: 'my script.pscript' }), 'schedmate-cli run "my script.pscript"', 'a name with a space is quoted');
+  eq(cliLine({ script: 'a.pscript', role: 'viewer', quiet: true }), 'schedmate-cli run a.pscript --quiet --role viewer', 'role and quiet');
+  eq([deleteConfirmed('DEMO-RIV', 'DEMO-RIV'), deleteConfirmed(' demo-riv ', 'DEMO-RIV'), deleteConfirmed('DEMO', 'DEMO-RIV'), deleteConfirmed('', ''), deleteConfirmed('x', '')], [true, false, false, false, false], 'delete needs the project code typed exactly; no code, no delete');
+});
+
+await t('F30 console toggles rewrite the command line (SP-15-03)', async () => {
+  const { toggleFlag, hasFlag } = await import('../src/workspace/logic/cmdCli.js');
+  const L = 'product-cli run nightly.pscript --macros site.pmac';
+  eq(hasFlag(L, '--quiet'), false, 'no --quiet yet');
+  eq(toggleFlag(L, '--quiet', true), L + ' --quiet', 'on: appended');
+  eq(hasFlag(toggleFlag(L, '--quiet', true), '--quiet'), true, 'and found');
+  eq(toggleFlag(L + ' --quiet', '--quiet', false), L, 'off: removed, the rest untouched');
+  eq(toggleFlag(L, '--quiet', true), toggleFlag(toggleFlag(L, '--quiet', true), '--quiet', true), 'on twice = on once');
+  eq(toggleFlag(L, '--json', true, 'out/report.json'), L + ' --json out/report.json', 'a flag with a value');
+  eq(toggleFlag(L + ' --json out/report.json', '--json', false), L, 'removing it takes its value too');
+  eq(toggleFlag('schedmate-cli run "my script.pscript"', '--dry-run', true), 'schedmate-cli run "my script.pscript" --dry-run', 'a quoted argument keeps its quotes');
+  eq(cliExecute(toggleFlag('product-cli run nightly.pscript', '--dry-run', true), { E, fs: demoFs() }).result.dryRun, true, 'the rewritten line runs as a dry run');
+});
+
+await t('F30 token panel logic: masking, role choices, the suites from package.json (SP-15-14, SP-16-07)', async () => {
+  const TA = await import('../src/workspace/logic/tokenApi.js'), fsx = await import('node:fs');
+  eq(TA.maskToken('smt_0123456789abcdef'), 'smt_\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022', 'a token is masked after its prefix, whatever its length');
+  eq(TA.maskToken(''), '', 'nothing to mask');
+  eq([TA.roleChoices('admin'), TA.roleChoices('planner'), TA.roleChoices('viewer'), TA.roleChoices('x')], [['viewer', 'planner', 'admin'], ['viewer', 'planner'], ['viewer'], ['viewer']], 'a token may carry a role up to the member\'s own');
+  const pkg = JSON.parse(fsx.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const su = TA.suitesFrom(pkg.scripts);
+  eq(su.length, Object.keys(pkg.scripts).filter(k => k.startsWith('test:')).length, 'one row per test: script of package.json (read, not typed in)');
+  ok(su.length > 30 && su.some(s => s.id === 'test:engine') && su.some(s => s.id === 'test:ws-c11'), 'the real list: ' + su.length + ' suites, the engine and this cluster among them');
+  eq(su.find(s => s.id === 'test:engine'), { id: 'test:engine', name: 'engine', cmd: 'npm run test:engine', kind: 'node' }, 'a row: id, short name, command, kind');
+  eq(su.find(s => s.id === 'test:ws-c11-ui').kind, 'browser', 'a -ui suite needs a browser');
+  eq(TA.suitesFrom({ 'test:a': 'node x', build: 'vite' }).map(s => s.id), ['test:a'], 'only test: scripts');
+});
+
 await t('F74 period filter, project and node chat threads, user folder (SP-04-15, SP-AB-18)', () => {
   const hp = { activities: [{ id: 'X', name: 'Dig', dur: 3, wbs: 'N1' }, { id: 'Y', name: 'Pour', dur: 2, wbs: 'N2' }, { id: 'Z', name: 'Done', dur: 0, wbs: 'N1' }] }, hc = { S: { X: 5, Y: 6, Z: 8 }, F: { X: 8, Y: 8, Z: 8 } };
   eq(AC.periodEvents(hp, hc, 5, 8, 'starts').map(e => e.day + e.event[0] + e.id), ['5sX', '6sY'], 'Starts only');
