@@ -18,6 +18,7 @@ import { pricedOrRated } from '../views/GanttPlay.jsx';
 import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
+import { daygridAnalysis, daygridDrag } from '../workspace/logic/reserveView.js';
 import { SPIDER_COLS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 
 const T = (k, v) => tr('gs.' + k, v);
@@ -25,6 +26,19 @@ const DAYMS = 86400000;
 const num = (n) => (Math.round(n * 10) / 10).toLocaleString(getLocale());
 
 export const ganttViewActions = {
+  /** DRAG of a day grid project's reserve columns (F06), computed a moment after the first paint like the Spider drag (one CPM solve per activity) */
+  dgDragState(a) {
+    const cal = normalizeSettings(this.state.gantt || {}).dragCal, d = this._dgDrag;
+    if (d && d.a === a && d.cal === cal) return d;
+    const st = { a, cal, map: null, pending: true };
+    this._dgDrag = st;
+    setTimeout(() => {
+      try { st.map = daygridDrag(a, cal); } catch { st.map = new Map(); }
+      st.pending = false;
+      if (this._dgDrag === st) this.forceUpdate();
+    }, 0);
+    return st;
+  },
   ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv }) {
     // ------- gantt tab (P6-style table + timeline) -------
     const gt = st.gantt || { zoom: 'week', links: null };
@@ -55,7 +69,11 @@ export const ganttViewActions = {
       // AIRL leveled dates stay on the engine's day grid). Bars keep the day grid geometry; the date columns widen.
       const mv = dd.kind === 'cpm' && !dd.crashed && !sdv ? this.minuteView() : null, md = mv && mv.passed ? mv : null;
       // Spider profile: the table shows the Spider minute dates (state/spider.js), formatted in the header's display unit like the P6 minute view
+      const view0 = gt.view === 'res' ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
       const spFmt = sdv ? this.spiderFmt() : null, spU = gs.floatUnit, spDrag = sdv && gs.spiderCols.includes('drag') && !sdv.run ? this.spiderDragState() : null;
+      // F06: a project without a Spider source can still show the Spider reserve columns the user chose (gantt.reserveCols), computed on the day grid schedule
+      const dgv = !sdv && view0 === 'act' && dd.kind === 'cpm' && !dd.crashed ? daygridAnalysis(p, st.startDate) : null, dgOk = !!(dgv && dgv.ok);
+      const dgDrag = dgOk && gs.reserveCols.includes('drag') ? this.dgDragState(dgv.a) : null;
       const spRc = sdv && sdv.run ? sdv.run.rows : null;
       const wide = md ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[md.disp] || 0 : spFmt ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[spFmt.disp] || 0 : 0;
       const dateW = [82, 116, 134][wide], durW = [52, 84, 100][wide], tfW = [40, 84, 100][wide];
@@ -63,9 +81,9 @@ export const ganttViewActions = {
       // every table column is draggable (gantt.colW overrides); the table is the sum of its columns
       const cwv = (k, d) => Math.max(28, Math.min(700, (gt.colW || {})[k] ?? d));
       const eW = { id: cwv('id', 40), name: cwv('name', nameW), code: cwv('code', codeW), dur: cwv('dur', durW), sd: cwv('sd', dateW), fd: cwv('fd', dateW), tf: cwv('tf', tfW), chg: cwv('chg', chgW), rname: cwv('rname', resNameW), cap: cwv('cap', 46), peak: cwv('peak', 46), over: cwv('over', 52), util: cwv('util', 166), qty: cwv('qty', 64), rdur: cwv('rdur', 52), cost: cwv('cost', 72) };
-      const view = gt.view === 'res' ? 'res' : gt.view === 'tl' ? 'tl' : 'act';
+      const view = view0;
       // the Spider columns the chooser selected (a levelled Spider plan adds RC float and the delay reason)
-      const spKeys = sdv && view === 'act' ? [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.spiderCols.includes(k)), ...(sdv.run ? LEVEL_ONLY_COLS : [])] : [];
+      const spKeys = sdv && view === 'act' ? [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.spiderCols.includes(k)), ...(sdv.run ? LEVEL_ONLY_COLS : [])] : dgOk && view === 'act' ? CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) && gs.reserveCols.includes(k)) : [];
       const spCols = spKeys.map(k => ({ k, key: 'sp_' + k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), w: cwv('sp_' + k, SPIDER_COLS[k].w), num: SPIDER_COLS[k].num }));
       const spW = spCols.reduce((t, c) => t + c.w, 0);
       const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
@@ -109,7 +127,9 @@ export const ganttViewActions = {
         const mr = md ? md.a.byCode.get(a.id) : null;
         const sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null;
         const spOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: lr ? this.spiderDelayText(lr) : '' };
-        const spCells = sr ? spCols.map(c => spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' })) : [];
+        const dsr = dgOk ? dgv.a.byCode.get(a.id) : null;
+        const spCells = sr ? spCols.map(c => spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }))
+          : dsr ? spCols.map(c => spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) })) : [];
         const placed = Sv !== undefined;
         const isCrit = geom.crit.has(a.id);
         const isMs = a.dur === 0;
@@ -234,14 +254,14 @@ export const ganttViewActions = {
       // a header click orders the table by that column (a flat list, the WBS groups stay out of the way; a second click reverses, a third clears)
       const spSortOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, rc: spRc };
       const sortVal = (a) => {
-        const k = gs.sortKey, sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null;
+        const k = gs.sortKey, sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null, dr = dgOk ? dgv.a.byCode.get(a.id) : null;
         if (k === 'id') return a.id;
         if (k === 'name') return a.name;
         if (k === 'dur') return sr ? sdv.a.net.tasks[sr.i].dur : a.dur;
         if (k === 'sd') return sr ? (lr ? lr.S : sr.ES) : dd.S[a.id];
         if (k === 'fd') return sr ? (lr ? lr.F : sr.EF) : dd.F[a.id];
         if (k === 'tf') return sr ? spiderSortValue('tf', sr, spSortOpt) : bl.TF[a.id];
-        return sr ? spiderSortValue(k, sr, { ...spSortOpt, delayText: '' }) : null;
+        return sr ? spiderSortValue(k, sr, { ...spSortOpt, delayText: '' }) : dr ? spiderSortValue(k, dr, { unit: spU, drag: dgDrag && dgDrag.map }) : null;
       };
       if (view === 'act' && gs.sortKey) {
         const byId = new Map(gtActs.map(a => [a.id, a]));
@@ -506,9 +526,13 @@ export const ganttViewActions = {
         gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? '#14332C' : '#D8CDB8'), background: useWbs ? '#14332C' : 'transparent', color: useWbs ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
         gtColDown: (k, w, e) => this.gtColDown(k, w, e),
         gtHeadCols: headCols,
-        gtSpActive: !!sdv, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
+        gtSpActive: !!sdv || dgOk, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
         gtSpUnitChips: ['h', 'd'].map(k => ({ key: k, label: tr('spider.unit_' + k), title: tr('spider.unit_' + k + '_title'), onClick: () => this.gtSet('floatUnit', k), style: chipG(spU === k) })),
-        gtSpChooser: sdv ? {
+        gtSpChooser: dgOk ? {
+          items: CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k)).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: gs.reserveCols.includes(k), locked: false, onClick: () => this.gtToggleIn('reserveCols', k) })),
+          dragCals: ['activity', 'project', '24h'].map(k => ({ key: k, label: tr('spider.dragcal_' + k), on: gs.dragCal === k, onClick: () => this.gtSet('dragCal', k) })),
+          onReset: () => { this.gtSet('reserveCols', []); this.gtSet('floatUnit', 'h'); this.gtSet('dragCal', 'activity'); },
+        } : sdv ? {
           items: CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) || sdv.run).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: LEVEL_ONLY_COLS.includes(k) ? true : gs.spiderCols.includes(k), locked: LEVEL_ONLY_COLS.includes(k), onClick: () => this.gtToggleIn('spiderCols', k) })),
           dragCals: ['activity', 'project', '24h'].map(k => ({ key: k, label: tr('spider.dragcal_' + k), on: gs.dragCal === k, onClick: () => this.gtSet('dragCal', k) })),
           onReset: () => { this.gtSet('spiderCols', ['ff', 'drag', 'crit']); this.gtSet('floatUnit', 'h'); this.gtSet('dragCal', 'activity'); },
