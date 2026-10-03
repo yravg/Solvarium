@@ -555,6 +555,15 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   });
   ok(bad.length === 0, 'every feature hotkey is a key of its open command, a covering built-in, or marked shared: ' + bad.map(f => f.id));
   ok(feats.filter(f => cmds.find(x => x.id === 'open:' + f.id)).length === feats.length, 'the palette lists every feature (wave 2 included)');
+  // coverage audit, generated from the registry: every feature has a tip text and a help target that exists
+  const HF = await import(new URL('logic/helpFor.js', root)), TP = await import(new URL('logic/tips.js', root)), GD = await import(new URL('../help/guides.js', root));
+  const ids = new Set(feats.map(f => f.id));
+  const noTip = feats.filter(f => !TP.featureTip(f, null).text);
+  ok(noTip.length === 0, 'every feature has a tooltip text from the registry: ' + noTip.map(f => f.id));
+  const badHelp = feats.filter(f => { const h = HF.helpFor(f.id); return h.open ? !ids.has(h.open) : !(h.help && GD.GUIDE_IDS.includes(h.help.split('#')[0])); });
+  ok(badHelp.length === 0, 'every feature has a help target that exists (a window of the registry or a guide): ' + badHelp.map(f => f.id));
+  const hubOnly = feats.filter(f => { const h = HF.helpFor(f.id); return h.open === 'F38' && h.props && h.props.section === 'tags' && f.id !== 'F38'; }).map(f => f.id);
+  console.log('  info: ' + hubOnly.length + ' of ' + feats.length + ' features open the documentation hub (no dedicated section yet)');
 }
 
 // ---------- i18n: same keys in both languages, real text ----------

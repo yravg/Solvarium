@@ -152,7 +152,7 @@ export default function F73Window({ api }) {
   };
   const renderCommands = () => (
     <Sec title={t('ws.inv.commands')} sub={t('ws.inv.commands_sub')} testid="f73-commands">
-      <textarea className="c6-code" style={{ width: '100%', minHeight: 92, border: 'none', resize: 'vertical' }} value={scriptText} onChange={e => setScript(e.target.value)} spellCheck={false} data-testid="f73-script" />
+      <textarea className="c6-code" style={{ width: '100%', minHeight: 92, border: 'none', resize: 'vertical' }} value={scriptText} onChange={e => setScript(e.target.value)} spellCheck={false} data-testid="f73-script" title={t('ws.tipfix.script')} />
       <div className="c6-row" style={{ marginTop: 6 }}><Btn kind="primary" onClick={runScript} testid="f73-run">{t('ws.inv.run')}</Btn><Btn onClick={() => { setScript(null); setOut(null); }} testid="f73-reset">{t('ws.inv.reset')}</Btn>
         <Btn onClick={() => { try { navigator.clipboard.writeText(K.commandsFor(st, codes)); } catch { /* clipboard blocked */ } setNote(t('ws.inv.copied')); }} testid="f73-copy">{t('ws.inv.copy')}</Btn></div>
       {out ? <div style={{ marginTop: 6 }} data-testid="f73-output">{out.output.map((l, i) => <div key={i} className="c6-eq" style={{ marginBottom: 2 }}>{l}</div>)}{out.errors.map((l, i) => <div key={'e' + i} className="c6-err" style={{ marginBottom: 2 }} data-testid="f73-cmd-error">{l}</div>)}</div> : null}
@@ -226,7 +226,7 @@ export default function F73Window({ api }) {
       </tbody></table>
       <div className="c6-row" style={{ marginTop: 8 }}>
         <input className="c6-in text" style={{ width: 160, border: '1px solid var(--line-2)' }} placeholder={t('ws.pay.milestone')} value={man.label} onChange={e => setMan(m => ({ ...m, label: e.target.value }))} data-testid="f73-man-label" />
-        <input type="date" className="c6-in" style={{ width: 140, border: '1px solid var(--line-2)' }} value={man.due} onChange={e => setMan(m => ({ ...m, due: e.target.value }))} data-testid="f73-man-due" />
+        <input type="date" className="c6-in" style={{ width: 140, border: '1px solid var(--line-2)' }} value={man.due} onChange={e => setMan(m => ({ ...m, due: e.target.value }))} data-testid="f73-man-due" title={t('ws.tipfix.due')} />
         <Btn onClick={addManual} testid="f73-man-add">+ {t('ws.pay.manual')}</Btn>
       </div>
       <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.pay.rerun_note')}</div>
