@@ -130,6 +130,7 @@ export const ganttViewActions = {
       const hasBac = p.activities.some(a => activityBac(a, rates) > 0);
       const mainRes = (a) => { const k = Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0))[0]; return k ? ((p.resources || []).find(r => r.id === k) || { name: k }).name : ''; };
       const rowGeo = new Map(); // id -> geometry for the SVG export
+      const fvs = new Map(); // id -> the formatted field values of its row (the styled tooltip reads them)
       const mkActRow = (a, lvl = 0) => {
         const Sv = dd.S[a.id], Fv = dd.F[a.id];
         const mr = md ? md.a.byCode.get(a.id) : null;
@@ -182,7 +183,9 @@ export const ganttViewActions = {
         const bg = twoTone ? 'linear-gradient(to right,#9A9A92 0,#9A9A92 ' + pct + '%,' + fill + ' ' + pct + '%,' + fill + ' 100%)' : fill;
         // label / tooltip template (SPG-20/21)
         const fv = { name: a.name, id: a.id, dur: durTxt, tf: sr ? spiderCell('tf', sr, spOpt).text : tfv === undefined ? '' : (mr ? md.work(mr.TF, mr) : tfv + 'd'), ff: ffMap && ffMap[a.id] !== undefined ? ffMap[a.id] + 'd' : '', sd, fd, pct: pct == null ? '' : pct + '%', res: mainRes(a), wbs: a.wbs || '', es: sd + ' → ' + fd,
+          code: (a.codes || []).join(', '),
           ls: bl.LS && bl.LS[a.id] !== undefined ? this.fmtDate(bl.LS[a.id]) + ' → ' + this.fmtDate(Math.max(bl.LS[a.id], bl.LF[a.id] - 1)) : '' };
+        fvs.set(a.id, fv);
         const lblTxt = showLbl && placed ? labelText(gs.labelFields, fv) : '';
         const pos = gs.labelPos === 'above' && gs.rowsPerCell < 2 ? 'beside' : gs.labelPos;
         const lb = labelBox(pos, x, w, rowH, yPad, barH, fsN - 1.5);
@@ -193,7 +196,7 @@ export const ganttViewActions = {
         const tipBase = tooltipText(gs.tipFields, fv);
         rowGeo.set(a.id, { bar: placed && !isMs ? { x, w, color: fill } : null, ms: placed && isMs && gs.showMilestones ? { x, color: isCrit ? '#D9482B' : '#16261F' } : null, alap, tail, flex, cmp, pct: pct || 0, label: lblTxt, labelX: lblLeft, labelInside: lb.inside && pos === 'inside', labelY: pos === 'beside' ? undefined : lb.top + fsN, marks: marks.map(m => ({ x: m.x, glyph: m.glyph })), barTop: yPad, barH });
         return {
-          key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
+          key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, dayS: Sv, dayF: Fv, placed, isMs, wbs: a.wbs || '', canHandle: placed && !isMs, id: a.id, name: a.name, dur: durTxt, sd, fd, minute: !!mr, lvl,
           code: shortCode, codeTitle: (a.codes || []).join(', '),
           change, changeColor,
           nameColor: changed ? '#B4451F' : '#3E4B41',
@@ -607,6 +610,7 @@ export const ganttViewActions = {
         gtTableW: tableW, gtChartW: chartW, gtTotalW: tableW + chartW,
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
+        gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs }) : null,
         gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
         gtStatus: statusLine({ n: nAct, linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? dcmaCounts(p, bl) : null, tableW, ppd, materials: gs.showMaterials ? tr('ws.f07.lg_nomaterials') : '' }),
         gtSplit: view === 'act' ? {
