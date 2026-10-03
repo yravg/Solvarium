@@ -14,7 +14,7 @@ import { computeSpiderDrag } from '../analysis/parity/spiderDrag.js';
 import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.js';
 import { runSpiderLevel, runSpiderRscDrag, levelledForApp, cpmForApp, LEVEL_FIELDS } from '../analysis/parity/spiderLevel.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.js';
-import { projectToSpiderJSON, reduceSpiderSource, spiderFingerprint, spiderResourceFingerprint } from '../io/spider.js';
+import { projectToSpiderJSON, reduceSpiderSource, spiderFingerprint, spiderResourceFingerprint, spiderVariableLoad } from '../io/spider.js';
 import { availableProfiles, effectiveProfile, saveSpiderCalc, loadSpiderCalc } from '../projects/spiderCalc.js';
 import { fmtDate as fmtMoment, DEFAULT_UNITS } from '../analysis/parity/units.js';
 import { tr } from '../i18n/index.js';
@@ -283,6 +283,7 @@ export const spiderActions = {
     } : null;
     return {
       has, profile: prof, profileLabel: this.calcProfileLabel(prof), profiles, canSwitch: profiles.length > 1, active: prof === 'spider' && !!a && a.ok,
+      varLoad: has ? spiderVariableLoad(p.spiderSource) : { n: 0, items: [] }, // assignments with a load that varies over time: not modelled, shown as a warning chip
       stamp: this.calcStamp(), stale, edits: a && a.ok ? a.edits : 0, warnings: a && a.ok ? (a.warnings || []).slice(0, 8) : [],
       error: a && !a.ok ? a.error : null,
       onProfile: (k) => this.setCalcProfile(k),

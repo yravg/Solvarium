@@ -248,11 +248,11 @@ const KEEP_COLS = {
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
   links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink'],
   resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'f_UseInSched'],
-  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan'],
+  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable'],
   // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
-  assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'Load', 'LoadMin'],
+  assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'Load', 'LoadMin', 'Variable'],
   wbs: ['Code'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
@@ -299,6 +299,20 @@ export function spiderResourceFingerprint(project) {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(16).padStart(8, '0');
+}
+
+// Assignments whose load varies over time (Spider's `Variable = Yes`, on assigns and on the crew rows). The levelling books Number x Load for the whole duration; the
+// time profile of a variable load is not modelled, so the screens say how many there are. source = a Spider export or the source kept on a project (the reduce keeps the Variable column).
+export function spiderVariableLoad(input) {
+  const sp = parseSpiderJSON(input), codes = new Set((sp.activities || []).map(a => String(a.Code))), items = [], seen = new Set();
+  for (const [tbl, key] of [['assigns', 'ResCode'], ['assignsResourcesMults', 'Code']]) {
+    for (const r of sp[tbl] || []) {
+      if (String(r.Variable || '').toLowerCase() !== 'yes' || !codes.has(String(r.OperCode))) continue;
+      const k = tbl + '|' + r.OperCode + '|' + r[key];
+      if (!seen.has(k)) { seen.add(k); items.push({ activity: String(r.OperCode), resource: String(r[key]) }); }
+    }
+  }
+  return { n: items.length, items };
 }
 
 // A version saved before the Spider source carried the resource model (the reduce kept resources as { Code, Calen } and assigns as { OperCode, ResCode }, and
@@ -447,6 +461,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     act.cstr = list[0]; if (list[1]) act.cstr2 = list[1];
   }
   if (dirCount) warnings.push(`${dirCount} activities with StartDir / FinDir: imported as SNET / FNLT date constraints`);
+  { const vl = spiderVariableLoad(sp); if (vl.n) warnings.push(`${vl.n} assignment${vl.n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration`); }
 
   // resources
   const rateOf = {};
