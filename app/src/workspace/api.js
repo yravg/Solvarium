@@ -17,8 +17,10 @@
 //   api.role()               'viewer' | 'planner' | 'admin'
 //   api.t(key, vals)         i18n (keys ws.<area>.<slug> in src/i18n/ws/<cluster>.js, English + Indonesian)
 //   api.engine()             the engine module (Engine.solveCPM ...). Read-only use: engine.js is trusted math.
+//   api.tip / api.contextMenu / api.hotkeys / api.palette   the quick-access kit (workspace/kit/kitApi.js): tooltips with "What is this?", context-menu contributions, the key registry, Ctrl+K
 //   api.app                  escape hatch for what is not listed here; prefer adding a function here.
 import { tr } from '../i18n/index.js';
+import { kitApi } from './kit/kitApi.js';
 
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked: the value stays in memory only */ } };
@@ -43,5 +45,6 @@ export function makeApi(app) {
     role: () => (app.state && app.state.role) || 'planner',
     t: (key, vals) => tr(key, vals),
     engine: () => app.E,
+    ...kitApi(app), // api.tip, api.contextMenu, api.hotkeys, api.palette (workspace/kit/kitApi.js)
   };
 }

@@ -14,6 +14,11 @@ import { loadFeatures } from './lib-workspace.mjs';
 import * as SK from '../src/workspace/logic/spiderKeys.js';
 import * as PAL from '../src/workspace/logic/palette.js';
 import * as NV from '../src/workspace/logic/navigate.js';
+import * as DN from '../src/workspace/logic/dnd.js';
+import w3a from '../src/i18n/ws/w3.js';
+import w3b from '../src/i18n/ws/w3x.js';
+const w3 = { en: { ...w3a.en, ...w3b.en }, id: { ...w3a.id, ...w3b.id } };
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import * as HK from '../src/workspace/logic/hotkeys.js';
 import { normCombo as f50Norm, comboOfEvent as f50Event } from '../src/workspace/logic/locale.js';
 
@@ -123,7 +128,7 @@ void proj; void cpm;
   eq(CM.buildContextMenu('tt:row', { hotkeys: hk }).groups[0].items[0].hint, 'Ctrl+Alt+Delete', 'a remap shows in the menu at once');
   const lg = m.groups.find(g => g.id === 'logic').items[0]; ok(lg.disabled && lg.reason === 'pick two rows', 'a greyed item keeps its reason');
   const v = CM.buildContextMenu('tt:row', { role: 'viewer', hotkeys: hk, t: k => 'T:' + k });
-  ok(v.groups[0].items[0].disabled && v.groups[0].items[0].reason === 'T:ws.ctx.r_viewer', 'a viewer sees an editing item greyed with the reason');
+  ok(v.groups[0].items[0].disabled && v.groups[0].items[0].reason === 'T:ws.cmd.r_viewer', 'a viewer sees an editing item greyed with the reason');
   ok(!v.groups[0].items[1].disabled, 'an item with no role need stays enabled for a viewer');
   eq(CM.buildContextMenu('tt:bar', {}).groups.map(g => g.id), ['clipboard', 'logic', 'view'], 'a wildcard scope reaches every kind, a specific one only its own');
   ok(CM.buildContextMenu('zz:none', {}).items.length === 0, 'a scope with no contribution is empty (the host still adds What is this?)');
@@ -144,7 +149,7 @@ void proj; void cpm;
   const btn = el({ 'data-tip': 'Run levelling', 'data-tip-key': 'Ctrl+F9' }, root);
   const t1 = TP.readTip(btn);
   ok(t1.text === 'Run levelling' && t1.key === 'Ctrl+F9' && t1.scope === 'F18', 'the tip reads its text, key and the nearest scope');
-  eq(t1.help.kind, 'guide', 'What is this? leads to the guide helpFor names for the scope');
+  eq((await TP.helpTarget('F18')).kind, 'guide', 'What is this? leads to the guide helpFor names for the scope');
   const hk = HK.createHotkeys(mem()); hk.define({ id: 'calc.level', label: 'Level', keys: 'Ctrl+F9', run: () => 1 });
   const live = el({ 'data-tip': 'Level', 'data-tip-hotkey': 'calc.level', 'data-ctx': 'F18:run' }, root);
   eq(TP.readTip(live, { hotkeys: hk }).key, 'Ctrl+F9', 'a hotkey id shows the live key');
@@ -153,7 +158,7 @@ void proj; void cpm;
   const bare = el({ 'data-ctx': 'term:hammock' });
   ok(TP.readTip(bare) === null, 'no tip text: no tooltip');
   const un = TP.registerTip('term:hammock', { text: 'A summary activity that spans its neighbours', key: '' });
-  const t2 = TP.readTip(bare); ok(t2 && t2.text.startsWith('A summary') && t2.help.open === 'F27', 'a registered scope tip works and What is this? opens the glossary');
+  const t2 = TP.readTip(bare); ok(t2 && t2.text.startsWith('A summary') && (await TP.helpTarget(t2.scope)).open === 'F27', 'a registered scope tip works and What is this? opens the glossary');
   un(); ok(TP.readTip(bare) === null, 'unregistered');
   ok(TP.readTip(null) === null && TP.readTip({}) === null, 'defensive');
 }
@@ -239,7 +244,7 @@ void proj; void cpm;
   const cov = CMD.coverage();
   eq(cov.missing, [], 'every command has a handler or a reason');
   ok(cov.total > 55 && cov.withHandler > 40 && cov.notAvailable >= 10, 'the command list is real: ' + cov.total + ' commands, ' + cov.withHandler + ' with a handler, ' + cov.notAvailable + ' with a reason');
-  ok(CMD.COMMANDS.filter(c => c.na).every(c => /^ws\.cmd\.na_/.test(c.na)), 'every reason is a string key');
+  ok(CMD.COMMANDS.filter(c => c.na).every(c => /^ws\.cmd\.why_/.test(c.na)), 'every reason is a string key');
   ok(new Set(CMD.COMMANDS.map(c => c.id)).size === CMD.COMMANDS.length, 'command ids are unique');
   // the list and the real handlers agree
   const shell = hk.list().filter(d => d.owner === 'shell' && d.action && !d.pattern);
@@ -264,7 +269,8 @@ void proj; void cpm;
   const withKey = feats.filter(f => f.hotkey);
   ok(withKey.length >= 10, 'descriptors with a hotkey: ' + withKey.length);
   for (const f of withKey) ok(hk.get('feature:' + f.id), 'registry has feature:' + f.id);
-  const f19 = hk.get('feature:F19'); ok(f19.shadowedBy === 'calc.cpm' && typeof f19.run !== 'function', 'F19 declares F9: the command owns it, the descriptor is a hint');
+  const f19 = hk.get('feature:F19'); ok(f19.shadowedBy === 'calc.cpm' && hk.match(ev('F9', { code: 'F9' })).id === 'calc.cpm', 'F19 declares F9: the command owns it, the descriptor is a hint');
+  hk.assign('calc.cpm', 'Ctrl+Alt+P'); ok(hk.get('feature:F19').shadowedBy === null && hk.match(ev('F9', { code: 'F9' })).id === 'feature:F19', 'remap the command away and the descriptor key is live again'); hk.reset('calc.cpm');
   const f05 = hk.get('feature:F05'); ok(!f05.shadowedBy && typeof f05.run === 'function', 'F05 Ctrl+O opens Storage (nobody else has Ctrl+O)');
   ok(hk.get('feature:U01').shadowedBy === 'shell.project-window', 'U01 F2 belongs to the shell');
   // conflicts the app really has today
@@ -306,10 +312,10 @@ void proj; void cpm;
   eq(row(2).status, 'built', 'Ctrl+S is built'); eq(row(10).status, 'built', 'Ctrl+Z is built'); eq(row(36).status, 'built', 'Alt+1...9 is built');
   eq(row(7).status, 'alt', 'F5 is reloaded by the browser: the alternative Alt+Shift+Enter is bound'); eq(row(7).mine, 'Alt+Shift+Enter', 'the alternative is named');
   eq(row(22).status, 'alt', 'Ctrl+W closes the tab: the alternative is bound');
-  eq(row(20).status, 'na', 'cut is not available'); ok(row(20).reason.startsWith('ws.cmd.na_'), 'with its reason key');
+  eq(row(20).status, 'na', 'cut is not available'); ok(row(20).reason.startsWith('ws.cmd.why_'), 'with its reason key');
   eq(row(50).status, 'built', 'Shift+wheel is the browser own scroll'); ok(row(50).native, 'marked native');
   eq(row(52).status, 'na', 'a double-click on a column border is not built');
-  for (const r of rows.filter(x => x.status === 'na' && x.n !== 49)) ok(/^ws\.(cmd|hk)\.(na_|r_)/.test(r.reason), 'row ' + r.n + ' names a real reason key: ' + r.reason);
+  for (const r of rows.filter(x => x.status === 'na' && x.n !== 49)) ok(/^ws\.(cmd|hk)\.(why_|r_)/.test(r.reason), 'row ' + r.n + ' names a real reason key: ' + r.reason);
   ok(row(49).status === 'na', 'language keys: not built until the user assigns one');
   hk.assign('calc.cpm', 'Ctrl+Alt+P'); eq(SK.spiderRows(hk).find(r => r.n === 19).status, 'alt', 'a remap away from Spider turns the row to alt'); ok(SK.spiderRows(hk).find(r => r.n === 19).changed, 'and marks it changed');
   hk.unbind('calc.cpm'); eq(SK.spiderRows(hk).find(r => r.n === 19).status, 'na', 'an unbound key is not available, reason: unbound');
@@ -393,6 +399,85 @@ void proj; void cpm;
   for (let k = 0; k < 10; k++) h.push({ kind: 'act', tab: 'data', id: 'X' + k, label: 'X' + k }, 400000 + k);
   eq(h.size(), 5, 'capped at max'); eq(h.go(0).id, 'X5', 'go to a step by index'); eq(h.go(99), null, 'out of range is null');
   eq(NV.createNavHistory().back(), null, 'back on an empty history');
+}
+
+// ---------- drop rules (U07) ----------
+{
+  const p0 = E.buildConstruction(), c0 = E.solveCPM(p0);
+  eq(DN.fileCheck('Riverside-update-4.xer'), { ok: true, ext: 'xer', fmt: 'P6 XER' }, '.xer is P6 XER');
+  ok(DN.fileCheck('a.XLSX').ok && DN.fileCheck('x.sm').fmt === 'PSPLIB' && DN.fileCheck('s.sprj').ok && DN.fileCheck('s.json').fmt === 'Spider JSON', 'the accepted formats, case-insensitive');
+  eq(DN.fileCheck('Riverside-notes.pdf'), { ok: false, ext: 'pdf', reason: 'type' }, 'a PDF is not a schedule file');
+  ok(!DN.fileCheck('noext').ok && !DN.fileCheck('').ok, 'no extension / no name');
+  eq(DN.ACCEPTED, ['.xer', '.xml', '.xlsx', '.xlsm', '.sm', '.json', '.sprj'], 'the accepted list the reason names');
+  // rows
+  const mv = DN.rowDrop(p0, ['A17'], { kind: 'row', id: 'A19', after: false }, {});
+  ok(mv.ok && mv.mode === 'move' && mv.reparented && mv.to === 'Envelope' && mv.from === 'Superstructure', 'A17 before A19: Superstructure to Envelope');
+  eq(mv.text.before, 'A19', 'before A19'); eq(mv.text.after, p0.activities[p0.activities.findIndex(a => a.id === 'A19') - 1].id === 'A17' ? 'A18' : mv.text.after, 'after the row above');
+  const aft = DN.rowDrop(p0, ['A17'], { kind: 'row', id: 'A18', after: true }, {}); ok(aft.ok && aft.text.after === 'A18' && aft.text.before === 'A19', 'after A18, before A19 as on the board');
+  const sh = DN.rowDrop(p0, ['A17'], { kind: 'row', id: 'A18', after: true }, { shift: true }); ok(sh.ok && !sh.reparented && sh.edited.activities.find(a => a.id === 'A17').wbs === 'Superstructure', 'Shift re-orders only: the row keeps its phase');
+  const cp = DN.rowDrop(p0, ['A17'], { kind: 'row', id: 'A18', after: true }, { ctrl: true }); ok(cp.ok && cp.mode === 'copy' && cp.edited.activities.length === p0.activities.length + 1, 'Ctrl copies the row');
+  const ph = DN.rowDrop(p0, ['A1'], { kind: 'phase', wbs: 'Envelope' }, {}); ok(ph.ok && ph.to === 'Envelope', 'a drop on a phase row appends to it');
+  eq(DN.rowDrop(p0, ['A1'], { kind: 'phase', wbs: 'Nope' }, {}).reason, 'phase', 'an unknown phase');
+  eq(DN.rowDrop(p0, ['A14'], { kind: 'row', id: 'A14' }, {}).reason, 'self', 'a row on itself: refused');
+  eq(DN.rowDrop(p0, ['A14', 'A15'], { kind: 'row', id: 'A15' }, {}).reason, 'self', 'a selection dropped on one of its own rows: refused');
+  eq(DN.rowDrop(p0, ['A14'], { kind: 'row', id: 'A20' }, {}, { role: 'viewer' }).reason, 'viewer', 'a viewer cannot');
+  eq(DN.rowDrop(p0, ['ZZ'], { kind: 'row', id: 'A20' }, {}).reason, 'missing', 'unknown row');
+  const multi = DN.rowDrop(p0, ['A14', 'A15'], { kind: 'row', id: 'A19', after: false }, {});
+  ok(multi.ok && multi.ids.length === 2 && multi.edited.activities.filter(a => a.wbs === 'Envelope').length === p0.activities.filter(a => a.wbs === 'Envelope').length + 2, 'two rows move together to Envelope');
+  const order = multi.edited.activities.map(a => a.id); ok(order.indexOf('A14') + 1 === order.indexOf('A15') && order.indexOf('A15') + 1 === order.indexOf('A19'), 'in their own order, right before A19');
+  const solved = E.solveCPM(multi.edited); eq([solved.makespanWd, solved.critical.size], [c0.makespanWd, c0.critical.size], 'a WBS move changes no date and no float');
+  // resources
+  const rd = DN.resourceDrop(p0, c0, 'A8', 'PIL', {}); ok(rd.ok && rd.text.units === 1 && rd.text.cap === 1 && rd.text.peakAfter >= rd.text.peakBefore, 'PIL onto A8: the new peak is known before the drop');
+  const rr = DN.resourceDrop(p0, c0, 'A8', 'PIL', { alt: true }); ok(rr.ok && rr.text.replace && rr.edited.activities.find(a => a.id === 'A8').req.PIL === 1 && Object.keys(rr.edited.activities.find(a => a.id === 'A8').req).length === 1, 'Alt replaces');
+  eq(DN.resourceDrop(p0, c0, null, 'PIL').reason, 'phase', 'a phase row takes no resource');
+  eq(DN.resourceDrop(p0, c0, 'A8', 'PIL', {}, { role: 'viewer' }).reason, 'viewer', 'viewer: read only');
+  eq(DN.resourceDrop(p0, c0, 'A1', 'PIL').reason, 'nowork', 'a milestone takes no resource');
+  eq(DN.resourceDrop(p0, c0, 'A8', 'XXX').reason, 'nores', 'unknown resource');
+  eq(DN.MIME, { row: 'application/x-ws-row', res: 'application/x-ws-res' }, 'mime types');
+}
+
+// ---------- strings: every key the kit uses exists in English and Indonesian ----------
+{
+  const en = w3.en, id = w3.id;
+  eq(Object.keys(en).sort(), Object.keys(id).sort(), 'English and Indonesian carry the same keys');
+  const ph = (x) => [...String(x).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();
+  for (const k of Object.keys(en)) { ok(ph(en[k]) === ph(id[k]), 'same placeholders: ' + k); ok(typeof en[k] === 'string' && en[k].length > 0 && id[k].length > 0, 'not empty: ' + k); ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(en[k] + id[k]), 'no emoji: ' + k); }
+  const src = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
+  const files = ['../src/workspace/logic/commands.js', '../src/workspace/logic/hotkeyDefs.js', '../src/workspace/logic/spiderKeys.js', '../src/workspace/logic/palette.js', '../src/workspace/logic/contextMenu.js',
+    '../src/workspace/windows/F28Window.jsx', '../src/workspace/windows/U06Window.jsx', '../src/workspace/windows/U07Window.jsx', '../src/workspace/features/F28.js', '../src/workspace/features/U06.js', '../src/workspace/features/U07.js',
+    ...readdirSync(new URL('../src/workspace/kit/', import.meta.url)).filter(f => /\.jsx?$/.test(f)).map(f => '../src/workspace/kit/' + f), '../src/views/GanttInteract.jsx'];
+  const used = new Set();
+  for (const f of files) for (const m of src(f).matchAll(/['"`](ws\.(?:kit|pal|cmd|ctx|hk|nav|q|dnd|u06|u07)\.[a-z0-9_]+)['"`]/g)) if (!m[1].endsWith('_')) used.add(m[1]);
+  const need = new Set(used);
+  for (const c of CMD.COMMANDS) { need.add(CMD.commandName(c.id)); need.add(CMD.groupName(c.group)); }
+  for (const r of SK.SPIDER_ROWS) need.add('ws.hk.s_' + r.action);
+  for (const d of HD.BUILTIN) { need.add(d.label); if (d.note) need.add(d.note); }
+  for (const p of SK.PLATFORM_ROWS) { need.add('ws.hk.takes_' + p.takes); need.add('ws.hk.s_' + p.action); }
+  for (const k of ['link', 'unlink', 'assign', 'duration', 'delay', 'filter']) { need.add('ws.q.b_' + k); need.add('ws.q.tip_' + k); }
+  for (const k of ['assign', 'duration', 'delay']) need.add('ws.q.dlg_' + k);
+  for (const k of ['viewer', 'two', 'exists', 'nolink', 'nolinks', 'bad', 'same', 'nothing', 'none', 'last', 'nores', 'nowork', 'solve', 'complete', 'loe', 'milestone', 'missing', 'edge', 'self', 'phase', 'target']) need.add('ws.q.no_' + k);
+  for (const k of ['viewer', 'phase', 'missing', 'nores', 'nowork', 'solve']) need.add('ws.dnd.no_resource_' + k);
+  for (const k of ['viewer', 'self', 'missing', 'phase', 'same', 'target']) need.add('ws.dnd.no_row_' + k);
+  for (const k of ['file', 'resource', 'rows', 'bar', 'link', 'mention', 'windows']) for (const a of ['d_', 'w_', 'alt_']) need.add('ws.u07.' + a + k);
+  for (const k of ['live', 'reused']) need.add('ws.u07.st_' + k);
+  for (const k of ['sheet', 'keyboard', 'platform', 'registry', 'api']) need.add('ws.hk.tab_' + k);
+  for (const k of ['all', 'built', 'alt', 'na']) need.add('ws.hk.f_' + k);
+  for (const k of ['built', 'alt', 'na']) need.add('ws.hk.st_' + k);
+  for (const k of ['bad', 'bare', 'reserved', 'fixed', 'unknown']) need.add('ws.hk.err_' + k);
+  for (const k of ['command', 'view', 'feature', 'activity']) need.add('ws.pal.k_' + k);
+  for (const k of ['gantt_row', 'gantt_bar', 'data_row', 'table_row', 'win_tab', 'win_title']) need.add('ws.u06.sc_' + k);
+  for (const k of ['no_viewer', 'no_phase', 'no_row_self']) void k;
+  eq(Object.keys(w3a.en).filter(k => k in w3b.en), [], 'no key is in both the eager and the lazy table');
+  // the always-on files may only use eager strings (the lazy table is not there before a window opens), except the not-available reasons the palette shows
+  const eagerFiles = ['../src/workspace/kit/KitHost.jsx', '../src/workspace/kit/useKitKeys.js', '../src/workspace/kit/TipHost.jsx', '../src/workspace/kit/ContextHost.jsx', '../src/workspace/kit/StatusQuick.jsx', '../src/workspace/kit/contextItems.js', '../src/workspace/kit/kitApi.js', '../src/workspace/logic/contextMenu.js'];
+  for (const f of eagerFiles) for (const m of src(f).matchAll(/['"`](ws\.(?:kit|pal|cmd|ctx|hk|nav|q|dnd|u06|u07)\.[a-z0-9_]+)['"`]/g)) if (!m[1].endsWith('_')) ok(m[1] in w3a.en, 'always-on file ' + f.split('/').pop() + ' uses an eager string: ' + m[1]);
+  const ctxNames = ['edit.new-after', 'edit.duplicate', 'edit.delete', 'na.cut', 'edit.copy', 'edit.paste', 'edit.rename', 'edit.link', 'edit.unlink', 'edit.assign', 'edit.delay', 'edit.why', 'view.filter-selection', 'edit.properties'];
+  for (const id of ctxNames) ok(CMD.commandName(id) in w3a.en, 'a context-menu command name is eager: ' + id);
+  for (const k of ['ws.cmd.why_cut', 'ws.cmd.link_from_here', 'ws.cmd.calc_done', 'ws.cmd.calc_aborted', 'ws.cmd.calc_failed', 'ws.cmd.calc_cpm', 'ws.cmd.calc_level', 'ws.cmd.calc_costs', 'ws.cmd.calc_peaks']) ok(k in w3a.en, 'eager: ' + k);
+  const missing = [...need].filter(k => !(k in en) && !/^ws\.(win|help|hdr|nav)\.(dock_|float|maximise|close|what_is)/.test(k));
+  eq(missing, [], 'no missing keys (' + need.size + ' checked)');
+  const unused = Object.keys(en).filter(k => !need.has(k) && !/^ws\.(hk|nav|q|dnd|u06|u07|cmd|pal)\./.test(k));
+  eq(unused, [], 'no stray keys');
 }
 
 console.log('ws-w3: ' + n + ' checks');

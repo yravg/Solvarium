@@ -44,7 +44,7 @@ export function defineBuiltinKeys(hk) { const offs = BUILTIN.map(d => hk.define(
 
 export const featureKeyId = (id) => 'feature:' + id;
 /** One def per descriptor hotkey. When another owner (a command, the shell, the panels) already has the combo the descriptor def is only a hint (`shadowedBy`),
- *  so the sheet still shows the key the descriptor declares and why it does not open the window. */
+ *  so the sheet still shows the key the descriptor declares and why it does not open the window (it opens it again if the owner is remapped away). */
 export function defineFeatureKeys(hk, features) {
   const taken = new Map();
   for (const d of hk.list()) if (d.owner !== 'feature' && !d.shadowedBy) for (const k of d.keys) if (!taken.has(k)) taken.set(k, d.id);
@@ -55,7 +55,8 @@ export function defineFeatureKeys(hk, features) {
     const own = taken.get(combo);
     offs.push(hk.define({
       id: featureKeyId(f.id), label: f.name, group: 'window', scope: 'global', owner: 'feature', keys: combo, plainLabel: true, featureId: f.id,
-      ...(own ? { shadowedBy: own } : { run: (ctx) => ctx.api.open(f.id, f.id === 'F01' && ctx.api.selection()[0] ? { id: ctx.api.selection()[0] } : undefined) }),
+      run: (ctx) => ctx.api.open(f.id, f.id === 'F01' && ctx.api.selection()[0] ? { id: ctx.api.selection()[0] } : undefined),
+      ...(own ? { shadowedBy: own } : null),
     }));
   }
   return () => offs.forEach(f => f());

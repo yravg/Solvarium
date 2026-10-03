@@ -4,7 +4,7 @@
 //
 //   buildPaletteItems(ctx) -> [{ id, kind, name, path, key, disabled, reason, hay, run }]
 //        ctx = { t, role, commands, features, hotkeys, platform, tabs?, project?, state? (the commandState ctx: { app, api }) , catName? }
-//   searchPalette(items, query, o) -> { rows: [{ item, score, hl }], shown, total, mode }       o = { limit, recent: [ids] }
+//   searchPalette(items, query, o) -> { rows: [{ item, score, hl }], shown, total, mode, matches, activityMatches }   matches = commands, windows and views found (of `total`)       o = { limit, recent: [ids] }
 //        query prefixes: '>' commands only, ':' windows only, '@' activities only; plain text searches all kinds
 import { commandName, groupName, commandState } from './commands.js';
 import { canOpen, CATEGORIES } from '../registry.js';
@@ -53,6 +53,7 @@ function scoreOf(it, q, toks) {
   if (!s && id === q) s = 950;
   if (!s && it.key && it.key.toLowerCase() === q) s = 900;
   if (!s && name.startsWith(q)) s = 800;
+  if (!s && toks.length > 1) { const words = name.split(/[^a-z0-9]+/).filter(Boolean); if (toks.every(t => words.some(w => w.startsWith(t)))) s = 650; }
   if (!s && new RegExp('(^|[^a-z0-9])' + esc(q)).test(name)) s = 600;
   if (!s && name.includes(q)) s = 450;
   if (!s && it.path.toLowerCase().includes(q)) s = 250;
@@ -71,7 +72,8 @@ export function searchPalette(items, query, o = {}) {
     const rec = (o.recent || []).map(id => pool.find(i => i.id === id)).filter(Boolean);
     const rest = pool.filter(i => i.kind !== 'activity' && !rec.includes(i)).sort((a, b) => (a.disabled - b.disabled) || KIND_RANK[a.kind] - KIND_RANK[b.kind]);
     const rows = [...rec, ...(mode === 'activity' ? pool : rest)].slice(0, limit).map(item => ({ item, score: 0, hl: null }));
-    return { rows, shown: rows.length, total, mode, matches: pool.length };
+    const na = pool.filter(i => i.kind !== 'activity').length;
+    return { rows, shown: rows.length, total, mode, matches: mode === 'activity' ? pool.length : na, activityMatches: 0 };
   }
   const low = q.toLowerCase(), toks = low.split(/\s+/).filter(Boolean);
   const hits = [];
@@ -82,7 +84,8 @@ export function searchPalette(items, query, o = {}) {
     hits.push({ item: it, score: s, hl: at >= 0 ? [at, at + low.length] : null });
   }
   hits.sort((a, b) => b.score - a.score || (a.item.disabled - b.item.disabled) || KIND_RANK[a.item.kind] - KIND_RANK[b.item.kind] || (a.item.name < b.item.name ? -1 : 1));
-  return { rows: hits.slice(0, limit), shown: Math.min(hits.length, limit), total, mode, matches: hits.length };
+  const actHits = hits.filter(h => h.item.kind === 'activity').length;
+  return { rows: hits.slice(0, limit), shown: Math.min(hits.length, limit), total, mode, matches: mode === 'activity' ? hits.length : hits.length - actHits, activityMatches: mode === 'all' ? actHits : 0 };
 }
 
 /** What Enter does on a row: nothing for a disabled one, else run it. -> { ran, reason? } */

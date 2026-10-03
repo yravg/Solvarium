@@ -106,11 +106,18 @@ export function createHotkeys(storage) {
   load();
 
   const canRemap = (d) => d.remappable !== false && !d.pattern;
-  const resolve = (d) => {
-    const defaults = expandAll(d.keys);
+  const keysOf = (d) => {
     const has = Object.prototype.hasOwnProperty.call(remap, d.id) && canRemap(d);
-    const keys = has ? (remap[d.id] ? [normCombo(remap[d.id])] : []) : defaults;
-    return { scope: 'global', group: 'other', owner: 'hk', ...d, defaults, keys, changed: has, bound: keys.length > 0, remappable: canRemap(d) };
+    return { has, keys: has ? (remap[d.id] ? [normCombo(remap[d.id])] : []) : expandAll(d.keys) };
+  };
+  // a def with `shadowedBy` is a hint while the owner it names really holds one of its combos; when that owner is remapped away it becomes live
+  const shadowOf = (d, keys) => {
+    const s = d.shadowedBy && defs.get(d.shadowedBy);
+    return s && keysOf(s).keys.some(k => keys.includes(k)) ? d.shadowedBy : null;
+  };
+  const resolve = (d) => {
+    const defaults = expandAll(d.keys), { has, keys } = keysOf(d);
+    return { scope: 'global', group: 'other', owner: 'hk', ...d, defaults, keys, changed: has, bound: keys.length > 0, remappable: canRemap(d), shadowedBy: shadowOf(d, keys) };
   };
   // scopes: 'global' (everywhere), 'main' (the main view, outside a window frame) with 'gantt' and 'data' inside it, 'frame' (inside a focused window)
 const PARENT = { gantt: 'main', data: 'main' };
