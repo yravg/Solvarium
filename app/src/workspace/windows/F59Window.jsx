@@ -15,8 +15,11 @@ export default function F59Window({ api }) {
   const S = useSchedule(api);
   const [mats, save] = useExt(api, 'F59', M.normalizeMaterials);
   const [tab, setTab] = React.useState('materials');
-  const [msg, setMsg] = React.useState(null);
-  const [expand, setExpand] = React.useState(() => prefs.get('expand', false));
+  const [msg, setMsg] = React.useState(null), [note, setNote] = React.useState('');
+  // Expand materials is the Gantt's own switch (gantt.showMaterials, Ctrl+M anywhere): this window and the Gantt rows show the same state
+  const [localExpand, setLocalExpand] = React.useState(() => prefs.get('expand', false));
+  const app = api.app, canGt = !!(app && app.gtSet), expand = canGt ? !!((app.state.gantt || {}).showMaterials) : localExpand;
+  const fileRef = React.useRef(null);
   const [f, setF] = React.useState({ mat: '', kind: 'activity', obj: '', mode: 'fixed', qty: '', rate: '', timing: 'even', atStart: '', atFinish: '', volume: '' });
   const [selMat, setSelMat] = React.useState(''), [pd, setPd] = React.useState(''), [pp, setPp] = React.useState('');
   const [dv, setDv] = React.useState({ mat: '', date: '', qty: '', ref: '' });
@@ -28,7 +31,20 @@ export default function F59Window({ api }) {
     if (r && r.ok === false) { setMsg(r.error); return r.error; }
     setMsg(null); save(r && r.model ? r.model : r, label || t('ws.mat.title')); return null;
   };
-  const toggleExpand = React.useCallback((v) => setExpand(e => { const n = typeof v === 'boolean' ? v : !e; prefs.set('expand', n); return n; }), [prefs]);
+  const toggleExpand = (v) => {
+    const n = typeof v === 'boolean' ? v : !expand; prefs.set('expand', n);
+    if (canGt) app.gtSet('showMaterials', n); else setLocalExpand(n);
+  };
+  const importCsv = (file) => {
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const r = M.parseMaterialsCsv(mats, String(rd.result || ''));
+      if (r.added + r.updated > 0) save(r.model, t('ws.mat.import'));
+      setMsg(null); setNote(t('ws.mat.imported', { a: r.added, u: r.updated, e: r.errors.length }) + (r.errors.length ? ' ' + r.errors.slice(0, 3).join('; ') : ''));
+    };
+    rd.readAsText(file);
+  };
   if (!ctx) return <div className="c6" data-testid="f59"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
   const cur = (project && project.currency) || '£';
   const rowOf = (id) => rows.find(r => r.id === id);
@@ -48,7 +64,9 @@ export default function F59Window({ api }) {
   const renderMaterials = () => (
     <Sec title={t('ws.mat.materials')} sub={t('ws.mat.materials_sub')} testid="f59-materials"
       right={<>{mats.materials.length ? null : <Btn onClick={loadExample} testid="f59-example">{t('ws.mat.load_example')}</Btn>}
-        <Btn onClick={() => download(api, 'materials.csv', csvOf([['code', 'name', 'unit', 'type', 'consumption', 'supply', 'net', 'cost plan', 'deficit'], ...rows.map(r => [r.mat.code, r.mat.name, r.mat.unit, r.mat.type, r.consumption, r.supply, r.net, r.cost.toFixed(2), r.deficit])]))} testid="f59-csv">CSV</Btn>
+        <Btn onClick={() => download(api, 'materials.csv', csvOf(M.materialsCsvRows(mats, ctx)))} testid="f59-csv">CSV</Btn>
+        <Btn onClick={() => fileRef.current && fileRef.current.click()} testid="f59-import">{t('ws.mat.import_csv')}</Btn>
+        <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" style={{ display: 'none' }} data-testid="f59-import-input" onChange={e => { importCsv(e.target.files && e.target.files[0]); e.target.value = ''; }} />
         <Btn kind="accent" onClick={() => edit(m => M.addMaterial(m, { name: t('ws.mat.new_material') }), t('ws.mat.add'))} testid="f59-add">+ {t('ws.mat.material')}</Btn></>}>
       <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 1040 }} data-testid="f59-table">
         <colgroup><col style={{ width: 56 }} /><col /><col style={{ width: 52 }} /><col style={{ width: 118 }} /><col style={{ width: 74 }} /><col style={{ width: 84 }} /><col style={{ width: 84 }} /><col style={{ width: 84 }} /><col style={{ width: 74 }} /><col style={{ width: 94 }} /><col style={{ width: 56 }} /><col style={{ width: 118 }} /><col style={{ width: 26 }} /></colgroup>
@@ -76,6 +94,7 @@ export default function F59Window({ api }) {
         </tbody>
       </table></div>
       <Err text={msg} testid="f59-msg" />
+      {note ? <div className="c6-ok" style={{ marginTop: 6 }} data-testid="f59-import-note">{note}</div> : null}
       <div className="c6-note" style={{ marginTop: 8 }}>{t('ws.mat.table_note')}</div>
     </Sec>
   );
@@ -240,7 +259,7 @@ export default function F59Window({ api }) {
   const tabs = [{ v: 'materials', label: t('ws.mat.tab_materials') }, { v: 'centres', label: t('ws.mat.tab_centres') }, { v: 'sets', label: t('ws.mat.tab_sets') }, { v: 'periods', label: t('ws.mat.tab_periods') },
     { v: 'entries', label: t('ws.mat.tab_entries') }, { v: 'activities', label: t('ws.mat.tab_activities') }, { v: 'totals', label: t('ws.mat.tab_totals') }];
   return (
-    <div className="c6" data-testid="f59" tabIndex={-1} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'm' || e.key === 'M')) { e.preventDefault(); toggleExpand(); setTab('activities'); } }}>
+    <div className="c6" data-testid="f59" tabIndex={-1} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'm' || e.key === 'M')) { e.preventDefault(); e.stopPropagation(); toggleExpand(); setTab('activities'); } }}>
       <div className="c6-head"><span className="c6-title">{t('ws.mat.title')}</span><span className="c6-grow" /><Chip kind="good" testid="f59-counts">{counts}</Chip>
         {rows.some(r => r.deficit > 0) ? <Chip kind="bad" testid="f59-deficit-chip">{t('ws.mat.deficit_chip', { n: rows.filter(r => r.deficit > 0).length })}</Chip> : null}
         <Btn onClick={() => api.open('F68')} testid="f59-open-f68">{t('ws.mat.open_balance')}</Btn></div>

@@ -350,6 +350,22 @@ import * as X from '../src/workspace/logic/eva.js';
   eq(X.materialActualCost({ ext: {} }), 0, 'no F59: zero');
 }
 
+// View menu groups (common finding) and the global Ctrl+M
+{
+  const V = await import('../src/workspace/logic/viewMenu.js');
+  await import('../src/workspace/shell/viewSectionsRes.js');
+  const { matchPanelKey } = await import('../src/workspace/shell/keys.js');
+  const { normalizeSettings } = await import('../src/analysis/gantt/settings.js');
+  const opened = []; let flag = false;
+  const app = { state: { tab: 'dash', gantt: { showMaterials: false }, ws: { wins: {}, groups: [], panels: {} } }, wsOpen: (id) => opened.push(id), wsFeatureName: (id) => 'N:' + id, gtSet: (k, v) => { flag = [k, v]; } };
+  const menu = V.buildViewMenu({ app, t: (k) => k }), res = menu.find(m => m.id === 'c05-resources'), cost = menu.find(m => m.id === 'c06-cost');
+  ok(res && cost, 'both View groups are registered'); eq(res.title, 'Resources', 'English fallback before the strings load'); eq(res.items.map(i => i.key).join(), 'ws-open:F17,ws-open:F11,ws-open:F14,ws-open:F51,ws-open:F57', 'Resources group lists its five windows');
+  eq(res.items.find(i => i.key === 'ws-open:F14').hint, 'Ctrl+F8', 'F14 carries its hotkey'); res.items[2].onClick(); eq(opened.join(), 'F14', 'an entry opens its window');
+  eq(cost.items.filter(i => /ws-open/.test(i.key)).length, 6, 'Cost group lists its six windows'); const mi = cost.items.find(i => i.key === 'ws-materials-rows'); eq(mi.hint, 'Ctrl+M', 'Expand materials has Ctrl+M'); mi.onClick(); eq(flag.join(), 'showMaterials,true', 'the entry flips the Gantt switch');
+  eq(matchPanelKey({ key: 'm', ctrlKey: true, altKey: false, shiftKey: false }).do, 'materials', 'Ctrl+M is a global key'); eq(matchPanelKey({ key: 'm', ctrlKey: false, altKey: false, shiftKey: false }), null, 'plain m is not'); eq(matchPanelKey({ key: 'm', ctrlKey: true, altKey: false, shiftKey: true }), null, 'Ctrl+Shift+M is not');
+  eq(normalizeSettings({ view: 'mat' }).view, 'mat', 'the Gantt keeps the Materials view'); eq(normalizeSettings({ view: 'nope' }).view, 'act', 'unknown view falls back');
+}
+
 {
   const { default: c06 } = await import('../src/i18n/ws/c06.strings.js');
   const { readdirSync, readFileSync } = await import('node:fs');

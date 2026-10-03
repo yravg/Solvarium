@@ -1,6 +1,8 @@
 // Workspace strings of cluster c05 (Resources: F11 F14 F17 F51 F57): English source + Indonesian. Written as [en, id] pairs so both languages
 // carry exactly the same keys (scripts/test-workspace.mjs checks parity). Keys: ws.<area>.<slug>. Other locales fall back to English per key.
 const P = {
+  // ------------------------------------------------------------------ View menu
+  'ws.view.resources': ['Resources', 'Sumber daya'],
   // ------------------------------------------------------------------ F11 Assignments
   'ws.f11.title': ['Assignments', 'Penugasan'],
   'ws.f11.sub': ['one row per activity and resource, crew or skill', 'satu baris per aktivitas dan sumber daya, kru, atau keahlian'],
@@ -265,6 +267,17 @@ const P = {
   'ws.f17.f_name': ['Name', 'Nama'],
   'ws.f17.f_qty': ['Quantity', 'Kuantitas'],
   'ws.f17.f_perhour': ['Cost per hour', 'Biaya per jam'],
+  'ws.f17.col_pool': ['Pool', 'Pool'],
+  'ws.f17.col_type': ['Type', 'Tipe'],
+  'ws.f17.col_pool_tip': ['Pool type of the resource: MO labour, MAQ machines, EQP equipment, SRV services (or any code you use)', 'Tipe pool sumber daya: MO tenaga kerja, MAQ mesin, EQP peralatan, SRV jasa (atau kode apa pun yang dipakai)'],
+  'ws.f17.col_type_tip': ['Resource type: labour, non-labour or material', 'Tipe sumber daya: tenaga kerja, non-tenaga kerja, atau material'],
+  'ws.f17.pool_filter': ['Show one pool type only', 'Tampilkan satu tipe pool saja'],
+  'ws.f17.pool_all': ['All pools', 'Semua pool'],
+  'ws.f17.pool_none': ['No pool', 'Tanpa pool'],
+  'ws.f17.group_pool': ['Group by pool', 'Kelompokkan menurut pool'],
+  'ws.f17.columns': ['Columns', 'Kolom'],
+  'ws.f17.cols_reset': ['Show the default columns', 'Tampilkan kolom bawaan'],
+  'ws.f17.exported': ['Exported {n} resources, {c} columns.', 'Mengekspor {n} sumber daya, {c} kolom.'],
   'ws.f17.col_code': ['Code', 'Kode'],
   'ws.f17.col_name': ['Name', 'Nama'],
   'ws.f17.col_flags': ['Flags', 'Bendera'],

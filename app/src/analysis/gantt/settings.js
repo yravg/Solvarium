@@ -95,7 +95,7 @@ export function normalizeSettings(s) {
   o.collapsed = mapOf(o.collapsed, x => (typeof x === 'boolean' ? x : undefined));
   o.asgOpen = mapOf(o.asgOpen, x => (x ? true : undefined));
   o.tableW = o.tableW == null || o.tableW === '' ? null : num(o.tableW, 380, 760, null);
-  o.view = oneOf(o.view, ['act', 'res', 'tl'], 'act');
+  o.view = oneOf(o.view, ['act', 'res', 'tl', 'mat'], 'act');
   o.spiderCols = (Array.isArray(o.spiderCols) ? o.spiderCols : D.spiderCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i);
   o.colorSignal = /^[A-Za-z][A-Za-z0-9_]{1,31}$/.test(o.colorSignal || '') ? o.colorSignal : ''; // F52: the signal that colours the bars
   o.reserveCols = (Array.isArray(o.reserveCols) ? o.reserveCols : D.reserveCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i); // F06: the same columns on a project without a Spider source (default none)
