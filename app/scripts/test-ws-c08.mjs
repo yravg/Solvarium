@@ -284,6 +284,16 @@ const chain = (extra = {}) => {
   ok(saved.dataDate === 7 && saved.activities[0].p6.phys === 60 && saved.ext.F34.archive.length === 1 && Object.keys(saved.ext.F34.input.rows).length === 0, 'stored: progress, data date 7, archive entry, input cleared');
   ok(E.solveCPM(saved).makespan === 16 && app1.cpm.makespan === 16, 'rescheduled finish 16');
   ok((await store.loadVersion(cid)).project.activities[0].status === undefined, 'the base version is not written');
+  // options: Reschedule, level as well, EVA; dry run writes nothing
+  const PA = await import('../src/workspace/logic/perfApply.js');
+  eq([PA.normalizeApply({ level: true, reschedule: false }), PA.defaultApply()], [{ reschedule: false, level: false, eva: true }, { reschedule: true, level: false, eva: true }], 'level as well needs Reschedule; defaults: reschedule and EVA on, level off');
+  const dr = PA.dryRun(E, { project: withRec, rec: P.readRecord(withRec), startDate: S, startIso: S, endIso: END, ids: ['A'] }, {});
+  ok(!dr.written && dr.errors.length === 0 && dr.rows === 1 && dr.finishBefore === 12 && dr.finishAfter === 16 && dr.changes[0].id === 'A' && dr.changes[0].pct === 60, 'dry run: A 60 %, finish 12 -> 16, no error');
+  ok(dr.eva && dr.eva.ok && dr.eva.bac === 4000 && dr.eva.bcws === 4000 && dr.eva.bcwp === 2400 && dr.eva.acwp === 4000 && dr.eva.spi === 0.6 && dr.eva.cpi === 0.6, 'dry run EVA by hand: BAC 1 x 800 x 5 d = 4000, BCWS 4000 (A is planned done by day 7), BCWP 60 % = 2400, ACWP 40 h x 100 = 4000, SPI = CPI = 0.6 (' + JSON.stringify(dr.eva) + ')');
+  eq([PA.dryRun(E, { project: withRec, rec: P.readRecord(withRec), startDate: S, startIso: S, endIso: END, ids: ['A'] }, { eva: false }).eva, PA.dryRun(E, { project: withRec, rec: P.readRecord(withRec), startDate: S, startIso: S, endIso: END, ids: ['A'] }, { reschedule: false }).finishAfter], [null, 12], 'EVA off: not computed; Reschedule off: the finish is not re-solved (stays 12)');
+  ok((await store.projects())[0].cutoffs.length === 2, 'the dry run wrote nothing');
+  ok(PA.dryRun(E, { project: withRec, rec: P.readRecord(P.withRecord(withRec, rec({ A: { vol: 400 } }, { A: { volDone: 500 } }))), startDate: S, startIso: S, endIso: END, ids: ['A'] }, {}).errors.length > 0, 'a dry run reports the refusals too');
+  ok(app1.eva && app1.eva.ok && app1.baseFile === 'CH.001' && app1.options.reschedule === true, 'Apply returns the EVA of the new data date, the base file left untouched and the options used');
   const rej = async (f, re) => { try { await f(); } catch (e) { return re.test(e.message); } return false; };
   ok(await rej(() => applyPeriod(store, E, { cid, project: withRec, startDate: S, endIso: '2024-07-29', ids: ['A'] }), /Stale base version: Update 2 is newer than Update 1/), 'stale base version refused');
   ok(await rej(() => applyPeriod(store, E, { cid: app1.cutoff.id, project: saved, startDate: S, endIso: END, ids: [] }), /A version already exists for 2024-07-22/), 'duplicate data date refused');
