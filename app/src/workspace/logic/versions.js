@@ -9,7 +9,7 @@
 //   saveAs(store, o)                                            Save as CODE.VERSION: a new project, or a new version of an existing code (never overwrites)
 //   makeBackup / listBackups / pruneBackups / restoreBackup / testRestore   backups on save, 30-day retention, restore as a NEW version, restore test
 //   atomicSet / autoSave / readAutoSave / clearAutoSave / recoveryNote       autosave every 30 s with atomic writes and the crash-recovery note
-import { addDays, versionLabel, nextPeriod, serializeProject, reviveProject } from '../../projects/store.js';
+import { versionLabel, nextPeriod, serializeProject, reviveProject } from '../../projects/store.js';
 import { projectToSpiderTabText } from '../../io/spider.js';
 
 export const FORMAT = 1;
@@ -237,4 +237,3 @@ export function onVersionSaved(store, storage, { row, cutoff, project, startDate
   return out;
 }
 export const journalOf = (store, cid) => { const r = store.loadRecords(cid, JOURNAL_KIND).find(x => x.id === 'j'); return r ? r.steps : []; };
-export { addDays };
