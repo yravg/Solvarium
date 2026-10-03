@@ -49,6 +49,7 @@ export default function F10Window({ api }) {
   const delta = runDelta(prev, last), resolved = resolvedItems(prev, last);
   const cur = api.app.project ? api.app.project.currency || '£' : '£';
   const cmd = (c) => {
+    if (c === 'level' && normalizeRcsOptions(api.ext('F18')).showBefore) { api.open('F18'); return; } // the RCS options window first
     if ((c === 'cpm' || c === 'level') && normalizeCalcOptions(api.ext('F19')).showBefore) { api.open('F19', { cmd: c }); return; }
     calcCommand(api, c, setBusy, () => bump());
   };
@@ -73,7 +74,7 @@ export default function F10Window({ api }) {
         <Btn kind="link" onClick={() => api.open('F19')} data-testid="f10-options">{t('ws.calc.options')}</Btn>
       </div>
       <div className="c4-body">
-        {aborted ? <Sec kind="bad" testid="f10-noschedule"><b>{t('ws.calc.no_schedule', { n: good ? good.n : '—' })}</b></Sec>
+        {aborted ? <Sec kind="bad" testid="f10-noschedule"><b>{good ? t('ws.calc.no_schedule', { n: good.n }) : t('ws.calc.no_schedule_first')}</b></Sec>
           : abortRows.length ? <Sec kind="bad" testid="f10-noschedule"><b>{t('ws.calc.blocked')}</b></Sec> : null}
         <Sec title={<>{t('ws.calc.aborts')} <Chip kind={abortRows.length ? 'bad' : 'good'}>{abortRows.length}</Chip></>} kind={abortRows.length ? 'bad' : null} testid="f10-aborts">
           {abortRows.length ? abortRows.filter(a => a.rule !== 'linkCycle').map(a => (

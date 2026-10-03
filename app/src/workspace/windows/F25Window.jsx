@@ -54,6 +54,7 @@ export default function F25Window({ api }) {
     }, 30);
   };
   const measureUi = () => {
+    if (app.state.tab !== 'gantt') api.goTab('gantt'); // the Gantt rows are what the readout counts
     const frames = []; let last = performance.now(), n = 0;
     const tick = (now) => { frames.push(now - last); last = now; if (++n < 60) requestAnimationFrame(tick); else finish(); };
     const finish = () => {

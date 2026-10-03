@@ -140,7 +140,7 @@ export default function F19Window({ api, props }) {
           </Sec>
           <Sec title={t('ws.opts.diff_head')} testid="f19-diffs">
             <table className="c4-tbl"><thead><tr><th /><th>P6</th><th>Spider</th></tr></thead>
-              <tbody>{PROFILE_DIFFS.map(k => <tr key={k}><td><b>{t('ws.opts.diff_' + k)}</b></td><td>{t('ws.opts.diff_' + k + '_p6')}</td><td>{t('ws.opts.diff_' + k + '_sp')}</td></tr>)}</tbody></table>
+              <tbody>{PROFILE_DIFFS.map(k0 => { const k = k0.toLowerCase(); return <tr key={k}><td><b>{t('ws.opts.diff_' + k)}</b></td><td>{t('ws.opts.diff_' + k + '_p6')}</td><td>{t('ws.opts.diff_' + k + '_sp')}</td></tr>; })}</tbody></table>
           </Sec>
         </>) : null}
         {page === 'rcs' ? (<>
