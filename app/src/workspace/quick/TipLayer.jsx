@@ -8,6 +8,7 @@ import { tooltipIndex, TOOLTIP_ALIASES } from '../logic/discover.js';
 import { effectiveKeys, formatCombo } from '../logic/keys.js';
 import { featureTip, rowTip, stripKeys, TIP_DELAY } from '../logic/tips.js';
 import { clampPos } from './rowDom.js';
+import { ctrlName } from '../logic/ctrlName.js';
 
 export const SEL = '[data-tip], [title], [aria-label], button, [role="button"], [role="tab"], a, summary, [data-ws-title], [data-testid^="gt-row-"]';
 export const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -39,7 +40,7 @@ export default function TipLayer({ app, build, keymap, platform, ready }) {
         const id = featureOfFrame(el), f = id && app.wsFeature ? app.wsFeature(id) : null;
         if (f) { const t = featureTip(f, null, platform); return { text: t.text, keys: t.shown }; }
       }
-      const name = plain(el.getAttribute('data-wq-title') || el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('placeholder') || el.textContent);
+      const name = plain(ctrlName(el));
       if (!name) return null;
       const { idx, byId } = index();
       const id = idx.get(clean(name)) || idx.get(clean(el.textContent));
