@@ -48,7 +48,8 @@ systemctl enable --now docker >/dev/null 2>&1 || true
 docker compose version
 
 info "3/6 user '$DEPLOY_USER'"
-id "$DEPLOY_USER" >/dev/null 2>&1 || adduser --disabled-password --gecos "SchedMate deploy" "$DEPLOY_USER" >/dev/null
+id "$DEPLOY_USER" >/dev/null 2>&1 || useradd --create-home --shell /bin/bash --comment "SchedMate deploy" "$DEPLOY_USER"
+getent group docker >/dev/null || groupadd docker   # Docker's installer normally creates it
 usermod -aG docker "$DEPLOY_USER"
 HOME_DIR=$(getent passwd "$DEPLOY_USER" | cut -d: -f6)
 install -d -m 700 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$HOME_DIR/.ssh"
@@ -86,7 +87,7 @@ install -m 755 -o root -g root "$HERE/ssh-gate.sh" "$ROOT/ssh-gate.sh"   # root-
 install -m 644 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$HERE/.env.example" "$ROOT/env.example"
 
 info "5/6 firewall (ufw)"
-SSH_PORT=$(sshd -T 2>/dev/null | awk '$1=="port" {print $2; exit}')
+SSH_PORT=$(sshd -T 2>/dev/null | awk '$1=="port" {print $2; exit}' || true)
 SSH_PORT=${SSH_PORT:-22}
 ufw allow "$SSH_PORT/tcp" >/dev/null
 ufw allow 80/tcp >/dev/null
@@ -112,7 +113,7 @@ Next steps (details: docs/ops/DEPLOY.md)
 
  2. Set the login for the production instance (as the deploy user):
 
-    sudo -iu $DEPLOY_USER
+    su - $DEPLOY_USER
     $ROOT/set-auth.sh main
 
  3. First deploy (still as $DEPLOY_USER):
