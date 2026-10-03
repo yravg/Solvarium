@@ -13,7 +13,7 @@ import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constrain
 import { ruleFor, colorOf, legendOf, fieldValue, groupSegments, labelText, tooltipText, rowHeightFor, labelBox } from '../analysis/gantt/colors.js';
 import { filterActivities, groupKeyOf, levelOf, groupVisibility, pathChain, openEndSets, OPEN_LABEL } from '../analysis/gantt/filters.js';
 import { departments, bucketize, sumSeries, dailySeries, costPanel, evaPanel, workloadPanel, trendPanel, seriesPath } from '../analysis/gantt/resource.js';
-import { ganttSvgPages, toCsv, placeAnnotations } from '../analysis/gantt/svgExport.js';
+import { ganttSvgPages, toCsv, ganttXlsxSheets, placeAnnotations } from '../analysis/gantt/svgExport.js';
 import { pricedOrRated } from '../views/GanttPlay.jsx';
 import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
@@ -668,7 +668,7 @@ export const ganttViewActions = {
         },
         gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
         gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', '# ' + m.title + '\r\n' + toCsv(m.cols, m.rows), 'text/csv'); },
-        gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx([{ name: 'Gantt', rows: [m.cols.map(c => c.label), ...m.rows.filter(r => r.cells).map(r => r.cells.slice(0, m.cols.length))], fills: Object.fromEntries(m.rows.filter(r => r.cells).flatMap((r, ri) => (r.cellColors || []).map((c, ci) => (c ? [(ri + 1) + ',' + ci, c] : null)).filter(Boolean))) }, { name: 'Info', rows: [[m.title], [this.calcStamp()]] }]), XLSX_MIME); },
+        gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx(ganttXlsxSheets(m, this.calcStamp())), XLSX_MIME); },
         gtBuildModel: buildModel,
         gtCpmSource: T(md ? 'cpmSrc.min' : 'cpmSrc.day'),
         gtHasBac: hasBac,
