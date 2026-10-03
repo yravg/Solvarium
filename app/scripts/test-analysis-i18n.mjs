@@ -177,6 +177,9 @@ console.log('machine-drafted tables for the ten locales (T-17-05)');
     const keys = tb ? Object.keys(tb) : [];
     const bad = keys.filter(k => !(k in en) || !String(tb[k]).trim() || slots(tb[k]) !== slots(en[k]) || !glossaryGuard(en[k], tb[k]).ok);
     ok(tb && keys.length >= 150 && !bad.length && M.isFallback(c) === false && M.isDraft(c), c + ': ' + keys.length + ' keys, slots and glossary terms intact' + (bad.length ? ' · bad ' + bad.slice(0, 3).join() : ''));
+    // the Spider engine screens (spider.*) are translated in every table, not left to the English fallback
+    const spiderKeys = Object.keys(en).filter(k => k.startsWith('spider.')), noSpider = spiderKeys.filter(k => !(k in tb));
+    ok(spiderKeys.length >= 160 && !noSpider.length, c + ': all ' + spiderKeys.length + ' spider.* strings are in the table' + (noSpider.length ? ' · missing ' + noSpider.slice(0, 3).join() : ''));
   }
   M.setLocale('ja');
   const hj = render('assurance', 'parity') + M.renderToString(M.createElement(M.LangPick, {}));
