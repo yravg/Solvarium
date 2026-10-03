@@ -62,7 +62,7 @@ function Report({ app, runs }) {
       <div className="tiles">
         {m.rows.map(r => <div key={r.key} className={'tile' + (r.tone ? ' ' + r.tone : '')} data-testid={'bp-rep-' + r.key}><span className="k">{tr('ws.bp.r_' + r.key)}</span><span className="v">{r.none ? tr('ws.bp.none') : r.value}</span></div>)}
       </div>
-      {m.stamp ? <div className="ws-bp-stamp" data-testid="bp-stamp">{m.stamp}</div> : null}
+      <div className="ws-bp-stamp" data-testid="bp-stamp">{m.stamp}{app.wsFeature('F10') ? <button type="button" className="btn sm ghost" data-testid="bp-full-report" onClick={() => app.wsOpen('F10')}>{tr('ws.bp.full_report')}</button> : null}</div>
       <div className="ws-bp-h">{tr('ws.bp.history')}</div>
       <table className="ws-bp-table" data-testid="bp-runs"><thead><tr><th>{tr('ws.bp.h_when')}</th><th>{tr('ws.bp.h_plan')}</th><th>{tr('ws.bp.h_duration')}</th><th>{tr('ws.bp.h_change')}</th><th>{tr('ws.bp.h_over')}</th><th>{tr('ws.bp.h_finish')}</th></tr></thead>
         <tbody>{hist.map((r, i) => <tr key={i}><td>{stamp(r.at).slice(11)}</td><td>{r.label}</td><td>{r.span} {r.unit}</td><td className={r.spanDelta > 0 ? 'bad' : r.spanDelta < 0 ? 'good' : ''}>{r.spanDelta == null ? '—' : RP.signed(r.spanDelta)}</td><td>{r.over}</td><td>{r.finish}</td></tr>)}</tbody></table>
