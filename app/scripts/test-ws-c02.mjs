@@ -15,6 +15,7 @@ import * as CC from '../src/workspace/logic/c02common.js';
 import * as AT from '../src/workspace/logic/activityTypes.js';
 import * as LK from '../src/workspace/logic/links.js';
 import * as ST from '../src/workspace/logic/structures.js';
+import * as SW from '../src/workspace/logic/switches.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -507,6 +508,107 @@ t('F21 copy a phase as a project, insert a project as a phase, update it; the Sp
   ok(sp2.spiderSource.wbsCont.some(r => r.Name === 'Phase 1' && r.Level === '1') && sp2.spiderSource.wbsCont.some(r => r.Name === 'Sub' && r.Level === '2'), 'wbsCont written: Phase 1 (level 1), Sub (level 2)');
   eq(spider(sp2.spiderSource).activities.find(a => a.id === 'B').wbs, 'Phase 1 / Sub', 're-import of the source gives B the same path');
   ok(!spiderAnalysis(sp2).stale, 'the Spider view stays live');
+});
+
+// ================================================================ F61 Switch & Trigger
+// S (milestone, data date) -> SW switch -> Y 16 h (link Yes) / N 40 h (link No) -> J 8 h (join, Always links from Y and N)
+const swFile = (state, extra = {}) => build({
+  acts: [act('S', 0), act('SW', 0, { DPH: 'Switch', f_SwitchState: state }), act('Y', 16), act('N', 40), act('J', 8)],
+  links: [link('S', 'SW'), { ...link('SW', 'Y'), f_LinkCondition: 'Yes' }, { ...link('SW', 'N'), f_LinkCondition: 'No' }, link('Y', 'J'), link('N', 'J')],
+  ...extra,
+});
+t('F61 Spider engine: a Switch is a milestone, links not matching its state are inactive, the branch not taken is cancelled', () => {
+  const yes = spiderAnalysis(spider(swFile('Yes')));
+  ok(yes.ok && yes.byCode.get('SW'), 'the switch is scheduled (no longer left out with its links)');
+  // Yes: Y Mon-Tue (16 h) -> J Wed 08-17; N cancelled (zero duration, no logic)
+  eq(iso(yes.byCode.get('J').EF), '2024-01-03 17:00', 'state Yes: J follows Y -> Wed 3 Jan 17:00');
+  eq(iso(yes.byCode.get('N').EF) + ' ' + iso(yes.byCode.get('N').ES), '2024-01-01 08:00 2024-01-01 08:00', 'N is cancelled: zero duration at the data date');
+  const no = spiderAnalysis(spider(swFile('No')));
+  // No: N Mon-Fri (40 h) -> J Mon 8 Jan
+  eq(iso(no.byCode.get('J').EF), '2024-01-08 17:00', 'state No: J follows N -> Mon 8 Jan 17:00');
+  eq(iso(no.byCode.get('Y').EF), '2024-01-01 08:00', 'Y is cancelled');
+  eq(iso(no.finish), '2024-01-08 17:00', 'the cancelled branch does not hold the finish');
+  // a trigger (risk event, 30 %) does not occur in the deterministic schedule: its branch R (24 h rework) is cancelled
+  const trg = (prob, ml) => build({ acts: [act('A', 8), act('T', 0, { DPH: 'Trigger', f_TriggerProb: String(prob) }), act('R', 24), act('B', 8)],
+    links: [link('A', 'T'), link('T', 'R'), link('A', 'B'), link('R', 'B')], ...(ml ? { over: {} } : {}) });
+  eq(iso(spiderAnalysis(spider(trg(30))).byCode.get('B').EF), '2024-01-02 17:00', 'trigger 30 %: not occurring, B right after A (Tue 17:00)');
+  eq(iso(spiderAnalysis(spider(trg(100))).byCode.get('B').EF), '2024-01-05 17:00', 'trigger 100 %: R 24 h runs, B Fri 17:00');
+  const ml = trg(60); ml.schedmate = { mostLikely: { on: true, rule: 'most_likely' } };
+  eq(iso(spiderAnalysis(spider(ml)).byCode.get('B').EF), '2024-01-05 17:00', 'most likely schedule: a 60 % trigger occurs');
+});
+
+// Riverside variant: "Piling method switch" SW1 after A4 chooses A7 Piling (Yes, 9 wd) or A7X Screw piling (No, 12 wd); A9 joins both
+const pilingSwitch = () => {
+  const p0 = E.buildConstruction();
+  const acts = p0.activities.map(a => (a.id === 'A7' ? { ...a, preds: [{ id: 'SW1', type: 'FS', lag: 0, cond: 'Yes' }] } : a.id === 'A9' ? { ...a, preds: [{ id: 'A7', type: 'FS', lag: 0 }, { id: 'A7X', type: 'FS', lag: 0 }] } : a));
+  acts.splice(6, 0, { id: 'SW1', name: 'Piling method switch', dur: 0, preds: [{ id: 'A4', type: 'FS', lag: 0 }], req: {}, cal: 'wd5', crash: null, wbs: 'Groundworks & foundations', dph: 'Switch', sw: { state: 'Yes', mode: 'manual', formula: '' } },
+    { id: 'A7X', name: 'Screw piling (alt.)', dur: 12, preds: [{ id: 'SW1', type: 'FS', lag: 0, cond: 'No' }], req: { PIL: 1, LAB: 2 }, cal: 'wd5', crash: null, wbs: 'Groundworks & foundations' });
+  return { ...p0, activities: acts };
+};
+t('F61 switch on the Riverside demo: branch taken, cancelled branch out of schedule, cost and resources, join, flip back, formula', () => {
+  const p0 = E.buildConstruction(), c0 = E.solveCPM(p0);
+  eq(c0.TF.A7, 0, 'A7 Piling is critical in the demo (TF 0), so its branch drives the finish');
+  const yes = SW.applyBranches(pilingSwitch());
+  eq(yes.cancelled.join(), 'A7X', 'state Yes: A7X (No branch) is cancelled');
+  const ax = yes.project.activities.find(a => a.id === 'A7X');
+  eq(ax.dur + ' ' + JSON.stringify(ax.req) + ' ' + ax.cx.dur, '0 {} 12', 'cancelled: zero duration, no demand (its 12 wd kept aside)');
+  eq(yes.project.activities.find(a => a.id === 'A9').preds.map(p => p.id).join() + ' | ' + yes.project.activities.find(a => a.id === 'A9').predsOff.map(p => p.id + (p.cx ? '*' : '')).join(), 'A7 | A7X*', 'the join A9 keeps A7; the link from the cancelled A7X is kept, not scheduled');
+  const cy = E.solveCPM(yes.project);
+  eq(cy.makespan, c0.makespan, 'Yes: the same finish as the demo (' + c0.makespan + ')');
+  const no = R(SW.setSwitch(yes.project, 'SW1', { state: 'No' }));
+  eq(SW.applyBranches(no).cancelled.join(), 'A7', 'state No: A7 is cancelled');
+  const cn = E.solveCPM(no);
+  const wd = (c) => E.wdBefore(no.calendars.wd5, c.makespan);
+  eq(wd(cn) - wd(cy), 3, 'No: screw piling 12 wd instead of 9 wd on the critical path: +3 working days');
+  const rigDays = (c) => [...c.usage.PIL].reduce((x, y) => x + y, 0);
+  eq(rigDays(cy) + ' -> ' + rigDays(cn), '17 -> 20', 'piling rig days: Yes A7 9 + A8 8 = 17, No A7X 12 + A8 8 = 20 (the cancelled A7 books nothing)');
+  const back = R(SW.setSwitch(no, 'SW1', { state: 'Yes' }));
+  eq(JSON.stringify(back.activities), JSON.stringify(yes.project.activities.map(a => a)), 'flipping back restores exactly the Yes schedule (Cancelled -> Not started)');
+  eq(SW.evalFormula('DurSum[Code,A7] > 8', yes.project).value, true, 'DurSum[Code,A7] > 8: 9 > 8 true');
+  eq(SW.evalFormula('Dur[A7] + Dur[A8] > 20', yes.project).value, false, 'Dur[A7] + Dur[A8] > 20: 17 false');
+  eq(SW.evalFormula('Count[Res,PIL] >= 2 and DurSum[WBS,Envelope] = 23', yes.project).value, true, 'Count[Res,PIL] = 3 (A7, A8, A7X), Envelope 9 + 8 + 6 = 23');
+  ok(/unknown function/.test(SW.evalFormula('Foo[A1] > 2', yes.project).error), 'an unknown function is reported');
+  const f = R(SW.setSwitch(yes.project, 'SW1', { mode: 'formula', formula: 'Dur[A7] + Dur[A8] > 20' }));
+  eq(f.activities.find(a => a.id === 'SW1').sw.state + ' ' + SW.applyBranches(f).cancelled.join(), 'No A7', 'formula mode: false -> state No, A7 cancelled');
+  const pv = SW.previewFlip(yes.project, 'SW1', E);
+  eq(pv.current.state + ' ' + pv.current.makespan + ' -> ' + pv.other.state + ' ' + pv.other.makespan + ' ' + pv.other.cancelled.join(), 'Yes ' + cy.makespan + ' -> No ' + cn.makespan + ' A7', 'flip preview compares both states before applying');
+  const rev = reviveProject(E, serializeProject(no));
+  eq(rev.activities.find(a => a.id === 'SW1').sw.state + ' ' + rev.activities.find(a => a.id === 'A7').cancelled + ' ' + rev.activities.find(a => a.id === 'A7').cx.dur, 'No true 9', 'switch state and the cancelled branch survive a saved version');
+});
+
+t('F61 trigger: deterministic not occurring, most likely schedule, Monte Carlo draws', () => {
+  // T1 (30 %) after A7: rework A7R (4 wd) before A9
+  const base = pilingSwitch();
+  const acts = base.activities.flatMap(a => (a.id === 'A9' ? [{ id: 'T1', name: 'Pile re-drive risk', dur: 0, preds: [{ id: 'A7', type: 'FS', lag: 0 }], req: {}, cal: 'wd5', dph: 'Trigger', trig: { prob: 30, mc: true, desc: 'Obstructions in zone A' } },
+    { id: 'A7R', name: 'Re-drive piles', dur: 4, preds: [{ id: 'T1', type: 'FS', lag: 0 }], req: { PIL: 1 }, cal: 'wd5' }, { ...a, preds: [...a.preds, { id: 'A7R', type: 'FS', lag: 0 }] }] : [a]));
+  const p = SW.applyBranches({ ...base, activities: acts }).project;
+  eq(SW.applyBranches(p).cancelled.join(), 'A7X,A7R', 'deterministic: the 30 % trigger does not occur, A7R is cancelled');
+  const ml = R(SW.setMostLikely(p, { on: true, rule: 'threshold', threshold: 25 }));
+  ok(!ml.activities.find(a => a.id === 'A7R').cancelled && ml.activities.find(a => a.id === 'A7R').dur === 4, 'most likely schedule, threshold 25 %: the trigger occurs, A7R runs 4 wd');
+  eq(E.wdBefore(ml.calendars.wd5, E.solveCPM(ml).makespan) - E.wdBefore(p.calendars.wd5, E.solveCPM(p).makespan), 4, 'and the finish moves 4 wd (A7R is on the critical path)');
+  const ml2 = R(SW.setMostLikely(p, { on: true, rule: 'most_likely' }));
+  ok(ml2.activities.find(a => a.id === 'A7R').cancelled, 'most likely branch: 30 % < 50 %, the trigger does not occur');
+  const mc = SW.triggerMonteCarlo(p, { E, iterations: 1000, seed: 7 });
+  ok(mc.fired.T1 > 250 && mc.fired.T1 < 350, 'Monte Carlo: T1 fires in about 30 % of 1,000 iterations (' + mc.fired.T1 + ')');
+  eq(mc.mostLikely.key + ' ' + (+mc.mostLikely.prob.toFixed(2)), '0 0.7', 'select most likely schedule: "T1 does not fire" (70 %)');
+  eq(mc.finishes[mc.picked], E.solveCPM(p).makespan, 'the picked iteration is a T1-not-fired schedule: the deterministic finish');
+  eq(JSON.stringify(SW.triggerMonteCarlo(p, { E, iterations: 1000, seed: 7 }).fired), JSON.stringify(mc.fired), 'same seed, same draws');
+});
+
+t('F61 Spider project: import keeps switches and conditions, the editor flips through the source', () => {
+  const p0 = spider(swFile('Yes'));
+  const swa = p0.activities.find(a => a.id === 'SW'), na = p0.activities.find(a => a.id === 'N');
+  eq(swa.dph + ' ' + swa.sw.state + ' ' + na.cancelled + ' ' + na.dur, 'Switch Yes true 0', 'import: SW is a Switch (state Yes), N is cancelled at zero duration');
+  eq(p0.activities.find(a => a.id === 'Y').preds.map(p => p.id + ':' + p.cond).join(), 'SW:Yes', 'the link condition is kept');
+  eq(p0.activities.find(a => a.id === 'J').predsOff.map(p => p.id + (p.cx ? '*' : '')).join(), 'N*', 'the join keeps the cancelled branch link, not scheduled');
+  const q = commit(R(SW.setSwitch(p0, 'SW', { state: 'No' })));
+  eq(q.spiderSource.activities.find(r => r.Code === 'SW').f_SwitchState, 'No', 'f_SwitchState written to the source');
+  eq(finOf(q, 'J'), '2024-01-08 17:00', 'the minute CPM follows: J after N, Mon 8 Jan 17:00');
+  eq(q.activities.find(a => a.id === 'N').dur + ' ' + q.activities.find(a => a.id === 'Y').cancelled, '5 true', 'day grid: N back at 5 d (40 h from the source), Y cancelled');
+  ok(!spiderAnalysis(q).stale && !syncSpiderSource(q).changed, 'the source and the day grid agree');
+  const lc = commit(R(SW.setLinkCond(q, 'SW', 'Y', 'FS', 'Always')));
+  eq(lc.spiderSource.links.find(l => l.PredCode === 'SW' && l.SuccCode === 'Y').f_LinkCondition + ' ' + !!lc.activities.find(a => a.id === 'Y').cancelled, 'Always false', 'an Always link: Y runs whatever the state');
+  ok(!spiderAnalysis(lc).stale, 'still live');
 });
 
 console.log(`\ntest-ws-c02: ${passes} passed, ${fails} failed`);

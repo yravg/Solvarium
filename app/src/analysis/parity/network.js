@@ -8,6 +8,7 @@ import { parseXER, parseP6Date } from '../../io/xer.js';
 import { parseSpiderJSON, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts, SPIDER_VIRTUAL } from '../../io/spider.js';
 import { readSchedOptions, pickProject } from '../../io/schedOptions.js';
 import { WorkCalendar } from './timeCpm.js';
+import { branchState, linkLive } from './branches.js';
 
 const DAY = 86400000;
 const EPOCH = Date.UTC(1899, 11, 30);
@@ -166,7 +167,7 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
 // task.spider keeps what Spider exported (ES / EF / LS / LF as UTC wall-clock ms, TFh / FFh in hours, critical) for the parity gate.
 // task.cal = the effective calendar (total / finish float, dates), task.plainCal = the activity's own calendar (free float, super / flex reserves and
 // their days, analysis/parity/spiderFloats.js); net.calMeta[key].hoursPerDay = the MeanWorkDay of either.
-export function networkFromSpider(input, { unit = 60000 } = {}) {
+export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   const sp = parseSpiderJSON(input);
   const warnings = [];
   const model = readSpiderCalendarModel(sp, warnings);
@@ -174,7 +175,13 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
   const ms = (v) => { const d = parseSpiderDate(v); return d ? d.getTime() : null; };
   const nm = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
   const rows = (sp.activities || []).filter(a => !SPIDER_VIRTUAL.has(String(a.Code)));
-  const usable = rows.filter(a => { const d = String(a.DPH || ''); if (d === 'Switch' || d === 'Trigger') { warnings.push(`activity ${a.Code}: DPH=${d} is not scheduled by the minute CPM, left out`); return false; } return true; });
+  // Switch and Trigger activities are zero-duration decisions / risk events; the branch they do not take is cancelled (analysis/parity/branches.js, F61)
+  const usable = rows;
+  const bs = branchState({
+    acts: usable.map(a => ({ code: String(a.Code), dph: String(a.DPH || ''), state: a.f_SwitchState, prob: a.f_TriggerProb })),
+    links: (sp.links || []).filter(l => String(l.f_UseInSched === undefined ? 'Yes' : l.f_UseInSched) === 'Yes' && String(l.f_ResourLink) !== 'Yes').map(l => ({ from: String(l.PredCode), to: String(l.SuccCode), cond: l.f_LinkCondition })),
+    mostLikely: sp.schedmate && sp.schedmate.mostLikely, forced,
+  });
   const byCode = new Map(usable.map(a => [String(a.Code), a]));
   const obs = (sp.obsCont && sp.obsCont[0]) || {};
   const starts = usable.map(a => ms(a.AsapStart) ?? ms(a.Start)).filter(v => v != null);
@@ -225,7 +232,8 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
   for (const a of usable) {
     const code = String(a.Code), dph = String(a.DPH || (a.DurPlan !== undefined ? 'Duration' : 'Milestone'));
     const cal = calOfAct(a);
-    const durH = dph === 'Milestone' ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
+    const cancelled = bs.cancelled.has(code);
+    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
     const cstr = [];
     const sd = ms(a.StartDir), fd = ms(a.FinDir);
     if (sd != null) cstr.push({ type: 'CS_MSOA', t: sd });
@@ -236,7 +244,7 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
       // plainCal = the activity's own calendar without its resources' (analysis/parity/spiderFloats.js: free float of a hammock, super and flex
       // reserves and their days are counted in it; total and finish float in the effective calendar `cal`)
       plainCal: calFor([known(a.Calen) || projCalCode]),
-      dur: Math.round(durH * U), actStart: null, actEnd: null, cstr, extES: null, extLF: null,
+      dur: Math.round(durH * U), actStart: null, actEnd: null, cstr: cancelled ? [] : cstr, extES: null, extLF: null, ...(cancelled ? { cancelled: true } : {}),
       ownCal: calFor([known(a.Calen) || projCalCode]), // the activity's own calendar without its resources' (the drag calendar, spiderDrag.js)
       spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, prior: nm(a.Prior), alap: String(a.Alap || 'ASAP'), calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
       p6: null,
@@ -249,6 +257,7 @@ export function networkFromSpider(input, { unit = 60000 } = {}) {
     if (String(l.f_ResourLink) === 'Yes' && index[pc] != null && index[sc] != null && !SPIDER_VIRTUAL.has(pc) && !SPIDER_VIRTUAL.has(sc)) resourceLinks.push({ from: index[pc], to: index[sc] });
     if (String(l.f_UseInSched === undefined ? 'Yes' : l.f_UseInSched) !== 'Yes') continue;
     if (SPIDER_VIRTUAL.has(pc) || SPIDER_VIRTUAL.has(sc)) continue;
+    if (!linkLive(bs, { from: pc, to: sc, cond: l.f_LinkCondition })) continue; // a branch not taken, or a cancelled end
     const a = index[pc], b = index[sc];
     if (a == null || b == null) { warnings.push(`link ${pc}->${sc}: unknown or unsupported activity, dropped`); continue; }
     const type = { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' }[String(l.TypeSF)] || 'FS';
