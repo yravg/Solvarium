@@ -47,6 +47,9 @@ if (want('F06')) {
   await pg.waitForFunction(() => /24 critical of 30/.test(document.querySelector('[data-testid="f06-count"]').textContent));
   ok(true, 'F06: threshold 80 h flags 24 activities');
   ok(await pg.evaluate(() => window.__wsApp.project.ext.F06.thresholdH === 80), 'F06: the threshold is saved on the project (ext.F06)');
+  ok(await pg.evaluate(() => window.__wsApp.project.ext.F23.critical.hours === 80), 'F06: ... and written to the project properties value (ext.F23.critical): one threshold for Gantt, DCMA and Dashboard');
+  ok(await pg.locator('[data-testid="f06-head-acal"]').count() === 1 && (await txt(pg, '[data-testid="f06-acal-A1"]')).trim().length > 0, 'F06: the table has an ACT.CAL column: ' + (await txt(pg, '[data-testid="f06-acal-A1"]')).trim());
+  ok(await pg.locator('[data-testid="f06-reset-layout"]').count() === 1 && await pg.locator('[data-testid="f06-columns"]').count() === 1, 'F06: Reset layout and Columns buttons');
   ok(await pg.evaluate(() => window.__wsApp.critSet({ kind: 'cpm' }).size === 24), 'F06: the Gantt critical set follows the threshold (24)');
   await pg.evaluate(() => window.__wsApp.undo());
   await pg.waitForFunction(() => /15 critical of 30/.test(document.querySelector('[data-testid="f06-count"]').textContent));
