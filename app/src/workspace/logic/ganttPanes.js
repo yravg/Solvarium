@@ -11,17 +11,27 @@
 //   dcmaCounts(project, cpm)                     -> { noPred, noSucc } the same open-end counts as the Validation tab
 import { drivingLinkSet } from '../../analysis/gantt/layers.js';
 import { openEndSets } from '../../analysis/gantt/filters.js';
+import { userPref } from '../../util/userPrefs.js';
 
 export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', 'baseline', 'actual', 'resource'];
 // defaults = what the Gantt drew before the palette existed, plus Spider's hammock purple (legend value #B08CD8)
 export const PALETTE_DEFAULT = Object.freeze({ normal: '#2F5347', critical: '#D9482B', group: '#14332C', root: '#16261F', hammock: '#B08CD8', baseline: '#C2B695', actual: '#9A9A92', resource: '#5C8A72' });
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
-/** The palette of a project: ext.F07.palette over the defaults; anything that is not #rrggbb is ignored. */
+/** The palette of a project: defaults < the user's F40 colours < ext.F07.palette (the per-project override); anything that is not #rrggbb is ignored. */
 export function paletteOf(ext) {
-  const p = ext && ext.F07 && ext.F07.palette;
   const out = { ...PALETTE_DEFAULT };
-  if (p && typeof p === 'object') for (const k of PALETTE_KEYS) if (HEX.test(p[k])) out[k] = p[k].toUpperCase();
+  for (const p of [userPref('palette', null), ext && ext.F07 && ext.F07.palette]) if (p && typeof p === 'object') for (const k of PALETTE_KEYS) if (HEX.test(p[k])) out[k] = p[k].toUpperCase();
+  return out;
+}
+// the data-date line, the root (summary) row of the table and whether the line is dashed; same layers (user pref 'lines', project ext.F40.lines)
+export const LINE_DEFAULT = Object.freeze({ dataDate: '#D9482B', rootRow: '#EFE6D4', dash: false });
+export function lineColorsOf(ext) {
+  const out = { ...LINE_DEFAULT };
+  for (const p of [userPref('lines', null), ext && ext.F40 && ext.F40.lines]) if (p && typeof p === 'object') {
+    for (const k of ['dataDate', 'rootRow']) if (HEX.test(p[k])) out[k] = p[k].toUpperCase();
+    if (typeof p.dash === 'boolean') out.dash = p.dash;
+  }
   return out;
 }
 
