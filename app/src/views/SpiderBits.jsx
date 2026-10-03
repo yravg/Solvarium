@@ -51,6 +51,18 @@ export function SpiderLevelMenu({ lv }) {
   );
 }
 
+// a warning chip: how many assignments have a load that varies over time (not modelled: the levelling books Number x Load for the whole duration)
+export function VarLoadChip({ s }) {
+  const v = s && s.varLoad;
+  if (!v || !v.n) return null;
+  const list = v.items.slice(0, 8).map(x => x.activity + ' / ' + x.resource).join(', ') + (v.items.length > 8 ? ', …' : '');
+  return (
+    <span className="pill" data-testid="spider-varload-chip" role="status" title={tr('spider.varload_title', { n: v.n, list })} style={{ cursor: 'help', borderColor: '#C88A2D', color: '#F0C987' }}>
+      ⚠ {tr('spider.varload_chip', { n: v.n })}
+    </span>
+  );
+}
+
 // the calculation profile chooser: header chip menu, the Search settings popover and the version properties use it
 export function ProfileChoice({ s, testid = 'calc-profile-choice' }) {
   if (!s || !s.canSwitch) return null;
