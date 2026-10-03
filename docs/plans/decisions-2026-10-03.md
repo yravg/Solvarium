@@ -20,7 +20,7 @@ Work:
 1. Port the data layer to PostgreSQL: `server/db/migrate.mjs`, the `records`, `auth`, `plans`, `billing`, `usage` and `audit` modules, and `test-server*.mjs`. Estimate 2-3 days once the VPS exists. Keep SQLite for the local and test mode so the single-file build and CI need no database.
 2. Add the parallel-import race test on real PostgreSQL (plan step 3.2).
 3. Replace file backups with `pg_dump` plus the existing restore drill (`docs/ops/restore.md`, step 2.9).
-4. `deploy.yml` with staging, promote and rollback (step 2.9). Reverse proxy with TLS (Caddy or nginx, Let's Encrypt).
+4. Deployment already exists since PR #4: `deploy/` (Docker, Caddy with TLS, `deploy.sh` with rollback, last 3 releases kept), `.github/workflows/deploy.yml` (push to `main` goes to the `main` instance, the preview branch to `preview`) and `docs/ops/DEPLOY.md`. What is left is a PostgreSQL service in the compose files, its `pg_dump` backup, and pointing `server/` at it. The audit's "no deploy workflow" line for step 2.9 is out of date.
 
 Needed from Enrico: the VPS plan, a domain, and SSH access for the deploy key. No credential goes in the repo.
 
