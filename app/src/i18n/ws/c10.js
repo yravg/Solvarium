@@ -268,6 +268,8 @@ const P = {
   'ws.f27.n_success_prob': ['Probability of finishing on time, over time. Not available.', 'Peluang selesai tepat waktu dari waktu ke waktu. Tidak tersedia.'],
   // ------------------------------------------------------------------ F38 Documentation hub
   'ws.f38.title': ['Documentation hub', 'Pusat dokumentasi'],
+  'ws.f38.print': ['Print / PDF', 'Cetak / PDF'],
+  'ws.f38.tip_print': ['Open the hub as a print page; the browser Print dialog saves it as PDF. When the window is blocked the page is downloaded as HTML.', 'Buka pusat sebagai halaman cetak; dialog Cetak peramban menyimpannya sebagai PDF. Bila jendela diblokir, halaman diunduh sebagai HTML.'],
   'ws.f38.sub': ['evidence, sources, schema, coverage, formulas and scope', 'bukti, sumber, skema, cakupan, rumus, dan lingkup'],
   'ws.f38.copy_link': ['Copy link', 'Salin tautan'], 'ws.f38.copied': ['Copied', 'Tersalin'], 'ws.f38.md': ['Markdown', 'Markdown'],
   'ws.f38.search': ['Search docs', 'Cari dokumen'], 'ws.f38.hub': ['HUB', 'PUSAT'],
@@ -286,7 +288,7 @@ const P = {
   'ws.f38.src_note': ['{out} sources are held outside the repository (the eleven of Appendix E and the client fixtures), {repo} live in it. No client file name is listed.', '{out} sumber disimpan di luar repositori (sebelas dari Lampiran E dan berkas klien), {repo} ada di dalamnya. Tidak ada nama berkas klien.'],
   'ws.f38.schema_sub': ['{e} entities, {f} fields, {u} unmapped', '{e} entitas, {f} kolom, {u} belum dipetakan'], 'ws.f38.reserved': ['Reserved', 'Dicadangkan'],
   'ws.f38.col_field': ['Field', 'Kolom'], 'ws.f38.col_type': ['Type', 'Tipe'], 'ws.f38.col_unit': ['Unit', 'Satuan'], 'ws.f38.col_default': ['Default', 'Bawaan'], 'ws.f38.col_spider': ['Spider field', 'Kolom Spider'], 'ws.f38.unmapped': ['unmapped', 'belum dipetakan'],
-  'ws.f38.schema_note': ['Documented schema v{v}. A ? marks an optional field. Saved versions do not yet carry a schema number; the number here is the documentation version.', 'Skema terdokumentasi v{v}. Tanda ? berarti kolom opsional. Versi tersimpan belum membawa nomor skema; nomor di sini adalah versi dokumentasi.'],
+  'ws.f38.schema_note': ['Documented schema v{v}. A ? marks an optional field. Every saved version carries this number and it is checked when a version loads: a v2 version migrates on load, one saved by a newer build is refused.', 'Skema terdokumentasi v{v}. Tanda ? berarti kolom opsional. Setiap versi tersimpan membawa nomor ini dan diperiksa saat versi dimuat: versi v2 dimigrasikan saat dimuat, versi dari build yang lebih baru ditolak.'],
   'ws.f38.schema_ok': ['Every schema field is found on the open project', 'Setiap kolom skema ditemukan pada proyek yang terbuka'], 'ws.f38.schema_bad': ['Not on the open project: {f}', 'Tidak ada pada proyek yang terbuka: {f}'],
   'ws.f38.missing_only': ['Missing only', 'Hanya yang kurang'], 'ws.f38.col_req': ['Requirement', 'Persyaratan'], 'ws.f38.col_title': ['Title', 'Judul'], 'ws.f38.col_help': ['Help page', 'Halaman bantuan'], 'ws.f38.col_test': ['Test', 'Uji'],
   'ws.f38.missing': ['missing', 'tidak ada'], 'ws.f38.none_yet': ['none yet', 'belum ada'],

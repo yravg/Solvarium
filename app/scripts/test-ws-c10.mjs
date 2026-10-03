@@ -142,6 +142,39 @@ section('F08 requirement ids, metrics, licences');
   ok(AC.LICENCES.length >= 4 && AC.LICENCES.every(l => l.dataset && l.licence && l.origin), 'licence record per dataset');
   ok(/^#|AT-001/.test(AC.toMarkdown(res)) && AC.toMarkdown(res).split('\n').length > res.length, 'markdown report');
 }
+// ============================================================================================================ F38 schema version in saved payloads (SP-05-03, SP-AE-01)
+import { createStore } from '../src/projects/store.js';
+import { PAYLOAD_SCHEMA, schemaOf, readPayload } from '../src/projects/schema.js';
+section('F38 saved versions carry the schema version (v3), checked on load; v2 payloads migrate');
+{
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m }; };
+  eq([PAYLOAD_SCHEMA, D.SCHEMA_VERSION], [3, 3], 'the stored and the documented schema version are one number: 3');
+  eq([schemaOf({ project: '{}' }), schemaOf({ schema: 3 }), schemaOf({ schema: 'x' }), schemaOf(null)], [2, 3, 2, 2], 'a payload without a stamp was saved by v2');
+  const store = mem(), api = createStore({ E, storage: store, fetchText: async () => '' });
+  const p = await api.createProject({ from_template: 'blank' });
+  const c1 = p.cutoffs[0], key = (cid) => 'airl.projects.v1.p.' + cid;
+  eq(JSON.parse(store.getItem(key(c1.id))).schema, 3, 'a new version is written with schema 3');
+  const v2 = await api.saveVersion(c1.id, {});
+  eq(JSON.parse(store.getItem(key(v2.id))).schema, 3, 'Save version writes schema 3');
+  // a payload saved before the stamp: loads, gives the same project, and the next save is stamped
+  const legacy = JSON.parse(store.getItem(key(c1.id))); delete legacy.schema; store.setItem(key(c1.id), JSON.stringify(legacy));
+  const loaded = await api.loadVersion(c1.id);
+  eq([loaded.project.activities.length, E.solveCPM(loaded.project).ok], [3, true], 'a v2 payload (no schema field) still loads and solves');
+  const v3 = await api.saveVersion(c1.id, {});
+  eq(JSON.parse(store.getItem(key(v3.id))).schema, 3, 'saving from a v2 version writes a v3 payload');
+  // a payload from a newer SchedMate is refused with a message the user can read, never half-read
+  const future = JSON.parse(store.getItem(key(c1.id))); future.schema = 4; store.setItem(key(c1.id), JSON.stringify(future));
+  let msg = ''; try { await api.loadVersion(c1.id); } catch (e) { msg = e.message; }
+  ok(/schema 4/.test(msg) && /newer/.test(msg), 'schema 4 is refused: ' + msg);
+  eq(readPayload({ schema: 2, project: '{}' }).schema, 3, 'migrating returns a v3 payload');
+  eq(readPayload({ project: 'x' }).migrated, true, 'the migration is flagged');
+  eq(readPayload({ schema: 3, project: 'x' }).migrated, false, 'a v3 payload is not migrated');
+  // the whole projects suite stays green: `npm run test:projects`
+  const ph = D.hubPrintHtml();
+  ok(/<title>SchedMate documentation hub<\/title>/.test(ph) && /@page/.test(ph) && /schema v3/.test(ph) && !/<script/i.test(ph), 'Print / PDF page: titled, paged, schema stamped, no script');
+  ok(ph.includes(D.hubMarkdown().split('\n')[0].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), 'it carries the hub text');
+}
+
 // ============================================================================================================ gaps (F33)
 import * as GP from '../src/workspace/logic/gaps.js';
 section('F33 gap register and discrepancies');
