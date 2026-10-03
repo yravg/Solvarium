@@ -12,6 +12,7 @@ import { serializeProject, reviveProject } from '../src/projects/store.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
 import * as CB from '../src/workspace/logic/calendarBook.js';
 import * as CC from '../src/workspace/logic/c02common.js';
+import * as AT from '../src/workspace/logic/activityTypes.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -214,6 +215,87 @@ t('F03 / SP-18-09 NET and NLT constraints with a holiday (U4 set-up without a fi
   eq(finOf(off, 'A'), '2024-01-09 17:00', 'removing the NET restores the dates');
   ok(!off.activities.find(a => a.id === 'A').cstr, 'no constraint left');
   eq(CC.dateConstraints(net, { startIso: '2024-01-01' }).map(c => c.id + ' ' + c.type + ' ' + c.date).join(), 'A SNET 2024-01-04', 'the constraint list for the window');
+});
+
+// ================================================================ F04 Activity types
+const R = (p) => { if (p.error) throw new Error(p.error); return p.project; };
+t('F04 types on the Riverside demo: Productivity from volume, abort without productivity, recompute on volume change', () => {
+  const p0 = E.buildConstruction();
+  eq(AT.dphOf(p0.activities.find(a => a.id === 'A1')) + ' ' + AT.dphOf(p0.activities.find(a => a.id === 'A28')), 'Milestone Duration', 'derived types: A1 milestone, A28 duration');
+  ok(/no assignment has a productivity/.test(AT.setType(p0, 'A28', 'Productivity').error || ''), 'Productivity without a productivity aborts with a message naming the activity');
+  let p = R(AT.setVolume(p0, 'A28', { plan: 1800, unit: 'm2' }));
+  p = R(AT.setProductivity(p, 'A28', 'LAB', 7.5));
+  p = R(AT.setType(p, 'A28', 'Productivity'));
+  const a = p.activities.find(x => x.id === 'A28');
+  // 1,800 m2 / (7.5 m2/h x 4 LAB x 100 %) = 60 h; 60 h / 8 h = 7.5 days -> 8 wd on the day grid (exact hours kept)
+  eq(a.durH + ' h ' + a.dur + ' d', '60 h 8 d', 'A28: 1,800 / (7.5 x 4) = 60 h -> 8 wd, 60 h kept');
+  const d = AT.productivityDuration(p, a);
+  eq(d.total + ' ' + d.dayExact, '30 7.5', 'formula panel: set rate 30 m2/h, 7.5 d unrounded');
+  const p2 = R(AT.setVolume(p, 'A28', { plan: 2400 }));
+  eq(p2.activities.find(x => x.id === 'A28').dur, 10, 'volume 2,400: 80 h -> 10 wd (recomputed on the edit)');
+  const p3 = R(AT.setQuantity(p2, 'A28', 'LAB', 2));
+  eq(p3.activities.find(x => x.id === 'A28').durH, 160, 'quantity 2: 2,400 / 15 = 160 h');
+  { const c0 = E.solveCPM(p0), c3 = E.solveCPM(p3); eq(E.wdBetween(p3.calendars.wd5, c3.S.A28, c3.F.A28) + ' wd, TF ' + c3.TF.A28, '20 wd, TF ' + (c0.TF.A28 - 11), 'the day grid schedules A28 for 20 wd (160 h / 8 h); its float shrinks by the 11 extra days'); }
+  const p4 = R(AT.setVolume(p3, 'A28', { done: 600 }));
+  eq(p4.activities.find(x => x.id === 'A28').durH, 120, 'volume done 600: remaining 1,800 / 15 = 120 h (Volume[Rem])');
+  const ms = R(AT.setType(p0, 'A30', 'Milestone'));
+  const mc = R(AT.setFlags(ms, 'A30', { fixedCost: 50000 }));
+  eq(mc.activities.find(x => x.id === 'A30').fixedCost + ' ' + mc.activities.find(x => x.id === 'A30').dur, '50000 0', 'a milestone carries a fixed cost, duration 0');
+  const rev = reviveProject(E, serializeProject(p4));
+  const ra = rev.activities.find(x => x.id === 'A28');
+  eq(ra.dph + ' ' + ra.vol.plan + ' ' + ra.vol.done + ' ' + ra.vol.unit + ' ' + ra.prod.LAB, 'Productivity 2400 600 m2 7.5', 'type, volume, unit and productivity survive a saved version');
+});
+
+t('F04 workload back-calculation with the 100 % warning (A10 example)', () => {
+  const p0 = E.buildConstruction();
+  // A10 example: 300 m2 in 5 d (40 h) with 2 crew units: needed 7.5 m2/h for the set, 3.75 each
+  let p = R(AT.setVolume(p0, 'A10', { plan: 300, unit: 'm2' }));
+  p = R(AT.setQuantity(p, 'A10', 'LAB', 2)); p = R(AT.setQuantity(p, 'A10', 'CRP', 0));
+  p = { ...p, activities: p.activities.map(a => (a.id === 'A10' ? { ...a, dur: 5 } : a)) };
+  let w = AT.workloadOf(p, p.activities.find(a => a.id === 'A10'));
+  eq(w.hours + ' ' + w.setRate + ' ' + w.each, '40 7.5 3.75', '300 m2 / 40 h = 7.5 m2/h for the set, 3.75 each');
+  p = R(AT.setProductivity(p, 'A10', 'LAB', 5)); // 2 x 5 = 10 m2/h at the entered rates
+  w = AT.workloadOf(p, p.activities.find(a => a.id === 'A10'));
+  eq(w.workload + ' ' + w.over, '75 false', 'at 10 m2/h for the set: 300 / (40 x 10) = 75 %');
+  p = R(AT.setProductivity(p, 'A10', 'LAB', 3)); // 2 x 3 = 6 m2/h
+  w = AT.workloadOf(p, p.activities.find(a => a.id === 'A10'));
+  eq(Math.round(w.workload) + ' ' + w.over, '125 true', 'at 6 m2/h: 125 % -> the warning (the schedule is still produced)');
+});
+
+t('F04 Spider project: Productivity hours to the second, hammock from its links, DPH written back, import keeps hammocks', () => {
+  // 1 km road style: drl 5,000 m2 with one scraper at 105 m2/h -> 47.619 h; snb 10,000 m3 with 165 + 140 m3/h -> 32.787 h
+  const spj = build({
+    acts: [act('drl', 40, { Name: 'Drilling' }), act('snb', 40, { Name: 'Sand base' }), act('H', 0, { Name: 'Supervision', DPH: 'Hammock' })],
+    links: [link('drl', 'snb'), link('drl', 'H', 'SS'), link('snb', 'H', 'FF')],
+    over: { assigns: [{ OperCode: 'drl', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'snb', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'snb', ResCode: 'R3', Number: '1', Load: '100' }] },
+  });
+  const p0 = spider(spj);
+  const h0 = p0.activities.find(a => a.id === 'H');
+  ok(h0 && h0.kind === 'LOE' && h0.dph === 'Hammock', 'the import keeps the hammock as a level-of-effort activity (no longer skipped)');
+  eq(h0.preds.map(x => x.id + x.type).join(' '), 'drlSS snbFF', 'with its links');
+  let p = R(AT.setVolume(p0, 'drl', { plan: 5000, unit: 'm2' }));
+  p = R(AT.setProductivity(p, 'drl', 'R2', 105));
+  p = commit(R(AT.setType(p, 'drl', 'Productivity')));
+  const row = p.spiderSource.activities.find(r => r.Code === 'drl');
+  eq(row.DPH + ' ' + row.DurPlan + ' ' + row.VolPlan + ' ' + row.Unit, 'Productivity 47.619048 5000 m2', 'Spider row: DPH, exact DurPlan, VolPlan, Unit');
+  eq(p.spiderSource.assigns.find(r => r.OperCode === 'drl').Prod, '105', 'assigns.Prod written');
+  eq(p.activities.find(a => a.id === 'drl').dur, 6, 'day grid: 47.62 h / 8 h -> 6 days');
+  // 47.619 h = 47 h 37 min 09 s from Mon 08:00 on 08-12 + 13-17: 40 h by Fri 17:00, Mon 8 Jan 08-12 (4 h) + 13:00 + 3:37:09 -> 16:37
+  eq(finOf(p, 'drl'), '2024-01-08 16:37', 'minute CPM: drl finishes Mon 8 Jan 16:37 (fractional hours kept)');
+  ok(!spiderAnalysis(p).stale, 'the Spider view stays live');
+  eq(syncSpiderSource(p).changed, false, 'a later sync finds nothing to carry over');
+  let q = R(AT.setVolume(p, 'snb', { plan: 10000, unit: 'm3' }));
+  q = R(AT.setProductivity(q, 'snb', 'R2', 165)); q = R(AT.setProductivity(q, 'snb', 'R3', 140));
+  q = commit(R(AT.setType(q, 'snb', 'Productivity')));
+  eq(q.spiderSource.activities.find(r => r.Code === 'snb').DurPlan, '32.786885', 'snb: 10,000 / (165 + 140) = 32.786885 h');
+  const ha = spiderAnalysis(q).byCode.get('H');
+  eq(iso(ha.ES) + ' -> ' + iso(ha.EF), iso(spiderAnalysis(q).byCode.get('drl').ES) + ' -> ' + iso(spiderAnalysis(q).byCode.get('snb').EF), 'the hammock spans drl start (SS) to snb finish (FF)');
+  const noFin = R(AT.setType(p0, 'drl', 'Duration'));
+  ok(/no finish condition/.test(AT.setType({ ...noFin, activities: noFin.activities.map(a => (a.id === 'H' ? { ...a, preds: a.preds.filter(x => x.type !== 'FF') } : a)) }, 'H', 'Hammock').error || ''), 'a hammock without a finish condition aborts');
+  const ms = commit(R(AT.setType(p0, 'snb', 'Milestone')));
+  eq(ms.spiderSource.activities.find(r => r.Code === 'snb').DPH + ' ' + ms.activities.find(a => a.id === 'snb').dur, 'Milestone 0', 'Milestone: DPH and zero duration');
+  const json = JSON.parse(SP.projectToSpiderJSON(q, null, { bom: false }));
+  eq(json.activities.find(r => r.Code === 'H').DPH + ' ' + json.activities.find(r => r.Code === 'drl').DPH + ' ' + json.activities.find(r => r.Code === 'drl').Unit, 'Hammock Productivity m2', 'the Spider export writes DPH and Unit back');
 });
 
 console.log(`\ntest-ws-c02: ${passes} passed, ${fails} failed`);
