@@ -8,11 +8,14 @@ import { critSource, critMarks, critBar, critLegend, CritPanel } from './GanttCr
 import { tr, isRtl, useLocale } from '../i18n/index.js';
 import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
+import GanttColChooser from './GanttColChooser.jsx';
+import { useWsStrings } from '../workspace/strings.js';
 import { keyCommand, animateRows, flipDeltas, zoomAt, FLASH_MS, ROW_MS } from '../workspace/logic/motion.js';
 
 const mono = "'IBM Plex Mono',monospace";
 
 export default function GanttTab({ v, ctx, app }) {
+  useWsStrings(); // the Gantt menus, panes and column chooser read feature-window strings (lazy chunk)
   // follow the Time–Cost playback line: keep it in view as it moves
   const scRef = React.useRef(null), contentRef = React.useRef(null);
   // F07: one vertical cursor over the chart area and every lower pane, with the date read-out (DOM updates through refs: no re-render per mouse move)
@@ -178,19 +181,7 @@ export default function GanttTab({ v, ctx, app }) {
               <button type="button" data-testid="gt-cols-open" aria-expanded={colsOpen ? 'true' : 'false'} onClick={() => setColsOpen(o => !o)} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: colsOpen ? '#EFE6D4' : 'transparent', color: '#5C6B60', cursor: 'pointer' }}>{tr('spider.columns')} ▾</button>
               {colsOpen ? (
                 <div className="export-menu left" data-testid="gt-cols-menu" style={{ width: 300, zIndex: 60 }}>
-                  <div className="menu-hd">{tr('spider.columns_hd')}</div>
-                  {v.gtSpChooser.items.map(it => (
-                    <label key={it.key} className="export-item" data-testid={'gt-col-' + it.key} title={it.title} style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: it.locked ? 'default' : 'pointer' }}>
-                      <input type="checkbox" checked={it.on} disabled={it.locked} onChange={it.onClick} />
-                      <span>{it.label}</span>
-                      <span style={{ marginInlineStart: 'auto', fontFamily: mono, fontSize: 9, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 140 }}>{it.title}</span>
-                    </label>
-                  ))}
-                  <div style={{ padding: '6px 10px 2px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#9DB4A8' }}>{tr('spider.dragcal_hd')}</div>
-                  <div className="seg" style={{ margin: '0 10px 6px' }} data-testid="gt-dragcal">
-                    {v.gtSpChooser.dragCals.map(c => <button key={c.key} type="button" className={'pill' + (c.on ? ' on' : '')} data-testid={'gt-dragcal-' + c.key} onClick={c.onClick}>{c.label}</button>)}
-                  </div>
-                  <button type="button" className="export-item" data-testid="gt-cols-reset" onClick={v.gtSpChooser.onReset}>{tr('spider.columns_reset')}</button>
+                  <GanttColChooser c={v.gtSpChooser} />
                 </div>
               ) : null}
             </div>
@@ -329,8 +320,8 @@ export default function GanttTab({ v, ctx, app }) {
                 ) : (
                   <div key={r.key} data-rowkey={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div className="hv-rowcell" dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #EFE6D4' }}>
-                      <span style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor }}>{r.id}</span>
-                      <span style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor }}>{r.id}</span>
+                      <span data-ckey="name" style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {r.hasAsg ? <button type="button" data-testid={'gt-asg-' + r.aid} aria-expanded={r.asgOpen} title={tr('ws.f07.asg_toggle')} onClick={e => { e.stopPropagation(); r.onAsgToggle(); }}
                           style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, marginInlineEnd: 4, fontSize: 9, color: '#8A8264', width: 10 }}>{r.asgOpen ? '▾' : '▸'}</button> : null}{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>

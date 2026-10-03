@@ -1,7 +1,8 @@
 // F06 Float, drag and criticality columns: the review window. The numbers are the Spider float set (workspace/logic/floatReview.js);
 // the threshold, basis, unit and drag calendar are saved on the project (ext.F06) and the Gantt reads the threshold.
 import React from 'react';
-import { reviewModel, reviewSettings, consistency, fnltExample, dragSamples } from '../logic/floatReview.js';
+import { reviewModel, consistency, fnltExample, dragSamples } from '../logic/floatReview.js';
+import { effectiveReview, applyReview } from '../logic/critThreshold.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf, isViewer } from './c03ui.jsx';
 
 const fmt = (v, unit) => {
@@ -23,14 +24,15 @@ const COLS = [
 export default function F06Window({ api }) {
   const t = api.t;
   const [project] = useAppRev(api);
-  const saved = reviewSettings(api.ext('F06'));
+  const saved = effectiveReview(project || api.project()); // threshold and basis: the one in force (F23 first, F06 fallback)
   const [sort, setSort] = React.useState({ key: null, dir: 1 });
   const [tab, setTab] = React.useState('rows');
   const [model, setModel] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const save = (patch) => {
     if (isViewer(api)) return;
-    api.setExt('F06', { ...saved, ...patch }, t('ws.f06.title'));
+    if (patch.thresholdH !== undefined || patch.basis !== undefined) api.commit(applyReview(api.project(), patch), t('ws.f06.title')); // the threshold is ONE value (F23): both records in one step
+    else api.setExt('F06', { ...saved, ...patch }, t('ws.f06.title'));
     // the Gantt columns follow the unit and the drag calendar chosen here
     if (api.app.gtSet) { if (patch.dragCal) api.app.gtSet('dragCal', patch.dragCal); if (patch.unit) api.app.gtSet('floatUnit', patch.unit); }
   };
@@ -98,6 +100,8 @@ export default function F06Window({ api }) {
       <div style={{ display: 'flex', gap: 4, padding: '8px 14px 0' }}>
         <Seg testid="f06-tab" value={tab} onChange={setTab} options={[{ value: 'rows', label: t('ws.f06.tab_rows') }, { value: 'examples', label: t('ws.f06.tab_examples') }, { value: 'consistency', label: t('ws.f06.tab_consistency') }]} />
         <span style={{ flex: 1 }} />
+        <button type="button" className="btn ghost" data-testid="f06-reset-layout" onClick={() => { setSort({ key: null, dir: 1 }); if (api.app.gtSet) { api.app.gtSet('sortKey', null); api.app.gtSet('reserveCols', []); api.app.gtSet('spiderCols', ['ff', 'drag', 'crit']); } }}>{t('ws.f06.reset_layout')}</button>
+        <button type="button" className="btn ghost" data-testid="f06-columns" onClick={() => api.goTab('gantt')}>{t('ws.f06.columns_gantt')}</button>
         <span style={{ fontSize: 11, color: C.muted, alignSelf: 'center' }} data-testid="f06-note">{busy ? t('ws.f06.calculating') + ' · ' : ''}{model && model.note}</span>
       </div>
 
@@ -112,6 +116,7 @@ export default function F06Window({ api }) {
                 <th style={{ ...thStyle, textAlign: 'left' }}>{t('ws.f06.col_name')}</th>
                 {noFloats ? null : COLS.filter(c => c.k !== 'drag').map(c => <th key={c.k} style={{ ...thStyle, cursor: 'pointer' }} onClick={() => sortBy(c.k)} data-testid={'f06-head-' + c.k}>{t(c.label)}</th>)}
                 <th style={{ ...thStyle, cursor: 'pointer' }} onClick={() => sortBy('drag')} data-testid="f06-head-drag">{t('ws.f06.col_drag')}</th>
+                <th style={{ ...thStyle, textAlign: 'left' }} data-testid="f06-head-acal">{t('ws.f06.col_acal')}</th>
                 <th style={{ ...thStyle, textAlign: 'center', cursor: 'pointer' }} onClick={() => sortBy('crit')}>{t('ws.f06.col_crit')}</th>
                 <th style={{ ...thStyle, textAlign: 'center' }}>{t('ws.f06.col_type')}</th>
                 <th style={{ ...thStyle, textAlign: 'center' }}>{t('ws.f06.col_marks')}</th>
@@ -130,6 +135,7 @@ export default function F06Window({ api }) {
                       return <td key={c.k} data-testid={'f06-' + c.k + '-' + r.id} style={{ ...tdStyle, color: red ? C.red : C.text }}>{fmt(v, unit)}</td>;
                     })}
                     <td data-testid={'f06-drag-' + r.id} style={{ ...tdStyle, fontWeight: 700, color: (r[unit === 'd' ? 'dragD' : 'dragH'] || 0) > 0 ? C.red : C.muted }}>{r[unit === 'd' ? 'dragD' : 'dragH'] == null && busy ? '…' : fmt(r[unit === 'd' ? 'dragD' : 'dragH'], unit)}</td>
+                    <td data-testid={'f06-acal-' + r.id} style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 11.5 }}>{r.calName || '—'}</td>
                     <td style={{ ...tdStyle, textAlign: 'center', color: r.critical ? C.red : C.dim }}>{r.critical ? '●' : '–'}</td>
                     <td style={{ ...tdStyle, textAlign: 'center', color: r.type === 'M' ? C.amber : r.type === 'P' ? C.red : C.dim, fontWeight: 700 }} data-testid={'f06-type-' + r.id}>{r.type || '–'}</td>
                     <td style={{ ...tdStyle, textAlign: 'center' }}>{r.marks.map((m, i) => <span key={i} title={m.type + (m.day != null ? ' day ' + m.day : '')} style={{ color: m.kind === 'nlt' ? C.red : C.amber, marginInline: 2 }}>{m.glyph}</span>)}</td>

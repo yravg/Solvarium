@@ -2,24 +2,19 @@
 // Cancel that keeps the best, what the leveller honours (and what it does not), the script equivalent and Spider's published reference results.
 // Runs through logic/levelRun.js on the app's own engines (AIRL on the day grid, Spider RSC on the Spider profile). Saved with the version (ext F18).
 import React from 'react';
-import { normalizeRcsOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, levelledResources } from '../logic/calcOptions.js';
+import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RCS_METHODS, RCS_SUPPORT, levelledResources } from '../logic/calcOptions.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { peaksOf } from '../logic/calcCommands.js';
+import { referenceRows } from '../logic/levelBench.js';
+import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../logic/priorityModel.js';
 import { startLevel } from '../logic/levelRun.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 
-// Spider tutorial reference rows (published values, not SchedMate results): scenario, method, priority, finish, days, cost
-const CASA_FELIZ = [
-  ['s2', 'standard', 'Start [ALAP]', '19/11/2009', 124, 'R$579,234.40'],
-  ['s2', 'standard', 'AlapStart', '11/11/2009', 118, 'R$568,928.80'],
-  ['s2', 'standard', 'AsapStart desc', '26/11/2009', 129, 'R$576,878.40'],
-  ['s3', 'optimization', '—', '30/10/2009', 110, 'R$551,768.00'],
-];
 const lc = (s) => String(s).toLowerCase().replace(/-/g, '_');
 
-export default function F18Window({ api }) {
+export default function F18Window({ api, close }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const profile = app.calcProfile ? app.calcProfile() : 'day', spider = profile === 'spider';
@@ -52,12 +47,17 @@ export default function F18Window({ api }) {
   const counts = src ? { crews: (src.resourcesMults || []).length, skills: (src.resourcesSkills || []).length, resourceCalendars: (src.resources || []).filter(r => r.Calen).length, prior: (src.activities || []).filter(a => parseFloat(a.Prior) > 0).length, variableLoad: vl.n } : {};
   const peaks = React.useMemo(() => peaksOf(app, 'cpm'), [app.project]); // eslint-disable-line react-hooks/exhaustive-deps
   const resRows = spider && src ? (src.resources || []).map(r => ({ id: String(r.Code), name: String(r.Name || r.Code), cap: r.Number })) : (app.project.resources || []).map(r => ({ id: r.id, name: r.name, cap: r.cap }));
-  const pages = [{ v: 'method', label: t('ws.rcs.p_method') }, { v: 'general', label: t('ws.rcs.p_general') }, { v: 'prio', label: t('ws.rcs.p_prio') }, { v: 'res', label: t('ws.rcs.p_res') }];
+  const pages = [{ v: 'method', label: t('ws.rcs.p_method') }, { v: 'general', label: t('ws.rcs.p_general') }, { v: 'prio', label: t('ws.rcs.p_prio') }, { v: 'sched', label: t('ws.rcs.p_sched') }, { v: 'res', label: t('ws.rcs.p_res') }];
+  const calc = normalizeCalcOptions(api.ext('F19')), setCalc = (patch) => api.setExt('F19', { ...(api.ext('F19') || {}), ...normalizeCalcOptions({ ...calc, ...patch }) }, t('ws.opts.title'));
+  const eprio = React.useMemo(() => effectivePriorities(app.project), [app.project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const prows = [...eprio].filter(([, v]) => v.own > 0 || v.eff > 0).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.eff - a.eff || a.id.localeCompare(b.id, undefined, { numeric: true }));
+  const phases = phasePriorities(app.project), urg = (app.project.domain && app.project.domain.urgency) || null;
   return (
     <div className="c4" data-testid="f18">
       <div className="c4-head">
         <span className="c4-title">{t('ws.rcs.title')}</span>
         <Chip>{t('ws.opts.prof_' + profile)}</Chip>
+        {(() => { const tw = app.tw ? app.tw() : {}; return <span className="c4-key" data-testid="f18-facts">SEED {tw.seed ?? 12} · RULE {tw.rule || 'LST'} · {t('ws.opts.objective').toUpperCase()} {app.state.objective || 'time'}</span>; })()}
         <span className="c4-grow" />
         <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{t('ws.rcs.budget')}
           <input type="number" min="0.5" step="0.5" style={{ width: 70 }} value={d.budgetMs / 1000} onChange={(e) => set({ budgetMs: Math.round((parseFloat(e.target.value) || 10) * 1000) })} data-testid="f18-budget" /></label>
@@ -100,6 +100,14 @@ export default function F18Window({ api }) {
                 </label>
               );
             })}
+            {d.method === 'previous' ? (
+              <div className="c4-grid" style={{ marginTop: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }} data-testid="f18-prev">
+                <label className="c4-field">{t('ws.rcs.pv_code')}<input value={app._custom && app._custom.proj ? app._custom.proj.code : ''} disabled /></label>
+                <label className="c4-field">{t('ws.rcs.pv_version')}<select disabled title={t('ws.c4.not_in_engine')}><option>{t('ws.rcs.pv_none')}</option></select></label>
+                <label className="c4-field">{t('ws.rcs.pv_storage')}<select disabled title={t('ws.c4.not_in_engine')}><option>{t('ws.rcs.pv_project')}</option></select></label>
+              </div>
+            ) : null}
+            {d.method === 'previous' ? <div className="c4-note" data-testid="f18-prev-note">{t('ws.rcs.pv_note')}</div> : null}
           </Sec>
         ) : null}
         {page === 'general' ? (<>
@@ -114,8 +122,15 @@ export default function F18Window({ api }) {
           </Sec>
           <Sec title={t('ws.rcs.p_general')}>
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
-            <Check checked={d.showReport} onChange={(v) => set({ showReport: v })} label={t('ws.rcs.show_report')} testid="f18-show-report" />
             <Check checked={d.showBefore} onChange={(v) => set({ showBefore: v })} label={t('ws.opts.show_before')} />
+          </Sec>
+          <Sec title={t('ws.rcs.output')} testid="f18-output">
+            <Check checked={d.output.detailed} onChange={(v) => set({ output: { ...d.output, detailed: v } })} label={t('ws.rcs.o_detailed')} sub={t('ws.rcs.o_detailed_sub')} testid="f18-o-detailed" />
+            <Check off checked={false} label={t('ws.rcs.o_split')} sub={t('ws.c4.not_in_engine')} testid="f18-o-split" />
+            <Check checked={calc.chainPeaks} onChange={(v) => setCalc({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="F19 · Ctrl+F8" testid="f18-o-peaks" />
+            <Check checked={calc.chainCosts} onChange={(v) => setCalc({ chainCosts: v })} label={t('ws.opts.chain_costs')} sub="F19 · F8" testid="f18-o-costs" />
+            <Check checked={d.output.compare} onChange={(v) => set({ output: { ...d.output, compare: v } })} label={t('ws.rcs.o_compare')} sub={t('ws.rcs.o_compare_sub')} testid="f18-o-compare" />
+            <Check checked={d.showReport} onChange={(v) => set({ showReport: v })} label={t('ws.rcs.show_report')} testid="f18-show-report" />
           </Sec>
           <Sec title={t('ws.rcs.script')} testid="f18-script"><div className="c4-stamp">{rcsScriptLine(d)}</div></Sec>
         </>) : null}
@@ -129,6 +144,41 @@ export default function F18Window({ api }) {
             </tbody></table>
           </Sec>
           <Sec title={t('ws.rcs.p_prio')}><div className="c4-note">{t('ws.rcs.prio_note')}</div></Sec>
+          <Sec title={t('ws.rcs.eff_hd')} testid="f18-eff">
+            {prows.length ? <table className="c4-tbl"><thead><tr><th>ID</th><th className="n">{t('ws.rcs.eff_own')}</th><th className="n">{t('ws.rcs.eff_eff')}</th></tr></thead>
+              <tbody>{prows.slice(0, 30).map(r => <tr key={r.id} data-testid={'f18-eff-' + r.id}><td><b>{r.id}</b></td><td className="n">{r.own}</td><td className={'n ' + (r.eff > r.own ? 'c4-bad' : '')}>{r.eff}</td></tr>)}</tbody></table>
+              : <div className="c4-note">{t('ws.rcs.eff_none')}</div>}
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.rcs.eff_note')}</div>
+            <div className="c4-note">{t('ws.rcs.rel_note')}</div>
+          </Sec>
+          <Sec title={t('ws.rcs.phase_hd')} testid="f18-phase">
+            {phases.filter(x => x.priority != null).length ? phases.filter(x => x.priority != null).map(x => <div key={x.code} className="c4-row"><b className="c4-mono">{x.code}</b><span>{x.path}</span><span className="c4-grow" /><b>{x.priority}</b></div>) : <div className="c4-note">{t('ws.rcs.phase_none')}</div>}
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.rcs.phase_note')} <Btn kind="link" onClick={() => api.open('F21')}>F21</Btn></div>
+          </Sec>
+          <Sec title={t('ws.rcs.urg_hd')} testid="f18-urg">
+            <table className="c4-tbl"><thead><tr><th>{t('ws.rcs.urg_level')}</th><th className="n">{t('ws.rcs.urg_prior')}</th><th className="n">{t('ws.rcs.urg_n')}</th></tr></thead>
+              <tbody>{[[3, 'high'], [2, 'normal'], [1, 'low']].map(([lv, nm]) => <tr key={lv}><td>{lv} · {t('ws.rcs.urg_' + nm)}</td><td className="n">+{lv}</td><td className="n">{urg ? Object.values(urg).filter(x => +x === lv).length : '—'}</td></tr>)}</tbody></table>
+            <div style={{ marginTop: 6, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Btn disabled={!mapUrgencyToPrior(app.project)} onClick={() => { const m = mapUrgencyToPrior(app.project); if (m) api.commit(m.edited, t('ws.rcs.urg_map')); }} data-testid="f18-urg-map" title={urg ? '' : t('ws.rcs.urg_none')}>{t('ws.rcs.urg_map')}</Btn>
+              <span className="c4-key">{urg ? t('ws.rcs.urg_keep') : t('ws.rcs.urg_none')}</span>
+            </div>
+          </Sec>
+        </>) : null}
+        {page === 'sched' ? (<>
+          <Sec title={t('ws.opts.scope')} testid="f18-scope">
+            <Radio value={calc.scope} onChange={(v) => setCalc({ scope: v })} options={[{ v: 'all', label: t('ws.opts.s_all') }, { v: 'afterDataDate', label: t('ws.opts.s_dd') }, { v: 'afterDate', label: t('ws.opts.s_date') }]} testid="f18-scope-r" />
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
+          </Sec>
+          <Sec title={t('ws.rcs.p_sched')} testid="f18-sched">
+            <Radio value={calc.restoreBroken} onChange={(v) => setCalc({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: true, title: t('ws.c4.not_in_engine') }]} testid="f18-restore" />
+            <Check off checked={false} label={t('ws.opts.adjust')} sub={t('ws.c4.not_in_engine')} />
+            <Check off checked={false} label={t('ws.opts.most_likely')} sub={t('ws.c4.not_in_engine')} />
+            <Check checked={calc.fillDelay} onChange={(v) => setCalc({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f18-fill-delay" />
+            <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: 0.6 }}>{t('ws.rcs.cont_perf')} <input type="number" value={80} disabled style={{ width: 60 }} title={t('ws.c4.not_in_engine')} /> % <span className="c4-key">{t('ws.c4.not_in_engine')}</span></label>
+            <Check off checked={false} label={t('ws.rcs.no_interrupt')} sub={t('ws.c4.not_in_engine')} />
+            <Check off checked={false} label={t('ws.rcs.min_parallel')} sub={t('ws.c4.not_in_engine')} />
+            <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
+          </Sec>
         </>) : null}
         {page === 'res' ? (
           <Sec title={t('ws.rcs.p_res')} testid="f18-res">
@@ -145,10 +195,16 @@ export default function F18Window({ api }) {
           </Sec>
         ) : null}
         <Sec title={t('ws.rcs.ref')} testid="f18-ref">
-          <table className="c4-tbl"><thead><tr><th>Run</th><th>{t('ws.rcs.p_method')}</th><th>{t('ws.rcs.field')}</th><th>Finish</th><th className="n">d</th><th className="n">Cost</th></tr></thead>
-            <tbody>{CASA_FELIZ.map((r, i) => <tr key={i}><td>Casa Feliz {r[0]}</td><td>{t('ws.rcs.m_' + r[1])}</td><td>{r[2]}</td><td className="c4-mono">{r[3]}</td><td className="n">{r[4]}</td><td className="n">{r[5]}</td></tr>)}</tbody></table>
+          <table className="c4-tbl"><thead><tr><th>Run</th><th>{t('ws.rcs.p_method')}</th><th>{t('ws.rcs.field')}</th><th>Finish</th><th className="n">d</th><th className="n">Cost</th><th>{t('ws.rcs.ref_check')}</th></tr></thead>
+            <tbody>{referenceRows().map(r => <tr key={r.id} data-testid={'f18-ref-' + r.id}><td>Casa Feliz {r.scen}</td><td>{t('ws.rcs.m_' + lc(r.method === 'alapStart' || r.method === 'asapStartDesc' ? 'standard' : r.method))}</td><td>{r.field ? t('ws.rcs.f_' + lc(r.field)) + (r.method === 'asapStartDesc' ? ' ' + t('ws.rcs.desc') : '') : '—'}</td><td className="c4-mono">{r.date || '—'}</td><td className="n">{r.days}</td><td className="n">{r.cost != null ? 'R$' + r.cost.toLocaleString('en-GB', { minimumFractionDigits: 2 }) : '—'}</td><td className="c4-note">{r.check === 'pct5' ? t('ws.rcs.chk_pct5') : t('ws.rcs.chk_bound', { d: r.days })}</td></tr>)}</tbody></table>
           <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.rcs.ref_note')} <Btn kind="link" onClick={() => api.open('F41')}>F41</Btn></div>
         </Sec>
+      </div>
+      <div className="c4-head" style={{ borderTop: '1px solid var(--line, #E0D6C2)', borderBottom: 'none' }} data-testid="f18-footer">
+        <span className="c4-grow" />
+        <Btn onClick={() => setD(normalizeRcsOptions(null))} data-testid="f18-reset">{t('ws.c4.reset')}</Btn>
+        <Btn onClick={() => close && close()} data-testid="f18-cancel-win">{t('ws.c4.cancel')}</Btn>
+        <Btn kind="primary" disabled={!m.run || !!prog} onClick={levelNow} data-testid="f18-level-foot">{t('ws.rcs.level_now')}</Btn>
       </div>
     </div>
   );
