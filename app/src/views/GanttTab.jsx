@@ -1,4 +1,5 @@
 import React from 'react';
+import LazyBoundary from './LazyBoundary.jsx';
 const WhyPanel = React.lazy(() => import('./WhyPanel.jsx')); // F53: loads when a date is first explained
 import sx from '../util/sx.js';
 import TimelineView from './TimelineView.jsx';
@@ -495,7 +496,7 @@ export default function GanttTab({ v, ctx }) {
     <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
       <div style={{ flex: 1, minWidth: 0 }}>{body}</div>
       {critOn ? <CritPanel ctx={ctx} src={csrc} /> : null}
-      {v.gtWhy ? <aside data-testid="gantt-why" style={{ width: 360, flex: 'none', borderLeft: '1px solid #E0D6C2', background: '#FBF7EE', display: 'flex', flexDirection: 'column', minHeight: 0 }}><React.Suspense fallback={null}><WhyPanel compact {...v.gtWhy} /></React.Suspense></aside> : null}
+      {v.gtWhy ? <aside data-testid="gantt-why" style={{ width: 360, flex: 'none', borderLeft: '1px solid #E0D6C2', background: '#FBF7EE', display: 'flex', flexDirection: 'column', minHeight: 0 }}><LazyBoundary name="Why?"><WhyPanel compact {...v.gtWhy} /></LazyBoundary></aside> : null}
       {panel}
       {scaleMenu}
     </div>
