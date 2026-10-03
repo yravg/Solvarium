@@ -110,7 +110,10 @@ export default function Acceleration({ ctx, C, full }) {
   const s = accelSummary({ cal: mo.project.calendars[mo.project.defaultCal], day0: mo.day0, main, money, normal, now });
   const placeholder = mo.inputs.demo;
   const PH = placeholder ? <span className="tag warn" style={tagSm} data-testid="tc-accel-placeholder"><span className="dot" />{tr('timecost.placeholder_rate')}</span> : null;
-  const src = (mo.projectId + '-' + mo.rev).replace(/[^\w.-]+/g, '_'), xn = accXerName(src);
+  // US-CX01: Write defaults to the ORIGINAL XER of this version (ctx.source.xer, kept by the Projects store / the import) so the
+  // copy is a byte-for-byte patch of the file P6 exported; without one it falls back to the picked file or the schedule on screen.
+  const storedXer = ctx.source && ctx.source.xer ? ctx.source.xer : null;
+  const src = ((storedXer && ctx.source.name) || mo.name + '-' + mo.rev).replace(/[^\w.-]+/g, '_'), xn = accXerName(src);
 
   const write = (text, from, source) => {
     const { name, rev } = accXerName(source);
@@ -128,6 +131,9 @@ export default function Acceleration({ ctx, C, full }) {
     try { write(decodeXERBytes(new Uint8Array(await f.arrayBuffer())), 'the picked XER', f.name); } catch (err) { setMsg(tr('timecost.not_written', { message: err.message })); }
   };
   const fromSchedule = () => write(projectToXER(mo.project, solveCPM(mo.project), { start: mo.day0 }), 'the schedule on screen', src);
+  const fromStored = () => write(storedXer, tr('timecost.src_stored_xer'), src);
+  const writeDefault = () => (storedXer ? fromStored() : file.current && file.current.click()); // header Write: the stored original, else pick a file
+  const exportDefault = () => (storedXer ? fromStored() : fromSchedule()); // the Export button
   // T-42-10 · Accept: save the plan on the open store version, then a new version with only the cut durations changed
   // ponytail: accepts against the saved version, not unsaved edits on screen; save a version first if they matter
   const accept = async () => {
@@ -165,7 +171,7 @@ export default function Acceleration({ ctx, C, full }) {
   const editedBad = cands.some(c => { const b = rowBad(c); return b.days || b.cost; });
   const saveRows = () => {
     if (editedBad) return ctx.toast && ctx.toast(tr('timecost.opt_invalid'));
-    try { saveSetup(baseOf(ctx), { ...inputs, demo: false }, { role: 'Planner', note: 'Crash options edited on Candidates' }); } catch (e) { return ctx.toast && ctx.toast(e.message); }
+    try { saveSetup(baseOf(ctx), { ...inputs, demo: false }, { role: 'Planner', note: 'Crash options edited on Candidates' }); } catch (e) { return ctx.toast && ctx.toast(e.code === 'library_required' ? tr('timecost.library_required') : e.message); }
     ctx.toast && ctx.toast(tr('timecost.opt_saved'));
   };
   const tgtDate = main && (main.ldDate || main.contractDate), target = tgtDate ? dateIdx(mo.day0, tgtDate) + 1 : null;
@@ -185,7 +191,7 @@ export default function Acceleration({ ctx, C, full }) {
 
   const header = (
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="lbl">{tr('timecost.acceleration_crash', { ACCEL_PCT })}</span><div style={{ flexGrow: 1 }} />
-        <button className="btn cream sm" type="button" style={{ height: 22 }} disabled={blocked} onClick={() => file.current && file.current.click()} data-testid="tc-accel-write">{tr('timecost.accel_write')}</button></div>
+        <button className="btn cream sm" type="button" style={{ height: 22 }} disabled={blocked} onClick={writeDefault} title={storedXer ? tr('timecost.write_stored_title') : tr('timecost.write_pick_title')} data-testid="tc-accel-write">{tr('timecost.accel_write')}</button></div>
   );
   const lines = <>
     <div className="mono" data-testid="tc-accel-rows">{rows.map(r => <span key={r.id} style={{ marginRight: 10, color: r.why ? '#B23A20' : undefined }}>{r.id} −{r.take}/{r.cap} wd{r.why ? ' (' + r.why + ')' : ''}</span>)}</div>
@@ -379,7 +385,7 @@ export default function Acceleration({ ctx, C, full }) {
           <div className="panel" style={ph()} data-testid="tc-export">
             <div className="ph"><span className="lbl">{tr('timecost.exp_title')}</span><span className="cap">{tr('timecost.exp_cap')}</span><div style={{ flexGrow: 1 }} /></div>
             <div style={{ padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><button className="btn primary" type="button" disabled={blocked} onClick={fromSchedule} data-testid="tc-accel-export" style={{ height: 34 }}>{tr('timecost.exp_btn', { name: xn.name })}</button></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><button className="btn primary" type="button" disabled={blocked} onClick={exportDefault} title={storedXer ? tr('timecost.write_stored_title') : undefined} data-testid="tc-accel-export" style={{ height: 34 }}>{tr('timecost.exp_btn', { name: xn.name })}</button></div>
               <div className="mono" style={{ fontSize: 10, lineHeight: 1.55, color: '#5C6B60' }}>{tr('timecost.exp_help')}</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} data-testid="tc-export-chips">
                 <span className={'res ' + (chk ? (chk.ok ? 'pass' : 'fail') : '')} style={chk ? undefined : NA}>{chk ? (chk.ok ? tr('timecost.exp_passed', { n: chk.n }) : tr('timecost.exp_failed')) : tr('timecost.exp_pending')}</span>

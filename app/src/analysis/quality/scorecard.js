@@ -3,12 +3,42 @@
 import { runGuards } from './integrity.js';
 import { runDcma14, constraintMap, gaoRef, gaoTip } from './dcma14.js';
 import { dayFmt, scheduleOf } from './schedule.js';
-import { runScheme, PRESETS } from './metrics.js';
+import { runScheme, PRESETS, CATEGORIES, DCMA_MAP, libraryByCode } from './metrics.js';
 
 const setName = scheme => scheme.name || (PRESETS[scheme.preset] ? PRESETS[scheme.preset].label : 'custom');
 // T-26-11: headline cards of a metric set: every scored metric, same result and colour as the Metrics view and the gate.
 function setCards(run) {
-  return run.rows.filter(r => r.result !== 'info').map(r => ({ no: r.def.code, lbl: r.def.name, value: r.result === 'n/c' ? '—' : String(r.text).split(' · ')[0], result: r.result, sub: r.result === 'n/c' ? r.why : r.def.formula, ids: r.ids || [], weight: r.weight }));
+  return run.rows.filter(r => r.result !== 'info').map(r => ({ cat: r.def.cat, no: r.def.code, lbl: r.def.name, value: r.result === 'n/c' ? '—' : String(r.text).split(' · ')[0], result: r.result, sub: r.result === 'n/c' ? r.why : r.def.formula, ids: r.ids || [], weight: r.weight }));
+}
+
+// PRD US-Q01 groups the dashboard by five names; the metric library ships nine categories. The legend maps one onto the other
+// (every shipped category appears under exactly one PRD name).
+export const PRD_GROUPS = [
+  { name: 'Logic', cats: ['Logic'] },
+  { name: 'Resources', cats: ['Resources & cost'] },
+  { name: 'Dates', cats: ['Constraints', 'Float', 'Duration', 'Calendars', 'Critical path'] },
+  { name: 'Baseline', cats: ['Baseline'] },
+  { name: 'Progress', cats: ['Progress'] },
+];
+export const prdGroupOf = cat => (PRD_GROUPS.find(g => g.cats.includes(cat)) || {}).name || null;
+const SCORE_OF = { pass: 1, warn: 0.5, fail: 0 };
+/** Cards grouped by the nine shipped categories, each with a sub-score (weighted pass 1 / warn ½ / fail 0, n/c and
+ * report-only left out, the same rule as the composite). Cards carry { cat, result, weight }. Empty categories are not listed. */
+export function groupCards(cards) {
+  return CATEGORIES.map(cat => {
+    const xs = cards.filter(c => c.cat === cat);
+    let w = 0, got = 0;
+    for (const c of xs) if (c.result in SCORE_OF) { const wt = c.weight == null ? 1 : c.weight; w += wt; got += wt * SCORE_OF[c.result]; }
+    const n = k => xs.filter(c => c.result === k).length;
+    return { cat, prd: prdGroupOf(cat), cards: xs, score: w ? (100 * got) / w : null, pass: n('pass'), warn: n('warn'), fail: n('fail'), nc: n('n/c') };
+  }).filter(g => g.cards.length);
+}
+/** P6 export version from the parsed header (project.meta.xerVersion / project.xerVersion) or the ERMHDR line of the XER text; 'n/a' when none. */
+export function xerVersionOf(project, xerText) {
+  const v = project && ((project.meta && project.meta.xerVersion) || project.xerVersion);
+  if (v) return String(v);
+  const m = /^ERMHDR\t([^\t\r\n]*)/.exec(String(xerText || '').replace(/^\uFEFF/, ''));
+  return m && m[1] ? m[1] : 'n/a';
 }
 
 // Headline checks = DCMA rows; weights sum to 100 (spec s8 scorecard weights).
@@ -49,13 +79,13 @@ function cardSub(h, r) {
 
 /** Build the scorecard for a solved project. `ctx` gives meta + startDate for labels. */
 // scheme (optional) = the active metric set: its metrics become the headline cards and its composite the score.
-export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = {}, scheme = null } = {}) {
+export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = {}, scheme = null, xerVersion = null } = {}) {
   const guards = runGuards(s.project);
   const res = runDcma14(s, thresholds);
   const W = { ...DEFAULT_WEIGHTS, ...weights };
   const row = no => res.rows.find(r => r.no === no);
   const run = scheme ? runScheme(scheme, s) : null;
-  const cards = run ? setCards(run) : HEADLINE.map(h => { const r = row(h.no); return { no: h.no, lbl: h.lbl, value: r.result === 'n/c' ? '—' : h.no === 9 ? String(r.num) : r.fmt, result: r.result, sub: cardSub(h, r), ids: r.ids, gao: gaoRef(h.no), gaoTip: gaoTip(h.no) }; });
+  const cards = run ? setCards(run) : HEADLINE.map(h => { const r = row(h.no); return { cat: (libraryByCode.get(DCMA_MAP[h.no]) || {}).cat, weight: W[h.no], no: h.no, lbl: h.lbl, value: r.result === 'n/c' ? '—' : h.no === 9 ? String(r.num) : r.fmt, result: r.result, sub: cardSub(h, r), ids: r.ids, gao: gaoRef(h.no), gaoTip: gaoTip(h.no) }; });
   const counts = { pass: 0, warn: 0, fail: 0, 'n/c': 0 };
   for (const c of cards) counts[c.result]++;
   const score = run ? run.composite : compositeOf(res.rows, W);
@@ -102,10 +132,10 @@ export function buildScorecard(s, { meta = {}, startDate, thresholds, weights = 
     ['Activities', String(s.acts.length), `${s.acts.filter(a => a.incomplete).length} open · ${s.acts.filter(a => a.loe).length} LOE`],
     ['Relationships', String(L)], ['Calendars', String(cals.length), cals.slice(0, 3).map(c => c.name || c.id).join('·')],
     ['WBS nodes', String(new Set(s.acts.map(a => a.wbs).filter(Boolean)).size), `${l1.length} at L1`],
-    ['Resources', (s.project.resources || []).length + ' loaded'], ['Scheme', set ? set.name + ' · ' + set.n : 'DCMA + core · 12'],
+    ['Resources', (s.project.resources || []).length + ' loaded'], ['P6 export', xerVersion || xerVersionOf(s.project, null)], ['Scheme', set ? set.name + ' · ' + set.n : 'DCMA + core · 12'],
   ];
 
-  return { set, guards, res, cards, counts, score, scoreDefault, maturity: maturity(score), weights: W, changed, wbs, total, floatBins, incN: inc.length, types, L, fsPop: lp.num, linkPop: lp.den, cstr, facts, acts, narrative: narrative(s, res, guards, d) };
+  return { set, guards, res, cards, groups: groupCards(cards), counts, score, scoreDefault, maturity: maturity(score), weights: W, changed, wbs, total, floatBins, incN: inc.length, types, L, fsPop: lp.num, linkPop: lp.den, cstr, facts, acts, narrative: narrative(s, res, guards, d) };
 }
 
 // Auto-written reading of the file. Every sentence cites the numbers it rests on.
@@ -166,6 +196,8 @@ export function scorecardMarkdown(m, { name, rev, dataDate } = {}) {
     '## Headline checks',
     table(['#', 'Check', 'Value', 'Result', 'Threshold'], m.cards.map(k => [k.no, k.lbl, k.value, k.result, (k.sub || '').replace(/\s*→$/, '')])),
     '',
+    ...(m.groups && m.groups.length ? ['## By category (sub-score)', table(['Category', 'PRD group', 'Sub-score', 'Pass', 'Warn', 'Fail', 'n/c'], m.groups.map(g => [g.cat, g.prd || '', g.score == null ? '—' : g.score.toFixed(1), g.pass, g.warn, g.fail, g.nc])), ''] : []),
+    ...(m.trend && m.trend.length > 1 ? ['## Score trend (saved versions)', table(['Version', 'Score'], m.trend.map(t => [t.label, Number(t.score).toFixed(0)])), ''] : []),
     '## WBS level 1',
     table(['Code', 'WBS', 'Activities', 'Done', 'Critical', 'Flags', 'Window'], [...m.wbs.map(w => [w.code, w.name, w.n, w.done, w.crit, w.flags, w.window]), ['', 'Total', m.total.n, m.total.done, m.total.crit, m.total.flags, m.total.window]]),
     '',

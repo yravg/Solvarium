@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { RiskStyle, RunBar, riskState, currentResult, fmtFinish, loadScenarios, saveScenario, scenarioKey, download } from './common.jsx';
-import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd, compareRows, compareTsv, revisionRemoved } from '../../../analysis/risk/scenarios.js';
+import { renameScenario, deleteScenario, SCENARIO_CAP, scenariosCsv, scenariosMd, compareRows, compareTsv, revisionRemoved, costOverlay } from '../../../analysis/risk/scenarios.js';
 import { wdBefore } from '../../../engine/engine.js';
 import { records } from '../../../analysis/timecost/model.js';
 import { riskCaption, riskTags } from './Results.jsx';
@@ -26,6 +26,8 @@ export default function Scenarios({ ctx }) {
   const lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 1;
   const X = t => 40 + (t - lo) / Math.max(1, hi - lo) * 480, Y = q => 190 - q * 176;
   const d = t => fmtFinish(ctx.startDate, t, 'd');
+  const cov = costOverlay(list), cAll = cov.flatMap(x => x.pts.map(p => p[0])), cLo = cAll.length ? Math.min(...cAll) : 0, cHi = cAll.length ? Math.max(...cAll) : 1;
+  const CX = c => 40 + (c - cLo) / Math.max(1e-9, cHi - cLo) * 480;
   const [baseId, setBaseId] = useState(null);
   // every version id in the Projects store, to tag scenarios whose revision was deleted (null until read)
   const [cids, setCids] = useState(null);
@@ -58,6 +60,18 @@ export default function Scenarios({ ctx }) {
               </svg>
             </div>
           </div>
+          {cov.length ? <div className="panel" data-testid="risk-scenario-cost-curves">
+            <div className="hd"><span className="lbl">{tr('risk.rr_cost_curve')}</span><span className="cap">{tr('risk.rr_cost_curve_cap', { n: cov.length })}</span></div>
+            <div style={{ padding: '0 10px 6px 6px' }}>
+              <svg viewBox="0 0 540 214" width="100%" style={{ display: 'block', maxHeight: 300, fontFamily: "'IBM Plex Mono', monospace" }}>
+                <line x1="40" y1="190" x2="520" y2="190" stroke="#C9BDA3" /><line x1="40" y1="14" x2="40" y2="190" stroke="#C9BDA3" />
+                {[0.5, 0.8].map(q => <g key={q}><line x1="40" y1={Y(q)} x2="520" y2={Y(q)} stroke="#EFE6D4" /><text x="36" y={Y(q) + 3} fontSize="8.5" fill="#8A8264" textAnchor="end">P{q * 100}</text></g>)}
+                {[0, 0.5, 1].map(f => { const c = cLo + f * (cHi - cLo); return <text key={f} x={CX(c)} y="204" fontSize="8.5" fill="#8A8264" textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}>{Math.round(c).toLocaleString('en-GB')}</text>; })}
+                {cov.map(({ s, i, pts }) => <g key={s.id}><polyline fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.6" points={pts.map(([c, q]) => `${CX(c).toFixed(1)},${Y(q).toFixed(1)}`).join(' ')} />
+                  {pts.length <= 3 ? pts.map(([c, q]) => <circle key={q} cx={CX(c)} cy={Y(q)} r="2.6" fill={COLORS[i % COLORS.length]} />) : null}</g>)}
+              </svg>
+            </div>
+          </div> : null}
           <div className="panel" data-testid="risk-scenario-table" style={{ overflowX: 'auto' }}>
             <div className="hd"><span className="lbl">{tr('risk.comparison')}</span><span className="cap">{tr('risk.finish_dates_cost_index_ld_and_weather')}</span><div style={{ flexGrow: 1 }} />
               <span className="cap">{tr('risk.baseline')}</span>

@@ -36,12 +36,49 @@ jobs:
       - run: npm run test:agent-sessions
       - run: npm run test:shell
       - run: npm run test:cpm-minutes
+      # float and the critical flag in working days on non-continuous calendars (P6 / Spider semantics)
+      - run: npm run test:cpm-float-calendars
+      # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)
+      - run: npm run test:spider-minute-cpm
+      - run: npm run test:spider-golden
+      # the complete Spider float set (total / finish / free / super / flex, hours and days, negative families, calendar days, project duration) and the Spider source kept on the project
+      - run: npm run test:spider-floats
+      # Spider resource-constrained scheduling (RSC Advance) on the minute CPM: synthetic hand-computed levelling (real exports are optional and skip here)
+      - run: npm run test:spider-rsc
+      # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
+      - run: npm run test:spider-app
+      # the chat agent on a Spider project answers from the Spider CPM / RSC plan the Gantt shows; every other project is byte-identical (golden hashes)
+      - run: npm run test:agent-spider
+      # P6 parity and the XML importers (no browser; fixture scans skip without AIRL_P6_DIR files)
+      - run: npm run test:parity
+      - run: npm run test:xml
+      # data cleansing (rule set + screen logic), time-cost crash and weather analysis (Node only; the browser part of test:analysis runs in the e2e job)
+      - run: npm run test:cleanse
+      - run: npm run test:cleanse-rules
+      - run: npm run test:analysis-timecost
+      - run: npm run test:analysis-weather
+      # API server suites: throwaway in-memory node:sqlite databases on a random local port
       - run: npm run test:server
       - run: npm run test:server-auth
       - run: npm run test:server-ai
+      - run: npm run test:server-tenants
+      - run: npm run test:server-backup
+      - run: npm run test:server-account
+      - run: npm run test:server-usage
+      # audit trail + records gate
+      - run: npm run test:server-audit
+      - run: npm run test:roles
+      - run: npm run test:plan-api
+      - run: npm run test:plan-ui
+      - run: npm run test:upload-local
+      - run: npm run test:offline-zip
+      - run: npm run test:onboarding
       - run: npm run test:synth-fixtures
       - run: npm run test:remote-store
       - run: npm run build
+      # T-62-01: the single-file build stays under its tested size budget (reuses the dist/ just built)
+      - name: single-file size budget
+        run: SINGLE_DIST=dist npm run test:singlefile-size
       - name: dist carries no client data
         run: test ! -e dist/data
 
@@ -73,7 +110,12 @@ jobs:
           nohup npx vite --port 33033 --strictPort > "$SHOT_DIR/vite.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf "$UI_URL" > /dev/null && exit 0; sleep 1; done
           echo "dev server did not start"; exit 1
+      # test:analysis runs every scripts/test-analysis-*.mjs; its UI part (test-analysis-ui.mjs) needs Chromium and the
+      # server above, which this job has, so it lives here and not in the Node-only job.
+      - name: "analysis: every analysis suite incl. the browser part (test:analysis)"
+        run: npm run test:analysis
       - name: "e2e: projects UI (test-projects-ui.mjs)"
+        if: ${{ !cancelled() }}
         run: node scripts/test-projects-ui.mjs
       - name: "e2e: IO UI (test-io-ui.mjs)"
         if: ${{ !cancelled() }}
@@ -81,6 +123,12 @@ jobs:
       - name: "e2e: shell UI (test-shell-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-shell-ui.mjs
+      - name: "e2e: Spider engine UI (test-spider-ui.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-spider-ui.mjs
+      - name: "e2e: Project folders shelf with a Spider file (test-spider-library-ui.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-spider-library-ui.mjs
       - name: "e2e flow: import (test-e2e-import.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-e2e-import.mjs

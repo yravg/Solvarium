@@ -47,7 +47,7 @@ export default function DataTab({ v, ctx }) {
         </div>
         <div style={{ ...card, padding: 12 }}>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={v.onApply} className="btn primary" style={{ flex: 1 }}>{tr('datatab.apply_re_solve')}</button>
+            <button onClick={v.onApply} data-testid="data-apply" className="btn primary" style={{ flex: 1 }}>{tr('datatab.apply_re_solve')}</button>
             <button onClick={v.onRevert} className="btn ghost">{tr('datatab.revert')}</button>
           </div>
           {v.dHasErrors ? (
@@ -94,13 +94,14 @@ export default function DataTab({ v, ctx }) {
             <div key={a.id} style={sx(a.grid)}>
               <span style={{ fontFamily: mono, fontSize: 11, fontWeight: 600, color: '#5C6B60' }}>{a.id}</span>
               <input key={a.nameKey} defaultValue={a.name} onBlur={a.onName} style={{ fontFamily: "'Space Grotesk',sans-serif", fontSize: 12, padding: '4px 7px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }} />
-              <input key={a.durKey} defaultValue={a.dur} onBlur={a.onDur} style={{ ...cellInput, fontSize: 11.5, padding: '4px 6px', textAlign: 'right' }} />
+              <input key={a.durKey} defaultValue={a.dur} onBlur={a.onDur} data-testid={'dur-' + a.id} style={{ ...cellInput, fontSize: 11.5, padding: '4px 6px', textAlign: 'right' }} />
               <UncCells u={u} id={a.id} />
               <span style={{ fontFamily: mono, fontSize: 10, color: '#3E4B41', whiteSpace: 'nowrap' }}>{a.sd}</span>
               <span style={{ fontFamily: mono, fontSize: 10, color: '#3E4B41', whiteSpace: 'nowrap' }}>{a.fd}</span>
               <select key={a.calKey} defaultValue={a.cal} onChange={a.onCal} style={{ fontSize: 10.5, padding: '4px 3px', borderRadius: 5, border: '1px solid #E4DAC4', background: '#FFFDF6', color: '#16261F' }}>
                 <option value="wd5">{tr('datatab.5_day')}</option>
                 <option value="all7">24/7</option>
+                {a.calOpts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }} title={a.contractErr || v.dContractTip}>
                 <input type="checkbox" key={a.contractKey + 'f'} defaultChecked={a.contract} onChange={a.onContract} data-testid={'contract-' + a.id} />
@@ -112,7 +113,7 @@ export default function DataTab({ v, ctx }) {
               ))}
               <input key={a.predsKey} defaultValue={a.preds} onBlur={a.onPreds} title={a.predErr || a.predTip} data-bad={a.predErr ? '1' : undefined} data-testid={'pred-' + a.id} style={a.predErr ? { ...cellInput, borderColor: '#D9482B', boxShadow: '0 0 0 1px #D9482B' } : cellInput} />
               {a.reqCells.map(c => (
-                <input key={c.key} defaultValue={c.val} onBlur={c.onBlur} style={{ ...cellInput, padding: '4px 5px', textAlign: 'right' }} />
+                <input key={c.key} defaultValue={c.val} onBlur={c.onBlur} data-testid={'req-' + a.id + '-' + c.rid} style={{ ...cellInput, padding: '4px 5px', textAlign: 'right' }} />
               ))}
             </div>
           )) : null}

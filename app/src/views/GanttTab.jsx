@@ -10,6 +10,7 @@ const mono = "'IBM Plex Mono',monospace";
 export default function GanttTab({ v, ctx }) {
   // follow the Time–Cost playback line: keep it in view as it moves
   const scRef = React.useRef(null);
+  const [colsOpen, setColsOpen] = React.useState(false);
   // T-17-02: in ar/ur the activity table mirrors (dir=rtl) but the chart block stays ltr, so the time axis reads earliest on the left.
   const td = isRtl(useLocale()) ? 'rtl' : undefined;
   const playX = v.gtPlay ? v.gtPlay.x : null;
@@ -77,6 +78,34 @@ export default function GanttTab({ v, ctx }) {
           ) : null}
           <button type="button" data-testid="gantt-settings-open" onClick={v.gtPanelOpenFn} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>{tr('gs.open')}</button>
           {v.gtActMode || v.gtTlMode ? <button onClick={v.gtLinksToggle} style={sx(v.gtLinksStyle)}>{v.gtLinksLabel}</button> : null}
+          {v.gtSpActive && v.gtActMode ? (
+            <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }} data-testid="gt-unit" title={tr('spider.unit_title')}>
+              {v.gtSpUnitChips.map(u => <button key={u.key} type="button" data-testid={'gt-unit-' + u.key} onClick={u.onClick} title={u.title} style={sx(u.style)}>{u.label}</button>)}
+            </div>
+          ) : null}
+          {v.gtSpActive && v.gtActMode && v.gtSpChooser ? (
+            <div style={{ position: 'relative' }}>
+              <button type="button" data-testid="gt-cols-open" aria-expanded={colsOpen ? 'true' : 'false'} onClick={() => setColsOpen(o => !o)} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: colsOpen ? '#EFE6D4' : 'transparent', color: '#5C6B60', cursor: 'pointer' }}>{tr('spider.columns')} ▾</button>
+              {colsOpen ? (
+                <div className="export-menu left" data-testid="gt-cols-menu" style={{ width: 300, zIndex: 60 }}>
+                  <div className="menu-hd">{tr('spider.columns_hd')}</div>
+                  {v.gtSpChooser.items.map(it => (
+                    <label key={it.key} className="export-item" data-testid={'gt-col-' + it.key} title={it.title} style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: it.locked ? 'default' : 'pointer' }}>
+                      <input type="checkbox" checked={it.on} disabled={it.locked} onChange={it.onClick} />
+                      <span>{it.label}</span>
+                      <span style={{ marginInlineStart: 'auto', fontFamily: mono, fontSize: 9, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 140 }}>{it.title}</span>
+                    </label>
+                  ))}
+                  <div style={{ padding: '6px 10px 2px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#9DB4A8' }}>{tr('spider.dragcal_hd')}</div>
+                  <div className="seg" style={{ margin: '0 10px 6px' }} data-testid="gt-dragcal">
+                    {v.gtSpChooser.dragCals.map(c => <button key={c.key} type="button" className={'pill' + (c.on ? ' on' : '')} data-testid={'gt-dragcal-' + c.key} onClick={c.onClick}>{c.label}</button>)}
+                  </div>
+                  <button type="button" className="export-item" data-testid="gt-cols-reset" onClick={v.gtSpChooser.onReset}>{tr('spider.columns_reset')}</button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {v.gtSort && v.gtSort.key && v.gtActMode ? <button type="button" data-testid="gt-sort-chip" onClick={v.gtSort.onClear} title={tr('spider.sort_clear')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #C88A2D', background: '#FBF1DF', color: '#7A5314', cursor: 'pointer' }}>{v.gtSort.label} ✕</button> : null}
           {v.gtTlMode ? (
             <button onClick={v.gtTlExportPng} title={tr('gantttab.download_the_timeline_as_a_png_image')}
               style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ PNG</button>
@@ -126,8 +155,8 @@ export default function GanttTab({ v, ctx }) {
             <div style={{ position: 'sticky', top: 0, zIndex: 30, display: 'flex', width: v.gtTotalW, height: 46, background: '#F6F0E2', borderBottom: '1px solid #D8CDB8' }}>
               <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 40, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'stretch', background: '#F6F0E2', borderRight: '2px solid #D8CDB8' }}>
                 {v.gtHeadCols.map(c => (
-                  <div key={c.key} style={{ width: c.w, flex: 'none', position: 'relative', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264', borderRight: '1px solid #EAE0CC' }}>
-                    {c.label}
+                  <div key={c.key} data-testid={'gt-head-' + c.k} title={c.title} onClick={c.sortKey && v.gtSort ? () => v.gtSort.onSort(c.sortKey) : undefined} style={{ width: c.w, flex: 'none', position: 'relative', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: c.just, padding: '0 6px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? '#14332C' : '#8A8264', fontWeight: v.gtSort && v.gtSort.key === c.sortKey ? 700 : undefined, cursor: c.sortKey && v.gtSort ? 'pointer' : undefined, userSelect: 'none', borderRight: '1px solid #EAE0CC', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                    {c.label}{v.gtSort && v.gtSort.key && v.gtSort.key === c.sortKey ? <span aria-hidden="true" style={{ marginInlineStart: 3 }}>{v.gtSort.dir === 'asc' ? '\u25B2' : '\u25BC'}</span> : null}
                     {v.gtColDown ? <div onPointerDown={e => v.gtColDown(c.k, c.w, e)} title={tr('gantttab.drag_to_resize_table')} className="hv-split" style={{ position: 'absolute', insetInlineEnd: -4, top: 0, bottom: 0, width: 9, cursor: 'col-resize', zIndex: 5, touchAction: 'none' }} /> : null}
                   </div>
                 ))}
@@ -156,6 +185,7 @@ export default function GanttTab({ v, ctx }) {
                     <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{v.gtSum.sd}</span>
                     <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{v.gtSum.fd}</span>
                     <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
+                    {(v.gtSpCols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
                     <span style={{ width: v.gtChgW || 56, flex: 'none' }} />
                   </div>
                   <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2' }}>
@@ -177,6 +207,7 @@ export default function GanttTab({ v, ctx }) {
                       <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{r.sd}</span>
                       <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{r.fd}</span>
                       <span style={{ width: v.gtTfW || 40, flex: 'none' }} />
+                      {(v.gtSpCols || []).map(c => <span key={c.key} style={{ width: c.w, flex: 'none' }} />)}
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: r.changeColor || '#B3A88C' }}>{r.change || '—'}</span>
                     </div>
                     <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid #E0D6C2', background: r.tint ? 'rgba(20,51,44,.07)' : undefined }}>
@@ -187,7 +218,7 @@ export default function GanttTab({ v, ctx }) {
                   </div>
                 ) : (
                   <div key={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
-                    <div className="hv-rowcell" dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #EFE6D4' }}>
+                    <div className="hv-rowcell" dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #EFE6D4' }}>
                       <span style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor }}>{r.id}</span>
                       <span style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
@@ -195,10 +226,13 @@ export default function GanttTab({ v, ctx }) {
                           <span style={{ display: 'inline-block', fontFamily: mono, fontSize: Math.max(8, (r.fs || 11) - 1.5), fontWeight: 700, letterSpacing: '.04em', padding: '1px 5px', borderRadius: 4, background: '#E8E4DC', color: '#5C6B60' }}>{r.code}</span>
                         ) : <span style={{ color: '#B3A88C' }}>—</span>}
                       </span>
-                      <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#5C6B60', boxSizing: 'border-box' }}>{r.dur}</span>
-                      <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.sd}</span>
-                      <span style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.fd}</span>
-                      <span style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: r.tfColor, boxSizing: 'border-box' }}>{r.tf}</span>
+                      <span data-testid="gt-cell-dur" style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#5C6B60', boxSizing: 'border-box' }}>{r.dur}</span>
+                      <span data-testid="gt-cell-sd" style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.sd}</span>
+                      <span data-testid="gt-cell-fd" style={{ width: v.gtFdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: '#3E4B41', boxSizing: 'border-box' }}>{r.fd}</span>
+                      <span data-testid="gt-cell-tf" style={{ width: v.gtTfW || 40, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, color: r.tfColor, boxSizing: 'border-box' }}>{r.tf}</span>
+                      {(v.gtSpCols || []).map((c, i) => { const cell = (r.spCells || [])[i]; return (
+                        <span key={c.key} data-testid={'gt-cell-' + c.k} title={cell ? cell.text : ''} style={{ width: c.w, flex: 'none', padding: '0 6px', textAlign: c.num ? 'end' : 'start', fontFamily: mono, fontSize: r.fs, color: cell ? cell.color : '#B3A88C', boxSizing: 'border-box', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cell ? cell.text : ''}</span>
+                      ); })}
                       <span style={{ width: v.gtChgW || 56, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: r.fs, fontWeight: r.change && r.change !== '—' ? 700 : 400, color: r.changeColor || '#B3A88C', boxSizing: 'border-box' }}>{r.change || '—'}</span>
                     </div>
                     <div style={{ width: v.gtChartW, flex: 'none', position: 'relative', borderBottom: '1px solid rgba(224,214,194,.45)', background: r.chartBg }}>

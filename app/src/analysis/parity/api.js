@@ -1,7 +1,7 @@
 // Public API of the parity area: analysis dates for the open project, for every other area.
 //
 //   analysisDates(ctx, { unit })  -> {
-//     source: 'xer' | 'project' | 'demo' | null,
+//     source: 'xer' | 'spider' | 'project' | 'demo' | null,
 //     parity: { state: 'passed'|'failed'|'rejected'|'loop'|'unknown', mismatches, reason },
 //     unit, net, res,                       // timeCpm network + raw result (moments in UTC ms, units of work)
 //     rows: [{ code, name, cal, calName, status, ES, EF, LS, LF, TF, TFh, TFwd, critical }],
@@ -9,12 +9,16 @@
 //     byCode: Map(code -> row),
 //   }
 //   parityFor(xerText, unit)      -> runParity result, cached on the text (last file per unit)
+//   spiderAnalysis(project)       -> the full per-activity Spider result of a project that carries a Spider source (project.spiderSource,
+//                                    kept by io/spider.js spiderToProject and cloned by every version), null otherwise: see below
 //
 // Source order: the XER text the project was imported from (full P6 options, parity checkable),
 // else the engine project on its day calendars (08:00 + hours per day; parity 'unknown').
 // Cached per (project object, source text, unit), so calling it from every render is cheap.
-import { networkFromXer, networkFromProject } from './network.js';
+import { networkFromXer, networkFromProject, networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
+import { spiderExportFields, wbsSummaries } from './spiderFloats.js';
+import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { runParity } from './parity.js';
 import { RESOLUTIONS } from './units.js';
 
@@ -35,13 +39,17 @@ export function analysisDates(ctx, o = {}) {
   const unit = o.unit || RESOLUTIONS[res] || 60000; // Setup · time units, minute by default
   const project = ctx && ctx.project;
   const xer = ctx && ctx.source && ctx.source.xer;
-  if (ctx && ctx.isDemo && !xer) return { source: 'demo', parity: { state: 'passed', mismatches: 0 }, unit, net: null, res: null, rows: [], finish: null, byCode: new Map() };
-  if (!project && !xer) return { source: null, parity: { state: 'unknown', mismatches: null }, unit, net: null, res: null, rows: [], finish: null, byCode: new Map() };
+  const spider = ctx && ctx.source && ctx.source.spider; // a Spider export (object or text): Spider's own CPM semantics, no P6 parity to check
+  if (ctx && ctx.isDemo && !xer && !spider) return { source: 'demo', parity: { state: 'passed', mismatches: 0 }, unit, net: null, res: null, rows: [], finish: null, byCode: new Map() };
+  if (!project && !xer && !spider) return { source: null, parity: { state: 'unknown', mismatches: null }, unit, net: null, res: null, rows: [], finish: null, byCode: new Map() };
   const key = project || ctx.source;
   const hit = cache.get(key);
-  if (hit && hit.xer === xer && hit.unit === unit && hit.startDate === ctx.startDate) return hit.out;
+  if (hit && hit.xer === xer && hit.spider === spider && hit.unit === unit && hit.startDate === ctx.startDate) return hit.out;
   let out;
-  if (xer) {
+  if (!xer && spider) {
+    const net = networkFromSpider(spider, { unit });
+    out = build('spider', net, solveTimeCpm(net), { state: 'unknown', mismatches: null, reason: 'Spider export: dates are Spider CPM, there is no P6 file to compare against' }, unit);
+  } else if (xer) {
     const p = parityFor(xer, unit);
     const net = p && p.net ? p.net : null;
     out = build('xer', net, p && p.res, { state: p ? p.state : 'unknown', mismatches: p ? p.mismatches : null, reason: p ? p.reason || null : null }, unit);
@@ -49,7 +57,7 @@ export function analysisDates(ctx, o = {}) {
     const net = networkFromProject(project, ctx.startDate || '2024-01-01', { unit });
     out = build('project', net, solveTimeCpm(net), { state: 'unknown', mismatches: null, reason: 'no P6 file to compare against' }, unit);
   }
-  cache.set(key, { xer, unit, startDate: ctx.startDate, out });
+  cache.set(key, { xer, spider, unit, startDate: ctx.startDate, out });
   return out;
 }
 
@@ -71,4 +79,44 @@ function build(source, net, res, parity, unit) {
   return { source, parity, unit, net, res, rows, byCode, finish: res && res.ok ? res.finish : null };
 }
 
-export { networkFromXer, networkFromProject, solveTimeCpm, runParity };
+// ---------------------------------------------------------------------------------------------------------------------------
+// spiderAnalysis(project, { unit }) -> null without a Spider source, else
+//   { ok, source: 'spider', unit, net, res, finish, stale, warnings,
+//     rows: [{ code, name, type, cal, calName, plainCal, ES, EF, LS, LF (UTC wall-clock ms), tf / tfH / tfD, finFloat..., free..., freeBy,
+//              flexStart..., flexFin..., super..., superOwn..., critical, critType, numDays, reservNumDays, reservFinNumDays, hammock, milestone,
+//              fields (the Spider export names, hours and days), exported (what Spider itself exported for the activity) }],
+//     byCode: Map, project: { durPlanH, durPlanD, numDays, ES, EF, LS, LF, reservH, reservD } (obsCont), wbs: [{ code, name, level, summary }] }
+// or { ok: false, error } when the logic has a loop. Seconds by default (Spider works to the second), cached per project object and unit.
+// `stale` = the day-grid project was edited after the import, so the Spider source no longer describes it (the figures are still those of the file).
+// Pure: no state, no storage. The views call it; nothing here changes the day-grid engine.
+const spiderCache = new WeakMap();
+export function spiderAnalysis(project, o = {}) {
+  const src = project && project.spiderSource;
+  if (!src) return null;
+  const unit = o.unit || 1000;
+  const hit = spiderCache.get(project);
+  if (hit && hit.src === src && hit.unit === unit) return hit.out;
+  let out;
+  try {
+    const net = networkFromSpider(src, { unit });
+    const res = solveTimeCpm(net);
+    if (!res.ok) out = { ok: false, source: 'spider', unit, error: res.error, loops: res.loops || [] };
+    else {
+      const rows = [], byCode = new Map();
+      net.tasks.forEach((t, i) => {
+        const f = res.floats[i]; if (!f) return;
+        const row = {
+          ...f, type: t.type, cal: t.cal, plainCal: t.plainCal || t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
+          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], fields: spiderExportFields(f), exported: t.spider || null,
+          dayH: (net.calMeta[t.cal] || {}).hoursPerDay || 8, // hours of the activity's mean working day (effective calendar)
+        };
+        rows.push(row); byCode.set(t.code, row);
+      });
+      out = { ok: true, source: 'spider', unit, net, res, finish: res.finish, warnings: net.warnings || [], rows, byCode, project: res.project, wbs: wbsSummaries(net, res, src), stale: (!!project.spiderFp && project.spiderFp !== spiderFingerprint(project)) || (!!project.spiderFpR && project.spiderFpR !== spiderResourceFingerprint(project)), edits: (src.editLog || []).length, editLog: src.editLog || [] };
+    }
+  } catch (e) { out = { ok: false, source: 'spider', unit, error: (e && e.message) || String(e) }; }
+  spiderCache.set(project, { src, unit, out });
+  return out;
+}
+
+export { networkFromXer, networkFromProject, networkFromSpider, solveTimeCpm, runParity };

@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
-import { RiskStyle, riskState, currentResult, download, fmtFinish, dayIndex } from './common.jsx';
+import { RiskStyle, riskState, currentResult, download, fmtFinish, dayIndex, LOW_ITERATIONS } from './common.jsx';
+import { startSimulation } from '../../../analysis/risk/mcPool.js';
 import BenchmarkCurve from './BenchmarkCurve.jsx';
 import { riskCaption } from './Results.jsx';
-import { TOOLS, TOLERANCE, parseReference, compare, benchmarkMd, syntheticReference, referenceCsv, stressProject, triInputs, timeRun } from '../../../analysis/risk/benchmark.js';
+import { TOOLS, TOLERANCE, parseReference, compare, benchmarkMd, syntheticReference, referenceCsv, stressProject, triInputs } from '../../../analysis/risk/benchmark.js';
 import { Tag } from '../reports/bits.jsx';
 import { tr } from '../../../i18n/index.js';
 
@@ -13,28 +14,31 @@ const patch = (ctx, p) => ctx.setAn('risk', (r) => ({ bench: { ...(r.bench || {}
 const sign = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(Math.round(n * 10) / 10);
 const KIND = { pass: 'ok', warn: 'warn', fail: 'bad' };
 
-let tw = null; // timing worker
+// Timing (US-MC01: 5,000 activities in under 60 s at the 10,000-iteration floor): the open project repeated to 5,000 activities and run through
+// startSimulation, the same worker pool the Risk screens use, so the figure is what a real run costs, not one worker's.
+const BENCH_ITERATIONS = LOW_ITERATIONS;
+let handle = null; // the running timing simulation: { cancel(), abort() }
 function startTiming(ctx, iterations, budgetS) {
-  const P = stressProject(ctx.project, 5000), t0 = Date.now();
+  const P = stressProject(ctx.project, 5000), t0 = Date.now(), p = ctx.project;
   const done = (ok, extra) => patch(ctx, { timing: ok ? { ok, iterations, budgetS, ...extra } : null, timingRun: null });
-  const finish = (r) => {
-    const seconds = (Date.now() - t0) / 1000;
-    done(r.ok, { activities: P.activities.length, links: P.activities.reduce((s, a) => s + a.preds.length, 0), seconds, perSecond: Math.round(iterations / seconds), share: seconds / budgetS, pass: seconds <= budgetS,
-      memoryMb: typeof performance !== 'undefined' && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null });
-  };
-  if (tw) tw.terminate();
-  try { tw = typeof Worker === 'undefined' ? null : new Worker(new URL('../../../analysis/risk/mc.worker.js', import.meta.url), { type: 'module' }); } catch { tw = null; }
-  if (!tw) { const n = Math.min(iterations, 300); const t = timeRun(ctx.project, { n: 5000, iterations: n, budgetS }); patch(ctx, { timing: { ...t, ok: t.ok, sync: true } }); return; }
+  if (handle) handle.abort();
   patch(ctx, { timingRun: { done: 0, total: iterations } });
-  tw.onmessage = (e) => {
-    const m = e.data;
-    if (m.type === 'progress') patch(ctx, { timingRun: { done: m.done, total: m.total } });
-    else { tw.terminate(); tw = null; if (m.type === 'done') finish({ ok: true }); else { done(false); ctx.toast(tr('risk.simulation_failed', { error: m.error })); } }
-  };
-  const p = ctx.project;
-  tw.postMessage({ project: { name: p.name, activities: P.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost }, cfg: { inputs: triInputs(P) }, opts: { iterations, seed: 1 } });
+  const payload = { project: { name: p.name, activities: P.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost }, cfg: { inputs: triInputs(P) }, opts: { iterations, seed: 1 } };
+  const h = startSimulation(payload, {
+    onProgress: (d, total) => patch(ctx, { timingRun: { done: d, total } }),
+    onDone: (r) => {
+      if (handle !== h) return;
+      handle = null;
+      if (!r || r.ok === false || r.cancelled) { done(false); if (r && r.ok === false && !r.cancelled) ctx.toast(tr('risk.simulation_failed', { error: r.error })); return; }
+      const seconds = (Date.now() - t0) / 1000;
+      done(true, { activities: P.activities.length, links: P.activities.reduce((n, a) => n + a.preds.length, 0), seconds, perSecond: Math.round(iterations / seconds), share: seconds / budgetS, pass: seconds <= budgetS,
+        workers: r.runInfo ? r.runInfo.workers : null, mode: r.runInfo ? r.runInfo.mode : null, memoryMb: typeof performance !== 'undefined' && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null });
+    },
+    onError: (error) => { if (handle !== h) return; handle = null; done(false); ctx.toast(tr('risk.simulation_failed', { error })); },
+  });
+  handle = h;
 }
-function stopTiming(ctx) { if (tw) { tw.terminate(); tw = null; } patch(ctx, { timingRun: null }); }
+function stopTiming(ctx) { if (handle) { handle.abort(); handle = null; } patch(ctx, { timingRun: null }); }
 
 export default function Benchmark({ ctx }) {
   const st = riskState(ctx), res = currentResult(ctx, st), b = bag(ctx);
@@ -132,10 +136,10 @@ export default function Benchmark({ ctx }) {
                 <div><span className="lbl">{tr('risk.bench_seconds')}</span> <b className="mono" style={{ fontSize: 18 }} data-testid="bench-seconds">{T.seconds.toFixed(1)} s</b>
                   <span className="cap" style={{ marginLeft: 8 }}>{tr('risk.bench_net', { n: T.activities, l: T.links, it: T.iterations })}</span></div>
                 <div style={{ height: 8, borderRadius: 4, background: '#E7DFCC' }}><div style={{ height: 8, borderRadius: 4, width: Math.min(100, Math.round(T.share * 100)) + '%', background: T.pass ? '#2F6B4F' : '#B4451F' }} /></div>
-                <span className="cap">{tr('risk.bench_budget_line', { s: T.seconds.toFixed(1), pct: Math.round(T.share * 100), budget: T.budgetS })} · {T.perSecond} {tr('risk.bench_per_s')}{T.memoryMb != null ? ' · ' + T.memoryMb + ' MB' : ''}</span>
+                <span className="cap">{tr('risk.bench_budget_line', { s: T.seconds.toFixed(1), pct: Math.round(T.share * 100), budget: T.budgetS })} · {T.perSecond} {tr('risk.bench_per_s')}{T.workers ? ' · ' + tr('risk.bench_workers', { n: T.workers }) : ''}{T.memoryMb != null ? ' · ' + T.memoryMb + ' MB' : ''}</span>
               </> : <span className="cap">{tr('risk.bench_no_timing')}</span>}
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <button className="btn sm" type="button" data-testid="bench-time" disabled={!ctx.project || !!run} onClick={() => startTiming(ctx, 5000, 60)}>{tr('risk.bench_run_timing')}</button>
+                <button className="btn sm" type="button" data-testid="bench-time" disabled={!ctx.project || !!run} onClick={() => startTiming(ctx, BENCH_ITERATIONS, 60)}>{tr('risk.bench_run_timing')}</button>
                 {run ? <><button className="btn ghost sm" type="button" onClick={() => stopTiming(ctx)}>{tr('risk.bench_cancel')}</button><span className="mono cap">{run.done.toLocaleString('en-GB')} / {run.total.toLocaleString('en-GB')}</span></> : null}
               </div>
               <span className="cap">{tr('risk.bench_runtime_note')}</span>

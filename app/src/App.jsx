@@ -21,6 +21,7 @@ import ValidationTab from './views/ValidationTab.jsx';
 import DashboardTab from './views/DashboardTab.jsx';
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
+import { SpiderStale, SpiderDragBar } from './views/SpiderBits.jsx';
 import HelpHost from './help/HelpHost.jsx';
 import { openHelp } from './help/open.js';
 import Rail from './views/Rail.jsx';
@@ -44,7 +45,7 @@ import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
 import { createStore } from './projects/store.js';
 import { tr, onLocale } from './i18n/index.js';
-import { parseNum } from './i18n/format.js';
+import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
@@ -64,9 +65,10 @@ import { agentActions } from './state/agent.js';
 import { agentChatActions } from './state/agentChat.js';
 import { settingsActions } from './state/settings.js';
 import { dashboardActions } from './state/dashboard.js';
+import { spiderActions } from './state/spider.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -152,6 +154,8 @@ export default class App extends React.Component {
     const tcp = this.state.an.timecost;
     if (this.state.tab !== prevState.tab && tcp && tcp.playing && tcp.keepPlaying === false) this.setState(s => ({ an: { ...s.an, timecost: { ...s.an.timecost, playing: false } } }));
     if (this.state.updates !== prevState.updates) lsWrite(UPDATES_KEY, this.state.updates);
+    // the calculation profile and the Spider levelling are saved with the version whenever the plan on screen changes (state/spider.js)
+    if (this.leveled !== this._persistedLeveled) { this._persistedLeveled = this.leveled; if (this.project && this.project.spiderSource) this.calcPersist(); }
     const ag = this.state.agent;
     if (ag.view === 'network' && this.state.ready && !this._brainBuilding) {
       const key = ag.brainRev + '|' + ag.grants.join(',') + '|' + this.state.editRev + '|' + this.agentProjectTag().project;
@@ -227,8 +231,9 @@ export default class App extends React.Component {
       { key: 'notes', label: "✦ What's new", onClick: pick(() => openHelp('notes')) },
     ];
     const chrome = {
+      calcOpen: st.menu === 'calc', onCalcToggle: toggleMenu('calc'),
       switchLabel: st.datasetKey === 'custom' && c ? customLabel : DS_LABEL[st.datasetKey] || st.datasetKey,
-      switchGroups, switchOpen: st.menu === 'switch', onSwitchToggle: toggleMenu('switch'),
+      switchGroups, importTplProject: this.project || null, switchOpen: st.menu === 'switch', onSwitchToggle: toggleMenu('switch'),
       mainTabs: ['projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS].map(tabItem),
       labTabs, labOn: !!labCur, labLabel: labCur ? 'Lab · ' + labCur.label : 'Lab', labOpen: st.menu === 'lab', onLabToggle: toggleMenu('lab'),
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'),
@@ -260,7 +265,8 @@ export default class App extends React.Component {
     const playback = tcState && tcState.playT != null && tcState.playDay0
       ? { date: tcDate(tcState.playDay0, tcState.playT, { time: false }), playing: !!tcState.playing, t: shiftDay(tcState.playT, tcState.playDay0, st.startDate) } : null;
     const goTimecost = () => this.setState(s => ({ tab: 'timecost', menu: null, sub: { ...s.sub, timecost: 'crash' } }));
-    const dd = this.displayData();
+    const dd = this.crashedDisplay(this.displayData(), crash, tcState, st.startDate); // the active crash step when 'Show crashed schedule' is on (default off)
+    const sdv = this.spiderDisplay(dd); // the Spider view (minute CPM or Spider RSC plan) of what is on screen, or null
     const geom = this.ganttGeom(dd);
     const histos = this.histoGeom(dd, geom);
     const unit = this.unit();
@@ -285,12 +291,12 @@ export default class App extends React.Component {
     // F01 task 8: an imported P6 file whose parity passed shows the P6-parity CPM finish (to the minute)
     // on the baseline; any other file keeps the engine dates and says why
     const xerSrc = p.key === 'custom' && this._custom ? this._custom.xer : null;
-    const an = xerSrc && dd.kind === 'cpm' ? analysisDates({ project: p, source: { xer: xerSrc }, startDate: st.startDate, an: st.an }) : null;
+    const an = xerSrc && dd.kind === 'cpm' && !dd.crashed ? analysisDates({ project: p, source: { xer: xerSrc }, startDate: st.startDate, an: st.an }) : null;
     const anFinish = an && an.parity.state === 'passed' && an.finish != null ? an.finish : null;
     const kpis = [
       { key: 'dur', label: 'Duration', value: String(spanShown), unit, sub: isCon ? shownRes.makespan + ' elapsed · ' + Math.ceil(shownRes.makespan / 7) + ' weeks' : 'elapsed days', color: '#16261F', onClick: toGantt },
       { key: 'cost', label: 'Total cost', value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
-      { key: 'over', label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', 'Level now', () => this.runLevel(st.tab === 'sim')) },
+      { key: 'over', label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', 'Level now', () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
       { key: 'cpm', label: 'vs CPM logic bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: 'CPM ' + baseSpan + unit + ' ignores crews', color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', 'Optimize', () => this.runOptimize()) },
       { key: 'finish', label: 'Finish date', value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(dd.makespan), unit: '',
         sub: anFinish != null ? 'P6-parity CPM · minute calendars' : an ? 'engine dates · P6 parity ' + an.parity.state + (an.parity.reason ? ': ' + an.parity.reason : an.parity.mismatches ? ' (' + an.parity.mismatches + ' mismatches)' : '')
@@ -301,10 +307,11 @@ export default class App extends React.Component {
     ];
     if (crash) kpis.push({ key: 'crash', label: crash.name ? 'Crash scenario' : 'Crashed finish', value: tcDate(crash.day0, crash.now.end, { finish: true, time: false }), unit: '',
       sub: '−' + crash.saved + ' wd · crash cost ' + tcK(crash.now.added) + (crash.now.total != null ? ' · total ' + tcK(crash.now.total) : ''), color: '#D9482B', onClick: goTimecost });
+    if (sdv) this.spiderKpiPatch(kpis, sdv);
     const stageAt = phase === 'placing' || dd.kind === 'cpm' ? 0 : phase === 'done' ? 2 : 1;
     const stages = ['CPM', 'Leveled', 'Optimized ✓'].map((label, i) => ({ key: 's' + i, label, on: i === stageAt, done: i < stageAt }));
 
-    const statusText = dd.kind === 'cpm' ? 'BASELINE · CPM' : phase === 'placing' ? 'LEVELING…' : phase === 'searching' ? `SEARCHING ${this._opt ? this._opt.iter : 0}/${this._optTarget}` : phase === 'done' ? 'OPTIMIZED ✓' : 'LEVELED · AIRL';
+    const statusText = sdv ? (sdv.kind === 'rsc' ? tr('spider.status_rsc') : tr('spider.status_cpm')) : dd.crashed ? 'CRASHED · STEP ' + dd.crashStep : dd.kind === 'cpm' ? 'BASELINE · CPM' : phase === 'placing' ? 'LEVELING…' : phase === 'searching' ? `SEARCHING ${this._opt ? this._opt.iter : 0}/${this._optTarget}` : phase === 'done' ? 'OPTIMIZED ✓' : 'LEVELED · AIRL';
     const statusBg = dd.kind === 'cpm' ? '#EAE0CC' : phase === 'searching' || phase === 'placing' ? '#F3D9C4' : '#DCE8DD';
     const statusColor = dd.kind === 'cpm' ? '#5C6B60' : phase === 'searching' || phase === 'placing' ? '#B4451F' : '#2F6B4F';
     const refChip = p.key === 'surgery' ? 'ARCL thesis reference 41 slots — not a proven optimum' : p.key === 'mfg' ? 'ARCL thesis reference 37 shifts — not a proven optimum' : p.key === 'j30' ? 'proven optimum 43 d — PSPLIB j301_1' : p.key === 'j120' ? 'no proven optimum — PSPLIB j1201_1' : this._custom && this._custom.proj && st.datasetKey === 'custom' ? `${this._custom.proj.code} · ${this._custom.proj.label} · ${p.activities.length} activities · ${p.resources.length} resources` : p.key === 'custom' ? `imported ${this._customName || '.sm'} (${st.customKind || 'SM'}) · ${p.activities.length} activities · ${p.resources.length} resources` : `deadline wd ${p.deadlineWd} · LDs ${this.fmtMoney(p.penaltyPerDay)}/wd`;
@@ -406,7 +413,7 @@ export default class App extends React.Component {
       const predsStr = selA.preds.map(x => x.id + (x.type !== 'FS' ? x.type : '') + (x.lag ? (x.lag > 0 ? '+' + x.lag : x.lag) : '')).join(', ') || '—';
       const reqStr = Object.entries(selA.req || {}).map(([k, v]) => v + '×' + k).join(' ') || '—';
       // T-18-12: parity passed = the P6 minute CPM on the activity's own calendar, in the header's display unit
-      const mv = dd.kind === 'cpm' ? this.minuteView() : null, mr = mv && mv.passed ? mv.a.byCode.get(selA.id) : null;
+      const mv = dd.kind === 'cpm' && !dd.crashed ? this.minuteView() : null, mr = mv && mv.passed ? mv.a.byCode.get(selA.id) : null;
       selRows = [
         { label: 'duration', value: mr ? mv.work(mv.a.net.tasks[mr.i].dur, mr) : selA.dur + unit, color: '#16261F' },
         { label: 'float (TF)', value: mr ? mv.work(mr.TF, mr) : b.TF[selA.id] + 'd', color: (mr ? mr.critical : b.TF[selA.id] === 0) ? '#D9482B' : '#16261F' },
@@ -497,9 +504,12 @@ export default class App extends React.Component {
 
     // ------- data tab -------
     const schedRes = this.leveled && this.leveled.ok ? this.leveled : this.baseline;
-    const schedName = this.leveled && this.leveled.ok ? 'AIRL leveled schedule' : 'CPM baseline';
-    const dateOfS = (id) => schedRes.S[id] === undefined ? '—' : this.fmtDate(schedRes.S[id]);
-    const dateOfF = (id, dur) => schedRes.F[id] === undefined ? '—' : this.fmtDate(dur > 0 ? schedRes.F[id] - 1 : schedRes.F[id]);
+    // Spider profile: the dates of the Data tab are the Spider ones (the minute CPM, or the Spider RSC plan when one is levelled)
+    const spData = st.tab === 'data' && this.spiderOn() ? this.spiderDisplay(this.leveled && this.leveled.ok ? { kind: 'airl', res: this.leveled } : { kind: 'cpm' }) : null;
+    const spDay = (ms) => fmtDay(ms);
+    const schedName = spData ? (spData.run ? tr('spider.dash_src_rsc') : tr('spider.dash_src_cpm')) : this.leveled && this.leveled.ok ? 'AIRL leveled schedule' : 'CPM baseline';
+    const dateOfS = (id) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.S : r.ES); } return schedRes.S[id] === undefined ? '—' : this.fmtDate(schedRes.S[id]); };
+    const dateOfF = (id, dur) => { const r = spData && spData.a.byCode.get(id); if (r) { const l = spData.run && spData.run.rows.get(id); return spDay(l ? l.F : r.EF); } return schedRes.F[id] === undefined ? '—' : this.fmtDate(dur > 0 ? schedRes.F[id] - 1 : schedRes.F[id]); };
     const draft = st.tab === 'data' ? this.ensureDraft() : (st.draft || { resources: [], activities: [], dayCost: 0, deadlineWd: '', penaltyPerDay: 0 });
     const rev = st.editRev + ':' + st.datasetKey;
     const dEditable = p.activities.length <= 40;
@@ -528,7 +538,7 @@ export default class App extends React.Component {
       sd: dateOfS(a.id), fd: dateOfF(a.id, (p.activities.find(x => x.id === a.id) || { dur: 0 }).dur),
       onName: e => this.setDraft(d => d.activities[i].name = e.target.value),
       onDur: e => this.setDraft(d => d.activities[i].dur = e.target.value),
-      onCal: e => this.setDraft(d => d.activities[i].cal = e.target.value),
+      onCal: e => this.setDraft(d => d.activities[i].cal = e.target.value), calOpts: Object.entries(p.calendars).filter(([k]) => k !== 'wd5' && k !== 'all7').map(([k, c]) => ({ id: k, name: c.name || k })),
       onPreds: e => this.setDraft(d => d.activities[i].preds = e.target.value),
       contract: !!a.contract, contractDate: a.contractDate || '', contractKey: rev + ':k' + a.id,
       contractErr: contractError(a, Math.max(0, Math.round(parseNum(a.dur) || 0))),
@@ -539,7 +549,7 @@ export default class App extends React.Component {
       onCrashCut: e => this.setDraft(d => d.activities[i].crashCut = e.target.value.trim()),
       onCrashCost: e => this.setDraft(d => d.activities[i].crashCost = e.target.value.trim()),
       reqCells: p.resources.map(r => ({
-        key: rev + ':q' + a.id + r.id, val: a.req[r.id] || '',
+        key: rev + ':q' + a.id + r.id, rid: r.id, val: a.req[r.id] || '',
         onBlur: e => this.setDraft(d => d.activities[i].req[r.id] = e.target.value),
       })),
     })) : [];
@@ -552,7 +562,7 @@ export default class App extends React.Component {
 
     const { audit, auditOverN, dcmaF, onExportHealthCsv, onExportHealthReport, passN, tests, vAuditRows, vBenches, vChangeStats, vChanges, vDcmaColor, vDcmaRows, vDcmaScore, vDcmaSet, vDcmaSummary, vGuards, vJ120Picker, vLoop, vMethod, vSpiderCmp, vTests } = this.validVals({ E, p, st });
 
-    const { gtv } = this.ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit });
+    const { gtv } = this.ganttVals({ crash, dd, geom, overN, p, playback, spanShown, st, unit, sdv });
 
     return {
       // chrome
@@ -564,13 +574,14 @@ export default class App extends React.Component {
       onImportClick: () => this.smFileRef.current && this.smFileRef.current.click(),
       importSummary: st.importPanel ? st.importSummary : null, importPreview: st.importPreview || null, sheetPick: st.sheetPick || null, onSheetConfirm: this.sheetPickConfirm, onSheetCancel: () => this.setState({ sheetPick: null }), onPreviewPick: this.previewPick, onPreviewConfirm: this.previewConfirm, onPreviewCancel: () => this.setState({ importPreview: null }), onImportPanelClose: () => this.setState({ importPanel: false }), onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } })), onImportAction: this.relinkImport, onLogicOpen: this.logicOpen, logicNeeded: !!(st.importPanel && this.project && this.logicDetect().needed), logic: st.logic || null, dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
+      spider: this.spiderVals(st), spiderParity: st.tab === 'valid' ? this.spiderParityVals() : null, calcStamp: this.calcStamp(),
       onLevel: () => this.runLevel(true),
       onOptimize: () => this.runOptimize(),
       optimizeLabel: phase === 'searching' ? (st.anim.playing ? 'Pause search' : 'Resume') : 'Optimize ▸',
       onReset: () => this.reset(),
       // CPM | AIRL view once a leveled plan exists; switching keeps edits and the leveled plan.
       viewChips: this.leveled && this.leveled.ok && phase !== 'placing' && phase !== 'searching'
-        ? [['cpm', 'CPM'], ['airl', 'AIRL']].map(([k, label]) => ({ key: k, label, on: st.display === k, onClick: () => this.setState({ display: k }) })) : null,
+        ? [['cpm', 'CPM'], ['airl', this.spiderRunOf(this.leveled) ? tr('spider.view_rsc') : 'AIRL']].map(([k, label]) => ({ key: k, label, on: st.display === k, onClick: () => this.setState({ display: k }) })) : null,
       simVisible: st.tab === 'sim', dragVisible: st.tab === 'drag', dataVisible: st.tab === 'data', validVisible: st.tab === 'valid', dashVisible: st.tab === 'dash',
       dash: st.tab === 'dash' ? this.dashVals(st, dd, statusText, statusBg, statusColor) : null,
       // priority
@@ -683,6 +694,8 @@ export default class App extends React.Component {
         {v.sheetPick ? <SheetPick p={v.sheetPick} onConfirm={v.onSheetConfirm} onCancel={v.onSheetCancel} /> : null}
         {v.importPreview ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
         <Header v={v} pv={pv} />
+        {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
+        {v.spider && v.spider.level && v.spider.level.dragJob ? <SpiderDragBar job={v.spider.level.dragJob} /> : null}
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}

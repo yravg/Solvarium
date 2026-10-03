@@ -147,7 +147,10 @@ console.log('\n— 4. LOE —');
 
 console.log('\n— 5. legacy datasets unchanged —');
 {
-  const want = { construction: '129/1758/1991/233/149/2177/2439', j30: '38/461/663/202/47/619/777', j120: '99/3639/7850/4211/119/6014/6681', fig1: '10/14/17/3/10/14/28', rev: '15/10/10/0/15/10/35', cal: '7/10/10/0/7/10/17' };
+  // construction: the 4th figure is the sum of total float. It was 233 while float was counted in elapsed grid days on the
+  // Mon-Fri calendar (a weekend between two activities showed as 2 days of float); it is 157 now that float is counted in
+  // working days like P6 / Spider (test-cpm-float-calendars.mjs). Every date (makespan, sum ES / LS, AIRL) is unchanged.
+  const want = { construction: '129/1758/1991/157/149/2177/2439', j30: '38/461/663/202/47/619/777', j120: '99/3639/7850/4211/119/6014/6681', fig1: '10/14/17/3/10/14/28', rev: '15/10/10/0/15/10/35', cal: '7/10/10/0/7/10/17' };
   const fp = (p) => { const c = E.solveCPM(p); const r = E.airl(p, E.makeOrder(p, 'LST')); const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0); return [c.makespan, sum(c.ES), sum(c.LS), sum(c.TF), r.makespan, sum(r.S), sum(r.F)].join('/'); };
   const B = { construction: E.buildConstruction, j30: E.buildJ30, j120: E.buildJ120, fig1: E.buildDragFig1, rev: E.buildDragReverse, cal: E.buildDragCalendar };
   for (const [k, b] of Object.entries(B)) { const got = fp(b()); ok(got === want[k], k + ' CPM/AIRL fingerprint unchanged ' + got); }

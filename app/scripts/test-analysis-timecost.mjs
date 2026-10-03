@@ -82,10 +82,28 @@ console.log('F42 setup inside Projects store versions');
     ok(pc.per[aid].total === 500 && pc.per[aid].fixed === 500, 'normal cost prices the activity as fixed cost');
     S.setSession(pr.id, v2.id);
   }
-  const sb = { projectId: 'Side-1', rev: 'U1', cid: null };
-  M.saveSetup(sb, { ...C.emptyInputs(), crashLimitPct: 12 }, { role: 'Planner', when: '2030-02-01T08:00' });
-  M.markSetupReviewed(sb, 'Contract engineer', '2030-02-02T08:00');
-  ok(C.loadInputs('Side-1', 'U1').reviewed?.by === 'Contract engineer' && C.loadInputs('Side-1', 'U1').entered.by === 'Planner', 'read / save / mark reviewed also work outside the store (sidecar)');
+  // US-CX01: a loose file (no library project) has nothing to key the crash side-table on: saving is refused, never keyed on the file name
+  const sb = { projectId: 'Side-1', legacyId: 'Side-1', rev: 'U1', cid: null, demo: false, library: false };
+  let refused = null; try { M.saveSetup(sb, { ...C.emptyInputs(), crashLimitPct: 12 }, { role: 'Planner' }); } catch (e) { refused = e; }
+  ok(refused && refused.code === 'library_required' && C.loadInputs('Side-1', 'U1') === null, 'setup of a loose file (not in the library) is refused with a library_required error and writes no sidecar');
+  const sidecar = { sidecar: true };
+  M.saveSetup(sb, { ...C.emptyInputs(), crashLimitPct: 12 }, { role: 'Planner', when: '2030-02-01T08:00', ...sidecar });
+  M.markSetupReviewed({ ...sb }, 'Contract engineer', '2030-02-02T08:00', sidecar);
+  ok(C.loadInputs('Side-1', 'U1')?.reviewed?.by === 'Contract engineer' && C.loadInputs('Side-1', 'U1').entered.by === 'Planner', 'the explicit sidecar escape hatch (and the demo) still read / save / mark reviewed');
+  {
+    // the base keys on the LIBRARY project id; the file name is only the old read-only key
+    const lib = await S.createProject({ project: DEMO.project, cutoff_date: '2031-03-03' }), lc = lib.cutoffs[0].id; S.setSession(lib.id, lc);
+    const bl = M.baseOf({ project: DEMO.project, startDate: DEMO.day0, meta: { name: 'Renamed-Export', rev: 'U1' }, store: { openId: lib.id, openCutoffId: lc } });
+    ok(bl.projectId === lib.id && bl.legacyId === 'Renamed-Export' && bl.library && bl.cid === lc && bl.name === 'Renamed-Export', 'baseOf keys on the library project id (ctx.store), keeps the file name only as legacyId');
+    C.saveInputs('Renamed-Export', 'U1', { ...C.emptyInputs(), crashLimitPct: 33 }, { role: 'Planner', when: '2031-03-03T08:00' });
+    const noRec = { ...bl, cid: null };
+    ok(M.inputsFor(noRec).crashLimitPct === 33, 'setup saved before under the file name (sidecar) is still read: legacy key fallback');
+    M.saveSetup(bl, { ...M.inputsFor(bl), crashLimitPct: 34 }, { role: 'Planner', when: '2031-03-04T08:00' });
+    ok(S.loadRecords(lc, 'setup')[0].crashLimitPct === 34 && M.inputsFor(bl).crashLimitPct === 34, 'the next save lands in the library version record (migrated), which wins over the sidecar');
+    const stale = M.baseOf({ project: DEMO.project, startDate: DEMO.day0, meta: { name: 'Loose', rev: 'U1' }, store: { openId: null, openCutoffId: null } });
+    ok(stale.cid === null && !stale.library && stale.projectId === 'Loose', 'an app store with no open version beats a stale stored session (no cid, keyed by name, not saveable)');
+    S.setSession(pr.id, v2.id);
+  }
   {
     const reg = { milestones: [{ id: 'M060', name: 'Handover', act: 'A1300', contract: '2024-11-29', claims: [{ ev: 'EV-01', awarded: 4 }] }] };
     const fromReg = M.mainMilestone(C.emptyInputs(), reg, 'A1300');
@@ -175,7 +193,7 @@ const inT = (slopes, extra) => ({ money: { indirectRateWeek: 7 }, indirectEndMil
   const p = mk([['S', 0, []], ['B', 5, ['S']], ['C', 3, ['S']], ['E', 0, ['B', 'C']]]);
   const m = crashModel(p, inT({ B: 1, C: 1 }), { normalDirect: 0, coverage: 'full' });
   const s = m.manual(m.start(), 'C', 1);
-  ok(s.log[1].noTime && /bought no time/.test(s.log[1].why), 'manual cut on a floating activity is flagged "bought no time"');
+  ok(s.log[1].noTime && /^0 days bought/.test(s.log[1].why) && s.log[1].gained === 0, 'manual cut on a floating activity is flagged "0 days bought" (gained 0)');
   ok(m.manual(m.start(), 'B', 5).error, 'manual cut beyond the crash limit is refused');
 }
 {
@@ -189,10 +207,14 @@ const inT = (slopes, extra) => ({ money: { indirectRateWeek: 7 }, indirectEndMil
   const p = mk([['S', 0, []], ['B', 5, ['S']], ['E', 0, ['B']]]);
   const step = crashModel(p, inT({}, { crashOptions: [{ optionId: 'o', act: 'B', mode: 'STEP', daysSaved: 2, totalCost: 4 }] }), { normalDirect: 0, coverage: 'full' });
   ok(step.label === 'best found' && step.stepUsed, 'STEP options label the result "best found"');
+  // PRD US-CC01: the curve refuses to run when the indirect rate or the end milestone is blank (a setup message, never a default)
   const noMs = crashModel(p, inT({ B: 1 }, { indirectEndMilestone: null }), { normalDirect: 0, coverage: 'full' });
-  ok(!noMs.priced && noMs.leastCost(noMs.run(noMs.start()).log) === null && noMs.warnings.some(w => /end milestone/.test(w)), 'no indirect end milestone → warning and no least-cost point');
+  ok(noMs.refused && !noMs.priced && /^setup: indirect end milestone not set/.test(noMs.start().stop) && noMs.start().block.kind === 'setup' && noMs.run(noMs.start()).log.length === 1 && noMs.leastCost(noMs.run(noMs.start()).log) === null, 'blank end milestone → refused with a setup message, no steps, no least-cost point');
+  const noRate = crashModel(p, inT({ B: 1 }, { money: { indirectRateWeek: null } }), { normalDirect: 0, coverage: 'full' });
+  ok(noRate.refused && /indirect rate not set/.test(noRate.start().stop) && noRate.manual(noRate.start(), 'B', 1).error, 'blank indirect rate → refused; a manual cut is refused too');
+  ok(crashModel(p, inT({ B: 1 }, { money: { indirectRateWeek: null }, indirectEndMilestone: null }), { normalDirect: 0, coverage: 'full' }).start().stop.includes('indirect rate and indirect end milestone'), 'both blank → one message names both');
   const part = crashModel(p, inT({ B: 1 }), { normalDirect: null, coverage: 'partial' });
-  ok(part.label === 'partial' && part.start().log[0].total === null, 'partial cost → labelled "partial", totals not priced as 0');
+  ok(part.label === 'partial' && part.start().log[0].total === null && !part.refused, 'partial COVERAGE (missing costs) still runs: labelled "partial", totals not priced as 0, no refusal');
 }
 console.log('F20 crash engine · Riverside demo');
 {
@@ -413,6 +435,91 @@ console.log('F21 crash outside the tab (main Gantt, KPI strip, header)');
   const { readFileSync } = await import('fs');
   const app = appSource();
   ok(/key: 'crash'/.test(app) && /outline:1\.5px dashed #D9482B/.test(app) && /crashScenRows\(\)/.test(app) && /playChip/.test(app) && /syncPlayClock/.test(app), 'App wires the crash KPI, crashed bars, crash scenarios, header playback and clock');
+}
+
+// ------------------------------------------------------------------ WP6 · time-cost track (US-CC01..CC06, US-CX01)
+console.log('WP6 coverage by remaining driving-path duration');
+{
+  // S → A(10) → C(30) → E on the driving path (40 wd); B(5) hangs off S with float. Only A is priced.
+  const q = mk([['S', 0, []], ['A', 10, ['S']], ['C', 30, ['A']], ['B', 5, ['S']], ['E', 0, ['C', 'B']]]);
+  const qc = solveCPM(q), only = (n) => ({ ...C.emptyInputs(), indirectEndMilestone: 'E', activities: { A: { normal: n } } });
+  const pc = C.priceProject(q, qc, only(5), null).coverage;
+  ok(pc.state === 'partial' && pc.pct === 25 && pc.wd === 40 && pc.wdMissing === 30 && pc.of === 2 && pc.priced === 1 && pc.endId === 'E', 'A (10 wd) priced of A + C (40 wd): coverage 25 % by duration, not 50 % by count');
+  const wide = C.priceProject(q, qc, { ...only(5), activities: { A: { normal: 5 }, C: { normal: 5 }, B: { normal: 5 } } }, null).coverage;
+  ok(wide.state === 'full' && wide.pct === 100 && !wide.missing.length, 'every driving-path activity priced: full, 100 %');
+  ok(C.priceProject(q, qc, { ...C.emptyInputs(), indirectEndMilestone: 'E' }, null).coverage.state === 'none', 'nothing priced: none');
+  // TF <= 0 off the path (a finish-on-or-before on a side activity) is not driving-path duration
+  const side = mk([['S', 0, []], ['A', 10, ['S']], ['B', 8, ['S'], { cstr: { type: 'FNLT', day: 8 } }], ['E', 0, ['A', 'B']]]);
+  const sc = solveCPM(side), sp = C.priceProject(side, sc, { ...C.emptyInputs(), indirectEndMilestone: 'E', activities: { A: { normal: 5 } } }, null).coverage;
+  ok(sc.TF.B <= 0 && sp.state === 'full' && sp.of === 1, 'a TF <= 0 activity that does not drive the end milestone is not counted (driving path only)');
+  const m0 = crashModel(q, { ...C.emptyInputs(), indirectEndMilestone: 'E', money: { ...C.emptyInputs().money, indirectRateWeek: 7 }, activities: { A: { slope: 1 } } }, { normalDirect: 5, coverage: pc.state });
+  ok(m0.label === 'partial' && !m0.refused, 'partial coverage labels the curve partial and still runs');
+}
+
+console.log('WP6 parity gate and P6 flags (consumers of ctx.parity / ctx.source)');
+{
+  const MM = await import('../src/analysis/timecost/model.js');
+  const g = (o) => MM.parityGate(o);
+  ok(!g({ isDemo: true }).applies && g({ isDemo: true }).exempt === 'demo' && !g({ isDemo: false, source: { kind: 'SM', xer: null }, parity: { state: 'unknown' } }).blocked && g({ isDemo: false, source: { kind: 'SPJ' } }).exempt === 'source', 'demo and non-P6 sources (Spider, PSPLIB, Excel) are exempt');
+  ok(g({ isDemo: false, source: { kind: 'XER', xer: 'x' }, parity: { state: 'failed', mismatches: 3 } }).blocked && g({ isDemo: false, source: { kind: 'XER', xer: 'x' }, parity: { state: 'passed', mismatches: 0 } }).blocked === false && g({ isDemo: false, source: { xer: 'x' }, parity: { state: 'unknown' } }).blocked && g({ isDemo: false, source: { kind: 'XER', xer: 'x' }, parity: { state: 'rejected', reason: 'no reschedule' } }).reason === 'no reschedule', 'an open XER is gated unless parity passed (failed, rejected, unknown, loop all block)');
+  const mk6 = (source, an) => M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'crash' }, go: () => {}, v: {}, E: null, project: P, cpm, startDate: DEMO.day0, realMeta: { name: 'Gate-1', rev: 'U1' }, datasetKey: 'custom', source, an: an || {}, setAn: () => {}, toast: () => {} });
+  const hg = html(M.TC.crash, mk6({ kind: 'XER', name: 'x.xer', xer: 'not a real xer' })).replace(/<!-- -->/g, '');
+  ok(!hg.startsWith('THROW') && hg.includes('data-testid="tc-gate"') && hg.includes('Crashing waits for P6 parity.') && hg.includes('are exempt') && /disabled=""[^>]*data-testid="tc-step"/.test(hg) && /disabled=""[^>]*data-testid="tc-full"/.test(hg) && /disabled=""[^>]*data-testid="tc-least"/.test(hg) && hg.includes('data-testid="tc-gate-open"'), 'an XER that has not passed parity: gate banner (naming the exemptions), Step / Least / Full off, link to the Parity tab' + (hg.startsWith('THROW') ? ' · ' + hg.slice(0, 300) : ''));
+  const hs = html(M.TC.crash, mk6({ kind: 'SM', name: 'a.sm', xer: null })).replace(/<!-- -->/g, '');
+  ok(!hs.startsWith('THROW') && !hs.includes('data-testid="tc-gate"'), 'a PSPLIB source is not gated');
+  // p6DrivingOf: the flags come from the XER text, only for an open XER
+  const x = projectToXER(P, cpm, { start: DEMO.day0 }), flagged = MM.p6DrivingOf({ isDemo: false, source: { xer: x } });
+  const pd = MM.p6DrivingOf({ isDemo: false, meta: { p6Dates: { A: { driving: true }, B: { driving: false }, C: { driving: true } } }, source: { xer: 'junk' } });
+  ok(JSON.stringify(pd) === '["A","C"]' && JSON.stringify(MM.p6DrivingOf({ isDemo: false, meta: { p6Dates: null }, source: { xer: x } })) === JSON.stringify(flagged), 'driving flags come from meta.p6Dates when the import passed them (no re-parse); without it the XER text is read as before');
+  ok(Array.isArray(flagged) && MM.p6DrivingOf({ isDemo: true, source: { xer: x } }) === null && MM.p6DrivingOf({ isDemo: false, source: { xer: null } }) === null && MM.p6DrivingOf({ isDemo: false, source: { xer: 'junk' } }) !== undefined, 'driving flags are read from the open XER text (null for the demo, a non-XER or an unreadable file)');
+}
+
+console.log('WP6 setup refusal, coverage, deadline, series, candidate grid and comparison on the Crash screen');
+{
+  const real = (inputsAn) => M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'crash' }, go: () => {}, v: {}, E: null, project: P, cpm, startDate: DEMO.day0, realMeta: { name: 'Setup-Empty', rev: 'U1' }, datasetKey: 'custom', an: inputsAn || {}, setAn: () => {}, toast: () => {} });
+  const he = html(M.TC.crash, real()).replace(/<!-- -->/g, '');
+  ok(!he.startsWith('THROW') && he.includes('data-testid="tc-empty"') && he.includes('The curve needs the indirect setup') && he.includes('indirect rate and indirect end milestone') && !he.includes('data-testid="tc-curve"') && !he.includes('data-testid="tc-compare"'), 'real project with a blank indirect rate and end milestone: the curve refuses and says what to set (no curve, no comparison)');
+  ok((he.match(/data-testid="set-in-setup"/g) || []).length >= 2, 'the refusal links to the two fields to set in Project setup (rate and end milestone)');
+  const c = ctx('timecost', 'crash'), hc = html(M.TC.crash, c).replace(/<!-- -->/g, '');
+  ok(hc.includes('data-testid="tc-coverage"') && /Cost coverage \d+(\.\d)?% of driving-path duration/.test(hc), 'cost coverage shown as a percentage of the driving-path duration');
+  ok(hc.includes('data-testid="tc-line-direct"') && hc.includes('data-testid="tc-line-indirect"') && hc.includes('data-testid="tc-series-total"') && hc.includes('data-testid="tc-series-direct"') && hc.includes('data-testid="tc-series-indirect"'), 'the curve draws total, direct and indirect lines with a toggle for each');
+  const svg = hc.slice(hc.indexOf('data-testid="tc-curve"')), tips = [...svg.slice(0, svg.indexOf('</svg>')).matchAll(/<title>([^<]*)<\/title>/g)].map(x => x[1]);
+  ok(tips.some(t => /^Direct · step \d+ · \d+ wd · /.test(t)) && tips.some(t => /^Indirect · step \d+ · \d+ wd · /.test(t)), 'direct and indirect points carry tooltips');
+  ok(hc.includes('title="Working days this step bought') && /data-testid="tc-log-gained"[^>]*>\+1</.test(hc) && />Direct<\/span><span>Indirect<\/span><span>Total</.test(hc), 'step log header has Gained, finish, Direct, Indirect and Total; a step shows +1 gained');
+  ok(hc.includes('data-testid="tc-cand-csv"') && />Crash dur</.test(hc) && />Normal cost</.test(hc) && />Crash cost</.test(hc) && /data-testid="tc-cand-crashdur-[^"]+">\d+ wd</.test(hc) && /data-testid="tc-cand-ncost-[^"]+">[\d.]+</.test(hc) && /data-testid="tc-cand-ccost-[^"]+">[\d.]+</.test(hc), 'candidate grid: crash duration, normal direct cost, crash direct cost (and a CSV button)');
+  ok(hc.includes('data-testid="tc-compare"') && ['normal', 'least', 'full'].every(k => hc.includes('data-testid="tc-cmp-col-' + k + '"')) && ['wd', 'finish', 'direct', 'indirect', 'total', 'ld', 'ncut'].every(k => hc.includes('data-testid="tc-cmp-row-' + k + '"')) && hc.includes('Fully crashed') && hc.includes('LD at that finish') && hc.includes('Activities cut'), 'three-column scenario comparison: wd, finish, direct, indirect, total, LD, activities cut');
+  const lcInfo = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state, deadlineEnd: 0 }), dm = lcInfo.run(lcInfo.start()).log;
+  ok(lcInfo.deadlineStep(dm) === null && dm.every(r => !r.deadlineMet), 'a deadline before the data date is never reached: no marker');
+  // add-back: pinned activities offer the control (demo: none pinned, so assert on a model)
+  const pinned = P.activities.find(a => a.status !== 'Complete' && a.dur > 2 && !a.cstr);
+  const withAlap = { ...P, activities: P.activities.map(a => (a.id === pinned.id ? { ...a, cstr: { type: 'ALAP' } } : a)) };
+  const ma = crashModel(withAlap, inp, { normalDirect: pr.direct, coverage: 'full' });
+  const row = ma.candidates(ma.start()).find(x => x.id === pinned.id);
+  ok(!row || (row.pinned && !row.eligible), 'an ALAP activity on the path is listed as left out (pinned) — the grid then offers Add back');
+}
+{
+  const src = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Crash.jsx', import.meta.url), 'utf8');
+  ok(/data-testid=\{'tc-addback-' \+ c\.id\}/.test(src) && /C\.toggleAddBack\(c\.id\)/.test(src) && /!c\.eligible && <button/.test(src), 'Crash candidate grid has the add-back control on every left-out row');
+}
+
+console.log('WP6 output contract is what the screens read');
+{
+  const MM = await import('../src/analysis/timecost/model.js');
+  const m = crashModel(P, inp, { normalDirect: pr.direct, coverage: pr.coverage.state }), st = m.run(m.start()), K = MM.crashContract(st);
+  ok(K.length === st.log.length && K.every((r, i) => r.step === i && Object.keys(r).join() === 'step,wd,end,calDays,direct,indirect,total,acts,lengthen' && Array.isArray(r.acts) && Array.isArray(r.lengthen)), 'crashContract(state): one {step, wd, end, calDays, direct, indirect, total, acts, lengthen} per step, Normal first');
+  ok(K[0].wd === 39 && near(K[0].direct, 410, 0.05) && K.every((r, i) => !i || r.wd < K[i - 1].wd), 'demo contract: Normal 39 wd, direct 410.0k, the finish moves earlier at every step');
+}
+
+console.log('WP6 acceleration Write defaults to the stored original XER (US-CX01)');
+{
+  const x = projectToXER(P, cpm, { start: DEMO.day0 });
+  const withSrc = M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'candidates' }, go: () => {}, v: {}, E: null, project: P, cpm, startDate: DEMO.day0, realMeta: { name: 'Acc-1', rev: 'U1' }, datasetKey: 'custom', source: { kind: 'XER', name: 'client-sched.xer', xer: x }, an: {}, setAn: () => {}, toast: () => {} });
+  const noSrc = M.makeAnalysisContext({ tab: 'timecost', subState: { timecost: 'candidates' }, go: () => {}, v: {}, E: null, project: P, cpm, startDate: DEMO.day0, realMeta: { name: 'Acc-1', rev: 'U1' }, datasetKey: 'custom', source: null, an: {}, setAn: () => {}, toast: () => {} });
+  const a = html(M.TC.candidates, withSrc).replace(/<!-- -->/g, ''), b = html(M.TC.candidates, noSrc).replace(/<!-- -->/g, '');
+  ok(!a.startsWith('THROW') && a.includes('Writes a copy of the original XER stored with this version') && a.includes('client-sched_ACC01.xer') && !a.includes('No XER is stored'), 'with a stored XER the Export button writes it (title says so) and the file is named after the source: client-sched_ACC01.xer' + (a.startsWith('THROW') ? ' · ' + a.slice(0, 200) : ''));
+  ok(!b.startsWith('THROW') && b.includes('Acc-1-U1_ACC01.xer') && !b.includes('Writes a copy of the original XER'), 'without one the behaviour is as before: the file is named after the project, Export writes the schedule on screen');
+  const srcT = (await import('fs')).readFileSync(new URL('../src/views/analysis/timecost/Acceleration.jsx', import.meta.url), 'utf8');
+  ok(/const storedXer = ctx\.source && ctx\.source\.xer/.test(srcT) && /storedXer \? fromStored\(\) : file\.current/.test(srcT) && /storedXer \? fromStored\(\) : fromSchedule\(\)/.test(srcT), 'Write: stored XER first, then the picked file; Export: stored XER first, then the schedule on screen');
 }
 
 // @@NEXT

@@ -61,7 +61,8 @@ function editedNote(scheme) {
     const b = bm.get(m.code);
     if (!b) { added++; continue; }
     if (m.weight !== b.weight) weights++;
-    if (m.bands || m.filter || m.denominator) bands++;
+    const J = x => JSON.stringify(x == null ? null : x); // an override that the preset itself carries is not an edit
+    if (J(m.bands) !== J(b.bands) || J(m.filter) !== J(b.filter) || J(m.denominator) !== J(b.denominator)) bands++;
   }
   const removed = base.metrics.filter(m => !scheme.metrics.some(x => x.code === m.code)).length;
   if (!bands && !weights && !added && !removed) return [tr('quality.as_preset'), ''];
@@ -161,7 +162,7 @@ export default function Metrics({ ctx }) {
   const newMetric = () => {
     if (ctx.isDemo) return demoToast();
     let n = 1; while (scheme.custom.some(c => c.code === 'CU' + n) || libraryByCode.has('CU' + n)) n++;
-    const c = { code: 'CU' + n, name: tr('quality.custom_metric', { n }), cat: selRow.def.cat, scope: 'acts', filter: 'incomplete AND normal', denominator: 'incomplete AND normal', aggregate: 'ratio', bands: { pass: 0.05, warn: 0.05 }, direction: 'lower', formula: 'custom · edit the filter' };
+    const c = { code: 'CU' + n, name: tr('quality.custom_metric', { n }), cat: selRow.def.cat, scope: 'acts', std: 'contract', filter: 'incomplete AND normal', denominator: 'incomplete AND normal', aggregate: 'ratio', bands: { pass: 0.05, warn: 0.05 }, direction: 'lower', formula: 'custom · edit the filter' };
     setScheme(ctx, { ...scheme, custom: [...scheme.custom, c], metrics: [...scheme.metrics, { code: c.code, weight: 0 }] });
     pick(c.code);
   };
@@ -255,7 +256,7 @@ export default function Metrics({ ctx }) {
                   return (
                     <div key={r.def.code} className="tr click" data-testid={'metric-' + r.def.code} onClick={() => pick(r.def.code)}
                       style={{ gridTemplateColumns: COLS, height: 21, ...(isSel ? { background: '#F6EDDA', boxShadow: 'inset 3px 0 0 #D9482B' } : nc ? { background: '#F7F2E6' } : null) }}>
-                      <span className="code">{r.def.code}</span>
+                      <span className="code" title={r.def.std ? tr('quality.std') + ': ' + r.def.std : undefined} data-std={r.def.std || undefined}>{r.def.code}</span>
                       <span style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: '#5C6B60' } : null) }}>{r.def.name}</span>
                       <span className="code" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', ...(nc ? { color: '#8A8264' } : null) }} title={r.def.filter || r.def.special}>{r.def.formula}</span>
                       <span className="code" style={{ color: '#8A8264' }}>{bandText(r.def)}</span>
@@ -288,10 +289,11 @@ export default function Metrics({ ctx }) {
         <div style={{ padding: '10px 14px 0', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="lbl">{tr('quality.start_from_preset')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div className="seg">{Object.entries(PRESETS).map(([k, p]) => <button key={k} type="button" className={'pill' + (scheme.preset === k ? ' on' : '')} onClick={() => preset(k)}>{p.label}</button>)}</div>
+            <div className="seg">{Object.entries(PRESETS).map(([k, p]) => <button key={k} type="button" className={'pill' + (scheme.preset === k ? ' on' : '')} title={p.note ? tr('quality.preset_starter_note') : undefined} data-testid={'metric-preset-' + k} onClick={() => preset(k)}>{p.label}</button>)}</div>
             {(() => { const n = ctx.isDemo ? METRICS.edited : editedNote(scheme); return <span className="mono" style={{ fontSize: 9.5, color: '#8A8264', lineHeight: 1.4 }}>{n[0]}{n[1] ? <><br />{n[1]}</> : null}</span>; })()}
           </div>
           <span style={{ fontSize: 11, color: '#8A8264' }}>{tr('quality.generic_presets_no_contract_claims_are')}</span>
+          {PRESETS[scheme.preset] && PRESETS[scheme.preset].note ? <span data-testid="metric-preset-note" style={{ fontSize: 11, color: '#9A6C12', fontWeight: 600 }}>{PRESETS[scheme.preset].label + ' · ' + tr('quality.preset_starter_note')}</span> : null}
           <span className="lbl" style={{ marginTop: 4 }}>{tr('quality.metric_set')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }} data-testid="metric-set-picker">
             <select className="inp" aria-label={tr('quality.metric_set')} value={cur ? cur.id : ''} onChange={e => pickSet(e.target.value)} style={{ fontSize: 11.5, maxWidth: 170 }}>
@@ -334,7 +336,7 @@ export default function Metrics({ ctx }) {
           );
         })()}
         <div style={{ margin: '10px 14px 0', border: '1px solid #E0D6C2', borderRadius: 9, background: '#FFFDF6', display: 'flex', flexDirection: 'column' }} data-testid="metric-edit">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid #EFE6D4' }}><span className="lbl" style={{ color: '#D9482B' }}>{tr('quality.edit')}</span><b style={{ fontSize: 12.5 }}>{d.code} · {d.name}</b><div style={{ flexGrow: 1 }} /><span className={'chip ' + CHIP[ev.result]}>{selChip}</span></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid #EFE6D4' }}><span className="lbl" style={{ color: '#D9482B' }}>{tr('quality.edit')}</span><b style={{ fontSize: 12.5 }}>{d.code} · {d.name}</b>{d.std ? <span className="chip n" data-testid="metric-std" title={tr('quality.std')}>{d.std}</span> : null}<div style={{ flexGrow: 1 }} /><span className={'chip ' + CHIP[ev.result]}>{selChip}</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: '74px minmax(0, 1fr)', gap: '7px 10px', padding: '9px 12px', alignItems: 'center', fontSize: 11.5 }}>
             <span className="lbl">{tr('quality.filter')}</span>
             {d.special ? <span className="mono" style={{ fontSize: 10.5, color: '#5C6B60' }}>{tr('quality.re_runs_the_engine_not_a_filter', { formula: d.formula })}</span>

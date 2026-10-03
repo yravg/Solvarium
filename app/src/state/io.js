@@ -1,6 +1,6 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
 import { decodeXERBytes, writeBackXER, writeXER, xerToProject } from '../io/xer.js';
-import { exportVersionXER, exportVersionP6XML, roundTripCheck } from '../io/xerExport.js';
+import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck } from '../io/xerExport.js';
 import * as fflate from 'fflate';
 import { importWithTemplates } from '../io/xlsxTemplates.js';
 import { activeProvider, providerReady } from '../agent/models.js';
@@ -15,6 +15,7 @@ import { offlineIndexHtml } from '../io/offlineHtml.js';
 import { p6xmlToProject } from '../io/p6xml.js';
 import { projectToSpiderJSON, projectToSpiderTabText, spiderToProject } from '../io/spider.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
+import { logAudit } from '../projects/auditLog.js';
 import { tr } from '../i18n/index.js';
 
 export const ioActions = {
@@ -125,6 +126,7 @@ export const ioActions = {
   finishImport(kind, name, project, meta, raw, opts) {
     this.setCustom(kind, name, project, meta, raw);
     tickOnboarding('import');
+    logAudit('import', { subject: name, message: kind + ' · ' + project.activities.length + ' activities', kind, activities: project.activities.length, mode: opts && opts.toVersion ? 'version' : opts && opts.toProject ? 'project' : 'open' });
     if (opts && opts.toProject) this.projFromImport(kind, name, project, meta);
     if (opts && opts.toVersion) this.projVersionFromImport(opts.toVersion, project, meta);
     const day0 = meta && meta.day0 && /^\d{4}-\d{2}-\d{2}$/.test(String(meta.day0).slice(0, 10)) ? String(meta.day0).slice(0, 10) : null;
@@ -164,6 +166,8 @@ export const ioActions = {
         actuals ? actuals + ' progressed activities' : null,
         excDays ? excDays + ' calendar exception days' : null,
         skipped ? skipped + ' rows skipped' : null,
+        kind === 'SPJ' ? (project.spiderSource ? tr('spider.import_kept', { kb: Math.round(JSON.stringify(project.spiderSource).length / 1024) }) : tr('spider.import_not_kept')) : null,
+        kind === 'SPJ' && project.spiderSource ? tr('spider.import_profile', { profile: tr('spider.profile_spider') }) : null,
         m.linked ? (m.promotedLinks || []).length + ' cross-vessel links applied'
           : m.suggestedLinks && m.suggestedLinks.length ? m.suggestedLinks.length + ' cross-vessel links suggested' : null,
       ].filter(Boolean),
@@ -208,7 +212,7 @@ export const ioActions = {
   onExportCSV() {
     if (!this.project || !this.E) return;
     const lev = this.leveled && this.leveled.ok ? this.leveled : null;
-    this.downloadText(this.exportBase() + (lev ? '-leveled' : '-cpm') + '.csv', this.E.scheduleCSV(this.project, this.baseline, lev), 'text/csv');
+    this.downloadText(this.exportBase() + (lev ? '-leveled' : '-cpm') + '.csv', '# ' + this.calcStamp() + '\r\n' + this.E.scheduleCSV(this.project, this.baseline, lev), 'text/csv');
   },
   onExportXER() {
     if (!this.project || !this.E) return;
@@ -230,7 +234,7 @@ export const ioActions = {
   xerSelect(cid, format) {
     const fmt = format || (this.state.xerDlg && this.state.xerDlg.format) || 'xer';
     this.setState(s => (s.xerDlg ? { xerDlg: { ...s.xerDlg, selected: cid, format: fmt, report: null, check: null } } : null));
-    (fmt === 'xml' ? exportVersionP6XML : exportVersionXER)(this.E, this.projApi, cid)
+    (fmt === 'xml' ? exportVersionP6XML : fmt === 'msp' ? exportVersionMSP : exportVersionXER)(this.E, this.projApi, cid)
       .then(report => this.setState(s => (s.xerDlg && s.xerDlg.selected === cid && s.xerDlg.format === fmt ? { xerDlg: { ...s.xerDlg, report } } : null)))
       .catch(e => { this.setState({ xerDlg: null }); this.toastUndo('Export to P6: ' + e.message); });
   },
@@ -248,7 +252,7 @@ export const ioActions = {
   },
   onExportSpiderJSON() {
     if (!this.project) return;
-    this.downloadText(this.exportBase() + '.spider.json', projectToSpiderJSON(this.project, this.exportRes(), { day0: this.day0ISO() }), 'application/json');
+    this.downloadText(this.exportBase() + '.spider.json', projectToSpiderJSON(this.project, this.exportRes(), { day0: this.day0ISO(), notes: 'Exported by AIRL Scheduling Engine. ' + this.calcStamp() }), 'application/json');
   },
   onExportSpiderTab() {
     if (!this.project) return;

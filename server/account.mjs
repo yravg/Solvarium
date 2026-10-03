@@ -34,6 +34,7 @@ export function createAccount({ db, auth, now = () => Date.now() }) {
         'archive-events.json': json(all('SELECT * FROM archive_events WHERE account_id = ?', orgId)),
         'plan-audit.json': json(all('SELECT * FROM plan_audit WHERE account_id = ? ORDER BY id', orgId)),
         'account-audit.json': json(all('SELECT * FROM account_audit WHERE account_id = ? ORDER BY id', orgId)),
+        'audit-log.json': json(all('SELECT * FROM audit_log WHERE account_id = ? ORDER BY id', orgId)),
         'subscription.json': json(db.prepare('SELECT * FROM subscriptions WHERE account_id = ?').get(orgId) || null),
         'invoices.json': json(all('SELECT * FROM invoices WHERE account_id = ? ORDER BY issued_at', orgId)),
         'model-setup.json': json({ keySet: !!db.prepare('SELECT 1 FROM ai_setup WHERE account_id = ?').get(orgId), usage: all('SELECT window_start, count FROM ai_usage WHERE account_id = ?', orgId) }),

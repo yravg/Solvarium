@@ -5,7 +5,11 @@ import { appSource } from './appSource.mjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { P6_DIR, clientFixture, SYNTHETIC } from './fixtures.mjs';
-import { parseXER, xerToProject, projectToXER, roundTrip, diffProjects, decodeXERBytes, parseCalendarData } from '../src/io/xer.js';
+import { parseXER, xerToProject, projectToXER, roundTrip, diffProjects, decodeXERBytes, parseCalendarData, writeBackXER } from '../src/io/xer.js';
+import { mkXer, DAY5, DAY24 } from './wp2-fixtures.mjs';
+import { scheduleOf, cpli } from '../src/analysis/quality/schedule.js';
+import { optionsOf, progressMode } from '../src/analysis/forensics/rev.js';
+import { xerVersionInfo } from '../src/io/schedOptions.js';
 
 let fail = 0, pass = 0;
 const ok = (cond, msg) => { if (cond) pass++; else fail++; console.log((cond ? 'PASS  ' : 'FAIL  ') + msg); };
@@ -490,6 +494,7 @@ export { createElement } from 'react';`);
   M.setLocale('en');
   const h = html(M.MOCK_EXPORT);
   ok(h.includes('Export to P6') && h.includes('xer-export-format') && h.includes('P6 XML (.xml)') && h.includes('Update 7 · 2024-10-14') && h.includes('RVD_Update-7_2024-10-14.xer'), 'mock dialog: version picker and file name with code, version label and data date');
+  ok(h.includes('<option value="msp">MS Project XML (.xml)</option>'), 'WP2: the Export to P6 dialog offers MS Project XML as a third format');
   ok(h.includes('30 activities · 41 links · 2 calendars · 6 resources'), 'mock dialog: report lists what the file carries');
   ok(h.includes('data-testid="xer-warning-link-type"') && h.includes('data-testid="xer-warning-sub-hour"') && h.includes('A14, A17') && h.includes('Continue and download') && h.includes('Cancel'), 'mock dialog: named warnings with activity IDs, Cancel or Continue');
   const blocked = html({ ...M.MOCK_EXPORT, report: { ...M.MOCK_EXPORT.report, check: { ...M.MOCK_EXPORT.report.check, errors: [{ code: 'loop', ids: ['A12', 'A14', 'A17'], text: '' }] } } });
@@ -506,7 +511,7 @@ console.log('\n— Export dialog wired to the exporter and validator —');
 {
   const { readFileSync: rf } = await import('node:fs');
   const app = appSource();
-  ok(/exportVersionP6XML : exportVersionXER\)\(this\.E, this\.projApi, cid\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
+  ok(/exportVersionP6XML : fmt === 'msp' \? exportVersionMSP : exportVersionXER\)\(this\.E, this\.projApi, cid\)/.test(app) && /<ExportP6Dialog \{\.\.\.this\.state\.xerDlg\} onSelect=\{this\.xerSelect\}/.test(app), 'App runs exportVersionXER for the version picked in the dialog');
   ok(/key: 'xer', label: 'Primavera P6 \.xer', onClick: \(\) => this\.openXerDialog\(\)/.test(app) && /if \(!p \|\| !this\.projApi\) \{ this\.onExportXER\(\); return; \}/.test(app), 'Gantt export menu opens the dialog; with no saved project it downloads the open schedule');
   ok(/this\.downloadText\(r\.name, r\.text, r\.name\.endsWith\('\.xml'\) \? 'application\/xml' : 'application\/octet-stream'\)/.test(app) && /if \(!r \|\| !r\.text\) return;/.test(app), 'Continue downloads the checked file; a blocked version has no file to download');
   // the dialog renders a real exportVersionXER report
@@ -600,6 +605,11 @@ console.log('\n— round-trip check: re-import the exported file and diff it aga
   ok(xrep.name.endsWith('.xml') && /^<\?xml/.test(xrep.text) && xrep.check.warnings.every(w => w.code !== 'xml-cross-dates'), 'P6 XML export: .xml name, XML text, no cross-project warning without cross-project links');
   const rx = roundTripCheck(xrep.project, xrep.text);
   ok(rx.state === 'ok' && rx.rows.length === 0 && rx.checked === base.activities.length, 'P6 XML re-imports with zero differences (status, actuals, remaining, holiday, data date)');
+  const { exportVersionMSP } = await import('../src/io/xerExport.js');
+  const mrep = await exportVersionMSP(E, store, pr.cutoffs[0].id);
+  ok(mrep.name.endsWith('-msp.xml') && /<Project xmlns="http:\/\/schemas.microsoft.com\/project"/.test(mrep.text) && mrep.check.errors.length === 0, 'MS Project XML export: -msp.xml name, MSPDI text, same blocking check as the .xer');
+  const rm = roundTripCheck(mrep.project, mrep.text);
+  ok(rm.state === 'ok' && rm.rows.length === 0 && rm.checked === base.activities.length, 'MS Project XML re-imports with zero differences (status, actuals, remaining, holiday, data date)' + (rm.rows.length ? ' · ' + JSON.stringify(rm.rows.slice(0, 3)) : ''));
   const px = parseXER(rep.text);
   px.tables.TASKPRED.fields.push('aref', 'arls'); px.tables.TASKPRED.rows[0].aref = '2024-08-01 08:00'; px.tables.TASKPRED.rows[1].arls = '2024-08-05 17:00';
   const { writeXER } = await import('../src/io/xer.js');
@@ -608,6 +618,154 @@ console.log('\n— round-trip check: re-import the exported file and diff it aga
   const { readFileSync: rf } = await import('node:fs');
   const app = appSource(), dlg = rf(new URL('../src/views/ExportP6Dialog.jsx', import.meta.url), 'utf8');
   ok(/check: roundTripCheck\(r\.project, r\.text\)/.test(app) && /onCheck=\{this\.xerRoundTrip\}/.test(app) && /<RoundTripCheck result=\{rt\} \/>/.test(dlg), 'dialog Check round trip runs roundTripCheck on the file it will download and shows the result');
+}
+
+// ---------------------------------------------------------------- WP2: import fidelity (synthetic files, no client data)
+const T0 = (id, code, h, x = {}) => ({ id, code, h, ...x });
+const MAINT = [T0(101, 'A', 16, { tgtS: '2025-01-06 08:00', tgtE: '2025-01-07 16:00' }), T0(102, 'B', 16, { tgtS: '2025-01-08 08:00', tgtE: '2025-01-09 16:00' })];
+console.log('\n— WP2 1: contract finish for CPLI (PROJECT plan_end_date, else baseline / target finish) —');
+{
+  const dl = (x, o) => xerToProject(x, o);
+  const a = dl(mkXer({ projects: [{ id: 1, name: 'P', planEnd: '2025-02-28 16:00', tasks: MAINT }], links: [[102, 101]] }));
+  ok(a.project.deadlineWd === 40 && a.project.deadlineSource === 'plan_end' && a.meta.deadlineSource === 'plan_end' && a.meta.deadline.date === '2025-02-28' && a.meta.deadline.basis === 'plan_end_date', 'Must Finish By (plan_end_date) sets deadlineWd on the default calendar: 8 weeks = 40 wd, source plan_end');
+  const cp = cpli(scheduleOf(a.project, E.solveCPM(a.project)));
+  ok(cp && Number.isFinite(cp.value) && cp.value > 1, 'CPLI is computed against it (was n/c on every XER): ' + (cp && cp.value.toFixed(2)));
+  const b = dl(mkXer({ projects: [{ id: 1, name: 'P', sumBase: 3, tasks: MAINT }, { id: 3, name: 'P-BL', flag: 'N', tasks: [T0(301, 'A', 16, { es: '2025-01-06 08:00', ef: '2025-01-07 16:00' }), T0(302, 'B', 16, { es: '2025-01-08 08:00', ef: '2025-02-14 16:00' })] }], links: [[102, 101]] }));
+  ok(b.project.deadlineSource === 'baseline' && b.meta.deadline.basis === 'baseline project' && b.meta.deadline.date === '2025-02-14' && b.project.deadlineWd === 30 && b.meta.warnings.some(w => /CPLI is measured against the latest baseline project finish/.test(w)), 'no Must Finish By: the latest baseline-project finish is the contract finish (30 wd), and the import says so');
+  const c = dl(mkXer({ projects: [{ id: 1, name: 'P', tasks: MAINT }], links: [[102, 101]] }));
+  ok(c.project.deadlineSource === 'baseline' && c.meta.deadline.basis === 'target (planned) dates' && c.meta.deadline.date === '2025-01-09' && c.project.deadlineWd === 4, 'no baseline project: the latest planned (target) finish is used');
+  const d = dl(mkXer({ projects: [{ id: 1, name: 'P', tasks: [T0(101, 'A', 16), T0(102, 'B', 16)] }], links: [[102, 101]] }));
+  ok(d.project.deadlineWd === null && d.project.deadlineSource === 'none' && d.meta.deadlineSource === 'none' && d.meta.deadline.wd === null, 'nothing to measure against: deadlineWd stays null, source none');
+  ok(cpli(scheduleOf(d.project, E.solveCPM(d.project))) === null, 'CPLI stays n/c when the source is none');
+  const e = dl(mkXer({ projects: [{ id: 1, name: 'P', planEnd: '2024-12-01 16:00', tasks: MAINT }], links: [[102, 101]] }));
+  ok(e.project.deadlineSource === 'none' && e.meta.warnings.some(w => /before day 0/.test(w)), 'a Must Finish By before day 0 is ignored with a warning');
+  // write-back: a must-finish date survives; the engine export no longer stamps the scheduled finish as a contract date
+  const src = mkXer({ projects: [{ id: 1, name: 'P', planEnd: '2025-02-28 16:00', tasks: MAINT }], links: [[102, 101]] });
+  const out = projectToXER(a.project, null, { start: a.meta.day0, source: src, taskIdMap: a.meta.taskIdMap }), back = xerToProject(out);
+  ok(parseXER(out).tables.PROJECT.rows[0].plan_end_date === '2025-02-28 16:00' && back.project.deadlineWd === 40 && back.project.deadlineSource === 'plan_end', 'Must Finish By survives export and re-import (source stamp kept)');
+  const out2 = projectToXER(a.project, null, { start: a.meta.day0 }), back2 = xerToProject(out2);
+  ok(back2.project.deadlineWd === 40 && back2.meta.deadline.date === '2025-02-28', 'without the source file the date is rebuilt from deadlineWd (' + parseXER(out2).tables.PROJECT.rows[0].plan_end_date + ')');
+  const cons = E.buildConstruction(), cc = E.solveCPM(cons), ce = xerToProject(projectToXER(cons, cc, { cpm: cc, start: '2024-07-15' }));
+  ok(parseXER(projectToXER(cons, cc, { cpm: cc, start: '2024-07-15' })).tables.PROJECT.rows[0].plan_end_date === '' && ce.project.deadlineSource === 'none', 'an engine export leaves Must Finish By blank (the scheduled finish is not a contract date): CPLI is not faked to 1.00');
+  ok(!/eot|register/i.test(JSON.stringify(a.meta.deadline)), 'the EoT register is never read here');
+  // MS Project XML: FinishDate is the scheduled finish, not a must-finish
+  const { mspxmlToProject } = await import('../src/io/mspxml.js');
+  const m = mspxmlToProject('<?xml version="1.0"?><Project xmlns="http://schemas.microsoft.com/project"><Name>M</Name><StartDate>2025-01-06T08:00:00</StartDate><FinishDate>2025-02-28T17:00:00</FinishDate><MinutesPerDay>480</MinutesPerDay><CalendarUID>1</CalendarUID><Calendars><Calendar><UID>1</UID><Name>S</Name><IsBaseCalendar>1</IsBaseCalendar></Calendar></Calendars><Tasks><Task><UID>1</UID><ID>1</ID><Name>T</Name><OutlineLevel>1</OutlineLevel><WBS>1</WBS><Duration>PT16H0M0S</Duration></Task></Tasks></Project>');
+  ok(m.project.deadlineSource === 'none' && m.project.deadlineWd === null, 'MSP XML FinishDate is not mistaken for a contract finish date');
+}
+
+console.log('\n— WP2 2: every SCHEDOPTIONS flag on project.schedOptions —');
+{
+  const so = { sched_retained_logic: 'N', sched_progress_override: 'Y', sched_float_type: 'FT_Smallest', sched_calendar_on_relationship_lag: 'rcal_24hr', sched_open_critical_flag: 'Y', sched_outer_depend_type: 'SD_Both', sched_use_project_end_date_for_float: 'Y', enable_multiple_longest_path_calc: 'Y', sched_lag_early_start_flag: 'Y', sched_use_expect_end_flag: 'Y' };
+  const x = mkXer({ projects: [{ id: 1, name: 'P', tasks: MAINT }], links: [[102, 101]], so });
+  const r = xerToProject(x), o = r.project.schedOptions;
+  ok(o.present && o.progressOverride === true && o.retainedLogic === false && o.progress === 'Progress override' && o.lagCalendar === 'rcal_24hr' && o.floatType === 'FT_Smallest' && o.openCritical === true && o.externalLinks === 'SD_Both' && o.useProjectEnd === true && o.multiPath === true && o.lagEarlyStart === true && o.useExpectEnd === true && o.criticalType === 'CT_TotFloat', 'all ten options read onto project.schedOptions: ' + JSON.stringify({ p: o.progress, l: o.lagCalendar, f: o.floatType, oc: o.openCritical, x: o.externalLinks, pe: o.useProjectEnd, mp: o.multiPath, le: o.lagEarlyStart, ee: o.useExpectEnd }));
+  ok(r.meta.schedOptions.retainedLogic === false && r.meta.schedOptions.progressOverride === true && r.meta.schedOptions.lagEarlyStart === true && r.meta.schedOptions.useExpectEnd === true, 'meta.schedOptions keeps the fields forensics reads (now booleans)');
+  const fo = optionsOf({ project: r.project });
+  ok(fo && progressMode(fo) === 'Progress override', 'forensics reads project.schedOptions: ' + (fo && progressMode(fo)));
+  const act = xerToProject(mkXer({ projects: [{ id: 1, name: 'P', tasks: MAINT }], links: [[102, 101]], so: { sched_retained_logic: 'N' } })).project.schedOptions;
+  ok(act.progress === 'Actual dates' && act.retainedLogic === false && act.progressOverride === false, 'retained logic off and no override reads as the Actual Dates mode');
+  const none = xerToProject(mkXer({ projects: [{ id: 1, name: 'P', tasks: MAINT }], links: [[102, 101]], so: null })), no = none.project.schedOptions;
+  ok(no.present === false && no.retainedLogic === true && no.progressOverride === false && no.floatType === 'FT_FF' && no.lagCalendarApplied === 'rcal_Successor', 'a file without SCHEDOPTIONS: present false, P6 defaults, the importer\'s lag calendar named');
+  // a saved version (no source file) writes the options back
+  const out = projectToXER(r.project, null, { start: r.meta.day0 }), p2 = parseXER(out).tables.SCHEDOPTIONS.rows[0], r2 = xerToProject(out);
+  ok(p2.sched_progress_override === 'Y' && p2.sched_float_type === 'FT_Smallest' && p2.sched_use_expect_end_flag === 'Y' && JSON.stringify(r2.project.schedOptions) === JSON.stringify(o), 'without the source file the options are written from project.schedOptions and read back identically');
+  ok(!parseXER(projectToXER(none.project, null, { start: none.meta.day0 })).tables.SCHEDOPTIONS, 'a project that never had options gets no invented SCHEDOPTIONS table');
+}
+
+console.log('\n— WP2 3: P6 version from ERMHDR and the tolerance matrix —');
+{
+  const base = { projects: [{ id: 1, name: 'P', tasks: MAINT }], links: [[102, 101]] };
+  // each release writes a different subset: v7 has no SCHEDOPTIONS and no WBS table, v12 no SCHEDOPTIONS, v18 a partial one, v23 everything
+  for (const [v, major, subset] of [['7.0', 7, { so: null, omit: ['PROJWBS'] }], ['12.1', 12, { so: null }], ['18.8', 18, { so: { sched_retained_logic: 'Y' } }], ['23.12', 23, { so: { sched_retained_logic: 'N', sched_progress_override: 'Y' } }]]) {
+    const r = xerToProject(mkXer({ ...base, ...subset, header: { version: v, product: 'Project Management' } }));
+    ok(r.meta.xerVersion === v && r.meta.xerHeader.major === major && r.meta.xerHeader.supported === true && r.meta.xerHeader.product === 'Project Management' && r.meta.xerHeader.date === '2025-01-15' && !r.meta.warnings.some(w => /outside the supported/.test(w)), 'v' + v + ': version, product and export date recorded, no version warning' + (subset.so === null ? ' (no SCHEDOPTIONS)' : '') + (subset.omit ? ' (no PROJWBS)' : ''));
+  }
+  for (const v of ['6.2', '24.1']) {
+    const r = xerToProject(mkXer({ ...base, header: { version: v } }));
+    ok(r.meta.xerHeader.supported === false && r.meta.warnings.some(w => w.includes('P6 v' + v) && /outside the supported v7–v23/.test(w)) && r.project.activities.length === 2, 'v' + v + ': warned as outside v7–v23, still imported');
+  }
+  ok(xerVersionInfo({ version: '5.0.0' }).supported === false && xerVersionInfo({ version: 'P6 XML 19.12' }).textual === true && xerVersionInfo({ version: 'P6 XML 19.12' }).supported === null && xerVersionInfo({ version: '' }).supported === null, 'version parsing: Spider 5.0.0 out of range, text versions (P6 XML / MSP XML) are not P6 database exports');
+  // subsets: older files carry fewer tables and fields
+  const tol = (label, spec, check) => { let r, err = null; try { r = xerToProject(mkXer({ ...base, ...spec })); } catch (e) { err = e; } ok(!err && r.project.activities.length === 2 && (!check || check(r)), 'tolerated: ' + label + (err ? ' · THREW ' + err.message : '')); };
+  tol('no SCHEDOPTIONS (P6 before 19.12 keeps options elsewhere)', { so: null, header: { version: '8.4' } }, r => r.project.schedOptions.present === false);
+  tol('no PROJWBS, no CALENDAR table', { omit: ['PROJWBS', 'CALENDAR'] }, r => r.meta.warnings.some(w => /referenced but not in CALENDAR/.test(w)) || r.project.calendars[r.project.defaultCal]);
+  tol('no TASKPRED table', { omit: ['TASKPRED'] }, r => r.project.activities.every(a => !a.preds.length));
+  tol('calendar data empty', { calData: '' }, r => r.meta.warnings.some(w => /no readable working-time data/.test(w)) && r.project.calendars[r.project.defaultCal].week.join() === '1,1,1,1,1,0,0');
+  tol('calendar data in an unknown layout', { calData: 'WORKWEEK=MO,TU,WE;HOURS=8' }, r => r.meta.warnings.some(w => /no readable working-time data/.test(w)));
+  tol('TASK without clndr_id / target_start / constraint columns', { taskFields: ['task_id', 'proj_id', 'wbs_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt'] }, r => r.project.activities.every(a => a.dur === 2 && !a.cstr && a.tgtStart == null));
+  tol('TASK without WBS or type columns', { taskFields: ['task_id', 'proj_id', 'task_code', 'task_name', 'target_drtn_hr_cnt'] }, r => r.project.activities[0].wbs === '');
+  const alt = xerToProject(mkXer({ ...base, taskFields: ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'constraint_type', 'constraint_date'], projects: [{ id: 1, name: 'P', tasks: [T0(101, 'A', 16, { extra: { constraint_type: 'CS_MSOA', constraint_date: '2025-01-13 08:00' } }), T0(102, 'B', 16)] }] }));
+  ok(alt.project.activities[0].cstr && alt.project.activities[0].cstr.type === 'SNET' && alt.project.activities[0].cstr.day === 7, 'tolerated: constraint columns named constraint_type / constraint_date read as the primary constraint');
+  const bad = xerToProject(mkXer({ ...base, header: 'ERMHDR\t19.12' }));
+  ok(bad.project.activities.length === 2 && bad.meta.xerHeader.version === '19.12', 'tolerated: an ERMHDR with only the version column');
+  const sparse = ['ERMHDR\t19.12', '%T\tPROJECT', '%F\tproj_id\tproj_short_name', '%R\t1\tONLY', '%T\tTASK', '%F\ttask_id\tproj_id\ttask_code', '%R\t5\t1\tT1', '%R\t6\t1\tT2', '%E'].join('\r\n');
+  let sp = null, spe = null; try { sp = xerToProject(sparse); } catch (e) { spe = e; }
+  ok(!spe && sp.project.activities.length === 2 && sp.project.activities.every(a => a.dur === 0), 'tolerated: PROJECT with a name only and TASK with only ids and codes');
+  let thrown = null; try { xerToProject('ERMHDR\t19.12\r\n%E'); } catch (e) { thrown = e; }
+  ok(thrown && /no PROJECT row/.test(thrown.message), 'a file with no PROJECT row is still refused, with a plain message');
+}
+
+console.log('\n— WP2 4: multi-project XER (export_flag Y is the subject; stubs kept for external links) —');
+{
+  const stubSpec = { projects: [
+    { id: 1, name: 'MAIN', flag: 'Y', tasks: MAINT },
+    { id: 2, name: 'OTHER', flag: 'N', tasks: [T0(201, 'X1', 8, { name: 'Stub task' })] }],
+  links: [[102, 101], [101, 201, 'FS', 8, 1, 2], [201, 102, 'FS', 0, 2, 1]] };
+  const x = mkXer(stubSpec), r = xerToProject(x);
+  ok(r.project.activities.length === 2 && r.project.activities.every(a => a.id !== 'X1') && r.meta.tasks.count === 2, 'only the export_flag Y project is the subject: the stub task is not counted');
+  ok(r.project.extLinks.length === 2 && r.project.extLinks.some(l => l.dir === 'in' && l.act === 'A' && l.extCode === 'X1' && l.lagHr === 8) && r.project.extLinks.some(l => l.dir === 'out' && l.act === 'B' && l.extCode === 'X1'), 'both inter-project links are carried on project.extLinks (in: stub to A, out: B to stub)');
+  ok(r.meta.tasks.externalLinks === 1 && r.meta.tasks.externalOut === 1 && r.meta.extLinks.in === 1 && r.meta.extLinks.out === 1 && r.meta.warnings.some(w => /2 inter-project relationships \(1 in, 1 out\)/.test(w)) && !r.meta.warnings.some(w => /dropped/.test(w)), 'the summary counts them as kept, not dropped');
+  ok(r.meta.stubProjects.length === 1 && r.meta.stubProjects[0].shortName === 'OTHER' && r.meta.otherSubjects.length === 0, 'meta lists the stub project and no second subject');
+  ok(E.solveCPM(r.project).ok && r.project.activities.find(a => a.id === 'A').preds.length === 0, 'the network and CPM ignore the stub links');
+  const out = projectToXER(r.project, null, { start: r.meta.day0, source: x, taskIdMap: r.meta.taskIdMap }), px = parseXER(out);
+  const pj = px.tables.PROJECT.rows, tk = px.tables.TASK.rows, pr = px.tables.TASKPRED.rows;
+  ok(pj.length === 2 && pj.filter(p => p.export_flag === 'Y').length === 1 && pj.find(p => p.export_flag === 'N').proj_short_name === 'OTHER', 'write-back: the stub project is written back as export_flag N');
+  const stubTask = tk.find(t => t.task_code === 'X1');
+  ok(stubTask && stubTask.proj_id === pj.find(p => p.export_flag === 'N').proj_id && new Set(tk.map(t => t.task_id)).size === tk.length && new Set(pj.map(p => p.proj_id)).size === pj.length, 'write-back: the stub task keeps its code under the stub project, ids unique');
+  const lk = pr.filter(l => l.proj_id !== l.pred_proj_id);
+  ok(lk.length === 2 && lk.some(l => l.pred_task_id === stubTask.task_id && l.lag_hr_cnt === '8') && lk.some(l => l.task_id === stubTask.task_id), 'write-back: both inter-project TASKPRED rows are back, lag kept (8 h)');
+  const back = xerToProject(out);
+  ok(back.project.activities.length === 2 && back.project.extLinks.length === 2 && back.meta.stubProjects.length === 1 && roundTrip(x).ok, 'the written file re-imports with the same subject and the same 2 external links; the in-network round trip is clean');
+  // a saved version has no source file: the stub rows travel on the project
+  const out3 = projectToXER(JSON.parse(JSON.stringify(r.project)), null, { start: r.meta.day0 }), back3 = xerToProject(out3);
+  ok(back3.project.extLinks.length === 2 && back3.project.extLinks.find(l => l.dir === 'in').extName === 'Stub task', 'a stored version (JSON copy, no source file) still writes them back');
+  // renumbering in a version export never gives a stub task an activity id
+  const trim = JSON.parse(JSON.stringify(r.project)); trim.activities = trim.activities.filter(a => a.id !== 'B'); trim.activities[0].preds = [];
+  const out4 = parseXER(projectToXER(trim, null, { start: r.meta.day0 }));
+  ok(out4.tables.TASKPRED.rows.filter(l => l.proj_id !== l.pred_proj_id).length === 1, 'an activity removed since the import drops its external link, the others stay');
+  // two Y projects
+  const two = mkXer({ projects: [{ id: 1, name: 'SMALL', flag: 'Y', tasks: MAINT }, { id: 2, name: 'LARGE', flag: 'Y', tasks: [T0(201, 'L1', 8), T0(202, 'L2', 8), T0(203, 'L3', 8)] }, { id: 3, name: 'STUB', flag: 'N', tasks: [T0(301, 'S1', 8)] }], links: [[202, 201]] });
+  const t2 = xerToProject(two);
+  ok(t2.meta.projShortName === 'LARGE' && t2.project.activities.length === 3 && t2.meta.otherSubjects.length === 1 && t2.meta.otherSubjects[0].shortName === 'SMALL' && t2.meta.warnings.some(w => /also flagged for export \(export_flag Y\)/.test(w) && w.includes('"SMALL" (2 tasks)')), 'two export_flag Y projects: the larger is imported, the other is listed in the import summary');
+  const pick = xerToProject(two, { projId: 1 });
+  ok(pick.meta.projShortName === 'SMALL' && pick.project.activities.length === 2 && !pick.meta.warnings.some(w => /also flagged/.test(w)), 'a project picked in the import preview overrides it');
+  ok(!t2.meta.stubProjects.some(p => p.shortName === 'SMALL') && t2.meta.stubProjects.some(p => p.shortName === 'STUB'), 'a second subject is not a stub; the N project is');
+}
+
+console.log('\n— WP2 5: baseline (baseline project rows and target dates) —');
+{
+  const spec = { projects: [{ id: 1, name: 'P', sumBase: 3, dd: '2025-01-08 08:00', tasks: [
+      T0(101, 'A', 16, { tgtS: '2025-01-06 08:00', tgtE: '2025-01-07 16:00', status: 'TK_Complete', as: '2025-01-06 08:00', ae: '2025-01-08 08:00', rh: 0 }), T0(102, 'B', 16, { tgtS: '2025-01-08 08:00', tgtE: '2025-01-09 16:00' }), T0(103, 'N', 8, { tgtS: '2025-01-10 08:00', tgtE: '2025-01-10 16:00' })] },
+    { id: 3, name: 'P-BL1', flag: 'N', orig: 1, tasks: [T0(301, 'A', 16, { es: '2025-01-06 08:00', ef: '2025-01-07 16:00' }), T0(302, 'B', 16, { es: '2025-01-07 08:00', ef: '2025-01-08 16:00' })] }],
+  links: [[102, 101]] };
+  const r = xerToProject(mkXer(spec)), A = Object.fromEntries(r.project.activities.map(a => [a.id, a]));
+  ok(r.meta.baseline.source === 'baseline' && r.meta.baseline.shortName === 'P-BL1' && r.meta.baseline.matched === 2 && r.meta.baseline.unmatched === 1 && r.project.baselineSource === 'baseline', 'the baseline project is found (sum_base_proj_id), 2 of 3 tasks matched by task_code');
+  ok(A.A.blStart === 0 && A.A.blFinish === 2 && A.B.blStart === 1 && A.B.blFinish === 3 && A.N.blStart === undefined, 'baseline start / finish on the day grid, finish exclusive: A 0-2, B 1-3, the unmatched task has none');
+  ok(A.A.tgtStart === 0 && A.A.tgtFinish === 2 && A.B.tgtStart === 2 && A.B.tgtFinish === 4 && A.N.tgtFinish === 5, 'planned (target) dates carried beside it: B 2-4 against its baseline 1-3');
+  const wb = xerToProject(projectToXER(r.project, null, { start: r.meta.day0, source: mkXer(spec), taskIdMap: r.meta.taskIdMap })), WB = Object.fromEntries(wb.project.activities.map(x => [x.id, x]));
+  ok(WB.B.tgtStart === 2 && WB.B.tgtFinish === 4 && WB.N.tgtFinish === 5 && wb.project.deadlineSource === 'baseline', 'planned (target) dates survive export and re-import; the engine no longer stamps the scheduled dates there');
+  const cpm = E.solveCPM(r.project), s = scheduleOf(r.project, cpm);
+  ok(s.hasBaseline === true && s.byId.get('B').blF === 3 && s.byId.get('B').ef > s.byId.get('B').blF, 'the quality layer sees the baseline: variance against the current finish is computable (B finishes ' + (s.byId.get('B').ef - s.byId.get('B').blF) + ' d after its baseline)');
+  ok(E.solveCPM(r.project).makespan === E.solveCPM(xerToProject(mkXer({ ...spec, projects: spec.projects.slice(0, 1).map(p => ({ ...p, sumBase: '' })) })).project).makespan, 'carrying a baseline does not change the schedule or the day grid');
+  const nb = xerToProject(mkXer({ ...spec, projects: [{ ...spec.projects[0], sumBase: '' }] }));
+  ok(nb.meta.baseline.source === 'none' && nb.project.activities.every(a => a.blStart === undefined) && nb.project.baselineSource === undefined && nb.project.activities.find(a => a.id === 'B').tgtFinish === 4, 'no baseline project: no baseline invented, target dates still carried');
+  const orig = xerToProject(mkXer({ ...spec, projects: [{ ...spec.projects[0], sumBase: '' }, spec.projects[1]] }));
+  ok(orig.meta.baseline.source === 'baseline' && orig.meta.baseline.projId === '3', 'a copy whose orig_proj_id names the project is found when sum_base_proj_id is not set');
+  const early = xerToProject(mkXer({ ...spec, projects: [spec.projects[0], { ...spec.projects[1], tasks: [T0(301, 'A', 16, { es: '2024-12-02 08:00', ef: '2024-12-03 16:00' })] }] }));
+  ok(early.meta.baseline.clamped >= 1 && early.project.activities.find(a => a.id === 'A').blStart === 0, 'a baseline date before day 0 is clamped to day 0 and counted (the grid never goes negative)');
+  const mspLike = xerToProject(mkXer({ projects: [{ id: 1, name: 'P', tasks: MAINT }], links: [[102, 101]] }), { targetIsBaseline: true });
+  ok(mspLike.meta.baseline.source === 'target' && mspLike.project.activities.find(a => a.id === 'B').blFinish === 4, 'opts.targetIsBaseline (MS Project baseline 0) promotes the planned dates to the baseline');
 }
 
 console.log('\n— measured —');

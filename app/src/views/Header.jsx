@@ -6,8 +6,10 @@ import AccountSettings from './AccountSettings.jsx';
 import AccountMenu from './AccountMenu.jsx';
 import { VersionPicker } from '../projects/ProjectsTab.jsx';
 import HelpDot from '../help/HelpDot.jsx';
+import { ImportTemplatesMenu } from './ImportPanel.jsx';
 import { openHelp } from '../help/open.js';
 import { tr } from '../i18n/index.js';
+import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
@@ -26,6 +28,13 @@ function SearchSettings({ v }) {
   return (
     <div className="pop">
       <div className="hd" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>Optimizer search <HelpDot to="airl-search#search" /></div>
+      {v.spider && v.spider.canSwitch ? (
+        <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--ink-line)' }} data-testid="settings-calc-profile">
+          <div className="hd" style={{ marginBottom: 6 }}>{tr('spider.profile_hd')}</div>
+          <ProfileChoice s={v.spider} testid="settings-profile" />
+          <div className="note" style={{ marginTop: 6 }}>{tr('spider.profile_note')}</div>
+        </div>
+      ) : null}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="row">
           <span className="lbl">Objective</span>
@@ -71,7 +80,7 @@ export default function Header({ v, pv }) {
         <div className="gt-row">
           <div className="logo"><span className="spark" />yraverage<em>SchedMate</em></div>
           <div className="vrule" />
-          <div style={{ position: 'relative', minWidth: 0 }}>
+          <div style={{ position: 'relative', minWidth: 0, flex: '0 1 auto' }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} ▾</button>
             {v.switchOpen ? (
               <div className="export-menu left" data-testid="switch-menu" style={{ width: 340 }}>
@@ -81,6 +90,8 @@ export default function Header({ v, pv }) {
                     {g.items.map(it => <button key={it.key} onClick={it.onClick} className={'export-item' + (it.on ? ' on' : '')} data-testid={'switch-' + it.key}>{it.label}</button>)}
                   </React.Fragment>
                 ))}
+                <div className="menu-hd">{tr('import.tpl_menu')}</div>
+                <div style={{ padding: '2px 10px 6px' }} data-testid="switch-import-templates"><ImportTemplatesMenu project={v.importTplProject || null} /></div>
               </div>
             ) : null}
           </div>
@@ -100,13 +111,19 @@ export default function Header({ v, pv }) {
               ) : null}
             </div>
           ) : null}
+          {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} /> : null}
+          {v.spider ? <VarLoadChip s={v.spider} /> : null}
           {v.unitsSwitch ? <div className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{v.unitsSwitch.map(u => <button key={u.key} type="button" onClick={u.onClick} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div> : null}
-          <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
+          <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.importError ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#F0A48E', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null}
           <div className="spacer" />
           {v.playChip ? <button type="button" onClick={v.playChip.onClick} className="pill on" data-testid="header-playback" title="Time–Cost playback day · open Time–Cost">{v.playChip.label}</button> : null}
           {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}
-          <button onClick={v.onLevel} className="btn">Level · AIRL</button>
+          <div className="split" style={{ position: 'relative' }}>
+            <button onClick={v.onLevel} className="btn" data-testid="level-airl">Level · AIRL</button>
+            {v.spider && v.spider.level && v.spider.level.available ? <button onClick={v.spider.level.onToggle} className="btn caret" data-testid="level-caret" title={tr('spider.level_caret_title')} style={{ borderLeft: '1px solid var(--ink-line-2)' }}>▾</button> : null}
+            {v.spider && v.spider.level && v.spider.level.available && v.spider.level.open ? <SpiderLevelMenu lv={v.spider.level} /> : null}
+          </div>
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onOptimize} className="btn primary">{v.optimizeLabel}</button>
             <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn primary caret' + (v.twOpen ? ' on' : '')}>▾</button>

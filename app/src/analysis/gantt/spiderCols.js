@@ -1,0 +1,90 @@
+// The Spider columns of the Gantt activity table (F06 float review): float, drag and criticality from the Spider minute CPM.
+//
+//   SPIDER_COLS                      column definitions (key, i18n label key, width, default on)
+//   spiderCell(col, row, o)          -> { text, num, color }  for one activity row of spiderAnalysis(project) (o.unit 'h' | 'd', o.drag Map code -> { h, d },
+//                                       o.rc Map code -> levelled row of runSpiderLevel (rcTfH, delay), o.delayText the delay reason as text)
+//   spiderSortValue(col, row, o)     -> number | string for a header-click sort
+//   fmtFloatValue(v, unit)           -> '12.5 h' / '1.56 d' (signed, a true minus)
+//   sortCodes(codes, valueOf, dir)   -> stable sort, nulls last
+//
+// Every column is a real Spider quantity (analysis/parity/spiderFloats.js: total float = Reserv, finish float = ReservFin, free float = f_FreeReserv,
+// super reserve = ReservSuper, FLEX start / finish, DRAG = f_DRAG); this file only formats and orders them, it calculates nothing.
+// The settings that choose them (visible columns, hours or days, the sort) live in analysis/gantt/settings.js and are saved with a layout.
+export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+// the table always has the TF column; these are the others the chooser can add (rcf / dly appear with a levelled plan only)
+export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+export const LEVEL_ONLY_COLS = ['rcf', 'dly'];
+export const DEFAULT_SPIDER_COLS = ['ff', 'drag', 'crit'];
+export const FLOAT_UNITS = ['h', 'd'];
+
+// w = default width in px; num = the column is a number (right aligned)
+export const SPIDER_COLS = {
+  tf: { label: 'spider.col_tf', title: 'spider.col_tf_title', w: 66, num: true },
+  tff: { label: 'spider.col_tff', title: 'spider.col_tff_title', w: 66, num: true },
+  ff: { label: 'spider.col_ff', title: 'spider.col_ff_title', w: 66, num: true },
+  sup: { label: 'spider.col_sup', title: 'spider.col_sup_title', w: 70, num: true },
+  fxs: { label: 'spider.col_fxs', title: 'spider.col_fxs_title', w: 70, num: true },
+  fxf: { label: 'spider.col_fxf', title: 'spider.col_fxf_title', w: 70, num: true },
+  drag: { label: 'spider.col_drag', title: 'spider.col_drag_title', w: 66, num: true },
+  acal: { label: 'spider.col_cal', title: 'spider.col_cal_title', w: 96, num: false },
+  crit: { label: 'spider.col_crit', title: 'spider.col_crit_title', w: 44, num: false },
+  ctype: { label: 'spider.col_ctype', title: 'spider.col_ctype_title', w: 44, num: false },
+  rcf: { label: 'spider.col_rcf', title: 'spider.col_rcf_title', w: 70, num: true },
+  dly: { label: 'spider.col_dly', title: 'spider.col_dly_title', w: 200, num: false },
+};
+
+const minus = (n) => (n < 0 ? '−' : '');
+export function fmtFloatValue(v, unit = 'h') {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const r = Math.round(v * 100) / 100;
+  return minus(r) + String(Math.abs(r)) + (unit === 'd' ? 'd' : 'h');
+}
+
+const pick = (row, base, unit) => (unit === 'd' ? row[base + 'D'] : row[base + 'H']);
+
+/** the value behind a column (hours or days), null when the activity has none (a milestone has no drag, a hammock no flex ...) */
+export function spiderSortValue(col, row, o = {}) {
+  if (!row) return null;
+  const unit = o.unit === 'd' ? 'd' : 'h';
+  switch (col) {
+    case 'tf': return row.tf == null ? null : unit === 'd' ? row.tfD : row.tfH;
+    case 'tff': return row.finFloat == null ? null : unit === 'd' ? row.finFloatD : row.finFloatH;
+    case 'ff': return pick(row, 'free', unit) ?? null;
+    case 'sup': return row.hammock || row.milestone ? null : pick(row, 'super', unit) ?? null;
+    case 'fxs': return row.hammock || row.milestone ? null : pick(row, 'flexStart', unit) ?? null;
+    case 'fxf': return row.hammock || row.milestone ? null : pick(row, 'flexFin', unit) ?? null;
+    case 'drag': { const x = o.drag && o.drag.get ? o.drag.get(row.code) : null; if (x == null) return null; return unit === 'd' ? x.d : x.h; }
+    case 'acal': return row.calName || null;
+    case 'crit': return row.critical ? 1 : 0;
+    case 'ctype': return row.critType || '';
+    case 'rcf': { const x = o.rc && o.rc.get ? o.rc.get(row.code) : null; return x && x.rcTfH != null ? (unit === 'd' ? x.rcTfH / (row.dayH || 8) : x.rcTfH) : null; }
+    case 'dly': { const x = o.rc && o.rc.get ? o.rc.get(row.code) : null; return x && x.delay && x.delay.kind === 'resource' ? 1 : 0; }
+    default: return null;
+  }
+}
+
+/** one table cell: text, a number for ordering, and a colour (negative float and the critical flag are red) */
+export function spiderCell(col, row, o = {}) {
+  const unit = o.unit === 'd' ? 'd' : 'h';
+  const v = spiderSortValue(col, row, o);
+  const RED = '#D9482B', MUTED = '#8A8264', INK = '#3E4B41';
+  if (col === 'acal') return { text: v || '—', num: null, color: INK };
+  if (col === 'dly') return { text: o.delayText || '—', num: v, color: v ? '#B4451F' : MUTED };
+  if (col === 'crit') return { text: row && row.critical ? '●' : '–', num: v, color: row && row.critical ? RED : MUTED };
+  if (col === 'ctype') return { text: row && row.critType ? row.critType : '–', num: null, color: row && row.critType ? RED : MUTED };
+  if (v == null) return { text: o.pending && col === 'drag' ? '…' : '—', num: null, color: MUTED };
+  const color = v < 0 ? RED : col === 'drag' ? (v > 0 ? RED : MUTED) : (col === 'tf' || col === 'tff') && Math.abs(v) < 0.005 ? RED : INK;
+  return { text: fmtFloatValue(v, unit), num: v, color };
+}
+
+/** stable ordering of activity codes by a value function; null values last; dir 'asc' | 'desc' */
+export function sortCodes(codes, valueOf, dir = 'asc') {
+  const sign = dir === 'desc' ? -1 : 1;
+  return codes.map((c, i) => ({ c, i, v: valueOf(c) })).sort((a, b) => {
+    const an = a.v == null || a.v === '', bn = b.v == null || b.v === '';
+    if (an !== bn) return an ? 1 : -1;
+    if (an) return a.i - b.i;
+    const d = typeof a.v === 'string' || typeof b.v === 'string' ? String(a.v).localeCompare(String(b.v), undefined, { numeric: true }) : a.v - b.v;
+    return d ? d * sign : a.i - b.i;
+  }).map(x => x.c);
+}

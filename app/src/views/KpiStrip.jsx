@@ -39,6 +39,7 @@ export default function KpiStrip({ v }) {
           </div>
         ) : null}
         <div className="d">{v.refChip}</div>
+        {v.calcStamp ? <div className="d" data-testid="calc-stamp" title={v.calcStamp} style={{ maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.calcStamp}</div> : null}
       </div>
     </div>
   );

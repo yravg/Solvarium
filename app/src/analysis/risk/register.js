@@ -1,6 +1,7 @@
 // Risk register (F26): bands for the 5×5 map, proposals from schedule findings, CSV round trip.
 // Rows: { id, title, acts:[actId], prob (%), postProb (%), o, ml, p (wd), cost, owner, due,
-//         mitigation, mitigationCost, status: 'accepted' | 'proposed' | 'closed', weather? }
+//         mitigation, mitigationCost, category, source (kind of finding), description (free text),
+//         status: 'accepted' | 'proposed' | 'closed', weather? }
 import { computeDragTable } from '../../engine/engine.js';
 import { runHealth } from '../../agent/dcma.js';
 import { unzipSync } from 'fflate';
@@ -28,27 +29,70 @@ export function validateRisk(r, actIds) {
   return '';
 }
 
-// Candidate risks from schedule findings. Nothing enters the register until the analyst accepts it.
+// Categories a risk can carry (free text is allowed; the editor offers these as suggestions).
+export const CATEGORIES = ['Schedule logic', 'Float', 'Constraint', 'Resource', 'Duration', 'Calendar', 'Merge bias', 'Data quality'];
+
+// Starting probability (%) and O/ML/P (wd) of each kind of proposal. They are editable placeholders, not
+// estimates: nothing enters the register or a simulation until the analyst accepts the risk.
+const DEFAULTS = {
+  'near-critical path': { category: 'Float', prob: 40, o: 1, ml: 3, p: 6 },
+  'constrained milestone': { category: 'Constraint', prob: 30, o: 2, ml: 4, p: 8 },
+  'deadline squeeze': { category: 'Constraint', prob: 50, o: 2, ml: 5, p: 10 },
+  'resource conflict': { category: 'Resource', prob: 50, o: 1, ml: 3, p: 7 },
+  'missing resources': { category: 'Resource', prob: 30, o: 1, ml: 3, p: 6 },
+  drag: { category: 'Schedule logic', prob: 30, o: 1, ml: 3, p: 6 },
+  DCMA: { category: 'Data quality', prob: 25, o: 1, ml: 2, p: 5 },
+  'high float': { category: 'Float', prob: 15, o: 1, ml: 2, p: 5 },
+  'long duration': { category: 'Duration', prob: 35, o: 2, ml: 4, p: 9 },
+  'open end': { category: 'Schedule logic', prob: 20, o: 1, ml: 3, p: 6 },
+  'large lag': { category: 'Schedule logic', prob: 25, o: 1, ml: 3, p: 6 },
+  'calendar mismatch': { category: 'Calendar', prob: 20, o: 1, ml: 2, p: 5 },
+  'merge hub': { category: 'Merge bias', prob: 45, o: 1, ml: 3, p: 6 },
+  'fan-out': { category: 'Schedule logic', prob: 30, o: 1, ml: 3, p: 7 },
+  'overlap link': { category: 'Schedule logic', prob: 30, o: 1, ml: 2, p: 5 },
+  'critical density': { category: 'Float', prob: 35, o: 1, ml: 3, p: 7 },
+};
+// Thresholds of the generators below, in working days unless stated.
+export const PROPOSE = { nearTf: 10, highFloorWd: 20, highShare: 0.25, longFloorWd: 10, longMedian: 2, lagWd: 10, mergeGap: 2, mergePreds: 3, mergeNear: 2, fanOut: 4, deadlineBuffer: 0.15, densityShare: 0.4, densityMin: 5 };
+
+// Candidate risks from schedule findings. Nothing enters the register until the analyst accepts it. Every item
+// is built from a condition found in this schedule (floats, links, calendars, resources, constraints, DCMA);
+// a schedule without such conditions gets few or no proposals rather than padding. Each carries
+// { id, kind, category, title, text, acts (the source activities, in path order), prob, o, ml, p }.
 export function proposeRisks(project, cpm, res) {
   if (!project || !cpm || !cpm.TF) return [];
   const out = [];
+  const add = (kind, title, text, acts) => out.push({ kind, ...DEFAULTS[kind], title, text, acts });
   const live = project.activities.filter(a => a.status !== 'Complete' && a.kind !== 'LOE');
+  const liveIds = new Set(live.map(a => a.id)), byId = new Map(live.map(a => [a.id, a]));
   const cal = project.calendars[project.defaultCal];
   const wd = (s, f) => (cal ? cal.idxBefore[Math.min(f, cal.idxBefore.length - 1)] - cal.idxBefore[Math.min(s, cal.idxBefore.length - 1)] : f - s);
+  const tfWd = a => Math.max(0, cpm.TF[a.id]); // TF is already working days of the activity's own calendar
+  const mk = cpm.makespanWd != null ? cpm.makespanWd : wd(0, cpm.makespan);
+  const work = live.filter(a => a.dur > 0);
+  const succs = new Map(live.map(a => [a.id, []]));
+  for (const a of live) for (const p of a.preds || []) if (succs.has(p.id)) succs.get(p.id).push({ a, p });
   // 1 near-critical: positive float ≤ 10 wd, ranked by simulated criticality when a run exists
-  const near = live.filter(a => cpm.TF[a.id] > 0 && wd(cpm.ES[a.id], cpm.ES[a.id] + cpm.TF[a.id]) <= 10 && a.dur > 0)
-    .map(a => ({ a, tf: wd(cpm.ES[a.id], cpm.ES[a.id] + cpm.TF[a.id]), ci: res && res.crit ? res.crit[a.id] || 0 : null }))
-    .sort((x, y) => (y.ci ?? 0) - (x.ci ?? 0) || x.tf - y.tf).slice(0, 2);
-  for (const n of near) out.push({ kind: 'near-critical path', text: `${n.a.id} ${n.a.name} can close its +${n.tf} wd float${n.ci != null ? ` (index ${Math.round(n.ci * 100)}%)` : ''}`, acts: [n.a.id] });
+  const near = live.filter(a => cpm.TF[a.id] > 0 && tfWd(a) > 0 && tfWd(a) <= PROPOSE.nearTf && a.dur > 0)
+    .map(a => ({ a, tf: tfWd(a), ci: res && res.crit ? res.crit[a.id] || 0 : null }))
+    .sort((x, y) => (y.ci ?? 0) - (x.ci ?? 0) || x.tf - y.tf).slice(0, 3);
+  for (const n of near) add('near-critical path', `Near-critical ${n.a.id}`, `${n.a.id} ${n.a.name} can close its +${n.tf} wd float${n.ci != null ? ` (index ${Math.round(n.ci * 100)}%)` : ''}`, [n.a.id]);
   // 2 constrained milestones / activities (finish-no-later / mandatory)
+  let nc = 0;
   for (const a of live) {
     const c = [a.cstr, a.cstr2].find(x => x && ['FNLT', 'SNLT', 'MFO', 'MSO', 'FO', 'SO'].includes(x.type));
     if (!c) continue;
-    const drivers = a.preds.map(p => p.id).filter(id => live.some(x => x.id === id)).slice(0, 2);
-    out.push({ kind: 'constrained milestone', text: `${a.id} ${a.name} carries ${c.type} and has ${wd(cpm.ES[a.id], cpm.ES[a.id] + Math.max(0, cpm.TF[a.id]))} wd float`, acts: drivers.length ? drivers : [a.id] });
-    if (out.length >= 4) break;
+    const drivers = (a.preds || []).map(p => p.id).filter(id => liveIds.has(id)).slice(0, 2);
+    add('constrained milestone', `${c.type} on ${a.id}`, `${a.id} ${a.name} carries ${c.type} and has ${tfWd(a)} wd float`, drivers.length ? drivers : [a.id]);
+    if (++nc >= 3) break;
   }
-  // 3 resource conflicts: first day a resource is over its capacity in the CPM (unlevelled) schedule
+  // 3 contract deadline squeeze: forecast finish within 15 % of the deadline (or past it)
+  if (project.deadlineWd > 0 && mk >= project.deadlineWd * (1 - PROPOSE.deadlineBuffer)) {
+    const last = live.filter(a => cpm.EF[a.id] === cpm.makespan).slice(0, 2).map(a => a.id);
+    const gap = project.deadlineWd - mk;
+    if (last.length) add('deadline squeeze', 'Finish close to the deadline', `The CPM finish (${mk} wd) is ${gap >= 0 ? gap + ' wd inside' : -gap + ' wd past'} the ${project.deadlineWd} wd contract deadline, so a small slip costs liquidated damages`, last);
+  }
+  // 4 resource conflicts: first day a resource is over its capacity in the CPM (unlevelled) schedule
   for (const r of project.resources || []) {
     if (!(r.cap > 0)) continue;
     const use = new Map();
@@ -58,16 +102,50 @@ export function proposeRisks(project, cpm, res) {
       for (let t = cpm.ES[a.id]; t < cpm.EF[a.id]; t++) { const u = use.get(t) || { n: 0, acts: new Set() }; u.n += q; u.acts.add(a.id); use.set(t, u); }
     }
     const over = [...use.entries()].filter(([, u]) => u.n > r.cap).sort((x, y) => x[0] - y[0])[0];
-    if (over) out.push({ kind: 'resource conflict', text: `${r.name} over-allocated (${over[1].n} of ${r.cap}) where ${[...over[1].acts].slice(0, 3).join(' and ')} overlap`, acts: [...over[1].acts].slice(0, 2) });
-    if (out.filter(x => x.kind === 'resource conflict').length >= 2) break;
+    if (over) add('resource conflict', `${r.name} over-allocated`, `${r.name} over-allocated (${over[1].n} of ${r.cap}) where ${[...over[1].acts].slice(0, 3).join(' and ')} overlap`, [...over[1].acts].slice(0, 2));
   }
-  // 4 drag: the live activities that hold the finish most (removal drag, CPM), cached per CPM result
-  const liveIds = new Set(live.map(a => a.id));
-  for (const d of dragOf(project, cpm).filter(d => d.dragWd > 0 && liveIds.has(d.id)).slice(0, 2))
-    out.push({ kind: 'drag', text: `${d.id} ${d.name} holds the finish: ${d.dragWd} wd of drag, so each day it slips moves completion`, acts: [d.id] });
-  // 5 health: failing metrics of the active set that name live activities
-  for (const f of runHealth(project, cpm).filter(f => f.status === 'fail' && (f.ids || []).some(id => liveIds.has(id))).slice(0, 2))
-    out.push({ kind: 'DCMA', text: `DCMA ${f.title}: ${f.message}`, acts: f.ids.filter(id => liveIds.has(id)).slice(0, 3) });
+  // 5 work with no resource while the project does carry resources
+  if ((project.resources || []).length) {
+    const bare = work.filter(a => !Object.values(a.req || {}).some(v => v > 0));
+    if (bare.length) add('missing resources', 'Work without resources', `${bare.length} working ${bare.length === 1 ? 'activity has' : 'activities have'} no resource assigned (${bare.slice(0, 3).map(a => a.id).join(', ')}${bare.length > 3 ? ', …' : ''}), so cost and crew risk is not visible`, bare.slice(0, 3).map(a => a.id));
+  }
+  // 6 drag: the live activities that hold the finish most (removal drag, CPM), cached per CPM result
+  for (const d of dragOf(project, cpm).filter(d => d.dragWd > 0 && liveIds.has(d.id)).slice(0, 3))
+    add('drag', `High drag ${d.id}`, `${d.id} ${d.name} holds the finish: ${d.dragWd} wd of drag, so each day it slips moves completion`, [d.id]);
+  // 7 merge hubs: several predecessors finish within 2 wd of the hub's start, so each can delay it (merge bias)
+  const hubs = live.map(a => {
+    const near = (a.preds || []).filter(p => p.type === 'FS' && liveIds.has(p.id) && Math.abs(wd(Math.min(cpm.ES[a.id], cpm.EF[p.id] + (p.lag || 0)), Math.max(cpm.ES[a.id], cpm.EF[p.id] + (p.lag || 0)))) <= PROPOSE.mergeGap);
+    return { a, n: (a.preds || []).filter(p => liveIds.has(p.id)).length, near };
+  }).filter(h => h.n >= PROPOSE.mergePreds && h.near.length >= PROPOSE.mergeNear).sort((x, y) => y.near.length - x.near.length || cpm.TF[x.a.id] - cpm.TF[y.a.id]).slice(0, 2);
+  for (const h of hubs) add('merge hub', `Merge hub ${h.a.id}`, `${h.a.id} ${h.a.name} waits for ${h.n} predecessors and ${h.near.length} of them finish within ${PROPOSE.mergeGap} wd of its start: the later of several uncertain finishes sets its date`, [...h.near.map(p => p.id).slice(0, 2), h.a.id]);
+  // 8 fan-out: one activity feeding many successors
+  const fan = live.map(a => ({ a, n: succs.get(a.id).length })).filter(x => x.n >= PROPOSE.fanOut).sort((x, y) => y.n - x.n)[0];
+  if (fan) add('fan-out', `Fan-out ${fan.a.id}`, `${fan.a.id} ${fan.a.name} feeds ${fan.n} successors, so a delay to it spreads to all of them`, [fan.a.id, ...succs.get(fan.a.id).slice(0, 2).map(x => x.a.id)]);
+  // 9 long duration: long activities carry the widest absolute spread
+  const med = (() => { const d = work.map(a => a.dur).sort((x, y) => x - y); return d.length ? d[Math.floor(d.length / 2)] : 0; })();
+  for (const a of work.filter(a => a.dur >= PROPOSE.longFloorWd && a.dur >= PROPOSE.longMedian * med).sort((x, y) => y.dur - x.dur).slice(0, 2))
+    add('long duration', `Long activity ${a.id}`, `${a.id} ${a.name} lasts ${a.dur} wd, ${med ? (a.dur / med).toFixed(1) + '× the median activity' : 'well above the rest'}; a small percentage error is many days`, [a.id]);
+  // 10 high float: float over a quarter of the project suggests logic that is not yet complete
+  const high = work.filter(a => tfWd(a) >= PROPOSE.highFloorWd && tfWd(a) >= PROPOSE.highShare * mk).sort((x, y) => tfWd(y) - tfWd(x));
+  if (high.length) add('high float', 'High-float path', `${high.length} ${high.length === 1 ? 'activity has' : 'activities have'} ${tfWd(high[high.length - 1])}+ wd float (${high.slice(0, 3).map(a => a.id).join(', ')}${high.length > 3 ? ', …' : ''}): float that large usually means a missing link, and a late link would surface a hidden path`, high.slice(0, 3).map(a => a.id));
+  // 11 open ends: live activities other than the finish with no successor
+  const open = live.filter(a => !succs.get(a.id).length && cpm.EF[a.id] !== cpm.makespan && a.dur > 0);
+  if (open.length) add('open end', 'Open-ended activities', `${open.length} ${open.length === 1 ? 'activity has' : 'activities have'} no successor (${open.slice(0, 3).map(a => a.id).join(', ')}${open.length > 3 ? ', …' : ''}), so a delay to ${open.length === 1 ? 'it' : 'them'} never reaches the finish in the logic`, open.slice(0, 3).map(a => a.id));
+  // 12 large lags
+  const lags = live.flatMap(a => (a.preds || []).filter(p => liveIds.has(p.id) && (p.lag || 0) >= PROPOSE.lagWd).map(p => ({ a, p }))).sort((x, y) => y.p.lag - x.p.lag).slice(0, 2);
+  for (const l of lags) add('large lag', `Large lag ${l.p.id} → ${l.a.id}`, `${l.p.id} → ${l.a.id} (${l.p.type}) carries a ${l.p.lag} wd lag: work hidden in a lag has no duration, resource or progress`, [l.p.id, l.a.id]);
+  // 13 calendar mismatch: a link between activities on different calendars
+  const mism = live.flatMap(a => (a.preds || []).filter(p => byId.has(p.id) && byId.get(p.id).cal && a.cal && byId.get(p.id).cal !== a.cal).map(p => ({ a, p })));
+  if (mism.length) add('calendar mismatch', 'Calendar mismatch on links', `${mism.length} ${mism.length === 1 ? 'link joins' : 'links join'} activities on different calendars (${mism[0].p.id} on ${byId.get(mism[0].p.id).cal} → ${mism[0].a.id} on ${mism[0].a.cal}), so lags and floats count different working days on each side`, [mism[0].p.id, mism[0].a.id]);
+  // 14 overlap links (SS / FF / SF) feeding near-critical work
+  const ovl = live.flatMap(a => (a.preds || []).filter(p => p.type !== 'FS' && liveIds.has(p.id) && tfWd(a) <= PROPOSE.nearTf).map(p => ({ a, p })));
+  if (ovl.length) add('overlap link', 'Overlap links on near-critical work', `${ovl.length === 1 ? 'Overlap link' : ovl.length + ' overlap links'} (${ovl[0].p.id} →${ovl[0].p.type} ${ovl[0].a.id}${ovl.length > 1 ? ', …' : ''}) ${ovl.length === 1 ? 'feeds' : 'feed'} work within ${PROPOSE.nearTf} wd of critical, so a change in either activity moves the other`, [ovl[0].p.id, ovl[0].a.id]);
+  // 15 critical density: little float anywhere
+  const crit = work.filter(a => cpm.TF[a.id] <= 0);
+  if (work.length >= PROPOSE.densityMin && crit.length >= PROPOSE.densityShare * work.length) add('critical density', 'Little schedule float', `${crit.length} of ${work.length} working activities (${Math.round(100 * crit.length / work.length)}%) are critical, so there is little float to absorb a slip`, crit.sort((x, y) => cpm.ES[x.id] - cpm.ES[y.id]).slice(0, 3).map(a => a.id));
+  // 16 health: failing metrics of the active set that name live activities
+  for (const f of runHealth(project, cpm).filter(f => f.status === 'fail' && (f.ids || []).some(id => liveIds.has(id))).slice(0, 3))
+    add('DCMA', `DCMA ${f.title}`, `DCMA ${f.title}: ${f.message}`, f.ids.filter(id => liveIds.has(id)).slice(0, 3));
   return out.map((x, i) => ({ id: 'P-' + String(i + 1).padStart(2, '0'), ...x }));
 }
 
@@ -79,13 +157,41 @@ function dragOf(project, cpm) {
   return dragCache.get(cpm);
 }
 
-// Accepting turns a proposal into a register row with default probability and impact for the analyst to edit.
+// Accepting turns a proposal into a register row with its default probability and impact for the analyst to edit.
+// category and source (the kind of finding) travel with the row; description keeps the full finding text.
 export function acceptProposal(register, p) {
   const n = Math.max(0, ...register.map(r => +String(r.id).replace(/\D/g, '') || 0)) + 1;
-  return [...register, { id: 'R-' + String(n).padStart(2, '0'), title: p.text, acts: p.acts, prob: 30, postProb: 30, o: 1, ml: 3, p: 6, cost: 0, owner: '', due: '', mitigation: '', status: 'accepted', source: p.kind }];
+  const prob = p.prob ?? 30, o = p.o ?? 1, ml = p.ml ?? 3, hi = p.p ?? 6;
+  return [...register, { id: 'R-' + String(n).padStart(2, '0'), title: p.title || p.text, category: p.category || '', source: p.kind, description: p.text, acts: p.acts, prob, postProb: prob, o, ml, p: hi, cost: 0, owner: '', due: '', mitigation: '', status: 'accepted' }];
 }
 
-const COLS = ['id', 'title', 'acts', 'prob', 'postProb', 'o', 'ml', 'p', 'cost', 'mitigationCost', 'owner', 'due', 'mitigation', 'status'];
+// Register rows, high risk first: score descending (pre- or post-mitigation), then id in numeric order.
+export function sortRegister(rows, post) {
+  const num = r => +String(r.id).replace(/\D/g, '') || 0;
+  return rows.map((r, i) => ({ r, i, s: score(r, post) })).sort((a, b) => b.s - a.s || num(a.r) - num(b.r) || a.i - b.i).map(x => x.r);
+}
+// Colour of a 1..25 score: the same four bands as the heat map cells (green low → red high).
+export const scoreHeat = s => (s <= 4 ? '#DCE8DF' : s < 10 ? '#F3E5C3' : s < 15 ? '#F2CBBE' : '#E7A08C');
+
+// Due dates are free text: dd/mm/yyyy, dd-mm-yyyy, yyyy-mm-dd, or dd/mm (year of asOf). → Date (UTC midnight) or null.
+export function parseDue(s, asOf) {
+  const t = String(s == null ? '' : s).trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t), y, mo, d;
+  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = /^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?$/.exec(t))) { d = +m[1]; mo = +m[2]; y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : asOf ? asOf.getUTCFullYear() : null; }
+  else return null;
+  if (y == null || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCMonth() === mo - 1 ? dt : null;
+}
+// A risk is overdue when it is not closed, has a readable due date, and that date is before asOf (a Date, e.g. the data date).
+export function isOverdue(r, asOf) {
+  if (!r || r.status === 'closed' || !asOf) return false;
+  const d = parseDue(r.due, asOf);
+  return !!d && d.getTime() < Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate());
+}
+
+const COLS = ['id', 'title', 'category', 'source', 'description', 'acts', 'prob', 'postProb', 'o', 'ml', 'p', 'cost', 'mitigationCost', 'owner', 'due', 'mitigation', 'status'];
 const q = v => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export function registerToCsv(register) {
   return [COLS.join(','), ...register.map(r => COLS.map(k => q(k === 'acts' ? (r.acts || []).join(' ') : r[k])).join(','))].join('\n');
