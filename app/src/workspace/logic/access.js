@@ -133,6 +133,22 @@ export function previewNotification(org, n) {
   }
   return { send, skipped, subject: String(n.subject || ''), body: String(n.body || ''), node: n.node || null };
 }
+/** activities starting or finishing in [from, to] (day numbers of the day grid, cpm = { S, F } by id); finish = last day (F - 1), a milestone finishes on F */
+export function periodEvents(project, cpm, from, to) {
+  const ev = [];
+  for (const a of project.activities || []) {
+    const s = cpm.S[a.id], f = cpm.F[a.id]; if (s == null || f == null) continue;
+    const fin = a.dur > 0 ? f - 1 : f;
+    if (a.dur > 0 && s >= from && s <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'starts', day: s });
+    if (fin >= from && fin <= to) ev.push({ id: a.id, name: a.name, wbs: a.wbs || '', event: 'finishes', day: fin });
+  }
+  return ev.sort((x, y) => x.day - y.day || (x.event === y.event ? 0 : x.event === 'starts' ? -1 : 1) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+}
+/** the exact message one person gets: the intro and the events of the nodes they can see; body null when there is nothing to report */
+export function personalNotice(org, userId, intro, events, fmt) {
+  const mine = events.filter(e => nodeVisible(org, userId, e.wbs));
+  return { count: mine.length, body: mine.length ? String(intro || '') + '\n\n' + mine.map(e => '- ' + fmt(e.day) + ': ' + e.id + ' ' + e.name + ' ' + e.event).join('\n') : null };
+}
 /** the mail log keeps one row per mail; the audit one per mail as well. The mail itself is handed to the transport the host gives (o.transport(mail) -> true), none here = logged as 'not sent: no mail contract'. */
 export function sendNotifications(org, preview, o = {}) {
   const now = o.now == null ? Date.now() : o.now, by = o.by;
