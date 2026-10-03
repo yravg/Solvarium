@@ -58,20 +58,6 @@ export function linkRows(project, id) {
   return { preds, succs };
 }
 
-// The Why? trace: what holds this activity where it is. driving = ids of the driving predecessors, wait = { by, res, days } when a
-// levelled plan delayed it for a resource, critical / tf from the plan on screen. constraint = the activity's own date constraints.
-export function whyTrace({ project, id, driving = [], wait = null, critical = false }) {
-  const byId = new Map(project.activities.map(a => [a.id, a])), a = byId.get(id);
-  if (!a) return null;
-  const cons = [a.cstr, a.cstr2].filter(c => c && c.type && c.type !== 'ALAP').map(c => ({ type: c.type, day: c.day }));
-  return {
-    id, critical,
-    driving: driving.filter(p => byId.has(p)).map(p => ({ id: p, name: byId.get(p).name })),
-    constraints: cons, wait: wait ? { by: wait.by, byName: (byId.get(wait.by) || {}).name || '', res: wait.res || '', days: wait.days == null ? null : wait.days } : null,
-    free: !driving.length && !cons.length && !wait,
-  };
-}
-
 // ---------- notes: project.ext.U04 = { notes: { <activityId>: [{ id, at, text }] } } ----------
 export const notesOf = (ext, id) => ((ext && ext.notes && ext.notes[id]) || []).slice().sort((x, y) => y.at - x.at);
 export function addNote(ext, id, text, now = Date.now()) {
