@@ -21,8 +21,8 @@ export default function ContextMenu({ menu }) {
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('blur', close);
     window.addEventListener('resize', close);
-    document.addEventListener('scroll', onScroll, true);
-    return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('blur', close); window.removeEventListener('resize', close); document.removeEventListener('scroll', onScroll, true); };
+    window.addEventListener('wheel', onScroll, { passive: true });
+    return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('blur', close); window.removeEventListener('resize', close); window.removeEventListener('wheel', onScroll); };
   }, []);
   const run = (it) => {
     if (it.disabled) return;
