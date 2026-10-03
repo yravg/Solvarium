@@ -37,7 +37,7 @@ export default function F55Window({ api, props }) {
   const setCollapsed = (kind, ids) => { setColl(c => ({ ...c, [kind]: ids })); prefs.set('collapsed.' + kind, ids); };
 
   // the trace of the selected activity: its driving chain, the same one the Why? panel shows
-  const trace = React.useMemo(() => { try { const m = sel ? app.whyModel(sel, 'start') : null; return m ? m.upstream.map(n => n.id) : []; } catch { return []; } }, [sel, project, cpm]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trace = React.useMemo(() => { try { const m = sel ? app.whyModel(sel, 'start') : null; return m ? m.upstream.map(n => n.id) : []; } catch { return []; } }, [sel, project, cpm, app.whyReady()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const model = React.useMemo(() => {
     if (!project || !cpm || cpm.ok === false) return null;
