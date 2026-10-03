@@ -57,6 +57,8 @@ export const scenarioActions = {
   },
   attachProposalImpact(proposal) {
     if (!proposal || !this.project || !this.E) return proposal;
+    const spImpact = this.spiderProposalImpact ? this.spiderProposalImpact(proposal) : null; // a Spider project: before / after from the Spider engine (state/spider.js)
+    if (spImpact) return { ...proposal, impact: spImpact };
     const unit = this.unit();
     const impact = Agent.estimateProposalImpact(
       this.project, proposal, (proj) => this.E.solveCPM(proj), (res) => this.span(res),
