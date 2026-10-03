@@ -15,7 +15,7 @@ export default function F43Window({ api }) {
   useAppRev(api);
   const project = app.project, x = api.ext('F43') || {}, ro = api.role() === 'viewer';
   const prob = clampProb(x.prob == null ? DEFAULT_PROB : x.prob), probs = x.probs || {}, model = MODELS.includes(x.model) ? x.model : 'spider', base = x.base === 'opt' ? 'opt' : 'ml';
-  const [tab, setTab] = React.useState('targets'), [kind, setKind] = React.useState('wbs'), [vf, setVf] = React.useState(''), [vc, setVc] = React.useState(''), [msg, setMsg] = React.useState('');
+  const [tab, setTab] = React.useState('targets'), [kind, setKind] = React.useState('all'), [vf, setVf] = React.useState(''), [vc, setVc] = React.useState(''), [msg, setMsg] = React.useState('');
   const save = (patch, label) => api.setExt('F43', { prob, probs, model, base, ...patch }, label || t('ws.risk.edit'));
   const rows = React.useMemo(() => targetRows(project, { prob, probs, model, base }), [project, prob, JSON.stringify(probs), model, base]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = rows.filter(r => r.key === 'project' || kind === 'all' || r.kind === kind);
@@ -46,7 +46,7 @@ export default function F43Window({ api }) {
         {tab === 'targets' ? (<>
           <Sec title={t('ws.risk.params')} testid="f43-params">
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
-              {t('ws.risk.prob')}<Num value={prob} min={0} max={100} width={60} onChange={v => save({ prob: v }, t('ws.risk.prob'))} testid="f43-prob" />%
+              {t('ws.risk.prob')}<Num value={prob} min={0} max={100} width={60} onChange={v => save({ prob: v }, t('ws.risk.prob'))} testid="f43-prob" /><span>%</span>
               {t('ws.risk.model')}<Sel value={model} onChange={v => save({ model: v })} testid="f43-model" options={MODELS.map(m => ({ v: m, label: MODEL_LABELS[m] }))} />
               {t('ws.risk.plan')}<Sel value={base} onChange={v => save({ base: v })} testid="f43-base" options={[{ v: 'ml', label: t('ws.risk.plan_ml') }, { v: 'opt', label: t('ws.risk.plan_opt') }]} /></div>
             <div style={{ marginTop: 8 }}><Radio value={kind} onChange={setKind} testid="f43-kind" options={[{ v: 'project', label: t('ws.risk.k_project') }, { v: 'wbs', label: t('ws.risk.k_wbs') }, { v: 'act', label: t('ws.risk.k_act') }, { v: 'all', label: t('ws.risk.k_all') }]} /></div>
@@ -81,7 +81,7 @@ export default function F43Window({ api }) {
             <div className="c4-note">{t('ws.risk.curve_ref')}</div>
             <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>{t('ws.risk.model')}</th><th className="n">{t('ws.risk.c_p70')}</th><th className="n">P(23 d)</th><th className="n">P(25 d)</th></tr></thead>
               <tbody>
-                <tr data-testid="f43-ref-spider"><td><b>Spider</b> <span className="c4-muted">{t('ws.risk.published')}</span></td><td className="n">{f2(A20_REFERENCE.target)}</td><td className="n">71.6 %</td><td className="n">80 %</td></tr>
+                <tr data-testid="f43-ref-published"><td><b>Spider</b> <span className="c4-muted">{t('ws.risk.published')}</span></td><td className="n">{f2(A20_REFERENCE.target)}</td><td className="n">71.6 %</td><td className="n">80 %</td></tr>
                 {ref.map(r => <tr key={r.model} data-testid={'f43-ref-' + r.model}><td>{MODEL_LABELS[r.model]}</td>{r.compared ? <><td className="n">{f2(r.target)}</td>{r.at.map((p, i) => <td key={i} className="n">{f2(p * 100)} %</td>)}</> : <td colSpan="3" className="c4-muted">{t('ws.risk.not_compared')}</td>}</tr>)}
               </tbody></table>
             <div className="c4-note c4-bad" style={{ marginTop: 8 }} data-testid="f43-statement">{t('ws.risk.statement')}</div>
