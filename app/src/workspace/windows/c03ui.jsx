@@ -1,6 +1,6 @@
 // Small shared pieces of the c03 windows (F06 F07 F22 F39 F52 F53 F55 F72): the app's own palette (styles.css variables), no new dependency.
 import React from 'react';
-import { getRole } from '../../projects/role.js';
+import { getRole, useRole } from '../../projects/role.js';
 
 export const mono = "'IBM Plex Mono',monospace";
 export const C = { ink: '#14332C', text: '#16261F', muted: '#8A8264', dim: '#B3A88C', line: '#E0D6C2', line2: '#D8CDB8', card: '#F6F0E2', card2: '#EFE6D4', panel: '#FBF7EE', red: '#D9482B', amber: '#C88A2D', green: '#2F6B4F', soft: '#5C6B60' };
@@ -91,3 +91,8 @@ export const startDateOf = (api) => (api.app.state && api.app.state.startDate) |
 
 /** A viewer (the project role of projects/role.js, or the workspace api's role) may look but not change anything. */
 export const isViewer = (api) => getRole() === 'viewer' || api.role() === 'viewer';
+/** isViewer as a hook: follows the role, so a role change shows without reopening the window. */
+export function useViewer(api) {
+  const r = useRole();
+  return r === 'viewer' || api.role() === 'viewer';
+}

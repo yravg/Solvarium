@@ -60,7 +60,7 @@ export function ganttSvg(m, opts = {}) {
   y = oy;
   for (const r of m.rows) {
     if (r.kind === 'group') o.push(`<rect x="0" y="${y}" width="${tableW}" height="${r.h}" fill="#EFE6D4"/>`);
-    let tx = 0; r.cells.forEach((t, i) => { const c = m.cols[i]; if (!c) return; const end = c.just === 'flex-end'; o.push(`<text x="${end ? tx + c.w - 6 : tx + 6}" y="${y + r.h / 2 + 3}" text-anchor="${end ? 'end' : 'start'}" fill="${r.kind === 'group' ? '#16261F' : '#3E4B41'}"${r.kind === 'group' ? ' font-weight="700"' : ''}>${esc(t)}</text>`); tx += c.w; });
+    let tx = 0; r.cells.forEach((t, i) => { const c = m.cols[i]; if (!c) return; const end = c.just === 'flex-end'; if (r.cellColors && r.cellColors[i]) o.push(`<rect x="${tx + 3}" y="${y + 2}" width="${Math.max(4, c.w - 6)}" height="${r.h - 4}" rx="3" fill="${esc(r.cellColors[i])}"/>`); o.push(`<text x="${end ? tx + c.w - 6 : tx + 6}" y="${y + r.h / 2 + 3}" text-anchor="${end ? 'end' : 'start'}" fill="${r.kind === 'group' ? '#16261F' : '#3E4B41'}"${r.kind === 'group' ? ' font-weight="700"' : ''}>${esc(t)}</text>`); tx += c.w; });
     o.push(`<line x1="0" y1="${y + r.h}" x2="${W}" y2="${y + r.h}" stroke="#EFE6D4"/>`);
     y += r.h;
   }

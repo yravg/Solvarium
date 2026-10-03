@@ -10,9 +10,9 @@
 // Every column is a real Spider quantity (analysis/parity/spiderFloats.js: total float = Reserv, finish float = ReservFin, free float = f_FreeReserv,
 // super reserve = ReservSuper, FLEX start / finish, DRAG = f_DRAG); this file only formats and orders them, it calculates nothing.
 // The settings that choose them (visible columns, hours or days, the sort) live in analysis/gantt/settings.js and are saved with a layout.
-export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 // the table always has the TF column; these are the others the chooser can add (rcf / dly appear with a levelled plan only)
-export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 export const LEVEL_ONLY_COLS = ['rcf', 'dly'];
 export const DEFAULT_SPIDER_COLS = ['ff', 'drag', 'crit'];
 export const FLOAT_UNITS = ['h', 'd'];
@@ -31,6 +31,7 @@ export const SPIDER_COLS = {
   ctype: { label: 'spider.col_ctype', title: 'spider.col_ctype_title', w: 44, num: false },
   rcf: { label: 'spider.col_rcf', title: 'spider.col_rcf_title', w: 70, num: true },
   dly: { label: 'spider.col_dly', title: 'spider.col_dly_title', w: 200, num: false },
+  sig: { label: 'ws.f52.col_sig', title: 'ws.f52.col_sig_title', w: 64, num: false }, // F52: the signal marker (drawn by the Gantt, which knows the signal)
 };
 
 const minus = (n) => (n < 0 ? '−' : '');

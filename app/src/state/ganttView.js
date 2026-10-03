@@ -19,6 +19,7 @@ import { priceProject } from '../analysis/timecost/costs.js';
 import { inputsFor } from '../analysis/timecost/model.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { daygridAnalysis, daygridDrag } from '../workspace/logic/reserveView.js';
+import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
 import { paletteOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, fitNameWidth } from '../workspace/logic/ganttPanes.js';
 import { SPIDER_COLS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 
@@ -122,7 +123,8 @@ export const ganttViewActions = {
       };
       // layers read the ONE cpm the Validation tab scores (never a second calculation)
       const layersOn = dd.kind === 'cpm' && !dd.crashed && bl && bl.ok !== false;
-      const ffMap = layersOn && (gs.floatKind === 'ff' || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? freeFloats(p, bl) : null;
+      const sigs = signalsOf(p.ext), sigCode = gs.colorSignal || 'SIG_TF', sigDef = (gs.colorSignal || gs.signalMarkers || gs.spiderCols.includes('sig') || gs.reserveCols.includes('sig')) ? sigs[sigCode] : null; // F52
+      const ffMap = layersOn && (gs.floatKind === 'ff' || (sigDef && sigDef.field === 'ff') || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? freeFloats(p, bl) : null;
       const rates = Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
       const resColors = Object.fromEntries((p.resources || []).map(r => [r.id, r.color]));
       const rule = (() => { const r = ruleFor(gs); return r ? JSON.parse(JSON.stringify(r)) : null; })();
@@ -135,10 +137,14 @@ export const ganttViewActions = {
         const Sv = dd.S[a.id], Fv = dd.F[a.id];
         const mr = md ? md.a.byCode.get(a.id) : null;
         const sr = sdv ? sdv.a.byCode.get(a.id) : null, lr = sr && spRc ? spRc.get(a.id) : null;
-        const spOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: lr ? this.spiderDelayText(lr) : '' };
         const dsr = dgOk ? dgv.a.byCode.get(a.id) : null;
-        const spCells = sr ? spCols.map(c => spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }))
-          : dsr ? spCols.map(c => spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) })) : [];
+        // F52: the value the signal reads for this activity (float in working days, duration, % complete or a coded user value)
+        const sigVal = !sigDef ? null : sigDef.field === 'tf' ? (sr ? sr.tfD : dsr ? dsr.tfD : bl.TF[a.id]) : sigDef.field === 'ff' ? (ffMap ? ffMap[a.id] : null) : sigDef.field === 'dur' ? a.dur : sigDef.field === 'pct' ? progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }) : sigDef.field === 'user' ? (a.sig == null ? null : a.sig) : null;
+        const sigMark = sigDef && sigVal != null ? markerOf(sigDef, sigVal) : null;
+        const spOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, pending: !!(spDrag && spDrag.pending) || (!!sdv && !!sdv.run && !sdv.run.drag), rc: spRc, delayText: lr ? this.spiderDelayText(lr) : '' };
+        const sigCell = () => (sigMark ? { text: sigMark.glyph + ' ' + sigMark.code, num: sigVal, color: sigMark.color, title: sigDef.code + ' · ' + sigVal } : { text: '—', num: null, color: '#8A8264' });
+        const spCells = sr ? spCols.map(c => (c.k === 'sig' ? sigCell() : spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' })))
+          : dsr ? spCols.map(c => (c.k === 'sig' ? sigCell() : spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }))) : [];
         const placed = Sv !== undefined;
         const isCrit = geom.crit.has(a.id);
         const isMs = a.dur === 0;
@@ -178,7 +184,9 @@ export const ganttViewActions = {
           || '';
         const pct = progressPct(a, gs.progressField, { bac: hasBac ? 1 : 0 }), pNote = pctTypeNote(a);
         const ruleColor = rule ? colorOf(rule, fieldValue(rule.field, a, fieldCtx), resColors) : null;
-        const fill = ruleColor || (isHammock(a) ? pal.hammock : isCrit ? pal.critical : pal.normal);
+        const typeCol = typeColor(p.ext, a, pal), tType = typeOf(a);
+        const fill = ruleColor || (gs.colorSignal && sigMark ? sigMark.color : null) || (isHammock(a) ? typeCol : isCrit ? pal.critical : typeCol); // rule, then signal, then the type (criticality still shows red)
+        const lineForm = ganttLine(p.ext, a);
         const twoTone = gs.twoTone && pct != null && pct > 0 && a.dur > 0;
         const bg = twoTone ? 'linear-gradient(to right,#9A9A92 0,#9A9A92 ' + pct + '%,' + fill + ' ' + pct + '%,' + fill + ' 100%)' : fill;
         // label / tooltip template (SPG-20/21)
@@ -209,12 +217,13 @@ export const ganttViewActions = {
           tip: tipBase + (lr && lr.delay ? ' · ' + this.spiderDelayText(lr) : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
           crashed: cut ? '−' + cut : '',
           pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
-          barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; background:' + bg + '; z-index:2; ' + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
+          barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           msStyle: placed && isMs && gs.showMilestones ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (yPad + barH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' : 'display:none;',
           ghostStyle: cmp ? 'position:absolute; left:' + cmp.x.toFixed(1) + 'px; bottom:1px; width:' + cmp.w.toFixed(1) + 'px; height:3px; border-radius:1px; background:#C2B695; z-index:1;' : 'display:none;',
           floatStyle: tail ? 'position:absolute; left:' + tail.x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2)) + 'px; width:' + tail.w.toFixed(1) + 'px; height:0; border-top:2px solid ' + (tail.neg ? '#D9482B' : '#C9BCA2') + '; z-index:1;' : 'display:none;',
           alapStyle: alap ? 'position:absolute; left:' + alap.x.toFixed(1) + 'px; top:' + (yPad - 1) + 'px; width:' + alap.w.toFixed(1) + 'px; height:' + (barH + 2) + 'px; border:1px dashed #8A8264; box-sizing:border-box; border-radius:2px; z-index:1; pointer-events:none;' : 'display:none;',
           flexStyle: flex ? 'position:absolute; left:' + flex.x.toFixed(1) + 'px; top:' + (yPad + barH + 2) + 'px; width:' + flex.w.toFixed(1) + 'px; height:0; border-top:1px solid #7D5BA6; z-index:1; pointer-events:none;' : 'display:none;',
+          sigMark: gs.signalMarkers && sigMark && placed && !isMs ? { glyph: sigMark.glyph, color: sigMark.color, code: sigMark.code, x: x + 3, top: yPad + Math.floor(barH / 2) - 6 } : null,
           gaps: gaps.map((g, i) => ({ key: 'gp' + i, style: 'position:absolute; left:' + (g.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + ((g.x1 - g.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; background:#FBF7EE; z-index:3; pointer-events:none;' })),
           marks: marks.map((m, i) => ({ key: 'mk' + i, glyph: m.glyph, title: m.title, style: 'position:absolute; left:' + (m.x - 4).toFixed(1) + 'px; top:' + (yPad + barH - 1) + 'px; font-size:9px; line-height:9px; color:#C88A2D; z-index:4; pointer-events:none;' })),
           lbl: lblTxt,
@@ -543,7 +552,7 @@ export const ganttViewActions = {
         const rowsM = gtRows.filter(r => !(r.isGroup && r.showRow === false)).map(r => {
           if (r.isAsg) return { kind: 'act', h: r.h, cells: ['', '    ' + r.label, '', '', '', '', '', ...spCols.map(() => ''), ''], ...r.geo };
           if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ...spCols.map(() => ''), ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
-          return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, ...(r.spCells || []).map(c => c.text), r.change], ...(rowGeo.get(r.aid) || {}) };
+          return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, ...(r.spCells || []).map(c => c.text), r.change], cellColors: [null, null, null, null, null, null, null, ...(r.spCells || []).map((c, i) => (spCols[i] && spCols[i].k === 'sig' && c.num != null ? c.color : null)), null], ...(rowGeo.get(r.aid) || {}) };
         });
         return { title: (p.name || 'Gantt') + ' — ' + this.fmtDate(0) + ' — ' + this.calcStamp(), cols, rows: rowsM, top: months, bottom: t2, bands, vlines: vlines.map(v => ({ x: v.x, color: v.color })),
           links: gtLinks.map(l => ({ d: l.d, stroke: l.stroke, width: l.w, dash: l.dash })), dd: ddl, deadline: dlElapsed ? { x: dlElapsed * ppd } : null,
@@ -644,7 +653,7 @@ export const ganttViewActions = {
         },
         gtExportSvg: () => { const pages = ganttSvgPages(buildModel(), gs.pageSize); pages.forEach((svg, i) => download(fileBase + '-gantt' + (pages.length > 1 ? '-p' + (i + 1) : '') + '.svg', svg, 'image/svg+xml')); },
         gtExportCsv: () => { const m = buildModel(); download(fileBase + '-gantt.csv', '# ' + m.title + '\r\n' + toCsv(m.cols, m.rows), 'text/csv'); },
-        gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx([{ name: 'Gantt', rows: [m.cols.map(c => c.label), ...m.rows.filter(r => r.cells).map(r => r.cells.slice(0, m.cols.length))] }, { name: 'Info', rows: [[m.title], [this.calcStamp()]] }]), XLSX_MIME); },
+        gtExportXlsx: () => { const m = buildModel(); download(fileBase + '-gantt.xlsx', writeXlsx([{ name: 'Gantt', rows: [m.cols.map(c => c.label), ...m.rows.filter(r => r.cells).map(r => r.cells.slice(0, m.cols.length))], fills: Object.fromEntries(m.rows.filter(r => r.cells).flatMap((r, ri) => (r.cellColors || []).map((c, ci) => (c ? [(ri + 1) + ',' + ci, c] : null)).filter(Boolean))) }, { name: 'Info', rows: [[m.title], [this.calcStamp()]] }]), XLSX_MIME); },
         gtBuildModel: buildModel,
         gtCpmSource: T(md ? 'cpmSrc.min' : 'cpmSrc.day'),
         gtHasBac: hasBac,

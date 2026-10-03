@@ -63,6 +63,7 @@ export const dashboardActions = {
       title: p.name || 'Project',
       subtitle: sdv ? tr('spider.dash_sub', { n: p.activities.length, r: p.resources.length, start: fmtD(0), src: tr(sdv.run ? 'spider.dash_src_rsc' : 'spider.dash_src_cpm') }) : `${p.activities.length} activities · ${p.resources.length} resources · start ${fmtD(0)} · ${dd.kind === 'cpm' ? 'CPM dates' : 'AIRL leveled dates'}`,
       status: statusText, statusBg, statusColor,
+      indicators: this.indicatorTiles(), // F52: finish, cost, SPI, CPI, success probability and buffer, coloured by signals
       cards: [
         { key: 'crit', label: 'Critical', value: String(critIds.length), unit: ' act', sub: sdv ? tr('spider.dash_crit_sub', { pct: Math.round((critIds.length / nAct) * 100) }) : Math.round((critIds.length / nAct) * 100) + '% of activities · zero float', color: '#D9482B', onClick: go('gantt') },
         { key: 'health', label: 'Health score', value: score == null ? '—' : String(score), unit: score == null ? '' : '/100', sub: c ? `${c.pass} pass · ${c.warn} warn · ${c.fail} fail` : 'run health checks', color: score == null ? '#8A8264' : score >= 80 ? '#2F6B4F' : score >= 50 ? '#C88A2D' : '#D9482B', onClick: score == null ? this.runDcmaChecks : go('valid'), action: score == null ? { label: 'Run checks', onClick: this.runDcmaChecks } : null },
