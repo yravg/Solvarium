@@ -96,5 +96,8 @@ export function paddleProvider({ apiKey, webhookSecret, env = 'sandbox', priceId
       if (!url) throw new ProviderError('Paddle answered without a checkout URL: set a default payment link in the Paddle dashboard');
       return { checkoutUrl: url, providerRef: data.id, currency: 'USD', amountCents: price ? price.cents : null };
     },
+    // Cancel at the end of the paid period; resume removes that scheduled cancellation. The webhook confirms both.
+    async cancel({ subscriptionId }) { await callJson(transport, host + '/subscriptions/' + encodeURIComponent(subscriptionId) + '/cancel', { headers: auth(), body: { effective_from: 'next_billing_period' } }); },
+    async resume({ subscriptionId }) { await callJson(transport, host + '/subscriptions/' + encodeURIComponent(subscriptionId), { method: 'PATCH', headers: auth(), body: { scheduled_change: null } }); },
   };
 }
