@@ -1,0 +1,11 @@
+import { defineFeature } from '../registry.js';
+
+// F42 Guided tutorials: the first-project tutorial with asserted values, workflow gallery, Casa Feliz walk, MeuPredio import report and the six persona entry points.
+// No hotkey of its own: the keys the walkthroughs name (F9, F8, Ctrl+F8) belong to other features.
+export default defineFeature({
+  id: 'F42', name: 'Guided tutorials, workflow gallery & persona entry points', category: 'help',
+  keywords: ['tutorial', 'guided', 'first project', 'walkthrough', 'workflow', 'gallery', 'persona', 'planner', 'viewer', 'casa feliz', 'meupredio', 'learn', 'onboarding', 'replay'],
+  stories: ['SP-18-01', 'SP-18-22', 'SP-18-32', 'SP-01-11'],
+  size: { w: 1100, h: 720 }, minRole: 'viewer',
+  load: () => import('../windows/F42Window.jsx'),
+});
