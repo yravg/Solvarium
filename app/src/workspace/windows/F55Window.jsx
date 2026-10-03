@@ -13,7 +13,7 @@ const safeName = (s) => String(s || 'diagram').replace(/[^A-Za-z0-9._-]+/g, '_')
 
 export default function F55Window({ api, props }) {
   const t = api.t, app = api.app;
-  const [project] = useAppRev(api);
+  const [liveProject] = useAppRev(api);
   const viewer = useViewer(api);
   const prefs = api.prefs('F55');
   const [view, setView] = React.useState((props && props.view) || 'network');
@@ -28,11 +28,13 @@ export default function F55Window({ api, props }) {
   const [editObs, setEditObs] = React.useState(false);
   const [nbId, setNbId] = React.useState(props && props.id ? props.id : null);
   const scRef = React.useRef(null);
-  const ext = (project && project.ext && project.ext.F55) || {};
-  const cpm = api.cpm();
+  const ext = (liveProject && liveProject.ext && liveProject.ext.F55) || {};
+  // "Recalculate diagrams automatically" off: the diagrams show the last calculation until the next one (app._calcSnap, set by wsCommit)
+  const snap = app._calcSnap || null, project = snap ? snap.project : liveProject;
+  const cpm = snap ? snap.cpm : api.cpm();
   const fmt = (d) => app.fmtDate(d);
   const sel = (() => { const s = app.state.selection; return Array.isArray(s) ? s[0] : s; })();
-  const critical = project && cpm ? app.critSet({ kind: 'cpm' }) : new Set();
+  const critical = project && cpm ? (snap ? snap.cpm.critical : app.critSet({ kind: 'cpm' })) : new Set();
   const nb = nbId || sel || (project && project.activities[0] && project.activities[0].id);
 
   React.useEffect(() => { if (props && props.view) setView(props.view); if (props && props.id) { setNbId(props.id); api.select([props.id]); } }, [props && props.view, props && props.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,7 +86,7 @@ export default function F55Window({ api, props }) {
   const onDragLink = (from, to, mods) => {
     setRefusal(null);
     if (viewer) { setRefusal({ reason: 'viewer' }); return; }
-    const r = proposeLink(project, from, to, linkTypeFor(mods), { role: api.role() });
+    const r = proposeLink(liveProject, from, to, linkTypeFor(mods), { role: api.role() });
     if (r.ok) setProposal(r); else { setProposal(null); setRefusal({ ...r, from, to }); }
   };
   const accept = () => {
@@ -112,7 +114,7 @@ export default function F55Window({ api, props }) {
   // OBS structure editing: the nodes are saved on the project (ext.F55.obs)
   const obsNodes = (ext.obs && ext.obs.nodes) || null;
   const saveObs = (nodes, label) => { if (!viewer) api.setExt('F55', { ...ext, obs: { nodes } }, label || t('ws.f55.obs_edit')); };
-  const startObs = () => { if (!obsNodes) saveObs(defaultObs(project).nodes, t('ws.f55.obs_make')); setEditObs(true); };
+  const startObs = () => { if (!obsNodes) saveObs(defaultObs(liveProject).nodes, t('ws.f55.obs_make')); setEditObs(true); };
   const patchNode = (id, patch) => saveObs(obsNodes.map(n => (n.id === id ? { ...n, ...patch } : n)));
   const addNode = () => { let k = 1; while (obsNodes.some(n => n.id === 'obs-n' + k)) k++; saveObs([...obsNodes, { id: 'obs-n' + k, name: t('ws.f55.obs_new') + ' ' + k, parent: obsNodes[0].id, person: '', resources: [] }]); };
   const delNode = (id) => saveObs(obsNodes.filter(n => n.id !== id).map(n => (n.parent === id ? { ...n, parent: obsNodes[0].id } : n)));
@@ -177,6 +179,12 @@ export default function F55Window({ api, props }) {
             <button type="button" className="btn ink" data-testid="f55-export" onClick={exportSvg} disabled={!model}>↓ SVG</button>
           </div>
 
+          {snap ? (
+            <div data-testid="f55-stale" role="status" style={{ padding: '6px 14px', background: '#FBF1DF', color: '#7A5314', borderBottom: '1px solid ' + C.line2, fontSize: 12, display: 'flex', gap: 10, alignItems: 'center' }}>
+              <span>{t('ws.f55.stale')}</span>
+              <button type="button" className="btn" data-testid="f55-recalc" onClick={() => import('./F10Window.jsx').then(m => m.calcCommand(api, 'cpm'))}>{t('ws.f55.recalc')}</button>
+            </div>
+          ) : null}
           <div ref={scRef} data-testid="f55-canvas" style={{ flex: 1, minHeight: 0, overflow: 'auto', background: '#FBF7EE', padding: 4 }}>
             {sc && sc.boxes.length ? <SceneSvg scene={sc} scale={scale} prefix="dg" onClick={onBox} onDouble={onDouble} onFold={onFold} onDragLink={view === 'network' && !aoa ? onDragLink : null} canDrag={!viewer} title={null} /> : <div style={{ padding: 20, color: C.muted }} data-testid="f55-empty">{t('ws.f55.empty')}</div>}
           </div>
