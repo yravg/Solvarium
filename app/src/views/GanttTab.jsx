@@ -293,7 +293,7 @@ export default function GanttTab({ v, ctx }) {
                   <div key={r.key} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div dir={td} data-gt-table="1" style={{ position: 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
-                        <span style={{ fontSize: 11.5, fontWeight: 700, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
+                        <span style={{ fontSize: 11.5, fontWeight: 700, color: v.gtPhaseText || '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
                         <span style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264', whiteSpace: 'nowrap' }}>{r.gCount}</span>
                       </span>
                       <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
