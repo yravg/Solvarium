@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { openDb, openTestDb, isPgUrl, databaseTarget } from '../../server/db/index.mjs';
 import { openPostgres } from '../../server/db/postgres.mjs';
 import { migrate, migrationIds } from '../../server/db/migrate.mjs';
@@ -15,6 +16,11 @@ const PG = isPgUrl(process.env.DATABASE_URL);
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+// A port the OS says is free right now. A fixed or pid-derived port collides with whatever else a busy runner holds.
+const freePort = () => new Promise((resolve, reject) => {
+  const s = createServer(); s.once('error', reject);
+  s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
+});
 const failsWith = async (fn) => { try { await fn(); return null; } catch (e) { return e; } };
 const NOW = '2026-10-03T00:00:00.000Z';
 console.log('database: ' + (PG ? 'PostgreSQL (private schema)' : 'SQLite'));
@@ -132,7 +138,7 @@ console.log('command line entry points');
     const second = execFileSync(process.execPath, ['--no-warnings', root + 'db/migrate.mjs', ...target], { env, encoding: 'utf8' });
     ok(first.startsWith('applied: 001-plans.sql') && first.includes('011-audit-log.sql') && /nothing \(up to date\)/.test(second), 'node server/db/migrate.mjs applies every migration once, then says it is up to date');
     // the API process itself: node server/index.mjs picks the database from DATABASE_URL, else the file argument
-    const port = 34100 + (process.pid % 800);
+    const port = await freePort();
     const child = spawn(process.execPath, ['--no-warnings', root + 'index.mjs', ...target], { env: { ...env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = ''; child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; });
     let health = null;
