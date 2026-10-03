@@ -230,6 +230,19 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   eq(C.searchCommands(cmds, ''), [], 'empty query');
   ok(C.searchCommands(cmds, 'zzzzqq').length === 0, 'no match');
 
+  // palette prefixes: '>' commands, ':' windows, '@' activities; no prefix = searchCommands
+  {
+    const sp = (q) => C.searchPalette(cmds, q, 'win', P).map(r => r.cmd);
+    ok(sp('>level').length && sp('>level').every(c => c.kind === 'cmd'), '> lists commands only');
+    ok(sp(':calendars').length && sp(':calendars').every(c => c.kind === 'feature') && sp(':calendars')[0].id === 'open:F03', ': lists windows only');
+    ok(sp(':').length > 0 && sp(':').every(c => c.kind === 'feature') && sp('>').every(c => c.kind === 'cmd'), 'a bare prefix lists its kind');
+    const a0 = P.activities[0], hits = sp('@' + a0.id);
+    ok(hits.length && hits[0].id === 'act:' + a0.id && hits.every(c => c.kind === 'activity') && sp('@').length === Math.min(60, P.activities.length), '@ finds activities, the exact id first');
+    const before = calls.length; hits[0].run(app);
+    ok(calls.slice(before).some(c => c[0] === 'setState'), 'an activity row selects it and goes to the Gantt');
+    eq(C.searchPalette(cmds, 'level', 'win', P).map(r => r.cmd.id), C.searchCommands(cmds, 'level').slice(0, 60).map(r => r.cmd.id), 'no prefix: the same as searchCommands');
+  }
+
   // enabled rules and reasons
   ok(C.stateOf(byId.get('cpm'), app).ok, 'CPM is runnable');
   ok(C.stateOf(byId.get('undo'), app).reason === 'Nothing to undo', 'undo greyed with its reason');

@@ -3,7 +3,7 @@
 // command that cannot run stays visible and greyed with the reason. Empty query: recent screens and a few suggestions.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { searchCommands, stateOf } from '../logic/commands.js';
+import { searchPalette, stateOf } from '../logic/commands.js';
 import { effectiveKeys, formatCombo } from '../logic/keys.js';
 
 const SUGGEST = ['goto', 'find', 'cpm', 'level', 'save-version', 'hotkeys', 'focus-mode', 'undo'];
@@ -24,12 +24,12 @@ export default function Palette({ cmds, app, keymap, platform, onClose }) {
   const role = (app.wsRole && app.wsRole()) || 'planner';
 
   const rows = useMemo(() => {
-    if (q.trim()) return searchCommands(cmds, q, platform).slice(0, 60).map(r => ({ cmd: r.cmd }));
+    if (q.trim()) return searchPalette(cmds, q, platform, app.project);
     const byId = new Map(cmds.map(c => [c.id, c]));
     const recent = (app.wsRecent ? app.wsRecent() : []).map(id => byId.get('open:' + id)).filter(Boolean).slice(0, 5);
     const sug = SUGGEST.map(id => byId.get(id)).filter(Boolean);
     return [...recent.map(cmd => ({ cmd, head: tr('ws.pal.recent') })), ...sug.map(cmd => ({ cmd, head: tr('ws.pal.suggested') }))].filter((r, i, a) => a.findIndex(x => x.cmd === r.cmd) === i);
-  }, [q, cmds, platform]);
+  }, [q, cmds, platform, app.project]);
   useEffect(() => { setAt(0); setFlash(''); }, [q]);
   useEffect(() => { const el = list.current && list.current.querySelector('[data-at="1"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }, [at, rows]);
 
