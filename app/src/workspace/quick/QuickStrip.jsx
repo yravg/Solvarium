@@ -7,10 +7,11 @@ import { getQuick } from '../logic/quick.js';
 import * as O from '../logic/appOps.js';
 import { sumDuration } from '../logic/selectionOps.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
+import { formatCombo } from '../logic/keys.js';
 
 const MAX_ITEMS = 14;
 
-export default function QuickStrip({ app, history, rev }) {
+export default function QuickStrip({ app, history, rev, tip }) {
   const q = getQuick();
   const p = app.project, st = app.state;
   const c = app._custom && app._custom.proj && st.datasetKey === 'custom' ? app._custom.proj : null;
@@ -58,6 +59,11 @@ export default function QuickStrip({ app, history, rev }) {
         {act ? <><span className="sep">&rsaquo;</span>{seg('act', act.id + ' ' + act.name, actMenu, true)}</> : null}
       </nav>
       <span className="sp" />
+      {tip ? (
+        <span className="hint" data-testid="wq-tip" role="note">{tr('ws.dc.tip_' + tip.id, { key: tip.key ? formatCombo(tip.key) : '' })}
+          <button type="button" className="x" data-testid="wq-tip-x" aria-label={tr('ws.dc.tip_dismiss')} title={tr('ws.dc.tip_dismiss')} onClick={tip.dismiss}>&times;</button>
+        </span>
+      ) : null}
       {q.get().note ? (
         <span className="chip note" role="status" data-testid="wq-note">{q.get().note.label}
           <button type="button" data-testid="wq-note-undo" onClick={() => q.get().note.run()}>{tr('ws.ps.undo')}</button>
