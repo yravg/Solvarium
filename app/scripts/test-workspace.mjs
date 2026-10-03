@@ -33,6 +33,13 @@ for (const { file, d } of all) {
   if (d.load) { const m = /import\(['"]([^'"]+)['"]\)/.exec(d.load.toString()); ok(m, d.id + ': load must be a literal dynamic import'); }
 }
 
+// catalog: the 75 feature screens and 12 workspace screens, each in one category; every descriptor belongs to the catalog
+import { CATALOG } from '../src/workspace/catalog.js';
+ok(CATALOG.filter(c => c.id[0] === 'F').length === 75 && CATALOG.filter(c => c.id[0] === 'U').length === 12, 'catalog: 75 F + 12 U');
+ok(new Set(CATALOG.map(c => c.id)).size === CATALOG.length, 'catalog ids unique');
+ok(CATALOG.every(c => CATEGORIES.some(g => g.id === c.category)), 'catalog categories valid');
+for (const { d } of all) ok(CATALOG.some(c => c.id === d.id), d.id + ' is in the catalog');
+
 // api on a stub app
 const store = {}; globalThis.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
 const calls = [];
