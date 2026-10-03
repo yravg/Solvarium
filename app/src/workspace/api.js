@@ -20,11 +20,14 @@
 //                            the text and the keys after 500 ms of hover or on keyboard focus
 //   api.contextMenu(scope, items)   add right-click items: scope 'window:<featureId>' | 'css:<selector>' | 'any'; items [{ key, label, hint?, onClick(ctx),
 //                            disabled?, reason? }] or (ctx) => items. Returns the off() function. "What is this?" and window actions are added for you.
+//   api.contextMenu({ x, y, items: [{ id, label, run }] })   open a menu now at a point (the form the window kit's onCtx uses); same look as the registered ones
 //   api.engine()             the engine module (Engine.solveCPM ...). Read-only use: engine.js is trusted math.
 //   api.app                  escape hatch for what is not listed here; prefer adding a function here.
 import { tr } from '../i18n/index.js';
-import { registerContextMenu } from './logic/tips.js';
+import { registerContextMenu, menuFromItems } from './logic/tips.js';
+import { getQuick } from './logic/quick.js';
 
+const openMenuAt = ({ x, y, title, items }) => { const m = menuFromItems(items); if (m.length) getQuick().menu({ x, y, title: title || '', items: m }); return m.length > 0; };
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked: the value stays in memory only */ } };
 
@@ -48,7 +51,7 @@ export function makeApi(app) {
     role: () => (app.state && app.state.role) || 'planner',
     t: (key, vals) => tr(key, vals),
     tip: (text, keys = []) => ({ 'data-tip': text, 'data-tip-keys': keys.join('|') }),
-    contextMenu: (scope, items) => registerContextMenu(scope, items),
+    contextMenu: (scope, items) => (scope && typeof scope === 'object' && !items ? openMenuAt(scope) : registerContextMenu(scope, items)),
     engine: () => app.E,
   };
 }

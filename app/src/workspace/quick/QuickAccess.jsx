@@ -30,6 +30,7 @@ import DocTabs from './DocTabs.jsx';
 import DndLayer from './DndLayer.jsx';
 import TipLayer, { SEL, clean, plain, featureOfFrame } from './TipLayer.jsx';
 import useDiscover from './useDiscover.js';
+import { whatIsThis } from './whatIs.js';
 import { contextModel } from '../logic/tips.js';
 import { tooltipIndex, TOOLTIP_ALIASES } from '../logic/discover.js';
 
@@ -126,32 +127,38 @@ export default function QuickAccess({ app, v }) {
       anchor = id;
       O.setSel(a, cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]);
     };
-    // anything else (a window title bar, a header button, a panel, a tab): the shared menu of logic/tips.js; Shift + right-click keeps the browser's
-    const anyMenu = (a, e) => {
-      const t = e.target;
-      if (e.shiftKey || !t || !t.closest || t.closest(NO_MENU) || String(window.getSelection ? window.getSelection() : '').length) return;
+    // anything else (a window title bar, a header button, a panel, a tab): the shared menu of logic/tips.js. It runs in the bubble phase and leaves a
+    // control alone that opened its own menu (Gantt bars and columns, the window kit's api.contextMenu); Shift + right-click keeps the browser's
+    const anyMenu = (e) => {
+      const a = appRef.current, t = e.target;
+      if (!a.state.ready || e.defaultPrevented || e.shiftKey || !t || !t.closest || t.closest(NO_MENU) || String(window.getSelection ? window.getSelection() : '').length) return;
       const el = t.closest(SEL) || t, featureId = featureOfFrame(t), f = featureId && a.wsFeature ? a.wsFeature(featureId) : null;
       const name = plain(el.getAttribute('data-wq-title') || el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent);
       const cmds = build(), cid = name && tooltipIndex(cmds, TOOLTIP_ALIASES).get(clean(name)), cmd = cid && cmds.find(c => c.id === cid);
       const label = el.hasAttribute('data-ws-title') && f ? f.name : name;
+      const helpEl = t.closest('[data-help]'), ctxEl = t.closest('[data-ctx]');
+      const scopes = [helpEl && helpEl.getAttribute('data-help'), ctxEl && ctxEl.getAttribute('data-ctx'), featureId || a.state.tab]; // inside a window: its own page, never the tab's
       e.preventDefault();
-      const items = contextModel({ app: a, t: tr, el, featureId, label, cmd: cmd || null, keys: cmd ? K.effectiveKeys(cmd, keymap) : null, help: (c) => quick.help(c) });
+      const items = contextModel({ app: a, t: tr, el, featureId, label, cmd: cmd || null, keys: cmd ? K.effectiveKeys(cmd, keymap) : null, help: () => whatIsThis(a, scopes) });
       quick.menu({ x: e.clientX, y: e.clientY, title: label || '', items });
     };
+    // the Gantt keeps its own menus (bar, row, column, group); this one takes a right-click on a selection of several rows, and the Data tab's rows
     const onMenu = (e) => {
       const a = appRef.current;
       if (!a.state.ready) return;
       const id = a.state.tab === 'gantt' || a.state.tab === 'data' ? rowIdOf(e.target) : null;
-      if (!id) { anyMenu(a, e); return; }
-      e.preventDefault();
+      if (!id) return;
       let ids = O.selIds(a);
+      if (a.state.tab === 'gantt' && !(ids.length > 1 && ids.includes(id))) return;
+      e.preventDefault();
       const x = e.clientX, y = e.clientY;
       if (!ids.includes(id)) { ids = [id]; O.setSel(a, ids); setTimeout(() => openRowMenu(a, x, y, ids), 0); return; } // after the selection state landed: item states read it
       openRowMenu(a, x, y, ids);
     };
     document.addEventListener('click', onClick, true);
     document.addEventListener('contextmenu', onMenu, true);
-    return () => { document.removeEventListener('click', onClick, true); document.removeEventListener('contextmenu', onMenu, true); };
+    document.addEventListener('contextmenu', anyMenu);
+    return () => { document.removeEventListener('click', onClick, true); document.removeEventListener('contextmenu', onMenu, true); document.removeEventListener('contextmenu', anyMenu); };
   }, []);
 
   // ---- navigation history (what was opened) ----
