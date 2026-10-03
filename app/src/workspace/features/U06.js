@@ -1,7 +1,7 @@
 import { defineFeature } from '../registry.js';
 
 // U06 Quick access: the mini toolbar over a selection, uniform context menus, Go to / Find, the breadcrumb, back / forward and the quick
-// toggles are always on (workspace/quick/QuickAccess.jsx); this window holds their switches, the history and their shortcuts.
+// toggles are always on (workspace/quick/QuickCore.jsx); this window holds their switches, the history and their shortcuts.
 export default defineFeature({
   id: 'U06', name: 'Quick access', category: 'workspace',
   keywords: ['mini toolbar', 'context menu', 'right click', 'go to', 'find', 'breadcrumb', 'history', 'back', 'forward', 'selection'],

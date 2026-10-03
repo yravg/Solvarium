@@ -18,7 +18,7 @@ export default async function wire(h) {
   for (const p of own) {
     await app(() => { const A = window.__wsApp; Object.keys(A.state.ws.wins).forEach(k => A.wsClose(k)); A.setState({ menu: null }); if (document.activeElement) document.activeElement.blur(); });
     await pg.keyboard.press(PW(p.key));
-    const opened = await pg.waitForFunction((id) => Object.keys(window.__wsApp.state.ws.wins).some(k => k === id || k.startsWith(id + ':')), p.id, { timeout: 3000 }).then(() => true, () => false);
+    const opened = await pg.waitForFunction((id) => Object.keys(window.__wsApp.state.ws.wins).some(k => k === id || k.startsWith(id + ':')) || (id === 'U05' && !!document.querySelector('[data-testid="bp-panel"]')), p.id, { timeout: 3000 }).then(() => true, () => false); // U05: the shell's own Ctrl+J docks the same panel
     if (!opened) failed.push(p.id + ' (' + p.key + ')');
   }
   ok(failed.length === 0, 'every feature hotkey opens its window through the real host (' + own.length + ' pressed)' + (failed.length ? ': ' + failed.join(', ') : ''));
