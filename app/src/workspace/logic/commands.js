@@ -31,11 +31,7 @@ const na = (id, group, keys, reason) => mk({ id, group, keys, status: 'na', reas
 
 // ---------- WBS expand / collapse (the Gantt's expandLevel / collapsed settings) ----------
 const gtLevel = (app, n) => { goTab(app, 'gantt'); app.setState(s => ({ gantt: { ...(s.gantt || {}), expandLevel: n, collapsed: {} } })); };
-const gtInvert = (app) => app.setState(s => {
-  const g = s.gantt || {}, keys = app._gtKeys || [], col = g.collapsed || {};
-  const next = {}; for (const k of keys) next[k] = !col[k];
-  return { gantt: { ...g, expandLevel: null, collapsed: next } };
-});
+const gtInvert = (app) => app.gtCollapseCmd('invert'); // the F39 command: the selected phase only, every phase when none is selected
 
 const SORT_CYCLE = ['sd', 'fd', 'tf', 'id'];
 function cycleSort(app) {

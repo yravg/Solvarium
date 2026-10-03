@@ -371,7 +371,11 @@ if (want('F22')) {
     ok(m.includes('Link refused') && m.includes('A14 → A12') && m.includes('Loop path: ' + loop.path.join(' → ')), 'F22: the loop is refused and named: "' + m.replace(/\n/g, ' ') + '"');
     ok(await pg.evaluate(() => !window.__wsApp.project.activities.find(a => a.id === 'A12').preds.some(l => l.id === 'A14')), 'F22: nothing was created');
     // a phase row is forbidden
-    const g = await pg.locator('[data-testid="gantt-group-row"]').first().boundingBox();
+    const g = await pg.evaluate(() => { // the first phase row that shows inside the chart scroller (the first one can sit scrolled away behind the strip)
+      const sc = document.querySelector('[data-testid="gantt-scroll"]').getBoundingClientRect();
+      const r = [...document.querySelectorAll('[data-testid="gantt-group-row"]')].map(e => e.getBoundingClientRect()).find(b => b.top >= sc.top && b.bottom <= sc.bottom);
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
     const h4 = await center(pg, '[data-link-handle="A9"]');
     await pg.mouse.move(h4.x, h4.y); await pg.mouse.down(); await pg.mouse.move(g.x + 700, g.y + g.height / 2, { steps: 8 });
     ok(await pg.evaluate(() => document.body.classList.contains('gt-forbidden')), 'F22: the cursor is "forbidden" over a phase row');
@@ -464,6 +468,7 @@ if (want('F22')) {
     ok(true, 'F22: Hide column removes the column');
     await pg.evaluate(() => window.__wsApp.gtSet('sortKey', null));
     // chart-area menu: reports -> windows, colour -> preset
+    await pg.locator('[data-testid="gt-row-A3"]').scrollIntoViewIfNeeded();
     const area = await pg.locator('[data-testid="gt-row-A3"]').evaluate(e => { const r = e.parentElement.children[1].getBoundingClientRect(); return { x: r.left + 480, y: r.top + r.height / 2 }; });
     await pg.mouse.click(area.x, area.y, { button: 'right' });
     await pg.waitForSelector('[data-testid="gt-menu-area"]');
@@ -645,6 +650,7 @@ if (want('F39')) {
     await pg.keyboard.press('Control+Shift+Digit8');
     await pg.waitForSelector('[data-testid="gt-row-A4"]');
     await pg.evaluate(() => window.__wsApp.setState(s => ({ gantt: { ...s.gantt, selGroup: null } })));
+    await pg.waitForFunction(() => !window.__wsApp.state.gantt.selGroup);
     await pg.keyboard.press('Control+Shift+Digit8');
     await pg.waitForFunction(() => !document.querySelector('[data-testid="gt-row-A2"]'));
     ok(await rowCount(pg) === 0, 'F39: Ctrl* inverts every phase (all were open: all close)');
