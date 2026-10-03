@@ -76,3 +76,19 @@ How a feature screen of the "SchedMate Spider Feature Screens" design canvas bec
   `PLAYWRIGHT_BROWSERS_PATH=/tmp/claude-0/-home-user-yraverageSchedMate/7ff82e3e-9d3e-52d6-a882-e0251418c039/scratchpad/pw node scripts/test-....mjs`
   (the default `/opt/pw-browsers` lacks chromium 1243; the shim folder has it).
 * Each builder serves Vite on its own port (`npx vite --port <port>`), never on 33033.
+
+## The quick-access kit (w3: `workspace/kit/`, F28 U06 U07)
+
+One shared kit, reached through the workspace api (`workspace/kit/kitApi.js`); screens built after it use these instead of writing their own tooltip, context menu or key handler.
+
+| Call | What it does |
+|---|---|
+| `{...api.tip(scope, text, hot)}` | Spread on a control: `data-ctx` (the scope `helpFor` resolves), `data-tip`, `data-tip-key`, native `title`. `hot` = `'Ctrl+K'` or `{ hotkey: '<registry id>' }` (the live key, so a remap shows). The global host shows it after 550 ms or on keyboard focus with a "What is this?" link. `api.tip.register(scope, { text, key?, hotkey? })` gives every element of a scope a tip with no props; `api.tip.whatIsThis(scope)` opens the target of `helpFor(scope)` (promise). |
+| `api.contextMenu({ x, y, items?, scope?, ctx? })` | Opens the menu. `items` = `[{ id or key, label, run, hint?, disabled?, reason? }]` (the c10 `onCtx` form works as is). With `scope` the registered contributions of that scope follow, `What is this?` is always last. A right click on anything with a `data-ctx` scope that has contributions opens it by itself; text fields keep the browser menu; a control that calls `preventDefault` first keeps its own menu. |
+| `api.contextMenu.register({ id, scope, order?, items: (ctx) => [item] })` | Contribute entries (same pattern as `registerViewSection`). `scope` is `'gantt:row'`, `'gantt:*'`, `'*'` or an array; item = `{ key, label, group: 'edit' \| 'clipboard' \| 'logic' \| 'view', hotkey: '<registry id>', needs: 'planner', disabled, reason, run }`. The group order and the greyed-with-reason rule are the service's (`logic/contextMenu.js`). Scopes in use: `gantt:row`, `gantt:bar` (GanttInteract adds them to its own menu), `data:row`, `table:row`, `win:tab`, `win:title`. A row element carries `data-aid` so the menu knows the activity. |
+| `api.hotkeys` | The registry (`logic/hotkeys.js`): `define({ id, label, keys, scope, owner, run?, pattern?, remappable? })`, `list`, `keyOf(id)`, `assign(id, combo, { replace })`, `conflicts()`, `match(e)`, `exportJson` / `importJson`. Remaps persist in the pref `airl.ws.F28.keys`. Owners: `hk` and `feature` are dispatched by the kit (`kit/useKitKeys.js`); `shell`, `panels`, `gantt`, `history`, `F50` are listed so the sheet and the conflict check see them (their own handlers keep running; a remapped shell or panel key is turned into the handler's default key, so `matchShellKey` stays the one reading). A feature descriptor's `hotkey` is registered as `feature:<ID>` and opens the window unless another owner holds the combo. |
+| `api.palette.open(q?)` | The Ctrl+K palette (`logic/palette.js`: commands from `logic/commands.js`, every registered feature, the views, the activities; disabled rows keep their reason). |
+| `kitEmit(name)` (`logic/kitBus.js`) | How a command asks the UI: `palette`, `goto`, `find`, `quick`, `nav`. |
+
+Row edits for a selection (link, unlink, duration, delay, duplicate, assign, move) are the pure plans of `logic/quickEdit.js`; drops are `logic/dnd.js`. Both return the edited project for `api.commit`.
+Strings: the always-on ones are in `i18n/ws/w3.js` (eager), everything the on-demand parts show is in `i18n/ws/w3x.js` (lazy, loaded by `WithStrings` / the window host); `test-ws-w3.mjs` fails when an always-on file uses a lazy string.

@@ -11,5 +11,6 @@ import c09 from './c09.js';
 import c10 from './c10.js';
 import c11 from './c11.js';
 import c12 from './c12.js';
-const ALL = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12];
+import w3x from './w3x.js';
+const ALL = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, w3x];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

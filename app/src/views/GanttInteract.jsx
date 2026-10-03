@@ -4,13 +4,15 @@
 // committed through v.gtEdit (state/ganttEdit.js -> wsCommit): one gesture = one undo step.
 //
 //   bar drag          pointerdown on a bar, move, release: SNET at the new start (ghost at the old place, tip "NET 29-Jul-24 (+3 wd)")
-//   Alt-drag          Alt + pointerdown at the right end of a bar: duration in whole working days (productivity preview when a volume exists)
+//   edge drag         pointerdown on the right 4 px of a bar (Alt: 10 px), move, release: duration in whole working days (productivity preview when a volume exists)
 //   draw a link       drag from the round handle at a bar's end onto another bar: FS, Shift SS, Ctrl FF, Alt SF; a phase row is "forbidden"
 //   double-click      on a bar or row: Properties; on empty chart: a new 1 d activity as a NET at that date in the nearest group
 //   right-click       row, bar, column header, chart area; Shift+F10 / the menu key on a focused bar
 //   tooltip           hover or keyboard focus on a bar: styled popover with the configured fields and the driving predecessor
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { buildContextMenu } from '../workspace/logic/contextMenu.js';
+import { getHotkeys, detectPlatform } from '../workspace/logic/hotkeys.js';
 
 const T = (k, v) => tr('ws.f22.' + k, v);
 const mono = "'IBM Plex Mono',monospace";
@@ -90,7 +92,8 @@ export default function GanttInteract({ v, host, onColumns }) {
       clearTip();
       const br = (bar || handle.parentElement).getBoundingClientRect();
       let kind = handle ? 'link' : 'move';
-      if (!handle && e.altKey && e.clientX >= br.right - 10) kind = 'dur';
+      // U07: the right edge of a bar (4 px) resizes it with a plain drag; Alt widens the grip to 10 px as before
+      if (!handle && ((e.altKey && e.clientX >= br.right - 10) || (!e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && br.width >= 18 && e.clientX >= br.right - 4))) kind = 'dur';
       const can = ed.canEdit(id, { duration: kind === 'dur' });
       if (!can.ok) {
         if (kind !== 'move' || can.reason === 'viewer') say(reasonText(vRef.current, id, can));
@@ -215,6 +218,8 @@ export default function GanttInteract({ v, host, onColumns }) {
       }, delay);
     };
     const onOver = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar && !bar.contains(e.relatedTarget)) showTip(bar, 260); };
+    // the resize cursor on the right edge of a bar
+    const onHover = (e) => { if (drag.current) return; const bar = e.target.closest && e.target.closest('[data-bar]'); if (!bar) return; const r = bar.getBoundingClientRect(); bar.style.cursor = r.width >= 18 && e.clientX >= r.right - 4 && edit() ? 'ew-resize' : ''; };
     const onOut = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar && !bar.contains(e.relatedTarget)) clearTip(); };
     const onFocus = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar) showTip(bar, 0); };
     const onBlur = (e) => { const bar = e.target.closest && e.target.closest('[data-bar]'); if (bar) clearTip(); };
@@ -277,13 +282,14 @@ export default function GanttInteract({ v, host, onColumns }) {
     el.addEventListener('dblclick', onDbl);
     el.addEventListener('contextmenu', onCtx);
     el.addEventListener('mouseover', onOver);
+    el.addEventListener('pointermove', onHover);
     el.addEventListener('mouseout', onOut);
     el.addEventListener('focusin', onFocus);
     el.addEventListener('focusout', onBlur);
     el.addEventListener('keydown', onKey);
     return () => {
       el.removeEventListener('click', onCell); el.removeEventListener('pointerdown', onDown); el.removeEventListener('dblclick', onDbl); el.removeEventListener('contextmenu', onCtx);
-      el.removeEventListener('mouseover', onOver); el.removeEventListener('mouseout', onOut); el.removeEventListener('focusin', onFocus);
+      el.removeEventListener('mouseover', onOver); el.removeEventListener('pointermove', onHover); el.removeEventListener('mouseout', onOut); el.removeEventListener('focusin', onFocus);
       el.removeEventListener('focusout', onBlur); el.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onEsc, true);
       clearTimeout(tipTimer.current); clearTimeout(msgTimer.current); cancelAnimationFrame(raf.current);
@@ -311,6 +317,7 @@ export default function GanttInteract({ v, host, onColumns }) {
   // ------------------------------------------------------------------ context menu: items and what each one does
   const run = (item, m) => {
     patch({ menu: null });
+    if (item.kitRun) { item.kitRun(); return; } // an entry contributed through api.contextMenu (workspace/kit)
     const id = m.id;
     const fail = (r0) => Promise.resolve(r0).then((r) => { if (r && !r.ok) say(r.text); else if (r && (r.committed || r.label)) say(r.label, 'ok'); }); // a command may load its logic first (a promise)
     const target = id || ed.selectedId, order = () => [...(host.current ? host.current.querySelectorAll('[data-testid^="gt-row-"][data-aid]') : [])].map(n => n.dataset.aid);
@@ -359,6 +366,13 @@ export default function GanttInteract({ v, host, onColumns }) {
     }
   };
 
+  // U06: rows and bars also carry the shared entries (api.contextMenu contributions, same four groups and key hints as every table), then What is this?
+  const kitItems = (m) => {
+    if ((m.kind !== 'row' && m.kind !== 'bar') || !ed.ctxState) return [];
+    const st = ed.ctxState(), built = buildContextMenu('gantt:' + m.kind, { role: ed.role, t: tr, hotkeys: getHotkeys(), platform: detectPlatform(), state: st, host: 'gantt', aid: m.id });
+    const mapped = built.items.map(it => (it.sep ? { sep: true } : { id: it.key, label: it.label, hotkey: it.hint || undefined, disabled: it.disabled ? 'kit' : undefined, reason: it.reason, kitRun: it.run }));
+    return [{ sep: true }, ...mapped, { sep: true }, { id: 'kit-what', label: tr('ws.kit.what_is'), kitRun: () => st.api.tip.whatIsThis('gantt') }];
+  };
   const itemsFor = (m) => {
     const raw = ed.menuFor(m.kind, { id: m.id, columnKey: m.col, hideable: m.hideable, cellKey: m.kind === 'row' ? ed.cellKey(m.col) : undefined });
     const fix = (it) => {
@@ -368,7 +382,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       const sub = [...L.preds.map(l => ({ id: 'rm:' + l.from + '>' + l.to, label: T('rm_pred', { id: l.from, type: l.type }) })), ...L.succs.map(l => ({ id: 'rm:' + l.from + '>' + l.to, label: T('rm_succ', { id: l.to, type: l.type }) }))];
       return { ...it, sub: sub.map(s => (it.disabled ? { ...s, disabled: it.disabled } : s)) };
     };
-    return raw.map(fix);
+    return [...raw, ...kitItems(m)].map(fix);
   };
   const label = (it) => it.label || T('m_' + it.id.toLowerCase());
 
@@ -377,7 +391,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     const off = !!it.disabled;
     return (
       <div key={it.id} className={'mi' + (off ? ' off' : '') + (it.danger ? ' danger' : '')} role="menuitem" aria-disabled={off || undefined} data-testid={'gt-menu-' + it.id}
-        title={off ? T('reason_' + it.disabled) : undefined}
+        title={off ? (it.reason || T('reason_' + it.disabled)) : undefined}
         onClick={(e) => { e.stopPropagation(); if (off || (it.sub && it.sub.length)) return; run(it, m); }}>
         <span>{label(it)}</span>
         {it.hotkey ? <span className="hk">{it.hotkey}</span> : null}

@@ -112,11 +112,11 @@ export function LayoutMenu({ app }) {
   );
 }
 
-// Search and commands: the palette (F28) when that screen is registered, otherwise the Project Window, which lists and searches every screen.
+// Search and commands: the command palette (F28, Ctrl+K: commands, windows, views, activities) when that screen is registered, otherwise the Project Window, which lists and searches every screen.
 export function SearchButton({ app }) {
   const pal = app.wsFeature ? app.wsFeature('F28') : null, hint = pal && pal.hotkey ? pal.hotkey : 'F2';
   return (
-    <button type="button" className="hdr-search" data-testid="hdr-search" title={tr('ws.hdr.search_title')} aria-label={tr('ws.hdr.search')} onClick={() => app.wsOpen(pal ? 'F28' : 'U01')}>
+    <button type="button" className="hdr-search" data-testid="hdr-search" title={tr('ws.hdr.search_title')} aria-label={tr('ws.hdr.search')} onClick={() => (pal && app.wsApi ? app.wsApi().palette.open() : app.wsOpen('U01'))}>
       <G n="search" s={14} /><span className="t">{tr('ws.hdr.search')}</span><kbd>{hint}</kbd>
     </button>
   );
