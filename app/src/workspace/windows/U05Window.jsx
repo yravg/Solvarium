@@ -1,7 +1,8 @@
 // U05 as a window: the bottom panel body with its own tab strip (the docked dock in the layout shows the same component).
 import React, { useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { BottomBody, useRuns } from '../shell/BottomPanel.jsx';
+import BottomBody from '../shell/BottomBody.jsx';
+import { useRuns } from '../shell/runs.js';
 import { BOTTOM_TABS } from '../logic/panels.js';
 
 export default function U05Window({ api }) {

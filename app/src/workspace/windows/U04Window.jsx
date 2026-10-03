@@ -1,7 +1,7 @@
 // U04 as a window (torn off from the right panel): the inspector body with its own tab strip; it follows the selection like the panel.
 import React, { useState } from 'react';
 import { tr } from '../../i18n/index.js';
-import { InspectorBody } from '../shell/InspectorPanel.jsx';
+import InspectorBody from '../shell/InspectorBody.jsx';
 import { INSP_TABS } from '../logic/panels.js';
 
 const KEY = { props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading' };

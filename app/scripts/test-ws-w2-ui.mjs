@@ -23,6 +23,7 @@ async function openRiverside() {
   if (await skip.count()) await skip.first().click().catch(() => {});
 }
 const gotoTab2 = async (g, tab) => { await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120); }; // grouped header
+const openCentre = async () => { await pg.click(T('act-bell')); await pg.waitForSelector(T('act-centre')); };
 const gotoTab = (name) => pg.click('.gt-tabs button:text-is("' + name + '")');
 
 try {
@@ -154,7 +155,7 @@ try {
   // ---------------- U04: inspector ----------------
   await openRiverside(); await gotoTab('Gantt');
   await pg.keyboard.press('Alt+i');
-  await pg.waitForSelector(T('insp-panel'));
+  await pg.waitForSelector(T('insp-empty'));
   ok(await pg.locator(T('insp-empty')).isVisible(), 'Alt+I opens the inspector; nothing selected shows the project summary');
   ok(/30 activities, 15 critical/.test(await txt(T('insp-empty'))) && await pg.locator(T('insp-step-level')).count() === 1, 'summary counts and a Level next step (overloaded res-days)');
   await shot(pg, 'u04-empty');
@@ -268,7 +269,7 @@ try {
   await pg.evaluate(() => Object.keys(localStorage).filter(k => /^airl\.ws\.U05\.runs/.test(k)).forEach(k => localStorage.removeItem(k)));
   await openRiverside(); await gotoTab('Gantt');
   ok(await pg.locator(T('bp-panel')).count() === 0, 'the bottom dock starts closed');
-  await pg.keyboard.press('Control+j'); await pg.waitForSelector(T('bp-panel'));
+  await pg.keyboard.press('Control+j'); await pg.waitForSelector(T('bp-report'));
   ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Ctrl+J opens the dock on the Calculation report');
   const repV = async (k) => txt(T('bp-rep-' + k) + ' .v');
   ok(await repV('finish') === '21-Nov-24' && await repV('duration') === '93 wd' && await repV('activities') === '30' && await repV('critical') === '15' && await repV('overload') === '29', 'report: finish 21-Nov-24, 93 wd, 30 activities, 15 critical, 29 overloaded res-days');
@@ -448,7 +449,7 @@ try {
   await pg.evaluate(() => { localStorage.removeItem('airl.ws.panels.v1:local'); localStorage.removeItem('airl.ws.U11.dismissed'); });
   await openRiverside(); await gotoTab('Gantt');
   ok(await pg.locator(T('act-bell')).count() === 1 && await txt(T('act-badge')) === '1', 'status bar bell with a badge: the warnings notification (1)');
-  await pg.click(T('act-bell')); await pg.waitForSelector(T('act-centre'));
+  await openCentre(); await pg.waitForSelector(T('act-centre'));
   ok(await pg.locator(T('act-running-empty')).count() === 1 && await pg.locator(T('act-note-warnings')).count() === 1 && /8 warnings, 29 overloaded res-days/.test(await txt(T('act-note-warnings'))), 'sections Running (empty) and Notifications: 8 warnings, 29 overloaded res-days');
   ok(/No unsaved edits/.test(await txt(T('act-save'))) && await pg.isDisabled(T('act-save-now')), 'save state strip: clean; Save now is disabled on a demo (nothing stored to save into)');
   await shot(pg, 'u11-centre');
@@ -457,19 +458,19 @@ try {
   await pg.keyboard.press('Control+j');
   // Level: the finished run with Undo and Open report
   await pg.click(T('level-airl')); await pg.waitForTimeout(2200);
-  await pg.click(T('act-bell'));
+  await openCentre();
   ok(/Leveled/.test(await txt(T('act-done') + ' >> nth=0')) && await pg.locator(T('act-undo')).count() === 1 && await pg.locator(T('act-report')).count() === 1, 'Done: the Level run with Undo and Open report');
   ok(/1 unsaved edits|unsaved edits/.test(await txt(T('act-save-unsaved'))), 'the save strip counts the unsaved change after Level');
   await pg.click(T('act-report')); await pg.waitForSelector(T('bp-report'));
   ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Open report shows the Calculation report');
-  await pg.click(T('act-bell')); await pg.click(T('act-undo')); await pg.waitForTimeout(400);
+  await openCentre(); await pg.click(T('act-undo')); await pg.waitForTimeout(400);
   ok(await app(() => window.__wsApp.leveled) === null && await app(() => window.__wsApp.state.display) === 'cpm', 'Undo from the centre restores the CPM');
   await pg.keyboard.press('Control+j');
   // a running Monte Carlo (the Risk screen's own state) with progress and Cancel
   await app(() => { const a = window.__wsApp; a.setState(s => ({ an: { ...s.an, risk: { ...(s.an.risk || {}), running: { done: 6200, total: 10000, mode: 'pre' } } } })); });
   await pg.waitForSelector(T('act-running-text'));
   ok(/Monte Carlo 62%/.test(await txt(T('act-running-text'))), 'the bell says what is running: Monte Carlo 62%');
-  if (!(await pg.locator(T('act-centre')).count())) await pg.click(T('act-bell'));
+  if (!(await pg.locator(T('act-centre')).count())) await openCentre();
   ok(await pg.getAttribute(T('act-bar-mc'), 'aria-valuenow') === '62' && /6,200 \/ 10,000/.test(await txt(T('act-job-mc'))), 'Running: 6,200 / 10,000 iterations as a 62 percent progress bar');
   ok((await pg.getAttribute(T('act-cancel-mc'), 'title')).length > 10, 'Cancel says it keeps the iterations done so far');
   await pg.click(T('act-cancel-mc')); await pg.waitForTimeout(500);
@@ -477,7 +478,7 @@ try {
   // the AIRL search is a real background job
   await pg.click(T('act-close'));
   await pg.click('.gt-row button:has-text("Optimize")'); await pg.waitForTimeout(600);
-  await pg.click(T('act-bell'));
+  await openCentre();
   ok(await pg.locator(T('act-job-opt')).count() === 1 && /Optimize \(AIRL\)/.test(await txt(T('act-job-opt'))), 'a running Optimize search appears under Running');
   await pg.click(T('act-cancel-opt')); await pg.waitForTimeout(300);
   ok(await app(() => window.__wsApp.state.anim.playing) === false, 'its Pause button pauses the search');
@@ -486,13 +487,13 @@ try {
   // agent proposal waiting for Accept
   await pg.evaluate(() => window.__wsApp.agentSend('Add 20% to the duration of #A7'));
   await pg.waitForFunction(() => { const m = window.__wsApp.state.agent.msgs; return m.some(x => x.proposal && x.proposal.status === 'pending'); }, null, { timeout: 20000 });
-  await pg.click(T('act-bell'));
+  await openCentre();
   ok(await pg.locator(T('act-note-proposal')).count() === 1 && /waiting for Accept/.test(await txt(T('act-note-proposal'))), 'Notifications: the agent proposal waiting for Accept');
   await pg.click(T('act-open-proposal')); await pg.waitForSelector(T('insp-agent'));
   ok(await pg.locator(T('insp-accept')).count() === 1, 'its Open link goes to the inspector Agent tab with Accept and Reject');
   await pg.click(T('insp-reject')); await pg.waitForTimeout(300);
   await pg.click(T('insp-close'));
-  await pg.click(T('act-bell'));
+  await openCentre();
   ok(await pg.locator(T('act-note-proposal')).count() === 0, 'once decided it is no longer a notification');
   await pg.click(T('act-note-warnings') + ' .ib');
   ok(await pg.locator(T('act-note-warnings')).count() === 0, 'a notification can be dismissed');
@@ -513,14 +514,14 @@ try {
   await pg.waitForTimeout(9000);
   ok(await pg.locator(T('toast')).count() === 1, 'and stays past the 8 s of a normal toast until dismissed');
   await pg.click(T('toast') + ' .x'); ok(await pg.locator(T('toast')).count() === 0, 'dismissed');
-  if (!(await pg.locator(T('act-centre')).count())) await pg.click(T('act-bell'));
+  if (!(await pg.locator(T('act-centre')).count())) await openCentre();
   await pg.click(T('act-clear')); await pg.waitForTimeout(150);
   ok(await pg.locator(T('act-done')).count() === 0 && await pg.locator(T('act-msg')).count() === 0 && await pg.locator(T('act-badge')).count() === 0, 'Clear all empties Done, the messages and the badge');
   await pg.click(T('act-close'));
   // Save now on a stored project version
   await pg.goto(BASE); await pg.waitForSelector(T('version-picker'), { timeout: 30000 });
   await app(() => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map((x, i) => (i === 2 ? { ...x, dur: x.dur + 1 } : x)) }, 'Edit for save'); });
-  await pg.click(T('act-bell'));
+  await openCentre();
   ok(/unsaved edits/.test(await txt(T('act-save-unsaved'))) && await pg.isEnabled(T('act-save-now')), 'a stored version with an edit: unsaved count and Save now enabled');
   const nOpt = await pg.locator(T('version-picker') + ' option').count();
   await pg.click(T('act-save-now')); await pg.waitForFunction((n) => document.querySelectorAll('[data-testid="version-picker"] option').length === n + 1, nOpt);
