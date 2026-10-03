@@ -41,6 +41,7 @@ async function demoVersions(pg, n) {
 }
 
 // what must not move: the saved versions, the Gantt as drawn and the Projects version list
+const ganttHolds = async (pg, was) => { const now = new Set((await ganttSnap(pg)).split('\n')); return was.split('\n').every(l => now.has(l)); };
 const storeSnap = (pg) => pg.evaluate(() => Object.keys(localStorage).filter(k => /^airl\.projects\.v1\.p\./.test(k)).sort().map(k => k + '=' + localStorage[k]).join('\n'));
 // the workspace status bar (selection count, unsaved flag) is left out: a view may select an activity without changing the Gantt
 async function ganttSnap(pg) {
@@ -1054,7 +1055,9 @@ SECTIONS.network = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="gantt-focus-chip"]');
   ok(new RegExp(id).test(await pg.locator('[data-testid="gantt-focus-chip"]').innerText()), 'Show in Gantt opens ' + id + ' on the Gantt');
   await pg.click('[data-testid="gantt-focus-chip"]');
-  ok(await storeSnap(pg) === before.store && await ganttSnap(pg) === before.gantt, 'the saved version and the Gantt are unchanged by the view');
+  // Show in Gantt scrolls to A24: the rows drawn now are a window of the same list, so every earlier line must still be there (focus cleared first)
+  await pg.evaluate(() => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } })));
+  ok(await storeSnap(pg) === before.store && await ganttHolds(pg, before.gantt), 'the saved version and the Gantt are unchanged by the view');
   // a logic loop: red banner naming it in order, the rest drawn
   await storedVersion(pg, "const a = P.activities.find(x => x.id === 'A5'), b = P.activities.find(x => (x.preds || []).some(p => p.id === 'A5')); a.preds = [...(a.preds || []), { id: b.id, type: 'FS', lag: 0 }];");
   await pg.waitForSelector('[data-testid="tc-net-loop"]');

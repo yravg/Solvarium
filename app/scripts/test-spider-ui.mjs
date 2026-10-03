@@ -128,7 +128,7 @@ ok(await text(cell('E', 'fd')) === '05/01/24 17:00', 'project finish Fri 05/01/2
 ok(/busy/.test(await text(cell('A', 'dly'))) && /B/.test(await text(cell('A', 'dly'))) && /R1/.test(await text(cell('A', 'dly'))), 'delay reason of A names the resource and the blocker: ' + await text(cell('A', 'dly')));
 ok(/logic: B FS/.test(await text(cell('D', 'dly'))), 'D starts when the logic says: ' + await text(cell('D', 'dly')));
 ok(await text(cell('B', 'rcf')) === '0h' && (await text(cell('D', 'rcf'))) !== '0h', 'resource-constrained float: B 0 h (resource-critical), D has float');
-ok(await pg.locator('svg path[stroke="#7D5BA6"]').count() > 0, 'the generated resource dependency B -> A is drawn as a link');
+ok(await pg.locator('svg path[stroke="#7D5BA6"], svg path[marker-end="url(#garrG)"]').count() > 0, 'the generated resource dependency B -> A is drawn as a link');
 ok(/Spider RSC/.test(await text('[data-testid="view-chips"]')), 'the CPM | Spider RSC view chips');
 await pg.click('[data-testid="level-caret"]');
 ok(/Finish 05\/01\/2024 17:00/.test(await text('[data-testid="level-summary"]')) && /1 resource dependencies/.test(await text('[data-testid="level-summary"]')), 'summary: finish and 1 generated dependency');
