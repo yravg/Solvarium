@@ -10,12 +10,12 @@ import { Num, Sel, saveText, saveXlsx } from './c09kit.jsx';
 const f2 = (x) => (x == null ? '—' : (Math.round(x * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const COLS = ['key', 'kind', 'name', 'prob', 'finishTarget', 'finishBuffer', 'costTarget', 'costBuffer', 'model', 'seed', 'iterations', 'fingerprint'];
 
-export default function F43Window({ api }) {
+export default function F43Window({ api, props }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const project = app.project, x = api.ext('F43') || {}, ro = api.role() === 'viewer';
   const prob = clampProb(x.prob == null ? DEFAULT_PROB : x.prob), probs = x.probs || {}, model = MODELS.includes(x.model) ? x.model : 'spider', base = x.base === 'opt' ? 'opt' : 'ml';
-  const [tab, setTab] = React.useState('targets'), [kind, setKind] = React.useState('all'), [vf, setVf] = React.useState(''), [vc, setVc] = React.useState(''), [msg, setMsg] = React.useState('');
+  const [tab, setTab] = React.useState(props && ['targets', 'value', 'curve', 'export'].includes(props.tab) ? props.tab : 'targets'), [kind, setKind] = React.useState('all'), [vf, setVf] = React.useState(''), [vc, setVc] = React.useState(''), [msg, setMsg] = React.useState('');
   const save = (patch, label) => api.setExt('F43', { prob, probs, model, base, ...patch }, label || t('ws.risk.edit'));
   const rows = React.useMemo(() => targetRows(project, { prob, probs, model, base }), [project, prob, JSON.stringify(probs), model, base]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = rows.filter(r => r.key === 'project' || kind === 'all' || r.kind === kind);

@@ -5,6 +5,7 @@ import React from 'react';
 import { WHICH, scenOf, setDur, addActivity, removeActivity, setCodes, setVersions, variantProject, threeVersions, onlyIn, orderIssues, syncActuals } from '../logic/riskScenarios.js';
 import { scenarioVersionPlan, bindVersion, generateFromFactors } from '../logic/riskVersions.js';
 import { targetRows, DEFAULT_PROB } from '../logic/riskTargets.js';
+import { RISK_MENU, riskKeyAction, riskMenuEntry } from '../logic/riskMenu.js';
 import { useAppRev, Chip, Btn, Sec, Tabs, money } from './c09kit.jsx';
 import { Num, Sel, Txt } from './c09kit.jsx';
 
@@ -17,7 +18,21 @@ export default function F60Window({ api }) {
   const project = app.project, S = scenOf(project), ro = api.role() === 'viewer';
   const [tab, setTab] = React.useState('settings'), [msg, setMsg] = React.useState(''), [bad, setBad] = React.useState(false), [which, setWhich] = React.useState('opt');
   const [draft, setDraft] = React.useState({ id: '', name: '', dur: 3, preds: '' }), [fac, setFac] = React.useState({ lo: 0.9, hi: 1.4, minDur: 3 }), [src, setSrc] = React.useState('');
+  const [menu, setMenu] = React.useState(false);
   const say = (m, isBad) => { setMsg(m); setBad(!!isBad); };
+  // the Risk menu: every entry opens what the app already has (F66 setup / delete, F43 targets / value, F63 trends) or runs Synchronize here
+  const route = (id) => {
+    const e = riskMenuEntry(id); if (!e) return;
+    setMenu(false);
+    if (e.target.local === 'sync') { setTab('settings'); return; }
+    api.open(e.target.open, e.target.props);
+  };
+  const routeRef = React.useRef(route); routeRef.current = route;
+  React.useEffect(() => {
+    const onKey = (ev) => { const id = riskKeyAction(ev); if (!id) return; ev.preventDefault(); routeRef.current(id); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const put = (p, label) => api.setExt('F60', p.ext.F60, label);
   const active = app.projActive ? app.projActive() : null, rows = (app.state.projRows || []);
   const three = React.useMemo(() => threeVersions(project), [project]);
@@ -75,8 +90,18 @@ export default function F60Window({ api }) {
       <div className="c4-head">
         <span className="c4-title">{t('ws.scn.title')}</span>
         <span className="c4-sub">{t('ws.scn.sub')}</span><span className="c4-grow" />
+        <Btn onClick={() => setMenu(m => !m)} data-testid="f60-menu">{t('ws.scn.menu')}</Btn>
         <Btn kind="primary" onClick={saveAs} disabled={ro} data-testid="f60-saveas">{t('ws.scn.save_as')}</Btn>
       </div>
+      {menu ? (
+        <div className="c4-sec" style={{ margin: '6px 14px 0' }} data-testid="f60-menu-list" role="menu">
+          {RISK_MENU.map(m => (
+            <div className="c4-row" key={m.id}><b>{t('ws.scn.menu_' + m.id)}</b>{m.hotkey ? <span className="c4-mono c4-muted">{m.hotkey}</span> : null}<span className="c4-grow" />
+              <Btn onClick={() => route(m.id)} disabled={ro && m.id === 'delete'} data-testid={'f60-menu-' + m.id} role="menuitem">{t('ws.mc.open')}</Btn></div>
+          ))}
+          <div className="c4-note">{t('ws.scn.menu_note')}</div>
+        </div>
+      ) : null}
       {msg ? <div className={'c4-note ' + (bad ? 'c4-bad' : '')} style={{ padding: '6px 14px 0' }} data-testid={bad ? 'f60-refuse' : 'f60-msg'}>{msg}</div> : null}
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       <div className="c4-body">

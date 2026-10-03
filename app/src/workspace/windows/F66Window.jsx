@@ -51,12 +51,12 @@ function RiskGantt({ rows, onPick }) {
   );
 }
 
-export default function F66Window({ api }) {
+export default function F66Window({ api, props }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const project = app.project, s = setupOf(project);
-  const [tab, setTab] = React.useState('setup'), [view, setView] = React.useState(null), [busy, setBusy] = React.useState(null), [err, setErr] = React.useState('');
-  const [menu, setMenu] = React.useState(false), [pv, setPv] = React.useState(50), [report, setReport] = React.useState(''), [confirmDel, setConfirmDel] = React.useState(false);
+  const [tab, setTab] = React.useState(props && props.tab && ['setup', 'results', 'tornado', 'gantt', 'risks', 'data'].includes(props.tab) ? props.tab : 'setup'), [view, setView] = React.useState(null), [busy, setBusy] = React.useState(null), [err, setErr] = React.useState('');
+  const [menu, setMenu] = React.useState(!!(props && props.menu)), [pv, setPv] = React.useState(50), [report, setReport] = React.useState(''), [confirmDel, setConfirmDel] = React.useState(!!(props && props.menu === 'delete'));
   const [det, setDet] = React.useState(null), [torn, setTorn] = React.useState('ssi');
   const [ev, setEv] = React.useState({ id: '', acts: '', prob: 30, o: 1, ml: 3, p: 8, cost: 0 }), [gr, setGr] = React.useState({ id: '', acts: '', rho: 0.5 });
   const upd = (patch, label) => api.setExt('F66', { ...setupOf(app.project), ...patch }, label || t('ws.mc.edit'));
