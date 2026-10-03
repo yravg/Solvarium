@@ -145,6 +145,15 @@ export default function F19Window({ api, props, close }) {
               <Check off checked={false} label={t('ws.opts.most_likely')} sub={tag('mostLikely')} />
               <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-fill-delay" />
             </Sec>
+            <Sec title={t('ws.opts.p6_lag_float')} testid="f19-lagfloat">
+              <label className="c4-field">{t('ws.opts.p6_lagcal')}
+                <select disabled={!xer} value={d.p6.lagCal || ''} onChange={(e) => set({ p6: { ...d.p6, lagCal: e.target.value || undefined } })} data-testid="f19-lagcal" title={xer ? '' : t('ws.opts.p6_only')}>
+                  <option value="">{t('ws.opts.p6_as_file')}</option>{['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+              <label className="c4-field">{t('ws.opts.p6_floattype')}
+                <select disabled={!xer} value={d.p6.floatType || ''} onChange={(e) => set({ p6: { ...d.p6, floatType: e.target.value || undefined } })} data-testid="f19-floattype" title={xer ? '' : t('ws.opts.p6_only')}>
+                  <option value="">{t('ws.opts.p6_as_file')}</option>{['FT_FF', 'FT_SF', 'FT_Smallest'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+              <div className="c4-note">{xer ? t('ws.opts.p6_lagfloat_note') : t('ws.opts.p6_only')}</div>
+            </Sec>
           </div>
         </>) : null}
         {page === 'reserves' ? (() => { const rv = effectiveReview(app.project), setRv = (patch) => { const r = api.commit(applyReview(app.project, patch), t('ws.opts.p_reserves')); if (r && r.ok && patch.unit && app.gtSet) app.gtSet('floatUnit', patch.unit); if (r && r.ok && patch.dragCal && app.gtSet) app.gtSet('dragCal', patch.dragCal); }; return (
