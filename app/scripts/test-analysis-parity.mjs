@@ -486,6 +486,10 @@ console.log('P6 parity preconditions: levelling and in-progress activities (WP2)
   const mm = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, cal: 2 }, { code: 'B', h: 8, cstr: 'CS_MSO', cstrDate: '2024-10-16 00:00' }, { code: 'Z', h: 80 }], links: [['A', 'B']] }));
   const rmm = solveTimeCpm(mm);
   ok(rmm.LS[code(mm, 'B')] === U(2024, 10, 16, 8) && rmm.LF[code(mm, 'A')] === U(2024, 10, 16, 8), 'MSO at midnight on a successor: late start Wed 08:00, 24 h predecessor late finish Wed 08:00');
+  // ALAP on a started activity: its remaining work slides to just before its successor (B waits for Z, 10 d), the actual start stays
+  const al = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, status: 'TK_Active', cstr: 'CS_ALAP', p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 8 } }, { code: 'Z', h: 80 }, { code: 'B', h: 8 }], links: [['A', 'B'], ['Z', 'B']] }));
+  const ral = solveTimeCpm(al), iAl = code(al, 'A');
+  ok(ral.ES[iAl] === U(2024, 10, 14, 8) && ral.EF[iAl] === U(2024, 10, 25, 17) && ral.TF[iAl] === 0, 'ALAP on a started activity: remaining finish slides to Fri 25 Oct 17:00, actual start kept, float 0');
   // SS lag out of a started activity: A started Mon 14 Oct 08:00, 2 of its 5 days of SS lag to B have run by the data date (Wed 16 Oct 08:00), 3 d are left.
   // Z (10 d) holds the project finish at Tue 29 Oct 17:00, so B starts late Tue 29 08:00 and A's late start is that minus 1 d: Mon 28 08:00 + 2 d remaining = Tue 29 17:00
   const ssn = networkFromXer(xer({ dd: '2024-10-16 08:00', tasks: [{ code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 16 } }, { code: 'B', h: 8 }, { code: 'Z', h: 80 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['A', 'B', 'SS', 40], ['B', 'D'], ['Z', 'D']] }));
