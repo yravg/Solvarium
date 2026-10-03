@@ -102,6 +102,32 @@ try {
   ok(await pg.isVisible('[data-testid="wm"]') && !(await pg.isVisible('[data-testid="shell"]')), 'clicking a tab shows that window');
   await shot(pg, '04-tab-group');
 
+  // ---- dock splitter, tab tear-off, middle-click close, focus by number ----
+  const dockW0 = (await pg.locator('[data-testid="ws-dock-right"]').boundingBox()).width;
+  const sp = await pg.locator('[data-testid="ws-dock-right"] .ws-split').boundingBox();
+  await pg.mouse.move(sp.x + 3, sp.y + sp.height / 2); await pg.mouse.down(); await pg.mouse.move(sp.x - 97, sp.y + sp.height / 2, { steps: 6 }); await pg.mouse.up();
+  await pg.waitForTimeout(150);
+  ok(Math.abs((await pg.locator('[data-testid="ws-dock-right"]').boundingBox()).width - dockW0 - 100) <= 3, 'dragging the dock splitter resizes the docked zone');
+  const tabF02 = await pg.locator('[data-testid="ws-tab-F02"]').boundingBox();
+  await pg.mouse.move(tabF02.x + 20, tabF02.y + 10); await pg.mouse.down();
+  await pg.mouse.move(tabF02.x - 300, tabF02.y + 260, { steps: 12 });
+  const tearPreview = await pg.locator('[data-testid="ws-ghost"]').count();
+  await pg.mouse.up(); await pg.waitForTimeout(150);
+  ok(tearPreview === 1 && await win('F02').getAttribute('data-mode') === 'float' && await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-win-U02"]').count() === 1, 'dragging a tab out tears it off into a float (ghost while dragging), the rest stays docked');
+  await pg.keyboard.press('Control+Alt+1');
+  await pg.waitForTimeout(100);
+  ok(await win('U02').evaluate(e => e.classList.contains('focused')), 'Ctrl+Alt+1 focuses the first window (the docked one)');
+  // join F02 back as a tab, then middle-click its tab to close it
+  const tb2 = await win('U02').locator('.ws-title').boundingBox();
+  await dragTitleTo('F02', tb2.x + tb2.width / 2 - 40, tb2.y + tb2.height / 2);
+  await pg.locator('[data-testid="ws-tab-F02"]').click({ button: 'middle' });
+  await pg.waitForTimeout(100);
+  ok(!(await win('F02').count()) && !(await pg.locator('[data-testid="ws-tab-F02"]').count()), 'middle-click closes a tab');
+  await pg.click('[data-testid="pw-chip-F02"]'); // back for the reload check below
+  await win('F02').waitFor();
+  const tb3 = await win('U02').locator('.ws-title').boundingBox();
+  await dragTitleTo('F02', tb3.x + tb3.width / 2 - 40, tb3.y + tb3.height / 2);
+
   // ---- maximise / restore / minimise / close the Project Window ----
   await pg.click('[data-testid="ws-max-U01"]');
   ok(await win('U01').getAttribute('data-mode') === 'max', 'maximise');
@@ -177,6 +203,10 @@ try {
     ok(await pg.evaluate(() => window.__wsTries) >= 2, 'Retry loads the chunk again');
     const r96 = await pg.evaluate(() => window.__wsApp.wsOpen('F96'));
     ok(!r96.ok && /admin/.test(r96.error) && await pg.isVisible('[data-testid="toast"]'), 'a role-gated feature does not open; the toast says why');
+    ok(await pg.getAttribute('[data-testid="ws-sb-dirty"]', 'data-dirty') === '0', 'status bar: no unsaved changes yet');
+    await pg.evaluate(() => window.__wsApp.wsSetExt('F97', { note: 'x' }, 'Probe note'));
+    await pg.waitForTimeout(100);
+    ok(await pg.getAttribute('[data-testid="ws-sb-dirty"]', 'data-dirty') === '1', 'an edit turns the status bar to unsaved changes');
     await shot(pg, '08-lazy');
   }
 
@@ -189,6 +219,19 @@ try {
   ok(await win('U01').isVisible(), 'Projects home opens the Project Window');
   await pg.keyboard.press('F6');
   ok(await pg.locator('.gt-tabs button[aria-selected="true"]').first().innerText() === 'Dashboard', 'F6 cycles to the next view');
+
+  // ---- a saved project version: code [version] in the status bar and the window title, clean after opening ----
+  await pg.click('.gt-tabs button:text-is("Projects")');
+  await pg.click('[data-testid="catalog-card-DEMO-J30"]');
+  await pg.click('button:text-is("Just open")');
+  await pg.waitForSelector('[data-testid="version-picker"]');
+  await pg.waitForTimeout(400);
+  const sbp = await pg.innerText('[data-testid="ws-sb-project"]');
+  ok(/DEMO-J30 \[Update \d+\]/.test(sbp) && /data date/.test(await pg.innerText('[data-testid="ws-sb-date"]')), 'status bar: ' + sbp.replace(/\s+/g, ' ') + ' · ' + await pg.innerText('[data-testid="ws-sb-date"]'));
+  ok(/DEMO-J30 \[Update \d+\] - .* - There are \d+ activities in the project/.test(await pg.title()), 'window title: ' + await pg.title());
+  ok(await pg.getAttribute('[data-testid="ws-sb-dirty"]', 'data-dirty') === '0', 'a freshly opened version has no unsaved changes');
+  ok(!(await pg.locator('[data-testid^="ws-win-"]').count()), 'the other project has its own (empty) window layout');
+  await shot(pg, '09-saved-version');
 } catch (e) { ok(false, 'threw: ' + e.message.split('\n')[0]); }
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
