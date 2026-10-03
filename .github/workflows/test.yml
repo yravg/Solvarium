@@ -42,6 +42,8 @@ jobs:
       - run: npm run test:ws-c05
       # Netlify preview login gate: hashing, signed sessions, the edge function on a fake runtime
       - run: npm run test:netlify-auth
+      # cluster c06: cost components, centres, materials, funding, investment (pure logic)
+      - run: npm run test:ws-c06
       # deploy kit: scripts parse, no secrets, compose / Caddy / workflow say what docs/ops/DEPLOY.md promises, serve.mjs, and (Docker here) the image builds and the container answers
       - run: npm run test:deploy
       - run: npm run test:ws-w1
