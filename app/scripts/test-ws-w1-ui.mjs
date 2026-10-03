@@ -293,6 +293,22 @@ try {
   ok(await pg.locator('[data-testid="ws-layout-restore"]').count() === 1, 'the last auto-saved layout can be restored');
   await pg.click('[data-testid="ws-layout-restore"]'); await pg.waitForTimeout(200);
   ok(await win('F10').count() === 1, 'Restore brings back the layout from before the preset (the docked report)');
+
+  // ---- SP-04-03: the Gantt and a table window docked below it show one edit together ----
+  await pg.click('.gt-tabs button:text-is("Gantt")');
+  await pg.evaluate(() => window.__wsApp.wsOpen('F09'));
+  await win('F09').waitFor();
+  await pg.evaluate(() => { const a = window.__wsApp, g = a.wsGroupOfKey('F09'); a.wsDock(g.gid, 'bottom'); });
+  const pick = await pg.evaluate(() => { const a = window.__wsApp, x = a.project.activities.find(y => y.dur > 1 && y.dur < 40); return { id: x.id, dur: x.dur }; });
+  await pg.waitForSelector('[data-testid^="f09-cell-' + pick.id + '-"]', { timeout: 15000 });
+  const nd = pick.dur + 2;
+  await pg.evaluate(({ id, nd }) => { const a = window.__wsApp, p = a.project; a.wsApi().commit({ ...p, activities: p.activities.map(x => (x.id === id ? { ...x, dur: nd } : x)) }, 'sync test'); }, { id: pick.id, nd });
+  const t0 = Date.now();
+  await pg.waitForFunction(({ id, nd }) => {
+    const row = document.querySelector('[data-testid="gt-row-' + id + '"]'), cells = [...document.querySelectorAll('[data-testid^="f09-cell-' + id + '-"]')].map(c => c.textContent);
+    return row && new RegExp('(^|\\D)' + nd + '(wd|d)').test(row.textContent) && cells.some(c => c.trim().startsWith(String(nd)));
+  }, { id: pick.id, nd }, { timeout: 2000 }).then(() => ok(true, 'SP-04-03: an edit shows in the Gantt row and in the docked table (' + (Date.now() - t0) + ' ms)'), () => ok(false, 'SP-04-03: an edit shows in the Gantt row and in the docked table'));
+  await pg.evaluate(() => window.__wsApp.wsClose('F09'));
 } catch (e) { ok(false, 'threw: ' + e.message.split('\n')[0]); }
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

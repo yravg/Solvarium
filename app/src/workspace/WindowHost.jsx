@@ -167,7 +167,8 @@ export default function WindowHost({ app, v, children }) {
       const el = document.activeElement, inFrame = !!(frame && el && frame.contains(el)), idle = !el || el === document.body;
       if (a === 'esc') {
         if (dragRef.current) { e.preventDefault(); endDrag(); return; }
-        if (st.menu || st.exportOpen || st.twOpen || !g || (g.mode !== 'float' && !g.max)) return;
+        if (st.menu || st.exportOpen || st.twOpen) { app.setState({ menu: null, exportOpen: false, twOpen: false }); return; } // Esc closes every popover
+        if (!g || (g.mode !== 'float' && !g.max)) return;
         if (!inFrame && !idle) return;
         e.preventDefault(); app.wsClose(g.active); return;
       }
