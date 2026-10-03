@@ -8,6 +8,7 @@ import { A20, a20Project, scenOf, variantProject, evaluate, threeVersions, setDu
 import { MODELS, SPIDER_K, cdf, quantile, targetAt, probAt, wdToMoment, momentText, compareModels, A20_REFERENCE } from '../src/workspace/logic/riskCurves.js';
 
 import * as M from '../src/workspace/logic/mcSetup.js';
+import { scenarioVersionPlan, bindVersion, generateFromFactors } from '../src/workspace/logic/riskVersions.js';
 import { nodeWorkers } from './mc-lib.mjs';
 import { targetRows, probOfValue, fixTargets, bufferState, trendPoint, recreateTrends, criticalSchedule, exportRows, toCsv, toMarkdown } from '../src/workspace/logic/riskTargets.js';
 
@@ -318,6 +319,39 @@ await t('F66 determinism: 1 = 4 = 8 workers', async () => {
   eq(M.payloadOf({ ...A20P, ext: { F66: { base: 'manual', inputs: {} } } }).error, 'noinputs', 'nothing to simulate is reported, not run');
 });
 NW.cleanup();
+
+await t('F60 saved versions: CODE_opt / CODE_exp / CODE_pes, binding, factor generation', () => {
+  const cuts = [{ id: 1, cutoff_date: '2009-07-16' }, { id: 2, cutoff_date: '2009-07-18' }];
+  eq(scenarioVersionPlan(cuts, 'SDPM'), [{ which: 'opt', label: 'SDPM_opt', cutoff_date: '2009-07-19' }, { which: 'exp', label: 'SDPM_exp', cutoff_date: '2009-07-20' }, { which: 'pes', label: 'SDPM_pes', cutoff_date: '2009-07-21' }], 'three labels, the three days after the latest version');
+  eq(scenarioVersionPlan([{ id: 1, cutoff_date: '2009-12-31' }], 'X').map(x => x.cutoff_date), ['2010-01-01', '2010-01-02', '2010-01-03'], 'dates roll over the year end');
+  const rows = [{ id: 1, code: 'A', cutoffs: [{ id: 10 }] }, { id: 2, code: 'B', cutoffs: [{ id: 20 }] }];
+  eq(bindVersion(rows, 1, 'opt', 10), { ok: true, versions: { opt: 10 } }, 'a version of the open project binds');
+  eq(bindVersion(rows, 1, 'pes', 20), { ok: false, error: 'otherProject', project: 'B' }, 'a version of another project is refused (names it)');
+  eq([bindVersion(rows, 1, 'pes', 99).error, bindVersion(rows, 1, 'zzz', 10).error], ['unknown', 'which'], 'unknown version / row refused');
+  const plain = { ...A20P, ext: undefined }, g = generateFromFactors(plain, { lo: 0.5, hi: 2, minDur: 3 });
+  eq([g.n, scenOf(g.project).opt.durs, scenOf(g.project).pes.durs], [4, { A1: 2, A2: 3, A3: 4, A4: 2 }, { A1: 8, A2: 12, A3: 14, A4: 6 }], 'factors 0.5 / 2 of ML 4 6 7 3 (A5 = 2 d is under the minimum and stays): opt 2 3 4 2, pes 8 12 14 6 (3.5 rounds to 4)');
+});
+
+await t('c09 strings: same keys in en and id, every key the windows use exists', async () => {
+  await import('../src/i18n/ws/register.js');
+  const { default: S } = await import('../src/i18n/ws/c09.js');
+  const fs = await import('node:fs');
+  const ke = Object.keys(S.en).sort(), ki = Object.keys(S.id).sort();
+  eq(ke, ki, 'en and id carry the same keys (' + ke.length + ')');
+  ok(ke.every(k => /^ws\.(mc|scn|risk|tgt)\.[a-z0-9_A-Z]+$/.test(k)), 'keys are ws.<area>.<slug>');
+  ok(ke.every(k => S.en[k] && S.id[k]), 'no empty string');
+  const ph = (s) => (s.match(/\{[a-z]+\}/g) || []).sort().join();
+  ok(ke.every(k => ph(S.en[k]) === ph(S.id[k])), 'same {placeholders} in both languages');
+  const miss = new Set(), pre = new Set();
+  for (const f of ['F66', 'F60', 'F43', 'F63']) {
+    const src = fs.readFileSync(new URL('../src/workspace/windows/' + f + 'Window.jsx', import.meta.url), 'utf8');
+    for (const m of src.matchAll(/'(ws\.(?:mc|scn|risk|tgt)\.[A-Za-z0-9_]+)'( ?\+)?/g)) { if (m[2]) pre.add(m[1]); else if (!S.en[m[1]]) miss.add(m[1]); }
+  }
+  eq([...miss], [], 'every static key used by the windows is defined');
+  ok([...pre].every(p => ke.some(k => k.startsWith(p))), 'every dynamic key prefix has entries: ' + [...pre].join(' '));
+  for (const m of M.MODES) ok(S.en['ws.mc.mode_' + m] && S.en['ws.mc.mode_' + m + '_sub'], 'mode ' + m + ' has a label and a sub line');
+  for (const v of M.viewStatus()) ok(S.en['ws.mc.view_' + v.id.replace(/[A-Z]/g, c => '_' + c.toLowerCase())], 'view entry ' + v.id + ' has a label');
+});
 
 console.log(`\ntest-ws-c09: ${passes} passed, ${fails} failed`);
 if (fails) process.exit(1);
