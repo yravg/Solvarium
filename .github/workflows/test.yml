@@ -89,6 +89,10 @@ jobs:
       - run: npm run test:server-audit
       - run: npm run test:roles
       - run: npm run test:plan-api
+      # plans and billing: sandbox checkout, multi-currency prices, the help / pricing / billing screens, and the Xendit / Paddle providers (synthetic payloads, no network)
+      - run: npm run test:billing
+      - run: npm run test:billing-providers
+      - run: npm run test:help
       - run: npm run test:plan-ui
       - run: npm run test:upload-local
       - run: npm run test:offline-zip

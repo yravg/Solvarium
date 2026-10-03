@@ -223,6 +223,36 @@ The API runs the migrations itself when it opens the database. To run them alone
 
 **Test it before you rely on it** (any machine with PostgreSQL 16): `cd app && DATABASE_URL=postgres://user:password@127.0.0.1:5432/scratchdb npm run test:server-pg`. The suites create private schemas and drop them; the role needs `CREATE SCHEMA` and `CREATE DATABASE` rights. Without `DATABASE_URL` the command says it skipped and exits 0. CI runs it in the `server-postgres` job of `.github/workflows/test.yml` against a `postgres:16` service container.
 
+## 9. Payments (Xendit and Paddle, decision D3)
+
+The API server (`server/`, not the static preview container) takes payments through two providers, picked **per
+checkout by the buyer's billing country**: Indonesia (`ID`) pays in **IDR** through **Xendit**, every other country pays in
+**USD** through **Paddle** (merchant of record, it handles VAT). A provider that has no keys is not used: its buyers get the
+**sandbox** (no card, no money moves). With no variables set at all, everything is sandbox. Live mode exists only when you
+set the keys below in the environment of the API process; they never go in the repository or in a file under git.
+
+| Variable | Needed for | Meaning |
+|---|---|---|
+| `XENDIT_SECRET_KEY` | Xendit | Secret API key (`xnd_development_...` is test mode, `xnd_production_...` is live) |
+| `XENDIT_WEBHOOK_TOKEN` | Xendit | The callback verification token from the Xendit dashboard (sent as `x-callback-token`) |
+| `XENDIT_FLOW` | optional | `recurring` (default, a monthly recurring plan) or `invoice` (one invoice link; does not renew by itself) |
+| `PADDLE_API_KEY` | Paddle | Paddle Billing API key |
+| `PADDLE_WEBHOOK_SECRET` | Paddle | The notification destination's endpoint secret key (`Paddle-Signature` is checked with it) |
+| `PADDLE_PRICE_ID_PRO` | Paddle | ID (`pri_...`) of the monthly Pro price in USD, created in the Paddle catalogue |
+| `PADDLE_ENV` | optional | `sandbox` (default) or `production`; picks `sandbox-api.paddle.com` or `api.paddle.com` |
+| `BILLING_SANDBOX_SECRET` | optional | Signing secret of the sandbox webhook endpoint; unset = that endpoint answers 404 |
+
+Both providers need a provider account first (merchant approval takes days to weeks). Set these webhook URLs in the dashboards:
+
+* Xendit: `https://YOUR_DOMAIN/api/webhooks/billing/xendit` (recurring and invoice callbacks)
+* Paddle: `https://YOUR_DOMAIN/api/webhooks/billing/paddle`, events `subscription.created`, `.activated`, `.updated`,
+  `.canceled`, `.past_due`, `transaction.completed`, `transaction.payment_failed`
+
+The Paddle price and the default payment link (Paddle > Checkout settings) must exist, or checkout answers 502. Prices are
+DRAFT recommendations (USD 29 and IDR 399,000 a month) until decision D4 is closed; they live in `app/src/billing/plans.js`.
+The webhook endpoints answer 401 for a bad token or signature, 400 for a malformed body and 200 otherwise, and a repeated
+or out-of-order delivery is harmless (idempotent on the event ID; an older event never rolls a subscription back).
+
 ---
 
 ## Run it on your own computer
