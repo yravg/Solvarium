@@ -4,6 +4,8 @@
 import React from 'react';
 import { useWatch, useAppRev, Btn, Chip, Sec, Tabs, hhmm, stamp } from './c08kit.jsx';
 import AuditLogView from '../../views/AuditLogView.jsx';
+import { restoreRows } from '../logic/undoHistory.js';
+import { projectHash } from '../logic/refBooks.js';
 
 const KIND_CHIP = { calc: 'warn', accept: 'good', import: 'na', edit: '', data: '' };
 
@@ -28,12 +30,15 @@ export default function F31Window({ api }) {
   const log = tab === 'log' ? app.histLogbook(depth) : [];
   const setDepth = (v) => { const d = Math.max(1, Math.min(100000, Math.round(+v) || 200)); api.setExt('F31', { ...rec, depth: d }, t('ws.undo.depth_label')); };
   const proj = app.histProjectKey();
+  // what restoring the selected step brings back, next to the live state (display, finish, overloaded days, logic hash)
+  const facts = (o) => { let over = null; try { if (o.leveled && o.leveled.usage) over = app.overloadCount({ usage: o.leveled.usage, makespan: o.leveled.makespan }); } catch { over = null; } return { display: o.display === 'airl' ? t('ws.undo.levelled') : 'CPM', finish: o.before != null ? o.before + ' ' + unit : null, overloaded: over, logic: o.project ? projectHash(o.project) : null }; };
+  const checkRows = selRow && stepOf(selRow).snap ? restoreRows(facts(stepOf(selRow).snap), facts({ display: app.state.display, before: app.span ? app.span(app.curSchedule()) : null, leveled: app.leveled, project: app.project })) : [];
 
   return (
     <div className="c4" data-testid="f31">
       <div className="c4-head">
         <span className="c4-title">{t('ws.undo.title')}</span>
-        <span className="c4-sub" data-testid="f31-count">{t('ws.undo.held', { n: info.count })}{info.unsaved ? ' · ' + t('ws.undo.unsaved', { n: info.unsaved }) : ''}</span>
+        <span className="c4-sub" data-testid="f31-count">{t('ws.undo.held', { n: info.count })}{' · '}<span data-testid="f31-used">{t('ws.undo.used', { n: info.count, d: depth })}</span>{info.unsaved ? ' · ' + t('ws.undo.unsaved', { n: info.unsaved }) : ''}</span>
         <span className="c4-grow" />
         <Btn onClick={() => app.undo()} disabled={!info.canUndo} data-testid="f31-undo" title="Ctrl+Z · Alt+Backspace">{t('ws.undo.undo')}{info.label ? ' · ' + info.label : ''}</Btn>
         <Btn onClick={() => app.redo()} disabled={!info.canRedo} data-testid="f31-redo" title="Ctrl+Y">{t('ws.undo.redo')}{info.redoLabel ? ' · ' + info.redoLabel : ''}</Btn>
@@ -55,6 +60,12 @@ export default function F31Window({ api }) {
                 <Btn kind="primary" onClick={revert} data-testid="f31-revert">{t('ws.undo.revert')}</Btn>
                 <Btn onClick={() => setSel(null)}>{t('ws.undo.clear_sel')}</Btn>
               </div>
+            ) : null}
+            {checkRows.length ? (
+              <table className="c4-tbl" data-testid="f31-check" style={{ marginBottom: 6 }}>
+                <thead><tr><th>{t('ws.undo.check')}</th><th>{t('ws.undo.check_then')}</th><th>{t('ws.undo.check_now')}</th><th /></tr></thead>
+                <tbody>{checkRows.map(r => <tr key={r.key} data-testid={'f31-check-' + r.key}><td>{t('ws.undo.check_' + r.key)}</td><td className="c4-mono">{r.then}</td><td className="c4-mono">{r.now}</td><td>{r.same ? <Chip kind="good">{t('ws.undo.check_same')}</Chip> : <Chip kind="na">{t('ws.undo.check_diff')}</Chip>}</td></tr>)}</tbody>
+              </table>
             ) : null}
             <div className="c8-scroll" style={{ flex: 1, minHeight: 120 }}>
               <table className="c4-tbl" data-testid="f31-table">
