@@ -818,7 +818,7 @@ Screens. Gantt (columns, unit chips, chooser with drag calendar, header sort for
 drawn as links), KPI strip (duration = working time with an activity executing, finish to the minute, stamp line), Dashboard, Data tab dates, DCMA / health report (`cpmForView()`), analysis
 shell (`ctx.source.spider`, `ctx.calc`, parity verdict = CPM or levelled plan), Validation (parity card), Level menu and Level now, Search settings and version properties (profile choice).
 Bars use the day index of the Spider dates (`cpmForApp` / `levelledForApp`); the Spider plan has the shape of an AIRL plan (`mode: 'spider-rsc'`, usage = peak units working at the same
-moment, so a day shared by two activities at different hours is no overload; skill pool members are not counted).
+moment, so a day shared by two activities at different hours is no overload; crew members and the skill-pool member the rule picked are counted, see 'Spider in the app, second pass').
 
 Edits. `syncSpiderSource(project)` diffs the day grid the source describes (`spiderToProject(source)`) with the edited project and writes the differences into a copy of the source.
 Covered: duration (days x MeanWorkDay of the calendar, 0 <-> milestone), lag (days x link calendar hours, Time / Hour), link add / remove / type, activity add (links, demand) and remove (every row
@@ -831,10 +831,45 @@ Parity. CPM mode: ES EF LS LF TF FF critical drag + project start / finish / dur
 RSC plan against the exported start / finish, trying the ten priority variants in a fixed order and, last, the state of an earlier levelling kept in the file (`exportedAlapStart`): 17 of 17
 RSC exports at 100 % (the Bridge 5 export is the one that needs `exportedAlapStart`).
 
-Not done / open (exact). XER and Excel (P6 template) exports carry no profile line (files for other tools); the Spider JSON export writes it into `project.Notes`. The ten non-reviewed
-locales have no `spider.*` strings (they fall back to English, en and id are complete). RSC drag is computed on request (one levelling per activity; seconds on 100 activities). Skill-pool
-members and variable load are not in the levelled plan's usage. The chat agent still answers from the day grid. `Switch` / `Trigger` activities and non-driving hammocks are as before.
-The committed root `airl-engine-singlefile.html` was not regenerated (release step).
+Not done / open (exact). XER and Excel (P6 template) exports carry no profile line (files for other tools); the Spider JSON export writes it into `project.Notes`. `Switch` / `Trigger` activities
+and non-driving hammocks are as before. The six gaps this section listed (agent, old versions, RSC drag speed, pool / crew usage and variable load, locales, root single-file) are closed in the
+next section.
+
+## Spider in the app, second pass (3 Oct 2026)
+
+Owner decision unchanged (SchedMate follows P6 / Spider; AIRL, `engine.js`, the optimizers stay as they are). Evidence for every item is in `docs/TESTS.md` and the commit messages.
+
+1. **Chat agent = Gantt.** `agent/spiderAnswers.js` (pure) + `state/spider.js` (`agentSpider()`, `agentCpm()`, `spiderHeadline()`, `spiderProposalImpact()`, `spiderDragNow()`). On a Spider-profile project
+   whose Spider view is valid (not stale; the Spider CPM or the Spider RSC plan is what the Gantt shows) the agent answers `when`, `critical`, `duration`, `zerofloat`, `float_of`, `drag`, `rc_duration`
+   from the same `spiderAnalysis` / `runSpiderLevel` rows the Gantt reads, formatted by the same functions (`spiderCell`, the header's moment format): dates with the time of day, floats in the Gantt's
+   unit with the other unit in brackets (`8h (1d)`), the project duration in working days with its hours (the KPI card's numbers). `overload_days`, `resource`, month window, driving path, why-late and
+   compress read the Spider day-grid shape of the view (`displayData`), `assurance` / `fix_housekeeping` the `cpmForView()`. The model grounding (`buildGrounding`, `cpm.facts` / `cpm.head`) lists
+   `ES 01/01/24 08:00 EF 02/01/24 17:00 · TF 0h (0d) critical` (RSC plan: start / finish / RC float). A pending proposal's before / after is the Spider engine's: the edited project goes through
+   `syncSpiderSource` and, with a Spider RSC plan on screen, is levelled again with the same options (`impact.engine = 'spider'`, unit `wd`, finish with the time); an edit the source cannot carry falls
+   back to the day-grid estimate. Accept states the same before / after in the replan message, the toast and the audit line. A stale Spider view is answered from the day grid with a note. Every other
+   project is byte-identical (golden hashes in `test-agent-spider.mjs`: 40 answers on the construction project in CPM and AIRL-levelled state, the impact, both grounding variants); `test:agent` (35-case evalset)
+   stays 100 %. Not Spider-aware: `crash_advice` (money from the day-grid engine) and "Level the schedule" from chat (AIRL), as before.
+2. **Old saved versions.** `migrateSpiderSource(project)` (`io/spider.js`, called by `reviveProject`): a version saved before the resource columns / `spiderFpR` loads clean. The old reduce kept resources as
+   `{ Code, Calen }` and assigns as `{ OperCode, ResCode }`, so the first sync logged every capacity and demand as an "edit since import". The migration writes capacity (Number / NumPlan) and one assign
+   row per activity and resource (Number) from the version's own day grid and stamps `spiderFpR`, only when the source then describes exactly that day grid. What the old reduce threw away (crews,
+   skill pools, Load, Prior, ALAP, f_Adjusted, exported drag) cannot be recovered: re-import the file. A logic edit made in the old app stays stale. The test builds the old format from the old column lists.
+3. **RSC drag speed.** Measured on seeded synthetic networks (`scripts/spider-bench-synth.mjs`, 4-core container): one-go drag 0.68 s / 4.4 s / 28.7 s at 200 / 500 / 1000 activities, all of it blocking the page.
+   Now `spiderDragPool.js` (`startRscDrag`): a pool of Web Workers (`spiderDrag.worker.js`, handler `rscDragCore.js`; each worker rebuilds the net from `run.source`, levels once and takes chunks of 4
+   removals), or 16 ms slices on the page when no worker starts (single-file build on file://), progress bar + Cancel (`SpiderDragBar`, its own `useSyncExternalStore`, so the app is not re-rendered per
+   report), nothing kept on Cancel. Same numbers for any worker count (tests compare to `runSpiderRscDrag`). 200 / 500 / 1000: 0.75 / 2.5 / 10.2 s with workers (longest page stretch 14 ms), 0.75 / 4.6 / 29.7 s inline
+   (longest stretch 84 / 66 / 186 ms before the slice went from 30 to 16 ms). In Chromium (dev server) during a 500-activity drag the longest task is the React render of the Gantt (about 190 ms), not the drag.
+   One removal is one levelling, so a single levelling of a very large network is the floor of the slice length.
+4. **Levelled usage and variable load.** `solveSpiderRsc` returns `assigned[i]` (what activity i booked: fixed demands, crew members, the pool member picked); `spiderUsage` books those, so pool members count in the
+   usage, the Resources view and the over-capacity KPI (`f_UseInSched = No` resources stay unlevelled and uncounted). Variable load (`Variable = Yes` on assigns / crew rows, the column the exports carry; the one
+   export with a flagged row has it on a hammock) is NOT modelled: booked at Number x Load for the whole duration. `spiderVariableLoad(source)` counts it, the import warns ("N assignments with a variable load"),
+   the header shows a chip (`spider-varload-chip`, title lists them), the Level menu help and the Spider import guide say it. A `assignsPeriods` table is not read (no export has rows).
+5. **Library shelf.** `scripts/test-spider-library-ui.mjs`: temporary folder, synthetic Spider JSON, `app/library.local.json` written and put back (the existing mechanism), Open and "+ My projects" keep the source,
+   the chip reads Spider, the parity card passes on a file with exported values, the files are byte-identical afterwards. CI-safe (e2e job).
+6. **Locales.** All 164 `spider.*` keys (including the strings this pass added) are in the ten draft tables (translated, placeholders and glossary terms intact, Spider field names such as Reserv, Number x Load kept);
+   they stay machine drafts (`REVIEWED = ['en', 'id']`). `font subsets` rebuilt (287 -> 324 KB). Also fixed: a saved language that is not bundled never loaded its table on a reload (`i18n/index.js`), and the
+   single-file builder dropped a locale chunk whose text contained the word "import" (French).
+7. **Release.** Root `airl-engine-singlefile.html` regenerated, size in CHANGELOG.md and `docs/RELEASE.md`.
+
 
 ## Verification status (all green at handoff)
 
