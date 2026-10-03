@@ -424,13 +424,137 @@ if (want('F37')) {
   await shot('F37');
 }
 
+if (want('F47')) {
+  console.log('F47 Report templates, period grids, print preview and page setup');
+  await openWin('F47');
+  const low = async (sel) => (await text(sel)).toLowerCase();
+  const download = async (sel) => { const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 8000 }), pg.click(T(sel))]); return d.suggestedFilename(); };
+  // the report: the starter on screen is weekly cost by phase over the whole plan
+  ok((await text('f47-periods')) === '19 weekly periods', '15-Jul-24 to 21-Nov-24: "19 weekly periods"');
+  ok((await text('f47-grand-total')) === '222,870', 'grand total 222,870 (the resource cost of the Riverside demo)');
+  ok((await pg.$$('[data-testid^="f47-group-"]')).length === 6, 'six phase groups');
+  await pg.selectOption(T('f47-unit'), 'month');
+  ok((await text('f47-periods')) === '5 monthly periods' && (await text('f47-grand-total')) === '222,870', 'month grid: 5 monthly periods, the same total');
+  await pg.selectOption(T('f47-object'), 'resources'); await pg.selectOption(T('f47-group'), 'none');
+  const rt = await text('f47-table');
+  ok(rt.includes('92,620') && rt.includes('30,600') && rt.includes('23,800') && rt.includes('37,960') && rt.includes('18,360') && rt.includes('19,530'), 'resources: LAB 92,620, EXC 30,600, PIL 23,800, CRP 37,960, STL 18,360, MEP 19,530');
+  await pg.check(T('f47-ck-budget')); await pg.check(T('f47-ck-pct')); await pg.check(T('f47-ck-cumulative'));
+  const rh = await low('f47-table');
+  ok(rh.includes('budget') && rh.includes('% of grand total'), 'budget and percent columns appear');
+  ok((await text('f47-grand')).includes('222,870') && (await text('f47-grand')).includes('100.0%'), 'cumulative: the last period and the total agree, 100.0 % of itself');
+  await pg.uncheck(T('f47-ck-budget')); await pg.uncheck(T('f47-ck-pct')); await pg.uncheck(T('f47-ck-cumulative'));
+  await pg.selectOption(T('f47-measure'), 'hours');
+  ok(!(await text('f47-grand-total')).includes('222,870'), 'the hours measure is not the cost');
+  await pg.selectOption(T('f47-measure'), 'cost');
+  await pg.fill(T('f47-end'), '2024-07-01');
+  ok((await low('f47-err')).includes('before the start date') && (await low('f47-periods')).includes('before the start date'), 'an end before the start is refused in words');
+  await pg.fill(T('f47-end'), '2024-11-21');
+  await pg.selectOption(T('f47-unit'), 'custom'); await pg.fill(T('f47-custom'), '2024-08-01, 2024-10-01'); await pg.press(T('f47-custom'), 'Tab');
+  ok((await text('f47-periods')) === '3 custom periods', 'custom boundaries: 3 periods');
+  await pg.selectOption(T('f47-unit'), 'week');
+  ok((await download('f47-xlsx')).endsWith('.xlsx') && (await download('f47-csv')).endsWith('.csv'), 'XLSX and CSV downloads');
+  // 2D report
+  await pg.click(T('tab-pivot'));
+  ok((await low('f47-pv-title')) === 'resource x month, cell resource cost', '2D report: resource x month, cell resource cost');
+  ok((await text('f47-pv-grand')).includes('222,870') && (await text('f47-pv-row-LAB')).includes('92,620'), '2D grand total 222,870, LAB 92,620');
+  await pg.selectOption(T('f47-rowby'), 'wbs');
+  ok((await pg.$$('[data-testid^="f47-pv-row-"]')).length === 6 && (await text('f47-pv-grand')).includes('222,870'), 'aggregate over structure level 1: six rows, same total');
+  ok((await download('f47-pv-xlsx')).endsWith('.xlsx'), '2D XLSX download');
+  // statistics and overload
+  await pg.click(T('tab-stats'));
+  ok((await low('f47-st-activities')).includes('30') && (await low('f47-st-activities')).includes('28 working, 2 milestones'), '30 activities, 28 working, 2 milestones');
+  ok((await text('f47-st-projwd')).includes('93') && (await text('f47-st-longest')).includes('10 wd') && (await text('f47-st-longest')).includes('A14'), '93 working days, longest 10 wd (A14)');
+  ok((await text('f47-band-zero')).includes('15') && (await text('f47-band-1_5')).includes('7') && (await text('f47-band-6_10')).includes('2') && (await text('f47-band-11_20')).includes('4') && (await text('f47-band-over20')).includes('2'), 'float distribution 15 / 7 / 2 / 4 / 2');
+  ok((await text('f47-st-dcma')).includes('88'), 'DCMA health 88');
+  ok((await text('f47-ov-resdays')).includes('29') && (await text('f47-ov-windows')).includes('10') && (await text('f47-ov-worst')).includes('3'), '29 resource-days overloaded in 10 windows, the worst short by 3');
+  ok((await text('f47-ov-0')).includes('Excavators') && (await text('f47-ov-0')).includes('A4, A5, A6'), 'the first window names Excavators and activities A4, A5, A6');
+  // print preview
+  await pg.click(T('tab-print'));
+  ok((await text('f47-geom')).includes('1587 x 1122') && (await low('f47-pg-of')) === '1 of 1', 'A3 landscape: sheet 1587 x 1122, 1 of 1');
+  ok((await pg.innerHTML(T('f47-preview'))).includes('Milestone'), 'the legend is on the only page');
+  await pg.selectOption(T('f47-paper'), 'A4'); await pg.click(T('f47-orient-portrait'));
+  ok((await text('f47-geom')).includes('793 x 1122') && (await low('f47-pg-of')) === '1 of 2', 'A4 portrait: sheet 793 x 1122, 1 of 2');
+  ok(!(await pg.innerHTML(T('f47-preview'))).includes('Milestone') && (await pg.innerHTML(T('f47-preview'))).includes('Page 1 of 2'), 'page 1: no legend, footer "Page 1 of 2"');
+  await pg.click(T('f47-pg-next'));
+  ok((await low('f47-pg-of')) === '2 of 2' && (await pg.innerHTML(T('f47-preview'))).includes('Milestone') && (await pg.innerHTML(T('f47-preview'))).includes('Page 2 of 2'), 'page 2 of 2: legend on the last page, footer "Page 2 of 2"');
+  ok((await pg.$eval(T('f47-pg-next'), e => e.disabled)) === true, 'Next is disabled on the last page');
+  ok((await pg.innerHTML(T('f47-preview'))).includes('Riverside'), 'header token {project} expands to the project name');
+  await pg.fill(T('f47-hdr-center'), 'CONFIDENTIAL');
+  ok((await pg.innerHTML(T('f47-preview'))).includes('>CONFIDENTIAL<'), 'a typed header text is in the page');
+  await pg.click(T('f47-fit-pages')); await pg.fill(T('f47-fit-n'), '1');
+  ok((await low('f47-pg-of')) === '1 of 1', 'fit to 1 page wide: 1 of 1');
+  await pg.click(T('f47-fit-actual'));
+  await pg.fill(T('f47-mg-top'), '40');
+  ok((await pg.$$eval(T('f47-preview') + ' .pg', els => els[0].style.padding)).startsWith('40mm'), 'margins in mm are the padding of the sheet');
+  await pg.fill(T('f47-mg-top'), '10');
+  await pg.selectOption(T('f47-paper'), 'Letter');
+  ok((await text('f47-geom')).includes('816 x 1056'), 'Letter portrait: 816 x 1056');
+  await pg.selectOption(T('f47-paper'), 'A1'); await pg.click(T('f47-orient-landscape'));
+  ok((await text('f47-geom')).includes('3178 x 2245'), 'A1 landscape: 3178 x 2245');
+  await pg.selectOption(T('f47-zoom'), '100');
+  ok(((await pg.getAttribute(T('f47-preview') + ' > div > div', 'style')) || '').includes('scale(1)'), 'zoom 100 %');
+  await pg.selectOption(T('f47-paper'), 'A3'); await pg.selectOption(T('f47-zoom'), '50');
+  const svgName = await download('f47-svg');
+  ok(/^gantt-page-1-of-\d+\.svg$/.test(svgName), 'SVG export of the page: ' + svgName);
+  await pg.click(T('f47-print'));
+  ok((await text('f47-print-sent')).includes('page'), 'Print builds the document and opens the print dialog');
+  // templates
+  await pg.click(T('tab-templates'));
+  ok((await text('f47-count-report')).includes('4') && (await text('f47-count-variance')).includes('2') && (await text('f47-count-eva')).includes('2') && (await text('f47-count-print')).includes('3'), 'View > Templates: Report 4, Variance 2, EVA 2, Print 3');
+  ok((await low('f47-manage')).includes('manage templates') && (await low('f47-counts')).includes('stored with the project'), '"Manage templates..." and "Stored with the project"');
+  ok((await text('f47-pack')).includes('DCMA report') && (await pg.$$(T('f47-pack') + ' .c4-chip')).length === 7, 'the built-in pack of 7');
+  ok((await low('f47-res-source')) === 'generic epci' && (await text('f47-res-name')) === 'Generic EPCI', 'nothing saved: Generic EPCI applies');
+  ok((await pg.$$eval('[data-testid^="f47-remove-starter"]', e => e.length)) === 0, 'built-ins have no Remove');
+  ok((await pg.$eval('[data-testid="f47-use-starter:variance:finish_by_phase"]', e => e.disabled)) === true && (await low('f47-tpl-starter:variance:finish_by_phase')).includes('needs a second revision'), 'a variance template is listed, blocked: needs a second revision');
+  ok((await low('f47-tpl-starter:eva:earned_value_by_month')).includes('needs cost and progress'), 'an EVA template is listed, blocked: needs cost and progress');
+  await pg.click(T('f47-dup-starter:print:gantt_a3'));
+  ok((await text('f47-count-print')).includes('4') && (await low('f47-list-print')).includes('copy of gantt a3 landscape'), 'duplicating a built-in adds an editable copy');
+  await pg.click(T('f47-use-starter:print:schedule_a4'));
+  ok((await text('f47-geom')).includes('793 x 1122') && (await pg.inputValue(T('f47-hdr-center'))) === 'Schedule report', 'Use loads the A4 portrait DWTS layout into the print setup');
+  // save a recipient template from the report tab, then resolve
+  await pg.click(T('tab-report'));
+  await pg.fill(T('f47-name'), 'Weekly for Acme'); await pg.selectOption(T('f47-scope'), 'recipient');
+  await pg.click(T('f47-save'));
+  ok((await low('f47-msg')).includes('recipient'), 'a recipient template needs a recipient');
+  await pg.fill(T('f47-recipient'), 'Acme'); await pg.click(T('f47-save-cur'));
+  ok((await text('f47-msg')).includes('current document') && (await text('f47-current')).includes('Weekly for Acme'), 'saved and made the current document');
+  const stored = await pg.evaluate(() => window.__wsApi.ext('F47'));
+  ok(stored && stored.templates.length === 2 && stored.current && stored.current.kind === 'report', 'stored with the project (ext.F47): two templates, a current document');
+  await pg.click(T('tab-templates'));
+  ok((await text('f47-count-report')).includes('5'), 'Report count 5');
+  await pg.fill(T('f47-res-recipient'), 'Acme');
+  ok((await low('f47-res-source')) === 'recipient template' && (await text('f47-res-name')) === 'Weekly for Acme', 'recipient Acme: the recipient template wins');
+  await pg.fill(T('f47-res-recipient'), 'Other');
+  ok((await low('f47-res-source')) === 'generic epci', 'another recipient: back to Generic EPCI');
+  const rm = await pg.getAttribute('[data-testid^="f47-remove-report"]', 'data-testid');
+  await pg.click('[data-testid="' + rm + '"]');
+  ok((await text('f47-count-report')).includes('4') && (await low('f47-current')).includes('no current'), 'Remove: back to 4, no current document');
+  // commands
+  await pg.click(T('tab-commands'));
+  ok((await low('f47-cmd-total')) === '127 commands', '127 report and trend commands');
+  ok((await text('f47-cmd-spending')).includes('50') && (await text('f47-cmd-eva')).includes('19') && (await text('f47-cmd-sp_trend')).includes('24') && (await text('f47-cmd-mc_variance')).includes('34'), 'spending 50, EVA 19, SP trend 24, MC and variance trend 34');
+  ok((await text('f47-cmd-spending')).toLowerCase().includes('generic table engine') && (await text('f47-cmd-eva')).toLowerCase().includes('not built'), 'only spending runs on the generic engine; the rest says not built');
+  // viewer: read and export, no saving
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' }));
+  await pg.click(T('tab-report'));
+  ok((await pg.$eval(T('f47-save'), e => e.disabled)) === true && (await low('f47-ro')).includes('viewer'), 'a viewer cannot save templates');
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' }));
+  // tooltips and scope
+  ok(!!(await pg.getAttribute(T('f47'), 'data-tip')) && (await pg.getAttribute(T('f47'), 'data-ctx')) === 'F47', 'the window has a tooltip and its scope');
+  ok(!!(await pg.getAttribute(T('f47-xlsx'), 'data-tip')) && !!(await pg.getAttribute(T('f47-unit'), 'data-tip')) && !!(await pg.getAttribute(T('f47-ck-budget') + ' >> xpath=../..', 'data-tip')), 'buttons, selects and checkboxes have tooltips');
+  await pg.click(T('tab-print'));
+  ok((await pg.getAttribute(T('f47-print'), 'data-tip')).includes('Ctrl+P'), 'Print shows its shortcut');
+  await pg.click(T('tab-report'));
+  await shot('F47');
+}
+
 if (want('TIPS')) {
   console.log('Tooltips and What is this?');
   await openWin('F08');
   ok(((await pg.getAttribute(T('f08'), 'data-ctx')) || '') === 'F08', 'window root carries its scope');
   const tip = await pg.getAttribute(T('f08-run'), 'data-tip');
   ok(!!tip && tip === (await pg.getAttribute(T('f08-run'), 'title')) && tip.length > 20, 'a button has a tooltip (title = data-tip)');
-  for (const [f, sel] of [['F27', 'f27-md'], ['F33', 'f33-md'], ['F38', 'f38-md'], ['F42', 'f42-next']]) {
+  for (const [f, sel] of [['F27', 'f27-md'], ['F33', 'f33-md'], ['F38', 'f38-md'], ['F42', 'f42-next'], ['F47', 'f47-xlsx']]) {
     await openWin(f);
     ok(!!(await pg.getAttribute(T(sel), 'data-tip')) && !!(await pg.getAttribute(T(f.toLowerCase()), 'data-tip')), f + ': window and control tooltips');
   }
