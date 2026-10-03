@@ -90,7 +90,7 @@ export function catalog(view, project, ctx = {}) {
       F('fnlt', 'Finish [NLT]', 'FinDir', 'primary', 'isodate', { editable: true, w: 96, form: 'fnlt' }),
       F('cal', 'Calendar', 'Calen', 'primary', 'enum', { editable: true, w: 80, form: 'cal', options: Object.values(project.calendars || {}).map(c => ({ value: c.id, label: c.id + ' · ' + (c.name || c.id) })) }),
       F('alap', 'Scheduling', 'Alap', 'primary', 'enum', { editable: true, w: 70, form: 'alap', options: [{ value: 'ASAP', label: 'ASAP' }, { value: 'ALAP', label: 'ALAP' }], get: (a) => ([a.cstr, a.cstr2].some(c => c && c.type === 'ALAP') ? 'ALAP' : 'ASAP') }),
-      F('dph', 'Type', 'DPH', 'primary', 'enum', { editable: true, w: 80, form: 'dph', options: ['Duration', 'Milestone', 'Hammock'].map(v => ({ value: v, label: v })), get: (a) => dphOf(a) }),
+      F('dph', 'Type', 'DPH', 'primary', 'enum', { editable: true, w: 80, form: 'dph', options: ['Duration', 'Productivity', 'Milestone', 'Hammock'].map(v => ({ value: v, label: v })), get: (a) => dphOf(a) }),
       F('priority', 'Priority', 'Prior', 'primary', 'number', { editable: true, w: 60, form: 'priority' }),
       F('volume', 'Volume', 'VolPlan', 'primary', 'number', { editable: true, w: 70, form: 'volume', mods: { exp: true }, get: (a, m) => expVal(project, a, volOf(a), m.exp, ctx) }),
       F('volFact', 'Volume, fact', 'VolFact', 'primary', 'number', { w: 70, get: (a) => expVal(project, a, volOf(a), 'actual', ctx) }),
@@ -229,7 +229,7 @@ export function editCell(view, project, rowId, key, text, ctx = {}) {
     const val = f.key === 'alap' ? (/^alap$/i.test(t) ? true : /^asap$/i.test(t) || t === '' ? false : null) : t;
     if (val === null) return fail('Scheduling is ASAP or ALAP');
     if (f.key === 'cal' && !(project.calendars || {})[t]) return fail('Unknown calendar ' + t);
-    if (f.key === 'dph' && !['Duration', 'Milestone', 'Hammock'].includes(t)) return fail('Type is Duration, Milestone or Hammock');
+    if (f.key === 'dph' && !['Duration', 'Productivity', 'Milestone', 'Hammock'].includes(t)) return fail('Type is Duration, Productivity, Milestone or Hammock');
     const r = applyProps(project, rowId, { ...form, [f.form]: val }, ctx);
     return r.errors.length ? fail(r.errors[0].msg) : { project: r.project, error: '' };
   }
