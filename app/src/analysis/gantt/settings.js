@@ -1,5 +1,6 @@
 // Every Gantt display setting a layout saves (F47-F53). One table so a layout reproduces the view exactly.
 // Defaults follow the owner decisions of 2026-09-30: Spider link arrows, physical % progress fill.
+import { userDefaults } from '../../util/userPrefs.js';
 export const LINK_STYLES = ['spider', 'p6'];
 export const PROGRESS_FIELDS = ['phys', 'dur', 'eva'];
 export const ZOOMS = ['hour', 'day', 'week', 'month', 'quarter', 'year'];
@@ -59,7 +60,7 @@ const D = DEFAULT_SETTINGS;
 
 /** Force every setting into its allowed range; unknown keys stay (a later version's layout still loads). */
 export function normalizeSettings(s) {
-  const o = { ...D, ...(s && typeof s === 'object' ? s : {}) };
+  const o = { ...D, ...userDefaults(), ...(s && typeof s === 'object' ? s : {}) };
   o.linkStyle = oneOf(o.linkStyle, LINK_STYLES, D.linkStyle);
   o.progressField = oneOf(o.progressField, PROGRESS_FIELDS, D.progressField);
   o.zoom = oneOf(o.zoom, ZOOMS.concat(['whole', 'fromDD']), D.zoom);
