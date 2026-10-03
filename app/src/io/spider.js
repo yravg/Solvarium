@@ -243,12 +243,16 @@ function readWbs(sp, warnings) {
 const KEEP_COLS = {
   project: ['Code', 'Name', 'Version', 'CurTime'],
   obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
     'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
   links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink'],
-  resources: ['Code', 'Calen'],
-  assigns: ['OperCode', 'ResCode'],
+  resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'f_UseInSched'],
+  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan'],
+  // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
+  resourcesSkills: ['Code', 'Name', 'ContentCodes'],
+  resourcesMults: ['Code', 'Name', 'ContentCodes'],
+  assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'Load', 'LoadMin'],
   wbs: ['Code'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
@@ -259,7 +263,7 @@ const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts']
 export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
 const LOGIC_COLS = {
   obsCont: ['Code', 'Name', 'Calen', 'AsapStart'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'AsapStart'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'StartDir', 'FinDir', 'AsapStart'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC'],
 };
 const pick = (row, cols) => { const o = {}; for (const c of cols) if (row[c] !== undefined && row[c] !== null && row[c] !== '') o[c] = row[c]; return o; };
