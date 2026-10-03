@@ -209,6 +209,83 @@ ok(/whole units/.test(await text('[data-testid="f51-msg"]')), 'a fraction on the
 await pg.click('[data-testid="f51-tab-skills"]');
 ok(await pg.isVisible('[data-testid="f51-skills-none"]'), 'no skills yet');
 
+// ================================================================= F57 resource periods on the Riverside demo
+await openWin('F57');
+console.log('F57 resource periods (Riverside demo, day grid)');
+await pg.waitForSelector('[data-testid="f57-avail"]');
+await pg.click('[data-testid="f57-res-CRP"]');
+await pg.click('[data-testid="f57-p-add"]');
+await pg.fill('[data-testid="f57-p-start-0"]', '2024-08-26'); await pg.fill('[data-testid="f57-p-finish-0"]', '2024-08-30'); await pg.fill('[data-testid="f57-p-qty-0"]', '3'); await pg.fill('[data-testid="f57-p-cost-0"]', '260');
+await pg.selectOption('[data-testid="f57-p-repeat-0"]', 'yearly');
+await pg.click('[data-testid="f57-p-add"]');
+await pg.fill('[data-testid="f57-p-start-1"]', '2024-10-01'); await pg.fill('[data-testid="f57-p-finish-1"]', '2024-10-31'); await pg.fill('[data-testid="f57-p-qty-1"]', '5'); await pg.fill('[data-testid="f57-p-cost-1"]', '273');
+ok(/-25/.test(await text('[data-testid="f57-p-qpct-0"]')) && /\+?66|\+67|66\.7|\+66/.test(await text('[data-testid="f57-p-qpct-1"]')), 'derived Qty %: -25 % (4 to 3), then +66.7 % (3 to 5): ' + await text('[data-testid="f57-p-qpct-0"]') + ' / ' + await text('[data-testid="f57-p-qpct-1"]'));
+const want = await pg.evaluate(() => { const b = window.__wsApp.baseline, d0 = Date.UTC(2024, 6, 15); let n = 0; for (let t = 0; t <= b.makespan + 1; t++) { const d = new Date(d0 + t * 86400000).toISOString().slice(0, 10); const a = d >= '2024-08-26' && d <= '2024-08-30' ? 3 : d >= '2024-10-01' && d <= '2024-10-31' ? 5 : 4; if ((b.usage.CRP[t] || 0) > a) n++; } return n; });
+ok(new RegExp('^' + want + ' overloaded days').test(await text('[data-testid="f57-chart-caption"]')), 'the chart judges demand against that day\'s availability: ' + want + ' overloaded days (hand count): ' + await text('[data-testid="f57-chart-caption"]'));
+ok((await pg.$$('[data-over="1"]')).length === want, 'one red bar per overloaded day');
+await shot('f57-avail');
+await pg.click('[data-testid="f57-p-apply"]'); await pg.waitForTimeout(300);
+ok((await pg.evaluate(() => window.__wsApp.project.ext.F57.avail.CRP.map(x => x.qty + x.repeat).join())) === '3yearly,5none', 'Apply: the periods are stored on the project (ext.F57.avail)');
+await pg.fill('[data-testid="f57-p-finish-1"]', '2024-09-01'); ok(/before it starts/.test(await text('[data-testid="f57-p-problem"]')) && await pg.isDisabled('[data-testid="f57-p-apply"]'), 'a period that finishes before it starts is refused: ' + await text('[data-testid="f57-p-problem"]'));
+await pg.click('[data-testid="f57-p-cancel"]');
+ok(/not enforced/.test(await text('[data-testid="f57-engine-note"]')), 'the window says the levelling does not enforce changing quantities');
+// seasonal productivity: A26 (CRP) is driven by its productivity; November at 90 % stretches 6 wd to 7 and uses up its 1 wd of float
+await pg.evaluate(() => { window.__wsApi.setExt('F11', { v: 1, asg: { 'A26|r|CRP': { prod: 5 } } }, 'test prod'); });
+await pg.waitForTimeout(300);
+await pg.click('[data-testid="f57-tab-prod"]');
+await pg.fill('[data-testid="f57-month-10"]', '90');
+await pg.waitForSelector('[data-testid="f57-prev-A26"]');
+ok(/6 wd.*7 wd/.test(await text('[data-testid="f57-prev-A26"]')) && /float used up|float is used up/.test(await text('[data-testid="f57-prev-A26"]')) && /1.*0/.test(await text('[data-testid="f57-prev-A26"]')), 'preview: A26 6 wd -> 7 wd, its 1 wd of float is used up: ' + await text('[data-testid="f57-prev-A26"]'));
+ok(/93 wd to 93 wd/.test(await text('[data-testid="f57-prev-finish"]')), 'the project length is unchanged: ' + await text('[data-testid="f57-prev-finish"]'));
+const dur26 = () => pg.evaluate(() => window.__wsApp.project.activities.find(a => a.id === 'A26').dur);
+ok(await dur26() === 6, 'nothing is written by the preview');
+await pg.click('[data-testid="f57-prod-apply"]'); await pg.waitForTimeout(500);
+ok(await dur26() === 7, 'Apply to durations: A26 is 7 wd');
+await pg.click('[data-testid="f57-prod-apply"]'); await pg.waitForTimeout(500);
+ok(await dur26() === 7, 'applying again does not stretch twice');
+await pg.click('[data-testid="f57-prod-remove"]'); await pg.waitForTimeout(500);
+ok(await dur26() === 6, 'Restore durations puts A26 back to 6 wd');
+await pg.click('[data-testid="f57-prod-apply"]'); await pg.waitForTimeout(500);
+ok(await dur26() === 7, 'applied again: 7 wd');
+await pg.evaluate(() => window.__wsApp.undo()); await pg.waitForTimeout(400);
+ok(await dur26() === 6, 'Undo restores the duration (6 wd)');
+// overtime tiers
+await pg.click('[data-testid="f57-tab-overtime"]');
+await pg.click('[data-testid="f57-tier-preset"]');
+ok(await text('[data-testid="f57-case-total-weekend"]') === '£5,600.00' && await text('[data-testid="f57-case-total-weekdays"]') === '£4,000.00' && await text('[data-testid="f57-case-total-to18"]') === '£6,000.00', 'the tier card: 40 h incl. weekend £5,600.00, 40 h weekdays £4,000.00, 50 h to 18:00 £6,000.00');
+ok(/assumed/.test(await text('[data-testid="f57-case-weekend"]')) && /computed/.test(await text('[data-testid="f57-case-to18"]')), 'the cases are marked assumed / computed');
+ok(/not a verified book value/.test(await text('[data-testid="f57-card-note"]')), 'the note says the third figure is not a verified book value');
+await pg.fill('[data-testid="f57-card-rate"]', '120');
+ok(await text('[data-testid="f57-case-total-weekend"]') === '£6,720.00', 'another base rate: 120 / h gives 6,720.00');
+await pg.fill('[data-testid="f57-card-rate"]', '100');
+await pg.fill('[data-testid="f57-tier-pct-0"]', '30');
+ok(await text('[data-testid="f57-case-total-weekend"]') === '£5,600.00', 'the weekend case does not touch the 16-22 tier');
+await pg.fill('[data-testid="f57-tier-from-0"]', '25:00');
+ok(await pg.isVisible('[data-testid="f57-ot-problem"]') && await pg.isDisabled('[data-testid="f57-ot-apply"]'), 'a bad tier time is refused');
+await pg.fill('[data-testid="f57-tier-from-0"]', '16:00'); await pg.fill('[data-testid="f57-tier-pct-0"]', '20');
+await pg.click('[data-testid="f57-applies-cost-time"]'); ok(await pg.isVisible('[data-testid="f57-applies-warn"]'), 'Costs and working time: the window says no engine reads the working-time part');
+await pg.click('[data-testid="f57-applies-cost"]');
+await pg.click('[data-testid="f57-ot-apply"]'); await pg.waitForTimeout(300);
+ok((await pg.evaluate(() => window.__wsApp.project.ext.F57.ot.tiers.length)) === 3, 'Apply: the rule is stored on the project');
+ok(/\(0 %\)/.test(await text('[data-testid="f57-effect-total"]')), 'the Riverside day-grid calendars work 08-16: the preset puts no cost on them: ' + await text('[data-testid="f57-effect-total"]'));
+// production events and consumption
+await pg.click('[data-testid="f57-tab-production"]');
+await pg.click('[data-testid="f57-res-STL"]');
+await pg.check('[data-testid="f57-zerobase"]');
+const addEv = async (i, date, delta) => { await pg.click('[data-testid="f57-ev-add"]'); await pg.fill('[data-testid="f57-ev-date-' + i + '"]', date); await pg.fill('[data-testid="f57-ev-delta-' + i + '"]', delta); };
+await addEv(0, '2024-08-01', '2'); await addEv(1, '2024-09-02', '3'); await addEv(2, '2024-10-01', '-1');
+await pg.click('[data-testid="f57-ev-add"]'); await pg.selectOption('[data-testid="f57-ev-kind-3"]', 'finish'); await pg.selectOption('[data-testid="f57-ev-act-3"]', 'A12'); await pg.fill('[data-testid="f57-ev-delta-3"]', '-2');
+ok(/anchored/.test(await text('[data-testid="f57-event-3"]')), 'the activity-anchored event is marked anchored');
+ok(/0 → 2 → 5 → 3 → 2/.test(await text('[data-testid="f57-steps-caption"]')), 'the available line steps +2, +3, then -2 at the end of A12, then -1: ' + await text('[data-testid="f57-steps-caption"]'));
+await pg.click('[data-testid="f57-ev-apply"]'); await pg.waitForTimeout(300);
+ok((await pg.evaluate(() => window.__wsApp.project.ext.F57.events.STL.length + ':' + window.__wsApp.project.ext.F57.zeroBase.STL)) === '4:true', 'Apply: events and the zero start are stored');
+await pg.click('[data-testid="f57-cons-add"]'); await pg.fill('[data-testid="f57-cons-unit-0"]', 'L'); await pg.fill('[data-testid="f57-cons-rate-0"]', '1');
+await pg.click('[data-testid="f57-cons-add"]'); await pg.fill('[data-testid="f57-cons-unit-1"]', 'pcs'); await pg.fill('[data-testid="f57-cons-rate-1"]', '0.2');
+await pg.click('[data-testid="f57-cons-save"]'); await pg.waitForTimeout(300);
+await pg.selectOption('[data-testid="f57-cons-act"]', 'A14');
+ok(/160 L/.test(await text('[data-testid="f57-cons-out-L"]')) && /32 pcs/.test(await text('[data-testid="f57-cons-out-pcs"]')), 'consumption check: A14 (STL 2 x 10 wd = 160 resource-hours) draws 160 L and 32 pcs');
+await shot('f57-production');
+
 await openWin('F11');
 
 // ================================================================= F11
@@ -399,6 +476,31 @@ ok((await src()).activities.find(a => a.Code === 'A').DurPlan === '24' && (await
 await setCell('f51-team-max', '1');
 ok(await text('[data-testid="f51-team-check-T2"]') === 'not used' || await text('[data-testid="f51-team-check-T1"]') === 'not used', 'capping the teams at 1 leaves one team out (priority decides)');
 await shot('f51-teams');
+
+// ================================================================= F57 on a Spider project: zero availability reaches the calendars, overtime tiers scale the cost on real shifts
+console.log('F57 resource periods (Spider project)');
+await openWin('F57');
+await pg.waitForSelector('[data-testid="f57-avail"]');
+const finA = () => pg.evaluate(() => window.__wsApp.cpmForView().F.A);
+const f0 = await finA();
+await pg.click('[data-testid="f57-res-R1"]');
+await pg.click('[data-testid="f57-p-add"]');
+await pg.fill('[data-testid="f57-p-start-0"]', '2024-01-03'); await pg.fill('[data-testid="f57-p-finish-0"]', '2024-01-03'); await pg.fill('[data-testid="f57-p-qty-0"]', '0');
+await pg.click('[data-testid="f57-p-apply"]'); await pg.waitForTimeout(300);
+ok(await pg.isVisible('[data-testid="f57-zero-apply"]'), 'a quantity-0 period offers to apply itself to the resource calendar');
+await pg.click('[data-testid="f57-zero-apply"]'); await pg.waitForTimeout(600);
+ok(/~off$/.test((await src()).resources.find(r => r.Code === 'R1').Calen) && (await src()).excepts.some(e => /^R1~off/.test(e.Code)), 'the resource calendar and its exception are written into the Spider source');
+ok(!(await stale()), 'in step with the day grid');
+const f1 = await finA();
+ok(f1 === f0 + 1, 'the Spider CPM now loses Wed 3 Jan for A (R1 is away): A finishes one day later (' + f0 + ' -> ' + f1 + ')');
+await pg.evaluate(() => window.__wsApp.undo()); await pg.waitForTimeout(500);
+ok((await finA()) === f0, 'Undo gives the day back');
+await pg.click('[data-testid="f57-tab-overtime"]');
+await pg.click('[data-testid="f57-tier-preset"]');
+await pg.click('[data-testid="f57-ot-apply"]'); await pg.waitForTimeout(400);
+ok(/2\.5 %/.test(await text('[data-testid="f57-effect-total"]')), 'on the Spider calendar 8-12 + 13-17 one hour in eight is after 16:00: +2.5 % on the assignment cost: ' + await text('[data-testid="f57-effect-total"]'));
+ok(/1\.0250/.test(await text('[data-testid="f57-ot-effect"]')), 'every resource carries x 1.0250');
+await shot('f57-overtime');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall c05 UI checks passed');
 console.log(errors.length ? 'page errors: ' + errors.join(' | ') : 'no page errors');
