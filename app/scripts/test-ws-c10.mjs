@@ -189,6 +189,7 @@ section('F29 usage counters: the four kinds, owner-only toggle, server totals an
   eq(UC.serverTotals(summary), { 'api-call': 200, 'project-save': 10, 'schedule-run': 40, 'agent-request': 4, activeUsers: 3, from: '2026-09-04', to: '2026-10-03', tenants: 2 }, 'server totals add the tenants');
   eq(UC.serverTotals({ nope: 1 }), null, 'a reply that is not a usage summary is not shown');
   eq(UC.serverTotals(null), null, 'no reply, no totals');
+  for (const k of UC.KINDS) ok(c10.en['ws.f29.u_' + k.replace(/-/g, '_')] && c10.id['ws.f29.u_' + k.replace(/-/g, '_')], 'counter label ws.f29.u_' + k.replace(/-/g, '_') + ' in en and id');
   const L = UC.localCounts({ updates: [{ kind: 'level' }, { kind: 'optimize' }, { kind: 'data' }, { kind: 'level' }], projects: { projects: [{ cutoffs: [1, 2] }, { cutoffs: [3] }] },
     sessions: [{ turns: [{ role: 'user' }, { role: 'agent' }, { role: 'user' }] }, { turns: [{ role: 'user' }] }] });
   eq(L, { 'api-call': null, 'project-save': 3, 'schedule-run': 3, 'agent-request': 3 }, 'local counts from what the browser stores; API calls do not exist without a server');
@@ -653,7 +654,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   const used = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
   eq(used.filter(k => !(c10.en[k] && c10.id[k])), [], used.length + ' literal string keys of the window exist in en and id');
   const dyn = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+_)' \+/g)].map(m => m[1]);
-  const need = { 'ws.f37.p_': ['free', 'pro', 'team', 'academic'], 'ws.f37.ts_': PV.tierTable().map(r => r.state), 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
+  const need = { 'ws.f37.p_': ['free', 'pro', 'team', 'academic'], 'ws.f37.ts_': PV.tierTable().map(r => r.state.replace(/-/g, '_')), 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
   for (const p of new Set(dyn)) ok(need[p], 'dynamic key prefix ' + p + ' is covered by this test');
   for (const [p, ids] of Object.entries(need)) for (const i of ids) ok(c10.en[p + i] && c10.id[p + i], 'string ' + p + i);
   for (const k of ['tab_plans', 'tab_downgrade', 'tab_refusals', 'tab_viewer', 'tip_win']) ok(c10.en['ws.f37.' + k] && c10.id['ws.f37.' + k], 'f37 string ' + k);

@@ -197,7 +197,7 @@ export default function F29Window({ api }) {
           <span {...tipProps('ws.f29.tip_usage')}><Check checked={usageOn} off={!owner} onChange={toggleUsage} label={t('ws.f29.usage_label')} sub={owner ? t('ws.f29.usage_sub') : t('ws.f29.usage_owner')} testid="f29-usage-toggle" /></span>
           {usageOn && usage ? (
             <div data-testid="f29-usage-counters" style={{ marginTop: 6 }}>
-              <div className="c4-kpis">{USAGE_KINDS.map(k => <Kpi key={k} label={t('ws.f29.u_' + k)} value={usage.counts[k] == null ? '—' : num(usage.counts[k])} testid={'f29-u-' + k} />)}</div>
+              <div className="c4-kpis">{USAGE_KINDS.map(k => <Kpi key={k} label={t('ws.f29.u_' + k.replace(/-/g, '_'))} value={usage.counts[k] == null ? '—' : num(usage.counts[k])} testid={'f29-u-' + k} />)}</div>
               <div className="c10-note" data-testid="f29-usage-source">{usage.source === 'server' ? t('ws.f29.u_server', { from: usage.counts.from, to: usage.counts.to, n: usage.counts.tenants }) : t('ws.f29.u_local')}</div>
             </div>) : null}</div>
       </Sec>
