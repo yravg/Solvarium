@@ -68,7 +68,7 @@ console.log('multi-currency prices and checkout records (D3, D4 draft)');
   const { sandboxProvider } = await import('../src/billing/checkout.js');
   const { priceFor, currencyForCountry } = await import('../src/billing/plans.js');
   ok(priceFor('pro', 'USD').amount === 29 && priceFor('pro', 'IDR').amount === 399000 && PLANS.pro.draft && PLANS.pro.prices.USD.draft && PLANS.pro.prices.IDR.draft, 'Pro is USD 29 and IDR 399000 a month, both DRAFT');
-  const terms = 'terms@0.1-draft';
+  const terms = 'terms@0.2-draft';
   const usd = sandboxProvider({ storage: mem(), now: () => Date.UTC(2026, 8, 30, 9) });
   await usd.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: terms, country: 'US' });
   ok(usd.subscription().currency === 'USD' && usd.subscription().provider === 'sandbox' && usd.invoices()[0].currency === 'USD' && usd.invoices()[0].amountCents === 2900 && usd.invoices()[0].provider === 'sandbox', 'US buyer: subscription and invoice record USD and the provider; 29.00 charged');

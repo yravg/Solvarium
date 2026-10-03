@@ -127,7 +127,7 @@ console.log('pricing and billing screens (T-13-02)');
   ok(usd.includes('29 USD / month') && !usd.includes('IDR'), 'Pricing shows the Pro price in USD for any other country');
   ok(usd.includes('DRAFT price') && idr.includes('DRAFT price'), 'both prices carry the draft note');
   const idrPay = sandboxProvider({ storage: mem() });
-  await idrPay.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: 'terms@0.1-draft', country: 'ID' });
+  await idrPay.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: 'terms@0.2-draft', country: 'ID' });
   const bIdr = await render('src/billing/BillingViews.jsx', { provider: idrPay }, 'Billing');
   ok(bIdr.includes('399,000 IDR') && bIdr.includes('data-testid="billing-provider"') && bIdr.includes('IDR through sandbox') && bIdr.includes('paid · sandbox'), 'Billing lists the invoice in IDR with its provider and the subscription\'s currency');
   const host = readFileSync(join(here, '../src/help/HelpHost.jsx'), 'utf8');
