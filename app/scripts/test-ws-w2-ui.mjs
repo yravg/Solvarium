@@ -1,0 +1,539 @@
+// UI smoke for cluster w2 (shell panels): left rail + navigator (U03), inspector (U04), bottom panel (U05), header (U10), activity centre (U11).
+// Usage: node scripts/test-ws-w2-ui.mjs   (dev server: npx vite --port 33131, UI_URL=http://localhost:33131; SHOT_DIR=... keeps screenshots)
+import { chromium } from 'playwright';
+
+const BASE = process.env.UI_URL || 'http://localhost:33033';
+const SHOTS = process.env.SHOT_DIR || '';
+let fails = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
+const shot = (pg, n) => (SHOTS ? pg.screenshot({ path: SHOTS + '/ws-w2-' + n + '.png' }) : null);
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1500, height: 900 } });
+const pg = await ctx.newPage();
+const errors = [];
+pg.on('pageerror', e => errors.push(e.message));
+const T = (id) => '[data-testid="' + id + '"]';
+const txt = async (sel) => (await pg.innerText(sel)).replace(/\s+/g, ' ').trim();
+const app = (fn, arg) => pg.evaluate(fn, arg);
+async function openRiverside() {
+  await pg.goto(BASE); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  await pg.click(T('switcher')); await pg.click(T('switch-construction')); await pg.waitForTimeout(500);
+  const skip = pg.locator('button:text-is("Skip onboarding")'); // the first-run checklist floats over the bottom-left corner
+  if (await skip.count()) await skip.first().click().catch(() => {});
+}
+const gotoTab2 = async (g, tab) => { await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120); }; // grouped header
+const openCentre = async () => { await pg.click(T('act-bell')); await pg.waitForSelector(T('act-centre')); };
+const gotoTab = (name) => pg.click('.gt-tabs button:text-is("' + name + '")');
+
+try {
+  await openRiverside();
+  await gotoTab('Gantt');
+
+  // ---------------- U03: rail ----------------
+  const slots = await pg.locator(T('ws-rail') + ' button.slot2').count();
+  ok(slots === 11, 'rail: navigator + ten categories (' + slots + ' slots)');
+  ok(/Alt\+1/.test(await pg.getAttribute(T('ws-rail-nav'), 'title')) && /Alt\+3/.test(await pg.getAttribute(T('ws-rail-cat-resources'), 'title')), 'tooltips name the shortcut');
+  const over = await app(() => window.__wsApp.overloadCount(window.__wsApp.displayData()));
+  ok(over > 0 && Number(await txt(T('ws-rail-badge-cat-resources'))) === over, 'Resources badge = the overloaded res-days of the KPI (' + over + ')');
+  const unsaved0 = await pg.locator(T('ws-rail-badge-cat-control')).count();
+  ok(unsaved0 === 0, 'no unsaved badge on a fresh project');
+
+  // ---------------- U03: navigator ----------------
+  await pg.click(T('ws-rail-nav'));
+  await pg.waitForSelector(T('nav-tree'));
+  ok(await pg.locator(T('nav-panel')).isVisible(), 'Navigator opens from its rail slot');
+  const g = async (name) => txt(T('nav-group-' + name));
+  ok(/Groundworks & foundations\s*10/.test(await g('Groundworks & foundations')), 'phase row shows its activity count (10)');
+  ok(await pg.locator('[data-testid^="nav-group-"]').count() === 7, 'root + six phases');
+  ok(await pg.locator('[data-testid^="nav-act-"]').count() === 30, 'all 30 activities listed');
+  const critN = await app(() => window.__wsApp.critSet(window.__wsApp.displayData()).size);
+  ok(await pg.locator('[data-testid^="nav-act-"][data-crit="1"]').count() === critN, 'critical dots = the critical set of the plan on screen (' + critN + ')');
+  // filter
+  await pg.fill(T('nav-filter'), 'piling');
+  ok(await pg.locator('[data-testid^="nav-act-"]').count() === 2, 'filter keeps the two piling activities');
+  await pg.fill(T('nav-filter'), '');
+  // collapse / expand all
+  await pg.click(T('nav-collapse-all'));
+  ok(await pg.locator('[data-testid^="nav-act-"]').count() === 0, 'collapse all hides the activities');
+  await pg.click(T('nav-expand-all'));
+  ok(await pg.locator('[data-testid^="nav-act-"]').count() === 30, 'expand all shows them again');
+  // selection syncs with the Gantt
+  await pg.click(T('nav-act-A7'));
+  ok(await app(() => window.__wsApp.state.selection) === 'A7' || JSON.stringify(await app(() => window.__wsApp.state.selection)) === '["A7"]', 'a click selects the activity for the Gantt');
+  ok(await pg.locator(T('nav-act-A7') + '.sel').count() === 1, 'and the row is marked selected');
+  await shot(pg, 'u03-navigator');
+  // re-parent by drag: A20 Windows & doors from Envelope to Superstructure
+  const before = await app(() => window.__wsApp.project.activities.find(a => a.id === 'A20').wbs);
+  await pg.dragAndDrop(T('nav-act-A20'), T('nav-group-Superstructure'));
+  await pg.waitForTimeout(300);
+  const after = await app(() => window.__wsApp.project.activities.find(a => a.id === 'A20').wbs);
+  ok(before === 'Envelope' && after === 'Superstructure', 'dropping an activity on a phase re-parents it through the commit path (' + before + ' to ' + after + ')');
+  ok(/Superstructure\s*5/.test(await g('Superstructure')) && /Envelope\s*2/.test(await g('Envelope')), 'counts follow (5 and 2)');
+  ok(await pg.locator(T('toast-undo')).count() === 1, 'the edit shows the toast with Undo');
+  ok(await pg.locator(T('ws-rail-badge-cat-control')).count() === 1, 'the edit raises the unsaved badge on Control');
+  await pg.click(T('toast-undo')); await pg.waitForTimeout(300);
+  ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A20').wbs) === 'Envelope' && /Envelope\s*3/.test(await g('Envelope')), 'Undo puts it back');
+  // OBS tab
+  await pg.click(T('nav-tab-obs'));
+  ok(/Laborers\s*18/.test(await txt(T('nav-group-Laborers'))), 'OBS: Laborers 18 (hand count)');
+  // Views + Recent
+  await pg.click(T('nav-tab-views'));
+  ok(await pg.locator('[data-testid^="nav-view-"]').count() >= 5, 'Views: the built-in Gantt layouts');
+  await pg.click(T('nav-tab-recent'));
+  ok(await pg.locator(T('nav-recent-A7')).count() === 1, 'Recent: the activity selected earlier');
+  await pg.click(T('nav-tab-wbs'));
+  // fold to a strip and back
+  await pg.click(T('nav-fold'));
+  const sw = (await pg.locator(T('nav-strip')).boundingBox()).width;
+  ok(Math.round(sw) === 28 && /NAVIGATOR/.test(await txt(T('nav-strip'))), 'fold: a 28 px strip with the vertical label');
+  await pg.click(T('nav-strip'));
+  ok(await pg.locator(T('nav-panel')).isVisible(), 'the strip unfolds the panel');
+  // Alt+1 toggles
+  await pg.keyboard.press('Alt+1');
+  ok(await pg.locator(T('nav-panel')).count() === 0, 'Alt+1 closes the navigator');
+  await pg.keyboard.press('Alt+1');
+  ok(await pg.locator(T('nav-panel')).count() === 1, 'Alt+1 opens it again');
+
+  // auto-hide: unpin slides the navigator over the main view; an outside click or Esc hides it; pinned docks it
+  const cw = async () => (await pg.locator('.ws-center').boundingBox()).width;
+  const wPinned = await cw();
+  await pg.click(T('nav-pin'));
+  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '0' && await cw() > wPinned + 200, 'unpinned: the navigator floats over the main view, which takes its full width back (' + Math.round(wPinned) + ' to ' + Math.round(await cw()) + ' px)');
+  await pg.mouse.click(900, 600); await pg.waitForTimeout(150);
+  ok(await pg.locator(T('nav-panel')).count() === 0, 'an outside click hides it');
+  await pg.click(T('ws-rail-nav')); await pg.waitForSelector(T('nav-panel'));
+  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '0', 'the choice is remembered: it opens unpinned again');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+  ok(await pg.locator(T('nav-panel')).count() === 0, 'Esc hides it');
+  await pg.click(T('ws-rail-nav')); await pg.click(T('nav-pin'));
+  ok(await pg.getAttribute(T('nav-panel'), 'data-pinned') === '1' && Math.abs(await cw() - wPinned) < 3, 'pinned again: docked, the main view gives the space back');
+
+  // ---------------- U03: flyout, reorder, hide ----------------
+  await pg.keyboard.press('Alt+3');
+  await pg.waitForSelector(T('ws-fly-resources'));
+  ok(await pg.locator(T('ws-fly-resources') + ' .it').count() >= 5, 'Alt+3 opens the Resources flyout with its screens');
+  await pg.keyboard.press('Escape');
+  ok(await pg.locator(T('ws-fly-resources')).count() === 0, 'Esc closes the flyout');
+  await pg.hover(T('ws-rail-cat-cost')); await pg.waitForSelector(T('ws-fly-cost'));
+  ok(await pg.locator(T('ws-fly-cost')).isVisible(), 'hovering a category previews it');
+  await pg.mouse.move(700, 500); await pg.waitForTimeout(400);
+  // keyboard reorder: Cost (slot 4) down one -> Alt+5
+  await pg.focus(T('ws-rail-cat-cost'));
+  await pg.keyboard.press('Alt+Shift+ArrowDown'); await pg.waitForTimeout(150);
+  ok(/Alt\+5/.test(await pg.getAttribute(T('ws-rail-cat-cost'), 'title')) && /Alt\+4/.test(await pg.getAttribute(T('ws-rail-cat-risk'), 'title')), 'Alt+Shift+Down moves a slot and the shortcuts follow the position');
+  // drag reorder: drop Cost back on Resources' neighbour (before Risk)
+  await pg.dragAndDrop(T('ws-rail-cat-cost'), T('ws-rail-cat-risk')); await pg.mouse.move(700, 500); await pg.waitForTimeout(150); // the tooltip layer sets a hovered control's native title aside
+  ok(/Alt\+4/.test(await pg.getAttribute(T('ws-rail-cat-cost'), 'title')), 'dragging a slot onto another reorders it');
+  // hide / show through the context menu
+  await pg.click(T('ws-rail-cat-help'), { button: 'right' });
+  await pg.click(T('ws-rail-menu-hide'));
+  ok(await pg.locator(T('ws-rail-cat-help')).count() === 0, 'Hide from rail removes the slot');
+  await pg.click(T('ws-rail-cat-exchange'), { button: 'right' });
+  ok(await pg.locator(T('ws-rail-menu-show-cat:help')).count() === 1, 'the context menu lists the hidden slot to restore');
+  await pg.click(T('ws-rail-menu-show-cat:help'));
+  ok(await pg.locator(T('ws-rail-cat-help')).count() === 1, 'Show brings it back');
+  // pin by dragging a screen from the Project Window onto the rail (the contract W1's pin store defines)
+  await pg.keyboard.press('F2'); await pg.waitForSelector(T('pw'));
+  const src = await pg.locator(T('pw-entry-U02')).boundingBox();
+  await pg.mouse.move(src.x + 40, src.y + 10); await pg.mouse.down(); await pg.mouse.move(src.x + 60, src.y + 20, { steps: 4 });
+  const slot = pg.locator(T('ws-rail-slot')); await slot.waitFor({ timeout: 3000 });
+  const sb = await slot.boundingBox(); await pg.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2, { steps: 8 }); await pg.mouse.up(); await pg.waitForTimeout(200);
+  ok(await pg.locator(T('ws-rail-pin-U02')).count() === 1 && !/Alt\+/.test(await pg.getAttribute(T('ws-rail-pin-U02'), 'title')), 'dragging a Project Window entry onto the rail pins it (slot 12: no Alt+n, only the first nine have one)');
+  await pg.click(T('ws-close-U01'));
+  await pg.click(T('ws-rail-pin-U02')); await pg.waitForSelector(T('ws-win-U02'));
+  ok(await pg.locator(T('ws-win-U02')).isVisible(), 'a pinned slot opens its screen');
+  await pg.click(T('ws-close-U02'));
+  await pg.hover(T('ws-rail-pin-U02')); await pg.click(T('ws-rail-pin-U02') + ' .unpin');
+  ok(await pg.locator(T('ws-rail-pin-U02')).count() === 0, 'the x unpins it');
+  // layout survives a reload
+  await pg.click(T('ws-rail-cat-help'), { button: 'right' }); await pg.click(T('ws-rail-menu-hide'));
+  await pg.reload(); await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  ok(await pg.locator(T('ws-rail-cat-help')).count() === 0 && await pg.locator(T('nav-panel')).count() === 1, 'rail order, hidden slots and the open navigator are remembered');
+  await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
+
+  // ---------------- U04: inspector ----------------
+  await openRiverside(); await gotoTab('Gantt');
+  await pg.keyboard.press('Alt+i');
+  await pg.waitForSelector(T('insp-empty'));
+  ok(await pg.locator(T('insp-empty')).isVisible(), 'Alt+I opens the inspector; nothing selected shows the project summary');
+  ok(/30 activities, 15 critical/.test(await txt(T('insp-empty'))) && await pg.locator(T('insp-step-level')).count() === 1, 'summary counts and a Level next step (overloaded res-days)');
+  await shot(pg, 'u04-empty');
+  await app(() => window.__wsApp.setState({ selection: 'A7' }));
+  await pg.waitForSelector(T('insp-props'));
+  ok(await pg.inputValue(T('insp-name')) === 'Piling \u2014 zone A' && await pg.inputValue(T('insp-dur')) === '9', 'follows the selection: A7 Piling zone A, 9 wd');
+  ok(await pg.inputValue(T('insp-req-PIL')) === '1' && await pg.inputValue(T('insp-req-LAB')) === '2', 'resources PIL 1 and LAB 2');
+  ok(await txt(T('insp-tf')) === '0d' && await txt(T('insp-start')) === '09-Aug-24' && await txt(T('insp-finish')) === '21-Aug-24', 'TF 0d, start 09-Aug-24, finish 21-Aug-24 (the Gantt row values)');
+  const ganttRow = await txt('[data-testid="gantt-row-A7"], .gt-row-A7, [data-aid="A7"]').catch(() => '');
+  ok(await pg.locator(T('insp-links') + ' .lk').count() === 1 && /A4/.test(await txt(T('insp-links'))) && /A9/.test(await txt(T('insp-links'))), 'links: predecessor A4, successor A9');
+  void ganttRow;
+  // quick edit: duration 9 -> 10 on the critical A7 moves the finish by one working day; one Undo puts it back
+  const fin0 = await txt(T('kpi-finish') + ' .v');
+  await pg.fill(T('insp-dur'), '10'); await pg.press(T('insp-dur'), 'Enter'); await pg.waitForTimeout(400);
+  ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 10, 'Enter commits the duration through the shared commit path');
+  const fin1 = await txt(T('kpi-finish') + ' .v');
+  ok(fin1 !== fin0 && /22-Nov-24/.test(fin1) && /21-Nov-24/.test(fin0), 'the finish KPI moves 21-Nov-24 to 22-Nov-24 (+1 wd on a critical activity)');
+  ok(await pg.locator(T('toast-undo')).count() === 1 && /duration 9 to 10/.test(await txt(T('toast'))), 'the toast names the edit and offers Undo');
+  ok(await txt(T('insp-finish')) === '22-Aug-24', 'the inspector dates follow (finish 22-Aug-24)');
+  await pg.click(T('toast-undo')); await pg.waitForTimeout(300);
+  ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 9 && /21-Nov-24/.test(await txt(T('kpi-finish') + ' .v')), 'one Undo restores duration and finish (a single undo step)');
+  // refused value
+  await pg.fill(T('insp-dur'), 'abc'); await pg.press(T('insp-dur'), 'Enter');
+  ok(await pg.locator(T('insp-props') + ' .err').count() === 1 && await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 9, 'a bad value shows its reason and changes nothing');
+  await pg.press(T('insp-dur'), 'Escape');
+  // lag edit keeps the link type (A6: 4SS+3)
+  await app(() => window.__wsApp.setState({ selection: 'A6' })); await pg.waitForFunction(() => document.querySelector('[data-testid="insp-name"]').value === 'Drainage trenching');
+  await pg.fill(T('insp-lag-0'), '4'); await pg.press(T('insp-lag-0'), 'Enter'); await pg.waitForTimeout(300);
+  const l = await app(() => window.__wsApp.project.activities.find(a => a.id === 'A6').preds[0]);
+  ok(l.lag === 4 && l.type === 'SS', 'link lag 3 to 4 keeps the SS type');
+  await pg.click(T('toast-undo')); await pg.waitForTimeout(200);
+  // Why? tab
+  await app(() => window.__wsApp.setState({ selection: 'A7' }));
+  await pg.click(T('insp-tab-why')); await pg.waitForSelector(T('insp-why'));
+  ok(/A4/.test(await txt(T('insp-why'))) && /No date constraint/.test(await txt(T('insp-why'))), 'Why?: driving predecessor A4, no constraint');
+  await pg.click(T('insp-why') + ' button.row >> nth=0'); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.selection) === 'A4', 'clicking the driver selects it');
+  // Notes
+  await app(() => window.__wsApp.setState({ selection: 'A7' }));
+  await pg.click(T('insp-tab-notes'));
+  await pg.fill(T('insp-note-input'), 'Rig booked, ask #A12 first'); await pg.click(T('insp-note-add'));
+  ok(await pg.locator(T('insp-note')).count() === 1 && /^\d{4}-\d\d-\d\d \d\d:\d\d/.test(await txt(T('insp-note') + ' time')) && await pg.locator(T('insp-note') + ' .mention').count() === 1, 'note is date-stamped and #A12 is a chip');
+  await pg.click(T('insp-note') + ' .mention'); await pg.waitForTimeout(100);
+  ok(await app(() => window.__wsApp.state.selection) === 'A12', 'the mention chip selects A12');
+  await app(() => window.__wsApp.setState({ selection: 'A7' }));
+  ok(await pg.locator(T('insp-note')).count() === 1, 'the note stays with A7');
+  // Agent tab: ask, then the proposal can be accepted
+  await pg.click(T('insp-tab-agent'));
+  await pg.fill(T('insp-agent-input'), 'Add 20% to the duration of #A7'); await pg.press(T('insp-agent-input'), 'Enter');
+  await pg.waitForSelector(T('insp-proposal'), { timeout: 20000 });
+  ok(await pg.locator(T('insp-accept')).count() === 1 && await pg.locator(T('insp-reject')).count() === 1, 'Agent tab: the last proposal with Accept and Reject');
+  await pg.click(T('insp-reject')); await pg.waitForTimeout(200);
+  ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 9, 'Reject changes nothing');
+  // Loading tab
+  await pg.click(T('insp-tab-loading'));
+  ok(await pg.locator(T('insp-hist')).count() === 1 && /limit/.test(await pg.textContent(T('insp-hist'))), 'Loading: the resource histogram with its limit line');
+  ok(/Laborers|Piling rig/.test(await txt(T('insp-load-note'))), 'and the peak against the limit');
+  await pg.click(T('insp-load-PIL'));
+  ok(/Piling rig: peak 2 against a limit of 1/.test(await txt(T('insp-load-note'))), 'PIL: peak 2 against the limit of 1 (A7 and A8 overlap in the CPM)');
+  await shot(pg, 'u04-loading');
+  // per view memory: the Gantt keeps Loading, the Data view chooses Why? on its own, each is remembered
+  await gotoTab('Data'); await pg.waitForSelector(T('insp-panel'));
+  await pg.click(T('insp-tab-why'));
+  ok(await pg.getAttribute(T('insp-panel'), 'data-tab') === 'why', 'Data view: Why? chosen');
+  await gotoTab('Gantt'); await pg.waitForTimeout(200);
+  ok(await pg.getAttribute(T('insp-panel'), 'data-tab') === 'loading', 'back on the Gantt the inspector is on the Loading tab again (per view)');
+  await gotoTab('Data'); await pg.waitForTimeout(200);
+  ok(await pg.getAttribute(T('insp-panel'), 'data-tab') === 'why', 'and the Data view is still on Why?');
+  await gotoTab('Gantt');
+  // pin, fold, detach
+  await pg.click(T('insp-tab-props'));
+  await pg.click(T('insp-pin'));
+  await app(() => window.__wsApp.setState({ selection: 'A8' })); await pg.waitForTimeout(150);
+  ok(await pg.inputValue(T('insp-name')) === 'Piling \u2014 zone A', 'pinned: the inspector keeps A7 while the selection moves on');
+  await pg.click(T('insp-pin'));
+  ok(await pg.inputValue(T('insp-name')) === 'Piling \u2014 zone B', 'unpinned: it follows the selection again (A8)');
+  await pg.click(T('insp-fold'));
+  ok(Math.round((await pg.locator(T('insp-strip')).boundingBox()).width) === 28, 'fold: a 28 px strip');
+  await pg.click(T('insp-strip'));
+  const wBefore = (await pg.locator(T('insp-panel')).boundingBox()).width;
+  const sp = await pg.locator(T('insp-split')).boundingBox();
+  await pg.mouse.move(sp.x + 3, sp.y + 200); await pg.mouse.down(); await pg.mouse.move(sp.x - 77, sp.y + 200, { steps: 6 }); await pg.mouse.up();
+  const wAfter = (await pg.locator(T('insp-panel')).boundingBox()).width;
+  ok(wAfter > wBefore + 60, 'drag the left edge to widen it (' + Math.round(wBefore) + ' to ' + Math.round(wAfter) + ' px)');
+  await pg.click(T('insp-detach'));
+  await pg.waitForSelector(T('insp-window'));
+  ok(await pg.locator(T('insp-panel')).count() === 0 && await pg.locator(T('ws-win-U04')).count() === 1, 'detach: the docked panel closes and the inspector opens as a floating window');
+  ok(await pg.inputValue(T('insp-name')) === 'Piling \u2014 zone B', 'the window shows the same selection');
+  await pg.click(T('ws-close-U04'));
+  // edits and notes survive Save version and a reload (a stored project version)
+  await pg.evaluate(() => { localStorage.removeItem('airl.ws.panels.v1:local'); });
+  await gotoTab('Projects'); await pg.waitForSelector('text=My projects');
+  await pg.click(T('catalog-card-DEMO-J30')); await pg.waitForSelector('text=Take a tour of DEMO-J30?'); await pg.click('button:text-is("Just open")');
+  await pg.waitForSelector(T('version-picker'));
+  await pg.keyboard.press('Alt+i'); await pg.waitForSelector(T('insp-panel'));
+  const j5 = await app(() => window.__wsApp.project.activities.find(a => a.id === 'J5').dur);
+  await app(() => window.__wsApp.setState({ selection: 'J5' })); await pg.waitForSelector(T('insp-dur'));
+  await pg.fill(T('insp-dur'), String(j5 + 2)); await pg.press(T('insp-dur'), 'Enter'); await pg.waitForTimeout(300);
+  await pg.click(T('insp-tab-notes')); await pg.fill(T('insp-note-input'), 'Kept with the version'); await pg.click(T('insp-note-add'));
+  ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'J5').dur) === j5 + 2 && await pg.locator(T('insp-note')).count() === 1, 'J30 version: edit and note applied');
+  await pg.click(T('version-picker') + ' button:text-is("Save version")');
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="version-picker"] option').length === 2);
+  const kept = await app(() => { const p = window.__wsApp.project; return { dur: p.activities.find(a => a.id === 'J5').dur, notes: ((p.ext || {}).U04 || { notes: {} }).notes.J5 }; });
+  ok(kept.dur === j5 + 2 && kept.notes && kept.notes.length === 1, 'Save version keeps the edited duration and the note in Update 2');
+  await pg.reload(); await pg.waitForSelector(T('version-picker'), { timeout: 30000 });
+  const back = await app(() => { const p = window.__wsApp.project; return { dur: p.activities.find(a => a.id === 'J5').dur, notes: ((p.ext || {}).U04 || { notes: {} }).notes.J5 }; });
+  ok(back.dur === j5 + 2 && back.notes && back.notes[0].text === 'Kept with the version', 'after a reload the reopened version still has both');
+  await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
+
+  // ---------------- U05: bottom panel ----------------
+  await pg.evaluate(() => Object.keys(localStorage).filter(k => /^airl\.ws\.U05\.runs/.test(k)).forEach(k => localStorage.removeItem(k)));
+  await openRiverside(); await gotoTab('Gantt');
+  ok(await pg.locator(T('bp-panel')).count() === 0, 'the bottom dock starts closed');
+  await pg.keyboard.press('Control+j'); await pg.waitForSelector(T('bp-report'));
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Ctrl+J opens the dock on the Calculation report');
+  const repV = async (k) => txt(T('bp-rep-' + k) + ' .v');
+  ok(await repV('finish') === '21-Nov-24' && await repV('duration') === '93 wd' && await repV('activities') === '30' && await repV('critical') === '15' && await repV('overload') === '29', 'report: finish 21-Nov-24, 93 wd, 30 activities, 15 critical, 29 overloaded res-days');
+  ok(await pg.locator(T('bp-runs') + ' tbody tr').count() === 1, 'run history starts with the CPM run');
+  // a Level run: the report states its change against the previous run, from the engine's own spans
+  await pg.click(T('level-airl')); await pg.waitForTimeout(2500);
+  const exp = await app(() => { const a = window.__wsApp; return a.span(a.leveled) - a.span(a.baseline); });
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="bp-runs"] tbody tr').length >= 2, null, { timeout: 15000 });
+  ok(exp > 0 && (await repV('vs_prev')) === '+' + exp + ' wd', 'after Level: +' + exp + ' wd against the previous run (engine spans), shown "' + await repV('vs_prev') + '"');
+  ok(await repV('overload') === '0' && await repV('plan') === 'AIRL levelled', 'and the levelled plan has no overload');
+  ok(/AIRL/.test(await txt(T('bp-runs') + ' tbody tr:first-child')) && /CPM/.test(await txt(T('bp-runs') + ' tbody tr:nth-child(2)')), 'the run table lists AIRL above CPM');
+  await shot(pg, 'u05-report');
+  // Undo (from the log tab) goes back to CPM: a third run with the opposite change
+  await pg.click(T('bp-tab-log'));
+  ok(await pg.locator(T('bp-undo')).count() === 1 && await pg.locator(T('bp-log-row')).count() >= 1, 'Undo and logbook: the undo step and the updates feed');
+  await pg.click(T('bp-undo')); await pg.waitForTimeout(400);
+  await pg.click(T('bp-tab-report'));
+  ok(await repV('vs_prev') === '−' + exp + ' wd' && await repV('plan') === 'CPM', 'Undo: back on CPM, −' + exp + ' wd against the previous run');
+  // Problems
+  await pg.click(T('bp-tab-problems'));
+  const pcount = await pg.locator('[data-testid^="bp-prob-"]').count();
+  ok(pcount >= 2 && await pg.locator(T('bp-prob-over:PIL')).count() === 1, 'Problems: overload rows and health findings (' + pcount + ')');
+  const warns = Number(await txt(T('bp-badge-warnings')));
+  ok(warns === await pg.locator('[data-testid^="bp-prob-"][data-sev="warn"]').count() && !(await pg.locator(T('bp-badge-errors')).count()), 'tab badge counts the warnings (' + warns + ') and shows no error badge');
+  ok(Number(await txt(T('ws-rail-badge-cat-plan'))) === warns, 'the Plan rail badge shows the same count');
+  ok(/peak 2 against 1/.test(await txt(T('bp-prob-over:PIL'))), 'PIL overload: peak 2 against 1');
+  await pg.click(T('bp-prob-over:PIL') + ' .ttl'); await pg.waitForTimeout(200);
+  ok(await app(() => window.__wsApp.state.tab) === 'gantt' && await app(() => window.__wsApp.state.gantt.view) === 'res', 'a resource problem jumps to the Gantt resource view');
+  const dc = pg.locator('[data-testid^="bp-prob-dcma:"] .ids .aid').first();
+  const dcId = (await dc.textContent()).trim();
+  await dc.click(); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'gantt' && String(await app(() => window.__wsApp.state.selection)) === dcId, 'an activity chip on a finding selects it in the Gantt (' + dcId + ')');
+  await pg.click(T('bp-pf-warn')); ok(await pg.locator('[data-testid^="bp-prob-"]').count() === pcount, 'filter: warnings');
+  await pg.click(T('bp-pf-error')); ok(await pg.locator('[data-testid^="bp-prob-"]').count() === 0 && await pg.locator(T('bp-problems') + ' .ws-bp-empty').count() === 1, 'filter: errors shows none');
+  // Resources + selection follow
+  await pg.click(T('bp-tab-resources'));
+  ok(/Piling rig/.test(await txt(T('bp-res-PIL'))) && /2/.test(await txt(T('bp-res-PIL'))), 'Resources: Piling rig row');
+  await app(() => window.__wsApp.setState({ selection: 'A7' })); await pg.waitForTimeout(150);
+  ok(/Piling rig/.test(await txt(T('bp-resources') + ' .cap')) && /A7 outlined|days of A7/.test(await txt(T('bp-resources') + ' .cap')) && /limit/.test(await pg.textContent(T('bp-hist'))), 'the histogram follows the selected activity (PIL, A7 outlined)');
+  ok(/peak 2 against a limit of 1/.test(await txt(T('bp-resources') + ' .cap')), 'PIL peak 2 against its limit of 1');
+  // EVA: Riverside has costs but no progress
+  await pg.click(T('bp-tab-eva'));
+  ok(await pg.locator(T('bp-eva-bac')).count() === 1 && /none/.test(await txt(T('bp-eva-spi'))), 'EVA: budget shown, no progress so no SPI');
+  // Console
+  await pg.click(T('bp-tab-console'));
+  const con = async (c) => { await pg.fill(T('bp-con-input'), c); await pg.press(T('bp-con-input'), 'Enter'); await pg.waitForTimeout(80); return txt(T('bp-console') + ' .out > div:last-child'); };
+  ok(/CPM: finish 21-Nov-24, duration 93 wd/.test(await con('finish')), 'console: finish');
+  ok(/total float 0d \(critical\)/.test(await con('float a7')), 'console: float of A7');
+  ok(/^15 critical activities: /.test(await con('critical 2')), 'console: critical count');
+  await con('select A7 A8'); ok(JSON.stringify(await app(() => window.__wsApp.state.selection)) === '["A7","A8"]', 'console: select moves the selection');
+  await con('goto data'); ok(await app(() => window.__wsApp.state.tab) === 'data', 'console: goto');
+  ok(/unknown command/.test(await con('frob')) && /nothing to undo|undone/.test(await con('undo')), 'console: unknown commands are refused');
+  await pg.press(T('bp-con-input'), 'ArrowUp'); ok(await pg.inputValue(T('bp-con-input')) === 'undo', 'console: ArrowUp recalls the last command');
+  await pg.fill(T('bp-con-input'), '');
+  // Notes
+  await pg.click(T('bp-tab-notes'));
+  await pg.fill(T('bp-note-input'), 'Review #A7 with the piling subcontractor'); await pg.click(T('bp-note-add'));
+  ok(await pg.locator(T('bp-note')).count() === 1 && await pg.locator(T('bp-note') + ' .mention').count() === 1, 'Notes: a project note with a mention chip');
+  // resize: snaps, maximise, per-view memory
+  const hostH = await app(() => document.querySelector('[data-testid="bp-panel"]').parentElement.clientHeight);
+  await pg.click(T('bp-snap-50')); await pg.waitForTimeout(100);
+  const h50 = Number(await pg.getAttribute(T('bp-panel'), 'data-h'));
+  ok(Math.abs(h50 - hostH / 2) <= 2, 'snap button: 50 percent of the workspace (' + h50 + ' of ' + hostH + ')');
+  const gr = await pg.locator(T('bp-grip')).boundingBox();
+  await pg.mouse.move(gr.x + 40, gr.y + 4); await pg.mouse.down(); await pg.mouse.move(gr.x + 40, gr.y - 100, { steps: 5 });
+  await pg.mouse.move(gr.x + 40, gr.y + 4 - Math.round(hostH * 0.75 - h50), { steps: 5 });
+  ok(await pg.locator(T('bp-snap')).count() === 1 && /75%/.test(await txt(T('bp-snap'))), 'dragging near 75 percent shows the snap');
+  await pg.mouse.up();
+  ok(Math.abs(Number(await pg.getAttribute(T('bp-panel'), 'data-h')) - hostH * 0.75) <= 2, 'release: the height snaps to 75 percent');
+  await pg.click(T('bp-max')); await pg.waitForTimeout(100);
+  ok(Math.abs((await pg.locator(T('bp-panel')).boundingBox()).height - (hostH - 6)) <= 30, 'maximise: the panel takes the workspace');
+  await pg.click(T('bp-max'));
+  await gotoTab('Gantt'); await pg.click(T('bp-tab-problems')); await pg.click(T('bp-snap-25'));
+  await gotoTab('Data'); await pg.waitForTimeout(150); await pg.click(T('bp-tab-log')); await pg.click(T('bp-snap-50'));
+  await gotoTab('Gantt'); await pg.waitForTimeout(150);
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'problems' && Math.abs(Number(await pg.getAttribute(T('bp-panel'), 'data-h')) - hostH * 0.25) <= 2, 'per view: the Gantt keeps Problems at 25 percent');
+  await gotoTab('Data'); await pg.waitForTimeout(150);
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'log' && Math.abs(Number(await pg.getAttribute(T('bp-panel'), 'data-h')) - hostH * 0.5) <= 2, 'per view: Data keeps the logbook at 50 percent');
+  await gotoTab('Gantt');
+  // panel menu with checkboxes and shortcut chips
+  await pg.click(T('bp-menu'));
+  ok(await pg.locator(T('bp-menu-list') + ' .kb').count() === 8 && /Alt\+Shift\+P/.test(await txt(T('bp-menu-problems'))) && /Ctrl\+J/.test(await txt(T('bp-menu-toggle'))), 'panel menu: every entry carries its shortcut chip');
+  await pg.click(T('bp-menu-eva'));
+  ok(await pg.locator(T('bp-tab-eva')).count() === 0 && await pg.getAttribute(T('bp-menu-eva'), 'aria-checked') === 'false', 'unchecking EVA hides its tab');
+  await pg.click(T('bp-menu-eva')); ok(await pg.locator(T('bp-tab-eva')).count() === 1, 'checking it brings it back');
+  await pg.keyboard.press('Escape'); await pg.click(T('bp-menu'));
+  await pg.keyboard.press('Alt+Shift+KeyE'); await pg.waitForTimeout(100);
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'eva', 'Alt+Shift+E opens the EVA tab');
+  await pg.keyboard.press('Control+j'); ok(await pg.locator(T('bp-panel')).count() === 0, 'Ctrl+J hides the dock');
+  await pg.keyboard.press('Alt+Shift+KeyP'); await pg.waitForSelector(T('bp-panel'));
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'problems', 'Alt+Shift+P opens the dock on Problems');
+  // the same panel as a window
+  await pg.evaluate(() => window.__wsApp.wsOpen('U05')); await pg.waitForSelector(T('bp-window'));
+  await pg.click(T('bpw-tab-problems'));
+  ok(await pg.locator(T('bp-window') + ' [data-testid^="bp-prob-"]').count() >= 2, 'the window shows the same Problems list');
+  await pg.click(T('ws-close-U05'));
+  await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
+
+  // ---------------- U10: header ----------------
+  await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
+  await openRiverside(); await gotoTab('Gantt');
+  ok(await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 1 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header: the flat tabs stay, with the Layout button and the search button');
+  // the tab row never overflows the header, even with a stored project (the version picker used to push past the edge)
+  const rowFits = async () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
+  await pg.goto(BASE); await pg.waitForSelector(T('version-picker'), { timeout: 30000 }); // a reload reopens the last stored project version (DEMO-J30 from above)
+  ok(await rowFits(), 'with a stored project open (version picker, 637 px) every item of the tab row stays inside the header at 1500 px');
+  await shot(pg, 'u10-flat-with-picker');
+  await openRiverside(); await gotoTab('Gantt');
+  await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
+  await pg.click(T('hdr-mapping-d') + ' summary');
+  ok(await pg.locator(T('hdr-mapping') + ' tbody tr').count() === 15 && /Plan › Gantt/.test(await txt(T('hdr-map-gantt'))) && /Resources and cost › Time–Cost/.test(await txt(T('hdr-map-timecost'))) && /Lab › Validation/.test(await txt(T('hdr-map-valid'))), 'the mapping table lists all 15 tabs and Lab entries with their group');
+  await pg.click(T('hdr-nav-groups')); await pg.keyboard.press('Escape');
+  await pg.waitForSelector(T('hdr-group-plan'));
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 6 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0, 'grouped navigation: six groups, the flat tabs are gone');
+  ok(/Plan/.test(await txt(T('hdr-crumb'))) && await txt(T('hdr-crumb-tab')) === 'Gantt' && await pg.getAttribute(T('hdr-group-plan'), 'aria-selected') === 'true', 'the breadcrumb says Plan › Gantt and Plan is the active group');
+  await shot(pg, 'u10-groups');
+  await pg.click(T('hdr-group-plan'));
+  ok(await pg.locator('[data-testid^="hdr-item-"]').count() === 5 && /Activities, Resources, Timeline/.test(await txt(T('hdr-item-gantt'))), 'a group menu lists its screens with what each opens');
+  await shot(pg, 'u10-group-menu');
+  // every screen is reachable through the groups (Lab and the rest)
+  const reach = [['dash', 'plan'], ['gantt', 'plan'], ['data', 'plan'], ['agent', 'plan'], ['models', 'plan'], ['timecost', 'rescost'], ['assurance', 'analyse'], ['risk', 'analyse'], ['forensics', 'control'], ['reports', 'report'], ['sim', 'lab'], ['how', 'lab'], ['drag', 'lab'], ['valid', 'lab']];
+  await pg.keyboard.press('Escape');
+  let reached = 0;
+  for (const [tab, g] of reach) {
+    await pg.click(T('hdr-group-' + g)); await pg.click(T('hdr-item-' + tab)); await pg.waitForTimeout(120);
+    if (await app(() => window.__wsApp.state.tab) === tab) reached++;
+  }
+  ok(reached === 14, 'all 14 screens open from their group (' + reached + ' of 14)');
+  await pg.click(T('hdr-home')); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'projects' && (await txt(T('hdr-crumb'))) === 'Projects', 'Projects is one click away from anywhere; there the breadcrumb is just Projects');
+  await pg.click(T('hdr-group-plan')); await pg.click(T('hdr-item-gantt'));
+  // keyboard: arrows move between groups, Down opens a menu, Esc closes
+  await pg.focus(T('hdr-group-plan')); await pg.keyboard.press('ArrowRight');
+  ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-group-rescost', 'Right arrow moves to the next group');
+  await pg.keyboard.press('ArrowDown'); await pg.waitForSelector(T('hdr-menu-grp-rescost'));
+  await pg.waitForFunction(() => document.activeElement && /^hdr-item-/.test(document.activeElement.getAttribute('data-testid') || ''), null, { timeout: 3000 }).catch(() => {}); // focus lands a frame after the menu renders
+  ok(await pg.evaluate(() => document.activeElement.getAttribute('data-testid')) === 'hdr-item-timecost', 'Down opens the menu on its first item');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+  ok(await pg.locator(T('hdr-menu-grp-rescost')).count() === 0, 'Esc closes it');
+  // narrow window: at 1100 px three groups remain and the rest are under More
+  await pg.setViewportSize({ width: 1100, height: 900 }); await pg.waitForTimeout(300);
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 3 && await pg.locator(T('hdr-more')).count() === 1, 'at 1100 px: three groups and a More menu');
+  await pg.click(T('hdr-more'));
+  ok(await pg.locator(T('hdr-menu-grp-more') + ' .grp-item').count() === 6 && /Forensics/.test(await txt(T('hdr-menu-grp-more'))), 'More holds the other three groups (Control, Report, Lab: six screens)');
+  await pg.click(T('hdr-item-forensics')); await pg.waitForTimeout(150);
+  ok(await app(() => window.__wsApp.state.tab) === 'forensics' && await pg.getAttribute(T('hdr-more'), 'aria-selected') === 'true', 'a screen under More opens and More shows as the active group');
+  await pg.setViewportSize({ width: 1500, height: 900 }); await pg.waitForTimeout(250);
+  await gotoTab2('plan', 'dash');
+  // search + project switcher stay in the dark header row
+  ok(await pg.locator('.gt-row ' + T('hdr-search')).count() === 1 && await pg.locator('.gt-row ' + T('switcher')).count() === 1, 'search and the project switcher sit in the dark header row');
+  await pg.click(T('hdr-search')); await pg.waitForSelector(T('wq-palette') + ', ' + T('pw'));
+  ok(await pg.locator(T('wq-palette')).count() === 1 || await pg.locator(T('ws-win-U01')).count() === 1, 'the search button opens the command palette (the Project Window when F28 is not registered)');
+  await pg.keyboard.press('Escape');
+  // KPI strip: one line, click to expand, remembered
+  await gotoTab2('plan', 'gantt');
+  await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape'); await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
+  await pg.click(T('kpi-collapse'));
+  ok(await pg.locator(T('kpi-line')).count() === 1 && await pg.locator(T('kpi-over')).count() === 0 && /finish date.*21-Nov-24/i.test(await txt(T('kpi-line'))), 'KPI strip collapses to one line (finish 21-Nov-24 still visible)');
+  const hLine = (await pg.locator(T('kpi-line')).boundingBox()).height;
+  await shot(pg, 'u10-kpi-line');
+  await pg.reload(); await pg.waitForSelector(T('kpi-line'), { timeout: 30000 });
+  ok(await pg.locator(T('kpi-line')).count() === 1 && hLine < 50, 'the one-line state is remembered after a reload (' + Math.round(hLine) + ' px high)');
+  await openRiverside(); await gotoTab('Gantt'); // a reload reopens the last stored version; back on the Riverside demo for the numbers
+  await pg.click(T('kpi-line-over'));
+  ok(await pg.locator(T('kpi-over')).count() === 1 && /29/.test(await txt(T('kpi-over') + ' .v')), 'clicking a tile expands the strip again');
+  // density
+  const tabH = async () => (await pg.locator('.gt-tabs button:text-is("Gantt")').boundingBox()).height;
+  const grpH = async () => (await pg.locator(T('gantt-group-row')).first().boundingBox()).height;
+  const t0 = await tabH(), g0 = await grpH();
+  await pg.click(T('hdr-layout')); await pg.click(T('hdr-density-compact')); await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+  ok(await pg.evaluate(() => document.documentElement.dataset.density) === 'compact' && await tabH() < t0, 'compact density: the toolbar tabs get shorter (' + t0 + ' to ' + Math.round(await tabH()) + ' px)');
+  ok(await grpH() < g0, 'and the Gantt rows follow (' + Math.round(g0) + ' to ' + Math.round(await grpH()) + ' px)');
+  await pg.reload(); await pg.waitForSelector(T('ws-status'), { timeout: 30000 }); await pg.waitForTimeout(300);
+  ok(await pg.evaluate(() => document.documentElement.dataset.density) === 'compact', 'density is remembered after a reload');
+  await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
+
+  // ---------------- U11: activity centre ----------------
+  await pg.evaluate(() => { localStorage.removeItem('airl.ws.panels.v1:local'); localStorage.removeItem('airl.ws.U11.dismissed'); });
+  await openRiverside(); await gotoTab('Gantt');
+  ok(await pg.locator(T('act-bell')).count() === 1 && await txt(T('act-badge')) === '1', 'status bar bell with a badge: the warnings notification (1)');
+  await openCentre(); await pg.waitForSelector(T('act-centre'));
+  ok(await pg.locator(T('act-running-empty')).count() === 1 && await pg.locator(T('act-note-warnings')).count() === 1 && /8 warnings, 29 overloaded res-days/.test(await txt(T('act-note-warnings'))), 'sections Running (empty) and Notifications: 8 warnings, 29 overloaded res-days');
+  ok(/No unsaved edits/.test(await txt(T('act-save'))) && await pg.isDisabled(T('act-save-now')), 'save state strip: clean; Save now is disabled on a demo (nothing stored to save into)');
+  await shot(pg, 'u11-centre');
+  await pg.click(T('act-open-warnings')); await pg.waitForTimeout(200);
+  ok(await pg.locator(T('act-centre')).count() === 0 && await pg.getAttribute(T('bp-panel'), 'data-tab') === 'problems', 'a notification deep-links: Open shows the Problems tab');
+  await pg.keyboard.press('Control+j');
+  // Level: the finished run with Undo and Open report
+  await pg.click(T('level-airl')); await pg.waitForTimeout(2200);
+  await openCentre();
+  ok(/Leveled/.test(await txt(T('act-done') + ' >> nth=0')) && await pg.locator(T('act-undo')).count() === 1 && await pg.locator(T('act-report')).count() === 1, 'Done: the Level run with Undo and Open report');
+  ok(/1 unsaved edits|unsaved edits/.test(await txt(T('act-save-unsaved'))), 'the save strip counts the unsaved change after Level');
+  await pg.click(T('act-report')); await pg.waitForSelector(T('bp-report'));
+  ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Open report shows the Calculation report');
+  await openCentre(); await pg.click(T('act-undo')); await pg.waitForTimeout(400);
+  ok(await app(() => window.__wsApp.leveled) === null && await app(() => window.__wsApp.state.display) === 'cpm', 'Undo from the centre restores the CPM');
+  await pg.keyboard.press('Control+j');
+  // a running Monte Carlo (the Risk screen's own state) with progress and Cancel
+  await app(() => { const a = window.__wsApp; a.setState(s => ({ an: { ...s.an, risk: { ...(s.an.risk || {}), running: { done: 6200, total: 10000, mode: 'pre' } } } })); });
+  await pg.waitForSelector(T('act-running-text'));
+  ok(/Monte Carlo 62%/.test(await txt(T('act-running-text'))), 'the bell says what is running: Monte Carlo 62%');
+  if (!(await pg.locator(T('act-centre')).count())) await openCentre();
+  ok(await pg.getAttribute(T('act-bar-mc'), 'aria-valuenow') === '62' && /6,200 \/ 10,000/.test(await txt(T('act-job-mc'))), 'Running: 6,200 / 10,000 iterations as a 62 percent progress bar');
+  ok((await pg.getAttribute(T('act-cancel-mc'), 'title')).length > 10, 'Cancel says it keeps the iterations done so far');
+  await pg.click(T('act-cancel-mc')); await pg.waitForTimeout(500);
+  ok(await pg.locator(T('act-job-mc')).count() === 0 && await app(() => window.__wsApp.state.an.risk.running) === null, 'Cancel stops it and the job leaves Running');
+  // the AIRL search is a real background job
+  await pg.click(T('act-close'));
+  await pg.click('.gt-row button:has-text("Optimize")'); await pg.waitForTimeout(600);
+  await openCentre();
+  ok(await pg.locator(T('act-job-opt')).count() === 1 && /Optimize \(AIRL\)/.test(await txt(T('act-job-opt'))), 'a running Optimize search appears under Running');
+  await pg.click(T('act-cancel-opt')); await pg.waitForTimeout(300);
+  ok(await app(() => window.__wsApp.state.anim.playing) === false, 'its Pause button pauses the search');
+  await pg.click(T('act-close'));
+  await openRiverside(); await gotoTab('Gantt');
+  // agent proposal waiting for Accept
+  await pg.evaluate(() => window.__wsApp.agentSend('Add 20% to the duration of #A7'));
+  await pg.waitForFunction(() => { const m = window.__wsApp.state.agent.msgs; return m.some(x => x.proposal && x.proposal.status === 'pending'); }, null, { timeout: 20000 });
+  await openCentre();
+  ok(await pg.locator(T('act-note-proposal')).count() === 1 && /waiting for Accept/.test(await txt(T('act-note-proposal'))), 'Notifications: the agent proposal waiting for Accept');
+  await pg.click(T('act-open-proposal')); await pg.waitForSelector(T('insp-agent'));
+  ok(await pg.locator(T('insp-accept')).count() === 1, 'its Open link goes to the inspector Agent tab with Accept and Reject');
+  await pg.click(T('insp-reject')); await pg.waitForTimeout(300);
+  await pg.click(T('insp-close'));
+  await openCentre();
+  ok(await pg.locator(T('act-note-proposal')).count() === 0, 'once decided it is no longer a notification');
+  await pg.click(T('act-note-warnings') + ' .ib');
+  ok(await pg.locator(T('act-note-warnings')).count() === 0, 'a notification can be dismissed');
+  // toasts: stack, link into the centre, Do not disturb, persistent errors
+  await pg.click(T('act-close'));
+  await app(() => { window.__wsApp.toastUndo('First message'); window.__wsApp.toastUndo('Second message'); });
+  await pg.waitForSelector(T('toast'));
+  ok(/Second message/.test(await txt(T('toast'))) && (await pg.locator(T('toast-prev')).allInnerTexts()).some(x => /First message/.test(x)), 'toasts stack: the new one on top, the earlier one beneath');
+  await pg.click(T('toast-centre')); await pg.waitForSelector(T('act-centre'));
+  ok(await pg.locator(T('act-msg')).count() >= 2, 'the toast links into the centre, which keeps the messages');
+  await pg.click(T('act-dnd'));
+  await app(() => window.__wsApp.toastUndo('Muted while Do not disturb is on'));
+  await pg.waitForTimeout(300);
+  ok(await pg.locator(T('toast')).count() === 0, 'Do not disturb mutes a normal toast');
+  await app(() => window.__wsApp.toastUndo('Import failed: not a readable workbook'));
+  await pg.waitForSelector(T('toast'));
+  ok(/Import failed/.test(await txt(T('toast'))), 'but an error still shows');
+  await pg.waitForTimeout(9000);
+  ok(await pg.locator(T('toast')).count() === 1, 'and stays past the 8 s of a normal toast until dismissed');
+  await pg.click(T('toast') + ' .x'); ok(await pg.locator(T('toast')).count() === 0, 'dismissed');
+  if (!(await pg.locator(T('act-centre')).count())) await openCentre();
+  await pg.click(T('act-clear')); await pg.waitForTimeout(150);
+  ok(await pg.locator(T('act-done')).count() === 0 && await pg.locator(T('act-msg')).count() === 0 && await pg.locator(T('act-badge')).count() === 0, 'Clear all empties Done, the messages and the badge');
+  await pg.click(T('act-close'));
+  // Save now on a stored project version
+  await pg.goto(BASE); await pg.waitForSelector(T('version-picker'), { timeout: 30000 });
+  await app(() => { const a = window.__wsApp, p = a.project; a.wsCommit({ ...p, activities: p.activities.map((x, i) => (i === 2 ? { ...x, dur: x.dur + 1 } : x)) }, 'Edit for save'); });
+  await openCentre();
+  ok(/unsaved edits/.test(await txt(T('act-save-unsaved'))) && await pg.isEnabled(T('act-save-now')), 'a stored version with an edit: unsaved count and Save now enabled');
+  const nOpt = await pg.locator(T('version-picker') + ' option').count();
+  await pg.click(T('act-save-now')); await pg.waitForFunction((n) => document.querySelectorAll('[data-testid="version-picker"] option').length === n + 1, nOpt);
+  ok(/Last saved \d\d:\d\d/.test(await txt(T('act-save'))), 'Save now saves a new version and the strip shows when');
+  await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
+
+  ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors[0] : ''));
+} catch (e) {
+  console.log('  ✗ test crashed: ' + e.message.split('\n')[0]); fails++;
+  try { if (SHOTS) await pg.screenshot({ path: SHOTS + '/ws-w2-crash.png' }); } catch { /* ignore */ }
+}
+await browser.close();
+console.log(fails ? '\nFAILED: ' + fails : '\nall w2 UI checks passed');
+process.exit(fails ? 1 : 0);
