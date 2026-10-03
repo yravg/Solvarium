@@ -44,7 +44,12 @@ if (want('F08')) {
   ok((await text('f08-status-AT-004')).includes('PASS'), 'AT-004 golden counts pass on the synthetic set');
   ok((await text('f08-status-AT-S01')).includes('PASS'), 'AT-S01 j30 optimum 43 pass');
   ok((await text('f08-status-AT-S02')).includes('PASS'), 'AT-S02 j12051 replay 227 pass');
-  ok((await text('f08-status-AT-021')).includes('SKIP'), 'AT-021 is skipped with its reason (no matrix feature)');
+  ok((await text('f08-status-AT-W02')).includes('SKIP'), 'AT-W02 is skipped with its reason (no matrix feature)');
+  ok((await pg.$$('[data-testid^="f08-row-"]')).length === 119, 'the register lists AT-001..AT-110 and the workflow, engine and 003b rows (119)');
+  ok((await text('f08-status-AT-100')).toLowerCase().includes('not automated'), 'an id with no test shows not yet automated, never a pass');
+  ok((await text('f08-status-AT-006')).includes('SKIP'), 'a row covered by a test script waits for npm run test:acceptance in the browser');
+  ok(await num('f08-todo') > 80, 'the not-yet-automated counter is shown (' + await num('f08-todo') + ')');
+  ok((await text('f08-status-AT-027')).includes('RETIRED'), 'AT-027 is the retired seed');
   await pg.click(T('f08-row-AT-004'));
   ok((await text('f08-detail')).length > 10, 'a row opens its detail');
   // search and status filter
@@ -55,15 +60,15 @@ if (want('F08')) {
   ok((await pg.$$('[data-testid^="f08-row-"]')).length === skip, 'the skip filter shows exactly the skipped rows');
   await pg.click(T('f08-st-skip'));
   // retire and restore, persisted in project.ext.F08
-  await pg.click(T('f08-row-AT-021'));
+  await pg.click(T('f08-row-AT-W02'));
   await pg.click(T('f08-retire'));
   const ext = await pg.evaluate(() => window.__wsApi.ext('F08'));
-  ok(ext && ext.retired && ext.retired['AT-021'] != null, 'retiring a test is saved in project.ext.F08');
+  ok(ext && ext.retired && ext.retired['AT-W02'] != null, 'retiring a test is saved in project.ext.F08');
   await pg.waitForTimeout(600);
-  ok((await text('f08-status-AT-021')).includes('RETIRED'), 'the row shows RETIRED');
+  ok((await text('f08-status-AT-W02')).includes('RETIRED'), 'the row shows RETIRED');
   await pg.click(T('f08-restore'));
   const ext2 = await pg.evaluate(() => window.__wsApi.ext('F08'));
-  ok(!(ext2 && ext2.retired && ext2.retired['AT-021'] != null), 'restore clears it');
+  ok(!(ext2 && ext2.retired && ext2.retired['AT-W02'] != null), 'restore clears it');
   // golden tab
   await pg.click(T('tab-golden'));
   ok(await pg.isVisible(T('f08-golden')), 'golden dataset tab opens');
@@ -302,7 +307,7 @@ if (want('F29')) {
   ok((await text('f29-d-desktop')).toLowerCase().includes('decided'), 'desktop shell is decided, not built');
   // size meter: the changelog figure first, then three measured files
   ok((await text('f29-size-src')).toLowerCase().includes('changelog'), 'the meter starts from the size recorded in the changelog');
-  const sizes = [[1800000, 'within budget', '97.3', 'headroom 50,000'], [2000000, 'over budget', '108.1', 'by 150,000'], [2200000, 'over the 2 mib ceiling', '118.9', 'by 350,000']];
+  const sizes = [[1800000, 'within budget', '90', 'headroom 200,000'], [2090000, 'over budget', '104.5', 'by 90,000'], [2200000, 'over the 2 mib ceiling', '110', 'by 200,000']] // budget 2,000,000 (docs/RELEASE.md);
   for (const [n, state, pct, extra] of sizes) {
     await pg.setInputFiles(T('f29-size-file'), { name: 'out.html', mimeType: 'text/html', buffer: Buffer.alloc(n, 97) });
     await pg.waitForFunction((s) => document.querySelector('[data-testid="f29-size-chip"]')?.innerText.toLowerCase().includes(s), state);
@@ -339,7 +344,7 @@ if (want('F29')) {
   ok((await pg.evaluate(() => window.__wsApi.prefs('F29').get('crash', false))) === true, 'the opt-in is remembered');
   const pname = await pg.evaluate(() => window.__wsApi.project().name);
   await pg.evaluate((n) => { const e = new TypeError('cannot read ' + n); e.stack = 'TypeError: x\n    at solveCPM (http://h/a.js:1:1)'; window.dispatchEvent(new ErrorEvent('error', { error: e, message: e.message })); }, pname);
-  await pg.waitForFunction(() => document.querySelector('[data-testid="f29-crash-report"]')?.innerText.includes('cannot read'));
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f29-crash-report"]')?.innerText.includes('[redacted]'));
   const rep = await text('f29-crash-report');
   ok(rep.includes('[redacted]') && !rep.includes(pname) && rep.includes('solveCPM') && !rep.includes('http'), 'a real error is reported without the project name or any path');
   ok((await text('f29-crash-check')).toLowerCase().includes('no activity'), 'the check against the open project is clean');
@@ -348,6 +353,26 @@ if (want('F29')) {
   ok(!!(await pg.getAttribute(T('f29-crash-copy'), 'data-tip')), 'Copy report has a tooltip');
   await pg.click(T('tab-about'));
   await shot('F29');
+}
+
+if (want('F29')) {
+  console.log('F29 usage counters, healthz');
+  await openWin('F29');
+  ok((await pg.$$('[data-testid="f29-health"]')).length === 1 && (await text('f29-health')).length > 5, 'the /healthz line is shown');
+  ok((await text('f29-checklist')).includes('RELEASE.md'), 'the release checklist pointer is shown');
+  await pg.click(T('tab-privacy'));
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'planner' }));
+  ok(await pg.locator(T('f29-usage-toggle')).isDisabled(), 'the usage counters toggle is the owner only: disabled for a planner');
+  await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' }));
+  await pg.waitForTimeout(250);
+  ok(!(await pg.locator(T('f29-usage-toggle')).isDisabled()), 'enabled for the admin');
+  ok(!(await pg.$(T('f29-usage-counters'))), 'counters are hidden until switched on');
+  await pg.click(T('f29-usage-toggle')); await pg.waitForTimeout(500);
+  ok((await pg.$$('[data-testid^="f29-u-"]')).length === 4, 'four counters: API calls, saves, schedule runs, agent requests');
+  ok((await text('f29-u-api-call')).includes('—') && (await text('f29-usage-source')).toLowerCase().includes('browser'), 'without a server the API calls are n/a and the rest is counted from this browser');
+  ok((await pg.evaluate(() => window.__wsApi.prefs('F29').get('usage', false))) === true, 'the switch is remembered');
+  await pg.click(T('f29-usage-toggle'));
+  ok(!(await pg.$(T('f29-usage-counters'))), 'switching off hides them again');
 }
 
 if (want('F37')) {
@@ -422,6 +447,23 @@ if (want('F37')) {
   ok(!!(await pg.getAttribute(T('f37-dry-btn'), 'data-tip')), 'Check import has a tooltip');
   await pg.click(T('tab-plans'));
   await shot('F37');
+}
+
+if (want('F37')) {
+  console.log('F37 tier table');
+  await openWin('F37');
+  ok((await pg.$$('[data-testid^="f37-tier-"]:not([data-testid="f37-tier-table"])')).length === 4, 'the tier table lists Free, Pro, Team and Academic');
+  ok((await text('f37-tier-academic')).toLowerCase().includes('not enforced') && (await text('f37-tier-academic')).includes('200'), 'Academic: 200 activities, reference only, not enforced');
+  ok((await text('f37-tier-free')).includes('enforced'), 'Free is enforced by the store and the server');
+}
+
+if (want('F38')) {
+  console.log('F38 print');
+  await openWin('F38');
+  ok(await pg.isVisible(T('f38-print')), 'the Print / PDF button is there');
+  await pg.evaluate(() => { window.__printed = null; window.open = () => ({ document: { write: (h) => { window.__printed = h; }, close() {} }, focus() {}, print() { window.__printedCalled = true; } }); });
+  await pg.click(T('f38-print'));
+  ok((await pg.evaluate(() => window.__printed || '')).includes('documentation hub') && await pg.evaluate(() => !!window.__printedCalled), 'Print opens the hub as a page and calls print');
 }
 
 if (want('F47')) {
@@ -571,6 +613,29 @@ if (want('TIPS')) {
   ok((await pg.getAttribute(T('f27-md'), 'data-tip')).startsWith('Unduh'), 'Indonesian tooltip');
   await pg.click(T('f27-lang-en'));
   ok((await pg.getAttribute(T('f27-md'), 'data-tip')).startsWith('Download'), 'English again');
+}
+
+if (want('F47')) {
+  console.log('F47 variance and EVA run, logo');
+  const low = async (sel) => (await text(sel)).toLowerCase();
+  await openWin('F47', { tab: 'templates' });
+  ok(!(await pg.locator(T('f47-use-starter:variance:finish_by_phase')).isDisabled()) || (await low('f47-tpl-starter:variance:finish_by_phase')).includes('needs a second revision'), 'a variance template is listed, and says it needs a second revision when there is none');
+  await pg.click(T('tab-vrun')); await pg.waitForTimeout(300);
+  ok(await pg.isVisible(T('f47-vrun')), 'the Variance and EVA tab opens');
+  await pg.selectOption(T('f47-vrun-tpl'), 'starter:eva:spi_cpi_by_phase'); await pg.waitForTimeout(300);
+  ok((await pg.$(T('f47-vrun-table'))) || (await pg.$(T('f47-vrun-reason'))), 'the EVA template runs, or says what it needs');
+  // a progressed project: the SPI / CPI template runs
+  await pg.evaluate(() => { const p = JSON.parse(JSON.stringify(window.__wsApi.project())); p.activities[1].status = 'Complete'; window.__wsApi.commit(p, 'progress'); });
+  await pg.waitForTimeout(500);
+  await pg.selectOption(T('f47-vrun-tpl'), 'starter:eva:earned_value_by_month'); await pg.waitForTimeout(300);
+  ok(await pg.isVisible(T('f47-vrun-table')) && (await text('f47-vrun-table')).includes('2024-'), 'with cost and progress the monthly earned value template runs');
+  await pg.click(T('tab-print')); await pg.waitForTimeout(200);
+  ok(await pg.isVisible(T('f47-logo')), 'the logo control is in the print setup');
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==', 'base64');
+  await pg.setInputFiles(T('f47-logo-file'), { name: 'logo.png', mimeType: 'image/png', buffer: PNG }); await pg.waitForTimeout(400);
+  ok(await pg.isVisible(T('f47-logo-img')), 'a chosen logo is shown');
+  await pg.setInputFiles(T('f47-logo-file'), { name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('not an image at all') }); await pg.waitForTimeout(300);
+  ok(await pg.isVisible(T('f47-logo-img')), 'a bad file does not replace the logo');
 }
 
 await browser.close();

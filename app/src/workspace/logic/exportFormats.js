@@ -16,7 +16,7 @@ import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
 import { withResourceLinks } from './levelResults.js';
 import { projectToTsv, tsvZip, readTsvSet } from './spiderTsv.js';
-import { resourceIcs, icsResources } from './ics.js';
+import { resourceIcs, icsResources, icsSched } from './ics.js';
 import { simpleGanttModel } from './ganttModel.js';
 import { tableToCsv, tableToJson, tableToHtml, tableToXlsx, projectTables } from './tableExport.js';
 
@@ -35,7 +35,7 @@ export const FORMATS = [
 export const formatById = (id) => FORMATS.find(f => f.id === id) || null;
 
 export const DEFAULT_OPTIONS = {
-  msp: { links: true, resources: true, manual: false, deadline: false, durFormat: 7, lagFormat: 5, minutesPerDay: null, minutesPerWeek: null, daysPerMonth: null },
+  msp: { links: true, resources: true, manual: false, deadline: false, costCentre: '', durFormat: 7, lagFormat: 5, minutesPerDay: null, minutesPerWeek: null, daysPerMonth: null },
   xer: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false },
   p6xml: { cutCodes: false, codeLen: 40, codeMode: 'rename', resourceLinks: false, unusedLinks: false },
   xlsx: { scope: 'gantt', table: 'activities' },
@@ -44,9 +44,9 @@ export const DEFAULT_OPTIONS = {
   tsv: { delimiter: '\t', encoding: 'utf-8', dateOrder: 'MDY', minimal: false, eol: 'CRLF', prefix: null },
   html: { scope: 'gantt', table: 'activities' },
   svg: { page: '' },
-  ics: { resources: null, from: null, to: null, tz: '', zip: true },
+  ics: { resources: null, from: null, to: null, tz: '', zip: true, dates: 'auto' },
 };
-export const withDefaults = (fmt, o) => ({ ...(DEFAULT_OPTIONS[fmt] || {}), ...(o || {}) });
+export const withDefaults = (fmt, o) => ({ name: '', ...(DEFAULT_OPTIONS[fmt] || {}), ...(o || {}) });
 
 const slug = (s) => String(s || 'project').trim().replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'project';
 const ids = (list, n = 12) => list.slice(0, n).join(', ') + (list.length > n ? ', ...' : '');
@@ -138,7 +138,11 @@ export function exportReport(ctx, fmt, options) {
     if (fmt === 'msp') {
       add(finding('msp-loe', loe, 'Level-of-effort activities are written as plain tasks'));
       add(finding('msp-constraint', p.activities.filter(a => [a.cstr, a.cstr2].some(c => c && (c.type === 'SO' || c.type === 'FO')) || a.cstr2).map(a => a.id), 'Start On / Finish On or secondary constraints are written as Must Start / Must Finish or left out'));
-      add({ code: 'msp-cost', ids: [], text: 'Cost centres as total cost: the day-grid project has no cost centres (the Spider cost tables stay in the table set)' });
+      if (o.costCentre) {
+        const list = ctx.costCentres ? ctx.costCentres() : [], c = list.find(x => x.id === o.costCentre), by = c && ctx.costByAct ? ctx.costByAct(o.costCentre) : null;
+        if (!c || !by) errors.push({ code: 'msp-cost-centre', ids: [], text: 'The cost centre ' + o.costCentre + ' is not defined in Cost centres' });
+        else { const n = [...by.entries()].filter(([id, v]) => v.bac && p.activities.some(a => a.id === id)).length; notes.push(n + ' tasks carry the total cost of centre ' + c.code + ' (' + c.name + ') as the task Cost'); }
+      } else add({ code: 'msp-cost', ids: [], text: 'Cost centres as total cost: none is chosen, so no task Cost is written (choose a cost centre defined in Cost centres)' });
       for (const [k, lo, hi] of [['minutesPerDay', 60, 1440], ['minutesPerWeek', 60, 10080], ['daysPerMonth', 1, 31]]) if (o[k] != null && o[k] !== '' && !(Number.isInteger(+o[k]) && +o[k] >= lo && +o[k] <= hi)) errors.push({ code: 'msp-conversion', ids: [], text: k + ' must be a whole number from ' + lo + ' to ' + hi });
     }
     if ((fmt === 'xer' || fmt === 'p6xml') && loe.length) notes.push(loe.length + ' level-of-effort activities are written as TT_LOE');
@@ -159,7 +163,17 @@ export function exportReport(ctx, fmt, options) {
   return { format: fmt, name: fileName(ctx, fmt, o), carries, warnings: cleaned, errors, lost, notes, ok: errors.length === 0 };
 }
 
+/** the file name the person typed: a safe stem, with the extension of the format kept (F12 editable file name) */
+export function customName(typed, computed) {
+  const stem = String(typed || '').trim().replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/\.(xml|xer|xlsx|xlsm|csv|json|zip|html|svg|ics)$/i, '').replace(/^[\s._]+|[\s]+$/g, '').replace(/\s+/g, '_');
+  const ext = (/\.[A-Za-z0-9]+$/.exec(computed) || [''])[0];
+  return stem ? stem + ext : computed;
+}
 export function fileName(ctx, fmt, o) {
+  const n = fileNameAuto(ctx, fmt, o);
+  return o && o.name ? customName(o.name, n) : n;
+}
+function fileNameAuto(ctx, fmt, o) {
   const base = slug(ctx.base || (ctx.project && ctx.project.name)), f = formatById(fmt);
   if (fmt === 'msp') return base + '-msp.xml';
   if (fmt === 'p6xml') return base + '-p6.xml';
@@ -194,6 +208,7 @@ export function buildExport(ctx, fmt, options) {
   else if (fmt === 'p6xml') { const r = xerToP6XML(xerText(ctx, p, o)); out.text = r.text; if (r.crossDates.length) report.warnings.push({ code: 'xml-cross-dates', ids: r.crossDates, text: 'Cross-project link dates are not carried by P6 XML (' + r.crossDates.length + '): ' + ids(r.crossDates, 10) }); }
   else if (fmt === 'msp') {
     const rep = { warnings: [] }, m = { ...o };
+    if (o.costCentre && ctx.costByAct) { const by = ctx.costByAct(o.costCentre); m.costs = {}; if (by) for (const [id, v] of by) if (v.bac) m.costs[id] = v.bac; } if (m.lagFormat === 'auto') m.lagFormat = m.durFormat === 5 ? 5 : 7;
     for (const k of ['minutesPerDay', 'minutesPerWeek', 'daysPerMonth']) m[k] = m[k] == null || m[k] === '' ? undefined : +m[k];
     out.text = writeMSPXML(parseXER(xerText(ctx, p, o)), { report: rep, msp: m });
     const TXT = { 'msp-loe': null, 'msp-constraint': null, 'msp-ext-links': 'Inter-project links are not carried by MS Project XML' };
@@ -222,13 +237,13 @@ export function buildExport(ctx, fmt, options) {
   } else if (fmt === 'ics') {
     const rs = icsResources(p), pick = o.resources && o.resources.length ? o.resources : rs.map(r => r.id);
     const range = { from: o.from || ctx.startISO, to: o.to || new Date(Date.parse(ctx.startISO + 'T00:00:00Z') + (Math.min(366, Math.max(30, (ctx.cpm && ctx.cpm.makespan) || 90))) * 86400000).toISOString().slice(0, 10), tz: o.tz };
-    const files = pick.map(id => ({ id, ...resourceIcs({ ...ctx, project: p }, id, { ...range, sched: ctx.res && ctx.res.S ? ctx.res : { S: ctx.cpm.ES, F: ctx.cpm.EF } }) }));
+    const files = pick.map(id => ({ id, ...resourceIcs({ ...ctx, project: p }, id, { ...range, sched: icsSched(ctx, o.dates) }) }));
     out.events = files.reduce((n, x) => n + x.events, 0);
     if (!o.zip && files.length === 1) { out.text = files[0].text; name = name.replace(/\.zip$/, '.ics'); out.mime = 'text/calendar'; }
     else { out.files = files.map(x => ({ name: slug(ctx.base) + '-' + slug(x.id) + '.ics', text: x.text })); out.bytes = zipSync(Object.fromEntries(out.files.map(x => [x.name, enc(x.text)]))); }
   }
   if (out.text != null && !out.bytes) out.bytes = enc(out.text);
-  out.name = name; out.ok = true;
+  out.name = o.name ? customName(o.name, name) : name; out.ok = true;
   return out;
 }
 
@@ -250,4 +265,32 @@ export function exportRoundTrip(ctx, fmt, options, built) {
   const a = ctx.E.solveCPM(p), b = ctx.E.solveCPM(back);
   return { ok: mism === 0 && a.makespan === b.makespan, mismatches: mism, counts: { activities: d.activities.length, links: d.links.length, durations: d.durations.length, lags: d.lags.length }, cpm: [a.makespan, b.makespan],
     text: mism + ' mismatches in activities, links, durations, lags; CPM ' + a.makespan + ' -> ' + b.makespan };
+}
+
+// ---------------------------------------------------------------- before the file is written
+/** the round-trip check run on the file that WOULD be written (nothing is downloaded): -> exportRoundTrip's answer, or { ok: false, blocked: true } when the report has errors */
+export function exportPreCheck(ctx, fmt, options) {
+  const built = buildExport(ctx, fmt, options);
+  if (!built.ok) return { ok: false, blocked: true, text: 'the report has errors: nothing to check', mismatches: null };
+  return exportRoundTrip(ctx, fmt, options, built);
+}
+
+/**
+ * MS Project conversion preview: how a few values of the project stand in SchedMate and in the .xml (F12). The first duration of an activity, the first
+ * link (lag), the first Finish No Later Than (as constraint or as Deadline). -> [{ kind, id, schedmate, written }]; [] for any other format.
+ */
+export function conversionPreview(ctx, fmt, options) {
+  if (fmt !== 'msp') return [];
+  const built = buildExport(ctx, 'msp', options); if (!built.ok) return [];
+  const o = withDefaults('msp', options), mpd = (+o.minutesPerDay || 480) / 60, byWbs = new Map();
+  for (const m of built.text.matchAll(/<Task>(.*?)<\/Task>/g)) { const w = /<WBS>([^<]*)<\/WBS>/.exec(m[1]); if (w) byWbs.set(w[1].replace(/&amp;/g, '&'), m[1]); }
+  const hours = (iso) => { const x = /PT(\d+)H(\d+)M/.exec(iso || ''); return x ? +x[1] + +x[2] / 60 : null; };
+  const rows = [], p = ctx.project;
+  const d = p.activities.find(a => a.dur > 0 && byWbs.has(a.id));
+  if (d) { const h = hours((/<Duration>([^<]*)<\/Duration>/.exec(byWbs.get(d.id)) || [])[1]); rows.push({ kind: 'duration', id: d.id, schedmate: d.dur + ' wd', written: h == null ? '-' : (+o.durFormat === 5 ? h + ' h' : +(h / mpd).toFixed(2) + ' d') + ' (' + h + ' h)' }); }
+  const lk = p.activities.flatMap(a => (a.preds || []).map(pr => ({ a, pr }))).find(x => x.pr.lag && byWbs.has(x.a.id)) || p.activities.flatMap(a => (a.preds || []).map(pr => ({ a, pr }))).find(x => byWbs.has(x.a.id));
+  if (lk) { const l = /<LinkLag>(-?\d+)<\/LinkLag><LagFormat>(\d+)<\/LagFormat>/.exec(byWbs.get(lk.a.id)); rows.push({ kind: 'lag', id: lk.pr.id + ' > ' + lk.a.id, schedmate: (lk.pr.type || 'FS') + ' ' + (lk.pr.lag || 0) + ' wd', written: l ? 'LinkLag ' + l[1] + ' (' + +(+l[1] / 10 / 60).toFixed(2) + ' h), LagFormat ' + l[2] : '-' }); }
+  const fl = p.activities.find(a => [a.cstr, a.cstr2].some(c => c && c.type === 'FNLT') && byWbs.has(a.id));
+  if (fl) { const x = byWbs.get(fl.id), dl = /<Deadline>([^<]*)<\/Deadline>/.exec(x), ct = /<ConstraintType>(\d+)<\/ConstraintType>/.exec(x); rows.push({ kind: 'deadline', id: fl.id, schedmate: 'FNLT day ' + ([fl.cstr, fl.cstr2].find(c => c && c.type === 'FNLT').day), written: dl ? 'Deadline ' + dl[1] : ct ? 'ConstraintType ' + ct[1] : '-' }); }
+  return rows;
 }

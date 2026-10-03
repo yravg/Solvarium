@@ -217,11 +217,13 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   const projCal = calFor([projCalCode]);
   // overlap rule (SchedMate calendar option, F03, kept on the source as schedmate.overlap): 'default' = the activity calendar AND its
   // resources' calendars (Spider); 'activity' = the activity calendar alone
+  // 'code' = only the resource calendars whose code is in schedmate.overlapCodes join the intersection
   const activityOnly = !!(sp.schedmate && sp.schedmate.overlap === 'activity');
+  const ovCodes = sp.schedmate && sp.schedmate.overlap === 'code' ? new Set((sp.schedmate.overlapCodes || []).map(String)) : null;
   const calOfAct = (a) => {
     let ac = known(a.Calen);
     if (!ac) { if (a.Calen) warnings.push(`activity ${a.Code}: calendar '${a.Calen}' is not in the file, the project calendar ${projCalCode} is used`); ac = projCalCode; }
-    const rc = activityOnly ? [] : (model.assigns[String(a.Code)] || []).map(r => model.resources[r]).filter(c => c && (known(c) || (warnings.push(`resource calendar '${c}' is not in the file, ignored`), false)));
+    const rc = activityOnly ? [] : (model.assigns[String(a.Code)] || []).map(r => model.resources[r]).filter(c => c && (!ovCodes || ovCodes.has(String(c))) && (known(c) || (warnings.push(`resource calendar '${c}' is not in the file, ignored`), false)));
     return calFor([...new Set([ac, ...rc])].sort());
   };
   const index = {}, tasks = [];

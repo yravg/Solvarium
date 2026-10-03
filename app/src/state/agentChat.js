@@ -305,7 +305,7 @@ export const agentChatActions = {
       this.agentPush({ role: 'agent', text: 'Could not apply the edits: ' + cpm.error + '\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
       return;
     }
-    this.snapUndo('Accept');
+    this.snapUndo('Accept'); this._wsAccepts = (this._wsAccepts | 0) + 1; // counted in the unsaved-changes prompt (F02)
     const auditChanges = diffProjects(this.project, proj);
     const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
     this.project = this.spiderSyncEdit(proj); this.baseline = cpm; // the Spider source follows the edit (io/spiderEdit.js)

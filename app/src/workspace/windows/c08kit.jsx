@@ -87,3 +87,25 @@ export const downloadText = (api, name, text, type = 'text/csv') => {
   if (api.app.downloadText) return api.app.downloadText(name, text, type);
   const url = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+
+/** a binary file (xlsx, docx) through the same download path as text files */
+export const downloadBytes = (api, name, bytes, type = 'application/octet-stream') => {
+  const blob = new Blob([bytes], { type });
+  if (api.app.downloadBlob) return api.app.downloadBlob(name, blob);
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+/** PDF: the print-ready page goes to the browser's print dialog (Save as PDF), the fallback the Reports packs and the print setup use */
+export const printHtml = (html) => {
+  const f = document.createElement('iframe');
+  f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  const doc = f.contentWindow.document; doc.open(); doc.write(html); doc.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { /* no print dialog here */ } setTimeout(() => f.remove(), 3000); }, 200);
+  return f;
+};
+
+/** copy text to the clipboard; false when the browser refuses (the caller can say so) */
+export async function copyToClipboard(text) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; } } catch { /* fall through to the textarea route */ }
+  try { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return !!ok; } catch { return false; }
+}

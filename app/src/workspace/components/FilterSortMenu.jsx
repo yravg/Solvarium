@@ -1,0 +1,67 @@
+// "Filters" and "Sort" menus of the Gantt and Data toolbars (F24 on the real screens): the saved filters of the project with their row
+// counts, the filter builder (F24 window), Cancel filters, and the sort of the table. One filter state for every view: the view bus
+// 'filter' (F09 table, Data tab) plus the Gantt's own focus (app.showInGantt), so the hidden-rows chip of the Gantt stays the way out.
+import React, { useState } from 'react';
+import { useC01Css } from './c01css.js';
+import { useBus, bus } from './useBus.js';
+import { savedRows, filterState, hiddenCount, GANTT_SORT, DATA_SORT } from '../logic/filterMenu.js';
+
+export default function FilterSortMenu({ api, mode }) {
+  useC01Css();
+  const T = (k, v) => api.t('ws.f24.' + k, v);
+  const [open, setOpen] = useState(null);
+  const [filter] = useBus('filter', null);
+  const [dataSort] = useBus('sort.activities', null);
+  const project = api.project();
+  if (!project) return null;
+  const app = api.app || {}, gantt = mode === 'gantt';
+  const ctx = { E: api.engine(), cpm: api.cpm(), day0: app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15) };
+  const sort = gantt ? { key: (app.state && app.state.gantt && app.state.gantt.sortKey) || null, dir: (app.state && app.state.gantt && app.state.gantt.sortDir) || 'asc' } : dataSort;
+  const keys = gantt ? GANTT_SORT : DATA_SORT;
+  const use = (s) => {
+    const fs = filterState(project, s.def, ctx, s.name); setOpen(null);
+    if (!fs) { api.toast(T('nothing')); return; }
+    bus.set('filter', fs); bus.set('filterDef', { ...s.def });
+    if (gantt && app.showInGantt) app.showInGantt(fs.ids, fs.label);
+  };
+  const cancel = () => {
+    bus.set('filter', null); bus.set('filterDef', null); setOpen(null);
+    if (gantt && app.setState) app.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } }));
+  };
+  const setSort = (key, dir) => {
+    setOpen(null);
+    if (gantt) { if (app.gtSet) { app.gtSet('sortKey', key); app.gtSet('sortDir', dir || 'asc'); } } else bus.set('sort.activities', key ? { key, dir: dir || 'asc', col: {} } : null);
+  };
+  const saved = savedRows(project, ctx);
+  const hidden = hiddenCount(filter, project.activities.length);
+  const btn = (id, label, extra) => <button type="button" className={'btn sm' + (extra ? ' ink' : '')} aria-haspopup="menu" aria-expanded={open === id} data-testid={'fs-' + id + '-open'} onClick={() => setOpen(open === id ? null : id)}>{label} {'▾'}</button>;
+  return (
+    <span className="c01" style={{ position: 'relative', display: 'inline-flex', gap: 6, alignItems: 'center', height: 'auto', background: 'transparent', flexDirection: 'row' }} data-testid="fs-bar">
+      <span style={{ position: 'relative' }}>
+        {btn('f', T('menu_filters'), !!filter)}
+        {open === 'f' ? (
+          <div className="c01-menu" role="menu" style={{ top: 30, left: 0, minWidth: 260, zIndex: 90 }} onMouseLeave={() => setOpen(null)} data-testid="fs-f-menu">
+            <button type="button" role="menuitem" data-testid="fs-builder" onClick={() => { setOpen(null); api.open('F24', {}); }}>{T('builder')}<kbd>Alt+F</kbd></button>
+            <button type="button" role="menuitem" data-testid="fs-cancel" disabled={!filter} onClick={cancel}>{T('cancel_all')}<kbd>Alt+C</kbd></button>
+            <hr />
+            <div className="c01-muted" style={{ padding: '2px 9px' }}>{T('saved')}</div>
+            {saved.length ? saved.map(s => <button type="button" role="menuitem" key={s.name} data-testid="fs-saved" onClick={() => use(s)}><span>{s.name}</span><span className="c01-muted">{T('n_rows', { n: s.count })}</span></button>) : <div className="c01-muted" style={{ padding: '4px 9px' }}>{T('none_saved')}</div>}
+          </div>
+        ) : null}
+      </span>
+      <span style={{ position: 'relative' }}>
+        {btn('s', T('menu_sort'), !!(sort && sort.key))}
+        {open === 's' ? (
+          <div className="c01-menu" role="menu" style={{ top: 30, left: 0, minWidth: 220, zIndex: 90 }} onMouseLeave={() => setOpen(null)} data-testid="fs-s-menu">
+            <button type="button" role="menuitem" data-testid="fs-sort-initial" onClick={() => setSort(null)}>{T('initial_order')}<kbd>Alt+Shift+O</kbd></button>
+            <hr />
+            {keys.map(([k, label]) => [
+              <button type="button" role="menuitem" key={k + 'a'} data-testid={'fs-sort-' + k + '-asc'} onClick={() => setSort(k, 'asc')}>{label + ' ' + T('asc')}{sort && sort.key === k && sort.dir !== 'desc' ? <span>{'✓'}</span> : null}</button>,
+              <button type="button" role="menuitem" key={k + 'd'} data-testid={'fs-sort-' + k + '-desc'} onClick={() => setSort(k, 'desc')}>{label + ' ' + T('desc')}{sort && sort.key === k && sort.dir === 'desc' ? <span>{'✓'}</span> : null}</button>])}
+          </div>
+        ) : null}
+      </span>
+      {filter ? <span className="c01-chip ink" data-testid="fs-hidden">{T('hidden', { n: hidden })}<button type="button" aria-label={T('clear')} onClick={cancel}>{'×'}</button></span> : null}
+    </span>
+  );
+}

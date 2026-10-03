@@ -1,34 +1,73 @@
 // F10 Calculation report panel: aborts (no schedule), warnings (schedule produced), the change against the run before, the rules checked, the run
 // history and the calculation stamp. Live on the plan on screen (calcCommands.evaluate) and on the runs the commands record (calcReport.createRunLog).
 import React from 'react';
-import { evaluate, runCommand } from '../logic/calcCommands.js';
+import { evaluate, runCommandAsync } from '../logic/calcCommands.js';
 import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
 import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
 import { startLevel } from '../logic/levelRun.js';
+import { calcState } from '../logic/calcState.js';
+import { jobs } from '../shell/jobStore.js';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.jsx';
 
 const lc = (s) => String(s).toLowerCase();
 const snapKey = (s) => [s.kind, s.status, s.finishWd, s.cost, s.critical, s.overResDays, (s.aborts || []).join(','), (s.warnings || []).length].join('|');
+
+// a finished command: the status bar stamps it, and the diagrams that waited for it (auto-recalc off) are brought up to date
+function endRun(api, run, cmd) {
+  calcState.end();
+  if (!run || run.status === 'aborted') return;
+  if (cmd === 'cpm' || cmd === 'level') api.app._calcSnap = null;
+  calcState.calculated({ kind: cmd, ms: run.ms == null ? null : run.ms, n: api.app.project ? api.app.project.activities.length : null });
+}
 
 /** run a calculation command from any c04 window: options first when asked, the report panel afterwards when asked. Returns the run (or null). */
 export function calcCommand(api, cmd, setBusy, onRun) {
   const prefs = api.prefs('F10');
   const log = createRunLog(prefs, runKey(api));
   const opts = normalizeCalcOptions(api.ext('F19'));
-  const after = (run) => { if (onRun) onRun(run); if (prefs.get('showReports', true)) api.open('F10'); };
+  const after = (run) => {
+    if (onRun) onRun(run);
+    if (run && run.status === 'aborted' && run.error && api.app.toastCalcFailed) api.app.toastCalcFailed(run.error, () => calcCommand(api, cmd, setBusy, onRun));
+    if (prefs.get('showReports', true)) api.open('F10');
+  };
   if (cmd === 'level') {
     let shown = false;
-    const t0 = Date.now();
-    const h = startLevel(api, normalizeRcsOptions(api.ext('F18')), {
-      onProgress: (p) => { if (setBusy && (shown || Date.now() - t0 >= 300)) { shown = true; setBusy({ ...p, cancel: () => h.cancel() }); } },
-      onDone: (run) => { if (setBusy) setBusy(null); after(run); },
+    const t0 = Date.now(), jid = 'level:' + t0;
+    const n = api.app.project ? api.app.project.activities.length : null;
+    let h = null;
+    // the levelling is a job: the activity centre lists it and a progress toast with Cancel shows after 300 ms (U11)
+    jobs.start({ id: jid, kind: 'level', cancel: () => h && h.cancel() });
+    calcState.begin({ label: 'rcs', n, cancel: () => h && h.cancel() }); // before the run: an instant run ends it at once
+    h = startLevel(api, normalizeRcsOptions(api.ext('F18')), {
+      onProgress: (p) => { calcState.progress(p.pct); jobs.update(jid, { pct: p.pct == null ? null : p.pct, label: p.label || '' }); if (setBusy && (shown || Date.now() - t0 >= 300)) { shown = true; setBusy({ ...p, cancel: () => h.cancel() }); } },
+      onDone: (run) => { jobs.done(jid); endRun(api, run, 'level'); if (setBusy) setBusy(null); after(run); },
     }, { log });
+    if (h.mode === 'instant' || h.mode === 'none') jobs.done(jid);
     if (setBusy && h.mode !== 'instant' && h.mode !== 'none') setTimeout(() => { if (!shown) { shown = true; setBusy(b => b || { pct: 0, label: '', cancel: () => h.cancel() }); } }, 300);
     return null;
   }
-  const run = runCommand(api, cmd, opts, { log });
-  after(run);
-  return run;
+  // CPM, peaks and costs run in steps: when the run lasts more than 300 ms the toast shows the progress with Cancel (the work inside one step cannot be interrupted)
+  let shown = false, over = false, last = { label: '', pct: 0 };
+  const t0 = Date.now();
+  const show = () => { if (!over && setBusy) { shown = true; setBusy({ ...last, cmd, since: t0, cancel: () => h.cancel() }); } };
+  const timer = setTimeout(show, 300);
+  const h = runCommandAsync(api, cmd, opts, { log, onProgress: (p) => { last = p; calcState.progress(p.pct); if (shown) show(); } });
+  calcState.begin({ label: cmd, n: api.app.project ? api.app.project.activities.length : null, cancel: () => h.cancel() });
+  h.promise.then((run) => {
+    over = true; clearTimeout(timer);
+    if (setBusy) setBusy(null);
+    if (run && run.cancelled) { calcState.end(); api.toast(api.t('ws.c4.cancelled')); return; }
+    endRun(api, run, cmd);
+    after(run);
+  });
+  return null;
+}
+
+/** One calculation command the way the F10 buttons run it (options window first when asked): also the F02 menu bar, toolbar and F9 / F8 keys. */
+export function shellCalc(api, c, setBusy, onRun) {
+  if (c === 'level' && normalizeRcsOptions(api.ext('F18')).showBefore) { api.open('F18'); return; } // the RCS options window first
+  if ((c === 'cpm' || c === 'level') && normalizeCalcOptions(api.ext('F19')).showBefore) { api.open('F19', { cmd: c }); return; }
+  calcCommand(api, c, setBusy, onRun);
 }
 
 export default function F10Window({ api }) {
@@ -48,19 +87,20 @@ export default function F10Window({ api }) {
   const good = log.lastGood();
   const delta = runDelta(prev, last), resolved = resolvedItems(prev, last);
   const cur = api.app.project ? api.app.project.currency || '£' : '£';
-  const cmd = (c) => {
-    if (c === 'level' && normalizeRcsOptions(api.ext('F18')).showBefore) { api.open('F18'); return; } // the RCS options window first
-    if ((c === 'cpm' || c === 'level') && normalizeCalcOptions(api.ext('F19')).showBefore) { api.open('F19', { cmd: c }); return; }
-    calcCommand(api, c, setBusy, () => bump());
-  };
+  const cmd = (c) => shellCalc(api, c, setBusy, () => bump());
   const itemText = (r, it) => t('ws.calc.item_' + lc(r), it.vals || {});
   const aborted = last && last.status === 'aborted';
   const abortRows = ev.aborts, warnRows = ev.warnings;
   const loops = abortRows.filter(a => a.rule === 'linkCycle');
   const kindLabel = (r) => t('ws.calc.cmd_' + (r.cmd === 'seen' ? 'seen' : r.cmd || 'cpm'));
   const stamp = last ? t('ws.calc.stamp', { engine: last.engine || '', kind: kindLabel(last), ms: last.ms == null ? '—' : last.ms + ' ms', seed: last.seed ?? (api.app.tw ? api.app.tw().seed ?? 12 : 12), res: resolved.length }) : '';
+  // F9 CPM, Ctrl+F9 Level, F8 Costs, Ctrl+F8 Peaks while the panel has the focus (the same keys as the scheduling options window)
+  const onKey = (e) => {
+    if (e.key === 'F9') { e.preventDefault(); cmd(e.ctrlKey ? 'level' : 'cpm'); }
+    else if (e.key === 'F8') { e.preventDefault(); cmd(e.ctrlKey ? 'peaks' : 'costs'); }
+  };
   return (
-    <div className="c4" data-testid="f10">
+    <div className="c4" data-testid="f10" tabIndex={-1} onKeyDown={onKey} style={{ outline: 'none' }}>
       <div className="c4-head">
         <span className="c4-title">{t('ws.calc.title')}</span>
         {abortRows.length || aborted ? <Chip kind="bad" testid="f10-status">{t('ws.calc.st_aborted')} · {t('ws.calc.n_abort', { n: abortRows.length || (last.aborts || []).length })}</Chip>
@@ -148,7 +188,7 @@ export default function F10Window({ api }) {
           <Check checked={normalizeCalcOptions(api.ext('F19')).showBefore} onChange={(v) => api.setExt('F19', { ...normalizeCalcOptions(api.ext('F19')), showBefore: v })} label={t('ws.calc.opts_first')} sub={t('ws.calc.opts_first_sub')} testid="f10-pref-first" />
         </div>
         {stamp ? <div className="c4-stamp" data-testid="f10-stamp">{stamp}</div> : null}
-        {busy ? <div className="c4-toast" data-testid="f10-toast"><span>{t('ws.c4.calculating', { what: t('ws.calc.level') })} {busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()} data-testid="f10-toast-cancel">{t('ws.c4.cancel')}</Btn></div> : null}
+        {busy ? <div className="c4-toast" data-testid="f10-toast"><span>{t('ws.c4.calculating', { what: t('ws.c4.what_' + (busy.cmd || 'level')) })} {busy.done != null ? busy.done + ' / ' + busy.total : busy.since ? ((Date.now() - busy.since) / 1000).toFixed(2) + ' s' : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()} data-testid="f10-toast-cancel">{t('ws.c4.cancel')}</Btn></div> : null}
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import * as SP from '../src/io/spider.js';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
 import { build, act, link, sd } from './spider-synth.mjs';
 import { checkAborts, checkWarnings, overloadRows, snapshotRun, runDelta, resolvedKeys, createRunLog, ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
-import { runCommand, evaluate, peaksOf, costsOf, planOnScreen } from '../src/workspace/logic/calcCommands.js';
+import { runCommand, runCommandAsync, evaluate, peaksOf, costsOf, planOnScreen } from '../src/workspace/logic/calcCommands.js';
 import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.js';
 import { loadKit } from './agent-harness.mjs';
@@ -16,14 +16,20 @@ import { startVariantSearch, searchOptions } from '../src/workspace/logic/rscSea
 import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
+import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.js';
 import { normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
 import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
+import { limitStrip, LIMIT_STEPS, dcmaBands, timeUnits, rebandTable, portfolioView, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
 import { synthDayProject, runBench, BENCHES, hashRun, determinism, capacityRows, storageUsage, moneyCheck } from '../src/workspace/logic/perfMonitor.js';
-import { SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchCasaFeliz, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
+import { runBenchSearch, suiteChips } from '../src/workspace/logic/levelBench.js';
+import { levelFollowUps } from '../src/workspace/logic/levelRun.js';
+import { checkpointG1, referenceRows, SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchCasaFeliz, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
+import { thresholdCritical, reviewSettings, criticalSettings, applyReview, effectiveReview } from '../src/workspace/logic/critThreshold.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { createCalcState, indicatorModel } from '../src/workspace/logic/calcState.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import c04strings from '../src/i18n/ws/c04.js';
 
@@ -178,6 +184,104 @@ await t('F19 scope "Following date": the engine data-date floor, one Undo step',
   eq(app.baseline.makespan, E.solveCPM({ ...p, dataDate: 10 }).makespan, 'cross-check: the engine on the same project');
   ok(app._undo && app._undo.project === p, 'Undo returns to the project before the scope change');
 });
+await t('F10 progress: CPM, peaks and costs run in steps, report their progress and can be cancelled (SP-17-38)', async () => {
+  const p = E.buildConstruction();
+  // the same record as the one-go run
+  for (const cmd of ['cpm', 'peaks', 'costs']) {
+    const a = headless(p), b = headless(p);
+    const sync = runCommand(a.api, cmd, {});
+    const seen = [];
+    const h = runCommandAsync(b.api, cmd, {}, { onProgress: (x) => seen.push(x) });
+    const run = await h.promise;
+    eq([run.status, run.finishWd, run.cmd, !!run.peaks, !!run.costs], [sync.status, sync.finishWd, sync.cmd, !!sync.peaks, !!sync.costs], cmd + ': the stepped run gives the record of the one-go run');
+    ok(seen.length >= 2 && seen.every((x, i) => i === 0 || x.pct >= seen[i - 1].pct) && seen[seen.length - 1].pct <= 100, cmd + ': ' + seen.length + ' progress steps, rising');
+  }
+  // Cancel at the first step: nothing recorded, nothing changed
+  const { app, api } = headless(p), log = createRunLog(memStore(), 'c');
+  const h = runCommandAsync(api, 'cpm', {}, { log, onProgress: () => h.cancel() });
+  const r = await h.promise;
+  ok(r && r.cancelled === true && log.list().length === 0, 'Cancel: the run is discarded and not recorded');
+  // Cancel after the scope commit puts the data date back (one Undo)
+  const x = headless(p), dd0 = x.app.project.dataDate | 0;
+  x.app.undo = function () { const u = this._undo; this.project = u.project; this.baseline = u.baseline; }; // the headless App has no history tracker: the snapshot the commit took is the Undo
+  let n = 0; const h2 = runCommandAsync(x.api, 'cpm', { scope: 'afterDate', scopeDay: 10 }, { onProgress: () => { if (++n === 2) h2.cancel(); } });
+  const r2 = await h2.promise;
+  ok(r2.cancelled === true && (x.app.project.dataDate | 0) === dd0, 'Cancel after the scope step restores the data date (' + dd0 + ')');
+  // an abort is reported without a cancel path
+  const bad = { ...p, activities: p.activities.map(a => (a.id === 'A14' ? { ...a, dur: -2 } : a)) };
+  const y = headless(p); y.app.project = bad;
+  const r3 = await runCommandAsync(y.api, 'cpm', {}).promise;
+  eq(r3.status, 'aborted', 'an abort still ends the stepped run with the aborted record');
+});
+await t('F25 footer calculation indicator: idle, calculating with Cancel, edited with auto-recalc', () => {
+  let nowT = 1000;
+  const cs = createCalcState({ now: () => nowT });
+  const seen = []; const un = cs.subscribe(() => seen.push(cs.get().status));
+  let m = indicatorModel(cs.get(), { autoRecalc: true, now: nowT });
+  eq(m.kind, 'idle', 'nothing calculated yet: idle');
+  cs.calculated({ kind: 'cpm', ms: 0.4, n: 30, at: 34867000 });
+  m = indicatorModel(cs.get(), { autoRecalc: true, now: nowT });
+  eq([m.kind, m.last.kind, m.last.ms, m.last.n, m.canCancel, m.dirty], ['idle', 'cpm', 0.4, 30, false, false], 'idle after a run: the last-run stamp (CPM 0.4 ms, 30 activities)');
+  let cancelled = 0;
+  cs.begin({ label: 'rcs', n: 5000, cancel: () => cancelled++ });
+  nowT += 2700;
+  m = indicatorModel(cs.get(), { autoRecalc: true, now: nowT });
+  eq([m.kind, m.label, m.n, m.elapsedS, m.canCancel], ['calculating', 'rcs', 5000, 2.7, true], 'calculating: RCS, 5,000 activities, 2.7 s, Cancel available');
+  cs.progress(40); eq(cs.get().pct, 40, 'progress is kept');
+  cs.cancel(); eq(cancelled, 1, 'Cancel calls the run\'s cancel');
+  cs.end(); eq(cs.get().status, 'idle', 'the run ended');
+  // an edit with auto-recalc on is recalculated at once: no dirty flag; with it off the footer says edited
+  cs.edited({ autoRecalc: true, ms: 0.3, n: 31, at: 1 });
+  eq([cs.get().dirty, cs.get().last.ms, cs.get().last.n], [false, 0.3, 31], 'auto-recalc on: an edit re-runs the CPM and stamps it');
+  cs.edited({ autoRecalc: false, ms: 0.3, n: 32, at: 2 });
+  m = indicatorModel(cs.get(), { autoRecalc: false, now: nowT });
+  eq([m.kind, m.dirty, m.last.n], ['edited', true, 31], 'auto-recalc off: edited, the stamp still shows the last calculation (31 activities)');
+  cs.calculated({ kind: 'cpm', ms: 0.5, n: 32, at: 3 });
+  eq(indicatorModel(cs.get(), { autoRecalc: false, now: nowT }).kind, 'idle', 'running the calculation clears the edited flag');
+  eq(indicatorModel({ ...cs.get(), status: 'calculating', since: 0, label: 'cpm' }, { autoRecalc: true, now: 400 }).elapsedS, 0.4, 'elapsed seconds are read from the clock');
+  ok(seen.length >= 6, 'listeners are told of every change (' + seen.length + ')');
+  un(); cs.calculated({ kind: 'cpm', ms: 1, n: 1, at: 4 });
+  ok(seen.length >= 6, 'a removed listener hears nothing more');
+});
+await t('F18 / F19: chained peaks and costs, output toggles, fill reason of delay, the G1 checkpoint and the reference table', () => {
+  const p = E.buildConstruction();
+  const a = headless(p), b = headless(p);
+  const lv = runCommand(a.api, 'level', {});
+  ok(lv.peaks && lv.costs && lv.costs.total > 0, 'Level: peaks and costs are chained by default (Calculate peaks / Calculate costs)');
+  const lv2 = runCommand(b.api, 'level', { chainPeaks: false, chainCosts: false });
+  ok(!lv2.peaks && !lv2.costs, 'Level with both switched off: no peaks, no costs recorded');
+  const base = normalizeRcsOptions(null);
+  eq(base.output, { detailed: false, compare: false }, 'RCS output toggles default off (peaks and costs are the F19 chain flags)');
+  eq(normalizeRcsOptions({ output: { detailed: true, compare: 'x', split: true } }).output, { detailed: true, compare: false }, 'bad output values fall back; the unsupported split is never stored');
+  eq(levelFollowUps(base, { fillDelay: true }), [{ do: 'gantt', key: 'whyCol', value: true }], 'Fill reason of delay: the Gantt reason column (F53) is switched on after a levelling');
+  eq(levelFollowUps(base, { fillDelay: false }), [], 'without it nothing is switched on');
+  eq(levelFollowUps(normalizeRcsOptions({ output: { detailed: true, compare: true } }), { fillDelay: false }), [{ do: 'open', id: 'F53', props: { tab: 'detail' } }, { do: 'gantt', key: 'showCompared', value: true }, { do: 'gantt', key: 'compareKey', value: 'baseline' }], 'Detailed schedule opens the F53 detail; Update comparison with baseline puts the CPM ghost on the Gantt');
+  eq(CALC_SUPPORT.fillDelay, 'yes', 'Fill reason of delay is wired, not "always"');
+  // G1: Casa Feliz s1 82 wd / R$502,094.40
+  const ok1 = checkpointG1({ wd: 82, cost: 502094.4 });
+  eq([ok1.met, ok1.target.days, ok1.target.cost, ok1.dDays, ok1.dCost], [true, 82, 502094.4, 0, 0], 'G1: 82 wd and R$502,094.40 met');
+  const bad = checkpointG1({ wd: 84, cost: 500000 });
+  eq([bad.met, bad.dDays, bad.dCost], [false, 2, -2094.4], 'G1: 2 wd more and R$2,094.40 less is not met');
+  // the six reference rows of the board, with the CHECK column
+  const ref = referenceRows();
+  eq(ref.map(r => [r.scen, r.method, r.days, r.check]), [['s2', 'standard', 124, 'bound'], ['s2', 'advanced', 124, 'bound'], ['s2', 'alapStart', 118, 'pct5'], ['s2', 'asapStartDesc', 129, 'pct5'], ['s3', 'optimization', 110, 'bound'], ['s3', 'optimizationPlus', 110, 'bound']], 'reference table: 6 Casa Feliz rows with the tolerance of each');
+});
+await t('F18 priority page: effective priority = max(own, successors), phase priorities, ARCL urgency onto Prior', () => {
+  const wk = [1, 1, 1, 1, 1, 0, 0], H = 40;
+  const A = (id, preds, extra = {}) => ({ id, name: id, dur: 2, preds: preds.map(x => ({ id: x, type: 'FS', lag: 0 })), req: {}, cal: 'c', ...extra });
+  const p = { key: 'x', name: 'x', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '',
+    activities: [A('A12', [], { priority: 20, wbs: 'Sup' }), A('A14', ['A12'], { priority: 10, wbs: 'Sup' }), A('A16', ['A14'], { priority: 90, wbs: 'Sup' }), A('B', ['A12'], { wbs: 'Env' })] };
+  const ep = effectivePriorities(p);
+  eq([ep.get('A12'), ep.get('A14'), ep.get('A16'), ep.get('B')].map(x => [x.own, x.eff]), [[20, 90], [10, 90], [90, 90], [0, 0]], 'effective = max(own, successors): A12 20 -> 90, A14 10 -> 90, A16 90, B none');
+  const cyc = effectivePriorities({ ...p, activities: [A('X', ['Y'], { priority: 5 }), A('Y', ['X'], { priority: 7 })] });
+  ok(cyc.get('X').eff >= 5 && cyc.get('Y').eff >= 7, 'a loop in the logic does not hang the table');
+  eq(phasePriorities({ ...p, ext: { F21: { attrs: { struct_main: {} } } } }).every(x => x.priority == null), true, 'no phase priority set: none shown');
+  // ARCL urgency (1 low .. 3 high) onto Prior
+  eq(mapUrgencyToPrior(p), null, 'a project without urgency levels has nothing to map');
+  const dom = { ...p, domain: { kind: 'surgery', urgency: { A12: 3, B: 1 } } };
+  const m = mapUrgencyToPrior(dom);
+  eq([m.n, m.edited.activities.find(a => a.id === 'A12').priority, m.edited.activities.find(a => a.id === 'B').priority, m.edited.activities.find(a => a.id === 'A14').priority], [2, 3, 1, 10], 'urgency 3 and 1 become Prior 3 and 1 on those two activities; the others are untouched');
+});
 await t('F19 commands on the Spider profile: Spider minute CPM and Spider RSC', () => {
   // S -> A 16 h (R1) -> C 8 h ; S -> B 8 h (R1) -> D 8 h ; R1 capacity 1 (scripts/test-spider-ui.mjs hand-computed: RSC finish Fri 17:00)
   const f = build({
@@ -229,7 +333,7 @@ await t('F19 options record: defaults, untrusted values, what SchedMate honours'
   eq([d.scope, d.direction, d.chainPeaks, d.chainCosts, d.fillDelay, d.showBefore], ['afterDataDate', 'forward', true, true, true, false], 'defaults: following data date, forward, chain peaks + costs, fill reason of delay on');
   const n = normalizeCalcOptions({ scope: 'x', scopeDay: -3, direction: 'backward', p6: { lagCal: 'rcal_Successor', floatType: 'bad', criticalHours: 8 } });
   eq([n.scope, n.scopeDay, n.direction, n.p6], ['afterDataDate', null, 'backward', { lagCal: 'rcal_Successor', criticalHours: 8 }], 'bad values fall back, valid ones are kept');
-  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['no', 'no', 'always'], 'backward scheduling and duration adjustment are marked as not in SchedMate');
+  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['no', 'no', 'yes'], 'backward scheduling and duration adjustment are marked as not in SchedMate; fill reason of delay is wired (F53 column)');
 });
 await t('F18 options record, methods per profile, script line', () => {
   const r = normalizeRcsOptions({ method: 'optimization', field: 'alapStart', direction: 'desc', budgetMs: 5, levelRes: { R1: false, R2: true } });
@@ -315,6 +419,13 @@ await t('F44 AIRL plan: resource dependency, delay reason, RC float, RCP, assign
   eq(E.solveCPM(withoutResourceLinks(linked, [{ from: 'A', to: 'B' }])).makespanWd, 5, 'Disable removes it: back to 5 wd');
   const c = api.commit(linked, 'Resource links'); ok(c.ok && storedResourceLinks(app.project).length === 1, 'committed through the one commit path');
 });
+await t('F44 resource links reach the XER as links (the XER column)', () => {
+  const p = E.buildConstruction();
+  const preds = (proj) => { const x = projectToXER(proj, E.solveCPM(proj), { start: '2024-07-15' }); const i = x.indexOf('TASKPRED'), rows = x.slice(i).replace(/\r/g, '').split('\n').slice(2); return rows.filter(l => l.startsWith('%R')).length; };
+  const q = withResourceLinks(p, [{ from: 'A4', to: 'A5' }, { from: 'A7', to: 'A8' }]);
+  eq(preds(q), preds(p) + 2, 'two stored resource links add two TASKPRED rows to the P6 export');
+  eq(preds(withoutResourceLinks(q, [{ from: 'A4', to: 'A5' }])), preds(p) + 1, 'Disable takes its row out again');
+});
 await t('F44 Spider RSC plan: generated dependency, delay in hours, RC float, unlimited copy (scripts/test-spider-ui.mjs hand-computed plan)', () => {
   const f = build({
     acts: [act('S', 0), act('A', 16), act('B', 8), act('C', 8), act('D', 8), act('E', 8)],
@@ -354,6 +465,32 @@ await t('F44 / F41 engine invariant: the stored order replays j12051_2 to 227 d 
 });
 
 // ================================================================ F41 levelling benchmark vs Spider
+await t('F41 run controls: effort, seed, stop at bound, the suite chips and the on-demand search rows', () => {
+  const j30 = E.buildJ30();
+  const a = runBenchSearch(E, j30, { seed: 12, effort: 'quick', stopAt: 43 });
+  eq([a.mk, a.stoppedAtBound], [43, true], 'j301_1: the search reaches the optimum 43 and stops at the bound');
+  ok(a.evals <= a.total && a.evals > 0, 'it stopped early: ' + a.evals + ' of ' + a.total + ' evaluations');
+  const b = runBenchSearch(E, j30, { seed: 12, effort: 'quick', stopAt: null, iters: 600 });
+  eq([b.stoppedAtBound, b.evals], [false, b.total], 'without stop at bound it runs every evaluation of the effort');
+  ok(b.mk >= 43, 'never below the proven optimum (' + b.mk + ')');
+  const c = runBenchSearch(E, j30, { seed: 12, effort: 'quick', stopAt: null, iters: 600 });
+  eq([c.mk, c.order.join()], [b.mk, b.order.join()], 'same seed, same effort: the identical best order');
+  ok(runBenchSearch(E, j30, { seed: 12, effort: 'quick', stopAt: null, iters: 100 }).total < runBenchSearch(E, j30, { seed: 12, effort: 'deep', stopAt: 0, iters: null, budgetMs: 1 }).total, 'deep effort plans more evaluations than a short one');
+  // the board rows and chips
+  const rows = [
+    ...benchSynthetic(), ...benchCasaFeliz(null, null),
+    ...benchPsplib({ tests: [{ name: 'Ordering search improves', pass: true, got: '43' }, { name: 'best order replays identically', pass: true, got: 'identical' }], j227: { mk: 227, ok: true }, runs: { j120w: { mk: 226, evals: 100, total: 100 } } }),
+  ];
+  const w = rows.find(r => r.id === 'j120w');
+  eq([w.result, w.ours.days], ['pass', 226], 'the warm-started search row passes at 226 d (<= 227)');
+  eq(benchPsplib({ tests: [], j227: null, runs: { j120w: { mk: 230, evals: 1, total: 1 } } }).find(r => r.id === 'j120w').result, 'fail', 'a search result worse than the stored order fails');
+  eq(benchPsplib({ tests: [], j227: null }).find(r => r.id === 'j120w').result, 'skip', 'not run yet: skip');
+  eq(benchPsplib({ tests: [], j227: null, runs: { j30: { mk: 43, evals: 5, total: 5 } } }).find(r => r.id === 'j30').result, 'pass', 'a j30 run that reaches 43 passes');
+  const chips = suiteChips(rows);
+  eq(chips.map(x => x.id), ['s1', 's2', 's3', 'ham', 'psplib'], 'the five suites of the board');
+  eq(chips.find(x => x.id === 'psplib'), { id: 'psplib', pass: 4, total: 4, skip: 0 }, 'PSPLIB 4/4');
+  eq(chips.find(x => x.id === 's2'), { id: 's2', pass: 0, total: 4, skip: 4 }, 'Casa Feliz s2 4 rows, all skipped without the file');
+});
 await t('F41 synthetic Spider RSC exports: SchedMate reproduces the stored levelled dates (hand-computed)', () => {
   const rows = benchSynthetic();
   eq(rows.map(r => [r.id, r.result, r.ours.hours, r.spider.hours]), [['syn-a', 'pass', 32, 32], ['syn-b', 'pass', 16, 16]], 'both exports reproduced: 32 h and 16 h, every activity within 0.5 h');
@@ -379,15 +516,15 @@ await t('F41 PSPLIB invariants, goal meter, CSV and Markdown', () => {
   const sm = readFileSync(new URL('../public/uploads/j12051_2.sm', import.meta.url), 'utf8');
   const bo = JSON.parse(readFileSync(new URL('../public/best-order-227.json', import.meta.url), 'utf8'));
   const ps = benchPsplib({ tests: E.runSelfTests(), j227: replayJ12051(E, sm, bo.order) });
-  eq(ps.map(r => [r.id, r.result, r.ours.days]), [['j30', 'pass', 43], ['j120', 'pass', 227], ['replay', 'pass', null]], 'j301_1 reaches 43, j12051_2 replays 227 d (Spider 249), the best order replays');
+  eq(ps.map(r => [r.id, r.result, r.ours.days]), [['j30', 'pass', 43], ['j120', 'pass', 227], ['j120w', 'skip', null], ['replay', 'pass', null]], 'j301_1 reaches 43, j12051_2 replays 227 d (Spider 249), the warm-started search waits to be run, the best order replays');
   const rows = [...benchSynthetic(), ...benchCasaFeliz(null, 's2'), ...ps];
   const m = goalMeter(rows);
-  eq([m.evaluated, m.pass, m.skip, m.pct, m.met], [5, 5, 9, 100, true], 'goal meter: 5 of 5 evaluated pass, 9 skipped, 100 %, met');
+  eq([m.evaluated, m.pass, m.skip, m.pct, m.met], [5, 5, 10, 100, true], 'goal meter: 5 of 5 evaluated pass, 10 skipped, 100 %, met');
   eq(m.worst, { id: 'syn-a', pct: 0 }, 'worst against Spider: 0 % (the synthetic exports are matched; j12051_2 is 8.8 % shorter)');
   const fail = goalMeter([{ id: 'x', result: 'within', spider: { days: 100 }, ours: { days: 106 } }]);
   ok(!fail.met && fail.worst.pct === 6, 'a row 6 % longer than Spider misses the goal even when within its own tolerance');
   ok(benchCsv(rows).split('\n').length === rows.length + 2 && /"syn-a","synthetic"/.test(benchCsv(rows)), 'CSV: header + one line per row');
-  ok(/Goal: 5 of 5 evaluated within tolerance \(100 %\), 9 skipped/.test(benchMarkdown(rows, m)), 'Markdown summary line');
+  ok(/Goal: 5 of 5 evaluated within tolerance \(100 %\), 10 skipped/.test(benchMarkdown(rows, m)), 'Markdown summary line');
 });
 
 // ================================================================ F23 project properties
@@ -411,11 +548,68 @@ await t('F23 properties record, dates, target finish and the live critical count
   eq(rebandRegister([{ prob: 10 }, { prob: 25 }, { prob: 45 }, { prob: 65 }, { prob: 85 }, { prob: 90, status: 'closed' }], d.risk.classes), { vhigh: 1, high: 1, average: 1, low: 1, vlow: 1 }, 'the register re-banded (closed risks left out)');
   eq(rebandRegister([{ prob: 45 }], { vhigh: 80, high: 40, average: 30, low: 20 }).high, 1, 'a class edit re-bands at once');
 });
+await t('F23 critical threshold is the one value the Gantt, DCMA and Dashboard read (F06 stays the fallback)', () => {
+  const p = E.buildConstruction(), cpm = E.solveCPM(p);
+  eq(normalizeProps(null).critical.basis, reviewSettings(null).basis, 'one default basis for the F23 dialog and the F06 review');
+  ok(criticalSettings(p) === null, 'no record anywhere: the engine critical set stays in charge');
+  const f23 = { ...p, ext: { F23: { critical: { hours: 8, basis: 'start' } } } };
+  const s23 = thresholdCritical(f23, cpm);
+  ok(s23 && s23.size === 16 && s23.has('A26'), 'F23 8 h widens the set to 16 (A26 has 1 wd of float)');
+  const both = { ...p, ext: { F06: { thresholdH: 80, basis: 'start' }, F23: { critical: { hours: 8, basis: 'start' } } } };
+  eq(thresholdCritical(both, cpm).size, 16, 'F23 wins over F06 when both are saved');
+  const f06 = { ...p, ext: { F06: { thresholdH: 8, basis: 'start' } } };
+  eq(thresholdCritical(f06, cpm).size, 16, 'F06 is the fallback when F23 has no critical value');
+  eq(criticalSettings({ ...p, ext: { F23: { baseline: { version: '1' } }, F06: { thresholdH: 8 } } }).source, 'F06', 'an F23 record without a critical value (baseline only) does not hide F06');
+  eq(scheduleOf(f23, cpm).acts.filter(a => a.crit).length, 16, 'DCMA: the quality schedule flags the same 16 critical activities');
+  eq(scheduleOf(p, cpm).acts.filter(a => a.crit).length, cpm.critical.size, 'DCMA: no threshold = the engine set');
+  const { app } = headless(f23);
+  eq(app.critSet({ kind: 'cpm' }).size, 16, 'Gantt: critSet follows F23');
+  // one writer for the threshold: the F06 window and the F19 Reserves page
+  const w = applyReview(p, { thresholdH: 16, basis: 'start' });
+  eq([w.ext.F06.thresholdH, w.ext.F23.critical, criticalSettings(w).source, effectiveReview(w).thresholdH], [16, { hours: 16, basis: 'start' }, 'F23', 16], 'applyReview writes the F06 record and the F23 critical value together');
+  const u = applyReview(p, { unit: 'd' });
+  eq([u.ext.F06.unit, u.ext.F23], ['d', undefined], 'a unit change leaves the project properties alone');
+});
+await t('F23 "if the limit were" strip, DCMA bands, time units, portfolio list and the per-risk re-band', () => {
+  const p = E.buildConstruction(), cpm = E.solveCPM(p), { app } = headless(p), rows = floatRows(app);
+  eq(LIMIT_STEPS, [0, 8, 16, 40, 80], 'the strip asks about 0, 8, 16, 40 and 80 hours');
+  const strip = limitStrip(rows, 'start');
+  eq(strip.map(x => x.n), [0, 8, 16, 40, 80].map(h => p.activities.filter(a => cpm.TF[a.id] * 8 <= h).length), 'each limit counts the activities whose float is at most that many hours (engine TF x 8 h)');
+  eq(strip.map(x => x.n), [15, 16, 16, 22, 24], 'Riverside: 15 / 16 / 16 / 22 / 24, the numbers on the board');
+  // DCMA bands: the metric set of the version with its pass and warn bands and where the project stands
+  const bands = dcmaBands(p, cpm);
+  ok(bands.length >= 8 && bands.every(b => b.name && ['pass', 'warn', 'fail', 'n/c'].includes(b.status)), 'DCMA bands: ' + bands.length + ' metrics, each with a name and a status');
+  const share = bands.find(b => /critical/i.test(b.name));
+  ok(share && share.pass != null && share.warn != null, 'the critical path density row carries its pass and warn bands (' + (share && share.pass) + ' / ' + (share && share.warn) + ')');
+  // time units: what the project says about hours per day, the contract and the money
+  const tu = timeUnits(p);
+  eq([tu.hpd, tu.deadline, tu.ld, tu.dayCost], [8, p.deadlineWd, p.penaltyPerDay, p.dayCost], 'time units: hours per day of the main calendar, deadline wd, LDs per wd, day cost');
+  // the portfolio page lists the programme the project belongs to
+  const pv0 = portfolioView(p);
+  eq([pv0.members.length, pv0.name], [0, ''], 'no programme on the project: an empty list');
+  const withProg = { ...p, ext: { F75: { name: 'Riverside programme', members: [{ id: 'm1', name: 'Quayside Annex', version: 'Update 1' }, { id: 'm2', name: 'Depot fit-out', version: 'Update 2' }], priority: { m1: 2, m2: 1 } } } };
+  const pv = portfolioView(withProg);
+  eq([pv.name, pv.members.map(m => m.name)], ['Riverside programme', ['Depot fit-out', 'Quayside Annex']], 'the programme members, ranked by their programme priority');
+  // per-risk re-band: probability class %, impact coefficient, score = class % / 20 x coefficient, band with the limits (Upper 20, Average 8 -> 6)
+  const rec = normalizeProps({ thresholds: { upper: 20, average: 6 } });
+  const register = [
+    { id: 'R6', name: 'Design change MEP', prob: 85, ml: 25 },
+    { id: 'R3', name: 'Late steel delivery', prob: 80, ml: 12 },
+    { id: 'R2', name: 'Piling rig breakdown', prob: 45, ml: 6 },
+    { id: 'R4', name: 'Wet weather', prob: 62, weather: true },
+    { id: 'R9', name: 'Closed', prob: 90, ml: 30, status: 'closed' },
+  ];
+  const rb = rebandTable(register, rec, { upper: 20, average: 8 });
+  eq(rb.rows.map(r => [r.id, r.prob, r.coef, r.score, r.was, r.now]), [['R6', 80, 5, 20, 'upper', 'upper'], ['R3', 80, 4, 16, 'average', 'average'], ['R2', 40, 3, 6, 'low', 'average'], ['R4', 60, 2, 6, 'low', 'average']], 'per-risk table: P, I, score (class % / 20 x coefficient) and the band with the old and the new limits (closed risks left out)');
+  eq(rb.changed, 2, '2 risks change band when Average goes from 8 to 6');
+});
 await t('F23 New project step: tmd001 v1, data date 31/05/2010, target 01/07/2010, an empty plan with a root phase', () => {
   const p = newProjectPayload(E, { code: 'TMD001', name: 'Teste de Marcos Decisorios', dataDate: '2010-05-31', targetDate: '2010-07-01' });
   eq([p.activities.length, p.activities[0].wbs, p.activities[0].dur], [1, 'Teste de Marcos Decisorios', 0], 'one root-phase milestone');
   eq(p.deadlineWd, 24, 'target finish Thu 01/07/2010 = working day 24 from Mon 31/05/2010 (5+5+5+5+4)');
   ok(E.solveCPM(p).ok, 'the engine solves it');
+  const p7 = newProjectPayload(E, { code: 'TMD002', name: 'Seven day', dataDate: '2010-05-31', targetDate: '2010-07-01', calendar: 'all7' });
+  eq([p7.defaultCal, p7.deadlineWd, p7.activities[0].cal], ['all7', 32, 'all7'], 'main calendar 24/7: the target is counted in calendar days (31 days = working day 32 including the finish day), the root phase uses it');
   const q = newProjectPayload(E, { code: 'X', name: 'Wed start', dataDate: '2024-07-17' });
   eq([q.calendars.wd5.isWork[0], q.calendars.wd5.isWork[3], q.calendars.wd5.isWork[5]], [1, 0, 1], 'day 0 on a Wednesday: Saturday (day 3) off, Monday (day 5) working');
 });

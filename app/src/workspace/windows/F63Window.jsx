@@ -1,7 +1,7 @@
 // F63 Targets, buffers and trends: the critical schedule that ends at the target (apply the target finish dates, or copy it as a new project),
 // the buffers against fixed targets with a consumption indicator, and the success-probability trend per data date. The targets are fixed in F43.
 import React from 'react';
-import { bufferState, criticalSchedule, fixTargets, trendPoint, recreateTrends, DEFAULT_PROB, clampProb } from '../logic/riskTargets.js';
+import { bufferTable, bufferState, criticalSchedule, fixTargets, trendPoint, recreateTrends, DEFAULT_PROB, clampProb } from '../logic/riskTargets.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { MODEL_LABELS } from '../logic/riskCurves.js';
 import { useAppRev, Chip, Btn, Sec, Tabs, Radio, Bar, money } from './c09kit.jsx';
@@ -61,7 +61,8 @@ export default function F63Window({ api, props }) {
   const base0 = (project.name || 'project').replace(/[^\w.-]+/g, '_');
   const ok = trends.filter(p => Number.isFinite(p.finishProb) && Number.isFinite(p.costProb));
   const dd = (p) => (app.fmtDate ? app.fmtDate(p.dataDate) : p.dataDate);
-  const tabs = [{ v: 'critical', label: t('ws.tgt.tab_critical') }, { v: 'buffers', label: t('ws.tgt.tab_buffers') }, { v: 'trends', label: t('ws.tgt.tab_trends') }, { v: 'export', label: t('ws.tgt.tab_export') }];
+  const btab = React.useMemo(() => bufferTable(project, { prob: fixed ? fixed.prob : e43.prob == null ? DEFAULT_PROB : e43.prob, probs: e43.probs || {}, model, base: e43.base || 'ml', fixed, triples: tri }), [project, fixed, e43.prob, JSON.stringify(e43.probs || {}), model, e43.base, tri]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tabs = [{ v: 'critical', label: t('ws.tgt.tab_critical') }, { v: 'buffers', label: t('ws.tgt.tab_buffers') }, { v: 'table', label: t('ws.tgt.tab_table') }, { v: 'trends', label: t('ws.tgt.tab_trends') }, { v: 'export', label: t('ws.tgt.tab_export') }];
   const P = state('project');
 
   return (
@@ -83,6 +84,7 @@ export default function F63Window({ api, props }) {
             </div>
             {cs.ok ? (<>
               <div className="c4-stamp" style={{ marginTop: 6 }} data-testid="f63-target">{t('ws.tgt.target', { t: f2(cs.target), d: cs.day })}</div>
+              {tri.project.finish.o != null ? <div className="c4-note" data-testid="f63-backward">{t('ws.tgt.backward', { o: f2(tri.project.finish.o), s: f2(cs.target - tri.project.finish.o), b: f2(cs.target - tri.project.finish.o) })}</div> : null}
               <table className="c4-tbl" style={{ marginTop: 6 }}><thead><tr><th>ID</th><th className="n">{t('ws.tgt.dur')}</th><th className="n">{t('ws.tgt.finish')}</th><th className="n">{t('ws.tgt.target_finish')}</th><th className="n">{t('ws.tgt.tf')}</th></tr></thead>
                 <tbody>{cs.rows.map(r => <tr key={r.id} data-testid={'f63-cs-' + r.id}><td><b>{r.id}</b> <span className="c4-muted">{r.name}</span></td><td className="n">{r.dur}</td><td className="n">{r.finish}</td><td className="n" data-testid={'f63-tf-' + r.id}>{r.targetFinish}</td><td className="n">{r.tf}</td></tr>)}</tbody></table>
               <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
@@ -110,8 +112,21 @@ export default function F63Window({ api, props }) {
           </Sec>
         </>)) : null}
 
+        {tab === 'table' ? (
+          <Sec title={t('ws.tgt.table_title') + ' · ' + btab.length} testid="f63-table">
+            <table className="c4-tbl"><thead><tr><th>{t('ws.tgt.item')}</th><th className="n">%</th><th className="n">{t('ws.tgt.probable')}</th><th className="n">{t('ws.tgt.target')}</th><th className="n">{t('ws.tgt.reserve')}</th><th className="n">{t('ws.tgt.vs_opt')}</th><th className="n">{t('ws.tgt.share')}</th><th className="n">{t('ws.tgt.consumed')}</th><th className="n">{t('ws.tgt.cost_probable')}</th><th className="n">{t('ws.tgt.cost_target')}</th><th className="n">{t('ws.tgt.cost_reserve')}</th></tr></thead>
+              <tbody>{btab.map(r => (
+                <tr key={r.key} data-testid={'f63-tb-' + r.key}><td><b>{r.kind === 'project' ? t('ws.tgt.project') : r.id}</b> <span className="c4-muted">{r.kind === 'act' ? r.name : ''}</span></td><td className="n">{f2(r.prob)}</td>
+                  {r.target == null ? <td colSpan="9" className="c4-muted">{t('ws.tgt.no_three')}</td> : <>
+                    <td className="n">{f2(r.probable)}</td><td className="n">{f2(r.target)}</td><td className="n" data-testid={'f63-tb-res-' + r.key}>{f2(r.reserve)}</td><td className="n">{f2(r.bufferVsOpt)}</td>
+                    <td className="n" data-testid={'f63-tb-share-' + r.key}>{r.share == null ? '—' : f2(r.share)}</td><td className="n">{r.consumed == null ? '—' : f2(r.consumed) + ' %'}</td>
+                    <td className="n">{money(project.currency, r.costProbable)}</td><td className="n">{money(project.currency, r.costTarget)}</td><td className="n">{money(project.currency, r.costReserve)}</td></>}</tr>))}</tbody></table>
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.tgt.table_note')}</div>
+          </Sec>
+        ) : null}
+
         {tab === 'trends' ? (
-          <Sec title={t('ws.tgt.trend_title')} testid="f63-trends" right={<><Btn onClick={addPoint} disabled={ro || !fixed} data-testid="f63-addpoint">{t('ws.tgt.add_point')}</Btn><Btn onClick={recreate} disabled={ro || !fixed} data-testid="f63-recreate">{t('ws.tgt.recreate')}</Btn></>}>
+          <Sec title={t('ws.tgt.trend_title')} testid="f63-trends" right={<><Btn onClick={() => api.open('F43', { tab: 'targets' })} data-testid="f63-set-targets">{t('ws.tgt.set_targets')}</Btn><Btn onClick={addPoint} disabled={ro || !fixed} data-testid="f63-addpoint">{t('ws.tgt.add_point')}</Btn><Btn onClick={recreate} disabled={ro || !fixed} data-testid="f63-recreate">{t('ws.tgt.recreate')}</Btn></>}>
             {!fixed ? <div className="c4-note">{t('ws.tgt.need_fixed')}</div> : ok.length ? (<>
               <div style={{ display: 'flex', gap: 12, fontSize: 11, marginBottom: 4 }}><span style={{ color: '#2457C5' }}>&#9632; {t('ws.tgt.s_days')}</span><span style={{ color: '#C2188C' }}>&#9632; {t('ws.tgt.s_cost')}</span></div>
               <Lines testid="f63-chart" series={[{ name: 'days', color: '#2457C5', pts: ok.map((p, i) => [i, p.finishProb]) }, { name: 'cost', color: '#C2188C', pts: ok.map((p, i) => [i, p.costProb]) }]} xLabels={ok.map((p, i) => [i, p.label])} />

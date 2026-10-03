@@ -157,6 +157,13 @@ if (want('F03')) {
   await pg.click('[data-testid="f03-apply"]');
   await pg.waitForFunction(() => window.__wsApp.project.spiderSource.resources.find(r => r.Code === 'R1').Calen === 'C24');
   ok(true, 'resource R1 now on C24 (written to the source)');
+  // the third overlap rule: only the ticked resource calendars join the intersection
+  await pg.click('[data-testid="f03-overlap-rule"] [data-k="code"]');
+  ok(await pg.isVisible('[data-testid="f03-overlap-codes"]') && /C24/.test(await text('[data-testid="f03-overlap-codes"]')), 'overlap rule "by calendar code" lists the resource calendars to apply');
+  await pg.click('[data-testid="f03-overlap-codes"] label:has-text("C24") input'); await pg.click('[data-testid="f03-apply"]');
+  await pg.waitForFunction(() => { const m = window.__wsApp.project.spiderSource.schedmate; return m && m.overlap === 'code' && !m.overlapCodes.includes('C24'); }, null, { timeout: 5000 });
+  ok(true, 'unticking C24 saves the rule and its codes on the source');
+  await pg.click('[data-testid="f03-overlap-rule"] [data-k="default"]'); await pg.click('[data-testid="f03-apply"]');
   await shot('F03-spider');
   await saveVersionAndReload('F03');
   ok(await ev(() => window.__wsApp._custom.proj.label) === 'Update 2', 'Save version: Update 2 is open after the reload');
@@ -251,6 +258,12 @@ if (want('F15')) {
   ok(await ev(() => window.__wsApp.baseline.ES.A27) === 0, 'use in scheduling = No: kept on A27, skipped by the CPM (A27 starts at day 0)');
   ok(await pg.waitForFunction(() => /skipped/.test(document.querySelector('[data-testid="f15-row-A24-A27-FS"]').textContent), null, { timeout: 3000 }).then(() => true, () => false), 'the row stays in the table, marked skipped');
   await shot('F15-day');
+  // Columns chooser and CSV (the board's "Columns | Table | CSV")
+  await pg.click('[data-testid="f15-cols-open"]'); await pg.click('[data-testid="f15-col-cal"]'); await pg.click('[data-testid="f15-col-strict"]');
+  ok(!(await pg.$('[data-testid="f15-table"] [data-testid="f15-row-A4-A6-SS"]').then(r => r && r.evaluate(e => /\bwd5\b/.test(e.textContent)))), 'Columns: the lag calendar column is hidden');
+  const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 8000 }).catch(() => null), pg.click('[data-testid="f15-csv"]')]);
+  ok(/Exported \d+ link/.test(await text('[data-testid="f15-msg"]')), 'CSV: the export is confirmed in the message line' + (dl ? ' (' + dl.suggestedFilename() + ')' : ''));
+  await pg.click('[data-testid="f15-cols-open"]'); await pg.click('[data-testid="f15-col-cal"]'); await pg.click('[data-testid="f15-col-strict"]');
   await ev(() => window.__wsApp.undo());
   await pg.waitForFunction((v) => window.__wsApp.baseline.ES.A27 === v, es27);
   ok(true, 'Undo restores the link');
@@ -363,6 +376,11 @@ if (want('F61')) {
   await pg.waitForFunction(() => window.__wsApp.project.activities.some(a => a.id === 'SW1'));
   ok(/31 scheduled · 1 cancelled/.test(await text('[data-testid="f61-counts"]')), 'the piling switch: 32 activities, A7X (No branch) cancelled');
   ok(/Cancelled/.test(await text('[data-testid="f61-row-A7X"]')) && await ev(() => window.__wsApp.baseline.makespan) === ms0, 'A7X listed Cancelled; state Yes keeps the demo finish');
+  await ev(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState({ tab: 'gantt' }); });
+  await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  ok(await pg.isVisible('[data-testid="gt-cancelled-A7X"]') && !(await pg.$('[data-testid="gt-cancelled-A7"]')), 'Gantt: the cancelled A7X keeps a dashed bar, A7 is drawn as usual (SP-20-07)');
+  ok(/31 scheduled · 1 cancelled/.test(await text('[data-testid="gantt-scroll"]').then(() => pg.innerText('body'))), 'Gantt caption: 31 scheduled · 1 cancelled');
+  await ev(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
   const pvo = await text('[data-testid="f61-pv-other"]');
   ok(/state no/i.test(pvo) && /cancelled: A7\b/.test(pvo), 'flip preview: state No would cancel A7 (' + pvo + ')');
   await shot('F61-day');
@@ -419,6 +437,10 @@ if (want('F69')) {
   await pg.click('[data-testid="f69-st-apply"]');
   await pg.waitForFunction(() => window.__wsApp.project.activities.find(a => a.id === 'A12').dur === 8);
   ok(await pg.waitForFunction(() => document.querySelector('[data-testid="f69-bar-A12"]') && document.querySelector('[data-testid="f69-bar-A12"]').getAttribute('data-pieces') === '2', null, { timeout: 4000 }).then(() => true, () => false), 'A12 is 8 wd on the day grid and its bar has two pieces');
+  await ev(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState({ tab: 'gantt' }); });
+  await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  ok(await pg.$$eval('[data-gap="A12"]', e => e.length) === 1, 'Gantt: the pause between the two stages of A12 is cut out of its bar (SP-06-25)');
+  await ev(() => { document.querySelector('[data-ws-harness]').style.display = ''; });
   ok(await pg.isVisible('[data-testid="f69-int-1"]'), 'the working-interval list shows both stages');
   await shot('F69-day');
   await ev(() => window.__wsApp.undo());

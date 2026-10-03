@@ -157,3 +157,7 @@ export const SCALES = [100, 150, 200, 300];
 export const scalePx = (n, scale) => Math.round(n * scale / 100) / (scale / 100);
 /** The page's minimum width (App root minWidth); under it the page scrolls sideways. */
 export const MIN_WIDTH = 1340;
+
+/** the defaults of the F56 window (Reset to defaults) and which of a set of values differ from them */
+export const DEFAULTS = Object.freeze({ theme: 'light', critStyle: 'colour', aa: false, motion: 'auto', scale: 100 });
+export const changedFrom = (v) => Object.keys(DEFAULTS).filter(k => k in (v || {}) && v[k] !== DEFAULTS[k]);

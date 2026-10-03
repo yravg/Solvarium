@@ -1,4 +1,5 @@
 // Projects workspace: the projects collection, open/leave, create, import as version, save version, the AI schedule builder hand-off. Mixed into App (T-08-01).
+import { tr as trWs } from '../i18n/index.js';
 import { CATALOG, isTutorial, latestCutoff } from '../projects/store.js';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { openBuilt, trIn } from '../agent/scheduleBuilder.js';
@@ -9,7 +10,7 @@ import { logAudit } from '../projects/auditLog.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
 
 export const projectActions = {
-  projErr(err) { return (this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }))); },
+  projErr(err) { if (this.toastError) this.toastError(trWs('ws.act.failed_project'), { details: (err && err.message) || String(err) }); return (this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }))); },
   projUiSet(patch) { return (this.setState(s => ({ projUi: { ...s.projUi, error: '', ...patch } }))); },
   projLoad() { return this.projApi.projects().then(rows => { this.setState({ projRows: rows }); return rows; }); },
   projActive() {
@@ -37,9 +38,12 @@ export const projectActions = {
     } catch (err) { this.projErr(err); return false; }
   },
   // Open and leave the Projects home for the schedule views.
-  projGo(p, cutoffId) { return (this.projOpen(p, cutoffId).then(ok => { if (ok && this.state.tab === 'projects') this.setState({ tab: 'dash', tour: -1 }); return ok; })); },
+  // Unsaved edits of the open version raise the Save / Discard / Cancel prompt first (F02, state/wsWindows.js wsGuard); a cancel resolves false.
+  projGo(p, cutoffId) { return this.wsGuard(() => this.projOpen(p, cutoffId).then(ok => { if (ok && this.state.tab === 'projects') this.setState({ tab: 'dash', tour: -1 }); return ok; })); },
   projRequestOpen(p) { return (isTutorial(p) ? this.projUiSet({ tourFor: p }) : this.projGo(p)); },
-  async projCreateFrom(key) {
+  // A clone / new project replaces the open one: ask about unsaved edits before anything is created (F02).
+  projCreateFrom(key) { return this.wsGuard(() => this.projCreateFromNow(key)); },
+  async projCreateFromNow(key) {
     try {
       const p = await this.projApi.createProject({ from_template: key });
       await this.projLoad();
@@ -61,7 +65,7 @@ export const projectActions = {
   async projOnTour(mode) {
     const p = this.state.projUi.tourFor;
     this.projUiSet({ tourFor: null });
-    if (!p || !(await this.projOpen(p))) return;
+    if (!p || !(await this.wsGuard(() => this.projOpen(p)))) return;
     const tab = { 'general-watch': 'sim', 'general-practise': 'agent', 'planner-watch': 'how', 'planner-practise': 'gantt' }[mode] || 'dash';
     this.setState({ tab, tour: mode === 'general-watch' ? 0 : -1 });
   },

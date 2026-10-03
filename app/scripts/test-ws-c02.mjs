@@ -5,6 +5,7 @@
 //
 // Usage: npm run test:ws-c02
 import * as E from '../src/engine/engine.js';
+import * as GB from '../src/workspace/logic/ganttBranch.js';
 import * as SP from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { syncSpiderSource } from '../src/io/spiderEdit.js';
@@ -132,6 +133,16 @@ t('F03 resource calendars: the team works when the activity AND its resources wo
   const def = commit(write(act1, must(CB.setOverlap(CB.readBook(act1), 'default'))));
   eq(finOf(def, 'A'), '2024-01-03 10:00', 'back to "default" (intersection): Wed 10:00 again');
   ok(!def.spiderSource.schedmate, 'the default leaves no trace in the source');
+  // third rule "by code" (SP-05-61): only the resource calendars whose CODE is listed join the intersection
+  const byRc = commit(write(p, must(CB.setOverlap(CB.readBook(p), 'code', ['RC']))));
+  eq(finOf(byRc, 'A'), '2024-01-03 10:00', 'by code, RC listed: intersection as in the default -> Wed 10:00');
+  const byOther = commit(write(p, must(CB.setOverlap(CB.readBook(p), 'code', ['C24']))));
+  eq(byOther.spiderSource.schedmate.overlapCodes.join(), 'C24', 'the listed codes are kept on the source');
+  eq(finOf(byOther, 'A'), '2024-01-02 17:00', 'by code, RC not listed: R1 ignored -> Tue 17:00');
+  eq(CB.readBook(byOther).overlapCodes.join(), 'C24', 'the book reads the codes back');
+  eq(CB.overlapProblems(p, must(CB.setOverlap(b2, 'code', ['RC'])), { startIso: '2024-01-01' }).length, 0, 'by code: SAT not listed, no abort');
+  eq(CB.overlapProblems(p, must(CB.setOverlap(b2, 'code', ['SAT'])), { startIso: '2024-01-01' }).length, 1, 'by code: SAT listed, aborts as the default does');
+  ok(CB.setOverlap(b2, 'code', ['NOPE']).error, 'unknown calendar code refused');
 });
 
 t('F03 main calendar, where used, delete refused while used, duplicate', () => {
@@ -355,6 +366,16 @@ t('F15 links table on the Riverside demo: attributes, driving, cycles with the p
   const off = R(LK.updateLink(p0, 'A24>A27:FS', { use: false }));
   ok(!off.activities.find(a => a.id === 'A27').preds.length && off.activities.find(a => a.id === 'A27').predsOff.length === 1, 'use in scheduling = No: the link is kept on A27 (predsOff), not dropped');
   eq(E.solveCPM(off).ES.A27, 0, 'and the CPM skips it: A27 has no scheduling predecessor left');
+  { // F15 CSV and Columns chooser (the board's "Columns | Table | CSV")
+    const lr = LK.linkList(p0).map((l, i) => ({ ...l, n: i + 1, driving: i === 0, start: null }));
+    const tb = LK.linkTable(lr, ['n', 'pred', 'succ', 'type', 'lag', 'drv'], (k) => k.toUpperCase());
+    eq(tb.cols.join(), 'N,PRED,SUCC,TYPE,LAG,DRV', 'CSV header = the chosen columns in table order');
+    eq(tb.rows.length, lr.length, 'one CSV row per link');
+    eq(tb.rows[0].slice(1, 4).join(), lr[0].pred + ',' + lr[0].succ + ',' + lr[0].type, 'pred, succ, type of the first link');
+    eq(tb.rows[0][5], 'Yes', 'driving prints Yes / No');
+    eq(LK.linkTable(lr, ['nope'], (k) => k).cols.length, 0, 'an unknown column is left out');
+    eq(LK.LINK_COLS.length, 16, 'the chooser knows every column of the table');
+  }
   eq(LK.linkList(off).find(r => r.key === 'A24>A27:FS').use, false, 'the table lists it as not used');
   const back = R(LK.updateLink(off, 'A24>A27:FS', { use: true }));
   eq(E.solveCPM(back).ES.A27, E.solveCPM(p0).ES.A27, 'switched on again: the original dates');
@@ -447,6 +468,25 @@ t('F21 main WBS: stable codes, roll-ups (cost, resource-hours, key volume), phas
   eq(ST.workingDays(p0, solved, g.all), 30, 'Groundworks spans 30 working days (Gantt summary figure)');
 });
 
+t('F21 tmd001-shaped tree (synthetic): 29 items, Producao 185 d = 76 + 37 + 72, three deliveries under it', () => {
+  // the board's tmd001 v1 card rebuilt without the owner's file: 2 administrative items, then 27 production items in three
+  // contractual deliveries of 9 items each that run one after the other (76, 37 and 72 days on a 7-day calendar)
+  const base = E.buildConstruction(), mk = (id, name, dur, wbs, pred) => ({ id, name, dur, preds: pred ? [{ id: pred, type: 'FS', lag: 0 }] : [], req: {}, cal: 'all7', crash: null, wbs });
+  const acts = []; let prev = null;
+  const push = (name, dur, wbs) => { const id = 'T' + (acts.length + 1); acts.push(mk(id, name, dur, wbs, prev)); prev = id; };
+  push('Kick-off', 1, 'Administrativo'); push('Mobilisation', 1, 'Administrativo');
+  const parts = [['Entrega contratual 1', 76], ['Entrega contratual 2', 37], ['Entrega contratual 3', 72]];
+  for (const [name, total] of parts) { const w = 'Producao / ' + name; for (let k = 0; k < 9; k++) push(name + ' item ' + (k + 1), k < 8 ? Math.floor(total / 9) : total - 8 * Math.floor(total / 9), w); }
+  const p = { ...base, activities: acts, defaultCal: 'all7', startDate: base.startDate };
+  const tree = ST.mainTree(p), top = tree.nodes.find(x => x.name === 'Producao');
+  eq(acts.length, 29, 'the tree holds 29 items');
+  eq(tree.nodes.filter(x => x.parent === top.code).map(x => x.name).join(' | '), 'Entrega contratual 1 | Entrega contratual 2 | Entrega contratual 3', 'three deliveries under Producao');
+  eq(top.all.length, 27, 'Producao holds 27 items');
+  const solved = CC.solve(p, { E });
+  const dl = tree.nodes.filter(x => x.parent === top.code).map(x => ST.rollup(p, x.all, { solved }).days);
+  eq(dl.join(' + '), '76 + 37 + 72', 'deliveries span 76, 37 and 72 days');
+  eq(ST.rollup(p, top.all, { solved }).days, 185, 'Producao spans 185 d = 76 + 37 + 72');
+});
 t('F21 phase operations: new phase, rename keeps the code, move, enclose, add level by field, delete empty', () => {
   const p0 = E.buildConstruction();
   const below = R(ST.newPhase(p0, { at: 'Groundworks & foundations', below: true, name: 'Piling works' }));
@@ -567,6 +607,16 @@ t('F61 switch on the Riverside demo: branch taken, cancelled branch out of sched
   const ax = yes.project.activities.find(a => a.id === 'A7X');
   eq(ax.dur + ' ' + JSON.stringify(ax.req) + ' ' + ax.cx.dur, '0 {} 12', 'cancelled: zero duration, no demand (its 12 wd kept aside)');
   eq(yes.project.activities.find(a => a.id === 'A9').preds.map(p => p.id).join() + ' | ' + yes.project.activities.find(a => a.id === 'A9').predsOff.map(p => p.id + (p.cx ? '*' : '')).join(), 'A7 | A7X*', 'the join A9 keeps A7; the link from the cancelled A7X is kept, not scheduled');
+  { // SP-20-07: the Gantt keeps a dashed bar of the cancelled branch and says '31 scheduled · 1 cancelled'
+    const cc = E.solveCPM(yes.project), ax2 = yes.project.activities.find(a => a.id === 'A7X');
+    const cb = GB.cancelledBar(yes.project, ax2, cc.S.A7X, E), cal = yes.project.calendars.wd5;
+    ok(cb && cb.x0 === cc.S.A7X && E.wdBetween(cal, cb.x0, cb.x1) === 12, 'cancelled A7X: a bar of its own 12 wd from where the branch would start');
+    eq(GB.cancelledBar(yes.project, yes.project.activities.find(a => a.id === 'A7'), cc.S.A7, E), null, 'a scheduled activity has no cancelled bar');
+    eq(GB.cancelledBar(yes.project, ax2, undefined, E), null, 'not placed, no bar');
+    const nT = (k, v) => ({ 'ws.switch.counts': '{s} scheduled · {c} cancelled' })[k].replace('{s}', v.s).replace('{c}', v.c);
+    eq(GB.branchCaption(yes.project, nT), ' · ' + (yes.project.activities.length - 1) + ' scheduled · 1 cancelled', 'caption counts scheduled and cancelled');
+    eq(GB.branchCaption(p0, nT), '', 'no cancelled activity, no caption');
+  }
   const cy = E.solveCPM(yes.project);
   eq(cy.makespan, c0.makespan, 'Yes: the same finish as the demo (' + c0.makespan + ')');
   const no = R(SW.setSwitch(yes.project, 'SW1', { state: 'No' }));
@@ -670,6 +720,22 @@ t('F69 stages on the day grid: the duration includes the lags, the split bar sho
   const c = E.solveCPM(p1), pcs = IN.stagePiecesDays(p1, a, c.S.A12, E), cal = p1.calendars.wd5;
   eq(pcs.map(x => E.wdBetween(cal, x.s, x.f)).join(' + '), '3 + 3', 'two pieces of 3 wd');
   eq(E.wdBetween(cal, pcs[0].f, pcs[1].s) + ' ' + pcs[1].f + '=' + c.F.A12, '2 ' + c.F.A12 + '=' + c.F.A12, 'a 2 wd gap, and the last piece ends where the CPM ends A12');
+  { // SP-06-25: the Gantt draws the pauses between stage pieces (same pieces as the F69 bar)
+    const gp = IN.stageGapsDays(p1, a, c.S.A12, E);
+    eq(gp.length, 1, 'one pause between two stages');
+    eq(gp[0].x0 + ' ' + gp[0].x1, pcs[0].f + ' ' + pcs[1].s, 'the pause runs from the end of piece 1 to the start of piece 2');
+    eq(IN.stageGapsDays(p0, p0.activities.find(x => x.id === 'A12'), c.S.A12, E).length, 0, 'no stages, no pause');
+  }
+  { // SP-06-24 (SCH-011): adding a link between an interruptible activity and the one that interrupts it is refused
+    const run = { net: { tasks: [{ code: 'A12' }, { code: 'A13' }, { code: 'A14' }] }, res: { interruptions: [[{ by: ['A14'] }], null, null] } };
+    const stub = { activities: [{ id: 'A12', preds: [] }, { id: 'A13', preds: [] }, { id: 'A14', preds: [] }] };
+    const lk = (pred, succ) => LK.addLink(stub, { pred, succ });
+    ok(/SCH-011/.test(IN.interrupterLinkError(stub, lk('A14', 'A12').project, run)), 'A14 -> A12 refused: A14 interrupts A12');
+    ok(/SCH-011/.test(IN.interrupterLinkError(stub, lk('A12', 'A14').project, run)), 'A12 -> A14 refused too (either direction)');
+    eq(IN.interrupterLinkError(stub, lk('A13', 'A12').project, run), null, 'a link to an activity that does not interrupt is fine');
+    eq(IN.interrupterLinkError(stub, lk('A14', 'A12').project, null), null, 'without a levelled run there is nothing to check');
+    eq(LK.addLink(stub, { pred: 'A14', succ: 'A12', run }).error.slice(0, 7), 'SCH-011', 'addLink takes the run and refuses');
+  }
   eq(IN.stageRows(p1, a).map(r => r.stage + ':' + r.pct + '%/' + r.workH + 'h+' + r.lag).join(' '), '1:50%/24h+2 2:50%/24h+0', 'stage table: volume share, hours, lag');
   eq(R(IN.setStages(p1, 'A12', null)).activities.find(x => x.id === 'A12').dur, 6, 'removing the stages gives the 6 wd back');
   const j = E.buildJ30();

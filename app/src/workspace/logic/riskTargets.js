@@ -3,8 +3,8 @@
 // (most likely by default). Targets are fixed at the baseline; later data dates are scored against them. Pure functions, no state.
 import * as E from '../../engine/engine.js';
 import { fnv1a } from '../../analysis/risk/fingerprint.js';
-import { cdf, quantile } from './riskCurves.js';
-import { finishTriples, variantProject } from './riskScenarios.js';
+import { cdf, quantile, A20_REFERENCE } from './riskCurves.js';
+import { finishTriples, variantProject, a20Project, threeVersions, A20 } from './riskScenarios.js';
 import { cloneProject } from './projectEdit.js';
 
 export const DEFAULT_PROB = 75;
@@ -12,7 +12,7 @@ export const clampProb = (x) => (Number.isFinite(+x) && x !== '' && x !== null ?
 const BASE = { ml: 'ml', opt: 'o' };
 const full = (tp) => !!tp && tp.o != null && tp.ml != null && tp.p != null;
 
-const measure = (tp, prob, model, base) => {
+export const measure = (tp, prob, model, base) => {
   if (!full(tp)) return null;
   const plan = tp[BASE[base] || 'ml'], target = quantile(model, tp, prob / 100);
   return { tp, plan, target, buffer: target - plan, planProb: cdf(model, tp, plan) * 100 };
@@ -119,3 +119,47 @@ export function exportRows(rows, { model = 'spider', seed = null, iterations = n
 const cell = (x) => { const s = x == null ? '' : String(x); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export const toCsv = (rows) => [COLS.join(','), ...rows.map(r => COLS.map(c => cell(r[c])).join(','))].join('\n');
 export const toMarkdown = (rows) => [`| ${COLS.join(' | ')} |`, `|${COLS.map(() => '---').join('|')}|`, ...rows.map(r => `| ${COLS.map(c => String(r[c] == null ? '' : r[c]).replace(/\|/g, '/')).join(' | ')} |`)].join('\n');
+
+// ------------------------------------------------------------------ buffer table (F63): every activity, phase and the project
+/**
+ * One row per object: the probable value (plan), the target at the required probability, the reserve (target - probable), the buffer against the optimistic value
+ * (target - optimistic), cost the same, and the consumed share where the targets were fixed (project and phases). `share` = the project's time reserve spread
+ * over the critical activities of the most likely schedule in proportion to their duration (null for the others).
+ */
+export function bufferTable(project, { prob = DEFAULT_PROB, probs = {}, model = 'spider', base = 'ml', fixed = null, triples } = {}) {
+  const tr = triples || finishTriples(project), rows = targetRows(project, { prob, probs, model, base, triples: tr });
+  const res = E.solveCPM(project), crit = res.ok ? res.critical : new Set();
+  const proj = rows[0] && rows[0].finish, dur = new Map(project.activities.map(a => [a.id, a.dur || 0]));
+  const critDur = project.activities.filter(a => crit.has(a.id)).reduce((s, a) => s + (a.dur || 0), 0);
+  return rows.map((r) => {
+    const f = r.finish, c = r.cost, st = fixed && fixed.targets && fixed.targets[r.key] ? bufferState(fixed, project, r.key, tr) : null;
+    return {
+      key: r.key, kind: r.kind, id: r.id, name: r.name, prob: r.prob,
+      probable: f && f.plan, target: f && f.target, reserve: f && f.buffer, optimistic: f && f.tp.o, bufferVsOpt: f && f.target - f.tp.o,
+      costProbable: c && c.plan, costTarget: c && c.target, costReserve: c && c.buffer, costBufferVsOpt: c && c.target - c.tp.o,
+      consumed: st ? st.finish.consumed : null, costConsumed: st ? st.cost.consumed : null,
+      share: r.kind === 'act' && proj && crit.has(r.id) && critDur > 0 ? proj.buffer * dur.get(r.id) / critDur : null,
+    };
+  });
+}
+
+// ------------------------------------------------------------------ the A20 regression fixture (SP-09-14)
+/**
+ * The A20 SDPM example computed now by the engine and the curve model, against what the book and Spider publish: hard checks (must hold) and tracked differences
+ * (known, shown with both numbers until the curve model closes them). -> { checks: [{ id, ok, got, want }], tracked: [{ id, book, here, diff }], hard, passed }
+ */
+export function a20Fixture(Eng = E) {
+  const p = a20Project(Eng), v = threeVersions(p), row = targetRows(p, { prob: 70 })[0], tp = row.finish.tp;
+  const durs = p.activities.map(a => a.dur);
+  const chk = (id, got, want, tol = 0) => ({ id, got, want, ok: typeof want === 'number' ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want) });
+  const checks = [
+    chk('durations', durs, [4, 6, 7, 3, 2]), chk('ml_finish', v.exp.wd, 19), chk('opt_finish', v.opt.wd, 12), chk('pes_finish', v.pes.wd, 35),
+    chk('target70', row.finish.target, A20_REFERENCE.target, 0.0005), chk('time_reserve', row.finish.buffer, 4.05, 0.005),
+  ];
+  const at = (x) => cdf('spider', tp, x) * 100;
+  const tracked = [
+    { id: 'p23', book: A20_REFERENCE.at[23] * 100, here: at(23) }, { id: 'p25', book: A20_REFERENCE.at[25] * 100, here: at(25) },
+    { id: 'cost_target', book: 10488.64, here: row.cost.target },
+  ].map(x => ({ ...x, diff: x.here - x.book }));
+  return { checks, tracked, hard: checks.length, passed: checks.filter(c => c.ok).length, tp, ml: v.exp, opt: v.opt, pes: v.pes, target: row.finish.target, costTarget: row.cost.target, costBuffer: row.cost.buffer, timeBuffer: row.finish.buffer };
+}
