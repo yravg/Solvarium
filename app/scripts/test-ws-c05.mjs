@@ -283,6 +283,30 @@ section('F17 resource table: Spider shot 38 on the levelled Riverside plan');
   const act = { ...p, activities: p.activities.map(a => (a.id === 'A4' ? { ...a, status: 'Active', remain: 2 } : a)) };
   near(MST.resourceTable(act, RM.readAssignments(act), plan).find(r => r.id === 'EXC').volActual, 0.75 * 2 * 64, 'A4 active with 2 of 8 days left: 75 % of its 128 EXC hours (96) are actual', 1e-9);
 }
+section('F17 canvas alignment: pool filter and group, columns chooser, table export (SP-07-01)');
+{
+  let p = E.buildConstruction();
+  const pools = { LAB: 'MO', CRP: 'MO', EXC: 'MAQ', PIL: 'MAQ', STL: 'EQP', MEP: 'SRV' };
+  for (const [id, pool] of Object.entries(pools)) p = MST.setResource(p, id, { pool }).project;
+  const lv = E.airl(p, E.makeOrder(p, 'LST')), plan = { usage: lv.usage, S: lv.S, F: lv.F, makespan: lv.makespan, day0: 0 };
+  const tbl = MST.resourceTable(p, RM.readAssignments(p), plan);
+  eq(MST.POOL_TYPES, ['MO', 'MAQ', 'EQP', 'SRV'], 'the four pool types of the board');
+  eq(MST.poolsOf(tbl).map(x => [x.pool, x.n]), [['MO', 2], ['MAQ', 2], ['EQP', 1], ['SRV', 1]], 'pools counted, the standard ones first');
+  eq(MST.poolsOf(tbl.map(r => (r.id === 'LAB' ? { ...r, pool: '' } : r))).find(x => x.pool === '').n, 1, 'resources with no pool are counted under the empty pool');
+  eq(MST.filterResourceTable(tbl, { pool: 'MAQ' }).map(r => r.id), ['EXC', 'PIL'], 'filter by pool MAQ');
+  eq(MST.filterResourceTable(tbl, { pool: 'MO', filter: 'labour' }).map(r => r.id).sort(), tbl.filter(r => r.pool === 'MO' && r.type === 'labour').map(r => r.id).sort(), 'pool combines with the type chips');
+  eq(MST.filterResourceTable(tbl, { q: 'eqp' }).map(r => r.id), ['STL'], 'the search also matches the pool');
+  eq(MST.filterResourceTable(tbl, {}).length, 6, 'no filter keeps every row');
+  const g = MST.groupByPool(tbl);
+  eq(g.map(x => [x.pool, x.rows.map(r => r.id).join('+')]), [['MO', 'LAB+CRP'], ['MAQ', 'EXC+PIL'], ['EQP', 'STL'], ['SRV', 'MEP']], 'groups in pool order, rows keep their order');
+  eq(g[0].cost, 92620 + 37960, 'group cost = sum of its rows'); eq(g.reduce((s, x) => s + x.cost, 0), 222870, 'group costs add up to the total');
+  eq(MST.TABLE_COLUMNS.length, 12, 'twelve table columns'); eq(MST.visibleColumns(null), MST.TABLE_COLUMNS, 'no choice shows every column');
+  eq(MST.visibleColumns(['cost', 'nope', 'code']), ['code', 'name', 'cost'], 'the chooser keeps table order and drops unknown keys');
+  eq(MST.visibleColumns([]), ['code', 'name'], 'code and name can never be hidden');
+  const ex = MST.tableForExport(MST.filterResourceTable(tbl, { pool: 'MO' }), ['code', 'pool', 'qty', 'cost'], (k) => 'L:' + k, (d) => 'D' + d);
+  eq(ex.cols, ['L:code', 'L:pool', 'L:qty', 'L:cost'], 'export header uses the labels'); eq(ex.rows.map(r => [r[0], r[1], r[3]]), [['LAB', 'MO', 92620], ['CRP', 'MO', 37960]], 'export rows follow the filter, numbers stay numbers');
+  eq(MST.tableForExport(tbl, ['start'], (k) => k, (d) => 'D' + d).rows[0][0], 'D0', 'dates go through the formatter');
+}
 section('F17 properties: decimal quantity, calendar, cost components, flags, notify, add / remove');
 {
   const p0 = road(), P = (patch, rid = 'R1', p = p0) => MST.setResource(p, rid, patch);
