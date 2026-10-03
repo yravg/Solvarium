@@ -187,10 +187,16 @@ export default function WindowHost({ app, v, children }) {
         e.preventDefault(); app.wsKeySnap(a.slice(5)); return;
       }
       if (a.startsWith('focus-')) {
-        const k = D.visibleOrder(cur)[Number(a.slice(6)) - 1];
-        if (!k) return;
-        e.preventDefault(); app.wsFocus(k);
-        setTimeout(() => { const f = document.querySelector('[data-testid="ws-win-' + k + '"]'); if (f) f.focus(); }, 0);
+        const pn = getPanels(), tg = SH.focusTarget(Number(a.slice(6)), D.visibleOrder(cur), SH.panelOrder({ nav: pn.get('nav').open && !pn.get('nav').folded, insp: pn.get('insp').open && !pn.get('insp').folded, bottom: pn.get('bottom').open }));
+        if (!tg) return;
+        e.preventDefault();
+        if (tg.kind === 'panel') { // the panels after the windows: Navigator, main view, Inspector, Report
+          const el = document.querySelector({ nav: '[data-testid="nav-body"]', main: '.ws-main', insp: '[data-testid="insp-panel"]', bottom: '[data-testid="bp-panel"]' }[tg.id]);
+          if (el) { if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) el.tabIndex = -1; el.focus(); }
+          return;
+        }
+        app.wsFocus(tg.key);
+        setTimeout(() => { const f = document.querySelector('[data-testid="ws-win-' + tg.key + '"]'); if (f) f.focus(); }, 0);
         return;
       }
       if (a === 'max' && g) { e.preventDefault(); app.wsToggleMax(g.gid); return; }

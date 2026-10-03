@@ -59,3 +59,13 @@ export function matchShellKey(e) {
   if (k === 'Escape') return 'esc';
   return null;
 }
+
+// Ctrl+Alt+1..9 focus targets: the open windows first (reading order), then the open panels in the board's order Navigator, main view,
+// Inspector, Report. panelOrder lists the open panels; focusTarget says what number n means.
+export const panelOrder = ({ nav, insp, bottom } = {}) => [nav ? 'nav' : null, 'main', insp ? 'insp' : null, bottom ? 'bottom' : null].filter(Boolean);
+export function focusTarget(n, windowKeys, panels) {
+  if (n < 1) return null;
+  if (n <= windowKeys.length) return { kind: 'win', key: windowKeys[n - 1] };
+  const id = panels[n - windowKeys.length - 1];
+  return id ? { kind: 'panel', id } : null;
+}

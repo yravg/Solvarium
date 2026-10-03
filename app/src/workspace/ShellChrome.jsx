@@ -5,10 +5,13 @@ import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { APP_VERSION, APP_COMMIT } from '../version.js';
 import { buildViewMenu } from './logic/viewMenu.js';
+import './logic/viewGroups.js'; // registers the twelve screen groups in the View menu
 import { getPins } from './logic/pins.js';
 import { ROLE_PRESETS, presetForRole } from './logic/layouts.js';
 import { Icon } from './icons.jsx';
 import { ActivityBell } from './shell/ActivityCentre.jsx';
+import { useBus } from './components/useBus.js';
+import { runAct } from './shell/barActions.js';
 
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
 
@@ -122,21 +125,27 @@ export function HeaderButtons({ app, v }) {
 
 // The status bar (SP-17-08): project [version] name, data date, selection, unsaved flag, engine state, calculation stamp, app version.
 export function StatusBar({ app, v }) {
+  const [filter] = useBus('filter', null), dirtyAt = useRef(0); // hooks first: the early return below must not change their number
   const ver = tr('app.version', { version: APP_VERSION, commit: APP_COMMIT });
   const ws = app.state.ws;
   if ((ws && ws.panels && ws.panels.status === false) || !app.state.ready) {
     return <div data-testid="app-version" style={{ flex: 'none', padding: '2px 12px', fontFamily: "'IBM Plex Mono',monospace", fontSize: 9.5, color: '#8A8264', textAlign: 'right', borderTop: '1px solid #EAE0CC' }}>{ver}</div>;
   }
   const i = app.wsShellInfo(), stamp = v.calcStamp || i.stamp, nWin = ws ? Object.keys(ws.wins).length : 0;
+  if (!i.dirty) dirtyAt.current = 0; else if (!dirtyAt.current) dirtyAt.current = Date.now();
+  const hms = (ms) => new Date(ms).toLocaleTimeString([], { hour12: false });
+  const filterText = filter ? (filter.label || (filter.chips && filter.chips[0] && filter.chips[0].label) || tr('ws.sb.filter')) : '';
   return (
     <div className="ws-status" data-testid="ws-status" aria-label={tr('ws.sb.aria')}>
       <span className="it" data-testid="ws-sb-project" title={i.name}><b>{i.code ? i.code + (i.version ? ' [' + i.version + ']' : '') : i.name}</b>{i.code ? <span>{i.name}</span> : null}</span>
       <span className="it" data-testid="ws-sb-date">{i.dataDate ? tr('ws.sb.data_date', { d: i.dataDate }) : tr('ws.sb.start', { d: i.start })}</span>
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
-      <span className="it" data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'}><i className={'dot' + (i.dirty ? ' dirty' : '')} />{i.dirty ? tr('ws.sb.dirty') : tr('ws.sb.clean')}</span>
+      {filter ? <span className="it" data-testid="ws-sb-filter" title={filterText}>{filterText}</span> : null}
+      {filter && filter.links ? <span className="it" data-testid="ws-sb-linkfilter">{tr('ws.sb.link_filter', { n: filter.links.length })}</span> : null}
+      <button type="button" className="it lnk" data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} title={tr('ws.sb.rerun')} style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><i className={'dot' + (i.dirty ? ' dirty' : '')} />{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : tr('ws.sb.clean')}</button>
       <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
       {nWin ? <button type="button" className="it lnk" data-testid="ws-sb-windows" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
-      <span className="it" data-testid="ws-sb-stamp" title={stamp} style={{ borderRight: 0, minWidth: 0, flex: '0 1 auto' }}><span className="stamp">{stamp}</span></span>
+      <button type="button" className="it lnk" data-testid="ws-sb-stamp" title={stamp + ' \u00b7 ' + tr('ws.sb.rerun')} style={{ borderRight: 0, minWidth: 0, flex: '0 1 auto', border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
       <span className="sp" />
       <ActivityBell app={app} v={v} />
       <span className="ver" data-testid="app-version">{ver}</span>

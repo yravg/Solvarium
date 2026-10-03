@@ -1,4 +1,5 @@
 // Projects workspace: the projects collection, open/leave, create, import as version, save version, the AI schedule builder hand-off. Mixed into App (T-08-01).
+import { tr as trWs } from '../i18n/index.js';
 import { CATALOG, isTutorial, latestCutoff } from '../projects/store.js';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { openBuilt, trIn } from '../agent/scheduleBuilder.js';
@@ -9,7 +10,7 @@ import { logAudit } from '../projects/auditLog.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
 
 export const projectActions = {
-  projErr(err) { return (this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }))); },
+  projErr(err) { if (this.toastError) this.toastError(trWs('ws.act.failed_project'), { details: (err && err.message) || String(err) }); return (this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }))); },
   projUiSet(patch) { return (this.setState(s => ({ projUi: { ...s.projUi, error: '', ...patch } }))); },
   projLoad() { return this.projApi.projects().then(rows => { this.setState({ projRows: rows }); return rows; }); },
   projActive() {
