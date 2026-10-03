@@ -6,7 +6,7 @@ export const C = { ink: '#14332C', text: '#16261F', muted: '#8A8264', dim: '#B3A
 
 export function Seg({ options, value, onChange, testid }) {
   return (
-    <div className="seg" data-testid={testid} role="group">
+    <div className="seg" data-testid={testid} role="group" style={{ flexWrap: 'wrap', maxWidth: '100%' }}>
       {options.map(o => (
         <button key={String(o.value)} type="button" className={'pill' + (o.value === value ? ' on' : '')} aria-pressed={o.value === value} data-testid={testid ? testid + '-' + o.value : undefined}
           disabled={o.disabled} title={o.title} onClick={() => onChange(o.value)}>{o.label}</button>
@@ -27,11 +27,11 @@ export function Field({ label, children, grow }) {
 export const inputStyle = { font: 'inherit', fontSize: 12.5, padding: '5px 8px', border: '1px solid ' + C.line2, borderRadius: 6, background: '#FFFDF7', color: C.text, boxSizing: 'border-box' };
 
 // A number the user types: committed on blur or Enter so a keystroke is not an undo step.
-export function NumInput({ value, onCommit, min, max, step, width = 72, testid }) {
+export function NumInput({ value, onCommit, min, max, step, width = 72, testid, placeholder }) {
   const [txt, setTxt] = React.useState(String(value));
   React.useEffect(() => { setTxt(String(value)); }, [value]);
   const commit = () => { const n = parseFloat(txt); if (Number.isFinite(n) && n !== value) onCommit(Math.max(min == null ? -Infinity : min, Math.min(max == null ? Infinity : max, n))); else setTxt(String(value)); };
-  return <input type="number" data-testid={testid} style={{ ...inputStyle, width }} value={txt} min={min} max={max} step={step} onChange={e => setTxt(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }} />;
+  return <input type="number" data-testid={testid} placeholder={placeholder} style={{ ...inputStyle, width }} value={txt} min={min} max={max} step={step} onChange={e => setTxt(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') commit(); }} />;
 }
 
 export function Badge({ tone = 'muted', children, title, testid }) {
@@ -57,18 +57,32 @@ export const WinFrame = ({ children, testid }) => (
 export const thStyle = { position: 'sticky', top: 0, background: C.card, textAlign: 'right', padding: '6px 8px', fontFamily: mono, fontSize: 9.5, letterSpacing: '.06em', fontWeight: 600, color: C.soft, borderBottom: '1px solid ' + C.line2, whiteSpace: 'nowrap', zIndex: 1 };
 export const tdStyle = { padding: '4px 8px', textAlign: 'right', fontFamily: mono, fontSize: 11, borderBottom: '1px solid ' + C.line, whiteSpace: 'nowrap' };
 
+// Windows re-render when the App does: one hook on the instance's componentDidUpdate (installed once), plus a slow poll as a fallback for
+// changes made without setState (the project object is replaced, then editRev bumped, so the hook sees them).
+function appSubscribe(app, fn) {
+  if (!app.__c03Subs) {
+    const subs = new Set(), orig = app.componentDidUpdate;
+    app.componentDidUpdate = function (...a) { if (orig) orig.apply(app, a); subs.forEach(f => f()); };
+    app.__c03Subs = subs;
+  }
+  app.__c03Subs.add(fn);
+  return () => app.__c03Subs.delete(fn);
+}
+
 /** A value that follows the app: re-renders the window when the project object, the edit counter or the profile change. */
 export function useAppRev(api) {
   const [, tick] = React.useReducer(n => n + 1, 0);
-  const last = React.useRef(null);
   React.useEffect(() => {
-    const id = setInterval(() => {
-      const app = api.app, key = [app.project, app.state && app.state.editRev, app.state && app.state.calcRev, app.baseline];
-      const l = last.current;
-      if (!l || key.some((k, i) => k !== l[i])) { last.current = key; tick(); }
-    }, 250);
-    return () => clearInterval(id);
-  }, [api]);
+    let last = null;
+    const check = () => {
+      const app = api.app, st = app.state || {}, key = [app.project, st.editRev, st.calcRev, app.baseline, st.gantt, st.selection, st.tab, app.leveled, st.role];
+      if (!last || key.some((k, i) => k !== last[i])) { last = key; tick(); }
+    };
+    const off = appSubscribe(api.app, check);
+    const id = setInterval(check, 1000);
+    check();
+    return () => { off(); clearInterval(id); };
+  }, [api.app]);
   return [api.app.project, api.app.state && api.app.state.editRev];
 }
 
