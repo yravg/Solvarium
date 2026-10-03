@@ -1,0 +1,339 @@
+// The command registry (F28, SP-04-11): every command defined ONCE with id, label, menu, keys, a handler or a "not available"
+// reason, and an enabled rule. The command palette, the hotkey sheet, the shortcut overlay, the key dispatcher and the View-menu
+// mirror all read this list. Commands come from three places: the built-ins below (Spider's menus and hot keys, SP-17-01), the
+// feature registry (workspace/features/*.js: one "open" command per screen, keyed by its hotkey) and the View menu sections
+// (logic/viewMenu.js) plus the main tabs. Pure JS (the App instance is duck-typed): node tests build it on a stub app.
+import { tr } from '../../i18n/index.js';
+import { setLocale } from '../../i18n/index.js';
+import { openHelp } from '../../help/open.js';
+import { buildViewMenu } from './viewMenu.js';
+import { canon, formatCombo } from './keys.js';
+import { getQuick } from './quick.js';
+import * as O from './appOps.js';
+import { GROUPS } from './commandLabels.js';
+import { PRESETS } from './presets.js';
+import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
+import { applyBuiltin } from './presetOps.js';
+import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
+
+const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);
+const mk = (o) => ({ keys: [], status: 'built', ...o });
+
+// Why a command cannot run now (null = it can): the palette greys the row and shows this text.
+const needEdit = (app) => (O.canEditNow(app) ? null : tr('ws.cmd.reason_viewer'));
+const needProject = (app) => (app.project ? null : tr('ws.cmd.reason_noproject'));
+const both = (...fs) => (app) => { for (const f of fs) { const r = f(app); if (r) return r; } return null; };
+const needSel = (app) => (O.selIds(app).length ? null : tr('ws.cmd.reason_nosel'));
+const needGantt = (app) => (app.state.tab === 'gantt' ? null : tr('ws.cmd.reason_gantt'));
+
+const goTab = (app, tab) => app.setState({ tab, menu: null });
+const na = (id, group, keys, reason) => mk({ id, group, keys, status: 'na', reason, run: null });
+
+// ---------- WBS expand / collapse (the Gantt's expandLevel / collapsed settings) ----------
+const gtLevel = (app, n) => { goTab(app, 'gantt'); app.setState(s => ({ gantt: { ...(s.gantt || {}), expandLevel: n, collapsed: {} } })); };
+const gtInvert = (app) => app.setState(s => {
+  const g = s.gantt || {}, keys = app._gtKeys || [], col = g.collapsed || {};
+  const next = {}; for (const k of keys) next[k] = !col[k];
+  return { gantt: { ...g, expandLevel: null, collapsed: next } };
+});
+
+const SORT_CYCLE = ['sd', 'fd', 'tf', 'id'];
+function cycleSort(app) {
+  const g = app.state.gantt || {}, i = SORT_CYCLE.indexOf(g.sortKey);
+  goTab(app, 'gantt');
+  app.gtSet('sortKey', SORT_CYCLE[(i + 1) % SORT_CYCLE.length]);
+}
+
+function saveVersion(app) {
+  const a = app.projActive && app.projActive();
+  if (!a) { app.toastUndo(tr('ws.cmd.reason_nosaved')); return; }
+  Promise.resolve(app.projSaveVersion(a.cutoff.id)).then(c => { if (c) app.toastUndo(tr('ws.op.saved', { v: c.label })); });
+}
+function cpm(app) {
+  app.setState(s => ({ display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false } }));
+  const c = app.baseline;
+  if (c) app.toastUndo(tr('ws.op.cpm', { n: app.span ? app.span(c) : '', u: app.unit ? app.unit() : '' }));
+}
+function level(app) { if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({}); else app.runLevel(true); }
+function costs(app) { goTab(app, 'timecost'); }
+function peaks(app) { goTab(app, 'gantt'); app.setState(s => ({ gantt: { ...(s.gantt || {}), view: 'res' } })); }
+function editCell(app) {
+  const ids = O.selIds(app);
+  if (ids.length !== 1) return;
+  goTab(app, 'data');
+  let tries = 0;
+  const go = () => { const el = typeof document !== 'undefined' && document.querySelector('[data-testid="dur-' + ids[0] + '"]'); if (el) { el.focus(); el.select && el.select(); } else if (++tries < 8) setTimeout(go, 60); };
+  setTimeout(go, 30);
+}
+function copyTotal(app) {
+  const ids = O.selIds(app);
+  const s = sumText(app, ids);
+  try { if (navigator.clipboard) navigator.clipboard.writeText(s.text).catch(() => {}); } catch { /* clipboard blocked */ }
+  app.toastUndo(tr('ws.op.total_copied', { text: s.text }));
+}
+export function sumText(app, ids) {
+  const p = app.project, s = ids.length ? ids : [];
+  let n = 0, wd = 0; const set = new Set(s);
+  for (const a of p.activities) if (set.has(a.id)) { n++; wd += a.dur || 0; }
+  return { n, wd, text: tr('ws.sum.chip', { n, wd, unit: app.unit ? app.unit() : 'wd' }) };
+}
+
+// ---------- Spider 17.6, row by row ----------
+// n: row number in the Spider table; keys: Spider's keys; cmds: the command ids that realise it; status built | alt (a browser-reserved
+// key, the cmds carry the alternative) | na (reason). A test walks this table against the registry and the key map (KEY-001).
+export const SPIDER_ROWS = [
+  { n: 1, keys: ['F1'], cmds: ['help'], status: 'built' },
+  { n: 2, keys: ['Ctrl+S'], cmds: ['save-version'], status: 'built' },
+  { n: 3, keys: ['F3', 'Ctrl+N'], cmds: ['find-next', 'find-prev'], status: 'alt', alt: ['F3', 'Shift+F3'] },
+  { n: 4, keys: ['Ctrl+O', 'F12'], cmds: ['open-storage'], status: 'built' },
+  { n: 5, keys: ['F4'], cmds: ['import-text'], status: 'na' },
+  { n: 6, keys: ['Ctrl+Shift+O', 'Ctrl+F12'], cmds: ['open-file'], status: 'built' },
+  { n: 7, keys: ['F5'], cmds: ['maximise'], status: 'alt', alt: ['Alt+Shift+Enter'] },
+  { n: 8, keys: ['Ctrl+P'], cmds: ['print-preview'], status: 'built' },
+  { n: 9, keys: ['Shift+F5', 'Ctrl+F5'], cmds: ['windows-all'], status: 'built' },
+  { n: 10, keys: ['Ctrl+Z', 'Alt+BkSp'], cmds: ['undo'], status: 'built' },
+  { n: 11, keys: ['F6', 'Ctrl+F6'], cmds: ['next-view', 'prev-view'], status: 'built' },
+  { n: 12, keys: ['Ctrl+A'], cmds: ['select-all'], status: 'built' },
+  { n: 13, keys: ['F7', 'Ctrl+F'], cmds: ['find'], status: 'built' },
+  { n: 14, keys: ['Ctrl+C', 'Ctrl+Ins'], cmds: ['copy'], status: 'built' },
+  { n: 15, keys: ['F8'], cmds: ['costs'], status: 'built' },
+  { n: 16, keys: ['Ctrl+V', 'Shift+Ins'], cmds: ['paste'], status: 'built' },
+  { n: 17, keys: ['Ctrl+F8'], cmds: ['peaks'], status: 'built' },
+  { n: 18, keys: ['Ctrl+D', 'Ctrl+Shift+Ins'], cmds: ['duplicate'], status: 'built' },
+  { n: 19, keys: ['F9'], cmds: ['cpm'], status: 'built' },
+  { n: 20, keys: ['Ctrl+X', 'Shift+Del'], cmds: ['cut'], status: 'built' },
+  { n: 21, keys: ['Ctrl+F9'], cmds: ['level'], status: 'built' },
+  { n: 22, keys: ['Ctrl+W'], cmds: ['autofit'], status: 'na' },
+  { n: 23, keys: ['F10'], cmds: ['script'], status: 'na' },
+  { n: 24, keys: ['Ctrl+Shift+W'], cmds: ['autofit-all'], status: 'na' },
+  { n: 25, keys: ['Shift+F10'], cmds: ['context-menu'], status: 'built' },
+  { n: 26, keys: ['Ctrl+M'], cmds: ['materials'], status: 'na' },
+  { n: 27, keys: ['F11'], cmds: ['focus-mode'], status: 'alt', alt: ['Ctrl+Alt+F'] },
+  { n: 28, keys: ['Ctrl+Shift+C'], cmds: ['copy-total'], status: 'built' },
+  { n: 29, keys: ['Ins'], cmds: ['insert-row'], status: 'built' },
+  { n: 30, keys: ['Ctrl+Plus', 'Ctrl+Minus'], cmds: ['wbs-expand-all', 'wbs-collapse-all'], status: 'alt', alt: ['Alt+Plus', 'Alt+Minus'] },
+  { n: 31, keys: ['Del'], cmds: ['delete-rows'], status: 'built' },
+  { n: 32, keys: ['Ctrl+Shift+Plus'], cmds: ['wbs-next-level'], status: 'alt', alt: ['Ctrl+Alt+Plus'] },
+  { n: 33, keys: ['Alt+Ins'], cmds: ['new-phase'], status: 'na' },
+  { n: 34, keys: ['Ctrl+Star'], cmds: ['wbs-invert'], status: 'built' },
+  { n: 35, keys: ['Ctrl+Alt+Ins'], cmds: ['new-phase-below'], status: 'na' },
+  { n: 36, keys: ['Alt+1'], cmds: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => 'wbs-level-' + i), status: 'built', range: 9 },
+  { n: 37, keys: ['Alt+R'], cmds: ['formulas'], status: 'na' },
+  { n: 38, keys: ['Shift+Alt+1'], cmds: ['wbs-level-sel'], status: 'na', range: 9 },
+  { n: 39, keys: ['Alt+F'], cmds: ['filter'], status: 'built' },
+  { n: 40, keys: ['Alt+O'], cmds: ['sort'], status: 'built' },
+  { n: 41, keys: ['Alt+V'], cmds: ['filter-value'], status: 'na' },
+  { n: 42, keys: ['Alt+Shift+O'], cmds: ['sort-clear'], status: 'built' },
+  { n: 43, keys: ['Alt+S'], cmds: ['filter-selection'], status: 'built' },
+  { n: 44, keys: ['Alt+D'], cmds: ['distribute'], status: 'na' },
+  { n: 45, keys: ['Alt+H'], cmds: ['hide-selected'], status: 'na' },
+  { n: 46, keys: ['Alt+C'], cmds: ['filter-clear'], status: 'built' },
+  { n: 47, keys: ['Alt+I'], cmds: ['filter-invert'], status: 'na' },
+  { n: 48, keys: ['Alt+X', 'Alt+F4'], cmds: ['exit'], status: 'na' },
+  { n: 49, keys: ['Alt+Shift+E', 'Alt+Shift+R'], cmds: ['lang-en', 'lang-ru'], status: 'built' },
+  { n: 50, keys: ['Shift+wheel'], cmds: [], status: 'built', native: true },
+  { n: 51, keys: ['Enter', 'F2'], cmds: ['edit-cell'], status: 'alt', alt: ['Enter'] },
+  { n: 52, keys: ['Dbl-click column border'], cmds: [], status: 'na', native: true },
+];
+
+const naText = (id) => (NA_TEXT[id] ? tr('ws.na.' + kid(id)) : '');
+
+// ---------- the built-in commands ----------
+function builtins() {
+  const wbsLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => mk({
+    id: 'wbs-level-' + n, group: 'rows', keys: ['Alt+' + n], labelOf: () => label('wbs-level', { n }), spiderRow: 36,
+    run: (app) => gtLevel(app, n),
+  }));
+  return [
+    // File
+    mk({ id: 'save-version', group: 'file', keys: ['Ctrl+S'], run: saveVersion, enabled: both(needProject, needEdit) }),
+    mk({ id: 'open-storage', group: 'file', keys: ['Ctrl+O', 'F12'], run: (app) => goTab(app, 'projects') }),
+    mk({ id: 'open-file', group: 'file', keys: ['Ctrl+Shift+O', 'Ctrl+F12'], run: (app) => { if (app.smFileRef && app.smFileRef.current) app.smFileRef.current.click(); }, enabled: needEdit }),
+    mk({ id: 'print-preview', group: 'file', keys: ['Ctrl+P'], run: (app) => goTab(app, 'reports') }),
+    na('import-text', 'file', ['F4'], naText('import-text')),
+    na('exit', 'file', ['Alt+X', 'Alt+F4'], naText('exit')),
+    mk({ id: 'lang-en', group: 'file', keys: ['Alt+Shift+E'], run: () => setLocale('en') }),
+    mk({ id: 'lang-ru', group: 'file', keys: ['Alt+Shift+R'], run: () => setLocale('ru') }),
+    // Edit
+    mk({ id: 'undo', group: 'edit', keys: ['Ctrl+Z', 'Alt+BkSp'], run: (app) => app.undo(), enabled: (app) => (app._undo ? null : tr('ws.cmd.reason_noundo')) }),
+    mk({ id: 'select-all', group: 'edit', keys: ['Ctrl+A'], run: (app) => O.setSel(app, O.allIds(app)), enabled: needProject, plainOnly: true }),
+    mk({ id: 'copy', group: 'edit', keys: ['Ctrl+C', 'Ctrl+Ins'], run: O.copyRows, enabled: needSel, plainOnly: true }),
+    mk({ id: 'cut', group: 'edit', keys: ['Ctrl+X', 'Shift+Del'], run: O.cutRows, enabled: both(needEdit, needSel), plainOnly: true }),
+    mk({ id: 'paste', group: 'edit', keys: ['Ctrl+V', 'Shift+Ins'], run: O.pasteRows, enabled: both(needEdit, (app) => (O.clipboardCount() ? null : tr('ws.cmd.reason_clip'))), plainOnly: true }),
+    mk({ id: 'duplicate', group: 'edit', keys: ['Ctrl+D', 'Ctrl+Shift+Ins'], run: O.duplicateRows, enabled: both(needEdit, needSel), plainOnly: true }),
+    mk({ id: 'insert-row', group: 'edit', keys: ['Ins'], run: O.insertRow, enabled: both(needEdit, needProject), plainOnly: true }),
+    mk({ id: 'delete-rows', group: 'edit', keys: ['Del'], run: O.deleteRows, enabled: both(needEdit, needSel), plainOnly: true }),
+    mk({ id: 'find', group: 'edit', keys: ['F7', 'Ctrl+F'], run: () => getQuick().open('find'), enabled: needProject }),
+    mk({ id: 'find-next', group: 'edit', keys: ['F3'], run: () => findStep(1), enabled: needProject }),
+    mk({ id: 'find-prev', group: 'edit', keys: ['Shift+F3'], run: () => findStep(-1), enabled: needProject }),
+    mk({ id: 'goto', group: 'edit', keys: ['Ctrl+G'], run: () => getQuick().open('goto'), enabled: needProject }),
+    mk({ id: 'edit-cell', group: 'edit', keys: ['Enter'], run: editCell, enabled: both(needEdit, (app) => (O.selIds(app).length === 1 ? null : tr('ws.cmd.reason_one'))), plainOnly: true }),
+    mk({ id: 'copy-total', group: 'edit', keys: ['Ctrl+Shift+C'], run: copyTotal, enabled: needSel, plainOnly: true }),
+    mk({ id: 'context-menu', group: 'edit', keys: ['Shift+F10'], run: (app) => { const fn = getQuick().hooks.rowMenuAt; if (fn) fn(app); }, enabled: needProject }),
+    mk({ id: 'row-up', group: 'edit', keys: ['Ctrl+Shift+Up'], run: (app) => O.moveRowsBy(app, -1), enabled: both(needEdit, needSel), plainOnly: true }),
+    mk({ id: 'row-down', group: 'edit', keys: ['Ctrl+Shift+Down'], run: (app) => O.moveRowsBy(app, 1), enabled: both(needEdit, needSel), plainOnly: true }),
+    mk({ id: 'link-selected', group: 'edit', keys: ['Ctrl+L'], run: O.linkRows, enabled: both(needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
+    mk({ id: 'unlink-selected', group: 'edit', keys: ['Ctrl+Shift+L'], run: O.unlinkRows, enabled: both(needEdit, (app) => (O.selIds(app).length >= 2 ? null : tr('ws.cmd.reason_two'))) }),
+    // Calculate
+    mk({ id: 'cpm', group: 'calc', keys: ['F9'], run: cpm, enabled: needProject }),
+    mk({ id: 'level', group: 'calc', keys: ['Ctrl+F9'], run: level, enabled: needProject }),
+    mk({ id: 'costs', group: 'calc', keys: ['F8'], run: costs, enabled: needProject }),
+    mk({ id: 'peaks', group: 'calc', keys: ['Ctrl+F8'], run: peaks, enabled: needProject }),
+    mk({ id: 'optimize', group: 'calc', run: (app) => app.runOptimize(), enabled: both(needProject, needEdit) }),
+    na('formulas', 'calc', ['Alt+R'], naText('formulas')),
+    na('script', 'calc', ['F10'], naText('script')),
+    na('materials', 'calc', ['Ctrl+M'], naText('materials')),
+    // Rows and filter
+    na('autofit', 'rows', ['Ctrl+W'], naText('autofit')),
+    na('autofit-all', 'rows', ['Ctrl+Shift+W'], naText('autofit-all')),
+    na('new-phase', 'rows', ['Alt+Ins'], naText('new-phase')),
+    na('new-phase-below', 'rows', ['Ctrl+Alt+Ins'], naText('new-phase-below')),
+    na('wbs-level-sel', 'rows', ['Shift+Alt+1'], naText('wbs-level-sel')),
+    ...wbsLevels,
+    mk({ id: 'wbs-expand-all', group: 'rows', keys: ['Alt+Plus'], run: (app) => gtLevel(app, 12) }),
+    mk({ id: 'wbs-collapse-all', group: 'rows', keys: ['Alt+Minus'], run: (app) => gtLevel(app, 1) }),
+    mk({ id: 'wbs-next-level', group: 'rows', keys: ['Ctrl+Alt+Plus'], run: (app) => { const g = app.state.gantt || {}; gtLevel(app, Math.min(12, (g.expandLevel || 1) + 1)); } }),
+    mk({ id: 'wbs-invert', group: 'rows', keys: ['Ctrl+Star'], run: gtInvert, enabled: needProject }),
+    mk({ id: 'filter', group: 'rows', keys: ['Alt+F'], run: (app) => { goTab(app, 'gantt'); app.gtOpenPanel(); app.gtSetTab('rows'); } }),
+    mk({ id: 'filter-clear', group: 'rows', keys: ['Alt+C'], run: O.clearFilter }),
+    mk({ id: 'filter-selection', group: 'rows', keys: ['Alt+S'], run: O.filterToSelection, enabled: needSel }),
+    na('filter-invert', 'rows', ['Alt+I'], naText('filter-invert')),
+    na('filter-value', 'rows', ['Alt+V'], naText('filter-value')),
+    na('hide-selected', 'rows', ['Alt+H'], naText('hide-selected')),
+    na('distribute', 'rows', ['Alt+D'], naText('distribute')),
+    mk({ id: 'sort', group: 'rows', keys: ['Alt+O'], run: cycleSort, enabled: needProject }),
+    mk({ id: 'sort-clear', group: 'rows', keys: ['Alt+Shift+O'], run: (app) => app.gtSet('sortKey', null), enabled: needProject }),
+    // Window and help
+    mk({ id: 'palette', group: 'window', keys: ['Ctrl+K'], covers: 'F28', run: () => getQuick().toggle('palette') }),
+    mk({ id: 'hotkeys', group: 'help', run: (app) => app.wsOpen('F28') }),
+    mk({ id: 'shortcut-overlay', group: 'help', keys: ['?'], run: () => getQuick().toggle('overlay'), plainOnly: true }),
+    mk({ id: 'focus-mode', group: 'window', keys: ['F11', 'Ctrl+Alt+F'], run: () => getQuick().focus() }),
+    mk({ id: 'back', group: 'window', keys: ['Alt+Left'], owner: 'quick-history', run: null }),
+    mk({ id: 'forward', group: 'window', keys: ['Alt+Right'], owner: 'quick-history', run: null }),
+    mk({ id: 'help', group: 'help', keys: ['F1'], run: () => { const h = getQuick().hooks.helpAt; if (h) h(); else openHelp('help'); } }),
+    mk({ id: 'whats-new', group: 'help', run: () => openHelp('notes') }),
+    mk({ id: 'split-compare', group: 'window', run: (app) => { const a = app.projActive && app.projActive(), t = a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id); if (t != null) openBeside(app, '$cur', t); }, enabled: (app) => { const a = app.projActive && app.projActive(); return a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id) != null ? null : tr('ws.dt.m_need2'); } }),
+    mk({ id: 'windows-all', group: 'window', keys: ['Shift+F5', 'Ctrl+F5'], run: (app) => app.wsOpen('U02') }),
+    mk({ id: 'project-window', group: 'window', keys: ['F2', 'Ctrl+Shift+P'], covers: 'U01', owner: 'shell', run: (app) => app.wsOpen('U01') }),
+    mk({ id: 'next-view', group: 'window', keys: ['F6'], owner: 'shell', run: null }),
+    mk({ id: 'prev-view', group: 'window', keys: ['Shift+F6'], owner: 'shell', run: null }),
+    mk({ id: 'maximise', group: 'window', keys: ['Alt+Shift+Enter'], owner: 'shell', run: null }),
+  ];
+}
+
+// "Find next / previous": the Find bar (QuickAccess) owns the match list and registers hooks.findStep.
+function findStep(dir) { const h = getQuick().hooks; if (h.findStep) h.findStep(dir); else getQuick().open('find'); }
+
+// Spider rows whose keys the dispatcher must never take while a modal text field is focused are flagged `plainOnly` above: they act
+// on rows, so typing in an input keeps them (Ctrl+A in a text box selects the text).
+
+// Default keys of a built-in command (the tips name them without building the whole registry).
+let bk = null;
+export const builtinKeys = (id) => { bk = bk || new Map(builtins().map(c => [c.id, c.keys])); return bk.get(id) || []; };
+
+export function buildCommands(ctx) {
+  const { app, features = [], views = null, role = 'planner', projects = [] } = ctx;
+  const out = [];
+  for (const c of builtins()) {
+    out.push({ ...c, label: c.labelOf ? c.labelOf() : label(c.id), groupLabel: tr('ws.grp.' + c.group), kind: 'cmd', reason: c.status === 'na' ? naText(c.id) : '' });
+  }
+  // every feature screen: open it (its hotkey is the key); minRole / gated state decide enabled
+  const rank = { viewer: 0, planner: 1, admin: 2 };
+  const covered = new Set(out.map(c => c.covers).filter(Boolean)); // a built-in already carries these screens' keys (F2, Ctrl+K)
+  // a screen whose hotkey is Spider's own key of a built-in command (F9 calculate, Ctrl+F9 level, Ctrl+O ...): the command keeps the key (Spider semantics),
+  // the screen is opened from the palette; it carries no second binding, so the sheet has no duplicate and a key never does two things
+  const taken = new Set(out.flatMap(c => c.keys || []).map(canon));
+  for (const f of features) {
+    let why = null;
+    if (f.state === 'gated') why = (f.gate && f.gate.reason) || tr('ws.cmd.reason_gated');
+    else if ((rank[role] || 0) < (rank[f.minRole] || 0)) why = tr('ws.cmd.reason_role', { role: f.minRole });
+    out.push(mk({
+      id: 'open:' + f.id, kind: 'feature', featureId: f.id, label: f.name, group: 'screens', groupLabel: tr('ws.grp.screens'), keys: f.hotkey && !covered.has(f.id) && !taken.has(canon(f.hotkey)) ? [canon(f.hotkey)] : [], sharedKey: f.hotkey && !covered.has(f.id) && taken.has(canon(f.hotkey)) ? canon(f.hotkey) : '',
+      keywords: [f.id, ...(f.keywords || [])], run: (a) => a.wsOpen(f.id), enabled: () => why, owner: f.id === 'U01' ? 'shell' : f.id === 'F28' ? 'quick' : null,
+    }));
+  }
+  // main tabs ("Go to view")
+  const tabs = views || [];
+  for (const t of tabs) out.push(mk({ id: 'tab:' + t.key, kind: 'tab', label: t.label, group: 'tabs', groupLabel: tr('ws.grp.tabs'), keys: [], run: (a) => goTab(a, t.key) }));
+  // workspace presets (U09): one command per preset
+  for (const p of PRESETS) out.push(mk({ id: 'preset:' + p.id, kind: 'preset', label: tr('ws.ps.cmd', { name: tr('ws.ps.p_' + p.id) }), group: 'window', groupLabel: tr('ws.grp.window'), keys: [], keywords: ['preset', 'workspace', 'role'], run: (a) => applyBuiltin(a, p.id) }));
+  // saved projects ("Open from storage"): the palette reaches them by code or name
+  for (const r of projects.slice(0, 40)) out.push(mk({ id: 'proj:' + r.id, kind: 'project', label: tr('ws.pal.open_project', { code: r.code, name: r.name }), group: 'file', groupLabel: tr('ws.grp.file'), keys: [], keywords: [r.code, r.name], run: (a) => a.projRequestOpen(r) }));
+  // View menu items (windows, layouts, panels): mirrored, except the tab list which is the block above
+  try {
+    for (const sec of buildViewMenu({ app, t: tr, views: tabs })) {
+      if (sec.id === 'views') continue;
+      for (const it of sec.items) out.push(mk({ id: 'view:' + it.key, kind: 'view', label: it.label, group: 'view', groupLabel: tr('ws.grp.view') + ' › ' + sec.title, keys: [], run: () => it.onClick && it.onClick(), enabled: () => (it.disabled ? (it.reason || tr('ws.cmd.reason_na')) : null) }));
+    }
+  } catch { /* the View menu never blocks the palette */ }
+  return out;
+}
+
+// Enabled state of one command now: { ok, reason }.
+export { stateOf } from './tips.js'; // lives with the tip logic so the eager tooltip code does not pull this registry in
+
+// ---------- palette search ----------
+// Ranked: label prefix > word prefix > contains > group / keyword / key match. Empty query -> [] (the palette shows recents then groups).
+export function searchCommands(cmds, query, platform = 'win') {
+  const toks = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!toks.length) return [];
+  const out = [];
+  for (const c of cmds) {
+    const name = String(c.label || '').toLowerCase();
+    const words = name.split(/[^a-z0-9]+/).filter(Boolean);
+    const hay = [c.groupLabel, ...(c.keywords || []), ...(c.keys || []).map(k => formatCombo(k, platform))].join(' ').toLowerCase();
+    let score = 0, ok = true;
+    for (const t of toks) {
+      if (name === t) score += 100;
+      else if (name.startsWith(t)) score += 60;
+      else if (words.some(w => w.startsWith(t))) score += 45;
+      else if (name.includes(t)) score += 30;
+      else if (hay.includes(t)) score += 12;
+      else { ok = false; break; }
+    }
+    if (ok) out.push({ cmd: c, score });
+  }
+  return out.sort((a, b) => b.score - a.score || a.cmd.label.length - b.cmd.label.length || a.cmd.label.localeCompare(b.cmd.label));
+}
+
+// ---------- coverage (SP-04-11): how many commands have a handler, how many are "not available" with a reason ----------
+export function coverage(cmds) {
+  const real = cmds.filter(c => c.kind === 'cmd');
+  const handled = real.filter(c => c.run || c.owner), unavailable = real.filter(c => !(c.run || c.owner));
+  return { total: cmds.length, builtins: real.length, handled: handled.length, unavailable: unavailable.length, missingReason: unavailable.filter(c => !c.reason).map(c => c.id), reasons: unavailable.map(c => ({ id: c.id, reason: c.reason })) };
+}
+
+// ---------- the hotkey sheet: Spider's 52 rows in 17.6 order with the live status ----------
+export function sheetRows(cmds, keymap, platform = 'win') {
+  const byId = new Map(cmds.map(c => [c.id, c]));
+  const fmt = (list) => list.map(k => formatCombo(k, platform)).join(' / ');
+  return SPIDER_ROWS.map(r => {
+    const cs = r.cmds.map(id => byId.get(id)).filter(Boolean);
+    const bound = cs.flatMap(c => ((keymap && keymap.custom(c.id)) || c.keys || []).map(canon));
+    const reason = ROW_REASON[r.n] ? tr('ws.rowr.' + r.n) : r.status === 'na' ? naText(r.cmds[0]) : '';
+    return { n: r.n, keys: fmt(r.keys), action: tr('ws.row.' + r.n), status: r.status, cmds: r.cmds, ours: fmt(bound.filter((k, i) => bound.indexOf(k) === i)), alt: r.alt ? fmt(r.alt) : '', reason };
+  });
+}
+
+// ---------- the shortcut overlay (U12): every bound key grouped by area ----------
+export const AREAS = ['navigate', 'edit', 'calculate', 'windows'];
+const AREA_OF = { file: 'navigate', tabs: 'navigate', help: 'navigate', edit: 'edit', rows: 'edit', calc: 'calculate', window: 'windows', view: 'windows', screens: 'windows' };
+export function overlayColumns(cmds, keymap, platform = 'win') {
+  const cols = Object.fromEntries(AREAS.map(a => [a, []]));
+  for (const c of cmds) {
+    const keys = ((keymap && keymap.custom(c.id)) || c.keys || []).map(canon).filter(Boolean);
+    if (!keys.length || (c.status === 'na' && !c.run)) continue;
+    cols[AREA_OF[c.group] || 'navigate'].push({ id: c.id, label: c.label, keys: keys.map(k => formatCombo(k, platform)), spiderRow: c.spiderRow || 0 });
+  }
+  // the nine Alt+N level commands read as one row
+  for (const a of AREAS) {
+    const lv = cols[a].filter(r => /^wbs-level-\d$/.test(r.id));
+    if (lv.length > 1) cols[a] = [...cols[a].filter(r => !/^wbs-level-\d$/.test(r.id)), { id: 'wbs-level', label: label('wbs-level', { n: 'N' }), keys: ['Alt+1 ... Alt+9'] }];
+  }
+  return cols;
+}
+
+// ---------- per-platform conflicts (the table on the F28 sheet) ----------
+// key: Spider key; mac: what the Mac shows; browser: what the browser does with it; ours: how this app answers.
+export const platformConflicts = () => Object.entries(PLAT).map(([key, v]) => ({ key, browser: v[0], ours: tr('ws.plat.' + kid(key)), status: v[3] }));
+export { GROUPS };

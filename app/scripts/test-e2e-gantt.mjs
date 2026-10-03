@@ -17,6 +17,14 @@ await runFlow('gantt', async (pg, ok0) => {
   ok((await pg.locator('[data-testid="gantt-tab-time"], [data-testid="gantt-tab-links"], [data-testid="gantt-tab-colors"], [data-testid="gantt-tab-labels"], [data-testid="gantt-tab-rows"], [data-testid="gantt-tab-diagrams"], [data-testid="gantt-tab-show"]').count()) === 7, 'seven tabs mirror Spider pages');
   ok(await pg.locator('[data-testid="gantt-opt-progressField-phys"]').getAttribute('aria-pressed') === 'true', 'physical % is the default progress fill');
 
+  // SPG-05: the data-date line is labelled on the chart by default (also when the data date is day 0), and its toggle removes it
+  ok(await pg.locator('[data-testid="gantt-dd-line"]').count() === 1, 'data-date line is drawn with its label by default (SPG-05)');
+  await pg.click('[data-testid="gantt-tab-time"]');
+  await pg.click('[data-testid="gantt-set-dataDateLine"]');
+  ok(await pg.locator('[data-testid="gantt-dd-line"]').count() === 0, 'the data-date line toggle removes the line');
+  await pg.click('[data-testid="gantt-set-dataDateLine"]');
+  ok(await pg.locator('[data-testid="gantt-dd-line"]').count() === 1, 'and brings it back');
+
   // links: Spider default, P6 option
   await pg.click('[data-testid="gantt-tab-links"]');
   ok(await pg.locator('[data-testid="gantt-opt-linkStyle-spider"]').getAttribute('aria-pressed') === 'true', 'Spider link style is the default');
@@ -64,7 +72,7 @@ await runFlow('gantt', async (pg, ok0) => {
   const w3 = +(await pg.locator('[data-testid="gantt-scroll"] > div').first().evaluate(e => e.getBoundingClientRect().width));
   const vw = +(await pg.locator('[data-testid="gantt-scroll"]').evaluate(e => e.clientWidth));
   ok(w3 <= vw + 200, 'Whole project fits the project into the view width (' + Math.round(w3) + ' vs ' + vw + ')');
-  await pg.locator('[data-testid="gantt-scale"]').click({ button: 'right' });
+  await pg.locator('[data-testid="gantt-scale"]').click({ button: 'right', position: { x: 40, y: 12 } }); // the scale's centre can sit under the docked panels: aim at its visible left end
   ok(await pg.locator('[data-testid="gantt-scale-menu"]').count() === 1, 'right-click on the scale opens the zoom menu');
   await pg.click('[data-testid="gantt-scale-quarter"]');
   await pg.click('[data-testid="gantt-opt-weekNumbering-project"]');
