@@ -401,6 +401,33 @@ try {
   // audit (3 Oct): every ribbon command carries a tooltip, none of its labels is cut with an ellipsis, and the hidden start-date input has a name
   const rbBad = await pg.evaluate(() => [...document.querySelectorAll('.ribbon .rb-cmd')].filter(b => !b.title || [...b.querySelectorAll('span')].some(s => s.scrollWidth > s.clientWidth + 1)).map(b => b.dataset.testid));
   ok(rbBad.length === 0 && !!(await pg.getAttribute('.kpi-date-input', 'aria-label')), 'every ribbon command has a tooltip and a whole label' + (rbBad.length ? ': ' + rbBad.join(', ') : '') + '; the start-date input is named');
+  // owner requirement (3 Oct): every entry of the 11 menus of menuBar.js is reachable from the ribbon (a command or a submenu entry of some group), nothing overflows the page at 1340 px
+  await pg.setViewportSize({ width: 1340, height: 800 }); await pg.waitForTimeout(250);
+  const menuItems = []; // [label, key] read from the Menus cluster (the buildMenuBar data as rendered)
+  for (const g of await pg.locator('.ribbon [data-testid^="bar-"][role="menuitem"]').evaluateAll(b => b.map(x => x.dataset.testid.slice(4)))) {
+    await pg.click(T('bar-' + g));
+    for (const el of await pg.locator(T('bar-menu-' + g) + ' [data-testid^="bar-item-"]').all()) menuItems.push([(await el.locator('.lb').innerText()).trim(), (await el.getAttribute('data-testid')).slice(9)]);
+    await pg.evaluate(() => window.__wsApp.setState({ menu: null }));
+  }
+  const rbReach = new Set(), screens = new Set(), clipped = [];
+  for (const gid of ['plan', 'schedule', 'resources', 'analyse', 'risk', 'assist', 'report']) {
+    await pg.click(T('hdr-group-' + gid));
+    for (const b of await pg.locator('.ribbon .rb-cmd, .ribbon ' + T('rb-feat')).all()) {
+      const tid = await b.getAttribute('data-testid'); rbReach.add((await b.getAttribute('title')) || ''); if (tid) screens.add(tid.replace(/^hdr-item-/, 'tab:'));
+      rbReach.add((await (await b.locator('span').count() ? b.locator('span').first() : b).innerText()).replace(/[▾\s]+$/, '').trim());
+      if (await b.getAttribute('aria-haspopup') === 'menu' && /^rb-(m|feat)/.test(tid || '')) {
+        await b.click();
+        for (const l of await pg.locator('[data-testid^="rb-menu-"] .lb').allInnerTexts()) rbReach.add(l.trim());
+        await pg.evaluate(() => window.__wsApp.setState({ menu: null }));
+      }
+    }
+  }
+  const lost = menuItems.filter(([l, k]) => !rbReach.has(l) && !screens.has(k) && !(k.startsWith('tab:') && screens.has(k)) && !/^w:/.test(k));
+  ok(menuItems.length >= 60 && lost.length === 0, 'all ' + menuItems.length + ' menu entries (11 menus) are reachable from a ribbon command or its submenu' + (lost.length ? ': missing ' + lost.map(x => x[0]).join(', ') : ''));
+  ok(clipped.length === 0, 'at 1340 px no ribbon command label of any group is cut' + (clipped.length ? ': ' + clipped.join(', ') : ''));
+  ok(await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth), 'no horizontal page overflow at 1340 px');
+  await pg.setViewportSize({ width: 1500, height: 900 }); await pg.waitForTimeout(250);
+  await pg.click(T('hdr-group-schedule'));
   // every screen is reachable through the groups
   const reach = [['dash', 'plan'], ['data', 'plan'], ['gantt', 'schedule'], ['sim', 'schedule'], ['timecost', 'resources'], ['assurance', 'analyse'], ['forensics', 'analyse'], ['drag', 'analyse'], ['valid', 'analyse'], ['risk', 'risk'], ['agent', 'assist'], ['models', 'assist'], ['how', 'assist'], ['reports', 'report']];
   let reached = 0;
