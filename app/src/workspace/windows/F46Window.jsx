@@ -5,7 +5,7 @@ import * as X from '../logic/eva.js';
 import { baselineOf, baselineStatus } from '../logic/versions.js';
 import { fmtDate } from '../../projects/store.js';
 import { isoOf } from '../logic/projectProps.js';
-import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, money, downloadText } from './c08kit.jsx';
+import { useAppRev, useVersionList, Btn, Chip, Sec, Tabs, Kpi, money, downloadText } from './c08kit.jsx';
 
 const nf = (v, d = 3) => (v == null ? '—' : v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }));
 const pct = (v) => (v == null ? '—' : (v * 100).toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%');
@@ -20,26 +20,11 @@ export default function F46Window({ api, props }) {
   const param = rec.param && X.PARAM_KINDS.includes(rec.param.kind) ? rec.param : { kind: 'cost' };
   const scope = rec.scope || null, pfTyped = rec.pf != null && rec.pf !== '' ? +rec.pf : null;
   const [tab, setTab] = React.useState((props && props.tab) || 'ind');
-  const [versions, setVersions] = React.useState(null);
   const [open, setOpen] = React.useState(false);
   const [tpl, setTpl] = React.useState('summary');
-  React.useEffect(() => { app.projLoad && app.projLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = money.bind(null, project.currency);
+  const { versions, vers } = useVersionList(api);
 
-  // every stored version of the open project (the open one stands in with the working state), oldest first
-  React.useEffect(() => {
-    let dead = false;
-    (async () => {
-      if (!active) { setVersions([]); return; }
-      const out = [];
-      for (const c of active.project.cutoffs.slice().sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date) || a.ver - b.ver)) {
-        try { const v = await store.loadVersion(c.id); out.push({ id: c.id, ver: c.ver, label: c.label, cutoff: c.cutoff_date, project: v.project, startDate: v.startDate || startDate }); } catch { /* an unreadable version is left out */ }
-      }
-      if (!dead) setVersions(out);
-    })();
-    return () => { dead = true; };
-  }, [active && active.cutoff.id, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const vers = (versions || []).map(v => (active && v.id === active.cutoff.id ? { ...v, project } : v));
   const bref = baselineOf(project), bst = baselineStatus(bref, rows, active ? active.project.code : '');
   let baseline = null, baseNote = 'current';
   if (bst.ok) { const bv = vers.find(v => v.id === bst.cutoff.id); if (bv) { baseline = bv.project; baseNote = bst.project.code + ' ' + bst.cutoff.label; } }
