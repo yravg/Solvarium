@@ -12,17 +12,17 @@ export default async function u07b(h) {
   await pg.waitForTimeout(250);
 
   // ---- bar edge: drag the finish edge, live tooltip, one commit ----
-  const ppdOf = async (id) => pg.evaluate((i) => { const w = document.querySelector('[data-testid="gt-row-' + i + '"]').parentElement, bar = [...w.children[1].children].find(c => c.getAttribute('title') && c.getBoundingClientRect().width > 0), c = window.__wsApp.baseline; return { w: bar.getBoundingClientRect().width, days: c.EF[i] - c.ES[i] }; }, id);
+  const ppdOf = async (id) => pg.evaluate((i) => { const w = document.querySelector('[data-testid="gt-row-' + i + '"]').parentElement, bar = [...w.children[1].children].find(c => (c.getAttribute('title') || c.getAttribute('data-wq-title')) && c.getBoundingClientRect().width > 0), c = window.__wsApp.baseline; return { w: bar.getBoundingClientRect().width, days: c.EF[i] - c.ES[i] }; }, id);
   await app(() => window.__wsApp.setState({ selection: null }));
   await pg.locator(T('gt-row-A14')).scrollIntoViewIfNeeded();
-  const barBox14 = async () => pg.evaluate(() => { const w = document.querySelector('[data-testid="gt-row-A14"]').parentElement, bar = [...w.children[1].children].find(c => c.getAttribute('title') && c.getBoundingClientRect().width > 0), b = bar.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
+  const barBox14 = async () => pg.evaluate(() => { const w = document.querySelector('[data-testid="gt-row-A14"]').parentElement, bar = [...w.children[1].children].find(c => (c.getAttribute('title') || c.getAttribute('data-wq-title')) && c.getBoundingClientRect().width > 0), b = bar.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
   let b14 = await barBox14();
   // wide bars (day zoom) with the bars of interest on screen
   await app(() => window.__wsApp.gtSetZoom('day'));
   await pg.waitForTimeout(300);
   const focusBars = (ids) => pg.evaluate((list) => {
     const sc = document.querySelector('[data-testid="gantt-scroll"]');
-    const lefts = list.map(i => { const w = document.querySelector('[data-testid="gt-row-' + i + '"]').parentElement; const bar = [...w.children[1].children].find(c => c.getAttribute('title') && c.getBoundingClientRect().width > 0); return bar.getBoundingClientRect().left + sc.scrollLeft; });
+    const lefts = list.map(i => { const w = document.querySelector('[data-testid="gt-row-' + i + '"]').parentElement; const bar = [...w.children[1].children].find(c => (c.getAttribute('title') || c.getAttribute('data-wq-title')) && c.getBoundingClientRect().width > 0); return bar.getBoundingClientRect().left + sc.scrollLeft; });
     sc.scrollLeft = Math.max(0, Math.min(...lefts) - sc.getBoundingClientRect().left - 560);
   }, ids);
   await focusBars(['A14']);
@@ -66,7 +66,7 @@ export default async function u07b(h) {
   await pg.waitForTimeout(300);
   await focusBars(['A12', 'A14']);
   await pg.waitForTimeout(150);
-  const barBox = async (id) => pg.evaluate((i) => { const w = document.querySelector('[data-testid="gt-row-' + i + '"]').parentElement, bar = [...w.children[1].children].find(c => c.getAttribute('title') && c.getBoundingClientRect().width > 0), b = bar.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }, id);
+  const barBox = async (id) => pg.evaluate((i) => { const w = document.querySelector('[data-testid="gt-row-' + i + '"]').parentElement, bar = [...w.children[1].children].find(c => (c.getAttribute('title') || c.getAttribute('data-wq-title')) && c.getBoundingClientRect().width > 0), b = bar.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }, id);
   const linkFrom = async (from, to, mods, during) => {
     const bf = await barBox(from);
     await pg.mouse.move(bf.x + bf.w / 2 - 4, bf.y + bf.h / 2, { steps: 4 });

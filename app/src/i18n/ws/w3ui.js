@@ -150,6 +150,13 @@ export default {
   'ws.cm.assign': ['Assign resources ...', 'Tetapkan sumber daya ...'],
   'ws.cm.duration': ['Set duration ...', 'Atur durasi ...'],
   'ws.cm.delay': ['Delay ...', 'Tunda ...'],
+  'ws.cm.here': ['Here', 'Di sini'],
+  'ws.cm.control': ['This control', 'Kontrol ini'],
+  'ws.cm.run': ['Run {name}', 'Jalankan {name}'],
+  'ws.cm.window': ['Window', 'Jendela'],
+  'ws.cm.maximise': ['Maximise or restore', 'Perbesar atau pulihkan'],
+  'ws.cm.help': ['Help', 'Bantuan'],
+  'ws.cm.what': ['What is this?', 'Apa ini?'],
 
   // focus mode (U09)
   'ws.ps.focus_on': ['Focus mode', 'Mode fokus'],
