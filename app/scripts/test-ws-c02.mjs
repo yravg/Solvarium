@@ -14,6 +14,7 @@ import * as CB from '../src/workspace/logic/calendarBook.js';
 import * as CC from '../src/workspace/logic/c02common.js';
 import * as AT from '../src/workspace/logic/activityTypes.js';
 import * as LK from '../src/workspace/logic/links.js';
+import * as ST from '../src/workspace/logic/structures.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -403,6 +404,109 @@ t('F15 broken dependencies of progressed work and the restore option', () => {
   eq(LK.brokenState(both, { pred: 'A2', succ: 'A3', type: 'FS' }), 'was_broken', 'both finished: was broken');
   eq(LK.brokenState(p0, { pred: 'A2', succ: 'A3', type: 'FS' }), 'intact', 'no progress: intact');
   eq(LK.RESTORE.all + ' ' + LK.RESTORE.none + ' ' + LK.RESTORE.except_active + ' ' + LK.RESTORE.active_only, 'retained progressOverride progressOverride retained', 'options map onto the two out-of-sequence rules the engine schedules');
+});
+
+// ================================================================ F21 Structures
+t('F21 main WBS: stable codes, roll-ups (cost, resource-hours, key volume), phase priority', () => {
+  const p0 = E.buildConstruction();
+  const t0 = ST.mainTree(p0);
+  eq(t0.nodes.map(x => x.code + ' ' + x.name).join(' | '), '1 Set-up & enabling | 2 Groundworks & foundations | 3 Superstructure | 4 Envelope | 5 Internals & MEP | 6 Externals & handover', 'six phases with outline codes');
+  const g = t0.nodes.find(x => x.code === '2');
+  eq(g.all.length, 10, 'Groundworks holds 10 activities');
+  // cost: demand x day rate x days over A4..A13 = 103,720 (A4 (2x600 + 3x220) x 8 = 14,880 ... A13 1,400 x 6 = 8,400); resource-hours 2,472
+  const solved = CC.solve(p0, { E });
+  let r = ST.rollup(p0, g.all, { solved });
+  eq(r.actCost + ' ' + r.resHours, '103720 2472', 'Groundworks: activity cost 103,720 and 2,472 resource-hours');
+  const pa = R(ST.setPhaseAttrs(p0, ST.MAIN, '2', { priority: 80, manager: 'J. Okafor', costs: [{ name: 'Temp. works', plan: 18000, fact: 6200, total: 18000 }, { name: 'Concrete', plan: 42500, total: 42500 }] }));
+  const at = pa.ext.F21.attrs[ST.MAIN];
+  r = ST.rollup(pa, g.all, { solved, nodeCodes: ['2'], attrsOf: (c) => at[c] });
+  eq(r.phaseCost + ' ' + r.cost, '60500 164220', 'phase-level 60,500 added once: rolled-up 164,220');
+  eq(JSON.stringify(ST.effectivePriority(pa, pa.activities.find(a => a.id === 'A4'))), '{"value":80,"from":"2"}', 'A4 has no priority of its own: it inherits 80 from phase 2');
+  // key volume: A4 700, A5 540, A12 190, A13 190 flagged, A6 220 not -> 1,620 m3
+  let pv = p0;
+  for (const [id, v, key] of [['A4', 700, true], ['A5', 540, true], ['A12', 190, true], ['A13', 190, true], ['A6', 220, false]]) { pv = R(AT.setVolume(pv, id, { plan: v, unit: 'm3' })); if (key) pv = R(AT.setFlags(pv, id, { keyVol: true })); }
+  r = ST.rollup(pv, g.all, { solved });
+  eq(r.volume + ' ' + r.volUnit + ' ' + r.keyRule, '1620 m3 true', 'volume of the phase sums only key-volume activities: 1,620 m3 (A6 220 not counted)');
+  const nokey = ST.rollup(R(AT.setVolume(p0, 'A6', { plan: 220, unit: 'm3' })), g.all, { solved });
+  eq(nokey.volume, 220, 'with no key volume in the phase every volume counts');
+  eq(ST.workingDays(p0, solved, g.all), 30, 'Groundworks spans 30 working days (Gantt summary figure)');
+});
+
+t('F21 phase operations: new phase, rename keeps the code, move, enclose, add level by field, delete empty', () => {
+  const p0 = E.buildConstruction();
+  const below = R(ST.newPhase(p0, { at: 'Groundworks & foundations', below: true, name: 'Piling works' }));
+  const n21 = ST.mainTree(below).nodes.find(x => x.name === 'Piling works');
+  eq(n21.code + ' ' + n21.path + ' ' + n21.all.length, '2.1 Groundworks & foundations / Piling works 0', 'new phase one level below: code 2.1, empty');
+  const same = R(ST.newPhase(p0, { at: 'Envelope', name: 'Landscaping' }));
+  eq(ST.mainTree(same).nodes.find(x => x.name === 'Landscaping').code, '7', 'new phase at the same level: code 7');
+  const moved = R(ST.moveActivities(below, ['A7', 'A8'], 'Groundworks & foundations / Piling works'));
+  eq(moved.activities.find(a => a.id === 'A7').wbs, 'Groundworks & foundations / Piling works', 'A7 moves (one membership: its WBS path)');
+  eq(ST.mainTree(moved).nodes.find(x => x.code === '2.1').all.join(), 'A7,A8', 'phase 2.1 holds A7, A8');
+  const ren = R(ST.renamePhase(moved, 'Groundworks & foundations', 'Groundworks'));
+  const t2 = ST.mainTree(ren);
+  eq(t2.nodes.find(x => x.code === '2').name + ' / ' + t2.nodes.find(x => x.code === '2.1').path, 'Groundworks / Groundworks / Piling works', 'rename: codes 2 and 2.1 stay, every path follows');
+  eq(ren.activities.find(a => a.id === 'A4').wbs, 'Groundworks', 'activities follow the renamed phase (the Gantt regroups on a.wbs)');
+  const enc = R(ST.enclose(p0, { paths: ['Superstructure', 'Envelope'], name: 'Building' }));
+  const t3 = ST.mainTree(enc);
+  eq(t3.nodes.filter(x => x.level === 1).map(x => x.code + ' ' + x.name).join(' | '), '1 Set-up & enabling | 2 Groundworks & foundations | 7 Building | 5 Internals & MEP | 6 Externals & handover', 'enclose: a new top phase 7 in the place of the phases it wraps');
+  eq(t3.nodes.find(x => x.name === 'Superstructure').code + ' ' + t3.nodes.find(x => x.name === 'Superstructure').parent, '3 7', 'the enclosed phases keep their codes under it');
+  eq(enc.activities.find(a => a.id === 'A14').wbs, 'Building / Superstructure', 'their activities follow');
+  const lvl = R(ST.addLevelByField(p0, 'Groundworks & foundations', 'discipline'));
+  eq(['A4', 'A6', 'A7', 'A9'].map(id => lvl.activities.find(a => a.id === id).wbs.split(' / ')[1]).join(' '), 'excavation drainage piling concrete', 'add level by field values: one sub-phase per discipline');
+  ok(/still holds 10 activities/.test(ST.deletePhase(p0, 'Groundworks & foundations').error), 'a phase with activities cannot be deleted');
+  ok(!ST.mainTree(R(ST.deletePhase(below, 'Groundworks & foundations / Piling works'))).nodes.some(x => x.name === 'Piling works'), 'an empty phase can');
+  ok(E.solveCPM(lvl).ok && E.solveCPM(lvl).makespan === E.solveCPM(p0).makespan, 'structure edits never change the dates');
+});
+
+t('F21 additional structures: one WBS and one RBS by default, OBS by hand, structure by fields with Other, WBS-OBS cross view', () => {
+  const p0 = E.buildConstruction();
+  eq(ST.structureList(p0).map(ST.structLabel).join(' | '), 'WBS 1 (Code: struct_main) | RBS 1 (Code: struct_rbs)', 'a project starts with one WBS and one RBS');
+  const rbs = ST.treeOf(p0, ST.structureList(p0)[1]);
+  eq(rbs.nodes.find(x => x.code === 'LAB').acts.length + ' ' + (rbs.nodes.find(x => x.code === '~none') || { acts: [] }).acts.join(), '18 A1,A30', 'RBS by main resource (largest demand, ties by code): LAB leads 18 activities, the milestones are Unassigned');
+  let { project: p1, code } = ST.addStructure(p0, { name: 'OBS 1 by crew', type: 'OBS' });
+  p1 = ST.addNode(p1, code, { name: 'Civil crew' }).project;
+  p1 = ST.addNode(p1, code, { name: 'Building crew' }).project;
+  p1 = R(ST.assignMember(p1, code, 'A4', 'OBS1'));
+  p1 = R(ST.assignMember(p1, code, 'A14', 'OBS2'));
+  p1 = R(ST.assignMember(p1, code, 'A4', 'OBS2'));
+  const obs = ST.treeOf(p1, ST.structureList(p1).find(s => s.code === code));
+  eq(obs.nodes.map(x => x.name + ':' + x.acts.join('+')).join(' '), 'Civil crew: Building crew:A4+A14', 'an activity sits in at most one node of a structure (A4 moved)');
+  eq(JSON.stringify(ST.membership(p1, p1.activities.find(a => a.id === 'A4'))[code]), '{"code":"OBS2","name":"Building crew","path":"OBS2"}', 'WBS-OBS cross view: A4 -> Building crew');
+  const { project: p2, code: fc } = ST.addStructure(p1, { name: 'Discipline > Phase', type: 'WBS', kind: 'fields', byFields: { fields: ['discipline', 'phase'], delimiter: ' > ', sort: 'asc', includeNew: true } });
+  const ft = ST.treeOf(p2, ST.structureList(p2).find(s => s.code === fc));
+  eq(ft.nodes.filter(x => x.level === 1).map(x => x.name).join(','), 'clearing,concrete,drainage,envelope,excavation,piling,steel,Other', 'level 1 by discipline, sorted, missing values under Other last');
+  eq(ft.nodes.find(x => x.path === 'piling > Groundworks & foundations').acts.join(), 'A7,A8', 'two levels joined by the delimiter');
+  const p3 = { ...p2, activities: [...p2.activities, { id: 'A31', name: 'Extra piles', dur: 2, preds: [{ id: 'A8', type: 'FS', lag: 0 }], req: {}, cal: 'wd5', codes: ['piling', 'PIL'], wbs: 'Groundworks & foundations' }] };
+  ok(ST.treeOf(p3, ST.structureList(p3).find(s => s.code === fc)).nodes.find(x => x.path === 'piling > Groundworks & foundations').acts.includes('A31'), 'include new objects automatically: A31 joins on the next build');
+  const { project: p4, code: frozen } = ST.addStructure(p1, { name: 'Frozen', type: 'WBS', kind: 'fields', byFields: { fields: ['discipline'], includeNew: false } });
+  const p5 = { ...p4, activities: [...p4.activities, { id: 'A31', name: 'Extra piles', dur: 2, preds: [], req: {}, cal: 'wd5', codes: ['piling', 'PIL'] }] };
+  ok(!ST.treeOf(p5, ST.structureList(p5).find(s => s.code === frozen)).nodes.some(x => x.acts.includes('A31')), 'include new objects off: A31 stays out');
+  const hid = R(ST.updateStructure(p1, code, { hidden: true }));
+  ok(ST.structureList(hid).find(s => s.code === code).hidden, 'exclude a structure from the working view (and include it again)');
+  const rev = reviveProject(E, serializeProject(p2));
+  eq(ST.structureList(rev).length + ' ' + rev.activities.find(a => a.id === 'A4').struct[code], '4 OBS2', 'structures and memberships survive a saved version');
+});
+
+t('F21 copy a phase as a project, insert a project as a phase, update it; the Spider source carries the WBS', () => {
+  const p0 = E.buildConstruction();
+  const cp = ST.phaseAsProject(p0, 'Groundworks & foundations');
+  eq(cp.count + ' ' + cp.project.activities.find(a => a.id === 'A4').preds.length + ' ' + cp.project.activities.find(a => a.id === 'A6').preds.map(p => p.id).join(), '10 0 A4', 'copy: 10 activities, internal links only (A4 loses A3, A6 keeps A4)');
+  ok(E.solveCPM(cp.project).ok, 'the copy schedules on its own');
+  const ins = R(ST.insertProjectAsPhase(p0, cp.project, { name: 'Annex', prefix: 'X.' }));
+  ok(ins.activities.length === 40 && ins.activities.find(a => a.id === 'X.A6').preds[0].id === 'X.A4', 'insert as phase: 10 activities prefixed X., links kept');
+  eq(ST.mainTree(ins).nodes.find(x => x.name === 'Annex').code, '7', 'under a new phase 7');
+  const changed = { ...cp.project, activities: cp.project.activities.map(a => (a.id === 'A4' ? { ...a, dur: 12 } : a)) };
+  const up = R(ST.updatePhaseFromProject(ins, 'Annex', changed));
+  eq(up.activities.find(a => a.id === 'X.A4').dur + ' ' + up.activities.length, '12 40', 'update phase from project: X.A4 now 12 d, nothing duplicated');
+  // Spider project: the WBS tree is written to wbsCont / wbsObjects and re-imports to the same paths
+  const spj = build({ acts: [act('A', 8), act('B', 8)], links: [link('A', 'B')], over: { wbs: [{ Code: 'W' }], wbsCont: [{ StructCode: 'W', Code: 'P1', Name: 'Phase one', Level: '1' }], wbsObjects: [{ StructCode: 'W', ObjCode: 'A', ParentCode: 'P1' }, { StructCode: 'W', ObjCode: 'B', ParentCode: 'P1' }] } });
+  const sp0 = spider(spj);
+  eq(sp0.activities.find(a => a.id === 'A').wbs, 'Phase one', 'import: A in Phase one');
+  const sp1 = commit(R(ST.renamePhase(R(ST.newPhase(sp0, { at: 'Phase one', below: true, name: 'Sub' })), 'Phase one', 'Phase 1')));
+  const sp2 = commit(R(ST.moveActivities(sp1, ['B'], 'Phase 1 / Sub')));
+  ok(sp2.spiderSource.wbsCont.some(r => r.Name === 'Phase 1' && r.Level === '1') && sp2.spiderSource.wbsCont.some(r => r.Name === 'Sub' && r.Level === '2'), 'wbsCont written: Phase 1 (level 1), Sub (level 2)');
+  eq(spider(sp2.spiderSource).activities.find(a => a.id === 'B').wbs, 'Phase 1 / Sub', 're-import of the source gives B the same path');
+  ok(!spiderAnalysis(sp2).stale, 'the Spider view stays live');
 });
 
 console.log(`\ntest-ws-c02: ${passes} passed, ${fails} failed`);
