@@ -1,9 +1,11 @@
 // Checkout and billing (T-13-02). The payment provider sits behind one small interface:
-//   { name, checkout({ tier, email, termsVersion }), cancel(), resume(), subscription(), invoices() }
-// Only the sandbox provider exists: it keeps the subscription in local storage, takes no card and moves
-// no money (RULES 9, decision D3 still open). A hosted provider (Paddle, Lemon Squeezy) replaces checkout()
-// with its hosted page and cancel()/resume() with its customer portal; server/billing.mjs takes its webhooks.
-import { PLANS, BUYABLE, planFor } from './plans.js';
+//   { name, checkout({ tier, email, termsVersion, country }), cancel(), resume(), subscription(), invoices() }
+// The browser only has the sandbox provider: it keeps the subscription in local storage, takes no card and
+// moves no money (RULES 9). The real providers live on the server (D3: Xendit for Indonesia in IDR, Paddle
+// elsewhere in USD; server/billing/providers.mjs picks one per checkout from the billing country and
+// server/billing.mjs takes their webhooks). The currency and provider are recorded on the subscription and
+// on every invoice, so Billing shows what was charged and by whom.
+import { BUYABLE, planFor, priceFor, currencyForCountry, normCountry } from './plans.js';
 
 export const BILLING_KEY = 'schedmate.billing';
 export const PLAN_EVENT = 'schedmate:plan';
@@ -16,15 +18,15 @@ export function sandboxProvider({ storage, now = () => Date.now(), rand = Math.r
   const read = () => { try { return JSON.parse(st.getItem(BILLING_KEY) || 'null') || { sub: null, invoices: [] }; } catch { return { sub: null, invoices: [] }; } };
   const write = (s) => { st.setItem(BILLING_KEY, JSON.stringify(s)); announce(tierOf(s.sub)); };
   const id = (p) => p + '_' + Math.floor(rand() * 36 ** 6).toString(36).padStart(6, '0');
-  const invoice = (s, plan, at) => s.invoices.unshift({ id: id('inv'), amountCents: plan.price * 100, currency: plan.currency, status: 'paid', issuedAt: new Date(at).toISOString(), sandbox: true });
+  const invoice = (s, tier, currency, at) => { const p = priceFor(tier, currency) || priceFor(tier); s.invoices.unshift({ id: id('inv'), amountCents: p.cents, currency: p.currency, provider: 'sandbox', status: 'paid', issuedAt: new Date(at).toISOString(), sandbox: true }); };
   return {
     name: 'sandbox',
-    async checkout({ tier, email, termsVersion }) {
+    async checkout({ tier, email, termsVersion, country }) {
       if (!BUYABLE.includes(tier)) return { ok: false, error: 'not_buyable' };
       if (!termsVersion) return { ok: false, error: 'terms_not_accepted' }; // T-13-05: versioned acceptance
-      const s = read(), at = now(), plan = PLANS[tier];
-      s.sub = { id: id('sub'), tier, status: 'active', email: email || '', startedAt: new Date(at).toISOString(), renewsAt: new Date(addMonth(at)).toISOString(), cancelAtPeriodEnd: false, termsVersion: termsVersion || null };
-      invoice(s, plan, at);
+      const s = read(), at = now(), currency = currencyForCountry(country);
+      s.sub = { id: id('sub'), tier, status: 'active', email: email || '', startedAt: new Date(at).toISOString(), renewsAt: new Date(addMonth(at)).toISOString(), cancelAtPeriodEnd: false, termsVersion: termsVersion || null, provider: 'sandbox', currency, country: normCountry(country) || null };
+      invoice(s, tier, currency, at);
       write(s);
       return { ok: true, subscription: s.sub };
     },
@@ -37,7 +39,7 @@ export function sandboxProvider({ storage, now = () => Date.now(), rand = Math.r
       while (s.sub && s.sub.status === 'active' && Date.parse(s.sub.renewsAt) <= now()) {
         const due = Date.parse(s.sub.renewsAt);
         if (s.sub.cancelAtPeriodEnd) s.sub.status = 'ended';
-        else { invoice(s, PLANS[s.sub.tier], due); s.sub.renewsAt = new Date(addMonth(due)).toISOString(); }
+        else { invoice(s, s.sub.tier, s.sub.currency, due); s.sub.renewsAt = new Date(addMonth(due)).toISOString(); }
         changed = true;
       }
       if (changed) write(s);

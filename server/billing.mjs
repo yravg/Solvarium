@@ -1,13 +1,15 @@
 // Subscription webhooks (T-13-03): plan status, renewal dates and invoice history from the payment provider.
-// The provider sits behind a small interface { name, verify(raw, signature), parse(raw) -> event }, so the
-// D3 choice (Paddle, Lemon Squeezy, Xendit, ...) only adds a provider object. Only the sandbox provider
-// exists: no live payments and no real keys (RULES 9).
-// Normalised event: { id, type, occurredAt, accountId, subscription?: { id, tier, status, renewsAt, cancelAtPeriodEnd },
+// The provider sits behind a small interface { name, verify(raw, signature), parse(raw) -> event }, so a
+// provider only adds an object. D3 is made: server/billing/xendit.mjs (Indonesia, IDR) and paddle.mjs (international,
+// USD) sit beside the sandbox provider below; the handler is the same for all three. Live keys come from the
+// environment only (server/billing/providers.mjs), never from the repo (RULES 9).
+// Normalised event: { id, type, occurredAt, accountId, ignored?, subscription?: { id, tier, status, renewsAt, cancelAtPeriodEnd, currency? },
 //                     invoice?: { id, amountCents, currency, status, issuedAt, pdfUrl } }
 // Handling is idempotent on the event ID, and an event older than the last one applied never rolls the
 // subscription back (out-of-order delivery); invoices are recorded whatever the order.
 import { createHmac, timingSafeEqual } from 'crypto';
 import { applyPlan } from './plans.mjs';
+import { tagInvoice, tagSubscription } from './billing/meta.mjs';
 
 export function sandboxProvider(secret) {
   if (!secret) throw new Error('sandbox provider needs a signing secret');
@@ -31,11 +33,12 @@ export function sandboxProvider(secret) {
   };
 }
 
-// -> { status: HTTP code, result: 'applied' | 'duplicate' | 'stale' | 'bad signature' | 'bad payload' }
+// -> { status: HTTP code, result: 'applied' | 'duplicate' | 'stale' | 'ignored' | 'bad signature' | 'bad payload' }
 export function handleWebhook(db, provider, raw, signature, { now = Date.now() } = {}) {
   if (!provider.verify(raw, signature)) return { status: 401, result: 'bad signature' };
   let e;
   try { e = provider.parse(raw); } catch { return { status: 400, result: 'bad payload' }; }
+  if (e.ignored) return { status: 200, result: 'ignored' }; // a type or account we do not act on: answered 200 so the provider stops retrying
   if (!e.id || !e.type || !e.occurredAt || !e.accountId) return { status: 400, result: 'bad payload' };
   return db.tx(async (t) => {
     await t.lockAccount(e.accountId); // first, and in the same order as the plan actions: two events for one account queue up
@@ -46,6 +49,7 @@ export function handleWebhook(db, provider, raw, signature, { now = Date.now() }
       await t.run(`INSERT INTO invoices (id, account_id, amount_cents, currency, status, issued_at, pdf_url) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (id) DO UPDATE SET status = excluded.status, pdf_url = coalesce(excluded.pdf_url, invoices.pdf_url)`,
       i.id, e.accountId, i.amountCents, i.currency, i.status, i.issuedAt, i.pdfUrl);
+      await tagInvoice(t, e, provider);
     }
     if (!e.subscription) return { status: 200, result: 'applied' };
     const cur = await t.get('SELECT last_event_at FROM subscriptions WHERE account_id = ?', e.accountId);
@@ -55,6 +59,7 @@ export function handleWebhook(db, provider, raw, signature, { now = Date.now() }
       ON CONFLICT (account_id) DO UPDATE SET provider_sub_id = excluded.provider_sub_id, tier = excluded.tier, status = excluded.status,
         renews_at = excluded.renews_at, cancel_at_period_end = excluded.cancel_at_period_end, last_event_at = excluded.last_event_at`,
     e.accountId, provider.name, s.id, s.tier, s.status, s.renewsAt, s.cancelAtPeriodEnd ? 1 : 0, e.occurredAt);
+    await tagSubscription(t, e);
     // active or past due keeps the paid plan; canceled (at the period end) returns the account to free,
     // and the projects beyond the free limit become read-only (T-14-09)
     const tier = s.status === 'canceled' ? 'free' : s.tier;
