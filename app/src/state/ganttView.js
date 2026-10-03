@@ -23,7 +23,7 @@ import { daygridAnalysis, daygridDrag } from '../workspace/logic/reserveView.js'
 import { reasonText } from '../workspace/logic/whyReason.js';
 import { signalsOf, markerOf, typeColor, ganttLine, lineCss, typeOf } from '../workspace/logic/signals.js';
 import { userPref, critKind, critCss } from '../util/userPrefs.js';
-import { paletteOf, lineColorsOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, fitNameWidth } from '../workspace/logic/ganttPanes.js';
+import { paletteOf, lineColorsOf, isHammock, linkFilter, asgRows, paneAxis, statusLine, dcmaCounts, earnedSeries, fitNameWidth, scenarioTrendPanel, mcTrendPanel } from '../workspace/logic/ganttPanes.js';
 import { SPIDER_COLS, CHOOSABLE_COLS, LEVEL_ONLY_COLS, spiderCell, spiderSortValue, fmtFloatValue, sortCodes } from '../analysis/gantt/spiderCols.js';
 
 const T = (k, v) => tr('gs.' + k, v);
@@ -503,7 +503,7 @@ export const ganttViewActions = {
             if (ev) r.series = [r.series[0], { name: 'EV', color: '#2F6B4F', pts: ev }, ...r.series.slice(1)];
             return r;
           },
-          workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), trend: () => trendPanel(this._gtTrend || []) };
+          workload: () => workloadPanel(p, dd.usage, win, gs.panelRes, gs.histMode, gs.histCentre), trend: () => trendPanel(this._gtTrend || []), trendScen: () => scenarioTrendPanel(p), trendMc: () => mcTrendPanel(p) };
         for (const key of gs.panels) {
           const h = (gs.panelHs || {})[key] || gs.panelH, res = (panelDefs[key] || (() => ({ note: '' })))();
           const col = (gs.panelColors || {})[key];
@@ -512,10 +512,10 @@ export const ganttViewActions = {
           const paths = (res.series || []).map((s, i) => (s.point
             ? { key: key + i, dot: { x: s.pts[0].t * ppd, y: h - 6 - (s.pts[0].v / vmax) * (h - 12) }, color: col || s.color, name: s.name }
             : { key: key + i, d: seriesPath(s.pts, res.indexed ? Math.max(ppd, 20) : ppd, h, vmax), color: i === 0 && col ? col : s.color, name: s.name }));
-          const noteTxt = res.note === 'cost not set up (F42)' ? T('pnote.cost') : res.note === 'no resources' ? T('pnote.res') : res.note === 'needs at least two stored revisions' ? T('pnote.trend') : (res.note || '');
+          const noteTxt = res.note === 'cost not set up (F42)' ? T('pnote.cost') : res.note === 'no resources' ? T('pnote.res') : res.note === 'needs at least two stored revisions' ? T('pnote.trend') : res.note === 'no scenarios' ? tr('ws.f07.pnote_scen') : res.note === 'no monte carlo' ? tr('ws.f07.pnote_mc') : (res.note || '');
           const LEG = { PV: 'BCWS', EV: 'BCWP' };
           const axis = paneAxis(vmax, h);
-          gtPanels.push({ key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color })), axis, vmax, onClose: () => this.gtToggleIn('panels', key), title: T('pn.' + key) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, capY: res.cap != null ? h - 6 - (res.cap / vmax) * (h - 12) : null });
+          gtPanels.push({ key, legend: (res.series || []).map((q, i) => ({ name: LEG[q.name] || q.name, color: i === 0 && col ? col : q.color })), axis, vmax, onClose: () => this.gtToggleIn('panels', key), title: (key === 'trendScen' || key === 'trendMc' ? tr('ws.f07.pane_' + key) : T('pn.' + key)) + (res.spi != null ? ' · SPI ' + res.spi : '') + (res.cap ? ' · cap ' + res.cap : ''), h, paths, note: noteTxt, capY: res.cap != null ? h - 6 - (res.cap / vmax) * (h - 12) : null });
         }
       }
       // ---- table header, columns and legend ----

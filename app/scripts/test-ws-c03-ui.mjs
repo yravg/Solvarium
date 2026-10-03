@@ -165,6 +165,14 @@ if (want('F07')) {
   // stacked panes do not overlap each other
   const pb = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="gantt-panel-"][data-testid$="workload"], [data-testid="gantt-panel-scurve"], [data-testid="gantt-panel-eva"]')].filter(e => /^gantt-panel-(workload|scurve|eva)$/.test(e.dataset.testid)).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }).sort((a, b) => a[0] - b[0]));
   ok(pb.length === 3 && pb.every((r, i) => i === 0 || r[0] >= pb[i - 1][1] - 1), 'F07: three stacked panes sit one above the other, none hides another ' + JSON.stringify(pb));
+  // the two SP-trend panes: 3 scenarios and Monte Carlo
+  await pg.evaluate(() => window.__wsApp.gtSet('panels', ['trendScen', 'trendMc']));
+  await pg.waitForSelector('[data-testid="gantt-panel-trendScen"]');
+  ok(/No scenarios/.test(await txt(pg, '[data-testid="gantt-panel-trendScen"]')) && /SP trend, 3 scenarios/.test(await txt(pg, '[data-testid="gantt-panel-trendScen"]')), 'F07: the 3-scenarios trend pane says there are no scenarios yet');
+  ok(/No Monte Carlo run on this version/.test(await txt(pg, '[data-testid="gantt-panel-trendMc"]')), 'F07: the Monte Carlo trend pane says there is no run on this version');
+  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskScenarios.js'); window.__wsApi.commit(m.setDur(m.setDur(window.__wsApp.project, 'pes', 'A9', 20), 'opt', 'A9', 4), 'scenario values'); });
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-panel-legend-trendScen"] > *').length === 2);
+  ok(/Duration/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendScen"]')) && /Expenses/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendScen"]')), 'F07: with optimistic and pessimistic values the pane plots Duration and Expenses');
   await pg.evaluate(() => window.__wsApp.gtSet('panels', []));
   // assignment rows
   await pg.waitForSelector('[data-testid="gt-asg-A4"]');
