@@ -309,5 +309,160 @@ await t('F12 Gantt SVG / HTML and Spider tables from the dialog (SP-14-10, SP-14
   ok(DEFAULT_OPTIONS.msp.durFormat === 7 && DEFAULT_OPTIONS.xer.codeLen === 40, 'defaults: MSP durations in days, XER codes 40');
 });
 
+// ================================================================ F16 import wizard
+const IW = await import('../src/workspace/logic/importWizard.js');
+const { writeXER, projectToXER } = await import('../src/io/xer.js');
+const { writeXlsx } = await import('../src/analysis/quality/xlsx.js');
+const { saveLearned, loadLearned } = await import('../src/io/xlsxAiMap.js');
+const { loadKit } = await import('./agent-harness.mjs');
+const f8 = (name, text) => ({ name, bytes: enc(text) });
+const riversideXer = () => { const p = riverside(), cpm = E.solveCPM(p); return projectToXER(p, cpm, { cpm, start: new Date('2024-07-15T00:00:00Z') }); };
+
+await t('F16 guard: size, extension, renamed executables (SP-14-11)', () => {
+  ok(/executable/.test(IW.guardFile(new Uint8Array([0x4D, 0x5A, 0x90, 0, 3, 0]), 'plan.xer') || ''), 'a renamed .exe (MZ header) with a schedule extension is refused');
+  ok(/executable/.test(IW.guardFile(new Uint8Array([0x7F, 0x45, 0x4C, 0x46, 2, 1]), 'plan.xml') || ''), 'an ELF binary named .xml is refused');
+  ok(/50|too big|large/i.test(IW.guardFile(new Uint8Array(51 * 1024 * 1024), 'big.xer') || ''), 'over 50 MB is refused');
+  ok(/\.exe/.test(IW.guardFile(enc('hello'), 'setup.exe') || ''), 'an unknown extension is refused: ' + (IW.guardFile(enc('hello'), 'setup.exe') || '').slice(0, 50));
+  eq(IW.guardFile(enc('ERMHDR\t8.4'), 'ok.xer'), null, 'a real XER header passes');
+  const a = IW.analyze({ files: [{ name: 'plan.xer', bytes: new Uint8Array([0x4D, 0x5A, 0, 0, 0, 0]) }] });
+  ok(!a.ok && a.guard, 'analyze stops at the guard and names the reason');
+});
+
+await t('F16 XER: detection card, dry-run per table, validator (SP-14-05, SP-14-03, SP-14-11)', () => {
+  const text = riversideXer();
+  const A = IW.analyze({ files: [f8('riverside.xer', text)] });
+  ok(A.ok, 'reads (' + A.error + ')'); if (!A.ok) return;
+  eq([A.kind, A.counts.activities, A.counts.links, A.encoding], ['XER', 30, riverside().activities.reduce((n, a) => n + a.preds.length, 0), 'UTF-8'], 'format XER, 30 activities, links, encoding UTF-8');
+  const row = (n) => A.tables.find(x => x.table === n);
+  eq([row('TASK').read, row('TASK').created, row('TASK').dropped], [30, 30, 0], 'TASK: 30 read, 30 created, 0 dropped');
+  eq(A.findings.length, 0, 'a clean file has no finding');
+  // the same file with five planted faults
+  const px = parseXER(text), T = px.tables.TASK.rows;
+  T[1].task_code = T[0].task_code; T[2].task_code = ''; T[3].target_start_date = '31-31-2024 00:00'; T[4].task_type = 'TT_Foo'; px.tables.TASKPRED.rows[0].pred_type = 'PR_XX';
+  const B = IW.analyze({ files: [f8('bad.xer', writeXER(px))] });
+  ok(B.ok, 'a file with faults still reads'); const by = (c) => B.findings.filter(f => f.code === c);
+  eq([by('dup-code').length, by('dup-code')[0].items[0].where], [1, 'TASK row 2 column task_code'], 'duplicate code: row 2');
+  eq(by('blank-code')[0].items[0].where, 'TASK row 3 column task_code', 'blank code: row 3');
+  eq([by('bad-date')[0].items[0].where, by('bad-date')[0].items[0].text, by('bad-date')[0].level], ['TASK row 4 column target_start_date', '31-31-2024 00:00', 'error'], 'unparsable date with its source row');
+  eq(by('unknown-enum')[0].items[0].text, 'TT_Foo', 'unknown enumeration string');
+  eq(by('link-type')[0].items[0].text, 'PR_XX', 'unsupported link type');
+  ok(B.project.activities.some(a => /~2$/.test(a.id)), 'the importer made the duplicate unique (~2)');
+  eq(IW.errorCount(B), 1, 'one blocking-level finding (the date)');
+});
+
+await t('F16 XER specifics: task types, UDF and activity codes into user fields (SP-14-03)', () => {
+  const px = parseXER(riversideXer()), T = px.tables.TASK.rows;
+  T[5].task_type = 'TT_LOE';
+  const tid = (i) => T[i].task_id;
+  px.tables.UDFTYPE = { fields: ['udf_type_id', 'table_name', 'udf_type_name', 'udf_type_label', 'logical_data_type'], rows: [{ udf_type_id: '9', table_name: 'TASK', udf_type_name: 'zone', udf_type_label: 'Zone', logical_data_type: 'FT_TEXT' }] };
+  px.tables.UDFVALUE = { fields: ['udf_type_id', 'fk_id', 'proj_id', 'udf_text'], rows: [{ udf_type_id: '9', fk_id: tid(2), proj_id: T[2].proj_id, udf_text: 'North' }, { udf_type_id: '9', fk_id: tid(3), proj_id: T[3].proj_id, udf_text: 'South' }] };
+  px.tables.ACTVTYPE = { fields: ['actv_code_type_id', 'actv_code_type'], rows: [{ actv_code_type_id: '5', actv_code_type: 'Phase' }] };
+  px.tables.ACTVCODE = { fields: ['actv_code_id', 'actv_code_type_id', 'actv_code_name', 'short_name'], rows: [{ actv_code_id: '7', actv_code_type_id: '5', actv_code_name: 'Foundations', short_name: 'FND' }] };
+  px.tables.TASKACTV = { fields: ['task_id', 'actv_code_type_id', 'actv_code_id', 'proj_id'], rows: [{ task_id: tid(2), actv_code_type_id: '5', actv_code_id: '7', proj_id: T[2].proj_id }] };
+  px.tables.OBSX = { fields: ['a'], rows: [{ a: '1' }] };
+  const A = IW.analyze({ files: [f8('udf.xer', writeXER(px))] });
+  ok(A.ok, 'reads (' + A.error + ')'); if (!A.ok) return;
+  const ud = A.project.ext.F16, id2 = A.project.activities[2].id, id3 = A.project.activities[3].id;
+  eq([ud.values[id2].Zone, ud.values[id3].Zone, ud.codes[id2].Phase], ['North', 'South', 'FND'], 'UDF values and the activity code kept per activity');
+  eq(ud.userFields.map(u => u.label), ['Zone'], 'user field list');
+  ok(A.carried.some(c => /UDFVALUE \(2 rows\)/.test(c.text)) && A.carried.some(c => /TASKACTV/.test(c.text)), 'carried, not scheduled');
+  ok(A.lost.some(l => /OBSX \(1 rows\): not read/.test(l.text)), 'a table SchedMate does not read is listed as lost');
+  eq(A.project.activities[5].kind, 'LOE', 'TT_LOE imported as level of effort');
+  eq(A.specifics.taskTypes.TT_LOE, 1, 'task types counted');
+});
+
+await t('F16 multi-project XER: the project to open (SP-14-05)', () => {
+  const text = riversideXer(), px = parseXER(text), P = px.tables.PROJECT.rows[0];
+  const first = parseXER(text); // two copies of the project with their own tasks
+  const mk = (id, name) => ({ ...P, proj_id: id, proj_short_name: name });
+  px.tables.PROJECT.rows = [mk(P.proj_id, 'ONE'), mk('9999', 'TWO')];
+  const moreT = first.tables.TASK.rows.slice(0, 5).map((r, i) => ({ ...r, task_id: '9' + i, proj_id: '9999', task_code: 'T' + i, wbs_id: r.wbs_id }));
+  px.tables.TASK.rows = [...px.tables.TASK.rows, ...moreT];
+  const A = IW.analyze({ files: [f8('multi.xer', writeXER(px))] });
+  ok(A.ok, 'reads (' + A.error + ')');
+  eq(A.projects.map(x => x.name + ':' + x.tasks), ['ONE:30', 'TWO:5'], 'both projects offered with their task counts');
+  const B = IW.analyze({ files: [f8('multi.xer', writeXER(px))] }, { projId: '9999' });
+  eq(B.counts.activities, 5, 'choosing TWO imports its 5 activities');
+});
+
+await t('F16 MS Project XML: UID kept, custom fields, lag in working days (SP-14-02)', () => {
+  const p = riverside(), c = ctxOf(p);
+  let xml = buildExport(c, 'msp', {}).text;
+  xml = xml.replace('<Calendars>', '<ExtendedAttributes><ExtendedAttribute><FieldID>188743731</FieldID><FieldName>Text1</FieldName><Alias>Zone</Alias></ExtendedAttribute></ExtendedAttributes><Calendars>');
+  xml = xml.replace(/(<Task><UID>\d+<\/UID><ID>\d+<\/ID><Name>[^<]*<\/Name><Type>0<\/Type><IsNull>0<\/IsNull><WBS>A2<\/WBS>[\s\S]*?)<PhysicalPercentComplete>/, '$1<ExtendedAttribute><FieldID>188743731</FieldID><Value>North</Value></ExtendedAttribute><PhysicalPercentComplete>');
+  const A = IW.analyze({ files: [f8('plan.xml', xml)] });
+  ok(A.ok, 'reads (' + A.error + ')'); if (!A.ok) return;
+  eq([A.kind, A.counts.activities], ['MSPXML', 30], 'MS Project XML, 30 activities');
+  const ud = A.project.ext.F16;
+  eq([ud.source, Object.keys(ud.uids).length, ud.values.A2 && ud.values.A2.Zone], ['MSP', 30, 'North'], 'UIDs kept for 30 activities; custom field Zone = North on A2');
+  eq(A.project.activities.find(a => a.id === 'A6').preds.find(x => x.id === 'A4').lag, 3, 'SS+3 lag: tenths of a minute back to 3 working days');
+  eq(A.specifics.uids, 30, 'the card says how many UIDs');
+});
+
+await t('F16 Spider JSON, tables as arrays, validator (SP-14-04, SP-14-11)', () => {
+  const sp = synth(); sp.activities.push({ Code: 'A', Name: 'Dup', Calen: 'CAL', DPH: 'Foo', DurPlan: '8', Start: '13/45/24  08:00:00' });
+  const A = IW.analyze({ files: [f8('syn.json', JSON.stringify(sp))] });
+  ok(A.ok, 'reads (' + A.error + ')'); if (!A.ok) return;
+  eq(A.kind, 'SPJ', 'Spider JSON');
+  const codes = A.findings.map(f => f.code).sort(); eq(codes, ['bad-date', 'dup-code', 'unknown-enum'], 'findings: date, duplicate code, unknown DPH');
+  eq(A.findings.find(f => f.code === 'bad-date').items[0].where, 'oper row 4 column Start', 'the source row is named');
+  ok(A.carried.some(c => /Spider source kept/.test(c.text)), 'the Spider source is carried');
+  const t2 = { oper: synth().activities, link: synth().links, calen: synth().calendars, week: synth().weeks, day: synth().days, res: synth().resources, proj: [{ Code: 'P', Name: 'Tables', CurTime: '1704096000' }] };
+  const B = IW.analyze({ files: [f8('tables.json', JSON.stringify(t2))] });
+  ok(B.ok, 'tables as arrays reads (' + B.error + ')'); if (!B.ok) return;
+  eq([B.kind, B.counts.activities, B.counts.links], ['JSONT', 3, 2], 'JSON with the TSV tables as arrays: 3 activities, 2 links');
+  eq(E.solveCPM(B.project).makespan, 3, 'and the same CPM, 3 working days');
+});
+
+await t('F16 table files: detection, date order, encoding (SP-02-14, SP-20-32)', () => {
+  const files = setFiles(baseTables());
+  const A = IW.analyze({ files });
+  ok(!A.ok && A.needsDateOrder, 'ambiguous dates: the wizard asks (no guess)');
+  eq(A.kind, 'TSV', 'detected as Spider tables');
+  const B = IW.analyze({ files }, { dateOrder: 'DMY' });
+  ok(B.ok && B.counts.activities === 3, 'D-M-Y chosen: 3 activities'); if (!B.ok) return;
+  eq([B.encoding, B.eol], ['UTF-8', 'CRLF'], 'encoding UTF-8 and CRLF shown');
+  ok(B.tables.some(x => x.table === 'oper' && x.status === 'mapped'), 'per-table rows with status');
+  const u16 = files.map(f => { const s = new TextDecoder().decode(f.bytes); return { name: f.name, bytes: new Uint8Array([0xFF, 0xFE, ...[...s].flatMap(ch => [ch.charCodeAt(0) & 255, ch.charCodeAt(0) >> 8])]) }; });
+  const C = IW.analyze({ files: u16 }, { dateOrder: 'MDY' });
+  ok(C.ok && C.encoding === 'UTF-16LE', 'UTF-16 tables read, encoding shown');
+  const sm = IW.analyze({ files: [f8('j.sm', '************************************************************************\nfile with basedata            : j\njobs (incl. supersource/sink ):  3\n')] }, { E });
+  ok(!sm.ok || sm.kind === 'SM', 'a PSPLIB file is routed to the .sm reader');
+});
+
+await t('F16 Excel: sheets, column mapping, learned template (SP-17-23, SP-14-05)', () => {
+  const rows = [['Ref', 'Description', 'Begin', 'End'], ['T1', 'Dig', 45488, 45492], ['T2', 'Pour', 45493, 45497], ['T3', 'Cure', 45498, 45502]];
+  const wb = writeXlsx([{ name: 'Plan', rows }, { name: 'Notes', rows: [['x']] }]);
+  const A = IW.analyze({ files: [{ name: 'free.xlsx', bytes: new Uint8Array(wb) }] });
+  ok(!A.ok && A.needsMapping, 'an unknown layout asks for the column mapping');
+  eq(A.sheets.map(s => s.name), ['Plan', 'Notes'], 'sheet picker lists the sheets');
+  eq(A.mapping.headers, ['Ref', 'Description', 'Begin', 'End'], 'the grid shows the header row');
+  eq(IW.guessMapping({ rows: [['Activity ID', 'Activity Name', 'Duration', 'Start Date', 'Finish Date', 'Total Float', '% Complete']] }), { id: 'Activity ID', name: 'Activity Name', duration: 'Duration', start: 'Start Date', finish: 'Finish Date', float: 'Total Float', progress: '% Complete' }, 'header names guess the mapping');
+  const B = IW.analyze({ files: [{ name: 'free.xlsx', bytes: new Uint8Array(wb) }] }, { sheet: 'Plan', mapping: { id: 'Ref', name: 'Description', start: 'Begin', finish: 'End' } });
+  ok(B.ok, 'with the mapping it reads (' + B.error + ')'); if (!B.ok) return;
+  eq([B.counts.activities, B.layout], [4, 'your column mapping'], '3 tasks + the project-start milestone the task importer adds');
+  const bad = IW.analyze({ files: [{ name: 'free.xlsx', bytes: new Uint8Array(wb) }] }, { sheet: 'Plan', mapping: { id: 'Nope', start: 'Begin', finish: 'End' } });
+  ok(!bad.ok && /not a column/.test(bad.error), 'a header that is not in the sheet is refused: ' + bad.error);
+  const mem = (() => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; })();
+  saveLearned(B.mapping.template, { file: 'free.xlsx', rows: 3 }, mem);
+  eq(loadLearned(mem).length, 1, 'Save as template stores the mapping');
+  const C = IW.analyze({ files: [{ name: 'again.xlsx', bytes: new Uint8Array(wb) }] }, { sheet: 'Plan', learned: loadLearned(mem) });
+  ok(C.ok && C.layout.startsWith('import template'), 'the learned template reads the next file without asking');
+});
+
+await t('F16 Undo import restores the previous state (SP-14-05)', async () => {
+  const kit = await loadKit();
+  const app = kit.makeApp(riverside());
+  app.stopLoop = () => {}; app.calcRestore = () => {};
+  const before = IW.captureAppState(app); app._undo = { label: 'earlier edit', project: app.project };
+  const snap = IW.captureAppState(app);
+  const prior = app.project;
+  app.project = { ...app.project, name: 'IMPORTED', activities: app.project.activities.slice(0, 3) }; app._undo = null; app.state.customName = 'x.xer';
+  IW.restoreAppState(app, snap);
+  ok(app.project === prior, 'the previous project object is back');
+  eq(app._undo && app._undo.label, 'earlier edit', 'its undo step is back too');
+  eq(app.state.customName, before.st.customName, 'the dataset name is restored');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
