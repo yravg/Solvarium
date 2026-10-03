@@ -603,6 +603,8 @@ await t('F23 New project step: tmd001 v1, data date 31/05/2010, target 01/07/201
   eq([p.activities.length, p.activities[0].wbs, p.activities[0].dur], [1, 'Teste de Marcos Decisorios', 0], 'one root-phase milestone');
   eq(p.deadlineWd, 24, 'target finish Thu 01/07/2010 = working day 24 from Mon 31/05/2010 (5+5+5+5+4)');
   ok(E.solveCPM(p).ok, 'the engine solves it');
+  const p7 = newProjectPayload(E, { code: 'TMD002', name: 'Seven day', dataDate: '2010-05-31', targetDate: '2010-07-01', calendar: 'all7' });
+  eq([p7.defaultCal, p7.deadlineWd, p7.activities[0].cal], ['all7', 32, 'all7'], 'main calendar 24/7: the target is counted in calendar days (31 days = working day 32 including the finish day), the root phase uses it');
   const q = newProjectPayload(E, { code: 'X', name: 'Wed start', dataDate: '2024-07-17' });
   eq([q.calendars.wd5.isWork[0], q.calendars.wd5.isWork[3], q.calendars.wd5.isWork[5]], [1, 0, 1], 'day 0 on a Wednesday: Saturday (day 3) off, Monday (day 5) working');
 });
