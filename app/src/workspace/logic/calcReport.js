@@ -31,8 +31,9 @@ export function checkAborts(project, ctx = {}) {
   const seen = new Set();
   // negative duration: the day grid, and the Spider DurPlan (hours) the minute engine reads
   const negDur = [];
-  for (const a of acts) if (typeof a.dur === 'number' && a.dur < 0) { seen.add(a.id); negDur.push({ ids: [a.id], vals: { id: a.id, name: a.name || '', dur: a.dur, unit: 'wd' } }); }
-  if (src) for (const a of src.activities || []) { const d = num(a.DurPlan); const c = String(a.Code); if (d != null && d < 0 && !seen.has(c)) negDur.push({ ids: [c], vals: { id: c, name: String(a.Name || ''), dur: d, unit: 'h' } }); }
+  // the Spider value (hours, what the minute engine reads) first; the day grid for the rest
+  if (src) for (const a of src.activities || []) { const d = num(a.DurPlan); const c = String(a.Code); if (d != null && d < 0) { seen.add(c); negDur.push({ ids: [c], vals: { id: c, name: String(a.Name || ''), dur: d, unit: 'h' } }); } }
+  for (const a of acts) if (typeof a.dur === 'number' && a.dur < 0 && !seen.has(a.id)) negDur.push({ ids: [a.id], vals: { id: a.id, name: a.name || '', dur: a.dur, unit: 'wd' } });
   rules.push(rule('negDuration', 'check', negDur));
   // negative volume / quantity: resource quantity of an assignment (req units), the Spider VolPlan
   const negVol = [];

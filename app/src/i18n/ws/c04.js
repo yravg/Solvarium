@@ -32,6 +32,7 @@ const S = {
   'ws.calc.n_warn': ['{n} warnings', '{n} peringatan'],
   'ws.calc.n_abort': ['{n} aborts', '{n} pembatalan'],
   'ws.calc.no_schedule': ['No schedule was produced. The dates on screen are from run {n}. Fix the problems below, then calculate again.', 'Tidak ada jadwal yang dihasilkan. Tanggal di layar berasal dari run {n}. Perbaiki masalah di bawah, lalu hitung lagi.'],
+  'ws.calc.no_schedule_first': ['No schedule was produced. Fix the problems below, then calculate again.', 'Tidak ada jadwal yang dihasilkan. Perbaiki masalah di bawah, lalu hitung lagi.'],
   'ws.calc.blocked': ['A calculation would abort: fix these first.', 'Perhitungan akan dibatalkan: perbaiki ini dulu.'],
   'ws.calc.aborts': ['Aborts', 'Pembatalan'],
   'ws.calc.warnings': ['Warnings', 'Peringatan'],
