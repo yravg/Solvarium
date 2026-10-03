@@ -371,7 +371,7 @@ export default function GanttTab({ v, ctx }) {
                 <div style={{ position: 'sticky', left: 0, zIndex: 26, width: v.gtTableW, flex: 'none', boxSizing: 'border-box', padding: '6px 10px', background: '#F6F0E2', borderRight: '2px solid #D8CDB8', fontSize: 11, color: '#3E4B41', overflow: 'hidden' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.08em', color: '#8A8264', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pn.title}</span>
-                    <span style={{ fontFamily: mono, fontSize: 9, color: '#B3A88C' }}>{pn.h} px</span>
+                    <span style={{ fontFamily: mono, fontSize: 9, color: '#B3A88C' }}>{pn.h + ' px'}</span>
                     <button type="button" data-testid={'gantt-panel-close-' + pn.key} title={tr('ws.f07.pane_close')} onClick={pn.onClose} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: '#8A8264', padding: '0 2px', lineHeight: 1 }}>✕</button>
                   </div>
                   {pn.legend && pn.legend.length ? <div data-testid={'gantt-panel-legend-' + pn.key} style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px', marginTop: 4, fontSize: 10.5 }}>
