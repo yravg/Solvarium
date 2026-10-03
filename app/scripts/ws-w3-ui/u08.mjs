@@ -92,6 +92,7 @@ export default async function u08(h) {
   ok(JSON.stringify(movedUi) === JSON.stringify(eng.moved), 'difference markers sit on exactly the ' + eng.moved.length + ' activities whose dates moved');
   ok(await pg.locator(T('u08-row-l-A1')).getAttribute('data-moved') === '0' && await pg.locator(T('u08-row-l-A14')).getAttribute('data-moved') === '1', 'A1 did not move, A14 did');
   ok(/\+3/.test(await pg.innerText(T('u08-delta-l-A14'))) || /\+\d/.test(await pg.innerText(T('u08-delta-l-A14'))), 'the marker states the shift: ' + await pg.innerText(T('u08-delta-l-A14')));
+  ok(/^\+\d+ wd/.test(await pg.innerText(T('u08-shift-A14'))) && await pg.locator(T('u08-diffs')).count() === 1, 'the difference list gives A14 its shift in working days: ' + await pg.innerText(T('u08-shift-A14')));
   ok(/Update 2/.test(await pg.innerText(T('u08-head-l'))) && /Update 1/.test(await pg.innerText(T('u08-head-r'))) && /baseline/.test(await pg.innerText(T('u08-head-r'))), 'header per pane: version, baseline tag');
   const dds = await pg.locator(T('u08-dd')).allInnerTexts();
   ok(dds.length === 2 && dds[0] !== undefined && /\d{4}-\d{2}-\d{2}/.test(dds[0]), 'header per pane: data dates ' + dds.join(' / '));
