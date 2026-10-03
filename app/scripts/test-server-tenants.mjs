@@ -2,7 +2,7 @@
 // to organisation A, on every organisation-scoped route, over real HTTP on a throwaway in-memory database.
 // The server listens on a random port and is closed before exit. Usage: npm run test:server-tenants
 import { createServer } from 'node:http';
-import { openDb } from '../../server/db/migrate.mjs';
+import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
 import { KINDS } from '../../server/records.mjs';
@@ -11,7 +11,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openTestDb();
 const srv = createServer(createApp({ db, mailer }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -68,7 +68,7 @@ try {
     else if (r.status !== 404) leaks.push(`${method} ${path} → ${r.status} (expected 404)`);
   }
   ok(!leaks.length, `B gets 404 on all ${attempts.length} organisation-scoped calls against A` + (leaks.length ? ': ' + leaks.join('; ') : ''));
-  const aRows = db.prepare('SELECT kind, id, data FROM records WHERE account_id = ?').all(A);
+  const aRows = await db.all('SELECT kind, id, data FROM records WHERE account_id = ?', A);
   ok(aRows.length === KINDS.length && aRows.every(r => r.id === 'r1' && r.data.includes(secret)), "after B's attempts A holds the same six records, unchanged");
   ok(!(await call('GET', '/api/auth/me', null, bo)).body.orgs.some(o => o.id === A), "A is not in B's organisation list");
 
@@ -81,7 +81,7 @@ try {
   ok((await call('DELETE', `/api/orgs/${A}/records/scenario/r1`, null, ana)).status === 200, 'the owner deletes a scenario');
 } finally {
   await new Promise(r => srv.close(r));
-  db.close();
+  await db.close();
 }
 
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ tenant isolation passed');
