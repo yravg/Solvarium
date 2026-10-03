@@ -42,6 +42,13 @@ export function moveCentre(model, id, dir) {
   if (i < 0 || j < 0 || j >= model.centres.length) return model;
   const a = model.centres.slice(); [a[i], a[j]] = [a[j], a[i]]; return { ...model, centres: a };
 }
+/** Drag to reorder: put centre `id` just before centre `beforeId` (null = at the end). Unknown ids or a drop on itself change nothing. */
+export function moveCentreTo(model, id, beforeId) {
+  const from = model.centres.findIndex(c => c.id === id);
+  if (from < 0 || id === beforeId || (beforeId != null && !model.centres.some(c => c.id === beforeId))) return model;
+  const a = model.centres.slice(), [x] = a.splice(from, 1), to = beforeId == null ? a.length : a.findIndex(c => c.id === beforeId);
+  a.splice(to, 0, x); return { ...model, centres: a };
+}
 /** Put a component / resource / material in a centre; it leaves the centre it was in. on=false removes it. */
 export function setMember(model, centreId, type, id, on = true) {
   const centres = model.centres.map(c => {

@@ -20,6 +20,10 @@ export default function F59Window({ api }) {
   const [localExpand, setLocalExpand] = React.useState(() => prefs.get('expand', false));
   const app = api.app, canGt = !!(app && app.gtSet), expand = canGt ? !!((app.state.gantt || {}).showMaterials) : localExpand;
   const fileRef = React.useRef(null);
+  // Columns chooser of the materials table (saved per user)
+  const [colsPick, setColsPick] = React.useState(() => { const v = prefs.get('cols', null); return Array.isArray(v) ? v : null; }), [colsOpen, setColsOpen] = React.useState(false);
+  const cols = M.visibleMaterialColumns(colsPick), V = (k, node) => (cols.includes(k) ? node : null);
+  const pickCols = (list) => { setColsPick(list); prefs.set('cols', list); };
   const [f, setF] = React.useState({ mat: '', kind: 'activity', obj: '', mode: 'fixed', qty: '', rate: '', timing: 'even', atStart: '', atFinish: '', volume: '' });
   const [selMat, setSelMat] = React.useState(''), [pd, setPd] = React.useState(''), [pp, setPp] = React.useState('');
   const [dv, setDv] = React.useState({ mat: '', date: '', qty: '', ref: '' });
@@ -65,32 +69,39 @@ export default function F59Window({ api }) {
     <Sec title={t('ws.mat.materials')} sub={t('ws.mat.materials_sub')} testid="f59-materials"
       right={<>{mats.materials.length ? null : <Btn onClick={loadExample} testid="f59-example">{t('ws.mat.load_example')}</Btn>}
         <Btn onClick={() => download(api, 'materials.csv', csvOf(M.materialsCsvRows(mats, ctx)))} testid="f59-csv">CSV</Btn>
+        <span style={{ position: 'relative' }}>
+          <Btn onClick={() => setColsOpen(o => !o)} testid="f59-cols">{t('ws.mat.columns')} {cols.length}/{M.MATERIAL_COLUMNS.length}</Btn>
+          {colsOpen ? <div className="c6-pop" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 6, background: 'var(--card, #fff)', border: '1px solid var(--line-2)', borderRadius: 6, padding: 8, minWidth: 180, boxShadow: '0 4px 14px rgba(0,0,0,.12)' }} data-testid="f59-cols-menu">
+            {M.MATERIAL_COLUMNS.map(k => <label key={k} style={{ display: 'flex', gap: 6, fontSize: 11.5, padding: '2px 0', opacity: k === 'code' || k === 'name' ? .6 : 1 }}><input type="checkbox" checked={cols.includes(k)} disabled={k === 'code' || k === 'name'} onChange={() => pickCols(M.visibleMaterialColumns(cols.includes(k) ? cols.filter(x => x !== k) : [...cols, k]))} data-testid={'f59-col-' + k} />{t('ws.mat.col_' + k)}</label>)}
+            <button type="button" onClick={() => pickCols(null)} data-testid="f59-cols-reset" style={{ font: 'inherit', fontSize: 11, marginTop: 4, border: 'none', background: 'transparent', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>{t('ws.mat.cols_reset')}</button>
+          </div> : null}
+        </span>
         <Btn onClick={() => fileRef.current && fileRef.current.click()} testid="f59-import">{t('ws.mat.import_csv')}</Btn>
         <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain" style={{ display: 'none' }} data-testid="f59-import-input" onChange={e => { importCsv(e.target.files && e.target.files[0]); e.target.value = ''; }} />
         <Btn kind="accent" onClick={() => edit(m => M.addMaterial(m, { name: t('ws.mat.new_material') }), t('ws.mat.add'))} testid="f59-add">+ {t('ws.mat.material')}</Btn></>}>
       <div className="c6-scroll"><table className="c6-tbl fixed" style={{ minWidth: 1040 }} data-testid="f59-table">
-        <colgroup><col style={{ width: 56 }} /><col /><col style={{ width: 52 }} /><col style={{ width: 118 }} /><col style={{ width: 74 }} /><col style={{ width: 84 }} /><col style={{ width: 84 }} /><col style={{ width: 84 }} /><col style={{ width: 74 }} /><col style={{ width: 94 }} /><col style={{ width: 56 }} /><col style={{ width: 118 }} /><col style={{ width: 26 }} /></colgroup>
-        <thead><tr><th>{t('ws.mat.code')}</th><th>{t('ws.mat.name')}</th><th>{t('ws.mat.unit')}</th><th>{t('ws.mat.type')}</th><th className="n">{t('ws.mat.opening')}</th><th className="n">{t('ws.mat.consumption')}</th><th className="n">{t('ws.mat.supply')}</th><th className="n">{t('ws.mat.net')}</th><th className="n">{t('ws.mat.price')}</th><th className="n">{t('ws.mat.cost_plan')} {cur}</th><th className="n">{t('ws.mat.periods')}</th><th className="n">{t('ws.mat.deficit')}</th><th /></tr></thead>
+        <colgroup>{V('code', <col style={{ width: 56 }} />)}{V('name', <col />)}{V('unit', <col style={{ width: 52 }} />)}{V('type', <col style={{ width: 118 }} />)}{V('opening', <col style={{ width: 74 }} />)}{V('consumption', <col style={{ width: 84 }} />)}{V('supply', <col style={{ width: 84 }} />)}{V('net', <col style={{ width: 84 }} />)}{V('price', <col style={{ width: 74 }} />)}{V('cost_plan', <col style={{ width: 94 }} />)}{V('periods', <col style={{ width: 56 }} />)}{V('deficit', <col style={{ width: 118 }} />)}<col style={{ width: 26 }} /></colgroup>
+        <thead><tr>{V('code', <th>{t('ws.mat.code')}</th>)}{V('name', <th>{t('ws.mat.name')}</th>)}{V('unit', <th>{t('ws.mat.unit')}</th>)}{V('type', <th>{t('ws.mat.type')}</th>)}{V('opening', <th className="n">{t('ws.mat.opening')}</th>)}{V('consumption', <th className="n">{t('ws.mat.consumption')}</th>)}{V('supply', <th className="n">{t('ws.mat.supply')}</th>)}{V('net', <th className="n">{t('ws.mat.net')}</th>)}{V('price', <th className="n">{t('ws.mat.price')}</th>)}{V('cost_plan', <th className="n">{t('ws.mat.cost_plan')} {cur}</th>)}{V('periods', <th className="n">{t('ws.mat.periods')}</th>)}{V('deficit', <th className="n">{t('ws.mat.deficit')}</th>)}<th /></tr></thead>
         <tbody>
           {rows.map(r => (
             <tr key={r.id} data-testid={'f59-row-' + r.mat.code} className={r.deficit > 0 ? 'sel' : ''}>
-              <td><Txt mono value={r.mat.code} onCommit={v => edit(m => M.updateMaterial(m, r.id, { code: v.trim() }), t('ws.mat.edit'))} testid={'f59-code-' + r.mat.code} /></td>
-              <td><div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Txt value={r.mat.name} onCommit={v => edit(m => M.updateMaterial(m, r.id, { name: v }), t('ws.mat.edit'))} testid={'f59-name-' + r.mat.code} />
-                {r.mat.flag ? <Chip kind="warn" title={t('ws.mat.flag_hint')}>{r.mat.flag}</Chip> : null}</div></td>
-              <td><Txt mono value={r.mat.unit} onCommit={v => edit(m => M.updateMaterial(m, r.id, { unit: v }), t('ws.mat.edit'))} testid={'f59-unit-' + r.mat.code} /></td>
-              <td><Sel value={r.mat.type} options={M.TYPES.map(x => ({ v: x, label: t('ws.mat.type_' + x) }))} onChange={v => edit(m => M.updateMaterial(m, r.id, { type: v }), t('ws.mat.edit'))} testid={'f59-type-' + r.mat.code} /></td>
-              <td className="n"><Num value={r.mat.opening || null} dec={3} onCommit={v => edit(m => M.updateMaterial(m, r.id, { opening: v == null ? 0 : v }), t('ws.mat.edit'))} testid={'f59-opening-' + r.mat.code} /></td>
-              <td className="n" data-testid={'f59-cons-' + r.mat.code}>{fq(r.consumption)}</td>
-              <td className="n" data-testid={'f59-sup-' + r.mat.code}>{fq(r.supply)}</td>
-              <td className={'n' + (r.net < 0 ? ' c6-bad' : '')} data-testid={'f59-net-' + r.mat.code}>{r.net > 0 ? '+' : ''}{fq(r.net)}</td>
-              <td className="n"><Num value={r.mat.price || null} dec={4} onCommit={v => edit(m => M.updateMaterial(m, r.id, { price: v == null ? 0 : v }), t('ws.mat.edit'))} testid={'f59-price-' + r.mat.code} /></td>
-              <td className="n" data-testid={'f59-cost-' + r.mat.code}>{r.cost ? money(r.cost) : '–'}</td>
-              <td className="n">{(mats.prices[r.id] || []).length || '–'}</td>
-              <td className="n" data-testid={'f59-deficit-' + r.mat.code}>{r.deficit > 0 ? <b className="c6-bad">{fq(r.deficit)}</b> : <span className="c6-muted">0</span>}</td>
+              {V('code', <td><Txt mono value={r.mat.code} onCommit={v => edit(m => M.updateMaterial(m, r.id, { code: v.trim() }), t('ws.mat.edit'))} testid={'f59-code-' + r.mat.code} /></td>)}
+              {V('name', <td><div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Txt value={r.mat.name} onCommit={v => edit(m => M.updateMaterial(m, r.id, { name: v }), t('ws.mat.edit'))} testid={'f59-name-' + r.mat.code} />
+                {r.mat.flag ? <Chip kind="warn" title={t('ws.mat.flag_hint')}>{r.mat.flag}</Chip> : null}</div></td>)}
+              {V('unit', <td><Txt mono value={r.mat.unit} onCommit={v => edit(m => M.updateMaterial(m, r.id, { unit: v }), t('ws.mat.edit'))} testid={'f59-unit-' + r.mat.code} /></td>)}
+              {V('type', <td><Sel value={r.mat.type} options={M.TYPES.map(x => ({ v: x, label: t('ws.mat.type_' + x) }))} onChange={v => edit(m => M.updateMaterial(m, r.id, { type: v }), t('ws.mat.edit'))} testid={'f59-type-' + r.mat.code} /></td>)}
+              {V('opening', <td className="n"><Num value={r.mat.opening || null} dec={3} onCommit={v => edit(m => M.updateMaterial(m, r.id, { opening: v == null ? 0 : v }), t('ws.mat.edit'))} testid={'f59-opening-' + r.mat.code} /></td>)}
+              {V('consumption', <td className="n" data-testid={'f59-cons-' + r.mat.code}>{fq(r.consumption)}</td>)}
+              {V('supply', <td className="n" data-testid={'f59-sup-' + r.mat.code}>{fq(r.supply)}</td>)}
+              {V('net', <td className={'n' + (r.net < 0 ? ' c6-bad' : '')} data-testid={'f59-net-' + r.mat.code}>{r.net > 0 ? '+' : ''}{fq(r.net)}</td>)}
+              {V('price', <td className="n"><Num value={r.mat.price || null} dec={4} onCommit={v => edit(m => M.updateMaterial(m, r.id, { price: v == null ? 0 : v }), t('ws.mat.edit'))} testid={'f59-price-' + r.mat.code} /></td>)}
+              {V('cost_plan', <td className="n" data-testid={'f59-cost-' + r.mat.code}>{r.cost ? money(r.cost) : '–'}</td>)}
+              {V('periods', <td className="n">{(mats.prices[r.id] || []).length || '–'}</td>)}
+              {V('deficit', <td className="n" data-testid={'f59-deficit-' + r.mat.code}>{r.deficit > 0 ? <b className="c6-bad">{fq(r.deficit)}</b> : <span className="c6-muted">0</span>}</td>)}
               <td><Del title={t('ws.cost.remove')} testid={'f59-del-' + r.mat.code} onClick={() => edit(m => M.removeMaterial(m, r.id), t('ws.mat.remove'))} /></td>
             </tr>
           ))}
-          {!rows.length ? <tr><td colSpan={13} className="c6-note">{t('ws.mat.none')}</td></tr> : null}
+          {!rows.length ? <tr><td colSpan={cols.length + 1} className="c6-note">{t('ws.mat.none')}</td></tr> : null}
         </tbody>
       </table></div>
       <Err text={msg} testid="f59-msg" />
@@ -262,6 +273,7 @@ export default function F59Window({ api }) {
     <div className="c6" data-testid="f59" tabIndex={-1} onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'm' || e.key === 'M')) { e.preventDefault(); e.stopPropagation(); toggleExpand(); setTab('activities'); } }}>
       <div className="c6-head"><span className="c6-title">{t('ws.mat.title')}</span><span className="c6-grow" /><Chip kind="good" testid="f59-counts">{counts}</Chip>
         {rows.some(r => r.deficit > 0) ? <Chip kind="bad" testid="f59-deficit-chip">{t('ws.mat.deficit_chip', { n: rows.filter(r => r.deficit > 0).length })}</Chip> : null}
+        <Btn onClick={() => api.open('F14')} testid="f59-open-f14" title="Ctrl+F8">{t('ws.mat.open_peak')}</Btn>
         <Btn onClick={() => api.open('F68')} testid="f59-open-f68">{t('ws.mat.open_balance')}</Btn></div>
       <Tabs tabs={tabs} value={tab} onChange={setTab} prefix="f59-tab" />
       <div className="c6-body">

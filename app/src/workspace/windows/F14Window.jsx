@@ -32,6 +32,7 @@ export default function F14Window({ api, props }) {
   const [hsel, setHsel] = React.useState('');
   const [note, setNote] = React.useState('');
   const pc = planContext(app);
+  const hasMatF = MT.normalizeMaterials(p.ext && p.ext.F59).materials.length > 0;
 
   const R = React.useMemo(() => RM.readResources(p), [p]);
   const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned }), [p, pc.run]);
@@ -104,7 +105,13 @@ export default function F14Window({ api, props }) {
         {kpi(t('ws.f14.kpi_flag'), mUt ? mUt.counted + ' / ' + (mU ? mU.res.length : 0) : '—', undefined, 'f14-kpi-flag')}
         {note ? <span style={{ ...S.sub, alignSelf: 'center' }} data-testid="f14-note">{note}</span> : null}
       </div>
-      <div style={{ padding: '0 14px 6px' }}><Tabs items={tabs} value={tab} onChange={setTab} testid="f14-tab" /></div>
+      <div style={{ padding: '0 14px 6px', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}><Tabs items={tabs} value={tab} onChange={setTab} testid="f14-tab" />
+        {tab === 'gantt' ? <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }} data-testid="f14-htypechips">
+          <span style={S.sub}>{t('ws.f14.strip_hist')}</span>
+          {[['resource', 'h_resource', false], ['material', 'h_material', !hasMatF], ['cost', 'h_cost', false], ['user', 'h_user', !LD.userFieldKeys(p).length]].map(([id, k, off]) => (
+            <button key={id} type="button" disabled={off} onClick={() => { setHtype(id); setTab('hist'); }} data-testid={'f14-htypechip-' + id} style={{ font: 'inherit', fontSize: 11, padding: '1px 9px', borderRadius: 12, border: '1px solid var(--line-2)', background: 'transparent', color: 'var(--text)', cursor: off ? 'default' : 'pointer', opacity: off ? .45 : 1 }}>{t('ws.f14.' + k)}</button>))}
+        </span> : null}
+      </div>
       <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '0 14px 12px' }}>
         {!cur && view === 'leveled' ? <div style={S.warn} data-testid="f14-nolevel">{t('ws.f14.no_level')} <Btn onClick={level} testid="f14-level2">{t('ws.f14.level_now')}</Btn></div> : null}
         {!cur && view !== 'leveled' ? <div style={S.warn}>{t('ws.f14.no_plan')}</div> : null}
