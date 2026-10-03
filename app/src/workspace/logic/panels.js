@@ -15,7 +15,7 @@ export const NAV_W = [200, 420], INSP_W = [260, 520];
 export const DEFAULTS = Object.freeze({
   nav: { open: false, folded: false, tab: 'wbs', w: 270 },
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 330, byView: {} },
-  bottom: { open: false, tab: 'report', h: 260, max: false, byView: {} },
+  bottom: { open: false, tab: 'report', h: 260, max: false, hidden: [], byView: {} },
   rail: { hidden: [], order: [] },
   header: { density: 'comfortable', kpi: 'open', nav: 'tabs' },
   activity: { dnd: false, clearedAt: 0 },
@@ -26,6 +26,12 @@ const oneOf = (v, list, d) => (list.includes(v) ? v : d);
 const strs = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 64) : []);
 const byView = (v, tabs) => { const o = {}; if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (typeof k === 'string' && x && typeof x === 'object' && tabs.includes(x.tab)) o[k] = { tab: x.tab, ...(x.w ? { w: num(x.w, 0, 9999, 0) } : {}), ...(x.h ? { h: num(x.h, 0, 9999, 0) } : {}) }; return o; };
 
+const bottomOf = (b, d) => {
+  const hidden = strs(b.hidden).filter(t => BOTTOM_TABS.includes(t));
+  const shown = BOTTOM_TABS.filter(t => !hidden.includes(t)), tab = oneOf(b.tab, BOTTOM_TABS, d.bottom.tab);
+  return { open: !!b.open, tab: shown.length && !shown.includes(tab) ? shown[0] : tab, h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, hidden: shown.length ? hidden : [], byView: byView(b.byView, BOTTOM_TABS) };
+};
+
 // Validate a stored blob into a full state (unknown fields dropped, bad values replaced by the defaults).
 export function sanitize(raw) {
   const r = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS;
@@ -33,7 +39,7 @@ export function sanitize(raw) {
   return {
     nav: { open: !!n.open, folded: !!n.folded, tab: oneOf(n.tab, NAV_TABS, d.nav.tab), w: num(n.w, NAV_W[0], NAV_W[1], d.nav.w) },
     insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_TABS, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_TABS) },
-    bottom: { open: !!b.open, tab: oneOf(b.tab, BOTTOM_TABS, d.bottom.tab), h: num(b.h, BOTTOM_MIN, 2000, d.bottom.h), max: !!b.max, byView: byView(b.byView, BOTTOM_TABS) },
+    bottom: bottomOf(b, d),
     rail: { hidden: strs(rl.hidden), order: strs(rl.order) },
     header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: oneOf(h.nav, NAV_MODES, d.header.nav) },
     activity: { dnd: !!a.dnd, clearedAt: num(a.clearedAt, 0, 8.64e15, 0) },

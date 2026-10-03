@@ -6,6 +6,9 @@ import * as P from '../src/workspace/logic/panels.js';
 import * as R from '../src/workspace/logic/rail.js';
 import * as N from '../src/workspace/logic/navTree.js';
 import * as PB from '../src/workspace/logic/problems.js';
+import * as RP from '../src/workspace/logic/calcReport.js';
+import * as EV from '../src/workspace/logic/eva.js';
+import * as CO from '../src/workspace/logic/console.js';
 import * as I from '../src/workspace/logic/inspector.js';
 import * as H from '../src/workspace/logic/histogram.js';
 import { drivingPreds } from '../src/analysis/forensics/windows.js';
@@ -196,6 +199,51 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   let tot = 0; for (const r of rl) tot += r.over; let kpi2 = 0; for (const r of proj.resources) for (let t = 0; t <= cpm.makespan; t++) if (cpm.usage[r.id][t] > r.cap) kpi2++;
   ok(tot === kpi2, 'all resources: overloaded days equal the KPI count (' + kpi2 + ')');
   const g = H.histogramGeometry([1, 2, 3], 2, 90, 40); ok(g.bars.length === 3 && g.bars[2].over && !g.bars[1].over && g.capY > 0 && g.bars[2].h > g.bars[1].h, 'histogram geometry: bars above the limit flagged');
+}
+
+// ---------- calculation report, run history, EVA, console (U05) ----------
+{
+  const lev = E.airl(proj, E.makeOrder(proj, 'LST'));
+  const cpmRun = { at: 1, kind: 'cpm', label: 'CPM', span: cpm.makespanWd, finish: 'f1', over: 29 };
+  const levRun = { at: 2, kind: 'airl', label: 'AIRL', span: lev.makespanWd, finish: 'f2', over: lev.overloads.length ? 1 : 0 };
+  let runs = RP.pushRun([], cpmRun); runs = RP.pushRun(runs, levRun);
+  ok(RP.pushRun(runs, { ...levRun, at: 99 }) === runs, 'the same state is not a new run (no duplicate row on a re-render)');
+  ok(RP.pushRun(runs, { ...levRun, span: levRun.span + 1 }).length === 3 && RP.pushRun(Array.from({ length: 20 }, (_, i) => ({ ...cpmRun, span: i })), levRun).length === RP.RUNS_MAX, 'a changed span is a new run; the history is capped');
+  const d = RP.withDeltas(runs);
+  ok(d[0].spanDelta === lev.makespanWd - cpm.makespanWd && d[1].spanDelta === null, 'delta against the previous run = the engine spans (' + cpm.makespanWd + ' to ' + lev.makespanWd + ' wd)');
+  eq(['+3', '−3', '±0'].map((x, i) => RP.signed([3, -3, 0][i])), ['+3', '−3', '±0'], 'signed deltas use a real minus');
+  const rep = RP.reportModel({ plan: { label: 'AIRL levelled', finish: '21-Nov-24', span: lev.makespanWd, unit: 'wd', over: 0, critical: 15, activities: 30 }, cpmSpan: cpm.makespanWd, runs: d, problems: { error: 2, warn: 5 }, stamp: 'x' });
+  const row = (k) => rep.rows.find(r => r.key === k);
+  ok(row('vs_prev').value === RP.signed(lev.makespanWd - cpm.makespanWd, 'wd') && row('vs_prev').tone === (lev.makespanWd > cpm.makespanWd ? 'bad' : 'good'), 'report: change against the previous run, bad when longer');
+  ok(row('vs_cpm').value === row('vs_prev').value && row('overload').tone === 'good' && row('problems').value === '2 / 5' && row('problems').tone === 'bad', 'report: against the CPM bound, no overload, 2 errors / 5 warnings');
+  ok(RP.reportModel({ plan: null, cpmSpan: null, runs: [], problems: null }).rows.find(r => r.key === 'vs_prev').none, 'no previous run: nothing to compare');
+  // EVA: hand computed on two activities
+  const P2 = { dataDate: 5, resources: [], activities: [{ id: 'A', dur: 10, cost: 100, p6: { phys: 50 } }, { id: 'B', dur: 10, cost: 200, p6: { phys: 0 } }, { id: 'M', dur: 0, cost: 50 }, { id: 'Z', dur: 3 }] };
+  const S2 = { A: 0, B: 10, M: 5, Z: 0 }, F2 = { A: 10, B: 20, M: 5, Z: 3 };
+  const e0 = EV.evaModel(P2, S2, F2);
+  eq([e0.bac, e0.pv, e0.ev, e0.spi], [350, 100, 50, 0.5], 'EVA at data date 5: BAC 350, PV 100x0.5 + 200x0 + 50 (milestone reached) = 100, EV 50, SPI 0.5');
+  const e1 = EV.evaModel({ ...P2, dataDate: 15 }, S2, F2);
+  eq([e1.pv, e1.spi], [100 + 100 + 50, 0.2], 'at data date 15: PV 100 + 200x0.5 + 50 = 250, SPI 50 / 250 = 0.2');
+  ok(!EV.evaModel(proj, cpm.S, cpm.F).hasProgress && EV.evaModel(proj, cpm.S, cpm.F).spi === null && EV.evaModel(proj, cpm.S, cpm.F).bac > 0, 'Riverside has cost but no progress: BAC only, no SPI');
+  ok(!EV.evaModel({ activities: [{ id: 'x', dur: 2 }], resources: [] }, {}, {}).available, 'no cost data: EVA not available');
+  // console
+  const ctx = { project: proj, finish: () => 'Finish 21-Nov-24', critical: () => [...crit], facts: (id) => ({ tf: id === 'A7' ? '0d' : '4d', critical: id === 'A7' }), problems: () => ({ error: 0, warn: 8 }), over: () => 29, canUndo: () => true };
+  const cmd = (l) => CO.runCommand(l, ctx);
+  ok(cmd('finish').text === 'Finish 21-Nov-24' && cmd('  ').text === '' && cmd('help').text.split('\n').length === CO.COMMANDS.length, 'console: finish, blank, help');
+  ok(cmd('critical 3').text.startsWith(crit.size + ' critical activities: ') && /\(\+12 more\)$/.test(cmd('critical 3').text) && !cmd('critical 0').ok, 'console: critical n lists n of ' + crit.size);
+  ok(cmd('float a7').text === 'A7 Piling — zone A: total float 0d (critical)' && !cmd('float zz').ok, 'console: float is case-insensitive, unknown id refused');
+  eq(cmd('find piling').text.split('\n'), ['A7 Piling — zone A', 'A8 Piling — zone B'], 'console: find by name');
+  eq(cmd('select a7 A8').effect, { do: 'select', ids: ['A7', 'A8'] }, 'console: select returns the effect for the panel');
+  ok(!cmd('select A7 nope').ok && cmd('problems').text === '0 errors, 8 warnings, 29 overloaded res-days', 'console: bad select refused, problems summary');
+  ok(cmd('goto dashboard').effect.tab === 'dash' && cmd('goto Gantt').effect.tab === 'gantt' && !cmd('goto zzz').ok, 'console: goto resolves names and aliases');
+  ok(cmd('undo').effect.do === 'undo' && !CO.runCommand('undo', { ...ctx, canUndo: () => false }).ok && !cmd('frob').ok, 'console: undo, unknown command');
+  // panel store: hidden tabs
+  const st = mem(), pp = P.createPanels(st, 'z'); pp.patch('bottom', { hidden: ['eva', 'console', 'bogus'] });
+  eq(pp.get('bottom').hidden, ['eva', 'console'], 'hidden bottom tabs are validated');
+  pp.patch('bottom', { tab: 'eva' }); ok(pp.get('bottom').tab === 'report', 'the current tab cannot be a hidden one');
+  pp.patch('bottom', { hidden: P.BOTTOM_TABS.slice() }); eq(pp.get('bottom').hidden, [], 'hiding every tab is refused');
+  const kk = (key, code, o = {}) => matchPanelKey({ key, code, ctrlKey: false, metaKey: false, altKey: true, shiftKey: true, ...o });
+  eq([kk('P', 'KeyP'), kk('Ø', 'KeyO'), kk('ArrowUp', 'ArrowUp'), kk('Enter', 'Enter')].map(x => x && x.tab), ['problems', null, null, null], 'Alt+Shift+letter picks a tab (by physical key), arrows and Enter are left to the window host');
 }
 
 // ---------- strings ----------
