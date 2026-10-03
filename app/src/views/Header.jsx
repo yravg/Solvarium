@@ -11,6 +11,9 @@ import { openHelp } from '../help/open.js';
 import { tr } from '../i18n/index.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
+import { GroupNav, LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
+import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
+import { usePanels } from '../workspace/shell/adapter.js';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
@@ -67,16 +70,12 @@ function Menu({ items, testid, left }) {
 }
 
 export default function Header({ v, pv, app }) {
+  const grouped = usePanels().get('header').nav === 'groups';
+  const tabMap = Object.fromEntries([...v.mainTabs, ...v.labTabs].map(t => [t.key, t]));
   return (
     <div className="gtop">
       {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
-      {v.toast ? (
-        <div className="toast" data-testid="toast" role="status">
-          <span>{v.toast.text}</span>
-          {v.toast.onUndo ? <button onClick={v.toast.onUndo} data-testid="toast-undo">Undo</button> : null}
-          <button onClick={v.toast.onClose} className="x" aria-label="Dismiss">×</button>
-        </div>
-      ) : null}
+      <ToastStack app={app} v={v} />
       <div className="gt-island">
         <div className="gt-row">
           <div className="logo"><span className="spark" />yraverage<em>SchedMate</em></div>
@@ -96,6 +95,7 @@ export default function Header({ v, pv, app }) {
               </div>
             ) : null}
           </div>
+          {app && app.wsOpen ? <SearchButton app={app} /> : null}
           {v.parityBadge && v.parityBadge.applicable ? (
             <div style={{ position: 'relative' }}>
               <ParityBadge parity={v.parityBadge.parity} applicable={v.parityBadge.applicable} label={v.parityBadge.headLabel} onClick={v.parityBadge.why ? v.parityBadge.onWhy : v.parityBadge.onClick} testid="header-parity" />
@@ -151,15 +151,17 @@ export default function Header({ v, pv, app }) {
           <AccountMenu />
         </div>
         <div className="gt-rule" />
-        <div className="gt-tabs">
+        <div className="gt-tabs" data-nav={grouped ? 'groups' : 'tabs'}>
+          {grouped ? <><HeaderButtons app={app} v={v} /><GroupNav app={app} v={v} tabs={tabMap} /></> : <>
           {v.mainTabs.map((t, i) => <React.Fragment key={t.key}><button onClick={t.onClick} className="tab" aria-selected={t.on ? 'true' : 'false'}>{t.label}</button>{i === 0 ? <HeaderButtons app={app} v={v} /> : null}</React.Fragment>)}
           <div style={{ position: 'relative' }}>
             <button onClick={v.onLabToggle} className="tab" aria-selected={v.labOn ? 'true' : 'false'} data-testid="lab-toggle" title="Simulate, How it works, Drag Lab, Validation">{v.labLabel} ▾</button>
             {v.labOpen ? <Menu items={v.labTabs} testid="lab" left /> : null}
-          </div>
+          </div></>}
           <div className="spacer" />
           {v.classText ? <span className="tag" title="Detected problem class">{v.classText}</span> : null}
           {pv && pv.activeCutoff ? <VersionPicker pv={pv} /> : <span className="gt-status">{v.engineStatus}</span>}
+          {app && app.wsOpen ? <LayoutMenu app={app} /> : null}
         </div>
       </div>
     </div>

@@ -1,0 +1,271 @@
+// F05 Storage, Save as and the version manager: Versions (lifecycle, baseline, properties), Open from storage (and from a file), Save as /
+// Save without costs, Backups and crash recovery. Rules and store calls: workspace/logic/versions.js; autosave, backups on save and the
+// journal are written by state/history.js. Every change of the stored versions goes through the Projects store (never overwrites).
+import React from 'react';
+import * as V from '../logic/versions.js';
+import { fmtDate, nextPeriod, latestCutoff, reviveProject } from '../../projects/store.js';
+import { createAuditLog } from '../../projects/auditLog.js';
+import { useWatch, useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, Check, stamp, hhmm, downloadText } from './c08kit.jsx';
+
+const STATE_KIND = { Draft: 'warn', Calculated: 'warn', Saved: 'good', Updated: 'good', Scenario: 'na', Truncated: 'na', Baseline: 'good', Exported: 'na' };
+const ACCEPT = '.xer,.xml,.p6xml,.xlsx,.xlsm,.sm,.json,.sprj,.txt';
+
+export default function F05Window({ api, props }) {
+  const t = api.t, app = api.app, store = app.projApi;
+  useAppRev(api);
+  useWatch(() => { const i = app.histInfo(); return i.unsaved + '|' + (app._auto ? app._auto.at : 0) + '|' + (app._recovery ? 1 : 0) + '|' + (app.state.projRows || []).length; });
+  const rows = app.state.projRows || [], active = app.projActive ? app.projActive() : null;
+  const info = app.histInfo(), project = api.project();
+  const [tabSel, setTab] = React.useState(null), tab = tabSel || (props && props.tab) || (active ? 'versions' : 'open');
+  const [run, err, setErr] = useRun();
+  const [ok, setOk] = React.useState('');
+  const [sel, setSel] = React.useState(null);
+  const [q, setQ] = React.useState('');
+  const [guard, setGuard] = React.useState(null);
+  const [tick, bump] = React.useReducer(n => n + 1, 0);
+  React.useEffect(() => { app.projLoad && app.projLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const storageMode = (typeof document !== 'undefined' && document.documentElement.dataset.store) || 'local';
+  const orgOn = storageMode === 'remote';
+  const ls = typeof localStorage !== 'undefined' ? localStorage : null;
+  const row = active ? active.project : null;
+  const audit = row ? createAuditLog().list(row.code) : [];
+  const exported = row ? V.exportedSet(audit, row.code) : new Set();
+  const baseline = V.baselineOf(project), bstat = V.baselineStatus(baseline, rows, row ? row.code : '');
+  const superseded = row ? V.supersededIds(row) : new Set();
+  const stateOf = (c) => {
+    const isOpen = !!active && active.cutoff.id === c.id;
+    return V.lifecycleOf({ stored: V.readState(store, c.id), open: isOpen, dirty: info.unsaved > 0, calculated: !!app.leveled, baseline: !!baseline && String(c.ver) === baseline.version && (!baseline.code || baseline.code === (row && row.code)), exported: exported.has(c.label), superseded: superseded.has(c.id) });
+  };
+  const feedOf = (c) => { const u = (app.state.updates || []).find(x => x.kind === 'version' && x.title.includes(row.code + ' · ' + c.label)); return u ? u.title : ''; };
+  const after = async (msg) => { await app.projLoad(); bump(); setOk(msg || ''); };
+
+  // ---- open another version, with the unsaved-changes prompt
+  const guarded = (fn) => (info.unsaved > 0 ? setGuard(() => fn) : run(fn));
+  const openVersion = (p, c) => guarded(async () => { setGuard(null); await app.projOpen(p, c.id); await after(t('ws.ver.opened', { name: p.code + ' ' + c.label })); });
+  const saveThenOpen = async () => { const fn = guard; await run(async () => { if (active) await app.projSaveVersion(active.cutoff.id); setGuard(null); await fn(); }); };
+  const onFile = (e) => run(async () => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    const text = /\.json$/i.test(f.name) ? await f.text() : null;
+    if (text && V.isContainerText(text)) {
+      const c = V.readContainer(text), p = reviveProject(app.E, c.project);
+      const r = await V.saveAs(store, { code: c.code, name: c.name, project: p, startDate: c.startDate, date: undefined, label: c.label });
+      await app.projLoad(); await app.projOpen((await store.projects()).find(x => x.id === r.project.id), r.cutoff.id); bump(); setOk(t('ws.ver.opened', { name: c.code + ' ' + c.label })); return;
+    }
+    if (text) { try { const c = JSON.parse(text); if (c && c.kind === V.KIND) V.readContainer(text); } catch (x) { if (x.code) throw x; } }
+    await app.importFile(f, { toProject: true }); setOk(t('ws.ver.imported', { name: f.name }));
+  });
+
+  // ---- baseline
+  const [bpick, setBpick] = React.useState({ code: '', ver: '' });
+  const setBaseline = (p, c) => run(async () => {
+    const r = api.commit(V.withBaseline(project, { code: p.code, version: c.ver, storage: storageMode === 'remote' ? 'organisation' : 'local' }), t('ws.ver.baseline_label'));
+    if (!r.ok) throw new Error(r.error); setOk(t('ws.ver.baseline_set', { name: p.code + ' ' + c.label }));
+  });
+  const clearBaseline = () => run(async () => { api.commit(V.withBaseline(project, null), t('ws.ver.baseline_label')); setOk(t('ws.ver.baseline_cleared')); });
+
+  // ---- save as
+  const [sa, setSa] = React.useState(null);
+  const form = { code: row ? row.code : 'NEW', name: project ? project.name : '', label: '', date: null, noCosts: false, storage: 'local', ...(sa || {}) };
+  const setForm = (patch) => setSa({ ...form, ...patch });
+  const codeUp = String(form.code || '').trim().toUpperCase();
+  const targetRow = rows.find(p => p.code === codeUp);
+  // a new version of an existing code follows its latest data date by a week; a new code keeps the data date of the version it copies
+  const defDate = targetRow ? nextPeriod(latestCutoff(targetRow).cutoff_date) : active ? active.cutoff.cutoff_date : new Date().toISOString().slice(0, 10);
+  form.date = form.date || defDate;
+  const nextVer = targetRow ? Math.max(...targetRow.cutoffs.map(c => c.ver)) + 1 : 1;
+  const costList = project ? V.costFields(project) : [];
+  const doSave = () => run(async () => {
+    if (form.storage === 'organisation' && !orgOn) throw new Error(t('ws.ver.org_off'));
+    const res = await V.saveAs(store, { code: codeUp, name: form.name, label: form.label, date: form.date, project, startDate: app.state.startDate, noCosts: form.noCosts });
+    const v = await store.loadVersion(res.cutoff.id);
+    const prow = (await store.projects()).find(p => p.id === res.project.id);
+    V.onVersionSaved(store, ls, { row: prow, cutoff: res.cutoff, project: v.project, startDate: v.startDate, steps: app._hist ? app._hist.steps.slice(0, app._hist.cursor) : [] });
+    app.pushUpdate('version', 'Saved ' + prow.code + ' · ' + res.cutoff.label, 'data date ' + res.cutoff.cutoff_date + ' · ' + res.cutoff.activity_count + ' activities');
+    await app.projLoad();
+    if (!form.noCosts) { app.histClearAuto(); app._histDirty = 0; await app.projOpen((await store.projects()).find(p => p.id === prow.id), res.cutoff.id); }
+    setSa(null); bump(); setOk(t(form.noCosts ? 'ws.ver.saved_nocost' : 'ws.ver.saved_as', { file: V.versionFileName(prow.code, res.cutoff.ver), label: res.cutoff.label }));
+  });
+
+  // ---- backups
+  const backups = ls && row ? V.listBackups(ls, row.id) : [];
+  const lastTest = ls ? V.lastRestoreTest(ls) : null;
+  const restore = (b) => run(async () => { const c = await V.restoreBackup(store, ls, app.E, b.id); await after(t('ws.ver.restored', { label: c.label })); });
+  const testB = (b) => run(async () => { const r = V.testRestore(ls, app.E, b.id); bump(); if (!r.ok) throw new Error(t('ws.ver.test_failed', { error: r.error })); setOk(t('ws.ver.test_ok', { n: r.activities })); });
+  const exportV = (c) => run(async () => {
+    const v = await store.loadVersion(c.id);
+    downloadText(api, V.versionFileName(row.code, c.ver) + '.json', V.serializeContainer(V.containerOf({ code: row.code, name: row.name, ver: c.ver, label: c.label, cutoff_date: c.cutoff_date, startDate: v.startDate, notes: c.notes, project: v.project, journal: V.journalOf(store, c.id) })), 'application/json');
+    logAuditExport(row, c);
+  });
+  const logAuditExport = (r, c) => { try { createAuditLog().append({ action: 'export', project: r.code, version: c.label, text: 'Version file ' + V.versionFileName(r.code, c.ver) }); } catch { /* audit is best effort */ } bump(); };
+
+  const auto = app._auto, rec = app._recovery;
+  const shownRows = rows.filter(p => !q || (p.code + ' ' + p.name).toLowerCase().includes(q.toLowerCase()));
+  const sc = sel && row ? row.cutoffs.find(c => c.id === sel) : null;
+
+  return (
+    <div className="c4" data-testid="f05" data-tick={tick}>
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.ver.title')}</span>
+        <span className="c4-sub">{row ? row.code + ' · ' + row.name + ' · ' + active.cutoff.label : t('ws.ver.no_project')}</span>
+        <span className="c4-grow" />
+        <Chip kind={orgOn ? 'good' : 'na'} testid="f05-storage">{orgOn ? t('ws.ver.st_org') : t('ws.ver.st_local')}</Chip>
+        <span className="c4-sub" data-testid="f05-auto">{info.unsaved > 0 ? t('ws.ver.auto_on', { time: auto ? hhmm(auto.at) : t('ws.ver.auto_soon'), n: info.unsaved }) : t('ws.ver.auto_idle')}</span>
+        {active ? <Btn kind="primary" onClick={() => run(async () => { const c = await app.projSaveVersion(active.cutoff.id); await after(c ? t('ws.ver.saved', { label: c.label }) : ''); })} data-testid="f05-save">{t('ws.ver.save_version')}</Btn> : null}
+      </div>
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'versions', label: t('ws.ver.tab_versions') }, { v: 'open', label: t('ws.ver.tab_open') }, { v: 'saveas', label: t('ws.ver.tab_saveas') }, { v: 'backups', label: t('ws.ver.tab_backups') }]} />
+      <div className="c4-body">
+        {rec ? (
+          <div className="c8-banner" data-testid="f05-recovery"><b>{V.recoveryNote(rec)}</b><span>{(rec.labels || []).join(', ')}</span><span className="c4-grow" />
+            <Btn kind="primary" onClick={() => run(async () => { const r = app.histRecover(); if (!r.ok) throw new Error(r.error); bump(); })} data-testid="f05-recover">{t('ws.ver.recover')}</Btn>
+            <Btn onClick={() => { app.histClearAuto(); bump(); }} data-testid="f05-discard">{t('ws.ver.discard')}</Btn></div>
+        ) : null}
+        {err ? <div className="c8-banner bad" data-testid="f05-error" role="alert"><span>{err}</span><span className="c4-grow" /><Btn onClick={() => setErr('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
+        {ok ? <div className="c8-banner good" data-testid="f05-ok"><span>{ok}</span><span className="c4-grow" /><Btn onClick={() => setOk('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
+        {guard ? (
+          <div className="c8-banner" data-testid="f05-guard" role="alertdialog"><span>{t('ws.ver.guard', { n: info.unsaved, steps: info.count })}</span><span className="c4-grow" />
+            {active ? <Btn kind="primary" onClick={saveThenOpen} data-testid="f05-guard-save">{t('ws.ver.guard_save')}</Btn> : null}
+            <Btn onClick={() => run(guard)} data-testid="f05-guard-discard">{t('ws.ver.guard_discard')}</Btn><Btn onClick={() => setGuard(null)}>{t('ws.ver.cancel')}</Btn></div>
+        ) : null}
+
+        {tab === 'versions' ? (
+          row ? (
+            <>
+              <div className="c8-scroll">
+                <table className="c4-tbl" data-testid="f05-versions">
+                  <thead><tr><th>{t('ws.ver.version')}</th><th>{t('ws.ver.file')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th>{t('ws.ver.state')}</th><th>{t('ws.ver.baseline')}</th><th>{t('ws.ver.feed')}</th><th /></tr></thead>
+                  <tbody>
+                    {row.cutoffs.slice().sort((a, b) => b.ver - a.ver).map(c => {
+                      const lc = stateOf(c), isOpen = active.cutoff.id === c.id;
+                      return (
+                        <tr key={c.id} className={'c8-click' + (sel === c.id ? ' c8-sel' : '')} onClick={() => setSel(sel === c.id ? null : c.id)} data-testid={'f05-ver-' + c.ver}>
+                          <td><b>{c.label}</b>{isOpen ? <span className="c4-sub"> {t('ws.ver.open_mark')}</span> : null}</td>
+                          <td className="c4-mono">{V.versionFileName(row.code, c.ver)}</td><td className="c8-nw">{fmtDate(c.cutoff_date)}</td><td className="n">{c.activity_count}</td>
+                          <td><Chip kind={STATE_KIND[lc.state]} testid={'f05-state-' + c.ver}>{t('ws.ver.s_' + lc.state.toLowerCase())}</Chip>{lc.superseded ? <Chip kind="na" title={t('ws.ver.immutable')}>{t('ws.ver.locked')}</Chip> : null}{lc.exported ? <Chip kind="na">{t('ws.ver.s_exported')}</Chip> : null}</td>
+                          <td>{lc.baseline ? <Chip kind="good" testid={'f05-bl-' + c.ver}>{t('ws.ver.bl_mark')}</Chip> : ''}</td>
+                          <td className="c4-muted">{feedOf(c)}</td>
+                          <td style={{ whiteSpace: 'nowrap' }} onClick={e => e.stopPropagation()}>
+                            {!isOpen ? <Btn kind="link" onClick={() => openVersion(row, c)} data-testid={'f05-open-' + c.ver}>{t('ws.ver.open')}</Btn> : null}
+                            <Btn kind="link" onClick={() => setBaseline(row, c)} data-testid={'f05-setbl-' + c.ver}>{t('ws.ver.set_baseline')}</Btn>
+                            {!isOpen ? <Btn kind="link" onClick={() => api.open('F36', { a: c.id })} data-testid={'f05-cmp-' + c.ver}>{t('ws.ver.compare')}</Btn> : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="c8-cols">
+                <Sec title={t('ws.ver.baseline_title')} testid="f05-baseline" kind={bstat.missing ? 'bad' : ''}>
+                  {bstat.set ? (
+                    <div className="c4-row"><b data-testid="f05-bl-ref">{baseline.code || row.code} · {t('ws.ver.version')} {baseline.version}</b>{bstat.ok ? <Chip kind="good">{bstat.cutoff.label}</Chip> : <Chip kind="bad">{t('ws.ver.missing')}</Chip>}<span className="c4-grow" /><Btn kind="link" onClick={clearBaseline}>{t('ws.ver.clear')}</Btn></div>
+                  ) : <div className="c4-note">{t('ws.ver.no_baseline')}</div>}
+                  {bstat.missing ? <div className="c8-banner bad" data-testid="f05-relink">{t('ws.ver.relink', { reason: bstat.reason })}</div> : null}
+                  <div className="c8-bar" style={{ marginTop: 8 }}>
+                    <select value={bpick.code || row.code} onChange={e => setBpick({ code: e.target.value, ver: '' })} aria-label={t('ws.ver.code')} data-testid="f05-bl-code">{rows.map(p => <option key={p.id} value={p.code}>{p.code}</option>)}</select>
+                    <select value={bpick.ver} onChange={e => setBpick({ ...bpick, ver: e.target.value })} aria-label={t('ws.ver.version')} data-testid="f05-bl-ver"><option value="">{t('ws.ver.pick')}</option>{(rows.find(p => p.code === (bpick.code || row.code)) || row).cutoffs.map(c => <option key={c.id} value={c.ver}>{c.label}</option>)}</select>
+                    <Chip kind="na">{orgOn ? t('ws.ver.st_org') : t('ws.ver.st_local')}</Chip>
+                    <Btn onClick={() => { const p = rows.find(x => x.code === (bpick.code || row.code)), c = p && p.cutoffs.find(x => String(x.ver) === String(bpick.ver)); if (c) setBaseline(p, c); }} disabled={!bpick.ver} data-testid="f05-bl-apply">{t('ws.ver.set_baseline')}</Btn>
+                  </div>
+                  <div className="c4-note">{t('ws.ver.baseline_note')}</div>
+                </Sec>
+                <Sec title={t('ws.ver.props')} testid="f05-props">
+                  {sc ? (
+                    <>
+                      <div className="c4-kpis">
+                        <Kpi label={t('ws.ver.format')} value={V.FORMAT} testid="f05-format" />
+                        <Kpi label={t('ws.ver.journal')} value={isOpenSel(active, sc) ? info.count : V.journalOf(store, sc.id).length} sub={t('ws.ver.steps')} testid="f05-journal" />
+                        <Kpi label={t('ws.ver.file')} value={V.versionFileName(row.code, sc.ver)} />
+                      </div>
+                      <div className="c4-note" style={{ marginTop: 6 }}>{sc.notes || ''}</div>
+                      <div className="c8-bar" style={{ marginTop: 6 }}><Btn onClick={() => exportV(sc)} data-testid="f05-export">{t('ws.ver.export_file')}</Btn>
+                        {superseded.has(sc.id) ? <span className="c4-sub">{t('ws.ver.immutable')}</span> : null}</div>
+                    </>
+                  ) : <div className="c4-note">{t('ws.ver.select_row')}</div>}
+                </Sec>
+              </div>
+              <Sec title={t('ws.ver.lifecycle')} testid="f05-lifecycle">
+                <div className="c4-flow">{V.STATES.map(s => <span key={s}>{t('ws.ver.s_' + s.toLowerCase())}</span>)}</div>
+                <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.ver.lifecycle_note')}</div>
+              </Sec>
+            </>
+          ) : <Sec><div className="c4-note" data-testid="f05-noproject">{t('ws.ver.not_stored')}</div><div className="c8-bar" style={{ marginTop: 8 }}><Btn kind="primary" onClick={() => setTab('saveas')}>{t('ws.ver.tab_saveas')}</Btn></div></Sec>
+        ) : null}
+
+        {tab === 'open' ? (
+          <>
+            <div className="c8-bar">
+              <label className="c4-sub" htmlFor="f05-storage-sel">{t('ws.ver.storage')}</label>
+              <select id="f05-storage-sel" value="local" onChange={() => {}} data-testid="f05-storage-sel"><option value="local">{t('ws.ver.st_local')}</option><option value="organisation" disabled={!orgOn}>{t('ws.ver.st_org')}{orgOn ? '' : ' (' + t('ws.ver.signin') + ')'}</option></select>
+              <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('ws.ver.search')} aria-label={t('ws.ver.search')} data-testid="f05-search" />
+              <span className="c4-grow" />
+              <label className="c4-btn" style={{ cursor: 'pointer' }}>{t('ws.ver.open_file')}<input type="file" accept={ACCEPT} onChange={onFile} style={{ display: 'none' }} data-testid="f05-file" /></label>
+            </div>
+            <div className="c4-note">{t('ws.ver.formats')}</div>
+            <div className="c8-scroll" style={{ flex: 1, minHeight: 140 }}>
+              <table className="c4-tbl" data-testid="f05-list">
+                <thead><tr><th>{t('ws.ver.code')}</th><th>{t('ws.ver.name')}</th><th>{t('ws.ver.version')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th /></tr></thead>
+                <tbody>
+                  {shownRows.flatMap(p => p.cutoffs.slice().sort((a, b) => b.ver - a.ver).map(c => (
+                    <tr key={c.id} data-testid={'f05-item-' + p.code + '-' + c.ver}>
+                      <td className="c4-mono">{p.code}</td><td>{p.name}</td><td>{c.label} <span className="c4-key">{V.versionFileName(p.code, c.ver)}</span></td><td className="c8-nw">{fmtDate(c.cutoff_date)}</td><td className="n">{c.activity_count}</td>
+                      <td><Btn kind="link" onClick={() => openVersion(p, c)} data-testid={'f05-do-open-' + p.code + '-' + c.ver}>{t('ws.ver.open')}</Btn></td>
+                    </tr>
+                  )))}
+                  {!shownRows.length ? <tr><td colSpan={6} className="c4-muted">{t('ws.ver.none')}</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+            <Sec title={t('ws.ver.newer_title')} kind="warn" testid="f05-newer"><div className="c4-note">{t('ws.ver.newer_note', { routes: V.ROUTES.join(', ') })}</div></Sec>
+          </>
+        ) : null}
+
+        {tab === 'saveas' ? (
+          <>
+            <Sec title={t('ws.ver.saveas_title')} testid="f05-saveas">
+              <div className="c8-form">
+                <label className="c4-field">{t('ws.ver.code')}<input value={form.code} onChange={e => setForm({ code: e.target.value })} data-testid="f05-sa-code" /></label>
+                <label className="c4-field">{t('ws.ver.name')}<input value={form.name} onChange={e => setForm({ name: e.target.value })} data-testid="f05-sa-name" disabled={!!targetRow} /></label>
+                <label className="c4-field">{t('ws.ver.label')}<input value={form.label} placeholder={'Update ' + nextVer} onChange={e => setForm({ label: e.target.value })} data-testid="f05-sa-label" /></label>
+                <label className="c4-field">{t('ws.ver.date')}<input type="date" value={form.date} onChange={e => setForm({ date: e.target.value })} data-testid="f05-sa-date" /></label>
+                <label className="c4-field">{t('ws.ver.storage')}<select value={form.storage} onChange={e => setForm({ storage: e.target.value })} data-testid="f05-sa-storage"><option value="local">{t('ws.ver.st_local')}</option><option value="organisation" disabled={!orgOn}>{t('ws.ver.st_org')}{orgOn ? '' : ' (' + t('ws.ver.signin') + ')'}</option></select></label>
+              </div>
+              <div className="c4-note" style={{ marginTop: 8 }} data-testid="f05-sa-file">{t('ws.ver.will_write', { file: V.versionFileName(codeUp || '?', nextVer), n: nextVer, kind: targetRow ? t('ws.ver.new_version') : t('ws.ver.new_project') })}</div>
+              <Check checked={form.noCosts} onChange={v => setForm({ noCosts: v })} label={t('ws.ver.nocosts')} sub={t('ws.ver.nocosts_sub')} testid="f05-sa-nocosts" />
+              {form.noCosts ? (
+                <div data-testid="f05-nocosts-list">
+                  {costList.length ? costList.map(f => <div key={f.id} className="c4-row"><b>{f.field}</b><span className="c4-muted">{f.count} · {f.sample}</span></div>) : <div className="c4-note">{t('ws.ver.nocosts_none')}</div>}
+                  <div className="c4-note">{t('ws.ver.nocosts_label', { label: V.noCostsLabel(form.label || 'Update ' + nextVer) })}</div>
+                </div>
+              ) : null}
+              <div className="c8-bar" style={{ marginTop: 10 }}><Btn kind="primary" onClick={doSave} disabled={!project} data-testid="f05-sa-save">{form.noCosts ? t('ws.ver.save_nocosts') : t('ws.ver.save_as')}</Btn></div>
+            </Sec>
+          </>
+        ) : null}
+
+        {tab === 'backups' ? (
+          <>
+            <div className="c4-kpis">
+              <Kpi label={t('ws.ver.retention')} value={V.RETENTION_DAYS + ' d'} />
+              <Kpi label={t('ws.ver.last_test')} value={lastTest ? (lastTest.ok ? t('ws.ver.test_pass') : t('ws.ver.test_fail')) : '—'} sub={lastTest ? stamp(lastTest.at) : t('ws.ver.never')} testid="f05-lasttest" />
+              <Kpi label={t('ws.ver.autosave')} value={info.unsaved > 0 ? t('ws.ver.auto_pending', { n: info.unsaved }) : t('ws.ver.auto_clean')} sub={auto ? hhmm(auto.at) : t('ws.ver.auto_every')} testid="f05-auto-kpi" />
+            </div>
+            <div className="c8-scroll" style={{ flex: 1, minHeight: 120 }}>
+              <table className="c4-tbl" data-testid="f05-backups">
+                <thead><tr><th>{t('ws.ver.time')}</th><th>{t('ws.ver.version')}</th><th className="n">{t('ws.ver.acts')}</th><th className="n">{t('ws.ver.size')}</th><th /></tr></thead>
+                <tbody>
+                  {backups.map(b => (
+                    <tr key={b.id} data-testid={'f05-bak-' + b.id}><td className="c4-mono">{stamp(b.at)}</td><td>{b.label} <span className="c4-key">{V.versionFileName(b.code, b.ver)}</span></td><td className="n">{b.activities}</td><td className="n">{Math.round(b.bytes / 1024)} kB</td>
+                      <td><Btn kind="link" onClick={() => restore(b)} data-testid={'f05-restore-' + b.id}>{t('ws.ver.restore')}</Btn><Btn kind="link" onClick={() => testB(b)} data-testid={'f05-test-' + b.id}>{t('ws.ver.test')}</Btn></td></tr>
+                  ))}
+                  {!backups.length ? <tr><td colSpan={5} className="c4-muted" data-testid="f05-nobak">{row ? t('ws.ver.no_backups') : t('ws.ver.not_stored')}</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+            <Sec title={t('ws.ver.server_title')}><div className="c4-note">{orgOn ? t('ws.ver.server_org') : t('ws.ver.server_local')}</div></Sec>
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+const isOpenSel = (active, c) => !!active && active.cutoff.id === c.id;

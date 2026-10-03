@@ -33,6 +33,7 @@ import ExportP6Dialog from './views/ExportP6Dialog.jsx';
 import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
+import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
 import { loopBlock } from './analysis/quality/integrity.js';
 import { chooseStorage } from './projects/remoteStorage.js';
 import { openPlanApi } from './projects/planApi.js';
@@ -66,13 +67,18 @@ import { settingsActions } from './state/settings.js';
 import { dashboardActions } from './state/dashboard.js';
 import { spiderActions } from './state/spider.js';
 import { workspaceActions } from './state/workspace.js';
+import { historyActions } from './state/history.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
 import WindowHost from './workspace/WindowHost.jsx';
 import { StatusBar } from './workspace/ShellChrome.jsx';
+import { ganttEditActions } from './state/ganttEdit.js';
+import { ganttMotionActions } from './state/ganttMotion.js';
+import { signalsActions } from './state/signalsView.js';
+import { whyActions } from './state/whyView.js';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -226,7 +232,7 @@ export default class App extends React.Component {
     }));
     const TAB_LABEL = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', models: 'Models', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation', assurance: 'Assurance', forensics: 'Forensics', risk: 'Risk', timecost: 'Time–Cost', reports: 'Reports' };
     const tabItem = (k) => ({ key: k, label: TAB_LABEL[k], on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
-    const labTabs = ['sim', 'how', 'drag', 'valid'].map(tabItem);
+    const labTabs = LAB_TABS.map(tabItem);
     const labCur = labTabs.find(t => t.on);
     const moreItems = [
       { key: 'undo', label: '↶ Undo' + (this._undo ? ' ' + this._undo.label : ''), disabled: !this._undo, onClick: pick(this.undo) },
@@ -239,7 +245,7 @@ export default class App extends React.Component {
       calcOpen: st.menu === 'calc', onCalcToggle: toggleMenu('calc'),
       switchLabel: st.datasetKey === 'custom' && c ? customLabel : DS_LABEL[st.datasetKey] || st.datasetKey,
       switchGroups, importTplProject: this.project || null, switchOpen: st.menu === 'switch', onSwitchToggle: toggleMenu('switch'),
-      mainTabs: ['projects', 'dash', 'gantt', 'data', 'agent', 'models', ...ANALYSIS_TABS].map(tabItem),
+      mainTabs: MAIN_TABS.map(tabItem),
       labTabs, labOn: !!labCur, labLabel: labCur ? 'Lab · ' + labCur.label : 'Lab', labOpen: st.menu === 'lab', onLabToggle: toggleMenu('lab'),
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'),
       anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),

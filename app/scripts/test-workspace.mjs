@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { defineFeature, validateFeature, canOpen, CATEGORIES, collectFeatures, byCategory } from '../src/workspace/registry.js';
 import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.js';
-import ws from '../src/i18n/ws/index.js';
+import wsEager from '../src/i18n/ws/index.js';
+import wsLazy from '../src/i18n/ws/lazy.js';
+import '../src/i18n/ws/register.js';
+const ws = { en: { ...wsEager.en, ...wsLazy.en }, id: { ...wsEager.id, ...wsLazy.id } };
 import { loadFeatures, FEATURES_DIR, exists } from './lib-workspace.mjs';
 import { join } from 'node:path';
 

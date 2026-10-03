@@ -1,0 +1,155 @@
+// The left rail (U03): icon slots for the Navigator, one per registry category (hover flyout of its screens) and the pinned screens;
+// reorder by drag or Alt+Shift+Up/Down, Hide / Unpin in a context menu, Alt+1..9 jump to a slot, badges for warnings, overload and
+// unsaved work. Replaces the W1 stub (same data-testids: ws-rail, ws-rail-pin-<id>, ws-rail-slot, drop an entry from the Project Window to pin).
+import React, { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import css from './shell.css?inline';
+import { injectCss } from '../windows/injectCss.js';
+import { tr } from '../../i18n/index.js';
+import { CATEGORIES } from '../registry.js';
+import { getPins } from '../logic/pins.js';
+import * as R from '../logic/rail.js';
+import { G } from './glyphs.jsx';
+import NavPanel from './NavPanel.jsx';
+import { usePanels, overloadDays, unsavedEdits } from './adapter.js';
+import { getPanels } from '../logic/panels.js';
+import { problemCounts } from './problemsFeed.js';
+import { toggleNav, useShellKeys } from './keys.js';
+import './viewSections.js';
+
+// the shell styles ride inside the app script (gzipped there) instead of the uncompressed stylesheet of the single-file build
+injectCss('w2shell', css);
+const Flyout = lazy(() => import('./Flyout.jsx'));
+const catName = (id) => (CATEGORIES.find(c => c.id === id) || { name: id }).name;
+
+function Ctx({ at, items, onClose }) {
+  useEffect(() => {
+    const off = (e) => { if (e.type === 'keydown' && e.key !== 'Escape') return; onClose(); };
+    window.addEventListener('pointerdown', off); window.addEventListener('keydown', off);
+    return () => { window.removeEventListener('pointerdown', off); window.removeEventListener('keydown', off); };
+  }, []);
+  return (
+    <div className="ws-ctx" role="menu" style={{ left: at.x, top: at.y }} onPointerDown={e => e.stopPropagation()} data-testid="ws-rail-menu">
+      {items.map((it, i) => it.sep ? <div key={i} className="sep" /> : (
+        <button type="button" role="menuitem" key={it.key} disabled={it.disabled} data-testid={'ws-rail-menu-' + it.key} onClick={() => { onClose(); it.run(); }}>
+          <span>{it.label}</span>{it.hint ? <span className="kb">{it.hint}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Rail({ app }) {
+  const P = usePanels(), pins = getPins();
+  useSyncExternalStore(pins.subscribe, pins.version, pins.version);
+  const rail = P.get('rail'), nav = P.get('nav');
+  const [fly, setFly] = useState(null), [ctx, setCtx] = useState(null), [over, setOver] = useState(null), [dropPin, setDropPin] = useState(false);
+  const timer = useRef(null), hold = useRef(false), refs = useRef({});
+  const pc = problemCounts(app);
+  const badges = R.railBadges({ warnings: pc.warn, errors: pc.error, overload: overloadDays(app), unsaved: unsavedEdits(app) });
+  const items = R.railItems({ order: rail.order, hidden: rail.hidden, pins: pins.list(), badges });
+  const dragging = pins.dragging();
+  const label = (it) => (it.kind === 'nav' ? tr('ws.nav.title') : it.kind === 'cat' ? catName(it.id) : app.wsFeatureName(it.id));
+  const badgeText = (it) => (it.badge ? ' · ' + tr(it.key === 'cat:plan' ? 'ws.rail.badge_warn' : it.key === 'cat:resources' ? 'ws.rail.badge_over' : 'ws.rail.badge_unsaved', { n: it.badge.n }) : '');
+  const anchorOf = (key) => { const el = refs.current[key], r = el && el.getBoundingClientRect(); return r ? { top: Math.max(8, Math.min(r.top - 8, window.innerHeight - 420)), left: r.right + 8 } : { top: 80, left: 70 }; };
+  const showFly = (it, sticky) => { clearTimeout(timer.current); hold.current = !!sticky; setFly({ key: it.key, id: it.id, hotkey: it.hotkey, anchor: anchorOf(it.key) }); };
+  const hideFly = (force) => { clearTimeout(timer.current); if (hold.current && !force) return; timer.current = setTimeout(() => { hold.current = false; setFly(null); }, force ? 0 : 180); };
+
+  const activate = (it) => {
+    if (it.kind === 'nav') toggleNav(P);
+    else if (it.kind === 'cat') { fly && fly.key === it.key && hold.current ? hideFly(true) : showFly(it, true); }
+    else app.wsOpen(it.id);
+  };
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || !fly) return;
+      hold.current = false; setFly(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fly]);
+  // Alt+1..9: useShellKeys (keys.js) calls the activator the rail registers on the app
+  useEffect(() => { app._wsRailGo = (n) => { const it = R.itemForDigit(items, n); if (it) activate(it); return !!it; }; return () => { app._wsRailGo = null; }; });
+
+  const move = (it, dir) => {
+    if (it.kind === 'pin') pins.move(it.id, Math.max(0, pins.list().indexOf(it.id) + dir));
+    else P.patch('rail', { order: R.stepKey(R.systemOrder(rail.order), it.key, dir) });
+  };
+  const menuFor = (it) => [
+    { key: 'up', label: tr('ws.rail.up'), hint: 'Alt+Shift+↑', run: () => move(it, -1) },
+    { key: 'down', label: tr('ws.rail.down'), hint: 'Alt+Shift+↓', run: () => move(it, 1) },
+    it.kind === 'pin' ? { key: 'unpin', label: tr('ws.rail.unpin_menu'), hint: 'Del', run: () => pins.unpin(it.id) } : { key: 'hide', label: tr('ws.rail.hide'), hint: 'Del', run: () => P.patch('rail', { hidden: R.hideKey(rail.hidden, it.key) }) },
+    { sep: true },
+    ...rail.hidden.map(k => ({ key: 'show-' + k, label: tr('ws.rail.show', { name: k === R.NAV_KEY ? tr('ws.nav.title') : catName(k.slice(4)) }), run: () => P.patch('rail', { hidden: R.showKey(rail.hidden, k) }) })),
+    ...(it.kind === 'cat' ? [{ key: 'open-pw', label: tr('ws.rail.open_pw'), run: () => app.wsOpen('U01') }] : []),
+  ];
+  const onSlotKey = (e, it, i) => {
+    const focusAt = (j) => { const n = items[Math.max(0, Math.min(items.length - 1, j))]; const el = n && refs.current[n.key]; if (el) el.focus(); };
+    if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); move(it, e.key === 'ArrowUp' ? -1 : 1); setTimeout(() => { const el = refs.current[it.key]; if (el) el.focus(); }, 0); }
+    else if (e.key === 'ArrowDown' && !e.altKey) { e.preventDefault(); focusAt(i + 1); }
+    else if (e.key === 'ArrowUp' && !e.altKey) { e.preventDefault(); focusAt(i - 1); }
+    else if (e.key === 'Delete') { e.preventDefault(); menuFor(it).find(m => m.key === 'hide' || m.key === 'unpin').run(); }
+    else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setCtx({ at: { x: r.right + 6, y: r.top }, it }); }
+  };
+  const drop = (e, it) => {
+    if (![...e.dataTransfer.types].includes('application/x-ws-rail')) return; // a screen dragged from the Project Window: the rail's own drop pins it
+    e.preventDefault(); e.stopPropagation(); setOver(null);
+    const src = items.find(x => x.key === e.dataTransfer.getData('application/x-ws-rail'));
+    if (!src || src.key === it.key || (src.kind === 'pin') !== (it.kind === 'pin')) return; // pins reorder among pins, the other slots among themselves
+    if (it.kind === 'pin') pins.move(src.id, pins.list().indexOf(it.id));
+    else { const o = R.systemOrder(rail.order); P.patch('rail', { order: R.moveKey(o, src.key, o.indexOf(it.key)) }); }
+  };
+  const acceptFeature = (e) => { if (pins.dragging() || [...(e.dataTransfer.types || [])].includes('application/x-ws-feature')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setDropPin(true); } };
+  const dropRail = (e) => {
+    if ([...e.dataTransfer.types].includes('application/x-ws-rail')) return;
+    e.preventDefault(); setDropPin(false);
+    const id = e.dataTransfer.getData('application/x-ws-feature') || pins.dragging();
+    pins.setDragging(null);
+    if (id) pins.pin(id);
+  };
+  const firstPin = items.findIndex(i => i.kind === 'pin');
+
+  return (
+    <nav className="ws-rail ws-rail2" data-testid="ws-rail" aria-label={tr('ws.rail.aria')} aria-orientation="vertical" onDragOver={acceptFeature} onDragLeave={() => setDropPin(false)} onDrop={dropRail}>
+      {items.map((it, i) => {
+        const active = it.kind === 'nav' ? nav.open && !nav.folded : fly && fly.key === it.key;
+        const tip = label(it) + (it.hotkey ? ' · ' + it.hotkey : '') + badgeText(it);
+        return (
+          <React.Fragment key={it.key}>
+            {i === firstPin && firstPin > 0 ? <span className="sep" /> : null}
+            <button type="button" ref={el => { refs.current[it.key] = el; }} className={'pin slot2' + (active ? ' active' : '') + (over === it.key ? ' dropover' : '')} data-kind={it.kind} data-active={active ? '1' : '0'} aria-pressed={it.kind === 'nav' ? (active ? 'true' : 'false') : undefined}
+              aria-haspopup={it.kind === 'cat' ? 'menu' : undefined} data-testid={it.kind === 'pin' ? 'ws-rail-pin-' + it.id : 'ws-rail-' + (it.kind === 'nav' ? 'nav' : 'cat-' + it.id)}
+              title={tip} aria-label={tip} draggable
+              onDragStart={e => { e.dataTransfer.setData('application/x-ws-rail', it.key); e.dataTransfer.effectAllowed = 'move'; }}
+              onDragOver={e => { if ([...e.dataTransfer.types].includes('application/x-ws-rail')) { e.preventDefault(); setOver(it.key); } }} onDragLeave={() => setOver(o => (o === it.key ? null : o))} onDrop={e => drop(e, it)}
+              onClick={() => activate(it)} onContextMenu={e => { e.preventDefault(); setCtx({ at: { x: e.clientX, y: e.clientY }, it }); }} onKeyDown={e => onSlotKey(e, it, i)}
+              onMouseEnter={() => { if (it.kind === 'cat') showFly(it, false); else hideFly(); }} onMouseLeave={() => hideFly()} onFocus={() => { if (it.kind !== 'cat') hideFly(); }}>
+              {it.kind === 'pin' ? <span className="code">{it.id}</span> : <G n={it.kind === 'nav' ? 'nav' : it.id} s={17} />}
+              {it.num <= 9 ? <i className="num">{it.num}</i> : null}
+              {it.badge ? <b className={'badge ' + it.badge.tone} data-testid={'ws-rail-badge-' + it.key.replace(':', '-')}>{it.badge.n > 99 ? '99+' : it.badge.n}</b> : null}
+              {it.kind === 'pin' ? <span className="unpin" role="button" aria-label={tr('ws.rail.unpin', { name: app.wsFeatureName(it.id) })} onClick={e => { e.stopPropagation(); pins.unpin(it.id); }}>{'×'}</span> : null}
+            </button>
+          </React.Fragment>
+        );
+      })}
+      {dragging || dropPin ? <div className={'slot' + (dropPin ? ' over' : '')} data-testid="ws-rail-slot" title={tr('ws.rail.drop')}>+</div> : null}
+      <span className="grow" />
+      <span className="cnt" title={tr('ws.rail.slots', { n: items.length, max: R.RAIL_MAX })}>{items.length}/{R.RAIL_MAX}</span>
+      {fly ? <Suspense fallback={null}><Flyout app={app} id={fly.id} anchor={fly.anchor} hotkey={fly.hotkey} onClose={() => hideFly(true)} onEnter={() => clearTimeout(timer.current)} /></Suspense> : null}
+      {ctx ? <Ctx at={ctx.at} items={menuFor(ctx.it)} onClose={() => setCtx(null)} /> : null}
+    </nav>
+  );
+}
+
+export function LeftRailHost({ app }) {
+  useShellKeys(app);
+  // header options (U10): density is an attribute on <html> for the CSS; a change re-renders the app so the Gantt rows follow it too
+  useEffect(() => {
+    const P = getPanels();
+    let last = JSON.stringify(P.get('header'));
+    const apply = () => { try { document.documentElement.dataset.density = P.get('header').density; } catch { /* no DOM */ } };
+    apply();
+    return P.subscribe(() => { apply(); const cur = JSON.stringify(P.get('header')); if (cur !== last) { last = cur; app.forceUpdate(); } });
+  }, []);
+  return <><Rail app={app} /><NavPanel app={app} /></>;
+}
+export default LeftRailHost;
