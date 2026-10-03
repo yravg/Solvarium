@@ -324,6 +324,7 @@ export default function F03Window({ api }) {
               })}
             </div>
             <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 4 }}>{T('shading_legend')}</div>
+            <Btn testid="f03-shade-gantt" onClick={() => { if (app.gtSet) app.gtSet('shadeNonWork', true); api.goTab('gantt'); }}>{T('shade_gantt')}</Btn>
           </Panel>
         </div>
       </div>

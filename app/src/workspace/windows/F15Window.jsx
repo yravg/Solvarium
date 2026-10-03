@@ -18,7 +18,7 @@ export default function F15Window({ api, props }) {
   const spiderOn = !!(app.spiderOn && app.spiderOn());
   const display = (((app.state || {}).an || {}).parity || {}).display || 'h:mm';
   const [tab, setTab] = useState('links');
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState((props && props.filter) || 'all');
   const [q, setQ] = useState('');
   const [sel, setSel] = useState((props && props.key) || null);
   const [draft, setDraft] = useState(null); // { key, ...patch }
