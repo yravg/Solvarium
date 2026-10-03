@@ -1,0 +1,154 @@
+// F10 Calculation report panel: aborts (no schedule), warnings (schedule produced), the change against the run before, the rules checked, the run
+// history and the calculation stamp. Live on the plan on screen (calcCommands.evaluate) and on the runs the commands record (calcReport.createRunLog).
+import React from 'react';
+import { evaluate, runCommand } from '../logic/calcCommands.js';
+import { createRunLog, runDelta, resolvedItems } from '../logic/calcReport.js';
+import { normalizeCalcOptions, normalizeRcsOptions } from '../logic/calcOptions.js';
+import { startLevel } from '../logic/levelRun.js';
+import { useAppRev, showInGantt, Chip, Btn, Sec, Check, Bar, signed, money, runKey } from './c04kit.jsx';
+
+const lc = (s) => String(s).toLowerCase();
+const snapKey = (s) => [s.kind, s.status, s.finishWd, s.cost, s.critical, s.overResDays, (s.aborts || []).join(','), (s.warnings || []).length].join('|');
+
+/** run a calculation command from any c04 window: options first when asked, the report panel afterwards when asked. Returns the run (or null). */
+export function calcCommand(api, cmd, setBusy, onRun) {
+  const prefs = api.prefs('F10');
+  const log = createRunLog(prefs, runKey(api));
+  const opts = normalizeCalcOptions(api.ext('F19'));
+  const after = (run) => { if (onRun) onRun(run); if (prefs.get('showReports', true)) api.open('F10'); };
+  if (cmd === 'level') {
+    let shown = false;
+    const t0 = Date.now();
+    const h = startLevel(api, normalizeRcsOptions(api.ext('F18')), {
+      onProgress: (p) => { if (setBusy && (shown || Date.now() - t0 >= 300)) { shown = true; setBusy({ ...p, cancel: () => h.cancel() }); } },
+      onDone: (run) => { if (setBusy) setBusy(null); after(run); },
+    }, { log });
+    if (setBusy && h.mode !== 'instant' && h.mode !== 'none') setTimeout(() => { if (!shown) { shown = true; setBusy(b => b || { pct: 0, label: '', cancel: () => h.cancel() }); } }, 300);
+    return null;
+  }
+  const run = runCommand(api, cmd, opts, { log });
+  after(run);
+  return run;
+}
+
+export default function F10Window({ api }) {
+  const t = api.t, rev = useAppRev(api);
+  const prefs = api.prefs('F10');
+  const [, bump] = React.useReducer(n => n + 1, 0);
+  const [busy, setBusy] = React.useState(null);
+  const key = runKey(api);
+  const log = React.useMemo(() => createRunLog(prefs, key), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ev = React.useMemo(() => evaluate(api.app), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a calculation made elsewhere (Header Level, Data-tab Apply, the agent) is recorded as a run the first time the panel sees it
+  React.useEffect(() => {
+    const last = log.last();
+    if (!last || snapKey(last) !== snapKey(ev.snap)) { log.push({ ...ev.snap, cmd: 'seen' }); bump(); }
+  }, [ev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const runs = log.list(), last = runs[runs.length - 1] || null, prev = runs.length > 1 ? runs[runs.length - 2] : null;
+  const good = log.lastGood();
+  const delta = runDelta(prev, last), resolved = resolvedItems(prev, last);
+  const cur = api.app.project ? api.app.project.currency || '£' : '£';
+  const cmd = (c) => {
+    if ((c === 'cpm' || c === 'level') && normalizeCalcOptions(api.ext('F19')).showBefore) { api.open('F19', { cmd: c }); return; }
+    calcCommand(api, c, setBusy, () => bump());
+  };
+  const itemText = (r, it) => t('ws.calc.item_' + lc(r), it.vals || {});
+  const aborted = last && last.status === 'aborted';
+  const abortRows = ev.aborts, warnRows = ev.warnings;
+  const loops = abortRows.filter(a => a.rule === 'linkCycle');
+  const kindLabel = (r) => t('ws.calc.cmd_' + (r.cmd === 'seen' ? 'seen' : r.cmd || 'cpm'));
+  const stamp = last ? t('ws.calc.stamp', { engine: last.engine || '', kind: kindLabel(last), ms: last.ms == null ? '—' : last.ms + ' ms', seed: last.seed ?? (api.app.tw ? api.app.tw().seed ?? 12 : 12), res: resolved.length }) : '';
+  return (
+    <div className="c4" data-testid="f10">
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.calc.title')}</span>
+        {abortRows.length || aborted ? <Chip kind="bad" testid="f10-status">{t('ws.calc.st_aborted')} · {t('ws.calc.n_abort', { n: abortRows.length || (last.aborts || []).length })}</Chip>
+          : <Chip kind={warnRows.length ? 'warn' : 'good'} testid="f10-status">{t('ws.calc.st_ok')} · {t('ws.calc.n_warn', { n: warnRows.length })}</Chip>}
+        {last ? <span className="c4-sub" data-testid="f10-run">{t('ws.calc.run_n', { n: last.n })} · {kindLabel(last)}{last.ms != null ? ' · ' + last.ms + ' ms' : ''}</span> : null}
+        <span className="c4-grow" />
+        <Btn kind="primary" onClick={() => cmd('cpm')} data-testid="f10-cpm">{t('ws.calc.cpm')} <span className="c4-key">F9</span></Btn>
+        <Btn onClick={() => cmd('level')} data-testid="f10-level">{t('ws.calc.level')} <span className="c4-key">Ctrl+F9</span></Btn>
+        <Btn onClick={() => cmd('peaks')} data-testid="f10-peaks">{t('ws.calc.peaks')} <span className="c4-key">Ctrl+F8</span></Btn>
+        <Btn onClick={() => cmd('costs')} data-testid="f10-costs">{t('ws.calc.costs')} <span className="c4-key">F8</span></Btn>
+        <Btn kind="link" onClick={() => api.open('F19')} data-testid="f10-options">{t('ws.calc.options')}</Btn>
+      </div>
+      <div className="c4-body">
+        {aborted ? <Sec kind="bad" testid="f10-noschedule"><b>{t('ws.calc.no_schedule', { n: good ? good.n : '—' })}</b></Sec>
+          : abortRows.length ? <Sec kind="bad" testid="f10-noschedule"><b>{t('ws.calc.blocked')}</b></Sec> : null}
+        <Sec title={<>{t('ws.calc.aborts')} <Chip kind={abortRows.length ? 'bad' : 'good'}>{abortRows.length}</Chip></>} kind={abortRows.length ? 'bad' : null} testid="f10-aborts">
+          {abortRows.length ? abortRows.filter(a => a.rule !== 'linkCycle').map(a => (
+            <div className="c4-row" key={a.key} data-testid={'f10-abort-' + a.rule}>
+              <span className="c4-bad">x</span><b>{t('ws.calc.rule_' + lc(a.rule))}:</b><span>{itemText(a.rule, a)}</span><span className="c4-grow" />
+              {a.ids.length ? <Btn kind="link" onClick={() => showInGantt(api, a.ids)}>{t('ws.calc.show')}</Btn> : null}
+            </div>
+          )) : <div className="c4-note">{t('ws.calc.none_aborts')}</div>}
+          {loops.map(l => (
+            <div className="c4-sec" key={l.key} style={{ marginTop: 8 }} data-testid="f10-loop">
+              <h4>{t('ws.calc.loop', { n: l.ids.length })}</h4>
+              <div className="c4-mono" style={{ marginBottom: 6 }}>{l.vals.path}</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{l.ids.map(id => <Btn key={id} kind="link" onClick={() => showInGantt(api, [id])} data-testid={'f10-loop-' + id}>{t('ws.calc.show')}: {id}</Btn>)}</div>
+            </div>
+          ))}
+        </Sec>
+        <Sec title={<>{t('ws.calc.warnings')} <Chip kind={warnRows.length ? 'warn' : 'good'}>{warnRows.length}</Chip></>} kind={warnRows.length ? 'warn' : null} testid="f10-warnings">
+          {warnRows.length ? warnRows.slice(0, 60).map(w => (
+            <div className="c4-row" key={w.key} data-testid={'f10-warn-' + w.rule}>
+              <span className="c4-warn">!</span><span>{itemText(w.rule, w)}</span>
+              {w.rule === 'overload' && w.vals.from >= 0 && api.app.fmtDate ? <span className="c4-muted c4-mono">{api.app.fmtDate(w.vals.from)} – {api.app.fmtDate(w.vals.to + 1)}</span> : null}
+              <span className="c4-grow" />
+              {w.ids.length ? <Btn kind="link" onClick={() => showInGantt(api, w.ids)}>{t('ws.calc.show')}</Btn> : null}
+            </div>
+          )) : <div className="c4-note">{t('ws.calc.none_warnings')}</div>}
+        </Sec>
+        <div className="c4-grid">
+          <Sec title={prev ? t('ws.calc.delta', { n: prev.n }) : t('ws.calc.delta', { n: '—' })} testid="f10-delta">
+            {prev && last ? (
+              <table className="c4-tbl"><thead><tr><th /><th className="n">{t('ws.calc.run_n', { n: prev.n })}</th><th className="n">{t('ws.calc.run_n', { n: last.n })}</th><th className="n">Δ</th></tr></thead><tbody>
+                {[['f_finish', 'finishWd', 1], ['f_cost', 'cost', 2], ['f_crit', 'critical', 0], ['f_over', 'overResDays', 0]].map(([lab, k, dg]) => (
+                  <tr key={k} data-testid={'f10-delta-' + k}><td>{t('ws.calc.' + lab)}</td>
+                    <td className="n">{k === 'cost' ? money(cur, prev[k]) : prev[k] ?? '—'}</td><td className="n">{k === 'cost' ? money(cur, last[k]) : last[k] ?? '—'}</td>
+                    <td className={'n ' + (delta[k] > 0 ? 'c4-bad' : delta[k] < 0 ? 'c4-good' : '')}><b>{k === 'cost' ? (delta[k] == null ? '—' : signed(delta[k], 2)) : signed(delta[k], dg)}</b></td></tr>
+                ))}
+              </tbody></table>
+            ) : <div className="c4-note">{t('ws.calc.delta_none')}</div>}
+          </Sec>
+          <Sec title={t('ws.calc.resolved')} testid="f10-resolved">
+            {resolved.length ? resolved.slice(0, 12).map(it => <div key={it.key} className="c4-row" data-testid="f10-resolved-item"><span className="c4-good">ok</span><span>{itemText(it.rule, it)}</span></div>) : <div className="c4-note">{t('ws.calc.resolved_n', { n: 0 })}</div>}
+          </Sec>
+        </div>
+        {last && (last.peaks || last.costs) ? (
+          <div className="c4-grid">
+            {last.peaks ? <Sec title={t('ws.calc.peaks')} testid="f10-peaks-table">
+              <table className="c4-tbl"><thead><tr><th>{t('ws.calc.col_res')}</th><th className="n">{t('ws.calc.col_cap')}</th><th className="n">{t('ws.calc.col_peak_cpm')}</th><th className="n">{t('ws.calc.col_peak')}</th><th className="n">{t('ws.calc.col_over')}</th></tr></thead>
+                <tbody>{last.peaks.map(p => <tr key={p.res}><td><b>{p.res}</b> <span className="c4-muted">{p.name}</span></td><td className="n">{p.cap === Infinity || p.cap == null ? '∞' : p.cap}</td><td className="n">{p.peakCpm}</td><td className="n">{p.peak}</td><td className={'n ' + (p.over ? 'c4-bad' : '')}>{p.over}</td></tr>)}</tbody></table>
+            </Sec> : null}
+            {last.costs ? <Sec title={t('ws.calc.costs')} testid="f10-costs-table">
+              <table className="c4-tbl"><tbody>
+                {[['c_time', 'time'], ['c_idle', 'idle'], ['c_pen', 'penalty'], ['c_total', 'total']].map(([l, k]) => <tr key={k}><td>{t('ws.calc.' + l)}</td><td className="n">{money(last.costs.currency, last.costs[k])}</td></tr>)}
+              </tbody></table>
+              {last.costs.spider ? <div className="c4-note">{t('ws.calc.c_spider', { sum: money(last.costs.currency, last.costs.spider.sum), exp: last.costs.spider.exported == null ? '—' : money(last.costs.currency, last.costs.spider.exported) })}</div> : null}
+            </Sec> : null}
+          </div>
+        ) : null}
+        <div className="c4-grid">
+          <Sec title={t('ws.calc.rules_abort') + ' · ' + ev.abortRules.length} testid="f10-rules">
+            {ev.abortRules.map(r => <div key={r.id} className="c4-row" title={r.reason || ''}><Chip kind={r.state === 'fail' ? 'bad' : r.state === 'pass' ? 'good' : 'na'}>{t('ws.c4.' + (r.state === 'na' ? 'na' : r.state))}</Chip>{t('ws.calc.rule_' + lc(r.id))}</div>)}
+          </Sec>
+          <Sec title={t('ws.calc.rules_warn') + ' · ' + ev.warnRules.length}>
+            {ev.warnRules.map(r => <div key={r.id} className="c4-row" title={r.reason || ''}><Chip kind={r.state === 'fail' ? 'warn' : r.state === 'pass' ? 'good' : 'na'}>{r.state === 'fail' ? r.items.length : t('ws.c4.' + (r.state === 'na' ? 'na' : 'pass'))}</Chip>{t('ws.calc.rule_' + lc(r.id))}</div>)}
+          </Sec>
+        </div>
+        <Sec title={t('ws.calc.runs')} testid="f10-runs">
+          <table className="c4-tbl"><thead><tr><th>#</th><th>{t('ws.calc.cmd_cpm')} / {t('ws.calc.cmd_level')}</th><th>{t('ws.calc.st_ok')}</th><th className="n">{t('ws.calc.f_finish')}</th><th className="n">{t('ws.calc.f_cost')}</th><th className="n">ms</th></tr></thead>
+            <tbody>{runs.slice().reverse().slice(0, 12).map(r => <tr key={r.n}><td className="n">{r.n}</td><td>{kindLabel(r)}{r.method ? ' · ' + r.method : ''}</td><td><Chip kind={r.status === 'ok' ? 'good' : 'bad'}>{r.status}</Chip></td><td className="n">{r.finishWd ?? '—'}</td><td className="n">{money(cur, r.cost)}</td><td className="n">{r.ms ?? '—'}</td></tr>)}</tbody></table>
+        </Sec>
+        <div className="c4-grid">
+          <Check checked={prefs.get('showReports', true)} onChange={(v) => { prefs.set('showReports', v); bump(); }} label={t('ws.calc.show_reports')} sub={t('ws.calc.show_reports_sub')} testid="f10-pref-reports" />
+          <Check checked={normalizeCalcOptions(api.ext('F19')).showBefore} onChange={(v) => api.setExt('F19', { ...normalizeCalcOptions(api.ext('F19')), showBefore: v })} label={t('ws.calc.opts_first')} sub={t('ws.calc.opts_first_sub')} testid="f10-pref-first" />
+        </div>
+        {stamp ? <div className="c4-stamp" data-testid="f10-stamp">{stamp}</div> : null}
+        {busy ? <div className="c4-toast" data-testid="f10-toast"><span>{t('ws.c4.calculating', { what: t('ws.calc.level') })} {busy.done != null ? busy.done + ' / ' + busy.total : ''}</span><div style={{ width: 120 }}><Bar pct={busy.pct} /></div><Btn onClick={() => busy.cancel()} data-testid="f10-toast-cancel">{t('ws.c4.cancel')}</Btn></div> : null}
+      </div>
+    </div>
+  );
+}

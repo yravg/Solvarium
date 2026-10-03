@@ -15,7 +15,7 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   const profile = app.calcProfile ? app.calcProfile() : 'day';
   const m = rcsMethod(rcs.method, profile);
   const done = (run) => { if (hooks.onDone) hooks.onDone(run); return run; };
-  const record = (extra) => { const ev = evaluate(app); const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, peaks: peaksOf(app) }; return o.log ? o.log.push(r) : r; };
+  const record = (extra) => { const k = extra.status === 'ok' ? 'level' : undefined, ev = evaluate(app, { kind: k }); const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, peaks: peaksOf(app, k) }; return o.log ? o.log.push(r) : r; };
   const pre = evaluate(app);
   if (pre.aborts.length) { done(record({ status: 'aborted', ms: null, abortItems: pre.aborts.map(a => ({ rule: a.rule, ids: a.ids, vals: a.vals })) })); return { mode: 'none', cancel() {} }; }
   if (!m.run) { done({ status: 'unsupported', method: rcs.method, note: m.note }); return { mode: 'none', cancel() {} }; }
@@ -64,7 +64,7 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   const h = setInterval(() => {
     const opt = app._opt;
     if (!opt || app.state.anim.phase !== 'searching') { finish('end'); return; }
-    if (hooks.onProgress) hooks.onProgress({ pct: Math.round((opt.iter / Math.max(1, app._optTarget)) * 100), done: opt.iter, total: app._optTarget, label: String(app._optBestSpan ?? '') });
+    if (hooks.onProgress) hooks.onProgress({ pct: Math.round((opt.iter / Math.max(1, app._optTarget)) * 100), done: opt.iter, total: app._optTarget, label: app._optBestSpan == null ? '' : app._optBestSpan + ' d' });
     if (now() - t0 >= rcs.budgetMs) finish('budget');
   }, tickMs);
   return { mode: 'search', cancel: () => finish('cancel') };
