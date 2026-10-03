@@ -305,12 +305,16 @@ export const agentChatActions = {
     }
     this.snapUndo('Accept');
     const auditChanges = diffProjects(this.project, proj);
-    this.project = proj; this.baseline = cpm;
+    const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
+    this.project = this.spiderSyncEdit(proj); this.baseline = cpm; // the Spider source follows the edit (io/spiderEdit.js)
     this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
     if (prop.structural) { this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST'; }
     this.stopLoop();
     let after, kind;
-    if (wasLeveled) {
+    if (wasLeveled && hadSpiderPlan && this.spiderOn()) {
+      this.spiderLevelRun({}, { silent: true }); // the Spider plan is levelled again on the edited project
+      after = this.span(this.leveled); kind = 'Spider RSC leveled';
+    } else if (wasLeveled) {
       const res = E.airl(proj, this.order);
       this.leveled = res; this.levelEvents = res.events;
       after = this.span(res); kind = 'AIRL leveled';

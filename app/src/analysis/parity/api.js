@@ -108,6 +108,7 @@ export function spiderAnalysis(project, o = {}) {
         const row = {
           ...f, type: t.type, cal: t.cal, plainCal: t.plainCal || t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
           ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], fields: spiderExportFields(f), exported: t.spider || null,
+          dayH: (net.calMeta[t.cal] || {}).hoursPerDay || 8, // hours of the activity's mean working day (effective calendar)
         };
         rows.push(row); byCode.set(t.code, row);
       });

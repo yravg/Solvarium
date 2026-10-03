@@ -2,6 +2,7 @@
 // Plain JS (no JSX) so node test scripts can import it directly.
 import { RIVERSIDE } from './demo/riverside.js';
 import { parityFor } from './parity/api.js';
+import { spiderParity } from './parity/spiderParity.js';
 import { DEMO_INPUTS, inputsFor } from './reports/demoInputs.js';
 import { loadDemoInputs } from './reports/demoStore.js';
 import { loadSourceXer } from '../projects/sourceXer.js';
@@ -130,7 +131,7 @@ export function subOf(tab, subState) {
  *   d.byCode   Map(code → row) · d.finish (ms) · d.net / d.res for the raw analysis CPM
  * Cached per project and source text; the demo returns source 'demo' and no rows (screens use ctx.demo).
  */
-export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits, modelChat, loadDemoInputs: loadDemo }) {
+export function makeAnalysisContext({ calc, tab, subState, go, v, E, project, cpm, plan, startDate, datasetKey, realMeta, source, an, setAn, toast, store, showInGantt, pushUpdate, selection, select, refAgent, proposeEdits, modelChat, loadDemoInputs: loadDemo }) {
   const sub = subOf(tab, subState);
   const isDemo = datasetKey === 'construction' || !project;
   const bags = an || {};
@@ -144,7 +145,11 @@ export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, pla
   if (stored && stored.xer) source = { kind: 'XER', name: (source && source.name) || stored.name || '', ...(source || {}), xer: stored.xer };
   const xp = !isDemo && source && source.xer ? parityFor(source.xer) : null;
   const tooBig = !xp && stored && stored.truncated ? { state: 'unknown', mismatches: null, reason: 'the source file was too large to keep with this version: ' + stored.reason + '. Import it again to check parity.' } : null;
-  const parity = xp ? { rev: meta.rev, state: xp.state, mismatches: xp.mismatches, reason: xp.reason || null }
+  // a Spider source drives the dates (state/spider.js): its parity is the in-app Spider parity (analysis/parity/spiderParity.js), not P6's
+  const spp = !xp && !isDemo && source && source.spider && project ? spiderParity(project) : null;
+  const spiderState = !spp ? null : spp.state === 'passed' ? 'passed' : spp.state === 'failed' ? 'failed' : 'unknown';
+  const parity = spp ? { rev: meta.rev, state: spiderState, mismatches: spp.rows.filter(r => !r.ok).length, reason: spiderState === 'unknown' ? 'Spider parity: ' + spp.state : null }
+    : xp ? { rev: meta.rev, state: xp.state, mismatches: xp.mismatches, reason: xp.reason || null }
     : tooBig ? { rev: meta.rev, ...tooBig }
     : pr ? { rev: meta.rev, ...pr }
     : isDemo ? { ...RIVERSIDE.parity } : { state: 'unknown', mismatches: null, rev: meta.rev };
@@ -153,7 +158,7 @@ export function makeAnalysisContext({ tab, subState, go, v, E, project, cpm, pla
     v, E, project: project || null, cpm: cpm || null, plan: plan || null, startDate,
     demo: RIVERSIDE, isDemo, meta, demoInputs,
     retryDemoInputs: () => setAn && setAn('demoInputs', p => ({ retry: (p.retry || 0) + 1 })),
-    source: source || null, parity, an: bags, setAn, toast, store: store || null,
+    source: source || null, parity, calc: calc || '', an: bags, setAn, toast, store: store || null,
     showInGantt: showInGantt || null, pushUpdate: pushUpdate || null,
     selection: selection || null, select: select || null, refAgent: refAgent || null, proposeEdits: proposeEdits || null,
     modelChat: modelChat || null,

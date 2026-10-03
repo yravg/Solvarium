@@ -59,14 +59,16 @@ export const settingsActions = {
     if (!c || !c.xer || !p || p.key !== 'custom') return null;
     let a; try { a = analysisDates({ project: p, source: { xer: c.xer }, startDate: st.startDate, an: st.an }); } catch { return null; }
     const disp = ((st.an || {}).parity || {}).display || DEFAULT_UNITS.display;
-    return { a, disp, passed: a.parity.state === 'passed' && a.rows.length > 0,
+    // the calculation profile (state/spider.js): 'day' puts the SchedMate day grid back in charge of dates, the parity result itself is unchanged
+    return { a, disp, passed: a.parity.state === 'passed' && a.rows.length > 0 && this.calcProfile() !== 'day',
       date: (t) => fmtMoment(t, disp, { year4: true }),
       work: (units, r) => { const w = fmtWork(units, a.unit, a.net.cals[r.cal].unitsPerDay(), disp); return disp === 'd' && w !== '—' ? w + 'd' : w; } };
   },
   // Header units switch (Days · hh:mm · hh:mm:ss): display only, never recalculates. Shown while a P6 file is open.
   unitsSwitchVals() {
     const c = this._custom;
-    if (!c || !c.xer || !this.project || this.project.key !== 'custom') return null;
+    const spider = this.spiderOn && this.spiderOn() && this.project && this.project.key === 'custom'; // the Spider profile shows moments to the minute too
+    if (!spider && (!c || !c.xer || !this.project || this.project.key !== 'custom' || this.calcProfile() === 'day')) return null;
     const cur = ((this.state.an || {}).parity || {}).display || DEFAULT_UNITS.display;
     return DISPLAYS.map(d => ({ key: d, label: d === 'd' ? tr('parity.days') : d.replace('h', 'hh'), on: d === cur,
       onClick: () => this.setState(s => ({ an: { ...s.an, parity: { ...(s.an.parity || {}), display: d } } })) }));
