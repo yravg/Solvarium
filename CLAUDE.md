@@ -74,7 +74,9 @@ From `app/`:
 - `deploy/local.sh` (Windows `start-preview.bat`) — the built app on http://localhost:33033: Docker (same image and compose as the VPS) or `vite preview` without it.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
-  `test:shell` (predecessor parser, P6 dates, KPI next step).
+  `test:shell` (predecessor parser, P6 dates, KPI next step), the API server suites `test:server`, `test:server-db`,
+  `test:server-auth`, `-ai`, `-tenants`, `-backup`, `-account`, `-usage`, `-audit`, `test:roles`, `test:plan-api`,
+  `test:remote-store` (SQLite; the same on PostgreSQL with `DATABASE_URL=postgres://... npm run test:server-pg`).
   `test:xer`, `test:xlsx` and `scripts/test-io-ui.mjs` read real P6/Excel
   files from `AIRL_P6_DIR` (default: the owner's OneDrive P6 folder) and SKIP
   what is missing; fixtures are never copied into the repo. Client file
@@ -281,7 +283,13 @@ From `app/`:
   `deploy.sh` (clone / checkout / build / swap / health / rollback, run on the VPS), `bootstrap.sh`, `set-auth.sh`, `ssh-gate.sh`, and `.github/workflows/deploy.yml` (gate, then SSH).
   The footer commit stamp comes from `app/buildinfo.mjs` (`SCHEDMATE_COMMIT`, set by the Dockerfile from `COMMIT`).
 - `server/` (repo root, optional API): `audit.mjs` append-only audit trail,
-  `pdf.mjs` report PDF in headless Chromium (501 when none).
+  `pdf.mjs` report PDF in headless Chromium (501 when none). Database (decision D1): PostgreSQL when `DATABASE_URL` is a
+  `postgres://` URL (VPS), else SQLite (`node:sqlite`; local use, single-file build, CI). One async layer `db/index.mjs`
+  (`openDb`, `all / get / run / exec / tx`, `?` placeholders; drivers `sqlite.mjs`, `postgres.mjs`); every server module uses it
+  (inside `db.tx`, call `t.lockAccount(id)` first for a read-check-write: `BEGIN IMMEDIATE` on SQLite, `SELECT ... FOR UPDATE` on
+  PostgreSQL). Migrations: one list `db/migrations/NNN-name.sql`, plus a `NNN-name.pg.sql` twin only where PostgreSQL SQL differs;
+  quote `"user"`. `npm run test:server-pg` (needs `DATABASE_URL`, skips with exit 0 without it) runs the server suites on PostgreSQL;
+  `test:server-db` tests the layer; `pg` lives in `app/package.json` and never enters the browser bundle. Ops: `docs/ops/restore.md`, `DEPLOY.md` section 8.
 - `src/io/schedOptions.js` reads P6 scheduling options and picks the subject
   project (shared by `xer.js` and the analysis CPM); `src/io/importTemplates.js`
   builds the blank Excel import templates.
