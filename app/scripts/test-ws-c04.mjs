@@ -21,6 +21,7 @@ import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { SYNTHETIC_RSC, benchSynthetic, benchOpenProject, benchHouseA, benchPsplib, goalMeter, benchCsv, benchMarkdown } from '../src/workspace/logic/levelBench.js';
 import { readFileSync } from 'node:fs';
 
 // a headless App: the app's own state/*.js groups (scripts/agent-harness.mjs) plus the workspace commit path; one Undo step like the app
@@ -345,6 +346,43 @@ await t('F44 / F41 engine invariant: the stored order replays j12051_2 to 227 d 
   const sm = readFileSync(new URL('../public/uploads/j12051_2.sm', import.meta.url), 'utf8');
   const bo = JSON.parse(readFileSync(new URL('../public/best-order-227.json', import.meta.url), 'utf8'));
   eq(replayJ12051(E, sm, bo.order), { mk: 227, ok: true }, '227 d, audit clean');
+});
+
+// ================================================================ F41 levelling benchmark vs Spider
+await t('F41 synthetic Spider RSC exports: SchedMate reproduces the stored levelled dates (hand-computed)', () => {
+  const rows = benchSynthetic();
+  eq(rows.map(r => [r.id, r.result, r.ours.hours, r.spider.hours]), [['syn-a', 'pass', 32, 32], ['syn-b', 'pass', 16, 16]], 'both exports reproduced: 32 h and 16 h, every activity within 0.5 h');
+  ok(/4 \/ 4/.test(rows[0].note) && /2 \/ 2/.test(rows[1].note), 'notes: ' + rows.map(r => r.note).join(' | '));
+  // the Prior fixture is meaningful: without the priority the tie goes the other way and the stored dates are missed
+  const j = JSON.parse(JSON.stringify(SYNTHETIC_RSC[1].json)); delete j.activities[1].Prior;
+  const lv0 = runSpiderLevel(SP.spiderToProject(j).project, { field: 'start', direction: 'asc' });
+  eq(lv0.rows.get('A').S, Date.UTC(2024, 0, 1, 8), 'without Prior = 10 on B the default levelling starts A first (the stored dates need the priority)');
+  eq(benchOpenProject(SP.spiderToProject(SYNTHETIC_RSC[1].json).project).note.includes('start asc'), true, 'with it the default option (Start [ALAP] ascending) reproduces the file');
+});
+await t('F41 House A rows skip without the file; with a file they are levelled and scored with tolerances', () => {
+  const ref = benchHouseA(null, 's2');
+  ok(ref.length === 9 && ref.every(r => r.result === 'skip' && r.ours.days == null), 'nine reference rows, all SKIP without a fixture');
+  const { project } = SP.spiderToProject(benchSpiderFile(40, 5)); // a stand-in file loaded as "s2": the mechanics, not House A numbers
+  const rows = benchHouseA(project, 's2');
+  const std = rows.find(r => r.id === 'cf-s2-std'), lv = runSpiderLevel(project, { field: 'start', direction: 'asc' });
+  eq(std.ours.days, Math.round(lv.summary.durPlanD * 100) / 100, 'Standard row = Spider RSC (Start [ALAP] asc) project duration in days');
+  eq(std.result, std.ours.days <= 124 ? 'pass' : 'fail', 'Standard is scored as a bound (<= 124 d)');
+  ok(rows.find(r => r.id === 'cf-s3-opt').result === 'skip', 's3 rows stay SKIP when the loaded file is s2');
+  ok(rows.filter(r => r.tol === 'cost2').every(r => r.result === 'skip') && rows.find(r => r.id === 'cf-s2-ham').note === 'cost', 'cost rows are never claimed (no Spider cost model)');
+});
+await t('F41 PSPLIB invariants, goal meter, CSV and Markdown', () => {
+  const sm = readFileSync(new URL('../public/uploads/j12051_2.sm', import.meta.url), 'utf8');
+  const bo = JSON.parse(readFileSync(new URL('../public/best-order-227.json', import.meta.url), 'utf8'));
+  const ps = benchPsplib({ tests: E.runSelfTests(), j227: replayJ12051(E, sm, bo.order) });
+  eq(ps.map(r => [r.id, r.result, r.ours.days]), [['j30', 'pass', 43], ['j120', 'pass', 227], ['replay', 'pass', null]], 'j301_1 reaches 43, j12051_2 replays 227 d (Spider 249), the best order replays');
+  const rows = [...benchSynthetic(), ...benchHouseA(null, 's2'), ...ps];
+  const m = goalMeter(rows);
+  eq([m.evaluated, m.pass, m.skip, m.pct, m.met], [5, 5, 9, 100, true], 'goal meter: 5 of 5 evaluated pass, 9 skipped, 100 %, met');
+  eq(m.worst, { id: 'syn-a', pct: 0 }, 'worst against Spider: 0 % (the synthetic exports are matched; j12051_2 is 8.8 % shorter)');
+  const fail = goalMeter([{ id: 'x', result: 'within', spider: { days: 100 }, ours: { days: 106 } }]);
+  ok(!fail.met && fail.worst.pct === 6, 'a row 6 % longer than Spider misses the goal even when within its own tolerance');
+  ok(benchCsv(rows).split('\n').length === rows.length + 2 && /"syn-a","synthetic"/.test(benchCsv(rows)), 'CSV: header + one line per row');
+  ok(/Goal: 5 of 5 evaluated within tolerance \(100 %\), 9 skipped/.test(benchMarkdown(rows, m)), 'Markdown summary line');
 });
 
 console.log(`\ntest-ws-c04: ${passes} passed, ${fails} failed`);

@@ -1,6 +1,7 @@
 // Small UI kit shared by the c04 windows (F10 F18 F19 F23 F25 F41 F44): sections, chips, buttons, radios, tabs and the app-change hook.
 import React from 'react';
 import './c04.css';
+import { replayJ12051 } from '../logic/levelResults.js';
 
 /** Re-render when the schedule on screen changes (an edit, a levelling, a profile switch) even when the host does not re-render the window. */
 export function useAppRev(api) {
@@ -73,3 +74,18 @@ export function runKey(api) {
   const a = api.app, c = a._custom && a.project && a.project.key === 'custom' ? a._custom.proj : null;
   return c ? c.code + '|' + c.label : (a.project ? (a.project.key || 'p') + '|' + (a.project.name || '') : '-');
 }
+
+let j227 = null; // the j12051_2 replay, once per page (the stored order through plain airl())
+export function useJ227(api) {
+  const [v, setV] = React.useState(j227);
+  React.useEffect(() => {
+    if (j227) return;
+    const app = api.app, order = app._fileBest && app._fileBest.order;
+    const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
+    const text = emb && emb.sm ? Promise.resolve(emb.sm) : fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null));
+    const ord = order ? Promise.resolve(order) : fetch('/best-order-227.json').then(r => (r.ok ? r.json() : null)).then(j => j && j.order);
+    Promise.all([text, ord]).then(([t, o]) => { if (t && o) { j227 = replayJ12051(app.E, t, o); setV(j227); } }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return v;
+}
+
