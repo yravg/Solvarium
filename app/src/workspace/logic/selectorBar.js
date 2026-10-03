@@ -1,0 +1,75 @@
+// F20 selector bar and layouts: the choices the bar offers for a project (object view, structure, level, phase, time scale) with the reason
+// when one is unavailable, and the layout payload. A layout is a record of the existing Gantt layout store (analysis/gantt/layouts.js: per user
+// + project, owner / scope, project scope written by an admin, file export / import); its settings carry every Gantt display key AND the c01
+// table state (`tables`: column set, titles, widths, structure per table view; `sorts`; `filterDef`: the F24 filter definition), so one layout
+// reproduces the Gantt and every table. normalizeSettings keeps unknown keys, so the Gantt panel and older layouts load these records unchanged.
+import { structuresAvailable } from '../../analysis/gantt/filters.js';
+import { extOf } from './userFields.js';
+import { ZOOMS, ZOOM_PPD } from '../../analysis/gantt/settings.js';
+
+export const OBJECT_VIEWS = [{ id: 'act', table: 'activities' }, { id: 'res', table: 'assignments' }, { id: 'mat', table: null }];
+
+/** Object views with availability: Materials only when the project has materials. */
+export function objectViews(project) {
+  const mat = (project.materials || []).length > 0;
+  return OBJECT_VIEWS.map(v => ({ ...v, available: v.id !== 'mat' || mat, reason: v.id === 'mat' && !mat ? 'no materials in this project' : '' }));
+}
+
+/** Structures (row grouping): WBS, OBS (main resource), activity code, every enumerated user field; RBS / MBS listed disabled with the reason. */
+export function structures(project) {
+  const av = structuresAvailable(project), ext = extOf(project);
+  const out = [
+    { id: 'wbs', label: 'WBS 1 (Code: struct_main)', type: 'WBS', available: av.wbs, reason: av.wbs ? '' : 'no WBS in this project' },
+    { id: 'obs', label: 'OBS 1 (Code: struct_obs)', type: 'OBS', available: av.obs, reason: av.obs ? '' : 'no resource demand' },
+    { id: 'code', label: 'Code: activity code', type: 'activity code', available: av.code, reason: av.code ? '' : 'no activity codes' },
+  ];
+  for (const d of ext.fields.filter(f => f.type === 'enum')) {
+    const used = Object.values(ext.values).some(r => r[d.code] != null && r[d.code] !== '');
+    out.push({ id: 'uf.' + d.code, label: 'Code: ' + d.name, type: 'user field', available: used, reason: used ? '' : 'no field values', tableOnly: true });
+  }
+  out.push({ id: 'rbs', label: 'RBS 1 (Code: struct_rbs)', type: 'RBS', available: false, reason: 'resource breakdown structures are not part of the day-grid model' });
+  out.push({ id: 'mbs', label: 'MBS 1', type: 'materials', available: false, reason: (project.materials || []).length ? 'material breakdown is not modelled' : 'no materials' });
+  return out;
+}
+
+/** Deepest WBS level (1 when the project has no WBS). */
+export function maxLevel(project) {
+  let m = 1; for (const a of project.activities) if (a.wbs) m = Math.max(m, a.wbs.split(' / ').length); return m;
+}
+/** The phase the bar names: the selected activity's phase, else the phase working at the data date, else the first phase. */
+export function currentPhase(project, cpm, selected) {
+  const sel = selected && project.activities.find(a => a.id === selected);
+  if (sel && sel.wbs) return sel.wbs;
+  const dd = project.dataDate | 0;
+  if (cpm && cpm.S) { const at = project.activities.find(a => a.wbs && cpm.S[a.id] <= dd && cpm.F[a.id] > dd); if (at) return at.wbs; }
+  const first = project.activities.find(a => a.wbs); return first ? first.wbs : '';
+}
+/** Time scale steps for the slider: the zoom presets from fine to coarse; arrows move one step. */
+export const SCALE = ZOOMS.map(z => ({ id: z, ppd: ZOOM_PPD[z] }));
+export const scaleIndex = (zoom) => Math.max(0, SCALE.findIndex(s => s.id === zoom));
+
+/** What a layout stores, for the chips of the manager. */
+export function layoutContents(settings) {
+  const s = settings || {}, out = [];
+  const t = s.tables || {};
+  for (const [view, tb] of Object.entries(t)) if (tb && tb.cols) out.push({ k: 'columns', label: view + ': ' + tb.cols.length + ' columns' });
+  if (Object.values(t).some(tb => tb && tb.cols && tb.cols.some(c => c.w))) out.push({ k: 'widths', label: 'widths' });
+  if (Object.values(t).some(tb => tb && tb.cols && tb.cols.some(c => c.title))) out.push({ k: 'titles', label: 'renamed columns' });
+  if (s.sorts && Object.values(s.sorts).some(Boolean)) out.push({ k: 'sort', label: 'sort' });
+  if (s.filterDef) out.push({ k: 'filter', label: 'filter ' + (s.filterDef.name || '') });
+  out.push({ k: 'structure', label: 'structure ' + (s.structure || 'wbs').toUpperCase() });
+  if (s.expandLevel != null) out.push({ k: 'level', label: 'level ' + s.expandLevel });
+  if ((s.panels || []).length) out.push({ k: 'panes', label: 'lower panes ' + s.panels.join(', ') });
+  if (s.colorPreset && s.colorPreset !== 'none') out.push({ k: 'colours', label: 'colours ' + s.colorPreset });
+  out.push({ k: 'scale', label: 'time scale ' + (s.zoom || 'week') });
+  return out;
+}
+
+/** The settings a layout saves: the Gantt keys (app.gtSettingsNow) plus the tables, sorts and the filter definition. */
+export function layoutSettings(ganttSettings, tables, sorts, filterDef) {
+  return { ...ganttSettings, tables: tables || {}, sorts: sorts || {}, filterDef: filterDef || null };
+}
+/** Rows of the layout manager: name, owner, scope, project, last used (per user, from the prefs map id -> ms). */
+export function managerRows(layouts, lastUsed, user) {
+  return layouts.map(l => ({ id: l.id, name: l.name, owner: l.builtin ? 'system' : l.owner, scope: l.builtin ? 'built-in' : l.scope, project: l.builtin ? 'all' : (l.project || ''), lastUsed: (lastUsed || {})[l.id] || null, mine: !l.builtin && l.scope === 'user' && l.owner === user, shared: !l.builtin && l.scope === 'project', builtin: !!l.builtin }));
+}
