@@ -454,5 +454,103 @@ await t('F74 users, invites, notifications, chat, security (SP-01-10, SP-19-10, 
   eq(['DOCCLOSE', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'].map(n => entryOf(n).status), ['unsupported', 'unsupported', 'unsupported'], 'Close, Send notifications and Upload to WEB do not run from a script (the Organisation window shows them disabled; Copy as new document runs from c07)');
 });
 
+// ---------------------------------------------------------------- F30 command line, hosted API, bindings (SP-15-03, SP-20-36, SP-15-14, SP-16-07, SP-15-13)
+const { spawnSync } = await import('node:child_process');
+const { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync, statSync, readdirSync, rmSync } = await import('node:fs');
+const { tmpdir } = await import('node:os');
+const { join, dirname } = await import('node:path');
+const { fileURLToPath } = await import('node:url');
+const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
+const HA = await import('../src/workspace/logic/hostedApi.js');
+const SA = await import('../src/workspace/logic/scriptApi.js');
+const CLIX = await import('../src/workspace/logic/cmdCli.js');
+const { demoFiles } = await import('../src/workspace/logic/cmdDemo.js');
+const { spiderFixture } = await import('./fixtures.mjs');
+const dirOf = (fsm) => { const d = mkdtempSync(join(tmpdir(), 'c11-')); for (const p of fsm.list()) { mkdirSync(dirname(join(d, p)), { recursive: true }); writeFileSync(join(d, p), fsm.text(p)); } return d; };
+const cli = (args) => spawnSync('node', ['--no-warnings', 'scripts/schedmate-cli.mjs', ...args], { cwd: APP, encoding: 'utf8' });
+
+await t('F30 command line: product-cli run nightly.pscript --macros site.pmac --quiet (SP-15-03, SP-20-36)', () => {
+  const d = dirOf(demoFs());
+  try {
+    const r = cli(['run', 'nightly.pscript', '--macros', 'site.pmac', '--quiet', '--root', d, '--json', 'report.json']);
+    eq(r.status, 1, 'the real process exits 1: the nightly run finishes with two warnings');
+    ok(/exit 1 \(finished with 2 warnings\)/.test(r.stdout) && !/\[line/.test(r.stdout), '--quiet prints the exit line and no log lines');
+    const rep = JSON.parse(readFileSync(join(d, 'report.json'), 'utf8'));
+    eq([rep.exit, rep.stats.warnings], [1, 2], 'the JSON report is written under --root');
+    eq(cli(['run', 'nope.pscript', '--root', d]).status, 2, 'a missing script exits 2');
+    eq(cli(['run', '../x.pscript', '--root', d]).status, 2, 'a path outside --root is refused: exit 2');
+    eq(cli(['run', 'nightly.pscript', '--macros', 'site.pmac', '--root', d, '--dry-run', '--json', 'dry.json']).status, 1, 'a dry run gives the same exit');
+    ok(!existsSync(join(d, 'dry.json')), 'and writes no report');
+    eq(cli(['bogus']).status, 2, 'an unknown command exits 2');
+    eq(cli(['run', 'nightly.pscript', '--role', 'boss']).status, 2, 'a bad option exits 2');
+    const v = cli(['run', 'monthly.pscript', '--macros', 'site.pmac', '--root', d, '--role', 'viewer']);
+    eq(v.status, 2, 'a viewer role is refused on the first writing command: exit 2');
+  } finally { rmSync(d, { recursive: true, force: true }); }
+  eq(CLIX.tokenize('product-cli run nightly.pscript --macros site.pmac --quiet'), ['run', 'nightly.pscript', '--macros', 'site.pmac', '--quiet'], 'the command line of the screen parses the same');
+});
+
+await t('F30 hosted run: roles, 402, bad requests (SP-15-14, SP-16-07)', () => {
+  const files = demoFiles('cf_s1'), body = (o) => ({ script: SCRIPT_1, files, ...o });
+  const ok1 = HA.hostedRun({ E, role: 'admin', body: body() });
+  eq([ok1.status, ok1.body.exit, ok1.body.reports.length], [200, 0, 3], 'the same script as the console: 200, exit 0, three reports');
+  eq(ok1.body.reports[0].finish, '2024-01-05 17:00', 'the same Spider CPM answer');
+  ok(Object.keys(ok1.body.files).some(p => p.startsWith('storage/')) && !Object.keys(ok1.body.files).some(p => p.startsWith('cf_s1/')), 'files the script wrote come back; the input files do not');
+  const viewer = HA.hostedRun({ E, role: 'viewer', body: body() });
+  eq([viewer.status, viewer.body.code, viewer.body.exit], [403, 'forbidden', 2], 'a viewer: 403 at the first writing command, with the report up to it');
+  const arch = HA.hostedRun({ E, role: 'admin', project: { id: 1, archived: true }, body: body() });
+  eq([arch.status, arch.body.code], [402, 'entitlement_project_archived'], 'archived project: 402');
+  eq(HA.hostedRun({ E, role: 'admin', project: { id: 1, readOnly: true }, body: body() }).body.code, 'entitlement_project_read_only', 'beyond the plan limit: read-only code');
+  eq(HA.hostedRun({ E, role: 'admin', body: body({ dryRun: true }) }).body.files, {}, 'a dry run returns no file');
+  eq(HA.hostedRun({ E, role: 'admin', body: { script: ' ' } }).status, 400, 'no script: 400');
+  eq(HA.hostedRun({ E, role: 'admin', body: body({ files: { 'a/../../x': 'y' } }) }).status, 400, 'a path that climbs out: 400');
+  eq(HA.hostedRun({ E, role: 'admin', body: body({ profile: 'x' }) }).status, 400, 'a bad profile: 400');
+  eq([HA.effectiveRole('admin', 'viewer'), HA.effectiveRole('viewer', 'admin'), HA.effectiveRole('planner', null), HA.effectiveRole('planner', 'planner')], ['viewer', 'viewer', 'planner', 'planner'], 'a token only lowers the role');
+  eq([HA.roleOf('owner'), HA.roleOf('editor'), HA.roleOf('viewer'), HA.roleOf('x')], ['admin', 'planner', 'viewer', null], 'server roles map to workspace roles');
+  const oa = HA.openApi();
+  eq([oa.openapi, oa.paths['/api/orgs/{org}/scripts/run'].post.responses['402'] != null, Object.keys(oa.paths['/api/orgs/{org}/members/{id}']).sort()], ['3.0.3', true, ['delete', 'put']], 'the OpenAPI listing carries the run route with its 402 and the methods of a path');
+  eq(HA.ROUTES.filter(r => r.path === '/api/orgs/:org/scripts/run').length, 1, 'the hosted route is listed once');
+  eq(HA.shapeOf('^\\/api\\/orgs\\/([\\w-]+)\\/plan\\/(archive|unarchive)$'), HA.shapeOf('/api/orgs/:org/plan/:action'), 'regexp and path shapes compare');
+});
+
+await t('F30 bindings: JS ES-module, Python wrapper, regression harness (SP-15-13)', () => {
+  const r = SA.run(SCRIPT_1, { E, files: demoFiles('cf_s1') });
+  eq([r.exit, r.reports.length], [0, 3], 'run(scriptText, options) gives the session result');
+  const one = SA.command('PROJCALCSCHED', [], { E, files: demoFiles('cf_s1'), project: undefined });
+  eq(one.status, 'error', 'command(name, args) with no project open: one log entry that says so');
+  const sc = SA.command('SETFILEEXPIMP', ['TEXT : cf_s1', 'DATEORDER : MDY'], { E, files: demoFiles('cf_s1') });
+  eq(sc.status, 'ok', 'command(name, args) takes Spider "key : value" options');
+  ok(/import \{ run, command \} from '\.\/scriptApi\.js'/.test(HA.jsSample()), 'the JS sample imports the module that exists');
+  eq(HA.REGRESSION.map(x => x.id), ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'], 'six regression scripts');
+  const py = spawnSync('python3', ['--version'], { encoding: 'utf8' });
+  if (py.status !== 0) { console.log('  - SKIP: python3 not installed'); return; }
+  const d = dirOf(demoFs()), wrap = join(d, 'wrapper.py');
+  try {
+    writeFileSync(wrap, HA.pythonSample().replace('if __name__ == "__main__":', 'if False:'));
+    const probe = spawnSync('python3', ['-c', 'import sys, json; sys.path.insert(0, ' + JSON.stringify(d) + '); import wrapper; r = wrapper.run("nightly.pscript", macros="site.pmac", root=' + JSON.stringify(d) + '); print(json.dumps([r["exit"], len(r["reports"]), r["stats"]["warnings"]]))'], { cwd: APP, encoding: 'utf8' });
+    eq(probe.stdout.trim(), '[1, 2, 2]', 'the Python wrapper runs the CLI and returns the JSON report: exit 1, 2 reports (PROJCALCSCHEDRES, PROJCALCCOST), 2 warnings [' + probe.stderr.trim().slice(0, 200) + ']');
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+await t('F30 headless parity and the optional House A gate (SP-15-05)', () => {
+  const p = CLIX.parityOf(E, SCRIPT_1, () => demoFs(), {});
+  eq(p.identical, true, 'the window run and the command-line run give the same JSON report');
+  const dir = process.env.AIRL_SPIDER_DIR;
+  const keys = ['cf-s1', 'cf-s2'];
+  if (!dir) { console.log('  - SKIP: the real House A gate needs AIRL_SPIDER_DIR and cf-s1 / cf-s2 in scripts/fixtures.local.json'); return; }
+  const real = {};
+  for (const k of keys) {
+    const path = spiderFixture(k);
+    if (!existsSync(path) || !statSync(path).isDirectory()) { console.log('  - SKIP: ' + k + ' is not mapped to a table folder'); continue; }
+    const init = {}; for (const f of readdirSync(path)) init['cf_s1/' + f] = readFileSync(join(path, f));
+    real[k] = { fs: memFs(init) };
+  }
+  for (const row of goldenReplay(E, real)) if (row.real) ok(row.real.status === 'pass', 'real ' + row.id + ' replays to ' + row.expected.makespan + ' wd, ' + row.expected.finish + ' (got ' + JSON.stringify(row.real.actual) + ')');
+});
+
+await t('F30 SM_FIXSKILLS runs clean on the stand-in', () => {
+  const r = createSession({ E, fs: demoFs(), macros: { CODE: 'CF' }, user: 'u' }).run(SCRIPT_1.replace('PROJCALCSCHED ();', 'SM_FIXSKILLS ();\nPROJCALCSCHED ();'));
+  eq([r.exit, r.log.filter(e => e.command === 'SM_FIXSKILLS').map(e => e.status)], [0, ['ok']], 'SM_FIXSKILLS: ok, exit 0');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
