@@ -1,0 +1,75 @@
+// The command line of the headless session (F30: SP-15-03, SP-15-04, SP-15-05, SP-20-36): the same parse and run behind scripts/schedmate-cli.mjs and the console of the F30 window,
+// so what a nightly job prints is what the window shows.
+//
+//   product-cli run nightly.pscript --macros site.pmac --quiet
+//   schedmate-cli run <script> [--macros <file>] [--quiet] [--dry-run] [--skip-unsupported] [--json <file>] [--root <dir>] [--user <name>] [--role viewer|planner|admin] [--profile auto|day|spider]
+//
+// Exit code: 0 clean, 1 finished with warnings, 2 a command aborted / was refused / the call itself was wrong (no script, unknown option).
+//
+//   tokenize(line)               -> ['run', 'nightly.pscript', '--macros', 'site.pmac', '--quiet']  (quotes keep spaces; the program name product-cli / schedmate-cli is dropped)
+//   parseArgs(argv)              -> { script, macros, quiet, dryRun, skipUnsupported, json, root, user, role, profile, errors }
+//   cliExecute(argv, { E, fs, now, extraEnv }) -> { exit, lines, json, result, args }
+//   parityOf(E, text, fsFactory, env)          -> { identical, direct, cli } the headless-parity badge: the window run and the command-line run give the same JSON report
+import { createSession, logLine, reportJson } from './cmdSession.js';
+import { parseMacroFile } from './cmdScript.js';
+
+export const PROGRAMS = ['product-cli', 'schedmate-cli'];
+const FLAGS = { '--quiet': 'quiet', '-q': 'quiet', '--dry-run': 'dryRun', '--skip-unsupported': 'skipUnsupported' };
+const VALUES = { '--macros': 'macros', '--json': 'json', '--root': 'root', '--user': 'user', '--role': 'role', '--profile': 'profile' };
+
+export function tokenize(line) {
+  const out = []; let cur = '', q = null, any = false;
+  for (const c of String(line || '')) {
+    if (q) { if (c === q) q = null; else cur += c; } else if (c === '"' || c === "'") { q = c; any = true; } else if (/\s/.test(c)) { if (cur || any) out.push(cur); cur = ''; any = false; } else cur += c;
+  }
+  if (cur || any) out.push(cur);
+  return PROGRAMS.includes((out[0] || '').toLowerCase()) ? out.slice(1) : out;
+}
+
+export function parseArgs(argv) {
+  const a = { script: null, macros: null, quiet: false, dryRun: false, skipUnsupported: false, json: null, root: null, user: 'cli', role: 'admin', profile: 'auto', errors: [] };
+  const list = [...argv]; if (list[0] === 'run') list.shift(); else if (list.length) a.errors.push('unknown command "' + list[0] + '": the only command is run');
+  for (let i = 0; i < list.length; i++) {
+    const x = list[i];
+    if (FLAGS[x]) a[FLAGS[x]] = true;
+    else if (VALUES[x]) { if (i + 1 >= list.length || /^--/.test(list[i + 1])) a.errors.push(x + ' needs a value'); else a[VALUES[x]] = list[++i]; }
+    else if (/^-/.test(x)) a.errors.push('unknown option ' + x);
+    else if (!a.script) a.script = x; else a.errors.push('unexpected argument ' + x);
+  }
+  if (!a.script && !a.errors.length) a.errors.push('no script: product-cli run <script> [--macros file] [--quiet]');
+  if (!['viewer', 'planner', 'admin'].includes(a.role)) a.errors.push('--role is viewer, planner or admin');
+  if (!['auto', 'day', 'spider'].includes(a.profile)) a.errors.push('--profile is auto, day or spider');
+  return a;
+}
+
+export const usage = () => ['product-cli run <script> [--macros <file>] [--quiet] [--dry-run] [--skip-unsupported] [--json <file>] [--root <dir>]',
+  '  exit 0 clean | 1 finished with warnings | 2 a command aborted or was refused'].join('\n');
+
+const dec = (b) => new TextDecoder().decode(b);
+export function cliExecute(argv, deps = {}) {
+  const args = parseArgs(Array.isArray(argv) ? argv : tokenize(argv)), lines = [];
+  if (args.errors.length) return { exit: 2, lines: [...args.errors.map(e => 'error: ' + e), usage()], json: null, result: null, args };
+  const fs = deps.fs, sb = fs.readFile(args.script);
+  if (!sb) return { exit: 2, lines: ['error: script not found: ' + args.script], json: null, result: null, args };
+  let macros = {};
+  if (args.macros) { const mb = fs.readFile(args.macros); if (!mb) return { exit: 2, lines: ['error: macro file not found: ' + args.macros], json: null, result: null, args }; macros = parseMacroFile(dec(mb)); }
+  const s = createSession({ E: deps.E, fs, now: deps.now, user: args.user, role: args.role, dryRun: args.dryRun, skipUnsupported: args.skipUnsupported, profile: args.profile, macros, ...(deps.extraEnv || {}) });
+  const t0 = Date.now(), r = s.run(dec(sb), { file: args.script });
+  if (!args.quiet) for (const e of r.log) lines.push(logLine(e));
+  const word = r.exit === 0 ? 'finished' : r.exit === 1 ? 'finished with ' + r.stats.warnings + ' warning' + (r.stats.warnings === 1 ? '' : 's') : 'aborted';
+  lines.push('exit ' + r.exit + ' (' + word + ') ' + r.stats.executed + ' of ' + r.stats.statements + ' statements' + (r.dryRun ? ', dry run: ' + r.planned.length + ' audit rows planned' : '') + ', ' + (Date.now() - t0) + ' ms');
+  const json = reportJson(r);
+  if (args.json) { if (args.dryRun) lines.push('dry run: ' + args.json + ' not written'); else { try { fs.writeFile(args.json, json); lines.push('report written to ' + args.json); } catch (e) { lines.push('error: ' + e.message); return { exit: 2, lines, json, result: r, args }; } } }
+  return { exit: r.exit, lines, json, result: r, args };
+}
+
+const strip = (json) => JSON.stringify(JSON.parse(json), (k, v) => (k === 'elapsedMs' ? undefined : v));
+/** the same script through the session and through the command line, on two fresh copies of the files: the reports must be equal (time apart) */
+export function parityOf(E, text, fsFactory, env = {}) {
+  const a = fsFactory(), b = fsFactory();
+  const direct = createSession({ E, fs: a, user: 'cli', macros: env.macros || {}, now: env.now, profile: env.profile }).run(text, { file: 'script.pscript' });
+  b.writeFile('script.pscript', text);
+  const cli = cliExecute(['run', 'script.pscript', '--quiet'], { E, fs: b, now: env.now, extraEnv: { macros: env.macros || {} } });
+  const j1 = strip(reportJson(direct)), j2 = strip(cli.json);
+  return { identical: j1 === j2 && direct.exit === cli.exit, exit: [direct.exit, cli.exit], reports: [direct.reports.length, JSON.parse(cli.json).reports.length] };
+}

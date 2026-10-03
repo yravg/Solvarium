@@ -218,5 +218,88 @@ await t('F30 session: the registry lists the commands the session binds (honest 
   ok(s.bound.every(n => entryOf(n) && entryOf(n).status !== 'unsupported'), 'every bound command is implemented or stub in the registry');
 });
 
+
+// ---------------------------------------------------------------- demo data, the command line and the library (F30 F71 F35)
+const { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY, goldenReplay, GOLDEN } = await import('../src/workspace/logic/cmdDemo.js');
+const { tokenize, parseArgs, cliExecute, parityOf } = await import('../src/workspace/logic/cmdCli.js');
+const SL = await import('../src/workspace/logic/scriptLib.js');
+const AG = await import('../src/agent/agent.js');
+const runDemo = (text, o = {}) => createSession({ E, fs: o.fs || demoFs(), macros: { CODE: 'CF' }, now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana', ...o }).run(text);
+
+await t('F30 demo scripts and the golden replay on the stand-in (SP-15-04, SP-15-05)', () => {
+  let r = runDemo(SCRIPT_1);
+  eq([r.exit, r.reports.map(x => x.command + ':' + x.makespan + ':' + x.finish)], [0, ['PROJCALCSCHED:5:2024-01-05 17:00', 'PROJCALCCOST:5:2024-01-05 17:00', 'PROJCALCRES:5:2024-01-05 17:00']], 'script 1: 5 wd, finish Fri 2024-01-05 17:00 [' + r.log.filter(e => e.status !== 'ok').map(logLine).join(' / ') + ']');
+  r = runDemo(SCRIPT_2);
+  eq([r.exit, r.reports[0].makespan, r.reports[0].finish], [0, 7, '2024-01-09 17:00'], 'script 2 Standard: 7 wd, Tue 2024-01-09 17:00');
+  r = runDemo(NIGHTLY);
+  eq([r.exit, r.stats.warnings, r.stats.executed], [1, 2, 7], 'the nightly Riverside run: exit 1 with exactly 2 warnings (backward scheduling, shortened save)');
+  r = runDemo(MONTHLY);
+  eq([r.exit, r.reports.length], [0, 1], 'the monthly control runs clean [' + r.log.filter(e => e.status !== 'ok').map(logLine).join(' / ') + ']');
+  const g = goldenReplay(E);
+  eq(g.map(x => [x.id, x.standIn.ok, x.real.status]), [['s1', true, 'skipped'], ['s2', true, 'skipped'], ['s3', true, 'skipped']], 'golden replay: the stand-in matches its hand-computed values; the real folders are skipped without them');
+  eq(GOLDEN[0].real, { makespan: 82, finish: '2009-09-22 17:00', cost: 502094.4 }, 'the House A script 1 reference: 82 wd, 22/09/2009 17:00, R$502,094.40');
+});
+
+await t('F30 command line: product-cli run nightly.pscript --macros site.pmac --quiet (SP-15-03, SP-20-36)', () => {
+  eq(tokenize('product-cli run nightly.pscript --macros site.pmac --quiet'), ['run', 'nightly.pscript', '--macros', 'site.pmac', '--quiet'], 'tokenize drops the program name');
+  eq(tokenize('schedmate-cli run "my script.pscript" --json out.json'), ['run', 'my script.pscript', '--json', 'out.json'], 'quotes keep spaces');
+  const a = parseArgs(['run', 'x.pscript', '--dry-run', '--skip-unsupported', '--root', 'd']);
+  eq([a.script, a.dryRun, a.skipUnsupported, a.root, a.errors], ['x.pscript', true, true, 'd', []], 'flags and values');
+  eq(parseArgs(['run']).errors.length + parseArgs(['run', 'a', '--bogus']).errors.length + parseArgs(['run', 'a', '--macros']).errors.length, 3, 'no script, unknown option, missing value are errors');
+  const fs = demoFs(), c = cliExecute('product-cli run nightly.pscript --macros site.pmac --quiet --json out/report.json', { E, fs, now: () => Date.UTC(2024, 0, 3, 9, 0) });
+  eq([c.exit, c.lines.length, /^exit 1 \(finished with 2 warnings\)/.test(c.lines[0])], [1, 2, true], 'quiet prints only the summary, exit 1 with 2 warnings');
+  eq(JSON.parse(fs.text('out/report.json')).exit, 1, '--json writes the report file');
+  const v = cliExecute('run nightly.pscript', { E, fs: demoFs() });
+  ok(v.lines.length > 5 && /PROJCALCSCHEDRES/.test(v.lines.join('\n')), 'not quiet: one line per statement');
+  eq(cliExecute('run nope.pscript', { E, fs: demoFs() }).exit, 2, 'a missing script is exit 2');
+  eq(cliExecute('run nightly.pscript --dry-run --json o.json', { E, fs: demoFs() }).lines.some(l => /not written/.test(l)), true, 'dry run does not write the report');
+  const p = parityOf(E, SCRIPT_2, () => demoFs(), { macros: { CODE: 'CF' } });
+  eq([p.identical, p.exit], [true, [0, 0]], 'headless parity: the session and the command line give the same JSON report');
+});
+
+await t('F71 editor: diagnostics, completion, recorder (SP-15-01, SP-15-08, SP-15-10)', () => {
+  const d = SL.diagnose('PROJCALCSCHED ();\nFOO ();\nCLOSEALL (SAVE : maybe);\n');
+  eq(d.map(x => x.line + ':' + x.severity), ['2:error', '3:error'], 'errors are linked to their line: an unknown command (2), a bad Y/N value (3)');
+  eq(SL.diagnose('PROJCALCSCHED PROJCALCCOST').map(x => x.severity), ['error'], 'a syntax error is an error');
+  ok(SL.diagnose('PROJSAVEWITHOUTCOSTS ();').some(x => x.severity === 'warning'), 'a shortened command is a warning');
+  eq(SL.completions('PROJCALCS', 9).map(x => x.label), ['PROJCALCSCHED', 'PROJCALCSCHEDRES'], 'completion by prefix at a statement start');
+  eq(SL.completions('PROJMONITORINCLUDE (ST', 22).map(x => x.label), ['START'], 'inside the brackets: the keys of that command');
+  eq(SL.completions('PROJMONITORINCLUDE (START : 1, ', 31).map(x => x.label), ['FINISH', 'SCHEDULING', 'PERIOD'], 'a key already used is not offered again');
+  eq(SL.completions('PROJCALCSCHED ();\n', 18), [], 'nothing to complete on an empty statement');
+  eq([SL.recorderLine('duration', { id: 'B', days: 3 }), SL.recorderLine('lag', { pred: 'A', succ: 'B', days: 1 }), SL.recorderLine('demand', { id: 'B', res: 'R2', units: 2 }), SL.recorderLine('x', {})], ['SM_SETDUR (B, 3);', 'SM_SETLAG (A, B, 1);', 'SM_SETDEMAND (B, R2, 2);', null], 'the recorder writes the SM_ lines');
+});
+
+await t('F71 library: scope, last run, project scripts survive (SP-15-11)', () => {
+  let lib = [SL.newScript('Nightly', NIGHTLY, 'ana', 'project', 1000), SL.newScript('Mine', SCRIPT_1, 'ana', 'user', 2000)];
+  eq(lib.map(x => x.scope), ['project', 'user'], 'scope user / project');
+  lib = SL.recordRun(lib, lib[0].id, { at: '2024-01-03T09:00:00Z', exit: 1 });
+  eq([lib[0].lastRun, lib[0].lastExit, lib[1].lastExit], ['2024-01-03T09:00:00Z', 1, null], 'last run and last exit are kept per script');
+  eq(SL.visibleScripts([lib[0]], [lib[1]]).map(x => x.scope), ['project', 'user'], 'the library shows project and user scripts');
+  eq(SL.remove(lib, lib[0].id).length, 1, 'remove');
+  eq(SL.upsert(lib, { ...lib[1], name: 'Renamed' })[1].name, 'Renamed', 'upsert replaces by id');
+});
+
+await t('F35 agent proposal as a script: running it equals Accept (SP-15-15)', () => {
+  const s0 = createSession({ E, fs: demoFs() }); s0.run('SETFILEEXPIMP (TEXT : cf_s1, DATEORDER : MDY);\nCREATEPROJFILE ();');
+  const P = s0.project(), by = (id) => P.activities.find(a => a.id === id);
+  const edits = [...AG.buildEdits(P, [by('B')], { kind: 'add_duration_days', value: 1 }), ...AG.buildEdits(P, [by('A')], { kind: 'add_lag_after', value: 1 }), ...AG.buildEdits(P, [by('D')], { kind: 'add_lag_before', value: 2 }), ...AG.buildEdits(P, [by('C')], { kind: 'set_resource', value: 2, resourceId: 'R2', resourceName: 'Crew' })];
+  eq(edits.map(e => e.field), ['duration', 'lag_after', 'lag_after', 'lag_before', 'lag_before', 'resource'], 'the proposal has duration, lag after, lag before and resource edits');
+  const sc = SL.proposalToScript({ summary: 'Test proposal', edits: [...edits, { field: 'add_predecessor', activityId: 'D', relatedId: 'A' }] });
+  eq([sc.count, sc.skipped.length, /not scriptable: add_predecessor/.test(sc.text)], [6, 1, true], 'six commands and one edit that has no command, said in a comment');
+  const sess2 = createSession({ E, project: P, fs: demoFs() }), r = sess2.run(sc.text);
+  const view = (Q) => JSON.stringify(Q.activities.map(a => [a.id, a.dur, (a.preds || []).map(p => [p.id, p.type, p.lag || 0]), Object.entries(a.req || {})]));
+  eq([r.exit, view(sess2.project())], [0, view(AG.applyEdits(P, edits))], 'the script leaves the project exactly as Accept does [' + r.log.filter(e => e.status !== 'ok').map(logLine).join(' / ') + ']');
+  eq(r.audit.length, 6, 'one audit row per edit command');
+});
+
+await t('F71 batch: per-step log and one failure notification (SP-AA-08)', () => {
+  const run = (st) => createSession({ E, fs: demoFs(), macros: { CODE: 'CF' } }).run(st.text);
+  const b = SL.runBatch([{ name: 'nightly', text: NIGHTLY }, { name: 'broken', text: 'FOO ();' }, { name: 'monthly', text: MONTHLY }], run, { notify: 'ana@example.com', title: 'Nightly' });
+  eq([b.steps.map(x => x.exit), b.exit, b.ran], [[1, 2, 0], 2, 3], 'every step runs and keeps its own exit; the batch exit is the worst');
+  eq([b.notification.to, b.notification.subject, /broken: FOO is not a command/.test(b.notification.body)], ['ana@example.com', 'Nightly: 1 step failed', true], 'one notification names the failed step and why');
+  eq(SL.runBatch([{ name: 'ok', text: SCRIPT_1 }], run).notification, null, 'no failure, no notification');
+  eq(SL.runBatch([{ name: 'broken', text: 'FOO ();' }, { name: 'next', text: SCRIPT_1 }], run, { stopOnFail: true }).ran, 1, 'stop on failure');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
