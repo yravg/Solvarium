@@ -9,6 +9,7 @@
 import { createSession, memFs, logLine } from './cmdSession.js';
 import { parseMacroFile } from './cmdScript.js';
 import { SERVER_ROLE } from './access.js';
+import { guardUpload } from '../../io/uploadGuard.js'; // plan 2.6: the same size / extension / signature check as the browser import
 
 export const RANK = { viewer: 0, planner: 1, admin: 2 };
 /** server role (owner / editor / viewer) -> workspace role */
@@ -107,6 +108,11 @@ export function hostedRun({ E, role, project = null, body, now }) {
   if (typeof files !== 'object' || Array.isArray(files) || !Object.values(files).every(isText)) return bad(400, '"files" is { path: text }.');
   if (Object.keys(files).length > LIMITS.files) return bad(413, 'At most ' + LIMITS.files + ' files.');
   if (Object.values(files).some(t => t.length > LIMITS.fileBytes)) return bad(413, 'A file is too large.');
+  const enc = new TextEncoder();
+  for (const [path, text] of Object.entries(files)) {
+    const why = /.[^./]+$/.test(path) ? guardUpload(enc.encode(text), path) : null; // a name without an extension is a plain script input
+    if (why) return bad(400, path + ': ' + why, { code: 'upload_refused' });
+  }
   if (b.macros != null && !isText(b.macros) && (typeof b.macros !== 'object' || Array.isArray(b.macros))) return bad(400, '"macros" is the text of a macro file or { NAME: value }.');
   for (const k of ['dryRun', 'skipUnsupported']) if (b[k] != null && typeof b[k] !== 'boolean') return bad(400, '"' + k + '" is true or false.');
   if (b.profile != null && !['auto', 'day', 'spider'].includes(b.profile)) return bad(400, '"profile" is auto, day or spider.');
