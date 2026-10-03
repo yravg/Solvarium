@@ -11,7 +11,7 @@
 // No second calculation: this file only decides which engine's numbers a screen shows. The day grid, AIRL and the agent are untouched.
 import { spiderAnalysis } from '../analysis/parity/api.js';
 import { computeSpiderDrag } from '../analysis/parity/spiderDrag.js';
-import { spiderParity, PARITY_FIELDS } from '../analysis/parity/spiderParity.js';
+import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.js';
 import { runSpiderLevel, runSpiderRscDrag, levelledForApp, cpmForApp, LEVEL_FIELDS } from '../analysis/parity/spiderLevel.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.js';
 import { projectToSpiderJSON, reduceSpiderSource, spiderFingerprint, spiderResourceFingerprint } from '../io/spider.js';
@@ -107,6 +107,21 @@ export const spiderActions = {
     if (k && k.a === a && k.day0 === day0 && k.p === this.project) return k.out;
     const out = cpmForApp(this.project, a, { day0 });
     this._spCpm = { a, day0, p: this.project, out };
+    return out;
+  },
+  /** the CPM every check reads (DCMA health, the health report): the Spider CPM in the day-grid shape under the Spider profile, else the day-grid baseline */
+  cpmForView() {
+    const base = this.baseline;
+    if (!this.spiderOn() || !base) return base;
+    const a = this.project.spiderSource ? spiderAnalysis(this.project) : null;
+    if (!a || !a.ok || a.stale) return base;
+    if (this._spView && this._spView.a === a && this._spView.base === base && this._spView.day0 === this.startUTC()) return this._spView.out;
+    const d = this.spiderCpmDays(a);
+    if (!d) return base;
+    const TF = { ...base.TF };
+    for (const act of this.project.activities) { const r = a.byCode.get(act.id); if (r && r.tfD != null) TF[act.id] = r.critical ? 0 : r.tfD; }
+    const out = { ...base, S: { ...base.S, ...d.S }, F: { ...base.F, ...d.F }, ES: { ...(base.ES || base.S), ...d.S }, EF: { ...(base.EF || base.F), ...d.F }, TF, critical: d.critical, makespan: d.makespan };
+    this._spView = { a, base, day0: this.startUTC(), out };
     return out;
   },
   /** CPM drag of every activity (hours, days), computed after the first render (it re-solves the CPM once per activity) */
@@ -280,26 +295,33 @@ export const spiderActions = {
       } : null,
     };
   },
-  /** the Spider parity card of the Validation tab: the live calculation against the values Spider exported in the file (null: no Spider source) */
+  /** the Spider parity card of the Validation tab: the live calculation against the values Spider exported in the file (null: no Spider source).
+   *  modes.cpm = the Spider CPM against the exported dates / floats / drag; modes.rsc = the Spider RSC plan against a file calculated with resource levelling */
   spiderParityVals() {
     const p = this.project;
     if (!p || !p.spiderSource) return null;
     const a = spiderAnalysis(p); if (!a || !a.ok) return null;
     const ds = this.spiderDragState();
-    const key = a;
-    if (this._spPar && this._spPar.key === key && this._spPar.ds === ds && this._spPar.pending === ds.pending) return this._spPar.val;
-    const par = spiderParity(p, { tolH: 0.5, drag: ds.array || null });
-    if (!par) return null;
+    if (this._spPar && this._spPar.key === a && this._spPar.ds === ds && this._spPar.pending === ds.pending && this._spPar.disp === this.spiderFmt().disp) return this._spPar.val;
     const fmt = this.spiderFmt();
-    const row = (r) => ({ key: r.code, code: r.code, name: r.name, ok: r.ok, misses: r.misses.map(m => ({ f: m.f, kind: m.kind, live: m.kind === 'date' ? (m.live == null ? '—' : fmt.dateLong(m.live)) : m.kind === 'flag' ? String(m.live) : (Math.round(m.live * 100) / 100) + ' h', exp: m.kind === 'date' ? fmt.dateLong(m.exp) : m.kind === 'flag' ? String(m.exp) : (Math.round(m.exp * 100) / 100) + ' h', d: m.kind === 'date' ? Math.round(m.d * 100) / 100 + ' h' : m.kind === 'hours' ? Math.round(m.d * 100) / 100 + ' h' : '' })) });
-    const val = {
-      state: par.state, pct: par.pct, tolH: par.tolH, activities: par.activities, edits: par.edits, hasDrag: par.hasDrag, dragPending: ds.pending, error: par.error || null,
-      fields: PARITY_FIELDS.map(f => ({ key: f, label: tr('spider.pf_' + f), ok: par.fields[f][0], n: par.fields[f][1] })).filter(x => x.n > 0),
-      project: par.project.map(x => ({ key: x.f, label: tr('spider.pp_' + x.f), ok: x.ok, live: x.kind === 'date' ? fmt.dateLong(x.live) : (Math.round(x.live * 100) / 100) + ' h', exp: x.kind === 'date' ? fmt.dateLong(x.exp) : (Math.round(x.exp * 100) / 100) + ' h' })),
-      misses: par.rows.filter(r => !r.ok).slice(0, 40).map(row),
-      nMiss: par.rows.filter(r => !r.ok).length,
-    };
-    this._spPar = { key, ds, pending: ds.pending, val };
+    const h2 = (x) => (Math.round(x * 100) / 100) + ' h';
+    const show = (m) => (m.kind === 'date' ? (m.live == null ? '—' : fmt.dateLong(m.live)) : m.kind === 'flag' ? String(m.live) : h2(m.live));
+    const showExp = (m) => (m.kind === 'date' ? fmt.dateLong(m.exp) : m.kind === 'flag' ? String(m.exp) : h2(m.exp));
+    const shape = (par, extra = {}) => ({
+      state: par.state, pct: par.pct, tolH: par.tolH, activities: par.activities, edits: par.edits, hasDrag: par.hasDrag, dragPending: !!extra.dragPending, error: par.error || null,
+      fields: PARITY_FIELDS.map(f => ({ key: f, label: tr('spider.pf_' + f), ok: par.fields[f] ? par.fields[f][0] : 0, n: par.fields[f] ? par.fields[f][1] : 0 })).filter(x => x.n > 0),
+      project: par.project.map(x => ({ key: x.f, label: tr('spider.pp_' + x.f), ok: x.ok, live: x.kind === 'date' ? fmt.dateLong(x.live) : h2(x.live), exp: x.kind === 'date' ? fmt.dateLong(x.exp) : h2(x.exp) })),
+      misses: par.rows.filter(r => !r.ok).slice(0, 40).map(r => ({ key: r.code, code: r.code, name: r.name, misses: r.misses.map(m => ({ f: m.f, live: show(m), exp: showExp(m), d: m.kind === 'flag' ? '' : (Math.round(m.d * 100) / 100) + ' h' })) })),
+      nMiss: par.rows.filter(r => !r.ok).length, ...extra,
+    });
+    const cpm = spiderParity(p, { tolH: 0.5, drag: ds.array || null });
+    if (!cpm) return null;
+    const rscPar = spiderParityRsc(p, { tolH: 0.5 });
+    const modes = { cpm: shape(cpm, { dragPending: ds.pending }), rsc: rscPar ? shape(rscPar, { optionsLabel: tr('spider.parity_rsc_with', { field: tr('spider.field_' + rscPar.options.field), dir: tr('spider.dir_' + rscPar.options.direction) }) }) : null };
+    // a file calculated with resource levelling is compared with the levelled plan; anything else with the CPM
+    const mode = modes.rsc && modes.rsc.state === 'passed' && modes.cpm.state !== 'passed' ? 'rsc' : 'cpm';
+    const val = { mode, modes };
+    this._spPar = { key: a, ds, pending: ds.pending, disp: fmt.disp, val };
     return val;
   },
 };
