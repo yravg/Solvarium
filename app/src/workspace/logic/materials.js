@@ -336,3 +336,16 @@ export function riversideExample() {
   m = { ...m, budgets: { [c30]: 4500 } };
   return m;
 }
+
+// ---------------------------------------------------------------- Quantity [Deficit] of a resource (SP-07-17)
+/**
+ * Per resource over a plan's usage: deficit = max(0, demand - available) summed over the days (units x days), the worst single day and the number
+ * of days that are short. usage = res.usage from the engine (resource id -> per-day units); a levelled plan with no overload sums to zero.
+ */
+export function resourceDeficits(project, usage) {
+  return project.resources.map(r => {
+    const u = (usage && usage[r.id]) || []; let total = 0, peak = 0, days = 0;
+    for (let t = 0; t < u.length; t++) { const d = Math.max(0, (u[t] || 0) - r.cap); if (d > 0) { total += d; days++; peak = Math.max(peak, d); } }
+    return { id: r.id, name: r.name, cap: r.cap, deficit: total, peak, days };
+  });
+}
