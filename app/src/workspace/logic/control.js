@@ -10,7 +10,7 @@
 //   checkpoints(trend, names)    the control checkpoint strip m1..mN
 import * as E from '../../engine/engine.js';
 import { controlLog, periodMetrics } from '../../analysis/forensics/monthly.js';
-import { prep, finishIso, finishActivity, wdDiff, dataDateIso } from '../../analysis/forensics/rev.js';
+import { finishIso, finishActivity, wdDiff } from '../../analysis/forensics/rev.js';
 import { activityBac } from '../../analysis/gantt/progress.js';
 import { forecastCost } from './eva.js';
 import { hpdOf } from './perfInput.js';
@@ -127,4 +127,3 @@ export const CASA_FELIZ = {
   rework: { cost: 522360.05, change: 2874, formula: '24 h x (42.75 + 2 x 38.50)', finish: '2009-10-05' },
   cr: { bac: 511674.40, eac: 529066.05, cost: 9580, finish: '2009-10-14' },
 };
-export { dataDateIso, prep };

@@ -23,6 +23,7 @@ export const scheduleActions = {
   },
   initDataset(key, firstLoad) {
     const E = this.E;
+    this.histReset(); // another project / version replaces the working schedule: the undo timeline goes with it
     if (key === 'custom' && !this._custom) key = 'construction';
     this.project = key === 'custom' ? this.cloneCustomProject() : key === 'surgery' ? ARCL.buildSurgery() : key === 'mfg' ? ARCL.buildManufacturing() : E.datasets[key]();
     this.baseline = E.solveCPM(this.project);
@@ -138,7 +139,9 @@ export const scheduleActions = {
   // ---------- one-step undo ----------
   // Level, Optimize, Apply and Accept replace this.project/baseline/leveled rather than mutate
   // them, so the snapshot holds references. ponytail: one step only; a history stack when asked.
-  snapUndo(label) {
+  // snapUndo / undo keep their names for every caller; the multi-step timeline (state/history.js, F31) wraps snapOnce / undoOnce.
+  snapUndo(label, kind) { return this.histSnap(label, kind); },
+  snapOnce(label) {
     this._undo = {
       label, project: this.project, baseline: this.baseline, order: this.order.slice(), orderRule: this.orderRule,
       leveled: this.leveled, levelEvents: this.levelEvents, changeBaseline: this.changeBaseline,
@@ -150,7 +153,8 @@ export const scheduleActions = {
     this.setState({ toast: text });
     this._toastT = setTimeout(() => this.setState({ toast: null }), ms);
   },
-  undo() {
+  undo() { return this.histUndo(); },
+  undoOnce() {
     const u = this._undo; if (!u) return;
     if (u.run) { this._undo = null; clearTimeout(this._toastT); this.setState({ toast: null }); u.run().catch(e => this.projErr(e)); return; } // AI builder open
     this.stopLoop(); this._opt = null; this._undo = null; // stop a running search before restoring

@@ -64,7 +64,6 @@ export default function F05Window({ api, props }) {
   const clearBaseline = () => run(async () => { api.commit(V.withBaseline(project, null), t('ws.ver.baseline_label')); setOk(t('ws.ver.baseline_cleared')); });
 
   // ---- save as
-  const latest = row ? latestCutoff(row) : null;
   const [sa, setSa] = React.useState(null);
   const form = { code: row ? row.code : 'NEW', name: project ? project.name : '', label: '', date: null, noCosts: false, storage: 'local', ...(sa || {}) };
   const setForm = (patch) => setSa({ ...form, ...patch });
