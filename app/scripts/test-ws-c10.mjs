@@ -156,4 +156,68 @@ section('F33 gap register and discrepancies');
   eq(GP.PARITY.filter(p => p.state === 'settled').length, 8, 'eight settled rules of HANDOFF');
 }
 
+// ============================================================================================================ glossary (F27)
+import * as GL from '../src/workspace/logic/glossary.js';
+import { GLOSSARY } from '../src/i18n/glossary.js';
+section('F27 glossary');
+{
+  eq(GL.TERMS.length, 30, '30 terms');
+  const c = GL.counts();
+  eq([c.built, c.partial, c.na], [9, 11, 10], 'built 9, partial 11, not available 10');
+  ok(new Set(GL.TERMS.map(t => t.id)).size === 30, 'unique ids');
+  // every not-available row names the story that would build it and has no SchedMate label; every other row has one and no story
+  ok(GL.TERMS.filter(t => t.status === 'na').every(t => /^SP-\d\d-\d\d$/.test(t.story) && !t.sm && !t.field), 'na rows: story, no label');
+  ok(GL.TERMS.filter(t => t.status !== 'na').every(t => t.sm && t.field && !t.story), 'other rows: label and field, no story');
+  eq(GL.TERMS.find(t => t.id === 'volume').story, 'SP-01-07', 'Volume -> SP-01-07 (as the screen says)');
+  eq(GL.TERMS.find(t => t.id === 'reserve').sm, 'Total float (TF)', 'Reserve = Total float');
+  eq(GL.TERMS.find(t => t.id === 'target').field, 'deadlineWd', 'Target finish -> deadlineWd');
+  eq(GL.TERMS.find(t => t.id === 'milestone').field, 'dur 0', 'Milestone -> dur 0');
+  eq(c.DOC + c.INF + c.RUN, GL.TERMS.filter(t => t.ev).length, 'evidence tags counted');
+  eq([c.DOC, c.INF, c.RUN], [9, 1, 3], 'DOC 9, INF 1, RUN 3');
+  // filter
+  eq(GL.filterTerms({ status: 'na' }).length, 10, 'filter not available');
+  eq(GL.filterTerms({ ev: 'RUN' }).map(t => t.id), ['cost_comp', 'perf_input', 'fragnet'], 'filter RUN');
+  eq(GL.filterTerms({ q: 'float' }).map(t => t.id), ['reserve'], 'search float');
+  eq(GL.filterTerms({ q: 'sp-05-4' }).map(t => t.id), ['productivity_act', 'switch', 'trigger'], 'search by story');
+  eq(GL.filterTerms({ q: 'zzz' }), [], 'search none');
+  // locked terms: 8 listed + 27 more = the 35 of i18n/glossary.js
+  const lk = GL.lockedTerms();
+  eq([lk.shown.length, lk.more, lk.total], [8, 27, 35], 'locked terms 8 + 27');
+  ok(lk.shown.every(x => GLOSSARY.includes(x)), 'locked terms come from i18n/glossary.js');
+  // nine P6 constraint codes, each to its own SchedMate type, all engine types
+  eq(GL.P6_CONSTRAINTS.length, 9, 'nine P6 constraint codes');
+  eq(new Set(GL.P6_CONSTRAINTS.map(x => x[1])).size, 9, 'distinct SchedMate types');
+  const typesLine = readFileSync(join(root, 'src/engine/engine.js'), 'utf8').split('\n').find(l => /a\.cstr \/ a\.cstr2/.test(l)) || '';
+  ok(GL.P6_CONSTRAINTS.every(x => typesLine.includes(x[1])), 'every type is an engine constraint type');
+  eq(GL.P6_CONSTRAINTS.find(x => x[0] === 'CS_MEOB')[1], 'FNLT', 'CS_MEOB = Finish on or before = FNLT');
+  eq(GL.P6_CONSTRAINTS.find(x => x[0] === 'CS_MSOA')[1], 'SNET', 'CS_MSOA = Start on or after = SNET');
+  // import warnings: the quoted Spider word finds its row
+  eq(GL.explainWarning('DPH=Hammock skipped · 2 activities (Spider Hammock)').id, 'hammock', 'warning Hammock');
+  eq(GL.explainWarning('DPH=Switch skipped · 1 activity, 3 links dropped').id, 'switch', 'warning Switch');
+  eq(GL.explainWarning('StartDir imported as lag from synthetic milestone __day0 · 29 rows').id, 'start_net', 'warning StartDir');
+  eq(GL.explainWarning('calendar X: no working weekdays found'), null, 'a warning about no term finds nothing');
+  eq(GL.explainWarning('the Reserve column is empty').id, 'reserve', 'a quoted Spider term is found');
+  eq(GL.explainWarning('DPH=Duration').p6, 'Task, fixed duration', 'the P6 word comes with it');
+  // constraint examples from a project: A (5 d) -> B (5 d, Finish no later than day 8). Early finish of B is day 12 on the 5-day calendar (it spans a weekend): TF = 8 - 12 = -4.
+  const p = E.buildConstruction();
+  const cal = p.activities[0].cal;
+  const proj = { ...p, deadlineWd: 105, activities: [
+    { id: 'A', name: 'A', dur: 5, preds: [], req: {}, cal, cstr: { type: 'SNET', day: 0 } },
+    { id: 'B', name: 'B', dur: 5, preds: [{ id: 'A', type: 'FS', lag: 0 }], req: {}, cal, cstr: { type: 'FNLT', day: 8 } },
+  ] };
+  const cpm = E.solveCPM(proj);
+  eq([cpm.ES.B, cpm.EF.B, cpm.TF.B], [5, 12, -4], 'engine: B early 5..12, TF -4 (FNLT is soft: the finish stays)');
+  const ex = GL.constraintExamples(proj, cpm);
+  eq(ex.snet, { id: 'A', name: 'A', day: 0 }, 'first Start no earlier than');
+  eq(ex.fnlt, { id: 'B', name: 'B', day: 8, tf: -4 }, 'Finish no later than carries its float');
+  eq(ex.target, { wd: 105, makespan: cpm.makespanWd, margin: 105 - cpm.makespanWd }, 'target finish margin');
+  eq(GL.constraintExamples(p, E.solveCPM(p)).snet, null, 'a project without constraints has none');
+  // every term has an English and an Indonesian note, locked terms untouched in Indonesian
+  for (const t of GL.TERMS) { ok(c10.en[GL.noteKey(t.id)] && c10.id[GL.noteKey(t.id)], 'note ' + t.id); }
+  ok(!GL.TERMS.some(t => /^(Data Date|TF|WBS|LOE)$/.test(t.spider)), 'locked terms are never a Spider-term translation');
+  for (const k of ['Data Date', 'TF', 'WBS', 'LOE']) ok(c10.id['ws.f27.locked_id'].includes(k), 'the Indonesian locked-terms note keeps ' + k);
+  const md = GL.glossaryMarkdown();
+  ok(/30 terms: 9 built, 11 partial, 10 not available/.test(md) && /not available SP-01-07/.test(md), 'markdown');
+}
+
 console.log('\nc10 acceptance: ' + passes + ' checks');
