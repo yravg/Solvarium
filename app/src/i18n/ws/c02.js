@@ -101,6 +101,16 @@ const en = {
   'ws.cal.delete_refused': 'Delete refused: {why}. Reassign them first.',
   'ws.cal.m_undo': 'Undo', 'ws.cal.m_cut': 'Cut', 'ws.cal.m_copy': 'Copy', 'ws.cal.m_paste': 'Paste', 'ws.cal.m_delete': 'Delete', 'ws.cal.m_all': 'Select all',
   'ws.cal.m_edit': 'Edit calendar', 'ws.cal.m_dup': 'Duplicate', 'ws.cal.m_main': 'Make main', 'ws.cal.m_used': 'Where used',
+  'ws.cal.cstr': 'Date constraints',
+  'ws.cal.cstr_sub': 'NET / NLT with the calendars',
+  'ws.cal.activity': 'Activity',
+  'ws.cal.net_t': 'Not earlier than: an early-start floor (Spider StartDir)',
+  'ws.cal.nlt_t': 'Not later than: a finish ceiling that turns float negative instead of moving dates (Spider FinDir)',
+  'ws.cal.set': 'Set',
+  'ws.cal.cstr_dirty': 'Apply or revert the calendar edits first',
+  'ws.cal.cstr_label': '{id} {type} {date}',
+  'ws.cal.cstr_off': '{id} constraint removed',
+  'ws.cal.cstr_set': 'Constraint set. Undo removes it.',
 };
 const id = {
   'ws.cal.title': 'Kalender',
@@ -201,5 +211,15 @@ const id = {
   'ws.cal.delete_refused': 'Penghapusan ditolak: {why}. Pindahkan dulu pemakainya.',
   'ws.cal.m_undo': 'Urungkan', 'ws.cal.m_cut': 'Potong', 'ws.cal.m_copy': 'Salin', 'ws.cal.m_paste': 'Tempel', 'ws.cal.m_delete': 'Hapus', 'ws.cal.m_all': 'Pilih semua',
   'ws.cal.m_edit': 'Edit kalender', 'ws.cal.m_dup': 'Duplikat', 'ws.cal.m_main': 'Jadikan utama', 'ws.cal.m_used': 'Dipakai di',
+  'ws.cal.cstr': 'Batasan tanggal',
+  'ws.cal.cstr_sub': 'NET / NLT bersama kalender',
+  'ws.cal.activity': 'Aktivitas',
+  'ws.cal.net_t': 'Tidak lebih awal dari: batas bawah mulai awal (StartDir Spider)',
+  'ws.cal.nlt_t': 'Tidak lebih lambat dari: batas atas selesai yang membuat float negatif tanpa menggeser tanggal (FinDir Spider)',
+  'ws.cal.set': 'Atur',
+  'ws.cal.cstr_dirty': 'Terapkan atau kembalikan dulu perubahan kalender',
+  'ws.cal.cstr_label': '{id} {type} {date}',
+  'ws.cal.cstr_off': 'Batasan {id} dihapus',
+  'ws.cal.cstr_set': 'Batasan diatur. Urungkan menghapusnya.',
 };
 export default { en, id };

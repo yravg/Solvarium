@@ -123,6 +123,14 @@ if (want('F03')) {
   await pg.click('[data-testid="f03-apply"]');
   await pg.waitForFunction(() => /09\/01\/2024 12:00/.test(document.querySelector('[data-testid="f03-finish"]').textContent));
   ok(true, 'applied to the minute');
+  // NLT on A (end of Mon 8 Jan): A finishes Tue 9 Jan 12:00, 4 working hours late -> total float -4 h, dates unchanged
+  await pg.selectOption('[data-testid="f03-cstr-act"]', 'A');
+  await pg.click('[data-testid="f03-cstr-type"] [data-k="FNLT"]');
+  await pg.fill('[data-testid="f03-cstr-date"]', '2024-01-08');
+  await pg.click('[data-testid="f03-cstr-set"]');
+  ok(await pg.waitForFunction(() => /A\s*NLT\s*2024-01-08\s*TF -4 h/.test((document.querySelector('[data-testid="f03-cstr-A"]') || {}).textContent || ''), null, { timeout: 4000 }).then(() => true, () => false), 'NLT set from the window: A total float -4 h (' + (await pg.$('[data-testid="f03-cstr-A"]') ? await text('[data-testid="f03-cstr-A"]') : '-') + ')');
+  ok(await ev(() => window.__wsApp.project.spiderSource.activities.find(r => r.Code === 'A').FinDir) === '01/09/24  00:00:00', 'carried into the Spider source as FinDir');
+  ok(/09\/01\/2024 12:00/.test(await text('[data-testid="f03-finish"]')), 'NLT is a soft ceiling: the finish does not move');
   await pg.click('[data-testid="f03-display"] [data-k="h:mm:ss"]');
   ok(await pg.waitForFunction(() => /09\/01\/2024 12:00:00/.test(document.querySelector('[data-testid="f03-finish"]').textContent), null, { timeout: 3000 }).then(() => true, () => false), 'date-time display to seconds: 09/01/2024 12:00:00 (display only)');
   // a resource calendar that never overlaps the activity calendar aborts with a message naming both
