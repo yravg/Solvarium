@@ -46,3 +46,23 @@ How a feature screen of the "SchedMate Spider Feature Screens" design canvas bec
 ## Seeing the result
 
 `npm run dev` (port 33033) locally, or the preview deployment (docs/ops/DEPLOY.md). Every feature opens from the Project Window.
+
+## Build clusters (who builds what)
+
+| Cluster | Scope | Screens | i18n module | Test script |
+|---|---|---|---|---|
+| w1 | Workspace foundation: Project Window, dockable windows, project shell | F02 U01 U02 | `i18n/ws/w1.js` | `test-ws-w1.mjs` |
+| w2 | Workspace panels: left rail + navigator, right inspector, bottom panel, header, activity centre | U03 U04 U05 U10 U11 | `i18n/ws/w2.js` | `test-ws-w2.mjs` |
+| w3 | Workspace quick access: palette + hotkeys, drag and drop, multi-project, presets, discoverability | F28 U06 U07 U08 U09 U12 | `i18n/ws/w3.js` | `test-ws-w3.mjs` |
+| c01 | Activity and data editing | F01 F09 F20 F24 F26 F49 | `i18n/ws/c01.js` | `test-ws-c01.mjs` |
+| c02 | Calendars, activity types, links, structure | F03 F04 F15 F21 F61 F69 | `i18n/ws/c02.js` | `test-ws-c02.mjs` |
+| c03 | Gantt, diagrams, signals | F06 F07 F22 F39 F52 F53 F55 F72 | `i18n/ws/c03.js` | `test-ws-c03.mjs` |
+| c04 | Calculation options, RCS, reports, performance | F10 F18 F19 F23 F25 F41 F44 | `i18n/ws/c04.js` | `test-ws-c04.mjs` |
+| c05 | Resources | F11 F14 F17 F51 F57 | `i18n/ws/c05.js` | `test-ws-c05.mjs` |
+| c06 | Cost, materials, finance | F32 F58 F59 F64 F68 F73 | `i18n/ws/c06.js` | `test-ws-c06.mjs` |
+| c07 | Import, export, interchange | F12 F13 F16 F45 F65 F70 | `i18n/ws/c07.js` | `test-ws-c07.mjs` |
+| c08 | Versions, progress, control | F05 F31 F34 F36 F46 F54 F62 F67 | `i18n/ws/c08.js` | `test-ws-c08.mjs` |
+| c09 | Risk | F43 F60 F63 F66 | `i18n/ws/c09.js` | `test-ws-c09.mjs` |
+| c10 | Testing, documentation, help, reports | F08 F27 F29 F33 F37 F38 F42 F47 | `i18n/ws/c10.js` | `test-ws-c10.mjs` |
+| c11 | Automation, platform, portfolio | F30 F35 F71 F74 F75 | `i18n/ws/c11.js` | `test-ws-c11.mjs` |
+| c12 | Settings and appearance | F40 F48 F50 F56 | `i18n/ws/c12.js` | `test-ws-c12.mjs` |
