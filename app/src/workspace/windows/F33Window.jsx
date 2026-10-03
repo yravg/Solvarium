@@ -102,11 +102,11 @@ export default function F33Window({ api }) {
       <div className="c10-two">
         <Sec title={t('ws.f33.ev')} right={<span className="c4-muted">{t('ws.f33.ev_sub')}</span>} testid="f33-ev">
           <table className="c4-tbl">
-            <thead><tr><th>{t('ws.f33.ev_sem')}</th><th>{t('ws.f33.ev_tag')}</th><th>{t('ws.f33.ev_fx')}</th><th>{t('ws.f33.ev_tol')}</th><th>{t('ws.f33.col_status')}</th></tr></thead>
+            <thead><tr><th>{t('ws.f33.ev_sem')}</th><th>{t('ws.f33.ev_tag')}</th><th>{t('ws.f33.ev_fx')}</th><th>{t('ws.f33.ev_build')}</th><th>{t('ws.f33.ev_tol')}</th><th>{t('ws.f33.col_status')}</th></tr></thead>
             <tbody>
               {evidence.map(e => (
                 <tr key={e.id}>
-                  <td>{e.semantics}</td><td>{e.tag}</td><td className="c4-mono">{e.fixture}</td><td>{e.tolerance}</td>
+                  <td>{e.semantics}</td><td>{e.tag}</td><td className="c4-mono">{e.fixture}</td><td className="c4-mono" data-testid={'f33-evb-' + e.id}>{e.build}</td><td>{e.tolerance}</td>
                   <td><select className="c10-input" value={e.status} disabled={!can} aria-label={e.id} onChange={(ev) => save(setEvidence(ext, e.id, ev.target.value, today(), by), 'Gap register: ' + e.id)} data-testid={'f33-ev-' + e.id}>
                     {EVIDENCE_STATUS.map(s => <option key={s} value={s}>{s}</option>)}</select></td>
                 </tr>
