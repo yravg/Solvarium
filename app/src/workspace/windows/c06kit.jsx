@@ -64,9 +64,10 @@ export function Check({ checked, onChange, label, disabled, testid }) {
 export function Field({ label, children }) { return <div className="c6-field"><span className="c6-lbl">{label}</span>{children}</div>; }
 
 /** Number cell: commits on blur / Enter (null = blank), Esc cancels. onCommit(value|null) may return an error string, shown in red until the next edit. */
-export function Num({ value, onCommit, dec, disabled, testid, placeholder, width, blank }) {
+export function Num({ value, onCommit, dec, disabled, testid, placeholder, width, blank, grouped }) {
   const [txt, setTxt] = React.useState(null), [bad, setBad] = React.useState(false);
-  const shown = txt != null ? txt : value == null || value === '' ? '' : (dec != null && isFinite(+value) ? String(Math.round(+value * 10 ** dec) / 10 ** dec) : String(value));
+  const plain = value == null || value === '' ? '' : (dec != null && isFinite(+value) ? String(Math.round(+value * 10 ** dec) / 10 ** dec) : String(value));
+  const shown = txt != null ? txt : (grouped && plain !== '' && isFinite(+plain) ? Number(plain).toLocaleString('en-GB', { maximumFractionDigits: dec == null ? 6 : dec }) : plain);
   const done = () => {
     if (txt == null) return;
     const s = txt.trim().replace(/,/g, ''); setTxt(null);
@@ -76,7 +77,7 @@ export function Num({ value, onCommit, dec, disabled, testid, placeholder, width
     const r = onCommit(v); setBad(typeof r === 'string');
   };
   return <input className={'c6-in n' + (bad ? ' bad' : '')} style={width ? { width } : undefined} value={shown} disabled={disabled} placeholder={placeholder} data-testid={testid}
-    onFocus={e => { setTxt(shown); e.target.select(); }} onChange={e => setTxt(e.target.value)} onBlur={done}
+    onFocus={e => { setTxt(plain); e.target.select(); }} onChange={e => setTxt(e.target.value)} onBlur={done}
     onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); else if (e.key === 'Escape') { setTxt(null); setBad(false); e.target.blur(); } }} />;
 }
 /** Text cell with the same commit rules. onCommit(text) may return an error string. */

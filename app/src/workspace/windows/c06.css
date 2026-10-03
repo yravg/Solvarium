@@ -88,3 +88,5 @@ select.c6-in { padding: 3px 2px; cursor: pointer; }
 .c6-tbl.fixed { table-layout: fixed; }
 .c6-tbl.fixed td { overflow: hidden; }
 .c6-banner { padding: 8px 14px 6px; flex: none; background: var(--c6-card); border-bottom: 1px solid var(--c6-line); }
+.c6-btn.accent:hover:not(:disabled) { background: var(--accent-2, #C13E24); border-color: var(--accent-2, #C13E24); }
+.c6-btn.primary:hover:not(:disabled) { background: #1D4038; }

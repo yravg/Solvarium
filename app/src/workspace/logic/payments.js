@@ -52,8 +52,10 @@ export function periodsOf(startIso, finishIso, period = 'month') {
 export function planPayments(ctx, opts, phaseCost) {
   const o = { ...defaultOptions(), ...opts };
   const cal = calOf(ctx.project, o.cal), n = Math.ceil(Math.max(0, +o.delayHours || 0) / hpd(cal) - 1e-9);
-  // the finish date as the app shows it (the schedule's finish moment, 21-Nov-24 for Riverside), not the last working day inside it
-  const finishDay = Math.max(0, Math.ceil((ctx.cpm && ctx.cpm.makespan) || 0)), finishIso = dayToIso(ctx.startIso, finishDay);
+  // the finish date as the app shows it (the schedule's finish moment, 21-Nov-24 for Riverside), not the last working day inside it. The payment
+  // phase itself is left out: a milestone due after the finish would otherwise move the finish and the next run would plan on its own output.
+  const work = ctx.project.activities.filter(a => a.kind !== 'LOE' && a.wbs !== o.phaseName && ctx.cpm.F[a.id] != null);
+  const finishDay = work.length ? Math.max(0, Math.ceil(Math.max(...work.map(a => ctx.cpm.F[a.id])))) : Math.max(0, Math.ceil((ctx.cpm && ctx.cpm.makespan) || 0)), finishIso = dayToIso(ctx.startIso, finishDay);
   const contract = +o.contract || 0;
   const adv = o.advance && +o.advance.value > 0 ? (o.advance.type === 'pct' ? r2(contract * (+o.advance.value) / 100) : r2(+o.advance.value)) : 0;
   const rows = [];
@@ -61,7 +63,7 @@ export function planPayments(ctx, opts, phaseCost) {
   let slots = [];
   if (o.mode === 'phases') {
     const by = new Map();
-    for (const a of ctx.project.activities) { const f = ctx.cpm.F[a.id]; if (f == null || a.kind === 'LOE') continue; const p = phaseOf(a); by.set(p, Math.max(by.get(p) ?? -1, f)); }
+    for (const a of ctx.project.activities) { const f = ctx.cpm.F[a.id]; if (f == null || a.kind === 'LOE' || a.wbs === o.phaseName) continue; const p = phaseOf(a); by.set(p, Math.max(by.get(p) ?? -1, f)); }
     slots = [...by.entries()].sort((a, b) => a[1] - b[1]).map(([p, f]) => ({ label: p, end: dayToIso(ctx.startIso, Math.max(0, Math.ceil(f))), weight: (phaseCost && phaseCost[p] > 0) ? phaseCost[p] : 0 }));
     if (slots.some(s => s.weight > 0)) slots = slots.map(s => ({ ...s, weight: s.weight || 0 })); else slots = slots.map(s => ({ ...s, weight: 1 }));
   } else {
@@ -76,7 +78,8 @@ export function planPayments(ctx, opts, phaseCost) {
     rows.push({ label: s.label, due: dueDate(ctx.startIso, cal, s.end, n), amount: amt, kind: o.mode === 'phases' ? 'phase' : 'period', periodEnd: s.end });
   });
   const total = r2(rows.reduce((s, r) => s + r.amount, 0));
-  return { rows, total, contract, balanced: Math.abs(total - r2(contract)) < 0.005, advance: adv, each: slots.length ? r2(rest / slots.length) : 0, delayDays: n, slots: slots.length };
+  const lastDue = rows.length ? rows.map(r => r.due).sort().pop() : null;
+  return { rows, total, contract, balanced: Math.abs(total - r2(contract)) < 0.005, advance: adv, each: slots.length ? r2(rest / slots.length) : 0, delayDays: n, slots: slots.length, finishIso, lastDue, afterFinish: !!lastDue && lastDue > finishIso };
 }
 
 // ---------------------------------------------------------------- the milestones in the project
@@ -124,3 +127,20 @@ export function rerun(project, ctx, rows, plan, opts) {
 }
 /** Receipts as dated amounts for the investment analysis. */
 export const receipts = (rows) => (rows || []).map(r => ({ date: r.due, amount: +r.amount || 0, label: r.label }));
+
+// ---------------------------------------------------------------- editing one generated milestone, adding a manual one
+/** New project with milestone `id` moved to `due` (ISO), renamed to `label`: its SNET constraint and name follow. Unknown id: unchanged. */
+export function editMilestone(project, startIso, id, patch) {
+  return { ...project, activities: project.activities.map(a => {
+    if (a.id !== id) return a;
+    let x = { ...a };
+    if (patch.label != null) x.name = patch.label;
+    if (patch.due != null) x.cstr = { type: 'SNET', day: Math.max(0, isoToDay(startIso, patch.due)) };
+    return x;
+  }) };
+}
+/** A milestone the user adds by hand to the payment phase (never replaced by a re-run). Returns { project, row }. */
+export function addManualMilestone(project, startIso, { label, due, amount = 0, phaseName = 'Payment', cal }) {
+  const id = uniq(project, 'PAY', []), day = Math.max(0, isoToDay(startIso, due));
+  return { project: { ...project, activities: [...project.activities, { id, name: label || 'Milestone', dur: 0, preds: [], req: {}, crash: null, cal: cal || project.defaultCal, wbs: phaseName, cstr: { type: 'SNET', day } }] }, row: { id, label: label || 'Milestone', amount: +amount || 0, due, kind: 'manual', source: 'manual' } };
+}

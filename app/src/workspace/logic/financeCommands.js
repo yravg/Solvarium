@@ -73,10 +73,11 @@ export function runCommands(text, settings, getInput) {
 }
 
 /** The commands that reproduce the options in force (the "Copy commands" box). */
-export function commandsFor(settings, componentCodes = []) {
+export function commandsFor(settings, components = []) {
   const s = { ...defaultSettings(), ...settings }, L = { month: 'M', quarter: 'Q', year: 'Y' };
   const lines = ['PROJSETCOST (PERIOD : ' + L[s.period] + ', USEDISCOUNT : ' + (s.useDiscount ? 'Y' : 'N') + ', SIMPLE : ' + (s.method === 'simple' ? 'Y' : 'N') + ', END : ' + (s.at === 'end' ? 'Y' : 'N') + ');'];
-  for (const code of componentCodes) lines.push('PROJSETNPV (' + code + ', ' + ((s.rules && s.rules[code]) || 'D') + ');');
+  // components: codes, or { code, capitalise }; a capitalised component is C, else D, unless a rule was set
+  for (const c of components) { const code = typeof c === 'string' ? c : c.code; lines.push('PROJSETNPV (' + code + ', ' + ((s.rules && s.rules[code]) || (c && c.capitalise ? 'C' : 'D')) + ');'); }
   lines.push('PROJSETPAYBACK (' + ((s.extra && s.extra.PAYBACK_CODE) || '*') + ', ' + ((s.extra && s.extra.PAYBACK_TYPE) || 'P') + ', moment : ' + (s.payback === 'first' ? 'Y' : 'N') + ');');
   lines.push('PROJCALCIRR (); PROJCALCMIRR (); PROJCALCPAYBACK ();');
   return lines.join('\n');
