@@ -846,6 +846,9 @@ if (want('F52')) {
   ok(await pg.locator('[data-testid^="f52-mk-"]').count() === 8, 'F52: the marker preview lists the first activities');
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f52-export"]')]);
   ok(dl.suggestedFilename() === 'signals.xlsx', 'F52: the export downloads signals.xlsx');
+  const [dv] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="f52-export-svg"]')]);
+  const svgText = await (async () => { const st = await dv.createReadStream(); const chunks = []; for await (const c of st) chunks.push(c); return Buffer.concat(chunks).toString('utf8'); })();
+  ok(dv.suggestedFilename() === 'signals.svg' && svgText.startsWith('<svg') && (svgText.match(/data-marker=/g) || []).length >= 1, 'F52: the SVG export downloads signals.svg with the marker shapes (' + (svgText.match(/data-marker=/g) || []).length + ')');
   // types
   await pg.click('[data-testid="f52-tab-types"]');
   ok(await pg.locator('[data-testid^="f52-type-"]').count() === 6, 'F52: six DPH types');

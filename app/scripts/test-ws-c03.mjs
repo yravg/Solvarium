@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import fs from 'node:fs';
 import { createStore, reviveProject, serializeProject } from '../src/projects/store.js';
-import { signalFor, markerOf, signalFromRule, describeSignal, validateSignal, signalsOf, DEFAULT_SIGNALS, typesOf, typeOf, typeStyle, lineCss, DPH_TYPES, VIEW_OTHER, ICONS } from '../src/workspace/logic/signals.js';
+import { markersSvg, signalFor, markerOf, signalFromRule, describeSignal, validateSignal, signalsOf, DEFAULT_SIGNALS, typesOf, typeOf, typeStyle, lineCss, DPH_TYPES, VIEW_OTHER, ICONS } from '../src/workspace/logic/signals.js';
 import { indicatorTiles, earnedFraction, plannedFraction } from '../src/workspace/logic/indicators.js';
 import { presetRule, colorOf } from '../src/analysis/gantt/colors.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
@@ -854,6 +854,18 @@ async function versionKeeps(key, value) {
   eq(sel.scene.paths.filter(q => q.traced).map(q => q.id), ['B'], 'F55 AOA: the selected activity arrow is highlighted');
   const rv = E.buildConstruction(), mr = aoaLayout(rv, { cpm: E.solveCPM(rv), critical: new Set() });
   eq(real(mr).length, rv.activities.length, 'F55 AOA: Riverside: one arrow per activity (' + rv.activities.length + '), ' + dum(mr).length + ' dummies, ' + mr.events.length + ' events');
+}
+
+// F52: the markers as an SVG file (shapes, not font glyphs)
+{
+  const sig = { code: 'S', field: 'tf', intervals: [{ from: null, to: 0, code: 'R', color: '#D9482B', icon: 'triangleDown' }, { from: 0, to: 5, code: 'A', color: '#C88A2D', icon: 'diamond' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'dot' }] };
+  const rows = [{ id: 'A1', name: 'Dig & lay', tf: -2 }, { id: 'A2', name: 'Pour', tf: 3 }, { id: 'A3', name: 'Cure', tf: 9 }, { id: 'A4', name: 'No value', tf: null }].map(r => ({ ...r, m: markerOf(sig, r.tf) }));
+  const svg = markersSvg(rows, { title: 'Signals <test>' });
+  ok(svg.startsWith('<svg xmlns') && svg.trim().endsWith('</svg>'), 'F52: the marker export is an SVG document');
+  eq([(svg.match(/<polygon/g) || []).length, (svg.match(/<circle/g) || []).length], [2 + 0, 1], 'F52: triangle-down and diamond are polygons, the dot a circle (3 markers)');
+  ok(svg.includes('fill="#D9482B"') && svg.includes('fill="#C88A2D"') && svg.includes('fill="#2F6B4F"'), 'F52: every marker keeps its colour');
+  ok(svg.includes('Dig &amp; lay') && svg.includes('Signals &lt;test&gt;') && !svg.includes('<test>'), 'F52: names and the title are escaped');
+  ok(svg.includes('>A4<') && (svg.match(/<(polygon|circle|rect|path)[^>]*data-marker/g) || []).length === 3, 'F52: a row with no marker draws none');
 }
 
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
