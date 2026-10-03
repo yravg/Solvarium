@@ -48,8 +48,8 @@ export const Pill = ({ children, tone, title, testid }) => {
 export const Tabs = ({ items, value, onChange, testid }) => (
   <div role="tablist" style={{ display: 'flex', gap: 2, flexWrap: 'wrap' }} data-testid={testid}>
     {items.map(it => (
-      <button key={it.id} type="button" role="tab" aria-selected={value === it.id} data-testid={(testid || 'tab') + '-' + it.id} onClick={() => onChange(it.id)}
-        style={{ font: 'inherit', fontSize: 12, fontWeight: 600, padding: '5px 11px', borderRadius: 7, border: '1px solid ' + (value === it.id ? 'var(--accent)' : 'transparent'), background: value === it.id ? 'var(--accent-soft)' : 'transparent', color: 'var(--text)', cursor: 'pointer' }}>
+      <button key={it.id} type="button" role="tab" aria-selected={value === it.id} disabled={it.disabled} data-testid={(testid || 'tab') + '-' + it.id} onClick={() => onChange(it.id)}
+        style={{ font: 'inherit', fontSize: 12, fontWeight: 600, padding: '5px 11px', borderRadius: 7, border: '1px solid ' + (value === it.id ? 'var(--accent)' : 'transparent'), background: value === it.id ? 'var(--accent-soft)' : 'transparent', color: it.disabled ? 'var(--dim)' : 'var(--text)', cursor: it.disabled ? 'default' : 'pointer' }}>
         {it.label}{it.count != null ? <span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 10.5, marginLeft: 6 }}>{it.count}</span> : null}
       </button>
     ))}

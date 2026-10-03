@@ -1,0 +1,151 @@
+// Resource loading (F14): peaks, overload windows, required-vs-available histograms, centre / department roll-ups, package roll-up, the Markdown
+// overload report. Pure: it reads the usage arrays the app already computed for the plan on screen (day grid: baseline / AIRL, Spider: the minute
+// CPM or the RSC plan, workspace/logic/plan.js) and the availability of each resource (capacity, or the F57 periods), nothing else.
+//
+// Definitions (the ones the Gantt, the KPI strip and the engine already use, so every screen counts the same):
+//   usage[r][t]       units of resource r booked on project day t (the PEAK of the units working at the same moment that day)
+//   overloaded day    usage[r][t] > available(r, t)       ("res-day": KPI 'Overloaded res-days' counts them)
+//   overload window   a run of consecutive overloaded days of one resource (a weekend breaks it: usage is 0 there): { res, from, to (inclusive), wd, peak, cap, deficit, acts }
+//   Quantity [Deficit] max(0, demand - available): the largest shortfall of the window; 0 everywhere on a levelled plan
+//   peak flag         a resource with peak = false (F17) is left out of the windows, the res-day count and the report
+const EPS = 1e-9;
+const DAY = 86400000;
+
+/** Overload model of one plan. opts: { project, resources (readResources rows), usage { rid: arrayLike }, S, F (activity -> day, F exclusive), makespan,
+ *  bookings: Map(rid -> [{ act, units }]), avail: (resource, t) -> number, includePeakOff } */
+export function loadingModel(o) {
+  const { project, usage, S = {}, F = {}, makespan = 0 } = o;
+  const res = [], windows = [];
+  const span = makespan + 1; // the same range the engine scans (0 .. makespan + 1)
+  for (const r of o.resources) {
+    const u = usage[r.id] || [], arr = new Float32Array(span + 1), av = new Float32Array(span + 1);
+    let peak = 0, peakDay = 0;
+    for (let t = 0; t <= span; t++) { const v = u[t] || 0; arr[t] = v; av[t] = o.avail ? o.avail(r, t) : r.cap; if (v > peak) { peak = v; peakDay = t; } }
+    const counted = r.peak !== false || !!o.includePeakOff;
+    const wins = [];
+    let cur = null, overDays = 0, deficit = 0;
+    if (counted) for (let t = 0; t <= span; t++) {
+      const over = arr[t] > av[t] + EPS;
+      if (over) {
+        overDays++; deficit = Math.max(deficit, arr[t] - av[t]);
+        if (!cur) { cur = { res: r.id, from: t, to: t, wd: 0, peak: 0, cap: av[t], deficit: 0 }; wins.push(cur); }
+        cur.to = t; cur.wd++;
+        if (arr[t] > cur.peak) { cur.peak = arr[t]; cur.cap = av[t]; }
+        cur.deficit = Math.max(cur.deficit, arr[t] - av[t]);
+      } else cur = null;
+    }
+    const bk = (o.bookings && o.bookings.get(r.id)) || [];
+    for (const w of wins) w.acts = [...new Set(bk.filter(b => (S[b.act] ?? Infinity) <= w.to && (F[b.act] ?? -Infinity) > w.from).map(b => b.act))];
+    const row = { id: r.id, name: r.name, color: r.color, cap: r.cap, peakFlag: r.peak !== false, counted, series: arr, avail: av, peak, peakDay, deficit: Math.max(0, peak - Math.min(...av.slice(0, span + 1))), overDays, maxDeficit: deficit, windows: wins, perHour: r.perHour };
+    res.push(row); windows.push(...wins);
+  }
+  const over = res.filter(r => r.counted && r.overDays > 0);
+  return {
+    res, windows, span, day0: o.day0 ?? 0,
+    totals: { resDays: res.reduce((s, r) => s + (r.counted ? r.overDays : 0), 0), windows: windows.length, overloaded: over.length, counted: res.filter(r => r.counted).length, maxDeficit: over.reduce((m, r) => Math.max(m, r.maxDeficit), 0) },
+  };
+}
+
+/** Peak table: per resource the available quantity, the peak and deficit of the unlevelled plan and, when given, of the levelled one. */
+export function peakTable(unlev, lev) {
+  return unlev.res.map(r => {
+    const l = lev && lev.res.find(x => x.id === r.id);
+    const cap = Math.min(...r.avail.slice(0, unlev.span + 1));
+    return { id: r.id, name: r.name, cap, peak: r.peak, deficit: r.counted ? Math.max(0, r.peak - cap) : 0, resDays: r.counted ? r.overDays : 0, counted: r.counted,
+      levPeak: l ? l.peak : null, levDeficit: l ? (l.counted ? Math.max(0, l.peak - cap) : 0) : null, levResDays: l ? (l.counted ? l.overDays : 0) : null };
+  });
+}
+
+/** Buckets of a series: 'day' | 'week' (7 days from day 0) | 'month' (calendar months). Units mode = the PEAK inside the bucket, hours mode = the SUM (per-day hours = units x hpd).
+ *  -> [{ t0, t1 (exclusive), v, avail (units: the lowest availability in the bucket, hours: the sum), over }] */
+export function bucketSeries(series, avail, bucket, day0Ms, mode, hpd = 8, workday = null) {
+  const out = [], n = series.length;
+  for (let t = 0; t < n;) {
+    let t1;
+    if (bucket === 'week') t1 = Math.min(n, t + 7);
+    else if (bucket === 'month') { const d = new Date(day0Ms + t * DAY); t1 = Math.min(n, Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - day0Ms) / DAY)); } else t1 = Math.min(n, t + 1);
+    if (t1 <= t) t1 = t + 1;
+    let v = 0, a = mode === 'hours' ? 0 : Infinity;
+    for (let i = t; i < t1; i++) {
+      if (mode === 'hours') { v += series[i] * hpd; if (!workday || workday(i)) a += avail[i] * hpd; } else { v = Math.max(v, series[i]); a = Math.min(a, avail[i]); }
+    }
+    if (a === Infinity) a = 0;
+    out.push({ t0: t, t1, v, avail: a, over: v > a + EPS });
+    t = t1;
+  }
+  return out;
+}
+
+/** Sum of several resources' series (resource centre / department): units add up; the available quantity is the sum (or the centre's own limit). */
+export function sumGroup(rows, limit = null) {
+  const n = rows.reduce((m, r) => Math.max(m, r.series.length), 0), series = new Float32Array(n), avail = new Float32Array(n);
+  for (const r of rows) for (let t = 0; t < r.series.length; t++) { series[t] += r.series[t]; avail[t] += r.avail[t]; }
+  if (limit != null) avail.fill(limit);
+  let peak = 0; for (let t = 0; t < n; t++) peak = Math.max(peak, series[t]);
+  let over = 0; for (let t = 0; t < n; t++) if (series[t] > avail[t] + EPS) over++;
+  return { series, avail, peak, overDays: over, limit: limit != null ? limit : null, cap: Math.min(...avail) };
+}
+
+/** Departments = resources grouped by their type / pool / dept (the Resource Gantt's roll-up rows). */
+export function departmentsOf(resources) {
+  const g = new Map();
+  for (const r of resources) { const k = r.pool || r.type || 'labour'; if (!g.has(k)) g.set(k, []); g.get(k).push(r.id); }
+  return [...g].map(([name, ids]) => ({ name, ids }));
+}
+
+/** Markdown overload report, labelled with the view it describes (leveled / unleveled) and the calculation that drove it. */
+export function overloadReportMd(model, { project = '', view = 'unleveled', stamp = '', fmtDay = (t) => 'd' + t, labels = {} } = {}) {
+  const L = { title: 'Resource overloads', view: 'View', resDays: 'res-days', windows: 'windows', resource: 'Resource', from: 'From', to: 'To', wd: 'Wd', peak: 'Peak', cap: 'Capacity', deficit: 'Quantity [Deficit]', acts: 'Activities', none: 'No overloads on this plan.', total: 'Total', ...labels };
+  const lines = [`# ${L.title}`, '', `${project}`, `${L.view}: ${view.toUpperCase()} - ${model.totals.resDays} ${L.resDays}, ${model.totals.windows} ${L.windows}`];
+  if (stamp) lines.push('', '> ' + stamp);
+  lines.push('');
+  if (!model.windows.length) { lines.push(L.none, ''); return lines.join('\n'); }
+  lines.push(`| ${L.resource} | ${L.from} | ${L.to} | ${L.wd} | ${L.peak} | ${L.cap} | ${L.deficit} | ${L.acts} |`, '|---|---|---|--:|--:|--:|--:|---|');
+  const name = new Map(model.res.map(r => [r.id, r.name]));
+  const f = (x) => (Math.round(x * 100) / 100);
+  for (const w of model.windows) lines.push(`| ${name.get(w.res) || w.res} (${w.res}) | ${fmtDay(w.from)} | ${fmtDay(w.to)} | ${w.wd} | ${f(w.peak)} | ${f(w.cap)} | ${f(w.deficit)} | ${w.acts.join(' ')} |`);
+  lines.push('', `${L.total}: ${model.totals.resDays} ${L.resDays}; max ${L.deficit.toLowerCase()} ${f(model.totals.maxDeficit)}.`, '');
+  return lines.join('\n');
+}
+
+// ------------------------------------------------------------------------------------------------------------ cost and package roll-up
+/** working days of an activity placed at day s (day-grid calendars; the engine's own rule) */
+export function occupiedDays(project, a, s, dur = a.dur) {
+  const cal = project.calendars[a.cal || project.defaultCal], out = [];
+  if (!cal || dur <= 0) return out;
+  const i = cal.firstIdxAtOrAfter[Math.max(0, Math.min(s, cal.horizon))];
+  for (let k = 0; k < dur && i + k < cal.workList.length; k++) out.push(cal.workList[i + k]);
+  return out;
+}
+/** cost per day: the cost of each assignment (hours x cost per hour, resModel rows) spread evenly over the working days of its activity in the plan */
+export function costSeries(project, rows, S, span, resourceIds = null) {
+  const series = new Float32Array(span + 1), byAct = new Map(project.activities.map(a => [a.id, a]));
+  const perAct = new Map();
+  for (const r of rows) { if (resourceIds && !resourceIds.has(r.code) && !(r.members && r.members.some(m => resourceIds.has(m.res)))) continue; perAct.set(r.act, (perAct.get(r.act) || 0) + r.cost); }
+  for (const [id, cost] of perAct) {
+    const a = byAct.get(id); if (!a || S[id] === undefined) continue;
+    const days = occupiedDays(project, a, S[id]); if (!days.length) continue;
+    const per = cost / days.length;
+    for (const t of days) if (t <= span) series[t] += per;
+  }
+  return series;
+}
+
+/** Package roll-up by WBS (top level, children below): cost, share of the total; `mgmt` names the management package (its share of the total). */
+export function packageRollup(project, byAct, { mgmt = null } = {}) {
+  const top = new Map();
+  let total = 0;
+  for (const a of project.activities) {
+    const c = (byAct.get(a.id) || { cost: 0 }).cost; if (!c) continue;
+    const parts = String(a.wbs || '').split(' / ').map(s => s.trim()).filter(Boolean);
+    const head = parts[0] || '(no WBS)', sub = parts[1] || null;
+    const t = top.get(head) || { name: head, cost: 0, children: new Map() };
+    t.cost += c; total += c;
+    if (sub) t.children.set(sub, (t.children.get(sub) || 0) + c);
+    top.set(head, t);
+  }
+  const rows = [...top.values()].map(t => ({ name: t.name, cost: t.cost, share: total ? t.cost / total : 0, children: [...t.children].map(([name, cost]) => ({ name, cost, share: total ? cost / total : 0 })) }));
+  const rx = mgmt ? null : /manage|gerenc|admin|overhead|general|preliminar/i;
+  const m = rows.find(r => (mgmt ? r.name === mgmt : rx.test(r.name))) || null;
+  return { rows, total, mgmt: m ? { name: m.name, cost: m.cost, share: m.share } : null };
+}
