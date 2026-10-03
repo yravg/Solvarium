@@ -5,6 +5,7 @@
 //
 // Usage: npx vite --port 33121 & UI_URL=http://localhost:33121 node scripts/test-ws-c11-ui.mjs   (SHOTS=<dir> saves a screenshot per window)
 import { chromium } from 'playwright';
+import { ROUTES } from '../src/workspace/logic/hostedApi.js';
 
 const BASE = process.env.UI_URL || 'http://localhost:33121';
 const SHOTS = process.env.SHOTS || '';
@@ -163,9 +164,9 @@ try {
     await pg.selectOption('[data-testid="f30-tokenrole"]', ''); await pg.selectOption('[data-testid="f30-org"]', 'other'); await pg.click('[data-testid="f30-try-send"]');
     eq(await rl(), ['404'], 'another organisation gets 404 (tenant isolation)');
     await pg.click('[data-testid="f30-tab-openapi"]');
-    eq(await n(pg, '[data-testid="f30-route-row"]'), 36, 'OpenAPI lists all 36 routes');
+    eq(await n(pg, '[data-testid="f30-route-row"]'), ROUTES.length, 'OpenAPI lists all ' + ROUTES.length + ' routes');
     await pg.fill('[data-testid="f30-oa-search"]', 'scripts/run');
-    ok((await n(pg, '[data-testid="f30-route-row"]')) >= 1 && (await n(pg, '[data-testid="f30-route-row"]')) < 36, 'the route search filters the listing');
+    ok((await n(pg, '[data-testid="f30-route-row"]')) >= 1 && (await n(pg, '[data-testid="f30-route-row"]')) < ROUTES.length, 'the route search filters the listing');
     await pg.fill('[data-testid="f30-oa-search"]', '');
     await ctxOpen(pg, '[data-testid="f30-route-row"] >> nth=0', 'F30 route row');
     await pg.keyboard.press('Escape');
@@ -235,11 +236,13 @@ try {
     await pg.click('[data-testid="f71-act-lib"]');
     ok((await n(pg, '[data-testid="f71-lib"]')) === 1, 'Script library opens the library');
     // favourite and F10
+    const favName = await pg.getAttribute('[data-testid^="f71-script-"] >> nth=0', 'data-name');
     await pg.click('[data-testid^="f71-fav-"] >> nth=0');
     ok(/Favourite/.test(await text(pg, '[data-testid^="f71-fav-"] >> nth=0')), 'a script can be marked favourite');
     await pg.click('[data-testid="f71-tab-editor"]'); await pg.keyboard.press('F10');
     await pg.waitForSelector('[data-testid="f71-exit"]');
-    ok(/script 1/.test(await text(pg, '[data-testid="f71-name"]')), 'F10 runs the favourite');
+    await pg.waitForFunction(n => document.querySelector('[data-testid="f71-name"]')?.textContent === n, favName, { timeout: 5000 }).catch(() => {});
+    eq(await text(pg, '[data-testid="f71-name"]'), favName, 'F10 runs the favourite');
     // library scopes: planner cannot share, admin can; project scripts live in ext.F71
     await pg.click('[data-testid="f71-tab-library"]');
     ok(await pg.isDisabled('[data-testid="f71-share"]'), 'a planner cannot share to the project');
