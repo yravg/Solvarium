@@ -1,0 +1,175 @@
+// F65 Publish: a version of the plan as a self-contained read-only page (Gantt SVG pages, activity table, dashboard tiles, notes, a progress-entry form),
+// as an offline ZIP, and the way back: notes keyed by activity id and progress proposals the viewer sends back as files, which the planner reviews
+// and accepts. The page holds the dates calculated when it was published and no scheduling engine. Optional hosting target: a plain HTTP endpoint
+// (PUT the page, GET the notes, DELETE); `webStore` takes fetch as a parameter. Pure.
+import { zipSync, strToU8 } from 'fflate';
+import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
+import { simpleGanttModel, firstWorkDay } from './ganttModel.js';
+import { tableToCsv } from './tableExport.js';
+
+const DAY = 86400000;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const isoOf = (startISO, d) => new Date(Date.parse(startISO + 'T00:00:00Z') + d * DAY).toISOString().slice(0, 10);
+const dayOf = (startISO, iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(startISO + 'T00:00:00Z')) / DAY);
+export const PAGE_SIZES = { '': 'Single page', A3: 'A3 (1587 px)', A1: 'A1 (3178 px)' };
+
+/** the schedule the page shows: S / F per activity (day-grid placement, F exclusive) and the critical set */
+export function pageSchedule(ctx) {
+  const c = ctx.cpm, r = ctx.res && ctx.res.S ? ctx.res : null;
+  return { S: r ? r.S : c.ES, F: r ? r.F : c.EF, critical: c.critical || new Set() };
+}
+
+/** the numbers of the dashboard tiles */
+export function dashboardTiles(ctx) {
+  const { project } = ctx, sc = pageSchedule(ctx), acts = project.activities;
+  const finish = Math.max(0, ...acts.map(a => (sc.F[a.id] ?? 0)));
+  const done = acts.filter(a => a.status === 'Complete').length;
+  return [
+    { label: 'Activities', value: String(acts.length) },
+    { label: 'Finish', value: isoOf(ctx.startISO, Math.max(0, finish - 1)) },
+    { label: 'Duration', value: finish + ' d' },
+    { label: 'Critical', value: String([...(sc.critical instanceof Set ? sc.critical : new Set(sc.critical))].filter(id => acts.some(a => a.id === id)).length) },
+    { label: 'Complete', value: acts.length ? Math.round(100 * done / acts.length) + ' %' : '0 %' },
+    { label: 'Links', value: String(acts.reduce((n, a) => n + (a.preds || []).length, 0)) },
+  ];
+}
+
+/** the activity rows of the table tab (one array per row) */
+export function pageRows(ctx) {
+  const sc = pageSchedule(ctx), crit = sc.critical instanceof Set ? sc.critical : new Set(sc.critical);
+  return ctx.project.activities.map(a => { const s = firstWorkDay(ctx.project, a, sc.S[a.id] ?? 0), f = Math.max(sc.F[a.id] ?? s, s); return [a.id, a.name, a.wbs || '', a.dur, isoOf(ctx.startISO, s), isoOf(ctx.startISO, a.dur > 0 ? f - 1 : s), ctx.cpm.TF ? ctx.cpm.TF[a.id] : '', crit.has(a.id) ? 'yes' : '']; });
+}
+
+const CSS = ':root{--bg:#fbf7ee;--ink:#14332c;--mut:#5c6b60;--line:#d8cdb8;--acc:#1f6f5c;--crit:#d9482b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}h1{font-size:18px;margin:0}header span{color:var(--mut);font-size:12px}nav{display:flex;gap:4px;padding:8px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}nav button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}nav button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}main{padding:16px 20px}section[hidden]{display:none}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #eae0cc;padding:4px 8px;text-align:left}th{background:#f6f0e2;position:sticky;top:0}.svgpage{overflow:auto;border:1px solid var(--line);background:#fff;margin-bottom:12px}.svgpage svg{display:block}label{display:block;margin:8px 0 2px;color:var(--mut);font-size:12px}input,select,textarea{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}textarea{width:min(520px,100%);min-height:70px}button.go{margin-top:10px;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer;font:inherit}.note{border-left:3px solid var(--acc);padding:2px 10px;margin:6px 0;background:#fff}.foot{color:var(--mut);font-size:12px;margin-top:18px}';
+const JS = `(function(){var D=JSON.parse(document.getElementById('d').textContent);
+function $(s){return document.querySelector(s)}
+document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('nav button').forEach(function(x){x.setAttribute('aria-selected',x===b)});document.querySelectorAll('main>section').forEach(function(s){s.hidden=s.id!==b.dataset.t})})});
+var q=$('#q');if(q)q.addEventListener('input',function(){var v=q.value.toLowerCase();document.querySelectorAll('#tbl tbody tr').forEach(function(r){r.hidden=v&&r.textContent.toLowerCase().indexOf(v)<0})});
+function save(name,obj){var b=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function send(url,obj){if(!url)return;try{fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)})}catch(e){}}
+function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var nl=[];function drawNotes(){var h='';D.notes.concat(nl).forEach(function(n){h+='<div class="note"><b>'+e(n.activity)+'</b> '+e(n.text)+'<br><small>'+e(n.by)+' '+e(n.at)+'</small></div>'});$('#notelist').innerHTML=h||'<p>No notes yet.</p>'}
+drawNotes();
+$('#addnote').addEventListener('click',function(){var t=$('#nt').value.trim(),a=$('#na').value;if(!t)return;nl.push({activity:a,text:t,by:$('#nb').value.trim(),at:new Date().toISOString().slice(0,10)});$('#nt').value='';drawNotes()});
+$('#savenotes').addEventListener('click',function(){var o={kind:'schedmate-notes',project:D.project,version:D.version,notes:nl};save('notes-'+D.slug+'.json',o);send(D.notesUrl,o)});
+$('#saveprog').addEventListener('click',function(){var rows=[];document.querySelectorAll('#prog tbody tr').forEach(function(r){var i=r.querySelectorAll('input'),s=i[0].value,f=i[1].value,p=i[2].value;if(s||f||p!=='')rows.push({activity:r.dataset.id,actualStart:s||null,actualFinish:f||null,percent:p===''?null:+p})});var o={kind:'schedmate-progress',project:D.project,version:D.version,by:$('#pb').value.trim(),proposals:rows};save('progress-'+D.slug+'.json',o);send(D.progressUrl,o)});
+})();`;
+
+/**
+ * The viewer page. ctx = { project, cpm, res, startISO, stamp, base, user?, versionLabel? }
+ * o = { scope: 'gantt' | 'pack', pageSize: '' | 'A3' | 'A1', title, dataDay, notes ([{ activity, text, by, at }]), notesUrl, progressUrl, progressIds ([ids] of the viewer's activities) }
+ */
+export function viewerHtml(ctx, o = {}) {
+  const pack = o.scope !== 'gantt', title = o.title || ctx.project.name || 'Schedule', sc = pageSchedule(ctx);
+  const dataDay = o.dataDay != null ? o.dataDay : (ctx.project.dataDate | 0) || null;
+  const svgs = ganttSvgPages(simpleGanttModel({ project: ctx.project, sched: sc, startISO: ctx.startISO, title: title + ' - ' + (ctx.stamp || ''), dataDay }), o.pageSize || '');
+  const rows = pageRows(ctx), tiles = dashboardTiles(ctx), slug = String(ctx.base || title).replace(/[^\w.-]+/g, '_');
+  const progIds = o.progressIds && o.progressIds.length ? new Set(o.progressIds) : null;
+  const data = { project: title, version: ctx.versionLabel || '', slug, notes: o.notes || [], notesUrl: o.notesUrl || '', progressUrl: o.progressUrl || '' };
+  const tabs = [['gantt', 'Gantt'], ...(pack ? [['table', 'Table'], ['dash', 'Dashboard'], ['notes', 'Notes'], ['progress', 'Progress']] : [])];
+  const acts = ctx.project.activities;
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>' + CSS + '</style></head><body>'
+    + '<header><h1>' + esc(title) + '</h1><span>' + esc(ctx.versionLabel || '') + (dataDay ? ' · data date ' + isoOf(ctx.startISO, dataDay) : '') + '</span><span>' + esc(ctx.stamp || '') + '</span><span>Read-only. No network needed, no scheduling engine inside: the dates are those calculated when this page was published' + (ctx.user ? ' by ' + esc(ctx.user) : '') + '.</span></header>'
+    + '<nav role="tablist">' + tabs.map(([id, l], i) => '<button role="tab" data-t="' + id + '" aria-selected="' + (i === 0) + '">' + l + '</button>').join('') + '</nav><main>'
+    + '<section id="gantt">' + svgs.map(s => '<div class="svgpage">' + s + '</div>').join('') + '</section>'
+    + (pack ? '<section id="table" hidden><p><input id="q" type="search" placeholder="Filter rows" aria-label="Filter rows"></p><table id="tbl"><thead><tr>' + ['ID', 'Name', 'WBS', 'Dur (d)', 'Start', 'Finish', 'Float', 'Critical'].map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>'
+      + rows.map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></section>'
+      + '<section id="dash" hidden><div class="tiles">' + tiles.map(t => '<div class="tile"><b>' + esc(t.value) + '</b><span>' + esc(t.label) + '</span></div>').join('') + '</div></section>'
+      + '<section id="notes" hidden><h2>Notes</h2><div id="notelist"></div><label for="na">Activity</label><select id="na">' + acts.map(a => '<option value="' + esc(a.id) + '">' + esc(a.id + ' ' + a.name) + '</option>').join('') + '</select><label for="nb">Your name</label><input id="nb"><label for="nt">Note</label><textarea id="nt"></textarea><div><button class="go" id="addnote" type="button">Add note</button> <button class="go" id="savenotes" type="button">Save notes file</button></div></section>'
+      + '<section id="progress" hidden><h2>Progress entry</h2><p>Enter what has happened on your activities, then save the file and send it to the planner. Nothing here changes the schedule: the planner reviews each line.</p><label for="pb">Your name</label><input id="pb"><table id="prog"><thead><tr><th>Activity</th><th>Actual start</th><th>Actual finish</th><th>% complete</th></tr></thead><tbody>'
+      + acts.filter(a => !progIds || progIds.has(a.id)).map(a => '<tr data-id="' + esc(a.id) + '"><td>' + esc(a.id + ' ' + a.name) + '</td><td><input type="date" aria-label="Actual start of ' + esc(a.id) + '"></td><td><input type="date" aria-label="Actual finish of ' + esc(a.id) + '"></td><td><input type="number" min="0" max="100" aria-label="Percent complete of ' + esc(a.id) + '"></td></tr>').join('') + '</tbody></table><button class="go" id="saveprog" type="button">Save progress file</button></section>' : '')
+    + '</main><p class="foot" style="padding:0 20px 20px">Published with SchedMate. Dates are working-day grid dates of the version above.</p>'
+    + '<script type="application/json" id="d">' + JSON.stringify(data).replace(/</g, '\\u003c') + '</script><script>' + JS.replace(/<\/script/gi, '<\\/script') + '</script></body></html>';
+}
+
+/** offline package: index.html + data/ (project table, schedule csv, notes) + README.txt; -> { name, bytes, files } */
+export function publishZip(ctx, o = {}) {
+  const html = viewerHtml(ctx, o), slug = String(ctx.base || ctx.project.name || 'plan').replace(/[^\w.-]+/g, '_');
+  const rows = pageRows(ctx), table = { title: ctx.project.name, cols: ['ID', 'Name', 'WBS', 'Dur (d)', 'Start', 'Finish', 'Float', 'Critical'], rows };
+  const files = {
+    'index.html': html,
+    'data/schedule.csv': tableToCsv(table, { stamp: ctx.stamp || '' }),
+    'data/notes.json': JSON.stringify({ kind: 'schedmate-notes', project: ctx.project.name, notes: o.notes || [] }, null, 1),
+    'README.txt': ['SchedMate published plan: ' + (ctx.project.name || ''), '', 'Open index.html in a browser. It works from the file, with no network and no server.', 'The Gantt shows the dates calculated when the page was published; there is no scheduling engine inside.',
+      'data/schedule.csv holds the same table; data/notes.json the notes published with the page.', '', 'Notes: on the Notes tab add notes, press Save notes file and send the file to the planner (Publish window, Notes, Read notes file).',
+      'Progress: on the Progress tab enter actuals, press Save progress file and send it back. The planner reviews every line before it touches the schedule.'].join('\r\n') + '\r\n',
+  };
+  return { name: slug + '-published.zip', bytes: zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])), { level: 6 }), files: Object.keys(files) };
+}
+
+// ---------------------------------------------------------------- notes back
+/** a notes file -> { ok, notes: [{ activity, text, by, at, known }], error, unknown: [ids] } (notes keyed by activity id; an id not in the project is reported) */
+export function parseNotes(text, project) {
+  let j; try { j = typeof text === 'string' ? JSON.parse(text) : text; } catch { return { ok: false, error: 'The file is not valid JSON.', notes: [], unknown: [] }; }
+  if (!j || j.kind !== 'schedmate-notes' || !Array.isArray(j.notes)) return { ok: false, error: 'Not a SchedMate notes file (kind schedmate-notes with a notes list).', notes: [], unknown: [] };
+  const ids = new Set(project.activities.map(a => a.id)), notes = [], unknown = new Set();
+  for (const n of j.notes) {
+    if (!n || typeof n.text !== 'string' || !n.text.trim() || typeof n.activity !== 'string') continue;
+    const known = ids.has(n.activity); if (!known) unknown.add(n.activity);
+    notes.push({ activity: n.activity, text: n.text.trim().slice(0, 2000), by: String(n.by || '').slice(0, 80), at: String(n.at || '').slice(0, 10), known });
+  }
+  return { ok: true, notes, unknown: [...unknown] };
+}
+/** accept notes into the activity notes kept on the project (ext.F65.notes: { activityId: [{ text, by, at }] }); a note already there is not added twice */
+export function acceptNotes(ext, notes) {
+  const cur = { ...(ext || {}), notes: { ...((ext && ext.notes) || {}) } };
+  let added = 0;
+  for (const n of notes) {
+    if (!n.known) continue;
+    const list = (cur.notes[n.activity] || []).slice();
+    if (!list.some(x => x.text === n.text && x.by === n.by && x.at === n.at)) { list.push({ text: n.text, by: n.by, at: n.at }); added++; }
+    cur.notes[n.activity] = list;
+  }
+  return { ext: cur, added };
+}
+
+// ---------------------------------------------------------------- progress proposals back
+/** a progress file -> { ok, proposals: [{ activity, actualStart, actualFinish, percent, known, problems[] }] } staged, nothing applied */
+export function parseProposals(text, project) {
+  let j; try { j = typeof text === 'string' ? JSON.parse(text) : text; } catch { return { ok: false, error: 'The file is not valid JSON.', proposals: [] }; }
+  if (!j || j.kind !== 'schedmate-progress' || !Array.isArray(j.proposals)) return { ok: false, error: 'Not a SchedMate progress file (kind schedmate-progress with a proposals list).', proposals: [] };
+  const byId = new Map(project.activities.map(a => [a.id, a])), ok = (d) => d == null || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d + 'T00:00:00Z')));
+  const proposals = j.proposals.map(p => {
+    const problems = [], a = byId.get(p.activity);
+    if (!a) problems.push('unknown activity');
+    if (!ok(p.actualStart) || !ok(p.actualFinish)) problems.push('date is not YYYY-MM-DD');
+    if (p.actualStart && p.actualFinish && p.actualFinish < p.actualStart) problems.push('finish before start');
+    if (p.percent != null && !(p.percent >= 0 && p.percent <= 100)) problems.push('percent outside 0-100');
+    return { activity: String(p.activity), actualStart: p.actualStart || null, actualFinish: p.actualFinish || null, percent: p.percent == null ? null : +p.percent, by: String(j.by || ''), known: !!a, problems };
+  });
+  return { ok: true, proposals, by: String(j.by || '') };
+}
+/**
+ * Apply accepted proposals to the day-grid project (P6 semantics of engine.js: status, actStart / actFinish day indices with finish exclusive, remain);
+ * the data date moves to the day after the latest actual date. -> { project, applied: [ids], dataDate }
+ */
+export function applyProposals(project, startISO, proposals) {
+  const byId = new Map(proposals.filter(p => p.known && !p.problems.length).map(p => [p.activity, p]));
+  let latest = (project.dataDate | 0);
+  const activities = project.activities.map(a => {
+    const p = byId.get(a.id); if (!p) return a;
+    const s = p.actualStart ? dayOf(startISO, p.actualStart) : null, f = p.actualFinish ? dayOf(startISO, p.actualFinish) + 1 : null;
+    if (f != null) latest = Math.max(latest, f); else if (s != null) latest = Math.max(latest, s + 1);
+    if (f != null || (p.percent != null && p.percent >= 100)) { const st = s != null ? s : Math.max(0, (f != null ? f : latest) - Math.max(1, a.dur)); return { ...a, status: 'Complete', actStart: st, actFinish: f != null ? f : st + Math.max(1, a.dur), remain: 0 }; }
+    if (s != null || (p.percent != null && p.percent > 0)) return { ...a, status: 'Active', actStart: s != null ? s : 0, remain: Math.max(0, Math.round(a.dur * (1 - (p.percent || 0) / 100))) };
+    return a;
+  });
+  return { project: { ...project, activities, dataDate: latest }, applied: [...byId.keys()], dataDate: latest };
+}
+
+// ---------------------------------------------------------------- hosting target (plain HTTP)
+/**
+ * A hosting endpoint: PUT <base>/<slug>/index.html, GET <base>/<slug>/notes.json, DELETE <base>/<slug>/, with an optional bearer token. fetchFn is injected.
+ * Role gating is the caller's: a viewer never reaches these.
+ */
+export function webStore(base, slug, { token = '', fetchFn = globalThis.fetch } = {}) {
+  const root = String(base).replace(/\/+$/, '') + '/' + encodeURIComponent(slug);
+  const h = (extra) => ({ ...(token ? { Authorization: 'Bearer ' + token } : {}), ...extra });
+  return {
+    url: root + '/index.html',
+    upload: async (html) => { const r = await fetchFn(root + '/index.html', { method: 'PUT', headers: h({ 'Content-Type': 'text/html' }), body: html }); return { ok: r.ok, status: r.status, url: root + '/index.html' }; },
+    downloadNotes: async () => { const r = await fetchFn(root + '/notes.json', { headers: h({}) }); return r.ok ? { ok: true, status: r.status, text: await r.text() } : { ok: false, status: r.status }; },
+    remove: async () => { const r = await fetchFn(root + '/', { method: 'DELETE', headers: h({}) }); return { ok: r.ok, status: r.status }; },
+    check: async () => { const r = await fetchFn(root + '/index.html', { headers: h({}) }); return { ok: r.ok, status: r.status }; },
+  };
+}

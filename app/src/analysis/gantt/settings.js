@@ -1,5 +1,6 @@
 // Every Gantt display setting a layout saves (F47-F53). One table so a layout reproduces the view exactly.
 // Defaults follow the owner decisions of 2026-09-30: Spider link arrows, physical % progress fill.
+import { userDefaults } from '../../util/userPrefs.js';
 export const LINK_STYLES = ['spider', 'p6'];
 export const PROGRESS_FIELDS = ['phys', 'dur', 'eva'];
 export const ZOOMS = ['hour', 'day', 'week', 'month', 'quarter', 'year'];
@@ -7,7 +8,7 @@ export const ZOOM_PPD = { hour: 200, day: 20, week: 7, month: 2.8, quarter: 1.2,
 export const PPD_MIN = 0.2, PPD_MAX = 200;
 export const FLOATS = ['tf', 'ff', 'tff'];
 export const ALIGN = ['none', 'day', 'week', 'month'];
-export const LABEL_FIELDS = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs'];
+export const LABEL_FIELDS = ['name', 'id', 'dur', 'tf', 'ff', 'sd', 'fd', 'pct', 'res', 'wbs', 'code'];
 export const LABEL_POS = ['beside', 'above', 'inside'];
 export const COLOR_FIELDS = ['none', 'tf', 'wbs', 'res', 'type', 'cal', 'pct'];
 export const COLOR_PRESETS = ['criticality', 'float', 'wbs', 'resource', 'none'];
@@ -18,7 +19,7 @@ export const HIST_MODES = ['units', 'hours'];
 export const HIST_BUCKETS = ['day', 'week', 'month'];
 export const PAGE_SIZES = ['none', 'A3', 'A1'];
 // the Spider float / drag / criticality columns of the activity table (analysis/gantt/spiderCols.js), hours or days, and the header-click sort
-export const SPIDER_COLS_ALL = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
+export const SPIDER_COLS_ALL = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 export const FLOAT_UNITS = ['h', 'd'];
 export const DRAG_CALS = ['activity', 'project', '24h']; // the calendar the drag is counted in: the activity's own, the project (Main) one, a 24 h day
 export const SORT_KEYS = ['id', 'name', 'dur', 'sd', 'fd', 'tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly'];
@@ -26,6 +27,8 @@ export const SORT_KEYS = ['id', 'name', 'dur', 'sd', 'fd', 'tf', 'tff', 'ff', 's
 export const DEFAULT_SETTINGS = Object.freeze({
   // links (SPG-13/14/15/16)
   linkStyle: 'spider', links: null, shiftLags: false, drivingBold: false, longestPath: false, linksCollapsed: true, resDeps: false,
+  // F07 link filters (the beam of the selected activity, driving links only), assignment rows under activities, the shared vertical cursor, material rows (Ctrl+M)
+  colorSignal: '', signalMarkers: false, whyCol: false, whyClick: true, linkBeam: false, linkDrivingOnly: false, asgRows: false, asgOpen: {}, showCursor: true, showMaterials: false, chartEdit: true,
   // progress (SPG-10)
   progressField: 'phys', twoTone: false,
   // time scale (SPG-01..05)
@@ -37,7 +40,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // colour (SPG-17..19)
   colorPreset: 'none', colorField: 'none', colorRules: null, groupInsight: 'critical', groupTint: false,
   // labels (SPG-20/21)
-  labelFields: ['name'], labelPos: 'beside', rowsPerCell: 1, tipFields: ['id', 'name', 'es', 'ls', 'tf', 'ff', 'pct', 'res'],
+  labelFields: ['name'], labelPos: 'beside', rowsPerCell: 1, tipFields: ['id', 'name', 'code', 'es', 'ls', 'tf', 'ff', 'drv', 'pct', 'res'],
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, structure: 'wbs', openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
@@ -47,7 +50,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // table side: column widths, split position, collapsed nodes, which Gantt view (saved with the layout)
   colW: {}, tableW: null, collapsed: {}, view: 'act', wbs: null,
   // Spider columns (F06): which of them show, the unit of every float / drag cell, and the table sort (a header click)
-  spiderCols: ['ff', 'drag', 'crit'], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
+  spiderCols: ['ff', 'drag', 'crit'], reserveCols: [], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
 });
 
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
@@ -57,7 +60,7 @@ const D = DEFAULT_SETTINGS;
 
 /** Force every setting into its allowed range; unknown keys stay (a later version's layout still loads). */
 export function normalizeSettings(s) {
-  const o = { ...D, ...(s && typeof s === 'object' ? s : {}) };
+  const o = { ...D, ...userDefaults(), ...(s && typeof s === 'object' ? s : {}) };
   o.linkStyle = oneOf(o.linkStyle, LINK_STYLES, D.linkStyle);
   o.progressField = oneOf(o.progressField, PROGRESS_FIELDS, D.progressField);
   o.zoom = oneOf(o.zoom, ZOOMS.concat(['whole', 'fromDD']), D.zoom);
@@ -67,7 +70,7 @@ export function normalizeSettings(s) {
   o.monthNumbering = oneOf(o.monthNumbering, ['calendar', 'project'], D.monthNumbering);
   o.floatKind = oneOf(o.floatKind, FLOATS, D.floatKind);
   o.labelFields = strList(o.labelFields, LABEL_FIELDS, D.labelFields, 3);
-  o.tipFields = strList(o.tipFields, LABEL_FIELDS.concat(['es', 'ls']), D.tipFields, 12);
+  o.tipFields = strList(o.tipFields, LABEL_FIELDS.concat(['es', 'ls', 'drv']), D.tipFields, 12);
   o.labelPos = oneOf(o.labelPos, LABEL_POS, D.labelPos);
   o.rowsPerCell = num(o.rowsPerCell, 1, 3, 1) | 0;
   o.colorPreset = oneOf(o.colorPreset, COLOR_PRESETS, D.colorPreset);
@@ -90,9 +93,12 @@ export function normalizeSettings(s) {
   o.panelColors = mapOf(o.panelColors, x => (/^#[0-9a-f]{6}$/i.test(x) ? x : undefined));
   o.colW = mapOf(o.colW, x => num(x, 28, 700, undefined));
   o.collapsed = mapOf(o.collapsed, x => (typeof x === 'boolean' ? x : undefined));
+  o.asgOpen = mapOf(o.asgOpen, x => (x ? true : undefined));
   o.tableW = o.tableW == null || o.tableW === '' ? null : num(o.tableW, 380, 760, null);
   o.view = oneOf(o.view, ['act', 'res', 'tl'], 'act');
   o.spiderCols = (Array.isArray(o.spiderCols) ? o.spiderCols : D.spiderCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i);
+  o.colorSignal = /^[A-Za-z][A-Za-z0-9_]{1,31}$/.test(o.colorSignal || '') ? o.colorSignal : ''; // F52: the signal that colours the bars
+  o.reserveCols = (Array.isArray(o.reserveCols) ? o.reserveCols : D.reserveCols).filter((x, i, a) => SPIDER_COLS_ALL.includes(x) && a.indexOf(x) === i); // F06: the same columns on a project without a Spider source (default none)
   o.floatUnit = oneOf(o.floatUnit, FLOAT_UNITS, D.floatUnit);
   o.dragCal = oneOf(o.dragCal, DRAG_CALS, D.dragCal);
   o.sortKey = SORT_KEYS.includes(o.sortKey) ? o.sortKey : null;
@@ -101,7 +107,7 @@ export function normalizeSettings(s) {
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showAlap', 'showFlex', 'showCompared',
-    'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver']) {
+    'signalMarkers', 'whyCol', 'whyClick', 'linkBeam', 'linkDrivingOnly', 'asgRows', 'showCursor', 'showMaterials', 'chartEdit', 'showOnlyInCompared', 'showMilestones', 'showConstraints', 'showGroupBars', 'groupTint', 'invertFilter', 'histAvail', 'histCentre', 'highlightOver']) {
     if (k === 'links' && (o[k] == null)) continue;
     o[k] = !!o[k];
   }

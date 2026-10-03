@@ -1,0 +1,151 @@
+// F24 Filter builder: value conditions, entries, beam, topology, selection and link filters, saved filters on the project, sort. The active
+// filter goes to the view bus (the table F09 shows it with status-bar chips) and, on request, to the Gantt (app.showInGantt). Logic:
+// workspace/logic/filterBuilder.js. Keys (window focused): Alt+F apply, Alt+V by value, Alt+S only selected, Alt+H hide selected, Alt+I invert,
+// Alt+C cancel filters, Alt+O sort asc / desc, Alt+Shift+O initial order.
+import React, { useEffect, useMemo, useState } from 'react';
+import { useC01Css } from '../components/c01css.js';
+import { useBus, bus } from '../components/useBus.js';
+import { OPS, evalFilter, savedOf, saveFilter, removeFilter, describe } from '../logic/filterBuilder.js';
+import { catalog } from '../logic/tableEngine.js';
+import { openEndSets } from '../../analysis/gantt/filters.js';
+
+const DAY0 = Date.UTC(2024, 6, 15);
+const blank = () => ({ join: 'AND', field: 'tf', op: '≤', value: '0' });
+
+export default function F24Window({ api, props, close }) {
+  useC01Css();
+  const T = (k, v) => api.t('ws.f24.' + k, v);
+  const [, setTick] = useState(0);
+  useEffect(() => { const h = setInterval(() => setTick(n => n + 1), 500); return () => clearInterval(h); }, []);
+  const project = api.project();
+  const [filter, setFilter] = useBus('filter', null);
+  const [sort, setSort] = useBus('sort.activities', null);
+  const init = (filter && filter.def) || {};
+  const [conds, setConds] = useState(init.conds || (props && props.field ? [{ join: 'AND', field: props.field, op: '=', value: props.value || '' }] : []));
+  const [perf, setPerf] = useState(!!init.perf);
+  const [uses, setUses] = useState(init.uses || { kind: '', id: '' });
+  const [beamOn, setBeamOn] = useState(init.beam || null);
+  const [topology, setTopology] = useState(init.topology || '');
+  const [invert, setInvert] = useState(!!init.invert);
+  const [combine, setCombine] = useState(false);
+  const [linkConds, setLinkConds] = useState(init.linkConds || []);
+  const [linkMode, setLinkMode] = useState(init.linkMode || 'acts');
+  const [name, setName] = useState(init.name || '');
+  const [msg, setMsg] = useState('');
+  const cpm = api.cpm();
+  const day0 = api.app && api.app.startUTC ? api.app.startUTC() : DAY0;
+  const ctx = { E: api.engine(), cpm, day0 };
+  const fields = useMemo(() => (project ? catalog('activities', project, ctx) : []), [project, cpm]);
+  const linkFields = useMemo(() => (project ? catalog('links', project, ctx).filter(f => ['type', 'lag', 'driving'].includes(f.key)) : []), [project, cpm]);
+  if (!project) return <div className="c01" style={{ padding: 16 }}>{T('no_project')}</div>;
+  const ro = api.role() === 'viewer';
+  const selected = () => { const t = bus.get('tableSel'); return t && t.view === 'activities' && t.ids.length ? t.ids : api.selection(); };
+  const def = { name: name || undefined, conds, perf, uses: uses.kind ? uses : undefined, beam: beamOn && beamOn.id ? beamOn : undefined, topology: topology || undefined, invert, linkConds, linkMode };
+  const preview = evalFilter(project, def, ctx);
+  const open = openEndSets(project, cpm);
+  const apply = (d = def, extra) => {
+    const r = evalFilter(project, { ...d, combine: combine && filter && filter.ids ? new Set(filter.ids) : undefined, ...(extra || {}) }, ctx);
+    if (!r.active) { setFilter(null); bus.set('filterDef', null); setMsg(T('nothing')); return; }
+    const chips = r.chips.length ? [{ id: 'f', label: T('chip', { n: r.count, of: r.of }) }, ...r.chips.filter(c => c.id !== 'value').map(c => ({ id: c.id, label: c.label }))] : [];
+    setFilter({ ids: [...r.ids], links: r.links && linkMode === 'links' ? [...r.links] : r.links ? [...r.links] : null, chips, def: d, label: d.name || describe(d) });
+    bus.set('filterDef', { ...d });
+    setMsg(T('applied', { n: r.count, of: r.of }));
+  };
+  const cancel = () => { setFilter(null); bus.set('filterDef', null); setConds([]); setPerf(false); setUses({ kind: '', id: '' }); setBeamOn(null); setTopology(''); setInvert(false); setLinkConds([]); setMsg(T('cancelled')); };
+  const selMode = (mode) => { const ids = selected(); if (!ids.length) { setMsg(T('no_selection')); return; } apply({ ...def, sel: { mode, ids } }); };
+  const byValue = () => { const t = bus.get('tableSel'), f = t && t.key ? t.key : 'name'; setConds([...conds, { join: 'AND', field: f, op: '=', value: (props && props.value) || '' }]); };
+  const toggleSort = () => { const key = (sort && sort.key) || (bus.get('tableSel') || {}).key || 'tf'; setSort({ key, dir: sort && sort.dir === 'asc' ? 'desc' : 'asc', col: {} }); };
+  const onKey = (e) => {
+    if (!e.altKey) return;
+    const k = e.key.toLowerCase(), act = { f: () => apply(), v: byValue, s: () => selMode('only'), h: () => selMode('hide'), i: () => { setInvert(!invert); apply({ ...def, invert: !invert }); }, c: cancel, o: () => (e.shiftKey ? setSort(null) : toggleSort()) }[k];
+    if (act) { e.preventDefault(); act(); }
+  };
+  const condRow = (c, i, list, setList, fieldList, testid) => {
+    const f = c.field === 'resource' ? null : fieldList.find(x => x.key === c.field);
+    const upd = (patch) => setList(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+    return (
+      <div key={i} className="c01-row" style={{ flexWrap: 'nowrap', marginBottom: 6 }} data-testid={testid + '-' + i}>
+        {i ? <select className="c01-in" style={{ width: 78, flex: 'none' }} value={c.join} aria-label={T('join')} onChange={e => upd({ join: e.target.value })}><option>AND</option><option>OR</option></select> : <span style={{ width: 78, flex: 'none' }} className="c01-muted">{T('where')}</span>}
+        <select className="c01-in" style={{ width: 180 }} value={c.field} aria-label={T('field')} data-testid={testid + '-field-' + i} onChange={e => upd({ field: e.target.value, value: '', op: e.target.value === 'resource' ? '=' : c.op })}>
+          {testid === 'f24-cond' ? <option value="resource">{T('resource')}</option> : null}
+          {fieldList.map(x => <option key={x.key} value={x.key}>{x.name}</option>)}
+        </select>
+        <select className="c01-in" style={{ width: 110 }} value={c.op} aria-label={T('op')} data-testid={testid + '-op-' + i} onChange={e => upd({ op: e.target.value })}>{(c.field === 'resource' ? ['=', '≠'] : OPS).map(o => <option key={o}>{o}</option>)}</select>
+        {c.op.startsWith('is ') ? <span style={{ flex: 1 }} /> : c.field === 'resource' ? <select className="c01-in" value={c.value} onChange={e => upd({ value: e.target.value })} aria-label={T('value')} data-testid={testid + '-value-' + i}><option value="" />{(project.resources || []).map(r => <option key={r.id} value={r.id}>{r.id + ' · ' + r.name}</option>)}</select>
+          : f && f.options ? <select className="c01-in" value={c.value} onChange={e => upd({ value: e.target.value })} aria-label={T('value')} data-testid={testid + '-value-' + i}><option value="" />{f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+            : <input className="c01-in" value={c.value} type={f && f.type === 'date' ? 'date' : 'text'} onChange={e => upd({ value: e.target.value })} aria-label={T('value')} data-testid={testid + '-value-' + i} />}
+        <button type="button" className="btn sm ghost" aria-label={T('remove')} onClick={() => setList(list.filter((_, j) => j !== i))}>×</button>
+      </div>
+    );
+  };
+  const saved = savedOf(project);
+  return (
+    <div className="c01" onKeyDown={onKey} tabIndex={0} data-testid="f24" style={{ outline: 'none' }}>
+      <div className="c01-head"><b>{T('title')}</b><span className="sub">{T('sub')}</span><span className="grow" /><span className="c01-kbd" style={{ color: 'var(--ink-muted)', background: 'transparent', borderColor: 'var(--ink-line)' }}>Alt+F</span>{close ? <button type="button" className="x" aria-label={T('close')} onClick={close}>×</button> : null}</div>
+      <div className="c01-page" style={{ padding: '10px 14px' }}>
+        <div className="c01-split">
+          <div>
+            <div className="c01-lbl" style={{ marginBottom: 6 }}>{T('conditions')}</div>
+            {conds.map((c, i) => condRow(c, i, conds, setConds, fields, 'f24-cond'))}
+            <div className="c01-row"><button type="button" className="btn sm" data-testid="f24-add" onClick={() => setConds([...conds, blank()])}>+ {T('add_condition')}</button><button type="button" className="btn sm ghost" onClick={byValue} title="Alt+V">{T('by_value')}</button><span className="grow" style={{ flex: 1 }} /><span className="c01-chip ok" data-testid="f24-count">{T('match', { n: preview.count, of: preview.of })}</span></div>
+            <div className="c01-lbl" style={{ margin: '12px 0 6px' }}>{T('entries')}</div>
+            <label className="c01-check" style={{ display: 'flex' }}><input type="checkbox" checked={perf} onChange={e => setPerf(e.target.checked)} data-testid="f24-perf" />{T('perf')}</label>
+            <div className="c01-row" style={{ margin: '6px 0' }}>
+              <label className="c01-check"><input type="checkbox" checked={!!uses.kind} data-testid="f24-uses" onChange={e => setUses(e.target.checked ? { kind: 'resource', id: (project.resources[0] || {}).id } : { kind: '', id: '' })} />{T('uses')}</label>
+              <span className="c01-seg">{['resource', 'material', 'cost'].map(k => <button key={k} type="button" className={uses.kind === k ? 'on' : ''} disabled={k === 'material' && !(project.materials || []).length} title={k === 'material' && !(project.materials || []).length ? T('no_materials') : ''} onClick={() => setUses({ kind: k, id: k === 'resource' ? uses.id || (project.resources[0] || {}).id : '' })}>{T('k_' + k)}</button>)}</span>
+              {uses.kind === 'resource' ? <select className="c01-in" style={{ width: 160 }} value={uses.id} data-testid="f24-uses-res" onChange={e => setUses({ kind: 'resource', id: e.target.value })}>{(project.resources || []).map(r => <option key={r.id} value={r.id}>{r.id + ' · ' + r.name}</option>)}</select> : null}
+            </div>
+            <div className="c01-row" style={{ margin: '6px 0' }}>
+              <label className="c01-check"><input type="checkbox" checked={!!beamOn} data-testid="f24-beam" onChange={e => setBeamOn(e.target.checked ? { id: selected()[0] || project.activities[0].id, driving: false } : null)} />{T('beam')}</label>
+              {beamOn ? <><select className="c01-in" style={{ width: 200 }} value={beamOn.id} data-testid="f24-beam-id" onChange={e => setBeamOn({ ...beamOn, id: e.target.value })}>{project.activities.map(a => <option key={a.id} value={a.id}>{a.id + ' · ' + a.name}</option>)}</select>
+                <label className="c01-check"><input type="checkbox" checked={!!beamOn.driving} data-testid="f24-beam-driving" onChange={e => setBeamOn({ ...beamOn, driving: e.target.checked })} />{T('driving_only')}</label></> : null}
+            </div>
+            <div className="c01-row" style={{ margin: '6px 0' }}>
+              <span className="c01-lbl">{T('topology')}</span>
+              <select className="c01-in" style={{ width: 260 }} value={topology} data-testid="f24-topology" onChange={e => setTopology(e.target.value)}>
+                <option value="">{T('topo_none')}</option><option value="noPred">{T('topo_nopred', { n: open.noPred.size })}</option><option value="noSucc">{T('topo_nosucc', { n: open.noSucc.size })}</option>
+                <option value="driving">{T('topo_driving')}</option><option value="mandatory">{T('topo_mandatory')}</option>
+              </select>
+            </div>
+            <div className="c01-row"><label className="c01-check"><input type="checkbox" checked={invert} onChange={e => setInvert(e.target.checked)} data-testid="f24-invert" />{T('invert')}</label><label className="c01-check"><input type="checkbox" checked={combine} onChange={e => setCombine(e.target.checked)} />{T('combine')}</label></div>
+          </div>
+          <div>
+            <div className="c01-lbl" style={{ marginBottom: 6 }}>{T('link_filters')}</div>
+            {linkConds.map((c, i) => condRow(c, i, linkConds, setLinkConds, linkFields, 'f24-link'))}
+            <div className="c01-row" style={{ marginBottom: 6 }}><button type="button" className="btn sm" data-testid="f24-add-link" onClick={() => setLinkConds([...linkConds, { join: 'AND', field: 'lag', op: '≠', value: '0' }])}>+ {T('add_link_condition')}</button>{preview.links ? <span className="c01-chip">{T('links_match', { n: preview.links.size })}</span> : null}</div>
+            <span className="c01-seg">{[['acts', T('lm_acts')], ['links', T('lm_links')]].map(([k, l]) => <button key={k} type="button" className={linkMode === k ? 'on' : ''} onClick={() => setLinkMode(k)} data-testid={'f24-lm-' + k}>{l}</button>)}</span>
+            <button type="button" className="btn sm ghost" disabled={!linkConds.length} onClick={() => { setLinkConds([]); apply({ ...def, linkConds: [] }); }}>{T('cancel_links')}</button>
+            <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('save_title')}</div>
+            <div className="c01-row" style={{ flexWrap: 'nowrap' }}><input className="c01-in" placeholder={T('name_ph')} value={name} data-testid="f24-name" onChange={e => setName(e.target.value)} />
+              <button type="button" className="btn sm ink" disabled={ro} data-testid="f24-save" onClick={() => { try { api.setExt('F24', saveFilter(project, name, def), T('saved_label', { name })); setMsg(T('saved', { name })); } catch (er) { setMsg(er.message); } }}>{T('save')}</button></div>
+            <div className="c01-muted" style={{ margin: '4px 0 8px' }}>{describe(def)}</div>
+            <div className="c01-lbl" style={{ marginBottom: 4 }}>{T('saved_title')} · {saved.length}</div>
+            {saved.map(s => { const r = evalFilter(project, s.def, ctx); return (
+              <div key={s.name} className="c01-box" style={{ padding: '6px 10px', marginBottom: 6 }} data-testid={'f24-saved-' + s.name}>
+                <div className="c01-row"><b style={{ flex: 1 }}>{s.name}</b><span className="c01-chip">{T('n_rows', { n: r.count })}</span>
+                  <button type="button" className="btn sm" onClick={() => { setConds(s.def.conds || []); setPerf(!!s.def.perf); setUses(s.def.uses || { kind: '', id: '' }); setBeamOn(s.def.beam || null); setTopology(s.def.topology || ''); setInvert(!!s.def.invert); setLinkConds(s.def.linkConds || []); setName(s.name); apply(s.def); }}>{T('use')}</button>
+                  <button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} onClick={() => api.setExt('F24', removeFilter(project, s.name), T('removed_label', { name: s.name }))}>×</button></div>
+                <div className="c01-muted c01-mono" style={{ fontSize: 10.5 }}>{describe(s.def)}</div>
+              </div>); })}
+            <div className="c01-lbl" style={{ margin: '12px 0 6px' }}>{T('sort')}</div>
+            <div className="c01-row">
+              <select className="c01-in" style={{ width: 170 }} value={(sort && sort.key) || ''} data-testid="f24-sort-field" onChange={e => setSort(e.target.value ? { key: e.target.value, dir: (sort && sort.dir) || 'asc', col: {} } : null)}><option value="">{T('initial_order')}</option>{fields.map(f => <option key={f.key} value={f.key}>{f.name}</option>)}</select>
+              <button type="button" className="btn sm" disabled={!sort} onClick={toggleSort} data-testid="f24-sort-dir" title="Alt+O">{sort && sort.dir === 'desc' ? T('desc') : T('asc')}</button>
+              <button type="button" className="btn sm ghost" onClick={() => setSort(null)} title="Alt+Shift+O" data-testid="f24-initial">{T('initial_order')}</button>
+            </div>
+            <div className="c01-muted" style={{ marginTop: 4 }}>{T('sort_note')}</div>
+          </div>
+        </div>
+      </div>
+      <div className="c01-foot">
+        {(filter && filter.chips || []).map(c => <span key={c.id} className="c01-chip ink" data-testid={'f24-chip-' + c.id}>{c.label}<button type="button" aria-label={T('clear')} onClick={cancel}>×</button></span>)}
+        <span className="note" data-testid="f24-msg">{msg}</span>
+        <button type="button" className="btn sm" onClick={() => selMode('only')} title="Alt+S" data-testid="f24-only-sel">{T('only_selected')}</button>
+        <button type="button" className="btn sm" onClick={() => selMode('hide')} title="Alt+H">{T('hide_selected')}</button>
+        <button type="button" className="btn sm" onClick={cancel} title="Alt+C" data-testid="f24-cancel">{T('cancel')}</button>
+        <button type="button" className="btn sm" disabled={!filter} data-testid="f24-gantt" onClick={() => api.app && api.app.showInGantt && api.app.showInGantt(filter.ids, filter.label)}>{T('show_gantt')}</button>
+        <button type="button" className="btn sm primary" onClick={() => apply()} title="Alt+F" data-testid="f24-apply">{T('apply')}</button>
+      </div>
+    </div>
+  );
+}

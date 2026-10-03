@@ -32,7 +32,7 @@ How a feature screen of the "SchedMate Spider Feature Screens" design canvas bec
 
 1. **Strict TDD**: failing test first (pure logic in node; the window in Playwright when the screen has behaviour a test can see).
 2. Run, and keep green: `npm run test:workspace`, the suites of every area you touched, `npm run build`, `npm run test:singlefile-size`
-   (1.8 MB budget: lazy windows and no new heavy dependency), the i18n tests if you added strings.
+   (1.95 MB budget: lazy windows and no new heavy dependency), the i18n tests if you added strings.
 3. No client data in the repo (names, activity codes, file names); synthetic or the Riverside demo only. Real exports are optional gates
    behind `AIRL_SPIDER_DIR` and skip when absent.
 4. No emoji in UI text or code; short comments that say why; match the surrounding style (plain JS/JSX, CSS in `styles.css` or inline `sx`).

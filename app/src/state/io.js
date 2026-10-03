@@ -431,6 +431,8 @@ export const ioActions = {
       { key: 'sm', label: 'PSPLIB .sm', onClick: this.onExportSM },
       { key: 'zip', label: 'ZIP — offline package (index.html + data)', onClick: this.onExportZip },
       { key: 'repro', label: 'Reproducibility pack (.json) for thesis', onClick: this.onExportReproducibility },
+      { key: 'dialog', label: 'Export dialog: every format, fidelity report…', onClick: () => this.wsOpen('F12') }, // workspace windows F12 / F65 (cluster c07)
+      { key: 'publish', label: 'Publish: page, offline ZIP, WEB…', onClick: () => this.wsOpen('F65') },
     ];
   },
 };
