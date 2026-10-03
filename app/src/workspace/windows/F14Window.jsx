@@ -280,7 +280,8 @@ function PeaksTab({ t, mU, mL, R }) {
 
 function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode, hpd, day0, A, R, rows, group }) {
   const ppd = Math.max(PPD[bucket], 3), cap = cur.span + 1;
-  const types = [{ id: 'resource', label: t('ws.f14.h_resource') }, { id: 'cost', label: t('ws.f14.h_cost') }, { id: 'material', label: t('ws.f14.h_material'), disabled: true }, { id: 'user', label: t('ws.f14.h_user'), disabled: true }];
+  const ufs = LD.userFieldKeys(p), uf = ufs.find(x => x.key === hsel) || ufs[0];
+  const types = [{ id: 'resource', label: t('ws.f14.h_resource') }, { id: 'cost', label: t('ws.f14.h_cost') }, { id: 'material', label: t('ws.f14.h_material'), disabled: true }, { id: 'user', label: t('ws.f14.h_user'), disabled: !ufs.length }];
   const row = rows.find(r => r.id === hsel) || rows[0];
   let body = null;
   if (htype === 'resource' && row) {
@@ -303,12 +304,20 @@ function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode
       </svg>
       <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-cost-caption">{t('ws.f14.cost_caption', { total: n0(total), cur: p.currency || '', peak: n0(pk.v) })}</div>
     </div>);
+  } else if (htype === 'user' && uf) {
+    const us = LD.userFieldSeries(p, uf.key, curU.S, cur.span), z = new Float32Array(us.length), bk = LD.bucketSeries(us, z, bucket, day0, 'hours', 1);
+    const vmax = Math.max(1e-6, ...bk.map(b => b.v)), h = 150, sc = (h - 6) / vmax, tot = bk.reduce((s, b) => s + b.v, 0);
+    body = (<div>
+      <svg width={us.length * ppd} height={h} style={{ display: 'block' }} data-testid="f14-uf-svg">{bk.map((b, i) => <rect key={i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(1, (b.t1 - b.t0) * ppd - 0.5)} height={b.v * sc} fill="#7D5BA6" opacity={0.7} />)}</svg>
+      <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-uf-caption">{t('ws.f14.uf_caption', { key: uf.key, total: n1(tot) })}</div>
+    </div>);
   } else body = <div style={S.warn}>{t(htype === 'material' ? 'ws.f14.h_material_off' : 'ws.f14.h_user_off')}</div>;
   return (
     <div style={{ ...S.card, padding: 12 }} data-testid="f14-hist">
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
         <Tabs items={types} value={htype} onChange={(v) => { const it = types.find(x => x.id === v); setHtype(v); }} testid="f14-htype" />
         {htype === 'resource' ? <Sel value={row ? row.id : ''} onChange={setHsel} width={200} testid="f14-hsel" options={rows.map(r => ({ value: r.id, label: r.name }))} /> : null}
+        {htype === 'user' && ufs.length ? <Sel value={uf ? uf.key : ''} onChange={setHsel} width={200} testid="f14-ufsel" options={ufs.map(x => ({ value: x.key, label: x.key }))} /> : null}
       </div>
       <div style={{ ...S.sub, marginBottom: 6 }}>{t('ws.f14.h_off_note')}</div>
       {body}

@@ -18,6 +18,7 @@ import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
 import { resizePreview, variableRows } from '../src/workspace/logic/resize.js';
 import { planContext, bookingsOf, usageOf } from '../src/workspace/logic/plan.js';
 import * as LD from '../src/workspace/logic/loading.js';
+import * as MST from '../src/workspace/logic/resMaster.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 
 let passes = 0;
@@ -225,6 +226,10 @@ section('F14 loading: buckets, cost per period, package roll-up');
   const cs = LD.costSeries(p, [{ act: 'A3', code: 'LAB', cost: 1200 }, { act: 'A3', code: 'EXC', cost: 600, members: null }], S, 40);
   near(cs.reduce((x, y) => x + y, 0), 1800, 'the cost series adds up to the cost'); near(cs[days[0]], 300, '1,800 over 6 days = 300 a day');
   const csl = LD.costSeries(p, [{ act: 'A3', code: 'LAB', cost: 1200 }, { act: 'A3', code: 'EXC', cost: 600 }], S, 40, new Set(['EXC'])); near(csl[days[0]], 100, 'a resource filter keeps only EXC: 600 / 6');
+  // user field histogram (a.uf = { key: number }): 600 spread over A3's 6 working days = 100 a day
+  const pu = { ...p, activities: p.activities.map(x => (x.id === 'A3' ? { ...x, uf: { kg: 600, note: 'x' } } : x)) };
+  eq(LD.userFieldKeys(pu), [{ key: 'kg', n: 1, total: 600 }], 'numeric user fields are found, text ones ignored'); eq(LD.userFieldKeys(p), [], 'none without user fields');
+  const us = LD.userFieldSeries(pu, 'kg', S, 40); near(us.reduce((x, y) => x + y, 0), 600, 'the series adds up to the field total'); near(us[days[0]], 100, '600 over 6 days = 100 a day');
   // package roll-up (Casa Feliz AT-006)
   const acts = [['Gerenciamento', 166478.40], ['Casa / Ch\u00e3o', 78354], ['Casa / Parede', 104492], ['Casa / Telhado', 58954], ['Churrasqueira', 55462], ['Piscina', 38354]].map(([wbs, cost], i) => ({ a: { id: 'P' + i, wbs, dur: 5, req: {} }, cost }));
   const pk = LD.packageRollup({ activities: acts.map(x => x.a) }, new Map(acts.map(x => [x.a.id, { cost: x.cost }])));
@@ -254,6 +259,88 @@ section('F14 loading: the Spider plans (unleveled minute CPM, RSC plan) report o
   let p1 = RM.setAssignment(p, 'P|r|R1', { load: 50 }).project; p1 = RM.setAssignment(p1, 'Q|r|R1', { load: 50 }).project;
   const app1 = { ...app, project: p1 }, u1 = usageOf(app1, 'unleveled'), m1 = LD.loadingModel({ project: p1, resources: RM.readResources(p1), usage: u1.usage, S: u1.S, F: u1.F, makespan: u1.makespan });
   eq([m1.totals.resDays, m1.res[0].peak], [0, 2], 'at 50 % each the booked units are 1 + 1 = 2: no overload');
+}
+
+// ================================================================= F17 resource master
+section('F17 resource table: Spider shot 38 on the levelled Riverside plan');
+{
+  const p = E.buildConstruction(), lv = E.airl(p, E.makeOrder(p, 'LST')), A = RM.readAssignments(p);
+  const plan = { usage: lv.usage, S: lv.S, F: lv.F, makespan: lv.makespan, day0: 0 };
+  const t = MST.resourceTable(p, A, plan);
+  eq(t.map(r => [r.id, r.cost, r.durHours, r.workers, r.volRemaining, r.volActual, r.durDaysActual, r.start, r.finish]), [
+    ['LAB', 92620, 744, 8, 3368, 0, 0, 0, 140], ['EXC', 30600, 288, 2, 408, 0, 0, 7, 121], ['PIL', 23800, 136, 1, 136, 0, 0, 25, 49],
+    ['CRP', 37960, 448, 4, 1168, 0, 0, 38, 137], ['STL', 18360, 216, 2, 432, 0, 0, 64, 100], ['MEP', 19530, 224, 3, 504, 0, 0, 78, 148]], 'LAB 92,620 / 744 h / 8 workers / 3,368 h ... exactly the levelled plan of the Spider shot (cost, duration hours, workers, volume, start, finish day)');
+  eq(t.reduce((s, r) => s + r.cost, 0), 222870, 'total cost 222,870'); eq(t.reduce((s, r) => s + r.volRemaining, 0), 6016, 'total volume 6,016 h');
+  // progress moves volume from remaining to actual: A3 (LAB 4 x 6 d x 8 h = 192 h) completed
+  const done = { ...p, dataDate: 20, activities: p.activities.map(a => (a.id === 'A3' ? { ...a, status: 'Complete', actStart: 7, actFinish: 15 } : a)) };
+  const t2 = MST.resourceTable(done, RM.readAssignments(done), plan);
+  eq([t2.find(r => r.id === 'LAB').volActual, t2.find(r => r.id === 'LAB').volRemaining], [192, 3176], 'A3 complete: 192 LAB hours are actual, 3,176 remain');
+  const act = { ...p, activities: p.activities.map(a => (a.id === 'A4' ? { ...a, status: 'Active', remain: 2 } : a)) };
+  near(MST.resourceTable(act, RM.readAssignments(act), plan).find(r => r.id === 'EXC').volActual, 0.75 * 2 * 64, 'A4 active with 2 of 8 days left: 75 % of its 128 EXC hours (96) are actual', 1e-9);
+}
+section('F17 properties: decimal quantity, calendar, cost components, flags, notify, add / remove');
+{
+  const p0 = road(), P = (patch, rid = 'R1', p = p0) => MST.setResource(p, rid, patch);
+  const r = P({ name: 'Drill rigs', cap: 2.5 }); ok(!r.error, 'name and a decimal quantity accepted on a Spider project');
+  const rr = RM.readResources(r.project).find(x => x.id === 'R1');
+  eq([rr.name, rr.cap, rr.capDay], ['Drill rigs', 2.5, 3], 'quantity 2.5 in the source, the day grid mirrors round(2.5) = 3');
+  eq(readSpiderResourceModel(r.project.spiderSource).resources.get('R1').capacity, 2.5, 'the Spider levelling reads capacity 2.5'); ok(!spiderAnalysis(r.project).stale, 'in step with its source');
+  eq(MST.setResource(E.buildConstruction(), 'LAB', { cap: 2.5 }).error, 'fraction', 'the day grid holds whole units: 2.5 is refused'); eq(MST.setResource(E.buildConstruction(), 'LAB', { cap: 9 }).project.resources[0].cap, 9, 'whole quantity accepted');
+  eq([P({ cap: 0 }).error, P({ name: ' ' }).error, P({ type: 'x' }).error, P({ email: 'nope' }).error, P({ costs: [{ comp: '', perHour: 1 }] }).error, P({ calendar: 'NOPE' }).error, MST.setResource(p0, 'ZZ', {}).error], ['cap', 'name', 'type', 'email', 'costs', 'calendar', 'unknown'], 'invalid input is refused with a reason');
+  // cost components: Hire 75 + Fuel 5 per hour; the day grid mirrors rate per day = 80 x 8
+  const c = P({ costs: [{ comp: 'Hire', perHour: 75 }, { comp: 'Fuel', perHour: 5 }] }).project, rc = RM.readResources(c).find(x => x.id === 'R1');
+  eq([rc.perHour, rc.costs.length, c.resources.find(x => x.id === 'R1').rate], [80, 2, 640], 'cost per hour 80 (Hire 75 + Fuel 5); rate per day 640 on the day grid');
+  near(RM.readAssignments(c).rows.find(x => x.key === 'drl|r|R1').cost, 47.619 * 11 * 80, 'assignment cost follows the components', 1e-6);
+  // flags and notify
+  let f = P({ peak: false, aggregate: false, notify: 'plant desk', email: 'plant.manager@example.com', type: 'nonlabour', pool: 'EQP' }).project;
+  const rf = RM.readResources(f).find(x => x.id === 'R1');
+  eq([rf.peak, rf.aggregate, rf.notify, rf.email, rf.type, rf.pool], [false, false, 'plant desk', 'plant.manager@example.com', 'nonlabour', 'EQP'], 'flags, notify, e-mail, type and pool read back');
+  eq(JSON.parse(JSON.stringify(f)).ext.F17.res.R1.peak, false, 'only the "off" flags are stored'); f = MST.setResource(f, 'R1', { peak: true, aggregate: true }).project; ok(!('peak' in f.ext.F17.res.R1) && RM.readResources(f)[0].peak, 'switching back on removes the entry');
+  // use in scheduling off: the Spider levelling leaves the resource unlimited (still priced)
+  const pq = SP.spiderToProject(build({ acts: [act('P', 8), act('Q', 8)], over: { resources: [{ Code: 'R1', Name: 'Crew', Calen: 'CAL', Number: '1' }], resourcesCosts: [{ ResCode: 'R1', CostCode: 'x', Hour: '10' }], assigns: [{ OperCode: 'P', ResCode: 'R1', Number: '1' }, { OperCode: 'Q', ResCode: 'R1', Number: '1' }] } })).project;
+  eq(runSpiderLevel(pq, {}).links.length, 1, 'precondition: capacity 1, P and Q are sequenced');
+  const off = MST.setResource(pq, 'R1', { use: false }).project;
+  eq(off.spiderSource.resources[0].f_UseInSched, 'No', 'use in scheduling off is written as f_UseInSched = No'); eq(runSpiderLevel(off, {}).links.length, 0, 'not levelled any more: P and Q run together');
+  eq(RM.rollup(off, RM.readAssignments(off).rows).byRes.get('R1').cost, 160, 'but still priced: 16 h x 10');
+  eq(RM.readResources(off)[0].use, false, 'and read back as off');
+  // day grid: the flag is kept with the project (reports use it), no engine reads it
+  eq(RM.readResources(MST.setResource(E.buildConstruction(), 'EXC', { use: false }).project).find(x => x.id === 'EXC').use, false, 'day grid: use = off kept in ext.F17');
+  // calendar of a resource (Spider): writes Calen, the effective calendar follows
+  const cal = MST.setResource(pq, 'R1', { calendar: 'RC' }).project; eq(cal.spiderSource.resources[0].Calen, 'RC', 'the resource calendar is written (a calendar of the file)');
+  ok(spiderAnalysis(cal).ok, 'the Spider CPM solves with the resource calendar');
+  // add and remove
+  const add = MST.addResource(p0, { id: 'R9', name: 'Surveyor', cap: 1.5, perHour: 40 }); ok(!add.error, 'a resource is added');
+  eq([RM.readResources(add.project).find(x => x.id === 'R9').cap, add.project.resources.find(x => x.id === 'R9').rate, add.project.spiderSource.resources.some(x => x.Code === 'R9')], [1.5, 320, true], 'quantity 1.5, rate 40 x 8 = 320 a day, a row in the source');
+  ok(!spiderAnalysis(add.project).stale, 'in step'); eq(MST.addResource(p0, { id: 'R1', name: 'x' }).error, 'exists', 'a duplicate code is refused'); eq(MST.addResource(p0, { id: 'a b', name: 'x' }).error, 'code', 'a bad code is refused');
+  const del = MST.removeResource(p0, 'R1'); eq([del.error, del.n], ['in-use', 1], 'a resource with assignments is not removed silently');
+  const gone = MST.removeResource(p0, 'R1', { withAssignments: true }).project; ok(!gone.resources.some(x => x.id === 'R1') && !gone.spiderSource.assigns.some(x => x.ResCode === 'R1') && gone.activities.find(a => a.id === 'drl').req.R1 === undefined, 'removed with its assignments (day grid and source)');
+  ok(!spiderAnalysis(gone).stale && MST.removeResource(add.project, 'R9').project.resources.length === 3, 'in step; an unused resource goes without a fuss');
+}
+section('F17 flag-effect previews and resource centres');
+{
+  const p = E.buildConstruction(), c = E.solveCPM(p), lv = E.airl(p, E.makeOrder(p, 'LST'));
+  const unlev = { usage: c.usage, S: c.S, F: c.F, makespan: c.makespan, day0: 0 }, lev = { usage: lv.usage, S: lv.S, F: lv.F, makespan: lv.makespan, day0: 0 };
+  const pk = MST.flagPreview(p, 'EXC', 'peak', unlev); eq([pk.before, pk.after, pk.left, pk.cost], [29, 21, 8, 30600], 'Peak off for EXC: overloaded res-days 29 -> 21, 8 leave the report, cost 30,600 unchanged');
+  const q = MST.setCentre(p, { id: 'GWP', name: 'Groundworks plant', members: ['EXC', 'PIL', 'NOPE'], limit: 3 }).project;
+  eq(MST.readCentres(q), [{ id: 'GWP', name: 'Groundworks plant', members: ['EXC', 'PIL'], limit: 3, mode: 'sum', source: null }], 'a centre keeps its members (unknown ones dropped) and its simple-sum limit');
+  const ag = MST.flagPreview(q, 'EXC', 'aggregate', unlev); eq([ag.centres[0].name, ag.centres[0].before, ag.centres[0].after, ag.centres[0].limit], ['Groundworks plant', 5, 2, 3], 'Aggregate off for EXC: the centre peak 5 -> 2 (PIL only), limit 3');
+  const m = (pl) => LD.loadingModel({ project: q, resources: RM.readResources(q), usage: pl.usage, S: pl.S, F: pl.F, makespan: pl.makespan });
+  const cm = MST.centreModel(q, m(unlev))[0], cl = MST.centreModel(q, m(lev))[0];
+  eq([cm.peak, cm.limit, cm.over, cl.over], [5, 3, 8, 0], 'centre histogram against its limit: peak 5 > 3 on 8 days; after levelling the sum stays within 3');
+  const q2 = MST.setResource(q, 'EXC', { aggregate: false }).project; eq(MST.centreModel(q2, m(unlev))[0].peak, 2, 'a resource with Aggregate off leaves the centre sum');
+  eq([MST.setCentre(p, { id: 'x y', name: 'n', members: [] }).error, MST.setCentre(p, { id: 'X', name: '', members: [] }).error, MST.setCentre(p, { id: 'X', name: 'n', members: [], limit: -1 }).error], ['code', 'name', 'limit'], 'centre input is checked');
+  eq(MST.readCentres(MST.removeCentre(q, 'GWP').project), [], 'a centre is removed');
+  eq(MST.readCentres(MST.removeResource(q, 'PIL', { withAssignments: true }).project)[0].members, ['EXC'], 'removing a resource takes it out of its centres');
+  // use in scheduling: levelled finish before / after through a runLevel callback
+  const pq = SP.spiderToProject(build({ acts: [act('P', 8), act('Q', 8)], over: { resources: [{ Code: 'R1', Name: 'Crew', Calen: 'CAL', Number: '1' }], assigns: [{ OperCode: 'P', ResCode: 'R1', Number: '1' }, { OperCode: 'Q', ResCode: 'R1', Number: '1' }] } })).project;
+  const us = MST.flagPreview(pq, 'R1', 'use', unlev, { runLevel: (pr) => runSpiderLevel(pr, {}) }); eq(us.levelled, { before: 16, after: 8 }, 'Use in scheduling off: levelled 16 working hours -> 8 (as CPM)');
+  eq(MST.flagPreview(p, 'EXC', 'use', unlev, { runLevel: () => null }).levelled, null, 'a day-grid project has no Spider levelling to preview');
+  // P6 resource codes -> centres (the importer keeps resource.p6Id)
+  const px = { ...p, resources: p.resources.map((r, i) => ({ ...r, p6Id: String(100 + i) })) };
+  const tables = { RCATTYPE: { rows: [{ rsrc_catg_type_id: '1', rsrc_catg_type: 'Trade' }] }, RCATVAL: { rows: [{ rsrc_catg_id: '10', rsrc_catg_type_id: '1', rsrc_catg_short_name: 'CIV', rsrc_catg_name: 'Civil' }, { rsrc_catg_id: '11', rsrc_catg_type_id: '1', rsrc_catg_short_name: 'PLT', rsrc_catg_name: 'Plant' }] },
+    RSRCRCAT: { rows: [{ rsrc_id: '100', rsrc_catg_type_id: '1', rsrc_catg_id: '10' }, { rsrc_id: '103', rsrc_catg_type_id: '1', rsrc_catg_id: '10' }, { rsrc_id: '101', rsrc_catg_type_id: '1', rsrc_catg_id: '11' }, { rsrc_id: '102', rsrc_catg_type_id: '1', rsrc_catg_id: '11' }, { rsrc_id: '999', rsrc_catg_type_id: '1', rsrc_catg_id: '11' }] } };
+  eq(MST.centresFromXer(px, tables).map(g => [g.type, g.value, g.id, g.members]), [['Trade', 'Civil', 'CIV', ['LAB', 'CRP']], ['Trade', 'Plant', 'PLT', ['EXC', 'PIL']]], 'P6 resource codes become centres: Trade / Civil = LAB + CRP, Trade / Plant = EXC + PIL (unknown ids skipped)');
+  eq(MST.centresFromXer(px, {}), [], 'a file without resource codes gives none');
 }
 
 // ================================================================= strings: every key a c05 window uses exists in English and Indonesian

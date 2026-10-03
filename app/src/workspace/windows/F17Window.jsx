@@ -1,0 +1,295 @@
+// F17 Resource master table and resource properties. The resources table of the plan on screen (Spider shot 38), a properties panel (type, calendar,
+// decimal quantity, cost per hour per component, flags use in scheduling / peak / aggregate with their effect previewed, notify), resource centres with
+// simple-sum limits and a histogram against the limit, and the Resources sub-view menu (multi-resources, skills, periods, overtime, production open
+// their own windows). Data model and numbers: workspace/logic/resMaster.js, resModel.js, loading.js.
+import React from 'react';
+import * as RM from '../logic/resModel.js';
+import * as MST from '../logic/resMaster.js';
+import * as LD from '../logic/loading.js';
+import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.js';
+import { availabilityFn } from '../logic/periods.js';
+import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
+import { parseXER } from '../../io/xer.js';
+import { fmtDay } from '../../i18n/format.js';
+import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
+
+const DAY = 86400000;
+const COLS = '52px minmax(110px,1fr) 52px 56px 88px 66px 64px 84px 76px 64px 78px 78px';
+const TH = { whiteSpace: 'normal', lineHeight: 1.15, verticalAlign: 'bottom', padding: '6px 4px', fontSize: 9 };
+const FILTERS = ['all', 'labour', 'nonlabour', 'nouse', 'nopeak'];
+
+export default function F17Window({ api, props }) {
+  const bump = useLive(api);
+  const t = api.t, p = api.project(), app = api.app;
+  const [tab, setTab] = React.useState((props && props.tab) || 'resources');
+  const [filter, setFilter] = React.useState('all');
+  const [q, setQ] = React.useState('');
+  const [sel, setSel] = React.useState((props && props.id) || null);
+  const [which, setWhich] = React.useState(null); // plan shown: null = the levelled plan when there is one
+  const [msg, setMsg] = React.useState(null);
+  const pc = planContext(app);
+  const R = React.useMemo(() => RM.readResources(p), [p]);
+  const A = React.useMemo(() => RM.readAssignments(p, { assigned: pc.assigned }), [p, pc.run]);
+  const uL = usageOf(app, 'leveled'), uU = usageOf(app, 'unleveled');
+  const planKey = which || (uL ? 'leveled' : 'unleveled'), plan = planKey === 'leveled' && uL ? uL : uU;
+  const day0 = (plan && plan.day0) || 0, df = (d) => (d == null ? '—' : fmtDay(day0 + d * DAY));
+  const table = React.useMemo(() => (plan ? MST.resourceTable(p, A, plan) : []), [p, A, plan && plan.usage]);
+  const row = table.find(r => r.id === sel) || null;
+  const cur = p.currency || '';
+  const counts = { all: table.length, labour: table.filter(r => r.type === 'labour').length, nonlabour: table.filter(r => r.type !== 'labour').length, nouse: table.filter(r => !r.flags.use).length, nopeak: table.filter(r => !r.flags.peak).length };
+  const shown = table.filter(r => (filter === 'all' || (filter === 'labour' && r.type === 'labour') || (filter === 'nonlabour' && r.type !== 'labour') || (filter === 'nouse' && !r.flags.use) || (filter === 'nopeak' && !r.flags.peak))
+    && (!q || (r.id + ' ' + r.name + ' ' + r.pool).toLowerCase().includes(q.toLowerCase())));
+  const tot = shown.reduce((a, r) => ({ qty: a.qty + r.qty, cost: a.cost + r.cost, dur: a.dur + r.durHours, vol: a.vol + r.volRemaining, act: a.act + r.volActual }), { qty: 0, cost: 0, dur: 0, vol: 0, act: 0 });
+  const first = Math.min(...shown.map(r => r.start ?? Infinity)), last = Math.max(...shown.map(r => r.finish ?? -Infinity));
+
+  const subs = [
+    { id: 'resources', label: t('ws.f17.sub_resources'), count: table.length }, { id: 'multi', label: t('ws.f17.sub_multi') + ' ↗' }, { id: 'skills', label: t('ws.f17.sub_skills') + ' ↗' },
+    { id: 'centres', label: t('ws.f17.sub_centres'), count: MST.readCentres(p).length }, { id: 'periods', label: t('ws.f17.sub_periods') + ' ↗' }, { id: 'overtime', label: t('ws.f17.sub_overtime') + ' ↗' }, { id: 'production', label: t('ws.f17.sub_production') + ' ↗' },
+  ];
+  const goSub = (id) => {
+    if (id === 'multi') return api.open('F51', { tab: 'crews' });
+    if (id === 'skills') return api.open('F51', { tab: 'skills' });
+    if (id === 'periods') return api.open('F57', { tab: 'avail', id: sel });
+    if (id === 'overtime') return api.open('F57', { tab: 'overtime', id: sel });
+    if (id === 'production') return api.open('F57', { tab: 'production', id: sel });
+    setTab(id);
+  };
+  const apply = (rid, patch, label) => {
+    const r = MST.setResource(api.project(), rid, patch);
+    if (r.error) { setMsg({ tone: 'bad', text: t('ws.f17.err_' + r.error) }); return false; }
+    const hadAirl = !!app.leveled && !(app.spiderRunOf && app.spiderRunOf(app.leveled));
+    const res = saveProject(api, api.project(), r.project, label || t('ws.f17.edit_label'));
+    bump();
+    if (res && res.ok === false) { setMsg({ tone: 'bad', text: res.error || t('ws.f17.err_commit') }); return false; }
+    setMsg(null); return { hadAirl };
+  };
+
+  return (
+    <div style={S.root} data-testid="f17-root">
+      <div style={S.bar}>
+        <span style={S.title}>{t('ws.f17.title')}</span>
+        <span style={S.sub}>{t('ws.f17.sub', { n: R.length, c: MST.readCentres(p).length })}</span>
+        <span style={{ flex: 1 }} />
+        {plan ? <Seg value={planKey} onChange={setWhich} items={[{ id: 'unleveled', label: t('ws.f17.plan_unlev') }, { id: 'leveled', label: t('ws.f17.plan_lev'), disabled: !uL }]} /> : null}
+      </div>
+      <div style={{ ...S.bar, padding: '5px 14px' }}><Tabs items={subs} value={tab} onChange={goSub} testid="f17-sub" /></div>
+      {msg ? <div style={{ ...(msg.tone === 'bad' ? S.bad : S.warn), margin: '8px 14px 0' }} data-testid="f17-msg">{msg.text}</div> : null}
+      {tab === 'resources' ? (
+        <div style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }}>
+          <div style={{ ...S.card, flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+            <div style={{ display: 'flex', gap: 6, padding: '8px 10px', alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid var(--line)' }}>
+              {FILTERS.map(f => <button key={f} type="button" onClick={() => setFilter(f)} data-testid={'f17-filter-' + f} style={{ font: 'inherit', fontSize: 11.5, padding: '2px 10px', borderRadius: 12, border: '1px solid ' + (filter === f ? 'var(--accent)' : 'var(--line-2)'), background: filter === f ? 'var(--accent-soft)' : 'transparent', color: 'var(--text)', cursor: 'pointer' }}>{t('ws.f17.filter_' + f)} <b style={{ fontFamily: mono, fontSize: 10.5 }}>{counts[f]}</b></button>)}
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('ws.f17.search')} data-testid="f17-search" style={{ ...S.input, width: 150 }} />
+              <span style={{ flex: 1 }} />
+              <AddResource t={t} p={p} onAdd={(v) => { const r = MST.addResource(api.project(), v); if (r.error) return setMsg({ tone: 'bad', text: t('ws.f17.err_' + r.error) }); saveProject(api, api.project(), r.project, t('ws.f17.add_label')); bump(); setSel(v.id); setMsg(null); }} />
+            </div>
+            <div style={{ overflow: 'auto', flex: 1 }} data-testid="f17-table">
+              <div style={{ display: 'grid', gridTemplateColumns: COLS, position: 'sticky', top: 0, background: 'var(--card)', zIndex: 2, borderBottom: '1px solid var(--line)' }}>
+                {['code', 'name', 'flags', 'qty', 'cost', 'dur', 'workers', 'vol_rem', 'vol_act', 'days_act', 'start', 'finish'].map((k, i) => <span key={k} style={{ ...S.th, ...TH, textAlign: i >= 3 && i <= 9 ? 'right' : 'left' }} title={t('ws.f17.col_' + k + '_tip')}>{t('ws.f17.col_' + k)}</span>)}
+              </div>
+              {shown.map(r => (
+                <div key={r.id} onClick={() => setSel(r.id)} data-testid={'f17-row-' + r.id} data-sel={sel === r.id ? '1' : undefined} style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', borderTop: '1px solid var(--track)', cursor: 'pointer', background: sel === r.id ? 'var(--accent-soft)' : 'transparent' }}>
+                  <span style={{ ...S.td, fontFamily: mono, fontWeight: 700 }}>{r.id}</span>
+                  <span style={{ ...S.td, display: 'flex', gap: 6, alignItems: 'center' }}><span style={{ width: 9, height: 9, borderRadius: 2, background: r.color }} />{r.name}{r.pool ? <Pill>{r.pool}</Pill> : null}</span>
+                  <span style={{ ...S.td, fontFamily: mono, fontSize: 10, letterSpacing: '.1em' }} data-testid={'f17-flags-' + r.id}>
+                    {[['S', 'use'], ['P', 'peak'], ['A', 'aggregate']].map(([c, k]) => <span key={k} title={t('ws.f17.flag_' + k)} style={{ textDecoration: r.flags[k] ? 'none' : 'line-through', opacity: r.flags[k] ? 1 : .45, marginRight: 3 }} data-flag={k + (r.flags[k] ? '1' : '0')}>{c}</span>)}
+                  </span>
+                  <span style={{ ...S.td, ...S.num }}>{n2(r.qty)}</span>
+                  <span style={{ ...S.td, ...S.num }}>{n0(r.cost)}</span>
+                  <span style={{ ...S.td, ...S.num }} data-testid={'f17-dur-' + r.id}>{n0(r.durHours)}</span>
+                  <span style={{ ...S.td, ...S.num }} data-testid={'f17-workers-' + r.id}>{n0(r.workers)}</span>
+                  <span style={{ ...S.td, ...S.num }} data-testid={'f17-vol-' + r.id}>{n0(r.volRemaining)} h</span>
+                  <span style={{ ...S.td, ...S.num }}>{n0(r.volActual)} h</span>
+                  <span style={{ ...S.td, ...S.num }}>{n0(r.durDaysActual)}</span>
+                  <span style={{ ...S.td, ...S.num }}>{df(r.start)}</span>
+                  <span style={{ ...S.td, ...S.num }}>{df(r.finish)}</span>
+                </div>
+              ))}
+              <div style={{ display: 'grid', gridTemplateColumns: COLS, alignItems: 'center', borderTop: '2px solid var(--line-2)', fontWeight: 700 }} data-testid="f17-total">
+                <span style={S.td}>{t('ws.f17.total')}</span><span /><span />
+                <span style={{ ...S.td, ...S.num }}>{n2(tot.qty)}</span><span style={{ ...S.td, ...S.num }} data-testid="f17-total-cost">{cur}{n0(tot.cost)}</span><span style={{ ...S.td, ...S.num }}>{n0(tot.dur)}</span><span />
+                <span style={{ ...S.td, ...S.num }}>{n0(tot.vol)} h</span><span style={{ ...S.td, ...S.num }}>{n0(tot.act)} h</span><span />
+                <span style={{ ...S.td, ...S.num }}>{isFinite(first) ? df(first) : '—'}</span><span style={{ ...S.td, ...S.num }}>{isFinite(last) ? df(last) : '—'}</span>
+              </div>
+            </div>
+            <div style={{ padding: '6px 10px', borderTop: '1px solid var(--line)', color: 'var(--muted)', fontSize: 11 }}>{t('ws.f17.legend')}</div>
+          </div>
+          <div style={{ width: 350, flexShrink: 0, overflow: 'auto' }}>
+            {row ? <Properties key={row.id} api={api} p={p} t={t} r={R.find(x => x.id === row.id)} row={row} plan={uU} apply={apply} setMsg={setMsg} bump={bump} app={app} cur={cur} onRemoved={() => setSel(null)} /> : <div style={{ ...S.card, padding: 12, color: 'var(--muted)' }} data-testid="f17-pick">{t('ws.f17.pick')}</div>}
+          </div>
+        </div>
+      ) : null}
+      {tab === 'centres' ? <Centres {...{ api, p, t, R, A, bk: bookingsOf(A.rows), plan, uU, uL, bump, setMsg, df, day0, app }} /> : null}
+    </div>
+  );
+}
+
+function Seg({ value, onChange, items }) {
+  return (
+    <span style={{ display: 'inline-flex', border: '1px solid var(--line-2)', borderRadius: 8, overflow: 'hidden' }} data-testid="f17-plan">
+      {items.map(it => <button key={it.id} type="button" disabled={it.disabled} data-testid={'f17-plan-' + it.id} onClick={() => onChange(it.id)} style={{ font: 'inherit', fontSize: 11.5, fontWeight: 600, padding: '3px 9px', border: 0, borderRight: '1px solid var(--line-2)', background: value === it.id ? 'var(--accent-soft)' : 'transparent', color: it.disabled ? 'var(--dim)' : 'var(--text)', cursor: it.disabled ? 'default' : 'pointer' }}>{it.label}</button>)}
+    </span>
+  );
+}
+
+function AddResource({ t, p, onAdd }) {
+  const [open, setOpen] = React.useState(false), [id, setId] = React.useState(''), [name, setName] = React.useState(''), [cap, setCap] = React.useState('1'), [rate, setRate] = React.useState('0');
+  if (!open) return <Btn onClick={() => setOpen(true)} testid="f17-add">{t('ws.f17.add')}</Btn>;
+  const go = () => { onAdd({ id, name, cap: parseFloat(cap.replace(',', '.')), perHour: parseFloat(rate.replace(',', '.')) || 0 }); setOpen(false); setId(''); setName(''); };
+  return (
+    <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }} data-testid="f17-add-form">
+      <input value={id} onChange={e => setId(e.target.value)} placeholder={t('ws.f17.f_code')} data-testid="f17-add-code" style={{ ...S.input, width: 62 }} />
+      <input value={name} onChange={e => setName(e.target.value)} placeholder={t('ws.f17.f_name')} data-testid="f17-add-name" style={{ ...S.input, width: 120 }} />
+      <input value={cap} onChange={e => setCap(e.target.value)} title={t('ws.f17.f_qty')} data-testid="f17-add-qty" style={{ ...S.input, ...S.num, width: 46 }} />
+      <input value={rate} onChange={e => setRate(e.target.value)} title={t('ws.f17.f_perhour')} data-testid="f17-add-rate" style={{ ...S.input, ...S.num, width: 54 }} />
+      <Btn kind="primary" onClick={go} testid="f17-add-go">{t('ws.f17.add_go')}</Btn><Btn onClick={() => setOpen(false)}>{t('ws.f17.cancel')}</Btn>
+    </span>
+  );
+}
+
+function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, onRemoved }) {
+  const [d, setD] = React.useState(() => ({ name: r.name, cap: String(r.cap), calendar: r.calendar, type: r.type, pool: r.pool, use: r.use, peak: r.peak, aggregate: r.aggregate, notify: r.notify, email: r.email, costs: r.costs.map(c => ({ ...c })) }));
+  const src = RM.srcOf(p), cals = src ? (src.calendars || []).map(c => ({ value: String(c.Code), label: String(c.Name || c.Code) })) : Object.values(p.calendars || {}).map(c => ({ value: c.id, label: c.name || c.id }));
+  const set = (k, v) => setD(x => ({ ...x, [k]: v }));
+  const capN = parseFloat(String(d.cap).replace(',', '.'));
+  const patch = {};
+  if (d.name !== r.name) patch.name = d.name;
+  if (Number.isFinite(capN) && capN !== r.cap) patch.cap = capN; else if (!Number.isFinite(capN)) patch.cap = NaN;
+  if (d.calendar !== r.calendar) patch.calendar = d.calendar;
+  for (const k of ['type', 'pool', 'use', 'peak', 'aggregate', 'notify', 'email']) if (d[k] !== r[k]) patch[k] = d[k];
+  if (JSON.stringify(d.costs) !== JSON.stringify(r.costs)) patch.costs = d.costs.map(c => ({ comp: c.comp, perHour: +c.perHour }));
+  const dirty = Object.keys(patch).length > 0;
+  const hpd = RM.hoursPerDay(p, d.calendar || p.defaultCal), perHour = d.costs.reduce((s, c) => s + (+c.perHour || 0), 0);
+  // effect previews (computed on a copy; nothing is written)
+  const prev = (flag) => (plan ? MST.flagPreview(p, r.id, flag, plan, { runLevel: src ? (pr) => runSpiderLevel(pr, {}) : null }) : null);
+  const effects = [];
+  if (d.peak !== r.peak && !d.peak) { const e = prev('peak'); if (e) effects.push({ k: 'peak', text: t('ws.f17.fx_peak', { name: r.id, a: e.before, b: e.after, n: e.left, cost: cur + n0(e.cost) }) }); }
+  if (d.aggregate !== r.aggregate && !d.aggregate) { const e = prev('aggregate'); if (e && e.centres.length) effects.push({ k: 'agg', text: e.centres.map(c => t('ws.f17.fx_agg', { name: c.name, a: n1(c.before), b: n1(c.after) })).join(' ') }); else effects.push({ k: 'agg', text: t('ws.f17.fx_agg_none') }); }
+  if (d.use !== r.use && !d.use) { const e = prev('use'); effects.push({ k: 'use', text: e && e.levelled ? t('ws.f17.fx_use', { a: n1(e.levelled.before), b: n1(e.levelled.after), cost: cur + n0(e.cost) }) : t('ws.f17.fx_use_day', { cost: cur + n0(e ? e.cost : 0) }) }); }
+  const save = () => {
+    const x = apply(r.id, patch, t('ws.f17.edit_label'));
+    if (x) { setD(s => ({ ...s })); }
+  };
+  const saveRelevel = () => { const x = apply(r.id, patch, t('ws.f17.edit_label')); if (x && x.hadAirl && !(app.leveled)) { app.runLevel(false); bump(); } };
+  const remove = () => {
+    const x = MST.removeResource(api.project(), r.id);
+    if (x.error === 'in-use') { if (!window.confirm(t('ws.f17.remove_confirm', { n: x.n }))) return; const y = MST.removeResource(api.project(), r.id, { withAssignments: true }); saveProject(api, api.project(), y.project, t('ws.f17.remove_label')); bump(); onRemoved(); return; }
+    if (x.error) return setMsg({ tone: 'bad', text: t('ws.f17.err_' + x.error) });
+    saveProject(api, api.project(), x.project, t('ws.f17.remove_label')); bump(); onRemoved();
+  };
+  const field = (lab, node, tip) => <label style={{ display: 'grid', gridTemplateColumns: '108px 1fr', alignItems: 'center', gap: 6, fontSize: 12 }} title={tip}><span style={{ color: 'var(--muted)' }}>{lab}</span>{node}</label>;
+  const flag = (k, lab, desc) => (
+    <div style={{ borderTop: '1px solid var(--line)', paddingTop: 6 }}>
+      <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 600, fontSize: 12 }}><Check checked={d[k]} onChange={v => set(k, v)} testid={'f17-flag-' + k} />{lab}</label>
+      <div style={{ color: 'var(--muted)', fontSize: 11, marginLeft: 22 }}>{desc}</div>
+    </div>
+  );
+  return (
+    <div style={{ ...S.card, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="f17-props">
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><span style={S.lbl}>{t('ws.f17.props')}</span><b style={{ fontFamily: mono }}>{r.id}</b><span style={{ flex: 1 }} /><Btn onClick={remove} testid="f17-remove" title={t('ws.f17.remove')}>{t('ws.f17.remove')}</Btn></div>
+      {field(t('ws.f17.f_code'), <b style={{ fontFamily: mono }}>{r.id}</b>)}
+      {field(t('ws.f17.f_name'), <input value={d.name} onChange={e => set('name', e.target.value)} data-testid="f17-f-name" style={S.input} />)}
+      {field(t('ws.f17.f_type'), <Sel value={d.type} onChange={v => set('type', v)} testid="f17-f-type" options={[{ value: 'labour', label: t('ws.f17.type_labour') }, { value: 'nonlabour', label: t('ws.f17.type_nonlabour') }, { value: 'material', label: t('ws.f17.type_material') }]} />)}
+      {field(t('ws.f17.f_pool'), <input value={d.pool} onChange={e => set('pool', e.target.value.toUpperCase())} placeholder="MO / MAQ / EQP / SRV" data-testid="f17-f-pool" style={{ ...S.input, width: 150 }} />, t('ws.f17.f_pool_tip'))}
+      {field(t('ws.f17.f_calendar'), <Sel value={d.calendar} onChange={v => set('calendar', v)} testid="f17-f-calendar" options={[{ value: '', label: t('ws.f17.cal_none') }, ...cals]} />, src ? t('ws.f17.cal_tip_spider') : t('ws.f17.cal_tip_day'))}
+      {!src ? <div style={{ ...S.sub, marginLeft: 114 }}>{t('ws.f17.cal_tip_day')}</div> : null}
+      {field(t('ws.f17.f_qty'), <input value={d.cap} onChange={e => set('cap', e.target.value)} data-testid="f17-f-qty" style={{ ...S.input, ...S.num, width: 90 }} aria-invalid={!Number.isFinite(capN) ? 'true' : undefined} />, src ? t('ws.f17.qty_tip_spider') : t('ws.f17.qty_tip_day'))}
+      <div style={{ ...S.sub, marginLeft: 114 }}>{src ? t('ws.f17.qty_tip_spider') : t('ws.f17.qty_tip_day')}</div>
+      <div style={{ borderTop: '1px solid var(--line)', paddingTop: 6 }}>
+        <div style={S.lbl}>{t('ws.f17.costs')}</div>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <thead><tr><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f17.cost_comp')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_hour')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.cost_day', { h: n1(hpd) })}</th><th /></tr></thead>
+          <tbody>
+            {d.costs.map((c, i) => (
+              <tr key={i} data-testid={'f17-cost-' + i}>
+                <td style={S.td}><input value={c.comp} onChange={e => set('costs', d.costs.map((x, j) => (j === i ? { ...x, comp: e.target.value } : x)))} style={{ ...S.input, width: 96 }} data-testid={'f17-cost-comp-' + i} /></td>
+                <td style={{ ...S.td, ...S.num }}><input value={c.perHour} onChange={e => set('costs', d.costs.map((x, j) => (j === i ? { ...x, perHour: e.target.value.replace(',', '.') } : x)))} style={{ ...S.input, ...S.num, width: 64 }} data-testid={'f17-cost-hour-' + i} /></td>
+                <td style={{ ...S.td, ...S.num, color: 'var(--muted)' }}>{n2((+c.perHour || 0) * hpd)}</td>
+                <td><button type="button" onClick={() => set('costs', d.costs.filter((_, j) => j !== i))} style={{ border: 0, background: 'transparent', color: 'var(--muted)', cursor: 'pointer' }}>{'×'}</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <Btn onClick={() => set('costs', [...d.costs, { comp: t('ws.f17.cost_new'), perHour: 0 }])} testid="f17-cost-add">{t('ws.f17.cost_add')}</Btn>
+        <span style={{ ...S.sub, marginLeft: 8 }} data-testid="f17-cost-sum">{t('ws.f17.cost_sum', { h: n2(perHour), d: n2(perHour * hpd), cur })}</span>
+      </div>
+      {flag('use', t('ws.f17.flag_use_t'), t('ws.f17.flag_use_d'))}
+      {flag('peak', t('ws.f17.flag_peak_t'), t('ws.f17.flag_peak_d'))}
+      {flag('aggregate', t('ws.f17.flag_agg_t'), t('ws.f17.flag_agg_d'))}
+      {effects.map(e => <div key={e.k} style={S.warn} data-testid={'f17-fx-' + e.k}>{e.text}</div>)}
+      {field(t('ws.f17.f_notify'), <input value={d.notify} onChange={e => set('notify', e.target.value)} data-testid="f17-f-notify" style={S.input} />)}
+      {field(t('ws.f17.f_email'), <input value={d.email} onChange={e => set('email', e.target.value)} data-testid="f17-f-email" style={S.input} />)}
+      <div style={S.sub}>{t('ws.f17.notify_tip')}</div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <Btn kind="primary" disabled={!dirty} onClick={save} testid="f17-apply">{t('ws.f17.apply')}</Btn>
+        <Btn disabled={!dirty} onClick={saveRelevel} testid="f17-apply-level">{t('ws.f17.apply_level')}</Btn>
+        <Btn disabled={!dirty} onClick={() => setD({ name: r.name, cap: String(r.cap), calendar: r.calendar, type: r.type, pool: r.pool, use: r.use, peak: r.peak, aggregate: r.aggregate, notify: r.notify, email: r.email, costs: r.costs.map(c => ({ ...c })) })} testid="f17-cancel">{t('ws.f17.cancel')}</Btn>
+      </div>
+    </div>
+  );
+}
+
+function Centres({ api, p, t, R, A, bk, plan, uU, uL, bump, setMsg, df, day0, app }) {
+  const centres = MST.readCentres(p);
+  const [sel, setSel] = React.useState(centres[0] ? centres[0].id : null);
+  const c = centres.find(x => x.id === sel) || null;
+  const [d, setD] = React.useState(null);
+  React.useEffect(() => { if (c) setD({ id: c.id, name: c.name, limit: c.limit == null ? '' : String(c.limit), members: [...c.members] }); }, [sel, p]);
+  const avail = availabilityFn(p, day0);
+  const mk = (u) => (u ? LD.loadingModel({ project: p, resources: R, usage: u.usage, S: u.S, F: u.F, makespan: u.makespan, bookings: bk, day0: u.day0, avail }) : null);
+  const mU = mk(uU), mL = mk(uL);
+  const cu = mU && c ? MST.centreModel(p, mU).find(x => x.id === c.id) : null, cl = mL && c ? MST.centreModel(p, mL).find(x => x.id === c.id) : null;
+  const save = (rec) => { const r = MST.setCentre(api.project(), rec); if (r.error) return setMsg({ tone: 'bad', text: t('ws.f17.cerr_' + r.error) }); saveProject(api, api.project(), r.project, t('ws.f17.centre_label')); bump(); setSel(rec.id); setMsg(null); };
+  const xer = app && app._custom && app._custom.xer, groups = React.useMemo(() => { if (!xer) return null; try { return MST.centresFromXer(p, parseXER(xer).tables); } catch { return null; } }, [xer, p]);
+  const importCodes = () => { let proj = api.project(); for (const g of groups) { const r = MST.setCentre(proj, { id: g.id, name: g.name, members: g.members, source: 'p6:' + g.type }); if (!r.error) proj = r.project; } saveProject(api, api.project(), proj, t('ws.f17.centre_import_label')); bump(); };
+  const hist = (m) => {
+    if (!m) return null;
+    const w = Math.max(300, (m.series.length) * 5), h = 90, vmax = Math.max(1, m.peak, m.limit || 0), sc = (h - 6) / vmax;
+    return (
+      <svg width={w} height={h} style={{ display: 'block' }}>
+        {Array.from(m.series).map((v, i) => (v > 0 ? <rect key={i} x={i * 5} y={h - v * sc} width={4} height={v * sc} fill={m.limit != null && v > m.limit + 1e-9 ? '#D9482B' : '#7D5BA6'} opacity={0.75} /> : null))}
+        {m.limit != null ? <line x1={0} x2={w} y1={h - m.limit * sc} y2={h - m.limit * sc} stroke="#16261F" strokeDasharray="4 3" /> : null}
+      </svg>
+    );
+  };
+  return (
+    <div style={{ display: 'flex', flex: 1, minHeight: 0, gap: 12, padding: '10px 14px' }} data-testid="f17-centres">
+      <div style={{ ...S.card, width: 280, flexShrink: 0, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto' }}>
+        <div style={S.lbl}>{t('ws.f17.centres')}</div>
+        {centres.map(x => <button key={x.id} type="button" onClick={() => setSel(x.id)} data-testid={'f17-centre-' + x.id} style={{ textAlign: 'left', font: 'inherit', border: '1px solid ' + (sel === x.id ? 'var(--accent)' : 'var(--line)'), background: sel === x.id ? 'var(--accent-soft)' : 'transparent', borderRadius: 7, padding: '6px 9px', cursor: 'pointer', color: 'var(--text)' }}><b>{x.name}</b> <span style={{ color: 'var(--muted)', fontFamily: mono, fontSize: 10.5 }}>{x.members.join('+')}{x.limit != null ? ' · ' + t('ws.f17.limit') + ' ' + x.limit : ''}</span>{x.source ? <Pill>{x.source.replace('p6:', 'P6 ')}</Pill> : null}</button>)}
+        <Btn onClick={() => { setSel(null); setD({ id: '', name: '', limit: '', members: [] }); }} testid="f17-centre-new">{t('ws.f17.centre_new')}</Btn>
+        <div style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+          <div style={S.lbl}>{t('ws.f17.p6codes')}</div>
+          {groups && groups.length ? <><div style={S.sub}>{t('ws.f17.p6codes_found', { n: groups.length })}</div><div style={{ fontFamily: mono, fontSize: 11 }}>{groups.map(g => g.type + ' / ' + g.value + ' = ' + g.members.join(' ')).map((s2, i) => <div key={i}>{s2}</div>)}</div><Btn kind="primary" onClick={importCodes} testid="f17-centre-import">{t('ws.f17.p6codes_import')}</Btn></> : <div style={S.sub} data-testid="f17-p6-none">{t('ws.f17.p6codes_none')}</div>}
+        </div>
+      </div>
+      <div style={{ ...S.card, flex: 1, minWidth: 0, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, overflow: 'auto' }}>
+        {d ? <>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <label style={S.sub}>{t('ws.f17.f_code')} <input value={d.id} disabled={!!c} onChange={e => setD({ ...d, id: e.target.value })} data-testid="f17-centre-code" style={{ ...S.input, width: 80 }} /></label>
+            <label style={S.sub}>{t('ws.f17.f_name')} <input value={d.name} onChange={e => setD({ ...d, name: e.target.value })} data-testid="f17-centre-name" style={{ ...S.input, width: 200 }} /></label>
+            <label style={S.sub}>{t('ws.f17.limit')} <input value={d.limit} onChange={e => setD({ ...d, limit: e.target.value.replace(',', '.') })} data-testid="f17-centre-limit" style={{ ...S.input, ...S.num, width: 60 }} /></label>
+            <Pill>{t('ws.f17.simple_sum')}</Pill>
+          </div>
+          <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
+            <thead><tr><th style={S.th} /><th style={{ ...S.th, textAlign: 'left' }}>{t('ws.f17.member')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.f_qty')}</th><th style={{ ...S.th, textAlign: 'right' }}>{t('ws.f17.peak_cpm')}</th></tr></thead>
+            <tbody>{R.map(r => { const on = d.members.includes(r.id), mr = mU && mU.res.find(x => x.id === r.id); return (
+              <tr key={r.id} data-testid={'f17-member-' + r.id}><td style={S.td}><Check checked={on} onChange={v => setD({ ...d, members: v ? [...d.members, r.id] : d.members.filter(x => x !== r.id) })} testid={'f17-member-chk-' + r.id} /></td><td style={S.td}><b style={{ fontFamily: mono }}>{r.id}</b> {r.name}{r.aggregate ? '' : <Pill title={t('ws.f17.flag_aggregate')}>{t('ws.f17.agg_off')}</Pill>}</td><td style={{ ...S.td, ...S.num }}>{n2(r.cap)}</td><td style={{ ...S.td, ...S.num }}>{mr ? n1(mr.peak) : '—'}</td></tr>); })}</tbody>
+          </table>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <Btn kind="primary" onClick={() => save({ id: d.id, name: d.name, members: d.members, limit: d.limit === '' ? null : parseFloat(d.limit), source: c && c.source })} testid="f17-centre-save">{t('ws.f17.centre_save')}</Btn>
+            {c ? <Btn onClick={() => { const r = MST.removeCentre(api.project(), c.id); saveProject(api, api.project(), r.project, t('ws.f17.centre_label')); bump(); setSel(null); setD(null); }} testid="f17-centre-remove">{t('ws.f17.remove')}</Btn> : null}
+          </div>
+          {c && cu ? (
+            <div data-testid="f17-centre-hist">
+              <div style={S.lbl}>{t('ws.f17.centre_hist')}</div>
+              <div style={{ overflowX: 'auto' }}>{hist(cu)}</div>
+              <div style={{ fontFamily: mono, fontSize: 11.5, marginTop: 4 }} data-testid="f17-centre-sum">{t('ws.f17.centre_sum', { peak: n1(cu.peak), limit: cu.limit == null ? '—' : n1(cu.limit), over: cu.over })}{cl ? ' · ' + t('ws.f17.centre_after', { peak: n1(cl.peak), over: cl.over }) : ''}</div>
+              <div style={S.sub}>{t('ws.f17.centre_note')}</div>
+            </div>
+          ) : null}
+        </> : <div style={{ color: 'var(--muted)' }}>{t('ws.f17.centre_pick')}</div>}
+      </div>
+    </div>
+  );
+}
