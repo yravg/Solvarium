@@ -21,7 +21,7 @@ import ValidationTab from './views/ValidationTab.jsx';
 import DashboardTab from './views/DashboardTab.jsx';
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
-import { SpiderStale } from './views/SpiderBits.jsx';
+import { SpiderStale, SpiderDragBar } from './views/SpiderBits.jsx';
 import HelpHost from './help/HelpHost.jsx';
 import { openHelp } from './help/open.js';
 import Rail from './views/Rail.jsx';
@@ -695,6 +695,7 @@ export default class App extends React.Component {
         {v.importPreview ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
         <Header v={v} pv={pv} />
         {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
+        {v.spider && v.spider.level && v.spider.level.dragJob ? <SpiderDragBar job={v.spider.level.dragJob} /> : null}
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}

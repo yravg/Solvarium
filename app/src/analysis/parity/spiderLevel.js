@@ -17,6 +17,7 @@ import { networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { spiderSummary } from './spiderFloats.js';
 import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag } from './spiderRsc.js';
+import { dragMap } from './rscDragCore.js';
 import { wdBefore } from '../../engine/engine.js';
 
 export const LEVEL_FIELDS = PRIORITY_FIELDS.filter(f => !/^exported/.test(f));
@@ -67,7 +68,7 @@ export function runSpiderLevel(project, o = {}) {
     // the levelled project the way Spider measures a project: the working time during which an activity is executing, in hours and project days
     const summary = spiderSummary(net, { ES: res.S, EF: res.F, LS: [], LF: [] });
     return {
-      ok: true, options, picked, variants, net, model, res, rows, links, unit,
+      ok: true, options, picked, variants, net, model, res, rows, links, unit, source: src, // source: what the drag workers rebuild the net from
       start: res.start, finish: res.finish, cpmFinish: res.cpm.finish,
       workingH: (pc.idx(res.finish) - pc.idx(res.start)) / U, // the levelled window in working hours of the project calendar
       cpmWorkingH: (pc.idx(res.cpm.finish) - pc.idx(res.start)) / U, // the same window of the unlevelled CPM
@@ -77,16 +78,15 @@ export function runSpiderLevel(project, o = {}) {
   } catch (e) { return { ok: false, error: (e && e.message) || String(e) }; }
 }
 
-/** RSC drag of one run (removal + full re-levelling, rscDrag): { h, d } per activity code. Heavy: O(activities) levellings. */
+/** RSC drag of one run (removal + full re-levelling, rscDrag): { h, d } per activity code. Heavy: O(activities) levellings, all in one go. The app runs it
+ *  through spiderDragPool.js (workers or time slices, progress, Cancel) and gets the same Map. */
 export function runSpiderRscDrag(run, { only } = {}) {
   if (!run || !run.ok) return null;
   const o = run.picked ? { field: run.picked.field, direction: run.picked.direction } : { field: run.options.field, direction: run.options.direction };
   const idx = only ? only.map(c => run.net.tasks.findIndex(t => t.code === c)).filter(i => i >= 0) : undefined;
   const d = rscDrag(run.net, run.model, { ...o, ...(idx ? { only: idx } : {}) });
   if (!d.ok) return null;
-  const out = new Map(); // code -> { h: hours, d: days of the activity's own mean working day (the drag calendar)}
-  run.net.tasks.forEach((t, i) => { if (d.hours[i] != null) out.set(t.code, { h: d.hours[i], d: d.hours[i] / ((run.net.calMeta[t.plainCal || t.cal] || {}).hoursPerDay || 8) }); });
-  return out;
+  return dragMap(run.net, d.units);
 }
 
 // moment (UTC wall-clock ms) -> day index from day0 (UTC midnight, ms); the finish of an activity is the EXCLUSIVE end day
