@@ -289,6 +289,67 @@ if (want('F42')) {
   await shot('F42');
 }
 
+if (want('F29')) {
+  console.log('F29 About, offline, platforms, privacy');
+  await openWin('F29');
+  await pg.evaluate(() => { try { Object.keys(localStorage).filter(k => k.startsWith('airl.ws.F29.')).forEach(k => localStorage.removeItem(k)); } catch { /* none */ } });
+  await openWin('F29');
+  ok((await text('f29-k-version')).length > 12 && (await text('f29-k-commit')).length > 10, 'version and commit stamp shown');
+  ok((await text('f29-k-format')).includes('1'), 'data format 1 from the store key');
+  ok((await pg.$$(T('f29-note'))).length >= 2, 'release notes read from the changelog');
+  ok((await text('f29-notes')).toLowerCase().includes('unreleased'), 'the first note is Unreleased');
+  ok((await pg.$$('[data-testid^="f29-d-"]')).length === 3, 'three delivery forms');
+  ok((await text('f29-d-desktop')).toLowerCase().includes('decided'), 'desktop shell is decided, not built');
+  // size meter: the changelog figure first, then three measured files
+  ok((await text('f29-size-src')).toLowerCase().includes('changelog'), 'the meter starts from the size recorded in the changelog');
+  const sizes = [[1800000, 'within budget', '97.3', 'headroom 50,000'], [2000000, 'over budget', '108.1', 'by 150,000'], [2200000, 'over the 2 mib ceiling', '118.9', 'by 350,000']];
+  for (const [n, state, pct, extra] of sizes) {
+    await pg.setInputFiles(T('f29-size-file'), { name: 'out.html', mimeType: 'text/html', buffer: Buffer.alloc(n, 97) });
+    await pg.waitForFunction((s) => document.querySelector('[data-testid="f29-size-chip"]')?.innerText.toLowerCase().includes(s), state);
+    const k = (await text('f29-size-kpi')) + ' ' + (await text('f29-size-state'));
+    ok(k.includes(pct + ' %') && k.toLowerCase().includes(extra), n + ' bytes: ' + state + ', ' + pct + ' %, ' + extra);
+  }
+  ok((await text('f29-size-src')).includes('out.html'), 'the measured file is named');
+  ok(!!(await pg.getAttribute(T('f29-copy-build'), 'data-tip')), 'Copy build info has a tooltip');
+  // offline tab
+  await pg.click(T('tab-offline'));
+  ok((await pg.$$('[data-testid^="f29-off-"]')).length === 5, 'five features in the offline table');
+  ok((await text('f29-off-sync')).toLowerCase().includes('open'), 'record sync is shown as open (not built)');
+  ok((await text('f29-off-planning')).toLowerCase().includes('works'), 'planning works offline');
+  ok((await text('f29-zip-name')).endsWith('.zip') && (await text('f29-xml-name')).endsWith('.xml'), 'zip and xml names share one stem');
+  ok(!!(await pg.getAttribute(T('f29-zip-btn'), 'data-tip')), 'the ZIP button has a tooltip');
+  await pg.evaluate(() => window.dispatchEvent(new Event('offline')));
+  ok((await text('f29-net-chip')).toLowerCase().includes('network cut'), 'a network cut flips the status');
+  await pg.evaluate(() => window.dispatchEvent(new Event('online')));
+  ok((await text('f29-net-chip')).toLowerCase().includes('online'), 'and back online');
+  ok((await text('f29-naming-open')).length > 30, 'the file-name rule gap is stated');
+  // platforms
+  await pg.click(T('tab-platforms'));
+  ok((await pg.$$('[data-testid^="f29-pf-"]')).length === 4, 'four platform rows');
+  ok((await text('f29-pf-linux')).includes('ubuntu-latest') && (await text('f29-pf-win-x64')).includes('not in CI'), 'only Linux is tested in CI');
+  ok((await text('f29-bits')).includes('not supported'), '32-bit is called unsupported');
+  ok((await text('f29-api')).includes('Node 22+') && (await text('f29-api')).includes('Node 24'), 'API needs Node 22+, CI uses 24');
+  // privacy
+  await pg.click(T('tab-privacy'));
+  ok((await text('f29-tel-state')) === 'OFF', 'telemetry is off');
+  ok((await text('f29-tel-scan')).includes('0 analytics'), 'the scan finds no analytics library');
+  ok((await text('f29-crash-state')) === 'OFF' && !(await pg.isChecked(T('f29-crash-toggle'))), 'crash reports are off by default');
+  ok((await text('f29-crash-report')).includes('"projectContent": "none"'), 'the report states no project content');
+  await pg.click(T('f29-crash-toggle'));
+  ok((await pg.evaluate(() => window.__wsApi.prefs('F29').get('crash', false))) === true, 'the opt-in is remembered');
+  const pname = await pg.evaluate(() => window.__wsApi.project().name);
+  await pg.evaluate((n) => { const e = new TypeError('cannot read ' + n); e.stack = 'TypeError: x\n    at solveCPM (http://h/a.js:1:1)'; window.dispatchEvent(new ErrorEvent('error', { error: e, message: e.message })); }, pname);
+  await pg.waitForFunction(() => document.querySelector('[data-testid="f29-crash-report"]')?.innerText.includes('cannot read'));
+  const rep = await text('f29-crash-report');
+  ok(rep.includes('[redacted]') && !rep.includes(pname) && rep.includes('solveCPM') && !rep.includes('http'), 'a real error is reported without the project name or any path');
+  ok((await text('f29-crash-check')).toLowerCase().includes('no activity'), 'the check against the open project is clean');
+  await pg.click(T('f29-crash-toggle'));
+  ok((await text('f29-crash-state')) === 'OFF', 'switching off returns to the sample');
+  ok(!!(await pg.getAttribute(T('f29-crash-copy'), 'data-tip')), 'Copy report has a tooltip');
+  await pg.click(T('tab-about'));
+  await shot('F29');
+}
+
 if (want('TIPS')) {
   console.log('Tooltips and What is this?');
   await openWin('F08');
