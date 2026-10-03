@@ -200,6 +200,68 @@ section('F29 usage counters: the four kinds, owner-only toggle, server totals an
   ok(tot && tot['api-call'] === 5 && tot.tenants === 1, 'serverTotals reads the shape of usage.summary()');
 }
 
+// ============================================================================================================ F47 variance and EVA templates run from existing data (SP-AB-13)
+import * as RV from '../src/workspace/logic/reportVariance.js';
+section('F47 variance and EVA templates: two revisions, cost and progress (hand computed)');
+{
+  const base = E.buildConstruction();
+  const A = (id, dur, preds, wbs, req, more = {}) => ({ id, name: id, dur, preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), req, cal: 'wd5', wbs, ...more });
+  const mk = (acts) => ({ ...base, activities: acts, resources: [{ id: 'R1', name: 'Crew 1', cap: 5, rate: 100 }, { id: 'R2', name: 'Crew 2', cap: 5, rate: 50 }], dataDate: 0, ext: undefined });
+  // revision: Design D1 2 d (R1 x1), Build B1 3 d after it (R2 x2); now: D1 3 d, B1 4 d
+  const prev = mk([A('D1', 2, [], 'Design', { R1: 1 }), A('B1', 3, ['D1'], 'Build', { R2: 2 })]);
+  const cur = mk([A('D1', 3, [], 'Design', { R1: 1 }), A('B1', 4, ['D1'], 'Build', { R2: 2 })]);
+  const fv = RV.finishVariance(cur, prev);
+  eq(fv.rows.map(r => [r.key, r.prev, r.cur, r.delta]), [['project', 5, 7, 2], ['Build', 5, 7, 2], ['Design', 2, 3, 1]], 'finish: Design 2 -> 3 wd (+1), Build 5 -> 7 (+2), project 5 -> 7 (+2)');
+  const cv = RV.costVariance(cur, prev);
+  eq(cv.rows.map(r => [r.key, r.prev, r.cur, r.delta]), [['R1', 200, 300, 100], ['R2', 300, 400, 100]], 'cost: R1 3 x 1 x 100 = 300 (was 200), R2 4 x 2 x 50 = 400 (was 300)');
+  eq(RV.hasRevision([{ id: 1 }], 1), false, 'a single version has nothing to compare with');
+  eq(RV.hasRevision([{ id: 1 }, { id: 2 }], 1), true, 'a second version is a revision');
+  const tFin = RT.STARTERS.find(x => x.id === 'starter:variance:finish_by_phase'), tCost = RT.STARTERS.find(x => x.id === 'starter:variance:cost_by_resource');
+  eq(RV.runTemplate(tFin, { project: cur, prev: null }).reason, 'needs_revision', 'without a second revision the variance template says so');
+  const rf = RV.runTemplate(tFin, { project: cur, prev });
+  eq([rf.ok, rf.cols, rf.rows[0]], [true, ['name', 'prev_wd', 'cur_wd', 'delta'], ['project', 5, 7, 2]], 'the finish variance template runs');
+  eq(RV.runTemplate(tCost, { project: cur, prev }).rows, [['Crew 1', 200, 300, 100], ['Crew 2', 300, 400, 100]], 'the cost variance template runs, resources by name');
+  // EVA at data day 3: D1 complete (100 %), B1 not started. BAC D1 = 3 x 100 = 300, B1 = 4 x 2 x 50 = 400; PV at day 3: D1 fully planned (300), B1 not begun (0); EV = 300
+  const prog = { ...cur, dataDate: 3, activities: cur.activities.map(a => (a.id === 'D1' ? { ...a, status: 'Complete' } : a)) };
+  const ep = RV.evaByPhase(prog, { baseline: cur });
+  eq([ep.ok, ep.rows.map(r => r.name)], [true, ['project', 'Design', 'Build']], 'EVA by phase: project, Design, Build');
+  const P = ep.rows[0], D = ep.rows[1];
+  eq([P.bac, P.pv, P.ev, P.sv], [700, 300, 300, 0], 'project BAC 700, PV 300, EV 300, SV 0');
+  eq([D.bac, D.ev, D.spi], [300, 300, 1], 'Design: done on time, SPI 1');
+  ok(P.ac == null || P.ac === 0 || Number.isFinite(P.ac), 'actual cost is only what the archive holds');
+  const tSpi = RT.STARTERS.find(x => x.id === 'starter:eva:spi_cpi_by_phase'), tMon = RT.STARTERS.find(x => x.id === 'starter:eva:earned_value_by_month');
+  const rs = RV.runTemplate(tSpi, { project: prog, baseline: cur, startDate: '2024-07-15' });
+  eq([rs.ok, rs.cols.length, rs.rows[0][0], rs.rows[0][1], rs.rows[0][7]], [true, 9, 'project', 700, 1], 'the SPI / CPI template runs: project BAC 700, SPI 1');
+  const rm = RV.runTemplate(tMon, { project: prog, baseline: cur, startDate: '2024-07-15' });
+  eq([rm.ok, rm.cols], [true, ['month', 'pv', 'ev', 'ac']], 'the monthly template runs');
+  eq(rm.rows, [['2024-07', 700, 300, 0]], 'July: the whole plan (700) falls in the month, EV 300 and AC 0 at the data date; later months add nothing');
+  eq(RV.runTemplate(tSpi, { project: { ...prog, activities: prog.activities.map(a => ({ ...a, req: {} })) } }).reason, 'needs_earned_value', 'no cost, no earned value: the template says so');
+  eq(RV.runTemplate({ id: 'starter:x' }, { project: cur }).reason, 'unknown', 'an unknown template is refused');
+}
+
+// ============================================================================================================ F47 logo in the print template
+section('F47 print template logo: kept only as a small image data URL, a header band of its own, nothing changes without it');
+{
+  const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+  eq(PS.normalizeSetup({}).logo, '', 'no logo by default');
+  eq(PS.normalizeSetup({ logo: PNG }).logo, PNG, 'a png data URL is kept');
+  eq(PS.normalizeSetup({ logo: 'data:image/svg+xml;base64,PHN2Zy8+' }).logo, 'data:image/svg+xml;base64,PHN2Zy8+', 'an svg data URL is kept');
+  eq([PS.normalizeSetup({ logo: 'https://x.test/a.png' }).logo, PS.normalizeSetup({ logo: 'javascript:alert(1)' }).logo, PS.normalizeSetup({ logo: 'data:text/html;base64,AAAA' }).logo, PS.normalizeSetup({ logo: 5 }).logo], ['', '', '', ''], 'a URL, a script or a non-image data URL is dropped');
+  eq(PS.normalizeSetup({ logo: 'data:image/png;base64,' + 'A'.repeat(PS.LOGO_MAX) }).logo, '', 'a logo above the size limit is dropped');
+  const bare = { header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' } };
+  eq(PS.printable({ ...bare }).h - PS.printable({ ...bare, logo: PNG }).h, Math.floor(8 * 96 / 25.4 + 1e-6), 'a logo takes the 8 mm header band like text does');
+  eq(PS.printable({ ...bare, header: { left: 'x', center: '', right: '' } }).h, PS.printable({ ...bare, logo: PNG }).h, 'a logo and a header text share one band');
+  // the print page
+  const demo = E.buildConstruction(), cpmD = E.solveCPM(demo), model = PM.ganttModel(demo, cpmD, { day0: 0, title: 'T' });
+  const withLogo = { ...PS.DEFAULT_SETUP, logo: PNG }, pl = PM.plan(model, PS.normalizeSetup(withLogo));
+  const html = PM.printHtml(model, pl, withLogo, { project: 'T', date: 'd', datadate: 'dd' });
+  ok(html.includes('<img') && html.includes(PNG) && /class="logo"/.test(html), 'the logo is in the header band of every page');
+  eq((html.match(/class="logo"/g) || []).length, pl.count, 'one logo per page');
+  const plain = PM.printHtml(model, PM.plan(model, PS.normalizeSetup(PS.DEFAULT_SETUP)), PS.DEFAULT_SETUP, { project: 'T', date: 'd', datadate: 'dd' });
+  ok(!plain.includes('<img'), 'without a logo the page is as before');
+  eq(RT.saveTemplate(null, { kind: 'print', name: 'With logo', setup: withLogo }).template.setup.logo, PNG, 'a print template keeps its logo');
+}
+
 // ============================================================================================================ gaps (F33)
 import * as GP from '../src/workspace/logic/gaps.js';
 section('F33 gap register and discrepancies');
@@ -956,7 +1018,7 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
       const lit = [...src.matchAll(/'(ws\.f47\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
       eq(lit.filter(k => !(c10.en[k] && c10.id[k])), [], lit.length + ' literal string keys of the F47 window exist in en and id');
       // dynamic keys: prefix -> the suffixes the window can ask for
-      const dynF47 = { adj_: RG.UNITS, un_: RG.UNITS, pn_: RG.UNITS, obj_: RG.OBJECTS, ms_: ['cost', 'hours'], fld_: [...new Set(Object.values(RG.FIELDS).flat())], rb_: ['res', 'wbs', 'act'], ct_: RT.KINDS, tab_: ['report', 'pivot', 'stats', 'print', 'templates', 'commands'], mg_: ['top', 'right', 'bottom', 'left'], pos_: ['left', 'center', 'right'], band_: ['neg', 'zero', '1_5', '6_10', '11_20', 'over20'], av_: ['needs_revision', 'needs_earned_value'], src_: ['recipient', 'project', 'generic'], cm_: RT.COMMANDS.map(c => c.family), cs_: ['generic', 'open'], tip_: [], err_: ['range', 'unit', 'too_many', 'name', 'kind', 'recipient', 'builtin'] };
+      const dynF47 = { adj_: RG.UNITS, un_: RG.UNITS, pn_: RG.UNITS, obj_: RG.OBJECTS, ms_: ['cost', 'hours'], fld_: [...new Set(Object.values(RG.FIELDS).flat())], rb_: ['res', 'wbs', 'act'], ct_: RT.KINDS, tab_: ['report', 'pivot', 'stats', 'print', 'templates', 'vrun', 'commands'], mg_: ['top', 'right', 'bottom', 'left'], pos_: ['left', 'center', 'right'], band_: ['neg', 'zero', '1_5', '6_10', '11_20', 'over20'], av_: ['needs_revision', 'needs_earned_value'], src_: ['recipient', 'project', 'generic'], cm_: RT.COMMANDS.map(c => c.family), cs_: ['generic', 'open'], vc_: ['name', 'prev_wd', 'cur_wd', 'delta', 'prev_cost', 'cur_cost', 'month', 'pv', 'ev', 'ac', 'bac', 'sv', 'cv', 'spi', 'cpi'], tip_: [], err_: ['range', 'unit', 'too_many', 'name', 'kind', 'recipient', 'builtin'] };
       const seen = new Set([...src.matchAll(/'(ws\.f47\.[a-z0-9_]+_)' \+/g)].map(m => m[1]));
       for (const p of seen) ok(dynF47[p.slice(7)], 'dynamic F47 key prefix ' + p + ' is covered by this test');
       for (const [p, ids] of Object.entries(dynF47)) for (const i of ids) ok(c10.en['ws.f47.' + p + i] && c10.id['ws.f47.' + p + i], 'string ws.f47.' + p + i);
