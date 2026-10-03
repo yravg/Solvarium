@@ -130,7 +130,7 @@ function miniProject() {
   r = FN.updateTranche(m, m.tranches[0].id, { amount: '750' }); eq(r.model.tranches[0].amount, 750, 'update coerces to a number'); ok(!FN.updateTranche(m, m.tranches[0].id, { date: 'x' }).ok, 'bad date refused');
   eq(FN.removeTranche(m, m.tranches[0].id).tranches.length, 0, 'remove');
   r = FN.addCurrency(m, { code: 'eur', rates: [{ date: '2009-05-11', rate: 2.8 }] }); ok(r.ok && r.model.currencies[0].code === 'EUR', 'currency code upper-cased'); m = r.model;
-  ok(!FN.addCurrency(m, { code: 'EUR' }).ok, 'duplicate currency refused'); ok(!FN.addCurrency({ ...m, base: 'BRL' }, { code: 'BRL' }).ok, 'the base currency is not a row'); ok(!FN.addCurrency(m, { code: 'E' }).ok, 'bad code refused');
+  ok(!FN.addCurrency(m, { code: 'EUR' }).ok, 'duplicate currency refused'); ok(!FN.addCurrency({ ...m, base: 'BRL' }, { code: 'BRL' }).ok, 'the base currency is not a row'); ok(!FN.addCurrency(m, { code: 'E' }).ok, 'bad code refused'); ok(!FN.addCurrency(m, { code: 'usd' }, 'USD').ok && FN.addCurrency(m, { code: 'usd' }, 'GBP').ok, 'the derived base currency (project currency, none stored) is not a row either');
   ok(!FN.updateCurrency(m, m.currencies[0].id, { rates: [{ date: '2009-05-11', rate: 0 }] }).ok, 'zero rate refused'); eq(FN.baseCodeOf(null, '£'), 'GBP', 'base code from the symbol'); eq(FN.baseCodeOf({ base: 'EUR' }, '£'), 'EUR', 'explicit base wins');
   eq(FN.normalizeFunding(null).rate, 10, 'defaults'); eq(FN.houseACurrencies().currencies[0].rates[1].rate, 2.7364, 'example EUR rate 22/06/2009');
 }
