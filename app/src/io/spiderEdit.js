@@ -106,8 +106,9 @@ export function syncSpiderSource(project) {
   const crewActs = new Set([...(out.assignsResourcesMults || []).map(r => str(r.OperCode))]);
   const setDur = (row, a) => {
     const hpd = hpdForActivity(a), hours = String(+(a.dur * hpd).toFixed(6));
-    if (a.dur > 0) { row.DPH = 'Duration'; row.DurPlan = hours; row.DurPlanD = String(a.dur); if (!nz(row.VolPlan)) row.VolPlan = hours; }
-    else { row.DPH = 'Milestone'; delete row.DurPlan; delete row.DurPlanD; if (!nz(row.VolPlan)) row.VolPlan = '100'; }
+    const ham = row.DPH === 'Hammock' || a.kind === 'LOE'; // a hammock (day-grid LOE) stays one: its span comes from its links
+    if (a.dur > 0) { row.DPH = ham ? 'Hammock' : 'Duration'; row.DurPlan = hours; row.DurPlanD = String(a.dur); if (!nz(row.VolPlan)) row.VolPlan = hours; }
+    else { row.DPH = ham ? 'Hammock' : 'Milestone'; delete row.DurPlan; delete row.DurPlanD; if (!nz(row.VolPlan)) row.VolPlan = '100'; }
   };
   const linkRows = () => out.links || (out.links = []);
   const activeLink = (l, pc, sc, type) => str(l.PredCode) === pc && str(l.SuccCode) === sc && str(l.f_UseInSched || 'Yes') !== 'No' && (TYPE_TO_SPIDER[type] === str(l.TypeSF) || (!l.TypeSF && type === 'FS'));
@@ -157,6 +158,9 @@ export function syncSpiderSource(project) {
       if (!old) { addLink(p.id, a.id, p, a); note('link-add', a.id, p.id + '>' + a.id + ' ' + (p.type || 'FS') + ((p.lag || 0) ? ' ' + (p.lag > 0 ? '+' : '') + p.lag : '')); continue; }
       if ((old.lag || 0) !== (p.lag || 0)) {
         const l = linkRows().find(x => activeLink(x, p.id, a.id, p.type || 'FS'));
+        // a volume lag the day grid still carries as one (the same pred object) is a volume on the link, re-converted from the reference
+        // activity by the minute CPM: a different day count is rounding drift, not an edit (a Data-tab lag edit makes a new pred object)
+        if (l && str(l.LagType) === 'Volume' && ((p.spider && p.spider.lagType === 'Volume') || p.lagType === 'Volume')) continue;
         if (l) {
           const lagCal = str(l.Calen) || str((curAct.get(p.id) || a).cal) || mainCal;
           const hpd = hpdByCal.get(lagCal) || hpdForActivity(a);

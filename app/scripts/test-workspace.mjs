@@ -6,8 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { defineFeature, validateFeature, canOpen, CATEGORIES, collectFeatures, byCategory } from '../src/workspace/registry.js';
 import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.js';
-import ws from '../src/i18n/ws/index.js';
-import { loadFeatures } from './lib-workspace.mjs';
+import wsEager from '../src/i18n/ws/index.js';
+import wsLazy from '../src/i18n/ws/lazy.js';
+import '../src/i18n/ws/register.js';
+const ws = { en: { ...wsEager.en, ...wsLazy.en }, id: { ...wsEager.id, ...wsLazy.id } };
+import { loadFeatures, FEATURES_DIR, exists } from './lib-workspace.mjs';
+import { join } from 'node:path';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
@@ -30,7 +34,10 @@ for (const { file, d } of all) {
   ok(!seen.has(d.id), d.id + ' unique'); seen.add(d.id);
   ok(validateFeature(d).length === 0, d.id + ' valid: ' + validateFeature(d).join(';'));
   if (d.hotkey) { ok(!hot.has(d.hotkey), d.id + ' hotkey ' + d.hotkey + ' already used by ' + hot.get(d.hotkey)); hot.set(d.hotkey, d.id); }
-  if (d.load) { const m = /import\(['"]([^'"]+)['"]\)/.exec(d.load.toString()); ok(m, d.id + ': load must be a literal dynamic import'); }
+  if (d.load) {
+    const m = /import\(['"]([^'"]+)['"]\)/.exec(d.load.toString()); ok(m, d.id + ': load must be a literal dynamic import');
+    if (m) ok(exists(join(FEATURES_DIR, m[1])), d.id + ': its window file ' + m[1] + ' exists');
+  }
 }
 
 // catalog: the 75 feature screens and 12 workspace screens, each in one category; every descriptor belongs to the catalog
