@@ -1,0 +1,36 @@
+// Any table to CSV (UTF-8 BOM), JSON, self-contained HTML and XLSX (F12, SP-11-19 / SP-AA-05). A table is { title, cols: [label], rows: [[cell]] }; the
+// caller decides which rows and columns (the Gantt table as filtered and collapsed on screen, or a project table). Pure.
+import { writeXlsx } from '../../analysis/quality/xlsx.js';
+
+const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const num = (v) => (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? +v : v);
+
+/** unique, non-empty column keys for JSON objects (a repeated label gets _2, _3 ...) */
+export function columnKeys(cols) {
+  const seen = new Map();
+  return cols.map((c, i) => { const base = String(c || 'col' + (i + 1)); const n = (seen.get(base) || 0) + 1; seen.set(base, n); return n > 1 ? base + '_' + n : base; });
+}
+export const tableToCsv = (t, { stamp = '' } = {}) => '﻿' + (stamp ? '# ' + stamp + '\r\n' : '') + [t.cols, ...t.rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+export function tableToJson(t, { stamp = '' } = {}) {
+  const keys = columnKeys(t.cols);
+  return JSON.stringify({ title: t.title || '', ...(stamp ? { calculation: stamp } : {}), columns: t.cols, rows: t.rows.map(r => Object.fromEntries(keys.map((k, i) => [k, num(r[i] ?? '')]))) }, null, 1);
+}
+export function tableToHtml(t, { stamp = '' } = {}) {
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(t.title || 'Table') + '</title>'
+    + '<style>body{font:13px/1.4 system-ui,sans-serif;margin:24px;color:#1f2a24;background:#fff}h1{font-size:16px;margin:0 0 4px}p{margin:0 0 12px;color:#5c6b60;font-size:12px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #e2d9c6;padding:4px 8px;text-align:left;white-space:nowrap}th{background:#f6f0e2;position:sticky;top:0}td.n{text-align:right;font-variant-numeric:tabular-nums}</style></head><body>'
+    + '<h1>' + esc(t.title || 'Table') + '</h1><p>' + esc(stamp) + (stamp ? ' · ' : '') + t.rows.length + ' rows</p><table><thead><tr>' + t.cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>'
+    + t.rows.map(r => '<tr>' + r.map(v => '<td' + (typeof num(v) === 'number' ? ' class="n"' : '') + '>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></body></html>';
+}
+export const tableToXlsx = (t, { stamp = '' } = {}) => writeXlsx([{ name: t.title || 'Table', rows: [t.cols, ...t.rows.map(r => r.map(num))] }, ...(stamp ? [{ name: 'Info', rows: [[t.title || 'Table'], [stamp]] }] : [])]);
+/** the tables a project can export without any screen: activities (every field), links, resources, assignments */
+export function projectTables(project, cpm = null) {
+  const tf = (id) => (cpm && cpm.TF ? cpm.TF[id] : '');
+  const acts = { title: 'Activities', cols: ['ID', 'Name', 'WBS', 'Duration (wd)', 'Calendar', 'Predecessors', 'Early start', 'Early finish', 'Total float', 'Critical'],
+    rows: project.activities.map(a => [a.id, a.name, a.wbs || '', a.dur, a.cal || project.defaultCal, (a.preds || []).map(p => p.id + (p.type && p.type !== 'FS' ? p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', '),
+      cpm && cpm.ES ? cpm.ES[a.id] : '', cpm && cpm.EF ? cpm.EF[a.id] : '', tf(a.id), cpm && cpm.critical && cpm.critical.has && cpm.critical.has(a.id) ? 'yes' : '']) };
+  const links = { title: 'Links', cols: ['Predecessor', 'Successor', 'Type', 'Lag (wd)'], rows: project.activities.flatMap(a => (a.preds || []).map(p => [p.id, a.id, p.type || 'FS', p.lag || 0])) };
+  const res = { title: 'Resources', cols: ['ID', 'Name', 'Capacity', 'Rate per day'], rows: (project.resources || []).map(r => [r.id, r.name, r.cap, r.rate || 0]) };
+  const asg = { title: 'Assignments', cols: ['Activity', 'Resource', 'Units'], rows: project.activities.flatMap(a => Object.entries(a.req || {}).filter(([, n]) => n > 0).map(([r, n]) => [a.id, r, n])) };
+  return { activities: acts, links, resources: res, assignments: asg };
+}

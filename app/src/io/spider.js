@@ -11,6 +11,7 @@
 
 import { makeCalendar, makeCalendarWithExceptions, solveCPM } from '../engine/engine.js';
 import { branchState, linkLive } from '../analysis/parity/branches.js';
+import { buildSpiderCarry } from './spiderCarry.js';
 
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -244,7 +245,7 @@ function readWbs(sp, warnings) {
 // Dropping the Monte Carlo rows, layouts, costs and the rest keeps the source small enough to travel with every version of the project
 // (project.spiderSource; the scenario store drops it again, like the calendars). What Spider exported for each activity (dates, float,
 // super / flex, calendar days) is kept so the analysis can show its own figure next to Spider's. networkFromSpider(reduced) === networkFromSpider(full).
-const KEEP_COLS = {
+export const KEEP_COLS = {
   project: ['Code', 'Name', 'Version', 'CurTime'],
   obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
   activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolDone', 'Unit', 'MultSpend', 'f_SwitchState', 'f_SwitchCondition', 'f_TriggerProb', 'f_DoMC', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'StartDir', 'FinDir', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
@@ -261,7 +262,7 @@ const KEEP_COLS = {
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],
 };
-const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts', 'workInterruptions']; // small tables, every column (workInterruptions: F69 stages)
+export const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsExcepts', 'workInterruptions']; // small tables, every column (workInterruptions: F69 stages)
 // A very large project must not make every saved version overflow the browser's storage (the server takes 8 MB per project record):
 // above SOFT the columns Spider exported for display are dropped (the analysis is unchanged, only `exported` is empty), above MAX nothing is kept.
 export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
@@ -555,6 +556,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   // the Spider source travels with the project (and with every version saved from it): spiderAnalysis(project) reads it
   const retained = reduceSpiderSource(sp);
   if (retained) { project.spiderSource = retained; project.spiderFp = spiderFingerprint(project); project.spiderFpR = spiderResourceFingerprint(project); meta.spiderSource = retained; }
+  if (retained) { const carry = buildSpiderCarry(sp, KEEP_COLS, KEEP_WHOLE); if (carry) { project.ext = { ...(project.ext || {}), F13j: carry }; meta.spiderCarry = { dropped: carry.dropped, chars: carry.chars, ...carry.counts }; } } // what the reduced source drops, for a lossless re-export (io/spiderCarry.js)
   else warnings.push('the Spider source is too large to keep with the project: the Spider float set (super / flex reserves, project duration) is not available for this file');
   meta.spiderSourceKept = retained ? retained.kept : 'none';
   return { project, meta };
