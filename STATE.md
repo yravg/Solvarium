@@ -3,13 +3,13 @@
 The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-03 (all 87 screens built; PRs 7 8 9 10 merged; PR 6 = w2 + w3 + merge of main, last to merge)
+Updated: 2026-10-03 (PR 6 on main; canvas alignment (c01-c12 + w12) merged on top; owner continues locally)
 
 ## Where things are
 - Repo `yraveragework/yraverageSchedMate`. On `main`: PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing).
-- PR 6 (branch `claude/determined-lamport-360cmn`): w2 panels and header (U01 U03 U04 U05 U10), c10 tests / docs / help / reports, c11 automation / platform / portfolio (F30 on the async db, migration 013, billing routes in `ROUTES`), c12 settings, w3 (F28 U06 U07 U08 U09 U12 + universal tooltips and right-click help).
+- PR 6 (wave 2 + w3) is on `main`. The canvas-alignment PR adds, per `docs/plans/canvas-alignment/README.md` (register of fixed / not added): c01-c12 gap fixes and w12 (F02 unsaved prompt, menu bar + toolbar, role presets, U01-U05, U10, U11 jobs / toasts).
 - Programme: 87 screens (F01-F75 + U01-U12) of the canvas "SchedMate Spider Feature Screens". Contract: `docs/WORKSPACE.md` (incl. "Tooltips and right-click help": `api.tip`, `api.contextMenu`, `data-tip`, `data-help`).
-- Single file = lite edition (lazy windows degrade offline), budget 1.95 MB (`docs/RELEASE.md`).
+- Single file = lite edition (lazy windows degrade offline), budget 2.0 MB after the alignment (`docs/RELEASE.md`; build about 1.98 MB; owner to audit).
 
 ## Owner decisions (recorded)
 - Navigation default is the FLAT tab row (`header.nav` 'tabs'); grouped is opt-in. Asserted in `test-ws-w2`.
@@ -28,7 +28,10 @@ Updated: 2026-10-03 (all 87 screens built; PRs 7 8 9 10 merged; PR 6 = w2 + w3 +
 - Every route the server registers must be in `ROUTES` (`workspace/logic/hostedApi.js`); `test-ws-c11-server` compares them.
 - Netlify preview: `deploy/netlify/stage.sh` into a fresh dir, deploy, check 401. No password in the repo.
 
+## Not added on purpose (engine / product decisions)
+- F18 priority model + previous version, F19 backward / ALAP, F57 per-day availability, F11 minimise parallel, F66 per-field distributions, F51 crew agent, F45 IFC 4D, F37 academic tier, F67 FTP, U10 grouped default (register has the reasons).
+
 ## Next
-1. CI green on the PR 6 head, then merge PR 6 (owner authorized).
+1. Merge the canvas-alignment PR when CI is green; then the Pricing UI to server checkout, billing cancel / resume, real mail sender.
 2. Redeploy the Netlify preview once the owner approves; regenerate `airl-engine-singlefile.html` at release.
 3. Cross-cutting tooltip / right-click audit and four-panel layout review in the local session.
