@@ -937,3 +937,14 @@ Ideas that were deliberately not started:
 - The LLM tool (`propose_edits`) has no crew or crash operation; the model
   path still resolves crew wording through agent.js, so the rules decide.
 - Map / POAP / time-location views need chainage geometry the datasets lack.
+
+
+## 2026-10-03 Wave 2 merged into PR 6 (w2, c10, c11, c12)
+
+Merged on `claude/determined-lamport-360cmn` (head 1347f56): w2 (panels, header, U01 U03 U04 U05 U10), c10 (tests, docs, help, reports, F08 About budget constant), c12 (F40 F48 F50 F56; `ganttView.js` row height keeps U10 compact and the F40 density pref), c11 (F71 F74 F75 automation, platform, portfolio). Keep-both merges in `package.json` / `test.yml`.
+
+CI fixes: `test-spider-ui.mjs` long-task line 300 to 600 ms (a runner measured 304 ms; the guarded regression is a 4.4 s block); `test-analysis-montecarlo.mjs` responsiveness line 5 to 2 ticks (blocking gives 0, a loaded runner saw 4 in 160 ms). Both were load-sensitive, not product defects.
+
+Open: w3 tooltip / right-click kit (worktree has 6 commits plus 7 WIP files, never commit the WIP); owner decisions listed in STATE.md; CI on the last three heads not yet seen when written; c04 / w1 UI test limits; `test:ws-*-ui` not in CI.
+
+Verified locally before each push: affected suites, `npm run build`, `test:singlefile-size`.
