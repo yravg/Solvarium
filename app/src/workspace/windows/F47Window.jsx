@@ -9,6 +9,7 @@ import * as RS from '../logic/reportStats.js';
 import * as PS from '../logic/printSetup.js';
 import * as PM from '../logic/printModel.js';
 import * as RT from '../logic/reportTemplates.js';
+import * as RV from '../logic/reportVariance.js';
 import { runHealth } from '../../agent/dcma.js';
 import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
@@ -16,7 +17,7 @@ import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCt
 const DAY = 86400000, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const tp = (k) => tipProps('ws.f47.tip_' + k, 'F47');
 const n0 = (v) => Math.round(v).toLocaleString('en-US');
-const TABS = ['report', 'pivot', 'stats', 'print', 'templates', 'commands'];
+const TABS = ['report', 'pivot', 'stats', 'print', 'templates', 'vrun', 'commands'];
 const ZOOMS = [50, 75, 100];
 const Sel = ({ value, onChange, options, tipKey, testid, disabled }) => (
   <select className="c10-input" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} data-testid={testid} {...tp(tipKey)}>
@@ -34,13 +35,15 @@ export default function F47Window({ api, props }) {
   const day0 = Math.round((api.app && api.app.startUTC ? api.app.startUTC() : Date.UTC(2024, 6, 15)) / DAY);
   const range = { start: RG.isoOfDay(day0), end: RG.isoOfDay(day0 + Math.ceil((cpm && cpm.makespan) || 0)) };
   const projName = (proj && proj.name) || 'Project';
+  const active = api.app && api.app.projActive ? api.app.projActive() : null;
+  const others = active ? (active.project.cutoffs || []).filter(c => c.id !== active.cutoff.id).sort((a, b) => String(b.cutoff_date).localeCompare(String(a.cutoff_date))) : [];
 
   const [tab, setTab] = React.useState(props && TABS.includes(props.tab) ? props.tab : 'report');
   const [store, setStore] = React.useState(() => RT.normalizeStore(api.ext('F47')));
   const [def, setDef] = React.useState(() => RT.normalizeDef(RT.STARTERS[0].def));
   const [pv, setPv] = React.useState({ rowBy: 'res', level: 1, unit: 'month' });
   const [setup, setSetup] = React.useState(() => PS.normalizeSetup(RT.STARTERS.find(x => x.id === 'starter:print:gantt_a3').setup));
-  const [pageIdx, setPageIdx] = React.useState(0);
+  const [pageIdx, setPageIdx] = React.useState(0), [logoErr, setLogoErr] = React.useState('');
   const [zoom, setZoom] = React.useState(50);
   const [tname, setTname] = React.useState('');
   const [scope, setScope] = React.useState('project');
@@ -48,6 +51,7 @@ export default function F47Window({ api, props }) {
   const [msg, setMsg] = React.useState(null); // { kind: 'good' | 'bad', text }
   const [sent, setSent] = React.useState(null);
   const [res, setRes] = React.useState({ kind: 'report', recipient: '' });
+  const [runTpl, setRunTpl] = React.useState('starter:variance:finish_by_phase'), [revId, setRevId] = React.useState(''), [rev, setRev] = React.useState(null), [revErr, setRevErr] = React.useState('');
 
   const persist = (next, label) => { setStore(next); api.setExt('F47', next, label); };
   const d = { ...def, start: def.start || range.start, end: def.end || range.end };
@@ -67,6 +71,18 @@ export default function F47Window({ api, props }) {
     let findings = null; try { findings = runHealth(proj, cpm); } catch { findings = null; }
     return { s: RS.scheduleStats(proj, cpm, findings), o: RS.overloadReport(proj, cpm, day0) };
   }, [ready, tab, proj, cpm, day0]);
+
+  // ---- variance and EVA runs: the other revision (a saved version of this project) is loaded when picked; the first one is the latest before today's
+  const othersKey = others.map(c => c.id).join(',');
+  React.useEffect(() => { if (!revId && others.length) setRevId(String(others[0].id)); }, [othersKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    let live = true; setRev(null); setRevErr('');
+    if (!revId || !api.app.projApi) return undefined;
+    api.app.projApi.loadVersion(+revId).then(v => { if (live) setRev(v.project); }).catch(e => { if (live) setRevErr(String((e && e.message) || e)); });
+    return () => { live = false; };
+  }, [revId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vtpl = RT.STARTERS.find(x => x.id === runTpl) || RT.listTemplates(store, 'variance').concat(RT.listTemplates(store, 'eva')).find(x => x.id === runTpl) || RT.STARTERS.find(x => x.kind === 'variance');
+  const vrun = React.useMemo(() => (ready && tab === 'vrun' && vtpl ? RV.runTemplate(vtpl, { project: proj, prev: vtpl.kind === 'variance' ? rev : null, baseline: vtpl.kind === 'eva' ? rev : null, startDate: RG.isoOfDay(day0) }) : null), [ready, tab, vtpl, proj, rev, day0]);
 
   // ---- print preview
   const norm = PS.normalizeSetup(setup);
@@ -91,12 +107,12 @@ export default function F47Window({ api, props }) {
     setMsg({ kind: 'good', text: t(makeCurrent ? 'ws.f47.saved_cur' : 'ws.f47.saved', { name: r.template.name }) });
   };
   const useTpl = (x) => {
-    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'report') { setDef(RT.normalizeDef(x.def)); setTab('report'); }
+    if (x.kind === 'print') { setSetup(PS.normalizeSetup(x.setup)); setPageIdx(0); setTab('print'); } else if (x.kind === 'report') { setDef(RT.normalizeDef(x.def)); setTab('report'); } else { setRunTpl(x.id); setTab('vrun'); }
   };
   const allTpl = RT.KINDS.flatMap(k => RT.listTemplates(store, k));
   const current = store.current ? allTpl.find(x => x.id === store.current.templateId) : null;
-  const avail = (x) => RT.availability(x, { hasRevision: false, hasEarnedValue: false });
-  const runnable = (x) => x.kind === 'report' || x.kind === 'print';
+  const avail = (x) => RT.availability(x, { hasRevision: others.length > 0, hasEarnedValue: RV.evaPossible(proj) });
+  const runnable = () => true;
   const doPrint = () => {
     if (!pl) return;
     const f = document.createElement('iframe');
@@ -270,6 +286,13 @@ export default function F47Window({ api, props }) {
             <span {...tp('ck_legend')}><Check checked={norm.legendLast} onChange={(v) => setSetup(s => ({ ...s, legendLast: v }))} label={t('ws.f47.ck_legend')} testid="f47-ck-legend" /></span>
             <Chip kind="good" testid="f47-repeat">{t('ws.f47.repeat')}</Chip>
           </div>
+          <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-logo">
+            <span className="c4-muted" style={{ minWidth: 52 }}>{t('ws.f47.logo')}</span>
+            {norm.logo ? <img src={norm.logo} alt="" style={{ height: 24 }} data-testid="f47-logo-img" /> : <span className="c4-muted">{t('ws.f47.logo_none')}</span>}
+            <label className="c4-btn" {...tp('logo_pick')}>{t('ws.f47.logo_pick')}<input type="file" accept="image/png,image/jpeg,image/gif,image/svg+xml" hidden data-testid="f47-logo-file" onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => { const v = PS.normalizeSetup({ ...setup, logo: String(r.result) }).logo; if (v) { setSetup(s => ({ ...s, logo: v })); setLogoErr(''); setPageIdx(0); } else setLogoErr(t('ws.f47.logo_bad', { kb: Math.round(PS.LOGO_MAX / 1000) })); }; r.readAsDataURL(f); }} /></label>
+            {norm.logo ? <Btn onClick={() => { setSetup(s => ({ ...s, logo: '' })); setPageIdx(0); }} tip="ws.f47.tip_logo_clear" testid="f47-logo-clear">{t('ws.f47.logo_clear')}</Btn> : null}
+            {logoErr ? <Chip kind="bad" testid="f47-logo-err">{logoErr}</Chip> : null}
+          </div>
           {['header', 'footer'].map(part => (
             <div key={part} className="c10-filters" style={{ marginTop: 8 }}>
               <span className="c4-muted" style={{ minWidth: 52 }}>{t('ws.f47.' + part)}</span>
@@ -356,6 +379,31 @@ export default function F47Window({ api, props }) {
     );
   };
 
+  const VRun = () => {
+    const cells = (r) => r.map(c => (typeof c === 'number' ? (Number.isInteger(c) ? String(c) : String(Math.round(c * 100) / 100)) : c == null ? '—' : String(c)));
+    const okRows = vrun && vrun.ok ? vrun.rows : [];
+    return (
+      <Sec title={t('ws.f47.sec_vrun')} right={<span className="c4-muted">{vtpl ? vtpl.name : ''}</span>} testid="f47-vrun">
+        <div className="c10-filters">
+          <Sel value={runTpl} onChange={setRunTpl} tipKey="vrun_tpl" testid="f47-vrun-tpl" options={RT.STARTERS.filter(x => x.kind === 'variance' || x.kind === 'eva').map(x => ({ v: x.id, label: t('ws.f47.ct_' + x.kind) + ': ' + x.name }))} />
+          <Field label={t('ws.f47.vrun_rev')}><Sel value={revId} onChange={setRevId} tipKey="vrun_rev" testid="f47-vrun-rev" options={[{ v: '', label: t('ws.f47.vrun_none') }, ...others.map(c => ({ v: String(c.id), label: c.label + ' · ' + c.cutoff_date }))]} /></Field>
+          <Btn onClick={() => { const rows = [vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows]; xlsx(rows, 'variance-eva', 'Run'); }} disabled={!okRows.length} tip="ws.f47.tip_vrun_xlsx" testid="f47-vrun-xlsx">XLSX</Btn>
+          <Btn onClick={() => csv([vrun.cols.map(c => t('ws.f47.vc_' + c)), ...okRows], 'variance-eva')} disabled={!okRows.length} tip="ws.f47.tip_vrun_csv" testid="f47-vrun-csv">CSV</Btn>
+        </div>
+        {revErr ? <div className="c10-note" data-testid="f47-vrun-err">{revErr}</div> : null}
+        {vrun && !vrun.ok ? <div className="c10-note" style={{ marginTop: 8 }} data-testid="f47-vrun-reason">{t('ws.f47.av_' + vrun.reason) === 'ws.f47.av_' + vrun.reason ? t('ws.f47.vrun_reason', { r: vrun.reason }) : t('ws.f47.av_' + vrun.reason)}</div> : null}
+        {vrun && vrun.ok ? (
+          <div className="c10-tbl-wrap" style={{ marginTop: 8 }}>
+            <table className="c4-tbl" data-testid="f47-vrun-table">
+              <thead><tr>{vrun.cols.map(c => <th key={c} className={c === 'name' || c === 'month' ? '' : 'n'}>{t('ws.f47.vc_' + c)}</th>)}</tr></thead>
+              <tbody>{okRows.map((r, i) => <tr key={i} data-testid={'f47-vrun-row-' + i}>{cells(r).map((c, j) => <td key={j} className={j ? 'n' : ''}>{c}</td>)}</tr>)}</tbody>
+            </table>
+          </div>) : null}
+        <div className="c10-note" style={{ marginTop: 8 }}>{t('ws.f47.vrun_note')}</div>
+      </Sec>
+    );
+  };
+
   const Commands = () => (
     <Sec title={t('ws.f47.sec_commands')} right={<span className="c4-muted" data-testid="f47-cmd-total">{t('ws.f47.cmd_total', { n: RT.COMMAND_TOTAL })}</span>} testid="f47-commands">
       <div className="c10-tbl-wrap">
@@ -368,7 +416,7 @@ export default function F47Window({ api, props }) {
     </Sec>
   );
 
-  const body = { report: Report, pivot: Pivot, stats: Stats, print: Print, templates: Templates, commands: Commands }[tab];
+  const body = { report: Report, pivot: Pivot, stats: Stats, print: Print, templates: Templates, vrun: VRun, commands: Commands }[tab];
   return (
     <div className="c4" data-testid="f47" {...winTip('F47')} onContextMenu={onCtx(api)}>
       <div className="c4-head">
