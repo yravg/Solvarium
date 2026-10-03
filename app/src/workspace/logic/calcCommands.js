@@ -125,8 +125,8 @@ export function* commandSteps(api, cmd, options = {}, o = {}) {
   const post = evaluate(app, { method: options.method, at: o.at, kind });
   yield { label: 'report', pct: 70 };
   const extra = { ms: ms == null ? null : Math.round(ms * 10) / 10 };
-  if (cmd === 'peaks' || (cmd === 'cpm' && options.chainPeaks !== false) || cmd === 'level') { extra.peaks = peaksOf(app, kind); yield { label: 'peaks', pct: 85 }; }
-  if (cmd === 'costs' || (cmd === 'cpm' && options.chainCosts !== false)) extra.costs = costsOf(app, kind);
+  if (cmd === 'peaks' || ((cmd === 'cpm' || cmd === 'level') && options.chainPeaks !== false)) { extra.peaks = peaksOf(app, kind); yield { label: 'peaks', pct: 85 }; }
+  if (cmd === 'costs' || ((cmd === 'cpm' || cmd === 'level') && options.chainCosts !== false)) extra.costs = costsOf(app, kind);
   if (options.seed != null) extra.seed = options.seed;
   return rec({ ...post.snap, ...extra }, { options: { ...options } });
 }

@@ -5,6 +5,9 @@ import React from 'react';
 import { normalizeCalcOptions, CALC_SUPPORT, FLOW_STEPS, PROFILE_DIFFS, p6Options, p6WhatIf } from '../logic/calcOptions.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { checkpointG1 } from '../logic/levelBench.js';
+import { determinism } from '../logic/perfMonitor.js';
+import { costsOf } from '../logic/calcCommands.js';
 import { calcCommand } from './F10Window.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 
@@ -17,7 +20,7 @@ function liveRcs(app) {
 }
 const sameRcs = (a, b) => ['rule', 'objective', 'effort', 'iters', 'samples', 'seed', 'links'].every(k => a[k] === b[k]);
 
-export default function F19Window({ api, props }) {
+export default function F19Window({ api, props, close }) {
   const t = api.t, app = api.app;
   useAppRev(api);
   const saved = normalizeCalcOptions(api.ext('F19'));
@@ -25,6 +28,7 @@ export default function F19Window({ api, props }) {
   const [page, setPage] = React.useState((props && props.page) || 'general');
   const [d, setD] = React.useState(() => ({ ...saved, rcs: { ...liveRcs(app) } }));
   const [busy, setBusy] = React.useState(null);
+  const [det, setDet] = React.useState(null);
   const [, bump] = React.useReducer(n => n + 1, 0);
   const set = (patch) => setD(x => ({ ...x, ...patch }));
   const setR = (patch) => setD(x => ({ ...x, rcs: { ...x.rcs, ...patch } }));
@@ -78,6 +82,8 @@ export default function F19Window({ api, props }) {
         <Chip>{t('ws.opts.prof_' + profile)}</Chip>
         <span className="c4-grow" />
         {dirty ? <span className="c4-sub c4-warn" data-testid="f19-dirty">{t('ws.opts.unsaved')}</span> : savedRcs ? <span className="c4-sub c4-good" data-testid="f19-saved">{t('ws.opts.applied')}</span> : <span className="c4-sub">{t('ws.opts.defaults')}</span>}
+        <Btn onClick={() => setD(x => ({ ...normalizeCalcOptions(null), p6: {}, rcs: { rule: 'LST', objective: 'time', effort: 'standard', iters: null, samples: null, seed: 12, links: true } }))} data-testid="f19-reset">{t('ws.c4.reset')}</Btn>
+        <Btn onClick={() => close && close()} data-testid="f19-cancel">{t('ws.c4.cancel')}</Btn>
         <Btn kind="primary" onClick={apply} data-testid="f19-apply">{t('ws.c4.apply')}</Btn>
       </div>
       <Tabs tabs={pages} value={page} onChange={setPage} />
@@ -94,6 +100,23 @@ export default function F19Window({ api, props }) {
           <Sec title={t('ws.opts.flow')} testid="f19-flow">
             <div className="c4-flow">{FLOW_STEPS.map((s, i) => <span key={s} className={flowOn[s] ? 'on' : 'off'}>{i + 1} {t('ws.opts.f_' + s)}</span>)}</div>
           </Sec>
+          {(() => {
+            const sp = app.spiderOn && app.spiderOn() && app.spiderHeadline ? app.spiderHeadline('cpm') : null;
+            const c = costsOf(app, 'cpm'), g = checkpointG1({ wd: sp ? sp.dur : (app.baseline ? app.baseline.makespanWd : null), cost: c.total });
+            const money = (x) => (x == null ? '—' : x.toLocaleString('en-GB', { minimumFractionDigits: 2 }));
+            return (
+              <div className="c4-grid">
+                <Sec title={t('ws.opts.g1')} kind={g.met ? 'good' : null} testid="f19-g1">
+                  <div className="c4-mono" data-testid="f19-g1-target">{t('ws.opts.g1_target', { wd: g.target.days, cost: money(g.target.cost) })}</div>
+                  <div className="c4-mono" data-testid="f19-g1-ours">{t('ws.opts.g1_ours', { wd: g.ours.days ?? '—', cost: money(g.ours.cost) })}</div>
+                  <div style={{ marginTop: 4 }}><Chip kind={g.met ? 'good' : 'na'} testid="f19-g1-chip">{g.met ? t('ws.opts.g1_met') : t('ws.opts.g1_open')}</Chip></div>
+                  <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.g1_note')} <Btn kind="link" onClick={() => api.open('F41')}>F41</Btn></div>
+                </Sec>
+                <Sec title={t('ws.opts.det')} testid="f19-det">
+                  <Btn onClick={() => setDet(determinism(app.E, app.project, { runs: 3, iters: 120, seed: d.rcs.seed }))} data-testid="f19-det-run">{t('ws.opts.det_run')}</Btn>
+                  {det ? <div style={{ marginTop: 6 }}>{det.map(x => <div key={x.id} className="c4-row"><Chip kind={x.identical ? 'good' : 'bad'}>{x.identical ? t('ws.opts.det_same') : t('ws.opts.det_diff')}</Chip><b>{x.id}</b><span className="c4-key">{x.runs}x · {x.hashes[0]}</span></div>)}</div> : <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.determinism')}</div>}
+                </Sec>
+              </div>); })()}
           <div className="c4-grid">
             <Sec title={t('ws.opts.chain')}>
               <Check checked={d.chainPeaks} onChange={(v) => set({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="Ctrl+F8" testid="f19-chain-peaks" />
@@ -119,7 +142,7 @@ export default function F19Window({ api, props }) {
               <Check off checked={false} label={t('ws.opts.adjust')} sub={tag('adjustDurations')} />
               <Check off checked={false} label={t('ws.opts.cancel_adjust')} sub={tag('cancelAdjust')} />
               <Check off checked={false} label={t('ws.opts.most_likely')} sub={tag('mostLikely')} />
-              <Check off checked label={t('ws.opts.fill_delay')} sub={tag('fillDelay')} />
+              <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-fill-delay" />
             </Sec>
           </div>
         </>) : null}
