@@ -60,14 +60,27 @@ section('F08 acceptance register and runner');
   eq(new Set(ids).size, ids.length, 'ids are never reused');
   ok(AC.REGISTER.every(t => /^AT-/.test(t.id) && t.req && t.check && t.expected && ['exact', 'tolerance', 'behaviour', 'render'].includes(t.cls) && ['RUN', 'BOOK', 'DOC', 'APP', 'OURS'].includes(t.basis)), 'register columns');
   for (const id of ['AT-001', 'AT-002', 'AT-003', 'AT-003b', 'AT-004', 'AT-005', 'AT-S01', 'AT-S02', 'AT-S03', 'AT-S04', 'AT-S05']) eq([id, by[id].status], [id, 'pass'], id + ' ' + by[id].detail);
-  for (const id of ['AT-010', 'AT-011', 'AT-020', 'AT-021', 'AT-022']) eq([id, by[id].status], [id, 'skip'], id + ' skips without the fixture');
+  for (const id of ['AT-010', 'AT-011', 'AT-W01', 'AT-W02', 'AT-W03']) eq([id, by[id].status], [id, 'skip'], id + ' skips without the fixture');
+  // the whole catalogue AT-001..AT-110 (SP-20-38): every id once, each with a title, and no PASS without evidence
+  for (let i = 1; i <= 110; i++) { const id = 'AT-' + String(i).padStart(3, '0'); ok(by[id] && AC.REGISTER.find(t => t.id === id).check.length > 3, id + ' is in the register with a title'); }
+  eq(AC.integrity(res, (n) => { try { return readFileSync(join(root, 'scripts', n), 'utf8'); } catch { return null; } }), [], 'register integrity: ids, cited tests and markers exist');
+  eq([by['AT-100'].status, by['AT-100'].detail], ['todo', 'not yet automated'], 'an id with no test is not yet automated, never a pass');
+  eq(by['AT-027'].status, 'retired', 'AT-027 is the retired seed');
+  eq(by['AT-006'].status, 'skip', 'a row covered by a script stays SKIP where scripts cannot run (browser)');
+  const withScripts = await AC.runAll({ readText, testResults: { 'test-ws-c05.mjs': true, 'test-ws-c02.mjs': false } }, { ids: ['AT-006', 'AT-020', 'AT-023'] });
+  eq(withScripts.map(r => r.status), ['pass', 'fail', 'fail'], 'status follows the cited script result (AT-006 c05 passes, AT-020 / AT-023 c02 fail)');
+  ok(/test-ws-c05\.mjs/.test(withScripts[0].detail), 'the detail cites the test');
+  // integrity catches a forged pass, a missing id and a bad marker
+  const forged = [{ id: 'AT-001', test: null, inproc: false }, { id: 'AT-002', test: { script: 'test-ws-c10.mjs', marker: 'no such marker xyz' }, inproc: false }];
+  const v = AC.integrity([{ id: 'AT-001', status: 'pass' }], (n) => (n === 'test-ws-c10.mjs' ? 'text' : null), forged);
+  ok(v.some(x => /AT-001: marked passed but has no test/.test(x)) && v.some(x => /AT-002: marker not found/.test(x)) && v.some(x => /AT-110: missing/.test(x)), 'integrity: ' + v.slice(0, 3).join(' | '));
   ok(/31/.test(by['AT-001'].detail) && /82/.test(by['AT-002'].detail) && /31 of 31/.test(by['AT-003'].detail), 'details say what was measured');
   ok(/502,094\.40/.test(by['AT-005'].detail), by['AT-005'].detail);
   ok(/1,984/.test(by['AT-004'].detail) && /816/.test(by['AT-004'].detail), by['AT-004'].detail);
   eq([by['AT-S01'].status, /43/.test(by['AT-S01'].detail), /227/.test(by['AT-S02'].detail), /13/.test(by['AT-S04'].detail)], ['pass', true, true, true], 'engine rows');
   // the summary the counters of the window show
   const sm = AC.summarize(res);
-  eq([sm.fail, sm.pass + sm.skip + sm.warn + sm.fail], [0, res.length], 'summary');
+  eq([sm.fail, sm.pass + sm.skip + sm.warn + sm.fail + sm.todo + sm.retired], [0, res.length], 'summary');
   ok(sm.skip >= 5, 'fixture rows skip');
 
   // a defect in the file is caught: one link fewer -> AT-001 fails; a1 one day longer -> the dates fail; an hour more on an assignment -> the cost fails
@@ -100,15 +113,15 @@ section('F08 fixtures supplied by the user: sw001-shaped and FinMat-shaped synth
   const res = await AC.runAll({ readText, golden: G.houseALike(), files: { sw001: sw } }, { ids: ['AT-010', 'AT-011'] });
   eq(res.map(r => r.status), ['pass', 'pass'], res.map(r => r.detail).join(' | '));
   eq((await AC.runAll({ readText, files: { sw001: { ...sw, activities: sw.activities.slice(0, -1) } } }, { ids: ['AT-010'] }))[0].status, 'fail', 'one item fewer');
-  eq((await AC.runAll({ readText, files: { sw001: { ...sw, project: { ...sw.project, CurTime: String(utc(2010, 4, 31, 8) / 1000) } } } }, { ids: ['AT-020'] }))[0].status, 'pass', 'U1 data date 31/05/2010 08:00');
-  eq((await AC.runAll({ readText, files: { sw001: sw } }, { ids: ['AT-020'] }))[0].status, 'fail', 'U1 other data date');
+  eq((await AC.runAll({ readText, files: { sw001: { ...sw, project: { ...sw.project, CurTime: String(utc(2010, 4, 31, 8) / 1000) } } } }, { ids: ['AT-W01'] }))[0].status, 'pass', 'U1 data date 31/05/2010 08:00');
+  eq((await AC.runAll({ readText, files: { sw001: sw } }, { ids: ['AT-W01'] }))[0].status, 'fail', 'U1 other data date');
   // FinMat shape: 54 activities, 15 milestones, 9 resources, 137 assignments
   const mp = { ...BASE(), project: { Code: 'MP', Name: 'mp-like', CurTime: String(utc(2010, 0, 11) / 1000) }, obsCont: [{ Calen: 'CAL', AsapStart: sd(2010, 1, 11, 8) }],
     activities: [...Array.from({ length: 54 }, (_, i) => A('A' + i, 2)), ...Array.from({ length: 15 }, (_, i) => M(i))], links: [],
     resources: Array.from({ length: 9 }, (_, i) => ({ Code: 'R' + i, Name: 'R' + i, Number: '5', Calen: 'CAL' })),
     assigns: Array.from({ length: 137 }, (_, i) => ({ OperCode: 'A' + (i % 54), ResCode: 'R' + (i % 9), Number: '1', Load: '100' })) };
-  eq((await AC.runAll({ readText, files: { finmat: mp } }, { ids: ['AT-022'] }))[0].status, 'pass', 'FinMat counts');
-  eq((await AC.runAll({ readText, files: { finmat: { ...mp, assigns: mp.assigns.slice(0, -1) } } }, { ids: ['AT-022'] }))[0].status, 'fail', 'one assignment fewer');
+  eq((await AC.runAll({ readText, files: { finmat: mp } }, { ids: ['AT-W03'] }))[0].status, 'pass', 'FinMat counts');
+  eq((await AC.runAll({ readText, files: { finmat: { ...mp, assigns: mp.assigns.slice(0, -1) } } }, { ids: ['AT-W03'] }))[0].status, 'fail', 'one assignment fewer');
 }
 
 section('F08 requirement ids, metrics, licences');
@@ -121,9 +134,137 @@ section('F08 requirement ids, metrics, licences');
   const m = AC.metrics(res, [{ result: 'pass', spider: { days: 82 }, ours: { days: 82 } }, { result: 'pass', spider: { days: 100 }, ours: { days: 101 } }, { result: 'fail', spider: { days: 100 }, ours: { days: 120 } }]);
   eq([m.pass.value, m.rcs.value], [100, 66.6], 'pass rate 100 %, RCS 2 of 3 = 66.6 %');
   eq(m.first.value, null, 'time to first schedule is not measured by the app');
+  const ci = JSON.parse(readFileSync(join(root, 'src/workspace/logic/ciSuites.json'), 'utf8'));
+  const mc = AC.metrics(res, [], ci);
+  eq([mc.ci.value, mc.ci.target], [ci.suites.length, ci.suites.length], 'CI gauge reads the suites of the workflow');
+  ok(ci.suites.length > 30 && ci.missing.length === 0, 'every CI suite has its npm script');
+  ok(AC.metrics(res).ci.value === null, 'no CI data, no value');
   ok(AC.LICENCES.length >= 4 && AC.LICENCES.every(l => l.dataset && l.licence && l.origin), 'licence record per dataset');
   ok(/^#|AT-001/.test(AC.toMarkdown(res)) && AC.toMarkdown(res).split('\n').length > res.length, 'markdown report');
 }
+// ============================================================================================================ F38 schema version in saved payloads (SP-05-03, SP-AE-01)
+import { createStore } from '../src/projects/store.js';
+import { PAYLOAD_SCHEMA, schemaOf, readPayload } from '../src/projects/schema.js';
+section('F38 saved versions carry the schema version (v3), checked on load; v2 payloads migrate');
+{
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m }; };
+  eq([PAYLOAD_SCHEMA, D.SCHEMA_VERSION], [3, 3], 'the stored and the documented schema version are one number: 3');
+  eq([schemaOf({ project: '{}' }), schemaOf({ schema: 3 }), schemaOf({ schema: 'x' }), schemaOf(null)], [2, 3, 2, 2], 'a payload without a stamp was saved by v2');
+  const store = mem(), api = createStore({ E, storage: store, fetchText: async () => '' });
+  const p = await api.createProject({ from_template: 'blank' });
+  const c1 = p.cutoffs[0], key = (cid) => 'airl.projects.v1.p.' + cid;
+  eq(JSON.parse(store.getItem(key(c1.id))).schema, 3, 'a new version is written with schema 3');
+  const v2 = await api.saveVersion(c1.id, {});
+  eq(JSON.parse(store.getItem(key(v2.id))).schema, 3, 'Save version writes schema 3');
+  // a payload saved before the stamp: loads, gives the same project, and the next save is stamped
+  const legacy = JSON.parse(store.getItem(key(c1.id))); delete legacy.schema; store.setItem(key(c1.id), JSON.stringify(legacy));
+  const loaded = await api.loadVersion(c1.id);
+  eq([loaded.project.activities.length, E.solveCPM(loaded.project).ok], [3, true], 'a v2 payload (no schema field) still loads and solves');
+  const v3 = await api.saveVersion(c1.id, {});
+  eq(JSON.parse(store.getItem(key(v3.id))).schema, 3, 'saving from a v2 version writes a v3 payload');
+  // a payload from a newer SchedMate is refused with a message the user can read, never half-read
+  const future = JSON.parse(store.getItem(key(c1.id))); future.schema = 4; store.setItem(key(c1.id), JSON.stringify(future));
+  let msg = ''; try { await api.loadVersion(c1.id); } catch (e) { msg = e.message; }
+  ok(/schema 4/.test(msg) && /newer/.test(msg), 'schema 4 is refused: ' + msg);
+  eq(readPayload({ schema: 2, project: '{}' }).schema, 3, 'migrating returns a v3 payload');
+  eq(readPayload({ project: 'x' }).migrated, true, 'the migration is flagged');
+  eq(readPayload({ schema: 3, project: 'x' }).migrated, false, 'a v3 payload is not migrated');
+  // the whole projects suite stays green: `npm run test:projects`
+  const ph = D.hubPrintHtml();
+  ok(/<title>SchedMate documentation hub<\/title>/.test(ph) && /@page/.test(ph) && /schema v3/.test(ph) && !/<script/i.test(ph), 'Print / PDF page: titled, paged, schema stamped, no script');
+  ok(ph.includes(D.hubMarkdown().split('\n')[0].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), 'it carries the hub text');
+}
+
+// ============================================================================================================ F29 operator usage counters (SP-19-15)
+import * as UC from '../src/workspace/logic/usageCounters.js';
+import { createUsage } from '../../server/usage.mjs';
+section('F29 usage counters: the four kinds, owner-only toggle, server totals and local counts');
+{
+  eq(UC.KINDS, ['api-call', 'project-save', 'schedule-run', 'agent-request'], 'four counters: API calls, saves, schedule runs, agent requests');
+  eq(UC.KINDS, (await import('../../server/usage.mjs')).USAGE_KINDS, 'the same kinds as the server recorder (server/usage.mjs USAGE_KINDS)');
+  eq([UC.canToggle('admin'), UC.canToggle('planner'), UC.canToggle('viewer'), UC.canToggle(undefined)], [true, false, false, false], 'the toggle is the owner (admin) only');
+  const summary = { period: 'month', from: '2026-09-04', to: '2026-10-03', tenants: [
+    { id: 1, name: 'A', activeUsers: 2, 'api-call': 120, 'project-save': 7, 'schedule-run': 30, 'agent-request': 4 },
+    { id: 2, name: 'B', activeUsers: 1, 'api-call': 80, 'project-save': 3, 'schedule-run': 10, 'agent-request': 0 }], series: [] };
+  eq(UC.serverTotals(summary), { 'api-call': 200, 'project-save': 10, 'schedule-run': 40, 'agent-request': 4, activeUsers: 3, from: '2026-09-04', to: '2026-10-03', tenants: 2 }, 'server totals add the tenants');
+  eq(UC.serverTotals({ nope: 1 }), null, 'a reply that is not a usage summary is not shown');
+  eq(UC.serverTotals(null), null, 'no reply, no totals');
+  for (const k of UC.KINDS) ok(c10.en['ws.f29.u_' + k.replace(/-/g, '_')] && c10.id['ws.f29.u_' + k.replace(/-/g, '_')], 'counter label ws.f29.u_' + k.replace(/-/g, '_') + ' in en and id');
+  const L = UC.localCounts({ updates: [{ kind: 'level' }, { kind: 'optimize' }, { kind: 'data' }, { kind: 'level' }], projects: { projects: [{ cutoffs: [1, 2] }, { cutoffs: [3] }] },
+    sessions: [{ turns: [{ role: 'user' }, { role: 'agent' }, { role: 'user' }] }, { turns: [{ role: 'user' }] }] });
+  eq(L, { 'api-call': null, 'project-save': 3, 'schedule-run': 3, 'agent-request': 3 }, 'local counts from what the browser stores; API calls do not exist without a server');
+  eq(UC.localCounts({}), { 'api-call': null, 'project-save': 0, 'schedule-run': 0, 'agent-request': 0 }, 'empty storage counts zero');
+  // the real recorder gives the shape serverTotals reads
+  const rows = []; const db = { run: async () => ({ changes: 0 }), get: async () => ({ n: 5 }), all: async (q) => (/FROM accounts/.test(q) ? [{ id: 1, name: 'T' }] : []) };
+  const sum = await createUsage({ db, auth: {}, now: () => Date.UTC(2026, 9, 3), operators: [] }).summary('month');
+  const tot = UC.serverTotals(sum);
+  ok(tot && tot['api-call'] === 5 && tot.tenants === 1, 'serverTotals reads the shape of usage.summary()');
+}
+
+// ============================================================================================================ F47 variance and EVA templates run from existing data (SP-AB-13)
+import * as RV from '../src/workspace/logic/reportVariance.js';
+section('F47 variance and EVA templates: two revisions, cost and progress (hand computed)');
+{
+  const base = E.buildConstruction();
+  const A = (id, dur, preds, wbs, req, more = {}) => ({ id, name: id, dur, preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), req, cal: 'wd5', wbs, ...more });
+  const mk = (acts) => ({ ...base, activities: acts, resources: [{ id: 'R1', name: 'Crew 1', cap: 5, rate: 100 }, { id: 'R2', name: 'Crew 2', cap: 5, rate: 50 }], dataDate: 0, ext: undefined });
+  // revision: Design D1 2 d (R1 x1), Build B1 3 d after it (R2 x2); now: D1 3 d, B1 4 d
+  const prev = mk([A('D1', 2, [], 'Design', { R1: 1 }), A('B1', 3, ['D1'], 'Build', { R2: 2 })]);
+  const cur = mk([A('D1', 3, [], 'Design', { R1: 1 }), A('B1', 4, ['D1'], 'Build', { R2: 2 })]);
+  const fv = RV.finishVariance(cur, prev);
+  eq(fv.rows.map(r => [r.key, r.prev, r.cur, r.delta]), [['project', 5, 7, 2], ['Build', 5, 7, 2], ['Design', 2, 3, 1]], 'finish: Design 2 -> 3 wd (+1), Build 5 -> 7 (+2), project 5 -> 7 (+2)');
+  const cv = RV.costVariance(cur, prev);
+  eq(cv.rows.map(r => [r.key, r.prev, r.cur, r.delta]), [['R1', 200, 300, 100], ['R2', 300, 400, 100]], 'cost: R1 3 x 1 x 100 = 300 (was 200), R2 4 x 2 x 50 = 400 (was 300)');
+  eq(RV.hasRevision([{ id: 1 }], 1), false, 'a single version has nothing to compare with');
+  eq(RV.hasRevision([{ id: 1 }, { id: 2 }], 1), true, 'a second version is a revision');
+  const tFin = RT.STARTERS.find(x => x.id === 'starter:variance:finish_by_phase'), tCost = RT.STARTERS.find(x => x.id === 'starter:variance:cost_by_resource');
+  eq(RV.runTemplate(tFin, { project: cur, prev: null }).reason, 'needs_revision', 'without a second revision the variance template says so');
+  const rf = RV.runTemplate(tFin, { project: cur, prev });
+  eq([rf.ok, rf.cols, rf.rows[0]], [true, ['name', 'prev_wd', 'cur_wd', 'delta'], ['project', 5, 7, 2]], 'the finish variance template runs');
+  eq(RV.runTemplate(tCost, { project: cur, prev }).rows, [['Crew 1', 200, 300, 100], ['Crew 2', 300, 400, 100]], 'the cost variance template runs, resources by name');
+  // EVA at data day 3: D1 complete (100 %), B1 not started. BAC D1 = 3 x 100 = 300, B1 = 4 x 2 x 50 = 400; PV at day 3: D1 fully planned (300), B1 not begun (0); EV = 300
+  const prog = { ...cur, dataDate: 3, activities: cur.activities.map(a => (a.id === 'D1' ? { ...a, status: 'Complete' } : a)) };
+  const ep = RV.evaByPhase(prog, { baseline: cur });
+  eq([ep.ok, ep.rows.map(r => r.name)], [true, ['project', 'Design', 'Build']], 'EVA by phase: project, Design, Build');
+  const P = ep.rows[0], D = ep.rows[1];
+  eq([P.bac, P.pv, P.ev, P.sv], [700, 300, 300, 0], 'project BAC 700, PV 300, EV 300, SV 0');
+  eq([D.bac, D.ev, D.spi], [300, 300, 1], 'Design: done on time, SPI 1');
+  ok(P.ac == null || P.ac === 0 || Number.isFinite(P.ac), 'actual cost is only what the archive holds');
+  const tSpi = RT.STARTERS.find(x => x.id === 'starter:eva:spi_cpi_by_phase'), tMon = RT.STARTERS.find(x => x.id === 'starter:eva:earned_value_by_month');
+  const rs = RV.runTemplate(tSpi, { project: prog, baseline: cur, startDate: '2024-07-15' });
+  eq([rs.ok, rs.cols.length, rs.rows[0][0], rs.rows[0][1], rs.rows[0][7]], [true, 9, 'project', 700, 1], 'the SPI / CPI template runs: project BAC 700, SPI 1');
+  const rm = RV.runTemplate(tMon, { project: prog, baseline: cur, startDate: '2024-07-15' });
+  eq([rm.ok, rm.cols], [true, ['month', 'pv', 'ev', 'ac']], 'the monthly template runs');
+  eq(rm.rows, [['2024-07', 700, 300, 0]], 'July: the whole plan (700) falls in the month, EV 300 and AC 0 at the data date; later months add nothing');
+  eq(RV.runTemplate(tSpi, { project: { ...prog, activities: prog.activities.map(a => ({ ...a, req: {} })) } }).reason, 'needs_earned_value', 'no cost, no earned value: the template says so');
+  eq(RV.runTemplate(tSpi, { project: cur }).reason, 'needs_earned_value', 'cost without any progress is not earned value yet');
+  eq(RV.runTemplate({ id: 'starter:x' }, { project: cur }).reason, 'unknown', 'an unknown template is refused');
+}
+
+// ============================================================================================================ F47 logo in the print template
+section('F47 print template logo: kept only as a small image data URL, a header band of its own, nothing changes without it');
+{
+  const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+  eq(PS.normalizeSetup({}).logo, '', 'no logo by default');
+  eq(PS.normalizeSetup({ logo: PNG }).logo, PNG, 'a png data URL is kept');
+  eq(PS.normalizeSetup({ logo: 'data:image/svg+xml;base64,PHN2Zy8+' }).logo, 'data:image/svg+xml;base64,PHN2Zy8+', 'an svg data URL is kept');
+  eq([PS.normalizeSetup({ logo: 'https://x.test/a.png' }).logo, PS.normalizeSetup({ logo: 'javascript:alert(1)' }).logo, PS.normalizeSetup({ logo: 'data:text/html;base64,AAAA' }).logo, PS.normalizeSetup({ logo: 5 }).logo], ['', '', '', ''], 'a URL, a script or a non-image data URL is dropped');
+  eq(PS.normalizeSetup({ logo: 'data:image/png;base64,' + 'A'.repeat(PS.LOGO_MAX) }).logo, '', 'a logo above the size limit is dropped');
+  eq(PS.normalizeSetup({ logo: 'data:image/png;base64,bm90IGFuIGltYWdl' }).logo, '', 'a text file renamed .png is not a logo (the header bytes must match the type)');
+  const bare = { header: { left: '', center: '', right: '' }, footer: { left: '', center: '', right: '' } };
+  eq(PS.printable({ ...bare }).h - PS.printable({ ...bare, logo: PNG }).h, Math.floor(8 * 96 / 25.4 + 1e-6), 'a logo takes the 8 mm header band like text does');
+  eq(PS.printable({ ...bare, header: { left: 'x', center: '', right: '' } }).h, PS.printable({ ...bare, logo: PNG }).h, 'a logo and a header text share one band');
+  // the print page
+  const demo = E.buildConstruction(), cpmD = E.solveCPM(demo), model = PM.ganttModel(demo, cpmD, { day0: 0, title: 'T' });
+  const withLogo = { ...PS.DEFAULT_SETUP, logo: PNG }, pl = PM.plan(model, PS.normalizeSetup(withLogo));
+  const html = PM.printHtml(model, pl, withLogo, { project: 'T', date: 'd', datadate: 'dd' });
+  ok(html.includes('<img') && html.includes(PNG) && /class="logo"/.test(html), 'the logo is in the header band of every page');
+  eq((html.match(/class="logo"/g) || []).length, pl.count, 'one logo per page');
+  const plain = PM.printHtml(model, PM.plan(model, PS.normalizeSetup(PS.DEFAULT_SETUP)), PS.DEFAULT_SETUP, { project: 'T', date: 'd', datadate: 'dd' });
+  ok(!plain.includes('<img'), 'without a logo the page is as before');
+  eq(RT.saveTemplate(null, { kind: 'print', name: 'With logo', setup: withLogo }).template.setup.logo, PNG, 'a print template keeps its logo');
+}
+
 // ============================================================================================================ gaps (F33)
 import * as GP from '../src/workspace/logic/gaps.js';
 section('F33 gap register and discrepancies');
@@ -342,12 +483,12 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
 {
   const repo = join(root, '..');
   const txt = (rel) => readFileSync(join(repo, rel), 'utf8');
-  // size meter: hand-computed. 1,803,372 / 1,950,000 = 92.47 % -> 92.5; 1,803,372 / 1024 = 1761.1 KB; headroom 146,628
+  // size meter: hand-computed. 1,803,372 / 2,000,000 = 90.17 % -> 90.2; 1,803,372 / 1024 = 1761.1 KB; headroom 196,628
   const m = AB.sizeMeter(1803372);
-  eq([m.state, m.pct, m.kb, m.headroom], ['ok', 92.5, '1,761.1', 146628], 'meter: under budget');
-  eq(AB.sizeMeter(1950000).state, 'ok', 'exactly the budget is still within it');
-  eq(AB.sizeMeter(1950001).state, 'over-budget', 'one byte over the budget');
-  eq([AB.sizeMeter(2200000).state, AB.sizeMeter(2200000).over], ['over-ceiling', 250000], 'above 2 MiB = ceiling; over by 250,000');
+  eq([m.state, m.pct, m.kb, m.headroom], ['ok', 90.2, '1,761.1', 196628], 'meter: under budget');
+  eq(AB.sizeMeter(2000000).state, 'ok', 'exactly the budget is still within it');
+  eq(AB.sizeMeter(2000001).state, 'over-budget', 'one byte over the budget');
+  eq([AB.sizeMeter(2200000).state, AB.sizeMeter(2200000).over], ['over-ceiling', 200000], 'above 2 MiB = ceiling; over by 200,000');
   eq(AB.sizeMeter(3246 * 1024, 2 * 1024 * 1024, 4e6).pct, 158.5, 'the mock case: 3,246 KB against a 2 MB budget = 158.5 %');
   ok(AB.sizeMeter(null).state === 'unknown', 'no size, no verdict');
   // the budget the window shows is the one the size test enforces
@@ -410,6 +551,7 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
 
 // ============================================================================================================ F37 plans, limits, editions
 import * as PV from '../src/workspace/logic/plansView.js';
+import { PLANS as PLANS_FOR_TEST } from '../src/billing/plans.js';
 import { PLANS } from '../src/billing/plans.js';
 import { planStatus as realStatus, FREE_PLAN } from '../src/analysis/reports/plan.js';
 import { canEdit } from '../src/projects/role.js';
@@ -428,6 +570,13 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   eq(cat.map(c => c.buyable), [false, true, false], 'only pro can be bought (BUYABLE)');
   eq([cat[0].activeLimit, cat[0].archivesPerWeek, cat[1].unlimited, cat[1].draft, cat[2].available], [2, 2, true, true, false], 'limits and draft and availability come from PLANS');
   eq(PV.catalogue('pro').map(c => c.current), [false, true, false], 'current follows the tier');
+  const tt = PV.tierTable('free'), tb = Object.fromEntries(tt.map(r => [r.id, r]));
+  eq(tt.map(r => r.id), ['free', 'pro', 'team', 'academic'], 'tier table: Free, Pro, Team, Academic');
+  eq([tb.free.activeProjects, tb.free.archivesPerWeek, tb.free.activityCap, tb.free.state, tb.free.current], [2, 2, null, 'enforced', true], 'Free: 2 active projects, 2 archives a week, no activity cap, enforced');
+  eq([tb.pro.activeProjects, tb.pro.price, tb.pro.state], [null, '29 USD / month', 'draft'], 'Pro: no project limit (null), 29 USD / month, draft price');
+  eq([tb.team.state, tb.team.activeProjects], ['not-buyable', null], 'Team is not buyable');
+  eq([tb.academic.activityCap, tb.academic.activeProjects, tb.academic.state], [200, 12, 'reference'], 'Academic: 200 activities, 12 open projects, reference only (not enforced)');
+  ok(!('academic' in PLANS_FOR_TEST), 'Academic is still not in PLANS: nothing enforces it');
   eq(PLANS.academic, undefined, 'there is no academic tier in PLANS');
   eq([PV.ACADEMIC.built, PV.ACADEMIC.activityCap, PV.ACADEMIC.openProjects], [false, 200, 12], 'academic is a reference record, not a built plan');
 
@@ -505,7 +654,7 @@ section('plans view: catalogue, cap statement, projects on the plan, downgrade, 
   const used = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
   eq(used.filter(k => !(c10.en[k] && c10.id[k])), [], used.length + ' literal string keys of the window exist in en and id');
   const dyn = [...wsrc.matchAll(/'(ws\.f37\.[a-z0-9_]+_)' \+/g)].map(m => m[1]);
-  const need = { 'ws.f37.p_': ['free', 'pro', 'team'], 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
+  const need = { 'ws.f37.p_': ['free', 'pro', 'team', 'academic'], 'ws.f37.ts_': PV.tierTable().map(r => r.state.replace(/-/g, '_')), 'ws.f37.ec_': PV.ERROR_CODES, 'ws.f37.e_': PV.EDITION_MATRIX.map(r => r.id), 'ws.f37.ed_': PV.EDITIONS, 'ws.f37.v_': ['open', 'filter', 'reports', 'print', 'edit', 'save'], 'ws.f37.dec_': [...PV.DECISIONS.map(d => d.id), 'decided', 'open'], 'ws.f37.tab_': ['plans', 'downgrade', 'refusals', 'viewer'] };
   for (const p of new Set(dyn)) ok(need[p], 'dynamic key prefix ' + p + ' is covered by this test');
   for (const [p, ids] of Object.entries(need)) for (const i of ids) ok(c10.en[p + i] && c10.id[p + i], 'string ' + p + i);
   for (const k of ['tab_plans', 'tab_downgrade', 'tab_refusals', 'tab_viewer', 'tip_win']) ok(c10.en['ws.f37.' + k] && c10.id['ws.f37.' + k], 'f37 string ' + k);
@@ -872,7 +1021,7 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
       const lit = [...src.matchAll(/'(ws\.f47\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
       eq(lit.filter(k => !(c10.en[k] && c10.id[k])), [], lit.length + ' literal string keys of the F47 window exist in en and id');
       // dynamic keys: prefix -> the suffixes the window can ask for
-      const dynF47 = { adj_: RG.UNITS, un_: RG.UNITS, pn_: RG.UNITS, obj_: RG.OBJECTS, ms_: ['cost', 'hours'], fld_: [...new Set(Object.values(RG.FIELDS).flat())], rb_: ['res', 'wbs', 'act'], ct_: RT.KINDS, tab_: ['report', 'pivot', 'stats', 'print', 'templates', 'commands'], mg_: ['top', 'right', 'bottom', 'left'], pos_: ['left', 'center', 'right'], band_: ['neg', 'zero', '1_5', '6_10', '11_20', 'over20'], av_: ['needs_revision', 'needs_earned_value'], src_: ['recipient', 'project', 'generic'], cm_: RT.COMMANDS.map(c => c.family), cs_: ['generic', 'open'], tip_: [], err_: ['range', 'unit', 'too_many', 'name', 'kind', 'recipient', 'builtin'] };
+      const dynF47 = { adj_: RG.UNITS, un_: RG.UNITS, pn_: RG.UNITS, obj_: RG.OBJECTS, ms_: ['cost', 'hours'], fld_: [...new Set(Object.values(RG.FIELDS).flat())], rb_: ['res', 'wbs', 'act'], ct_: RT.KINDS, tab_: ['report', 'pivot', 'stats', 'print', 'templates', 'vrun', 'commands'], mg_: ['top', 'right', 'bottom', 'left'], pos_: ['left', 'center', 'right'], band_: ['neg', 'zero', '1_5', '6_10', '11_20', 'over20'], av_: ['needs_revision', 'needs_earned_value'], src_: ['recipient', 'project', 'generic'], cm_: RT.COMMANDS.map(c => c.family), cs_: ['generic', 'open'], vc_: ['name', 'prev_wd', 'cur_wd', 'delta', 'prev_cost', 'cur_cost', 'month', 'pv', 'ev', 'ac', 'bac', 'sv', 'cv', 'spi', 'cpi'], tip_: [], err_: ['range', 'unit', 'too_many', 'name', 'kind', 'recipient', 'builtin'] };
       const seen = new Set([...src.matchAll(/'(ws\.f47\.[a-z0-9_]+_)' \+/g)].map(m => m[1]));
       for (const p of seen) ok(dynF47[p.slice(7)], 'dynamic F47 key prefix ' + p + ' is covered by this test');
       for (const [p, ids] of Object.entries(dynF47)) for (const i of ids) ok(c10.en['ws.f47.' + p + i] && c10.id['ws.f47.' + p + i], 'string ws.f47.' + p + i);

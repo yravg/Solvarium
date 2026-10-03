@@ -205,6 +205,12 @@ if (want('F09')) {
   ok(await pg.isVisible('[data-testid="f09-row-A31"]') && await T(cell('A31', 'dur')) === '5', 'Ins: new row A31 (5 wd) after A4');
   await pg.click('[data-testid="f09-row-A31"] td.gut'); await pg.keyboard.press('Delete');
   ok(!(await pg.isVisible('[data-testid="f09-row-A31"]')), 'Del removes the row');
+  await pg.click(cell('A4', 'name')); await pg.keyboard.press('Insert');
+  await pg.click('[data-testid="f09-row-A31"] td.gut'); await pg.keyboard.press('Control+x');
+  ok(!(await pg.isVisible('[data-testid="f09-row-A31"]')) && /Cut A31/.test(await T('[data-testid="f09-msg"]')), 'Ctrl+X cuts the row (SP-17-42)');
+  await pg.click(cell('A4', 'name')); await pg.keyboard.press('Control+d');
+  ok(await pg.isVisible('[data-testid="f09-row-A31"]') && /copy/.test(await T(cell('A31', 'name'))), 'the cut row pastes back at the same level (Ctrl+D)');
+  await pg.click('[data-testid="f09-row-A31"] td.gut'); await pg.keyboard.press('Delete');
   await pg.click(cell('A4', 'name'));
   await pg.evaluate(() => { const dt = new DataTransfer(); dt.setData('text/plain', 'Zone A\t9\nZone B\t8\n'); document.querySelector('[data-testid="f09"]').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); });
   ok(await T(cell('A5', 'name')) === 'Zone B' && await T(cell('A5', 'dur')) === '8' && /Pasted 4 cell/.test(await T('[data-testid="f09-msg"]')), 'paste text from Excel fills name and Dur of A4, A5');
@@ -434,6 +440,45 @@ if (want('F49')) {
   await pg.click('[data-testid="version-picker"] button:has-text("Save version")'); await stable();
   await pg.reload(); await pg.waitForSelector('[data-ws-harness="F01"] .c01', { timeout: 30000 }); await stable();
   ok(await app(() => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F49; return !!(e && e.fields.some(f => f.code === 'Zone') && e.values.A.Zone === 'North'); }), 'user field and value survive Save version and reload');
+}
+
+// ---------------------------------------------------------------- the bars on the real Gantt and Data screens (F20, F24)
+if (want('F20') || want('F24')) {
+  console.log('Selector bar and Filters / Sort on the real Gantt and Data tab');
+  await open('F20');
+  await overlay(false);
+  await app(() => window.__wsApi.setExt('F24', { saved: [{ name: 'Critical', def: { name: 'Critical', conds: [{ join: 'AND', field: 'tf', op: '≤', value: '0' }] } }] }));
+  await app(() => window.__wsApp.setState({ tab: 'gantt' }));
+  await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  await pg.waitForSelector('[data-testid="f20-bar-compact"]', { timeout: 15000 });
+  ok(await pg.isVisible('[data-testid="f20-bar-compact"]') && await pg.isVisible('[data-testid="f20-structure"]'), 'selector bar sits under the Gantt toolbar');
+  ok(await pg.isVisible('[data-testid="fs-f-open"]') && await pg.isVisible('[data-testid="fs-s-open"]'), 'Filters and Sort menus on the Gantt toolbar');
+  const rowsN = () => pg.$$eval('[data-testid^="gt-bar-"], [data-testid^="gt-ms-"]', e => e.length);
+  const all = await rowsN();
+  await pg.click('[data-testid="fs-f-open"]'); await pg.click('[data-testid="fs-saved"]'); await stable();
+  const filtered = await rowsN();
+  ok(filtered > 0 && filtered < all && await pg.isVisible('[data-testid="gantt-focus-chip"]'), 'a saved filter hides rows on the Gantt, the hidden-rows chip shows (' + filtered + ' of ' + all + ')');
+  ok(/rows hidden/.test(await T('[data-testid="fs-hidden"]')), 'the menu bar counts the hidden rows');
+  await pg.click('[data-testid="fs-f-open"]'); await pg.click('[data-testid="fs-cancel"]'); await stable();
+  ok(await rowsN() === all && !(await pg.isVisible('[data-testid="gantt-focus-chip"]')), 'Cancel filters brings every row back');
+  await pg.click('[data-testid="fs-s-open"]'); await pg.click('[data-testid="fs-sort-dur-desc"]'); await stable();
+  ok(await app(() => window.__wsApp.state.gantt.sortKey === 'dur' && window.__wsApp.state.gantt.sortDir === 'desc'), 'Sort menu sorts the Gantt table');
+  await app(() => window.__wsApp.gtSet('sortKey', null));
+  await pg.click('[data-testid="fs-f-open"]'); await pg.click('[data-testid="fs-builder"]'); await pg.waitForSelector('[data-testid="f24"]', { timeout: 15000 });
+  ok(true, 'Filter builder opens from the menu');
+  await app(() => window.__wsApi.close('F24'));
+  await app(() => window.__wsApp.setState({ tab: 'data' }));
+  await pg.waitForSelector('[data-testid="f20-bar-compact"]', { timeout: 15000 });
+  ok(await pg.isVisible('[data-testid="fs-bar"]'), 'Data tab carries the selector bar and the Filters / Sort menus');
+  const dataRows = () => pg.$$eval('[data-testid^="dur-"]', e => e.length);
+  const dAll = await dataRows();
+  await pg.click('[data-testid="fs-f-open"]'); await pg.click('[data-testid="fs-saved"]'); await stable();
+  const dF = await dataRows();
+  ok(dF > 0 && dF < dAll, 'a saved filter narrows the Data tab rows (' + dF + ' of ' + dAll + ')');
+  await pg.click('[data-testid="fs-f-open"]'); await pg.click('[data-testid="fs-cancel"]'); await stable();
+  await pg.click('[data-testid="fs-s-open"]'); await pg.click('[data-testid="fs-sort-dur-desc"]'); await stable();
+  const durs = await pg.$$eval('[data-testid^="dur-"]', e => e.map(x => +x.value));
+  ok(durs.length > 2 && durs.every((d, i) => i === 0 || durs[i - 1] >= d), 'Sort menu orders the Data tab rows by duration, descending');
 }
 
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

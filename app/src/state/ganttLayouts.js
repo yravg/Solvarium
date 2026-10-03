@@ -202,7 +202,7 @@ export const ganttLayoutActions = {
         choice('selMode', 'selMode', [['all', T('sm.all')], ['only', T('sm.only')], ['hide', T('sm.hide')]]),
       ],
       diagrams: [
-        multi('panels', 'panels', [['cost', T('pn.cost')], ['scurve', T('pn.scurve')], ['eva', T('pn.eva')], ['workload', T('pn.workload')], ['trend', T('pn.trend')]]),
+        multi('panels', 'panels', [['cost', T('pn.cost')], ['scurve', T('pn.scurve')], ['eva', T('pn.eva')], ['workload', T('pn.workload')], ['trend', T('pn.trend')], ['trendscen', tr('ws.f07.pane_trendscen')], ['trendmc', tr('ws.f07.pane_trendmc')]]),
         num('panelH', 'panelH', 20, 600, 4),
         choice('histMode', 'histMode', [['units', T('hm.units')], ['hours', T('hm.hours')]]),
         choice('histBucket', 'histBucket', [['day', T('hb.day')], ['week', T('hb.week')], ['month', T('hb.month')]]),

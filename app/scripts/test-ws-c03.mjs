@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import fs from 'node:fs';
 import { createStore, reviveProject, serializeProject } from '../src/projects/store.js';
-import { signalFor, markerOf, signalFromRule, describeSignal, validateSignal, signalsOf, DEFAULT_SIGNALS, typesOf, typeOf, typeStyle, lineCss, DPH_TYPES, VIEW_OTHER, ICONS } from '../src/workspace/logic/signals.js';
+import { markersSvg, signalFor, markerOf, signalFromRule, describeSignal, validateSignal, signalsOf, DEFAULT_SIGNALS, typesOf, typeOf, typeStyle, lineCss, DPH_TYPES, VIEW_OTHER, ICONS } from '../src/workspace/logic/signals.js';
 import { indicatorTiles, earnedFraction, plannedFraction } from '../src/workspace/logic/indicators.js';
 import { presetRule, colorOf } from '../src/analysis/gantt/colors.js';
 import { writeXlsx } from '../src/analysis/quality/xlsx.js';
@@ -12,10 +12,17 @@ import { ganttSvg } from '../src/analysis/gantt/svgExport.js';
 import { unzipSync, strFromU8 } from 'fflate';
 import { collapseCommand, keyCommand, animateRows, isReduced, flipDeltas, changedCells, toastModel, createProgress, zoomAt, scrubDay, stepFor, FLASH_COLOR, FLASH_MS, GHOST_MS, ROW_MS, TOAST_MS, PROGRESS_DELAY_MS } from '../src/workspace/logic/motion.js';
 import { planMove, planDuration, planLink, planUnlink, planSetNet, planCreate, planNewAfter, planDelete, drivingPredOf, impact, menuModel, canEditBar, linkTypeFor } from '../src/workspace/logic/ganttEdit.js';
+import { planPaste, planFill, planClear, planFilterValue, planNewPhase, planExclude, planEnclose, planAddToPerformance, planCut, cellKeyOf } from '../src/workspace/logic/ganttCmds.js';
+import { copyRows } from '../src/workspace/logic/bulkEdit.js';
+import { readRecord } from '../src/workspace/logic/perfInput.js';
+import { scenarioTrendPanel, mcTrendPanel } from '../src/workspace/logic/ganttPanes.js';
+import { setDur } from '../src/workspace/logic/riskScenarios.js';
 import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, paletteOf, PALETTE_DEFAULT, isHammock, dcmaCounts, statusLine } from '../src/workspace/logic/ganttPanes.js';
 import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
-import { ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
+import { aoaLayout, ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
 import { fieldCatalog, fieldValue, setupOf, lobModel, segmentsCross, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, lobDemo, PALETTE } from '../src/workspace/logic/lob.js';
+import { COL_GROUPS, COL_ALT, filterChooser } from '../src/workspace/logic/colChooser.js';
+import { SPIDER_COLS, CHOOSABLE_COLS, spiderCell, spiderSortValue } from '../src/analysis/gantt/spiderCols.js';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
 
 let n = 0;
@@ -55,7 +62,7 @@ async function versionKeeps(key, value) {
   const fin = reviewModel(p, START, { basis: 'finish', withDrag: false });
   ok(fin.rows.every(r => r.floatH === r.finH), 'F06: finish basis reads the finish float');
   // settings are clamped
-  eq(reviewSettings({ thresholdH: -5, basis: 'zzz', unit: 'd', dragCal: 'nope' }), { thresholdH: 0, basis: 'start', unit: 'd', dragCal: 'activity', floats: true }, 'F06: bad settings fall back');
+  eq(reviewSettings({ thresholdH: -5, basis: 'zzz', unit: 'd', dragCal: 'nope' }), { thresholdH: 0, basis: 'finish', unit: 'd', dragCal: 'activity', floats: true }, 'F06: bad settings fall back');
   // saved threshold drives the day-grid critical set; none saved = the engine's own set
   ok(thresholdCritical(p, cpm) === null, 'F06: no saved threshold keeps the engine critical set');
   const withT = { ...p, ext: { F06: { thresholdH: 8 } } };
@@ -230,16 +237,70 @@ async function versionKeeps(key, value) {
   ok(drivingPredOf(pd, E.solveCPM(pd), 'A') === null, 'F22: a start activity has no driving predecessor');
   // menus
   const ids = (m) => m.filter(x => !x.sep).map(x => x.id);
-  eq(ids(menuModel('row', { role: 'planner' })), ['props', 'why', 'newAfter', 'delete', 'copy'], 'F22: row menu: Properties, Why?, New, Delete, Copy');
-  eq(ids(menuModel('bar', { role: 'planner', hasPredLinks: true })), ['props', 'why', 'newAfter', 'delete', 'linkFrom', 'linkTo', 'removeLinks', 'setNet', 'copy'], 'F22: bar menu adds the link commands and the start constraint');
-  eq(ids(menuModel('column', { columnKey: 'ff', hideable: true })), ['autofit', 'hide', 'sortAsc', 'sortDesc', 'columns'], 'F22: column menu: autofit, hide, sort, columns');
+  eq(ids(menuModel('row', { role: 'planner', cellKey: 'dur' })), ['props', 'why', 'newAfter', 'delete', 'copy', 'paste', 'clear', 'fill', 'filterValue', 'link', 'editCell'], 'F22: row menu: Properties, Why?, New, Delete, Copy, Paste, Clear, Fill, Filter by value, Link, Edit cell');
+  eq(ids(menuModel('row', { role: 'planner' })), ['props', 'why', 'newAfter', 'delete', 'copy', 'paste', 'link'], 'F22: a row clicked outside a cell has no cell commands (Clear, Fill, Filter, Edit)');
+  eq(ids(menuModel('bar', { role: 'planner', hasPredLinks: true })), ['props', 'why', 'newAfter', 'delete', 'linkFrom', 'linkTo', 'removeLinks', 'setNet', 'copy', 'fill'], 'F22: bar menu adds the link commands, the start constraint and Fill');
+  eq(ids(menuModel('column', { columnKey: 'ff', hideable: true })), ['autofit', 'hide', 'fillDown', 'sortAsc', 'sortDesc', 'filterValue', 'columns'], 'F22: column menu: autofit, hide, fill down, sort, filter by value, columns');
   ok(!ids(menuModel('column', { columnKey: 'name', hideable: false })).includes('hide'), 'F22: a column that cannot be hidden has no Hide');
   const area = menuModel('area', { role: 'planner', hasSel: true });
   ok(['reports', 'color', 'filter', 'newHere', 'delete'].every(x => ids(area).includes(x)), 'F22: Gantt-area menu: reports, colour, filter, new, delete');
+  ok(['addPerf', 'newPhase', 'exclude', 'enclose', 'payment', 'copy', 'cut', 'paste'].every(x => ids(area).includes(x)), 'F22: Gantt-area menu also: Add to Performance Input, New phase, Exclude, Enclose, Payment schedule, Copy, Cut, Paste');
+  ok(!ids(menuModel('area', { role: 'planner', hasSel: false })).some(x => ['addPerf', 'exclude', 'enclose', 'cut', 'delete'].includes(x)), 'F22: without a selected activity the area menu has no command on it');
   eq(area.find(x => x.id === 'reports').sub.map(x => x.id), ['openDiagrams', 'openTrace', 'openFloat', 'openLoB'], 'F22: Reports and diagrams opens F55, F53, F06 and F72');
   const vm = menuModel('bar', { role: 'viewer' });
   ok(vm.find(x => x.id === 'newAfter').disabled === 'viewer' && vm.find(x => x.id === 'props').disabled === undefined && vm.find(x => x.id === 'copy').disabled === undefined, 'F22: a viewer keeps Properties and Copy, create and edit are disabled with the reason');
   ok(menuModel('bar', { role: 'planner' }).every(x => x.disabled === undefined), 'F22: a planner has nothing disabled');
+}
+
+// F22 menu commands wired to the F26 / F21 / F34 logic
+{
+  const wk7 = [1, 1, 1, 1, 1, 1, 1], H = 80;
+  const mk = (acts) => ({ key: 'x', name: 'x', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: acts });
+  const A = (id, dur, preds = [], extra = {}) => ({ id, name: 'Act ' + id, dur, preds, req: {}, cal: 'c', ...extra });
+  const L = (id) => ({ id, type: 'FS', lag: 0 });
+  const p = mk([A('A', 3, [], { wbs: 'G1' }), A('B', 5, [L('A')], { wbs: 'G1' }), A('C', 2, [L('B')], { wbs: 'G2' })]);
+  const ctx = { cpm: E.solveCPM(p), unit: 'wd' }, order = ['A', 'B', 'C'];
+  eq([cellKeyOf('sd'), cellKeyOf('fd'), cellKeyOf('dur'), cellKeyOf('name'), cellKeyOf('zzz')], ['start', 'finish', 'dur', 'name', null], 'F22: a Gantt column maps to its table field');
+  // Paste / Cut
+  const clip = copyRows(p, ['A']);
+  const ps = planPaste(p, clip, 'B');
+  ok(ps.ok && ps.edited.activities.length === 4 && ps.edited.activities[2].name === 'Act A (copy)' && ps.ids.length === 1 && /Paste/.test(ps.label), 'F22: Paste puts the copied activity after B with a new id');
+  eq(planPaste(p, clip, 'B', { role: 'viewer' }).reason, 'viewer', 'F22: a viewer cannot paste');
+  eq(planPaste(p, null, 'B').reason, 'noclip', 'F22: nothing copied: Paste says so');
+  const ct = planCut(p, 'B');
+  ok(ct.ok && ct.clip.acts.length === 1 && ct.edited.activities.length === 2 && ct.edited.activities.find(a => a.id === 'C').preds.some(l => l.id === 'A'), 'F22: Cut copies B and deletes it, C is bridged to A');
+  // Fill (row: from the row above) and Fill down (column: from this row to the end of its phase)
+  const fr = planFill(p, order, 'B', 'dur', { scope: 'row' }, ctx);
+  ok(fr.ok && fr.edited.activities[1].dur === 3 && fr.changed === 1 && /Fill/.test(fr.label), 'F22: Fill on B takes the duration of the row above (3 wd)');
+  eq(planFill(p, order, 'A', 'dur', { scope: 'row' }, ctx).reason, 'first', 'F22: the first row has nothing above to fill from');
+  const fd = planFill(p, order, 'A', 'dur', { scope: 'column' }, ctx);
+  ok(fd.ok && fd.edited.activities.map(a => a.dur).join() === '3,3,2' && fd.changed === 1, 'F22: Fill down from A copies 3 wd to B only (C is in another phase)');
+  eq(planFill(p, order, 'B', 'tf', { scope: 'row' }, ctx).reason, 'cell', 'F22: a computed column cannot be filled');
+  eq(planFill(p, order, 'B', 'dur', { scope: 'row', role: 'viewer' }, ctx).reason, 'viewer', 'F22: a viewer cannot fill');
+  // Clear
+  const pn = mk([A('A', 3, [], { notes: 'hello' })]);
+  const cl = planClear(pn, 'A', 'notes', {}, ctx);
+  ok(cl.ok && !cl.edited.activities[0].notes, 'F22: Clear empties the Notes cell');
+  eq(planClear(p, 'A', 'dur', {}, ctx).reason, 'cell', 'F22: Clear refuses a cell that cannot be empty (duration)');
+  eq(planClear(p, 'A', 'tf', {}, ctx).reason, 'cell', 'F22: Clear refuses a computed cell');
+  // Filter by value
+  const fv = planFilterValue(p, 'B', 'dur', ctx);
+  eq([fv.ids, fv.label], [['B'], 'Dur = 5'], 'F22: Filter by value on B duration 5 keeps B');
+  eq(planFilterValue(p, 'A', 'wbs', ctx).ids, ['A', 'B'], 'F22: Filter by value on the WBS cell keeps the phase G1');
+  // New phase, Exclude, Enclose
+  const np = planNewPhase(p, { id: 'B' });
+  ok(np.ok && np.edited.activities.length === 4 && np.edited.activities.some(a => a.wbs === 'New phase') && /phase/i.test(np.label), 'F22: New phase after B at the same level gets its first activity');
+  eq(planNewPhase(p, { id: 'B', role: 'viewer' }).reason, 'viewer', 'F22: a viewer cannot add a phase');
+  const ex = planExclude(p, 'B');
+  ok(ex.ok && !ex.edited.activities.find(a => a.id === 'B').wbs, 'F22: Exclude from structure takes B out of its phase');
+  eq(planExclude(ex.edited, 'B').reason, 'nophase', 'F22: an activity already outside every phase says so');
+  const en = planEnclose(p, 'B');
+  eq(en.edited.activities.find(a => a.id === 'B').wbs, 'G1 / New phase', 'F22: Enclose wraps B into a new phase under G1');
+  // Add to Performance Input
+  const pf = planAddToPerformance(p, 'B');
+  ok(pf.ok && readRecord(pf.edited).input.ids.join() === 'B', 'F22: Add to Performance Input lists B in the F34 input');
+  eq(planAddToPerformance(pf.edited, 'B').reason, 'already', 'F22: adding it twice says it is already there');
+  eq(planAddToPerformance(p, 'B', { role: 'viewer' }).reason, 'viewer', 'F22: a viewer cannot add to the performance input');
 }
 
 // ---------------------------------------------------------------------------------------------------------------- F39
@@ -702,6 +763,109 @@ async function versionKeeps(key, value) {
   const named = rvp.activities.filter(a => a.dur > 0 && /(?:zone\s+|\s)[AB]\s*$/.test(a.name));
   eq([Object.keys(ap.xs).length, Object.keys(ap.xf).length], [named.length, named.length], 'F72: Riverside: ' + named.length + ' activities name zone A or B and get a location');
   ok(named.every(a => (/A\s*$/.test(a.name) ? ap.xs[a.id] === 0 && ap.xf[a.id] === 150 : ap.xs[a.id] === 150 && ap.xf[a.id] === 300)), 'F72: Riverside: zone A is 0 to 150, zone B 150 to 300');
+}
+
+// F06: the Gantt "Select fields" chooser: groups, Spider alternative names, search, and the negative-float field
+{
+  ok(CHOOSABLE_COLS.includes('neg') && SPIDER_COLS.neg, 'F06: the negative float (start / finish) is a field of the chooser');
+  const neg = { tf: -8, tfH: -8, tfD: -1, finFloat: -16, finFloatH: -16, finFloatD: -2, critical: true };
+  eq([spiderCell('neg', neg, { unit: 'h' }).text, spiderCell('neg', neg, { unit: 'd' }).text], ['−8h / −16h', '−1d / −2d'], 'F06: ReservNeg shows the signed start and finish float, hours and days');
+  eq(spiderSortValue('neg', neg, { unit: 'h' }), -16, 'F06: ReservNeg sorts by the worse of the two');
+  eq(spiderCell('neg', { ...neg, tfH: 8, tfD: 1, finFloatH: 8, finFloatD: 1 }, { unit: 'h' }).color !== spiderCell('neg', neg, { unit: 'h' }).color, true, 'F06: negative float is red, positive is not');
+  eq(spiderCell('neg', { hammock: true, tf: 0, tfH: 0, tfD: 0, finFloat: 4, finFloatH: 4, finFloatD: 0.5 }, { unit: 'h' }).text, '— / 4h', 'F06: a hammock has no start negative float (Spider does not write it)');
+  ok(CHOOSABLE_COLS.every(k => COL_GROUPS[k]) && COL_GROUPS.tf === 'reserves', 'F06: every chooser field belongs to a group');
+  eq([COL_ALT.tf, COL_ALT.tff, COL_ALT.ff, COL_ALT.neg, COL_ALT.drag], ['Reserv / ReservD', 'ReservFin', 'f_FreeReserv', 'ReservNeg', 'f_DRAG'], 'F06: Spider alternative names');
+  const items = ['tf', ...CHOOSABLE_COLS].map(k => ({ key: k, label: SPIDER_COLS[k].label, title: k, alt: COL_ALT[k] || '', group: COL_GROUPS[k] }));
+  eq(filterChooser(items, {}).length, items.length, 'F06: no filter keeps every field');
+  eq(filterChooser(items, { group: 'reserves' }).map(i => i.key), ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'neg'], 'F06: Group: Reserves');
+  eq(filterChooser(items, { query: 'freereserv' }).map(i => i.key), ['ff'], 'F06: search matches the Spider name f_FreeReserv');
+  eq(filterChooser(items, { query: 'RES', group: 'reserves' }).map(i => i.key), ['tf', 'tff', 'ff', 'sup', 'neg'], 'F06: search and group combine, case does not matter (the Reserv* names)');
+  eq(filterChooser(items, { query: 'zzz' }), [], 'F06: nothing matches');
+}
+
+// F07: the two SP-trend panes: 3 scenarios (Duration + Expenses) and Monte Carlo
+{
+  const wk5 = [1, 1, 1, 1, 1, 0, 0], H = 80;
+  const A = (id, dur, preds = []) => ({ id, name: 'Act ' + id, dur, preds, req: { R: 1 }, cal: 'c' });
+  const base = { key: 'x', name: 'x', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk5, 0, H) }, resources: [{ id: 'R', name: 'R', cap: 1, rate: 100 }], dayCost: 50, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: [A('A', 10), A('B', 10, [{ id: 'A', type: 'FS', lag: 0 }])] };
+  const none = scenarioTrendPanel(base);
+  ok(none.note === 'no scenarios' && !none.series, 'F07: no optimistic / pessimistic values stored: the pane says there are no scenarios');
+  let p = setDur(base, 'opt', 'A', 8); p = setDur(p, 'pes', 'B', 14);
+  const sc = scenarioTrendPanel(p);
+  eq(sc.series.map(s => s.name), ['Duration', 'Expenses'], 'F07: scenario pane: Duration and Expenses series');
+  eq(sc.series[0].pts.map(q => q.label), ['Optimistic', 'Most likely', 'Pessimistic'], 'F07: the three scenarios are the points');
+  // wd: opt 18, ML 20, pes 24; cost = own cost (dur x 100) + 50 / wd: opt 1800+900, ML 2000+1000, pes 2400+1200
+  eq(sc.series[0].pts.map(q => q.raw), [18, 20, 24], 'F07: scenario durations 18 / 20 / 24 wd (the engine CPM of each version)');
+  eq(sc.series[1].pts.map(q => q.raw), [2700, 3000, 3600], 'F07: scenario expenses 2,700 / 3,000 / 3,600');
+  eq(sc.series[0].pts.map(q => Math.round(q.v)), [90, 100, 120], 'F07: plotted as % of the most likely version, so duration and cost share one axis');
+  eq(sc.series[0].color !== sc.series[1].color && sc.indexed, true, 'F07: two colours, an indexed x axis');
+  const mcNone = mcTrendPanel(base);
+  ok(mcNone.note === 'no monte carlo' && !mcNone.series, 'F07: no Monte Carlo run on this version: the pane says so');
+  const withRuns = { ...base, ext: { F66: { runs: [{ seed: 1, iterations: 1000, p: { 50: 20, 80: 22 }, cost: { 50: 3000, 80: 3300 } }, { seed: 2, iterations: 1000, p: { 50: 21, 80: 23 }, cost: { 50: 3150, 80: 3400 } }] } } };
+  const mc = mcTrendPanel(withRuns);
+  eq([mc.series.map(s => s.name), mc.series[0].pts.map(q => q.raw), mc.series[1].pts.map(q => q.raw)], [['Duration P50', 'Expenses P50'], [20, 21], [3000, 3150]], 'F07: Monte Carlo pane: P50 duration and expenses of each stored run');
+  eq(mc.series[0].pts.map(q => Math.round(q.v)), [100, 105], 'F07: plotted against the first run');
+}
+
+// F55: the AON / AOA toggle: the same network drawn with activities on the arrows
+{
+  const H = 300, wk7 = [1, 1, 1, 1, 1, 1, 1];
+  const mk = (acts) => ({ key: 'x', name: 'Net', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: acts });
+  const A = (id, dur, preds = []) => ({ id, name: 'Act ' + id, dur, preds, req: {}, cal: 'c' });
+  const L = (id, type = 'FS', lag = 0) => ({ id, type, lag });
+  const real = (m) => m.arrows.filter(a => !a.dummy), dum = (m) => m.arrows.filter(a => a.dummy);
+  // a chain needs no dummy: 4 events, 3 arrows
+  const chain = mk([A('A', 2), A('B', 3, [L('A')]), A('C', 1, [L('B')])]);
+  const mc = aoaLayout(chain, { cpm: E.solveCPM(chain) });
+  eq([mc.events.length, real(mc).length, dum(mc).length], [4, 3, 0], 'F55 AOA: a chain A-B-C is 4 events and 3 arrows, no dummy');
+  eq(real(mc).map(a => a.activity), ['A', 'B', 'C'], 'F55 AOA: one arrow per activity');
+  ok(mc.scene.boxes.length === 4 && mc.scene.paths.length === 3 && mc.kind === 'aoa', 'F55 AOA: the scene has the events as boxes and the arrows as paths');
+  // a diamond: B and C would share both events, so one gets a dummy
+  const dia = mk([A('A', 2), A('B', 3, [L('A')]), A('C', 4, [L('A')]), A('D', 1, [L('B'), L('C')])]);
+  const md = aoaLayout(dia, { cpm: E.solveCPM(dia) });
+  eq([md.events.length, real(md).length, dum(md).length], [5, 4, 1], 'F55 AOA: a diamond A-(B,C)-D is 4 real arrows and 1 dummy, 5 events');
+  ok(md.arrows.every((a, i, all) => all.findIndex(b => b.from === a.from && b.to === a.to && b.dummy === a.dummy) === i), 'F55 AOA: no two arrows of one kind join the same two events');
+  // SS and lag links are dummies with their type and lag
+  const ss = mk([A('A', 5), A('B', 2, [L('A', 'SS', 3)])]);
+  const ms = aoaLayout(ss, { cpm: E.solveCPM(ss) });
+  eq(dum(ms).map(d => d.label), ['SS +3'], 'F55 AOA: an SS +3 link is a labelled dummy');
+  // an activity with no successor ends at the one end event, one with no predecessor starts at the start event
+  const two = mk([A('A', 2), A('B', 3)]);
+  const m2 = aoaLayout(two, { cpm: E.solveCPM(two) });
+  eq([m2.events.length, real(m2).length, dum(m2).length], [3, 2, 1], 'F55 AOA: two independent activities share the start; the second gets a dummy to the one end event');
+  // the logic is preserved: earliest event times equal the engine CPM on FS / SS networks (seeded random networks)
+  let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  let checked = 0;
+  for (let k = 0; k < 40; k++) {
+    const n = 4 + Math.floor(rnd() * 7), acts = [];
+    for (let i = 0; i < n; i++) {
+      const preds = [];
+      for (let j = 0; j < i; j++) if (rnd() < 0.3) preds.push(L('A' + j, rnd() < 0.2 ? 'SS' : 'FS', rnd() < 0.3 ? Math.floor(rnd() * 3) : 0));
+      acts.push(A('A' + i, 1 + Math.floor(rnd() * 5), preds));
+    }
+    const p = mk(acts), cpm = E.solveCPM(p), m = aoaLayout(p, { cpm });
+    const t = new Map(m.events.map(e => [e.id, 0])); // longest path over the event graph (arrow weight: duration, dummy lag)
+    for (let pass = 0; pass < m.events.length + 2; pass++) for (const a of m.arrows) t.set(a.to, Math.max(t.get(a.to), t.get(a.from) + (a.dummy ? a.lag : a.dur)));
+    for (const a of real(m)) { ok(t.get(a.from) === cpm.S[a.activity], 'F55 AOA: random network ' + k + ' activity ' + a.activity + ' starts at day ' + cpm.S[a.activity] + ' (event time ' + t.get(a.from) + ')'); checked++; }
+  }
+  ok(checked > 150, 'F55 AOA: ' + checked + ' activities of 40 random FS / SS networks start where the engine CPM starts them');
+  eq(aoaLayout(mk([A('P', 1, [L('Q')]), A('Q', 1, [L('P')])]), {}).cyclic, true, 'F55 AOA: a loop in the links is reported, not a crash');
+  const sel = aoaLayout(chain, { cpm: E.solveCPM(chain), selected: 'B' });
+  eq(sel.scene.paths.filter(q => q.traced).map(q => q.id), ['B'], 'F55 AOA: the selected activity arrow is highlighted');
+  const rv = E.buildConstruction(), mr = aoaLayout(rv, { cpm: E.solveCPM(rv), critical: new Set() });
+  eq(real(mr).length, rv.activities.length, 'F55 AOA: Riverside: one arrow per activity (' + rv.activities.length + '), ' + dum(mr).length + ' dummies, ' + mr.events.length + ' events');
+}
+
+// F52: the markers as an SVG file (shapes, not font glyphs)
+{
+  const sig = { code: 'S', field: 'tf', intervals: [{ from: null, to: 0, code: 'R', color: '#D9482B', icon: 'triangleDown' }, { from: 0, to: 5, code: 'A', color: '#C88A2D', icon: 'diamond' }, { from: 5, to: null, code: 'G', color: '#2F6B4F', icon: 'dot' }] };
+  const rows = [{ id: 'A1', name: 'Dig & lay', tf: -2 }, { id: 'A2', name: 'Pour', tf: 3 }, { id: 'A3', name: 'Cure', tf: 9 }, { id: 'A4', name: 'No value', tf: null }].map(r => ({ ...r, m: markerOf(sig, r.tf) }));
+  const svg = markersSvg(rows, { title: 'Signals <test>' });
+  ok(svg.startsWith('<svg xmlns') && svg.trim().endsWith('</svg>'), 'F52: the marker export is an SVG document');
+  eq([(svg.match(/<polygon/g) || []).length, (svg.match(/<circle/g) || []).length], [2 + 0, 1], 'F52: triangle-down and diamond are polygons, the dot a circle (3 markers)');
+  ok(svg.includes('fill="#D9482B"') && svg.includes('fill="#C88A2D"') && svg.includes('fill="#2F6B4F"'), 'F52: every marker keeps its colour');
+  ok(svg.includes('Dig &amp; lay') && svg.includes('Signals &lt;test&gt;') && !svg.includes('<test>'), 'F52: names and the title are escaped');
+  ok(svg.includes('>A4<') && (svg.match(/<(polygon|circle|rect|path)[^>]*data-marker/g) || []).length === 3, 'F52: a row with no marker draws none');
 }
 
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });

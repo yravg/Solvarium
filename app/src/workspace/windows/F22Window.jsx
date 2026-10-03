@@ -27,7 +27,7 @@ export default function F22Window({ api }) {
     if (!cur.includes(f) && cur.length >= 12) return;
     set('tipFields', cur.includes(f) ? cur.filter(x => x !== f) : [...cur, f]);
   };
-  const items = (kind, o) => menuModel(kind, { role, canProps: true, hasSel: true, hasPredLinks: true, hasSuccLinks: true, columnKey: 'ff', hideable: true, ...o });
+  const items = (kind, o) => menuModel(kind, { role, canProps: true, hasSel: true, hasPredLinks: true, hasSuccLinks: true, columnKey: 'ff', hideable: true, cellKey: 'dur', hasClip: true, ...o });
   const label = (it) => t('ws.f22.m_' + it.id.toLowerCase());
   const Menu = ({ kind, title }) => (
     <div data-testid={'f22-menu-' + kind} style={{ border: '1px solid ' + C.line2, borderRadius: 8, background: '#FFFDF7', padding: '6px 0', minWidth: 170 }}>

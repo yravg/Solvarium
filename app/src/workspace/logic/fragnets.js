@@ -10,6 +10,7 @@
 // a non-scalable one stays as it is; resource quantities never scale (more volume, same crew, longer). A milestone stays a milestone.
 import { copyPhaseAsProject, insertProjectAsPhase } from './phaseOps.js';
 import { scalePreview } from './activityTypes.js';
+import { parsePredText } from '../../util/preds.js';
 
 export const MAX_MULT = 1000;
 export const LINK_TYPES = ['FS', 'SS', 'FF', 'SF'];
@@ -101,11 +102,16 @@ export function planInsert(host, fragnet, o = {}) {
       else if (!ties[side].some(x => x.id === tie.id)) ties[side].push(tie);
     }
   }
+  const rate = new Map((fragnet.resources || []).map(r => [r.id, r.rate || 0]));
+  const units = (x) => Object.values(x.req || {}).reduce((s, n) => s + (+n || 0), 0), money = (x) => Object.entries(x.req || {}).reduce((s, [id, n]) => s + (+n || 0) * (rate.get(id) || 0), 0);
   const rows = fragnet.items.map(a => {
     const on = isScalable(a, o), b = on ? scaled(host, a, k) : a, v = (x) => (x.vol ? x.vol.plan : null);
-    return { from: a.id, to: map.get(a.id), name: a.name, scalable: on, dur: [a.dur, b.dur], vol: [v(a), v(b)], unit: (a.vol && a.vol.unit) || '', cost: [a.fixedCost || 0, b.fixedCost || 0], item: b };
+    // cost = fixed cost + resource units x rate x duration; consumption = resource unit-days (the crew stays, the duration scales)
+    const cost = (x) => round6((x.fixedCost || 0) + x.dur * money(x)), cons = (x) => round6(x.dur * units(x));
+    return { from: a.id, to: map.get(a.id), name: a.name, scalable: on, dur: [a.dur, b.dur], vol: [v(a), v(b)], unit: (a.vol && a.vol.unit) || '', cost: [cost(a), cost(b)], cons: [cons(a), cons(b)], item: b };
   });
-  if (errors.length) return { errors, rows, ties };
+  const sum = (i) => (key) => rows.reduce((s, r) => s + r[key][i], 0), totals = { cost: [round6(sum(0)('cost')), round6(sum(1)('cost'))], cons: [round6(sum(0)('cons')), round6(sum(1)('cons'))] };
+  if (errors.length) return { errors, rows, ties, totals };
   const inner = new Set(fragnet.items.map(a => a.id)), hasSucc = new Set(fragnet.items.flatMap(a => (a.preds || []).filter(p => inner.has(p.id)).map(p => p.id)));
   const sub = {
     name: o.phase || fragnet.name,
@@ -122,6 +128,16 @@ export function planInsert(host, fragnet, o = {}) {
     return add.length ? { ...a, preds: [...a.preds, ...add.flatMap(t => ends.map(e => ({ id: e, type: t.type, lag: t.lag })))] } : a;
   });
   if (!acyclic(acts)) return { errors: [{ code: 'cycle', detail: '' }], rows, ties };
-  return { errors, rows, ties, project: { ...r.project, activities: acts }, ids: [...newIds], starts, ends };
+  return { errors, rows, ties, totals, project: { ...r.project, activities: acts }, ids: [...newIds], starts, ends };
+}
+/** the tie-in table: one row per token of the after / before text (host activity, link type, lag, the fragnet item it ties to and whether the token checks out) */
+export function tieRows(text, ids, side, fragnet, o = {}) {
+  const items = fragnet ? fragnet.items : [], inner = new Set(items.map(a => a.id));
+  const hasSucc = new Set(items.flatMap(a => (a.preds || []).filter(p => inner.has(p.id)).map(p => p.id)));
+  const pick = side === 'after' ? items.filter(a => !(a.preds || []).some(p => inner.has(p.id))) : items.filter(a => !hasSucc.has(a.id)), to = pick.map(a => remapId(a.id, o));
+  return String(text == null ? '' : text).split(',').map(x => x.trim()).filter(Boolean).map(tok => {
+    const r = parsePredText(tok, '', ids, ''), l = r.links[0];
+    return { side, text: tok, ok: !r.errors.length && !!l, host: l ? l.id : '', type: l ? l.type : '', lag: l ? l.lag : 0, items: to, error: r.errors[0] || '' };
+  });
 }
 const relWbs = (wbs, phase) => (wbs && wbs.startsWith(phase + ' / ') ? wbs.slice(phase.length + 3) : '');

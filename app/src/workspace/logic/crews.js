@@ -30,12 +30,13 @@ export function readCrews(project) {
       return { ...m, name: m.kind === 'P' ? ((skills.get(m.code) || {}).name || m.code) : (res.get(m.code) || {}).name || m.code, perHour: ((res.get(rid) || {}).perHour || 0) };
     });
     const costHour = ms.reduce((s, m) => s + m.units * m.load / 100 * m.perHour, 0);
-    return { code, name, members: ms, costHour, costDay: costHour * hpd, usedBy, store };
+    return { code, name, members: ms, costHour, costDay: costHour * hpd, usedBy, store, imported: false };
   };
   if (src) {
     const use = new Map();
     for (const r of src.assignsResourcesMults || []) { const k = str(r.Code); if (!use.has(k)) use.set(k, []); if (!use.get(k).includes(str(r.OperCode))) use.get(k).push(str(r.OperCode)); }
-    return (src.resourcesMults || []).map(m => decorate(str(m.Code), str(m.Name, m.Code), parseContentCodes(m.ContentCodes), use.get(str(m.Code)) || [], 'spider'));
+    const made = new Set((extOf(project, 'F51') || {}).added || []); // crews made in the app; the others came with the imported file
+    return (src.resourcesMults || []).map(m => ({ ...decorate(str(m.Code), str(m.Name, m.Code), parseContentCodes(m.ContentCodes), use.get(str(m.Code)) || [], 'spider'), imported: !made.has(str(m.Code)) && !/~\d+$/.test(str(m.Code)) }));
   }
   const x = extOf(project, 'F51') || {}, use = x.use || {};
   return (x.crews || []).map(c => decorate(c.code, c.name, (c.members || []).map(m => ({ kind: m.kind || 'R', code: m.code, units: num(m.units, 1), load: m.load == null ? 100 : num(m.load, 100) })), Object.keys(use).filter(a => (use[a] || []).includes(c.code)), 'ext'));
@@ -108,7 +109,7 @@ export function addCrew(project, { code, name, members }) {
   if (!str(name).trim()) return { error: 'name' };
   const bad = checkMembers(project, members); if (bad) return { error: bad };
   const ms = norm(members), src = srcOf(project);
-  if (src) { const s = clone(src); (s.resourcesMults = s.resourcesMults || []).push({ Code: c, Name: str(name).trim(), ContentCodes: contentOf(ms) }); return { project: { ...project, spiderSource: s } }; }
+  if (src) { const s = clone(src); (s.resourcesMults = s.resourcesMults || []).push({ Code: c, Name: str(name).trim(), ContentCodes: contentOf(ms) }); const x = f51(project); x.added = [...(x.added || []), c]; return { project: withExt({ ...project, spiderSource: s }, 'F51', x) }; }
   const x = f51(project); x.crews = [...(x.crews || []), { code: c, name: str(name).trim(), members: ms }];
   return { project: withExt(project, 'F51', x) };
 }

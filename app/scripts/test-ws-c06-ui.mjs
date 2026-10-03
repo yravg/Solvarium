@@ -124,6 +124,7 @@ if (want('F32')) {
   ok(/769\.50/.test(await text(pg, tid('f32-total-RFEE'))), 'formula component = 10 % of HAUL 7,695.00 = 769.50');
   await set(pg, tid('f32-formula-HAUL'), "'Cost:RFEE'");
   ok(/circular/.test(await text(pg, tid('f32-msg'))) && /Spoil haulage/.test(await text(pg, tid('f32-msg'))) && /Reserve fee/.test(await text(pg, tid('f32-msg'))), 'a circular reference is refused naming the components: ' + await text(pg, tid('f32-msg')));
+  ok(/rejected/.test(await text(pg, tid('f32-tried-0'))) && /circular/.test(await text(pg, tid('f32-tried-0'))) && /accepted/.test(await text(pg, tid('f32-tried-1'))) && /rejected - .*unknown group/.test(await text(pg, tid('f32-tried-2'))), 'Tried this session lists the three formulas with their result (newest first)');
   await shot(pg, 'F32-formula');
   // Undo takes the last edit back
   const n0 = await app(pg, () => window.__wsApp.project.ext.F32.components.length);
@@ -131,6 +132,7 @@ if (want('F32')) {
   ok(await app(pg, () => (window.__wsApp.project.ext.F32 ? window.__wsApp.project.ext.F32.components.length : 0)) < n0 || await app(pg, () => window.__wsApp.project.ext.F32.components.find(x => x.code === 'RFEE').formula) !== "'Cost:HAUL' * 10%", 'Undo takes the last edit back');
   // the House A estimate example (read-only)
   await pg.click(tid('f32-source-example')); await pg.click(tid('f32-tab-calc')); await pg.waitForTimeout(300);
+  ok(await pg.isVisible(tid('f32-open-question')) && /income|sign/i.test(await text(pg, tid('f32-open-question'))), 'the open question (Custo Total and income) is shown on the House A estimate, with a way to F58');
   ok(/4,010\.00/.test(await text(pg, tid('f32-calc-C5'))), 'example: Reserve fee = 10 % of Custo Basico = 4,010.00');
   ok(/-55,000\.00/.test(await text(pg, tid('f32-calc-C6'))), 'example: Financiamento -55,000.00');
   ok(/-3,310\.00/.test(await text(pg, tid('f32-comp-table') + ', ' + tid('f32-by-comp'))) || /51,690|3,310/.test(await text(pg, tid('f32-by-comp'))), 'example totals shown');
@@ -209,6 +211,11 @@ if (want('F58')) {
   const firstBefore = await app(pg, () => window.__wsApp.project.ext.F58.centres[0].code);
   await pg.click(tid('f58-cdown-' + firstBefore)); await pg.waitForTimeout(300);
   ok(await app(pg, () => window.__wsApp.project.ext.F58.centres[1].code) === firstBefore, 'reordering a centre is saved');
+  // drag to reorder (the board's gesture): drop the last centre on the first one
+  const codesNow = await app(pg, () => window.__wsApp.project.ext.F58.centres.map(c => c.code));
+  const lastC = codesNow[codesNow.length - 1], firstC = codesNow[0];
+  await pg.dragAndDrop(tid('f58-cstruct-' + lastC), tid('f58-cstruct-' + firstC)); await pg.waitForTimeout(300);
+  ok(await app(pg, () => window.__wsApp.project.ext.F58.centres[0].code) === lastC, 'dragging a centre onto another puts it first (' + lastC + ')');
   await pg.selectOption(tid('f58-comp-centre-FX'), { index: 1 }); await pg.waitForTimeout(300);
   ok(await app(pg, () => window.__wsApp.project.ext.F58.centres.some(c => c.members.some(m => m.type === 'component' && m.id === 'FX'))), 'a component points at one centre');
   await shot(pg, 'F58-structure');
@@ -254,6 +261,14 @@ if (want('F59')) {
   ok(/4,780\.00/.test(await text(pg, tid('f59-cost-C30'))), 'cost plan prices each day at the price in force (115 then 121 from 02-Sep): 4,780.00');
   ok(/0/.test(await text(pg, tid('f59-deficit-R50'))), 'rebar is covered');
   await shot(pg, 'F59-materials');
+  // Columns chooser
+  await pg.click(tid('f59-cols'));
+  await pg.uncheck(tid('f59-col-price')); await pg.uncheck(tid('f59-col-periods'));
+  ok(!/periods/i.test(await text(pg, tid('f59-table'))) && /Consumption/i.test(await text(pg, tid('f59-table'))), 'Columns chooser: price columns hidden, Consumption stays');
+  ok(await app(pg, () => JSON.parse(localStorage.getItem('airl.ws.F59.cols')).join() === 'code,name,unit,type,opening,consumption,supply,net,cost_plan,deficit'), 'the choice is saved per user');
+  await pg.click(tid('f59-cols-reset')); await pg.click(tid('f59-cols'));
+  ok(/periods/i.test(await text(pg, tid('f59-table'))), 'Show every column restores the table');
+  await pg.click(tid('f59-open-f14')); await pg.waitForTimeout(300);
   // a new material with the four entry types and a negative (supply) entry
   await pg.click(tid('f59-add')); await pg.waitForTimeout(300);
   const codes = await app(pg, () => window.__wsApp.project.ext.F59.materials.map(m => m.code));
@@ -320,6 +335,41 @@ if (want('F59')) {
   await pg.waitForFunction(() => window.__wsApp && window.__wsApp.project && window.__wsApp.project.spiderSource, null, { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(600);
   ok(await app(pg, () => { const e = window.__wsApp.project.ext && window.__wsApp.project.ext.F59; return e && e.materials.length === 1 && e.entries.length === 1 && e.entries[0].qty === 50; }), 'material and entry are on the new version after Save version and a reload');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- canvas alignment: F59 CSV import, Gantt material rows, Materials mode, global Ctrl+M
+console.log('F59 CSV import and the Gantt material rows');
+if (want('F59')) {
+  const pg = await page();
+  await open(pg, 'F59');
+  await pg.evaluate(async () => { const M = await import('/src/workspace/logic/materials.js'); window.__wsApi.setExt('F59', M.riversideExample(), 'Riverside materials'); });
+  await pg.waitForTimeout(600);
+  // CSV import next to export: a known code is updated, a new code is added, entries stay
+  await pg.click(tid('f59-tab-materials'));
+  const csv = 'code,name,unit,type,opening,price\nR50,Rebar B500,t,consumable,5,790\nZ99,Zinc sheet,kg,consumable,0,3\nBAD,,,weird,x,y\n';
+  const entriesBefore = await app(pg, () => window.__wsApp.project.ext.F59.entries.length);
+  await pg.setInputFiles(tid('f59-import-input'), { name: 'materials.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }); await pg.waitForTimeout(500);
+  ok(/1 added, 1 updated, 1 rows refused/.test(await text(pg, tid('f59-import-note'))), 'CSV import: 1 added, 1 updated, 1 refused (listed)');
+  ok(await app(pg, () => { const m = window.__wsApp.project.ext.F59.materials; return m.some(x => x.code === 'Z99' && x.price === 3) && m.find(x => x.code === 'R50').opening === 5; }), 'the new material is saved and the known one updated');
+  ok(await app(pg, (n) => window.__wsApp.project.ext.F59.entries.length === n, entriesBefore), 'an import never touches the entries');
+  // material rows under the Gantt bars and the Materials mode (the switch is the one Ctrl+M flipped above: on)
+  await app(pg, () => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState(s => ({ tab: 'gantt', gantt: { ...(s.gantt || {}), view: 'act', showMaterials: true } })); });
+  await pg.waitForSelector(tid('gantt-mat-row'), { timeout: 8000 });
+  const under = await pg.locator(tid('gantt-mat-row')).count();
+  ok(under >= 3, 'Gantt Activities mode: material rows under the bars (' + under + ')');
+  ok(await pg.locator(tid('gantt-mat-row')).filter({ hasText: 'C30' }).count() >= 2, 'a material row names its material and quantity (C30 on A12 and A13)');
+  await pg.click('button:text-is("Materials")'); await pg.waitForTimeout(500);
+  ok(await pg.locator('[data-testid="gt-row-A12"]').count() === 1 && await pg.locator('[data-testid="gt-row-A1"]').count() === 0, 'Materials mode lists only the activities that use material');
+  ok(await pg.locator('[data-rowkey^="matsum_"]').count() >= 1 && /min/.test(await text(pg, '[data-rowkey^="matsum_"]')), 'Materials mode: a balance summary row per material');
+  await pg.click('button:text-is("Activities")'); await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), showMaterials: false } }))); await pg.waitForTimeout(300);
+  ok(await pg.locator(tid('gantt-mat-row')).count() === 0, 'switched off: no material rows');
+  await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);
+  ok(await pg.locator(tid('gantt-mat-row')).count() > 0, 'Ctrl+M on the Gantt turns them on again');
+  await app(pg, () => window.__wsApp.setState({ tab: 'dash' })); await pg.waitForTimeout(300);
+  await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);
+  ok(await app(pg, () => !window.__wsApp.state.gantt.showMaterials), 'Ctrl+M on another screen flips the same switch (now off)');
+  await app(pg, () => { document.querySelector('[data-ws-harness]').style.display = ''; });
   await pg.context().close();
 }
 

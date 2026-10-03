@@ -44,7 +44,7 @@ function Preview({ theme, rows, crit, over, palette, w = 280, scale = 100, label
 
 const Ratio = ({ r, need, testid }) => <Chip kind={r >= need ? 'good' : 'bad'} testid={testid}>{r.toFixed(2)}:1</Chip>;
 
-export default function F56Window({ api }) {
+export default function F56Window({ api, close }) {
   const t = api.t;
   useAppRev(api);
   const project = api.project(), ext = project.ext || {};
@@ -66,6 +66,8 @@ export default function F56Window({ api }) {
   const pageDark = th === 'dark' || (th === 'system' && sysDark());
   const prev = (theme2, extra) => <Preview theme={theme2} rows={rows} crit={cs} over={over} palette={palette} counter={pageDark} {...extra} />;
   const pick = (setter) => (v) => { setter(v); setTimeout(refresh, 0); };
+  const changed = AY.changedFrom({ theme, critStyle: crit, aa, motion, scale });
+  const resetAll = () => { setTheme(AY.DEFAULTS.theme); setCrit(AY.DEFAULTS.critStyle); setAa(AY.DEFAULTS.aa); setMotion(AY.DEFAULTS.motion); setScale(AY.DEFAULTS.scale); setTimeout(refresh, 0); };
 
   const table = AY.contrastRows({ over, palette });
   const fails = (k) => table.filter(r => !r.pass[k]).length;
@@ -95,7 +97,9 @@ export default function F56Window({ api }) {
 
   return (
     <div className="c4" data-testid="f56">
-      <div className="c4-head"><span className="c4-title">{t('ws.c12.f56_title')}</span><span className="c4-sub">{t('ws.c12.f56_sub')}</span></div>
+      <div className="c4-head"><span className="c4-title">{t('ws.c12.f56_title')}</span><span className="c4-sub">{t('ws.c12.f56_sub')}</span><span className="c4-grow" />
+        <Btn data-testid="f56-reset" disabled={!changed.length} onClick={resetAll} {...tp(api, 'f56.reset')}>{t('ws.c12.f56_reset')}</Btn>
+        {close ? <Btn data-testid="f56-close" onClick={close} {...tp(api, 'f56.close')}>{t('ws.c12.f56_close')}</Btn> : null}</div>
       <div className="c4-body">
         <Sec title={t('ws.c12.f56_theme_title')} testid="f56-theme" right={<span {...tp(api, 'f56.aa')}><Check checked={aa} onChange={pick(setAa)} label={t('ws.c12.f56_aa')} testid="f56-aa" /></span>}>
           <Radio testid="f56-th" value={th} onChange={pick(setTheme)} options={AY.THEMES.map(v => ({ v, label: t('ws.c12.f56_theme_' + v), title: t('ws.c12.tip_f56_theme_' + v) }))} />
@@ -204,6 +208,7 @@ export default function F56Window({ api }) {
             </>
           ) : <div className="c4-note">{chk && chk.running ? t('ws.c12.f56_chk_running') : t('ws.c12.f56_chk_idle')}</div>}
           <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.c12.f56_chk_scope')}</div>
+          <div className="c4-note" style={{ marginTop: 4 }} data-testid="f56-ci">{t('ws.c12.f56_ci')}</div>
           <div className="c4-note" style={{ marginTop: 4 }} data-testid="f56-width">{t('ws.c12.f56_chk_width', { min: AY.MIN_WIDTH, cur: typeof window === 'undefined' ? 0 : window.innerWidth })}</div>
         </Sec>
       </div>

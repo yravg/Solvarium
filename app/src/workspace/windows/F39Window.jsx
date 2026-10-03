@@ -81,6 +81,11 @@ export default function F39Window({ api }) {
             <input type="range" data-testid="f39-zoom" title={t('ws.tipfix.zoom')} min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, gs.ppd || 8))} onChange={e => app.gtSet('ppd', +Math.exp(+e.target.value).toFixed(2))} style={{ flex: 1 }} />
             <span style={{ fontFamily: mono, fontSize: 11, width: 80 }} data-testid="f39-ppd">{gs.ppd == null ? t('ws.f39.auto') : gs.ppd + ' px/d'}</span>
           </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 8 }} data-testid="f39-scale">
+            {['day', 'week', 'month', 'quarter', 'whole'].map(k => <button key={k} type="button" className={'pill' + (gs.ppd == null && gs.zoom === k ? ' on' : '')} data-testid={'f39-z-' + k} onClick={() => app.gtSetZoom(k)}>{t('ws.f39.z_' + k)}</button>)}
+            <button type="button" className="btn" data-testid="f39-zoom-out" aria-label={t('ws.f39.zoom_out')} onClick={() => app.gtSet('ppd', Math.max(0.2, +((gs.ppd || 8) / 1.25).toFixed(2)))}>-</button>
+            <button type="button" className="btn" data-testid="f39-zoom-in" aria-label={t('ws.f39.zoom_in')} onClick={() => app.gtSet('ppd', Math.min(200, +((gs.ppd || 8) * 1.25).toFixed(2)))}>+</button>
+          </div>
           <div style={{ fontSize: 11, color: C.muted, marginTop: 6 }}>{t('ws.f39.zoom_note')}</div>
         </Section>
 

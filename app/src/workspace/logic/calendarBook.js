@@ -101,7 +101,8 @@ function bookFromSpider(src) {
   const names = new Map((src.resources || []).map(r => [String(r.Code), String(r.Name || r.Code)]));
   const resources = (src.resources || []).map(r => ({ code: String(r.Code), name: names.get(String(r.Code)), cal: r.Calen ? String(r.Calen) : '' }));
   const overlap = (src.schedmate && src.schedmate.overlap) || 'default';
-  return { source: 'spider', weeks, calendars, resources, overlap };
+  const overlapCodes = (src.schedmate && Array.isArray(src.schedmate.overlapCodes)) ? src.schedmate.overlapCodes.map(String) : [...new Set(resources.map(r => r.cal).filter(Boolean))];
+  return { source: 'spider', weeks, calendars, resources, overlap, overlapCodes };
 }
 export function readBook(project, { startIso } = {}) {
   const start = startIso || project.startDate || '2024-07-15';
@@ -166,6 +167,7 @@ export function calendarRows(project, book) {
 export function overlapProblems(project, book, { startIso, weeks = 8 } = {}) {
   const src = project.spiderSource;
   if (!src || book.overlap === 'activity') return [];
+  const listed = book.overlap === 'code' ? new Set(book.overlapCodes || []) : null; // 'by code': only listed resource calendars join the intersection
   const start = msOf(startIso || project.startDate || '2024-01-01'), end = start + weeks * 7 * DAY;
   const main = (book.calendars.find(c => c.main) || {}).code;
   const resCal = new Map(book.resources.filter(r => r.cal).map(r => [r.code, r.cal]));
@@ -177,7 +179,7 @@ export function overlapProblems(project, book, { startIso, weeks = 8 } = {}) {
   for (const r of src.activities || []) {
     const ac = known.has(String(r.Calen || '')) ? String(r.Calen) : main;
     for (const rc of [...new Set(byAct.get(String(r.Code)) || [])]) {
-      const cc = resCal.get(rc); if (!cc || cc === ac || !known.has(cc)) continue;
+      const cc = resCal.get(rc); if (!cc || cc === ac || !known.has(cc) || (listed && !listed.has(cc))) continue;
       let common = 0;
       for (let d = start; d < end && !common; d += DAY) common = intersectShifts(fn(ac)(d), fn(cc)(d)).length;
       if (!common) out.push({ activity: String(r.Code), name: String(r.Name || r.Code), resource: rc, actCal: ac, resCal: cc });
@@ -235,7 +237,12 @@ export const duplicateCalendar = (book, code) => edit(book, b => {
 export const renameCalendar = (book, code, name) => edit(book, b => { const c = C(b, code); if (!c) return 'no calendar ' + code; c.name = String(name || '').trim() || c.name; });
 export const setCalendarWeek = (book, code, weekCode) => edit(book, b => { const c = C(b, code); if (!c) return 'no calendar ' + code; if (!W(b, weekCode) && weekCode !== '0') return 'no week ' + weekCode; c.weekCode = weekCode; });
 export const setMain = (book, code) => edit(book, b => { if (!C(b, code)) return 'no calendar ' + code; b.calendars.forEach(c => { c.main = c.code === code; }); });
-export const setOverlap = (book, rule) => edit(book, b => { if (!['default', 'activity'].includes(rule)) return 'overlap rule: default | activity'; b.overlap = rule; });
+// rule 'code' (by calendar code): `codes` = the calendar codes whose resources join the intersection (default: every resource calendar in use)
+export const setOverlap = (book, rule, codes) => edit(book, b => {
+  if (!['default', 'activity', 'code'].includes(rule)) return 'overlap rule: default | activity | code';
+  if (codes) { const bad = codes.find(c => !b.calendars.some(x => x.code === c)); if (bad) return 'no calendar ' + bad; b.overlapCodes = [...codes]; }
+  b.overlap = rule;
+});
 export const deleteCalendar = (book, code, project) => edit(book, b => {
   const c = C(b, code); if (!c) return 'no calendar ' + code;
   if (c.main) return 'the main calendar cannot be deleted';
@@ -323,7 +330,7 @@ function spiderTables(book, src) {
   out.resources = (src.resources || []).map(r => { const cal = resCal.get(String(r.Code)); const o = { ...r }; if (cal) o.Calen = cal; else delete o.Calen; return o; });
   const main = book.calendars.find(c => c.main);
   if (main) { if (Array.isArray(out.obsCont) && out.obsCont[0]) out.obsCont = [{ ...out.obsCont[0], Calen: main.code }, ...out.obsCont.slice(1)]; else out.obsCont = [{ Calen: main.code }]; }
-  if (book.overlap && book.overlap !== 'default') out.schedmate = { ...(out.schedmate || {}), overlap: book.overlap }; else if (out.schedmate) { delete out.schedmate.overlap; if (!Object.keys(out.schedmate).length) delete out.schedmate; }
+  if (book.overlap && book.overlap !== 'default') out.schedmate = { ...(out.schedmate || {}), overlap: book.overlap, ...(book.overlap === 'code' ? { overlapCodes: [...(book.overlapCodes || [])] } : {}) }; else if (out.schedmate) { delete out.schedmate.overlap; delete out.schedmate.overlapCodes; if (!Object.keys(out.schedmate).length) delete out.schedmate; }
   return out;
 }
 const linkKey = (p) => p.id + '|' + (p.type || 'FS');
@@ -396,6 +403,7 @@ export function bookDiff(a, b) {
   for (const w of b.weeks) if (wa.has(w.code) && wa.get(w.code) !== JSON.stringify(w)) out.push('week ' + w.code);
   if (JSON.stringify(a.resources) !== JSON.stringify(b.resources)) out.push('resource calendars');
   if (a.overlap !== b.overlap) out.push('overlap ' + b.overlap);
+  else if (b.overlap === 'code' && JSON.stringify(a.overlapCodes) !== JSON.stringify(b.overlapCodes)) out.push('overlap codes');
   return out;
 }
 export { iso as isoOf, msOf };

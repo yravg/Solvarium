@@ -60,12 +60,12 @@ export function linkRows(project, id) {
 
 // ---------- notes: project.ext.U04 = { notes: { <activityId>: [{ id, at, text }] } } ----------
 export const notesOf = (ext, id) => ((ext && ext.notes && ext.notes[id]) || []).slice().sort((x, y) => y.at - x.at);
-export function addNote(ext, id, text, now = Date.now()) {
+export function addNote(ext, id, text, now = Date.now(), by) {
   const t = String(text == null ? '' : text).trim().slice(0, MAX_NOTE);
   if (!t) return null;
   const cur = (ext && ext.notes) || {}, list = cur[id] || [];
   const nid = 'n' + now.toString(36) + list.length;
-  return { ...(ext || {}), notes: { ...cur, [id]: [...list, { id: nid, at: now, text: t }] } };
+  return { ...(ext || {}), notes: { ...cur, [id]: [...list, { id: nid, at: now, text: t, ...(by ? { by: String(by).slice(0, 80) } : {}) }] } };
 }
 export function removeNote(ext, id, noteId) {
   const cur = (ext && ext.notes) || {};
@@ -74,13 +74,14 @@ export function removeNote(ext, id, noteId) {
   return { ...(ext || {}), notes };
 }
 // 'Check #A12 with #"Site clearing"' -> text and chips. A chip is #Token or #"multi word"; known (an activity id or name) is flagged.
-export function mentions(text, project) {
+export function mentions(text, project, people = []) {
   const acts = (project && project.activities) || [], out = [];
-  const re = /#(?:"([^"]+)"|([A-Za-z0-9_.-]+))/g;
+  const re = /(?:#(?:"([^"]+)"|([A-Za-z0-9_.-]+)))|(?:(?<![\w.])@(?:"([^"]+)"|([A-Za-z0-9_.-]+)))/g;
   let last = 0, m;
   const s = String(text || '');
   while ((m = re.exec(s))) {
     if (m.index > last) out.push({ t: 'text', v: s.slice(last, m.index) });
+    if (m[3] || m[4]) { out.push({ t: 'person', v: m[3] || m[4], known: people.some(p => p.toLowerCase() === (m[3] || m[4]).toLowerCase()) }); last = m.index + m[0].length; continue; }
     const tok = m[1] || m[2], a = acts.find(x => x.id.toLowerCase() === tok.toLowerCase()) || acts.find(x => x.name.toLowerCase() === tok.toLowerCase());
     out.push({ t: 'chip', v: tok, id: a ? a.id : null });
     last = m.index + m[0].length;
@@ -96,5 +97,54 @@ export function nextSteps({ over = 0, problems = 0, critical = 0, selected = 0 }
   if (over > 0) out.push({ key: 'level', n: over });
   if (problems > 0) out.push({ key: 'problems', n: problems });
   if (critical > 0) out.push({ key: 'critical', n: critical });
+  out.push({ key: 'agent', n: 0 });
   return out;
+}
+
+// ---------- Properties card rows (U04 SP-UX-04-01) ----------
+const r2 = (x) => Math.round(x * 100) / 100;
+/** Resource cost of one activity: units x rate x working days over its resources; null when no resource of it has a rate. */
+export function activityCost(project, id) {
+  const a = project && project.activities.find(x => x.id === id);
+  if (!a) return null;
+  let total = 0, rated = false;
+  for (const [rid, q] of Object.entries(a.req || {})) { const r = (project.resources || []).find(x => x.id === rid); if (r && r.rate) { rated = true; total += q * r.rate * (a.dur || 0); } }
+  return rated ? r2(total) : null;
+}
+/** { now, was } for the Cost row: `was` is the value before the last edit (prev = the undo snapshot's project), null when unchanged. */
+export function costRow(project, prev, id) {
+  const now = activityCost(project, id);
+  if (now === null) return null;
+  const was = prev ? activityCost(prev, id) : null;
+  return { now, was: was !== null && was !== now ? was : null };
+}
+/** 'SNET 29-Jul-24 · FNLT 02-Aug-24' ('ALAP' has no date). */
+export function constraintLine(a, fmtDay) {
+  return [a && a.cstr, a && a.cstr2].filter(Boolean).map(c => (c.day == null ? c.type : c.type + ' ' + fmtDay(c.day))).join(' \u00b7 ');
+}
+
+// ---------- notes: '#' offers activities, '@' people (U04 SP-UX-04-04) ----------
+export const initialsOf = (name) => {
+  const n = String(name || '').trim();
+  if (!n) return '?';
+  if (n === 'local') return 'ME';
+  const w = n.split(/\s+/).filter(Boolean);
+  return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : n.slice(0, 2)).toUpperCase();
+};
+/** The picker for the word being typed at `caret`: { trigger, query, from, items } or null. `@` never fires inside an address (a@b.com). */
+export function suggest(text, caret, project, people = []) {
+  const s = String(text || '').slice(0, caret), m = /(^|[\s(])([#@])([^\s"#@]*)$/.exec(s);
+  if (!m) return null;
+  const trigger = m[2], query = m[3], q = query.toLowerCase(), from = s.length - query.length - 1;
+  const items = trigger === '#'
+    ? ((project && project.activities) || []).filter(a => !q || a.id.toLowerCase().includes(q) || a.name.toLowerCase().includes(q)).slice(0, 8).map(a => ({ kind: 'act', id: a.id, label: a.name }))
+    : people.filter(p => !q || p.toLowerCase().includes(q)).slice(0, 8).map(p => ({ kind: 'person', id: p, label: p }));
+  return { trigger, query, from, items };
+}
+/** Put the picked item in place of the typed word: #A12 or @"Full Name", then a space. */
+export function applySuggestion(text, sug, item) {
+  const s = String(text || ''), tail = s.slice(sug.from + 1 + sug.query.length);
+  const token = sug.trigger + (item.kind === 'act' ? (/^[A-Za-z0-9_.-]+$/.test(item.id) ? item.id : '"' + item.id + '"') : '"' + item.id + '"');
+  const out = s.slice(0, sug.from) + token + ' ' + tail.replace(/^\s/, '');
+  return { text: out, caret: sug.from + token.length + 1 };
 }

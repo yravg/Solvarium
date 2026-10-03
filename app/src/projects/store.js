@@ -16,6 +16,7 @@ import { portfolioRow } from '../analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
 import { diffRevisions } from '../analysis/forensics/diff.js';
 import { auditUser, logAudit } from './auditLog.js';
+import { PAYLOAD_SCHEMA, readPayload } from './schema.js';
 
 const KEY = 'airl.projects.v1';
 const DAY = 86400000;
@@ -170,7 +171,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     const kept = Object.fromEntries(Object.entries(readRecs(from)).filter(([, b]) => !carriedOnly || b.carry));
     if (Object.keys(kept).length) st.setItem(rkey(to), JSON.stringify(kept));
   };
-  const putPayload = (cid, project, startDate) => st.setItem(pkey(cid), JSON.stringify({ project: serializeProject(project), startDate: startDate || null }));
+  const putPayload = (cid, project, startDate) => st.setItem(pkey(cid), JSON.stringify({ schema: PAYLOAD_SCHEMA, project: serializeProject(project), startDate: startDate || null }));
   const addCutoff = (db, p, { label, cutoff_date, notes, ver }, project, startDate) => {
     const c = { id: ++db.seq, project_id: p.id, label, cutoff_date, ver, notes: notes || '', activity_count: project.activities.length };
     putPayload(c.id, project, startDate);
@@ -210,7 +211,8 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const versions = []; let err = null;
       for (const c of [...row.cutoffs].sort((a, b) => a.cutoff_date.localeCompare(b.cutoff_date)).slice(-TREND_MAX)) {
         try {
-          const raw = JSON.parse(st.getItem(pkey(c.id)) || 'null'); if (!raw) throw new Error('version ' + c.label + ' has no data');
+          const raw0 = JSON.parse(st.getItem(pkey(c.id)) || 'null'); if (!raw0) throw new Error('version ' + c.label + ' has no data');
+          const raw = readPayload(raw0);
           versions.push({ cutoff: c, project: reviveProject(E, raw.project), startDate: raw.startDate });
         } catch (e) { err = e.message; }
       }
@@ -350,7 +352,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       p.cutoffs.push(c); p.updated_at = now();
       try {
         if (body.project) putPayload(c.id, body.project, body.startDate);
-        else st.setItem(pkey(c.id), JSON.stringify(base));
+        else { const { migrated, ...b } = readPayload(base); st.setItem(pkey(c.id), JSON.stringify(b)); } // a v2 payload is copied as v3
         copyRecs(src.id, c.id, true);
         write(db);
       } catch (e) { // storage full (or blocked): roll back every key this version wrote; the index was never written
@@ -370,8 +372,9 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     },
     // Payload of one version → { project (engine-ready), startDate }
     async loadVersion(cid) {
-      const raw = JSON.parse(st.getItem(pkey(cid)) || 'null');
-      if (!raw) fail('Version has no data');
+      const raw0 = JSON.parse(st.getItem(pkey(cid)) || 'null');
+      if (!raw0) fail('Version has no data');
+      const raw = readPayload(raw0);
       return { project: reviveProject(E, raw.project), startDate: raw.startDate };
     },
     // GET /api/cutoffs/:a/compare/:b (T-30-08) → { diff } (forensic change list, diffRevisions shape) or { error }.

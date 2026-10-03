@@ -71,6 +71,7 @@ import { historyActions } from './state/history.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
 import WindowHost from './workspace/WindowHost.jsx';
 import { StatusBar } from './workspace/ShellChrome.jsx';
+import ShellBar from './workspace/shell/ShellBar.jsx';
 import { ganttEditActions } from './state/ganttEdit.js';
 import { ganttMotionActions } from './state/ganttMotion.js';
 import { signalsActions } from './state/signalsView.js';
@@ -707,6 +708,7 @@ export default class App extends React.Component {
         <Header v={v} pv={pv} app={this} />
         {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
         {v.spider && v.spider.level && v.spider.level.dragJob ? <SpiderDragBar job={v.spider.level.dragJob} /> : null}
+        <ShellBar app={this} v={v} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <QuickAccess app={this} v={v} />
         <WindowHost app={this} v={v}>
@@ -719,14 +721,14 @@ export default class App extends React.Component {
           {v.howVisible ? <HowTab v={v} /> : null}
           {v.ganttVisible ? (
             <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
-              <div style={{ flex: '1 1 68%', minWidth: 0, overflow: 'hidden' }}><GanttTab v={v} ctx={this.analysisCtx(v)} /></div>
+              <div style={{ flex: '1 1 68%', minWidth: 0, overflow: 'hidden' }}><GanttTab v={v} ctx={this.analysisCtx(v)} app={this} /></div>
               <Rail id="gantt-agent" side="right" label="AGENT" style={{ flex: '0 0 32%', maxWidth: 420, minWidth: 300, borderLeft: '1px solid #E0D6C2', background: '#F2EBDD' }} stubStyle={{ flex: 'none', borderRadius: 0, borderWidth: '0 0 0 1px' }}>
                 <div style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }}><AgentTab v={v} compact /></div>
               </Rail>
             </div>
           ) : null}
           {v.dragVisible ? <DragLabTab v={v} /> : null}
-          {v.dataVisible ? <DataTab v={v} ctx={this.analysisCtx(v)} /> : null}
+          {v.dataVisible ? <DataTab v={v} ctx={this.analysisCtx(v)} app={this} /> : null}
           {v.validVisible ? <ValidationTab v={v} ctx={this.analysisCtx(v)} /> : null}
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           <AgentDrawer v={v} />

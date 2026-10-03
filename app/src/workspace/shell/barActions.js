@@ -1,0 +1,46 @@
+// What a menu-bar / toolbar entry does (logic/menuBar.js `act`). The only place that touches the App; every action goes through the
+// app's existing methods (wsOpen, undo, projSaveVersion, the F10 calculation path), never a second implementation.
+import { getPanels, toggleMaximise } from '../logic/panels.js';
+import { toggleNav, toggleInspector, toggleBottom } from './keys.js';
+import { cycleTab } from '../logic/shell.js';
+import { tr } from '../../i18n/index.js';
+import { openHelp } from '../../help/open.js';
+import { bus } from '../logic/viewBus.js';
+
+export function runAct(app, act, o = {}) {
+  const st = app.state;
+  switch (act.do) {
+    case 'open': return app.wsOpen(act.id);
+    case 'tab': return app.setState({ tab: act.tab, menu: null });
+    case 'gantt-view': return app.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: act.view } }));
+    case 'calc': return import('../windows/F10Window.jsx').then(m => m.shellCalc(app.wsApi(), act.cmd, null, null));
+    case 'undo': return app.undo && app.undo();
+    case 'redo': return app.redo && app.redo();
+    case 'save': {
+      const a = app.projActive && app.projActive();
+      if (!a) { app.wsToast(tr('ws.bar.save_none')); return null; }
+      return app.projSaveVersion(a.cutoff.id).then(c => { if (c) app.wsToast(tr('ws.bar.saved', { name: a.project.code + ' · ' + c.label })); return c; });
+    }
+    case 'home': return app.setState({ tab: 'projects', menu: null });
+    case 'new-project': app.setState({ tab: 'projects', menu: null }); return app.projUiSet && app.projUiSet({ new: true });
+    case 'close-project': return app.wsCloseProject();
+    case 'next-view': case 'prev-view': {
+      const tabs = (o.tabs || []).map(t => t.key);
+      return tabs.length && app.setState({ tab: cycleTab(tabs, st.tab, act.do === 'next-view' ? 1 : -1), menu: null });
+    }
+    case 'close-all': return Object.keys((st.ws && st.ws.wins) || {}).forEach(k => app.wsClose(k));
+    case 'help': return openHelp('help');
+    case 'clear-filter': bus.set('filter', null); return bus.set('filterDef', null);
+    case 'view-menu': return app.setState({ menu: 'ws-view' });
+    case 'maximise-ui': { const P = getPanels(); return toggleMaximise(P.all()).forEach(([sec, p]) => P.patch(sec, p)); }
+    case 'focus': return app.wsFocus(act.key);
+    case 'panel': { const P = getPanels(); return act.sec === 'nav' ? toggleNav(P) : act.sec === 'insp' ? toggleInspector(P) : toggleBottom(P); }
+    case 'status-bar': return app.wsSetPanel('status', !((st.ws && st.ws.panels && st.ws.panels.status) !== false));
+    case 'dock': {
+      const g = app.wsGroupOfKey ? app.wsGroupOfKey(act.key || st.ws.focus) : null;
+      if (!g) return null;
+      return act.zone === 'float' ? app.wsDrop(g.gid, { kind: 'float' }) : app.wsDock(g.gid, act.zone);
+    }
+    default: return null;
+  }
+}

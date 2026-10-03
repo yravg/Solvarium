@@ -12,9 +12,11 @@
 //   parityOf(E, text, fsFactory, env)          -> { identical, direct, cli } the headless-parity badge: the window run and the command-line run give the same JSON report
 import { createSession, logLine, reportJson } from './cmdSession.js';
 import { parseMacroFile } from './cmdScript.js';
+import { coverage, coverageLines, registryJson } from './cmdCoverage.js';
+import { registry } from './cmdRegistry.js';
 
 export const PROGRAMS = ['product-cli', 'schedmate-cli'];
-const FLAGS = { '--quiet': 'quiet', '-q': 'quiet', '--dry-run': 'dryRun', '--skip-unsupported': 'skipUnsupported' };
+const FLAGS = { '--quiet': 'quiet', '-q': 'quiet', '--dry-run': 'dryRun', '--skip-unsupported': 'skipUnsupported', '--coverage': 'coverage' };
 const VALUES = { '--macros': 'macros', '--json': 'json', '--root': 'root', '--user': 'user', '--role': 'role', '--profile': 'profile' };
 
 export function tokenize(line) {
@@ -27,8 +29,8 @@ export function tokenize(line) {
 }
 
 export function parseArgs(argv) {
-  const a = { script: null, macros: null, quiet: false, dryRun: false, skipUnsupported: false, json: null, root: null, user: 'cli', role: 'admin', profile: 'auto', errors: [] };
-  const list = [...argv]; if (list[0] === 'run') list.shift(); else if (list.length) a.errors.push('unknown command "' + list[0] + '": the only command is run');
+  const a = { cmd: 'run', coverage: false, script: null, macros: null, quiet: false, dryRun: false, skipUnsupported: false, json: null, root: null, user: 'cli', role: 'admin', profile: 'auto', errors: [] };
+  const list = [...argv]; if (list[0] === 'run') list.shift(); else if (list[0] === 'commands') { a.cmd = 'commands'; list.shift(); } else if (list.length) a.errors.push('unknown command "' + list[0] + '": the commands are run and commands');
   for (let i = 0; i < list.length; i++) {
     const x = list[i];
     if (FLAGS[x]) a[FLAGS[x]] = true;
@@ -36,19 +38,39 @@ export function parseArgs(argv) {
     else if (/^-/.test(x)) a.errors.push('unknown option ' + x);
     else if (!a.script) a.script = x; else a.errors.push('unexpected argument ' + x);
   }
-  if (!a.script && !a.errors.length) a.errors.push('no script: product-cli run <script> [--macros file] [--quiet]');
+  if (a.cmd === 'commands' && a.script) a.errors.push('unexpected argument ' + a.script);
+  if (!a.script && !a.errors.length && a.cmd === 'run') a.errors.push('no script: product-cli run <script> [--macros file] [--quiet]');
   if (!['viewer', 'planner', 'admin'].includes(a.role)) a.errors.push('--role is viewer, planner or admin');
   if (!['auto', 'day', 'spider'].includes(a.profile)) a.errors.push('--profile is auto, day or spider');
   return a;
 }
 
-export const usage = () => ['product-cli run <script> [--macros <file>] [--quiet] [--dry-run] [--skip-unsupported] [--json <file>] [--root <dir>]',
+const q = (s) => (/\s/.test(s) ? '"' + s + '"' : s);
+/** is the flag in the line */
+export const hasFlag = (line, flag) => tokenize(line).includes(flag);
+/** the line with a flag (and its value) switched on or off, the rest of the line as it was: the toggles of the F30 console edit the text, so what runs is what is written */
+export function toggleFlag(line, flag, on, value) {
+  const raw = String(line || '').trim(), toks = tokenize(raw), prog = PROGRAMS.includes((raw.split(/\s+/)[0] || '').toLowerCase()) ? raw.split(/\s+/)[0] : '';
+  const out = []; for (let i = 0; i < toks.length; i++) { if (toks[i] === flag) { if (VALUES[flag]) i++; continue; } out.push(toks[i]); }
+  if (on) { out.push(flag); if (VALUES[flag]) out.push(value == null ? '' : String(value)); }
+  return [prog, ...out.map(q)].filter(x => x !== '').join(' ');
+}
+/** the command line that gives the run the editor just made: Copy CLI line */
+export function cliLine({ script, macros, dryRun, quiet, role } = {}) {
+  return ['schedmate-cli run ' + q(script || 'script.pscript'), macros ? '--macros ' + q(macros) : '', dryRun ? '--dry-run' : '', quiet ? '--quiet' : '', role && role !== 'admin' ? '--role ' + role : ''].filter(Boolean).join(' ');
+}
+export const usage = () => ['product-cli commands [--coverage] [--json <file>]  (the registry, its coverage, or the registry as JSON)', 'product-cli run <script> [--macros <file>] [--quiet] [--dry-run] [--skip-unsupported] [--json <file>] [--root <dir>]',
   '  exit 0 clean | 1 finished with warnings | 2 a command aborted or was refused'].join('\n');
 
 const dec = (b) => new TextDecoder().decode(b);
 export function cliExecute(argv, deps = {}) {
   const args = parseArgs(Array.isArray(argv) ? argv : tokenize(argv)), lines = [];
   if (args.errors.length) return { exit: 2, lines: [...args.errors.map(e => 'error: ' + e), usage()], json: null, result: null, args };
+  if (args.cmd === 'commands') { // schedmate commands [--coverage] [--json <file>]: the registry, its coverage, or the JSON file of it
+    if (args.coverage) return { exit: 0, lines: coverageLines(coverage()), json: null, result: null, args };
+    if (args.json) { try { deps.fs.writeFile(args.json, registryJson()); } catch (e) { return { exit: 2, lines: ['error: ' + e.message], json: null, result: null, args }; } return { exit: 0, lines: ['registry written to ' + args.json + ' (' + registry().length + ' commands)'], json: null, result: null, args }; }
+    return { exit: 0, lines: ['name\tfamily\tstatus\trole\teffect', ...registry().map(e => [e.name, e.family, e.status, e.minRole, e.effect].join('\t'))], json: null, result: null, args };
+  }
   const fs = deps.fs, sb = fs.readFile(args.script);
   if (!sb) return { exit: 2, lines: ['error: script not found: ' + args.script], json: null, result: null, args };
   let macros = {};

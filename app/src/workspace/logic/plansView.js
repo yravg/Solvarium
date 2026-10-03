@@ -20,6 +20,18 @@ export function catalogue(currentTier = 'free') {
 // Academic licence tier: shown for reference only. It is NOT in PLANS (the test asserts that), so nothing enforces it.
 export const ACADEMIC = { built: false, activityCap: 200, openProjects: 12 };
 
+/**
+ * The tier table: one row per tier (free, pro, team, academic) with the limits side by side. state: 'enforced' (the store and the server apply it), 'draft' (a placeholder price),
+ * 'not-buyable', 'reference' (the Academic tier: shown, not enforced; it is not in PLANS). A null limit = no limit.
+ */
+export function tierTable(currentTier = 'free') {
+  const rows = catalogue(currentTier).map(c => ({
+    id: c.id, current: c.current, price: c.priceText, activeProjects: c.available ? c.activeLimit : null, archivesPerWeek: c.available ? c.archivesPerWeek : null, activityCap: null,
+    state: !c.available ? 'not-buyable' : c.draft ? 'draft' : 'enforced',
+  }));
+  return [...rows, { id: 'academic', current: false, price: null, activeProjects: ACADEMIC.openProjects, archivesPerWeek: null, activityCap: ACADEMIC.activityCap, state: 'reference' }];
+}
+
 // "2 of 2 active projects", with the projects the limit blocks.
 export function capStatement(s) {
   const unlimited = s.limit === Infinity;

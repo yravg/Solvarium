@@ -9,6 +9,9 @@ import { entryOf } from '../logic/cmdRegistry.js';
 import { TOKEN_RULES } from '../logic/hostedApi.js';
 import { dayOfIso, isoOfDay } from '../logic/projectEdit.js';
 import * as AC from '../logic/access.js';
+import * as XC from '../logic/exportCrypt.js';
+import * as VM from '../logic/viewerMode.js';
+import { useViewOnly } from '../shell/ViewerBanner.jsx';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -30,6 +33,8 @@ export default function F74Window({ api, props }) {
   const fmtDay = (d) => (api.app.fmtDate ? api.app.fmtDate(d) : isoOfDay(d, day0));
   const actor = org ? (org.users.find(u => u.id === by) || org.users.find(u => u.role === 'admin') || org.users[0] || null) : null;
   const actorId = actor ? actor.id : '';
+  const viewing = useViewOnly();
+  const [passIn, setPassIn] = React.useState(''), [passRev, setPassRev] = React.useState(0), [passMsg, setPassMsg] = React.useState(null);
 
   const save = (r, label) => {
     if (!r.ok) { setMsg({ ok: false, status: r.status, text: r.error || r.reason }); return false; }
@@ -72,13 +77,14 @@ export default function F74Window({ api, props }) {
   const [subject, setSubject] = React.useState((notice && notice.subject) || '');
   const [body, setBody] = React.useState((notice && notice.body) || t('f74_intro'));
   const [useList, setUseList] = React.useState(!notice);
+  const [mode, setMode] = React.useState('both');
   const [from, setFrom] = React.useState(isoOfDay(a14, day0)), [to, setTo] = React.useState(isoOfDay(a14 + 6, day0));
   const [picked, setPicked] = React.useState(() => (notice && notice.to ? { byEmail: String(notice.to).toLowerCase() } : null));
   const [confirmed, setConfirmed] = React.useState(false), [sentInfo, setSentInfo] = React.useState(null);
   const isPicked = (u) => (picked == null ? true : picked.byEmail ? (u.email || '').toLowerCase() === picked.byEmail : !!picked[u.id]);
   const togglePick = (u, v) => setPicked(p => { const base = {}; if (org) for (const x of org.users) base[x.id] = isPicked(x); base[u.id] = v; return base; });
   const fd = dayOfIso(from, day0), td = dayOfIso(to, day0);
-  const events = React.useMemo(() => (useList && fd != null && td != null && api.cpm() ? AC.periodEvents(project, api.cpm(), fd, td) : []), [project, useList, fd, td, api.cpm()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const events = React.useMemo(() => (useList && fd != null && td != null && api.cpm() ? AC.periodEvents(project, api.cpm(), fd, td, mode) : []), [project, useList, fd, td, mode, api.cpm()]); // eslint-disable-line react-hooks/exhaustive-deps
   const preview = React.useMemo(() => {
     if (!org) return null;
     const base = AC.previewNotification(org, { to: org.users.filter(isPicked).map(u => u.id), subject, body }), send = [], skipped = [...base.skipped];
@@ -101,9 +107,9 @@ export default function F74Window({ api, props }) {
   };
 
   // ---- chat
-  const [chatAct, setChatAct] = React.useState(''), [chatText, setChatText] = React.useState('');
+  const [chatAct, setChatAct] = React.useState(''), [chatText, setChatText] = React.useState(''), [chatScope, setChatScope] = React.useState('activity'), [chatNode, setChatNode] = React.useState('');
   const chatActId = chatAct || (acts.find(a => a.wbs === 'Envelope') || acts[0] || {}).id || '';
-  const post = () => { if (save(AC.postMessage(org, { user: actorId, activityId: chatActId, text: chatText }, project), t('f74_l_post'))) setChatText(''); };
+  const post = () => { const m = chatScope === 'project' ? { scope: 'project' } : chatScope === 'node' ? { node: chatNode || nodes[0] } : { activityId: chatActId }; if (save(AC.postMessage(org, { user: actorId, text: chatText, ...m }, project), t('f74_l_post'))) setChatText(''); };
 
   const spec = React.useMemo(() => ({
     ctx: { '': ['copyaudit'], f74_user: ['copyname', 'asuser', 'viewas'], f74_cell: ['resetrow', 'copyname'], f74_audit: ['copyaudit', 'csv'], f74_mail: ['copyaudit'], f74_inv: ['copyname'] },
@@ -113,7 +119,11 @@ export default function F74Window({ api, props }) {
   const ctxMenu = useTips(root, api, spec);
 
   const gated = AC.GATED.map(([name, label]) => ({ name, label, status: (entryOf(name) || {}).status || 'unsupported' }));
-  const sec = org ? AC.securityCard(org) : [];
+  const sec = org ? AC.securityCard(org, { exportEncrypted: XC.hasPassphrase() }) : [];
+  const setPass = () => { const r = XC.setPassphrase(passIn); if (r.ok) setPassIn(''); setPassMsg(r.ok ? { ok: true, text: t('f74_pass_set') } : { ok: false, text: r.error }); setPassRev(n => n + 1); };
+  const clearPass = () => { XC.clearPassphrase(); setPassIn(''); setPassMsg({ ok: true, text: t('f74_pass_cleared') }); setPassRev(n => n + 1); };
+  const encAudit = async () => { const env = await XC.encryptWithSession(AC.auditCsv(org)); if (!env) { setPassMsg({ ok: false, text: t('f74_pass_none') }); return; } download(api, 'audit.csv.enc.json', JSON.stringify(env), 'application/json'); setPassMsg({ ok: true, text: t('f74_pass_exported') }); };
+  const verifyEnc = async (file) => { if (!file) return; try { const env = JSON.parse(await file.text()); const txt = await XC.decryptEnvelope(passIn || '', env); setPassMsg({ ok: true, text: t('f74_pass_verified', { n: txt.split(/\r?\n/).filter(Boolean).length }) }); } catch (e) { setPassMsg({ ok: false, text: e.message }); } };
 
   return (
     <div className="c11" data-testid="f74" ref={root}>
@@ -147,7 +157,7 @@ export default function F74Window({ api, props }) {
                         <td>{u.email || '-'}</td>
                         <td>{!u.email ? <Chip kind="bad">{t('f74_none_addr')}</Chip> : inn == null ? <Chip kind="na">-</Chip> : <Chip kind={inn ? 'good' : 'warn'}>{inn ? t('f74_in') : t('f74_out')}</Chip>}</td>
                         <td><Chip kind={u.email ? 'good' : 'na'}>{u.email ? t('f74_yes') : t('f74_no')}</Chip></td>
-                        <td className="c11-mono">-</td>
+                        <td><input type="text" value={u.folder || ''} placeholder="-" disabled={!actor || actor.role !== 'admin'} onChange={e => save(AC.setUserField(org, u.id, { folder: e.target.value }, actorId), t('f74_l_folder'))} aria-label={t('f74_c_folder')} style={{ width: 120 }} data-testid={'f74-folder-' + u.id} /></td>
                         <td className="c11-mono">{lastOf(org.mail, m => m.user === u.id)}</td>
                         <td className="c11-mono">{lastOf(org.audit, r => r.user === u.id)}</td>
                       </tr>);
@@ -181,6 +191,8 @@ export default function F74Window({ api, props }) {
                   {vRes ? (
                     <Row><Chip kind={vRes.script ? (vRes.exit === 0 ? 'good' : 'bad') : vRes.ok ? 'good' : 'bad'} testid="f74-verdict">
                       {(vRes.script ? vRes.status : vRes.ok ? 200 : vRes.status) + ' ' + (vRes.script ? vRes.text : vRes.ok ? t('f74_allowed') : vRes.reason)}</Chip></Row>) : null}
+                  <Row><Btn kind="primary" onClick={() => VM.viewAs((org.users.find(u => u.id === vUser) || {}).name)} disabled={viewing} testid="f74-viewas-app">{t('f74_viewas_app', { n: (org.users.find(u => u.id === vUser) || {}).name })}</Btn>
+                    {viewing ? <Btn onClick={VM.leaveViewer} testid="f74-viewas-back">{t('f74_viewas_back')}</Btn> : null}<span className="c11-note">{t('f74_viewas_note')}</span></Row>
                   <div className="c11-note" data-testid="f74-visible">{t('f74_visible', { n: AC.visibleNodes(org, vUser, nodes).length, m: nodes.length })}: {AC.visibleNodes(org, vUser, nodes).join(', ') || '-'}</div>
                 </Sec>
                 <Sec title={t('f74_surface')} testid="f74-surface">
@@ -212,6 +224,7 @@ export default function F74Window({ api, props }) {
                     <Check checked={useList} onChange={v => { setUseList(v); setConfirmed(false); }} label={t('f74_use_list')} testid="f74-use-list" /></Row>
                   <Lab label={t('f74_intro_l')}><textarea value={body} rows={3} onChange={e => { setBody(e.target.value); setConfirmed(false); }} style={{ width: '100%' }} data-testid="f74-body" /></Lab>
                   {useList ? <Row><Lab label={t('f74_from')}><input type="date" value={from} onChange={e => setFrom(e.target.value)} data-testid="f74-from" /></Lab><Lab label={t('f74_until')}><input type="date" value={to} onChange={e => setTo(e.target.value)} data-testid="f74-until" /></Lab>
+                    <Lab label={t('f74_mode')}><select value={mode} onChange={e => { setMode(e.target.value); setConfirmed(false); }} data-testid="f74-mode">{['both', 'starts', 'finishes'].map(m => <option key={m} value={m}>{t('f74_mode_' + m)}</option>)}</select></Lab>
                     <Btn onClick={() => { setSubject(t('f74_subj_period', { a: from, b: to })); setConfirmed(false); }} testid="f74-fill-subject">{t('f74_fill')}</Btn></Row> : null}
                   <Row>{org.users.map(u => <Check key={u.id} checked={isPicked(u)} onChange={v => togglePick(u, v)} label={u.name + (u.email ? '' : ' (' + t('f74_none_addr') + ')')} testid={'f74-to-' + u.id} />)}</Row>
                 </Sec>
@@ -222,7 +235,8 @@ export default function F74Window({ api, props }) {
                       <pre className="c11-code" data-testid={'f74-text-' + r.id}>{t('f74_subject')}: {preview.subject}{'\n\n'}{r.message}</pre></div>))}
                   {preview.skipped.length ? <ul className="c11-list" data-testid="f74-skipped">{preview.skipped.map(s => <li key={s.id} data-testid={'f74-skip-' + s.id}><b>{s.name}</b>: {s.reason}</li>)}</ul> : null}
                   <Row><Check checked={confirmed} onChange={setConfirmed} label={t('f74_confirm', { n: preview.send.length })} off={!preview.send.length || !subject.trim()} testid="f74-confirm" />
-                    <Btn kind="primary" onClick={doSend} disabled={!confirmed || !preview.send.length || !subject.trim()} testid="f74-send">{t('f74_send')}</Btn></Row>
+                    <Btn kind="primary" onClick={doSend} disabled={!confirmed || !preview.send.length || !subject.trim()} testid="f74-send">{t('f74_send')}</Btn>
+                    <Btn onClick={() => { setSubject((notice && notice.subject) || ''); setBody((notice && notice.body) || t('f74_intro')); setPicked(null); setConfirmed(false); setSentInfo(null); }} testid="f74-cancel">{t('f74_cancel')}</Btn></Row>
                   {sentInfo ? <div className="c11-note" data-testid="f74-sent">{t('f74_sent', { n: sentInfo.sent, m: sentInfo.skipped })}</div> : null}
                 </Sec>
                 <Sec title={t('f74_maillog')} testid="f74-maillog">
@@ -236,12 +250,21 @@ export default function F74Window({ api, props }) {
                 <Sec title={t('f74_security')} testid="f74-security">
                   <ul className="c11-list" data-testid="f74-sec-list">{sec.map(s => <li key={s.id} data-testid={'f74-sec-' + s.id} data-ok={s.ok}><Chip kind={s.ok ? 'good' : 'warn'}>{s.ok ? t('f74_ok') : t('f74_check')}</Chip> {s.text}</li>)}</ul>
                 </Sec>
+                <Sec title={t('f74_exportenc')} testid="f74-exportenc" key={passRev}>
+                  <div className="c11-note">{t('f74_exportenc_note')}</div>
+                  <Row><Chip kind={XC.hasPassphrase() ? 'good' : 'na'} testid="f74-pass-status">{XC.hasPassphrase() ? t('f74_pass_state_set') : t('f74_pass_state_none')}</Chip>
+                    <Lab label={t('f74_pass')}><input type="password" autoComplete="new-password" value={passIn} onChange={e => setPassIn(e.target.value)} style={{ width: 220 }} data-testid="f74-pass" /></Lab>
+                    <Btn kind="primary" onClick={setPass} disabled={!passIn} testid="f74-pass-set">{t('f74_pass_do_set')}</Btn><Btn onClick={clearPass} disabled={!XC.hasPassphrase()} testid="f74-pass-clear">{t('f74_pass_do_clear')}</Btn></Row>
+                  <Row><Btn onClick={encAudit} disabled={!XC.hasPassphrase()} testid="f74-pass-export">{t('f74_pass_export')}</Btn>
+                    <label className="c11-lab"><span>{t('f74_pass_verify')}</span><input type="file" accept=".json" onChange={e => { verifyEnc(e.target.files && e.target.files[0]); e.target.value = ''; }} data-testid="f74-pass-verify" /></label></Row>
+                  {passMsg ? <Chip kind={passMsg.ok ? 'good' : 'bad'} testid="f74-pass-msg">{passMsg.text}</Chip> : null}
+                </Sec>
                 <Sec title={t('f74_transport')} testid="f74-transport">
                   <ul className="c11-list">
                     <li data-testid="f74-tr-token"><Chip kind="good">{t('f74_ok')}</Chip> {TOKEN_RULES[3]}</li>
                     <li data-testid="f74-tr-local"><Chip kind={/^(localhost|127\.|\[::1\])/.test(location.hostname) ? 'good' : 'info'}>{/^(localhost|127\.|\[::1\])/.test(location.hostname) ? t('f74_local') : t('f74_remote')}</Chip> {t('f74_tr_local')}</li>
                     <li data-testid="f74-tr-tls"><Chip kind={location.protocol === 'https:' ? 'good' : 'warn'}>{location.protocol === 'https:' ? 'TLS' : t('f74_no_tls')}</Chip> {t('f74_tr_tls')}</li>
-                    <li data-testid="f74-tr-enc"><Chip kind="na">{t('f74_open')}</Chip> {t('f74_tr_enc')}</li>
+                    <li data-testid="f74-tr-enc"><Chip kind={XC.hasPassphrase() ? 'good' : 'na'}>{XC.hasPassphrase() ? t('f74_pass_state_set') : t('f74_open')}</Chip> {t('f74_tr_enc')}</li>
                   </ul>
                 </Sec>
               </>) : null}
@@ -251,11 +274,13 @@ export default function F74Window({ api, props }) {
                 <Row><Check checked={org.chat.enabled} onChange={v => save(AC.setChat(org, v, actorId), t('f74_l_chat'))} label={t('f74_chat_on')} testid="f74-chat-on" /><span className="c11-note">{t('f74_chat_note')}</span></Row>
                 {org.chat.enabled ? (
                   <>
-                    <Row><Lab label={t('f74_activity')}><select value={chatActId} onChange={e => setChatAct(e.target.value)} data-testid="f74-chat-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name} ({a.wbs})</option>)}</select></Lab>
+                    <Row><Lab label={t('f74_scope')}><select value={chatScope} onChange={e => setChatScope(e.target.value)} data-testid="f74-chat-scope">{['activity', 'node', 'project'].map(x => <option key={x} value={x}>{t('f74_scope_' + x)}</option>)}</select></Lab>
+                      {chatScope === 'activity' ? <Lab label={t('f74_activity')}><select value={chatActId} onChange={e => setChatAct(e.target.value)} data-testid="f74-chat-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name} ({a.wbs})</option>)}</select></Lab> : null}
+                      {chatScope === 'node' ? <Lab label={t('f74_node')}><select value={chatNode || nodes[0] || ''} onChange={e => setChatNode(e.target.value)} data-testid="f74-chat-node">{nodes.map(n => <option key={n} value={n}>{n}</option>)}</select></Lab> : null}
                       <Lab label={t('f74_message')}><input type="text" value={chatText} onChange={e => setChatText(e.target.value)} style={{ width: 320 }} data-testid="f74-chat-text" /></Lab>
                       <Btn kind="primary" onClick={post} disabled={!chatText.trim()} testid="f74-chat-post">{t('f74_post')}</Btn></Row>
                     {AC.visibleThreads(org, actorId).map(th => (
-                      <div key={th.id} className="c11-kpi" style={{ margin: '6px 0' }} data-testid={'f74-thread-' + th.id}><b style={{ fontSize: 13 }}>{th.activityId} <span className="c11-note">{th.node}</span></b>
+                      <div key={th.id} className="c11-kpi" style={{ margin: '6px 0' }} data-testid={'f74-thread-' + th.id}><b style={{ fontSize: 13 }}>{th.scope === 'project' ? t('f74_scope_project') : th.scope === 'node' ? th.node : th.activityId} <span className="c11-note">{th.scope === 'activity' || !th.scope ? th.node : t('f74_scope_' + th.scope)}</span></b>
                         {th.messages.map((m, i) => <div key={i} data-testid={'f74-thread-' + th.id + '-msg-' + i}><b>{(org.users.find(u => u.id === m.user) || {}).name || m.user}</b> <span className="c11-note">{m.at.slice(0, 16).replace('T', ' ')}</span><div>{m.text}</div></div>)}</div>))}
                     {!AC.visibleThreads(org, actorId).length ? <div className="c11-note" data-testid="f74-no-threads">{t('f74_no_threads')}</div> : null}
                   </>) : <div className="c11-note" data-testid="f74-chat-off">{t('f74_chat_off')}</div>}

@@ -6,10 +6,12 @@ import { G } from './glyphs.jsx';
 import { usePanels } from './adapter.js';
 import { runningOf, notesOf } from './activityFeed.js';
 import { toasts } from './toastStore.js';
+import { jobs } from './jobStore.js';
 import * as AC from '../logic/activity.js';
 
 const Centre = lazy(() => import('./ActivityList.jsx'));
 const useToasts = () => { useSyncExternalStore(toasts.subscribe, toasts.version, toasts.version); return toasts.list(); };
+const useJobs = () => { useSyncExternalStore(jobs.subscribe, jobs.version, jobs.version); return jobs.list(); };
 
 // The bell in the status bar: badge = running jobs + notifications + a persistent error; also records every toast.
 export function ActivityBell({ app, v }) {
@@ -22,6 +24,7 @@ export function ActivityBell({ app, v }) {
     return () => { app.toastUndo = orig; };
   }, []);
   const pref = app.wsApi().prefs('U11');
+  useJobs(); // a levelling search or an import joins the bell the moment it starts
   const running = runningOf(app), notes = notesOf(app, new Set(pref.get('dismissed', [])));
   const errToast = !!(toast && AC.isErrorToast(toast));
   const n = AC.badgeCount({ running: running.length, notes: notes.length, errorToast: errToast });
@@ -40,21 +43,36 @@ export function ActivityBell({ app, v }) {
 // Toasts in the header: the current one with Undo (testids unchanged), up to two earlier ones beneath, a link into the centre;
 // Do not disturb mutes everything but errors; an error stays until dismissed.
 export function ToastStack({ app, v }) {
-  const P = usePanels(), log = useToasts(), dnd = P.get('activity').dnd, [, tick] = useReducer(x => x + 1, 0);
+  const P = usePanels(), log = useToasts(), jl = useJobs(), dnd = P.get('activity').dnd, [, tick] = useReducer(x => x + 1, 0), [more, setMore] = React.useState(false);
   const cur = v.toast, hide = cur && dnd && !AC.isErrorToast(cur.text);
-  const prev = log.filter(t => !cur || t.text !== cur.text).filter(t => Date.now() - t.at < 8000 && !(dnd && !t.error)).slice(0, 2);
-  useEffect(() => { if (!prev.length) return undefined; const id = setInterval(tick, 1500); return () => clearInterval(id); }, [prev.length]);
+  const earlier = log.filter(t => !cur || t.text !== cur.text).filter(t => Date.now() - t.at < 8000 && !(dnd && !t.error)), fold = AC.stackFold(earlier.length, 2), prev = earlier.slice(0, fold.shown);
+  const due = AC.progressToasts(jl, Date.now());
+  const em = cur ? AC.errorToastModel(cur.text, toasts.extra(cur.text)) : null;
+  // re-render while an earlier toast ages out and while a job waits for its 300 ms
+  useEffect(() => { if (!prev.length && !jl.length) return undefined; const id = setInterval(tick, jl.length ? 150 : 1500); return () => clearInterval(id); }, [prev.length, jl.length]);
+  useEffect(() => { setMore(false); }, [cur && cur.text]);
   return (
     <>
+      {due.map((j, i) => (
+        <div className="toast progress" key={j.id} style={{ bottom: 30 + 44 * i }} data-testid="toast-progress" role="status">
+          <span>{tr('ws.act.job_' + j.kind)}{j.label ? ' \u00b7 ' + j.label : ''}{j.pct != null ? ' ' + j.pct + ' %' : '\u2026'}</span>
+          {j.pct != null ? <span className="bar" aria-hidden="true"><i style={{ width: j.pct + '%' }} /></span> : null}
+          {j.cancel ? <button type="button" disabled={j.stopping} data-testid="toast-progress-cancel" onClick={() => jobs.cancel(j.id)}>{j.stopping ? tr('ws.act.stopping') : tr('ws.act.cancel')}</button> : null}
+        </div>
+      ))}
       {cur && !hide ? (
         <div className={'toast' + (AC.isErrorToast(cur.text) ? ' error' : '')} data-testid="toast" role="status">
           <span>{cur.text}</span>
           {cur.onUndo ? <button onClick={cur.onUndo} data-testid="toast-undo">Undo</button> : null}
+          {em && em.details ? <button type="button" data-testid="toast-details" aria-expanded={more ? 'true' : 'false'} onClick={() => setMore(m => !m)}>{tr('ws.act.details')}</button> : null}
+          {em && em.canRetry ? <button type="button" data-testid="toast-retry" onClick={() => { const x = toasts.extra(cur.text); cur.onClose(); x.retry(); }}>{tr('ws.act.retry')}</button> : null}
           <button type="button" className="lnk" data-testid="toast-centre" title={tr('ws.act.title')} onClick={() => app.setState({ menu: 'activity' })}>{tr('ws.act.title')}</button>
-          <button onClick={cur.onClose} className="x" aria-label="Dismiss">{'×'}</button>
+          <button onClick={cur.onClose} className="x" aria-label="Dismiss">{'\u00d7'}</button>
+          {more && em.details ? <pre className="det" data-testid="toast-details-text">{em.details}</pre> : null}
         </div>
       ) : null}
       {cur && !hide ? prev.map((t, i) => <div className={'toast prev' + (t.error ? ' error' : '')} key={t.id} style={{ bottom: 72 + 46 * (i + 1) }} data-testid="toast-prev"><span>{t.text}</span></div>) : null}
+      {cur && !hide && fold.more ? <button type="button" className="toast prev lnk" style={{ bottom: 72 + 46 * (fold.shown + 1) }} data-testid="toast-more" onClick={() => app.setState({ menu: 'activity' })}>{tr('ws.act.more_in_centre', { n: fold.more })}</button> : null}
     </>
   );
 }

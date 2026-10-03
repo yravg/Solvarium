@@ -43,11 +43,29 @@ export function launcherModel(features, catalog) {
 export function matchShellKey(e) {
   const k = e.key, c = !!(e.ctrlKey || e.metaKey), a = !!e.altKey, s = !!e.shiftKey;
   if (k === 'F2' && !c && !a && !s) return 'project-window';
-  if (c && s && !a && (k === 'P' || k === 'p')) return 'project-window';
-  if (k === 'F6' && !c && !a) return s ? 'prev-view' : 'next-view';
+  if (c && s && !a && (k === 'P' || k === 'p' || k === 'W' || k === 'w')) return 'project-window';
+  if (a && s && !c && e.code && /^Digit[1-6]$/.test(e.code)) return 'group-' + e.code.slice(5);
+  if (k === 'F6' && !a) return s ? 'prev-view' : 'next-view';
+  if (k === 'F11' && !c && !a && !s) return 'home';
+  if (k === 'F5' && !c && !a && !s) return 'maximise-ui';
+  if (k === '0' && a && !c && !s) return 'project-window';
+  if (c && a && !s && (k === 's' || k === 'S')) return 'save-layout';
+  if (k === 'F9' && !a && !s) return c ? 'calc-level' : 'calc-cpm';
+  if (k === 'F8' && !a && !s) return c ? 'calc-peaks' : 'calc-costs';
+  if (c && !a && !s && (k === 's' || k === 'S')) return 'save';
   if (a && !c && k.startsWith('Arrow')) return 'snap-' + k.slice(5).toLowerCase();
   if (c && a && /^[1-9]$/.test(k)) return 'focus-' + k;
   if (a && s && k === 'Enter') return 'max';
   if (k === 'Escape') return 'esc';
   return null;
+}
+
+// Ctrl+Alt+1..9 focus targets: the open windows first (reading order), then the open panels in the board's order Navigator, main view,
+// Inspector, Report. panelOrder lists the open panels; focusTarget says what number n means.
+export const panelOrder = ({ nav, insp, bottom } = {}) => [nav ? 'nav' : null, 'main', insp ? 'insp' : null, bottom ? 'bottom' : null].filter(Boolean);
+export function focusTarget(n, windowKeys, panels) {
+  if (n < 1) return null;
+  if (n <= windowKeys.length) return { kind: 'win', key: windowKeys[n - 1] };
+  const id = panels[n - windowKeys.length - 1];
+  return id ? { kind: 'panel', id } : null;
 }
