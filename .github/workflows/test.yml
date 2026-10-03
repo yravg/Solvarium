@@ -47,6 +47,8 @@ jobs:
       - run: npm run test:spider-rsc
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
+      # the chat agent on a Spider project answers from the Spider CPM / RSC plan the Gantt shows; every other project is byte-identical (golden hashes)
+      - run: npm run test:agent-spider
       # P6 parity and the XML importers (no browser; fixture scans skip without AIRL_P6_DIR files)
       - run: npm run test:parity
       - run: npm run test:xml

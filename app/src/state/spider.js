@@ -15,6 +15,8 @@ import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity
 import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS } from '../analysis/parity/spiderLevel.js';
 import { startRscDrag } from '../analysis/parity/spiderDragPool.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.js';
+import * as Agent from '../agent/agent.js';
+import { spiderAgentView, spiderFacts, spiderImpact } from '../agent/spiderAnswers.js';
 import { projectToSpiderJSON, reduceSpiderSource, spiderFingerprint, spiderResourceFingerprint, spiderVariableLoad } from '../io/spider.js';
 import { availableProfiles, effectiveProfile, saveSpiderCalc, loadSpiderCalc } from '../projects/spiderCalc.js';
 import { fmtDate as fmtMoment, DEFAULT_UNITS } from '../analysis/parity/units.js';
@@ -135,15 +137,25 @@ export const spiderActions = {
     const st = { a, cal, map: null, array: null, pending: true };
     this._spDrag = st;
     setTimeout(() => {
-      try {
-        const r = computeSpiderDrag(a.net, { calendar: cal });
-        const m = new Map();
-        a.net.tasks.forEach((t, i) => { if (r.hours[i] != null) m.set(t.code, { h: r.hours[i], d: r.days[i] }); });
-        st.map = m; st.array = r.hours;
-      } catch { st.map = new Map(); }
-      st.pending = false;
+      if (!st.pending) return; // the chat agent asked for it in the meantime (spiderDragNow)
+      this.spiderDragFill(st);
       if (this._spDrag === st) this.forceUpdate();
     }, 0);
+    return st;
+  },
+  spiderDragFill(st) {
+    try {
+      const r = computeSpiderDrag(st.a.net, { calendar: st.cal });
+      const m = new Map();
+      st.a.net.tasks.forEach((t, i) => { if (r.hours[i] != null) m.set(t.code, { h: r.hours[i], d: r.days[i] }); });
+      st.map = m; st.array = r.hours;
+    } catch { st.map = new Map(); }
+    st.pending = false;
+  },
+  /** the same drag, now: for a caller that needs the numbers in this turn (the chat agent); the Gantt column shares the result */
+  spiderDragNow() {
+    const st = this.spiderDragState();
+    if (st.pending) this.spiderDragFill(st);
     return st;
   },
 
@@ -268,6 +280,66 @@ export const spiderActions = {
     const d = row && row.delay; if (!d) return '';
     if (d.kind === 'resource') return tr('spider.delay_res', { res: d.resourceName || d.resource, by: d.blocker, d: Math.round((d.delayMs / 86400000) * 10) / 10 });
     return d.driver ? tr('spider.delay_logic', { pred: d.driver.pred, type: d.driver.type }) : '';
+  },
+
+  // ---------- the chat agent reads what the Gantt shows ----------
+  /** the Spider view the agent answers from, or null (another profile, a stale Spider view, an AIRL plan or a search on screen: the day grid answers as before) */
+  agentSpider() {
+    if (!this.spiderOn() || !this.state.ready) return null;
+    const a = this.project.spiderSource ? spiderAnalysis(this.project) : null;
+    if (!a || !a.ok || a.stale) return null;
+    const dd = this.displayData(), sd = dd ? this.spiderDisplay(dd) : null;
+    if (!sd) return null;
+    const g = normalizeSettings(this.state.gantt || {});
+    const drag = sd.kind === 'cpm' ? this.spiderDragNow().map : null;
+    const view = spiderAgentView({ project: this.project, sd, fmt: this.spiderFmt(), unit: g.floatUnit, drag, dragCal: g.dragCal });
+    // the day-grid shape the generic answers (month window, driving path, why late) read: bars and total float of the Spider view
+    const TF = { ...this.baseline.TF };
+    for (const act of this.project.activities) { const r = a.byCode.get(act.id); if (r && r.tfD != null) TF[act.id] = r.critical ? 0 : Math.round(r.tfD * 100) / 100; }
+    return { sd, dd, view, sched: { ...dd, TF, critical: this.critSet(dd) } };
+  },
+  /** the stale note: the Spider view no longer describes the edited project, so the day grid answers */
+  agentSpiderStale() {
+    if (!this.spiderOn()) return false;
+    const a = this.project && this.project.spiderSource ? spiderAnalysis(this.project) : null;
+    return !!(a && a.ok && a.stale);
+  },
+  /** the schedule facts the model is grounded on (models.js buildGrounding): the baseline itself, or the Spider CPM with minute dates and floats with units */
+  agentCpm() {
+    const sv = this.agentSpider();
+    if (!sv) return this.baseline;
+    const { head, facts } = spiderFacts(sv.view);
+    return { ...this.cpmForView(), head, facts };
+  },
+  /** duration (working days of the Spider view on screen) and finish of what the agent would call "the schedule" now; kind 'cpm' | 'rsc' picks one explicitly */
+  spiderHeadline(kind) {
+    if (!this.spiderOn()) return null;
+    const a = this.project.spiderSource ? spiderAnalysis(this.project) : null;
+    if (!a || !a.ok || a.stale) return null;
+    const run = kind === 'rsc' ? this.spiderRunOf(this.leveled) : null;
+    if (kind === 'rsc' && !run) return null;
+    const sum = run ? run.summary : a.project, finish = run ? run.finish : a.finish, fmt = this.spiderFmt();
+    return { dur: Math.round(sum.durPlanD * 10) / 10, durH: Math.round(sum.durPlanH * 100) / 100, finish, finishText: fmt.dateLong(finish), kind: run ? 'rsc' : 'cpm' };
+  },
+  /** before / after of a pending proposal on the Spider engine: the edited project is carried into the Spider source (io/spiderEdit.js) and, with a Spider RSC plan
+   *  on screen, levelled again with the same options. null when the edit cannot be carried (the day-grid estimate stands) */
+  spiderProposalImpact(proposal) {
+    const sv = this.agentSpider();
+    if (!sv || !proposal) return null;
+    try {
+      const p = this.project;
+      const edited = proposal.project || (proposal.structural ? Agent.applyStructural(p, proposal.structural) : Agent.applyEdits(p, proposal.edits || []));
+      const syn = syncSpiderSource(edited);
+      if (syn.unsupported.length) return null;
+      const a1 = spiderAnalysis(syn.project); if (!a1 || !a1.ok || a1.stale) return null;
+      const fmt = this.spiderFmt();
+      if (sv.sd.kind === 'rsc') {
+        const c = this.calcState().level, r1 = runSpiderLevel(syn.project, { field: c.field, direction: c.direction, variant: c.variant });
+        if (!r1.ok) return null;
+        return spiderImpact({ before: sv.sd.run.summary.durPlanD, after: r1.summary.durPlanD, fmt, finishMs: r1.finish });
+      }
+      return spiderImpact({ before: sv.sd.a.project.durPlanD, after: a1.project.durPlanD, fmt, finishMs: a1.finish });
+    } catch { return null; }
   },
 
   // ---------- values for the screens ----------

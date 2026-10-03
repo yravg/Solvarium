@@ -111,7 +111,7 @@ export const agentChatActions = {
         try {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
-          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION, cpm: this.baseline });
+          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm() });
           const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }]).finally(() => this.refreshAiUsage());
           const modeTag = 'llm:' + prov.id + '/' + prov.model;
           if (out.toolArgs) {
@@ -279,9 +279,11 @@ export const agentChatActions = {
     // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
     const preChange = this.snapshotChangeBaseline(this.project, this.curSchedule());
     const E = this.E;
-    const before = this.span(this.curSchedule());
+    let before = this.span(this.curSchedule());
     const wasLeveled = !!(this.leveled && this.leveled.ok);
-    const unit = this.unit();
+    let unit = this.unit();
+    const spSv = this.agentSpider(); // a Spider project: the numbers are the Spider view's (working days, finish with the time), before and after
+    const spBefore = spSv ? this.spiderHeadline(spSv.sd.kind) : null;
     const edited = prop.fix ? cleanseApply(this.project, prop.fix.props).project : prop.structural ? Agent.applyStructural(this.project, prop.structural) : Agent.applyEdits(this.project, prop.edits);
     const loop = prop.fix || prop.kind === 'analysis' ? loopBlock(edited) : null;
     if (loop) {
@@ -322,6 +324,11 @@ export const agentChatActions = {
       after = this.span(cpm); kind = 'CPM';
     }
     this.changeBaseline = preChange;
+    let finishText = null;
+    if (spBefore) { // the same view after the edit: the Spider CPM, or the Spider RSC plan levelled again
+      const spAfter = this.spiderHeadline(kind === 'Spider RSC leveled' ? 'rsc' : 'cpm');
+      if (spAfter && spAfter.kind === spBefore.kind) { before = spBefore.dur; after = spAfter.dur; unit = 'wd'; finishText = spAfter.finishText; }
+    }
     const scenarioName = prop.scenarioName || prop.structural?.scenarioName || 'Agent edits';
     const scId = 'sc' + Date.now() + Math.random().toString(36).slice(2, 6);
     const entry = {
@@ -351,12 +358,12 @@ export const agentChatActions = {
         dragLab: { ...s.dragLab, zeroed: null, results: {} },
       };
     });
-    const d = after - before;
+    const d = Math.round((after - before) * 10) / 10;
     this.toastUndo('Accepted · ' + before + ' → ' + after + ' ' + unit);
     // Scenario line only on the accept message (not duplicated on ProposalCard).
     this.agentPush({
       role: 'agent',
-      text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${this.fmtDate(this.curSchedule().makespan)}.`,
+      text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${finishText || this.fmtDate(this.curSchedule().makespan)}.`,
       chips: [], mode: 'rules', scenarioLine: scenarioName,
     });
     this.parityStale('agent proposal accepted');
