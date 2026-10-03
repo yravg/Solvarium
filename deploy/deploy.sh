@@ -130,7 +130,8 @@ check_settings() {
 app_health() { # prints starting|healthy|unhealthy|none|missing
   local id; id=$(compose ps -q app 2>/dev/null | head -n 1)
   [ -n "$id" ] || { echo missing; return; }
-  docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id" 2>/dev/null || echo missing
+  # a container that is restarting or has exited (crash on start) counts as unhealthy at once
+  docker inspect -f '{{if ne .State.Status "running"}}unhealthy{{else if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id" 2>/dev/null || echo missing
 }
 wait_healthy() {
   local s
@@ -143,7 +144,7 @@ wait_healthy() {
   return 1
 }
 
-# ---- release bookkeeping: "<unix time> <short> <full> <ref>" per line, oldest first ------------------------
+# ---- release bookkeeping: "<unix time> <short> <full> <ref>" per deploy, oldest first; `current` = what runs now ------------------------
 RELEASES=$DIR/releases
 CURRENT=$DIR/current
 current_short() { [ -f "$CURRENT" ] && cat "$CURRENT" || true; }
@@ -233,14 +234,19 @@ do_deploy() {
   compose build --pull
 
   info "starting containers"
-  start_release "$short" "$sha"
-  info "waiting for the app to report healthy"
-  if ! wait_healthy; then
+  local ok=1
+  # `up` itself fails when the new app never gets healthy (caddy waits for it), so both steps count
+  start_release "$short" "$sha" || ok=0
+  if [ $ok = 1 ]; then
+    info "waiting for the app to report healthy"
+    wait_healthy || ok=0
+  fi
+  if [ $ok = 0 ]; then
     compose logs --tail 40 app >&2 || true
     if [ -n "$prev" ] && [ "$prev" != "$short" ] && image_exists "$prev"; then
       local prevfull; prevfull=$(awk -v s="$prev" '$2==s {f=$3} END {print f}' "$RELEASES")
       warn "release $short is not healthy; putting $prev back"
-      if start_release "$prev" "$prevfull" && wait_healthy; then warn "rolled back to $prev"; else warn "the rollback to $prev did not come up either; see logs"; fi
+      if start_release "$prev" "$prevfull" && wait_healthy; then warn "rolled back to $prev: the site is up on the old release"; else warn "the rollback to $prev did not come up either; see logs"; fi
     fi
     die "deploy of $short failed (nothing was recorded as current)"
   fi
@@ -272,7 +278,7 @@ do_rollback() {
   start_release "$target" "$full"
   wait_healthy || { compose logs --tail 40 app >&2 || true; die "release $target did not become healthy"; }
   front_door_check
-  record_release "$target" "$full" "rollback"
+  printf '%s' "$target" > "$CURRENT"   # the release list stays as it is, so the next --rollback goes one step further back
   summary "$target" "$full"
 }
 sync_repo_offline() { # rollback needs the checkout, not the network
