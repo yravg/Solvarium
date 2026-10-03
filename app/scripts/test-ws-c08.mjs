@@ -24,6 +24,13 @@ console.log('F31 undo list and logbook');
   edit('c', 'S1'); ok(h.steps.length === 2 && !H.canRedo(h), 'a new edit after an undo drops the redo steps');
   edit('d', 'S2'); edit('e', 'S3'); ok(h.steps.length === 3 && h.steps[0].label === 'c', 'depth cap drops the oldest step');
   eq(H.rows(h).map(r => r.label), ['e', 'd', 'c'], 'rows newest first');
+  eq(H.restoreRows({ display: 'cpm', finish: 93, overloaded: null, logic: 'aa' }, { display: 'airl', finish: 93, overloaded: 4, logic: 'aa' }).map(r => r.key + ':' + r.same).join(), 'display:false,finish:true,overloaded:false,logic:true', 'restore check: display, finish, overloaded days, logic hash against the live state');
+  { const g = H.createHistory(50); for (let i = 1; i <= 30; i++) H.push(g, { label: 'step ' + i, snap: 'S' + i }); let lv = 'LIVE';
+    const m = H.menuRows(g, 20);
+    eq([m.length, m[0].label, m[19].label, m[0].steps, m[19].steps, m[0].target, m[19].target], [20, 'step 30', 'step 11', 1, 20, 29, 10], 'toolbar menu: the last 20 steps, newest first; clicking one undoes back through it');
+    H.moveTo(g, 28, () => lv); const m2 = H.menuRows(g, 20);
+    eq([m2[0].applied, m2[0].label, m2[0].steps, m2[0].target, m2[2].applied, m2[2].steps, m2[2].target], [false, 'step 30', 2, 30, true, 1, 27], 'steps that were undone are listed too: clicking one redoes up to it');
+    eq(H.menuRows(H.createHistory(5), 20), [], 'an empty history gives an empty menu'); }
   ok(H.moveTo(h, h.cursor, cap) === null && H.moveTo(h, 9, cap) === null, 'no-op and out-of-range moves return null');
 }
 {

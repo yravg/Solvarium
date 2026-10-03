@@ -29,6 +29,8 @@ const app = (pg, fn, arg) => pg.evaluate(fn, arg);
 const shot = async (pg, name) => { if (SHOTS) await pg.screenshot({ path: SHOTS + '/' + name + '.png' }); };
 // edit an activity field through the contract (api.commit) like a window would
 const setDur = (pg, id, d) => app(pg, ([id, d]) => { const a = window.__wsApi, p = a.project(); return a.commit({ ...p, activities: p.activities.map(x => (x.id === id ? { ...x, dur: d } : x)) }, 'Duration ' + id + ' -> ' + d).ok; }, [id, d]);
+// the harness overlays the window over the header: click header controls through the DOM
+const hclick = (pg, sel) => pg.evaluate((q) => { const e = document.querySelector(q); if (!e) throw new Error('no ' + q); e.click(); }, sel);
 const durOf = (pg, id) => app(pg, (id) => window.__wsApp.project.activities.find(x => x.id === id).dur, id);
 
 // ---------------------------------------------------------------- F31 undo list and logbook
@@ -46,6 +48,7 @@ console.log('F31 undo list and logbook');
   ok((await text(pg, '[data-testid="f31-row-2"]')).includes('Level') && (await text(pg, '[data-testid="f31-row-2"]')).includes('Calc'), 'the calculation is one labelled step');
   await pg.click('[data-testid="f31-row-2"]');
   ok(await pg.isVisible('[data-testid="f31-banner"]'), 'clicking a row shows the revert banner');
+  ok((await pg.locator('[data-testid^="f31-check-"]').count()) === 4 && (await text(pg, '[data-testid="f31-check-logic"]')).includes('same') && /\d+ of \d+ used/.test(await text(pg, '[data-testid="f31-used"]')), 'the selected calculation step shows what it restores (display, finish, overloaded days, logic hash) and the depth used');
   await pg.click('[data-testid="f31-revert"]');
   ok((await durOf(pg, 'A4')) === d4 + 2 && (await durOf(pg, 'A5')) !== 9, 'revert restores the state before the calculation step (A4 edit kept, A5 edit undone)');
   ok(!(await pg.isDisabled('[data-testid="f31-redo"]')), 'redo is available after a revert');
@@ -57,6 +60,23 @@ console.log('F31 undo list and logbook');
   ok((await durOf(pg, 'A5')) === 9, 'Ctrl+Y redoes it');
   await pg.keyboard.press('Alt+Backspace'); await pg.waitForTimeout(150);
   ok((await durOf(pg, 'A5')) !== 9, 'Alt+Backspace undoes too');
+  // the toolbar Undo menu lists the steps; a row undoes back through it
+  await hclick(pg, '[data-testid="hdr-undo-caret"]');
+  ok(await pg.isVisible('[data-testid="hdr-undo-menu"]') && (await pg.locator('[data-testid^="hdr-undo-row-"]').count()) === 3, 'toolbar Undo menu lists the 3 steps');
+  await hclick(pg, '[data-testid="hdr-undo-row-1"]'); await pg.waitForTimeout(200);
+  ok((await durOf(pg, 'A4')) === d4 && !(await pg.isVisible('[data-testid="hdr-undo-menu"]')), 'a menu row undoes back through that step and closes the menu (A4 edit undone)');
+  await hclick(pg, '[data-testid="hdr-undo-caret"]');
+  ok((await pg.locator('[data-testid^="hdr-undo-row-"]').count()) === 3, 'the undone steps stay in the menu (redo)');
+  await hclick(pg, '[data-testid="hdr-undo-row-3"]'); await pg.waitForTimeout(200);
+  ok((await durOf(pg, 'A5')) === 9 && (await durOf(pg, 'A4')) === d4 + 2, 'an undone row redoes up to it');
+  for (let i = 0; i < 24; i++) await setDur(pg, 'A6', 3 + (i % 5));
+  await hclick(pg, '[data-testid="hdr-undo-caret"]');
+  ok((await pg.locator('[data-testid^="hdr-undo-row-"]').count()) === 20, 'the menu shows the last 20 steps only');
+  await app(pg, () => { const a = window.__wsApp; window.__opened = null; a._wsOpen0 = a.wsOpen; a.wsOpen = (id) => { window.__opened = id; }; });
+  await hclick(pg, '[data-testid="hdr-undo-table"]'); await pg.waitForTimeout(150);
+  ok((await app(pg, () => window.__opened)) === 'F31', '"Open Undo table" opens the full list and logbook (F31)');
+  await app(pg, () => { const a = window.__wsApp; a.wsOpen = a._wsOpen0; });
+  await pg.keyboard.press('Control+z'); await pg.waitForTimeout(150);
   await shot(pg, 'F31');
   await pg.click('[data-testid="tab-log"]');
   await pg.waitForSelector('[data-testid="f31-log-row"]');
