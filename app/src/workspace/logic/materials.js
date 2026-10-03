@@ -251,6 +251,10 @@ export function materialSeries(rawModel, ctx, matId, span) {
   return { cons, sup, bal };
 }
 
+/** The materials table's columns (F59 chooser); a saved list is cut to known keys in table order, code and name always stay; null = all. */
+export const MATERIAL_COLUMNS = ['code', 'name', 'unit', 'type', 'opening', 'consumption', 'supply', 'net', 'price', 'cost_plan', 'periods', 'deficit'];
+export const visibleMaterialColumns = (saved) => (Array.isArray(saved) ? MATERIAL_COLUMNS.filter(k => k === 'code' || k === 'name' || saved.includes(k)) : MATERIAL_COLUMNS.slice());
+
 // ---------------------------------------------------------------- the materials table as CSV, both ways (F59 export + import)
 /** Rows for the CSV export: the importable columns first (code, name, unit, type, opening, price), then what the plan derives from them. */
 export function materialsCsvRows(rawModel, ctx) {
