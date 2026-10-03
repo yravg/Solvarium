@@ -470,6 +470,15 @@ await t('F74 users, invites, notifications, chat, security (SP-01-10, SP-19-10, 
   eq([AC.visibleThreads(posted, 'u1').length, AC.visibleThreads(posted, 'u3').length, AC.visibleThreads(org0, 'u1').length], [1, 0, 0], 'threads follow the access rights; none while chat is off');
   const sc = AC.securityCard(AC.demoOrg()); eq(sc.filter(x => !x.ok).map(x => x.id), ['admins', 'domains', 'contact', 'invites'], 'the security card flags one admin, an outside domain, a user without e-mail, a pending invite');
   eq(AC.auditCsv(AC.demoOrg()).split('\r\n')[0], 'At,User,Action,Target,Detail', 'audit CSV');
+  // starts and finishes of a period, as each person may see them (hand-computed: X 5..7, Y 6..7, Z a milestone on 8; finish = last day F-1, a milestone finishes on F)
+  const hp = { activities: [{ id: 'X', name: 'Dig', dur: 3, wbs: 'N1' }, { id: 'Y', name: 'Pour', dur: 2, wbs: 'N2' }, { id: 'Z', name: 'Done', dur: 0, wbs: 'N1' }] }, hc = { S: { X: 5, Y: 6, Z: 8 }, F: { X: 8, Y: 8, Z: 8 } };
+  eq(AC.periodEvents(hp, hc, 5, 8).map(e => e.day + e.event[0] + e.id), ['5sX', '6sY', '7fX', '7fY', '8fZ'], 'a period lists starts and finishes by day, a milestone only finishes');
+  eq(AC.periodEvents(hp, hc, 6, 7).map(e => e.day + e.event[0] + e.id), ['6sY', '7fX', '7fY'], 'the period bounds are inclusive');
+  const ho = { ...AC.newOrg('H'), users: [{ id: 'a', name: 'A', email: 'a@h.example', role: 'admin' }, { id: 'b', name: 'B', email: 'b@h.example', role: 'viewer' }], grants: [{ user: 'b', node: 'N2', group: '*', level: 'none' }] };
+  const pa = AC.personalNotice(ho, 'a', 'Hello', AC.periodEvents(hp, hc, 6, 7), (d) => 'd' + d), pb = AC.personalNotice(ho, 'b', 'Hello', AC.periodEvents(hp, hc, 6, 7), (d) => 'd' + d);
+  eq([pa.count, pb.count], [3, 1], 'a person gets only the activities of the nodes they can see');
+  eq(pb.body, 'Hello\n\n- d7: X Dig finishes', 'the exact message');
+  eq(AC.personalNotice(ho, 'b', 'Hello', AC.periodEvents(hp, hc, 6, 6), (d) => 'd' + d).body, null, 'nothing to report: no message');
   eq(AC.GATED.map(([n]) => entryOf(n).name), ['DOCCLOSE', 'PROJTABDOCCOPY', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'], 'Close, Copy as new document, Send notifications, Upload to WEB are listed in the registry');
   eq(['DOCCLOSE', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'].map(n => entryOf(n).status), ['unsupported', 'unsupported', 'unsupported'], 'Close, Send notifications and Upload to WEB do not run from a script (the Organisation window shows them disabled; Copy as new document runs from c07)');
 });

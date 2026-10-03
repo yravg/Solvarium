@@ -283,7 +283,7 @@ try {
     const ex = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^="f71-batch-step-"]')].map(e => e.getAttribute('data-exit')));
     eq(ex, ['1', '0', '2'], 'nightly ends with warnings (1), monthly clean (0), the unsupported publish aborts (2)');
     ok(/overall exit 2/.test(await text(pg, '[data-testid="f71-batch-exit"]')), 'the overall exit is the worst');
-    ok(/Riverside nightly batch/.test(await text(pg, '[data-testid="f71-batch-subject"]')) && /PROJTABUPLOADTOWEB/.test(await text(pg, '[data-testid="f71-batch-body"]')) && /owner@riverside/.test(await text(pg, '[data-testid="f71-batch-to"]')), 'the failure notification names the batch, the failed step and the recipient');
+    ok(/Riverside nightly batch/.test(await text(pg, '[data-testid="f71-batch-subject"]')) && /PROJTABUPLOADTOWEB/.test(await text(pg, '[data-testid="f71-batch-body"]')) && /ana@riverside/.test(await text(pg, '[data-testid="f71-batch-to"]')), 'the failure notification names the batch, the failed step and the recipient');
     // tips and context menus
     for (const tb of ['batch', 'record', 'library', 'editor']) { await pg.click('[data-testid="f71-tab-' + tb + '"]'); await tipsOf(pg, '[data-testid="f71"]', 'F71 ' + tb); }
     await pg.click('[data-testid="f71-action"]'); await tipsOf(pg, '[data-testid="f71"]', 'F71 menu'); await pg.click('[data-testid="f71-action"]');
@@ -292,6 +292,119 @@ try {
     await ctxOpen(pg, '[data-testid^="f71-script-"] >> nth=0', 'F71 library row'); await pg.keyboard.press('Escape');
     await pg.click('[data-testid="f71-tab-editor"]'); await shot(pg, 'F71');
     await pg.context().close();
+  }
+
+  if (!ONLY || ONLY === 'F74') {
+    console.log('F74 users, access rights, notifications and chat');
+    const pg = await page(); await open(pg, 'F74');
+    ok(await n(pg, '[data-testid="f74-empty"]') === 1, 'without an organisation the window offers to create one');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 empty');
+    await pg.click('[data-testid="f74-demo"]'); await pg.waitForSelector('[data-testid="f74-user-u5"]');
+    eq(await n(pg, '[data-testid^="f74-user-u"]'), 5, 'the Riverside organisation has 5 users');
+    eq(await pg.evaluate(() => window.__wsApi.ext('F74').org.users.length), 5, 'it is stored in ext.F74');
+    ok(/out/i.test(await text(pg, '[data-testid="f74-user-u5"]')), 'the contractor address is outside the allowed domain');
+    ok(/no/i.test(await text(pg, '[data-testid="f74-user-u4"]')), 'the user without an address gets no notification');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 users');
+    await ctxOpen(pg, '[data-testid="f74-user-u2"]', 'F74 user row'); await pg.keyboard.press('Escape');
+    // access matrix
+    await pg.click('[data-testid="f74-tab-access"]'); await pg.selectOption('[data-testid="f74-node"]', 'Envelope');
+    const cell = (u, g) => pg.evaluate(([a, b]) => { const e = document.querySelector('[data-testid="f74-cell-' + a + '-' + b + '"]'); return e.getAttribute('data-level') + '/' + e.getAttribute('data-source'); }, [u, g]);
+    eq(await cell('u3', 'schedule'), 'read/role', 'a viewer reads the schedule of Envelope from the role');
+    eq(await cell('u5', 'schedule'), 'read/grant', 'the contractor reads Envelope from a grant');
+    await pg.selectOption('[data-testid="f74-node"]', 'Internals & MEP');
+    eq(await cell('u3', 'schedule'), 'none/grant', 'the viewer has no right on Internals & MEP (grant)');
+    await pg.selectOption('[data-testid="f74-node"]', 'Envelope');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 access');
+    await ctxOpen(pg, '[data-testid="f74-mrow-u3"]', 'F74 matrix row').catch(() => null); await pg.keyboard.press('Escape');
+    const a0 = await pg.evaluate(() => window.__wsApi.ext('F74').org.audit.length);
+    await pg.selectOption('[data-testid="f74-cell-u3-schedule"]', 'read');
+    eq(await pg.evaluate(() => window.__wsApi.ext('F74').org.audit.length), a0 + 1, 'an admin edit of a cell adds one audit row');
+    eq(await cell('u3', 'schedule'), 'read/grant', 'the cell now reads from the new grant');
+    await pg.click('[data-testid="f74-reset-u3"]');
+    ok(await n(pg, '[data-testid="f74-msg"]') === 1, 'reset answers');
+    await pg.selectOption('[data-testid="f74-by"]', 'u2'); await pg.selectOption('[data-testid="f74-cell-u3-schedule"]', 'write');
+    ok(/^403/.test(await text(pg, '[data-testid="f74-msg"]')), 'a planner cannot change rights: 403 [' + await text(pg, '[data-testid="f74-msg"]') + ']');
+    await pg.selectOption('[data-testid="f74-by"]', 'u1');
+    // viewer mode
+    await pg.click('[data-testid="f74-tab-viewer"]');
+    await pg.selectOption('[data-testid="f74-as"]', 'u3');
+    const internals = await pg.evaluate(() => window.__wsApi.project().activities.find(a => a.wbs === 'Internals & MEP').id);
+    const envel = await pg.evaluate(() => window.__wsApi.project().activities.find(a => a.wbs === 'Envelope').id);
+    await pg.selectOption('[data-testid="f74-act"]', internals); await pg.click('[data-testid="f74-try-write"]');
+    ok(/^404/.test(await text(pg, '[data-testid="f74-verdict"]')), 'a viewer writing on a hidden node gets 404');
+    await pg.click('[data-testid="f74-try-script"]');
+    ok(/^404/.test(await text(pg, '[data-testid="f74-verdict"]')), 'the script session gives the same 404 [' + await text(pg, '[data-testid="f74-verdict"]') + ']');
+    await pg.selectOption('[data-testid="f74-act"]', envel); await pg.click('[data-testid="f74-try-write"]');
+    ok(/^403/.test(await text(pg, '[data-testid="f74-verdict"]')), 'a viewer writing on a readable node gets 403');
+    await pg.click('[data-testid="f74-try-script"]');
+    ok(/^403/.test(await text(pg, '[data-testid="f74-verdict"]')), 'the script session gives the same 403 [' + await text(pg, '[data-testid="f74-verdict"]') + ']');
+    ok(await pg.isDisabled('[data-testid="f74-edit-dur"]') && await pg.isDisabled('[data-testid="f74-edit-apply"]') && (await text(pg, '[data-testid="f74-edit-reason"]')).length > 5, 'the edit surface is disabled with a reason');
+    await pg.selectOption('[data-testid="f74-as"]', 'u1'); await pg.click('[data-testid="f74-try-write"]');
+    ok(/^200/.test(await text(pg, '[data-testid="f74-verdict"]')), 'the admin is allowed');
+    ok(!(await pg.isDisabled('[data-testid="f74-edit-dur"]')), 'the admin edit surface is enabled');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 viewer');
+    // invitations
+    await pg.click('[data-testid="f74-tab-invites"]');
+    await pg.fill('[data-testid="f74-inv-email"]', 'nope'); await pg.click('[data-testid="f74-inv-send"]');
+    ok(/^400/.test(await text(pg, '[data-testid="f74-msg"]')), 'an invalid address gives 400');
+    await pg.fill('[data-testid="f74-inv-email"]', 'fay@riverside.example'); await pg.click('[data-testid="f74-inv-send"]');
+    ok(/^409/.test(await text(pg, '[data-testid="f74-msg"]')), 'a duplicate invitation gives 409');
+    await pg.fill('[data-testid="f74-inv-email"]', 'gus@riverside.example'); await pg.click('[data-testid="f74-inv-send"]');
+    eq(await n(pg, '[data-testid^="f74-inv-"][data-status]'), 2, 'gus is invited');
+    await pg.click('[data-testid="f74-inv-accept-1"]');
+    eq(await pg.evaluate(() => window.__wsApi.ext('F74').org.users.length), 6, 'accepting the invitation adds a user');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 invites');
+    await ctxOpen(pg, '[data-testid="f74-inv-0"]', 'F74 invitation row').catch(() => null); await pg.keyboard.press('Escape');
+    // notifications
+    await pg.click('[data-testid="f74-tab-notify"]');
+    await pg.fill('[data-testid="f74-from"]', await pg.evaluate(() => window.__wsApi.ext('F74') && document.querySelector('[data-testid="f74-from"]').value));
+    await pg.click('[data-testid="f74-fill-subject"]');
+    ok(/Riverside|20\d\d/.test(await val(pg, '[data-testid="f74-subject"]')), 'the subject is written from the period');
+    ok(/A14 Steel frame A starts/.test(await text(pg, '[data-testid="f74-text-u1"]')), 'the message lists the activity that starts in the period');
+    ok(/^- /m.test(await pg.innerText('[data-testid="f74-text-u1"]').then(s => s.split('\n').slice(2).join('\n'))), 'one dash line per event');
+    ok(await n(pg, '[data-testid="f74-skip-u4"]') === 1 && /address/i.test(await text(pg, '[data-testid="f74-skip-u4"]')), 'a user without an address is skipped with the reason');
+    ok(await n(pg, '[data-testid="f74-skip-u5"]') === 1, 'a user who sees nothing is skipped');
+    ok(await pg.isDisabled('[data-testid="f74-send"]'), 'Send stays disabled until the preview is confirmed');
+    await pg.check('[data-testid="f74-confirm"]'); await pg.click('[data-testid="f74-send"]');
+    ok(await n(pg, '[data-testid="f74-sent"]') === 1, 'sending reports the result');
+    const ml = await pg.evaluate(() => { const o = window.__wsApi.ext('F74').org; return [o.mail.length, o.mail.every(m => !m.delivered), o.audit.filter(r => /notify|mail/i.test(r.action)).length]; });
+    ok(ml[0] >= 1 && ml[1] && ml[2] >= ml[0], 'every send is logged as mail "not sent" with one audit row [' + ml + ']');
+    ok(await n(pg, '[data-testid="f74-mail-0"]') === 1, 'the mail log lists it');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 notify');
+    await ctxOpen(pg, '[data-testid="f74-mail-0"]', 'F74 mail row'); await pg.keyboard.press('Escape');
+    // security
+    await pg.click('[data-testid="f74-tab-security"]');
+    ok(await n(pg, '[data-testid^="f74-sec-"][data-ok]') >= 3 && await n(pg, '[data-testid="f74-tr-enc"]') === 1, 'the security card and the transport items are listed');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 security');
+    // chat
+    await pg.click('[data-testid="f74-tab-chat"]');
+    ok(await n(pg, '[data-testid="f74-chat-off"]') === 1, 'chat is off by default');
+    await pg.click('[data-testid="f74-chat-on"]');
+    await pg.selectOption('[data-testid="f74-chat-act"]', internals);
+    await pg.fill('[data-testid="f74-chat-text"]', 'Check the riser clash'); await pg.click('[data-testid="f74-chat-post"]');
+    eq(await n(pg, '[data-testid^="f74-thread-"][data-testid$="-msg-0"]'), 1, 'the admin posts into the thread of an activity');
+    await pg.selectOption('[data-testid="f74-by"]', 'u3');
+    ok(await n(pg, '[data-testid="f74-no-threads"]') === 1, 'a viewer without rights on that node sees no thread');
+    await pg.selectOption('[data-testid="f74-by"]', 'u1');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 chat');
+    // audit and commands
+    await pg.click('[data-testid="f74-tab-audit"]');
+    ok(await n(pg, '[data-testid^="f74-audit-"][data-action]') >= 6, 'the audit log lists the actions');
+    const dl = pg.waitForEvent('download'); await pg.click('[data-testid="f74-audit-csv"]'); ok(/audit/.test((await dl).suggestedFilename()), 'the audit log downloads as CSV');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 audit');
+    await ctxOpen(pg, '[data-testid="f74-audit-0"]', 'F74 audit row'); await pg.keyboard.press('Escape');
+    await pg.click('[data-testid="f74-tab-commands"]');
+    eq(await n(pg, 'button[data-testid^="f74-cmd-"]:disabled'), 4, 'the four gated commands stay disabled');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 commands');
+    await pg.click('[data-testid="f74-tab-users"]'); await shot(pg, 'F74');
+    await pg.context().close();
+    // a batch notice from F71 opens the notify tab
+    const pn = await page(); await open(pn, 'F74', { notice: { to: 'ana@riverside.example', subject: 'Nightly batch', body: 'Step failed' } });
+    ok(await n(pn, '[data-testid="f74-notice-wait"]') === 1, 'a batch notice waits for an organisation');
+    await pn.click('[data-testid="f74-demo"]'); await pn.waitForSelector('[data-testid="f74-prev-u1"]');
+    eq(await n(pn, '[data-testid^="f74-prev-"]'), 1, 'only the recipient of the notice is previewed');
+    ok(/Nightly batch/.test(await val(pn, '[data-testid="f74-subject"]')), 'the subject is prefilled');
+    await pn.context().close();
   }
 } catch (e) { console.log('  ✗ crashed: ' + (e.stack || e)); fails++; }
 

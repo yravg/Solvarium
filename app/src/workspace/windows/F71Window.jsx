@@ -40,7 +40,7 @@ export default function F71Window({ api, props }) {
   const [menu, setMenu] = React.useState(false), [q, setQ] = React.useState('');
   const [rec, setRec] = React.useState({ on: false, lines: [], skipped: 0 }), snap = React.useRef(null);
   const [batchUse, setBatchUse] = React.useState({ nightly: true, monthly: true, publish: true }), [stopFail, setStopFail] = React.useState(false), [batch, setBatch] = React.useState(null);
-  const [notify, setNotify] = React.useState(() => pf.get('notify', 'owner@riverside.example'));
+  const [notify, setNotify] = React.useState(() => pf.get('notify', 'ana@riverside.example'));
   const macroMap = React.useMemo(() => { try { return parseMacroFile(macros); } catch { return {}; } }, [macros]);
 
   const openScript = (id) => { const s = lib.find(x => x.id === id); if (!s) return; setSel(id); setText(s.text); setDirty(false); setRes(null); stepRef.current = null; setStepper(null); setTab('editor'); };
