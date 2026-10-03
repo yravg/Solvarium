@@ -1,0 +1,16 @@
+# NO AUTH (AUTH_MODE=off). Anyone who can reach the port can open the app AND read or replace the model
+# provider settings. deploy.sh refuses this unless the instance is bound to 127.0.0.1 (HTTP_BIND=127.0.0.1,
+# the "run it on my own machine" case) or you set ALLOW_PUBLIC_NOAUTH=yes on purpose.
+{$SITE_ADDRESS} {
+	reverse_proxy app:33033 {
+		lb_try_duration 20s
+		lb_try_interval 250ms
+	}
+
+	header -Server
+
+	log {
+		output stdout
+		format console
+	}
+}
