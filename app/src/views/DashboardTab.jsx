@@ -1,6 +1,7 @@
 import React from 'react';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
+import LazyBoundary from './LazyBoundary.jsx';
 const IndicatorsDash = React.lazy(() => import('./IndicatorsDash.jsx')); // the indicator maths loads with the tiles, not with the app
 
 // Project dashboard (PlanLab-style overview): KPIs, health checks, critical
@@ -57,7 +58,7 @@ export default function DashboardTab({ v }) {
       {d.indicators ? (
         <div style={{ flex: 'none' }}>
           <div style={{ ...dim, letterSpacing: '.13em', fontWeight: 600, color: '#5C6B60', marginBottom: 6 }}>{tr('ws.f52.indicators')}</div>
-          <React.Suspense fallback={null}><IndicatorsDash inputs={d.indicators} /></React.Suspense>
+          <LazyBoundary name="Indicators"><IndicatorsDash inputs={d.indicators} /></LazyBoundary>
         </div>
       ) : null}
 
