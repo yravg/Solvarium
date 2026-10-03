@@ -220,4 +220,69 @@ section('F27 glossary');
   ok(/30 terms: 9 built, 11 partial, 10 not available/.test(md) && /not available SP-01-07/.test(md), 'markdown');
 }
 
+// ============================================================================================================ docsHub
+import * as D from '../src/workspace/logic/docsHub.js';
+import { existsSync } from 'node:fs';
+section('docs hub: tags, sources, schema, coverage, formulas, scope');
+{
+  eq(D.TAGS.map(t => t.id), ['APP', 'RUN', 'DOC', 'BOOK', 'INF', 'OURS'], 'six tags, as the Spider PRD names them');
+  // tag audit: section 1 has two tags, section 2 none, section 3 one
+  const a = D.tagAudit('# T\n## One\nA fact [RUN] and [DOC].\n## Two\nplain text\n## Three\n[INF] a guess');
+  eq(a.counts, { APP: 0, RUN: 1, DOC: 1, BOOK: 0, INF: 1, OURS: 0 }, 'tag counts');
+  eq([a.sections, a.untagged, a.ok], [3, ['Two'], false], 'the untagged section is named');
+  ok(D.tagAudit('## X\n[APP]').ok, 'a fully tagged file is ok');
+  // register: eleven Spider sources of Appendix E outside the repo, plus the client fixtures also outside; the other three are in the repo
+  eq(D.sourceCounts(), { all: 15, outside: 12, inRepo: 3 }, 'sources 15, 12 held outside, 3 in the repo');
+  ok(D.SOURCES.slice(0, 11).every(s => s.outside) && D.SOURCES.slice(11).filter(s => s.outside).length === 1, 'the eleven Appendix E sources are outside; the one other outside entry is the client fixtures');
+  for (const s of D.SOURCES) for (const p of D.repoPaths(s)) ok(existsSync(join(root, p)) || existsSync(join(root, '..', p)), 'source path exists: ' + p);
+  ok(!D.SOURCES.some(s => /\.(xer|xlsx|mpp)\b/i.test(s.name + s.loc)), 'no client file name in the register');
+  // schema: every field is described, every non-optional field exists on the demo project, unmapped fields are counted
+  const demo = E.buildConstruction();
+  const chk = D.schemaCheck(demo);
+  eq([chk.missing, chk.noSample], [[], []], 'the schema describes the demo project');
+  ok(D.schemaCheck({ ...demo, activities: demo.activities.map(a => { const { dur, ...r } = a; return r; }) }).missing.includes('Activity.dur'), 'a field the project lacks is reported');
+  const st = D.schemaStats();
+  eq(st.entities, 8, 'eight entities');
+  eq(st.fields, Object.values(D.SCHEMA).reduce((n, f) => n + f.length, 0), 'field count');
+  eq(st.unmapped, Object.values(D.SCHEMA).flat().filter(f => !f.spider).length, 'unmapped fields counted');
+  eq(D.RESERVED, ['Material', 'Funding', 'Time x Location', 'Switch / Trigger'], 'reserved entities');
+  // requirement coverage: every reference resolves
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  for (const t of D.TEST_SUITES) ok(pkg.scripts[t], 'package.json has ' + t);
+  for (const h of D.HELP_PAGES) ok(h.startsWith('help/') ? existsSync(join(root, 'src/help/guides/en/' + h.slice(5) + '.md')) : existsSync(join(root, h.startsWith('docs/') ? '..' : '.', h.startsWith('docs/') ? h : h)), 'help page exists: ' + h);
+  for (const r of D.REQUIREMENTS) { ok(!r.help || D.HELP_PAGES.includes(r.help), r.id + ' help resolves'); ok(!r.test || D.TEST_SUITES.includes(r.test), r.id + ' test resolves'); }
+  ok(new Set(D.REQUIREMENTS.map(r => r.id)).size === D.REQUIREMENTS.length, 'requirement ids are unique');
+  eq([D.reqState({ help: 'h', test: 't' }), D.reqState({ help: 'h', test: null }), D.reqState({ help: null, test: null }), D.reqState({ help: null, test: null, planned: true })], ['ok', 'gap', 'missing', 'planned'], 'row states');
+  // 4 rows, 3 with a help page: 75 %
+  const c4 = D.coverage([{ id: 'a', help: 'x' }, { id: 'b', help: 'x' }, { id: 'c', help: 'x' }, { id: 'd', help: null, test: 't' }]);
+  eq([c4.total, c4.withHelp, c4.pct, c4.noHelp.map(r => r.id), c4.noTest.length], [4, 3, 75, ['d'], 3], 'coverage 3 of 4 = 75 %');
+  eq(D.coverage([]).pct, 0, 'empty coverage');
+  // formulas: 8 x (2 x 600 + 3 x 220) = 8 x 1860 = 14,880; SPI 80/100 = 0.8, CPI 80/90 = 0.89
+  eq(D.activityCost(8, { EXC: 2, LAB: 3 }, { EXC: 600, LAB: 220 }), 14880, 'cost example');
+  eq(D.activityCost(3, {}, {}), 0, 'no crew, no cost');
+  eq(D.evaIndexes({ bcwp: 80, bcws: 100, acwp: 90 }), { spi: 0.8, cpi: 0.89 }, 'SPI and CPI');
+  eq(D.evaIndexes({ bcwp: 80, bcws: 0, acwp: 0 }), { spi: null, cpi: null }, 'no division by zero');
+  eq(D.FORMULAS.map(f => f.id), ['cpm', 'levelling', 'costs', 'eva'], 'four formula pages');
+  for (const f of D.FORMULAS) for (const l of f.links) ok(D.FORMULAS.some(x => x.id === l), f.id + ' links to ' + l);
+  const cp = E.solveCPM(demo), ex = D.workedExample(demo, cp);
+  ok(ex && ex.cost > 0 && ex.es === cp.ES[ex.id] && ex.tf === cp.TF[ex.id], 'worked example reads the live CPM');
+  eq(ex.cost, ex.dur * Object.entries(ex.req).reduce((s, [r, u]) => s + u * demo.resources.find(x => x.id === r).rate, 0), 'worked example cost');
+  eq(D.workedExample({ activities: [], resources: [] }, null), null, 'no example on an empty project');
+  // scope map
+  eq(Object.keys(D.SCOPE), ['MVP', 'v1', 'v2'], 'three scopes');
+  eq(D.scopeCounts('MVP'), { total: 8, built: 4, partial: 4, missing: 0 }, 'MVP counts');
+  eq(D.scopeCounts('v1'), { total: 6, built: 1, partial: 3, missing: 2 }, 'v1 counts');
+  eq(D.scopeCounts('v2'), { total: 2, built: 0, partial: 2, missing: 0 }, 'v2 counts');
+  eq(D.inPhase('v1', 'S2').map(i => i.id), ['rcs', 'mat', 'cost'], 'v1 items in S2');
+  ok(Object.values(D.SCOPE).every(s => s.items.every(i => D.PHASES.some(p => p.id === i.phase))), 'every item lands in S1..S4');
+  eq([D.SCOPE.MVP.moscow, D.SCOPE.v1.moscow, D.SCOPE.v2.moscow], ['Must', 'Should', 'Could'], 'P0 P1 P2 = Must Should Could');
+  eq(D.EXIT.v2, null, 'v2 has no exit criterion in the Spider PRD');
+  // search
+  ok(D.searchDocs('levelling').some(h => h.sec === 'formulas') && D.searchDocs('levelling').some(h => h.sec === 'coverage'), 'search finds formulas and requirements');
+  eq(D.searchDocs('StartDir').map(h => h.id), ['Activity.cstr'], 'search finds a Spider field');
+  eq(D.searchDocs('  '), [], 'blank search finds nothing');
+  eq(D.searchDocs('zzzz-nothing'), [], 'no hit');
+  ok(/^# Documentation hub/.test(D.hubMarkdown()) && /MVP \(P0 Must\): 4 built, 4 partial, 0 missing/.test(D.hubMarkdown()), 'markdown');
+}
+
 console.log('\nc10 acceptance: ' + passes + ' checks');
