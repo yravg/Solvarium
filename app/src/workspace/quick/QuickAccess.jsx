@@ -26,6 +26,7 @@ import MiniToolbar from './MiniToolbar.jsx';
 import QuickStrip from './QuickStrip.jsx';
 import Extras from './Extras.jsx';
 import HelpCard from './HelpCard.jsx';
+import DocTabs from './DocTabs.jsx';
 import useDiscover from './useDiscover.js';
 
 const platform = K.detectPlatform();
@@ -198,6 +199,7 @@ export default function QuickAccess({ app, v }) {
   const onClose = () => quick.close();
   return (
     <>
+      <DocTabs app={app} />
       {showStrip ? <QuickStrip app={app} history={history} rev={app.state.editRev} tip={tip} /> : null}
       {qs.open === 'palette' && cmds ? <Palette cmds={cmds} app={app} keymap={keymap} platform={platform} onClose={onClose} /> : null}
       {qs.open === 'overlay' && cmds ? <ShortcutOverlay cmds={cmds} keymap={keymap} platform={platform} app={app} onClose={onClose} /> : null}
