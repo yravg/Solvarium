@@ -5,6 +5,7 @@
 import React from 'react';
 import { parseScript, macroSources, deleteConfirmed, fmtScriptDate } from '../logic/cmdScript.js';
 import { userPref } from '../../util/userPrefs.js';
+import { entryOf } from '../logic/cmdRegistry.js';
 import { createSession, logLine } from '../logic/cmdSession.js';
 import { parityOf, cliLine } from '../logic/cmdCli.js';
 import { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
@@ -47,6 +48,7 @@ export default function F71Window({ api, props }) {
   const macroInfo = React.useMemo(() => macroSources({ window: macros, option: optionMacros, std: stdNow }), [macros, optionMacros, rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const macroMap = macroInfo.map;
   const [delCode, setDelCode] = React.useState('');
+  const caretLine = (text.slice(0, caret).split('\n').pop() || '') + (text.slice(caret).split('\n')[0] || ''), helpEntry = entryOf((/^\s*([A-Za-z_][A-Za-z0-9_]*)/.exec(caretLine) || [])[1] || '');
   const projCode = (api.app._custom && api.app._custom.proj && api.app._custom.proj.code) || api.project().name || '';
 
   const openScript = (id) => { const s = lib.find(x => x.id === id); if (!s) return; setSel(id); setText(s.text); setDirty(false); setRes(null); stepRef.current = null; setStepper(null); setTab('editor'); };
@@ -212,6 +214,15 @@ export default function F71Window({ api, props }) {
             <Sec title={t('errors')} testid="f71-errors-box">
               {diag.length ? <ul className="c11-list" data-testid="f71-errors">{diag.slice(0, 40).map((d, i) => <li key={i}><button type="button" className="c11-chip" style={{ cursor: 'pointer' }} data-line={d.line} data-sev={d.severity} data-testid={'f71-err-' + d.line + (d.severity === 'warning' ? 'w' : '')} onClick={() => goLine(d.line)}>{t('line')} {d.line}</button> <span className={d.severity === 'error' ? 'c11-note' : 'c11-note'} style={{ color: d.severity === 'error' ? '#B4451F' : '#8A5A00' }}>{d.message}</span></li>)}</ul> : <div className="c11-note" data-testid="f71-noerr">{t('no_errors')}</div>}
             </Sec>
+            <Sec title={t('cmd_help')} testid="f71-help">
+              {helpEntry ? (
+                <>
+                  <div className="c11-code" data-testid="f71-help-sig">{helpEntry.name + ' (' + helpEntry.signature + ')'}</div>
+                  <div style={{ marginTop: 4 }}>{helpEntry.description}</div>
+                  <div className="c11-note" data-testid="f71-help-effect">{helpEntry.status === 'unsupported' ? t('help_unsupported') : helpEntry.effect === 'read' ? t('help_read') : t('help_proposal')}</div>
+                  {helpEntry.params.length ? <table className="c11-tbl" data-testid="f71-help-params"><tbody>{helpEntry.params.map(p => <tr key={p.name}><td className="c11-mono">{p.name}{p.key ? ' (KEY)' : ''}</td><td>{p.type}</td></tr>)}</tbody></table> : null}
+                </>) : <div className="c11-note" data-testid="f71-help-none">{t('help_none')}</div>}
+            </Sec>
             <Sec title={t('macro_table')} testid="f71-macrobox">
               <table className="c11-tbl" data-testid="f71-macro-table"><thead><tr><th>{t('macro_name')}</th><th>{t('macro_value')}</th><th>{t('macro_source')}</th></tr></thead>
                 <tbody>{macroInfo.rows.map(r => <tr key={r.name} data-testid={'f71-macro-' + r.name} data-source={r.source}><td className="c11-mono">{r.name}</td><td className="c11-mono">{r.value || '-'}</td><td><Chip kind={r.source === 'standard' ? 'na' : r.source === 'option' ? 'info' : 'good'}>{t('macro_src_' + r.source)}</Chip></td></tr>)}</tbody></table>
@@ -232,7 +243,7 @@ export default function F71Window({ api, props }) {
                       <tbody>{res.rows.map((r, i) => <tr key={i} data-testid={'f71-prop-row-' + i}><td>{r.id}</td><td>{r.kind === 'duration' ? t('f_duration') : r.kind === 'lag' ? t('f_lag', { p: r.pred }) : t('f_demand', { r: r.res })}</td><td>{r.before}</td><td><b>{r.after}</b></td></tr>)}</tbody></table>
                     {res.skipped ? <div className="c11-note" data-testid="f71-prop-skipped">{t('p_skipped', { n: res.skipped })}</div> : null}
                     {!res.same ? <div className="c11-note" data-testid="f71-prop-other">{t('p_other')}</div> : null}
-                    {res.applied ? <Chip kind="good" testid="f71-applied">{t('applied')}</Chip> : mode === 'proposal' && res.same ? <Row><Btn kind="primary" onClick={accepted} disabled={res.exit === 2} testid="f71-accept">{t('accept')}</Btn><Btn onClick={() => setRes(r => ({ ...r, rows: [], skipped: 0 }))} testid="f71-reject">{t('reject')}</Btn></Row> : <div className="c11-note" data-testid="f71-sandbox-note">{t('p_sandbox')}</div>}
+                    {res.applied ? <><Chip kind="good" testid="f71-applied">{t('applied')}</Chip><Btn onClick={() => { if (api.app.undo) api.app.undo(); setRes(r => ({ ...r, applied: false })); }} testid="f71-undo">{t('undo')}</Btn></> : mode === 'proposal' && res.same ? <Row><Btn kind="primary" onClick={accepted} disabled={res.exit === 2} testid="f71-accept">{t('accept')}</Btn><Btn onClick={() => setRes(r => ({ ...r, rows: [], skipped: 0 }))} testid="f71-reject">{t('reject')}</Btn></Row> : <div className="c11-note" data-testid="f71-sandbox-note">{t('p_sandbox')}</div>}
                   </>) : <div className="c11-note" data-testid="f71-prop-none">{res ? t('p_none') : t('p_hint')}</div>}
               </Sec>
             </div>
