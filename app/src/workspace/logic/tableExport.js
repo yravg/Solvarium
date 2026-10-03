@@ -23,9 +23,6 @@ export function tableToHtml(t, { stamp = '' } = {}) {
     + t.rows.map(r => '<tr>' + r.map(v => '<td' + (typeof num(v) === 'number' ? ' class="n"' : '') + '>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></body></html>';
 }
 export const tableToXlsx = (t, { stamp = '' } = {}) => writeXlsx([{ name: t.title || 'Table', rows: [t.cols, ...t.rows.map(r => r.map(num))] }, ...(stamp ? [{ name: 'Info', rows: [[t.title || 'Table'], [stamp]] }] : [])]);
-/** tab-separated text for the clipboard (paste into a sheet) */
-export const tableToTsv = (t) => [t.cols, ...t.rows].map(r => r.map(v => String(v ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\r\n');
-
 /** the tables a project can export without any screen: activities (every field), links, resources, assignments */
 export function projectTables(project, cpm = null) {
   const tf = (id) => (cpm && cpm.TF ? cpm.TF[id] : '');

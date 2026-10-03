@@ -129,7 +129,8 @@ export function missingRefs(tables, limit = 60) {
 /** files [{ name, bytes }] (or one .zip) -> tables read, not yet interpreted: { prefix, tables, ignored, encoding, eol, delimiter } */
 export function readTables(files, opts = {}) {
   let list = files.map(f => ({ name: f.name, bytes: f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes) }));
-  if (list.length === 1 && /\.zip$/i.test(list[0].name)) { const z = unzipSync(list[0].bytes); list = Object.entries(z).filter(([n]) => /\.(txt|tsv|csv)$/i.test(n) && !/__MACOSX/.test(n)).map(([name, bytes]) => ({ name, bytes })); }
+  // a zip that inflates far beyond the upload limit is skipped file by file (the filter)
+  if (list.length === 1 && /\.zip$/i.test(list[0].name)) { const z = unzipSync(list[0].bytes, { filter: (f) => f.originalSize <= 64 * 1024 * 1024 }); list = Object.entries(z).filter(([n]) => /\.(txt|tsv|csv)$/i.test(n) && !/__MACOSX/.test(n)).map(([name, bytes]) => ({ name, bytes })); }
   const delimiter = opts.delimiter || '\t';
   const { prefix, files: named, rest } = splitTableFiles(list.map(f => f.name));
   const byName = new Map(list.map(f => [f.name, f]));
