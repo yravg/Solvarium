@@ -45,6 +45,7 @@ export const wsWindowActions = {
   wsHostSize() { return (this._wsHostSize && this._wsHostSize()) || { w: 1400, h: 800 }; },
   wsToast(text) { if (this.toastUndo) this.toastUndo(text); },
   // An error toast with Details (the technical message) and, when the raiser gives a retry action, Retry (U11 SP-UX-11-02).
+  toastCalcFailed(error, retry) { this.toastError(tr('ws.act.failed_calc'), { details: error, retry }); },
   toastError(text, extra) { toasts.attach(text, extra); if (this.toastUndo) this.toastUndo(text); },
 
   // ---------- state + persistence ----------

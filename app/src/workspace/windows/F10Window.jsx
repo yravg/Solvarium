@@ -18,7 +18,7 @@ export function calcCommand(api, cmd, setBusy, onRun) {
   const opts = normalizeCalcOptions(api.ext('F19'));
   const after = (run) => {
     if (onRun) onRun(run);
-    if (run && run.status === 'aborted' && run.error && api.app.toastError) api.app.toastError(api.t('ws.act.failed_calc'), { details: run.error, retry: () => calcCommand(api, cmd, setBusy, onRun) });
+    if (run && run.status === 'aborted' && run.error && api.app.toastCalcFailed) api.app.toastCalcFailed(run.error, () => calcCommand(api, cmd, setBusy, onRun));
     if (prefs.get('showReports', true)) api.open('F10');
   };
   if (cmd === 'level') {
