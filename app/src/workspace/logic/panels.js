@@ -7,6 +7,7 @@
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
 export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading'];
 export const BOTTOM_TABS = ['report', 'problems', 'log', 'resources', 'eva', 'console', 'notes'];
+export const INSP_KEYS = { P: 'props', W: 'why', N: 'notes', A: 'agent', L: 'loading' }; // Ctrl+Alt+letter opens that tab
 export const DENSITIES = ['comfortable', 'compact'];
 export const NAV_MODES = ['tabs', 'groups'];
 export const BOTTOM_MIN = 120, SNAPS = [25, 50, 75], SNAP_PX = 18;
