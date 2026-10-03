@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 export const FEATURES_DIR = fileURLToPath(new URL('../src/workspace/features/', import.meta.url));
 export async function loadFeatures() {
-  const files = readdirSync(FEATURES_DIR).filter(f => /^[FU]\d{2}\.js$/.test(f)).sort();
+  const files = (existsSync(FEATURES_DIR) ? readdirSync(FEATURES_DIR) : []).filter(f => /^[FU]\d{2}\.js$/.test(f)).sort();
   const out = [];
   for (const f of files) out.push({ file: f, d: (await import(pathToFileURL(join(FEATURES_DIR, f)).href)).default });
   return out;
