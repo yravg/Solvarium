@@ -1,0 +1,71 @@
+// F18 / F10 / F19 Level command with the RCS options (calcOptions.js normalizeRcsOptions): picks the engine for the method on the active profile,
+// applies the resources-to-level choice (Spider), runs it (instantly, or in slices with progress, time budget and Cancel that keeps the best) and records
+// the run. Uses only what the app exposes (spiderLevelRun, runLevel, runOptimize, completeSearch, setTweak) and the engines' own functions.
+//
+//   startLevel(api, rcs, { onProgress, onDone }, { log, defer, interval })  -> { mode, cancel() }
+//     onProgress({ pct, done, total, label })   onDone(run)   run = the recorded run ({ status, method, ms, seed, picked, cancelled, timedOut ... })
+import { evaluate, runCommand, peaksOf } from './calcCommands.js';
+import { normalizeRcsOptions, rcsMethod, setResourceLevelling, levelledResources } from './calcOptions.js';
+import { startVariantSearch, searchOptions } from './rscSearch.js';
+
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+export function startLevel(api, rcs0, hooks = {}, o = {}) {
+  const app = api.app, rcs = normalizeRcsOptions(rcs0);
+  const profile = app.calcProfile ? app.calcProfile() : 'day';
+  const m = rcsMethod(rcs.method, profile);
+  const done = (run) => { if (hooks.onDone) hooks.onDone(run); return run; };
+  const record = (extra) => { const k = extra.status === 'ok' ? 'level' : undefined, ev = evaluate(app, { kind: k }); const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, peaks: peaksOf(app, k) }; return o.log ? o.log.push(r) : r; };
+  const pre = evaluate(app);
+  if (pre.aborts.length) { done(record({ status: 'aborted', ms: null, abortItems: pre.aborts.map(a => ({ rule: a.rule, ids: a.ids, vals: a.vals })) })); return { mode: 'none', cancel() {} }; }
+  if (!m.run) { done({ status: 'unsupported', method: rcs.method, note: m.note }); return { mode: 'none', cancel() {} }; }
+  // Spider: the resources to level are Spider's own flag on the source (f_UseInSched), changed through the one commit path
+  if (profile === 'spider' && app.project.spiderSource) {
+    const cur = levelledResources(app.project) || {}, want = {};
+    for (const k of Object.keys(cur)) want[k] = rcs.levelRes[k] !== false;
+    if (Object.keys(cur).some(k => cur[k] !== want[k])) {
+      const r = api.commit(setResourceLevelling(app.project, rcs.levelRes), 'Resources to level');
+      if (!r.ok) { done({ status: 'aborted', method: rcs.method, error: r.error }); return { mode: 'none', cancel() {} }; }
+    }
+  }
+  const seed = (app.tw ? app.tw().seed : null) ?? 12;
+  if (m.run === 'airl' || m.run === 'spider-advance') {
+    const r = runCommand(api, 'level', { level: { variant: 'advance', field: rcs.field, direction: rcs.direction } }, {});
+    done(record({ status: r.status, ms: r.ms, seed, engineRun: m.run }));
+    return { mode: 'instant', cancel() {} };
+  }
+  const t0 = now();
+  if (m.run === 'spider-variants') {
+    let finished = false;
+    const h = startVariantSearch(app.project, {
+      budgetMs: rcs.budgetMs, defer: o.defer,
+      onProgress: (p) => hooks.onProgress && hooks.onProgress({ pct: Math.round((p.done / p.total) * 100), done: p.done, total: p.total, label: p.best ? p.best.name : '' }),
+      onDone: (out) => {
+        if (finished) return; finished = true;
+        if (!out.best) { done(record({ status: 'aborted', ms: now() - t0, error: out.error || 'no variant could be levelled' })); return; }
+        // run to the end: the app's own "best of variants" (same result, labelled as such); stopped early: the best variant found so far
+        if (!out.cancelled && !out.timedOut) app.spiderLevelRun({ variant: 'best' });
+        else app.spiderLevelRun(searchOptions(out.best));
+        done(record({ status: 'ok', ms: Math.round((now() - t0) * 10) / 10, seed, engineRun: m.run, picked: out.best.name, variantsDone: out.done, variantsTotal: out.total, cancelled: out.cancelled, timedOut: out.timedOut }));
+      },
+    });
+    return { mode: 'slices', cancel: () => h.cancel() };
+  }
+  // airl-search: the app's own Optimize (memetic ordering search, seeded, warm-started); the budget and Cancel call completeSearch, which keeps the best
+  if (rcs.method === 'optimizationPlus' && app.setTweak) app.setTweak({ searchEffort: 'deep' });
+  app.runOptimize();
+  let stopped = false;
+  const tickMs = o.interval || 120;
+  const finish = (why) => {
+    if (stopped) return; stopped = true; clearInterval(h);
+    if (app._opt && app.state.anim.phase === 'searching') app.completeSearch();
+    done(record({ status: 'ok', ms: Math.round((now() - t0) * 10) / 10, seed, engineRun: m.run, cancelled: why === 'cancel', timedOut: why === 'budget', iterations: app._opt ? app._opt.iter : null }));
+  };
+  const h = setInterval(() => {
+    const opt = app._opt;
+    if (!opt || app.state.anim.phase !== 'searching') { finish('end'); return; }
+    if (hooks.onProgress) hooks.onProgress({ pct: Math.round((opt.iter / Math.max(1, app._optTarget)) * 100), done: opt.iter, total: app._optTarget, label: app._optBestSpan == null ? '' : app._optBestSpan + ' d' });
+    if (now() - t0 >= rcs.budgetMs) finish('budget');
+  }, tickMs);
+  return { mode: 'search', cancel: () => finish('cancel') };
+}
