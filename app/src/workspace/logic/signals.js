@@ -209,3 +209,33 @@ export const VIEW_OTHER = [
   { id: 'statistic', built: false, story: 'SP-AA-25' },
   { id: 'areas', built: false, story: 'SP-AA-25' },
 ];
+
+// ---------------------------------------------------------------- marker export as SVG (shapes, so a viewer without the font still shows them)
+const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** The SVG shape of a marker icon centred at (cx, cy), size r; flag, check and cross are drawn as paths. */
+function shape(icon, cx, cy, r, color) {
+  const a = `data-marker="${esc(icon || 'dot')}" fill="${color}"`;
+  switch (icon) {
+    case 'triangle': return `<polygon ${a} points="${cx},${cy - r} ${cx + r},${cy + r} ${cx - r},${cy + r}"/>`;
+    case 'triangleDown': return `<polygon ${a} points="${cx - r},${cy - r} ${cx + r},${cy - r} ${cx},${cy + r}"/>`;
+    case 'diamond': return `<polygon ${a} points="${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}"/>`;
+    case 'square': return `<rect ${a} x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}"/>`;
+    case 'flag': return `<path ${a} d="M${cx - r},${cy - r} L${cx - r},${cy + r} M${cx - r},${cy - r} L${cx + r},${cy - r / 2} L${cx - r},${cy}" stroke="${color}" stroke-width="2"/>`;
+    case 'check': return `<path ${a} d="M${cx - r},${cy} L${cx - r / 3},${cy + r} L${cx + r},${cy - r}" fill="none" stroke="${color}" stroke-width="2.4"/>`;
+    case 'cross': return `<path ${a} d="M${cx - r},${cy - r} L${cx + r},${cy + r} M${cx + r},${cy - r} L${cx - r},${cy + r}" fill="none" stroke="${color}" stroke-width="2.4"/>`;
+    default: return `<circle ${a} cx="${cx}" cy="${cy}" r="${r}"/>`; // dot, streetlight, an icon the file cannot draw: a colour dot
+  }
+}
+/** rows: [{ id, name, tf, m }] with m = markerOf(...) or null -> the SVG text of the marker table (one line per activity) */
+export function markersSvg(rows, { title = '' } = {}) {
+  const lh = 24, top = title ? 40 : 14, W = 520, H = top + rows.length * lh + 10;
+  const lines = rows.map((r, i) => {
+    const y = top + i * lh;
+    return `<text x="12" y="${y + 4}" font-family="monospace" font-size="12" font-weight="700" fill="#16261F">${esc(r.id)}</text>`
+      + `<text x="70" y="${y + 4}" font-family="sans-serif" font-size="12" fill="#3E4B41">${esc(r.name)}</text>`
+      + `<text x="${W - 120}" y="${y + 4}" font-family="monospace" font-size="12" text-anchor="end" fill="#5C6B60">${r.tf == null ? '' : esc(r.tf)}</text>`
+      + (r.m ? shape(r.m.icon, W - 90, y, 6, r.m.color) + `<text x="${W - 76}" y="${y + 4}" font-family="sans-serif" font-size="12" fill="${r.m.color}">${esc(r.m.code)}</text>` : '');
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#FBF7EE"/>`
+    + (title ? `<text x="12" y="24" font-family="sans-serif" font-size="14" font-weight="700" fill="#16261F">${esc(title)}</text>` : '') + lines + '</svg>';
+}

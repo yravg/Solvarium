@@ -1,7 +1,7 @@
 // F52 Signals, markers, type styles and indicator tiles. One definition (a signal) serves table cells, Gantt bars, bands and the dashboard tiles;
 // a types table gives the six DPH types a colour and a line form. Everything is saved on the project (ext.F52), so it travels with every version.
 import React from 'react';
-import { signalsOf, DEFAULT_SIGNALS, validateSignal, signalFromRule, signalFor, markerOf, typesOf, DPH_TYPES, LINE_FORMS, ICON_NAMES, ICONS, VIEW_OTHER, describeSignal } from '../logic/signals.js';
+import { signalsOf, DEFAULT_SIGNALS, validateSignal, signalFromRule, signalFor, markerOf, markersSvg, typesOf, DPH_TYPES, LINE_FORMS, ICON_NAMES, ICONS, VIEW_OTHER, describeSignal } from '../logic/signals.js';
 import { indicatorTiles } from '../logic/indicators.js';
 import { ruleFor, presetRule } from '../../analysis/gantt/colors.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
@@ -68,6 +68,8 @@ export default function F52Window({ api, props }) {
     const fills = Object.fromEntries(sample.map((r, i) => (r.m ? [(i + 1) + ',3', r.m.color] : null)).filter(Boolean));
     download('signals.xlsx', writeXlsx([{ name: 'Signals', rows, fills }]), XLSX_MIME);
   };
+
+  const exportSvg = () => download('signals.svg', markersSvg(sample, { title: t('ws.f52.markers_title') }), 'image/svg+xml');
 
   const tiles = React.useMemo(() => (project && cpm && cpm.ok !== false ? indicatorTiles({ project, cpm, risk: app.state.an && app.state.an.risk, fmtDate: (d) => app.fmtDate(d), signals: sigs }) : []), [project, cpm, f52, app.state.an && app.state.an.risk]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -155,7 +157,7 @@ export default function F52Window({ api, props }) {
 
       {tab === 'markers' ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 14px' }} data-testid="f52-markers">
-          <Section title={t('ws.f52.markers_title')} hint={t('ws.f52.markers_hint', { code: gs.colorSignal || 'SIG_TF' })} right={<button type="button" className="btn" data-testid="f52-export" onClick={exportXlsx}>{t('ws.f52.export_xlsx')}</button>}>
+          <Section title={t('ws.f52.markers_title')} hint={t('ws.f52.markers_hint', { code: gs.colorSignal || 'SIG_TF' })} right={<><button type="button" className="btn" data-testid="f52-export" onClick={exportXlsx}>{t('ws.f52.export_xlsx')}</button> <button type="button" className="btn" data-testid="f52-export-svg" onClick={exportSvg}>{t('ws.f52.export_svg')}</button></>}>
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr><th style={th}>{t('ws.f52.col_id')}</th><th style={th}>{t('ws.f52.col_name')}</th><th style={{ ...th, textAlign: 'right' }}>TF</th><th style={th}>{t('ws.f52.col_sig')}</th><th style={th}>{t('ws.f52.on_bar')}</th></tr></thead>
               <tbody>{sample.map(r => (

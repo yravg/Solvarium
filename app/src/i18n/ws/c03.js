@@ -432,6 +432,7 @@ const ROWS = [
   ['ws.f52.col_sig', 'Signal', 'Sinyal'],
   ['ws.f52.col_sig_title', 'The marker of the signal chosen for the Gantt', 'Penanda dari sinyal yang dipilih untuk Gantt'],
   ['ws.f52.on_bar', 'On the bar', 'Di batang'],
+  ['ws.f52.export_svg', 'Export SVG', 'Ekspor SVG'],
   ['ws.f52.exp_xlsx', 'XLSX: cell fill carries the colour', 'XLSX: isi sel membawa warna'],
   ['ws.f52.exp_svg', 'SVG: the marker is drawn', 'SVG: penanda digambar'],
   ['ws.f52.exp_fallback', 'An icon without a glyph falls back to the colour dot', 'Ikon tanpa glif kembali ke titik warna'],
