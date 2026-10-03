@@ -1,3 +1,45 @@
-// Workspace strings of cluster c08: English source + Indonesian (both must carry exactly the same keys; scripts/test-workspace.mjs).
+// Workspace strings of cluster c08 (F05 F31 F34 F36 F46 F54 F62 F67): English source + Indonesian, written as [en, id] pairs so the two tables cannot drift.
 // Keys: ws.<area>.<slug>. Other locales fall back to English per key.
-export default { en: {}, id: {} };
+const S = {
+  // ---- F31 undo list and logbook
+  'ws.undo.title': ['Undo list and logbook', 'Daftar urung dan buku catatan'],
+  'ws.undo.held': ['{n} steps held', '{n} langkah tersimpan'],
+  'ws.undo.unsaved': ['unsaved: {n} edits', 'belum disimpan: {n} edit'],
+  'ws.undo.undo': ['Undo', 'Urungkan'],
+  'ws.undo.redo': ['Redo', 'Ulangi'],
+  'ws.undo.tab_undo': ['Undo table', 'Tabel urung'],
+  'ws.undo.tab_log': ['Logbook', 'Buku catatan'],
+  'ws.undo.filter': ['Filter steps', 'Saring langkah'],
+  'ws.undo.k_all': ['All', 'Semua'],
+  'ws.undo.k_edit': ['Edits', 'Edit'],
+  'ws.undo.k_calc': ['Calc', 'Hitung'],
+  'ws.undo.k_accept': ['Agent', 'Agen'],
+  'ws.undo.k_import': ['Import', 'Impor'],
+  'ws.undo.k_data': ['Data', 'Data'],
+  'ws.undo.step': ['Step, newest first', 'Langkah, terbaru dulu'],
+  'ws.undo.kind': ['Kind', 'Jenis'],
+  'ws.undo.time': ['Time', 'Waktu'],
+  'ws.undo.restores': ['Restores on revert', 'Dipulihkan saat kembali'],
+  'ws.undo.row': ['row {n} selected', 'baris {n} dipilih'],
+  'ws.undo.revert_note': ['Revert to the state before step {from} - {label}. Steps {from} to {to} ({n}) move to Redo.', 'Kembali ke keadaan sebelum langkah {from} - {label}. Langkah {from} sampai {to} ({n}) pindah ke Ulangi.'],
+  'ws.undo.revert': ['Revert here', 'Kembali ke sini'],
+  'ws.undo.clear_sel': ['Clear selection', 'Hapus pilihan'],
+  'ws.undo.levelled': ['Levelled', 'Terataan'],
+  'ws.undo.none': ['No steps yet. Every edit, import, accepted proposal and calculation becomes one step.', 'Belum ada langkah. Setiap edit, impor, usulan yang diterima, dan perhitungan menjadi satu langkah.'],
+  'ws.undo.cleared': ['Opening another version cleared the undo list ({n} steps). Redo was cleared too.', 'Membuka versi lain menghapus daftar urung ({n} langkah). Ulangi ikut terhapus.'],
+  'ws.undo.switch_title': ['Opening another version', 'Membuka versi lain'],
+  'ws.undo.switch_note': ['The undo list ({n} steps) belongs to the open version and is cleared when another version opens; {unsaved} edits are not in a saved version yet. Save a version first to keep them.', 'Daftar urung ({n} langkah) milik versi yang terbuka dan dihapus saat versi lain dibuka; {unsaved} edit belum ada di versi tersimpan. Simpan versi dulu untuk menjaganya.'],
+  'ws.undo.depth': ['Logbook depth N', 'Kedalaman buku catatan N'],
+  'ws.undo.depth_label': ['Logbook depth', 'Kedalaman buku catatan'],
+  'ws.undo.depth_note': ['entries kept in this table; the audit log keeps everything', 'entri di tabel ini; log audit menyimpan semuanya'],
+  'ws.undo.audit': ['Open the audit log (read-only)', 'Buka log audit (hanya baca)'],
+  'ws.undo.user': ['User', 'Pengguna'],
+  'ws.undo.object': ['Object', 'Objek'],
+  'ws.undo.field': ['Field', 'Kolom'],
+  'ws.undo.before': ['Before', 'Sebelum'],
+  'ws.undo.after': ['After', 'Sesudah'],
+  'ws.undo.log_none': ['No logged edits for this project yet.', 'Belum ada edit tercatat untuk proyek ini.'],
+};
+const en = {}, id = {};
+for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
+export default { en, id };
