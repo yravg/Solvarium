@@ -121,6 +121,7 @@ export default function F09Window({ api, props }) {
   const onKey = (e) => {
     if (editing || chooser) return;
     const k = e.key, ctl = e.ctrlKey || e.metaKey;
+    if (menu && (k === 'Insert' || k === 'Delete')) { e.preventDefault(); const c = menu.c; setMenu(null); if (k === 'Insert') setChooser(true); else hideCol(c); return; } // on a column: Ins shows columns, Del hides it
     const go = (r, c) => { e.preventDefault(); const rr = Math.max(0, Math.min(rows.length - 1, r)), cc = Math.max(0, Math.min(cols.length - 1, c)); setCur({ r: rr, c: cc }); if (!e.shiftKey) clickRow(rr, {}); else clickRow(rr, { shiftKey: true }); ensureVisible(rr); };
     if (k === 'ArrowDown') go(cur.r + 1, cur.c); else if (k === 'ArrowUp') go(cur.r - 1, cur.c);
     else if (k === 'ArrowRight' || (k === 'Tab' && !e.shiftKey)) go(cur.r, cur.c + 1); else if (k === 'ArrowLeft' || (k === 'Tab' && e.shiftKey)) go(cur.r, cur.c - 1);
