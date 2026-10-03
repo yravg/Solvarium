@@ -598,5 +598,127 @@ await t('F65 hosting target: upload, notes, delete, 404 (SP-AA-04)', async () =>
   } finally { srv.close(); }
 });
 
+// ================================================================ F70 command reference
+const CR = await import('../src/workspace/logic/cmdRef.js');
+const PH = await import('../src/workspace/logic/phaseOps.js');
+const DSH = await import('../src/workspace/logic/docSheets.js');
+const RB = await import('../src/workspace/logic/refBooks.js');
+const { CATALOG } = await import('../src/workspace/catalog.js');
+const rsCtx = (extra = {}) => ctxOf(riverside(), { state: null, ...extra });
+const GW = 'Groundworks & foundations';
+
+await t('F70 reference data: seven families, signatures, status (SP-AB-10, SP-AB-11, SP-AB-12, SP-AB-14)', () => {
+  eq(CR.counts(), { phase: 12, structure: 12, compare: 19, export: 14, view: 18, docs: 53, ref: 9 }, 'commands per family from Appendix B (364 in all)');
+  eq(CR.CATALOGUE_SIZE, 364, 'the catalogue size is stated');
+  const c = CR.commandByName('PROJCOPYPHASEASPROJ');
+  eq([CR.signature(c), c.status, c.ui.feature], ['PROJCOPYPHASEASPROJ(phasecode, strcode)', 'implemented', 'F70'], 'signature card of PROJCOPYPHASEASPROJ');
+  eq(CR.commandByName('projmspxmlexport').status, 'implemented', 'lookup is case-insensitive; PROJMSPXMLEXPORT is implemented (Export > MS Project XML)');
+  const ids = new Set(CATALOG.map(x => x.id)), tabs = new Set(['gantt', 'data', 'dash']);
+  const all = CR.commands();
+  ok(all.every(x => ids.has(x.ui.feature) || tabs.has(x.ui.feature)), 'every command points at a screen of the catalogue or a tab');
+  ok(all.filter(x => x.runnable).every(x => x.status !== 'unsupported'), 'a command with a script binding is never unsupported');
+  const sc = CR.statusCounts(); ok(sc.implemented > 20 && sc.stub > 5 && sc.unsupported > 40 && sc.implemented + sc.stub + sc.unsupported === 137, 'status counts add up: ' + JSON.stringify(sc));
+  const bad = CR.executeCommand('PROJTRUNCATE', ['2024-01-01', '2024-12-31'], rsCtx());
+  ok(!bad.ok && bad.unsupported && /F54/.test(bad.error) && /Monthly control cycle/.test(bad.error), 'unsupported: the error names the screen: ' + bad.error);
+  const so = CR.executeCommand('PROJCOMPAREBASEPROJ', [], rsCtx()); ok(!so.ok && so.screenOnly && /Gantt/.test(so.error), 'implemented in a screen, no script binding yet: says where');
+  ok(!CR.executeCommand('NOPE', [], rsCtx()).ok, 'an unknown command is an error');
+});
+
+await t('F70 export commands run (SP-AB-12)', () => {
+  const c = rsCtx(), m = CR.executeCommand('PROJMSPXMLEXPORT', ['plan.xml'], c);
+  ok(m.ok && m.files[0].name === 'plan.xml' && mspxmlToProject(new TextDecoder().decode(m.files[0].bytes)).project.activities.length === 30, 'PROJMSPXMLEXPORT(plan.xml): 30 activities in the file');
+  const f = CR.executeCommand('PROJFILEEXPORT', ['rv_'], c); ok(f.ok && /\.zip$/.test(f.files[0].name), 'PROJFILEEXPORT(rv_): a zip of the table set');
+  ok(Object.keys(unzipSync(f.files[0].bytes)).every(n => n.startsWith('rv_')), 'with the prefix rv_');
+  ok(CR.executeCommand('PROJJSONEXPORT', [], c).ok, 'PROJJSONEXPORT');
+  const x = CR.executeCommand('PROJTABEXCELEXPORT', ['links'], c); ok(x.ok && unzipSync(x.files[0].bytes)['xl/worksheets/sheet1.xml'], 'PROJTABEXCELEXPORT(links): a workbook');
+  ok(/<table>/.test(new TextDecoder().decode(CR.executeCommand('PROJTABHTMLEXPORT', ['resources'], c).files[0].bytes)), 'PROJTABHTMLEXPORT(resources)');
+  eq(JSON.parse(new TextDecoder().decode(CR.executeCommand('PROJTABJSONEXPORT', ['activities'], c).files[0].bytes)).rows.length, 30, 'PROJTABJSONEXPORT(activities): 30 rows');
+  ok(!CR.executeCommand('PROJTABEXCELEXPORT', ['nope'], c).ok, 'an unknown table is an error');
+  const bytes = CR.executeCommand('PROJMSPXMLEXPORT', [], c).files[0].bytes;
+  const r = CR.executeCommand('CREATEPROJMSPXML', ['plan.xml'], { ...c, readFile: () => bytes }); eq([r.ok, r.project && r.project.activities.length], [true, 30], 'CREATEPROJMSPXML(plan.xml): reads it back, 30 activities');
+  const tsv = CR.executeCommand('SETFILEEXPIMP', ['TEXT: tables', 'DATEORDER: MDY'], c); eq(tsv.options.dateOrder, 'MDY', 'SETFILEEXPIMP(TEXT: dir) sets the directory and date order');
+  const set = unzipSync(f.files[0].bytes), files = Object.entries(set).map(([name, bytes]) => ({ name, bytes }));
+  const cp = CR.executeCommand('CREATEPROJFILE', [], { ...c, files }); eq([cp.ok, cp.summary && cp.summary.activities], [true, 30], 'CREATEPROJFILE(): the table set of the export reads back, 30 activities');
+});
+
+await t('F70 phase round trip: copy out, update back (SP-AB-09)', () => {
+  const p = riverside(), c = rsCtx(), ph = PH.phases(p); ok(ph.some(x => x.path === GW && x.count === 10), 'phases offered with their activity counts');
+  const cp = CR.executeCommand('PROJCOPYPHASEASPROJ', [GW, 'WBS'], c);
+  eq([cp.ok, cp.activities, cp.droppedLinks], [true, 10, 2], 'PROJCOPYPHASEASPROJ: 10 activities, the 2 links from A3 into A4 and A5 are not copied');
+  const inner = p.activities.filter(a => a.wbs === GW).reduce((n, a) => n + a.preds.length, 0) - 2;
+  eq(cp.project.activities.reduce((n, a) => n + a.preds.length, 0), inner, 'links inside the phase: ' + inner);
+  const back = CR.executeCommand('PROJUPDATEPHASEBYPROJ', [GW, 'WBS'], c);
+  eq([back.changed, back.added, back.removed], [[], [], []], 'update back with no edits: 0 changed, 0 added, 0 removed');
+  eq(JSON.stringify(back.project.activities), JSON.stringify(p.activities), 'the project is unchanged, activity for activity');
+  eq(E.solveCPM(back.project).makespan, E.solveCPM(p).makespan, 'and the finish is identical: ' + E.solveCPM(p).makespan);
+  // edits in the copy: A12 8 d (was 6), A10 removed, X1 added after A13
+  const sub = c.state.copy.project;
+  c.state.copy.project = { ...sub, activities: [...sub.activities.filter(a => a.id !== 'A10').map(a => (a.id === 'A12' ? { ...a, dur: 8 } : a)), { id: 'X1', name: 'Extra', dur: 2, preds: [{ id: 'A13', type: 'FS', lag: 0 }], req: {}, cal: 'wd5' }] };
+  const up = CR.executeCommand('PROJUPDATEPHASEBYPROJ', [GW], c);
+  eq([up.changed, up.added, up.removed], [['A12'], ['X1'], ['A10']], 'edited copy: A12 changed, X1 added, A10 removed');
+  const A = (id) => up.project.activities.find(a => a.id === id);
+  eq([A('A12').dur, A('X1').wbs, A('A4').preds.map(x => x.id)], [8, GW, ['A3']], 'A12 now 8 d, X1 in the phase, A4 keeps its link from A3 outside the phase');
+  ok(A('A13').preds.some(x => x.id === 'A8'), 'the link through the removed A10 is bridged: A8 now precedes A13');
+  ok(E.solveCPM(up.project).ok, 'the updated project solves');
+  // insert as a phase with a multiplier and a prefix
+  const o = CR.executeCommand('SETCOPYPROJ', ['CMULT: 2', 'CPREF: N_'], c); eq(o.options, { mult: 2, prefix: 'N_', suffix: undefined }, 'SETCOPYPROJ: multiplier 2, prefix N_');
+  const c2 = rsCtx(); CR.executeCommand('PROJCOPYPHASEASPROJ', [GW], c2); c2.state.copyOptions = { mult: 2, prefix: 'N_' };
+  const ins = CR.executeCommand('PROJINSPROJASPHASE', ['Slab copy'], c2);
+  eq([ins.ok, ins.project.activities.length, ins.project.activities.find(a => a.id === 'N_A4').dur], [true, 40, 16], 'PROJINSPROJASPHASE: 10 more activities, N_A4 = 2 x 8 d');
+  ok(E.solveCPM(ins.project).ok, 'the project with the inserted phase solves');
+  const clash = PH.insertProjectAsPhase(p, c2.state.copy.project, {}); ok(clash.error && /already in the project/.test(clash.error), 'inserting without a prefix is refused (ids clash)');
+});
+
+await t('F70 document sheet: fields, filter, formula, apply (SP-AB-15)', () => {
+  const c = rsCtx(), run = (n, a) => CR.executeCommand(n, a, c);
+  const d0 = run('PROJTABDOCCOPY', ['activities']); eq([d0.ok, d0.doc.rows.length, d0.doc.key], [true, 30, 'ID'], 'PROJTABDOCCOPY: the activity table as a document, key ID');
+  eq(d0.doc.fields.map(f => f.code + ':' + f.type), ['ID:TEXT', 'NAME:TEXT', 'WBS:TEXT', 'DUR:NUM', 'START:TIME'], 'typed columns TEXT / NUM / TIME');
+  eq(run('DOCAPPLYFILTERVALUES', ['WBS', 'contains', 'Groundworks']).ok, true, 'filter WBS contains Groundworks');
+  eq(DSH.visibleRows(c.state.docs.ACTIVITIES).length, 10, '10 of 30 rows visible');
+  const fm = run('DOCRUNFORMULA', ['NEWDUR = ROUND(DUR * 1.10)']);
+  ok(fm.ok && fm.changed === 10, 'DOCRUNFORMULA: NEWDUR = ROUND(DUR * 1.10) on the 10 visible rows');
+  const docA = c.state.docs.ACTIVITIES, row = (id) => docA.rows.find(r => r.ID === id);
+  eq([row('A4').NEWDUR, row('A5').NEWDUR, row('A6').NEWDUR, row('A11').NEWDUR, row('A1').NEWDUR], [9, 8, 7, 6, ''], '8 -> 9, 7 -> 8, 6 -> 7, 5 -> 6 (5.5 rounds up); rows outside the filter untouched');
+  const before = E.solveCPM(c.project).makespan;
+  const ap = run('DOCAPPLYCURRPROJTAB', ['ACTIVITIES']);
+  eq([ap.ok, ap.applied], [true, 10], 'apply to the activity table: 10 duration changes, the 20 rows outside the filter stay');
+  eq([ap.project.activities.find(a => a.id === 'A4').dur, ap.project.activities.find(a => a.id === 'A1').dur], [9, 0], 'A4 = 9 d, the A1 milestone untouched');
+  ok(E.solveCPM(ap.project).makespan > before, 'the schedule moves: ' + before + ' -> ' + E.solveCPM(ap.project).makespan);
+  const bad = DSH.runFormula(docA, 'NEWDUR = DUR / 0'); ok(bad.errors.length === 10 && /division by zero/.test(bad.errors[0].message), 'a division by zero is reported per row, not computed');
+  ok(throwsC(() => DSH.compileFormula('X = DUR +')), 'a broken formula is an error'); ok(throwsC(() => DSH.compileFormula('X = FOO(1)')), 'an unknown function is an error');
+  eq(DSH.compileFormula('Y = 2 + 3 * (4 - 1)').eval({}), 11, 'precedence and parentheses: 2 + 3 * (4 - 1) = 11');
+  eq(DSH.compileFormula('Y = -ABS(0 - 3) + MAX(1, 5, 2)').eval({}), 2, 'unary minus and functions');
+  // compare and merge
+  const a = { ...DSH.newDoc('A'), fields: [{ code: 'ID', name: 'ID', type: 'TEXT' }, { code: 'DUR', name: 'Dur', type: 'NUM' }], rows: [{ ID: 'x', DUR: 1 }, { ID: 'y', DUR: 2 }], key: 'ID' };
+  const b = { ...DSH.newDoc('B'), fields: [{ code: 'ID', name: 'ID', type: 'TEXT' }, { code: 'DUR', name: 'Dur', type: 'NUM' }, { code: 'NOTE', name: 'Note', type: 'TEXT' }], rows: [{ ID: 'x', DUR: 5, NOTE: 'n' }, { ID: 'z', DUR: 3, NOTE: '' }], key: 'ID' };
+  eq(DSH.compareDocs(a, b), { changed: [{ key: 'x', field: 'DUR', a: 1, b: 5 }], added: ['z'], removed: ['y'], rows: 1 }, 'compare: 1 changed, z added, y removed');
+  const mg = DSH.mergeDocs(a, b); eq([mg.doc.rows.map(r => r.ID + ':' + r.DUR), mg.doc.fields.length, mg.added], [['x:5', 'y:2', 'z:3'], 3, { rows: 1, cols: 1, cells: 2 }], 'merge: z added, column NOTE added, x overwritten');
+  eq(DSH.mergeDocs(a, b, { newRow: false, newCol: false, existRowExistCol: false }).doc.rows.map(r => r.DUR), [1, 2], 'merge options off: nothing changes');
+  const hid = DSH.hideColumns(a, ['dur']); eq(DSH.docTable(hid).cols, ['ID'], 'hidden columns leave an export');
+  const inv = DSH.invertFilter(DSH.applyFilter(a, 'ID', '=', 'x')); eq(DSH.visibleRows(inv), [1], 'invert filter');
+  eq(DSH.fromTable({ cols: ['ID', 'Dur', 'Date'], rows: [['a', '1', '2024-01-02'], ['b', '2.5', '2024-01-03']] }).fields.map(f => f.type), ['TEXT', 'NUM', 'TIME'], 'a table becomes a document with inferred types (Copy as new document)');
+  ok(DSH.exportDoc(DSH.applyFilter(a, 'ID', '=', 'x'), 'csv').includes('x,1') && !DSH.exportDoc(DSH.applyFilter(a, 'ID', '=', 'x'), 'csv').includes('y,2'), 'document export respects the filter');
+  const nd = run('CREATEDOCNEW', ['DUR-REVIEW', '1']); const af = run('DOCADDFIELD', ['NEWDUR', 'New duration', 'NUM']); eq([nd.ok, af.doc.fields[0].type], [true, 'NUM'], 'CREATEDOCNEW + DOCADDFIELD');
+});
+function throwsC(f) { try { f(); return false; } catch { return true; } }
+
+await t('F70 reference book: audited, reversible, with a diff (SP-AB-16)', () => {
+  const p = riverside(), book = { code: 'RIV-NORMS', version: '3', name: 'Riverside norms', rules: [{ wbs: 'Groundworks', field: 'dur', op: 'mul', value: 1.1, label: 'excavator and piling norm' }] };
+  const r = RB.applyBook(p, book);
+  eq([r.problems, r.changes.length, r.changes[0]], [[], 10, { id: 'A4', field: 'dur', before: 8, after: 9, rule: 'excavator and piling norm' }], '10 activities changed, A4 8 -> 9');
+  ok(r.hash[0] !== r.hash[1] && /^[0-9a-f]{8}$/.test(r.hash[0]), 'the result hash changes: ' + r.hash.join(' -> '));
+  eq(RB.applyBook(r.project, { ...book, rules: [{ ...book.rules[0], value: 1 }] }).changes.length, 0, 'a factor of 1 changes nothing');
+  eq(r.project.activities.find(a => a.id === 'A1').dur, 0, 'milestones are not touched');
+  const b2 = RB.applyBook(p, { code: 'X', rules: [{ id: '^A1$', field: 'dur', op: 'set', value: 5 }, { id: '^A4$', field: 'dur', op: 'add', value: 2 }, { id: '^A4$', field: 'dur', op: 'mul', value: 2 }] });
+  eq(b2.changes.map(x => x.id + ':' + x.after), ['A4:20'], 'rules apply in order on what the previous left: (8 + 2) x 2 = 20; a set on a milestone is skipped');
+  const gate = RB.applyBook(p, { code: 'BAD', rules: [{ field: 'dur', op: 'mul', value: 2 }, { id: '(', field: 'cost', op: 'x', value: 'a' }] });
+  ok(gate.changes.length === 0 && gate.problems.length >= 4 && gate.project === p, 'the plan gate refuses a bad book and applies nothing: ' + gate.problems.length + ' problems');
+  const c = rsCtx(); c.state = { docs: {}, books: { 'RIV-NORMS': book } };
+  const ex = CR.executeCommand('PROJAPPLYREF', ['RIV-NORMS'], c); eq([ex.ok, ex.changes.length], [true, 10], 'PROJAPPLYREF(RIV-NORMS) runs the book');
+  ok(!CR.executeCommand('PROJAPPLYREF', ['NOPE'], c).ok, 'an unknown book is an error');
+  const rec = RB.auditRecord([{ id: 416 }], { command: 'PROJAPPLYREF RIV-NORMS', book, changes: r.changes, hash: r.hash, before: 129, after: E.solveCPM(r.project).makespan });
+  eq([rec.id, rec.book, rec.gate, rec.changes], [417, 'RIV-NORMS v3', 'passed', 10], 'audit record: next id, book and version, gate, change count');
+});
+
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
