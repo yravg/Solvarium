@@ -353,6 +353,7 @@ export default function GanttTab({ v, ctx, app }) {
                       <div style={sx(r.floatStyle)} />
                       <div style={sx(r.flexStyle)} />
                       <div style={sx(r.ghostStyle)} />
+                      {r.cxStyle && r.cxStyle !== 'display:none;' ? <div data-testid={'gt-cancelled-' + r.aid} title={tr('ws.switch.st_cancelled')} style={sx(r.cxStyle)} /> : null}
                       {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-bar-' + r.aid : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.barStyle)}>{r.canHandle ? <span className="gt-lh" data-link-handle={r.aid} /> : null}</div> : <div title={r.tip} style={sx(r.barStyle)} />}
                       {fills && fills.get(r.key) ? <FillVeil f={fills.get(r.key)} tip={r.tip} /> : null}
                       {v.gtEdit ? <div className="gt-bar" data-bar={r.aid} data-testid={r.aid ? 'gt-ms-' + r.aid : undefined} tabIndex={0} aria-label={r.tip} style={sx(r.msStyle)} /> : <div title={r.tip} style={sx(r.msStyle)} />}
