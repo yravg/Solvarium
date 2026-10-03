@@ -61,6 +61,8 @@ export const counts = () => Object.fromEntries(FAMILIES.map(f => [f.id, commands
 export const statusCounts = () => { const n = { implemented: 0, stub: 0, unsupported: 0 }; for (const c of commands()) n[c.status]++; return n; };
 /** NAME(p1, p2) text of a command */
 export const signature = (c) => c.name + '(' + c.params + ')';
+/** the command as lines for a script (F70 "Insert into script"): its description as a comment, the signature as a statement with the parameter names to fill in -> { name, text } */
+export const scriptSnippet = (c) => ({ name: 'Reference: ' + c.name, text: '// ' + String(c.description || c.name).replace(/\s+/g, ' ').trim() + '\n' + c.name + ' (' + c.params + ');\n' });
 
 // ---------------------------------------------------------------- run
 const kv = (args) => { const o = {}; for (const a of args) { const m = /^\s*([A-Za-z]+)\s*:\s*(.*)$/.exec(a); if (m) o[m[1].toUpperCase()] = m[2].trim(); } return o; };

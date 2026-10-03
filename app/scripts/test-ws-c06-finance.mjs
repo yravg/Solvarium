@@ -41,6 +41,7 @@ function miniProject() {
   const tot = G.centreTotals(cc, cm); near(tot.spend, 51690, 'IncSpend centres add to 51,690'); near(tot.profit, -55000, 'IncProf centre carries the income');
   eq(cm.centres.length, 7, '5 centres + 2 derived'); const ids = cm.centres.map(c => c.id);
   eq(G.moveCentre(cm, ids[1], -1).centres[0].id, ids[1], 'reorder up'); eq(G.moveCentre(cm, ids[0], -1).centres[0].id, ids[0], 'first stays first');
+  eq(G.moveCentreTo(cm, ids[3], ids[0]).centres.map(c => c.id).join(), [ids[3], ids[0], ids[1], ids[2], ...ids.slice(4)].join(), 'drag a centre before another (drag to reorder)'); eq(G.moveCentreTo(cm, ids[0], null).centres[6].id, ids[0], 'dropped on the end: last'); eq(G.moveCentreTo(cm, ids[2], ids[2]), cm, 'dropped on itself: unchanged'); eq(G.moveCentreTo(cm, 'nope', ids[0]), cm, 'unknown id: unchanged');
   const comp1 = cf.components[0].id, moved = G.setMember(cm, ids[1], 'component', comp1, true);
   ok(!moved.centres[0].members.some(m => m.id === comp1) && moved.centres[1].members.some(m => m.id === comp1), 'a component is in one centre: moving takes it out of the previous one');
   const ct = cm.centres.find(c => c.code === 'CT'), fc = cm.centres.find(c => c.code === 'FC');

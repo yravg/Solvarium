@@ -129,7 +129,7 @@ const MSP_CSTR = { CS_ALAP: 1, CS_MANDSTART: 2, CS_MANDFIN: 3, CS_MSOA: 4, CS_MS
 
 // msp = export options (all default off / as before): links:false and resources:false leave those blocks out; manual writes the tasks as manually scheduled;
 // deadline writes a Finish No Later Than constraint as the task Deadline (task stays As Soon As Possible); durFormat / lagFormat 5 = hours, 7 = days;
-// minutesPerDay / minutesPerWeek / daysPerMonth are MS Project's conversion values.
+// minutesPerDay / minutesPerWeek / daysPerMonth are MS Project's conversion values; costs = { activity code: amount } written as the task Cost (F12 cost centre as total cost).
 export function writeMSPXML(px, { report, msp = {} } = {}) {
   const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
   const warn = (code, ids) => { if (report && ids.length) (report.warnings || (report.warnings = [])).push({ code, ids }); };
@@ -212,6 +212,7 @@ export function writeMSPXML(px, { report, msp = {} } = {}) {
       + (t.total_float_hr_cnt !== '' && t.total_float_hr_cnt != null ? '<TotalSlack>' + Math.round(num(t.total_float_hr_cnt) * 600) + '</TotalSlack>' : '')
       + '<PercentComplete>' + pct + '</PercentComplete>' + E('ActualStart', mdate(aS)) + E('ActualFinish', mdate(aF)) + E('RemainingDuration', mdur(mile ? 0 : rem))
       + '<ConstraintType>' + (cs != null ? cs : 0) + '</ConstraintType>' + (calUid.has(String(t.clndr_id)) ? '<CalendarUID>' + X(t.clndr_id) + '</CalendarUID>' : '') + (cs != null && cs !== 1 ? E('ConstraintDate', mdate(t.cstr_date)) : '') + (asDeadline ? E('Deadline', mdate(t.cstr_date)) : '')
+      + (msp.costs && msp.costs[t.task_code] != null ? E('Cost', Math.round(num(msp.costs[t.task_code]) * 100)) : '') // MSPDI keeps a cost in hundredths of the currency unit
       + '<PhysicalPercentComplete>' + pct + '</PhysicalPercentComplete>' + links + bl + '</Task>';
   };
   const emit = (w, level, outline) => { // summary task for the WBS node, its activities, then its child nodes

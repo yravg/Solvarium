@@ -23,7 +23,7 @@ const ids = new WeakMap(); let seq = 0;
 const idOf = (o) => { if (!o || typeof o !== 'object') return 0; if (!ids.has(o)) ids.set(o, ++seq); return ids.get(o); };
 function sig(api) {
   const a = api.app; if (!a || !a.state) return '';
-  return [a.state.editRev, a.state.display, idOf(a.project), idOf(a.leveled), idOf(a.baseline), a.calcProfile ? a.calcProfile() : '', a.state.startDate].join('|');
+  return [a.state.editRev, a.state.display, idOf(a.project), idOf(a.leveled), idOf(a.baseline), a.calcProfile ? a.calcProfile() : '', a.state.startDate, a.state.gantt && a.state.gantt.showMaterials ? 1 : 0].join('|');
 }
 
 /** The open project, the CPM the screens show and a ctx for the c06 logic. */
