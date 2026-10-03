@@ -4,7 +4,7 @@
 //
 // Usage: npm run test:ws-c11
 import '../src/i18n/ws/register.js';
-import { parseScript, parseMacroFile, expandStd, highlightLine, scriptText, stripComment } from '../src/workspace/logic/cmdScript.js';
+import { parseScript, parseMacroFile, parseMacroTable, expandStd, highlightLine, scriptText, stripComment } from '../src/workspace/logic/cmdScript.js';
 import { registry, entryOf, FAMILY_IDS, familyCounts, statusCounts, PRIORITY_21, complete, checkArgs, policyOf, argDigest, parseParams, BOUND, EXTENSIONS } from '../src/workspace/logic/cmdRegistry.js';
 
 let fails = 0, passes = 0;
@@ -399,6 +399,80 @@ await t('F75 dashboard, report, portfolio commands (SP-AB-17)', () => {
   eq(PF.consolidate([facts.depot, { status: 'failed' }]).failed, 1, 'consolidate counts failed');
 });
 
+await t('F75 health score, trend, rounds, top risk on every row (SP-17-22, SP-16-06)', () => {
+  const f = PF.readFacts(E, fig(), { id: 'x', name: 'X', prevScore: 60, rounds: [2, 3] });
+  eq([f.score, f.level, f.topRisk.no], [67.9, 'L3', 1], 'score = the scorecard composite of the member (fig1: 67.9, L3); top risk = the first failing headline check (#1 logic)');
+  ok(/D/.test(f.topRisk.text) && /1\/4/.test(f.topRisk.text), 'the top risk names the activity and the count: ' + f.topRisk.text);
+  eq([f.trend, f.rounds], [7.9, [2, 3]], 'trend = score minus the previous update score; rounds as recorded');
+  eq(PF.readFacts(E, fig(), { id: 'x' }).trend, null, 'no earlier update: no trend');
+  let p = PF.newProgramme('P'); p.members = [{ id: 'x', name: 'X', prevScore: 60, rounds: [2, 3] }, { id: 'y', name: 'Y', rounds: [1, 2] }];
+  const facts = { x: PF.readMember(E, p.members[0], () => fig()), y: { status: 'failed', error: 'e' } };
+  const g = PF.ganttRows(p, facts);
+  eq([g[0].score, g[0].level, g[0].trend, g[0].rounds, g[0].topRisk.no], [67.9, 'L3', 7.9, [2, 3], 1], 'Gantt row carries score, level, trend, rounds, top risk');
+  const rows = PF.reportRows(p, facts);
+  eq(rows[0].score, '67.9 L3', 'report score cell'); eq(rows[0].rounds, '2 / 3', 'report rounds cell'); eq(rows[0].trend, '+7.9', 'report trend cell');
+  ok(/logic/i.test(rows[0].topRisk), 'report top risk cell');
+  ok(rows[0].nextMs !== undefined, 'report next milestone cell');
+  ok(['Score', 'Trend', 'Rounds', 'Top risk', 'Next milestone'].every(h => PF.CSV_HEAD.includes(h)), 'CSV header carries score, trend, rounds, top risk, next milestone');
+  eq(PF.reportCsv(rows).split('\r\n')[0], PF.CSV_HEAD.join(','), 'CSV header = CSV_HEAD');
+  const sum = PF.programmeScore(p, facts);
+  eq([sum.score, sum.level, sum.rounds, sum.read, sum.failed], [67.9, 'L3', [2, 3], 1, 1], 'programme line: mean score of the read members, rounds summed over members read');
+});
+
+await t('F75 link kind scheduled vs carried and TF (SP-16-05)', () => {
+  let p = PF.newProgramme('P'); p.members = [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }];
+  const facts = { x: PF.readFacts(E, fig(), { id: 'x' }), y: PF.readFacts(E, fig(), { id: 'y' }) };
+  const sc = PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'y', activity: 'A' }, type: 'FS', lag: 2 }, facts).prog;
+  eq(sc.links[0].kind, 'scheduled', 'default kind = scheduled');
+  const ca = PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'y', activity: 'A' }, type: 'FS', lag: 2, kind: 'carried' }, facts).prog;
+  eq(ca.links[0].kind, 'carried', 'carried kind kept');
+  eq(PF.addLink(p, { from: { member: 'x', activity: 'C' }, to: { member: 'y', activity: 'A' }, kind: 'bogus' }, facts).ok, false, 'unknown kind refused');
+  eq(PF.programmeDates(sc, facts).dates.y.offset, 12, 'scheduled link moves the target (+12)');
+  eq(PF.programmeDates(ca, facts).dates.y.offset, 0, 'carried link is kept, not calculated: the target does not move');
+  const rev = PF.addLink(ca, { from: { member: 'y', activity: 'A' }, to: { member: 'x', activity: 'A' }, kind: 'carried' }, facts);
+  eq(rev.ok, true, 'a carried link never closes a scheduling loop');
+  eq(PF.linkRows(sc, facts).map(r => [r.kind, r.offset, r.tf, r.drives]), [['scheduled', 12, 0, true]], 'scheduled link: needed offset 12, TF 0 d, drives the target');
+  eq(PF.linkRows(ca, facts).map(r => [r.kind, r.offset, r.tf, r.drives]), [['carried', 12, -12, false]], 'carried link: would need 12, the target is at 0 so TF = -12 d, does not drive');
+  eq(PF.setLinkKind(ca, ca.links[0].id, 'scheduled').prog.links[0].kind, 'scheduled', 'setLinkKind carried -> scheduled');
+  const one = PF.setLinkKind(rev.prog, rev.prog.links[0].id, 'scheduled').prog;
+  eq(PF.setLinkKind(one, one.links[1].id, 'scheduled').ok, false, 'making the reverse link scheduled would close a loop: refused');
+  eq(PF.setLinkKind(ca, ca.links[0].id, 'x').ok, false, 'unknown kind refused');
+  const withBase = { ...sc, sharedLevelling: true, priority: { x: 1, y: 2 } };
+  eq(PF.linkRows(withBase, facts)[0].tf >= 0, true, 'under shared levelling the TF reads from the placed dates (never negative for a scheduled link)');
+});
+
+await t('F75 shared levelling reserves per pool (SP-16-05)', () => {
+  let p = PF.newProgramme('P'); p.members = [{ id: 'x', name: 'X' }, { id: 'y', name: 'Y' }];
+  const low = () => { const q = fig(); q.activities = q.activities.map(a => ({ ...a, req: { LAB: 2 } })); return q; }; // Y: 2 laborers on every activity, peak 4
+  const facts = { x: PF.readFacts(E, fig(), { id: 'x' }), y: PF.readFacts(E, low(), { id: 'y' }) };
+  const sh = { ...p, priority: { x: 1, y: 2 }, sharedLevelling: true };
+  eq(PF.sharedLevel(sh, facts).placements.map(q => [q.member, q.offset]), [['x', 0], ['y', 7]], 'no reserve: Y waits 7 days (X peaks at 8 on days 3-6)');
+  const t0 = PF.poolTable(sh, facts);
+  eq(t0.length, 1, 'one pool: LAB');
+  eq([t0[0].pool, t0[0].cap, t0[0].reserve, t0[0].peaks, t0[0].result], ['LAB', 8, null, { x: 8, y: 4 }, 'ok'], 'cap 8 (largest a member declares), no reserve, peak per project, result ok (no day over)');
+  const r = PF.setReserve(sh, 'LAB', 'x', 3, facts);
+  eq(r.ok, true, 'reserve accepted');
+  eq(PF.poolTable(r.prog, facts)[0].reserve, { member: 'x', units: 3 }, 'reserve row: 3 units held for X');
+  const lv = PF.sharedLevel(r.prog, facts);
+  eq(lv.placements.map(q => [q.member, q.offset]), [['x', 0], ['y', 10]], 'every project but X sees 8 - 3 = 5 units: Y (2 + X 4 = 6 > 5 on days 0-2) waits until X is done: offset 10');
+  eq(PF.poolTable(r.prog, facts)[0].heldFor, 'x', 'the table says who the units are held for');
+  eq(PF.setReserve(sh, 'LAB', 'x', 9, facts).ok, false, 'a reserve above the capacity is refused');
+  eq(PF.setReserve(sh, 'NOPE', 'x', 1, facts).ok, false, 'an unknown pool is refused');
+  eq(PF.setReserve(sh, 'LAB', 'zz', 1, facts).ok, false, 'an unknown member is refused');
+  eq(PF.setReserve(r.prog, 'LAB', 'x', 0, facts).prog.reserves, {}, 'reserve 0 clears it');
+  eq(PF.poolTable({ ...sh, sharedLevelling: false }, facts)[0].result, 'over', 'without the toggle the members sit on their own dates: X 8 + Y 4 on days 3-6 is over the pool');
+});
+
+await t('F75 dashboard overload tile and latest finish (SP-16-06)', () => {
+  const load = PD.demoLoader(E), prog = PD.demoProgramme();
+  const facts = Object.fromEntries(prog.members.map(m => [m.id, PF.readMember(E, m, load)]));
+  const d = PF.dashboard(prog, facts);
+  eq(d.overload.sum, Object.values(facts).filter(f => f.status === 'ok').reduce((s, f) => s + f.overloads, 0), 'overload res-days = sum of the members read');
+  ok(d.rows.filter(r => r.status === 'ok').every(r => r.overloads != null), 'each ok row carries its overload');
+  eq(d.latestFinish.date, PF.consolidate(Object.values(facts)).finish, 'latest finish tile = consolidated finish');
+  ok(typeof d.latestFinish.member === 'string', 'names the project that finishes last');
+});
+
 await t('F75 portfolio commands in a script never change a member (SP-AB-17)', () => {
   const p = fig(); const mem = memFs({});
   const sess = createSession({ E, fs: mem, user: 'u', project: p, code: 'FIG', ver: '1' });
@@ -481,6 +555,151 @@ await t('F74 users, invites, notifications, chat, security (SP-01-10, SP-19-10, 
   eq(AC.personalNotice(ho, 'b', 'Hello', AC.periodEvents(hp, hc, 6, 6), (d) => 'd' + d).body, null, 'nothing to report: no message');
   eq(AC.GATED.map(([n]) => entryOf(n).name), ['DOCCLOSE', 'PROJTABDOCCOPY', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'], 'Close, Copy as new document, Send notifications, Upload to WEB are listed in the registry');
   eq(['DOCCLOSE', 'SM_NOTIFY', 'PROJTABUPLOADTOWEB'].map(n => entryOf(n).status), ['unsupported', 'unsupported', 'unsupported'], 'Close, Send notifications and Upload to WEB do not run from a script (the Organisation window shows them disabled; Copy as new document runs from c07)');
+});
+
+await t('F71 macro table: standard macros, own macros with their source, bad lines (SP-15-08)', () => {
+  const mt = parseMacroTable('// site\nDIR = C:\\w\\\nCODE : WB-9 // trailing\nthis is not a macro\nQ = "a b"\nCODE = CF', { std: { CurrentDate: '01/06/2024', DataDate: '15/07/2024', ProjCode: 'DEMO-RIV' }, source: 'window' });
+  eq(mt.rows.map(r => [r.name, r.value, r.source]), [['CURRENTDATE', '01/06/2024', 'standard'], ['DATADATE', '15/07/2024', 'standard'], ['PROJCODE', 'DEMO-RIV', 'standard'], ['DIR', 'C:\\w\\', 'window'], ['CODE', 'CF', 'window'], ['Q', 'a b', 'window']], 'standard macros first, then each own macro (the last definition of CODE wins) with its source');
+  eq(mt.errors.map(e => [e.line, e.text]), [[4, 'this is not a macro']], 'a line that is not NAME = value is an error with its line number');
+  eq(parseMacroTable('X = 1', { source: 'option' }).rows.filter(r => r.source !== 'standard').map(r => r.source), ['option'], 'the source label is the caller\'s (window, option, file)');
+  eq(parseMacroTable('', {}).rows.length, 3, 'an empty text leaves the three standard macros, with no value until the project gives them');
+  eq(parseMacroTable('X = 1').rows.find(r => r.name === 'DATADATE').value, '', 'a standard macro without a value shows empty');
+});
+
+await t('F35 registry JSON, coverage and `commands` in the command line, policy transcript (SP-AB-01, SP-15-06)', async () => {
+  const CV = await import('../src/workspace/logic/cmdCoverage.js'), { cliExecute, parseArgs } = await import('../src/workspace/logic/cmdCli.js'), { memFs: mfs } = await import('../src/workspace/logic/cmdSession.js');
+  const Ex = await import('../src/engine/engine.js');
+  const cov = CV.coverage(), sc = statusCounts(registry().filter(e => !e.ext));
+  eq([cov.total, cov.implemented + cov.stub + cov.unsupported], [364, 364], 'the Appendix B rows: 364, every one has a status');
+  eq([cov.implemented, cov.stub, cov.unsupported], [sc.implemented, sc.stub, sc.unsupported], 'the coverage counts are the registry counts');
+  eq(Object.values(cov.byFamily).reduce((s, f) => s + f.total, 0), 364, 'the families add up');
+  eq(Object.values(cov.byGroup).reduce((s, f) => s + f.total, 0), 364, 'the groups add up');
+  eq([cov.priority.total, cov.priority.implemented + cov.priority.stub + cov.priority.unsupported], [21, 21], 'the priority-21 commands are counted apart');
+  eq(cov.percent, Math.round(1000 * (cov.implemented + cov.stub) / 364) / 10, 'percent = (implemented + shortened) of the 364');
+  const lines = CV.coverageLines(cov);
+  ok(/364/.test(lines[0]) && lines.some(l => /^PROJ\b/.test(l)) && lines.some(l => /priority/i.test(l)), 'the report lines name the total, every family and the priority 21');
+  const rj = JSON.parse(CV.registryJson());
+  eq(rj.length, registry().length, 'registry JSON: one object per row, the overloaded command twice');
+  ok(rj.every(r => r.name && r.family && r.group && r.status && r.minRole && r.effect && Array.isArray(r.params)), 'each row carries name, family, group, status, role, effect, params');
+  eq(rj.find(r => r.name === 'PROJCALCSCHED').status, entryOf('PROJCALCSCHED').status, 'and the real status');
+  eq(parseArgs(['commands', '--coverage']).cmd, 'commands', 'parseArgs knows the commands command');
+  eq(parseArgs(['commands', '--coverage']).errors, [], 'with no script needed');
+  const fs0 = mfs({});
+  const c1 = cliExecute(['commands', '--coverage'], { E: Ex, fs: fs0 });
+  eq([c1.exit, c1.lines[0]], [0, lines[0]], 'schedmate commands --coverage prints the report, exit 0');
+  const c2 = cliExecute(['commands'], { E: Ex, fs: fs0 });
+  eq([c2.exit, c2.lines.length > 364], [0, true], 'schedmate commands lists the rows');
+  const c3 = cliExecute(['commands', '--json', 'registry.json'], { E: Ex, fs: fs0 });
+  eq([c3.exit, JSON.parse(new TextDecoder().decode(fs0.readFile('registry.json'))).length], [0, registry().length], 'commands --json writes the registry file');
+  eq(cliExecute(['commands', '--bogus'], { E: Ex, fs: fs0 }).exit, 2, 'an unknown option is still exit 2');
+  const pt = CV.policyTranscript(Ex);
+  eq(pt.map(x => x.exit), [2, 1, 1], 'policy transcript: unsupported stops with exit 2, --skip-unsupported gives exit 1, a tolerant key gives exit 1');
+  ok(/PROJTABUPLOADTOWEB UNSUPPORTED/.test(pt[0].lines.join('\n')) && /Export, line 2/.test(pt[0].lines.join('\n')), 'the stop names the command, its group and the line');
+  ok(/skipped/.test(pt[1].lines.join('\n')) && /--skip-unsupported/.test(pt[1].cmd), 'the skip run logs the command as skipped');
+  ok(/unknown key BOGUSKEY ignored/.test(pt[2].lines.join('\n')), 'the tolerant key warns and the run goes on');
+});
+
+await t('F71 macro sources, Copy CLI line, delete by typed code (SP-15-08, SP-15-09)', async () => {
+  const { macroSources, deleteConfirmed } = await import('../src/workspace/logic/cmdScript.js'), { cliLine } = await import('../src/workspace/logic/cmdCli.js');
+  const ms = macroSources({ window: 'CODE = CF\nQ = 2', option: 'CODE = DEMO\nDIR = C:\\w', std: { DataDate: '15/07/2024' } });
+  eq(ms.rows.filter(r => r.source !== 'standard').map(r => [r.name, r.value, r.source]), [['CODE', 'CF', 'window'], ['DIR', 'C:\\w', 'option'], ['Q', '2', 'window']], 'an own macro shows its value and where it comes from; the window overrides the option text (CODE = CF)');
+  eq(ms.map, { CODE: 'CF', DIR: 'C:\\w', Q: '2' }, 'the map a run uses');
+  eq(ms.rows.find(r => r.name === 'DATADATE').value, '15/07/2024', 'a standard macro shows the value it has now');
+  eq(macroSources({ window: 'bad line\nX = 1', option: 'worse' }).errors.map(e => [e.where, e.line]), [['option', 1], ['window', 1]], 'a line that is not NAME = value is an error, with where it is');
+  eq(macroSources({}).rows.length, 3, 'only the standard macros without any text');
+  eq(cliLine({ script: 'nightly.pscript', macros: 'site.pmac', dryRun: true }), 'schedmate-cli run nightly.pscript --macros site.pmac --dry-run', 'Copy CLI line: the command that gives the same run');
+  eq(cliLine({ script: 'my script.pscript' }), 'schedmate-cli run "my script.pscript"', 'a name with a space is quoted');
+  eq(cliLine({ script: 'a.pscript', role: 'viewer', quiet: true }), 'schedmate-cli run a.pscript --quiet --role viewer', 'role and quiet');
+  eq([deleteConfirmed('DEMO-RIV', 'DEMO-RIV'), deleteConfirmed(' demo-riv ', 'DEMO-RIV'), deleteConfirmed('DEMO', 'DEMO-RIV'), deleteConfirmed('', ''), deleteConfirmed('x', '')], [true, false, false, false, false], 'delete needs the project code typed exactly; no code, no delete');
+});
+
+await t('F30 console toggles rewrite the command line (SP-15-03)', async () => {
+  const { toggleFlag, hasFlag } = await import('../src/workspace/logic/cmdCli.js');
+  const L = 'product-cli run nightly.pscript --macros site.pmac';
+  eq(hasFlag(L, '--quiet'), false, 'no --quiet yet');
+  eq(toggleFlag(L, '--quiet', true), L + ' --quiet', 'on: appended');
+  eq(hasFlag(toggleFlag(L, '--quiet', true), '--quiet'), true, 'and found');
+  eq(toggleFlag(L + ' --quiet', '--quiet', false), L, 'off: removed, the rest untouched');
+  eq(toggleFlag(L, '--quiet', true), toggleFlag(toggleFlag(L, '--quiet', true), '--quiet', true), 'on twice = on once');
+  eq(toggleFlag(L, '--json', true, 'out/report.json'), L + ' --json out/report.json', 'a flag with a value');
+  eq(toggleFlag(L + ' --json out/report.json', '--json', false), L, 'removing it takes its value too');
+  eq(toggleFlag('schedmate-cli run "my script.pscript"', '--dry-run', true), 'schedmate-cli run "my script.pscript" --dry-run', 'a quoted argument keeps its quotes');
+  eq(cliExecute(toggleFlag('product-cli run nightly.pscript', '--dry-run', true), { E, fs: demoFs() }).result.dryRun, true, 'the rewritten line runs as a dry run');
+});
+
+await t('F30 token panel logic: masking, role choices, the suites from package.json (SP-15-14, SP-16-07)', async () => {
+  const TA = await import('../src/workspace/logic/tokenApi.js'), fsx = await import('node:fs');
+  eq(TA.maskToken('smt_0123456789abcdef'), 'smt_\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022', 'a token is masked after its prefix, whatever its length');
+  eq(TA.maskToken(''), '', 'nothing to mask');
+  eq([TA.roleChoices('admin'), TA.roleChoices('planner'), TA.roleChoices('viewer'), TA.roleChoices('x')], [['viewer', 'planner', 'admin'], ['viewer', 'planner'], ['viewer'], ['viewer']], 'a token may carry a role up to the member\'s own');
+  const pkg = JSON.parse(fsx.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const su = TA.suitesFrom(pkg.scripts);
+  eq(su.length, Object.keys(pkg.scripts).filter(k => k.startsWith('test:')).length, 'one row per test: script of package.json (read, not typed in)');
+  ok(su.length > 30 && su.some(s => s.id === 'test:engine') && su.some(s => s.id === 'test:ws-c11'), 'the real list: ' + su.length + ' suites, the engine and this cluster among them');
+  eq(su.find(s => s.id === 'test:engine'), { id: 'test:engine', name: 'engine', cmd: 'npm run test:engine', kind: 'node' }, 'a row: id, short name, command, kind');
+  eq(su.find(s => s.id === 'test:ws-c11-ui').kind, 'browser', 'a -ui suite needs a browser');
+  eq(TA.suitesFrom({ 'test:a': 'node x', build: 'vite' }).map(s => s.id), ['test:a'], 'only test: scripts');
+});
+
+await t('F74 period filter, project and node chat threads, user folder (SP-04-15, SP-AB-18)', () => {
+  const hp = { activities: [{ id: 'X', name: 'Dig', dur: 3, wbs: 'N1' }, { id: 'Y', name: 'Pour', dur: 2, wbs: 'N2' }, { id: 'Z', name: 'Done', dur: 0, wbs: 'N1' }] }, hc = { S: { X: 5, Y: 6, Z: 8 }, F: { X: 8, Y: 8, Z: 8 } };
+  eq(AC.periodEvents(hp, hc, 5, 8, 'starts').map(e => e.day + e.event[0] + e.id), ['5sX', '6sY'], 'Starts only');
+  eq(AC.periodEvents(hp, hc, 5, 8, 'finishes').map(e => e.day + e.event[0] + e.id), ['7fX', '7fY', '8fZ'], 'Finishes only');
+  eq(AC.periodEvents(hp, hc, 5, 8, 'both').length, 5, 'Both = the default');
+  const org = { ...AC.newOrg('H'), users: [{ id: 'a', name: 'A', email: 'a@h.example', role: 'admin' }, { id: 'b', name: 'B', email: 'b@h.example', role: 'viewer' }], chat: { enabled: true, threads: [] } };
+  const n = AC.postMessage(org, { user: 'a', node: 'N1', text: 'node note' }, hp, 1);
+  eq([n.ok, n.org.chat.threads[0].scope, n.org.chat.threads[0].node, n.org.chat.threads[0].activityId], [true, 'node', 'N1', null], 'a node thread');
+  const pr = AC.postMessage(n.org, { user: 'a', scope: 'project', text: 'all hands' }, hp, 2);
+  eq([pr.ok, pr.org.chat.threads[1].scope, pr.org.chat.threads[1].node], [true, 'project', '*'], 'a project thread');
+  eq(AC.postMessage(pr.org, { user: 'a', node: 'N1', text: 'again' }, hp, 3).org.chat.threads.length, 2, 'the same node reuses its thread');
+  eq(AC.postMessage(org, { user: 'b', node: 'N1', text: 'x' }, hp, 1).status, 403, 'a viewer reads notes but cannot post to a node');
+  eq(AC.postMessage(org, { user: 'b', scope: 'project', text: 'x' }, hp, 1).status, 403, 'nor to the project');
+  eq(AC.postMessage(org, { user: 'a', node: 'NOPE', text: 'x' }, hp, 1).status, 404, 'an unknown node has no thread');
+  eq(AC.visibleThreads(pr.org, 'b').map(x => x.scope), ['node', 'project'], 'a viewer sees them (read access)');
+  const hid = { ...pr.org, grants: [{ user: 'b', node: 'N1', group: '*', level: 'none' }] };
+  eq(AC.visibleThreads(hid, 'b').map(x => x.scope), ['project'], 'a node the user cannot see keeps its thread hidden, the project thread stays');
+  const f = AC.setUserField(org, 'b', { folder: 'D:\\Mail\\out' }, 'a', 5);
+  eq([f.ok, f.org.users[1].folder, f.org.audit.slice(-1)[0].action], [true, 'D:\\Mail\\out', 'user-field'], 'admin sets the remote folder, audited');
+  eq(AC.setUserField(org, 'b', { folder: 'x' }, 'b', 5).status, 403, 'a viewer cannot');
+  eq(AC.setUserField(org, 'zz', { folder: 'x' }, 'a', 5).status, 404, 'unknown user');
+  const card = AC.securityCard(org, { exportEncrypted: true }).find(x => x.id === 'exports');
+  ok(card && card.ok && /set/.test(card.text) && !/not set/.test(card.text), 'security card: export passphrase item reads "set"');
+  ok(/not set/.test(AC.securityCard(org).find(x => x.id === 'exports').text), 'and "not set" without one');
+});
+
+await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is never stored (SP-04-16)', async () => {
+  const X = await import('../src/workspace/logic/exportCrypt.js');
+  eq(X.checkPassphrase('short').ok, false, 'a passphrase of 7 characters is refused');
+  eq(X.checkPassphrase('long enough').ok, true, 'eight characters or more is accepted');
+  const env = await X.encryptText('correct horse', 'At,User\r\n2024,u1\r\n');
+  eq([env.format, env.alg, env.kdf, env.hash], ['schedmate-encrypted', 'AES-GCM', 'PBKDF2', 'SHA-256'], 'the envelope names its algorithms');
+  ok(env.iterations >= 200000, 'PBKDF2 iterations are ' + env.iterations);
+  ok(!JSON.stringify(env).includes('u1') && !JSON.stringify(env).includes('correct horse'), 'neither the text nor the passphrase is in the envelope');
+  eq(await X.decryptEnvelope('correct horse', env), 'At,User\r\n2024,u1\r\n', 'round trip');
+  let bad = null; try { await X.decryptEnvelope('wrong horse!', env); } catch (e) { bad = e.message; }
+  ok(bad && /passphrase/.test(bad), 'a wrong passphrase fails: ' + bad);
+  const env2 = await X.encryptText('correct horse', 'At,User\r\n2024,u1\r\n');
+  ok(env2.salt !== env.salt && env2.iv !== env.iv && env2.data !== env.data, 'fresh salt and iv every time');
+  let tam = null; try { await X.decryptEnvelope('correct horse', { ...env, data: env.data.slice(0, -4) + (env.data.slice(-4) === 'AAAA' ? 'BBBB' : 'AAAA') }); } catch (e) { tam = e.message; }
+  ok(tam, 'a changed ciphertext is detected (GCM tag)');
+  eq(X.isEnvelope(env) && !X.isEnvelope({ a: 1 }) && !X.isEnvelope(null), true, 'isEnvelope');
+  eq([X.hasPassphrase(), X.setPassphrase('abcdefgh').ok, X.hasPassphrase()], [false, true, true], 'the passphrase lives in memory for the session');
+  eq(X.setPassphrase('abc').ok, false, 'too short: kept as before'); X.clearPassphrase(); eq(X.hasPassphrase(), false, 'cleared');
+  for (const k of Object.keys(globalThis.localStorage || {})) ok(!/pass/i.test(k), 'no storage key for a passphrase');
+  const s = await X.encryptWithSession('plain text'); eq(s, null, 'no passphrase set: no encryption');
+  X.setPassphrase('abcdefgh'); const s2 = await X.encryptWithSession('plain text'); eq(await X.decryptEnvelope('abcdefgh', s2), 'plain text', 'encryptWithSession uses the set passphrase'); X.clearPassphrase();
+});
+
+await t('F74 viewer mode app-wide (SP-05-31, SP-16-01)', async () => {
+  const V = await import('../src/workspace/logic/viewerMode.js'), R = await import('../src/projects/role.js');
+  eq(V.VIEW_ONLY_CONTROLS.map(c => c.key), ['level', 'optimize', 'accept', 'save-version', 'export'], 'the five controls the board disables: Level, Optimize, Accept, Save version, Export');
+  ok(V.VIEW_ONLY_CONTROLS.every(c => c.label && c.reason), 'each carries a label and the reason shown as its title');
+  eq([V.isViewOnly('viewer'), V.isViewOnly('editor'), V.isViewOnly('owner')], [true, false, false], 'only the viewer role is read-only');
+  eq(V.viewerBanner(), null, 'no banner for an owner');
+  V.viewAs('Maya Chen'); eq([R.getRole(), V.viewerBanner().who, V.viewerBanner().role], ['viewer', 'Maya Chen', 'viewer'], 'view as: the app role becomes viewer and the banner names the person');
+  V.leaveViewer(); eq([R.getRole(), V.viewerBanner()], ['owner', null], 'leaving restores the previous role');
+  R.setRole('viewer'); eq(V.viewerBanner().who, null, 'a viewer from the server has a banner without a name'); R.setRole('owner');
+  V.viewAs('A'); V.viewAs('B'); V.leaveViewer(); eq(R.getRole(), 'owner', 'entering twice keeps the first role to return to');
 });
 
 // ---------------------------------------------------------------- F30 command line, hosted API, bindings (SP-15-03, SP-20-36, SP-15-14, SP-16-07, SP-15-13)

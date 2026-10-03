@@ -7,6 +7,7 @@ import { openFeature } from '../workspace/open.js';
 import { tr } from '../i18n/index.js';
 import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
 import { ProfileChoice } from '../views/SpiderBits.jsx';
+import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 
 // Project folders (library.mjs): every file under the configured folders, read in
 // place, grouped by the origin of the import file. Without the dev server's
@@ -435,6 +436,7 @@ export function ProjectsDialogs({ pv }) {
 
 // Topbar version picker (select · Properties · Save version), shown while a saved project is open.
 export function VersionPicker({ pv }) {
+  const ro = useViewOnly(); // F74 viewer mode
   const p = pv.activeProject, c = pv.activeCutoff;
   if (!p || !c) return null;
   return (
@@ -445,7 +447,7 @@ export function VersionPicker({ pv }) {
         {sortByDate(p.cutoffs).map(x => <option key={x.id} value={x.id}>{x.label} · {fmtDate(x.cutoff_date)}</option>)}
       </select>
       <button className="dc-btn ghost compact" onClick={() => pv.setProps(true)}>Properties</button>
-      <button className="dc-btn ghost compact" onClick={() => pv.saveVersion(c.id)} title="Snapshot the current schedule as a new version">Save version</button>
+      <button className="dc-btn ghost compact" onClick={() => pv.saveVersion(c.id)} disabled={ro} title={viewOnlyTitle(ro, 'save-version') || 'Snapshot the current schedule as a new version'}>Save version</button>
       <button className="dc-btn ghost compact" data-testid="picker-export-xer" onClick={() => pv.exportXer(c.id, p.id)}>{tr('export.p6_title')}</button>
     </div>
   );
