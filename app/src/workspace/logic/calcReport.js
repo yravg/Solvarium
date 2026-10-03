@@ -1,0 +1,199 @@
+// F10 Calculation report: what stopped or worried a calculation and what changed against the run before. Pure (no React, no app):
+// the window and the calculation commands (calcCommands.js) call it with the project and the plan on screen.
+//
+//   checkAborts(project)                 -> { rules, aborts }   the abort catalogue (Spider's rules); an abort means NO schedule is produced
+//   checkWarnings(project, plan, ctx)    -> { rules, warnings } warnings still produce a schedule (overloads, quantity above capacity ...)
+//   snapshotRun(project, plan, o)        -> the numbers a run is compared on (finish, duration, cost, critical, overloaded res-days)
+//   runDelta(prev, cur)                  -> { finishWd, cost, critical, overResDays } (null fields when a side has no value)
+//   resolvedKeys(prevRun, curRun)        -> warning / abort keys of the run before that are gone now
+//   createRunLog(storage, key)           -> per-project list of runs (newest last), kept in a { get, set } store (api.prefs)
+//
+// Every rule has a state: 'fail' (found), 'pass' (checked, nothing found) or 'na' (not evaluated, with the reason: SchedMate's data model has
+// no such field). Items carry the activity ids so every row can jump to the Gantt; the window turns { rule, vals } into text (i18n).
+import { findLoops } from '../../analysis/quality/integrity.js';
+import { computeCosts } from '../../engine/engine.js';
+import { parseSpiderJSON, spiderVariableLoad } from '../../io/spider.js';
+
+export const ABORT_RULES = ['negDuration', 'negVolume', 'negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar', 'linkCycle', 'prevVersionMissing', 'portfolioNoPortfolio'];
+export const WARNING_RULES = ['overload', 'overAssigned', 'constraintViolation', 'negativeFloat', 'variableLoad', 'spiderNote', 'materialOverrun'];
+
+const num = (v) => { if (v === undefined || v === null || v === '') return null; const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+const srcOf = (project) => {
+  if (!project || !project.spiderSource) return null;
+  try { return parseSpiderJSON(project.spiderSource); } catch { return null; }
+};
+const rule = (id, state, items = [], reason = null) => ({ id, state: state === 'check' ? (items.length ? 'fail' : 'pass') : state, items, reason });
+
+/** The abort catalogue on the day-grid project and, when it carries one, its Spider source. */
+export function checkAborts(project, ctx = {}) {
+  const src = srcOf(project), rules = [];
+  const acts = (project && project.activities) || [];
+  const seen = new Set();
+  // negative duration: the day grid, and the Spider DurPlan (hours) the minute engine reads
+  const negDur = [];
+  for (const a of acts) if (typeof a.dur === 'number' && a.dur < 0) { seen.add(a.id); negDur.push({ ids: [a.id], vals: { id: a.id, name: a.name || '', dur: a.dur, unit: 'wd' } }); }
+  if (src) for (const a of src.activities || []) { const d = num(a.DurPlan); const c = String(a.Code); if (d != null && d < 0 && !seen.has(c)) negDur.push({ ids: [c], vals: { id: c, name: String(a.Name || ''), dur: d, unit: 'h' } }); }
+  rules.push(rule('negDuration', 'check', negDur));
+  // negative volume / quantity: resource quantity of an assignment (req units), the Spider VolPlan
+  const negVol = [];
+  for (const a of acts) for (const [r, u] of Object.entries(a.req || {})) if (u < 0) negVol.push({ ids: [a.id], vals: { id: a.id, name: a.name || '', what: r, value: u } });
+  if (src) for (const a of src.activities || []) { const v = num(a.VolPlan); if (v != null && v < 0) negVol.push({ ids: [String(a.Code)], vals: { id: String(a.Code), name: String(a.Name || ''), what: 'VolPlan', value: v } }); }
+  rules.push(rule('negVolume', 'check', negVol));
+  // negative productivity / workload: Spider assignment Number, Load, WorkLoadPlan (the day grid has no productivity)
+  if (src) {
+    const neg = [];
+    for (const r of src.assigns || []) for (const f of ['Number', 'Load', 'WorkLoadPlan']) { const v = num(r[f]); if (v != null && v < 0) neg.push({ ids: [String(r.OperCode)], vals: { id: String(r.OperCode), what: String(r.ResCode) + '.' + f, value: v } }); }
+    rules.push(rule('negProductivity', 'check', neg));
+    // a productivity activity derives its duration from volume / productivity: no volume, or no assignment to take the productivity from, cannot be calculated
+    const assigned = new Set([...(src.assigns || []), ...(src.assignsResourcesMults || [])].map(r => String(r.OperCode)));
+    const prod = [];
+    for (const a of src.activities || []) {
+      if (String(a.DPH) !== 'Productivity') continue;
+      const v = num(a.VolPlan), c = String(a.Code);
+      if (!(v > 0) || !assigned.has(c)) prod.push({ ids: [c], vals: { id: c, name: String(a.Name || ''), why: !(v > 0) ? 'volume' : 'assignment' } });
+    }
+    rules.push(rule('prodNoProductivity', 'check', prod));
+    // a hammock takes its finish from finish-side predecessors (FF, SF); with none it has no finish condition
+    const finSide = new Set((src.links || []).filter(l => /^(Finish-Finish|Start-Finish)$/.test(String(l.TypeSF))).map(l => String(l.SuccCode)));
+    const ham = (src.activities || []).filter(a => String(a.DPH) === 'Hammock' && !finSide.has(String(a.Code))).map(a => ({ ids: [String(a.Code)], vals: { id: String(a.Code), name: String(a.Name || '') } }));
+    rules.push(rule('hammockNoFinish', 'check', ham));
+    rules.push(rule('teamCalendar', 'check', teamCalendarItems(src)));
+  } else {
+    const why = 'no Spider source: the day grid has no productivity, hammock or team calendars';
+    for (const id of ['negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar']) rules.push(rule(id, 'na', [], why));
+  }
+  const loops = acts.length ? findLoops(project) : [];
+  rules.push(rule('linkCycle', 'check', loops.map(l => ({ ids: l.slice(), vals: { path: [...l, l[0]].join(' -> '), n: l.length } }))));
+  rules.push(ctx.method === 'previous'
+    ? rule('prevVersionMissing', 'check', ctx.previousVersion ? [] : [{ ids: [], vals: {} }])
+    : rule('prevVersionMissing', 'na', [], 'only for the Previous version levelling method, which SchedMate does not have'));
+  rules.push(rule('portfolioNoPortfolio', 'na', [], 'the project model has no portfolio flag'));
+  const aborts = rules.flatMap(r => r.items.map(it => ({ rule: r.id, ...it, key: r.id + ':' + it.ids.join(',') })));
+  return { rules, aborts };
+}
+
+// activities whose own calendar and the calendars of their resources never work at the same time (Spider aborts; the minute CPM falls back to the
+// activity calendar alone and warns). Weekly working hours per calendar code from the weeks table: an intersection with no common working day is empty.
+function teamCalendarItems(src) {
+  const weekOf = new Map((src.weeks || []).map(w => [String(w.Code), w]));
+  const calWeek = new Map((src.calendars || []).map(c => [String(c.Code), weekOf.get(String(c.WeekCode)) || c]));
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const workDays = (code) => { const w = calWeek.get(code); if (!w) return null; return DAYS.filter(d => num(w[d]) > 0); };
+  const dayRows = new Map();
+  for (const r of src.days || []) { const k = String(r.WeekCode) + '|' + r.DayNumber; (dayRows.get(k) || dayRows.set(k, []).get(k)).push([hm(r.Start), hm(r.Fin)]); }
+  const shifts = (code, d) => { const c = (src.calendars || []).find(x => String(x.Code) === code); const w = c ? String(c.WeekCode) : code; return dayRows.get(w + '|' + (d + 2 > 7 ? 1 : d + 2)) || null; };
+  const resCal = new Map((src.resources || []).map(r => [String(r.Code), r.Calen ? String(r.Calen) : null]));
+  const byAct = new Map();
+  for (const r of src.assigns || []) { const c = resCal.get(String(r.ResCode)); if (c) (byAct.get(String(r.OperCode)) || byAct.set(String(r.OperCode), new Set()).get(String(r.OperCode))).add(c); }
+  const projCal = String(((src.obsCont || [])[0] || {}).Calen || '');
+  const out = [];
+  for (const a of src.activities || []) {
+    const rc = byAct.get(String(a.Code)); if (!rc || !rc.size) continue;
+    const codes = [...new Set([String(a.Calen || projCal), ...rc])].filter(Boolean);
+    if (codes.length < 2 || codes.some(c => !calWeek.has(c))) continue;
+    let common = false;
+    for (let d = 0; d < 7 && !common; d++) {
+      if (!codes.every(c => (workDays(c) || []).includes(DAYS[d]))) continue;
+      // same working day: the shifts of that day must overlap too (when the file has intra-day rows)
+      let acc = null;
+      for (const c of codes) { const s = shifts(c, d); if (!s) { acc = acc || [[0, 1440]]; continue; } acc = acc ? overlap(acc, s) : s; }
+      if (!acc || acc.length) common = true;
+    }
+    if (!common) out.push({ ids: [String(a.Code)], vals: { id: String(a.Code), name: String(a.Name || ''), calendars: codes.join(' AND ') } });
+  }
+  return out;
+}
+const hm = (s) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? +m[1] * 60 + +m[2] : 0; };
+function overlap(a, b) {
+  const out = [];
+  for (const [s1, e1] of a) for (const [s2, e2] of b) { const s = Math.max(s1, s2), e = Math.min(e1, e2); if (e > s) out.push([s, e]); }
+  return out;
+}
+
+/** Resource overloads of a day-grid shaped plan ({ usage, makespan }): per resource the days over capacity, the peak and the first / last such day. */
+export function overloadRows(project, plan, capOf = null) {
+  const out = [];
+  if (!plan || !plan.usage) return out;
+  for (const r of project.resources || []) {
+    const u = plan.usage[r.id]; if (!u) continue;
+    const cap = capOf ? capOf(r) : r.cap;
+    let days = 0, peak = 0, from = -1, to = -1, sum = 0;
+    for (let t = 0; t <= (plan.makespan || 0) && t < u.length; t++) {
+      if (u[t] > cap + 1e-9) { days++; sum += u[t] - cap; peak = Math.max(peak, u[t]); if (from < 0) from = t; to = t; }
+    }
+    if (days) out.push({ res: r.id, name: r.name || r.id, cap, peak: Math.round(peak * 100) / 100, days, excess: Math.round(sum * 100) / 100, from, to });
+  }
+  return out;
+}
+
+/** Warnings of the plan on screen. ctx: { cpm (the CPM the screens show: TF, violations), spider (spiderAnalysis or null), levelled (bool), capOf } */
+export function checkWarnings(project, plan, ctx = {}) {
+  const rules = [];
+  const ov = overloadRows(project, plan, ctx.capOf);
+  rules.push(rule('overload', 'check', ov.map(o => ({ ids: idsUsing(project, o.res, plan, o.from, o.to), res: o.res, vals: o }))));
+  const cap = new Map((project.resources || []).map(r => [r.id, ctx.capOf ? ctx.capOf(r) : r.cap]));
+  const over = [];
+  for (const a of project.activities || []) for (const [r, u] of Object.entries(a.req || {})) if (cap.has(r) && u > cap.get(r)) over.push({ ids: [a.id], vals: { id: a.id, name: a.name || '', res: r, need: u, cap: cap.get(r) } });
+  rules.push(rule('overAssigned', 'check', over));
+  const viol = (ctx.cpm && ctx.cpm.violations) || [];
+  rules.push(rule('constraintViolation', 'check', viol.map(v => ({ ids: [v.id], vals: { id: v.id, type: v.type, msg: v.msg || '' } }))));
+  const tf = (ctx.cpm && ctx.cpm.TF) || {};
+  const neg = (project.activities || []).filter(a => tf[a.id] != null && tf[a.id] < 0);
+  rules.push(rule('negativeFloat', 'check', neg.length ? [{ ids: neg.map(a => a.id), vals: { n: neg.length, worst: Math.min(...neg.map(a => tf[a.id])) } }] : []));
+  if (project.spiderSource) {
+    const vl = spiderVariableLoad(project.spiderSource);
+    rules.push(rule('variableLoad', 'check', vl.items.map(it => ({ ids: [it.activity], vals: it }))));
+    const notes = (ctx.spider && ctx.spider.ok ? ctx.spider.warnings : []) || [];
+    rules.push(rule('spiderNote', 'check', notes.map(w => ({ ids: [], vals: { text: w } }))));
+  } else {
+    rules.push(rule('variableLoad', 'na', [], 'no Spider source'));
+    rules.push(rule('spiderNote', 'na', [], 'no Spider source'));
+  }
+  rules.push(rule('materialOverrun', 'na', [], 'the project model has no materials or cost limits'));
+  const warnings = rules.flatMap(r => r.items.map(it => ({ rule: r.id, ...it, key: r.id + ':' + (it.res || '') + it.ids.slice(0, 6).join(',') + (it.vals && it.vals.text ? it.vals.text : '') })));
+  return { rules, warnings };
+}
+function idsUsing(project, res, plan, from, to) {
+  return (project.activities || []).filter(a => (a.req || {})[res] > 0 && plan.S[a.id] != null && plan.S[a.id] <= to && plan.F[a.id] > from).map(a => a.id);
+}
+
+/** The numbers two runs are compared on. plan = day-grid shaped result; o: { kind, critical (Set|array), finishMs, finishText, ms, engine, options, status } */
+export function snapshotRun(project, plan, o = {}) {
+  const ok = !!(plan && plan.ok !== false && plan.S);
+  let cost = null;
+  if (ok && plan.usage && plan.makespanWd != null && project.calendars && project.calendars[project.defaultCal]) {
+    try { const c = computeCosts(project, plan); cost = Math.round(c.total * 100) / 100; } catch { cost = null; }
+  }
+  const crit = o.critical ? (o.critical instanceof Set ? o.critical.size : o.critical.length) : null;
+  const ov = ok ? overloadRows(project, plan, o.capOf) : [];
+  return {
+    at: o.at != null ? o.at : Date.now(), kind: o.kind || 'cpm', status: o.status || (ok ? 'ok' : 'aborted'), engine: o.engine || '', options: o.options || null, ms: o.ms == null ? null : Math.round(o.ms * 10) / 10,
+    finishWd: ok ? (o.finishWd != null ? o.finishWd : plan.makespanWd ?? plan.makespan) : null, finishDay: ok ? plan.makespan : null, finishText: o.finishText || null,
+    cost, critical: crit, overResDays: ok ? ov.reduce((s, x) => s + x.days, 0) : null,
+    aborts: (o.aborts || []).map(x => x.key), warnings: (o.warnings || []).map(x => x.key), seed: o.seed ?? null,
+  };
+}
+
+const diff = (a, b) => (a == null || b == null ? null : Math.round((b - a) * 100) / 100);
+export function runDelta(prev, cur) {
+  if (!prev || !cur) return null;
+  return { finishWd: diff(prev.finishWd, cur.finishWd), cost: diff(prev.cost, cur.cost), critical: diff(prev.critical, cur.critical), overResDays: diff(prev.overResDays, cur.overResDays) };
+}
+export function resolvedKeys(prev, cur) {
+  if (!prev || !cur) return [];
+  const now = new Set([...(cur.aborts || []), ...(cur.warnings || [])]);
+  return [...(prev.aborts || []), ...(prev.warnings || [])].filter(k => !now.has(k));
+}
+
+/** Runs of one project, newest last, at most `max`, kept in store.get / store.set (api.prefs('F10')). */
+export function createRunLog(store, key, max = 20) {
+  const k = 'runs:' + key;
+  const read = () => { const v = store.get(k, []); return Array.isArray(v) ? v : []; };
+  return {
+    list: read,
+    push(run) { const list = [...read(), { ...run, n: (read().slice(-1)[0] || { n: 0 }).n + 1 }].slice(-max); store.set(k, list); return list[list.length - 1]; },
+    last: () => read().slice(-1)[0] || null,
+    lastGood: () => read().filter(r => r.status === 'ok').slice(-1)[0] || null,
+    clear: () => store.set(k, []),
+  };
+}
