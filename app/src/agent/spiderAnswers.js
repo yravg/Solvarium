@@ -4,7 +4,8 @@
 //
 //   spiderAgentView({ project, sd, fmt, unit, drag })  -> the view the answers read: { kind: 'cpm' | 'rsc', label, rows, headline(), when(id), tf(id), rc(id), critical(id), ... }
 //        sd = { a: spiderAnalysis(project), run: runSpiderLevel result | null, kind }  (state/spider.js spiderDisplay)
-//        fmt = { date(ms), dateLong(ms) } (the header's display unit: Days / hh:mm / hh:mm:ss), unit = 'h' | 'd' (the Gantt float unit), drag = Map code -> { h, d } | null
+//        fmt = { date(ms), dateLong(ms) } (the header's display unit: Days / hh:mm / hh:mm:ss), unit = 'h' | 'd' (the Gantt float unit), drag = Map code -> { h, d } | null,
+//        or a function returning it (asked for only when the question is about drag: the CPM drag costs one CPM per activity)
 //   answerSpiderQuery(q, view, project, ctx) -> { text, chips } | null    when, critical, duration, zerofloat, float_of, drag, rc_duration; null = not a Spider-specific answer
 //   spiderFacts(view)  -> { head, facts(id) }     the activity catalog line the model is grounded on (models.js activityLines)
 //   spiderImpact(...)                             before / after of a proposal on the Spider engine (state/spider.js builds the edited sources)
@@ -22,6 +23,7 @@ export function spiderAgentView({ project, sd, fmt, unit = 'h', drag = null, dra
   const row = (id) => a.byCode.get(id) || null, lev = (id) => (run ? run.rows.get(id) || null : null);
   const critical = (id) => (rsc ? !!(lev(id) && lev(id).rcCritical) : !!(row(id) && row(id).critical && !row(id).hammock));
   const both = (r, u1 = unitP) => { const t1 = spiderCell('tf', r, { unit: u1 }).text, t2 = spiderCell('tf', r, { unit: other(u1) }).text; return t1 + ' (' + t2 + ')'; };
+  const getDrag = () => (typeof drag === 'function' ? drag() : drag);
   const sum = rsc ? run.summary : a.project;
   const finishMs = rsc ? run.finish : a.finish;
   const view = {
@@ -39,8 +41,8 @@ export function spiderAgentView({ project, sd, fmt, unit = 'h', drag = null, dra
     headline: () => ({ dur: r1(sum.durPlanD), durH: r2(sum.durPlanH), finish: finishMs, finishText: fmt.dateLong(finishMs) }),
     cpmHeadline: () => ({ dur: r1(a.project.durPlanD), durH: r2(a.project.durPlanH), finishText: fmt.dateLong(a.finish) }),
     /** the drag the Gantt column shows: the CPM drag (any view without a plan), the RSC drag of the plan once computed; null when it is not there */
-    dragMap: () => (rsc ? run.drag || null : drag),
-    dragText: (id) => { const x = (rsc ? run.drag : drag); const r = row(id); if (!x || !r) return null; const o = { unit: unitP, drag: x }; return spiderCell('drag', r, o).text + ' (' + spiderCell('drag', r, { ...o, unit: other(unitP) }).text + ')'; },
+    dragMap: () => (rsc ? run.drag || null : getDrag()),
+    dragText: (id) => { const x = (rsc ? run.drag : getDrag()); const r = row(id); if (!x || !r) return null; const o = { unit: unitP, drag: x }; return spiderCell('drag', r, o).text + ' (' + spiderCell('drag', r, { ...o, unit: other(unitP) }).text + ')'; },
     dragCal, project,
   };
   return view;

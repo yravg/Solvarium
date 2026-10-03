@@ -61,6 +61,13 @@ From `app/`:
 - `node scripts/test-spider-ui.mjs` — Playwright smoke on a SYNTHETIC Spider JSON built in the test: calculation profile (chip, Search
   settings, version properties, KPI stamp), Gantt columns (hours / days, chooser, header sort, minute dates), Spider RSC from the Level
   menu, parity card, Dashboard, edits that keep the source live (Data tab, agent), the stale notice and its fix, reload and Save version.
+- `npm run test:spider-app` — the Spider engine inside the app, pure logic: edits that keep the Spider source live, the RSC run and its day-grid adapter (usage counts crew members and
+  the skill-pool member picked), variable load (counted, warned), versions saved before the resource columns / fingerprint (`migrateSpiderSource`), RSC drag off the UI thread (worker pool and
+  16 ms slices give the one-go numbers; Cancel), the parity card model, Gantt columns, the saved profile. Optional gate on the owner's exports. Must stay green.
+- `npm run test:agent-spider` — the chat agent on a Spider project answers (when / critical / duration / zero float / float / drag / rc duration), grounds the model and states proposal and Accept
+  numbers from the Spider CPM / RSC plan the Gantt shows (same cell formatters), says so when the Spider view is stale, and is byte-identical on every other project (golden hashes). Must stay green.
+- `node scripts/test-spider-library-ui.mjs` — Projects "Project folders" shelf with a temporary folder of synthetic Spider JSON (writes and restores `app/library.local.json`): Open keeps the Spider
+  source, the profile chip, the parity card; "+ My projects" keeps the source in the saved version.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step).
@@ -153,6 +160,9 @@ From `app/`:
     clears); static build → browser localStorage (`airl.agent.models.v1`)
     with direct fetch. `ollama.js` is a thin shim over it. Ollama needs
     `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`.
+  - `spiderAnswers.js` — the agent on a Spider project (state/spider.js `agentSpider()`): answers, model grounding (`cpm.facts` / `cpm.head`) and proposal before / after are read from the
+    same Spider CPM / RSC plan rows the Gantt shows and formatted by the same functions (dates with the time, floats in the Gantt unit with the other in brackets, duration in working days).
+    Anything else (another profile, a stale Spider view, an AIRL plan on screen) keeps the day-grid answers byte for byte; `crash_advice` and "Level" from chat stay day-grid / AIRL.
   - `evalset.js` — accuracy benchmark: 35 planner requests on the
     construction demo with the expected op / value / scope; `runEval`
     scores rules, model alone and the full chat pipeline.
@@ -252,6 +262,11 @@ From `app/`:
   saved with the version and re-run on open. AIRL, `engine.js` and the agent are untouched. Every editor of the day grid passes the edited
   project through `spiderSyncEdit` (Data Apply, agent Accept, AI logic, scenario restore) so the Spider values recompute; an uncovered edit
   leaves `spiderAnalysis(project).stale` true and `views/SpiderBits.jsx` `SpiderStale` offers Rebuild (from the day grid) or the day grid.
+- Spider RSC usage and drag: `solveSpiderRsc` returns `assigned[i]` (fixed demands, crew members, the pool member picked); `levelledForApp` books those, so pool and crew members count in the plan's
+  usage and the over-capacity KPI. A load that varies over time (`Variable = Yes`) is NOT modelled (Number x Load for the whole duration); `spiderVariableLoad(source)` counts it, the import warns and the
+  header shows a chip. RSC drag (one levelling per activity) runs through `analysis/parity/spiderDragPool.js` (Web Workers via `spiderDrag.worker.js` / `rscDragCore.js`, or 16 ms slices when none
+  can start) with a progress bar and Cancel; the Map equals `runSpiderRscDrag(run)`. `io/spider.js` `migrateSpiderSource` (called by `reviveProject`) brings a version saved before the resource columns to the
+  current format without marking it stale.
 - Monte Carlo (`src/analysis/risk/`): `cpmKernel.js` is the typed-array CPM each
   iteration solves on (equal to `solveCPM`; falls back for LOE, ALAP, fractional
   durations and levelled runs); `mcPool.js` spreads 250-iteration seeded blocks over
