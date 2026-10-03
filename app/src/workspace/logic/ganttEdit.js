@@ -16,6 +16,9 @@ import { applyStructural, nextActivityId } from '../../agent/agent.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 
 export const LINK_TYPES = ['FS', 'SS', 'FF', 'SF'];
+/** the table field behind a Gantt column (null = none): id, name, dur, sd -> start, fd -> finish, tf, ff, crit -> critical */
+const COLS = { id: 'id', name: 'name', dur: 'dur', sd: 'start', fd: 'finish', tf: 'tf', ff: 'ff', crit: 'critical' };
+export const cellKeyOf = (colKey) => COLS[colKey] || null;
 /** The modifier map of link drawing: none = FS, Shift = SS, Ctrl = FF, Alt = SF. */
 export const linkTypeFor = (m = {}) => (m.alt ? 'SF' : m.ctrl || m.meta ? 'FF' : m.shift ? 'SS' : 'FS');
 

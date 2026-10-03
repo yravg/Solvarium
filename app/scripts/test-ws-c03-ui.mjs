@@ -313,6 +313,7 @@ if (want('F22')) {
     ok(await pg.evaluate(() => !window.__wsApp.project.activities.find(a => a.id === 'A9').cstr), 'F22: ... and changes nothing');
     // a plain click still selects (no accidental drag)
     await pg.mouse.click(c2.x, c2.y);
+    await pg.waitForFunction(() => window.__wsApp.state.selection === 'A9', null, { timeout: 3000 }).catch(() => {});
     ok(await pg.evaluate(() => window.__wsApp.state.selection === 'A9'), 'F22: a click without movement selects the row');
     await pg.evaluate(() => window.__wsApp.setState({ selection: null }));
 

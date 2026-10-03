@@ -13,10 +13,9 @@ import { copyRows, pasteRows, fill, newPhase } from './bulkEdit.js';
 import { catalog, editCell, editText, valueOf, formatValue } from './tableEngine.js';
 import { moveActivities, enclose } from './structures.js';
 import { readRecord, withRecord } from './perfInput.js';
-import { planDelete } from './ganttEdit.js';
+import { planDelete, cellKeyOf } from './ganttEdit.js';
+export { cellKeyOf, copyRows };
 
-const COLS = { id: 'id', name: 'name', dur: 'dur', sd: 'start', fd: 'finish', tf: 'tf', ff: 'ff', crit: 'critical' };
-export const cellKeyOf = (colKey) => COLS[colKey] || null;
 
 const act = (project, id) => project.activities.find(a => a.id === id);
 const field = (project, key, ctx) => catalog('activities', project, ctx).find(f => f.key === key);
@@ -106,4 +105,17 @@ export function planAddToPerformance(project, id, o = {}) {
   const rec = readRecord(project);
   if (rec.input.ids.includes(id)) return { ok: false, reason: 'already' };
   return { ok: true, edited: withRecord(project, { ...rec, input: { ...rec.input, ids: [...rec.input.ids, id] } }), label: 'Add ' + id + ' to Performance Input' };
+}
+
+/** the text the cell editor starts with (null: the cell is computed, it cannot be edited) */
+export function cellText(project, id, key, ctx = {}) {
+  const f = key && field(project, key, ctx), a = act(project, id);
+  return f && f.editable && a ? editText(f, a, project, ctx) : null;
+}
+/** F2 on a cell: the typed text through the same rules as the property dialog */
+export function planCellEdit(project, id, key, value, o = {}, ctx = {}) {
+  if (o.role === 'viewer') return { ok: false, reason: 'viewer' };
+  if (!act(project, id)) return { ok: false, reason: 'missing' };
+  const r = editCell('activities', project, id, key, value, ctx);
+  return r.error ? { ok: false, reason: 'cell', text: r.error } : { ok: true, edited: r.project, label: 'Edit ' + key + ' ' + id };
 }
