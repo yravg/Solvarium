@@ -80,8 +80,26 @@ if (want('F06')) {
   await pg.click('[data-testid="gt-col-ff"] input');
   await pg.click('[data-testid="gt-col-drag"] input');
   await pg.click('[data-testid="gt-col-sup"] input');
+  // Select fields: search, group, Spider alternative names, the negative-float field
+  const fields = () => pg.locator('label.export-item[data-testid^="gt-col-"]');
+  ok(await fields().count() === 12, 'F06: the chooser lists 12 fields (TF locked plus 11 on a day grid project)');
+  await pg.fill('[data-testid="gt-cols-search"]', 'freereserv');
+  ok(await fields().count() === 1 && await pg.locator('[data-testid="gt-col-ff"]').count() === 1, 'F06: searching the Spider name f_FreeReserv finds Free float only');
+  await pg.fill('[data-testid="gt-cols-search"]', 'zzz');
+  ok(await pg.locator('[data-testid="gt-cols-none"]').count() === 1, 'F06: a search that matches nothing says so');
+  await pg.fill('[data-testid="gt-cols-search"]', '');
+  await pg.selectOption('[data-testid="gt-cols-group"]', 'drag');
+  ok(await fields().count() === 1 && await pg.locator('[data-testid="gt-col-drag"]').count() === 1, 'F06: Group: Drag lists DRAG only');
+  await pg.selectOption('[data-testid="gt-cols-group"]', 'reserves');
+  ok(await fields().count() === 7 && await pg.locator('[data-testid="gt-col-neg"]').count() === 1, 'F06: Group: Reserves lists the seven reserve fields including the negative float');
+  await pg.selectOption('[data-testid="gt-cols-group"]', '');
+  await pg.check('[data-testid="gt-cols-alt"]');
+  ok(/f_FreeReserv/.test(await txt(pg, '[data-testid="gt-col-alt-ff"]')) && /ReservNeg/.test(await txt(pg, '[data-testid="gt-col-alt-neg"]')), 'F06: Show alternative names shows f_FreeReserv and ReservNeg');
+  await pg.uncheck('[data-testid="gt-cols-alt"]');
+  await pg.click('[data-testid="gt-col-neg"] input');
   await pg.keyboard.press('Escape');
   await pg.waitForSelector('[data-testid="gt-row-A11"] [data-testid="gt-cell-ff"]');
+  ok(/^7d \/ 7d$|^[−0-9]+d \/ [−0-9]+d$/.test((await txt(pg, '[data-testid="gt-row-A11"] [data-testid="gt-cell-neg"]')).trim()), 'F06: the Negative float column shows signed start / finish float');
   const cell = async (r, k) => (await txt(pg, '[data-testid="gt-row-' + r + '"] [data-testid="gt-cell-' + k + '"]')).trim();
   ok(await cell('A11', 'ff') === '7d', 'F06: the unit chosen in the window (days) carries to the Gantt: A11 free float 7 d');
   await pg.click('[data-testid="gt-unit-h"]');

@@ -7,6 +7,7 @@ import { critSource, critMarks, critBar, critLegend, CritPanel } from './GanttCr
 import { tr, isRtl, useLocale } from '../i18n/index.js';
 import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
+import GanttColChooser from './GanttColChooser.jsx';
 import { keyCommand, animateRows, flipDeltas, zoomAt, FLASH_MS, ROW_MS } from '../workspace/logic/motion.js';
 
 const mono = "'IBM Plex Mono',monospace";
@@ -177,19 +178,7 @@ export default function GanttTab({ v, ctx }) {
               <button type="button" data-testid="gt-cols-open" aria-expanded={colsOpen ? 'true' : 'false'} onClick={() => setColsOpen(o => !o)} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: colsOpen ? '#EFE6D4' : 'transparent', color: '#5C6B60', cursor: 'pointer' }}>{tr('spider.columns')} ▾</button>
               {colsOpen ? (
                 <div className="export-menu left" data-testid="gt-cols-menu" style={{ width: 300, zIndex: 60 }}>
-                  <div className="menu-hd">{tr('spider.columns_hd')}</div>
-                  {v.gtSpChooser.items.map(it => (
-                    <label key={it.key} className="export-item" data-testid={'gt-col-' + it.key} title={it.title} style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: it.locked ? 'default' : 'pointer' }}>
-                      <input type="checkbox" checked={it.on} disabled={it.locked} onChange={it.onClick} />
-                      <span>{it.label}</span>
-                      <span style={{ marginInlineStart: 'auto', fontFamily: mono, fontSize: 9, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 140 }}>{it.title}</span>
-                    </label>
-                  ))}
-                  <div style={{ padding: '6px 10px 2px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#9DB4A8' }}>{tr('spider.dragcal_hd')}</div>
-                  <div className="seg" style={{ margin: '0 10px 6px' }} data-testid="gt-dragcal">
-                    {v.gtSpChooser.dragCals.map(c => <button key={c.key} type="button" className={'pill' + (c.on ? ' on' : '')} data-testid={'gt-dragcal-' + c.key} onClick={c.onClick}>{c.label}</button>)}
-                  </div>
-                  <button type="button" className="export-item" data-testid="gt-cols-reset" onClick={v.gtSpChooser.onReset}>{tr('spider.columns_reset')}</button>
+                  <GanttColChooser c={v.gtSpChooser} />
                 </div>
               ) : null}
             </div>

@@ -19,6 +19,8 @@ import { earnedSeries, beamOf, linkFilter, fitNameWidth, asgRows, paneAxis, pale
 import { explainWhy, delayReasons, reasonText, workingIntervals } from '../src/workspace/logic/whyTrace.js';
 import { ranksOf, layeredLayout, neighbourhood, wbsTree, obsTree, proposeLink, sceneSvg, DIAGRAMS, NODE } from '../src/workspace/logic/diagrams.js';
 import { fieldCatalog, fieldValue, setupOf, lobModel, segmentsCross, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, lobDemo, PALETTE } from '../src/workspace/logic/lob.js';
+import { COL_GROUPS, COL_ALT, filterChooser } from '../src/workspace/logic/colChooser.js';
+import { SPIDER_COLS, CHOOSABLE_COLS, spiderCell, spiderSortValue } from '../src/analysis/gantt/spiderCols.js';
 import { reviewModel, reviewSettings, thresholdCritical, consistency, fnltExample, dragSamples, dayGridNet } from '../src/workspace/logic/floatReview.js';
 
 let n = 0;
@@ -759,6 +761,24 @@ async function versionKeeps(key, value) {
   const named = rvp.activities.filter(a => a.dur > 0 && /(?:zone\s+|\s)[AB]\s*$/.test(a.name));
   eq([Object.keys(ap.xs).length, Object.keys(ap.xf).length], [named.length, named.length], 'F72: Riverside: ' + named.length + ' activities name zone A or B and get a location');
   ok(named.every(a => (/A\s*$/.test(a.name) ? ap.xs[a.id] === 0 && ap.xf[a.id] === 150 : ap.xs[a.id] === 150 && ap.xf[a.id] === 300)), 'F72: Riverside: zone A is 0 to 150, zone B 150 to 300');
+}
+
+// F06: the Gantt "Select fields" chooser: groups, Spider alternative names, search, and the negative-float field
+{
+  ok(CHOOSABLE_COLS.includes('neg') && SPIDER_COLS.neg, 'F06: the negative float (start / finish) is a field of the chooser');
+  const neg = { tf: -8, tfH: -8, tfD: -1, finFloat: -16, finFloatH: -16, finFloatD: -2, critical: true };
+  eq([spiderCell('neg', neg, { unit: 'h' }).text, spiderCell('neg', neg, { unit: 'd' }).text], ['−8h / −16h', '−1d / −2d'], 'F06: ReservNeg shows the signed start and finish float, hours and days');
+  eq(spiderSortValue('neg', neg, { unit: 'h' }), -16, 'F06: ReservNeg sorts by the worse of the two');
+  eq(spiderCell('neg', { ...neg, tfH: 8, tfD: 1, finFloatH: 8, finFloatD: 1 }, { unit: 'h' }).color !== spiderCell('neg', neg, { unit: 'h' }).color, true, 'F06: negative float is red, positive is not');
+  eq(spiderCell('neg', { hammock: true, tf: 0, tfH: 0, tfD: 0, finFloat: 4, finFloatH: 4, finFloatD: 0.5 }, { unit: 'h' }).text, '— / 4h', 'F06: a hammock has no start negative float (Spider does not write it)');
+  ok(CHOOSABLE_COLS.every(k => COL_GROUPS[k]) && COL_GROUPS.tf === 'reserves', 'F06: every chooser field belongs to a group');
+  eq([COL_ALT.tf, COL_ALT.tff, COL_ALT.ff, COL_ALT.neg, COL_ALT.drag], ['Reserv / ReservD', 'ReservFin', 'f_FreeReserv', 'ReservNeg', 'f_DRAG'], 'F06: Spider alternative names');
+  const items = ['tf', ...CHOOSABLE_COLS].map(k => ({ key: k, label: SPIDER_COLS[k].label, title: k, alt: COL_ALT[k] || '', group: COL_GROUPS[k] }));
+  eq(filterChooser(items, {}).length, items.length, 'F06: no filter keeps every field');
+  eq(filterChooser(items, { group: 'reserves' }).map(i => i.key), ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'neg'], 'F06: Group: Reserves');
+  eq(filterChooser(items, { query: 'freereserv' }).map(i => i.key), ['ff'], 'F06: search matches the Spider name f_FreeReserv');
+  eq(filterChooser(items, { query: 'RES', group: 'reserves' }).map(i => i.key), ['tf', 'tff', 'ff', 'sup', 'neg'], 'F06: search and group combine, case does not matter (the Reserv* names)');
+  eq(filterChooser(items, { query: 'zzz' }), [], 'F06: nothing matches');
 }
 
 await versionKeeps('F06', { thresholdH: 16, basis: 'finish', unit: 'd', dragCal: '24h', floats: false });
