@@ -99,6 +99,7 @@ prepare_compose() {
   COMPOSE_FILES=(-f "$d/docker-compose.yml")
   [ -z "$(envget DOMAIN)" ] || COMPOSE_FILES+=(-f "$d/docker-compose.tls.yml")
   [ -z "$(envget LIBRARY_DIR)" ] || COMPOSE_FILES+=(-f "$d/docker-compose.library.yml")
+  [ -z "$(envget POSTGRES_PASSWORD)" ] || COMPOSE_FILES+=(-f "$d/docker-compose.postgres.yml")
   export INSTANCE
 }
 check_settings() {
@@ -124,6 +125,11 @@ check_settings() {
   fi
   local lib; lib=$(envget LIBRARY_DIR)
   [ -z "$lib" ] || [ -d "$lib" ] || die "LIBRARY_DIR '$lib' is not a folder on this machine"
+  # PostgreSQL (docker-compose.postgres.yml): the password goes into a postgres:// URL, so keep it URL-safe and long enough
+  local pgpw; pgpw=$(envget POSTGRES_PASSWORD)
+  if [ -n "$pgpw" ]; then
+    [[ $pgpw =~ ^[A-Za-z0-9_-]{16,}$ ]] || die "POSTGRES_PASSWORD in $ENVF must be 16+ characters of letters, digits, - and _ (it is used inside a URL). Make one:  openssl rand -hex 24"
+  fi
   return 0
 }
 
