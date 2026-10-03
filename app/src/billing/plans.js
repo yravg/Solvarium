@@ -5,10 +5,13 @@
 // The F46 rules themselves live in analysis/reports/plan.js; this module never copies them.
 import { FREE_PLAN } from '../analysis/reports/plan.js';
 
-// ponytail: price is a DRAFT placeholder until Enrico sets it (D4); the provider is a sandbox mock (D3).
+// ponytail: prices are DRAFT recommendations until Enrico sets them (D4, audit later). D3 is made: Xendit bills
+// customers in Indonesia in IDR, Paddle (merchant of record) bills everyone else in USD. `price` / `currency`
+// stay the USD default for callers that read one price; `prices` is the table by currency (major units).
 export const PLANS = {
   free: { ...FREE_PLAN, price: 0, period: null },
-  pro: { tier: 'pro', activeLimit: Infinity, archivesPerWeek: Infinity, price: 29, currency: 'USD', period: 'month', draft: true },
+  pro: { tier: 'pro', activeLimit: Infinity, archivesPerWeek: Infinity, price: 29, currency: 'USD', period: 'month', draft: true,
+    prices: { USD: { amount: 29, draft: true }, IDR: { amount: 399000, draft: true } } },
   team: { tier: 'team', activeLimit: Infinity, archivesPerWeek: Infinity, available: false },
 };
 export const BUYABLE = ['pro'];
@@ -16,3 +19,18 @@ export const BUYABLE = ['pro'];
 // Store plan for createStore({ plan }): null (local / single-file build) means no limits at all.
 export const planFor = (tier) => PLANS[tier] || PLANS.free;
 export const isUnlimited = (plan) => !plan || plan.activeLimit === Infinity;
+
+// Currency by the buyer's billing country: Indonesia pays in IDR (Xendit), everyone else in USD (Paddle).
+export const DEFAULT_CURRENCY = 'USD';
+export const normCountry = (c) => { const s = String(c || '').trim().toUpperCase(); return /^[A-Z]{2}$/.test(s) ? s : ''; };
+export const currencyForCountry = (country) => (normCountry(country) === 'ID' ? 'IDR' : DEFAULT_CURRENCY);
+// { amount (major units), currency, draft, cents } for a tier in a currency; null when the tier has no such price.
+export function priceFor(tier, currency = DEFAULT_CURRENCY) {
+  const row = PLANS[tier] && PLANS[tier].prices && PLANS[tier].prices[currency];
+  return row ? { amount: row.amount, currency, draft: !!row.draft, cents: row.amount * 100 } : null;
+}
+// "29 USD", "399,000 IDR": fixed en grouping so the text never depends on the runtime locale.
+export function formatMoney(amount, currency) {
+  const [i, f] = Math.abs(amount).toFixed(currency === 'IDR' ? 0 : 2).replace(/\.00$/, '').split('.');
+  return (amount < 0 ? '-' : '') + i.replace(/\B(?=(\d{3})+$)/g, ',') + (f ? '.' + f : '') + ' ' + currency;
+}

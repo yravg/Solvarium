@@ -120,6 +120,16 @@ console.log('pricing and billing screens (T-13-02)');
   const inv = pay.invoices()[0];
   ok(!b0.includes('billing-invoices') && b1.includes('data-testid="invoice-' + inv.id + '"') && b1.includes('data-testid="billing-cancel"') && b1.includes(inv.issuedAt.slice(0, 10)), 'Billing lists the invoice after checkout and offers cancel at period end');
   ok((await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('data-testid="plan-pro"') && !(await render('src/billing/BillingViews.jsx', { provider: pay }, 'Pricing')).includes('pricing-upgrade'), 'on Pro, Pricing offers Manage instead of Upgrade');
+  const free = sandboxProvider({ storage: mem() });
+  const idr = await render('src/billing/BillingViews.jsx', { provider: free, country: 'ID' }, 'Pricing');
+  const usd = await render('src/billing/BillingViews.jsx', { provider: free, country: 'US' }, 'Pricing');
+  ok(idr.includes('399,000 IDR / month') && !idr.includes('29 USD'), 'Pricing shows the Pro price in IDR for an Indonesian buyer');
+  ok(usd.includes('29 USD / month') && !usd.includes('IDR'), 'Pricing shows the Pro price in USD for any other country');
+  ok(usd.includes('DRAFT price') && idr.includes('DRAFT price'), 'both prices carry the draft note');
+  const idrPay = sandboxProvider({ storage: mem() });
+  await idrPay.checkout({ tier: 'pro', email: 'a@b.c', termsVersion: 'terms@0.1-draft', country: 'ID' });
+  const bIdr = await render('src/billing/BillingViews.jsx', { provider: idrPay }, 'Billing');
+  ok(bIdr.includes('399,000 IDR') && bIdr.includes('data-testid="billing-provider"') && bIdr.includes('IDR through sandbox') && bIdr.includes('paid · sandbox'), 'Billing lists the invoice in IDR with its provider and the subscription\'s currency');
   const host = readFileSync(join(here, '../src/help/HelpHost.jsx'), 'utf8');
   ok(host.includes("['pricing', 'billing.pricing']") && host.includes("['billing', 'billing.billing']"), 'Pricing and Billing open in the help overlay');
 }

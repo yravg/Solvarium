@@ -2,7 +2,8 @@
 // over real HTTP on a throwaway in-memory database. The server listens on a random port and is closed before
 // exit. Usage: npm run test:server-auth
 import { createServer } from 'node:http';
-import { openDb, migrate } from '../../server/db/migrate.mjs';
+import { openTestDb } from '../../server/db/index.mjs';
+import { migrate } from '../../server/db/migrate.mjs';
 import { createApp, VERSION, COMMIT } from '../../server/index.mjs';
 import { buildInfo } from '../buildinfo.mjs';
 import { memoryMailer } from '../../server/auth.mjs';
@@ -12,17 +13,17 @@ const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails
 
 console.log('schema');
 {
-  const db = openDb(':memory:');
-  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(r => r.name);
+  const db = await openTestDb();
+  const tables = await db.tables();
   ok(['users', 'members', 'invites', 'sessions', 'magic_links', 'accounts'].every(t => tables.includes(t)), 'a fresh database migrates users, members, invites, sessions and links beside the accounts (organisations)');
-  ok(migrate(db).length === 0, 'migrating again applies nothing');
-  const cols = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
-  ok(['members', 'invites'].every(t => cols(t).includes('account_id')), 'membership and invites are keyed by account_id (the organisation id)');
-  db.close();
+  ok((await migrate(db)).length === 0, 'migrating again applies nothing');
+  const cols = (t) => db.columns(t);
+  ok((await Promise.all(['members', 'invites'].map(cols))).every(c => c.includes('account_id')), 'membership and invites are keyed by account_id (the organisation id)');
+  await db.close();
 }
 
 const mailer = memoryMailer();
-const db = openDb(':memory:');
+const db = await openTestDb();
 const srv = createServer(createApp({ db, mailer }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
@@ -49,7 +50,7 @@ try {
   const a = await signIn('Ana@Example.com', 'Ana');
   ok(a.status === 200 && a.body.user.email === 'ana@example.com' && !!a.session, 'a new user registers through the emailed link and gets a session cookie');
   ok(/HttpOnly/.test(a.cookie) && /SameSite=Lax/.test(a.cookie), 'the session cookie is HttpOnly and SameSite=Lax');
-  ok(!db.prepare('SELECT token_hash FROM sessions').all().some(r => r.token_hash === a.session), 'the database stores only a hash of the session token');
+  ok(!(await db.all('SELECT token_hash FROM sessions')).some(r => r.token_hash === a.session), 'the database stores only a hash of the session token');
   ok((await call('POST', '/api/auth/signin', { token: linkFrom('ana@example.com', 'signin') })).status === 401, 'a sign-in link works only once');
   ok((await call('GET', '/api/auth/me', null, a.session)).body.user.name === 'Ana', '/me returns the signed-in user');
   ok((await call('GET', '/api/auth/me')).status === 401, '/me without a session is refused');
@@ -78,7 +79,7 @@ try {
   ok((await call('GET', '/nope')).status === 404 && (await call('DELETE', '/health')).status === 405, 'unknown routes 404, wrong methods 405');
 } finally {
   await new Promise(r => srv.close(r));
-  db.close();
+  await db.close();
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
