@@ -18,7 +18,7 @@ export const DEFAULTS = Object.freeze({
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 330, byView: {} },
   bottom: { open: false, tab: 'report', h: 260, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true } },
   rail: { hidden: [], order: [] },
-  header: { density: 'comfortable', kpi: 'open', nav: 'tabs', max: null, last: {} },
+  header: { density: 'comfortable', kpi: 'open', nav: 'groups', max: null, last: {} },
   activity: { dnd: false, clearedAt: 0 },
 });
 

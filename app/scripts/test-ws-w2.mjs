@@ -252,23 +252,23 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(HN.MAIN_TABS, ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'assurance', 'forensics', 'risk', 'timecost', 'reports'], 'the 11 main tabs of the header today');
   const mt = HN.mappingTable();
   ok(mt.rows.length === 15 && mt.missing.length === 0, 'every one of the 15 tabs and Lab entries has a place (nothing missing)');
-  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 14, 'and each is in exactly one group (14 + Projects as home)');
-  eq(HN.GROUPS.map(g => g.id), ['plan', 'rescost', 'analyse', 'control', 'report', 'lab'], 'six groups');
-  eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim'].map(HN.groupOf), ['plan', 'plan', 'rescost', 'analyse', 'control', 'report', 'lab'], 'group of each tab');
-  eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'plan' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Plan > Gantt');
+  ok(new Set(HN.GROUPS.flatMap(g => g.tabs)).size === HN.GROUPS.flatMap(g => g.tabs).length && HN.GROUPS.flatMap(g => g.tabs).length === 15, 'and each is in exactly one group (15: Projects sits first in Plan)');
+  eq(HN.GROUPS.map(g => g.id), ['plan', 'schedule', 'resources', 'analyse', 'risk', 'assist', 'report'], 'seven groups (Option A ribbon)');
+  eq(['dash', 'gantt', 'timecost', 'risk', 'forensics', 'reports', 'sim', 'agent', 'projects'].map(HN.groupOf), ['plan', 'schedule', 'resources', 'risk', 'analyse', 'report', 'schedule', 'assist', 'plan'], 'group of each tab');
+  eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'schedule' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Schedule > Gantt');
   eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
   ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
-  ok(HN.visibleGroups(1100).shown.length === 3 && HN.visibleGroups(1100).more.length === 3 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1500).shown.length === 6, 'narrow window: 1100 px shows three groups and folds three into More; 1340 px shows all six');
+  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 3 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1500).shown.length === 7, 'narrow window: 1100 px shows four groups and folds three into More; 1340 px shows all seven');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   ok(/mainTabs: MAIN_TABS\.map\(tabItem\)/.test(app) && /LAB_TABS\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
   // header settings are validated like every other panel setting
   const st = mem(), hp = P.createPanels(st, 'h');
-  eq(hp.get('header').nav, 'tabs', 'the flat tab row is the default navigation (owner decision), grouped is opt-in');
-  hp.patch('header', { density: 'compact', kpi: 'line', nav: 'groups' });
-  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'groups', max: null, last: {} }, 'header options stored');
-  hp.patch('header', { nav: 'weird', density: 3 }); eq([hp.get('header').nav, hp.get('header').density], ['tabs', 'comfortable'], 'bad header options fall back to the defaults');
+  eq(hp.get('header').nav, 'groups', 'the grouped ribbon (Option A) is the default navigation (owner choice 3 Oct); the flat tab row stays as nav tabs');
+  hp.patch('header', { density: 'compact', kpi: 'line', nav: 'tabs' });
+  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'tabs', max: null, last: {} }, 'header options stored');
+  hp.patch('header', { nav: 'weird', density: 3 }); eq([hp.get('header').nav, hp.get('header').density], ['groups', 'comfortable'], 'bad header options fall back to the defaults');
 }
 
 // ---------- activity centre (U11) ----------
@@ -353,12 +353,12 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq([HN.GO_KEYS.dash, HN.GO_KEYS.gantt, HN.GO_KEYS.data, HN.GO_KEYS.agent, HN.GO_KEYS.models], ['D', 'G', 'T', 'A', 'M'], 'the board keys: G D Dashboard, G G Gantt, G T Data, G A Agent, G M Models');
   ok(new Set(Object.values(HN.GO_KEYS)).size === Object.keys(HN.GO_KEYS).length, 'go-to keys are unique');
   eq([HN.goTab('d'), HN.goTab('G'), HN.goTab('z')], ['dash', 'gantt', null], 'the letter after G finds the screen (any case)');
-  eq(HN.groupByNumber(1), 'plan', 'Alt+Shift+1 = the first group'); eq(HN.groupByNumber(6), 'lab', 'the sixth'); eq(HN.groupByNumber(7), null, 'no seventh');
-  eq(HN.groupTarget('plan', {}), 'dash', 'no memory: the first screen of the group');
-  eq(HN.groupTarget('plan', { plan: 'gantt' }), 'gantt', 'opens the last used screen of the group'); eq(HN.groupTarget('plan', { plan: 'risk' }), 'dash', 'a remembered screen of another group is ignored');
-  eq(HN.rememberLast({ plan: 'dash' }, 'timecost'), { plan: 'dash', rescost: 'timecost' }, 'the screen you open is remembered under its group'); eq(HN.rememberLast({ plan: 'dash' }, 'projects'), { plan: 'dash' }, 'the home is in no group');
-  const st = mem(), p = P.createPanels(st, 'last'); p.patch('header', { last: { plan: 'gantt', zz: 'x', analyse: 'bogus' } });
-  eq(p.get('header').last, { plan: 'gantt' }, 'stored last-used screens are validated against the groups');
+  eq(HN.groupByNumber(1), 'plan', 'Alt+Shift+1 = the first group'); eq(HN.groupByNumber(7), 'report', 'the seventh'); eq(HN.groupByNumber(8), null, 'no eighth');
+  eq(HN.groupTarget('plan', {}), 'projects', 'no memory: the first screen of the group');
+  eq(HN.groupTarget('plan', { plan: 'data' }), 'data', 'opens the last used screen of the group'); eq(HN.groupTarget('plan', { plan: 'risk' }), 'projects', 'a remembered screen of another group is ignored');
+  eq(HN.rememberLast({ plan: 'dash' }, 'timecost'), { plan: 'dash', resources: 'timecost' }, 'the screen you open is remembered under its group'); eq(HN.rememberLast({ plan: 'dash' }, 'projects'), { plan: 'projects' }, 'the home is the first screen of Plan');
+  const st = mem(), p = P.createPanels(st, 'last'); p.patch('header', { last: { plan: 'data', zz: 'x', analyse: 'bogus' } });
+  eq(p.get('header').last, { plan: 'data' }, 'stored last-used screens are validated against the groups');
 }
 
 // ---------- canvas alignment: U03 Customize rail, Esc clears the navigator filter, Save current view (SP-UX-03-04) ----------

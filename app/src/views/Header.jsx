@@ -11,7 +11,8 @@ import { openHelp } from '../help/open.js';
 import { tr } from '../i18n/index.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
-import { GroupNav, LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
+import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
+import { Ribbon, GroupTabs, MetaBar, KpiChips } from '../workspace/shell/Ribbon.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
 import UndoMenu from './UndoMenu.jsx';
@@ -71,12 +72,33 @@ function Menu({ items, testid, left }) {
   );
 }
 
+function ParityChip({ v }) {
+  if (!(v.parityBadge && v.parityBadge.applicable)) return null;
+  return (
+            <div style={{ position: 'relative' }}>
+              <ParityBadge parity={v.parityBadge.parity} applicable={v.parityBadge.applicable} label={v.parityBadge.headLabel} onClick={v.parityBadge.why ? v.parityBadge.onWhy : v.parityBadge.onClick} testid="header-parity" />
+              {v.parityBadge.why && v.parityBadge.whyOpen ? (
+                <div className="export-menu left" data-testid="parity-why" style={{ width: 360 }}>
+                  <div className="menu-hd">{tr('nav.parity_why_title')}</div>
+                  {v.parityBadge.why.lines.map((l, i) => <div key={i} style={{ fontSize: 11.5, padding: '4px 10px' }}>{l}</div>)}
+                  {v.parityBadge.why.acts.length ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--ink-muted)', padding: '4px 10px', maxHeight: 180, overflow: 'auto' }} data-testid="parity-why-acts">
+                    {v.parityBadge.why.acts.slice(0, 30).map(a => <div key={a.code}>{a.code} · {a.name}</div>)}
+                    {v.parityBadge.why.acts.length > 30 ? <div>{tr('nav.parity_why_more', { n: v.parityBadge.why.acts.length - 30 })}</div> : null}
+                  </div> : null}
+                  <button type="button" className="export-item" onClick={v.parityBadge.onClick} data-testid="parity-why-open">{tr('nav.parity_why_open')}</button>
+                </div>
+              ) : null}
+            </div>
+  );
+}
+
 export default function Header({ v, pv, app }) {
   const grouped = usePanels().get('header').nav === 'groups';
   const ro = useViewOnly(); // F74 viewer mode: the controls that write or release the schedule are off
   const tabMap = Object.fromEntries([...v.mainTabs, ...v.labTabs].map(t => [t.key, t]));
+  if (grouped) return <GroupedHeader v={v} pv={pv} app={app} ro={ro} tabMap={tabMap} />;
   return (
-    <div className="gtop">
+    <div className="gtop" data-nav="tabs">
       {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
       <ToastStack app={app} v={v} />
       <div className="gt-island">
@@ -99,22 +121,7 @@ export default function Header({ v, pv, app }) {
             ) : null}
           </div>
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
-          {v.parityBadge && v.parityBadge.applicable ? (
-            <div style={{ position: 'relative' }}>
-              <ParityBadge parity={v.parityBadge.parity} applicable={v.parityBadge.applicable} label={v.parityBadge.headLabel} onClick={v.parityBadge.why ? v.parityBadge.onWhy : v.parityBadge.onClick} testid="header-parity" />
-              {v.parityBadge.why && v.parityBadge.whyOpen ? (
-                <div className="export-menu left" data-testid="parity-why" style={{ width: 360 }}>
-                  <div className="menu-hd">{tr('nav.parity_why_title')}</div>
-                  {v.parityBadge.why.lines.map((l, i) => <div key={i} style={{ fontSize: 11.5, padding: '4px 10px' }}>{l}</div>)}
-                  {v.parityBadge.why.acts.length ? <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--ink-muted)', padding: '4px 10px', maxHeight: 180, overflow: 'auto' }} data-testid="parity-why-acts">
-                    {v.parityBadge.why.acts.slice(0, 30).map(a => <div key={a.code}>{a.code} · {a.name}</div>)}
-                    {v.parityBadge.why.acts.length > 30 ? <div>{tr('nav.parity_why_more', { n: v.parityBadge.why.acts.length - 30 })}</div> : null}
-                  </div> : null}
-                  <button type="button" className="export-item" onClick={v.parityBadge.onClick} data-testid="parity-why-open">{tr('nav.parity_why_open')}</button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          <ParityChip v={v} />
           {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} /> : null}
           {v.spider ? <VarLoadChip s={v.spider} /> : null}
           {v.unitsSwitch ? <div className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{v.unitsSwitch.map(u => <button key={u.key} type="button" onClick={u.onClick} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div> : null}
@@ -155,8 +162,8 @@ export default function Header({ v, pv, app }) {
           <AccountMenu />
         </div>
         <div className="gt-rule" />
-        <div className="gt-tabs" data-nav={grouped ? 'groups' : 'tabs'}>
-          {grouped ? <><HeaderButtons app={app} v={v} /><GroupNav app={app} v={v} tabs={tabMap} /></> : <>
+        <div className="gt-tabs" data-nav="tabs">
+          {<>
           {v.mainTabs.map((t, i) => <React.Fragment key={t.key}><button onClick={t.onClick} className="tab" aria-selected={t.on ? 'true' : 'false'}>{t.label}</button>{i === 0 ? <HeaderButtons app={app} v={v} /> : null}</React.Fragment>)}
           <div style={{ position: 'relative' }}>
             <button onClick={v.onLabToggle} className="tab" aria-selected={v.labOn ? 'true' : 'false'} data-testid="lab-toggle" title="Simulate, How it works, Drag Lab, Validation">{v.labLabel} ▾</button>
@@ -167,6 +174,91 @@ export default function Header({ v, pv, app }) {
           {pv && pv.activeCutoff ? <VersionPicker pv={pv} /> : <span className="gt-status">{v.engineStatus}</span>}
           {app && app.wsOpen ? <LayoutMenu app={app} /> : null}
         </div>
+      </div>
+      <ViewerBanner />
+    </div>
+  );
+}
+
+// Option A (default): row 1 dark (brand, switcher, search, KPI chips, Level / Optimize, Export, More, Help, avatar), row 2 group tabs with the
+// start date and status, row 3 the ribbon of the active group (workspace/shell/Ribbon.jsx). Same actions and test ids as the flat header.
+function GroupedHeader({ v, pv, app, ro, tabMap }) {
+  const nk = (v.kpis || []).find(k => k.action), nl = nk ? nk.action.label : '';
+  const nextLevel = nl === 'Level now', nextOpt = nl === 'Optimize', nextAsk = !!nk && !nextLevel && !nextOpt;
+  const lv = v.spider && v.spider.level && v.spider.level.available ? v.spider.level : null;
+  const extra = [
+    <ParityChip key="parity" v={v} />,
+    v.spider ? <ProfileChip key="profile" s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} /> : null,
+    v.spider ? <VarLoadChip key="varload" s={v.spider} /> : null,
+    v.unitsSwitch ? <div key="units" className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{v.unitsSwitch.map(u => <button key={u.key} type="button" onClick={u.onClick} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div> : null,
+    v.playChip ? <button key="play" type="button" onClick={v.playChip.onClick} className="pill on" data-testid="header-playback" title="Time–Cost playback day · open Time–Cost">{v.playChip.label}</button> : null,
+    v.viewChips ? <div key="view" className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null,
+    v.domainBadge ? <span key="domain" className="tag" title={v.domainBadge.sub} style={{ background: v.domainBadge.bg, color: v.domainBadge.color, borderColor: 'transparent' }}>{v.domainBadge.icon} {v.domainBadge.label}</span> : null,
+    v.classText ? <span key="class" className="tag" title="Detected problem class">{v.classText}</span> : null,
+    pv && pv.activeCutoff ? <VersionPicker key="ver" pv={pv} /> : null,
+    v.importError ? <div key="imperr" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#B4451F', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null,
+  ].filter(Boolean);
+  return (
+    <div className="gtop" data-nav="groups">
+      {v.anyMenuOpen ? <div className="menu-backdrop" onClick={v.onMenusClose} /> : null}
+      <ToastStack app={app} v={v} />
+      <div className="gt-island">
+        <div className="gt-row">
+          <div className="logo"><span className="spark" />yraverage<em>SchedMate</em></div>
+          <div style={{ position: 'relative', minWidth: 0, flex: '0 1 auto' }}>
+            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} ▾</button>
+            {v.switchOpen ? (
+              <div className="export-menu left" data-testid="switch-menu" style={{ width: 340 }}>
+                {v.switchGroups.map(g => (
+                  <React.Fragment key={g.key}>
+                    <div className="menu-hd">{g.label}</div>
+                    {g.items.map(it => <button key={it.key} onClick={it.onClick} className={'export-item' + (it.on ? ' on' : '')} data-testid={'switch-' + it.key}>{it.label}</button>)}
+                  </React.Fragment>
+                ))}
+                <div className="menu-hd">{tr('import.tpl_menu')}</div>
+                <div style={{ padding: '2px 10px 6px' }} data-testid="switch-import-templates"><ImportTemplatesMenu project={v.importTplProject || null} /></div>
+              </div>
+            ) : null}
+          </div>
+          {app && app.wsOpen ? <SearchButton app={app} /> : null}
+          <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
+          <div className="spacer" />
+          {v.kpiVisible ? <KpiChips v={v} /> : null}
+          <div className="split" style={{ position: 'relative' }}>
+            <button onClick={v.onLevel} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || (nextLevel ? tr('ws.rb.next_step') : undefined)}>{tr('ws.rb.level_now')}</button>
+            {lv ? <button onClick={lv.onToggle} className="btn primary caret" data-testid="level-caret" title={tr('spider.level_caret_title')}>▾</button> : null}
+            {lv && lv.open ? <SpiderLevelMenu lv={lv} /> : null}
+          </div>
+          <div className="split" style={{ position: 'relative' }}>
+            <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? tr('ws.rb.next_step') : undefined)}>{v.optimizeLabel}</button>
+            <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn caret' + (v.twOpen ? ' on' : '')}>▾</button>
+            {v.twOpen ? <SearchSettings v={v} /> : null}
+          </div>
+          {nextAsk ? <button type="button" className="btn next" data-testid="kpi-action" onClick={nk.action.onClick} title={tr('ws.rb.next_step')}>{nk.action.label} ▸</button> : null}
+          <div style={{ position: 'relative' }}>
+            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || 'Export the current schedule'} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label="Export">⤓</button>
+            {v.exportOpen ? (
+              <div className="export-menu" data-testid="export-menu">
+                <div className="menu-hd">Export schedule</div>
+                {(v.exportItems || []).map(it => <button key={it.key} onClick={it.onClick} className="export-item" data-testid={'export-' + it.key}>{it.label}</button>)}
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--ink-muted)', padding: '6px 10px 4px', lineHeight: 1.4 }}>Uses the schedule on screen: AIRL leveled or CPM (toggle in the ribbon). Day 0 = the start date on the tab row.</div>
+              </div>
+            ) : null}
+          </div>
+          <div style={{ position: 'relative' }}>
+            <button onClick={v.onMoreToggle} title="More actions" data-testid="more-toggle" className={'btn icon' + (v.moreOpen ? ' on' : '')} aria-label="More actions">⋯</button>
+            {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
+          </div>
+          <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}>?</button>
+          <SettingsMenu />
+          <AccountMenu />
+        </div>
+        <div className="gt-tabs" data-nav="groups">
+          <HeaderButtons app={app} v={v} />
+          <GroupTabs app={app} v={v} tabs={tabMap} />
+          <MetaBar app={app} v={v} />
+        </div>
+        <Ribbon app={app} v={v} tabs={tabMap} extra={extra.length ? extra : null} />
       </div>
       <ViewerBanner />
     </div>

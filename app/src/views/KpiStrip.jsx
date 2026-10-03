@@ -4,10 +4,24 @@ import { usePanels } from '../workspace/shell/adapter.js';
 
 const mono = "'IBM Plex Mono',monospace";
 
+// The project start date: the button opens the native date picker (kept in the KPI strip and, with grouped navigation, on the tab row).
+export function StartDate({ v }) {
+  const dateRef = React.useRef(null);
+  const openPicker = () => { const el = dateRef.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); el.click(); } };
+  return (
+    <span className="start-date" style={{ position: 'relative' }}>
+      <span className="k">{tr('kpistrip.project_start')}</span>
+      <button type="button" className="kpi-date" onClick={openPicker} title={tr('kpistrip.change_the_project_start_date')}>{v.startLabel} {'▾'}</button>
+      <input ref={dateRef} type="date" value={v.startDate} onChange={v.onStartDate} tabIndex={-1} aria-hidden="true" className="kpi-date-input" />
+    </span>
+  );
+}
+
 export default function KpiStrip({ v }) {
   const P = usePanels(), line = P.get('header').kpi === 'line';
   const dateRef = React.useRef(null);
   const openPicker = () => { const el = dateRef.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); el.click(); } };
+  if (P.get('header').nav === 'groups') return null; // grouped navigation: chips in the dark row, start date and status on the tab row (Ribbon.jsx)
   // U10: one line (label and value of each tile), click any tile or the chevron to expand; remembered per user
   if (line) {
     return (
@@ -45,7 +59,7 @@ export default function KpiStrip({ v }) {
         <input ref={dateRef} type="date" value={v.startDate} onChange={v.onStartDate} tabIndex={-1} aria-hidden="true" className="kpi-date-input" />
       </div>
       <div className="kpi side" style={{ alignItems: 'flex-end' }}>
-        <div className="tag" style={{ background: v.statusBg, color: v.statusColor, borderColor: 'transparent', fontWeight: 600 }}>{v.statusText}</div>
+        <div className="tag" data-testid="hdr-status" style={{ background: v.statusBg, color: v.statusColor, borderColor: 'transparent', fontWeight: 600 }}>{v.statusText}</div>
         {v.stages.length ? (
           <div className="stages" data-testid="stages">
             {v.stages.map((g, i) => <React.Fragment key={g.key}>{i ? <span className="arr">→</span> : null}<span className={g.on ? 'on' : g.done ? 'done' : ''}>{g.label}</span></React.Fragment>)}

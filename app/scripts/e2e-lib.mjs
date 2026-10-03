@@ -3,9 +3,10 @@
 // Env: UI_URL (default http://localhost:33033), SHOT_DIR (a failing flow leaves <flow>-failed.png there).
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
+import { openTab } from './nav-lib.mjs';
 
 export const BASE = process.env.UI_URL || 'http://localhost:33033';
-export const tab = (pg, name) => pg.click('.gt-tabs button:has-text("' + name + '")');
+export const tab = openTab;
 export const readDownload = async (d) => readFileSync(await d.path(), 'utf8');
 
 /** Download one export-menu format; → { name, text }. */
