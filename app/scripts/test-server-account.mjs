@@ -48,7 +48,7 @@ try {
   ok(x.status === 200 && x.type === 'application/zip' && /attachment; filename="schedmate-Org_A-\d{4}-\d\d-\d\d\.zip"/.test(x.disp), 'any member (here a viewer) downloads the organisation as a ZIP attachment');
   const zip = unzipSync(x.buf), names = Object.keys(zip);
   const read = (n) => JSON.parse(strFromU8(zip[n]));
-  ok(['README.txt', 'organisation.json', 'members.json', 'records/project/p1.json', 'records/version/v1.json', 'account-audit.json'].every(n => names.includes(n)), 'the ZIP holds the organisation, members, every record and the audit log');
+  ok(['README.txt', 'organisation.json', 'members.json', 'records/project/p1.json', 'records/version/v1.json', 'account-audit.json', 'audit-log.json'].every(n => names.includes(n)), 'the ZIP holds the organisation, members, every record and the audit log');
   ok(read('records/project/p1.json').data.name === 'Riverside test build' && read('members.json').length === 3, 'record contents and all three members are in it');
   ok(!names.some(n => strFromU8(zip[n]).includes('Org B only')), 'nothing from another organisation is in it');
   ok(read('model-setup.json').keySet === false && !names.some(n => /cfg_enc|apiKey/.test(strFromU8(zip[n]))), 'the model key never leaves the server');

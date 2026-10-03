@@ -3,7 +3,9 @@ import './quality.css';
 import { SCORECARD } from '../../../analysis/quality/demo.js';
 import { scheduleOf } from '../../../analysis/quality/schedule.js';
 import { runGuards } from '../../../analysis/quality/integrity.js';
-import { buildScorecard, HEADLINE, DEFAULT_WEIGHTS, narrativeText, scorecardMarkdown } from '../../../analysis/quality/scorecard.js';
+import { buildScorecard, HEADLINE, DEFAULT_WEIGHTS, narrativeText, scorecardMarkdown, PRD_GROUPS, xerVersionOf } from '../../../analysis/quality/scorecard.js';
+import { scoreTrend, sparkline } from '../../../analysis/quality/trend.js';
+import { useRevisions } from '../forensics/useRevisions.js';
 import { download } from '../../../analysis/quality/xlsx.js';
 import { thresholdsOf } from './Quality.jsx';
 import { schemeOf } from './Metrics.jsx';
@@ -23,7 +25,7 @@ export function scorecardModel(ctx) {
   if (!ctx.project || !(ctx.project.activities || []).length) return { empty: true };
   const g = runGuards(ctx.project);
   if (g.blocked) return { blocked: g.blocked };
-  return buildScorecard(scheduleOf(ctx.project, ctx.cpm), { meta: ctx.meta, startDate: ctx.startDate, thresholds: thresholdsOf(ctx.project), weights: weightsOf(ctx.project), scheme: schemeOf(ctx) });
+  return buildScorecard(scheduleOf(ctx.project, ctx.cpm), { meta: ctx.meta, startDate: ctx.startDate, thresholds: thresholdsOf(ctx.project), weights: weightsOf(ctx.project), scheme: schemeOf(ctx), xerVersion: xerVersionOf(ctx.project, ctx.source && ctx.source.xer) });
 }
 
 export default function Scorecard({ ctx }) {
@@ -31,6 +33,8 @@ export default function Scorecard({ ctx }) {
   const [runN, setRunN] = useState(0);
   const [offending, setOffending] = useState(null); // { title, ids, no? }: side list of the activities behind a number
   const [how, setHow] = useState(false); // 'How is this scored?' panel
+  const { revs } = useRevisions(ctx); // saved versions of the open project, oldest first (empty for the demo)
+  const trend = useMemo(() => (ctx.isDemo ? [] : scoreTrend(ctx.E, revs)), [ctx.isDemo, revs]);
   const saved = weightsOf(ctx.project);
   const scheme = ctx.isDemo ? null : schemeOf(ctx);
   const model = useMemo(() => scorecardModel(ctx), [ctx.isDemo, ctx.project, ctx.cpm, JSON.stringify(saved), JSON.stringify(scheme), JSON.stringify(thresholdsOf(ctx.project)), runN]);
@@ -84,7 +88,7 @@ export default function Scorecard({ ctx }) {
         </div>
       ) : null}
       {model.score == null ? <div data-testid="scorecard-unscored" style={{ padding: '6px 12px', border: '1px solid #E0D6C2', borderRadius: 8, background: '#FFFDF6', fontSize: 11.5, color: '#9A6C12' }}>{tr('quality.sc_unscored')}</div> : null}
-      <div className="panel" style={{ display: 'grid', gridTemplateColumns: '92px repeat(9, minmax(0, 1fr))', alignItems: 'center', gap: '0 12px', padding: '8px 14px' }}>
+      <div className="panel" style={{ display: 'grid', gridTemplateColumns: '92px repeat(' + model.facts.length + ', minmax(0, 1fr))', alignItems: 'center', gap: '0 12px', padding: '8px 14px' }}>
         <span className="lbl" style={{ color: '#14332C' }}>{tr('quality.file_facts')}</span>
         {model.facts.map(([k, v, sub]) => (
           <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}><span className="lbl">{k}</span>
@@ -97,15 +101,28 @@ export default function Scorecard({ ctx }) {
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             <div className="ph"><span className="lbl">{tr('quality.headline_checks')}</span><span className="cap"><span style={{ color: '#2F6B4F' }}>{tr('quality.pass_2', { pass: c.pass })}</span> · <span style={{ color: '#9A6C12' }}>{tr('quality.warn_2', { warn: c.warn })}</span> · <span style={{ color: '#B4451F' }}>{tr('quality.fail_2', { fail: c.fail })}</span>{tr('quality.every_number_opens_its_activity_list', { v0: c['n/c'] ? tr('quality.not_computable_4', { v0: c['n/c'] }) : '' })}</span><div style={{ flexGrow: 1 }} />
               <button className="btn ghost sm" type="button" onClick={() => ctx.go('assurance', 'quality')}>{tr('quality.open_in_quality')}</button></div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6, padding: '8px 14px 10px' }}>
-              {model.cards.map(k => (
-                <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result], display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <span className="lbl">{k.lbl}</span><b style={{ fontSize: 16, color: INK[k.result] }}>{k.value}</b>
-                  <span className="mono" style={{ fontSize: 9.5, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.sub}</span>
-                  {k.gao ? <span className="mono" data-testid={'headline-gao-' + k.no} title={k.gaoTip} style={{ fontSize: 9.5, color: '#5C6B60' }}>{tr('quality.gao_short', { bp: k.gao })}</span> : null}
+            {(model.groups && model.groups.length ? model.groups : [{ cat: null, cards: model.cards }]).map(gr => (
+              <div key={gr.cat || 'all'} data-testid={gr.cat ? 'scorecard-group-' + gr.cat : undefined}>
+                {gr.cat ? (
+                  <div className="cat"><span>{gr.cat}</span><span style={{ fontWeight: 400, letterSpacing: '.04em', textTransform: 'none', color: '#8A8264' }}>{gr.prd}</span><div style={{ flexGrow: 1 }} />
+                    <span data-testid={'scorecard-group-score-' + gr.cat} style={{ fontWeight: 600, letterSpacing: '.04em', textTransform: 'none', color: '#14332C' }}>{gr.score == null ? '—' : tr('quality.sc_sub_score', { score: gr.score.toFixed(1) })}</span>
+                    <span style={{ fontWeight: 400, letterSpacing: '.04em', textTransform: 'none', color: '#8A8264' }}>{gr.pass}/{gr.warn}/{gr.fail}</span></div>
+                ) : null}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6, padding: '8px 14px 10px' }}>
+                  {gr.cards.map(k => (
+                    <div key={k.no} className="card click" data-testid={'headline-' + k.no} onClick={() => list((model.set ? '' : '#') + k.no + ' ' + k.lbl, k.ids, k.no)} style={{ borderLeft: '3px solid ' + EDGE[k.result], display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <span className="lbl">{k.lbl}</span><b style={{ fontSize: 16, color: INK[k.result] }}>{k.value}</b>
+                      <span className="mono" style={{ fontSize: 9.5, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{k.sub}</span>
+                      {k.gao ? <span className="mono" data-testid={'headline-gao-' + k.no} title={k.gaoTip} style={{ fontSize: 9.5, color: '#5C6B60' }}>{tr('quality.gao_short', { bp: k.gao })}</span> : null}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
+            {model.groups && model.groups.length ? (
+              <div className="mono" data-testid="scorecard-prd-legend" style={{ padding: '5px 14px 8px', borderTop: '1px solid #EAE0CC', fontSize: 9.5, color: '#8A8264', lineHeight: 1.5 }}>
+                {tr('quality.sc_prd_legend', { map: PRD_GROUPS.map(g => g.name + ' = ' + g.cats.join(', ')).join(' · ') })}</div>
+            ) : null}
           </div>
 
           <div className="panel" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -182,6 +199,21 @@ export default function Scorecard({ ctx }) {
                 </div>
               </div>
             </div>
+            {(() => {
+              const sp = sparkline(trend, 200, 40);
+              return (
+                <div data-testid="scorecard-trend" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 14px 8px' }}>
+                  <span className="lbl">{tr('quality.sc_trend')}</span>
+                  {sp ? <>
+                    <svg width="200" height="40" viewBox="0 0 200 40" role="img" aria-label={tr('quality.sc_trend')} data-testid="scorecard-trend-line">
+                      <polyline points={sp.points} fill="none" stroke="#14332C" strokeWidth="1.6" />
+                      {sp.dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r={i === sp.dots.length - 1 ? 3 : 2} fill={i === sp.dots.length - 1 ? '#D9482B' : '#14332C'}><title>{d.label + ' · ' + Math.round(d.score)}</title></circle>)}
+                    </svg>
+                    <span className="mono" style={{ fontSize: 10, color: '#5C6B60', lineHeight: 1.4 }}>{tr('quality.sc_trend_cap', { n: sp.dots.length })}<br />{Math.round(sp.first) + ' → ' + Math.round(sp.last) + ' (' + (sp.delta > 0 ? '+' : sp.delta < 0 ? '−' : '±') + Math.abs(sp.delta).toFixed(1) + ')'}</span>
+                  </> : <span className="mono" data-testid="scorecard-trend-none" style={{ fontSize: 10, color: '#8A8264' }}>{tr('quality.sc_trend_none')}</span>}
+                </div>
+              );
+            })()}
             {model.set ? (
               <div data-testid="scorecard-set" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px 9px', borderTop: '1px solid #EAE0CC', background: '#F6F0E2', fontSize: 11, color: '#5C6B60' }}>
                 <span>{tr('quality.sc_set_weights', { name: model.set.name, w: model.set.weights })}</span><div style={{ flexGrow: 1 }} />

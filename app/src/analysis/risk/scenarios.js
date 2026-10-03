@@ -59,3 +59,18 @@ export function compareTsv(rows, fmt = String) {
 }
 // A scenario saved on a Projects-store version that no longer exists (cids: every version id in the store).
 export const revisionRemoved = (s, cids) => !!cids && s.cid != null && !cids.has(s.cid);
+
+// Cost S-curve points of a saved scenario: [[cost, probability 0..1], …] ascending, or null without cost.
+// A scenario that saved its full cost curve (costCurve: 21 costs at 0, 5 … 100 %) gives that curve; otherwise the
+// curve passes through the P50 / P80 / P90 costs it did save (three points, never interpolated further).
+export function costPoints(s) {
+  if (!s) return null;
+  if (Array.isArray(s.costCurve) && s.costCurve.length > 1 && s.costCurve.every(Number.isFinite)) {
+    const n = s.costCurve.length - 1;
+    return s.costCurve.map((c, i) => [c, Math.max(0.001, i / n)]);
+  }
+  if (s.cost && [50, 80, 90].every(q => Number.isFinite(s.cost[q]))) return [[s.cost[50], 0.5], [s.cost[80], 0.8], [s.cost[90], 0.9]];
+  return null;
+}
+// Overlay data for the cost chart: the scenarios that carry cost (with their index in the full list, for colour).
+export const costOverlay = list => list.map((s, i) => ({ s, i, pts: costPoints(s) })).filter(x => x.pts);

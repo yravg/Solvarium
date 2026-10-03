@@ -175,7 +175,7 @@ export const ganttLayoutActions = {
         toggle('shiftLags', 'shiftLags'), toggle('drivingBold', 'drivingBold'), toggle('longestPath', 'longestPath'), toggle('linksCollapsed', 'linksCollapsed'), toggle('resDeps', 'resDeps'),
       ],
       colors: [
-        choice('colorPreset', 'colorPreset', [['none', T('cp.none')], ['criticality', T('cp.criticality')], ['wbs', T('cp.wbs')], ['resource', T('cp.resource')]]),
+        choice('colorPreset', 'colorPreset', [['none', T('cp.none')], ['criticality', T('cp.criticality')], ['float', T('cp.float')], ['wbs', T('cp.wbs')], ['resource', T('cp.resource')]]),
         choice('colorField', 'colorField', [['none', T('cf.none')], ['tf', T('cf.tf')], ['wbs', T('cf.wbs')], ['res', T('cf.res')], ['type', T('cf.type')], ['cal', T('cf.cal')], ['pct', T('cf.pct')]]),
         choice('groupInsight', 'groupInsight', [['critical', T('gi.critical')], ['children', T('gi.children')], ['off', T('gi.off')]]), toggle('groupTint', 'groupTint'),
         { type: 'legend', label: T('legend') },

@@ -29,7 +29,7 @@ export const QUALITY = {
     R(5, 'Hard constraints · primary + secondary', 4, 15, '26.7%', '≤ 5%', 'incomplete normal + milestones', 'fail'),
     R(6, 'High float · TF > 44 wd on own calendar', 1, 15, '6.7%', '≤ 5%', 'incomplete normal + milestones', 'fail', {
       sheet: '06 High float',
-      drill: [{ id: 'A1280', name: 'Screed drying', cal: 'Curing 24h · 8 d · new', ef: '23/10/24 08:00', lf: '06/12/24 17:00', value: '44d 09:00' }],
+      drill: [{ id: 'A1280', name: 'Screed drying', wbs: '1.3', cal: 'Curing 24h · 8 d · new', ef: '23/10/24 08:00', lf: '06/12/24 17:00', value: '44d 09:00' }],
     }),
     R(7, 'Negative float · A1270, A1290, A1300 at −4 wd', 3, 15, '20.0%', '= 0%', 'incomplete normal + milestones', 'fail'),
     R(8, 'High duration · > 44 wd on own calendar', 0, 15, '0.0%', '≤ 5%', 'incomplete normal + milestones', 'pass'),

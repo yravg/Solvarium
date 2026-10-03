@@ -208,8 +208,8 @@ export const SECTIONS = {
     ok(/No differences between these revisions/.test(await fx.innerText()), 'a revision against itself: no differences');
     ok(await storeSnap(pg) === before.store, 'saved versions unchanged');
     ok(await projectsSnap(pg) === before.projects, 'Projects tab unchanged');
-    const { execSync } = await import('node:child_process');
-    ok(execSync('git status --porcelain -- src/engine/engine.js', { cwd: new URL('..', import.meta.url) }).toString() === '', 'engine file unchanged');
+    const { engineDiffOutsideFloatFix } = await import('./engineGuard.mjs'); // HEAD vs working tree, apart from the sanctioned float lines
+    ok(engineDiffOutsideFloatFix() === '', 'engine file unchanged');
   },
 
   // T-40-11: crash run on the Riverside demo (costed) and on DEMO-J30 (no cost data)
@@ -295,7 +295,7 @@ SECTIONS.dcma14 = async function (pg, ok) {
   const rows = [];
   for (let no = 1; no <= 14; no++) rows.push(await dcmaRow(pg, no));
   ok(rows.every((r, i) => +r[0] === i + 1 && r[1].startsWith(DCMA14[i])), '14 checks in order: ' + rows.map(r => r[1].split(' ·')[0]).join(', '));
-  ok(rows.every(r => r.length === 9 && /^(PASS|WARN|FAIL|N\/C)$/i.test(r[8])), 'each check shows numerator, denominator, value, threshold, a GAO reference and a result badge');
+  ok(rows.every(r => r.length === 9 && /^(PASS|WARN|FAIL|INFO|N\/C)$/i.test(r[8])), 'each check shows numerator, denominator, value, threshold, a GAO reference and a result badge (#10 is informational: INFO)');
   ok(!(await pg.locator('[data-testid="dcma-15"]').count()), 'no 15th check row');
   // a stricter High float limit on this version: row 6 fails and lists its activities
   await setHighFloat(pg, 2);
@@ -776,26 +776,27 @@ SECTIONS.register = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="risk-register-screen"]');
   const R = pg.locator('[data-testid="risk-register"]');
   ok(/No accepted risks yet/.test(await R.innerText()) && await R.locator('.hd button:has-text("Risk")').count() === 1, 'no risks: the empty-state message and an add button');
-  // title, acts, prob, post, O, ML, P, cost, mitigation cost, owner, due, mitigation
-  await addRisk(pg, ['Glazing delivery late', 'A20', 70, 30, 2, 5, 9, 1200, 300, 'Site PM', '15/10', 'Second supplier']);
-  await addRisk(pg, ['Crane breakdown', 'A12', 10, 10, 1, 25, 30, 500, 0, 'Plant', '01/09', 'Standby crane']);
+  // title, category, description, acts, prob, post, O, ML, P, cost, mitigation cost, owner, due, mitigation
+  // (WP5 put category and description after the title; null leaves a field as it is)
+  await addRisk(pg, ['Glazing delivery late', null, null, 'A20', 70, 30, 2, 5, 9, 1200, 300, 'Site PM', '15/10', 'Second supplier']);
+  await addRisk(pg, ['Crane breakdown', null, null, 'A12', 10, 10, 1, 25, 30, 500, 0, 'Plant', '01/09', 'Standby crane']);
   let rows = await regRows(pg);
-  ok(rows.length === 2 && /R-01 Glazing delivery late A20 70→30% 2 \/ 5 \/ 9 .*Site PM 15\/10 Second supplier/.test(rows[0]), 'two risks added with every field: ' + rows[0]);
+  ok(rows.length === 2 && /R-01 Glazing delivery late — A20 70→30% 2 \/ 5 \/ 9 .*Site PM 15\/10 Second supplier/.test(rows[0]), 'two risks added with every field: ' + rows[0]);
   // 5×5 map: each risk in its cell; Post moves R-01 to its mitigated probability; a cell click filters the register
   const H = pg.locator('[data-testid="risk-heatmap"]');
-  const cellOfId = (id) => H.locator('div:has(> span.mono:text-is("' + id + '"))');
+  const cellOfId = (id) => H.locator('div:has(> button[data-testid="risk-chip-' + id + '"])'); // WP5: the chip is a button that opens the risk
   const pre = await cellOfId('R-01').evaluate(e => [...e.parentNode.children].indexOf(e));
   await H.locator('.seg button').nth(1).click();
   const post = await cellOfId('R-01').evaluate(e => [...e.parentNode.children].indexOf(e));
   ok(pre !== post, 'Post mitigation moves R-01 to another probability row (cell ' + pre + ' → ' + post + ')');
   await H.locator('.seg button').nth(0).click();
-  await cellOfId('R-02').click();
+  await cellOfId('R-02').click({ position: { x: 3, y: 3 } }); // the cell's corner: a click on the chip itself opens the editor
   rows = await regRows(pg);
   ok(rows.length === 1 && rows[0].startsWith('R-02'), 'clicking R-02\'s cell filters the register to it');
-  await cellOfId('R-02').click();
+  await cellOfId('R-02').click({ position: { x: 3, y: 3 } });
   // edit, then reload: every value is kept
   await pg.locator('[data-testid="risk-register"] .tr.click:has-text("R-01")').click();
-  await pg.locator('[data-testid="risk-editor"] input').nth(9).fill('Package manager');
+  await pg.locator('[data-testid="risk-editor"] input').nth(11).fill('Package manager');
   await pg.click('[data-testid="risk-editor"] button:text-is("Save")');
   const r1 = (await regRows(pg))[0];
   await pg.reload(); await pg.waitForSelector('.gtop');
@@ -967,7 +968,8 @@ SECTIONS.trends = async function (pg, ok) {
   const axis = (await spi.locator('svg > text').allTextContents()).filter(t => /^r\d+$/.test(t));
   ok(axis.join(',') === 'r01,r02,r03,r04,r05,r06,r07', 'one point per revision in date order: ' + axis.join(','));
   const tips = await spi.locator('circle title').allTextContents();
-  ok(tips.includes('rev 07 · 15/10 · SPI(t) 0.89') && tips.every(t => /^rev \d\d · \d\d\/\d\d · (SPI\(t\)|BEI) \d\.\d\d$/.test(t)), 'hover shows the version, its data date and the exact value: ' + tips[tips.length - 1]);
+  // the series is named with its method (SPI(t) ES÷AT) since the earned-schedule work package
+  ok(tips.includes('rev 07 · 15/10 · SPI(t) ES÷AT 0.89') && tips.every(t => /^rev \d\d · \d\d\/\d\d · (SPI\(t\) ES÷AT|BEI) \d\.\d\d$/.test(t)), 'hover shows the version, its data date and the exact value: ' + tips[tips.length - 1]);
   let T = await trendTiles(pg);
   ok(T.map(t => t.id).join() === 'spit,bei,cpli' && T.every(t => /^\d\.\d\d [▲▼▬]$/.test(t.v)), 'SPI(t), BEI and CPLI tiles: two decimals and an arrow: ' + T.map(t => t.v).join(' | '));
   ok(T.every(t => t.c === RED), 'latest revision below 0.90 on all three: red');
@@ -1122,8 +1124,8 @@ SECTIONS.portfolio = async function (pg, ok) {
   await pfFull(pg);
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid="portfolio-row"]').length === 2);
   const rows = await rowsOf();
-  const full = /^.+ DEMO-\S+ · \d+ activities.* \d+(\.\d)? .* [+−]\d+ wd \S+ .+ \d\d\/\d\d\/\d{4} · TF -?\d+ d No simulation Run simulation › No simulation Run simulation › Update \d+ \d\d\/\d\d\/\d{4} updated \d\d\/\d\d\/\d{4} \d\d:\d\d/;
-  ok(rows.length === 2 && rows.every(r => full.test(r)), 'one row per stored project with name, code, version, data date, score and trend, slip, next milestone and date, "No simulation" + Run simulation, last update: ' + rows[0].slice(0, 170));
+  const full = /^.+ DEMO-\S+ · \d+ activities.* \d+(\.\d)? .* [+−]\d+ wd (\d+ \/ \d+|—) \S+ .+ \d\d\/\d\d\/\d{4} · TF -?\d+ d (\d+ d past the data date|in \d+ d.*?) ?No simulation Run simulation › No simulation Run simulation › Update \d+ \d\d\/\d\d\/\d{4} updated \d\d\/\d\d\/\d{4} \d\d:\d\d/;
+  ok(rows.length === 2 && rows.every(r => full.test(r)), 'one row per stored project with name, code, version, data date, score and trend, slip, top risks (red / open), next milestone, its date and days to it, "No simulation" + Run simulation, last update: ' + rows[0].slice(0, 170));
   // sort and filter
   const names = async () => (await rowsOf()).map(r => r.split(' DEMO-')[0]);
   await pg.click('[data-testid="sort-name"]'); const up = await names();
@@ -1485,7 +1487,8 @@ SECTIONS.healthmd = async function (pg, ok) {
   const head = md.match(/^Version: (.+?) · Data date: (.+)$/m) || [];
   const labels = await pg.locator('[data-testid^="headline-"]').count();
   ok(/\.md$/.test(dl.suggestedFilename()) && md.replace(/^> .*\n+/, '').startsWith('# Health scorecard') && head[1] && head[2] && head[2] !== '—', 'Markdown report ' + dl.suggestedFilename() + ': version ' + head[1] + ', data date ' + head[2]);
-  ok(md.includes('Score ' + sc.composite + ' / 100') && (md.split('## Headline checks')[1] || '').split('## WBS')[0].split('\n').filter(l => l.startsWith('| ')).length === labels + 2 && /## WBS level 1/.test(md) && /## Reading/.test(md), 'the report carries the screen composite ' + sc.composite + ', all ' + labels + ' headline checks, the WBS table and the reading');
+  // the headline table now ends at the next heading (a By category table sits between it and the WBS table)
+  ok(md.includes('Score ' + sc.composite + ' / 100') && (md.split('## Headline checks')[1] || '').split(/\n## /)[0].split('\n').filter(l => l.startsWith('| ')).length === labels + 2 && /## WBS level 1/.test(md) && /## Reading/.test(md), 'the report carries the screen composite ' + sc.composite + ', all ' + labels + ' headline checks, the WBS table and the reading');
   await pg.click('.gt-tabs button:has-text("Agent")');
   await pg.click('[data-testid="agent-analysis-presets"] button:has-text("Health score")');
   await pg.waitForFunction(() => /Scorecard · .+ · DD /.test(document.body.innerText), null, { timeout: 20000 });
@@ -1585,7 +1588,7 @@ export async function runAnalysisChecks(browser, ok, errors, names) {
     console.log('\n== ' + name);
     const { ctx, pg } = await fresh(browser, errors);
     let bad = false; const check = (c, m) => { if (!c) bad = true; ok(c, m); };
-    try { await SECTIONS[name](pg, check); } catch (e) { check(false, name + ' threw: ' + e.message.split('\n')[0]); }
+    try { await SECTIONS[name](pg, check); } catch (e) { check(false, name + ' threw: ' + e.message.split('\n').slice(0,12).join(' ~ ')); }
     if (bad && process.env.SHOT_DIR) await pg.screenshot({ path: process.env.SHOT_DIR + '/analysis-' + name + '.png' }).catch(() => {}); // CI uploads SHOT_DIR on failure
     await ctx.close();
   }

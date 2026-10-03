@@ -2,7 +2,7 @@
 // Each check returns a message or null; the import handler shows it as "<file name>: <message>".
 import { tr } from '../i18n/index.js';
 
-const OPENS = ['xer', 'xml', 'xlsx', 'xlsm', 'json', 'sm', 'txt'];
+const OPENS = ['xer', 'xml', 'p6xml', 'xlsx', 'xlsm', 'json', 'sm', 'txt'];
 
 /** Before any reader runs: an empty file, or one whose extension and content match no reader. */
 export function precheck(bytes, name = '') {

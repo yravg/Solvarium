@@ -2,8 +2,11 @@
 //
 //   networkFromXer(parsedOrText, { unit })        -> net   (P6 dates kept on each task as task.p6)
 //   networkFromProject(project, startDate, { unit }) -> net (day-grid project: shift 08:00 + hours per day)
+//   networkFromSpider(spiderJsonOrText, { unit })  -> net   (Spider profile: effective calendars, hammocks, StartDir / FinDir; Spider dates kept on task.spider)
 //   readSchedOptions(parsed)                      -> [{ key, label, value, field, raw }]  every option from the file
 import { parseXER, parseP6Date } from '../../io/xer.js';
+import { parseSpiderJSON, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts, SPIDER_VIRTUAL } from '../../io/spider.js';
+import { readSchedOptions, pickProject } from '../../io/schedOptions.js';
 import { WorkCalendar } from './timeCpm.js';
 
 const DAY = 86400000;
@@ -33,54 +36,8 @@ export function parseShifts(data) {
 }
 const p6dow = (dayMs) => new Date(dayMs).getUTCDay() + 1;
 
-// Every scheduling option the analysis CPM reads, with the file field it came from (F01 task 1).
-export function readSchedOptions(px) {
-  const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
-  const proj = pickProject(px);
-  const so = T('SCHEDOPTIONS').find(r => r.proj_id === proj.proj_id) || {};
-  const yes = (v) => v === 'Y';
-  const LAG = { rcal_Predecessor: 'Predecessor calendar', rcal_Successor: 'Successor calendar', rcal_24hr: '24-hour calendar', rcal_Project: 'Project default calendar' };
-  const FT = { FT_FF: 'Finish float (LF − EF)', FT_SF: 'Start float (LS − ES)', FT_Smallest: 'Smallest of start and finish float' };
-  const OUT = { SD_None: 'Ignored', SD_Start: 'External early start used', SD_Finish: 'External late finish used', SD_Both: 'External early start and late finish used' };
-  const progress = yes(so.sched_progress_override) ? 'Progress override' : so.sched_retained_logic === 'N' ? 'Actual dates' : 'Retained logic';
-  const critH = num(proj.critical_drtn_hr_cnt);
-  return {
-    proj, so,
-    opts: {
-      progress, retained: progress === 'Retained logic', override: progress === 'Progress override',
-      lagCal: so.sched_calendar_on_relationship_lag || 'rcal_Predecessor',
-      floatType: so.sched_float_type || 'FT_FF',
-      criticalType: proj.critical_path_type || 'CT_TotFloat', criticalHours: critH,
-      openCritical: yes(so.sched_open_critical_flag),
-      outer: so.sched_outer_depend_type || 'SD_None',
-      useProjectEnd: yes(so.sched_use_project_end_date_for_float),
-      multiPath: yes(so.enable_multiple_longest_path_calc),
-      lagEarlyStart: yes(so.sched_lag_early_start_flag),
-      useExpectEnd: yes(so.sched_use_expect_end_flag),
-    },
-    rows: [
-      { key: 'progress', label: 'Progress logic', value: progress, field: 'retained_logic ' + (so.sched_retained_logic || '—') + (yes(so.sched_progress_override) ? ' · override Y' : '') },
-      { key: 'lagCal', label: 'Lag calendar', value: LAG[so.sched_calendar_on_relationship_lag] || so.sched_calendar_on_relationship_lag || 'Predecessor calendar', field: so.sched_calendar_on_relationship_lag || 'rcal_Predecessor' },
-      { key: 'float', label: 'Total float', value: FT[so.sched_float_type] || so.sched_float_type || FT.FT_FF, field: so.sched_float_type || 'FT_FF' },
-      { key: 'critical', label: 'Critical when', value: proj.critical_path_type === 'CT_DrivPath' ? 'Longest path' : 'Total float ≤ ' + critH + 'h', field: (proj.critical_path_type || 'CT_TotFloat') + ' · ' + critH + 'h' },
-      { key: 'open', label: 'Open ends', value: yes(so.sched_open_critical_flag) ? 'Critical' : 'Not critical', field: 'open_critical ' + (so.sched_open_critical_flag || 'N') },
-      { key: 'outer', label: 'External links', value: OUT[so.sched_outer_depend_type] || 'Ignored', field: 'outer_depend ' + (so.sched_outer_depend_type || 'SD_None').replace('SD_', '') },
-      { key: 'multi', label: 'Float paths', value: yes(so.enable_multiple_longest_path_calc) ? 'Multiple paths on' : 'Multiple paths off', field: 'multi_path ' + (so.enable_multiple_longest_path_calc || 'N') },
-      { key: 'projEnd', label: 'Float to', value: yes(so.sched_use_project_end_date_for_float) && proj.plan_end_date ? 'Must-finish-by ' + proj.plan_end_date : 'Project early finish', field: 'proj_end_float ' + (so.sched_use_project_end_date_for_float || 'N') },
-    ],
-  };
-}
-
-export function pickProject(px) {
-  const rows = (px.tables.PROJECT && px.tables.PROJECT.rows) || [];
-  const tasks = (px.tables.TASK && px.tables.TASK.rows) || [];
-  const cnt = {}; for (const t of tasks) cnt[t.proj_id] = (cnt[t.proj_id] || 0) + 1;
-  const exp = rows.filter(p => p.export_flag === 'Y' && cnt[p.proj_id]);
-  const pool = exp.length ? exp : rows.filter(p => cnt[p.proj_id]);
-  const p = (pool.length ? pool : rows).slice().sort((a, b) => (cnt[b.proj_id] || 0) - (cnt[a.proj_id] || 0))[0];
-  if (!p) throw new Error('XER has no PROJECT row');
-  return p;
-}
+// readSchedOptions / pickProject live in io/schedOptions.js (shared with the XER importer); re-exported here.
+export { readSchedOptions, pickProject };
 
 const TYPE = { TT_Mile: 'start', TT_FinMile: 'finish', TT_LOE: 'loe', TT_WBS: 'wbs' };
 const STATUS = { TK_NotStart: 'NotStart', TK_Active: 'Active', TK_Complete: 'Complete' };
@@ -194,5 +151,122 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
     source: 'project', unit, dataDate: day0 + (project.dataDate || 0) * DAY + 8 * 3600000, cals, calMeta, tasks, links,
     options: { lagCal: 'rcal_Predecessor', floatType: 'FT_FF', criticalType: 'CT_TotFloat', criticalUnits: 0, retained: true, progress: 'Retained logic' },
     optionRows: null, info: { project: project.name || '', external: 0, openEnds: 0 },
+  };
+}
+
+// Spider Project export (ProjTabJSONExport) -> net for solveTimeCpm with net.options.profile = 'spider'.
+// Reproduces what Spider's CPM works on (SPIDER_ALGO notes, section 1):
+//  * calendars keep their intra-day shifts (`days`), exceptions with repeat, blank / part-day weeks (io/spider.js readSpiderCalendarModel);
+//  * the calendar of an activity is its EFFECTIVE calendar: its own calendar AND the calendar of every assigned resource (a resource
+//    without a Calen restricts nothing). Duration (DurPlan, hours), float and all four dates are measured in it;
+//  * a lag is counted in the link calendar (Calen, default the project calendar): Hour as is, Day x MeanWorkDay of that calendar,
+//    '% of volume' / 'Unit of volume' from the DurPlan / VolPlan of the predecessor (FS, SS) or the successor (FF, SF);
+//  * StartDir -> CS_MSOA (early-start floor), FinDir -> CS_MEOB (late-finish ceiling); a Hammock is a task of type 'hammock';
+//  * the virtual 00Str / 00Fin milestones, Switch / Trigger activities and links with f_UseInSched <> Yes (resource dependencies) are left out.
+// task.spider keeps what Spider exported (ES / EF / LS / LF as UTC wall-clock ms, TFh / FFh in hours, critical) for the parity gate.
+// task.cal = the effective calendar (total / finish float, dates), task.plainCal = the activity's own calendar (free float, super / flex reserves and
+// their days, analysis/parity/spiderFloats.js); net.calMeta[key].hoursPerDay = the MeanWorkDay of either.
+export function networkFromSpider(input, { unit = 60000 } = {}) {
+  const sp = parseSpiderJSON(input);
+  const warnings = [];
+  const model = readSpiderCalendarModel(sp, warnings);
+  const U = 3600000 / unit; // units per hour
+  const ms = (v) => { const d = parseSpiderDate(v); return d ? d.getTime() : null; };
+  const nm = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+  const rows = (sp.activities || []).filter(a => !SPIDER_VIRTUAL.has(String(a.Code)));
+  const usable = rows.filter(a => { const d = String(a.DPH || ''); if (d === 'Switch' || d === 'Trigger') { warnings.push(`activity ${a.Code}: DPH=${d} is not scheduled by the minute CPM, left out`); return false; } return true; });
+  const byCode = new Map(usable.map(a => [String(a.Code), a]));
+  const obs = (sp.obsCont && sp.obsCont[0]) || {};
+  const starts = usable.map(a => ms(a.AsapStart) ?? ms(a.Start)).filter(v => v != null);
+  const dataDate = ms(obs.AsapStart) ?? (starts.length ? Math.min(...starts) : (sp.project && sp.project.CurTime ? nm(sp.project.CurTime) * 1000 : Date.UTC(2024, 0, 1, 8)));
+  const dirs = usable.flatMap(a => [ms(a.StartDir), ms(a.FinDir)]).filter(v => v != null);
+  const from = Math.min(dataDate, ...dirs) - 400 * DAY, to = Math.max(dataDate, ...dirs) + 30 * 366 * DAY;
+  let projCalCode = model.defaultCal;
+  if (!projCalCode) { projCalCode = 'std'; model.calendars.std = { code: 'std', name: 'Standard 5d', weekCode: 'std', meanWorkDay: 8, hours: [8, 8, 8, 8, 8, 0, 0], main: true, exceptions: [] }; model.weeks.std = { code: 'std', name: 'Standard 5d', hours: [8, 8, 8, 8, 8, 0, 0], days: [0, 1, 2, 3, 4, 5, 6].map(d => (d < 5 ? [[480, 960]] : [])) }; warnings.push('no calendars in the file: assumed Mon-Fri 08:00-16:00'); }
+  const known = (c) => (c && model.calendars[String(c)] ? String(c) : null);
+  const shiftFns = {}, cals = {}, calMeta = {};
+  const shiftsFn = (code) => (shiftFns[code] = shiftFns[code] || spiderShiftsFn(model, code, from, to, warnings));
+  // mean working hours of a working day over the first year of the calendar (the MeanWorkDay of an effective calendar)
+  const meanHours = (wc) => {
+    const byDay = new Map();
+    for (let i = 0; i < wc.starts.length; i++) { const d = Math.floor(wc.starts[i] / DAY); if (d * DAY < dataDate - DAY) continue; if (d * DAY > dataDate + 364 * DAY) break; byDay.set(d, (byDay.get(d) || 0) + (wc.ends[i] - wc.starts[i])); }
+    const v = [...byDay.values()]; return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 3600000 : 0;
+  };
+  const calFor = (codes) => {
+    const key = codes.join('+');
+    if (cals[key]) return key;
+    let wc;
+    if (codes.length === 1) wc = new WorkCalendar(shiftsFn(codes[0]), from, to, unit);
+    else {
+      const fns = codes.map(shiftsFn);
+      wc = new WorkCalendar((d) => { let acc = fns[0](d); for (let k = 1; k < fns.length && acc.length; k++) acc = intersectShifts(acc, fns[k](d)); return acc; }, from, to, unit);
+      if (!wc.total) { warnings.push(`calendars ${key} never work at the same time: the activity calendar ${codes[0]} is used alone`); return calFor([codes[0]]); }
+    }
+    cals[key] = wc;
+    const c0 = model.calendars[codes[0]];
+    calMeta[key] = { id: key, name: codes.length === 1 ? c0.name : codes.map(c => model.calendars[c].name).join(' AND '), hoursPerDay: codes.length === 1 ? c0.meanWorkDay : Math.round(meanHours(wc) * 1e6) / 1e6, week: c0.hours, exceptions: [...new Set(codes.flatMap(c => model.calendars[c].exceptions.map(e => e.code)))].length, effective: codes.length > 1 };
+    return key;
+  };
+  const projCal = calFor([projCalCode]);
+  const calOfAct = (a) => {
+    let ac = known(a.Calen);
+    if (!ac) { if (a.Calen) warnings.push(`activity ${a.Code}: calendar '${a.Calen}' is not in the file, the project calendar ${projCalCode} is used`); ac = projCalCode; }
+    const rc = (model.assigns[String(a.Code)] || []).map(r => model.resources[r]).filter(c => c && (known(c) || (warnings.push(`resource calendar '${c}' is not in the file, ignored`), false)));
+    return calFor([...new Set([ac, ...rc])].sort());
+  };
+  const index = {}, tasks = [];
+  const h = (v) => nm(v);
+  // [H] lower bound of a stretched (f_Adjusted) activity: workload at the highest load, WorkLoadPlan / (Number x LoadMin / 100) (see spiderDrag.js)
+  const minDur = new Map();
+  for (const r of sp.assigns || []) { const wl = nm(r.WorkLoadPlan); if (wl > 0) { const d = wl / ((nm(r.Number) || 1) * ((nm(r.LoadMin) || 100) / 100)); const c = String(r.OperCode); minDur.set(c, Math.max(minDur.get(c) || 0, d)); } }
+  for (const a of usable) {
+    const code = String(a.Code), dph = String(a.DPH || (a.DurPlan !== undefined ? 'Duration' : 'Milestone'));
+    const cal = calOfAct(a);
+    const durH = dph === 'Milestone' ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
+    const cstr = [];
+    const sd = ms(a.StartDir), fd = ms(a.FinDir);
+    if (sd != null) cstr.push({ type: 'CS_MSOA', t: sd });
+    if (fd != null) cstr.push({ type: 'CS_MEOB', t: fd });
+    index[code] = tasks.length;
+    tasks.push({
+      id: code, code, name: String(a.Name || code), type: dph === 'Hammock' ? 'hammock' : 'task', status: 'NotStart', cal,
+      // plainCal = the activity's own calendar without its resources' (analysis/parity/spiderFloats.js: free float of a hammock, super and flex
+      // reserves and their days are counted in it; total and finish float in the effective calendar `cal`)
+      plainCal: calFor([known(a.Calen) || projCalCode]),
+      dur: Math.round(durH * U), actStart: null, actEnd: null, cstr, extES: null, extLF: null,
+      ownCal: calFor([known(a.Calen) || projCalCode]), // the activity's own calendar without its resources' (the drag calendar, spiderDrag.js)
+      spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, prior: nm(a.Prior), alap: String(a.Alap || 'ASAP'), calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
+      p6: null,
+    });
+  }
+  const links = [], resourceLinks = [];
+  for (const l of sp.links || []) {
+    const pc = String(l.PredCode), sc = String(l.SuccCode);
+    // resource dependencies Spider generated in an earlier levelling (f_ResourLink = Yes, not used in scheduling): kept apart for spiderRsc.js
+    if (String(l.f_ResourLink) === 'Yes' && index[pc] != null && index[sc] != null && !SPIDER_VIRTUAL.has(pc) && !SPIDER_VIRTUAL.has(sc)) resourceLinks.push({ from: index[pc], to: index[sc] });
+    if (String(l.f_UseInSched === undefined ? 'Yes' : l.f_UseInSched) !== 'Yes') continue;
+    if (SPIDER_VIRTUAL.has(pc) || SPIDER_VIRTUAL.has(sc)) continue;
+    const a = index[pc], b = index[sc];
+    if (a == null || b == null) { warnings.push(`link ${pc}->${sc}: unknown or unsupported activity, dropped`); continue; }
+    const type = { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' }[String(l.TypeSF)] || 'FS';
+    const lc = known(l.Calen) || projCalCode, lag = nm(l.Lag), unitName = String(l.LagUnit || 'Hour');
+    let lagH = 0, volLag = null; // volLag: hours of lag per hour of the reference activity's CURRENT duration (volume lags scale with it, spiderDrag.js)
+    if (lag !== 0) {
+      if (String(l.LagType) === 'Volume') {
+        const ref = byCode.get(type === 'FF' || type === 'SF' ? sc : pc), dur = nm(ref && ref.DurPlan), vol = nm(ref && ref.VolPlan);
+        if (unitName === '% of volume' || unitName === '% of Volume') { lagH = dur > 0 ? lag / 100 * dur : 0; volLag = { k: lag / 100 }; }
+        else if (/^unit of volume$/i.test(unitName)) { lagH = vol > 0 && dur > 0 ? lag / (vol / dur) : 0; volLag = vol > 0 ? { k: lag / vol } : null; }
+      } else if (/^day$/i.test(unitName)) lagH = lag * (model.calendars[lc].meanWorkDay || 8);
+      else lagH = lag;
+    }
+    links.push({ from: a, to: b, type, lag: Math.round(lagH * U), cal: calFor([lc]), ...(volLag ? { volK: volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
+  }
+  const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
+  for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
+  return {
+    source: 'Spider', unit, dataDate, cals, calMeta, tasks, links, resourceLinks, warnings,
+    options: { profile: 'spider', lagCal: 'rcal_Predecessor', projCal, floatType: 'FT_SF', criticalType: 'CT_TotFloat', criticalUnits: Math.floor(0.01 * U), retained: true, progress: 'Retained logic' },
+    optionRows: null,
+    info: { project: String(obs.Name || (sp.project && sp.project.Name) || ''), projId: String((sp.project && sp.project.Code) || ''), version: String((sp.project && sp.project.Version) || ''), dataDate, external: 0, openEnds: tasks.filter((t, i) => t.type !== 'hammock' && (!hasSucc[i] || !hasPred[i])).length },
   };
 }

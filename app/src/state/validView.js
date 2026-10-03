@@ -112,7 +112,7 @@ export const validViewActions = {
     const hrBase = (p.name || 'project').replace(/[^\w.-]+/g, '_'), cp = this._custom && this._custom.proj;
     const vDcmaSet = st.dcma ? st.dcmaScheme : st.tab === 'valid' ? schemeLabel(this.activeScheme()) : '';
     const hrMeta = { scheme: vDcmaSet, code: cp ? cp.code : p.key, version: cp ? cp.label : '—', dataDate: (this._custom && this._custom.meta && this._custom.meta.dataDate) || st.startDate };
-    const onExportHealthReport = dcmaF ? () => this.downloadText(hrBase + '-health-report.md', buildHealthReportMd(p, this.baseline, dcmaF, hrMeta), 'text/markdown') : null;
+    const onExportHealthReport = dcmaF ? () => this.downloadText(hrBase + '-health-report.md', '> ' + this.calcStamp() + '\n\n' + buildHealthReportMd(p, this.cpmForView(), dcmaF, hrMeta), 'text/markdown') : null;
     const onExportHealthCsv = dcmaF ? () => this.downloadText(hrBase + '-health-items.csv', healthItemsCsv(dcmaF), 'text/csv') : null;
     return { audit, auditOverN, dcmaF, onExportHealthCsv, onExportHealthReport, passN, tests, vAuditRows, vBenches, vChangeStats, vChanges, vDcmaColor, vDcmaRows, vDcmaScore, vDcmaSet, vDcmaSummary, vGuards, vJ120Picker, vLoop, vMethod, vSpiderCmp, vTests };
   },

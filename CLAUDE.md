@@ -24,6 +24,50 @@ From `app/`:
   Must stay green.
 - `npm run test:agent-sessions` — session store, task presets (every preset
   must parse on the construction project), knowledge network and lessons.
+- `npm run test:cpm-float-calendars` — total float / critical flag are WORKING days of
+  the activity's own calendar (P6 / Spider maths), never elapsed grid days; byte-identical
+  results on continuous calendars. Must stay green.
+- `npm run test:spider-minute-cpm` — Spider's CPM on the minute CPM (`networkFromSpider` +
+  `solveTimeCpm`, profile `spider`): effective calendar (activity AND assigned-resource calendars,
+  lunch shifts), link-calendar lags, non-driving hammock, StartDir floor / FinDir ceiling, SF free
+  float, milestone settle. Synthetic Spider JSON with hand-computed moments; the gate against the
+  owner's real Spider exports reads `AIRL_SPIDER_DIR` + `fixtures.local.json` keys `spider-client-a..f`
+  and SKIPS without them. Must stay green.
+- `npm run test:spider-golden` — the Spider golden gate: activity DRAG in hours on the Spider minute CPM
+  (`analysis/parity/spiderDrag.js` `computeSpiderDrag`: removal drag, signed, uncapped, drag calendar
+  activity / project / 24 h, volume lags scale with their reference, f_Adjusted stretch), project duration =
+  working time with an activity executing, finish float, cost roll-up (`spiderProject.js`). Synthetic
+  hand-computed networks run in CI; against the owner's exports (`AIRL_SPIDER_DIR`, keys `spider-client-a..f`
+  and `-cpd` twins) it prints a match table and FAILS below 100 % on a CPM export. Must stay green.
+- `npm run test:spider-floats` — the complete Spider float set (total / finish / free / super / flex in hours and days, negative
+  families, criticality, calendar days, project / WBS duration as the union of working time), the Spider source kept on the project
+  (`project.spiderSource`, cloned by versions, dropped by the scenario store) and `spiderAnalysis(project)`. Synthetic hand-computed cases
+  plus the optional gate on the owner's real exports (`AIRL_SPIDER_DIR`, keys `SPIDER_FLOAT_KEYS` in `scripts/fixtures.mjs`: CPM exports
+  and resource-constrained exports on their own levelled dates); skips without them. Must stay green.
+- `npm run test:spider-rsc` — Spider's resource-constrained scheduling (RSC Advance) on the minute CPM
+  (`analysis/parity/spiderRsc.js`): serial priority-list scheme, earliest resource-feasible start by
+  event jumps to the blocker's finish, effective calendars (resource calendars) in levelling, demand
+  `Number x Load / 100`, crews, skill pools, generated finish-to-start resource dependencies with blocker
+  and delay reason, hammocks non-driving, RSC drag (removal + re-levelling), and the explicit
+  `bestOfDispatchVariants`. Synthetic hand-computed cases run in CI; the gate on the owner's RSC exports
+  reads `AIRL_SPIDER_DIR` + keys `spider-rsc-a..q` and SKIPS without them. Must stay green.
+- `npm run test:spider-app` — the Spider minute engine inside the app (pure logic, no DOM): the reduced source keeps the resource
+  model, `io/spiderEdit.js` (edits of the day-grid project carried into the Spider source: duration, lag, links, activity add / remove,
+  capacity, demand, calendar, name, SNET / FNLT; any other constraint and a crew demand are reported and keep the project stale),
+  `analysis/parity/spiderLevel.js` (RSC run, delay reasons, generated dependencies, RC float, day-grid adapter, RSC drag),
+  `spiderParity.js` (the parity card: CPM and levelled-export modes), `analysis/gantt/spiderCols.js`, `projects/spiderCalc.js` (the
+  profile record carried by every version). The optional gate on the owner's exports (`AIRL_SPIDER_DIR`) scores the parity card
+  at 100 %, edits through the source against edits of the full file, and the levelled-export parity (17 / 17). Must stay green.
+- `node scripts/test-spider-ui.mjs` — Playwright smoke on a SYNTHETIC Spider JSON built in the test: calculation profile (chip, Search
+  settings, version properties, KPI stamp), Gantt columns (hours / days, chooser, header sort, minute dates), Spider RSC from the Level
+  menu, parity card, Dashboard, edits that keep the source live (Data tab, agent), the stale notice and its fix, reload and Save version.
+- `npm run test:spider-app` — the Spider engine inside the app, pure logic: edits that keep the Spider source live, the RSC run and its day-grid adapter (usage counts crew members and
+  the skill-pool member picked), variable load (counted, warned), versions saved before the resource columns / fingerprint (`migrateSpiderSource`), RSC drag off the UI thread (worker pool and
+  16 ms slices give the one-go numbers; Cancel), the parity card model, Gantt columns, the saved profile. Optional gate on the owner's exports. Must stay green.
+- `npm run test:agent-spider` — the chat agent on a Spider project answers (when / critical / duration / zero float / float / drag / rc duration), grounds the model and states proposal and Accept
+  numbers from the Spider CPM / RSC plan the Gantt shows (same cell formatters), says so when the Spider view is stale, and is byte-identical on every other project (golden hashes). Must stay green.
+- `node scripts/test-spider-library-ui.mjs` — Projects "Project folders" shelf with a temporary folder of synthetic Spider JSON (writes and restores `app/library.local.json`): Open keeps the Spider
+  source, the profile chip, the parity card; "+ My projects" keeps the source in the saved version.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step).
@@ -38,7 +82,11 @@ From `app/`:
   `node scripts/test-io-ui.mjs`, `node scripts/test-shell-ui.mjs` (landing,
   switcher, Lab menu, KPI next step + Undo). Set `UI_URL` for another port.
 - `node scripts/build-singlefile.mjs out.html` — self-contained single-file
-  build (after `npm run build`); embeds j12051_2.sm + best-order-227.json.
+  build (after `npm run build`); embeds j12051_2.sm + best-order-227.json and
+  stores the app + locale chunks as gzip/base64 inflated by a tiny loader
+  (`DecompressionStream`). `npm run test:singlefile-size` holds the size
+  budget (1.8 MB; ceiling 2 MiB, docs/RELEASE.md). Regenerate the committed
+  root `airl-engine-singlefile.html` at every release.
 
 ## Architecture
 
@@ -112,6 +160,9 @@ From `app/`:
     clears); static build → browser localStorage (`airl.agent.models.v1`)
     with direct fetch. `ollama.js` is a thin shim over it. Ollama needs
     `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`.
+  - `spiderAnswers.js` — the agent on a Spider project (state/spider.js `agentSpider()`): answers, model grounding (`cpm.facts` / `cpm.head`) and proposal before / after are read from the
+    same Spider CPM / RSC plan rows the Gantt shows and formatted by the same functions (dates with the time, floats in the Gantt unit with the other in brackets, duration in working days).
+    Anything else (another profile, a stale Spider view, an AIRL plan on screen) keeps the day-grid answers byte for byte; `crash_advice` and "Level" from chat stay day-grid / AIRL.
   - `evalset.js` — accuracy benchmark: 35 planner requests on the
     construction demo with the expected op / value / scope; `runEval`
     scores rules, model alone and the full chat pipeline.
@@ -178,6 +229,53 @@ From `app/`:
   `app/public/data/` (gitignored, old manifest shelf) is no longer read;
   `vite build` still deletes `dist/data/`. Never commit client schedules or
   copy P6 fixtures into the repo.
+- Spider minute CPM: `io/spider.js` keeps the full calendar data in `meta.spiderCal`
+  (`readSpiderCalendarModel`: weeks, intra-day `days`, exceptions with repeat, resource calendars,
+  assigns); `analysis/parity/network.js` `networkFromSpider` builds the net (effective calendar =
+  activity AND resource calendars, link-calendar lags, hammock, StartDir -> CS_MSOA, FinDir ->
+  CS_MEOB) and `solveTimeCpm` runs the Spider semantics when `net.options.profile === 'spider'`
+  (`solveSpiderCpm` in `timeCpm.js`). The day-grid engine is untouched; the day-grid import now
+  carries StartDir / FinDir as SNET / FNLT constraints instead of a synthetic anchor. See HANDOFF.md.
+- Spider float set: `analysis/parity/spiderFloats.js` (pure; header = every definition and its evidence) turns early / late dates + the network
+  into one row per activity: `spiderFloatSet(net, base)`, `spiderExportFields(row)` (Spider's field names), `spiderSummary` / `wbsSummaries`
+  (project and WBS duration = union of working time). `solveTimeCpm` (profile `spider`) returns them as `res.floats` / `res.project`
+  (`{ floats: false }` skips them). Total / finish float and their days use the EFFECTIVE calendar (activity AND resources), free float / flex /
+  super and their days the activity's own (plain) one. `io/spider.js` keeps a reduced source on the project (`reduceSpiderSource`,
+  `project.spiderSource` + `spiderFp`, size-guarded) and `analysis/parity/api.js` `spiderAnalysis(project, { unit })` is the one call for
+  the views (null without a source, `stale` after a day-grid edit). See HANDOFF.md 'Spider float set' for what is settled and what is open.
+- Spider RSC: `analysis/parity/spiderRsc.js` levels a `networkFromSpider` net with Spider's resource-
+  constrained scheduling: serial priority list (key: priority field `start` | `alapStart` | `asapStart` | ...,
+  then Prior higher-first, shorter duration, float), each activity at its earliest resource-feasible start
+  (jump to the blocker's finish, start rolls / finish stays at shift end), demand `Number x Load / 100`,
+  crews, skill pools, resource calendars via the effective calendar, hammocks after the fact; returns the
+  generated blocker -> activity dependencies and delay reasons. `rscDrag` = removal + re-levelling,
+  `bestOfDispatchVariants` = SchedMate's deterministic stand-in for Optimization (Plus). AIRL / `engine.js`
+  are untouched. What is settled and what is not: HANDOFF.md, 'Spider resource-constrained scheduling'.
+- Spider in the app: `state/spider.js` (mixin) decides which engine's numbers a screen shows. `calcProfile()` = `'day'` (SchedMate day grid)
+  | `'spider'` (Spider minute CPM, default for a project with a Spider source) | `'p6'` (P6 options, default for an XER); the choice is a
+  carried per-version record (`projects/spiderCalc.js`, kind `spider-calc`) set from the header chip, the Search settings popover or the
+  version properties, and every export / report carries the stamp (`calcStamp()`, `analysis/parity/stamp.js` `setCalcStamp`). With the
+  Spider profile the Gantt table, KPI strip, Dashboard, Data tab, DCMA (`cpmForView()`) and the analysis CPM (`ctx.source.spider`) read
+  `spiderAnalysis(project)`; bars follow the Spider dates (`cpmForApp`). Spider RSC (Level menu caret): `runSpiderLevel` ->
+  `levelledForApp` puts the plan in the same day-grid shape as an AIRL plan (`this.leveled`, `mode: 'spider-rsc'`), the minute dates, delay
+  reason, blocker, generated dependencies and RC float come from the run (`runs` WeakMap); the options (field, direction, variant) are
+  saved with the version and re-run on open. AIRL, `engine.js` and the agent are untouched. Every editor of the day grid passes the edited
+  project through `spiderSyncEdit` (Data Apply, agent Accept, AI logic, scenario restore) so the Spider values recompute; an uncovered edit
+  leaves `spiderAnalysis(project).stale` true and `views/SpiderBits.jsx` `SpiderStale` offers Rebuild (from the day grid) or the day grid.
+- Spider RSC usage and drag: `solveSpiderRsc` returns `assigned[i]` (fixed demands, crew members, the pool member picked); `levelledForApp` books those, so pool and crew members count in the plan's
+  usage and the over-capacity KPI. A load that varies over time (`Variable = Yes`) is NOT modelled (Number x Load for the whole duration); `spiderVariableLoad(source)` counts it, the import warns and the
+  header shows a chip. RSC drag (one levelling per activity) runs through `analysis/parity/spiderDragPool.js` (Web Workers via `spiderDrag.worker.js` / `rscDragCore.js`, or 16 ms slices when none
+  can start) with a progress bar and Cancel; the Map equals `runSpiderRscDrag(run)`. `io/spider.js` `migrateSpiderSource` (called by `reviveProject`) brings a version saved before the resource columns to the
+  current format without marking it stale.
+- Monte Carlo (`src/analysis/risk/`): `cpmKernel.js` is the typed-array CPM each
+  iteration solves on (equal to `solveCPM`; falls back for LOE, ALAP, fractional
+  durations and levelled runs); `mcPool.js` spreads 250-iteration seeded blocks over
+  Web Workers (result independent of the worker count).
+- `server/` (repo root, optional API): `audit.mjs` append-only audit trail,
+  `pdf.mjs` report PDF in headless Chromium (501 when none).
+- `src/io/schedOptions.js` reads P6 scheduling options and picks the subject
+  project (shared by `xer.js` and the analysis CPM); `src/io/importTemplates.js`
+  builds the blank Excel import templates.
 - Durations/lags are integer working days on the engine's day grid; day 0 =
   project start (KPI date picker, default 2024-07-15).
 - Accepting a proposal rebuilds calendars/horizon like DataTab's Apply, then

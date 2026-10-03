@@ -62,7 +62,8 @@ export const ldDraftLines = drafts => (drafts && drafts.length ? ['LD rates left
 // placeholder warning while the LD rate or cap is not set in Project setup. money = { ldRate, ldCap };
 // meta = { project, rev, seed, iterations, ldDate, ldRef (contract reference of the LD rate), fmt(t) → finish label }.
 export function exposureExport(res, ldDay, capDays, money, meta) {
-  const days = ldDays(res, 0, ldDay);
+  const k = (meta && meta.k) || 0; // tracked index of the whole-works milestone (US-LD01), 0 = the first tracked finish
+  const days = ldDays(res, k, ldDay);
   if (!days) return null;
   const S = ldSummary(days, capDays), m = money || {};
   const placeholder = m.ldRate == null || m.ldCap == null || (m.confirmed && !(m.confirmed.ldRate && m.confirmed.ldCap)); // confirmed: from the Rates table (T-51-10)
@@ -84,7 +85,7 @@ export function exposureExport(res, ldDay, capDays, money, meta) {
   const csv = [
     ...(placeholder ? ['# ' + warn] : []), '# ' + head, '# LD rate basis: ' + (meta.ldRef || 'no contract reference set in Project setup'), ...ldDraftLines(meta.ldDrafts).map(l => '# ' + l),
     'iteration,finish,LD-days,exposure',
-    ...days.map((d, i) => `${i + 1},${meta.fmt ? meta.fmt(res.finish[0][i]) : res.finish[0][i]},${d},${money$(d)}`),
+    ...days.map((d, i) => `${i + 1},${meta.fmt ? meta.fmt(res.finish[k][i]) : res.finish[k][i]},${d},${money$(d)}`),
   ].join('\n');
   return { md, csv, placeholder, summary: S };
 }
@@ -98,7 +99,7 @@ export function exposureMoney(res, o = {}) {
   const days = ldDays(res, o.k || 0, o.ldDay);
   const capD = o.capDays > 0 ? o.capDays : Infinity, capM = o.ldCap != null ? +o.ldCap : Infinity;
   const ld = days && o.ldRate != null ? days.map(d => Math.min(Math.min(d, capD) * o.ldRate, capM)) : null;
-  const down = res.weather ? res.weather.down : null;
+  const down = res.weather ? (o.standbyBasis === 'claim' ? res.weather.claim : res.weather.down) : null; // standby cost = all downtime on hire; 'claim' = the part beyond the allowance
   const standby = down && o.dayRate != null ? Array.from(down, d => d * o.dayRate) : null;
   const total = ld || standby ? res.finish[0].map((_, i) => (ld ? ld[i] : 0) + (standby ? standby[i] : 0)) : null;
   const P = a => { if (!a) return null; const s = Array.from(a).sort((x, y) => x - y); return { p50: pct(s, 0.5), p80: pct(s, 0.8), p90: pct(s, 0.9) }; };
@@ -202,4 +203,137 @@ export function accelCompare(options, { ldRate = null, p80Days = null } = {}) {
   });
   const best = rows.filter(r => r.net > 0).sort((a, b) => b.net - a.net)[0] || null;
   return { rows, best: best ? best.name : null };
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// LD basis per contract milestone (US-LD01). Each LD date is counted on the finish of ITS OWN contract milestone
+// activity, never on the project finish by default: the run tracks [whole-works act, section acts...] (contractTracked),
+// and an act that is not among the tracked finishes is refused with a code the screen translates, never read as index 0.
+// contract = { act?, ldDate, sections: [{ name, act, ldDate }] } (the contract bag of the risk state).
+
+/** Activity ids a run must track so every LD date has its finish: [whole-works act, ...section acts], unique, in order.
+ *  project (optional) drops ids that are not in the schedule; those are named by contractActIssues. [] = track the default finish. */
+export function contractTracked(contract, project) {
+  const c = contract || {}, ids = project ? new Set(project.activities.map(a => a.id)) : null;
+  return [...new Set([c.act, ...(c.sections || []).map(x => x && x.act)].filter(id => id && (!ids || ids.has(id))))];
+}
+/** Contract milestone acts that are not in the schedule: [{ name | 'whole', act }]. */
+export function contractActIssues(contract, project) {
+  const c = contract || {}, ids = new Set(((project && project.activities) || []).map(a => a.id)), out = [];
+  if (c.act && !ids.has(c.act)) out.push({ name: 'whole', act: c.act });
+  for (const s of c.sections || []) if (s && s.act && !ids.has(s.act)) out.push({ name: s.name, act: s.act });
+  return out;
+}
+/** The tracked index and LD date of the whole works and of each section for one run.
+ *  → { whole: { act, k, linked } | { refused: { code, act } }, sections: [{ name, act, k, ldDate } | { name, act, refused: { code } }] }
+ *  codes: 'act-not-tracked' (the act is not among the run's tracked finishes: run again), 'no-act' (the section names no
+ *  milestone activity), 'no-date' (no LD date). linked = false: the whole-works row names no activity, so the project
+ *  finish (tracked[0]) is the basis and the screen says so. demo = the demo contract may omit the section act (tracked[1]). */
+export function ldBasisOf(res, contract, { demo = false } = {}) {
+  const c = contract || {}, tr = (res && res.tracked) || [];
+  let whole;
+  if (c.act) { const k = tr.indexOf(c.act); whole = k >= 0 ? { act: c.act, k, linked: true } : { refused: { code: 'act-not-tracked', act: c.act } }; }
+  else whole = { act: tr[0] || null, k: 0, linked: false };
+  const sections = (c.sections || []).map(s => {
+    const act = s.act || (demo ? tr[1] : null);
+    if (!act) return { name: s.name, act: null, refused: { code: 'no-act' } };
+    if (!s.ldDate) return { name: s.name, act, refused: { code: 'no-date' } };
+    const k = tr.indexOf(act);
+    return k >= 0 ? { name: s.name, act, k, ldDate: s.ldDate } : { name: s.name, act, refused: { code: 'act-not-tracked' } };
+  });
+  return { whole, sections };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// LD in money (US-LD01): the histogram and the P-values come from the per-iteration money of exposureMoney (rate x days,
+// capped in days and in money), so a cap that bites shows as a pile of iterations at the cap.
+
+const niceStep = x => { if (!(x > 0)) return 1; const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
+
+/** Histogram of per-iteration LD money: bin 0 = no LD, then equal-width money bins, the last one "at the cap" when a money cap
+ *  is given and reached (the cap kink as its own bar). → { edges: [lo..], counts, cap, atCap, step, nb, n } or null without money. */
+export function ldMoneyHistogram(ld, { cap = null, bins = 6 } = {}) {
+  if (!ld || !ld.length) return null;
+  let max = 0; for (const v of ld) if (v > max) max = v;
+  const capOk = cap != null && isFinite(cap), top = capOk ? Math.min(cap, max) : max;
+  const step = niceStep(top / bins), nb = Math.max(1, Math.ceil(top / step - 1e-9));
+  const counts = new Array(nb + 2).fill(0); // [0] zero, [1..nb] (lo, hi], [nb+1] at the cap
+  let atCap = 0;
+  for (const v of ld) {
+    if (v <= 0) counts[0]++;
+    else if (capOk && v >= cap - 1e-9) { counts[nb + 1]++; atCap++; }
+    else counts[Math.min(nb, Math.max(1, Math.ceil(v / step - 1e-9)))]++;
+  }
+  return { edges: Array.from({ length: nb + 1 }, (_, i) => i * step), counts, cap: capOk ? +cap : null, atCap, step, nb, n: ld.length };
+}
+
+/** Delay days against LD money for the dual-axis chart: per delay day x (calendar days past the LD date, 0..maxDays) the share
+ *  of iterations at exactly x (freq), the share at or under x (cum) and the LD money of x days (money, capped); capKink = where
+ *  the cap starts to bite { x, money } or null. days = ldDays(); o = { ldRate, capDays, ldCap }. money is null without a rate. */
+export function ldDelayCurve(days, o = {}) {
+  if (!days || !days.length) return null;
+  const n = days.length, rate = o.ldRate, capD = o.capDays > 0 ? o.capDays : Infinity, capM = o.ldCap != null ? +o.ldCap : Infinity;
+  let hi = 0; for (const d of days) if (d > hi) hi = d;
+  const kinkX = rate > 0 ? Math.min(capD, capM / rate) : (isFinite(capD) ? capD : null);
+  const maxDays = Math.max(4, Math.ceil(Math.max(hi, kinkX != null && isFinite(kinkX) ? kinkX * 1.25 : 0)));
+  const freq = new Array(maxDays + 1).fill(0);
+  for (const d of days) freq[Math.min(maxDays, d)]++;
+  let c = 0;
+  const cum = freq.map(f => (c += f) / n);
+  const m$ = x => (rate == null ? null : Math.min(Math.min(x, capD) * rate, capM));
+  const kinkOk = rate > 0 && kinkX != null && isFinite(kinkX) && kinkX <= maxDays;
+  return { n, xs: freq.map((_, x) => x), freq: freq.map(f => f / n), cum, money: freq.map((_, x) => m$(x)), maxDays,
+    capKink: kinkOk ? { x: kinkX, money: m$(kinkX) } : null, maxMoney: rate == null ? null : m$(maxDays) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// LD02 · expected-LD trade-off along the crash sequence (time-cost track output, crashContract(state)): per step the
+// finish distribution of the run is moved earlier by the calendar days that step gains (the whole spread shifts, its width
+// is unchanged: the crash is taken as certain), E[LD] and P80 LD are recomputed, and the cost of the step is set against
+// the expected LD it removes. The sequence minimising crash cost + E[LD] is the recommended recovery.
+
+/** rows = crashContract(state); res = the run; o = { k, ldDay, ldRate, ldCap, capDays }.
+ *  gain = calendar days the end milestone moved against step 0 (rows[0].end - row.end, never negative).
+ *  → { rows: [{ step, acts, gain, wd, crashCost | null, direct, indirect, eld | null, p80Days, p80Ld | null, eldSaved | null, net | null, total | null }],
+ *      best: step with the least crashCost + E[LD] | null, bestRow, refused: 'no-ld-date' | 'no-rate' | 'no-crash' | null } */
+export function ldTradeoff(rows, res, o = {}) {
+  if (!rows || !rows.length) return { rows: [], best: null, bestRow: null, refused: 'no-crash' };
+  if (o.ldDay == null || !isFinite(o.ldDay)) return { rows: [], best: null, bestRow: null, refused: 'no-ld-date' };
+  const fin = res.finish[o.k || 0], n = fin.length, rate = o.ldRate, capD = o.capDays > 0 ? o.capDays : Infinity, capM = o.ldCap != null ? +o.ldCap : Infinity;
+  const base = rows[0], t0 = rows[0].total;
+  const money = x => Math.min(Math.min(x, capD) * rate, capM);
+  const out = rows.map(r => {
+    const gain = Math.max(0, (base.end ?? 0) - (r.end ?? base.end ?? 0));
+    const d = new Float64Array(n);
+    for (let i = 0; i < n; i++) d[i] = Math.max(0, fin[i] - gain - 1 - o.ldDay);
+    const sorted = Array.from(d).sort((a, b) => a - b), p80Days = pct(sorted, 0.8);
+    let eld = null;
+    if (rate != null) { let s = 0; for (let i = 0; i < n; i++) s += money(d[i]); eld = s / n; }
+    const crashCost = r.total == null || t0 == null ? null : r.total - t0;
+    return { step: r.step, acts: r.acts || [], gain, wd: r.wd, direct: r.direct, indirect: r.indirect, crashCost, eld, p80Days, p80Ld: rate == null ? null : money(p80Days), total: crashCost == null || eld == null ? null : crashCost + eld };
+  });
+  for (const r of out) { r.eldSaved = r.eld == null || out[0].eld == null ? null : out[0].eld - r.eld; r.net = r.eldSaved == null || r.crashCost == null ? null : r.eldSaved - r.crashCost; }
+  const priced = out.filter(r => r.total != null), bestRow = priced.length ? priced.reduce((b, r) => (r.total < b.total - 1e-9 ? r : b), priced[0]) : null;
+  return { rows: out, best: bestRow ? bestRow.step : null, bestRow, refused: rate == null ? 'no-rate' : null };
+}
+
+/** Recommended-recovery summary of a trade-off (cost / benefit) as { md, csv } for export. meta = { project, rev, seed, iterations, ldDate, currency }.
+ *  A placeholder rate keeps the PLACEHOLDER header, as exposureExport does. */
+export function tradeoffExport(T, meta = {}, { placeholder = false } = {}) {
+  const f = v => (v == null ? '' : String(Math.round(v * 100) / 100)), cur = meta.currency ? ' ' + meta.currency : '';
+  const warn = 'PLACEHOLDER RATES: the LD rate or cap is not confirmed; money figures are indicative only.';
+  const head = `${meta.project || ''} · ${meta.rev || ''} · seed ${meta.seed} · ${meta.iterations} iterations · LD date ${meta.ldDate || ''}`;
+  const b = T.bestRow;
+  const md = [
+    ...(placeholder ? [`> **${warn}**`, ''] : []),
+    '# Expected LD against crash cost', '', head, '',
+    '| Step | Crashed | Days gained | Crash cost | E[LD] | P80 LD days | P80 LD | E[LD] saved | Net benefit | Crash + E[LD] |', '|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|',
+    ...T.rows.map(r => `| ${r.step}${b && r.step === b.step ? ' (recommended)' : ''} | ${r.acts.join(' + ') || '—'} | ${r.gain} | ${f(r.crashCost) || 'not priced'} | ${f(r.eld) || 'no rate set'} | ${r.p80Days} | ${f(r.p80Ld)} | ${f(r.eldSaved)} | ${f(r.net)} | ${f(r.total)} |`),
+    '', b ? `Recommended: step ${b.step} (${b.acts.join(' + ') || 'no crash'}), ${b.gain} calendar days gained, crash cost ${f(b.crashCost)}${cur}, E[LD] ${f(T.rows[0].eld)} to ${f(b.eld)}${cur}, net benefit ${f(b.net)}${cur}.` : 'No step is fully priced: no recommendation.',
+    '', 'LD is shown apart and is never netted into cost contingency. The finish distribution is moved earlier by the days each step gains; its spread is unchanged.',
+  ].join('\n');
+  const csv = [...(placeholder ? ['# ' + warn] : []), '# ' + head, 'step,crashed,days_gained,crash_cost,expected_ld,p80_ld_days,p80_ld,expected_ld_saved,net_benefit,crash_plus_expected_ld,recommended',
+    ...T.rows.map(r => [r.step, '"' + r.acts.join(' + ') + '"', r.gain, f(r.crashCost), f(r.eld), r.p80Days, f(r.p80Ld), f(r.eldSaved), f(r.net), f(r.total), b && r.step === b.step ? 'Y' : ''].join(','))].join('\n');
+  return { md, csv };
 }

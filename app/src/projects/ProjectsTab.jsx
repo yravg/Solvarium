@@ -5,13 +5,14 @@ import { CATALOG, isTutorial, isDemoGalleryProject, latestCutoff, fmtDate, ago }
 import ParityBadge from './ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
 import { TOP, shapeLibrary, pickedLibrary, entriesFromInput, entriesFromHandle } from './libraryCats.js';
+import { ProfileChoice } from '../views/SpiderBits.jsx';
 
 // Project folders (library.mjs): every file under the configured folders, read in
 // place, grouped by the origin of the import file. Without the dev server's
 // /api/library (static or single-file build) the shelf offers "Pick a folder":
 // showDirectoryPicker() where the browser has it, <input webkitdirectory> elsewhere.
 const LIB_CATS = [['p6', 'P6', '.xer'], ['excel', 'Excel', '.xlsx · .xlsm · .xlsb'], ['spider', 'Spider Project', '.json · .sprj'], ['psplib', 'PSPLIB', '.sm · PSPLIB .xer'], ['other', 'Other files', 'decks, mail, archives']];
-const OPENABLE = /\.(xer|sm|json|xlsx|xlsm)$/i;
+const OPENABLE = /\.(xer|sm|json|xlsx|xlsm|xml|p6xml)$/i;
 const WHY_NOT = { xlsb: 'binary workbook: save as .xlsx', sprj: 'Spider native: export .json', xls: 'old workbook: save as .xlsx' };
 const LIB_CAP = 500;
 const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
@@ -299,6 +300,13 @@ function VersionProperties({ pv }) {
         <label>Label<input value={label} onChange={(e) => setLabel(e.target.value)} /></label>
         <label>Data date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label>Notes<input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+        {pv.calc && pv.calc.canSwitch ? (
+          <div data-testid="props-calc" style={{ margin: '8px 0 4px' }}>
+            <div style={{ fontSize: 11, fontWeight: 600, marginBottom: 4 }}>{tr('spider.props_profile')}</div>
+            <ProfileChoice s={pv.calc} testid="props-profile" />
+            <div style={{ fontSize: 10.5, color: '#8A8264', marginTop: 4, lineHeight: 1.45 }}>{tr('spider.props_profile_note')}</div>
+          </div>
+        ) : null}
         {pv.error ? <div className="error">{pv.error}</div> : null}
         <div className="actions">
           <button className="dc-btn ghost" onClick={() => pv.setProps(false)}>Cancel</button>
@@ -387,16 +395,38 @@ function Navigator({ pv }) {
   );
 }
 
+// Parent proposal (PRD US-EN01): the imported file shares most activity IDs with a library project, so it is offered as the
+// next update of that project (no slot) or, if the user says so, a new project (a slot). Answer through pv.chooseParent.
+function ParentPrompt({ pv }) {
+  const f = pv.parentFor;
+  const pct = Math.round(f.ratio * 100);
+  return (
+    <div className="overlay">
+      <div className="dialog" role="dialog" aria-modal="true" aria-label={tr('projects.parent_title')} data-testid="parent-prompt">
+        <h3>{tr('projects.parent_title')}</h3>
+        <p data-testid="parent-prompt-text">{tr('projects.parent_text', { name: f.projectName, shared: f.shared.toLocaleString('en-US'), total: f.total.toLocaleString('en-US'), pct, next: f.next })}</p>
+        <p className="cap" style={{ fontSize: 11.5 }}>{f.blocked ? tr(f.blocked === 'archived' ? 'projects.parent_blocked_archived' : 'projects.parent_blocked_readonly', { name: f.projectName }) : tr('projects.parent_no_slot')}</p>
+        <div className="actions">
+          <button className="dc-btn ghost" data-testid="parent-cancel" onClick={() => pv.chooseParent('cancel')}>{tr('projects.parent_cancel')}</button>
+          <button className="dc-btn" data-testid="parent-new" onClick={() => pv.chooseParent('new')}>{tr('projects.parent_new')}</button>
+          <button className="dc-btn primary" data-testid="parent-attach" disabled={!!f.blocked} onClick={() => pv.chooseParent('attach')} autoFocus>{tr('projects.parent_attach', { next: f.next })}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Dialog stack, rendered once at the app root. Top of stack wins Esc (App.onKeyDown).
 export function ProjectsDialogs({ pv }) {
   return (
     <div className="ydcs">
-      <input type="file" ref={pv.projFileRef} accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.json,.xlsx,.xlsm" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
+      <input type="file" ref={pv.projFileRef} accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
       {pv.navOpen ? <Navigator pv={pv} /> : null}
       {pv.newOpen ? <NewProjectModal pv={pv} /> : null}
       {pv.propsOpen && pv.activeCutoff ? <VersionProperties key={pv.activeCutoff.id} pv={pv} /> : null}
       {pv.tourFor ? <TourPrompt pv={pv} /> : null}
       {pv.deleteFor ? <DeleteConfirm key={pv.deleteFor.id} pv={pv} /> : null}
+      {pv.parentFor ? <ParentPrompt pv={pv} /> : null}
     </div>
   );
 }

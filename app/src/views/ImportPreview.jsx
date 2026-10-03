@@ -11,7 +11,10 @@ export default function ImportPreview({ p, onPick, onConfirm, onCancel }) {
   if (!p) return null;
   const { kind, name, project, meta = {} } = p;
   const links = project.activities.reduce((n, a) => n + (a.preds ? a.preds.length : 0), 0);
-  const projects = (meta.projects || []).filter(x => x.tasks > 0);
+  // the subject and the other flagged projects only: external-link stubs and baseline copies are never a project to open (io/xer.js sets otherSubjects / stubProjects)
+  const stubIds = new Set((meta.stubProjects || []).map(s => String(s.id)));
+  const subjIds = meta.otherSubjects ? new Set(meta.otherSubjects.map(s => String(s.id))) : null;
+  const projects = (meta.projects || []).filter(x => x.tasks > 0 && (String(x.id) === String(meta.projId) || (subjIds ? subjIds.has(String(x.id)) : !stubIds.has(String(x.id)))));
   const warnings = meta.warnings || [];
   return (
     <div role="dialog" aria-modal="true" aria-label={tr('import.preview_title')} data-testid="import-preview"

@@ -3,7 +3,7 @@
 // Every sentence carries a cite "<module> · <revision>"; nothing here writes to the project.
 import { runHealth, dcmaHealthScore, dcmaSummary, buildHealthReportMd } from '../../agent/dcma.js';
 import { writeXlsx } from '../forensics/xlsx.js';
-import { CATEGORIES, isoAdd, dmy } from './portfolio.js';
+import { CATEGORIES, isoAdd, dmy, TOP_RISK_SCORE } from './portfolio.js';
 import { fmtDmyHm } from './plan.js';
 import { loopBlock, runGuards, logicIntegrityMd } from '../quality/integrity.js';
 import { sourceHtml, sourceRows } from './manifest.js';
@@ -14,6 +14,17 @@ import { eotRows } from '../forensics/eot.js';
 import { ldDraftLines } from '../risk/exposure.js';
 import { scheduleHtml } from './layout.js';
 import { DEMO_RUN, DEMO_CONF, DEMO_SSI, DEMO_ACT_MAP } from '../risk/demo.js';
+import { runDcma14, thresholdSetText, THRESHOLD_SET, gaoRef } from '../quality/dcma14.js';
+import { scheduleOf } from '../quality/schedule.js';
+import { runScheme, DEFAULT_SCHEME, bandText, evaluate, libraryByCode, CATEGORIES as METRIC_CATEGORIES } from '../quality/metrics.js';
+import { histogram, ssiTornado, costTornado, probBy } from '../risk/sensitivity.js';
+import { costHistogram } from '../risk/jcl.js';
+import { score as riskScore, probBand, impactBand, PROB_BANDS, IMPACT_BANDS } from '../risk/register.js';
+import { distributionSvg, costDistributionSvg, tornadoSvg } from './charts.js';
+import { ldShareOf, fmtLd, LD_BASIS } from './ldShare.js';
+import { optionsOf, progressMode } from '../forensics/rev.js';
+import { withCover } from './cover.js';
+import { MIN_SET } from '../quality/benchmark.js';
 
 export const VERSION = 'SchedMate 1.1.0'; // keep equal to package.json "version" (test-analysis-reports checks it)
 export const PACKS = [
@@ -23,34 +34,54 @@ export const PACKS = [
   { key: 'dcma', name: 'DCMA report', fmt: 'PDF · HTML', desc: '14 checks with offending activity IDs' },
   { key: 'forensic', name: 'Forensic package', fmt: 'PDF', desc: 'diff · windows · half-step · TIA, MIP labels' },
   { key: 'risk', name: 'Risk package', fmt: 'PDF', desc: 'P-dates, curves, tornados, register' },
+  { key: 'qualityrisk', name: 'Quality & Risk report', fmt: 'PDF · HTML', desc: 'one document · summary, DCMA 14, metrics, register, Monte Carlo, tornado' },
 ];
 
 // Footer stamp printed on every page.
 // demo: the open project is the demo, so every generated input is tagged "demo value" in the footer.
-export function stamp(meta, parity, now = Date.now(), demo = false) {
+// author: the signed-in user's name or email, printed in the footer after the version and the generated date ('' = not signed in).
+export function stamp(meta, parity, now = Date.now(), demo = false, author = '', calc = '') {
   const ok = parity && parity.state === 'passed';
   return {
+    author: String(author || '').trim(),
     revision: meta.rev + ' · ' + meta.name, rev: meta.rev, dataDate: meta.dataDate,
     parity: ok ? 'passed · ' + (parity.mismatches || 0) + ' mismatches' : 'not passed' + (parity && parity.state ? ' · ' + parity.state : ''), parityOk: ok,
-    version: VERSION, generated: fmtDmyHm(now), demo: !!demo,
+    version: VERSION, generated: fmtDmyHm(now), demo: !!demo, calc: String(calc || ''), // the calculation profile (state/spider.js): what drove the dates
   };
 }
 
 // ---------- simulation read-outs (result published by the Risk area into an.risk.result) ----------
+// chart data is an extra: a result without the fields (an older run, a fixture) still gets its P-dates
+const safe = (f, d = null) => { try { return f(); } catch { return d; } };
 const pctOf = (arr, q) => { const s = Array.from(arr).sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.ceil(q * s.length) - 1))]; };
 // budget: deterministic cost (Risk · Cost risk uses the same); costRisk holds cost P-values, contingency
 // (P80 cost − budget) and the joint confidence of finishing by the P80 date within budget, all from this run.
-export function simFacts(res, startDate, budget = null) {
+export function simFacts(res, startDate, budget = null, opts = {}) {
   if (!res || !res.ok || !res.finish || !res.finish[0]) return null;
   const f = res.finish[0];
   const day = (t) => dmy(isoAdd(startDate, Math.max(0, t - 1)));
   const crit = Object.entries(res.crit || {}).sort((a, b) => b[1] - a[1]);
   const cost = res.hasCost && res.durStats ? Object.fromEntries(res.durStats.filter(d => d.costCorr > 0).map(d => [d.id, d.costCorr])) : null;
-  const p80t = pctOf(f, 0.8), cs = costSummary(res, budget);
-  const costRisk = cs ? { ...cs, jcl: jcl(res, 0, p80t - 1, budget) } : null;
+  const p10t = pctOf(f, 0.1), p80t = pctOf(f, 0.8), cs = costSummary(res, budget);
+  const costRisk = cs ? { ...cs, p10: pctOf(res.cost, 0.1), jcl: jcl(res, 0, p80t - 1, budget) } : null;
+  // contract / LD date probability: share of iterations finishing on or before that date (Risk · Results markers)
+  const idx = (iso) => (iso && startDate ? Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(startDate + 'T00:00:00Z')) / 86400000) : null);
+  const c = opts.contract || (res.stamp && res.stamp.contract) || null;
+  const cIso = c && (c.contractDate || c.contract) || null, lIso = c && (c.ldDate || c.ld) || null;
+  const contract = cIso || lIso ? { contract: cIso, ld: lIso, cIdx: cIso ? idx(cIso) : null, lIdx: lIso ? idx(lIso) : null, pContract: cIso ? probBy(res, 0, idx(cIso)) : null, pLd: lIso ? probBy(res, 0, idx(lIso)) : null } : null;
+  const raw = { 10: p10t, 50: pctOf(f, 0.5), 80: p80t, 90: pctOf(f, 0.9) };
+  const dists = {}; for (const a of Object.values(opts.inputs || {})) { const d = (a && a.dist) || 'tri'; dists[d] = (dists[d] || 0) + 1; }
   return {
-    p50: day(pctOf(f, 0.5)), p80: day(p80t), p90: day(pctOf(f, 0.9)), p80t,
-    iterations: res.iterations, seed: res.seed, crit, cost, costRisk, stamp: res.stamp || {},
+    p10: day(p10t), p50: day(raw[50]), p80: day(p80t), p90: day(raw[90]), p80t, raw,
+    iterations: res.iterations, seed: res.seed, crit, cost, costRisk, stamp: res.stamp || {}, contract, startDate,
+    // chart data (plain numbers, so the report can draw it without the raw iteration arrays)
+    hist: safe(() => histogram(res, 0, 24)), tracked: res.names ? res.names[res.tracked[0]] || res.tracked[0] : (res.tracked && res.tracked[0]) || null,
+    costHist: res.hasCost ? safe(() => costHistogram(res)) : null,
+    costP: res.hasCost && res.cost ? { 10: pctOf(res.cost, 0.1), 50: pctOf(res.cost, 0.5), 80: pctOf(res.cost, 0.8), 90: pctOf(res.cost, 0.9) } : null,
+    tornado: { duration: safe(() => ssiTornado(res, 8).map(r => ({ id: r.id, name: r.name, value: r.ssi, ci: r.ci })), []), cost: safe(() => costTornado(res, 8).map(r => ({ id: r.id, name: r.name, kind: r.kind, value: r.r })), []),
+      risk: (res.events || []).slice().sort((a, b) => b.cruciality - a.cruciality).slice(0, 8).map(e => ({ id: e.id, value: e.cruciality })) },
+    run: { correlation: !!res.correlation, rc: !!res.rc, events: (res.events || []).length, modelled: (res.modelled || []).length, unmodelled: (res.unmodelled || []).length, weather: !!res.weather,
+      dists, mode: (res.stamp && res.stamp.mode) || 'pre', hasCost: !!res.hasCost, cancelled: !!res.cancelled, fingerprint: res.fingerprint || null },
   };
 }
 
@@ -73,7 +104,23 @@ export function exposureShare(sim) {
 }
 
 // ---------- facts of the open revision ----------
-export function facts(E, project, startDate, prev) {
+// US-SO01: scheduling options that changed between two updates, as red flags (the Forensics · Compare rule: a change of
+// progress mode or of any other recorded option). null = one side does not record its options, so nothing can be compared.
+// → [{ field, a, b, note }]
+export function schedOptionFlags(prevProject, project) {
+  const oA = prevProject ? optionsOf({ project: prevProject }) : null, oB = project ? optionsOf({ project }) : null;
+  if (!oA || !oB) return null;
+  const out = [];
+  if (progressMode(oA) !== progressMode(oB)) out.push({ field: 'Progressed activities', a: progressMode(oA), b: progressMode(oB), note: 'option changed between updates' });
+  for (const k of new Set([...Object.keys(oA), ...Object.keys(oB)])) {
+    if (['retainedLogic', 'progressOverride'].includes(k) || String(oA[k]) === String(oB[k])) continue;
+    out.push({ field: k, a: String(oA[k] ?? '—'), b: String(oB[k] ?? '—'), note: 'option changed between updates' });
+  }
+  return out;
+}
+
+// extra.ld: ldContext() of Project setup + the EoT register (US-ST01), carried on F for traced() / trace().
+export function facts(E, project, startDate, prev, extra = {}) {
   const lb = loopBlock(project);
   if (lb) return { ok: false, error: lb.text + '; break the loop before exporting', blocked: lb };
   const cpm = E.solveCPM(project);
@@ -92,7 +139,8 @@ export function facts(E, project, startDate, prev) {
     ok: true, cpm, findings, sum: dcmaSummary(findings), score: dcmaHealthScore(findings),
     finish: dmy(isoAdd(startDate, Math.max(0, cpm.makespan - 1))), finishT: cpm.makespan,
     slipWd: prevCpm ? wd(prevCpm.makespan, cpm.makespan) : null, prevLabel: prev ? prev.label : null,
-    failedBy, slipOf, cal, attr, contribOf,
+    failedBy, slipOf, cal, attr, contribOf, ld: extra.ld || null,
+    optionFlags: prev && prev.project ? schedOptionFlags(prev.project, project) : null,
   };
 }
 
@@ -139,32 +187,48 @@ export function traced(project, F, sim, top = 3) {
   const share = (id) => (ex ? ex.of(id) : null);
   return project.activities.filter(a => a.status !== 'Complete' && a.dur > 0).map(a => ({
     id: a.id, name: a.name, checks: (F.failedBy[a.id] || []).length, slipWd: F.slipOf(a.id), contribWd: F.contribOf ? F.contribOf(a.id) : null, share: share(a.id),
+    ld: ldShareOf(F.contribOf ? F.contribOf(a.id) : null, F.ld), // US-ST01: days added to the slip × LD rate of the governing milestone (F.ld = ldContext)
     critical: F.cpm.TF[a.id] != null && F.cpm.TF[a.id] <= 0,
   })).map(r => ({ ...r, rank: r.checks * 2 + Math.max(0, r.contribWd || 0) + (r.share || 0) * 10 + (r.critical ? 1 : 0) }))
     .sort((x, y) => y.rank - x.rank).slice(0, top);
 }
 
-// Cited narrative. Each line { text, cite }. Sections: Quality, Progress and slip, Risk, Benchmark.
+// Cited narrative. Each line { text, cite, status }, cite = "<module> · <revision>", status = the module's state: run, stale
+// (its saved result describes another revision or schedule) or not run. Sections: Quality, Progress and slip, Risk, Benchmark.
 // collected: collectFindings() output — each module's saved result adds its lines to its section (a saved
-// Monte Carlo run stands in for the risk lines only when no live simulation is open).
+// Monte Carlo run stands in for the risk lines only when no live simulation is open). The Benchmark section is the
+// benchmark module's result (collected.bench); without a saved set it says so.
+const line = (text, cite, status) => ({ text, cite, status: status || (/ not run$/.test(cite) ? 'not run' : 'run') });
+// Baseline deviation: the library's BL1 / BL2 / BL3 over the open schedule (quality/metrics.js evaluate), in words.
+export function baselineLines(project, F, rev) {
+  const s = scheduleOf(project, F.cpm);
+  if (!s.hasBaseline) return [line('No baseline dates are loaded, so baseline deviation is not measured.', 'Baseline · not run')];
+  const r = (code) => evaluate(libraryByCode.get(code), s), fv = r('BL2'), sl = r('BL3'), cov = r('BL1');
+  const out = [];
+  if (fv.value != null) out.push(line(`The forecast finish is ${fv.value > 0 ? fv.value + ' wd later than' : fv.value < 0 ? -fv.value + ' wd earlier than' : 'on'} the baseline finish.`, 'Baseline · ' + rev));
+  if (sl.value != null) out.push(line(`${sl.num} of ${sl.den} incomplete activities are forecast to finish after their baseline${cov.value != null && cov.value < 1 ? '; baseline coverage is ' + Math.round(cov.value * 100) + '%' : ''}.`, 'Baseline · ' + rev));
+  return out;
+}
 export function narrative(project, meta, F, sim, collected) {
   const rev = meta.rev;
   const fails = F.findings.filter(f => f.status === 'fail'), warns = F.findings.filter(f => f.status === 'warn');
-  const q = [{ text: `Schedule quality scores ${F.score}: ${F.sum.pass} of ${F.findings.length} DCMA checks pass, ${F.sum.warn} warn, ${F.sum.fail} fail.`, cite: 'Quality · ' + rev }];
-  for (const f of [...fails, ...warns].slice(0, 2)) q.push({ text: `${f.title}: ${f.message}${f.ids && f.ids.length ? ' (' + f.ids.slice(0, 3).join(', ') + (f.ids.length > 3 ? ' and ' + (f.ids.length - 3) + ' more' : '') + ')' : ''}.`.replace(/\.\.$/, '.'), cite: 'DCMA · ' + rev });
-  const p = [{ text: `The forecast finish is ${F.finish} 17:00.`, cite: 'CPM · ' + rev }];
-  if (F.slipWd != null) p.push({ text: `Since ${F.prevLabel} the finish moved ${F.slipWd > 0 ? '+' : ''}${F.slipWd} wd; responsibility is not assigned.`, cite: 'Compare · ' + F.prevLabel + '→' + rev.replace(/^rev /, '') });
+  const q = [line(`Schedule quality scores ${F.score}: ${F.sum.pass} of ${F.findings.length} DCMA checks pass, ${F.sum.warn} warn, ${F.sum.fail} fail.`, 'Quality · ' + rev)];
+  for (const f of [...fails, ...warns].slice(0, 2)) q.push(line(`${f.title}: ${f.message}${f.ids && f.ids.length ? ' (' + f.ids.slice(0, 3).join(', ') + (f.ids.length > 3 ? ' and ' + (f.ids.length - 3) + ' more' : '') + ')' : ''}.`.replace(/\.\.$/, '.'), 'DCMA · ' + rev));
+  const p = [line(`The forecast finish is ${F.finish} 17:00.`, 'CPM · ' + rev), ...baselineLines(project, F, rev)];
+  if (F.slipWd != null) p.push(line(`Since ${F.prevLabel} the finish moved ${F.slipWd > 0 ? '+' : ''}${F.slipWd} wd; responsibility is not assigned.`, 'Compare · ' + F.prevLabel + '→' + rev.replace(/^rev /, '')));
   if (F.attr && F.slipWd) {
     const top = Object.entries(F.attr.byId).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    if (top.length) p.push({ text: `Of that, ${top.map(([id, v]) => `${id} added +${v} wd`).join(', ')} on the driving path.`, cite: 'Slip attribution · ' + F.prevLabel + '→' + rev.replace(/^rev /, '') });
+    if (top.length) p.push(line(`Of that, ${top.map(([id, v]) => `${id} added +${v} wd`).join(', ')} on the driving path.`, 'Slip attribution · ' + F.prevLabel + '→' + rev.replace(/^rev /, '')));
   }
-  else p.push({ text: 'No earlier revision is saved, so slip is not measured.', cite: 'Compare · ' + rev });
+  else p.push(line('No earlier revision is saved, so slip is not measured.', 'Compare · ' + rev));
   const r = sim
-    ? [{ text: `The P80 finish is ${sim.p80} (P50 ${sim.p50}, P90 ${sim.p90}) from ${sim.iterations.toLocaleString('en-GB')} iterations, seed ${sim.seed}.`, cite: 'Risk · ' + rev },
-      ...(sim.crit.length ? [{ text: `${sim.crit.slice(0, 3).map(([id]) => id + ' ' + ((project.activities.find(a => a.id === id) || {}).name || '')).join(', ')} rank highest by criticality.`, cite: 'Risk · ' + rev }] : []),
+    ? [line(`The P80 finish is ${sim.p80} (${sim.p10 ? 'P10 ' + sim.p10 + ', ' : ''}P50 ${sim.p50}, P90 ${sim.p90}) from ${sim.iterations.toLocaleString('en-GB')} iterations, seed ${sim.seed}.`, 'Risk · ' + rev),
+      ...(sim.crit.length ? [line(`${sim.crit.slice(0, 3).map(([id]) => id + ' ' + ((project.activities.find(a => a.id === id) || {}).name || '')).join(', ')} rank highest by criticality.`, 'Risk · ' + rev)] : []),
       ...exposureLine(project, sim, rev)]
-    : [{ text: 'No simulation has run on this revision; P-dates are not reported.', cite: 'Risk · not run' }];
-  const b = [{ text: 'No benchmark set is loaded for this project.', cite: 'Benchmark · not run' }];
+    : [line('No simulation has run on this revision; P-dates are not reported.', 'Risk · not run')];
+  const bn = collected && collected.bench;
+  const b = bn && bn.state === 'thin' ? [line(`The benchmark set holds ${bn.n} past schedule${bn.n === 1 ? '' : 's'}; at least ${MIN_SET} are needed to position this one.`, 'Benchmark · not run')]
+    : [line('No benchmark set is loaded for this project.', 'Benchmark · not run')];
   return {
     title: `${meta.name} · update ${rev}, data date ${meta.dataDate}`,
     sections: withCollected([{ label: 'Quality', lines: q }, { label: 'Progress and slip', lines: p }, { label: 'Risk', lines: r }, { label: 'Benchmark', lines: b }], collected, !!sim),
@@ -177,6 +241,7 @@ function withCollected(sections, collected, liveSim) {
     const s = sections.find(x => x.label === f.section);
     if (!s || (f.module === 'Monte Carlo' && liveSim)) continue;
     if (f.module === 'Monte Carlo') s.lines = s.lines.filter(l => l.cite !== 'Risk · not run');
+    if (f.module === 'Benchmark') s.lines = s.lines.filter(l => l.cite !== 'Benchmark · not run');
     s.lines.push(...f.lines);
   }
   return sections;
@@ -185,7 +250,7 @@ function withCollected(sections, collected, liveSim) {
 function exposureLine(project, sim, rev) {
   const ex = exposureShare(sim);
   const top = project.activities.map(a => [a.id, ex.of(a.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  return top.length ? [{ text: `${top.map(([id, v]) => `${id} carries ${Math.round(v * 100)}%`).join(', ')} of the exposure.`, cite: 'Exposure · ' + ex.basis + ' · ' + rev }] : [];
+  return top.length ? [line(`${top.map(([id, v]) => `${id} carries ${Math.round(v * 100)}%`).join(', ')} of the exposure.`, 'Exposure · ' + ex.basis + ' · ' + rev)] : [];
 }
 
 // One activity's trace: what quality, delay and risk say about it.
@@ -199,6 +264,7 @@ export function trace(project, meta, F, sim, id) {
   const t = traced(project, F, sim, project.activities.length).find(r => r.id === id);
   return {
     id, name: a.name, checks: fs.length, slipWd: slip, contribWd: F.contribOf ? F.contribOf(id) : null, projSlipWd: F.slipWd, share: t ? t.share : null,
+    ld: t ? t.ld : null, ldInfo: F.ld || null, ldBasis: LD_BASIS, // LD share, labelled with the rate's status (placeholder / referenced / confirmed / none)
     lines: [
       { label: 'Quality', text: fs.length ? fs.map(f => f.title).join(' · ') : 'No DCMA check flags this activity', cite: 'DCMA · ' + meta.rev },
       { label: 'Delay', text: `Finish ${dmy(isoAdd(meta.startDate, Math.max(0, F.cpm.EF[id] - 1)))} · total float ${F.cpm.TF[id]} d${slip != null ? ' · moved ' + (slip > 0 ? '+' : '') + slip + ' wd since ' + F.prevLabel : ''}${F.attr ? ' · added ' + (F.contribOf(id) > 0 ? '+' : '') + F.contribOf(id) + ' wd to the slip' : ''} · responsibility not assigned`, cite: 'CPM · ' + meta.rev },
@@ -210,7 +276,7 @@ export function trace(project, meta, F, sim, id) {
 // ---------- exports ----------
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const demoMark = (st) => (st.demo ? ' · ' + DEMO_TAG : '');
-const footerText = (st) => `${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}${st.demo ? ' · ' + DEMO_TAG : ''}`;
+const footerText = (st) => `${st.rev} · DD ${st.dataDate} · parity ${st.parity}${st.calc ? ' · ' + st.calc : ''} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${st.demo ? ' · ' + DEMO_TAG : ''}`;
 const footerHtml = (st) => `<footer>${esc(footerText(st))}</footer>`;
 const cssStr = (s) => '"' + String(s ?? '').replace(/[\\"]/g, '\\$&').replace(/[<\n]/g, c => (c === '<' ? '\\3C ' : '\\A ')) + '"';
 // A table whose first row is all headers gets a thead so the head repeats on every printed page.
@@ -225,37 +291,181 @@ thead{display:table-header-group}tr{break-inside:avoid}table.source{width:auto;m
 ${recipient ? `<p style="color:#8A8264">For: ${esc(recipient)}</p>` : ''}${block ? sourceHtml(block) : ''}${withHeads(body)}${footerHtml(st)}</body></html>`;
 const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
-export function execHtml(nar, rows, st, recipient, block) {
-  const body = `<h1>${esc(nar.title)}</h1>` + nar.sections.map(s => `<h2>${esc(s.label)}</h2><p>${s.lines.map(l => `${esc(l.text)}<span class="cite">${esc(l.cite)}</span>`).join(' ')}</p>`).join('')
-    + `<h2>Activities driving quality, delay and exposure</h2><table><tr><th>ID</th><th>Activity</th><th>Checks failed</th><th>Days to slip</th><th>Share</th></tr>${rows.map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.checks}</td><td>${(r.contribWd ?? r.slipWd) == null ? '—' : (r.contribWd ?? r.slipWd) + ' wd'}</td><td>${r.share == null ? 'not run' : Math.round(r.share * 100) + '%'}</td></tr>`).join('')}</table>`;
+// The cite chip prints the module, the revision and the module's status (run / stale / not run).
+const citeChip = (l) => `<span class="cite">${esc(l.cite)}${/ not run$/.test(l.cite) ? '' : ' · ' + esc(l.status || 'run')}</span>`;
+const sgn = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + v);
+// US-SO01: scheduling options changed between the two updates. flags = F.optionFlags (null: not comparable).
+export function optionFlagsHtml(flags, label = 'Scheduling options · red flags') {
+  return `<h2>${esc(label)}</h2>` + (flags == null ? '<p data-so-flags="not-compared">Scheduling options are not recorded for both updates, or only one update is saved, so they are not compared.</p>'
+    : flags.length ? table(['Option', 'Previous update', 'This update', 'Flag'], flags.map(f => [esc(f.field), esc(f.a), esc(f.b), `<b class="fail">⚑ red flag</b> ${esc(f.note)}`]))
+      + '<p class="cite">A changed scheduling option can move dates with no change to the work; it is flagged for review, not as a finding of responsibility.</p>'
+    : '<p data-so-flags="none">No scheduling option changed between the two updates.</p>');
+}
+const ldCell = (r) => (r.ld == null ? '—' : esc(fmtLd(r.ld)));
+const tracedTable = (rows, ld) => `<table><tr><th>ID</th><th>Activity</th><th>Checks failed</th><th>Days to slip</th><th>LD share</th><th>Exposure share</th></tr>${rows.map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${r.checks}</td><td>${(r.contribWd ?? r.slipWd) == null ? '—' : (r.contribWd ?? r.slipWd) + ' wd'}</td><td>${ldCell(r)}</td><td>${r.share == null ? 'not run' : Math.round(r.share * 100) + '%'}</td></tr>`).join('')}</table>`
+  + `<p class="cite">LD share = ${esc(LD_BASIS)}${ld ? ' · ' + esc(ld.text) : ' · no LD rate is set'}${ld && ld.placeholder ? ' · PLACEHOLDER rate, not for claims' : ''}</p>`;
+export function execHtml(nar, rows, st, recipient, block, { ld = null, optionFlags } = {}) {
+  const body = `<h1>${esc(nar.title)}</h1>` + nar.sections.map(s => `<h2>${esc(s.label)}</h2><p>${s.lines.map(l => `${esc(l.text)}${citeChip(l)}`).join(' ')}</p>`).join('')
+    + `<h2>Activities driving quality, delay and exposure</h2>` + tracedTable(rows, ld)
+    + (optionFlags !== undefined ? optionFlagsHtml(optionFlags) : '');
   return page(nar.title, body, st, recipient, block);
 }
 export function dcmaMd(project, F, st) {
-  return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity} · ${st.version} · generated ${st.generated}${demoMark(st)}\n`;
+  return buildHealthReportMd(project, F.cpm, F.findings) + '\n' + logicIntegrityMd(runGuards(project)) + `\n---\n${st.rev} · DD ${st.dataDate} · parity ${st.parity}${st.calc ? ' · ' + st.calc : ''} · ${st.version} · generated ${st.generated}${st.author ? ' · by ' + st.author : ''}${demoMark(st)}\n`;
 }
+// US-RP02 · activity-level quality workbook: one sheet per library metric category (the nine of quality/metrics.js), one row per
+// flagged activity with ID, name, WBS, the activity's value and the pass / warn / fail result of its metric; a metric with
+// nothing flagged keeps one row so every category sheet reads in full. Library metrics are read, never changed.
+export const METRIC_SCHEME = { preset: 'ALL', metrics: [], custom: [] };
+const itemValue = (code, a, link) => {
+  if (link) return `${link.from} → ${link.to} ${link.type}${link.lag ? (link.lag > 0 ? '+' : '') + link.lag : ''}`;
+  if (/^(FL|CP[34])/.test(code)) return a.tfWd == null ? '' : a.tfWd + ' wd float';
+  if (/^DU/.test(code)) return (code === 'DU2' ? a.dur : a.rem) + ' wd';
+  if (code === 'LG1') return !a.nPred ? 'no predecessor' : 'no successor';
+  if (code === 'LG8') return 'no predecessor';
+  if (code === 'LG9') return 'no successor';
+  if (/^CN/.test(code)) return a.cstr.map(c => c.type).join(' ') || 'constraint';
+  if (/^RC1|^RC4/.test(code)) return a.hasRes ? 'resource assigned' : 'no resource';
+  if (/^CA/.test(code)) return a.calName;
+  if (/^BL/.test(code)) return a.blF != null && a.ef != null ? 'forecast finish day ' + a.ef + ' · baseline day ' + a.blF : 'no baseline dates';
+  return a.status;
+};
+// → { categories: [{ cat, rows: [[…]] }], pivot: [[category, pass, warn, fail, info, n/c, activities]], total, composite }
+export function metricWorkbook(project, F) {
+  const s = scheduleOf(project, F.cpm), run = runScheme({ ...METRIC_SCHEME, metrics: LIBRARY_ALL() }, s);
+  const head = ['Metric', 'Metric name', 'Result', 'Metric value', 'Threshold', 'ID', 'Name', 'WBS', 'Item value', 'Item result'];
+  const categories = METRIC_CATEGORIES.map(cat => ({ cat, rows: [head], flagged: new Set(), n: { pass: 0, warn: 0, fail: 0, info: 0, 'n/c': 0 } }));
+  for (const r of run.rows) {
+    const c = categories.find(x => x.cat === r.def.cat); if (!c) continue;
+    c.n[r.result] = (c.n[r.result] || 0) + 1;
+    const base = [r.def.code, r.def.name, r.result, r.text === '—' && r.why ? r.why : r.text, bandText(r.def)];
+    const links = r.links || null, ids = r.ids || [];
+    if (!ids.length) { c.rows.push([...base, '', '', '', '', r.result === 'n/c' ? 'n/c' : 'pass']); continue; }
+    (links || ids).forEach((x, i) => {
+      const id = links ? x.to : x, a = s.byId.get(id) || { id, name: id, wbs: '', cstr: [], calName: '' };
+      c.flagged.add(id);
+      c.rows.push([...base, a.id, a.name, a.wbs || '', itemValue(r.def.code, a, links ? x : null), r.result === 'info' ? 'info' : r.result]);
+    });
+  }
+  const pivot = categories.map(c => [c.cat, c.n.pass, c.n.warn, c.n.fail, c.n.info, c.n['n/c'], c.flagged.size]);
+  const total = ['All categories', ...[1, 2, 3, 4, 5].map(i => pivot.reduce((t, r) => t + r[i], 0)), new Set(categories.flatMap(c => [...c.flagged])).size];
+  return { categories: categories.map(c => ({ cat: c.cat, rows: c.rows })), pivot, total, composite: run.composite };
+}
+const LIBRARY_ALL = () => libraryCodes.map(code => ({ code, weight: 1 }));
+const libraryCodes = [...libraryByCode.keys()];
+
 // block (optional): the source block, which then opens the first sheet.
 export function workbook(project, F, st, block = null) {
+  const mw = metricWorkbook(project, F);
+  const facts = [['Score', F.score], ['Pass', F.sum.pass], ['Warn', F.sum.warn], ['Fail', F.sum.fail], ['Version', st.version], ...(st.author ? [['Prepared by', st.author]] : [])];
+  const pivot = [[], ['Summary pivot · metric category × result (library metrics, one count per metric)'], ['Category', 'Pass', 'Warn', 'Fail', 'Info', 'Not computed', 'Flagged activities'], ...mw.pivot, mw.total];
+  const sheets = [{ name: 'Summary', rows: [...(block ? [...sourceRows(block), ...facts] : [['Project', project.name || ''], ['Revision', st.rev], ['Data date', st.dataDate], ['Parity', st.parity], ...(st.calc ? [['Calculation', st.calc]] : []), ...facts, ['Generated', st.generated], ...(st.demo ? [['Inputs', DEMO_TAG]] : [])]), ...pivot] }];
+  for (const c of mw.categories) sheets.push({ name: c.cat, rows: c.rows });
   const byId = new Map(F.findings.map(f => [f.id, f]));
-  const facts = [['Score', F.score], ['Pass', F.sum.pass], ['Warn', F.sum.warn], ['Fail', F.sum.fail], ['Version', st.version]];
-  const sheets = [{ name: 'Summary', rows: block ? [...sourceRows(block), ...facts] : [['Project', project.name || ''], ['Revision', st.rev], ['Data date', st.dataDate], ['Parity', st.parity], ...facts, ['Generated', st.generated], ...(st.demo ? [['Inputs', DEMO_TAG]] : [])] }];
-  for (const [cat, ids] of Object.entries(CATEGORIES)) {
-    const rows = [['Check', 'Status', 'Metric', 'Threshold', 'Message', 'Activity IDs']];
-    for (const id of ids) { const f = byId.get(id); if (f) rows.push([f.title, f.status, f.metric ?? '', f.threshold ?? '', f.message, (f.ids || []).join(' ')]); }
-    sheets.push({ name: cat[0].toUpperCase() + cat.slice(1), rows });
-  }
+  const checks = [['Check', 'Status', 'Metric', 'Threshold', 'Message', 'Activity IDs']];
+  for (const ids of Object.values(CATEGORIES)) for (const id of ids) { const f = byId.get(id); if (f) checks.push([f.title, f.status, f.metric ?? '', f.threshold ?? '', f.message, (f.ids || []).join(' ')]); }
+  sheets.push({ name: 'Validation checks', rows: checks });
   sheets.push({ name: 'Activities', rows: [['ID', 'Name', 'WBS', 'Duration', 'Status', 'ES', 'EF', 'Total float', 'Checks failed'],
     ...project.activities.map(a => [a.id, a.name, a.wbs || '', a.dur, a.status || '', F.cpm.ES[a.id] ?? '', F.cpm.EF[a.id] ?? '', F.cpm.TF[a.id] ?? '', (F.failedBy[a.id] || []).map(f => f.title).join(' · ')])] });
   return writeXlsx(sheets);
 }
+// ---- Monte Carlo sections shared by the Risk package and the combined Quality & Risk report ----
+const fmtDay = (sim) => (t) => (sim.startDate && t != null ? dmy(isoAdd(sim.startDate, Math.max(0, t - 1))) : String(t));
+const pc = (v) => (v == null ? '—' : Math.round(v * 100) + '%');
+const money = (v) => (v == null ? '—' : v.toFixed(1));
+// Run description: what the result was drawn from, so it can be repeated and challenged.
+function runHeader(project, meta, sim) {
+  const r = sim.run || {}, s = sim.stamp || {}, cals = Object.values(project.calendars || {}).map(c => c.name || c.id).filter(Boolean);
+  const dists = Object.entries(r.dists || {}).map(([k, n]) => `${({ tri: 'Triangular', pert: 'PERT', uni: 'Uniform', logn: 'Lognormal' })[k] || k} ${n}`).join(', ');
+  const mode = (s.mode || r.mode) === 'post' ? 'post-mitigation' : 'pre-mitigation';
+  return table(['Item', 'Value'], [
+    ['Iterations · seed', `${sim.iterations.toLocaleString('en-GB')} · ${esc(sim.seed)}${r.fingerprint ? ' · #' + esc(r.fingerprint) : ''}`],
+    ['Distributions', esc(dists || 'not recorded for this run') + (r.modelled != null ? ` · ${r.modelled} activities ranged, ${r.unmodelled || 0} deterministic` : '')],
+    ['Correlation', r.correlation ? 'rank-correlation groups applied' : 'no correlation groups (activities sampled independently)'],
+    ['Risk register', `${r.events != null ? r.events : 0} accepted risk event${r.events === 1 ? '' : 's'} sampled · ${mode}`],
+    ['Cost model', r.hasCost ? 'cost sampled with the dates' : 'no cost model in this run'],
+    ['Weather · resources', `${r.weather ? 'weather windows modelled' : 'no weather model'} · ${r.rc ? 'resource-constrained' : 'unconstrained CPM'}`],
+    ['Data date', esc(meta.dataDate || '—')],
+    ['Calendars', esc(cals.join(', ') || '—')],
+    ...(s.rev ? [['Revision · schedule', esc(s.rev) + (s.sched ? ' · ' + esc(s.sched) : '')]] : []),
+    ...(s.at ? [['Run at', esc(s.at)]] : []),
+    ...(r.cancelled ? [['Status', '<b class="fail">run cancelled before all iterations</b>']] : []),
+  ].map(([k, v]) => [esc(k), v]));
+}
+// Date and cost confidence tables: P10, P50, P80, P90, and the chance of meeting the contract / LD date.
+function confidenceTables(sim) {
+  const c = sim.costRisk, ct = sim.contract;
+  let h = '<h2>Confidence · finish date</h2>' + table(['P10', 'P50', 'P80', 'P90', 'Iterations', 'Seed'], [[sim.p10 || '—', sim.p50, sim.p80, sim.p90, sim.iterations, sim.seed]]);
+  if (ct && (ct.contract || ct.ld)) h += table(['Date', 'Entered in', 'Chance of finishing on or before'], [
+    ...(ct.contract ? [['Contract date', esc(dmy(ct.contract)), `<b>${pc(ct.pContract)}</b>`]] : []),
+    ...(ct.ld ? [['LD date (contract + EoT awarded)', esc(dmy(ct.ld)), `<b>${pc(ct.pLd)}</b>`]] : [])].map(r => [r[0], `${r[1]} · EoT register / Risk setup`, r[2]]));
+  else h += '<p>No contract date is set for this run, so the chance of meeting it is not reported.</p>';
+  h += '<h2>Cost risk</h2>' + (c ? table(['P10 cost', 'P50 cost', 'P80 cost', 'P90 cost', 'Budget', 'Contingency (P80 − budget)', 'P(cost ≤ budget)', 'Joint confidence (P80 date, budget)'],
+    [[money(c.p10), money(c.p50), money(c.p80), money(c.p90), money(c.budget), money(c.contingency), c.pBudget == null ? '—' : Math.round(c.pBudget * 100) + '%', c.jcl == null ? '—' : Math.round(c.jcl * 100) + '%']]) : '<p>This run carried no cost model.</p>');
+  return h;
+}
+// S-curve + histogram (finish date), cost distribution and tornados as inline SVG: vector in print and in the server PDF.
+function mcCharts(sim) {
+  const fmt = fmtDay(sim), ct = sim.contract;
+  const target = ct && ct.ld != null && ct.lIdx != null ? { day: ct.lIdx, label: 'LD ' + dmy(ct.ld) + ' · ' + pc(ct.pLd) } : ct && ct.cIdx != null ? { day: ct.cIdx, label: 'contract ' + dmy(ct.contract) + ' · ' + pc(ct.pContract) } : null;
+  const dist = sim.hist && sim.raw ? distributionSvg({ bins: sim.hist, iterations: sim.iterations, p: sim.raw, fmt, target, title: 'Finish date distribution and S-curve' }) : null;
+  const costSvg = sim.costHist ? costDistributionSvg(sim.costHist, { p: sim.costP || {}, budget: sim.costRisk ? sim.costRisk.budget : null, title: 'Cost distribution and S-curve' }) : null;
+  const t = sim.tornado || {};
+  const dur = tornadoSvg((t.duration || []).map(r => ({ label: r.id + ' ' + (r.name || ''), value: r.value, note: 'SSI ' + r.value.toFixed(2) + ' · crit. ' + r.ci.toFixed(2) })), { title: 'Duration tornado · sensitivity (SSI)', unit: 'criticality × σ activity ÷ σ project' });
+  const cst = tornadoSvg((t.cost || []).map(r => ({ label: (r.kind === 'event' ? 'risk ' : '') + r.id + ' ' + (r.name || ''), value: r.value, note: 'r ' + r.value.toFixed(2) })), { title: 'Cost tornado · correlation with total cost', unit: 'Pearson r' });
+  const fig = (svg, cap) => (svg ? `<figure style="margin:8px 0;break-inside:avoid">${svg}<figcaption class="cite">${esc(cap)}</figcaption></figure>` : '');
+  return fig(dist, 'S-curve and histogram of the finish date, ' + sim.iterations.toLocaleString('en-GB') + ' iterations, seed ' + sim.seed)
+    + (sim.costHist ? fig(costSvg, 'Cost distribution, same iterations') : '')
+    + '<h2>Tornado</h2>' + (dur || cst ? fig(dur, 'Ranked by sensitivity (SSI), never by correlation') + fig(cst, 'Cost drivers ranked by |r|') : '<p>No driver ranking is stored with this run.</p>');
+}
+const critTable = (project, sim) => '<h2>Criticality</h2>' + table(['ID', 'Activity', 'Index'], sim.crit.slice(0, 15).map(([id, v]) => [esc(id), esc((project.activities.find(a => a.id === id) || {}).name), v.toFixed(2)]));
+const runLine = (sim) => { const s = sim.stamp || {}; return `<p class="cite">Run: ${esc(sim.iterations)} iterations · seed ${esc(sim.seed)} · ${esc(s.mode === 'post' ? 'post-mitigation' : 'pre-mitigation')}${s.rev ? ' · ' + esc(s.rev) : ''}${s.sched ? ' · schedule ' + esc(s.sched) : ''}${s.at ? ' · ' + esc(s.at) : ''}</p>`; };
+
 export function riskHtml(project, meta, sim, st, block) {
   if (!sim) return null;
-  const body = `<h1>Risk package · ${esc(meta.name)}</h1><h2>P-dates</h2><table><tr><th>P50</th><th>P80</th><th>P90</th><th>Iterations</th><th>Seed</th></tr><tr><td>${sim.p50}</td><td>${sim.p80}</td><td>${sim.p90}</td><td>${sim.iterations}</td><td>${sim.seed}</td></tr></table>`
-    + `<h2>Criticality</h2><table><tr><th>ID</th><th>Activity</th><th>Index</th></tr>${sim.crit.slice(0, 15).map(([id, v]) => `<tr><td>${esc(id)}</td><td>${esc((project.activities.find(a => a.id === id) || {}).name)}</td><td>${v.toFixed(2)}</td></tr>`).join('')}</table>`;
-  const c = sim.costRisk, n = (v) => (v == null ? '—' : v.toFixed(1)), s = sim.stamp || {};
-  const costPart = c ? '<h2>Cost risk</h2>' + table(['P50 cost', 'P80 cost', 'P90 cost', 'Budget', 'Contingency (P80 − budget)', 'P(cost ≤ budget)', 'Joint confidence (P80 date, budget)'],
-    [[n(c.p50), n(c.p80), n(c.p90), n(c.budget), n(c.contingency), c.pBudget == null ? '—' : Math.round(c.pBudget * 100) + '%', c.jcl == null ? '—' : Math.round(c.jcl * 100) + '%']]) : '<h2>Cost risk</h2><p>This run carried no cost model.</p>';
-  const run = `<p class="cite">Run: ${esc(sim.iterations)} iterations · seed ${esc(sim.seed)} · ${esc(s.mode === 'post' ? 'post-mitigation' : 'pre-mitigation')}${s.rev ? ' · ' + esc(s.rev) : ''}${s.sched ? ' · schedule ' + esc(s.sched) : ''}${s.at ? ' · ' + esc(s.at) : ''}</p>`;
-  return page('Risk package', body + costPart + run, st, null, block);
+  const body = `<h1>Risk package · ${esc(meta.name)}</h1><h2>Run</h2>` + runHeader(project, meta, sim) + confidenceTables(sim) + mcCharts(sim) + critTable(project, sim) + runLine(sim);
+  return page('Risk package', body, st, null, block);
+}
+
+// ---- Register summary (US-RP01): open / closed counts and the highest-scoring risks of the open version ----
+export function registerSummary(register, post = false) {
+  const rows = (register || []).map(r => ({ ...r, sc: riskScore(r, post) })).sort((a, b) => b.sc - a.sc || String(a.id).localeCompare(String(b.id)));
+  const open = rows.filter(r => r.status !== 'closed');
+  return { rows, open, closed: rows.length - open.length, top: open.filter(r => r.sc >= TOP_RISK_SCORE), byStatus: Object.fromEntries(['accepted', 'proposed', 'closed'].map(k => [k, rows.filter(r => r.status === k).length])) };
+}
+function registerHtml(register, sim) {
+  const post = !!(sim && (sim.stamp || {}).mode === 'post'), sm = registerSummary(register, post);
+  if (!sm.rows.length) return '<h2>Risk register summary</h2><p>No risk register is saved for this version.</p>';
+  const p = (r) => (post && r.postProb != null ? r.postProb : r.prob), ml = (r) => (post && r.postMl != null ? r.postMl : r.ml);
+  return '<h2>Risk register summary</h2>'
+    + `<p>${sm.rows.length} risk${sm.rows.length === 1 ? '' : 's'}: ${sm.byStatus.accepted} accepted, ${sm.byStatus.proposed} proposed, ${sm.closed} closed · ${sm.top.length} open above score ${TOP_RISK_SCORE} of 25 · scores shown ${post ? 'post' : 'pre'}-mitigation (probability band × impact band).</p>`
+    + table(['ID', 'Risk', 'Probability', 'Impact ML (wd)', 'Score', 'Status', 'Owner', 'Mitigation'], sm.open.slice(0, 12).map(r => [esc(r.id), esc(r.title), p(r) == null ? '—' : p(r) + '%', ml(r) == null ? 'weather' : ml(r), `<b>${r.sc}</b> (${PROB_BANDS[probBand(p(r) || 0)]} × ${ml(r) == null ? '2–4' : IMPACT_BANDS[impactBand(ml(r))]})`, esc(r.status || ''), esc(r.owner || '—'), esc(r.mitigation || '—')]));
+}
+
+// ---- US-RP01 · One combined Quality & Risk report (single document) ----
+// Executive summary, DCMA scorecard (the 14-point set of Assurance · Quality, quality/dcma14.js — NOT the 13-check Validation set
+// the Executive and DCMA packs score; the section says which is shown), the metric library table, the risk register summary,
+// the Monte Carlo output with S-curve and histogram, and the tornado. Missing parts say so; nothing here writes.
+// x = { project, meta, F, sim, nar, rows, st, recipient, block, register, thresholds, scheme, ld }
+export function qualityRiskHtml(x) {
+  const { project, meta, F, sim, nar, rows, st } = x;
+  const s = scheduleOf(project, F.cpm);
+  const d14 = runDcma14(s, x.thresholds || undefined), scheme = x.scheme || DEFAULT_SCHEME, run = runScheme(scheme, s);
+  const flag = (r) => `<b class="${r === 'n/c' || r === 'info' ? '' : esc(r)}">${esc(String(r).toUpperCase())}</b>`;
+  const ids = (a) => (a || []).slice(0, 8).join(' ') + ((a || []).length > 8 ? ' +' + (a.length - 8) : '');
+  let body = `<h1>Quality &amp; Risk report · ${esc(meta.name)}</h1><p class="cite">${esc(meta.rev)} · data date ${esc(meta.dataDate)}${x.recipient ? ' · for ' + esc(x.recipient) : ''}</p>`;
+  body += '<h2>Executive summary</h2>' + nar.sections.map(sec => `<h3>${esc(sec.label)}</h3><p>${sec.lines.map(l => `${esc(l.text)}${citeChip(l)}`).join(' ')}</p>`).join('')
+    + '<h3>Activities driving quality, delay and exposure</h3>' + tracedTable(rows, x.ld);
+  body += `<h2>DCMA scorecard</h2><p data-scorecard-set="dcma14">Set shown: DCMA 14-point assessment (Assurance · Quality, ${esc(THRESHOLD_SET)}) — ${d14.counts.pass} pass, ${d14.counts.warn} warn, ${d14.counts.fail} fail${d14.counts['n/c'] ? ', ' + d14.counts['n/c'] + ' not computed' : ''}. The Executive summary and DCMA report packs score the 13-check Validation set (${F.sum.pass} pass, ${F.sum.warn} warn, ${F.sum.fail} fail, score ${F.score}); the two sets overlap but are not the same list.</p>`
+    + `<p class="cite">${esc(d14.set.text)} · ${esc(d14.denomNote)}</p>`
+    + table(['#', 'Check', 'Value', 'Threshold', 'BP', 'Counted over', 'Result', 'Activity IDs'], d14.rows.map(r => [r.no, esc(r.name), esc(r.fmt), esc(r.thr), esc(gaoRef(r.no)), esc(r.over), flag(r.result), esc(ids(r.ids))]));
+  body += `<h2>Quality metrics</h2><p>${esc(scheme.preset === 'VALIDATION' ? 'Active metric set: Validation tab' : 'Metric set: ' + (scheme.preset || 'custom'))} · composite ${run.composite == null ? 'not scored' : run.composite.toFixed(1)} / 100 · ${run.rows.length} metrics.</p>`
+    + table(['Code', 'Category', 'Metric', 'Value', 'Threshold', 'Result', 'Activity IDs'], run.rows.map(r => [esc(r.def.code), esc(r.def.cat || ''), esc(r.def.name), esc(r.text), esc(bandText(r.def)), flag(r.result), esc(ids(r.ids))]));
+  body += registerHtml(x.register, sim);
+  body += '<h2>Monte Carlo output</h2>' + (sim ? '<h3>Run</h3>' + runHeader(project, meta, sim) + confidenceTables(sim).replace(/<h2>/g, '<h3>').replace(/<\/h2>/g, '</h3>') + mcCharts(sim) + runLine(sim)
+    : '<p>No simulation has run on this revision; P-dates, cost confidence, S-curve and tornado are not reported. <span class="cite">Risk · not run</span></p>');
+  if (F.optionFlags !== undefined) body += optionFlagsHtml(F.optionFlags);
+  return page('Quality & Risk report', body, st, null, x.block(dcmaIds(F)));
 }
 
 // DCMA report as a printable page: score, pass/warn/fail counts and each check with its offending activity IDs.
@@ -280,13 +490,14 @@ export function forensicHtml(project, meta, F, st, { halfStep = null, tia = null
     + `<h2>Diff · MIP 3.3 · ${esc(F.prevLabel)} → ${esc(meta.rev)}</h2><p>The finish moved ${sg(F.slipWd)} wd. Responsibility is not assigned.</p>`
     + table(['ID', 'Activity', 'Finish moved (wd)', 'Added to slip (wd)'], moved.map(({ a, d }) => [esc(a.id), esc(a.name), sg(d), sg(F.contribOf(a.id) || 0)]))
     + `<h2>Slip attribution</h2>` + table(['Part', 'wd'], [...Object.entries(F.attr.byId).map(([id, v]) => [esc(id), sg(v)]), ['Logic gaps', sg(F.attr.logicWd)], ['Chain start', sg(F.attr.startWd)], ['Other', sg(F.attr.otherWd)], ['<b>Total</b>', `<b>${sg(F.attr.totalWd)}</b>`]]);
+  body += optionFlagsHtml(F.optionFlags, 'Scheduling options · red flags · MIP 3.3');
   body += '<h2>Half-step · MIP 3.4</h2>' + (halfStep && halfStep.rows
     ? table(['ID', 'Activity', 'Progress (wd)', 'Revision (wd)', 'Total (wd)'], halfStep.rows.map(r => [esc(r.id), esc(r.name), sg(r.progress), sg(r.revision), sg(r.total)])) + `<p class="cite">${esc(halfStep.baseline.label)} → ${esc(halfStep.current.label)} · ${esc(halfStep.at)}</p>`
     : '<p>No half-step analysis is saved for this version.</p>');
   body += '<h2>Time impact analysis · MIP 3.6/3.7</h2>' + (tia
     ? `<p>${esc(tia.name)}: ${tia.events.length} event(s), ${sg(tia.total)} wd to completion (${esc(tia.mode)}).</p>` + table(tia.rows[0].map(esc), tia.rows.slice(1).map(r => r.map(esc)))
     : '<p>No time impact analysis is saved for this version.</p>');
-  body += '<h2>Update windows · MIP 3.4</h2>' + (windows && windows.length
+  body += '<h2>Update windows · MIP 3.3</h2>' + (windows && windows.length
     ? table(['Window', 'Revisions · data date', 'Finish moved (wd)'], windows.map(w => [esc(w.label), esc(w.pair), sg(w.dF)]))
     : '<p>Only one update window: the diff above is the whole window analysis.</p>');
   body += '<h2>EoT register · F18</h2>' + (eot && eot.milestones && eot.milestones.length
@@ -308,7 +519,7 @@ export function demoPackInputs(E, project, startDate) {
   const tia = { name: 'TIA · ' + DEMO_TAG, mode: 'sequential', events: TIA_ROWS, total: TIA_ROWS[TIA_ROWS.length - 1].sum,
     rows: [['Window', 'Event', 'Title', 'Delay (wd)', 'Cumulative (wd)'], ...TIA_ROWS.map(r => [r.w, r.ev, r.title, String(r.d[r.d.length - 1]), String(r.sum)])] };
   const p = (lbl) => DEMO_CONF.rows.find(r => r[0] === lbl)[1].split(' ')[0] + '/2024';
-  const sim = { p50: p('P50'), p80: p('P80'), p90: p('P90'), iterations: DEMO_RUN.iterations, seed: DEMO_RUN.seed, cost: null, costRisk: null,
+  const sim = { p10: p('P10'), p50: p('P50'), p80: p('P80'), p90: p('P90'), iterations: DEMO_RUN.iterations, seed: DEMO_RUN.seed, cost: null, costRisk: null,
     crit: DEMO_SSI.map(([name, , v]) => [DEMO_ACT_MAP[name.split(' ')[0]], v]).filter(([id], i, xs) => id && xs.findIndex(x => x[0] === id) === i), stamp: { mode: 'pre', rev: 'rev 07 · ' + DEMO_TAG } };
   return { F: F.ok ? F : null, halfStep: { rows: at, baseline: { label: HALFSTEP.A }, current: { label: HALFSTEP.B }, at: HALFSTEP.w + ' · ' + DEMO_TAG }, tia,
     windows: WINDOWS.map(w => ({ label: w.label, pair: w.pair, dF: w.dF })), sim };
@@ -356,17 +567,27 @@ export function crashLeastCost(E, project, crash, targetWd = Infinity) {
 // { report, ok: false, code: 'needs-prev' | 'needs-sim' | 'unsolved', error } — nothing is written either way.
 export const REPORT_ERRORS = { 'needs-prev': 'Needs a second revision to compare', 'needs-sim': 'Run a Monte Carlo simulation first', unsolved: 'The schedule does not solve' };
 // Reports that quote LD money or dates name the LD rates left out as drafts (no exhibit, clause and page), x.ldDrafts = [{ id, missing }].
-const LD_REPORTS = ['exec', 'risk', 'forensic'];
+const LD_REPORTS = ['exec', 'risk', 'forensic', 'qualityrisk'];
+// x.template (cover.js resolveTemplate) puts the cover page in front of every HTML report of the pack: logo, project, revision,
+// data date, recipient, generated date, author and the accent colour; without it a report starts as before.
+const coverFor = (key, x) => (x.template ? { title: (PACKS.find(p => p.key === key) || { name: key }).name, project: x.meta && x.meta.name, revision: x.meta && x.meta.rev, dataDate: x.meta && x.meta.dataDate,
+  recipient: x.recipient || x.template.recipient, generated: x.st && x.st.generated, author: x.st && x.st.author, version: x.st && x.st.version, client: x.template.client, accent: x.template.accent, logo: x.logo || x.template.logo, coverNote: x.template.coverNote, demo: !!(x.st && x.st.demo) } : null);
 export function buildReport(key, x) {
   const fail = (code) => ({ report: key, ok: false, code, error: REPORT_ERRORS[code] });
   if (!x.F) return fail('unsolved');
   const note = LD_REPORTS.includes(key) ? ldDraftLines(x.ldDrafts).map(l => `<p class="fail" data-ld-drafts>${esc(l)}</p>`).join('') : '';
-  const html = (h, suffix) => ({ report: key, ok: true, name: x.base + suffix, type: 'text/html', data: x.logo || note ? h.replace('<body>', '<body>' + (x.logo ? `<img src="${x.logo}" alt="" style="max-height:48px">` : '') + note) : h });
-  if (key === 'exec') return html(execHtml(x.nar, x.rows, x.st, x.recipient, x.block(x.rows.map(r => r.id))), '-summary.html');
-  if (key === 'schedule') return { report: key, ok: true, name: x.base + '-schedule.html', type: 'text/html', data: scheduleHtml({ project: x.project, meta: x.meta, F: x.F, st: x.st, layout: x.layout, logo: x.logo }) };
+  const cv = coverFor(key, x);
+  const html = (h, suffix) => {
+    const logo = x.logo && !cv ? `<img src="${x.logo}" alt="" style="max-height:48px">` : '';
+    return { report: key, ok: true, name: x.base + suffix, type: 'text/html', data: withCover(logo || note ? h.replace('<body>', '<body>' + logo + note) : h, cv) };
+  };
+  const opt = { ld: x.F.ld, optionFlags: x.F.optionFlags };
+  if (key === 'exec') return html(execHtml(x.nar, x.rows, x.st, x.recipient, x.block(x.rows.map(r => r.id)), opt), '-summary.html');
+  if (key === 'schedule') return { report: key, ok: true, name: x.base + '-schedule.html', type: 'text/html', data: withCover(scheduleHtml({ project: x.project, meta: x.meta, F: x.F, st: x.st, layout: x.layout, logo: x.logo }), cv) };
   if (key === 'workbook') return { report: key, ok: true, name: x.base + '-workbook.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: workbook(x.project, x.F, x.st, x.block(x.project.activities.map(a => a.id))) };
   if (key === 'dcma') return html(dcmaHtml(x.project, x.F, x.st, x.block(dcmaIds(x.F))), '-dcma.html');
   if (key === 'risk') return x.sim ? html(riskHtml(x.project, x.meta, x.sim, x.st, x.block(x.sim.crit.map(c => c[0]))), '-risk.html') : fail('needs-sim');
+  if (key === 'qualityrisk') return html(qualityRiskHtml(x), '-quality-risk.html');
   if (key === 'forensic') return x.F.attr ? html(forensicHtml(x.project, x.meta, x.F, x.st, { halfStep: x.halfStep, tia: x.tia, windows: x.windows, eot: x.eot, block: x.block(forensicIds(x.project, x.F)) }), '-forensic.html') : fail('needs-prev');
   return { report: key, ok: false, code: 'unknown', error: 'Unknown report ' + key };
 }

@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import './forensics.css';
 import { useRevisions, useOtherProject } from './useRevisions.js';
-import { CATS, CAT_LABEL, FIELDS, MIP_DIFF, defaultFieldSettings, diffRevisions, registerRows, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.js';
+import { CATS, CAT_LABEL, CHIPS, FIELDS, MIP_DIFF, chipOf, defaultFieldSettings, diffRevisions, registerRows, registerHtml, changeListMd, changeListCsv } from '../../../analysis/forensics/diff.js';
+import { printHtml } from '../../../analysis/forensics/print.js';
 import { milestoneGrid, finishMovements, snapshotMatrix, SNAP_FIELDS, gridRows, movementRows, matrixRows, historyMd } from '../../../analysis/forensics/history.js';
-import { prep, dataDateIso, dmy, dm, dmyShort, sgn } from '../../../analysis/forensics/rev.js';
+import { prep, dataDateIso, dmy, dm, dmyShort, sgn, revisionFromRead } from '../../../analysis/forensics/rev.js';
 import { COMPARE, HISTORY, MOVEMENTS } from '../../../analysis/forensics/demo.js';
 import { writeXlsx, download, rowsCsv } from '../../../analysis/forensics/xlsx.js';
 import { tr } from '../../../i18n/index.js';
@@ -61,13 +62,17 @@ export default function Compare({ ctx }) {
   const [fields, setFields] = useState(false);
   const [settings, setSettings] = useState(() => bag.fieldSettings || defaultFieldSettings());
   const [msMode, setMsMode] = useState('prev');
+  const [msVs, setMsVs] = useState(null); // FC04: any revision as the comparison for the milestone grid delta (null = follow the mode)
   const [top, setTop] = useState(6);
   const [snapField, setSnapField] = useState('critical');
   const [snapChanged, setSnapChanged] = useState(false);
   const [pid, setPid] = useState(null); // null = the open project; another id = its saved versions, read-only
+  const [chip, setChip] = useState('all'); // US-FC01 change-type chip: all | added | deleted | duration | logic | constraint | resource
+  const [files, setFiles] = useState(null); // two schedule files read directly: [baseRev, compareRev], replaces the saved versions
+  const [fileErr, setFileErr] = useState('');
   const own = useRevisions(ctx), other = useOtherProject(ctx, pid);
   const foreign = pid != null && pid !== other.open;
-  const raw = foreign ? other.revs : own.revs, loading = foreign ? other.loading || !other.revs : own.loading;
+  const raw = files || (foreign ? other.revs : own.revs), loading = files ? false : foreign ? other.loading || !other.revs : own.loading;
   const [revs, unreadable] = useMemo(() => {
     const bad = [...((raw && raw.unreadable) || [])];
     const ok = (raw || []).map(r => { try { const p = prep(r); return { ...p, ddIso: dataDateIso(p) }; } catch (e) { bad.push(r.label); return null; } }).filter(Boolean);
@@ -98,9 +103,9 @@ export default function Compare({ ctx }) {
     if (ctx.isDemo || n < 1) return null;
     const A = revs[pair[0]], B = revs[pair[1]];
     const d = stored && stored.key === pairKey(A, B, settings) ? stored.diff : diffRevisions(A, B, settings);
-    const hist = milestoneGrid(revs, null, msMode === 'first' ? 0 : Math.max(0, n - 2));
+    const hist = milestoneGrid(revs, null, msVs != null && msVs < n ? msVs : msMode === 'first' ? 0 : Math.max(0, n - 2));
     return { A, B, d, hist, mv: finishMovements(A, B, top), snap: msMode === 'snap' ? snapshotMatrix(revs, snapField, 0) : null };
-  }, [ctx.isDemo, revs, pair[0], pair[1], settings, msMode, top, snapField, stored]);
+  }, [ctx.isDemo, revs, pair[0], pair[1], settings, msMode, msVs, top, snapField, stored]);
 
   const demo = ctx.isDemo;
   const base = demo ? COMPARE.base : { label: real ? real.A.label : '—', dd: real ? dmy(real.A.ddIso) : '—' };
@@ -112,7 +117,8 @@ export default function Compare({ ctx }) {
   const changed = demo ? COMPARE.changedIds : real ? real.d.changedIds : [];
   const wbsOf = (r) => (real && r.acts && r.acts[0] && real.B.byId.get(r.acts[0]) ? real.B.byId.get(r.acts[0]).wbs || '' : '');
   const wbsList = real ? [...new Set(real.B.project.activities.map(a => a.wbs).filter(Boolean))] : [];
-  const rows = all.filter(r => (cat === 'all' || r.cat === cat) && (!wbs || wbsOf(r) === wbs));
+  const chipCounts = demo ? Object.fromEntries(CHIPS.map(([k]) => [k, all.filter(r => chipOf(r) === k).length])) : real ? real.d.chips : {};
+  const rows = all.filter(r => (cat === 'all' || r.cat === cat) && (chip === 'all' || chipOf(r) === chip) && (!wbs || wbsOf(r) === wbs));
   const shownRows = rows.slice(0, 200);
 
   const exportXlsx = (fmt) => {
@@ -123,6 +129,24 @@ export default function Compare({ ctx }) {
     download(name + '.xlsx',
       writeXlsx([{ name: 'Change register', rows: [['AACE 29R-03 ' + MIP_DIFF + ' · forensic diff · ' + base.label + ' → ' + cmp.label + (demo ? ' · demo data' : '')], ...registerRows(d)] }]),
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  };
+
+  // US-FC01 · Print / PDF of the whole change register (not only the filtered rows), labelled MIP 3.3
+  const printRegister = () => {
+    const d = demo ? { mip: MIP_DIFF, base: base.label, compare: cmp.label, changes: all, total: all.length, counts, redFlags: red } : real.d;
+    const html = registerHtml(d, { demo });
+    if (!printHtml(html)) download('change-register-' + base.label.replace(/\s+/g, '') + '-' + cmp.label.replace(/\s+/g, '') + '.html', html, 'text/html');
+  };
+  // US-FC01 · load two schedule files (XER, P6 XML, Spider JSON, Excel) straight into the compare, without saving versions
+  const loadFiles = async (list) => {
+    setFileErr('');
+    if (!list || list.length !== 2) { setFileErr(tr('forensics.files_pick_two')); return; }
+    try {
+      const { readSchedule } = await import('../../../io/readSchedule.js');
+      const revs2 = [];
+      for (const f of [...list].sort((a, b) => a.lastModified - b.lastModified)) revs2.push(prep(revisionFromRead(readSchedule(await f.arrayBuffer(), f.name), f.name, ctx.startDate)));
+      setFiles(revs2); setSel(null); setDraft(null); setStored(null);
+    } catch (e) { setFileErr(tr('forensics.files_read_failed', { msg: e.message })); }
   };
 
   // CSV per table and one Markdown report (grid + movements + matrix for the chosen field); real versions only
@@ -140,14 +164,16 @@ export default function Compare({ ctx }) {
   return (
     <div className="fx" data-testid="fx-compare">
       {!demo && unreadable.length ? <div className="panel" style={{ padding: '7px 12px', background: '#FBF1DC', fontSize: 11.5 }} data-testid="fx-unreadable">{tr('forensics.unreadable_versions', { n: unreadable.length, labels: unreadable.join(', ') })}</div> : null}
-      <div className="panel" style={{ display: 'flex', flexDirection: 'column', height: 400, flexShrink: 0, position: 'relative' }}>
-        <div className="ph"><span className="lbl">{tr('forensics.change_register')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.changes_only_changes_shown', { label: base.label, label_: cmp.label, total })}</span><div style={{ flexGrow: 1 }} />
+      <div className="panel" style={{ display: 'flex', flexDirection: 'column', height: 430, flexShrink: 0, position: 'relative' }}>
+        <div className="ph"><span className="lbl">{tr('forensics.change_register')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.changes_only_changes_shown', { label: base.label, label_: cmp.label, total })}</span>
+          {real ? <span className="mono" style={{ fontSize: 10.5, color: '#3E4B41' }} data-testid="fx-compare-stats" title={tr('forensics.stats_title')}>{tr('forensics.stats_changed', { pct: (real.d.pctChanged * 100).toFixed(1) + '%', n: real.d.matched })} · {tr('forensics.stats_dur_shift', { v: sgn(real.d.durShiftWd) })}</span> : null}<div style={{ flexGrow: 1 }} />
           <UnitSeg unit={unit} set={setU} />
-          <button className="btn sm cream-on" type="button" disabled={!changed.length || foreign} onClick={() => showInGantt(ctx, changed, base.label + ' → ' + cmp.label)} data-testid="fx-show-gantt">{tr('forensics.show_in_gantt_activities', { length: changed.length })}</button>
+          <button className="btn sm cream-on" type="button" disabled={!changed.length || foreign || !!files} onClick={() => showInGantt(ctx, changed, base.label + ' → ' + cmp.label)} data-testid="fx-show-gantt">{tr('forensics.show_in_gantt_activities', { length: changed.length })}</button>
           <button className="btn ghost sm" type="button" onClick={() => setFields(!fields)}>{tr('forensics.fields_shown_compared')}</button>
           <button className="btn ghost sm" type="button" onClick={() => exportXlsx('xlsx')}>{tr('forensics.export_xlsx')}</button>
           <button className="btn ghost sm" type="button" title={tr('forensics.export_csv_title')} onClick={() => exportXlsx('csv')} data-testid="fx-compare-csv">{tr('shell.ext_csv')}</button>
           <button className="btn ghost sm" type="button" title={tr('forensics.export_md_title')} onClick={() => exportXlsx('md')} data-testid="fx-compare-md">{tr('shell.ext_md')}</button>
+          <button className="btn ghost sm" type="button" title={tr('forensics.print_pdf_title')} onClick={printRegister} data-testid="fx-compare-print">{tr('forensics.print_pdf')}</button>
           <button className="btn ink sm" type="button" disabled={demo || !draft} onClick={runCompare} data-testid="fx-compare-run">{tr('forensics.compare')}</button>
         </div>
         {fields ? <Fields settings={settings} set={setS} close={() => setFields(false)} /> : null}
@@ -173,8 +199,18 @@ export default function Compare({ ctx }) {
             <select className="mono" value={wbs} onChange={e => setWbs(e.target.value)} disabled={demo} style={{ fontSize: 10, color: '#8A8264', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', alignSelf: 'flex-start' }}>
               <option value="">{tr('forensics.wbs_all')}</option>{wbsList.map(w => <option key={w} value={w}>{w}</option>)}
             </select>
+            {!demo ? <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 4 }} data-testid="fx-compare-files">
+              <span className="lbl">{tr('forensics.load_two_files')}</span>
+              <input type="file" multiple accept=".xer,.xml,.p6xml,.json,.xlsx,.xlsm" aria-label={tr('forensics.load_two_files')} style={{ fontSize: 10, maxWidth: '100%' }} onChange={e => { loadFiles(e.target.files); e.target.value = ''; }} data-testid="fx-compare-files-input" />
+              {files ? <button className="btn ghost sm" type="button" onClick={() => { setFiles(null); setSel(null); setDraft(null); setStored(null); setFileErr(''); }}>{tr('forensics.clear_files')}</button> : null}
+              {fileErr ? <span className="cap" style={{ color: '#B23A20' }} data-testid="fx-compare-files-err">{fileErr}</span> : null}
+            </div> : null}
           </div>
           <div className="t-reg" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', padding: '5px 10px', borderBottom: '1px solid #EAE0CC' }} data-testid="fx-compare-chips">
+              <button type="button" className={'pill' + (chip === 'all' ? ' on' : '')} aria-pressed={chip === 'all'} onClick={() => setChip('all')}>{tr('forensics.chip_all')}</button>
+              {CHIPS.map(([k]) => <button type="button" key={k} className={'pill' + (chip === k ? ' on' : '')} aria-pressed={chip === k} onClick={() => setChip(k)} data-testid={'fx-chip-' + k}>{tr('forensics.chip_' + k)} <b className="mono">{chipCounts[k] || 0}</b></button>)}
+            </div>
             <div className="r h" style={{ gridTemplateColumns: REG }}><span>{tr('forensics.flag')}</span><span>{tr('forensics.type')}</span><span>ID</span><span>{tr('forensics.activity_item')}</span><span>{tr('forensics.field')}</span><span>{base.label}</span><span>{cmp.label}</span><span>{tr('forensics.note')}</span></div>
             <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
               {shownRows.map((r, i) => {
@@ -200,7 +236,7 @@ export default function Compare({ ctx }) {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 10, flexGrow: 1, minHeight: 0 }}>
-        <History ctx={ctx} real={real} mode={msMode} setMode={setMsMode} field={snapField} setField={setSnapField} changedOnly={snapChanged} setChangedOnly={setSnapChanged} onExport={exportHist} />
+        <History ctx={ctx} real={real} mode={msMode} setMode={m => { setMsMode(m); setMsVs(null); }} vs={msVs} setVs={setMsVs} field={snapField} setField={setSnapField} changedOnly={snapChanged} setChangedOnly={setSnapChanged} onExport={exportHist} />
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
           <div className="ph"><span className="lbl">{tr('forensics.largest_finish_movements')}</span><Mip m={MIP_DIFF} /><span className="cap">{tr('forensics.working_days', { label: base.label, label_: cmp.label })}</span><div style={{ flexGrow: 1 }} />
             <button className="btn ghost sm" type="button" disabled={!real} title={tr('forensics.export_csv_title')} onClick={() => exportHist('mv')} data-testid="fx-mv-csv">{tr('shell.ext_csv')}</button>
@@ -226,7 +262,7 @@ export default function Compare({ ctx }) {
 const REG = '84px 92px 112px minmax(0,1fr) 128px 118px 150px 182px';
 const MV = '96px minmax(0,1fr) 72px 72px 104px 52px';
 
-function History({ ctx, real, mode, setMode, field, setField, changedOnly, setChangedOnly, onExport }) {
+function History({ ctx, real, mode, setMode, vs, setVs, field, setField, changedOnly, setChangedOnly, onExport }) {
   const demo = ctx.isDemo;
   const cols = demo ? HISTORY.cols : real ? real.hist.cols.map(c => c.label) : [];
   const GRID = `minmax(0,1fr) repeat(${Math.max(1, cols.length)}, 50px) 58px`;
@@ -249,6 +285,8 @@ function History({ ctx, real, mode, setMode, field, setField, changedOnly, setCh
         </> : null}
         <button className="btn ghost sm" type="button" disabled={!real} title={tr('forensics.export_csv_title')} onClick={() => onExport(mode === 'snap' ? 'snap' : 'grid')} data-testid="fx-hist-csv">{tr('shell.ext_csv')}</button>
         <button className="btn ghost sm" type="button" disabled={!real} title={tr('forensics.export_history_md_title')} onClick={() => onExport('md')} data-testid="fx-hist-md">{tr('shell.ext_md')}</button>
+        {!demo && mode !== 'snap' && real && real.hist.cols.length > 1 ? <select className="btn ghost sm" aria-label={tr('forensics.delta_vs_pick')} title={tr('forensics.delta_vs_pick')} value={vs ?? ''} onChange={e => setVs(e.target.value === '' ? null : Number(e.target.value))} data-testid="fx-hist-vs">
+          <option value="">{tr('forensics.delta_vs_auto')}</option>{real.hist.cols.map((c, i) => <option key={i} value={i}>{c.label}</option>)}</select> : null}
         <div className="seg">
           <button type="button" className={'pill' + (mode === 'prev' ? ' on' : '')} onClick={() => setMode('prev')}>Δ vs {vsPrev}</button>
           <button type="button" className={'pill' + (mode === 'first' ? ' on' : '')} onClick={() => setMode('first')}>Δ vs {vsFirst}</button>
@@ -274,7 +312,7 @@ function History({ ctx, real, mode, setMode, field, setField, changedOnly, setCh
         )) : null}
         {!demo && real && mode === 'snap' && real.hist.cols.length > 1 ? snapRows.map(r => (
           <div key={r.id} className="r" style={{ gridTemplateColumns: GRID, columnGap: 6 }}>
-            <span><Code id={r.id} inLatest={r.cells[r.cells.length - 1] !== 'not in file'} /> {r.name}</span>{r.cells.map((c, i) => <span key={i} className={'num cell' + (c === 'present' ? ' pr' : c === 'not in file' ? ' nf' : '')} title={r.moves[i] ? tr('forensics.the_critical_path', { v0: r.moves[i] }) : c}>{c === 'present' ? (r.moves[i] === 'entered' ? '▲' : '●') : c === 'not in file' ? '—' : r.moves[i] === 'left' ? '▽' : '·'}</span>)}<span />
+            <span><Code id={r.id} inLatest={r.cells[r.cells.length - 1] !== 'not in file'} /> {r.name}</span>{r.cells.map((c, i) => <span key={i} className={'num cell' + (c === 'present' ? ' pr' : c === 'not in file' ? ' nf' : '')} title={r.moves[i] ? tr('forensics.the_critical_path', { v0: r.moves[i] }) : c}>{c === 'present' ? (r.moves[i] === 'entered' ? '▲' : '✓') : c === 'not in file' ? '—' : r.moves[i] === 'left' ? '▽' : '·'}</span>)}<span />
           </div>
         )) : null}
         {!demo && real && mode === 'snap' && real.hist.cols.length > 1 && !snapRows.length ? <div className="foot">{tr('forensics.snap_no_match', { label: fieldLabel })}</div> : null}

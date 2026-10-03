@@ -69,7 +69,8 @@ export function weatherReportMd({ name, rev, dataDate, hindcast, basis, rows }) 
 
 // Weather records per project version in the Projects store (store.saveRecord / loadRecords / deleteRecord).
 // All three kinds are carried into the next saved version.
-//   'wx-hindcast'  { id: 1, name, importedAt, stepH, spanDays, from, to, gaps, monthly: { [actId]: [12 × 0–1 | null] } }
+//   'wx-hindcast'  { id: 1, name, importedAt, stepH, spanDays, from, to, gaps, monthly: { [actId]: [12 × 0–1 | null] },
+//                    source?: { dataset, location, years, resolution, synthetic } (hindcastSource) }
 //                  ponytail: keeps the summary, not the raw series (a 10-year hourly file would fill localStorage);
 //                  re-import to recompute. Move rows to IndexedDB if waiting times must survive a reload.
 //   'wx-limit'     { id, actId, hs (m), tpMin, tpMax (s), alpha (0–1], hours (window length) }
@@ -82,12 +83,67 @@ export function checkLimit(l) {
   if (!(+l.hours > 0)) return 'window length must be above 0 h';
   return null;
 }
+
+// Hindcast source (US-WW01): where the series comes from, kept with the version's hindcast record as `source`:
+// { dataset, location (grid point), years (record length), resolution (e.g. '3-hourly'), synthetic }. The first two are
+// required before a run may use the hindcast; years and resolution default to what the file says (hindcastSource).
+export const HINDCAST_SOURCE_FIELDS = ['dataset', 'location', 'years', 'resolution'];
+export function checkHindcastSource(src) {
+  const s = src || {};
+  if (!String(s.dataset || '').trim()) return 'dataset';
+  if (!String(s.location || '').trim()) return 'location';
+  if (s.years != null && s.years !== '' && !(+s.years > 0)) return 'years';
+  return null;
+}
+/** The source fields of a stored hindcast with what the file itself says as fallback for years / resolution.
+ *  → { dataset, location, years, resolution, synthetic, complete, missing: [field] } (years in whole years, resolution as '3-hourly'). */
+export function hindcastSource(h) {
+  const s = (h && h.source) || {}, str = v => (v == null ? '' : String(v).trim());
+  const years = s.years != null && s.years !== '' ? +s.years : h && h.spanDays ? Math.round(h.spanDays / 365.25 * 10) / 10 : null;
+  const resolution = str(s.resolution) || (h && h.stepH ? (Number.isInteger(h.stepH) ? h.stepH + '-hourly' : Math.round(h.stepH * 60) + '-minute') : '');
+  const out = { dataset: str(s.dataset), location: str(s.location), years, resolution, synthetic: !!s.synthetic };
+  const missing = ['dataset', 'location'].filter(f => !out[f]);
+  return { ...out, complete: !!h && !missing.length, missing };
+}
+
+/** Per-operation weather for the Monte Carlo (US-WW01) from a version's weather records: for every operation with a stored limit
+ *  and a monthly workability row in the hindcast, its 12 workable shares (its own Hs / Tp limits and DNV alpha already applied
+ *  by monthlyWorkability) and its allowance. An operation whose row has a month with no data is left out and named.
+ *  → { perAct: { [actId]: [12] }, allowanceAct: { [actId]: days }, skipped: [{ id, reason: 'no-limit' | 'no-hindcast' | 'incomplete' }], source } */
+export function wxPerAct(ws, actIds) {
+  const h = ws.hindcast(), lim = new Map(ws.limits().map(l => [l.actId, l])), al = new Map(ws.allowances().map(a => [a.actId, a]));
+  const ids = actIds || [...lim.keys()], perAct = {}, allowanceAct = {}, skipped = [];
+  for (const id of ids) {
+    const m = h && h.monthly && h.monthly[id];
+    if (!lim.has(id)) { skipped.push({ id, reason: 'no-limit' }); continue; }
+    if (!m) { skipped.push({ id, reason: 'no-hindcast' }); continue; }
+    if (m.length !== 12 || m.some(x => x == null)) { skipped.push({ id, reason: 'incomplete' }); continue; }
+    perAct[id] = m.slice();
+    if (al.has(id)) allowanceAct[id] = al.get(id).allowanceD;
+  }
+  return { perAct, allowanceAct, skipped, source: h ? hindcastSource(h) : null };
+}
+/** The weather block of a run config: the shared one (workable share for all weather activities) with the per-operation shares and
+ *  allowances laid over it. Nothing per-operation → the shared block unchanged (may be null). */
+export function weatherCfg(base, per) {
+  if (!per || !Object.keys(per.perAct).length) return base || null;
+  const b = base || {};
+  return { treatment: 'included', allowanceWd: 0, ...b, acts: [...new Set([...(b.acts || []), ...Object.keys(per.perAct)])], perAct: per.perAct, allowanceAct: per.allowanceAct };
+}
+
 export function weatherStore(store, cid) {
   const rows = kind => { try { return store.loadRecords(cid, kind); } catch { return []; } };
   const upsert = (kind, rec) => { const old = rows(kind).find(r => r.actId === rec.actId); return store.saveRecord(cid, kind, { ...rec, id: old ? old.id : rec.id }, { carry: true }); };
   return {
     hindcast: () => rows(WX_KINDS.hindcast)[0] || null,
     saveHindcast: h => store.saveRecord(cid, WX_KINDS.hindcast, { ...h, id: 1 }, { carry: true }),
+    // → { row } or { error: 'dataset' | 'location' | 'years' | 'no-hindcast' }; kept on the hindcast record, so it is versioned with it
+    saveSource(src) {
+      const h = rows(WX_KINDS.hindcast)[0]; if (!h) return { error: 'no-hindcast' };
+      const e = checkHindcastSource(src); if (e) return { error: e };
+      const t = v => (v == null ? '' : String(v).trim());
+      return { row: store.saveRecord(cid, WX_KINDS.hindcast, { ...h, id: 1, source: { dataset: t(src.dataset), location: t(src.location), years: src.years === '' || src.years == null ? null : +src.years, resolution: t(src.resolution), synthetic: !!src.synthetic } }, { carry: true }) };
+    },
     limits: () => rows(WX_KINDS.limit),
     // → { row } or { error } naming the problem; one limit per activity
     saveLimit(l) { const e = checkLimit(l); return e ? { error: e } : { row: upsert(WX_KINDS.limit, { actId: l.actId, hs: +l.hs, tpMin: l.tpMin ?? null, tpMax: l.tpMax ?? null, alpha: +l.alpha, hours: +l.hours }) }; },

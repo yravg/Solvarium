@@ -1,0 +1,345 @@
+// Spider Project minute CPM (engine roadmap steps 1 and 2).
+//
+// Spider's CPM (SPIDER_ALGO notes, section 1) is reproduced on the minute CPM of analysis/parity/timeCpm.js:
+//   * calendars keep their intra-day shifts (`days`: DayNumber 1 = Sunday, lunch breaks), exceptions with repeat
+//     (Year / Month / Week / Day / Hour), blank and part-day exception weeks, and ContentCodes;
+//   * an activity is measured in the INTERSECTION of its own calendar and the calendars of every assigned resource;
+//   * a link lag is counted in the LINK calendar (Day lag = MeanWorkDay of that calendar);
+//   * a start rolls to the next shift, a finish stays at the end of its shift, a milestone stays at the constraining instant;
+//   * a Hammock never drives (early dates from its SS / FF predecessors, late dates from theirs);
+//   * StartDir is an early-start floor, FinDir a late-finish ceiling (soft: negative float, no change to early dates);
+//   * total float = working hours between early and late start in the activity's effective calendar, SF free float uses the
+//     successor's early finish.
+//
+// Part 1 builds SYNTHETIC Spider-shaped JSON in this file and checks hand-computed moments (2024-01-01 is a Monday).
+// Part 2 (optional gate) scores the owner's real Spider exports: set AIRL_SPIDER_DIR to the folder holding them and map
+// the fixture keys (spider-client-a ...) to file names in scripts/fixtures.local.json (or the JSON file AIRL_SPIDER_MAP). Missing files are skipped (CI).
+//
+// Usage: npm run test:spider-minute-cpm
+import { existsSync, readFileSync } from 'node:fs';
+import * as NW from '../src/analysis/parity/network.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { analysisDates } from '../src/analysis/parity/api.js';
+import * as SP from '../src/io/spider.js';
+import * as E from '../src/engine/engine.js';
+import { spiderFixture, SPIDER_KEYS } from './fixtures.mjs';
+
+let fails = 0, passes = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
+const t = (name, fn) => {
+  console.log(name);
+  try { fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.message) || e).split('\n')[0]); }
+};
+
+// ---------------------------------------------------------------- synthetic Spider JSON
+const p2 = (n) => String(n).padStart(2, '0');
+const sd = (y, m, d, h = 0, mi = 0) => `${p2(m)}/${p2(d)}/${p2(y % 100)}  ${p2(h)}:${p2(mi)}:00`;
+const iso = (ms) => (ms == null ? 'null' : new Date(ms).toISOString().slice(0, 16).replace('T', ' '));
+const WK5 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const hoursCols = (days, h) => Object.fromEntries(days.map(d => [d, String(h)]));
+const dayRows = (week, nums, s, f) => nums.flatMap(n => [].concat(s).map((st, i) => ({ WeekCode: week, DayNumber: String(n), Start: st, Fin: [].concat(f)[i] })));
+
+const BASE = () => ({
+  weeks: [
+    { Code: '0', Name: 'Blank week' },
+    { Code: 'W5', Name: 'Mon-Fri with lunch', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', ...hoursCols(WK5, 8) },
+    { Code: 'WR', Name: 'Mon-Fri 8-16', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', ...hoursCols(WK5, 8) },
+    { Code: 'W24', Name: 'Round the clock', MeanWorkDay: '24', WorkDays: '7', WorkHours: '168', ...hoursCols([...WK5, 'Sat', 'Sun'], 24) },
+    { Code: 'HALF', Name: 'Mornings only', MeanWorkDay: '4', WorkDays: '5', WorkHours: '20', ...hoursCols(WK5, 4) },
+  ],
+  days: [
+    ...dayRows('W5', [2, 3, 4, 5, 6], ['8:00', '13:00'], ['12:00', '17:00']),
+    ...dayRows('WR', [2, 3, 4, 5, 6], '8:00', '16:00'),
+    ...dayRows('W24', [1, 2, 3, 4, 5, 6, 7], '0:00', '24:00'),
+    ...dayRows('HALF', [2, 3, 4, 5, 6], '8:00', '12:00'),
+  ],
+  calendars: [
+    { Code: 'CAL', Name: 'Mon-Fri with lunch', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', Main: 'Main', WeekCode: 'W5', ...hoursCols(WK5, 8) },
+    { Code: 'RC', Name: 'Resource 8-16', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', WeekCode: 'WR', ...hoursCols(WK5, 8) },
+    { Code: 'C24', Name: 'Round the clock', MeanWorkDay: '24', WorkDays: '7', WorkHours: '168', WeekCode: 'W24', ...hoursCols([...WK5, 'Sat', 'Sun'], 24) },
+  ],
+  excepts: [], calendarsExcepts: [],
+  resources: [{ Code: 'R1', Name: 'Crew on 8-16', Calen: 'RC', Number: '1' }, { Code: 'R2', Name: 'Crew on the site calendar', Calen: 'CAL', Number: '1' }, { Code: 'R3', Name: 'Crew without calendar', Number: '1' }],
+  assigns: [],
+});
+// act: [code, hours, extra fields]; link: [pred, succ, type, lag, lagUnit, lagCal]
+const act = (code, h, x = {}) => ({ Code: code, Name: code, Calen: 'CAL', DPH: h ? 'Duration' : 'Milestone', ...(h ? { DurPlan: String(h) } : {}), ...x });
+const link = (pred, succ, type = 'FS', lag = 0, unit = 'Hour', cal = 'CAL') => ({ PredCode: pred, SuccCode: succ, TypeSF: { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' }[type], LagType: 'Time', ...(lag ? { Lag: String(lag) } : {}), LagUnit: unit, Calen: cal, f_UseInSched: 'Yes', f_ResourLink: 'No' });
+function build({ start = sd(2024, 1, 1, 8), acts, links = [], over = {} }) {
+  return { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: '1704096000' }, obsCont: [{ Calen: 'CAL', AsapStart: start }], activities: acts, links, ...over };
+}
+function run(spj, o) {
+  const net = NW.networkFromSpider(spj, o);
+  const res = solveTimeCpm(net);
+  const ix = {}; net.tasks.forEach((tk, i) => { ix[tk.code] = i; });
+  const U = 3600000 / net.unit;
+  const get = (code) => { const i = ix[code]; return { ES: iso(res.ES[i]), EF: iso(res.EF[i]), LS: iso(res.LS[i]), LF: iso(res.LF[i]), TF: res.TF[i] / U, FF: res.FF ? res.FF[i] / U : null, crit: !!res.critical[i] }; };
+  return { net, res, get, ix, U };
+}
+const eq = (a, b, m) => ok(a === b, `${m}${a === b ? '' : `  [got ${a}, want ${b}]`}`);
+
+// ---------------------------------------------------------------- 1. shifts (lunch) and boundary convention
+t('shifts: a calendar keeps its lunch break; a start rolls to the next shift, a finish stays at the end of its shift', () => {
+  const { get, net } = run(build({ acts: [act('A', 16), act('B', 4), act('C', 4), act('D', 5)], links: [link('B', 'C')] }));
+  const A = get('A'); eq(A.ES, '2024-01-01 08:00', 'A 16 h: starts Mon 08:00'); eq(A.EF, '2024-01-02 17:00', 'A 16 h: ends Tue 17:00 (two days of 8-12 + 13-17)');
+  const B = get('B'), C = get('C');
+  eq(B.EF, '2024-01-01 12:00', 'B 4 h ends Mon 12:00, the end of the morning shift (a finish does not roll to 13:00)');
+  eq(C.ES, '2024-01-01 13:00', 'C (FS after B) starts at the next shift, Mon 13:00'); eq(C.EF, '2024-01-01 17:00', 'C ends Mon 17:00');
+  eq(get('D').EF, '2024-01-01 14:00', 'D 5 h: 4 h before lunch, 1 h after -> Mon 14:00');
+  ok(net.source === 'Spider' && net.options.profile === 'spider', 'the net is marked as a Spider-profile network');
+});
+t('shifts: the same dates at second resolution', () => {
+  const r = run(build({ acts: [act('A', 16), act('B', 4), act('C', 4)], links: [link('B', 'C')] }), { unit: 1000 });
+  eq(r.get('A').EF, '2024-01-02 17:00', 'seconds: A ends Tue 17:00'); eq(r.get('C').ES, '2024-01-01 13:00', 'seconds: C starts Mon 13:00');
+});
+
+// ---------------------------------------------------------------- 2. effective calendar
+t('effective calendar: activity calendar AND the calendars of its resources (8-12 + 13-17 with 8-16 = 7 h/day)', () => {
+  const spj = build({
+    acts: [act('A', 16), act('P', 16), act('Q', 16), act('L', 80), act('X', 14)],
+    over: { assigns: [{ OperCode: 'A', ResCode: 'R1' }, { OperCode: 'A', ResCode: 'R2' }, { OperCode: 'A', ResCode: 'R3' }, { OperCode: 'X', ResCode: 'R1' }, { OperCode: 'P', ResCode: 'R2' }] },
+  });
+  const { get, net, ix } = run(spj);
+  eq(get('A').ES, '2024-01-01 08:00', 'A starts Mon 08:00');
+  eq(get('A').EF, '2024-01-03 10:00', 'A 16 h on 7 h/day: 7 + 7 + 2 h = Wed 10:00 (an 8 h/day calendar would end Tue 17:00)');
+  eq(get('P').EF, '2024-01-02 17:00', 'P: a resource on the same calendar changes nothing (Tue 17:00)');
+  eq(get('Q').EF, '2024-01-02 17:00', 'Q: no resource, Tue 17:00');
+  eq(net.calMeta[net.tasks[ix.A].cal].hoursPerDay, 7, 'the effective calendar of A is 7 h per working day');
+  eq(net.calMeta[net.tasks[ix.Q].cal].hoursPerDay, 8, 'the effective calendar of Q stays 8 h per day');
+  eq(get('X').EF, '2024-01-02 16:00', 'X 14 h = exactly two effective days, ends Tue 16:00 (shift end of the intersection)');
+});
+t('effective calendar: float is counted in the effective calendar (hours)', () => {
+  const spj = build({
+    acts: [act('A', 14), act('B', 16), act('L', 80)], links: [link('A', 'B')],
+    over: { assigns: [{ OperCode: 'A', ResCode: 'R1' }] },
+  });
+  const { get } = run(spj);
+  eq(get('A').EF, '2024-01-02 16:00', 'A (7 h/day, 14 h) ends Tue 16:00');
+  eq(get('B').ES, '2024-01-02 16:00', 'B starts at A finish, Tue 16:00 (mid-shift in the site calendar)');
+  eq(get('B').EF, '2024-01-04 16:00', 'B 16 h ends Thu 16:00');
+  eq(get('L').EF, '2024-01-12 17:00', 'L 80 h ends Fri 12 Jan 17:00 = project finish');
+  eq(get('B').LS, '2024-01-11 08:00', 'B late start Thu 11 Jan 08:00 (16 h before the project finish)'); eq(get('B').TF, 49, 'B total float 49 h in its own 8 h calendar (64 - 15 working hours)');
+  eq(get('A').LS, '2024-01-09 08:00', 'A late start Tue 9 Jan 08:00'); eq(get('A').LF, '2024-01-10 16:00', 'A late finish Wed 10 Jan 16:00 (B late start = 56 effective hours in)');
+  eq(get('A').TF, 42, 'A total float 42 h = 6 effective days of 7 h (48 h if the 8 h calendar were used)');
+  ok(get('L').crit && !get('A').crit && !get('B').crit, 'only L is critical');
+});
+
+// ---------------------------------------------------------------- 3. hammock
+t('hammock: non-driving; early dates from its SS / FF predecessors, late dates from theirs', () => {
+  const spj = build({
+    acts: [act('A', 8), act('B', 8), act('LONG', 40), act('H', 100, { DPH: 'Hammock' })],
+    links: [link('A', 'B'), link('A', 'H', 'SS'), link('B', 'H', 'FF')],
+  });
+  const { get, net, res, ix } = run(spj);
+  eq(net.tasks[ix.H].type, 'hammock', 'the hammock is kept as a task of type hammock');
+  eq(get('A').TF, 24, 'A float 24 h: the hammock (DurPlan 100 h) does not drive the backward pass');
+  eq(get('B').TF, 24, 'B float 24 h'); eq(get('B').LF, '2024-01-05 17:00', 'B late finish = project finish Fri 17:00');
+  const H = get('H');
+  eq(H.ES, '2024-01-01 08:00', 'H early start = start of A (SS)'); eq(H.EF, '2024-01-02 17:00', 'H early finish = finish of B (FF)');
+  eq(H.LS, '2024-01-04 08:00', 'H late start = late start of A'); eq(H.LF, '2024-01-05 17:00', 'H late finish = late finish of B');
+  eq(H.TF, 24, 'H float 24 h'); ok(!H.crit, 'H is not critical');
+  eq(iso(res.finish), '2024-01-05 17:00', 'the project finish ignores the hammock');
+});
+t('hammock: on the effective calendar of its resources, float 7 h/day; free float counted in the plain calendar and capped by the total float (settled: test-spider-floats.mjs)', () => {
+  const spj = build({
+    acts: [act('A', 8), act('B', 8), act('LONG', 40), act('H2', 100, { DPH: 'Hammock' })],
+    links: [link('A', 'B'), link('A', 'H2', 'SS'), link('B', 'H2', 'FF')], over: { assigns: [{ OperCode: 'H2', ResCode: 'R1' }] },
+  });
+  const { get } = run(spj);
+  eq(get('H2').EF, '2024-01-02 16:00', 'H2 finish snaps to the end of the 7 h shift, Tue 16:00');
+  eq(get('H2').TF, 21, 'H2 total float 21 h = 3 effective days of 7 h'); eq(get('H2').FF, 21, 'H2 free float: the plain 8 h calendar gives 25 h (Tue 16:00 -> Fri 17:00), capped by the total float 21 h (the real exports have 91 h < 343 h: plain, not capped)');
+  eq(get('A').TF, 24, 'A float unchanged by the hammock');
+});
+
+// ---------------------------------------------------------------- 4. StartDir / FinDir
+t('StartDir: an early-start floor on the working time (soft, never earlier than logic)', () => {
+  const spj = build({
+    acts: [act('A', 8, { StartDir: sd(2024, 1, 3, 10) }), act('B', 8, { StartDir: sd(2024, 1, 6, 12) }), act('C', 8, { StartDir: sd(2024, 1, 1, 8) })],
+    links: [link('A', 'C')],
+  });
+  const { get } = run(spj);
+  eq(get('A').ES, '2024-01-03 10:00', 'A starts at StartDir Wed 10:00 (mid-shift stays)'); eq(get('A').EF, '2024-01-04 10:00', 'A 8 h: 6 h Wed + 2 h Thu -> Thu 10:00');
+  eq(get('B').ES, '2024-01-08 08:00', 'B: StartDir on a Saturday rolls to Monday 08:00');
+  eq(get('C').ES, '2024-01-04 10:00', 'C: an earlier StartDir does not pull it before its predecessor');
+});
+t('FinDir: a late-finish ceiling; soft (early dates unchanged), negative float, rolls back to a working instant', () => {
+  const spj = build({
+    start: sd(2024, 1, 8, 8),
+    acts: [act('A', 16, { FinDir: sd(2024, 1, 8, 17) }), act('B', 16, { FinDir: sd(2024, 1, 10, 12) }), act('C', 8, { FinDir: sd(2024, 1, 14, 8) }), act('E', 16), act('L', 60)],
+  });
+  const { get } = run(spj);
+  eq(get('A').EF, '2024-01-09 17:00', 'A early finish is not pulled by FinDir (soft)');
+  eq(get('A').LF, '2024-01-08 17:00', 'A late finish = FinDir Mon 17:00'); eq(get('A').LS, '2024-01-05 08:00', 'A late start Fri 5 Jan 08:00');
+  eq(get('A').TF, -8, 'A total float -8 h (negative, signed)'); ok(get('A').crit, 'A is critical (float <= 0)');
+  eq(get('B').LF, '2024-01-10 12:00', 'B late finish = FinDir Wed 12:00 (project finish is later)'); eq(get('B').LS, '2024-01-08 13:00', 'B late start Mon 13:00'); eq(get('B').TF, 4, 'B float 4 h instead of the 44 h the project end would give');
+  eq(get('C').LF, '2024-01-12 17:00', 'C: FinDir on a Sunday rolls back to the last working instant, Fri 17:00');
+  eq(get('E').LF, '2024-01-17 12:00', 'E (no FinDir) late finish = project finish Wed 17 Jan 12:00');
+});
+
+// ---------------------------------------------------------------- 5. lags in the link calendar
+t('lag: counted in the link calendar; a Day lag is Day x MeanWorkDay of that calendar', () => {
+  const spj = build({
+    acts: [act('A', 8), act('B', 8), act('B2', 8), act('B3', 8), act('B4', 8)],
+    links: [link('A', 'B', 'FS', 16, 'Hour', 'C24'), link('A', 'B2', 'FS', 1, 'Day', 'CAL'), link('A', 'B3', 'FS', 1.5, 'Day', 'C24'), link('A', 'B4', 'FS', 12, 'Hour', 'CAL')],
+  });
+  const { get } = run(spj);
+  eq(get('A').EF, '2024-01-01 17:00', 'A ends Mon 17:00');
+  eq(get('B').ES, '2024-01-02 09:00', '16 h on the round-the-clock calendar: Tue 09:00'); eq(get('B').EF, '2024-01-03 09:00', 'B 8 h from Tue 09:00 (3 + 4 + 1 h) ends Wed 09:00');
+  eq(get('B2').ES, '2024-01-03 08:00', '1 Day on the site calendar = 8 working h: B2 starts Wed 08:00');
+  eq(get('B3').ES, '2024-01-03 08:00', '1.5 Day on the 24 h calendar = 36 clock h: Wed 05:00 -> next shift Wed 08:00');
+  eq(get('B4').ES, '2024-01-03 13:00', '12 h on the site calendar from Mon 17:00: Wed 12:00 is a shift end, so the start is Wed 13:00');
+});
+
+// ---------------------------------------------------------------- 6. free float
+t('free float: an SF link uses the successor EARLY finish', () => {
+  const spj = build({ acts: [act('L', 48), act('S', 24), act('P', 8)], links: [link('P', 'S', 'SF')] });
+  const { get } = run(spj);
+  eq(get('S').EF, '2024-01-03 17:00', 'S ends Wed 17:00'); eq(get('L').EF, '2024-01-08 17:00', 'L (48 h) is the project finish, Mon 8 Jan 17:00');
+  eq(get('P').FF, 24, 'P free float 24 h (successor early finish; the late finish would give 48 h)');
+  eq(get('P').TF, 48, 'P total float 48 h'); eq(get('P').LF, '2024-01-09 17:00', 'P late finish Tue 9 Jan 17:00'); eq(get('P').LS, '2024-01-09 08:00', 'P late start Tue 9 Jan 08:00');
+  eq(get('S').FF, 24, 'S (no successor) free float = project finish - its finish = 24 h'); eq(get('L').FF, 0, 'L free float 0');
+});
+t('free float: FS with a lag counts the slack beyond the lag', () => {
+  const spj = build({ acts: [act('A', 8), act('B', 8), act('L', 40)], links: [link('A', 'B', 'FS', 8)] });
+  const { get } = run(spj);
+  eq(get('B').ES, '2024-01-03 08:00', 'B starts Wed 08:00 (A ends Mon 17:00 + 8 working h)');
+  eq(get('A').FF, 0, 'A free float 0 (B starts exactly after the lag)'); eq(get('B').FF, 16, 'B free float 16 h up to the project finish'); eq(get('A').TF, 16, 'A total float 16 h');
+});
+
+// ---------------------------------------------------------------- 7. exceptions
+t('exceptions: yearly repeat, listed twice (calendarsExcepts + ContentCodes) counts once', () => {
+  const spj = build({
+    start: sd(2024, 12, 23, 8), acts: [act('A', 24)],
+    over: {
+      excepts: [{ Code: 'XM', Name: 'Christmas', Start: sd(2023, 12, 25), Fin: sd(2023, 12, 26), WeekCode: '0', f_ExPeriod: '1', f_ExPeriodUnit: 'Year', f_IsRisk: 'No' }],
+      calendarsExcepts: [{ Except: 'XM', Calen: 'CAL' }],
+    },
+  });
+  spj.calendars[0].ContentCodes = 'XM';
+  const { get, net } = run(spj);
+  eq(get('A').EF, '2024-12-26 17:00', '24 h from Mon 23 Dec 2024: Mon, Tue, (Wed 25 Dec holiday, repeated from 2023), Thu 26 Dec 17:00');
+  eq(net.calMeta.CAL.exceptions, 1, 'the exception is counted once');
+});
+t('exceptions: weekly repeat and a part-day exception week', () => {
+  const week = build({
+    acts: [act('A', 48)],
+    over: { excepts: [{ Code: 'FR', Name: 'Alternate Fridays', Start: sd(2024, 1, 5), Fin: sd(2024, 1, 6), WeekCode: '0', f_ExPeriod: '2', f_ExPeriodUnit: 'Week', f_IsRisk: 'No' }], calendarsExcepts: [{ Except: 'FR', Calen: 'CAL' }] },
+  });
+  eq(run(week).get('A').EF, '2024-01-09 17:00', 'Fri 5 Jan off: 32 h Mon-Thu, 16 h Mon-Tue -> Tue 9 Jan 17:00 (Mon 8 Jan without the holiday)');
+  const half = build({
+    acts: [act('A', 16)],
+    over: { excepts: [{ Code: 'HD', Name: 'Half day', Start: sd(2024, 1, 2), Fin: sd(2024, 1, 3), WeekCode: 'HALF', f_IsRisk: 'No' }], calendarsExcepts: [{ Except: 'HD', Calen: 'CAL' }] },
+  });
+  eq(run(half).get('A').EF, '2024-01-03 12:00', 'Tue 2 Jan works 8-12 only: 8 + 4 + 4 h -> Wed 12:00');
+  const risk = build({
+    acts: [act('A', 16)],
+    over: { excepts: [{ Code: 'RK', Name: 'Risk', Start: sd(2024, 1, 2), Fin: sd(2024, 1, 3), WeekCode: '0', f_IsRisk: 'Yes' }], calendarsExcepts: [{ Except: 'RK', Calen: 'CAL' }] },
+  });
+  eq(run(risk).get('A').EF, '2024-01-02 17:00', 'a risk exception (f_IsRisk = Yes) is ignored');
+});
+
+// ---------------------------------------------------------------- 8. milestones
+t('milestones: stay at the constraining instant; only an instant inside non-working time rolls', () => {
+  const spj = build({
+    acts: [act('A', 8), act('M1', 0), act('M2', 0), act('M3', 0, { StartDir: sd(2024, 1, 1, 12, 30) }), act('M4', 0, { FinDir: sd(2024, 1, 1, 12, 30) }), act('L', 40)],
+    links: [link('A', 'M1'), link('A', 'M2', 'SS', 3)],
+  });
+  const { get } = run(spj);
+  eq(get('M1').ES, '2024-01-01 17:00', 'M1 after A (FS) stays at 17:00, not 08:00 next day'); eq(get('M1').EF, '2024-01-01 17:00', 'M1 ES = EF');
+  eq(get('M1').LS, '2024-01-05 17:00', 'M1 (no successor) late date = project finish Fri 17:00'); eq(get('M1').TF, 32, 'M1 float 32 h');
+  eq(get('A').LF, '2024-01-05 17:00', 'A late finish follows M1: Fri 17:00'); eq(get('A').TF, 32, 'A float 32 h');
+  eq(get('M2').ES, '2024-01-01 11:00', 'M2 = start of A + 3 h (SS lag) = 11:00, mid-shift');
+  eq(get('M3').ES, '2024-01-01 13:00', 'M3 at 12:30 (lunch) rolls forward to 13:00');
+  eq(get('M4').LF, '2024-01-01 12:00', 'M4 FinDir at 12:30 (lunch) rolls back to 12:00'); eq(get('M4').TF, 4, 'M4 float 4 h');
+});
+
+// ---------------------------------------------------------------- 9. loop, id hygiene, analysisDates
+t('loop and housekeeping', () => {
+  const loop = build({ acts: [act('A', 8), act('B', 8)], links: [link('A', 'B'), link('B', 'A')] });
+  const r = solveTimeCpm(NW.networkFromSpider(loop));
+  ok(r.ok === false && /loop/.test(r.error), 'a loop in the logic is an error, no partial schedule');
+  const spj = build({ acts: [act('00Str', 0), act('A', 8), act('00Fin', 0), act('N', 8)], links: [link('00Str', 'A'), link('A', 'N'), { ...link('A', 'N', 'SS'), f_UseInSched: 'No' }] });
+  const { net } = run(spj);
+  ok(!net.tasks.some(x => x.code === '00Str' || x.code === '00Fin'), 'the virtual 00Str / 00Fin activities are skipped');
+  eq(net.links.length, 1, 'links to virtual activities and f_UseInSched = No are dropped');
+  const ad = analysisDates({ source: { spider: build({ acts: [act('A', 16)] }) }, startDate: '2024-01-01' });
+  ok(ad.source === 'spider' && ad.byCode.get('A') && iso(ad.byCode.get('A').EF) === '2024-01-02 17:00', 'analysisDates reads a Spider source on the same minute CPM');
+});
+
+// ---------------------------------------------------------------- 10. import keeps the full calendar data
+t('import: spiderToProject keeps weeks / days / exceptions / resource calendars / assigns in meta', () => {
+  const spj = build({
+    acts: [act('A', 16, { Start: sd(2024, 1, 1, 8), StartDir: sd(2024, 1, 3, 10) }), act('B', 8, { Start: sd(2024, 1, 3, 8), FinDir: sd(2024, 1, 5, 17) }), act('H', 100, { DPH: 'Hammock', Start: sd(2024, 1, 1, 8) })],
+    links: [link('A', 'B'), link('A', 'H', 'SS')],
+    over: {
+      excepts: [{ Code: 'XM', Name: 'Christmas', Start: sd(2023, 12, 25), Fin: sd(2023, 12, 26), WeekCode: '0', f_ExPeriod: '1', f_ExPeriodUnit: 'Year', f_IsRisk: 'No' }],
+      calendarsExcepts: [{ Except: 'XM', Calen: 'CAL' }],
+      assigns: [{ OperCode: 'A', ResCode: 'R1' }, { OperCode: 'A', ResCode: 'R2' }, { OperCode: 'A', ResCode: 'R1' }],
+    },
+  });
+  const { project, meta } = SP.spiderToProject(spj);
+  const m = meta.spiderCal;
+  ok(!!m, 'meta.spiderCal exists');
+  eq(JSON.stringify(m.weeks.W5.days[0]), '[[480,720],[780,1020]]', 'week W5 Monday: 08:00-12:00 and 13:00-17:00 (DayNumber 2 = Monday)');
+  eq(JSON.stringify(m.weeks.W24.days[6]), '[[0,1440]]', 'week W24 Sunday (DayNumber 1): 00:00-24:00');
+  eq(m.calendars.CAL.weekCode, 'W5', 'calendar CAL points at week W5'); eq(m.calendars.CAL.meanWorkDay, 8, 'calendar CAL mean work day 8');
+  eq(JSON.stringify(m.calendars.CAL.exceptions.map(e => [e.code, e.weekCode, e.repeat && e.repeat.n, e.repeat && e.repeat.unit])), '[["XM","0",1,"Year"]]', 'CAL keeps its yearly exception with the repeat');
+  eq(JSON.stringify(m.resources), '{"R1":"RC","R2":"CAL"}', 'resource calendars (a resource without Calen is not listed)');
+  eq(JSON.stringify(m.assigns.A), '["R1","R2"]', 'assigned resources per activity, de-duplicated');
+  eq(m.defaultCal, 'CAL', 'project calendar');
+  eq(project.activities.find(a => a.id === 'A').spider.calen, 'CAL', 'the activity keeps its Spider calendar code');
+  ok(meta.skipped.some(s => s.code === 'H'), 'the hammock stays out of the day-grid project, as before');
+});
+t('import: StartDir / FinDir become engine date constraints, no synthetic anchor', () => {
+  const spj = build({
+    acts: [act('A', 8, { Start: sd(2024, 1, 1, 8), StartDir: sd(2024, 1, 3, 10) }), act('B', 8, { Start: sd(2024, 1, 1, 8), FinDir: sd(2024, 1, 5, 17) }), act('C', 8, { Start: sd(2024, 1, 1, 8), FinDir: sd(2024, 1, 5) })],
+  });
+  const { project, meta } = SP.spiderToProject(spj);
+  ok(!project.activities.some(a => a.id === '__day0' || a.spider?.synthetic), 'no synthetic StartDir anchor activity');
+  const a = project.activities.find(x => x.id === 'A'), b = project.activities.find(x => x.id === 'B'), c = project.activities.find(x => x.id === 'C');
+  eq(JSON.stringify(a.cstr), '{"type":"SNET","day":2}', 'StartDir Wed 3 Jan -> SNET day 2'); eq(a.preds.length, 0, 'no lag link from an anchor');
+  eq(JSON.stringify(b.cstr), '{"type":"FNLT","day":5}', 'FinDir Fri 17:00 (end of the grid shift) -> FNLT after day 4 (exclusive day 5)');
+  eq(JSON.stringify(c.cstr), '{"type":"FNLT","day":4}', 'FinDir Fri 00:00 -> finish by the end of Thu (exclusive day 4)');
+  const cpm = E.solveCPM(project);
+  ok(cpm.ok && cpm.S.A === 2, 'solveCPM: A starts on day 2 (Wed)');
+  ok(meta.warnings.every(w => !/synthetic/.test(w)), 'no warning about a synthetic anchor');
+});
+
+// ---------------------------------------------------------------- 11. optional fixture gate (the owner's real Spider exports)
+const TOL_H = 0.5;
+const msOf = (s) => { const d = SP.parseSpiderDate(s); return d ? d.getTime() : null; };
+export function scoreSpider(spj) {
+  const net = NW.networkFromSpider(spj), res = solveTimeCpm(net), U = 3600000 / net.unit;
+  const cnt = { ES: 0, EF: 0, LS: 0, LF: 0, TF: 0, FF: 0, crit: 0 }; let n = 0, nFF = 0;
+  const miss = [];
+  net.tasks.forEach((tk, i) => {
+    const x = tk.spider; if (!x) return; n++;
+    const date = (k, got, exp) => { if (exp != null && got != null && Math.abs(got - exp) <= TOL_H * 3600000) cnt[k]++; else if (exp != null) miss.push(`${tk.code} ${k} ${iso(got)} vs ${iso(exp)}`); };
+    date('ES', res.ES[i], x.ES); date('EF', res.EF[i], x.EF); date('LS', res.LS[i], x.LS); date('LF', res.LF[i], x.LF);
+    if (x.TFh != null && res.TF[i] != null && Math.abs(Math.max(0, res.TF[i] / U) - x.TFh) <= TOL_H) cnt.TF++; else miss.push(`${tk.code} TF ${res.TF[i] == null ? null : (res.TF[i] / U).toFixed(2)} vs ${x.TFh}`);
+    if (x.FFh != null) { nFF++; if (Math.abs((res.FF[i] || 0) / U - x.FFh) <= TOL_H) cnt.FF++; else miss.push(`${tk.code} FF ${((res.FF[i] || 0) / U).toFixed(2)} vs ${x.FFh}`); }
+    if (!!res.critical[i] === !!x.critical) cnt.crit++; else miss.push(`${tk.code} critical ${!!res.critical[i]} vs ${!!x.critical}`);
+  });
+  return { n, nFF, cnt, miss, finish: res.finish, ok: res.ok };
+}
+console.log('fixture gate (AIRL_SPIDER_DIR)');
+{
+  const found = SPIDER_KEYS.map(k => [k, spiderFixture(k)]).filter(([, f]) => existsSync(f));
+  if (!found.length) console.log('  - SKIP: no Spider exports (set AIRL_SPIDER_DIR and map spider-client-a ... in scripts/fixtures.local.json or AIRL_SPIDER_MAP)');
+  for (const [key, file] of found) {
+    t(`${key}: Spider CPM reproduced (tolerance ${TOL_H} h)`, () => {
+      const r = scoreSpider(JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, '')));
+      const c = r.cnt;
+      console.log(`      N=${r.n}  ES ${c.ES}  EF ${c.EF}  LS ${c.LS}  LF ${c.LF}  TF ${c.TF}  FF ${c.FF}/${r.nFF}  critical ${c.crit}`);
+      if (r.miss.length) console.log('      misses: ' + r.miss.slice(0, 6).join(' | ') + (r.miss.length > 6 ? ' ...' : ''));
+      ok(r.ok, `${key}: solved`);
+      // every export is a CPM export of Spider itself: all seven quantities reproduce for every activity (the 99-activity sample has lunch shifts,
+      // resource calendars, a hammock, StartDir and collective-vacation exceptions; before this CPM it matched 33 / 1 / 5 / 2 of 98 on ES / EF / LS / LF)
+      const want = { ES: r.n, EF: r.n, LS: r.n, LF: r.n, TF: r.n, FF: r.nFF, crit: r.n };
+      for (const [k, v] of Object.entries(want)) ok(c[k] >= v, `${key}: ${k} ${c[k]}/${v}`);
+    });
+  }
+}
+
+console.log(fails ? `\n✗ ${fails} failed, ${passes} passed` : `\n✓ spider-minute-cpm suite passed (${passes} checks)`);
+process.exit(fails ? 1 : 0);

@@ -69,7 +69,7 @@ ok(gt.includes('data-testid="tl-style"') && gt.includes('gtTlStyleChips') && gt.
 ok(app.includes("gtTlTheme: gt.style || 'airl'") && app.includes("['planlab', 'PlanLab']"), 'App wires gt.style → gtTlTheme');
 ok(app.includes("dash: 'Dashboard'") && app.includes('dashVals(st, dd') && app.includes('<DashboardTab v={v} />'), 'App: Dashboard tab + dashVals + render');
 for (const id of ['dashboard', 'dash-health', 'dash-critical', 'dash-milestones', 'dash-float', 'dash-resources', 'dash-scenarios', 'dash-updates']) ok(dash.includes(`data-testid="${id}"`), 'DashboardTab panel ' + id);
-ok(app.includes('floatHistogram(p, bl)') && app.includes('onRunChecks: this.runDcmaChecks'), 'dashboard uses DCMA float histogram + run checks');
+ok(/floatHistogram\(p, (bl|floatTF)\)/.test(app) && app.includes('onRunChecks: this.runDcmaChecks'), 'dashboard uses DCMA float histogram + run checks');
 
 console.log(`\n${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

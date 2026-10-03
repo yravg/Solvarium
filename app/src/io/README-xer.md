@@ -54,3 +54,20 @@ Constraint codes verified in the fixtures: Client A = CS_MSO×960, CS_MEO×273, 
 | Client C | 3115 / 3230 | 412 cd | 412 d | 13.1 % → **83.6 %** (n = 2173; 98.6 % within ±3 d) | 13.1 % → 84.2 % |
 
 Residual mechanism (printed by the test as "root deviations" = activities that deviate while all their predecessors match): almost all roots are ±2–3 d on 24 h calendars, i.e. P6 schedules to the hour (an activity finishing at 01:00 lets its successor start the same day; our whole-day grid moves it to the next day), and hour-lags on the predecessor calendar (`rcal_Predecessor`) rounding to days; the offset then propagates along the chain. Client A adds ALAP milestones with no predecessors (P6 puts them at the late date computed on the hour grid) and a handful of cross-calendar SS/FF lags. A sub-day (hour) grid would be needed to close the remaining ~15 %.
+
+## WP2 — import fidelity (synthetic tests: `npm run test:xer`, sections "WP2 1"–"WP2 5"; `npm run test:xml`; `npm run test:xlsx-templates`)
+- **Contract finish for CPLI** (`project.deadlineWd`, working days from day 0 on the default calendar; `project.deadlineSource` and `meta.deadline = {source, basis, date, wd}`):
+  PROJECT.plan_end_date (P6 *Must Finish By*) → `'plan_end'`; else the latest baseline-project finish, else the latest planned (target) finish → `'baseline'` (`basis` says which, and the import warns);
+  else `'none'` (deadlineWd null, CPLI n/c). The EoT register is never read here. The engine's export no longer stamps the scheduled finish into plan_end_date or the scheduled dates into
+  target_start/end (both read back as contract / baseline dates); write-back writes the imported Must Finish By and planned dates, or blanks.
+- **Scheduling options**: `project.schedOptions` = every SCHEDOPTIONS flag (`present`, `retainedLogic`, `progressOverride`, `progress` = Retained logic / Progress override / Actual dates, `lagCalendar` + `lagCalendarApplied`
+  (what the importer used), `floatType`, `criticalType/Hours`, `openCritical`, `externalLinks`, `useProjectEnd`, `multiPath`, `lagEarlyStart`, `useExpectEnd`); parsing is shared with the analysis CPM in `io/schedOptions.js`.
+  A version saved without its source file writes them back to SCHEDOPTIONS. `meta.schedOptions` keeps `retainedLogic`, `progressOverride`, `lagEarlyStart`, `useExpectEnd` (now booleans).
+- **ERMHDR**: `meta.xerHeader = {version, major, minor, date, product, user, db, dbName, currency, supported, range}`; a version outside v7–v23 warns. Missing tables / columns, unreadable `clndr_data`
+  (warned, Mon–Fri assumed), a TASK table without clndr_id, `constraint_type` / `constraint_date` column names are tolerated (matrix in test "WP2 3").
+- **Multi-project**: the subject is PROJECT.export_flag Y with tasks (largest when several; the others are listed in `meta.otherSubjects` and the import warns; `opts.projId` overrides). Other projects are stubs / baselines:
+  never counted or scored. Relationships to them are carried on `project.extLinks` (+ `project.extStubs` with the stub PROJECT / PROJWBS / TASK rows) and written back by `writeBackXER` as export_flag N projects with fresh ids.
+- **Baseline**: `a.blStart` / `a.blFinish` from the baseline project (PROJECT.sum_base_proj_id, else orig_proj_id; matched by task_code; start = actual, else remaining early, else early, else target; finish exclusive; dates before
+  day 0 clamp to 0 and are counted in `meta.baseline.clamped`); `a.tgtStart` / `a.tgtFinish` carry the planned dates. `opts.targetIsBaseline` (MS Project baseline 0) promotes them. `meta.baseline` / `project.baselineSource` say which.
+- **Formats**: `.p6xml` opens as P6 XML; `writeMSPXML(px)` (mspxml.js) writes MS Project XML (SaveVersion 14) and round-trips through `mspxmlToTables` (leaf `<WBS>` = activity ID); Export to P6 dialog format `msp`.
+- **Not implemented** (documented in `analysis/parity/timeCpm.js`): the *Actual Dates* out-of-sequence mode, Use Expected Finish Dates re-derivation, SS-lag-from-early-start, multiple float paths.
