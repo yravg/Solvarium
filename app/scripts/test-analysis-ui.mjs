@@ -42,7 +42,11 @@ async function demoVersions(pg, n) {
 
 // what must not move: the saved versions, the Gantt as drawn and the Projects version list
 const storeSnap = (pg) => pg.evaluate(() => Object.keys(localStorage).filter(k => /^airl\.projects\.v1\.p\./.test(k)).sort().map(k => k + '=' + localStorage[k]).join('\n'));
-async function ganttSnap(pg) { await tab(pg, 'Gantt'); await pg.waitForTimeout(300); return pg.locator('.gmain, main, #root').first().innerText(); }
+// the workspace status bar (selection count, unsaved flag) is left out: a view may select an activity without changing the Gantt
+async function ganttSnap(pg) {
+  await tab(pg, 'Gantt'); await pg.waitForTimeout(300);
+  return pg.evaluate(() => { const sb = document.querySelector('[data-testid="ws-status"]'); if (sb) sb.style.display = 'none'; const t = document.querySelector('.gmain, main, #root').innerText; if (sb) sb.style.display = ''; return t; });
+}
 async function projectsSnap(pg) { await tab(pg, 'Projects'); await pg.waitForSelector('text=My projects'); return pg.locator('[data-testid="project-card-DEMO-J30"]').innerText(); }
 
 export const SECTIONS = {
