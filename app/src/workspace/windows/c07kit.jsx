@@ -1,0 +1,88 @@
+// Small kit shared by the c07 windows (F12 F13 F16 F45 F65 F70): the stylesheet (injected with the chunk), chips, buttons, sections, the app-change hook,
+// file reading, downloads and the context object the export / publish logic takes from the app.
+import React from 'react';
+import css from './c07.css?inline';
+import { injectCss } from './injectCss.js';
+import { levelResults } from '../logic/levelResults.js';
+
+injectCss('c07', css);
+
+export const useT = (api) => React.useCallback((k, v) => api.t('ws.c7.' + k, v), [api]);
+
+/** re-render when the schedule on screen changes (an edit, a replaced project) even when the host does not re-render the window */
+export function useRev(api) {
+  const [, tick] = React.useReducer(n => n + 1, 0);
+  const sig = () => { const a = api.app; return a && a.state ? [a.state.editRev, a.state.tab, a.project && a.project.name, a.project && a.project.activities.length].join('|') : ''; };
+  React.useEffect(() => { let last = sig(); const h = setInterval(() => { const s = sig(); if (s !== last) { last = s; tick(); } }, 300); return () => clearInterval(h); }, [api]); // eslint-disable-line react-hooks/exhaustive-deps
+  return sig();
+}
+
+export const Chip = ({ kind, children, testid, title }) => <span className={'c7-chip' + (kind ? ' ' + kind : '')} data-testid={testid} title={title}>{children}</span>;
+export const Btn = ({ kind, children, ...p }) => <button type="button" className={'c7-btn' + (kind ? ' ' + kind : '')} {...p}>{children}</button>;
+export function Sec({ title, kind, right, children, testid }) {
+  return (
+    <section className={'c7-sec' + (kind ? ' ' + kind : '')} data-testid={testid}>
+      {title != null ? <h4>{title}{right ? <><span className="c7-grow" />{right}</> : null}</h4> : null}
+      {children}
+    </section>
+  );
+}
+export const Kpi = ({ label, value, testid }) => <div className="c7-kpi" data-testid={testid}><b>{value}</b><span>{label}</span></div>;
+export function Check({ checked, onChange, label, sub, off, testid }) {
+  return (
+    <label className={'c7-check' + (off ? ' off' : '')}>
+      <input type="checkbox" checked={!!checked} disabled={!!off} onChange={(e) => onChange && onChange(e.target.checked)} data-testid={testid} />
+      <span>{label}{sub ? <small>{sub}</small> : null}</span>
+    </label>
+  );
+}
+export function Tabs({ tabs, value, onChange, testid }) {
+  return (
+    <div className="c7-tabs" role="tablist" data-testid={testid}>
+      {tabs.map(([id, label]) => <button key={id} type="button" role="tab" className="c7-tab" aria-selected={id === value} onClick={() => onChange(id)} data-testid={(testid || 'tab') + '-' + id}>{label}</button>)}
+    </div>
+  );
+}
+/** findings of a report: [{ code, ids?, text }] as a list; kind decides the colour of the heading */
+export function Findings({ list, title, kind, testid }) {
+  if (!list || !list.length) return null;
+  return (
+    <Sec title={title + ' (' + list.length + ')'} kind={kind} testid={testid}>
+      <ul className="c7-list">{list.map((f, i) => <li key={i} data-testid={testid ? testid + '-' + f.code : undefined}>{f.text}</li>)}</ul>
+    </Sec>
+  );
+}
+
+/** FileList -> [{ name, bytes: Uint8Array }] */
+export async function readFiles(list) { return Promise.all([...list].map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))); }
+/** a drop zone + file picker: onFiles([{ name, bytes }]) */
+export function DropZone({ onFiles, label, accept, multiple = true, testid }) {
+  const [over, setOver] = React.useState(false), ref = React.useRef(null);
+  return (
+    <div className={'c7-drop' + (over ? ' over' : '')} data-testid={testid}
+      onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={async e => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) onFiles(await readFiles(e.dataTransfer.files)); }}>
+      <div>{label}</div>
+      <div style={{ marginTop: 8 }}><Btn onClick={() => ref.current && ref.current.click()} testid={testid && testid + '-pick'}>{'…'}</Btn>
+        <input ref={ref} type="file" multiple={multiple} accept={accept} style={{ display: 'none' }} data-testid={testid ? testid + '-input' : undefined} onChange={async e => { if (e.target.files.length) onFiles(await readFiles(e.target.files)); e.target.value = ''; }} /></div>
+    </div>
+  );
+}
+
+export const mimeOf = (name) => (/\.xml$/i.test(name) ? 'application/xml' : /\.json$/i.test(name) ? 'application/json' : /\.csv$/i.test(name) ? 'text/csv' : /\.html$/i.test(name) ? 'text/html' : /\.svg$/i.test(name) ? 'image/svg+xml' : /\.zip$/i.test(name) ? 'application/zip' : /\.ics$/i.test(name) ? 'text/calendar' : /\.xlsx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/octet-stream');
+export function download(api, name, bytes, mime) {
+  const app = api.app; const blob = new Blob([bytes], { type: mime || mimeOf(name) });
+  if (app.downloadBlob) app.downloadBlob(name, blob);
+}
+
+/** the context the export / publish logic reads from the open project */
+export function exportCtx(api, extra = {}) {
+  const app = api.app, p = api.project(), custom = app._custom && p.key === 'custom' ? app._custom : null;
+  let resourceLinks = []; try { const r = levelResults(app); resourceLinks = r && r.links ? r.links.map(l => ({ from: l.from, to: l.to })) : []; } catch { /* no levelling run */ }
+  let info = {}; try { info = app.wsShellInfo ? app.wsShellInfo() : {}; } catch { /* no shell info */ }
+  return { E: api.engine(), project: p, cpm: app.baseline, res: app.exportRes ? app.exportRes() : app.baseline, startISO: app.day0ISO ? app.day0ISO() : '2024-07-15', base: app.exportBase ? app.exportBase() : p.name,
+    stamp: app.calcStamp ? app.calcStamp() : '', custom, resourceLinks, hoursPerDay: 8, versionLabel: info.version ? String(info.version) : '', user: info.user || '', ...extra };
+}
+
+// ---- F70's data on the project (documents, reference books, audit) is written by more than one window
+export const f70Get = (api) => ({ docs: [], books: [], audit: [], ...(api.ext('F70') || {}) });
+export const f70Set = (api, patch, label) => api.setExt('F70', { ...f70Get(api), ...patch }, label);
