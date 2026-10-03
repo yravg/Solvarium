@@ -18,16 +18,27 @@ import { APP_VERSION } from '../../version.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-export function planOnScreen(app) {
+/** kind: 'cpm' | 'level' (default: what the screen shows). Read from the app objects, not from React state, so a command can evaluate its own
+ *  result in the same event (state updates are batched). */
+export function planOnScreen(app, kind0) {
   const project = app.project, profile = app.calcProfile ? app.calcProfile() : 'day';
-  const dd = app.displayData ? app.displayData() : null;
-  const kind = dd ? (dd.kind === 'airl' ? 'level' : dd.kind) : 'cpm';
+  const spiderOn = !!(app.spiderOn && app.spiderOn());
+  let kind = kind0;
+  if (!kind) { const dd = app.displayData ? app.displayData() : null; kind = dd && dd.kind !== 'cpm' && app.leveled ? 'level' : 'cpm'; }
+  if (kind === 'level' && !app.leveled) kind = 'cpm';
   const run = kind === 'level' && app.spiderRunOf ? app.spiderRunOf(app.leveled) : null;
-  const plan = kind === 'level' ? app.leveled : { ...app.baseline, ...(dd && dd.kind === 'cpm' ? { S: dd.S, F: dd.F, makespan: dd.makespan } : {}) };
+  let plan, critical;
+  if (kind === 'level') {
+    plan = app.leveled;
+    critical = run ? new Set(run.resourceCritical) : (app._critCache || app.E.airlCritical(project, plan));
+  } else {
+    plan = app.baseline; critical = app.baseline ? app.baseline.critical : new Set();
+    const sd = spiderOn && app.spiderDisplay ? app.spiderDisplay({ kind: 'cpm' }) : null, d = sd && app.spiderCpmDays(sd.a);
+    if (d) { plan = { ...app.baseline, S: { ...app.baseline.S, ...d.S }, F: { ...app.baseline.F, ...d.F }, makespan: d.makespan }; critical = d.critical; }
+  }
   const spider = project && project.spiderSource ? spiderAnalysis(project) : null;
-  const critical = dd && app.critSet ? app.critSet(dd) : (plan && plan.critical) || new Set();
   const capOf = run ? (r) => { const m = run.model.resources.get(r.id); return m ? (m.use ? m.capacity : Infinity) : r.cap; } : null;
-  return { project, plan, kind, critical, run, cpm: app.cpmForView ? app.cpmForView() : app.baseline, spider, capOf, profile, spiderOn: !!(app.spiderOn && app.spiderOn()) };
+  return { project, plan, kind, critical, run, cpm: app.cpmForView ? app.cpmForView() : app.baseline, spider, capOf, profile, spiderOn };
 }
 
 export function engineLabel(app, kind) {
@@ -44,7 +55,7 @@ function finishOf(app, ctx) {
 }
 
 export function evaluate(app, o = {}) {
-  const ctx = planOnScreen(app);
+  const ctx = planOnScreen(app, o.kind);
   const ab = checkAborts(ctx.project, o);
   const wa = checkWarnings(ctx.project, ctx.plan, { cpm: ctx.cpm, spider: ctx.spider, capOf: ctx.capOf });
   const fin = finishOf(app, ctx);
@@ -54,8 +65,8 @@ export function evaluate(app, o = {}) {
 }
 
 /** Peak workloads of the plan on screen against the CPM: per resource capacity, peak, days over capacity. */
-export function peaksOf(app) {
-  const ctx = planOnScreen(app), base = app.baseline;
+export function peaksOf(app, kind) {
+  const ctx = planOnScreen(app, kind), base = app.baseline;
   const peak = (plan, id) => { const u = plan && plan.usage && plan.usage[id]; if (!u) return 0; let m = 0; for (let t = 0; t <= (plan.makespan || 0) && t < u.length; t++) m = Math.max(m, u[t]); return Math.round(m * 100) / 100; };
   const ovPlan = new Map(overloadRows(ctx.project, ctx.plan, ctx.capOf).map(o => [o.res, o.days]));
   const ovCpm = new Map(overloadRows(ctx.project, base).map(o => [o.res, o.days]));
@@ -63,8 +74,8 @@ export function peaksOf(app) {
 }
 
 /** Costs of the plan on screen: engine computeCosts (time-related, idle crew, damages) and, with a Spider source, the cost roll-up of the file. */
-export function costsOf(app) {
-  const ctx = planOnScreen(app);
+export function costsOf(app, kind) {
+  const ctx = planOnScreen(app, kind);
   let c = null;
   try { c = app.E.computeCosts(ctx.project, ctx.plan); } catch { c = null; }
   const r2 = (x) => Math.round(x * 100) / 100;
@@ -104,10 +115,11 @@ export function runCommand(api, cmd, options = {}, o = {}) {
     else app.runLevel(false);
     ms = now() - t0;
   }
-  const post = evaluate(app, { method: options.method, at: o.at });
+  const kind = cmd === 'cpm' ? 'cpm' : cmd === 'level' ? 'level' : undefined;
+  const post = evaluate(app, { method: options.method, at: o.at, kind });
   const extra = { ms: ms == null ? null : Math.round(ms * 10) / 10 };
-  if (cmd === 'peaks' || (cmd === 'cpm' && options.chainPeaks !== false) || cmd === 'level') extra.peaks = peaksOf(app);
-  if (cmd === 'costs' || (cmd === 'cpm' && options.chainCosts !== false)) extra.costs = costsOf(app);
+  if (cmd === 'peaks' || (cmd === 'cpm' && options.chainPeaks !== false) || cmd === 'level') extra.peaks = peaksOf(app, kind);
+  if (cmd === 'costs' || (cmd === 'cpm' && options.chainCosts !== false)) extra.costs = costsOf(app, kind);
   if (options.seed != null) extra.seed = options.seed;
   return rec({ ...post.snap, ...extra }, { options: { ...options } });
 }

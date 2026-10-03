@@ -171,6 +171,7 @@ export function snapshotRun(project, plan, o = {}) {
     finishWd: ok ? (o.finishWd != null ? o.finishWd : plan.makespanWd ?? plan.makespan) : null, finishDay: ok ? plan.makespan : null, finishText: o.finishText || null,
     cost, critical: crit, overResDays: ok ? ov.reduce((s, x) => s + x.days, 0) : null,
     aborts: (o.aborts || []).map(x => x.key), warnings: (o.warnings || []).map(x => x.key), seed: o.seed ?? null,
+    items: [...(o.aborts || []), ...(o.warnings || [])].slice(0, 40).map(x => ({ key: x.key, rule: x.rule, vals: x.vals || {} })), // what a later run can name as resolved
   };
 }
 
@@ -183,6 +184,11 @@ export function resolvedKeys(prev, cur) {
   if (!prev || !cur) return [];
   const now = new Set([...(cur.aborts || []), ...(cur.warnings || [])]);
   return [...(prev.aborts || []), ...(prev.warnings || [])].filter(k => !now.has(k));
+}
+/** the resolved items with their rule and values (for text), from the run before */
+export function resolvedItems(prev, cur) {
+  const keys = new Set(resolvedKeys(prev, cur));
+  return ((prev && prev.items) || []).filter(it => keys.has(it.key));
 }
 
 /** Runs of one project, newest last, at most `max`, kept in store.get / store.set (api.prefs('F10')). */
