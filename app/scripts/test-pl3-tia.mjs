@@ -3,6 +3,7 @@
 import fs from 'fs';
 import * as E from '../src/engine/engine.js';
 import * as L from '../src/agent/analysisLive.js';
+import * as TIA from '../src/analysis/forensics/tia.js';
 import { mixin } from '../src/state/mixin.js';
 import { workspaceActions } from '../src/state/workspace.js';
 import { historyActions } from '../src/state/history.js';
@@ -58,5 +59,34 @@ section('PRG-006 progress from the chat: preview, commit as one named transactio
   ok(/commit\) progress/.test(tools) && /env\.live = progressLive\(app, msg, env\)/.test(liveSrc), 'the chat routes "commit progress" and "undo the progress update" to the live progress answer');
 }
 
-console.log(fails ? `\ntest:pl3-tia: ${fails} failed` : '\ntest:pl3-tia: all passed');
+section('TIA-001 disruption intake: date, description, attachments; the agent\'s draft is saved as an event');
+const env = envOf(mkApp()), host = p0.activities.find(a => cpm0.TF[a.id] === 0 && a.dur > 2 && a.preds.length);
+const fq = `fragnet: late steel delivery, 8 days before ${host.id} on 14/08/2024`;
+{
+  const st = TIA.tiaStore('pl3-tia'), opt = () => ({ events: st.events(), save: (e) => st.saveEvent(e) });
+  const d = L.fragnetAnswer(fq, env, opt());
+  ok(st.events().length === 0 && /Draft only/.test(flat(d)) && /"save /i.test(flat(d)), 'a draft is not saved and the answer says how to save it', flat(d).slice(-150));
+  const s = L.fragnetAnswer('Save ' + fq, env, opt()), e1 = st.events()[0];
+  ok(e1 && e1.id === 'EV-01' && e1.title === 'late steel delivery' && e1.date === '2024-08-14' && e1.fragnet.acts[0].dur === 8 && e1.fragnet.ties.some(t => t.to === host.id), 'said with "save", the draft becomes delay event EV-01 of the TIA library: description, date, fragnet', JSON.stringify(e1 || null).slice(0, 160));
+  ok(/Saved as/.test(flat(s)) && flat(s).includes('EV-01') && !/Draft only/.test(flat(s)), 'the answer names the saved event');
+  L.fragnetAnswer('Save fragnet: late drawings, 3 days before ' + host.id, env, opt());
+  ok(st.events().map(e => e.id).join() === 'EV-01,EV-02' && TIA.nextEventId([{ id: 'EV-01' }, { id: 'EV-03' }]) === 'EV-02', 'each saved draft takes the next free event id');
+  const again = L.fragnetAnswer('Insert a fragnet for EV-01', env, opt());
+  ok(/\+8 wd/.test(flat(again)) && flat(again).split('.')[0] === flat(s).split('.')[0] && st.events().length === 2, 'the saved event answers by name with the same completion shift, and is not saved twice', flat(again).slice(0, 90));
+  const bad = L.fragnetAnswer('Save fragnet: late drawings, 3 days', env, opt());
+  ok(bad.state === 'unavailable' && st.events().length === 2, 'a request that does not say enough saves nothing');
+  const full = L.fragnetAnswer('Save ' + fq, env, { events: [], save: () => false });
+  ok(/could not be saved/i.test(flat(full)), 'a refused save (storage full, read-only version) is said, not hidden');
+  // attachments: the file's name, size and type, its content only up to the cap; they stay on the event through the library
+  const small = TIA.attachmentOf({ name: 'SI-014.pdf', size: 1200, type: 'application/pdf' }, 'data:application/pdf;base64,AAAA'), big = TIA.attachmentOf({ name: 'site-photos.zip', size: TIA.ATTACH_MAX + 1, type: 'application/zip' }, 'data:application/zip;base64,BBBB');
+  ok(small.data && small.name === 'SI-014.pdf' && small.size === 1200 && small.type === 'application/pdf' && !('data' in big) && big.name === 'site-photos.zip', 'an attachment keeps name, size and type; the content only up to ' + TIA.ATTACH_MAX / 1000 + ' kB');
+  st.saveEvent({ ...e1, attachments: [small, big] });
+  ok(JSON.stringify(TIA.tiaStore('pl3-tia').events().find(e => e.id === 'EV-01').attachments) === JSON.stringify([small, big]), 'attachments are stored with the event and read back');
+  const ui = read('../src/views/analysis/forensics/Tia.jsx'), liveSrc = read('../src/agent/analysisLive.js');
+  ok(/type="file"/.test(ui) && /attachmentOf\(/.test(ui) && /data-testid="fx-tia-attach"/.test(ui) && /patch\(\{ attachments:/.test(ui), 'the TIA event editor has the attachments field (add, list, remove)');
+  ok(['en', 'id'].every(l => /'forensics\.attachments'/.test(read(`../src/i18n/${l}.js`))), 'the field label exists in English and Indonesian');
+  ok(/save: canEditNow\(app\)/.test(liveSrc), 'the chat saves into the TIA store of the open version, only for a role that can edit');
+}
+
+console.log(fails ?`\ntest:pl3-tia: ${fails} failed` : '\ntest:pl3-tia: all passed');
 process.exit(fails ? 1 : 0);

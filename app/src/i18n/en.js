@@ -414,6 +414,8 @@ export default {
   'forensics.not_in_latest_version': 'Not in the latest version, so not in the Gantt',
   'forensics.snapshot_matrix_critical': 'Snapshot matrix · critical',
   'forensics.source_document': 'Source document',
+  'forensics.attachments': 'Attachments',
+  'forensics.attach_name_only': 'name only (over 200 kB)',
   'forensics.spi_t_and_bei': 'SPI(t) and BEI',
   'forensics.spi_t_bl_duration_actual_remaining': 'SPI(t) · Monthly PMR = BL duration ÷ (actual + remaining duration) = {bl} ÷ {cur} wd (the Trend screen uses ES ÷ AT)',
   'forensics.split_per_window': 'Split per window',
