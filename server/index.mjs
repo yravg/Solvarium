@@ -50,17 +50,17 @@ const send = (res, status, data, headers = {}) => {
 
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
-  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, webhooks: webhookOpts = {}, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
+  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
-  const records = createRecords({ db, auth, now });
+  const collab = createCollab({ db, auth, now, ...collabOpts });
+  const records = createRecords({ db, auth, now, publish: collab.publish });
   const ai = createAi({ db, now, ...aiOpts });
   const account = createAccount({ db, auth, now });
   const usage = createUsage({ db, auth, now, operators, backupDir });
-  const audit = createAudit({ db, auth, now });
+  const audit = createAudit({ db, auth, now, publish: collab.publish });
   const operator = createOperator({ db, audit, usage });
   const sso = createSso({ db, auth, now, ...ssoOpts });
-  const collab = createCollab({ db, auth, now });
   const inbound = createInbound({ db, auth, now, ...inboundOpts });
   const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
   // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
@@ -116,7 +116,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       const user = r.signedIn ? await auth.userFor(sessionOf(req)) : null;
       if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
       const body = req.method === 'GET' ? {} : await bodyOf(req);
-      const out = await webhooks.around({ method: req.method, path, body }, () => r.fn({ req, res, body, user, m: r.m }));
+      const out = await webhooks.around({ method: req.method, path, body }, () => r.fn({ req, res, body, user, m: r.m, session: sessionOf(req) }));
       try { await usage.track(req, path, user); } catch (e) { console.error(e); } // counting never fails a request
       if (res.headersSent) return; // a streamed reply is already out
       if (out && out.html) { // the operations page

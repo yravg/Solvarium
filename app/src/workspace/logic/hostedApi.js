@@ -94,6 +94,7 @@ export const ROUTES = [
   R('POST', '/api/orgs/:org/access-requests/:id/:decision', 'approve or refuse an access request', 'session', 'owner', 'collaboration', [200, 400, 401, 403, 404, 409]),
   R('GET', '/api/orgs/:org/presence', 'who has a schedule open', 'session', 'viewer', 'collaboration', [200, 401, 404]),
   R('POST', '/api/orgs/:org/presence', 'presence heartbeat for a schedule', 'session', 'viewer', 'collaboration', [200, 400, 401, 404]),
+  R('GET', '/api/orgs/:org/stream', 'live events as server-sent events (?project=): a record saved or deleted, presence, comments, audit rows', 'session', 'viewer', 'collaboration', [200, 401, 404, 429]),
   R('POST', '/api/alerts/inbound', 'inbound alert mail webhook (shared secret); the mail goes to the organisation inbox', 'secret', null, 'alerts', [200, 400, 401, 404, 503]),
   R('GET', '/api/orgs/:org/alerts/inbox', 'alert mail waiting to become alerts', 'session', 'viewer', 'alerts'),
   R('POST', '/api/orgs/:org/alerts/inbox/take', 'mark inbox mail as taken', 'session', 'editor', 'alerts', [200, 401, 403, 404]),
