@@ -47,7 +47,10 @@ ok(/Compare Open schedule with /.test(await text('[data-testid=f80]')), 'a selec
 console.log('OPT-005 levers screen');
 await click('[data-testid=tab-lev]'); await pg.waitForSelector('[data-testid=f80-lev-softLinks]');
 await pg.fill('[data-testid=f80-lev-softLinks]', 'A1 > A2, ZZ>A9'); await pg.fill('[data-testid=f80-lev-scaleResources]', 'LAB, NOPE');
+const pair = await pg.evaluate(() => { const a = window.__wsApp, c = a.baseline, w = a.project.activities.filter(x => x.dur > 0); for (const x of w) for (const y of w) if (x.id < y.id && c.S[x.id] < c.F[y.id] && c.S[y.id] < c.F[x.id]) return [x.id, y.id]; });
+await pg.fill('[data-testid=f80-lev-exclusion]', pair.join(', ') + ', NOPE; ' + pair[0]);
 await click('[data-testid=f80-lev-save]'); await pg.waitForTimeout(400);
+ok(JSON.stringify(await pg.evaluate(() => window.__wsApp.project.ext.OPT.exclusion.map(g => g.ids))) === JSON.stringify([pair]) && (await text('[data-testid=f80-lev-n-exclusion]')) === '1', 'OPT-006: an exclusion group is saved on the schedule (' + pair.join(' / ') + ')');
 const lev = await pg.evaluate(() => window.__wsApp.project.ext.OPT.levers);
 ok(JSON.stringify(lev) === JSON.stringify({ modeChange: [], softLinks: ['A1>A2'], scaleResources: ['LAB'] }), 'OPT-005: levers saved on the schedule, unknown ids dropped: ' + JSON.stringify(lev));
 ok((await text('[data-testid=f80-lev-n-softLinks]')) === '1' && (await text('[data-testid=f80-lev-n-modeChange]')) === 'any' && (await pg.inputValue('[data-testid=f80-lev-softLinks]')) === 'A1>A2', 'the screen shows what was kept');
@@ -55,6 +58,8 @@ await click('[data-testid=tab-scn]'); await click('[data-testid=f80-optimise]');
 await pg.waitForFunction(() => window.__wsApp.scenarios.length === 3, null, { timeout: 30000 });
 const gone = await pg.evaluate(() => { const a = window.__wsApp, hard = (p) => p.activities.flatMap(x => x.preds.filter(l => !l.soft).map(l => l.id + '>' + x.id)), now = hard(a.scenarios[2].project); return hard(a.project).filter(k => !now.includes(k)); });
 ok(gone.every(k => k === 'A1>A2'), 'Optimize as scenario relaxes no link outside the levers (relaxed: ' + (gone.join(', ') || 'none') + ')');
+const apart = await pg.evaluate(([x, y]) => { const a = window.__wsApp, p = a.scenarios[2].project, c = a.E.solveCPM(p.calendars ? p : { ...p, calendars: a.project.calendars }); return c.ok && !(c.S[x] < c.F[y] && c.S[y] < c.F[x]); }, pair);
+ok(apart, 'and the optimised scenario never works the two at the same time');
 
 console.log('OPT-002 progress overlay and Cancel');
 await pg.evaluate(() => { const a = window.__wsApp; a.setState(s => ({ tweaks: { ...(s.tweaks || {}), saIterations: 200000 } }), () => a.runOptimize()); });

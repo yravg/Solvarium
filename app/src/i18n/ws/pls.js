@@ -88,6 +88,7 @@ const S = {
   'ws.pls.lev_scaleResources': ['Resources that may scale', 'Sumber daya yang boleh ditambah'],
   'ws.pls.lev_ph_modeChange': ['A7, A8', 'A7, A8'],
   'ws.pls.lev_ph_softLinks': ['A1>A2, A4>A6', 'A1>A2, A4>A6'],
+  'ws.pls.lev_exclusion': ['Exclusion groups: activities never worked at the same time (IDs by comma, groups by semicolon)', 'Grup eksklusi: aktivitas yang tidak pernah dikerjakan bersamaan (ID dipisah koma, grup dipisah titik koma)'],
   'ws.pls.lev_ph_scaleResources': ['LAB, PIL', 'LAB, PIL'],
   'ws.pls.lev_any': ['any', 'bebas'],
   'ws.pls.lev_save': ['Save levers', 'Simpan tuas'],
