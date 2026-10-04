@@ -6,8 +6,8 @@
 // - `api` is an object of host-side functions the CALLER binds to one tenant's data: the sandbox holds no tenant data and
 //   cannot reach another tenant's. Arguments and results cross as JSON.
 // - network: the code has no network of its own; `fetchText` goes through the parent, https only, host must be in `allowHosts`
-//   (exact match), 1 MB cap. ponytail: Node 24 `--permission` does not block sockets, so code that escapes the vm could open one;
-//   Node 25+ denies it without `--allow-net`, and the deploy kit can drop egress at the container. Keep the host list short.
+//   (exact match), 1 MB cap. Node 24 `--permission` does not gate sockets, so the runner closes them itself before the code runs
+//   (sandboxRunner.mjs, a JavaScript layer); the hard block is Node 25+ without `--allow-net` or no egress at the container. Keep the host list short.
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 

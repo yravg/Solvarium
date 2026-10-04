@@ -4,9 +4,15 @@
 //   - NFR-007: the text of a model reply arrives piece by piece. A fake provider started here streams the three wire formats
 //     (OpenAI-compatible server-sent events, Anthropic events, Ollama JSON lines); the reply is read through callModel, the
 //     chat (agentSend), the dev server (/api/llm/chat) and the hosted server (/api/ai/chat). No real provider, no real key.
+//   - SEC-007: the sandbox process closes its own network before agent code runs. A probe started with the sandbox's flags plays code that
+//     got out of the vm context and tries TCP, HTTP, fetch, UDP, DNS, listen and the raw binding against listeners opened here; the
+//     same probe without the runner is the control (it does get through on Node 24).
 // Usage: npm run test:pl4-agent
 import fs from 'node:fs';
 import { createServer } from 'node:http';
+import net from 'node:net';
+import dgram from 'node:dgram';
+import { spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
@@ -276,6 +282,53 @@ try {
   globalThis.fetch = realFetch;
   for (const s of [provider, dev, hosted]) if (s) { s.closeAllConnections(); s.close(); }
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+section('SEC-007: the sandbox process has no network of its own');
+{
+  const RUNNER = fileURLToPath(new URL('../../server/sandboxRunner.mjs', import.meta.url));
+  let tcp = 0, udp = 0;
+  const srv = net.createServer((c) => { tcp++; c.destroy(); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const usock = dgram.createSocket('udp4').on('message', () => udp++);
+  await new Promise(r => usock.bind(0, '127.0.0.1', r));
+  const PORT = srv.address().port, UPORT = usock.address().port;
+  // what code outside the vm context could reach: the process object, hence every built-in module
+  const probe = (locked) => `
+    const out = {}, B = (n) => process.getBuiltinModule('node:' + n);
+    process.on('uncaughtException', (e) => { out.uncaught = String(e.message); });
+    const t = async (name, f) => { try { out[name] = await Promise.race([f(), new Promise(r => setTimeout(() => r('no answer'), 1500))]); } catch (e) { out[name] = 'refused: ' + e.message; } };
+    ${locked ? 'await import(' + JSON.stringify(new URL('../../server/sandboxRunner.mjs', import.meta.url).href) + ');' : ''}
+    await t('tcp', () => new Promise((res, rej) => { const s = B('net').connect(${PORT}, '127.0.0.1', () => res('open')); s.on('error', rej); }));
+    await t('http', () => new Promise((res) => B('http').get('http://127.0.0.1:${PORT}/').on('error', () => res('sent'))));
+    await t('fetch', () => fetch('http://127.0.0.1:${PORT}/').then(() => 'sent', () => 'sent'));
+    await t('udp', () => new Promise((res, rej) => { const u = B('dgram').createSocket('udp4'); u.send('x', ${UPORT}, '127.0.0.1', (e) => { u.close(); e ? rej(e) : res('sent'); }); }));
+    await t('dns', () => new Promise((res) => { const r = new (B('dns').Resolver)({ timeout: 200, tries: 1 }); r.setServers(['127.0.0.1:${UPORT}']); r.resolve4('probe.invalid', () => res('sent')); }));
+    await t('lookup', () => B('dns').promises.lookup('localhost').then(() => 'open'));
+    await t('listen', () => new Promise((res, rej) => { const s = B('net').createServer().on('error', rej); s.listen(0, '127.0.0.1', () => s.close(() => res('open'))); }));
+    await t('binding', () => typeof process.binding('tcp_wrap').TCP);
+    process.send({ probe: out }); process.exit(0);`;
+  const run = (locked) => new Promise((resolve) => {
+    const c = spawn(process.execPath, ['--permission', '--allow-fs-read=' + RUNNER, '--no-warnings', '--input-type=module', '-e', probe(locked)], { env: {}, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+    let out = null;
+    c.on('message', (m) => { if (m.probe) out = m.probe; });
+    c.on('exit', () => resolve(out));
+    realTimeout(() => c.kill('SIGKILL'), 20000);
+  });
+  try {
+    const open = await run(false);
+    await until(() => tcp >= 3 && udp >= 2, 1500);
+    const node25 = +process.versions.node.split('.')[0] >= 25;
+    ok(!!open && (node25 || (tcp >= 3 && udp >= 2 && open.listen === 'open' && open.lookup === 'open')), 'control: with the sandbox flags alone (Node ' + process.versions.node + ') the probe reaches the listeners: ' + tcp + ' TCP, ' + udp + ' UDP', JSON.stringify(open));
+    tcp = 0; udp = 0;
+    const shut = await run(true);
+    await tick(300);
+    ok(!!shut && tcp === 0 && udp === 0, 'with the sandbox runner loaded nothing reaches the listeners (TCP ' + tcp + ', UDP ' + udp + ')', JSON.stringify(shut));
+    const names = ['tcp', 'http', 'fetch', 'udp', 'dns', 'lookup', 'listen', 'binding'];
+    ok(!!shut && !shut.uncaught && names.every(n => /^refused: The sandbox has no network/.test(shut[n])), 'connect, HTTP, fetch, UDP, a DNS query, a name lookup, listen and the raw TCP binding are each refused with a plain reason', JSON.stringify(shut));
+    const users = fs.readdirSync(new URL('../../server/', import.meta.url)).filter(f => f.endsWith('.mjs') && !/^sandbox(Runner)?\.mjs$/.test(f) && /runSandboxed|sandbox\.mjs/.test(read('../../server/' + f)));
+    ok(!users.length, 'the server still has no route that runs agent code (no server module imports the sandbox)', users.join(', '));
+  } finally { srv.close(); usock.close(); }
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
