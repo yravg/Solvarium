@@ -111,6 +111,17 @@ export function drivingLinkSet(project, cpm) {
   for (const a of project.activities) { try { for (const pid of drivingPreds(rev, a.id)) out.add(pid + '>' + a.id); } catch { /* skip */ } }
   return out;
 }
+/** GNT-020: the tie-in links of the inserted fragnets (activities tagged `tia` by insertFragnets): exactly one end is fragnet work.
+ *  → Set of 'pred>succ' keys, or null when the schedule holds no fragnet. */
+export function fragnetTieIns(project) {
+  const frag = new Set(project.activities.filter(a => a.tia).map(a => a.id));
+  if (!frag.size) return null;
+  const out = new Set();
+  for (const a of project.activities) for (const l of a.preds || []) if (frag.has(a.id) !== frag.has(l.id)) out.add(l.id + '>' + a.id);
+  return out;
+}
+/** The line style of a tie-in link on the main Gantt (its own colour; the arrow head is marker garrT in GanttTab). */
+export const TIE_LINK = { stroke: '#C27A0E', op: 0.95, w: 2.2, mk: 'url(#garrT)' };
 /** Longest path (the F14 trace) as a set of ids and of 'pred>succ' link keys. */
 export function longestPathLinks(project, cpm) {
   const byId = new Map(project.activities.map(a => [a.id, a]));

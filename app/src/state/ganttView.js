@@ -9,7 +9,7 @@ import { linkPath } from '../analysis/gantt/linkPath.js';
 import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
-import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, splitGaps, resourceDependencies, cpmSourceLabel } from '../analysis/gantt/layers.js';
+import { freeFloats, floatOf, floatSpan, floatTail, alapBar, flexLine, constraintMarks, drivingLinkSet, longestPathLinks, fragnetTieIns, TIE_LINK, splitGaps, resourceDependencies, cpmSourceLabel } from '../analysis/gantt/layers.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { stageGapsDays } from '../workspace/logic/interruptions.js';
 import { cancelledBar, branchCaption } from '../workspace/logic/ganttBranch.js';
@@ -414,6 +414,7 @@ export const ganttViewActions = {
       const gtLinks = [];
       const drv = gs.drivingBold && layersOn ? drivingLinkSet(p, bl) : null;
       const lpath = gs.longestPath && layersOn ? longestPathLinks(p, bl) : null;
+      const ties = fragnetTieIns(p); // GNT-020
       const lfSet = view === 'act' && layersOn && (gs.linkDrivingOnly || (gs.linkBeam && st.selection)) ? linkFilter(p, bl, { beamOf: gs.linkBeam ? st.selection : null, drivingOnly: gs.linkDrivingOnly }) : null;
       if (gtLinksOn && view === 'act') {
         const seen = new Set();
@@ -430,7 +431,7 @@ export const ganttViewActions = {
             const lk = pr.id + '>' + a.id;
             if (lfSet && !lfSet.has(lk)) continue; // F07 link filter
             const isDrv = !!(drv && drv.has(lk)), isLp = !!(lpath && lpath.links.has(lk));
-            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, stroke: isLp ? '#7D5BA6' : isCl ? '#D9482B' : '#9A9078', op: isDrv || isLp ? 0.95 : isCl ? 0.8 : 0.5, w: isLp ? 2.6 : isDrv ? 2.2 : 1.1, dash: false, mk: isCl ? 'url(#garrR)' : 'url(#garrG)' });
+            gtLinks.push({ key: pr.id + '>' + a.id + ':' + ty + (b1.g || b2.g ? ':g' : ''), d: dPath, stroke: isLp ? '#7D5BA6' : isCl ? '#D9482B' : '#9A9078', op: isDrv || isLp ? 0.95 : isCl ? 0.8 : 0.5, w: isLp ? 2.6 : isDrv ? 2.2 : 1.1, dash: false, mk: isCl ? 'url(#garrR)' : 'url(#garrG)', ...(ties && ties.has(lk) ? TIE_LINK : null) });
           }
         }
         if ((gs.resDeps || (sdv && sdv.run)) && this.leveled) {

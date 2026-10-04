@@ -486,6 +486,7 @@ export default function GanttTab({ v, ctx, app }) {
                 <defs>
                   <marker id="garrG" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#9A9078" /></marker>
                   <marker id="garrR" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#D9482B" /></marker>
+                  <marker id="garrT" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#C27A0E" /></marker>
                 </defs>
                 {v.gtLinks.map(l => (
                   <path key={l.key} d={l.d} fill="none" stroke={l.stroke} strokeWidth={l.w || 1.1} strokeDasharray={l.dash ? '3 3' : undefined} opacity={l.op} markerEnd={l.mk} />
