@@ -37,6 +37,8 @@ export default function QuickStrip({ app, history, rev, tip }) {
     const base = a.project.cutoffs.length ? a.project.cutoffs[0].id : null;
     menuAt(e, tr('ws.q.bc_version'), a.project.cutoffs.map(x => item('v' + x.id, x.label, x.cutoff_date + (x.id === base && a.project.cutoffs.length > 1 ? ' ' + tr('ws.q.bc_baseline') : ''), () => app.projGo(a.project, x.id), x.id === a.cutoff.id)));
   };
+  const scs = app.scenarios || [], sc = scs.find(x => x.id === app.activeScenarioId); // SCN-002: the scenario switcher
+  const scenarioMenu = (e) => menuAt(e, tr('ws.q.bc_scenario'), scs.slice(-MAX_ITEMS * 2).reverse().map(x => item('s' + x.id, x.name, x.creator || '', () => app.restoreScenario(x.id), sc === x)));
   const wbsNames = p ? [...new Set(p.activities.map(x => x.wbs).filter(Boolean))] : [];
   const wbsMenu = (e) => menuAt(e, tr('ws.q.bc_wbs'), wbsNames.slice(0, MAX_ITEMS * 2).map(w => item('w' + w, w, tr('ws.q.bc_acts', { n: p.activities.filter(x => x.wbs === w).length }), () => { const list = p.activities.filter(x => x.wbs === w).map(x => x.id); app.showInGantt(list, w); }, act && act.wbs === w)));
   const actMenu = (e) => { if (!act) return; const sib = p.activities.filter(x => x.wbs === act.wbs); menuAt(e, tr('ws.q.bc_activities'), sib.slice(0, MAX_ITEMS * 2).map(x => item('a' + x.id, x.id + ' ' + x.name, x.dur + ' ' + unit, () => O.revealActivity(app, x.id), x.id === act.id))); };
@@ -55,6 +57,7 @@ export default function QuickStrip({ app, history, rev, tip }) {
       <nav className="crumbs" aria-label={tr('ws.q.bc_aria')} data-testid="wq-breadcrumb">
         {p ? seg('project', c ? c.code : (p.name || tr('ws.q.bc_project')), projectMenu, !a && !act) : null}
         {a ? <><span className="sep">&rsaquo;</span>{seg('version', a.cutoff.label, versionMenu, !act)}</> : null}
+        {scs.length ? <><span className="sep">&rsaquo;</span>{seg('scenario', sc ? sc.name : tr('ws.q.bc_scenario'), scenarioMenu, !!sc && !act)}</> : null}
         {act && act.wbs ? <><span className="sep">&rsaquo;</span>{seg('wbs', act.wbs, wbsMenu)}</> : null}
         {act ? <><span className="sep">&rsaquo;</span>{seg('act', act.id + ' ' + act.name, actMenu, true)}</> : null}
       </nav>

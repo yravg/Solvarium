@@ -280,6 +280,7 @@ export const agentChatActions = {
     if (!prop || prop.status !== 'pending') return;
     const sess = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
     if (sess && sess.project && sess.project !== this.agentProjectTag().project) return; // expired: asked on another project
+    if (this._stream === 1) return; // a large set is streaming in; Cancel is on its progress bar
     if (!accept) {
       this.setState(s => {
         const msgs = s.agent.msgs.slice();
@@ -289,6 +290,11 @@ export const agentChatActions = {
       });
       this.agentPush({ role: 'agent', text: 'Proposal rejected — schedule unchanged.', chips: [], mode: 'rules' });
       this.pushUpdate('rejected', 'Proposal rejected', prop.summary);
+      return;
+    }
+    if (!this._stream && !prop.fix && !prop.structural && (prop.edits || []).length >= 100 && !this.agentSpider()) { // BLK-006: a large set shows up live, chunk by chunk, then Accept runs as usual
+      this._stream = 1; import('../workspace/logic/editStream.js').then(m => m.streamAccept(this, prop.edits)).catch(() => true)
+        .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true); } finally { this._stream = 0; } });
       return;
     }
     // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
