@@ -17,7 +17,7 @@ export const ganttEditActions = {
 
   gtEditApi({ p, cpm, dd, ppd, fvs, gs }) {
     const role = this.gtIsViewer() ? 'viewer' : 'planner';
-    const byId = new Map(p.activities.map(a => [a.id, a]));
+    const byId = p === this.project ? this.actMap() : new Map(p.activities.map(a => [a.id, a]));
     const startOf = (id) => dd.S[id];
     const reason = (r, x) => T('no_' + r, x);
     // a plan the user cannot (or must not) carry out: the text says why

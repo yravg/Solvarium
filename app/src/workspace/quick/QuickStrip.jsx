@@ -17,8 +17,8 @@ export default function QuickStrip({ app, history, rev, tip }) {
   const c = app._custom && app._custom.proj && st.datasetKey === 'custom' ? app._custom.proj : null;
   const a = app.projActive ? app.projActive() : null;
   const ids = O.selIds(app);
-  const act = ids.length === 1 && p ? p.activities.find(x => x.id === ids[0]) : null;
-  const sum = ids.length && p ? sumDuration(p, ids) : null;
+  const act = ids.length === 1 && p ? (app.actMap ? app.actMap().get(ids[0]) : p.activities.find(x => x.id === ids[0])) : null;
+  const sum = ids.length && p ? (act ? { n: 1, wd: act.dur || 0 } : sumDuration(p, ids)) : null; // one row: no pass over the schedule
   const unit = app.unit ? app.unit() : 'wd';
   const gs = normalizeSettings(st.gantt || {});
   const linksOn = (st.gantt || {}).links == null ? (p ? p.activities.length <= 60 : true) : !!st.gantt.links;

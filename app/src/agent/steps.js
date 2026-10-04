@@ -44,6 +44,7 @@ export function buildProcessingSteps(message, opts = {}) {
 
 /** Collapsible match groups: one row per chip with the ids that matched. */
 export function buildMatchGroups(matches, project) {
+  if (!matches || !matches.length) return [];
   const byId = new Map((project?.activities || []).map(a => [a.id, a]));
   return (matches || []).map((m, i) => {
     const ids = Array.isArray(m.ids) ? m.ids : [];

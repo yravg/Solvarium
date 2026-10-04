@@ -347,12 +347,12 @@ export default class App extends React.Component {
     const orderShown = (phase === 'searching' && this._opt) ? this._opt.cur.order : this.order;
     const big = p.activities.length > 60;
     const rH = big ? 16 : 21, rFs = big ? 9.5 : 11;
-    const posOf = new Map(); orderShown.forEach((id, i) => posOf.set(id, i));
+    const simA = this.simActs(), posOf = new Map(); if (simA.length) orderShown.forEach((id, i) => posOf.set(id, i)); // IMP-007: no rail rows, no position map
     const delayedBy = new Map();
     const evSrc = (phase === 'searching' && this._opt) ? this._opt.cur.res.events : (this.leveled ? this.leveled.events : null);
     if (evSrc) for (const e of evSrc) if (e.delayed > 0) delayedBy.set(e.id, e.delayed);
     const flash = st.lastMove && Date.now() - st.lastMove.t < 900 ? st.lastMove : null;
-    const prioRows = this.simActs().map(a => {
+    const prioRows = simA.map(a => {
       const i = posOf.get(a.id) ?? 0;
       const isFlash = flash && (flash.a === a.id || flash.b === a.id);
       const del = delayedBy.get(a.id);
@@ -424,7 +424,7 @@ export default class App extends React.Component {
       : 'Leveled schedule shown. Optimize to search orderings, or open the Drag Lab.';
 
     // ------- selection -------
-    const selA = st.selection ? p.activities.find(a => a.id === st.selection) : null;
+    const selA = st.selection ? this.actMap().get(st.selection) : null;
     let selRows = [], selName = '';
     if (selA) {
       const b = this.baseline;
@@ -504,7 +504,7 @@ export default class App extends React.Component {
       calendar: 'Project starts Friday. “Lay sand” (5-day week) covers Fri + Mon, straddling the weekend; the 24/7 set runs Tue–Wed; setting works Thu. Zero the 2-day lay and the set covers Fri–Sat, works land Monday: 3 working days saved from 2 days of duration.',
       dataset: `Removal-based drag on ${p.name}: each row re-solves the whole ${dls.mode === 'airl' ? 'AIRL leveling (same priority order)' : 'CPM network'} with that activity at zero duration. Drag cost = drag × ${this.fmtMoney(dayCostD)}/day time-related cost.`,
     };
-    const crashable = p.activities.filter(a => a.crash);
+    const crashable = this.memo('crashable', [p], () => p.activities.filter(a => a.crash)); // IMP-007: once per project
     const crashA = crashable.find(a => a.id === st.crash.actId) || crashable[0] || null;
     let crashRows = [], crashNet = '—', crashNetBg = '#8A8264', crashRes = null;
     if (crashA && dlIsDataset) {
@@ -623,7 +623,7 @@ export default class App extends React.Component {
       convIter: String(this._opt ? this._opt.iter : 0), convBest: bestVal, convAcc: this._opt && this._opt.iter ? (this._optAccRate || 0) + '%' : '—',
       convXLabel: st.objective === 'cost' ? 'total cost vs iteration' : 'duration vs iteration',
       // reference comparison
-      refCmpVisible: isRefInst, refCmpRows, refCmpNote, classText: ARCL.detectClass(p).cls,
+      refCmpVisible: isRefInst, refCmpRows, refCmpNote, classText: this.memo('cls', [p], () => ARCL.detectClass(p).cls),
       // move log
       moves: this.log.map((m, i) => ({ key: 'mv' + i, txt: m.txt, color: m.best ? '#D9482B' : m.ok ? '#2F6B4F' : '#B3A88C', mark: m.best ? '★' : m.ok ? '✓' : '✗' })),
       movesEmpty: this.log.length === 0,
@@ -659,7 +659,7 @@ export default class App extends React.Component {
       dlRows,
       dlTableCaption: dlIsDataset ? `removal-based, ${dls.mode === 'airl' ? 'resource-constrained (AIRL)' : 'logic-only (CPM)'} · sorted by drag` : 'per activity: zero it, re-solve, difference = drag',
       onDlRunAll: this.dlRunAll, onDlReset: () => this.setState({ dragLab: { ...dls, zeroed: null, results: {} } }),
-      crashOpts: crashable.map(a => ({ id: a.id, label: `${a.id} ${a.name} · −${a.crash.maxCut}d max @ ${this.fmtMoney(a.crash.costPerDay)}/d` })),
+      crashOpts: st.tab !== 'drag' ? [] : crashable.map(a => ({ id: a.id, label: `${a.id} ${a.name} · −${a.crash.maxCut}d max @ ${this.fmtMoney(a.crash.costPerDay)}/d` })),
       crashSelId: crashA ? crashA.id : '', onCrashPick: e => this.setState({ crash: { actId: e.target.value, cut: 1 } }),
       crashMax: crashA ? crashA.crash.maxCut : 1, crashCut: st.crash.cut,
       onCrashCut: e => this.setState({ crash: { ...st.crash, cut: Number(e.target.value) } }),
