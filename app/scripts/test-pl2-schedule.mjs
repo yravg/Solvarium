@@ -323,4 +323,61 @@ console.log('F84 window (server-rendered against the real engine)');
   ok(/data-testid="f85-run-all"/.test(ha) && ha.includes('Run checks on 2 versions'), 'All versions tab: one button runs the set on every version');
 }
 
+// ------------------------------------------------------------------------------------------------ Import / export (PRD section 6)
+{
+  const X = await import('../src/io/xer.js');
+  const sm = readFileSync(join(here, '../public/uploads/j12051_2.sm'), 'utf8');
+  const j120 = E.buildFromSMText(sm, 'j12051_2.sm'), parsed = E.parseSM(sm);
+
+  console.log('IMP-002 TASKRSRC quantities, PSPLIB j12051_2');
+  const xer = X.projectToXER(j120, E.solveCPM(j120), { start: '2024-07-15' }), px = X.parseXER(xer);
+  const codeOf = Object.fromEntries(px.tables.TASK.rows.map(r => [r.task_id, r.task_code])), rsOf = Object.fromEntries(px.tables.RSRC.rows.map(r => [r.rsrc_id, r.rsrc_short_name]));
+  const tr = px.tables.TASKRSRC.rows, demands = j120.activities.reduce((t, a) => t + Object.values(a.req || {}).filter(u => u > 0).length, 0);
+  eq([tr.length, j120.activities.length, j120.resources.length], [demands, parsed.nJobs, parsed.nRes], 'the file carries every job, every renewable resource and one TASKRSRC row per demand');
+  const back = X.xerToProject(xer).project, reqOf = (p) => Object.fromEntries(p.activities.map(a => [a.id, Object.fromEntries(Object.entries(a.req || {}).filter(([, u]) => u > 0).map(([k, u]) => [(p.resources.find(r => r.id === k) || {}).name || k, u]))]));
+  eq(reqOf(back), reqOf(j120), 'import reads each assignment back with exactly the units of the .sm demand (all 120 jobs)');
+  const hpd = 8, byAct = new Map(j120.activities.map(a => [a.id, a]));
+  ok(tr.every(r => { const a = byAct.get(codeOf[r.task_id]), u = Object.entries(a.req).find(([k]) => (j120.resources.find(x => x.id === k) || {}).name === rsOf[r.rsrc_id] || k === rsOf[r.rsrc_id]); return u && +r.target_qty_per_hr === u[1] && +r.target_qty === u[1] * a.dur * hpd; }),
+    'each TASKRSRC row: units per hour = the demand, budgeted quantity = units x duration x 8 h');
+  eq(back.resources.map(r => r.capacity).sort(), j120.resources.map(r => r.capacity).sort(), 'resource limits survive');
+
+  console.log('IMP-003 round trip: import, export, import');
+  for (const [label, src] of [['j12051_2', xer], ['construction', X.projectToXER(cl(p0), E.solveCPM(cl(p0)), { start: '2024-07-15' })]]) {
+    const rt = X.roundTrip(src), c1 = E.solveCPM(rt.first.project), c2 = E.solveCPM(rt.second.project);
+    ok(rt.ok, label + ': activities, durations, links, lags and WBS identical after import, export, import');
+    eq([c2.S, c2.F, c2.makespan], [c1.S, c1.F, c1.makespan], label + ': identical CPM dates');
+    eq(reqOf(rt.second.project), reqOf(rt.first.project), label + ': identical resource assignments');
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ Non-functional (PRD section 30)
+{
+  const B = await import('../src/analysis/risk/benchmark.js');
+  const timed = (f) => { const t0 = performance.now(), r = f(); return [performance.now() - t0, r]; };
+
+  console.log('NFR-002 reschedule 400 activities under 1 s');
+  for (const size of [400, 408]) {
+    const P = B.stressProject(cl(p0), size), [ms, r] = timed(() => E.solveCPM(P));
+    ok(P.activities.length >= size && r.ok && ms < 1000, size + ' activities: CPM re-solved in ' + ms.toFixed(0) + ' ms');
+  }
+
+  console.log('NFR-004 QSRA: 1,000 iterations on 400 activities under 5 s');
+  const q = B.timeRun(cl(p0), { n: 400, iterations: 1000, budgetS: 5 });
+  ok(q.ok && q.activities >= 400 && q.iterations === 1000 && q.pass, '1,000 iterations on ' + q.activities + ' activities in ' + q.seconds.toFixed(2) + ' s (one thread, no workers)');
+
+  console.log('NFR-001 a typical schedule (10,000 activities) under 3 s');
+  const P10 = B.stressProject(cl(p0), 10000), [ms10, r10] = timed(() => E.solveCPM(P10));
+  ok(P10.activities.length >= 10000 && r10.ok && ms10 < 3000, '10,000 activities: CPM in ' + ms10.toFixed(0) + ' ms');
+
+  console.log('NFR-014 accessibility of the delta chips and the grid');
+  const lum = (hex) => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  const tones = Object.fromEntries([...readFileSync(winPath('F84'), 'utf8').match(/TONE = \{([^}]*)\}/)[1].matchAll(/(\w+): '(#[0-9A-Fa-f]{6})'/g)].map(m => [m[1], m[2]]));
+  eq(Object.keys(tones), ['late', 'early', 'same', 'none'], 'the Change column has one colour per tone');
+  ok(Object.values(tones).every(c => contrast(c, '#FFFFFF') >= 4.5), 'WCAG 2.1 AA: every delta colour has a contrast of 4.5 or more on white (' + Object.values(tones).map(c => contrast(c, '#FFFFFF').toFixed(1)).join(', ') + ')');
+  eq([V.fmtDelta(3).arrow, V.fmtDelta(-2).arrow, V.fmtDelta(3).text[0]], ['↑', '↓', '+'], 'a delta is never colour alone: sign and arrow say late or early');
+  ok(V.fmtDelta(-2).text !== V.fmtDelta(2).text, 'early and late read differently without colour');
+  console.log('  measured: CPM 10,000 activities ' + ms10.toFixed(0) + ' ms, QSRA 1,000 x ' + q.activities + ' in ' + q.seconds.toFixed(2) + ' s');
+}
+
 console.log('pl2-schedule: ' + n + ' checks passed');
