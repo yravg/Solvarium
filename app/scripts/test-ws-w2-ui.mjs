@@ -382,7 +382,7 @@ try {
   await pg.goto(BASE); await pg.waitForSelector(T('version-picker'), { timeout: 30000 }); // a reload reopens the last stored project version (DEMO-J30 from above)
   ok(await rowFits(), 'with a stored project open (version picker, 637 px) every item of the tab row stays inside the header at 1500 px');
   const hdrH = await pg.evaluate(() => Math.round(document.querySelector('.gtop').getBoundingClientRect().height));
-  ok(hdrH <= 160, 'the header stack (dark row + tab row + ribbon) is ' + hdrH + ' px, about 150');
+  ok(hdrH <= 186, 'the header stack (dark row + tab row + ribbon + the 26 px Fuse strip) is ' + hdrH + ' px, about 176');
   await shot(pg, 'u10-groups-with-picker');
   await openRiverside(); await gotoTab('Gantt');
   await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
