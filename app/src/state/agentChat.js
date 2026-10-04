@@ -20,6 +20,7 @@ import { loopBlock } from '../analysis/quality/integrity.js';
 import { runPeriod } from '../analysis/forensics/monthly.js';
 import { scorecardModel } from '../views/analysis/quality/Scorecard.jsx';
 import { tickOnboarding } from '../onboarding/checklist.js';
+import { TIER_LABEL, toolGate } from '../agent/tiers.js';
 import { tr } from '../i18n/index.js';
 import { growCalendars } from './shared.js';
 import { ANALYSIS_TABS } from '../analysis/context.js';
@@ -61,7 +62,7 @@ export const agentChatActions = {
     }
     return ['Double the duration of #J5', 'When does #J14 finish?', 'Show critical path', 'Which activity is on the critical path?', 'What is the total float of #J5?', 'Which activity is causing the most delay?', 'How many overloaded resource-days are there?', 'What is the resource-constrained duration?', 'Level the schedule', 'Optimize for 1000 iterations', 'Run DCMA checks', 'Fix open ends', 'Optimize'];
   },
-  async agentSend(text) {
+  async agentSend(text, by = 'planner') {
     const msg = String(text || '').trim();
     if (!msg || this.state.agent.busy || !this.state.ready) return;
     const p = this.project;
@@ -71,15 +72,19 @@ export const agentChatActions = {
     const busySteps = buildProcessingSteps(msg, {});
     this._agentTurn = { t0: Date.now(), text: msg, steps: busySteps };
     this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
+    // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
+    const gate = (tool) => { const g = toolGate(tool, by); Object.assign(this._agentTurn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
       // several what-ifs in one prompt, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only
       if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(msg)) {
+        gate('scenarios');
         const w = await import('../workspace/logic/chatWire.js').then(m => m.chatWire(this, msg), () => null);
         if (w) { await this.agentReply(w); return; }
       }
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
       if (q) this._agentTurn.queryType = q.type;
       if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
+        gate('q:' + q.type);
         const a = this.agentAnswerQuery(q);
         await this.agentReply({
           role: 'agent',
@@ -91,6 +96,7 @@ export const agentChatActions = {
       }
       const struct = Agent.parseStructural(p, msg);
       if (struct) {
+        gate('struct');
         this._agentTurn.structural = struct.type || 'add';
         if (struct.error) {
           await this.agentReply({ role: 'agent', text: struct.error, chips: [], mode: 'rules', warn: true });
@@ -109,12 +115,14 @@ export const agentChatActions = {
         return;
       }
       const kb = await this.agentKnowledge(msg);
-      if (kb) { await this.agentReply(kb); return; }
+      if (kb) { gate('kb_answer'); await this.agentReply(kb); return; }
+      if (detectAnalysisIntent(msg)) gate('analysis');
       const an = await this.agentAnalysis(msg, q);
       if (an) { await this.agentReply(an); return; }
       const ag = this.state.agent;
       if (ag.model && ag.model.on && providerReady(activeProvider(ag.model))) {
         const prov = activeProvider(ag.model);
+        gate('propose_edits');
         try {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
@@ -142,6 +150,7 @@ export const agentChatActions = {
       }
       const r = Agent.resolveEditIntent(p, msg);
       if (r.kind !== 'unknown') {
+        gate('edit');
         this._agentTurn.intentKind = r.kind;
         if (r.ok) {
           await this.agentReply({
@@ -154,12 +163,17 @@ export const agentChatActions = {
         return;
       }
       if (q) {
+        gate('q:' + q.type);
         const a = this.agentAnswerQuery(q);
         const to = SCREEN_OF[q.type];
         await this.agentReply({ role: 'agent', text: a.text, chips: a.chips || [], matches: a.matches || [], mode: 'rules', ...(to ? { refs: [{ kind: 'screen', label: to.label, to: to.to }] } : {}) });
         return;
       }
+      gate('help');
       await this.agentReply({ role: 'agent', text: 'I can query the schedule or propose edits. Use # to mention activities, WBS, or activity codes.\n\nTry:\n' + this.agentExamples().map(e => '- ' + e).join('\n'), chips: [], mode: 'rules' });
+    } catch (g) {
+      if (!g || !g.max) throw g;
+      await this.agentReply({ role: 'agent', text: `This is a ${TIER_LABEL[g.tier]} step (${g.tier}); this caller may go no further than ${TIER_LABEL[g.max]} (${g.max}). Nothing was run. The planner asks for it in the chat.`, chips: [], mode: 'rules', warn: true });
     } finally {
       this._agentTurn = null;
       this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [] } }));
@@ -272,7 +286,8 @@ export const agentChatActions = {
     this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread' } }));
     return true;
   },
-  agentDecide(msgT, accept, draft = false) {
+  agentDecide(msgT, accept, draft = false, by = 'planner') {
+    if (!toolGate(accept ? 'accept' : 'reject', by).ok) return; // AGT-002: Accept is the planner's (T2)
     const ag = this.state.agent;
     const idx = ag.msgs.findIndex(m => m.t === msgT);
     if (idx < 0) return;
@@ -294,7 +309,7 @@ export const agentChatActions = {
     }
     if (!this._stream && !prop.fix && !prop.structural && (prop.edits || []).length >= 100 && !this.agentSpider()) { // BLK-006: a large set shows up live, chunk by chunk, then Accept runs as usual
       this._stream = 1; import('../workspace/logic/editStream.js').then(m => m.streamAccept(this, prop.edits)).catch(() => true)
-        .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true, draft); } finally { this._stream = 0; } });
+        .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true, draft, by); } finally { this._stream = 0; } });
       return;
     }
     // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
