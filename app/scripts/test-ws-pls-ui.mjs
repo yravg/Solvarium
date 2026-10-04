@@ -53,6 +53,14 @@ ok(durs[0] === d0 + 9, 'accepting the item pushed the change into the parent sce
 ok((await pg.innerText('[data-testid=f80-msg]')).length > 0, 'merge confirmation shown');
 await click('[data-testid=f80-cmp-' + A.id + ']'); await pg.waitForSelector('[data-testid=f80-compare]');
 ok((await pg.$$('[data-testid=f80-compare] tbody tr')).length === 2, 'comparison table: parent row plus the ticked scenario');
+// finish chart, moved-activity chart and the Excel scenario book (B is on screen, A is ticked)
+ok((await pg.$$('[data-testid=f80-viz] button')).length === 3 && await pg.$eval('[data-testid=f80-viz-open]', e => e.disabled), 'finish chart: the open schedule and both scenarios');
+ok((await pg.$$('[data-testid=f80-two-chart] button')).length >= 1, 'moved-activity chart draws a bar per mover');
+const [dl] = await Promise.all([pg.waitForEvent('download'), click('[data-testid=f80-book]')]);
+const { unzipSync, strFromU8 } = await import('fflate');
+const tabs = [...strFromU8(unzipSync(new Uint8Array((await import('node:fs')).readFileSync(await dl.path())))['xl/workbook.xml']).matchAll(/<sheet name="([^"]+)"/g)].map(m => m[1]);
+ok(/-scenarios\.xlsx$/.test(dl.suggestedFilename()) && tabs.join() === 'Summary,Changes,B,A', 'Export Excel downloads the scenario book (' + dl.suggestedFilename() + ': ' + tabs.join(', ') + ')');
+ok(/2/.test(await pg.innerText('[data-testid=f80-msg]')), 'the message counts the Gantt sheets written');
 // derived: B was forked from A before A took the merge, so it is Outdated
 await click('[data-testid=tab-derived]'); await pg.waitForTimeout(300);
 const derivedText = await pg.innerText('[data-testid=f80-derived], [data-testid=f80-dnone]').catch(() => '');
