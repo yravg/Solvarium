@@ -7,6 +7,7 @@ import { trendSelfTests } from '../analysis/forensics/selftest.js';
 import { shiftDay } from '../analysis/timecost/model.js';
 import { shiftRes } from '../analysis/timecost/playback.js';
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
+import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.js';
 
 export const scheduleActions = {
   // ---------- dataset / schedule state ----------
@@ -56,19 +57,24 @@ export const scheduleActions = {
     this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
     if (firstLoad) setTimeout(() => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] }), 600);
   },
-  // ENG-012 / NFR-003: the header's Level on a large schedule runs in the engine worker (workspace/logic/engineJob.js, the same plan),
-  // so the page stays live; a schedule that changed meanwhile drops the answer.
+  // The AIRL plan of an order, made on the page. ENG-017: with room for the demand of resource-loaded level-of-effort activities
+  // (workspace/logic/loeLoading.js; plain airl when the project has none).
+  levelPlan(order = this.order, project = this.project) { return levelAroundLOE(this.E, project, order); },
+  // ENG-012 / NFR-003: Level on a large schedule runs in the engine worker (workspace/logic/engineJob.js, the same plan), so the page
+  // stays live; a schedule that changed meanwhile drops the answer. Returns a promise that settles once the plan is on screen.
   levelAsync(animate) {
     const p = this.project, order = this.order, mine = () => this.project === p && this.order === order;
     if (p.activities.length < 2000) return this.runLevel(animate);
     this.toastUndo('Levelling ' + p.activities.length + ' activities…', 60000);
-    import('../workspace/logic/engineJob.js').then(m => m.engineAsync({ op: 'level', project: p, order }))
-      .then(res => { if (mine()) this.runLevel(animate, res); }, () => { if (mine()) this.runLevel(animate); });
+    return import('../workspace/logic/engineJob.js').then(m => m.engineAsync({ op: 'level', project: p, order }))
+      .then(res => { if (mine()) this.runLevel(animate, res); }, () => { if (mine()) this.runLevel(animate, this.levelPlan()); });
   },
+  // Every Level of the app comes here (header, KPI strip, footer, inspector, F14, F17, F34, F36, F86, commands). Without a plan in hand
+  // (res), a schedule of 2,000 activities or more goes to levelAsync and the call returns its promise.
   runLevel(animate, res) {
-    const E = this.E;
+    if (!res && this.project.activities.length >= 2000) return this.levelAsync(animate);
     this.snapUndo('Level');
-    res = res || E.airl(this.project, this.order);
+    res = res || this.levelPlan();
     this.toastUndo('Leveled · ' + this._undo.before + ' → ' + this.span(res) + ' ' + this.unit());
     tickOnboarding('level');
     this.pushUpdate('level', 'Leveled · AIRL', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
@@ -94,7 +100,7 @@ export const scheduleActions = {
       return;
     }
     this.snapUndo('Optimize');
-    if (!this.leveled) { const res = this.E.airl(this.project, this.order); this.leveled = res; this.levelEvents = res.events; }
+    if (!this.leveled) { const res = this.levelPlan(); this.leveled = res; this.levelEvents = res.events; }
     const tw = this.tw();
     const fastEligible = this.state.objective === 'time' && this.E.isFastProject && this.E.isFastProject(this.project);
     const autoIters = fastEligible ? (this.project.activities.length > 60 ? 88000 : 20000) : this.targetIters();
@@ -104,7 +110,10 @@ export const scheduleActions = {
     if (tw.saSamples != null) optOpts.samples = tw.saSamples;
     const bk = this.bestKnown();
     if (bk) optOpts.warmStarts = [bk.order];
-    this._opt = (this.project.domain ? ARCL.createSolver : this.E.createOptimizer)(this.project, optOpts); // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer
+    // ENG-017: the search levels against the capacity the loaded level-of-effort demand leaves free (the project itself when there is none)
+    const room = reserveLOE(this.project, loeHold(this.project, this.E.solveCPM(this.project))).project;
+    this._optLoe = room !== this.project;
+    this._opt = (this.project.domain ? ARCL.createSolver : this.E.createOptimizer)(room, optOpts); // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer
     this._optTarget = this._opt.total ?? iters;
     this._optAccRate = 0; this._optBestSpan = null;
     this.conv = [];
@@ -139,7 +148,8 @@ export const scheduleActions = {
   completeSearch() {
     const opt = this._opt;
     this.order = opt.best.order.slice();
-    this.leveled = opt.best.res; this.levelEvents = opt.best.res.events; this._critCache = null; this._dragCache = {};
+    this.leveled = this._optLoe ? this.levelPlan() : opt.best.res; // loaded level of effort: the best order on the real capacity, that demand counted
+    this.levelEvents = this.leveled.events; this._critCache = null; this._dragCache = {};
     if (this.state.objective === 'time' && this.leveled && this.leveled.ok && !this.project.domain) this.persistBest(this.leveled.makespan, this.order);
     if (this._undo && this._undo.label === 'Optimize') this.toastUndo('Optimized · ' + this._undo.before + ' → ' + this.span(this.leveled) + ' ' + this.unit());
     this.pushUpdate('optimize', 'Optimize completed', 'best ' + this.span(this.leveled) + this.unit() + ' after ' + fmtNum(opt.iter || 0) + ' evaluations');
@@ -282,8 +292,8 @@ export const scheduleActions = {
       }
       return { S, F, makespan: mk, usage, overloads: [], kind: 'placing', partial: placed, res: this.leveled, current: evs[evs.length - 1] || null };
     }
-    const r = display === 'airl' && this.leveled ? this.leveled : this.baseline;
-    const out = { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: r === this.baseline ? 'cpm' : 'airl', partial: null, res: r };
+    const lev = display === 'airl' && this.leveled, r = lev || cpmWithLOE(this.project, this.baseline); // ENG-017: the CPM histogram counts loaded level of effort
+    const out = { S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: lev ? 'airl' : 'cpm', partial: null, res: r };
     // Spider profile: the bars follow the Spider minute CPM (day index of its early dates), the table reads the minute dates themselves
     if (out.kind === 'cpm' && this.spiderOn()) {
       const sd = this.spiderDisplay({ kind: 'cpm' }), d = sd && this.spiderCpmDays(sd.a);

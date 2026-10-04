@@ -117,7 +117,7 @@ export function* commandSteps(api, cmd, options = {}, o = {}) {
   } else if (cmd === 'level') {
     const t0 = now();
     if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({ ...(options.level || {}) });
-    else app.runLevel(false);
+    else app.runLevel(false, o.plan); // o.plan: the plan the engine worker made for a large schedule (levelRun.js); none = levelled here
     ms = now() - t0;
     yield { label: 'level', pct: 55 };
   }
