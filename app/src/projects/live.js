@@ -1,7 +1,9 @@
 // Live co-editing of one open version (COL-001), signed in to an organisation. Loaded by App after the organisation storage opens.
 //   What travels: the activities that differ from the stored version, as one record beside it (storage key airl.projects.v1.l.<version>,
-//   server record scenario/live.<version>): { rows: [activity | { ...activity, added } | { id, gone }] }. The stored version is not rewritten;
-//   Save version writes a new version, whose rows start empty. The rows of an older version stay for whoever still has it open.
+//   server record scenario/live.<version>): { rows: [activity | { ...activity, added } | { id, gone }] }. The stored version is not rewritten.
+//   Save version writes a new version, whose rows start empty; the old version's rows are emptied and marked { moved: <new version> }, so
+//   a saved version opens as it was stored. A colleague still on the old one keeps their screen, is told, and shares nothing more from it.
+//   Until Save version the rows are kept: whoever opens the version gets them on top of it (unsaved work is no longer lost on a reload).
 //   Mine out: after every schedule edit (App.componentDidUpdate -> sync) the rows are saved on the revision this browser last applied; the
 //   storage merges them with a colleague's rows field by field (remoteStorage.js, merge3.js).
 //   Theirs in: the organisation's event stream (logic/collab.js liveChannel, polling as the fallback) says the record moved; it is read
@@ -47,7 +49,7 @@ export function applyRows(base, text, acts) {
 export function startLive(app, storage, { EventSourceImpl = globalThis.EventSource, fetchImpl, pollMs } = {}) {
   const client = collabClient(orgRequest(fetchImpl), storage.org), t = (k, v) => tr('ws.pl3c.' + k, v);
   // ref / cid: the open version; base: its activities as stored; seen: the server rows the schedule on screen already holds
-  let ref = null, cid = null, key = null, base = null, seen = EMPTY, ch = null, by = null, told = null, rev = -1, held = false, busy = false, stuck = null, picks = {};
+  let ref = null, cid = null, key = null, base = null, seen = EMPTY, ch = null, by = null, told = null, rev = -1, held = false, busy = false, over = false, stuck = null, picks = {};
   const acts = () => app.project.activities;
   const norm = (text) => liveText(base, applyRows(base, text, acts()));
   const open = () => storage.conflicts().some(c => c.key === key);
@@ -55,7 +57,8 @@ export function startLive(app, storage, { EventSourceImpl = globalThis.EventSour
   // their rows into the schedule on screen
   const take = () => {
     const cur = base && storage.getItem(key);
-    if (busy || cur == null || cur === seen) return; // busy: the storage holds my own unsaved rows, the save ends with a round
+    if (busy || over || cur == null || cur === seen) return; // busy: the storage holds my own unsaved rows, the save ends with a round
+    if (JSON.parse(cur).moved != null) { over = true; if (by || seen !== EMPTY) app.toastUndo(t('live_moved', { u: by || t('live_team') }), 8000); return; }
     const mine = liveText(base, acts()), m = mergeText(seen, mine, cur, picks);
     if (m.conflicts.length) return say(t('live_conflict'), 'c' + cur);
     const next = applyRows(base, m.text, acts());
@@ -68,7 +71,7 @@ export function startLive(app, storage, { EventSourceImpl = globalThis.EventSour
   };
   // my rows to the server, one save at a time
   const push = () => {
-    if (busy || !base) return;
+    if (busy || over || !base) return;
     const mine = liveText(base, acts()), sig = mine + storage.getItem(key);
     if (mine === norm(seen) || sig === stuck) return;
     busy = true; storage.setItem(key, mine, seen);
@@ -83,9 +86,12 @@ export function startLive(app, storage, { EventSourceImpl = globalThis.EventSour
       for (let n; (n = storage.takeNotice());) if (n.key !== key) app.toastUndo(t('merged', { m: n.mine.length, t: n.theirs.length }), 8000); // a Save that merged
       const p = (app.state.datasetKey === 'custom' && app._custom && app._custom.proj) || null;
       if (p !== ref || (p && p.cutoffId !== cid)) {
+        // Save version (the same open project under a new number): what was shared on the old version is in the new one
+        // ponytail: a colleague's row saved in the same moment is a conflict left on the old version (listed in Team)
+        if (p && p === ref && base && !over && storage.getItem(key) != null) storage.setItem(key, JSON.stringify({ rows: [], moved: p.cutoffId }), storage.getItem(key));
         stop(); ref = p; cid = p && p.cutoffId; base = null; rev = app.state.editRev;
         if (!p || !app.project) return;
-        key = liveKey(cid); base = new Map(acts().map(a => [String(a.id), ser(a)])); seen = EMPTY; by = told = stuck = null; held = busy = false; picks = {};
+        key = liveKey(cid); base = new Map(acts().map(a => [String(a.id), ser(a)])); seen = EMPTY; by = told = stuck = null; held = busy = over = false; picks = {};
         const k = key, pull = (at) => storage.pull(k, at).then(() => { if (k === key) round(); });
         // the stream of the schedule: holding it open is being present (the server lists its holders); polling also says so
         ch = liveChannel({ url: client.streamUrl(p.code), EventSourceImpl, pollMs, poll: () => { client.beat(p.code, 'schedule'); pull(); },

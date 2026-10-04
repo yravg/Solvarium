@@ -14,6 +14,7 @@ const S = {
   'ws.pl3c.live_team': ['Team', 'Tim'],
   'ws.pl3c.live_conflict': ['You and a colleague changed the same field. Your value is not shared yet: open Users and access rights, Team (server) to choose which one to keep.', 'Anda dan rekan mengubah kolom yang sama. Nilai Anda belum dibagikan: buka Pengguna dan hak akses, Tim (server) untuk memilih yang dipertahankan.'],
   'ws.pl3c.live_failed': ['A colleague\'s edit could not be applied here: {e}', 'Suntingan rekan tidak dapat diterapkan di sini: {e}'],
+  'ws.pl3c.live_moved': ['{u} saved this schedule as a new version. Your screen is unchanged; open the newest version to keep working together.', '{u} menyimpan jadwal ini sebagai versi baru. Layar Anda tidak berubah; buka versi terbaru untuk terus bekerja bersama.'],
   'ws.pl3c.merged': ['Saved together with a colleague\'s changes: {m} of your fields, {t} of theirs.', 'Disimpan bersama perubahan rekan: {m} kolom Anda, {t} kolom mereka.'],
   'ws.pl3c.conf_title': ['Fields you and a colleague both changed', 'Kolom yang sama-sama diubah oleh Anda dan rekan'],
   'ws.pl3c.conf_note': ['Nothing was overwritten. Choose a value for each field, then save your choices.', 'Tidak ada yang ditimpa. Pilih nilai untuk setiap kolom, lalu simpan pilihan Anda.'],

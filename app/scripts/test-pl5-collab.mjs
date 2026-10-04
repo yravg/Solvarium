@@ -261,15 +261,23 @@ try {
     ok(await until(() => shape(c) === shape(a)), 'someone opens the version later (or reloads): the shared edits since it was saved are applied on top of it');
     eq([c.undo.length, c.st.errors], [1, []], 'as one undo step');
 
-    a._custom.proj.cutoffId = 22; a._live.sync(); // Save version: her working schedule is now version 22
-    edit(a, g => { g('A2').dur = 99; }); await until(async () => (await call('GET', `/api/orgs/${A}/records/scenario/live.22`, null, ana)).status === 200); await quiet();
-    eq([act(b, 'A2').dur === 99, JSON.parse(await stored('scenario', 'live.22')).rows.map(r => [r.id, r.dur])], [false, [['A2', 99]]], 'after Save version her edits belong to the new version: the colleague still on the old one is not changed');
-
     const d = await join(ed, { EventSourceImpl: null, pollMs: 30 });
     ok(await until(async () => (await here()).includes('ed')), 'a browser without the event stream says it is here with a heartbeat');
     await until(() => shape(d) === shape(b));
     edit(b, g => { g('A2').name = 'Polled'; });
     ok(await until(() => act(d, 'A2').name === 'Polled' && act(c, 'A2').name === 'Polled'), 'a browser without the event stream gets the change by polling; the one with the stream gets it pushed');
+
+    const frozen = shape(b), told = b.toasts.length, old = async () => JSON.parse(await stored('scenario', 'live.21'));
+    a._custom.proj.cutoffId = 22; a._live.sync(); // Save version: her working schedule is now version 22
+    ok(await until(async () => (await old()).moved === 22 && !(await old()).rows.length), 'Save version: the shared edits are in the new version now, so the old version\'s are emptied and marked as moved');
+    edit(a, g => { g('A2').dur = 99; }); await until(async () => (await call('GET', `/api/orgs/${A}/records/scenario/live.22`, null, ana)).status === 200); await quiet();
+    eq([shape(b) === frozen, JSON.parse(await stored('scenario', 'live.22')).rows.map(r => [r.id, r.dur])], [true, [['A2', 99]]], 'her edits now belong to the new version: the screen of the colleague still on the old one stays as it was');
+    eq([b.toasts.length - told, /new version/.test(b.toasts[told])], [1, true], 'and he is told once that she saved a new version');
+    edit(b, g => { g('A2').name = 'Late'; }); await quiet();
+    eq((await old()).rows, [], 'what he edits on the old version after that stays on his screen and is not shared');
+    const e = await join(ana); await quiet();
+    eq([e.undo.length, shape(e) === shape(stub())], [0, true], 'the old version opens as it was stored: a saved version is not changed by the edits that went into the next one');
+    e._live.stop();
     for (const x of [a, b, c, d]) x._live.stop();
     ok(await until(async () => !(await here()).includes('ana')), 'closing the schedule closes the stream: she is not listed any more');
   }
