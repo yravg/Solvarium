@@ -47,6 +47,9 @@ export function evaluate(E, project, order, base, extraCost = 0) {
   return { ...measure(E, project, res, base, extraCost), S: res.S };
 }
 
+/** the levelling of one timeline overlay, as plain data (alerts/overlay.js; the job 'place' of workspace/logic/offPageJobs.js) */
+export const placeOrder = (E, project, order) => { const res = E.airl(project, order), ok = !!(res && res.ok); return ok ? { ok, S: res.S, F: res.F, makespan: res.makespan, crit: E.airlCritical(project, res) } : { ok, error: res && res.error }; };
+
 /** unrounded difference of two metric sets */
 export const deltas = (a, b) => ({ cost: a.cost - b.cost, days: a.days - b.days, sdc: a.sdc - b.sdc });
 

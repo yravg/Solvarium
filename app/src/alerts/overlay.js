@@ -4,7 +4,10 @@
 // and the card days agree. Pure: the engine is passed in, the layout is the Gantt timeline's own (views/timelineLayout.js).
 import { applySpec } from './disruption.js';
 import { scenarioOf } from './recommend.js';
+import { placeOrder } from './metrics.js';
 import { layoutTimeline } from '../views/timelineLayout.js';
+import { offPage, BIG } from '../workspace/logic/offPage.js';
+export { BIG };
 
 export const OVERLAYS = ['baseline', 'alert', 'recommendation'];
 const READY = ['ready', 'opened', 'accepted'];
@@ -20,12 +23,18 @@ export const pickOverlay = (want, alert, rec) => (overlayOptions(alert, rec).som
 
 /** the placed schedule of one overlay: { ok, overlay, project, S, F, makespan, crit } or { ok: false, overlay, error } */
 export function overlaySchedule(E, live, alert, rec, want) {
+  const sc = scenarioFor(E, live, alert, rec, want);
+  return placed(sc, placeOrder(E, sc.project, sc.order));
+}
+const scenarioFor = (E, live, alert, rec, want) => {
   const overlay = pickOverlay(want, alert, rec);
   const sc = overlay === 'recommendation' ? scenarioOf(live, alert, rec) : { project: overlay === 'alert' ? applySpec(live, alert.spec) : live };
-  const res = E.airl(sc.project, sc.order || E.makeOrder(sc.project, 'LST'));
-  if (!res || !res.ok) return { ok: false, overlay, error: (res && res.error) || 'the schedule cannot be placed' };
-  return { ok: true, overlay, project: sc.project, S: res.S, F: res.F, makespan: res.makespan, crit: E.airlCritical(sc.project, res) };
-}
+  return { overlay, project: sc.project, order: sc.order || E.makeOrder(sc.project, 'LST') };
+};
+const placed = ({ overlay, project }, r) => (r.ok ? { ok: true, overlay, project, S: r.S, F: r.F, makespan: r.makespan, crit: r.crit } : { ok: false, overlay, error: r.error || 'the schedule cannot be placed' });
+
+/** NFR-003: the same placed schedule made in a worker (the timeline of a schedule of 2,000 activities or more) */
+export const overlayAsync = (E, live, alert, rec, want) => { const sc = scenarioFor(E, live, alert, rec, want); return offPage('place', [sc.project, sc.order], () => placeOrder(E, sc.project, sc.order)).then(r => placed(sc, r)); };
 
 /** one time horizon (days) for every overlay of the alert, from the numbers already on the cards: the chart height never changes on a switch (TLC-031) */
 export const horizonOf = (alert, recs = []) => Math.ceil(Math.max(1, (alert.baseline || {}).days || 0, (alert.doNothing || {}).days || 0, ...recs.map(r => (r.metrics && r.metrics.days) || 0))) + 5;
