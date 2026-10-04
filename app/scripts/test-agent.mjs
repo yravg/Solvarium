@@ -360,6 +360,7 @@ const p = E.buildConstruction();
   check('Gantt embeds AgentTab sidebar', /ganttVisible[\s\S]*AgentTab[\s\S]*compact/s.test(appSrc) || /AgentTab v=\{v\} compact/.test(appSrc), 'App.jsx split wiring');
   check('AgentTab examples use InlineHashes', /InlineHashes text=\{ex\}/.test(agentTabSrc));
   check('AgentTab uses splitHashPills', /splitHashPills/.test(agentTabSrc));
+  check('the sent bubble shows a P6 WBS by its name', agentTabSrc.includes('InlineHashes text={m.text} labels={labelsOf()}') && fs.readFileSync(path.join(root, 'src/views/AgentBits.jsx'), 'utf8').includes('pillLabel(p.value.slice(1), labels)'));
   check('Gantt shows CODE column', /gtCodeW|CODE/.test(ganttSrc) && /r\.code/.test(ganttSrc));
   check('App handles modes_sample query', /modes_sample/.test(appSrc) && /buildModesSampleProposal/.test(appSrc));
   check('App handles compare_critical query', /compare_critical/.test(appSrc));

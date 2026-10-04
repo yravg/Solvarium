@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { splitHashPills } from '../agent/agent.js';
 import { formatElapsed } from '../agent/steps.js';
+import { pillLabel } from '../agent/mentions.js';
 import { tr } from '../i18n/index.js';
 
 // Small PlanLab-style pieces shared by AgentTab and the drawer: the spark
@@ -25,15 +26,17 @@ function linkNums(s, from, nums, onNum) {
   return last ? [...out, s.slice(last)] : s;
 }
 
-export function InlineHashes({ text, nums, base = 0, onNum }) {
+// labels (mentions.js pillLabels): a P6 WBS mentioned by its code path reads as its name, the path is the tooltip
+export function InlineHashes({ text, nums, base = 0, onNum, labels }) {
   if (!text) return null;
   let at = base;
   return (
     <>
       {splitHashPills(text).map((p, i) => {
         const from = at; at += p.len || p.value.length;
+        const shown = p.type === 'pill' && labels ? '#' + pillLabel(p.value.slice(1), labels) : p.value;
         return p.type === 'pill'
-          ? <span key={'h' + i} style={pillStyle} className="inline-pill">{p.value}</span>
+          ? <span key={'h' + i} style={pillStyle} className="inline-pill" title={shown !== p.value ? p.value : undefined}>{shown}</span>
           : <span key={'t' + i}>{nums ? linkNums(p.value, from, nums, onNum) : p.value}</span>;
       })}
     </>
