@@ -105,4 +105,22 @@ console.log('OPT-005 levers kept on the schedule, CMP-001 screen wiring');
   ok(/compareTwo\(withCal\(pair\[0\]\.project\), withCal\(pair\[1\]\.project\)/.test(f80) && /f80-two-kpi/.test(f80) && /two\.critical\.gained/.test(f80) && /two\.shifts/.test(f80), 'CMP-001: F80 shows compareTwo (KPI with effort, critical path diff, date shifts) for two ticked scenarios or the selected one and its parent');
 }
 
+console.log('BLK-006 a large Accept streams into the schedule');
+{
+  const { streamAccept } = await import('../src/workspace/logic/editStream.js');
+  const { applyEdits } = await import('../src/agent/agent.js');
+  const base = clone(p0), edits = [];
+  for (let i = 0; i < 600; i++) edits.push({ activityId: base.activities[1 + (i % 10)].id, field: 'duration', after: 3 + (i % 7) });
+  const app = fakeApp(base); app.baseline = E.solveCPM(base);
+  const cpm0 = app.baseline, live = [];
+  app.setState = () => { live.push(app.project.activities.map(a => a.dur).join()); };
+  const done = await streamAccept(app, edits, { chunk: 100, yieldFn: async () => {} });
+  ok(done === true && live.length === 7 && new Set(live.slice(0, 6)).size > 1, 'BLK-006: 600 edits reach the schedule on screen in six steps');
+  eq(live[5], applyEdits(base, edits).activities.map(a => a.dur).join(), 'the last step shows what Accept applies');
+  ok(app.project === base && app.baseline === cpm0, 'the open schedule is handed back untouched, so Accept (undo, scenario) applies the set once');
+  let k = 0; const stopped = await streamAccept(app, edits, { chunk: 100, yieldFn: async () => {}, shouldStop: () => k++ >= 2 });
+  ok(stopped === false && app.project === base && app.baseline === cpm0, 'Cancel between chunks puts the schedule back, nothing is applied');
+  ok(/this\._stream === 1\) return;/.test(chatSrc) && /\(prop\.edits \|\| \[\]\)\.length >= 100[^\n]+\n\s+this\._stream = 1; import\('\.\.\/workspace\/logic\/editStream\.js'\)\.then\(m => m\.streamAccept\(this, prop\.edits\)\)/.test(chatSrc), 'agentDecide streams an Accept of 100 edits or more (lazy), then accepts as usual');
+}
+
 console.log('\n' + n + ' checks OK');

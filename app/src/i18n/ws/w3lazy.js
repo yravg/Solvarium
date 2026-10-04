@@ -69,6 +69,7 @@ export default {
   'ws.q.bc_all_projects': ['All projects ...', 'Semua proyek ...'],
   'ws.q.bc_version': ['Version', 'Versi'],
   'ws.q.bc_baseline': ['baseline', 'baseline'],
+  'ws.q.bc_scenario': ['Scenario', 'Skenario'],
   'ws.q.bc_wbs': ['WBS', 'WBS'],
   'ws.q.bc_acts': ['{n} activities', '{n} aktivitas'],
   'ws.q.bc_activities': ['Activities in this WBS', 'Aktivitas di WBS ini'],

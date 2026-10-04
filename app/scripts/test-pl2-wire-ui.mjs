@@ -82,6 +82,36 @@ ok(two.length === 2 && two[0] === charts[0].name && two[1] !== two[0], 'a second
 const svg = tl.skillRun ? await pg.evaluate((md) => { const m = /\(data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)\)/.exec(md); return m ? decodeURIComponent(escape(atob(m[1]))) : ''; }, tl.skillRun.markdown) : '';
 ok(svg.startsWith('<svg') && svg.includes(charts[0].name), 'TLC-010: the report of the reply embeds the chart as SVG');
 
+console.log('SCN-002 scenario switcher in the breadcrumb');
+await pg.waitForSelector('[data-testid=wq-bc-scenario]', { timeout: 10000 });
+await click('[data-testid=wq-bc-scenario]'); await pg.waitForSelector('[data-testid=wq-cm]');
+ok((await pg.$$('[data-testid=wq-cm] [role=menuitem]')).length === 3 && (await text('[data-testid=wq-cm-title]')) === 'Scenario', 'SCN-002: the breadcrumb lists the scenarios of the schedule');
+await click('[data-testid="wq-cm-s' + sc[1].id + '"]');
+await pg.waitForFunction((id) => window.__wsApp.activeScenarioId === id, sc[1].id, { timeout: 10000 });
+const sw = await pg.evaluate((id) => { const a = window.__wsApp, s = a.scenarios.find(x => x.id === id); return { same: JSON.stringify(a.project.activities.map(x => x.dur)) === JSON.stringify(s.project.activities.map(x => x.dur)), name: s.name }; }, sc[1].id);
+await pg.waitForFunction((n) => document.querySelector('[data-testid=wq-bc-scenario]').textContent.includes(n), sw.name, { timeout: 10000 });
+ok(sw.same, 'picking one makes it the schedule on screen and the breadcrumb names it (' + sw.name + ')');
+
+console.log('BLK-006 a large Accept streams in live');
+const big = () => pg.evaluate(() => new Promise((res) => {
+  const a = window.__wsApp, ids = a.project.activities.slice(1, 11).map(x => x.id), edits = [];
+  for (let i = 0; i < 600; i++) edits.push({ activityId: ids[i % 10], field: 'duration', after: 3 + (i % 7) });
+  a.agentPush({ role: 'agent', text: '600 edits', chips: [], mode: 'rules', proposal: { status: 'pending', summary: '600 edits', scenarioName: 'Six hundred', edits, rows: [] } });
+  setTimeout(() => { const t = a.state.agent.msgs.slice(-1)[0].t; window.__durs = a.project.activities.map(x => x.dur).join(); window.__seen = new Set(); a.agentDecide(t, true); res(t); }, 100);
+}));
+const nSc = await pg.evaluate(() => window.__wsApp.scenarios.length);
+await big();
+await pg.waitForSelector('[data-testid=edit-stream]', { timeout: 10000 });
+await pg.waitForFunction(() => /Applying edits: \d+ of 600/.test(document.querySelector('[data-testid=edit-stream]').textContent), null, { timeout: 10000 });
+await click('[data-testid=edit-stream-cancel]');
+await pg.waitForFunction(() => !document.querySelector('[data-testid=edit-stream]'), null, { timeout: 10000 });
+const can = await pg.evaluate(() => { const a = window.__wsApp; return { same: a.project.activities.map(x => x.dur).join() === window.__durs, status: a.state.agent.msgs.slice(-1)[0].proposal.status, n: a.scenarios.length }; });
+ok(can.same && can.status === 'pending' && can.n === nSc, 'BLK-006: progress bar while the edits arrive; Cancel puts the schedule back and leaves the proposal pending');
+const t2 = await big();
+await pg.waitForFunction((t) => { const a = window.__wsApp, d = document.querySelector('[data-testid=edit-stream]'); if (d) window.__seen.add(d.firstChild.textContent + '|' + a.project.activities.map(x => x.dur).join()); return a.state.agent.msgs.find(m => m.t === t).proposal.status === 'accepted'; }, t2, { timeout: 20000, polling: 'raf' });
+const acc = await pg.evaluate(() => { const a = window.__wsApp; return { seen: [...window.__seen].length, n: a.scenarios.length, name: a.scenarios.slice(-1)[0].name, changed: a.project.activities.map(x => x.dur).join() !== window.__durs, bar: !!document.querySelector('[data-testid=edit-stream]') }; });
+ok(acc.seen >= 3 && acc.n === nSc + 1 && acc.name === 'Six hundred' && acc.changed && !acc.bar, 'the schedule on screen changes step by step (' + acc.seen + ' states seen), then the set is accepted as one scenario');
+
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\nFAILED ' + fails : '\nOK');
