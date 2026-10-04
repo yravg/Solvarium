@@ -17,7 +17,7 @@ export const out = (r) => ({
   result: r.result, message: r.message, detail: r.detail ? JSON.parse(r.detail) : null, ref: r.ref,
 });
 
-export function createAudit({ db, auth, now = () => Date.now() }) {
+export function createAudit({ db, auth, now = () => Date.now(), publish = async () => {} }) {
   const iso = () => new Date(now()).toISOString();
   const member = async (user, orgId) => { if (!(await auth.roleIn(user.id, orgId))) throw new HttpError(404, 'Not found.'); return Number(orgId); };
   // ON CONFLICT DO NOTHING: the same (account, ref) stored before is skipped, and RETURNING id is empty for it
@@ -45,9 +45,12 @@ export function createAudit({ db, auth, now = () => Date.now() }) {
         if (body.rows.length > MAX_ROWS) throw new HttpError(413, 'At most ' + MAX_ROWS + ' audit rows per request.');
         const ids = [];
         for (const r of body.rows) ids.push(await append(a, user, r || {})); // in order: a bad row stops the batch, earlier rows stay
+        if (ids.some(Boolean)) await publish(a, 'audit', { added: ids.filter(Boolean).length }); // COL-001: the members' streams learn of new rows
         return { added: ids.filter(Boolean).length, skipped: ids.filter(x => !x).length };
       }
-      return { id: await append(a, user, body), added: 1 };
+      const id = await append(a, user, body);
+      if (id) await publish(a, 'audit', { added: 1 });
+      return { id, added: 1 };
     },
     // newest `limit` rows (default 200), oldest first. Filters: action, project, since (an id: only newer rows).
     async list(user, orgId, { limit, action, project, since } = {}) {

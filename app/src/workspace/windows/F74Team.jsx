@@ -9,7 +9,7 @@ import strings from '../../i18n/ws/pl3c.js';
 import { auditOrg, auditUser } from '../../projects/auditLog.js';
 import { useRole } from '../../projects/role.js';
 import * as AC from '../logic/access.js';
-import { orgRequest, collabClient, targetOf, threads } from '../logic/collab.js';
+import { orgRequest, collabClient, targetOf, threads, liveChannel, savedByOther } from '../logic/collab.js';
 import { Chip, Btn, Sec, Row, Lab, Check } from './c11kit.jsx';
 addStrings(strings);
 
@@ -53,7 +53,7 @@ export function Team({ api, client: given, org = auditOrg() }) {
   const [reqs, setReqs] = React.useState([]), [grant, setGrant] = React.useState({});
   const [kind, setKind] = React.useState('schedule'), [actId, setActId] = React.useState(''), [chatId, setChatId] = React.useState('');
   const [rows, setRows] = React.useState([]), [text, setText] = React.useState(''), [parent, setParent] = React.useState(null);
-  const [present, setPresent] = React.useState([]), [changed, setChanged] = React.useState('');
+  const [present, setPresent] = React.useState([]), [changed, setChanged] = React.useState(null), [live, setLive] = React.useState(false);
   const [askOrg, setAskOrg] = React.useState(''), [askRole, setAskRole] = React.useState('viewer'), [askNote, setAskNote] = React.useState('');
   const ref = kind === 'activity' ? actId || (acts[0] || {}).id : kind === 'thread' ? chatId || (chats[0] || {}).id : '';
   const target = kind === 'schedule' || ref ? targetOf(kind, ref) : null;
@@ -62,21 +62,32 @@ export function Team({ api, client: given, org = auditOrg() }) {
   const loadReqs = React.useCallback(async () => { const r = await client.requests(); if (r.ok) setReqs(r.rows); else setMsg({ ok: false, text: r.error }); }, [client]);
   const loadComments = React.useCallback(async () => { if (!target) return setRows([]); const r = await client.comments(schedule, target); if (r.ok) setRows(r.rows); else setMsg({ ok: false, text: r.error }); }, [client, schedule, target]);
   React.useEffect(() => { if (org != null && role === 'owner') loadReqs(); }, [org, role, loadReqs]);
-  // ponytail: polling, not a push channel. Every POLL_MS the panel says it is here, reloads the comments and reads the stored version's revision
-  // (the whole record comes back; a revision-only route or SSE when schedules get large or the delay matters).
+  // COL-001: the server pushes presence, comments and saved revisions over one event stream (logic/collab.js liveChannel). `poll` is the first
+  // read and the fallback: while the stream is not open the panel says it is here, reloads the comments and reads the stored version's
+  // revision every POLL_MS, as before.
+  const cur = React.useRef({}); cur.current = { target, loadComments };
+  const poller = React.useRef(null), seen = React.useRef(target);
   React.useEffect(() => {
     if (org == null) return undefined;
-    let first = null, off = false;
-    const poll = async () => {
-      const b = await client.beat(schedule, target); if (off) return; if (b.ok) setPresent(b.present);
-      loadComments();
+    let first = null, off = false, me = null;
+    const poll = poller.current = async () => {
+      const b = await client.beat(schedule, cur.current.target); if (off) return; if (b.ok) setPresent(b.present);
+      cur.current.loadComments();
       if (!active) return;
       const v = await client.revision('version', active.project.id); if (off || !v.ok) return;
-      if (first == null) first = v.updatedAt; else if (v.updatedAt !== first) setChanged(v.updatedAt);
+      if (first == null) first = v.updatedAt; else if (v.updatedAt !== first) setChanged(c => c || { t: v.updatedAt });
     };
-    poll(); const h = setInterval(poll, POLL_MS);
-    return () => { off = true; clearInterval(h); };
-  }, [org, client, schedule, target, loadComments, active && active.project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    const ch = liveChannel({ url: client.streamUrl(schedule), poll, pollMs: POLL_MS, onMode: (m) => { if (!off) setLive(m === 'push'); },
+      on: (type, d) => {
+        if (type === 'hello') me = d.userId;
+        else if (type === 'presence') setPresent(d.present);
+        else if (type === 'comment') cur.current.loadComments();
+        else if (type === 'record' && active && savedByOther(d, active.project.id, me)) { first = d.updatedAt; setChanged({ t: d.updatedAt, by: d.by }); }
+      } });
+    return () => { off = true; poller.current = null; ch.close(); };
+  }, [org, client, schedule, active && active.project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // another comment target: say where this person is now and load its comments (the stream stays open)
+  React.useEffect(() => { if (seen.current !== target && poller.current) poller.current(); seen.current = target; }, [target]);
 
   const decide = async (q, approve) => { if (said(await client.decide(q.id, approve, grant[q.id] || q.role), p('decided', { e: q.email, s: p(approve ? 'approve' : 'refuse') }))) loadReqs(); };
   const ask = async () => { if (said(await client.ask(askOrg.trim(), askRole, askNote), p('ask_sent'))) setAskNote(''); };
@@ -92,8 +103,8 @@ export function Team({ api, client: given, org = auditOrg() }) {
       {msg ? <Row><Chip kind={msg.ok ? 'good' : 'bad'} testid="f74-team-msg"><span role={msg.ok ? 'status' : 'alert'}>{msg.text}</span></Chip></Row> : null}
       <Sec title={p('title')} testid="f74-team">
         <div className="c11-note" data-testid="f74-team-who">{org == null ? p('none') : p('who', { o: org, u: auditUser(), r: role })}</div>
-        {org != null ? <Row><b>{p('here')}</b>{present.length ? present.map(u => <Chip key={u.userId} kind="info" testid={'f74-here-' + u.userId}>{u.name}{u.focus && u.focus !== 'schedule' ? ' · ' + u.focus : ''}</Chip>) : <span className="c11-note">{p('here_none')}</span>}</Row> : null}
-        {changed ? <div className="c11-note" role="alert" data-testid="f74-changed">{p('changed', { t: when(changed) })}</div> : null}
+        {org != null ? <Row><b>{p('here')}</b>{present.length ? present.map(u => <Chip key={u.userId} kind="info" testid={'f74-here-' + u.userId}>{u.name}{u.focus && u.focus !== 'schedule' ? ' · ' + u.focus : ''}</Chip>) : <span className="c11-note">{p('here_none')}</span>}<span className="c11-note" data-testid="f74-live">{live ? p('live_on') : p('live_off')}</span></Row> : null}
+        {changed ? <div className="c11-note" role="alert" data-testid="f74-changed">{changed.by ? p('changed_by', { u: changed.by, t: when(changed.t) }) : p('changed', { t: when(changed.t) })}</div> : null}
       </Sec>
 
       {org != null ? (

@@ -2,13 +2,17 @@
 //   comments        on a schedule, an activity or an agent thread, threaded by parentId, with @mentions of members
 //   activity feed   comments and the audit trail rows of the project, newest first
 //   access requests a signed-in person asks an organisation for viewer / editor; an owner approves or refuses
-//   presence        who has the schedule open now (in memory, expires after PRESENCE_MS)
+//   presence        who has the schedule open now (in memory, expires after PRESENCE_MS; an open stream keeps its person present)
+//   stream          the push channel (COL-001): GET /api/orgs/:org/stream[?project=] is a server-sent event stream. Events: hello, record
+//                   (a record of the organisation was saved or deleted: its revision, never its data), presence and comment (of the
+//                   stream's schedule), audit (rows were appended). A listener's session and membership are checked again before every
+//                   event and every ping: a person who signed out or left the organisation gets nothing more and is disconnected.
 //   mergeEdits      three-way merge of two edit sets made on the same base: disjoint fields merge, the same field with
 //                   different values is a conflict that is listed, never silently overwritten
 // Any member (viewers too) may comment and read; only an author or an owner deletes a comment.
 import { HttpError } from './auth.mjs';
 
-const PRESENCE_MS = 45000, MAX_BODY = 4000;
+const PRESENCE_MS = 45000, MAX_BODY = 4000, PING_MS = 25000, MAX_STREAMS = 6;
 const TARGET = /^(schedule|activity:[\w.:-]{1,80}|thread:[\w.:-]{1,80})$/;
 
 /** @ana or @ana@acme.com in a text -> the member user ids it names (local part or full e-mail, case-insensitive). */
@@ -36,10 +40,48 @@ export function mergeEdits(base, mine, theirs) {
   return { merged, conflicts };
 }
 
-export function createCollab({ db, auth, now = () => Date.now() }) {
+export function createCollab({ db, auth, now = () => Date.now(), pingMs = PING_MS }) {
   const iso = () => new Date(now()).toISOString();
   const member = async (user, org) => { const r = await auth.roleIn(user.id, org); if (!r) throw new HttpError(404, 'Not found.'); return { org: Number(org), role: r }; };
   const presence = new Map(); // `${org}|${project}` -> Map(userId -> { name, focus, at })
+  // ponytail: listeners live in this process; with several API processes, PostgreSQL LISTEN / NOTIFY carries publish() between them.
+  const streams = new Map(); // org -> Set({ res, user, session, project })
+  let pinger = null;
+  const live = (org, project, userId) => [...(streams.get(org) || [])].some(s => s.project === project && s.user.id === userId);
+  const here = (org, project) => {
+    const m = presence.get(org + '|' + project) || new Map();
+    for (const [id, p] of m) if (now() - p.at > PRESENCE_MS && !live(org, String(project), id)) m.delete(id);
+    return [...m.values()].map(({ userId, name, focus }) => ({ userId, name, focus }));
+  };
+  const frame = (event, data) => 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n';
+  // ponytail: one session and one membership query per listener per event; cache per user (invalidated on a member change) if an organisation has hundreds of listeners.
+  const allowed = async (org, s) => { const u = await auth.userFor(s.session); return !!u && u.id === s.user.id && !!(await auth.roleIn(u.id, org)); };
+  // -> true when the listener was still registered; its person leaves the schedule's presence with the last of their streams
+  const drop = (org, s) => {
+    const set = streams.get(org); if (!set || !set.delete(s)) return false;
+    if (!set.size) streams.delete(org);
+    if (!streams.size && pinger) { clearInterval(pinger); pinger = null; }
+    try { s.res.end(); } catch { /* already gone */ }
+    if (s.project && !live(org, s.project, s.user.id)) { const m = presence.get(org + '|' + s.project); if (m) m.delete(s.user.id); }
+    return true;
+  };
+  /** Sends one event to the listeners of an organisation (of one schedule when `project` is given). Never throws: a write is not undone by its notice. */
+  const publish = async (orgId, event, data, project = null) => {
+    try {
+      const org = Number(orgId), left = new Set();
+      for (const s of [...(streams.get(org) || [])]) {
+        if (project != null && s.project !== String(project)) continue;
+        if (await allowed(org, s)) s.res.write(frame(event, data)); else if (drop(org, s) && s.project) left.add(s.project);
+      }
+      for (const p of left) await publish(org, 'presence', { project: p, present: here(org, p) }, p);
+    } catch (e) { console.error(e); }
+  };
+  const ping = async () => {
+    for (const [org, set] of [...streams]) for (const s of [...set]) {
+      let ok = false; try { ok = await allowed(org, s); } catch (e) { console.error(e); }
+      if (ok) s.res.write(': ping\n\n'); else if (drop(org, s) && s.project) await publish(org, 'presence', { project: s.project, present: here(org, s.project) }, s.project);
+    }
+  };
   const out = (r) => ({ id: Number(r.id), project: r.project, target: r.target, parentId: r.parent_id == null ? null : Number(r.parent_id), author: r.author, userId: r.user_id, body: r.body, mentions: JSON.parse(r.mentions), at: r.created_at });
 
   const c = {
@@ -57,6 +99,7 @@ export function createCollab({ db, auth, now = () => Date.now() }) {
       const members = await db.all('SELECT m.user_id, u.email FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ?', org);
       const row = await db.get('INSERT INTO comments (account_id, user_id, author, project, target, parent_id, body, mentions, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *',
         org, user.id, user.name || user.email, String(project).slice(0, 200), target, parentId == null ? null : Number(parentId), text, JSON.stringify(mentionsIn(text, members)), iso());
+      await publish(org, 'comment', { project: row.project, target, id: Number(row.id) }, row.project);
       return out(row);
     },
 
@@ -74,6 +117,7 @@ export function createCollab({ db, auth, now = () => Date.now() }) {
       if (!r) throw new HttpError(404, 'Not found.');
       if (r.user_id !== user.id && role !== 'owner') throw new HttpError(403, 'Only the author or an owner can delete a comment.');
       await db.tx(async (t) => { await t.run('DELETE FROM comments WHERE parent_id = ? AND account_id = ?', r.id, org); await t.run('DELETE FROM comments WHERE id = ?', r.id); });
+      await publish(org, 'comment', { project: r.project, target: r.target, id: Number(r.id), removed: true }, r.project);
       return { removed: true };
     },
 
@@ -123,16 +167,37 @@ export function createCollab({ db, auth, now = () => Date.now() }) {
     async heartbeat(user, orgId, { project, focus = null } = {}) {
       const { org } = await member(user, orgId);
       if (!project) throw new HttpError(400, 'Name the schedule.');
-      const k = org + '|' + project, m = presence.get(k) || new Map();
+      const k = org + '|' + project, m = presence.get(k) || new Map(), was = JSON.stringify(here(org, project));
       m.set(user.id, { userId: user.id, name: user.name || user.email, focus: focus == null ? null : String(focus).slice(0, 80), at: now() });
       presence.set(k, m);
-      return c.who(user, org, project);
+      const present = here(org, project);
+      if (JSON.stringify(present) !== was) await publish(org, 'presence', { project: String(project), present }, project);
+      return { present };
     },
     async who(user, orgId, project) {
       const { org } = await member(user, orgId);
-      const m = presence.get(org + '|' + project) || new Map();
-      for (const [id, p] of m) if (now() - p.at > PRESENCE_MS) m.delete(id);
-      return { present: [...m.values()].map(({ userId, name, focus }) => ({ userId, name, focus })) };
+      return { present: here(org, project) };
+    },
+
+    // ---- the push channel
+    publish,
+    /** Opens the event stream on `res` and leaves it open: index.mjs sends nothing once the head is out. */
+    async stream(user, orgId, { project } = {}, { req, res, session }) {
+      const { org } = await member(user, orgId);
+      const p = project ? String(project).slice(0, 200) : null, set = streams.get(org) || new Set();
+      if ([...set].filter(s => s.user.id === user.id).length >= MAX_STREAMS) throw new HttpError(429, 'Too many live connections for one person: close a tab.');
+      res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
+      res.write('retry: 5000\n\n' + frame('hello', { userId: user.id, org, project: p }));
+      const s = { res, user, session, project: p };
+      set.add(s); streams.set(org, set);
+      if (!pinger) { pinger = setInterval(ping, pingMs); pinger.unref(); }
+      req.on('close', async () => { if (drop(org, s) && p) await publish(org, 'presence', { project: p, present: here(org, p) }, p); });
+      if (p) {
+        const k = org + '|' + p, m = presence.get(k) || new Map();
+        if (!m.has(user.id)) m.set(user.id, { userId: user.id, name: user.name || user.email, focus: null, at: now() });
+        presence.set(k, m);
+        await publish(org, 'presence', { project: p, present: here(org, p) }, p);
+      }
     },
   };
   return c;
@@ -150,5 +215,6 @@ export function collabRoutes(c) {
     ['POST', /^\/api\/orgs\/([\w-]+)\/access-requests\/(\d+)\/(approve|refuse)$/, ({ user, m, body }) => c.decide(user, m[1], m[2], m[3] === 'approve', body.role), true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/presence$/, ({ req, user, m }) => c.who(user, m[1], q(req).project), true],
     ['POST', /^\/api\/orgs\/([\w-]+)\/presence$/, ({ user, m, body }) => c.heartbeat(user, m[1], body), true],
+    ['GET', /^\/api\/orgs\/([\w-]+)\/stream$/, ({ req, res, session, user, m }) => c.stream(user, m[1], q(req), { req, res, session }), true],
   ];
 }
