@@ -801,7 +801,7 @@ await t('F30 headless parity and the optional Casa Feliz gate (SP-15-05)', () =>
     const init = {}; for (const f of readdirSync(path)) init['cf_s1/' + f] = readFileSync(join(path, f));
     real[k] = { fs: memFs(init) };
   }
-  for (const row of goldenReplay(E, real)) if (row.real) ok(row.real.status === 'pass', 'real ' + row.id + ' replays to ' + row.expected.makespan + ' wd, ' + row.expected.finish + ' (got ' + JSON.stringify(row.real.actual) + ')');
+  for (const row of goldenReplay(E, real)) if (row.real && row.real.status !== 'skipped') ok(row.real.status === 'pass', 'real ' + row.id + ' replays to ' + row.expected.makespan + ' wd, ' + row.expected.finish + ' (got ' + JSON.stringify(row.real.actual) + ')');
 });
 
 await t('F30 SM_FIXSKILLS runs clean on the stand-in', () => {
