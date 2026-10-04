@@ -27,12 +27,12 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 
 | Status | Requirements |
 |---|---|
-| done | 71 |
-| partial | 141 |
-| missing | 52 |
+| done | 81 |
+| partial | 151 |
+| missing | 32 |
 | total | 264 |
 
-Largest gaps: alerts and recommendations (built in F76; open: REC-034 compare overlay, TLC-030..032, live Slack/Teams/mail providers); skills and wiki (SKL, KB; nothing built); agent sandbox with typed schedule API (AST-008, SEC-007); inbound mail provider wiring (INT-002, ALR-010); real-time collaboration and comments (COL-001, COL-006); progress update modes Full / Auto / Partial (PRG-002..005); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
+Largest gaps: alerts and recommendations (built in F76; open: REC-034 compare overlay, TLC-030..032 (need the overlays), RSK-003 (needs OPC), live Slack/Teams/mail providers); skills and wiki (SKL, KB; nothing built); agent sandbox with typed schedule API (AST-008, SEC-007); inbound mail provider wiring (INT-002, ALR-010); real-time collaboration and comments (COL-001, COL-006); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
 
 Strongest: Gantt grid and bars (SPG parity), CPM and drag engine, AIRL levelling, XER / XML import and export, DCMA checks, Monte Carlo and risk register, forensic TIA with fragnets, agent proposals with Accept / undo / sessions, audit log, tenants and billing.
 
@@ -247,9 +247,9 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | REC-012 | Tier rule as above, configurable. | P1 | v1 | done | app/src/alerts/recommend.js tierOf; test-alerts.mjs |
 | REC-013 | Names generated from ranks with the word map above; editable by the user. | P1 | v1 | done | app/src/alerts/recommend.js nameOf word map + F76 rename; test-alerts.mjs |
 | REC-014 | Each card has a stable colour used by its chart dot. | P0 | v1 | done | app/src/alerts/recommend.js PALETTE stable colour per card; test-alerts-window.mjs |
-| TLC-030 | Segmented control Baseline · Alert · Recommendation on the timeline. Recommendation disabled until one is selected. | P0 | v1 | missing | no alert / recommendation overlays |
-| TLC-031 | Switching overlays redraws blocks in place without resetting zoom/scroll. | P1 | v1 | missing | none found |
-| TLC-032 | While a scenario loads, show “Loading schedule” over the chart. | P1 | v1 | missing | none found |
+| TLC-030 | Segmented control Baseline · Alert · Recommendation on the timeline. Recommendation disabled until one is selected. | P0 | v1 | missing | depends on alert and recommendation overlays on the chart, not built |
+| TLC-031 | Switching overlays redraws blocks in place without resetting zoom/scroll. | P1 | v1 | missing | depends on TLC-030 |
+| TLC-032 | While a scenario loads, show “Loading schedule” over the chart. | P1 | v1 | missing | depends on TLC-030 |
 | REC-030 | “Open” opens the recommendation’s scenario in the Schedule tab. | P0 | v1 | done | F76 Open loads the recommendation scenario (scenarioOf); test-alerts.mjs |
 | REC-031 | “Open ▾” menu: Open, Open in new tab, Compare, Accept…, Copy as scenario. | P1 | v1 | partial | F76 Open menu: Open, Compare (opens F80), Accept, Copy as scenario. Open in new tab disabled |
 | REC-032 | Accept shows the change set (Review edits) and merges it into the live schedule as one undoable transaction; the alert becomes resolved and records which recommendation was accepted and by whom. | P0 | v1 | done | app/src/alerts/recommend.js planAccept + F76 Review edits dialog, one snapUndo, alert resolved with accepted recommendation; test-alerts.mjs |
@@ -263,14 +263,14 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | TLC-001 | Render a time-location chart: time down, location across, bands grouped, mirrored time labels, legend by work type. | P0 | v1 | done | F72 |
 | TLC-002 | Activities that span a location range draw as rectangles; moving activities with different start and end positions draw as sloped bars. | P0 | v1 | done | F72 sloped series (`ws.f72.slope`) |
 | TLC-003 | The chart reads live CPM dates; any schedule edit redraws affected bars without export or prompt. | P0 | v1 | partial | F72 reads CPM; live glide not confirmed |
-| TLC-004 | Agent skill “make TL chart”: derive bands and placements from UDFs, codes or names; show the mapping; list exclusions; save as a new chart; never overwrite. | P0 | v1 | missing | no agent skill that derives a chart |
-| TLC-005 | If no position data exists, the agent creates no chart and asks for the geometry. | P0 | v1 | missing | none found |
+| TLC-004 | Agent skill “make TL chart”: derive bands and placements from UDFs, codes or names; show the mapping; list exclusions; save as a new chart; never overwrite. | P0 | v1 | partial | app/src/workspace/windows/F72Library.jsx From schedule tab + analysis/tlchart/derive.js (mapping, exclusions, saved as a new chart); a tab, not a chat skill; test:pl-analysis |
+| TLC-005 | If no position data exists, the agent creates no chart and asks for the geometry. | P0 | v1 | done | analysis/tlchart/derive.js refuses without position data and asks for geometry; test:pl-analysis |
 | TLC-006 | Chart Editor with Activities, Paths, Locations tabs; drag to edit; add decoupled activities. | P1 | v1 | partial | F72 window; editor tabs not matched |
-| TLC-007 | Write-back option: physical start/end locations as UDFs through the normal change pipeline, so they export in the XER. | P1 | v1 | missing | none found |
+| TLC-007 | Write-back option: physical start/end locations as UDFs through the normal change pipeline, so they export in the XER. | P1 | v1 | partial | derive.js writeBackUdfs via api.commit (one undo), io/xerUdf.js exports them in the XER; tab button not browser-tested; test:pl-analysis, test:xer |
 | TLC-008 | Show all drivers on the chart (driving links between blocks). | P1 | v1 | partial | not confirmed |
 | TLC-009 | Reference lines / windows (e.g. scaffold occupation). | P2 | v1 | partial | not confirmed |
 | TLC-010 | Download chart (image/PDF) and embed it in agent reports. | P1 | v1 | partial | not confirmed |
-| TLC-011 | Chart library per workspace (Time-Location Charts tab). | P1 | v1 | missing | none found |
+| TLC-011 | Chart library per workspace (Time-Location Charts tab). | P1 | v1 | partial | chart library in project.ext.TLC (F72Library.jsx: save, open, rename, delete); not browser-tested; test:pl-analysis |
 
 ### 18. AI QSRA (quantitative schedule risk analysis)
 
@@ -278,7 +278,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 |---|---|---|---|---|---|
 | RSK-001 | Risk register per schedule with the fields in §18.2.1, assignment to activities, and history. | P0 | v1 | done | `risk/register.js` (F26 register, 5x5 map) |
 | RSK-002 | Agent creates and updates risks from documents; every created estimate carries its source reference; unknown estimates are flagged as questions. | P0 | v1 | partial | `identifyRisks` from schedule findings, not from documents |
-| RSK-003 | Import the register from OPC with the schedule. | P1 | v1 | missing | no OPC |
+| RSK-003 | Import the register from OPC with the schedule. | P1 | v1 | missing | needs the OPC connector, not available |
 | RSK-004 | Optional cost loading from estimates so QSRA can report cost exposure. | P1 | v2 | partial | register has cost fields, `risk/exposure.js` |
 | QSR-001 | Monte Carlo engine: duration draws, risk occurrence, impact draws, full CPM per iteration, pre and post passes. | P0 | v1 | done | `risk/mc.js` full CPM per iteration (`cpmKernel.js`) |
 | QSR-002 | Stop rule: register’s own convergence rule or a user iteration cap; show iterations, runtime and ± precision. | P0 | v1 | partial | iteration cap + seed; precision readout not confirmed |
@@ -286,11 +286,11 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | QSR-004 | CDF chart with Deterministic, Pre P90, Post P90 markers; Density toggle; zoom; Chart/Grid toggle. | P0 | v1 | partial | F66 curves; marker set not matched |
 | QSR-005 | P-dates (at least P50, P80, P90) and chance of meeting a target date. | P0 | v1 | done | `percentiles`, `probBy` |
 | QSR-006 | Removal influence: counterfactual per risk, per group and “All Threats”, pre and post, in working days of P90 shift; bars stream in as each finishes (“0 of 14”). | P0 | v1 | partial | `sensitivity.js`; streaming bars not confirmed |
-| QSR-007 | Hover a removal row to overlay its counterfactual curve. | P1 | v1 | missing | none found |
+| QSR-007 | Hover a removal row to overlay its counterfactual curve. | P1 | v1 | done | F66Qsra.jsx removal rows with hover overlay of the counterfactual curve; analysis/risk/qsra.js; test:pl-analysis |
 | QSR-008 | Grouping: none / by type. | P1 | v1 | partial | not confirmed |
-| QSR-009 | Buffer handling: detect TRA/buffer activities and zero them for the run; record it in the run. | P0 | v1 | missing | none found |
-| QSR-010 | Tail analysis: choose percentile (default P90), group tail runs by risk combination, report share and median days late. | P1 | v1 | missing | none found |
-| QSR-011 | Shape detection: tight / fat-tailed / bimodal; bimodal reported as two outcomes with chances. | P1 | v2 | missing | none found |
+| QSR-009 | Buffer handling: detect TRA/buffer activities and zero them for the run; record it in the run. | P0 | v1 | done | qsra.js detectBuffers/zeroBuffers, buffers listed in F66Qsra.jsx; test:pl-analysis |
+| QSR-010 | Tail analysis: choose percentile (default P90), group tail runs by risk combination, report share and median days late. | P1 | v1 | done | qsra.js tailAnalysis, F66Qsra.jsx tail by risk combination; test:pl-analysis |
+| QSR-011 | Shape detection: tight / fat-tailed / bimodal; bimodal reported as two outcomes with chances. | P1 | v2 | done | qsra.js detectShape/shapeText, F66Qsra.jsx; test:pl-analysis |
 | QSR-012 | Agent can edit the register and run QSRA in one turn, then answer with the asked P-dates. | P0 | v1 | partial | agent answers P-dates, but from demo data (`analysisTools.js` `env.demo`) |
 | QSR-013 | Agent report: what changed, impact on the decision, assumptions to check, follow-up actions; rerun and revise on change. | P1 | v1 | partial | `riskBrief` |
 | QSR-014 | Store every run (inputs snapshot + outputs) for audit and comparison with the previous assessment. | P1 | v1 | partial | `risk/fingerprint.js`, report stores |
@@ -302,12 +302,12 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 |---|---|---|---|---|---|
 | HCK-001 | DCMA 14-point checks with thresholds, pass/fail, counts and drill-down to activities. | P0 | MVP | partial | 13 checks, not 14 (owner design: leads check replaces start constraints) |
 | HCK-002 | Additional checks: open ends (incl. OPC definition), leads/negative lags, lags, hard constraints, high float, negative float, missing logic, out-of-sequence, loops. | P0 | MVP | partial | `state/logicRepair.js`, logic guards |
-| HCK-003 | Custom checks per tenant (rules in config or as agent skills). | P1 | v1 | missing | none found |
+| HCK-003 | Custom checks per tenant (rules in config or as agent skills). | P1 | v1 | partial | analysis/quality/customChecks.js per-organisation checks validated by metrics.js, kept apart per org; no screen; test:pl-analysis |
 | HCK-004 | Progress checks vs baseline; change checks between versions. | P1 | v1 | partial | `forensics/diff.js`, progress |
 | HCK-005 | Findings grouped by severity; each links to rows in the grid. | P0 | MVP | partial | ValidationTab, DCMA drill-down |
-| HCK-006 | Agentic review: the agent explains each flag (expected vs real problem) and proposes fixes as change sets. | P1 | v1 | missing | none found |
+| HCK-006 | Agentic review: the agent explains each flag (expected vs real problem) and proposes fixes as change sets. | P1 | v1 | partial | customChecks.js reviewFlags: expected or real verdict, reason, fix, verified by re-run; rule-based, not model-written; no screen; test:pl-analysis |
 | HCK-007 | Assurance report export (PDF/DOCX) using a tenant template; share with notification. | P1 | v1 | partial | `reports/pack.js` + F47 formats |
-| HCK-008 | “Checks” button on the project page runs checks across all schedules. | P2 | v1 | missing | none found |
+| HCK-008 | “Checks” button on the project page runs checks across all schedules. | P2 | v1 | partial | customChecks.js runChecksAll, one row per project, errors as rows; no screen; test:pl-analysis |
 
 ### 21. Time impact assessment (TIA)
 
@@ -318,7 +318,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | TIA-003 | Insert fragnet into a clone of the chosen update (status at the event date), reschedule, keep the original untouched. | P0 | v1 | done | `tia.js` works on a clone; source unchanged |
 | TIA-004 | Impact outputs: completion date shift, float consumption per affected path, critical path before/after (§8.8 visuals). | P0 | v1 | partial | date shift in working days; float per path not confirmed |
 | TIA-005 | EOT entitlement figure with method stated (e.g. prospective TIA) and assumptions listed. | P1 | v1 | partial | `forensics/eot.js` |
-| TIA-006 | Recovery: run optimisation on the impacted schedule and list where time can be recovered. | P1 | v1 | missing | none found |
+| TIA-006 | Recovery: run optimisation on the impacted schedule and list where time can be recovered. | P1 | v1 | partial | analysis/forensics/recovery.js recoveryPlan (cuts driving work with re-solves, not the optimiser); no screen; test:pl-analysis |
 | TIA-007 | Supporting narrative and exhibits exported as a TIA pack. | P1 | v1 | partial | `forensics/print.js`, `reports/pack.js` |
 
 ### 22. Admin automation and progress updates
@@ -326,12 +326,12 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
 | PRG-001 | Progress parser for pasted tables, Excel/CSV and free text; the agent sets the status date and maps rows to activities. | P0 | v1 | partial | progress stores; pasted-table / free-text parser not found |
-| PRG-002 | Deterministic statusing operation with the three rules; per-field provenance (user / inferred / import). | P0 | v1 | missing | none found |
-| PRG-003 | Modes Full, Auto, Partial as defined; Partial keeps per-activity data dates. | P0 | v1 | missing | Full / Auto / Partial not found |
-| PRG-004 | Full mode lists “should have started, no update” before commit. | P0 | v1 | missing | none found |
-| PRG-005 | Conflicting rows are refused and listed; nothing is silently overwritten. | P0 | v1 | missing | none found |
+| PRG-002 | Deterministic statusing operation with the three rules; per-field provenance (user / inferred / import). | P0 | v1 | done | analysis/progress/status.js statusUpdate (three rules, per-field provenance); test:pl-analysis |
+| PRG-003 | Modes Full, Auto, Partial as defined; Partial keeps per-activity data dates. | P0 | v1 | done | status.js modes full, auto, partial; test:pl-analysis |
+| PRG-004 | Full mode lists “should have started, no update” before commit. | P0 | v1 | done | status.js full mode lists should-have-started and not updated; test:pl-analysis |
+| PRG-005 | Conflicting rows are refused and listed; nothing is silently overwritten. | P0 | v1 | done | status.js conflicting rows refused and listed; test:pl-analysis |
 | PRG-006 | Preview as diff; commit as one named transaction; undo as a unit; re-running converges (idempotent). | P0 | v1 | partial | F31 undo list |
-| ADM-001 | Scheduled progress pulls from P6, OPC, SharePoint, CSV, API on a cadence. | P1 | v2 | missing | none found |
+| ADM-001 | Scheduled progress pulls from P6, OPC, SharePoint, CSV, API on a cadence. | P1 | v2 | partial | analysis/progress/pulls.js cadence, CSV adapter, preview-only runPull; P6, OPC, SharePoint and API connectors not built; test:pl-analysis |
 | ADM-002 | Bulk updates of constraints and logic checks by prompt (see §10). | P0 | v1 | partial | Bulk editing F26, agent |
 
 ### 23. Agentic reporting
@@ -341,9 +341,9 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | RPT-001 | Report templates per audience (PMO, client, board, custom) with sections and rules set by the team. | P0 | v1 | partial | F47 templates; audience templates not matched |
 | RPT-002 | Decision-first structure: what moved, what caused it, what decision is needed, with a basis (source link) for every material statement. | P0 | v1 | partial | not confirmed |
 | RPT-003 | Visuals embedded from live views (Gantt snapshot, TL chart, QSRA chart, KPI tables). | P1 | v1 | partial | `reports/charts.js` |
-| RPT-004 | Review, approve, distribute (email, Slack, Teams, SharePoint); fixed-cadence distribution. | P1 | v1 | missing | no distribution |
+| RPT-004 | Review, approve, distribute (email, Slack, Teams, SharePoint); fixed-cadence distribution. | P1 | v1 | partial | analysis/reports/distribution.js review, approval, cadence, distribute with injected senders; no Slack, Teams or SharePoint sender exists, so none is faked; test:pl-analysis |
 | RPT-005 | Export PDF and DOCX. | P0 | v1 | done | F47 formats md / csv / xlsx / docx / pdf; `server/pdf.mjs` |
-| RPT-006 | Decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting. | P2 | v2 | missing | none found |
+| RPT-006 | Decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting. | P2 | v2 | partial | distribution.js trackDecisions (age, informed delay, planner-supplied cost only); no screen; test:pl-analysis |
 
 ### 24. Knowledge base and wiki
 
@@ -372,7 +372,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| ADM-010 | Operator role for PlanLab staff with audited access to customer workspaces (managed service). | P1 | v1 | missing | none found |
+| ADM-010 | Operator role for PlanLab staff with audited access to customer workspaces (managed service). | P1 | v1 | done | server/operator.mjs POST /api/ops/orgs/:org/read, operator only, reason required, logged to the customer audit trail; test:server-operator |
 | ADM-011 | Hosted re-runnable workflows (saved optimiser + inputs) with a “re-run” button. | P1 | v1 | partial | F71 script library |
 | ADM-012 | Single-tenant deployments and region choice (§30). | P1 | v2 | partial | deploy kit, Docker; no region choice |
 
