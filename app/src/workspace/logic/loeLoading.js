@@ -69,4 +69,11 @@ export function levelAroundLOE(E, project, order, opts = {}) {
   const ld = loeLoading(project, res);
   return { ...res, usage: ld.combined, overloads: ld.overloads, loe: { reserved: rv.reserved, full: rv.full, unitDays: ld.loeUnitDays } };
 }
-export const hasLoadedLOE =(project) => project.activities.some(a => isLOE(a) && a.req && Object.keys(a.req).length);
+const seen = new WeakMap();
+/** The CPM result as the screens read it: usage and overloads with the loaded LOE demand (the result itself when the project has none). One object per result. */
+export function cpmWithLOE(project, res) {
+  if (!res || !res.ok || !res.usage) return res;
+  if (!seen.has(res)) { const ld = hasLoadedLOE(project) ? loeLoading(project, res) : null; seen.set(res, ld ? { ...res, usage: ld.combined, overloads: ld.overloads } : res); }
+  return seen.get(res);
+}
+export const hasLoadedLOE = (project) => project.activities.some(a => isLOE(a) && a.req && Object.keys(a.req).length);

@@ -353,7 +353,7 @@ export const agentChatActions = {
       this.spiderLevelRun({}, { silent: true }); // the Spider plan is levelled again on the edited project
       after = this.span(this.leveled); kind = 'Spider RSC leveled';
     } else if (wasLeveled) {
-      const res = E.airl(proj, this.order);
+      const res = this.levelPlan(this.order, proj);
       this.leveled = res; this.levelEvents = res.events;
       after = this.span(res); kind = 'AIRL leveled';
     } else {
