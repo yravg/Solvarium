@@ -75,6 +75,7 @@ jobs:
       - run: npm run test:pl4-gantt
       - run: npm run test:pl5-gantt
       - run: npm run test:pl5-inspect
+      - run: npm run test:pl6-fix
       - run: npm run test:pl3-agent
       - run: npm run test:pl4-agent
       - run: npm run test:pl4-io

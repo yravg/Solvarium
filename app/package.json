@@ -109,6 +109,7 @@
     "test:pl4-gantt": "node scripts/test-pl4-gantt.mjs",
     "test:pl5-gantt": "node scripts/test-pl5-gantt.mjs",
     "test:pl5-inspect": "node scripts/test-pl5-inspect.mjs",
+    "test:pl6-fix": "node scripts/test-pl6-fix.mjs",
     "test:pl4-engine": "node scripts/test-pl4-engine.mjs",
     "test:pl3-agent": "node scripts/test-pl3-agent.mjs",
     "test:pl4-agent": "node --no-warnings scripts/test-pl4-agent.mjs",
