@@ -27,12 +27,12 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 
 | Status | Requirements |
 |---|---|
-| done | 44 |
-| partial | 134 |
-| missing | 86 |
+| done | 71 |
+| partial | 141 |
+| missing | 52 |
 | total | 264 |
 
-Largest gaps: alerts and recommendations (ALR, REC, TLC-030..032; nothing built); skills and wiki (SKL, KB; nothing built); agent sandbox with typed schedule API (AST-008, SEC-007); inbound mail alerts (INT-002, ALR-010, SEC-008); real-time collaboration and comments (COL-001, COL-006); progress update modes Full / Auto / Partial (PRG-002..005); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
+Largest gaps: alerts and recommendations (built in F76; open: REC-034 compare overlay, TLC-030..032, live Slack/Teams/mail providers); skills and wiki (SKL, KB; nothing built); agent sandbox with typed schedule API (AST-008, SEC-007); inbound mail provider wiring (INT-002, ALR-010); real-time collaboration and comments (COL-001, COL-006); progress update modes Full / Auto / Partial (PRG-002..005); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
 
 Strongest: Gantt grid and bars (SPG parity), CPM and drag engine, AIRL levelling, XER / XML import and export, DCMA checks, Monte Carlo and risk register, forensic TIA with fragnets, agent proposals with Accept / undo / sessions, audit log, tenants and billing.
 
@@ -87,7 +87,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | IMP-006 | Reschedule on import. Show a processing dialog and a “Rescheduling finished” toast. | P0 | MVP | partial | import re-solves CPM; "Rescheduling finished" toast not confirmed |
 | IMP-007 | Open and edit 1,000,000 activities. Scroll at 60 fps on a modern laptop. CPM in a Web Worker. Lazy cell computation. | P1 | v1 | partial | F25 performance, `spiderDragPool`; 1M rows not verified |
 | INT-001 | Connectors: SharePoint, Egnyte, Slack, Teams, email (in and out), Excel/CSV, REST API. Each sync event is logged for audit. | P1 | v1 | partial | Excel / CSV import-export done; no SharePoint, Egnyte, Slack, Teams, email |
-| INT-002 | Inbound email address per workspace (for example alert@…) that turns emails into alerts (§16). | P0 | v1 | missing | no inbound mail |
+| INT-002 | Inbound email address per workspace (for example alert@…) that turns emails into alerts (§16). | P0 | v1 | partial | server/inbound.mjs webhook + inbox + src/alerts/inbound.js, alert+<org>@domain address; test-alerts-server.mjs. No real mail provider wired |
 | INT-003 | Public REST API and webhooks for schedules, change sets, alerts and reports. | P2 | v2 | partial | API tokens (`013-api-tokens.sql`), `test:plan-api`, F30 hosted script API |
 
 ### 7. Schedule generation
@@ -218,42 +218,42 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| ALR-001 | Store cost, days and start-days-change for baseline, alert scenario and every recommendation scenario as decimals. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-002 | Alert card shows deltas vs baseline; recommendation cards show deltas vs do-nothing. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-003 | Delta chips: red ↑ when higher, green ↓ when lower, none when equal after rounding. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-004 | Compute deltas from unrounded values; display integers for days and start-days-change and whole currency for cost. | P1 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-010 | Each workspace has an inbound address (e.g. alert@…). Emails to it, or cc’d, become alerts on the schedule they refer to. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-011 | In-app alert composer “Describe the alert scenario…”. Source shows “created in app”. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-012 | The agent turns the text into a structured disruption spec (target activities, edit type, values) and stores it on the alert. The user can view and edit the spec. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-013 | The do-nothing scenario = baseline + disruption, rescheduled with no other change. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-014 | When an email does not map to any activity, the alert is created with status “needs input” and the agent asks a question. It never guesses targets. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-015 | Rule-based alerts: critical path changes, resource conflicts (over-allocation), milestone risk, custom constraint propagation (enterprise). | P1 | v2 | missing | no alert intake, disruption spec or alert store found |
-| ALR-016 | Thresholds per project (e.g. milestone slip > n days) and role-based routing. | P1 | v2 | missing | no alert intake, disruption spec or alert store found |
-| ALR-017 | Delivery: in-app, email, Slack, Microsoft Teams. Integrations also list SharePoint and Egnyte. | P1 | v2 | missing | no alert intake, disruption spec or alert store found |
-| ALR-018 | Acknowledgement tracking (who, when) and alert history with analytics of recurring issues. | P1 | v2 | missing | no alert intake, disruption spec or alert store found |
-| ALR-019 | Tab badge shows the count of open alerts (“Alerts 5”). | P1 | v1 | missing | no alert intake, disruption spec or alert store found |
-| ALR-020 | Duplicate detection: two alerts describing the same event (demo has “Piers 1, 2 No Access Nov 2025” and “No Pier 1 & 2 Nov 2025”) are flagged as possible duplicates. | P2 | v2 | missing | no alert intake, disruption spec or alert store found |
-| REC-020 | Render the cost/days chart on the selected alert card with the marks above; axes auto-scale to include all points with padding. | P0 | v1 | missing | no recommendation engine found |
-| REC-021 | Hovering a dot highlights its card and vice versa. Clicking a dot selects that recommendation. | P1 | v1 | missing | no recommendation engine found |
-| REC-022 | Points appear as their recommendation finishes computing. | P1 | v1 | missing | no recommendation engine found |
-| REC-001 | For each alert, compute at least 10 candidate recovery scenarios from strategy presets plus blends. | P0 | v1 | missing | no recommendation engine found |
-| REC-002 | Each candidate runs as an async job; its card shows “Computing impact…” until done; failures show an error and Retry. | P0 | v1 | missing | no recommendation engine found |
-| REC-003 | User can add a recommendation by title; the agent turns it into a strategy and runs it. | P1 | v1 | missing | no recommendation engine found |
-| REC-004 | Recommendations recompute when the alert’s disruption spec or the baseline changes; old results are marked stale. | P1 | v1 | missing | no recommendation engine found |
-| REC-005 | Each recommendation stores its full change set vs do-nothing so it can be opened, compared and accepted. | P0 | v1 | missing | no recommendation engine found |
-| REC-006 | Runtime budget per candidate is configurable; defaults keep total wait under about a minute for 400-activity schedules. | P1 | v1 | missing | no recommendation engine found |
-| REC-010 | Rank all candidates of an alert per criterion (1 = best). Ties share the better rank. | P0 | v1 | missing | no recommendation engine found |
-| REC-011 | Card shows “Tier n:” and the three best criterion ranks in ascending order. | P0 | v1 | missing | no recommendation engine found |
-| REC-012 | Tier rule as above, configurable. | P1 | v1 | missing | no recommendation engine found |
-| REC-013 | Names generated from ranks with the word map above; editable by the user. | P1 | v1 | missing | no recommendation engine found |
-| REC-014 | Each card has a stable colour used by its chart dot. | P0 | v1 | missing | no recommendation engine found |
+| ALR-001 | Store cost, days and start-days-change for baseline, alert scenario and every recommendation scenario as decimals. | P0 | v1 | done | app/src/alerts/store.js scoreAlert + metrics.js, unrounded; test:alerts |
+| ALR-002 | Alert card shows deltas vs baseline; recommendation cards show deltas vs do-nothing. | P0 | v1 | done | app/src/alerts/metrics.js deltas + F76 window (app/src/workspace/windows/F76Window.jsx); test-alerts.mjs, test-alerts-window.mjs |
+| ALR-003 | Delta chips: red ↑ when higher, green ↓ when lower, none when equal after rounding. | P0 | v1 | done | app/src/alerts/metrics.js chip; test-alerts.mjs |
+| ALR-004 | Compute deltas from unrounded values; display integers for days and start-days-change and whole currency for cost. | P1 | v1 | done | app/src/alerts/metrics.js (round only in chip); test-alerts.mjs |
+| ALR-010 | Each workspace has an inbound address (e.g. alert@…). Emails to it, or cc’d, become alerts on the schedule they refer to. | P0 | v1 | partial | server/inbound.mjs webhook + per-org address + inbox, src/alerts/inbound.js routing, F76 inbox tab; test-alerts-server.mjs. No real mail provider wired (webhook only) |
+| ALR-011 | In-app alert composer “Describe the alert scenario…”. Source shows “created in app”. | P0 | v1 | done | F76 window (app/src/workspace/windows/F76Window.jsx) composer, source "created in app"; test-alerts-window.mjs |
+| ALR-012 | The agent turns the text into a structured disruption spec (target activities, edit type, values) and stores it on the alert. The user can view and edit the spec. | P0 | v1 | done | app/src/alerts/disruption.js parseDisruption/editSpec + F76 spec editor; test-alerts.mjs, test-alerts-window.mjs |
+| ALR-013 | The do-nothing scenario = baseline + disruption, rescheduled with no other change. | P0 | v1 | done | app/src/alerts/disruption.js applySpec + store.scoreAlert (do-nothing); test-alerts.mjs |
+| ALR-014 | When an email does not map to any activity, the alert is created with status “needs input” and the agent asks a question. It never guesses targets. | P0 | v1 | done | app/src/alerts/store.js needs_input + answerAlert, never guesses; test-alerts.mjs, test-alerts-window.mjs |
+| ALR-015 | Rule-based alerts: critical path changes, resource conflicts (over-allocation), milestone risk, custom constraint propagation (enterprise). | P1 | v2 | partial | app/src/alerts/rules.js critical path change, resource conflict, milestone risk, raiseRuleAlert; test-alerts.mjs. Custom constraint propagation (enterprise) not built |
+| ALR-016 | Thresholds per project (e.g. milestone slip > n days) and role-based routing. | P1 | v2 | done | app/src/alerts/rules.js thresholds per project + routedTo roles; F76 rules tab; test-alerts.mjs, test-alerts-window.mjs |
+| ALR-017 | Delivery: in-app, email, Slack, Microsoft Teams. Integrations also list SharePoint and Egnyte. | P1 | v2 | partial | app/src/alerts/notify.js in-app, email (pluggable mailer, memory mailer tested), Slack and Teams payload builders; test-alerts-server.mjs. No live Slack/Teams webhook calls, no SharePoint/Egnyte |
+| ALR-018 | Acknowledgement tracking (who, when) and alert history with analytics of recurring issues. | P1 | v2 | done | app/src/alerts/store.js setStatus history (who, when), recurring(); F76 history + recurring; test-alerts.mjs |
+| ALR-019 | Tab badge shows the count of open alerts (“Alerts 5”). | P1 | v1 | partial | open count badge in the F76 window header (store.openCount); test-alerts-window.mjs. Not on a main tab |
+| ALR-020 | Duplicate detection: two alerts describing the same event (demo has “Piers 1, 2 No Access Nov 2025” and “No Pier 1 & 2 Nov 2025”) are flagged as possible duplicates. | P2 | v2 | done | app/src/alerts/store.js findDuplicates (demo pair flagged); F76 duplicate chip; test-alerts.mjs, test-alerts-window.mjs |
+| REC-020 | Render the cost/days chart on the selected alert card with the marks above; axes auto-scale to include all points with padding. | P0 | v1 | done | app/src/alerts/chart.js chartModel auto-scale + F76 SVG chart; test-alerts.mjs, test-alerts-window.mjs |
+| REC-021 | Hovering a dot highlights its card and vice versa. Clicking a dot selects that recommendation. | P1 | v1 | partial | F76 hover and click link dot and card; render test checks dots and cards exist, hover and click not browser-tested |
+| REC-022 | Points appear as their recommendation finishes computing. | P1 | v1 | done | app/src/alerts/recommend.js onUpdate per finished candidate drives chart points; test-alerts.mjs |
+| REC-001 | For each alert, compute at least 10 candidate recovery scenarios from strategy presets plus blends. | P0 | v1 | done | app/src/alerts/recommend.js candidatePlan >= 10 from presets + blends; test-alerts.mjs |
+| REC-002 | Each candidate runs as an async job; its card shows “Computing impact…” until done; failures show an error and Retry. | P0 | v1 | done | app/src/alerts/recommend.js runRecommendations async with onUpdate; F76 Computing / Retry states; test-alerts.mjs |
+| REC-003 | User can add a recommendation by title; the agent turns it into a strategy and runs it. | P1 | v1 | done | app/src/alerts/recommend.js strategyFromTitle + F76 add-by-title; test-alerts.mjs |
+| REC-004 | Recommendations recompute when the alert’s disruption spec or the baseline changes; old results are marked stale. | P1 | v1 | done | app/src/alerts/recommend.js isStale/markStale (fingerprint) + F76 stale marker; test-alerts.mjs, test-alerts-window.mjs |
+| REC-005 | Each recommendation stores its full change set vs do-nothing so it can be opened, compared and accepted. | P0 | v1 | done | app/src/alerts/recommend.js stores edits vs do-nothing per candidate; test-alerts.mjs |
+| REC-006 | Runtime budget per candidate is configurable; defaults keep total wait under about a minute for 400-activity schedules. | P1 | v1 | done | app/src/alerts/recommend.js budgetMs/iters option; test-alerts.mjs |
+| REC-010 | Rank all candidates of an alert per criterion (1 = best). Ties share the better rank. | P0 | v1 | done | app/src/alerts/recommend.js rankAll, ties share better rank; test-alerts.mjs |
+| REC-011 | Card shows “Tier n:” and the three best criterion ranks in ascending order. | P0 | v1 | done | app/src/alerts/recommend.js tierLine; F76 cards; test-alerts.mjs, test-alerts-window.mjs |
+| REC-012 | Tier rule as above, configurable. | P1 | v1 | done | app/src/alerts/recommend.js tierOf; test-alerts.mjs |
+| REC-013 | Names generated from ranks with the word map above; editable by the user. | P1 | v1 | done | app/src/alerts/recommend.js nameOf word map + F76 rename; test-alerts.mjs |
+| REC-014 | Each card has a stable colour used by its chart dot. | P0 | v1 | done | app/src/alerts/recommend.js PALETTE stable colour per card; test-alerts-window.mjs |
 | TLC-030 | Segmented control Baseline · Alert · Recommendation on the timeline. Recommendation disabled until one is selected. | P0 | v1 | missing | no alert / recommendation overlays |
 | TLC-031 | Switching overlays redraws blocks in place without resetting zoom/scroll. | P1 | v1 | missing | none found |
 | TLC-032 | While a scenario loads, show “Loading schedule” over the chart. | P1 | v1 | missing | none found |
-| REC-030 | “Open” opens the recommendation’s scenario in the Schedule tab. | P0 | v1 | missing | no recommendation engine found |
-| REC-031 | “Open ▾” menu: Open, Open in new tab, Compare, Accept…, Copy as scenario. | P1 | v1 | missing | no recommendation engine found |
-| REC-032 | Accept shows the change set (Review edits) and merges it into the live schedule as one undoable transaction; the alert becomes resolved and records which recommendation was accepted and by whom. | P0 | v1 | missing | no recommendation engine found |
-| REC-033 | Accept is blocked if the live schedule changed since the recommendation was computed; the user must recompute first (stale guard). | P0 | v1 | missing | no recommendation engine found |
+| REC-030 | “Open” opens the recommendation’s scenario in the Schedule tab. | P0 | v1 | done | F76 Open loads the recommendation scenario (scenarioOf); test-alerts.mjs |
+| REC-031 | “Open ▾” menu: Open, Open in new tab, Compare, Accept…, Copy as scenario. | P1 | v1 | partial | F76 Open menu: Open, Compare (opens F80), Accept, Copy as scenario. Open in new tab disabled |
+| REC-032 | Accept shows the change set (Review edits) and merges it into the live schedule as one undoable transaction; the alert becomes resolved and records which recommendation was accepted and by whom. | P0 | v1 | done | app/src/alerts/recommend.js planAccept + F76 Review edits dialog, one snapUndo, alert resolved with accepted recommendation; test-alerts.mjs |
+| REC-033 | Accept is blocked if the live schedule changed since the recommendation was computed; the user must recompute first (stale guard). | P0 | v1 | done | app/src/alerts/recommend.js isStale blocks accept; test-alerts.mjs |
 | REC-034 | Compare overlay on the timeline (two scenarios drawn at once) is not in any source. Build only if Enrico confirms (§32). | P2 | v2 | missing | no recommendation engine found |
 
 ### 17. Time-location chart (linear scheduling) and AI chart creation
