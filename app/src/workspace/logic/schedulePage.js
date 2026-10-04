@@ -28,12 +28,15 @@ export function scheduleRows(row, o = {}) {
       kids(s.id, depth + 1);
     }
   };
-  for (const c of row.cutoffs.slice().sort((a, b) => b.ver - a.ver)) {
+  const ids = new Set(row.cutoffs.map(c => c.id)), newest = (a, b) => b.ver - a.ver;
+  const add = (c, depth) => {
     const e = editorsOf(o.audit, row.code, c.label), isOpen = c.id === o.openCid;
-    out.push({ key: 'v' + c.id, kind: 'schedule', depth: 0, id: c.id, ver: c.ver, name: c.label, date: c.cutoff_date, isOpen, baseline: baselineName((o.baselines || {})[c.id], o.projects, row.code), editors: e.editors, last: e.last });
-    for (const t of (o.tags || {})[c.id] || []) out.push({ key: 't' + c.id + '.' + t.id, kind: 'tag', depth: 1, id: t.id, cid: c.id, name: t.name, date: c.cutoff_date, baseline: '', editors: t.by ? [t.by] : [], last: t.at || null });
-    if (isOpen) kids(null, 1); // scenarios are forks of the schedule on screen
-  }
+    out.push({ key: 'v' + c.id, kind: 'schedule', depth, id: c.id, ver: c.ver, name: c.label, from: c.from || null, date: c.cutoff_date, isOpen, baseline: baselineName((o.baselines || {})[c.id], o.projects, row.code), editors: e.editors, last: e.last });
+    for (const t of (o.tags || {})[c.id] || []) out.push({ key: 't' + c.id + '.' + t.id, kind: 'tag', depth: depth + 1, id: t.id, cid: c.id, name: t.name, date: c.cutoff_date, baseline: '', editors: t.by ? [t.by] : [], last: t.at || null });
+    if (isOpen) kids(null, depth + 1); // scenarios are forks of the schedule on screen
+    for (const k of row.cutoffs.filter(x => x.from && x.from.id === c.id).sort(newest)) add(k, depth + 1); // clones from the stored source id
+  };
+  for (const c of row.cutoffs.filter(x => !(x.from && ids.has(x.from.id))).sort(newest)) add(c, 0); // no stored source (older versions) or it was deleted
   return out;
 }
 

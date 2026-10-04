@@ -36,11 +36,17 @@ const row = (await store.projects()).find(p => p.id === prj.id);
   const scenarios = [{ id: 'a', name: 'Crash', parent: null, createdAt: 50, creator: 'user' }, { id: 'b', name: 'Crash + night shift', parent: 'a', createdAt: 60, creator: 'agent' }];
   S.saveTag(store, c2.id, 'Issued for review', { project: open, by: 'ana@x', at: 8000 });
   const rows = S.scheduleRows(row, { audit, projects: [row], baselines: { [c2.id]: V.baselineOf(open) }, openCid: c2.id, scenarios, tags: { [c2.id]: S.listTags(store, c2.id) } });
-  eq(rows.map(r => [r.kind, r.depth, r.name]), [['schedule', 0, c2.label], ['tag', 1, 'Issued for review'], ['clone', 1, 'Crash'], ['clone', 2, 'Crash + night shift'], ['schedule', 0, c1.label]],
-    'WS-003: schedules newest first, clones as a tree under their source, tags under their schedule');
-  const r2 = rows[0];
+  eq(rows.map(r => [r.kind, r.depth, r.name]), [['schedule', 0, c1.label], ['schedule', 1, c2.label], ['tag', 2, 'Issued for review'], ['clone', 2, 'Crash'], ['clone', 3, 'Crash + night shift']],
+    'WS-003: scenarios and tags as a tree under their schedule, a cloned version under its source');
+  const r2 = rows[1];
   eq([r2.baseline, r2.editors, r2.last, r2.date, r2.isOpen], ['BLD · ' + c1.label, ['ana@x', 'budi@x'], 9000, c2.cutoff_date, true], 'WS-006 / WS-010: the row carries Baseline, Editors, Last Update and the data date');
-  eq(rows[4].baseline, '', 'a schedule without a baseline has an empty Baseline cell');
+  eq(c2.from, { id: c1.id, label: c1.label }, 'WS-003: a cloned version stores the id and name of its source at clone time');
+  const treeRows = S.scheduleRows(row, { projects: [row], openCid: c2.id, scenarios, tags: {} });
+  eq(treeRows.map(r => [r.kind, r.depth, r.name]), [['schedule', 0, c1.label], ['schedule', 1, c2.label], ['clone', 2, 'Crash'], ['clone', 3, 'Crash + night shift']], 'WS-003: a clone shows under its source from the stored id');
+  const legacy = { ...row, cutoffs: row.cutoffs.map(({ from, ...c }) => c) };
+  eq(S.scheduleRows(legacy, { openCid: c2.id }).map(r => [r.kind, r.depth, r.name]), [['schedule', 0, c2.label], ['schedule', 0, c1.label]], 'WS-003: versions saved before the field stay top-level, newest first');
+  eq(S.scheduleRows({ ...row, cutoffs: [{ ...c2, from: { id: 9999, label: 'gone' } }] }, {}).map(r => r.depth), [0], 'a clone whose source is deleted stays top-level');
+  eq(rows[0].baseline, '', 'a schedule without a baseline has an empty Baseline cell');
   eq(S.baselineName({ code: 'BLD', version: 9 }, [row], 'BLD'), 'BLD · 9 ?', 'a baseline that no longer exists is flagged');
   eq(V.baselineStatus(V.baselineOf(open), [row], 'BLD').cutoff.id, c1.id, 'WS-006: the reference resolves to the stored schedule (any version of any project can be the baseline)');
   eq(V.baselineOf(V.withBaseline(open, null)), null, 'clearing the baseline empties the cell');
