@@ -13,6 +13,8 @@ import { recoveryPlan } from '../src/analysis/forensics/recovery.js';
 import { riverside, rev } from './forensics-fixture.mjs';
 import { runHealth } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
+import { newItem, transition, distribute, nextDue, dueNow, trackDecisions } from '../src/analysis/reports/distribution.js';
+import { parseProgressCsv, runPull, pullsDue } from '../src/analysis/progress/pulls.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -211,6 +213,52 @@ ok(rec.edits.every(e => e.field === 'duration' && e.after < e.before && e.after 
 const noCut = recoveryPlan(UU1, [evt], { maxEdits: 0 });
 ok(noCut.edits.length === 0 && noCut.residualWd === noCut.delayWd && !noCut.ok, 'with no cuts allowed nothing is recovered and it says so');
 ok(JSON.stringify(UU1.project.activities.map(a => a.dur)) === JSON.stringify(rev('Update 1', riverside()).project.activities.map(a => a.dur)), 'the source update is untouched');
+
+section('RPT-004 review, approve, distribute');
+let it = newItem('r1', 'Monthly report', 'ana');
+ok(!transition(it, 'approved', 'bo', 1).ok && !transition(it, 'distributed', 'bo', 1).ok, 'a draft cannot jump to approved or distributed');
+it = transition(it, 'in_review', 'ana', 1).item;
+ok(transition(it, 'approved', 'ana', 2).error === 'the author cannot approve their own report', 'the author cannot approve their own report');
+it = transition(it, 'approved', 'bo', 2).item;
+ok(it.state === 'approved' && it.approver === 'bo' && it.history.length === 2, 'a second person approves, history records who and when');
+ok(transition(it, 'draft', 'ana', 3).item.approver === undefined, 'an edit returns it to draft and clears the approval');
+const sentTo = [];
+const senders = { email: async (i, to) => sentTo.push(to), slack: async () => { throw new Error('channel down'); } };
+const d0 = await distribute(newItem('r2', 'x', 'a'), [{ channel: 'email', to: 'x@y' }], senders, 'bo', 4);
+ok(!d0.ok && sentTo.length === 0, 'an unapproved report is not distributed');
+const d1 = await distribute(it, [{ channel: 'email', to: 'pm@x.com' }, { channel: 'slack', to: '#pm' }, { channel: 'teams', to: 'g' }], senders, 'bo', 5);
+ok(d1.ok && d1.sent.join() === 'email' && d1.failed.length === 2 && d1.item.state === 'distributed' && sentTo[0] === 'pm@x.com', 'email sent; a failing channel and a channel with no sender are reported as not sent, never as sent');
+ok(!(await distribute(it, [{ channel: 'teams', to: 'g' }], senders, 'bo', 6)).ok, 'when nothing sent, the report stays approved');
+const MON = Date.UTC(2026, 9, 5, 12, 0), WED = Date.UTC(2026, 9, 7, 9, 0);
+ok(nextDue({ every: 'week', weekday: 1, hour: 8 }, MON) === Date.UTC(2026, 9, 12, 8, 0), 'weekly on Monday 08:00 after Monday noon is next Monday');
+ok(nextDue({ every: 'month', day: 1 }, WED) === Date.UTC(2026, 10, 1, 8, 0) && nextDue({ every: 'hourly' }, WED) === null, 'monthly on the 1st; an unknown cadence is null');
+ok(dueNow([{ id: 'a', cadence: { every: 'day', hour: 8 }, lastAt: Date.UTC(2026, 9, 6, 8, 0) }, { id: 'b', cadence: { every: 'week', weekday: 1 }, lastAt: Date.UTC(2026, 9, 5, 8, 0) }], WED).map(x => x.id).join() === 'a', 'a daily item is due, a weekly one sent on Monday is not');
+
+section('RPT-006 decision tracker');
+const NOW = Date.UTC(2026, 9, 30);
+const tr = trackDecisions([
+  { id: 'D1', title: 'Crane type', firstVisible: '2026-10-10', informed: '2026-10-14', costPerDay: 1500 },
+  { id: 'D2', title: 'Facade', firstVisible: '2026-10-20' },
+  { id: 'D3', title: 'Piling', firstVisible: '2026-09-01', informed: '2026-09-02', approved: '2026-09-11', costPerDay: 1000 },
+], NOW);
+ok(tr.pending === 2 && tr.oldest === 'D1' && tr.rows.map(r => r.id).join() === 'D1,D2,D3', 'pending first, oldest first');
+ok(tr.rows[0].ageDays === 20 && tr.rows[0].informedAfterDays === 4 && tr.rows[0].waitCost === 30000 && tr.rows[0].costIsEstimate, 'age 20 d, informed after 4 d, waiting cost = planner figure x age, flagged as an estimate');
+ok(tr.rows[1].waitCost === null && tr.rows[1].ageDays === 10, 'with no cost figure the cost is null, nothing is made up');
+ok(tr.rows[2].ageDays === 10 && !tr.rows[2].pending && tr.totalWaitCost === 30000, 'an approved decision stops ageing at approval and is not in the pending total');
+
+section('ADM-001 scheduled progress pulls');
+const id0 = P.activities[0].id;
+const csv = parseProgressCsv(['Activity,Percent,Remain', id0 + ',100,', ',50,', id0 + 'x,abc,'].join('\n'));
+ok(csv.rows.length === 1 && csv.rows[0].id === id0 && csv.rows[0].pct === 100 && csv.bad.length === 2, 'CSV: one good row, a missing id and a non-number are listed as bad, not guessed');
+ok(parseProgressCsv('a,b\n1,2').error === 'no id column' && parseProgressCsv('').error, 'a file without an id column or empty is refused');
+const src = { id: 'site-csv', kind: 'csv', mode: 'partial', cadence: { every: 'day', hour: 6 } };
+const adapters = { csv: async () => ({ rows: csv.rows, statusDay: 10 }) };
+const pr = await runPull(src, adapters, P, 1);
+ok(pr.ok && pr.preview.mode === 'partial' && pr.preview.changes.length > 0 && pr.preview.label === 'Scheduled pull from site-csv', 'a pull returns a status preview with its changes; nothing is committed');
+ok(!(await runPull({ ...src, kind: 'opc' }, adapters, P, 1)).ok && /no opc connector/.test((await runPull({ ...src, kind: 'opc' }, adapters, P, 1)).error), 'a source whose connector is not set up is refused, by name');
+ok(/pull failed: boom/.test((await runPull(src, { csv: async () => { throw new Error('boom'); } }, P, 1)).error) && !(await runPull({ ...src, kind: 'ftp' }, adapters, P, 1)).ok, 'a failing connector and an unknown kind are errors the user can read');
+ok(pullsDue([{ ...src, lastAt: Date.UTC(2026, 9, 6, 6, 0) }, { ...src, id: 'fresh', lastAt: Date.UTC(2026, 9, 7, 6, 30) }], WED).join() === 'site-csv', 'only the source past its next slot is due');
+ok(JSON.stringify(P.activities.find(a => a.id === id0)).includes('"status":"Complete"') === false, 'the project itself is untouched');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
