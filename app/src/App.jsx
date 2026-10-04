@@ -593,7 +593,7 @@ export default class App extends React.Component {
       importSummary: st.importPanel ? st.importSummary : null, importPreview: st.importPreview || null, sheetPick: st.sheetPick || null, onSheetConfirm: this.sheetPickConfirm, onSheetCancel: () => this.setState({ sheetPick: null }), onPreviewPick: this.previewPick, onPreviewConfirm: this.previewConfirm, onPreviewCancel: () => this.setState({ importPreview: null }), onImportPanelClose: () => this.setState({ importPanel: false }), onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } })), onImportAction: this.relinkImport, onLogicOpen: this.logicOpen, logicNeeded: !!(st.importPanel && this.project && this.logicDetect().needed), logic: st.logic || null, dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
       spider: this.spiderVals(st), spiderParity: st.tab === 'valid' ? this.spiderParityVals() : null, calcStamp: this.calcStamp(),
-      onLevel: () => this.runLevel(true),
+      onLevel: () => this.levelAsync(true),
       onOptimize: () => this.runOptimize(),
       optimizeLabel: phase === 'searching' ? (st.anim.playing ? 'Pause search' : 'Resume') : 'Optimize ▸',
       onReset: () => this.reset(),

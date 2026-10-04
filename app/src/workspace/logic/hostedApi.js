@@ -76,6 +76,7 @@ export const ROUTES = [
   R('GET', '/api/ai/usage', 'model usage', 'session', 'viewer', 'ai'),
   R('POST', '/api/ai/chat', 'chat with the agent', 'session', 'viewer', 'ai'),
   R('POST', '/api/orgs/:org/scripts/run', 'run a script headless (the same session as the command line)', 'session or token', 'viewer', 'scripts', [200, 400, 401, 402, 403, 404, 413]),
+  R('POST', '/api/orgs/:org/engine/run', 'run the engine (CPM or levelling) on a posted project; nothing is stored', 'session', 'viewer', 'scripts', [200, 400, 401, 404, 413]),
   R('GET', '/api/orgs/:org/tokens', 'list the personal API tokens (never the secret)', 'session', 'viewer', 'scripts'),
   R('POST', '/api/orgs/:org/tokens', 'mint a personal API token scoped to a role', 'session', 'viewer', 'scripts', [200, 400, 401, 403, 404]),
   R('DELETE', '/api/orgs/:org/tokens/:id', 'revoke a token', 'session', 'viewer', 'scripts', [200, 401, 404]),
