@@ -7,6 +7,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
+import * as D from '../src/workspace/logic/inspectorDetail.js';
+import * as X from '../src/io/xer.js';
+import { xerUserData } from '../src/workspace/logic/importWizard.js';
+import { applyProps, propsOf } from '../src/workspace/logic/activityProps.js';
+import { removeSelected } from '../src/workspace/logic/selectionOps.js';
+import { deleteRows } from '../src/workspace/logic/bulkEdit.js';
+import { applyStructural } from '../src/agent/agent.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -60,6 +67,48 @@ console.log('1 role guard: a read-only role changes nothing through the workspac
   eq(closed(viewer), [true, true, true, true, true, true, true], 'a viewer sees name, duration, resources, lag, Expectations and the note box disabled');
   eq(closed(pl), [false, false, false, false, false, false, false], 'a planner sees them open');
   ok(['general', 'expect'].every(k => B.render(viewer, k).includes('Viewer role: read-only.') && !B.render(pl, k).includes('Viewer role: read-only.')), 'and the tab says why');
+}
+
+console.log('2 activity codes follow the activity');
+// a P6 file built from the demo: code types Discipline (CIV, MEC, ELE) and Area (N), one text user field; assign = false leaves TASKACTV out
+function codedXer(project, assign = true) {
+  const px = X.parseXER(X.projectToXER(project, E.solveCPM(project), { start: '2024-07-15' })), T = px.tables, pid = T.PROJECT.rows[0].proj_id, t = T.TASK.rows;
+  const tbl = (name, fields, rows) => { T[name] = { fields, rows: rows.map(v => Object.fromEntries(fields.map((f, i) => [f, String(v[i])]))) }; };
+  tbl('ACTVTYPE', ['actv_code_type_id', 'actv_short_len', 'seq_num', 'actv_code_type', 'proj_id', 'wbs_id', 'actv_code_type_scope'], [[11, 4, 1, 'Discipline', '', '', 'AS_Global'], [12, 4, 2, 'Area', pid, '', 'AS_Project']]);
+  tbl('ACTVCODE', ['actv_code_id', 'parent_actv_code_id', 'actv_code_type_id', 'actv_code_name', 'short_name', 'seq_num'], [[21, '', 11, 'Civil works', 'CIV', 1], [22, '', 11, 'Mechanical', 'MEC', 2], [23, '', 12, 'North yard', 'N', 1], [24, '', 11, 'Electrical', 'ELE', 3]]);
+  if (assign) tbl('TASKACTV', ['task_id', 'actv_code_type_id', 'actv_code_id', 'proj_id'], [[t[0].task_id, 11, 21, pid], [t[0].task_id, 12, 23, pid], [t[1].task_id, 11, 22, pid]]);
+  tbl('UDFTYPE', ['udf_type_id', 'table_name', 'udf_type_name', 'udf_type_label', 'logical_data_type', 'super_flag'], [[31, 'TASK', 'user_text01', 'Zone', 'FT_TEXT', 'N']]);
+  tbl('UDFVALUE', ['udf_type_id', 'fk_id', 'proj_id', 'udf_date', 'udf_number', 'udf_text', 'udf_code_id'], [[31, t[0].task_id, pid, '', '', 'North', '']]);
+  const text = X.writeXER(px), imp = X.xerToProject(text, {});
+  return { text, imp, ids: t.slice(0, 3).map(r => r.task_code), project: { ...imp.project, ext: { F16: xerUserData(X.parseXER(text), imp.meta.taskIdMap) } } };
+}
+const codesOf = (text) => { const u = xerUserData(X.parseXER(text), X.xerToProject(text, {}).meta.taskIdMap); return u ? u.codes : {}; };
+{
+  const S = codedXer(E.buildConstruction()), p0 = S.project, [a0, a1] = S.ids, ctx = { E, day0: Date.UTC(2024, 6, 15) }, k0 = p0.ext.F16;
+  eq([k0.codes[a0], k0.values[a0], k0.counts.activityCodes], [{ Discipline: 'CIV', Area: 'N' }, { Zone: 'North' }, 3], 'the import keeps the codes and user-field values by activity id, and counts them');
+  // rename (F01: the Code field)
+  const rn = applyProps(p0, a0, { ...propsOf(p0, a0, ctx), code: 'ZZ9' }, ctx);
+  eq([rn.errors, rn.project.ext.F16.codes.ZZ9, rn.project.ext.F16.values.ZZ9, a0 in rn.project.ext.F16.codes, a0 in rn.project.ext.F16.values], [[], { Discipline: 'CIV', Area: 'N' }, { Zone: 'North' }, false, false], 'a renamed activity keeps its codes and kept user-field values under the new id');
+  eq(D.codeRows(rn.project, 'ZZ9').filter(r => r.type).map(r => r.value), ['CIV', 'N'], 'the Codes tab shows them on the renamed activity');
+  eq(codesOf(X.projectToXER(rn.project, E.solveCPM(rn.project), { start: S.imp.meta.day0, source: S.text, taskIdMap: S.imp.meta.taskIdMap })).ZZ9, { Discipline: 'CIV', Area: 'N' }, 'and the export of the open file writes them on the renamed activity');
+  // delete: the selection delete, the table delete and the agent removal all go through applyStructural
+  for (const [how, del] of [['Delete', (p) => removeSelected(p, [a0]).project], ['table Del', (p) => deleteRows(p, [a0]).project], ['agent removal', (p) => applyStructural(p, { type: 'remove', id: a0 })]]) {
+    const d = del(p0).ext.F16;
+    eq([a0 in d.codes, a0 in d.values, d.codes[a1], d.counts.activityCodes, d.counts.udfValues], [false, false, { Discipline: 'MEC' }, 1, 0], how + ': the codes and values of the removed activity go, the others stay, the counts follow');
+  }
+  ok(p0.ext.F16 === k0 && k0.codes[a0].Discipline === 'CIV', 'the project before the edit is untouched');
+  const demo = E.buildConstruction(), gone = applyStructural(demo, { type: 'remove', id: demo.activities[3].id });
+  eq(Object.keys(gone), Object.keys({ ...demo, activities: [] }), 'a project without kept import data is removed from as before (no ext appears)');
+  // counts after a code edit
+  eq([D.setCode(p0, a0, 'Area', '').project.ext.F16.counts.activityCodes, D.setCode(p0, S.ids[2], 'Discipline', 'ELE').project.ext.F16.counts.activityCodes], [2, 4], 'clearing or assigning a code keeps the count of assigned codes true');
+  // a source file with the dictionary and no TASKACTV table
+  const N = codedXer(E.buildConstruction(), false), n0 = N.project, [b0] = N.ids;
+  ok(!X.parseXER(N.text).tables.TASKACTV && n0.ext.F16.codeTypes.length === 2, 'a P6 file with code types and no assignment table');
+  const set = D.setCode(n0, b0, 'Discipline', 'ELE');
+  const out = X.projectToXER(set.project, E.solveCPM(set.project), { start: N.imp.meta.day0, source: N.text, taskIdMap: N.imp.meta.taskIdMap });
+  eq(codesOf(out), { [b0]: { Discipline: 'ELE' } }, 'a code assigned in SchedMate is written by the export of the open file (TASKACTV added)');
+  eq(X.parseXER(out).tables.TASKACTV.rows.map(r => [r.actv_code_type_id, r.actv_code_id]), [['11', '24']], 'by the code ids of the source file');
+  ok(!X.parseXER(X.projectToXER(n0, E.solveCPM(n0), { start: N.imp.meta.day0, source: N.text, taskIdMap: N.imp.meta.taskIdMap })).tables.TASKACTV, 'with no code assigned the export has no TASKACTV table, like its source');
 }
 
 console.log('pl6-fix: ' + n + ' checks passed');

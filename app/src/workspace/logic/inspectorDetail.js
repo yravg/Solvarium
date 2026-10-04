@@ -4,6 +4,7 @@
 // and the soft code of the built-in projects (a.codes = [name, short], the Gantt's "by code" grouping), listed first under type ''.
 // Pure: an edit returns an edited COPY of the project for api.commit (one undo step, like every other inspector edit).
 import { applyProps } from './activityProps.js';
+import { keptCounts } from '../../agent/agent.js';
 
 export const DETAIL = ['general', 'status', 'resources', 'preds', 'succs', 'trace', 'notes', 'codes', 'udfs', 'tags', 'expect'];
 /** The tab an arrow key, Home or End moves to from `cur` (the row wraps); null for any other key. */
@@ -33,7 +34,7 @@ export function setCode(project, id, type, raw) {
   const k = project.ext.F16, codes = { ...k.codes, [id]: { ...(k.codes || {})[id] } };
   if (v) codes[id][type] = v; else delete codes[id][type];
   if (!Object.keys(codes[id]).length) delete codes[id];
-  return { ok: true, same: false, project: { ...project, ext: { ...project.ext, F16: { ...k, codes } } }, label };
+  return { ok: true, same: false, project: { ...project, ext: { ...project.ext, F16: keptCounts({ ...k, codes }) } }, label };
 }
 /** The whole edit: a read-only role is refused, a valid change goes through api.commit. -> setCode's result, or { ok: false, error: 'role' | 'commit', detail }. */
 export function commitCode(api, id, type, raw) {

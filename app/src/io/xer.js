@@ -713,8 +713,9 @@ export function writeBackXER(xer, project, opts = {}) {
     }
     // GNT-013: an activity code edited in SchedMate (project.ext.F16.codes, what the import read from these tables). The assignment the edit
     // changed or cleared goes, the new value is assigned by its code of the source dictionary; an unedited assignment stays as it was.
-    const kept = project.ext && project.ext.F16 && project.ext.F16.codes, TA = px.tables.TASKACTV;
-    if (kept && TA && ['TASKACTV', 'ACTVCODE', 'ACTVTYPE'].every(n => carried.includes(n))) {
+    // A source with the dictionary and no assignment carried gets its TASKACTV table with the first code assigned here.
+    const kept = project.ext && project.ext.F16 && project.ext.F16.codes, TA = px.tables.TASKACTV || { fields: ['task_id', 'actv_code_type_id', 'actv_code_id', 'proj_id'], rows: [] };
+    if (kept && ['ACTVCODE', 'ACTVTYPE'].every(n => carried.includes(n))) {
       const actOf = {}, tname = {}, tid = {}, short = {}, cid = {}, read = {};
       for (const r of task.rows) actOf[r.task_id] = r.task_code;
       for (const t of px.tables.ACTVTYPE.rows) { tname[t.actv_code_type_id] = t.actv_code_type; tid[t.actv_code_type] = t.actv_code_type_id; }
@@ -726,6 +727,7 @@ export function writeBackXER(xer, project, opts = {}) {
         const row = { task_id: newTask[a.id], actv_code_type_id: tid[type], actv_code_id: cid[tid[type] + '\t' + v], proj_id: projRow.proj_id };
         if (v !== read[a.id + '\t' + type] && row.actv_code_id != null && row.task_id != null) TA.rows.push(Object.fromEntries(TA.fields.map(f => [f, row[f] ?? ''])));
       }
+      if (TA.rows.length) px.tables.TASKACTV = TA;
     }
   }
 

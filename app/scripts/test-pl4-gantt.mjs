@@ -70,7 +70,7 @@ export default (app, tab) => renderToStaticMarkup(React.createElement(W, { app, 
   let ext = I.setExpect(null, A.id, 'finish', '2024-07-16').ext;
   const t0 = Date.UTC(2024, 6, 15), cpm = E.solveCPM(project);
   const app = { E, project, baseline: cpm, projApi: store, state: { ready: true, selection: A.id, editRev: 0 }, startUTC: () => t0, unit: () => 'wd', projActive: () => ({ cutoff: { id: 7 } }),
-    fmtDate: (d) => new Date(t0 + d * DAY).toISOString().slice(0, 10), wsApi: () => ({ ext: () => ext, setExt: (c, v) => { ext = v; }, select() {} }), wsFeature: () => null };
+    fmtDate: (d) => new Date(t0 + d * DAY).toISOString().slice(0, 10), wsApi: () => ({ ext: () => ext, setExt: (c, v) => { ext = v; }, select() {}, role: () => 'planner' }), wsFeature: () => null };
   const tags = render(app, 'tags'), late = Math.round((t0 + (cpm.F[A.id] - 1) * DAY - D('2024-07-16')) / DAY);
   ok(tags.includes('data-testid="insp-tags"') && tags.includes('Tender issue') && tags.includes('data-testid="insp-tag-row"'), 'the Tags tab lists the saved tag of the open schedule');
   ok(tags.includes(A.dur + ' wd') && tags.includes('+3 wd'), 'with the duration the activity had in the tag (' + A.dur + ' wd) and the difference to the screen (+3 wd)');
