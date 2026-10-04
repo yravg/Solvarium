@@ -360,7 +360,13 @@ const p = E.buildConstruction();
   check('Gantt embeds AgentTab sidebar', /ganttVisible[\s\S]*AgentTab[\s\S]*compact/s.test(appSrc) || /AgentTab v=\{v\} compact/.test(appSrc), 'App.jsx split wiring');
   check('AgentTab examples use InlineHashes', /InlineHashes text=\{ex\}/.test(agentTabSrc));
   check('AgentTab uses splitHashPills', /splitHashPills/.test(agentTabSrc));
-  check('the sent bubble shows a P6 WBS by its name', agentTabSrc.includes('InlineHashes text={m.text} labels={labelsOf()}') && fs.readFileSync(path.join(root, 'src/views/AgentBits.jsx'), 'utf8').includes('pillLabel(p.value.slice(1), labels)'));
+  {
+    // 'down' / 'productivity' are the wording of the request, never a name filter (schedules with 'Shutdown ...' activities)
+    const pd = { ...p, activities: p.activities.map((x, i) => (i < 2 ? { ...x, name: 'Shutdown ' + x.name } : x)) }, w0 = pd.activities[5].wbs;
+    const rd = A.resolveEditIntent(pd, 'Productivity of all #"' + w0 + '" is down 20%');
+    check('productivity down: the word down is not a name filter', !!rd.proposal && rd.proposal.edits.length === pd.activities.filter(x => x.wbs === w0 && x.dur > 0).length, rd.summary);
+  }
+  check('chat messages (sent bubble, reply, steps, proposal) show a P6 WBS by its name', agentTabSrc.includes('<PillLabels.Provider value={labelsOf}>') && fs.readFileSync(path.join(root, 'src/views/AgentBits.jsx'), 'utf8').includes('pillLabel(p.value.slice(1), labels)'));
   check('Gantt shows CODE column', /gtCodeW|CODE/.test(ganttSrc) && /r\.code/.test(ganttSrc));
   check('App handles modes_sample query', /modes_sample/.test(appSrc) && /buildModesSampleProposal/.test(appSrc));
   check('App handles compare_critical query', /compare_critical/.test(appSrc));
@@ -396,6 +402,7 @@ const p = E.buildConstruction();
 
   const stepsEdit = S.buildProcessingSteps('Add 3 days lag after every #Piling activity', { hasProposal: true, elapsedMs: 1200 });
   check('steps: interpreted-as step present', stepsEdit.some(s => /Interpreted query as "lag-after-every"/.test(s.label)), stepsEdit.map(s => s.label).join('|'));
+  check('steps: a multi-word mention stays one pill in the filter detail', S.buildProcessingSteps('Extend #"1 / 1" by 5 days', { hasProposal: true, elapsedMs: 900 }).some(s => s.id === 'filter' && s.detail === '#"1 / 1"'));
   check('steps: filter detail lists chips', stepsEdit.some(s => s.id === 'filter' && s.detail === '#Piling'), JSON.stringify(stepsEdit.find(s => s.id === 'filter')));
   check('steps: edit turn ends with Generating edits', stepsEdit[stepsEdit.length - 1].label === 'Generating edits');
   check('steps: elapsed monotone, last = elapsedMs', stepsEdit.every((s, i) => i === 0 || s.elapsedMs >= stepsEdit[i - 1].elapsedMs) && stepsEdit[stepsEdit.length - 1].elapsedMs === 1200);
