@@ -145,4 +145,17 @@ console.log('IMP-005 OPC contract and stub');
   const w = C.createOpcStub({ permissions: ['edit'] }); const sent = await C.pushChanges(w, 'P1', [{ key: 'A|dur' }, { key: 'B|dur' }]); ok(sent.ok && sent.sent === 2 && w.log.length === 1, 'an editor pushes the change set');
   let threw = false; try { await C.pullAll({}, 'P'); } catch { threw = true; } ok(threw, 'a connector that lacks methods is refused');
 }
+console.log('UI-002 App mixin');
+{
+  const { viewUrlActions: U } = await import('../src/state/viewUrl.js');
+  const calls = []; globalThis.window = { location: { hash: '', pathname: '/', search: '', href: 'https://x.test/#a' }, history: { replaceState: (a, b, u) => { calls.push(u); } }, addEventListener() {}, removeEventListener() {} };
+  const self = { state: { tab: 'gantt' }, _custom: { proj: { code: 'P1', label: 'Update 2' } }, activeScenarioId: 'sc9', scenarios: [{ id: 'sc9' }], restoreScenario(id) { calls.push('restore ' + id); }, setState(s) { calls.push(['set', s.tab]); } };
+  for (const k of Object.keys(U)) self[k] = U[k].bind(self);
+  eq(self.currentView(), { tab: 'gantt', project: 'P1', version: 'Update 2', scenario: 'sc9' }, 'current view: tab, project, version, scenario');
+  self.viewUrlWrite(); ok(calls.length === 0, 'nothing is written before the link has been applied');
+  self._viewUrlLive = true; self.viewUrlWrite(); eq(calls, ['/#p=P1&v=Update+2&sc=sc9&tab=gantt'], 'then the address follows the view');
+  calls.length = 0; self.activeScenarioId = null; await self.viewUrlApply({ tab: 'data', scenario: 'sc9' }); eq(calls, [['set', 'data'], 'restore sc9'], 'a link sets the tab and restores a known scenario');
+  calls.length = 0; await self.viewUrlApply({ tab: '<x>', scenario: 'nope' }); eq(calls, [], 'an unknown tab or scenario does nothing');
+  delete globalThis.window;
+}
 console.log('\nOK ' + n + ' checks');

@@ -68,6 +68,7 @@ import { dashboardActions } from './state/dashboard.js';
 import { spiderActions } from './state/spider.js';
 import { workspaceActions } from './state/workspace.js';
 import { historyActions } from './state/history.js';
+import { viewUrlActions } from './state/viewUrl.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
 import WindowHost from './workspace/WindowHost.jsx';
 import { StatusBar } from './workspace/ShellChrome.jsx';
@@ -79,7 +80,7 @@ import { whyActions } from './state/whyView.js';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -143,6 +144,7 @@ export default class App extends React.Component {
       if (p) this.projOpen(p, p.cutoffs.some(c => c.id === s.cutoff_id) ? s.cutoff_id : null).then(ok => { if (ok) this.setState(st => (st.tab === 'projects' ? { tab: 'dash' } : null)); });
     });
     reopen();
+    this.viewUrlStart(); // UI-002: a link with #tab=...&sc=... reopens the same view
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
     chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
       document.documentElement.dataset.store = b.mode;
@@ -151,13 +153,14 @@ export default class App extends React.Component {
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
-  componentWillUnmount() { if (this._unLoc) this._unLoc(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
+  componentWillUnmount() { if (this._unLoc) this._unLoc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
   /** Hosted: the organisation's model requests against its limit (T-12-02); a no-op elsewhere. */
   refreshAiUsage() {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(() => {});
   }
   componentDidUpdate(prevProps, prevState) {
     // the ribbon group picked on the tab row only lasts while you stay on that screen (Ribbon.jsx ribbonGroup)
+    if (this.state.tab !== prevState.tab || this.state.scenRev !== prevState.scenRev || this.state.ready !== prevState.ready) this.viewUrlWrite();
     if (this.state.tab !== prevState.tab && this.state.ribbonGrp) this.setState({ ribbonGrp: null });
     if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
     // T-26-11: a band, weight or set change re-scores the open health results at once
