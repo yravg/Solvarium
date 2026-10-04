@@ -392,8 +392,8 @@ export default function AgentTab({ v, compact = false }) {
               <div style={{ marginTop: 6 }}>
                 <button type="button" onClick={() => setSummaryOpen(o => !o)} data-testid="agent-summary-toggle" aria-expanded={summaryOpen} style={{ background: 'none', border: 'none', color: '#2F6B4F', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 12.5, fontWeight: 600 }}>{summaryLinkLine()} {summaryOpen ? '▾' : '▸'}</button>
               </div>
-              {summaryOpen && v.agSummaryText ? (
-                <pre style={{ marginTop: 8, whiteSpace: 'pre-wrap', fontFamily: mono, fontSize: 10.5, color: '#3E4B41', background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: 6, padding: 8, maxHeight: 160, overflow: 'auto' }}>{v.agSummaryText}</pre>
+              {summaryOpen && v.agSummary && v.agSummary() ? (
+                <pre style={{ marginTop: 8, whiteSpace: 'pre-wrap', fontFamily: mono, fontSize: 10.5, color: '#3E4B41', background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: 6, padding: 8, maxHeight: 160, overflow: 'auto' }}>{v.agSummary()}</pre>
               ) : null}
               {v.agMsgs.length === 0 && examples.length ? (
                 <div style={{ marginTop: 10, borderTop: '1px dashed #E4DAC4', paddingTop: 8 }} data-testid="agent-inline-examples">

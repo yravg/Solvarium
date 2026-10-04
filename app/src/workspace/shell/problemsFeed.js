@@ -10,8 +10,9 @@ export function problemsOf(app) {
   if (!p || !app.state || !app.state.ready) return [];
   try {
     const dd = app.displayData(), cpm = app.cpmForView(), key = [p, cpm, app.leveled, dd && dd.kind];
-    if (memo && memo.key.every((x, i) => x === key[i])) return memo.rows;
-    const findings = runHealth(p, cpm, app.activeScheme ? app.activeScheme() : undefined);
+    if (memo && (memo.key.every((x, i) => x === key[i]) || app._bigJob === p)) return memo.rows; // IMP-007: a large schedule whose CPM is in the worker keeps the last count
+    const big = app._bigHealth;
+    const findings = big && big.cpm === cpm ? big.findings : runHealth(p, cpm, app.activeScheme ? app.activeScheme() : undefined);
     const rows = buildProblems({ cpm: app.baseline, overloads: dd ? dd.overloads : [], resources: p.resources, findings });
     memo = { key, rows };
     return rows;

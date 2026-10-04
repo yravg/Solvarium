@@ -2,9 +2,11 @@
 // Window state (open windows, docking, panels) is added by the workspace shell; the contract features rely on is workspace/api.js.
 
 import { calcState } from '../workspace/logic/calcState.js';
+import { LAZY } from '../analysis/gantt/rowWindow.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 // "Recalculate diagrams automatically" (project properties, ext.F23.autoRecalc, default on)
+const unsolved = new WeakSet(); // projects put on screen before their CPM came back (wsCommitBig)
 export const autoRecalcOf = (project) => !(project && project.ext && project.ext.F23 && project.ext.F23.autoRecalc === false);
 
 export const workspaceActions = {
@@ -14,6 +16,7 @@ export const workspaceActions = {
   wsCommit(edited, label = 'Edit') {
     const E = this.E;
     if (!E || !edited) return { ok: false, error: 'no project' };
+    if (edited.activities.length > LAZY.rows && typeof Worker !== 'undefined') return this.wsCommitBig(edited, label);
     const t0 = now();
     const cpm = E.solveCPM(edited);
     const ms = Math.round((now() - t0) * 10) / 10;
@@ -40,6 +43,50 @@ export const workspaceActions = {
     this.pushUpdate('data', label, edited.activities.length + ' activities');
     return { ok: true, cpm };
   },
+  // IMP-007: above the lazy threshold the edit is on screen at once and its CPM comes back from a worker (workspace/logic/cpmBig.js), so the page
+  // is never held by the solve. Until the answer the dates are the previous calculation; an answer for a project that is no longer the open one
+  // is dropped; a schedule that cannot be solved is undone and the reason shown. Returns { ok, cpm: the previous result, pending: Promise }.
+  wsCommitBig(edited, label) {
+    const n = edited.activities.length, auto = autoRecalcOf(edited), t0 = now();
+    this.snapUndo(label);
+    const before = this._undo.before, hadSpiderPlan = !!this.spiderRunOf(this.leveled);
+    if (auto) this._calcSnap = null; else if (!this._calcSnap) this._calcSnap = { project: this.project, cpm: this.baseline };
+    const p = this.project = this.spiderSyncEdit(edited);
+    unsolved.add(p);
+    this.leveled = null; this.levelEvents = null; this._opt = null; this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
+    this.stopLoop();
+    this.setState(s => ({
+      display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 },
+      draftErrors: [], draft: null, editRev: s.editRev + 1, selection: null, lastMove: null,
+      dragLab: { ...s.dragLab, zeroed: null, results: {} }, convRev: s.convRev + 1,
+    }));
+    this.toastUndo(label + ' · calculating ' + n + ' activities…', 600000);
+    const pending = this.wsSolveBig(label, (cpm) => {
+      calcState.edited({ autoRecalc: auto, ms: Math.round(now() - t0), n });
+      this.toastUndo(label + ' · ' + before + ' → ' + (p.defaultCal === 'wd5' ? cpm.makespanWd + ' wd' : cpm.makespan + ' d'));
+      this.parityStale(label + ' applied');
+      if (hadSpiderPlan && this.spiderOn()) this.spiderLevelRun({}, { silent: true });
+      this.pushUpdate('data', label, n + ' activities');
+    });
+    return { ok: true, cpm: this.baseline, pending };
+  },
+  // the CPM and the LST order of the open project from the worker; installed only while that project is still the open one
+  wsSolveBig(label, done) {
+    const p = this._bigJob = this.project;
+    return import('../workspace/logic/cpmBig.js').then(m => m.cpmBigAsync(p, () => this.project === p, undefined, this.activeScheme ? this.activeScheme() : undefined)).then(r => {
+      if (this._bigJob === p) this._bigJob = null;
+      if (!r || this.project !== p) { this.wsBigCatchUp(); return null; }
+      unsolved.delete(p);
+      if (!r.cpm.ok) { this.undo(); this.toastUndo(label + ' undone: ' + (r.cpm.error || 'schedule cannot be solved')); return r.cpm; }
+      this._bigHealth = r.findings && { cpm: r.cpm, findings: r.findings }; // read by shell/problemsFeed.js instead of a run on the page
+      this.baseline = r.cpm; this.order = r.order; this.orderRule = 'LST'; this._dragCache = {}; this._critCache = null;
+      if (done) done(r.cpm);
+      this.setState(s => ({ calcRev: (s.calcRev || 0) + 1 }));
+      return r.cpm;
+    });
+  },
+  // Undo / Redo (state/history.js histRestore) can bring back a project whose answer was dropped: its dates are calculated now
+  wsBigCatchUp() { if (unsolved.has(this.project) && this._bigJob !== this.project) this.wsSolveBig('Edit'); },
   // Data a feature keeps on the project (project.ext[featureId]); it is saved with every version because the store serialises the whole project.
   wsSetExt(featureId, data, label) {
     if (!this.project) return { ok: false, error: 'no project' };

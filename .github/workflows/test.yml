@@ -85,6 +85,7 @@ jobs:
       - run: npm run test:pl4-engine
       - run: npm run test:pl5-worker
       - run: npm run test:pl6-worker
+      - run: npm run test:pl6-scale
       - run: npm run test:pl2-collab
       - run: npm run test:pl2-overlay
       - run: npm run test:pl-analysis
