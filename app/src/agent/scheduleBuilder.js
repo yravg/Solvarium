@@ -134,6 +134,7 @@ export function builderPrompt(answers, lang, seed = 1) {
     'Shape: {"name":"...","workdays":5,"wbs":["..."],"activities":[{"id":"A10","name":"...","wbs":"...","dur":5,"preds":["A5"]' + (extra.length ? ',' + extra.join(',') : '') + '}]}',
     'Rules: ids are unique; dur is a whole number of working days (0 for milestones); preds lists ids of this schedule (finish-to-start).',
     'Exactly one activity has no preds (the start milestone) and exactly one has no successor (the finish milestone); every other activity has at least one predecessor and one successor. No loops.',
+    'Keep what the description states: "start" / "finish" (YYYY-MM-DD) when it dates an activity, "constraint":{"type":"SNET","date":"YYYY-MM-DD"} (SNET SNLT FNET FNLT MSO MFO) for a fixed date, top-level "caps":{"Concrete crew":4} for a limit on a resource, "source":{"doc":"...","page":3,"table":"2"} when it comes from a document.',
     'Use the key milestones and leave out what the planner excludes. 8 to 40 activities.',
     cols.length > 4 ? 'Include only these optional fields: ' + cols.slice(4).join(', ') + '.' : 'Do not include resources, materials or cost.',
     'Write every name in ' + (lang === 'id' ? 'Indonesian' : 'English') + '.',
@@ -156,7 +157,9 @@ export function parseReply(out) {
 // ---------- spec → engine project, checked by the engine ----------
 /**
  * Build the engine project and list every problem: { kind, id, pred? } with kind
- * bad_duration | missing_pred | duplicate | no_logic | loop | unsolvable. A spec with problems can not be opened.
+ * bad_duration | missing_pred | duplicate | no_logic | loop | unsolvable | bad_constraint | over_cap. A spec with problems can not be opened.
+ * Constraint-aware (GEN-005): activity.constraint { type, date } becomes the engine constraint, spec.caps { resource: n } the capacity,
+ * and with caps the dates are the levelled ones (AIRL, LST order). → dates { id: { start, finish } } ISO.
  */
 export function checkSpec(E, spec, answers, today) {
   const problems = [];
@@ -177,33 +180,44 @@ export function checkSpec(E, spec, answers, today) {
   const total = acts.reduce((s, a) => s + (Number.isInteger(a.dur) && a.dur > 0 ? a.dur : 0), 0);
   const H = Math.ceil(total * 7 / wd) + 60;
   const day0 = (new Date(start + 'T00:00:00Z').getUTCDay() + 6) % 7; // Mon = 0
-  const resIds = new Map();
+  const resIds = new Map(), caps = spec.caps && typeof spec.caps === 'object' ? spec.caps : null;
+  const cstrOf = (a) => {
+    const c = a.constraint; if (!c) return null;
+    if (!E.CSTR_TYPES.includes(c.type) || !isIso(c.date)) { problems.push({ kind: 'bad_constraint', id: a.id }); return null; }
+    return { cstr: { type: c.type, day: Math.round((Date.parse(c.date) - Date.parse(start)) / 864e5) + (/^M?F/.test(c.type) ? 1 : 0) } }; // a finish day is exclusive
+  };
   for (const a of acts) for (const r of a.resources || []) if (r && r.name && !resIds.has(r.name)) resIds.set(r.name, 'R' + (resIds.size + 1));
   const project = {
     key: 'ai-built', name: String(spec.name || trIn(answers.lang || 'en', 'builder.default_name')), unit: 'wd', horizon: H, defaultCal: 'main',
     calendars: { main: E.makeCalendar('main', wd + '-day week', week, day0, H) },
-    resources: [...resIds].map(([name, rid]) => ({ id: rid, name, cap: Math.max(1, ...acts.flatMap(a => (a.resources || []).filter(r => r.name === name).map(r => Number(r.qty) || 1))), rate: 0, color: '#3E7CB1' })),
+    resources: [...resIds].map(([name, rid]) => ({ id: rid, name, cap: caps && caps[name] != null && Number.isFinite(+caps[name]) ? Math.max(0, +caps[name]) : Math.max(1, ...acts.flatMap(a => (a.resources || []).filter(r => r.name === name).map(r => Number(r.qty) || 1))), rate: 0, color: '#3E7CB1' })),
     activities: acts.map(a => ({
       id: a.id, name: String(a.name || a.id), wbs: a.wbs ? String(a.wbs) : undefined, dur: Number.isInteger(a.dur) && a.dur >= 0 ? a.dur : 0,
       preds: a.preds.filter(p => ids.has(p)).map(p => ({ id: p, type: 'FS', lag: 0 })),
       req: Object.fromEntries((a.resources || []).filter(r => r && resIds.has(r.name)).map(r => [resIds.get(r.name), Number(r.qty) || 1])),
-      crash: null, cal: 'main',
+      crash: null, cal: 'main', ...cstrOf(a),
       ...(a.materials ? { materials: a.materials } : {}), ...(a.cost != null ? { cost: Number(a.cost) || 0 } : {}),
     })),
     dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: answers.lang === 'id' ? 'Rp' : '$', aiBuilt: true,
   };
-  let finish = null;
+  for (const a of project.activities) for (const r of project.resources) if ((a.req[r.id] || 0) > r.cap) problems.push({ kind: 'over_cap', id: a.id, pred: r.name });
+  let finish = null, dates = null;
   if (!problems.some(p => p.kind === 'loop')) {
     const cpm = E.solveCPM(project);
     if (!cpm.ok) problems.push({ kind: 'unsolvable', id: '—' });
     else {
       for (const a of project.activities) if (!Number.isFinite(cpm.F[a.id]) || cpm.F[a.id] > H) problems.push({ kind: 'unsolvable', id: a.id });
-      const last = Math.max(0, ...project.activities.map(a => cpm.F[a.id] || 0));
+      const lev = caps && !problems.length ? E.airl(project, E.makeOrder(project, 'LST')) : null, sch = lev && lev.ok ? lev : cpm;
+      const last = Math.max(0, ...project.activities.map(a => sch.F[a.id] || 0));
       finish = addDays(start, Math.max(0, last - 1));
+      dates = Object.fromEntries(project.activities.map(a => [a.id, { start: addDays(start, sch.S[a.id]), finish: addDays(start, a.dur ? sch.F[a.id] - 1 : sch.S[a.id]) }]));
     }
   }
-  return { project, problems, startDate: start, finish };
+  return { project, problems, startDate: start, finish, dates };
 }
+
+/** GEN-003: the size of the proposal, "Edits — N changes": activities, links and resources. */
+export const changeCount = (project) => project.activities.reduce((s, a) => s + 1 + a.preds.length, project.resources.length);
 
 // Kahn's algorithm from both ends: what neither pass can peel off sits on a loop
 function loopMembers(acts, ids) {
@@ -226,7 +240,8 @@ export const problemText = (lang, p) => trIn(lang, 'builder.p_' + p.kind, { id: 
 const memo = new Map();
 /**
  * Generate: with `chat` (system, messages) → Promise<{ text, toolArgs }> the configured model builds it,
- * else sample data. → { spec, project, problems, startDate, finish, source }.
+ * else sample data. → { spec, project, problems, startDate, finish, dates, source } and, when the source gave dates (activity start / finish),
+ * diffs + diffText (GEN-004); an activity's source { doc, page, table } becomes its srcRef and a note line (GEN-007).
  */
 export async function generate({ E, answers, lang, chat = null, modelId = '', seed = 1, today }) {
   const a = { ...answers, lang };
@@ -245,7 +260,16 @@ export async function generate({ E, answers, lang, chat = null, modelId = '', se
     }
     spec = trimToDetail(JSON.parse(memo.get(key)), answers.detail);
   }
-  return { spec, ...checkSpec(E, spec, a, today), source };
+  const res = { spec, ...checkSpec(E, spec, a, today), source }, acts = spec.activities || [], sid = (x) => String(x.id || '').trim();
+  if (res.dates && acts.some(x => x.start || x.finish || x.source)) {
+    const G = await import('../workspace/logic/genSource.js');
+    if (acts.some(x => x.start || x.finish)) {
+      res.diffs = G.compareSourceDates(res.project.activities.map(p => ({ id: p.id, name: p.name, ...res.dates[p.id] })), Object.fromEntries(acts.map(x => [sid(x), x])));
+      res.diffText = G.differenceReply(res.diffs, lang);
+    }
+    res.project = G.withSourceRef(res.project, Object.fromEntries(acts.filter(x => x.source).map(x => [sid(x), x.source])));
+  }
+  return res;
 }
 
 /**

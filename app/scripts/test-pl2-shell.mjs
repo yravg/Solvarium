@@ -98,4 +98,62 @@ console.log('SHR-001 Share button in the header');
   for (const l of ['en', 'id']) ok(new RegExp("'shell\\.share': '\\S").test(src('i18n/' + l + '.js')), 'the button has its ' + l + ' label');
 }
 
+console.log('GEN-003 proposal applied only on Accept, GEN-004 source dates, GEN-005 constraints and resource rules, GEN-007 source reference');
+{
+  const B = await import('../src/agent/scheduleBuilder.js');
+  const today = '2026-01-05'; // a Monday
+  const spec = (over = {}) => ({ name: 'Pump house', workdays: 7, activities: [
+    { id: 'A', name: 'Start', dur: 0, preds: [] },
+    { id: 'B', name: 'Excavate', dur: 5, preds: ['A'], resources: [{ name: 'Crew', qty: 1 }], start: '2026-01-05', finish: '2026-01-09', source: { doc: 'Programme.pdf', page: 4, table: '2' } },
+    { id: 'C', name: 'Drainage', dur: 5, preds: ['A'], resources: [{ name: 'Crew', qty: 1 }], finish: '2026-01-09' },
+    { id: 'D', name: 'Slab', dur: 3, preds: ['B', 'C'], constraint: { type: 'SNET', date: '2026-01-20' }, start: '2026-01-12' },
+    { id: 'Z', name: 'Finish', dur: 0, preds: ['D'] },
+  ], ...over });
+  const gen = (s, tag) => B.generate({ E, answers: { describe: tag, detail: 'resources' }, lang: 'en', chat: async () => ({ toolArgs: s }), modelId: tag, today });
+
+  const free = await gen(spec(), 'free');
+  eq(free.problems, [], 'the spec is clean');
+  eq([free.dates.B, free.dates.C, free.dates.D], [{ start: '2026-01-05', finish: '2026-01-09' }, { start: '2026-01-05', finish: '2026-01-09' }, { start: '2026-01-20', finish: '2026-01-22' }],
+    'GEN-005: a date constraint of the source is applied (Slab starts no earlier than 20 January, logic alone gives 10 January)');
+  eq(free.project.activities.find(a => a.id === 'D').cstr, { type: 'SNET', day: 15 }, 'the constraint is on the engine activity');
+  eq(free.finish, '2026-01-22', 'the planned finish follows the constraint');
+
+  const cap = await gen(spec({ caps: { Crew: 1 } }), 'cap');
+  ok(cap.dates.B.finish === '2026-01-09' && cap.dates.C.start === '2026-01-10' && cap.dates.C.finish === '2026-01-14', 'GEN-005: a resource limit is applied: one crew, so Drainage waits for Excavate');
+  eq(cap.project.resources.map(r => [r.name, r.cap]), [['Crew', 1]], 'the limit is the capacity of the resource');
+  eq((await gen(spec({ caps: { Crew: 0 } }), 'cap0')).problems.filter(p => p.kind === 'over_cap').map(p => p.id), ['B', 'C'], 'an activity that needs more than the limit is a named problem');
+  const bad = spec(); bad.activities[3].constraint = { type: 'SOON', date: 'next week' };
+  eq((await gen(bad, 'bad')).problems, [{ kind: 'bad_constraint', id: 'D' }], 'an unreadable constraint is a named problem, not a silent drop');
+  for (const l of ['en', 'id']) for (const k of ['over_cap', 'bad_constraint']) ok(!B.problemText(l, { kind: k, id: 'D', pred: 'Crew' }).startsWith('builder.'), k + ' has its ' + l + ' message');
+
+  eq(cap.diffs.map(d => [d.id, d.field, d.source, d.cpm, d.days]), [['D', 'start', '2026-01-12', '2026-01-20', 8], ['C', 'finish', '2026-01-09', '2026-01-14', 5]],
+    'GEN-004: every date of the source that the calculated schedule does not meet, largest first; dates that match are not listed');
+  ok(/^2 dates differ from the source:\n- D start: source 2026-01-12, CPM 2026-01-20 \(\+8 d\)\n- C finish/.test(cap.diffText), 'GEN-004: the reply lists the differences');
+  eq((await gen(spec({ activities: spec().activities.map(({ start, finish, constraint, ...a }) => (a.id === 'B' ? { ...a, finish: '2026-01-09' } : a)) }), 'same')).diffText, 'CPM dates match the dates in the source.', 'matching dates say so');
+  eq((await B.generate({ E, answers: { describe: 'x' }, lang: 'en', today })).diffText, undefined, 'a source without dates adds nothing to the reply');
+
+  const b = cap.project.activities.find(a => a.id === 'B');
+  eq([b.srcRef, b.note], ['Programme.pdf, p. 4, table 2', 'Source: Programme.pdf, p. 4, table 2'], 'GEN-007: the generated activity carries document, page and table in a note');
+  ok(!('srcRef' in cap.project.activities.find(a => a.id === 'C')), 'an activity without a reference gets none');
+  ok(/"source"/.test(B.builderPrompt({}, 'en').system) && /"constraint"/.test(B.builderPrompt({}, 'en').system) && /"caps"/.test(B.builderPrompt({}, 'en').system), 'the model is asked for source dates, references, constraints and limits');
+
+  // GEN-003: nothing is written until Accept; Accept is one store call; undo removes exactly it
+  let writes = 0; const m = mem(), st = { ...m, setItem: (k, v) => { writes++; m.setItem(k, v); } };
+  const s2 = createStore({ E, storage: st, fetchText: async () => '' });
+  await s2.projects(); const w0 = writes, before = (await s2.projects()).map(p => p.id);
+  const prop = await gen(spec({ caps: { Crew: 1 } }), 'accept');
+  eq(B.changeCount(prop.project), 5 + 5 + 1, 'the proposal counts its changes: activities, links and resources');
+  eq([writes, (await s2.projects()).map(p => p.id)], [w0, before], 'generating writes nothing: the schedule is a proposal');
+  const acc = await B.openBuilt(s2, prop, 'new', { today });
+  const after = await s2.projects();
+  ok(writes > w0 && after.length === before.length + 1 && (await s2.loadVersion(acc.cutoffId)).project.activities.length === 5, 'Accept applies the whole proposal as one project');
+  eq((await s2.loadVersion(acc.cutoffId)).project.activities.find(a => a.id === 'B').srcRef, 'Programme.pdf, p. 4, table 2', 'the source reference is stored with the schedule');
+  await acc.undo();
+  eq((await s2.projects()).map(p => p.id), before, 'undo removes exactly what Accept added');
+  await assert.rejects(B.openBuilt(s2, await gen(bad, 'bad'), 'new', { today })); n++;
+  const v = src('views/ScheduleBuilder.jsx');
+  ok(/builder-edits/.test(v) && /changeCount\(/.test(v) && /builder-diffs/.test(v), 'the preview is headed "Edits — N changes" and shows the date differences');
+  for (const l of ['en', 'id']) ok(/'builder\.edits': "[^"]*\{n\}/.test(src('i18n/' + l + '.js')) && /'builder\.open_new': "(Accept|Terima)/.test(src('i18n/' + l + '.js')), 'Edits heading and Accept buttons, ' + l);
+}
+
 console.log('pl2-shell: ' + n + ' checks passed');
