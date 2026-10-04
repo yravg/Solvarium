@@ -89,6 +89,22 @@ try {
   ok(two.sc === one.last && two.tab === 'gantt' && two.hash.includes('sc=' + one.last) && two.durs === one.durs && two.durs !== one.live, 'REC-031 the new tab opens the recommendation scenario on the Gantt (its durations, not the live ones)', JSON.stringify(two));
   ok(!one.sc, 'REC-031 the first tab keeps the live schedule');
   await tab2.close();
+
+  // ---- ALR-019: the open alert count on the left rail of the app (Risk slot), gone when the alert is dismissed
+  await pg.goto(BASE); await pg.waitForSelector(tid('ws-status'), { timeout: 30000 });
+  await pg.click(tid('switcher')); await pg.click(tid('switch-construction')); await pg.waitForTimeout(500);
+  const skip = pg.locator('button:text-is("Skip onboarding")');
+  if (await skip.count()) await skip.first().click().catch(() => {});
+  ok(await pg.locator(tid('ws-rail-badge-cat-risk')).count() === 0, 'ALR-019 no badge on the rail with no open alert');
+  await pg.evaluate(() => window.__wsApp.wsOpen('F76'));
+  await pg.fill(tid('f76-text'), 'Add 50% to the duration of all #Piling activities');
+  await pg.click(tid('f76-create'));
+  await pg.waitForSelector(tid('ws-rail-badge-cat-risk'));
+  ok((await pg.innerText(tid('ws-rail-badge-cat-risk'))).trim() === '1' && /1 open/.test(await pg.innerText(tid('f76-badge'))), 'ALR-019 one open alert: the rail badge on Risk shows 1, as the window header does');
+  await pg.waitForSelector('[data-testid^="f76-open-"]', { timeout: 120000 });
+  await pg.click(tid('f76-dismiss'));
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="ws-rail-badge-cat-risk"]'));
+  ok(true, 'ALR-019 dismissing the alert removes the rail badge');
 } catch (e) { ok(false, 'run to the end', (e && e.message) || e); }
 ok(errors.length === 0, 'no page errors', errors.slice(0, 2).join(' | ').slice(0, 1500));
 await browser.close();

@@ -44,14 +44,18 @@ export const hideKey = (hidden, key) => (hidden.includes(key) ? hidden : [...hid
 export const showKey = (hidden, key) => hidden.filter(k => k !== key);
 
 // Badge counts: warnings on Plan (the calculation / integrity findings), overload res-days on Resources, unsaved edits on Control.
-// A badge with n = 0 is left out. tone: 'warn' | 'bad'.
-export function railBadges({ warnings = 0, errors = 0, overload = 0, unsaved = 0 }) {
+// Open alerts (ALR-019) on Risk and on the Alerts slot when F76 is pinned. A badge with n = 0 is left out. tone: 'warn' | 'bad'.
+export function railBadges({ warnings = 0, errors = 0, overload = 0, unsaved = 0, alerts = 0 }) {
   const b = {};
   if (warnings + errors > 0) b[catKey('plan')] = { n: warnings + errors, tone: errors > 0 ? 'bad' : 'warn' };
   if (overload > 0) b[catKey('resources')] = { n: overload, tone: 'warn' };
   if (unsaved > 0) b[catKey('control')] = { n: unsaved, tone: 'warn' };
+  if (alerts > 0) b[catKey('risk')] = b['pin:F76'] = { n: alerts, tone: 'warn' };
   return b;
 }
+
+// The alerts of the project that are not resolved or dismissed (the number alerts/store.js openCount gives; test-alerts.mjs holds them equal).
+export const openAlerts = (p) => ((((p || {}).ext || {}).F76 || {}).alerts || []).filter(a => !/resolved|dismissed/.test(a.status)).length;
 
 // Which key an Alt+digit shortcut means (the number is 1-based), or null.
 export const itemForDigit = (items, d) => items.find(i => i.num === d && i.hotkey) || null;
