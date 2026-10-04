@@ -1,8 +1,10 @@
 // GNT-017 row window of the main Gantt. Rows differ in height (phase, activity, assignment), so the window is found on the row tops.
 // Pure. workspace/logic/scheduleView.js rowWindow is the equal-height twin used by the F84 grid.
 
-/** Above this many activities the Gantt keeps one stub per activity and builds the full row only when it is drawn (`gtRowOf`). An object so a test can lower it. */
-export const LAZY = { rows: 20000 };
+/** Above `rows` activities the Gantt keeps one stub per activity and builds the full row only when it is drawn (`gtRowOf`), and the CPM of an edit is solved
+ *  in a worker (state/workspace.js wsCommitBig) up to `worker` activities: the worker's copy shares the tab's 4 GB with the page, and at 1,000,000 the tab
+ *  dies (IMP-007; 300,000 is measured). An object so a test can lower it. */
+export const LAZY = { rows: 20000, worker: 300000 };
 
 /** A Map of one entry: `get` of any other key calls `make(key)`, which sets it. The tooltip and the export read the rows one at a time. */
 export function lastOnly(make) {
