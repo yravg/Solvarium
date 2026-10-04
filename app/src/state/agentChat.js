@@ -308,6 +308,7 @@ export const agentChatActions = {
     this.snapUndo('Accept'); this._wsAccepts = (this._wsAccepts | 0) + 1; // counted in the unsaved-changes prompt (F02)
     const auditChanges = diffProjects(this.project, proj);
     const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
+    const preEdit = this.cloneProject(this.project).activities; // the scenario's base for Review edits / merge (workspace F80)
     this.project = this.spiderSyncEdit(proj); this.baseline = cpm; // the Spider source follows the edit (io/spiderEdit.js)
     this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
     if (prop.structural) { this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST'; }
@@ -339,6 +340,7 @@ export const agentChatActions = {
       orderRule: this.orderRule,
       changeBaseline: preChange,
       createdAt: Date.now(),
+      base: preEdit, parent: this.activeScenarioId || null, creator: 'agent', dataDate: this.state.startDate || null, // SCN-001 (workspace/logic/scenarioOps.js)
       wasLeveled,
     };
     this.scenarios = [...(this.scenarios || []), entry];

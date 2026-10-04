@@ -27,9 +27,9 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 
 | Status | Requirements |
 |---|---|
-| done | 40 |
-| partial | 124 |
-| missing | 100 |
+| done | 44 |
+| partial | 134 |
+| missing | 86 |
 | total | 264 |
 
 Largest gaps: alerts and recommendations (ALR, REC, TLC-030..032; nothing built); skills and wiki (SKL, KB; nothing built); agent sandbox with typed schedule API (AST-008, SEC-007); inbound mail alerts (INT-002, ALR-010, SEC-008); real-time collaboration and comments (COL-001, COL-006); progress update modes Full / Auto / Partial (PRG-002..005); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
@@ -46,7 +46,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
 | UI-001 | The app is a single-page web app with a left rail, a breadcrumb, centre tabs and right actions as above. | P0 | MVP | partial | shell F02 / U01-U03, ribbon (Option A); no PlanLab breadcrumb + right-action set |
-| UI-002 | Every view state (schedule, scenario, left view, right view, sort, columns, open thread, wiki page) is in the URL so that a link reopens the same view. | P1 | MVP | missing | no URL view state found |
+| UI-002 | Every view state (schedule, scenario, left view, right view, sort, columns, open thread, wiki page) is in the URL so that a link reopens the same view. | P1 | MVP | partial | `state/viewUrl.js` + `viewState.js`: tab, project, version, scenario in the URL hash, read at start and on hashchange, unknown keys dropped; test-ws-pls + test-ws-pls-ui. Left / right view, sort, columns, thread, wiki page have no view in the app yet |
 | UI-003 | The schedule workspace is a split view. Left pane: grid + Gantt. Right pane: a selectable view (time-location chart, combined, evaluation, summary, progress, POAP, map). Right side: agent panel. Each pane can close. | P0 | MVP | partial | Gantt + agent drawer; F72 beside Gantt; right-pane view chooser not found |
 | UI-004 | The tab set is configurable per tenant (some tenants see DCMA Checks, others Health Checks; Alerts and Optimize appear only when enabled). | P1 | v1 | partial | `header.nav` groups / tabs, F37 plans |
 | UI-005 | Toasts confirm long operations (“Rescheduling finished”, “Report shared! Your team has been notified.”). | P1 | MVP | done | U11 Activity centre jobs + toasts (w12) |
@@ -71,8 +71,8 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | WS-005 | Clone schedule creates a full copy with a parent link. Edits to the clone never touch the parent. | P0 | MVP | done | Save version clones forward; scenarios are clones |
 | WS-006 | Set baseline: any schedule or tag can be the baseline of another. The Baseline column shows it. | P0 | MVP | partial | F36 / `workspace/logic/versions.js` baseline handling; no Baseline column |
 | WS-007 | Save as tag: freeze the current state with a name. Tags are listed under Saved Tags. | P1 | MVP | partial | versions (Save version) act as tags; no "Save as tag" name list |
-| WS-008 | Derived schedules panel lists schedules produced from the selected one, with an Outdated flag when the source changed after production. | P2 | v1 | missing | none found |
-| WS-009 | Bookmarks save the full URL state with a name and can be shared. | P2 | v1 | missing | no bookmarks |
+| WS-008 | Derived schedules panel lists schedules produced from the selected one, with an Outdated flag when the source changed after production. | P2 | v1 | done | F80 Derived tab: scenarios forked from the selected schedule with an Outdated flag from the logic hash (`derived.js`); test-ws-pls + test-ws-pls-ui |
+| WS-009 | Bookmarks save the full URL state with a name and can be shared. | P2 | v1 | done | F80 Bookmarks tab: name, open, copy link, delete (`viewState.js`, localStorage); test-ws-pls + test-ws-pls-ui |
 | WS-010 | Every schedule records who edited it (“Editors”) and when (“Last Update”). | P0 | MVP | partial | `server/audit.mjs`, F74; Editors column not found |
 
 ### 6. Import, export and integrations
@@ -83,7 +83,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | IMP-002 | Import resource assignment quantities exactly as in TASKRSRC. Test with the PSPLIB j120 file used in the comparison video. | P0 | MVP | partial | `test:xer` reads real files; TASKRSRC quantity check on j12051_2 not located |
 | IMP-003 | Export XER that P6 opens without errors. Round-trip test: import → export → import gives identical CPM dates, logic, codes, UDFs and resources. | P0 | MVP | partial | `xerExport.js` + F45 fidelity; "P6 opens it" not checkable in repo |
 | IMP-004 | Import P6 XML and MSP XML/MPP. | P1 | v1 | partial | `p6xml.js`, `mspxml.js` (MSP XML); no .mpp |
-| IMP-005 | OPC connector: pull schedule and risk register; push changes; inherit OPC permissions. | P1 | v1 | missing | no OPC connector |
+| IMP-005 | OPC connector: pull schedule and risk register; push changes; inherit OPC permissions. | P1 | v1 | partial | `opc.js`: connector contract, permission mapping, push guard, synthetic stub flagged demo; test-ws-pls. No real OPC connector (needs a tenant and OAuth) |
 | IMP-006 | Reschedule on import. Show a processing dialog and a “Rescheduling finished” toast. | P0 | MVP | partial | import re-solves CPM; "Rescheduling finished" toast not confirmed |
 | IMP-007 | Open and edit 1,000,000 activities. Scroll at 60 fps on a modern laptop. CPM in a Web Worker. Lazy cell computation. | P1 | v1 | partial | F25 performance, `spiderDragPool`; 1M rows not verified |
 | INT-001 | Connectors: SharePoint, Egnyte, Slack, Teams, email (in and out), Excel/CSV, REST API. Each sync event is logged for audit. | P1 | v1 | partial | Excel / CSV import-export done; no SharePoint, Egnyte, Slack, Teams, email |
@@ -97,10 +97,10 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | GEN-001 | Generate a schedule from PDF, XER, Excel/CSV, template or plain text, through the agent chat (drag-and-drop or paperclip). | P0 | v1 | partial | text description only; no PDF / XER / Excel source into the builder |
 | GEN-002 | Confirm key parameters (scope, phasing, constraints, resources, outputs) before generating when the source is ambiguous. | P1 | v1 | done | builder asks up to six scope questions (skippable) |
 | GEN-003 | Output is a proposal (“Edits — N changes”) applied only on Accept, as one transaction. | P0 | v1 | partial | builder output is engine-checked before opening; not an Accept card |
-| GEN-004 | After generation, compare CPM dates to any dates in the source and list differences in the reply. | P1 | v1 | missing | no source-date comparison |
+| GEN-004 | After generation, compare CPM dates to any dates in the source and list differences in the reply. | P1 | v1 | partial | `genSource.compareSourceDates / differenceReply` (en + id); test-ws-pls. Not yet called by the schedule builder reply |
 | GEN-005 | Generation applies constraints and resource rules (“constraint-aware builds”). | P1 | v1 | partial | engine-checked spec |
-| GEN-006 | Parametric template instantiation: fill a corporate template from project parameters. | P2 | v2 | missing | none found |
-| GEN-007 | Generated activities carry a source reference (page/table of the PDF) in a note or UDF. | P2 | v1 | missing | none found |
+| GEN-006 | Parametric template instantiation: fill a corporate template from project parameters. | P2 | v2 | partial | `genSource.instantiateTemplate`: parameters, formula durations, repeat; test-ws-pls. No template picker screen |
+| GEN-007 | Generated activities carry a source reference (page/table of the PDF) in a note or UDF. | P2 | v1 | partial | `genSource.withSourceRef`: srcRef + note; test-ws-pls. The builder / PDF import does not yet pass page and table |
 
 ### 8. Schedule view: activity grid and timeline Gantt chart
 
@@ -108,7 +108,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 |---|---|---|---|---|---|
 | GNT-020 | An inserted fragnet shows as a group of new activities with a distinct fill and a “fragnet” tag, linked into the network with its tie-in links drawn in a distinct colour. | P1 | v1 | partial | F48 fragnets, forensics TIA insert; Gantt fragnet fill not confirmed |
 | GNT-021 | After insertion, ghost bars show pre-insertion dates and the Change column shows the shift for every affected activity. | P0 | v1 | partial | baseline ghost bars exist; fragnet-specific not confirmed |
-| GNT-022 | The project finish milestone shows its shift (for example “+18 d”) and the critical path recolours. | P1 | v1 | missing | none found |
+| GNT-022 | The project finish milestone shows its shift (for example “+18 d”) and the critical path recolours. | P1 | v1 | partial | `finishShift.finishShift` ("+N d", tone, newly / no longer critical) shown as a chip in F80; test-ws-pls. Not on the Gantt finish milestone row, bars not recoloured |
 | GNT-001 | Grid + Gantt in one scroll. WBS tree with collapse. Columns configurable; defaults Name, ID, Start, End, Duration. | P0 | MVP | done | GanttTab: WBS tree, F09 column chooser |
 | GNT-002 | Column header menu: sort asc/desc, remove sort, filter, hide. | P0 | MVP | done | F24 filters and sort, header sort |
 | GNT-003 | Inline edit of duration, dates, name; edit triggers reschedule. | P0 | MVP | done | `state/ganttEdit.js`, F22, F26 |
@@ -156,18 +156,18 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | BLK-003 | Percent edits round to the schedule’s duration precision (one decimal day seen: 2.4, 1.6). | P1 | MVP | partial | integer working days only on the day grid |
 | BLK-004 | Insert-between edits (“goes between A and B”) rewire logic: A → new → B, and remove A → B. | P0 | v1 | partial | structural add / remove bridges links; insert-between not confirmed |
 | BLK-005 | A what-if creates a scenario automatically; the user does not need to clone first. | P0 | MVP | partial | scenario via footer, not automatic |
-| BLK-006 | Large edit sets (hundreds) stream into the schedule live while running (“600 edits… show up live”). | P1 | v1 | missing | none found |
+| BLK-006 | Large edit sets (hundreds) stream into the schedule live while running (“600 edits… show up live”). | P1 | v1 | partial | `editStream.streamEdits`: chunked, cancellable, equals one `applyEdits`; test-ws-pls. Not yet used by the agent Accept or a progress UI |
 | BLK-007 | Every bulk edit is one transaction with one undo. | P0 | MVP | done | one Accept = one history entry |
 
 ### 11. Scenarios, replan, comparison and review
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| SCN-001 | Any number of scenarios per schedule, created by user or agent, each with parent, name, creator, data date. | P0 | MVP | partial | last 10 per project (`airl.scenarios.v1`) |
-| SCN-002 | Scenario switcher in the breadcrumb. | P0 | MVP | partial | scenario restore in Gantt / Agent; breadcrumb switcher not found |
-| SCN-003 | Agent can create several scenarios in one turn and post a comparison table (finish, delta days, cost if loaded). | P1 | v1 | missing | none found |
-| SCN-004 | “Review edits ▾” lists every change in the scenario vs its parent, grouped by activity, with per-item accept/undo. | P1 | v1 | partial | F31 undo list; no per-item accept |
-| SCN-005 | Merge: push an accepted scenario’s change set back into the parent (“push the chosen scenario back into the schedule workflow”). | P0 | v1 | missing | no merge of a scenario into its parent |
+| SCN-001 | Any number of scenarios per schedule, created by user or agent, each with parent, name, creator, data date. | P0 | MVP | partial | `state/scenarios.js`, `agentChat.js` entry and F80 carry id, name, parent, creator, data date; test-ws-pls (scenarioMeta). Capped at the last 10-50 per project (`backups` pref), not unlimited |
+| SCN-002 | Scenario switcher in the breadcrumb. | P0 | MVP | partial | F80 lists and switches scenarios (`windows/F80Window.jsx`, test-ws-pls-ui); no breadcrumb control in the header (header owned by topbar work) |
+| SCN-003 | Agent can create several scenarios in one turn and post a comparison table (finish, delta days, cost if loaded). | P1 | v1 | partial | F80 comparison table: finish, delta, cost (`scenarioOps.compareRows`, test-ws-pls). The agent does not yet create several scenarios in one turn or post the table in chat |
+| SCN-004 | “Review edits ▾” lists every change in the scenario vs its parent, grouped by activity, with per-item accept/undo. | P1 | v1 | done | `scenarioOps.changeSet / groupByActivity / applyItems`: changes vs parent grouped by activity, per-item accept and undo; test-ws-pls (14 checks) + test-ws-pls-ui |
+| SCN-005 | Merge: push an accepted scenario’s change set back into the parent (“push the chosen scenario back into the schedule workflow”). | P0 | v1 | done | `scenarioOps.applyItems` merge into the parent scenario or, via `api.commit`, the open schedule; F80 Accept / Merge all; test-ws-pls + test-ws-pls-ui. Merge into the open schedule is blocked while the scenario itself is on screen (message shown) |
 | RPL-001 | Replan: after a change, the user can run Optimize on the scenario to re-sequence (§12). | P0 | v1 | partial | Level / Optimize on the open plan |
 | CMP-001 | Compare any two schedules: activity table of date shifts, critical path diff, KPI diff (finish, cost, effort). | P1 | v1 | partial | F36, U08 side-by-side versions |
 | CMP-002 | Change checks (assurance) show where changes happened between versions (§20). | P1 | v1 | partial | `forensics/diff.js` (revision diff) |
@@ -179,11 +179,11 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | OPT-001 | Optimize ▾ menu with runtime budget (seconds) and two modes: normal and strict. | P0 | v1 | partial | Search settings popover (budget); no normal / strict modes |
 | OPT-002 | Live progress overlay: solutions tried, improvements found, best objective value, improvement sparkline; Cancel keeps best so far (anytime search). | P0 | v1 | partial | live search in Simulate; cancel keeps best not confirmed |
 | OPT-003 | Default objective: minimum makespan respecting logic, calendars and resource limits. | P0 | v1 | done | AIRL minimum makespan |
-| OPT-004 | Objective builder: weighted sum of the terms in §12.4, with per-milestone penalty/bonus curves. | P1 | v1 | missing | F18 priority model deliberately not added |
-| OPT-005 | Decision levers in §12.3 configurable per schedule (which activities may change mode, which links are soft, which resources may scale). | P1 | v1 | missing | none found |
-| OPT-006 | Constraints beyond P6: spatial exclusion (“no work on a span while an adjacent pier is worked”), resource-loaded LOE, equipment counts, access windows. | P1 | v2 | missing | ARCL has time windows / skills / setup, no spatial exclusion |
+| OPT-004 | Objective builder: weighted sum of the terms in §12.4, with per-milestone penalty/bonus curves. | P1 | v1 | missing | F18 priority model deliberately not added (STATE.md); objective builder not built |
+| OPT-005 | Decision levers in §12.3 configurable per schedule (which activities may change mode, which links are soft, which resources may scale). | P1 | v1 | partial | `optSoft.normalizeLevers / leverAllows` (levers per schedule, unknown ids dropped); test-ws-pls. No screen, and the ARCL run does not read them yet |
+| OPT-006 | Constraints beyond P6: spatial exclusion (“no work on a span while an adjacent pier is worked”), resource-loaded LOE, equipment counts, access windows. | P1 | v2 | partial | `optSoft.resolveExclusion`: spatial exclusion groups enforced by soft links on the real CPM, loop-safe; test-ws-pls. Resource-loaded LOE, equipment counts and access windows not built; no screen |
 | OPT-007 | Output is a scenario with a change set and an evaluation (cost breakdown table) for Accept. | P0 | v1 | partial | levelled plan + cost roll-up |
-| OPT-008 | Optimised sequence is written as soft logic tagged with the run ID, so a re-run can find and replace it. | P1 | v1 | missing | none found |
+| OPT-008 | Optimised sequence is written as soft logic tagged with the run ID, so a re-run can find and replace it. | P1 | v1 | partial | `optSoft.writeSoftLogic / sequenceLinks / softRuns`: soft links tagged `soft` + `run`, a re-run replaces them; test-ws-pls. The optimiser output is not yet written through it |
 | OPT-009 | XER export of the optimised schedule keeps P6-readable logic (soft links export as ordinary relationships with a code marking them soft). | P1 | v1 | partial | XER export of levelled plan; soft-link marker not found |
 | OPT-010 | Agent can start an optimisation from chat and report the result with caveats (“underconverged search… treat this as a first pass”). | P1 | v1 | partial | "Level" from chat stays AIRL (`spiderAnswers.js` note) |
 
@@ -205,7 +205,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | DRG-001 | Compute drag for every activity and lag (set to zero, re-run CPM, measure finish shift), with fast methods for large schedules. | P1 | v1 | done | `computeDragTable`, Drag Lab, `parity/spiderDrag.js` |
 | DRG-002 | Report a reason per value: not critical; parallel critical path; reverse critical path (negative); calendar effect (drag > duration). | P1 | v1 | done | Drag Lab reasons: reverse path, calendar drag |
 | DRG-003 | Drag table download (CSV/XLSX) and a drag column in the grid. | P1 | v1 | partial | Drag Lab table; CSV / XLSX export not confirmed |
-| DRG-004 | Public in-browser drag tool (no upload) as a lead magnet. | P2 | v2 | missing | none found |
+| DRG-004 | Public in-browser drag tool (no upload) as a lead magnet. | P2 | v2 | missing | public no-upload drag page not built (marketing page, outside the app shell) |
 
 ### 15. Benchmarks and challenge problems
 
