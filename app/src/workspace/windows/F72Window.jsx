@@ -4,6 +4,7 @@
 import React from 'react';
 import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
 import { download } from '../../analysis/quality/xlsx.js';
+import F72Library from './F72Library.jsx';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 
 const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -111,7 +112,7 @@ export default function F72Window({ api, props }) {
   return (
     <WinFrame testid="f72-window">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', background: C.card, borderBottom: '1px solid ' + C.line, flexWrap: 'wrap' }}>
-        <Seg testid="f72-tab" value={tab} onChange={setTab} options={[{ value: 'chart', label: t('ws.f72.tab_chart') }, { value: 'data', label: t('ws.f72.tab_data') }, { value: '2d', label: t('ws.f72.tab_2d') }]} />
+        <Seg testid="f72-tab" value={tab} onChange={setTab} options={[{ value: 'chart', label: t('ws.f72.tab_chart') }, { value: 'data', label: t('ws.f72.tab_data') }, { value: '2d', label: t('ws.f72.tab_2d') }, { value: 'library', label: t('ws.f72.tab_library') }]} />
         <span style={{ flex: 1 }} />
         {viewer ? <Badge tone="warn" testid="f72-viewer">{t('ws.f72.viewer')}</Badge> : null}
         {tab === 'chart' ? <button type="button" className="btn ink" data-testid="f72-export" onClick={exportSvg} disabled={!scene}>↓ SVG</button> : null}
@@ -249,6 +250,7 @@ export default function F72Window({ api, props }) {
         </div>
       ) : null}
 
+      {tab === 'library' ? <F72Library api={api} project={project} viewer={viewer} onOpened={() => setTab('chart')} /> : null}
       {tab === '2d' ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 16px', display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) minmax(360px, 1fr)', gap: 18, alignContent: 'start' }} data-testid="f72-2d">
           <div>
