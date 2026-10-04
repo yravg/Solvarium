@@ -315,11 +315,26 @@ Right-clicking the time scale opens a quick menu with the zoom presets, the same
 2. **Layouts (SPG-30):** per user for now. Sharing across the team comes later with the admin portal, following the Spider standard.
 3. **Progress fill (SPG-10):** both physical % and duration % are available; **physical % is the default**.
 
-## 9. Progress (updated 2026-10-04)
+## 9. Progress (updated 2026-10-05)
 
 - Audit at `e000d83` (`docs/plans/prd-audit-2026-10-03.md`): almost all of SPG-01..33 built. DONE: 01, 02, 03, 10, 13, 20, 24, 26, 31, 33. Logic unit-tested, screen not: 06, 08, 11, 12, 14, 18, 21-23, 25, 27, 29. PARTIAL: 04, 05, 07, 09, 15-17, 19, 28, 30, 32 (gaps listed in the audit, S and M sized, about 6-8 days in all).
 - Since then: the Spider minute CPM, RSC, float set, golden gate and in-app parity card landed (suites `test:spider-*`, `test:agent-spider`; see `CLAUDE.md`, `HANDOFF.md` "Spider ..." sections). Layouts are per user; project scope is admin-only.
 - In progress (local main, not pushed): P6 in-progress parity gap loop, 1333 -> 46 field mismatches on the clean fixtures (`node scripts/autoresearch-parity.mjs`); 46 left (SS to a started / pushed successor, ALAP with SS lag, 2 stored-ALAP cases) plus 165 in fixtures 17-19; scoring stays `scoreActive:false` in the fixtures loop (owner chose B, see STATE.md).
 - Ribbon (Option A) is done and the shell reflows down to 1024 px; single file 1947 KB of the 2.0 MB budget.
-- Not re-audited since 2026-10-03: the PARTIAL rows above. Re-check them before calling this PRD closed.
+- Re-audited 2026-10-05 (code and suites read; `test:gantt-layers`, `test:gantt-parity`, `test:pl5-gantt` green). Status of the eleven rows that were PARTIAL:
 
+| SPG | Now | Evidence | Remaining gap |
+|---|---|---|---|
+| 04 | DONE | `ganttView.js:147` feeds `shadingCalendar` the rows in view; `test:gantt-layers` "single-calendar view uses the activity calendar" | none |
+| 05 | DONE | `ganttView.js:642` draws the line whenever the layer is on (day 0 too); `test-e2e-gantt.mjs:21` | none |
+| 07 | DONE | `test:pl5-gantt` "SPG-07": the TF cell of every row of the real `ganttVals` equals the CPM TF | none |
+| 09 | PARTIAL | `compareOptions` / `comparedSchedule` tested in `test:gantt-layers` | no UI test that picks a stored revision |
+| 15 | DONE | `ganttView.js:438` (`linkEnd`); `test:pl5-gantt` "SPG-15" (group link on, off, none inside the group) | none |
+| 16 | DONE | `layers.js` `resourceDependencies`; fixed to read the last working day (a delay ending after a weekend lost its arrow); `test:gantt-layers` runs it on a real `E.airl` run | Spider-profile arrows use the RSC links (tested in `test:spider-app`) |
+| 17 | PARTIAL | `colors.js` presets, saved `colorRules`, legend | no editor for colour ranges, no separate summary-row rule, no user-field source |
+| 19 | DONE | `GanttTab.jsx:324` tint; `test:pl5-gantt` "SPG-19" (on and off) | none |
+| 28 | PARTIAL | per-panel height and colour (`panelHs`, `panelColors`, F07 window) | EVA has no AC / CPI until cost import (F42) |
+| 30 | PARTIAL | `test:pl5-gantt` "SPG-30": a saved layout read back reproduces rows, links, legend and export model; widths, split, Spider columns, sort, collapse, zoom, layers, colours, labels, panels saved | the base columns (ID, name, dates, TF) cannot be hidden or reordered; no pixel snapshot |
+| 32 | DONE | `test:gantt-layers` XLSX checks (sheets, header, fill, calc stamp) | none |
+
+- Needs an owner decision or new UI design before building: SPG-17 range editor and summary-row rule, SPG-30 base-column chooser, SPG-28 AC / CPI (waits on F42 cost import). SPG-09 needs a browser test only.
