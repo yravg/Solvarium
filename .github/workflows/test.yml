@@ -94,6 +94,7 @@ jobs:
       - run: npm run test:server-usage
       # audit trail + records gate
       - run: npm run test:server-audit
+      - run: npm run test:server-collab
       - run: npm run test:roles
       - run: npm run test:plan-api
       # plans and billing: sandbox checkout, multi-currency prices, the help / pricing / billing screens, and the Xendit / Paddle providers (synthetic payloads, no network)
