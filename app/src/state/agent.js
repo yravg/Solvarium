@@ -8,7 +8,6 @@ import { buildProcessingSteps } from '../agent/steps.js';
 import { buildProjectSummary } from '../agent/projectSummary.js';
 import { classifyQuery } from '../agent/templates.js';
 import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.js';
-import { fmtNum } from '../i18n/format.js';
 import { rulesAnswer, runEval } from '../agent/evalset.js';
 import { answerSpiderQuery } from '../agent/spiderAnswers.js';
 
@@ -224,17 +223,9 @@ export const agentActions = {
       }
       return { text: `No resource-leveled plan yet. The CPM logic bound is ${this.span(this.baseline)}${unit}. Run "Level resources" or "Optimize" to get the resource-constrained duration.` };
     }
-    if (q.type === 'optimize_n') {
-      const n = q.iters;
-      // Override iterations via tweaks, then trigger optimize
-      const twState = this.state.tweaks || {};
-      const prev = { ...twState };
-      this.setState({ tweaks: { ...twState, saIterations: n } }, () => {
-        this.runOptimize();
-        // Restore previous tweaks after a beat so only this run uses N
-        setTimeout(() => this.setState({ tweaks: prev }), 500);
-      });
-      return { text: `Optimization started for ${fmtNum(n)} iterations — the Simulate tab shows the live search. Best schedule applied on completion.` };
+    if (q.type === 'optimize_n' || q.type === 'optimize') {
+      import('../workspace/logic/optRun.js').then(m => m.chatOptimise(this, q.iters), () => this.runOptimize());
+      return { text: 'Optimize started — the Simulate tab shows the live search. The result follows here.' };
     }
     if (q.type === 'modes_sample') {
       const pack = Agent.buildModesSampleProposal(p, MODES_SAMPLE);
@@ -275,10 +266,6 @@ export const agentActions = {
       return {
         text: 'Downloaded a SAMPLE schedule summary (HTML renamed for print-to-PDF). This is not a full PDF engine — open the file and use Print → Save as PDF.',
       };
-    }
-    if (q.type === 'optimize') {
-      setTimeout(() => this.runOptimize(), 50);
-      return { text: 'Optimize started — the Simulate tab shows the live ordering search. The best schedule is applied when it completes.' };
     }
     if (q.type === 'when') {
       const c = q.chip;

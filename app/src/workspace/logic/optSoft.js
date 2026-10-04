@@ -39,7 +39,7 @@ function reachable(project, from, to) { // does `from` already precede `to`?
   while (st.length) for (const n of succ.get(st.pop()) || []) { if (n === to) return true; if (!seen.has(n)) { seen.add(n); st.push(n); } }
   return false;
 }
-function addLinks(project, links) {
+export function addLinks(project, links) {
   const by = new Map();
   for (const l of links) { if (!by.has(l.to)) by.set(l.to, []); by.get(l.to).push({ id: l.from, type: l.type || 'FS', lag: l.lag || 0, soft: true, run: l.run }); }
   return { ...project, activities: project.activities.map(a => (by.has(a.id) ? { ...a, preds: [...(a.preds || []), ...by.get(a.id)] } : a)) };
