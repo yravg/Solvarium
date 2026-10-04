@@ -8,7 +8,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as E from '../src/engine/engine.js';
 import * as S from '../src/alerts/store.js';
 import * as R from '../src/alerts/recommend.js';
-import alerts from '../src/i18n/ws/alerts.js';
+import alr from '../src/i18n/ws/alerts.js';
+import pl2o from '../src/i18n/ws/pl2o.js';
+const alerts = { en: { ...alr.en, ...pl2o.en }, id: { ...alr.id, ...pl2o.id } }; // pl2o: the strings the window chunk adds itself
 import { makeApi } from '../src/workspace/api.js';
 import '../src/i18n/ws/register.js';
 
@@ -21,16 +23,18 @@ const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ co
 const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } };
 const entry = join(tmp, 'entry.jsx');
 writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(join(here, '../src/workspace/windows/F76Window.jsx').replace(/\\/g, '/'))};
-export default (api, props) => renderToStaticMarkup(React.createElement(W, { api, props }));`);
+import { OverlayChart } from ${JSON.stringify(join(here, '../src/workspace/windows/F76Timeline.jsx').replace(/\\/g, '/'))};
+export default (api, props) => renderToStaticMarkup(React.createElement(W, { api, props }));
+export const chart = (p) => renderToStaticMarkup(React.createElement(OverlayChart, p));`);
 const out = join(tmp, 'out.mjs');
 await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', plugins: [css, glob], external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
-const render = (await import(pathToFileURL(out).href)).default;
+const { default: render, chart } = await import(pathToFileURL(out).href);
 
 const stubApp = (project, role = 'planner') => ({ project, E, state: { role, startDate: '2024-07-15' }, scenarios: [], cloneProject: (p) => p, saveScenarios() {}, setState() {}, wsSetExt() { return { ok: true }; } });
 const html = (project, role, props) => render(makeApi(stubApp(project, role)), props);
 
 // ---- strings: every key the window uses exists in English and Indonesian; the two tables carry the same keys
-const src = readFileSync(join(here, '../src/workspace/windows/F76Window.jsx'), 'utf8');
+const src = ['F76Window', 'F76Timeline'].map(f => readFileSync(join(here, '../src/workspace/windows/' + f + '.jsx'), 'utf8')).join(' ');
 const used = new Set([...src.matchAll(/ws\.alr\.[a-z_0-9]+/g)].map(m => m[0]));
 const dyn = [];
 for (const k of ['needs_input', 'open', 'acknowledged', 'resolved', 'dismissed', 'acknowledge', 'dismiss', 'resolve', 'reopen']) dyn.push('ws.alr.status_' + k);
@@ -69,8 +73,15 @@ ok(recs.every(r => h.includes('data-testid="f76-rec-' + r.candId + '"')) && recs
 ok(recs.every(r => h.includes(r.colour)) && /data-testid="f76-chart"/.test(h) && recs.every(r => h.includes('f76-dot-' + r.id)), 'REC-014 / REC-020 card colour and chart dot for each');
 ok(/Tier \d: #\d/.test(h) && /data-testid="f76-line-/.test(h), 'REC-011 tier line on the cards');
 ok(/data-testid="f76-menu-/.test(h) && /f76-open-/.test(h), 'REC-030 / REC-031 Open and the Open menu');
+// ---- TLC-030 / 032: the overlay control on the timeline, and the veil while a scenario loads
+const seg = (v) => (h.match(new RegExp('<button[^>]*data-testid="f76-ov-' + v + '"[^>]*>')) || [''])[0];
+ok(/data-testid="f76-timeline"/.test(h) && /aria-pressed="true"/.test(seg('baseline')) && !/disabled=""/.test(seg('alert')) && /disabled=""/.test(seg('recommendation')), 'TLC-030 Baseline · Alert · Recommendation on the timeline; Recommendation disabled with none selected', seg('recommendation'));
+ok((h.match(/data-tl-bar="/g) || []).length === live.activities.length && /data-testid="f76-tl" data-loading="0"/.test(h) && !/f76-tl-loading/.test(h), 'TLC-030 the baseline draws one block per activity, no veil when idle');
+{ const O = await import('../src/alerts/overlay.js'), al = O.overlaySchedule(E, live, a1, null, 'alert'), t = (k) => alerts.en[k];
+  const veil = chart({ t, layout: O.overlayLayout(al, { ppd: 7, win: O.horizonOf(a1, recs), dayOf: (d) => new Date(Date.UTC(2024, 6, 15) + d * 86400000) }), loading: true, fmt: String });
+  ok(/data-testid="f76-tl-loading"[^>]*>Loading schedule</.test(veil) && /role="status"/.test(veil) && (veil.match(/data-tl-bar="/g) || []).length === live.activities.length, 'TLC-032 "Loading schedule" over the chart while a scenario loads; the blocks stay underneath'); }
 const hn = html(withAlerts, 'planner', { alert: 'n1' });
-ok(/data-testid="f76-question"/.test(hn) && /Which activities/.test(hn) && !/data-testid="f76-recs"/.test(hn), 'ALR-014 needs input: the question, no recommendations');
+ok(/data-testid="f76-question"/.test(hn) && /Which activities/.test(hn) && !/data-testid="f76-recs"/.test(hn) && !/f76-timeline/.test(hn), 'ALR-014 needs input: the question, no recommendations');
 const hv = html(withAlerts, 'viewer', { alert: 'a1' });
 ok(/<button[^>]*disabled=""[^>]*data-testid="f76-create"/.test(hv) && !/data-testid="f76-spec-kind"/.test(hv), 'viewer: read only (no create, no spec edit)');
 const moved = { ...withAlerts, activities: withAlerts.activities.map(x => (x.id === 'A3' ? { ...x, dur: x.dur + 1 } : x)) };
