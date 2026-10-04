@@ -51,7 +51,7 @@ export const ganttLayoutActions = {
     const revs = this._gtRevs; if (!revs) return null;
     const cache = this._gtCmpCache || (this._gtCmpCache = {});
     if (cache[key] !== undefined) return cache[key];
-    const r = revs.find(x => x.key === key);
+    const r = revs.find(x => String(x.key) === String(key)); // stored versions have numeric ids, the setting is a string
     return (cache[key] = r ? comparedSchedule(p, r, dateIdx(startDate, r.startDate) || 0) : null);
   },
 
