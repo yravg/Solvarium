@@ -4,7 +4,7 @@ import { tr } from '../../i18n/index.js';
 import InspectorBody from '../shell/InspectorBody.jsx';
 import { INSP_TABS } from '../logic/panels.js';
 
-const KEY = { props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading' };
+const KEY = { props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading', tags: 'ws.insp.tab_tags', expect: 'ws.insp.tab_expect' };
 
 export default function U04Window({ api }) {
   const [tab, setTab] = useState('props');
