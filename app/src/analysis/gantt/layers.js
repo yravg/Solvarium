@@ -149,9 +149,9 @@ export function splitGaps(cal, S, F, minGapH) {
 
 /**
  * Resource dependencies after levelling (SPG-16): for each activity the levelling engine delayed (event.delayed > 0),
- * the activity that held a shared resource at full capacity just before it could start. Derived from the levelling
- * result (events, S, F, usage), not from guesses: the cause must overlap the delay window, share a resource that was
- * at capacity on the day before the start, and finish latest. → [{ from, to }] cause → delayed
+ * the activity that held a shared resource at full capacity on the LAST WORKING DAY before the delayed start (the day
+ * before it has no usage when the delay ends after a weekend). Derived from the levelling result (events, S, F, usage),
+ * not from guesses: the cause must overlap the delay window, finish by the start, and finish latest. → [{ from, to }] cause → delayed
  */
 export function resourceDependencies(project, res) {
   if (!res || !res.events) return [];
@@ -160,15 +160,16 @@ export function resourceDependencies(project, res) {
   for (const ev of res.events) {
     if (!(ev.delayed > 0)) continue;
     const a = byId.get(ev.id); if (!a) continue;
+    const cal = project.calendars[a.cal || project.defaultCal] || project.calendars[project.defaultCal];
+    let t = ev.start - 1; while (t > ev.precStart && cal && cal.isWork && !cal.isWork[t]) t--;
     const mine = Object.keys(a.req || {}).filter(k => a.req[k] > 0);
     let best = null;
     for (const b of project.activities) {
       if (b.id === a.id || res.S[b.id] === undefined) continue;
       const shared = mine.filter(k => (b.req || {})[k] > 0); if (!shared.length) continue;
       const bs = res.S[b.id], bf = res.F[b.id];
-      if (!(bs < ev.start && bf > ev.precStart)) continue; // overlaps the delay window
-      const full = shared.some(k => (((res.usage || {})[k] || [])[ev.start - 1] || 0) + (a.req[k] || 0) > (cap[k] || 0));
-      if (!full) continue;
+      if (!(bs < ev.start && bf > ev.precStart && bf <= ev.start)) continue; // overlaps the delay window
+      if (!shared.some(k => (((res.usage || {})[k] || [])[t] || 0) + (a.req[k] || 0) > (cap[k] || 0) && bs <= t && bf > t)) continue; // the resource was full when it blocked
       if (!best || bf > res.F[best.id]) best = b;
     }
     if (best) out.push({ from: best.id, to: a.id });
