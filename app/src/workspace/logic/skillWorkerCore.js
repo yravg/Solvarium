@@ -1,0 +1,87 @@
+// The message handler behind the skill sandbox worker (AST-008, SKL-002, AGT-001). Kept apart from the worker file so node tests can drive it from
+// a worker_threads wrapper (scripts/lib-skill-worker.mjs), the way analysis/risk/mcWorkerCore.js is.
+//   in:  { type:'run', code, project, config, budgetMs } | { type:'cancel' }
+//   out: { type:'best', result } (anytime, many) | { type:'proposal', changeSet } | { type:'commit-request', changeSet } | { type:'log', text }
+//        | { type:'done', result } | { type:'error', error }
+// Isolation: a dedicated worker has no DOM; the network and storage globals are removed before the skill code runs, and the code is scanned for
+// ways round that (dynamic import, eval, Function, constructor tricks). The skill sees ONE object, ctx, with a typed schedule API (read, cpm, airl,
+// propose, commit) and the engine library. It can never write the live schedule: propose and commit only send a change set to the host, which
+// shows it as a proposal for Accept.
+// ponytail: the scan + global removal is a policy layer, not a proof; the hosting page's CSP (connect-src 'none' on the worker) is the hard backstop.
+import * as E from '../../engine/engine.js';
+import { ENGINES } from './skillEngines.js';
+
+export const BLOCKED_GLOBALS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'localStorage', 'sessionStorage', 'document', 'window', 'process', 'require'];
+const BAD_CODE = [[/\bimport\s*[(.]/, 'dynamic import'], [/\bimportScripts\b/, 'importScripts'], [/\beval\b/, 'eval'], [/\bFunction\b/, 'Function'], [/\.\s*constructor\b|\[\s*['"`]constructor/, 'constructor access'], [/\b__proto__\b/, '__proto__'], [/\bglobalThis\b|\bself\b/, 'global object access'], [/\bpostMessage\b/, 'postMessage']];
+
+/** Static policy check on skill code before it is compiled. */
+export function scanSkillCode(code) {
+  if (typeof code !== 'string' || !code.trim()) return { ok: false, error: 'the skill has no code' };
+  for (const [re, what] of BAD_CODE) if (re.test(code)) return { ok: false, error: 'the sandbox does not allow ' + what };
+  return { ok: true };
+}
+
+/** Removes network, storage and DOM globals from the worker global. Idempotent. */
+export function lockdown(g) {
+  for (const k of BLOCKED_GLOBALS) { try { Object.defineProperty(g, k, { value: undefined, configurable: true, writable: true }); } catch { /* not configurable: scanSkillCode and the host CSP still apply */ } }
+}
+
+// The typed schedule API (AGT-001), also shown on the skill page. Names, arguments and results; the handler enforces the argument shapes.
+export const SCHEDULE_API = {
+  read: { args: '()', returns: '{ activities: [{ id, name, dur, wbs, cal, preds: [{ id, type, lag }], req }], resources: [{ id, name, cap }], dataDate, horizon }' },
+  cpm: { args: '()', returns: '{ ok, makespanWd, critical: [id], S, F, TF }' },
+  airl: { args: '(order: [id])', returns: '{ ok, makespanWd, S, F, overloads }' },
+  propose: { args: '(changeSet: { label: string, edits: [object] })', returns: '{ proposed: true }  (host shows it for Accept; nothing is applied)' },
+  commit: { args: '(changeSet)', returns: '{ pending: true }  (a request to the host; the planner still has to confirm in the app)' },
+};
+
+export function validateChangeSet(cs) {
+  if (!cs || typeof cs !== 'object') return 'a change set is an object';
+  if (typeof cs.label !== 'string' || !cs.label.trim()) return 'a change set needs a label';
+  if (!Array.isArray(cs.edits)) return 'a change set needs an edits array';
+  return null;
+}
+
+const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
+
+export function makeContext(project, config, budgetMs, post, state = {}) {
+  const deadline = Date.now() + budgetMs, byId = new Map(project.activities.map(a => [a.id, a]));
+  const schedule = {
+    read: () => plain({ activities: project.activities.map(a => ({ id: a.id, name: a.name, dur: a.dur, wbs: a.wbs || '', cal: a.cal || project.defaultCal, preds: a.preds, req: a.req || {} })), resources: project.resources.map(r => ({ id: r.id, name: r.name || r.id, cap: r.cap })), dataDate: project.dataDate | 0, horizon: project.horizon }),
+    cpm: () => { const c = E.solveCPM(project); return c.ok ? { ok: true, makespanWd: c.makespanWd, critical: [...c.critical], S: plain(c.S), F: plain(c.F), TF: plain(c.TF) } : { ok: false, error: c.error }; },
+    airl: (order) => {
+      if (!Array.isArray(order) || order.length !== project.activities.length || order.some(id => !byId.has(id))) throw new TypeError('airl(order): order must list every activity id once');
+      const r = E.airl(project, order); return r.ok ? { ok: true, makespanWd: r.makespanWd, S: plain(r.S), F: plain(r.F), overloads: r.overloads.length } : { ok: false };
+    },
+    propose: (cs) => { const e = validateChangeSet(cs); if (e) throw new TypeError('propose: ' + e); post({ type: 'proposal', changeSet: plain(cs) }); return { proposed: true }; },
+    commit: (cs) => { const e = validateChangeSet(cs); if (e) throw new TypeError('commit: ' + e); post({ type: 'commit-request', changeSet: plain(cs) }); return { pending: true }; },
+  };
+  const ctx = {
+    schedule, config: plain(config || {}), budgetMs, deadline,
+    timeLeft: () => Math.max(0, deadline - Date.now()),
+    cancelled: () => !!state.cancelled,
+    report: (result) => post({ type: 'best', result: plain(result) }),
+    log: (text) => post({ type: 'log', text: String(text) }),
+    yield: () => new Promise(r => setTimeout(r, 0)),
+    engines: {},
+  };
+  for (const [id, eng] of Object.entries(ENGINES)) ctx.engines[id] = (cfg = {}) => eng.run(project, { ...ctx.config, ...cfg }, { deadline, report: ctx.report, cancelled: ctx.cancelled });
+  return Object.freeze(ctx);
+}
+
+export function makeSkillHandler(post, opts = {}) {
+  const state = { cancelled: false };
+  return async function handle(msg) {
+    if (!msg) return;
+    if (msg.type === 'cancel') { state.cancelled = true; return; }
+    if (msg.type !== 'run') return;
+    const scan = scanSkillCode(msg.code);
+    if (!scan.ok) { post({ type: 'error', error: scan.error }); return; }
+    if (opts.lockdown !== false) lockdown(globalThis);
+    try {
+      const ctx = makeContext(msg.project, msg.config, Math.max(1, +msg.budgetMs || 1000), post, state);
+      const fn = new Function('ctx', '"use strict";return (async()=>{\n' + msg.code + '\n})()');
+      post({ type: 'done', result: plain(await fn(ctx)) });
+    } catch (e) { post({ type: 'error', error: String((e && e.message) || e) }); }
+  };
+}
