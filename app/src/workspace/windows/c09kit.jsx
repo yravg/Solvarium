@@ -6,11 +6,13 @@ export { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, s
 
 const IN = { fontSize: 12.5, padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#fff', color: 'inherit' };
 /** A number input that commits on blur / Enter (so one typing session is one edit); invalid text goes back to the stored value. */
-export function Num({ value, onChange, width = 72, testid, disabled, min, max, step }) {
+// nullable: an empty field is "no value" (onChange(null)); otherwise an empty field is a typing error and the stored value comes back
+export function Num({ value, onChange, width = 72, testid, disabled, min, max, step, nullable }) {
   const [v, setV] = React.useState(value == null ? '' : String(value));
   React.useEffect(() => setV(value == null ? '' : String(value)), [value]);
   const done = () => {
     const n = +v;
+    if (nullable && v.trim() === '') { if (value != null) onChange(null); return; }
     if (v.trim() === '' || !Number.isFinite(n) || (min != null && n < min) || (max != null && n > max)) return setV(value == null ? '' : String(value));
     if (n !== value) onChange(n);
   };

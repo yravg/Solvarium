@@ -1,0 +1,87 @@
+// PlanLab PRD wave 3, risk cluster (docs/prds/planlabai.prd.md): the F66 post-mitigation pass and the removal runs through the worker pool, clearing
+// "% after mitigation" on a stored risk, removal influence per risk / per group / All Threats, pre and post (QSR-006). Pure logic against the real
+// modules plus static wiring checks of the screens. No DOM, no client data.
+import fs from 'fs';
+import * as E from '../src/engine/engine.js';
+import { simulate } from '../src/analysis/risk/mc.js';
+import * as Q from '../src/analysis/risk/qsra.js';
+import * as MS from '../src/workspace/logic/mcSetup.js';
+import { nodeWorkers } from './mc-lib.mjs';
+
+let fails = 0;
+const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
+const section = (s) => console.log(s);
+const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+const NW = nodeWorkers();
+const counted = () => { const c = { n: 0, spawn: () => { c.n++; return NW.spawn(); } }; return c; };
+
+const p = E.datasets.construction(), cpm = E.solveCPM(p);
+const crit = p.activities.filter(a => a.dur > 2 && cpm.TF[a.id] === 0);
+const evs = [
+  { id: 'R-01', type: 'Supply', acts: [crit[0].id], prob: 60, postProb: 10, o: 2, ml: 6, p: 12 },
+  { id: 'R-02', type: 'Ground', acts: [crit[1].id], prob: 50, o: 2, ml: 5, p: 9 },
+  { id: 'R-03', type: 'Supply', acts: [crit[2].id], prob: 40, postProb: 0, o: 1, ml: 4, p: 8 },
+  { id: 'R-04', acts: [crit[crit.length - 1].id], prob: 30, o: 1, ml: 3, p: 6 },
+];
+const withSetup = (patch) => ({ ...p, ext: { F66: { base: 'template', iterations: 1000, seed: 42, events: evs, ...patch } } });
+const pl = MS.payloadOf(withSetup({}));
+const scr = read('../src/workspace/windows/F66Qsra.jsx'), win = read('../src/workspace/windows/F66Window.jsx');
+const p90 = (r, k = 0) => { const s = Array.from(r.finish[k]).sort((a, b) => a - b); return r.wdIdx[s[Math.max(0, Math.ceil(0.9 * s.length) - 1)]]; };
+
+section('Wave 2 finding: the F66 post-mitigation pass runs in the worker pool, not on the page');
+{
+  const c = counted(), both = await MS.runPrePost(pl, { spawn: c.spawn, workers: 2 });
+  const ref = simulate(pl.project, { ...pl.cfg, mode: 'post' }, pl.opts), refPre = simulate(pl.project, pl.cfg, pl.opts);
+  ok(both.res.fingerprint === refPre.fingerprint && both.post && both.post.fingerprint === ref.fingerprint, 'pre and post come back from the pool and equal the in-process runs (same inputs, same seed)', both.post && both.post.fingerprint + ' ' + ref.fingerprint);
+  ok(c.n === 4 && both.res.runInfo.mode === 'workers' && both.post.runInfo.mode === 'workers', 'both passes ran on workers (2 each)', c.n);
+  ok(p90(both.post) < p90(both.res), 'mitigation brings P90 forward');
+  const c2 = counted(), one = await MS.runPrePost(MS.payloadOf(withSetup({ events: evs.map(({ postProb, ...e }) => e) })), { spawn: c2.spawn, workers: 1 });
+  ok(one.post === null && c2.n === 1, 'no risk with a value after mitigation: no post pass is started');
+  const prog = []; await MS.runPrePost(pl, { spawn: NW.spawn, workers: 1, onProgress: (d, n) => prog.push(d / n) });
+  ok(prog.length > 1 && prog.every((x, i) => !i || x >= prog[i - 1]) && prog[prog.length - 1] === 1 && prog.some(x => x > 0 && x <= 0.5), 'one progress bar covers both passes and only moves forward', prog.join(' '));
+  ok(!/from '\.\.\/\.\.\/analysis\/risk\/mc\.js'/.test(scr) && !/\bsimulate\(/.test(scr) && !/removalSteps/.test(scr), 'the results screen no longer simulates on the page: no mc.js import, no synchronous removal generator');
+  ok(/runPrePost\(pl,/.test(win) && /post = view\.post/.test(scr), 'the window runs both passes through runPrePost and the read-outs take the post run from the view');
+}
+
+section('Wave 2 finding: "% after mitigation" can be cleared on a stored risk');
+{
+  const kit = read('../src/workspace/windows/c09kit.jsx');
+  ok(/nullable/.test(kit) && /nullable && v\.trim\(\) === ''/.test(kit), 'the number field has a nullable mode: an empty field is a value (none), not a typing error');
+  ok(/testid=\{'f66-ev-post-' \+ e\.id\}/.test(win) && /nullable/.test(win.split("'f66-ev-post-' + e.id")[0].slice(-400)), 'every stored risk has its own editable, clearable "% after mitigation" field');
+  const cleared = MS.buildCfg(withSetup({ events: evs.map(e => ({ ...e, postProb: null })) }));
+  ok(!Q.hasPost(cleared) && cleared.events.every(e => !('postProb' in e)), 'cleared on every risk: the run has no post-mitigation pass');
+  ok(MS.buildCfg(withSetup({})).events[2].postProb === 0, '0 % stays a value (the risk is removed by its mitigation), different from cleared');
+}
+
+section('QSR-006 removal influence: per risk, per group and All Threats, pre and post, in working days of P90 shift, streamed');
+{
+  const types = Object.fromEntries(evs.map(e => [e.id, e.type || '']));
+  const plan = Q.removalPlan(pl.cfg, types);
+  ok(plan.map(s => s.id).join() === 'R-01,R-02,R-03,R-04,G:Supply,ALL' && plan.map(s => s.kind).join() === 'risk,risk,risk,risk,group,all', 'the plan: one run per risk, one per risk type with two risks or more, All Threats last', plan.map(s => s.id).join());
+  ok(plan[4].events.map(e => e.id).join() === 'R-02,R-04' && plan[4].type === 'Supply' && plan[5].events.length === 0 && plan[0].events.length === 3, 'a group run leaves out every risk of the type; All Threats leaves out all');
+  const c = counted(), run = (cfg) => MS.runPayload({ ...pl, cfg }, { spawn: c.spawn, workers: 1 });
+  const both = await MS.runPrePost(pl, { spawn: NW.spawn, workers: 1 });
+  const seen = [], rows = await Q.removalRun(pl.cfg, both.res, run, { types, post: both.post, onStep: s => seen.push([s.done, s.total, s.row.id]) });
+  ok(seen.map(s => s[0] + '/' + s[1]).join() === '1/6,2/6,3/6,4/6,5/6,6/6' && seen.map(s => s[2]).join() === plan.map(s => s.id).join(), 'rows stream in one by one with "n of 6"', JSON.stringify(seen));
+  ok(c.n === 12, 'every row is two pool runs (pre and post), none on the page', c.n);
+  const ref = (events, mode) => p90(simulate(pl.project, { ...pl.cfg, events, mode }, pl.opts));
+  ok(rows.every((r, i) => r.p90Wd === ref(plan[i].events, 'pre') && r.shiftWd === p90(both.res) - r.p90Wd), 'pre: P90 without the risk(s) and the shift against the base run, in working days', JSON.stringify(rows.map(r => r.shiftWd)));
+  ok(rows.every((r, i) => r.post && r.post.p90Wd === ref(plan[i].events, 'post') && r.post.shiftWd === p90(both.post) - r.post.p90Wd), 'post: the same against the post-mitigation run', JSON.stringify(rows.map(r => r.post && r.post.shiftWd)));
+  ok(rows[5].shiftWd > 0 && rows[5].shiftWd >= rows[4].shiftWd - 2 && rows[4].shiftWd >= Math.max(rows[0].shiftWd, rows[2].shiftWd) - 2 && rows[5].post.shiftWd < rows[5].shiftWd, 'All Threats saves the most, a group about as much as its risks or more; after mitigation there is less left to remove', JSON.stringify(rows.map(r => [r.id, r.shiftWd, r.post.shiftWd])));
+  ok(rows.every(r => r.curve && r.curve.length > 1) && Q.overlayFor(both.res, rows, 'G:Supply').shiftWd === rows[4].shiftWd, 'every row keeps its curve for the hover overlay, group rows too');
+  const again = await Q.removalRun(pl.cfg, both.res, run, { types, post: both.post });
+  ok(JSON.stringify(again) === JSON.stringify(rows), 'same seed, same rows');
+  const pre = await Q.removalRun(pl.cfg, both.res, run, { types });
+  ok(pre.every(r => !r.post) && pre.map(r => r.shiftWd).join() === rows.map(r => r.shiftWd).join(), 'without a post run the rows carry the pre values only');
+  let n = 0; const cut = await Q.removalRun(pl.cfg, both.res, run, { types, stopped: () => ++n > 2 });
+  ok(cut.length === 2, 'a new run of the window stops the removal runs between rows', cut.length);
+  const bad = await Q.removalRun(pl.cfg, both.res, () => Promise.reject(new Error('boom')), { types });
+  ok(bad.length === 6 && bad.every(r => r.error === 'boom'), 'a failed run is a row with its error, not a silent gap');
+  const g = Q.groupRemoval(rows, evs, 'type');
+  ok(g.map(x => x.type).join('|') === 'Ground|Supply||' && g[1].group && g[1].group.id === 'G:Supply' && !g[0].group && g[1].rows.map(r => r.id).join() === 'R-01,R-03' && Q.groupRemoval(rows, evs, 'none')[0].rows.map(r => r.id).join() === plan.map(s => s.id).join(), 'by type: the group row sits on its header, the risks under it; no grouping: every row in run order', JSON.stringify(g.map(x => [x.type, x.group && x.group.id, x.rows.map(r => r.id)])));
+  ok(/removalRun\(/.test(scr) && scr.includes('"f66-removal-prog"') && scr.includes("'f66-rm-bar-' +") && /groupRemoval\(rows, view\.setup\.events, group\)/.test(scr) && scr.includes("'f66-rm-post-' +"), 'the screen streams the rows with "n of total", draws a bar per row and shows the post column');
+}
+
+NW.cleanup();
+console.log(`\ntest-pl3-risk: ${fails ? fails + ' failed' : 'all passed'}`);
+process.exit(fails ? 1 : 0);
