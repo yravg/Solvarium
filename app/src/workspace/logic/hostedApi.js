@@ -50,7 +50,7 @@ export const ROUTES = [
   R('POST', '/api/invites/accept', 'accept an invitation', 'session', 'viewer', 'organisations', [200, 401, 404]),
   R('GET', '/api/orgs/:org/records/:kind', 'list records of a kind', 'session', 'viewer', 'records'),
   R('GET', '/api/orgs/:org/records/:kind/:id', 'read one record', 'session', 'viewer', 'records'),
-  R('PUT', '/api/orgs/:org/records/:kind/:id', 'write one record', 'session', 'editor', 'records', [200, 401, 402, 403, 404, 413]),
+  R('PUT', '/api/orgs/:org/records/:kind/:id', 'write one record', 'session', 'editor', 'records', [200, 401, 402, 403, 404, 409, 413]),
   R('DELETE', '/api/orgs/:org/records/:kind/:id', 'delete one record', 'session', 'editor', 'records', [200, 401, 403, 404]),
   R('GET', '/api/orgs/:org/export', 'download the organisation data as a ZIP', 'session', 'owner', 'organisations', [200, 401, 403, 404]),
   R('POST', '/api/orgs/:org/usage', 'report a usage event', 'session', 'viewer', 'usage'),
@@ -96,6 +96,7 @@ export const ROUTES = [
   R('POST', '/api/alerts/inbound', 'inbound alert mail webhook (shared secret); the mail goes to the organisation inbox', 'secret', null, 'alerts', [200, 400, 401, 404, 503]),
   R('GET', '/api/orgs/:org/alerts/inbox', 'alert mail waiting to become alerts', 'session', 'viewer', 'alerts'),
   R('POST', '/api/orgs/:org/alerts/inbox/take', 'mark inbox mail as taken', 'session', 'editor', 'alerts', [200, 401, 403, 404]),
+  R('POST', '/api/orgs/:org/workflows/:id/run', 're-run a saved workflow (record setting/workflow.<id>)', 'session or token', 'viewer', 'scripts', [200, 400, 401, 402, 403, 404, 413]),
   R('GET', '/api/openapi.json', 'this listing as OpenAPI 3', 'none', null, 'system', [200]),
 ];
 
