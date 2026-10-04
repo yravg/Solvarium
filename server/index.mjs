@@ -107,6 +107,11 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     // NFR-007: with `stream` the text goes out as server-sent events while the model writes it (modelsetup.mjs streamChat)
     ['POST', /^\/api\/ai\/chat$/, async ({ req, res, user, body }) => { const org = await orgFor(req, user); return body.stream ? streamChat(res, (onDelta) => ai.chat(org, body, onDelta)) : ai.chat(org, body); }, true],
   ];
+  // COL-001: a write of the organisation that is not a record save (records, audit rows, comments and presence publish their own event)
+  // is announced here, the one place every route passes: the members' streams get `change` with the area, never the data.
+  // Deliberately silent: calculations (engine, reports, scripts, workflow runs), usage counters, personal tokens, and the routes with no organisation
+  // in the path (sign-in, accepting an invite, the model setup, payment and mail webhooks).
+  const ORG_WRITE = /^\/api\/orgs\/(\d+)\/(plan|members|invites|access-requests|sso|alerts|webhooks)\b/;
   const handler = async (req, res) => {
     try {
       const path = new URL(req.url, 'http://x').pathname;
@@ -117,6 +122,8 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
       const body = req.method === 'GET' ? {} : await bodyOf(req);
       const out = await webhooks.around({ method: req.method, path, body }, () => r.fn({ req, res, body, user, m: r.m, session: sessionOf(req) }));
+      const w = req.method !== 'GET' && ORG_WRITE.exec(path);
+      if (w) await collab.publish(w[1], 'change', { area: w[2], by: user ? user.name || user.email : null });
       try { await usage.track(req, path, user); } catch (e) { console.error(e); } // counting never fails a request
       if (res.headersSent) return; // a streamed reply is already out
       if (out && out.html) { // the operations page
