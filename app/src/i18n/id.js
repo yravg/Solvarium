@@ -3559,6 +3559,7 @@ export default {
   'agenttab.scenarios': 'SKENARIO',
   'agenttab.schedule_agent': 'Agen jadwal',
   'agenttab.search_chats': 'cari chat…',
+  'agenttab.tags': 'tag, pisahkan dengan koma',
   'agenttab.select_the_first_edited_activity_on_the': 'Pilih aktivitas pertama yang diedit di Gantt',
   'agenttab.send': 'Kirim ▶',
   'agenttab.set_baseline': 'Tetapkan baseline',

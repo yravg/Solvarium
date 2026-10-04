@@ -244,5 +244,31 @@ section('QSR-013 agent report: what changed, impact on the decision, assumptions
   ok(runs === before + 2 && /no change/i.test(again.live.report.changed.join(' ')) && again.live.report.changed.some(l => /same/i.test(l)), 'no change since the earlier assessment: said so, P80 the same');
 }
 
+section('AST-012 thread auto-title; tags');
+{
+  const { createSessions, bucketSessions, parseTags } = await import('../src/agent/sessions.js');
+  const mem = new Map(), storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v) };
+  let t = Date.UTC(2026, 9, 4, 9);
+  const S = createSessions(storage, () => ++t);
+  const a = S.create({ project: 'Tower' }), b = S.create({ project: 'Tower' });
+  S.save(a.id, [{ role: 'user', text: 'Shorten the fit-out by 10 % and tell me what the finish does after that change' }]);
+  S.save(b.id, [{ role: 'user', text: 'When does the roof start?' }]);
+  ok(S.get(a.id).title === 'Shorten the fit-out by 10 % and tell me what the finish does'.slice(0, 60) && S.get(a.id).title.length <= 60, 'the thread titles itself from the first request (60 characters)', S.get(a.id).title);
+  ok(JSON.stringify(parseTags(' Claim,  recovery plan ,claim,, ' + 'x'.repeat(40))) === JSON.stringify(['claim', 'recovery plan', 'x'.repeat(24)]), 'tags: trimmed, lower case, no duplicates, no empties, 24 characters each', JSON.stringify(parseTags(' Claim,  recovery plan ,claim,, ')));
+  ok(parseTags(Array.from({ length: 12 }, (_, i) => 't' + i).join(',')).length === 8, 'at most 8 tags on a thread');
+  S.setTags(a.id, 'Claim, recovery plan');
+  ok(JSON.stringify(S.get(a.id).tags) === '["claim","recovery plan"]' && !S.get(b.id).tags, 'setTags stores the tags on that thread only');
+  S.save(a.id, [...S.get(a.id).turns, { role: 'agent', text: 'Proposal ready.' }]);
+  ok(S.get(a.id).tags.length === 2 && createSessions(storage).get(a.id).tags[0] === 'claim', 'the tags survive the next turn and a reload of the store');
+  const hits = (q) => bucketSessions(S.list(), q, t).flatMap(g => g.items.map(s => s.id));
+  ok(hits('recovery').join() === a.id && hits('#claim').join() === a.id && hits('roof').join() === b.id && hits('').length === 2, 'history search finds a thread by its tag (with or without #), still by title and text', hits('#claim').join());
+  ok(S.fork(a.id, 0).tags.join() === 'claim,recovery plan', 'a fork keeps the tags');
+  S.setTags(a.id, '');
+  ok(S.get(a.id).tags.length === 0 && hits('recovery').length === 1, 'clearing the field removes the tags (only the fork still matches)');
+  const chat = read('../src/state/agentChat.js'), tab = read('../src/views/AgentTab.jsx');
+  ok(/tags: s\.tags/.test(chat) && /onTags: /.test(chat) && /agentSessionTags/.test(read('../src/state/agent.js')), 'the history rows carry the tags and the handler (static wiring)');
+  ok(/hist-tags/.test(tab) && /agenttab\.tags/.test(tab) && /s\.onTags\(/.test(tab), 'the Agent tab shows the tags and edits them on the open thread (static wiring)');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

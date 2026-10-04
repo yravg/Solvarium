@@ -49,6 +49,10 @@ function HistorySection({ sec }) {
             <div key={s.id} className={'hist-row' + (s.active ? ' on' : '')} onClick={s.onOpen}>
               <span className="hist-title">{s.title}</span>
               <span className="hist-meta">{s.meta}</span>
+              {s.active
+                ? <input key={s.tags.join()} className="hist-tags" defaultValue={s.tags.join(', ')} placeholder={tr('agenttab.tags')} aria-label={tr('agenttab.tags')} maxLength={200}
+                    onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={(e) => { if (e.target.value !== s.tags.join(', ')) s.onTags(e.target.value); }} />
+                : s.tags.length ? <span className="hist-meta hist-tags">{s.tags.map(x => '#' + x).join(' ')}</span> : null}
               <button type="button" className="hist-x" aria-label={tr('agenttab.delete_chat', { title: s.title })} onClick={(e) => { e.stopPropagation(); s.onDelete(); }}>×</button>
             </div>
           ))}
