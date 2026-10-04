@@ -765,6 +765,7 @@ function parseStructuralShape(project, message) {
   // add/insert/create … activity … after|before|between #scope
   // Supports soft activity-codes (#drainage) and PlanLab-ish wordings.
   if (!/\b(?:add|insert|create)\b/.test(lower) || !/\bactivity\b/.test(lower)) return null;
+  if (parseLagIntent(text)) return null; // "Add 3 days lag after every #Piling activity" edits a lag, it adds no activity
   const anchors = parseAddAnchor(text);
   if (!anchors) {
     // Legacy exact form — keep helpful error when intent is clear
@@ -1355,7 +1356,7 @@ export function splitHashPills(text) {
   while ((m = re.exec(s))) {
     if (m.index > last) parts.push({ type: 'text', value: s.slice(last, m.index) });
     const label = '#' + (m[1] || m[2] || m[3] || m[4]);
-    parts.push({ type: 'pill', value: label });
+    parts.push({ type: 'pill', value: label, len: m[0].length });
     last = m.index + m[0].length;
   }
   if (last < s.length) parts.push({ type: 'text', value: s.slice(last) });
