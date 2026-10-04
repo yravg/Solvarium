@@ -117,6 +117,8 @@ export function xerUserData(px, idOf = {}, pid = null) {
     (values[act] || (values[act] = {}))[lab] = String(val); nv++;
   }
   const ctype = new Map(T('ACTVTYPE').map(t => [t.actv_code_type_id, t.actv_code_type])), code = new Map(T('ACTVCODE').map(c => [c.actv_code_id, c]));
+  // the values of each code type (short names), the unassigned ones too: the Codes tab of the inspector picks from them (GNT-013)
+  const cvals = (id) => T('ACTVCODE').filter(c => c.actv_code_type_id === id).map(c => c.short_name || c.actv_code_name || '').filter(Boolean);
   const codes = {}; let nc = 0;
   for (const r of T('TASKACTV')) {
     const act = idOf[r.task_id], c = code.get(r.actv_code_id); if (act == null || !c) continue;
@@ -130,7 +132,7 @@ export function xerUserData(px, idOf = {}, pid = null) {
     code: r.risk_code || r.risk_id, name: r.risk_name, type: rtype.get(r.risk_type_id) || '', status: r.status_code || '', response: r.response_text || '',
     text: [r.risk_desc || r.risk_descr, r.risk_cause, r.risk_effect, r.notes].filter(Boolean).join(' '), acts: onRisk[r.risk_id] || [] }));
   if (!nv && !nc && !risks.length) return null;
-  return { v: 1, source: 'XER', userFields: types.map(t => ({ id: t.udf_type_id, label: label.get(t.udf_type_id), type: t.logical_data_type || '' })), values, codeTypes: [...ctype.entries()].map(([id, name]) => ({ id, name })), codes, ...(risks.length ? { risks } : {}), counts: { udfValues: nv, activityCodes: nc, ...(risks.length ? { risks: risks.length } : {}) } };
+  return { v: 1, source: 'XER', userFields: types.map(t => ({ id: t.udf_type_id, label: label.get(t.udf_type_id), type: t.logical_data_type || '' })), values, codeTypes: [...ctype.entries()].map(([id, name]) => ({ id, name, values: cvals(id) })), codes, ...(risks.length ? { risks } : {}), counts: { udfValues: nv, activityCodes: nc, ...(risks.length ? { risks: risks.length } : {}) } };
 }
 /** MS Project XML -> { uids: { activityId: UID }, userFields, values } (task UID kept as the alternate key; extended attributes as user fields) */
 export function mspUserData(text, px) {
