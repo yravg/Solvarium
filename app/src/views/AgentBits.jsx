@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { splitHashPills } from '../agent/agent.js';
 import { formatElapsed } from '../agent/steps.js';
 import { pillLabel } from '../agent/mentions.js';
@@ -26,15 +26,18 @@ function linkNums(s, from, nums, onNum) {
   return last ? [...out, s.slice(last)] : s;
 }
 
-// labels (mentions.js pillLabels): a P6 WBS mentioned by its code path reads as its name, the path is the tooltip
-export function InlineHashes({ text, nums, base = 0, onNum, labels }) {
+// PillLabels: () => Map (mentions.js pillLabels), read only when a pill shows. A P6 WBS mentioned by its code path reads as its name, the path is the tooltip.
+export const PillLabels = React.createContext(null);
+export function InlineHashes({ text, nums, base = 0, onNum }) {
+  const get = useContext(PillLabels);
   if (!text) return null;
+  const parts = splitHashPills(text), labels = get && parts.some(p => p.type === 'pill') ? get() : null;
   let at = base;
   return (
     <>
-      {splitHashPills(text).map((p, i) => {
+      {parts.map((p, i) => {
         const from = at; at += p.len || p.value.length;
-        const shown = p.type === 'pill' && labels ? '#' + pillLabel(p.value.slice(1), labels) : p.value;
+        const shown = labels && p.type === 'pill' ? '#' + pillLabel(p.value.slice(1), labels) : p.value;
         return p.type === 'pill'
           ? <span key={'h' + i} style={pillStyle} className="inline-pill" title={shown !== p.value ? p.value : undefined}>{shown}</span>
           : <span key={'t' + i}>{nums ? linkNums(p.value, from, nums, onNum) : p.value}</span>;

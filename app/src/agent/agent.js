@@ -124,7 +124,7 @@ export function inferPlainEntities(project, message) {
   }
   if (!chips.some(c => c.kind === 'activity' || c.kind === 'name')) {
     const words = [...new Set((lower.match(/[a-z]{4,}/g) || []))];
-    const stop = new Set(['duration', 'days', 'weeks', 'delay', 'every', 'each', 'activities', 'activity', 'add', 'reduce', 'increase', 'after', 'before', 'lag', 'all', 'the', 'with', 'start', 'finish', 'critical', 'path', 'project', 'level', 'resources', 'resource', 'schedule', 'what', 'when', 'does', 'show', 'set', 'zero', 'float', 'optimize', 'weather', 'downtime', 'during', 'there'].map(String));
+    const stop = new Set(['duration', 'days', 'weeks', 'delay', 'every', 'each', 'activities', 'activity', 'add', 'reduce', 'increase', 'after', 'before', 'lag', 'all', 'the', 'with', 'start', 'finish', 'critical', 'path', 'project', 'level', 'resources', 'resource', 'schedule', 'what', 'when', 'does', 'show', 'set', 'zero', 'float', 'optimize', 'weather', 'downtime', 'during', 'there', 'productivity', 'down'].map(String));
     // a word that already named a WBS phase or crew is not also a name filter
     // ("#Envelope" must not narrow to activities called "Envelope …")
     const named = chips.map(c => String(c.label).toLowerCase()).join(' ');

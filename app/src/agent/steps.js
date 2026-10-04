@@ -5,13 +5,14 @@
 // collapsed above the reply afterwards.
 import { classifyQuery } from './templates.js';
 import { extractMentions } from './agent.js';
+import { pillText } from './mentions.js';
 
 const STEP_GAP = 260; // ms between steps in the optimistic (busy) log
 
 function chipLabels(message, chips) {
-  const fromText = extractMentions(message).map(t => '#' + t);
+  const fromText = extractMentions(message).map(pillText);
   if (fromText.length) return fromText;
-  return (chips || []).map(c => '#' + (c.label || c.id)).filter(Boolean);
+  return (chips || []).map(c => pillText(String(c.label || c.id)));
 }
 
 /**
