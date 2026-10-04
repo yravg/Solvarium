@@ -353,19 +353,20 @@ export function solveTimeCpm(net, over = {}) {
       if (off(l)) continue;
       const s = l.to;
       if (tasks[s].status === 'Complete' && !pushed[s] || ES[s] == null) continue;
-      const lc = lagCal(i, s);
+      // a started successor's early start is where its remaining work starts; the SS lag of a started activity has partly run (lagOut)
+      const lc = lagCal(i, s), lag = lagOut(l, lc), st = RS[s] ?? ES[s];
       let v;
-      if (l.type === 'FS') v = c.snapFinish(l.lag ? lc.add(ES[s], -l.lag, true) : ES[s]);
-      else if (l.type === 'FF') v = c.snapFinish(l.lag ? lc.add(EF[s], -l.lag, false) : EF[s]);
-      else if (l.type === 'SS') v = c.add(c.snapStart(l.lag ? lc.add(ES[s], -l.lag, true) : ES[s]), d, false);
-      else v = c.add(c.snapStart(lc.add(EF[s], -l.lag, true)), d, false);
+      if (l.type === 'FS') v = c.snapFinish(lag ? lc.add(st, -lag, true) : st);
+      else if (l.type === 'FF') v = c.snapFinish(lag ? lc.add(EF[s], -lag, false) : EF[s]);
+      else if (l.type === 'SS') v = c.add(c.snapStart(lag ? lc.add(st, -lag, true) : st), d, false);
+      else v = c.add(c.snapStart(lc.add(EF[s], -lag, true)), d, false);
       ef = ef == null ? v : Math.min(ef, v);
     }
     if (ef == null && t.status === 'Active') continue; // nothing open after a started activity: it stays
     if (ef == null) ef = c.snapFinish(finish);
     if (ef == null || ef <= EF[i]) continue;
     EF[i] = ef;
-    if (t.status === 'Active') continue; // the actual start stays; only the remaining work slides
+    if (t.status === 'Active') { RS[i] = c.startAt(Math.max(c.idx(ef) - d, 0)); continue; } // the actual start stays; only the remaining work slides
     ES[i] = d > 0 ? c.startAt(Math.max(c.idx(ef) - d, 0)) : (t.type === 'start' ? c.snapStart(ef) : ef);
     if (t.type === 'finish') ES[i] = EF[i];
   }
