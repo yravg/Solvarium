@@ -1,0 +1,22 @@
+# Design canvases
+
+The register of every design canvas this project publishes to. Sessions do not share memory: read this file before you touch a canvas, update it when you publish. The Hub shows it on the project page.
+
+Status source for requirements is the coverage table in `docs/prds/planlabai.prd.md`, never a canvas.
+
+## Canvases
+
+| Key | Canvas | Scope | Boards | Last publish | Last writer |
+|---|---|---|---|---|---|
+| FS | [SchedMate Spider Feature Screens](https://claude.ai/artifact/WH6FRrvEVi512rGZbHLDRW) | Base programme: F01-F75, U01-U13, ALG, Index. Contract `docs/WORKSPACE.md`, register `docs/plans/canvas-alignment/README.md` | 96 | 2026-10-04 · `1791086252-61a7` · Option A ribbon (U13) on the 87 boards F01-F75, U01-U12 | agent `canvas-toppanel-all` |
+| PL | [SchedMate — full PRD coverage, agents led by Skedy](https://claude.ai/artifact/1MrkeNLectNJjwzs9nv3bv) | PlanLab AI parity: cover, requirement matrix, A01-A27. PRD `docs/prds/planlabai.prd.md` | 29 | 2026-10-04 · `1791094862-7618` | session 5729878a |
+| OLD | [Earlier canvas](https://claude.ai/artifact/Ku8VUASLmMe3DRtHibJXLD) | Owner-feature and gap cards, logged to 2026-09-30 in `design-canvas-log.md`. Not checked since | - | 2026-09-30 · `1790748683-aab9` | - |
+
+## Rules for parallel sessions
+
+1. One writer per canvas at a time. Before a publish, look in `.checkpoints/` for another agent whose `task` names the same canvas and whose `next` is not `finished`; if there is one, wait or take other boards.
+2. Name the canvas key and the boards in your checkpoint `task` line, so rule 1 works for the next session.
+3. Read `project/canvas.json` again right before the publish. Send it only when the layout changes, and change only your own keys.
+4. A refused publish means someone saved meanwhile: re-read the files it names and redo the edit. Never force.
+5. After a publish, update the "Last publish" and "Last writer" cells above and add one line to `design-canvas-log.md`, starting with the key: `- <date> · <key> · <version id> · <boards> · <reason>`.
+6. A new canvas gets a row here in the same commit that first mentions it.
