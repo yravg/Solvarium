@@ -1,6 +1,7 @@
 // PlanLab PRD wave 2, agent cluster (docs/prds/planlabai.prd.md): the chat agent's QSRA, TIA and progress answers come from the OPEN project
 // through the analysis modules (agent/analysisLive.js), never from the demo tables. Pure logic, no DOM, no client data.
 import fs from 'fs';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
 import * as E from '../src/engine/engine.js';
 import * as AT from '../src/agent/analysisTools.js';
 import * as L from '../src/agent/analysisLive.js';
@@ -15,7 +16,7 @@ const flat = (a) => (a.text || []).map(x => (typeof x === 'string' ? x : x.b)).j
 const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 
 const p = E.datasets.construction(), cpm = E.solveCPM(p), START = '2024-07-01';
-const env = { E, project: p, meta: { name: 'Tower', rev: 'rev 01', dataDate: '01/07/2024', startDate: START }, parity: null, isDemo: false, F: null, sim: null, monthly: null, crash: [] };
+const env = { schedule: scheduleApi({ E, project: p }), project: p, meta: { name: 'Tower', rev: 'rev 01', dataDate: '01/07/2024', startDate: START }, parity: null, isDemo: false, F: null, sim: null, monthly: null, crash: [] };
 const snap = JSON.stringify(p);
 const crit = p.activities.filter(a => a.dur > 2 && cpm.TF[a.id] === 0), host = crit[Math.floor(crit.length / 2)];
 const answer = (q, live, sim = null) => AT.answerAnalysis(q, { ...env, live, sim });

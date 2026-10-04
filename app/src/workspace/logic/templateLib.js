@@ -6,6 +6,7 @@
 //                                             so the builder preview and Accept (openBuilt) take it unchanged
 import { instantiateTemplate } from './genSource.js';
 import { checkSpec } from '../../agent/scheduleBuilder.js';
+import { scheduleApi } from '../../agent/scheduleApi.js';
 
 export const KEY = 'airl.templates.v1';
 const MAX_ACTS = 2000, MAX_REPEATED = 50, MAX_OWN = 20, LINKS = ['FS', 'SS', 'FF', 'SF'];
@@ -91,6 +92,6 @@ export function buildTemplate(E, template, params, answers, today) {
   const r = instantiateTemplate(template, params), label = (k) => ((template.params || []).find(p => p.key === k) || {}).label || k;
   const spec = { name: r.name, workdays: template.workdays, activities: r.activities.map(a => ({ id: a.id, name: a.name, dur: a.dur, wbs: a.wbs, preds: a.preds,
     resources: Object.entries(a.req).map(([name, qty]) => ({ name, qty })) })) };
-  const c = checkSpec(E, spec, answers || {}, today);
+  const c = checkSpec(scheduleApi({ E }), spec, answers || {}, today);
   return { spec, ...c, problems: [...r.problems.map(p => ({ kind: p.kind, id: p.key ? label(p.key) : p.text || p.id, pred: p.pred })), ...c.problems], source: 'template' };
 }

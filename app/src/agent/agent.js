@@ -1346,12 +1346,12 @@ export function estimateProposalImpact(project, proposal, solve, spanFn) {
     const edited = proposal.project || (proposal.structural
       ? applyStructural(project, proposal.structural)
       : applyEdits(project, proposal.edits));
-    const beforeSched = solveCPM(project);
+    const beforeSched = solve(project);
     if (!beforeSched?.ok) return null;
     const totalDur = edited.activities.reduce((s, a) => s + a.dur, 0);
     const horizon = Math.max(project.horizon || 0, Math.ceil(totalDur * 1.6) + 20);
     const proj = { ...edited, horizon, calendars: project.calendars };
-    const afterSched = solveCPM(proj);
+    const afterSched = solve(proj);
     if (!afterSched?.ok) return null;
     const before = spanFn ? spanFn(beforeSched) : beforeSched.makespan;
     const after = spanFn ? spanFn(afterSched) : afterSched.makespan;

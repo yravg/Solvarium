@@ -102,10 +102,9 @@ section('AGT-001 the chat agent reaches the engine and the open plan only throug
   // the source of the agent's turn code: no engine solve and no write of the plan outside the API
   const CODE = ['state/agent.js', 'state/agentChat.js', 'agent/agent.js', 'agent/analysisTools.js', 'agent/analysisLive.js', 'agent/sources.js', 'agent/spiderAnswers.js', 'agent/kbChat.js', 'workspace/logic/chatWire.js', 'workspace/logic/editStream.js'];
   const SOLVE = /\.(solveCPM|airl|makeOrder|crashWhatIf|computeCosts)\(|\blevelPlan\(/, WRITE = /\b(this|app)\.(project|baseline|leveled|levelEvents|order|orderRule)\s*=(?!=)/;
-  const ALLOWED = /env\.schedule \? env\.schedule\.cpm\(project\) : env\.E\.solveCPM\(project\)/; // analysisTools.js: the Reports screen (not the agent) hands over the engine
   const own = (ln) => ln.replace(/\b(S|schedule\(\)|schedule)\.\w+\(/g, ''); // a call of the API itself
   const bad = [];
-  for (const f of CODE) read('../src/' + f).split('\n').forEach((ln, i) => { if (!/^\s*(\/\/|\*)/.test(ln) && !ALLOWED.test(ln) && (SOLVE.test(own(ln)) || WRITE.test(ln))) bad.push(f + ':' + (i + 1)); });
+  for (const f of CODE) read('../src/' + f).split('\n').forEach((ln, i) => { if (!/^\s*(\/\/|\*)/.test(ln) && (SOLVE.test(own(ln)) || WRITE.test(ln))) bad.push(f + ':' + (i + 1)); });
   ok(!bad.length, `${CODE.length} files of the chat agent: no direct engine solve, no direct write of the plan`, bad.join(' '));
   const impact = /attachProposalImpact\(proposal\) \{[\s\S]*?\n  \},/.exec(read('../src/state/scenarios.js'))[0];
   ok(/this\.schedule\(\)\.cpm\(proj\)/.test(impact) && !SOLVE.test(own(impact)), 'the impact of a proposal is solved through the API too');
@@ -116,7 +115,7 @@ section('AGT-001 the chat agent reaches the engine and the open plan only throug
   const a = mk(), S = a.schedule(), p = a.project;
   ok(Object.isFrozen(S) && same(Object.keys(S).sort(), Object.keys(SA.CHAT_SCHEDULE_API).sort()) && a.schedule() === S, 'the API object is frozen and has exactly the documented members', Object.keys(S).join());
   const c = S.cpm(), d = E.solveCPM(p), lv = S.level(), ld = a.levelPlan();
-  ok(S.read() === p && c.makespan === d.makespan && same(c.TF, d.TF) && lv.makespan === ld.makespan && same(lv.S, ld.S) && same(S.order(), E.makeOrder(p, 'LST')), 'read, cpm, level and order give what the engine gives');
+  ok(same(S.read().activities, p.activities) && Object.isFrozen(S.read().activities[0]) && c.makespan === d.makespan && same(c.TF, d.TF) && lv.makespan === ld.makespan && same(lv.S, ld.S) && same(S.order(), E.makeOrder(p, 'LST')), 'read, cpm, level and order give what the engine gives');
   ok(throws(() => S.cpm({})) && throws(() => S.level('x')) && throws(() => S.crashWhatIf(null, 1)) && throws(() => S.costs(p)) && throws(() => S.propose({ edits: [] })) && throws(() => S.propose(null)), 'a wrong argument is a TypeError');
   const before = { project: a.project, baseline: a.baseline, leveled: a.leveled };
   ok(throws(() => S.commit({ label: 'x', edits: [] }, { leveled: lv }, 'model')) && throws(() => S.commit({ label: 'x', edits: [] }, { leveled: lv }, 'routine')) && throws(() => S.commit({ label: '', edits: [] }, { leveled: lv }))
