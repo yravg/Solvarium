@@ -696,7 +696,7 @@ export const CATALOG = [
  },
  {
   "id": "F84",
-  "name": "PlanLab: Change column, changed rows, fragnet view, critical path comparison, search and left views",
+  "name": "PlanLab: schedule changes",
   "short": "Schedule changes",
   "category": "compare",
   "tier": 3,
@@ -705,7 +705,7 @@ export const CATALOG = [
  },
  {
   "id": "F85",
-  "name": "PlanLab: health checks by severity, additional checks, review, own checks, all versions, assurance report",
+  "name": "PlanLab: health checks",
   "short": "Health checks",
   "category": "control",
   "tier": 3,
