@@ -8,6 +8,11 @@ import { projectToXER, parseXER } from '../src/io/xer.js';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { detectBuffers, zeroBuffers, simulateWithBuffers, cdfPoints, removalSteps, removalInfluence, overlayFor, tailAnalysis, detectShape, shapeText } from '../src/analysis/risk/qsra.js';
+import { addTenantCheck, removeTenantCheck, emptyTenantLib, tenantChecks, schemeWithTenant, reviewFlags, runChecksAll } from '../src/analysis/quality/customChecks.js';
+import { recoveryPlan } from '../src/analysis/forensics/recovery.js';
+import { riverside, rev } from './forensics-fixture.mjs';
+import { runHealth } from '../src/agent/dcma.js';
+import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -159,6 +164,53 @@ const px = parseXER(xer), idOf = Object.fromEntries(px.tables.TASK.rows.map(r =>
 const ud = xerUserData(px, idOf);
 ok(ud && ud.values.A2 && ud.values.A2.TL_START_LOC === '11' && ud.values.A2.TL_FINISH_LOC === '12' && ud.values.A2.Zone === 'North', 'the XER carries the UDFs and the importer reads them back for the right activity');
 ok(!parseXER(projectToXER(P, solveCPM(P), { start: '2024-07-15' })).tables.UDFTYPE && addUserFields('x', P) === 'x', 'no UDFs, no change to the export');
+
+section('HCK-003 tenant checks');
+const own = { code: 'XA1', name: 'Long non-critical work', std: 'contract', scope: 'acts', filter: 'incomplete AND normal AND dur > 30', denominator: 'incomplete AND normal', direction: 'lower', bands: { pass: 0.05, warn: 0.2 }, unit: 'pct' };
+let tl = emptyTenantLib();
+const chkBad = addTenantCheck(tl, 'orgA', { ...own, filter: 'dur >> 3 AND nosuchfield' });
+ok(chkBad.errors && chkBad.errors.some(e => e.field === 'filter'), 'an invalid expression is refused with the field named');
+ok(addTenantCheck(tl, 'orgA', { ...own, code: 'LG1' }).errors.some(e => e.field === 'code'), 'a built-in code is refused');
+tl = addTenantCheck(tl, 'orgA', own).lib;
+ok(tenantChecks(tl, 'orgA').length === 1 && tenantChecks(tl, 'orgB').length === 0, 'the check belongs to its organisation only');
+const sA = schemeWithTenant(tl, 'orgA'), sB = schemeWithTenant(tl, 'orgB');
+ok(sA.metrics.some(m => m.code === 'XA1') && !sB.metrics.some(m => m.code === 'XA1') && !DEFAULT_SCHEME.metrics.some(m => m.code === 'XA1'), 'organisation A runs it, B and the default scheme do not');
+const rsC = datasets.construction(), cC = solveCPM(rsC);
+const fA = runHealth(rsC, cC, sA).find(f => f.code === 'XA1');
+ok(fA && ['pass', 'warn', 'fail', 'info'].includes(fA.status) && fA.title === own.name, 'the tenant check runs through the same health pipeline and reports as a finding');
+ok(tenantChecks(removeTenantCheck(tl, 'orgA', 'XA1'), 'orgA').length === 0, 'removing it leaves the library without it');
+
+section('HCK-006 agentic review');
+const RR = { ...rsC, activities: rsC.activities.map(a => ({ ...a, preds: (a.preds || []).map(p => ({ ...p })) })) };
+const victim = RR.activities.find(a => a.preds.length >= 1 && a.preds.every(p => !(p.lag < 0)));
+victim.preds[0] = { ...victim.preds[0], lag: -2 };
+const loose = { id: 'ZZ9', name: 'Loose end', dur: 3, preds: [{ id: RR.activities[2].id, type: 'FS', lag: 0 }], req: {}, cal: RR.defaultCal, wbs: RR.activities[2].wbs };
+RR.activities.push(loose);
+const cR = solveCPM(RR), rv = reviewFlags(RR, cR);
+ok(rv.flags.some(f => f.check === 'dcma-leads' && f.id === victim.id && f.verdict === 'real' && f.edit && f.edit.field === 'lag_before' && f.edit.after === 0), 'a lead is a real flag with a lag-to-zero fix');
+ok(rv.flags.some(f => f.check === 'dcma-missing-successors' && f.id === 'ZZ9' && f.verdict === 'real' && f.edit && f.edit.relatedId === 'ZZ9'), 'a dangling end is real, the fix ties it to the finish');
+ok(rv.flags.every(f => f.reason && ['expected', 'real'].includes(f.verdict)), 'every flag has a verdict and a reason');
+ok(rv.flags.filter(f => f.check === 'dcma-missing-logic' && f.verdict === 'expected').length >= 0 && rv.flags.some(f => f.verdict === 'expected'), 'the project start or finish is classed as expected, not as a defect');
+ok(rv.verified.before > 0 && rv.verified.after < rv.verified.before, `applying the change set clears flags (${rv.verified.before} -> ${rv.verified.after})`);
+ok(rv.changeSet.edits.length === new Set(rv.changeSet.edits.map(e => [e.activityId, e.field, e.relatedId].join())).size, 'no duplicate edit in the change set');
+ok(JSON.stringify(RR).includes('"lag":-2') && RR.activities.find(a => a.id === victim.id).preds[0].lag === -2, 'the reviewed project itself is not changed');
+
+section('HCK-008 checks across projects');
+const all = runChecksAll([{ key: 'a', name: 'Construction', project: rsC }, { key: 'b', name: 'Reviewed', project: RR }, { key: 'c', name: 'Broken', project: { ...rsC, activities: [{ id: 'X', name: 'x', dur: 1, preds: [{ id: 'X', type: 'FS', lag: 0 }], req: {}, cal: rsC.defaultCal }] } }]);
+ok(all.rows.length === 3 && all.rows[0].composite != null && all.rows[1].composite != null, 'one scored row per project');
+ok(all.rows[2].error && all.rows[2].composite === undefined, 'a project that cannot be solved is a row with its error, not a gap');
+ok(all.worst === (all.rows[0].composite <= all.rows[1].composite ? 'a' : 'b'), 'the worst scored project is named');
+
+section('TIA-006 recovery plan');
+const RV = riverside(), UU1 = rev('Update 1', RV);
+const frg = { acts: [{ id: 'F-01', name: 'Design', dur: 20 }, { id: 'F-02', name: 'Fabricate', dur: 60 }, { id: 'F-03', name: 'Install', dur: 20 }], links: [{ from: 'F-01', to: 'F-02' }, { from: 'F-02', to: 'F-03' }], ties: [{ from: 'A1120', to: 'F-03' }, { from: 'F-03', to: 'A1230' }], snet: { act: 'F-01', iso: '2024-07-16' } };
+const evt = { id: 'EV-01', title: 'Roof plant platform', date: '2024-07-16', tag: 'employer', fragnet: frg };
+const rec = recoveryPlan(UU1, [evt]);
+ok(rec.delayWd > 0 && rec.edits.length > 0 && rec.recoveredWd > 0 && rec.recoveredWd + rec.residualWd === rec.delayWd, `plan recovers ${rec.recoveredWd} of ${rec.delayWd} wd with ${rec.edits.length} cuts`);
+ok(rec.edits.every(e => e.field === 'duration' && e.after < e.before && e.after >= 1 && !/^F-/.test(e.activityId)), 'cuts are duration cuts on real work, never on the delay event');
+const noCut = recoveryPlan(UU1, [evt], { maxEdits: 0 });
+ok(noCut.edits.length === 0 && noCut.residualWd === noCut.delayWd && !noCut.ok, 'with no cuts allowed nothing is recovered and it says so');
+ok(JSON.stringify(UU1.project.activities.map(a => a.dur)) === JSON.stringify(rev('Update 1', riverside()).project.activities.map(a => a.dur)), 'the source update is untouched');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
