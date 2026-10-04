@@ -34,8 +34,11 @@ export function structures(project) {
 
 /** Deepest WBS level (1 when the project has no WBS). */
 export function maxLevel(project) {
-  let m = 1; for (const a of project.activities) if (a.wbs) m = Math.max(m, a.wbs.split(' / ').length); return m;
+  let m = lvOf.get(project.activities);
+  if (!m) { m = 1; for (const a of project.activities) if (a.wbs) m = Math.max(m, a.wbs.split(' / ').length); lvOf.set(project.activities, m); }
+  return m;
 }
+const lvOf = new WeakMap(); // per activities array (an edit makes a new one): the selector bar renders on every Gantt scroll frame (IMP-007)
 /** The phase the bar names: the selected activity's phase, else the phase working at the data date, else the first phase. */
 export function currentPhase(project, cpm, selected) {
   const sel = selected && project.activities.find(a => a.id === selected);

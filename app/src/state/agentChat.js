@@ -511,10 +511,10 @@ export const agentChatActions = {
     const wbsNames = [...new Set(p.activities.map(a => a.wbs).filter(Boolean))];
     const softCodes = inferSoftCodes(p);
     out.agSummaryText = buildProjectSummary(p).text;
+    const unit = this.unit();
     out.agEntities = [
       ...wbsNames.map(w => ({ key: 'w' + w, kind: 'wbs', label: w, insert: w.includes(' ') ? '#"' + w + '"' : '#' + w, detail: 'WBS phase' })),
       ...p.resources.map(r => ({ key: 'r' + r.id, kind: 'resource', label: r.name, insert: r.name.includes(' ') ? '#"' + r.name + '"' : '#' + r.name, detail: r.id + ' · cap ' + r.cap })),
-      ...p.activities.map(a => ({ key: 'a' + a.id, kind: 'activity', label: a.id + ' ' + a.name, insert: '#' + a.id, detail: a.dur + this.unit() + (a.wbs ? ', under ' + a.wbs : '') })),
       ...softCodes.map(c => ({
         key: 'c' + c.id, kind: 'code', label: c.label || c.id,
         insert: '#' + c.id,
@@ -522,7 +522,8 @@ export const agentChatActions = {
       })),
     ];
     out.agEntityGroups = {
-      activity: out.agEntities.filter(e => e.kind === 'activity'),
+      // built when the # picker reads it, not on every render: one object per activity (GNT-017)
+      get activity() { return p.activities.map(a => ({ key: 'a' + a.id, kind: 'activity', label: a.id + ' ' + a.name, insert: '#' + a.id, detail: a.dur + unit + (a.wbs ? ', under ' + a.wbs : '') })); },
       wbs: out.agEntities.filter(e => e.kind === 'wbs'),
       code: out.agEntities.filter(e => e.kind === 'code'),
     };

@@ -1,8 +1,10 @@
 // Gantt/histogram geometry, the Drag Lab and the best-known plan cache. Mixed into App (T-08-01).
-
+import { LAZY } from '../analysis/gantt/rowWindow.js';
 
 export const dragLabActions = {
   // ---------- geometry builders ----------
+  /** The activities the Simulate tab draws. On a large schedule the bars and the priority list are built only while that tab is open (GNT-017): renderVals runs for every tab. */
+  simActs() { const a = this.project.activities; return a.length > LAZY.rows && this.state.tab !== 'sim' ? [] : a; },
   ganttGeom(dd) {
     const p = this.project;
     const isCon = p.defaultCal === 'wd5';
@@ -16,7 +18,7 @@ export const dragLabActions = {
     const win = fullSpan + Math.max(4, Math.round(fullSpan * 0.04));
     const gw = 968;
     const dayW = gw / win;
-    const rows = acts.slice().sort((a, b) => (this.baseline.ES[a.id] - this.baseline.ES[b.id]) || (a.id < b.id ? -1 : 1));
+    const rows = this.simActs().slice().sort((a, b) => (this.baseline.ES[a.id] - this.baseline.ES[b.id]) || (a.id < b.id ? -1 : 1));
     const yOf = {}; rows.forEach((a, i) => yOf[a.id] = topPad + i * rowH);
     const crit = this.critSet(dd);
     const bars = [], milestones = [], labels = [], ghosts = [];
