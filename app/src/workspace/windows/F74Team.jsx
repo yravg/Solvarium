@@ -43,6 +43,29 @@ export function Groups({ api, org, actorId, save, nodes }) {
   );
 }
 
+// COL-001: the saves that wait because the planner and a colleague changed the same field (projects/live.js, remoteStorage.js conflicts()).
+// ponytail: the field is named by its path in the record (rows/A2/dur); a column label per path if planners ask for it.
+function Conflicts({ api }) {
+  const p = (k, v) => api.t('ws.pl3c.' + k, v), live = api.app._live, open = live ? live.conflicts() : [];
+  const [picks, setPicks] = React.useState({}), [, redo] = React.useState(0);
+  if (!open.length) return null;
+  const val = (v) => (v == null || v.gone ? p('conf_gone') : typeof v === 'object' ? v.name || JSON.stringify(v) : String(v));
+  return (
+    <Sec title={p('conf_title')} testid="f74-conflicts">
+      <div className="c11-note" role="alert">{p('conf_note')}</div>
+      {open.map(o => { const id = (c) => o.key + '|' + c.path; return (
+        <div key={o.key} className="c11-kpi" style={{ margin: '6px 0' }}>
+          {o.conflicts.map(c => (
+            <fieldset key={c.path} style={{ border: 0, padding: 0, margin: '4px 0' }}><legend><b>{c.path}</b> <span className="c11-note">{p('conf_was', { v: val(c.base) })}</span></legend>
+              {['mine', 'theirs'].map(w => <label key={w} style={{ marginRight: 12 }}><input type="radio" name={id(c)} checked={picks[id(c)] === w} onChange={() => setPicks(s => ({ ...s, [id(c)]: w }))} data-testid={'f74-conf-' + w} /> {p('conf_' + w, { v: val(c[w]) })}</label>)}
+            </fieldset>))}
+          <Btn kind="primary" disabled={o.conflicts.some(c => !picks[id(c)])} testid="f74-conf-apply"
+            onClick={() => live.resolve(o.key, Object.fromEntries(o.conflicts.map(c => [c.path, picks[id(c)]]))).then(() => redo(n => n + 1))}>{p('conf_apply')}</Btn>
+        </div>); })}
+    </Sec>
+  );
+}
+
 export function Team({ api, client: given, org = auditOrg() }) {
   const p = (k, v) => api.t('ws.pl3c.' + k, v), role = useRole();
   const client = React.useMemo(() => given || collabClient(orgRequest(), org), [given, org]);
@@ -106,6 +129,7 @@ export function Team({ api, client: given, org = auditOrg() }) {
         {org != null ? <Row><b>{p('here')}</b>{present.length ? present.map(u => <Chip key={u.userId} kind="info" testid={'f74-here-' + u.userId}>{u.name}{u.focus && u.focus !== 'schedule' ? ' · ' + u.focus : ''}</Chip>) : <span className="c11-note">{p('here_none')}</span>}<span className="c11-note" data-testid="f74-live">{live ? p('live_on') : p('live_off')}</span></Row> : null}
         {changed ? <div className="c11-note" role="alert" data-testid="f74-changed">{changed.by ? p('changed_by', { u: changed.by, t: when(changed.t) }) : p('changed', { t: when(changed.t) })}</div> : null}
       </Sec>
+      <Conflicts api={api} />
 
       {org != null ? (
         <Sec title={p('req')} testid="f74-requests" right={role === 'owner' ? <Btn onClick={loadReqs} testid="f74-req-refresh">{p('refresh')}</Btn> : null}>
