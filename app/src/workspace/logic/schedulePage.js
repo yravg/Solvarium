@@ -1,0 +1,69 @@
+// The project page (PlanLab WS-003 / 004 / 006 / 007 / 010): the Schedules table of one project, the "Open" caret and the saved tags.
+// Pure, no React. The F05 Versions tab renders it; scripts/test-pl2-shell.mjs proves it.
+//   editorsOf(audit, code, label)        who edited that schedule and when, from the append-only audit trail (projects/auditLog.js)
+//   baselineName(ref, projects, code)    the Baseline cell: the schedule a baseline reference points at
+//   scheduleRows(row, o)                 one row per schedule, clones (scenarios) and tags as a tree under their source
+//   openMenu(r, o)                       the caret beside Open: open in new tab, clone, set baseline, rename, delete (+ why an item is off)
+//   tagProblem / saveTag / listTags / tagProject    Save as tag: the current state frozen under a name, kept as a record of its schedule
+import { serializeProject, reviveProject } from '../../projects/store.js';
+
+const EDITS = new Set(['edit', 'accept', 'undo', 'redo', 'save', 'import']);
+export function editorsOf(audit, code, label) {
+  const rows = (audit || []).filter(r => r.project === code && r.version === label && r.user && EDITS.has(r.action));
+  return { editors: [...new Set(rows.map(r => r.user))], last: rows.reduce((m, r) => Math.max(m, +r.at || 0), 0) || null };
+}
+
+export function baselineName(ref, projects, thisCode) {
+  if (!ref || !ref.version) return '';
+  const code = ref.code || thisCode, p = (projects || []).find(x => x.code === code), c = p && p.cutoffs.find(x => String(x.ver) === String(ref.version));
+  return c ? code + ' · ' + c.label : code + ' · ' + ref.version + ' ?';
+}
+
+// o: { audit, projects, baselines: { cid: ref }, openCid, scenarios: [{ id, name, parent, createdAt, creator }], tags: { cid: [tag] } }
+export function scheduleRows(row, o = {}) {
+  const out = [], sc = o.scenarios || [];
+  const kids = (parent, depth) => {
+    for (const s of sc.filter(x => (x.parent || null) === parent)) {
+      out.push({ key: 's' + s.id, kind: 'clone', depth, id: s.id, name: s.name, date: '', baseline: '', editors: [s.creator === 'agent' ? 'agent' : 'user'], last: s.createdAt || null });
+      kids(s.id, depth + 1);
+    }
+  };
+  for (const c of row.cutoffs.slice().sort((a, b) => b.ver - a.ver)) {
+    const e = editorsOf(o.audit, row.code, c.label), isOpen = c.id === o.openCid;
+    out.push({ key: 'v' + c.id, kind: 'schedule', depth: 0, id: c.id, ver: c.ver, name: c.label, date: c.cutoff_date, isOpen, baseline: baselineName((o.baselines || {})[c.id], o.projects, row.code), editors: e.editors, last: e.last });
+    for (const t of (o.tags || {})[c.id] || []) out.push({ key: 't' + c.id + '.' + t.id, kind: 'tag', depth: 1, id: t.id, cid: c.id, name: t.name, date: c.cutoff_date, baseline: '', editors: t.by ? [t.by] : [], last: t.at || null });
+    if (isOpen) kids(null, 1); // scenarios are forks of the schedule on screen
+  }
+  return out;
+}
+
+export function openMenu(r, { role = 'planner', versions = 1, locked = false } = {}) {
+  const ro = role === 'viewer';
+  const it = (id, off) => ({ id, disabled: !!off, reason: off || '' });
+  return [
+    it('newtab', r.kind !== 'schedule' && 'schedule_only'),
+    it('clone', ro ? 'viewer' : r.kind !== 'schedule' && 'schedule_only'),
+    it('baseline', ro ? 'viewer' : r.kind !== 'schedule' ? 'schedule_only' : r.isOpen && 'self'),
+    it('rename', ro ? 'viewer' : r.kind !== 'schedule' ? 'schedule_only' : locked && 'locked'),
+    it('delete', ro ? 'viewer' : r.kind === 'clone' ? 'schedule_only' : r.kind === 'schedule' && (r.isOpen ? 'open' : versions <= 1 && 'last')),
+  ];
+}
+
+export const TAG = 'tag';
+export function tagProblem(tags, name) {
+  const n = String(name || '').trim();
+  return !n ? 'empty' : n.length > 60 ? 'long' : (tags || []).some(t => String(t.name).toLowerCase() === n.toLowerCase()) ? 'duplicate' : null;
+}
+export const listTags = (store, cid) => store.loadRecords(cid, TAG).map(({ project, ...t }) => t);
+// ponytail: a tag is a full copy in the version's records (browser quota); move tags to the server store when schedules get large.
+export function saveTag(store, cid, name, { project, startDate = null, by = '', at = Date.now() }) {
+  const p = tagProblem(store.loadRecords(cid, TAG), name);
+  if (p) throw Object.assign(new Error('Tag name: ' + p), { problem: p });
+  const { project: _, ...t } = store.saveRecord(cid, TAG, { name: String(name).trim(), at, by, startDate, activities: project.activities.length, project: serializeProject(project) });
+  return t;
+}
+/** The frozen schedule of a tag, engine-ready (null when the tag is gone). */
+export function tagProject(store, E, cid, id) {
+  const t = store.loadRecords(cid, TAG).find(x => x.id === id);
+  return t ? { project: reviveProject(E, t.project), startDate: t.startDate } : null;
+}

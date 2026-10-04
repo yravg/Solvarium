@@ -29,6 +29,9 @@ export default function F85Window({ api, props }) {
   const scheme = H.activeScheme(project, lib, org);
   const findings = solved ? runHealth(project, cpm, scheme) : [], groups = H.severityGroups(findings), score = dcmaHealthScore(findings);
   const items = (props && props.items) || vers;
+  const runAll = () => setAll(runChecksAll(items.map(v => ({ key: v.id, name: v.label, project: v.project })), scheme));
+  // HCK-008: the Checks button of the project page (F05) opens this tab and runs the set at once
+  React.useEffect(() => { if (props && props.run && items.length && !all) runAll(); }, [items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const others = items.filter(v => !active || v.id !== active.cutoff.id), ref = others.find(v => String(v.id) === refId) || others[others.length - 1] || null;
   const ids = (list, max = 14) => (
     <span>
@@ -127,7 +130,7 @@ export default function F85Window({ api, props }) {
 
       {tab === 'all' ? (
         <Sec title={t('ws.pl2s.h_all')} testid="f85-all"
-          right={<Btn kind="primary" data-testid="f85-run-all" disabled={!items.length} onClick={() => setAll(runChecksAll(items.map(v => ({ key: v.id, name: v.label, project: v.project })), scheme))}>{t('ws.pl2s.h_run_all', { n: items.length })}</Btn>}>
+          right={<Btn kind="primary" data-testid="f85-run-all" disabled={!items.length} onClick={runAll}>{t('ws.pl2s.h_run_all', { n: items.length })}</Btn>}>
           {all ? (
             <table className="c4-table"><tbody>
               {all.rows.map(r => <tr key={r.key} data-testid={'f85-all-' + r.key}><td>{r.name}{r.key === all.worst ? <Chip kind="bad">{t('ws.pl2s.h_worst')}</Chip> : null}</td>

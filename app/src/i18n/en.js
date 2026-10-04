@@ -2234,6 +2234,8 @@ export default {
   'shell.draft_translation': 'draft translation',
   'shell.draft_title': 'Machine-drafted table, not yet reviewed. English and Indonesian are reviewed.',
   'shell.settings': 'Settings',
+  'shell.share': 'Share',
+  'shell.share_tip': 'Share this schedule: read-only page, offline copy, link',
   'shell.lang_saved_note': 'Saved on this device. First launch follows the browser languages, else English.',
   'shell.language': 'Language',
   'shell.open_project': 'Open project',
