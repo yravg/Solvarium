@@ -264,6 +264,8 @@ const p = E.buildConstruction();
     check('a picked parent path = the node and everything below it', ids('Extend #1 by 5 days').startsWith('X-10,X-20,X-30,X-50 | '), ids('Extend #1 by 5 days'));
     const dup = { ...xp, wbsNames: { ...xp.wbsNames, '1 / 2': 'Jacket' } };
     check('a repeated WBS name is picked by its path', A.wbsEntities(dup).filter(e => e.title === 'Jacket').map(e => e.insert).join() === '#"1 / 1",#"1 / 2"', JSON.stringify(A.wbsEntities(dup).map(e => e.insert)));
+    const labels = M.pillLabels(A.wbsEntities(dup));
+    check('composer pill of a WBS picked by its path shows the name, the value keeps the path', M.pillLabel('1 / 2', labels) === 'Jacket · 1 / 2' && M.pillLabel('1 / 1', labels) === 'Jacket · 1 / 1' && M.pillLabel('Engineering', labels) === 'Engineering' && M.pillLabel('X-10', labels) === 'X-10' && M.pillLabel('1 / 2', M.pillLabels(A.wbsEntities(p))) === '1 / 2' && M.pillLabel('x', M.pillLabels(undefined)) === 'x', JSON.stringify([...labels]));
     check('without WBS names the picker lists the WBS as before', JSON.stringify(A.wbsEntities(p)[0]) === JSON.stringify({ key: 'w' + p.activities.find(a => a.wbs).wbs, kind: 'wbs', label: p.activities.find(a => a.wbs).wbs, insert: (w => (w.includes(' ') ? '#"' + w + '"' : '#' + w))(p.activities.find(a => a.wbs).wbs), detail: 'WBS phase' }), JSON.stringify(A.wbsEntities(p)[0]));
     check('the code path still works', ids('Extend #"1 / 1" by 5 days').startsWith('X-20 | '), ids('Extend #"1 / 1" by 5 days'));
   }
