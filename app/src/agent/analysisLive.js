@@ -11,6 +11,7 @@ import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../ana
 import { statusUpdate } from '../analysis/progress/status.js';
 import { parseProgressCsv } from '../analysis/progress/pulls.js';
 import { solveCPM } from '../engine/engine.js';
+import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 
 const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ask = (text, ref) => ({ state: 'unavailable', text, ref });
@@ -188,7 +189,8 @@ export function parseProgress(text, project, startDate) {
   const last = Math.max(-1, ...rows.flatMap(r => [r.actStart ?? -1, r.actFinish != null ? r.actFinish - 1 : -1]));
   return { rows, bad, statusDay: sd ? day(sd) : last >= 0 ? last : project.dataDate > 0 ? project.dataDate : null };
 }
-/** Preview of a progress update on the open project (statusUpdate; partial unless the request says full or auto). Nothing is committed. */
+/** Preview of a progress update on the open project (statusUpdate; partial unless the request says full or auto). Nothing is committed here:
+ *  when the request says commit or apply and the update changes something, `commit` = { label, project } is what `progressLive` commits. */
 export function progressAnswer(q, env) {
   const p = env.project, meta = env.meta, pr = parseProgress(q, p, meta.startDate), eg = (p.activities.find(a => a.dur > 0) || {}).id || 'A1';
   if (!pr.rows.length) return ask([pr.bad.length ? 'No activity of this project matches ' : 'No progress rows are in the request', pr.bad.length ? { b: pr.bad.slice(0, 3).join('; ') } : '', `. Paste the table (id, pct, start, finish, remain) or write it out, for example "record progress as of ${dmy(addDaysIso(meta.startDate, 30))}: ${eg} 50%". Nothing is assumed.`], PROGRESS_REF);
@@ -205,12 +207,29 @@ export function progressAnswer(q, env) {
     pr.bad.length ? `\n\nNot understood: ${pr.bad.slice(0, 5).join('; ')}.` : '',
     r.missing.length ? `\n\nNot reported but due: ${r.missing.slice(0, 6).map(m => `${m.id} (${m.why})`).join(', ')}${r.missing.length > 6 ? ` and ${r.missing.length - 6} more` : ''}.` : '',
     f0 != null && f1 != null ? `\n\nFinish ${d(Math.max(0, f0 - 1))} → ${d(Math.max(0, f1 - 1))} (${sgn(f1 - f0)} d).` : '',
-    '\n\nPreview only: nothing is changed in the schedule.',
   ];
+  const label = 'Progress as of ' + d(pr.statusDay), want = /\b(commit|apply)\b/i.test(q);
+  lines.push(!want ? '\n\nPreview only: nothing is changed in the schedule. Say "commit progress …" with the same rows to apply it as one step.' : r.changes.length ? '' : '\n\nNothing to commit: the schedule already holds this update.');
   return {
-    ids, text: [`Progress as of ${d(pr.statusDay)} (${mode}): `, { b: `${r.changes.length} change${r.changes.length === 1 ? '' : 's'} on ${ids.length} activit${ids.length === 1 ? 'y' : 'ies'}` }, '.', ...lines.filter(Boolean)],
+    ...(want && r.changes.length ? { commit: { label, project: r.project } } : {}), ids, text: [`Progress as of ${d(pr.statusDay)} (${mode}): `, { b: `${r.changes.length} change${r.changes.length === 1 ? '' : 's'} on ${ids.length} activit${ids.length === 1 ? 'y' : 'ies'}` }, '.', ...lines.filter(Boolean)],
     meta: `Progress · status date ${d(pr.statusDay)} · data date ${d(r.dataDate.from)} → ${d(r.dataDate.to)} · ${meta.rev}`, ref: PROGRESS_REF,
   };
+}
+
+/** Progress from the chat on the open App (PRG-006): the preview, or the commit as ONE named step of the undo list through the one commit path
+ *  (wsCommit), or the undo of that step as a unit. Undo only when the progress update is the newest step: the chat never takes back another edit. */
+export function progressLive(app, q, env) {
+  if (/\bundo\b/i.test(q)) {
+    const h = app.histInfo();
+    if (!h.canUndo) return ask(['No progress update is on the undo list.'], PROGRESS_REF);
+    if (!h.label.startsWith('Progress as of ')) return ask(['The newest step is ', { b: h.label }, ', not a progress update. Use the undo list to go back further.'], PROGRESS_REF);
+    app.undo();
+    return { text: ['Undone as a unit: ', { b: h.label }, '. The schedule is back to the state before the update; Redo re-applies it.'], ref: PROGRESS_REF };
+  }
+  const { commit, ...a } = progressAnswer(q, env);
+  if (!commit) return a;
+  const res = canEditNow(app) ? app.wsCommit(commit.project, commit.label) : { ok: false, error: cannotEditReason() };
+  return { ...a, text: [...a.text, res.ok ? `\n\nCommitted as one step: "${commit.label}". Say "undo the progress update" to take it back as a unit.` : `\n\nNot committed: ${res.error}. Nothing is changed in the schedule.`] };
 }
 
 // ------------------------------------------------------------------ glue (browser): fills env.sim / env.live for answerAnalysis
@@ -218,7 +237,7 @@ export async function live(app, key, msg, env, ctx) {
   if (key === 'fragnet') {
     let events = []; try { events = (await import('../views/analysis/forensics/useRevisions.js')).tiaStoreFor(ctx).events() || []; } catch { events = []; }
     env.live = fragnetAnswer(msg, env, { events });
-  } else if (key === 'progress') env.live = progressAnswer(msg, env);
+  } else if (key === 'progress') env.live = progressLive(app, msg, env);
   else {
     const [C, { startSimulation }] = await Promise.all([import('../views/analysis/risk/common.jsx'), import('../analysis/risk/mcPool.js')]);
     const st = C.riskState(ctx), p = env.project;

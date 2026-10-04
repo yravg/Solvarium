@@ -29,7 +29,7 @@ export const ANALYSIS_INTENTS = [
   { key: 'uncertainty', module: 'Risk · Uncertainty', re: /uncertainty|three[- ]point (?:ranges?|template)/i },
   // US-RR01: AI-assisted risk identification. "risk drivers" stays the Exposure read-out (riskdrivers below).
   { key: 'risks', module: 'Risk · Register', re: /\bidentify\s+(?:the\s+|any\s+|new\s+|possible\s+)?risks?\b(?!\s+drivers?)|\brisk\s+identification\b|\bpropose\s+(?:new\s+)?risks?\b|\bwhat\s+(?:could|might)\s+go\s+wrong\b/i },
-  { key: 'progress', module: 'Projects · Progress', re: /record(?:ing)? progress|progress (?:update|round)|update progress/i },
+  { key: 'progress', module: 'Projects · Progress', re: /(?:record(?:ing)?|update|apply|commit) progress|progress (?:update|round)/i },
   { key: 'diff', module: 'Forensics · Compare', re: /forensic diff|\bdiff\b|what changed|compare (?:update|rev)/i },
   { key: 'guards', module: 'Assurance · Logic guards', re: /logic (?:check|guard)s?|\bloops?\b/i },
   { key: 'forensic', module: 'Forensics · Delay analysis', re: /\btia\b|half[- ]step|\beot\b|extension of time|delay analysis|delay claims?|forensic (?:findings?|summary|result)/i },
