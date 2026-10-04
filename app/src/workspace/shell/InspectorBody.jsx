@@ -1,4 +1,4 @@
-// The inspector's content (U04): Properties with inline quick edits, Why?, Notes, Agent, Loading, the empty state. A lazy chunk: the docked
+// The inspector's content (U04): Properties with inline quick edits, Why?, Notes, Agent, Loading, Tags, Expectations, the empty state. A lazy chunk: the docked
 // panel (InspectorPanel.jsx) loads it when first opened, the floating window U04Window imports it directly.
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
@@ -9,6 +9,7 @@ import { problemCounts } from './problemsFeed.js';
 import { Chips, Histogram, stamp } from './bits.jsx';
 import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.js';
+import { listTags, tagProject } from '../logic/schedulePage.js';
 
 // One editable field: commits on blur / Enter, Esc puts the old value back; a refused value shows its reason and changes nothing.
 function Edit({ app, id, field, value, label, type = 'text', suffix, testid, options }) {
@@ -196,6 +197,69 @@ function Loading({ app, id }) {
   );
 }
 
+// GNT-013: the CPM dates of one activity on the day grid, in UTC ms (finish = its last day), null while it is not placed.
+const DAY = 86400000;
+const cpmFacts = (a, r, t0) => (a && r && r.S[a.id] !== undefined ? { dur: a.dur, start: t0 + r.S[a.id] * DAY, finish: t0 + (a.dur > 0 ? r.F[a.id] - 1 : r.F[a.id]) * DAY } : null);
+const tagCpm = new Map(); // version id : tag id : saved at -> the tag's activities and CPM, solved once per page
+function tagsOf(app, id) {
+  const act = app.projActive ? app.projActive() : null, store = app.projApi;
+  if (!act || !store) return null;
+  const cid = act.cutoff.id;
+  return listTags(store, cid).map(t => {
+    const key = cid + ':' + t.id + ':' + t.at;
+    if (!tagCpm.has(key)) { const tp = tagProject(store, app.E, cid, t.id); tagCpm.set(key, tp ? { byId: new Map(tp.project.activities.map(a => [a.id, a])), r: app.E.solveCPM(tp.project), t0: I.utcOf(tp.startDate) ?? app.startUTC() } : null); }
+    const c = tagCpm.get(key);
+    return { ...t, act: c ? cpmFacts(c.byId.get(id), c.r, c.t0) : null };
+  });
+}
+const signed = (n, u) => (n ? ' (' + (n > 0 ? '+' : '−') + Math.abs(n) + ' ' + u + ')' : '');
+
+function Tags({ app, id }) {
+  const tags = tagsOf(app, id), unit = app.unit(), day = (ms) => app.fmtDate(Math.round((ms - app.startUTC()) / DAY));
+  if (!tags) return <div className="ws-ins-note" data-testid="insp-tags-none">{tr('ws.insp.tags_unsaved')}</div>;
+  const rows = I.tagRows(tags, cpmFacts(app.project.activities.find(a => a.id === id), app.baseline, app.startUTC()));
+  return (
+    <div className="ws-ins-tags" data-testid="insp-tags">
+      {rows.length ? (
+        <table className="ws-ins-edits"><thead><tr><th>{tr('ws.insp.tag')}</th><th>{tr('ws.insp.duration')}</th><th>{tr('ws.insp.start')}</th><th>{tr('ws.insp.finish')}</th></tr></thead>
+          <tbody>{rows.map(r => (
+            <tr key={r.id} data-testid="insp-tag-row"><td title={(r.by ? r.by + ' · ' : '') + stamp(r.at)}><b>{r.name}</b></td>
+              {r.act ? <><td>{r.act.dur + ' ' + unit + signed(r.dDur, unit)}</td><td>{day(r.act.start) + signed(r.dStart, 'd')}</td><td>{day(r.act.finish) + signed(r.dFinish, 'd')}</td></> : <td colSpan={3}>{tr('ws.insp.tag_gone')}</td>}
+            </tr>
+          ))}</tbody></table>
+      ) : <div className="ws-ins-note">{tr('ws.insp.tags_none')}</div>}
+      <div className="ws-ins-note">{tr('ws.insp.tags_note')}</div>
+      {app.wsFeature('F05') ? <button type="button" className="btn sm" data-testid="insp-tags-open" onClick={() => app.wsOpen('F05', { tab: 'versions' })}>{tr('ws.insp.tags_open')}</button> : null}
+    </div>
+  );
+}
+
+function Expect({ app, id }) {
+  const api = app.wsApi(), ext = api.ext('U04'), exp = I.expectOf(ext, id), [err, setErr] = useState('');
+  const rows = I.expectRows(exp, cpmFacts(app.project.activities.find(a => a.id === id), app.baseline, app.startUTC()));
+  const day = (ms) => app.fmtDate(Math.round((ms - app.startUTC()) / DAY));
+  const commit = (field, el, old) => {
+    const r = I.setExpect(ext, id, field, el.value);
+    if (!r.ok) { setErr(tr('ws.insp.err_' + r.error)); el.value = old; return; }
+    setErr('');
+    if (!r.same) api.setExt('U04', r.ext, 'Expectation on ' + id);
+  };
+  return (
+    <div className="ws-ins-expect" data-testid="insp-expect">
+      {rows.map(r => (
+        <label className="ws-ins-f" key={r.k}><span className="k">{tr('ws.insp.exp_' + r.k)}</span>
+          <span className="v"><input key={id + r.k + r.want} type="date" defaultValue={r.want} data-testid={'insp-exp-' + r.k} onBlur={e => commit(r.k, e.target, r.want)} /></span>
+          {r.have != null ? <small data-testid={'insp-exp-var-' + r.k}>{tr('ws.insp.exp_sched', { d: day(r.have) })}{r.days == null ? '' : ' · ' + (r.days === 0 ? tr('ws.insp.exp_met') : tr(r.days > 0 ? 'ws.insp.exp_late' : 'ws.insp.exp_early', { n: Math.abs(r.days) }))}</small> : null}
+        </label>
+      ))}
+      <label className="ws-ins-f"><span className="k">{tr('ws.insp.exp_memo')}</span>
+        <span className="v"><input key={id + (exp.note || '')} defaultValue={exp.note || ''} maxLength={I.MAX_NAME} data-testid="insp-exp-note" onBlur={e => commit('note', e.target, exp.note || '')} /></span></label>
+      {err ? <em role="alert" className="err" data-testid="insp-exp-err">{err}</em> : null}
+      <div className="ws-ins-note">{tr('ws.insp.exp_note')}</div>
+    </div>
+  );
+}
+
 function Empty({ app }) {
   const P = usePanels(), p = app.project, over = overloadDays(app), pc = problemCounts(app), crit = criticalIds(app);
   const steps = I.nextSteps({ over, problems: pc.error + pc.warn, critical: crit.size, selected: 0 });
@@ -236,5 +300,7 @@ export default function InspectorBody({ app, tab, shownId }) {
   if (tab === 'why') return <Why app={app} id={id} />;
   if (tab === 'notes') return <Notes app={app} id={id} />;
   if (tab === 'loading') return <Loading app={app} id={id} />;
+  if (tab === 'tags') return <Tags app={app} id={id} />;
+  if (tab === 'expect') return <Expect app={app} id={id} />;
   return <Props app={app} id={id} />;
 }

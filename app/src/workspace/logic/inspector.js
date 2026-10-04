@@ -148,3 +148,36 @@ export function applySuggestion(text, sug, item) {
   const out = s.slice(0, sug.from) + token + ' ' + tail.replace(/^\s/, '');
   return { text: out, caret: sug.from + token.length + 1 };
 }
+
+// ---------- Tags and Expectations tabs (PlanLab GNT-013) ----------
+const DAY = 86400000;
+/** 'YYYY-MM-DD' of a real day -> UTC ms, anything else -> null. */
+export const utcOf = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')), t = m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN;
+  return m && new Date(t).toISOString().slice(0, 10) === m[0] ? t : null;
+};
+/** One activity in every saved tag of the open schedule (F05 Save as tag), newest first. tags: [{ id, name, at, by, act }], act = { dur, start, finish }
+ *  of the activity in the tag's own CPM (dates in UTC ms), null when the tag does not hold it; now = the same three values of the schedule on screen.
+ *  Differences are screen minus tag (duration in working days, dates in calendar days): positive = longer / later than when the tag was saved. */
+export function tagRows(tags, now) {
+  const d = (k, t, div) => (t.act && now ? Math.round((now[k] - t.act[k]) / div) : null);
+  return (tags || []).slice().sort((x, y) => y.at - x.at).map(t => ({ id: t.id, name: t.name, at: t.at, by: t.by || '', act: t.act || null, dDur: d('dur', t, 1), dStart: d('start', t, DAY), dFinish: d('finish', t, DAY) }));
+}
+// Expectations: project.ext.U04.expect = { <activityId>: { start, finish: 'YYYY-MM-DD', note } }. Shown and compared only: the CPM never reads them.
+export const expectOf = (ext, id) => (ext && ext.expect && ext.expect[id]) || {};
+/** field 'start' | 'finish' | 'note'; '' clears it. -> { ok: true, ext, same } | { ok: false, error: 'date' | 'order' | 'name_long' | 'field' }. */
+export function setExpect(ext, id, field, raw) {
+  const v = String(raw == null ? '' : raw).trim(), cur = (ext && ext.expect) || {}, one = { ...(cur[id] || {}) };
+  if (field !== 'start' && field !== 'finish' && field !== 'note') return { ok: false, error: 'field' };
+  if (field === 'note' ? v.length > MAX_NAME : v && utcOf(v) == null) return { ok: false, error: field === 'note' ? 'name_long' : 'date' };
+  const same = v === (one[field] || '');
+  if (v) one[field] = v; else delete one[field];
+  if (one.start && one.finish && one.finish < one.start) return { ok: false, error: 'order' };
+  const expect = { ...cur };
+  if (Object.keys(one).length) expect[id] = one; else delete expect[id];
+  return { ok: true, same, ext: { ...(ext || {}), expect } };
+}
+/** Expected against scheduled (now = { start, finish } in UTC ms): days = scheduled minus expected in calendar days, positive = later than expected. */
+export function expectRows(exp, now) {
+  return ['start', 'finish'].map(k => { const want = utcOf(exp && exp[k]); return { k, want: (exp && exp[k]) || '', have: now ? now[k] : null, days: want == null || !now ? null : Math.round((now[k] - want) / DAY) }; });
+}
