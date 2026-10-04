@@ -4,6 +4,7 @@
 // calls airl / makeOrder / crashWhatIf / computeCosts through the E argument, so airl(project, rec.order) replays a recommendation exactly.
 import { evaluate, baselineOf, costModelOn, fingerprint, hashText, deltas } from './metrics.js';
 import { applyAll, applySpec, specEdits } from './disruption.js';
+import { offPage, BIG } from '../workspace/logic/offPage.js';
 
 // ---------------------------------------------------------------- ranks, tiers, names (REC-010..013)
 /** ascending tie order: when two criteria share a rank the earlier one is listed first */
@@ -175,7 +176,8 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 /** Run the portfolio as async jobs (REC-002, REC-022): every card starts "computing", fills in as its job ends, and a failing job keeps an
  *  error the user can retry. onUpdate(recs) fires after every step. Returns the final ranked, tiered, named recs. */
 export async function runRecommendations(E, live, alert, { n = 12, iters = 40, budgetMs = 4000, tier = DEFAULT_TIER, onUpdate = () => {}, yieldFn = tick, extra = [], only = null, keep = [] } = {}) {
-  const ctx = contextOf(E, live, alert.spec), bFp = fingerprint(live), sFp = specFp(alert.spec);
+  // NFR-003: from 2,000 activities every candidate is searched in a worker (workspace/logic/offPage.js) and nothing is levelled here
+  const far = live.activities.length >= BIG, ctx = far ? null : contextOf(E, live, alert.spec), bFp = fingerprint(live), sFp = specFp(alert.spec);
   const plan = [...candidatePlan(n), ...extra].filter(c => !only || only.includes(c.id));
   let recs = [...keep, ...plan.map(c => ({ id: alert.id + ':' + c.id, candId: c.id, alertId: alert.id, name: c.title, title: c.title, strategy: c, status: 'computing', colour: PALETTE[c.slot % PALETTE.length], baseFp: bFp, specFp: sFp }))];
   onUpdate(recs);
@@ -183,9 +185,9 @@ export async function runRecommendations(E, live, alert, { n = 12, iters = 40, b
     await yieldFn();
     const id = alert.id + ':' + c.id;
     let upd;
-    try { upd = { ...computeCandidate(ctx, c, { iters, budgetMs }), status: 'ready', computedAt: Date.now(), error: undefined }; }
+    try { upd = { ...(far ? await offPage('candidate', [live, alert.spec, c, { iters, budgetMs }], () => computeCandidate(contextOf(E, live, alert.spec), c, { iters, budgetMs })) : computeCandidate(ctx, c, { iters, budgetMs })), status: 'ready', computedAt: Date.now(), error: undefined }; }
     catch (e) { upd = { status: 'failed', error: String((e && e.message) || e) }; }
-    recs = finalise(recs.map(r => (r.id === id ? { ...r, ...upd } : r)), tier, ctx.costOn);
+    recs = finalise(recs.map(r => (r.id === id ? { ...r, ...upd } : r)), tier, costModelOn(live));
     onUpdate(recs);
   }
   return markDuplicates(recs);

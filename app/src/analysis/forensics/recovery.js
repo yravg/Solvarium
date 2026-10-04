@@ -5,6 +5,7 @@ import { insertFragnets } from './tia.js';
 import { prep, finishActivity, finishIso, wdDiff } from './rev.js';
 import * as E from '../../engine/engine.js';
 import { optimiseScenario } from '../../workspace/logic/optRun.js';
+import { offPage, BIG } from '../../workspace/logic/offPage.js';
 
 /** TIA-006 · recovery by the optimiser: the fragnets go into a copy of the update, the copy is levelled by the LST rule (before) and then
  *  searched by the optimiser (the engine of the F80 window); the list is the existing work that finishes earlier in the optimised plan.
@@ -22,6 +23,9 @@ export function recoveryByOptimiser(r0, events, { maxEvals = 300, seed = 12, bud
   return { ok: true, unimpactedWd: plan0.makespanWd, beforeWd: before.makespanWd, afterWd: x.res.makespanWd, delayWd: before.makespanWd - plan0.makespanWd, recoveredWd: before.makespanWd - x.res.makespanWd,
     residualWd: Math.max(0, x.res.makespanWd - plan0.makespanWd), rows: all.slice(0, max), more: Math.max(0, all.length - max), order: x.order, caveats: x.caveats };
 }
+
+/** NFR-003: the same answer as a promise; the levellings and the search of an update of 2,000 activities or more run in a worker */
+export const recoveryAsync = async (r0, events, o) => (r0.project.activities.length >= BIG ? offPage('recovery', [r0, events, o], () => recoveryByOptimiser(r0, events, o)) : recoveryByOptimiser(r0, events, o));
 
 /** -> { delayWd, recoveredWd, residualWd, edits: [{ activityId, activityName, field: 'duration', before, after }], steps, ok } */
 export function recoveryPlan(r0, events, { maxEdits = 12, minDur = 1 } = {}) {

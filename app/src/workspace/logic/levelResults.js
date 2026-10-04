@@ -7,12 +7,15 @@
 //     assign  assignment floats: per activity and resource, how far the assignment can slip before the next use of that resource or its RC float runs out
 //     unlimited  the RCP of a copy with unlimited resources equals the CPM critical path (the check the screen shows as a chip)
 //     determinism  the same plan levelled again gives identical dates (AIRL: the plan's order replays through plain airl())
+//     NFR-003: from 2,000 activities the two checks that level the plan again are not made here: unlimited / determinism are null and
+//     checks() is the promise of { unlimited, determinism } from a worker (offPage.js), the same values airlChecks / spiderChecks give here
 //   withResourceLinks(project, links)  -> project with the dependencies as FS logic links flagged { rl: true } (Add as logic links, one commit)
 //   withoutResourceLinks(project, pairs) -> the same links removed again (Disable)
 //   replayJ12051(E, smText, order)     -> { mk, ok }   the stored 227-day order through plain airl() (engine invariant chip)
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { setResourceLevelling } from './calcOptions.js';
+import { offPage, BIG } from './offPage.js';
 
 const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 
@@ -90,19 +93,26 @@ function airlResults(app, project, plan, E) {
     const row = rows.find(r => r.id === a.id), gap = next == null ? null : wdB(plan.F[a.id], next);
     assign.push({ id: a.id, res, units: u, rcTf: row.rcTf, float: gap == null ? row.rcTf : Math.min(gap, row.rcTf ?? gap) });
   }
-  // unlimited resources: AIRL equals the CPM and its RC critical path is the CPM critical path
-  const capOverride = Object.fromEntries(project.resources.map(r => [r.id, 1e6]));
-  const unl = E.airl(project, app.order, { capOverride });
-  const unlLinks = airlDependencies(project, unl);
-  const unlAug = E.solveCPM(withResourceLinks(project, unlLinks));
-  const unlRcp = project.activities.filter(a => unlAug.ok && unlAug.TF[a.id] <= 0).map(a => a.id).sort();
-  const cpmCrit = [...cpm.critical].sort();
-  const again = E.airl(project, app.order);
-  const same = project.activities.every(a => again.S[a.id] === plan.S[a.id] && again.F[a.id] === plan.F[a.id]);
+  const cpmCrit = [...cpm.critical].sort(), dates = { S: plan.S, F: plan.F };
   return {
     mode: 'airl', unit: 'wd', project,
     finish: { wd: plan.makespanWd, day: plan.makespan }, cpm: { wd: cpm.makespanWd, day: cpm.makespan },
     links, delays, rows, rcp, assign,
+    ...(project.activities.length >= BIG ? { ...LATER, checks: () => offPage('airlChecks', [project, app.order, dates, cpmCrit], () => airlChecks(E, project, app.order, dates, cpmCrit)) } : airlChecks(E, project, app.order, dates, cpmCrit)),
+  };
+}
+const LATER = { unlimited: null, determinism: null };
+/** the two checks that level the plan again; plan = { S, F } of the plan on screen, cpmCrit = the CPM critical path, sorted */
+export function airlChecks(E, project, order, plan, cpmCrit) {
+  // unlimited resources: AIRL equals the CPM and its RC critical path is the CPM critical path
+  const capOverride = Object.fromEntries(project.resources.map(r => [r.id, 1e6]));
+  const unl = E.airl(project, order, { capOverride });
+  const unlLinks = airlDependencies(project, unl);
+  const unlAug = E.solveCPM(withResourceLinks(project, unlLinks));
+  const unlRcp = project.activities.filter(a => unlAug.ok && unlAug.TF[a.id] <= 0).map(a => a.id).sort();
+  const again = E.airl(project, order);
+  const same = project.activities.every(a => again.S[a.id] === plan.S[a.id] && again.F[a.id] === plan.F[a.id]);
+  return {
     unlimited: { equal: unlLinks.length === 0 && JSON.stringify(unlRcp) === JSON.stringify(cpmCrit), rcp: unlRcp, cpm: cpmCrit },
     determinism: { identical: same, how: 'airl' },
   };
@@ -131,19 +141,27 @@ function spiderResults(app, project, run) {
       assign.push({ id: t.code, res: b.res, units: r2(b.units), rcTf: r2(rc), float: r2(gap == null ? rc : Math.min(gap, rc ?? gap)) });
     }
   });
-  // unlimited: every resource "do not level" (Spider's f_UseInSched = No): no dependency, the RC critical path is the CPM critical path
-  const free = Object.fromEntries((project.spiderSource.resources || []).map(r => [String(r.Code), false]));
-  const unl = runSpiderLevel(setResourceLevelling(project, free), run.options);
-  const unlRcp = unl.ok ? unl.resourceCritical.slice().sort() : [];
   const cpmCrit = a && a.ok ? a.rows.filter(r => r.critical && !r.hammock).map(r => r.code).sort() : [];
-  const again = runSpiderLevel(project, { ...run.options, ...(run.picked ? { field: run.picked.field, direction: run.picked.direction, variant: 'advance' } : {}) });
-  const same = again.ok && [...run.rows.values()].every(r => { const x = again.rows.get(r.code); return x && x.S === r.S && x.F === r.F; });
+  const ck = [project, run.options, run.picked, [...run.rows.values()].map(r => [r.code, r.S, r.F]), cpmCrit];
   return {
     mode: 'spider-rsc', unit: 'h', project,
     finish: { h: r2(run.workingH), ms: run.finish, wd: r2(run.summary.durPlanD) }, cpm: { h: r2(run.cpmWorkingH), ms: run.cpmFinish, wd: a && a.ok ? r2(a.project.durPlanD) : null },
     links, delays, rows, rcp, assign,
+    ...(project.activities.length >= BIG ? { ...LATER, checks: () => offPage('spiderChecks', ck, () => spiderChecks(...ck)) } : spiderChecks(...ck)), options: run.picked ? { ...run.options, field: run.picked.field, direction: run.picked.direction } : run.options,
+  };
+}
+
+/** the same two checks of a Spider RSC run: options / picked of the run, dates = [code, S, F] of its rows */
+export function spiderChecks(project, options, picked, dates, cpmCrit) {
+  // unlimited: every resource "do not level" (Spider's f_UseInSched = No): no dependency, the RC critical path is the CPM critical path
+  const free = Object.fromEntries((project.spiderSource.resources || []).map(r => [String(r.Code), false]));
+  const unl = runSpiderLevel(setResourceLevelling(project, free), options);
+  const unlRcp = unl.ok ? unl.resourceCritical.slice().sort() : [];
+  const again = runSpiderLevel(project, { ...options, ...(picked ? { field: picked.field, direction: picked.direction, variant: 'advance' } : {}) });
+  const same = again.ok && dates.every(([code, S, F]) => { const x = again.rows.get(code); return x && x.S === S && x.F === F; });
+  return {
     unlimited: { equal: unl.ok && unl.links.length === 0 && JSON.stringify(unlRcp) === JSON.stringify(cpmCrit), rcp: unlRcp, cpm: cpmCrit },
-    determinism: { identical: same, how: 'spider' }, options: run.picked ? { ...run.options, field: run.picked.field, direction: run.picked.direction } : run.options,
+    determinism: { identical: same, how: 'spider' },
   };
 }
 

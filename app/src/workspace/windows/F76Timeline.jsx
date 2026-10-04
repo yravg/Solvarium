@@ -25,10 +25,19 @@ export function OverlayChart({ t, layout, loading, error, fmt, onSelect }) {
   );
 }
 
+const WAIT = { ok: false, overlay: 'baseline', error: '' }; // the baseline of a large schedule, still in the worker
 export default function F76Timeline({ api, project, alert, rec, recs, day0 }) {
   const t = api.t, E = api.engine();
   const [view, step] = React.useReducer(O.viewStep, null, O.initView);
-  const base = React.useMemo(() => O.overlaySchedule(E, project, alert, null, 'baseline'), [project]); // eslint-disable-line react-hooks/exhaustive-deps
+  // NFR-003: the overlays of a schedule of 2,000 activities or more are placed in a worker (alerts/overlay.js overlayAsync); the veil stays on meanwhile
+  const big = project.activities.length >= O.BIG, [far, setFar] = React.useState(null);
+  React.useEffect(() => {
+    if (!big) return undefined;
+    let dead = false;
+    O.overlayAsync(E, project, alert, null, 'baseline').then(s => { if (!dead) setFar({ project, s }); }, (e) => { if (!dead) setFar({ project, s: { ok: false, overlay: 'baseline', error: e.message } }); });
+    return () => { dead = true; };
+  }, [project]); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = React.useMemo(() => (!big ? O.overlaySchedule(E, project, alert, null, 'baseline') : far && far.project === project ? far.s : WAIT), [project, far]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sched, setSched] = React.useState(base);
   const first = React.useRef(true);
   const opts = O.overlayOptions(alert, rec), shown = O.pickOverlay(view.overlay, alert, rec);
@@ -38,8 +47,11 @@ export default function F76Timeline({ api, project, alert, rec, recs, day0 }) {
   React.useEffect(() => {
     if (first.current) { first.current = false; return undefined; }
     step({ type: 'load' });
-    const h = setTimeout(() => { setSched(O.overlaySchedule(E, project, alert, rec, shown)); step({ type: 'loaded' }); }, 0);
-    return () => clearTimeout(h);
+    let dead = false;
+    const put = (s) => { if (!dead) { setSched(s); step({ type: 'loaded' }); } };
+    const h = setTimeout(() => (!big ? put(O.overlaySchedule(E, project, alert, rec, shown))
+      : (shown === 'baseline' ? Promise.resolve(base) : O.overlayAsync(E, project, alert, rec, shown)).then(put, (e) => put({ ok: false, overlay: shown, error: e.message }))), 0);
+    return () => { dead = true; clearTimeout(h); };
   }, [shown, recKey, base, alert.specFp]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const utc0 = Date.parse(day0 + 'T00:00:00Z'), dayOf = (d) => new Date(utc0 + d * DAY), fmt = (d) => dayOf(d).toISOString().slice(0, 10);
@@ -59,7 +71,7 @@ export default function F76Timeline({ api, project, alert, rec, recs, day0 }) {
         <Btn onClick={() => step({ type: 'zoom', by: -1 })} disabled={view.ppd === O.ZOOMS[0]} data-testid="f76-tl-out" aria-label={t('ws.alr.tl_zoom_out')} {...api.tip(t('ws.alr.tl_zoom_out'))}>−</Btn>
         <Btn onClick={() => step({ type: 'zoom', by: 1 })} disabled={view.ppd === O.ZOOMS[O.ZOOMS.length - 1]} data-testid="f76-tl-in" aria-label={t('ws.alr.tl_zoom_in')} {...api.tip(t('ws.alr.tl_zoom_in'))}>+</Btn>
       </div>
-      <OverlayChart t={t} layout={layout} loading={view.loading} error={sched.ok ? '' : sched.error} fmt={fmt} onSelect={(id) => api.select([id])} />
+      <OverlayChart t={t} layout={layout} loading={view.loading || base === WAIT} error={sched.ok ? '' : sched.error} fmt={fmt} onSelect={(id) => api.select([id])} />
       <div className="c4-muted" data-testid="f76-tl-note">{sched.ok ? t('ws.alr.tl_note', { o: label[sched.overlay], d: Math.round(sched.makespan), n: layout ? layout.ghosts.length : 0 }) : ''}</div>
     </div>
   );
