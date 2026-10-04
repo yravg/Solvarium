@@ -10,6 +10,7 @@ import { impactBand } from '../../analysis/risk/register.js';
 import { ssiTornado, crucialityTornado, costTornado, wdAt } from '../../analysis/risk/sensitivity.js';
 import { scatterSample } from '../../analysis/risk/jcl.js';
 import { fnv1a } from '../../analysis/risk/fingerprint.js';
+import { hasPost } from '../../analysis/risk/qsra.js';
 import { finishTriples, actCost, setDur, scenOf } from './riskScenarios.js';
 
 export const MODES = ['sched', 'rcs', 'none'];
@@ -103,6 +104,15 @@ export function payloadOf(project, setup = setupOf(project)) {
 /** Run through the worker pool; resolves with the result. */
 export function runPayload(payload, { onProgress, spawn, workers } = {}) {
   return new Promise((res, rej) => { startSimulation({ project: payload.project, cfg: payload.cfg, opts: payload.opts }, { onDone: res, onError: rej, onProgress }, { spawn, workers }); });
+}
+
+/** The run and, when a risk has values after mitigation, the same run in post-mitigation mode (same inputs, same seed), both through the worker
+ *  pool: { res, post | null }. One progress count covers both passes; a post pass that fails leaves post null. */
+export async function runPrePost(payload, o = {}) {
+  const two = hasPost(payload.cfg), prog = (off) => o.onProgress && ((d, n) => o.onProgress(off * n + d, two ? 2 * n : n));
+  const res = await runPayload(payload, { ...o, onProgress: prog(0) });
+  const post = two ? await runPayload({ ...payload, cfg: { ...payload.cfg, mode: 'post' } }, { ...o, onProgress: prog(1) }).catch(() => null) : null;
+  return { res, post };
 }
 
 // ------------------------------------------------------------------ results

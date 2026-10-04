@@ -102,6 +102,7 @@
     "test:pl2-overlay": "node scripts/test-pl2-overlay.mjs",
     "test:pl3-io": "node scripts/test-pl3-io.mjs",
     "test:pl3-tia": "node scripts/test-pl3-tia.mjs",
+    "test:pl3-risk": "node scripts/test-pl3-risk.mjs",
     "bench:optim": "node scripts/bench-optim.mjs",
     "test:ws-c12-ui": "node scripts/test-ws-c12-ui.mjs",
     "test:pl-analysis": "node scripts/test-pl-analysis.mjs",
