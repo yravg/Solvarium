@@ -3,8 +3,9 @@
 // from. Review edits = changeSet(base, scenario) grouped by activity with a per-item accept (merge into the parent) and undo (inside the scenario).
 // Pure logic: workspace/logic/scenarioOps.js, derived.js, viewState.js, finishShift.js. The schedule is written only through api.commit.
 import React from 'react';
-import { useAppRev, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
-import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows } from '../logic/scenarioOps.js';
+import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
+import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, bookTables } from '../logic/scenarioOps.js';
+import { scenariosToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { derivedOf } from '../logic/derived.js';
 import { finishShift } from '../logic/finishShift.js';
 import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.js';
@@ -57,6 +58,23 @@ export default function F80Window({ api }) {
     api.setExt('OPT', { ...opt, levers: next, exclusion: normalizeExclusion(exText, live) }, t('ws.pls.lev_label')); setLev(null);
     setMsg(t('ws.pls.lev_saved', { n: LEVER_KINDS.reduce((n, k) => n + next[k].length, 0) }));
   };
+  // Excel scenario book: the schedule on screen first, then the ticked scenarios (all of them when none is ticked), one Gantt sheet each in the
+  // format of the imported workbook (or the daily grid), with a Summary and a Changes sheet. Scenario dates are the CPM of the scenario.
+  const bookList = () => { const act = list.find(s => s.id === app.activeScenarioId), tick = list.filter(s => chk['c:' + s.id]); return { act, rest: (tick.length ? tick : list).filter(s => s !== act) }; };
+  const exportBook = () => {
+    const { act, rest } = bookList();
+    const entries = [{ name: act ? act.name : t('ws.pls.open_schedule'), parentName: act && act.parent ? nameOf(act.parent) : '', creator: act ? act.creator : '', dataDate: (act && act.dataDate) || app.state.startDate || '', project: live, base: act && act.base, res: app.exportRes() },
+      ...rest.map(s => { const p = withCal(s.project); return { name: s.name, parentName: nameOf(s.parent), creator: s.creator, dataDate: s.dataDate || '', project: p, base: s.base, res: E.solveCPM(p) }; })];
+    const resOf = new Map(entries.map(e => [e.project, e.res]));
+    const tables = bookTables(entries, (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate(r.makespan), critical: r.critical ? r.critical.size : '', cost }; }, unit);
+    tables[0].rows.push([], [app.calcStamp()]);
+    const c = app._custom && live.key === 'custom' ? app._custom : null, warnings = [];
+    try {
+      const out = scenariosToGanttWorkbook(entries, { day0: app.day0ISO(), meta: c ? c.meta : {}, template: c && c.kind === 'XLSX' && c.raw ? c.raw : null, title: live.name, tables, warnings });
+      app.downloadBlob(app.exportBase() + '-scenarios.' + (out.template ? 'xlsm' : 'xlsx'), new Blob([out.buf], { type: out.template ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      setMsg(t('ws.pls.book_done', { n: entries.length }) + (warnings.length ? ' ' + warnings.join('; ') : ''));
+    } catch (err) { setMsg(t('ws.pls.book_fail') + ' ' + err.message); }
+  };
   const saveOpenInto = (s) => { // the open schedule becomes this scenario's edited project
     if (app.activeScenarioId !== s.id) { setMsg(t('ws.pls.switch_first')); return; }
     save(list.map(x => (x.id === s.id ? { ...x, project: app.cloneProject(live), order: (app.order || []).slice() } : x))); setMsg('');
@@ -82,6 +100,9 @@ export default function F80Window({ api }) {
   const cmpList = [{ name: t('ws.pls.open_schedule'), project: baseProj || live }, ...list.filter(s => chk['c:' + s.id]).map(s => ({ name: s.name, project: s.project }))];
   const rows = compareRows(cmpList, solveRow, (p) => { try { return E.computeCosts(withCal(p), E.solveCPM(withCal(p))).total; } catch { return null; } });
   const unit = app.unit ? app.unit() : 'd';
+  // finish of every scenario on one axis, against the schedule on screen
+  const openRow = solveRow(live), viz = [{ id: null, name: t('ws.pls.open_schedule'), ...openRow }, ...list.map(s => ({ id: s.id, name: s.name, ...solveRow(s.project) }))];
+  const vizMax = Math.max(1, ...viz.map(v => v.makespan)), tone = (d) => (d > 0 ? '#A83F1C' : d < 0 ? '#2F6B4F' : '#6B6650');
   // CMP-001: any two schedules. Two ticked scenarios are compared with each other; otherwise the selected scenario with its parent.
   const ticked = list.filter(s => chk['c:' + s.id]);
   const pair = ticked.length === 2 ? ticked : sel ? [{ name: t('ws.pls.open_schedule'), project: baseProj || live }, sel] : null;
@@ -117,6 +138,7 @@ export default function F80Window({ api }) {
                 <input type="text" value={name} placeholder={t('ws.pls.new_name')} aria-label={t('ws.pls.new_name')} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} data-testid="f80-name" />
                 <Btn kind="primary" onClick={create} data-testid="f80-new" {...api.tip(t('ws.pls.new_tip'))}>{t('ws.pls.new_btn')}</Btn>
                 <Btn onClick={optimise} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
+                <Btn disabled={!list.length} onClick={exportBook} data-testid="f80-book" {...api.tip(t('ws.pls.book_tip'))}>{t('ws.pls.book_btn', { n: bookList().rest.length + 1 })}</Btn>
               </div>
               {list.length ? (
                 <table className="c4-tbl" data-testid="f80-list">
@@ -139,6 +161,26 @@ export default function F80Window({ api }) {
                 </table>
               ) : <div className="c4-muted" data-testid="f80-none">{t('ws.pls.none')}</div>}
             </Sec>
+            {list.length ? (
+              <Sec title={t('ws.pls.viz_title', { unit })}>
+                <div data-testid="f80-viz" role="list">
+                  {viz.map(v => {
+                    const d = v.makespan - openRow.makespan, on = v.id === selId;
+                    return (
+                      <div role="listitem" key={v.id || 'open'}>
+                        <button type="button" disabled={!v.id} aria-pressed={on} onClick={() => { setSelId(v.id); setChk({}); setMsg(''); }} data-testid={'f80-viz-' + (v.id || 'open')}
+                          title={v.name + ' · ' + app.fmtDate(v.res.makespan)} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 200px', gap: 8, alignItems: 'center', width: '100%', padding: '3px 4px', border: 0, borderRadius: 4, background: on ? '#F3EBDA' : 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: v.id ? 'pointer' : 'default' }}>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: v.id ? 400 : 700 }}>{v.name}</span>
+                          <span style={{ height: 14, borderRadius: 3, background: '#EAE0CC' }}><i style={{ display: 'block', height: '100%', borderRadius: 3, width: (100 * v.makespan / vizMax).toFixed(1) + '%', background: v.id ? tone(d) : '#4A4636' }} /></span>
+                          <span className="c4-mono">{v.makespan} {unit} · {app.fmtDate(v.res.makespan)}{v.id ? <b style={{ color: tone(d) }}> {d > 0 ? '+' : d < 0 ? '−' : '±'}{Math.abs(d)}</b> : null}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="c4-muted">{t('ws.pls.viz_note')}</div>
+              </Sec>
+            ) : null}
             {sel ? (
               <Sec title={t('ws.pls.review_title', { name: sel.name })} right={<Btn onClick={() => saveOpenInto(sel)} data-testid="f80-saveopen" {...api.tip(t('ws.pls.save_open_tip'))}>{t('ws.pls.save_open')}</Btn>}>
                 {!sel.base ? <div className="c4-muted">{t('ws.pls.no_base')}</div> : !items.length ? <div className="c4-muted" data-testid="f80-noedits">{t('ws.pls.no_edits')}</div> : (
@@ -193,6 +235,26 @@ export default function F80Window({ api }) {
                   <tbody>{two.kpi.map(k => <tr key={k.key} data-testid={'f80-two-' + k.key}><td>{t('ws.pls.kpi_' + k.key)}</td><td>{k.a == null ? '—' : Math.round(k.a * 100) / 100}</td><td>{k.b == null ? '—' : Math.round(k.b * 100) / 100}</td><td>{sgn(k.delta)}</td></tr>)}</tbody>
                 </table>
                 <div className="c4-note" data-testid="f80-two-crit">{t('ws.pls.crit_diff', { gained: two.critical.gained.join(', ') || '—', lost: two.critical.lost.join(', ') || '—', kept: two.critical.kept.length })}</div>
+                {two.shifts.length ? (() => { // the largest finish movers as bars either side of zero; a bar opens the activity in the Gantt
+                  const top = [...two.shifts].sort((x, y) => Math.abs(y.finish) - Math.abs(x.finish)).slice(0, 12), m = Math.max(1, ...top.map(x => Math.abs(x.finish)));
+                  return (
+                    <div data-testid="f80-two-chart" role="list" style={{ margin: '6px 0' }}>
+                      {top.map(x => (
+                        <div role="listitem" key={x.id}>
+                          <button type="button" onClick={() => showInGantt(api, [x.id])} title={t('ws.pls.viz_open', { id: x.id })} data-testid={'f80-mv-' + x.id}
+                            style={{ display: 'grid', gridTemplateColumns: '210px 1fr 48px', gap: 8, alignItems: 'center', width: '100%', padding: '2px 4px', border: 0, background: 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.id} {x.name}</span>
+                            <span style={{ position: 'relative', height: 12, borderLeft: '1px solid #EAE0CC', borderRight: '1px solid #EAE0CC' }}>
+                              <i style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: '#8A8264' }} />
+                              <i style={{ position: 'absolute', top: 1, bottom: 1, borderRadius: 2, background: tone(x.finish), width: (50 * Math.abs(x.finish) / m).toFixed(1) + '%', ...(x.finish < 0 ? { right: '50%' } : { left: '50%' }) }} />
+                            </span>
+                            <span className="c4-mono" style={{ color: tone(x.finish), textAlign: 'right' }}>{sgn(x.finish)}</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })() : null}
                 {two.shifts.length ? (
                   <table className="c4-tbl" data-testid="f80-two-shifts">
                     <thead><tr><th>{t('ws.pls.shift_act', { n: two.shifts.length })}</th><th>{t('ws.pls.shift_start')}</th><th>{t('ws.pls.shift_finish')}</th></tr></thead>
