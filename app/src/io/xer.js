@@ -233,6 +233,8 @@ export function xerToProject(textOrParsed, opts = {}) {
   const wbsRows = T('PROJWBS').filter(w => w.proj_id === PID || !w.proj_id);
   const pathOf = wbsPather(wbsRows);
   const wbs = wbsRows.map(w => ({ id: w.wbs_id, parent: w.parent_wbs_id || null, code: w.wbs_short_name || '', name: w.wbs_name || '', path: pathOf(w.wbs_id), isProjectNode: w.proj_node_flag === 'Y', seq: num(w.seq_num) }));
+  // code path -> WBS name: a.wbs stays the short-code path, the agent resolves a #mention of the name through this map
+  const wbsNames = {}; for (const w of wbs) if (w.path && w.name.trim() && wbsNames[w.path] == null) wbsNames[w.path] = w.name.trim();
 
   // ---- resources
   const rsrcById = {}; for (const r of T('RSRC')) rsrcById[r.rsrc_id] = r;
@@ -459,6 +461,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     activities: activities.map(a => { const { p6, ...rest } = a; return rest; }),
     dayCost: 0, deadlineWd: deadlineInfo.wd, deadlineSource: deadlineInfo.source, penaltyPerDay: 0, currency: currencyOf(px) || 'USD',
     schedOptions,
+    ...(Object.keys(wbsNames).length ? { wbsNames } : {}),
     ...(baseInfo.source !== 'none' ? { baselineSource: baseInfo.source } : {}),
     ...(extLinks.length ? { extLinks, extStubs } : {}),
     note: 'Imported from XER "' + (proj.proj_short_name || '') + '" — ' + activities.length + ' activities, ' + links + ' relationships, data date ' + (isoDT(dataDate) || 'n/a') + '.',
