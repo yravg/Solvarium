@@ -11,6 +11,7 @@ const MAP = [
   [/^airl\.projects\.v1\.session$/, () => ['project', 'session']],
   [/^airl\.projects\.v1\.p\.(\d+)$/, (m) => ['version', m[1]]],
   [/^airl\.projects\.v1\.r\.(\d+)$/, (m) => ['scenario', m[1]]],
+  [/^airl\.projects\.v1\.l\.(\d+)$/, (m) => ['scenario', 'live.' + m[1]]], // the shared unsaved edits of a version (live.js)
   [/^airl\.agent\.sessions\.v1$/, () => ['session', 'all']],
   [/^airl\.agent\.lessons\.v1$/, () => ['lesson', 'all']],
 ];
@@ -23,7 +24,7 @@ export function recordFor(key) {
 }
 function keyFor(kind, id) {
   const k = kind === 'project' ? (id === 'index' ? P : id === 'session' ? P + '.session' : null)
-    : kind === 'version' ? P + '.p.' + id : kind === 'scenario' ? P + '.r.' + id
+    : kind === 'version' ? P + '.p.' + id : kind === 'scenario' ? (id.startsWith('live.') ? P + '.l.' + id.slice(5) : P + '.r.' + id)
     : kind === 'session' && id === 'all' ? 'airl.agent.sessions.v1' : kind === 'lesson' && id === 'all' ? 'airl.agent.lessons.v1' : null;
   return k && recordFor(k) ? k : null;
 }
@@ -50,14 +51,14 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
   // (merge3.js), and the merge is saved; takeNotice() says what was merged. A field both changed is not saved: the cache
   // takes their record, the write waits in `open` and the refusal (code 'conflict') lists the fields for resolve(key, picks).
   // A record that cannot be merged (not JSON, created twice, two new ids in the index) is refused whole, as before.
-  // Pointers and chat history stay last-write-wins.
-  const send = (key, method, data, prior, picks) => {
+  // Pointers and chat history stay last-write-wins. `quiet`: the caller reads conflicts() itself, no refusal is queued.
+  const send = (key, method, data, prior, picks, quiet = !!picks) => {
     const [kind, id] = recordFor(key), guarded = kind === 'version' || kind === 'scenario' || id === 'index', name = method + ' ' + kind + '/' + id;
-    const lost = (theirs, refusal) => { if (cache.get(key) === data) cache.set(key, theirs); if (refusal) refused.push({ key, code: 'conflict', ...refusal }); };
+    const lost = (theirs, refusal) => { if (cache.get(key) === data) cache.set(key, theirs); if (refusal && !quiet) refused.push({ key, code: 'conflict', ...refusal }); };
     const put = async () => { // → the response when it is not a merge matter, else nothing
       for (let n = 0, text = data, note = null; n < 4; n++) { // ponytail: 4 tries; a colleague saving faster than that leaves an error and the write unsaved
         const theirs = synced.get(key);
-        if (prior !== theirs) {
+        if (prior !== theirs && theirs !== undefined) {
           const m = prior === undefined ? null : (await import('./merge3.js')).mergeText(prior, data, theirs, picks);
           if (!m || m.conflicts.some(c => !c.path || (id === 'index' && c.path === 'seq'))) {
             open.delete(key); errors.push(name + ': HTTP 409');
@@ -65,7 +66,7 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
           }
           if (m.conflicts.length) {
             open.set(key, { from: prior, mine: data, conflicts: m.conflicts });
-            return lost(theirs, !picks && { conflicts: m.conflicts, message: 'You and someone else changed the same field (' + m.conflicts.length + '). Nothing was saved and their version is kept: open Team to choose which value to keep.' });
+            return lost(theirs, { conflicts: m.conflicts, message: 'You and someone else changed the same field (' + m.conflicts.length + '). Nothing was saved and their version is kept: open Team to choose which value to keep.' });
           }
           text = m.text; note = { key, mine: m.mine, theirs: m.theirs };
         }
@@ -96,8 +97,15 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
   return {
     mode: 'remote', org, errors,
     getItem: (k) => (recordFor(k) ? (cache.has(k) ? cache.get(k) : null) : local.getItem(k)),
-    setItem: (k, v) => { if (!recordFor(k)) return local.setItem(k, v); const prior = cache.has(k) ? cache.get(k) : undefined; cache.set(k, String(v)); send(k, 'PUT', String(v), prior); },
+    // `from` (live.js): the text this value was edited from, when that is not what the cache holds
+    setItem: (k, v, from) => { if (!recordFor(k)) return local.setItem(k, v); const prior = from !== undefined ? from : cache.has(k) ? cache.get(k) : undefined; cache.set(k, String(v)); send(k, 'PUT', String(v), prior, undefined, from !== undefined); },
     removeItem: (k) => { if (!recordFor(k)) return local.removeItem(k); cache.delete(k); send(k, 'DELETE'); },
+    /** Reads one record again after the writes so far (a colleague saved it); `at` = its revision, skipped when this browser wrote that one. */
+    pull: (k, at) => (chain = chain.then(async () => {
+      if (at && stamps.get(k) === at) return;
+      const r = await call(url(...recordFor(k))), rec = r.ok ? await r.json() : null;
+      if (rec && typeof rec.data === 'string') { if (cache.get(k) === synced.get(k)) cache.set(k, rec.data); synced.set(k, rec.data); stamps.set(k, rec.updatedAt); } // a write still on its way keeps its text
+    }).catch(() => {})),
     /** Resolves when every write so far has reached the server. */
     flush: () => chain,
     /** The oldest write the server refused (402, or a conflict) since the last call ({ key, message, code, conflicts? }), or null. */

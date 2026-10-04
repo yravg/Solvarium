@@ -68,7 +68,7 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
       return null;
     }
     if (kind === 'version' || kind === 'scenario') {
-      const row = rowOfCutoff(await indexOf(h, orgId), id); // a payload whose version is not in the index yet is written before the (gated) index write
+      const row = rowOfCutoff(await indexOf(h, orgId), String(id).replace(/^live\./, '')); // (live.<version>: its shared unsaved edits) a payload whose version is not in the index yet is written before the (gated) index write
       return row ? check(h, user, orgId, id, row, false) : null;
     }
     return null;

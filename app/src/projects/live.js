@@ -1,0 +1,100 @@
+// Live co-editing of one open version (COL-001), signed in to an organisation. Loaded by App after the organisation storage opens.
+//   What travels: the activities that differ from the stored version, as one record beside it (storage key airl.projects.v1.l.<version>,
+//   server record scenario/live.<version>): { rows: [activity | { ...activity, added } | { id, gone }] }. The stored version is not rewritten;
+//   Save version writes a new version, whose rows start empty. The rows of an older version stay for whoever still has it open.
+//   Mine out: after every schedule edit (App.componentDidUpdate -> sync) the rows are saved on the revision this browser last applied; the
+//   storage merges them with a colleague's rows field by field (remoteStorage.js, merge3.js).
+//   Theirs in: the organisation's event stream (logic/collab.js liveChannel, polling as the fallback) says the record moved; it is read
+//   again, merged three ways with the schedule on screen and installed through app.wsCommit: one undo step named after the colleague.
+//   A field both changed: nothing is shared or overwritten, the storage lists it (conflicts()) and Team lets the planner pick (resolve()).
+//   Undo of a colleague's step removes their change for everyone: it is an edit like any other.
+// ponytail: activities only (resources, calendars and project fields travel with Save version), and every round serialises every activity;
+// send per-activity deltas keyed by the touched ids if a large schedule makes typing lag.
+import { tr, addStrings } from '../i18n/index.js';
+import strings from '../i18n/ws/pl3c.js';
+import { collabClient, orgRequest, liveChannel } from '../workspace/logic/collab.js';
+import { mergeText } from './merge3.js';
+addStrings(strings);
+
+const ser = (v) => JSON.stringify(v, (k, x) => (x instanceof Set ? { __set: [...x] } : x));
+const revive = (text) => JSON.parse(text, (k, v) => (v && typeof v === 'object' && Array.isArray(v.__set) ? new Set(v.__set) : v));
+const EMPTY = '{"rows":[]}';
+export const liveKey = (cid) => 'airl.projects.v1.l.' + cid;
+
+/** base: Map(id -> serialised activity) of the stored version. -> the text of the rows that turn it into `acts`. */
+export function liveText(base, acts) {
+  const rows = [], here = new Set();
+  for (const a of acts) { const id = String(a.id), s = ser(a); here.add(id); if (base.get(id) !== s) rows.push(base.has(id) ? s : ser({ ...a, added: true })); }
+  for (const [id, s] of base) if (!here.has(id)) rows.push(ser({ id: JSON.parse(s).id, gone: true }));
+  return '{"rows":[' + rows.join(',') + ']}';
+}
+
+/** The stored version's activities with the rows applied, in the order of `acts` (the schedule on screen), new ones at the end. */
+export function applyRows(base, text, acts) {
+  const rows = new Map(revive(text).rows.map(r => [String(r.id), r])), out = [], done = new Set();
+  const put = (id, cur) => {
+    if (done.has(id)) return; done.add(id);
+    const r = rows.get(id);
+    if (r) { if (!r.gone) { const { added, ...a } = r; out.push(a); } } else if (base.has(id)) out.push(cur && ser(cur) === base.get(id) ? cur : revive(base.get(id)));
+  };
+  for (const a of acts) put(String(a.id), a);
+  for (const id of base.keys()) put(id);
+  for (const id of rows.keys()) put(id);
+  return out;
+}
+
+/** app: the App instance (project, _custom.proj, state.editRev / draft / datasetKey, wsCommit, toastUndo). -> { sync, conflicts, resolve, stop } */
+export function startLive(app, storage, { EventSourceImpl = globalThis.EventSource, fetchImpl, pollMs } = {}) {
+  const client = collabClient(orgRequest(fetchImpl), storage.org), t = (k, v) => tr('ws.pl3c.' + k, v);
+  // ref / cid: the open version; base: its activities as stored; seen: the server rows the schedule on screen already holds
+  let ref = null, cid = null, key = null, base = null, seen = EMPTY, ch = null, by = null, told = null, rev = -1, held = false, busy = false, stuck = null, picks = {};
+  const acts = () => app.project.activities;
+  const norm = (text) => liveText(base, applyRows(base, text, acts()));
+  const open = () => storage.conflicts().some(c => c.key === key);
+  const say = (text, what) => { if (told !== what) { told = what; app.toastUndo(text, 8000); } };
+  // their rows into the schedule on screen
+  const take = () => {
+    const cur = base && storage.getItem(key);
+    if (busy || cur == null || cur === seen) return; // busy: the storage holds my own unsaved rows, the save ends with a round
+    const mine = liveText(base, acts()), m = mergeText(seen, mine, cur, picks);
+    if (m.conflicts.length) return say(t('live_conflict'), 'c' + cur);
+    const next = applyRows(base, m.text, acts());
+    if (liveText(base, next) !== mine) {
+      if (app.state.draft) { held = true; return; } // an edit form is open and a commit would discard it: after it closes
+      const r = app.wsCommit({ ...app.project, activities: next }, t('live_by', { u: by || t('live_team') }));
+      if (!r.ok) return say(t('live_failed', { e: r.error }), 'f' + cur);
+    }
+    seen = cur; held = false; picks = {};
+  };
+  // my rows to the server, one save at a time
+  const push = () => {
+    if (busy || !base) return;
+    const mine = liveText(base, acts()), sig = mine + storage.getItem(key);
+    if (mine === norm(seen) || sig === stuck) return;
+    busy = true; storage.setItem(key, mine, seen);
+    storage.flush().then(() => { busy = false; stuck = open() ? mine + storage.getItem(key) : null; round(); });
+  };
+  const round = () => { take(); push(); };
+  const stop = () => { if (ch) ch.close(); ch = null; };
+  return {
+    stop,
+    /** After every App update: another version open starts over; a schedule edit (editRev) is sent. */
+    sync() {
+      for (let n; (n = storage.takeNotice());) if (n.key !== key) app.toastUndo(t('merged', { m: n.mine.length, t: n.theirs.length }), 8000); // a Save that merged
+      const p = (app.state.datasetKey === 'custom' && app._custom && app._custom.proj) || null;
+      if (p !== ref || (p && p.cutoffId !== cid)) {
+        stop(); ref = p; cid = p && p.cutoffId; base = null; rev = app.state.editRev;
+        if (!p || !app.project) return;
+        key = liveKey(cid); base = new Map(acts().map(a => [String(a.id), ser(a)])); seen = EMPTY; by = told = stuck = null; held = busy = false; picks = {};
+        const k = key, pull = (at) => storage.pull(k, at).then(() => { if (k === key) round(); });
+        // the stream of the schedule: holding it open is being present (the server lists its holders); polling also says so
+        ch = liveChannel({ url: client.streamUrl(p.code), EventSourceImpl, pollMs, poll: () => { client.beat(p.code, 'schedule'); pull(); },
+          on: (type, d) => { if (type === 'record' && d.kind === 'scenario' && d.id === 'live.' + cid) { by = d.by; pull(d.updatedAt); } } });
+      } else if (base && (app.state.editRev !== rev || (held && !app.state.draft))) { rev = app.state.editRev; round(); }
+    },
+    /** The saves that wait for the planner's choice: [{ key, conflicts: [{ path, base, mine, theirs }] }] (Team lists them). */
+    conflicts: () => storage.conflicts(),
+    /** picks = { [path]: 'mine' | 'theirs' } -> the conflicts still open. */
+    resolve: (k, p) => { if (k === key) picks = p; return storage.resolve(k, p).then((left) => { if (k === key) { stuck = null; round(); } return left; }); },
+  };
+}

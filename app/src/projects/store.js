@@ -282,7 +282,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (p.kind === 'catalog') fail('Catalog projects cannot be deleted');
       if (String(code || '').trim().toUpperCase() !== p.code) fail('Confirmation code does not match');
       if (!allowLast && p.kind === 'my' && db.projects.filter(x => x.kind === 'my').length <= 1) fail('Cannot delete the last remaining project');
-      for (const c of p.cutoffs) { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); }
+      for (const c of p.cutoffs) { st.removeItem(pkey(c.id)); st.removeItem(rkey(c.id)); st.removeItem(KEY + '.l.' + c.id); } // .l.: its shared unsaved edits (live.js)
       db.projects = db.projects.filter(x => x.id !== id);
       db.audit = [...(db.audit || []), { at: now(), action: 'delete', code: p.code, name: p.name }].slice(-200);
       write(db);
@@ -367,7 +367,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       const db = read(); const [p] = findCut(db, cid); writable(p, db);
       if (p.cutoffs.length <= 1) fail('Cannot delete the only version');
       p.cutoffs = p.cutoffs.filter(x => x.id !== cid);
-      st.removeItem(pkey(cid)); st.removeItem(rkey(cid));
+      st.removeItem(pkey(cid)); st.removeItem(rkey(cid)); st.removeItem(KEY + '.l.' + cid);
       p.updated_at = now(); write(db); await settle(); return true;
     },
     // Payload of one version → { project (engine-ready), startDate }
