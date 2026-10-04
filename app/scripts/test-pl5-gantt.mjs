@@ -11,6 +11,7 @@ import * as E from '../src/engine/engine.js';
 import { dragLabActions } from '../src/state/dragLab.js';
 import { maxLevel } from '../src/workspace/logic/selectorBar.js';
 import { LAZY as LZ } from '../src/analysis/gantt/rowWindow.js';
+import { makeLayout, saveLayout, listLayouts } from '../src/analysis/gantt/layouts.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -87,7 +88,7 @@ console.log('GNT-017 nothing else is built per activity on every render of a lar
   eq([first, maxLevel(q), reads, maxLevel({ activities: [{ id: 'A', wbs: 'One' }] }), maxLevel({ activities: [] })], [3, 3, n1, 1, 1], 'the deepest WBS level is counted once per activities array (IMP-007: the selector bar renders on every scroll frame)');
 }
 
-console.log('SPG-07 / 15 / 19 the real ganttVals');
+console.log('SPG-07 / 15 / 19 / 30 the real ganttVals');
 {
   const DAY = 86400000, t0 = Date.UTC(2024, 6, 15), noop = () => {};
   const p = E.buildConstruction(), cpm = E.solveCPM(p), big = LAZY.rows; LAZY.rows = big;
@@ -106,6 +107,13 @@ console.log('SPG-07 / 15 / 19 the real ganttVals');
   ok(on.every(l => { const [a, b] = l.key.replace(/:g$/, '').split(':')[0].split('>'); return !(hidden.has(a) && hidden.has(b)); }), 'SPG-15: links inside the collapsed group are not drawn');
   const tint = (gantt) => run({ links: false, ...gantt }).gtRows.filter(r => r.isGroup);
   ok(tint({ groupTint: true }).length > 0 && tint({ groupTint: true }).every(r => r.tint === true) && tint({ groupTint: false }).every(r => !r.tint), 'SPG-19: group rows carry the phase tint only when the option is on');
+  // SPG-30: a saved layout, read back from storage, draws the same rows, links, legend and export model as the settings it was saved from
+  const mem = new Map(), store = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  const mine = { links: true, collapsed: { [wbs]: true }, colW: { name: 260, tf: 70 }, tableW: 520, spiderCols: ['drag', 'ff'], colorPreset: 'criticality', labelFields: ['name', 'dur', 'tf'], rowsPerCell: 2, groupTint: true, floatKind: 'ff', zoom: 'week', sortKey: 'name', sortDir: 'desc' };
+  const lay = saveLayout(store, makeLayout({ name: 'Mine', settings: mine, owner: 'u', project: 'P' })), back = listLayouts(store, { user: 'u', project: 'P' }).find(l => l.id === lay.id);
+  const snap = (g) => { const x = run(g); return JSON.parse(JSON.stringify([x.gtRows, x.gtLinks, x.gtLegend, x.gtBuildModel()])); };
+  ok(JSON.stringify(snap(mine)) !== JSON.stringify(snap({ links: false })), 'SPG-30: the saved settings change the view (the comparison below can fail)');
+  eq(snap(back.settings), snap(mine), 'SPG-30: a layout read back from storage reproduces the view of the settings it was saved from');
 }
 
 console.log('pl5-gantt: ' + n + ' checks passed');
