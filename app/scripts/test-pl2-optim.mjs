@@ -9,11 +9,13 @@ import * as ARCL from '../src/engine/arcl.js';
 import * as A from '../src/agent/agent.js';
 import * as O from '../src/workspace/logic/optRun.js';
 import { softRuns, exclusionViolations, normalizeLevers } from '../src/workspace/logic/optSoft.js';
+import { changeSet, applyItems } from '../src/workspace/logic/scenarioOps.js';
 import { parseXER, xerToProject } from '../src/io/xer.js';
 import { diffRevisions } from '../src/analysis/forensics/diff.js';
 import { compare as sideBySide } from '../src/workspace/logic/sideBySide.js';
 import { dragTable } from '../src/workspace/logic/floatReview.js';
 import { tableToCsv, tableToXlsx } from '../src/workspace/logic/tableExport.js';
+import * as B from './bench-optim.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -154,6 +156,23 @@ console.log('OPT-005..010 scenario optimisation');
   ok(Array.isArray(pl.violations), 'a window that cannot be met is reported as a violation, never ignored');
 }
 
+console.log('OPT-007 / RPL-001 in the Scenarios window: review and Accept');
+{
+  const x = O.optimiseScenario(p0, { seed: 12, maxEvals: 300, run: 'sc1' });
+  const items = changeSet(p0, x.scenario.project);
+  ok(items.length === x.changes.length && items.length > 0, 'the review list of F80 is the change set of the run');
+  const merged = withCal(applyItems(p0, x.scenario.project, items.map(i => i.key)));
+  eq(softRuns(merged), ['sc1'], 'Merge all carries the tagged soft links into the open schedule');
+  ok(E.solveCPM(merged).makespan === x.res.makespan, 'OPT-007: after Accept the open schedule has the optimised finish in its logic');
+  const one = withCal(applyItems(p0, x.scenario.project, [items[0].key]));
+  eq(one.activities.reduce((s, a) => s + a.preds.filter(l => l.soft).length, 0), 1, 'Accept of one line takes that link only');
+  const win = src('workspace/windows/F80Window.jsx');
+  ok(/optimiseScenario\(withCal\(live\), \{ run: meta\.id, budgetMs: 1500/.test(win) && /data-testid="f80-optimise"/.test(win), 'F80 "Optimize as scenario" runs it on the schedule on screen, the scenario id is the run id');
+  ok(/evaluation: x\.evaluation\.rows, caveats: x\.caveats/.test(win) && /data-testid="f80-eval"/.test(win) && /data-testid="f80-caveats"/.test(win), 'the scenario keeps and shows the cost breakdown table and the caveats');
+  ok(/markSoftXer\(E\.toXER\(p, E\.solveCPM\(p\)/.test(win) && /data-testid="f80-xer"/.test(win), 'OPT-009: the scenario exports as XER through markSoftXer');
+  ok(/creator: 'agent'/.test(win) && /base: app\.cloneProject\(live\)\.activities/.test(win), 'with its base, so the edits list and Accept work as for any scenario');
+}
+
 console.log('OPT-005 / ENG-021 levers and the annealer, ENG-022 modules');
 {
   const cfg = { modes: { A7: [{ dur: 6, req: { PIL: 1, LAB: 4 }, cost: 500 }], A9: [{ dur: 4, cost: 300 }], ZZ: [{ dur: 1 }] }, scale: { LAB: { max: 4, perUnitDay: 0.01 }, PIL: { max: 1, perUnitDay: 0.01 } } };
@@ -199,6 +218,28 @@ console.log('ENG-023 parallel restarts, ENG-012 worker = main thread');
   eq(four.best, one.best, 'the pick does not depend on the number of workers'); eq(four.results, local.results, 'ENG-012: a worker gives the results of the main thread, order by order');
   ok(four.best.score === Math.min(...four.results.map(r => r.score)) && E.airl(j30, four.best.order).makespanWd === four.best.score, 'the best restart wins and replays through airl');
   ok(/new Worker\(new URL\('\.\/optRun\.worker\.js', import\.meta\.url\)/.test(src('workspace/logic/optRun.js')) && /restart\(e\.data\.project, e\.data\.o\)/.test(src('workspace/logic/optRun.worker.js')), 'the browser worker runs the same restart()');
+}
+
+console.log('OPT-020 benchmark harness, OPT-021 regression gate');
+{
+  const stored = B.storedBest(), psplib = B.INSTANCES.filter(i => i.set !== 'challenge');
+  eq(['j30', 'j60', 'j120'].map(s => psplib.filter(i => i.set === s).length), [12, 12, 13], 'OPT-020: the harness covers the PSPLIB j30, j60 and j120 sets');
+  ok(psplib.every(i => Number.isInteger(stored[i.id])) && stored.j301_1 === 43, 'every PSPLIB benchmark has a stored best (j301_1 = its optimum 43)');
+  eq(B.INSTANCES.filter(i => i.set === 'challenge').map(i => i.id), ['xer-challenge-a', 'xer-challenge-b', 'xer-challenge-c'], 'three challenge XER slots, read from outside the repo');
+  ok(B.runOne({ id: 'x', set: 'challenge', file: '/nonexistent/x.xer', xer: true }).skip === true, 'a challenge file that is not on the machine is skipped, never failed');
+  const pick = ['j301_1', 'j6013_1', 'j1205_1'].map(id => B.runOne(psplib.find(i => i.id === id)));
+  eq(pick.map(r => r.makespan), pick.map(r => stored[r.id]), 'the run reproduces the stored best: fixed seed and evaluation count, no clock');
+  ok(pick.every(r => r.ok), 'each result is feasible and replays through plain airl');
+  const g0 = B.gate(pick, stored);
+  ok(!g0.failed.length && g0.rows.every(r => r.pct === 0 && r.best === r.makespan), 'the report gives makespan against the stored best');
+  const worse = pick.map(r => (r.id === 'j6013_1' ? { ...r, makespan: Math.ceil(r.makespan * 1.011) } : r));
+  eq(B.gate(worse, stored).failed, ['j6013_1'], 'OPT-021: a benchmark more than 1 % worse fails the gate');
+  const edge = pick.map(r => (r.id === 'j6013_1' ? { ...r, makespan: r.makespan * 1.01 } : r));
+  eq(B.gate(edge, stored).failed, [], 'exactly 1 % worse still passes; better always passes');
+  eq(B.gate(pick.map(r => ({ ...r, ok: r.id !== 'j301_1' })), stored).failed, ['j301_1'], 'an infeasible result fails whatever its makespan');
+  const wf = readFileSync(new URL('../../.github/workflows/bench.yml', import.meta.url), 'utf8');
+  ok(/schedule:\s+- cron:/.test(wf) && /app\/src\/engine\/\*\*/.test(wf) && /npm run bench:optim -- --gate/.test(wf), 'CI runs the gate nightly and on every engine change');
+  ok(/process\.exit\(1\)/.test(readFileSync(new URL('./bench-optim.mjs', import.meta.url), 'utf8')) && JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts['bench:optim'] === 'node scripts/bench-optim.mjs', 'the gate exits 1; npm run bench:optim');
 }
 
 console.log('DRG-003 drag table download');
