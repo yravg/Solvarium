@@ -485,9 +485,13 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(subs && subs.items.map(i => i.key), AREAS.assurance.subs.map(x => 'sub:assurance:' + x.key), 'the ribbon lists every sub-screen of the open analysis screen');
   ok(subs && subs.items.filter(i => i.on).map(i => i.key).join() === 'sub:assurance:metrics' && subs.label in w2.en, 'the open sub-screen is marked; the cluster caption has a translation');
   ok(!ribbonModel('schedule', ctx, { gantt: { label: 'Gantt' } }).some(c => c.id === 'subs'), 'a screen without sub-screens gets no cluster');
-  const flow = an.flatMap(c => c.items).find(i => i.key === 'flow');
-  eq(flow && flow.rows.map(r => r.key), ['tab:projects', 'sub:assurance:ribbon', 'sub:assurance:cleanse', 'sub:assurance:benchmark', 'sub:risk:inputs', 'sub:timecost:crash', 'tab:dash', 'sub:forensics:compare', 'sub:assurance:metrics', 'tab:data'], 'the assurance flow menu has the ten Acumen Fuse tabs in their order');
-  eq(flow.rows.map(r => r.label.split(' · ')[0]), ['S1 // Projects', 'S2 // Diagnostics', 'S2 // Logic', 'S2 // Benchmarking', 'S3 // Risk', 'S4 // Acceleration', 'S5 // Dashboard', 'Forensics', 'Metrics', 'Fields'], 'every flow row starts with the Acumen Fuse tab name');
+  const { fuseStrip } = await import('../src/workspace/logic/ribbon.js');
+  const flow = { rows: fuseStrip({ ...ctx, tab: 'assurance', sub: { assurance: 'metrics' } }, { data: { label: 'Data' } }) };
+  ok(!an.flatMap(c => c.items).some(i => i.key === 'flow'), 'the Fuse tabs are a visible strip, not a menu of the Analyse group');
+  eq(flow.rows.map(r => r.key), ['tab:projects', 'sub:assurance:ribbon', 'sub:assurance:cleanse', 'sub:assurance:benchmark', 'sub:risk:inputs', 'sub:timecost:crash', 'tab:dash', 'sub:forensics:compare', 'sub:assurance:metrics', 'tab:data'], 'the assurance flow menu has the ten Acumen Fuse tabs in their order');
+  eq(flow.rows.map(r => r.label), ['S1 // Projects', 'S2 // Diagnostics', 'S2 // Logic', 'S2 // Benchmarking', 'S3 // Risk', 'S4 // Acceleration', 'S5 // Dashboard', 'Forensics', 'Metrics', 'Fields'], 'every strip button carries the Acumen Fuse tab name');
+  eq(flow.rows.filter(r => r.on).map(r => r.label), ['Metrics'], 'the strip marks the open screen');
+  ok(flow.rows[9].tip === 'Fields · Data' && flow.rows[1].tip.startsWith('S2 // Diagnostics · '), 'the tooltip names the SchedMate screen');
   ok(flow.rows.every(r => r.act.do === 'tab' || AREAS[r.act.tab].subs.some(x => x.key === r.act.sub)), 'every flow row opens a real screen');
 }
 ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
