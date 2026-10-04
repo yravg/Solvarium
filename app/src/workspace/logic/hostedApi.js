@@ -31,7 +31,7 @@ export const TOKEN_RULES = [
   'A personal API token is minted by a member of the organisation and belongs to that organisation only.',
   'Its role is viewer, planner or admin and is never higher than the role of the member who minted it.',
   'The request runs with the lower of the member role and the token role.',
-  'A token opens POST /api/orgs/:org/scripts/run and nothing else; it is shown once and stored as a hash; revoking it stops it at once.',
+  'A token opens the script and workflow runs and the read-only /api/v1 routes, nothing else; it is shown once and stored as a hash; revoking it stops it at once.',
 ];
 
 const R = (method, path, summary, auth, role, tag, codes = [200, 401, 404]) => ({ method, path, summary, auth, role, tag, codes });
@@ -97,6 +97,14 @@ export const ROUTES = [
   R('GET', '/api/orgs/:org/alerts/inbox', 'alert mail waiting to become alerts', 'session', 'viewer', 'alerts'),
   R('POST', '/api/orgs/:org/alerts/inbox/take', 'mark inbox mail as taken', 'session', 'editor', 'alerts', [200, 401, 403, 404]),
   R('POST', '/api/orgs/:org/workflows/:id/run', 're-run a saved workflow (record setting/workflow.<id>)', 'session or token', 'viewer', 'scripts', [200, 400, 401, 402, 403, 404, 413]),
+  R('GET', '/api/v1/orgs/:org/schedules', 'the projects of the organisation and their versions', 'session or token', 'viewer', 'public'),
+  R('GET', '/api/v1/orgs/:org/schedules/:id', 'one version: activities with their logic, resources, start date', 'session or token', 'viewer', 'public'),
+  R('GET', '/api/v1/orgs/:org/schedules/:id/alerts', 'the alerts of a version', 'session or token', 'viewer', 'public'),
+  R('GET', '/api/v1/orgs/:org/change-sets', 'accepted change sets (?since=<id>&limit=)', 'session or token', 'viewer', 'public'),
+  R('GET', '/api/v1/orgs/:org/reports', 'exported reports (?since=<id>&limit=)', 'session or token', 'viewer', 'public'),
+  R('GET', '/api/orgs/:org/webhooks', 'webhooks of the organisation and the events they can ask for (never the secret)', 'session', 'owner', 'public', [200, 401, 403, 404]),
+  R('POST', '/api/orgs/:org/webhooks', 'add a webhook: an https URL that gets a signed POST per event; the signing secret is shown once', 'session', 'owner', 'public', [200, 400, 401, 403, 404]),
+  R('DELETE', '/api/orgs/:org/webhooks/:id', 'remove a webhook', 'session', 'owner', 'public', [200, 401, 403, 404]),
   R('GET', '/api/openapi.json', 'this listing as OpenAPI 3', 'none', null, 'system', [200]),
 ];
 

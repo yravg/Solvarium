@@ -314,7 +314,7 @@ const W = {
   f30_tp_revoke: ['Revoke', 'Cabut'],
   f30_tp_revoked_chip: ['revoked', 'dicabut'],
   f30_tp_empty: ['No token yet', 'Belum ada token'],
-  f30_tp_note: ['A token opens POST /api/orgs/:org/scripts/run and nothing else, in this organisation only.', 'Token hanya membuka POST /api/orgs/:org/scripts/run, dan hanya di organisasi ini.'],
+  f30_tp_note: ['A token opens the script and workflow runs and the read-only /api/v1 routes, nothing else, in this organisation only.', 'Token hanya membuka eksekusi skrip dan alur kerja serta rute baca /api/v1, dan hanya di organisasi ini.'],
   f30_suites: ['Suites of the repository ({n})', 'Rangkaian uji repositori ({n})'],
   f30_suites_note: ['Read from package.json: every test: script, with the command that runs it and whether it needs a browser.', 'Dibaca dari package.json: setiap skrip test:, dengan perintah yang menjalankannya dan apakah butuh browser.'],
   f30_suites_search: ['Filter suites', 'Saring rangkaian uji'],
