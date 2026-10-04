@@ -376,6 +376,7 @@ const T = [
   ['ws.rb.c_run', 'Risk tools', 'Alat risiko'],
   ['ws.rb.c_output', 'Output', 'Keluaran'],
   ['ws.rb.c_layouts', 'Layouts', 'Tata letak'],
+  ['ws.rb.c_help', 'Help', 'Bantuan'],
   ['ws.rb.c_edit', 'Edit', 'Ubah'],
   ['ws.rb.c_context', 'Project', 'Proyek'],
   ['ws.rb.gv_act', 'Activities', 'Aktivitas'],
