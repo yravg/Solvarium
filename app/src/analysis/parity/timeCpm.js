@@ -352,7 +352,7 @@ export function solveTimeCpm(net, over = {}) {
     for (const l of P.succ[i]) {
       if (off(l)) continue;
       const s = l.to;
-      if (tasks[s].status === 'Complete' || ES[s] == null) continue;
+      if (tasks[s].status === 'Complete' && !pushed[s] || ES[s] == null) continue;
       const lc = lagCal(i, s);
       let v;
       if (l.type === 'FS') v = c.snapFinish(l.lag ? lc.add(ES[s], -l.lag, true) : ES[s]);
