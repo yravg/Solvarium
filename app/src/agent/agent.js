@@ -945,6 +945,20 @@ function buildStructuralRows(project, parsed) {
   return { structural: { ...parsed, newId }, rows, summary };
 }
 
+/** The counts of the kept import data (project.ext.F16), after an edit of it. */
+export function keptCounts(k) {
+  const sum = (m) => Object.values(m || {}).reduce((s, o) => s + Object.keys(o).length, 0);
+  return { ...k, counts: { ...k.counts, udfValues: sum(k.values), ...(k.source === 'MSP' ? { uids: Object.keys(k.uids || {}).length } : { activityCodes: sum(k.codes) }) } };
+}
+/** The import data kept by activity id (ext.F16: activity codes, user-field values, MS Project UIDs) follows the activity: to = its new id, null = removed. */
+export function moveKept(project, id, to) {
+  const k = project.ext && project.ext.F16, maps = ['codes', 'values', 'uids'].filter(m => k && k[m] && k[m][id] !== undefined);
+  if (!maps.length) return project;
+  const next = { ...k };
+  for (const m of maps) { const { [id]: v, ...rest } = k[m]; next[m] = to == null ? rest : { ...rest, [to]: v }; }
+  return { ...project, ext: { ...project.ext, F16: keptCounts(next) } };
+}
+
 export function applyStructural(project, structural) {
   const acts = project.activities.map(x => ({ ...x, preds: (x.preds || []).map(p => ({ ...p })), req: { ...x.req } }));
   const byId = new Map(acts.map(x => [x.id, x]));
@@ -1001,7 +1015,7 @@ export function applyStructural(project, structural) {
       for (const p of act.preds) if (!have.has(p.id)) { keep.push({ ...p }); have.add(p.id); }
       s.preds = keep;
     }
-    return { ...project, activities: out };
+    return moveKept({ ...project, activities: out }, structural.id, null);
   }
   const a = byId.get(structural.aId);
   const neu = {

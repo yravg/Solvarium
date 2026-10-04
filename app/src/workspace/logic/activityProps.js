@@ -12,6 +12,7 @@
 // actual finish and NLT finish are stored exclusive on the day grid (the engine's convention) and shown inclusive (the last working day).
 import { cloneProject, withHorizon, isoOfDay, dayOfIso, workDaysBetween } from './projectEdit.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
+import { moveKept } from '../../agent/agent.js';
 
 export const CODE_CHARS = 'letters, digits, # $ % & @ _ - ~ and dots';
 const CODE_RE = /^[A-Za-z0-9#$%&@_\-~.]+$/;
@@ -66,13 +67,13 @@ export function propsOf(project, id, ctx = {}) {
   };
 }
 
-/** Old id -> new id everywhere it is named: the activity, every link, user-field values (ext.F49) and group-property memory. */
+/** Old id -> new id everywhere it is named: the activity, every link, user-field values (ext.F49), the kept import data (ext.F16) and group-property memory. */
 export function renameActivity(project, oldId, newId) {
   const p = cloneProject(project);
   for (const a of p.activities) { if (a.id === oldId) a.id = newId; for (const l of a.preds) if (l.id === oldId) l.id = newId; }
   const uf = p.ext && p.ext.F49;
   if (uf && uf.values && uf.values[oldId]) { const values = { ...uf.values, [newId]: uf.values[oldId] }; delete values[oldId]; p.ext = { ...p.ext, F49: { ...uf, values } }; }
-  return p;
+  return moveKept(p, oldId, newId);
 }
 
 const num = (v) => { const t = String(v == null ? '' : v).trim().replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : NaN; };
