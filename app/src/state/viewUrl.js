@@ -50,10 +50,8 @@ export const viewUrlActions = {
     if (view.sort) { const [k, d] = view.sort.split(':'); this.gtSet('sortKey', k); this.gtSet('sortDir', d); }
     if (view.cols) this.gtSet(this.viewColsKey(), view.cols);
     if (view.thread) this.agentSessionOpen(view.thread);
-    if (view.right && this.wsFeature(view.right) && frontWin(this.state.ws) !== view.right) {
-      if (view.right === 'F87') this._viewWiki = view.wiki || null;
-      this.wsOpen(view.right, view.right === 'F87' && view.wiki ? { page: view.wiki } : undefined);
-    }
+    if (view.wiki) this._viewWiki = view.wiki;
+    if (view.right && this.wsFeature(view.right) && (frontWin(this.state.ws) !== view.right || view.wiki)) this.wsOpen(view.right);
   },
   viewUrlScenario(id) {
     if (id && (this.scenarios || []).some(s => s.id === id) && this.activeScenarioId !== id) this.restoreScenario(id);

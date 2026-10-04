@@ -78,8 +78,8 @@
 .ws-insp-win { display: flex; flex-direction: column; height: 100%; background: var(--panel); }
 .ws-ins-id { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 4px; }
 .ws-ins-id b { font: 700 15px var(--font-mono); }
-.chip { font: 600 10px var(--font-mono); letter-spacing: .04em; padding: 2px 7px; border-radius: 99px; background: var(--card-2); color: var(--muted); max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip.crit { background: var(--accent-soft); color: var(--accent-ink); }
+.chip { font: 600 10px var(--font-mono); letter-spacing: .04em; padding: 2px 7px; border-radius: 99px; background: var(--card-2); color: #6B6650; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.crit { background: var(--accent-soft); color: #A83F1C; }
 .ws-ins-f { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 2px 8px; padding: 3px 0; font-size: 12px; }
 .ws-ins-f .k, .ws-ins-grid .k, .ws-ins-links .k { color: var(--muted); font-size: 11px; }
 .ws-ins-f .v { display: flex; align-items: center; gap: 5px; min-width: 0; }

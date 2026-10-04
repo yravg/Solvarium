@@ -22,6 +22,7 @@ export default function F84Window({ api, props }) {
   const [grid, setGrid] = React.useState({ row: 0, editing: false });
   const [draft, setDraft] = React.useState('');
   const [msg, setMsg] = React.useState('');
+  const gridRef = React.useRef(null);
   const fmt = (d) => (app.fmtDate ? app.fmtDate(d) : String(d));
   const unit = api.unit();
   const withCal = (p) => ({ ...p, calendars: p.calendars || live.calendars });
@@ -49,6 +50,7 @@ export default function F84Window({ api, props }) {
       if (!out.same) { const c = api.commit(out.project, out.label); if (!c || !c.ok) { setMsg((c && c.error) || t('ws.pl2s.bad_dur')); return; } }
       setMsg('');
     }
+    if (grid.editing && !r.state.editing && gridRef.current) gridRef.current.focus(); // the cell input goes away: keep the keyboard on the grid
     if (r.state.editing && !grid.editing) setDraft(String((live.activities.find(a => a.id === rows[row].id) || {}).dur));
     if (r.state.row !== row && rows[r.state.row]) { pick(rows[r.state.row].id); if (r.state.row < win.from + 8 || r.state.row >= win.to - 8) setTop(Math.max(0, (r.state.row - 4) * ROW_H)); }
     setGrid({ row: r.state.row, editing: r.state.editing });
@@ -91,7 +93,7 @@ export default function F84Window({ api, props }) {
                 <div className="c4-muted">{t('ws.pl2s.frag_note', { n: fv.affected.length, crit: fv.finish.newlyCritical.length })}</div>
               </Sec>
             ) : null}
-            <div tabIndex={0} role="grid" aria-label={t('ws.pl2s.tab_chg')} aria-rowcount={rows.length} onKeyDown={onKey} onScroll={e => setTop(e.currentTarget.scrollTop)} data-testid="f84-grid" style={{ maxHeight: VIEW_H, overflowY: 'auto' }} {...api.tip(t('ws.pl2s.grid_tip'), ['Up', 'Down', 'Enter', 'Esc', 'Ctrl+Z'])}>
+            <div ref={gridRef} tabIndex={0} role="grid" aria-label={t('ws.pl2s.tab_chg')} aria-rowcount={rows.length} onKeyDown={onKey} onScroll={e => setTop(e.currentTarget.scrollTop)} data-testid="f84-grid" style={{ maxHeight: VIEW_H, overflowY: 'auto' }} {...api.tip(t('ws.pl2s.grid_tip'), ['Up', 'Down', 'Enter', 'Esc', 'Ctrl+Z'])}>
               <table className="c4-tbl">
                 <thead><tr><th /><th>{t('ws.pl2s.col_id')}</th><th>{t('ws.pl2s.col_name')}</th><th>{t('ws.pl2s.col_dur')}</th><th>{t('ws.pl2s.col_start')}</th><th>{t('ws.pl2s.col_finish')}</th><th>{t('ws.pl2s.col_change')}</th><th style={{ width: 160 }}>{t('ws.pl2s.col_bar')}</th></tr></thead>
                 <tbody>
