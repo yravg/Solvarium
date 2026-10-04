@@ -102,6 +102,7 @@ jobs:
       - run: npm run test:inbound-alert
       - run: npm run test:roles
       - run: npm run test:plan-api
+      - run: npm run test:alerts
       # plans and billing: sandbox checkout, multi-currency prices, the help / pricing / billing screens, and the Xendit / Paddle providers (synthetic payloads, no network)
       - run: npm run test:billing
       - run: npm run test:billing-providers
