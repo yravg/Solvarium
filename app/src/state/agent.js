@@ -162,7 +162,7 @@ export const agentActions = {
     const spanOf = (res) => this.span(res);
     if (q.type === 'level') {
       const before = spanOf(sched);
-      const res = E.airl(p, this.order);
+      const res = this.levelPlan();
       this.leveled = res; this.levelEvents = res.events; this._critCache = null;
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: res.events.length } });
       const delayed = res.events.filter(e => e.delayed > 0).length;

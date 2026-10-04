@@ -106,6 +106,7 @@
     "test:pl3-collab": "node --no-warnings scripts/test-pl3-collab.mjs",
     "test:pl3-gantt": "node scripts/test-pl3-gantt.mjs",
     "test:pl4-gantt": "node scripts/test-pl4-gantt.mjs",
+    "test:pl4-engine": "node scripts/test-pl4-engine.mjs",
     "test:pl3-agent": "node scripts/test-pl3-agent.mjs",
     "bench:optim": "node scripts/bench-optim.mjs",
     "test:ws-c12-ui": "node scripts/test-ws-c12-ui.mjs",

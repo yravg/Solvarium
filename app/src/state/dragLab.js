@@ -208,7 +208,7 @@ export const dragLabActions = {
     if (this._fileBest && this.validOrder(p, this._fileBest.order)) cands.push({ order: this._fileBest.order, src: 'best-order-227.json' });
     let val = null;
     for (const c of cands) {
-      const res = this.E.airl(p, c.order);
+      const res = this.levelPlan(c.order);
       if (res && res.ok && (!val || res.makespan < val.mk)) val = { mk: res.makespan, order: c.order, src: c.src };
     }
     this._bk = { sig, rev, val };

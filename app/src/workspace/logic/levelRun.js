@@ -47,12 +47,26 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
     }
   }
   const seed = (app.tw ? app.tw().seed : null) ?? 12;
+  const t0 = now();
   if (m.run === 'airl' || m.run === 'spider-advance') {
-    const r = runCommand(api, 'level', { level: { variant: 'advance', field: rcs.field, direction: rcs.direction } }, {});
-    done(record({ status: r.status, ms: r.ms, seed, engineRun: m.run }));
+    const go = (plan) => {
+      const r = runCommand(api, 'level', { level: { variant: 'advance', field: rcs.field, direction: rcs.direction } }, { plan });
+      done(record({ status: r.status, ms: plan ? Math.round((now() - t0) * 10) / 10 : r.ms, seed, engineRun: m.run }));
+    };
+    // NFR-003: from 2,000 activities (the bound of state/schedule.js levelAsync) the AIRL plan is made in the engine worker and the run is
+    // recorded when it arrives. ponytail: Cancel drops the answer; the worker still finishes its one engine call.
+    if (m.run === 'airl' && app.project.activities.length >= 2000) {
+      const p = app.project, order = app.order;
+      let off = false;
+      const end = (run) => { if (!off) { off = true; done({ status: 'aborted', method: rcs.method, ...run }); } };
+      import('./engineJob.js').then(M => M.engineAsync({ op: 'level', project: p, order })).then(
+        (plan) => { if (off) return; if (app.project !== p || app.order !== order) return end({ cancelled: true }); off = true; go(plan); },
+        (e) => end({ error: String((e && e.message) || e) }));
+      return { mode: 'worker', cancel: () => end({ cancelled: true }) };
+    }
+    go();
     return { mode: 'instant', cancel() {} };
   }
-  const t0 = now();
   if (m.run === 'spider-variants') {
     let finished = false;
     const h = startVariantSearch(app.project, {
