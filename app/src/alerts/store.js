@@ -27,7 +27,7 @@ export function createAlert(E, live, { id, text, source = 'app', from = '', by =
   const a = r.ok ? scoreAlert(E, live, { ...base, status: 'open', spec: r.spec }) : { ...base, status: 'needs_input', spec: null, question: r.question };
   return hist(a, by || from || 'system', 'created', now, source === 'app' ? 'created in app' : 'received by e-mail');
 }
-export const sourceLabel = (a) => (a.source === 'app' ? 'created in app' : 'email' + (a.from ? ' from ' + a.from : ''));
+export const sourceLabel = (a) => (a.source === 'app' ? 'created in app' : a.source === 'rule' ? 'rule ' + a.rule : 'email' + (a.from ? ' from ' + a.from : ''));
 
 /** the user answers the question: the answer is added to the text and parsed again; still unclear = the next question, no guess (ALR-014) */
 export function answerAlert(E, live, alert, answer, { by = '', now, startDate } = {}) {
@@ -82,6 +82,12 @@ export function recurring(alerts) {
     for (const k of keys) { const e = g.get(k) || { key: k, count: 0, ids: [], last: 0 }; e.count++; e.ids.push(a.id); e.last = Math.max(e.last, a.createdAt || 0); g.set(k, e); }
   }
   return [...g.values()].filter(e => e.count >= 2).sort((x, y) => y.count - x.count || y.last - x.last || x.key.localeCompare(y.key));
+}
+
+/** a rule finding (rules.js) as an alert; null when an open alert already carries the same key, so a repeat run raises nothing twice */
+export function raiseRuleAlert(st, finding, { id, now, by = 'rules' }) {
+  if (st.alerts.some(a => a.ruleKey === finding.key && OPEN.includes(a.status))) return null;
+  return hist({ id, title: finding.title, text: finding.detail, source: 'rule', from: '', createdBy: by, createdAt: now, status: 'open', spec: null, ruleKey: finding.key, rule: finding.rule, ids: finding.ids, roles: finding.roles, recs: [], history: [] }, by, 'created', now, 'raised by rule ' + finding.rule);
 }
 
 export const upsert = (st, alert) => ({ ...st, alerts: st.alerts.some(a => a.id === alert.id) ? st.alerts.map(a => (a.id === alert.id ? alert : a)) : [alert, ...st.alerts] });

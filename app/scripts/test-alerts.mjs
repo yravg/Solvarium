@@ -79,6 +79,10 @@ ok(live.activities.filter(x => x.id !== 'A7' && x.id !== 'A8').every(x => dn.act
   const mr = f.find(x => x.rule === 'milestone_risk');
   ok(Ru.routedTo([mr], 'planner').length === 1 && Ru.routedTo([mr], 'stranger').length === 0 && Ru.normalizeSettings({ routing: { milestone_risk: ['admin'] } }).routing.milestone_risk[0] === 'admin' && Ru.routedTo([{ roles: ['admin'] }], 'planner').length === 0, 'ALR-016 role-based routing'); }
 
+{ const st = S.emptyState(), snap = Ru.snapshotOf(E, live), f = Ru.evaluateRules(E, live, snap)[0];
+  const ra = S.raiseRuleAlert(st, f, { id: 'ra', now: 1 });
+  ok(ra.status === 'open' && ra.source === 'rule' && S.sourceLabel(ra) === 'rule resource_conflict' && S.raiseRuleAlert({ ...st, alerts: [ra] }, f, { id: 'rb', now: 2 }) === null, 'ALR-015 a rule finding becomes an alert once while it is open'); }
+
 // ---- ALR-017: delivery with injected transports
 { const sent = [], posts = [];
   const res = await N.deliver(a1, { email: ['a@x.com', 'bad'], slack: 'https://hooks.slack.test/x', teams: 'http://insecure' }, { mailer: { send: async m => sent.push(m) }, post: async (u, b) => posts.push([u, b]), project: 'Demo' });
