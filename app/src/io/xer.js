@@ -137,6 +137,22 @@ const finishIndex = (d, day0) => { if (!d || !day0) return null; const i = dayIn
 // first non-empty value among alternative column names (older / other writers name some fields differently)
 const pick = (row, ...names) => { for (const n of names) if (row[n] != null && row[n] !== '') return row[n]; return ''; };
 
+// PROJWBS rows -> pathOf(wbs_id): the short names below the project node, joined with ' / ' (the day grid's a.wbs)
+function wbsPather(rows) {
+  const wbsById = {}; for (const w of rows) wbsById[w.wbs_id] = w;
+  const wbsPath = {};
+  const pathOf = (id, depth = 0) => {
+    if (!id || !wbsById[id] || depth > 64) return '';
+    if (wbsPath[id] != null) return wbsPath[id];
+    const w = wbsById[id];
+    if (w.proj_node_flag === 'Y') return (wbsPath[id] = '');
+    const parent = pathOf(w.parent_wbs_id, depth + 1);
+    const seg = (w.wbs_short_name || w.wbs_name || String(id)).trim();
+    return (wbsPath[id] = parent ? parent + ' / ' + seg : seg);
+  };
+  return pathOf;
+}
+
 // ------------------------------------------------------------ importer
 export function xerToProject(textOrParsed, opts = {}) {
   const px = typeof textOrParsed === 'string' ? parseXER(textOrParsed) : textOrParsed;
@@ -215,17 +231,7 @@ export function xerToProject(textOrParsed, opts = {}) {
 
   // ---- WBS
   const wbsRows = T('PROJWBS').filter(w => w.proj_id === PID || !w.proj_id);
-  const wbsById = {}; for (const w of wbsRows) wbsById[w.wbs_id] = w;
-  const wbsPath = {}; // wbs_id -> path (short names below project node)
-  const pathOf = (id, depth = 0) => {
-    if (!id || !wbsById[id] || depth > 64) return '';
-    if (wbsPath[id] != null) return wbsPath[id];
-    const w = wbsById[id];
-    if (w.proj_node_flag === 'Y') return (wbsPath[id] = '');
-    const parent = pathOf(w.parent_wbs_id, depth + 1);
-    const seg = (w.wbs_short_name || w.wbs_name || String(id)).trim();
-    return (wbsPath[id] = parent ? parent + ' / ' + seg : seg);
-  };
+  const pathOf = wbsPather(wbsRows);
   const wbs = wbsRows.map(w => ({ id: w.wbs_id, parent: w.parent_wbs_id || null, code: w.wbs_short_name || '', name: w.wbs_name || '', path: pathOf(w.wbs_id), isProjectNode: w.proj_node_flag === 'Y', seq: num(w.seq_num) }));
 
   // ---- resources
@@ -659,20 +665,48 @@ export function writeBackXER(xer, project, opts = {}) {
     }
   }
 
-  // IMP-001: a table of the source file that this export does not write is carried through. task_id / proj_id point at the exported
-  // rows (a row of a removed activity or of another project is dropped); a table keyed on another id the export renumbers is left out.
+  // IMP-001: a table of the source file that this export does not write is carried through. The export renumbers activities, the project,
+  // WBS nodes, resources, calendars and assignments, so each such key is re-pointed at the exported row (matched by activity ID, WBS path,
+  // resource ID, calendar, activity + resource); a row whose key has no exported row (removed activity, another project, an unused resource,
+  // a WBS node without activities) is dropped. UDFVALUE.fk_id follows the table of its UDF type; any other fk_id table is left out.
   if (src) {
+    const M = { task: {}, proj: {}, wbs: {}, rsrc: {}, clndr: {}, taskrsrc: {} };
     const newTask = {}; for (const r of task.rows) newTask[r.task_code] = r.task_id;
+    for (const [tid, id] of Object.entries(srcCode)) if (newTask[id] != null) M.task[tid] = newTask[id];
+    if (srcProj) M.proj[srcProj.proj_id] = projRow.proj_id;
+    const outWbs = T('PROJWBS').rows.filter(w => w.proj_id === projRow.proj_id), outPath = wbsPather(outWbs), wbsAt = {};
+    for (const w of outWbs) wbsAt[outPath(w.wbs_id)] = w.wbs_id;
+    const srcWbs = S('PROJWBS').filter(w => !srcProj || !w.proj_id || w.proj_id === srcProj.proj_id), srcPath = wbsPather(srcWbs);
+    for (const w of srcWbs) { const id = wbsAt[srcPath(w.wbs_id)]; if (id != null) M.wbs[w.wbs_id] = id; }
+    const rsAt = {}; for (const r of T('RSRC').rows) rsAt[r.rsrc_short_name] = r.rsrc_id;
+    for (const r of project.resources || []) if (r.p6Id != null && rsAt[r.id] != null) M.rsrc[r.p6Id] = rsAt[r.id];
+    for (const k of calKeys) if (project.calendars[k].p6Id != null && calRowOf[k]) M.clndr[project.calendars[k].p6Id] = calRowOf[k].clndr_id;
+    const trAt = {}; for (const r of T('TASKRSRC').rows) trAt[r.task_id + '|' + r.rsrc_id] = r.taskrsrc_id;
+    for (const r of S('TASKRSRC')) { const id = trAt[M.task[r.task_id] + '|' + M.rsrc[r.rsrc_id]]; if (id != null) M.taskrsrc[r.taskrsrc_id] = id; }
+    const KEY = { task_id: 'task', pred_task_id: 'task', proj_id: 'proj', pred_proj_id: 'proj', wbs_id: 'wbs', rsrc_id: 'rsrc', clndr_id: 'clndr', taskrsrc_id: 'taskrsrc' };
+    const UDF = { TASK: 'task', PROJECT: 'proj', PROJWBS: 'wbs', RSRC: 'rsrc', TASKRSRC: 'taskrsrc' };
+    const udfKind = {}; for (const u of S('UDFTYPE')) udfKind[u.udf_type_id] = UDF[u.table_name || 'TASK'];
+    const carried = [];
     for (const [name, t] of Object.entries(src.tables)) {
-      if (px.tables[name] || t.fields.some(f => ['wbs_id', 'rsrc_id', 'clndr_id', 'fk_id', 'taskrsrc_id', 'pred_task_id'].includes(f))) continue;
+      if (px.tables[name] || (name !== 'UDFVALUE' && t.fields.includes('fk_id'))) continue;
       const rows = [];
-      for (const r of t.rows) {
+      row: for (const r of t.rows) {
         const o = { ...r };
-        if ('task_id' in o) { o.task_id = newTask[srcCode[r.task_id]]; if (o.task_id == null) continue; }
-        if (o.proj_id) { if (srcProj && r.proj_id !== srcProj.proj_id) continue; o.proj_id = projRow.proj_id; }
+        for (const f of t.fields) {
+          const kind = f === 'fk_id' ? udfKind[r.udf_type_id] : KEY[f];
+          if (f === 'fk_id' && !kind) continue row;
+          if (!kind || r[f] === '' || r[f] == null) continue;
+          if ((o[f] = M[kind][r[f]]) == null) continue row;
+        }
         rows.push(o);
       }
-      px.tables[name] = { fields: t.fields.slice(), rows };
+      if (rows.length || !t.rows.length) { px.tables[name] = { fields: t.fields.slice(), rows }; carried.push(name); }
+    }
+    // a carried row whose parent row was dropped (a code of another project's code type, its assignments, a value of a dropped UDF type)
+    for (const [child, parent, f] of [['ACTVCODE', 'ACTVTYPE', 'actv_code_type_id'], ['TASKACTV', 'ACTVCODE', 'actv_code_id'], ['UDFVALUE', 'UDFTYPE', 'udf_type_id']]) {
+      if (!carried.includes(child) || !src.tables[parent]) continue;
+      const have = new Set(carried.includes(parent) ? px.tables[parent].rows.map(r => r[f]) : []);
+      px.tables[child].rows = px.tables[child].rows.filter(r => have.has(r[f]));
     }
   }
 
