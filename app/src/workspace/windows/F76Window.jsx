@@ -51,7 +51,7 @@ export default function F76Window({ api, props }) {
   const [text, setText] = React.useState(''), [msg, setMsg] = React.useState(''), [busy, setBusy] = React.useState(null);
   const [runs, setRuns] = React.useState({}), [hover, setHover] = React.useState(null), [recSel, setRecSel] = React.useState(null);
   const [answer, setAnswer] = React.useState(''), [title, setTitle] = React.useState(''), [review, setReview] = React.useState(null), [menu, setMenu] = React.useState(null);
-  const [mail, setMail] = React.useState({ from: '', subject: '', text: '' }), [showDone, setShowDone] = React.useState(false);
+  const [mail, setMail] = React.useState({ from: '', subject: '', text: '' }), [showDone, setShowDone] = React.useState(false), [cons, setCons] = React.useState({ act: '', type: 'finish_by', day: 0 });
   const stRef = React.useRef(st); stRef.current = st;
   const day0 = (app.state && app.state.startDate) || '2024-07-15';
 
@@ -307,6 +307,17 @@ export default function F76Window({ api, props }) {
                 <Check checked={settings.rules[r]} onChange={v => saveSettings({ rules: { ...settings.rules, [r]: v } })} off={ro} label={t('ws.alr.rule_' + r)} testid={'f76-rule-' + r} />
                 <label>{t('ws.alr.route')} <Txt value={settings.routing[r].join(', ')} width={170} onChange={v => saveSettings({ routing: { ...settings.routing, [r]: v.split(/[\s,]+/).filter(Boolean) } })} testid={'f76-route-' + r} /></label>
               </div>
+            ))}
+            {/* custom constraints (ALR-015). ponytail: one option per activity and a day number of the plan's grid; a search box and a date when a planner asks */}
+            <div className="c4-row" data-testid="f76-cons">
+              <Sel value={cons.act} options={[{ v: '', label: t('ws.alr.cons_act') }, ...project.activities.map(a => ({ v: a.id, label: a.id + ' · ' + a.name }))]} onChange={v => setCons({ ...cons, act: v })} testid="f76-cons-act" disabled={ro} />
+              <Sel value={cons.type} options={Ru.CONSTRAINT_TYPES.map(k => ({ v: k, label: t('ws.alr.cons_' + k) }))} onChange={v => setCons({ ...cons, type: v })} testid="f76-cons-type" disabled={ro} />
+              <label>{t('ws.alr.cons_day')} <Num value={cons.day} onChange={v => setCons({ ...cons, day: v })} min={0} disabled={ro} testid="f76-cons-day" /></label>
+              <Btn onClick={() => { saveSettings({ constraints: [...settings.constraints, cons] }); setCons({ ...cons, act: '' }); }} disabled={ro || !cons.act} data-testid="f76-cons-add">{t('ws.alr.cons_add')}</Btn>
+            </div>
+            {settings.constraints.map((k, i) => (
+              <div key={i} className="c4-row" data-testid={'f76-cons-' + i}><span>{k.act} · {t('ws.alr.cons_' + k.type)} · {t('ws.alr.cons_day')} {k.day}</span><span className="c4-grow" />
+                <Btn onClick={() => saveSettings({ constraints: settings.constraints.filter((_, j) => j !== i) })} disabled={ro} data-testid={'f76-cons-del-' + i}>{t('ws.alr.cons_remove')}</Btn></div>
             ))}
             {!findings.length ? <div className="c4-muted" data-testid="f76-no-findings">{t('ws.alr.no_findings')}</div> : null}
             {findings.slice(0, 40).map(f => (
