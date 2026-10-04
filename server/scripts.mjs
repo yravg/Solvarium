@@ -30,21 +30,28 @@ export function scriptRoutes({ db, auth, audit, now = () => Date.now() }) {
     return { user: u, tokenRole: t.role };
   };
   const row = (t) => ({ id: Number(t.id), label: t.label, role: t.role, createdAt: t.created_at, revoked: !!t.revoked_at, user: t.user_id });
+  const run = async ({ req, m, body }) => {
+    const { user, tokenRole } = await principal(req, m[1]);
+    const role = effectiveRole(await member(user, m[1]), tokenRole);
+    if (m[2]) { // ADM-011: re-run a saved workflow (record setting/workflow.<id> = { script, files, macros, profile, project }); only dryRun comes from the call
+      const w = await db.get("SELECT data FROM records WHERE account_id = ? AND kind = 'setting' AND id = ?", Number(m[1]), 'workflow.' + m[2]);
+      if (!w) throw new HttpError(404, 'Not found.');
+      body = { ...JSON.parse(w.data), dryRun: !!(body && body.dryRun) };
+    }
+    let project = null;
+    if (body && body.project != null) {
+      const p = await planRow(db, Number(m[1]), body.project.id ?? body.project);
+      if (!p) throw new HttpError(404, 'Not found.'); // another organisation's project is not here
+      project = p;
+    }
+    const r = hostedRun({ E, role, project, body, now });
+    try { await audit.add(user, m[1], { action: 'script', project: project ? String(project.name) : null, subject: m[2] ? 'workflow ' + m[2] : 'scripts/run', result: r.status === 200 ? 'ok' : 'refuse', message: 'exit ' + (r.body.exit ?? '-') + ' HTTP ' + r.status + (tokenRole ? ' (token ' + tokenRole + ')' : ''), detail: { role, statements: r.body.stats && r.body.stats.statements, dryRun: !!(body && body.dryRun) } }); } catch (e) { console.error(e); }
+    if (r.status !== 200) { const { error, ...rest } = r.body; throw new HttpError(r.status, error, rest); }
+    return r.body;
+  };
   return [
-    ['POST', /^\/api\/orgs\/([\w-]+)\/scripts\/run$/, async ({ req, m, body }) => {
-      const { user, tokenRole } = await principal(req, m[1]);
-      const role = effectiveRole(await member(user, m[1]), tokenRole);
-      let project = null;
-      if (body && body.project != null) {
-        const p = await planRow(db, Number(m[1]), body.project.id ?? body.project);
-        if (!p) throw new HttpError(404, 'Not found.'); // another organisation's project is not here
-        project = p;
-      }
-      const r = hostedRun({ E, role, project, body, now });
-      try { await audit.add(user, m[1], { action: 'script', project: project ? String(project.name) : null, subject: 'scripts/run', result: r.status === 200 ? 'ok' : 'refuse', message: 'exit ' + (r.body.exit ?? '-') + ' HTTP ' + r.status + (tokenRole ? ' (token ' + tokenRole + ')' : ''), detail: { role, statements: r.body.stats && r.body.stats.statements, dryRun: !!(body && body.dryRun) } }); } catch (e) { console.error(e); }
-      if (r.status !== 200) { const { error, ...rest } = r.body; throw new HttpError(r.status, error, rest); }
-      return r.body;
-    }],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/scripts\/run$/, run],
+    ['POST', /^\/api\/orgs\/([\w-]+)\/workflows\/([\w.:-]+)\/run$/, run],
     ['GET', /^\/api\/orgs\/([\w-]+)\/tokens$/, async ({ user, m }) => { await member(user, m[1]); return { tokens: (await db.all('SELECT * FROM api_tokens WHERE account_id = ? AND user_id = ? ORDER BY id', Number(m[1]), user.id)).map(row) }; }, true],
     ['POST', /^\/api\/orgs\/([\w-]+)\/tokens$/, async ({ user, m, body }) => {
       const mine = await member(user, m[1]), role = (body && body.role) || mine;
