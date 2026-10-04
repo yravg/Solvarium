@@ -39,10 +39,7 @@ export function insertFragnets(r, events, label) {
 // delta (wd) at each milestone and at completion between the update and the impacted copy
 export function impact(r0, events, milestones) {
   const r = prep(r0), imp = prep(insertFragnets(r, events));
-  const fin = finishActivity(r);
-  const ids = [...new Set([...(milestones || []), fin])].filter(id => r.byId.has(id));
-  const rows = ids.map(id => { const a = finishIso(r, id), b = finishIso(imp, id); return { id, name: r.byId.get(id).name, before: a, after: b, days: wdDiff(r, a, b), cd: a && b ? daysBetweenIso(a, b) : null }; });
-  return { base: r, impacted: imp, rows, finish: rows.find(x => x.id === fin) };
+  return { base: r, impacted: imp, ...impactBetween(r, imp, milestones) };
 }
 
 /** T-34-03 · Split Gantt overlay of one impact: the fragnet activities and every open activity whose finish moved,
@@ -92,10 +89,14 @@ export function tiaRun(revs0, events, milestones, mode = 'sequential', into) {
   }
   return { mip: 'MIP 3.7', rows };
 }
+// rows: each milestone and the unimpacted finish activity, a → b. finish: project completion, the latest finish of a → the latest finish
+// of b, which is another activity (`at`) when the impact only moves another open end.
 function impactBetween(a, b, milestones) {
-  const fin = finishActivity(a), ids = [...new Set([...(milestones || []), fin])].filter(id => a.byId.has(id));
-  const rows = ids.map(id => { const x = finishIso(a, id), y = finishIso(b, id); return { id, name: a.byId.get(id).name, before: x, after: y, days: wdDiff(a, x, y) }; });
-  return { rows, finish: rows.find(x => x.id === fin) };
+  const fin = finishActivity(a), fb = finishActivity(b), at = b.cpm.F[fin] >= b.cpm.F[fb] ? fin : fb;
+  const ids = [...new Set([...(milestones || []), fin])].filter(id => a.byId.has(id));
+  const row = (id, to) => { const x = finishIso(a, id), y = finishIso(b, to); return { id, name: a.byId.get(id).name, before: x, after: y, days: wdDiff(a, x, y), cd: x && y ? daysBetweenIso(x, y) : null }; };
+  const rows = ids.map(id => row(id, id));
+  return { rows, finish: at === fin ? rows.find(x => x.id === fin) : { ...row(fin, at), at, atName: b.byId.get(at).name } };
 }
 
 // ---- event library (per project, this browser)
