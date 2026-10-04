@@ -12,10 +12,12 @@ import * as AC from '../logic/access.js';
 import * as XC from '../logic/exportCrypt.js';
 import * as VM from '../logic/viewerMode.js';
 import { useViewOnly } from '../shell/ViewerBanner.jsx';
+import { Groups, Team } from './F74Team.jsx';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
 
 const DAY0 = Date.UTC(2024, 6, 15);
-const TABS = ['users', 'access', 'viewer', 'invites', 'notify', 'security', 'chat', 'audit', 'commands'];
+const TABS = ['users', 'access', 'groups', 'viewer', 'invites', 'notify', 'security', 'chat', 'audit', 'commands', 'team'];
+const OWN_TAB = { groups: 'ws.pl3c.groups', team: 'ws.pl3c.tab' }; // labels of the collaboration wave (i18n/ws/pl3c.js)
 const LV_KIND = { none: 'bad', read: 'info', write: 'good' };
 const lastOf = (rows, pick) => { const r = rows.filter(pick).map(x => x.at).sort().pop(); return r ? r.slice(0, 16).replace('T', ' ') : '-'; };
 
@@ -24,7 +26,9 @@ export default function F74Window({ api, props }) {
   const root = React.useRef(null);
   const E = api.engine(), project = api.project(), ext = api.ext('F74') || {}, org = ext.org || null;
   const [tab, setTab] = React.useState((props && props.notice) ? 'notify' : (props && props.tab) || 'users');
-  const [by, setBy] = React.useState('');
+  // the person at this browser, kept per user: the approval screens ask it too (logic/approve.js)
+  const [by, setByState] = React.useState(() => api.prefs('F74').get('by', ''));
+  const setBy = (v) => { setByState(v); api.prefs('F74').set('by', v); };
   const [msg, setMsg] = React.useState(null);
   const [node, setNode] = React.useState('*');
   const [orgName, setOrgName] = React.useState('Riverside');
@@ -139,9 +143,10 @@ export default function F74Window({ api, props }) {
               <Btn onClick={createOrg} testid="f74-new">{t('f74_new')}</Btn></Row>
             {notice ? <div className="c11-note" data-testid="f74-notice-wait">{t('f74_notice_wait')}</div> : null}
           </Sec>
+          <Team api={api} />
         </div>) : (
         <>
-          <Tabs tabs={TABS.map(id => [id, t('f74_tab_' + id)])} value={tab} onChange={setTab} testid="f74-tab" />
+          <Tabs tabs={TABS.map(id => [id, OWN_TAB[id] ? api.t(OWN_TAB[id]) : t('f74_tab_' + id)])} value={tab} onChange={setTab} testid="f74-tab" />
           <div className="c11-body">
             {msg ? <Row><Chip kind={msg.ok ? 'good' : 'bad'} testid="f74-msg">{msg.ok ? msg.text : msg.status + ' ' + msg.text}</Chip></Row> : null}
 
@@ -177,6 +182,9 @@ export default function F74Window({ api, props }) {
                       <td><Btn onClick={() => resetRow(r.user)} disabled={!org.grants.some(g => g.user === r.user && g.node === node)} testid={'f74-reset-' + r.user}>{t('f74_reset')}</Btn></td></tr>))}</tbody></table>
                 <div className="c11-note" data-testid="f74-legend">{t('f74_legend')}</div>
               </Sec>) : null}
+
+            {tab === 'groups' ? <Groups api={api} org={org} actorId={actorId} save={save} nodes={nodes} /> : null}
+            {tab === 'team' ? <Team api={api} /> : null}
 
             {tab === 'viewer' ? (
               <>
