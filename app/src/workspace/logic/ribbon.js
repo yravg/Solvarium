@@ -4,6 +4,7 @@
 import { GROUPS, GO_KEYS } from './headerNav.js';
 import { canOpen, CATEGORIES } from '../registry.js';
 import { CALC, buildMenuBar } from './menuBar.js';
+import { AREAS } from '../../analysis/context.js';
 
 // 16x16 stroke paths (same look as the canvas icons)
 export const ICONS = {
@@ -24,7 +25,7 @@ const EXTRA = {
   plan: [['project', ['f:F05', 'm:project', 'm:action', 'm:filter']]],
   schedule: [['calc', [...CALC.map(([c]) => 'calc:' + c), 'm:calc']], ['optimize', ['reset']], ['gantt', ['gv:act', 'gv:tl', 'm:gantt']]],
   resources: [['views', ['gv:res']], ['calc', ['calc:level', 'calc:peaks', 'calc:costs']]],
-  analyse: [['compare', ['f:F36', 'f:F62', 'f:F54']]],
+  analyse: [['compare', ['flow', 'f:F36', 'f:F62', 'f:F54']]],
   risk: [['run', ['f:F43', 'f:F66', 'f:F60', 'f:F63', 'f:F61']]],
   assist: [['help', ['m:help']]],
   report: [['output', ['f:F47', 'f:F55', 'f:F72', 'f:F53', 'f:F46']], ['layouts', ['f:U02', 'm:view', 'm:window']]],
@@ -33,6 +34,9 @@ const EXTRA = {
 export const CAT_GROUP = { exchange: 'plan', plan: 'schedule', resources: 'resources', cost: 'resources', control: 'analyse', risk: 'risk', automation: 'assist', workspace: 'assist', help: 'assist', compare: 'report' };
 // short ribbon labels (the full registry name stays the tooltip) for the long feature names
 const SHORT = new Set(['F05', 'F62', 'F54', 'F43', 'F66', 'F60', 'F63', 'F61', 'F47', 'U02']);
+// The assurance flow in the order planners know from schedule-assurance tools: projects, diagnostics, logic, benchmarking, risk, acceleration,
+// dashboard, forensics, metrics. [tab, sub?]; every entry is an existing screen.
+const FLOW = [['projects'], ['assurance', 'quality'], ['assurance', 'ribbon'], ['assurance', 'cleanse'], ['assurance', 'benchmark'], ['risk', 'inputs'], ['timecost', 'crash'], ['dash'], ['forensics', 'compare'], ['assurance', 'metrics']];
 const FEATURE_ICON = { U01: 'all', F05: 'proj', F36: 'cmp', F62: 'cmp', F54: 'cmp', F43: 'mc', F66: 'mc', F60: 'mc', F63: 'mc', F61: 'mc', U02: 'lay' };
 
 export function ribbonModel(gid, ctx, tabs) {
@@ -58,6 +62,9 @@ export function ribbonModel(gid, ctx, tabs) {
   };
   const item = (spec) => {
     if (spec === 'feat') return { key: 'feat', label: t('ws.rb.features'), icon: 'feat', tip: t('ws.rb.features_tip'), rows: featureRows(), testid: 'rb-feat' };
+    if (spec === 'flow') return { key: 'flow', label: t('ws.rb.flow'), icon: 'valid', tip: t('ws.rb.flow_tip'), testid: 'rb-flow', rows: FLOW.map(([tab, sub]) => sub
+      ? { key: 'sub:' + tab + ':' + sub, label: t('shell.area_' + tab) + ' · ' + t('shell.sub_' + tab + '_' + sub), act: { do: 'sub', tab, sub } }
+      : { key: 'tab:' + tab, label: (tabs[tab] || {}).label || t('shell.area_' + tab), act: { do: 'tab', tab } }) };
     if (spec.startsWith('m:')) {
       const id = spec.slice(2), label = t('ws.bar.g_' + id);
       return { key: spec, label, icon: 'm_' + id, tip: label, rows: menuRows(id), testid: 'rb-m-' + id };
@@ -79,6 +86,12 @@ export function ribbonModel(gid, ctx, tabs) {
     onClick: tabs[k].onClick, testid: k === 'projects' ? 'hdr-home' : 'hdr-item-' + k, on: ctx.tab === k,
   }));
   const clusters = [{ id: 'screens', label: t('ws.rb.c_screens'), items: screens }];
+  // the sub-screens of the open analysis screen (the pill strip of the screen, one level up)
+  const area = g.tabs.includes(ctx.tab) && tabs[ctx.tab] ? AREAS[ctx.tab] : null;
+  if (area && area.subs.length > 1) {
+    const cur = (ctx.sub || {})[ctx.tab] || area.subs[0].key;
+    clusters.push({ id: 'subs', label: t('ws.rb.c_subs'), items: area.subs.map(x => ({ key: 'sub:' + ctx.tab + ':' + x.key, label: t('shell.sub_' + ctx.tab + '_' + x.key), icon: SCREEN_ICON[ctx.tab] || 'fx', tip: tabs[ctx.tab].label + ' · ' + t('shell.sub_' + ctx.tab + '_' + x.key), act: { do: 'sub', tab: ctx.tab, sub: x.key }, testid: 'rb-sub-' + x.key, on: x.key === cur })) });
+  }
   for (const [id, specs] of EXTRA[gid] || []) clusters.push({ id, label: t('ws.rb.c_' + id), items: specs.map(item) });
   // the same on every group: Undo / Redo / Save / Dock (the toolbar of the old menu-bar row)
   clusters.push({ id: 'edit', label: t('ws.rb.c_edit'), items: [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }] });

@@ -125,7 +125,7 @@ function FeatMenu({ it, m }) {
 export function Ribbon({ app, v, tabs, extra }) {
   const m = useBar(app, v), gid = ribbonGroup(app), ready = m.ready;
   const ctx = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner', tab: app.state.tab };
-  const model = ribbonModel(gid, { ...ctx, tab: app.state.tab }, tabs);
+  const model = ribbonModel(gid, { ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs);
   const tbOf = (k) => m.tb.find(b => b.key === k) || {};
   const rd = ready && ctx.canRedo, save = tbOf('save'), dock = tbOf('dock');
   const special = (it) => {
@@ -142,7 +142,7 @@ export function Ribbon({ app, v, tabs, extra }) {
   return (
     <div className="ribbon" data-testid="ribbon" data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })}>
       {model.map(c => (
-        <div className="rb-cl" key={c.id} data-testid={'rb-cl-' + c.id}>
+        <div className={'rb-cl rb-cl-' + c.id} key={c.id} data-testid={'rb-cl-' + c.id}>
           <div className="rb-items">{c.items.map(it => it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />)}</div>
           <div className="cl">{c.label}</div>
         </div>
