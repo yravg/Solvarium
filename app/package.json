@@ -110,6 +110,7 @@
     "test:server-pg": "node --no-warnings scripts/test-server-pg.mjs",
     "test:server-account": "node --no-warnings scripts/test-server-account.mjs",
     "test:server-usage": "node --no-warnings scripts/test-server-usage.mjs",
+    "test:server-operator": "node --no-warnings scripts/test-server-operator.mjs",
     "test:roles": "node --no-warnings scripts/test-roles.mjs",
     "test:upload-local": "node --no-warnings scripts/test-upload-local.mjs",
     "test:offline-zip": "node scripts/test-offline-zip.mjs",

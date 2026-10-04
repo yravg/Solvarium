@@ -36,6 +36,8 @@ export function createAudit({ db, auth, now = () => Date.now() }) {
     return r ? Number(r.id) : null; // null: the same ref was stored before
   };
   return {
+    // ADM-010: a row in an organisation's trail for someone who is not a member (a PlanLab operator); only operator.mjs calls it
+    systemAdd: (user, accountId, row) => append(Number(accountId), user, row),
     // body: one row { action, project?, version?, subject?, result?, message?, detail?, ref? } or { rows: [...] }
     async add(user, orgId, body = {}) {
       const a = await member(user, orgId);

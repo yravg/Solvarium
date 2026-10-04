@@ -57,6 +57,7 @@ export const ROUTES = [
   R('GET', '/ops', 'operations page', 'session', 'operator', 'usage', [200, 401, 403]),
   R('GET', '/api/ops/usage', 'usage summary', 'session', 'operator', 'usage', [200, 401, 403]),
   R('GET', '/api/ops/usage.csv', 'usage summary as CSV', 'session', 'operator', 'usage', [200, 401, 403]),
+  R('POST', '/api/ops/orgs/:org/read', 'operator reads a customer workspace (reason required, audited in the customer trail)', 'session', 'operator', 'usage', [200, 400, 401, 404]),
   R('GET', '/api/orgs/:org/plan', 'plan status and the entitlement audit', 'session', 'viewer', 'plan'),
   R('POST', '/api/orgs/:org/plan/import', 'import a project (the limit check)', 'session', 'editor', 'plan', [200, 401, 402, 403, 404]),
   R('POST', '/api/orgs/:org/plan/:action', 'archive or un-archive a project', 'session', 'editor', 'plan', [200, 401, 402, 403, 404, 409]),
