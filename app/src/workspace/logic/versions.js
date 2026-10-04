@@ -108,16 +108,20 @@ export function setState(store, cid, state, at = new Date().toISOString()) {
 export const exportedSet = (auditRows, code) => new Set(auditRows.filter(r => r.action === 'export' && r.project === code && r.version).map(r => r.version));
 
 // ---------------------------------------------------------------- baseline (project.ext.F23.baseline = { code, version, storage }, the project properties record)
-export const baselineOf = (project) => { const b = project && project.ext && project.ext.F23 && project.ext.F23.baseline; return b && b.version ? { code: String(b.code || ''), version: String(b.version), storage: String(b.storage || '') } : null; };
+// WS-006: a saved tag of a schedule (schedulePage.saveTag) can be the baseline; the reference then names the tag record of that version
+const tagRef = (b) => (b.tag != null && b.tag !== '' ? { tag: b.tag, tagName: String(b.tagName || '') } : {});
+export const baselineOf = (project) => { const b = project && project.ext && project.ext.F23 && project.ext.F23.baseline; return b && b.version ? { code: String(b.code || ''), version: String(b.version), storage: String(b.storage || ''), ...tagRef(b) } : null; };
 export function withBaseline(project, ref) {
-  const f23 = { ...((project.ext && project.ext.F23) || {}), baseline: ref ? { code: ref.code, version: String(ref.version), storage: ref.storage || '' } : { code: '', version: '', storage: '' } };
+  const f23 = { ...((project.ext && project.ext.F23) || {}), baseline: ref ? { code: ref.code, version: String(ref.version), storage: ref.storage || '', ...tagRef(ref) } : { code: '', version: '', storage: '' } };
   return { ...project, ext: { ...(project.ext || {}), F23: f23 } };
 }
 // rows = the project row's cutoffs; the baseline is found by version number when its code is this project's, by code on another project otherwise
-export function baselineStatus(baseline, projects, thisCode) {
+// tagsOf(cid) -> the tags of a version (schedulePage.listTags): when given, a tag baseline whose tag was deleted is missing too
+export function baselineStatus(baseline, projects, thisCode, tagsOf = null) {
   if (!baseline) return { set: false, ok: false, missing: false };
   const p = projects.find(x => x.code === (baseline.code || thisCode));
   const c = p && p.cutoffs.find(x => String(x.ver) === String(baseline.version));
+  if (c && baseline.tag != null && tagsOf && !tagsOf(c.id).some(t => t.id === baseline.tag)) return { set: true, ok: false, missing: true, reason: 'tag ' + baseline.tagName + ' of ' + p.code + ' no longer exists' };
   return c ? { set: true, ok: true, missing: false, project: p, cutoff: c } : { set: true, ok: false, missing: true, reason: p ? 'version ' + baseline.version + ' of ' + p.code + ' no longer exists' : 'project ' + (baseline.code || thisCode) + ' is not in this storage' };
 }
 

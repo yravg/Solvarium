@@ -34,7 +34,7 @@ export default function F05Window({ api, props }) {
   const row = active ? active.project : null;
   const audit = row ? createAuditLog().list(row.code) : [];
   const exported = row ? V.exportedSet(audit, row.code) : new Set();
-  const baseline = V.baselineOf(project), bstat = V.baselineStatus(baseline, rows, row ? row.code : '');
+  const baseline = V.baselineOf(project), bstat = V.baselineStatus(baseline, rows, row ? row.code : '', (cid) => S.listTags(store, cid));
   const superseded = row ? V.supersededIds(row) : new Set();
   const stateOf = (c) => {
     const isOpen = !!active && active.cutoff.id === c.id;
@@ -67,9 +67,9 @@ export default function F05Window({ api, props }) {
 
   // ---- baseline
   const [bpick, setBpick] = React.useState({ code: '', ver: '' });
-  const setBaseline = (p, c) => run(async () => {
-    const r = api.commit(V.withBaseline(project, { code: p.code, version: c.ver, storage: storageMode === 'remote' ? 'organisation' : 'local' }), t('ws.ver.baseline_label'));
-    if (!r.ok) throw new Error(r.error); setOk(t('ws.ver.baseline_set', { name: p.code + ' ' + c.label }));
+  const setBaseline = (p, c, tag = null) => run(async () => { // tag: a saved tag of that schedule (WS-006)
+    const r = api.commit(V.withBaseline(project, { code: p.code, version: c.ver, storage: storageMode === 'remote' ? 'organisation' : 'local', ...(tag ? { tag: tag.id, tagName: tag.name } : {}) }), t('ws.ver.baseline_label'));
+    if (!r.ok) throw new Error(r.error); setOk(t('ws.ver.baseline_set', { name: p.code + ' ' + c.label + (tag ? ' · ' + tag.name : '') }));
   });
   const bOpt = bstat.missing ? V.relinkOptions(baseline, ls && row ? V.listBackups(ls, row.id) : [], row ? row.code : '') : null;
   const doRelink = () => {
@@ -233,7 +233,7 @@ export default function F05Window({ api, props }) {
                             <td colSpan={5} style={{ paddingLeft: 14 * r.depth + 8 }}>{'└ '}{r.name} <Chip kind="na">{t('ws.ver.k_' + r.kind)}</Chip></td>
                             <td /><td>{r.editors.join(', ')}</td><td className="c8-nw">{r.last ? stamp(r.last) : ''}</td><td />
                             <td style={{ whiteSpace: 'nowrap' }}>{r.kind === 'tag'
-                              ? <><Btn kind="link" onClick={() => restoreTag(r)} data-testid={'f05-tag-restore-' + r.id}>{t('ws.ver.tag_restore')}</Btn><Btn kind="link" onClick={() => setDel(r)}>{t('ws.ver.m_delete')}</Btn></>
+                              ? <><Btn kind="link" onClick={() => restoreTag(r)} data-testid={'f05-tag-restore-' + r.id}>{t('ws.ver.tag_restore')}</Btn><Btn kind="link" onClick={() => setBaseline(row, c, r)} disabled={api.role() === 'viewer'} data-testid={'f05-tag-setbl-' + r.id}>{t('ws.ver.set_baseline')}</Btn><Btn kind="link" onClick={() => setDel(r)}>{t('ws.ver.m_delete')}</Btn></>
                               : <Btn kind="link" onClick={() => app.restoreScenario(r.id)}>{t('ws.ver.open')}</Btn>}</td>
                           </tr>
                         ))}
@@ -254,7 +254,7 @@ export default function F05Window({ api, props }) {
               <div className="c8-cols">
                 <Sec title={t('ws.ver.baseline_title')} testid="f05-baseline" kind={bstat.missing ? 'bad' : ''}>
                   {bstat.set ? (
-                    <div className="c4-row"><b data-testid="f05-bl-ref">{baseline.code || row.code} · {t('ws.ver.version')} {baseline.version}</b>{bstat.ok ? <Chip kind="good">{bstat.cutoff.label}</Chip> : <Chip kind="bad">{t('ws.ver.missing')}</Chip>}<span className="c4-grow" /><Btn kind="link" onClick={clearBaseline}>{t('ws.ver.clear')}</Btn></div>
+                    <div className="c4-row"><b data-testid="f05-bl-ref">{baseline.code || row.code} · {t('ws.ver.version')} {baseline.version}</b>{bstat.ok ? <Chip kind="good">{bstat.cutoff.label}{baseline.tag != null ? ' · ' + baseline.tagName : ''}</Chip> : <Chip kind="bad">{t('ws.ver.missing')}</Chip>}<span className="c4-grow" /><Btn kind="link" onClick={clearBaseline}>{t('ws.ver.clear')}</Btn></div>
                   ) : <div className="c4-note">{t('ws.ver.no_baseline')}</div>}
                   {bstat.missing ? (
                     <div className="c8-banner bad" data-testid="f05-relink" style={{ display: 'block' }}>
