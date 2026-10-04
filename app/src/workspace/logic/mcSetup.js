@@ -241,6 +241,31 @@ export function runRecord(res, setup, extra = {}) {
   const s = summary(res);
   return { seed: res.seed, iterations: res.iterations, fingerprint: res.fingerprint || null, mode: setup.mode, p: { 10: s.p[10], 50: s.p[50], 80: s.p[80], 90: s.p[90] }, cost: s.cost ? { 50: s.cost[50], 80: s.cost[80] } : null, ...extra };
 }
+const SNAP_MAX = 200000;   // characters of JSON an inputs snapshot may take in the version; past it only the hash and the counts are kept
+/** QSR-014 what a run was fed: the settings, the three-point inputs, risks and groups as run, and a signature of the schedule (durations, status,
+ *  links). `hash` identifies the whole snapshot. */
+export function snapshotOf(payload, setup) {
+  const { cfg, opts, project } = payload;
+  const snap = {
+    settings: { mode: setup.mode, base: setup.base, dist: setup.dist, iterations: opts.iterations, seed: opts.seed, stop: opts.stop || null, subject: setup.subject || null },
+    inputs: cfg.inputs, events: cfg.events, groups: cfg.groups,
+    schedule: fnv1a(JSON.stringify(project.activities.map(a => [a.id, a.dur, a.remain, a.status, a.preds]))),
+  };
+  const text = JSON.stringify(snap), hash = fnv1a(text);
+  return text.length <= SNAP_MAX ? { ...snap, hash } : { truncated: true, hash, settings: snap.settings, schedule: snap.schedule, counts: { inputs: Object.keys(cfg.inputs).length, events: cfg.events.length, groups: cfg.groups.length } };
+}
+/** A run record against the previous one: movement of the P-values (working days) and of the P80 cost, and what changed in the inputs (ids).
+ *  A record without a snapshot (stored before QSR-014) compares its P-values only; a truncated snapshot compares settings and schedule. */
+export function compareRuns(prev, cur) {
+  const d = (a, b) => (a == null || b == null ? null : b - a), pi = prev.inputs, ci = cur.inputs;
+  const diff = (a = {}, b = {}) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  const byId = (l) => Object.fromEntries(l.map(x => [x.id, x]));
+  return {
+    p: Object.fromEntries([10, 50, 80, 90].map(q => [q, d(prev.p[q], cur.p[q])])), cost80: d(prev.cost && prev.cost[80], cur.cost && cur.cost[80]),
+    sameInputs: pi && ci ? pi.hash === ci.hash : null,
+    changed: pi && ci ? { settings: diff(pi.settings, ci.settings), schedule: pi.schedule !== ci.schedule, ...(pi.truncated || ci.truncated ? {} : { inputs: diff(pi.inputs, ci.inputs), events: diff(byId(pi.events), byId(ci.events)), groups: diff(byId(pi.groups), byId(ci.groups)) }) } : null,
+  };
+}
 
 // ------------------------------------------------------------------ determinism
 /** Run the same payload with several worker counts: identical P50 / P80 and result hash proves the result does not depend on the pool. */

@@ -2,7 +2,7 @@
 // results (criticality, histogram + cumulative, finish-cost scatter, P10-P90, data table), tornados, the risk Gantt, risk events with the trigger
 // chart, periods and areas, common risks, the Risk menu edits and the determinism check. The simulation is the seeded src/analysis/risk/mc.js.
 import React from 'react';
-import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
+import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, snapshotOf, compareRuns, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.js';
 import F66Qsra from './F66Qsra.jsx';
@@ -88,7 +88,7 @@ export default function F66Window({ api, props }) {
     try {
       const { res, post } = await runPrePost(pl, { onProgress: (d, n) => setBusy(Math.round(d / n * 100)) });
       setView({ res, post, project: app.project, setup: st, pl, buffers: zb ? zb.record : null });
-      api.setExt('F66', { ...setupOf(app.project), ...patch, runs: [...setupOf(app.project).runs, runRecord(res, st)].slice(-20) }, t('ws.mc.run'));
+      api.setExt('F66', { ...setupOf(app.project), ...patch, runs: [...setupOf(app.project).runs, runRecord(res, st, { at: new Date().toISOString(), inputs: snapshotOf(pl, st) })].slice(-20) }, t('ws.mc.run'));
       setTab('results');
     } catch (e) { setErr(String(e && e.message || e)); }
     setBusy(null);
@@ -306,7 +306,11 @@ export default function F66Window({ api, props }) {
             {det ? <div className={'c4-stamp ' + (det.identical ? 'c4-good' : 'c4-bad')} data-testid="f66-detline">{determinismLine(det)}</div> : <div className="c4-note">{t('ws.mc.det_note')}</div>}
           </Sec>
           <Sec title={t('ws.mc.hist_title')} testid="f66-runs">
-            {s.runs.length ? s.runs.slice().reverse().map((r, i) => <div key={i} className="c4-row c4-mono">seed {r.seed} · {r.iterations} · {t('ws.mc.mode_' + r.mode)} · P50 {f1(r.p[50])} · P80 {f1(r.p[80])} · {r.fingerprint}</div>) : <div className="c4-note">{t('ws.mc.hist_none')}</div>}
+            {s.runs.length > 1 ? (() => {   // QSR-014: the latest run against the previous assessment
+              const c = compareRuns(s.runs[s.runs.length - 2], s.runs[s.runs.length - 1]), sg = (x) => (x == null ? '—' : (x > 0 ? '+' : '') + f1(x)), ch = c.changed, n = (l) => (l ? l.length : '?');
+              return <div className="c4-note" data-testid="f66-run-cmp">{t('ws.k3.cmp', { p50: sg(c.p[50]), p80: sg(c.p[80]) })} {!ch ? '' : c.sameInputs ? t('ws.k3.cmp_same') : t('ws.k3.cmp_diff', { s: ch.settings.join(', ') || '0', i: n(ch.inputs), e: n(ch.events), g: n(ch.groups), sch: t(ch.schedule ? 'ws.k3.sch_changed' : 'ws.k3.sch_same') })}</div>;
+            })() : null}
+            {s.runs.length ? s.runs.slice().reverse().map((r, i) => <div key={i} className="c4-row c4-mono">{r.inputs ? <Btn kind="link" onClick={() => saveText(api, 'mc-run-' + (r.fingerprint || i) + '.json', JSON.stringify(r, null, 1), 'application/json')} data-testid={'f66-run-json-' + i}>{t('ws.k3.run_json')}</Btn> : null}{r.at ? r.at.slice(0, 16).replace('T', ' ') + ' · ' : ''}seed {r.seed} · {r.iterations} · {t('ws.mc.mode_' + r.mode)} · P50 {f1(r.p[50])} · P80 {f1(r.p[80])} · {r.fingerprint}</div>) : <div className="c4-note">{t('ws.mc.hist_none')}</div>}
           </Sec>
         </>) : null}
       </div>

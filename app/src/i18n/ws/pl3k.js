@@ -12,5 +12,11 @@ const S = {
   'ws.k3.rerun': ['(runs again)', '(jalankan ulang)'],
   'ws.k3.m_finish': ['Finish date', 'Tanggal selesai'],
   'ws.k3.m_cost': ['Cost', 'Biaya'],
+  'ws.k3.cmp': ['Latest run against the previous one: P50 {p50} wd · P80 {p80} wd.', 'Simulasi terakhir dibanding sebelumnya: P50 {p50} hk · P80 {p80} hk.'],
+  'ws.k3.cmp_same': ['Same inputs.', 'Masukan sama.'],
+  'ws.k3.cmp_diff': ['Changed: settings {s} · {i} activity inputs · {e} risks · {g} groups · {sch}.', 'Berubah: pengaturan {s} · {i} masukan aktivitas · {e} risiko · {g} kelompok · {sch}.'],
+  'ws.k3.sch_same': ['schedule unchanged', 'jadwal tidak berubah'],
+  'ws.k3.sch_changed': ['schedule changed', 'jadwal berubah'],
+  'ws.k3.run_json': ['Record', 'Catatan'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
