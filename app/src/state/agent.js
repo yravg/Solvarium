@@ -96,7 +96,7 @@ export const agentActions = {
     const elapsedMs = Date.now() - turn.t0;
     const cls = classifyQuery(turn.text, { queryType: turn.queryType, structural: turn.structural, intentKind: turn.intentKind, hasProposal: !!msg.proposal });
     const steps = buildProcessingSteps(turn.text, { templateId: cls.templateId, chips: msg.chips, hasProposal: !!msg.proposal, elapsedMs, structural: turn.structural, mode: msg.mode });
-    this.agentPush({ ...msg, elapsedMs, template: cls.templateId, steps });
+    this.agentPush({ ...msg, elapsedMs, template: cls.templateId, steps, tool: turn.tool, tier: turn.tier });
   },
   // ---------- agent sessions (history), forks, knowledge network ----------
   // Switching chats mid-reply would drop the pending reply into the other chat.
