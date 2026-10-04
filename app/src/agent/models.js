@@ -247,28 +247,74 @@ function alternate(messages) {
   return out;
 }
 
-/** Wire request for one turn: messages are [{ role: 'user'|'assistant', content }]. */
-export function chatRequest(p, system, messages) {
+/** Wire request for one turn: messages are [{ role: 'user'|'assistant', content }]. `stream` asks the provider for the reply piece by piece. */
+export function chatRequest(p, system, messages, stream = false) {
   const base = trimUrl(p.baseUrl);
   const headers = { 'Content-Type': 'application/json', ...headersFor(p) };
   if (p.kind === 'anthropic') {
     // No temperature: current Claude models think adaptively and only accept the default.
-    return { url: base + '/messages', headers, body: { model: p.model, max_tokens: 4096, system, messages: alternate(messages), tools: [ANTHROPIC_TOOL], tool_choice: { type: 'auto' } } };
+    return { url: base + '/messages', headers, body: { model: p.model, max_tokens: 4096, system, messages: alternate(messages), tools: [ANTHROPIC_TOOL], tool_choice: { type: 'auto' }, ...(stream ? { stream } : {}) } };
   }
   const msgs = [{ role: 'system', content: system }, ...messages];
-  if (p.kind === 'ollama') return { url: base + '/api/chat', headers, body: { model: p.model, stream: false, messages: msgs, tools: [TOOL], options: { temperature: 0 } } };
-  return { url: base + '/chat/completions', headers, body: { model: p.model, stream: false, messages: msgs, tools: [TOOL], tool_choice: 'auto', temperature: 0 } };
+  if (p.kind === 'ollama') return { url: base + '/api/chat', headers, body: { model: p.model, stream, messages: msgs, tools: [TOOL], options: { temperature: 0 } } };
+  return { url: base + '/chat/completions', headers, body: { model: p.model, stream, messages: msgs, tools: [TOOL], tool_choice: 'auto', temperature: 0 } };
 }
 
-export async function callModel(p, system, messages, fetchImpl = globalThis.fetch) {
-  const req = chatRequest(p, system, messages);
+/** Calls fn with every line of a streamed body, as it arrives. */
+async function eachLine(r, fn) {
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  for (let buf = '', end = false; !end;) {
+    const { done, value } = await rd.read();
+    end = done; buf += done ? '\n' : dec.decode(value, { stream: true });
+    const lines = buf.split('\n'); buf = lines.pop();
+    for (const ln of lines) if (ln.trim()) fn(ln.trim());
+  }
+}
+const sseJson = (ln) => { if (!/^(data:|\{)/.test(ln)) return null; try { return JSON.parse(ln.replace(/^data:\s*/, '')); } catch { return null; } }; // event names, comments and [DONE] are not JSON
+
+/**
+ * NFR-007: a streamed reply (server-sent events from OpenAI-compatible and Anthropic endpoints, JSON lines from Ollama) read into the
+ * JSON a whole reply has, so parseChatResponse decides it the same way. onDelta gets each piece of text; tool arguments are only assembled.
+ */
+async function readStream(kind, r, onDelta) {
+  let text = '', stop = null;
+  const calls = [], blocks = [], say = (t) => { if (t) { text += t; onDelta(t); } };
+  await eachLine(r, (ln) => {
+    const j = sseJson(ln); if (!j) return;
+    if (j.error) throw new Error(String(j.error.message || j.error).slice(0, 200));
+    if (kind === 'ollama') { const m = j.message || {}; say(m.content); calls.push(...(m.tool_calls || [])); return; }
+    if (kind === 'anthropic') {
+      const b = blocks[j.index], d = j.delta || {};
+      if (j.type === 'content_block_start') blocks[j.index] = { ...j.content_block, json: '' };
+      else if (b && d.type === 'text_delta') { b.text += d.text; say(d.text); }
+      else if (b && d.type === 'input_json_delta') b.json += d.partial_json;
+      else if (j.type === 'message_delta') stop = d.stop_reason;
+      return;
+    }
+    const d = ((j.choices || [])[0] || {}).delta || {};
+    say(d.content);
+    for (const c of d.tool_calls || []) {
+      const k = calls[c.index | 0] || (calls[c.index | 0] = { function: { name: '', arguments: '' } }), f = c.function || {};
+      if (f.name) k.function.name = f.name;
+      k.function.arguments += f.arguments || '';
+    }
+  });
+  if (kind === 'anthropic') return { stop_reason: stop, content: blocks.filter(Boolean).map(b => { if (b.json) try { return { ...b, input: JSON.parse(b.json) }; } catch { /* cut off: the block keeps its empty input */ } return b; }) };
+  const message = { content: text, tool_calls: calls.filter(Boolean) };
+  return kind === 'ollama' ? { message } : { choices: [{ message }] };
+}
+
+/** One model call. With onDelta the reply is streamed: onDelta(text) for each piece, the same { toolArgs, text } at the end. */
+export async function callModel(p, system, messages, fetchImpl = globalThis.fetch, onDelta = null) {
+  const req = chatRequest(p, system, messages, !!onDelta);
   const r = await fetchImpl(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: AbortSignal.timeout(90000) });
   if (!r.ok) {
     let detail = '';
     try { const j = await r.json(); detail = (j.error && (j.error.message || j.error)) || j.message || ''; } catch { /* no body */ }
     throw new Error(p.name + ' HTTP ' + r.status + (detail ? ': ' + String(detail).slice(0, 200) : ''));
   }
-  return parseChatResponse(p.kind, await r.json());
+  const whole = !onDelta || !r.body || /application\/json/.test((r.headers && r.headers.get('content-type')) || ''); // an endpoint that ignores `stream` answers whole
+  return parseChatResponse(p.kind, whole ? await r.json() : await readStream(p.kind, r, onDelta));
 }
 
 /** One agent turn; `history` = earlier [{ role, content }] turns of this chat. */
@@ -332,8 +378,14 @@ export function editFromModel(project, message, toolArgs) {
 }
 
 // ---------------------------------------------------------------- transports
-async function api(path, init) {
+async function api(path, init, onDelta) {
   const r = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init && init.headers) } });
+  if (onDelta && r.ok && r.body && /event-stream/.test(r.headers.get('content-type') || '')) { // NFR-007: { delta } ..., then { done } or { error } (modelsetup.mjs streamChat)
+    let out = null;
+    await eachLine(r, (ln) => { const j = sseJson(ln) || {}; if (j.error) throw new Error(j.error); if (j.delta) onDelta(j.delta); if (j.done) out = j.done; });
+    if (!out) throw new Error('the reply stopped before its end');
+    return out;
+  }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { status: r.status, resetsAt: j.resetsAt || null });
   return j;
@@ -343,7 +395,8 @@ async function api(path, init) {
  * Model store. Server mode: the dev/preview server keeps keys and calls the
  * provider. Browser mode: localStorage + direct calls. Same interface:
  * load() → cfg (keys only as keySet/keyHint on the server), save(patch),
- * test(id) → health, chat(id, model, system, messages) → { toolArgs, text }.
+ * test(id) → health, chat(id, model, system, messages, onDelta?) → { toolArgs, text }
+ * (onDelta(text) = the reply piece by piece while it is written).
  */
 export async function openModelStore(storage) {
   try { // hosted and signed in: the SchedMate server holds the keys and makes every model call (T-12-01)
@@ -373,7 +426,7 @@ function serverStore(initial, P = DEV_API) {
     mode: P.mode, initial,
     save: (patch) => api(P.setup, { method: 'PUT', body: JSON.stringify(patch) }),
     test: (id, patch) => api(P.test, { method: 'POST', body: JSON.stringify({ id, ...(patch || {}) }) }),
-    chat: (id, model, system, messages) => api(P.chat, { method: 'POST', body: JSON.stringify({ id, model, system, messages }) }),
+    chat: (id, model, system, messages, onDelta) => api(P.chat, { method: 'POST', body: JSON.stringify({ id, model, system, messages, ...(onDelta ? { stream: true } : {}) }) }, onDelta),
     ...(P.usage ? { usage: () => api(P.usage) } : {}),
   };
 }
@@ -401,6 +454,6 @@ export function browserStore(storage, fetchImpl = globalThis.fetch) {
       put({ provider: { id, connected: h.ok, models: h.ok ? h.models : cur.models, ...(h.ok && !cur.model && h.models.length ? { model: pickModel(presetById(id).model, h.models, '') } : {}) } });
       return { ...h, cfg };
     },
-    chat: (id, model, system, messages) => callModel({ ...providerFor(cfg, id), ...(model ? { model } : {}) }, system, messages, fetchImpl),
+    chat: (id, model, system, messages, onDelta) => callModel({ ...providerFor(cfg, id), ...(model ? { model } : {}) }, system, messages, fetchImpl, onDelta),
   };
 }
