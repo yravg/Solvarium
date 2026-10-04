@@ -1,4 +1,6 @@
 // PlanLab PRD wave 4, agent cluster (docs/prds/planlabai.prd.md).
+//   - AGT-001: the chat agent's turn code solves and writes the plan only through the typed schedule API (agent/scheduleApi.js):
+//     a scan of its source, the API object itself, and live turns with every write of the plan and every engine solve counted.
 //   - NFR-007: the text of a model reply arrives piece by piece. A fake provider started here streams the three wire formats
 //     (OpenAI-compatible server-sent events, Anthropic events, Ollama JSON lines); the reply is read through callModel, the
 //     chat (agentSend), the dev server (/api/llm/chat) and the hosted server (/api/ai/chat). No real provider, no real key.
@@ -81,6 +83,65 @@ async function gated(f) {
   const early = { pieces: got.slice(), ended: end !== null };
   release(); hold = null;
   return { early, firstMs, out: await run, got };
+}
+
+section('AGT-001 the chat agent reaches the engine and the open plan only through the typed schedule API (agent/scheduleApi.js)');
+{
+  const { makeApp, E } = await loadKit();
+  const SA = await import('../src/agent/scheduleApi.js'), AT = await import('../src/agent/analysisTools.js'), SK = await import('../src/workspace/logic/skillWorkerCore.js');
+  const mk = () => { const app = makeApp(E.datasets.construction(), { startDate: '2024-07-01' }); app.agentAnalysis = async () => null; return app; };
+  const send = async (app, q) => { const n = app.state.agent.msgs.length; await app.agentSend(q); return app.state.agent.msgs.slice(n).filter(m => m.role === 'agent'); };
+  const throws = (f) => { try { f(); return false; } catch (e) { return e instanceof TypeError; } };
+
+  // the source of the agent's turn code: no engine solve and no write of the plan outside the API
+  const CODE = ['state/agent.js', 'state/agentChat.js', 'agent/agent.js', 'agent/analysisTools.js', 'agent/analysisLive.js', 'agent/sources.js', 'agent/spiderAnswers.js', 'agent/kbChat.js', 'workspace/logic/chatWire.js', 'workspace/logic/editStream.js'];
+  const SOLVE = /\.(solveCPM|airl|makeOrder|crashWhatIf|computeCosts)\(|\blevelPlan\(/, WRITE = /\b(this|app)\.(project|baseline|leveled|levelEvents|order|orderRule)\s*=(?!=)/;
+  const ALLOWED = /env\.schedule \? env\.schedule\.cpm\(project\) : env\.E\.solveCPM\(project\)/; // analysisTools.js: the Reports screen (not the agent) hands over the engine
+  const own = (ln) => ln.replace(/\b(S|schedule\(\)|schedule)\.\w+\(/g, ''); // a call of the API itself
+  const bad = [];
+  for (const f of CODE) read('../src/' + f).split('\n').forEach((ln, i) => { if (!/^\s*(\/\/|\*)/.test(ln) && !ALLOWED.test(ln) && (SOLVE.test(own(ln)) || WRITE.test(ln))) bad.push(f + ':' + (i + 1)); });
+  ok(!bad.length, `${CODE.length} files of the chat agent: no direct engine solve, no direct write of the plan`, bad.join(' '));
+  const impact = /attachProposalImpact\(proposal\) \{[\s\S]*?\n  \},/.exec(read('../src/state/scenarios.js'))[0];
+  ok(/this\.schedule\(\)\.cpm\(proj\)/.test(impact) && !SOLVE.test(own(impact)), 'the impact of a proposal is solved through the API too');
+  ok(SK.validateChangeSet === SA.validateChangeSet && same(Object.keys(SK.SCHEDULE_API).filter(k => !(k in SA.CHAT_SCHEDULE_API)), ['airl']),
+    'one change-set rule for the chat and the skills sandbox; the chat API has read, cpm, propose and commit like the sandbox (level replaces airl)');
+
+  // the object: typed, frozen, equal to the engine, the planner alone commits
+  const a = mk(), S = a.schedule(), p = a.project;
+  ok(Object.isFrozen(S) && same(Object.keys(S).sort(), Object.keys(SA.CHAT_SCHEDULE_API).sort()) && a.schedule() === S, 'the API object is frozen and has exactly the documented members', Object.keys(S).join());
+  const c = S.cpm(), d = E.solveCPM(p), lv = S.level(), ld = a.levelPlan();
+  ok(S.read() === p && c.makespan === d.makespan && same(c.TF, d.TF) && lv.makespan === ld.makespan && same(lv.S, ld.S) && same(S.order(), E.makeOrder(p, 'LST')), 'read, cpm, level and order give what the engine gives');
+  ok(throws(() => S.cpm({})) && throws(() => S.level('x')) && throws(() => S.crashWhatIf(null, 1)) && throws(() => S.costs(p)) && throws(() => S.propose({ edits: [] })) && throws(() => S.propose(null)), 'a wrong argument is a TypeError');
+  const before = { project: a.project, baseline: a.baseline, leveled: a.leveled };
+  ok(throws(() => S.commit({ label: 'x', edits: [] }, { leveled: lv }, 'model')) && throws(() => S.commit({ label: 'x', edits: [] }, { leveled: lv }, 'routine')) && throws(() => S.commit({ label: '', edits: [] }, { leveled: lv }))
+    && throws(() => S.commit({ label: 'x', edits: [] }, { state: {} })) && throws(() => S.commit({ label: 'x', edits: [] }, { project: {} })) && a.project === before.project && a.baseline === before.baseline && a.leveled === before.leveled,
+    'commit refuses a model or a routine, a change set without a label, a key that is not the plan, a project that is not one; nothing is written');
+  S.commit({ label: 'Level resources', edits: [] }, { leveled: lv, levelEvents: lv.events });
+  ok(a.leveled === lv && a.project === before.project, 'the planner\'s commit writes exactly the keys it names');
+
+  // live: every write of the plan during chat turns happens inside commit, and every solve inside the API
+  const b = mk(), real = b.schedule(), calls = {}, outside = []; let inCommit = 0;
+  b._schedule = Object.freeze(Object.fromEntries(Object.entries(real).map(([k, f]) => [k, (...x) => { calls[k] = (calls[k] || 0) + 1; if (k !== 'commit') return f(...x); inCommit++; try { return f(...x); } finally { inCommit--; } }])));
+  for (const k of ['project', 'baseline', 'leveled', 'levelEvents', 'order', 'orderRule']) { let v = b[k]; Object.defineProperty(b, k, { get: () => v, set: (n) => { if (!inCommit) outside.push(k); v = n; }, enumerable: true, configurable: true }); }
+  const direct = []; b.E = new Proxy(b.E, { get: (t, k) => (typeof t[k] === 'function' && /^(solveCPM|makeOrder|crashWhatIf|computeCosts)$/.test(k) ? (...x) => { direct.push(k); return t[k](...x); } : t[k]) });
+  real.cpm(); const viaApi = direct.splice(0).length; // the API itself calls host.E: those calls are counted apart, below
+  const p0 = b.project, [e1] = await send(b, 'Add 2 days to #A13');
+  const n1 = calls.cpm || 0; direct.length = 0;
+  b.agentDecide(e1.t, true);
+  ok(b.project !== p0 && b.project.activities.find(x => x.id === 'A13').dur === p0.activities.find(x => x.id === 'A13').dur + 2 && calls.commit >= 1 && !outside.length, 'Accept of an edit writes the plan through commit only', outside.join());
+  ok(viaApi === 1 && calls.cpm > n1 && direct.length === calls.cpm - n1, 'and every CPM of that Accept is one call of the API', `${direct.length} engine calls, ${calls.cpm - n1} API calls`);
+  await send(b, 'Level resources');
+  const [e2] = await send(b, 'Remove activity #A12'); b.agentDecide(e2.t, true);
+  await send(b, 'What should I crash?'); await send(b, 'Fix open ends'); await send(b, 'Show critical path');
+  ok(b.leveled && b.leveled.ok && !b.project.activities.some(x => x.id === 'A12') && calls.level >= 2 && calls.order >= 1 && calls.propose >= 3 && !outside.length,
+    'levelling from the chat, a structural Accept on a levelled plan, crash advice and housekeeping: the same', JSON.stringify(calls) + ' ' + outside.join());
+
+  // the analysis answers of the chat get the API and no engine: a direct engine call would throw here
+  const proj = E.datasets.construction(), meta = { name: 'Tower', rev: 'rev 01', dataDate: '01/07/2024', startDate: '2024-07-01' }; let n = 0;
+  const env = { schedule: { cpm: (q = proj) => { n++; return E.solveCPM(q); } }, project: proj, meta, parity: null, isDemo: false, F: null, sim: null, monthly: null, crash: proj.activities.slice(2, 6).map(x => ({ id: x.id, maxCutWd: 2, slope: 100 })) };
+  const keys = [];
+  for (const q of ['Fix open ends', 'Cleanse the schedule', 'Apply the uncertainty template', 'Crash to least cost', 'Show the time-cost curve', 'Identify risks']) { const r = AT.answerAnalysis(q, env); keys.push(r ? r.key : 'none'); }
+  ok(n >= 5 && AT.proposalExpired({ basis: { rev: 'rev 01', makespan: -1 } }, env) && !keys.includes('none'), `analysis answers (${keys.join(', ')}) solve through env.schedule (${n} calls), with no engine in the env`);
 }
 
 let tmp = null, dev = null, hosted = null;
