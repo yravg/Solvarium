@@ -17,6 +17,8 @@ import { runHealth } from '../src/agent/dcma.js';
 import { DEFAULT_SCHEME } from '../src/analysis/quality/metrics.js';
 import { problemsOf } from '../src/workspace/shell/problemsFeed.js';
 import { buildProblems } from '../src/workspace/logic/problems.js';
+import { historyActions } from '../src/state/history.js';
+import { withDeadline } from './lib-deadline.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -152,6 +154,24 @@ console.log('IMP-007 topoOrder is linear and gives the order it always gave');
   const wide = Array.from({ length: 400000 }, (_, i) => act('W' + i, 1, i < 200000 ? [] : ['W' + (i - 200000)]));
   const t0 = performance.now(), o = E.topoOrder(wide), ms = performance.now() - t0;
   ok(o.length === wide.length && ms < 4000, '400,000 activities with 200,000 starts in ' + Math.round(ms) + ' ms (the old queue: quadratic, tens of seconds)');
+}
+
+console.log('IMP-007 the idle autosave does not serialise a schedule the browser cannot keep');
+{
+  // the autosave (every 30 s while there are unsaved edits) stringifies the whole project and writes it twice to localStorage (about 5 million characters, 203 per activity):
+  // above LAZY.rows it can never be written, and at 300,000 it held the page 0.62 s and left 300 MB of garbage every 30 s
+  let writes = 0;
+  const app = { project: net(300), _histDirty: 1, _V: { autoSave: () => { writes++; return true; } }, _hist: null, state: {}, histAutoId: () => 'x' };
+  const rows = LAZY.rows;
+  try {
+    ok(historyActions.histAutosave.call(app) === true && writes === 1, 'a schedule at the lazy threshold or below is saved as before');
+    LAZY.rows = 200;
+    ok(historyActions.histAutosave.call(app) === false && writes === 1, 'above LAZY.rows nothing is serialised');
+  } finally { LAZY.rows = rows; }
+  let late = false; const t0 = Date.now();
+  await withDeadline(new Promise(() => {}), 50, 'never').catch(e => { late = /^timeout after 0 s: never$/.test(e.message) && Date.now() - t0 < 1000; });
+  ok(late, 'withDeadline: a promise that never settles ends as a timeout (the measure script cannot hang on a blocked page)');
+  ok(await withDeadline(Promise.resolve(7), 1000) === 7, 'and one that settles keeps its value');
 }
 
 console.log('pl6-scale: ' + n + ' checks passed');

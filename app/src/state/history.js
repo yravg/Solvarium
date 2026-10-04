@@ -5,6 +5,7 @@
 // Also here (F05): autosave every 30 s, the crash-recovery offer, and what a Save version leaves behind (backup, undo journal).
 import * as H from '../workspace/logic/undoHistory.js';
 import { createAuditLog, auditUser } from '../projects/auditLog.js';
+import { LAZY } from '../analysis/gantt/rowWindow.js';
 // workspace/logic/versions.js is a lazy chunk (the F05 window loads it too): it is fetched on the first edit or save, never in the main bundle
 const versionsMod = () => import('../workspace/logic/versions.js');
 const AUTOSAVE_MS = 30000;
@@ -111,6 +112,7 @@ export const historyActions = {
   histAutoId() { const c = this._custom && this._custom.proj; return c ? c.id + '.' + c.cutoffId : 'scratch'; },
   histAutosave() {
     if (!this.project || !(this._histDirty > 0) || typeof localStorage === 'undefined') return false;
+    if (this.project.activities.length > LAZY.rows) return false; // IMP-007: ~200 chars per activity never fits localStorage; stringifying it blocks the page for nothing
     const steps = this._hist ? this._hist.steps.slice(0, this._hist.cursor).map(s => s.label) : [];
     if (!this._V) { versionsMod().then(m => { this._V = m; }, () => {}); return false; } // the module loads on the first tick; the next one writes
     const ok = this._V.autoSave(localStorage, this.histAutoId(), { project: this.project, startDate: this.state.startDate, edits: this._histDirty, labels: steps });
