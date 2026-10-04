@@ -6,6 +6,7 @@ import { exportTimelinePng } from '../views/TimelineView.jsx';
 import { getLocale, tr } from '../i18n/index.js';
 import { layoutTimeline } from '../views/timelineLayout.js';
 import { linkPath } from '../analysis/gantt/linkPath.js';
+import { LAZY, lastOnly } from '../analysis/gantt/rowWindow.js';
 import { progressPct, pctTypeNote, activityBac } from '../analysis/gantt/progress.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { resolvePpd, resolveRange, buildTiers, nonWorkBands, shadingCalendar, dataDateLine } from '../analysis/gantt/timescale.js';
@@ -91,7 +92,10 @@ export const ganttViewActions = {
       const matMode = gt.view === 'mat'; // F68 Material Gantt: the activity table limited to the work that uses material, with its material rows and the balance of each material
       const spFmt = sdv ? this.spiderFmt() : null, spU = gs.floatUnit, spDrag = sdv && gs.spiderCols.includes('drag') && !sdv.run ? this.spiderDragState() : null;
       // F06: a project without a Spider source can still show the Spider reserve columns the user chose (gantt.reserveCols), computed on the day grid schedule
-      const dgv = !sdv && !p.spiderSource && view0 === 'act' && dd.kind === 'cpm' && !dd.crashed ? daygridAnalysis(p, st.startDate) : null, dgOk = !!(dgv && dgv.ok);
+      // GNT-017: a large schedule keeps one stub per activity and builds the full row when it is drawn (gtRowOf); the minute CPM of the reserve columns runs once a column is chosen
+      const lazy = view0 === 'act' && nAct > LAZY.rows;
+      const dgCan = !sdv && !p.spiderSource && view0 === 'act' && dd.kind === 'cpm' && !dd.crashed, dgLater = dgCan && lazy && !gs.reserveCols.length;
+      const dgv = dgCan && !dgLater ? daygridAnalysis(p, st.startDate) : null, dgOk = !!(dgv && dgv.ok);
       const dgDrag = dgOk && gs.reserveCols.includes('drag') ? this.dgDragState(dgv.a) : null;
       const spRc = sdv && sdv.run ? sdv.run.rows : null;
       const wide = md ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[md.disp] || 0 : spFmt ? { d: 0, 'h:mm': 1, 'h:mm:ss': 2 }[spFmt.disp] || 0 : 0;
@@ -158,8 +162,10 @@ export const ganttViewActions = {
       const fieldCtx = { tf: (id) => (bl.TF ? bl.TF[id] : undefined), pct: (a) => progressPct(a, gs.progressField, { bac: 1 }) };
       const hasBac = p.activities.some(a => activityBac(a, rates) > 0);
       const mainRes = (a) => { const k = Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0))[0]; return k ? ((p.resources || []).find(r => r.id === k) || { name: k }).name : ''; };
-      const rowGeo = new Map(); // id -> geometry for the SVG export
-      const fvs = new Map(); // id -> the formatted field values of its row (the styled tooltip reads them)
+      let actById = null;
+      const rebuild = (id) => { actById = actById || new Map(p.activities.map(a => [a.id, a])); const a = actById.get(id); if (a) mkActRow(a); };
+      const rowGeo = lazy ? lastOnly(rebuild) : new Map(); // id -> geometry for the SVG export
+      const fvs = lazy ? lastOnly(rebuild) : new Map(); // id -> the formatted field values of its row (the styled tooltip reads them)
       const mkActRow = (a, lvl = 0) => {
         const Sv = dd.S[a.id], Fv = dd.F[a.id];
         const mr = md ? md.a.byCode.get(a.id) : null;
@@ -299,6 +305,7 @@ export const ganttViewActions = {
         };
       };
       let gtRows = [];
+      const actRow = lazy ? (a, lvl = 0) => ({ key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, lvl, name: a.name, a }) : mkActRow;
       const groupOfAct = new Map(); // id -> the collapsed group node that hides it
       // a header click orders the table by that column (a flat list, the WBS groups stay out of the way; a second click reverses, a third clears)
       const spSortOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, rc: spRc };
@@ -315,7 +322,7 @@ export const ganttViewActions = {
       if (view === 'act' && gs.sortKey) {
         const byId = new Map(gtActs.map(a => [a.id, a]));
         this._gtKeys = [];
-        gtRows = sortCodes(gtActs.map(a => a.id), id => sortVal(byId.get(id)), gs.sortDir).map(id => mkActRow(byId.get(id)));
+        gtRows = sortCodes(gtActs.map(a => a.id), id => sortVal(byId.get(id)), gs.sortDir).map(id => actRow(byId.get(id)));
       } else if (view === 'act') {
         if (useWbs) {
           // group tree: WBS paths nest by ' / '; the other structures are one level
@@ -335,23 +342,30 @@ export const ganttViewActions = {
             const kids = order.filter(k => nodes.get(k).parent === key);
             if (gv.showRow) gtRows.push(groupRowFor(n, gv.collapsed, true));
             if (gv.collapsed) { for (const a of n.all) groupOfAct.set(a.id, n); return; }
-            for (const a of n.own) gtRows.push(mkActRow(a, n.level));
+            for (const a of n.own) gtRows.push(actRow(a, n.level));
             for (const k of kids) emit(k);
           };
           for (const k of order) if (!nodes.get(k).parent) emit(k);
-        } else { this._gtKeys = []; gtRows = gtActs.map(a => mkActRow(a)); }
+        } else { this._gtKeys = []; gtRows = gtActs.map(a => actRow(a)); }
         if (revCmp && gs.showOnlyInCompared && gs.showCompared) for (const o of revCmp.only) gtRows.push(mkOnlyRow(o));
       }
       // F07: assignment rows under the activities (one row per resource assignment, units on the bar), for every activity or the ones opened with the chevron
       const asgH = Math.max(15, Math.round(rowH * 0.7));
+      const asgOf = (r, a) => {
+        const list = asgRows(p, a, dd.S, dd.F, resColors);
+        r.hasAsg = list.length > 0; r.asgOpen = !!(gs.asgRows || (gs.asgOpen || {})[a.id]);
+        r.onAsgToggle = () => this.setState(s => { const g = s.gantt || {}, o = { ...(g.asgOpen || {}) }; if (o[a.id]) delete o[a.id]; else o[a.id] = true; return { gantt: { ...g, asgOpen: o } }; });
+        return list;
+      };
+      const rowOf = (r) => { if (!r.a) return r; const f = mkActRow(r.a, r.lvl); asgOf(f, r.a); return f; };
       if (view === 'act' && gtRows.length) {
-        const actById = new Map(p.activities.map(a => [a.id, a])), out = [];
+        const byId = lazy ? null : new Map(p.activities.map(a => [a.id, a])), out = [];
         for (const r of gtRows) {
           out.push(r);
           if (!(r.isAct && r.aid)) continue;
-          const a = actById.get(r.aid), list = asgRows(p, a, dd.S, dd.F, resColors);
-          r.hasAsg = list.length > 0; r.asgOpen = !!(gs.asgRows || (gs.asgOpen || {})[a.id]);
-          r.onAsgToggle = () => this.setState(s => { const g = s.gantt || {}, o = { ...(g.asgOpen || {}) }; if (o[a.id]) delete o[a.id]; else o[a.id] = true; return { gantt: { ...g, asgOpen: o } }; });
+          const a = r.a || byId.get(r.aid);
+          if (r.a && !(gs.asgRows || (gs.asgOpen || {})[a.id])) continue; // a stub gets its assignment flags when it is drawn
+          const list = asgOf(r, a);
           if (!r.asgOpen || dd.S[a.id] === undefined || a.dur <= 0) continue;
           for (const q of list) {
             const bx = q.S * ppd, bw = Math.max(2, (q.F - q.S) * ppd);
@@ -398,9 +412,9 @@ export const ganttViewActions = {
         const nRows = [...mm.byAct.values()].reduce((s2, rows) => s2 + rows.length, 0), nNeg = mm.summary.filter(sm => sm.negative).length, st0 = tr('ws.mat.gantt_status', { n: nRows, neg: nNeg });
         matStatus = nRows ? (st0 === 'ws.mat.gantt_status' ? 'materials: ' + nRows + ' rows' + (nNeg ? ', ' + nNeg + ' negative' : '') : st0) : '';
       }
-      const yMid = new Map(); let rowsH = 0; const rowTop = new Map(), grpRow = new Map();
+      const yMid = new Map(); let rowsH = 0; const rowTop = new Map(), grpRow = new Map(), needY = !lazy || gtLinksOn || gs.annotations.length;
       for (const r of gtRows) {
-        if (r.isAct && r.aid) { yMid.set(r.aid, rowsH + yPad + barH / 2); rowTop.set(r.aid, rowsH); }
+        if (needY && r.isAct && r.aid) { yMid.set(r.aid, rowsH + yPad + barH / 2); rowTop.set(r.aid, rowsH); }
         if (r.isGroup) { r.top = rowsH; grpRow.set(r.gKey, r); }
         rowsH += r.h;
       }
@@ -614,6 +628,7 @@ export const ganttViewActions = {
       const buildModel = () => {
         const cols = headCols.map(c => ({ label: c.label, w: c.w, just: c.just }));
         const rowsM = gtRows.filter(r => !(r.isGroup && r.showRow === false)).map(r => {
+          r = rowOf(r);
           if (r.isAsg) return { kind: 'act', h: r.h, cells: ['', '    ' + r.label, '', '', '', '', '', ...spCols.map(() => ''), ''], ...r.geo };
           if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ...spCols.map(() => ''), ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
           return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, ...(r.spCells || []).map(c => c.text), r.change], cellColors: [null, null, null, null, null, null, null, ...(r.spCells || []).map((c, i) => (spCols[i] && spCols[i].k === 'sig' && c.num != null ? c.color : null)), null], ...(rowGeo.get(r.aid) || {}) };
@@ -626,7 +641,7 @@ export const ganttViewActions = {
       const fileBase = (p.name || 'gantt').replace(/[^\w.-]+/g, '_');
       gtv = {
         ganttVisible: true,
-        gtRows, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
+        gtRows, gtRowOf: lazy ? rowOf : null, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
         gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
         gtTl, gtTlSel: st.selection, gtTlUnit: unit, gtTlFmt: (t) => this.fmtDate(t), gtTlTF: bl.TF,
         gtTlMakespanLabel: spanShown + unit + ' · ' + this.fmtDate(dd.makespan),
@@ -652,9 +667,9 @@ export const ganttViewActions = {
         gtHeadCols: headCols,
         gtWhy: st.why && view === 'act' ? { model: this.whyModel(st.why.id, st.why.field), fmt: (d) => this.fmtDate(d), currency: p.currency || '', onField: (f) => this.whyField(f), onJump: (id) => this.whyOpen(id, st.why.field), onClose: () => this.whyClose(), onReports: () => this.whyGoReports(st.why.id), onForensics: () => this.whyGoForensics(), onWindow: typeof this.wsOpen === 'function' ? () => this.wsOpen('F53', { id: st.why.id, field: st.why.field }) : null } : null,
         gtWhyClick: gs.whyClick !== false && view === 'act', gtWhyOpen: (id, field) => this.whyOpen(id, field),
-        gtSpActive: !!sdv || dgOk, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
+        gtSpActive: !!sdv || dgOk || dgLater, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
         gtSpUnitChips: ['h', 'd'].map(k => ({ key: k, label: tr('spider.unit_' + k), title: tr('spider.unit_' + k + '_title'), onClick: () => this.gtSet('floatUnit', k), style: chipG(spU === k) })),
-        gtSpChooser: dgOk ? {
+        gtSpChooser: dgOk || dgLater ? {
           items: CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k)).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: gs.reserveCols.includes(k), locked: false, onClick: () => this.gtToggleIn('reserveCols', k) })),
           dragCals: ['activity', 'project', '24h'].map(k => ({ key: k, label: tr('spider.dragcal_' + k), on: gs.dragCal === k, onClick: () => this.gtSet('dragCal', k) })),
           onReset: () => { this.gtSet('reserveCols', []); this.gtSet('floatUnit', 'h'); this.gtSet('dragCal', 'activity'); },
@@ -687,7 +702,7 @@ export const ganttViewActions = {
         gtTableW: tableW, gtChartW: chartW, gtTotalW: tableW + chartW,
         gtRowH: rowH, gtLinksTop: headerH + sumH, gtLinksH: Math.max(10, rowsH),
         gtHasDl: !!dlElapsed, gtDlX: +((dlElapsed || 0) * ppd).toFixed(1), gtDlLabel: 'deadline wd' + (p.deadlineWd || ''),
-        gtChanges: view === 'act' && !dd.crashed ? this.gtChangeTrack({ p, dd, cpm: bl }) : null, gtReduced: this.gtReduced(), gtCollapseCmd: (cmd) => this.gtCollapseCmd(cmd),
+        gtChanges: view === 'act' && !dd.crashed && !lazy ? this.gtChangeTrack({ p, dd, cpm: bl }) : null, gtReduced: this.gtReduced(), gtCollapseCmd: (cmd) => this.gtCollapseCmd(cmd),
         gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs }) : null,
         gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
         gtStatus: statusLine({ n: nAct, linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? dcmaCounts(p, bl) : null, tableW, ppd, materials: gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : '') }),
