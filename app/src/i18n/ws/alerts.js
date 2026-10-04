@@ -88,7 +88,7 @@ const S = {
   'ws.alr.open_tip': ['Open this recommendation as the schedule on screen (undoable)', 'Buka rekomendasi ini sebagai jadwal di layar (dapat dibatalkan)'],
   'ws.alr.open_more': ['More actions', 'Aksi lainnya'],
   'ws.alr.open_new_tab': ['Open in new tab', 'Buka di tab baru'],
-  'ws.alr.new_tab_no': ['Not available: the app has no second-tab view of a scenario yet', 'Belum tersedia: aplikasi belum punya tampilan skenario di tab kedua'],
+  'ws.alr.new_tab_tip': ['Saves the scenario and opens it in a new browser tab', 'Menyimpan skenario dan membukanya di tab browser baru'],
   'ws.alr.compare': ['Compare', 'Bandingkan'],
   'ws.alr.accept': ['Accept…', 'Terima…'],
   'ws.alr.copy_scn': ['Copy as scenario', 'Salin sebagai skenario'],

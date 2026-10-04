@@ -12,6 +12,7 @@ import * as Ru from '../../alerts/rules.js';
 import * as C from '../../alerts/chart.js';
 import * as I from '../../alerts/inbound.js';
 import { KINDS } from '../../alerts/disruption.js';
+import F76Timeline from './F76Timeline.jsx';
 
 const uid = () => 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const tone = (st) => (st === 'resolved' ? 'good' : st === 'needs_input' ? 'warn' : st === 'dismissed' ? 'na' : st === 'acknowledged' ? '' : 'bad');
@@ -120,6 +121,7 @@ export default function F76Window({ api, props }) {
     return id;
   };
   const open = (r) => { const id = asScenario(r, t('ws.alr.scn_name', { n: r.name })); app.snapUndo(t('ws.alr.open')); app.restoreScenario(id); api.goTab('gantt'); setMenu(null); };
+  const openTab = (r) => { const id = asScenario(r, t('ws.alr.scn_name', { n: r.name })); setMenu(null); window.open(app.viewShareUrl({ ...app.currentView(), tab: 'gantt', scenario: id }), '_blank', 'noopener'); };
   const copy = (r) => { asScenario(r); setMenu(null); api.toast(t('ws.alr.copied')); };
   const compare = (r) => { asScenario(r); setMenu(null); api.open('F80'); };
   const acceptStart = (r) => { const p = R.planAccept(project, alert, r); if (!p.ok) return setMsg(p.error === 'stale' ? t('ws.alr.blocked') : t('ws.alr.not_ready')); setReview({ rec: r, plan: p }); setMenu(null); };
@@ -240,6 +242,7 @@ export default function F76Window({ api, props }) {
                 {!recs.length ? <Btn kind="primary" onClick={() => runFor(alert)} disabled={ro || !!busy} data-testid="f76-run">{t('ws.alr.run')}</Btn> : null}
                 {model ? <Chart model={model} hover={hover} setHover={setHover} sel={recSel} pick={setRecSel} t={t} /> : null}
                 <div className="c4-muted">{t('ws.alr.chart_legend')}</div>
+                {alert.baseline ? <F76Timeline key={alert.id} api={api} project={project} alert={alert} rec={rec} recs={recs} day0={day0} /> : null}
                 {sortedRecs.map(r => {
                   const on = hover === r.id || recSel === r.id, ready = r.status === 'ready' || r.status === 'accepted' || r.status === 'opened';
                   return (
@@ -258,7 +261,7 @@ export default function F76Window({ api, props }) {
                             {menu === r.id ? (
                               <div role="menu" style={{ position: 'absolute', right: 0, top: '100%', zIndex: 5, background: '#fff', border: '1px solid #D8CDB8', borderRadius: 6, padding: 4, minWidth: 190 }} data-testid={'f76-menu-list-' + r.candId}>
                                 <Btn onClick={() => open(r)} role="menuitem">{t('ws.alr.open')}</Btn>
-                                <Btn disabled role="menuitem" {...api.tip(t('ws.alr.new_tab_no'))}>{t('ws.alr.open_new_tab')}</Btn>
+                                <Btn onClick={() => openTab(r)} role="menuitem" data-testid={'f76-newtab-' + r.candId} {...api.tip(t('ws.alr.new_tab_tip'))}>{t('ws.alr.open_new_tab')}</Btn>
                                 <Btn onClick={() => compare(r)} role="menuitem" data-testid={'f76-compare-' + r.candId}>{t('ws.alr.compare')}</Btn>
                                 <Btn onClick={() => acceptStart(r)} disabled={ro || r.status === 'accepted'} role="menuitem" data-testid={'f76-accept-' + r.candId}>{t('ws.alr.accept')}</Btn>
                                 <Btn onClick={() => copy(r)} role="menuitem" data-testid={'f76-copy-' + r.candId}>{t('ws.alr.copy_scn')}</Btn>
