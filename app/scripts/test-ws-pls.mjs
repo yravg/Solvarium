@@ -156,6 +156,18 @@ console.log('UI-002 App mixin');
   self._viewUrlLive = true; self.viewUrlWrite(); eq(calls, ['/#p=P1&v=Update+2&sc=sc9&tab=gantt'], 'then the address follows the view');
   calls.length = 0; self.activeScenarioId = null; await self.viewUrlApply({ tab: 'data', scenario: 'sc9' }); eq(calls, [['set', 'data'], 'restore sc9'], 'a link sets the tab and restores a known scenario');
   calls.length = 0; await self.viewUrlApply({ tab: '<x>', scenario: 'nope' }); eq(calls, [], 'an unknown tab or scenario does nothing');
+  // left / right view, sort, columns, thread, wiki page
+  const { normalizeSettings } = await import('../src/analysis/gantt/settings.js'), V = await import('../src/workspace/logic/viewState.js');
+  Object.assign(self, { gtSet(k, v) { const g = self.state.gantt || {}; self.state.gantt = { ...g, [k]: normalizeSettings({ ...g, [k]: v })[k] }; }, agentSessionOpen(id) { if (id === 's1') self.state.agent = { sessionId: id }; },
+    wsFeature: (id) => (['F87', 'F36'].includes(id) ? { id } : null), wsOpen(id, props) { calls.push(['open', id, props]); self.state.ws = { focus: 'k', wins: { k: { id } } }; } });
+  const link = V.decodeView('#tab=gantt&l=res&r=F87&sort=tf%3Adesc&cols=ff%2Cdrag%2Cbogus&th=s1&wiki=pg7');
+  calls.length = 0; await self.viewUrlApply(link);
+  eq(calls, [['set', 'gantt'], ['open', 'F87', { page: 'pg7' }]], 'a link opens the window in front with its wiki page');
+  eq(self.currentView(), { tab: 'gantt', project: 'P1', version: 'Update 2', scenario: null, left: 'res', right: 'F87', sort: 'tf:desc', cols: ['ff', 'drag'], thread: 's1', wiki: 'pg7' }, 'left / right view, sort, columns, thread and wiki page come back from the app state; an unknown column is dropped');
+  ok(V.sameView(V.decodeView(V.encodeView(self.currentView())), self.currentView()), 'and survive the URL round trip');
+  self.viewWiki('pg9'); eq(self.currentView().wiki, 'pg9', 'the knowledge base reports the page it shows');
+  calls.length = 0; self.state = { tab: 'gantt' }; await self.viewUrlApply({ left: 'nope', right: 'F999', sort: 'evil:x', cols: ['<x>'], thread: 'gone' });
+  eq([calls, self.currentView()], [[], { tab: 'gantt', project: 'P1', version: 'Update 2', scenario: null }], 'unknown view, window, sort key, column or thread: nothing changes');
   delete globalThis.window;
 }
 console.log('\nOK ' + n + ' checks');
