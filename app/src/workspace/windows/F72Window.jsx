@@ -2,14 +2,19 @@
 // series by field value with a colour and a line form, team clashes where two series cross, a scrub date shared with the Gantt playback, axis setup, and 2D
 // zones coloured by status at the scrub date. The maths is in workspace/logic/lob.js; the setup and the zones are saved on the project (ext.F72).
 import React from 'react';
-import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
+import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import F72Library from './F72Library.jsx';
+import { drivingPreds } from '../../analysis/forensics/windows.js';
+import { printHtml } from './c08kit.jsx';
+import { addStrings } from '../../i18n/index.js';
+import strings from '../../i18n/ws/pl2o.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, useViewer, thStyle, tdStyle } from './c03ui.jsx';
 
 const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const DAY = 86400000;
 const STATUSES = ['notstarted', 'inprogress', 'complete', 'delayed'];
+addStrings(strings);
 
 export default function F72Window({ api, props }) {
   const t = api.t, app = api.app;
@@ -33,7 +38,9 @@ export default function F72Window({ api, props }) {
   const scrub = tc.playT == null ? null : Math.max(0, Math.min(t1, tc.playT));
   const day = scrub != null ? scrub : t0;
   const cat = project ? fieldCatalog(project, ext) : { numeric: [], text: [] };
-  const model = React.useMemo(() => (project && plan ? lobModel(project, plan, setup, ext, { fmt, critical, day: scrub }) : null), [project, plan, f72, scrub]); // eslint-disable-line react-hooks/exhaustive-deps
+  // TLC-008: the drivers come from the CPM of the plan on screen, so a schedule edit moves them with the blocks
+  const driving = () => { const r = { project, cpm: w.cpm, byId: new Map(project.activities.map(a => [a.id, a])) }; return (id) => { try { return drivingPreds(r, id); } catch { return []; } }; };
+  const model = React.useMemo(() => (project && plan ? lobModel(project, plan, setup, ext, { fmt, critical, day: scrub, driving: setup.drivers && w.cpm ? driving() : null }) : null), [project, plan, f72, scrub]); // eslint-disable-line react-hooks/exhaustive-deps
   const scene = model ? lobScene(model, { width: 900, height: 560, scrub, title: (project.name || '') + ' · ' + t('ws.f72.title') }) : null;
 
   // handlers read the latest saved record, not the one of the last render, so two quick edits never overwrite each other
@@ -48,7 +55,21 @@ export default function F72Window({ api, props }) {
   const setStyle = (v, patch) => { if (patch.color) patch = { ...patch, color: patch.color.toUpperCase() }; const ss = latest().seriesStyle || {}; save({ seriesStyle: { ...ss, [v]: { ...(ss[v] || {}), ...patch } } }, t('ws.f72.series')); };
   const setPoint = (i, patch) => save({ points: setupOf({ F72: latest() }).points.map((p, k) => (k === i ? { ...p, ...patch } : p)) }, t('ws.f72.points'));
   const setDelivery = (i, patch) => save({ deliveries: setupOf({ F72: latest() }).deliveries.map((p, k) => (k === i ? { ...p, ...patch } : p)) }, t('ws.f72.deliveries'));
-  const exportSvg = () => { if (scene) download(String(project.name || 'project').replace(/[^A-Za-z0-9._-]+/g, '_') + '-time-location.svg', lobSvg(scene), 'image/svg+xml'); };
+  const setRef = (i, patch) => save({ refs: setupOf({ F72: latest() }).refs.map((p, k) => (k === i ? { ...p, ...patch } : p)) }, t('ws.f72.refs'));
+  const fname = (x) => String(project.name || 'project').replace(/[^A-Za-z0-9._-]+/g, '_') + '-time-location.' + x;
+  const exportSvg = () => { if (scene) download(fname('svg'), lobSvg(scene), 'image/svg+xml'); };
+  const exportPdf = () => { if (scene) printHtml(lobPrintHtml(scene, (project.name || '') + ' · ' + t('ws.f72.title'))); };
+  const exportPng = () => {
+    if (!scene) return;
+    const img = new Image();
+    img.onload = () => { // twice the size on screen, so the picture stays sharp in a report
+      const c = document.createElement('canvas'); c.width = scene.width * 2; c.height = scene.height * 2;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => { if (b) b.arrayBuffer().then(buf => download(fname('png'), new Uint8Array(buf), 'image/png')); else api.toast(t('ws.f72.png_fail')); }, 'image/png');
+    };
+    img.onerror = () => api.toast(t('ws.f72.png_fail'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lobSvg(scene));
+  };
 
   // the data grid: F72 fields kept on the project
   const fields = f72.fields || {};
@@ -115,7 +136,10 @@ export default function F72Window({ api, props }) {
         <Seg testid="f72-tab" value={tab} onChange={setTab} options={[{ value: 'chart', label: t('ws.f72.tab_chart') }, { value: 'data', label: t('ws.f72.tab_data') }, { value: '2d', label: t('ws.f72.tab_2d') }, { value: 'library', label: t('ws.f72.tab_library') }]} />
         <span style={{ flex: 1 }} />
         {viewer ? <Badge tone="warn" testid="f72-viewer">{t('ws.f72.viewer')}</Badge> : null}
+        {tab === 'chart' ? <label title={t('ws.f72.drivers_tip')} style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }}><input type="checkbox" data-testid="f72-drivers" checked={setup.drivers} disabled={viewer} onChange={e => save({ drivers: e.target.checked }, t('ws.f72.drivers'))} />{t('ws.f72.drivers')}{setup.drivers && model ? ' (' + model.links.length + ')' : ''}</label> : null}
         {tab === 'chart' ? <button type="button" className="btn ink" data-testid="f72-export" onClick={exportSvg} disabled={!scene}>↓ SVG</button> : null}
+        {tab === 'chart' ? <button type="button" className="btn" data-testid="f72-export-png" onClick={exportPng} disabled={!scene}>↓ PNG</button> : null}
+        {tab === 'chart' ? <button type="button" className="btn" data-testid="f72-export-pdf" onClick={exportPdf} disabled={!scene}>↓ PDF</button> : null}
       </div>
 
       {tab === 'chart' ? (
@@ -124,10 +148,11 @@ export default function F72Window({ api, props }) {
             <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 6 }} data-testid="f72-canvas">
               {scene && model.segments.length ? (
                 <svg data-testid="lob-svg" width={scene.width} height={scene.height} viewBox={'0 0 ' + scene.width + ' ' + scene.height} style={{ display: 'block', background: '#FBF7EE' }} role="img" aria-label={t('ws.f72.title')}>
+                  {scene.rects.map(r => <rect key={r.id} data-testid={'lob-' + r.id} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} fillOpacity="0.14" stroke={r.fill} strokeDasharray="7 3"><title>{r.title}</title></rect>)}
                   {scene.lines.map(l => (
                     <line key={l.id} data-testid={l.kind === 'seg' ? 'lob-seg-' + l.id.slice(4) : 'lob-' + l.kind + '-' + l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={l.stroke} strokeWidth={l.w} strokeDasharray={l.dash || undefined} strokeLinecap={l.kind === 'seg' ? 'round' : undefined}
                       style={l.kind === 'seg' ? { cursor: 'pointer' } : undefined} onMouseEnter={l.kind === 'seg' ? () => setHover(l.id.slice(4)) : undefined} onMouseLeave={l.kind === 'seg' ? () => setHover(null) : undefined} onClick={l.kind === 'seg' ? () => api.select([l.id.slice(4)]) : undefined}>
-                      {l.kind === 'seg' ? <title>{segTip(l.id.slice(4))}</title> : null}
+                      {l.kind === 'seg' ? <title>{segTip(l.id.slice(4))}</title> : l.kind === 'link' ? <title>{l.title}</title> : null}
                     </line>))}
                   {scene.lines.filter(l => l.kind === 'seg').map(l => <line key={'hit' + l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="transparent" strokeWidth={10} style={{ cursor: 'pointer' }} onMouseEnter={() => setHover(l.id.slice(4))} onMouseLeave={() => setHover(null)} onClick={() => api.select([l.id.slice(4)])} />)}
                   {scene.texts.map((x, i) => <text key={i} x={x.x} y={x.y} fontSize={x.size} fill={x.color} textAnchor={x.anchor} fontWeight={x.bold ? 700 : undefined}>{x.s}</text>)}
@@ -177,6 +202,18 @@ export default function F72Window({ api, props }) {
                   <NumInput testid={'f72-point-x-' + i} value={p.x} width={74} onCommit={v => setPoint(i, { x: v })} />
                   <input style={{ ...inputStyle, flex: 1, minWidth: 0 }} data-testid={'f72-point-cap-' + i} defaultValue={p.caption} key={i + p.caption} placeholder={t('ws.f72.caption')} disabled={viewer} onBlur={e => { if (e.target.value !== p.caption) setPoint(i, { caption: e.target.value }); }} />
                   <button type="button" className="btn ghost" data-testid={'f72-point-del-' + i} disabled={viewer} onClick={() => save({ points: setup.points.filter((_, k) => k !== i) }, t('ws.f72.points'))}>×</button>
+                </div>))}
+            </Section>
+
+            <Section title={t('ws.f72.refs')} hint={t('ws.f72.refs_hint')} right={<button type="button" className="btn" data-testid="f72-ref-add" disabled={viewer || !model} onClick={() => save({ refs: [...setup.refs, { from: day, to: day + 7, x1: model.axis.xmin, x2: model.axis.xmax, caption: '' }] }, t('ws.f72.refs'))}>+ {t('ws.f72.add')}</button>}>
+              {setup.refs.map((r, i) => (
+                <div key={i} data-testid={'f72-ref-' + i} style={{ display: 'flex', gap: 6, marginBottom: 6, flexWrap: 'wrap' }}>
+                  <input type="date" aria-label={t('ws.f72.ref_from')} title={t('ws.f72.ref_from')} data-testid={'f72-ref-from-' + i} style={inputStyle} value={isoOfDay(r.from)} disabled={viewer} onChange={e => { if (e.target.value) setRef(i, { from: dayOfIso(e.target.value) }); }} />
+                  <input type="date" aria-label={t('ws.f72.ref_to')} title={t('ws.f72.ref_to')} data-testid={'f72-ref-to-' + i} style={inputStyle} value={isoOfDay(r.to)} disabled={viewer} onChange={e => { if (e.target.value) setRef(i, { to: dayOfIso(e.target.value) }); }} />
+                  <button type="button" className="btn ghost" data-testid={'f72-ref-del-' + i} disabled={viewer} onClick={() => save({ refs: setup.refs.filter((_, k) => k !== i) }, t('ws.f72.refs'))}>×</button>
+                  <NumInput testid={'f72-ref-x1-' + i} value={r.x1 == null ? (model ? model.axis.xmin : 0) : r.x1} width={74} onCommit={v => setRef(i, { x1: v, x2: r.x2 == null ? (model ? model.axis.xmax : v) : r.x2 })} />
+                  <NumInput testid={'f72-ref-x2-' + i} value={r.x2 == null ? (model ? model.axis.xmax : 0) : r.x2} width={74} onCommit={v => setRef(i, { x2: v, x1: r.x1 == null ? (model ? model.axis.xmin : v) : r.x1 })} />
+                  <input style={{ ...inputStyle, flex: 1, minWidth: 0 }} data-testid={'f72-ref-cap-' + i} defaultValue={r.caption} key={i + r.caption} placeholder={t('ws.f72.caption')} disabled={viewer} onBlur={e => { if (e.target.value !== r.caption) setRef(i, { caption: e.target.value }); }} />
                 </div>))}
             </Section>
 
