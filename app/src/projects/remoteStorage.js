@@ -34,22 +34,31 @@ const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ?
 export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, base = '', local = memory() }) {
   const url = (kind, id) => `${base}/api/orgs/${encodeURIComponent(org)}/records/${kind}${id ? '/' + encodeURIComponent(id) : ''}`;
   const call = (u, init = {}) => fetchImpl(u, { credentials: 'include', ...init, headers: { 'content-type': 'application/json', ...(init.headers || {}) } });
-  const cache = new Map();
+  const cache = new Map(), stamps = new Map(); // stamps: the updatedAt each record was read or written at (COL-001)
   for (const kind of KINDS) {
     const r = await call(url(kind));
     if (!r.ok) throw Object.assign(new Error('Organisation storage unavailable (HTTP ' + r.status + ')'), { status: r.status });
-    for (const rec of await r.json()) { const k = keyFor(kind, rec.id); if (k && typeof rec.data === 'string') cache.set(k, rec.data); }
+    for (const rec of await r.json()) { const k = keyFor(kind, rec.id); if (k && typeof rec.data === 'string') { cache.set(k, rec.data); stamps.set(k, rec.updatedAt); } }
   }
   let chain = Promise.resolve();
   const errors = [], refused = [];
   // `prior`: what the cache held before this write. HTTP 402 is the server's entitlement gate (the project has no plan
   // entry, is archived or read-only): the write did not happen, so the cache goes back and the refusal is kept for
   // takeRefusal(), which the project store turns into a plan refusal.
+  // COL-001: schedule data (the project index, a version, its records) is written on the revision this browser read
+  // (`base`). HTTP 409 = someone else changed it since: nothing is overwritten, the cache takes their record and the
+  // refusal (code 'conflict') is reported like a plan refusal. Pointers and chat history stay last-write-wins.
   const send = (key, method, data, prior) => {
-    const [kind, id] = recordFor(key);
-    chain = chain.then(() => call(url(kind, id), { method, ...(method === 'PUT' ? { body: JSON.stringify({ data }) } : {}) }))
+    const [kind, id] = recordFor(key), guarded = kind === 'version' || kind === 'scenario' || id === 'index';
+    chain = chain.then(() => call(url(kind, id), { method, ...(method === 'PUT' ? { body: JSON.stringify(guarded ? { data, base: stamps.get(key) || '' } : { data }) } : {}) }))
       .then(async (r) => {
-        if (r.status === 402) {
+        if (r.ok) { if (method !== 'PUT') stamps.delete(key); else if (guarded) stamps.set(key, (await r.json()).updatedAt); return; }
+        const cur = r.status === 409 && (await r.json().catch(() => ({}))).current;
+        if (cur) {
+          cache.set(key, cur.data); stamps.set(key, cur.updatedAt);
+          refused.push({ key, message: 'Someone else changed this after you opened it. Your change was not saved and their version is kept: reopen it to see theirs, or save again to replace it.', code: 'conflict' });
+          errors.push(method + ' ' + kind + '/' + id + ': HTTP 409');
+        } else if (r.status === 402) {
           const j = await r.json().catch(() => ({}));
           if (prior === undefined) cache.delete(key); else cache.set(key, prior);
           refused.push({ key, message: j.message || j.error || 'The plan service refused this change.', code: j.code || 'entitlement' });

@@ -13,6 +13,7 @@ import { runPeriod, fillMonthlyTemplate, MONTHLY_TEMPLATE } from '../../analysis
 import { writeXlsx, download } from '../../analysis/forensics/xlsx.js';
 import { fmtDate, nextPeriod, latestCutoff } from '../../projects/store.js';
 import { createAuditLog } from '../../projects/auditLog.js';
+import { approvalError } from '../logic/approve.js';
 import { useAppRev, useRun, useVersionList, Btn, Chip, Sec, Tabs, Kpi, Check, Radio, money, downloadText } from './c08kit.jsx';
 
 const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(2, 4) : '—');
@@ -74,6 +75,8 @@ export default function F54Window({ api, props }) {
   const blNo = rec.baselines.length + 2, blId = 'BL' + blNo;
   const acceptCr = () => run(async () => {
     if (!crPv.ok) throw new Error(crPv.error);
+    const no = approvalError(api, ['*']); // an accepted change request re-baselines the whole schedule
+    if (no) throw new Error(no);
     const row = active ? active.project : null, latest = row ? latestCutoff(row) : null, nextVer = row ? Math.max(...row.cutoffs.map(c => c.ver)) + 1 : null;
     const entry = { id: crId, title: cr.title, status: 'Approved', at: Date.now(), items: cr.items, addedCost: crPv.addedCost, finishBefore: crPv.before.finish, finishAfter: crPv.after.finish, baseline: blId };
     const bl = { id: blId, cr: crId, at: Date.now(), bac: impact.bac, eac: impact.eac, finish: crPv.after.finish, days: crPv.after.days, version: nextVer };
