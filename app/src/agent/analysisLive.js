@@ -44,11 +44,44 @@ export function registerEdit(q, register) {
 }
 /** P-date answer from a Monte Carlo run made in this turn. mk(register) -> the mc.js cfg; run({ project, cfg, opts }) -> the result (async).
  *  saved: the facts of the run the Risk screen holds. -> null when that saved run answers the question, else { sim, live } (live = the answer). */
-export async function qsra(q, env, { register = [], mk, opts, run, saved = null, now = Date.now }) {
+const REPORT_PARTS = [['What changed', 'changed'], ['Impact on the decision', 'impact'], ['Assumptions to check', 'assumptions'], ['Follow-up actions', 'actions']];
+/** QSR-013: the agent's report on one run, four lists of sentences { changed, impact, assumptions, actions }. Every figure is read from the run
+ *  (sim = its facts, res), its configuration (cfg), the what-if (changes) and the earlier assessment (prev = the facts of the saved run, or null).
+ *  contract: simFacts().contract of this run, or null. Days are days of the schedule grid, as the P-dates are. */
+export function qsraReport({ sim, res, cfg, cv, changes = [], prev = null, project, contract = null }) {
+  const d = (n) => `${Math.abs(n)} d ${n < 0 ? 'earlier' : 'later'}`, pc = (x) => Math.round(x * 100);
+  const gap = sim.raw[80] - res.det.EF[res.tracked[0]], move = prev && prev.raw ? sim.raw[80] - prev.raw[80] : null;
+  const ranges = Object.keys(cfg.inputs || {}).length, fixed = project.activities.filter(a => a.status !== 'Complete' && a.dur > 0 && !(cfg.inputs || {})[a.id]).length;
+  const events = cfg.events || [], top = sim.crit.slice(0, 3).filter(c => c[1] > 0), worst = events.slice().sort((a, b) => b.prob * b.ml - a.prob * a.ml)[0];
+  return {
+    changed: [
+      changes.length ? `Risk register (what-if): ${changes.join(', ')}.` : prev ? 'No change to the risk register since the earlier assessment.' : 'This is the first assessment of this revision: there is no earlier run to compare with.',
+      ...(move == null ? [] : [move ? `P80 moves from ${prev.p80} to ${sim.p80}, ${d(move)}.` : `P80 stays the same: ${sim.p80}.`]),
+    ],
+    impact: [
+      `P80 finish ${sim.p80}, ${gap ? d(gap) + ' than' : 'equal to'} the deterministic finish; P50 ${sim.p50}, P90 ${sim.p90}.`,
+      contract && contract.pContract != null ? `Chance of meeting the contract date ${dmy(contract.contract)}: ${pc(contract.pContract)} %.` : 'No contract date is set, so the chance of meeting a target cannot be stated.',
+      ...(contract && contract.pLd != null ? [`Chance of finishing by the LD date ${dmy(contract.ld)}: ${pc(contract.pLd)} %.`] : []),
+    ],
+    assumptions: [
+      `${ranges} duration range${ranges === 1 ? '' : 's'} sampled; ${fixed} open activit${fixed === 1 ? 'y' : 'ies'} without a range keep${fixed === 1 ? 's' : ''} the planned duration.`,
+      events.length ? `Risk figures are the planner's estimates: ${events.map(e => `${e.id} ${pc(e.prob)}%`).join(', ')}.` : 'No risk event is in the run: duration uncertainty only.',
+      (cfg.groups || []).length ? `${cfg.groups.length} correlation group${cfg.groups.length === 1 ? '' : 's'}: check the coefficients.` : 'No correlation between durations: the draws are independent, which narrows the spread.',
+      `P80 is stable to ± ${Math.round(cv.delta * 10) / 10} wd over the last ${(cv.window || 0).toLocaleString('en-GB')} iterations${cv.converged ? '' : ' (not converged)'}.`,
+    ],
+    actions: [
+      ...(top.length ? [`Review ${top.map(([id, s]) => `${id} (critical in ${pc(s)} % of iterations)`).join(', ')}: these decide the finish.`] : []),
+      ...(worst ? [`Mitigate ${worst.id} first: the largest expected delay (${pc(worst.prob)}% × ${worst.ml} wd most likely).`] : []),
+      ...(cv.converged ? [] : ['Run again with more iterations before deciding.']),
+      changes.length ? 'This what-if is not saved: enter the change in Risk · Register and run there to make it the assessment of record.' : 'Ask for this report again after the next register or schedule change: it reruns and compares with this run.',
+    ],
+  };
+}
+export async function qsra(q, env, { register = [], mk, opts, run, saved = null, contract = null, now = Date.now }) {
   const p = env.project, ed = registerEdit(q, register);
   if (ed.unknown.length) return { live: ask([{ b: ed.unknown.join(', ') }, ' is not in the risk register of this project. Name a risk of the register, or add it in Risk · Register.'], { to: ['risk', 'register'], label: 'Risk · Register' }) };
   const subject = actIn(q, p, 'of|for|at');
-  if (saved && !ed.changes.length && !subject && !/\b(re-?run|run|simulate)\b/i.test(q)) return null;
+  if (saved && !ed.changes.length && !subject && !/\b(re-?run|run|simulate|report)\b/i.test(q)) return null;
   const cfg = mk(ed.register);
   if (!Object.keys(cfg.inputs || {}).length && !(cfg.events || []).length) return { live: ask(['No duration ranges and no accepted risk are set on ', { b: env.meta.rev }, ', so there is nothing to simulate. Set ranges in Risk · Inputs or accept a risk in the register.'], { to: ['risk', 'inputs'], label: 'Risk · Inputs' }) };
   if (subject) cfg.tracked = [subject.id];
@@ -61,9 +94,13 @@ export async function qsra(q, env, { register = [], mk, opts, run, saved = null,
   const text = lv.length === 1 ? [`The P${lv[0]} ${what} is `, { b: val(lv[0]) }, '.'] : [`The ${what} is `, { b: lv.map(l => `P${l} ${val(l)}`).join(' · ') }, '.'];
   if (ed.changes.length) text.push(` What-if: ${ed.changes.join(', ')}${saved ? ` (the saved run gives P80 ${saved.p80})` : ''}. The register itself is not changed.`);
   if (/\bcost\b/i.test(q) && !cost) text.push(' No cost is loaded on this project, so the answer is the finish date.');
+  // QSR-013: "report" in the question adds the four-part report of this run; with a saved run it is the revision against that assessment
+  const report = /\breport\b/i.test(q) ? qsraReport({ sim, res, cfg, cv, changes: ed.changes, prev: saved, project: p, contract: contract ? simFacts(res, env.meta.startDate, null, { contract }).contract : null }) : null;
+  if (report) for (const [h, k] of REPORT_PARTS) text.push('\n\n', { b: h }, '\n' + report[k].map(l => '- ' + l).join('\n'));
   return {
     sim,
     live: {
+      ...(report ? { report } : {}),
       text, ids: subject ? [subject.id] : [], ref: { ...RISK_REF, label: RISK_REF.label + ' · ' + env.meta.rev },
       meta: `Monte Carlo run in this turn (not saved) · ${res.iterations.toLocaleString('en-GB')} iterations · seed ${res.seed} · ${secs} s · P80 ± ${Math.round(cv.delta * 10) / 10} wd over the last ${(cv.window || 0).toLocaleString('en-GB')} iterations${cv.converged ? ' (converged)' : ''} · ${cfg.events.length} risk${cfg.events.length === 1 ? '' : 's'}, ${Object.keys(cfg.inputs || {}).length} ranges · run ${runFingerprint(res)} · ${env.meta.rev}`,
     },
@@ -186,7 +223,7 @@ export async function live(app, key, msg, env, ctx) {
     const [C, { startSimulation }] = await Promise.all([import('../views/analysis/risk/common.jsx'), import('../analysis/risk/mcPool.js')]);
     const st = C.riskState(ctx), p = env.project;
     const r = await qsra(msg, env, {
-      register: st.register, saved: env.sim, mk: (register) => C.buildCfg({ ...st, register }, st.mode, p, ctx.cpm),
+      register: st.register, saved: env.sim, contract: st.contract, mk: (register) => C.buildCfg({ ...st, register }, st.mode, p, ctx.cpm),
       opts: { iterations: st.iterations, seed: st.seed, rc: st.rc, hours: true, startDate: ctx.startDate },
       run: ({ cfg, opts }) => new Promise((res, rej) => startSimulation({ project: { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost }, cfg, opts }, { onDone: res, onError: (e) => rej(new Error(String(e))) })),
     });
