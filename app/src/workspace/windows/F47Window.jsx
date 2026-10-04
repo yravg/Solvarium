@@ -13,11 +13,12 @@ import * as RV from '../logic/reportVariance.js';
 import { runHealth } from '../../agent/dcma.js';
 import { writeXlsx, download, rowsCsv } from '../../analysis/forensics/xlsx.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Tabs, Radio, Check, today, winTip, onCtx, tipProps } from './c10kit.jsx';
+import F47Audience from './F47Audience.jsx';
 
 const DAY = 86400000, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const tp = (k) => tipProps('ws.f47.tip_' + k, 'F47');
 const n0 = (v) => Math.round(v).toLocaleString('en-US');
-const TABS = ['report', 'pivot', 'stats', 'print', 'templates', 'vrun', 'commands'];
+const TABS = ['report', 'pivot', 'stats', 'print', 'templates', 'vrun', 'commands', 'audience'];
 const ZOOMS = [50, 75, 100];
 const Sel = ({ value, onChange, options, tipKey, testid, disabled }) => (
   <select className="c10-input" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} data-testid={testid} {...tp(tipKey)}>
@@ -416,7 +417,7 @@ export default function F47Window({ api, props }) {
     </Sec>
   );
 
-  const body = { report: Report, pivot: Pivot, stats: Stats, print: Print, templates: Templates, vrun: VRun, commands: Commands }[tab];
+  const body = { report: Report, pivot: Pivot, stats: Stats, print: Print, templates: Templates, vrun: VRun, commands: Commands, audience: () => <F47Audience api={api} /> }[tab];
   return (
     <div className="c4" data-testid="f47" {...winTip('F47')} onContextMenu={onCtx(api)}>
       <div className="c4-head">

@@ -338,12 +338,12 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| RPT-001 | Report templates per audience (PMO, client, board, custom) with sections and rules set by the team. | P0 | v1 | partial | F47 templates; audience templates not matched |
-| RPT-002 | Decision-first structure: what moved, what caused it, what decision is needed, with a basis (source link) for every material statement. | P0 | v1 | partial | not confirmed |
-| RPT-003 | Visuals embedded from live views (Gantt snapshot, TL chart, QSRA chart, KPI tables). | P1 | v1 | partial | `reports/charts.js` |
+| RPT-001 | Report templates per audience (PMO, client, board, custom) with sections and rules set by the team. | P0 | v1 | done | F47 Audience tab (`windows/F47Audience.jsx`, `analysis/reports/audience.js`): starters for PMO, client, board; the team saves its own (custom too) with sections in order and rules (statements per section, hide what has not run, drivers rows), kept on the project; test:pl2-reports (RPT-001), `scripts/test-pl2-reports-ui.mjs` |
+| RPT-002 | Decision-first structure: what moved, what caused it, what decision is needed, with a basis (source link) for every material statement. | P0 | v1 | done | `audience.js` `decisionFirst` (moved / caused / decision from compare, slip attribution, risk run, DCMA), `uncited` empty for every audience, `basisTarget` + Source button per statement; test:pl2-reports (RPT-002), `scripts/test-pl2-reports-ui.mjs` |
+| RPT-003 | Visuals embedded from live views (Gantt snapshot, TL chart, QSRA chart, KPI tables). | P1 | v1 | done | `audience.js` `visuals`: Gantt snapshot (`printModel.js`), TL chart (`lob.js`), QSRA chart (`reports/charts.js`), KPI table, each drawn by the live view's own module and cited; on screen and in the printed report; test:pl2-reports (RPT-003) |
 | RPT-004 | Review, approve, distribute (email, Slack, Teams, SharePoint); fixed-cadence distribution. | P1 | v1 | partial | analysis/reports/distribution.js review, approval, cadence, distribute with injected senders; no Slack, Teams or SharePoint sender exists, so none is faked; test:pl-analysis |
 | RPT-005 | Export PDF and DOCX. | P0 | v1 | done | F47 formats md / csv / xlsx / docx / pdf; `server/pdf.mjs` |
-| RPT-006 | Decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting. | P2 | v2 | partial | distribution.js trackDecisions (age, informed delay, planner-supplied cost only); no screen; test:pl-analysis |
+| RPT-006 | Decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting. | P2 | v2 | done | Decision tracker on the F47 Audience tab over `distribution.js` `trackDecisions` (store: `audience.js` `saveDecision`): first visible, informed, approved, age, cost of waiting = the planner's cost per day x age, shown as an estimate (no figure, no estimate); test:pl2-reports (RPT-006), test:pl-analysis, `scripts/test-pl2-reports-ui.mjs` |
 
 ### 24. Knowledge base and wiki
 

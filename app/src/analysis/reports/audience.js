@@ -1,5 +1,6 @@
-// Agentic reporting (PlanLab PRD section 23): audience report templates (RPT-001), the decision-first structure (RPT-002) and the visuals of the
-// live views embedded in the report (RPT-003). Pure: nothing here writes; the window (workspace/windows/F47Audience.jsx) stores the team's templates.
+// Agentic reporting (PlanLab PRD section 23): audience report templates (RPT-001), the decision-first structure (RPT-002), the visuals of the
+// live views embedded in the report (RPT-003) and the stored list of the decision tracker (RPT-006). Pure: nothing here writes; the window
+// (workspace/windows/F47Audience.jsx) stores the team's templates and decisions on the project (ext.F47A).
 //   template    { id, name, audience: 'pmo' | 'client' | 'board' | 'custom', sections: [key of SECTIONS], rules: { maxLines, hideNotRun, drivers }, builtin }
 //   rules       maxLines   statements kept per section (0 = all)
 //               hideNotRun leave out the statements of a module that has not run on this revision
@@ -8,6 +9,7 @@
 // Every statement carries its basis: `uncited(report)` lists the ones that do not (none, by test), `basisTarget(line)` says where the basis opens.
 import { dmy, isoAdd } from './portfolio.js';
 import { distributionSvg } from './charts.js';
+import { trackDecisions } from './distribution.js';
 import { printPage, printTable, escHtml } from '../forensics/print.js';
 import { ganttModel, plan as pagePlan, renderPage } from '../../workspace/logic/printModel.js';
 import { DEFAULT_SETUP, normalizeSetup } from '../../workspace/logic/printSetup.js';
@@ -55,6 +57,26 @@ export function resolveAudience(list, audience) {
   const own = normalizeList(list).filter(t => t.audience === audience).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
   return own || STARTERS.find(t => t.audience === audience) || null;
 }
+
+// ------------------------------------------------------------------------------------------------ RPT-006 decision tracker (the stored list; the figures are distribution.js trackDecisions)
+const ISO = /^\d{4}-\d{2}-\d{2}$/, iso = (v) => (ISO.test(v || '') ? v : '');
+const cost = (v) => (v == null || v === '' || !(Number(v) >= 0) ? null : Number(v));
+export const normalizeDecisions = (list) => (Array.isArray(list) ? list : []).filter(d => d && typeof d.id === 'string' && slug(d.title) && iso(d.firstVisible))
+  .map(d => ({ id: d.id, title: String(d.title).trim(), firstVisible: d.firstVisible, informed: iso(d.informed), approved: iso(d.approved), costPerDay: cost(d.costPerDay) }));
+/** Add (no id) or change (id) a decision. Dates are ISO days; informed and approved cannot be before first visible; the cost of waiting per day is the planner's
+ *  own figure, or empty. -> { list, decision } | { error: 'title' | 'first' | 'order' | 'cost' } */
+export function saveDecision(list, d) {
+  const cur = normalizeDecisions(list), x = d || {};
+  if (!slug(x.title)) return { error: 'title' };
+  if (!iso(x.firstVisible)) return { error: 'first' };
+  if ([x.informed, x.approved].some(v => v && (!iso(v) || v < x.firstVisible))) return { error: 'order' };
+  if (x.costPerDay != null && x.costPerDay !== '' && cost(x.costPerDay) == null) return { error: 'cost' };
+  const id = cur.some(o => o.id === x.id) ? x.id : 'D' + (cur.reduce((m, o) => Math.max(m, +String(o.id).slice(1) || 0), 0) + 1);
+  const row = { id, title: String(x.title).trim(), firstVisible: x.firstVisible, informed: iso(x.informed), approved: iso(x.approved), costPerDay: cost(x.costPerDay) };
+  return { list: cur.some(o => o.id === id) ? cur.map(o => (o.id === id ? row : o)) : [...cur, row], decision: row };
+}
+export const removeDecision = (list, id) => normalizeDecisions(list).filter(d => d.id !== id);
+export const decisionTracker = (list, now) => trackDecisions(normalizeDecisions(list), now);
 
 // ------------------------------------------------------------------------------------------------ RPT-002 decision first
 const line = (text, cite, ids = []) => ({ text, cite, status: / not run$/.test(cite) ? 'not run' : 'run', ids });
