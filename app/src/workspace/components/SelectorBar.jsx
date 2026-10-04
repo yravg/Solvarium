@@ -38,7 +38,7 @@ export default function SelectorBar({ api, compact, tableView, onTableView, onMa
   const setLevel = (n) => { if (app.gtSet) app.gtSet('expandLevel', n); setTable({ level: n, collapsed: {} }); };
   const zi = scaleIndex(gs.zoom);
   const setZoom = (i) => { const z = SCALE[Math.max(0, Math.min(SCALE.length - 1, i))]; if (app.gtSetZoom) app.gtSetZoom(z.id); };
-  const phase = currentPhase(project, api.cpm(), api.selection()[0]);
+  const phase = currentPhase(project, api.cpm(), api.selection()[0], api.app.actMap && api.app.actMap());
   const run = (fn) => { try { const r = fn(); setMenu(false); return r; } catch (e) { msg(e.message); setMenu(false); return null; } };
   const ask = (q, d) => { try { return window.prompt(q, d); } catch { return d; } };
   const admin = LA.isAdmin(api);

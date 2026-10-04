@@ -40,8 +40,8 @@ export function maxLevel(project) {
 }
 const lvOf = new WeakMap(); // per activities array (an edit makes a new one): the selector bar renders on every Gantt scroll frame (IMP-007)
 /** The phase the bar names: the selected activity's phase, else the phase working at the data date, else the first phase. */
-export function currentPhase(project, cpm, selected) {
-  const sel = selected && project.activities.find(a => a.id === selected);
+export function currentPhase(project, cpm, selected, byId) {
+  const sel = selected && (byId ? byId.get(selected) : project.activities.find(a => a.id === selected));
   if (sel && sel.wbs) return sel.wbs;
   const dd = project.dataDate | 0;
   if (cpm && cpm.S) { const at = project.activities.find(a => a.wbs && cpm.S[a.id] <= dd && cpm.F[a.id] > dd); if (at) return at.wbs; }

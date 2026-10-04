@@ -138,8 +138,8 @@ export function topoOrder(acts) {
   }
   const q = ids.filter(id => indeg.get(id) === 0);
   const out = [];
-  while (q.length) {
-    const id = q.shift(); out.push(id);
+  for (let h = 0; h < q.length; h++) { // a cursor, not q.shift(): the same order, linear on a wide network (test:pl6-scale)
+    const id = q[h]; out.push(id);
     for (const s of succs.get(id)) { indeg.set(s, indeg.get(s) - 1); if (indeg.get(s) === 0) q.push(s); }
   }
   return out.length === ids.length ? out : null; // null => cycle

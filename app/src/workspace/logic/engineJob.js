@@ -6,6 +6,7 @@
 //   serve(post)        the message handler of the worker files
 //   wire(result)       the result as plain JSON (Sets and typed arrays as arrays): the answer of POST /api/orgs/:org/engine/run (server/engine.mjs)
 import * as E from '../../engine/engine.js';
+import { createSolver } from '../../engine/arcl.js';
 import { levelAroundLOE, loeHold, reserveLOE } from './loeLoading.js';
 
 export function runEngineJob(job) {
@@ -31,12 +32,12 @@ export const engineAsync = (job, spawn = browserWorker) => new Promise((resolve,
 const pause = (ms) => new Promise(r => setTimeout(r, ms));
 const light = ({ curOrder, ...e }) => e; // a step event without the order of N ids
 
-/** job = { project, opts } (opts of E.createOptimizer). post({ total }) once the optimizer stands, post({ step }) for every new best and about
+/** job = { project, opts } (opts of E.createOptimizer; a domain dataset runs ARCL.createSolver, as on the page). post({ total }) once the optimizer stands, post({ step }) for every new best and about
  *  every 50 ms, post({ done: { order, res, iter } }) at the end: the best order and its plan (room left for loaded level of effort, as completeSearch
  *  makes it on the page). ctl.stop ends the search with the best so far, ctl.pause holds it. */
 export async function runSearch(job, post, ctl = {}) {
   const p = job.project, room = reserveLOE(p, loeHold(p, E.solveCPM(p))).project;
-  const opt = E.createOptimizer(room, job.opts), total = opt.total ?? job.opts.iters;
+  const opt = (p.domain ? createSolver : E.createOptimizer)(room, job.opts), total = opt.total ?? job.opts.iters;
   post({ total });
   while (opt.iter < total && !ctl.stop) {
     if (ctl.pause) { await pause(50); continue; }

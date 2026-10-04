@@ -39,8 +39,7 @@ export default function QuickStrip({ app, history, rev, tip }) {
   };
   const scs = app.scenarios || [], sc = scs.find(x => x.id === app.activeScenarioId); // SCN-002: the scenario switcher
   const scenarioMenu = (e) => menuAt(e, tr('ws.q.bc_scenario'), scs.slice(-MAX_ITEMS * 2).reverse().map(x => item('s' + x.id, x.name, x.creator || '', () => app.restoreScenario(x.id), sc === x)));
-  const wbsNames = p ? [...new Set(p.activities.map(x => x.wbs).filter(Boolean))] : [];
-  const wbsMenu = (e) => menuAt(e, tr('ws.q.bc_wbs'), wbsNames.slice(0, MAX_ITEMS * 2).map(w => item('w' + w, w, tr('ws.q.bc_acts', { n: p.activities.filter(x => x.wbs === w).length }), () => { const list = p.activities.filter(x => x.wbs === w).map(x => x.id); app.showInGantt(list, w); }, act && act.wbs === w)));
+  const wbsMenu = (e) => menuAt(e, tr('ws.q.bc_wbs'), [...new Set(p.activities.map(x => x.wbs).filter(Boolean))].slice(0, MAX_ITEMS * 2).map(w => item('w' + w, w, tr('ws.q.bc_acts', { n: p.activities.filter(x => x.wbs === w).length }), () => { const list = p.activities.filter(x => x.wbs === w).map(x => x.id); app.showInGantt(list, w); }, act && act.wbs === w)));
   const actMenu = (e) => { if (!act) return; const sib = p.activities.filter(x => x.wbs === act.wbs); menuAt(e, tr('ws.q.bc_activities'), sib.slice(0, MAX_ITEMS * 2).map(x => item('a' + x.id, x.id + ' ' + x.name, x.dur + ' ' + unit, () => O.revealActivity(app, x.id), x.id === act.id))); };
 
   const seg = (id, label, onClick, strong) => (
