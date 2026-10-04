@@ -862,5 +862,20 @@ const p = E.buildConstruction();
     check('hosted: no request goes to a provider domain', seen.every(x => x.startsWith('/api/ai/')));
   } finally { globalThis.fetch = realFetch; }
 }
+// ---- AGT-003: chat modes Ask / Plan / Agent
+{
+  const { modeReply, CHAT_MODES } = await import('../src/agent/steps.js');
+  const fs = await import('node:fs');
+  const msg = { role: 'agent', text: 'Stretch 3 activities by 20%.', mode: 'rules', proposal: { id: 'p1', status: 'pending', summary: 's', edits: [{ activityId: 'A' }], matches: ['A'] } };
+  check('modes: the three modes are ask, plan, agent', CHAT_MODES.join() === 'ask,plan,agent');
+  check('modes: no mode set leaves the reply untouched (same object)', modeReply(msg) === msg && modeReply(msg, 'agent') === msg);
+  const ask = modeReply(msg, 'ask');
+  check('modes: Ask never produces a proposal, keeps the matches and says why', !('proposal' in ask) && ask.matches.join() === 'A' && ask.text.startsWith(msg.text) && ask.text.includes('Ask mode'));
+  check('modes: Ask leaves a plain answer untouched', (() => { const q = { text: 'x' }; return modeReply(q, 'ask') === q && modeReply(q, 'plan') === q; })());
+  const plan = modeReply(msg, 'plan');
+  check('modes: Plan only proposes (pending, review only)', plan.proposal.status === 'pending' && plan.proposal.planOnly === true && plan.text === msg.text && !msg.proposal.planOnly);
+  const chatSrc = fs.readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8'), agentSrc = fs.readFileSync(new URL('../src/state/agent.js', import.meta.url), 'utf8');
+  check('modes: every reply passes through the mode; Accept refuses a Plan proposal', agentSrc.includes('msg = modeReply(msg, this.state.agent.chatMode);') && chatSrc.includes('if (accept && prop.planOnly) return;'));
+}
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);
