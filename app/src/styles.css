@@ -375,3 +375,9 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .ribbon .cutoff-picker .btn { padding-left: 8px; padding-right: 8px; }
 .ribbon .cutoff-picker .dc-btn { height: 22px; min-height: 0; padding: 0 8px; font-size: 11px; line-height: 20px; }
 .ribbon .cutoff-picker .lbl, .ribbon .cutoff-picker .code { display: none; }
+/* the Acumen Fuse tab strip under the ribbon */
+.fuse { display: flex; align-items: center; gap: 2px; height: 26px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--panel); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.fuse .cl { font: 500 10px var(--font-mono); color: #6B6448; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; margin-right: 8px; }
+.fuse button { flex: none; height: 20px; padding: 0 9px; border: 0; border-radius: 4px; background: transparent; font: 500 11px var(--font-mono); color: var(--text); white-space: nowrap; cursor: pointer; }
+.fuse button:hover { background: var(--card-2); }
+.fuse button.on { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
