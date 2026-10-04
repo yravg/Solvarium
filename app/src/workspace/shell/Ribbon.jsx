@@ -3,7 +3,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
-import { ribbonModel, ICONS } from '../logic/ribbon.js';
+import { ribbonModel, fuseStrip, ICONS } from '../logic/ribbon.js';
 import { dockItems } from '../logic/menuBar.js';
 import { runAct } from './barActions.js';
 import { useBar, BarMenus, Pop } from './ShellBar.jsx';
@@ -140,6 +140,7 @@ export function Ribbon({ app, v, tabs, extra }) {
     );
   };
   return (
+    <>
     <div className="ribbon" data-testid="ribbon" data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })}>
       {model.map(c => (
         <div className={'rb-cl rb-cl-' + c.id} key={c.id} data-testid={'rb-cl-' + c.id}>
@@ -151,5 +152,12 @@ export function Ribbon({ app, v, tabs, extra }) {
       <div className="rb-sp" />
       {ready ? <div className="rb-cl rb-menus" data-testid="rb-cl-menus"><BarMenus app={app} m={m} className="mb rb-grid" extra={<FeatMenu it={model.featItem} m={m} />} /><div className="cl">{tr('ws.rb.c_menus')}</div></div> : null}
     </div>
+    <div className="fuse" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
+      <span className="cl">{tr('ws.rb.flow')}</span>
+      {fuseStrip({ ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs).map(it => (
+        <button type="button" key={it.key} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'fuse-' + it.key} onClick={() => runAct(app, it.act, { tabs: m.tabs })}>{it.label}</button>
+      ))}
+    </div>
+    </>
   );
 }
