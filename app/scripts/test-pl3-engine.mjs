@@ -1,6 +1,6 @@
 // PlanLab PRD wave 3, engine cluster (pl3-engine): ENG-012 / NFR-003 (the engine as a job: page, Web Worker, API server, identical results),
 // ENG-016 (un-interruptible activities), ENG-017 / OPT-006 (levelling and the optimiser leave room for resource-loaded LOE), OPT-020 (benchmark
-// harness: deviation from the critical-path lower bound, whole PSPLIB sets). Pure logic plus one throwaway API server on an in-memory database.
+// harness: deviation from the critical-path lower bound). Pure logic plus one throwaway API server on an in-memory database.
 // Dates are hand-computed in the comments. Usage: npm run test:pl3-engine
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
@@ -168,6 +168,19 @@ console.log('NFR-003 the header Level on a large schedule leaves the page');
   await new Promise(r => setTimeout(r, 300));
   eq(gone.calls, [], 'another schedule opened meanwhile: the answer is dropped');
   ok(/onLevel: \(\) => this\.levelAsync\(true\)/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'the header Level button calls it');
+}
+
+console.log('OPT-020 benchmark harness: deviation from the critical-path lower bound');
+{
+  const B = await import('./bench-optim.mjs');
+  const j30 = B.INSTANCES.filter(i => i.set === 'j30').map(i => B.runOne(i));
+  const first = j30.find(r => r.id === 'j301_1');
+  eq([first.lb, first.makespan], [38, 43], 'j301_1: lower bound 38 (its CPM), plan 43 (its optimum)');
+  ok(j30.length === 12 && j30.every(r => r.ok && r.makespan >= r.lb), 'no j30 plan is shorter than its lower bound');
+  // hand-computed: (43 - 38) / 38 = 13.158 %, (50 - 50) / 50 = 0 %, average 6.579 %
+  eq([B.deviation([{ makespan: 43, lb: 38 }, { makespan: 50, lb: 50 }]).toFixed(3), B.deviation([])], ['6.579', null], 'average deviation in %; no rows, no figure');
+  const d = B.deviation(j30);
+  ok(d > 0 && d < 100, 'the j30 spread: ' + d.toFixed(2) + ' % over the lower bound (printed per set by npm run bench:optim)');
 }
 
 console.log(`\n${n} checks passed`);
