@@ -122,6 +122,7 @@ function ProposalCard({ p, onDecide, onFocus }) {
         {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired ? (
           <>
             <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept">{tr('agenttab.accept')}</button>
+            <button onClick={() => onDecide(p.t, true, true)} className="btn sm ghost" title={tr('agenttab.accept_draft_tip')} data-testid="agent-accept-draft">{tr('agenttab.accept_draft')}</button>
             <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">{tr('agenttab.reject')}</button>
           </>
         ) : null}

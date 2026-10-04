@@ -14,7 +14,7 @@ import { chipNodeIds, localGraph } from '../agent/brain.js';
 import { applyProposals as cleanseApply } from '../analysis/quality/cleanse.js';
 import { crashSlopes } from '../analysis/timecost/model.js';
 import { createAuditLog, diffProjects } from '../projects/auditLog.js';
-import { editsAcceptedLine } from '../agent/wording.js';
+import { acceptInto, editsAcceptedLine } from '../agent/wording.js';
 import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { runPeriod } from '../analysis/forensics/monthly.js';
@@ -272,7 +272,7 @@ export const agentChatActions = {
     this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread' } }));
     return true;
   },
-  agentDecide(msgT, accept) {
+  agentDecide(msgT, accept, draft = false) {
     const ag = this.state.agent;
     const idx = ag.msgs.findIndex(m => m.t === msgT);
     if (idx < 0) return;
@@ -294,7 +294,7 @@ export const agentChatActions = {
     }
     if (!this._stream && !prop.fix && !prop.structural && (prop.edits || []).length >= 100 && !this.agentSpider()) { // BLK-006: a large set shows up live, chunk by chunk, then Accept runs as usual
       this._stream = 1; import('../workspace/logic/editStream.js').then(m => m.streamAccept(this, prop.edits)).catch(() => true)
-        .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true); } finally { this._stream = 0; } });
+        .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true, draft); } finally { this._stream = 0; } });
       return;
     }
     // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
@@ -364,14 +364,15 @@ export const agentChatActions = {
       base: preEdit, parent: this.activeScenarioId || null, creator: 'agent', dataDate: this.state.startDate || null, // SCN-001 (workspace/logic/scenarioOps.js)
       wasLeveled,
     };
-    this.scenarios = [...(this.scenarios || []), entry];
-    this.activeScenarioId = scId;
+    const into = acceptInto(this.scenarios, this.activeScenarioId, entry, draft); // AST-005: a new scenario, or the current draft when the user chose so
+    this.scenarios = into.scenarios; this.activeScenarioId = into.activeId;
+    const landed = draft ? into.name || 'Current draft' : scenarioName;
     this.saveScenarios();
     const nEdits = prop.structural ? (prop.rows || []).filter(r => r.field !== 'warning').length : (prop.edits || []).length;
     this.setState(s => {
       const msgs = s.agent.msgs.slice();
       const i = msgs.findIndex(m => m.t === msgT);
-      if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'accepted', scenarioName } };
+      if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'accepted', scenarioName: landed } };
       return {
         agent: { ...s.agent, msgs },
         display: wasLeveled ? 'airl' : 'cpm',
@@ -387,10 +388,10 @@ export const agentChatActions = {
     this.agentPush({
       role: 'agent',
       text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${finishText || this.fmtDate(this.curSchedule().makespan)}.`,
-      chips: [], mode: 'rules', scenarioLine: scenarioName,
+      chips: [], mode: 'rules', scenarioLine: landed,
     });
     this.parityStale('agent proposal accepted');
-    this.pushUpdate('accepted', 'Scenario · ' + scenarioName, `${prop.summary} · ${before}${unit} → ${after}${unit}`);
+    this.pushUpdate('accepted', (draft ? 'Draft · ' : 'Scenario · ') + landed, `${prop.summary} · ${before}${unit} → ${after}${unit}`);
     { const t = this.agentProjectTag(); (this.auditLog || (this.auditLog = createAuditLog())).append({ user: 'local user', project: t.project, version: t.version, text: prop.summary, before: before + unit, after: after + unit, changes: auditChanges }); }
     if (this.lessons) {
       const userMsg = ag.msgs.slice(0, idx).reverse().find(m => m.role === 'user');
