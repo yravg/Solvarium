@@ -10,7 +10,7 @@ import { finishShift } from '../logic/finishShift.js';
 import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.js';
 import { projectHash } from '../logic/refBooks.js';
 import { optimiseScenario, markSoftXer, compareTwo } from '../logic/optRun.js';
-import { normalizeLevers, LEVER_KINDS } from '../logic/optSoft.js';
+import { normalizeLevers, normalizeExclusion, LEVER_KINDS } from '../logic/optSoft.js';
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
 
@@ -42,7 +42,7 @@ export default function F80Window({ api }) {
   // ponytail: runs on the UI thread for its 1.5 s budget; optRun.parallelRestarts (workers) is the upgrade for long runs.
   const optimise = () => {
     const meta = scenarioMeta(list, { name: name || t('ws.pls.opt_name'), creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
-    const x = optimiseScenario(withCal(live), { run: meta.id, budgetMs: 1500, seed: 12, levers, cfg: opt.cfg, ...(levers.softLinks.length || opt.cfg ? { engine: 'anneal' } : {}) });
+    const x = optimiseScenario(withCal(live), { run: meta.id, budgetMs: 1500, seed: 12, levers, exclusion: excl, cfg: opt.cfg, ...(levers.softLinks.length || opt.cfg ? { engine: 'anneal' } : {}) });
     const entry = { ...meta, run: meta.id, project: x.scenario.project, base: app.cloneProject(live).activities, order: x.order, orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: true, evaluation: x.evaluation.rows, caveats: x.caveats };
     save([...list, entry]); setName(''); setSelId(entry.id); setMsg('');
   };
@@ -51,9 +51,10 @@ export default function F80Window({ api }) {
   // OPT-005: the levers of this schedule (project.ext.OPT, saved with the version). An empty list leaves that kind unrestricted (optSoft.leverAllows).
   const opt = (live.ext || {}).OPT || {}, levers = normalizeLevers(opt.levers, live);
   const levText = (k) => (lev && lev[k] != null ? lev[k] : levers[k].join(', '));
+  const excl = normalizeExclusion(opt.exclusion, live), exText = lev && lev.exclusion != null ? lev.exclusion : excl.map(g => g.ids.join(', ')).join('; '); // OPT-006
   const saveLevers = () => {
     const next = normalizeLevers(Object.fromEntries(LEVER_KINDS.map(k => [k, levText(k).split(',').map(x => x.trim().replace(/\s*>\s*/, '>')).filter(Boolean)])), live);
-    api.setExt('OPT', { ...opt, levers: next }, t('ws.pls.lev_label')); setLev(null);
+    api.setExt('OPT', { ...opt, levers: next, exclusion: normalizeExclusion(exText, live) }, t('ws.pls.lev_label')); setLev(null);
     setMsg(t('ws.pls.lev_saved', { n: LEVER_KINDS.reduce((n, k) => n + next[k].length, 0) }));
   };
   const saveOpenInto = (s) => { // the open schedule becomes this scenario's edited project
@@ -210,6 +211,9 @@ export default function F80Window({ api }) {
                 <input type="text" style={{ display: 'block', width: '100%' }} value={levText(k)} placeholder={t('ws.pls.lev_ph_' + k)} onChange={e => setLev({ ...(lev || {}), [k]: e.target.value })} data-testid={'f80-lev-' + k} />
               </label>
             ))}
+            <label className="c4-field" style={{ display: 'block', marginTop: 8 }}>{t('ws.pls.lev_exclusion')} <Chip testid="f80-lev-n-exclusion">{excl.length}</Chip>
+              <input type="text" style={{ display: 'block', width: '100%' }} value={exText} placeholder="A14, A15; A20, A21" onChange={e => setLev({ ...(lev || {}), exclusion: e.target.value })} data-testid="f80-lev-exclusion" />
+            </label>
           </Sec>
         ) : null}
         {tab === 'derived' ? (
