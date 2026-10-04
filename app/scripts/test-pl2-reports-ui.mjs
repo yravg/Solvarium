@@ -92,6 +92,36 @@ try {
   await pg.evaluate(() => { const p = window.__app.project, inputs = {}; for (const a of p.activities) if (a.dur > 0) inputs[a.id] = { o: a.dur, ml: a.dur, p: a.dur + 3, dist: 'tri' }; return new Promise(res => window.__app.setState(s => ({ an: { ...s.an, risk: { ...(s.an.risk || {}), inputs, iterations: 1000 } } }), res)); });
   const rep = await pg.evaluate(async () => { const r = await window.__app.agentAnalysis('Give me the QSRA report with the P80 finish', null); return r ? r.text : ''; });
   ok(['**What changed**', '**Impact on the decision**', '**Assumptions to check**', '**Follow-up actions**'].every(h => rep.includes(h)) && /P80 finish \d\d\/\d\d\/\d{4}, \d+ d later than the deterministic finish/.test(rep) && /critical in \d+ % of iterations/.test(rep), 'the chat answers a QSRA report request with the four parts, from a run made in the turn', rep.slice(0, 400));
+
+  console.log('Agent tab: constraint by prompt, Accept into the current draft, thread tags (ADM-002, AST-005, AST-012)');
+  await pg.evaluate(() => { localStorage.setItem('airl.rail.agent-right', '0'); window.__app.setState({ tab: 'agent' }); });
+  const sendAnd = async (q, btn) => {
+    await pg.evaluate((t) => { window.__app.agentSend(t); }, q);
+    await pg.waitForFunction(() => !window.__app.state.agent.busy && window.__app.state.agent.msgs.some(x => x.proposal && x.proposal.status === 'pending'), null, { timeout: 30000 });
+    await pg.locator('[data-testid="' + btn + '"]').last().click();
+    await pg.waitForFunction(() => { const m = window.__app.state.agent.msgs; return m.every(x => !x.proposal || x.proposal.status !== 'pending'); }, null, { timeout: 30000 });
+    return pg.evaluate(() => ({ n: (window.__app.scenarios || []).length, active: window.__app.activeScenarioId, names: (window.__app.scenarios || []).map(s => s.name),
+      j5: window.__app.project.activities.find(a => a.id === 'J5'), es5: window.__app.baseline.ES.J5, last: window.__app.state.agent.msgs.at(-1).scenarioLine,
+      scJ5: ((window.__app.scenarios || []).find(s => s.id === window.__app.activeScenarioId) || { project: { activities: [] } }).project.activities.find(a => a.id === 'J5') || null }));
+  };
+  const d0 = await pg.evaluate(() => window.__app.project.activities.find(a => a.id === 'J5').dur);
+  const a1 = await sendAnd('Set #J5 to start no earlier than day 30', 'agent-accept-draft');
+  ok(a1.n === 0 && a1.j5.cstr && a1.j5.cstr.type === 'SNET' && a1.j5.cstr.day === 30 && a1.es5 >= 30 && a1.last === 'Current draft', 'constraint by prompt, accepted into the current draft: J5 holds SNET day 30, no scenario was made', JSON.stringify([a1.n, a1.j5.cstr, a1.es5, a1.last]));
+  const a2 = await sendAnd('Add 2 days to the duration of #J5', 'agent-accept');
+  ok(a2.n === 1 && a2.active && a2.j5.dur === d0 + 2 && a2.last === a2.names[0], 'Accept: a new scenario named from the request is open', JSON.stringify([a2.n, a2.names, a2.j5.dur]));
+  const a3 = await sendAnd('Add 3 days to the duration of #J5', 'agent-accept-draft');
+  ok(a3.n === 1 && a3.active === a2.active && a3.names[0] === a2.names[0] && a3.j5.dur === d0 + 5 && a3.scJ5 && a3.scJ5.dur === d0 + 5 && a3.last === a2.names[0], 'Into current draft: the open scenario takes the edit, same name, still one scenario', JSON.stringify([a3.n, a3.names, a3.j5.dur, a3.scJ5 && a3.scJ5.dur, a3.last]));
+  const tagIn = pg.locator('[data-testid="agent-history"] input.hist-tags');
+  await tagIn.fill('Claim, Recovery plan, claim');
+  await tagIn.blur();
+  await pg.waitForFunction(() => { const a = window.__app; const s = a.sessions.get(a.state.agent.sessionId); return s && (s.tags || []).length === 2; }, null, { timeout: 10000 });
+  ok(await tagIn.inputValue() === 'claim, recovery plan', 'tags typed on the open thread are stored and shown normalised', await tagIn.inputValue());
+  await pg.evaluate(() => window.__app.agentSessionNew());
+  await pg.waitForFunction(() => /#claim #recovery plan/.test(document.querySelector('[data-testid="agent-history"]').textContent), null, { timeout: 10000 });
+  await pg.locator('[data-testid="agent-history"] input.rail-filter').fill('#recovery');
+  ok(await pg.locator('[data-testid="agent-history"] .hist-row').count() === 1, 'the history search finds the thread by its tag');
+  await pg.locator('[data-testid="agent-history"] input.rail-filter').fill('no such tag');
+  ok(await pg.locator('[data-testid="agent-history"] .hist-row').count() === 0, 'and nothing for an unknown tag');
   ok(errors.length === 0, 'no page error', errors.join(' | '));
 } finally { await browser.close(); }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
