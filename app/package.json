@@ -96,6 +96,7 @@
     "test:ws-pls-ui": "node scripts/test-ws-pls-ui.mjs",
     "test:pl2-schedule": "node scripts/test-pl2-schedule.mjs",
     "test:pl2-shell": "node scripts/test-pl2-shell.mjs",
+    "test:pl9-panes": "node scripts/test-pl9-panes.mjs",
     "test:pl2-optim": "node scripts/test-pl2-optim.mjs",
     "test:pl2-wire": "node scripts/test-pl2-wire.mjs",
     "test:pl3-engine": "node scripts/test-pl3-engine.mjs",

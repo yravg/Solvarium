@@ -202,6 +202,8 @@ input.hist-tags { display: block; width: 100%; margin-top: 3px; padding: 2px 4px
 .rail-toggle[data-side="left"] { right: -9px; }
 .rail-toggle[data-side="right"] { left: -9px; }
 .rail-stub { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; min-height: 0; border: 1px solid #E0D6C2; border-radius: 8px; background: #FBF7EE; color: #5C6B60; cursor: pointer; font: 700 12px var(--font-sans); }
+.pane-x { position: absolute; top: 2px; right: 4px; z-index: 6; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #5C6B60; font: 700 14px/16px var(--font-sans); cursor: pointer; opacity: .55; }
+.pane-x:hover { opacity: 1; background: #E0D6C2; }
 .rail-stub:hover { background: #F2EBDD; }
 .rail-stub-lbl { writing-mode: vertical-rl; font: 600 10px var(--font-mono); letter-spacing: .13em; }
 

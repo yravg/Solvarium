@@ -731,6 +731,15 @@ export const CATALOG = [
   "cluster": "kb"
  },
  {
+  "id": "F88",
+  "name": "PlanLab: workspace panes, right-pane view chooser",
+  "short": "Workspace panes",
+  "category": "workspace",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "pl9"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
