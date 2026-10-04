@@ -99,6 +99,8 @@ const S = {
   'ws.pls.ov_best': ['Best so far: {v}', 'Terbaik sejauh ini: {v}'],
   'ws.pls.ov_spark': ['Best value after each improvement', 'Nilai terbaik setelah tiap perbaikan'],
   'ws.pls.ov_cancel': ['Cancel, keep the best so far', 'Batal, simpan yang terbaik sejauh ini'],
+  'ws.pls.es_progress': ['Applying edits: {n} of {total}', 'Menerapkan perubahan: {n} dari {total}'],
+  'ws.pls.es_cancel': ['Cancel', 'Batal'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
