@@ -1,6 +1,7 @@
 // PlanLab analysis / report cluster (docs/prds/planlabai.prd.md): QSRA buffers, removal curves, tail and shape; progress statusing modes; AI
 // time-location chart; custom checks, agentic review, recovery; report distribution and decisions; scheduled pulls. Pure logic, no DOM, no client data.
-import { datasets } from '../src/engine/engine.js';
+import { datasets, solveCPM } from '../src/engine/engine.js';
+import { statusUpdate, conflictOf } from '../src/analysis/progress/status.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { detectBuffers, zeroBuffers, simulateWithBuffers, cdfPoints, removalSteps, removalInfluence, overlayFor, tailAnalysis, detectShape, shapeText } from '../src/analysis/risk/qsra.js';
 
@@ -69,6 +70,48 @@ const fat = fake(Array.from({ length: 800 }, () => Math.round(100 + 6 * nrm() + 
 ok(detectShape(fat).shape === 'fat-tailed', 'a long right tail is fat-tailed');
 ok(detectShape(fake(Array.from({ length: 800 }, () => Math.round(100 + 8 * nrm())))).shape === 'moderate', 'a plain bell is moderate');
 ok(detectShape(fake([1, 2, 3])).shape === 'unknown', 'too few runs: unknown');
+
+section('PRG-002..005 progress statusing');
+const byId = (p, id) => p.activities.find(a => a.id === id);
+const sameProj = (a, b) => JSON.stringify(a.activities) === JSON.stringify(b.activities) && a.dataDate === b.dataDate;
+// Full: A2 reported finished; A3 (live start day 7) got no update and is before the status date 10
+const full = statusUpdate(P, [{ id: 'A2', pct: 100, actStart: 0, actFinish: 5 }], { mode: 'full', statusDay: 10 });
+ok(full.ok && full.missing.some(m => m.id === 'A3' && m.why === 'should have started'), 'Full lists A3 "should have started, no update" before the commit');
+ok(full.needsConfirm && !full.applied && sameProj(full.project, P), 'Full does not commit until the planner confirms; the source is untouched');
+const fc = statusUpdate(P, [{ id: 'A2', pct: 100, actStart: 0, actFinish: 5 }], { mode: 'full', statusDay: 10, confirmed: true });
+ok(fc.applied && fc.dataDate.to === 10 && fc.project.dataDate === 10 && byId(fc.project, 'A2').status === 'Complete' && byId(fc.project, 'A2').prov.actFinish === 'user', 'confirmed Full: A2 Complete, data date moves to 10, provenance user');
+ok(byId(fc.project, 'A3').actStart === undefined && byId(fc.project, 'A3').status === undefined, 'Full: the unreported A3 is assumed not progressed');
+ok(byId(P, 'A2').status === undefined && P.dataDate === undefined, 'the source project keeps its own status and data date');
+// per-field gate: a started activity keeps its actual start while remaining advances
+const started = { ...P, activities: P.activities.map(a => (a.id === 'A4' ? { ...a, status: 'Active', actStart: 15, remain: 8, prov: { status: 'user', actStart: 'user', remain: 'user' } } : a)) };
+const adv = statusUpdate(started, [{ id: 'A4', pct: 50 }], { mode: 'partial', statusDay: 18 });
+ok(byId(adv.project, 'A4').actStart === 15 && byId(adv.project, 'A4').remain === 4 && byId(adv.project, 'A4').prov.remain === 'user', 'a started activity keeps actual start 15 while remaining drops to 4 (50 % of 8)');
+// conflict: 0 % against a user-entered start is refused and listed, the other rows still apply
+const mix = statusUpdate(started, [{ id: 'A4', pct: 0 }, { id: 'A2', pct: 100, actStart: 0, actFinish: 5 }], { mode: 'partial', statusDay: 18 });
+ok(mix.refused.length === 1 && mix.refused[0].row.id === 'A4' && /entered by a person/.test(mix.refused[0].reason), 'A4 0 % vs a user-entered start is refused with its reason: ' + (mix.refused[0] || {}).reason);
+ok(byId(mix.project, 'A4').actStart === 15 && byId(mix.project, 'A4').status === 'Active' && byId(mix.project, 'A2').status === 'Complete', 'nothing is overwritten; the clean row applied');
+ok(conflictOf(byId(started, 'A4'), { id: 'A4', actStart: 16 }, 18, 'partial') !== null && conflictOf(byId(started, 'A4'), { id: 'A4', actStart: 15 }, 18, 'partial') === null, 'a different actual start is a conflict, the same one is not');
+const bad = statusUpdate(P, [{ id: 'ZZ', pct: 10 }, { id: 'A2', pct: 120 }, { id: 'A3', pct: 50 }, { id: 'A3', pct: 60 }], { mode: 'partial', statusDay: 12 });
+ok(bad.refused.map(r => r.reason).join('|') === 'unknown activity|percent outside 0 to 100|reported twice', 'unknown, out of range and duplicate rows are refused: ' + bad.refused.map(r => r.reason).join('|'));
+// Partial: only reported activities, own data date, project data date unchanged
+const part = statusUpdate(P, [{ id: 'A3', pct: 50, actStart: 7, asOf: 11 }], { mode: 'partial', statusDay: 12 });
+ok(part.project.dataDate === (P.dataDate || 0) && part.dataDate.from === part.dataDate.to, 'Partial: the project data date does not move');
+ok(part.changes.every(c => c.id === 'A3') && byId(part.project, 'A3').progDate === 11 && byId(part.project, 'A3').remain === 3, 'Partial: only A3 changes, with its own data date 11 and remaining 3');
+// Auto: unreported activities from the live forecast, never over an actual
+const au = statusUpdate(P, [{ id: 'A2', pct: 100, actStart: 0, actFinish: 5 }], { mode: 'auto', statusDay: 10 });
+const a3 = byId(au.project, 'A3');
+ok(a3.status === 'Active' && a3.actStart === 7 && a3.prov.actStart === 'inferred' && a3.remain === 3, 'Auto: A3 is started from its live start (7) and 3 of 6 days remain (days 7, 8, 9 worked), marked inferred');
+const mine = { ...P, activities: P.activities.map(a => (a.id === 'A3' ? { ...a, status: 'Active', actStart: 8, remain: 5, prov: { status: 'user', actStart: 'user', remain: 'user' } } : a)) };
+const au2 = statusUpdate(mine, [], { mode: 'auto', statusDay: 12 });
+ok(byId(au2.project, 'A3').actStart === 8 && byId(au2.project, 'A3').remain === 5, 'Auto never overwrites an actual a person entered');
+// idempotent: the same update twice changes nothing; a later run recomputes what an earlier one inferred
+const rep = [{ id: 'A2', pct: 100, actStart: 0, actFinish: 5 }];
+const r1 = statusUpdate(P, rep, { mode: 'auto', statusDay: 10 }), r2 = statusUpdate(r1.project, rep, { mode: 'auto', statusDay: 10 });
+ok(r2.changes.length === 0 && sameProj(r1.project, r2.project), 'Auto run twice with the same inputs: the second run changes nothing');
+const r3 = statusUpdate(r1.project, rep, { mode: 'auto', statusDay: 30 });
+ok(byId(r3.project, 'A3').status === 'Complete' && byId(r3.project, 'A3').prov.actFinish === 'inferred', 'a later Auto run recomputes the inferred values (A3 is now finished, still inferred)');
+ok(statusUpdate(P, [], { mode: 'x', statusDay: 1 }).ok === false && statusUpdate(P, [], { mode: 'auto' }).ok === false, 'bad mode or missing status date is refused');
+ok(/Progress update \(auto\)/.test(r1.label), 'the update carries one transaction label: ' + r1.label);
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
