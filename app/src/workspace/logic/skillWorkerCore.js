@@ -10,6 +10,9 @@
 // ponytail: the scan + global removal is a policy layer, not a proof; the hosting page's CSP (connect-src 'none' on the worker) is the hard backstop.
 import * as E from '../../engine/engine.js';
 import { ENGINES } from './skillEngines.js';
+import { validateChangeSet } from '../../agent/scheduleApi.js';
+
+export { validateChangeSet };
 
 export const BLOCKED_GLOBALS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'indexedDB', 'caches', 'BroadcastChannel', 'Worker', 'SharedWorker', 'localStorage', 'sessionStorage', 'document', 'window', 'process', 'require'];
 const BAD_CODE = [[/\bimport\s*[(.]/, 'dynamic import'], [/\bimportScripts\b/, 'importScripts'], [/\beval\b/, 'eval'], [/\bFunction\b/, 'Function'], [/\.\s*constructor\b|\[\s*['"`]constructor/, 'constructor access'], [/\b__proto__\b/, '__proto__'], [/\bglobalThis\b|\bself\b/, 'global object access'], [/\bpostMessage\b/, 'postMessage']];
@@ -34,13 +37,6 @@ export const SCHEDULE_API = {
   propose: { args: '(changeSet: { label: string, edits: [object] })', returns: '{ proposed: true }  (host shows it for Accept; nothing is applied)' },
   commit: { args: '(changeSet)', returns: '{ pending: true }  (a request to the host; the planner still has to confirm in the app)' },
 };
-
-export function validateChangeSet(cs) {
-  if (!cs || typeof cs !== 'object') return 'a change set is an object';
-  if (typeof cs.label !== 'string' || !cs.label.trim()) return 'a change set needs a label';
-  if (!Array.isArray(cs.edits)) return 'a change set needs an edits array';
-  return null;
-}
 
 const plain = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
 

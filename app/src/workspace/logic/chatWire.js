@@ -14,9 +14,9 @@ export const WANTS_SCENARIOS = /^\s*(?:compare|what\s+if)\b.*(?:\svs\.?\s|\svers
 export const WANTS_TLCHART = /\b(?:make|create|build|draw|derive)\b.*\b(?:tl|time[- ]location)\s+chart\b/i;
 
 export function chatScenarios(app, msg) {
-  const live = app.project, E = app.E;
-  const solve = (p) => { const r = E.solveCPM(p); return { makespan: app.span(r), res: r }; };
-  const cost = (p, r) => { try { return E.computeCosts(p, r.res).total; } catch { return null; } };
+  const live = app.project, S = app.schedule(); // AGT-001
+  const solve = (p) => { const r = S.cpm(p); return { makespan: app.span(r), res: r }; };
+  const cost = (p, r) => { try { return S.costs(p, r.res).total; } catch { return null; } };
   const x = promptScenarios(live, msg, solve, cost);
   if (!x.scenarios.length) return null;
   let list = app.scenarios || [];

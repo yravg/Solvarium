@@ -63,7 +63,7 @@ export const scenarioActions = {
     if (spImpact) return { ...proposal, impact: spImpact };
     const unit = this.unit();
     const impact = Agent.estimateProposalImpact(
-      this.project, proposal, (proj) => this.E.solveCPM(proj), (res) => this.span(res),
+      this.project, proposal, (proj) => this.schedule().cpm(proj), (res) => this.span(res),
     );
     if (!impact) return proposal;
     impact.finishLabel = this.fmtDate(impact.makespanAfter);
