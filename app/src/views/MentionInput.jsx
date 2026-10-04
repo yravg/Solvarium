@@ -87,7 +87,7 @@ export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58 
                   onMouseDown={(e) => { e.preventDefault(); onPick(en); }}
                   onMouseEnter={() => onHover && onHover(idx)}
                   style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: on ? '#F3ECDC' : 'transparent', cursor: 'pointer', fontSize: 12, color: '#16261F' }}>
-                  <span style={{ color: KIND_COLORS[en.kind] || '#5C6B60', fontWeight: 600 }}>{en.insert}</span>
+                  <span style={{ color: KIND_COLORS[en.kind] || '#5C6B60', fontWeight: 600 }}>{en.title || en.insert}</span>
                   {en.detail ? <span style={{ display: 'block', fontSize: 10, color: '#8A8264', marginTop: 1 }}>{en.detail}</span> : null}
                 </button>
               );
