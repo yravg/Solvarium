@@ -1,0 +1,116 @@
+// QSRA read-outs on top of the Monte Carlo result (mc.js, unchanged): buffer handling (QSR-009), removal curves for the hover overlay (QSR-007),
+// tail analysis by risk combination (QSR-010) and shape detection (QSR-011). Pure functions; no DOM.
+// A result `r` is what simulate() returns: r.finish[k] (day index, exclusive finish), r.wdIdx, r.det.EF, r.tracked, r.events, r.firedBits.
+import { simulate } from './mc.js';
+import { pct } from './sample.js';
+
+const wd = (r, t) => r.wdIdx[Math.max(0, Math.min(t, r.wdIdx.length - 1))];
+const median = (xs) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : NaN; };
+
+// ------------------------------------------------------------------------------------------------ QSR-009 buffers
+export const BUFFER_RX = /\b(buffer|tra|time risk allowance|schedule reserve|contingency)\b/i;
+
+/** Open activities with duration that are time buffers: named like one, or flagged kind 'buffer' / uf.buffer 'Y'. */
+export function detectBuffers(project, rx = BUFFER_RX) {
+  return project.activities.filter(a => a.status !== 'Complete' && a.dur > 0 && a.kind !== 'LOE'
+    && (a.kind === 'buffer' || (a.uf && String(a.uf.buffer).toUpperCase() === 'Y') || rx.test(a.name || ''))).map(a => ({ id: a.id, name: a.name, dur: a.dur }));
+}
+
+/** A copy of the project with the buffers at zero duration, and the record that goes into the run. The source project is untouched. */
+export function zeroBuffers(project, buffers = detectBuffers(project)) {
+  const ids = new Set(buffers.map(b => b.id));
+  const p = { ...project, activities: project.activities.map(a => (ids.has(a.id) ? { ...a, dur: 0, remain: a.status === 'Active' ? 0 : a.remain } : a)) };
+  return { project: p, record: { zeroed: buffers.map(b => ({ id: b.id, name: b.name || '', dur: b.dur })), totalWd: buffers.reduce((s, b) => s + b.dur, 0) } };
+}
+
+/** simulate() with the buffers zeroed (default) and recorded as result.buffers; an input on a zeroed buffer is dropped. opts.zero === false keeps them and records that. */
+export function simulateWithBuffers(project, cfg, simOpts, { zero = true } = {}) {
+  const found = detectBuffers(project);
+  if (!zero || !found.length) { const r = simulate(project, cfg, simOpts); if (r.ok) r.buffers = { zeroed: [], totalWd: 0, found: found.map(b => b.id), handled: false }; return r; }
+  const z = zeroBuffers(project, found), drop = new Set(found.map(b => b.id));
+  const inputs = Object.fromEntries(Object.entries((cfg && cfg.inputs) || {}).filter(([id]) => !drop.has(id)));
+  const r = simulate(z.project, { ...cfg, inputs }, simOpts);
+  if (r.ok) r.buffers = { ...z.record, found: found.map(b => b.id), handled: true };
+  return r;
+}
+
+// ------------------------------------------------------------------------------------------------ QSR-007 removal curves
+/** The empirical CDF of tracked k in working days: [{ wd, p }], one point per distinct value. */
+export function cdfPoints(r, k = 0) {
+  const s = r.finish[k].map(t => wd(r, t)).sort((a, b) => a - b), out = [];
+  for (let i = 0; i < s.length; i++) if (i === s.length - 1 || s[i + 1] !== s[i]) out.push({ wd: s[i], p: (i + 1) / s.length });
+  return out;
+}
+const p90wd = (r, k) => wd(r, pct(Array.from(r.finish[k]).sort((a, b) => a - b), 0.9));
+
+/** Removal influence as a generator: one row per register event and a last 'ALL' row (every event removed), same seed as the base run, so the
+ *  difference is the risk and not the draw. Each row: { id, p90Wd, shiftWd, curve }. A streaming UI shows "n of total" from the yields. */
+export function* removalSteps(project, cfg, simOpts, base, k = 0) {
+  const events = (cfg && cfg.events) || [], total = events.length + 1, baseP90 = p90wd(base, k);
+  const row = (id, ev) => { const r = simulate(project, { ...cfg, events: ev }, simOpts); return r.ok ? { id, p90Wd: p90wd(r, k), shiftWd: baseP90 - p90wd(r, k), curve: cdfPoints(r, k) } : { id, error: r.error }; };
+  for (let i = 0; i < events.length; i++) yield { done: i + 1, total, row: row(events[i].id, events.filter((_, j) => j !== i)) };
+  yield { done: total, total, row: row('ALL', []) };
+}
+export function removalInfluence(project, cfg, simOpts, base, k = 0) { return Array.from(removalSteps(project, cfg, simOpts, base, k), s => s.row); }
+
+/** What the hover draws: the base curve and the curve with `id` removed (null when the row is unknown). */
+export function overlayFor(base, rows, id, k = 0) {
+  const row = rows.find(x => x.id === id);
+  return row && row.curve ? { id, base: cdfPoints(base, k), without: row.curve, shiftWd: row.shiftWd } : null;
+}
+
+// ------------------------------------------------------------------------------------------------ QSR-010 tail analysis
+/** Runs at or beyond the chosen percentile (default P90), grouped by which register events fired, with the share of the tail and the median
+ *  working days later than the deterministic finish. baseShare is the group's share of ALL runs: share well above it names the combination that makes the tail. */
+export function tailAnalysis(r, { percentile = 90, k = 0, top = 10 } = {}) {
+  const f = Array.from(r.finish[k]), n = f.length, E = (r.events || []).length;
+  if (!n) return { percentile, threshold: null, tailRuns: 0, groups: [] };
+  const thr = pct(f.slice().sort((a, b) => a - b), percentile / 100), detWd = wd(r, r.det.EF[r.tracked[k]]);
+  const all = new Map(), tail = new Map();
+  const keyOf = (i) => { const ids = []; for (let e = 0; e < E; e++) if (r.firedBits[i * E + e]) ids.push(r.events[e].id); return ids; };
+  let tailRuns = 0;
+  for (let i = 0; i < n; i++) {
+    const ids = keyOf(i), key = ids.join('+') || '(none)', inTail = f[i] >= thr;
+    all.set(key, (all.get(key) || 0) + 1);
+    if (inTail) { tailRuns++; const g = tail.get(key) || { key, ids, late: [] }; g.late.push(wd(r, f[i]) - detWd); tail.set(key, g); }
+  }
+  const groups = [...tail.values()].map(g => ({ key: g.key, ids: g.ids, n: g.late.length, share: g.late.length / tailRuns, baseShare: all.get(g.key) / n, medianLateWd: median(g.late) }))
+    .sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
+  return { percentile, threshold: wd(r, thr), tailRuns, groups: groups.slice(0, top), more: Math.max(0, groups.length - top) };
+}
+
+// ------------------------------------------------------------------------------------------------ QSR-011 shape
+/** tight / moderate / fat-tailed / bimodal for tracked k. Bimodal is reported as two outcomes with their chances and medians. */
+export function detectShape(r, k = 0) {
+  const x = Array.from(r.finish[k], t => wd(r, t)).sort((a, b) => a - b), n = x.length;
+  if (n < 20) return { shape: 'unknown', n, why: 'fewer than 20 iterations' };
+  const q = (p) => pct(x, p), p1 = q(0.01), p10 = q(0.1), p50 = q(0.5), p90 = q(0.9), p99 = q(0.99);
+  const mean = x.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(x.reduce((a, b) => a + (b - mean) ** 2, 0) / n);
+  const base = { n, p10, p50, p90, p99, sd };
+  // histogram in working days, smoothed over 3 bins; two peaks with a valley under half the lower peak and 10 % or more of the runs on each side
+  const lo = x[0], hi = x[n - 1], nb = Math.max(8, Math.min(40, Math.round(Math.sqrt(n)))), w = Math.max(1, (hi - lo + 1) / nb), h = new Array(nb).fill(0);
+  for (const v of x) h[Math.min(nb - 1, Math.floor((v - lo) / w))]++;
+  const sm = h.map((_, i) => (h[Math.max(0, i - 1)] + h[i] + h[Math.min(nb - 1, i + 1)]) / 3);
+  const peaks = []; for (let i = 0; i < nb; i++) if (sm[i] > 0 && sm[i] >= (sm[i - 1] ?? 0) && sm[i] >= (sm[i + 1] ?? 0) && (peaks.length === 0 || i - peaks[peaks.length - 1] > 1)) peaks.push(i);
+  peaks.sort((a, b) => sm[b] - sm[a]);
+  for (let a = 0; a < peaks.length; a++) for (let b = a + 1; b < peaks.length; b++) {
+    const i = Math.min(peaks[a], peaks[b]), j = Math.max(peaks[a], peaks[b]);
+    let v = i + 1; for (let t = i + 1; t < j; t++) if (sm[t] < sm[v]) v = t;
+    const cut = lo + (v + 0.5) * w, left = x.filter(t => t < cut), right = x.filter(t => t >= cut);
+    if (sm[v] < 0.5 * Math.min(sm[i], sm[j]) && Math.min(left.length, right.length) >= 0.1 * n) {
+      return { ...base, shape: 'bimodal', outcomes: [{ chance: left.length / n, medianWd: median(left), fromWd: left[0], toWd: left[left.length - 1] }, { chance: right.length / n, medianWd: median(right), fromWd: right[0], toWd: right[right.length - 1] }] };
+    }
+  }
+  if (p90 - p10 <= Math.max(2, 0.03 * Math.max(1, p50))) return { ...base, shape: 'tight' };
+  const kurt = sd > 0 ? x.reduce((a, b) => a + (b - mean) ** 4, 0) / n / sd ** 4 - 3 : 0;
+  if (p99 - p50 > 1.5 * Math.max(1, p50 - p1) || kurt > 1) return { ...base, shape: 'fat-tailed', excessKurtosis: kurt };
+  return { ...base, shape: 'moderate', excessKurtosis: kurt };
+}
+
+/** One line for the report and the agent. */
+export function shapeText(s) {
+  if (s.shape === 'bimodal') return `Two outcomes: ${Math.round(s.outcomes[0].chance * 100)} % around ${s.outcomes[0].medianWd} wd and ${Math.round(s.outcomes[1].chance * 100)} % around ${s.outcomes[1].medianWd} wd.`;
+  if (s.shape === 'fat-tailed') return `Fat tail: P99 is ${s.p99 - s.p50} wd beyond the median, P10 only ${s.p50 - s.p10} wd before it.`;
+  if (s.shape === 'tight') return `Tight: P10 to P90 spans ${s.p90 - s.p10} wd.`;
+  return s.shape === 'moderate' ? `Moderate spread: P10 to P90 spans ${s.p90 - s.p10} wd.` : 'Not enough iterations to read a shape.';
+}
