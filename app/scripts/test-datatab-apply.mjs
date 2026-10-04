@@ -13,9 +13,10 @@ import { build } from 'esbuild';
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.dt-apply-'));
 const norm = (f) => JSON.stringify(join(here, '../src/', f).split('\\').join('/'));
-writeFileSync(join(tmp, 'entry.jsx'), `export { dataTabActions } from ${norm('state/dataTab.js')};\nexport { agentChatActions } from ${norm('state/agentChat.js')};\nexport { spiderActions } from ${norm('state/spider.js')};`);
+writeFileSync(join(tmp, 'entry.jsx'), `export { dataTabActions } from ${norm('state/dataTab.js')};\nexport { agentChatActions } from ${norm('state/agentChat.js')};\nexport { spiderActions } from ${norm('state/spider.js')};
+export { scheduleApi } from ${norm('agent/scheduleApi.js')};`);
 await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'b.mjs'), jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
-const { dataTabActions, agentChatActions, spiderActions } = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
+const { dataTabActions, agentChatActions, spiderActions, scheduleApi } = await import(pathToFileURL(join(tmp, 'b.mjs')).href);
 rmSync(tmp, { recursive: true, force: true });
 
 let fails = 0;
@@ -65,6 +66,7 @@ function makeApp(project) {
     setState(s) { this.state = { ...this.state, ...(typeof s === 'function' ? s(this.state) : s) }; },
     snapUndo() { this.snaps++; }, toastUndo(m) { this.toasts.push(m); }, span: (r) => r.makespan, unit: () => 'd',
     stopLoop() {}, parityStale() {}, pushUpdate() {}, curSchedule() { return this.baseline; },
+    schedule() { return scheduleApi(this); }, // AGT-001: Accept reaches the engine through the typed schedule API
   };
   for (const [k, f] of Object.entries(dataTabActions)) app[k] = f.bind(app);
   for (const [k, f] of Object.entries(spiderActions)) app[k] = f.bind(app); // the Spider source follows an edit (a project without one is untouched)

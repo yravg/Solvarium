@@ -20,25 +20,25 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 
 - Design: session 5729878a produced a 27-board canvas (agent tab, turn states, review edits, alerts and recommendations, QSRA, optimise, skills, time-location chart, reports, skill lab, agent team). Canvas only: nothing under `app/` changed for it and nothing was committed.
 - The Grok PRD and the PRD that session used carry the same requirement IDs and headings; no Grok-only text was found (diagram labels were not compared).
-- Code: two waves on 2026-10-04 (HANDOFF.md, the two "PlanLab" sections). New screens F76, F80, F84, F85, F86, F87; suites `test:pl-*` and `test:pl2-*`.
+- Code: four waves on 2026-10-04 (HANDOFF.md, the "PlanLab" sections). New screens F76, F80, F84, F85, F86, F87; suites `test:pl-*`, `test:pl2-*`, `test:pl3-*`, `test:pl4-*`.
 - Chrome decision pending (Q-UI-1): PlanLab navy or SchedMate light. The canvas assumes light.
 
 ## 4. Coverage summary
 
 | Status | Requirements |
 |---|---|
-| done | 214 |
-| partial | 43 |
+| done | 216 |
+| partial | 41 |
 | missing | 7 |
 | total | 264 |
 
-Counts as of the third wave on 2026-10-04 (evening). What is still open, by reason:
+Counts as of the fourth wave on 2026-10-04 (night). What is still open, by reason:
 
 - Owner decision: OPT-004 (objective builder, F18 not added), REC-034 (compare overlay), OPT-001 (Q-OPT-1 "strict"), SCN-001 (unlimited scenarios against the `backups` cap), UI-004 (tab set per tenant), GEN-001 (PDF reader is a new dependency), AGT-003 (an Agent mode that applies without Accept), DRG-004 (marketing page), IMP-004 (.mpp reader is a new dependency), TLC-006 (drag chart editor on a chart under the no-restyle rule), COL-002 (server approver role needs a migration of the role constraint), OPT-020 (the three challenge XERs are not chosen).
 - Live outside service: RSK-003, IMP-005, INT-001, INT-002, ALR-010, ALR-017, HCK-006, HCK-007, RPT-004, ADM-001, KB-002, SEC-002 (identity provider), ENG-004 (trigger host).
 - Operations, certificate or SLA: SEC-001, SEC-004, SEC-005, SEC-006, SEC-009, NFR-006, ADM-012, WS-001.
 - Source text not in the repo (layout, column list): UI-001, UI-003, WS-002, WS-003.
-- Still to build: COL-001 (live transport; the editor sends `base` and polls), ENG-017 (header Level / Optimize around loaded LOE), NFR-003 (Level from the other screens off the UI thread), GNT-017 / IMP-007 / NFR-001 (100,000 rows proven, the tab runs out of memory at 150,000), GNT-013 (Tags and Expectations tabs), AGT-001 (chat agent through the typed API), NFR-007 (token streaming), SEC-007 (raw sockets need the container), IMP-001 / IMP-003 (see the cells), ENG-013 (46 in-progress field mismatches).
+- Still to build (each improved in wave 4, the row says what is left): COL-001 (push stream built; no co-editing as typed, whole-record conflict, one server process), NFR-003 (Level leaves the page from every screen at 2,000 activities; CPM, Level from the chat, the re-level after Accept and the first plan of Optimize stay on the page), GNT-017 / IMP-007 / NFR-001 (500,000 rows proven; one million needs Gantt rows built only for the window, about 5.4 GB otherwise), GNT-013 (Tags and Expectations tabs built on an assumed meaning; editable codes and one strip of eleven tabs), AGT-001 (one typed schedule API for the chat; four call paths still reach the engine directly), SEC-007 (the sandbox closes its own network in JavaScript; a kernel-level block needs the container), IMP-001 / IMP-003 (P6 risks imported, exported XER checked structurally; a manual load in P6 is the owner's), ENG-013 (36 in-progress late-date mismatches; the P6 rule for a started activity with a complete or started SS successor is not found).
 
 Strongest: Gantt grid and bars (SPG parity), CPM and drag engine, AIRL levelling, XER / XML import and export, DCMA checks, Monte Carlo and risk register, forensic TIA with fragnets, agent proposals with Accept / undo / sessions, audit log, tenants and billing.
 
