@@ -8,6 +8,11 @@ import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, 
 export const MIP_TIA = 'MIP 3.6/3.7';
 // delay party tags: who owns an event's delay. The Update windows concurrency flag reads employer vs contractor.
 export const PARTIES = ['employer', 'contractor', 'neutral'];
+// TIA-001 · an attachment of a delay event: the file's name, size and type, and its content (a data URL) only up to ATTACH_MAX bytes so the
+// event library stays inside the browser's storage; a larger file is kept by name. nextEventId: the first free EV-nn.
+export const ATTACH_MAX = 200000;
+export const attachmentOf = (file, dataUrl) => ({ name: String(file.name || 'file').slice(0, 120), size: file.size | 0, type: file.type || '', ...(dataUrl && file.size <= ATTACH_MAX ? { data: dataUrl } : {}) });
+export const nextEventId = (events) => { const id = (n) => 'EV-' + String(n).padStart(2, '0'), used = new Set(events.map(e => e.id)); let n = 1; while (used.has(id(n))) n++; return id(n); };
 // one event as stored: party tag always one of PARTIES (a missing or unknown tag from an old library → 'neutral')
 export const eventRecord = (ev) => ({ ...ev, tag: PARTIES.includes(ev.tag) ? ev.tag : 'neutral', via: ev.via || '' });
 
