@@ -89,7 +89,7 @@ export const agentChatActions = {
           role: 'agent',
           text: (a.pre ? a.pre + '\n' : '') + a.text,
           chips: a.chips || [], matches: a.matches || [],
-          proposal: a.proposal ? this.attachProposalImpact(a.proposal) : null, mode: 'rules',
+          proposal: a.proposal ? this.schedule().propose(a.proposal) : null, mode: 'rules',
         });
         return;
       }
@@ -106,7 +106,7 @@ export const agentChatActions = {
           role: 'agent',
           text: sp.summary,
           chips: [], mode: 'rules', matches: sp.matches || [],
-          proposal: this.attachProposalImpact({
+          proposal: this.schedule().propose({
             id: 'sp' + Date.now(), status: 'pending', summary: sp.summary, structural: sp.structural, rows: sp.rows,
             matches: sp.matches || [], scenarioName: sp.scenarioName, editCount: (sp.rows || []).filter(r => r.field !== 'warning').length,
           }),
@@ -143,7 +143,7 @@ export const agentChatActions = {
             if (r.ok) {
               await this.agentReply({
                 role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
-                proposal: this.attachProposalImpact(r.proposal), mode: modeTag,
+                proposal: this.schedule().propose(r.proposal), mode: modeTag,
               });
               return;
             }
@@ -162,7 +162,7 @@ export const agentChatActions = {
         if (r.ok) {
           await this.agentReply({
             role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
-            proposal: this.attachProposalImpact(r.proposal), mode: 'rules',
+            proposal: this.schedule().propose(r.proposal), mode: 'rules',
           });
         } else {
           await this.agentReply({ role: 'agent', text: 'I need a clearer scope. ' + (r.warnings || []).join(' ') + '\nExample: ' + this.agentExamples()[0], chips: r.chips || [], mode: 'rules', warn: true });
@@ -204,7 +204,7 @@ export const agentChatActions = {
     if (Agent.resolveEditIntent(p, msg).kind !== 'unknown') return null;
     const ctx = this.analysisCtx(this.renderVals());
     const meta = { ...ctx.meta, startDate: ctx.startDate };
-    const env = { E: this.E, project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
+    const env = { schedule: this.schedule(), project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
     if (key === 'health') env.sc = scorecardModel(ctx); // T-28-11: the same model the Scorecard screen shows
     if (!ctx.isDemo && p) {
       const risk = this.state.an.risk || {};
@@ -271,7 +271,7 @@ export const agentChatActions = {
     if (P.props && !P.demo) {
       const edits = P.rows.map(r => ({ raw: true, activityId: r.id, activityName: r.name.startsWith(r.id) ? r.name.slice(r.id.length).trim() : r.name, field: r.what, before: r.before || '—', after: r.after }));
       const ids = [...new Set(edits.map(e => e.activityId))], matches = [{ label: P.title.toLowerCase(), count: ids.length, ids }];
-      const { project: _drop, ...prop } = this.attachProposalImpact({ id: 'cl' + Date.now(), status: 'pending', summary: text, kind: 'cleanse', edits, fix: { kind: 'cleanse', props: P.props }, project: P.project, chips: [], matches, scenarioName: P.title, editCount: edits.length });
+      const { project: _drop, ...prop } = this.schedule().propose({ id: 'cl' + Date.now(), status: 'pending', summary: text, kind: 'cleanse', edits, fix: { kind: 'cleanse', props: P.props }, project: P.project, chips: [], matches, scenarioName: P.title, editCount: edits.length });
       return { ...out, text, matches, proposal: prop };
     }
     const edits = (P.cuts || []).filter(c => byId.has(c.id)).map(c => { const x = byId.get(c.id); return { activityId: c.id, activityName: x.name, field: 'duration', before: x.dur, after: Math.max(0, x.dur - c.wd) }; });
@@ -279,7 +279,7 @@ export const agentChatActions = {
     const matches = [{ label: 'least-cost crash', count: edits.length, ids: edits.map(e => e.activityId) }];
     return {
       ...out, text, matches,
-      proposal: this.attachProposalImpact({ id: 'lc' + Date.now(), status: 'pending', summary: text, kind: 'set_duration', edits, chips: [], matches, scenarioName: 'Crash to least cost', editCount: edits.length }),
+      proposal: this.schedule().propose({ id: 'lc' + Date.now(), status: 'pending', summary: text, kind: 'set_duration', edits, chips: [], matches, scenarioName: 'Crash to least cost', editCount: edits.length }),
     };
   },
   // An analysis screen hands the agent a ready proposal (weather lag, acceleration plan): it lands as a normal
@@ -289,7 +289,7 @@ export const agentChatActions = {
     const ids = [...new Set(edits.map(e => e.activityId))];
     const matches = [{ label: kind || 'analysis', count: ids.length, ids }];
     this.agentPush({ role: 'agent', text: summary, chips: [], mode: 'rules', matches,
-      proposal: this.attachProposalImpact({ id: 'an' + Date.now(), status: 'pending', summary, kind: kind || 'analysis', edits, chips: [], matches, scenarioName: scenarioName || summary, editCount: edits.length }) });
+      proposal: this.schedule().propose({ id: 'an' + Date.now(), status: 'pending', summary, kind: kind || 'analysis', edits, chips: [], matches, scenarioName: scenarioName || summary, editCount: edits.length }) });
     this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread' } }));
     return true;
   },
@@ -321,7 +321,7 @@ export const agentChatActions = {
     }
     // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
     const preChange = this.snapshotChangeBaseline(this.project, this.curSchedule());
-    const E = this.E;
+    const E = this.E, S = this.schedule(), cs = { label: String(prop.summary || prop.kind || 'Accept'), edits: prop.edits || prop.rows || [] };
     let before = this.span(this.curSchedule());
     const wasLeveled = !!(this.leveled && this.leveled.ok);
     let unit = this.unit();
@@ -342,7 +342,7 @@ export const agentChatActions = {
       ...edited, horizon,
       calendars: growCalendars(E, this.project.calendars, horizon, day0, edited.activities.some(a => a.cal === 'wd5' || a.cal === 'all7')),
     };
-    const cpm = E.solveCPM(proj);
+    const cpm = S.cpm(proj);
     if (!cpm.ok) {
       // Leave proposal pending — do not mark accepted.
       this.agentPush({ role: 'agent', text: 'Could not apply the edits: ' + cpm.error + '\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
@@ -352,17 +352,17 @@ export const agentChatActions = {
     const auditChanges = diffProjects(this.project, proj);
     const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
     const preEdit = this.cloneProject(this.project).activities; // the scenario's base for Review edits / merge (workspace F80)
-    this.project = this.spiderSyncEdit(proj); this.baseline = cpm; // the Spider source follows the edit (io/spiderEdit.js)
-    this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
-    if (prop.structural) { this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST'; }
+    S.commit(cs, { project: this.spiderSyncEdit(proj), baseline: cpm, leveled: null, levelEvents: null }, by); // AGT-001: Accept writes the plan through commit; the Spider source follows the edit (io/spiderEdit.js)
+    this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
+    if (prop.structural) S.commit(cs, { order: S.order(proj, 'LST'), orderRule: 'LST' }, by);
     this.stopLoop();
     let after, kind;
     if (wasLeveled && hadSpiderPlan && this.spiderOn()) {
       this.spiderLevelRun({}, { silent: true }); // the Spider plan is levelled again on the edited project
       after = this.span(this.leveled); kind = 'Spider RSC leveled';
     } else if (wasLeveled) {
-      const res = this.levelPlan(this.order, proj);
-      this.leveled = res; this.levelEvents = res.events;
+      const res = S.level(this.order, proj);
+      S.commit(cs, { leveled: res, levelEvents: res.events }, by);
       after = this.span(res); kind = 'AIRL leveled';
     } else {
       after = this.span(cpm); kind = 'CPM';

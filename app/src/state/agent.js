@@ -10,8 +10,11 @@ import { classifyQuery } from '../agent/templates.js';
 import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.js';
 import { rulesAnswer, runEval } from '../agent/evalset.js';
 import { answerSpiderQuery } from '../agent/spiderAnswers.js';
+import { scheduleApi } from '../agent/scheduleApi.js';
 
 export const agentActions = {
+  // AGT-001: the agent reads, solves and writes the plan only through this object (agent/scheduleApi.js)
+  schedule() { return this._schedule || (this._schedule = scheduleApi(this)); },
   // ---------- scheduling agent (chat → deterministic proposals → replan) ----------
   agentPush(msg) {
     // functional updates throughout: several agent setStates land in one React
@@ -52,7 +55,7 @@ export const agentActions = {
   // the chat runs (model args checked by agent.js against the wording).
   async agentBench(id) {
     const p = this.E.buildConstruction();
-    const cpm = this.E.solveCPM(p);
+    const cpm = this.schedule().cpm(p);
     const edit = (r) => (r && r.ok ? { kind: r.kind, value: r.value, ids: [...new Set(r.proposal.edits.map(e => e.activityId))] } : null);
     this.setState(s => ({ agent: { ...s.agent, bench: { busy: true, id } } }));
     const rules = await runEval(q => rulesAnswer(p, q));
@@ -154,7 +157,7 @@ export const agentActions = {
     return answerSpiderQuery(q, sv.view, p, { group });
   },
   agentAnswerQueryCore(q) {
-    const p = this.project, E = this.E;
+    const p = this.project, S = this.schedule();
     const sv = this.agentSpider();
     if (sv) { const sp = this.agentSpiderAnswer(q, sv); if (sp) return sp; }
     const sched = sv ? sv.sched : this.curSchedule();
@@ -162,8 +165,8 @@ export const agentActions = {
     const spanOf = (res) => this.span(res);
     if (q.type === 'level') {
       const before = spanOf(sched);
-      const res = this.levelPlan();
-      this.leveled = res; this.levelEvents = res.events; this._critCache = null;
+      const res = S.level();
+      S.commit({ label: 'Level resources', edits: [] }, { leveled: res, levelEvents: res.events }); this._critCache = null;
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: res.events.length } });
       const delayed = res.events.filter(e => e.delayed > 0).length;
       this.pushUpdate('level', 'Leveled · AIRL (from chat)', `${before}${unit} → ${spanOf(res)}${unit} · ${delayed} pushed`);
@@ -189,7 +192,7 @@ export const agentActions = {
     if (q.type === 'fix_housekeeping') {
       const hk = Agent.buildHousekeepingProposal(p, this.cpmForView());
       if (!hk.ok) return { text: hk.summary };
-      const proposal = this.attachProposalImpact(hk.proposal);
+      const proposal = S.propose(hk.proposal);
       return { text: hk.summary, proposal, matches: proposal.matches };
     }
     if (q.type === 'float_of') {
@@ -239,7 +242,7 @@ export const agentActions = {
       if (!pack.ok) return { text: pack.summary, warn: true };
       return {
         text: pack.summary,
-        proposal: this.attachProposalImpact(pack.proposal),
+        proposal: S.propose(pack.proposal),
         matches: pack.proposal.matches,
       };
     }
@@ -360,13 +363,13 @@ export const agentActions = {
       return { text: buildProjectSummary(p).text, chips: [] };
     }
     if (q.type === 'crash_advice') {
-      const ranked = Agent.crashAdvice(p, (id, cut) => this.E.crashWhatIf(p, id, cut, { mode: 'airl', order: this.order }));
+      const ranked = Agent.crashAdvice(p, (id, cut) => S.crashWhatIf(id, cut));
       if (!ranked.length) return { text: 'No activity has crash data (max cut and cost per day) — add it in the Data tab first.' };
       const lines = ranked.slice(0, 5).map(r => `${r.actId} ${r.name}: cut ${r.cut}${unit} saves ${r.savedWd}${unit} · time + LD ${this.fmtMoney(r.timeSaving + r.penaltySaving)} − crash ${this.fmtMoney(r.crashCost)} = ${r.net >= 0 ? '+' : ''}${this.fmtMoney(r.net)}`);
       const best = ranked[0];
       if (best.net <= 0) return { text: 'No crash pays for itself on the current plan:\n' + lines.join('\n') + '\nCrash what-ifs are in the Drag Lab.' };
       const text = `Best crash on the current plan: ${best.actId} ${best.name}, net ${'+' + this.fmtMoney(best.net)}.\n` + lines.join('\n');
-      const proposal = this.attachProposalImpact({
+      const proposal = S.propose({
         id: 'crash' + Date.now(), status: 'pending', summary: text, kind: 'add_duration_days', chips: [],
         edits: [{ activityId: best.actId, activityName: best.name, field: 'duration', before: best.dur, after: best.dur - best.cut }],
         matches: [{ label: best.actId, count: 1, ids: [best.actId] }],
@@ -380,7 +383,7 @@ export const agentActions = {
       const targetLabel = c.target.id + ' ' + c.target.name;
       const lines = (c.edits || []).map(e => compressReduceLine(e.activityId, e.before, e.after));
       const text = compressIntro(targetLabel) + (lines.length ? '\n' + lines.join('\n') : '\nNo upstream durations available to cut.');
-      const proposal = c.edits.length ? this.attachProposalImpact({
+      const proposal = c.edits.length ? S.propose({
         id: 'cmp' + Date.now(), status: 'pending', summary: text, kind: 'set_duration', edits: c.edits, chips: q.chips,
         matches: [{ label: (q.targetText || c.target.name).toLowerCase(), count: 1 }],
         scenarioName: `Pull in ${c.target.name} ${c.days}d`, editCount: c.edits.length,
