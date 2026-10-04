@@ -4,7 +4,7 @@
 //   modelName, templates: [{ key, label, onClick }], canVersion, onOpen(result, mode, lang) → Promise
 import React, { useState } from 'react';
 import * as E from '../engine/engine.js';
-import { STEPS, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, generate, problemText, trIn } from '../agent/scheduleBuilder.js';
+import { STEPS, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, generate, problemText, changeCount, trIn } from '../agent/scheduleBuilder.js';
 
 const mono = "'IBM Plex Mono',monospace";
 const bubble = (me) => ({ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '80%', padding: '7px 11px', borderRadius: 10, fontSize: 12.5, lineHeight: 1.45, background: me ? '#2F6B4F' : '#FFFDF6', color: me ? '#FFFDF6' : '#16261F', border: me ? 'none' : '1px solid #E0D6C2' });
@@ -118,7 +118,7 @@ function Preview({ res, detail, t, lang, b, busy, open, modelName }) {
   return (
     <div style={{ ...bubble(false), maxWidth: '100%', width: '100%' }} data-testid="builder-preview">
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
-        <b>{t('builder.preview')}</b><span>{res.spec.name}</span>
+        <b>{t('builder.preview')}</b><span>{res.spec.name}</span>{res.project ? <b data-testid="builder-edits">{t('builder.edits', { n: changeCount(res.project) })}</b> : null}
         <span style={{ fontSize: 11, color: '#5C6B60' }}>{modelName ? t('builder.source_model', { model: modelName }) : t('builder.source_sample')}</span>
         <div style={{ flex: 1 }} />
         {res.finish ? <span data-testid="builder-finish" style={{ fontFamily: mono, fontSize: 11.5 }}>{t('builder.planned_finish', { date: res.finish })}</span> : null}
@@ -138,6 +138,7 @@ function Preview({ res, detail, t, lang, b, busy, open, modelName }) {
         </div>
       </div>
       <Problems res={res} t={t} lang={lang} />
+      {res.diffText ? <pre data-testid="builder-diffs" style={{ margin: '8px 0 0', fontSize: 12, whiteSpace: 'pre-wrap', fontFamily: mono }}>{res.diffText}</pre> : null}
       {b.onOpen ? (
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
           <button type="button" style={ok ? primary : btn} disabled={!ok || busy} onClick={() => open('new')} data-testid="builder-open-new">{t('builder.open_new')}</button>
