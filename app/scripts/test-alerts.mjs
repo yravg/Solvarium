@@ -78,7 +78,20 @@ ok(live.activities.filter(x => x.id !== 'A7' && x.id !== 'A8').every(x => dn.act
   const cp = Ru.evaluateRules(E, moved, snap).find(x => x.rule === 'critical_path');
   ok(!!cp && cp.key.startsWith('critical_path:'), 'ALR-015 critical path change found', cp && cp.detail);
   const mr = f.find(x => x.rule === 'milestone_risk');
-  ok(Ru.routedTo([mr], 'planner').length === 1 && Ru.routedTo([mr], 'stranger').length === 0 && Ru.normalizeSettings({ routing: { milestone_risk: ['admin'] } }).routing.milestone_risk[0] === 'admin' && Ru.routedTo([{ roles: ['admin'] }], 'planner').length === 0, 'ALR-016 role-based routing'); }
+  ok(Ru.routedTo([mr], 'planner').length === 1 && Ru.routedTo([mr], 'stranger').length === 0 && Ru.normalizeSettings({ routing: { milestone_risk: ['admin'] } }).routing.milestone_risk[0] === 'admin' && Ru.routedTo([{ roles: ['admin'] }], 'planner').length === 0, 'ALR-016 role-based routing');
+  // custom constraints: a limit the planner sets on an activity; a change upstream that propagates past it raises one finding that names where it came from
+  const c0 = E.solveCPM(live), cons = [{ act: 'A30', type: 'finish_by', day: c0.F.A30 + 2 }, { act: 'A30', type: 'start_by', day: c0.S.A30 }, { act: 'A1', type: 'finish_by', day: c0.F.A1 }, { act: 'ZZ9', type: 'finish_by', day: 0 }];
+  const cc = (proj, s) => Ru.evaluateRules(E, proj, snap, { constraints: cons, ...s }).filter(x => x.rule === 'custom_constraint');
+  ok(Ru.RULES.includes('custom_constraint') && cc(live).length === 0 && Ru.normalizeSettings({ constraints: [...cons, { act: 'A1', type: 'nonsense', day: 3 }, { act: '', type: 'finish_by', day: 3 }, { act: 'A1', type: 'finish_by', day: 'x' }, null] }).constraints.length === 4
+    && Ru.normalizeSettings().constraints.length === 0, 'ALR-015 custom constraints: held on the plan as it stands; settings keep only well-formed ones');
+  const up = c0.order.find(id => c0.TF[id] === 0 && live.activities.find(a => a.id === id).dur > 2), late = { ...live, activities: live.activities.map(x => (x.id === up ? { ...x, dur: x.dur + 6 } : x)) }, c1 = E.solveCPM(late), hit = cc(late);
+  const fin = hit.find(x => x.key === 'custom_constraint:A30:finish_by:' + (c0.F.A30 + 2)), st1 = hit.find(x => x.key.startsWith('custom_constraint:A30:start_by:'));
+  ok(hit.length === 2 && !!fin && !!st1 && fin.ids[0] === 'A30' && fin.ids.join() === 'A30,' + up && new RegExp('over by ' + (c1.F.A30 - c0.F.A30 - 2) + ' d').test(fin.detail) && fin.detail.includes('Propagated from: ' + live.activities.find(a => a.id === up).name + ' (+' + (c1.F[up] - c0.F[up]) + ' d)')
+    && fin.roles.join() === 'planner,admin', 'ALR-015 custom constraint propagation: an upstream delay breaks the limit downstream, the finding names the origin and its shift; an untouched constraint stays quiet', hit.map(x => [x.key, x.detail]));
+  ok(cc(late, { rules: { custom_constraint: false } }).length === 0 && Ru.evaluateRules(E, late, { ...snap, finish: undefined }, { constraints: cons }).some(x => x.rule === 'custom_constraint' && !/Propagated/.test(x.detail)), 'ALR-015 custom constraints: switch off; a snapshot taken before the rule gives no origin; an activity that is gone is skipped');
+  const scr = (await import('fs')).readFileSync(new URL('../src/workspace/windows/F76Window.jsx', import.meta.url), 'utf8'), L = (await import('../src/i18n/ws/alerts.js')).default;
+  ok(/testid="f76-cons-add"/.test(scr) && /'f76-cons-del-' \+ i/.test(scr) && /constraints: \[\.\.\.settings\.constraints, /.test(scr) && ['rule_custom_constraint', 'cons_finish_by', 'cons_start_by', 'cons_act', 'cons_day', 'cons_add', 'cons_remove'].every(k => L.en['ws.alr.' + k] && L.id['ws.alr.' + k]),
+    'ALR-015 custom constraints: the Rules tab adds and removes them, strings in both languages'); }
 
 { const st = S.emptyState(), snap = Ru.snapshotOf(E, live), f = Ru.evaluateRules(E, live, snap)[0];
   const ra = S.raiseRuleAlert(st, f, { id: 'ra', now: 1 });
