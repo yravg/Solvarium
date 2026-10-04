@@ -167,7 +167,7 @@ section('AST-005 on Accept the change set lands in a new scenario named from the
   const none = acceptInto([base], null, entry, true);
   ok(none.scenarios.length === 1 && none.scenarios[0] === base && none.activeId === null && none.name === null, 'current draft with no scenario open: the working plan is the draft, no scenario is made or changed');
   const tab = read('../src/views/AgentTab.jsx');
-  ok(chat.includes('agentDecide(msgT, accept, draft = false)') && chat.includes('acceptInto(this.scenarios, this.activeScenarioId, entry, draft)') && chat.includes('this.agentDecide(msgT, true, draft)'),'Accept routes through acceptInto with the choice, also after a large set streamed in (static wiring)');
+  ok(chat.includes('agentDecide(msgT, accept, draft = false, by = ') && chat.includes('acceptInto(this.scenarios, this.activeScenarioId, entry, draft)') && chat.includes('this.agentDecide(msgT, true, draft, by)'),'Accept routes through acceptInto with the choice, also after a large set streamed in (static wiring)');
   ok(tab.includes('onDecide(p.t, true, true)') && tab.includes('agent-accept-draft') && tab.includes('onDecide(p.t, true)}'),'the proposal card has Accept (new scenario) and Into current draft (static wiring)');
 }
 
