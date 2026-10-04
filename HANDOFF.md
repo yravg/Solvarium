@@ -1094,3 +1094,9 @@ Verified: every Node suite in `test.yml`, build, size budget, browser flows e2e-
 - AGT-003 (commit 031bbf97): mode select in the Agent composer. `agent/steps.js` `modeReply(msg, mode)` runs at the top of `agentReply`: Ask drops the proposal and says so, Plan marks it `planOnly` (`agentDecide` refuses Accept, the card shows "Plan only"), Agent or no mode returns the same object. State: `agent.chatMode` (not saved with the session; default Agent).
 - Verified: `test:agent`, `test:agent-sessions`, `test:agent-spider`, `test:locale-parity`, build, single file 1,987,672 / 2,000,000 B, browser check of the three modes on the construction demo (0 page errors).
 - Open: Ask-mode note is English only (chat replies are not localized); an Agent mode that applies without Accept stays an owner decision.
+
+## 2026-10-04 Session c4, part 4: GEN-001 CSV
+
+- A CSV activity table (comma or semicolon, quoted cells, BOM) now opens from the chat paperclip, the header import and drag-and-drop. `io/xlsxGantt.js` `csvToWorkbook` turns the CSV into a one-sheet workbook and the existing Excel readers do the rest (task table or the P6 activity-table template); no reader of its own. `uploadGuard` checks a .csv as text before the conversion; `importCheck` lists it.
+- Verified: `test:agent` (csv checks), the 16 node suites that read the import files, build, single file 1,988,240 / 2,000,000 B, browser: a synthetic CSV attached in the chat gives the import preview (4 activities, 3 links), a CSV that is no schedule gives "Import failed".
+- Open on GEN-001: PDF (no PDF text reader in the repo; a new dependency is the owner's decision). A line break inside a quoted CSV cell is not supported. The drop overlay text in `App.jsx` does not name .csv yet.

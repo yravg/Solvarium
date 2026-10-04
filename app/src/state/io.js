@@ -9,7 +9,7 @@ import { activeProvider, providerReady } from '../agent/models.js';
 import { SHIPPED_TEMPLATES } from '../io/shippedTemplates.js';
 import { aiMapWorkbook, loadLearned, saveLearned } from '../io/xlsxAiMap.js';
 import { getAskSheet } from '../io/importPrefs.js';
-import { ganttToProject, projectToGanttWorkbook, readGanttWorkbook, taskSheetToProject, listWorkbookSheets } from '../io/xlsxGantt.js';
+import { ganttToProject, projectToGanttWorkbook, readGanttWorkbook, taskSheetToProject, listWorkbookSheets, csvToWorkbook } from '../io/xlsxGantt.js';
 import { guardUpload, sizeProblem } from '../io/uploadGuard.js';
 import { isMSPXML, mspxmlToProject } from '../io/mspxml.js';
 import { noActivities, xmlProblem } from '../io/importCheck.js';
@@ -59,7 +59,7 @@ export const ioActions = {
     try {
       const big = sizeProblem(file.size || 0); // refuse before reading the bytes
       if (big) throw new Error(big);
-      const buf = await file.arrayBuffer();
+      let buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
       // several sheets in a workbook: ask which to import (Settings toggle), same for the AI import
       if (bytes[0] === 0x50 && bytes[1] === 0x4B && !(opts && (opts.sheet || opts.sheetAsked)) && getAskSheet()) {
@@ -68,10 +68,11 @@ export const ioActions = {
       }
       const pre = guardUpload(bytes, name);
       if (pre) throw new Error(pre);
+      if (ext === 'csv') buf = csvToWorkbook(buf);
       const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart();
       const isZip = bytes[0] === 0x50 && bytes[1] === 0x4B;
       let kind, project, meta, xerText = null;
-      if (isZip || ext === 'xlsx' || ext === 'xlsm') {
+      if (isZip || ext === 'xlsx' || ext === 'xlsm' || ext === 'csv') {
         kind = 'XLSX';
         const so = opts && opts.sheet ? { sheet: opts.sheet } : {};
         let gantt = null;

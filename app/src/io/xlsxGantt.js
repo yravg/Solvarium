@@ -47,6 +47,21 @@ export function parseTextDate(s) {
 export function slug(s, max = 24) {
   return String(s).toUpperCase().replace(/\(.*?\)/g, ' ').replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, max).replace(/-$/, '') || 'ROW';
 }
+/** CSV bytes (comma or semicolon, quoted cells, BOM) → the bytes of a one-sheet workbook, so a CSV table goes through the same readers as Excel. */
+export function csvToWorkbook(input) {
+  const lines = new TextDecoder('utf-8').decode(toU8(input)).replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim()); // ponytail: a line break inside a quoted cell is not supported; a real CSV parser if such files turn up
+  const sep = lines[0] && lines[0].split(';').length > lines[0].split(',').length ? ';' : ',';
+  const cells = (l) => {
+    const out = []; let cur = '', q = false;
+    for (let i = 0; i < l.length; i++) {
+      const ch = l[i];
+      if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if (ch === sep && !q) { out.push(cur); cur = ''; } else cur += ch;
+    }
+    out.push(cur);
+    return out.map(c => (c.trim() !== '' && !isNaN(c) ? +c : c));
+  };
+  return writeXlsx([{ name: 'CSV', rows: lines.map(cells) }]);
+}
 export function toU8(input) {
   if (input instanceof Uint8Array) return input;
   if (input instanceof ArrayBuffer) return new Uint8Array(input);
