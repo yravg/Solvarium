@@ -145,6 +145,7 @@ export const ioActions = {
     this.initDataset('custom', false);
     const cpm = this.baseline;
     this.setState({ importSummary: this.buildImportSummary(kind, name, project, meta, cpm) });
+    this.toastUndo(tr('import.rescheduled', { n: project.activities.length }), 4000); // IMP-006
   },
   buildImportSummary(kind, name, project, meta, cpm) {
     const m = meta || {};
