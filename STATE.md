@@ -3,13 +3,13 @@
 The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-04 night (local main: PlanLab wave 4 and the F80 scenario Excel book of session c4; PlanLab PRD 216 done / 41 partial / 7 missing, open rows by reason in section 4 of `docs/prds/planlabai.prd.md`; nothing pushed after 9c3eda5)
+Updated: 2026-10-04 late night (local main: PlanLab wave 5, and P6 WBS names in #mentions by session c4; PlanLab PRD 221 done / 36 partial / 7 missing, open rows by reason in section 4 of `docs/prds/planlabai.prd.md`; nothing pushed after 9c3eda5)
 
 ## Where things are
 - Repo `yraveragework/yraverageSchedMate`. On `main`: PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing).
 - PR 6 (wave 2 + w3) is on `main`. The canvas-alignment PR adds, per `docs/plans/canvas-alignment/README.md` (register of fixed / not added): c01-c12 gap fixes and w12 (F02 unsaved prompt, menu bar + toolbar, role presets, U01-U05, U10, U11 jobs / toasts).
 - Programme: 87 screens (F01-F75 + U01-U12) of the canvas "SchedMate Spider Feature Screens". Contract: `docs/WORKSPACE.md` (incl. "Tooltips and right-click help": `api.tip`, `api.contextMenu`, `data-tip`, `data-help`).
-- Single file = lite edition (lazy windows degrade offline), budget 2.0 MB (`docs/RELEASE.md`). The stylesheet rides in the gzip payload since `4e15de7`: 1,977,492 B after wave 4, 22 KB of headroom.
+- Single file = lite edition (lazy windows degrade offline), budget 2.0 MB (`docs/RELEASE.md`). The stylesheet rides in the gzip payload since `4e15de7`: 1,983,448 B after wave 5, 16.5 KB of headroom (0.8 %): the next feature in the shell bundle needs a lazy module or an owner decision on the budget.
 - Design canvases: register `docs/references/design-canvases.md` (keys FS, PL, OLD; one writer per canvas, name it as `canvas <key>` in the checkpoint task line). The yraverage Hub project page shows it and can start a push.
 
 ## Owner decisions (recorded)
