@@ -659,6 +659,23 @@ export function writeBackXER(xer, project, opts = {}) {
     }
   }
 
+  // IMP-001: a table of the source file that this export does not write is carried through. task_id / proj_id point at the exported
+  // rows (a row of a removed activity or of another project is dropped); a table keyed on another id the export renumbers is left out.
+  if (src) {
+    const newTask = {}; for (const r of task.rows) newTask[r.task_code] = r.task_id;
+    for (const [name, t] of Object.entries(src.tables)) {
+      if (px.tables[name] || t.fields.some(f => ['wbs_id', 'rsrc_id', 'clndr_id', 'fk_id', 'taskrsrc_id', 'pred_task_id'].includes(f))) continue;
+      const rows = [];
+      for (const r of t.rows) {
+        const o = { ...r };
+        if ('task_id' in o) { o.task_id = newTask[srcCode[r.task_id]]; if (o.task_id == null) continue; }
+        if (o.proj_id) { if (srcProj && r.proj_id !== srcProj.proj_id) continue; o.proj_id = projRow.proj_id; }
+        rows.push(o);
+      }
+      px.tables[name] = { fields: t.fields.slice(), rows };
+    }
+  }
+
   // project row: data date and the source file's scheduling options
   const P = T('PROJECT');
   for (const f of ['last_recalc_date', 'critical_path_type', 'critical_drtn_hr_cnt', 'plan_end_date']) field(P, f);
