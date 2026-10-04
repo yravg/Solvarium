@@ -3559,6 +3559,7 @@ export default {
   'agenttab.scenarios': 'SCENARIOS',
   'agenttab.schedule_agent': 'Schedule agent',
   'agenttab.search_chats': 'search chats…',
+  'agenttab.tags': 'tags, comma separated',
   'agenttab.select_the_first_edited_activity_on_the': 'Select the first edited activity on the Gantt',
   'agenttab.send': 'Send ▶',
   'agenttab.set_baseline': 'Set baseline',
