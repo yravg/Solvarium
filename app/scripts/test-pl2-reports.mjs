@@ -149,13 +149,26 @@ section('AGT-004 background runs tray and notifications');
   ok(/data-testid=\{'act-job-' \+ j\.id\}/.test(tray) && /data-testid=\{'act-cancel-' \+ j\.id\}/.test(tray) && /role="progressbar"/.test(tray) && /data-testid="act-proposal-accept"/.test(tray) && /data-testid=\{'act-note-' \+ n\.key\}/.test(tray), 'the tray screen draws the jobs (progress bar, Cancel) and the notifications (agent proposal with Accept / Reject)');
 }
 
-section('AST-005 on Accept the change set lands in a new scenario named from the request (the "current draft" choice is not built)');
+section('AST-005 on Accept the change set lands in a new scenario named from the request, or in the current draft if the user chose so');
 {
   const chat = read('../src/state/agentChat.js'), agent = read('../src/agent/agent.js');
   ok(/scenarioNameFrom\(message, \{ fallback: 'Agent edits' \}\)/.test(agent), 'the proposal carries a scenario name made from the request wording');
   ok(scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }) !== 'Agent edits' && scenarioNameFrom('', { fallback: 'Agent edits' }) === 'Agent edits', 'the name comes from the request; an empty request falls back to "Agent edits"', scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }));
   ok(/prop\.scenarioName \|\| .*'Agent edits'/.test(chat) && /creator: 'agent'/.test(chat), 'Accept creates a scenario with that name, created by the agent');
-  ok(!/currentDraft|intoDraft|draftTarget/.test(chat), 'there is no "accept into the current draft" path: that half of the requirement is open');
+  const { acceptInto } = await import('../src/agent/wording.js');
+  const base = { id: 's1', name: 'Recovery A', project: { v: 1 }, order: [1], orderRule: 'LST', base: 'b0', parent: null, creator: 'user', changeBaseline: 'cb0', wasLeveled: false };
+  const entry = { id: 's2', name: 'Concrete 20% Longer', project: { v: 2 }, order: [2], orderRule: 'LFT', base: 'b1', parent: 's1', creator: 'agent', changeBaseline: 'cb1', wasLeveled: true };
+  const def = acceptInto([base], 's1', entry);
+  ok(def.scenarios.length === 2 && def.scenarios[1] === entry && def.activeId === 's2' && def.name === 'Concrete 20% Longer' && def.scenarios[0] === base, 'default: a new scenario named from the request becomes the active one, the earlier scenario is untouched');
+  const dr = acceptInto([base], 's1', entry, true), cur = dr.scenarios[0];
+  ok(dr.scenarios.length === 1 && dr.activeId === 's1' && dr.name === 'Recovery A', 'current draft chosen: no new scenario, the active scenario stays active');
+  ok(cur.project === entry.project && cur.order === entry.order && cur.orderRule === 'LFT' && cur.wasLeveled === true, 'the active scenario takes the edited plan, order and levelled state');
+  ok(cur.id === 's1' && cur.name === 'Recovery A' && cur.base === 'b0' && cur.creator === 'user' && cur.changeBaseline === 'cb0' && base.project.v === 1, 'it keeps its id, name, base, creator and change baseline (review and merge still compare against its own base)');
+  const none = acceptInto([base], null, entry, true);
+  ok(none.scenarios.length === 1 && none.scenarios[0] === base && none.activeId === null && none.name === null, 'current draft with no scenario open: the working plan is the draft, no scenario is made or changed');
+  const tab = read('../src/views/AgentTab.jsx');
+  ok(chat.includes('agentDecide(msgT, accept, draft = false)') && chat.includes('acceptInto(this.scenarios, this.activeScenarioId, entry, draft)') && chat.includes('this.agentDecide(msgT, true, draft)'),'Accept routes through acceptInto with the choice, also after a large set streamed in (static wiring)');
+  ok(tab.includes('onDecide(p.t, true, true)') && tab.includes('agent-accept-draft') && tab.includes('onDecide(p.t, true)}'),'the proposal card has Accept (new scenario) and Into current draft (static wiring)');
 }
 
 // ------------------------------------------------------------------ QSRA chart, grouping, agent report
