@@ -17,6 +17,7 @@ import { proposeCleanse, applyProposals } from '../analysis/quality/cleanse.js';
 import { expandTemplate } from '../analysis/risk/uncertainty.js';
 import { proposeRisks, validateRisk, acceptProposal, CATEGORIES as RISK_CATEGORIES } from '../analysis/risk/register.js';
 import { scopeLessons, lessonLine } from './brain.js';
+import { docRisks, kbFacts } from './docRisks.js';
 import { buildGrounding } from './models.js';
 
 // T-61-06: one intent per delivered module (phases 4 to 9). The schedule-changing ones come first so
@@ -194,7 +195,7 @@ function answerCore(q, env) {
     const by = {}; for (const x of f) if (x.status === 'Warning') by[x.guard] = (by[x.guard] || 0) + 1;
     return { key, text: ['Logic guards: ', { b: loops.length ? loops.length + ' loop' + (loops.length > 1 ? 's' : '') + ' (scoring blocked)' : 'no loops' }, `, ${warn} warning${warn === 1 ? '' : 's'}${warn ? ' (' + Object.entries(by).map(([k, n]) => n + ' ' + k).join(', ') + ')' : ''}.`], meta: `Logic guards · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['assurance', 'quality'], label: 'Assurance · Quality · ' + meta.rev }, ids: f.flatMap(x => x.ids) };
   }
-  if (key === 'risks') return riskAnswer(env, identifyRisks(env), null);
+  if (key === 'risks') return riskAnswer(env, identifyRisks({ ...env, facts: env.facts || kbFacts() }), null);
   if (key === 'cleanse' || key === 'openends') {
     const only = key === 'openends', title = only ? 'Fix open ends' : 'Cleanse';
     const cpm = env.E.solveCPM(p);
@@ -340,7 +341,9 @@ export function identifyRisks(env) {
     const weight = (inReg ? -50 : rejected ? -100 : 0) + 2 * ls.length + 2 * accepted + evidence.filter(e => e.kind === 'drag' || e.kind === 'dcma').length;
     return { ...r, origin: 'rule', status: 'proposed', state, ...(inReg ? { inRegister: inReg.id } : {}), evidence, ...(suggest ? { suggest } : {}), weight, i };
   }).sort((a, b) => b.weight - a.weight || a.i - b.i).map(({ i, ...r }) => r);
-  return { ok: true, rows, rule: rows.length, lessons: [...seen.values()], cpm };
+  // (d) risks stated in the documents of the knowledge base (docRisks): creates and register updates, each estimate cited, unknown ones as questions
+  const doc = docRisks(env.facts, { project: p, register: env.register || [] });
+  return { ok: true, rows: [...rows, ...doc.rows], rule: rows.length, lessons: [...seen.values()], cpm, ...(doc.rows.length ? { questions: doc.questions } : {}) };
 }
 
 // Model reply → checked rows. text = the model's reply (JSON object, optionally fenced). Never throws; what the rules
@@ -423,8 +426,8 @@ function riskAnswer(env, res, model) {
   const mode = model && !model.error ? 'rules + lessons + model' : 'deterministic (rules + lessons)';
   const metaLine = `Risk · Register · ${meta.rev || '—'} · DD ${meta.dataDate || '—'} · ${mode} · ${parityNote(env.parity)}`;
   if (!rows.length) return { key, text: ['No risk proposals: no structural condition (near-critical float, constraints, resources, open ends, large lags and the rest) was found on ', { b: meta.rev || 'this revision' }, '. ', model && !model.error ? 'The model proposed nothing the rules accept. ' : RISK_RULES_ONLY], meta: metaLine, ref: RISK_REF, risks: { ...res, rows, model, deterministic: !(model && !model.error) } };
-  const ruleRows = rows.filter(r => r.origin === 'rule'), modelRows = rows.filter(r => r.origin === 'model');
-  const shown = [...ruleRows.slice(0, Math.max(3, 8 - modelRows.length)), ...modelRows], earlier = res.lessons.slice(0, 5);
+  const ruleRows = rows.filter(r => r.origin === 'rule'), modelRows = rows.filter(r => r.origin === 'model'), docRows = rows.filter(r => r.origin === 'document'), nUpd = docRows.filter(r => r.state === 'update').length, asks = res.questions || [];
+  const shown = [...ruleRows.slice(0, Math.max(3, 8 - modelRows.length)), ...modelRows, ...docRows], earlier = res.lessons.slice(0, 5);
   const nIn = rows.filter(r => r.state === 'in-register').length, nRej = rows.filter(r => r.state === 'rejected-before').length;
   const notes = [];
   if (model && model.error) notes.push(`Model unavailable (${model.error}); the deterministic result is shown.`);
@@ -433,8 +436,9 @@ function riskAnswer(env, res, model) {
     if (model.unreadable) notes.push('The model reply could not be read, so nothing from it is shown.');
     if (model.refused.length) notes.push(`Refused by the rules (${model.refused.length}): ${model.refused.slice(0, 4).map(x => `${x.what} — ${x.why}`).join('; ')}.`);
   } else notes.push(RISK_RULES_ONLY);
-  const text = ['Identified ', { b: rows.length + ' risk proposal' + (rows.length === 1 ? '' : 's') }, `: ${rows.filter(r => r.origin === 'rule').length} from the schedule structure${model && !model.error ? `, ${model.rows.length} from the model` : ''}${earlier.length ? `, ${earlier.length} earlier lesson${earlier.length === 1 ? '' : 's'} on this scope` : ''}${nIn ? `; ${nIn} already in the register` : ''}${nRej ? `; ${nRej} rejected before` : ''}.\n\n`,
-    shown.map(rowLine).join('\n'), rows.length > shown.length ? `\n- … ${rows.length - shown.length} more in the Register` : '',
+  const text = ['Identified ', { b: rows.length + ' risk proposal' + (rows.length === 1 ? '' : 's') }, `: ${rows.filter(r => r.origin === 'rule').length} from the schedule structure${docRows.length ? `, ${docRows.length - nUpd} from documents${nUpd ? `, ${nUpd} register update${nUpd === 1 ? '' : 's'}` : ''}` : ''}${model && !model.error ? `, ${model.rows.length} from the model` : ''}${earlier.length ? `, ${earlier.length} earlier lesson${earlier.length === 1 ? '' : 's'} on this scope` : ''}${nIn ? `; ${nIn} already in the register` : ''}${nRej ? `; ${nRej} rejected before` : ''}.\n\n`,
+    shown.map(r => (r.origin === 'document' ? `- **${r.id}** ${r.text}` : rowLine(r))).join('\n'), rows.length > shown.length ? `\n- … ${rows.length - shown.length} more in the Register` : '',
+    asks.length ? `\n\nQuestions (${asks.length}), not guessed:\n` + asks.map(q => '- ' + q.text).join('\n') : '',
     earlier.length ? '\n\nEarlier on this scope:\n' + earlier.map(l => '- ' + lessonLine(l)).join('\n') : '',
     '\n\n' + notes.join(' '), '\n\nFigures are editable placeholders. Nothing enters the register until you Accept a row there.'];
   return { key, text, meta: metaLine, ref: RISK_REF, ids: [...new Set(rows.flatMap(r => r.acts))], risks: { ...res, rows, model, deterministic: !(model && !model.error) } };

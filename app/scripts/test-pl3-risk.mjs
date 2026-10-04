@@ -145,6 +145,41 @@ section('QSR-014 every run is stored with its inputs snapshot and outputs, and c
   ok(/runRecord\(res, st, \{ at: new Date\(\)\.toISOString\(\), inputs: snapshotOf\(pl, st\) \}\)/.test(win) && /\.slice\(-20\)/.test(win) && win.includes("'f66-run-json-' +") && win.includes('"f66-run-cmp"'), 'the window stores the record of every run (the last 20 stay with the version), shows the comparison and downloads a record');
 }
 
+section('RSK-002: risks created and updated from documents, every estimate with its source, unknown estimates as questions');
+{
+  const W = await import('../src/workspace/logic/wiki.js'), D = await import('../src/agent/docRisks.js'), AT = await import('../src/agent/analysisTools.js');
+  const w = W.newWiki('2024-07-01T00:00:00Z'), ids = new Set(p.activities.map(a => a.id));
+  const text = (prob) => ['Risk review of the superstructure', `Risk: Late delivery of facade panels`, `Activities: ${crit[0].id}, ZZ9`, `Probability: ${prob}`, 'Impact: 3 / 6 / 12 wd', 'Owner: Procurement', 'Mitigation: Second supplier on standby',
+    '', 'Risk: Crane breakdown', `Activities: ${crit[1].id}`, 'Probability: to be confirmed', '', 'Risk: R-01 Ground water higher than surveyed', 'Probability: 55%', 'Impact: about two weeks',
+    '', 'Risk: Something on another job', 'Activities: QQ1', 'Probability: 90%'].join('\n');
+  W.ingestDocument(w, { name: 'Risk review', revision: 'A', text: text('20%') }, '2024-07-01T00:00:00Z');
+  W.ingestDocument(w, { name: 'Risk review', revision: 'B', text: text('35%') }, '2024-07-08T00:00:00Z');
+  const reg0 = [{ id: 'R-01', title: 'Ground water', acts: [crit[2].id], prob: 40, postProb: 40, o: 1, ml: 4, p: 8, status: 'accepted', description: 'From the survey.' }], snap = JSON.stringify(reg0);
+  const d = D.docRisks(w.facts, { project: p, register: reg0 }), [a, b, c] = d.rows;
+  ok(d.rows.length === 3 && a.state === 'new' && b.state === 'new' && c.state === 'update' && c.inRegister === 'R-01' && d.rows.every(r => r.origin === 'document' && r.status === 'proposed'),
+    'two risks to create and one register row to update; a risk that names no activity of this schedule is left out', JSON.stringify(d.rows.map(r => [r.id, r.state])));
+  ok(a.prob === 35 && a.o === 3 && a.ml === 6 && a.p === 12 && a.acts.join() === crit[0].id && a.refs.prob === 'Risk review rev B, line 4' && a.refs.impact === 'Risk review rev B, line 5' && a.refs.risk === 'Risk review rev B, line 2' && !a.ask.length && a.text.includes('Risk review rev B, line 4'),
+    'each estimate carries the document, revision and line it was read from (latest revision only)', JSON.stringify([a.prob, a.refs]));
+  ok(b.prob === undefined && b.ml === undefined && b.ask.join() === 'prob,impact' && c.patch.prob === 55 && c.patch.ml === undefined && c.ask.join() === 'impact' && d.questions.length === 3
+    && d.questions.every(q => q.cite.startsWith('Risk review rev B, line ') && /\?/.test(q.text)) && /"to be confirmed" cannot be read/.test(d.questions[0].text) && /Not stated/.test(d.questions[1].text) && /R-01/.test(d.questions[2].text),
+  'an estimate the document does not state, or states in words, is not guessed: it is a question with its line', JSON.stringify(d.questions.map(q => q.text)));
+  const ap = D.applyDocRisks(reg0, d.rows, { actIds: ids }), n2 = ap.register.find(r => r.id === 'R-02'), n3 = ap.register.find(r => r.id === 'R-03'), u1 = ap.register.find(r => r.id === 'R-01');
+  ok(ap.accepted.join() === 'R-02,R-03' && ap.updated.join() === 'R-01' && !ap.refused.length && JSON.stringify(reg0) === snap && n2.prob === 35 && n2.ml === 6 && n2.owner === 'Procurement' && n2.mitigation === 'Second supplier on standby' && n2.source === 'document'
+    && n2.refs.prob === a.refs.prob && n2.description.includes('Risk review rev B') && !n2.ask.length, 'accepting creates the register rows with the figures, owner, mitigation and the source reference', JSON.stringify([ap.accepted, ap.updated, ap.refused]));
+  ok(u1.prob === 55 && u1.ml === 4 && u1.refs.prob === 'Risk review rev B, line 14' && u1.ask.join() === 'impact' && u1.description.startsWith('From the survey.') && u1.description.includes('Update R-01 · from Risk review rev B, line 13'),
+    'an update changes only what the document states and records where it came from', JSON.stringify(u1));
+  ok(n3.ask.join() === 'prob,impact' && n3.prob === 30 && D.applyDocRisks(reg0, [b], { actIds: ids, answers: { [b.id]: { prob: 20, o: 1, ml: 2, p: 4 } } }).register[1].ask.length === 0
+    && D.applyDocRisks(reg0, [b], { answers: { [b.id]: { prob: 20, o: 5, ml: 2, p: 4 } } }).refused.length === 1, 'an unanswered estimate stays flagged on the row (placeholder figure); the planner\'s answer settles it and is checked', JSON.stringify(n3));
+  const again = D.docRisks(w.facts, { project: p, register: ap.register });
+  ok(again.rows.every(r => r.state === 'update' && !Object.keys(r.patch).length && r.ask.length) && again.rows.length === 2, 'read again after accepting: nothing is created twice, only the open questions remain', JSON.stringify(again.rows.map(r => [r.id, r.state, r.patch])));
+  const env = { E, project: p, meta: { rev: 'rev 01', dataDate: '01/07/2024' }, register: reg0, facts: w.facts }, ans = AT.answerAnalysis('Identify risks', env), plain = AT.answerAnalysis('Identify risks', { ...env, facts: [] });
+  const body = ans.text.map(x => (typeof x === 'string' ? x : x.b)).join('');
+  ok(ans.risks.rows.filter(r => r.origin === 'document').length === 3 && ans.risks.questions.length === 3 && /2 from documents/.test(body) && /1 register update/.test(body) && /Risk review rev B, line 4/.test(body) && /Questions \(3\)/.test(body)
+    && !plain.risks.rows.some(r => r.origin === 'document') && !/document/.test(plain.text.map(x => (typeof x === 'string' ? x : x.b)).join('')), 'the agent\'s "Identify risks" lists the document risks, the update and the questions; without documents the answer is unchanged', body.slice(0, 300));
+  const tools = read('../src/agent/analysisTools.js'), regv = read('../src/views/analysis/risk/Register.jsx');
+  ok(/facts: env\.facts \|\| kbFacts\(\)/.test(tools) && /docRisks\(kbFacts\(\)/.test(regv) && /applyDocRisks\(st\.register, \[p\]/.test(regv), 'wiring: the agent and the Register read the knowledge-base documents; Accept on the Register goes through applyDocRisks');
+}
+
 section('Strings: English and Indonesian');
 {
   const S = (await import('../src/i18n/ws/pl3k.js')).default, used = [...new Set([...(win + scr).matchAll(/'(ws\.k3\.[a-z0-9_]+)'/g)].map(m => m[1]))];

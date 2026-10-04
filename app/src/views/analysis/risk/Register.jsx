@@ -3,6 +3,7 @@ import { RiskStyle, RunStamp, riskState, download, startRun, fmtFinish, fmt1, re
 import { riskTags, riskCaption } from './Results.jsx';
 import { PROB_BANDS, IMPACT_BANDS, CATEGORIES, cellOf, score, heat, scoreHeat, sortRegister, parseDue, isOverdue, proposeRisks, acceptProposal, validateRisk, registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx } from '../../../analysis/risk/register.js';
 import { DEMO_PROPOSED, DEMO_ACT_MAP } from '../../../analysis/risk/demo.js';
+import { docRisks, applyDocRisks, kbFacts } from '../../../agent/docRisks.js';
 import { percentiles } from '../../../analysis/risk/sensitivity.js';
 import { XLSX_MIME } from '../../../analysis/quality/xlsx.js';
 import { tr } from '../../../i18n/index.js';
@@ -18,7 +19,8 @@ export const openRisk = (ctx, onEdit, id) => { if (onEdit) onEdit(id); else { ct
 export function proposals(ctx, st) {
   const done = (ctx.an.risk && ctx.an.risk.decided) || {};
   const list = ctx.isDemo && (!ctx.project || !ctx.an.risk || !ctx.an.risk.result) ? DEMO_PROPOSED.map(p => ({ ...p, actsShown: p.acts, acts: p.acts.map(a => DEMO_ACT_MAP[a] || a) }))
-    : proposeRisks(ctx.project, ctx.cpm, st.result);
+    // ponytail: the knowledge base is parsed from localStorage on every call; cache it if it shows in profiles
+    : [...proposeRisks(ctx.project, ctx.cpm, st.result), ...docRisks(kbFacts(), { project: ctx.project, register: st.register }).rows];
   return list.filter(p => !done[p.text]);
 }
 
@@ -37,7 +39,9 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
   const props = proposals(ctx, st);
   const decide = (p, ok) => {
     const decided = { ...((ctx.an.risk && ctx.an.risk.decided) || {}), [p.text]: ok ? 'accepted' : 'rejected' };
-    if (ok) setReg(ctx, acceptProposal(st.register, p).map((r, i, a) => (i === a.length - 1 ? { ...r, actsShown: p.actsShown } : r)), { decided }); else ctx.setAn('risk', { decided });
+    const doc = ok && p.origin === 'document' ? applyDocRisks(st.register, [p], { actIds: new Set(ctx.project.activities.map(a => a.id)) }) : null;
+    if (doc && doc.refused.length) return ctx.toast(doc.refused[0].error);
+    if (doc) setReg(ctx, doc.register, { decided }); else if (ok) setReg(ctx, acceptProposal(st.register, p).map((r, i, a) => (i === a.length - 1 ? { ...r, actsShown: p.actsShown } : r)), { decided }); else ctx.setAn('risk', { decided });
     ctx.toast(ok ? tr('risk.proposed_risk_accepted_into_the') : tr('risk.proposed_risk_rejected'));
   };
   const importCsv = async e => {
@@ -78,7 +82,7 @@ export function RegisterPanel({ ctx, st, edit, onEdit, style }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '0px 14px 10px 14px', overflow: 'auto', flex: '0 1 auto', maxHeight: 230, minHeight: 36 }} data-testid="risk-proposed">
         {props.map(p => <div key={p.id + p.text} style={{ display: 'grid', gridTemplateColumns: '44px 150px minmax(0, 1fr) 110px auto', gap: 8, alignItems: 'center', height: 28, padding: '0px 6px 0px 10px', border: '1px dashed #D9B868', borderRadius: 7, background: '#FDF7E8', fontSize: 11 }}>
           <b className="mono" style={{ color: '#9A6E12' }}>{p.id}</b><span className="tag sm">{p.kind}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={p.text}>{p.text}</span><span className="mono" style={{ color: '#5C6B60' }}>{shown(p)}</span>
-          <div style={{ display: 'flex', gap: 4 }}><button className="btn primary sm" type="button" style={{ height: 22, boxShadow: 'none' }} onClick={() => decide(p, true)}>{tr('risk.accept')}</button>{onEdit ? <button className="btn cream sm" type="button" style={{ height: 22 }} onClick={() => onEdit({ proposal: p })}>{tr('risk.edit_then_accept')}</button> : null}<button className="btn cream ghost sm" type="button" style={{ height: 22 }} onClick={() => decide(p, false)}>{tr('risk.reject')}</button></div></div>)}
+          <div style={{ display: 'flex', gap: 4 }}><button className="btn primary sm" type="button" style={{ height: 22, boxShadow: 'none' }} onClick={() => decide(p, true)}>{tr('risk.accept')}</button>{onEdit && p.state !== 'update' ? <button className="btn cream sm" type="button" style={{ height: 22 }} onClick={() => onEdit({ proposal: p })}>{tr('risk.edit_then_accept')}</button> : null}<button className="btn cream ghost sm" type="button" style={{ height: 22 }} onClick={() => decide(p, false)}>{tr('risk.reject')}</button></div></div>)}
         {!props.length ? <div className="cap">{tr('risk.no_open_proposals')}</div> : null}
       </div>
     </div>
