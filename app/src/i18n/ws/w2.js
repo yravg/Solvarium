@@ -9,6 +9,7 @@ const T = [
   ['ws.rail.badge_warn', '{n} warnings', '{n} peringatan'],
   ['ws.rail.badge_over', '{n} overload resource-days', '{n} hari-sumber daya berlebih'],
   ['ws.rail.badge_unsaved', '{n} unsaved edits', '{n} perubahan belum disimpan'],
+  ['ws.rail.badge_alerts', '{n} open alerts', '{n} peringatan terbuka'],
   ['ws.rail.fly_hint', 'Click opens a window · Ctrl+Click docks it on the right', 'Klik membuka jendela · Ctrl+Klik menempelkan di kanan'],
   ['ws.rail.planned', 'Planned: not in this build yet', 'Direncanakan: belum ada di build ini'],
   ['ws.rail.up', 'Move up', 'Naikkan'],
