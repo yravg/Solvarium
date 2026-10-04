@@ -28,8 +28,8 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 | Status | Requirements |
 |---|---|
 | done | 40 |
-| partial | 118 |
-| missing | 106 |
+| partial | 124 |
+| missing | 100 |
 | total | 264 |
 
 Largest gaps: alerts and recommendations (ALR, REC, TLC-030..032; nothing built); skills and wiki (SKL, KB; nothing built); agent sandbox with typed schedule API (AST-008, SEC-007); inbound mail alerts (INT-002, ALR-010, SEC-008); real-time collaboration and comments (COL-001, COL-006); progress update modes Full / Auto / Partial (PRG-002..005); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
@@ -360,12 +360,12 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| COL-001 | Real-time multi-user editing of one schedule with presence and conflict resolution. | P1 | v1 | missing | none found |
+| COL-001 | Real-time multi-user editing of one schedule with presence and conflict resolution. | P1 | v1 | partial | `server/collab.mjs` presence (heartbeat, who is on a schedule) and `mergeEdits` (disjoint fields merge, same field with two values is a listed conflict); `test:server-collab`. No live transport and no editor wiring: records stay last-write-wins |
 | COL-002 | Roles: viewer, editor, approver; scoped to project, package (WBS) or user group. | P0 | MVP | partial | server roles, F74 access rights; package scope not confirmed |
 | COL-003 | Change history (“Changes”): every transaction with user, time, source (user/agent/import/alert), and undo where safe. | P0 | MVP | partial | F31 logbook, `server/audit.mjs` |
-| COL-004 | Access requests workflow. | P2 | v1 | missing | none found |
+| COL-004 | Access requests workflow. | P2 | v1 | partial | `server/collab.mjs` access requests (ask, owner lists, approve with a lower role or refuse, decided once), migration 015; `test:server-collab`. No screen yet |
 | COL-005 | Sharing: private links, publishable read-only views, PDF export, shareable bookmarks. | P1 | v1 | partial | F65 Publish |
-| COL-006 | Comments on activities and agent threads. | P2 | v1 | missing | none found |
+| COL-006 | Comments on activities and agent threads. | P2 | v1 | partial | `server/collab.mjs` comments on schedule / activity / thread, replies, @mentions, activity feed merged with the audit trail, delete by author or owner; `test:server-collab`. No screen yet; agent-thread comments use target `thread:<id>` but nothing posts them |
 | SHR-001 | “Share” button in the schedule header opens the sharing dialog. | P0 | MVP | partial | F65 Publish; no Share button in a schedule header |
 
 ### 26. Delivery models, managed service and enterprise
@@ -419,13 +419,13 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
 | SEC-001 | Encryption at rest (AES-256) and in transit (TLS 1.3). | P0 | MVP | partial | TLS at Caddy (deploy kit); at-rest not confirmed |
-| SEC-002 | SSO (Entra ID first, then SAML/OIDC); RBAC (§25). | P0 | v1 | missing | magic-link login; no SSO. RBAC partial |
+| SEC-002 | SSO (Entra ID first, then SAML/OIDC); RBAC (§25). | P0 | v1 | partial | `server/sso.mjs` OIDC per organisation (discovery, PKCE S256, RS256 id_token against JWKS, issuer / audience / nonce / expiry, verified e-mail, domain allow-list, single-use state); `test:server-collab` with a fake IdP. Entra ID works as OIDC. No SAML, no sign-in button in the UI |
 | SEC-003 | Audit log of every user, agent and system action; exportable. | P0 | MVP | done | `server/audit.mjs` append-only |
 | SEC-004 | Tenant isolation; customer data never used to train shared models; LLM calls via providers with no-retention terms (Bedrock, Vertex). | P0 | MVP | partial | tenant isolation done; keys server-side; provider terms are the operator's choice |
 | SEC-005 | Data residency EU/UK/US; single-tenant VPC option. | P1 | v2 | missing | none found |
 | SEC-006 | Backups with point-in-time recovery; multi-AZ. | P0 | MVP | partial | `server/backup.mjs`, `docs/ops/restore.md`; no PITR |
-| SEC-007 | Agent sandbox: no network egress except allow-listed APIs; per-run CPU/time limits; no access to other tenants. | P0 | v1 | missing | no sandbox |
-| SEC-008 | Prompt-injection defence for inbound email alerts: email text is data; it can only create an alert and a proposed disruption, never apply changes. | P0 | v1 | missing | no inbound mail yet |
+| SEC-007 | Agent sandbox: no network egress except allow-listed APIs; per-run CPU/time limits; no access to other tenants. | P0 | v1 | partial | `server/sandbox.mjs` + `sandboxRunner.mjs`: child under `node --permission` with empty env, heap cap, hard wall-clock kill, vm context with only the tenant-bound `api` and allow-listed https `fetchText`; `test:sandbox`. Node 24 does not block raw sockets for code that escapes the vm (Node 25+ does; or drop egress at the container). Not yet wired to the agent |
+| SEC-008 | Prompt-injection defence for inbound email alerts: email text is data; it can only create an alert and a proposed disruption, never apply changes. | P0 | v1 | partial | `server/inboundAlert.mjs` `emailToAlertDraft`: e-mail text is data, draft is `proposed` or `needs input`, frozen, no edit field, injected instructions flagged; `test:inbound-alert`. No inbound mail route yet (INT-002 / ALR-010) |
 | SEC-009 | ISO 27001 and Cyber Essentials Plus readiness; SOC 2 Type II audit. | P1 | v2 | missing | none found |
 | NFR-001 | Open and scroll a 1,000,000-activity schedule; typical (≤10k) schedules open in under 3 s. | P1 | v1 | partial | not verified |
 | NFR-002 | Reschedule a 400-activity schedule in under 1 s; the 408-row viaduct reschedule in the video took about 4 s end to end, which is our upper bound. | P0 | MVP | partial | not benchmarked |
