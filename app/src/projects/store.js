@@ -347,7 +347,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (p.cutoffs.some(x => x.cutoff_date === date)) fail('A version already exists for ' + date);
       const base = body.project ? null : JSON.parse(st.getItem(pkey(src.id)) || 'null');
       if (!body.project && !base) fail('Source version has no data');
-      const c = { id: ++db.seq, project_id: p.id, label: body.label || versionLabel(ver), cutoff_date: date, ver, notes: body.notes || '',
+      const c = { id: ++db.seq, project_id: p.id, label: body.label || versionLabel(ver), cutoff_date: date, ver, notes: body.notes || '', from: { id: src.id, label: src.label }, // WS-003: the version this one was cloned from
         activity_count: body.project ? body.project.activities.length : src.activity_count };
       p.cutoffs.push(c); p.updated_at = now();
       try {

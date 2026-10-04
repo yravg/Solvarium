@@ -210,12 +210,12 @@ export default function F05Window({ api, props }) {
                 <table className="c4-tbl" data-testid="f05-versions" data-page="f05-schedules">
                   <thead><tr><th>{t('ws.ver.version')}</th><th>{t('ws.ver.file')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th>{t('ws.ver.state')}</th><th>{t('ws.ver.baseline')}</th><th>{t('ws.ver.editors')}</th><th>{t('ws.ver.last_update')}</th><th>{t('ws.ver.feed')}</th><th /></tr></thead>
                   <tbody>
-                    {row.cutoffs.slice().sort((a, b) => b.ver - a.ver).map(c => {
+                    {srows.filter(r => r.kind === 'schedule').map(r0 => row.cutoffs.find(c => c.id === r0.id)).map(c => {
                       const lc = stateOf(c), isOpen = active.cutoff.id === c.id, sr = srows.find(r => r.key === 'v' + c.id) || { editors: [] };
                       return (
                         <React.Fragment key={c.id}>
                         <tr className={'c8-click' + (sel === c.id ? ' c8-sel' : '')} onClick={() => setSel(sel === c.id ? null : c.id)} data-testid={'f05-ver-' + c.ver}>
-                          <td><b>{c.label}</b>{isOpen ? <span className="c4-sub"> {t('ws.ver.open_mark')}</span> : null}</td>
+                          <td style={sr.depth ? { paddingLeft: 14 * sr.depth + 8 } : undefined}>{sr.depth ? '└ ' : ''}<b>{c.label}</b>{isOpen ? <span className="c4-sub"> {t('ws.ver.open_mark')}</span> : null}</td>
                           <td className="c4-mono">{V.versionFileName(row.code, c.ver)}</td><td className="c8-nw">{fmtDate(c.cutoff_date)}</td><td className="n">{c.activity_count}</td>
                           <td><Chip kind={STATE_KIND[lc.state]} testid={'f05-state-' + c.ver}>{t('ws.ver.s_' + lc.state.toLowerCase())}</Chip>{lc.superseded ? <Chip kind="na" title={t('ws.ver.immutable')}>{t('ws.ver.locked')}</Chip> : null}{lc.exported ? <Chip kind="na">{t('ws.ver.s_exported')}</Chip> : null}</td>
                           <td>{lc.baseline ? <Chip kind="good" testid={'f05-bl-' + c.ver}>{t('ws.ver.bl_mark')}</Chip> : ''}<span data-testid={'f05-blof-' + c.ver}>{sr.baseline || ''}</span></td>
