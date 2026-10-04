@@ -103,6 +103,7 @@ export const scheduleActions = {
     this._critCache = null;
     this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'searching', playing: true, cursor: this.levelEvents ? this.levelEvents.length : 0 } });
     this.startLoop();
+    import('../workspace/logic/optOverlay.js').then(m => m.showOverlay(this), () => {}); // OPT-002 progress and Cancel
   },
   finishSearch() {
     const opt = this._opt; if (!opt) return;
