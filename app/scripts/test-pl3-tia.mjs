@@ -4,6 +4,7 @@ import fs from 'fs';
 import * as E from '../src/engine/engine.js';
 import * as L from '../src/agent/analysisLive.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
+import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
 import { mixin } from '../src/state/mixin.js';
 import { workspaceActions } from '../src/state/workspace.js';
 import { historyActions } from '../src/state/history.js';
@@ -127,6 +128,25 @@ section('TIA-004 impact outputs: completion shift, float used per affected path,
   ok(/data-testid="agent-visual"/.test(html) && n(/data-bar="after"/g) === v.rows.length && n(/data-bar="before"/g) === v.rows.filter(r => r.before).length && />\+\d+(<!-- -->)? d</.test(html) && !/agent-visual/.test(none), 'the agent reply draws the split bars: one impacted bar per row, the unimpacted outline above it, the shift in days', html.slice(0, 200));
   const chat = read('../src/state/agentChat.js'), ui = read('../src/views/analysis/forensics/Tia.jsx');
   ok(/visual: a\.visual/.test(chat) && /<OverlayBars /.test(ui), 'the chat keeps the visual on the message; the TIA editor and the agent share one drawing');
+}
+
+section('TIA-006 recovery: the optimiser runs on the impacted schedule and lists where time can be recovered');
+{
+  const r0 = { label: 'rev 01', startDate: START, project: p0 }, ev = L.draftFragnet(fq, p0, START).ev;
+  const imp = TIA.insertFragnets(r0, [ev]).project, lev = (p) => E.airl(p, E.makeOrder(p, 'LST'));
+  const ro = recoveryByOptimiser(r0, [ev], { maxEvals: 300 });
+  ok(ro.ok && ro.beforeWd === lev(imp).makespanWd && ro.unimpactedWd === lev(p0).makespanWd && ro.delayWd === ro.beforeWd - ro.unimpactedWd, 'before = the impacted schedule levelled by the LST rule; the delay is measured against the levelled unimpacted plan', JSON.stringify({ ...ro, rows: undefined, order: undefined }));
+  ok(ro.afterWd < ro.beforeWd && ro.recoveredWd === ro.beforeWd - ro.afterWd && ro.residualWd === Math.max(0, ro.afterWd - ro.unimpactedWd) && E.airl(imp, ro.order).makespanWd === ro.afterWd, 'the optimiser recovers time (' + ro.beforeWd + ' → ' + ro.afterWd + ' wd) and its order replays to the same finish through plain airl');
+  const after = E.airl(imp, ro.order), before = lev(imp);
+  ok(ro.rows.length > 0 && ro.rows.every((x, k) => x.days > 0 && x.before === before.F[x.id] && x.after === after.F[x.id] && x.days === x.before - x.after && !imp.activities.find(a => a.id === x.id).tia && (!k || ro.rows[k - 1].days >= x.days)), 'the list: existing work that finishes earlier in the optimised plan, largest gain first, never the delay event itself', JSON.stringify(ro.rows.slice(0, 3)));
+  ok(JSON.stringify(recoveryByOptimiser(r0, [ev], { maxEvals: 300 })) === JSON.stringify(ro) && ro.caveats.length > 0 && JSON.stringify(p0) === JSON.stringify(E.datasets.construction()), 'same run twice gives the same list; the caveats of the run come with it; the open schedule is untouched');
+  const bare = recoveryByOptimiser({ ...r0, project: { ...p0, activities: p0.activities.map(a => ({ ...a, req: {} })) } }, [ev]);
+  ok(!bare.ok && bare.reason === 'no-resources', 'a schedule without resource limits has nothing to re-sequence: said, not guessed');
+  const ft = flat(L.fragnetAnswer(fq, env));
+  ok(new RegExp(`\\*\\*Recovery by optimiser\\*\\* levelled finish ${ro.beforeWd} → ${ro.afterWd} wd`).test(ft) && ft.includes(ro.rows[0].id + ' −' + ro.rows[0].days + ' d') && /\*\*Recovery\*\* /.test(ft), 'the agent answer lists the optimiser recovery next to the duration cuts', (/\*\*Recovery by optimiser[^\n]*/.exec(ft) || [''])[0].slice(0, 260));
+  const ui = read('../src/views/analysis/forensics/Tia.jsx');
+  ok(/data-testid="fx-tia-recovery"/.test(ui) && /import\('\.\.\/\.\.\/\.\.\/analysis\/forensics\/recovery\.js'\)/.test(ui) && /recoveryByOptimiser\(/.test(ui) && /recoveryPlan\(/.test(ui), 'the TIA screen has the Recovery panel (cuts and optimiser), loaded on demand');
+  ok(['en', 'id'].every(l => /'forensics\.rec_opt'/.test(read(`../src/i18n/${l}.js`))), 'its strings exist in English and Indonesian');
 }
 
 console.log(fails ?`\ntest:pl3-tia: ${fails} failed` : '\ntest:pl3-tia: all passed');
