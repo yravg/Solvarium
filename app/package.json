@@ -91,6 +91,7 @@
     "test:ws-c12": "node scripts/test-ws-c12.mjs",
     "test:ws-pls": "node scripts/test-ws-pls.mjs",
     "test:ws-pls-ui": "node scripts/test-ws-pls-ui.mjs",
+    "test:pl2-schedule": "node scripts/test-pl2-schedule.mjs",
     "test:ws-c12-ui": "node scripts/test-ws-c12-ui.mjs",
     "test:pl-analysis": "node scripts/test-pl-analysis.mjs",
     "test:ws-c11": "node --no-warnings scripts/test-ws-c11.mjs && node --no-warnings scripts/test-ws-c11-server.mjs",
