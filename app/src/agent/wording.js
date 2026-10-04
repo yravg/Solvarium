@@ -49,6 +49,17 @@ export function scenarioNameFrom(message, hint = {}) {
   return hint.fallback || 'Agent edits';
 }
 
+// AST-005: where an accepted change set lands. Default: a new scenario (the entry). draft = the user chose the current draft:
+// the active scenario takes the edited plan and keeps its id, name, base and change baseline; with no scenario open the working
+// plan is the draft and no scenario is made.
+export function acceptInto(scenarios, activeId, entry, draft = false) {
+  const list = scenarios || [];
+  if (!draft) return { scenarios: [...list, entry], activeId: entry.id, name: entry.name };
+  const cur = list.find(s => s.id === activeId);
+  if (!cur) return { scenarios: list, activeId: null, name: null };
+  return { scenarios: list.map(s => (s === cur ? { ...s, project: entry.project, order: entry.order, orderRule: entry.orderRule, wasLeveled: entry.wasLeveled } : s)), activeId, name: cur.name };
+}
+
 export function estimatedImpactLine(impact, unit = 'd') {
   if (!impact) return null;
   const sign = impact.delta >= 0 ? '+' : '−';

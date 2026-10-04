@@ -3560,6 +3560,8 @@ export default {
   'agenttab.schedule_agent': 'Schedule agent',
   'agenttab.search_chats': 'search chats…',
   'agenttab.tags': 'tags, comma separated',
+  'agenttab.accept_draft': 'Into current draft',
+  'agenttab.accept_draft_tip': 'Apply to the open scenario (or the working plan) without making a new scenario',
   'agenttab.select_the_first_edited_activity_on_the': 'Select the first edited activity on the Gantt',
   'agenttab.send': 'Send ▶',
   'agenttab.set_baseline': 'Set baseline',
