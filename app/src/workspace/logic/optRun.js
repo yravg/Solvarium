@@ -17,6 +17,7 @@ import * as E from '../../engine/engine.js';
 import { airlOptimize, sequenceAnnealer, priceSchedule, caveatsFor } from './skillEngines.js';
 import { leverAllows, addLinks, writeSoftLogic, resolveExclusion } from './optSoft.js';
 import { changeSet, compareRows } from './scenarioOps.js';
+import { loeHold, reserveLOE, loeLoading } from './loeLoading.js';
 import { resolveEditIntent, applyEdits, compareCriticalPath } from '../../agent/agent.js';
 import { parseXER, writeXER } from '../../io/xer.js';
 
@@ -120,16 +121,22 @@ export function optimiseScenario(project, o = {}, hooks = {}) {
   const excl = o.exclusion && o.exclusion.length ? resolveExclusion(clean, o.exclusion, solve, run) : { project: clean, links: [], violations: [] };
   const cfg = { ...(o.cfg || {}), seed: o.seed ?? 12, maxEvals: o.maxEvals, levers: o.levers };
   const h = { ...hooks, deadline: o.budgetMs != null ? Date.now() + o.budgetMs : hooks.deadline };
-  const r = o.engine === 'anneal' ? leverAnnealer(excl.project, cfg, h) : airlOptimize(excl.project, cfg, h);
-  const variant = r.project || excl.project, res = E.airl(variant, r.order);
+  // resource-loaded LOE (ENG-017): the search levels against the capacity the LOE demand leaves free; the scenario keeps the real capacity
+  const lv = reserveLOE(excl.project, loeHold(excl.project, solve(excl.project))), held = reserveLOE(clean, lv.reserved).project;
+  const r = o.engine === 'anneal' ? leverAnnealer(lv.project, cfg, h) : airlOptimize(lv.project, cfg, h);
+  const variant = r.project || lv.project, res = E.airl(variant, r.order);
   const links = levelledLinks(variant, res, run);
   const plain = applyLevers(clean, r.state || noLevers(), cfg); // the levers on the project without any soft link
   const scenarioProject = writeSoftLogic(plain, [...excl.links, ...links], run);
-  const before = E.airl(clean, E.makeOrder(clean, 'LST'));
+  const before = E.airl(held, E.makeOrder(held, 'LST'));
   const cpm0 = solve(clean);
   const shifts = project.activities.filter(a => res.S[a.id] !== cpm0.ES[a.id]).map(a => ({ id: a.id, name: a.name, before: cpm0.ES[a.id], after: res.S[a.id] }));
   const ev = evaluation(clean, before, variant, res, cfg);
-  const caveats = [...r.caveats, ...excl.violations.map(v => `Exclusion group ${v.group || '(unnamed)'}: ${v.a} and ${v.b} still overlap; the logic forbids every order.`)];
+  const loeOver = Object.keys(lv.reserved).length || lv.full.length ? loeLoading(plain, res).overloads.map(v => v.res) : [];
+  const caveats = [...r.caveats,
+    ...(Object.keys(lv.reserved).length ? ['Level-of-effort demand held back from the levelling for the whole plan: ' + Object.entries(lv.reserved).map(([k, v]) => k + ' ' + v).join(', ') + '.'] : []),
+    ...[...new Set(loeOver)].map(k => 'With the level-of-effort demand the plan passes the capacity of ' + k + '.'),
+    ...excl.violations.map(v => `Exclusion group ${v.group || '(unnamed)'}: ${v.a} and ${v.b} still overlap; the logic forbids every order.`)];
   const out = { run, engine: r.engine, order: r.order, res, state: r.state || noLevers(), stats: r.stats, changes: changeSet(project, scenarioProject), shifts, evaluation: ev, caveats,
     scenario: { name: o.name || 'Optimised ' + run, project: scenarioProject, order: r.order, creator: o.creator || 'agent', run } };
   return { ...out, report: optReport(out) };

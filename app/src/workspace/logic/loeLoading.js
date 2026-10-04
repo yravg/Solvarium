@@ -31,4 +31,42 @@ export function loeLoading(project, res) {
   }
   return { usage: loe, loeUnitDays: unitDays, combined, overloads, levelsAround: false };
 }
-export const hasLoadedLOE = (project) => project.activities.some(a => isLOE(a) && a.req && Object.keys(a.req).length);
+
+// ---- levelling that leaves room for the LOE demand (ENG-017, OPT-006), still outside engine.js: the levelling sees each resource's capacity
+// minus what the loaded LOE activities hold, so plan + LOE never passes the real capacity.
+// ponytail: the held units are taken off for the whole plan, not only between an LOE's start and finish (its span follows the placement it
+// would shape); a per-day reservation inside airl is the upgrade when a short LOE on a tight resource costs days.
+/** Peak loaded-LOE demand per resource on a plan (solveCPM / airl result). */
+export function loeHold(project, res) {
+  const out = {};
+  if (!res || !res.ok || !hasLoadedLOE(project)) return out;
+  for (const [rid, u] of Object.entries(loeLoading(project, res).usage)) { const peak = u.reduce((m, v) => (v > m ? v : m), 0); if (peak) out[rid] = peak; }
+  return out;
+}
+/** hold = { rid: units }. -> { project (capacities lowered), reserved, full: resources whose LOE demand takes the whole capacity (left as they are) } */
+export function reserveLOE(project, hold) {
+  const reserved = {}, full = [];
+  const resources = project.resources.map(r => {
+    const h = hold[r.id] || 0;
+    if (!h) return r;
+    if (h >= r.cap) { full.push(r.id); return r; }
+    reserved[r.id] = h; return { ...r, cap: r.cap - h };
+  });
+  return { project: Object.keys(reserved).length ? { ...project, resources } : project, reserved, full };
+}
+/** E.airl(project, order) with room for the LOE demand; usage and overloads then include that demand. A project without loaded LOE: plain airl. */
+export function levelAroundLOE(E, project, order, opts = {}) {
+  if (!hasLoadedLOE(project)) return E.airl(project, order, opts);
+  const hold = loeHold(project, E.solveCPM(project));
+  let rv, res;
+  for (let pass = 0; pass < 8; pass++) { // an LOE that overlaps another only in the levelled plan raises the hold; it never goes down, so this ends
+    rv = reserveLOE(project, hold); res = E.airl(rv.project, order, opts);
+    if (!res.ok) return res;
+    const now = loeHold(project, res), up = Object.keys(now).filter(r => now[r] > (hold[r] || 0));
+    if (!up.length) break;
+    for (const r of up) hold[r] = now[r];
+  }
+  const ld = loeLoading(project, res);
+  return { ...res, usage: ld.combined, overloads: ld.overloads, loe: { reserved: rv.reserved, full: rv.full, unitDays: ld.loeUnitDays } };
+}
+export const hasLoadedLOE =(project) => project.activities.some(a => isLOE(a) && a.req && Object.keys(a.req).length);
