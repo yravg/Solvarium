@@ -61,6 +61,7 @@ jobs:
       - run: npm run test:acceptance
       - run: npm run test:ws-c12
       - run: npm run test:ws-pls
+      - run: npm run test:pl2-schedule
       - run: npm run test:pl-analysis
       - run: npm run test:ws-c11
       - run: npm run test:ws-w3
