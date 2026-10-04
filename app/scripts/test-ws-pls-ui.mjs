@@ -59,7 +59,19 @@ ok((await pg.$$('[data-testid=f80-two-chart] button')).length >= 1, 'moved-activ
 const [dl] = await Promise.all([pg.waitForEvent('download'), click('[data-testid=f80-book]')]);
 const { unzipSync, strFromU8 } = await import('fflate');
 const tabs = [...strFromU8(unzipSync(new Uint8Array((await import('node:fs')).readFileSync(await dl.path())))['xl/workbook.xml']).matchAll(/<sheet name="([^"]+)"/g)].map(m => m[1]);
-ok(/-scenarios\.xlsx$/.test(dl.suggestedFilename()) && tabs.join() === 'Summary,Changes,B,A', 'Export Excel downloads the scenario book (' + dl.suggestedFilename() + ': ' + tabs.join(', ') + ')');
+ok(/-scenarios\.xlsx$/.test(dl.suggestedFilename()) && tabs.join() === 'Impact summary,Scope and key dates,Summary,Changes,B,A', 'Export Excel downloads the scenario book (' + dl.suggestedFilename() + ': ' + tabs.join(', ') + ')');
+// scenario dates are a levelled plan (AIRL) unless the planner picks CPM; the limit of kept scenarios is set here too
+const vizOf = () => pg.$$eval('[data-testid=f80-viz] button', bs => bs.map(b => parseInt(b.querySelector('.c4-mono').textContent, 10)));
+const cpmOf = () => pg.evaluate(() => { const a = window.__wsApp; return a.span(a.E.solveCPM(a.project)); });
+const lev = await vizOf();
+ok(await pg.$eval('[data-testid=f80-engine]', e => e.value) === 'airl' && lev[0] > await cpmOf(), 'scenario dates default to the AIRL levelled plan (' + lev[0] + ' against CPM ' + await cpmOf() + ')');
+await pg.selectOption('[data-testid=f80-engine]', 'cpm'); await pg.waitForTimeout(300);
+ok((await vizOf())[0] === await cpmOf(), 'CPM chosen: the same rows on CPM dates');
+await pg.selectOption('[data-testid=f80-engine]', 'airl'); await pg.waitForTimeout(300);
+ok((await vizOf()).join() === lev.join(), 'back to AIRL: the levelled dates again');
+await pg.fill('[data-testid=f80-cap]', '2'); await pg.waitForTimeout(200);
+ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F40.backups'))) === 2 && !!(await pg.$('[data-testid=f80-cap-full]')), 'Scenarios kept: writes the Workplace setting and warns at the limit');
+await pg.fill('[data-testid=f80-cap]', '10'); await pg.waitForTimeout(200);
 ok(/2/.test(await pg.innerText('[data-testid=f80-msg]')), 'the message counts the Gantt sheets written');
 // derived: B was forked from A before A took the merge, so it is Outdated
 await click('[data-testid=tab-derived]'); await pg.waitForTimeout(300);
