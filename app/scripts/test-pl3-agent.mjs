@@ -3,6 +3,7 @@
 //   - AGT-010 / NFR-011: every number of a reply is traced to a value of the open schedule (agent/sources.js)
 //   - AST-013 / NFR-012: the audit over every answer path; missing data is asked for or refused, never invented
 //   - AGT-002: every chat tool has a tier (agent/tiers.js) and the gate runs before the tool
+//   - NFR-007: the processing log is on screen before the first await; the first step shows well within 3 s
 // Pure logic, no DOM, no client data.
 import fs from 'fs';
 import { loadKit } from './agent-harness.mjs';
@@ -13,6 +14,7 @@ import * as AT from '../src/agent/analysisTools.js';
 import * as SP from '../src/io/spider.js';
 import * as T from '../src/agent/tiers.js';
 import * as R from '../src/workspace/logic/routines.js';
+import { validateChangeSet } from '../src/workspace/logic/skillWorkerCore.js';
 import { build, act, link } from './spider-synth.mjs';
 
 let fails = 0;
@@ -245,6 +247,43 @@ section('AGT-002 every chat tool has a tier T0-T3; the gate runs before the tool
   const held = st() === 'pending' && JSON.stringify(mp.a.project) === snap;
   mp.a.agentDecide(mp.m.t, true);
   ok(held && st() === 'accepted' && JSON.stringify(mp.a.project) !== snap, 'Accept (T2) is the planner\'s: the model cannot accept its own proposal, the planner\'s Accept applies it', st());
+}
+
+section('AGT-001 the chat agent keeps the contract of the typed schedule API: it reads, it proposes a change set, only Accept commits');
+{
+  const freeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o) && !ArrayBuffer.isView(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
+  const wrote = [], notSet = []; let n = 0;
+  for (const [kind, q] of [...QUERIES, ...EDITS, ...STRUCT, ...MISSING.map(x => ['missing', x[1]])]) {
+    const a = mk(); freeze(a.project); // a write to the open schedule throws (modules are strict)
+    try {
+      const [m] = await ask(a, q), P = m.proposal; n++;
+      if (P) { const e = validateChangeSet({ label: P.summary, edits: edits(m) }); if (e || P.status !== 'pending') notSet.push(kind + ': ' + (e || P.status)); }
+    } catch (e) { wrote.push(kind + ' "' + q + '": ' + e.message); }
+  }
+  ok(n >= 40 && !wrote.length, `${n} chat turns (every query type, edit operation and structural request) on a frozen schedule: none writes to it`, wrote.join(' | '));
+  ok(!notSet.length, 'every proposal of the chat is a valid change set of the schedule API (label + edits), pending until Accept', notSet.join(' | '));
+}
+
+section('NFR-007 the first step is on screen well within 3 s, however slow the model is');
+{
+  // a model that never answers: the turn must already show its processing log
+  const a = mk(); a.state.agent.model = { on: true, providerId: 'ollama', providers: { ollama: { connected: true, model: 'test' } } }; a.refreshAiUsage = () => {}; a.modelStore = { chat: () => new Promise(() => {}) };
+  const t0 = performance.now(); a.agentSend('Tell me about the roof sequence'); // not awaited: it never settles
+  const ag = a.state.agent, last = ag.msgs[ag.msgs.length - 1];
+  ok(ag.busy && ag.busySteps.length >= 4 && ag.busySteps[0].label && last.role === 'user' && performance.now() - t0 < 100,
+    `the question and the processing log (${ag.busySteps.length} steps) are in the state before the first await, with the model still silent`, Math.round(performance.now() - t0) + ' ms');
+  await new Promise(r => realTimeout(r, 50));
+  ok(a.state.agent.busy && a.state.agent.msgs[a.state.agent.msgs.length - 1].role === 'user', 'while the model is silent the turn stays busy: no reply is made up');
+  // the thread reveals the log one step at a time (views/AgentBits.jsx ProcessingSteps); the delays are read from the source
+  const bits = read('../src/views/AgentBits.jsx'), tab = read('../src/views/AgentTab.jsx'), d = /setVisible\(v => Math\.min\(n, v \+ 1\)\), (\d+) \+ \(visible % 3\) \* (\d+)\)/.exec(bits);
+  const at = (k) => { let ms = 0; for (let i = 0; i < k; i++) ms += +d[1] + (i % 3) * +d[2]; return ms; };
+  ok(d && at(1) < 3000 && at(ag.busySteps.length) < 3000 && /<ProcessingSteps steps=\{v\.agBusySteps\} active/.test(tab),
+    d && `the thread shows step 1 after ${at(1)} ms and all ${ag.busySteps.length} after ${at(ag.busySteps.length)} ms`);
+  // a rule answer with the real clock: the log is held on screen for at most 1.8 s, then the reply
+  globalThis.setTimeout = realTimeout;
+  const b = mk(), t1 = performance.now(); await b.agentSend('When does #A14 finish?');
+  const ms = performance.now() - t1;
+  ok(ms < 3000 && b.state.agent.msgs.some(m => m.role === 'agent' && m.elapsedMs < 3000 && (m.steps || []).length >= 4), `a rule answer is complete in ${Math.round(ms)} ms and keeps its processing log`);
 }
 
 console.log(fails ? `\n${fails} check(s) failed` : '\nAll PlanLab wave 3 agent checks passed');
