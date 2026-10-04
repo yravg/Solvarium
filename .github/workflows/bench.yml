@@ -1,0 +1,32 @@
+name: bench
+
+# Optimiser benchmarks (OPT-020 / OPT-021): PSPLIB j30 / j60 / j120 spread against the stored bests in app/scripts/bench-optim.best.json.
+# Nightly, and on every change of the engine or the harness. More than 1 % worse on any benchmark fails the run.
+# The challenge XERs are client files: they run on the owner's machine (AIRL_P6_DIR) and skip here.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  push:
+    branches: [main]
+    paths: ['app/src/engine/**', 'app/scripts/bench-optim.*']
+  pull_request:
+    paths: ['app/src/engine/**', 'app/scripts/bench-optim.*']
+  workflow_dispatch:
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      AIRL_P6_DIR: /nonexistent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run bench:optim -- --gate
