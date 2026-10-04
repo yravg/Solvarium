@@ -7,7 +7,7 @@ import { expandTemplate } from '../../analysis/risk/uncertainty.js';
 import { clampIterations, DEFAULT_ITERATIONS, startSimulation } from '../../analysis/risk/mcPool.js';
 import { BLOCK } from '../../analysis/risk/mc.js';
 import { impactBand } from '../../analysis/risk/register.js';
-import { ssiTornado, crucialityTornado, costTornado, wdAt } from '../../analysis/risk/sensitivity.js';
+import { ssiTornado, crucialityTornado, costTornado, wdAt, convergence } from '../../analysis/risk/sensitivity.js';
 import { scatterSample } from '../../analysis/risk/jcl.js';
 import { fnv1a } from '../../analysis/risk/fingerprint.js';
 import { hasPost } from '../../analysis/risk/qsra.js';
@@ -17,7 +17,7 @@ export const MODES = ['sched', 'rcs', 'none'];
 export const DIST_LABELS = { tri: 'Triangle', pert: 'Beta (PERT)', logn: 'Log-normal', uni: 'Uniform' };
 export const FIELDS = ['duration', 'cost', 'volume', 'productivity'];
 /** The Setup "Defaults" button: the run settings back to their defaults; the inputs, events, groups, runs and trends the user built are kept. */
-export const DEFAULTS_PATCH = () => ({ mode: DEFAULT.mode, base: DEFAULT.base, tpl: { ...DEFAULT.tpl }, dist: DEFAULT.dist, iterations: DEFAULT.iterations, seed: DEFAULT.seed, corr: { ...DEFAULT.corr }, fieldDist: {}, select: null });
+export const DEFAULTS_PATCH = () => ({ mode: DEFAULT.mode, base: DEFAULT.base, tpl: { ...DEFAULT.tpl }, dist: DEFAULT.dist, iterations: DEFAULT.iterations, seed: DEFAULT.seed, corr: { ...DEFAULT.corr }, fieldDist: {}, select: null, stop: { ...DEFAULT.stop } });
 /** Which of the four Spider fields the simulation really samples. Cost follows the sampled duration; volume and productivity are not sampled. */
 export const FIELD_SUPPORT = { duration: 'sampled', cost: 'derived', volume: 'none', productivity: 'none' };
 
@@ -26,11 +26,12 @@ const DEFAULT = {
   mode: 'sched', base: 'scenarios', tpl: { lo: 0.9, hi: 1.4, minDur: 3 }, dist: 'tri', iterations: DEFAULT_ITERATIONS, seed: 42,
   corr: { fields: true, groups: true, resources: false }, fieldDist: {}, select: null, inputs: {}, events: [], groups: [],
   limits: { upper: 20, average: 8 }, classes: [80, 60, 40, 20], runs: [], trends: [],
+  stop: { on: false, tolWd: 1 },   // QSR-002: end the run when P80 has converged (mc.js Aggregator); off = the run ends at the iteration cap
 };
 /** ext.F66 normalised (every field present, numbers clamped). */
 export function setupOf(project) {
   const x = (project.ext && project.ext.F66) || {};
-  const s = { ...DEFAULT, ...x, tpl: { ...DEFAULT.tpl, ...x.tpl }, corr: { ...DEFAULT.corr, ...x.corr }, limits: { ...DEFAULT.limits, ...x.limits } };
+  const s = { ...DEFAULT, ...x, tpl: { ...DEFAULT.tpl, ...x.tpl }, corr: { ...DEFAULT.corr, ...x.corr }, limits: { ...DEFAULT.limits, ...x.limits }, stop: { ...DEFAULT.stop, ...x.stop } };
   if (!MODES.includes(s.mode)) s.mode = 'sched';
   if (!['scenarios', 'template', 'manual'].includes(s.base)) s.base = 'scenarios';
   if (!DIST_LABELS[s.dist]) s.dist = 'tri';
@@ -99,7 +100,7 @@ export function payloadOf(project, setup = setupOf(project)) {
     p = f.project; cfg = { ...cfg, tracked: [f.term] };
   }
   if (!Object.keys(cfg.inputs).length && !cfg.events.length) return { ok: false, error: 'noinputs' };
-  return { ok: true, project: portable(p), cfg, opts: { iterations: setup.iterations, seed: setup.seed, rc: setup.mode === 'rcs', correlation: !!setup.corr.groups } };
+  return { ok: true, project: portable(p), cfg, opts: { iterations: setup.iterations, seed: setup.seed, rc: setup.mode === 'rcs', correlation: !!setup.corr.groups, ...(setup.stop.on ? { stop: { tolWd: Math.max(0, +setup.stop.tolWd || 0) } } : {}) } };
 }
 /** Run through the worker pool; resolves with the result. */
 export function runPayload(payload, { onProgress, spawn, workers } = {}) {
@@ -131,6 +132,9 @@ export function summary(res, k = 0) {
   if (res.hasCost && res.cost && k === 0) { const c = Array.from(res.cost).sort((a, b) => a - b); cost = { 10: pct(c, 0.1), 50: pct(c, 0.5), 80: pct(c, 0.8), 90: pct(c, 0.9) }; }
   return { p, cost, det, detRank: s.filter(x => x <= det).length / s.length, n: s.length };
 }
+/** QSR-002 read-out: iterations done and the cap, whether the stop rule ended the run, runtime (ms, null when not timed) and the precision
+ *  (P80 drift over the last 20 % of iterations, working days). */
+export const runStats = (res) => ({ iterations: res.iterations, of: (res.converged || res.cancelled || {}).of || res.iterations, converged: !!res.converged, ms: res.runInfo ? res.runInfo.ms : null, precisionWd: convergence(res).delta });
 /** Histogram of the finish in working days with the cumulative share: [{ from, to, n, cum }]. */
 export function histogramWd(res, bins = 24, k = 0) {
   const s = sortedWd(res, k), lo = s[0], hi = s[s.length - 1], w = Math.max(1, Math.ceil((hi - lo + 1) / bins)), out = [];
