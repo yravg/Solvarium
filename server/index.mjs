@@ -16,6 +16,8 @@ import { billingRoutes } from './billing/routes.mjs';
 import { createAudit, auditRoutes } from './audit.mjs';
 import { pdfRoutes } from './pdf.mjs';
 import { scriptRoutes } from './scripts.mjs';
+import { createSso, ssoRoutes } from './sso.mjs';
+import { createCollab, collabRoutes } from './collab.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -43,7 +45,7 @@ const send = (res, status, data, headers = {}) => {
 
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
-  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
+  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
   const records = createRecords({ db, auth, now });
@@ -51,6 +53,8 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const account = createAccount({ db, auth, now });
   const usage = createUsage({ db, auth, now, operators, backupDir });
   const audit = createAudit({ db, auth, now });
+  const sso = createSso({ db, auth, now, ...ssoOpts });
+  const collab = createCollab({ db, auth, now });
   // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
   const orgFor = async (req, user, roles) => {
     const q = new URL(req.url, 'http://x').searchParams.get('org');
@@ -82,6 +86,8 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ...scriptRoutes({ db, auth, audit, now }), // F30: POST /api/orgs/:org/scripts/run, personal API tokens, GET /api/openapi.json
+    ...ssoRoutes(sso, { cookie: (session) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}` }), // SEC-002: OIDC sign-in per organisation
+    ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
     ['GET', /^\/api\/ai\/setup$/, async ({ req, user }) => ai.setup(await orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, async ({ req, user, body }) => ai.save(await orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, async ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(await orgFor(req, user, ['owner']), id, rest); }, true],
