@@ -14,11 +14,8 @@ import { HttpError } from './auth.mjs';
 const hash = (t) => createHash('sha256').update(t).digest('hex');
 const bearer = (req) => (/^Bearer\s+(\S+)/.exec(req.headers.authorization || '') || [])[1] || null;
 
-export function scriptRoutes({ db, auth, audit, now = () => Date.now() }) {
-  const iso = () => new Date(now()).toISOString();
-  const member = async (user, org) => { const r = await auth.roleIn(user.id, org); if (!r) throw new HttpError(404, 'Not found.'); return roleOf(r); };
-  // a session or a personal token -> { user, tokenRole }
-  const principal = async (req, org) => {
+// a session or a personal token -> { user, tokenRole } (also the reader of the public API, publicApi.mjs)
+export const principalOf = (db, auth) => async (req, org) => {
     const b = bearer(req), cookie = /(?:^|;\s*)sm_session=([^;]+)/.exec(req.headers.cookie || '');
     const user = await auth.userFor(b || (cookie && decodeURIComponent(cookie[1])));
     if (user) return { user, tokenRole: null };
@@ -28,7 +25,12 @@ export function scriptRoutes({ db, auth, audit, now = () => Date.now() }) {
     const u = await db.get('SELECT * FROM users WHERE id = ?', t.user_id);
     if (!u) throw new HttpError(401, 'The token owner is gone.');
     return { user: u, tokenRole: t.role };
-  };
+};
+
+export function scriptRoutes({ db, auth, audit, now = () => Date.now() }) {
+  const iso = () => new Date(now()).toISOString();
+  const member = async (user, org) => { const r = await auth.roleIn(user.id, org); if (!r) throw new HttpError(404, 'Not found.'); return roleOf(r); };
+  const principal = principalOf(db, auth);
   const row = (t) => ({ id: Number(t.id), label: t.label, role: t.role, createdAt: t.created_at, revoked: !!t.revoked_at, user: t.user_id });
   const run = async ({ req, m, body }) => {
     const { user, tokenRole } = await principal(req, m[1]);
