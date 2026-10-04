@@ -4,7 +4,7 @@
 //   N=150000,300000,1000000  sizes, each in a fresh page (a crash of one size does not stop the next report line)
 //   PROFILE=1                sampling heap profile of the open: top functions by allocated bytes (garbage included)
 //   LIVE=1                   with PROFILE=1: only the objects still alive after the open (what the heap keeps), not the garbage
-//   CPU=1                    CPU profile of the open, then of the scroll: top functions by own time
+//   CPU=1                    CPU profile of the open, the scroll, each selection and each edit: top functions by own time
 import { chromium } from 'playwright';
 
 const BASE = process.env.UI_URL || 'http://localhost:33142';
@@ -69,6 +69,35 @@ for (const N of SIZES) {
     console.log('    scroll top to bottom (' + sc.h.toLocaleString('en-GB') + ' px): frame median ' + sc.median.toFixed(1) + ' ms, p95 ' + sc.p95.toFixed(1) + ' ms, worst ' + sc.worst.toFixed(1) + ' ms (step ' + sc.at + ' of 60, the next worst ' + sc.second.toFixed(1) + ' ms); at most ' + sc.maxRows + ' rows in the DOM; last row ' + sc.lastKey + (sc.gap > 2 ? ' (' + sc.gap + ' px short of the end)' : '') + '; heap after the scroll and a GC ' + MB(await heap()));
     if (CPU) await cpuTop('scroll');
     if (sc.gap > 2 || sc.maxRows > 120) fails++;
+    // IMP-007: a selection, then one duration edit through the Gantt's own commit (cell editor path, CPM included), on the last row.
+    // ms = until the frame that shows it; block = the longest gap between two frames while it ran (what the user feels as a frozen page)
+    const op = (kind) => pg.evaluate(async (kind) => {
+      const app = window.__wsApp, id = [...document.querySelectorAll('[data-testid=gantt-scroll] [data-rowkey]')].pop().dataset.rowkey;
+      const frame = () => new Promise(res => requestAnimationFrame(res));
+      let on = true, last = performance.now(), block = 0;
+      const loop = (t) => { block = Math.max(block, t - last); last = t; if (on) requestAnimationFrame(loop); };
+      requestAnimationFrame(loop); await frame();
+      const t0 = performance.now(), cpm = app.baseline;
+      let call = 0, note = '';
+      if (kind === 'select') { app.setState({ selection: null }); await frame(); app.setState({ selection: id }); }
+      else {
+        const a = app.project.activities[app.project.activities.length - 1];
+        const api = app.gtEditApi({ p: app.project, cpm, dd: app.displayData(), ppd: 1, fvs: null, gs: { tipFields: [], spiderCols: [], reserveCols: [] } });
+        const r = await api.commitCell(a.id, 'dur', String(a.dur + 3));
+        call = performance.now() - t0; note = r && r.committed ? '' : ' NOT COMMITTED ' + JSON.stringify(r && (r.text || r.reason));
+        while (app.baseline === cpm && performance.now() - t0 < 120000) await frame(); // the CPM of a large schedule comes back from the worker
+      }
+      await frame(); await frame();
+      const ms = performance.now() - t0; on = false;
+      return { ms, block, call, note };
+    }, kind);
+    for (const kind of ['select', 'select', 'edit', 'edit', 'select']) {
+      if (CPU) await cdp.send('Profiler.start');
+      const o = await op(kind);
+      console.log('    ' + kind + ': ' + Math.round(o.ms) + ' ms to the frame that shows it, longest frame gap ' + Math.round(o.block) + ' ms' + (kind === 'edit' ? ', commit call returned after ' + Math.round(o.call) + ' ms' : '') + o.note);
+      if (o.note) fails++;
+      if (CPU) await cpuTop(kind);
+    }
     if (PROFILE) {
       const { profile } = await cdp.send('HeapProfiler.stopSampling');
       const by = new Map(); let total = 0;

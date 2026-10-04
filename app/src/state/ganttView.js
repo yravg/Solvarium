@@ -36,6 +36,13 @@ const DAYMS = 86400000;
 const num = (n) => (Math.round(n * 10) / 10).toLocaleString(getLocale());
 
 export const ganttViewActions = {
+  /** IMP-007: one value per key, rebuilt only when a dependency is another object (a project edit replaces the project and the CPM result) */
+  memo(key, deps, fn) {
+    const m = this._memo || (this._memo = {}), c = m[key];
+    if (c && c.d.length === deps.length && c.d.every((x, i) => x === deps[i])) return c.v;
+    return (m[key] = { d: deps, v: fn() }).v;
+  },
+  actMap() { const p = this.project; return this.memo('actMap', [p], () => new Map(p.activities.map(a => [a.id, a]))); },
   /** F07 splitter double-click: the name column that shows the longest activity name, so the table is the sum of its fitted columns (saved with the layout) */
   gtFitName(names, lvl = 0) {
     const w = fitNameWidth(names, { indent: lvl * 12 });
@@ -135,7 +142,7 @@ export const ganttViewActions = {
         }
         return { all, kept: all, selSet };
       };
-      const calShade = shadingCalendar(p, rowsInView().kept);
+      const kept0 = rowsInView().kept, calShade = this.memo('gtShade', [p, kept0], () => shadingCalendar(p, kept0));
       const isWorkDay = t => (t <= calShade.horizon ? !!calShade.isWork[t] : !!calShade.week[(calShade.day0 + t) % 7]);
       const tiers = buildTiers({ day0, win, ppd, weekNumbering: gs.weekNumbering, monthNumbering: gs.monthNumbering, dayFmt: (ms) => dayMonth(ms), monthName: mon, isWorkDay: gs.shadeNonWork ? isWorkDay : () => true });
       const months = tiers.top, t2 = tiers.bottom, vlines = tiers.vlines.slice();
@@ -155,15 +162,17 @@ export const ganttViewActions = {
       // layers read the ONE cpm the Validation tab scores (never a second calculation)
       const layersOn = dd.kind === 'cpm' && !dd.crashed && bl && bl.ok !== false;
       const sigs = signalsOf(p.ext), sigCode = gs.colorSignal || 'SIG_TF', sigDef = (gs.colorSignal || gs.signalMarkers || gs.spiderCols.includes('sig') || gs.reserveCols.includes('sig')) ? sigs[sigCode] : null; // F52
-      const ffMap = layersOn && (gs.floatKind === 'ff' || (sigDef && sigDef.field === 'ff') || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? freeFloats(p, bl) : null;
+      const ffMap = layersOn && (gs.floatKind === 'ff' || (sigDef && sigDef.field === 'ff') || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? this.memo('gtFf', [p, bl], () => freeFloats(p, bl)) : null;
       const rates = Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
       const resColors = Object.fromEntries((p.resources || []).map(r => [r.id, r.color]));
       const rule = (() => { const r = ruleFor(gs); return r ? JSON.parse(JSON.stringify(r)) : null; })();
       const fieldCtx = { tf: (id) => (bl.TF ? bl.TF[id] : undefined), pct: (a) => progressPct(a, gs.progressField, { bac: 1 }) };
-      const hasBac = p.activities.some(a => activityBac(a, rates) > 0);
+      // IMP-007: whole-schedule scans run once per project, not once per render
+      const has = this.memo('gtHas', [p], () => ({ bac: p.activities.some(a => activityBac(a, rates) > 0), hammock: p.activities.some(isHammock), ms: p.activities.some(a => a.dur === 0), cstr: p.activities.some(a => constraintMarks(a).length), ties: fragnetTieIns(p) }));
+      const hasBac = has.bac;
       const mainRes = (a) => { const k = Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0))[0]; return k ? ((p.resources || []).find(r => r.id === k) || { name: k }).name : ''; };
       let actById = null;
-      const rebuild = (id) => { actById = actById || new Map(p.activities.map(a => [a.id, a])); const a = actById.get(id); if (a) mkActRow(a); };
+      const rebuild = (id) => { actById = actById || this.actMap(); const a = actById.get(id); if (a) mkActRow(a); };
       const rowGeo = lazy ? lastOnly(rebuild) : new Map(); // id -> geometry for the SVG export
       const fvs = lazy ? lastOnly(rebuild) : new Map(); // id -> the formatted field values of its row (the styled tooltip reads them)
       const mkActRow = (a, lvl = 0) => {
@@ -306,7 +315,7 @@ export const ganttViewActions = {
       };
       let gtRows = [];
       const actRow = lazy ? (a, lvl = 0) => ({ key: a.id, aid: a.id, isAct: true, isGroup: false, h: rowH, lvl, name: a.name, a }) : mkActRow;
-      const groupOfAct = new Map(); // id -> the collapsed group node that hides it
+      let groupOfAct = new Map(); // id -> the collapsed group node that hides it
       // a header click orders the table by that column (a flat list, the WBS groups stay out of the way; a second click reverses, a third clears)
       const spSortOpt = { unit: spU, drag: sdv && sdv.run ? sdv.run.drag : spDrag && spDrag.map, rc: spRc };
       const sortVal = (a) => {
@@ -324,6 +333,7 @@ export const ganttViewActions = {
         this._gtKeys = [];
         gtRows = sortCodes(gtActs.map(a => a.id), id => sortVal(byId.get(id)), gs.sortDir).map(id => actRow(byId.get(id)));
       } else if (view === 'act') {
+        const build = () => {
         if (useWbs) {
           // group tree: WBS paths nest by ' / '; the other structures are one level
           const nodes = new Map(), order = [];
@@ -348,6 +358,11 @@ export const ganttViewActions = {
           for (const k of order) if (!nodes.get(k).parent) emit(k);
         } else { this._gtKeys = []; gtRows = gtActs.map(a => actRow(a)); }
         if (revCmp && gs.showOnlyInCompared && gs.showCompared) for (const o of revCmp.only) gtRows.push(mkOnlyRow(o));
+        return { rows: gtRows, keys: this._gtKeys, hid: groupOfAct };
+        };
+        // IMP-007: at lazy size the row list (stubs and group rows) survives a render that changes none of its inputs (a selection, a toast)
+        const m = lazy ? this.memo('gtRowList', [p, gtActs, dd.S, dd.F, gt, ppd, unit, rowH, denseK, geom.crit, revCmp, pal.group, this.fmtDate(0), getLocale()], build) : build();
+        gtRows = m.rows; this._gtKeys = m.keys; groupOfAct = m.hid;
       }
       // F07: assignment rows under the activities (one row per resource assignment, units on the bar), for every activity or the ones opened with the chevron
       const asgH = Math.max(15, Math.round(rowH * 0.7));
@@ -358,7 +373,7 @@ export const ganttViewActions = {
         return list;
       };
       const rowOf = (r) => { if (!r.a) return r; const f = mkActRow(r.a, r.lvl); asgOf(f, r.a); return f; };
-      if (view === 'act' && gtRows.length) {
+      if (view === 'act' && gtRows.length && !(lazy && !gs.asgRows && !Object.keys(gs.asgOpen || {}).length)) { // stubs with no assignment rows open: nothing to add
         const byId = lazy ? null : new Map(p.activities.map(a => [a.id, a])), out = [];
         for (const r of gtRows) {
           out.push(r);
@@ -428,7 +443,7 @@ export const ganttViewActions = {
       const gtLinks = [];
       const drv = gs.drivingBold && layersOn ? drivingLinkSet(p, bl) : null;
       const lpath = gs.longestPath && layersOn ? longestPathLinks(p, bl) : null;
-      const ties = fragnetTieIns(p); // GNT-020
+      const ties = has.ties; // GNT-020
       const lfSet = view === 'act' && layersOn && (gs.linkDrivingOnly || (gs.linkBeam && st.selection)) ? linkFilter(p, bl, { beamOf: gs.linkBeam ? st.selection : null, drivingOnly: gs.linkDrivingOnly }) : null;
       if (gtLinksOn && view === 'act') {
         const seen = new Set();
@@ -606,9 +621,9 @@ export const ganttViewActions = {
           { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }]),
         ...(gs.showGroupBars && gtRows.some(r => r.isGroup) ? [{ key: 'ph', label: tr('ws.f07.lg_phase'), swatch: 'width:12px; height:6px; border-radius:1px; background:' + pal.group + '; display:inline-block;' }] : []),
         { key: 'rt', label: tr('ws.f07.lg_root'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.root + '; display:inline-block;' },
-        ...(p.activities.some(isHammock) ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
-        ...(gs.showMilestones && p.activities.some(a => a.dur === 0) ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:#16261F; display:inline-block;' }] : []),
-        ...(gs.showConstraints && p.activities.some(a => constraintMarks(a).length) ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid #C88A2D; display:inline-block;' }] : []),
+        ...(has.hammock ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
+        ...(gs.showMilestones && has.ms ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:#16261F; display:inline-block;' }] : []),
+        ...(gs.showConstraints && has.cstr ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid #C88A2D; display:inline-block;' }] : []),
         ...(gs.dataDateLine ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #D9482B; display:inline-block;' }] : []),
         ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: 'CPM baseline', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(revCmp ? [{ key: 'rc', label: 'compared revision', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
@@ -705,7 +720,7 @@ export const ganttViewActions = {
         gtChanges: view === 'act' && !dd.crashed && !lazy ? this.gtChangeTrack({ p, dd, cpm: bl }) : null, gtReduced: this.gtReduced(), gtCollapseCmd: (cmd) => this.gtCollapseCmd(cmd),
         gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs }) : null,
         gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
-        gtStatus: statusLine({ n: nAct, linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? dcmaCounts(p, bl) : null, tableW, ppd, materials: gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : '') }),
+        gtStatus: statusLine({ n: nAct, linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? this.memo('gtDcma', [p, bl], () => dcmaCounts(p, bl)) : null, tableW, ppd, materials: gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : '') }),
         gtSplit: view === 'act' ? {
           w: eW.name, onDown: (e) => this.gtColDown('name', eW.name, e),
           onFit: () => this.gtFitName(gtRows.filter(r => r.isAct && r.aid).map(r => r.name), Math.max(0, ...gtRows.filter(r => r.isAct && r.aid).map(r => r.lvl || 0))),
