@@ -1,0 +1,68 @@
+// Where the memory goes when a large synthetic schedule opens in the main Gantt (pl4-gantt, GNT-017 / IMP-007 / NFR-001).
+// NOT part of any suite: it needs a dev server, a headless Chromium and several GB of memory. One memory-heavy run at a time.
+// Usage: npx vite --port 33142 & UI_URL=http://localhost:33142 N=100000 node scripts/measure-pl4-gantt-mem.mjs
+//   N=150000,300000,1000000  sizes, each in a fresh page (a crash of one size does not stop the next report line)
+//   PROFILE=1                sampling heap profile of the open: top functions by allocated bytes (garbage included)
+//   CPU=1                    CPU profile of the open: top functions by own time
+import { chromium } from 'playwright';
+
+const BASE = process.env.UI_URL || 'http://localhost:33142';
+const SIZES = (process.env.N || '100000').split(',').map(Number);
+const PROFILE = !!process.env.PROFILE, CPU = !!process.env.CPU;
+const MB = (b) => (b / 1048576).toFixed(0) + ' MB';
+const browser = await chromium.launch({ args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'] });
+let fails = 0;
+for (const N of SIZES) {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('schedmate.onboarding.local', JSON.stringify({ done: {}, demo: false, skipped: true, finishedAt: null })); } catch { /* none */ } });
+  await ctx.routeWebSocket(/.*/, () => {});
+  const pg = await ctx.newPage();
+  let crashed = false; pg.on('crash', () => { crashed = true; });
+  const errors = []; pg.on('pageerror', e => errors.push(e.message.slice(0, 160)));
+  pg.on('console', m => { if (m.text().startsWith('[mem]')) console.log('    ' + m.text()); }); // streamed: a crashed tab still shows how far it got
+  try {
+    await pg.goto(BASE + '/ws-harness.html?f=none');
+    await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 60000 });
+    await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
+    const cdp = await ctx.newCDPSession(pg);
+    const heap = () => pg.evaluate(() => { if (window.gc) window.gc(); return performance.memory.usedJSHeapSize; });
+    const h0 = await heap();
+    if (PROFILE) await cdp.send('HeapProfiler.startSampling', { samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+    if (CPU) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
+    const r = await pg.evaluate(async (N) => {
+      const app = window.__wsApp, P = JSON.parse(JSON.stringify({ ...app.project, calendars: undefined })), cal = app.project.calendars, acts = [];
+      for (let c = 0; acts.length < N; c++) for (const a of P.activities) if (acts.length < N) acts.push({ ...a, id: c + '-' + a.id, preds: a.preds.map(p => ({ ...p, id: c + '-' + p.id })) });
+      const mark = {}, t0 = performance.now(), stamp = (k) => { mark[k] = [Math.round(performance.now() - t0), performance.memory.usedJSHeapSize]; console.log('[mem] ' + k + ' ' + mark[k][0] + ' ms heap ' + Math.round(mark[k][1] / 1048576) + ' MB'); };
+      app.setCustom('PRJ', 'Synthetic ' + N, { ...P, calendars: cal, name: 'Synthetic ' + N, activities: acts }, {});
+      stamp('built');
+      app.initDataset('custom', false); stamp('initDataset');
+      app.setState({ tab: 'gantt' });
+      await new Promise(res => { const tick = () => (document.querySelector('[data-testid=gantt-scroll] [data-rowkey]') && app.project.activities.length === N ? requestAnimationFrame(() => res()) : setTimeout(tick, 20)); tick(); });
+      stamp('drawn');
+      return { mark, limit: performance.memory.jsHeapSizeLimit };
+    }, N);
+    if (CPU) {
+      const { profile } = await cdp.send('Profiler.stop'), by = new Map(), dt = profile.timeDeltas, idx = new Map(profile.nodes.map(n => [n.id, n]));
+      let total = 0;
+      profile.samples.forEach((id, i) => { const f = idx.get(id).callFrame, key = (f.functionName || '(anonymous)') + '  ' + f.url.replace(/^.*\/src\//, 'src/').replace(/\?.*$/, '') + ':' + (f.lineNumber + 1); by.set(key, (by.get(key) || 0) + dt[i]); total += dt[i]; });
+      console.log('    CPU during the open: ' + Math.round(total / 1000) + ' ms; top functions by own time:');
+      [...by].sort((a, b) => b[1] - a[1]).slice(0, +process.env.TOP || 25).forEach(([k, t]) => console.log('    ' + String(Math.round(t / 1000)).padStart(7) + ' ms  ' + (100 * t / total).toFixed(1).padStart(5) + ' %  ' + k));
+    }
+    const h1 = await heap();
+    console.log(N.toLocaleString('en-GB') + ' activities: open ' + r.mark.drawn[0] + ' ms; heap before ' + MB(h0) + ', after the open and a GC ' + MB(h1) + ' (' + Math.round((h1 - h0) / N) + ' B per activity kept); limit ' + MB(r.limit));
+    if (PROFILE) {
+      const { profile } = await cdp.send('HeapProfiler.stopSampling');
+      const by = new Map(); let total = 0;
+      const walk = (n) => { const f = n.callFrame, key = (f.functionName || '(anonymous)') + '  ' + f.url.replace(/^.*\/src\//, 'src/').replace(/\?.*$/, '') + ':' + (f.lineNumber + 1); by.set(key, (by.get(key) || 0) + n.selfSize); total += n.selfSize; (n.children || []).forEach(walk); };
+      walk(profile.head);
+      console.log('    allocated during the open (garbage included): ' + MB(total) + '; top functions by own allocation:');
+      [...by].sort((a, b) => b[1] - a[1]).slice(0, +process.env.TOP || 25).forEach(([k, b]) => console.log('    ' + MB(b).padStart(8) + '  ' + (100 * b / total).toFixed(1).padStart(5) + ' %  ' + k));
+    }
+  } catch (e) {
+    fails++;
+    console.log(N.toLocaleString('en-GB') + ' activities: FAILED' + (crashed ? ' (the tab crashed: out of memory)' : '') + ' ' + String(e.message).split('\n')[0].slice(0, 200) + (errors.length ? ' | page: ' + errors.slice(0, 2).join(' | ') : ''));
+  }
+  await ctx.close().catch(() => {});
+}
+await browser.close();
+process.exit(fails ? 1 : 0);
