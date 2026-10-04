@@ -62,6 +62,7 @@
     "test:workspace": "node scripts/test-workspace.mjs",
     "test:pl-skills": "node scripts/test-pl-skills.mjs",
     "test:pl2-agent": "node scripts/test-pl2-agent.mjs",
+    "test:pl2-reports": "node scripts/test-pl2-reports.mjs",
     "test:ws-c06": "node scripts/test-ws-c06.mjs && node scripts/test-ws-c06-finance.mjs",
     "test:ws-c06-ui": "node scripts/test-ws-c06-ui.mjs",
     "test:ws-c05": "node scripts/test-ws-c05.mjs",

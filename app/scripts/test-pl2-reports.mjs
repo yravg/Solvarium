@@ -1,0 +1,125 @@
+// PlanLab PRD wave 2, reporting cluster (docs/prds/planlabai.prd.md): agentic reporting (RPT-001, 002, 003, 006), the QSRA chart, grouping and agent report
+// (QSR-004, 008, 013), the TIA pack (TIA-007), the background runs tray (AGT-004) and the accept scenario (AST-005). Pure logic against the real modules,
+// plus static wiring checks of the screens. No DOM, no client data.
+import fs from 'fs';
+import * as E from '../src/engine/engine.js';
+import { simulate } from '../src/analysis/risk/mc.js';
+import { expandTemplate } from '../src/analysis/risk/uncertainty.js';
+import { facts, simFacts, narrative, traced, stamp } from '../src/analysis/reports/pack.js';
+import * as A from '../src/analysis/reports/audience.js';
+import { lobDemo } from '../src/workspace/logic/lob.js';
+import * as TIA from '../src/analysis/forensics/tia.js';
+import * as AC from '../src/workspace/logic/activity.js';
+import { scenarioNameFrom } from '../src/agent/wording.js';
+import { riverside, rev, edit } from './forensics-fixture.mjs';
+
+let fails = 0;
+const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
+const section = (s) => console.log(s);
+const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+
+const p = E.datasets.construction(), cpm = E.solveCPM(p), START = '2024-07-01';
+const meta = { name: 'Tower', rev: 'rev 02', dataDate: '01/07/2024', startDate: START };
+const crit = p.activities.filter(a => a.dur > 2 && cpm.TF[a.id] === 0), host = crit[Math.floor(crit.length / 2)];
+// the previous revision: the same plan with the host activity 4 wd shorter, so this revision slipped
+const prevP = { ...p, activities: p.activities.map(a => (a.id === host.id ? { ...a, dur: a.dur - 4 } : a)) };
+const F = facts(E, p, START, { project: prevP, label: 'rev 01' }), F0 = facts(E, p, START, null);
+const res = simulate(p, { inputs: expandTemplate(p), events: [{ id: 'R-01', acts: [host.id], prob: 0.4, o: 2, ml: 5, p: 10 }], groups: [], branches: [], weather: null, cost: null, mode: 'pre' }, { iterations: 1000, seed: 42 });
+const sim = simFacts(res, START);
+const X = { project: p, meta, F, sim, nar: narrative(p, meta, F, sim, null), rows: traced(p, F, sim) };
+const X0 = { project: p, meta, F: F0, sim: null, nar: narrative(p, meta, F0, null, null), rows: traced(p, F0, null) };
+const st = stamp(meta, { state: 'unknown' }, Date.UTC(2026, 9, 4), false, 'Planner');
+
+section('RPT-001 report templates per audience (PMO, client, board, custom) with sections and rules set by the team');
+ok(A.AUDIENCES.join() === 'pmo,client,board,custom' && ['pmo', 'client', 'board'].every(a => A.resolveAudience([], a).builtin), 'four audiences; PMO, client and board each have a starter template');
+ok(A.resolveAudience([], 'custom') === null, 'a custom audience has no template until the team saves one');
+const s1 = A.saveAudience([], { name: 'Steering group', audience: 'custom', sections: ['decision', 'kpi', 'bogus', 'decision'], rules: { maxLines: 1, hideNotRun: true, drivers: 99 } }, { by: 'Planner', at: '2026-10-04T08:00:00Z' });
+ok(s1.template && s1.template.sections.join() === 'decision,kpi' && s1.template.rules.maxLines === 1 && s1.template.rules.drivers === A.MAX_DRIVERS && s1.template.updatedBy === 'Planner', 'the team saves a custom template: its sections (unknown and repeated ones dropped) and its rules (clamped)', JSON.stringify(s1));
+ok(A.resolveAudience(s1.list, 'custom').id === s1.template.id, 'the custom audience now resolves to the team template');
+const s2 = A.saveAudience(s1.list, { name: 'Board short', audience: 'board', sections: ['decision'], rules: { maxLines: 1 } }, { at: '2026-10-04T09:00:00Z' });
+ok(A.resolveAudience(s2.list, 'board').name === 'Board short' && A.resolveAudience(s2.list, 'pmo').builtin, 'a team template for the board replaces the starter for that audience only');
+ok(A.saveAudience(s2.list, { name: 'steering GROUP', audience: 'custom', sections: ['moved'] }).list.length === 2, 'saving the same name again replaces the template');
+ok(A.saveAudience([], { name: ' ', audience: 'pmo', sections: ['moved'] }).error === 'name' && A.saveAudience([], { name: 'x', audience: 'press', sections: ['moved'] }).error === 'audience'
+  && A.saveAudience([], { name: 'x', audience: 'pmo', sections: ['bogus'] }).error === 'sections' && A.saveAudience([], { id: 'starter:pmo', name: 'x', audience: 'pmo', sections: ['moved'] }).error === 'builtin', 'no name, an unknown audience, no section and a built-in are refused');
+ok(A.removeAudience(s2.list, s2.template.id).length === 1 && A.normalizeList([{ id: 'starter:pmo', name: 'x', audience: 'pmo', sections: ['moved'] }, { id: 'aud:y', name: 'y', audience: 'nope', sections: ['moved'] }, null]).length === 0, 'remove works; a stored list is untrusted and is forced into shape');
+const board = A.audienceReport(A.resolveAudience([], 'board'), X), pmo = A.audienceReport(A.resolveAudience([], 'pmo'), X), client = A.audienceReport(A.resolveAudience([], 'client'), X);
+ok(board.sections[0].key === 'decision' && board.sections.every(s => !s.lines || s.lines.length <= 2) && board.drivers.length === 0, 'board rules apply: decision first, at most 2 statements per section, no drivers table', board.sections.map(s => s.key).join());
+ok(pmo.sections.map(s => s.key).join() === A.resolveAudience([], 'pmo').sections.join() && pmo.drivers.length > 0 && pmo.sections.length > client.sections.length, 'the PMO report prints every section of its template in the template order, with the drivers table', pmo.sections.map(s => s.key).join());
+const quiet = A.audienceReport(A.resolveAudience([], 'client'), X0), loud = A.audienceReport(A.resolveAudience([], 'pmo'), X0);
+const notRun = (r) => r.sections.flatMap(s => s.lines || [s.visual]).filter(l => l.status === 'not run').length;
+ok(notRun(quiet) === 0 && notRun(loud) > 0, 'rule "hide what has not run": the client report leaves out modules that did not run, the PMO report states them', notRun(quiet) + ' / ' + notRun(loud));
+const one = A.audienceReport(s1.template, X);
+ok(one.sections.map(s => s.key).join() === 'decision,kpi' && one.sections[0].lines.length === 1, 'the team template drives the report: its two sections, one statement');
+
+section('RPT-002 decision-first: what moved, what caused it, what decision is needed, with a basis for every material statement');
+const df = A.decisionFirst(p, meta, F, sim);
+ok(A.DECISION_FIRST.join() === 'moved,caused,decision' && A.DECISION_FIRST.every(k => df[k].length > 0), 'the three parts are always present');
+ok(df.moved[0].text.includes(F.finish) && df.moved[1].text.includes('+' + F.slipWd + ' wd') && F.slipWd === 4, 'what moved: the forecast finish and the movement since rev 01 (+4 wd, the engine\'s own slip)', df.moved.map(l => l.text).join(' | '));
+ok(df.moved.some(l => l.ids.includes(host.id)), 'the activities that moved are named with their ids');
+ok(df.caused[0].ids.includes(host.id) && df.caused[0].text.includes(host.id) && /\+4 wd/.test(df.caused[0].text) && df.caused[0].cite === 'Slip attribution · rev 01→02', 'what caused it: the activity that added the 4 wd on the driving path, from the slip attribution', df.caused[0].text);
+ok(df.decision.some(l => /recover the 4 wd or to accept the forecast finish/.test(l.text)) && df.decision.some(l => l.text.includes(sim.p80) && l.cite === 'Risk · rev 02'), 'what decision is needed: recover or accept the slip; commit to the forecast or the P80', df.decision.map(l => l.text).join(' | '));
+const all = [...df.moved, ...df.caused, ...df.decision];
+ok(all.every(l => l.cite && / · /.test(l.cite) && ['run', 'not run'].includes(l.status)), 'every statement has a basis: module and revision');
+ok([pmo, board, client, quiet, loud, one].every(r => A.uncited(r).length === 0), 'no report of any audience has a statement or a visual without a basis');
+const df0 = A.decisionFirst(p, meta, F0, null);
+ok(df0.moved.some(l => l.status === 'not run') && df0.caused[0].status === 'not run' && df0.decision.some(l => /risk analysis/.test(l.text) && l.cite === 'Risk · not run'), 'no earlier revision and no simulation: nothing is made up, the statements say what did not run');
+const same = A.decisionFirst(p, meta, facts(E, p, START, { project: p, label: 'rev 01' }), null);
+ok(same.moved[1].text.includes('moved 0 wd') && /did not move/.test(same.caused[0].text), 'an unchanged revision reports no movement and no cause');
+ok(JSON.stringify(A.basisTarget(df.caused[0])) === JSON.stringify({ module: 'Slip attribution', feature: null, tab: 'gantt', ids: df.caused[0].ids }) && A.basisTarget({ cite: 'Risk · rev 02', ids: [] }).feature === 'F66' && A.basisTarget({ cite: 'DCMA · rev 02' }).feature === 'F85', 'the source link of a statement opens its basis: the Gantt on its activities, or the window of the module');
+const html = A.audienceHtml(pmo, st);
+ok(html.indexOf('Decision needed') < html.indexOf('What moved') && html.indexOf('What moved') < html.indexOf('What caused it') && all.every(l => html.includes(l.cite.replace(/&/g, '&amp;'))), 'the printed report keeps the template order and prints the basis next to every statement');
+ok(html.includes('rev 02') && html.includes('by Planner'), 'the page footer carries the revision stamp and the author');
+
+section('RPT-003 visuals embedded from the live views: Gantt snapshot, TL chart, QSRA chart, KPI tables');
+const V = A.visuals(X);
+ok(/^<svg/.test(V.gantt.html.trim()) && V.gantt.html.includes(host.name.slice(0, 8)) && V.gantt.status === 'run', 'Gantt snapshot: the SVG of the print model the F47 preview draws, with the activities of the open plan');
+ok(/<svg/.test(V.qsra.html) && V.qsra.cite === 'Risk · rev 02' && ['P50', 'P80', 'P90'].every(k => V.qsra.html.includes(k)), 'QSRA chart: the distribution and S-curve of the saved run with its P-values');
+ok(V.kpi.html.includes(F.finish) && V.kpi.html.includes(sim.p50 + ' / ' + sim.p80 + ' / ' + sim.p90) && V.kpi.html.includes('+4 wd') && V.kpi.html.includes(String(F.score)), 'KPI table: finish, duration, critical count, movement, quality score and P-values, each with its basis');
+ok(V.tl.status === 'not run' && /No activity has a location/.test(V.tl.html), 'TL chart: a project with no locations says so, nothing is drawn');
+const lob = lobDemo(), LP = { ...lob.project, ext: lob.ext }, LF = facts(E, LP, START, null), LV = A.visuals({ project: LP, meta, F: LF, sim: null });
+ok(LV.tl.status === 'run' && /^<svg/.test(LV.tl.html.trim()) && LV.tl.html.includes('Piscina'),'TL chart: a project with the chart set up embeds the SVG the F72 window draws', LV.tl.html.slice(0, 80));
+ok(LV.qsra.status === 'not run', 'QSRA chart with no run: stated as not run');
+const withVis = A.audienceHtml(A.audienceReport(A.resolveAudience([], 'pmo'), { project: LP, meta, F: LF, sim: null, nar: narrative(LP, meta, LF, null, null), rows: [] }), st);
+ok((withVis.match(/<svg/g) || []).length >= 2 && withVis.includes('Time-location chart') && withVis.includes('Gantt snapshot') && withVis.includes('Key figures'), 'the report page embeds the visuals in the sections the template names');
+const aud = read('../src/analysis/reports/audience.js');
+ok(/from '\.\.\/\.\.\/workspace\/logic\/printModel\.js'/.test(aud) && /from '\.\.\/\.\.\/workspace\/logic\/lob\.js'/.test(aud) && /from '\.\/charts\.js'/.test(aud), 'the visuals are drawn by the modules of the live views (print model, TL chart, report charts), not redrawn');
+
+section('TIA-007 supporting narrative and exhibits exported as a TIA pack');
+{
+  const base = riverside(), r1 = rev('rev 01', base), r2 = rev('rev 02', edit(base, (q, a) => { q.dataDate = 20; a('A1250').dur += 2; }));
+  const ev = { id: 'EV-04', title: 'Roof plant platform', date: '2024-07-16', tag: 'employer', fragnet: { acts: [{ id: 'F-01', name: 'Design', dur: 40 }, { id: 'F-02', name: 'Fabricate', dur: 60 }, { id: 'F-03', name: 'Install', dur: 30 }],
+    links: [{ from: 'F-01', to: 'F-02' }, { from: 'F-02', to: 'F-03' }], ties: [{ from: 'A1120', to: 'F-03' }, { from: 'F-03', to: 'A1290' }], snet: { act: 'F-01', iso: '2024-07-16' } } };
+  const run = TIA.tiaRun([r1, r2], [ev, { ...ev, id: 'EV-00', title: 'Too early', date: '2024-01-02' }], ['A1300']);
+  const nar = TIA.tiaNarrative(run), good = run.rows.find(x => x.ev.id === 'EV-04'), pack = TIA.tiaPackHtml(run, 'Riverside · TIA pack');
+  ok(nar.length === 2 && good.finish.days > 0, 'one narrative statement per event of the run');
+  const s = nar.find(x => x.startsWith('EV-04'));
+  ok(s.includes('Roof plant platform') && s.includes('inserted into rev 01') && s.includes('window 1, rev 01 to rev 02') && s.includes(`from ${good.finish.before} to ${good.finish.after}, +${good.finish.days} wd`) && s.includes(`running total +${good.sum} wd`), 'the statement gives the event, the update it went into, completion before and after and the days, all from the run', s);
+  ok(/not analysed: no update on or before the event date/.test(nar.find(x => x.startsWith('EV-00'))), 'an event that could not be analysed is stated, not dropped');
+  const iN = pack.indexOf('<h2>Narrative</h2>'), iD = pack.indexOf('<h2>Days of impact per window</h2>'), iC = pack.indexOf('<h2>Completion before / after insertion</h2>');
+  ok(iN > 0 && iN < iD && iD < iC && pack.includes('AACE 29R-03 MIP 3.7'), 'the pack holds the method note, the narrative, then the two exhibits');
+  ok(pack.includes(`<td>${good.finish.before}</td><td>${good.finish.after}</td><td class="n">+${good.finish.days}</td>`) && pack.includes('A1300 (wd)'), 'exhibits: days per window at each milestone, completion before and after insertion');
+  ok(/download\('tia-pack\.html', tiaPackHtml\(r, title\), 'text\/html'\)/.test(read('../src/views/analysis/forensics/Tia.jsx')), 'the TIA screen exports that pack as a file');
+}
+
+section('AGT-004 background runs tray and notifications');
+{
+  const jobs = AC.runningJobs({ mc: { done: 6200, total: 10000, mode: 'pre' }, drag: null, opt: { running: true, paused: false, iter: 400 }, workers: 4, jobs: [{ id: 'imp', kind: 'import', label: 'plan.xer', cancel: false }] });
+  ok(jobs.length === 3 && jobs.find(j => j.id === 'mc').pct === 62 && jobs.find(j => j.id === 'imp').cancel === false, 'the tray lists every running background job with its progress and whether it can be cancelled', JSON.stringify(jobs.map(j => [j.id, j.pct])));
+  const nf = AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, proposal: { status: 'pending', summary: 'A12 duration +20%' } });
+  ok(nf.map(n => n.key).join() === 'warnings,proposal' && AC.badgeCount({ running: jobs.length, notes: nf.length }) === 5, 'notifications: schedule warnings and a pending agent proposal; the bell badge counts jobs and notifications');
+  ok(AC.notifications({ problems: { error: 0, warn: 5 }, over: 29, dismissed: new Set([nf[0].id]) }).length === 0, 'a dismissed notification stays dismissed');
+  const tray = read('../src/workspace/shell/ActivityList.jsx');
+  ok(/data-testid=\{'act-job-' \+ j\.id\}/.test(tray) && /data-testid=\{'act-cancel-' \+ j\.id\}/.test(tray) && /role="progressbar"/.test(tray) && /data-testid="act-proposal-accept"/.test(tray) && /data-testid=\{'act-note-' \+ n\.key\}/.test(tray), 'the tray screen draws the jobs (progress bar, Cancel) and the notifications (agent proposal with Accept / Reject)');
+}
+
+section('AST-005 on Accept the change set lands in a new scenario named from the request (the "current draft" choice is not built)');
+{
+  const chat = read('../src/state/agentChat.js'), agent = read('../src/agent/agent.js');
+  ok(/scenarioNameFrom\(message, \{ fallback: 'Agent edits' \}\)/.test(agent), 'the proposal carries a scenario name made from the request wording');
+  ok(scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }) !== 'Agent edits' && scenarioNameFrom('', { fallback: 'Agent edits' }) === 'Agent edits', 'the name comes from the request; an empty request falls back to "Agent edits"', scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }));
+  ok(/prop\.scenarioName \|\| .*'Agent edits'/.test(chat) && /creator: 'agent'/.test(chat), 'Accept creates a scenario with that name, created by the agent');
+  ok(!/currentDraft|intoDraft|draftTarget/.test(chat), 'there is no "accept into the current draft" path: that half of the requirement is open');
+}
+
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);
