@@ -85,4 +85,89 @@ console.log('ENG-017 / OPT-006 resource-loaded level of effort');
   ok(!optimiseScenario({ ...free, dayCost: 0 }, { run: 'r2', seed: 12, maxEvals: 60 }).caveats.some(c => /level-of-effort/i.test(c)), 'no LOE, no such caveat');
 }
 
+console.log('ENG-012 the engine as a job: page, worker, API server');
+{
+  const { Worker } = await import('node:worker_threads');
+  const { createServer } = await import('node:http');
+  const { openTestDb } = await import('../../server/db/index.mjs');
+  const { createApp } = await import('../../server/index.mjs');
+  const { memoryMailer } = await import('../../server/auth.mjs');
+  const { serializeProject } = await import('../src/projects/store.js');
+  const { runEngineJob, engineAsync, wire } = await import('../src/workspace/logic/engineJob.js');
+
+  // the worker_threads twin of engineJob.worker.js, with the Web Worker surface engineAsync talks to
+  const spawn = () => {
+    const w = new Worker(new URL('./lib-engine-worker.mjs', import.meta.url)), h = { postMessage: (m) => w.postMessage(m), terminate: () => w.terminate() };
+    w.on('message', (data) => h.onmessage({ data })); w.on('error', (e) => h.onerror(e));
+    return h;
+  };
+  const projects = { construction: E.buildConstruction(), j30: E.datasets.j30(), calendars: proj([act('A', 3), act('P', 3, ['A'], whole), act('Z', 2, ['P'])], cal5([9])) };
+  for (const [name, p] of Object.entries(projects)) {
+    const cpm = E.solveCPM(p), order = E.makeOrder(p, 'LST'), lev = E.airl(p, order);
+    eq(runEngineJob({ op: 'cpm', project: p }), cpm, name + ': the job is solveCPM');
+    eq(runEngineJob({ op: 'level', project: p }), lev, name + ': the job is airl on the LST order');
+    eq(await engineAsync({ op: 'cpm', project: p }, spawn), cpm, name + ': CPM in a worker = CPM on the page');
+    eq(await engineAsync({ op: 'level', project: p, order }, spawn), lev, name + ': levelling in a worker = levelling on the page');
+  }
+  const c = projects.construction, cpm = E.solveCPM(c);
+  eq(await engineAsync({ op: 'cpm', project: c }, () => null), cpm, 'no worker: the job runs on the page');
+  eq(await engineAsync({ op: 'cpm', project: c }, () => ({ postMessage() { throw new Error('DataCloneError'); }, terminate() {} })), cpm, 'a project that cannot be posted runs on the page');
+  ok(await engineAsync({ op: 'nope', project: c }, spawn).then(() => false, (e) => /Unknown engine job/.test(e.message)), 'an unknown job is an error, in the worker too');
+
+  const mailer = memoryMailer(), srv = createServer(createApp({ db: await openTestDb(), mailer }));
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  try {
+    const base = 'http://127.0.0.1:' + srv.address().port;
+    const call = async (method, path, body, session) => {
+      const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      return { status: res.status, body: await res.json().catch(() => null), cookie: res.headers.get('set-cookie') || '' };
+    };
+    const signIn = async (email) => {
+      await call('POST', '/api/auth/link', { email });
+      const m = [...mailer.outbox].reverse().find(x => x.to === email);
+      const r = await call('POST', '/api/auth/signin', { token: /signin=([\w-]+)/.exec(m.text)[1], name: 'x' });
+      return (/sm_session=([^;]+)/.exec(r.cookie) || [])[1];
+    };
+    const ana = await signIn('ana@example.com'), bo = await signIn('bo@example.com');
+    const org = (await call('POST', '/api/orgs', { name: 'Org A' }, ana)).body.id, url = `/api/orgs/${org}/engine/run`;
+    for (const [name, p] of Object.entries(projects)) {
+      const text = serializeProject(p), order = E.makeOrder(p, 'LST');
+      const a = await call('POST', url, { op: 'cpm', project: text }, ana), b = await call('POST', url, { op: 'level', project: text, order }, ana);
+      eq([a.status, a.body.result], [200, wire(E.solveCPM(p))], name + ': the server answers the CPM of the page');
+      eq([b.status, b.body.result], [200, wire(E.airl(p, order))], name + ': the server answers the levelled plan of the page');
+    }
+    const text = serializeProject(c);
+    eq((await call('POST', url, { op: 'level', project: text, rule: 'LFT' }, ana)).body.result.makespan, E.airl(c, E.makeOrder(c, 'LFT')).makespan, 'a rule instead of an order');
+    eq((await call('POST', url, { op: 'cpm', project: text })).status, 401, 'not signed in: 401');
+    eq((await call('POST', url, { op: 'cpm', project: text }, bo)).status, 404, 'a user of another organisation: 404');
+    eq([(await call('POST', url, { op: 'drag', project: text }, ana)).status, (await call('POST', url, { op: 'cpm', project: '{' }, ana)).status, (await call('POST', url, { op: 'cpm', project: { activities: [] } }, ana)).status], [400, 400, 400], 'an unknown op, broken text and a project that is not text: 400');
+    eq([(await call('POST', url, { op: 'level', project: text, order: ['nope'] }, ana)).status, (await call('POST', url, { op: 'level', project: text, rule: 'XYZ' }, ana)).status], [400, 400], 'an order that is not every activity once, an unknown rule: 400');
+  } finally { await new Promise(r => srv.close(r)); }
+
+  // NFR-003: how long the page is busy with one CPM. 10,000 activities in a ladder (FS + SS links, 5-day calendar)
+  const N = 10000, big = { ...proj(Array.from({ length: N }, (_, i) => ({ id: 'A' + i, name: 'A' + i, dur: 1 + (i % 5), req: {},
+    preds: i < 4 ? [] : [{ id: 'A' + (i - 4), type: 'FS', lag: 0 }, ...(i % 3 ? [] : [{ id: 'A' + (i - 3), type: 'SS', lag: 1 }])] })), E.makeCalendar('wd5', '5-day', wk5, 0, N * 3)), horizon: N * 3 };
+  const t0 = performance.now(), r = E.solveCPM(big), ms = Math.round(performance.now() - t0);
+  ok(r.ok && ms < 1000, 'CPM of 10,000 activities on the page: ' + ms + ' ms (bound 1000 ms; about 40 ms on a laptop)');
+}
+
+console.log('NFR-003 the header Level on a large schedule leaves the page');
+{
+  const { scheduleActions } = await import('../src/state/schedule.js');
+  const { readFileSync } = await import('node:fs');
+  const crew = { id: 'CREW', name: 'Crew', cap: 2 }, HB = 9000;
+  const chain = (N) => ({ ...proj(Array.from({ length: N }, (_, i) => act('A' + i, 1 + (i % 3), i < 2 ? [] : ['A' + (i - 2)], { req: { CREW: 1 + (i % 2) } })), E.makeCalendar('wd5', '5-day', wk5, 0, HB), [crew]), horizon: HB });
+  const app = (project) => ({ project, order: E.makeOrder(project, 'LST'), calls: [], toastUndo() {}, runLevel(animate, res) { this.calls.push([animate, res]); }, levelAsync: scheduleActions.levelAsync });
+  const small = app(chain(50)); small.levelAsync(true);
+  eq(small.calls, [[true, undefined]], 'under 2,000 activities: levelled at once on the page, as before');
+  const big = app(chain(2000)); big.levelAsync(true);
+  eq(big.calls, [], '2,000 activities: the click returns before the levelling');
+  await new Promise(r => setTimeout(r, 0)); while (!big.calls.length) await new Promise(r => setTimeout(r, 10));
+  eq(big.calls, [[true, E.airl(big.project, big.order)]], 'then the plan of the engine job arrives: the same plan airl gives on the page');
+  const gone = app(chain(2000)); gone.levelAsync(true); gone.project = chain(10);
+  await new Promise(r => setTimeout(r, 300));
+  eq(gone.calls, [], 'another schedule opened meanwhile: the answer is dropped');
+  ok(/onLevel: \(\) => this\.levelAsync\(true\)/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'the header Level button calls it');
+}
+
 console.log(`\n${n} checks passed`);
