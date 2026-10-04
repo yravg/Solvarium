@@ -190,5 +190,14 @@ ok(recs.every(r => r.tier >= 1 && r.tier <= 4 && /^Tier \d: /.test(r.line) && r.
   ok(L2.ghosts.length > 0 && L2.ghosts.length === live.activities.filter(x => x.dur > 0 && (b.S[x.id] !== al.S[x.id] || b.F[x.id] !== al.F[x.id])).length && L1.ghosts.length === 0, 'TLC-031 the alert overlay keeps the baseline of every moved block as a ghost', L2.ghosts.length);
   ok(v2.loading === true && O.viewStep(v2, { type: 'loaded' }).loading === false && O.viewStep(v2, { type: 'pick', overlay: 'alert' }) === v2, 'TLC-032 picking an overlay starts loading; loaded ends it; picking the same one does nothing'); }
 
+// ---- ALR-019: the open count as a badge on the left rail (the Risk slot, and the Alerts slot when the window is pinned)
+{ const Rail = await import('../src/workspace/logic/rail.js'), w2 = (await import('../src/i18n/ws/w2.js')).default;
+  const all = { alerts: ['needs_input', 'open', 'acknowledged', 'resolved', 'dismissed', 'open'].map((status, i) => ({ id: 'x' + i, status })) };
+  ok(Rail.openAlerts({ ext: { F76: all } }) === S.openCount(all) && S.openCount(all) === 4 && Rail.openAlerts({}) === 0 && Rail.openAlerts(null) === 0, 'ALR-019 the rail counts the open alerts as the window does (4 of 6)');
+  const b = Rail.railBadges({ alerts: 4 }), items = Rail.railItems({ order: [], pins: ['F76'], badges: b });
+  ok(items.find(i => i.key === 'cat:risk').badge.n === 4 && items.find(i => i.key === 'pin:F76').badge.n === 4 && !Rail.railBadges({ alerts: 0 })['cat:risk'], 'ALR-019 badge on the Risk slot and on the pinned Alerts slot; none at 0');
+  const lr = (await import('node:fs')).readFileSync(new URL('../src/workspace/shell/LeftRail.jsx', import.meta.url), 'utf8');
+  ok(/alerts: R\.openAlerts\(app\.project\)/.test(lr) && /ws\.rail\.badge_alerts/.test(lr) && w2.en['ws.rail.badge_alerts'] === '{n} open alerts' && String(w2.id['ws.rail.badge_alerts']).includes('{n}'), 'ALR-019 the rail passes the count and names the badge in English and Indonesian'); }
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
