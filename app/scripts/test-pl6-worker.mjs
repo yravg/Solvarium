@@ -6,6 +6,15 @@
 import assert from 'node:assert/strict';
 import { Worker as NodeWorker } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as PE from '../src/engine/engine.js'; // the plain engine (not counted): what the page would have given
+import { airlChecks, spiderChecks } from '../src/workspace/logic/levelResults.js';
+import { overlaySchedule } from '../src/alerts/overlay.js';
+import { parseDisruption } from '../src/alerts/disruption.js';
+import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recommend.js';
+import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
+import { draftFragnet } from '../src/agent/analysisLive.js';
+import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { loadKit } from './agent-harness.mjs';
 import { workspaceActions } from '../src/state/workspace.js';
 import { makeApi } from '../src/workspace/api.js';
@@ -23,11 +32,11 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: (k) => { mem.delete(k); } };
 // the Web Workers: worker_threads twins, counted by kind
-const TWIN = { spider: './lib-spider-worker.mjs', engine: './lib-engine-worker.mjs' };
-const spawned = { spider: 0, engine: 0 };
+const TWIN = { spider: './lib-spider-worker.mjs', engine: './lib-engine-worker.mjs', offpage: './lib-offpage-worker.mjs' };
+const spawned = { spider: 0, engine: 0, offpage: 0 };
 class CountedWorker {
   constructor(url) {
-    const kind = /spiderDrag\.worker/.test(String(url)) ? 'spider' : 'engine';
+    const kind = /spiderDrag\.worker/.test(String(url)) ? 'spider' : /offPage\.worker/.test(String(url)) ? 'offpage' : 'engine';
     spawned[kind]++;
     this.w = new NodeWorker(new URL(TWIN[kind], import.meta.url)); this.w.on('message', (data) => this.onmessage({ data })); this.w.on('error', (e) => this.onerror(e));
   }
@@ -37,8 +46,8 @@ class CountedWorker {
 globalThis.Worker = CountedWorker;
 
 // the page's own levellings, counted inside the engine modules of the page bundle
-const page = globalThis.__page = { rsc: 0 };
-const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.js$/, 'solveSpiderRsc', 'rsc']];
+const page = globalThis.__page = { rsc: 0, airl: 0 };
+const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.js$/, 'solveSpiderRsc', 'rsc'], [/engine[\\/]engine\.js$/, 'airl', 'airl']];
 const counting = { name: 'count-page-levellings', setup(b) {
   for (const [filter, fn, key] of COUNT) b.onLoad({ filter }, (a) => {
     const src = readFileSync(a.path, 'utf8'), head = 'export function ' + fn + '(';
@@ -46,7 +55,13 @@ const counting = { name: 'count-page-levellings', setup(b) {
     return { contents: src.replace(head, `export function ${fn}(...a) { globalThis.__page.${key}++; return ${fn}$0(...a); }\nfunction ${fn}$0(`), loader: 'js' };
   });
 } };
-const kit = await loadKit({ plugins: [counting] }), E = kit.E;
+// the analysis modules of the page come from the same counted bundle
+const at = (p) => JSON.stringify(fileURLToPath(new URL('../src/' + p, import.meta.url)).replace(/\\/g, '/'));
+const kit = await loadKit({ plugins: [counting], extra: `export { levelResults } from ${at('workspace/logic/levelResults.js')};
+export * as O from ${at('alerts/overlay.js')};
+export * as R from ${at('alerts/recommend.js')};
+export * as RV from ${at('analysis/forensics/recovery.js')};
+` }), E = kit.E;
 
 const act = (id, dur, preds = [], more = {}) => ({ id, name: id, dur, preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), req: {}, ...more });
 const HB = 60000, wk5 = [1, 1, 1, 1, 1, 0, 0];
@@ -163,6 +178,54 @@ console.log('NFR-003 the calculation command, the recorded Level run and an agen
   eq([spawned.spider - s0, page.rsc, c.project.activities[5].dur], [1, 0, 4], 'the edited project was levelled in one worker (a second click starts none), not on the page; A5 is 4 d');
   ok(same(c, {}) && c.leveled !== before, 'the plan on screen is the Spider RSC plan of the edited project');
   ok(/Spider RSC leveled schedule replanned\.\nTime impact: /.test(last(c).text), 'the reply states the levelled result: ' + last(c).text.replace(/\n/g, ' '));
+}
+
+console.log('NFR-003 the analysis windows that level a variant leave the page');
+{
+  const none = () => { page.airl = 0; page.rsc = 0; return spawned.offpage; };
+  const used = (s0) => [spawned.offpage - s0, page.airl, page.rsc];
+  // F44 levelling results: the unlimited-resources and determinism checks level the plan twice
+  const lev = (N) => { const a = headless(chain(N)); a.leveled = PE.airl(a.project, a.order); a.baseline = PE.solveCPM(a.project); return a; };
+  const refAirl = (a) => airlChecks(PE, a.project, a.order, { S: a.leveled.S, F: a.leveled.F }, [...a.baseline.critical].sort());
+  const big = lev(2000); let s0 = none();
+  const r = kit.levelResults(big);
+  eq([r.unlimited, r.determinism, typeof r.checks, r.rows.length, ...used(s0)], [null, null, 'function', 2000, 0, 0, 0], 'F44 on 2,000 activities: the report is there at once, the two checks are not made on the page');
+  const ck = await r.checks();
+  eq([ck, ...used(s0)], [refAirl(big), 1, 0, 0], 'the checks come from one worker and equal the ones the page makes');
+  const sm = lev(50); s0 = none();
+  const rs = kit.levelResults(sm);
+  eq([{ unlimited: rs.unlimited, determinism: rs.determinism }, rs.checks, spawned.offpage - s0, page.airl], [refAirl(sm), undefined, 0, 2], 'under 2,000 activities: both checks at once on the page, as before');
+
+  const sp = headless(spiderProject(2000));
+  await sp.spiderLevelRun({});
+  const run = sp.spiderRunOf(sp.leveled), an = spiderAnalysis(sp.project); s0 = none();
+  const rsp = kit.levelResults(sp);
+  eq([rsp.unlimited, rsp.mode, ...used(s0)], [null, 'spider-rsc', 0, 0, 0], 'F44 on a Spider RSC plan of 2,000 activities: no levelling on the page');
+  eq([await rsp.checks(), ...used(s0)], [spiderChecks(sp.project, run.options, run.picked, [...run.rows.values()].map(x => [x.code, x.S, x.F]), an.rows.filter(x => x.critical && !x.hammock).map(x => x.code).sort()), 1, 0, 0], 'its two checks come from one worker and equal the ones the page makes');
+
+  // F76 alerts: the timeline overlays and the recommendation portfolio
+  const live = chain(2000), spec = parseDisruption(live, 'Add 50% to the duration of #A5', {}).spec, alert = { id: 'a1', spec };
+  ok(spec, 'the disruption is understood');
+  s0 = none();
+  const ov = await kit.O.overlayAsync(kit.E, live, alert, null, 'alert');
+  eq([ov, ...used(s0)], [overlaySchedule(PE, live, alert, null, 'alert'), 1, 0, 0], 'the Alert overlay of the timeline: placed in one worker, the schedule the page places');
+  const opts = { n: 2, iters: 3, budgetMs: 1e9 }; s0 = none();
+  let ticks = 0; const recs = await kit.R.runRecommendations(kit.E, live, alert, { ...opts, onUpdate: () => { ticks++; } });
+  const ctx = contextOf(PE, live, spec), plan = candidatePlan(2);
+  eq([used(s0), ticks, recs.map(x => x.status)], [[plan.length, 0, 0], plan.length + 1, plan.map(() => 'ready')], 'recommendations: one worker per candidate, nothing levelled on the page, a card update after each');
+  eq(recs.map(x => [x.candId, x.order, x.metrics, x.movesN]), plan.map(c => { const m = computeCandidate(ctx, c, opts); return [c.id, m.order, m.metrics, m.movesN]; }), 'every candidate equals the search the page runs');
+  const tiny = chain(50), tspec = parseDisruption(tiny, 'Add 50% to the duration of #A5', {}).spec; s0 = none();
+  const trecs = await kit.R.runRecommendations(kit.E, tiny, { id: 't', spec: tspec }, opts);
+  ok(spawned.offpage === s0 && page.airl > 0 && trecs.every(x => x.status === 'ready'), 'under 2,000 activities the portfolio is searched on the page, as before');
+
+  // TIA recovery by the optimiser
+  const r0 = { label: 'rev 01', startDate: '2024-01-01', project: live }, ev = draftFragnet('fragnet: late steel delivery, 8 days before A100 on 14/08/2024', live, '2024-01-01').ev;
+  ok(ev, 'the fragnet is drafted');
+  s0 = none();
+  const ro = await kit.RV.recoveryAsync(r0, [ev], { maxEvals: 20 });
+  eq([ro, ...used(s0)], [recoveryByOptimiser(r0, [ev], { maxEvals: 20 }), 1, 0, 0], 'recovery on 2,000 activities: levelled and searched in one worker, the list the page gives');
+  const t0 = { ...r0, project: tiny }, tev = draftFragnet('fragnet: late steel delivery, 8 days before A10 on 14/02/2024', tiny, '2024-01-01').ev; s0 = none();
+  eq([await kit.RV.recoveryAsync(t0, [tev], { maxEvals: 20 }), spawned.offpage - s0, page.airl > 0], [recoveryByOptimiser(t0, [tev], { maxEvals: 20 }), 0, true], 'under 2,000 activities: on the page, as before');
 }
 
 console.log(`\n${n} checks passed`);

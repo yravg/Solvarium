@@ -11,7 +11,15 @@ import { useAppRev, useJ227, showInGantt, Chip, Btn, Sec, Kpi, Check, signed, mo
 
 export default function F44Window({ api }) {
   const t = api.t, app = api.app, rev = useAppRev(api);
-  const r = React.useMemo(() => levelResults(app), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const r0 = React.useMemo(() => levelResults(app), [rev]); // eslint-disable-line react-hooks/exhaustive-deps
+  // NFR-003: the two checks of a large schedule level it again in a worker; their chips appear when the answer is in
+  const [ck, setCk] = React.useState(null);
+  React.useEffect(() => {
+    let dead = false; setCk(null);
+    if (r0 && r0.checks) r0.checks().then(c => { if (!dead) setCk(c); }, () => {});
+    return () => { dead = true; };
+  }, [r0]);
+  const r = r0 && r0.checks && ck ? { ...r0, ...ck } : r0;
   const j = useJ227(api);
   const ext = api.ext('F44') || {}, disabled = Array.isArray(ext.disabled) ? ext.disabled : [];
   const spider = !!(app.project && app.project.spiderSource && app.calcProfile && app.calcProfile() === 'spider');
@@ -101,8 +109,8 @@ export default function F44Window({ api }) {
             ? `{ field: "${r.options.field}", direction: "${r.options.direction}", variant: "${r.options.variant}" }`
             : `{ seed: ${tw.seed ?? 12}, saIterations: ${tw.saIterations ?? 'auto'}, saSamples: ${tw.saSamples ?? 'auto'}, effort: "${tw.searchEffort || 'standard'}", rule: "${app.orderRule || tw.rule || 'LST'}" }`}</div>
           <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
-            <Chip kind={r.determinism.identical ? 'good' : 'bad'} testid="f44-det">{t(r.determinism.identical ? 'ws.lev.det_ok' : 'ws.lev.det_bad')}</Chip>
-            <Chip kind={r.unlimited.equal ? 'good' : 'bad'} testid="f44-unl">{t(r.unlimited.equal ? 'ws.lev.unl_ok' : 'ws.lev.unl_bad')}</Chip>
+            {r.determinism && <Chip kind={r.determinism.identical ? 'good' : 'bad'} testid="f44-det">{t(r.determinism.identical ? 'ws.lev.det_ok' : 'ws.lev.det_bad')}</Chip>}
+            {r.unlimited && <Chip kind={r.unlimited.equal ? 'good' : 'bad'} testid="f44-unl">{t(r.unlimited.equal ? 'ws.lev.unl_ok' : 'ws.lev.unl_bad')}</Chip>}
           </div>
           <div className="c4-note" style={{ marginTop: 4 }}>{t('ws.lev.det_note')}</div>
         </Sec>

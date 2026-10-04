@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const fwd = (p) => JSON.stringify(join(here, p).replace(/\\/g, '/'));
 
-export async function loadKit({ plugins = [] } = {}) { // plugins: esbuild plugins of a suite (test-pl6-worker counts the page's own levellings with one)
+export async function loadKit({ plugins = [], extra = '' } = {}) { // plugins: esbuild plugins of a suite (test-pl6-worker counts the page's own levellings with one); extra: more export lines of the bundle
   // the bundle goes inside the app so it resolves react
   const dir = mkdtempSync(join(here, '../node_modules/.agentkit-')), entry = join(dir, 'entry.mjs'), out = join(dir, 'kit.mjs');
   writeFileSync(entry, `export * as E from ${fwd('../src/engine/engine.js')};
@@ -20,7 +20,7 @@ export { scenarioActions } from ${fwd('../src/state/scenarios.js')};
 export { agentActions } from ${fwd('../src/state/agent.js')};
 export { agentChatActions } from ${fwd('../src/state/agentChat.js')};
 export { spiderActions } from ${fwd('../src/state/spider.js')};
-`);
+` + extra);
   try { await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, plugins, jsx: 'automatic', external: ['react', 'react-dom'], logLevel: 'silent', loader: { '.md': 'text' }, define: { __SM_VERSION__: '"test"', __SM_COMMIT__: '"test"' } }); }
   catch (e) { rmSync(dir, { recursive: true, force: true }); throw e; }
   const K = await import(pathToFileURL(out).href);
@@ -43,5 +43,5 @@ export { spiderActions } from ${fwd('../src/state/spider.js')};
     Object.assign(app, { forceUpdate() {}, pushUpdate(kind, title, detail) { this.updates.push({ kind, title, detail }); }, toastUndo(t) { this.toasts.push(t); }, snapUndo() {}, parityStale() {}, stopLoop() {}, saveScenarios() {}, runOptimize() {}, tw() { return {}; } });
     return app;
   }
-  return { makeApp, E: K.E };
+  return { ...K, makeApp, E: K.E };
 }
