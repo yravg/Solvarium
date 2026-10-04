@@ -7,6 +7,7 @@
 //   applyItems(base, other, keys)  base with the chosen items taken from `other`. Merge into the parent = applyItems(parent, scenario, keys);
 //                                  undo of one item inside the scenario = applyItems(scenario, parent, keys) (the same call, sides swapped)
 //   compareRows(list, solve, cost)  finish / delta days / cost per scenario against the first row
+//   bookTables(entries, solve, unit)  the Summary and Changes sheets of the Excel scenario book (io/xlsxGantt.js scenariosToGanttWorkbook)
 const FIELDS = ['name', 'dur', 'cal', 'wbs'];
 const byId = (p) => new Map((p.activities || []).map(a => [a.id, a]));
 const linkKey = (l) => l.id + ':' + (l.type || 'FS');
@@ -72,6 +73,19 @@ export function applyItems(base, other, keys) {
   for (const it of items) if (it.kind === 'added' && it.field === 'activity') A.get(it.id).preds = (B.get(it.id).preds || []).map(l => ({ ...l }));
   for (const a of A.values()) a.preds = a.preds.filter(l => A.has(l.id)); // a removed activity leaves no dangling link
   return { ...base, activities: order.filter(id => A.has(id)).map(id => A.get(id)) };
+}
+
+// entries: [{ name, parentName, creator, dataDate, project, base }], the first one is the reference of the change columns.
+// solve(project) -> { makespan (in `unit`), finish (date text), critical (count), cost (number | null) }. Row 1 of each table is its header.
+export function bookTables(entries, solve, unit = 'd') {
+  const r = entries.map(e => solve(e.project)), d = (a, b) => (a == null || b == null ? '' : Math.round(a - b));
+  const edits = entries.map(e => (e.base ? changeSet({ activities: e.base }, e.project) : null));
+  return [
+    { name: 'Summary', rows: [['Scenario', 'Parent', 'Created by', 'Data date', 'Activities', 'Finish', 'Duration (' + unit + ')', 'Change (' + unit + ')', 'Cost', 'Cost change', 'Critical activities', 'Edits'],
+      ...entries.map((e, i) => [e.name, e.parentName || '', e.creator || '', e.dataDate || '', (e.project.activities || []).length, r[i].finish, r[i].makespan, i ? d(r[i].makespan, r[0].makespan) : '', r[i].cost == null ? '' : Math.round(r[i].cost), i ? d(r[i].cost, r[0].cost) : '', r[i].critical, edits[i] ? edits[i].length : ''])] },
+    { name: 'Changes', rows: [['Scenario', 'Activity ID', 'Activity', 'Change', 'Field', 'Before', 'After'],
+      ...entries.flatMap((e, i) => (edits[i] || []).map(c => [e.name, c.id, c.name, c.kind, c.field, c.before, c.after]))] },
+  ];
 }
 
 export function compareRows(list, solve, cost = null) {
