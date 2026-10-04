@@ -328,7 +328,7 @@ Right-clicking the time scale opens a quick menu with the zoom presets, the same
 | 04 | DONE | `ganttView.js:147` feeds `shadingCalendar` the rows in view; `test:gantt-layers` "single-calendar view uses the activity calendar" | none |
 | 05 | DONE | `ganttView.js:642` draws the line whenever the layer is on (day 0 too); `test-e2e-gantt.mjs:21` | none |
 | 07 | DONE | `test:pl5-gantt` "SPG-07": the TF cell of every row of the real `ganttVals` equals the CPM TF | none |
-| 09 | PARTIAL | `compareOptions` / `comparedSchedule` tested in `test:gantt-layers` | no UI test that picks a stored revision |
+| 09 | DONE | `compareOptions` / `comparedSchedule` in `test:gantt-layers`; `test-e2e-gantt-compare.mjs` (served build): picks a stored version, its bar draws under the current bar (z 1 < 2), "only in comparison" lists and removes the extra activity. The test found a bug, fixed: the picker value is a string, stored version ids are numbers, so a stored version never matched (`ganttLayouts.js` `gtCompared`) | none |
 | 15 | DONE | `ganttView.js:438` (`linkEnd`); `test:pl5-gantt` "SPG-15" (group link on, off, none inside the group) | none |
 | 16 | DONE | `layers.js` `resourceDependencies`; fixed to read the last working day (a delay ending after a weekend lost its arrow); `test:gantt-layers` runs it on a real `E.airl` run | Spider-profile arrows use the RSC links (tested in `test:spider-app`) |
 | 17 | PARTIAL | `colors.js` presets, saved `colorRules`, legend | no editor for colour ranges, no separate summary-row rule, no user-field source |
@@ -337,4 +337,4 @@ Right-clicking the time scale opens a quick menu with the zoom presets, the same
 | 30 | PARTIAL | `test:pl5-gantt` "SPG-30": a saved layout read back reproduces rows, links, legend and export model; widths, split, Spider columns, sort, collapse, zoom, layers, colours, labels, panels saved | the base columns (ID, name, dates, TF) cannot be hidden or reordered; no pixel snapshot |
 | 32 | DONE | `test:gantt-layers` XLSX checks (sheets, header, fill, calc stamp) | none |
 
-- Needs an owner decision or new UI design before building: SPG-17 range editor and summary-row rule, SPG-30 base-column chooser, SPG-28 AC / CPI (waits on F42 cost import). SPG-09 needs a browser test only.
+- Needs an owner decision or new UI design before building: SPG-17 range editor and summary-row rule, SPG-30 base-column chooser, SPG-28 AC / CPI (waits on F42 cost import).
