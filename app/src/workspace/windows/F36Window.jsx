@@ -4,6 +4,7 @@
 import React from 'react';
 import * as C from '../logic/compare.js';
 import { baselineOf } from '../logic/versions.js';
+import { tagProject } from '../logic/schedulePage.js';
 import { fmtDate } from '../../projects/store.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { useAppRev, useRun, Btn, Chip, Sec, Kpi, Check, stamp } from './c08kit.jsx';
@@ -37,10 +38,10 @@ export default function F36Window({ api, props }) {
     setCmpSide(null); setLoadErr('');
     if (!pick.cid) return undefined;
     (async () => {
-      try { const v = await store.loadVersion(pick.cid); if (!dead) setCmpSide(C.sideOf(pick.label, v.project, v.startDate || startDate)); } catch (e) { if (!dead) setLoadErr(e.message); }
+      try { const v = pick.tag != null ? tagProject(store, app.E, pick.cid, pick.tag) : await store.loadVersion(pick.cid); if (!v) throw new Error(t('ws.ver.tag_gone')); if (!dead) setCmpSide(C.sideOf(pick.label, v.project, v.startDate || startDate)); } catch (e) { if (!dead) setLoadErr(e.message); }
     })();
     return () => { dead = true; };
-  }, [kind, pick.cid, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kind, pick.cid, pick.tag, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cur = C.sideOf(t('ws.cmp.current', { label: active ? active.cutoff.label : project.name }), project, startDate);
   const res = React.useMemo(() => {

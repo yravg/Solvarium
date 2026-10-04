@@ -3,6 +3,7 @@
 import React from 'react';
 import * as X from '../logic/eva.js';
 import { baselineOf, baselineStatus } from '../logic/versions.js';
+import { tagProject, listTags } from '../logic/schedulePage.js';
 import { fmtDate } from '../../projects/store.js';
 import { isoOf } from '../logic/projectProps.js';
 import * as C from '../logic/costModel.js';
@@ -32,9 +33,11 @@ export default function F46Window({ api, props }) {
   const cur = money.bind(null, project.currency);
   const { versions, vers } = useVersionList(api);
 
-  const bref = baselineOf(project), bst = baselineStatus(bref, rows, active ? active.project.code : '');
+  const bref = baselineOf(project), bst = baselineStatus(bref, rows, active ? active.project.code : '', (cid) => listTags(store, cid));
+  // WS-006: a tag baseline is the frozen state of that tag, not the stored version it hangs under
+  const tagged = React.useMemo(() => (bst.ok && bref.tag != null ? tagProject(store, app.E, bst.cutoff.id, bref.tag) : null), [bst.ok && bst.cutoff.id, bref && bref.tag]); // eslint-disable-line react-hooks/exhaustive-deps
   let baseline = null, baseNote = 'current';
-  if (bst.ok) { const bv = vers.find(v => v.id === bst.cutoff.id); if (bv) { baseline = bv.project; baseNote = bst.project.code + ' ' + bst.cutoff.label; } }
+  if (bst.ok) { const bv = tagged || vers.find(v => v.id === bst.cutoff.id); if (bv) { baseline = bv.project; baseNote = bst.project.code + ' ' + bst.cutoff.label + (tagged ? ' · ' + bref.tagName : ''); } }
   else if (!bref && vers.length > 1) { baseline = vers[0].project; baseNote = vers[0].label + ' (' + t('ws.eva.first_version') + ')'; }
 
   const dd = project.dataDate | 0;
