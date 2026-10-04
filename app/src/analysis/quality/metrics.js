@@ -69,16 +69,17 @@ export function rowsOf(s) {
   if (s._rows) return s._rows;
   const oos = new Set(runGuards(s.project).oos.map(o => o.to));
   const DD = s.DD;
+  const src = new Map(s.project.activities.map(x => [x.id, x])); // not activities.find per row: quadratic on a large schedule
   const acts = s.acts.map(a => ({
     id: a.id, incomplete: a.incomplete, done: a.done, active: a.status === 'Active', normal: !a.loe, loe: a.loe, ms: a.ms, task: a.task,
     dur: a.dur, rem: a.rem, tf_wd: a.tfWd, crit: a.crit, no_pred: !a.nPred, no_succ: !a.nSucc, open_end: a.openEnd,
     hard: a.hard, soft: a.soft, mandatory: a.cstr.some(c => c.type === 'MSO' || c.type === 'MFO'), alap: a.cstr.some(c => c.type === 'ALAP'),
-    has_res: a.hasRes, cost_loaded: (s.project.activities.find(x => x.id === a.id).cost || 0) > 0,
+    has_res: a.hasRes, cost_loaded: (src.get(a.id).cost || 0) > 0,
     invalid: (a.aS != null && a.aS > DD) || (a.aF != null && a.aF > DD) || (a.status === 'NotStart' && a.es != null && a.es < DD), oos: oos.has(a.id),
     has_bl: a.blS != null && a.blF != null, due: a.blF != null && a.blF <= DD, late: a.aF != null && a.blF != null && a.aF > a.blF,
     slipped: a.blF != null && a.ef != null && a.ef > a.blF, started_late: a.aS != null && a.blS != null && a.aS > a.blS,
     cal_other: a.calId !== s.project.defaultCal, cal_7day: !!(a.cal && a.cal.week && a.cal.week[5] && a.cal.week[6]),
-    ...legacyFields(s.project.activities.find(x => x.id === a.id), a.tf, (s.project.resources || []).length > 0),
+    ...legacyFields(src.get(a.id), a.tf, (s.project.resources || []).length > 0),
   }));
   const byId = new Map(s.acts.map(a => [a.id, a]));
   const links = s.links.map(l => ({ id: l.from + '→' + l.to, from: l.from, to: l.to, type: l.type, lag: l.lag, fs: l.type === 'FS', ss: l.type === 'SS', ff: l.type === 'FF', sf: l.type === 'SF', succ_incomplete: !!(byId.get(l.to) || {}).incomplete }));
