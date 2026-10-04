@@ -37,7 +37,7 @@ function facts(app, msg, request) {
   for (const a of p.activities) for (const pr of a.preds || []) succ.set(pr.id, (succ.get(pr.id) || 0) + 1);
   const byId = new Map(), actFacts = new Map(), anyStr = new Map(), text = String(msg.text);
   // drag and crash figures are worked out again, the way the answer did, only for a reply that states them
-  const dragOn = /drag/i.test(text), drag = dragOn && !sv && app.dragTable ? new Map(app.dragTable('cpm').rows.map(r => [r.id, r])) : null;
+  const dragOn = /drag/i.test(text), drag = dragOn && !sv && app.dragTable ? new Map(app.schedule().drag('cpm').rows.map(r => [r.id, r])) : null;
   const crash = /crash/i.test(text) && app.schedule ? new Map(crashAdvice(p, (id, cut) => app.schedule().crashWhatIf(id, cut)).map(r => [r.actId, r])) : null;
   for (const a of p.activities) byId.set(a.id, a);
   const activity = (id) => {

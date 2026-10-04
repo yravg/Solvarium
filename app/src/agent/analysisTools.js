@@ -2,7 +2,7 @@
 // settings) and carries a reference chip to the screen it came from. Edits come back as proposals
 // and are never applied here. Every answer carries a record (T-61-04) and every proposal with a
 // schedule passes the logic guards (T-61-08) before it is offered.
-// env: { E, project, meta{name,rev,dataDate,startDate}, parity, F (pack.facts), sim (pack.simFacts),
+// env: { schedule (agent/scheduleApi.js), project, meta{name,rev,dataDate,startDate}, parity, F (pack.facts), sim (pack.simFacts),
 //        crash [{id,maxCutWd,slope}] (Time–Cost inputs), monthly (forensics runPeriod result or null),
 //        isDemo, demo (RIVERSIDE) }
 import { crashLeastCost, trace } from '../analysis/reports/pack.js';
@@ -142,7 +142,7 @@ export function guardProposal(a) {
   return { ...a, proposal: { ...a.proposal, guard: { loops: 0, warnings } } };
 }
 // AGT-001: the chat hands over the typed schedule API (env.schedule, agent/scheduleApi.js); the Reports screen hands over the engine
-const solve = (env, project = env.project) => (env.schedule ? env.schedule.cpm(project) : env.E.solveCPM(project));
+const solve = (env, project = env.project) => env.schedule.cpm(project);
 const finishOf = (env, project, meta) => { const c = solve(env, project); return c.ok ? { t: c.makespan, label: dmy(isoAdd(meta.startDate, Math.max(0, c.makespan - 1))) } : null; };
 // Pick the two revisions a question names ("Update 3 against Update 4"), else the last two.
 export function pickRevisions(q, revs) {
