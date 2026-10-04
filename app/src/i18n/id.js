@@ -2234,6 +2234,8 @@ export default {
   'shell.draft_translation': 'draf terjemahan',
   'shell.draft_title': 'Tabel hasil terjemahan mesin, belum ditinjau. Bahasa Inggris dan Indonesia sudah ditinjau.',
   'shell.settings': 'Pengaturan',
+  'shell.share': 'Bagikan',
+  'shell.share_tip': 'Bagikan jadwal ini: halaman baca-saja, salinan luring, tautan',
   'shell.lang_saved_note': 'Disimpan di perangkat ini. Peluncuran pertama mengikuti bahasa peramban, jika tidak ada maka Inggris.',
   'shell.language': 'Bahasa',
   'shell.open_project': 'Proyek terbuka',
