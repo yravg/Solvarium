@@ -14,7 +14,7 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 - No PlanLab name, logo or colours in the product. The design canvas follows PlanLab layout and anatomy only, with SchedMate light chrome and the agent named "Skedy".
 - The agent never edits directly (existing rule): the model can only propose; the rules and explicit #mentions win.
 - Status is "done" only when code exists in this repo (and, where a suite is named, that suite asserts it). "partial" means part is built or the evidence is a screen, not a test. "missing" means nothing found. The basis is a read of module names and file headers on 2026-10-04, not a test run.
-- Agent answers for QSRA, TIA and progress read the done constraints by prompt: `agent/agent.js` `parseConstraintIntent` (start / finish no earlier / later than, must start / finish on, as late as possible, or the P6 code, on a grid day; "remove the constraints from ...") becomes one proposal with a before / after row per activity of the scope, Accept writes the engine constraint (`a.cstr`) and the CPM holds it; logic checks by prompt: the chat answers "Run the logic checks" from Assurance · Logic guards (`analysisTools.js` key `guards`, test:agent); bulk edits of durations, lags and crews by prompt; Bulk editing F26. Proof: test:pl2-reports (ADM-002), test:agent. Calendar dates in the prompt are not read (grid day only)
+- Agent answers for QSRA, TIA and progress read the open project (`agent/analysisLive.js`, lazy; `test:pl2-agent`). The demo table answers only on the construction demo or with no project open, and says "Demo data: not this project." The offline single file has no lazy chunk for them and gives the short built-in answer.
 
 ## 3. State of the work
 
@@ -27,8 +27,8 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 
 | Status | Requirements |
 |---|---|
-| done | 178 |
-| partial | 79 |
+| done | 181 |
+| partial | 76 |
 | missing | 7 |
 | total | 264 |
 
@@ -38,7 +38,7 @@ Counts as of the second wave on 2026-10-04 (afternoon). What is still open, by r
 - Live outside service: RSK-003, IMP-005, INT-001, INT-002, ALR-010, ALR-017, HCK-006, HCK-007, RPT-004, ADM-001, KB-002, SEC-002 (identity provider), ENG-004 (trigger host).
 - Operations, certificate or SLA: SEC-001, SEC-004, SEC-005, SEC-006, SEC-009, NFR-006, ADM-012, WS-001.
 - Source text not in the repo (layout, column list): UI-001, UI-003, WS-002, WS-003.
-- Still to build: TLC-006 (chart editor), COL-004 / COL-005 / COL-006 (screens), COL-001 (live transport), ENG-012 (CPM worker, server engine endpoint), ENG-016 (no-split flag, needs an `engine.js` test), GNT-013, GNT-020, INT-003, GEN-006, IMP-004 (.mpp), AST-012, ADM-002, NFR-003, NFR-007; the rest are rows whose evidence cell names a smaller open part.
+- Still to build: TLC-006 (chart editor), COL-004 / COL-005 / COL-006 (screens), COL-001 (live transport), ENG-012 (CPM worker, server engine endpoint), ENG-016 (no-split flag, needs an `engine.js` test), GNT-013, GNT-020, INT-003, GEN-006, IMP-004 (.mpp), NFR-003, NFR-007; the rest are rows whose evidence cell names a smaller open part.
 
 Strongest: Gantt grid and bars (SPG parity), CPM and drag engine, AIRL levelling, XER / XML import and export, DCMA checks, Monte Carlo and risk register, forensic TIA with fragnets, agent proposals with Accept / undo / sessions, audit log, tenants and billing.
 
@@ -143,14 +143,14 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | AST-002 | # picker searches activities, WBS and codes; selected items become chips passed to the agent as IDs. | P0 | MVP | done | `MentionInput.jsx`, `agent/mentions.js` |
 | AST-003 | Live step trace with collapsible steps and run time (“Worked for Ns · k steps”). | P0 | MVP | done | `agent/steps.js` processing log, elapsed time |
 | AST-004 | Edits come back as a proposal (“N Edits proposed”) with Accept / Reject. Nothing changes before Accept. | P0 | MVP | done | proposal card, Accept / Reject |
-| AST-005 | On Accept the change set lands in a new scenario by default (named from the request) or in the current draft if the user chose so. | P0 | MVP | partial | Accept always creates a new scenario named from the request (`scenarioNameFrom`, `state/agentChat.js`), proven by test:pl2-reports (AST-005); open: the choice "into the current draft" is not built (needs the accept flow of the entry chunk) |
+| AST-005 | On Accept the change set lands in a new scenario by default (named from the request) or in the current draft if the user chose so. | P0 | MVP | done | Accept creates a new scenario named from the request (`scenarioNameFrom`); "Into current draft" on the proposal card applies the same change set to the open scenario, which keeps its id, name, base and change baseline, or to the working plan when no scenario is open, with no new scenario (`agent/wording.js` `acceptInto`, `state/agentChat.js` `agentDecide(msgT, accept, draft)`, also after a large set streamed in); test:pl2-reports (AST-005) |
 | AST-006 | Before/after tables for impacted activities and the project finish in the reply. | P1 | MVP | done | proposal before / after |
 | AST-007 | AI Project Summary generated once per schedule and refreshed on demand; agents read it. | P1 | v1 | done | `agent/projectSummary.js` |
 | AST-008 | Agent runs code in an isolated sandbox with a typed schedule API (§29). | P0 | v1 | done | `workspace/logic/skillSandbox.js` + `skillSandbox.worker.js` + `skillWorkerCore.js`: Web Worker, wall-clock budget, typed schedule API, code scan; test:pl-skills |
 | AST-009 | Structured question cards (radio options, recommended option, Send). | P1 | v1 | done | `agent/agentCards.js` + `views/AgentCards.jsx` (radio options, recommended, Send locks the card); test:pl-skills |
 | AST-010 | Key outputs list (edits, views, project sources, documents) with Open/Download. | P1 | v1 | done | `agent/keyOutputs.js` + `views/AgentCards.jsx` (edits, views, sources, documents; Open / Download); test:pl-skills |
 | AST-011 | Thumbs up/down feedback stored with the thread. | P2 | MVP | done | `agentCards.js` `setFeedback` stored in the thread msgs, wired in `state/agentChat.js` `onAgentFeedback`; test:pl-skills |
-| AST-012 | Thread auto-title; tags. | P2 | v1 | partial | sessions auto-title (first message, 60 characters) and search over title and turns (`agent/sessions.js`); no tags. Tags need `agent/sessions.js` and AgentTab.jsx, both in the entry chunk (single-file budget): not built in wave 2 |
+| AST-012 | Thread auto-title; tags. | P2 | v1 | done | auto-title from the first request, 60 characters (`agent/sessions.js` `save`); tags: `parseTags` (lower case, no duplicates, 24 characters, 8 at most), `setTags`, kept by the next turn, a reload and a fork; the history search finds a thread by tag (with or without #); the open thread in the Agent history has the tags field, the other rows show their #tags (AgentTab.jsx, `agentSessionTags`); test:pl2-reports (AST-012), test:agent-sessions |
 | AST-013 | Agent never invents data that is not in the schedule or sources; it asks instead (e.g. TL geometry). | P0 | MVP | partial | grounding rules + `guardProposal`; the live QSRA, fragnet and progress answers ask instead of assuming (risk not in the register, nothing to simulate, no delay or host activity, no status date, unknown activity refused; test:pl2-agent); not audited against every path |
 
 ### 10. Bulk edits, what-ifs and scenarios from a single prompt
@@ -338,7 +338,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | PRG-005 | Conflicting rows are refused and listed; nothing is silently overwritten. | P0 | v1 | done | status.js conflicting rows refused and listed; test:pl-analysis |
 | PRG-006 | Preview as diff; commit as one named transaction; undo as a unit; re-running converges (idempotent). | P0 | v1 | partial | preview as diff: the agent's progress answer lists `statusUpdate`'s changes field by field with the finish before / after and commits nothing; re-running the same update converges (fixed in `status.js`: an inferred start no longer moves on a re-run; test:pl2-agent, all three modes); commit as one named transaction with undo from the chat is not built (F31 undo list) |
 | ADM-001 | Scheduled progress pulls from P6, OPC, SharePoint, CSV, API on a cadence. | P1 | v2 | partial | analysis/progress/pulls.js cadence, CSV adapter, preview-only runPull; P6, OPC, SharePoint and API connectors not built; test:pl-analysis |
-| ADM-002 | Bulk updates of constraints and logic checks by prompt (see §10). | P0 | v1 | partial | logic checks by prompt: the chat answers "Run the logic checks" from Assurance · Logic guards (`analysisTools.js` key `guards`, test:agent); bulk edits of durations, lags and crews by prompt (`agent/agent.js`); Bulk editing F26. Constraints by prompt not built: `agent/agent.js` has no constraint intent (a delay becomes lag); it needs that file (entry chunk) |
+| ADM-002 | Bulk updates of constraints and logic checks by prompt (see §10). | P0 | v1 | done | constraints by prompt: `agent/agent.js` `parseConstraintIntent` (start / finish no earlier / later than, must start / finish on, as late as possible, or the P6 code, on a grid day; "remove the constraints from ...") becomes one proposal with a before / after row per activity of the scope, Accept writes the engine constraint (`a.cstr`) and the CPM holds it; logic checks by prompt: the chat answers "Run the logic checks" from Assurance · Logic guards (`analysisTools.js` key `guards`, test:agent); bulk edits of durations, lags and crews by prompt; Bulk editing F26. Proof: test:pl2-reports (ADM-002), test:agent. Calendar dates in the prompt are not read (grid day only) |
 
 ### 23. Agentic reporting
 
