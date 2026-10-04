@@ -695,6 +695,24 @@ export const CATALOG = [
   "cluster": "pls"
  },
  {
+  "id": "F86",
+  "name": "PlanLab: skills as wiki pages in a sandbox, routines, overnight research loop",
+  "short": "Skills",
+  "category": "automation",
+  "tier": 3,
+  "stories": 6,
+  "cluster": "kb"
+ },
+ {
+  "id": "F87",
+  "name": "PlanLab: knowledge base with wiki pages, cited facts, conflicts, errata, specification links",
+  "short": "Knowledge base",
+  "category": "automation",
+  "tier": 3,
+  "stories": 6,
+  "cluster": "kb"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

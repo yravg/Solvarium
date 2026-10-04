@@ -27,12 +27,12 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 
 | Status | Requirements |
 |---|---|
-| done | 81 |
-| partial | 151 |
-| missing | 32 |
+| done | 101 |
+| partial | 153 |
+| missing | 10 |
 | total | 264 |
 
-Largest gaps: alerts and recommendations (built in F76; open: REC-034 compare overlay, TLC-030..032 (need the overlays), RSK-003 (needs OPC), live Slack/Teams/mail providers); skills and wiki (SKL, KB; nothing built); agent sandbox with typed schedule API (AST-008, SEC-007); inbound mail provider wiring (INT-002, ALR-010); real-time collaboration and comments (COL-001, COL-006); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
+Largest gaps: alerts and recommendations (built in F76; open: REC-034 compare overlay, TLC-030..032 (need the overlays), RSK-003 (needs OPC), live Slack/Teams/mail providers); agent sandbox for SEC-007; inbound mail provider wiring (INT-002, ALR-010); real-time collaboration and comments (COL-001, COL-006); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
 
 Strongest: Gantt grid and bars (SPG parity), CPM and drag engine, AIRL levelling, XER / XML import and export, DCMA checks, Monte Carlo and risk register, forensic TIA with fragnets, agent proposals with Accept / undo / sessions, audit log, tenants and billing.
 
@@ -140,10 +140,10 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | AST-005 | On Accept the change set lands in a new scenario by default (named from the request) or in the current draft if the user chose so. | P0 | MVP | partial | Scenario footer on the proposal card; default-new-scenario not confirmed |
 | AST-006 | Before/after tables for impacted activities and the project finish in the reply. | P1 | MVP | done | proposal before / after |
 | AST-007 | AI Project Summary generated once per schedule and refreshed on demand; agents read it. | P1 | v1 | done | `agent/projectSummary.js` |
-| AST-008 | Agent runs code in an isolated sandbox with a typed schedule API (§29). | P0 | v1 | missing | no sandbox; agent runs fixed intents, `normalizeArgs` only |
-| AST-009 | Structured question cards (radio options, recommended option, Send). | P1 | v1 | missing | none found |
-| AST-010 | Key outputs list (edits, views, project sources, documents) with Open/Download. | P1 | v1 | missing | none found |
-| AST-011 | Thumbs up/down feedback stored with the thread. | P2 | MVP | missing | none found |
+| AST-008 | Agent runs code in an isolated sandbox with a typed schedule API (§29). | P0 | v1 | done | `workspace/logic/skillSandbox.js` + `skillSandbox.worker.js` + `skillWorkerCore.js`: Web Worker, wall-clock budget, typed schedule API, code scan; test:pl-skills |
+| AST-009 | Structured question cards (radio options, recommended option, Send). | P1 | v1 | done | `agent/agentCards.js` + `views/AgentCards.jsx` (radio options, recommended, Send locks the card); test:pl-skills |
+| AST-010 | Key outputs list (edits, views, project sources, documents) with Open/Download. | P1 | v1 | done | `agent/keyOutputs.js` + `views/AgentCards.jsx` (edits, views, sources, documents; Open / Download); test:pl-skills |
+| AST-011 | Thumbs up/down feedback stored with the thread. | P2 | MVP | done | `agentCards.js` `setFeedback` stored in the thread msgs, wired in `state/agentChat.js` `onAgentFeedback`; test:pl-skills |
 | AST-012 | Thread auto-title; tags. | P2 | v1 | partial | sessions auto-title, search; no tags |
 | AST-013 | Agent never invents data that is not in the schedule or sources; it asks instead (e.g. TL geometry). | P0 | MVP | partial | grounding rules + `guardProposal`; not audited against every path |
 
@@ -191,12 +191,12 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| SKL-001 | Skills are wiki pages with sections: When to use, Not for, What it decides, Scoring, Configuration, plus attached code. The agent reads the page before acting. | P0 | v1 | missing | no skill / wiki-page library found |
-| SKL-002 | Skill code runs in the sandbox with a wall-clock budget and must be anytime (returns best-so-far). | P0 | v1 | missing | no skill / wiki-page library found |
-| SKL-003 | A library of prebuilt engines (airl_optimize, sequence annealer) that skills import and configure. | P1 | v1 | missing | engines exist but no importable skill library |
-| SKL-004 | Skill config holds project structure (location codes, carriageways) and money (rates, penalties). No project facts hard-coded in engines. | P1 | v1 | missing | no skill / wiki-page library found |
-| SKL-005 | Skill results are change sets with a cost breakdown and a “Reading the run — caveats” section. | P1 | v1 | missing | no skill / wiki-page library found |
-| SKL-006 | Workspace and personal skill scopes (“Skills”, “My Skills”); capability audit page. | P2 | v1 | missing | no skill / wiki-page library found |
+| SKL-001 | Skills are wiki pages with sections: When to use, Not for, What it decides, Scoring, Configuration, plus attached code. The agent reads the page before acting. | P0 | v1 | done | `workspace/logic/skills.js` (SECTIONS, validateSkill, agentReads, matchChat), F86 window; test:pl-skills |
+| SKL-002 | Skill code runs in the sandbox with a wall-clock budget and must be anytime (returns best-so-far). | P0 | v1 | done | `skillSandbox.js` `runSkill` budget + anytime `ctx.report`; test:pl-skills |
+| SKL-003 | A library of prebuilt engines (airl_optimize, sequence annealer) that skills import and configure. | P1 | v1 | done | `workspace/logic/skillEngines.js` (airlOptimize, sequenceAnnealer, ENGINES); test:pl-skills |
+| SKL-004 | Skill config holds project structure (location codes, carriageways) and money (rates, penalties). No project facts hard-coded in engines. | P1 | v1 | done | `skills.js` `lintHardCoded` + config section; test:pl-skills |
+| SKL-005 | Skill results are change sets with a cost breakdown and a “Reading the run — caveats” section. | P1 | v1 | done | `skillEngines.js` `priceSchedule`, `buildChangeSet`, `caveatsFor`; test:pl-skills |
+| SKL-006 | Workspace and personal skill scopes (“Skills”, “My Skills”); capability audit page. | P2 | v1 | done | `skills.js` workspace / personal scopes, `capabilityAudit`; F86 Audit tab; test:pl-skills |
 
 ### 14. Critical path drag and diagnostics
 
@@ -349,12 +349,12 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| KB-001 | Workspace wiki with pages, comments, history, tree, personal space; agent instructions and skills are wiki pages. | P0 | v1 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
-| KB-002 | Ingest documents (SharePoint, uploads, meeting minutes, schedules) into facts with citations (document, revision, location; meeting and timestamp). | P1 | v1 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
-| KB-003 | Conflict handling: keep all versions, label each, attach the settling question; never auto-pick. | P0 | v1 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
-| KB-004 | Errata index for corrected typos, searchable by the wrong string. | P2 | v2 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
-| KB-005 | Agent answers cite knowledge base sources; when sources conflict, the agent asks. | P0 | v1 | partial | agent grounding + lessons ("Earlier on this scope"); no wiki citations |
-| KB-006 | Link specifications to activities. | P2 | v2 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
+| KB-001 | Workspace wiki with pages, comments, history, tree, personal space; agent instructions and skills are wiki pages. | P0 | v1 | done | `workspace/logic/wiki.js` pages, tree, history, comments, personal space; F87 window; test:pl-skills |
+| KB-002 | Ingest documents (SharePoint, uploads, meeting minutes, schedules) into facts with citations (document, revision, location; meeting and timestamp). | P1 | v1 | partial | `wiki.js` ingest of uploaded text into cited facts (document, revision, line); "Label: value" lines only, no SharePoint / mail connectors; test:pl-skills |
+| KB-003 | Conflict handling: keep all versions, label each, attach the settling question; never auto-pick. | P0 | v1 | done | `wiki.js` conflicts keep every version, label, settling question, never auto-pick; test:pl-skills |
+| KB-004 | Errata index for corrected typos, searchable by the wrong string. | P2 | v2 | done | `wiki.js` errata index searchable by the wrong string; test:pl-skills |
+| KB-005 | Agent answers cite knowledge base sources; when sources conflict, the agent asks. | P0 | v1 | partial | `agent/kbChat.js` `kbReply` cites sources and asks on conflict (hook in `state/agentChat.js`); answers only from facts the user ingested; test:pl-skills |
+| KB-006 | Link specifications to activities. | P2 | v2 | done | `wiki.js` specs links to activities; F87 Specs tab; test:pl-skills |
 
 ### 25. Whole-team collaboration
 
@@ -380,9 +380,9 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| SKL-010 | Skill = wiki page (instructions) + optional code + config + trigger (chat, schedule event, email, cadence). | P0 | v1 | missing | no skill / wiki-page library found |
-| SKL-011 | Skills can be shared across projects and versioned; runs are logged. | P1 | v1 | missing | no skill / wiki-page library found |
-| SKL-012 | Agent-proposed skills need human approval before they are saved. | P1 | v1 | missing | no skill / wiki-page library found |
+| SKL-010 | Skill = wiki page (instructions) + optional code + config + trigger (chat, schedule event, email, cadence). | P0 | v1 | done | `skills.js` `createSkill` + `matchTrigger` (chat, event, cadence); test:pl-skills |
+| SKL-011 | Skills can be shared across projects and versioned; runs are logged. | P1 | v1 | done | `skills.js` `shareSkill`, `saveSkillVersion`, `logRun`; test:pl-skills |
+| SKL-012 | Agent-proposed skills need human approval before they are saved. | P1 | v1 | done | `skills.js` agent-authored skills pending until `approveSkill`; test:pl-skills |
 
 ### 28. Data model and engine
 
@@ -395,7 +395,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | ENG-014 | Longest-path critical path that handles multiple calendars; total float in working days. | P0 | MVP | done | `test:cpm-float-calendars` |
 | ENG-015 | Drag including negative drag (reverse critical paths) and calendar-induced drag > duration (§14). | P1 | v1 | done | drag fig1 invariants |
 | ENG-016 | Un-interruptible activities (cannot be split across a holiday) via the shadow-calendar milestone pattern or a native “no split” flag. | P2 | v1 | partial | F69 Interruptions |
-| ENG-017 | Resource-loaded level-of-effort activities. | P2 | v2 | missing | none found |
+| ENG-017 | Resource-loaded level-of-effort activities. | P2 | v2 | partial | `workspace/logic/loeLoading.js` loads LOE demand in the analysis layer; levelling does not schedule around it; test:pl-skills |
 | ENG-020 | AIRL serial schedule generator from a priority order, with calendars and resource limits. | P0 | v1 | done | `airl()` |
 | ENG-021 | Simulated annealing over topological orders plus mode and lever moves, with wall-clock budget. | P0 | v1 | partial | memetic ordering search, not annealing |
 | ENG-022 | Pluggable objective and constraint modules (spatial exclusion, equipment counts, access windows). | P1 | v1 | partial | ARCL domain modules |
@@ -409,10 +409,10 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | AGT-002 | Tier enforcement T0–T3 on every tool. | P0 | v1 | partial | F35 policy; T0-T3 tiers not found |
 | AGT-003 | Modes Ask / Plan / Agent. | P1 | v1 | partial | agent mode state exists; not matched to Ask / Plan / Agent |
 | AGT-004 | Background runs tray and notifications. | P1 | v1 | partial | U11 jobs |
-| AGT-005 | Routines (cadence, trigger, approval boundary). | P1 | v2 | missing | none found |
+| AGT-005 | Routines (cadence, trigger, approval boundary). | P1 | v2 | done | `workspace/logic/routines.js` cadence, trigger, tiers, confirm card above `maxTier`; test:pl-skills |
 | AGT-010 | Every number in an agent reply links to the engine value it came from. | P1 | v1 | partial | analysis answers carry a meta line; not every number |
-| AGT-020 | Overnight optimisation research loop (autoresearch pattern) with experiment ledger. | P2 | v2 | missing | overnight loop exists only as a dev harness (`scripts/autoresearch-parity.mjs`) |
-| AGT-021 | Hard checks gate “keep” in the loop: DCMA thresholds, no loops, no new open ends, no constraint violations. | P2 | v2 | missing | none found |
+| AGT-020 | Overnight optimisation research loop (autoresearch pattern) with experiment ledger. | P2 | v2 | done | `workspace/logic/researchLoop.js` `runResearch` one lever per experiment, ledger, proposal only; test:pl-skills |
+| AGT-021 | Hard checks gate “keep” in the loop: DCMA thresholds, no loops, no new open ends, no constraint violations. | P2 | v2 | done | `researchLoop.js` `hardChecks` gate keep (loops, open ends, violations, DCMA); test:pl-skills |
 
 ### 30. Non-functional requirements and security
 

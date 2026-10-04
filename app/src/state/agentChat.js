@@ -103,6 +103,8 @@ export const agentChatActions = {
         });
         return;
       }
+      const kb = await this.agentKnowledge(msg);
+      if (kb) { await this.agentReply(kb); return; }
       const an = await this.agentAnalysis(msg, q);
       if (an) { await this.agentReply(an); return; }
       const ag = this.state.agent;
@@ -161,6 +163,13 @@ export const agentChatActions = {
   // F39: analysis questions (P-dates, quality score, trace <ID>, least-cost crash, monthly metrics)
   // answered by agent/analysisTools.js with the same facts the analysis screens use. Questions the
   // schedule agent already matches (dcma, driving path, what to crash) and edit commands keep their path.
+  // Knowledge base (KB-005) and chat-triggered skills (SKL-001): logic in agent/kbChat.js, loaded only when the user has a wiki.
+  async agentKnowledge(msg) {
+    let raw = null; try { raw = localStorage.getItem('airl.wiki.v1'); } catch { /* no storage */ }
+    return raw ? (await import('../agent/kbChat.js')).kbReply(msg) : null;
+  },
+  agentAnswerCard(t, optionId) { import('../agent/kbChat.js').then(k => k.answerCardFor(this, t, optionId)); },
+  agentOpenOutput(o) { import('../agent/kbChat.js').then(k => k.openOutput(this, o)); },
   async agentAnalysis(msg, q) {
     const key = detectAnalysisIntent(msg);
     if (!key || (q && q.type !== 'count' && !(key === 'openends' && q.type === 'fix_housekeeping')) || msg.includes('#')) return null;
@@ -391,7 +400,7 @@ export const agentChatActions = {
       modelsVisible: st.tab === 'models',
       ganttAgentSidebar: st.tab === 'gantt',
       agMsgs: [], agBusy: ag.busy, agExamples: [], agEntities: [], agUpdates: [],
-      onAgentSend: this.agentSend, onAgentDecide: this.agentDecide,
+      onAgentSend: this.agentSend, onAgentDecide: this.agentDecide, onAgentCard: this.agentAnswerCard, onAgentOpenOutput: this.agentOpenOutput, onAgentDownload: this.downloadText,
       agChat: (() => {
         const cfg = ag.model || readModelConfig({ getItem: () => null });
         const prov = activeProvider(cfg);
@@ -490,6 +499,7 @@ export const agentChatActions = {
       t: m.t, elapsedMs: m.elapsedMs || 0, template: m.template || null, steps: m.steps || [],
       matchGroups: buildMatchGroups(m.proposal ? (m.proposal.matches || m.matches) : m.matches, p),
       matches: m.matches || [], scenarioLine: m.scenarioLine || null, feedback: m.feedback || null,
+      card: m.card || null, raw: m,
       chips: (m.chips || []).map(c => ({ key: c.kind + c.id, label: '#' + c.label, kind: c.kind })),
       refs: (m.refs || []).map((r, i) => ({
         key: r.kind + i, kind: r.kind, label: r.label,
@@ -550,12 +560,7 @@ export const agentChatActions = {
         list.push({ t: Date.now(), msgKey, vote, version: LIVE_TRAIN_VERSION });
         localStorage.setItem('airl.agent.feedback', JSON.stringify(list.slice(-200)));
       } catch { /* ignore */ }
-      this.setState(s => {
-        const msgs = s.agent.msgs.map(m => (String(m.t) === String(msgKey) || m.t === msgKey ? { ...m, feedback: vote } : m));
-        // also match by rendered key
-        const msgs2 = msgs.map(m => (m.t === msgKey ? { ...m, feedback: vote } : m));
-        return { agent: { ...s.agent, msgs: msgs2 } };
-      });
+      import('../agent/agentCards.js').then(c => this.setState(s => ({ agent: { ...s.agent, msgs: c.setFeedback(s.agent.msgs, msgKey, vote) } })));
     };
     // ----- history (sessions) -----
     if (this.sessions) {
