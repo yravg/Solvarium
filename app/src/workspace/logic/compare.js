@@ -25,7 +25,9 @@ export function pickCompared(kind, { rows = [], active = null, baseline = null, 
   if (kind === 'baseline') {
     if (!baseline) return { reason: 'no-baseline' };
     const hit = find(baseline.code || (active && active.project.code), baseline.version);
-    return hit ? { cid: hit.c.id, label: hit.p.code + ' ' + hit.c.label } : { reason: 'baseline-missing' };
+    if (!hit) return { reason: 'baseline-missing' };
+    const label = hit.p.code + ' ' + hit.c.label;
+    return baseline.tag != null ? { cid: hit.c.id, tag: baseline.tag, label: label + ' · ' + baseline.tagName } : { cid: hit.c.id, label }; // WS-006: a tag of that schedule
   }
   if (kind === 'previous') {
     if (!active) return { reason: 'not-stored' };

@@ -16,7 +16,7 @@ export function editorsOf(audit, code, label) {
 export function baselineName(ref, projects, thisCode) {
   if (!ref || !ref.version) return '';
   const code = ref.code || thisCode, p = (projects || []).find(x => x.code === code), c = p && p.cutoffs.find(x => String(x.ver) === String(ref.version));
-  return c ? code + ' · ' + c.label : code + ' · ' + ref.version + ' ?';
+  return c ? code + ' · ' + c.label + (ref.tag != null ? ' · ' + ref.tagName : '') : code + ' · ' + ref.version + ' ?';
 }
 
 // o: { audit, projects, baselines: { cid: ref }, openCid, scenarios: [{ id, name, parent, createdAt, creator }], tags: { cid: [tag] } }
