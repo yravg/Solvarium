@@ -3,13 +3,13 @@
 The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-04 evening (local main: PlanLab wave 3, then the Acumen Fuse tab strip under the ribbon, last commit beaad73e; PlanLab PRD 214 done / 43 partial / 7 missing, open rows by reason in section 4 of `docs/prds/planlabai.prd.md`; nothing pushed after 9c3eda5)
+Updated: 2026-10-04 night (local main: PlanLab wave 4 and the F80 scenario Excel book of session c4; PlanLab PRD 216 done / 41 partial / 7 missing, open rows by reason in section 4 of `docs/prds/planlabai.prd.md`; nothing pushed after 9c3eda5)
 
 ## Where things are
 - Repo `yraveragework/yraverageSchedMate`. On `main`: PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing).
 - PR 6 (wave 2 + w3) is on `main`. The canvas-alignment PR adds, per `docs/plans/canvas-alignment/README.md` (register of fixed / not added): c01-c12 gap fixes and w12 (F02 unsaved prompt, menu bar + toolbar, role presets, U01-U05, U10, U11 jobs / toasts).
 - Programme: 87 screens (F01-F75 + U01-U12) of the canvas "SchedMate Spider Feature Screens". Contract: `docs/WORKSPACE.md` (incl. "Tooltips and right-click help": `api.tip`, `api.contextMenu`, `data-tip`, `data-help`).
-- Single file = lite edition (lazy windows degrade offline), budget 2.0 MB (`docs/RELEASE.md`). The stylesheet rides in the gzip payload since `4e15de7`: 1,971,868 B after wave 3 and the Fuse strip, 28 KB of headroom.
+- Single file = lite edition (lazy windows degrade offline), budget 2.0 MB (`docs/RELEASE.md`). The stylesheet rides in the gzip payload since `4e15de7`: 1,977,492 B after wave 4, 22 KB of headroom.
 - Design canvases: register `docs/references/design-canvases.md` (keys FS, PL, OLD; one writer per canvas, name it as `canvas <key>` in the checkpoint task line). The yraverage Hub project page shows it and can start a push.
 
 ## Owner decisions (recorded)
@@ -19,7 +19,7 @@ Updated: 2026-10-04 evening (local main: PlanLab wave 3, then the Acumen Fuse ta
 ## Open
 - Owner: confirm the 12 `sharedKey` features that keep a Spider built-in key; preview password rotation; approve the Netlify preview redeploy; optional SessionStart hook for `tools/session-start.sh`.
 - Unverified provider notes (Xendit / Paddle live, PostgreSQL on a real server) are in the bodies of PR 8 and PR 10.
-- Known limits: `test:ws-*-ui` and test:analysis-ui need browsers and a dev server (not in CI); heavy runs can hit low memory, run one browser script at a time. test:deploy fails on Windows only (file modes). Parity gate: owner chose B (keep in-progress scoring, fix tests / fixtures). In-progress solver gap: 1333 -> 40 field mismatches on the clean fixtures (`node scripts/autoresearch-parity.mjs`); 40 left (15 started activities with SS to a started / pushed successor, 2 chained ALAP, 3 downstream of the first) plus 165 in fixtures 17-19 whose P6 total float is 0 on chains our CPM gives float (X7, M2, X11, no link explains it); still `scoreActive:false` in the fixtures loop.
+- Known limits: `test:ws-*-ui` and test:analysis-ui need browsers and a dev server (not in CI); heavy runs can hit low memory, run one browser script at a time. test:deploy fails on Windows only (file modes). Parity gate: owner chose B (keep in-progress scoring, fix tests / fixtures). In-progress solver gap: 1333 -> 36 field mismatches on the clean fixtures (`node scripts/autoresearch-parity.mjs`); 36 left (late finish and total float of started activities with an SS link to a complete or started successor) plus 165 in fixtures 17-19 whose P6 total float is 0 on chains our CPM gives float (X7, M2, X11, no link explains it); still `scoreActive:false` in the fixtures loop.
 
 ## Rules that bit us
 - Merge an agent branch with keep-both in `package.json`, `test.yml`, `App.jsx` mixins; run the suite list, build and `test:singlefile-size` before every push.
