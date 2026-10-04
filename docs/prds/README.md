@@ -4,7 +4,7 @@ The Hub keeps Markdown PRDs. Status lives in each PRD's own table; session state
 
 | PRD | Owner | Status (2026-10-04) | Where |
 |---|---|---|---|
-| PlanLab AI parity ("PlanLab features plus ours") | Enrico | Coverage audit v1: 264 requirements, 40 done, 118 partial, 106 missing; design canvas done (27 boards), code not started as a programme | [planlabai.prd.md](planlabai.prd.md) |
+| PlanLab AI parity ("PlanLab features plus ours") | Enrico | 264 requirements, 221 done, 36 partial, 7 missing (counted 2026-10-04, matches STATE.md); waves 1-6 on local main | [planlabai.prd.md](planlabai.prd.md) |
 | SchedMate Agent (memory, templates, knowledge network) | Enrico | Milestones 1-4 done; PlanLab-class extensions tracked in the PlanLab PRD | [.claude/prds/schedmate-agent.prd.md](../../.claude/prds/schedmate-agent.prd.md) |
 | Gantt, Spider Project parity (SPG-01..33) | Enrico (@spider-project-bot drafted) | Mostly built; 11 items partial; P6 in-progress parity loop 1333 -> 46 mismatches, unpushed | [docs/plans/spider-gantt-parity.prd.md](../plans/spider-gantt-parity.prd.md) |
 
