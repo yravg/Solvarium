@@ -49,6 +49,8 @@ const S = {
   'ws.pl3c.l_group': ['User group', 'Grup pengguna'],
   'ws.pl3c.no_approve': ['{u} may not approve this: only an approver or an admin who can see {n} signs off (Users and access rights).', '{u} tidak boleh menyetujui ini: hanya penyetuju atau admin yang dapat melihat {n} yang menandatangani (Pengguna dan hak akses).'],
   'ws.pl3c.all_nodes': ['the whole schedule', 'seluruh jadwal'],
+  // COL-005: the published read-only page as a PDF (the browser's print dialog)
+  'ws.pl3c.share_pdf': ['Save as PDF', 'Simpan sebagai PDF'],
   // ADM-011: hosted workflows
   'ws.pl3c.wf': ['Hosted workflow', 'Alur kerja di server'],
   'ws.pl3c.wf_note': ['Save this script with its input files on the server, then re-run it there with one click or from the API (POST /api/orgs/{o}/workflows/{id}/run). Every re-run uses the saved inputs and is audited.', 'Simpan skrip ini beserta berkas masukannya di server, lalu jalankan ulang di sana dengan satu klik atau dari API (POST /api/orgs/{o}/workflows/{id}/run). Setiap jalan ulang memakai masukan tersimpan dan diaudit.'],
