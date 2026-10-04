@@ -1,6 +1,7 @@
-// The inspector's content (U04): Properties with inline quick edits, Why?, Notes, Agent, Loading, Tags, Expectations, the empty state. A lazy chunk: the docked
+// The inspector's content (U04): the detail strip of a selected activity (eleven tabs: General = Properties with inline quick edits, Status, Resources,
+// Predecessors, Successors, Trace Logic = Why?, Notebooks = Notes, Codes, UDFs, Tags, Expectations), Agent, Loading, the empty state. A lazy chunk: the docked
 // panel (InspectorPanel.jsx) loads it when first opened, the floating window U04Window imports it directly.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds, criticalIds, overloadDays } from './adapter.js';
@@ -10,6 +11,9 @@ import { Chips, Histogram, stamp } from './bits.jsx';
 import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.js';
 import { listTags, tagProject } from '../logic/schedulePage.js';
+import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.js';
+import { propsOf, applyProps, activityState } from '../logic/activityProps.js';
+import { userFieldRows, setUserValue } from '../logic/userFields.js';
 
 // One editable field: commits on blur / Enter, Esc puts the old value back; a refused value shows its reason and changes nothing.
 function Edit({ app, id, field, value, label, type = 'text', suffix, testid, options }) {
@@ -40,11 +44,117 @@ function Edit({ app, id, field, value, label, type = 'text', suffix, testid, opt
   );
 }
 
+function Res({ app, id }) {
+  const p = app.project, a = p.activities.find(x => x.id === id), api = app.wsApi();
+  const used = Object.keys(a.req || {}), free = (p.resources || []).filter(r => !used.includes(r.id));
+  return (
+    <div data-testid="insp-res">
+      {used.map(rid => { const r = (p.resources || []).find(x => x.id === rid); return <Edit key={rid} app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={(r ? r.name : rid) + ' (' + rid + ')'} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />; })}
+      {free.length ? (
+        <label className="ws-ins-f"><span className="k">{tr('ws.insp.add_resource')}</span>
+          <span className="v"><select value="" data-testid="insp-add-res" onChange={e => { const r = I.editActivity(p, id, 'req:' + e.target.value, '1'); if (r.ok && !r.same) api.commit(r.project, r.label); }}><option value="">{'—'}</option>{free.map(r => <option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></span></label>
+      ) : null}
+      {!used.length ? <div className="ws-ins-note">{tr('ws.insp.no_resources')}</div> : null}
+    </div>
+  );
+}
+
+function Preds({ app, id }) {
+  const api = app.wsApi(), unit = app.unit(), links = I.linkRows(app.project, id);
+  return (
+    <div className="ws-ins-links" data-testid="insp-preds">
+      {links.preds.map(l => (
+        <div className="lk" key={'p' + l.idx}>
+          <button type="button" className="aid" onClick={() => api.select([l.id])} title={l.name}>{l.id}</button><span className="ty">{l.type}</span><span className="nm">{l.name}</span>
+          <Edit app={app} id={id} field={'lag:' + l.idx} value={String(l.lag)} label={tr('ws.insp.lag')} type="number" suffix={unit} testid={'insp-lag-' + l.idx} />
+        </div>
+      ))}
+      {!links.preds.length ? <div className="ws-ins-note">{tr('ws.insp.no_preds')}</div> : null}
+    </div>
+  );
+}
+
+function Succs({ app, id }) {
+  const api = app.wsApi(), succs = I.linkRows(app.project, id).succs;
+  return (
+    <div className="ws-ins-why" data-testid="insp-succs">
+      {succs.map(l => <button type="button" key={l.id} className="row" onClick={() => api.select([l.id])}><b className="aid">{l.id}</b> {l.name} <small>{l.type}{l.lag ? (l.lag > 0 ? '+' : '') + l.lag : ''}</small></button>)}
+      {!succs.length ? <div className="ws-ins-note">{tr('ws.insp.no_succs')}</div> : null}
+    </div>
+  );
+}
+
+// Status: the Performance page of F01 (logic/activityProps.js): the derived state, actual start / finish, remaining duration.
+function Status({ app, id }) {
+  const api = app.wsApi(), p = app.project, a = p.activities.find(x => x.id === id), ctx = { E: api.engine(), day0: app.startUTC(), spider: !!p.spiderSource };
+  const f = propsOf(p, id, ctx), st = activityState(a, p), ro = api.role() === 'viewer', [err, setErr] = useState('');
+  const commit = (k, el) => {
+    if (el.value === f[k]) return;
+    const r = applyProps(p, id, { factStart: f.factStart, factFin: f.factFin, remain: f.remain, [k]: el.value }, ctx);
+    const res = r.errors.length ? { error: r.errors[0].msg } : api.commit(r.project, 'Status of ' + id);
+    if (res.ok) setErr(''); else { setErr(res.error || tr('ws.insp.err_commit')); el.value = f[k]; }
+  };
+  const inp = (k, label, o) => (
+    <label className="ws-ins-f"><span className="k">{label}</span>
+      <span className="v"><input key={id + k + f[k]} defaultValue={f[k]} data-testid={'insp-st-' + k} {...o} disabled={ro || !!o.disabled} onBlur={e => commit(k, e.target)} /></span></label>
+  );
+  return (
+    <div data-testid="insp-status" data-state={st.key}>
+      <div className="ws-ins-f"><span className="k">{tr('ws.insp.d_status')}</span><span className="v ro">{tr('ws.insp.st_' + st.key.toLowerCase())}</span></div>
+      {inp('factStart', tr('ws.insp.act_start'), { type: 'date' })}
+      {inp('factFin', tr('ws.insp.act_finish'), { type: 'date' })}
+      {inp('remain', tr('ws.insp.remaining'), { inputMode: 'numeric', disabled: st.key !== 'inProgress' })}
+      <div className="ws-ins-f"><span className="k">{tr('ws.insp.pct')}</span><span className="v ro" data-testid="insp-st-pct">{a.dur > 0 ? Math.round(100 * (a.dur - (+f.remain || 0)) / a.dur) + ' %' : '—'}</span></div>
+      {err ? <em role="alert" className="err" data-testid="insp-st-err">{err}</em> : null}
+      {ro ? <div className="ws-ins-note">{tr('ws.insp.read_only')}</div> : null}
+    </div>
+  );
+}
+
+function Codes({ app, id }) {
+  const api = app.wsApi(), rows = codeRows(app.project, id), ro = api.role() === 'viewer', [err, setErr] = useState('');
+  const set = (type, v) => { const r = commitCode(api, id, type, v); setErr(r.ok ? '' : r.detail || tr('ws.insp.err_' + (r.error === 'code' ? 'code' : 'commit'))); };
+  return (
+    <div data-testid="insp-codes">
+      {rows.map(r => (
+        <label className="ws-ins-f" key={r.type}><span className="k">{r.type || tr('ws.insp.code_soft')}</span>
+          <span className="v"><select value={r.value} disabled={ro} data-testid={'insp-code-' + r.type} onChange={e => set(r.type, e.target.value)}><option value="">{'—'}</option>{r.options.map(o => <option key={o} value={o}>{o}</option>)}</select></span></label>
+      ))}
+      {!rows.length ? <div className="ws-ins-note">{tr('ws.insp.no_codes')}</div> : null}
+      {err ? <em role="alert" className="err" data-testid="insp-code-err">{err}</em> : null}
+      {ro ? <div className="ws-ins-note">{tr('ws.insp.read_only')}</div> : null}
+    </div>
+  );
+}
+
+// UDFs: the User fields page of F01 (logic/userFields.js); a formula field is read only, the definitions live in F49.
+function Udfs({ app, id }) {
+  const api = app.wsApi(), p = app.project, rows = userFieldRows(p, id, { cpm: api.cpm(), day0: app.startUTC() }), ro = api.role() === 'viewer', [err, setErr] = useState('');
+  const set = (r, el) => {
+    if (el.value === String(r.raw)) return;
+    const res = api.commit(setUserValue(p, id, r.code, el.value), id + ' ' + r.code);
+    if (res.ok) setErr(''); else { setErr(res.error || tr('ws.insp.err_commit')); el.value = r.raw; }
+  };
+  return (
+    <div data-testid="insp-udfs">
+      {rows.map(r => (
+        <label className="ws-ins-f" key={r.code}><span className="k" title={r.code}>{r.name}</span>
+          <span className="v">{r.byFormula ? <span className="ro" title={r.formula} data-testid={'insp-uf-' + r.code}>{r.error || r.display}</span>
+            : r.type === 'enum' || r.type === 'signal' ? <select value={r.raw} disabled={ro} data-testid={'insp-uf-' + r.code} onChange={e => set(r, e.target)}><option value="" />{r.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+              : <input key={id + r.code + r.raw} type={r.type === 'date' ? 'date' : 'text'} defaultValue={r.raw} disabled={ro} data-testid={'insp-uf-' + r.code} onBlur={e => set(r, e.target)} />}</span></label>
+      ))}
+      {!rows.length ? <div className="ws-ins-note">{tr('ws.insp.no_uf')}</div> : null}
+      {err ? <em role="alert" className="err">{err}</em> : null}
+      {ro ? <div className="ws-ins-note">{tr('ws.insp.read_only')}</div> : null}
+      {app.wsFeature('F49') ? <button type="button" className="btn sm" data-testid="insp-open-f49" onClick={() => app.wsOpen('F49')}>{tr('ws.insp.open_f49')}</button> : null}
+    </div>
+  );
+}
+
 function Props({ app, id }) {
   const f = activityFacts(app, id), p = app.project;
   if (!f) return <div className="ws-ins-empty">{tr('ws.insp.gone')}</div>;
   const a = f.a, unit = app.unit(), links = I.linkRows(p, id), calOpts = Object.values(p.calendars || {}).map(c => ({ v: c.id, l: c.name || c.id }));
-  const used = Object.keys(a.req || {}), free = (p.resources || []).filter(r => !used.includes(r.id));
   const api = app.wsApi();
   const cur = p.currency || '\u00a3', money = (x) => cur + Math.round(x).toLocaleString('en-GB');
   const cost = I.costRow(p, app._undo ? app._undo.project : null, id), cline = I.constraintLine(a, (d) => app.fmtDate(d));
@@ -67,21 +177,10 @@ function Props({ app, id }) {
       {drv.length ? <div className="ws-ins-f" data-testid="insp-driving"><span className="k">{tr('ws.insp.driving_pred')}</span><span className="v ro">{drv.map(l => <button type="button" key={l.id} className="aid" title={l.name} onClick={() => api.select([l.id])}>{l.id} {l.type}</button>)}</span></div> : null}
       {a.wbs ? <div className="ws-ins-f" data-testid="insp-wbs"><span className="k">{tr('ws.insp.wbs')}</span><span className="v ro">{a.wbs}</span></div> : null}
       <div className="ws-ins-h">{tr('ws.insp.resources')}</div>
-      {used.map(rid => { const r = (p.resources || []).find(x => x.id === rid); return <Edit key={rid} app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={(r ? r.name : rid) + ' (' + rid + ')'} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />; })}
-      {free.length ? (
-        <label className="ws-ins-f"><span className="k">{tr('ws.insp.add_resource')}</span>
-          <span className="v"><select value="" data-testid="insp-add-res" onChange={e => { const r = I.editActivity(p, id, 'req:' + e.target.value, '1'); if (r.ok && !r.same) api.commit(r.project, r.label); }}><option value="">{'—'}</option>{free.map(r => <option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></span></label>
-      ) : null}
-      {!used.length ? <div className="ws-ins-note">{tr('ws.insp.no_resources')}</div> : null}
+      <Res app={app} id={id} />
       <div className="ws-ins-h">{tr('ws.insp.links')}</div>
       <div className="ws-ins-links" data-testid="insp-links">
-        {links.preds.map(l => (
-          <div className="lk" key={'p' + l.idx}>
-            <button type="button" className="aid" onClick={() => api.select([l.id])} title={l.name}>{l.id}</button><span className="ty">{l.type}</span><span className="nm">{l.name}</span>
-            <Edit app={app} id={id} field={'lag:' + l.idx} value={String(l.lag)} label={tr('ws.insp.lag')} type="number" suffix={unit} testid={'insp-lag-' + l.idx} />
-          </div>
-        ))}
-        {!links.preds.length ? <div className="ws-ins-note">{tr('ws.insp.no_preds')}</div> : null}
+        <Preds app={app} id={id} />
         {links.succs.length ? <div className="succ"><span className="k">{tr('ws.insp.successors')}</span> {links.succs.map(l => <button type="button" key={l.id} className="aid" title={l.name + ' (' + l.type + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') + ')'} onClick={() => api.select([l.id])}>{l.id}</button>)}</div> : null}
       </div>
       {app.wsFeature('F01') ? <button type="button" className="btn sm" data-testid="insp-open-f01" onClick={() => app.wsOpen('F01', { id })}>{tr('ws.insp.full_properties')}</button> : null}
@@ -291,16 +390,32 @@ function useKeepSelection(app) {
   });
 }
 
-export default function InspectorBody({ app, tab, shownId }) {
+// GNT-013: one strip of eleven detail tabs. The panel's own tabs (Properties, Why?, Notes, Tags, Expectations) open it on their detail;
+// the arrow keys, Home and End move along the row (only the selected tab is in the Tab order). The tab picked last is kept for the page: an edit
+// clears the selection for a moment (useKeepSelection), which remounts the strip.
+const OF_TAB = { why: 'trace', notes: 'notes', tags: 'tags', expect: 'expect' };
+const BODY = { general: Props, status: Status, resources: Res, preds: Preds, succs: Succs, trace: Why, notes: Notes, codes: Codes, udfs: Udfs, tags: Tags, expect: Expect };
+let lastPick = null;
+function Detail({ app, id, tab, detail }) {
+  const uid = useId(), [pick, set] = useState(detail ? { tab, d: detail } : lastPick), setPick = (v) => set(lastPick = v);
+  const cur = pick && pick.tab === tab ? pick.d : OF_TAB[tab] || 'general', Body = BODY[cur];
+  const onKey = (e) => { const d = nextDetail(cur, e.key); if (!d) return; e.preventDefault(); setPick({ tab, d }); e.currentTarget.children[DETAIL.indexOf(d)].focus(); };
+  return (
+    <>
+      <div className="ws-nav-tabs" role="tablist" aria-label={tr('ws.insp.details')} style={{ flexWrap: 'wrap', padding: 0, marginBottom: 8 }} onKeyDown={onKey}>
+        {DETAIL.map(k => <button type="button" role="tab" key={k} id={uid + 'insp-d-' + k} data-testid={'insp-d-' + k} aria-selected={k === cur ? 'true' : 'false'} aria-controls={uid + 'insp-dpanel'} tabIndex={k === cur ? 0 : -1} onClick={() => setPick({ tab, d: k })}>{tr('ws.insp.d_' + k)}</button>)}
+      </div>
+      <div role="tabpanel" id={uid + 'insp-dpanel'} aria-labelledby={uid + 'insp-d-' + cur} data-detail={cur}><Body app={app} id={id} /></div>
+    </>
+  );
+}
+
+export default function InspectorBody({ app, tab, shownId, detail }) {
   useKeepSelection(app);
   if (tab === 'agent') return <AgentMini app={app} />; // the agent thread needs no selected activity
   const ids = selectedIds(app), id = shownId || ids[0] || null;
   if (ids.length > 1 && !shownId) return <div className="ws-ins-multi" data-testid="insp-multi"><b>{tr('ws.insp.many', { n: ids.length })}</b>{ids.slice(0, 40).map(x => { const a = app.project.activities.find(y => y.id === x); return <button type="button" className="row" key={x} onClick={() => app.wsApi().select([x])}><b className="aid">{x}</b> {a ? a.name : ''}</button>; })}</div>;
   if (!id || !app.project || !app.project.activities.some(a => a.id === id)) return <Empty app={app} />;
-  if (tab === 'why') return <Why app={app} id={id} />;
-  if (tab === 'notes') return <Notes app={app} id={id} />;
   if (tab === 'loading') return <Loading app={app} id={id} />;
-  if (tab === 'tags') return <Tags app={app} id={id} />;
-  if (tab === 'expect') return <Expect app={app} id={id} />;
-  return <Props app={app} id={id} />;
+  return <Detail app={app} id={id} tab={tab} detail={detail} />;
 }
