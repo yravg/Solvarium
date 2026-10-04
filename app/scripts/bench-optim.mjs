@@ -28,7 +28,8 @@ export function runOne(inst, { seed = SEED, iters = ITERS } = {}) {
   const opt = E.createOptimizer(project, { objective: 'time', seed, iters }), total = opt.total ?? iters;
   while (opt.iter < total) opt.step();
   const res = opt.best.res;
-  return { id: inst.id, set: inst.set, n: project.activities.length, makespan: res.makespan, ok: res.ok && !res.overloads.length && E.airl(project, opt.best.order).makespan === res.makespan };
+  // lb: the critical-path length, the lower bound PSPLIB results are reported against (no plan can be shorter)
+  return { id: inst.id, set: inst.set, n: project.activities.length, makespan: res.makespan, lb: E.solveCPM(project).makespan, ok: res.ok && !res.overloads.length && E.airl(project, opt.best.order).makespan === res.makespan };
 }
 
 /** One row per result: stored best, change in %, and whether it passes (not more than tol worse; an infeasible plan never passes). */
@@ -40,13 +41,16 @@ export function gate(results, stored, tol = TOL) {
   return { rows, skipped: results.filter(r => r.skip).map(r => r.id), failed: rows.filter(r => !r.pass).map(r => r.id), fresh: rows.filter(r => r.best == null).map(r => r.id) };
 }
 
-export const storedBest = () => (existsSync(BEST) ? JSON.parse(readFileSync(BEST, 'utf8')) : {});
+/** Average deviation from the critical-path lower bound, in %: the figure the PSPLIB literature reports per set (0 = every plan is proven optimal). */
+export const deviation = (rows) => (rows.length ? rows.reduce((s, r) => s + (r.makespan - r.lb) / r.lb, 0) / rows.length * 100 : null);
+
+export const storedBest =() => (existsSync(BEST) ? JSON.parse(readFileSync(BEST, 'utf8')) : {});
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const results = INSTANCES.map(i => runOne(i)), g = gate(results, storedBest());
   console.log('benchmark        n   makespan  stored  change');
   for (const r of g.rows) console.log(`${r.id.padEnd(16)} ${String(r.n).padStart(3)} ${String(r.makespan).padStart(9)} ${String(r.best ?? 'new').padStart(7)}  ${(r.pct * 100).toFixed(2).padStart(6)} %${r.pass ? '' : '  FAIL'}`);
-  for (const set of ['j30', 'j60', 'j120', 'challenge']) { const rs = g.rows.filter(r => r.set === set); if (rs.length) console.log(`${set}: ${rs.length} run, sum ${rs.reduce((s, r) => s + r.makespan, 0)} vs stored ${rs.reduce((s, r) => s + (r.best || r.makespan), 0)}`); }
+  for (const set of ['j30', 'j60', 'j120', 'challenge']) { const rs = g.rows.filter(r => r.set === set); if (rs.length) console.log(`${set}: ${rs.length} run, sum ${rs.reduce((s, r) => s + r.makespan, 0)} vs stored ${rs.reduce((s, r) => s + (r.best || r.makespan), 0)}, ${deviation(rs).toFixed(2)} % over the critical-path lower bound`); }
   if (g.skipped.length) console.log('SKIP (file not on this machine): ' + g.skipped.join(', '));
   if (process.argv.includes('--update')) {
     // client benchmarks stay out of the tracked file: their names are keys only, but their makespans are client data
