@@ -478,6 +478,16 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const bar = buildMenuBar(ctx).flatMap(g => g.items.map(i => [g.id, i.key]));
   eq(bar.filter(([, k]) => !(rows.has(k) || direct.has(k) || /^(tab:|w:)/.test(k))).map(x => x.join(':')), [], 'every menuBar entry is a ribbon command or a row of a ribbon submenu (screens and open windows aside)');
   eq(HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).map(c => c.label)).filter(k => !(k in w2.en)), [], 'every ribbon cluster caption has a translation');
+  // sub-screens of the open analysis screen sit in the ribbon; the Analyse group lists the assurance flow in one menu
+  const { AREAS } = await import('../src/analysis/context.js');
+  const an = ribbonModel('analyse', { ...ctx, tab: 'assurance', sub: { assurance: 'metrics' } }, { assurance: { label: 'Assurance' } });
+  const subs = an.find(c => c.id === 'subs');
+  eq(subs && subs.items.map(i => i.key), AREAS.assurance.subs.map(x => 'sub:assurance:' + x.key), 'the ribbon lists every sub-screen of the open analysis screen');
+  ok(subs && subs.items.filter(i => i.on).map(i => i.key).join() === 'sub:assurance:metrics' && subs.label in w2.en, 'the open sub-screen is marked; the cluster caption has a translation');
+  ok(!ribbonModel('schedule', ctx, { gantt: { label: 'Gantt' } }).some(c => c.id === 'subs'), 'a screen without sub-screens gets no cluster');
+  const flow = an.flatMap(c => c.items).find(i => i.key === 'flow');
+  eq(flow && flow.rows.map(r => r.key), ['tab:projects', 'sub:assurance:quality', 'sub:assurance:ribbon', 'sub:assurance:cleanse', 'sub:assurance:benchmark', 'sub:risk:inputs', 'sub:timecost:crash', 'tab:dash', 'sub:forensics:compare', 'sub:assurance:metrics'], 'the assurance flow menu: projects, diagnostics, logic, benchmarking, risk, acceleration, dashboard, forensics, metrics');
+  ok(flow.rows.every(r => r.act.do === 'tab' || AREAS[r.act.tab].subs.some(x => x.key === r.act.sub)), 'every flow row opens a real screen');
 }
 ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
 
