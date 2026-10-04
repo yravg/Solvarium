@@ -314,3 +314,12 @@ Right-clicking the time scale opens a quick menu with the zoom presets, the same
 1. **Link arrows (SPG-13):** Spider style by default, with P6 style as an option.
 2. **Layouts (SPG-30):** per user for now. Sharing across the team comes later with the admin portal, following the Spider standard.
 3. **Progress fill (SPG-10):** both physical % and duration % are available; **physical % is the default**.
+
+## 9. Progress (updated 2026-10-04)
+
+- Audit at `e000d83` (`docs/plans/prd-audit-2026-10-03.md`): almost all of SPG-01..33 built. DONE: 01, 02, 03, 10, 13, 20, 24, 26, 31, 33. Logic unit-tested, screen not: 06, 08, 11, 12, 14, 18, 21-23, 25, 27, 29. PARTIAL: 04, 05, 07, 09, 15-17, 19, 28, 30, 32 (gaps listed in the audit, S and M sized, about 6-8 days in all).
+- Since then: the Spider minute CPM, RSC, float set, golden gate and in-app parity card landed (suites `test:spider-*`, `test:agent-spider`; see `CLAUDE.md`, `HANDOFF.md` "Spider ..." sections). Layouts are per user; project scope is admin-only.
+- In progress (local main, not pushed): P6 in-progress parity gap loop, 1333 -> 46 field mismatches on the clean fixtures (`node scripts/autoresearch-parity.mjs`); 46 left (SS to a started / pushed successor, ALAP with SS lag, 2 stored-ALAP cases) plus 165 in fixtures 17-19; scoring stays `scoreActive:false` in the fixtures loop (owner chose B, see STATE.md).
+- Ribbon (Option A) is done and the shell reflows down to 1024 px; single file 1947 KB of the 2.0 MB budget.
+- Not re-audited since 2026-10-03: the PARTIAL rows above. Re-check them before calling this PRD closed.
+

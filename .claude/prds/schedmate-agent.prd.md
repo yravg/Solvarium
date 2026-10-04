@@ -119,5 +119,12 @@ Floating agent button and drawer on every tab; persistent sessions with history 
 | Letter & COP content leaks through copied wording | Low | High | Presets and hints are written for schedules only; review the diff for vault terms before commit |
 | Engine or Gantt regress through shared state | Low | High | `test:engine`, `test:agent`, `test:projects`, `test:projects-ui` run before every commit |
 
+## Progress (updated 2026-10-04)
+
+- Milestones 1-4 above are done (sessions, templates, network, lessons, drawer). Sources: `STATE.md`, `HANDOFF.md`.
+- Built since, beyond this PRD: model providers with server-held keys (`agent/models.js`, `modelsetup.mjs`), accuracy benchmark (`agent/evalset.js`, 35 cases, rule parser must pass all), 13-check DCMA suite, `agent/scheduleBuilder.js` (AI schedule builder), analysis tools (`agent/analysisTools.js`; QSRA / TIA / report answers still use demo data), Spider-aware answers (`agent/spiderAnswers.js`, `npm run test:agent-spider`).
+- Open: the PlanLab-class agent features (sandbox with typed schedule API, review edits per item, structured question cards, skills / wiki, alerts and recommendations) are tracked in [docs/prds/planlabai.prd.md](../../docs/prds/planlabai.prd.md); design boards for them are on the "Skedy" canvas (27 boards).
+- Gate: 97 node suites green on 2026-10-04 including `test:agent` (HANDOFF "Option A ribbon" section).
+
 ---
 *Status: DRAFT — requirements only. Implementation plan at `docs/superpowers/plans/2026-09-24-agent-knowledge-network.md`.*
