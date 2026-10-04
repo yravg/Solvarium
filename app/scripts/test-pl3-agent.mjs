@@ -234,7 +234,7 @@ section('AGT-002 every chat tool has a tier T0-T3; the gate runs before the tool
   ok(!prop.length, 'every edit and structural request is T1: a pending proposal, the schedule unchanged', prop.join(' | '));
   // a caller that is not the planner: the model stops at a proposal, anything else may only read
   const blocked = [];
-  for (const [by, q, tier] of [['model', 'Level resources', 'T2'], ['model', 'Optimize', 'T2'], ['model', 'Export a sample PDF summary', 'T3'], ['routine', 'Add 2 days to #A13', 'T1'], ['routine', 'Remove activity #A12', 'T1'], ['routine', 'Fix open ends', 'T1']]) {
+  for (const [by, q, tier] of [['model', 'Level resources', 'T2'], ['model', 'Optimize', 'T2'], ['model', 'Export a sample PDF summary', 'T3'], ['routine', 'Add 2 days to #A13', 'T1'], ['routine', 'Remove activity #A12', 'T1'], ['routine', 'Fix open ends', 'T1'], ['routine', 'Compare add 5 days to #A13 vs add 10 days to #A13', 'T1']]) {
     const { m, did } = await run(q, by);
     if (did !== 'T0' || m.tier !== tier || !m.warn || !/Nothing was run/.test(m.text)) blocked.push(`${by} "${q}": ${m.tier} did ${did} · ${m.text.slice(0, 60)}`);
   }
