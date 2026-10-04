@@ -40,7 +40,9 @@ export async function unpackCpm(project, pk, alive = () => true) {
   return pk.lst && !order ? null : { cpm, order };
 }
 
-const local = (project) => { const cpm = E.solveCPM(project); return { cpm, order: cpm.ok ? E.makeOrder(project, 'LST') : null }; };
+// E.makeOrder(project, 'LST') from the CPM already solved: makeOrder solves it a second time (as long and as large again, in a worker that shares the tab's 4 GB)
+const lst = (project, cpm) => project.activities.slice().sort((a, b) => cpm.LS[a.id] - cpm.LS[b.id] || cpm.ES[a.id] - cpm.ES[b.id] || (a.id > b.id ? 1 : -1)).map(a => a.id);
+const local = (project) => { const cpm = E.solveCPM(project); return { cpm, order: cpm.ok ? lst(project, cpm) : null }; };
 
 /** The message handler of cpmBig.worker.js: { head } then { acts } chunks then { go }. */
 export const serveBig = (post) => {
