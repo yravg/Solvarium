@@ -238,7 +238,7 @@ export const agentChatActions = {
       this.setState(s => ({ agent: { ...s.agent, brainRev: s.agent.brainRev + 1 } }));
     }
     const tail = (a.warn ? '\n\n' + a.warn : '') + (earlier ? '\n\n' + earlier.text : '');
-    const out = { role: 'agent', chips: [], mode: 'rules', refs, analysis: a.key, record: R, q: msg, warn: !!a.warn || a.state === 'blocked' };
+    const out = { role: 'agent', chips: [], mode: 'rules', refs, analysis: a.key, record: R, q: msg, warn: !!a.warn || a.state === 'blocked', visual: a.visual };
     if (a.traceId) this.setState(s => ({ an: { ...s.an, reports: { ...(s.an.reports || {}), traceId: a.traceId } } }));
     if (!a.proposal) return { ...out, text: md(a.text) + (a.meta ? '\n\n' + a.meta : '') + tail + (R.demo ? '\n\nDemo data: not this project.' : '') };
     const P = a.proposal, byId = new Map((p ? p.activities : []).map(x => [x.id, x]));

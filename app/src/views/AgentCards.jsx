@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import { tr } from '../i18n/index.js';
 import { keyOutputs } from '../agent/keyOutputs.js';
+import OverlayBars from './analysis/forensics/OverlayBars.jsx';
+import { dm } from '../analysis/forensics/rev.js';
 
 // Radio options with the recommended one preselected; Send answers once and locks the card.
 function QuestionCard({ card, onSend }) {
@@ -37,7 +39,18 @@ function KeyOutputs({ outputs, v }) {
   );
 }
 
+// TIA-004 · the impact of a fragnet answer as split bars: unimpacted outline over the impacted bar, the fragnet in its own colour
+function ImpactVisual({ o }) {
+  const key = [['forensics.unimpacted', { border: '1px solid #8A8264' }], ['forensics.impacted', { background: '#D9482B' }], ['forensics.fragnet', { background: '#E0A43A' }]];
+  return (
+    <div data-testid="agent-visual" style={{ marginTop: 8, border: '1px solid #E4DAC4', borderRadius: 8, overflow: 'hidden', background: '#FFFDF8' }}>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 10.5, color: '#3E4B41', padding: '4px 8px' }}><b>{tr('forensics.overlay_title')}</b>{key.map(([k, s]) => <span key={k}><i style={{ display: 'inline-block', width: 12, height: 6, marginRight: 4, ...s }} />{tr(k)}</span>)}</div>
+      <OverlayBars o={o} ev={o.ev} label={tr('forensics.overlay_title')} evText={tr('forensics.event_line', { date: dm(o.evIso) })} W={440} />
+      {o.more > 0 ? <div style={{ fontSize: 10.5, color: '#8A8264', padding: '2px 8px 4px' }}>{tr('forensics.overlay_more', { n: o.more })}</div> : null}
+    </div>);
+}
+
 export default function AgentCards({ m, v }) {
   const outputs = keyOutputs({ ...m.raw, proposal: m.proposal ? { ...m.proposal, rows: m.proposal.edits } : null }); // the proposal as the card shows it (before / after text)
-  return <>{m.card ? <QuestionCard card={m.card} onSend={(optId) => v.onAgentCard(m.t, optId)} /> : null}<KeyOutputs outputs={outputs} v={v} /></>;
+  return <>{m.raw && m.raw.visual ? <ImpactVisual o={m.raw.visual} /> : null}{m.card ? <QuestionCard card={m.card} onSend={(optId) => v.onAgentCard(m.t, optId)} /> : null}<KeyOutputs outputs={outputs} v={v} /></>;
 }
