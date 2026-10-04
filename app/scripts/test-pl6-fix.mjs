@@ -3,7 +3,7 @@
 // Every project is built in the test; no fixture is read. Usage: npm run test:pl6-fix
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadKit } from './agent-harness.mjs';
@@ -109,6 +109,16 @@ const codesOf = (text) => { const u = xerUserData(X.parseXER(text), X.xerToProje
   eq(codesOf(out), { [b0]: { Discipline: 'ELE' } }, 'a code assigned in SchedMate is written by the export of the open file (TASKACTV added)');
   eq(X.parseXER(out).tables.TASKACTV.rows.map(r => [r.actv_code_type_id, r.actv_code_id]), [['11', '24']], 'by the code ids of the source file');
   ok(!X.parseXER(X.projectToXER(n0, E.solveCPM(n0), { start: N.imp.meta.day0, source: N.text, taskIdMap: N.imp.meta.taskIdMap })).tables.TASKACTV, 'with no code assigned the export has no TASKACTV table, like its source');
+}
+
+console.log('3 the footer Play / Pause holds a search in the worker');
+{
+  // the hold itself (runOptimize while searching tells the worker to pause) is exercised in test:pl5-worker; here: the footer goes through it
+  const read = (p) => readFileSync(join(here, p), 'utf8'), app = read('../src/App.jsx'), at = app.indexOf('onPlayPause: () => {', app.indexOf('// footer'));
+  const body = app.slice(at, app.indexOf('onStepOnce', at));
+  ok(at > 0 && body.includes("if (phase === 'searching') this.runOptimize();"), 'the footer Play / Pause of a search is the header toggle (runOptimize)');
+  const run = read('../src/state/schedule.js'), tg = run.indexOf('{ // toggle pause');
+  ok(tg > 0 && run.slice(tg, tg + 120).includes('if (this._opt && this._opt.pause) this._opt.pause(this.state.anim.playing);'), 'which holds the worker');
 }
 
 console.log('pl6-fix: ' + n + ' checks passed');
