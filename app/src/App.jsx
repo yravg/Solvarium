@@ -141,10 +141,11 @@ export default class App extends React.Component {
     const reopen = () => this.projLoad().then(rows => {
       const s = this.projApi.session();
       const p = s && rows.find(r => r.id === s.project_id);
-      if (p) this.projOpen(p, p.cutoffs.some(c => c.id === s.cutoff_id) ? s.cutoff_id : null).then(ok => { if (ok) this.setState(st => (st.tab === 'projects' ? { tab: 'dash' } : null)); });
+      if (p) return this.projOpen(p, p.cutoffs.some(c => c.id === s.cutoff_id) ? s.cutoff_id : null).then(ok => { if (ok) this.setState(st => (st.tab === 'projects' ? { tab: 'dash' } : null)); });
     });
-    reopen();
-    this.viewUrlStart(); // UI-002: a link with #tab=...&sc=... reopens the same view
+    // UI-002: a link with #tab=...&sc=... reopens the same view. After the session reopen, not beside it: two concurrent opens of one
+    // version raced, and the page came up without what the version had saved (risk ranges, TIA events).
+    reopen().catch(() => {}).then(() => this.viewUrlStart());
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
     chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
       document.documentElement.dataset.store = b.mode;
@@ -160,7 +161,7 @@ export default class App extends React.Component {
   }
   componentDidUpdate(prevProps, prevState) {
     // the ribbon group picked on the tab row only lasts while you stay on that screen (Ribbon.jsx ribbonGroup)
-    if (this.state.tab !== prevState.tab || this.state.scenRev !== prevState.scenRev || this.state.ready !== prevState.ready) this.viewUrlWrite();
+    this.viewUrlWrite(); // every update: Save version and Open change the version with none of tab / scenRev / ready changing, and a stale hash reopened the old version on reload
     if (this.state.tab !== prevState.tab && this.state.ribbonGrp) this.setState({ ribbonGrp: null });
     if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
     // T-26-11: a band, weight or set change re-scores the open health results at once
