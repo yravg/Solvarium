@@ -76,6 +76,7 @@ jobs:
       - run: npm run test:pl3-agent
       - run: npm run test:pl4-agent
       - run: npm run test:pl4-io
+      - run: npm run test:pl5-collab
       - run: npm run test:pl2-wire
       - run: npm run test:pl3-engine
       - run: npm run test:pl4-engine

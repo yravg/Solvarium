@@ -34,38 +34,64 @@ const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ?
 export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, base = '', local = memory() }) {
   const url = (kind, id) => `${base}/api/orgs/${encodeURIComponent(org)}/records/${kind}${id ? '/' + encodeURIComponent(id) : ''}`;
   const call = (u, init = {}) => fetchImpl(u, { credentials: 'include', ...init, headers: { 'content-type': 'application/json', ...(init.headers || {}) } });
-  const cache = new Map(), stamps = new Map(); // stamps: the updatedAt each record was read or written at (COL-001)
+  const cache = new Map(), stamps = new Map(), synced = new Map(); // stamps, synced: the updatedAt and the text each record was last read or written at (COL-001)
   for (const kind of KINDS) {
     const r = await call(url(kind));
     if (!r.ok) throw Object.assign(new Error('Organisation storage unavailable (HTTP ' + r.status + ')'), { status: r.status });
-    for (const rec of await r.json()) { const k = keyFor(kind, rec.id); if (k && typeof rec.data === 'string') { cache.set(k, rec.data); stamps.set(k, rec.updatedAt); } }
+    for (const rec of await r.json()) { const k = keyFor(kind, rec.id); if (k && typeof rec.data === 'string') { cache.set(k, rec.data); stamps.set(k, rec.updatedAt); synced.set(k, rec.data); } }
   }
   let chain = Promise.resolve();
-  const errors = [], refused = [];
+  const errors = [], refused = [], notices = [], open = new Map(); // open: key -> { from, mine, conflicts }, a save waiting for the planner's picks
   // `prior`: what the cache held before this write. HTTP 402 is the server's entitlement gate (the project has no plan
   // entry, is archived or read-only): the write did not happen, so the cache goes back and the refusal is kept for
   // takeRefusal(), which the project store turns into a plan refusal.
   // COL-001: schedule data (the project index, a version, its records) is written on the revision this browser read
-  // (`base`). HTTP 409 = someone else changed it since: nothing is overwritten, the cache takes their record and the
-  // refusal (code 'conflict') is reported like a plan refusal. Pointers and chat history stay last-write-wins.
-  const send = (key, method, data, prior) => {
-    const [kind, id] = recordFor(key), guarded = kind === 'version' || kind === 'scenario' || id === 'index';
-    chain = chain.then(() => call(url(kind, id), { method, ...(method === 'PUT' ? { body: JSON.stringify(guarded ? { data, base: stamps.get(key) || '' } : { data }) } : {}) }))
-      .then(async (r) => {
-        if (r.ok) { if (method !== 'PUT') stamps.delete(key); else if (guarded) stamps.set(key, (await r.json()).updatedAt); return; }
+  // (`base`). HTTP 409 = someone else changed it since: their record is merged with this write, three ways against `prior`
+  // (merge3.js), and the merge is saved; takeNotice() says what was merged. A field both changed is not saved: the cache
+  // takes their record, the write waits in `open` and the refusal (code 'conflict') lists the fields for resolve(key, picks).
+  // A record that cannot be merged (not JSON, created twice, two new ids in the index) is refused whole, as before.
+  // Pointers and chat history stay last-write-wins.
+  const send = (key, method, data, prior, picks) => {
+    const [kind, id] = recordFor(key), guarded = kind === 'version' || kind === 'scenario' || id === 'index', name = method + ' ' + kind + '/' + id;
+    const lost = (theirs, refusal) => { if (cache.get(key) === data) cache.set(key, theirs); if (refusal) refused.push({ key, code: 'conflict', ...refusal }); };
+    const put = async () => { // → the response when it is not a merge matter, else nothing
+      for (let n = 0, text = data, note = null; n < 4; n++) { // ponytail: 4 tries; a colleague saving faster than that leaves an error and the write unsaved
+        const theirs = synced.get(key);
+        if (prior !== theirs) {
+          const m = prior === undefined ? null : (await import('./merge3.js')).mergeText(prior, data, theirs, picks);
+          if (!m || m.conflicts.some(c => !c.path || (id === 'index' && c.path === 'seq'))) {
+            open.delete(key); errors.push(name + ': HTTP 409');
+            return lost(theirs, { message: 'Someone else changed this after you opened it. Your change was not saved and their version is kept: reopen it to see theirs, or save again to replace it.' });
+          }
+          if (m.conflicts.length) {
+            open.set(key, { from: prior, mine: data, conflicts: m.conflicts });
+            return lost(theirs, !picks && { conflicts: m.conflicts, message: 'You and someone else changed the same field (' + m.conflicts.length + '). Nothing was saved and their version is kept: open Team to choose which value to keep.' });
+          }
+          text = m.text; note = { key, mine: m.mine, theirs: m.theirs };
+        }
+        const r = await call(url(kind, id), { method, body: JSON.stringify({ data: text, base: stamps.get(key) || '' }) });
         const cur = r.status === 409 && (await r.json().catch(() => ({}))).current;
-        if (cur) {
-          cache.set(key, cur.data); stamps.set(key, cur.updatedAt);
-          refused.push({ key, message: 'Someone else changed this after you opened it. Your change was not saved and their version is kept: reopen it to see theirs, or save again to replace it.', code: 'conflict' });
-          errors.push(method + ' ' + kind + '/' + id + ': HTTP 409');
-        } else if (r.status === 402) {
+        if (cur) { synced.set(key, cur.data); stamps.set(key, cur.updatedAt); continue; }
+        if (!r.ok) return r;
+        stamps.set(key, (await r.json()).updatedAt); synced.set(key, text); open.delete(key);
+        if (cache.get(key) === data || cache.get(key) === theirs) cache.set(key, text);
+        if (note) notices.push(note);
+        return;
+      }
+      errors.push(name + ': HTTP 409');
+    };
+    chain = chain.then(() => (guarded && method === 'PUT' ? put() : call(url(kind, id), { method, ...(method === 'PUT' ? { body: JSON.stringify({ data }) } : {}) })))
+      .then(async (r) => {
+        if (!r) return;
+        if (r.ok) { if (method !== 'PUT') { stamps.delete(key); synced.delete(key); } return; }
+        if (r.status === 402) {
           const j = await r.json().catch(() => ({}));
           if (prior === undefined) cache.delete(key); else cache.set(key, prior);
           refused.push({ key, message: j.message || j.error || 'The plan service refused this change.', code: j.code || 'entitlement' });
-          errors.push(method + ' ' + kind + '/' + id + ': HTTP 402');
-        } else if (!r.ok && !(method === 'DELETE' && r.status === 404)) errors.push(method + ' ' + kind + '/' + id + ': HTTP ' + r.status);
+          errors.push(name + ': HTTP 402');
+        } else if (!(method === 'DELETE' && r.status === 404)) errors.push(name + ': HTTP ' + r.status);
       })
-      .catch((e) => { errors.push(method + ' ' + kind + '/' + id + ': ' + e.message); });
+      .catch((e) => { errors.push(name + ': ' + e.message); });
   };
   return {
     mode: 'remote', org, errors,
@@ -74,8 +100,14 @@ export async function openRemoteStorage({ org, fetchImpl = globalThis.fetch, bas
     removeItem: (k) => { if (!recordFor(k)) return local.removeItem(k); cache.delete(k); send(k, 'DELETE'); },
     /** Resolves when every write so far has reached the server. */
     flush: () => chain,
-    /** The oldest write the server refused with 402 since the last call ({ key, message, code }), or null. */
+    /** The oldest write the server refused (402, or a conflict) since the last call ({ key, message, code, conflicts? }), or null. */
     takeRefusal: () => refused.shift() || null,
+    /** The oldest merged save since the last call ({ key, mine: [path], theirs: [path] }: whose fields went in), or null. */
+    takeNotice: () => notices.shift() || null,
+    /** The saves that wait for a choice: [{ key, conflicts: [{ path, base, mine, theirs }] }]. */
+    conflicts: () => [...open].map(([key, o]) => ({ key, conflicts: o.conflicts })),
+    /** Settles a waiting save: picks = { [path]: 'mine' | 'theirs' }. Saves when every field is picked → the conflicts still open. */
+    resolve: (k, picks) => { const o = open.get(k); if (o) send(k, 'PUT', o.mine, o.from, picks); return chain.then(() => (open.get(k) || { conflicts: [] }).conflicts); },
   };
 }
 
