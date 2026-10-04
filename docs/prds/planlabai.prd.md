@@ -14,7 +14,7 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 - No PlanLab name, logo or colours in the product. The design canvas follows PlanLab layout and anatomy only, with SchedMate light chrome and the agent named "Skedy".
 - The agent never edits directly (existing rule): the model can only propose; the rules and explicit #mentions win.
 - Status is "done" only when code exists in this repo (and, where a suite is named, that suite asserts it). "partial" means part is built or the evidence is a screen, not a test. "missing" means nothing found. The basis is a read of module names and file headers on 2026-10-04, not a test run.
-- Agent answers for QSRA, TIA, reports and progress in `agent/analysisTools.js` use demo data (`env.demo`, `mock(...)`), so those agent requirements are at most partial even where the engine under them is real.
+- Agent answers for QSRA, TIA, reports and progress in `agent/analysisTools.js` use demo data (`env.demo`, `mock(...)`), so those agent requirements are at most done auto-title from the first request, 60 characters (`agent/sessions.js` `save`); tags: `parseTags` (lower case, no duplicates, 24 characters, 8 at most), `setTags`, kept by the next turn, a reload and a fork; the history search finds a thread by tag (with or without #); the open thread in the Agent history has the tags field, the other rows show their #tags (AgentTab.jsx, `agentSessionTags`); test:pl2-reports (AST-012), test:agent-sessions
 
 ## 3. State of the work
 

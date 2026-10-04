@@ -587,6 +587,7 @@ export const agentChatActions = {
         items: g.items.map(s => ({
           id: s.id, title: s.title || 'New chat', active: s.id === ag.sessionId,
           meta: `${agoLabel(s.updated, now)} · ${providerOf(s)} · ${s.turns.length} turns${s.project ? ' · ' + s.project : ''}`,
+          tags: s.tags || [], onTags: (text) => this.agentSessionTags(s.id, text),
           onOpen: () => this.agentSessionOpen(s.id), onDelete: () => this.agentSessionDelete(s.id),
         })),
       }));

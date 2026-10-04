@@ -109,6 +109,10 @@ export const agentActions = {
     this.sessions.remove(id);
     this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1, ...(s.agent.sessionId === id ? { msgs: [], sessionId: null, preset: null } : {}) } }));
   },
+  agentSessionTags(id, text) {
+    this.sessions.setTags(id, text);
+    this.setState(s => ({ agent: { ...s.agent, sessRev: s.agent.sessRev + 1 } }));
+  },
   agentFork(msgT) {
     const ag = this.state.agent;
     const idx = ag.msgs.findIndex(m => m.t === msgT);
