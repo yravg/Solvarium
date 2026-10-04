@@ -217,7 +217,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| OPT-020 | Ship a benchmark harness: PSPLIB j30/j60/j120 sets plus the three challenge XERs, run nightly, report makespan/objective vs stored best. | P1 | v1 | partial | `scripts/bench-optim.mjs` (`npm run bench:optim`): 12 instances each of PSPLIB j30 / j60 / j120 plus j12051_2, fixed seed and evaluation count, makespan vs stored best (`bench-optim.best.json`); nightly in `.github/workflows/bench.yml`; test-pl2-optim. The three challenge XERs are slots `xer-challenge-a..c` outside the repo: not chosen yet, they skip |
+| OPT-020 | Ship a benchmark harness: PSPLIB j30/j60/j120 sets plus the three challenge XERs, run nightly, report makespan/objective vs stored best. | P1 | v1 | partial | `scripts/bench-optim.mjs` (`npm run bench:optim`): 12 instances each of PSPLIB j30 / j60 / j120 plus j12051_2, fixed seed and evaluation count, makespan vs stored best (`bench-optim.best.json`) and, per set, the average deviation from the critical-path lower bound (`deviation`, the figure PSPLIB results are reported in); nightly in `.github/workflows/bench.yml`; test-pl2-optim, test:pl3-engine (j301_1: bound 38, plan 43). The three challenge XERs are slots `xer-challenge-a..c` outside the repo: not chosen yet (the owner picks them), they skip |
 | OPT-021 | Regression gate: an engine change that worsens any benchmark by more than 1% fails CI. | P1 | v1 | done | `bench-optim.mjs --gate` exits 1 when any benchmark is more than 1 % worse than its stored best or infeasible; `bench.yml` runs it on every engine change and nightly; test-pl2-optim |
 
 ### 16. Alerts and recommendations
