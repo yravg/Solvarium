@@ -17,6 +17,7 @@ import { createAudit, auditRoutes } from './audit.mjs';
 import { createOperator, operatorRoutes } from './operator.mjs';
 import { pdfRoutes } from './pdf.mjs';
 import { scriptRoutes } from './scripts.mjs';
+import { engineRoutes } from './engine.mjs';
 import { createInbound, inboundRoutes } from './inbound.mjs';
 import { createSso, ssoRoutes } from './sso.mjs';
 import { createCollab, collabRoutes } from './collab.mjs';
@@ -93,6 +94,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...operatorRoutes(operator), // ADM-010: operator reads a customer workspace, with a reason, audited in the customer's trail
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ...scriptRoutes({ db, auth, audit, now }), // F30: POST /api/orgs/:org/scripts/run, personal API tokens, GET /api/openapi.json
+    ...engineRoutes({ auth }), // ENG-012: POST /api/orgs/:org/engine/run, the engine of the page as a service
     ...ssoRoutes(sso, { cookie: (session) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}` }), // SEC-002: OIDC sign-in per organisation
     ...inboundRoutes(inbound), // INT-002 / ALR-010: inbound alert mail webhook, the inbox of an organisation
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence

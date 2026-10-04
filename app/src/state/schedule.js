@@ -56,10 +56,19 @@ export const scheduleActions = {
     this.pushUpdate(firstLoad ? 'loaded' : 'reset', (firstLoad ? 'Loaded ' : 'Reset to ') + this.project.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
     if (firstLoad) setTimeout(() => this.setState({ tests: [...this.E.runSelfTests(), ...trendSelfTests()] }), 600);
   },
-  runLevel(animate) {
+  // ENG-012 / NFR-003: the header's Level on a large schedule runs in the engine worker (workspace/logic/engineJob.js, the same plan),
+  // so the page stays live; a schedule that changed meanwhile drops the answer.
+  levelAsync(animate) {
+    const p = this.project, order = this.order, mine = () => this.project === p && this.order === order;
+    if (p.activities.length < 2000) return this.runLevel(animate);
+    this.toastUndo('Levelling ' + p.activities.length + ' activities…', 60000);
+    import('../workspace/logic/engineJob.js').then(m => m.engineAsync({ op: 'level', project: p, order }))
+      .then(res => { if (mine()) this.runLevel(animate, res); }, () => { if (mine()) this.runLevel(animate); });
+  },
+  runLevel(animate, res) {
     const E = this.E;
     this.snapUndo('Level');
-    const res = E.airl(this.project, this.order);
+    res = res || E.airl(this.project, this.order);
     this.toastUndo('Leveled · ' + this._undo.before + ' → ' + this.span(res) + ' ' + this.unit());
     tickOnboarding('level');
     this.pushUpdate('level', 'Leveled · AIRL', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
