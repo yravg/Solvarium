@@ -339,6 +339,11 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .ribbon .rb-undo .export-menu { top: 52px; }
 .ribbon .rb-ctx { flex: 0 1 auto; }
 .ribbon .rb-wrap { flex-wrap: wrap; align-content: center; gap: 4px 6px; max-height: 54px; overflow: hidden; }
+/* sub-screens of the open screen: text buttons in three rows (as the Menus grid), so nine of them cost the width of three */
+.ribbon .rb-cl-subs .rb-items { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 16px); grid-auto-columns: max-content; gap: 1px 2px; align-content: center; }
+.ribbon .rb-cl-subs .cmd { flex-direction: row; justify-content: flex-start; height: 16px; min-width: 0; max-width: none; padding: 0 6px; border-radius: 4px; }
+.ribbon .rb-cl-subs .cmd svg { display: none; }
+.ribbon .rb-cl-subs .cmd span { max-width: none; }
 .ribbon .rb-sp { flex: 1 1 0; min-width: 0; }
 .ribbon .rb-menus { border-right: 0; padding-right: 0; }
 .ribbon .rb-grid { display: grid; grid-template-columns: repeat(4, auto); grid-auto-flow: row; gap: 0 2px; align-content: center; flex: 1; overflow: visible; }
