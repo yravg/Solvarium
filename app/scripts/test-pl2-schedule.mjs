@@ -1,4 +1,4 @@
-// PlanLab wave 2, schedule cluster (pl2-schedule): proofs for the Schedule view rows GNT-004, 005, 008, 012, 014..017, 019..022. Pure logic, node.
+// PlanLab wave 2 (pl2-schedule): proofs for the Schedule view rows (GNT, window F84) and the Health checks rows (HCK, window F85). Node, no browser.
 // Usage: node scripts/test-pl2-schedule.mjs
 import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
@@ -146,25 +146,33 @@ console.log('GNT-019 grid keys');
   ok(!V.gridKey({ row: 0, n: 0, editing: false }, 'Enter').state.editing, 'an empty grid has nothing to edit');
 }
 
-console.log('F84 window (server-rendered against the real engine)');
-{
-  const { build } = await import('esbuild');
-  const { readFileSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
-  const { join, dirname } = await import('node:path');
-  const { fileURLToPath, pathToFileURL } = await import('node:url');
-  const { makeApi } = await import('../src/workspace/api.js');
-  const strings = (await import('../src/i18n/ws/pl2s.js')).default;
-  await import('../src/i18n/ws/register.js');
-  const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-pl2s-'));
-  process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
+// A workspace window bundled with esbuild and rendered to static markup against a stub app (no browser).
+const { build } = await import('esbuild');
+const { readFileSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+const { join, dirname } = await import('node:path');
+const { fileURLToPath, pathToFileURL } = await import('node:url');
+const { makeApi } = await import('../src/workspace/api.js');
+const strings = (await import('../src/i18n/ws/pl2s.js')).default;
+await import('../src/i18n/ws/register.js');
+const here = dirname(fileURLToPath(import.meta.url)), tmp = mkdtempSync(join(here, '../node_modules/.sm-pl2s-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
+const winPath = (id) => join(here, '../src/workspace/windows/' + id + 'Window.jsx');
+const winKeys = (id) => [...new Set([...readFileSync(winPath(id), 'utf8').matchAll(/ws\.pl2s\.[a-z_0-9]+/g)].map(m => m[0]))].filter(k => !k.endsWith('_'));
+async function ssr(id) {
   const css = { name: 'css', setup(b) { b.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' })); } };
   const glob = { name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } };
-  const win = join(here, '../src/workspace/windows/F84Window.jsx'), entry = join(tmp, 'entry.jsx'), out = join(tmp, 'out.mjs');
-  writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(win.replace(/\\/g, '/'))};
+  const entry = join(tmp, id + '.jsx'), out = join(tmp, id + '.mjs');
+  writeFileSync(entry, `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import W from ${JSON.stringify(winPath(id).replace(/\\/g, '/'))};
 export default (api, props) => renderToStaticMarkup(React.createElement(W, { api, props }));`);
   await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', plugins: [css, glob], external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent' });
-  const render = (await import(pathToFileURL(out).href)).default;
-  const used = [...new Set([...readFileSync(win, 'utf8').matchAll(/ws\.pl2s\.[a-z_0-9]+/g)].map(m => m[0]))].filter(k => !k.endsWith('_'));
+  return (await import(pathToFileURL(out).href)).default;
+}
+const HDYN = ['fail', 'warn', 'pass', 'none'].map(k => 'sev_' + k).concat(['htab_find', 'htab_extra', 'htab_prog', 'htab_review', 'htab_own', 'htab_all', 'v_real', 'v_expected'], ['open_start', 'open_finish', 'dangling', 'leads', 'lags', 'hard', 'high_float', 'neg_float', 'missing_logic', 'oos', 'loops'].map(k => 'x_' + k)).map(k => 'ws.pl2s.' + k);
+
+console.log('F84 window (server-rendered against the real engine)');
+{
+  const render = await ssr('F84');
+  const used = [...winKeys('F84'), ...winKeys('F85'), ...HDYN];
   const dyn = [...V.LEFT_VIEWS.map(k => 'view_' + k), 'kind_activity', 'kind_code', 'kind_resource', 'kind_wbs', 'mark_both', 'mark_added', 'mark_removed', 'kpi_effort', 'kpi_cost'].map(k => 'ws.pl2s.' + k);
   eq([...used, ...dyn].filter(k => !(k in strings.en && k in strings.id)), [], 'every string of the window exists in English and Indonesian');
   eq(Object.keys(strings.en).filter(k => !used.includes(k) && !dyn.includes(k)), [], 'no unused string');
@@ -198,6 +206,121 @@ export default (api, props) => renderToStaticMarkup(React.createElement(W, { api
   const big = { ...cl(p0), horizon: 6000, activities: Array.from({ length: 5000 }, (_, i) => ({ id: 'B' + i, name: 'n' + i, dur: 1, preds: i ? [{ id: 'B' + (i - 1), type: 'FS', lag: 0 }] : [], req: {}, cal: 'all7' })) };
   const bigH = html(app(big, { _undo: { project: big } }));
   ok(count(bigH, /data-testid="f84-row-/g) <= 40 && count(bigH, /data-testid="f84-row-/g) > 0 && /aria-rowcount="5000"/.test(bigH), 'GNT-017: 5,000 rows, only the rows in view are in the DOM');
+}
+
+// ------------------------------------------------------------------------------------------------ Health checks (PRD section 20)
+{
+  const H = await import('../src/workspace/logic/healthView.js');
+  const { runHealth, dcmaHealthScore } = await import('../src/agent/dcma.js');
+  const { presetScheme, DEFAULT_SCHEME, PRESETS, DCMA_MAP } = await import('../src/analysis/quality/metrics.js');
+  const { scheduleOf } = await import('../src/analysis/quality/schedule.js');
+  const { runDcma14, drillRows } = await import('../src/analysis/quality/dcma14.js');
+  const { addTenantCheck, emptyTenantLib } = await import('../src/analysis/quality/customChecks.js');
+  const RF = await import('../src/workspace/logic/reportFormats.js');
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const cal = E.makeCalendar('wd5', 'Std', [1, 1, 1, 1, 1, 0, 0], 0, 800);
+  const mk = (rows, extra = {}) => ({ key: 'custom', name: 'Checks', calendars: { wd5: cal }, defaultCal: 'wd5', resources: [], horizon: 800, dataDate: 0,
+    activities: rows.map(([id, dur, preds, x]) => ({ id, name: 'Act ' + id, dur, preds: preds.map(([pid, type = 'FS', lag = 0]) => ({ id: pid, type, lag })), req: {}, cal: 'wd5', ...(x || {}) })), ...extra });
+  // one defect of every kind: A/B out of sequence, C lead, D lag, K hard constraint (and negative float), X open start, Y open finish, G dangling both ways, L long path (high float elsewhere)
+  const bad = mk([
+    ['S', 0, [], { status: 'Complete', actStart: 0, actFinish: 0 }], ['A', 5, [['S']], { status: 'Active', actStart: 0 }], ['B', 4, [['A']], { status: 'Active', actStart: 1 }], ['C', 3, [['B', 'FS', -2]]], ['D', 3, [['C', 'FS', 2]]],
+    ['K', 3, [['D']], { cstr: { type: 'FNLT', day: 4 } }], ['X', 2, []], ['Y', 2, [['S']]], ['G', 3, [['D', 'FF']]], ['L', 100, [['S']]], ['Z', 0, [['K'], ['X'], ['L'], ['G', 'SS']]],
+  ], { dataDate: 3 });
+  const cb = E.solveCPM(bad);
+
+  console.log('HCK-001 DCMA 14-point: thresholds, pass / fail, counts, drill-down');
+  const s14 = scheduleOf(bad, cb), d14 = runDcma14(s14);
+  eq(d14.rows.map(r => r.no), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], 'fourteen checks, numbered 1 to 14');
+  eq(Object.keys(DCMA_MAP).length, 14, 'each of the 14 maps to a metric of the library, so the DCMA preset scores them as the active set');
+  ok(d14.rows.every(r => r.thr && ['pass', 'warn', 'fail', 'n/c', 'info'].includes(r.result)), 'every check has a threshold and a result');
+  eq(Object.values(d14.counts).reduce((a, b) => a + b, 0), 14, 'the counts add up to the 14 checks');
+  const leads14 = d14.rows.find(r => r.key === 'leads'), hard14 = d14.rows.find(r => r.key === 'hard');
+  eq([leads14.result, leads14.num, drillRows(s14, leads14).map(r => r.id)], ['fail', 1, ['C']], 'the lead fails its check and the drill-down names activity C');
+  eq([hard14.num, drillRows(s14, hard14).map(r => r.id)], [1, ['K']], 'hard constraints: count 1, drill-down to K');
+  ok(d14.rows.filter(r => r.ids.length).every(r => r.links || drillRows(s14, r).length === r.ids.length), 'the drill-down lists one row per counted activity');
+
+  console.log('HCK-002 additional checks');
+  const x = Object.fromEntries(H.extraChecks(bad, cb).map(r => [r.key, r]));
+  eq(Object.keys(x), ['open_start', 'open_finish', 'leads', 'lags', 'hard', 'high_float', 'neg_float', 'missing_logic', 'oos', 'dangling', 'loops'], 'the eleven named checks');
+  eq([x.open_start.ids, x.open_finish.ids], [['X'], ['Y']], 'open ends: X has no predecessor, Y no successor (project start and finish exempt)');
+  eq([x.dangling.ids, x.dangling.result], [['G'], 'warn'], 'open ends, wider definition: G has links but its start is driven by none and its finish drives none');
+  eq([x.leads.ids, x.leads.result, x.lags.ids], [['C'], 'fail', ['D']], 'the lead on C fails, the lag on D is counted');
+  eq(x.hard.ids, ['K'], 'hard constraint on K');
+  ok(x.neg_float.n > 0 && x.neg_float.ids.includes('K') && x.neg_float.result === 'fail', 'negative float behind the finish-no-later-than date fails');
+  ok(x.high_float.ids.includes('Y') && !x.high_float.ids.includes('L'), 'high float: Y floats more than 44 wd, the long path does not');
+  ok(['X', 'Y'].every(id => x.missing_logic.ids.includes(id)), 'missing logic names both open ends');
+  eq(x.oos.ids, ['B'], 'out of sequence: B started before A finished');
+  eq([x.loops.n, x.loops.result], [0, 'pass'], 'no loop in this network');
+  const loop = mk([['A', 2, []], ['B', 3, [['A'], ['D']]], ['C', 2, [['B']]], ['D', 2, [['C']]], ['E', 0, [['D']]]]);
+  const xl = H.extraChecks(loop, null).find(r => r.key === 'loops');
+  eq([xl.n, xl.result, xl.ids.slice().sort()], [1, 'fail', ['B', 'C', 'D']], 'a loop fails and names its activities');
+  ok(H.extraChecks(cl(p0), E.solveCPM(cl(p0))).every(r => Number.isInteger(r.n) && Array.isArray(r.ids)), 'the checks run on the construction project');
+
+  console.log('HCK-005 findings by severity, linked to rows; scoring follows the active metric set');
+  const pc = cl(p0), cc = E.solveCPM(pc), fd = runHealth(pc, cc, H.activeScheme(pc));
+  eq(fd.map(f => f.code), DEFAULT_SCHEME.metrics.map(m => m.code), 'no set saved on the version: the default set (Validation tab) is the one scored');
+  const dc = { ...pc, assurance: { scheme: presetScheme('DCMA') } }, fdc = runHealth(dc, cc, H.activeScheme(dc));
+  eq(fdc.map(f => f.code), PRESETS.DCMA.metrics.map(m => m.code), 'a set saved on the version replaces it: the same screen now scores the DCMA set');
+  const gb = H.severityGroups(runHealth(bad, cb, H.activeScheme(bad)));
+  eq(gb.map(g => g.sev), ['fail', 'warn', 'pass', 'none'].filter(sv => gb.some(g => g.sev === sv)), 'groups come worst first: fail, warning, pass, not scored');
+  ok(gb[0].sev === 'fail' && gb[0].findings.every(f => f.status === 'fail') && gb[0].ids.includes('C'), 'the fail group holds only failing checks and names their activities');
+  ok(gb.every(g => g.findings.every((f, i, a) => !i || (a[i - 1].weight || 0) >= (f.weight || 0))), 'inside a group the heaviest check comes first');
+  eq(gb.reduce((t, g) => t + g.findings.length, 0), DEFAULT_SCHEME.metrics.length, 'every check of the set is in exactly one group');
+  ok(gb.flatMap(g => g.ids).every(id => bad.activities.some(a => a.id === id)), 'every id of a finding is a row of the schedule');
+
+  console.log('HCK-003 own checks join the active set');
+  const own = { code: 'XA1', name: 'Long non-critical work', std: 'contract', scope: 'acts', filter: 'incomplete AND normal AND dur > 30', denominator: 'incomplete AND normal', direction: 'lower', bands: { pass: 0.05, warn: 0.2 }, unit: 'pct' };
+  const lib = addTenantCheck(emptyTenantLib(), 'orgA', own).lib;
+  const fa = runHealth(bad, cb, H.activeScheme(bad, lib, 'orgA')), fb = runHealth(bad, cb, H.activeScheme(bad, lib, 'orgB'));
+  ok(fa.some(f => f.code === 'XA1' && f.ids.includes('L')) && !fb.some(f => f.code === 'XA1'), 'organisation A scores its own check (it names L), organisation B does not see it');
+
+  console.log('HCK-004 progress against the baseline, change between versions');
+  const prog = mk([['S', 0, [], { status: 'Complete', actStart: 0, actFinish: 0, blStart: 0, blFinish: 0 }], ['A', 5, [['S']], { status: 'Complete', actStart: 0, actFinish: 5, blStart: 0, blFinish: 5 }],
+    ['B', 5, [['A']], { status: 'Active', actStart: 7, blStart: 5, blFinish: 10 }], ['C', 5, [['B']], { blStart: 10, blFinish: 15 }], ['Z', 0, [['C']], { blStart: 15, blFinish: 15 }]], { dataDate: 12 });
+  const pr = Object.fromEntries(H.progressChecks(prog, E.solveCPM(prog)).map(r => [r.code, r]));
+  eq(Object.keys(pr), H.PROGRESS, 'missed tasks, BEI, invalid dates, out of sequence, baseline coverage, finish variance, slipped finishes');
+  eq([pr.PR1.ids, pr.PR1.result], [['B'], 'fail'], 'B was due by the data date in the baseline and is not finished: a missed task');
+  ok(pr.PR2.result === 'fail' && /2\/3/.test(pr.PR2.text), 'BEI: 2 of the 3 due activities are finished');
+  ok(pr.BL1.result === 'pass' && pr.BL3.ids.includes('C'), 'every activity has a baseline; C now finishes after its baseline finish');
+  ok(H.progressChecks(bad, cb).filter(r => /^(PR1|PR2|BL)/.test(r.code)).every(r => r.result === 'n/c' && /baseline/.test(r.text)), 'no baseline: the baseline checks say so instead of passing');
+  const v1 = { label: 'Update 1', project: cl(p0), startDate: '2024-07-15' }, edited = cl(p0);
+  const tgt = edited.activities.find(a => a.dur > 3 && (a.preds || []).length);
+  tgt.dur += 4; tgt.preds = tgt.preds.slice(1);
+  edited.activities.push({ id: 'NEW1', name: 'Added scope', dur: 5, preds: [{ id: tgt.id, type: 'FS', lag: 0 }], req: {}, cal: tgt.cal, wbs: tgt.wbs });
+  const ch = H.changeChecks(v1, { label: 'Update 2', project: edited, startDate: '2024-07-15' }), cr = Object.fromEntries(ch.rows.map(r => [r.key, r]));
+  ok(cr.added.n === 1 && cr.added.ids.includes('NEW1') && cr.duration.n === 1 && cr.duration.ids.includes(tgt.id) && cr.logic.n >= 1, 'added activity, changed duration and removed link are counted and named');
+  ok(ch.total >= 3 && ['warn', 'fail'].includes(ch.result) && ch.durShiftWd === 4, 'a changed version does not pass; the duration shift is 4 wd');
+  eq([H.changeChecks(v1, { ...v1, label: 'Update 2' }).total, H.changeChecks(v1, { ...v1, label: 'Update 2' }).result], [0, 'pass'], 'an unchanged version passes');
+
+  console.log('HCK-007 assurance report');
+  const fbad = runHealth(bad, cb, H.activeScheme(bad)), rep = H.assuranceReport(fbad, { name: 'Checks', scheme: 'Validation tab', score: dcmaHealthScore(fbad) });
+  eq([rep.sections[0].cols, rep.sections[0].rows.length], [['Severity', 'Check', 'Result', 'Activities'], fbad.length], 'one line per check of the active set');
+  const docx = RF.build(rep, 'docx'), xml = strFromU8(unzipSync(docx.bytes)['word/document.xml']);
+  ok(/\.docx$/.test(docx.name) && xml.includes('Assurance report') && xml.includes('Metric set: Validation tab') && xml.includes(fbad.find(f => f.status === 'fail').title.replace(/&/g, '&amp;')), 'Word file: title, metric set and the failing checks');
+  ok(RF.build(rep, 'pdf').html.includes('Assurance report'), 'PDF: the print-ready page');
+
+  console.log('F85 window (server-rendered against the real engine)');
+  const render = await ssr('F85');
+  const app = (project, extra = {}) => ({ project, E, state: { role: 'planner', startDate: '2024-07-15', projRows: [] }, scenarios: [], setState() {}, ...extra });
+  const html = (a, props) => render(makeApi(a), props);
+  const count = (str, re) => (str.match(re) || []).length;
+  const hf = html(app(bad));
+  ok(/data-testid="f85-sev-fail"/.test(hf) && hf.indexOf('f85-sev-fail') < hf.indexOf('f85-sev-pass'), 'Findings tab: the fail group is drawn before the pass group');
+  ok(/data-testid="f85-score"/.test(hf) && hf.includes('Validation tab') && /data-testid="f85-id-C"/.test(hf), 'the score names the active set; a finding lists its activities as buttons');
+  const hx = html(app(bad), { tab: 'extra' });
+  eq(count(hx, /data-testid="f85-x-/g), 11, 'Additional checks tab: eleven rows');
+  ok(/f85-x-dangling.*?f85-id-G/.test(hx) && hx.includes('Dangling starts or finishes'), 'the dangling row names G');
+  ok(/data-testid="f85-unsolved"/.test(html(app(loop), { tab: 'extra' })) && /f85-x-loops.*?f85-id-B/.test(html(app(loop), { tab: 'extra' })), 'a looped network: the window says it does not solve and still names the loop');
+  const hp = html(app(prog), { tab: 'prog', items: [{ id: 1, label: 'Update 1', project: cl(p0), startDate: '2024-07-15' }] });
+  ok(/f85-p-PR1.*?f85-id-B/.test(hp) && /data-testid="f85-chg-total"/.test(hp) && hp.includes('Update 1'), 'Progress and change tab: missed task B, and the change list against Update 1');
+  ok(/data-testid="f85-noref"/.test(html(app(prog), { tab: 'prog' })), 'with no other version it says so');
+  const hr = html(app(bad), { tab: 'review' });
+  ok(/data-testid="f85-flag-C"/.test(hr) && hr.includes('Real problem') && /data-testid="f85-apply"/.test(hr) && /Apply \d+ fixes/.test(hr), 'Review tab: the lead on C is a real problem with a fix to apply');
+  const ho = html(app(bad), { tab: 'own', lib, org: 'orgA' });
+  ok(/data-testid="f85-own-XA1"/.test(ho) && /data-testid="f85-add"/.test(ho) && !/f85-own-XA1/.test(html(app(bad), { tab: 'own', lib, org: 'orgB' })), 'Own checks tab: organisation A sees its check, B does not');
+  ok(/f85-f-XA1/.test(html(app(bad), { lib, org: 'orgA' })), 'and the check is one of the findings of organisation A');
+  const ha = html(app(bad), { tab: 'all', items: [{ id: 1, label: 'Update 1', project: bad }, { id: 2, label: 'Update 2', project: cl(p0) }] });
+  ok(/data-testid="f85-run-all"/.test(ha) && ha.includes('Run checks on 2 versions'), 'All versions tab: one button runs the set on every version');
 }
 
 console.log('pl2-schedule: ' + n + ' checks passed');
