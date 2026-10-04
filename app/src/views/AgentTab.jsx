@@ -5,7 +5,7 @@ import { formatAgentTime } from '../agent/steps.js';
 import { pillLabels } from '../agent/mentions.js';
 import { templateGroups } from '../agent/templates.js';
 // splitHashPills stays the single source of #pill parsing (via AgentBits.InlineHashes)
-import { InlineHashes, AgentAvatar, Markdown, ProcessingSteps, MatchRows } from './AgentBits.jsx';
+import { InlineHashes, PillLabels, AgentAvatar, Markdown, ProcessingSteps, MatchRows } from './AgentBits.jsx';
 import MentionInput from './MentionInput.jsx';
 import BrainView from './BrainView.jsx';
 import ScheduleBuilder from './ScheduleBuilder.jsx';
@@ -232,7 +232,7 @@ export default function AgentTab({ v, compact = false }) {
   const send = () => { const t = input.trim(); if (!t) return; setInput(''); v.onAgentSend(t); };
   const sendText = (t) => { setExamplesOpen(false); setTemplatesOpen(false); v.onAgentSend(t); };
   const groups = v.agEntityGroups || { activity: [], wbs: [], code: [] };
-  let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a sent message shows
+  let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a message shows a pill
   const scenarios = v.agScenarios || [];
   const isCompact = compact || !!v.ganttAgentSidebar;
   const examples = v.agExamples || [];
@@ -411,11 +411,12 @@ export default function AgentTab({ v, compact = false }) {
             </div>
           </div>
 
+          <PillLabels.Provider value={labelsOf}>
           {v.agMsgs.map(m => m.role === 'user' ? (
             <div key={m.key} style={{ alignSelf: 'stretch' }}>
               <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>{tr('agenttab.you')}</div>
               <div style={{ background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: '10px 10px 2px 10px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.5, color: '#16261F', whiteSpace: 'pre-wrap' }}>
-                <InlineHashes text={m.text} labels={labelsOf()} />
+                <InlineHashes text={m.text} />
               </div>
             </div>
           ) : (
@@ -454,6 +455,7 @@ export default function AgentTab({ v, compact = false }) {
               </div>
             </div>
           ) : null}
+          </PillLabels.Provider>
         </div>
         )}
 
