@@ -42,6 +42,8 @@ export const ganttViewActions = {
     if (c && c.d.length === deps.length && c.d.every((x, i) => x === deps[i])) return c.v;
     return (m[key] = { d: deps, v: fn() }).v;
   },
+  /** memo for a value read from the CPM: while the CPM of a large edited project is still in the worker (wsSolveBig) the last value stays */
+  memoCpm(key, deps, fn) { const c = this._memo && this._memo[key]; return c && this._bigJob === this.project ? c.v : this.memo(key, deps, fn); },
   actMap() { const p = this.project; return this.memo('actMap', [p], () => new Map(p.activities.map(a => [a.id, a]))); },
   /** F07 splitter double-click: the name column that shows the longest activity name, so the table is the sum of its fitted columns (saved with the layout) */
   gtFitName(names, lvl = 0) {
@@ -162,7 +164,7 @@ export const ganttViewActions = {
       // layers read the ONE cpm the Validation tab scores (never a second calculation)
       const layersOn = dd.kind === 'cpm' && !dd.crashed && bl && bl.ok !== false;
       const sigs = signalsOf(p.ext), sigCode = gs.colorSignal || 'SIG_TF', sigDef = (gs.colorSignal || gs.signalMarkers || gs.spiderCols.includes('sig') || gs.reserveCols.includes('sig')) ? sigs[sigCode] : null; // F52
-      const ffMap = layersOn && (gs.floatKind === 'ff' || (sigDef && sigDef.field === 'ff') || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? this.memo('gtFf', [p, bl], () => freeFloats(p, bl)) : null;
+      const ffMap = layersOn && (gs.floatKind === 'ff' || (sigDef && sigDef.field === 'ff') || gs.tipFields.includes('ff') || gs.labelFields.includes('ff')) ? this.memoCpm('gtFf', [p, bl], () => freeFloats(p, bl)) : null;
       const rates = Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
       const resColors = Object.fromEntries((p.resources || []).map(r => [r.id, r.color]));
       const rule = (() => { const r = ruleFor(gs); return r ? JSON.parse(JSON.stringify(r)) : null; })();
@@ -720,14 +722,14 @@ export const ganttViewActions = {
         gtChanges: view === 'act' && !dd.crashed && !lazy ? this.gtChangeTrack({ p, dd, cpm: bl }) : null, gtReduced: this.gtReduced(), gtCollapseCmd: (cmd) => this.gtCollapseCmd(cmd),
         gtEdit: view === 'act' ? this.gtEditApi({ p, cpm: this.cpmForView() || bl, dd, ppd, fvs, gs }) : null,
         gtDateAt: (t) => this.fmtDate(Math.max(0, Math.floor(t))), gtShowCursor: gs.showCursor && view === 'act',
-        gtStatus: statusLine({ n: nAct, linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? this.memo('gtDcma', [p, bl], () => dcmaCounts(p, bl)) : null, tableW, ppd, materials: gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : '') }),
+        gtStatus: statusLine({ n: nAct, linkBeam: gs.linkBeam ? (st.selection || '—') : null, drivingOnly: gs.linkDrivingOnly, counts: layersOn ? this.memoCpm('gtDcma', [p, bl], () => dcmaCounts(p, bl)) : null, tableW, ppd, materials: gs.showMaterials ? (matStatus || tr('ws.f07.lg_nomaterials')) : (matMode ? matStatus : '') }),
         gtSplit: view === 'act' ? {
           w: eW.name, onDown: (e) => this.gtColDown('name', eW.name, e),
           onFit: () => this.gtFitName(gtRows.filter(r => r.isAct && r.aid).map(r => r.name), Math.max(0, ...gtRows.filter(r => r.isAct && r.aid).map(r => r.lvl || 0))),
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
         gtDd: ddl, gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtOnlyCount: revCmp ? revCmp.only.length : 0,
-        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : '') + branchCaption(p, tr),
+        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : '') + this.memo('gtBranch', [p, tr('ws.switch.counts')], () => branchCaption(p, tr)),
         gtFootLeft: view === 'tl'
           ? nAct + ' activities · time flows down · lanes by ' + ({ wbs: 'WBS phase', res: 'main resource', crit: 'criticality' }[tlLaneMode]) + ' · overlapping activities split into sub-columns' + (gtTl && gtTl.hists.length ? ' · right strips = daily demand vs capacity' : '')
           : view === 'act'

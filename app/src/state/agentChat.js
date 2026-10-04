@@ -349,11 +349,12 @@ export const agentChatActions = {
       return;
     }
     // NFR-003: the re-level of a large levelled schedule is made in the engine worker first; Accept then runs as usual with that plan in hand
-    if (!plan && wasLeveled && proj.activities.length >= 2000 && !(this.spiderRunOf(this.leveled) && this.spiderOn())) {
+    // (the AIRL plan in the engine worker, or the Spider RSC run of the edited project in the Spider one)
+    if (!plan && wasLeveled && proj.activities.length >= 2000) {
       if (this._relevel) return;
       const p0 = this.project, o0 = this.order, order = prop.structural ? S.order(proj, 'LST') : o0;
       this._relevel = 1; this.toastUndo('Levelling ' + proj.activities.length + ' activities…', 60000);
-      S.levelAsync(order, proj).catch(() => S.level(order, proj)).then(r => { this._relevel = 0; if (this.project === p0 && this.order === o0) this.agentDecide(msgT, true, draft, by, r); });
+      (this.spiderRunOf(this.leveled) && this.spiderOn() ? S.levelSpiderAsync(this.spiderSyncEdit(proj)) : S.levelAsync(order, proj).catch(() => S.level(order, proj))).then(r => { this._relevel = 0; if (this.project === p0 && this.order === o0) this.agentDecide(msgT, true, draft, by, r); });
       return;
     }
     this.snapUndo('Accept'); this._wsAccepts = (this._wsAccepts | 0) + 1; // counted in the unsaved-changes prompt (F02)
@@ -366,7 +367,7 @@ export const agentChatActions = {
     this.stopLoop();
     let after, kind;
     if (wasLeveled && hadSpiderPlan && this.spiderOn()) {
-      S.relevelSpider(cs, by); // the Spider plan is levelled again on the edited project
+      S.relevelSpider(cs, by, plan); // the Spider plan is levelled again on the edited project
       after = this.span(this.leveled); kind = 'Spider RSC leveled';
     } else if (wasLeveled) {
       const res = plan || S.level(this.order, proj);
@@ -442,7 +443,7 @@ export const agentChatActions = {
       agentVisible: st.tab === 'agent',
       modelsVisible: st.tab === 'models',
       ganttAgentSidebar: st.tab === 'gantt',
-      agMsgs: [], agBusy: ag.busy, agExamples: [], agEntities: [], agUpdates: [],
+      agMsgs: [], agBusy: ag.busy, agExamples: [], agUpdates: [],
       onAgentSend: this.agentSend, onAgentDecide: this.agentDecide, onAgentCard: this.agentAnswerCard, onAgentOpenOutput: this.agentOpenOutput, onAgentDownload: this.downloadText,
       agChat: (() => {
         const cfg = ag.model || readModelConfig({ getItem: () => null });
@@ -508,23 +509,19 @@ export const agentChatActions = {
     if (!ready) return out;
     out.agExamples = this.agentExamples();
     const p = this.project;
-    const softCodes = inferSoftCodes(p);
-    out.agSummaryText = buildProjectSummary(p).text;
+    // IMP-007: the project summary, soft codes and WBS entities read every activity: built when the summary card or the # picker reads them, once per project
+    out.agSummary = () => this.memo('agSum', [p], () => buildProjectSummary(p).text);
+    const ents = () => this.memo('agEnts', [p], () => ({ wbs: Agent.wbsEntities(p), code: inferSoftCodes(p).map(c => ({
+      key: 'c' + c.id, kind: 'code', label: c.label || c.id,
+      insert: '#' + c.id,
+      detail: (c.short ? c.short + ' · ' : '') + c.count + ' activities',
+    })) }));
     const unit = this.unit();
-    out.agEntities = [
-      ...Agent.wbsEntities(p),
-      ...p.resources.map(r => ({ key: 'r' + r.id, kind: 'resource', label: r.name, insert: r.name.includes(' ') ? '#"' + r.name + '"' : '#' + r.name, detail: r.id + ' · cap ' + r.cap })),
-      ...softCodes.map(c => ({
-        key: 'c' + c.id, kind: 'code', label: c.label || c.id,
-        insert: '#' + c.id,
-        detail: (c.short ? c.short + ' · ' : '') + c.count + ' activities',
-      })),
-    ];
     out.agEntityGroups = {
       // built when the # picker reads it, not on every render: one object per activity (GNT-017)
       get activity() { return p.activities.map(a => ({ key: 'a' + a.id, kind: 'activity', label: a.id + ' ' + a.name, insert: '#' + a.id, detail: a.dur + unit + (a.wbs ? ', under ' + ((p.wbsNames && p.wbsNames[a.wbs]) || a.wbs) : '') })); },
-      wbs: out.agEntities.filter(e => e.kind === 'wbs'),
-      code: out.agEntities.filter(e => e.kind === 'code'),
+      get wbs() { return ents().wbs; },
+      get code() { return ents().code; },
     };
     out.builder = this.builderView();
     const tag = this.agentProjectTag();

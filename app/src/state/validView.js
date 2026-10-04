@@ -56,8 +56,8 @@ export const validViewActions = {
       ],
     };
     const auditRes = this.leveled || this.baseline;
-    const audit = this.memo('audit', [p, auditRes], () => E.auditSchedule(p, auditRes)); // IMP-007: once per schedule, not once per render
-    const auditOverN = this.memo('auditOver', [p, auditRes], () => this.overloadCount({ usage: auditRes.usage, makespan: auditRes.makespan }));
+    const audit = this.memoCpm('audit', [p, auditRes], () => E.auditSchedule(p, auditRes)); // IMP-007: once per schedule, not once per render
+    const auditOverN = this.memoCpm('auditOver', [p, auditRes], () => this.overloadCount({ usage: auditRes.usage, makespan: auditRes.makespan }));
     const vAuditRows = [
       { label: 'schedule audited', value: this.leveled ? 'AIRL leveled' : 'CPM baseline', color: '#16261F' },
       { label: 'precedence constraints checked', value: String(audit.checkedLinks), color: '#16261F' },
