@@ -1,16 +1,8 @@
 // Routines (AGT-005): a cadence or an event trigger, a list of tool steps, and an approval boundary. A routine runs unattended, so it may only use tools up to
 // its approval tier; a step above it is BLOCKED and becomes a confirmation card the planner answers in the app. Pure logic; the window and the host
-// supply exec(tool, args). Tiers here cover the tools a routine can name (read, propose, commit, export / send); the interactive agent's own tiers are F35's.
-export const TIERS = ['T0', 'T1', 'T2', 'T3'];
-export const TIER_LABEL = { T0: 'read', T1: 'propose', T2: 'commit', T3: 'export or send' };
-export const TOOL_TIER = {
-  read: 'T0', cpm: 'T0', query: 'T0', health_check: 'T0', kb_answer: 'T0',
-  run_skill: 'T1', propose: 'T1', report_draft: 'T1',
-  commit: 'T2', apply_changes: 'T2',
-  export_xer: 'T3', export_report: 'T3', send_email: 'T3', share_link: 'T3', delete_version: 'T3',
-};
-export const tierOf = (tool) => TOOL_TIER[tool] || 'T3'; // an unknown tool is treated as the most dangerous
-export const tierRank = (t) => Math.max(0, TIERS.indexOf(t));
+// supply exec(tool, args). The tier table (agent/tiers.js) is shared with the chat agent.
+import { TIERS, TIER_LABEL, tierOf, tierRank } from '../../agent/tiers.js';
+export { TIERS, TIER_LABEL, TOOL_TIER, tierOf, tierRank } from '../../agent/tiers.js'; // one table for routines and the chat agent (AGT-002)
 
 export const CADENCES = ['hourly', 'daily', 'weekly', 'monthly'];
 export const TRIGGERS = ['cadence', 'schedule-update', 'email'];
