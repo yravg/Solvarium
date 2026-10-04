@@ -60,6 +60,16 @@ const S = {
   'ws.pls.bm_copy': ['Copy link', 'Salin tautan'],
   'ws.pls.bm_delete': ['Delete', 'Hapus'],
   'ws.pls.bm_none': ['No bookmark yet.', 'Belum ada penanda.'],
+  'ws.pls.opt_btn': ['Optimize as scenario', 'Optimalkan sebagai skenario'],
+  'ws.pls.opt_tip': ['Search a better sequence for the schedule on screen and keep the result as a new scenario: the sequence is written as soft links tagged with the run, with a cost table and caveats. Review and accept it below', 'Cari urutan yang lebih baik untuk jadwal di layar dan simpan hasilnya sebagai skenario baru: urutan ditulis sebagai tautan lunak bertanda run, dengan tabel biaya dan catatan. Tinjau dan terima di bawah'],
+  'ws.pls.opt_name': ['Optimized', 'Teroptimasi'],
+  'ws.pls.eval_title': ['Evaluation of run {run}', 'Evaluasi run {run}'],
+  'ws.pls.eval_item': ['Item', 'Butir'],
+  'ws.pls.eval_before': ['Before', 'Sebelum'],
+  'ws.pls.eval_after': ['After', 'Sesudah'],
+  'ws.pls.eval_change': ['Change', 'Perubahan'],
+  'ws.pls.xer_btn': ['Export XER', 'Ekspor XER'],
+  'ws.pls.xer_tip': ['Download this scenario for P6: the soft links are ordinary relationships, each marked SOFT and the run in its comment', 'Unduh skenario ini untuk P6: tautan lunak menjadi hubungan biasa, masing-masing bertanda SOFT dan run pada komentarnya'],
   'ws.pls.copied': ['Link copied', 'Tautan disalin'],
 };
 const en = {}, id = {};

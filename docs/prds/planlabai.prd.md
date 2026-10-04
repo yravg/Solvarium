@@ -58,7 +58,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | ENG-001 | Every stage reads and writes the same live schedule model. No stage works on an export. | P0 | MVP | done | one live project model across agent, Gantt, analysis |
 | ENG-002 | Every stage that changes the schedule produces a change set (proposal). A person accepts or rejects it. Accepted change sets are named, undoable transactions. | P0 | MVP | done | agent proposals, Accept / Reject, undo (`state/history.js`) |
 | ENG-003 | CPM reruns after every accepted change, and on every proposal preview. | P0 | MVP | done | CPM re-solve after Accept and on preview |
-| ENG-004 | Every stage can be started three ways: by a button, by a chat request to the agent, or by a trigger (email in, schedule update, routine). | P1 | v1 | partial | button + chat; no email or routine trigger |
+| ENG-004 | Every stage can be started three ways: by a button, by a chat request to the agent, or by a trigger (email in, schedule update, routine). | P1 | v1 | partial | button + chat; routines (F86) run from a button only, no host fires the email / schedule-update / cadence triggers |
 
 ### 5. Workspace, projects, schedules and scenarios
 
@@ -151,11 +151,11 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| BLK-001 | Target resolution supports name text, WBS hierarchy, activity codes and # chips, and combinations (“code X within WBS Y or Z”). | P0 | MVP | partial | WBS / resource / name / # chips; no activity codes in AIRL |
-| BLK-002 | The trace lists how many items matched each filter. If a filter matches zero, the agent stops and asks. | P0 | MVP | partial | match groups in `steps.js`; stop-on-zero not confirmed |
-| BLK-003 | Percent edits round to the schedule’s duration precision (one decimal day seen: 2.4, 1.6). | P1 | MVP | partial | integer working days only on the day grid |
-| BLK-004 | Insert-between edits (“goes between A and B”) rewire logic: A → new → B, and remove A → B. | P0 | v1 | partial | structural add / remove bridges links; insert-between not confirmed |
-| BLK-005 | A what-if creates a scenario automatically; the user does not need to clone first. | P0 | MVP | partial | scenario via footer, not automatic |
+| BLK-001 | Target resolution supports name text, WBS hierarchy, activity codes and # chips, and combinations (“code X within WBS Y or Z”). | P0 | MVP | done | `agent.resolveEditIntent`: name text, WBS (several = one OR group), activity codes, resource and # chips, and "code X within WBS Y or Z"; test-pl2-optim |
+| BLK-002 | The trace lists how many items matched each filter. If a filter matches zero, the agent stops and asks. | P0 | MVP | done | `matches` gives the count of every filter; a zero scope returns no proposal and the chat asks for a clearer scope (`agentChat.js`); test-pl2-optim |
+| BLK-003 | Percent edits round to the schedule’s duration precision (one decimal day seen: 2.4, 1.6). | P1 | MVP | done | percent edits round to the schedule's precision, which on the SchedMate day grid is one whole working day (7.65 -> 8); test-pl2-optim. No fractional days: the grid has none |
+| BLK-004 | Insert-between edits (“goes between A and B”) rewire logic: A → new → B, and remove A → B. | P0 | v1 | done | `parseStructural` / `applyStructural` mode between: A -> new -> B, A -> B removed, network solves; test-pl2-optim |
+| BLK-005 | A what-if creates a scenario automatically; the user does not need to clone first. | P0 | MVP | done | Accept of a proposal appends the scenario (base = pre-edit schedule, creator agent), makes it active and saves it (`agentChat.js`); test-pl2-optim |
 | BLK-006 | Large edit sets (hundreds) stream into the schedule live while running (“600 edits… show up live”). | P1 | v1 | partial | `editStream.streamEdits`: chunked, cancellable, equals one `applyEdits`; test-ws-pls. Not yet used by the agent Accept or a progress UI |
 | BLK-007 | Every bulk edit is one transaction with one undo. | P0 | MVP | done | one Accept = one history entry |
 
@@ -165,27 +165,27 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 |---|---|---|---|---|---|
 | SCN-001 | Any number of scenarios per schedule, created by user or agent, each with parent, name, creator, data date. | P0 | MVP | partial | `state/scenarios.js`, `agentChat.js` entry and F80 carry id, name, parent, creator, data date; test-ws-pls (scenarioMeta). Capped at the last 10-50 per project (`backups` pref), not unlimited |
 | SCN-002 | Scenario switcher in the breadcrumb. | P0 | MVP | partial | F80 lists and switches scenarios (`windows/F80Window.jsx`, test-ws-pls-ui); no breadcrumb control in the header (header owned by topbar work) |
-| SCN-003 | Agent can create several scenarios in one turn and post a comparison table (finish, delta days, cost if loaded). | P1 | v1 | partial | F80 comparison table: finish, delta, cost (`scenarioOps.compareRows`, test-ws-pls). The agent does not yet create several scenarios in one turn or post the table in chat |
+| SCN-003 | Agent can create several scenarios in one turn and post a comparison table (finish, delta days, cost if loaded). | P1 | v1 | partial | `optRun.promptScenarios`: one prompt with several what-ifs gives one scenario each plus the comparison table (finish, delta, cost); test-pl2-optim. F80 shows the same table; the chat does not call it yet (entry chunk has no room) |
 | SCN-004 | “Review edits ▾” lists every change in the scenario vs its parent, grouped by activity, with per-item accept/undo. | P1 | v1 | done | `scenarioOps.changeSet / groupByActivity / applyItems`: changes vs parent grouped by activity, per-item accept and undo; test-ws-pls (14 checks) + test-ws-pls-ui |
 | SCN-005 | Merge: push an accepted scenario’s change set back into the parent (“push the chosen scenario back into the schedule workflow”). | P0 | v1 | done | `scenarioOps.applyItems` merge into the parent scenario or, via `api.commit`, the open schedule; F80 Accept / Merge all; test-ws-pls + test-ws-pls-ui. Merge into the open schedule is blocked while the scenario itself is on screen (message shown) |
-| RPL-001 | Replan: after a change, the user can run Optimize on the scenario to re-sequence (§12). | P0 | v1 | partial | Level / Optimize on the open plan |
-| CMP-001 | Compare any two schedules: activity table of date shifts, critical path diff, KPI diff (finish, cost, effort). | P1 | v1 | partial | F36, U08 side-by-side versions |
-| CMP-002 | Change checks (assurance) show where changes happened between versions (§20). | P1 | v1 | partial | `forensics/diff.js` (revision diff) |
+| RPL-001 | Replan: after a change, the user can run Optimize on the scenario to re-sequence (§12). | P0 | v1 | done | F80 "Optimize as scenario" re-sequences the schedule on screen (a scenario once switched to) into a new scenario; a re-run replaces the old sequence; test-pl2-optim, test-pl2-optim-ui |
+| CMP-001 | Compare any two schedules: activity table of date shifts, critical path diff, KPI diff (finish, cost, effort). | P1 | v1 | partial | `optRun.compareTwo`: date shifts per activity, critical path diff, KPI diff (finish, cost, effort); test-pl2-optim. F36 / U08 side-by-side do not show the critical path diff or effort yet |
+| CMP-002 | Change checks (assurance) show where changes happened between versions (§20). | P1 | v1 | done | `forensics/diff.js` `diffRevisions` names each change with category, old and new value; side-by-side shows the same count and the bars that moved; F84 Schedule changes; test-pl2-optim |
 
 ### 12. Scenario optimisation
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
 | OPT-001 | Optimize ▾ menu with runtime budget (seconds) and two modes: normal and strict. | P0 | v1 | partial | Search settings popover (budget); no normal / strict modes |
-| OPT-002 | Live progress overlay: solutions tried, improvements found, best objective value, improvement sparkline; Cancel keeps best so far (anytime search). | P0 | v1 | partial | live search in Simulate; cancel keeps best not confirmed |
+| OPT-002 | Live progress overlay: solutions tried, improvements found, best objective value, improvement sparkline; Cancel keeps best so far (anytime search). | P0 | v1 | partial | the search is anytime: every step reports tried count and best value, the best never worsens, a stop at any step keeps a valid plan that replays through `airl`; the app search runs in time slices; test-pl2-optim. Simulate shows the live curve; no overlay with improvements count and a Cancel button |
 | OPT-003 | Default objective: minimum makespan respecting logic, calendars and resource limits. | P0 | v1 | done | AIRL minimum makespan |
 | OPT-004 | Objective builder: weighted sum of the terms in §12.4, with per-milestone penalty/bonus curves. | P1 | v1 | missing | F18 priority model deliberately not added (STATE.md); objective builder not built |
-| OPT-005 | Decision levers in §12.3 configurable per schedule (which activities may change mode, which links are soft, which resources may scale). | P1 | v1 | partial | `optSoft.normalizeLevers / leverAllows` (levers per schedule, unknown ids dropped); test-ws-pls. No screen, and the ARCL run does not read them yet |
-| OPT-006 | Constraints beyond P6: spatial exclusion (“no work on a span while an adjacent pier is worked”), resource-loaded LOE, equipment counts, access windows. | P1 | v2 | partial | `optSoft.resolveExclusion`: spatial exclusion groups enforced by soft links on the real CPM, loop-safe; test-ws-pls. Resource-loaded LOE, equipment counts and access windows not built; no screen |
-| OPT-007 | Output is a scenario with a change set and an evaluation (cost breakdown table) for Accept. | P0 | v1 | partial | levelled plan + cost roll-up |
-| OPT-008 | Optimised sequence is written as soft logic tagged with the run ID, so a re-run can find and replace it. | P1 | v1 | partial | `optSoft.writeSoftLogic / sequenceLinks / softRuns`: soft links tagged `soft` + `run`, a re-run replaces them; test-ws-pls. The optimiser output is not yet written through it |
-| OPT-009 | XER export of the optimised schedule keeps P6-readable logic (soft links export as ordinary relationships with a code marking them soft). | P1 | v1 | partial | XER export of levelled plan; soft-link marker not found |
-| OPT-010 | Agent can start an optimisation from chat and report the result with caveats (“underconverged search… treat this as a first pass”). | P1 | v1 | partial | "Level" from chat stays AIRL (`spiderAnswers.js` note) |
+| OPT-005 | Decision levers in §12.3 configurable per schedule (which activities may change mode, which links are soft, which resources may scale). | P1 | v1 | partial | `optSoft.normalizeLevers` (levers per schedule) are read by `optRun.leverAnnealer` and `optimiseScenario`: a mode, a resource scale or a soft link not in the levers is never touched; test-pl2-optim. No screen to edit the levers |
+| OPT-006 | Constraints beyond P6: spatial exclusion (“no work on a span while an adjacent pier is worked”), resource-loaded LOE, equipment counts, access windows. | P1 | v2 | partial | spatial exclusion kept by the optimised scenario (`optSoft.resolveExclusion` inside `optimiseScenario`), equipment counts (usage never passes a resource count), access windows (ARCL `timeWindows`, violations reported); test-pl2-optim. Resource-loaded LOE not built; no screen for exclusion groups |
+| OPT-007 | Output is a scenario with a change set and an evaluation (cost breakdown table) for Accept. | P0 | v1 | done | `optRun.optimiseScenario` + F80 "Optimize as scenario": a scenario with its change set (review list), a cost breakdown table (before / after / change) and caveats; Accept / Merge all carries it into the open schedule; test-pl2-optim, test-pl2-optim-ui |
+| OPT-008 | Optimised sequence is written as soft logic tagged with the run ID, so a re-run can find and replace it. | P1 | v1 | done | `optRun.levelledLinks` writes the levelled sequence as soft FS links tagged with the run id; the CPM of the scenario equals the levelled plan; a re-run replaces them, hard logic untouched; test-pl2-optim, test-pl2-optim-ui |
+| OPT-009 | XER export of the optimised schedule keeps P6-readable logic (soft links export as ordinary relationships with a code marking them soft). | P1 | v1 | done | `optRun.markSoftXer`: soft links export as ordinary PR_FS TASKPRED rows with `SOFT <run>` in comments, the file reads back with every relationship; F80 "Export XER"; test-pl2-optim, test-pl2-optim-ui. The header Export menu writes the links without the marker |
+| OPT-010 | Agent can start an optimisation from chat and report the result with caveats (“underconverged search… treat this as a first pass”). | P1 | v1 | done | chat "optimize" / "optimize for N iterations" starts the search and posts the result with its caveats ("Underconverged search ... Treat this as a first pass") through `optRun.chatOptimise` (lazy); test-pl2-optim |
 
 ### 13. Custom optimisers as agent skills (Viaduct optimiser)
 
@@ -204,15 +204,15 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 |---|---|---|---|---|---|
 | DRG-001 | Compute drag for every activity and lag (set to zero, re-run CPM, measure finish shift), with fast methods for large schedules. | P1 | v1 | done | `computeDragTable`, Drag Lab, `parity/spiderDrag.js` |
 | DRG-002 | Report a reason per value: not critical; parallel critical path; reverse critical path (negative); calendar effect (drag > duration). | P1 | v1 | done | Drag Lab reasons: reverse path, calendar drag |
-| DRG-003 | Drag table download (CSV/XLSX) and a drag column in the grid. | P1 | v1 | partial | Drag Lab table; CSV / XLSX export not confirmed |
+| DRG-003 | Drag table download (CSV/XLSX) and a drag column in the grid. | P1 | v1 | done | F06 Float & drag review downloads the drag table as CSV and XLSX (`floatReview.dragTable`); drag column in the Gantt grid by default; test-pl2-optim, test-pl2-optim-ui |
 | DRG-004 | Public in-browser drag tool (no upload) as a lead magnet. | P2 | v2 | missing | public no-upload drag page not built (marketing page, outside the app shell) |
 
 ### 15. Benchmarks and challenge problems
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| OPT-020 | Ship a benchmark harness: PSPLIB j30/j60/j120 sets plus the three challenge XERs, run nightly, report makespan/objective vs stored best. | P1 | v1 | partial | j30 / j12051_2 in `test:engine`, F41; no j60 / j120 nightly |
-| OPT-021 | Regression gate: an engine change that worsens any benchmark by more than 1% fails CI. | P1 | v1 | partial | j30 optimum 43 and 227 d replay gate; no 1% gate on every set |
+| OPT-020 | Ship a benchmark harness: PSPLIB j30/j60/j120 sets plus the three challenge XERs, run nightly, report makespan/objective vs stored best. | P1 | v1 | partial | `scripts/bench-optim.mjs` (`npm run bench:optim`): 12 instances each of PSPLIB j30 / j60 / j120 plus j12051_2, fixed seed and evaluation count, makespan vs stored best (`bench-optim.best.json`); nightly in `.github/workflows/bench.yml`; test-pl2-optim. The three challenge XERs are slots `xer-challenge-a..c` outside the repo: not chosen yet, they skip |
+| OPT-021 | Regression gate: an engine change that worsens any benchmark by more than 1% fails CI. | P1 | v1 | done | `bench-optim.mjs --gate` exits 1 when any benchmark is more than 1 % worse than its stored best or infeasible; `bench.yml` runs it on every engine change and nightly; test-pl2-optim |
 
 ### 16. Alerts and recommendations
 
@@ -390,16 +390,16 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 |---|---|---|---|---|---|
 | ENG-010 | Forward/backward pass with FS/SS/FF/SF, lags, constraints, multiple calendars (per activity and per lag), working-time precision to the hour. | P0 | MVP | done | Spider / P6 minute CPM (`timeCpm.js`), day grid |
 | ENG-011 | Always reschedule after every change; never leave the model inconsistent. | P0 | MVP | done | re-solve on every edit |
-| ENG-012 | Run in a Web Worker (client) and as a service (server/sandbox) with identical results. | P0 | MVP | partial | no CPM Web Worker; MC and drag pools only |
+| ENG-012 | Run in a Web Worker (client) and as a service (server/sandbox) with identical results. | P0 | MVP | partial | the optimiser restart runs in a Web Worker (`optRun.worker.js`) and gives the results of the main thread, order by order (test-pl2-optim, node worker_threads on the same module); MC and drag pools. No CPM Web Worker and no server engine endpoint |
 | ENG-013 | P6-compatible results on imported XERs (same dates under the same settings). | P0 | MVP | partial | `test:parity`; 46 in-progress field mismatches open (STATE.md) |
 | ENG-014 | Longest-path critical path that handles multiple calendars; total float in working days. | P0 | MVP | done | `test:cpm-float-calendars` |
 | ENG-015 | Drag including negative drag (reverse critical paths) and calendar-induced drag > duration (§14). | P1 | v1 | done | drag fig1 invariants |
 | ENG-016 | Un-interruptible activities (cannot be split across a holiday) via the shadow-calendar milestone pattern or a native “no split” flag. | P2 | v1 | partial | F69 Interruptions |
 | ENG-017 | Resource-loaded level-of-effort activities. | P2 | v2 | partial | `workspace/logic/loeLoading.js` loads LOE demand in the analysis layer; levelling does not schedule around it; test:pl-skills |
 | ENG-020 | AIRL serial schedule generator from a priority order, with calendars and resource limits. | P0 | v1 | done | `airl()` |
-| ENG-021 | Simulated annealing over topological orders plus mode and lever moves, with wall-clock budget. | P0 | v1 | partial | memetic ordering search, not annealing |
-| ENG-022 | Pluggable objective and constraint modules (spatial exclusion, equipment counts, access windows). | P1 | v1 | partial | ARCL domain modules |
-| ENG-023 | Parallel restarts on multiple cores; deterministic seed for reproducibility. | P1 | v1 | partial | seed determinism done; parallel restarts for MC only |
+| ENG-021 | Simulated annealing over topological orders plus mode and lever moves, with wall-clock budget. | P0 | v1 | done | `optRun.leverAnnealer`: simulated annealing over orders (`sequenceAnnealer`) plus mode, resource-scale and soft-link moves, wall-clock deadline, seeded, anytime; result replays through `airl`; test-pl2-optim |
+| ENG-022 | Pluggable objective and constraint modules (spatial exclusion, equipment counts, access windows). | P1 | v1 | done | objective is a module of the search (time / cost, priced config in the annealer); constraint modules without touching the placement core: ARCL `timeWindows` / skills / setup, spatial exclusion (`optSoft`), equipment counts; no module = AIRL verbatim; test-pl2-optim, test:arcl |
+| ENG-023 | Parallel restarts on multiple cores; deterministic seed for reproducibility. | P1 | v1 | done | `optRun.parallelRestarts`: one seeded restart per worker, best wins (ties to the lowest seed), same pick for 1 or 4 workers and for the main thread; test-pl2-optim |
 
 ### 29. Agent tab: autoresearch loop and agent experience (AX)
 
