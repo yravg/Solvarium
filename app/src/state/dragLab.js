@@ -203,12 +203,13 @@ export const dragLabActions = {
     const cands = [];
     try {
       const j = JSON.parse(localStorage.getItem('airl-best:' + sig) || 'null');
-      if (j && this.validOrder(p, j.order)) cands.push({ order: j.order, src: 'saved in this browser' });
+      if (j && this.validOrder(p, j.order)) cands.push({ order: j.order, src: 'saved in this browser', mk: j.mk });
     } catch (e) {}
     if (this._fileBest && this.validOrder(p, this._fileBest.order)) cands.push({ order: this._fileBest.order, src: 'best-order-227.json' });
     let val = null;
     for (const c of cands) {
-      const res = this.levelPlan(c.order);
+      // NFR-003 ponytail: from 2,000 activities the stored makespan is trusted (a replay holds the page); the search levels the order itself
+      const res = c.mk != null && p.activities.length >= 2000 ? { ok: true, makespan: c.mk } : this.levelPlan(c.order);
       if (res && res.ok && (!val || res.makespan < val.mk)) val = { mk: res.makespan, order: c.order, src: c.src };
     }
     this._bk = { sig, rev, val };
