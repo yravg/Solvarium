@@ -33,29 +33,48 @@ export function normalizeLevelOptions(o = {}) {
   };
 }
 
+/** The options a run uses: o.allowExported lets a parity run name an exported* field (the state of an earlier levelling kept in the file). */
+export const levelOptions = (o = {}) => (o.allowExported && PRIORITY_FIELDS.includes(o.field) ? { ...normalizeLevelOptions(o), field: o.field } : normalizeLevelOptions(o));
+
+/** The heavy part of a levelling, as plain data a worker can post (NFR-003): the levelling itself (or the best of the dispatch variants) and the total
+ *  float of the logic network plus the dependencies it generated. { ok, res, variants, picked, augTF } | { ok: false, error } */
+export function solveSpiderLevel(net, model, options) {
+  let res, variants = null, picked = null;
+  if (options.variant === 'best') {
+    const b = bestOfDispatchVariants(net, model, {});
+    if (!b.ok) return { ok: false, error: 'no priority variant could be levelled' };
+    res = b.best.res; variants = b.variants; picked = { field: b.best.field, direction: b.best.direction };
+  } else res = solveSpiderRsc(net, model, { field: options.field, direction: options.direction });
+  if (!res.ok) return { ok: false, error: res.error };
+  // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
+  const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
+  const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen] }, { floats: false });
+  return { ok: true, res, variants, picked, augTF: aug.ok ? aug.TF : null };
+}
+
+/** The same in the worker (spiderDrag.worker.js): { type: 'level', source, unit, options } -> { type: 'levelled', out } */
+export function levelJob(msg) {
+  try { return { type: 'levelled', out: solveSpiderLevel(networkFromSpider(msg.source, { unit: msg.unit }), readSpiderResourceModel(msg.source), msg.options) }; }
+  catch (e) { return { type: 'levelled', out: { ok: false, error: (e && e.message) || String(e) } }; }
+}
+
+// o.solved: the answer of solveSpiderLevel a worker made for the same source and options (spiderDragPool.js levelAsync)
 export function runSpiderLevel(project, o = {}) {
   const src = project && project.spiderSource;
   if (!src) return { ok: false, error: 'no Spider source on this project' };
-  const options = o.allowExported && PRIORITY_FIELDS.includes(o.field) ? { ...normalizeLevelOptions(o), field: o.field } : normalizeLevelOptions(o); // exported* = the state of an earlier levelling kept in the file (parity only)
+  const options = levelOptions(o);
   const unit = o.unit || 1000;
   try {
     const net = networkFromSpider(src, { unit });
     const model = readSpiderResourceModel(src);
-    let res, variants = null, picked = null;
-    if (options.variant === 'best') {
-      const b = bestOfDispatchVariants(net, model, {});
-      if (!b.ok) return { ok: false, error: 'no priority variant could be levelled' };
-      res = b.best.res; variants = b.variants; picked = { field: b.best.field, direction: b.best.direction };
-    } else res = solveSpiderRsc(net, model, { field: options.field, direction: options.direction });
-    if (!res.ok) return { ok: false, error: res.error };
+    const solved = o.solved || solveSpiderLevel(net, model, options);
+    if (!solved.ok) return { ok: false, error: solved.error };
+    const { res, variants, picked, augTF } = solved;
     const { tasks } = net, U = 3600000 / unit;
-    // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
-    const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
-    const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen] }, { floats: false });
     const rows = new Map();
     tasks.forEach((t, i) => {
       if (res.S[i] == null) return;
-      const tf = aug.ok && aug.TF[i] != null ? aug.TF[i] / U : null;
+      const tf = augTF && augTF[i] != null ? augTF[i] / U : null;
       rows.set(t.code, {
         i, code: t.code, name: t.name, hammock: t.type === 'hammock', S: res.S[i], F: res.F[i], dur: t.dur / U,
         delay: res.delay[i] ? { ...res.delay[i], driver: res.delay[i].driver || null } : null,
