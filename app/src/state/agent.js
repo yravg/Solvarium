@@ -4,7 +4,7 @@ import { MODES_SAMPLE } from '../agent/samples/modesSample.js';
 import { buildAssuranceNarrative, dcmaHealthScore, runHealth } from '../agent/dcma.js';
 import { buildBrain, chipNodeIds, refsFor } from '../agent/brain.js';
 import { buildGrounding, normalizeArgs, providerFor } from '../agent/models.js';
-import { buildProcessingSteps } from '../agent/steps.js';
+import { buildProcessingSteps, modeReply } from '../agent/steps.js';
 import { buildProjectSummary } from '../agent/projectSummary.js';
 import { classifyQuery } from '../agent/templates.js';
 import { compressIntro, compressReduceLine, diagnoseDrivingWording } from '../agent/wording.js';
@@ -91,6 +91,7 @@ export const agentActions = {
   // the processing log and the elapsed time; the busy log stays visible for a
   // minimum beat so the steps read one by one.
   async agentReply(msg) {
+    msg = modeReply(msg, this.state.agent.chatMode);
     const turn = this._agentTurn;
     if (!turn) { this.agentPush(msg); return; }
     const minShow = Math.min(1800, 240 * (turn.steps ? turn.steps.length : 6));

@@ -108,3 +108,13 @@ export function chatToMarkdown(messages, opts = {}) {
   }
   return lines.join('\n');
 }
+
+// AGT-003 chat modes. Ask answers and never proposes; Plan proposes for review only (Accept is off);
+// Agent (the default, also when no mode is set) proposes and the planner accepts.
+export const CHAT_MODES = ['ask', 'plan', 'agent'];
+export function modeReply(msg, mode) {
+  if (!msg.proposal || (mode !== 'ask' && mode !== 'plan')) return msg;
+  if (mode === 'plan') return { ...msg, proposal: { ...msg.proposal, planOnly: true } };
+  const { proposal, ...rest } = msg;
+  return { ...rest, matches: msg.matches || proposal.matches, text: (msg.text || proposal.summary || '') + '\n\nAsk mode: no change is proposed. Switch to Plan or Agent to propose it.' };
+}
