@@ -10,6 +10,7 @@ import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysI
 import { createStore } from '../../../projects/store.js';
 import { TIA_EVENT, TIA_ROWS, TIA_FOOT, EOT_REGISTER } from '../../../analysis/forensics/demo.js';
 import { tr } from '../../../i18n/index.js';
+import OverlayBars from './OverlayBars.jsx';
 
 const FA = '64px minmax(0,1fr) 48px 120px 24px';
 const LN = 'minmax(0,1fr) 44px 40px 24px', LN_DEMO = 'minmax(0,1fr) 34px 40px';
@@ -21,28 +22,12 @@ const TYPES = ['FS', 'SS', 'FF', 'SF'];
 function ImpactOverlay({ p, eventIso }) {
   const o = useMemo(() => overlayRows(p), [p]);
   if (!o.rows.length) return null;
-  const LBL = 150, W = 560, ROW = 22, span = Math.max(1, o.t1 - o.t0), x = (t) => LBL + ((t - o.t0) / span) * (W - LBL - 8);
   const ev = eventIso ? Math.round((Date.parse(eventIso) - Date.parse(p.base.startDate)) / 864e5) : null;
-  const H = o.rows.length * ROW + 22;
   return (
     <div style={{ border: '1px solid #EAE0CC', borderRadius: 8, overflow: 'hidden' }} data-testid="fx-tia-overlay">
       <div className="r h" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}><span>{tr('forensics.overlay_title')}</span>
         <span className="mono" style={{ fontSize: 10, display: 'flex', gap: 10 }}><span><i style={{ display: 'inline-block', width: 12, height: 6, border: '1px solid #8A8264', marginRight: 4 }} />{tr('forensics.unimpacted')}</span><span><i style={{ display: 'inline-block', width: 12, height: 6, background: '#D9482B', marginRight: 4 }} />{tr('forensics.impacted')}</span><span><i style={{ display: 'inline-block', width: 12, height: 6, background: '#E0A43A', marginRight: 4 }} />{tr('forensics.fragnet')}</span></span></div>
-      <div style={{ overflowX: 'auto' }}>
-        <svg width={W} height={H} style={{ display: 'block', fontFamily: "'IBM Plex Mono', monospace" }}>
-          {ev != null && ev >= o.t0 && ev <= o.t1 ? <g><line x1={x(ev)} y1={0} x2={x(ev)} y2={H} stroke="#D9482B" strokeDasharray="3 3" /><text x={x(ev) + 3} y={H - 4} fontSize="9" fill="#B23A20">{tr('forensics.event_line', { date: dm(eventIso) })}</text></g> : null}
-          {o.rows.map((r, i) => {
-            const y = 4 + i * ROW, w = (s) => Math.max(3, x(s.f) - x(s.s));
-            return (
-              <g key={r.id} data-row={r.id}>
-                <text x={4} y={y + 13} fontSize="9.5" fill="#3E4B41">{r.id} {r.name && r.name.length > 14 ? r.name.slice(0, 13) + '…' : r.name}</text>
-                {r.before ? <rect x={x(r.before.s)} y={y + 2} width={w(r.before)} height={7} rx="2" fill="none" stroke="#8A8264" data-bar="before" /> : null}
-                <rect x={x(r.after.s)} y={y + 10} width={w(r.after)} height={7} rx="2" fill={r.fragnet ? '#E0A43A' : '#D9482B'} data-bar="after" />
-                {r.days ? <text x={x(r.after.f) + 4} y={y + 17} fontSize="9" fill="#B23A20">{sgn(r.days)} d</text> : null}
-              </g>);
-          })}
-        </svg>
-      </div>
+      <OverlayBars o={o} ev={ev} label={tr('forensics.overlay_title')} evText={eventIso ? tr('forensics.event_line', { date: dm(eventIso) }) : ''} />
       {o.more > 0 ? <div className="foot">{tr('forensics.overlay_more', { n: o.more })}</div> : null}
     </div>);
 }

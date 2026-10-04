@@ -88,5 +88,46 @@ const fq = `fragnet: late steel delivery, 8 days before ${host.id} on 14/08/2024
   ok(/save: canEditNow\(app\)/.test(liveSrc), 'the chat saves into the TIA store of the open version, only for a role that can edit');
 }
 
+section('TIA-004 impact outputs: completion shift, float used per affected path, critical path before / after, a visual from the agent');
+{
+  // hand-computed network: A(5) -> B(6) -> E(1) is critical; A -> C(2) -> C2(1) -> E has 3 wd of float
+  const act = (id, dur, ...preds) => ({ id, name: 'Act ' + id, dur, preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), req: {}, crash: null, cal: 'wd5', wbs: 'W' });
+  const hp = { ...p0, name: 'Hand', activities: [act('A', 5), act('B', 6, 'A'), act('C', 2, 'A'), act('C2', 1, 'C'), act('E', 1, 'B', 'C2')] };
+  const r0 = { label: 'rev 01', startDate: START, project: hp };
+  const evOf = (host, dur) => ({ id: 'EV-01', title: 'Delay', date: START, tag: 'neutral', fragnet: { acts: [{ id: 'F1', name: 'Delay', dur }], links: [], ties: [{ from: 'A', to: 'F1', type: 'FS', lag: 0 }, { from: 'F1', to: host, type: 'FS', lag: 0 }] } });
+  const side = TIA.impact(r0, evOf('C', 2), []), sp = TIA.floatPaths(side.base, side.impacted);
+  ok(side.finish.days === 0 && sp.length === 1 && sp[0].ids.join() === 'C,C2' && sp[0].before === 3 && sp[0].after === 1 && sp[0].used === 2, 'a 2 wd delay on the side chain: one path C, C2 whose float goes 3 → 1 (2 used), completion unmoved', JSON.stringify(sp));
+  const over = TIA.impact(r0, evOf('C', 5), []), op = TIA.floatPaths(over.base, over.impacted);
+  ok(over.finish.days === 2 && op.length === 1 && op[0].ids.join() === 'C,C2' && op[0].before === 3 && op[0].after === 0 && op[0].used === 3, 'a 5 wd delay uses all 3 wd of the path and moves completion by 2 wd', JSON.stringify(op));
+  const crit = TIA.impact(r0, evOf('B', 2), []);
+  ok(crit.finish.days === 2 && TIA.floatPaths(crit.base, crit.impacted).length === 0, 'a delay on the critical path consumes no float: no path listed');
+  // two branches after the delayed activity are two paths
+  const fork = { ...hp, activities: [act('A', 5), act('B', 9, 'A'), act('C', 2, 'A'), act('D1', 1, 'C'), act('D2', 3, 'C'), act('E', 1, 'B', 'D1', 'D2')] };
+  const fk = TIA.impact({ ...r0, project: fork }, evOf('C', 2), []), fp = TIA.floatPaths(fk.base, fk.impacted);
+  ok(fp.length === 2 && fp.map(x => x.ids.join('>')).sort().join() === 'C>D1,C>D2' && fp[0].ids[1] === 'D2' && fp[0].after === 2 && fp[1].after === 4 && fp.every(x => x.used === 2), 'a fork gives one row per affected path, the tightest path first', JSON.stringify(fp));
+
+  // the agent's answer on the open project
+  const off = p0.activities.filter(a => a.dur > 0 && cpm0.TF[a.id] > 3 && a.preds.length).sort((x, y) => cpm0.TF[y.id] - cpm0.TF[x.id])[0];
+  const fa = L.fragnetAnswer(`fragnet: late drawings, 2 days before ${off.id}`, env), ft = flat(fa);
+  ok(/\(0 wd\)/.test(ft) && new RegExp('\\*\\*Float per path\\*\\* [^\\n]*' + off.id + '[^\\n]*\\d+ → \\d+ wd \\(2 used\\)').test(ft), 'the answer lists float per affected path: before → after and the days used', (/\*\*Float per path[^\n]*/.exec(ft) || [ft.slice(0, 200)])[0]);
+  const fc = L.fragnetAnswer(fq, env), v = fc.visual;
+  ok(/\+8 wd/.test(flat(fc)) && /\*\*Critical path\*\* \d+ activities before, \d+ after/.test(flat(fc)), 'completion shift and the critical path before / after stay in the answer');
+  ok(v && v.rows.some(r => r.fragnet && r.before === null) && v.rows.some(r => !r.fragnet && r.days === r.after.f - r.before.f && r.days > 0) && v.t0 < v.t1 && Number.isInteger(v.ev) && v.evIso === '2024-08-14' && JSON.stringify(v).length < 3000, 'the answer carries a visual: the fragnet bar and each moved activity before / after, small enough to keep with the chat', v && JSON.stringify(v).length);
+  ok(fa.visual.rows.some(r => r.fragnet) && fa.visual.rows.some(r => r.id === off.id && r.days > 0), 'a delay inside float still draws the fragnet and the activities it pushes');
+  // what a person sees: the real card of the agent reply, server-rendered
+  const { build } = await import('esbuild'), { pathToFileURL, fileURLToPath } = await import('node:url');
+  const P = (f) => fileURLToPath(new URL(f, import.meta.url)).replace(/\\/g, '/'), tmp = fs.mkdtempSync(P('../node_modules/.sm-pl3-tia-'));
+  process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+  fs.writeFileSync(tmp + '/entry.jsx', `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import C from ${JSON.stringify(P('../src/views/AgentCards.jsx'))};\nexport default (m) => renderToStaticMarkup(React.createElement(C, { m, v: {} }));`);
+  await build({ entryPoints: [tmp + '/entry.jsx'], bundle: true, format: 'esm', platform: 'node', outfile: tmp + '/out.mjs', jsx: 'automatic', external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'silent',
+    plugins: [{ name: 'glob', setup(b) { b.onLoad({ filter: /\.jsx?$/ }, a => { const t = fs.readFileSync(a.path, 'utf8'); return t.includes('import.meta.glob(') ? { contents: t.replace(/import\.meta\.glob\([^)]*\)/g, '({})'), loader: 'jsx' } : null; }); } }] });
+  const render = (await import(pathToFileURL(tmp + '/out.mjs').href)).default;
+  const html = render({ t: 1, raw: { role: 'agent', text: 'x', visual: v } }), none = render({ t: 2, raw: { role: 'agent', text: 'x' } });
+  const n = (re) => (html.match(re) || []).length;
+  ok(/data-testid="agent-visual"/.test(html) && n(/data-bar="after"/g) === v.rows.length && n(/data-bar="before"/g) === v.rows.filter(r => r.before).length && />\+\d+(<!-- -->)? d</.test(html) && !/agent-visual/.test(none), 'the agent reply draws the split bars: one impacted bar per row, the unimpacted outline above it, the shift in days', html.slice(0, 200));
+  const chat = read('../src/state/agentChat.js'), ui = read('../src/views/analysis/forensics/Tia.jsx');
+  ok(/visual: a\.visual/.test(chat) && /<OverlayBars /.test(ui), 'the chat keeps the visual on the message; the TIA editor and the agent share one drawing');
+}
+
 console.log(fails ?`\ntest:pl3-tia: ${fails} failed` : '\ntest:pl3-tia: all passed');
 process.exit(fails ? 1 : 0);

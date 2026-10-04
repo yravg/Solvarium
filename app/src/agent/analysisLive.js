@@ -5,7 +5,7 @@
 import { simFacts } from '../analysis/reports/pack.js';
 import { convergence } from '../analysis/risk/sensitivity.js';
 import { runFingerprint } from '../analysis/risk/fingerprint.js';
-import { impact, validateFragnet, nextEventId, MIP_TIA } from '../analysis/forensics/tia.js';
+import { impact, validateFragnet, nextEventId, floatPaths, overlayRows, MIP_TIA } from '../analysis/forensics/tia.js';
 import { recoveryPlan } from '../analysis/forensics/recovery.js';
 import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.js';
 import { statusUpdate } from '../analysis/progress/status.js';
@@ -137,13 +137,15 @@ export function fragnetAnswer(q, env, { events = [], save = null } = {}) {
   // float consumption: every open activity whose total float fell, most consumed first; the critical set before and after
   const used = open.map(a => ({ id: a.id, name: a.name, before: tfWd(base, a.id), after: tfWd(impacted, a.id) })).filter(x => x.after != null && x.after < x.before).sort((x, y) => (y.before - y.after) - (x.before - x.after));
   const crit = (r) => open.filter(a => tfWd(r, a.id) === 0).map(a => a.id), c0 = crit(base), c1 = crit(impacted), joined = c1.filter(id => !c0.includes(id));
-  const moved = im.rows.filter(x => x.id !== finish.id && x.days);
+  const moved = im.rows.filter(x => x.id !== finish.id && x.days), paths = floatPaths(base, impacted);
+  const chain = (ids) => (ids.length > 4 ? `${ids[0]} → … → ${ids[ids.length - 1]} (${ids.length} activities)` : ids.join(' → '));
   const rec = finish.days > 0 ? recoveryPlan(r0, [ev]) : null;
   const acts = ev.fragnet.acts.map(a => `${a.name} ${a.dur} wd`).join(', '), ties = ev.fragnet.ties.map(t => `${t.from} → ${t.to}`).join(', ');
   const lines = [
     `\n\n**Fragnet** ${named || keep ? ev.id + ' ' + (ev.title || '') : 'draft'} (${dmy(ev.date)}): ${acts}; tie-ins ${ties}.`,
     moved.length ? `\n**Milestones** ${moved.slice(0, 5).map(x => `${x.id} ${sgn(x.days)} wd`).join(' · ')}.` : '',
     `\n**Float used** ${used.length ? used.slice(0, 5).map(x => `${x.id} ${x.before} → ${x.after} wd`).join(' · ') + (used.length > 5 ? ` · ${used.length - 5} more` : '') : 'none'}.`,
+    paths.length ? `\n**Float per path** ${paths.slice(0, 4).map(x => `${chain(x.ids)}: ${x.before} → ${x.after} wd (${x.used} used)`).join(' · ')}${paths.length > 4 ? ` · ${paths.length - 4} more` : ''}.` : '',
     `\n**Critical path** ${c0.length} activities before, ${c1.length} after${joined.length ? ` (now critical: ${joined.slice(0, 6).join(', ')})` : ''}.`,
     `\n**Entitlement** ${Math.max(0, finish.days)} wd by prospective TIA (${MIP_TIA}) on ${meta.rev}. Assumptions to check: the fragnet durations and tie-ins are as stated; liability is not assessed (event tagged ${ev.tag || 'neutral'}); concurrent delay is not netted off; no mitigation is applied.`,
     rec ? `\n**Recovery** ${rec.edits.length ? rec.edits.map(e => `${e.activityId} ${e.before} → ${e.after} wd`).join(' · ') + ` recovers ${rec.recoveredWd} of ${rec.delayWd} wd` + (rec.residualWd ? `, ${rec.residualWd} wd remain` : '') : 'no open driving activity can be shortened'}.` : '',
@@ -153,6 +155,7 @@ export function fragnetAnswer(q, env, { events = [], save = null } = {}) {
   return {
     ids: [...new Set([...ev.fragnet.ties.flatMap(t => [t.from, t.to]).filter(id => base.byId.has(id)), ...used.slice(0, 5).map(x => x.id)])],
     text: [`Completion ${dmy(finish.before)} → `, { b: `${dmy(finish.after)} (${sgn(finish.days)} wd)` }, '.', ...lines.filter(Boolean)],
+    visual: { ...overlayRows(im, 8), ev: daysBetweenIso(meta.startDate, ev.date), evIso: ev.date }, // TIA-004: the split bars the reply draws
     meta: `TIA prospective · ${MIP_TIA} · ${meta.rev}`, ref: { ...TIA_REF, label: TIA_REF.label + ' · ' + meta.rev },
   };
 }
