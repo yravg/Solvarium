@@ -2,6 +2,7 @@ import Rail from './Rail.jsx';
 import React, { useState, useRef, useEffect } from 'react';
 import { greetingText, summaryLinkLine, editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
 import { formatAgentTime } from '../agent/steps.js';
+import { pillLabels } from '../agent/mentions.js';
 import { templateGroups } from '../agent/templates.js';
 // splitHashPills stays the single source of #pill parsing (via AgentBits.InlineHashes)
 import { InlineHashes, AgentAvatar, Markdown, ProcessingSteps, MatchRows } from './AgentBits.jsx';
@@ -231,6 +232,7 @@ export default function AgentTab({ v, compact = false }) {
   const send = () => { const t = input.trim(); if (!t) return; setInput(''); v.onAgentSend(t); };
   const sendText = (t) => { setExamplesOpen(false); setTemplatesOpen(false); v.onAgentSend(t); };
   const groups = v.agEntityGroups || { activity: [], wbs: [], code: [] };
+  let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a sent message shows
   const scenarios = v.agScenarios || [];
   const isCompact = compact || !!v.ganttAgentSidebar;
   const examples = v.agExamples || [];
@@ -413,7 +415,7 @@ export default function AgentTab({ v, compact = false }) {
             <div key={m.key} style={{ alignSelf: 'stretch' }}>
               <div style={{ fontSize: 11, color: '#8A8264', marginBottom: 4 }}>{tr('agenttab.you')}</div>
               <div style={{ background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: '10px 10px 2px 10px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.5, color: '#16261F', whiteSpace: 'pre-wrap' }}>
-                <InlineHashes text={m.text} />
+                <InlineHashes text={m.text} labels={labelsOf()} />
               </div>
             </div>
           ) : (
