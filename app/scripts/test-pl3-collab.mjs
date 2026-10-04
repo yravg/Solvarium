@@ -203,6 +203,30 @@ try {
     ok(/const no = approvalError\(api, \['\*'\]\); if \(no\) return setMsg\(no\); K\.approveSkill/.test(f86), 'F86 Approve skill asks before it approves');
   }
 
+  // ---------------------------------------------------------------- COL-005
+  console.log('COL-005 sharing: private link, publishable read-only view, PDF, shareable bookmark');
+  {
+    const VS = await import('../src/workspace/logic/viewState.js'), PB = await import('../src/workspace/logic/publish.js');
+    const view = { project: 'RIV', version: '7', tab: 'gantt' }, url = VS.shareUrl('https://plan.example/app#old', view);
+    eq([url, VS.decodeView(new URL(url).hash)], ['https://plan.example/app#p=RIV&v=7&tab=gantt', view], 'a link names the project, the version and the screen; it carries nothing of the schedule itself');
+    const opened = [];
+    for (const who of [vi, zed, null]) { try { opened.push((await openRemoteStorage({ org: A, fetchImpl: as(who) })).getItem('airl.projects.v1.p.7') != null); } catch (e) { opened.push(e.status); } }
+    eq(opened, [true, 404, 401], 'private link: a member (even a viewer) reads the version behind it, a stranger finds nothing, signed out is asked to sign in');
+    const mem = {}, box = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+    VS.saveBookmarks(VS.addBookmark([], 'Gantt of update 7', { ...view, junk: '<script>' }), box);
+    const bm = VS.loadBookmarks(box)[0];
+    eq([bm.name, bm.view, VS.shareUrl('https://plan.example/app', bm.view)], ['Gantt of update 7', view, url], 'shareable bookmark: a named view is kept (known keys only) and gives the same link to send');
+    const p = E.buildConstruction(), cpm = E.solveCPM(p), ctx = { E, project: p, cpm, res: cpm, startISO: '2024-07-15', base: 'Riverside', stamp: 'day grid', custom: null, hoursPerDay: 8, resourceLinks: [], versionLabel: 'Update 7' };
+    const page = PB.viewerHtml(ctx, { scope: 'pack', pageSize: '' });
+    ok(/Read-only/.test(page) && /no scheduling engine inside/.test(page) && !/\ssrc=|<link|@import/.test(page) && page.includes('Update 7'), 'publishable read-only view: one self-contained page of the version, no engine, nothing loaded from outside');
+    eq([PB.canPublish('viewer', 'upload'), PB.canPublish('viewer', 'open'), PB.canPublish('planner', 'upload')], [false, true, true], 'an editor publishes it, a viewer only opens it');
+    const seen = []; const ws = PB.webStore('https://host.example/pub', 'riv 7', { token: 'tok-1', fetchFn: async (u, init = {}) => { seen.push([init.method || 'GET', u, (init.headers || {}).Authorization]); return { ok: true, status: 200 }; } });
+    await ws.upload(page);
+    eq(seen, [['PUT', 'https://host.example/pub/riv%207/index.html', 'Bearer tok-1']], 'published to a host, the page goes up under the bearer token of that host');
+    const f65 = src('workspace/windows/F65Window.jsx');
+    ok(/onClick=\{\(\) => printHtml\(html\(\)\)\} data-testid="f65-pdf"/.test(f65) && pl3c.en['ws.pl3c.share_pdf'] === 'Save as PDF', 'PDF export: F65 Save as PDF sends that page to the print dialog (the server route for report PDFs is proven in test:reports)');
+  }
+
   // ---------------------------------------------------------------- the screens
   console.log('the screens (server-rendered): F74 Team and Groups, F71 hosted workflow, F85 own checks');
   {
@@ -236,7 +260,7 @@ try {
     ok(/data-testid="f71-wf-save"[^>]*disabled/.test(f71) && f71.includes(pl3c.en['ws.pl3c.wf_none']) && /data-testid="f71-wf-run"/.test(f71), 'F71 shows Save as workflow and Re-run on the server; signed out they are off and the note says why');
     const f85 = (await ssr('F85'))(makeApi(app(p)), { tab: 'own' });
     ok(/data-testid="f85-own-where"/.test(f85) && f85.includes(pl3c.en['ws.pl3c.chk_local'].replace(/'/g, '&#x27;')), 'F85 Own checks says where the checks are kept (signed out: this browser)');
-    const used = ['F74Team.jsx', 'F71Window.jsx', 'F85Window.jsx', 'F74Window.jsx'].flatMap(w => [...src('workspace/windows/' + w).matchAll(/(?:ws\.pl3c\.|\bp\(')([a-z_0-9]+)'/g)].map(m => 'ws.pl3c.' + m[1])).filter(k => !k.endsWith('_')).concat(['no_approve', 'all_nodes', 'approve', 'refuse', 'on_schedule', 'on_activity', 'on_thread'].map(k => 'ws.pl3c.' + k));
+    const used = ['F74Team.jsx', 'F71Window.jsx', 'F85Window.jsx', 'F74Window.jsx', 'F65Window.jsx'].flatMap(w => [...src('workspace/windows/' + w).matchAll(/(?:ws\.pl3c\.|\bp\(')([a-z_0-9]+)'/g)].map(m => 'ws.pl3c.' + m[1])).filter(k => !k.endsWith('_')).concat(['no_approve', 'all_nodes', 'approve', 'refuse', 'on_schedule', 'on_activity', 'on_thread'].map(k => 'ws.pl3c.' + k));
     eq(used.filter(k => !(k in pl3c.en && k in pl3c.id)), [], 'every string of these screens exists in English and Indonesian');
     eq(Object.keys(pl3c.en).filter(k => !used.includes(k)), [], 'no unused string');
   }

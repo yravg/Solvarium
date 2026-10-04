@@ -3,6 +3,10 @@
 import React from 'react';
 import { viewerHtml, publishZip, parseNotes, acceptNotes, parseProposals, applyProposals, webStore, PAGE_SIZES, PLANS, planName, PUBLISH_ACTIONS, ROLE_COLS, roleKey, canPublish } from '../logic/publish.js';
 import { useT, useRev, Chip, Btn, Sec, Tabs, DropZone, download, exportCtx } from './c07kit.jsx';
+import { printHtml } from './c08kit.jsx';
+import { addStrings } from '../../i18n/index.js';
+import pl3c from '../../i18n/ws/pl3c.js';
+addStrings(pl3c);
 
 const dec = (b) => new TextDecoder().decode(b);
 
@@ -70,7 +74,7 @@ export default function F65Window({ api }) {
               {o.scope === 'pack' ? <div className="c7-row"><label className="c7-lab" style={{ flex: 1 }}>{t('f65_prog_ids')}<input type="text" value={o.progressIds} placeholder="A4, A5, A6" onChange={e => setO({ ...o, progressIds: e.target.value })} data-testid="f65-prog-ids" /></label>
                 <label className="c7-lab" style={{ flex: 1 }}>{t('f65_notes_url')}<input type="text" value={o.notesUrl} placeholder="https://" onChange={e => setO({ ...o, notesUrl: e.target.value })} data-testid="f65-notes-url" /></label></div> : null}
               <div className="c7-note" data-testid="f65-statement">{t('f65_statement')}</div>
-              <div className="c7-row"><Btn kind="primary" onClick={dlPage} data-testid="f65-dl-page">{t('f65_dl_page')}</Btn><Btn onClick={dlZip} data-testid="f65-dl-zip">{t('f65_dl_zip')}</Btn><Btn onClick={doPreview} data-testid="f65-preview">{t('f65_preview')}</Btn></div>
+              <div className="c7-row"><Btn kind="primary" onClick={dlPage} data-testid="f65-dl-page">{t('f65_dl_page')}</Btn><Btn onClick={dlZip} data-testid="f65-dl-zip">{t('f65_dl_zip')}</Btn><Btn onClick={() => printHtml(html())} data-testid="f65-pdf">{api.t('ws.pl3c.share_pdf')}</Btn><Btn onClick={doPreview} data-testid="f65-preview">{t('f65_preview')}</Btn></div>
             </Sec>
             {preview ? <Sec title={t('f65_preview')} testid="f65-preview-sec"><iframe className="c7-frame" title={t('f65_preview')} sandbox="allow-scripts" srcDoc={preview} data-testid="f65-frame" /></Sec> : null}
           </>
