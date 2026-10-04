@@ -393,7 +393,7 @@ const T = [
   ['ws.rb.s_F47', 'Templates', 'Templat'],
   ['ws.rb.s_U02', 'Layouts', 'Tata letak'],
   ['ws.rb.c_subs', 'Sub-screens', 'Sub-layar'],
-  ['ws.rb.flow', 'Fuse flow', 'Alur Fuse'],
+  ['ws.rb.flow', 'Acumen Fuse', 'Acumen Fuse'],
   ['ws.rb.flow_tip', 'The Deltek Acumen Fuse tabs (S1 to S5, Forensics, Metrics, Fields), each on the SchedMate screen that does that job', 'Tab Deltek Acumen Fuse (S1 sampai S5, Forensics, Metrics, Fields), masing-masing ke layar SchedMate yang mengerjakannya'],
   ['ws.rb.features', 'Features', 'Fitur'],
   ['ws.rb.features_tip', 'Every feature window of this group, by category', 'Semua jendela fitur grup ini, per kategori'],
