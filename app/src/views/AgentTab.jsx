@@ -9,6 +9,7 @@ import MentionInput from './MentionInput.jsx';
 import BrainView from './BrainView.jsx';
 import ScheduleBuilder from './ScheduleBuilder.jsx';
 import AuditLogView from './AuditLogView.jsx';
+import LazyBoundary from './LazyBoundary.jsx';
 import { tr } from '../i18n/index.js';
 import { canEdit, useRole } from '../projects/role.js';
 
@@ -175,6 +176,8 @@ function Thumbs({ msgKey, vote, onFeedback }) {
     </div>
   );
 }
+
+const AgentCards = React.lazy(() => import('./AgentCards.jsx')); // question card and key outputs load with the first reply that has one
 
 export default function AgentTab({ v, compact = false }) {
   const [input, setInput] = useState('');
@@ -421,6 +424,7 @@ export default function AgentTab({ v, compact = false }) {
                 <Markdown text={m.text} />
                 <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} />
                 {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} /> : null}
+                <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
                 {m.scenarioLine ? (
                   <div style={{ marginTop: 8, fontSize: 12 }}>
                     <span style={{ color: '#5C6B60' }}>{tr('agenttab.created_scenario')}{' '}</span>
