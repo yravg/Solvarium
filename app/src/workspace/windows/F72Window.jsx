@@ -22,6 +22,7 @@ export default function F72Window({ api, props }) {
   const viewer = useViewer(api);
   const [tab, setTab] = React.useState((props && props.tab) || 'chart');
   const [hover, setHover] = React.useState(null);
+  const picked = (l) => l.kind === 'seg' && api.selection().includes(l.id.slice(4));
   const [selZone, setSelZone] = React.useState(null);
   const [draw, setDraw] = React.useState(false);
   const [rub, setRub] = React.useState(null);
@@ -149,8 +150,9 @@ export default function F72Window({ api, props }) {
               {scene && model.segments.length ? (
                 <svg data-testid="lob-svg" width={scene.width} height={scene.height} viewBox={'0 0 ' + scene.width + ' ' + scene.height} style={{ display: 'block', background: '#FBF7EE' }} role="img" aria-label={t('ws.f72.title')}>
                   {scene.rects.map(r => <rect key={r.id} data-testid={'lob-' + r.id} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} fillOpacity="0.14" stroke={r.fill} strokeDasharray="7 3"><title>{r.title}</title></rect>)}
+                  {/* GNT-018: the activity selected in the table is the thick line here; a click on a line selects it everywhere */}
                   {scene.lines.map(l => (
-                    <line key={l.id} data-testid={l.kind === 'seg' ? 'lob-seg-' + l.id.slice(4) : 'lob-' + l.kind + '-' + l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={l.stroke} strokeWidth={l.w} strokeDasharray={l.dash || undefined} strokeLinecap={l.kind === 'seg' ? 'round' : undefined}
+                    <line key={l.id} data-testid={l.kind === 'seg' ? 'lob-seg-' + l.id.slice(4) : 'lob-' + l.kind + '-' + l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={l.stroke} strokeWidth={picked(l) ? l.w + 3 : l.w} data-selected={picked(l) || undefined} strokeDasharray={l.dash || undefined} strokeLinecap={l.kind === 'seg' ? 'round' : undefined}
                       style={l.kind === 'seg' ? { cursor: 'pointer' } : undefined} onMouseEnter={l.kind === 'seg' ? () => setHover(l.id.slice(4)) : undefined} onMouseLeave={l.kind === 'seg' ? () => setHover(null) : undefined} onClick={l.kind === 'seg' ? () => api.select([l.id.slice(4)]) : undefined}>
                       {l.kind === 'seg' ? <title>{segTip(l.id.slice(4))}</title> : l.kind === 'link' ? <title>{l.title}</title> : null}
                     </line>))}
