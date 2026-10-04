@@ -138,6 +138,7 @@ export function prepare(project, cfg = {}) {
     const ms = live.filter(a => a.dur === 0 && a !== term && a.preds.length).sort((a, b) => det.EF[b.id] - det.EF[a.id]).slice(0, 3);
     tracked = [term.id, ...ms.map(a => a.id)];
   }
+  for (const id of cfg.alsoTrack || []) if (byId.has(id) && !tracked.includes(id)) tracked.push(id); // QSR-003: a subject added to the tracked set
   const post = cfg.mode === 'post';
   const events = (cfg.events || []).map(e => ({
     id: e.id, acts: (e.acts || []).filter(id => byId.has(id)),

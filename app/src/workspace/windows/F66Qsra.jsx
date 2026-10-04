@@ -42,21 +42,21 @@ function Curves({ o, w = 360, h = 130 }) {
   );
 }
 
-export default function F66Qsra({ t, view }) {
+export default function F66Qsra({ t, view, k = 0 }) {   // k: the subject (tracked index of the run) every read-out is about
   const { res, pl, buffers } = view, [rows, setRows] = React.useState(null), [prog, setProg] = React.useState(null), [hover, setHover] = React.useState(null), stop = React.useRef(null);
   const [cv, setCv] = React.useState({ view: 'chart', zoom: 'full', density: false }), [group, setGroup] = React.useState('none');
   const post = view.post && view.post.ok ? view.post : null;
-  const chart = React.useMemo(() => cdfChart(res, post, { zoom: cv.zoom }), [res, post, cv.zoom]);
-  const shape = React.useMemo(() => detectShape(res), [res]), tail = React.useMemo(() => tailAnalysis(res), [res]);
-  React.useEffect(() => { setRows(null); setProg(null); stop.current = null; return () => { stop.current = null; }; }, [res]);
+  const chart = React.useMemo(() => cdfChart(res, post, { k, zoom: cv.zoom }), [res, post, k, cv.zoom]);
+  const shape = React.useMemo(() => detectShape(res, k), [res, k]), tail = React.useMemo(() => tailAnalysis(res, { k }), [res, k]);
+  React.useEffect(() => { setRows(null); setProg(null); stop.current = null; return () => { stop.current = null; }; }, [res, k]);
   const compute = async () => {
     if (!pl || !(pl.cfg.events || []).length) return;
     const tok = (stop.current = {}), live = () => stop.current === tok, types = Object.fromEntries(view.setup.events.map(e => [e.id, e.type])), out = [];
     setRows([]); setProg({ done: 0, total: removalPlan(pl.cfg, types).length });
-    await removalRun(pl.cfg, res, (cfg) => runPayload({ ...pl, cfg }), { types, post, stopped: () => !live(), onStep: (s) => { if (live()) { out.push(s.row); setRows(out.slice()); setProg({ done: s.done, total: s.total }); } } });
+    await removalRun(pl.cfg, res, (cfg) => runPayload({ ...pl, cfg }), { k, types, post, stopped: () => !live(), onStep: (s) => { if (live()) { out.push(s.row); setRows(out.slice()); setProg({ done: s.done, total: s.total }); } } });
     if (live()) setProg(null);
   };
-  const ov = rows && hover ? overlayFor(res, rows, hover) : null;
+  const ov = rows && hover ? overlayFor(res, rows, hover, k) : null;
   const top = Math.max(1, ...(rows || []).map(r => Math.abs(r.shiftWd || 0))), sh = (x) => (x > 0 ? '-' : '+') + Math.abs(x) + ' wd', cols = post ? 4 : 3;
   const hov = (id) => ({ onMouseEnter: () => setHover(id), onMouseLeave: () => setHover(null), onFocus: () => setHover(id), onBlur: () => setHover(null), tabIndex: 0, style: { cursor: 'default' } });
   const cells = (r) => r.error ? <><td className="n">-</td><td className="n" colSpan={cols - 2}>{r.error}</td></> : (
