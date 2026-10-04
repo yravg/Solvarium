@@ -65,7 +65,7 @@ export function buildCfg(project, setup = setupOf(project)) {
   for (const a of project.activities) { const c = a.status === 'Complete' ? 0 : actCost(project, a); if (c > 0) items[a.id] = { timeDep: c, fixed: 0 }; }
   return {
     inputs,
-    events: setup.events.filter(e => e.acts && e.acts.length && +e.prob > 0).map(e => ({ id: e.id, acts: e.acts, prob: +e.prob / 100, o: +e.o || 0, ml: +e.ml || 0, p: +e.p || 0, cost: +e.cost || 0 })),
+    events: setup.events.filter(e => e.acts && e.acts.length && +e.prob > 0).map(e => ({ id: e.id, acts: e.acts, prob: +e.prob / 100, o: +e.o || 0, ml: +e.ml || 0, p: +e.p || 0, cost: +e.cost || 0, ...(e.postProb == null || e.postProb === '' ? {} : { postProb: +e.postProb / 100 }) })),
     groups: setup.corr.groups ? setup.groups.map(g => ({ id: g.id, name: g.name || g.id, acts: g.acts, rho: +g.rho || 0 })) : [],
     cost: Object.keys(items).length ? { items } : null, mode: 'pre',
   };
