@@ -52,7 +52,13 @@ function inflate(b64) {
 window.__SM_CHUNK__ = function (f) {
   return inflate(P.chunks[f]).then(function (src) { return import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); });
 };
-inflate(P.main).then(function (src) {
+// The stylesheet rides in the payload too (about 62 KB plain, 14 KB packed) and is in place before the app starts.
+inflate(P.css).then(function (css) {
+  var st = document.createElement('style');
+  st.textContent = css;
+  document.head.appendChild(st);
+  return inflate(P.main);
+}).then(function (src) {
   var s = document.createElement('script');
   s.type = 'module';
   s.textContent = src;
@@ -65,14 +71,13 @@ inflate(P.main).then(function (src) {
 
 const html = `<title>AIRL Scheduling Engine</title>
 <style>
-${css}
 html, body { overflow: hidden; }
 #root { height: 100vh; overflow: auto; }
 </style>
 <div id="root"></div>
 <script>window.__AIRL_EMBED__ = { sm: ${JSON.stringify(sm)}, best: ${best} };</script>
 <script>
-var __SM_PAYLOAD__ = ${JSON.stringify({ main: pack(js), chunks })};${loader}</script>
+var __SM_PAYLOAD__ = ${JSON.stringify({ main: pack(js), css: pack(css), chunks })};${loader}</script>
 `;
 
 const out = process.argv[2] || join(root, 'dist/airl-singlefile.html');
