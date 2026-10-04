@@ -1,0 +1,478 @@
+# PRD: PlanLab AI parity ("PlanLab features plus ours")
+
+Status: coverage audit v1 · 2026-10-04 · Owner: Enrico · Source: `PRD planlabai (Grok).html` (Grok Bot executor, 3 Oct 2026; local copy in `E:\devSchedule\planlab.ai\`)
+Related: [README.md](README.md) · `STATE.md` · `HANDOFF.md` · `docs/WORKSPACE.md` · `docs/plans/canvas-alignment/README.md` · design canvas https://claude.ai/artifact/1MrkeNLectNJjwzs9nv3bv (27 boards A01-A27, agent named "Skedy")
+
+## 1. Goal
+
+The owner wants every PlanLab (planlab.ai) feature covered by SchedMate, plus what SchedMate already has beyond it (Spider and P6 parity, AIRL, drag, forensics, billing). The source PRD is a rebuild spec of PlanLab written from public pages, videos and Enrico's files; nothing in it comes from inside PlanLab. It holds 264 requirements with stable IDs, a priority (P0 must, P1 parity, P2 nice) and a phase (MVP, v1, v2).
+
+The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health check -> model and enrich -> optimise -> baseline / tag -> watch and alert -> recommend -> compare and accept -> risk (QSRA) -> report and sync -> progress update. Every stage reads and writes one live CPM model, and every agent change is a reviewable, undoable proposal.
+
+## 2. Non-goals and rules
+
+- No PlanLab name, logo or colours in the product. The design canvas follows PlanLab layout and anatomy only, with SchedMate light chrome and the agent named "Skedy".
+- The agent never edits directly (existing rule): the model can only propose; the rules and explicit #mentions win.
+- Status is "done" only when code exists in this repo (and, where a suite is named, that suite asserts it). "partial" means part is built or the evidence is a screen, not a test. "missing" means nothing found. The basis is a read of module names and file headers on 2026-10-04, not a test run.
+- Agent answers for QSRA, TIA, reports and progress in `agent/analysisTools.js` use demo data (`env.demo`, `mock(...)`), so those agent requirements are at most partial even where the engine under them is real.
+
+## 3. State of the work
+
+- Design: session 5729878a produced a 27-board canvas (agent tab, turn states, review edits, alerts and recommendations, QSRA, optimise, skills, time-location chart, reports, skill lab, agent team). Canvas only: nothing under `app/` changed for it and nothing was committed.
+- The Grok PRD and the PRD that session used carry the same requirement IDs and headings; no Grok-only text was found (diagram labels were not compared).
+- Code: not started as a programme. The coverage below is what earlier SchedMate work already provides.
+- Chrome decision pending (Q-UI-1): PlanLab navy or SchedMate light. The canvas assumes light.
+
+## 4. Coverage summary
+
+| Status | Requirements |
+|---|---|
+| done | 40 |
+| partial | 118 |
+| missing | 106 |
+| total | 264 |
+
+Largest gaps: alerts and recommendations (ALR, REC, TLC-030..032; nothing built); skills and wiki (SKL, KB; nothing built); agent sandbox with typed schedule API (AST-008, SEC-007); inbound mail alerts (INT-002, ALR-010, SEC-008); real-time collaboration and comments (COL-001, COL-006); progress update modes Full / Auto / Partial (PRG-002..005); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
+
+Strongest: Gantt grid and bars (SPG parity), CPM and drag engine, AIRL levelling, XER / XML import and export, DCMA checks, Monte Carlo and risk register, forensic TIA with fragnets, agent proposals with Accept / undo / sessions, audit log, tenants and billing.
+
+## 5. Requirements and coverage
+
+Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this repo or the gap. Feature ids (F01-F75, U01-U12) are the screens in `app/src/workspace/registry.js`.
+
+
+### 3. Information architecture and navigation
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| UI-001 | The app is a single-page web app with a left rail, a breadcrumb, centre tabs and right actions as above. | P0 | MVP | partial | shell F02 / U01-U03, ribbon (Option A); no PlanLab breadcrumb + right-action set |
+| UI-002 | Every view state (schedule, scenario, left view, right view, sort, columns, open thread, wiki page) is in the URL so that a link reopens the same view. | P1 | MVP | missing | no URL view state found |
+| UI-003 | The schedule workspace is a split view. Left pane: grid + Gantt. Right pane: a selectable view (time-location chart, combined, evaluation, summary, progress, POAP, map). Right side: agent panel. Each pane can close. | P0 | MVP | partial | Gantt + agent drawer; F72 beside Gantt; right-pane view chooser not found |
+| UI-004 | The tab set is configurable per tenant (some tenants see DCMA Checks, others Health Checks; Alerts and Optimize appear only when enabled). | P1 | v1 | partial | `header.nav` groups / tabs, F37 plans |
+| UI-005 | Toasts confirm long operations (“Rescheduling finished”, “Report shared! Your team has been notified.”). | P1 | MVP | done | U11 Activity centre jobs + toasts (w12) |
+
+### 4. End-to-end pipeline (flowchart)
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| ENG-001 | Every stage reads and writes the same live schedule model. No stage works on an export. | P0 | MVP | done | one live project model across agent, Gantt, analysis |
+| ENG-002 | Every stage that changes the schedule produces a change set (proposal). A person accepts or rejects it. Accepted change sets are named, undoable transactions. | P0 | MVP | done | agent proposals, Accept / Reject, undo (`state/history.js`) |
+| ENG-003 | CPM reruns after every accepted change, and on every proposal preview. | P0 | MVP | done | CPM re-solve after Accept and on preview |
+| ENG-004 | Every stage can be started three ways: by a button, by a chat request to the agent, or by a trigger (email in, schedule update, routine). | P1 | v1 | partial | button + chat; no email or routine trigger |
+
+### 5. Workspace, projects, schedules and scenarios
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| WS-001 | Multi-tenant workspaces, each on its own subdomain. Single-tenant VPC deployment is also possible (§30). | P0 | MVP | partial | tenants on the server (`server/`); no per-tenant subdomains |
+| WS-002 | Workspace home with the sections listed in §5.1. Sections can be hidden per tenant. | P1 | v1 | partial | Projects tab (`src/projects/store.js`): projects x versions |
+| WS-003 | Project page with the Schedules table and columns as in §5.1. Clones show as a tree under their source. | P0 | MVP | partial | Projects tab (`src/projects/store.js`): projects x versions |
+| WS-004 | “Open ▾” opens the schedule. The caret offers open in new tab, clone, set baseline, rename, delete. | P1 | MVP | partial | Projects tab (`src/projects/store.js`): projects x versions |
+| WS-005 | Clone schedule creates a full copy with a parent link. Edits to the clone never touch the parent. | P0 | MVP | done | Save version clones forward; scenarios are clones |
+| WS-006 | Set baseline: any schedule or tag can be the baseline of another. The Baseline column shows it. | P0 | MVP | partial | F36 / `workspace/logic/versions.js` baseline handling; no Baseline column |
+| WS-007 | Save as tag: freeze the current state with a name. Tags are listed under Saved Tags. | P1 | MVP | partial | versions (Save version) act as tags; no "Save as tag" name list |
+| WS-008 | Derived schedules panel lists schedules produced from the selected one, with an Outdated flag when the source changed after production. | P2 | v1 | missing | none found |
+| WS-009 | Bookmarks save the full URL state with a name and can be shared. | P2 | v1 | missing | no bookmarks |
+| WS-010 | Every schedule records who edited it (“Editors”) and when (“Last Update”). | P0 | MVP | partial | `server/audit.mjs`, F74; Editors column not found |
+
+### 6. Import, export and integrations
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| IMP-001 | Import P6 XER with all tables needed for CPM, resources, codes, UDFs, calendars, WBS, relationships, constraints, expenses and risks. Keep unknown tables for round-trip. | P0 | MVP | partial | XER import done; keeping unknown tables not verified |
+| IMP-002 | Import resource assignment quantities exactly as in TASKRSRC. Test with the PSPLIB j120 file used in the comparison video. | P0 | MVP | partial | `test:xer` reads real files; TASKRSRC quantity check on j12051_2 not located |
+| IMP-003 | Export XER that P6 opens without errors. Round-trip test: import → export → import gives identical CPM dates, logic, codes, UDFs and resources. | P0 | MVP | partial | `xerExport.js` + F45 fidelity; "P6 opens it" not checkable in repo |
+| IMP-004 | Import P6 XML and MSP XML/MPP. | P1 | v1 | partial | `p6xml.js`, `mspxml.js` (MSP XML); no .mpp |
+| IMP-005 | OPC connector: pull schedule and risk register; push changes; inherit OPC permissions. | P1 | v1 | missing | no OPC connector |
+| IMP-006 | Reschedule on import. Show a processing dialog and a “Rescheduling finished” toast. | P0 | MVP | partial | import re-solves CPM; "Rescheduling finished" toast not confirmed |
+| IMP-007 | Open and edit 1,000,000 activities. Scroll at 60 fps on a modern laptop. CPM in a Web Worker. Lazy cell computation. | P1 | v1 | partial | F25 performance, `spiderDragPool`; 1M rows not verified |
+| INT-001 | Connectors: SharePoint, Egnyte, Slack, Teams, email (in and out), Excel/CSV, REST API. Each sync event is logged for audit. | P1 | v1 | partial | Excel / CSV import-export done; no SharePoint, Egnyte, Slack, Teams, email |
+| INT-002 | Inbound email address per workspace (for example alert@…) that turns emails into alerts (§16). | P0 | v1 | missing | no inbound mail |
+| INT-003 | Public REST API and webhooks for schedules, change sets, alerts and reports. | P2 | v2 | partial | API tokens (`013-api-tokens.sql`), `test:plan-api`, F30 hosted script API |
+
+### 7. Schedule generation
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| GEN-001 | Generate a schedule from PDF, XER, Excel/CSV, template or plain text, through the agent chat (drag-and-drop or paperclip). | P0 | v1 | partial | text description only; no PDF / XER / Excel source into the builder |
+| GEN-002 | Confirm key parameters (scope, phasing, constraints, resources, outputs) before generating when the source is ambiguous. | P1 | v1 | done | builder asks up to six scope questions (skippable) |
+| GEN-003 | Output is a proposal (“Edits — N changes”) applied only on Accept, as one transaction. | P0 | v1 | partial | builder output is engine-checked before opening; not an Accept card |
+| GEN-004 | After generation, compare CPM dates to any dates in the source and list differences in the reply. | P1 | v1 | missing | no source-date comparison |
+| GEN-005 | Generation applies constraints and resource rules (“constraint-aware builds”). | P1 | v1 | partial | engine-checked spec |
+| GEN-006 | Parametric template instantiation: fill a corporate template from project parameters. | P2 | v2 | missing | none found |
+| GEN-007 | Generated activities carry a source reference (page/table of the PDF) in a note or UDF. | P2 | v1 | missing | none found |
+
+### 8. Schedule view: activity grid and timeline Gantt chart
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| GNT-020 | An inserted fragnet shows as a group of new activities with a distinct fill and a “fragnet” tag, linked into the network with its tie-in links drawn in a distinct colour. | P1 | v1 | partial | F48 fragnets, forensics TIA insert; Gantt fragnet fill not confirmed |
+| GNT-021 | After insertion, ghost bars show pre-insertion dates and the Change column shows the shift for every affected activity. | P0 | v1 | partial | baseline ghost bars exist; fragnet-specific not confirmed |
+| GNT-022 | The project finish milestone shows its shift (for example “+18 d”) and the critical path recolours. | P1 | v1 | missing | none found |
+| GNT-001 | Grid + Gantt in one scroll. WBS tree with collapse. Columns configurable; defaults Name, ID, Start, End, Duration. | P0 | MVP | done | GanttTab: WBS tree, F09 column chooser |
+| GNT-002 | Column header menu: sort asc/desc, remove sort, filter, hide. | P0 | MVP | done | F24 filters and sort, header sort |
+| GNT-003 | Inline edit of duration, dates, name; edit triggers reschedule. | P0 | MVP | done | `state/ganttEdit.js`, F22, F26 |
+| GNT-004 | Change column: start Δ / finish Δ vs baseline or parent in working days, one decimal. | P0 | MVP | partial | Baseline comparison layout; Change column format not matched |
+| GNT-005 | Changed rows: green status dot, bold changed values, old→new dates. | P0 | MVP | partial | not matched to spec |
+| GNT-006 | Ghost bars for prior or baseline position. Toggle on/off. | P0 | MVP | done | baseline layer (SPG-03) |
+| GNT-007 | Milestone diamonds; critical milestones red. | P0 | MVP | done | milestones, critical colouring |
+| GNT-008 | Data date line. | P0 | MVP | partial | SPG-05: line drawn only when data date > 0 (audit 2026-10-03) |
+| GNT-009 | Relationship lines; driving relationships red; toggle “Show all drivers”. | P0 | MVP | done | link arrows, driving links (SPG-13, SPG-14) |
+| GNT-010 | Critical path highlighting using longest path with calendars (§28). | P0 | MVP | done | critical path with own calendars (`test:cpm-float-calendars`) |
+| GNT-011 | Zoom −/+/fit and pan. | P0 | MVP | done | timescale zoom / fit (SPG-01) |
+| GNT-012 | Floating KPI cards (Effort, Cost) that update after each reschedule. | P1 | MVP | partial | KpiStrip; not floating tiles |
+| GNT-013 | Detail tabs: General, Status, Resources, Predecessors, Successors, Trace Logic, Notebooks, Codes, UDFs, Tags, Expectations. | P1 | v1 | partial | U04 inspector, F53 Why? trace, F01 |
+| GNT-014 | Search box searches activities, codes, resources and WBS. | P0 | MVP | partial | F28 command palette, F24 filter |
+| GNT-015 | Left views: Activities, Resources, Roles, WBS, Codes, UDFs. | P1 | v1 | partial | Resources, WBS, Structures F21 |
+| GNT-016 | Critical Path Comparison tab: list activities on the critical path of A, of B, of both, with added/removed markers. | P1 | v1 | partial | F36 Comparison compares versions; no A / B / both critical-path tab |
+| GNT-017 | Virtualised rendering to 1M rows (see IMP-007). | P1 | v1 | partial | not verified at 1M rows |
+| GNT-018 | Selecting a row selects the same activity in the right-pane view (TL chart) and vice versa. | P1 | v1 | partial | selection sync with F72 not confirmed |
+| GNT-019 | Keyboard: arrows move selection, Enter edits, Esc cancels, Ctrl+Z undo. | P2 | v1 | partial | F28 hotkeys, F31 undo list |
+
+### 9. AI scheduling assistant (agent panel, “Loopy”)
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| AST-001 | Agent panel with threads, greeting, examples drawn from the open schedule, composer with # references and attachments. | P0 | MVP | done | AgentTab: presets, sessions, composer, # references |
+| AST-002 | # picker searches activities, WBS and codes; selected items become chips passed to the agent as IDs. | P0 | MVP | done | `MentionInput.jsx`, `agent/mentions.js` |
+| AST-003 | Live step trace with collapsible steps and run time (“Worked for Ns · k steps”). | P0 | MVP | done | `agent/steps.js` processing log, elapsed time |
+| AST-004 | Edits come back as a proposal (“N Edits proposed”) with Accept / Reject. Nothing changes before Accept. | P0 | MVP | done | proposal card, Accept / Reject |
+| AST-005 | On Accept the change set lands in a new scenario by default (named from the request) or in the current draft if the user chose so. | P0 | MVP | partial | Scenario footer on the proposal card; default-new-scenario not confirmed |
+| AST-006 | Before/after tables for impacted activities and the project finish in the reply. | P1 | MVP | done | proposal before / after |
+| AST-007 | AI Project Summary generated once per schedule and refreshed on demand; agents read it. | P1 | v1 | done | `agent/projectSummary.js` |
+| AST-008 | Agent runs code in an isolated sandbox with a typed schedule API (§29). | P0 | v1 | missing | no sandbox; agent runs fixed intents, `normalizeArgs` only |
+| AST-009 | Structured question cards (radio options, recommended option, Send). | P1 | v1 | missing | none found |
+| AST-010 | Key outputs list (edits, views, project sources, documents) with Open/Download. | P1 | v1 | missing | none found |
+| AST-011 | Thumbs up/down feedback stored with the thread. | P2 | MVP | missing | none found |
+| AST-012 | Thread auto-title; tags. | P2 | v1 | partial | sessions auto-title, search; no tags |
+| AST-013 | Agent never invents data that is not in the schedule or sources; it asks instead (e.g. TL geometry). | P0 | MVP | partial | grounding rules + `guardProposal`; not audited against every path |
+
+### 10. Bulk edits, what-ifs and scenarios from a single prompt
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| BLK-001 | Target resolution supports name text, WBS hierarchy, activity codes and # chips, and combinations (“code X within WBS Y or Z”). | P0 | MVP | partial | WBS / resource / name / # chips; no activity codes in AIRL |
+| BLK-002 | The trace lists how many items matched each filter. If a filter matches zero, the agent stops and asks. | P0 | MVP | partial | match groups in `steps.js`; stop-on-zero not confirmed |
+| BLK-003 | Percent edits round to the schedule’s duration precision (one decimal day seen: 2.4, 1.6). | P1 | MVP | partial | integer working days only on the day grid |
+| BLK-004 | Insert-between edits (“goes between A and B”) rewire logic: A → new → B, and remove A → B. | P0 | v1 | partial | structural add / remove bridges links; insert-between not confirmed |
+| BLK-005 | A what-if creates a scenario automatically; the user does not need to clone first. | P0 | MVP | partial | scenario via footer, not automatic |
+| BLK-006 | Large edit sets (hundreds) stream into the schedule live while running (“600 edits… show up live”). | P1 | v1 | missing | none found |
+| BLK-007 | Every bulk edit is one transaction with one undo. | P0 | MVP | done | one Accept = one history entry |
+
+### 11. Scenarios, replan, comparison and review
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| SCN-001 | Any number of scenarios per schedule, created by user or agent, each with parent, name, creator, data date. | P0 | MVP | partial | last 10 per project (`airl.scenarios.v1`) |
+| SCN-002 | Scenario switcher in the breadcrumb. | P0 | MVP | partial | scenario restore in Gantt / Agent; breadcrumb switcher not found |
+| SCN-003 | Agent can create several scenarios in one turn and post a comparison table (finish, delta days, cost if loaded). | P1 | v1 | missing | none found |
+| SCN-004 | “Review edits ▾” lists every change in the scenario vs its parent, grouped by activity, with per-item accept/undo. | P1 | v1 | partial | F31 undo list; no per-item accept |
+| SCN-005 | Merge: push an accepted scenario’s change set back into the parent (“push the chosen scenario back into the schedule workflow”). | P0 | v1 | missing | no merge of a scenario into its parent |
+| RPL-001 | Replan: after a change, the user can run Optimize on the scenario to re-sequence (§12). | P0 | v1 | partial | Level / Optimize on the open plan |
+| CMP-001 | Compare any two schedules: activity table of date shifts, critical path diff, KPI diff (finish, cost, effort). | P1 | v1 | partial | F36, U08 side-by-side versions |
+| CMP-002 | Change checks (assurance) show where changes happened between versions (§20). | P1 | v1 | partial | `forensics/diff.js` (revision diff) |
+
+### 12. Scenario optimisation
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| OPT-001 | Optimize ▾ menu with runtime budget (seconds) and two modes: normal and strict. | P0 | v1 | partial | Search settings popover (budget); no normal / strict modes |
+| OPT-002 | Live progress overlay: solutions tried, improvements found, best objective value, improvement sparkline; Cancel keeps best so far (anytime search). | P0 | v1 | partial | live search in Simulate; cancel keeps best not confirmed |
+| OPT-003 | Default objective: minimum makespan respecting logic, calendars and resource limits. | P0 | v1 | done | AIRL minimum makespan |
+| OPT-004 | Objective builder: weighted sum of the terms in §12.4, with per-milestone penalty/bonus curves. | P1 | v1 | missing | F18 priority model deliberately not added |
+| OPT-005 | Decision levers in §12.3 configurable per schedule (which activities may change mode, which links are soft, which resources may scale). | P1 | v1 | missing | none found |
+| OPT-006 | Constraints beyond P6: spatial exclusion (“no work on a span while an adjacent pier is worked”), resource-loaded LOE, equipment counts, access windows. | P1 | v2 | missing | ARCL has time windows / skills / setup, no spatial exclusion |
+| OPT-007 | Output is a scenario with a change set and an evaluation (cost breakdown table) for Accept. | P0 | v1 | partial | levelled plan + cost roll-up |
+| OPT-008 | Optimised sequence is written as soft logic tagged with the run ID, so a re-run can find and replace it. | P1 | v1 | missing | none found |
+| OPT-009 | XER export of the optimised schedule keeps P6-readable logic (soft links export as ordinary relationships with a code marking them soft). | P1 | v1 | partial | XER export of levelled plan; soft-link marker not found |
+| OPT-010 | Agent can start an optimisation from chat and report the result with caveats (“underconverged search… treat this as a first pass”). | P1 | v1 | partial | "Level" from chat stays AIRL (`spiderAnswers.js` note) |
+
+### 13. Custom optimisers as agent skills (Viaduct optimiser)
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| SKL-001 | Skills are wiki pages with sections: When to use, Not for, What it decides, Scoring, Configuration, plus attached code. The agent reads the page before acting. | P0 | v1 | missing | no skill / wiki-page library found |
+| SKL-002 | Skill code runs in the sandbox with a wall-clock budget and must be anytime (returns best-so-far). | P0 | v1 | missing | no skill / wiki-page library found |
+| SKL-003 | A library of prebuilt engines (airl_optimize, sequence annealer) that skills import and configure. | P1 | v1 | missing | engines exist but no importable skill library |
+| SKL-004 | Skill config holds project structure (location codes, carriageways) and money (rates, penalties). No project facts hard-coded in engines. | P1 | v1 | missing | no skill / wiki-page library found |
+| SKL-005 | Skill results are change sets with a cost breakdown and a “Reading the run — caveats” section. | P1 | v1 | missing | no skill / wiki-page library found |
+| SKL-006 | Workspace and personal skill scopes (“Skills”, “My Skills”); capability audit page. | P2 | v1 | missing | no skill / wiki-page library found |
+
+### 14. Critical path drag and diagnostics
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| DRG-001 | Compute drag for every activity and lag (set to zero, re-run CPM, measure finish shift), with fast methods for large schedules. | P1 | v1 | done | `computeDragTable`, Drag Lab, `parity/spiderDrag.js` |
+| DRG-002 | Report a reason per value: not critical; parallel critical path; reverse critical path (negative); calendar effect (drag > duration). | P1 | v1 | done | Drag Lab reasons: reverse path, calendar drag |
+| DRG-003 | Drag table download (CSV/XLSX) and a drag column in the grid. | P1 | v1 | partial | Drag Lab table; CSV / XLSX export not confirmed |
+| DRG-004 | Public in-browser drag tool (no upload) as a lead magnet. | P2 | v2 | missing | none found |
+
+### 15. Benchmarks and challenge problems
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| OPT-020 | Ship a benchmark harness: PSPLIB j30/j60/j120 sets plus the three challenge XERs, run nightly, report makespan/objective vs stored best. | P1 | v1 | partial | j30 / j12051_2 in `test:engine`, F41; no j60 / j120 nightly |
+| OPT-021 | Regression gate: an engine change that worsens any benchmark by more than 1% fails CI. | P1 | v1 | partial | j30 optimum 43 and 227 d replay gate; no 1% gate on every set |
+
+### 16. Alerts and recommendations
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| ALR-001 | Store cost, days and start-days-change for baseline, alert scenario and every recommendation scenario as decimals. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-002 | Alert card shows deltas vs baseline; recommendation cards show deltas vs do-nothing. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-003 | Delta chips: red ↑ when higher, green ↓ when lower, none when equal after rounding. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-004 | Compute deltas from unrounded values; display integers for days and start-days-change and whole currency for cost. | P1 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-010 | Each workspace has an inbound address (e.g. alert@…). Emails to it, or cc’d, become alerts on the schedule they refer to. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-011 | In-app alert composer “Describe the alert scenario…”. Source shows “created in app”. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-012 | The agent turns the text into a structured disruption spec (target activities, edit type, values) and stores it on the alert. The user can view and edit the spec. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-013 | The do-nothing scenario = baseline + disruption, rescheduled with no other change. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-014 | When an email does not map to any activity, the alert is created with status “needs input” and the agent asks a question. It never guesses targets. | P0 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-015 | Rule-based alerts: critical path changes, resource conflicts (over-allocation), milestone risk, custom constraint propagation (enterprise). | P1 | v2 | missing | no alert intake, disruption spec or alert store found |
+| ALR-016 | Thresholds per project (e.g. milestone slip > n days) and role-based routing. | P1 | v2 | missing | no alert intake, disruption spec or alert store found |
+| ALR-017 | Delivery: in-app, email, Slack, Microsoft Teams. Integrations also list SharePoint and Egnyte. | P1 | v2 | missing | no alert intake, disruption spec or alert store found |
+| ALR-018 | Acknowledgement tracking (who, when) and alert history with analytics of recurring issues. | P1 | v2 | missing | no alert intake, disruption spec or alert store found |
+| ALR-019 | Tab badge shows the count of open alerts (“Alerts 5”). | P1 | v1 | missing | no alert intake, disruption spec or alert store found |
+| ALR-020 | Duplicate detection: two alerts describing the same event (demo has “Piers 1, 2 No Access Nov 2025” and “No Pier 1 & 2 Nov 2025”) are flagged as possible duplicates. | P2 | v2 | missing | no alert intake, disruption spec or alert store found |
+| REC-020 | Render the cost/days chart on the selected alert card with the marks above; axes auto-scale to include all points with padding. | P0 | v1 | missing | no recommendation engine found |
+| REC-021 | Hovering a dot highlights its card and vice versa. Clicking a dot selects that recommendation. | P1 | v1 | missing | no recommendation engine found |
+| REC-022 | Points appear as their recommendation finishes computing. | P1 | v1 | missing | no recommendation engine found |
+| REC-001 | For each alert, compute at least 10 candidate recovery scenarios from strategy presets plus blends. | P0 | v1 | missing | no recommendation engine found |
+| REC-002 | Each candidate runs as an async job; its card shows “Computing impact…” until done; failures show an error and Retry. | P0 | v1 | missing | no recommendation engine found |
+| REC-003 | User can add a recommendation by title; the agent turns it into a strategy and runs it. | P1 | v1 | missing | no recommendation engine found |
+| REC-004 | Recommendations recompute when the alert’s disruption spec or the baseline changes; old results are marked stale. | P1 | v1 | missing | no recommendation engine found |
+| REC-005 | Each recommendation stores its full change set vs do-nothing so it can be opened, compared and accepted. | P0 | v1 | missing | no recommendation engine found |
+| REC-006 | Runtime budget per candidate is configurable; defaults keep total wait under about a minute for 400-activity schedules. | P1 | v1 | missing | no recommendation engine found |
+| REC-010 | Rank all candidates of an alert per criterion (1 = best). Ties share the better rank. | P0 | v1 | missing | no recommendation engine found |
+| REC-011 | Card shows “Tier n:” and the three best criterion ranks in ascending order. | P0 | v1 | missing | no recommendation engine found |
+| REC-012 | Tier rule as above, configurable. | P1 | v1 | missing | no recommendation engine found |
+| REC-013 | Names generated from ranks with the word map above; editable by the user. | P1 | v1 | missing | no recommendation engine found |
+| REC-014 | Each card has a stable colour used by its chart dot. | P0 | v1 | missing | no recommendation engine found |
+| TLC-030 | Segmented control Baseline · Alert · Recommendation on the timeline. Recommendation disabled until one is selected. | P0 | v1 | missing | no alert / recommendation overlays |
+| TLC-031 | Switching overlays redraws blocks in place without resetting zoom/scroll. | P1 | v1 | missing | none found |
+| TLC-032 | While a scenario loads, show “Loading schedule” over the chart. | P1 | v1 | missing | none found |
+| REC-030 | “Open” opens the recommendation’s scenario in the Schedule tab. | P0 | v1 | missing | no recommendation engine found |
+| REC-031 | “Open ▾” menu: Open, Open in new tab, Compare, Accept…, Copy as scenario. | P1 | v1 | missing | no recommendation engine found |
+| REC-032 | Accept shows the change set (Review edits) and merges it into the live schedule as one undoable transaction; the alert becomes resolved and records which recommendation was accepted and by whom. | P0 | v1 | missing | no recommendation engine found |
+| REC-033 | Accept is blocked if the live schedule changed since the recommendation was computed; the user must recompute first (stale guard). | P0 | v1 | missing | no recommendation engine found |
+| REC-034 | Compare overlay on the timeline (two scenarios drawn at once) is not in any source. Build only if Enrico confirms (§32). | P2 | v2 | missing | no recommendation engine found |
+
+### 17. Time-location chart (linear scheduling) and AI chart creation
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| TLC-001 | Render a time-location chart: time down, location across, bands grouped, mirrored time labels, legend by work type. | P0 | v1 | done | F72 |
+| TLC-002 | Activities that span a location range draw as rectangles; moving activities with different start and end positions draw as sloped bars. | P0 | v1 | done | F72 sloped series (`ws.f72.slope`) |
+| TLC-003 | The chart reads live CPM dates; any schedule edit redraws affected bars without export or prompt. | P0 | v1 | partial | F72 reads CPM; live glide not confirmed |
+| TLC-004 | Agent skill “make TL chart”: derive bands and placements from UDFs, codes or names; show the mapping; list exclusions; save as a new chart; never overwrite. | P0 | v1 | missing | no agent skill that derives a chart |
+| TLC-005 | If no position data exists, the agent creates no chart and asks for the geometry. | P0 | v1 | missing | none found |
+| TLC-006 | Chart Editor with Activities, Paths, Locations tabs; drag to edit; add decoupled activities. | P1 | v1 | partial | F72 window; editor tabs not matched |
+| TLC-007 | Write-back option: physical start/end locations as UDFs through the normal change pipeline, so they export in the XER. | P1 | v1 | missing | none found |
+| TLC-008 | Show all drivers on the chart (driving links between blocks). | P1 | v1 | partial | not confirmed |
+| TLC-009 | Reference lines / windows (e.g. scaffold occupation). | P2 | v1 | partial | not confirmed |
+| TLC-010 | Download chart (image/PDF) and embed it in agent reports. | P1 | v1 | partial | not confirmed |
+| TLC-011 | Chart library per workspace (Time-Location Charts tab). | P1 | v1 | missing | none found |
+
+### 18. AI QSRA (quantitative schedule risk analysis)
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| RSK-001 | Risk register per schedule with the fields in §18.2.1, assignment to activities, and history. | P0 | v1 | done | `risk/register.js` (F26 register, 5x5 map) |
+| RSK-002 | Agent creates and updates risks from documents; every created estimate carries its source reference; unknown estimates are flagged as questions. | P0 | v1 | partial | `identifyRisks` from schedule findings, not from documents |
+| RSK-003 | Import the register from OPC with the schedule. | P1 | v1 | missing | no OPC |
+| RSK-004 | Optional cost loading from estimates so QSRA can report cost exposure. | P1 | v2 | partial | register has cost fields, `risk/exposure.js` |
+| QSR-001 | Monte Carlo engine: duration draws, risk occurrence, impact draws, full CPM per iteration, pre and post passes. | P0 | v1 | done | `risk/mc.js` full CPM per iteration (`cpmKernel.js`) |
+| QSR-002 | Stop rule: register’s own convergence rule or a user iteration cap; show iterations, runtime and ± precision. | P0 | v1 | partial | iteration cap + seed; precision readout not confirmed |
+| QSR-003 | Subject selector (whole project or any milestone) and metric selector (finish date; cost when loaded). | P0 | v1 | partial | not confirmed |
+| QSR-004 | CDF chart with Deterministic, Pre P90, Post P90 markers; Density toggle; zoom; Chart/Grid toggle. | P0 | v1 | partial | F66 curves; marker set not matched |
+| QSR-005 | P-dates (at least P50, P80, P90) and chance of meeting a target date. | P0 | v1 | done | `percentiles`, `probBy` |
+| QSR-006 | Removal influence: counterfactual per risk, per group and “All Threats”, pre and post, in working days of P90 shift; bars stream in as each finishes (“0 of 14”). | P0 | v1 | partial | `sensitivity.js`; streaming bars not confirmed |
+| QSR-007 | Hover a removal row to overlay its counterfactual curve. | P1 | v1 | missing | none found |
+| QSR-008 | Grouping: none / by type. | P1 | v1 | partial | not confirmed |
+| QSR-009 | Buffer handling: detect TRA/buffer activities and zero them for the run; record it in the run. | P0 | v1 | missing | none found |
+| QSR-010 | Tail analysis: choose percentile (default P90), group tail runs by risk combination, report share and median days late. | P1 | v1 | missing | none found |
+| QSR-011 | Shape detection: tight / fat-tailed / bimodal; bimodal reported as two outcomes with chances. | P1 | v2 | missing | none found |
+| QSR-012 | Agent can edit the register and run QSRA in one turn, then answer with the asked P-dates. | P0 | v1 | partial | agent answers P-dates, but from demo data (`analysisTools.js` `env.demo`) |
+| QSR-013 | Agent report: what changed, impact on the decision, assumptions to check, follow-up actions; rerun and revise on change. | P1 | v1 | partial | `riskBrief` |
+| QSR-014 | Store every run (inputs snapshot + outputs) for audit and comparison with the previous assessment. | P1 | v1 | partial | `risk/fingerprint.js`, report stores |
+| QSR-015 | Risk correlation is out of scope for v1 (sources promise it in a later post). | P2 | v2 | done | `risk/correlate.js` already exists |
+
+### 20. Schedule assurance (health checks)
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| HCK-001 | DCMA 14-point checks with thresholds, pass/fail, counts and drill-down to activities. | P0 | MVP | partial | 13 checks, not 14 (owner design: leads check replaces start constraints) |
+| HCK-002 | Additional checks: open ends (incl. OPC definition), leads/negative lags, lags, hard constraints, high float, negative float, missing logic, out-of-sequence, loops. | P0 | MVP | partial | `state/logicRepair.js`, logic guards |
+| HCK-003 | Custom checks per tenant (rules in config or as agent skills). | P1 | v1 | missing | none found |
+| HCK-004 | Progress checks vs baseline; change checks between versions. | P1 | v1 | partial | `forensics/diff.js`, progress |
+| HCK-005 | Findings grouped by severity; each links to rows in the grid. | P0 | MVP | partial | ValidationTab, DCMA drill-down |
+| HCK-006 | Agentic review: the agent explains each flag (expected vs real problem) and proposes fixes as change sets. | P1 | v1 | missing | none found |
+| HCK-007 | Assurance report export (PDF/DOCX) using a tenant template; share with notification. | P1 | v1 | partial | `reports/pack.js` + F47 formats |
+| HCK-008 | “Checks” button on the project page runs checks across all schedules. | P2 | v1 | missing | none found |
+
+### 21. Time impact assessment (TIA)
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| TIA-001 | Disruption intake: date, description, attachments; agent drafts a fragnet. | P0 | v1 | partial | agent fragnet answer is mock data (`analysisTools.js`); no attachments |
+| TIA-002 | Fragnets library: create, edit, reuse fragnets; each has activities, durations, internal logic and tie-in links. | P1 | v1 | done | F48 Fragnets & reference books |
+| TIA-003 | Insert fragnet into a clone of the chosen update (status at the event date), reschedule, keep the original untouched. | P0 | v1 | done | `tia.js` works on a clone; source unchanged |
+| TIA-004 | Impact outputs: completion date shift, float consumption per affected path, critical path before/after (§8.8 visuals). | P0 | v1 | partial | date shift in working days; float per path not confirmed |
+| TIA-005 | EOT entitlement figure with method stated (e.g. prospective TIA) and assumptions listed. | P1 | v1 | partial | `forensics/eot.js` |
+| TIA-006 | Recovery: run optimisation on the impacted schedule and list where time can be recovered. | P1 | v1 | missing | none found |
+| TIA-007 | Supporting narrative and exhibits exported as a TIA pack. | P1 | v1 | partial | `forensics/print.js`, `reports/pack.js` |
+
+### 22. Admin automation and progress updates
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| PRG-001 | Progress parser for pasted tables, Excel/CSV and free text; the agent sets the status date and maps rows to activities. | P0 | v1 | partial | progress stores; pasted-table / free-text parser not found |
+| PRG-002 | Deterministic statusing operation with the three rules; per-field provenance (user / inferred / import). | P0 | v1 | missing | none found |
+| PRG-003 | Modes Full, Auto, Partial as defined; Partial keeps per-activity data dates. | P0 | v1 | missing | Full / Auto / Partial not found |
+| PRG-004 | Full mode lists “should have started, no update” before commit. | P0 | v1 | missing | none found |
+| PRG-005 | Conflicting rows are refused and listed; nothing is silently overwritten. | P0 | v1 | missing | none found |
+| PRG-006 | Preview as diff; commit as one named transaction; undo as a unit; re-running converges (idempotent). | P0 | v1 | partial | F31 undo list |
+| ADM-001 | Scheduled progress pulls from P6, OPC, SharePoint, CSV, API on a cadence. | P1 | v2 | missing | none found |
+| ADM-002 | Bulk updates of constraints and logic checks by prompt (see §10). | P0 | v1 | partial | Bulk editing F26, agent |
+
+### 23. Agentic reporting
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| RPT-001 | Report templates per audience (PMO, client, board, custom) with sections and rules set by the team. | P0 | v1 | partial | F47 templates; audience templates not matched |
+| RPT-002 | Decision-first structure: what moved, what caused it, what decision is needed, with a basis (source link) for every material statement. | P0 | v1 | partial | not confirmed |
+| RPT-003 | Visuals embedded from live views (Gantt snapshot, TL chart, QSRA chart, KPI tables). | P1 | v1 | partial | `reports/charts.js` |
+| RPT-004 | Review, approve, distribute (email, Slack, Teams, SharePoint); fixed-cadence distribution. | P1 | v1 | missing | no distribution |
+| RPT-005 | Export PDF and DOCX. | P0 | v1 | done | F47 formats md / csv / xlsx / docx / pdf; `server/pdf.mjs` |
+| RPT-006 | Decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting. | P2 | v2 | missing | none found |
+
+### 24. Knowledge base and wiki
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| KB-001 | Workspace wiki with pages, comments, history, tree, personal space; agent instructions and skills are wiki pages. | P0 | v1 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
+| KB-002 | Ingest documents (SharePoint, uploads, meeting minutes, schedules) into facts with citations (document, revision, location; meeting and timestamp). | P1 | v1 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
+| KB-003 | Conflict handling: keep all versions, label each, attach the settling question; never auto-pick. | P0 | v1 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
+| KB-004 | Errata index for corrected typos, searchable by the wrong string. | P2 | v2 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
+| KB-005 | Agent answers cite knowledge base sources; when sources conflict, the agent asks. | P0 | v1 | partial | agent grounding + lessons ("Earlier on this scope"); no wiki citations |
+| KB-006 | Link specifications to activities. | P2 | v2 | missing | no wiki; only the local knowledge network (`agent/brain.js`) |
+
+### 25. Whole-team collaboration
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| COL-001 | Real-time multi-user editing of one schedule with presence and conflict resolution. | P1 | v1 | missing | none found |
+| COL-002 | Roles: viewer, editor, approver; scoped to project, package (WBS) or user group. | P0 | MVP | partial | server roles, F74 access rights; package scope not confirmed |
+| COL-003 | Change history (“Changes”): every transaction with user, time, source (user/agent/import/alert), and undo where safe. | P0 | MVP | partial | F31 logbook, `server/audit.mjs` |
+| COL-004 | Access requests workflow. | P2 | v1 | missing | none found |
+| COL-005 | Sharing: private links, publishable read-only views, PDF export, shareable bookmarks. | P1 | v1 | partial | F65 Publish |
+| COL-006 | Comments on activities and agent threads. | P2 | v1 | missing | none found |
+| SHR-001 | “Share” button in the schedule header opens the sharing dialog. | P0 | MVP | partial | F65 Publish; no Share button in a schedule header |
+
+### 26. Delivery models, managed service and enterprise
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| ADM-010 | Operator role for PlanLab staff with audited access to customer workspaces (managed service). | P1 | v1 | missing | none found |
+| ADM-011 | Hosted re-runnable workflows (saved optimiser + inputs) with a “re-run” button. | P1 | v1 | partial | F71 script library |
+| ADM-012 | Single-tenant deployments and region choice (§30). | P1 | v2 | partial | deploy kit, Docker; no region choice |
+
+### 27. Skill lab (custom AI coworker skills)
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| SKL-010 | Skill = wiki page (instructions) + optional code + config + trigger (chat, schedule event, email, cadence). | P0 | v1 | missing | no skill / wiki-page library found |
+| SKL-011 | Skills can be shared across projects and versioned; runs are logged. | P1 | v1 | missing | no skill / wiki-page library found |
+| SKL-012 | Agent-proposed skills need human approval before they are saved. | P1 | v1 | missing | no skill / wiki-page library found |
+
+### 28. Data model and engine
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| ENG-010 | Forward/backward pass with FS/SS/FF/SF, lags, constraints, multiple calendars (per activity and per lag), working-time precision to the hour. | P0 | MVP | done | Spider / P6 minute CPM (`timeCpm.js`), day grid |
+| ENG-011 | Always reschedule after every change; never leave the model inconsistent. | P0 | MVP | done | re-solve on every edit |
+| ENG-012 | Run in a Web Worker (client) and as a service (server/sandbox) with identical results. | P0 | MVP | partial | no CPM Web Worker; MC and drag pools only |
+| ENG-013 | P6-compatible results on imported XERs (same dates under the same settings). | P0 | MVP | partial | `test:parity`; 46 in-progress field mismatches open (STATE.md) |
+| ENG-014 | Longest-path critical path that handles multiple calendars; total float in working days. | P0 | MVP | done | `test:cpm-float-calendars` |
+| ENG-015 | Drag including negative drag (reverse critical paths) and calendar-induced drag > duration (§14). | P1 | v1 | done | drag fig1 invariants |
+| ENG-016 | Un-interruptible activities (cannot be split across a holiday) via the shadow-calendar milestone pattern or a native “no split” flag. | P2 | v1 | partial | F69 Interruptions |
+| ENG-017 | Resource-loaded level-of-effort activities. | P2 | v2 | missing | none found |
+| ENG-020 | AIRL serial schedule generator from a priority order, with calendars and resource limits. | P0 | v1 | done | `airl()` |
+| ENG-021 | Simulated annealing over topological orders plus mode and lever moves, with wall-clock budget. | P0 | v1 | partial | memetic ordering search, not annealing |
+| ENG-022 | Pluggable objective and constraint modules (spatial exclusion, equipment counts, access windows). | P1 | v1 | partial | ARCL domain modules |
+| ENG-023 | Parallel restarts on multiple cores; deterministic seed for reproducibility. | P1 | v1 | partial | seed determinism done; parallel restarts for MC only |
+
+### 29. Agent tab: autoresearch loop and agent experience (AX)
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| AGT-001 | Typed schedule API in the sandbox (read, query, propose, commit) used by all agent code. | P0 | v1 | partial | F30 headless API, F35 command registry |
+| AGT-002 | Tier enforcement T0–T3 on every tool. | P0 | v1 | partial | F35 policy; T0-T3 tiers not found |
+| AGT-003 | Modes Ask / Plan / Agent. | P1 | v1 | partial | agent mode state exists; not matched to Ask / Plan / Agent |
+| AGT-004 | Background runs tray and notifications. | P1 | v1 | partial | U11 jobs |
+| AGT-005 | Routines (cadence, trigger, approval boundary). | P1 | v2 | missing | none found |
+| AGT-010 | Every number in an agent reply links to the engine value it came from. | P1 | v1 | partial | analysis answers carry a meta line; not every number |
+| AGT-020 | Overnight optimisation research loop (autoresearch pattern) with experiment ledger. | P2 | v2 | missing | overnight loop exists only as a dev harness (`scripts/autoresearch-parity.mjs`) |
+| AGT-021 | Hard checks gate “keep” in the loop: DCMA thresholds, no loops, no new open ends, no constraint violations. | P2 | v2 | missing | none found |
+
+### 30. Non-functional requirements and security
+
+| ID | Requirement | Pri | Phase | Status | Evidence / gap |
+|---|---|---|---|---|---|
+| SEC-001 | Encryption at rest (AES-256) and in transit (TLS 1.3). | P0 | MVP | partial | TLS at Caddy (deploy kit); at-rest not confirmed |
+| SEC-002 | SSO (Entra ID first, then SAML/OIDC); RBAC (§25). | P0 | v1 | missing | magic-link login; no SSO. RBAC partial |
+| SEC-003 | Audit log of every user, agent and system action; exportable. | P0 | MVP | done | `server/audit.mjs` append-only |
+| SEC-004 | Tenant isolation; customer data never used to train shared models; LLM calls via providers with no-retention terms (Bedrock, Vertex). | P0 | MVP | partial | tenant isolation done; keys server-side; provider terms are the operator's choice |
+| SEC-005 | Data residency EU/UK/US; single-tenant VPC option. | P1 | v2 | missing | none found |
+| SEC-006 | Backups with point-in-time recovery; multi-AZ. | P0 | MVP | partial | `server/backup.mjs`, `docs/ops/restore.md`; no PITR |
+| SEC-007 | Agent sandbox: no network egress except allow-listed APIs; per-run CPU/time limits; no access to other tenants. | P0 | v1 | missing | no sandbox |
+| SEC-008 | Prompt-injection defence for inbound email alerts: email text is data; it can only create an alert and a proposed disruption, never apply changes. | P0 | v1 | missing | no inbound mail yet |
+| SEC-009 | ISO 27001 and Cyber Essentials Plus readiness; SOC 2 Type II audit. | P1 | v2 | missing | none found |
+| NFR-001 | Open and scroll a 1,000,000-activity schedule; typical (≤10k) schedules open in under 3 s. | P1 | v1 | partial | not verified |
+| NFR-002 | Reschedule a 400-activity schedule in under 1 s; the 408-row viaduct reschedule in the video took about 4 s end to end, which is our upper bound. | P0 | MVP | partial | not benchmarked |
+| NFR-003 | UI never blocks during CPM, optimisation or QSRA (workers/background jobs). | P0 | MVP | partial | MC and drag in workers; CPM on the UI thread |
+| NFR-004 | QSRA: 1,000 iterations on a 400-activity schedule in under 5 s (PlanLab shows 850 iterations in 2.0 s on a 6-activity demo; that is not a target). | P1 | v1 | partial | `mcPool.js`; budget not measured |
+| NFR-005 | Optimisation is anytime; cancel returns best-so-far within 1 s. | P0 | v1 | partial | not confirmed |
+| NFR-006 | Availability 99.9% monthly for the SaaS. | P1 | v1 | missing | no SLA / monitoring |
+| NFR-007 | Agent replies stream; first visible step within 3 s. | P1 | v1 | partial | not confirmed |
+| NFR-010 | Every agent change is previewable, attributable and undoable. | P0 | MVP | done | proposal preview, Accept, undo |
+| NFR-011 | Agent outputs show sources (knowledge base, documents, engine values). | P0 | v1 | partial | see AGT-010 |
+| NFR-012 | Agent never invents geometry, estimates or reporting scope; it asks. | P0 | v1 | partial | see AST-013 |
+| NFR-013 | XER round-trip fidelity (IMP-003) is a release gate. | P0 | MVP | partial | `test:xer` skips without fixtures in CI |
+| NFR-014 | Accessibility: keyboard use of grid and panels; WCAG 2.1 AA colour contrast for chips (red/green deltas also carry ↑/↓ arrows, as PlanLab does). | P1 | v1 | partial | F56 themes / contrast; grid keyboard not confirmed |
+
+## 6. Acceptance criteria (from the source, condensed)
+
+- Clone "350K" as "350K - AI edits": the new row is indented under "350K", Type "Cloned", same data date; edits never appear in the parent; a schedule with a baseline shows the Change column and ghost bars against it.
+- Import PSPLIB j12051_2 XER: each assignment quantity equals TASKRSRC (not 1). Import then export with no edits opens in P6 and CPM dates match to the minute (round trip is a release gate, NFR-013). A 1M-row XER sorts without freezing input.
+- Empty project + programme PDF + "build it": one proposal card with a change count, nothing changes until Accept; a generated finish earlier than the PDF's names both dates and the gap.
+- Agent bulk edit: matches counted per filter, zero matches stops and asks, one transaction, one undo; a what-if creates a scenario without cloning first.
+- Alerts: an email to the workspace address becomes an alert on the schedule it names; at least 10 recommendations compute asynchronously with cost / days / start-days-change deltas (alert vs baseline, recommendation vs do-nothing); ranks, tiers, stable colours; Accept is blocked when the live schedule changed since computing.
+- Time-location chart: made by the agent only when position data exists, otherwise it asks; saved only after "Create it"; live with CPM dates; locations optionally written back as UDFs.
+- QSRA: CDF with Deterministic / Pre P90 / Post P90, P50 / P80 / P90, removal influence streaming per risk and per group, tail combinations; a change plus a question in one request returns the asked P-dates.
+- Assurance: DCMA 14 plus extra checks with drill-down; agentic review explains each flag; report exports PDF / DOCX.
+- Progress update: Full, Auto, Partial; conflicting rows refused and listed; preview as diff; one named transaction; re-run converges.
+- Benchmarks: PSPLIB j30 / j60 / j120 plus three challenge XERs nightly; a regression above 1 % fails CI.
+
+## 7. Phases (source)
+
+| Phase | Exit criteria |
+|---|---|
+| MVP | XER round trip passes on 20 real schedules; agent bulk edit, scenario and assurance report demos reproduce |
+| v1 | Optimiser beats P6 levelling on PSPLIB j120; Alerts demo end to end with >= 10 recommendations; TL chart on a 361-activity viaduct; QSRA part 1 flow |
+| v2 | TIA pack, connectors, enterprise security, routines |
+
+## 8. Open questions (owner: Enrico)
+
+- Q-UI-1 chrome: navy PlanLab or light SchedMate.
+- Q-ALR-1 Compare overlay on the timeline (REC-034). Q-ALR-2 what "Open" does and how accept works. Q-ALR-3 exact definitions of cost, days, start-days-change. Q-ALR-4 tier rule.
+- Q-OPT-1 meaning of "Strict" optimisation.
+- Q-QSR-1 default iteration cap (1,000 or 2,000). Q-QSR-2 distributions beyond triangular; correlation in v1 or later (SchedMate already has `correlate.js`).
+- Q-TIA-1 TIA methods to support. Q-GNT-1 Critical Path Comparison layout. Q-INT-1 first connector after XER (OPC or MSP). Q-AGT-1 overnight research for all users or operators first.
+- From the canvas session: names for the 11 specialist agents; health-check names and limits.
+
+## 9. Next
+
+1. Owner decides what blocks the build: Q-UI-1, Q-ALR-2, Q-ALR-3.
+2. Pick the first slice. By gap size and reuse: scenario merge (SCN-005) and URL view state (UI-002) are small; alerts and recommendations reuse F60 scenarios, `crashAdvice` and `risk/mc.js`; progress modes reuse `progressStore.js`.
+3. Replace the demo-backed agent analysis answers with engine calls (QSRA, TIA, reports, progress) before calling any AST / QSR requirement done.
+4. Re-run this audit against code and tests when a slice lands. This table, not the design canvas, is the status source.
