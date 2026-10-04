@@ -27,18 +27,18 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 
 | Status | Requirements |
 |---|---|
-| done | 181 |
-| partial | 76 |
+| done | 214 |
+| partial | 43 |
 | missing | 7 |
 | total | 264 |
 
-Counts as of the second wave on 2026-10-04 (afternoon). What is still open, by reason:
+Counts as of the third wave on 2026-10-04 (evening). What is still open, by reason:
 
-- Owner decision: OPT-004 (objective builder, F18 not added), REC-034 (compare overlay), OPT-001 (Q-OPT-1 "strict"), SCN-001 (unlimited scenarios against the `backups` cap), UI-004 (tab set per tenant), GEN-001 (PDF reader is a new dependency), AGT-003 (an Agent mode that applies without Accept), DRG-004 (marketing page).
+- Owner decision: OPT-004 (objective builder, F18 not added), REC-034 (compare overlay), OPT-001 (Q-OPT-1 "strict"), SCN-001 (unlimited scenarios against the `backups` cap), UI-004 (tab set per tenant), GEN-001 (PDF reader is a new dependency), AGT-003 (an Agent mode that applies without Accept), DRG-004 (marketing page), IMP-004 (.mpp reader is a new dependency), TLC-006 (drag chart editor on a chart under the no-restyle rule), COL-002 (server approver role needs a migration of the role constraint), OPT-020 (the three challenge XERs are not chosen).
 - Live outside service: RSK-003, IMP-005, INT-001, INT-002, ALR-010, ALR-017, HCK-006, HCK-007, RPT-004, ADM-001, KB-002, SEC-002 (identity provider), ENG-004 (trigger host).
 - Operations, certificate or SLA: SEC-001, SEC-004, SEC-005, SEC-006, SEC-009, NFR-006, ADM-012, WS-001.
 - Source text not in the repo (layout, column list): UI-001, UI-003, WS-002, WS-003.
-- Still to build: TLC-006 (chart editor), COL-004 / COL-005 / COL-006 (screens), COL-001 (live transport), ENG-012 (CPM worker, server engine endpoint), ENG-016 (no-split flag, needs an `engine.js` test), GNT-013, GNT-020, INT-003, GEN-006, IMP-004 (.mpp), NFR-003, NFR-007; the rest are rows whose evidence cell names a smaller open part.
+- Still to build: COL-001 (live transport; the editor sends `base` and polls), ENG-017 (header Level / Optimize around loaded LOE), NFR-003 (Level from the other screens off the UI thread), GNT-017 / IMP-007 / NFR-001 (100,000 rows proven, the tab runs out of memory at 150,000), GNT-013 (Tags and Expectations tabs), AGT-001 (chat agent through the typed API), NFR-007 (token streaming), SEC-007 (raw sockets need the container), IMP-001 / IMP-003 (see the cells), ENG-013 (46 in-progress field mismatches).
 
 Strongest: Gantt grid and bars (SPG parity), CPM and drag engine, AIRL levelling, XER / XML import and export, DCMA checks, Monte Carlo and risk register, forensic TIA with fragnets, agent proposals with Accept / undo / sessions, audit log, tenants and billing.
 
