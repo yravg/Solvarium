@@ -1,7 +1,7 @@
 import Rail from './Rail.jsx';
 import React, { useState, useRef, useEffect } from 'react';
 import { greetingText, summaryLinkLine, editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
-import { formatAgentTime } from '../agent/steps.js';
+import { formatAgentTime, CHAT_MODES } from '../agent/steps.js';
 import { pillLabels } from '../agent/mentions.js';
 import { templateGroups } from '../agent/templates.js';
 // splitHashPills stays the single source of #pill parsing (via AgentBits.InlineHashes)
@@ -120,7 +120,7 @@ function ProposalCard({ p, onDecide, onFocus }) {
         </div>
       ) : null}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid #EAE0CC' }}>
-        {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired ? (
+        {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired && p.planOnly ? <span className="tag" data-testid="agent-plan-only" title={tr('agenttab.plan_only_tip')}>{tr('agenttab.plan_only')}</span> : pending && !p.expired ? (
           <>
             <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept">{tr('agenttab.accept')}</button>
             <button onClick={() => onDecide(p.t, true, true)} className="btn sm ghost" title={tr('agenttab.accept_draft_tip')} data-testid="agent-accept-draft">{tr('agenttab.accept_draft')}</button>
@@ -493,6 +493,10 @@ export default function AgentTab({ v, compact = false }) {
           {!isCompact ? (
             <div className="composer-bar">
               <label className="btn sm ghost" title={tr('import.attach_title')}>📎<input type="file" hidden accept=".xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.sm,.SM,.txt" onChange={v.onAgAttach} data-testid="agent-attach" /></label>
+              <label className="pill-field">{tr('agenttab.mode')}<select value={chat.mode} onChange={e => chat.onMode(e.target.value)} style={pillSel} data-testid="agent-chat-mode" title={tr('agenttab.mode_tip')}>
+                  {CHAT_MODES.map(m => <option key={m} value={m}>{tr('agenttab.mode_' + m)}</option>)}
+                </select>
+              </label>
               <label className="pill-field">{tr('agenttab.provider')}<select value={chat.value} onChange={e => chat.onProvider(e.target.value)} style={pillSel} data-testid="agent-model-provider">
                   {chat.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}
                 </select>

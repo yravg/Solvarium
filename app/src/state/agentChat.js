@@ -300,6 +300,7 @@ export const agentChatActions = {
     if (idx < 0) return;
     const prop = ag.msgs[idx].proposal;
     if (!prop || prop.status !== 'pending') return;
+    if (accept && prop.planOnly) return; // AGT-003: a Plan proposal is for review only
     const sess = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
     if (sess && sess.project && sess.project !== this.agentProjectTag().project) return; // expired: asked on another project
     if (this._stream === 1) return; // a large set is streaming in; Cancel is on its progress bar
@@ -457,6 +458,7 @@ export const agentChatActions = {
           })],
           onProvider: (id) => this.agentModelSet(id === 'rules' ? { on: false } : { on: true, providerId: id }),
           onModel: (model) => this.agentModelSet({ provider: { id: prov.id, model } }),
+          mode: ag.chatMode || 'agent', onMode: (chatMode) => this.setState(s => ({ agent: { ...s.agent, chatMode } })),
         };
       })(),
       onAgOpenModels: () => this.setState({ tab: 'models' }),
@@ -557,7 +559,7 @@ export const agentChatActions = {
         t: m.t, status: m.proposal.status, summary: m.proposal.summary,
         expired: m.proposal.status === 'pending' && !!sessProject && sessProject !== tag.project,
         from: sessProject,
-        structural: !!m.proposal.structural,
+        structural: !!m.proposal.structural, planOnly: !!m.proposal.planOnly,
         matches: m.proposal.matches || m.matches || [],
         scenarioName: m.proposal.scenarioName || null,
         impact: m.proposal.impact || null,
