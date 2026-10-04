@@ -1,0 +1,197 @@
+// Live analysis answers of the chat agent (QSR-012, TIA-001, PRG-001): a Monte Carlo run, a fragnet impact and a progress preview on the OPEN
+// project, through the same modules the analysis screens use. Loaded on demand by state/agentChat.js (`live`), so none of it is in the entry
+// chunk. Everything above `live` is pure: it answers from the project and the request, writes nothing, and asks when the request does not say
+// enough (AST-013: nothing is assumed). An answer is { text, meta?, ref?, ids?, state? } as analysisTools.js `answerCore` returns it.
+import { simFacts } from '../analysis/reports/pack.js';
+import { convergence } from '../analysis/risk/sensitivity.js';
+import { runFingerprint } from '../analysis/risk/fingerprint.js';
+import { impact, validateFragnet, MIP_TIA } from '../analysis/forensics/tia.js';
+import { recoveryPlan } from '../analysis/forensics/recovery.js';
+import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.js';
+import { statusUpdate } from '../analysis/progress/status.js';
+import { parseProgressCsv } from '../analysis/progress/pulls.js';
+import { solveCPM } from '../engine/engine.js';
+
+const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const ask = (text, ref) => ({ state: 'unavailable', text, ref });
+const DATE = /(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/;
+const isoOf = (m) => { const [d, mo, y] = m.slice(-3); return `${y.length === 2 ? '20' + y : y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`; }; // m: a DATE match
+// The activity a text names: the first word that is an Activity ID (any case), else the one activity whose full name is in the text.
+// after ('of|for'): only the word following one of these counts as an ID, so a numeric ID is never read out of another number of the sentence.
+const actIn = (text, project, after) => {
+  const lo = String(text).toLowerCase(), by = new Map(project.activities.map(a => [String(a.id).toLowerCase(), a]));
+  const words = after ? [...lo.matchAll(new RegExp('\\b(?:' + after + ')\\s+([a-z0-9._-]+)', 'g'))].map(m => m[1]) : lo.split(/[^a-z0-9._-]+/);
+  const w = words.map(x => x.replace(/[.-]+$/, '')).find(x => by.has(x));
+  if (w) return by.get(w);
+  const n = project.activities.filter(a => a.name && a.name.length > 3 && lo.includes(a.name.toLowerCase()));
+  return n.length === 1 ? n[0] : null;
+};
+
+// ------------------------------------------------------------------ QSRA
+const RISK_REF = { to: ['risk', 'results'], label: 'Risk · Simulation results' };
+/** What-if edits of the risk register a question asks for ("R-03 probability 40%", "without R-05"). The stored register is never changed.
+ *  -> { register, changes: [text], unknown: [id named but not in the register] } */
+export function registerEdit(q, register) {
+  const changes = [], out = register.map(r => {
+    const id = esc(r.id);
+    if (new RegExp('\\b(?:remove|close|without|drop)\\s+(?:risk\\s+)?' + id + '\\b', 'i').test(q)) { changes.push(`${r.id} removed`); return { ...r, status: 'closed' }; }
+    const m = new RegExp('\\b' + id + '\\b[^.;]*?\\b(\\d{1,3})\\s*%', 'i').exec(q);
+    if (m && +m[1] <= 100 && +m[1] !== r.prob) { changes.push(`${r.id} probability ${r.prob}% → ${+m[1]}%`); return { ...r, prob: +m[1] }; }
+    return r;
+  });
+  const have = new Set(register.map(r => String(r.id).toLowerCase()));
+  return { register: out, changes, unknown: [...new Set((String(q).match(/\bR-\d+\b/gi) || []).filter(x => !have.has(x.toLowerCase())))] };
+}
+/** P-date answer from a Monte Carlo run made in this turn. mk(register) -> the mc.js cfg; run({ project, cfg, opts }) -> the result (async).
+ *  saved: the facts of the run the Risk screen holds. -> null when that saved run answers the question, else { sim, live } (live = the answer). */
+export async function qsra(q, env, { register = [], mk, opts, run, saved = null, now = Date.now }) {
+  const p = env.project, ed = registerEdit(q, register);
+  if (ed.unknown.length) return { live: ask([{ b: ed.unknown.join(', ') }, ' is not in the risk register of this project. Name a risk of the register, or add it in Risk · Register.'], { to: ['risk', 'register'], label: 'Risk · Register' }) };
+  const subject = actIn(q, p, 'of|for|at');
+  if (saved && !ed.changes.length && !subject && !/\b(re-?run|run|simulate)\b/i.test(q)) return null;
+  const cfg = mk(ed.register);
+  if (!Object.keys(cfg.inputs || {}).length && !(cfg.events || []).length) return { live: ask(['No duration ranges and no accepted risk are set on ', { b: env.meta.rev }, ', so there is nothing to simulate. Set ranges in Risk · Inputs or accept a risk in the register.'], { to: ['risk', 'inputs'], label: 'Risk · Inputs' }) };
+  if (subject) cfg.tracked = [subject.id];
+  const t0 = now(), res = await run({ project: p, cfg, opts });
+  if (!res || !res.ok) return { live: { text: ['The simulation did not run: ' + ((res && res.error) || 'no result') + '.'], ref: RISK_REF } };
+  const sim = simFacts({ ...res, stamp: { mode: cfg.mode } }, env.meta.startDate), secs = Math.round((now() - t0) / 100) / 10, cv = convergence(res);
+  const lv = [...new Set((q.match(/\bp\s?(10|50|80|90)\b/gi) || ['p80']).map(x => +x.replace(/\D/g, '')))];
+  const cost = /\bcost\b/i.test(q) && sim.costP, val = (l) => (cost ? Math.round(sim.costP[l]).toLocaleString('en-GB') : sim['p' + l]);
+  const what = (cost ? 'cost' : 'finish') + (subject ? ` of ${subject.id} ${subject.name}` : '');
+  const text = lv.length === 1 ? [`The P${lv[0]} ${what} is `, { b: val(lv[0]) }, '.'] : [`The ${what} is `, { b: lv.map(l => `P${l} ${val(l)}`).join(' · ') }, '.'];
+  if (ed.changes.length) text.push(` What-if: ${ed.changes.join(', ')}${saved ? ` (the saved run gives P80 ${saved.p80})` : ''}. The register itself is not changed.`);
+  if (/\bcost\b/i.test(q) && !cost) text.push(' No cost is loaded on this project, so the answer is the finish date.');
+  return {
+    sim,
+    live: {
+      text, ids: subject ? [subject.id] : [], ref: { ...RISK_REF, label: RISK_REF.label + ' · ' + env.meta.rev },
+      meta: `Monte Carlo run in this turn (not saved) · ${res.iterations.toLocaleString('en-GB')} iterations · seed ${res.seed} · ${secs} s · P80 ± ${Math.round(cv.delta * 10) / 10} wd over the last ${(cv.window || 0).toLocaleString('en-GB')} iterations${cv.converged ? ' (converged)' : ''} · ${cfg.events.length} risk${cfg.events.length === 1 ? '' : 's'}, ${Object.keys(cfg.inputs || {}).length} ranges · run ${runFingerprint(res)} · ${env.meta.rev}`,
+    },
+  };
+}
+
+// ------------------------------------------------------------------ TIA fragnet
+const TIA_REF = { to: ['forensics', 'tia'], label: 'Forensics · TIA' };
+/** A one-activity fragnet from a sentence: "fragnet: late steel delivery, 8 days before A1120 on 14/10/2024". "before X" puts the delay between
+ *  X and its predecessors; "after X" between X and its successors. -> { ev } or { need: [what the sentence does not say] } */
+export function draftFragnet(q, project, startDate) {
+  const s = q.replace(DATE, ' '), dur = /(\d+)\s*(?:wd|working days?|days?|d)\b/i.exec(s), host = actIn(s, project, 'before|after');
+  const need = [...(dur ? [] : ['the delay in working days']), ...(host ? [] : ['the activity it holds up'])];
+  if (need.length) return { need };
+  const after = new RegExp('\\bafter\\s+' + esc(host.id) + '\\b', 'i').test(s), d = DATE.exec(q);
+  const title = ((/fragnet\s*(?:for|:)?\s*(.+?)\s*(?:,|\d+\s*(?:wd|working|days?|d)\b|$)/i.exec(s) || [])[1] || '').replace(/^(?:a|an|the)\s+/i, '') || 'Delay event';
+  const ties = after
+    ? [{ from: host.id, to: 'F1', type: 'FS', lag: 0 }, ...project.activities.filter(a => (a.preds || []).some(l => l.id === host.id)).map(a => ({ from: 'F1', to: a.id, type: 'FS', lag: 0 }))]
+    : [...(host.preds || []).map(l => ({ from: l.id, to: 'F1', type: 'FS', lag: 0 })), { from: 'F1', to: host.id, type: 'FS', lag: 0 }];
+  return { host, after, ev: { id: 'DRAFT', title, date: d ? isoOf(d) : addDaysIso(startDate, project.dataDate | 0), tag: 'neutral', fragnet: { acts: [{ id: 'F1', name: title, dur: +dur[1] }], links: [], ties } } };
+}
+/** Impact of one delay event on the open project: an event of the TIA store named in the question, else a draft from the sentence. */
+export function fragnetAnswer(q, env, { events = [] } = {}) {
+  const p = env.project, meta = env.meta, r0 = { label: meta.rev, startDate: meta.startDate, project: p };
+  const named = events.find(e => new RegExp('\\b' + esc(e.id) + '\\b', 'i').test(q)) || (/\b(latest|last)\b/i.test(q) && events.length ? [...events].sort((a, b) => String(a.date).localeCompare(String(b.date))).pop() : null);
+  const dr = named ? { ev: named } : draftFragnet(q, p, meta.startDate);
+  if (dr.need) return ask(['A fragnet needs ', { b: dr.need.join(' and ') }, `. Say it in one line, for example "fragnet: late steel delivery, 8 days before ${(p.activities.find(a => a.dur > 0) || {}).id || 'A1'}"` + (events.length ? `, or name a saved event (${events.map(e => e.id).slice(0, 5).join(', ')}).` : '.') + ' Nothing is assumed.'], { ...TIA_REF, label: TIA_REF.label + ' · add an event' });
+  const ev = dr.ev, v = validateFragnet(r0, ev);
+  if (!v.ok) return ask([`The fragnet of ${named ? ev.id : 'this draft'} cannot be inserted: `, { b: v.errors.map(e => e.msg).join(' ') }], TIA_REF);
+  let im; try { im = impact(r0, ev, milestoneIds({ project: p })); } catch (e) { return { text: ['The impacted schedule does not solve: ' + e.message], ref: TIA_REF }; }
+  const { base, impacted, finish } = im, open = p.activities.filter(a => tfWd(base, a.id) != null);
+  // float consumption: every open activity whose total float fell, most consumed first; the critical set before and after
+  const used = open.map(a => ({ id: a.id, name: a.name, before: tfWd(base, a.id), after: tfWd(impacted, a.id) })).filter(x => x.after != null && x.after < x.before).sort((x, y) => (y.before - y.after) - (x.before - x.after));
+  const crit = (r) => open.filter(a => tfWd(r, a.id) === 0).map(a => a.id), c0 = crit(base), c1 = crit(impacted), joined = c1.filter(id => !c0.includes(id));
+  const moved = im.rows.filter(x => x.id !== finish.id && x.days);
+  const rec = finish.days > 0 ? recoveryPlan(r0, [ev]) : null;
+  const acts = ev.fragnet.acts.map(a => `${a.name} ${a.dur} wd`).join(', '), ties = ev.fragnet.ties.map(t => `${t.from} → ${t.to}`).join(', ');
+  const lines = [
+    `\n\n**Fragnet** ${named ? ev.id + ' ' + (ev.title || '') : 'draft'} (${dmy(ev.date)}): ${acts}; tie-ins ${ties}.`,
+    moved.length ? `\n**Milestones** ${moved.slice(0, 5).map(x => `${x.id} ${sgn(x.days)} wd`).join(' · ')}.` : '',
+    `\n**Float used** ${used.length ? used.slice(0, 5).map(x => `${x.id} ${x.before} → ${x.after} wd`).join(' · ') + (used.length > 5 ? ` · ${used.length - 5} more` : '') : 'none'}.`,
+    `\n**Critical path** ${c0.length} activities before, ${c1.length} after${joined.length ? ` (now critical: ${joined.slice(0, 6).join(', ')})` : ''}.`,
+    `\n**Entitlement** ${Math.max(0, finish.days)} wd by prospective TIA (${MIP_TIA}) on ${meta.rev}. Assumptions to check: the fragnet durations and tie-ins are as stated; liability is not assessed (event tagged ${ev.tag || 'neutral'}); concurrent delay is not netted off; no mitigation is applied.`,
+    rec ? `\n**Recovery** ${rec.edits.length ? rec.edits.map(e => `${e.activityId} ${e.before} → ${e.after} wd`).join(' · ') + ` recovers ${rec.recoveredWd} of ${rec.delayWd} wd` + (rec.residualWd ? `, ${rec.residualWd} wd remain` : '') : 'no open driving activity can be shortened'}.` : '',
+    named ? '' : '\nDraft only: nothing is saved. Add the event in Forensics · TIA to keep it.',
+  ];
+  return {
+    ids: [...new Set([...ev.fragnet.ties.flatMap(t => [t.from, t.to]).filter(id => base.byId.has(id)), ...used.slice(0, 5).map(x => x.id)])],
+    text: [`Completion ${dmy(finish.before)} → `, { b: `${dmy(finish.after)} (${sgn(finish.days)} wd)` }, '.', ...lines.filter(Boolean)],
+    meta: `TIA prospective · ${MIP_TIA} · ${meta.rev}`, ref: { ...TIA_REF, label: TIA_REF.label + ' · ' + meta.rev },
+  };
+}
+
+// ------------------------------------------------------------------ progress
+const PROGRESS_REF = { to: ['projects', 'portfolio'], label: 'Projects · Portfolio · progress round' };
+/** Reported progress out of a pasted table (tab, |, ; or comma separated, with a header naming the id column) or free text
+ *  ("A1190 75%", "A1220 started 14/10/2024", "Bulk excavation finished 02/08/2024", "A7 3 days remaining"). Dates become day indices
+ *  of startDate (a finish is exclusive). The status date is the one the text states ("as of …"), else the latest date reported,
+ *  else the project's data date. -> { rows, bad: [text not understood], statusDay } */
+export function parseProgress(text, project, startDate) {
+  const day = (m) => daysBetweenIso(startDate, isoOf(m));
+  const sd = new RegExp('(?:as of|as at|status date|data date)\\s*:?\\s*' + DATE.source, 'i').exec(text);
+  const body = String(text).replace(sd ? sd[0] : '', ' ').replace(/^[^:\n]*progress[^:\n]*:/i, ' ');
+  const lines = body.split(/\r?\n/).map(l => l.trim()).filter(Boolean), cells = (l) => l.replace(/^\||\|$/g, '').split(/\t|\||;|,/).map(c => c.trim());
+  const h = lines.findIndex(l => /\t|\||;|,/.test(l) && cells(l).some(c => /^(id|activity|task|activity id)$/i.test(c)));
+  let rows = [], bad = [];
+  if (h >= 0) {
+    const head = cells(lines[h]).map(c => c.toLowerCase()), fin = head.findIndex(c => /finish/.test(c));
+    const csv = [head.join(','), ...lines.slice(h + 1).filter(l => !/^[\s|:-]+$/.test(l)).map(l => cells(l).map((c, k) => { const d = DATE.exec(c); return d ? day(d) + (k === fin ? 1 : 0) : c.replace(/%$/, ''); }).join(','))].join('\n');
+    const r = parseProgressCsv(csv);
+    rows = r.rows.map(x => ({ ...x, id: (actIn(x.id, project) || x).id })); bad = r.bad.map(b => b.text);
+  } else {
+    for (const seg of body.split(/\n|;|,(?!\d)|\.\s/).map(x => x.trim()).filter(x => /\d|\b(start|finish|complete)/i.test(x))) {
+      const a = actIn(seg, project), s = a ? seg.replace(new RegExp('\\b' + esc(a.id) + '\\b', 'i'), ' ') : seg, row = a && { id: a.id, source: 'user' };
+      if (!a) { bad.push(seg); continue; }
+      const st = new RegExp('start(?:ed|s)?\\s*(?:on)?\\s*' + DATE.source, 'i').exec(s), fi = new RegExp('(?:finish(?:ed|es)?|complete[ds]?)\\s*(?:on)?\\s*' + DATE.source, 'i').exec(s);
+      const pc = /(\d{1,3}(?:\.\d+)?)\s*%/.exec(s), rm = /(\d+)\s*(?:wd|working days?|days?|d)\s*(?:remain|left|to go)|remain(?:ing)?\s*:?\s*(\d+)/i.exec(s);
+      if (st) row.actStart = day(st);
+      if (fi) row.actFinish = day(fi) + 1;
+      if (pc) row.pct = +pc[1]; else if (fi || /\b(finished|complete[d]?)\b/i.test(s)) row.pct = 100;
+      if (rm) row.remain = +(rm[1] || rm[2]);
+      if (Object.keys(row).length > 2) rows.push(row); else bad.push(seg);
+    }
+  }
+  const last = Math.max(-1, ...rows.flatMap(r => [r.actStart ?? -1, r.actFinish != null ? r.actFinish - 1 : -1]));
+  return { rows, bad, statusDay: sd ? day(sd) : last >= 0 ? last : project.dataDate > 0 ? project.dataDate : null };
+}
+/** Preview of a progress update on the open project (statusUpdate; partial unless the request says full or auto). Nothing is committed. */
+export function progressAnswer(q, env) {
+  const p = env.project, meta = env.meta, pr = parseProgress(q, p, meta.startDate), eg = (p.activities.find(a => a.dur > 0) || {}).id || 'A1';
+  if (!pr.rows.length) return ask([pr.bad.length ? 'No activity of this project matches ' : 'No progress rows are in the request', pr.bad.length ? { b: pr.bad.slice(0, 3).join('; ') } : '', `. Paste the table (id, pct, start, finish, remain) or write it out, for example "record progress as of ${dmy(addDaysIso(meta.startDate, 30))}: ${eg} 50%". Nothing is assumed.`], PROGRESS_REF);
+  if (pr.statusDay == null || pr.statusDay < 0) return ask(['The status date is missing: add ', { b: 'as of dd/mm/yyyy' }, ' to the request.'], PROGRESS_REF);
+  const mode = /\bfull\b/i.test(q) ? 'full' : /\bauto\b/i.test(q) ? 'auto' : 'partial';
+  const r = statusUpdate(p, pr.rows, { mode, statusDay: pr.statusDay });
+  if (!r.ok) return { text: ['The update cannot be previewed: ' + r.error + '.'], ref: PROGRESS_REF };
+  const d = (t) => dmy(addDaysIso(meta.startDate, t)), fin = (x) => { const c = solveCPM(x); return c.ok ? c.makespan : null; }, f0 = fin(p), f1 = fin(r.project);
+  const val = (c, v) => (v == null ? '—' : c.field === 'actStart' ? d(v) : c.field === 'actFinish' ? d(v - 1) : String(v));
+  const ids = [...new Set(r.changes.map(c => c.id))];
+  const lines = [
+    r.changes.length ? '\n' + r.changes.slice(0, 12).map(c => `\n- ${c.id} ${c.field}: ${val(c, c.from)} → ${val(c, c.to)}`).join('') + (r.changes.length > 12 ? `\n- … ${r.changes.length - 12} more` : '') : '',
+    r.refused.length ? `\n\nRefused: ${r.refused.map(x => `${x.row.id} (${x.reason})`).join(', ')}.` : '',
+    pr.bad.length ? `\n\nNot understood: ${pr.bad.slice(0, 5).join('; ')}.` : '',
+    r.missing.length ? `\n\nNot reported but due: ${r.missing.slice(0, 6).map(m => `${m.id} (${m.why})`).join(', ')}${r.missing.length > 6 ? ` and ${r.missing.length - 6} more` : ''}.` : '',
+    f0 != null && f1 != null ? `\n\nFinish ${d(Math.max(0, f0 - 1))} → ${d(Math.max(0, f1 - 1))} (${sgn(f1 - f0)} d).` : '',
+    '\n\nPreview only: nothing is changed in the schedule.',
+  ];
+  return {
+    ids, text: [`Progress as of ${d(pr.statusDay)} (${mode}): `, { b: `${r.changes.length} change${r.changes.length === 1 ? '' : 's'} on ${ids.length} activit${ids.length === 1 ? 'y' : 'ies'}` }, '.', ...lines.filter(Boolean)],
+    meta: `Progress · status date ${d(pr.statusDay)} · data date ${d(r.dataDate.from)} → ${d(r.dataDate.to)} · ${meta.rev}`, ref: PROGRESS_REF,
+  };
+}
+
+// ------------------------------------------------------------------ glue (browser): fills env.sim / env.live for answerAnalysis
+export async function live(app, key, msg, env, ctx) {
+  if (key === 'fragnet') {
+    let events = []; try { events = (await import('../views/analysis/forensics/useRevisions.js')).tiaStoreFor(ctx).events() || []; } catch { events = []; }
+    env.live = fragnetAnswer(msg, env, { events });
+  } else if (key === 'progress') env.live = progressAnswer(msg, env);
+  else {
+    const [C, { startSimulation }] = await Promise.all([import('../views/analysis/risk/common.jsx'), import('../analysis/risk/mcPool.js')]);
+    const st = C.riskState(ctx), p = env.project;
+    const r = await qsra(msg, env, {
+      register: st.register, saved: env.sim, mk: (register) => C.buildCfg({ ...st, register }, st.mode, p, ctx.cpm),
+      opts: { iterations: st.iterations, seed: st.seed, rc: st.rc, hours: true, startDate: ctx.startDate },
+      run: ({ cfg, opts }) => new Promise((res, rej) => startSimulation({ project: { name: p.name, activities: p.activities, calendars: p.calendars, defaultCal: p.defaultCal, horizon: p.horizon, dataDate: p.dataDate, resources: p.resources || [], dayCost: p.dayCost }, cfg, opts }, { onDone: res, onError: (e) => rej(new Error(String(e))) })),
+    });
+    if (!r) return;
+    if (r.sim) env.sim = r.sim;
+    if (key === 'pdate' || !r.sim) env.live = r.live;
+  }
+}
