@@ -98,6 +98,15 @@ console.log('cost model from the cost source order (US-CRA01): priceProject, mis
   put({ ...base, indirectEndMilestone: 'A29' }, 'CRA-empty');
   const none = M.pricedCost(mkq({}, null, 'CRA-empty')), hn = txt(M.renderToString(M.createElement(M.CostRisk, { ctx: mkq({}, null, 'CRA-empty') })));
   ok(none.priced === 0 && none.missing.length === none.of && hn.includes('No cost model') && hn.includes('Nothing is priced yet'), 'nothing priced: "No cost model" with the reason, no figure invented');
+  // RSK-004: cost loaded from estimates alone (optional: with none there is no cost model, above). The run carries it and reports the exposure
+  { put({ ...base, wbsEstimate: [{ wbs: 'Superstructure', td: 70000, fixed: 5000 }, { wbs: 'Envelope', td: 30000, fixed: 0 }], indirectEndMilestone: 'A29' }, 'CRA-est');
+    const est = M.pricedCost(mkq({}, null, 'CRA-est')), under = live.filter(a => ['Superstructure', 'Envelope'].includes(a.wbs));
+    const tot = Object.values(est.items).reduce((t, c) => t + c.timeDep + c.fixed, 0);
+    ok(under.length > 2 && est.priced === under.length && est.sources['WBS estimate'] === under.length && Math.abs(tot - 105000) < 1e-6 && under.every(a => est.items[a.id].timeDep > 0) && est.missing.length === est.of - under.length, `RSK-004: a WBS estimate prices the work under it (${est.priced} activities, total ${Math.round(tot)}), spread by remaining duration; the rest stays unpriced`);
+    const rEst = simulate(Q, { inputs: Object.fromEntries(under.map(a => [a.id, { o: a.dur, ml: a.dur, p: a.dur * 2, dist: 'tri' }])), cost: est }, { iterations: 300, seed: 3 }), sEst = costSummary(rEst, detCost(est));
+    ok(rEst.hasCost && Math.abs(sEst.budget - 105000) < 1e-6 && sEst.p80 > sEst.budget && sEst.contingency === sEst.p80 - sEst.budget && sEst.p50 <= sEst.p80 && sEst.p80 <= sEst.p90, `RSK-004: the QSRA run reports the cost exposure from the estimates: P50 ${Math.round(sEst.p50)}, P80 ${Math.round(sEst.p80)}, ${Math.round(sEst.contingency)} above the estimate`);
+    ok(!simulate(Q, { inputs: Object.fromEntries(under.map(a => [a.id, { o: a.dur, ml: a.dur, p: a.dur * 2, dist: 'tri' }])) }, { iterations: 100, seed: 3 }).hasCost, 'RSK-004: cost loading is optional: a run without it has no cost figures');
+  }
   // cost already in the XER wins (source 1) and the XER text is read when the open file is one
   { put(inp, 'CRA-xer');
     let text = projectToXER(Q, cpmQ, { cpm: cpmQ, start: '2024-07-15' });
