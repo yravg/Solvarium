@@ -1,0 +1,42 @@
+// UI-003: the split workspace. The right-pane view chooser lists the seven views, opens only the ones that have a real window, and each pane
+// (left grid + Gantt, right view, agent) closes and reopens. Node, no browser.
+// Usage: node scripts/test-pl9-panes.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { loadFeatures } from './lib-workspace.mjs';
+import * as R from '../src/workspace/logic/rightViews.js';
+
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
+const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
+const src = (p) => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
+
+const feats = await loadFeatures();
+const ids = new Set(feats.map(f => f.d.id));
+eq(R.RIGHT_VIEWS.map(v => v.key), ['timeloc', 'combined', 'evaluation', 'summary', 'progress', 'poap', 'map'], 'the seven views of UI-003, in the PRD order');
+ok(R.RIGHT_VIEWS.every(v => v.id === null || ids.has(v.id)), 'every listed window id is a registered feature');
+eq(R.RIGHT_VIEWS.filter(v => !v.id).map(v => v.key), ['combined', 'poap', 'map'], 'the views without a window are named, not invented');
+const rows = R.rightRows(id => ids.has(id));
+eq(rows.filter(r => r.available).length, 4, 'four views open a real window');
+ok(rows.filter(r => !r.available).every(r => r.id === null), 'a view without a window is listed as unavailable');
+
+const wins = { a: { id: 'F72' }, b: { id: 'F10' } };
+eq(R.frontRight({ wins, focus: 'a' }), 'F72', 'the right view in front is the focused chooser window');
+eq(R.frontRight({ wins, focus: null }), 'F10', 'else the newest open right view');
+eq(R.frontRight({ wins: { x: { id: 'F01' } }, focus: 'x' }), null, 'a window that is not a right view is not one');
+eq(R.rightKeys({ wins: { ...wins, c: { id: 'F01' } } }), ['a', 'b'], 'closing the right pane closes every right view window');
+
+const st = mem();
+eq(R.readPanes(st), { left: true, agent: true }, 'all panes open by default');
+R.savePanes(st, { left: false, agent: true });
+eq(R.readPanes(st), { left: false, agent: true }, 'a closed pane stays closed after a reload');
+eq(R.readPanes({ getItem: () => '{"left":5,"zzz":1}' }), { left: true, agent: true }, 'junk in storage is ignored');
+eq(R.setPane({ left: true, agent: true }, 'agent', false), { left: true, agent: false }, 'close one pane');
+eq(R.setPane({ left: true, agent: true }, 'bogus', false), { left: true, agent: true }, 'unknown pane is refused');
+
+console.log('wiring');
+ok(/F88/.test(src('workspace/features/F88.js')) && /import\(/.test(src('workspace/features/F88.js')), 'F88 is a lazy window');
+const app = src('App.jsx');
+ok(/pn\.left/.test(app) && /pn\.agent/.test(app) && /panesNow/.test(app), 'App hides the left and agent pane from state.panes');
+ok(/panesSet/.test(src('state/workspace.js')), 'panesSet is a workspace action');
+console.log('test-pl9-panes: ' + n + ' checks passed');
