@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import * as W from '../src/workspace/logic/chatWire.js';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
 import * as O from '../src/workspace/logic/optRun.js';
 import { progressOf, sparkPoints } from '../src/workspace/logic/optOverlay.js';
 import { normalizeLevers } from '../src/workspace/logic/optSoft.js';
@@ -19,6 +20,7 @@ const clone = (p) => ({ ...p, activities: p.activities.map(a => ({ ...a, preds: 
 const fakeApp = (project) => {
   const app = { project, E, state: { startDate: '2024-07-15', anim: { phase: 'idle' } }, scenarios: [], saved: 0, order: [], orderRule: 'LST', activeScenarioId: null,
     span: (r) => r.makespanWd, unit: () => 'wd', cloneProject: clone, saveScenarios() { this.saved++; }, setState() {}, curSchedule: () => E.solveCPM(app.project),
+    schedule: () => scheduleApi(app), // AGT-001: the chat reaches the engine through the typed schedule API
     wsSetExt(id, data) { app.project = { ...app.project, ext: { ...(app.project.ext || {}), [id]: data } }; return { ok: true }; } };
   return app;
 };

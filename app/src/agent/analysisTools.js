@@ -141,7 +141,9 @@ export function guardProposal(a) {
   const warnings = guardFindings(g).filter(f => f.status === 'Warning').length;
   return { ...a, proposal: { ...a.proposal, guard: { loops: 0, warnings } } };
 }
-const finishOf = (E, project, meta) => { const c = E.solveCPM(project); return c.ok ? { t: c.makespan, label: dmy(isoAdd(meta.startDate, Math.max(0, c.makespan - 1))) } : null; };
+// AGT-001: the chat hands over the typed schedule API (env.schedule, agent/scheduleApi.js); the Reports screen hands over the engine
+const solve = (env, project = env.project) => (env.schedule ? env.schedule.cpm(project) : env.E.solveCPM(project));
+const finishOf = (env, project, meta) => { const c = solve(env, project); return c.ok ? { t: c.makespan, label: dmy(isoAdd(meta.startDate, Math.max(0, c.makespan - 1))) } : null; };
 // Pick the two revisions a question names ("Update 3 against Update 4"), else the last two.
 export function pickRevisions(q, revs) {
   const named = [...String(q).matchAll(/\b(update|rev(?:ision)?)\s*0*(\d+)/gi)].map(m => revs.find(r => new RegExp('\\b' + m[1].slice(0, 3) + '\\w*\\s*0*' + m[2] + '\\b', 'i').test(r.label || '')) || m[0]);
@@ -154,7 +156,7 @@ export function proposalExpired(proposal, env) {
   const b = proposal && proposal.basis;
   if (!b || !env.project) return null;
   if (b.rev !== env.meta.rev) return `Made on ${b.rev}; ${env.meta.rev} is open now. Ask again.`;
-  const c = env.E.solveCPM(env.project);
+  const c = solve(env);
   return c.ok && c.makespan !== b.makespan ? 'The schedule changed since this proposal. Ask again.' : null;
 }
 // T-28-11: the scorecard composite the Scorecard screen shows (env.sc, same model), cited with version and data date.
@@ -198,18 +200,18 @@ function answerCore(q, env) {
   if (key === 'risks') return riskAnswer(env, identifyRisks({ ...env, facts: env.facts || kbFacts() }), null);
   if (key === 'cleanse' || key === 'openends') {
     const only = key === 'openends', title = only ? 'Fix open ends' : 'Cleanse';
-    const cpm = env.E.solveCPM(p);
+    const cpm = solve(env, p);
     if (!cpm.ok) return { key, text: ['The schedule does not solve: ' + cpm.error] };
     const { props } = proposeCleanse(p, cpm, { startDate: meta.startDate, rules: only ? new Set(['open', 'leads']) : undefined });
     if (!props.length) return { key, text: [only ? 'No open ends or leads to fix: schedule housekeeping looks clean.' : 'Nothing to cleanse: no open ends, leads, long lags, hard constraints, high float or long durations.'], ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse' } };
-    const np = applyProposals(p, props).project, b = finishOf(env.E, p, meta), a = finishOf(env.E, np, meta);
+    const np = applyProposals(p, props).project, b = finishOf(env, p, meta), a = finishOf(env, np, meta);
     if (!a) return { key, text: ['The cleansed schedule does not solve; review the fixes one by one in Cleanse.'], ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse' } };
     return { key, proposal: { title, rows: props.map(x => ({ id: x.title.split(' ')[0], name: x.title, what: x.tag, before: '', after: x.detail })), summary: [`Finish ${b.label} → `, { b: a.label + ' 17:00' }, ` (${a.t - b.t >= 0 ? '+' : '−'}${Math.abs(a.t - b.t)} d) · ${props.length} cleanse fixes`], project: np, props, basis: { rev: meta.rev, makespan: b.t } }, ref: { to: ['assurance', 'cleanse'], label: 'Assurance · Cleanse · ' + meta.rev } };
   }
   if (key === 'uncertainty') {
     const ranges = expandTemplate(p), ids = Object.keys(ranges);
     if (!ids.length) return na(key, ['No activity is long enough for the uncertainty template (3 wd or more, not complete). Enter ranges by hand in Risk · Inputs.'], { to: ['risk', 'inputs'], label: 'Risk · Inputs' });
-    const b = finishOf(env.E, p, meta);
+    const b = finishOf(env, p, meta);
     const byId = new Map(p.activities.map(x => [x.id, x]));
     return { key, proposal: { title: 'Uncertainty template', review: true, ranges, rows: ids.map(id => ({ id, name: byId.get(id).name, what: 'range', before: ranges[id].ml + ' wd', after: `O ${ranges[id].o} · ML ${ranges[id].ml} · P ${ranges[id].p}` })), summary: ['Deterministic finish stays ', { b: (b ? b.label : '—') + ' 17:00' }, ` · ${ids.length} ranges · O 90% · P 140%`] }, ref: { to: ['risk', 'inputs'], label: 'Risk · Inputs · ' + meta.rev } };
   }
@@ -253,7 +255,7 @@ function answerCore(q, env) {
   if (key === 'costcurve') {
     const cr = (env.crash || []).filter(c => c.slope != null && c.maxCutWd > 0);
     if (!cr.length) return na(key, ['Crash slopes are not set for this project. Enter crash limits and cost slopes in Time–Cost first.'], { to: ['timecost', 'crash'], label: 'Time–Cost · Crash' });
-    const r = crashLeastCost(env.E, p, cr);
+    const r = crashLeastCost({ solveCPM: (q) => solve(env, q) }, p, cr);
     if (!r.ok) return { key, text: ['Cannot read the curve: ' + r.error] };
     const d = (t) => dmy(isoAdd(meta.startDate, Math.max(0, t - 1)));
     return { key, ids: r.cuts.map(c => c.id), text: [`Finish ${d(r.before)}; the full crash reaches `, { b: d(r.after) + ' (−' + (r.before - r.after) + ' d)' }, ` for ${Math.round(r.cost * 10) / 10} in ${r.steps.length} steps.`], meta: `Time–Cost · ${meta.rev} · ${parityNote(env.parity)}`, ref: { to: ['timecost', 'crash'], label: 'Time–Cost · Crash · ' + meta.rev } };
@@ -261,7 +263,7 @@ function answerCore(q, env) {
   // crash
   const crash = (env.crash || []).filter(c => c.slope != null && c.maxCutWd > 0);
   if (!crash.length) return na(key, ['Crash slopes are not set for this project. Enter crash limits and cost slopes in Time–Cost before asking for a least-cost crash.'], { to: ['timecost', 'crash'], label: 'Time–Cost · Crash' });
-  const r = crashLeastCost(env.E, env.project, crash);
+  const r = crashLeastCost({ solveCPM: (q) => solve(env, q) }, env.project, crash);
   if (!r.ok) return { key, text: ['Cannot crash: ' + r.error] };
   if (!r.steps.length) return { key, text: ['No crashable activity on the critical path shortens the finish.'], ref: { to: ['timecost', 'crash'], label: 'Time–Cost · Crash' } };
   const d = (t) => dmy(isoAdd(meta.startDate, Math.max(0, t - 1)));
@@ -309,7 +311,7 @@ const figuresOk = (r) => Number.isFinite(r.prob) && r.prob >= 0 && r.prob <= 100
 // → { ok, rows, rule, lessons, cpm } | { ok: false, error }. Pure: reads the schedule and the history, writes nothing.
 export function identifyRisks(env) {
   const p = env.project;
-  const cpm = env.cpm || env.E.solveCPM(p);
+  const cpm = env.cpm || solve(env, p);
   if (!cpm.ok) return { ok: false, error: cpm.error };
   const res = env.sim && env.sim.crit ? { crit: Object.fromEntries(env.sim.crit) } : null;
   const base = proposeRisks(p, cpm, res);

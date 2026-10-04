@@ -23,7 +23,7 @@ export async function streamEdits(project, edits, { chunk = 50, onChunk = null, 
  *  Resolves true when every edit was shown. The open schedule is put back either way, so the normal Accept (undo, scenario, re-levelling) applies
  *  the whole set once; a chunk the CPM cannot solve is not shown. */
 export async function streamAccept(app, edits, opts = {}) {
-  const base = app.project, cpm0 = app.baseline, show = () => app.setState(s => ({ editRev: s.editRev + 1, convRev: s.convRev + 1 }));
+  const base = app.project, cpm0 = app.baseline, S = app.schedule(), cs = { label: 'Accept', edits }, show = () => app.setState(s => ({ editRev: s.editRev + 1, convRev: s.convRev + 1 }));
   let stop = false, bar = null;
   if (typeof document !== 'undefined') {
     bar = document.body.appendChild(document.createElement('div'));
@@ -36,10 +36,10 @@ export async function streamAccept(app, edits, opts = {}) {
   }
   try {
     const r = await streamEdits(base, edits, { ...opts, shouldStop: () => stop || !!(opts.shouldStop && opts.shouldStop()), onChunk: (p, done, total) => {
-      const cpm = app.E.solveCPM(p);
-      if (cpm.ok) { app.project = p; app.baseline = cpm; show(); }
+      const cpm = S.cpm(p);
+      if (cpm.ok) { S.commit(cs, { project: p, baseline: cpm }); show(); }
       if (bar) bar.firstChild.textContent = tr('ws.pls.es_progress', { n: done, total });
     } });
     return !r.stopped;
-  } finally { app.project = base; app.baseline = cpm0; show(); if (bar) bar.remove(); }
+  } finally { S.commit(cs, { project: base, baseline: cpm0 }); show(); if (bar) bar.remove(); }
 }
