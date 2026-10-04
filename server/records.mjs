@@ -89,20 +89,28 @@ export function createRecords({ db, auth, now = () => Date.now() }) {
       if (!r) throw new HttpError(404, 'Not found.');
       return row(r);
     },
-    async put(user, orgId, kind, id, { project = null, data } = {}) {
+    async put(user, orgId, kind, id, { project = null, data, base } = {}) {
       await writer(user, orgId); kindOf(kind);
       if (data === undefined) throw new HttpError(400, 'Give the record data.');
+      // COL-001: `base` is the updatedAt the caller read. A record someone changed since then is not overwritten: 409 with the
+      // current record, so the caller merges (collab.mjs mergeEdits) and sends again. Without `base` the write is last-write-wins.
+      // ponytail: compares timestamps (1 ms); a revision counter column is the upgrade if two writes can land in one millisecond.
+      const stale = async (h) => {
+        const cur = base == null ? null : await h.get('SELECT * FROM records WHERE account_id = ? AND kind = ? AND id = ?', Number(orgId), kind, String(id));
+        return cur && cur.updated_at !== String(base) ? new HttpError(409, 'Someone else changed this after you opened it.', { conflict: true, current: row(cur) }) : null;
+      };
       const json = JSON.stringify(data); // size capped by the request body limit in index.mjs
       const upsert = (h) => h.run(`INSERT INTO records (account_id, kind, id, project, data, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (account_id, kind, id) DO UPDATE SET project = excluded.project, data = excluded.data, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
       Number(orgId), kind, String(id), project == null ? null : String(project), json, user.id, iso());
-      if (kind === 'project' || kind === 'version' || kind === 'scenario') {
+      const gated = kind === 'project' || kind === 'version' || kind === 'scenario';
+      if (gated || base != null) {
         // The gate reads plan state and the index, then the write follows: one transaction under the account's write
         // lock, so an archive or a second write cannot slip in between. A refusal is returned (its audit row commits)
         // and thrown after the commit.
         const blocked = await db.tx(async (t) => {
           await t.lockAccount(Number(orgId));
-          const e = await entitlement(t, user, orgId, kind, String(id), data);
+          const e = (await stale(t)) || (gated ? await entitlement(t, user, orgId, kind, String(id), data) : null);
           if (!e) await upsert(t);
           return e;
         });

@@ -120,7 +120,7 @@ export default function F76Window({ api, props }) {
     app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 }));
     return id;
   };
-  const open = (r) => { const id = asScenario(r, t('ws.alr.scn_name', { n: r.name })); app.snapUndo(t('ws.alr.open')); app.restoreScenario(id); api.goTab('gantt'); setMenu(null); };
+  const open = (r) => { const id = asScenario(r, t('ws.alr.scn_name', { n: r.name })); app.snapUndo(t('ws.alr.open'), 'alert'); app.restoreScenario(id); api.goTab('gantt'); setMenu(null); };
   const openTab = (r) => { const id = asScenario(r, t('ws.alr.scn_name', { n: r.name })); setMenu(null); window.open(app.viewShareUrl({ ...app.currentView(), tab: 'gantt', scenario: id }), '_blank', 'noopener'); };
   const copy = (r) => { asScenario(r); setMenu(null); api.toast(t('ws.alr.copied')); };
   const compare = (r) => { asScenario(r); setMenu(null); api.open('F80'); };

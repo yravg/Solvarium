@@ -9,6 +9,9 @@
 //   visibleNodes(org, userId, nodes)          -> the nodes the user can see
 //   checkAccess(org, userId, project, { activityId, group, write }) -> { ok: true } | { ok: false, status: 404 | 403, reason }
 //   guardFor(org, userId, project)            -> (entry, stmt) => null | { status, reason }   the script session's `guard`; hiddenFor(...) its `hidden`
+//   user groups (COL-002)                     org.groups = [{ id: 'g:<name>', name, members: [user id] }]; a grant whose `user` is a group id applies to every member, a grant
+//                                             of the person beats a group grant of the same node and field group. setGroup(org, { id, name, members }, by) is the admin action.
+//   canApprove(org, userId, node)             an approver or an admin who can see the node: the approver reads, never writes, and signs off
 //   setGrant / clearGrant / invite / acceptInvite / revokeInvite / setRole   admin actions, each leaves one audit row
 //   previewNotification / sendNotifications   recipients without e-mail listed and skipped; sending needs the confirmation; one audit row per mail
 //   setChat / postMessage / visibleThreads    chat threads: off by default, they follow the access rights
@@ -17,8 +20,8 @@ import { argDigest } from './cmdRegistry.js';
 
 export const GROUPS = ['schedule', 'cost', 'progress', 'notes'];
 export const LEVELS = ['none', 'read', 'write'];
-export const ROLES = ['viewer', 'planner', 'admin'];
-export const ROLE_LEVEL = { viewer: 'read', planner: 'write', admin: 'write' };
+export const ROLES = ['viewer', 'approver', 'planner', 'admin'];
+export const ROLE_LEVEL = { viewer: 'read', approver: 'read', planner: 'write', admin: 'write' };
 /** the server's organisation roles in the workspace's role names */
 export const SERVER_ROLE = { owner: 'admin', editor: 'planner', viewer: 'viewer' };
 /** commands the registry shows but this build cannot run: they need a contract (documents, mail, WEB storage) that does not exist here */
@@ -29,6 +32,7 @@ const rank = (l) => LEVELS.indexOf(l);
 const rowOf = (org, by, action, target, detail, now) => ({ at: new Date(now).toISOString(), user: by, action, target: target || '', detail: detail || '' });
 const withAudit = (org, patch, row) => ({ ...org, ...patch, audit: [...org.audit, row] });
 const userOf = (org, id) => org.users.find(u => u.id === id || u.email === id) || null;
+const inGroup = (org, gid, uid) => (org.groups || []).some(g => g.id === gid && g.members.includes(uid));
 const isAdmin = (org, by) => { const u = userOf(org, by); return !!u && u.role === 'admin'; };
 const denied = (reason) => ({ ok: false, status: 403, error: reason });
 
@@ -42,19 +46,21 @@ export function levelOf(org, userId, node, group) {
   const u = userOf(org, userId); if (!u) return 'none';
   let best = null, bs = -1;
   for (const g of org.grants) {
-    if (g.user !== u.id || (g.node !== '*' && g.node !== node) || (g.group !== '*' && g.group !== group)) continue;
-    const s = (g.node === node ? 2 : 0) + (g.group === group ? 1 : 0);
+    const own = g.user === u.id;
+    if ((!own && !inGroup(org, g.user, u.id)) || (g.node !== '*' && g.node !== node) || (g.group !== '*' && g.group !== group)) continue;
+    const s = (g.node === node ? 4 : 0) + (g.group === group ? 2 : 0) + (own ? 1 : 0);
     if (s >= bs) { bs = s; best = g.level; }
   }
   return best || ROLE_LEVEL[u.role] || 'none';
 }
 export const nodeVisible = (org, userId, node) => GROUPS.some(g => levelOf(org, userId, node, g) !== 'none');
+export const canApprove = (org, userId, node) => { const u = userOf(org, userId); return !!u && (u.role === 'approver' || u.role === 'admin') && nodeVisible(org, userId, node); };
 export const visibleNodes = (org, userId, nodes) => nodes.filter(n => nodeVisible(org, userId, n));
 /** the matrix the window shows: rows = users, columns = node x group, each cell { level, source: 'grant' | 'role' } */
 export function matrix(org, nodes) {
   return org.users.map(u => ({ user: u.id, name: u.name, role: u.role, cells: nodes.flatMap(n => GROUPS.map(g => {
     const lv = levelOf(org, u.id, n, g), role = ROLE_LEVEL[u.role];
-    return { node: n, group: g, level: lv, source: lv === role && !org.grants.some(x => x.user === u.id && (x.node === '*' || x.node === n) && (x.group === '*' || x.group === g)) ? 'role' : 'grant' };
+    return { node: n, group: g, level: lv, source: lv === role && !org.grants.some(x => (x.user === u.id || inGroup(org, x.user, u.id)) && (x.node === '*' || x.node === n) && (x.group === '*' || x.group === g)) ? 'role' : 'grant' };
   })) }));
 }
 const nodeOfActivity = (project, id) => { const a = (project.activities || []).find(x => x.id === id); return a ? a.wbs || '' : null; };
@@ -80,7 +86,7 @@ export function guardFor(org, userId, project) {
 // ---------------------------------------------------------------- admin actions (each: { ok, org } | { ok: false, status, error })
 export function setGrant(org, g, by, now = Date.now()) {
   if (!isAdmin(org, by)) return denied('only an admin changes access rights');
-  if (!userOf(org, g.user)) return { ok: false, status: 404, error: 'no user ' + g.user };
+  if (!userOf(org, g.user) && !(org.groups || []).some(x => x.id === g.user)) return { ok: false, status: 404, error: 'no user ' + g.user };
   if (!LEVELS.includes(g.level)) return { ok: false, status: 400, error: 'level is none, read or write' };
   if (g.group !== '*' && !GROUPS.includes(g.group)) return { ok: false, status: 400, error: 'group is ' + GROUPS.join(', ') + ' or *' };
   const rest = org.grants.filter(x => !(x.user === g.user && x.node === g.node && x.group === g.group));
@@ -91,9 +97,18 @@ export function clearGrant(org, g, by, now = Date.now()) {
   const rest = org.grants.filter(x => !(x.user === g.user && x.node === g.node && x.group === g.group));
   return { ok: true, org: withAudit(org, { grants: rest }, rowOf(org, by, 'grant-clear', g.user, g.node + ' / ' + g.group, now)) };
 }
+/** a user group: create it, rename it or replace its members */
+export function setGroup(org, g, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes user groups');
+  const id = String(g.id || ''), members = [...new Set(g.members || [])];
+  if (!/^g:[\w-]{1,40}$/.test(id)) return { ok: false, status: 400, error: 'a group id is g:<name>' };
+  const gone = members.find(m => !userOf(org, m)); if (gone) return { ok: false, status: 404, error: 'no user ' + gone };
+  const groups = [...(org.groups || []).filter(x => x.id !== id), { id, name: String(g.name || id.slice(2)), members: members.map(m => userOf(org, m).id) }];
+  return { ok: true, org: withAudit(org, { groups }, rowOf(org, by, 'group', id, members.length + ' member(s)', now)) };
+}
 export function setRole(org, userId, role, by, now = Date.now()) {
   if (!isAdmin(org, by)) return denied('only an admin changes roles');
-  if (!ROLES.includes(role)) return { ok: false, status: 400, error: 'role is viewer, planner or admin' };
+  if (!ROLES.includes(role)) return { ok: false, status: 400, error: 'role is ' + ROLES.join(', ') };
   const u = userOf(org, userId); if (!u) return { ok: false, status: 404, error: 'no user ' + userId };
   if (u.role === 'admin' && role !== 'admin' && org.users.filter(x => x.role === 'admin').length < 2) return { ok: false, status: 409, error: 'the last admin keeps the role' };
   return { ok: true, org: withAudit(org, { users: org.users.map(x => (x.id === u.id ? { ...x, role } : x)) }, rowOf(org, by, 'role', u.id, u.role + ' to ' + role, now)) };
@@ -103,7 +118,7 @@ export function invite(org, i, by, now = Date.now()) {
   if (!isAdmin(org, by)) return denied('only an admin invites people');
   const email = String(i.email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return { ok: false, status: 400, error: '"' + i.email + '" is not an e-mail address' };
-  if (!ROLES.includes(i.role)) return { ok: false, status: 400, error: 'role is viewer, planner or admin' };
+  if (!ROLES.includes(i.role)) return { ok: false, status: 400, error: 'role is ' + ROLES.join(', ') };
   if (org.users.some(u => (u.email || '').toLowerCase() === email)) return { ok: false, status: 409, error: email + ' is already a user' };
   if (org.invites.some(x => x.email === email && x.status === 'pending')) return { ok: false, status: 409, error: email + ' already has a pending invitation' };
   const inv = { email, role: i.role, by, at: new Date(now).toISOString(), status: 'pending', token: token(email + '|' + now) };

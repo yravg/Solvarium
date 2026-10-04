@@ -7,7 +7,7 @@ import AuditLogView from '../../views/AuditLogView.jsx';
 import { restoreRows } from '../logic/undoHistory.js';
 import { projectHash } from '../logic/refBooks.js';
 
-const KIND_CHIP = { calc: 'warn', accept: 'good', import: 'na', edit: '', data: '' };
+const KIND_CHIP = { calc: 'warn', accept: 'good', alert: 'bad', import: 'na', edit: '', data: '' };
 
 export default function F31Window({ api }) {
   const t = api.t, app = api.app;
@@ -26,7 +26,7 @@ export default function F31Window({ api }) {
   const restores = (r) => { const s = stepOf(r).snap; return s && s.before != null ? (s.display === 'airl' ? t('ws.undo.levelled') : 'CPM') + ' ' + s.before + ' ' + unit : ''; };
   const selRow = rows.find(r => r.index === sel);
   const revert = () => { if (selRow) { app.undoTo(selRow.index); setSel(null); } };
-  const total = rows.length, kinds = ['all', 'edit', 'calc', 'accept', 'import'];
+  const total = rows.length, kinds = ['all', 'edit', 'calc', 'accept', 'alert', 'import'];
   const log = tab === 'log' ? app.histLogbook(depth) : [];
   const setDepth = (v) => { const d = Math.max(1, Math.min(100000, Math.round(+v) || 200)); api.setExt('F31', { ...rec, depth: d }, t('ws.undo.depth_label')); };
   const proj = app.histProjectKey();
