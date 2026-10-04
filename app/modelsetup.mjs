@@ -68,6 +68,23 @@ function readBody(req) {
   });
 }
 
+/**
+ * NFR-007: one chat call whose text goes to the page while it is written. `run(onDelta)` makes the call; the reply opens as server-sent
+ * events at the first piece ({ delta } ..., then { done } or { error }), so an error before it keeps its status and a reply with no
+ * text is returned for the usual JSON answer. Only the text and the parsed reply go out, never the key.
+ */
+export async function streamChat(res, run) {
+  let open = false;
+  const put = (o) => {
+    if (!open) { open = true; res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); }
+    res.write('data: ' + JSON.stringify(o) + '\n\n');
+  };
+  try { const out = await run((delta) => put({ delta })); if (!open) return out; put({ done: out }); }
+  catch (e) { if (!open) throw e; put({ error: e.message }); }
+  res.end();
+  return null;
+}
+
 export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch) {
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local');
@@ -99,8 +116,9 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch) 
         if (!known(body.id)) return send(400, { error: 'unknown provider ' + body.id });
         const p = providerFor(cfg, body.id);
         if (p.needsKey && !p.apiKey) return send(400, { error: p.name + ' has no API key — add one on the Models tab.' });
-        const out = await callModel({ ...p, ...(body.model ? { model: String(body.model) } : {}) }, String(body.system || ''), Array.isArray(body.messages) ? body.messages : [], fetchImpl);
-        return send(200, out);
+        const call = (onDelta) => callModel({ ...p, ...(body.model ? { model: String(body.model) } : {}) }, String(body.system || ''), Array.isArray(body.messages) ? body.messages : [], fetchImpl, onDelta);
+        const out = body.stream ? await streamChat(res, call) : await call();
+        return out ? send(200, out) : undefined;
       }
       return send(404, { error: 'not found' });
     } catch (e) {
