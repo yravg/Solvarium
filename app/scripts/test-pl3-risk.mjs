@@ -104,6 +104,33 @@ section('QSR-002 stop rule: convergence or the iteration cap; iterations, runtim
   ok(win.includes('"f66-stop"') && win.includes('"f66-stop-tol"') && win.includes('"f66-runstats"'), 'Setup has the stop rule and its tolerance; Results show iterations, runtime and precision');
 }
 
+section('QSR-003 subject selector (whole project or any milestone) and metric selector (finish; cost when loaded)');
+{
+  const end = p.activities.find(a => a.id === 'A30');
+  const pm = { ...p, activities: [...p.activities, ...crit.slice(0, 5).map((a, i) => ({ ...end, id: 'M' + (i + 1), name: 'Milestone ' + (i + 1), preds: [{ ...end.preds[0], id: a.id }] }))] };
+  const f66 = (patch) => ({ ...pm, ext: { F66: { base: 'template', iterations: 1000, seed: 42, events: evs, ...patch } } });
+  const base = MS.payloadOf(f66({})), r0 = simulate(base.project, base.cfg, base.opts), subs = MS.subjectsOf(r0, pm);
+  ok(subs[0].id === r0.tracked[0] && subs[0].project && subs[0].k === 0 && subs.filter(s => !s.project).map(s => s.id).sort().join() === 'A1,A30,M1,M2,M3,M4,M5', 'subjects: the whole project first, then every milestone of the schedule', JSON.stringify(subs));
+  const out = subs.filter(s => s.k < 0), inRun = subs.filter(s => s.k > 0);
+  ok(inRun.length === 3 && out.length === 4 && inRun.every(s => r0.tracked[s.k] === s.id), 'a milestone the run kept has its place in the run; one it did not keep is marked for a new run', JSON.stringify(subs.map(s => [s.id, s.k])));
+  const pick = 'M1', withS = MS.payloadOf(f66({ subject: pick })), r1 = simulate(withS.project, withS.cfg, withS.opts), k1 = MS.subjectsOf(r1, pm).find(s => s.id === pick).k;
+  ok(k1 === 4 && r1.tracked.slice(0, 4).join() === r0.tracked.join() && JSON.stringify(r1.finish.slice(0, 4)) === JSON.stringify(r0.finish), 'choosing it runs again with the milestone added; the project and the other milestones keep their draws', k1);
+  ok(!('alsoTrack' in base.cfg) && MS.payloadOf(f66({ subject: 'nope' })).cfg.alsoTrack.join() === 'nope' && simulate(pm, { ...base.cfg, alsoTrack: ['nope', r0.tracked[0]] }, base.opts).fingerprint === r0.fingerprint, 'no subject chosen: the run is the run it was (same hash); an unknown id is ignored');
+  const fin = MS.readout(r1, { k: k1 }), finP = MS.readout(r1, {}), sm = MS.summary(r1, k1);
+  ok(fin.metric === 'finish' && fin.unit === 'wd' && fin.p[80] === sm.p[80] && fin.det === sm.det && fin.p[80] < finP.p[80], 'finish of the milestone: its own P-values and deterministic date, earlier than the project', fin.p[80] + ' ' + finP.p[80]);
+  ok(r1.hasCost && MS.metricsOf(r1, 0).join() === 'finish,cost' && MS.metricsOf(r1, k1).join() === 'finish' && MS.metricsOf({ ...r1, hasCost: false }, 0).join() === 'finish', 'metric: finish always; cost only when the run carries cost, for the whole project');
+  const cost = MS.readout(r1, { metric: 'cost' }), cs = r1.cost.slice().sort((a, b) => a - b);
+  ok(cost.metric === 'cost' && cost.unit === 'cost' && cost.p[80] === pct(cs, 0.8) && cost.p[10] <= cost.p[50] && cost.p[50] <= cost.p[90] && MS.readout(r1, { k: k1, metric: 'cost' }).metric === 'finish', 'cost read-out: P10 to P90 of the run cost; asked for a milestone it falls back to finish');
+  ok(win.includes('"f66-subject"') && win.includes('"f66-metric"') && /<F66Qsra t=\{t\} view=\{view\} k=\{k\}/.test(win) && /cdfChart\(res, post, \{ k, zoom: cv\.zoom \}\)/.test(scr) && /detectShape\(res, k\)/.test(scr) && /tailAnalysis\(res, \{ k \}\)/.test(scr) && /removalRun\([^\n]*\{ k, types/.test(scr), 'the Results tab has both selectors and every read-out (P-values, histogram, S-curve, shape, tail, removal) follows the subject');
+}
+
+section('Strings: English and Indonesian');
+{
+  const S = (await import('../src/i18n/ws/pl3k.js')).default, used = [...new Set([...(win + scr).matchAll(/'(ws\.k3\.[a-z0-9_]+)'/g)].map(m => m[1]))];
+  const dyn = ['how_conv', 'how_cap', 'm_finish', 'm_cost'].map(x => 'ws.k3.' + x), all = [...used.filter(x => !x.endsWith('_')), ...dyn];
+  ok(used.length > 3 && all.every(x => S.en[x] && S.id[x]) && Object.keys(S.en).join() === Object.keys(S.id).join() && Object.keys(S.en).every(x => all.includes(x)), 'every string the screens use has both languages, and none is left over', all.filter(x => !S.en[x] || !S.id[x]).join() + ' / ' + Object.keys(S.en).filter(x => !all.includes(x)).join());
+}
+
 NW.cleanup();
 console.log(`\ntest-pl3-risk: ${fails ? fails + ' failed' : 'all passed'}`);
 process.exit(fails ? 1 : 0);
