@@ -239,7 +239,7 @@ export function parseDurationIntent(message) {
 // canonical pattern missed, so template phrasing keeps its exact meaning.
 const N = String.raw`(\d+(?:\.\d+)?)`;
 const UNIT = String.raw`\s*(day|days|week|weeks)\b`;
-const LONGER = new RegExp(String.raw`\b(?:extend|lengthen|prolong|stretch)\s+.+?\s+by\s+${N}${UNIT}|${N}${UNIT}\s+(?:longer|more)\b|${N}\s+(?:more|extra|additional)\s+(day|days|week|weeks)\b`);
+const LONGER = new RegExp(String.raw`\b(?:extend|lengthen|prolong|stretch)\s+.+?\s+by\s+${N}${UNIT}|${N}${UNIT}\s+(?:longer|more)\b|${N}\s+(?:more|extra|additional)\s+(day|days|week|weeks)\b|\badd\s+${N}${UNIT}\s+to\b(?!\s+(?:the\s+)?(?:lag|start|finish))`);
 const SHORTER = new RegExp(String.raw`\b(?:reduce|decrease|shorten|cut|compress|crash|accelerate|expedite|speed\s+up|pull\s+in)\s+.+?\s+by\s+${N}${UNIT}|\b(?:cut|take|knock|shave)\s+${N}${UNIT}\s+off\b|${N}${UNIT}\s+(?:shorter|less|fewer|quicker|faster|earlier)\b`);
 const PCT_UP = new RegExp(String.raw`\b(?:extend|lengthen|prolong|stretch|increase)\s+.+?\s+by\s+${N}\s*%|${N}\s*%\s+(?:longer|slower|more\s+time)\b`);
 const PCT_DOWN = new RegExp(String.raw`\b(?:speed\s+up|expedite)\s+.+?\s+by\s+${N}\s*%|${N}\s*%\s+(?:shorter|faster|quicker|less\s+time)\b`);

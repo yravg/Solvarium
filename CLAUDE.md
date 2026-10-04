@@ -169,7 +169,7 @@ From `app/`:
   - `spiderAnswers.js` — the agent on a Spider project (state/spider.js `agentSpider()`): answers, model grounding (`cpm.facts` / `cpm.head`) and proposal before / after are read from the
     same Spider CPM / RSC plan rows the Gantt shows and formatted by the same functions (dates with the time, floats in the Gantt unit with the other in brackets, duration in working days).
     Anything else (another profile, a stale Spider view, an AIRL plan on screen) keeps the day-grid answers byte for byte; `crash_advice` and "Level" from chat stay day-grid / AIRL.
-  - `evalset.js` — accuracy benchmark: 35 planner requests on the
+  - `evalset.js` — accuracy benchmark: 37 planner requests on the
     construction demo with the expected op / value / scope; `runEval`
     scores rules, model alone and the full chat pipeline.
   - `dcma.js` — 13-check DCMA health suite (leads check replaces start
