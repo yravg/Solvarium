@@ -2,6 +2,10 @@
 // time-location chart; custom checks, agentic review, recovery; report distribution and decisions; scheduled pulls. Pure logic, no DOM, no client data.
 import { datasets, solveCPM } from '../src/engine/engine.js';
 import { statusUpdate, conflictOf } from '../src/analysis/progress/status.js';
+import { parseGeometry, deriveChart, libraryOf, addChart, removeChart, renameChart, toF72, writeBackUdfs } from '../src/analysis/tlchart/derive.js';
+import { addUserFields } from '../src/io/xerUdf.js';
+import { projectToXER, parseXER } from '../src/io/xer.js';
+import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { detectBuffers, zeroBuffers, simulateWithBuffers, cdfPoints, removalSteps, removalInfluence, overlayFor, tailAnalysis, detectShape, shapeText } from '../src/analysis/risk/qsra.js';
 
@@ -112,6 +116,49 @@ const r3 = statusUpdate(r1.project, rep, { mode: 'auto', statusDay: 30 });
 ok(byId(r3.project, 'A3').status === 'Complete' && byId(r3.project, 'A3').prov.actFinish === 'inferred', 'a later Auto run recomputes the inferred values (A3 is now finished, still inferred)');
 ok(statusUpdate(P, [], { mode: 'x', statusDay: 1 }).ok === false && statusUpdate(P, [], { mode: 'auto' }).ok === false, 'bad mode or missing status date is refused');
 ok(/Progress update \(auto\)/.test(r1.label), 'the update carries one transaction label: ' + r1.label);
+
+section('TLC-004/005/007/011 time-location chart from the schedule');
+// TLC-005: the construction demo records no position: no chart, ask for the geometry
+const none = deriveChart(P);
+ok(none.ok === false && none.needsGeometry && /once/.test(none.message) && none.excluded.length > 0, 'no position data: no chart is drawn, the agent asks for the geometry');
+ok(parseGeometry('the works run from chainage 0 to 1200 in 12 spans').bands.length === 12 && parseGeometry('the works run from chainage 0 to 1200 in 12 spans').bands[1].xs === 100, 'one sentence gives 12 bands of 100');
+ok(parseGeometry('no idea') === null && parseGeometry('from 5 to 1 in 3 spans') === null, 'a sentence without geometry gives none');
+// a viaduct-like project: names and codes carry the position, one activity has UDFs, one is a hammock, one is a milestone, one has no position
+const mk = (id, name, extra = {}) => ({ id, name, dur: 4, preds: [], req: {}, cal: P.defaultCal, wbs: 'Deck', ...extra });
+const V = { ...P, name: 'Viaduct', activities: [
+  mk('V1', 'South carriageway - S11-12 deck pour', { wbs: 'Deck south' }), mk('V2', 'Pier 3 foundations', { wbs: 'Foundations' }), mk('V3', 'North carriageway Span 4 barrier', { wbs: 'Deck north' }),
+  mk('V4', 'Site admin'), mk('V5', 'Scaffold hire', { kind: 'hammock' }), mk('V6', 'Opening', { dur: 0 }), mk('V7', 'Bearing', { codes: ['Pier 8'], wbs: 'Foundations' }),
+  mk('V8', 'Resurfacing', { uf: { TC_START: 20, TC_FINISH: 90 }, wbs: 'Road' }),
+] };
+const ch = deriveChart(V, { name: 'Viaduct time-chainage' });
+ok(ch.ok && ch.activities.length === 5 && ch.dataSource === 'chart-internal', 'five activities placed; positions come from names / codes, so the chart is chart-internal: ' + ch.summary);
+const mp = Object.fromEntries(ch.mapping.map(m => [m.id, m]));
+ok(mp.V1.xs === 11 && mp.V1.xf === 12 && mp.V1.source === 'name' && mp.V1.token === 'S11-12' && mp.V1.group === 'South', 'S11-12 maps to pier 11 to 12, group South, and the mapping shows token and source');
+ok(mp.V2.xs === 3 && mp.V2.xf === 4 && mp.V7.token === 'Pier 8' && mp.V7.source === 'code', 'Pier 3 and a Pier 8 code are read; code source named');
+ok(mp.V8.source === 'udf' && mp.V8.xs === 20 && mp.V8.xf === 90 && mp.V8.token === 'TC_START / TC_FINISH', 'UDFs win and the mapping names them');
+const why = Object.fromEntries(ch.excluded.map(e => [e.id, e.reason]));
+ok(why.V4 === 'no position data' && why.V5 === 'hammock' && why.V6 === 'milestone (no length)', 'exclusions listed with reasons: ' + JSON.stringify(why));
+ok(ch.legend.length === 4 && ch.legend[0].color === '#3E7CB1' && ch.bands.length === 5, 'legend by work type (WBS), one band per distinct span');
+const g = deriveChart({ ...V, activities: [mk('S1', 'Span 3 deck'), mk('S2', 'Span 4 deck')] }, { geometry: parseGeometry('from chainage 0 to 1200 in 12 spans') });
+ok(g.ok && g.mapping[0].xs === 200 && g.mapping[0].xf === 300, 'with the geometry sentence, "Span 3" sits at 200 to 300');
+// TLC-011: a library; a new chart never overwrites
+let lib = libraryOf({});
+const a1 = addChart(lib, ch); lib = a1.lib;
+const a2 = addChart(lib, ch); lib = a2.lib;
+ok(lib.charts.length === 2 && a1.id !== a2.id && a2.name === 'Viaduct time-chainage (2)' && lib.charts[0].name === 'Viaduct time-chainage', 'saving the same chart twice adds a second one ("(2)"), the first is untouched');
+lib = renameChart(lib, a1.id, 'Piers and spans'); ok(lib.charts[0].name === 'Piers and spans' && lib.charts[1].name.endsWith('(2)'), 'rename one chart');
+lib = removeChart(lib, a2.id); ok(lib.charts.length === 1 && libraryOf({ TLC: { charts: [null, { id: 3 }] } }).charts.length === 0, 'remove one chart; a damaged stored record is ignored');
+const f72 = toF72(ch);
+ok(f72.xStart === 'xs' && f72.fields.xs.values.V1 === 11 && f72.series === 'wtype' && f72.seriesStyle['Deck south'] && f72.xMin === 3 && f72.xMax === 90, 'a library chart converts to the F72 setup the existing window draws');
+// TLC-007: write-back through the change pipeline, exported in the XER
+const wb = writeBackUdfs(V, ch);
+ok(wb.written === 5 && wb.project.activities.find(a => a.id === 'V1').uf.TL_START_LOC === 11 && V.activities[0].uf === undefined && /^Write 5 physical locations/.test(wb.label), 'write-back returns an edited copy (UDFs set on 5 activities), the source is untouched, one label');
+const Px = { ...P, activities: P.activities.map(a => (a.id === 'A2' ? { ...a, uf: { TL_START_LOC: 11, TL_FINISH_LOC: 12, Zone: 'North' } } : a)) };
+const xer = addUserFields(projectToXER(Px, solveCPM(Px), { start: '2024-07-15' }), Px);
+const px = parseXER(xer), idOf = Object.fromEntries(px.tables.TASK.rows.map(r => [r.task_id, r.task_code]));
+const ud = xerUserData(px, idOf);
+ok(ud && ud.values.A2 && ud.values.A2.TL_START_LOC === '11' && ud.values.A2.TL_FINISH_LOC === '12' && ud.values.A2.Zone === 'North', 'the XER carries the UDFs and the importer reads them back for the right activity');
+ok(!parseXER(projectToXER(P, solveCPM(P), { start: '2024-07-15' })).tables.UDFTYPE && addUserFields('x', P) === 'x', 'no UDFs, no change to the export');
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
