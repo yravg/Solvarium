@@ -63,6 +63,12 @@ jobs:
       - run: npm run test:ws-pls
       - run: npm run test:pl2-schedule
       - run: npm run test:pl2-optim
+      - run: npm run test:pl2-agent
+      - run: npm run test:pl2-reports
+      - run: npm run test:pl2-shell
+      - run: npm run test:pl2-wire
+      - run: npm run test:pl2-collab
+      - run: npm run test:pl2-overlay
       - run: npm run test:pl-analysis
       - run: npm run test:ws-c11
       - run: npm run test:ws-w3

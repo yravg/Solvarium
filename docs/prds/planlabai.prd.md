@@ -14,25 +14,31 @@ The loop it specifies: import (XER, MPP, XML, OPC, PDF, Excel, text) -> health c
 - No PlanLab name, logo or colours in the product. The design canvas follows PlanLab layout and anatomy only, with SchedMate light chrome and the agent named "Skedy".
 - The agent never edits directly (existing rule): the model can only propose; the rules and explicit #mentions win.
 - Status is "done" only when code exists in this repo (and, where a suite is named, that suite asserts it). "partial" means part is built or the evidence is a screen, not a test. "missing" means nothing found. The basis is a read of module names and file headers on 2026-10-04, not a test run.
-- Agent answers for QSRA, TIA, reports and progress in `agent/analysisTools.js` use demo data (`env.demo`, `mock(...)`), so those agent requirements are at most done constraints by prompt: `agent/agent.js` `parseConstraintIntent` (start / finish no earlier / later than, must start / finish on, as late as possible, or the P6 code, on a grid day; "remove the constraints from ...") becomes one proposal with a before / after row per activity of the scope, Accept writes the engine constraint (`a.cstr`) and the CPM holds it; logic checks by prompt: the chat answers "Run the logic checks" from Assurance · Logic guards (`analysisTools.js` key `guards`, test:agent); bulk edits of durations, lags and crews by prompt; Bulk editing F26. Proof: test:pl2-reports (ADM-002), test:agent. Calendar dates in the prompt are not read (grid day only)
+- Agent answers for QSRA, TIA and progress read the done constraints by prompt: `agent/agent.js` `parseConstraintIntent` (start / finish no earlier / later than, must start / finish on, as late as possible, or the P6 code, on a grid day; "remove the constraints from ...") becomes one proposal with a before / after row per activity of the scope, Accept writes the engine constraint (`a.cstr`) and the CPM holds it; logic checks by prompt: the chat answers "Run the logic checks" from Assurance · Logic guards (`analysisTools.js` key `guards`, test:agent); bulk edits of durations, lags and crews by prompt; Bulk editing F26. Proof: test:pl2-reports (ADM-002), test:agent. Calendar dates in the prompt are not read (grid day only)
 
 ## 3. State of the work
 
 - Design: session 5729878a produced a 27-board canvas (agent tab, turn states, review edits, alerts and recommendations, QSRA, optimise, skills, time-location chart, reports, skill lab, agent team). Canvas only: nothing under `app/` changed for it and nothing was committed.
 - The Grok PRD and the PRD that session used carry the same requirement IDs and headings; no Grok-only text was found (diagram labels were not compared).
-- Code: not started as a programme. The coverage below is what earlier SchedMate work already provides.
+- Code: two waves on 2026-10-04 (HANDOFF.md, the two "PlanLab" sections). New screens F76, F80, F84, F85, F86, F87; suites `test:pl-*` and `test:pl2-*`.
 - Chrome decision pending (Q-UI-1): PlanLab navy or SchedMate light. The canvas assumes light.
 
 ## 4. Coverage summary
 
 | Status | Requirements |
 |---|---|
-| done | 101 |
-| partial | 153 |
-| missing | 10 |
+| done | 178 |
+| partial | 79 |
+| missing | 7 |
 | total | 264 |
 
-Largest gaps: alerts and recommendations (built in F76; open: REC-034 compare overlay, TLC-030..032 (need the overlays), RSK-003 (needs OPC), live Slack/Teams/mail providers); agent sandbox for SEC-007; inbound mail provider wiring (INT-002, ALR-010); real-time collaboration and comments (COL-001, COL-006); AI time-location chart creation (TLC-004, TLC-005, TLC-007); scenario merge (SCN-005); QSRA tail analysis and buffer handling (QSR-009, QSR-010); SSO (SEC-002); URL view state (UI-002); report distribution (RPT-004).
+Counts as of the second wave on 2026-10-04 (afternoon). What is still open, by reason:
+
+- Owner decision: OPT-004 (objective builder, F18 not added), REC-034 (compare overlay), OPT-001 (Q-OPT-1 "strict"), SCN-001 (unlimited scenarios against the `backups` cap), UI-004 (tab set per tenant), GEN-001 (PDF reader is a new dependency), AGT-003 (an Agent mode that applies without Accept), DRG-004 (marketing page).
+- Live outside service: RSK-003, IMP-005, INT-001, INT-002, ALR-010, ALR-017, HCK-006, HCK-007, RPT-004, ADM-001, KB-002, SEC-002 (identity provider), ENG-004 (trigger host).
+- Operations, certificate or SLA: SEC-001, SEC-004, SEC-005, SEC-006, SEC-009, NFR-006, ADM-012, WS-001.
+- Source text not in the repo (layout, column list): UI-001, UI-003, WS-002, WS-003.
+- Still to build: TLC-006 (chart editor), COL-004 / COL-005 / COL-006 (screens), COL-001 (live transport), ENG-012 (CPM worker, server engine endpoint), ENG-016 (no-split flag, needs an `engine.js` test), GNT-013, GNT-020, INT-003, GEN-006, IMP-004 (.mpp), AST-012, ADM-002, NFR-003, NFR-007; the rest are rows whose evidence cell names a smaller open part.
 
 Strongest: Gantt grid and bars (SPG parity), CPM and drag engine, AIRL levelling, XER / XML import and export, DCMA checks, Monte Carlo and risk register, forensic TIA with fragnets, agent proposals with Accept / undo / sessions, audit log, tenants and billing.
 
@@ -474,5 +480,5 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 1. Owner decides what blocks the build: Q-UI-1, Q-ALR-2, Q-ALR-3.
 2. Pick the first slice. By gap size and reuse: scenario merge (SCN-005) and URL view state (UI-002) are small; alerts and recommendations reuse F60 scenarios, `crashAdvice` and `risk/mc.js`; progress modes reuse `progressStore.js`.
-3. Replace the demo-backed agent analysis answers with engine calls (QSRA, TIA, reports, progress) before calling any AST / QSR requirement done.
+3. Done on 2026-10-04: agent analysis answers read the open project (`agent/analysisLive.js`). Next here: the rows listed under "Still to build" in section 4.
 4. Re-run this audit against code and tests when a slice lands. This table, not the design canvas, is the status source.
