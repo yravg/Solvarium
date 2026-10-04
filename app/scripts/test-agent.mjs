@@ -233,6 +233,13 @@ const p = E.buildConstruction();
   const compound = A.resolveCompoundName(p, 'Excavation in Building 2');
   check('compound name Building 2 → zone B excavation', compound.length === 1 && compound[0].id === 'A5', compound.map(a => a.id).join(','));
 
+  // P6 WBS short codes are often bare numbers ("1", "8 / 1"): a digit of an activity ID or of the value is not a WBS scope
+  const num = { ...p, activities: p.activities.map((a, i) => ({ ...a, id: 'TNI-' + (110 + i * 10), wbs: String(1 + ((i + 1) % 3)), preds: [] })) };
+  const byId = A.resolveEditIntent(num, 'Extend #TNI-110 by 5 days');
+  check('numeric WBS code does not narrow an explicit #activity', byId.ok && byId.proposal.edits.length === 1 && byId.proposal.edits[0].activityId === 'TNI-110' && !/within #/.test(byId.summary), byId.summary);
+  const byWbs = A.resolveEditIntent(num, 'Extend #2 by 5 days');
+  check('numeric WBS code still works as a #mention', byWbs.ok && byWbs.proposal.edits.length === num.activities.filter(a => a.wbs === '2').length, byWbs.summary);
+
   const chips = A.collectChips(p, 'Add 50% to duration of all #excavation in #\"Groundworks & foundations\"');
   // softer: codes filter
   const byCode = A.filterActivities(p, { wbsIds: [], activityIds: [], resourceIds: [], nameContains: null, nameContainsAll: [], codeContains: ['excavation'] });

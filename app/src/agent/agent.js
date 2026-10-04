@@ -82,7 +82,8 @@ export function inferPlainEntities(project, message) {
   const lower = message.toLowerCase();
   const chips = [];
   const wbsNames = [...new Set(project.activities.map(a => a.wbs).filter(Boolean))];
-  for (const w of wbsNames) if (lower.includes(w.toLowerCase())) chips.push({ id: w, label: w, kind: 'wbs' });
+  // a WBS with no word in it (P6 short codes "1", "8 / 1") is a scope only as an explicit #mention: its digits sit in activity IDs and values
+  for (const w of wbsNames) if (/[a-z]{2}/i.test(w) && lower.includes(w.toLowerCase())) chips.push({ id: w, label: w, kind: 'wbs' });
   for (const r of project.resources) if (lower.includes(r.name.toLowerCase())) chips.push({ id: r.id, label: r.name, kind: 'resource' });
   for (const a of project.activities) {
     if (lower.includes(a.name.toLowerCase())) chips.push({ id: a.id, label: a.id + ' ' + a.name, kind: 'activity' });
