@@ -77,8 +77,7 @@ export const agentChatActions = {
     try {
       // several what-ifs in one prompt, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only
       if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(msg)) {
-        gate('scenarios');
-        const w = await import('../workspace/logic/chatWire.js').then(m => m.chatWire(this, msg), () => null);
+        const w = await import('../workspace/logic/chatWire.js').then(m => gate('scenarios') || m.chatWire(this, msg), () => null); // a refused gate throws past the load-failure handler
         if (w) { await this.agentReply(w); return; }
       }
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
