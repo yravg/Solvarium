@@ -156,4 +156,14 @@ console.log('GEN-003 proposal applied only on Accept, GEN-004 source dates, GEN-
   for (const l of ['en', 'id']) ok(/'builder\.edits': "[^"]*\{n\}/.test(src('i18n/' + l + '.js')) && /'builder\.open_new': "(Accept|Terima)/.test(src('i18n/' + l + '.js')), 'Edits heading and Accept buttons, ' + l);
 }
 
+console.log('IMP-006 "Rescheduling finished" toast after the import re-solve');
+{
+  const io = src('state/io.js'), fin = io.slice(io.indexOf('  finishImport('), io.indexOf('  buildImportSummary('));
+  ok(fin.indexOf("this.initDataset('custom', false)") > 0 && fin.indexOf("this.initDataset('custom', false)") < fin.indexOf("this.toastUndo(tr('import.rescheduled'"), 'the toast follows the re-solve of the imported schedule');
+  ok(/wsJobs\.start\(\{ id: jid, kind: 'import'[^\n]*\n[^\n]*\n\s*try \{ err = await this\.importFileCore\(file, opts\); \} finally \{ wsJobs\.done\(jid\); \}/.test(io), 'the import runs as an activity-centre job: the processing notice shows while it works and closes when it ends');
+  const { tr } = await import('../src/i18n/index.js');
+  eq(tr('import.rescheduled', { n: 12 }), 'Rescheduling finished · 12 activities', 'the toast says "Rescheduling finished"');
+  ok(/'import.rescheduled': "Penjadwalan ulang selesai/.test(src('i18n/id.js')), 'and has its Indonesian twin');
+}
+
 console.log('pl2-shell: ' + n + ' checks passed');
