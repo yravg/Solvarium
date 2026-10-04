@@ -142,8 +142,9 @@ export const agentActions = {
   // On a Spider project the answers come from the Spider minute CPM / RSC plan the Gantt shows (agent/spiderAnswers.js, state/spider.js agentSpider); anywhere
   // else, and when the Spider view is stale, from the day grid exactly as before.
   agentAnswerQuery(q) {
+    const stale = (out) => (out && out.text && this.agentSpiderStale() ? { ...out, text: out.text + ' (The Spider view is stale after an edit it cannot carry, so this is answered from the day grid.)' } : out);
     const out = this.agentAnswerQueryCore(q);
-    return out && out.text && this.agentSpiderStale() ? { ...out, text: out.text + ' (The Spider view is stale after an edit it cannot carry, so this is answered from the day grid.)' } : out;
+    return out && out.then ? out.then(stale) : stale(out); // a promise only for Level on a large schedule (NFR-003)
   },
   agentSpiderAnswer(q, sv) {
     const p = this.project;
@@ -156,7 +157,7 @@ export const agentActions = {
     }
     return answerSpiderQuery(q, sv.view, p, { group });
   },
-  agentAnswerQueryCore(q) {
+  agentAnswerQueryCore(q, res) {
     const p = this.project, S = this.schedule();
     const sv = this.agentSpider();
     if (sv) { const sp = this.agentSpiderAnswer(q, sv); if (sp) return sp; }
@@ -164,8 +165,10 @@ export const agentActions = {
     const unit = this.unit();
     const spanOf = (res) => this.span(res);
     if (q.type === 'level') {
-      const before = spanOf(sched);
-      const res = S.level();
+      const before = spanOf(sched), order = this.order;
+      // NFR-003: from 2,000 activities the plan comes from the engine worker and the turn waits for it; a schedule that changed meanwhile drops it
+      if (!res) return p.activities.length < 2000 ? this.agentAnswerQueryCore(q, S.level())
+        : S.levelAsync().then(r => (this.project === p && this.order === order ? this.agentAnswerQueryCore(q, r) : { text: 'The schedule changed while it was being levelled. Nothing was applied.' }));
       S.commit({ label: 'Level resources', edits: [] }, { leveled: res, levelEvents: res.events }); this._critCache = null;
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: res.events.length } });
       const delayed = res.events.filter(e => e.delayed > 0).length;
