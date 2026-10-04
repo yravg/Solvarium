@@ -11,7 +11,6 @@ const CHUNK = 20000, SLICE_MS = 8;
 const MAPS = ['S', 'F', 'ES', 'EF', 'LS', 'LF', 'TF', 'RS', 'REM', 'loeDur']; // id -> number, of solveCPM
 const tick = () => new Promise(r => setTimeout(r));
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-const DIAG = (k) => console.log('[diag] ' + k + ' t ' + Math.round(now()) + ' heap ' + (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : '?') + ' MB'); // DIAG
 
 /** Worker side: the result with one typed array per id-keyed field (activity order, NaN = no entry); every other field as it is. */
 export function packCpm(project, cpm, order) {
@@ -47,18 +46,14 @@ const local = (project) => { const cpm = E.solveCPM(project); return { cpm, orde
 export const serveBig = (post) => {
   let p = null;
   return (m) => {
-    if (m.head) { p = { ...m.head, activities: [] }; DIAG('w head'); } // DIAG-LINE replaces: if (m.head) p = { ...m.head, activities: [] };
+    if (m.head) p = { ...m.head, activities: [] };
     else if (m.acts) { for (const a of m.acts) p.activities.push(a); }
     else if (m.go) {
       try {
-        DIAG('w go ' + p.activities.length); // DIAG
         const r = local(p);
-        DIAG('w solved'); // DIAG
         if (!r.cpm.ok) return post({ error: r.cpm.error || 'schedule cannot be solved' });
         const pk = packCpm(p, r.cpm, r.order);
-        DIAG('w packed'); // DIAG
         try { pk.findings = runHealth(p, r.cpm, m.scheme); } catch { /* the page runs the checks */ }
-        DIAG('w health'); // DIAG
         post(pk, [...Object.values(pk.maps), pk.crit, pk.ord, pk.lst].filter(Boolean).map(a => a.buffer));
       } catch (err) { post({ error: String((err && err.message) || err), crash: true }); }
     }
@@ -75,15 +70,12 @@ export async function cpmBigAsync(project, alive = () => true, spawn = browserWo
     const { activities, spiderSource, ext, ...head } = project; // the engine reads neither the Spider source nor the feature data
     w.postMessage({ head });
     for (let i = 0; i < activities.length; i += CHUNK) { w.postMessage({ acts: activities.slice(i, i + CHUNK) }); await tick(); if (!alive()) return null; }
-    DIAG('p posted'); // DIAG
     w.postMessage({ go: true, scheme });
     const m = await answer;
-    DIAG('p answer'); // DIAG
     if (!alive()) return null;
     if (m.crash) throw new Error(m.error);
     if (m.error) return { cpm: { ok: false, error: m.error }, order: null };
     const r = await unpackCpm(project, m, alive);
-    DIAG('p unpacked'); // DIAG
     return r && { ...r, findings: m.findings };
   } catch { return alive() ? local(project) : null; } // no worker after all, or a project that cannot be posted: on the page
   finally { w.terminate(); }
