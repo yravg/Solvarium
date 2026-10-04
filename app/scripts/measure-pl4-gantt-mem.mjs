@@ -88,11 +88,11 @@ for (const N of SIZES) {
       let call = 0, note = '';
       if (kind === 'select') { app.setState({ selection: null }); await frame(); app.setState({ selection: id }); }
       else {
-        const a = app.project.activities[app.project.activities.length - 1];
+        const a = app.project.activities.findLast(x => x.dur > 0 && x.kind !== 'LOE'); // a milestone has no duration to edit
         const api = app.gtEditApi({ p: app.project, cpm, dd: app.displayData(), ppd: 1, fvs: null, gs: { tipFields: [], spiderCols: [], reserveCols: [] } });
         const r = await api.commitCell(a.id, 'dur', String(a.dur + 3));
         call = performance.now() - t0; note = r && r.committed ? '' : ' NOT COMMITTED ' + JSON.stringify(r && (r.text || r.reason));
-        while (app.baseline === cpm && performance.now() - t0 < 300000) await frame(); // the CPM of a large schedule comes back from the worker
+        while (!note && app.baseline === cpm && performance.now() - t0 < 300000) await frame(); // the CPM of a large schedule comes back from the worker
       }
       await frame(); await frame();
       const ms = performance.now() - t0; on = false;

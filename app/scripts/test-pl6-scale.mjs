@@ -78,7 +78,7 @@ console.log('IMP-007 under the threshold the commit is synchronous');
   eq([r.ok, r.pending, spawned - s0, a.page, a.baseline === r.cpm, r.cpm, a.order], [true, undefined, 0, 1, true, E.solveCPM(e), E.makeOrder(e, 'LST')], 'no worker, one solve on the page, the result is there when the call returns');
   const loop = dur(a.project, 'A0', 2); loop.activities[0] = { ...loop.activities[0], preds: [{ id: 'A2', type: 'FS', lag: 0 }] };
   eq([a.wsCommit(loop, 'Loop').ok, a.project === e], [false, true], 'an edit that cannot be solved changes nothing');
-  ok(/if \(edited\.activities\.length > LAZY\.rows && typeof Worker !== 'undefined'\) return this\.wsCommitBig\(edited, label\);/.test(src('state/workspace.js')), 'the worker path is taken only above LAZY.rows');
+  ok(/if \(edited\.activities\.length > LAZY\.rows && edited\.activities\.length <= LAZY\.worker && typeof Worker !== 'undefined'\) return this\.wsCommitBig\(edited, label\);/.test(src('state/workspace.js')), 'the worker path is taken only above LAZY.rows');
 }
 
 console.log('IMP-007 above the threshold the CPM leaves the page');
@@ -111,6 +111,14 @@ console.log('IMP-007 above the threshold the CPM leaves the page');
     eq([bad.ok, a.project === e2, a.baseline], [false, true, E.solveCPM(e2)], 'an edit that cannot be solved is undone');
     ok(/^Loop undone: /.test(a.toasts[a.toasts.length - 1]), 'with the reason: ' + a.toasts[a.toasts.length - 1]);
     ok(/if \(r\.ok && !r\.pending\) this\.calcToast/.test(src('state/ganttEdit.js')), 'the Gantt edit leaves the finish toast to the answer');
+
+    // above LAZY.worker the worker's copy does not fit the tab next to the page (the tab died at 1,000,000): the commit is the synchronous one again
+    const cap = LAZY.worker; LAZY.worker = 250;
+    try {
+      const s1 = spawned, e4 = dur(a.project, 'A21', 8), r4 = a.wsCommit(e4, 'Duration A21');
+      eq([r4.ok, r4.pending, spawned - s1, a.page, a.baseline], [true, undefined, 0, 1, E.solveCPM(e4)], 'no worker, one solve on the page, the result is there when the call returns');
+    } finally { LAZY.worker = cap; }
+    ok(LAZY.worker === 300000, 'the cap is the size measured in the browser (300,000)');
   } finally { LAZY.rows = rows; }
 }
 

@@ -16,7 +16,7 @@ export const workspaceActions = {
   wsCommit(edited, label = 'Edit') {
     const E = this.E;
     if (!E || !edited) return { ok: false, error: 'no project' };
-    if (edited.activities.length > LAZY.rows && typeof Worker !== 'undefined') return this.wsCommitBig(edited, label);
+    if (edited.activities.length > LAZY.rows && edited.activities.length <= LAZY.worker && typeof Worker !== 'undefined') return this.wsCommitBig(edited, label);
     const t0 = now();
     const cpm = E.solveCPM(edited);
     const ms = Math.round((now() - t0) * 10) / 10;
@@ -43,7 +43,7 @@ export const workspaceActions = {
     this.pushUpdate('data', label, edited.activities.length + ' activities');
     return { ok: true, cpm };
   },
-  // IMP-007: above the lazy threshold the edit is on screen at once and its CPM comes back from a worker (workspace/logic/cpmBig.js), so the page
+  // IMP-007: above the lazy threshold (and up to LAZY.worker) the edit is on screen at once and its CPM comes back from a worker (workspace/logic/cpmBig.js), so the page
   // is never held by the solve. Until the answer the dates are the previous calculation; an answer for a project that is no longer the open one
   // is dropped; a schedule that cannot be solved is undone and the reason shown. Returns { ok, cpm: the previous result, pending: Promise }.
   wsCommitBig(edited, label) {
