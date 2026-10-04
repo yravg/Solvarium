@@ -4,7 +4,7 @@ import { fxCaption } from './Compare.jsx';
 import { usePrepped, projectKey, forgetRevisions, tiaStoreFor } from './useRevisions.js';
 import { EotPanel, useRegister, exportRegister } from './EotRegister.jsx';
 import { withNoticeDefault } from '../../../analysis/forensics/eot.js';
-import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows, validateFragnet, resolveId, overlayRows } from '../../../analysis/forensics/tia.js';
+import { MIP_TIA, PARTIES, insertFragnets, impact, tiaRun, updateBefore, tiaPackHtml, tiaRows, validateFragnet, resolveId, overlayRows, attachmentOf, ATTACH_MAX } from '../../../analysis/forensics/tia.js';
 import { download, rowsCsv, rowsMd } from '../../../analysis/forensics/xlsx.js';
 import { dmy, dm, sgn, wdDiff, finishIso, finishActivity, milestoneIds, addDaysIso } from '../../../analysis/forensics/rev.js';
 import { createStore } from '../../../projects/store.js';
@@ -100,6 +100,12 @@ export default function Tia({ ctx }) {
 
   const saveEvs = (list) => { setEvents(list); if (!demo && !tia.saveEvents(list)) ctx.toast(tr('forensics.could_not_save_the_event_library_in')); setProposal(null); };
   const patch = (p) => saveEvs(events.map((e, k) => (k === cur ? { ...e, ...p } : e)));
+  // TIA-001 · attachments of the event: content kept up to ATTACH_MAX, a larger file by name only
+  const attach = async (e) => {
+    const files = [...e.target.files], add = []; e.target.value = '';
+    for (const f of files) add.push(attachmentOf(f, f.size > ATTACH_MAX ? null : await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(f); })));
+    patch({ attachments: [...(ev.attachments || []), ...add] });
+  };
   const patchF = (p) => patch({ fragnet: { ...ev.fragnet, ...p } });
   const intoIdx = ev ? (into != null ? into : updateBefore(revs, ev)) : -1;
   const intoRev = intoIdx >= 0 ? revs[intoIdx] : null;
@@ -206,6 +212,9 @@ export default function Tia({ ctx }) {
                       <div className="fld"><span className="lbl">{tr('forensics.delay_event')}</span><span style={{ display: 'flex', gap: 4 }}><input className="inp" style={{ width: 70 }} aria-label={tr('forensics.event_id')} value={ev.id} onChange={e => patch({ id: e.target.value })} /><input className="inp" aria-label={tr('forensics.event_title')} value={ev.title} onChange={e => patch({ title: e.target.value })} /></span></div>
                       <div className="fld"><span className="lbl">{tr('forensics.event_date')}</span><input className="inp mono" type="date" aria-label={tr('forensics.event_date')} value={ev.date} onChange={e => { patch({ date: e.target.value, fragnet: { ...f, snet: f.snet ? { ...f.snet, iso: e.target.value } : null } }); setInto(null); }} /></div>
                       <div className="fld"><span className="lbl">{tr('forensics.source_document')}</span><input className="inp" aria-label={tr('forensics.source_document')} value={ev.source} placeholder={tr('forensics.si_000_site_instruction_date')} onChange={e => patch({ source: e.target.value })} /></div>
+                      <div className="fld" data-testid="fx-tia-attach"><span className="lbl">{tr('forensics.attachments')}</span>
+                        {(ev.attachments || []).map((a, k) => <span key={k} className="inp" style={{ fontSize: 11 }}>{a.data ? <a href={a.data} download={a.name}>{a.name}</a> : a.name} · {Math.ceil(a.size / 1024)} kB{a.data ? '' : ' · ' + tr('forensics.attach_name_only')}<button className="btn ghost sm" type="button" style={{ marginLeft: 'auto' }} title={tr('forensics.remove')} aria-label={tr('forensics.remove') + ' ' + a.name} onClick={() => patch({ attachments: ev.attachments.filter((_, j) => j !== k) })}>×</button></span>)}
+                        <input type="file" multiple aria-label={tr('forensics.attachments')} style={{ fontSize: 11 }} onChange={attach} /></div>
                       <div className="fld"><span className="lbl">{tr('forensics.tag_for_concurrency_reaches_the_path_via')}</span><span style={{ display: 'flex', gap: 4 }}><select className="inp" aria-label={tr('forensics.tag')} value={ev.tag} onChange={e => patch({ tag: e.target.value })}>{TAGS.map(t => <option key={t}>{t}</option>)}</select><select className="inp" aria-label={tr('forensics.via_activity')} value={ev.via || ''} onChange={e => patch({ via: e.target.value })}><option value="">{tr('forensics.via')}</option>{allActs.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select></span></div>
                       <div className="fld"><span className="lbl">{tr('forensics.insert_into_update_before_the_event')}</span><select className="inp" aria-label={tr('forensics.insert_into')} style={{ borderColor: '#14332C' }} value={intoIdx} onChange={e => { setInto(Number(e.target.value)); setProposal(null); }}>{intoIdx < 0 ? <option value={-1}>{tr('forensics.no_update_on_or_before', { v0: dmy(ev.date) })}</option> : null}{revs.map((r, k) => <option key={k} value={k}>{r.label} · DD {dmy(r.ddIso)}{k + 1 < revs.length ? ' · W' + (k + 1) : ''}</option>)}</select></div>
                     </>}

@@ -414,6 +414,8 @@ export default {
   'forensics.not_in_latest_version': 'Tidak ada di versi terbaru, jadi tidak ada di Gantt',
   'forensics.snapshot_matrix_critical': 'Matriks snapshot · kritis',
   'forensics.source_document': 'Dokumen sumber',
+  'forensics.attachments': 'Lampiran',
+  'forensics.attach_name_only': 'hanya nama (lebih dari 200 kB)',
   'forensics.spi_t_and_bei': 'SPI(t) dan BEI',
   'forensics.spi_t_bl_duration_actual_remaining': 'SPI(t) · Monthly PMR = durasi BL ÷ (durasi aktual + sisa) = {bl} ÷ {cur} wd (layar Trend memakai ES ÷ AT)',
   'forensics.split_per_window': 'Pembagian per window',

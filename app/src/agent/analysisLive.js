@@ -5,7 +5,7 @@
 import { simFacts } from '../analysis/reports/pack.js';
 import { convergence } from '../analysis/risk/sensitivity.js';
 import { runFingerprint } from '../analysis/risk/fingerprint.js';
-import { impact, validateFragnet, MIP_TIA } from '../analysis/forensics/tia.js';
+import { impact, validateFragnet, nextEventId, MIP_TIA } from '../analysis/forensics/tia.js';
 import { recoveryPlan } from '../analysis/forensics/recovery.js';
 import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.js';
 import { statusUpdate } from '../analysis/progress/status.js';
@@ -123,13 +123,14 @@ export function draftFragnet(q, project, startDate) {
     : [...(host.preds || []).map(l => ({ from: l.id, to: 'F1', type: 'FS', lag: 0 })), { from: 'F1', to: host.id, type: 'FS', lag: 0 }];
   return { host, after, ev: { id: 'DRAFT', title, date: d ? isoOf(d) : addDaysIso(startDate, project.dataDate | 0), tag: 'neutral', fragnet: { acts: [{ id: 'F1', name: title, dur: +dur[1] }], links: [], ties } } };
 }
-/** Impact of one delay event on the open project: an event of the TIA store named in the question, else a draft from the sentence. */
-export function fragnetAnswer(q, env, { events = [] } = {}) {
+/** Impact of one delay event on the open project: an event of the TIA store named in the question, else a draft from the sentence.
+ *  A draft whose request says "save" is stored through `save(ev)` as the next free event of the TIA library (TIA-001). */
+export function fragnetAnswer(q, env, { events = [], save = null } = {}) {
   const p = env.project, meta = env.meta, r0 = { label: meta.rev, startDate: meta.startDate, project: p };
   const named = events.find(e => new RegExp('\\b' + esc(e.id) + '\\b', 'i').test(q)) || (/\b(latest|last)\b/i.test(q) && events.length ? [...events].sort((a, b) => String(a.date).localeCompare(String(b.date))).pop() : null);
   const dr = named ? { ev: named } : draftFragnet(q, p, meta.startDate);
   if (dr.need) return ask(['A fragnet needs ', { b: dr.need.join(' and ') }, `. Say it in one line, for example "fragnet: late steel delivery, 8 days before ${(p.activities.find(a => a.dur > 0) || {}).id || 'A1'}"` + (events.length ? `, or name a saved event (${events.map(e => e.id).slice(0, 5).join(', ')}).` : '.') + ' Nothing is assumed.'], { ...TIA_REF, label: TIA_REF.label + ' · add an event' });
-  const ev = dr.ev, v = validateFragnet(r0, ev);
+  const keep = !named && /\bsave\b/i.test(q), ev = keep ? { ...dr.ev, id: nextEventId(events), source: 'Agent draft' } : dr.ev, v = validateFragnet(r0, ev);
   if (!v.ok) return ask([`The fragnet of ${named ? ev.id : 'this draft'} cannot be inserted: `, { b: v.errors.map(e => e.msg).join(' ') }], TIA_REF);
   let im; try { im = impact(r0, ev, milestoneIds({ project: p })); } catch (e) { return { text: ['The impacted schedule does not solve: ' + e.message], ref: TIA_REF }; }
   const { base, impacted, finish } = im, open = p.activities.filter(a => tfWd(base, a.id) != null);
@@ -140,13 +141,14 @@ export function fragnetAnswer(q, env, { events = [] } = {}) {
   const rec = finish.days > 0 ? recoveryPlan(r0, [ev]) : null;
   const acts = ev.fragnet.acts.map(a => `${a.name} ${a.dur} wd`).join(', '), ties = ev.fragnet.ties.map(t => `${t.from} → ${t.to}`).join(', ');
   const lines = [
-    `\n\n**Fragnet** ${named ? ev.id + ' ' + (ev.title || '') : 'draft'} (${dmy(ev.date)}): ${acts}; tie-ins ${ties}.`,
+    `\n\n**Fragnet** ${named || keep ? ev.id + ' ' + (ev.title || '') : 'draft'} (${dmy(ev.date)}): ${acts}; tie-ins ${ties}.`,
     moved.length ? `\n**Milestones** ${moved.slice(0, 5).map(x => `${x.id} ${sgn(x.days)} wd`).join(' · ')}.` : '',
     `\n**Float used** ${used.length ? used.slice(0, 5).map(x => `${x.id} ${x.before} → ${x.after} wd`).join(' · ') + (used.length > 5 ? ` · ${used.length - 5} more` : '') : 'none'}.`,
     `\n**Critical path** ${c0.length} activities before, ${c1.length} after${joined.length ? ` (now critical: ${joined.slice(0, 6).join(', ')})` : ''}.`,
     `\n**Entitlement** ${Math.max(0, finish.days)} wd by prospective TIA (${MIP_TIA}) on ${meta.rev}. Assumptions to check: the fragnet durations and tie-ins are as stated; liability is not assessed (event tagged ${ev.tag || 'neutral'}); concurrent delay is not netted off; no mitigation is applied.`,
     rec ? `\n**Recovery** ${rec.edits.length ? rec.edits.map(e => `${e.activityId} ${e.before} → ${e.after} wd`).join(' · ') + ` recovers ${rec.recoveredWd} of ${rec.delayWd} wd` + (rec.residualWd ? `, ${rec.residualWd} wd remain` : '') : 'no open driving activity can be shortened'}.` : '',
-    named ? '' : '\nDraft only: nothing is saved. Add the event in Forensics · TIA to keep it.',
+    named ? '' : !keep ? '\nDraft only: nothing is saved. Say "save fragnet: …" with the same sentence to keep it as a delay event.'
+      : save && save(ev) ? `\nSaved as ${ev.id} in Forensics · TIA: edit it there, attach the documents, insert it into an update.` : '\nThe event could not be saved (read-only version or storage full): nothing is kept.',
   ];
   return {
     ids: [...new Set([...ev.fragnet.ties.flatMap(t => [t.from, t.to]).filter(id => base.byId.has(id)), ...used.slice(0, 5).map(x => x.id)])],
@@ -235,8 +237,8 @@ export function progressLive(app, q, env) {
 // ------------------------------------------------------------------ glue (browser): fills env.sim / env.live for answerAnalysis
 export async function live(app, key, msg, env, ctx) {
   if (key === 'fragnet') {
-    let events = []; try { events = (await import('../views/analysis/forensics/useRevisions.js')).tiaStoreFor(ctx).events() || []; } catch { events = []; }
-    env.live = fragnetAnswer(msg, env, { events });
+    let events = [], st = null; try { st = (await import('../views/analysis/forensics/useRevisions.js')).tiaStoreFor(ctx); events = st.events() || []; } catch { events = []; }
+    env.live = fragnetAnswer(msg, env, { events, save: canEditNow(app) && st ? (ev) => st.saveEvent(ev) : null });
   } else if (key === 'progress') env.live = progressLive(app, msg, env);
   else {
     const [C, { startSimulation }] = await Promise.all([import('../views/analysis/risk/common.jsx'), import('../analysis/risk/mcPool.js')]);
