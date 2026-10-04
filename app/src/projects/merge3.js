@@ -52,8 +52,10 @@ function fields(b, m, t, path, c, rows) {
   for (const [k, v] of Object.entries(r.merged.o || {})) { set(k, v); if (!(k in et)) note(c.mine, b[k], v, at(k)); else if (!(k in em)) note(c.theirs, b[k], v, at(k)); }
   for (const { field: k } of r.conflicts) {
     if (k === 'updated_at' || k === 'next') set(k, m[k] > t[k] ? m[k] : t[k]); // a "last changed" stamp, a row counter: the higher one
-    // two new rows under the same counter number are two different things: one conflict for the whole row, never a mix of the two
-    else set(k, rows && !(k in b) && typeof m[k].id === 'number' ? leaf(undefined, m[k], t[k], at(k), c) : walk(b[k], m[k], t[k], at(k), c));
+    // one conflict for the whole row, never a mix of the two: two new rows under the same counter number (or both marked `added`) are two
+    // different things, and a row one side marked `gone` was removed there while the other side changed it
+    else set(k, rows && m[k] && t[k] && (!m[k].gone !== !t[k].gone || (!(k in b) && (typeof m[k].id === 'number' || (m[k].added && t[k].added))))
+      ? leaf(b[k], m[k], t[k], at(k), c) : walk(b[k], m[k], t[k], at(k), c));
   }
   return out;
 }
