@@ -80,11 +80,11 @@ function Rail({ app }) {
   const [fly, setFly] = useState(null), [ctx, setCtx] = useState(null), [cust, setCust] = useState(false), [over, setOver] = useState(null), [dropPin, setDropPin] = useState(false);
   const timer = useRef(null), hold = useRef(false), refs = useRef({});
   const pc = problemCounts(app);
-  const badges = R.railBadges({ warnings: pc.warn, errors: pc.error, overload: overloadDays(app), unsaved: unsavedEdits(app) });
+  const badges = R.railBadges({ warnings: pc.warn, errors: pc.error, overload: overloadDays(app), unsaved: unsavedEdits(app), alerts: R.openAlerts(app.project) });
   const items = R.railItems({ order: rail.order, hidden: rail.hidden, pins: pins.list(), badges });
   const dragging = pins.dragging();
   const label = (it) => (it.kind === 'nav' ? tr('ws.nav.title') : it.kind === 'cat' ? catName(it.id) : app.wsFeatureName(it.id));
-  const badgeText = (it) => (it.badge ? ' · ' + tr(it.key === 'cat:plan' ? 'ws.rail.badge_warn' : it.key === 'cat:resources' ? 'ws.rail.badge_over' : 'ws.rail.badge_unsaved', { n: it.badge.n }) : '');
+  const badgeText = (it) => (it.badge ? ' · ' + tr(it.badge === badges['cat:risk'] ? 'ws.rail.badge_alerts' : it.key === 'cat:plan' ? 'ws.rail.badge_warn' : it.key === 'cat:resources' ? 'ws.rail.badge_over' : 'ws.rail.badge_unsaved', { n: it.badge.n }) : '');
   const anchorOf = (key) => { const el = refs.current[key], r = el && el.getBoundingClientRect(); return r ? { top: Math.max(8, Math.min(r.top - 8, window.innerHeight - 420)), left: r.right + 8 } : { top: 80, left: 70 }; };
   const showFly = (it, sticky) => { clearTimeout(timer.current); hold.current = !!sticky; setFly({ key: it.key, id: it.id, hotkey: it.hotkey, anchor: anchorOf(it.key) }); };
   const hideFly = (force) => { clearTimeout(timer.current); if (hold.current && !force) return; timer.current = setTimeout(() => { hold.current = false; setFly(null); }, force ? 0 : 180); };
