@@ -97,6 +97,7 @@
     "test:pl2-shell": "node scripts/test-pl2-shell.mjs",
     "test:pl2-optim": "node scripts/test-pl2-optim.mjs",
     "test:pl2-wire": "node scripts/test-pl2-wire.mjs",
+    "test:pl2-collab": "node --no-warnings scripts/test-pl2-collab.mjs",
     "bench:optim": "node scripts/bench-optim.mjs",
     "test:ws-c12-ui": "node scripts/test-ws-c12-ui.mjs",
     "test:pl-analysis": "node scripts/test-pl-analysis.mjs",
