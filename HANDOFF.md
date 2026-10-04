@@ -995,3 +995,13 @@ Verified: every Node suite in `test.yml`, build, size budget, browser flows e2e-
 - Class (b), 2 rows left (JCK20170 / JCK20180, fixture 23): a chain of started ALAP activities joined by SS with 7 d lags; both end 5 d early in P6. Not traced further.
 - Fixtures 17-19: after skipping LOE and summary rows only 3 roots remain (SPFA1120, MIL011, JCK11009). P6 stores total float 0 and late = early for them while every successor has float (MIL011: free float 4583 h, total float 0; its link `arls` still says the successor's late start). No link, constraint, calendar exception or external date in the file explains it, so it is not derivable from the data; not touched.
 - Stopped here on those classes per the loop rule. Harness number 40.
+
+## 2026-10-04 PlanLab missing-requirements wave (local main, not pushed)
+
+- PRD `docs/prds/planlabai.prd.md` (264 rows, Hub-tracked): 106 missing -> done 101 / partial 153 / missing 10. Evidence per row (file + test). Hub: 27 documents synced (`6278ae9`).
+- New: F76 alerts + recommendations (`src/alerts/`, migration 016, inbound mail route, memory mailer), F80 scenarios window (merge, review, derived, bookmarks, URL view state), F86 skills sandbox + F87 knowledge base (Worker sandbox, wiki skills, question cards, key outputs), F72 time-location from schedule, F66 QSRA tail views, health checks / TIA recovery, report review, SSO (OIDC, fake IdP tests), collaboration, operator access (ADM-010).
+- Header: stored `nav: 'tabs'` from before the ribbon default no longer wins (`navV: 2`, `4484efd`). Canvas "SchedMate Spider Feature Screens" v15: Option A top panel on all 87 screen boards (U10 inner header variants and F02 body text still show the old look).
+- Parity loop: clean fixtures 46 -> 40 (`474fa84`); the rest is not derivable from the XER (HANDOFF 2026-10-04 parity section); `scoreActive` stays off.
+- Open: OPT-004 (needs F18, not added), DRG-004, REC-034 (owner confirm), TLC-030..032, RSK-003 (needs OPC), real mail / Slack / Teams / OPC / SSO providers, SEC rows without a screen (feature screen would change the hard-coded 75 F + 12 U check, owner decision).
+- Risk: single file 1,999,913 B of 2,000,000 B (87 B headroom). Any entry-bundle growth breaks `test:singlefile-size`: lazy modules only, or the owner raises the budget.
+- Not browser-tested: F76, F86, F87, agent cards, F72 "From schedule", F66 panels (Node and render tests only; F80 has a Playwright smoke). `test:server-pg` and `test:analysis` not run.
