@@ -12,8 +12,12 @@ import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
 import { useWsStrings } from '../workspace/strings.js';
 import { keyCommand, animateRows, flipDeltas, zoomAt, FLASH_MS, ROW_MS } from '../workspace/logic/motion.js';
+import { rowTops, rowWindowVar } from '../analysis/gantt/rowWindow.js';
 
 const mono = "'IBM Plex Mono',monospace";
+// GNT-017: above this many rows only the rows in view are in the DOM. ponytail: smaller schedules keep every row (row animation, tests that
+// reach a row below the fold); window always once those read rows through the scroll position.
+const VIRT_ROWS = 400, HEAD_H = 76; // sticky scale (46) + project summary row (30) above the first row
 
 export default function GanttTab({ v, ctx, app }) {
   useWsStrings(); // the Gantt menus, panes and column chooser read feature-window strings (lazy chunk)
@@ -130,6 +134,19 @@ export default function GanttTab({ v, ctx, app }) {
   const marks = csrc ? critMarks(ctx, csrc) : null;
   const rows = csrc ? v.gtRows.map(r => (r.isAct ? { ...r, ...critBar(r, csrc, marks) } : r)) : v.gtRows;
   const legend = critOn ? (csrc ? critLegend : []) : v.gtLegend;
+  // GNT-017 row window: the scroll position is local state, so scrolling re-renders this tab only, never App
+  const virt = !!v.gtActMode && rows.length > VIRT_ROWS;
+  const [vs, setVs] = React.useState({ top: 0, h: 900 });
+  React.useEffect(() => {
+    const el = scRef.current; if (!el || !virt) return undefined;
+    let raf = 0;
+    const read = () => { raf = 0; const top = el.scrollTop, h = el.clientHeight; setVs(s => (s.top === top && s.h === h ? s : { top, h })); };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(read); };
+    read(); el.addEventListener('scroll', onScroll, { passive: true });
+    return () => { el.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
+  }, [virt, v.ganttVisible, v.gtTlMode]);
+  const tops = React.useMemo(() => (virt ? rowTops(rows) : null), [virt, rows]);
+  const win = virt ? rowWindowVar(tops, vs.top - HEAD_H, vs.h) : null;
   // Planned-progress fill while playback is on (T-44-03): the part of each bar right of the playback line is veiled,
   // and each WBS group shows the duration-weighted planned percent of its visible activities.
   const fills = playX != null ? playFills(rows, playX, v.gtPlay.label.replace(/^\S+ /, ''), v.gtSum.barStyle) : null;
@@ -285,7 +302,8 @@ export default function GanttTab({ v, ctx, app }) {
                   </div>
                 </div>
 
-                {rows.map(r => r.isGroup ? (
+                {win && win.padTop ? <div style={{ height: win.padTop }} /> : null}
+                {(win ? rows.slice(win.from, win.to) : rows).map(r => r.isGroup ? (
                   <div key={r.key} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
@@ -358,6 +376,7 @@ export default function GanttTab({ v, ctx, app }) {
                     </div>
                   </div>
                 ))}
+                {win && win.padBottom ? <div data-testid="gantt-row-pad" style={{ height: win.padBottom }} /> : null}
               </>
             ) : null}
 
