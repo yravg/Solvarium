@@ -59,6 +59,7 @@ jobs:
       - run: npm run test:ws-u08-bring
       - run: npm run test:acceptance
       - run: npm run test:ws-c12
+      - run: npm run test:pl-analysis
       - run: npm run test:ws-c11
       - run: npm run test:ws-w3
       # float and the critical flag in working days on non-continuous calendars (P6 / Spider semantics)
