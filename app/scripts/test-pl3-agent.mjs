@@ -2,13 +2,17 @@
 //   - the accuracy benchmark through the WHOLE chat pipeline (agentSend), not only the rule parser
 //   - AGT-010 / NFR-011: every number of a reply is traced to a value of the open schedule (agent/sources.js)
 //   - AST-013 / NFR-012: the audit over every answer path; missing data is asked for or refused, never invented
+//   - AGT-002: every chat tool has a tier (agent/tiers.js) and the gate runs before the tool
 // Pure logic, no DOM, no client data.
 import fs from 'fs';
 import { loadKit } from './agent-harness.mjs';
 import * as Agent from '../src/agent/agent.js';
 import { EVAL_CASES, scoreCase } from '../src/agent/evalset.js';
 import { annotate, sourceReply } from '../src/agent/sources.js';
+import * as AT from '../src/agent/analysisTools.js';
 import * as SP from '../src/io/spider.js';
+import * as T from '../src/agent/tiers.js';
+import * as R from '../src/workspace/logic/routines.js';
 import { build, act, link } from './spider-synth.mjs';
 
 let fails = 0;
@@ -165,6 +169,25 @@ for (const [what, q, re] of MISSING) {
   ok(/No activity has crash data/.test(m.text) && !m.proposal, 'crash advice without crash data says so instead of estimating a cost');
 }
 
+section('AST-013 / AGT-010 analysis answers on an open project with nothing saved: never the demo tables, never an unknown activity, every number cited');
+{
+  const p2 = E.datasets.construction(), env = { E, project: p2, meta: { name: 'Tower', rev: 'rev 01', dataDate: '01/07/2024', startDate: START }, parity: null, isDemo: false, F: null, sim: null, monthly: null, crash: [] };
+  const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join(''), ids = new Set(p2.activities.map(a => a.id)), bad = [];
+  let cited = 0;
+  for (const pr of AT.ANALYSIS_PRESETS) {
+    const q = AT.presetQuestion(pr, p2), a = AT.answerAnalysis(q, env);
+    if (!a || !a.record) { bad.push(pr.key + ': no answer'); continue; }
+    // the message agentChat builds from it: text, record, the screen it opens
+    const m = { role: 'agent', text: md(a.text) + (a.meta ? '\n\n' + a.meta : ''), record: a.record, refs: a.ref ? [{ kind: 'screen', label: a.ref.label, to: a.ref.to }] : [] };
+    const r = sourceReply(app, m, q);
+    if (a.record.demo !== false) bad.push(pr.key + ': demo record');
+    if ((a.record.ids || []).some(id => !ids.has(id))) bad.push(pr.key + ': unknown activity');
+    if (r.unsourced.length || r.nums.some(n => !n.tip)) bad.push(pr.key + ': ' + r.unsourced.join(','));
+    cited += r.nums.length;
+  }
+  ok(!bad.length && cited > 0, `${AT.ANALYSIS_PRESETS.length} analysis questions: record.demo is false, every activity exists, ${cited} numbers carry the module, version and data date`, bad.join(' | '));
+}
+
 section('AST-013 / AGT-010 a model reply: numbers and IDs that are not in the schedule are flagged on the message');
 {
   const model = (reply) => { const a2 = mk(); a2.state.agent.model = { on: true, providerId: 'ollama', providers: { ollama: { connected: true, model: 'test' } } }; a2.refreshAiUsage = () => {}; a2.modelStore = { chat: async () => reply }; return a2; };
@@ -180,6 +203,48 @@ section('AST-013 / AGT-010 a model reply: numbers and IDs that are not in the sc
   ok(JSON.stringify(tool.project) === snapT && (!t.proposal || t.proposal.status === 'pending'), 'a model tool call changes nothing: at most a pending proposal', t.text.slice(0, 120));
   const junk = model({ toolArgs: { op: 'delete_everything', value: 'x', activities: ['A99'] } }), snapJ = JSON.stringify(junk.project), [j] = await ask(junk, 'Please sort out the windows');
   ok(JSON.stringify(junk.project) === snapJ && !j.proposal, 'a tool call the rules cannot resolve gives no proposal', j.text.slice(0, 120));
+}
+
+section('AGT-002 every chat tool has a tier T0-T3; the gate runs before the tool');
+{
+  const rank = T.tierRank, chat = read('../src/state/agentChat.js');
+  const named = [...new Set([...chat.matchAll(/gate\('([a-z_:]+)'/g)].map(x => x[1]))].filter(t => t !== 'q:');
+  ok(named.length >= 7 && named.every(t => T.TOOL_TIER[t]) && T.tierOf('accept') === 'T2' && T.tierOf('reject') === 'T0', `every tool agentSend names is in the tier table (${named.join(', ')}); Accept is T2`, named.filter(t => !T.TOOL_TIER[t]).join(', '));
+  ok(R.TOOL_TIER === T.TOOL_TIER && R.tierOf('export_xer') === 'T3' && T.tierOf('mystery_tool') === 'T3' && !T.toolGate('mystery_tool', 'model').ok && T.toolGate('mystery_tool').ok,
+    'routines and the chat share one table; an unknown tool counts as T3 and only the planner may run it');
+  // what a turn really did, measured: a download is T3, a replanned or edited schedule is T2, a proposal card is T1, anything else T0
+  let downloads = 0; const realUrl = URL.createObjectURL; URL.createObjectURL = () => { downloads++; return 'blob:test'; };
+  const run = async (q, by) => {
+    const a = mk(), snap = JSON.stringify(a.project); let opt = 0; a.runOptimize = () => { opt++; }; downloads = 0;
+    const n = a.state.agent.msgs.length; await a.agentSend(q, by); const [m] = a.state.agent.msgs.slice(n).filter(x => x.role === 'agent');
+    const did = downloads ? 'T3' : (a.leveled || opt || JSON.stringify(a.project) !== snap) ? 'T2' : m.proposal ? 'T1' : 'T0';
+    return { a, m, did };
+  };
+  const low = [], seen = {};
+  for (const [type, q] of QUERIES) {
+    const { m, did } = await run(q), want = T.tierOf('q:' + type);
+    seen[want] = (seen[want] || 0) + 1;
+    if (m.tool !== 'q:' + type || m.tier !== want || rank(did) > rank(want) || (m.proposal && m.proposal.status !== 'pending')) low.push(`${type}: table ${want}, reply ${m.tool} ${m.tier}, did ${did}`);
+  }
+  ok(!low.length && seen.T0 >= 15 && seen.T1 >= 4 && seen.T2 === 1 && seen.T3 === 1, `every query type runs at or below its tier: no read (T0) proposes, replans or downloads (${JSON.stringify(seen)})`, low.join(' | '));
+  const prop = [];
+  for (const [kind, q] of [...EDITS, ...STRUCT]) { const { m, did } = await run(q); if (m.tier !== 'T1' || did !== 'T1' || m.proposal.status !== 'pending') prop.push(kind + ' ' + m.tool + ' ' + m.tier + ' ' + did); }
+  ok(!prop.length, 'every edit and structural request is T1: a pending proposal, the schedule unchanged', prop.join(' | '));
+  // a caller that is not the planner: the model stops at a proposal, anything else may only read
+  const blocked = [];
+  for (const [by, q, tier] of [['model', 'Level resources', 'T2'], ['model', 'Optimize', 'T2'], ['model', 'Export a sample PDF summary', 'T3'], ['routine', 'Add 2 days to #A13', 'T1'], ['routine', 'Remove activity #A12', 'T1'], ['routine', 'Fix open ends', 'T1']]) {
+    const { m, did } = await run(q, by);
+    if (did !== 'T0' || m.tier !== tier || !m.warn || !/Nothing was run/.test(m.text)) blocked.push(`${by} "${q}": ${m.tier} did ${did} · ${m.text.slice(0, 60)}`);
+  }
+  ok(!blocked.length, 'a tool above the caller\'s tier does not run: no levelling, search, download or proposal; the reply says so', blocked.join(' | '));
+  URL.createObjectURL = realUrl;
+  const rd = await run('When does #A14 finish?', 'routine'), mp = await run('Add 2 days to #A13', 'model');
+  ok(rd.m.tier === 'T0' && !rd.m.warn && /A14/.test(rd.m.text) && mp.did === 'T1' && mp.m.proposal.status === 'pending', 'below the boundary the tool runs: a read for any caller, a proposal for the model');
+  const snap = JSON.stringify(mp.a.project), st = () => mp.a.state.agent.msgs.find(x => x.t === mp.m.t).proposal.status;
+  mp.a.agentDecide(mp.m.t, true, false, 'model');
+  const held = st() === 'pending' && JSON.stringify(mp.a.project) === snap;
+  mp.a.agentDecide(mp.m.t, true);
+  ok(held && st() === 'accepted' && JSON.stringify(mp.a.project) !== snap, 'Accept (T2) is the planner\'s: the model cannot accept its own proposal, the planner\'s Accept applies it', st());
 }
 
 console.log(fails ? `\n${fails} check(s) failed` : '\nAll PlanLab wave 3 agent checks passed');
