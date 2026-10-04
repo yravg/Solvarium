@@ -31,3 +31,5 @@ export function openOutput(app, o) {
   if (o.feature) { app.wsOpen(o.feature, o.props); return; }
   app.setState(s => ({ tab: o.tab, menu: null, ...(o.ids && o.ids[0] ? { selection: o.ids[0] } : {}), sub: o.sub ? { ...s.sub, [o.tab]: o.sub } : s.sub }));
 }
+// The live analysis answers (analysisLive.js) load through this chunk, so their chunk list stays out of the entry script.
+export const live = (...a) => import('./analysisLive.js').then(L => L.live(...a));

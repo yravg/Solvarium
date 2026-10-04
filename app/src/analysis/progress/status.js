@@ -103,7 +103,9 @@ export function statusUpdate(project, rows, { mode = 'full', statusDay, confirme
   }
   // the live forecast: CPM of the logic and the actuals as they stand, with NO data-date push, so it never depends on where an earlier run moved the
   // data date (that is what makes a re-run converge). Reports are applied first, so a late reported start carries to its successors.
-  const forecast = () => { const c = solveCPM({ ...p, dataDate: 0 }); return c && c.ok ? Object.fromEntries(p.activities.map(a => [a.id, { S: c.S[a.id], F: c.F[a.id] }])) : {}; };
+  // An activity reported as running whose start was inferred (and stripped above) is forecast as not started, as on the first run: the engine
+  // would otherwise start it on day 0 and a re-run would infer another start.
+  const forecast = () => { const c = solveCPM({ ...p, dataDate: 0, activities: p.activities.map(a => (a.status === 'Active' && a.actStart == null ? { ...a, status: undefined, remain: undefined } : a)) }); return c && c.ok ? Object.fromEntries(p.activities.map(a => [a.id, { S: c.S[a.id], F: c.F[a.id] }])) : {}; };
   const reported = new Set(accepted.map(r => r.id)), fc0 = forecast();
   for (const row of accepted) applyRow(byId.get(row.id), row, statusDay, fc0, mode);
   const missing = [], dd0 = project.dataDate || 0, dd = mode === 'partial' ? dd0 : statusDay;

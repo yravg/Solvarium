@@ -212,8 +212,9 @@ function answerCore(q, env) {
     const byId = new Map(p.activities.map(x => [x.id, x]));
     return { key, proposal: { title: 'Uncertainty template', review: true, ranges, rows: ids.map(id => ({ id, name: byId.get(id).name, what: 'range', before: ranges[id].ml + ' wd', after: `O ${ranges[id].o} · ML ${ranges[id].ml} · P ${ranges[id].p}` })), summary: ['Deterministic finish stays ', { b: (b ? b.label : '—') + ' 17:00' }, ` · ${ids.length} ranges · O 90% · P 140%`] }, ref: { to: ['risk', 'inputs'], label: 'Risk · Inputs · ' + meta.rev } };
   }
-  if (key === 'fragnet') return na(key, ['A fragnet needs a delay event. Add the event in Forensics · TIA, then ask again.'], { to: ['forensics', 'tia'], label: 'Forensics · TIA · add an event' });
-  if (key === 'progress') return na(key, ['Progress comes in through a progress round. Open a round in Projects · Portfolio, then ask again.'], { to: ['projects', 'portfolio'], label: 'Projects · Portfolio · progress round' });
+  if (env.live) return { key, ...env.live };
+  // reached only when analysisLive.js cannot load (single-file build offline)
+  if (key === 'fragnet' || key === 'progress') return na(key, ['Open ' + MODULE[key] + ' first.'], { to: key < 'g' ? ['forensics', 'tia'] : ['projects', 'portfolio'], label: MODULE[key] });
   if (key === 'pdate') {
     if (!sim) return na(key, ['No simulation has run on ', { b: meta.rev }, '; run one before quoting P-dates.'], { to: ['risk', 'results'], label: 'Risk · Simulation results' });
     const m = /p\s?(50|90)/i.exec(q); const lvl = m ? 'p' + m[1] : 'p80';
