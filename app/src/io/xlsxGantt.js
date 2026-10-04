@@ -627,13 +627,17 @@ function bodyRows(model, firstRow, ctx) {
   for (const v of model.vessels) {
     let vr, cr;
     if (model.hasLayout) { vr = v.layout.row + shift; cr = v.layout.counterRow != null ? v.layout.counterRow + shift : null; } // no original counter row → none written
-    else { put(r, '', ''); r++; vr = r; cr = r + 1; r += 2; }
+    // without a source layout, bars that overlap in time take further rows under the label: one cell holds one bar
+    const lanes = [[]];
+    for (const s of v.spans) { const l = model.hasLayout ? lanes[0] : lanes.find(x => !x.length || x[x.length - 1].end < s.start); if (l) l.push(s); else lanes.push([s]); }
+    if (!model.hasLayout) { put(r, '', ''); r++; vr = r; cr = r + lanes.length; r = cr + 1; }
     let cells = '';
     if (v.layout?.colA) cells += cStr(1, vr, v.layout.colA, labelStyle(v.layout.colAXf));
     cells += cStr(2, vr, v.label, labelStyle(v.layout?.labelXf));
-    for (const s of v.spans) cells += spanCells(vr, s, styleOfSpan);
+    for (const s of lanes[0]) cells += spanCells(vr, s, styleOfSpan);
     cells += markerCells(vr, v.layout?.markers);
     put(vr, cells, ' ht="30" customHeight="1"');
+    lanes.slice(1).forEach((lane, k) => put(vr + 1 + k, lane.map(s => spanCells(vr + 1 + k, s, styleOfSpan)).join(''), ' ht="30" customHeight="1"'));
     if (cr != null) {
       const cm = v.counterMeta || {};
       let cnt = cNum(2, cr, v.counter.total, or(cm.labelXf != null && keepXf(cm.labelXf, null), xf.counter));
@@ -675,22 +679,28 @@ export function projectToGanttWorkbook(project, res, opts = {}) {
   const model = buildRowsModel(project, res, opts);
   const colors = [...new Set([...model.vessels.flatMap(v => v.spans.map(s => s.colorRgb)), ...model.annotations.flatMap(a => (a.markers || []).map(m => m.colorRgb).filter(Boolean))])];
   if (opts.template) { try { return rewriteTemplate(opts.template, model, colors, opts); } catch (e) { if (opts.strictTemplate) throw e; (opts.warnings || []).push?.('template rewrite failed, wrote fresh workbook: ' + e.message); } }
+  return freshPackage([{ name: opts.sheetName || 'REV', xml: freshSheet(model, colors, opts) }], colors);
+}
+function freshSheet(model, colors, opts) {
   const xf = { title: 1, date: 2, day: 3, plain: 3, counter: 4, label: 5 };
   const xfOfColor = c => 6 + colors.indexOf(c);
   const hdr = headerRows(model, { ...opts, sheetName: opts.sheetName || 'REV' }, xf);
   const body = bodyRows(model, 8, { colOf: hdr.colOf, xfOfColor, xf });
   const merges = [...hdr.merges, ...body.merges];
   const lastCol = idxToCol(hdr.C0 + hdr.nCols - 1);
-  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${XLNS}><dimension ref="A1:${lastCol}${body.lastRow}"/><sheetViews><sheetView workbookViewId="0" zoomScale="70"><pane xSplit="2" ySplit="7" topLeftCell="C8" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="14"/><cols><col min="1" max="1" width="4" customWidth="1"/><col min="2" max="2" width="38" customWidth="1"/><col min="3" max="${hdr.C0 + hdr.nCols - 1}" width="3.2" customWidth="1"/></cols><sheetData>${hdr.rows.join('')}${body.rowsXml.join('')}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}</worksheet>`;
-  const sheetName = xml((opts.sheetName || 'REV').slice(0, 31));
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${XLNS}><dimension ref="A1:${lastCol}${body.lastRow}"/><sheetViews><sheetView workbookViewId="0" zoomScale="70"><pane xSplit="2" ySplit="7" topLeftCell="C8" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="14"/><cols><col min="1" max="1" width="4" customWidth="1"/><col min="2" max="2" width="38" customWidth="1"/><col min="3" max="${hdr.C0 + hdr.nCols - 1}" width="3.2" customWidth="1"/></cols><sheetData>${hdr.rows.join('')}${body.rowsXml.join('')}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}</worksheet>`;
+}
+// sheets: [{ name, xml }] in tab order; the styles part is the last relationship
+function freshPackage(sheets, colors) {
+  const n = sheets.length, CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml', REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const files = {
-    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
-    '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ${XLNS}><sheets><sheet name="${sheetName}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-    'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    '[Content_Types].xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${CT}.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="${CT}.styles+xml"/></Types>`,
+    '_rels/.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ${XLNS}><sheets>${sheets.map((sh, i) => `<sheet name="${xml(sh.name.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml': stylesXml(colors),
-    'xl/worksheets/sheet1.xml': sheet,
   };
+  sheets.forEach((sh, i) => { files[`xl/worksheets/sheet${i + 1}.xml`] = sh.xml; });
   const zipped = zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])), { level: 6, mtime: ZIP_MTIME });
   return zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength);
 }
@@ -699,6 +709,11 @@ export function projectToGanttWorkbook(project, res, opts = {}) {
 // when the template is the workbook the project was read from (same style signature) the original
 // cell style ids are reused, which keeps fonts, borders and theme-colour fills byte-for-byte.
 function rewriteTemplate(template, model, colors, opts) {
+  const t = openTemplate(template, opts);
+  t.pkg[t.sheet.path] = strToU8(templateSheet(t, model, colors, opts));
+  return closeTemplate(t.pkg);
+}
+function openTemplate(template, opts) {
   const pkg = unzipSync(toU8(template));
   const sheets = listSheets(pkg); const sheet = pickSheet(sheets, opts.sheetName || opts.meta?.sheetName);
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
@@ -706,11 +721,14 @@ function rewriteTemplate(template, model, colors, opts) {
   const { rows, rowAttrs } = parseSheet(sx, sst);
   const hdr = findDateHeader(rows, isDate1904(pkg)); if (!hdr) throw new Error('template has no date header');
   const colOf = iso => { const k = isoToSerial(iso) - hdr.startSerial; return k >= 0 && k <= hdr.endCol - hdr.startCol ? hdr.startCol + k : null; };
+  // the styles as the source workbook has them: a sheet written later still reuses the original style ids
+  const tplStyles = parseStyles(strFromU8(pkg['xl/styles.xml']), parseTheme(pkg['xl/theme/theme1.xml'] && strFromU8(pkg['xl/theme/theme1.xml'])));
+  return { pkg, sheet, sx, rowAttrs, hdr, colOf, tplStyles };
+}
+function templateSheet({ pkg, sx, rowAttrs, hdr, colOf, tplStyles }, model, colors, opts) {
   if (colOf(model.dateStart) == null || colOf(model.dateEnd) == null) throw new Error('template date header does not cover the schedule range');
   // styles: reuse original xf ids when valid, else append theme-aware fills + xfs
   let st = strFromU8(pkg['xl/styles.xml']);
-  const theme = parseTheme(pkg['xl/theme/theme1.xml'] && strFromU8(pkg['xl/theme/theme1.xml']));
-  const tplStyles = parseStyles(st, theme);
   const sameBook = !!opts.meta?.styleSignature && opts.meta.styleSignature === tplStyles.signature;
   const keepXf = (id, rgb) => {
     if (!sameBook || id == null || id >= tplStyles.xfFill.length) return null;
@@ -741,11 +759,12 @@ function rewriteTemplate(template, model, colors, opts) {
   const bodyXml = [...allRows.keys()].sort((a, b) => a - b).map(k => allRows.get(k));
   const keptMerges = [...sx.matchAll(/<mergeCell ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/g)].filter(m => +m[2] < bodyStart).map(m => m[0]);
   const merges = [...keptMerges, ...body.merges.map(m => `<mergeCell ref="${m}"/>`)];
-  let out = sx.replace(/<sheetData>[\s\S]*?<\/sheetData>/, () => `<sheetData>${kept.join('')}${bodyXml.join('')}</sheetData>`)
+  return sx.replace(/<sheetData>[\s\S]*?<\/sheetData>/, () => `<sheetData>${kept.join('')}${bodyXml.join('')}</sheetData>`)
     .replace(/<mergeCells count="\d+">[\s\S]*?<\/mergeCells>/, () => merges.length ? `<mergeCells count="${merges.length}">${merges.join('')}</mergeCells>` : '')
     .replace(/<dimension ref="[^"]*"\/>/, `<dimension ref="A1:${idxToCol(hdr.endCol)}${Math.max(body.lastRow, bodyStart)}"/>`)
     .replace(/<conditionalFormatting[\s\S]*?<\/conditionalFormatting>/g, '').replace(/<dataValidations[\s\S]*?<\/dataValidations>/g, '');
-  pkg[sheet.path] = strToU8(out);
+}
+function closeTemplate(pkg) {
   // stale calc chain would make Excel "repair" the file
   if (pkg['xl/calcChain.xml']) {
     delete pkg['xl/calcChain.xml'];
@@ -754,6 +773,54 @@ function rewriteTemplate(template, model, colors, opts) {
   }
   const zipped = zipSync(pkg, { level: 6, mtime: ZIP_MTIME });
   return zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength);
+}
+
+// ───────────────────────── scenario book ─────────────────────────
+// Several schedules in one workbook, the planner's scenario book: one Gantt sheet per entry plus plain table sheets (summary, change list).
+// list: [{ name, project, res }]; opts as projectToGanttWorkbook, plus tables: [{ name, rows: [[cell…]…] }] (row 1 = header).
+// With opts.template (the workbook the project was read from) each entry is a copy of the schedule sheet added to that workbook, in its
+// own styles and row layout; the source sheet stays as it was. A copy carries no drawing, control, hyperlink or printer part.
+// Without a template (or when a scenario runs past the template's date header) the book is fresh and every sheet shares one date axis.
+// Returns { buf, template, sheets: [sheet names in the order of tables then list] }.
+const plainSheet = (rows, headXf) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${XLNS}><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => v == null || v === '' ? '' : typeof v === 'number' && isFinite(v) ? cNum(c + 1, i + 1, v, 0) : cStr(c + 1, i + 1, v, i ? 0 : headXf)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+const modelColors = m => [...new Set([...m.vessels.flatMap(v => v.spans.map(s => s.colorRgb)), ...m.annotations.flatMap(a => (a.markers || []).map(k => k.colorRgb).filter(Boolean))])];
+const sheetOnly = sx => sx.replace(/<(drawing|legacyDrawing|legacyDrawingHF|picture|tableParts)\b[^>]*\/>/g, '')
+  .replace(/<(oleObjects|controls|tableParts|hyperlinks|customProperties|extLst|mc:AlternateContent)\b[\s\S]*?<\/\1>/g, '')
+  .replace(/\s(r:id|codeName|tabSelected)="[^"]*"/g, '');
+export function scenariosToGanttWorkbook(list, opts = {}) {
+  const tables = opts.tables || [], taken = new Set();
+  const nameOf = raw => {
+    const base = String(raw || '').replace(/[[\]:*?/\\']/g, ' ').trim().slice(0, 31) || 'Scenario';
+    let n = base, i = 2; while (taken.has(n.toLowerCase())) { const suf = ' ' + i++; n = base.slice(0, 31 - suf.length) + suf; }
+    taken.add(n.toLowerCase()); return n;
+  };
+  const models = list.map(e => buildRowsModel(e.project, e.res, opts));
+  if (opts.template) {
+    try {
+      const t = openTemplate(opts.template, opts), pkg = t.pkg, sheets = [];
+      for (const s of listSheets(pkg)) taken.add(s.name.toLowerCase());
+      let wb = strFromU8(pkg['xl/workbook.xml']), rels = strFromU8(pkg['xl/_rels/workbook.xml.rels']), ct = strFromU8(pkg['[Content_Types].xml']);
+      let sid = Math.max(0, ...[...wb.matchAll(/\bsheetId="(\d+)"/g)].map(m => +m[1])), k = 0;
+      const add = (name, sx) => {
+        do k++; while (pkg[`xl/worksheets/scenario${k}.xml`]);
+        pkg[`xl/worksheets/scenario${k}.xml`] = strToU8(sx);
+        ct = ct.replace('</Types>', `<Override PartName="/xl/worksheets/scenario${k}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`);
+        rels = rels.replace('</Relationships>', `<Relationship Id="rIdScenario${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/scenario${k}.xml"/></Relationships>`);
+        wb = wb.replace('</sheets>', `<sheet name="${xml(name)}" sheetId="${++sid}" r:id="rIdScenario${k}"/></sheets>`);
+        sheets.push(name);
+      };
+      const made = tables.map(tb => [nameOf(tb.name), plainSheet(tb.rows, 0)]);
+      models.forEach((m, i) => made.push([nameOf(list[i].name), sheetOnly(templateSheet(t, m, modelColors(m), opts))]));
+      for (const [name, sx] of made) add(name, sx);
+      pkg['xl/workbook.xml'] = strToU8(wb); pkg['xl/_rels/workbook.xml.rels'] = strToU8(rels); pkg['[Content_Types].xml'] = strToU8(ct);
+      return { buf: closeTemplate(pkg), template: true, sheets };
+    } catch (e) { if (opts.strictTemplate) throw e; (opts.warnings || []).push?.('template rewrite failed, wrote fresh workbook: ' + e.message); taken.clear(); }
+  }
+  const dateStart = models.reduce((m, x) => x.dateStart < m ? x.dateStart : m, models[0].dateStart), dateEnd = models.reduce((m, x) => x.dateEnd > m ? x.dateEnd : m, models[0].dateEnd);
+  const colors = [...new Set(models.flatMap(modelColors))];
+  const sheets = tables.map(tb => ({ name: nameOf(tb.name), xml: plainSheet(tb.rows, 1) }));
+  models.forEach((m, i) => { const name = nameOf(list[i].name); sheets.push({ name, xml: freshSheet({ ...m, dateStart, dateEnd }, colors, { ...opts, sheetName: name, title: (opts.title ? opts.title + ' · ' : '') + list[i].name }) }); });
+  return { buf: freshPackage(sheets, colors), template: false, sheets: sheets.map(s => s.name) };
 }
 
 // ───────────────────────── roundTrip ─────────────────────────
