@@ -9,6 +9,7 @@ import { createAuth, memoryMailer, HttpError } from './auth.mjs';
 import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
+import { streamChat } from '../app/modelsetup.mjs';
 import { createAccount, accountRoutes } from './account.mjs';
 import { createUsage, usageRoutes } from './usage.mjs';
 import { planRoutes } from './plans.mjs';
@@ -103,7 +104,8 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ['PUT', /^\/api\/ai\/setup$/, async ({ req, user, body }) => ai.save(await orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, async ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(await orgFor(req, user, ['owner']), id, rest); }, true],
     ['GET', /^\/api\/ai\/usage$/, async ({ req, user }) => ai.usage(await orgFor(req, user)), true],
-    ['POST', /^\/api\/ai\/chat$/, async ({ req, user, body }) => ai.chat(await orgFor(req, user), body), true],
+    // NFR-007: with `stream` the text goes out as server-sent events while the model writes it (modelsetup.mjs streamChat)
+    ['POST', /^\/api\/ai\/chat$/, async ({ req, res, user, body }) => { const org = await orgFor(req, user); return body.stream ? streamChat(res, (onDelta) => ai.chat(org, body, onDelta)) : ai.chat(org, body); }, true],
   ];
   const handler = async (req, res) => {
     try {
@@ -116,6 +118,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       const body = req.method === 'GET' ? {} : await bodyOf(req);
       const out = await webhooks.around({ method: req.method, path, body }, () => r.fn({ req, res, body, user, m: r.m }));
       try { await usage.track(req, path, user); } catch (e) { console.error(e); } // counting never fails a request
+      if (res.headersSent) return; // a streamed reply is already out
       if (out && out.html) { // the operations page
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" });
         return res.end(out.html);

@@ -126,7 +126,15 @@ export const agentChatActions = {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
           const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm() });
-          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }]).finally(() => this.refreshAiUsage());
+          // NFR-007: the text shows while the model writes it (at most one paint per 60 ms); JSON meant for the rules is not shown
+          let said = '', due = 0;
+          const onDelta = (t) => {
+            said += t;
+            if (/^\s*[{[`]/.test(said) || Date.now() < due) return;
+            due = Date.now() + 60;
+            this.setState(s => ({ agent: { ...s.agent, stream: said } }));
+          };
+          const out = await this.modelStore.chat(prov.id, prov.model, grounding.system, [...history, { role: 'user', content: msg }], onDelta).finally(() => this.refreshAiUsage());
           const modeTag = 'llm:' + prov.id + '/' + prov.model;
           if (out.toolArgs) {
             // The model phrases the edit; agent.js decides it (wording and #mentions win).
@@ -175,7 +183,7 @@ export const agentChatActions = {
       await this.agentReply({ role: 'agent', text: `This is a ${TIER_LABEL[g.tier]} step (${g.tier}); this caller may go no further than ${TIER_LABEL[g.max]} (${g.max}). Nothing was run. The planner asks for it in the chat.`, chips: [], mode: 'rules', warn: true });
     } finally {
       this._agentTurn = null;
-      this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [] } }));
+      this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [], stream: '' } }));
     }
   },
   // F39: analysis questions (P-dates, quality score, trace <ID>, least-cost crash, monthly metrics)
@@ -515,6 +523,7 @@ export const agentChatActions = {
     const sessNow = ag.sessionId && this.sessions ? this.sessions.get(ag.sessionId) : null;
     const sessProject = sessNow ? sessNow.project : '';
     out.agBusySteps = ag.busySteps || [];
+    out.agStream = ag.stream || '';
     out.onAgMatchFocus = (id) => { if (id) this.setState({ tab: 'gantt', selection: id }); };
     // AGT-010: a number of a reply opens the activity or the screen it comes from (agent/sources.js)
     out.onAgNum = (n) => (n.id ? out.onAgMatchFocus(n.id) : n.to ? this.setState(s => ({ tab: n.to[0], menu: null, sub: n.to[1] ? { ...s.sub, [n.to[0]]: n.to[1] } : s.sub })) : null);
