@@ -2,7 +2,7 @@
 // results (criticality, histogram + cumulative, finish-cost scatter, P10-P90, data table), tornados, the risk Gantt, risk events with the trigger
 // chart, periods and areas, common risks, the Risk menu edits and the determinism check. The simulation is the seeded src/analysis/risk/mc.js.
 import React from 'react';
-import { setupOf, inputsOf, payloadOf, runPayload, critText, summary, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
+import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.js';
 import F66Qsra from './F66Qsra.jsx';
@@ -81,8 +81,8 @@ export default function F66Window({ api, props }) {
     const pl = zb ? { ...pl0, project: zb.project, cfg: { ...pl0.cfg, inputs: Object.fromEntries(Object.entries(pl0.cfg.inputs).filter(([id]) => !drop.has(id))) } } : pl0;
     setErr(''); setBusy(0);
     try {
-      const res = await runPayload(pl, { onProgress: (d, n) => setBusy(Math.round(d / n * 100)) });
-      setView({ res, project: app.project, setup: st, pl, buffers: zb ? zb.record : null });
+      const { res, post } = await runPrePost(pl, { onProgress: (d, n) => setBusy(Math.round(d / n * 100)) });
+      setView({ res, post, project: app.project, setup: st, pl, buffers: zb ? zb.record : null });
       api.setExt('F66', { ...setupOf(app.project), runs: [...setupOf(app.project).runs, runRecord(res, st)].slice(-20) }, t('ws.mc.run'));
       setTab('results');
     } catch (e) { setErr(String(e && e.message || e)); }
@@ -243,11 +243,11 @@ export default function F66Window({ api, props }) {
         {tab === 'risks' ? (<>
           <Sec title={t('ws.mc.e_events')} testid="f66-events">
             <table className="c4-tbl"><thead><tr><th>ID</th><th>{t('ws.qs.e_type')}</th><th>{t('ws.mc.e_acts')}</th><th className="n">%</th><th className="n">{t('ws.qs.e_post')}</th><th className="n">O</th><th className="n">ML</th><th className="n">P</th><th className="n">{t('ws.mc.e_cost')}</th><th /></tr></thead>
-              <tbody>{s.events.map(e => <tr key={e.id} data-testid={'f66-ev-' + e.id}><td><b>{e.id}</b></td><td>{e.type}</td><td>{e.acts.join(', ')}</td><td className="n">{e.prob}</td><td className="n">{e.postProb}</td><td className="n">{e.o}</td><td className="n">{e.ml}</td><td className="n">{e.p}</td><td className="n">{e.cost}</td>
+              <tbody>{s.events.map(e => <tr key={e.id} data-testid={'f66-ev-' + e.id}><td><b>{e.id}</b></td><td>{e.type}</td><td>{e.acts.join(', ')}</td><td className="n">{e.prob}</td><td className="n"><Num value={e.postProb} width={50} min={0} max={100} nullable disabled={ro} onChange={v => upd({ events: s.events.map(x => (x.id === e.id ? { ...x, postProb: v } : x)) }, t('ws.qs.e_post'))} testid={'f66-ev-post-' + e.id} /></td><td className="n">{e.o}</td><td className="n">{e.ml}</td><td className="n">{e.p}</td><td className="n">{e.cost}</td>
                 <td><Btn kind="link" onClick={() => upd({ events: s.events.filter(x => x.id !== e.id) }, t('ws.mc.rm_event'))}>{t('ws.mc.remove')}</Btn></td></tr>)}</tbody></table>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, fontSize: 12 }}>
               <Txt value={ev.id} onChange={v => setEv({ ...ev, id: v })} width={60} placeholder="ID" testid="f66-ev-id" /><Txt value={ev.type} onChange={v => setEv({ ...ev, type: v })} width={80} placeholder={t('ws.qs.e_type')} testid="f66-ev-type" /><Txt value={ev.acts} onChange={v => setEv({ ...ev, acts: v })} width={110} placeholder={t('ws.mc.e_acts')} testid="f66-ev-acts" />
-              %<Num value={ev.prob} width={50} onChange={v => setEv({ ...ev, prob: v })} testid="f66-ev-prob" />{t('ws.qs.e_post')}<Num value={ev.postProb} width={50} min={0} max={100} onChange={v => setEv({ ...ev, postProb: v })} testid="f66-ev-post" />O<Num value={ev.o} width={46} onChange={v => setEv({ ...ev, o: v })} />ML<Num value={ev.ml} width={46} onChange={v => setEv({ ...ev, ml: v })} testid="f66-ev-ml" />P<Num value={ev.p} width={46} onChange={v => setEv({ ...ev, p: v })} />
+              %<Num value={ev.prob} width={50} onChange={v => setEv({ ...ev, prob: v })} testid="f66-ev-prob" />{t('ws.qs.e_post')}<Num value={ev.postProb} width={50} min={0} max={100} nullable onChange={v => setEv({ ...ev, postProb: v })} testid="f66-ev-post" />O<Num value={ev.o} width={46} onChange={v => setEv({ ...ev, o: v })} />ML<Num value={ev.ml} width={46} onChange={v => setEv({ ...ev, ml: v })} testid="f66-ev-ml" />P<Num value={ev.p} width={46} onChange={v => setEv({ ...ev, p: v })} />
               <Btn onClick={addEvent} disabled={ro} data-testid="f66-ev-add">{t('ws.mc.add')}</Btn></div>
           </Sec>
           <Sec title={t('ws.mc.g_groups')} testid="f66-groups">
