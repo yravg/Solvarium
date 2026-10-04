@@ -1,0 +1,141 @@
+// F85 Health checks (PlanLab parity: HCK-002..008). The findings of the ACTIVE metric set grouped by severity, each naming its activities
+// (click selects the row everywhere); the additional checks; progress against the baseline and change against another version; the review
+// (expected or real, with a change set of fixes); the organisation's own checks; the same set run on every version of the project; the
+// assurance report as Word or PDF. Pure logic: workspace/logic/healthView.js over analysis/quality and agent/dcma.js.
+import React from 'react';
+import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, showInGantt, downloadBytes, printHtml, useVersionList } from './c08kit.jsx';
+import * as H from '../logic/healthView.js';
+import { runHealth, dcmaHealthScore, schemeLabel } from '../../agent/dcma.js';
+import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, reviewFlags, runChecksAll } from '../../analysis/quality/customChecks.js';
+import { applyEdits } from '../../agent/agent.js';
+import { build } from '../logic/reportFormats.js';
+
+const KIND = { fail: 'bad', warn: 'warn', pass: 'good', none: 'na' };
+const readLib = () => { try { return JSON.parse(localStorage.getItem(H.TENANT_KEY)) || emptyTenantLib(); } catch { return emptyTenantLib(); } };
+const BLANK = { code: '', name: '', filter: '', denominator: 'incomplete AND normal', pass: '5', warn: '10' };
+
+export default function F85Window({ api, props }) {
+  const t = api.t, app = api.app, E = app.E, project = api.project(), org = (props && props.org) || 'local';
+  useAppRev(api);
+  const { vers, active } = useVersionList(api);
+  const [tab, setTab] = React.useState((props && props.tab) || 'find');
+  const [lib, setLib] = React.useState(() => (props && props.lib) || readLib());
+  const [form, setForm] = React.useState(BLANK);
+  const [errs, setErrs] = React.useState([]);
+  const [refId, setRefId] = React.useState('');
+  const [all, setAll] = React.useState(null);
+  const [msg, setMsg] = React.useState('');
+  const cpm = E.solveCPM(project), solved = !!(cpm && cpm.ok);
+  const scheme = H.activeScheme(project, lib, org);
+  const findings = solved ? runHealth(project, cpm, scheme) : [], groups = H.severityGroups(findings), score = dcmaHealthScore(findings);
+  const items = (props && props.items) || vers;
+  const others = items.filter(v => !active || v.id !== active.cutoff.id), ref = others.find(v => String(v.id) === refId) || others[others.length - 1] || null;
+  const ids = (list, max = 14) => (
+    <span>
+      {list.slice(0, max).map(id => <button key={id} type="button" className="c4-chip" data-testid={'f85-id-' + id} onClick={() => api.select([id])}>{id}</button>)}
+      {list.length > max ? <Chip>{'+' + (list.length - max)}</Chip> : null}
+      {list.length ? <Btn onClick={() => showInGantt(api, list)}>{t('ws.pl2s.h_show')}</Btn> : null}
+    </span>
+  );
+  const res = (r) => <Chip kind={KIND[r] || 'na'}>{t('ws.pl2s.sev_' + (H.SEVERITIES.includes(r) ? r : 'none'))}</Chip>;
+  const saveLib = (next) => { setLib(next); try { localStorage.setItem(H.TENANT_KEY, JSON.stringify(next)); } catch { /* kept for this session only */ } };
+  const addCheck = () => {
+    const r = addTenantCheck(lib, org, { code: form.code.trim(), name: form.name.trim(), std: 'contract', scope: 'acts', filter: form.filter, denominator: form.denominator, direction: 'lower', bands: { pass: +form.pass / 100, warn: +form.warn / 100 }, unit: 'pct' });
+    if (r.errors) { setErrs(r.errors); return; }
+    setErrs([]); setForm(BLANK); saveLib(r.lib);
+  };
+  const exportAs = (fmt) => {
+    const f = build(H.assuranceReport(findings, { name: project.name, scheme: schemeLabel(scheme), score }), fmt);
+    if (f.bytes) downloadBytes(api, f.name, f.bytes, f.mime); else printHtml(f.html);
+  };
+  const field = (k, label, w) => <label style={{ display: 'grid', gap: 2, fontSize: 11 }}>{label}<input value={form[k]} style={{ width: w }} data-testid={'f85-in-' + k} onChange={e => setForm({ ...form, [k]: e.target.value })} /></label>;
+  const rv = tab === 'review' && solved ? reviewFlags(project, cpm, scheme) : null;
+  const chg = tab === 'prog' && ref ? H.changeChecks({ label: ref.label, project: ref.project, startDate: ref.startDate || app.state.startDate }, { label: t('ws.pl2s.h_open'), project, startDate: app.state.startDate }) : null;
+
+  return (
+    <div data-testid="f85" style={{ display: 'grid', gap: 10 }}>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Kpi label={t('ws.pl2s.h_score')} value={score == null ? '—' : score} sub={schemeLabel(scheme)} testid="f85-score" />
+        {groups.map(g => <Chip key={g.sev} kind={KIND[g.sev]} testid={'f85-n-' + g.sev}>{t('ws.pl2s.sev_' + g.sev) + ' ' + g.findings.length}</Chip>)}
+        <Btn onClick={() => exportAs('docx')} disabled={!solved} data-testid="f85-docx">{t('ws.pl2s.h_docx')}</Btn>
+        <Btn onClick={() => exportAs('pdf')} disabled={!solved} data-testid="f85-pdf">{t('ws.pl2s.h_pdf')}</Btn>
+      </div>
+      {!solved ? <div role="alert" data-testid="f85-unsolved">{t('ws.pl2s.h_unsolved')}</div> : null}
+      <Tabs value={tab} onChange={setTab} tabs={['find', 'extra', 'prog', 'review', 'own', 'all'].map(v => ({ v, label: t('ws.pl2s.htab_' + v) }))} />
+
+      {tab === 'find' ? groups.map(g => (
+        <Sec key={g.sev} title={t('ws.pl2s.sev_' + g.sev) + ' · ' + g.findings.length} testid={'f85-sev-' + g.sev}>
+          <table className="c4-table"><tbody>
+            {g.findings.map(f => <tr key={f.id} data-testid={'f85-f-' + f.code}><td><b>{f.title}</b><div>{f.message}</div></td><td>{ids(f.ids || [])}</td></tr>)}
+          </tbody></table>
+        </Sec>
+      )) : null}
+
+      {tab === 'extra' ? (
+        <table className="c4-table" data-testid="f85-extra"><tbody>
+          {H.extraChecks(project, cpm).map(r => <tr key={r.key} data-testid={'f85-x-' + r.key}><td>{t('ws.pl2s.x_' + r.key)}</td><td>{r.n}</td><td>{res(r.result)}</td><td>{ids(r.ids)}</td></tr>)}
+        </tbody></table>
+      ) : null}
+
+      {tab === 'prog' && solved ? (
+        <>
+          <Sec title={t('ws.pl2s.h_progress')} testid="f85-prog">
+            <table className="c4-table"><tbody>
+              {H.progressChecks(project, cpm).map(r => <tr key={r.code} data-testid={'f85-p-' + r.code}><td>{r.name}</td><td>{r.text}</td><td>{res(r.result)}</td><td>{ids(r.ids)}</td></tr>)}
+            </tbody></table>
+          </Sec>
+          <Sec title={t('ws.pl2s.h_change')} testid="f85-chg">
+            {others.length ? (
+              <label>{t('ws.pl2s.h_against')} <select value={ref ? String(ref.id) : ''} onChange={e => setRefId(e.target.value)} data-testid="f85-ref">{others.map(v => <option key={v.id} value={String(v.id)}>{v.label}</option>)}</select></label>
+            ) : <div data-testid="f85-noref">{t('ws.pl2s.h_noref')}</div>}
+            {chg ? (
+              <table className="c4-table"><tbody>
+                <tr data-testid="f85-chg-total"><td>{t('ws.pl2s.h_changes')}</td><td>{chg.total}</td><td>{res(chg.result)}</td><td>{t('ws.pl2s.h_redflags', { n: chg.redFlags })}</td></tr>
+                {chg.rows.map(r => <tr key={r.key} data-testid={'f85-c-' + r.key}><td>{r.label}</td><td>{r.n}</td><td /><td>{ids(r.ids.filter(id => project.activities.some(a => a.id === id)))}</td></tr>)}
+              </tbody></table>
+            ) : null}
+          </Sec>
+        </>
+      ) : null}
+
+      {rv ? (
+        <Sec title={t('ws.pl2s.h_review', { a: rv.verified.before, b: rv.verified.after == null ? '—' : rv.verified.after })} testid="f85-review"
+          right={<Btn kind="primary" disabled={!rv.changeSet.edits.length} data-testid="f85-apply" onClick={() => { api.commit(applyEdits(project, rv.changeSet.edits), rv.changeSet.label); setMsg(rv.changeSet.label); }}>{t('ws.pl2s.h_apply', { n: rv.changeSet.edits.length })}</Btn>}>
+          <table className="c4-table"><tbody>
+            {rv.flags.map((f, i) => (
+              <tr key={i} data-testid={'f85-flag-' + f.id}><td>{f.title}</td><td>{ids([f.id])}</td>
+                <td><Chip kind={f.verdict === 'real' ? 'bad' : 'good'}>{t('ws.pl2s.v_' + f.verdict)}</Chip></td><td>{f.reason}</td>
+                <td>{f.edit ? f.edit.field + ' ' + f.edit.activityId + ': ' + f.edit.before + ' → ' + f.edit.after : ''}</td></tr>
+            ))}
+          </tbody></table>
+          {msg ? <div role="status">{msg}</div> : null}
+        </Sec>
+      ) : null}
+
+      {tab === 'own' ? (
+        <Sec title={t('ws.pl2s.h_own', { org })} testid="f85-own">
+          <table className="c4-table"><tbody>
+            {tenantChecks(lib, org).map(d => <tr key={d.code} data-testid={'f85-own-' + d.code}><td>{d.code}</td><td>{d.name}</td><td className="c4-mono">{d.filter}</td><td><Btn onClick={() => saveLib(removeTenantCheck(lib, org, d.code))}>{t('ws.pl2s.h_remove')}</Btn></td></tr>)}
+          </tbody></table>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+            {field('code', t('ws.pl2s.o_code'), 60)}{field('name', t('ws.pl2s.o_name'), 180)}{field('filter', t('ws.pl2s.o_filter'), 260)}{field('denominator', t('ws.pl2s.o_den'), 180)}{field('pass', t('ws.pl2s.o_pass'), 50)}{field('warn', t('ws.pl2s.o_warn'), 50)}
+            <Btn kind="primary" onClick={addCheck} data-testid="f85-add">{t('ws.pl2s.h_add')}</Btn>
+          </div>
+          {errs.length ? <ul role="alert" data-testid="f85-errs">{errs.map((e, i) => <li key={i}>{e.field + ': ' + e.message}</li>)}</ul> : null}
+        </Sec>
+      ) : null}
+
+      {tab === 'all' ? (
+        <Sec title={t('ws.pl2s.h_all')} testid="f85-all"
+          right={<Btn kind="primary" data-testid="f85-run-all" disabled={!items.length} onClick={() => setAll(runChecksAll(items.map(v => ({ key: v.id, name: v.label, project: v.project })), scheme))}>{t('ws.pl2s.h_run_all', { n: items.length })}</Btn>}>
+          {all ? (
+            <table className="c4-table"><tbody>
+              {all.rows.map(r => <tr key={r.key} data-testid={'f85-all-' + r.key}><td>{r.name}{r.key === all.worst ? <Chip kind="bad">{t('ws.pl2s.h_worst')}</Chip> : null}</td>
+                {r.error ? <td colSpan={4} role="alert">{r.error}</td> : <><td>{r.composite}</td><td>{t('ws.pl2s.sev_pass') + ' ' + r.pass}</td><td>{t('ws.pl2s.sev_warn') + ' ' + r.warn}</td><td>{t('ws.pl2s.sev_fail') + ' ' + r.fail + (r.failing.length ? ' · ' + r.failing.join(' ') : '')}</td></>}</tr>)}
+            </tbody></table>
+          ) : <div>{t('ws.pl2s.h_all_hint')}</div>}
+        </Sec>
+      ) : null}
+    </div>
+  );
+}

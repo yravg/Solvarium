@@ -704,6 +704,15 @@ export const CATALOG = [
   "cluster": "pl2s"
  },
  {
+  "id": "F85",
+  "name": "PlanLab: health checks by severity, additional checks, review, own checks, all versions, assurance report",
+  "short": "Health checks",
+  "category": "control",
+  "tier": 3,
+  "stories": 7,
+  "cluster": "pl2s"
+ },
+ {
   "id": "F86",
   "name": "PlanLab: skills as wiki pages in a sandbox, routines, overnight research loop",
   "short": "Skills",
