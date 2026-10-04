@@ -6,6 +6,7 @@
 // removed one, and writes that as a "Revision note" project notebook (MEMOTYPE + WBSMEMO on the project WBS node).
 import { projectToXER, parseXER, writeXER, xerToProject, diffProjects } from './xer.js';
 import { checkExport } from './xerCheck.js';
+import { addUserFields } from './xerUdf.js';
 import { writeP6XML } from './p6xmlWrite.js';
 import { p6xmlToProject, isP6XML } from './p6xml.js';
 import { writeMSPXML, mspxmlToProject, isMSPXML } from './mspxml.js';
@@ -72,6 +73,7 @@ export async function exportVersionXER(E, store, cid, { from } = {}) {
     prov = provenance(prev, project); note = changeNote(prov, src.label, c.label);
     if (text) text = stableIds(parseXER(text), prev, note);
   }
+  if (text) text = addUserFields(text, project); // a.uf values (TLC-007 locations) travel as UDFTYPE / UDFVALUE, after the task ids are settled
   return { name: [p.code, c.label, dataDate].map(slug).join('_') + '.xer', text, check, dataDate, label: c.label, code: p.code, provenance: prov, note, project };
 }
 
