@@ -13,5 +13,6 @@ import c11 from './c11.js';
 import c12 from './c12.js';
 import w3 from './w3.js';
 import pls from './pls.js';
-const ALL = [w3, pls, c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12];
+import alerts from './alerts.js';
+const ALL = [w3, pls, alerts, c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };
