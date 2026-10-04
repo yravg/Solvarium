@@ -10,6 +10,7 @@
 import { networkFromSpider } from './network.js';
 import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.js';
 import { dragMap } from './rscDragCore.js';
+import { runSpiderLevel, levelOptions } from './spiderLevel.js';
 
 export const DRAG_SLICE_MS = 16, DRAG_CHUNK = 4;
 
@@ -28,6 +29,17 @@ export function defaultDragWorkers() {
 function browserWorker() {
   try { return typeof Worker === 'undefined' ? null : new Worker(new URL('./spiderDrag.worker.js', import.meta.url), { type: 'module' }); } catch { return null; }
 }
+
+/** NFR-003: one RSC levelling (or the best of the dispatch variants) off the page. The worker solves it from the Spider source, the page builds
+ *  the run the views keep around its answer: the same run as runSpiderLevel(project, o). Without a worker the page levels it itself.
+ *  ponytail: the fallback is one go on the page, not slices: a levelling is one engine call (about 0.1 s at the largest source the app keeps). */
+export const levelAsync = (project, o = {}, spawn = browserWorker) => new Promise((resolve) => {
+  const local = () => resolve(runSpiderLevel(project, o)), w = project && project.spiderSource ? spawn() : null;
+  if (!w) return local();
+  w.onmessage = (e) => { w.terminate(); resolve(runSpiderLevel(project, { ...o, solved: e.data.out })); };
+  w.onerror = () => { w.terminate(); local(); };
+  try { w.postMessage({ type: 'level', source: project.spiderSource, unit: o.unit || 1000, options: levelOptions(o) }); } catch { w.terminate(); local(); }
+});
 
 const tick = (fn) => {
   if (typeof MessageChannel !== 'undefined') { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); fn(); }; c.port2.postMessage(0); } else setTimeout(fn, 0);

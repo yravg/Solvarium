@@ -116,10 +116,10 @@ export function* commandSteps(api, cmd, options = {}, o = {}) {
     yield { label: 'cpm', pct: 55 };
   } else if (cmd === 'level') {
     const t0 = now();
-    if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({ ...(options.level || {}) });
-    // o.plan: the plan the engine worker made for a large schedule (levelRun.js startLevel, runCommandAsync below); none = levelled here.
+    // o.plan: the plan a worker made for a large schedule (levelRun.js startLevel, runCommandAsync below: the AIRL plan, or the Spider RSC run); none = levelled here.
     // NFR-003: a large schedule without that plan is not levelled in this synchronous run (it would hold the page): the run says where to go
-    else if (!o.plan && app.project.activities.length >= 2000) return rec({ ...pre.snap, status: 'aborted', ms: null }, { error: 'A schedule of 2,000 activities or more is levelled off the page: use runCommandAsync or startLevel.' });
+    if (!o.plan && app.project.activities.length >= 2000) return rec({ ...pre.snap, status: 'aborted', ms: null }, { error: 'A schedule of 2,000 activities or more is levelled off the page: use runCommandAsync or startLevel.' });
+    else if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({ ...(options.level || {}) }, o.plan ? { run: o.plan } : undefined);
     else app.runLevel(false, o.plan);
     ms = now() - t0;
     yield { label: 'level', pct: 55 };
@@ -153,9 +153,10 @@ export function runCommandAsync(api, cmd, options = {}, o = {}) {
   const promise = (async () => {
     await tick(); // the caller holds the handle before the first step runs
     if (cancelled) return { cancelled: true };
-    const app = api.app, big = cmd === 'level' && !o.plan && !(app.spiderOn && app.spiderOn()) && app.project.activities.length >= 2000;
-    const plan = big ? await app.levelPlanAsync() : o.plan; // NFR-003: the plan of a large schedule comes from the engine worker
-    if (cancelled) return { cancelled: true };
+    const app = api.app, p = app.project, big = cmd === 'level' && !o.plan && p.activities.length >= 2000;
+    // NFR-003: the plan of a large schedule comes from a worker (the engine worker, or the Spider one under the Spider profile)
+    const plan = !big ? o.plan : app.spiderOn && app.spiderOn() ? await app.spiderRunAsync(options.level || {}) : await app.levelPlanAsync();
+    if (cancelled || app.project !== p) return { cancelled: true }; // a schedule that changed meanwhile drops the answer
     const g = commandSteps(api, cmd, options, { ...o, state, plan });
     let r = g.next();
     while (!r.done) {
