@@ -12,7 +12,7 @@ import { planRow, auditRefusal } from './plans.mjs';
 
 export const KINDS = ['project', 'version', 'scenario', 'update', 'session', 'lesson', 'benchmark', 'setting'];
 
-export function createRecords({ db, auth, now = () => Date.now() }) {
+export function createRecords({ db, auth, now = () => Date.now(), publish = async () => {} }) {
   const iso = () => new Date(now()).toISOString();
   const kindOf = (k) => { if (!KINDS.includes(k)) throw new HttpError(404, 'Not found.'); return k; };
   // The tenant check: membership of THIS organisation, looked up per request, never taken from the body.
@@ -116,12 +116,16 @@ export function createRecords({ db, auth, now = () => Date.now() }) {
         });
         if (blocked) throw blocked;
       } else await upsert(db);
-      return this.get(user, orgId, kind, id);
+      const saved = await this.get(user, orgId, kind, id);
+      // COL-001: the organisation's listeners learn the new revision at once (collab.mjs stream); the data stays behind the GET
+      await publish(orgId, 'record', { kind, id: saved.id, project: saved.project, updatedAt: saved.updatedAt, updatedBy: saved.updatedBy, by: user.name || user.email });
+      return saved;
     },
     async remove(user, orgId, kind, id) {
       await writer(user, orgId); kindOf(kind);
       const r = await db.run('DELETE FROM records WHERE account_id = ? AND kind = ? AND id = ?', Number(orgId), kind, String(id));
       if (!r.changes) throw new HttpError(404, 'Not found.');
+      await publish(orgId, 'record', { kind, id: String(id), deleted: true, updatedBy: user.id, by: user.name || user.email });
       return { deleted: true };
     },
   };

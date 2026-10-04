@@ -9,7 +9,11 @@
 //     revision(kind, id)             who last saved a record and when (COL-001: a change by someone else is noticed by polling)
 //     saveWorkflow(id, wf) / runWorkflow(id, dryRun)                         hosted re-runnable workflows (ADM-011)
 //     loadChecks() / saveChecks(lib, base)                                   the organisation's own health checks (HCK-003)
-//   targetOf(kind, id)               'schedule' | 'activity:<id>' | 'thread:<id>' in the form the server accepts
+//     streamUrl(project)             the address of the organisation's event stream (COL-001 push channel, server/collab.mjs)
+//   liveChannel({ url, on, poll })   the push transport with polling as its fallback: events arrive over the browser's EventSource; while the
+//                                    stream is not open (no EventSource, an older server, a dropped connection) `poll` runs every pollMs instead
+//   savedByOther(event, id, me)      a 'record' event that says someone else saved the version this editor has open
+//   targetOf(kind, id)              'schedule' | 'activity:<id>' | 'thread:<id>' in the form the server accepts
 //   threads(comments)                the flat list as roots with their replies
 export const orgRequest = (fetchImpl = globalThis.fetch) => async (method, path, body) => {
   try {
@@ -24,6 +28,28 @@ export function threads(comments) {
   for (const c of comments) if (c.parentId != null && by.has(c.parentId)) by.get(c.parentId).replies.push(c);
   return roots;
 }
+
+export const LIVE_EVENTS = ['hello', 'record', 'presence', 'comment', 'audit'];
+/**
+ * on(type, data) gets every event of LIVE_EVENTS; poll() is the fallback (and the first read). It runs once at the start, every pollMs while the
+ * stream is not open, and once each time the stream opens again (what was missed while it was down). onMode('push' | 'poll') says which one
+ * is in force. -> { close(), mode() }
+ */
+export function liveChannel({ url, on, poll, pollMs = 20000, onMode = () => {}, EventSourceImpl = globalThis.EventSource }) {
+  let timer = null, es = null, closed = false, opened = false;
+  const polling = (yes) => { if (yes && !timer && !closed) { timer = setInterval(poll, pollMs); onMode('poll'); } else if (!yes && timer) { clearInterval(timer); timer = null; if (!closed) onMode('push'); } };
+  poll(); polling(true);
+  if (EventSourceImpl && url) {
+    try {
+      es = new EventSourceImpl(url, { withCredentials: true });
+      es.onopen = () => { polling(false); if (opened) poll(); opened = true; };
+      es.onerror = () => polling(true); // the browser reconnects by itself unless the server refused (then polling is what is left)
+      for (const type of LIVE_EVENTS) es.addEventListener(type, (e) => { let d = null; try { d = JSON.parse(e.data); } catch { return; } if (!closed) on(type, d); });
+    } catch { es = null; }
+  }
+  return { close() { closed = true; polling(false); if (es) es.close(); }, mode: () => (timer ? 'poll' : 'push') };
+}
+export const savedByOther = (d, versionId, me) => !!d && d.kind === 'version' && String(d.id) === String(versionId) && !d.deleted && d.updatedBy !== me;
 
 /** The saved inputs of a hosted workflow (ADM-011): the script, every file of the script's folder as text, the macros in force. */
 export const workflowOf = (script, fs, macros = {}) => ({ script, files: Object.fromEntries(fs.list().map(p => [p, fs.text(p)])), macros });
@@ -47,6 +73,7 @@ export function collabClient(request, org) {
     post: (c) => go('POST', at() + '/comments', c, (b) => ({ comment: b })),
     removeComment: (id) => go('DELETE', at() + '/comments/' + id),
     beat: (project, focus) => go('POST', at() + '/presence', { project, focus }),
+    streamUrl: (project) => at() + '/stream' + q({ project }),
     revision: (kind, id) => go('GET', at() + '/records/' + kind + '/' + encodeURIComponent(id), null, (b) => ({ updatedAt: b.updatedAt, updatedBy: b.updatedBy })),
     saveWorkflow: (id, wf) => go('PUT', at() + '/records/setting/' + wfId(id), { data: wf }, (b) => ({ updatedAt: b.updatedAt })),
     runWorkflow: (id, dryRun) => go('POST', at() + '/workflows/' + encodeURIComponent(id) + '/run', { dryRun: !!dryRun }, (b) => ({ report: b })),
