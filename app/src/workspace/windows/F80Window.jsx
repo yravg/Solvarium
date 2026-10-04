@@ -1,0 +1,184 @@
+// F80 Scenarios, derived schedules and bookmarks (PlanLab parity: SCN-001..005, WS-008, WS-009, GNT-022 chip, UI-002 link).
+// Scenarios are the app's own named forks (state/scenarios.js): a scenario keeps its edited project and `base`, the activities it was forked
+// from. Review edits = changeSet(base, scenario) grouped by activity with a per-item accept (merge into the parent) and undo (inside the scenario).
+// Pure logic: workspace/logic/scenarioOps.js, derived.js, viewState.js, finishShift.js. The schedule is written only through api.commit.
+import React from 'react';
+import { useAppRev, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
+import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows } from '../logic/scenarioOps.js';
+import { derivedOf } from '../logic/derived.js';
+import { finishShift } from '../logic/finishShift.js';
+import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.js';
+import { projectHash } from '../logic/refBooks.js';
+
+const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
+
+export default function F80Window({ api }) {
+  const t = api.t, app = api.app, E = app.E;
+  useAppRev(api);
+  const [, bump] = React.useReducer(n => n + 1, 0);
+  const [tab, setTab] = React.useState('scn');
+  const [name, setName] = React.useState('');
+  const [selId, setSelId] = React.useState(null);
+  const [chk, setChk] = React.useState({});
+  const [msg, setMsg] = React.useState('');
+  const [bmName, setBmName] = React.useState('');
+  const [bms, setBms] = React.useState(() => loadBookmarks());
+  const list = app.scenarios || [], sel = list.find(s => s.id === selId) || null;
+  const live = app.project;
+  const nameOf = (id) => (list.find(s => s.id === id) || {}).name || t('ws.pls.open_schedule');
+  const withCal = (p) => ({ ...p, calendars: p.calendars || live.calendars });
+  const solveRow = (p) => { const r = E.solveCPM(withCal(p)); return { makespan: app.span(r), res: r }; };
+  const save = (next) => { app.scenarios = next; app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 })); bump(); };
+
+  const create = () => {
+    const meta = scenarioMeta(list, { name, creator: 'user', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
+    const entry = { ...meta, project: app.cloneProject(live), base: app.cloneProject(live).activities, order: (app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: !!app.leveled };
+    save([...list, entry]); setName(''); setSelId(entry.id); setMsg('');
+  };
+  const saveOpenInto = (s) => { // the open schedule becomes this scenario's edited project
+    if (app.activeScenarioId !== s.id) { setMsg(t('ws.pls.switch_first')); return; }
+    save(list.map(x => (x.id === s.id ? { ...x, project: app.cloneProject(live), order: (app.order || []).slice() } : x))); setMsg('');
+  };
+
+  // ---- review edits of the selected scenario against its base
+  const baseProj = sel && sel.base ? { ...live, activities: sel.base } : null;
+  const items = sel && baseProj ? changeSet(baseProj, sel.project) : [];
+  const groups = groupByActivity(items);
+  const picked = items.filter(i => chk[i.key]).map(i => i.key);
+  const parentSc = sel && sel.parent ? list.find(s => s.id === sel.parent) : null;
+  const target = parentSc ? parentSc.project : (sel && app.activeScenarioId !== sel.id ? live : null);
+  const merge = (keys) => {
+    if (!sel || !target || !keys.length) return;
+    const merged = applyItems(target, sel.project, keys);
+    if (parentSc) save(list.map(x => (x.id === parentSc.id ? { ...x, project: { ...merged, calendars: x.project.calendars } } : x)));
+    else { const r = api.commit({ ...live, activities: merged.activities }, t('ws.pls.merge_label', { name: sel.name })); if (!r || !r.ok) { setMsg((r && r.error) || 'error'); return; } }
+    setMsg(t('ws.pls.merged', { n: keys.length, parent: parentSc ? parentSc.name : t('ws.pls.open_schedule') })); setChk({});
+  };
+  const undoItem = (key) => { if (sel) { save(list.map(x => (x.id === sel.id ? { ...x, project: { ...x.project, activities: applyItems(x.project, baseProj, [key]).activities } } : x))); } };
+
+  // ---- comparison: the parent (or open schedule) first, then every scenario ticked
+  const cmpList = [{ name: t('ws.pls.open_schedule'), project: baseProj || live }, ...list.filter(s => chk['c:' + s.id]).map(s => ({ name: s.name, project: s.project }))];
+  const rows = compareRows(cmpList, solveRow, (p) => { try { return E.computeCosts(withCal(p), E.solveCPM(withCal(p))).total; } catch { return null; } });
+  const unit = app.unit ? app.unit() : 'd';
+  const shift = sel ? finishShift({ makespan: solveRow(baseProj || live).makespan, critical: solveRow(baseProj || live).res.critical }, { makespan: solveRow(sel.project).makespan, critical: solveRow(sel.project).res.critical }, unit) : null;
+
+  // ---- derived schedules of the selected source: scenarios forked from it, Outdated when the source moved on
+  const srcOf = (s) => ({ id: s.id, sourceId: s.parent || 'open', sourceHash: s.base ? projectHash({ activities: s.base }) : null, producedAt: s.createdAt, name: s.name });
+  const srcKey = sel ? (sel.parent || 'open') : 'open';
+  const srcProj = srcKey === 'open' ? (app.activeScenarioId ? null : live) : (list.find(s => s.id === srcKey) || {}).project;
+  const derived = srcProj ? derivedOf(list.map(srcOf).filter(r => r.sourceHash), srcKey, srcProj) : [];
+
+  const view = app.currentView ? app.currentView() : {};
+  const addBm = () => { const next = addBookmark(bms, bmName, view); setBms(next); saveBookmarks(next); setBmName(''); };
+  const copyLink = (v) => { try { navigator.clipboard.writeText(app.viewShareUrl(v)); api.toast(t('ws.pls.copied')); } catch { api.toast(app.viewShareUrl(v)); } };
+
+  return (
+    <div className="c4" data-testid="f80" data-help="F80">
+      <div className="c4-head">
+        <span className="c4-title">{t('ws.pls.title')}</span>
+        <span className="c4-sub">{t('ws.pls.sub')}</span>
+        <span className="c4-grow" />
+        {shift ? <Chip kind={shift.tone === 'late' ? 'bad' : shift.tone === 'early' ? 'good' : ''} testid="f80-shift" title={t('ws.pls.shift_tip')}>{t('ws.pls.finish_shift')} {shift.label}</Chip> : null}
+      </div>
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'scn', label: t('ws.pls.tab_scn') }, { v: 'derived', label: t('ws.pls.tab_derived') }, { v: 'bm', label: t('ws.pls.tab_bm') }]} />
+      <div className="c4-body">
+        {msg ? <div className="c4-note" data-testid="f80-msg" role="status">{msg}</div> : null}
+        {tab === 'scn' ? (
+          <>
+            <Sec title={t('ws.pls.scn_title', { n: list.length })}>
+              <div className="c4-row">
+                <input type="text" value={name} placeholder={t('ws.pls.new_name')} aria-label={t('ws.pls.new_name')} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} data-testid="f80-name" />
+                <Btn kind="primary" onClick={create} data-testid="f80-new" {...api.tip(t('ws.pls.new_tip'))}>{t('ws.pls.new_btn')}</Btn>
+              </div>
+              {list.length ? (
+                <table className="c4-tbl" data-testid="f80-list">
+                  <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_parent')}</th><th>{t('ws.pls.col_creator')}</th><th>{t('ws.pls.col_date')}</th><th>{t('ws.pls.col_finish')}</th><th /></tr></thead>
+                  <tbody>
+                    {list.map(s => (
+                      <tr key={s.id} aria-selected={s.id === selId} data-testid={'f80-row-' + s.id}>
+                        <td><button type="button" className="c4-btn" onClick={() => { setSelId(s.id); setChk({}); setMsg(''); }}>{s.name}</button>{app.activeScenarioId === s.id ? <Chip kind="good">{t('ws.pls.active')}</Chip> : null}</td>
+                        <td>{s.parent ? nameOf(s.parent) : t('ws.pls.open_schedule')}</td>
+                        <td>{s.creator === 'agent' ? t('ws.pls.creator_agent') : t('ws.pls.creator_user')}</td>
+                        <td>{s.dataDate || when(s.createdAt)}</td>
+                        <td>{solveRow(s.project).makespan} {unit}</td>
+                        <td>
+                          <Btn onClick={() => app.restoreScenario(s.id)} data-testid={'f80-switch-' + s.id} {...api.tip(t('ws.pls.switch_tip'))}>{t('ws.pls.switch')}</Btn>
+                          <label className="c4-check"><input type="checkbox" checked={!!chk['c:' + s.id]} onChange={e => setChk(c => ({ ...c, ['c:' + s.id]: e.target.checked }))} data-testid={'f80-cmp-' + s.id} />{t('ws.pls.compare')}</label>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : <div className="c4-muted" data-testid="f80-none">{t('ws.pls.none')}</div>}
+            </Sec>
+            {sel ? (
+              <Sec title={t('ws.pls.review_title', { name: sel.name })} right={<Btn onClick={() => saveOpenInto(sel)} data-testid="f80-saveopen" {...api.tip(t('ws.pls.save_open_tip'))}>{t('ws.pls.save_open')}</Btn>}>
+                {!sel.base ? <div className="c4-muted">{t('ws.pls.no_base')}</div> : !items.length ? <div className="c4-muted" data-testid="f80-noedits">{t('ws.pls.no_edits')}</div> : (
+                  <>
+                    <div className="c4-row">
+                      <Btn kind="primary" disabled={!target || !picked.length} onClick={() => merge(picked)} data-testid="f80-accept" {...api.tip(t('ws.pls.accept_tip'))}>{t('ws.pls.accept_sel', { n: picked.length })}</Btn>
+                      <Btn disabled={!target} onClick={() => merge(items.map(i => i.key))} data-testid="f80-merge" {...api.tip(t('ws.pls.merge_tip'))}>{t('ws.pls.merge_all', { n: items.length })}</Btn>
+                      {!target ? <span className="c4-muted" data-testid="f80-blocked">{t('ws.pls.merge_blocked')}</span> : null}
+                    </div>
+                    <table className="c4-tbl" data-testid="f80-review">
+                      <tbody>
+                        {groups.map(g => (
+                          <React.Fragment key={g.id}>
+                            <tr><th colSpan={4}>{g.id} {g.name}</th></tr>
+                            {g.items.map(i => (
+                              <tr key={i.key} data-testid={'f80-item-' + i.key}>
+                                <td><input type="checkbox" aria-label={t('ws.pls.pick')} checked={!!chk[i.key]} onChange={e => setChk(c => ({ ...c, [i.key]: e.target.checked }))} /></td>
+                                <td>{t('ws.pls.k_' + i.kind)} {i.field}</td>
+                                <td className="c4-mono">{i.before == null ? '' : String(i.before)} {'→'} {i.after == null ? '' : String(i.after)}</td>
+                                <td><Btn onClick={() => undoItem(i.key)} data-testid={'f80-undo-' + i.key}>{t('ws.pls.undo_item')}</Btn></td>
+                              </tr>
+                            ))}
+                          </React.Fragment>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+              </Sec>
+            ) : null}
+            {rows.length > 1 ? (
+              <Sec title={t('ws.pls.compare_title')}>
+                <table className="c4-tbl" data-testid="f80-compare">
+                  <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_finish')}</th><th>{t('ws.pls.col_delta')}</th><th>{t('ws.pls.col_cost')}</th></tr></thead>
+                  <tbody>{rows.map((r, i) => <tr key={i}><td>{r.name}</td><td>{r.finish} {unit}</td><td>{i ? (r.delta > 0 ? '+' : r.delta < 0 ? '−' : '') + Math.abs(r.delta) : ''}</td><td>{r.cost == null ? '—' : Math.round(r.cost).toLocaleString('en-GB')}</td></tr>)}</tbody>
+                </table>
+              </Sec>
+            ) : null}
+          </>
+        ) : null}
+        {tab === 'derived' ? (
+          <Sec title={t('ws.pls.derived_title', { src: nameOf(srcKey === 'open' ? null : srcKey) })}>
+            {!srcProj ? <div className="c4-muted">{t('ws.pls.derived_src_gone')}</div> : !derived.length ? <div className="c4-muted" data-testid="f80-dnone">{t('ws.pls.derived_none')}</div> : (
+              <table className="c4-tbl" data-testid="f80-derived">
+                <thead><tr><th>{t('ws.pls.col_name')}</th><th>{t('ws.pls.col_date')}</th><th /></tr></thead>
+                <tbody>{derived.map(d => <tr key={d.id}><td>{d.name}</td><td>{when(d.producedAt)}</td><td><Chip kind={d.outdated ? 'warn' : 'good'} testid={'f80-dv-' + d.id}>{d.outdated ? t('ws.pls.outdated') : t('ws.pls.current')}</Chip></td></tr>)}</tbody>
+              </table>
+            )}
+            <div className="c4-muted">{t('ws.pls.derived_note')}</div>
+          </Sec>
+        ) : null}
+        {tab === 'bm' ? (
+          <Sec title={t('ws.pls.bm_title', { n: bms.length })}>
+            <div className="c4-row">
+              <input type="text" value={bmName} placeholder={t('ws.pls.bm_name')} aria-label={t('ws.pls.bm_name')} onChange={e => setBmName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addBm(); }} data-testid="f80-bmname" />
+              <Btn kind="primary" onClick={addBm} data-testid="f80-bmadd" {...api.tip(t('ws.pls.bm_tip'))}>{t('ws.pls.bm_save')}</Btn>
+            </div>
+            {bms.length ? (
+              <table className="c4-tbl" data-testid="f80-bms">
+                <tbody>{bms.map(b => (
+                  <tr key={b.id}><td>{b.name}</td><td className="c4-mono">{b.view.tab || ''}{b.view.scenario ? ' · ' + nameOf(b.view.scenario) : ''}</td>
+                    <td><Btn onClick={() => app.viewUrlApply(b.view)} data-testid={'f80-bmopen-' + b.id}>{t('ws.pls.bm_open')}</Btn><Btn onClick={() => copyLink(b.view)}>{t('ws.pls.bm_copy')}</Btn><Btn onClick={() => { const n = removeBookmark(bms, b.id); setBms(n); saveBookmarks(n); }}>{t('ws.pls.bm_delete')}</Btn></td></tr>
+                ))}</tbody>
+              </table>
+            ) : <div className="c4-muted" data-testid="f80-bmnone">{t('ws.pls.bm_none')}</div>}
+          </Sec>
+        ) : null}
+      </div>
+    </div>
+  );
+}

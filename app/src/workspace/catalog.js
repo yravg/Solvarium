@@ -677,6 +677,15 @@ export const CATALOG = [
   "cluster": "c11"
  },
  {
+  "id": "F80",
+  "name": "PlanLab: scenarios (review edits, merge, compare), derived schedules, bookmarks",
+  "short": "Scenarios",
+  "category": "risk",
+  "tier": 3,
+  "stories": 8,
+  "cluster": "pls"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
