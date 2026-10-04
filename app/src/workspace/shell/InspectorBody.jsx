@@ -18,7 +18,7 @@ import { userFieldRows, setUserValue } from '../logic/userFields.js';
 // One editable field: commits on blur / Enter, Esc puts the old value back; a refused value shows its reason and changes nothing.
 function Edit({ app, id, field, value, label, type = 'text', suffix, testid, options }) {
   const [err, setErr] = useState('');
-  const api = app.wsApi();
+  const api = app.wsApi(), ro = api.role() === 'viewer';
   const commit = (raw, el) => {
     const r = I.editActivity(app.project, id, field, raw);
     if (!r.ok) { setErr(tr('ws.insp.err_' + r.error)); return; }
@@ -32,9 +32,9 @@ function Edit({ app, id, field, value, label, type = 'text', suffix, testid, opt
       <span className="k">{label}</span>
       <span className="v">
         {options ? (
-          <select value={value} data-testid={testid} onChange={e => commit(e.target.value, e.target)}>{options.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
+          <select value={value} disabled={ro} data-testid={testid} onChange={e => commit(e.target.value, e.target)}>{options.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
         ) : (
-          <input key={id + ':' + value} type={type === 'number' ? 'text' : type} inputMode={type === 'number' ? 'numeric' : undefined} defaultValue={value} data-testid={testid} aria-invalid={err ? 'true' : undefined}
+          <input key={id + ':' + value} type={type === 'number' ? 'text' : type} inputMode={type === 'number' ? 'numeric' : undefined} defaultValue={value} disabled={ro} data-testid={testid} aria-invalid={err ? 'true' : undefined}
             onBlur={e => commit(e.target.value, e.target)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { e.currentTarget.value = value; setErr(''); e.currentTarget.blur(); } }} />
         )}
         {suffix ? <small>{suffix}</small> : null}
@@ -52,7 +52,7 @@ function Res({ app, id }) {
       {used.map(rid => { const r = (p.resources || []).find(x => x.id === rid); return <Edit key={rid} app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={(r ? r.name : rid) + ' (' + rid + ')'} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />; })}
       {free.length ? (
         <label className="ws-ins-f"><span className="k">{tr('ws.insp.add_resource')}</span>
-          <span className="v"><select value="" data-testid="insp-add-res" onChange={e => { const r = I.editActivity(p, id, 'req:' + e.target.value, '1'); if (r.ok && !r.same) api.commit(r.project, r.label); }}><option value="">{'—'}</option>{free.map(r => <option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></span></label>
+          <span className="v"><select value="" disabled={api.role() === 'viewer'} data-testid="insp-add-res" onChange={e => { const r = I.editActivity(p, id, 'req:' + e.target.value, '1'); if (r.ok && !r.same) api.commit(r.project, r.label); }}><option value="">{'—'}</option>{free.map(r => <option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></span></label>
       ) : null}
       {!used.length ? <div className="ws-ins-note">{tr('ws.insp.no_resources')}</div> : null}
     </div>
@@ -183,6 +183,7 @@ function Props({ app, id }) {
         <Preds app={app} id={id} />
         {links.succs.length ? <div className="succ"><span className="k">{tr('ws.insp.successors')}</span> {links.succs.map(l => <button type="button" key={l.id} className="aid" title={l.name + ' (' + l.type + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') + ')'} onClick={() => api.select([l.id])}>{l.id}</button>)}</div> : null}
       </div>
+      {api.role() === 'viewer' ? <div className="ws-ins-note">{tr('ws.insp.read_only')}</div> : null}
       {app.wsFeature('F01') ? <button type="button" className="btn sm" data-testid="insp-open-f01" onClick={() => app.wsOpen('F01', { id })}>{tr('ws.insp.full_properties')}</button> : null}
     </div>
   );
@@ -215,7 +216,7 @@ export const peopleOf = (app) => {
 };
 
 function Notes({ app, id }) {
-  const api = app.wsApi(), ext = api.ext('U04'), list = I.notesOf(ext, id), [text, setText] = useState(''), [sug, setSug] = useState(null), [hi, setHi] = useState(0), ta = useRef(null);
+  const api = app.wsApi(), ext = api.ext('U04'), list = I.notesOf(ext, id), [text, setText] = useState(''), [sug, setSug] = useState(null), [hi, setHi] = useState(0), ta = useRef(null), ro = api.role() === 'viewer';
   const people = peopleOf(app);
   const add = () => { const next = I.addNote(ext, id, text, Date.now(), app.wsUser()); if (!next) return; api.setExt('U04', next, 'Note on ' + id); setText(''); setSug(null); };
   const refresh = (t, caret) => { const g = I.suggest(t, caret, app.project, people); setSug(g && g.items.length ? g : null); setHi(0); };
@@ -235,7 +236,7 @@ function Notes({ app, id }) {
   return (
     <div className="ws-ins-notes" data-testid="insp-notes">
       <div className="ws-ins-comp">
-        <textarea ref={ta} value={text} onChange={e => { setText(e.target.value); refresh(e.target.value, e.target.selectionStart); }} placeholder={tr('ws.insp.note_ph')} aria-label={tr('ws.insp.note_ph')} data-testid="insp-note-input" maxLength={I.MAX_NOTE}
+        <textarea ref={ta} value={text} disabled={ro} onChange={e => { setText(e.target.value); refresh(e.target.value, e.target.selectionStart); }} placeholder={tr('ws.insp.note_ph')} aria-label={tr('ws.insp.note_ph')} data-testid="insp-note-input" maxLength={I.MAX_NOTE}
           onKeyDown={onKey} onBlur={() => setTimeout(() => setSug(null), 150)} />
         {sug ? (
           <div className="ws-ins-pick" role="listbox" data-testid="insp-note-pick" aria-label={sug.trigger === '#' ? tr('ws.insp.pick_acts') : tr('ws.insp.pick_people')}>
@@ -334,7 +335,7 @@ function Tags({ app, id }) {
 }
 
 function Expect({ app, id }) {
-  const api = app.wsApi(), ext = api.ext('U04'), exp = I.expectOf(ext, id), [err, setErr] = useState('');
+  const api = app.wsApi(), ext = api.ext('U04'), exp = I.expectOf(ext, id), ro = api.role() === 'viewer', [err, setErr] = useState('');
   const rows = I.expectRows(exp, cpmFacts(app.project.activities.find(a => a.id === id), app.baseline, app.startUTC()));
   const day = (ms) => app.fmtDate(Math.round((ms - app.startUTC()) / DAY));
   const commit = (field, el, old) => {
@@ -347,14 +348,14 @@ function Expect({ app, id }) {
     <div className="ws-ins-expect" data-testid="insp-expect">
       {rows.map(r => (
         <label className="ws-ins-f" key={r.k}><span className="k">{tr('ws.insp.exp_' + r.k)}</span>
-          <span className="v"><input key={id + r.k + r.want} type="date" defaultValue={r.want} data-testid={'insp-exp-' + r.k} onBlur={e => commit(r.k, e.target, r.want)} /></span>
+          <span className="v"><input key={id + r.k + r.want} type="date" defaultValue={r.want} disabled={ro} data-testid={'insp-exp-' + r.k} onBlur={e => commit(r.k, e.target, r.want)} /></span>
           {r.have != null ? <small data-testid={'insp-exp-var-' + r.k}>{tr('ws.insp.exp_sched', { d: day(r.have) })}{r.days == null ? '' : ' · ' + (r.days === 0 ? tr('ws.insp.exp_met') : tr(r.days > 0 ? 'ws.insp.exp_late' : 'ws.insp.exp_early', { n: Math.abs(r.days) }))}</small> : null}
         </label>
       ))}
       <label className="ws-ins-f"><span className="k">{tr('ws.insp.exp_memo')}</span>
-        <span className="v"><input key={id + (exp.note || '')} defaultValue={exp.note || ''} maxLength={I.MAX_NAME} data-testid="insp-exp-note" onBlur={e => commit('note', e.target, exp.note || '')} /></span></label>
+        <span className="v"><input key={id + (exp.note || '')} defaultValue={exp.note || ''} maxLength={I.MAX_NAME} disabled={ro} data-testid="insp-exp-note" onBlur={e => commit('note', e.target, exp.note || '')} /></span></label>
       {err ? <em role="alert" className="err" data-testid="insp-exp-err">{err}</em> : null}
-      <div className="ws-ins-note">{tr('ws.insp.exp_note')}</div>
+      <div className="ws-ins-note">{tr(ro ? 'ws.insp.read_only' : 'ws.insp.exp_note')}</div>
     </div>
   );
 }
