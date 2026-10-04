@@ -877,5 +877,21 @@ const p = E.buildConstruction();
   const chatSrc = fs.readFileSync(new URL('../src/state/agentChat.js', import.meta.url), 'utf8'), agentSrc = fs.readFileSync(new URL('../src/state/agent.js', import.meta.url), 'utf8');
   check('modes: every reply passes through the mode; Accept refuses a Plan proposal', agentSrc.includes('msg = modeReply(msg, this.state.agent.chatMode);') && chatSrc.includes('if (accept && prop.planOnly) return;'));
 }
+// ---- GEN-001: a CSV activity table attached in the chat is read by the Excel readers (no reader of its own)
+{
+  const { readSchedule } = await import('../src/io/readSchedule.js');
+  const fs = await import('node:fs');
+  const bytes = (s) => new TextEncoder().encode(s).buffer;
+  const csv = '﻿Activity ID,Activity Name,Original Duration,Start,Finish\r\nA10,"Excavate, north pit",5,01-Jul-25,05-Jul-25\r\nA20,Pour base,3,06-Jul-25,08-Jul-25\r\n\r\nA30,Cure,2,09-Jul-25,10-Jul-25\r\n';
+  const r = readSchedule(bytes(csv), 'plan.csv');
+  const acts = r.project.activities.filter(a => /^A\d0$/.test(a.id));
+  check('csv: comma file gives the three activities, the quoted comma stays in the name', r.kind === 'XLSX' && acts.length === 3 && acts[0].name === 'Excavate, north pit');
+  const semi = readSchedule(bytes(csv.replace(/"Excavate, north pit"/, 'Excavate').replace(/,/g, ';')), 'plan.CSV');
+  check('csv: semicolon file reads the same', semi.project.activities.filter(a => /^A\d0$/.test(a.id)).length === 3);
+  let err = null; try { readSchedule(bytes('a,b\n1,2\n'), 'notes.csv'); } catch (e) { err = e; }
+  check('csv: a table that is no schedule fails with a message', !!err && err.message.length > 10);
+  const ioSrc = fs.readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8'), tabSrc = fs.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
+  check('csv: the chat import and the paperclip take .csv', ioSrc.includes("if (ext === 'csv') buf = csvToWorkbook(buf);") && tabSrc.includes('.xlsm,.csv,'));
+}
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);

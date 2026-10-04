@@ -7,7 +7,7 @@ import { mspxmlToProject, isMSPXML } from './mspxml.js';
 import { xmlProblem, noActivities } from './importCheck.js';
 import { guardUpload } from './uploadGuard.js';
 import { spiderToProject } from './spider.js';
-import { readGanttWorkbook, ganttToProject, taskSheetToProject } from './xlsxGantt.js';
+import { readGanttWorkbook, ganttToProject, taskSheetToProject, csvToWorkbook } from './xlsxGantt.js';
 import { importWithTemplates } from './xlsxTemplates.js';
 import { tr } from '../i18n/index.js';
 
@@ -17,10 +17,11 @@ export function readSchedule(buf, name = '', opts = {}) {
   const bytes = new Uint8Array(buf);
   const pre = guardUpload(bytes, name);
   if (pre) throw new Error(pre);
+  if (ext === 'csv') buf = csvToWorkbook(buf);
   const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart();
   const isZip = bytes[0] === 0x50 && bytes[1] === 0x4B;
   let kind, project, meta, xerText = null;
-  if (isZip || ext === 'xlsx' || ext === 'xlsm') {
+  if (isZip || ext === 'xlsx' || ext === 'xlsm' || ext === 'csv') {
     kind = 'XLSX';
     const so = opts.sheet ? { sheet: opts.sheet } : {};
     let gantt = null;

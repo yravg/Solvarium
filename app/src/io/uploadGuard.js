@@ -16,7 +16,7 @@ const SIGNATURE = {
   xlsx: isZip, xlsm: isZip,
   json: (b, h) => /^[{[]/.test(h),
   xml: (b, h) => h.startsWith('<'), p6xml: (b, h) => h.startsWith('<'), // .p6xml = a P6 XML file saved under P6's own extension
-  sm: isText, txt: isText,
+  sm: isText, txt: isText, csv: isText,
 };
 
 /** Size check alone, for a File/Blob before its bytes are read. */
