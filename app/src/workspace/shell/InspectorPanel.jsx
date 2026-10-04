@@ -9,8 +9,8 @@ import { INSP_TABS, INSP_W, INSP_KEYS } from '../logic/panels.js';
 import * as I from '../logic/inspector.js';
 
 const InspectorBody = lazy(() => import('./InspectorBody.jsx'));
-const TAB_ICON = { props: 'rows', why: 'help', notes: 'plan', agent: 'automation', loading: 'resources' };
-const TAB_KEY = { props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading' };
+const TAB_ICON = { props: 'rows', why: 'help', notes: 'plan', agent: 'automation', loading: 'resources', tags: 'pin', expect: 'check' };
+const TAB_KEY = { props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading', tags: 'ws.insp.tab_tags', expect: 'ws.insp.tab_expect' };
 export default function InspectorPanel({ app }) {
   const P = usePanels(), st = P.get('insp'), view = app.state.tab, mem = P.view('insp', view);
   const tab = INSP_TABS.includes(mem.tab) ? mem.tab : 'props', w = Math.max(INSP_W[0], Math.min(INSP_W[1], mem.w || st.w));
