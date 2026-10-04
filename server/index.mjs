@@ -14,6 +14,7 @@ import { createUsage, usageRoutes } from './usage.mjs';
 import { planRoutes } from './plans.mjs';
 import { billingRoutes } from './billing/routes.mjs';
 import { createAudit, auditRoutes } from './audit.mjs';
+import { createOperator, operatorRoutes } from './operator.mjs';
 import { pdfRoutes } from './pdf.mjs';
 import { scriptRoutes } from './scripts.mjs';
 import { createSso, ssoRoutes } from './sso.mjs';
@@ -53,6 +54,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const account = createAccount({ db, auth, now });
   const usage = createUsage({ db, auth, now, operators, backupDir });
   const audit = createAudit({ db, auth, now });
+  const operator = createOperator({ db, audit, usage });
   const sso = createSso({ db, auth, now, ...ssoOpts });
   const collab = createCollab({ db, auth, now });
   // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
@@ -84,6 +86,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive
     ...billingRoutes(db, auth, { now, appUrl, ...billingOpts }), // D3: checkout (Xendit / Paddle / sandbox by country), billing summary, provider webhooks
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit
+    ...operatorRoutes(operator), // ADM-010: operator reads a customer workspace, with a reason, audited in the customer's trail
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ...scriptRoutes({ db, auth, audit, now }), // F30: POST /api/orgs/:org/scripts/run, personal API tokens, GET /api/openapi.json
     ...ssoRoutes(sso, { cookie: (session) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}` }), // SEC-002: OIDC sign-in per organisation
