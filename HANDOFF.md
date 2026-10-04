@@ -1100,3 +1100,9 @@ Verified: every Node suite in `test.yml`, build, size budget, browser flows e2e-
 - A CSV activity table (comma or semicolon, quoted cells, BOM) now opens from the chat paperclip, the header import and drag-and-drop. `io/xlsxGantt.js` `csvToWorkbook` turns the CSV into a one-sheet workbook and the existing Excel readers do the rest (task table or the P6 activity-table template); no reader of its own. `uploadGuard` checks a .csv as text before the conversion; `importCheck` lists it.
 - Verified: `test:agent` (csv checks), the 16 node suites that read the import files, build, single file 1,988,240 / 2,000,000 B, browser: a synthetic CSV attached in the chat gives the import preview (4 activities, 3 links), a CSV that is no schedule gives "Import failed".
 - Open on GEN-001: PDF (no PDF text reader in the repo; a new dependency is the owner's decision). A line break inside a quoted CSV cell is not supported. The drop overlay text in `App.jsx` does not name .csv yet.
+
+## 2026-10-05 PlanLab wave 6 close (delivery manager, night mandate)
+
+- Commits on local main, not pushed (no owner approval): `eaa15aa6` (worker CPM of an edit stops at 300,000 activities), `afb0a00f` (IMP-007 measured at 100k / 300k / 1M), `6b9640d1` (NFR-003 text), `3bfb95e4` (README counts 221 / 36 / 7).
+- Full gate on `3bfb95e4`: 108 pass, 1 fail. `test:deploy` fails on Windows only (`deploy/deploy.sh` has CRLF with `core.autocrlf=true`, the test wants an LF shebang); CI on Linux is not affected. Build and `test:singlefile-size` pass.
+- Open: IMP-007 stays partial (1M sync path: open 44 s, edit 44 s; tab crash after idle at 300k; Playwright needs a timeout at 1M). Owner: push approval, GEN-001 PDF dependency, ENG-013 P6 run.
