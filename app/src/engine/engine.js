@@ -348,7 +348,7 @@ export function solveCPM(project, opts = {}) {
     ES[id] = es; EF[id] = efFixed != null ? efFixed : addWork(cal, es, d);
     S[id] = d > 0 ? snapStart(cal, es, d) : es; F[id] = EF[id]; RS[id] = S[id]; REM[id] = d;
   }
-  let makespan = Math.max(0, ...acts.filter(a => !isLOE(a)).map(a => EF[a.id]));
+  let makespan = acts.reduce((m, a) => (isLOE(a) ? m : Math.max(m, EF[a.id])), 0); // not Math.max(...list): the spread overflows the stack above about 120,000 activities
   // ---- backward pass
   const succLinks = new Map(acts.map(a => [a.id, []]));
   for (const a of acts) for (const p of a.preds) if (succLinks.has(p.id)) succLinks.get(p.id).push({ succ: a.id, link: p });
