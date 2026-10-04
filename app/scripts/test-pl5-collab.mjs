@@ -10,6 +10,7 @@ import { openRemoteStorage } from '../src/projects/remoteStorage.js';
 import { mergeEdits, merge3, mergeText } from '../src/projects/merge3.js';
 import { blankProject, serializeProject } from '../src/projects/store.js';
 import { startLive } from '../src/projects/live.js';
+import { liveChannel, LIVE_EVENTS } from '../src/workspace/logic/collab.js';
 import * as E from '../src/engine/engine.js';
 
 let fails = 0, n = 0;
@@ -271,6 +272,28 @@ try {
     ok(await until(() => act(d, 'A2').name === 'Polled' && act(c, 'A2').name === 'Polled'), 'a browser without the event stream gets the change by polling; the one with the stream gets it pushed');
     for (const x of [a, b, c, d]) x._live.stop();
     ok(await until(async () => !(await here()).includes('ana')), 'closing the schedule closes the stream: she is not listed any more');
+  }
+
+  console.log('COL-001 stream: a change of the organisation that is not a record save is announced too (server/index.mjs, one place)');
+  {
+    const got = [], ch = liveChannel({ url: `/api/orgs/${A}/stream`, EventSourceImpl: eventSourceOf(ed), poll: () => {}, pollMs: 60000, on: (t, d) => got.push([t, d]) });
+    await until(() => got.some(g => g[0] === 'hello'));
+    const areas = () => got.filter(g => g[0] === 'change').map(g => g[1].area + ' by ' + g[1].by);
+    const bo = await signIn('bo@example.com');
+    await call('POST', `/api/orgs/${A}/access-requests`, { role: 'viewer', note: 'please' }, bo);
+    ok(await until(() => areas().includes('access-requests by bo')), 'someone asks for access: the members\' streams say so (the owner\'s request list reloads itself)');
+    const edId = (await call('GET', `/api/orgs/${A}/members`, null, ana)).body.find(m => /^ed@/.test(m.email)).id;
+    await call('PUT', `/api/orgs/${A}/members/${edId}`, { role: 'editor' }, ana);
+    ok(await until(() => areas().includes('members by ana')), 'an owner sets a role: announced');
+    const plan = await call('POST', `/api/orgs/${A}/plan/import`, { identity: { short: 'LIVE-9' }, name: 'Live nine' }, ana);
+    ok(await until(() => areas().includes('plan by ana')), 'a project takes a plan slot (import, archive, un-archive): announced (HTTP ' + plan.status + ')');
+    const n0 = got.length;
+    await call('PUT', `/api/orgs/${A}/members/${edId}`, { role: 'emperor' }, ana); await call('POST', `/api/orgs/${A}/engine/run`, {}, ana);
+    await call('PUT', `/api/orgs/${A}/records/setting/x`, { data: '1' }, ana);
+    await until(() => got.length > n0); await quiet();
+    eq(got.slice(n0).map(g => g[0]), ['record'], 'a refused write and a calculation announce nothing; a record save keeps its own event and gets no second one');
+    eq(LIVE_EVENTS.includes('change'), true, 'the page listens for it');
+    ch.close();
   }
 } catch (err) { console.error(err); fails++; }
 

@@ -88,7 +88,7 @@ export function Team({ api, client: given, org = auditOrg() }) {
   // COL-001: the server pushes presence, comments and saved revisions over one event stream (logic/collab.js liveChannel). `poll` is the first
   // read and the fallback: while the stream is not open the panel says it is here, reloads the comments and reads the stored version's
   // revision every POLL_MS, as before.
-  const cur = React.useRef({}); cur.current = { target, loadComments };
+  const cur = React.useRef({}); cur.current = { target, loadComments, loadReqs, role };
   const poller = React.useRef(null), seen = React.useRef(target);
   React.useEffect(() => {
     if (org == null) return undefined;
@@ -105,6 +105,7 @@ export function Team({ api, client: given, org = auditOrg() }) {
         if (type === 'hello') me = d.userId;
         else if (type === 'presence') setPresent(d.present);
         else if (type === 'comment') cur.current.loadComments();
+        else if (type === 'change' && d.area === 'access-requests' && cur.current.role === 'owner') cur.current.loadReqs();
         else if (type === 'record' && active && savedByOther(d, active.project.id, me)) { first = d.updatedAt; setChanged({ t: d.updatedAt, by: d.by }); }
       } });
     return () => { off = true; poller.current = null; ch.close(); };
