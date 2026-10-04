@@ -30,10 +30,30 @@ function inci(hay, needle) { return String(hay).toLowerCase().includes(String(ne
 // P6 import: a.wbs is the short-code path, project.wbsNames maps path -> WBS name. A name scopes its node(s) and everything below.
 function wbsByName(project, t, used, match) {
   const names = project.wbsNames; if (!names) return null;
-  const hit = Object.keys(names).filter(p => match(names[p], t)); if (!hit.length) return null;
+  const hit = Object.keys(names).filter(p => match(names[p], t) || (match === eqi && eqi(p, t))); if (!hit.length) return null;
   const label = new Set(hit.map(p => names[p].toLowerCase())).size === 1 ? names[hit[0]] : t;
   const ids = used.filter(w => hit.some(p => w === p || w.startsWith(p + ' / ')));
   return ids.length ? { id: hit[0], ids, label, kind: 'wbs' } : null;
+}
+
+const hashOf = s => (/^[A-Za-z0-9][\w&./-]*$/.test(s) ? '#' + s : '#"' + s + '"');
+/** WBS rows of the # picker. With P6 names: every named node that has activities at or below it (title = name, a name used once is the
+ *  mention, a repeated one or one with a quote mark goes by its code path); otherwise the WBS values of the activities. */
+const wbsEntCache = new WeakMap(); // by activities array: the Agent tab asks on every render
+export function wbsEntities(project) {
+  const key = project.activities, hit = wbsEntCache.get(key);
+  if (hit && hit.names === project.wbsNames) return hit.list;
+  const list = buildWbsEntities(project); wbsEntCache.set(key, { names: project.wbsNames, list });
+  return list;
+}
+function buildWbsEntities(project) {
+  const used = [...new Set(project.activities.map(a => a.wbs).filter(Boolean))], names = project.wbsNames;
+  if (!names) return used.map(w => ({ key: 'w' + w, kind: 'wbs', label: w, insert: w.includes(' ') ? '#"' + w + '"' : '#' + w, detail: 'WBS phase' }));
+  const count = {}, seen = {};
+  for (const a of project.activities) if (a.wbs) a.wbs.split(' / ').forEach((_, i, s) => { const k = s.slice(0, i + 1).join(' / '); count[k] = (count[k] || 0) + 1; });
+  for (const p of Object.keys(names)) seen[names[p].toLowerCase()] = (seen[names[p].toLowerCase()] || 0) + 1;
+  return Object.keys(names).filter(p => count[p]).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(p => ({ key: 'w' + p, kind: 'wbs', label: names[p] + ' ' + p, title: names[p],
+    insert: hashOf(seen[names[p].toLowerCase()] > 1 || names[p].includes('"') ? p : names[p]), detail: p + ' · ' + count[p] + (count[p] === 1 ? ' activity' : ' activities') }));
 }
 
 export function resolveMention(project, token) {
@@ -41,9 +61,9 @@ export function resolveMention(project, token) {
   if (!t) return null;
   for (const a of project.activities) if (eqi(a.id, t)) return { id: a.id, label: a.id + ' ' + a.name, kind: 'activity' };
   const wbsNames = [...new Set(project.activities.map(a => a.wbs).filter(Boolean))];
-  for (const w of wbsNames) if (eqi(w, t)) return { id: w, label: w, kind: 'wbs' };
   const named = wbsByName(project, t, wbsNames, eqi);
   if (named) return named;
+  for (const w of wbsNames) if (eqi(w, t)) return { id: w, label: w, kind: 'wbs' };
   for (const r of project.resources) if (eqi(r.id, t) || eqi(r.name, t)) return { id: r.id, label: r.name, kind: 'resource' };
   for (const a of project.activities) if (eqi(a.name, t)) return { id: a.id, label: a.id + ' ' + a.name, kind: 'activity' };
   // partial wbs / resource
