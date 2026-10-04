@@ -84,6 +84,39 @@ ok((withVis.match(/<svg/g) || []).length >= 2 && withVis.includes('Time-location
 const aud = read('../src/analysis/reports/audience.js');
 ok(/from '\.\.\/\.\.\/workspace\/logic\/printModel\.js'/.test(aud) && /from '\.\.\/\.\.\/workspace\/logic\/lob\.js'/.test(aud) && /from '\.\/charts\.js'/.test(aud), 'the visuals are drawn by the modules of the live views (print model, TL chart, report charts), not redrawn');
 
+section('RPT-006 decision tracker: pending decisions with first-visible, informed and approved dates, age and an estimated cost of waiting');
+{
+  const NOW = Date.UTC(2026, 9, 30);
+  let L = A.saveDecision([], { title: 'Crane type', firstVisible: '2026-10-10', informed: '2026-10-14', costPerDay: '1500' }).list;
+  L = A.saveDecision(L, { title: 'Facade supplier', firstVisible: '2026-10-20' }).list;
+  L = A.saveDecision(L, { title: 'Piling method', firstVisible: '2026-09-01', informed: '2026-09-02', approved: '2026-09-11', costPerDay: 1000 }).list;
+  const tr = A.decisionTracker(L, NOW), d1 = tr.rows[0];
+  ok(L.map(d => d.id).join() === 'D1,D2,D3' && tr.pending === 2 && tr.rows.map(r => r.id).join() === 'D1,D2,D3', 'pending decisions first, the oldest first; an approved one after them');
+  ok(d1.firstVisible === '2026-10-10' && d1.informed === '2026-10-14' && d1.approved === null && d1.ageDays === 20 && d1.informedAfterDays === 4, 'each row carries first-visible, informed and approved dates and its age (20 d, informed after 4 d)');
+  ok(d1.waitCost === 30000 && d1.costIsEstimate && tr.rows[1].waitCost === null && tr.totalWaitCost === 30000, 'estimated cost of waiting = the planner\'s cost per day x age (30,000), flagged as an estimate; no figure, no estimate');
+  ok(tr.rows[2].ageDays === 10 && !tr.rows[2].pending, 'an approved decision stops ageing at its approval');
+  const ap = A.saveDecision(L, { ...L[0], approved: '2026-10-15' });
+  ok(ap.list.length === 3 && A.decisionTracker(ap.list, NOW).pending === 1 && A.decisionTracker(ap.list, NOW).rows.find(r => r.id === 'D1').waitCost === 7500, 'entering the approved date closes the decision: age and cost stop at 5 d');
+  ok(A.saveDecision(L, { title: '', firstVisible: '2026-10-10' }).error === 'title' && A.saveDecision(L, { title: 'x', firstVisible: '10/10/2026' }).error === 'first'
+    && A.saveDecision(L, { title: 'x', firstVisible: '2026-10-10', approved: '2026-10-01' }).error === 'order' && A.saveDecision(L, { title: 'x', firstVisible: '2026-10-10', costPerDay: -5 }).error === 'cost', 'no title, a bad date, an approval before first visible and a negative cost are refused');
+  ok(A.removeDecision(L, 'D2').length === 2 && A.normalizeDecisions([{ id: 'D9', title: 'x' }, null, { id: 'D8', title: 'y', firstVisible: '2026-01-01', approved: 'soon' }]).map(d => d.id + d.approved).join() === 'D8', 'remove works; a stored list is untrusted and is forced into shape');
+}
+
+section('the F47 Audience tab: templates, report, source links and the decision tracker on the screen (static wiring)');
+{
+  const win = read('../src/workspace/windows/F47Window.jsx'), tab = read('../src/workspace/windows/F47Audience.jsx'), S = (await import('../src/i18n/ws/pl2r.js')).default;
+  ok(/const TABS = \[[^\]]*'audience'\]/.test(win) && /audience: \(\) => <F47Audience api=\{api\} \/>/.test(win) && S.en['ws.f47.tab_audience'], 'F47 has an Audience tab that renders the screen');
+  ok(/A\.saveAudience\(store\.templates, draft/.test(tab) && /api\.setExt\(EXT, next, label\)/.test(tab) && /A\.SECTIONS\.map/.test(tab) && ['maxLines', 'drivers', 'hideNotRun'].every(k => tab.includes(`rule('${k}'`)), 'the team sets the sections and the three rules and saves the template on the project');
+  ok(/A\.audienceReport\(tpl, x\)/.test(tab) && /facts\(api\.engine\(\), proj, startDate, prev\)/.test(tab) && /projApi\.loadVersion\(prevCut\.id\)/.test(tab), 'the report is built from the open plan, the saved version before it and the saved risk run');
+  ok(/const b = A\.basisTarget\(l\); if \(b\.feature\) api\.open\(b\.feature\); else showInGantt\(api, b\.ids\)/.test(tab) && /onClick=\{\(\) => source\(l\)\}/.test(tab), 'every statement has a Source button that opens its basis');
+  ok(/dangerouslySetInnerHTML=\{\{ __html: s\.visual\.html \}\}/.test(tab), 'the visuals are embedded in the report on screen');
+  ok(/A\.decisionTracker\(store\.decisions, Date\.now\(\)\)/.test(tab) && ['first', 'informed', 'approved', 'age', 'cost'].every(k => tab.includes(`'${k}'`)) && /A\.saveDecision\(store\.decisions, d\)/.test(tab), 'the decision tracker screen lists the dates, the age and the cost of waiting, and edits them');
+  const lit = [...new Set(tab.match(/ws\.f47a\.[a-z_]+[a-z]/g) || [])].filter(k => !/_$/.test(k) && !['ws.f47a.aud', 'ws.f47a.s', 'ws.f47a.err', 'ws.f47a.th'].includes(k));
+  const fam = [...A.AUDIENCES.map(k => 'aud_' + k), ...A.SECTIONS.map(k => 's_' + k), ...['name', 'audience', 'sections', 'builtin', 'title', 'first', 'order', 'cost', 'popup', 'unsolved'].map(k => 'err_' + k), ...['id', 'title', 'first', 'informed', 'approved', 'age', 'after', 'rate', 'cost'].map(k => 'th_' + k)].map(k => 'ws.f47a.' + k);
+  const missing = [...lit, ...fam].filter(k => !(S.en[k] && S.id[k]));
+  ok(lit.length > 25 && missing.length === 0 && Object.keys(S.en).join() === Object.keys(S.id).join(), 'every string of the screen exists in English and Indonesian', missing.join());
+}
+
 section('TIA-007 supporting narrative and exhibits exported as a TIA pack');
 {
   const base = riverside(), r1 = rev('rev 01', base), r2 = rev('rev 02', edit(base, (q, a) => { q.dataDate = 20; a('A1250').dur += 2; }));
