@@ -267,7 +267,9 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const st = mem(), hp = P.createPanels(st, 'h');
   eq(hp.get('header').nav, 'groups', 'the grouped ribbon (Option A) is the default navigation (owner choice 3 Oct); the flat tab row stays as nav tabs');
   hp.patch('header', { density: 'compact', kpi: 'line', nav: 'tabs' });
-  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'tabs', max: null, last: {} }, 'header options stored');
+  eq(hp.get('header'), { density: 'compact', kpi: 'line', nav: 'tabs', navV: 2, max: null, last: {} }, 'header options stored');
+  eq(P.sanitize({ header: { nav: 'tabs' } }).header.nav, 'groups', 'a nav tabs stored before navV 2 (it was the default then) no longer overrides the ribbon');
+  eq(P.sanitize({ header: { nav: 'tabs', navV: 2 } }).header.nav, 'tabs', 'an explicit tabs choice (navV 2) stays');
   hp.patch('header', { nav: 'weird', density: 3 }); eq([hp.get('header').nav, hp.get('header').density], ['groups', 'comfortable'], 'bad header options fall back to the defaults');
 }
 
