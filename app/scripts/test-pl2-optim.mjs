@@ -8,6 +8,7 @@ import * as E from '../src/engine/engine.js';
 import * as ARCL from '../src/engine/arcl.js';
 import * as A from '../src/agent/agent.js';
 import * as O from '../src/workspace/logic/optRun.js';
+import { acceptInto } from '../src/agent/wording.js';
 import { softRuns, exclusionViolations, normalizeLevers } from '../src/workspace/logic/optSoft.js';
 import { changeSet, applyItems } from '../src/workspace/logic/scenarioOps.js';
 import { parseXER, xerToProject } from '../src/io/xer.js';
@@ -52,7 +53,9 @@ console.log('BLK bulk edits and what-ifs');
   ok(E.solveCPM(withCal(after)).ok && neu.dur === 3, 'the rewired network solves');
   // BLK-005: accepting a what-if makes the scenario; the user does not clone first
   const chat = src('state/agentChat.js');
-  ok(/this\.scenarios = \[\.\.\.\(this\.scenarios \|\| \[\]\), entry\];\s*this\.activeScenarioId = scId;\s*this\.saveScenarios\(\);/.test(chat), 'BLK-005: Accept appends the scenario, makes it active and saves it');
+  const into = acceptInto([{ id: 's1' }], 's1', { id: 's2', name: 'What-if' }); // the default Accept (AST-005 added "into the current draft" as a choice)
+  eq([into.scenarios.map(s => s.id), into.activeId], [['s1', 's2'], 's2'], 'BLK-005: Accept appends the scenario and makes it active');
+  ok(/acceptInto\(this\.scenarios, this\.activeScenarioId, entry, draft\)[\s\S]{0,400}?this\.saveScenarios\(\);/.test(chat), 'the chat Accept goes through it and saves');
   ok(/base: preEdit, parent: this\.activeScenarioId \|\| null, creator: 'agent'/.test(chat), 'the scenario keeps the pre-edit schedule as its base');
   ok(A.resolveEditIntent(p0, "what if there's weather downtime during piling").scenarioName, 'every what-if proposal carries a scenario name');
 }
