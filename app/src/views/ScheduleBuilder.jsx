@@ -2,7 +2,7 @@
 // renders the questions, the summary and the preview. `b` (from App, may be empty):
 //   chat(system, messages) → Promise<{ text, toolArgs }> | null   the configured model, null = none set up
 //   modelName, templates: [{ key, label, onClick }], canVersion, onOpen(result, mode, lang) → Promise
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import * as E from '../engine/engine.js';
 import { STEPS, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, generate, problemText, changeCount, trIn } from '../agent/scheduleBuilder.js';
 
@@ -16,6 +16,7 @@ const td = { padding: '4px 8px', borderBottom: '1px solid #F0E8D8', fontSize: 12
 const savedLang = () => { try { return localStorage.getItem('schedmate_locale') === 'id' ? 'id' : 'en'; } catch { return 'en'; } };
 const today = () => new Date().toISOString().slice(0, 10);
 const list = (xs, f) => (xs || []).map(f).join(', ');
+const TemplatePicker = lazy(() => import('./TemplatePicker.jsx')); // GEN-006: loaded when the planner asks for a template
 
 export default function ScheduleBuilder({ b = {}, onClose }) {
   const [st, setSt] = useState(() => startBuilder(savedLang()));
@@ -24,6 +25,7 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [sample, setSample] = useState(false);
+  const [tpl, setTpl] = useState(false);
   const t = (k, v) => trIn(st.lang, k, v);
   const key = stepKey(st);
   const answered = STEPS.slice(0, st.editing ? STEPS.length : st.step).filter(k => k in st.answers);
@@ -44,16 +46,18 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid #EAE0CC', flex: 'none' }}>
         <span style={{ fontSize: 15, fontWeight: 700, color: '#16261F' }}>{t('builder.title')}</span>
         <div style={{ flex: 1 }} />
+        <button type="button" style={btn} onClick={() => { setTpl(x => !x); setRes(null); setErr(''); }} data-testid="builder-template">{t(tpl ? 'builder.template_back' : 'builder.template')}</button>
         <button type="button" style={btn} onClick={onClose} data-testid="builder-close">{t('builder.close')}</button>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {answered.map(k => (
+        {tpl ? <Suspense fallback={null}><TemplatePicker t={t} lang={st.lang} onResult={setRes} /></Suspense> : null}
+        {!tpl && answered.map(k => (
           <React.Fragment key={k}>
             <div style={bubble(false)}>{t('builder.q_' + k)}</div>
             <div style={bubble(true)}>{summaryRows(st).find(r => r.key === k).value}</div>
           </React.Fragment>
         ))}
-        {!atSummary(st) ? (
+        {tpl ? null : !atSummary(st) ? (
           <div style={bubble(false)} data-testid={'builder-q-' + key}>{t('builder.q_' + key)}</div>
         ) : (
           <div style={{ ...bubble(false), maxWidth: '100%', width: '100%' }} data-testid="builder-summary">
@@ -86,7 +90,7 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
         {err ? <div style={{ ...bubble(false), borderColor: '#D9482B', color: '#A83A22' }}>{err}</div> : null}
         {res ? <Preview res={res} detail={st.answers.detail} t={t} lang={st.lang} b={b} busy={busy} open={open} modelName={sample ? '' : b.modelName} /> : null}
       </div>
-      {!atSummary(st) ? (
+      {!tpl && !atSummary(st) ? (
         <div style={{ borderTop: '1px solid #EAE0CC', padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'center', flex: 'none', flexWrap: 'wrap' }}>
           {key === 'detail' ? DETAILS.map(d => (
             <button key={d} type="button" style={st.answers.detail === d ? primary : btn} onClick={() => send(d)} data-testid={'builder-detail-' + d}>{t('builder.detail_' + d)}</button>
@@ -110,7 +114,7 @@ function Preview({ res, detail, t, lang, b, busy, open, modelName }) {
   const cols = columnsFor(detail), acts = res.spec.activities;
   const wbs = [...new Set(acts.map(a => a.wbs || '—'))];
   const cell = {
-    id: a => a.id, name: a => a.name, dur: a => a.dur, preds: a => (a.preds || []).join(', '),
+    id: a => a.id, name: a => a.name, dur: a => a.dur, preds: a => (a.preds || []).map(p => p.id || p).join(', '),
     resources: a => list(a.resources, r => r.name + ' ×' + r.qty), materials: a => list(a.materials, m => m.name + ' ' + m.qty + ' ' + (m.unit || '')),
     cost: a => (a.cost != null ? Number(a.cost).toLocaleString('en-US') : ''),
   };
@@ -119,7 +123,7 @@ function Preview({ res, detail, t, lang, b, busy, open, modelName }) {
     <div style={{ ...bubble(false), maxWidth: '100%', width: '100%' }} data-testid="builder-preview">
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
         <b>{t('builder.preview')}</b><span>{res.spec.name}</span>{res.project ? <b data-testid="builder-edits">{t('builder.edits', { n: changeCount(res.project) })}</b> : null}
-        <span style={{ fontSize: 11, color: '#5C6B60' }}>{modelName ? t('builder.source_model', { model: modelName }) : t('builder.source_sample')}</span>
+        <span style={{ fontSize: 11, color: '#5C6B60' }}>{res.source === 'template' ? t('builder.source_template') : modelName ? t('builder.source_model', { model: modelName }) : t('builder.source_sample')}</span>
         <div style={{ flex: 1 }} />
         {res.finish ? <span data-testid="builder-finish" style={{ fontFamily: mono, fontSize: 11.5 }}>{t('builder.planned_finish', { date: res.finish })}</span> : null}
       </div>
