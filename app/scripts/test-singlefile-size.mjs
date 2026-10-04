@@ -57,11 +57,12 @@ try {
     ok(src === readFileSync(join(assets, entry), 'utf8'), 'the app script inflates to the bytes in dist/assets/' + entry);
     ok(names.length >= 10 && names.every(f => gunzipSync(Buffer.from(payload.chunks[f], 'base64')).toString('utf8') === readFileSync(join(assets, f), 'utf8')), 'all ' + names.length + ' lazy locale chunks inflate to the bytes in dist');
     const cssName = (index.match(/href="\/?assets\/([^"]+\.css)"/) || [])[1];
-    const cssBytes = readFileSync(join(assets, cssName)).length, chunkBytes = names.reduce((a, f) => a + payload.chunks[f].length, 0);
+    ok(gunzipSync(Buffer.from(payload.css, 'base64')).toString('utf8') === readFileSync(join(assets, cssName), 'utf8'), 'the stylesheet inflates to the bytes in dist/assets/' + cssName);
+    const cssBytes = payload.css.length, chunkBytes = names.reduce((a, f) => a + payload.chunks[f].length, 0);
     const parts = [
       ['app script (gzip, base64)', payload.main.length],
       ['locale chunks (gzip, base64)', chunkBytes],
-      ['stylesheet', cssBytes],
+      ['stylesheet (gzip, base64)', cssBytes],
       ['loader, embed and wrapper', size - payload.main.length - chunkBytes - cssBytes],
     ];
     console.log('  where the bytes go:');
