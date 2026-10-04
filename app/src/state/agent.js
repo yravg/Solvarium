@@ -54,7 +54,7 @@ export const agentActions = {
   // the rule parser, the model alone (its tool args only), and the pipeline
   // the chat runs (model args checked by agent.js against the wording).
   async agentBench(id) {
-    const p = this.E.buildConstruction();
+    const p = this.schedule().demo();
     const cpm = this.schedule().cpm(p);
     const edit = (r) => (r && r.ok ? { kind: r.kind, value: r.value, ids: [...new Set(r.proposal.edits.map(e => e.activityId))] } : null);
     this.setState(s => ({ agent: { ...s.agent, bench: { busy: true, id } } }));
@@ -237,7 +237,7 @@ export const agentActions = {
       return { text: `No resource-leveled plan yet. The CPM logic bound is ${this.span(this.baseline)}${unit}. Run "Level resources" or "Optimize" to get the resource-constrained duration.` };
     }
     if (q.type === 'optimize_n' || q.type === 'optimize') {
-      import('../workspace/logic/optRun.js').then(m => m.chatOptimise(this, q.iters), () => this.runOptimize());
+      S.optimize(q.iters);
       return { text: 'Optimize started — the Simulate tab shows the live search. The result follows here.' };
     }
     if (q.type === 'modes_sample') {
@@ -311,7 +311,7 @@ export const agentActions = {
       return { text: `${zero.length} activities have zero total float: ${names}${zero.length > 12 ? ` (+${zero.length - 12} more)` : ''}.` };
     }
     if (q.type === 'drag') {
-      const table = this.dragTable('cpm');
+      const table = S.drag('cpm');
       const top = table.rows.filter(r => r.drag > 0).slice(0, 5);
       if (!top.length) return { text: 'No activity carries positive drag right now.' };
       const rows = top.map(r => `${r.id} ${r.name}: +${this.project.defaultCal === 'wd5' ? r.dragWd : r.drag}${unit} (${this.fmtMoney(r.dragCost)})`).join('\n');

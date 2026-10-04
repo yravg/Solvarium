@@ -241,4 +241,57 @@ console.log('NFR-003 what stays on the page');
   ok(best < 500, 'CPM of 10,000 activities holds the page for ' + Math.round(best) + ' ms (under 0.5 s; it is not moved)');
 }
 
+console.log('AGT-001 all agent code reaches the engine and the plan through the typed schedule API');
+{
+  // the own source of every agent module, comments and quoted strings taken out; no list of exceptions
+  const dir = new URL('../src/', import.meta.url), text = (f) => readFileSync(new URL(f, dir), 'utf8');
+  const strip = (t, keep) => t.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, (m) => (m[0] === '/' ? '' : keep ? m : "''"));
+  const files = [...readdirSync(new URL('agent/', dir), { recursive: true }).map(f => 'agent/' + String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.js') && f !== 'agent/scheduleApi.js'), 'state/agent.js', 'state/agentChat.js'];
+  const members = Object.keys(CHAT_SCHEDULE_API).join('|'), viaApi = new RegExp('\\b(S|schedule(\\(\\))?)\\.(' + members + ')\\(', 'g');
+  const ENGINE = /(^|\/)engine\/|engineJob|loeLoading|optRun|levelRun|parity\/(spiderRsc|spiderLevel|timeCpm|rscDragCore)|\.worker/;
+  const CALL = /(?<![\w$])(solveCPM|airl|arclPlace|makeOrder|makeCalendar|createOptimizer|computeCosts|computeDragTable|crashWhatIf|dragTable|levelPlan|levelPlanAsync|levelAroundLOE|levelAsync|runLevel|runOptimize|spiderLevelRun|runSpiderLevel|solveSpiderRsc|solveTimeCpm)\s*\(/;
+  const WRITE = /\b(this|app|host)\.(project|baseline|leveled|levelEvents|order|orderRule)\s*=(?!=)/;
+  const bad = [];
+  for (const f of files) {
+    const raw = text(f);
+    for (const m of strip(raw, true).matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) if (ENGINE.test(m[1])) bad.push(f + ' imports ' + m[1]);
+    strip(raw, false).split('\n').forEach((ln, i) => {
+      if (/(?<![\w$])E(?![\w$])/.test(ln)) bad.push(f + ':' + (i + 1) + ' the engine object');
+      if (CALL.test(ln.replace(viaApi, ''))) bad.push(f + ':' + (i + 1) + ' ' + CALL.exec(ln.replace(viaApi, ''))[1]);
+      if (WRITE.test(ln)) bad.push(f + ':' + (i + 1) + ' writes the plan');
+    });
+  }
+  ok(files.length >= 28, files.length + ' agent modules scanned (app/src/agent/ but the API itself, state/agent.js, state/agentChat.js)');
+  eq(bad, [], 'no agent module imports the engine or an engine job, names the engine object, calls a solve / level function or writes the plan, except through scheduleApi.js');
+  ok(CALL.test('const c = solveCPM(p)') && !CALL.test('S.cpm(p)'.replace(viaApi, '')) && /(?<![\w$])E(?![\w$])/.test('this.E.airl') && ENGINE.test('../engine/engine.js') && strip("a('E') // E.x", false) === "a('') ", 'the scan does catch a direct call');
+
+  // the object: frozen, exactly the documented members, every new member checks its arguments and gives what the engine gives
+  const p = E.datasets.construction(), app = headless(p), S = app.schedule(), bare = scheduleApi({ E, project: p });
+  const throws = (g) => { try { g(); return false; } catch (e) { return e instanceof TypeError; } };
+  ok(Object.isFrozen(S) && JSON.stringify(Object.keys(S).sort()) === JSON.stringify(Object.keys(CHAT_SCHEDULE_API).sort()), 'the API object is frozen and has exactly the documented members');
+  const r = S.read();
+  ok(r !== p && r.activities !== p.activities && r.calendars === p.calendars && JSON.stringify(r.activities) === JSON.stringify(p.activities) && JSON.stringify(r.resources) === JSON.stringify(p.resources), 'read() is a copy of the open project (calendars shared)');
+  ok(Object.isFrozen(r) && Object.isFrozen(r.activities) && r.activities.every(a => Object.isFrozen(a) && Object.isFrozen(a.preds) && Object.isFrozen(a.req)) && throws(() => { r.activities[0].dur = 99; }) && throws(() => { r.activities.push({}); }) && throws(() => { r.horizon = 1; })
+    && !Object.isFrozen(p) && !Object.isFrozen(p.activities[0]), 'the copy is frozen all the way down: a write is a TypeError, the open project is not touched');
+  eq(S.cpm(r).makespan, E.solveCPM(p).makespan, 'the engine solves the copy as it solves the project');
+  const cal = p.calendars[p.defaultCal];
+  eq(S.calendar('x', 'X', [1, 1, 1, 1, 1, 0, 0], cal.day0, 60), E.makeCalendar('x', 'X', [1, 1, 1, 1, 1, 0, 0], cal.day0, 60), 'calendar() is the engine calendar');
+  eq([S.wdBetween(cal, 0, 30), S.constraintTypes(), JSON.stringify(S.demo())], [E.wdBetween(cal, 0, 30), E.CSTR_TYPES, JSON.stringify(E.buildConstruction())], 'wdBetween, constraintTypes and demo are the engine values');
+  eq(S.drag('cpm').rows.map(x => [x.id, x.drag]), E.computeDragTable(p, { mode: 'cpm', order: app.order }).rows.map(x => [x.id, x.drag]), 'drag() is the drag table of the Drag Lab');
+  const o = E.makeOrder(p, 'LST');
+  eq(bare.level(o, p).S, E.airl(p, o).S, 'without an app (the schedule builder, the Reports screen) level is plain AIRL');
+  ok(throws(() => S.calendar('x')) && throws(() => S.calendar(1, 'X', [1], 0, 9)) && throws(() => S.wdBetween(null, 0, 1)) && throws(() => S.wdBetween(cal, 'a', 1)) && throws(() => S.drag(1)) && throws(() => S.optimize('many'))
+    && throws(() => S.relevelSpider({})) && throws(() => S.relevelSpider(null)), 'a wrong argument of a new member is a TypeError');
+
+  // a Spider RSC re-level of an Accept writes its plan through commit (state/spider.js gets the write from the API)
+  const plan = { ok: true, events: [1] }, seen = [];
+  const host = { E, project: p, leveled: null, levelEvents: null, spiderLevelRun(opts, o2) { seen.push(o2.silent); o2.write({ leveled: plan, levelEvents: plan.events }); } };
+  const H = scheduleApi(host);
+  ok(throws(() => H.relevelSpider({ label: 'Accept', edits: [] }, 'model')) && host.leveled === null, 'a model can not re-level: commit refuses it and nothing is written');
+  H.relevelSpider({ label: 'Accept', edits: [] });
+  ok(host.leveled === plan && host.levelEvents === plan.events && seen.every(Boolean), 'the planner\'s Accept: the Spider plan is written by commit');
+  const sp = text('state/spider.js'), run = /\n  spiderLevelRun\([\s\S]*?\n  \},/.exec(sp)[0];
+  ok(/write\(\{ leveled: plan, levelEvents: plan\.events \}\)/.test(run) && !WRITE.test(run), 'spiderLevelRun itself writes the plan only through the write it is given');
+}
+
 console.log(`\n${n} checks passed`);

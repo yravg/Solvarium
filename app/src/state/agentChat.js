@@ -208,7 +208,7 @@ export const agentChatActions = {
     if (key === 'health') env.sc = scorecardModel(ctx); // T-28-11: the same model the Scorecard screen shows
     if (!ctx.isDemo && p) {
       const risk = this.state.an.risk || {};
-      if (key === 'quality' || key === 'trace') env.F = anFacts(this.E, p, ctx.startDate, null);
+      if (key === 'quality' || key === 'trace') env.F = anFacts({ solveCPM: env.schedule.cpm, wdBetween: env.schedule.wdBetween }, p, ctx.startDate, null);
       env.sim = anSimFacts(risk.mode === 'post' ? risk.resultPost : risk.result, ctx.startDate);
       if ((key === 'forensic' || key === 'report') && ctx.store && ctx.store.api && ctx.store.api.loadRecords) {
         const row = (ctx.store.rows || []).find(r => r.id === ctx.store.openId), cuts = row ? [...row.cutoffs].sort((x, y) => x.cutoff_date.localeCompare(y.cutoff_date)) : [];
@@ -219,7 +219,7 @@ export const agentChatActions = {
         }
       }
       if (key === 'monthly' || key === 'diff') {
-        const revs = (await loadRevisions({ E: this.E, project: p, meta: ctx.meta, startDate: ctx.startDate })).filter(r => !r.tia);
+        const revs = (await loadRevisions(ctx)).filter(r => !r.tia);
         if (key === 'diff') env.revs = revs;
         else if (revs.length > 1) { try { env.monthly = runPeriod(revs); } catch (e) { env.monthly = { error: e.message }; } }
       }
@@ -321,7 +321,7 @@ export const agentChatActions = {
     }
     // Snapshot change baseline BEFORE accept (Gantt Δ vs this).
     const preChange = this.snapshotChangeBaseline(this.project, this.curSchedule());
-    const E = this.E, S = this.schedule(), cs = { label: String(prop.summary || prop.kind || 'Accept'), edits: prop.edits || prop.rows || [] };
+    const S = this.schedule(), cs = { label: String(prop.summary || prop.kind || 'Accept'), edits: prop.edits || prop.rows || [] };
     let before = this.span(this.curSchedule());
     const wasLeveled = !!(this.leveled && this.leveled.ok);
     let unit = this.unit();
@@ -340,7 +340,7 @@ export const agentChatActions = {
     // week and exception days when the horizon grows, and the built-in 5-day / 24/7 ones are added only when an added activity names them
     const proj = {
       ...edited, horizon,
-      calendars: growCalendars(E, this.project.calendars, horizon, day0, edited.activities.some(a => a.cal === 'wd5' || a.cal === 'all7')),
+      calendars: growCalendars({ makeCalendar: S.calendar }, this.project.calendars, horizon, day0, edited.activities.some(a => a.cal === 'wd5' || a.cal === 'all7')),
     };
     const cpm = S.cpm(proj);
     if (!cpm.ok) {
@@ -366,7 +366,7 @@ export const agentChatActions = {
     this.stopLoop();
     let after, kind;
     if (wasLeveled && hadSpiderPlan && this.spiderOn()) {
-      this.spiderLevelRun({}, { silent: true }); // the Spider plan is levelled again on the edited project
+      S.relevelSpider(cs, by); // the Spider plan is levelled again on the edited project
       after = this.span(this.leveled); kind = 'Spider RSC leveled';
     } else if (wasLeveled) {
       const res = plan || S.level(this.order, proj);

@@ -6,6 +6,7 @@
 //   - NFR-007: the processing log is on screen before the first await; the first step shows well within 3 s
 // Pure logic, no DOM, no client data.
 import fs from 'fs';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { loadKit } from './agent-harness.mjs';
 import * as Agent from '../src/agent/agent.js';
 import { EVAL_CASES, scoreCase } from '../src/agent/evalset.js';
@@ -173,7 +174,7 @@ for (const [what, q, re] of MISSING) {
 
 section('AST-013 / AGT-010 analysis answers on an open project with nothing saved: never the demo tables, never an unknown activity, every number cited');
 {
-  const p2 = E.datasets.construction(), env = { E, project: p2, meta: { name: 'Tower', rev: 'rev 01', dataDate: '01/07/2024', startDate: START }, parity: null, isDemo: false, F: null, sim: null, monthly: null, crash: [] };
+  const p2 = E.datasets.construction(), env = { schedule: scheduleApi({ E, project: p2 }), project: p2, meta: { name: 'Tower', rev: 'rev 01', dataDate: '01/07/2024', startDate: START }, parity: null, isDemo: false, F: null, sim: null, monthly: null, crash: [] };
   const md = (parts) => (parts || []).map(x => (typeof x === 'string' ? x : '**' + x.b + '**')).join(''), ids = new Set(p2.activities.map(a => a.id)), bad = [];
   let cited = 0;
   for (const pr of AT.ANALYSIS_PRESETS) {

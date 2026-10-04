@@ -2,6 +2,7 @@
 // import (IMP) and the schedule view (GNT). Node, no browser.
 // Usage: node scripts/test-pl2-shell.mjs
 import assert from 'node:assert/strict';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
@@ -132,7 +133,7 @@ console.log('GEN-003 proposal applied only on Accept, GEN-004 source dates, GEN-
     { id: 'D', name: 'Slab', dur: 3, preds: ['B', 'C'], constraint: { type: 'SNET', date: '2026-01-20' }, start: '2026-01-12' },
     { id: 'Z', name: 'Finish', dur: 0, preds: ['D'] },
   ], ...over });
-  const gen = (s, tag) => B.generate({ E, answers: { describe: tag, detail: 'resources' }, lang: 'en', chat: async () => ({ toolArgs: s }), modelId: tag, today });
+  const gen = (s, tag) => B.generate({ schedule: scheduleApi({ E }), answers: { describe: tag, detail: 'resources' }, lang: 'en', chat: async () => ({ toolArgs: s }), modelId: tag, today });
 
   const free = await gen(spec(), 'free');
   eq(free.problems, [], 'the spec is clean');
@@ -153,7 +154,7 @@ console.log('GEN-003 proposal applied only on Accept, GEN-004 source dates, GEN-
     'GEN-004: every date of the source that the calculated schedule does not meet, largest first; dates that match are not listed');
   ok(/^2 dates differ from the source:\n- D start: source 2026-01-12, CPM 2026-01-20 \(\+8 d\)\n- C finish/.test(cap.diffText), 'GEN-004: the reply lists the differences');
   eq((await gen(spec({ activities: spec().activities.map(({ start, finish, constraint, ...a }) => (a.id === 'B' ? { ...a, finish: '2026-01-09' } : a)) }), 'same')).diffText, 'CPM dates match the dates in the source.', 'matching dates say so');
-  eq((await B.generate({ E, answers: { describe: 'x' }, lang: 'en', today })).diffText, undefined, 'a source without dates adds nothing to the reply');
+  eq((await B.generate({ schedule: scheduleApi({ E }), answers: { describe: 'x' }, lang: 'en', today })).diffText, undefined, 'a source without dates adds nothing to the reply');
 
   const b = cap.project.activities.find(a => a.id === 'B');
   eq([b.srcRef, b.note], ['Programme.pdf, p. 4, table 2', 'Source: Programme.pdf, p. 4, table 2'], 'GEN-007: the generated activity carries document, page and table in a note');
