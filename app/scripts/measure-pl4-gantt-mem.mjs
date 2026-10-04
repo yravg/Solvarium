@@ -5,6 +5,7 @@
 //   PROFILE=1                sampling heap profile of the open: top functions by allocated bytes (garbage included)
 //   LIVE=1                   with PROFILE=1: only the objects still alive after the open (what the heap keeps), not the garbage
 //   CPU=1                    CPU profile of the open, the scroll, each selection and each edit: top functions by own time
+//   WHO=solveCPM             with CPU=1: the call paths that reach that function
 import { chromium } from 'playwright';
 
 const BASE = process.env.UI_URL || 'http://localhost:33142';
@@ -48,6 +49,12 @@ for (const N of SIZES) {
       profile.samples.forEach((id, i) => { const f = idx.get(id).callFrame, key = (f.functionName || '(anonymous)') + '  ' + f.url.replace(/^.*\/src\//, 'src/').replace(/\?.*$/, '') + ':' + (f.lineNumber + 1); by.set(key, (by.get(key) || 0) + dt[i]); total += dt[i]; });
       console.log('    CPU during the ' + what + ': ' + Math.round(total / 1000) + ' ms; top functions by own time:');
       [...by].sort((a, b) => b[1] - a[1]).slice(0, +process.env.TOP || 25).forEach(([k, t]) => console.log('    ' + String(Math.round(t / 1000)).padStart(7) + ' ms  ' + (100 * t / total).toFixed(1).padStart(5) + ' %  ' + k));
+      if (process.env.WHO) { // WHO=solveCPM: the callers of the samples in that function (own time per call path, innermost first)
+        const up = new Map(); profile.nodes.forEach(n => (n.children || []).forEach(c => up.set(c, n.id)));
+        const paths = new Map();
+        profile.samples.forEach((id, i) => { if (idx.get(id).callFrame.functionName !== process.env.WHO) return; const path = []; for (let x = up.get(id); x != null && path.length < 7; x = up.get(x)) path.push(idx.get(x).callFrame.functionName || '(anonymous)'); const k = path.join(' < '); paths.set(k, (paths.get(k) || 0) + dt[i]); });
+        [...paths].sort((a, b) => b[1] - a[1]).slice(0, 5).forEach(([k, t]) => console.log('      ' + process.env.WHO + ' ' + Math.round(t / 1000) + ' ms < ' + k));
+      }
     };
     if (CPU) await cpuTop('open');
     const h1 = await heap();
@@ -85,7 +92,7 @@ for (const N of SIZES) {
         const api = app.gtEditApi({ p: app.project, cpm, dd: app.displayData(), ppd: 1, fvs: null, gs: { tipFields: [], spiderCols: [], reserveCols: [] } });
         const r = await api.commitCell(a.id, 'dur', String(a.dur + 3));
         call = performance.now() - t0; note = r && r.committed ? '' : ' NOT COMMITTED ' + JSON.stringify(r && (r.text || r.reason));
-        while (app.baseline === cpm && performance.now() - t0 < 120000) await frame(); // the CPM of a large schedule comes back from the worker
+        while (app.baseline === cpm && performance.now() - t0 < 300000) await frame(); // the CPM of a large schedule comes back from the worker
       }
       await frame(); await frame();
       const ms = performance.now() - t0; on = false;

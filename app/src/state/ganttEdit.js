@@ -25,7 +25,7 @@ export const ganttEditActions = {
     const commit = (plan) => {
       const before = this.baseline;
       const r = this.wsCommit(plan.edited, plan.label);
-      if (r.ok) this.calcToast({ before, after: r.cpm, label: plan.label }); // F39: "Finish 21-Nov-24, +3 wd", 3 s, Undo
+      if (r.ok && !r.pending) this.calcToast({ before, after: r.cpm, label: plan.label }); // F39: "Finish 21-Nov-24, +3 wd", 3 s, Undo (a large schedule: wsCommitBig says it when the CPM is back)
       return r.ok ? { ...plan, committed: true, moved: impact(before, r.cpm) } : { ok: false, reason: 'solve', text: r.error || reason('solve') };
     };
     const api = {

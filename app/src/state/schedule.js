@@ -105,7 +105,7 @@ export const scheduleActions = {
     this.snapUndo('Optimize');
     // NFR-003: from 2,000 activities the whole search (first plan, optimizer, every step) runs in the engine worker (engineJob.js
     // searchAsync); the page keeps a stand-in as _opt that the worker's events fill, and the plan before stays on screen until the best arrives
-    const big = this.project.activities.length >= 2000 && !this.project.domain;
+    const big = this.project.activities.length >= 2000;
     if (!this.leveled && !big) { const res = this.levelPlan(); this.leveled = res; this.levelEvents = res.events; }
     const tw = this.tw();
     const fastEligible = this.state.objective === 'time' && this.E.isFastProject && this.E.isFastProject(this.project);

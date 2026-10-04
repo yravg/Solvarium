@@ -15,6 +15,8 @@ import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recomm
 import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
 import { draftFragnet } from '../src/agent/analysisLive.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
+import { createSolver } from '../src/engine/arcl.js';
+import { LAZY } from '../src/analysis/gantt/rowWindow.js';
 import { loadKit } from './agent-harness.mjs';
 import { workspaceActions } from '../src/state/workspace.js';
 import { makeApi } from '../src/workspace/api.js';
@@ -46,8 +48,8 @@ class CountedWorker {
 globalThis.Worker = CountedWorker;
 
 // the page's own levellings, counted inside the engine modules of the page bundle
-const page = globalThis.__page = { rsc: 0, airl: 0 };
-const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.js$/, 'solveSpiderRsc', 'rsc'], [/engine[\\/]engine\.js$/, 'airl', 'airl']];
+const page = globalThis.__page = { rsc: 0, airl: 0, solver: 0 };
+const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.js$/, 'solveSpiderRsc', 'rsc'], [/engine[\\/]engine\.js$/, 'airl', 'airl'], [/engine[\\/]arcl\.js$/, 'createSolver', 'solver']];
 const counting = { name: 'count-page-levellings', setup(b) {
   for (const [filter, fn, key] of COUNT) b.onLoad({ filter }, (a) => {
     const src = readFileSync(a.path, 'utf8'), head = 'export function ' + fn + '(';
@@ -226,6 +228,41 @@ console.log('NFR-003 the analysis windows that level a variant leave the page');
   eq([ro, ...used(s0)], [recoveryByOptimiser(r0, [ev], { maxEvals: 20 }), 1, 0, 0], 'recovery on 2,000 activities: levelled and searched in one worker, the list the page gives');
   const t0 = { ...r0, project: tiny }, tev = draftFragnet('fragnet: late steel delivery, 8 days before A10 on 14/02/2024', tiny, '2024-01-01').ev; s0 = none();
   eq([await kit.RV.recoveryAsync(t0, [tev], { maxEvals: 20 }), spawned.offpage - s0, page.airl > 0], [recoveryByOptimiser(t0, [tev], { maxEvals: 20 }), 0, true], 'under 2,000 activities: on the page, as before');
+}
+
+console.log('NFR-003 Optimize of a domain dataset (ARCL) leaves the page');
+{
+  const domain = (N) => ({ ...chain(N), domain: { kind: 'manufacturing' } });
+  const optApp = (project, tweaks) => {
+    const a = headless(project);
+    Object.assign(a, { runOptimize: kit.scheduleActions.runOptimize, startLoop() {}, conv: [], log: [], tw: () => tweaks });
+    Object.assign(a.state, { objective: 'time', convRev: 0 });
+    return a;
+  };
+  const refOf = (N, iters) => { const r = createSolver(domain(N), { objective: 'time', seed: 12, iters }); while (r.iter < r.total) r.step(); return r; };
+  const o = optApp(domain(2000), { saIterations: 12 }), s0 = spawned.engine;
+  page.solver = 0; page.airl = 0;
+  o.runOptimize();
+  eq([o._opt.remote, o.state.anim.phase, page.solver, o.leveled], [true, 'searching', 0, null], 'a domain dataset of 2,000 activities: Optimize returns at once, the page made no solver and no first plan');
+  await until(() => o.state.anim.phase === 'done');
+  const ref = refOf(2000, 12);
+  eq([spawned.engine - s0, page.solver, page.airl, ref.kind], [1, 0, 0, 'general'], 'one worker ran the ARCL search (general path); the page placed nothing');
+  eq([o.order, o.leveled.makespan, o.leveled.S, o._opt.iter], [ref.best.order, ref.best.res.makespan, ref.best.res.S, ref.iter], 'the best order and plan are those the same seeded ARCL search finds on the page');
+  ok(o.bestKnown() == null && o.updates.some(u => u.kind === 'optimize'), 'as on the page, a domain result is not stored as a best-known order; the run is in the updates feed');
+  const sm = optApp(domain(50), { saIterations: 12 }), s1 = spawned.engine;
+  page.solver = 0;
+  sm.runOptimize();
+  eq([sm._opt.remote, page.solver, spawned.engine - s1], [undefined, 1, 0], 'under 2,000 activities: the ARCL search runs on the page as before, no worker');
+}
+
+console.log('NFR-003 what stays on the page: the CPM of an edit, up to the lazy threshold');
+{
+  // state/workspace.js wsCommit solves on the page up to LAZY.rows activities; above it the solve leaves the page (IMP-007, test:pl6-scale)
+  const p = chain(LAZY.rows);
+  let best = Infinity;
+  for (let i = 0; i < 3; i++) { const t0 = performance.now(); ok(PE.solveCPM(p).ok, 'CPM of ' + LAZY.rows + ' activities solves'); best = Math.min(best, performance.now() - t0); }
+  ok(best < 1000, 'the largest CPM an edit solves on the page (' + LAZY.rows + ' activities) holds it for ' + Math.round(best) + ' ms (under 1 s)');
+  console.log('  CPM of ' + LAZY.rows + ' activities on the page: ' + Math.round(best) + ' ms');
 }
 
 console.log(`\n${n} checks passed`);
