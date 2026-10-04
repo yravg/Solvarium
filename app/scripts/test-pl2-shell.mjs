@@ -80,6 +80,29 @@ console.log('WS-007 Save as tag');
   eq(S.listTags(store, c1.id), [], 'a tag can be deleted');
 }
 
+console.log('WS-006 a tag as the baseline');
+{
+  const C = await import('../src/workspace/logic/compare.js');
+  const stored = (await store.loadVersion(c1.id)).project, d0 = stored.activities[3].dur;
+  const edited = { ...stored, activities: stored.activities.map((a, i) => (i === 3 ? { ...a, dur: d0 + 6 } : a)) };
+  const tag = S.saveTag(store, c1.id, 'Tender', { project: edited, startDate: '2024-07-15', by: 'ana@x', at: 4500 });
+  const rows = await store.projects(), tagsOf = (cid) => S.listTags(store, cid);
+  const open = V.withBaseline((await store.loadVersion(c2.id)).project, { code: 'BLD', version: c1.ver, tag: tag.id, tagName: tag.name });
+  const ref = V.baselineOf(open);
+  eq([ref.version, ref.tag, ref.tagName], [String(c1.ver), tag.id, 'Tender'], 'the baseline reference names the tag of a schedule');
+  eq(S.baselineName(ref, rows, 'BLD'), 'BLD · ' + c1.label + ' · Tender', 'the Baseline column shows the schedule and the tag');
+  ok(V.baselineStatus(ref, rows, 'BLD', tagsOf).ok, 'the tag reference resolves');
+  const pick = C.pickCompared('baseline', { rows, active: null, baseline: ref });
+  eq([pick.cid, pick.tag, pick.label], [c1.id, tag.id, 'BLD ' + c1.label + ' · Tender'], 'the comparison picks the tag, not the stored version');
+  ok(S.tagProject(store, E, pick.cid, pick.tag).project.activities[3].dur === d0 + 6 && stored.activities[3].dur === d0, 'and compares against the frozen tag state, which differs from the stored version');
+  eq('tag' in C.pickCompared('baseline', { rows, baseline: V.baselineOf(V.withBaseline(open, { code: 'BLD', version: c1.ver })) }), false, 'a version baseline is unchanged');
+  store.deleteRecord(c1.id, S.TAG, tag.id);
+  const gone = V.baselineStatus(ref, rows, 'BLD', tagsOf);
+  ok(gone.missing && /Tender/.test(gone.reason), 'a deleted tag is reported as a missing baseline (' + gone.reason + ')');
+  for (const f of ['F36', 'F46']) ok(/tagProject\(/.test(src('workspace/windows/' + f + 'Window.jsx')), f + ' reads the tag when the baseline is one');
+  ok(/f05-tag-setbl-/.test(src('workspace/windows/F05Window.jsx')), 'a saved tag has Set as baseline');
+}
+
 console.log('F05 window wiring (WS-003 / 004 / 006 / 007 / 010, HCK-008)');
 {
   const w = src('workspace/windows/F05Window.jsx');
