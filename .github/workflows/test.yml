@@ -69,6 +69,7 @@ jobs:
       - run: npm run test:pl3-io
       - run: npm run test:pl3-tia
       - run: npm run test:pl3-risk
+      - run: npm run test:pl3-gantt
       - run: npm run test:pl2-wire
       - run: npm run test:pl3-engine
       - run: npm run test:pl2-collab

@@ -1,0 +1,17 @@
+// GNT-017 row window of the main Gantt. Rows differ in height (phase, activity, assignment), so the window is found on the row tops.
+// Pure. workspace/logic/scheduleView.js rowWindow is the equal-height twin used by the F84 grid.
+
+/** tops[i] = top of row i (px from the first row), tops[n] = height of all rows. */
+export function rowTops(rows) {
+  const t = new Float64Array(rows.length + 1);
+  for (let i = 0; i < rows.length; i++) t[i + 1] = t[i] + rows[i].h;
+  return t;
+}
+
+/** The rows to draw for a viewport of `viewH` px at `scrollTop` (plus `over` rows each side) and the spacers that keep the scroll height. */
+export function rowWindowVar(tops, scrollTop, viewH, over = 12) {
+  const n = tops.length - 1;
+  const at = (y) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (tops[m + 1] <= y) lo = m + 1; else hi = m; } return lo; }; // first row whose bottom is below y
+  const from = Math.max(0, at(scrollTop) - over), to = Math.max(from, Math.min(n, at(scrollTop + viewH - 1) + 1 + over));
+  return { from, to, padTop: tops[from], padBottom: tops[n] - tops[to] };
+}
