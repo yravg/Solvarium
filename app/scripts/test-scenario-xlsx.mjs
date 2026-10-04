@@ -5,7 +5,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 import * as E from '../src/engine/engine.js';
 import { readGanttWorkbook, ganttToProject, projectToGanttWorkbook, scenariosToGanttWorkbook, listWorkbookSheets, addDays } from '../src/io/xlsxGantt.js';
-import { bookTables } from '../src/workspace/logic/scenarioOps.js';
+import { bookTables, planEngine, keyDates, impactTable, scopeTable } from '../src/workspace/logic/scenarioOps.js';
+import { levelAroundLOE } from '../src/workspace/logic/loeLoading.js';
 import { xerToProject } from '../src/io/xer.js';
 import { clientFixture, SYNTHETIC } from './fixtures.mjs';
 
@@ -94,6 +95,41 @@ console.log('— into the imported workbook —');
   ok(!/r:id=|codeName=|tabSelected=|<drawing|<legacyDrawing/.test(sheetXml(out.buf, 'REV 2')), 'a copy carries no drawing, code name or selected-tab state');
   const warnings = [], fb = scenariosToGanttWorkbook([list[0], { name: 'Far', project: far, res: E.solveCPM(far) }], { day0: meta.day0, meta, template: buf0, warnings });
   ok(fb.template === false && warnings.length === 1 && /date header/.test(warnings[0]) && fb.sheets.join() === 'Open schedule,Far', 'a scenario past the date header of the workbook: fresh workbook and a warning');
+}
+
+console.log('— levelled plans, impact summary —');
+{
+  ok(planEngine() === 'airl' && planEngine('cpm') === 'cpm' && planEngine('spider', false) === 'airl' && planEngine('spider', true) === 'spider' && planEngine('x', true) === 'airl', 'scenario plan engine: AIRL unless CPM is chosen; Spider RSC only with a Spider source');
+  const base = vessel();
+  base.activities.push({ id: 'H3', name: 'Jacket B install', dur: 9, preds: [{ id: 'START', type: 'FS', lag: 5 }], req: { HLV: 1 }, cal: 'all7', crash: null, wbs: 'HLV' },
+    { id: 'RFD', name: 'Ready for drilling', dur: 0, preds: [{ id: 'D2', type: 'FS', lag: 0 }], req: {}, cal: 'all7', crash: null, wbs: 'Milestones', cstr: { type: 'FNLT', day: 60 } });
+  base.activities.find(a => a.id === 'D1').preds.push({ id: 'H3', type: 'FS', lag: 0 });
+  const slow = clone(base); slow.activities.find(a => a.id === 'D1').dur = 20;
+  const lev = p => levelAroundLOE(E, p, E.makeOrder(p, 'LST')), cpm = E.solveCPM(base), l0 = lev(base), l1 = lev(slow);
+  ok(l0.ok && l0.makespan > cpm.makespan, 'one HLV, two jackets at once: the levelled plan (' + l0.makespan + ' d) ends after the CPM (' + cpm.makespan + ' d)');
+  const list = [{ name: 'Open schedule', project: base, res: l0, base: base.activities }, { name: 'Slow tie-in', project: slow, res: l1, base: base.activities }];
+  const fall = keyDates(base, null, DAY0, addDays);
+  ok(fall.length === 1 && fall[0].act === 'RFD' && fall[0].contract === addDays(DAY0, 60), 'key dates without a contract register: the finish-constrained activities, the constraint as contract date');
+  const keys = keyDates(base, { milestones: [{ id: 'm1', name: 'RFD platform A', act: 'RFD', contract: '2027-03-01', ld: 'Company to contractor' }, { id: 'm2', name: 'gone', act: 'ZZ', contract: '2027-03-01' }] }, DAY0, addDays);
+  ok(keys.length === 1 && keys[0].name === 'RFD platform A' && keys[0].party === 'Company to contractor', 'key dates from the contract register: milestones tied to an activity of the schedule');
+  const tb = impactTable(list, keys, { day0: DAY0, addDays, rate: 1000, title: base.name, plan: 'AIRL' });
+  const row = tb.rows.find(r => r[0] && r[0].b === undefined && r[0] === 'RFD platform A'), done = i => addDays(DAY0, list[i].res.F.RFD), fl = i => Math.round((Date.parse('2027-03-01') - Date.parse(done(i))) / 864e5);
+  ok(row && row[2].d === '2027-03-01' && row[3].d === done(0) && row[4].v === fl(0) && /^C\d+-D\d+$/.test(row[4].f), 'impact row: contract date, completion on the levelled plan, float as a formula with its value (' + fl(0) + ' d)');
+  ok(row[6].d === done(1) && row[7].v === fl(1) && row[8].v === fl(1) - fl(0) && row[8].v < 0 && row[9].v === Math.max(0, -fl(1)) * 1000 && /\$B\$3/.test(row[9].f), 'second scenario: completion, float, impact against the first (' + row[8].v + ' d), LD exposure from the rate cell');
+  ok(tb.rows.some(r => r[0] && r[0].b === 'Notes') && tb.rows.some(r => r[0] === 'Slow tie-in' && /D1/.test(r[1])) && tb.merges.length === 2, 'notes describe each scenario by its edits; one merged heading per scenario');
+  const sc = scopeTable(list[0], keys, { day0: DAY0, addDays, plan: 'AIRL' });
+  ok(sc.rows.some(r => r[0] === 'HLV' && r[1] === 3 && r[2].d && r[3].d) && sc.rows.some(r => r[0] === 'RFD platform A' && r[3] === 'Company to contractor'), 'scope sheet: activities and dates per WBS, key dates with contract date and party');
+  const tables = [tb, sc, ...bookTables(list, p => ({ makespan: 1, finish: '', critical: 0, cost: null }))];
+  const out = scenariosToGanttWorkbook(list, { day0: DAY0, title: base.name, tables });
+  const sx = sheetXml(out.buf, 'Impact summary'), st = strFromU8(pkgOf(out.buf)['xl/styles.xml']), xfs = st.match(/<cellXfs[\s\S]*<\/cellXfs>/)[0].match(/<xf\b/g).length;
+  const dcell = sx.match(/<c r="C\d+" s="(\d+)"><v>(\d+)<\/v><\/c>/);
+  ok(out.sheets[0] === 'Impact summary' && out.sheets[1] === 'Scope and key dates' && /<f>C\d+-D\d+<\/f><v>-?\d+<\/v>/.test(sx) && /<mergeCell ref="D5:F5"\/>/.test(sx) && /<cols>/.test(sx), 'workbook: Impact summary first, formulas with cached values, merged headings, column widths');
+  ok(dcell && +dcell[1] < xfs && new RegExp('<xf numFmtId="15"').test(st.match(/<cellXfs[\s\S]*<\/cellXfs>/)[0].split('<xf ')[+dcell[1] + 1].replace(/^/, '<xf ')) && +dcell[2] === Math.round(Date.parse('2027-03-01') / 864e5) + 25569, 'date cells are Excel dates in a date style');
+  ok(JSON.stringify(spansOf(out.buf, 'Open schedule')) === JSON.stringify(expected(base, l0, DAY0)) && dupCells(sx) === 0, 'the Gantt sheets carry the levelled dates');
+  const buf0 = projectToGanttWorkbook(base, l0, { day0: DAY0, title: base.name, dateEnd: addDays(DAY0, 150) }), g = ganttToProject(readGanttWorkbook(buf0));
+  const t2 = scenariosToGanttWorkbook([{ name: 'Open schedule', project: g.project, res: E.solveCPM(g.project) }], { day0: g.meta.day0, meta: g.meta, template: buf0, tables: [tb], strictTemplate: true });
+  const s2 = sheetXml(t2.buf, 'Impact summary'), st2 = strFromU8(pkgOf(t2.buf)['xl/styles.xml']), d2 = s2.match(/<c r="C\d+" s="(\d+)"><v>\d+<\/v><\/c>/);
+  ok(t2.template && d2 && /numFmtId="15"/.test(st2.match(/<cellXfs[\s\S]*<\/cellXfs>/)[0].split('<xf ')[+d2[1] + 1]) && +st2.match(/<cellXfs count="(\d+)"/)[1] === st2.match(/<cellXfs[\s\S]*<\/cellXfs>/)[0].match(/<xf\b/g).length, 'into the imported workbook: the same sheet with a date style added to its styles');
 }
 
 console.log('— client files —');

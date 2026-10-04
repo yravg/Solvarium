@@ -4,8 +4,11 @@
 // Pure logic: workspace/logic/scenarioOps.js, derived.js, viewState.js, finishShift.js. The schedule is written only through api.commit.
 import React from 'react';
 import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
-import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, bookTables } from '../logic/scenarioOps.js';
-import { scenariosToGanttWorkbook } from '../../io/xlsxGantt.js';
+import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, bookTables, planEngine, keyDates, impactTable, scopeTable } from '../logic/scenarioOps.js';
+import { scenariosToGanttWorkbook, addDays } from '../../io/xlsxGantt.js';
+import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
+import { loadRegister } from '../../analysis/forensics/eot.js';
+import { projectKey } from '../../views/analysis/forensics/useRevisions.js';
 import { derivedOf } from '../logic/derived.js';
 import { finishShift } from '../logic/finishShift.js';
 import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.js';
@@ -30,8 +33,32 @@ export default function F80Window({ api }) {
   const list = app.scenarios || [], sel = list.find(s => s.id === selId) || null;
   const live = app.project;
   const nameOf = (id) => (list.find(s => s.id === id) || {}).name || t('ws.pls.open_schedule');
-  const withCal = (p) => ({ ...p, calendars: p.calendars || live.calendars });
-  const solveRow = (p) => { const r = E.solveCPM(withCal(p)); return { makespan: app.span(r), res: r }; };
+  // Scenario dates are a levelled plan: AIRL by default, CPM or Spider RSC (schedules with a Spider source) when the planner chooses it.
+  // The plan of each project object is computed once per engine. The critical set stays the CPM one.
+  // ponytail: levelled on the UI thread at first sight of a scenario; the worker of state/schedule.js levelAsync is the upgrade for 2,000+ activities.
+  const P = api.prefs('F80'), P40 = api.prefs('F40'), hasSpider = !!live.spiderSource;
+  const engine = planEngine(P.get('engine', 'airl'), hasSpider), cap = Math.max(1, Math.min(50, P40.get('backups', 10) | 0));
+  const memo = React.useRef({ cals: new WeakMap(), plans: new WeakMap() }).current;
+  const withCal = (p) => { if (p.calendars) return p; let c = memo.cals.get(p); if (!c || c.calendars !== live.calendars) memo.cals.set(p, c = { ...p, calendars: live.calendars }); return c; };
+  const orderOf = (raw) => (raw === live ? app.order : (list.find(s => s.project === raw) || {}).order);
+  const planOf = (raw) => {
+    const hit = memo.plans.get(raw); if (hit && hit.engine === engine && hit.live === live && hit.lev === app.leveled) return hit;
+    const p = withCal(raw), cpm = E.solveCPM(p), onScreen = raw === live && app.leveled && app.leveled.ok ? app.leveled : null; let res = cpm, used = 'cpm';
+    const lv = (o) => { try { const r = app.levelPlan(o, p); return r && r.ok ? r : null; } catch { return null; } }; // a stored order that no longer fits the activities
+    if (engine !== 'cpm' && onScreen && (engine === 'spider') === (onScreen.mode === 'spider-rsc')) { res = onScreen; used = engine; }
+    else if (engine === 'airl') { const o = orderOf(raw), r = (o && o.length && lv(o)) || lv(E.makeOrder(p, 'LST')); if (r) { res = r; used = 'airl'; } }
+    else if (engine === 'spider') {
+      try { // a stored scenario keeps no Spider source: the source of the open schedule follows the edits of the scenario (as restoreScenario does)
+        const sp = raw.spiderSource ? p : app.spiderSyncEdit({ ...p, spiderSource: live.spiderSource, spiderFp: live.spiderFp, spiderFpR: live.spiderFpR }), c = app.calcState().level;
+        const run = runSpiderLevel(sp, { field: c.field, direction: c.direction, variant: c.variant });
+        if (run.ok) { res = levelledForApp(sp, run, { day0: app.startUTC() }); used = 'spider'; }
+      } catch { /* the CPM dates stand, and the book says so */ }
+    }
+    const out = { engine, live, lev: app.leveled, used, res: res.critical ? res : { ...res, critical: cpm.critical } };
+    memo.plans.set(raw, out); memo.plans.set(p, out); return out;
+  };
+  const solveRow = (p) => { const r = planOf(p).res; return { makespan: app.span(r), res: r }; };
+  const planName = { airl: 'AIRL', cpm: 'CPM', spider: 'Spider RSC' };
   const save = (next) => { app.scenarios = next; app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 })); bump(); };
 
   const create = () => {
@@ -59,16 +86,22 @@ export default function F80Window({ api }) {
     setMsg(t('ws.pls.lev_saved', { n: LEVER_KINDS.reduce((n, k) => n + next[k].length, 0) }));
   };
   // Excel scenario book: the schedule on screen first, then the ticked scenarios (all of them when none is ticked), one Gantt sheet each in the
-  // format of the imported workbook (or the daily grid), with a Summary and a Changes sheet. Scenario dates are the CPM of the scenario.
+  // format of the imported workbook (or the daily grid), with Impact summary (key dates against their contract dates, LD exposure), Scope and key dates,
+  // Summary and Changes. Dates are the plan of the chosen engine (planOf).
   const bookList = () => { const act = list.find(s => s.id === app.activeScenarioId), tick = list.filter(s => chk['c:' + s.id]); return { act, rest: (tick.length ? tick : list).filter(s => s !== act) }; };
   const exportBook = () => {
     const { act, rest } = bookList();
-    const entries = [{ name: act ? act.name : t('ws.pls.open_schedule'), parentName: act && act.parent ? nameOf(act.parent) : '', creator: act ? act.creator : '', dataDate: (act && act.dataDate) || app.state.startDate || '', project: live, base: act && act.base, res: app.exportRes() },
-      ...rest.map(s => { const p = withCal(s.project); return { name: s.name, parentName: nameOf(s.parent), creator: s.creator, dataDate: s.dataDate || '', project: p, base: s.base, res: E.solveCPM(p) }; })];
+    const entries = [{ name: act ? act.name : t('ws.pls.open_schedule'), parentName: act && act.parent ? nameOf(act.parent) : '', creator: act ? act.creator : '', dataDate: (act && act.dataDate) || app.state.startDate || '', project: live, base: act && act.base, res: planOf(live).res },
+      ...rest.map(s => { const p = withCal(s.project); return { name: s.name, parentName: nameOf(s.parent), creator: s.creator, dataDate: s.dataDate || '', project: p, base: s.base, res: planOf(s.project).res }; })];
     const resOf = new Map(entries.map(e => [e.project, e.res]));
     const tables = bookTables(entries, (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate(r.makespan), critical: r.critical ? r.critical.size : '', cost }; }, unit);
-    tables[0].rows.push([], [app.calcStamp()]);
+    tables[0].rows.push([], ['Dates: ' + planName[engine] + ' plan'], [app.calcStamp()]);
     const c = app._custom && live.key === 'custom' ? app._custom : null, warnings = [];
+    const notLev = entries.filter(e => planOf(e.project).used !== engine).length; if (notLev) warnings.push(t('ws.pls.plan_cpm', { n: notLev, engine: planName[engine] }));
+    const day0 = app.day0ISO(), o = { day0, addDays, rate: live.penaltyPerDay, currency: live.currency, title: live.name, plan: planName[engine] };
+    let reg = null; try { reg = loadRegister(projectKey({ E, isDemo: app.state.datasetKey === 'construction', meta: { name: live.name } }), live, app.state.startDate); } catch { /* no register: the finish constraints are the key dates */ }
+    const keys = keyDates(live, reg, day0, addDays);
+    tables.unshift(impactTable(entries, keys, o), scopeTable(entries[0], keys, o));
     try {
       const out = scenariosToGanttWorkbook(entries, { day0: app.day0ISO(), meta: c ? c.meta : {}, template: c && c.kind === 'XLSX' && c.raw ? c.raw : null, title: live.name, tables, warnings });
       app.downloadBlob(app.exportBase() + '-scenarios.' + (out.template ? 'xlsm' : 'xlsx'), new Blob([out.buf], { type: out.template ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -81,7 +114,7 @@ export default function F80Window({ api }) {
   };
 
   // ---- review edits of the selected scenario against its base
-  const baseProj = sel && sel.base ? { ...live, activities: sel.base } : null;
+  const selBase = sel && sel.base, baseProj = React.useMemo(() => (selBase ? { ...live, activities: selBase } : null), [selBase, live]);
   const items = sel && baseProj ? changeSet(baseProj, sel.project) : [];
   const groups = groupByActivity(items);
   const picked = items.filter(i => chk[i.key]).map(i => i.key);
@@ -98,7 +131,7 @@ export default function F80Window({ api }) {
 
   // ---- comparison: the parent (or open schedule) first, then every scenario ticked
   const cmpList = [{ name: t('ws.pls.open_schedule'), project: baseProj || live }, ...list.filter(s => chk['c:' + s.id]).map(s => ({ name: s.name, project: s.project }))];
-  const rows = compareRows(cmpList, solveRow, (p) => { try { return E.computeCosts(withCal(p), E.solveCPM(withCal(p))).total; } catch { return null; } });
+  const rows = compareRows(cmpList, solveRow, (p) => { try { return E.computeCosts(withCal(p), planOf(p).res).total; } catch { return null; } });
   const unit = app.unit ? app.unit() : 'd';
   // finish of every scenario on one axis, against the schedule on screen
   const openRow = solveRow(live), viz = [{ id: null, name: t('ws.pls.open_schedule'), ...openRow }, ...list.map(s => ({ id: s.id, name: s.name, ...solveRow(s.project) }))];
@@ -106,7 +139,7 @@ export default function F80Window({ api }) {
   // CMP-001: any two schedules. Two ticked scenarios are compared with each other; otherwise the selected scenario with its parent.
   const ticked = list.filter(s => chk['c:' + s.id]);
   const pair = ticked.length === 2 ? ticked : sel ? [{ name: t('ws.pls.open_schedule'), project: baseProj || live }, sel] : null;
-  const two = pair ? compareTwo(withCal(pair[0].project), withCal(pair[1].project), (p) => { const r = E.solveCPM(p); return { ...r, makespanWd: app.span(r) }; }) : null;
+  const two = pair ? compareTwo(withCal(pair[0].project), withCal(pair[1].project), (p) => { const r = planOf(p).res; return { ...r, makespanWd: app.span(r) }; }) : null;
   const sgn = (d) => (d == null ? '—' : (d > 0 ? '+' : '') + d);
   const shift = sel ? finishShift({ makespan: solveRow(baseProj || live).makespan, critical: solveRow(baseProj || live).res.critical }, { makespan: solveRow(sel.project).makespan, critical: solveRow(sel.project).res.critical }, unit) : null;
 
@@ -139,6 +172,13 @@ export default function F80Window({ api }) {
                 <Btn kind="primary" onClick={create} data-testid="f80-new" {...api.tip(t('ws.pls.new_tip'))}>{t('ws.pls.new_btn')}</Btn>
                 <Btn onClick={optimise} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
                 <Btn disabled={!list.length} onClick={exportBook} data-testid="f80-book" {...api.tip(t('ws.pls.book_tip'))}>{t('ws.pls.book_btn', { n: bookList().rest.length + 1 })}</Btn>
+              </div>
+              <div className="c4-row">
+                <label className="c4-field" {...api.tip(t('ws.pls.engine_tip'))}>{t('ws.pls.engine')} <select value={engine} onChange={e => { P.set('engine', e.target.value); bump(); }} data-testid="f80-engine">
+                  <option value="airl">{t('ws.pls.engine_airl')}</option><option value="cpm">{t('ws.pls.engine_cpm')}</option>{hasSpider ? <option value="spider">{t('ws.pls.engine_spider')}</option> : null}
+                </select></label>
+                <label className="c4-field" {...api.tip(t('ws.pls.cap_tip'))}>{t('ws.pls.cap')} <input type="number" min={1} max={50} step={1} value={cap} style={{ width: 56 }} onChange={e => { P40.set('backups', Math.max(1, Math.min(50, e.target.value | 0))); bump(); }} data-testid="f80-cap" /></label>
+                {list.length >= cap ? <Chip kind="warn" testid="f80-cap-full">{t('ws.pls.cap_full', { n: cap })}</Chip> : null}
               </div>
               {list.length ? (
                 <table className="c4-tbl" data-testid="f80-list">
