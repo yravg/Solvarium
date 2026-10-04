@@ -25,20 +25,8 @@ export function mentionsIn(text, members) {
   return [...hits];
 }
 
-/** base, mine, theirs: { [id]: { field: value } } (an edit set keyed by activity id). Returns { merged, conflicts }. */
-export function mergeEdits(base, mine, theirs) {
-  const merged = {}, conflicts = [];
-  for (const id of new Set([...Object.keys(mine), ...Object.keys(theirs)])) {
-    const a = mine[id] || {}, b = theirs[id] || {}, out = {};
-    for (const f of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      const inA = f in a, inB = f in b;
-      if (inA && inB && JSON.stringify(a[f]) !== JSON.stringify(b[f])) conflicts.push({ id, field: f, base: (base[id] || {})[f], mine: a[f], theirs: b[f] });
-      else out[f] = inA ? a[f] : b[f];
-    }
-    if (Object.keys(out).length) merged[id] = out;
-  }
-  return { merged, conflicts };
-}
+// one merge for the server and the editor (the editor's save merges with it: app/src/projects/merge3.js)
+export { mergeEdits } from '../app/src/projects/merge3.js';
 
 export function createCollab({ db, auth, now = () => Date.now(), pingMs = PING_MS }) {
   const iso = () => new Date(now()).toISOString();
