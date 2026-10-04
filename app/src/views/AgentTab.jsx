@@ -426,7 +426,7 @@ export default function AgentTab({ v, compact = false }) {
               </div>
               <div style={{ background: m.warn ? '#F7E9DC' : '#F6F0E2', border: '1px solid ' + (m.warn ? '#E4C4A4' : '#E4DAC4'), borderRadius: '10px 10px 10px 2px', padding: '8px 12px', fontSize: 12.5, lineHeight: 1.55, color: '#16261F' }}>
                 <ProcessingSteps steps={m.steps} compact={isCompact} />
-                <Markdown text={m.text} />
+                <Markdown text={m.text} nums={m.nums} onNum={v.onAgNum} />
                 <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} />
                 {m.proposal ? <ProposalCard p={m.proposal} onDecide={v.onAgentDecide} onFocus={v.onAgMatchFocus} /> : null}
                 <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>

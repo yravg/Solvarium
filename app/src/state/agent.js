@@ -24,7 +24,10 @@ export const agentActions = {
       const text = lessons.length ? `Earlier on this scope: ${lessons.length} accepted change${lessons.length > 1 ? 's' : ''} (see references).\n` + msg.text : msg.text;
       m = { ...msg, text, refs: refsFor({ tag, chips: msg.chips || [], lessons, text: msg.text }) };
     }
-    this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { t: Date.now() + Math.random(), ...m }] } }));
+    const t = m.t || Date.now() + Math.random();
+    this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { ...m, t }] } }));
+    // AGT-010 / AST-013: every number of the reply gets its source; a model's number that has none is flagged (agent/sources.js)
+    if (m.role === 'agent') import('../agent/sources.js').then(S => S.annotate(this, t)).catch(() => {});
   },
   agentSetBusy(b) { this.setState(s => ({ agent: { ...s.agent, busy: b } })); },
   // Model layer: patch = { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect } }.
