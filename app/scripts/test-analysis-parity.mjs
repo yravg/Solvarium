@@ -494,6 +494,10 @@ console.log('P6 parity preconditions: levelling and in-progress activities (WP2)
   const al2 = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, status: 'TK_Active', cstr: 'CS_ALAP', p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 8 } }, { code: 'Z', h: 80 }, { code: 'B', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-10 08:00', act_end_date: '2024-10-11 17:00', remain_drtn_hr_cnt: 0 } }], links: [['A', 'B']] }));
   const ral2 = solveTimeCpm(al2);
   ok(ral2.EF[code(al2, 'A')] === U(2024, 10, 14, 17), 'ALAP on a started activity with only completed successors: stays (finish Mon 14 Oct 17:00), no slide to the project finish');
+  // ALAP on a started activity with an open successor (B waits for Z, 10 d) and a pushed completed successor (C, SS 0): C sits at the data date, so A cannot slide past it
+  const al3 = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, status: 'TK_Active', cstr: 'CS_ALAP', p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 8 } }, { code: 'Z', h: 80 }, { code: 'B', h: 8 }, { code: 'C', h: 8, status: 'TK_Complete', p6: { act_start_date: '2024-10-10 08:00', act_end_date: '2024-10-11 17:00', remain_drtn_hr_cnt: 0 } }], links: [['A', 'B'], ['Z', 'B'], ['A', 'C', 'SS']] }));
+  const ral3 = solveTimeCpm(al3);
+  ok(ral3.EF[code(al3, 'A')] === U(2024, 10, 14, 17), 'ALAP on a started activity with a pushed completed SS successor: stays (finish Mon 14 Oct 17:00)');
   // SS lag out of a started activity: A started Mon 14 Oct 08:00, 2 of its 5 days of SS lag to B have run by the data date (Wed 16 Oct 08:00), 3 d are left.
   // Z (10 d) holds the project finish at Tue 29 Oct 17:00, so B starts late Tue 29 08:00 and A's late start is that minus 1 d: Mon 28 08:00 + 2 d remaining = Tue 29 17:00
   const ssn = networkFromXer(xer({ dd: '2024-10-16 08:00', tasks: [{ code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-14 08:00', remain_drtn_hr_cnt: 16 } }, { code: 'B', h: 8 }, { code: 'Z', h: 80 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['A', 'B', 'SS', 40], ['B', 'D'], ['Z', 'D']] }));
