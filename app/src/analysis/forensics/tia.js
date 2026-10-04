@@ -169,7 +169,7 @@ export function tiaStore(key, { store = null, cid = null } = {}) {
 
 // impact report as rows (header first) for the CSV and Markdown exports: one row per window, working days
 export function tiaRows(run) {
-  const ms = run.rows[0] ? run.rows[0].rows.map(r => r.id) : [];
+  const ms = ((run.rows.find(x => x.rows.length) || {}).rows || []).map(r => r.id); // the first event may be one that could not be analysed (no rows)
   const sg = (v) => v == null ? '' : (v > 0 ? '+' : '') + v;
   return [['Window', 'Event', 'Title', 'Event date', 'Inserted into', ...ms.map(m => m + ' (wd)'), 'Completion before', 'Completion after', 'Completion (wd)', 'Running total (wd)'],
     ...run.rows.map(x => [x.window ? 'W' + x.window.n + ' ' + x.window.a + ' -> ' + x.window.b : '', x.ev.id, x.error || x.ev.title || '', x.ev.date || '', x.into ? x.into.label : '',
@@ -177,16 +177,25 @@ export function tiaRows(run) {
       x.finish ? x.finish.before || '' : '', x.finish ? x.finish.after || '' : '', x.finish ? sg(x.finish.days) : '', sg(x.sum)])];
 }
 
-// printable TIA pack: per-window days table (no currency) and before/after bars at completion
+// printable TIA pack: the supporting narrative (one statement per event, from the run), then the exhibits: per-window days table (no currency)
+// and completion before / after insertion
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** One sentence per event of a run, in run order: what was inserted where, what it did to completion, the running total. Nothing that the run does not hold. */
+export function tiaNarrative(run) {
+  const sg = (v) => (v > 0 ? '+' : '') + v;
+  return run.rows.map(x => `${x.ev.id}${x.ev.title ? ' ' + x.ev.title : ''}${x.ev.date ? ' (' + x.ev.date + ')' : ''}: ` + (x.error ? `not analysed: ${x.error}.`
+    : `inserted into ${x.into ? x.into.label : 'the update'}${x.window ? ' (window ' + x.window.n + ', ' + x.window.a + ' to ' + x.window.b + ')' : ''}; `
+      + (x.finish ? `completion moves from ${x.finish.before || 'n/a'} to ${x.finish.after || 'n/a'}, ${sg(x.finish.days)} wd; ` : '') + `running total ${sg(x.sum)} wd.`));
+}
 export function tiaPackHtml(run, title) {
-  const ms = run.rows[0] ? run.rows[0].rows.map(r => r.id) : [];
+  const ms = ((run.rows.find(x => x.rows.length) || {}).rows || []).map(r => r.id); // the first event may be one that could not be analysed (no rows)
   const head = '<tr><th>Window</th><th>Event</th><th>Inserted into</th>' + ms.map(m => `<th>${esc(m)} (wd)</th>`).join('') + '<th>Σ completion (wd)</th></tr>';
   const body = run.rows.map(x => `<tr><td>${x.window ? 'W' + x.window.n + ' · ' + esc(x.window.a) + ' → ' + esc(x.window.b) : '—'}</td><td>${esc(x.ev.id)} ${esc(x.ev.title)}</td><td>${x.into ? esc(x.into.label) : '—'}</td>`
     + ms.map(m => { const c = x.rows.find(r => r.id === m); return `<td class="n">${c ? (c.days > 0 ? '+' : '') + c.days : '—'}</td>`; }).join('') + `<td class="n">${x.sum > 0 ? '+' : ''}${x.sum}</td></tr>`).join('');
   const gantt = run.rows.filter(x => x.finish).map(x => `<tr><td>${esc(x.ev.id)}</td><td>${esc(x.finish.before)}</td><td>${esc(x.finish.after)}</td><td class="n">${x.finish.days > 0 ? '+' : ''}${x.finish.days}</td></tr>`).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title || 'TIA pack')}</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#16261F}table{border-collapse:collapse;margin:10px 0 20px}th,td{border:1px solid #D8CDB8;padding:4px 8px;text-align:left}td.n{text-align:right;font-family:monospace}h1{font-size:18px}p{color:#5C6B60}</style></head><body>
 <h1>${esc(title || 'Time impact analysis')}</h1><p>AACE 29R-03 ${esc(run.mip)} · schedule-proven days only (working days) · valuation is kept separate · every impacted schedule is a proposal; source updates are unchanged.</p>
+<h2>Narrative</h2>${tiaNarrative(run).map(s => `<p>${esc(s)}</p>`).join('')}
 <h2>Days of impact per window</h2><table>${head}${body}</table>
 <h2>Completion before / after insertion</h2><table><tr><th>Event</th><th>Before</th><th>After</th><th>Days</th></tr>${gantt}</table></body></html>`;
 }
