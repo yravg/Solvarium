@@ -18,7 +18,7 @@ export const DEFAULTS = Object.freeze({
   insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 330, byView: {} },
   bottom: { open: false, tab: 'report', h: 260, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true } },
   rail: { hidden: [], order: [] },
-  header: { density: 'comfortable', kpi: 'open', nav: 'groups', max: null, last: {} },
+  header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {} },
   activity: { dnd: false, clearedAt: 0 },
 });
 
@@ -50,7 +50,7 @@ export function sanitize(raw) {
     insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_TABS, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_TABS) },
     bottom: bottomOf(b, d),
     rail: { hidden: strs(rl.hidden), order: strs(rl.order) },
-    header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: oneOf(h.nav, NAV_MODES, d.header.nav), max: maxOf(h.max), last: lastOf(h.last) },
+    header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: h.navV === 2 ? oneOf(h.nav, NAV_MODES, d.header.nav) : d.header.nav, navV: 2, max: maxOf(h.max), last: lastOf(h.last) },
     activity: { dnd: !!a.dnd, clearedAt: num(a.clearedAt, 0, 8.64e15, 0) },
   };
 }
