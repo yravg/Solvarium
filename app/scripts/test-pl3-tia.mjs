@@ -5,6 +5,7 @@ import * as E from '../src/engine/engine.js';
 import * as L from '../src/agent/analysisLive.js';
 import * as TIA from '../src/analysis/forensics/tia.js';
 import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
+import { fragnetTieIns, TIE_LINK } from '../src/analysis/gantt/layers.js';
 import { mixin } from '../src/state/mixin.js';
 import { workspaceActions } from '../src/state/workspace.js';
 import { historyActions } from '../src/state/history.js';
@@ -147,6 +148,19 @@ section('TIA-006 recovery: the optimiser runs on the impacted schedule and lists
   const ui = read('../src/views/analysis/forensics/Tia.jsx');
   ok(/data-testid="fx-tia-recovery"/.test(ui) && /import\('\.\.\/\.\.\/\.\.\/analysis\/forensics\/recovery\.js'\)/.test(ui) && /recoveryByOptimiser\(/.test(ui) && /recoveryPlan\(/.test(ui), 'the TIA screen has the Recovery panel (cuts and optimiser), loaded on demand');
   ok(['en', 'id'].every(l => /'forensics\.rec_opt'/.test(read(`../src/i18n/${l}.js`))), 'its strings exist in English and Indonesian');
+}
+
+section('GNT-020 the tie-in links of an inserted fragnet are drawn in their own colour on the main Gantt');
+{
+  const two = { id: 'EV-07', title: 'Redesign', date: START, tag: 'employer', fragnet: { acts: [{ id: 'F-01', name: 'Design', dur: 4 }, { id: 'F-02', name: 'Approve', dur: 2 }], links: [{ from: 'F-01', to: 'F-02', type: 'FS', lag: 0 }],
+    ties: [...host.preds.map(l => ({ from: l.id, to: 'F-01', type: 'FS', lag: 0 })), { from: 'F-02', to: host.id, type: 'FS', lag: 0 }] } };
+  const imp = TIA.insertFragnets({ label: 'rev 01', startDate: START, project: p0 }, [two]).project, ties = fragnetTieIns(imp);
+  ok(ties && [...ties].sort().join() === two.fragnet.ties.map(t => t.from + '>' + t.to).sort().join() && !ties.has('F-01>F-02'), 'tie-ins = the links with exactly one end on a fragnet activity (host to fragnet, fragnet to host); inner fragnet links are not', ties && [...ties].join());
+  ok(fragnetTieIns(p0) === null, 'a schedule without a fragnet has none (nothing is recoloured)');
+  const gv = read('../src/state/ganttView.js'), tab = read('../src/views/GanttTab.jsx'), others = [...new Set(gv.match(/stroke: [^,}]*'#[0-9A-F]{6}'[^,}]*/g).join(' ').match(/#[0-9A-F]{6}/g))];
+  ok(others.length >= 3 && !others.includes(TIE_LINK.stroke) && TIE_LINK.w > 1.1 && TIE_LINK.mk === 'url(#garrT)', 'the tie-in stroke is a colour no other Gantt link uses (' + TIE_LINK.stroke + ' vs ' + others.join(' ') + ')');
+  ok(/const ties = fragnetTieIns\(p\)/.test(gv) && /\.\.\.\(ties && ties\.has\(lk\) \? TIE_LINK : null\) \}\)/.test(gv), 'the main Gantt gives each tie-in link line that style (it wins over critical and longest-path colours)');
+  ok(new RegExp('<marker id="garrT"[^\\n]*fill="' + TIE_LINK.stroke + '"').test(tab), 'its arrow head has the same colour');
 }
 
 console.log(fails ?`\ntest:pl3-tia: ${fails} failed` : '\ntest:pl3-tia: all passed');
