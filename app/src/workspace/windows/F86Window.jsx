@@ -6,6 +6,7 @@ import React from 'react';
 import { Btn, Chip, Sec, Tabs } from './c04kit.jsx';
 import { loadWiki, saveWiki, getPage } from '../logic/wiki.js';
 import * as K from '../logic/skills.js';
+import { approvalError } from '../logic/approve.js';
 import * as R from '../logic/routines.js';
 import { runSkill, DEFAULT_BUDGET_MS } from '../logic/skillSandbox.js';
 import { runResearch, planExperiments } from '../logic/researchLoop.js';
@@ -97,7 +98,7 @@ export default function F86Window({ api, props }) {
                 {w.pending.map(p => (
                   <div className="c4-row" key={p.id} data-testid={'f86-pend-' + p.id}>
                     <b>{p.draft.title}</b><span className="c4-muted">{t('ws.skl.pending_by', { who: p.proposedBy })}</span>
-                    <Btn kind="primary" onClick={() => { K.approveSkill(w, p.id, me, nowIso()); touch(); }} {...api.tip(t('ws.skl.approve_tip'))}>{t('ws.skl.approve')}</Btn>
+                    <Btn kind="primary" onClick={() => { const no = approvalError(api, ['*']); if (no) return setMsg(no); K.approveSkill(w, p.id, me, nowIso()); touch(); }} {...api.tip(t('ws.skl.approve_tip'))}>{t('ws.skl.approve')}</Btn>
                     <Btn onClick={() => { K.rejectSkill(w, p.id); touch(); }}>{t('ws.skl.reject')}</Btn>
                   </div>
                 ))}

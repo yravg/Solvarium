@@ -11,6 +11,11 @@ import { parityOf, cliLine } from '../logic/cmdCli.js';
 import { demoFs, SCRIPT_1, SCRIPT_2, NIGHTLY, MONTHLY } from '../logic/cmdDemo.js';
 import { diagnose, completions, highlightLines, newScript, upsert, remove, visibleScripts, diffRows, diffToLines, runBatch } from '../logic/scriptLib.js';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Check, copyText } from './c11kit.jsx';
+import { addStrings } from '../../i18n/index.js';
+import pl3c from '../../i18n/ws/pl3c.js';
+import { auditOrg } from '../../projects/auditLog.js';
+import { orgRequest, collabClient, workflowOf, workflowId } from '../logic/collab.js';
+addStrings(pl3c);
 
 const SEED_AT = Date.UTC(2024, 0, 1);
 const seedScripts = (owner) => [newScript('Casa Feliz script 1', SCRIPT_1, owner, 'user', SEED_AT), newScript('Casa Feliz script 2 (Standard)', SCRIPT_2, owner, 'user', SEED_AT + 1)];
@@ -230,6 +235,7 @@ export default function F71Window({ api, props }) {
               {macroInfo.errors.length ? <ul className="c11-list" data-testid="f71-macro-errors">{macroInfo.errors.map((e, i) => <li key={i}><Chip kind="bad">{t('macro_src_' + e.where)} {e.line}</Chip> {t('macro_bad')}: <span className="c11-mono">{e.text}</span></li>)}</ul> : null}
               <div className="c11-note">{t('macro_note')}</div>
             </Sec>
+            <ServerWorkflow api={api} name={(cur && cur.name) || 'script'} make={() => workflowOf(text, fsFor(), macroMap)} />
             {stepper ? <Row><Chip kind="info" testid="f71-stepping">{t('stepping', { i: stepper.i, n: stepper.total, l: stepper.line })}</Chip></Row> : null}
             <div className="c11-cols">
               <Sec title={t('log')} testid="f71-logbox" right={res ? <span className="c11-exit" data-exit={res.exit} data-testid="f71-exit">{res.exit}</span> : null}>
@@ -298,5 +304,22 @@ export default function F71Window({ api, props }) {
       </div>
       {ctxMenu}
     </div>
+  );
+}
+
+// ADM-011: the script with its input files and macros saved on the server as a workflow of the signed-in organisation, and the button that re-runs it there.
+function ServerWorkflow({ api, name, make, client: given, org = auditOrg() }) {
+  const p = (k, v) => api.t('ws.pl3c.' + k, v), id = workflowId(name);
+  const client = React.useMemo(() => given || collabClient(orgRequest(), org), [given, org]);
+  const [dry, setDry] = React.useState(true), [out, setOut] = React.useState(null), [busy, setBusy] = React.useState(false);
+  const go = async (call, text) => { setBusy(true); const r = await call(); setBusy(false); setOut({ ok: r.ok, text: r.ok ? text(r) : r.error }); };
+  return (
+    <Sec title={p('wf')} testid="f71-wf">
+      <div className="c11-note">{org == null ? p('wf_none') : p('wf_note', { o: org, id })}</div>
+      <Row><Btn onClick={() => go(() => client.saveWorkflow(id, make()), () => p('wf_saved', { id }))} disabled={org == null || busy} testid="f71-wf-save">{p('wf_save')}</Btn>
+        <Btn kind="primary" onClick={() => go(() => client.runWorkflow(id, dry), (r) => p('wf_done', { x: r.report.exit, n: (r.report.log || []).length }))} disabled={org == null || busy} testid="f71-wf-run">{p('wf_run')}</Btn>
+        <Check checked={dry} onChange={setDry} label={p('wf_dry')} testid="f71-wf-dry" />
+        {out ? <Chip kind={out.ok ? 'good' : 'bad'} testid="f71-wf-out"><span role={out.ok ? 'status' : 'alert'}>{out.text}</span></Chip> : null}</Row>
+    </Sec>
   );
 }
