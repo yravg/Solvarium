@@ -209,6 +209,10 @@ console.log('gaps, resource dependencies, pages');
   const rd = resourceDependencies(p, res);
   ok(rd.length === 1 && rd[0].from === 'A' && rd[0].to === 'B', 'resource dependency arrow comes from the levelling delay record');
   ok(resourceDependencies(p, { ...res, events: [{ id: 'B', start: 0, precStart: 0, delayed: 0 }] }).length === 0, 'no delay, no arrow');
+  // SPG-16 against a real AIRL levelling run: B waits for the weekend, so the day before its start has no usage and C waits for B
+  const wp = mk([['A', 5, []], ['B', 3, []], ['C', 2, []]], [1, 1, 1, 1, 1, 0, 0]); wp.activities.forEach(a => { a.req = { R1: 1 }; }); wp.resources[0].cap = 1;
+  const run = E.airl(wp, E.makeOrder(wp, 'LST')), wd = resourceDependencies(wp, run);
+  ok(run.events.some(e => e.delayed > 0) && wd.map(d => d.from + '>' + d.to).join() === 'A>B,B>C', 'resource arrows of a real levelling run, including a delay that ends after a weekend');
   const pages = ganttSvgPages({ title: 't', cols: [{ label: 'A', w: 100 }], rows: [{ kind: 'act', h: 20, cells: ['x'] }], top: [], bottom: [], chartW: 5000 }, 'A3');
   ok(pages.length > 1 && pages.every(s => s.startsWith('<svg')), 'A3 pagination gives several SVG pages');
   ok(ganttSvgPages({ title: 't', cols: [{ label: 'A', w: 100 }], rows: [], top: [], bottom: [], chartW: 900 }, 'none').length === 1, 'one file without a paper size');
