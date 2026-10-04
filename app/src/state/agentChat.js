@@ -72,6 +72,11 @@ export const agentChatActions = {
     this._agentTurn = { t0: Date.now(), text: msg, steps: busySteps };
     this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
     try {
+      // several what-ifs in one prompt, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only
+      if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(msg)) {
+        const w = await import('../workspace/logic/chatWire.js').then(m => m.chatWire(this, msg), () => null);
+        if (w) { await this.agentReply(w); return; }
+      }
       const q = Agent.matchQuery(p, msg, { lastDiagnoseId: this.state.agent.lastDiagnoseId });
       if (q) this._agentTurn.queryType = q.type;
       if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {

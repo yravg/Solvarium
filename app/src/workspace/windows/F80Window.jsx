@@ -9,7 +9,8 @@ import { derivedOf } from '../logic/derived.js';
 import { finishShift } from '../logic/finishShift.js';
 import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.js';
 import { projectHash } from '../logic/refBooks.js';
-import { optimiseScenario, markSoftXer } from '../logic/optRun.js';
+import { optimiseScenario, markSoftXer, compareTwo } from '../logic/optRun.js';
+import { normalizeLevers, LEVER_KINDS } from '../logic/optSoft.js';
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
 
@@ -24,6 +25,7 @@ export default function F80Window({ api }) {
   const [msg, setMsg] = React.useState('');
   const [bmName, setBmName] = React.useState('');
   const [bms, setBms] = React.useState(() => loadBookmarks());
+  const [lev, setLev] = React.useState(null);
   const list = app.scenarios || [], sel = list.find(s => s.id === selId) || null;
   const live = app.project;
   const nameOf = (id) => (list.find(s => s.id === id) || {}).name || t('ws.pls.open_schedule');
@@ -40,12 +42,20 @@ export default function F80Window({ api }) {
   // ponytail: runs on the UI thread for its 1.5 s budget; optRun.parallelRestarts (workers) is the upgrade for long runs.
   const optimise = () => {
     const meta = scenarioMeta(list, { name: name || t('ws.pls.opt_name'), creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
-    const x = optimiseScenario(withCal(live), { run: meta.id, budgetMs: 1500, seed: 12 });
+    const x = optimiseScenario(withCal(live), { run: meta.id, budgetMs: 1500, seed: 12, levers, cfg: opt.cfg, ...(levers.softLinks.length || opt.cfg ? { engine: 'anneal' } : {}) });
     const entry = { ...meta, run: meta.id, project: x.scenario.project, base: app.cloneProject(live).activities, order: x.order, orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: true, evaluation: x.evaluation.rows, caveats: x.caveats };
     save([...list, entry]); setName(''); setSelId(entry.id); setMsg('');
   };
   // OPT-009: the optimised scenario as XER; the soft links are ordinary relationships marked SOFT <run>
   const softXer = (s) => { const p = withCal(s.project); app.downloadText(s.name + '.xer', markSoftXer(E.toXER(p, E.solveCPM(p), { start: new Date(app.startUTC()) }), p), 'application/octet-stream'); };
+  // OPT-005: the levers of this schedule (project.ext.OPT, saved with the version). An empty list leaves that kind unrestricted (optSoft.leverAllows).
+  const opt = (live.ext || {}).OPT || {}, levers = normalizeLevers(opt.levers, live);
+  const levText = (k) => (lev && lev[k] != null ? lev[k] : levers[k].join(', '));
+  const saveLevers = () => {
+    const next = normalizeLevers(Object.fromEntries(LEVER_KINDS.map(k => [k, levText(k).split(',').map(x => x.trim().replace(/\s*>\s*/, '>')).filter(Boolean)])), live);
+    api.setExt('OPT', { ...opt, levers: next }, t('ws.pls.lev_label')); setLev(null);
+    setMsg(t('ws.pls.lev_saved', { n: LEVER_KINDS.reduce((n, k) => n + next[k].length, 0) }));
+  };
   const saveOpenInto = (s) => { // the open schedule becomes this scenario's edited project
     if (app.activeScenarioId !== s.id) { setMsg(t('ws.pls.switch_first')); return; }
     save(list.map(x => (x.id === s.id ? { ...x, project: app.cloneProject(live), order: (app.order || []).slice() } : x))); setMsg('');
@@ -71,6 +81,11 @@ export default function F80Window({ api }) {
   const cmpList = [{ name: t('ws.pls.open_schedule'), project: baseProj || live }, ...list.filter(s => chk['c:' + s.id]).map(s => ({ name: s.name, project: s.project }))];
   const rows = compareRows(cmpList, solveRow, (p) => { try { return E.computeCosts(withCal(p), E.solveCPM(withCal(p))).total; } catch { return null; } });
   const unit = app.unit ? app.unit() : 'd';
+  // CMP-001: any two schedules. Two ticked scenarios are compared with each other; otherwise the selected scenario with its parent.
+  const ticked = list.filter(s => chk['c:' + s.id]);
+  const pair = ticked.length === 2 ? ticked : sel ? [{ name: t('ws.pls.open_schedule'), project: baseProj || live }, sel] : null;
+  const two = pair ? compareTwo(withCal(pair[0].project), withCal(pair[1].project), (p) => { const r = E.solveCPM(p); return { ...r, makespanWd: app.span(r) }; }) : null;
+  const sgn = (d) => (d == null ? '—' : (d > 0 ? '+' : '') + d);
   const shift = sel ? finishShift({ makespan: solveRow(baseProj || live).makespan, critical: solveRow(baseProj || live).res.critical }, { makespan: solveRow(sel.project).makespan, critical: solveRow(sel.project).res.critical }, unit) : null;
 
   // ---- derived schedules of the selected source: scenarios forked from it, Outdated when the source moved on
@@ -91,7 +106,7 @@ export default function F80Window({ api }) {
         <span className="c4-grow" />
         {shift ? <Chip kind={shift.tone === 'late' ? 'bad' : shift.tone === 'early' ? 'good' : ''} testid="f80-shift" title={t('ws.pls.shift_tip')}>{t('ws.pls.finish_shift')} {shift.label}</Chip> : null}
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'scn', label: t('ws.pls.tab_scn') }, { v: 'derived', label: t('ws.pls.tab_derived') }, { v: 'bm', label: t('ws.pls.tab_bm') }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'scn', label: t('ws.pls.tab_scn') }, { v: 'lev', label: t('ws.pls.tab_lev') }, { v: 'derived', label: t('ws.pls.tab_derived') }, { v: 'bm', label: t('ws.pls.tab_bm') }]} />
       <div className="c4-body">
         {msg ? <div className="c4-note" data-testid="f80-msg" role="status">{msg}</div> : null}
         {tab === 'scn' ? (
@@ -170,7 +185,32 @@ export default function F80Window({ api }) {
                 </table>
               </Sec>
             ) : null}
+            {two ? (
+              <Sec title={t('ws.pls.two_title', { a: pair[0].name, b: pair[1].name })}>
+                <table className="c4-tbl" data-testid="f80-two-kpi">
+                  <thead><tr><th>{t('ws.pls.eval_item')}</th><th>{pair[0].name}</th><th>{pair[1].name}</th><th>{t('ws.pls.eval_change')}</th></tr></thead>
+                  <tbody>{two.kpi.map(k => <tr key={k.key} data-testid={'f80-two-' + k.key}><td>{t('ws.pls.kpi_' + k.key)}</td><td>{k.a == null ? '—' : Math.round(k.a * 100) / 100}</td><td>{k.b == null ? '—' : Math.round(k.b * 100) / 100}</td><td>{sgn(k.delta)}</td></tr>)}</tbody>
+                </table>
+                <div className="c4-note" data-testid="f80-two-crit">{t('ws.pls.crit_diff', { gained: two.critical.gained.join(', ') || '—', lost: two.critical.lost.join(', ') || '—', kept: two.critical.kept.length })}</div>
+                {two.shifts.length ? (
+                  <table className="c4-tbl" data-testid="f80-two-shifts">
+                    <thead><tr><th>{t('ws.pls.shift_act', { n: two.shifts.length })}</th><th>{t('ws.pls.shift_start')}</th><th>{t('ws.pls.shift_finish')}</th></tr></thead>
+                    <tbody>{two.shifts.slice(0, 200).map(x => <tr key={x.id}><td>{x.id} {x.name}</td><td>{sgn(x.start)}</td><td>{sgn(x.finish)}</td></tr>)}</tbody>
+                  </table>
+                ) : <div className="c4-muted" data-testid="f80-two-none">{t('ws.pls.shift_none')}</div>}
+              </Sec>
+            ) : null}
           </>
+        ) : null}
+        {tab === 'lev' ? (
+          <Sec title={t('ws.pls.lev_title')} right={<Btn kind="primary" onClick={saveLevers} data-testid="f80-lev-save">{t('ws.pls.lev_save')}</Btn>}>
+            <div className="c4-muted">{t('ws.pls.lev_note')}</div>
+            {LEVER_KINDS.map(k => (
+              <label key={k} className="c4-field" style={{ display: 'block', marginTop: 8 }}>{t('ws.pls.lev_' + k)} <Chip testid={'f80-lev-n-' + k}>{levers[k].length ? levers[k].length : t('ws.pls.lev_any')}</Chip>
+                <input type="text" style={{ display: 'block', width: '100%' }} value={levText(k)} placeholder={t('ws.pls.lev_ph_' + k)} onChange={e => setLev({ ...(lev || {}), [k]: e.target.value })} data-testid={'f80-lev-' + k} />
+              </label>
+            ))}
+          </Sec>
         ) : null}
         {tab === 'derived' ? (
           <Sec title={t('ws.pls.derived_title', { src: nameOf(srcKey === 'open' ? null : srcKey) })}>
