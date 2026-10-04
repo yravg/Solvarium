@@ -166,4 +166,18 @@ console.log('IMP-006 "Rescheduling finished" toast after the import re-solve');
   ok(/'import.rescheduled': "Penjadwalan ulang selesai/.test(src('i18n/id.js')), 'and has its Indonesian twin');
 }
 
+console.log('GNT-018 the time-location chart follows and sets the selection');
+{
+  const w = src('workspace/windows/F72Window.jsx'), api = src('workspace/api.js');
+  ok(w.includes("const picked = (l) => l.kind === 'seg' && api.selection().includes(l.id.slice(4));") && w.includes('strokeWidth={picked(l) ? l.w + 3 : l.w} data-selected={picked(l) || undefined}'), 'the activity selected in the table is the marked line on the chart');
+  eq(w.split('onClick={() => api.select([l.id.slice(4)])}').length - 1 + w.split('? () => api.select([l.id.slice(4)]) : undefined}').length - 1, 2, 'a click on a chart line (or its wider hit line) selects that activity');
+  ok(w.includes('useAppRev(api)') && /key = \[[^\]]*st\.selection/.test(src('workspace/windows/c03ui.jsx')), 'the chart redraws when the selection changes');
+  ok(src('workspace/logic/lob.js').includes("id: 'seg-' + s.id"), 'a chart line carries the id of its activity');
+  // the same selection the table and F84 use: one id, a list, or none
+  const { makeApi } = await import('../src/workspace/api.js');
+  const app = { state: { selection: null }, setState(p) { Object.assign(this.state, p); } }, a = makeApi(app);
+  a.select(['B']); eq([app.state.selection, a.selection()], ['B', ['B']], 'selecting on the chart sets the app selection that the table reads');
+  app.state.selection = ['A', 'C']; eq(a.selection(), ['A', 'C'], 'and the chart reads what the table selected');
+}
+
 console.log('pl2-shell: ' + n + ' checks passed');
