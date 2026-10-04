@@ -30,6 +30,7 @@ jobs:
       - run: npm run test:xer
       - run: npm run test:spider
       - run: npm run test:xlsx
+      - run: npm run test:scenario-xlsx
       - run: npm run test:progress
       - run: npm run test:projects
       - run: npm run test:arcl
