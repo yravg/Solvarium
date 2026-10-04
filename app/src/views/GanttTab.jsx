@@ -132,7 +132,8 @@ export default function GanttTab({ v, ctx, app }) {
   const critOn = !!(ctx && v.gtActMode && (ctx.an.risk || {}).ganttColor === 'crit');
   const csrc = critOn ? critSource(ctx) : null;
   const marks = csrc ? critMarks(ctx, csrc) : null;
-  const rows = csrc ? v.gtRows.map(r => (r.isAct ? { ...r, ...critBar(r, csrc, marks) } : r)) : v.gtRows;
+  const lazy = v.gtRowOf, crit = (r) => (r.isAct ? { ...r, ...critBar(r, csrc, marks) } : r); // GNT-017: a large schedule hands over stubs, the full row is built for the window only
+  const rows = csrc && !lazy ? v.gtRows.map(crit) : v.gtRows;
   const legend = critOn ? (csrc ? critLegend : []) : v.gtLegend;
   // GNT-017 row window: the scroll position is local state, so scrolling re-renders this tab only, never App
   const virt = !!v.gtActMode && rows.length > VIRT_ROWS;
@@ -149,7 +150,9 @@ export default function GanttTab({ v, ctx, app }) {
   const win = virt ? rowWindowVar(tops, vs.top - HEAD_H, vs.h) : null;
   // Planned-progress fill while playback is on (T-44-03): the part of each bar right of the playback line is veiled,
   // and each WBS group shows the duration-weighted planned percent of its visible activities.
-  const fills = playX != null ? playFills(rows, playX, v.gtPlay.label.replace(/^\S+ /, ''), v.gtSum.barStyle) : null;
+  const shown = win ? rows.slice(win.from, win.to) : rows, drawn = lazy ? shown.map(r => (csrc ? crit(lazy(r)) : lazy(r))) : shown;
+  // ponytail: with stubs the planned-progress veil covers the bars in view; the phase and project percent need every bar, so they are left out
+  const fills = playX != null ? playFills(lazy ? drawn.filter(r => !r.isGroup) : rows, playX, v.gtPlay.label.replace(/^\S+ /, ''), lazy ? '' : v.gtSum.barStyle) : null;
   const body = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '12px 18px' }}>
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -303,7 +306,7 @@ export default function GanttTab({ v, ctx, app }) {
                 </div>
 
                 {win && win.padTop ? <div style={{ height: win.padTop }} /> : null}
-                {(win ? rows.slice(win.from, win.to) : rows).map(r => r.isGroup ? (
+                {drawn.map(r => r.isGroup ? (
                   <div key={r.key} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>

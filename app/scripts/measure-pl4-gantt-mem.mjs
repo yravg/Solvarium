@@ -4,7 +4,7 @@
 //   N=150000,300000,1000000  sizes, each in a fresh page (a crash of one size does not stop the next report line)
 //   PROFILE=1                sampling heap profile of the open: top functions by allocated bytes (garbage included)
 //   LIVE=1                   with PROFILE=1: only the objects still alive after the open (what the heap keeps), not the garbage
-//   CPU=1                    CPU profile of the open: top functions by own time
+//   CPU=1                    CPU profile of the open, then of the scroll: top functions by own time
 import { chromium } from 'playwright';
 
 const BASE = process.env.UI_URL || 'http://localhost:33142';
@@ -42,15 +42,33 @@ for (const N of SIZES) {
       stamp('drawn');
       return { mark, limit: performance.memory.jsHeapSizeLimit };
     }, N);
-    if (CPU) {
+    const cpuTop = async (what) => {
       const { profile } = await cdp.send('Profiler.stop'), by = new Map(), dt = profile.timeDeltas, idx = new Map(profile.nodes.map(n => [n.id, n]));
       let total = 0;
       profile.samples.forEach((id, i) => { const f = idx.get(id).callFrame, key = (f.functionName || '(anonymous)') + '  ' + f.url.replace(/^.*\/src\//, 'src/').replace(/\?.*$/, '') + ':' + (f.lineNumber + 1); by.set(key, (by.get(key) || 0) + dt[i]); total += dt[i]; });
-      console.log('    CPU during the open: ' + Math.round(total / 1000) + ' ms; top functions by own time:');
+      console.log('    CPU during the ' + what + ': ' + Math.round(total / 1000) + ' ms; top functions by own time:');
       [...by].sort((a, b) => b[1] - a[1]).slice(0, +process.env.TOP || 25).forEach(([k, t]) => console.log('    ' + String(Math.round(t / 1000)).padStart(7) + ' ms  ' + (100 * t / total).toFixed(1).padStart(5) + ' %  ' + k));
-    }
+    };
+    if (CPU) await cpuTop('open');
     const h1 = await heap();
     console.log(N.toLocaleString('en-GB') + ' activities: open ' + r.mark.drawn[0] + ' ms; heap before ' + MB(h0) + ', after the open and a GC ' + MB(h1) + ' (' + Math.round((h1 - h0) / N) + ' B per activity kept); limit ' + MB(r.limit));
+    if (CPU) await cdp.send('Profiler.start');
+    // top to bottom in 60 steps, one per frame (as scripts/test-pl3-gantt-ui.mjs): frame times, the rows in the DOM, the heap the scroll leaves
+    const sc = await pg.evaluate(async () => {
+      const el = document.querySelector('[data-testid=gantt-scroll]'), max = el.scrollHeight - el.clientHeight, dts = [];
+      let last = performance.now(), maxRows = 0;
+      for (let i = 1; i <= 60; i++) {
+        el.scrollTop = i === 60 ? el.scrollHeight : (max * i) / 60;
+        await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+        const now = performance.now(); dts.push((now - last) / 2); last = now;
+        maxRows = Math.max(maxRows, el.querySelectorAll('[data-rowkey]').length);
+      }
+      const at = dts.indexOf(Math.max(...dts)) + 1; dts.sort((a, b) => a - b);
+      return { median: dts[30], p95: dts[56], worst: dts[59], second: dts[58], at, maxRows, lastKey: [...el.querySelectorAll('[data-rowkey]')].pop().dataset.rowkey, gap: el.scrollHeight - el.clientHeight - el.scrollTop, h: el.scrollHeight };
+    });
+    console.log('    scroll top to bottom (' + sc.h.toLocaleString('en-GB') + ' px): frame median ' + sc.median.toFixed(1) + ' ms, p95 ' + sc.p95.toFixed(1) + ' ms, worst ' + sc.worst.toFixed(1) + ' ms (step ' + sc.at + ' of 60, the next worst ' + sc.second.toFixed(1) + ' ms); at most ' + sc.maxRows + ' rows in the DOM; last row ' + sc.lastKey + (sc.gap > 2 ? ' (' + sc.gap + ' px short of the end)' : '') + '; heap after the scroll and a GC ' + MB(await heap()));
+    if (CPU) await cpuTop('scroll');
+    if (sc.gap > 2 || sc.maxRows > 120) fails++;
     if (PROFILE) {
       const { profile } = await cdp.send('HeapProfiler.stopSampling');
       const by = new Map(); let total = 0;
