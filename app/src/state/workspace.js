@@ -3,6 +3,7 @@
 
 import { calcState } from '../workspace/logic/calcState.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';
+import * as RV from '../workspace/logic/rightViews.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 // "Recalculate diagrams automatically" (project properties, ext.F23.autoRecalc, default on)
@@ -10,6 +11,15 @@ const unsolved = new WeakSet(); // projects put on screen before their CPM came 
 export const autoRecalcOf = (project) => !(project && project.ext && project.ext.F23 && project.ext.F23.autoRecalc === false);
 
 export const workspaceActions = {
+  // UI-003 split view: the left (grid + Gantt) and agent panes close and reopen from state.panes (saved per browser); the right pane is the
+  // workspace windows of workspace/logic/rightViews.js.
+  panesNow() { return this.state.panes || RV.readPanes(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null }); },
+  panesSet(k, on) {
+    const p = RV.setPane(this.panesNow(), k, on);
+    if (typeof localStorage !== 'undefined') RV.savePanes(localStorage, p);
+    this.setState({ panes: p });
+  },
+  panesCloseRight() { for (const k of RV.rightKeys(this.state.ws)) this.wsClose(k); },
   // The one way a feature changes the schedule. Mirrors DataTab Apply / agent Accept: undo snapshot, Spider source follows the edit,
   // CPM re-solved on the edited project, a levelled plan dropped (a Spider plan re-levelled), the updates feed and the toast.
   // Returns { ok, error?, cpm? }; when not ok nothing has changed.

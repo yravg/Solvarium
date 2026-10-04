@@ -67,6 +67,7 @@ jobs:
       - run: npm run test:pl2-agent
       - run: npm run test:pl2-reports
       - run: npm run test:pl2-shell
+      - run: npm run test:pl9-panes
       - run: npm run test:pl3-io
       - run: npm run test:pl3-tia
       - run: npm run test:pl3-risk
