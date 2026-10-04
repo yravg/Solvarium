@@ -9,7 +9,8 @@
 //     activity on a resource shortage when the option allows it, with its minimum chunk and the restrict limit (spiderRsc.js placeSplit);
 //   * stages: the activity's duration includes the lags between stages (Spider: "the duration includes the lags"), so the CPM of both engines
 //     schedules work + lags; the split bar shows the stages and their gaps;
-//   * the day grid (engine.js, AIRL) places every activity in one piece: interruptions by the levelling need the Spider calculation.
+//   * the day grid (engine.js, AIRL) places every activity in one piece: interruptions by the levelling need the Spider calculation;
+//     a continuous activity takes working days in a row there, never around a weekend or a holiday (ENG-016, engine.js noSplit).
 import { cloneSrc, actRowOf, hpdOf } from './c02common.js';
 import { hpdFor } from './activityTypes.js';
 

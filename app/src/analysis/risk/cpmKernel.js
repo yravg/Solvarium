@@ -29,6 +29,7 @@ export function kernelBlocker(project) {
   const cals = project.calendars || {}, ids = new Set(project.activities.map(a => a.id));
   for (const a of project.activities) {
     if (a.kind === 'LOE') return 'level-of-effort activity ' + a.id;
+    if (a.intr && a.intr.continuous) return 'continuous (un-interruptible) activity ' + a.id;
     if (!cals[calKey(project, a)]) return 'no calendar for ' + a.id;
     if (!isInt(a.dur)) return 'fractional duration on ' + a.id;
     if (a.remain != null && (!isInt(a.remain) || a.remain < 0)) return 'unusual remaining duration on ' + a.id;

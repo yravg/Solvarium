@@ -68,6 +68,7 @@ jobs:
       - run: npm run test:pl2-shell
       - run: npm run test:pl3-io
       - run: npm run test:pl2-wire
+      - run: npm run test:pl3-engine
       - run: npm run test:pl2-collab
       - run: npm run test:pl2-overlay
       - run: npm run test:pl-analysis
