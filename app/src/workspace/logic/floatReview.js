@@ -148,3 +148,13 @@ export function dragSamples() {
   const dr = t(fig1), rr = t(rev), cr = t(cal);
   return { fig1: { A: dr.A, B: dr.B, C: dr.C, D: dr.D || 0 }, reverse: { path: rr.B, dur: 5 }, calendar: { drag: cr.L, dur: cal.activities.find(a => a.id === 'L').dur } };
 }
+
+/** DRG-003: the drag table of the screen as an export table (tableExport.js), in the unit shown ('h' | 'd'). rows = reviewModel(...).rows with the drag filled in. */
+export function dragTable(rows, unit = 'h') {
+  const u = unit === 'd' ? 'd' : 'h', v = (x) => (x == null || !Number.isFinite(x) ? '' : Math.round(x * 100) / 100);
+  return {
+    title: 'Drag table',
+    cols: ['Activity', 'Name', 'Drag (' + u + ')', 'Total float (' + u + ')', 'Critical', 'Drag calendar'],
+    rows: rows.map(r => [r.id, r.name, v(u === 'd' ? r.dragD : r.dragH), v(u === 'd' ? r.tfD : r.tfH), r.critical ? 'Yes' : 'No', r.calName || '']),
+  };
+}

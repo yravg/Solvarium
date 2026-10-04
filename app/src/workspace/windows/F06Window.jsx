@@ -1,7 +1,9 @@
 // F06 Float, drag and criticality columns: the review window. The numbers are the Spider float set (workspace/logic/floatReview.js);
 // the threshold, basis, unit and drag calendar are saved on the project (ext.F06) and the Gantt reads the threshold.
 import React from 'react';
-import { reviewModel, consistency, fnltExample, dragSamples } from '../logic/floatReview.js';
+import { reviewModel, consistency, fnltExample, dragSamples, dragTable } from '../logic/floatReview.js';
+import { tableToCsv, tableToXlsx } from '../logic/tableExport.js';
+import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { effectiveReview, applyReview } from '../logic/critThreshold.js';
 import { Seg, Field, NumInput, Badge, Section, WinFrame, thStyle, tdStyle, C, mono, useAppRev, startDateOf, isViewer } from './c03ui.jsx';
 
@@ -101,6 +103,8 @@ export default function F06Window({ api }) {
         <Seg testid="f06-tab" value={tab} onChange={setTab} options={[{ value: 'rows', label: t('ws.f06.tab_rows') }, { value: 'examples', label: t('ws.f06.tab_examples') }, { value: 'consistency', label: t('ws.f06.tab_consistency') }]} />
         <span style={{ flex: 1 }} />
         <button type="button" className="btn ghost" data-testid="f06-reset-layout" onClick={() => { setSort({ key: null, dir: 1 }); if (api.app.gtSet) { api.app.gtSet('sortKey', null); api.app.gtSet('reserveCols', []); api.app.gtSet('spiderCols', ['ff', 'drag', 'crit']); } }}>{t('ws.f06.reset_layout')}</button>
+        <button type="button" className="btn ghost" data-testid="f06-drag-csv" disabled={busy || !rows.length} title={t('ws.f06.drag_dl_tip')} onClick={() => saveFile('drag-table.csv', tableToCsv(dragTable(rows, unit)), 'text/csv')}>{t('ws.f06.drag_csv')}</button>
+        <button type="button" className="btn ghost" data-testid="f06-drag-xlsx" disabled={busy || !rows.length} title={t('ws.f06.drag_dl_tip')} onClick={() => saveFile('drag-table.xlsx', tableToXlsx(dragTable(rows, unit)), XLSX_MIME)}>{t('ws.f06.drag_xlsx')}</button>
         <button type="button" className="btn ghost" data-testid="f06-columns" onClick={() => api.goTab('gantt')}>{t('ws.f06.columns_gantt')}</button>
         <span style={{ fontSize: 11, color: C.muted, alignSelf: 'center' }} data-testid="f06-note">{busy ? t('ws.f06.calculating') + ' · ' : ''}{model && model.note}</span>
       </div>
