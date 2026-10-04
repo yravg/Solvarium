@@ -29,8 +29,9 @@ export default function F87Window({ api, props }) {
 
   // ---- pages
   const [space, setSpace] = React.useState('workspace'), [q, setQ] = React.useState(''), [title, setTitle] = React.useState('');
-  const page0 = (props && props.page && W.getPage(w, props.page)) || null; // UI-002: a link opens the page it names
-  const [selId, setSelId] = React.useState(page0 ? page0.id : null), [body, setBody] = React.useState(page0 ? page0.body : ''), [cm, setCm] = React.useState('');
+  const [selId, setSelId] = React.useState(null), [body, setBody] = React.useState(''), [cm, setCm] = React.useState('');
+  const want = api.app._viewWiki; // UI-002: the page a link names (state/viewUrl.js), also when the layout had this window open already
+  React.useEffect(() => { const p = want && W.getPage(w, want); if (p) { setSelId(p.id); setBody(p.body); } }, [want]);
   const sel = selId ? W.getPage(w, selId) : null;
   const pick = (p) => { setSelId(p.id); setBody(p.body); if (api.app.viewWiki) api.app.viewWiki(p.id); };
   const hits = q.trim() ? W.search(w, q, space) : null;
