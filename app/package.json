@@ -28,6 +28,7 @@
     "test:revision-diff": "node scripts/test-revision-diff.mjs",
     "test:spider": "node scripts/test-spider.mjs",
     "test:xlsx": "node scripts/test-xlsx.mjs",
+    "test:scenario-xlsx": "node scripts/test-scenario-xlsx.mjs",
     "test:xlsx-templates": "node scripts/test-xlsx-templates.mjs",
     "test:progress": "node scripts/test-progress.mjs",
     "test:projects": "node scripts/test-projects.mjs",
