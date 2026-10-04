@@ -60,7 +60,8 @@ export function setupOf(ext) {
     xMin: num(r.xMin), xMax: num(r.xMax),
     y: r.y && r.y.mode === 'range' && num(r.y.from) != null && num(r.y.to) != null && +r.y.to > +r.y.from ? { mode: 'range', from: +r.y.from, to: +r.y.to } : { mode: 'whole' },
     series: typeof r.series === 'string' ? r.series : 'wbs',
-    seriesStyle: {}, points: [], deliveries: [], zones: [],
+    seriesStyle: {}, points: [], deliveries: [], zones: [], refs: [],
+    drivers: r.drivers === true, // TLC-008: draw the driving links
   };
   for (const [k, v] of Object.entries(r.seriesStyle || {})) if (v && typeof v === 'object') s.seriesStyle[k] = { ...(HEX.test(v.color) ? { color: v.color.toUpperCase() } : {}), ...(LINE_FORMS.includes(v.line) ? { line: v.line } : {}) };
   s.points = (Array.isArray(r.points) ? r.points : []).filter(p => p && num(p.x) != null).map(p => ({ x: +p.x, caption: String(p.caption || '').slice(0, 40) })).sort((a, b) => a.x - b.x).slice(0, 40);
@@ -70,6 +71,11 @@ export function setupOf(ext) {
     rect: { x: clamp(num(z.rect.x) ?? 0, 0, 100), y: clamp(num(z.rect.y) ?? 0, 0, 100), w: clamp(num(z.rect.w) ?? 10, 1, 100), h: clamp(num(z.rect.h) ?? 10, 1, 100) },
     acts: (Array.isArray(z.acts) ? z.acts : []).map(String).slice(0, 200),
   })).slice(0, 60);
+  // TLC-009 reference lines and windows: days from..to (equal = a line), locations x1..x2 (none = the whole axis)
+  s.refs = (Array.isArray(r.refs) ? r.refs : []).filter(q => q && num(q.from) != null && num(q.to) != null).map(q => {
+    const xa = num(q.x1), xb = num(q.x2), box = xa != null && xb != null;
+    return { from: Math.min(+q.from, +q.to), to: Math.max(+q.from, +q.to), x1: box ? Math.min(xa, xb) : null, x2: box ? Math.max(xa, xb) : null, caption: String(q.caption || '').slice(0, 40) };
+  }).slice(0, 20);
   return s;
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -96,7 +102,8 @@ export function segmentsCross(a, b) {
 }
 
 // ------------------------------------------------------------------------------------------------------------------ the model
-export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, critical = null, day = null } = {}) {
+/** driving(id) -> the ids of the predecessors that drive the activity (analysis/forensics/windows.js drivingPreds); links are built only when setup.drivers is on */
+export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, critical = null, day = null, driving = null } = {}) {
   const crit = critical || new Set();
   const segs = [], unplaced = [];
   const vals = new Set();
@@ -130,9 +137,20 @@ export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, crit
     }
     clashes.sort((p, q) => p.day - q.day || p.x - q.x);
   }
+  // driving links between the blocks: from the end (FS, FF) or the start (SS, SF) of the driver to the start (FS, SS) or the end (FF, SF) of the driven block
+  const links = [], at = new Map(segs.map(s => [s.id, s]));
+  if (setup.drivers && driving) for (const a of project.activities) {
+    const s = at.get(a.id); if (!s) continue;
+    const dr = new Set(driving(a.id));
+    for (const l of a.preds || []) {
+      const p = at.get(l.id); if (!p || !dr.has(l.id)) continue;
+      const ty = l.type || 'FS', pe = ty === 'FS' || ty === 'FF', se = ty === 'FF' || ty === 'SF';
+      links.push({ from: p.id, to: s.id, type: ty, x1: pe ? p.x2 : p.x1, t1: pe ? p.t2 : p.t1, x2: se ? s.x2 : s.x1, t2: se ? s.t2 : s.t1 });
+    }
+  }
   // the work front at the scrub day
   const heads = day == null ? [] : segs.filter(s => day >= s.t1 && day <= s.t2).map(s => ({ id: s.id, x: s.x1 + (s.x2 - s.x1) * ((day - s.t1) / (s.t2 - s.t1)), day, color: s.color }));
-  return { segments: segs, series, axis: { xmin, xmax, ymin, ymax }, points: setup.points, deliveries: setup.deliveries, clashes, unplaced, heads, day, fmt, total: project.activities.filter(a => a.dur > 0).length };
+  return { segments: segs, series, axis: { xmin, xmax, ymin, ymax }, points: setup.points, deliveries: setup.deliveries, refs: setup.refs, links, clashes, unplaced, heads, day, fmt, total: project.activities.filter(a => a.dur > 0).length };
 }
 
 // ------------------------------------------------------------------------------------------------------------------ the drawing
@@ -144,7 +162,8 @@ export function lobScene(model, { width = 960, height = 560, scrub = null, title
   const plot = { x: m.l, y: m.t, w: width - m.l - m.r, h: height - m.t - m.b };
   const { xmin, xmax, ymin, ymax } = model.axis;
   const X = (v) => plot.x + ((v - xmin) / (xmax - xmin)) * plot.w, Y = (d) => plot.y + ((d - ymin) / (ymax - ymin)) * plot.h;
-  const lines = [], texts = [], marks = [], legend = [];
+  const lines = [], texts = [], marks = [], legend = [], rects = [];
+  const cx = (v) => Math.max(plot.x, Math.min(plot.x + plot.w, X(v)));
   // grid: time ticks (weekly up to 120 days, else every 4 weeks), location ticks
   const step = ymax - ymin <= 120 ? 7 : 28;
   for (let d = Math.ceil(ymin / step) * step; d <= ymax; d += step) { lines.push({ id: 'gy' + d, x1: plot.x, y1: Y(d), x2: plot.x + plot.w, y2: Y(d), stroke: '#EAE0CC', w: 1, kind: 'grid' }); texts.push({ x: plot.x - 8, y: Y(d) + 3, s: model.fmt(d), size: 9.5, anchor: 'end', color: '#5C6B60' }); }
@@ -157,11 +176,19 @@ export function lobScene(model, { width = 960, height = 560, scrub = null, title
     lines.push({ id: 'pt' + pi + '-' + p.x, x1: X(p.x), y1: plot.y - 6, x2: X(p.x), y2: plot.y, stroke: '#14332C', w: 1.4, kind: 'point' });
     texts.push({ x: X(p.x), y: plot.y - 10, s: fmtN(p.x) + (p.caption ? ' ' + p.caption : ''), size: 10, anchor: 'middle', color: '#14332C', bold: true });
   });
+  // reference windows (under the blocks) and lines
+  model.refs.forEach((r, i) => { if (r.to < ymin || r.from > ymax) return;
+    const xa = cx(r.x1 == null ? xmin : r.x1), xb = cx(r.x2 == null ? xmax : r.x2), ya = Y(Math.max(ymin, r.from)), yb = Y(Math.min(ymax, r.to));
+    if (r.to > r.from) rects.push({ id: 'ref-' + i, x: xa, y: ya, w: xb - xa, h: yb - ya, fill: '#7D5BA6', title: r.caption });
+    else lines.push({ id: 'ref-' + i, x1: xa, y1: ya, x2: xb, y2: ya, stroke: '#7D5BA6', w: 1.4, dash: '7 3', kind: 'ref' });
+    if (r.caption) texts.push({ x: xa + 4, y: ya + 11, s: r.caption, size: 9.5, anchor: 'start', color: '#5A3F80' });
+  });
   // segments
   for (const s of model.segments) {
-    const x1 = Math.max(plot.x, Math.min(plot.x + plot.w, X(s.x1))), x2 = Math.max(plot.x, Math.min(plot.x + plot.w, X(s.x2)));
+    const x1 = cx(s.x1), x2 = cx(s.x2);
     lines.push({ id: 'seg-' + s.id, x1, y1: Y(s.t1), x2, y2: Y(s.t2), stroke: s.color, w: s.critical ? 3 : 2, dash: DASH[s.line] || '', kind: 'seg', series: s.series, critical: s.critical, title: s.id + ' ' + s.name });
   }
+  for (const k of model.links) lines.push({ id: 'link-' + k.from + '-' + k.to, x1: cx(k.x1), y1: Y(k.t1), x2: cx(k.x2), y2: Y(k.t2), stroke: '#14332C', w: 1, dash: '2 3', kind: 'link', title: k.from + ' > ' + k.to + ' (' + k.type + ')' });
   // clashes
   for (const c of model.clashes) marks.push({ id: 'clash-' + c.a + '-' + c.b, x: X(c.x), y: Y(c.day), kind: 'clash', color: '#D9482B', title: c.a + ' × ' + c.b });
   // scrub line and work fronts
@@ -173,13 +200,14 @@ export function lobScene(model, { width = 960, height = 560, scrub = null, title
   if (model.clashes.length) texts.push({ x: lx, y: height - 30, s: '▲ ' + model.clashes.length + ' team clash' + (model.clashes.length === 1 ? '' : 'es'), size: 10, anchor: 'start', color: '#B4451F' });
   if (model.deliveries.length) texts.push({ x: plot.x, y: height - 10, s: 'DELIVERIES  ' + model.deliveries.map(d => fmtN(d.value) + (d.unit ? ' ' + d.unit : '') + (d.caption ? ' · ' + d.caption : '')).join('   '), size: 10, anchor: 'start', color: '#3E4B41' });
   if (title) texts.push({ x: m.l, y: 18, s: title, size: 13, anchor: 'start', color: '#16261F', bold: true });
-  return { kind: 'lob', width, height, plot, lines, texts, marks, legend, X, Y };
+  return { kind: 'lob', width, height, plot, rects, lines, texts, marks, legend, X, Y };
 }
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** the SVG text of a chart scene (export) */
 export function lobSvg(scene) {
   const o = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + scene.width + '" height="' + scene.height + '" viewBox="0 0 ' + scene.width + ' ' + scene.height + '" font-family="\'IBM Plex Mono\', monospace">', '<rect width="' + scene.width + '" height="' + scene.height + '" fill="#FBF7EE"/>'];
+  for (const r of scene.rects) o.push('<rect data-id="' + esc(r.id) + '" x="' + r.x.toFixed(1) + '" y="' + r.y.toFixed(1) + '" width="' + r.w.toFixed(1) + '" height="' + r.h.toFixed(1) + '" fill="' + r.fill + '" fill-opacity="0.14" stroke="' + r.fill + '" stroke-dasharray="7 3"/>');
   for (const l of scene.lines) o.push('<line data-id="' + esc(l.id) + '" x1="' + l.x1.toFixed(1) + '" y1="' + l.y1.toFixed(1) + '" x2="' + l.x2.toFixed(1) + '" y2="' + l.y2.toFixed(1) + '" stroke="' + l.stroke + '" stroke-width="' + l.w + '"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + (l.kind === 'seg' ? ' stroke-linecap="round"' : '') + '/>');
   for (const t of scene.texts) o.push('<text x="' + t.x.toFixed(1) + '" y="' + t.y.toFixed(1) + '" font-size="' + t.size + '" fill="' + t.color + '"' + (t.anchor ? ' text-anchor="' + t.anchor + '"' : '') + (t.bold ? ' font-weight="700"' : '') + '>' + esc(t.s) + '</text>');
   for (const k of scene.marks) {
@@ -190,6 +218,8 @@ export function lobSvg(scene) {
   o.push('</svg>');
   return o.join('\n');
 }
+/** the chart as a print page: the PDF route of the app is the print dialog (Save as PDF) */
+export const lobPrintHtml = (scene, title) => '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>@page { size: A4 landscape; margin: 10mm } body { margin: 0 } svg { width: 100%; height: auto }</style></head><body>' + lobSvg(scene) + '</body></html>';
 
 // ------------------------------------------------------------------------------------------------------------------ 2D zones
 /**
