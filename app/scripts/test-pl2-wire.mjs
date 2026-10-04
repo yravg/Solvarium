@@ -94,7 +94,7 @@ console.log('OPT-002 progress overlay numbers and Cancel');
 console.log('OPT-005 levers kept on the schedule, CMP-001 screen wiring');
 {
   const f80 = src('workspace/windows/F80Window.jsx');
-  ok(/api\.setExt\('OPT', \{ \.\.\.opt, levers: next \}/.test(f80) && /normalizeLevers\(opt\.levers, live\)/.test(f80) && /optimiseScenario\(withCal\(live\), \{[^}]*levers, cfg: opt\.cfg/.test(f80), 'OPT-005: F80 saves the levers on the project and Optimize as scenario passes them to the run');
+  ok(/api\.setExt\('OPT', \{ \.\.\.opt, levers: next,/.test(f80) && /normalizeLevers\(opt\.levers, live\)/.test(f80) && /optimiseScenario\(withCal\(live\), \{[^}]*levers, exclusion: excl, cfg: opt\.cfg/.test(f80), 'OPT-005: F80 saves the levers on the project and Optimize as scenario passes them to the run');
   const kept = normalizeLevers({ modeChange: ['A7', 'nope'], softLinks: ['A1>A2', 'A2>A1'], scaleResources: ['LAB', 'XX'] }, p0);
   eq(kept, { modeChange: ['A7'], softLinks: ['A1>A2'], scaleResources: ['LAB'] }, 'unknown activities, links and resources are dropped on save');
   const links = (p) => p.activities.flatMap(a => a.preds.filter(l => !l.soft).map(l => l.id + '>' + a.id));
@@ -103,6 +103,19 @@ console.log('OPT-005 levers kept on the schedule, CMP-001 screen wiring');
   ok(gone.every(k => kept.softLinks.includes(k)), 'the run relaxes no link outside the saved levers (relaxed: ' + (gone.join(', ') || 'none') + ')');
   eq(x.scenario.project.resources.map(r => r.cap), p0.resources.map(r => r.cap), 'and scales no resource without a scale config');
   ok(/compareTwo\(withCal\(pair\[0\]\.project\), withCal\(pair\[1\]\.project\)/.test(f80) && /f80-two-kpi/.test(f80) && /two\.critical\.gained/.test(f80) && /two\.shifts/.test(f80), 'CMP-001: F80 shows compareTwo (KPI with effort, critical path diff, date shifts) for two ticked scenarios or the selected one and its parent');
+}
+
+console.log('OPT-006 exclusion groups from the levers screen');
+{
+  const { normalizeExclusion, exclusionViolations } = await import('../src/workspace/logic/optSoft.js');
+  const cpm = E.solveCPM(p0), w = p0.activities.filter(x => x.dur > 0);
+  const [a, b] = w.flatMap((x, i) => w.slice(i + 1).map(y => [x.id, y.id])).find(([x, y]) => cpm.S[x] < cpm.F[y] && cpm.S[y] < cpm.F[x]);
+  const groups = normalizeExclusion(`${a}, ${b}, ZZ; ${a}; `, p0);
+  eq(groups, [{ name: '', ids: [a, b] }], 'OPT-006: groups from the screen text; unknown ids and one-member groups are dropped');
+  eq(normalizeExclusion(groups, p0), groups, 'a stored list reads back the same');
+  const x = O.optimiseScenario(p0, { run: 'e1', seed: 12, maxEvals: 150, exclusion: groups });
+  ok(exclusionViolations(groups, cpm).length === 1 && exclusionViolations(groups, x.res).length === 0, a + ' and ' + b + ' overlap before the run and never after');
+  ok(/exclusion: normalizeExclusion\(exText, live\)/.test(src('workspace/windows/F80Window.jsx')),'F80 keeps the groups on the schedule and Optimize as scenario passes them');
 }
 
 console.log('BLK-006 a large Accept streams into the schedule');

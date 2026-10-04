@@ -20,6 +20,13 @@ export function normalizeLevers(raw, project) {
 }
 export const leverAllows = (levers, kind, key) => !levers || !levers[kind] || !levers[kind].length || levers[kind].includes(key);
 
+/** Exclusion groups from the text "A1, A2; B1, B2" or a stored list: unknown ids dropped, a group needs two members. */
+export function normalizeExclusion(raw, project) {
+  const ids = new Set((project.activities || []).map(a => a.id));
+  const groups = typeof raw === 'string' ? raw.split(';').map(g => ({ ids: g.split(',').map(x => x.trim()) })) : Array.isArray(raw) ? raw : [];
+  return groups.map(g => ({ name: g.name || '', ids: [...new Set((g.ids || []).map(String).filter(x => ids.has(x)))] })).filter(g => g.ids.length > 1);
+}
+
 export function exclusionViolations(groups, sched) {
   const out = [];
   for (const g of groups || []) {
