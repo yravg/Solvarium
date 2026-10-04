@@ -87,4 +87,25 @@ console.log('GNT-017 nothing else is built per activity on every render of a lar
   eq([first, maxLevel(q), reads, maxLevel({ activities: [{ id: 'A', wbs: 'One' }] }), maxLevel({ activities: [] })], [3, 3, n1, 1, 1], 'the deepest WBS level is counted once per activities array (IMP-007: the selector bar renders on every scroll frame)');
 }
 
+console.log('SPG-07 / 15 / 19 the real ganttVals');
+{
+  const DAY = 86400000, t0 = Date.UTC(2024, 6, 15), noop = () => {};
+  const p = E.buildConstruction(), cpm = E.solveCPM(p), big = LAZY.rows; LAZY.rows = big;
+  const dd = { S: cpm.S, F: cpm.F, makespan: cpm.makespan, usage: cpm.usage, overloads: [], kind: 'cpm', partial: null, res: cpm };
+  const run = (gantt) => { const a = { ...ganttViewActions, E, project: p, baseline: cpm, leveled: null, changeBaseline: null, state: { tab: 'gantt', gantt, selection: null, startDate: '2024-07-15' },
+    startUTC: () => t0, fmtDate: (d) => new Date(t0 + d * DAY).toISOString().slice(0, 10), calcStamp: () => 'stamp', minuteView: () => null, whyReasons: () => null,
+    gtEditApi: ({ fvs }) => ({ fvs }), gtChangeTrack: () => null, gtReduced: () => false, ganttPanelVals: () => ({}), cpmForView: () => cpm, setState: noop, gtSet: noop, gtToggleIn: noop };
+    return a.ganttVals({ crash: null, dd, geom: { crit: new Set(cpm.critical) }, overN: 0, p, playback: null, spanShown: cpm.makespan, st: a.state, unit: 'wd', sdv: null }).gtv; };
+  const v = run({ links: false, floatKind: 'tf' });
+  const rows = v.gtRows.filter(r => r.isAct && r.aid);
+  ok(rows.length === p.activities.length && rows.every(r => r.tf === cpm.TF[r.aid] + 'd'), 'SPG-07: the TF cell of every Gantt row is the TF of the CPM the Validation tab scores (' + rows.length + ' rows)');
+  const wbs = p.activities[0].wbs, hidden = new Set(p.activities.filter(a => a.wbs === wbs).map(a => a.id));
+  const linksOf = (gantt) => run({ links: true, collapsed: { [wbs]: true }, ...gantt }).gtLinks;
+  const on = linksOf({ linksCollapsed: true }), off = linksOf({ linksCollapsed: false });
+  ok(on.some(l => l.key.endsWith(':g')) && !off.some(l => l.key.endsWith(':g')), 'SPG-15: with a phase collapsed its links attach to the group bar (switch on) and are dropped (switch off)');
+  ok(on.every(l => { const [a, b] = l.key.replace(/:g$/, '').split(':')[0].split('>'); return !(hidden.has(a) && hidden.has(b)); }), 'SPG-15: links inside the collapsed group are not drawn');
+  const tint = (gantt) => run({ links: false, ...gantt }).gtRows.filter(r => r.isGroup);
+  ok(tint({ groupTint: true }).length > 0 && tint({ groupTint: true }).every(r => r.tint === true) && tint({ groupTint: false }).every(r => !r.tint), 'SPG-19: group rows carry the phase tint only when the option is on');
+}
+
 console.log('pl5-gantt: ' + n + ' checks passed');
