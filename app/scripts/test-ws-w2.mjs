@@ -486,7 +486,8 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(subs && subs.items.filter(i => i.on).map(i => i.key).join() === 'sub:assurance:metrics' && subs.label in w2.en, 'the open sub-screen is marked; the cluster caption has a translation');
   ok(!ribbonModel('schedule', ctx, { gantt: { label: 'Gantt' } }).some(c => c.id === 'subs'), 'a screen without sub-screens gets no cluster');
   const flow = an.flatMap(c => c.items).find(i => i.key === 'flow');
-  eq(flow && flow.rows.map(r => r.key), ['tab:projects', 'sub:assurance:quality', 'sub:assurance:ribbon', 'sub:assurance:cleanse', 'sub:assurance:benchmark', 'sub:risk:inputs', 'sub:timecost:crash', 'tab:dash', 'sub:forensics:compare', 'sub:assurance:metrics'], 'the assurance flow menu: projects, diagnostics, logic, benchmarking, risk, acceleration, dashboard, forensics, metrics');
+  eq(flow && flow.rows.map(r => r.key), ['tab:projects', 'sub:assurance:ribbon', 'sub:assurance:cleanse', 'sub:assurance:benchmark', 'sub:risk:inputs', 'sub:timecost:crash', 'tab:dash', 'sub:forensics:compare', 'sub:assurance:metrics', 'tab:data'], 'the assurance flow menu has the ten Acumen Fuse tabs in their order');
+  eq(flow.rows.map(r => r.label.split(' · ')[0]), ['S1 // Projects', 'S2 // Diagnostics', 'S2 // Logic', 'S2 // Benchmarking', 'S3 // Risk', 'S4 // Acceleration', 'S5 // Dashboard', 'Forensics', 'Metrics', 'Fields'], 'every flow row starts with the Acumen Fuse tab name');
   ok(flow.rows.every(r => r.act.do === 'tab' || AREAS[r.act.tab].subs.some(x => x.key === r.act.sub)), 'every flow row opens a real screen');
 }
 ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
