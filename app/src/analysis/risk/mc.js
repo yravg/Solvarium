@@ -335,6 +335,7 @@ export function describeRun(prep, rcx, opts = {}) {
     hours: rcx.hr ? { unit: HOUR, det: rcx.hr.det, source: opts.xer ? 'xer' : 'project', every: rcx.hourEvery, kernel: !!rcx.hk } : null,
     weather: rcx.wx ? { treatment: rcx.wx.treatment, acts: rcx.wx.ids, skipped: rcx.wx.skipped, perAct: rcx.wx.perAct, startMonth: rcx.wx.sampled ? 'sampled' : 'planned' } : null,
     engine: rcx.engine, engineWhy: rcx.engineWhy, block: BLOCK,
+    stop: opts.stop && opts.stop.tolWd >= 0 ? { tolWd: +opts.stop.tolWd } : null,
     idxBefore: cal.idxBefore, horizon: cal.horizon,
     extras: {
       unmodelled: prep.unmodelled, modelled: prep.modelled, skipped: prep.skipped,
@@ -534,6 +535,7 @@ export function partialBuffers(p) {
 
 // ============================================================================ merging partials
 const clampIdx = (a, t) => a[Math.max(0, Math.min(t, a.length - 1))];
+export const STOP_EVERY = 1000, STOP_CHECKS = 3;   // stop rule: checkpoints of 4 blocks, three in a row must agree
 
 /** Merges partials of one run, added in block order, into the run's result. */
 export class Aggregator {
@@ -551,6 +553,7 @@ export class Aggregator {
     this.gDur = meta.gMemIds.map(() => new Float32Array(N));
     this.pathOf = new Int32Array(N); this.pathMap = new Map(); this.paths = []; this.pathOther = 0;
     this.n = 0; this.blocks = 0;
+    this.stopP = []; this.converged = null;
   }
   add(p) {
     const m = this.m, from = p.from, n = p.n, E = m.E;
@@ -577,12 +580,20 @@ export class Aggregator {
     for (let j = 0; j < n; j++) { const l = p.pathOf[j]; this.pathOf[from + j] = l >= 0 ? g[l] : -1; }
     this.pathOther += p.pathOther;
     this.n += n; this.blocks++;
+    // QSR-002 stop rule (opts.stop = { tolWd }, off by default): at every STOP_EVERY iterations of the merged prefix, the P80 finish in working
+    // days; when the last STOP_CHECKS of them lie within tolWd the run has converged. Blocks merge in order, so the stop point is the same in one
+    // process and for any worker count. The drivers (driveBlocks, mcPool drain) end the run on `converged`.
+    if (m.stop && !this.converged && this.n < m.N && this.n % STOP_EVERY === 0) {
+      this.stopP.push(clampIdx(m.idxBefore, pct(this.finish[0].slice(0, this.n).sort(), 0.8)));
+      const l = this.stopP.slice(-STOP_CHECKS);
+      if (l.length === STOP_CHECKS && Math.max(...l) - Math.min(...l) <= m.stop.tolWd) this.converged = { at: this.n, of: m.N, tolWd: m.stop.tolWd };
+    }
   }
   /** The run's result: { ok, iterations, seed, tracked, finish, cost, ... } (simulate() adds names, det, fingerprint). */
   result() {
     const m = this.m, N = m.N, n = this.n, E = m.E, cut = a => (n < N ? a.slice(0, n) : a);
     const finish = this.finish.map(cut), cost = cut(this.cost);
-    const cancelled = n < N;
+    const cancelled = n < N && !this.converged;
     const wd = t => clampIdx(m.idxBefore, t);
     // convergence: the P80 finish (working days) of the first `every`, 2·`every`, … iterations, exactly
     const conv = [];
@@ -597,7 +608,7 @@ export class Aggregator {
     const merges = m.mergeIds.map((id, k) => mergeNode(id, this.mergeMaps[k], n));
     return {
       ok: true, iterations: n, seed: m.seed, correlation: m.correlation, rc: m.rc, engine: m.engine, engineWhy: m.engineWhy, block: BLOCK,
-      ...(cancelled ? { cancelled: { at: n, of: N } } : {}),
+      ...(cancelled ? { cancelled: { at: n, of: N } } : {}), ...(this.converged ? { converged: this.converged } : {}),
       hours: m.hasHours ? { unit: HOUR, det: m.hours.det, finish: Array.from(this.hFin.subarray(0, n)), source: m.hours.source, every: m.hours.every, kernel: m.hours.kernel } : null,
       tracked: m.tracked, finish: finish.map(a => Array.from(a)), cost: Array.from(cost),
       costParts: { risk: Array.from(cut(this.costRisk)), time: Array.from(cut(this.costTime)), fixed: Array.from(cut(this.costFixed)) }, hasCost: m.hasCost,
@@ -691,6 +702,7 @@ function* driveBlocks(rn, agg, onProgress, variant) {
       r = g.next(cmd);
     }
     agg.add(r.value);
+    if (agg.converged) break;
     if (r.value.n < Math.min(BLOCK, N - r.value.from)) break; // cut short by stop
     if (stopAsked && b + 1 < rcx.nBlocks) break;
   }

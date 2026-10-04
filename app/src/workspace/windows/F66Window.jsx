@@ -2,12 +2,16 @@
 // results (criticality, histogram + cumulative, finish-cost scatter, P10-P90, data table), tornados, the risk Gantt, risk events with the trigger
 // chart, periods and areas, common risks, the Risk menu edits and the determinism check. The simulation is the seeded src/analysis/risk/mc.js.
 import React from 'react';
-import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
+import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.js';
 import F66Qsra from './F66Qsra.jsx';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, money } from './c09kit.jsx';
 import { Num, Sel, Txt, saveText, HBars } from './c09kit.jsx';
+import { addStrings } from '../../i18n/index.js';
+import strings from '../../i18n/ws/pl3k.js';
+
+addStrings(strings);
 
 const snake = (s) => String(s).replace(/[A-Z]/g, c => '_' + c.toLowerCase());
 const f1 = (x) => (x == null ? '—' : (Math.round(x * 10) / 10).toString());
@@ -177,6 +181,8 @@ export default function F66Window({ api, props }) {
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, flexWrap: 'wrap' }}>
                 {t('ws.mc.s_iter')}<Num value={s.iterations} min={100} max={100000} width={80} onChange={v => upd({ iterations: v })} testid="f66-iter" />
                 {t('ws.mc.s_seed')}<Num value={s.seed} width={80} onChange={v => upd({ seed: v })} testid="f66-seed" /></div>
+              <Check checked={s.stop.on} onChange={v => upd({ stop: { ...s.stop, on: v } }, t('ws.k3.stop'))} label={t('ws.k3.stop')} sub={t('ws.k3.stop_sub')} testid="f66-stop" />
+              {s.stop.on ? <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>{t('ws.k3.stop_tol')}<Num value={s.stop.tolWd} min={0} max={100} width={60} onChange={v => upd({ stop: { ...s.stop, tolWd: v } }, t('ws.k3.stop'))} testid="f66-stop-tol" /></div> : null}
               <Check checked={s.corr.groups} onChange={v => upd({ corr: { ...s.corr, groups: v } })} label={t('ws.mc.c_groups')} testid="f66-c-groups" />
               <Check checked={s.corr.fields} onChange={v => upd({ corr: { ...s.corr, fields: v } })} label={t('ws.mc.c_fields')} sub={t('ws.mc.c_fields_sub')} testid="f66-c-fields" />
               <Check checked={false} off label={t('ws.mc.c_res')} sub={t('ws.mc.c_res_sub')} />
@@ -215,6 +221,7 @@ export default function F66Window({ api, props }) {
               {sum.cost ? <Kpi label={t('ws.mc.r_cost80')} value={money(cur, sum.cost[80])} sub={'P50 ' + money(cur, sum.cost[50])} testid="f66-cost" /> : null}
             </div>
             <div className="c4-stamp" style={{ marginTop: 6 }} data-testid="f66-stamp">{t('ws.mc.stamp', { seed: view.res.seed, n: view.res.iterations, fp: view.res.fingerprint || '—', mode: t('ws.mc.mode_' + view.setup.mode) })}</div>
+            {(() => { const rs = runStats(view.res); return <div className="c4-stamp" data-testid="f66-runstats">{t('ws.k3.stats', { n: rs.iterations.toLocaleString('en-US'), of: rs.of.toLocaleString('en-US'), how: t(rs.converged ? 'ws.k3.how_conv' : 'ws.k3.how_cap'), s: rs.ms == null ? '—' : (rs.ms / 1000).toFixed(1), d: f1(rs.precisionWd) })}</div>; })()}
             <div style={{ marginTop: 8 }}><Hist bins={histogramWd(view.res)} p={sum.p} /></div>
           </Sec>
           <div className="c4-grid">
