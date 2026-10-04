@@ -91,4 +91,60 @@ for (const [label, p] of [['construction', E.buildConstruction()], ['synthetic 6
   eq(addUserFields(S.text, proj), S.text, 'a file that already carries the tables (export with the source) is left as it is');
 }
 
+console.log('GEN-006 template picker: a corporate template filled from project parameters');
+{
+  const T = await import('../src/workspace/logic/templateLib.js');
+  const { openBuilt, trIn } = await import('../src/agent/scheduleBuilder.js');
+  const { createStore } = await import('../src/projects/store.js');
+  const { readFileSync } = await import('node:fs');
+  const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+  const at = [{ start: '2026-03-02' }, '2026-01-01'];
+  ok(T.TEMPLATES.length >= 2 && T.TEMPLATES.every(t => T.readTemplate(JSON.stringify(t)).template), 'the built-in templates pass the same check as a template file');
+  for (const t of T.TEMPLATES) {
+    const r = T.buildTemplate(E, t, {}, ...at);
+    eq(r.problems, [], t.name + ' builds with its default parameters without a problem');
+    ok(r.project.activities.length > 5 && r.finish > '2026-03-02' && r.source === 'template', t.name + ' has activities and a finish date');
+  }
+  const tower = T.TEMPLATES[0];
+  const a = T.buildTemplate(E, tower, { floors: 3 }, ...at), b = T.buildTemplate(E, tower, { floors: 9 }, ...at);
+  ok(b.project.activities.length > a.project.activities.length && b.finish > a.finish, 'more floors: more activities and a later finish');
+  ok(/9/.test(b.project.name) && b.project.activities.some(x => / 9$/.test(x.name)), 'the parameter is in the project name and the repeated activity names');
+  ok(b.project.resources.length > 0 && b.project.activities.some(x => Object.keys(x.req).length), 'the resource demand of the template is on the activities');
+  // link type and lag of the template reach the project
+  const own = { name: 'Lagged', params: [{ key: 'n', label: 'Count', type: 'number', default: 2, min: 1, max: 5 }],
+    activities: [{ id: 'A', name: 'Start', dur: 2 }, { id: 'B', name: 'Pour', dur: '=n*3', preds: [{ id: 'A', type: 'SS', lag: 1 }] }, { id: 'C', name: 'Cure', dur: 1, preds: [{ id: 'B', type: 'FS', lag: 2 }] }] };
+  const o = T.buildTemplate(E, own, { n: 4 }, ...at);
+  eq(o.project.activities.map(x => [x.dur, x.preds]), [[2, []], [12, [{ id: 'A', type: 'SS', lag: 1 }]], [1, [{ id: 'B', type: 'FS', lag: 2 }]]], 'formula duration, link type and lag reach the project');
+  eq(E.solveCPM(o.project).makespanWd, 1 + 12 + 2 + 1, 'and the engine solves it: 1 (SS lag) + 12 + 2 (lag) + 1');
+  // a parameter outside its range and a broken formula block Accept, in words
+  const bad = T.buildTemplate(E, own, { n: 99 }, ...at);
+  ok(bad.problems.some(p => p.kind === 'max' && p.id === 'Count'), 'a parameter above its maximum is a named problem');
+  ok(T.buildTemplate(E, { ...own, activities: [{ id: 'A', name: 'a', dur: '=zzz(' }] }, {}, ...at).problems.some(p => p.kind === 'formula'), 'a formula that cannot be read is a named problem');
+  for (const k of ['param', 'min', 'max', 'formula']) for (const l of ['en', 'id']) ok(!trIn(l, 'builder.p_' + k, { id: 'x' }).startsWith('builder.'), 'problem text ' + k + ' (' + l + ')');
+  // a template file is checked before it is used
+  const A1 = '{"id":"A","name":"a","dur":1}';
+  for (const [text, why] of [['{', 'not JSON'], ['[]', 'not an object'], ['{"name":"x","activities":[]}', 'no activities'],
+    ['{"name":"x","activities":[{"id":"A","name":"a","dur":"2"}]}', 'a duration that is neither a number nor a formula'],
+    ['{"name":"x","activities":[' + A1 + ',' + A1 + ']}', 'an ID used twice'],
+    ['{"name":"x","params":[{"key":"a b","type":"number"}],"activities":[' + A1 + ']}', 'a parameter key with a space'],
+    ['{"name":"x","activities":[{"id":"A","name":"a","dur":1,"repeat":"floors"}]}', 'repeat on a parameter that does not exist'],
+    ['{"name":"x","activities":[{"id":"A","name":"a","dur":1,"preds":[{"id":"A","type":"XX"}]}]}', 'an unknown link type']]) {
+    const r = T.readTemplate(text); ok(!r.template && typeof r.error === 'string' && r.error.length > 5, 'a template file is refused with a reason: ' + why);
+  }
+  ok(T.readTemplate(JSON.stringify({ ...own, activities: Array.from({ length: 2001 }, (_, i) => ({ id: 'A' + i, name: 'a', dur: 1 })) })).error, 'a template above 2000 activities is refused');
+  eq(T.readTemplate(JSON.stringify(own)).template.activities.length, 3, 'a valid template file is read');
+  // the planner's own templates stay in the browser, after the built-in ones
+  const st = mem(); T.saveTemplate(st, T.readTemplate(JSON.stringify(own)).template); T.saveTemplate(st, T.readTemplate(JSON.stringify(own)).template);
+  eq(T.listTemplates(st).map(t => t.name), [...T.TEMPLATES.map(t => t.name), 'Lagged'], 'a loaded template is kept once, after the built-in ones');
+  st.setItem(T.KEY, '{broken'); eq(T.listTemplates(st).length, T.TEMPLATES.length, 'a damaged store falls back to the built-in templates');
+  // Accept: the result opens as a project like any built schedule
+  const store = createStore({ E, storage: mem(), fetchText: async () => '' });
+  const opened = await openBuilt(store, b, 'new', { today: '2026-01-01' });
+  ok((await store.projects()).some(p => p.id === opened.projectId && p.name === b.project.name), 'Accept opens the template result as a new project');
+  let refused = false; try { await openBuilt(store, bad, 'new', { today: '2026-01-01' }); } catch { refused = true; } ok(refused, 'a result with problems cannot be opened');
+  // the screen: the builder offers the picker and loads it on demand
+  const sb = readFileSync(new URL('../src/views/ScheduleBuilder.jsx', import.meta.url), 'utf8'), tp = readFileSync(new URL('../src/views/TemplatePicker.jsx', import.meta.url), 'utf8');
+  ok(/lazy\(\(\) => import\('\.\/TemplatePicker\.jsx'\)\)/.test(sb) && sb.includes('data-testid="builder-template"'), 'the builder has a "From a template" button and loads the picker on demand');
+  ok(['tpl-select', 'tpl-file', 'tpl-build'].every(k => tp.includes(k)) && tp.includes('buildTemplate') && tp.includes('aria-label'), 'the picker has the template list, the file input, labelled parameter inputs and Build');
+}
 console.log('pl3-io: ' + n + ' checks passed');

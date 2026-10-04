@@ -163,7 +163,10 @@ export function parseReply(out) {
  */
 export function checkSpec(E, spec, answers, today) {
   const problems = [];
-  const acts = (spec.activities || []).map(a => ({ ...a, id: String(a.id || '').trim(), preds: (Array.isArray(a.preds) ? a.preds : []).map(p => String(typeof p === 'object' && p ? p.id : p)) }));
+  const raw = (a) => (Array.isArray(a.preds) ? a.preds : []);
+  // a predecessor is an ID (FS, no lag) or { id, type, lag } (a template, GEN-006)
+  const acts = (spec.activities || []).map(a => ({ ...a, id: String(a.id || '').trim(), preds: raw(a).map(p => String(typeof p === 'object' && p ? p.id : p)), links: raw(a).filter(p => p && typeof p === 'object') }));
+  const linkOf = (a, p) => { const l = a.links.find(x => String(x.id) === p) || {}; return { id: p, type: ['FS', 'SS', 'FF', 'SF'].includes(l.type) ? l.type : 'FS', lag: Number.isInteger(l.lag) ? l.lag : 0 }; };
   const ids = new Set();
   for (const a of acts) { if (!a.id || ids.has(a.id)) problems.push({ kind: 'duplicate', id: a.id || '?' }); ids.add(a.id); }
   for (const a of acts) {
@@ -193,7 +196,7 @@ export function checkSpec(E, spec, answers, today) {
     resources: [...resIds].map(([name, rid]) => ({ id: rid, name, cap: caps && caps[name] != null && Number.isFinite(+caps[name]) ? Math.max(0, +caps[name]) : Math.max(1, ...acts.flatMap(a => (a.resources || []).filter(r => r.name === name).map(r => Number(r.qty) || 1))), rate: 0, color: '#3E7CB1' })),
     activities: acts.map(a => ({
       id: a.id, name: String(a.name || a.id), wbs: a.wbs ? String(a.wbs) : undefined, dur: Number.isInteger(a.dur) && a.dur >= 0 ? a.dur : 0,
-      preds: a.preds.filter(p => ids.has(p)).map(p => ({ id: p, type: 'FS', lag: 0 })),
+      preds: a.preds.filter(p => ids.has(p)).map(p => linkOf(a, p)),
       req: Object.fromEntries((a.resources || []).filter(r => r && resIds.has(r.name)).map(r => [resIds.get(r.name), Number(r.qty) || 1])),
       crash: null, cal: 'main', ...cstrOf(a),
       ...(a.materials ? { materials: a.materials } : {}), ...(a.cost != null ? { cost: Number(a.cost) || 0 } : {}),
