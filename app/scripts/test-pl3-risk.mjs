@@ -4,6 +4,7 @@
 import fs from 'fs';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
+import { pct } from '../src/analysis/risk/sample.js';
 import * as Q from '../src/analysis/risk/qsra.js';
 import * as MS from '../src/workspace/logic/mcSetup.js';
 import { nodeWorkers } from './mc-lib.mjs';
@@ -80,6 +81,27 @@ section('QSR-006 removal influence: per risk, per group and All Threats, pre and
   const g = Q.groupRemoval(rows, evs, 'type');
   ok(g.map(x => x.type).join('|') === 'Ground|Supply||' && g[1].group && g[1].group.id === 'G:Supply' && !g[0].group && g[1].rows.map(r => r.id).join() === 'R-01,R-03' && Q.groupRemoval(rows, evs, 'none')[0].rows.map(r => r.id).join() === plan.map(s => s.id).join(), 'by type: the group row sits on its header, the risks under it; no grouping: every row in run order', JSON.stringify(g.map(x => [x.type, x.group && x.group.id, x.rows.map(r => r.id)])));
   ok(/removalRun\(/.test(scr) && scr.includes('"f66-removal-prog"') && scr.includes("'f66-rm-bar-' +") && /groupRemoval\(rows, view\.setup\.events, group\)/.test(scr) && scr.includes("'f66-rm-post-' +"), 'the screen streams the rows with "n of total", draws a bar per row and shows the post column');
+}
+
+section('QSR-002 stop rule: convergence or the iteration cap; iterations, runtime and precision shown');
+{
+  const cap = MS.payloadOf(withSetup({ iterations: 20000 })), on = MS.payloadOf(withSetup({ iterations: 20000, stop: { on: true, tolWd: 0 } }));
+  ok(!('stop' in cap.opts) && on.opts.stop.tolWd === 0 && MS.setupOf(p).stop.on === false, 'the rule is off by default; switched on, the tolerance (working days of P80) goes to the run');
+  const full = simulate(cap.project, cap.cfg, cap.opts), r = simulate(on.project, on.cfg, on.opts);
+  ok(full.iterations === 20000 && !full.converged && !full.cancelled, 'rule off: the run ends at the cap');
+  const c = r.converged;
+  ok(c && c.at === r.iterations && c.of === 20000 && c.at < 20000 && c.at >= 3000 && c.at % 1000 === 0 && !r.cancelled, 'rule on: the run ends when P80 held over three checks of 1,000 iterations, and says so (not "cancelled")', JSON.stringify(c));
+  ok(c && JSON.stringify(r.finish[0]) === JSON.stringify(full.finish[0].slice(0, c.at)), 'the converged run is the first n iterations of the full run (same seed, same draws)');
+  const at80 = (n) => full.wdIdx[pct(full.finish[0].slice(0, n).sort((a, b) => a - b), 0.8)];
+  ok(c && at80(c.at) === at80(c.at - 1000) && at80(c.at) === at80(c.at - 2000) && (c.at === 3000 || at80(c.at - 3000) !== at80(c.at)),'at the stop the last three checks agree within the tolerance');
+  const pool = [];
+  for (const w of [1, 4, 8]) pool.push(await MS.runPayload(on, { spawn: NW.spawn, workers: w }));
+  ok(pool.every(x => x.fingerprint === r.fingerprint && x.converged && x.converged.at === c.at && x.runInfo.mode === 'workers'), 'in-process = 1 = 4 = 8 workers: the same stop point and the same result hash', pool.map(x => x.iterations + ' ' + x.fingerprint).join(' | '));
+  const short = MS.payloadOf(withSetup({ iterations: 2000, stop: { on: true, tolWd: 0 } })), s2 = simulate(short.project, short.cfg, short.opts);
+  ok(s2.iterations === 2000 && !s2.converged, 'a cap below three checks: the cap ends the run');
+  const st = MS.runStats(pool[0]), stCap = MS.runStats({ ...full, runInfo: { ms: 12 } });
+  ok(st.iterations === c.at && st.of === 20000 && st.converged && st.ms >= 0 && st.precisionWd >= 0 && stCap.of === 20000 && !stCap.converged && stCap.ms === 12, 'the read-out: iterations of the cap, converged or not, runtime, precision (P80 drift, working days)', JSON.stringify(st));
+  ok(win.includes('"f66-stop"') && win.includes('"f66-stop-tol"') && win.includes('"f66-runstats"'), 'Setup has the stop rule and its tolerance; Results show iterations, runtime and precision');
 }
 
 NW.cleanup();
