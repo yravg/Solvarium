@@ -85,6 +85,7 @@ function runPool(payload, hooks, first, spawn, W, N, nBlocks) {
       if (!Number.isInteger(b) || !map.has(b)) break;
       const p = map.get(b); map.delete(b);
       agg.add(p);
+      if (agg.converged) break; // stop rule: later blocks are not merged
       if (p.n < Math.min(BLOCK, N - p.from)) { stopAt = true; break; }
     }
     return stopAt;
@@ -139,6 +140,7 @@ function runPool(payload, hooks, first, spawn, W, N, nBlocks) {
           doneIters += partial.n;
           if (hooks.onProgress) hooks.onProgress(Math.min(doneIters, N), N);
           if (!state.stopping) drain('main');
+          if (state.agg.converged) return finish(false); // QSR-002: converged before the cap, the workers are dropped
         } else if (!state.stopping) drain('plain');
         if (state.stopping) { if (!busy()) onStopped(); return; }
         dispatch(w);
