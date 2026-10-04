@@ -638,7 +638,8 @@ export default class App extends React.Component {
       // footer
       playLabel: st.anim.playing ? '❚❚ Pause' : '▶ Play',
       onPlayPause: () => {
-        if (phase === 'placing' || phase === 'searching') { const pl = !st.anim.playing; this.setState({ anim: { ...st.anim, playing: pl } }); if (pl) this.startLoop(); }
+        if (phase === 'searching') this.runOptimize(); // the header toggle: it also holds a search that runs in the worker
+        else if (phase === 'placing') { const pl = !st.anim.playing; this.setState({ anim: { ...st.anim, playing: pl } }); if (pl) this.startLoop(); }
         else if (dd.kind === 'cpm') this.runLevel(true);
         else this.runOptimize();
       },
