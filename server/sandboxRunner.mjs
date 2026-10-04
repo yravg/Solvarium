@@ -1,6 +1,24 @@
 // Runs inside the sandbox child process (started by sandbox.mjs with `node --permission`: no file, child-process or worker access).
 // The agent's code runs in a vm context that has only `api.<name>(...)` and `fetchText(url)`, both answered by the parent over IPC.
 import vm from 'node:vm';
+import net from 'node:net';
+import dgram from 'node:dgram';
+import dns from 'node:dns';
+import { syncBuiltinESMExports } from 'node:module';
+
+// SEC-007: Node 24 `--permission` does not gate sockets, so this process closes its own network before any agent code runs. Code that
+// got out of the vm context finds connect, listen, UDP, DNS, fetch and the raw bindings refusing; http / https / tls / http2 all open
+// their sockets through net. ponytail: a JavaScript layer, not a kernel one (a V8 or Node bug that reaches an internal binding passes
+// it); the hard block is the container's egress policy, or Node 25+ `--permission` without `--allow-net`.
+const noNet = () => { throw new Error('The sandbox has no network.'); };
+net.Socket.prototype.connect = net.Server.prototype.listen = noNet;
+for (const k of ['bind', 'connect', 'send']) dgram.Socket.prototype[k] = noNet;
+for (const o of [dns, dns.promises, dns.Resolver.prototype, dns.promises.Resolver.prototype]) {
+  for (const k of Object.getOwnPropertyNames(o)) if (typeof o[k] === 'function' && k !== 'constructor' && !/Resolver$/.test(k)) o[k] = noNet;
+}
+for (const k of ['fetch', 'WebSocket', 'EventSource']) globalThis[k] = noNet;
+process.binding = process._linkedBinding = noNet;
+syncBuiltinESMExports();
 
 let seq = 0;
 const pending = new Map();
