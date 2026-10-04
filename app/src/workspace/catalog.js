@@ -677,6 +677,15 @@ export const CATALOG = [
   "cluster": "c11"
  },
  {
+  "id": "F76",
+  "name": "PlanLab: alerts and recovery recommendations",
+  "short": "Alerts",
+  "category": "risk",
+  "tier": 3,
+  "stories": 0,
+  "cluster": "alerts"
+ },
+ {
   "id": "F80",
   "name": "PlanLab: scenarios (review edits, merge, compare), derived schedules, bookmarks",
   "short": "Scenarios",
