@@ -20,6 +20,7 @@ import { scriptRoutes } from './scripts.mjs';
 import { createInbound, inboundRoutes } from './inbound.mjs';
 import { createSso, ssoRoutes } from './sso.mjs';
 import { createCollab, collabRoutes } from './collab.mjs';
+import { createPublicApi } from './publicApi.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -47,7 +48,7 @@ const send = (res, status, data, headers = {}) => {
 
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
-  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
+  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, webhooks: webhookOpts = {}, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
   const records = createRecords({ db, auth, now });
@@ -59,6 +60,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const sso = createSso({ db, auth, now, ...ssoOpts });
   const collab = createCollab({ db, auth, now });
   const inbound = createInbound({ db, auth, now, ...inboundOpts });
+  const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
   // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
   const orgFor = async (req, user, roles) => {
     const q = new URL(req.url, 'http://x').searchParams.get('org');
@@ -94,6 +96,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...ssoRoutes(sso, { cookie: (session) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}` }), // SEC-002: OIDC sign-in per organisation
     ...inboundRoutes(inbound), // INT-002 / ALR-010: inbound alert mail webhook, the inbox of an organisation
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
+    ...webhooks.routes, // INT-003: read-only /api/v1 (schedules, alerts, change sets, reports) and webhooks
     ['GET', /^\/api\/ai\/setup$/, async ({ req, user }) => ai.setup(await orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, async ({ req, user, body }) => ai.save(await orgFor(req, user, ['owner']), body), true],
     ['POST', /^\/api\/ai\/setup\/test$/, async ({ req, user, body }) => { const { id, ...rest } = body; return ai.test(await orgFor(req, user, ['owner']), id, rest); }, true],
@@ -109,7 +112,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       const user = r.signedIn ? await auth.userFor(sessionOf(req)) : null;
       if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
       const body = req.method === 'GET' ? {} : await bodyOf(req);
-      const out = await r.fn({ req, res, body, user, m: r.m });
+      const out = await webhooks.around({ method: req.method, path, body }, () => r.fn({ req, res, body, user, m: r.m }));
       try { await usage.track(req, path, user); } catch (e) { console.error(e); } // counting never fails a request
       if (out && out.html) { // the operations page
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" });
@@ -126,7 +129,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       console.error(e);
     }
   };
-  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.routes = routes;
+  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes;
   return handler;
 }
 

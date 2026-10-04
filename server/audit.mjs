@@ -12,7 +12,7 @@ const text = (v) => (v == null || v === '' ? null : String(v).slice(0, MAX_TEXT)
 
 export const ACTIONS = ['import', 'dcma', 'parity', 'montecarlo', 'export', 'accept', 'analysis', 'save', 'delete', 'open', 'other'];
 
-const out = (r) => ({
+export const out = (r) => ({
   id: r.id, at: r.at, user: r.user, action: r.action, project: r.project, version: r.version, subject: r.subject,
   result: r.result, message: r.message, detail: r.detail ? JSON.parse(r.detail) : null, ref: r.ref,
 });
