@@ -9,6 +9,14 @@ export function pillText(label) {
   return /\s/.test(label) ? '#"' + label + '"' : '#' + label;
 }
 
+/** Picker entities with a title (a P6 WBS by name) -> Map(mention value, lower case -> title): what the pill shows; the value keeps the token. */
+export function pillLabels(entities) {
+  const m = new Map();
+  for (const en of entities || []) if (en.title) { const v = en.insert.replace(/^#"?|"$/g, ''); m.set(v.toLowerCase(), v === en.title ? v : en.title + ' · ' + v); } // a repeated name keeps its path beside it
+  return m;
+}
+export function pillLabel(value, labels) { return (labels && labels.get(String(value).toLowerCase())) || value; }
+
 /** Split a composer value into text / mention segments. */
 export function parseSegments(text) {
   const s = String(text || '');

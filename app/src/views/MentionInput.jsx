@@ -11,7 +11,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D', code: '#8B5E3C' };
 const mono = "'IBM Plex Mono',monospace";
 
-import { pillText, parseSegments, trailingQuery, applyPick } from '../agent/mentions.js';
+import { pillText, parseSegments, trailingQuery, applyPick, pillLabels, pillLabel } from '../agent/mentions.js';
 export { pillText, parseSegments, trailingQuery };
 
 function serialize(root) {
@@ -28,7 +28,7 @@ function serialize(root) {
   return out.replace(/ /g, ' ');
 }
 
-function renderInto(el, value) {
+function renderInto(el, value, labels) {
   el.innerHTML = '';
   for (const seg of parseSegments(value)) {
     if (seg.type === 'mention') {
@@ -36,7 +36,9 @@ function renderInto(el, value) {
       pill.className = 'mention-pill';
       pill.contentEditable = 'false';
       pill.dataset.mention = seg.value;
-      pill.textContent = '#' + seg.value;
+      const shown = pillLabel(seg.value, labels);
+      pill.textContent = '#' + shown;
+      if (shown !== seg.value) pill.title = seg.value; // a WBS picked by its code path reads as its name
       el.appendChild(pill);
     } else {
       seg.value.split('\n').forEach((line, idx) => {
@@ -120,7 +122,7 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
     if (!el || composing.current) return;
     if (serialize(el) === value) return;
     const focused = document.activeElement === el;
-    renderInto(el, value || '');
+    renderInto(el, value || '', pillLabels(groups && groups.wbs));
     if (focused) caretToEnd(el);
   }, [value]);
 
