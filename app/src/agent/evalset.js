@@ -47,6 +47,8 @@ export const EVAL_CASES = [
   { q: 'Hold #A19 for 2 days', kind: 'delay_start', value: 2, ids: ['A19'] },
   { q: 'Make #A28 last 7 days', kind: 'set_duration', value: 7, ids: ['A28'] },
   { q: 'Change the duration of #A3 to 4', kind: 'set_duration', value: 4, ids: ['A3'] },
+  { q: 'Add 2 days to #A13', kind: 'add_duration_days', value: 2, ids: ['A13'] },
+  { q: 'Add 1 week to #A23', kind: 'add_duration_days', value: 7, ids: ['A23'] },
 ];
 
 const near = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-6;
