@@ -10,15 +10,32 @@ import { tr } from '../i18n/index.js';
 const mono = "'IBM Plex Mono',monospace";
 const pillStyle = { display: 'inline-block', background: '#E8E4DC', borderRadius: 4, padding: '0 5px', margin: '0 1px', fontWeight: 600 };
 
-export function InlineHashes({ text }) {
+// AGT-010: a number of a reply that agent/sources.js traced to the schedule is a link; the tooltip names the value, a click opens it.
+// nums = [{ at, len, tip, id?, to? }] with offsets into the whole reply; base = where this piece starts in it.
+const numStyle = { font: 'inherit', color: 'inherit', background: 'none', border: 0, borderBottom: '1px dotted #8A8264', padding: 0, cursor: 'pointer' };
+function linkNums(s, from, nums, onNum) {
+  const out = []; let last = 0;
+  for (const n of nums) {
+    const a = n.at - from;
+    if (a < last || a + n.len > s.length) continue;
+    const t = s.slice(a, a + n.len);
+    out.push(s.slice(last, a), <button key={n.at} type="button" className="num-src" style={numStyle} title={n.tip} aria-label={t + ' · ' + n.tip} onClick={() => onNum && onNum(n)}>{t}</button>);
+    last = a + n.len;
+  }
+  return last ? [...out, s.slice(last)] : s;
+}
+
+export function InlineHashes({ text, nums, base = 0, onNum }) {
   if (!text) return null;
+  let at = base;
   return (
     <>
-      {splitHashPills(text).map((p, i) => (
-        p.type === 'pill'
+      {splitHashPills(text).map((p, i) => {
+        const from = at; at += p.len || p.value.length;
+        return p.type === 'pill'
           ? <span key={'h' + i} style={pillStyle} className="inline-pill">{p.value}</span>
-          : <span key={'t' + i}>{p.value}</span>
-      ))}
+          : <span key={'t' + i}>{nums ? linkNums(p.value, from, nums, onNum) : p.value}</span>;
+      })}
     </>
   );
 }
@@ -33,25 +50,26 @@ export function AgentAvatar({ size = 22 }) {
   );
 }
 
-function inline(text, keyPrefix) {
-  const parts = [];
+// x = { nums, onNum, base }: the number links of the reply and the offset of `text` in it
+function inline(text, keyPrefix, x = {}) {
+  const parts = [], base = x.base || 0;
   const re = /\*\*(.+?)\*\*/g;
   let last = 0, m, i = 0;
   while ((m = re.exec(text))) {
-    if (m.index > last) parts.push(<InlineHashes key={keyPrefix + 't' + i} text={text.slice(last, m.index)} />);
-    parts.push(<strong key={keyPrefix + 'b' + i}><InlineHashes text={m[1]} /></strong>);
+    if (m.index > last) parts.push(<InlineHashes key={keyPrefix + 't' + i} text={text.slice(last, m.index)} {...x} base={base + last} />);
+    parts.push(<strong key={keyPrefix + 'b' + i}><InlineHashes text={m[1]} {...x} base={base + m.index + 2} /></strong>);
     last = m.index + m[0].length; i++;
   }
-  if (last < text.length) parts.push(<InlineHashes key={keyPrefix + 'e'} text={text.slice(last)} />);
+  if (last < text.length) parts.push(<InlineHashes key={keyPrefix + 'e'} text={text.slice(last)} {...x} base={base + last} />);
   return parts;
 }
 
-/** **bold**, "- " / "1. " lists, blank-line paragraphs, #pills. */
-export function Markdown({ text }) {
+/** **bold**, "- " / "1. " lists, blank-line paragraphs, #pills; `nums` turns the traced numbers into links. */
+export function Markdown({ text, nums, onNum }) {
   const lines = String(text || '').split('\n');
   const blocks = [];
   let list = null;
-  let k = 0;
+  let k = 0, at = 0;
   const flush = () => {
     if (!list) return;
     const Tag = list.ordered ? 'ol' : 'ul';
@@ -61,16 +79,18 @@ export function Markdown({ text }) {
   for (const line of lines) {
     const ul = line.match(/^\s*[-*•]\s+(.*)$/);
     const ol = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
+    const x = nums ? { nums, onNum, base: at } : undefined; at += line.length + 1;
     if (ul || ol) {
       const ordered = !!ol;
-      const content = inline(ul ? ul[1] : ol[2], 'i' + k++);
+      const body = ul ? ul[1] : ol[2];
+      const content = inline(body, 'i' + k++, x && { ...x, base: x.base + line.length - body.length });
       if (!list || list.ordered !== ordered) { flush(); list = { ordered, items: [content] }; }
       else list.items.push(content);
       continue;
     }
     flush();
     if (line.trim() === '') { blocks.push(<div key={'s' + k++} style={{ height: 6 }} />); continue; }
-    blocks.push(<div key={'p' + k++}>{inline(line, 'p' + k)}</div>);
+    blocks.push(<div key={'p' + k++}>{inline(line, 'p' + k, x)}</div>);
   }
   flush();
   return <>{blocks}</>;

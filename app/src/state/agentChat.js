@@ -502,6 +502,8 @@ export const agentChatActions = {
     const sessProject = sessNow ? sessNow.project : '';
     out.agBusySteps = ag.busySteps || [];
     out.onAgMatchFocus = (id) => { if (id) this.setState({ tab: 'gantt', selection: id }); };
+    // AGT-010: a number of a reply opens the activity or the screen it comes from (agent/sources.js)
+    out.onAgNum = (n) => (n.id ? out.onAgMatchFocus(n.id) : n.to ? this.setState(s => ({ tab: n.to[0], menu: null, sub: n.to[1] ? { ...s.sub, [n.to[0]]: n.to[1] } : s.sub })) : null);
     out.onAgSaveChat = () => {
       if (!ag.msgs.length) return;
       const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
@@ -512,7 +514,7 @@ export const agentChatActions = {
       t: m.t, elapsedMs: m.elapsedMs || 0, template: m.template || null, steps: m.steps || [],
       matchGroups: buildMatchGroups(m.proposal ? (m.proposal.matches || m.matches) : m.matches, p),
       matches: m.matches || [], scenarioLine: m.scenarioLine || null, feedback: m.feedback || null,
-      card: m.card || null, raw: m,
+      card: m.card || null, raw: m, nums: m.nums || null,
       chips: (m.chips || []).map(c => ({ key: c.kind + c.id, label: '#' + c.label, kind: c.kind })),
       refs: (m.refs || []).map((r, i) => ({
         key: r.kind + i, kind: r.kind, label: r.label,
