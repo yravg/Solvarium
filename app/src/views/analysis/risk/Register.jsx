@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { RiskStyle, RunStamp, riskState, download, startRun, fmtFinish, fmt1, regStore } from './common.jsx';
 import { riskTags, riskCaption } from './Results.jsx';
-import { PROB_BANDS, IMPACT_BANDS, CATEGORIES, cellOf, score, heat, scoreHeat, sortRegister, parseDue, isOverdue, proposeRisks, acceptProposal, validateRisk, registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx } from '../../../analysis/risk/register.js';
+import { PROB_BANDS, IMPACT_BANDS, CATEGORIES, cellOf, score, heat, scoreHeat, sortRegister, parseDue, isOverdue, proposeRisks, p6Risks, acceptProposal, validateRisk, registerToCsv, registerFromCsv, registerToXlsx, registerFromXlsx } from '../../../analysis/risk/register.js';
 import { DEMO_PROPOSED, DEMO_ACT_MAP } from '../../../analysis/risk/demo.js';
 import { docRisks, applyDocRisks, kbFacts } from '../../../agent/docRisks.js';
 import { percentiles } from '../../../analysis/risk/sensitivity.js';
@@ -20,7 +20,7 @@ export function proposals(ctx, st) {
   const done = (ctx.an.risk && ctx.an.risk.decided) || {};
   const list = ctx.isDemo && (!ctx.project || !ctx.an.risk || !ctx.an.risk.result) ? DEMO_PROPOSED.map(p => ({ ...p, actsShown: p.acts, acts: p.acts.map(a => DEMO_ACT_MAP[a] || a) }))
     // ponytail: the knowledge base is parsed from localStorage on every call; cache it if it shows in profiles
-    : [...proposeRisks(ctx.project, ctx.cpm, st.result), ...docRisks(kbFacts(), { project: ctx.project, register: st.register }).rows];
+    : [...proposeRisks(ctx.project, ctx.cpm, st.result), ...p6Risks(ctx.project, st.register), ...docRisks(kbFacts(), { project: ctx.project, register: st.register }).rows];
   return list.filter(p => !done[p.text]);
 }
 
