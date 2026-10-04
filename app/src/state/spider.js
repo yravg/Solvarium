@@ -161,7 +161,7 @@ export const spiderActions = {
 
   // ---------- Spider RSC levelling ----------
   /** Level with Spider's resource-constrained scheduling (Advance) or SchedMate's best of variants; replaces the leveled plan, one Undo step */
-  spiderLevelRun(opts = {}, { silent = false } = {}) {
+  spiderLevelRun(opts = {}, { silent = false, write = (plan) => Object.assign(this, plan) } = {}) { // write: the chat hands its commit (AGT-001)
     if (!this.project || !this.project.spiderSource) return;
     if (this._spDragJob) this.spiderRscDragCancel(); // the plan it was computing for is replaced
     const c = this.calcState();
@@ -172,7 +172,7 @@ export const spiderActions = {
     if (!silent) this.snapUndo('Spider RSC');
     const plan = levelledForApp(this.project, run, { day0: this.startUTC() });
     runs.set(plan, run);
-    this.leveled = plan; this.levelEvents = plan.events; this._critCache = null; this._opt = null; this._dragCache = {};
+    write({ leveled: plan, levelEvents: plan.events }); this._critCache = null; this._opt = null; this._dragCache = {};
     c.level = { on: true, ...run.options };
     this.calcPersist();
     if (!silent) {

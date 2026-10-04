@@ -1,6 +1,7 @@
 // Headless checks for the scheduling-agent pipeline against the construction
 // dataset: intent parsing, scoping, proposal edits, apply + replan.
 import { appSource } from './appSource.mjs';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import * as T from '../src/agent/templates.js';
@@ -596,7 +597,7 @@ const p = E.buildConstruction();
   const demo = AT.answerAnalysis('What is the P80 finish?', { isDemo: true, demo: RIVERSIDE });
   check('analysis: demo P80 answer cites run and links Risk', demo.text[1].b === RIVERSIDE.risk.p80 && /seed 42/.test(demo.meta) && demo.ref.to.join('/') === 'risk/results');
   const meta = { name: 'P', rev: 'rev 01', dataDate: '01/07/2024', startDate: '2024-07-01' };
-  const env = { E, project: p, meta, parity: { state: 'passed' }, F: PK.facts(E, p, '2024-07-01', null), sim: null, isDemo: false };
+  const env = { schedule: scheduleApi({ E, project: p }), project: p, meta, parity: { state: 'passed' }, F: PK.facts(E, p, '2024-07-01', null), sim: null, isDemo: false };
   check('analysis: no simulation → no P-date quoted', /No simulation/.test(AT.answerAnalysis('P80?', env).text[0]));
   check('analysis: no crash slopes → says where to set them', /not set/.test(AT.answerAnalysis('crash to least cost', env).text[0]));
   const crash = p.activities.filter(a => a.dur > 2).map(a => ({ id: a.id, maxCutWd: 1, slope: 2 }));

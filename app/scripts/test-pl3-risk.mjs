@@ -2,6 +2,7 @@
 // "% after mitigation" on a stored risk, removal influence per risk / per group / All Threats, pre and post (QSR-006). Pure logic against the real
 // modules plus static wiring checks of the screens. No DOM, no client data.
 import fs from 'fs';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
 import * as E from '../src/engine/engine.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { pct } from '../src/analysis/risk/sample.js';
@@ -172,7 +173,7 @@ section('RSK-002: risks created and updated from documents, every estimate with 
     && D.applyDocRisks(reg0, [b], { answers: { [b.id]: { prob: 20, o: 5, ml: 2, p: 4 } } }).refused.length === 1, 'an unanswered estimate stays flagged on the row (placeholder figure); the planner\'s answer settles it and is checked', JSON.stringify(n3));
   const again = D.docRisks(w.facts, { project: p, register: ap.register });
   ok(again.rows.every(r => r.state === 'update' && !Object.keys(r.patch).length && r.ask.length) && again.rows.length === 2, 'read again after accepting: nothing is created twice, only the open questions remain', JSON.stringify(again.rows.map(r => [r.id, r.state, r.patch])));
-  const env = { E, project: p, meta: { rev: 'rev 01', dataDate: '01/07/2024' }, register: reg0, facts: w.facts }, ans = AT.answerAnalysis('Identify risks', env), plain = AT.answerAnalysis('Identify risks', { ...env, facts: [] });
+  const env = { schedule: scheduleApi({ E, project: p }), project: p, meta: { rev: 'rev 01', dataDate: '01/07/2024' }, register: reg0, facts: w.facts }, ans = AT.answerAnalysis('Identify risks', env), plain = AT.answerAnalysis('Identify risks', { ...env, facts: [] });
   const body = ans.text.map(x => (typeof x === 'string' ? x : x.b)).join('');
   ok(ans.risks.rows.filter(r => r.origin === 'document').length === 3 && ans.risks.questions.length === 3 && /2 from documents/.test(body) && /1 register update/.test(body) && /Risk review rev B, line 4/.test(body) && /Questions \(3\)/.test(body)
     && !plain.risks.rows.some(r => r.origin === 'document') && !/document/.test(plain.text.map(x => (typeof x === 'string' ? x : x.b)).join('')), 'the agent\'s "Identify risks" lists the document risks, the update and the questions; without documents the answer is unchanged', body.slice(0, 300));

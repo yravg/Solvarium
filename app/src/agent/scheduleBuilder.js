@@ -161,7 +161,7 @@ export function parseReply(out) {
  * Constraint-aware (GEN-005): activity.constraint { type, date } becomes the engine constraint, spec.caps { resource: n } the capacity,
  * and with caps the dates are the levelled ones (AIRL, LST order). → dates { id: { start, finish } } ISO.
  */
-export function checkSpec(E, spec, answers, today) {
+export function checkSpec(schedule, spec, answers, today) {
   const problems = [];
   const raw = (a) => (Array.isArray(a.preds) ? a.preds : []);
   // a predecessor is an ID (FS, no lag) or { id, type, lag } (a template, GEN-006)
@@ -186,13 +186,13 @@ export function checkSpec(E, spec, answers, today) {
   const resIds = new Map(), caps = spec.caps && typeof spec.caps === 'object' ? spec.caps : null;
   const cstrOf = (a) => {
     const c = a.constraint; if (!c) return null;
-    if (!E.CSTR_TYPES.includes(c.type) || !isIso(c.date)) { problems.push({ kind: 'bad_constraint', id: a.id }); return null; }
+    if (!schedule.constraintTypes().includes(c.type) || !isIso(c.date)) { problems.push({ kind: 'bad_constraint', id: a.id }); return null; }
     return { cstr: { type: c.type, day: Math.round((Date.parse(c.date) - Date.parse(start)) / 864e5) + (/^M?F/.test(c.type) ? 1 : 0) } }; // a finish day is exclusive
   };
   for (const a of acts) for (const r of a.resources || []) if (r && r.name && !resIds.has(r.name)) resIds.set(r.name, 'R' + (resIds.size + 1));
   const project = {
     key: 'ai-built', name: String(spec.name || trIn(answers.lang || 'en', 'builder.default_name')), unit: 'wd', horizon: H, defaultCal: 'main',
-    calendars: { main: E.makeCalendar('main', wd + '-day week', week, day0, H) },
+    calendars: { main: schedule.calendar('main', wd + '-day week', week, day0, H) },
     resources: [...resIds].map(([name, rid]) => ({ id: rid, name, cap: caps && caps[name] != null && Number.isFinite(+caps[name]) ? Math.max(0, +caps[name]) : Math.max(1, ...acts.flatMap(a => (a.resources || []).filter(r => r.name === name).map(r => Number(r.qty) || 1))), rate: 0, color: '#3E7CB1' })),
     activities: acts.map(a => ({
       id: a.id, name: String(a.name || a.id), wbs: a.wbs ? String(a.wbs) : undefined, dur: Number.isInteger(a.dur) && a.dur >= 0 ? a.dur : 0,
@@ -206,11 +206,11 @@ export function checkSpec(E, spec, answers, today) {
   for (const a of project.activities) for (const r of project.resources) if ((a.req[r.id] || 0) > r.cap) problems.push({ kind: 'over_cap', id: a.id, pred: r.name });
   let finish = null, dates = null;
   if (!problems.some(p => p.kind === 'loop')) {
-    const cpm = E.solveCPM(project);
+    const cpm = schedule.cpm(project);
     if (!cpm.ok) problems.push({ kind: 'unsolvable', id: '—' });
     else {
       for (const a of project.activities) if (!Number.isFinite(cpm.F[a.id]) || cpm.F[a.id] > H) problems.push({ kind: 'unsolvable', id: a.id });
-      const lev = caps && !problems.length ? E.airl(project, E.makeOrder(project, 'LST')) : null, sch = lev && lev.ok ? lev : cpm;
+      const lev = caps && !problems.length ? schedule.level(schedule.order(project, 'LST'), project) : null, sch = lev && lev.ok ? lev : cpm;
       const last = Math.max(0, ...project.activities.map(a => sch.F[a.id] || 0));
       finish = addDays(start, Math.max(0, last - 1));
       dates = Object.fromEntries(project.activities.map(a => [a.id, { start: addDays(start, sch.S[a.id]), finish: addDays(start, a.dur ? sch.F[a.id] - 1 : sch.S[a.id]) }]));
@@ -246,7 +246,7 @@ const memo = new Map();
  * else sample data. → { spec, project, problems, startDate, finish, dates, source } and, when the source gave dates (activity start / finish),
  * diffs + diffText (GEN-004); an activity's source { doc, page, table } becomes its srcRef and a note line (GEN-007).
  */
-export async function generate({ E, answers, lang, chat = null, modelId = '', seed = 1, today }) {
+export async function generate({ schedule, answers, lang, chat = null, modelId = '', seed = 1, today }) {
   const a = { ...answers, lang };
   let spec, source = chat ? 'model' : 'sample';
   if (!chat) spec = mockSpec(a, lang);
@@ -263,7 +263,7 @@ export async function generate({ E, answers, lang, chat = null, modelId = '', se
     }
     spec = trimToDetail(JSON.parse(memo.get(key)), answers.detail);
   }
-  const res = { spec, ...checkSpec(E, spec, a, today), source }, acts = spec.activities || [], sid = (x) => String(x.id || '').trim();
+  const res = { spec, ...checkSpec(schedule, spec, a, today), source }, acts = spec.activities || [], sid = (x) => String(x.id || '').trim();
   if (res.dates && acts.some(x => x.start || x.finish || x.source)) {
     const G = await import('../workspace/logic/genSource.js');
     if (acts.some(x => x.start || x.finish)) {

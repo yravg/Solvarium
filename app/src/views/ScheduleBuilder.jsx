@@ -4,6 +4,7 @@
 //   modelName, templates: [{ key, label, onClick }], canVersion, onOpen(result, mode, lang) → Promise
 import React, { useState, lazy, Suspense } from 'react';
 import * as E from '../engine/engine.js';
+import { scheduleApi } from '../agent/scheduleApi.js';
 import { STEPS, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, generate, problemText, changeCount, trIn } from '../agent/scheduleBuilder.js';
 
 const mono = "'IBM Plex Mono',monospace";
@@ -35,7 +36,7 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
   const edit = (k) => { setSt(s => editStep(s, k)); setDraft(k === 'detail' ? '' : st.answers[k] || ''); setRes(null); };
   const run = async (useSample) => {
     setBusy(true); setErr(''); setSample(!!useSample);
-    try { setRes(await generate({ E, answers: st.answers, lang: st.lang, chat: useSample ? null : b.chat, modelId: b.modelName || '', today: today() })); }
+    try { setRes(await generate({ schedule: scheduleApi({ E }), answers: st.answers, lang: st.lang, chat: useSample ? null : b.chat, modelId: b.modelName || '', today: today() })); }
     catch (e) { setErr(t('builder.error', { msg: e.message })); }
     finally { setBusy(false); }
   };

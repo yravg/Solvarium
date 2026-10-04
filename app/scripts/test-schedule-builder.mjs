@@ -2,6 +2,7 @@
 // model output, opening as a project or version with Undo. No network: a scripted mock model.
 // Usage: node scripts/test-schedule-builder.mjs
 import fs from 'node:fs';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
 import crypto from 'node:crypto';
 import * as E from '../src/engine/engine.js';
 import { STEPS, SCOPE, DETAILS, startBuilder, stepKey, atSummary, answerStep, skipStep, editStep, summaryRows, columnsFor, detectLang, generate, problemText, mockSpec, openBuilt } from '../src/agent/scheduleBuilder.js';
@@ -53,7 +54,7 @@ ok(sampleId.activities[1].name === 'Mobilisasi lapangan', 'sample activity names
 console.log('detail levels (sample data)');
 const base = { describe: 'Warehouse', type: 'building', start: '2026-11-02', calendar: '5' };
 for (const d of DETAILS) {
-  const r = await generate({ E, answers: { ...base, detail: d }, lang: 'en', today: TODAY });
+  const r = await generate({ schedule: scheduleApi({ E }), answers: { ...base, detail: d }, lang: 'en', today: TODAY });
   const cols = columnsFor(d), extra = ['resources', 'materials', 'cost'];
   const want = extra.slice(0, DETAILS.indexOf(d));
   const has = extra.filter(k => r.spec.activities.some(a => k in a));
@@ -61,7 +62,7 @@ for (const d of DETAILS) {
     d + ': columns ' + cols.join(', ') + '; others absent');
 }
 {
-  const r = await generate({ E, answers: { ...base, detail: 'cost' }, lang: 'en', today: TODAY });
+  const r = await generate({ schedule: scheduleApi({ E }), answers: { ...base, detail: 'cost' }, lang: 'en', today: TODAY });
   ok(r.source === 'sample' && r.finish && r.finish > '2026-11-02' && r.spec.wbs.length === 5, 'sample preview: WBS, planned finish ' + r.finish);
   const cpm = E.solveCPM(r.project);
   ok(cpm.ok && r.project.calendars.main.day0 === 0 && r.project.activities.every(a => a.cal === 'main'), 'engine solves the sample on its calendar (start on a Monday)');
@@ -77,18 +78,18 @@ const good = { name: 'Depot', workdays: 6, wbs: ['W1'], activities: [
 {
   let prompt = null;
   const chat = async (system, messages) => { prompt = { system, messages }; return { text: 'Here you go:\n```json\n' + JSON.stringify(good) + '\n```' }; };
-  const r = await generate({ E, answers: { ...base, detail: 'resources' }, lang: 'en', chat, modelId: 'mock', today: TODAY });
+  const r = await generate({ schedule: scheduleApi({ E }), answers: { ...base, detail: 'resources' }, lang: 'en', chat, modelId: 'mock', today: TODAY });
   ok(r.source === 'model' && !r.problems.length && r.spec.activities.length === 3, 'a valid reply is accepted (JSON inside prose is read)');
   ok(r.spec.activities.every(a => !('materials' in a) && !('cost' in a)) && r.project.resources[0].cap === 3, 'fields beyond the detail level are dropped; resources become engine resources');
   ok(/Write every name in English/.test(prompt.system) && /"seed":1/.test(prompt.messages[0].content), 'the prompt carries the language and the seed');
   let calls = 0;
   const counting = async () => { calls++; return { text: JSON.stringify(good) }; };
-  const a1 = await generate({ E, answers: { ...base, detail: 'cost', x: 1 }, lang: 'en', chat: counting, modelId: 'm', seed: 7, today: TODAY });
-  const a2 = await generate({ E, answers: { ...base, detail: 'cost', x: 1 }, lang: 'en', chat: counting, modelId: 'm', seed: 7, today: TODAY });
+  const a1 = await generate({ schedule: scheduleApi({ E }), answers: { ...base, detail: 'cost', x: 1 }, lang: 'en', chat: counting, modelId: 'm', seed: 7, today: TODAY });
+  const a2 = await generate({ schedule: scheduleApi({ E }), answers: { ...base, detail: 'cost', x: 1 }, lang: 'en', chat: counting, modelId: 'm', seed: 7, today: TODAY });
   ok(JSON.stringify(a1.spec.activities) === JSON.stringify(a2.spec.activities) && calls === 1, 'same answers, model and seed give the same activity list');
 }
 const bad = async (spec, kind, m) => {
-  const r = await generate({ E, answers: { ...base, detail: 'activities' }, lang: 'en', chat: reply(spec), modelId: 'bad' + Math.random(), today: TODAY });
+  const r = await generate({ schedule: scheduleApi({ E }), answers: { ...base, detail: 'activities' }, lang: 'en', chat: reply(spec), modelId: 'bad' + Math.random(), today: TODAY });
   ok(r.problems.some(p => p.kind === kind) && r.problems.every(p => problemText('en', p) && !/\{/.test(problemText('en', p))), m + ' → ' + r.problems.map(p => problemText('en', p)).join(' | '));
   return r;
 };
@@ -106,7 +107,7 @@ console.log('open as project / version, Undo');
 {
   const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
   const store = createStore({ E, storage: mem(), fetchText: async () => '' });
-  const r = await generate({ E, answers: { ...base, describe: 'Gudang logistik untuk proyek di Medan', detail: 'cost' }, lang: 'id', today: TODAY });
+  const r = await generate({ schedule: scheduleApi({ E }), answers: { ...base, describe: 'Gudang logistik untuk proyek di Medan', detail: 'cost' }, lang: 'id', today: TODAY });
   const n = await openBuilt(store, r, 'new', { today: TODAY });
   let rows = await store.projects();
   const p = rows.find(x => x.id === n.projectId);

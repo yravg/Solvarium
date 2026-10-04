@@ -10,7 +10,6 @@ import { recoveryPlan, recoveryByOptimiser } from '../analysis/forensics/recover
 import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.js';
 import { statusUpdate } from '../analysis/progress/status.js';
 import { parseProgressCsv } from '../analysis/progress/pulls.js';
-import { solveCPM } from '../engine/engine.js';
 import { canEditNow, cannotEditReason } from '../workspace/logic/appOps.js';
 
 const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -206,7 +205,7 @@ export function progressAnswer(q, env) {
   const mode = /\bfull\b/i.test(q) ? 'full' : /\bauto\b/i.test(q) ? 'auto' : 'partial';
   const r = statusUpdate(p, pr.rows, { mode, statusDay: pr.statusDay });
   if (!r.ok) return { text: ['The update cannot be previewed: ' + r.error + '.'], ref: PROGRESS_REF };
-  const d = (t) => dmy(addDaysIso(meta.startDate, t)), fin = (x) => { const c = solveCPM(x); return c.ok ? c.makespan : null; }, f0 = fin(p), f1 = fin(r.project);
+  const d = (t) => dmy(addDaysIso(meta.startDate, t)), fin = (x) => { const c = env.schedule.cpm(x); return c.ok ? c.makespan : null; }, f0 = fin(p), f1 = fin(r.project);
   const val = (c, v) => (v == null ? '—' : c.field === 'actStart' ? d(v) : c.field === 'actFinish' ? d(v - 1) : String(v));
   const ids = [...new Set(r.changes.map(c => c.id))];
   const lines = [

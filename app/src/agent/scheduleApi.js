@@ -1,17 +1,24 @@
 // AGT-001: the typed schedule API of the chat agent. The agent's turn code (state/agent.js, state/agentChat.js, agent/analysisTools.js,
-// agent/sources.js, the proposal impact, workspace/logic/chatWire.js and editStream.js) reaches the engine and the open plan only through
-// this object: it reads and solves freely, a change is a change set that `propose` hands to the planner, and `commit` is the one place
-// that writes the plan. The skills sandbox has the same contract in a worker (workspace/logic/skillWorkerCore.js SCHEDULE_API).
+// agent/sources.js, agent/scheduleBuilder.js, the proposal impact, workspace/logic/chatWire.js and editStream.js) reaches the engine and the
+// open plan only through this object: it reads and solves freely, a change is a change set that `propose` hands to the planner, and `commit`
+// is the one place that writes the plan. No module of agent/ and no state/agent*.js imports the engine (test:pl5-worker 'AGT-001'). The skills sandbox has the same contract in a worker (workspace/logic/skillWorkerCore.js SCHEDULE_API).
 import { toolGate } from './tiers.js';
 
 export const CHAT_SCHEDULE_API = {
-  read: { args: '()', returns: 'the open project (read only: activities, resources, calendars)' },
+  read: { args: '()', returns: 'a frozen copy of the open project (activities and resources copied, calendars shared)' },
   cpm: { args: '(project = open project)', returns: 'the CPM of the engine: { ok, makespan, makespanWd, ES, EF, LS, LF, TF, critical } or { ok: false, error }' },
   level: { args: '(order = current order, project = open project)', returns: 'the resource-levelled plan of the Level button' },
   levelAsync: { args: '(order = current order, project = open project)', returns: 'a promise of the same plan, made off the page from 2,000 activities' },
   order: { args: '(project, rule = "LST")', returns: '[id] priority order' },
   crashWhatIf: { args: '(activityId: string, cutDays: number)', returns: 'the finish with that activity shortened, on the current order' },
   costs: { args: '(project, result)', returns: '{ total, ... }' },
+  drag: { args: '(mode = "cpm")', returns: 'the drag table of the Drag Lab: { rows: [{ id, name, drag, dragWd, dragCost }] }' },
+  calendar: { args: '(id: string, name: string, week: [7 x 0 | 1], day0: number, horizon: number, options?)', returns: 'a working calendar of the engine' },
+  wdBetween: { args: '(calendar, fromDay: number, toDay: number)', returns: 'working days of the calendar between two days' },
+  constraintTypes: { args: '()', returns: '[string] the constraint types the engine solves' },
+  demo: { args: '()', returns: 'the built-in construction project (the accuracy benchmark runs on it)' },
+  optimize: { args: '(iterations?: number)', returns: 'undefined; starts the Optimize search of the header, the result is written by the app' },
+  relevelSpider: { args: '(changeSet, by = "planner")', returns: 'undefined; the Spider RSC plan levelled again, written through commit' },
   propose: { args: '(proposal: { summary: string, edits | rows: [object] })', returns: 'the proposal with its impact, status pending (nothing is applied)' },
   commit: { args: '(changeSet: { label: string, edits: [object] }, plan: { project?, baseline?, leveled?, levelEvents?, order?, orderRule? }, by = "planner")', returns: 'undefined; the planner only (tier T2)' },
 };
@@ -26,17 +33,28 @@ export function validateChangeSet(cs) {
 const PLAN_KEYS = ['project', 'baseline', 'leveled', 'levelEvents', 'order', 'orderRule'];
 const isProject = (p) => !!p && Array.isArray(p.activities);
 const need = (c, m) => { if (!c) throw new TypeError(m); };
+const frozen = (v) => { if (v && typeof v === 'object') { Object.values(v).forEach(frozen); Object.freeze(v); } return v; };
 
-/** host: the App (or, for read and cpm only, { E, project }). */
+/** host: the App, or { E, project? } where no plan is open (the Reports screen, the schedule builder): then level is plain AIRL. */
 export function scheduleApi(host) {
-  return Object.freeze({
-    read: () => host.project,
+  const api = Object.freeze({
+    read: () => { const p = host.project; return isProject(p) ? Object.freeze({ ...p, activities: frozen(structuredClone(p.activities)), resources: frozen(structuredClone(p.resources || [])) }) : p; },
     cpm: (project = host.project) => { need(isProject(project), 'cpm(project): a project'); return host.E.solveCPM(project); },
-    level: (order = host.order, project = host.project) => { need(Array.isArray(order) && isProject(project), 'level(order, project): an order and a project'); return host.levelPlan(order, project); },
+    level: (order = host.order, project = host.project) => { need(Array.isArray(order) && isProject(project), 'level(order, project): an order and a project'); return host.levelPlan ? host.levelPlan(order, project) : host.E.airl(project, order); },
     levelAsync: (order = host.order, project = host.project) => { need(Array.isArray(order) && isProject(project), 'levelAsync(order, project): an order and a project'); return project.activities.length < 2000 ? Promise.resolve(host.levelPlan(order, project)) : host.levelPlanAsync(order, project); },
     order: (project = host.project, rule = 'LST') => { need(isProject(project), 'order(project, rule): a project'); return host.E.makeOrder(project, rule); },
     crashWhatIf: (id, cut) => { need(id != null && Number.isFinite(cut), 'crashWhatIf(activityId, cutDays)'); return host.E.crashWhatIf(host.project, id, cut, { mode: 'airl', order: host.order }); },
     costs: (project, res) => { need(isProject(project) && res, 'costs(project, result)'); return host.E.computeCosts(project, res); },
+    drag: (mode = 'cpm') => { need(typeof mode === 'string', 'drag(mode): a mode name'); return host.dragTable(mode); },
+    calendar: (id, name, week, day0, horizon, options) => { need(typeof id === 'string' && Array.isArray(week) && week.length === 7 && Number.isFinite(day0) && Number.isFinite(horizon), 'calendar(id, name, week, day0, horizon, options)'); return host.E.makeCalendar(id, name, week, day0, horizon, options); },
+    wdBetween: (cal, a, b) => { need(cal && Number.isFinite(a) && Number.isFinite(b), 'wdBetween(calendar, fromDay, toDay)'); return host.E.wdBetween(cal, a, b); },
+    constraintTypes: () => host.E.CSTR_TYPES,
+    demo: () => host.E.buildConstruction(),
+    optimize: (iters) => { need(iters == null || Number.isFinite(iters), 'optimize(iterations): a number'); import('../workspace/logic/optRun.js').then(m => m.chatOptimise(host, iters), () => host.runOptimize()); },
+    relevelSpider: (cs, by = 'planner') => {
+      const e = validateChangeSet(cs); if (e) throw new TypeError('relevelSpider: ' + e);
+      host.spiderLevelRun({}, { silent: true, write: (plan) => api.commit(cs, plan, by) });
+    },
     propose: (p) => { const e = validateChangeSet({ label: p && p.summary, edits: p && (p.edits || p.rows || []) }); if (e) throw new TypeError('propose: ' + e); return host.attachProposalImpact(p); },
     commit: (cs, plan, by = 'planner') => {
       const e = validateChangeSet(cs); if (e) throw new TypeError('commit: ' + e);
@@ -46,4 +64,5 @@ export function scheduleApi(host) {
       Object.assign(host, plan);
     },
   });
+  return api;
 }
