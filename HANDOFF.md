@@ -1106,3 +1106,7 @@ Verified: every Node suite in `test.yml`, build, size budget, browser flows e2e-
 - Commits on local main, not pushed (no owner approval): `eaa15aa6` (worker CPM of an edit stops at 300,000 activities), `afb0a00f` (IMP-007 measured at 100k / 300k / 1M), `6b9640d1` (NFR-003 text), `3bfb95e4` (README counts 221 / 36 / 7).
 - Full gate on `3bfb95e4`: 108 pass, 1 fail. `test:deploy` fails on Windows only (`deploy/deploy.sh` has CRLF with `core.autocrlf=true`, the test wants an LF shebang); CI on Linux is not affected. Build and `test:singlefile-size` pass.
 - Open: IMP-007 stays partial (1M sync path: open 44 s, edit 44 s; tab crash after idle at 300k; Playwright needs a timeout at 1M). Owner: push approval, GEN-001 PDF dependency, ENG-013 P6 run.
+
+## 2026-10-05 IMP-007 findings 2-3 (pl8-scale2b)
+
+- histAutosave skips serialising above LAZY.rows (test:pl6-scale, 40 checks). Finding 3: measure script TIMEOUT/IDLE + lib-deadline.mjs. Finding 4 (1M edit blocks 44 s) needs a typed-array CPM in engine.js: owner decision, not built. 300k idle crash not reproduced; 300k idle re-measure not done.
