@@ -29,7 +29,7 @@ export function threads(comments) {
   return roots;
 }
 
-export const LIVE_EVENTS = ['hello', 'record', 'presence', 'comment', 'audit'];
+export const LIVE_EVENTS = ['hello', 'record', 'presence', 'comment', 'audit', 'change'];
 /**
  * on(type, data) gets every event of LIVE_EVENTS; poll() is the fallback (and the first read). It runs once at the start, every pollMs while the
  * stream is not open, and once each time the stream opens again (what was missed while it was down). onMode('push' | 'poll') says which one
