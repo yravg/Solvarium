@@ -351,7 +351,7 @@ export default class App extends React.Component {
     const evSrc = (phase === 'searching' && this._opt) ? this._opt.cur.res.events : (this.leveled ? this.leveled.events : null);
     if (evSrc) for (const e of evSrc) if (e.delayed > 0) delayedBy.set(e.id, e.delayed);
     const flash = st.lastMove && Date.now() - st.lastMove.t < 900 ? st.lastMove : null;
-    const prioRows = p.activities.map(a => {
+    const prioRows = this.simActs().map(a => {
       const i = posOf.get(a.id) ?? 0;
       const isFlash = flash && (flash.a === a.id || flash.b === a.id);
       const del = delayedBy.get(a.id);
