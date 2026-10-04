@@ -2,9 +2,11 @@
 //   runEngineJob({ op: 'cpm' | 'level', project, order?, rule?, opts? })   what E.solveCPM / E.airl return; 'level' leaves room for
 //                      resource-loaded level of effort (loeLoading.js levelAroundLOE: plain airl when the project has none)
 //   engineAsync(job)   the job in engineJob.worker.js; on the page when no worker can start or the project cannot be posted
+//   runSearch(job, post, ctl) / searchAsync(app, opt, opts)   the ordering search of Optimize off the page (NFR-003), below
+//   serve(post)        the message handler of the worker files
 //   wire(result)       the result as plain JSON (Sets and typed arrays as arrays): the answer of POST /api/orgs/:org/engine/run (server/engine.mjs)
 import * as E from '../../engine/engine.js';
-import { levelAroundLOE } from './loeLoading.js';
+import { levelAroundLOE, loeHold, reserveLOE } from './loeLoading.js';
 
 export function runEngineJob(job) {
   const p = job && job.project;
@@ -24,3 +26,60 @@ export const engineAsync = (job, spawn = browserWorker) => new Promise((resolve,
   w.onerror = () => { w.terminate(); local(); };
   try { w.postMessage(job); } catch { w.terminate(); local(); } // a project that cannot be cloned runs here
 });
+
+// ---- Optimize off the page (NFR-003): the search of state/schedule.js runOptimize, in the worker from 2,000 activities ----
+const pause = (ms) => new Promise(r => setTimeout(r, ms));
+const light = ({ curOrder, ...e }) => e; // a step event without the order of N ids
+
+/** job = { project, opts } (opts of E.createOptimizer). post({ total }) once the optimizer stands, post({ step }) for every new best and about
+ *  every 50 ms, post({ done: { order, res, iter } }) at the end: the best order and its plan (room left for loaded level of effort, as completeSearch
+ *  makes it on the page). ctl.stop ends the search with the best so far, ctl.pause holds it. */
+export async function runSearch(job, post, ctl = {}) {
+  const p = job.project, room = reserveLOE(p, loeHold(p, E.solveCPM(p))).project;
+  const opt = E.createOptimizer(room, job.opts), total = opt.total ?? job.opts.iters;
+  post({ total });
+  while (opt.iter < total && !ctl.stop) {
+    if (ctl.pause) { await pause(50); continue; }
+    const t1 = Date.now(); let e;
+    do { e = opt.step(); if (e.isBest) post({ step: light(e) }); } while (opt.iter < total && Date.now() - t1 < 50);
+    if (!e.isBest) post({ step: light(e) });
+    await pause(0); // a stop or a pause gets in here
+  }
+  const order = opt.best.order.slice();
+  post({ done: { order, res: room === p ? opt.best.res : levelAroundLOE(E, p, order), iter: opt.iter } });
+}
+
+export const serve = (post) => {
+  const ctl = {}, fail = (err) => post({ error: String((err && err.message) || err) });
+  return (m) => {
+    if (m.ctl) Object.assign(ctl, m.ctl);
+    else if (m.op === 'search') runSearch(m, post, ctl).catch(fail);
+    else try { post({ res: runEngineJob(m) }); } catch (err) { fail(err); }
+  };
+};
+
+/** The page side: `opt` is the stand-in the app holds as _opt ({ remote, iter, cur }); the events fill it and the convergence chart, the last one
+ *  hands the best plan to completeSearch. A stand-in the app no longer holds (Undo, another schedule, another run) ends the worker and drops the answer. */
+export function searchAsync(app, opt, opts, spawn = browserWorker) {
+  if (app._opt !== opt) return;
+  const job = { op: 'search', project: app.project, opts }, ctl = {};
+  let w = spawn();
+  const end = () => { if (w) w.terminate(); else ctl.stop = true; };
+  const tell = (c) => { if (w) w.postMessage({ ctl: c }); else Object.assign(ctl, c); };
+  const on = (m) => {
+    if (app._opt !== opt) return end();
+    if (m.error) { end(); app._opt = null; app.setState({ anim: { ...app.state.anim, phase: 'idle', playing: false } }); app.toastUndo('Optimize failed: ' + m.error); }
+    else if (m.total) { app._optTarget = m.total; opt.stop = () => tell({ stop: true }); opt.pause = (v) => tell({ pause: v }); }
+    else if (m.step) {
+      const e = m.step;
+      opt.iter = e.iter; app._optAccRate = Math.round((e.acceptRate || 0) * 100); app._optBestSpan = e.bestMakespan;
+      app.pushConv(e); if (e.accepted || e.isBest) app.pushLog(e);
+      app.setState({ convRev: app.state.convRev + 1 });
+    } else if (m.done) { end(); opt.iter = m.done.iter; opt.best = m.done; app.completeSearch(); }
+  };
+  const local = () => { w = null; runSearch(job, on, ctl).catch(err => on({ error: String((err && err.message) || err) })); };
+  if (!w) return local();
+  w.onmessage = (e) => on(e.data);
+  w.onerror = () => { w.terminate(); local(); };
+  try { w.postMessage(job); } catch { w.terminate(); local(); }
+}

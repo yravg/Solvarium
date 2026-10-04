@@ -84,7 +84,7 @@ export const agentChatActions = {
       if (q) this._agentTurn.queryType = q.type;
       if (q && q.type !== 'count' && q.type !== 'fix_housekeeping') {
         gate('q:' + q.type);
-        const a = this.agentAnswerQuery(q);
+        const a = await this.agentAnswerQuery(q);
         await this.agentReply({
           role: 'agent',
           text: (a.pre ? a.pre + '\n' : '') + a.text,
@@ -293,7 +293,7 @@ export const agentChatActions = {
     this.setState(s => ({ tab: 'agent', menu: null, agent: { ...s.agent, view: 'thread' } }));
     return true;
   },
-  agentDecide(msgT, accept, draft = false, by = 'planner') {
+  agentDecide(msgT, accept, draft = false, by = 'planner', plan) {
     if (!toolGate(accept ? 'accept' : 'reject', by).ok) return; // AGT-002: Accept is the planner's (T2)
     const ag = this.state.agent;
     const idx = ag.msgs.findIndex(m => m.t === msgT);
@@ -314,7 +314,7 @@ export const agentChatActions = {
       this.pushUpdate('rejected', 'Proposal rejected', prop.summary);
       return;
     }
-    if (!this._stream && !prop.fix && !prop.structural && (prop.edits || []).length >= 100 && !this.agentSpider()) { // BLK-006: a large set shows up live, chunk by chunk, then Accept runs as usual
+    if (!this._stream && !plan && !prop.fix && !prop.structural && (prop.edits || []).length >= 100 && !this.agentSpider()) { // BLK-006: a large set shows up live, chunk by chunk, then Accept runs as usual
       this._stream = 1; import('../workspace/logic/editStream.js').then(m => m.streamAccept(this, prop.edits)).catch(() => true)
         .then(go => { this._stream = go ? 2 : 0; if (go) try { this.agentDecide(msgT, true, draft, by); } finally { this._stream = 0; } });
       return;
@@ -348,6 +348,14 @@ export const agentChatActions = {
       this.agentPush({ role: 'agent', text: 'Could not apply the edits: ' + cpm.error + '\nProposal left pending — schedule unchanged.', chips: [], mode: 'rules', warn: true });
       return;
     }
+    // NFR-003: the re-level of a large levelled schedule is made in the engine worker first; Accept then runs as usual with that plan in hand
+    if (!plan && wasLeveled && proj.activities.length >= 2000 && !(this.spiderRunOf(this.leveled) && this.spiderOn())) {
+      if (this._relevel) return;
+      const p0 = this.project, o0 = this.order, order = prop.structural ? S.order(proj, 'LST') : o0;
+      this._relevel = 1; this.toastUndo('Levelling ' + proj.activities.length + ' activities…', 60000);
+      S.levelAsync(order, proj).catch(() => S.level(order, proj)).then(r => { this._relevel = 0; if (this.project === p0 && this.order === o0) this.agentDecide(msgT, true, draft, by, r); });
+      return;
+    }
     this.snapUndo('Accept'); this._wsAccepts = (this._wsAccepts | 0) + 1; // counted in the unsaved-changes prompt (F02)
     const auditChanges = diffProjects(this.project, proj);
     const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
@@ -361,7 +369,7 @@ export const agentChatActions = {
       this.spiderLevelRun({}, { silent: true }); // the Spider plan is levelled again on the edited project
       after = this.span(this.leveled); kind = 'Spider RSC leveled';
     } else if (wasLeveled) {
-      const res = S.level(this.order, proj);
+      const res = plan || S.level(this.order, proj);
       S.commit(cs, { leveled: res, levelEvents: res.events }, by);
       after = this.span(res); kind = 'AIRL leveled';
     } else {

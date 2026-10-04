@@ -91,7 +91,10 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   const finish = (why) => {
     if (stopped) return; stopped = true; clearInterval(h);
     if (app._opt && app.state.anim.phase === 'searching') app.completeSearch();
-    done(record({ status: 'ok', ms: Math.round((now() - t0) * 10) / 10, seed, engineRun: m.run, cancelled: why === 'cancel', timedOut: why === 'budget', iterations: app._opt ? app._opt.iter : null }));
+    // NFR-003: a search in the engine worker hands its best plan over a moment after it is told to stop; the run is recorded once that plan is on screen
+    const rec = () => (app._opt && app._opt.remote && app.state.anim.phase === 'searching' ? setTimeout(rec, 30)
+      : done(record({ status: app.leveled ? 'ok' : 'aborted', ms: Math.round((now() - t0) * 10) / 10, seed, engineRun: m.run, cancelled: why === 'cancel', timedOut: why === 'budget', iterations: app._opt ? app._opt.iter : null })));
+    rec();
   };
   const h = setInterval(() => {
     const opt = app._opt;

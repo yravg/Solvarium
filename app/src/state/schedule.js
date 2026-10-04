@@ -60,13 +60,15 @@ export const scheduleActions = {
   // The AIRL plan of an order, made on the page. ENG-017: with room for the demand of resource-loaded level-of-effort activities
   // (workspace/logic/loeLoading.js; plain airl when the project has none).
   levelPlan(order = this.order, project = this.project) { return levelAroundLOE(this.E, project, order); },
+  // The same plan made in the engine worker (on the page when no worker can start): the chat's Level and the re-level of an Accept ask here.
+  levelPlanAsync(order = this.order, project = this.project) { return import('../workspace/logic/engineJob.js').then(m => m.engineAsync({ op: 'level', project, order })); },
   // ENG-012 / NFR-003: Level on a large schedule runs in the engine worker (workspace/logic/engineJob.js, the same plan), so the page
   // stays live; a schedule that changed meanwhile drops the answer. Returns a promise that settles once the plan is on screen.
   levelAsync(animate) {
     const p = this.project, order = this.order, mine = () => this.project === p && this.order === order;
     if (p.activities.length < 2000) return this.runLevel(animate);
     this.toastUndo('Levelling ' + p.activities.length + ' activities…', 60000);
-    return import('../workspace/logic/engineJob.js').then(m => m.engineAsync({ op: 'level', project: p, order }))
+    return scheduleActions.levelPlanAsync(order, p)
       .then(res => { if (mine()) this.runLevel(animate, res); }, () => { if (mine()) this.runLevel(animate, this.levelPlan()); });
   },
   // Every Level of the app comes here (header, KPI strip, footer, inspector, F14, F17, F34, F36, F86, commands). Without a plan in hand
@@ -95,12 +97,16 @@ export const scheduleActions = {
   runOptimize() {
     tickOnboarding('optimize');
     if (this.state.anim.phase === 'searching') { // toggle pause
+      if (this._opt && this._opt.pause) this._opt.pause(this.state.anim.playing);
       this.setState({ anim: { ...this.state.anim, playing: !this.state.anim.playing } });
       if (!this.state.anim.playing) this.startLoop();
       return;
     }
     this.snapUndo('Optimize');
-    if (!this.leveled) { const res = this.levelPlan(); this.leveled = res; this.levelEvents = res.events; }
+    // NFR-003: from 2,000 activities the whole search (first plan, optimizer, every step) runs in the engine worker (engineJob.js
+    // searchAsync); the page keeps a stand-in as _opt that the worker's events fill, and the plan before stays on screen until the best arrives
+    const big = this.project.activities.length >= 2000 && !this.project.domain;
+    if (!this.leveled && !big) { const res = this.levelPlan(); this.leveled = res; this.levelEvents = res.events; }
     const tw = this.tw();
     const fastEligible = this.state.objective === 'time' && this.E.isFastProject && this.E.isFastProject(this.project);
     const autoIters = fastEligible ? (this.project.activities.length > 60 ? 88000 : 20000) : this.targetIters();
@@ -111,9 +117,10 @@ export const scheduleActions = {
     const bk = this.bestKnown();
     if (bk) optOpts.warmStarts = [bk.order];
     // ENG-017: the search levels against the capacity the loaded level-of-effort demand leaves free (the project itself when there is none)
-    const room = reserveLOE(this.project, loeHold(this.project, this.E.solveCPM(this.project))).project;
+    const room = big ? this.project : reserveLOE(this.project, loeHold(this.project, this.E.solveCPM(this.project))).project;
     this._optLoe = room !== this.project;
-    this._opt = (this.project.domain ? ARCL.createSolver : this.E.createOptimizer)(room, optOpts); // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer
+    if (big) { const opt = this._opt = { remote: true, iter: 0, cur: { res: this.curSchedule() } }; import('../workspace/logic/engineJob.js').then(m => m.searchAsync(this, opt, optOpts)); }
+    else this._opt = (this.project.domain ? ARCL.createSolver : this.E.createOptimizer)(room, optOpts); // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer
     this._optTarget = this._opt.total ?? iters;
     this._optAccRate = 0; this._optBestSpan = null;
     this.conv = [];
@@ -125,6 +132,7 @@ export const scheduleActions = {
   },
   finishSearch() {
     const opt = this._opt; if (!opt) return;
+    if (opt.remote) return this.completeSearch(); // the worker already runs flat out: skip = keep the best so far
     if (!opt.fast) {
       while (opt.iter < this._optTarget) { const e = opt.step(); if (opt.iter % 25 === 0 || e.isBest) this.pushConv(e); }
       this.completeSearch();
@@ -147,6 +155,11 @@ export const scheduleActions = {
   },
   completeSearch() {
     const opt = this._opt;
+    if (opt.remote && !opt.best) { // a search in the worker ends with its best so far and comes back here; before it has one the run is dropped
+      if (opt.stop) return opt.stop();
+      this._opt = null; this.stopLoop(); this.setState({ anim: { ...this.state.anim, phase: 'idle', playing: false } });
+      return;
+    }
     this.order = opt.best.order.slice();
     this.leveled = this._optLoe ? this.levelPlan() : opt.best.res; // loaded level of effort: the best order on the real capacity, that demand counted
     this.levelEvents = this.leveled.events; this._critCache = null; this._dragCache = {};
@@ -210,6 +223,7 @@ export const scheduleActions = {
         }
       } else if (anim.phase === 'searching') {
         const opt = this._opt;
+        if (opt.remote) return;
         let last = null;
         if (opt.fast) {
           const budget = anim.speed >= 16 ? 14 : anim.speed >= 4 ? 9 : 3;
