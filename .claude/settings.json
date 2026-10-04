@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      { "matcher": "Write|Edit|MultiEdit", "hooks": [ { "type": "command", "command": "(node \"C:/Users/Enrico D. Marlon/.yraverage/hub.mjs\" sync --quiet >/dev/null 2>&1 &)" } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "(node \"C:/Users/Enrico D. Marlon/.yraverage/hub.mjs\" sync --quiet >/dev/null 2>&1 &)" } ] }
+    ],
+    "SubagentStop": [
+      { "hooks": [ { "type": "command", "command": "(node \"C:/Users/Enrico D. Marlon/.yraverage/hub.mjs\" sync --quiet >/dev/null 2>&1 &)" } ] }
+    ]
+  }
+}
