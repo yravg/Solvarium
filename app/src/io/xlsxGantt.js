@@ -610,7 +610,7 @@ function stylesXml(colors) {
     '<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>',
     '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>'];
   const spanXfs = colors.map((c, i) => `<xf numFmtId="0" fontId="2" fillId="${i + 2}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`);
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ${XLNS}><fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font><font><sz val="8"/><name val="Calibri"/></font><font><sz val="7"/><color rgb="FF808080"/><name val="Calibri"/></font></fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${base.length + spanXfs.length}">${base.join('')}${spanXfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ${XLNS}><fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font><font><sz val="8"/><name val="Calibri"/></font><font><sz val="7"/><color rgb="FF808080"/><name val="Calibri"/></font></fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${base.length + spanXfs.length + 1}">${base.join('')}${spanXfs.join('')}<xf numFmtId="15" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 }
 const cStr = (col, row, text, s) => `<c r="${idxToCol(col)}${row}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xml(text)}</t></is></c>`;
 const cNum = (col, row, v, s) => `<c r="${idxToCol(col)}${row}" s="${s}"><v>${v}</v></c>`;
@@ -797,7 +797,10 @@ function closeTemplate(pkg) {
 // own styles and row layout; the source sheet stays as it was. A copy carries no drawing, control, hyperlink or printer part.
 // Without a template (or when a scenario runs past the template's date header) the book is fresh and every sheet shares one date axis.
 // Returns { buf, template, sheets: [sheet names in the order of tables then list] }.
-const plainSheet = (rows, headXf) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${XLNS}><sheetData>${rows.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => v == null || v === '' ? '' : typeof v === 'number' && isFinite(v) ? cNum(c + 1, i + 1, v, 0) : cStr(c + 1, i + 1, v, i ? 0 : headXf)).join('')}</row>`).join('')}</sheetData></worksheet>`;
+// A table cell: number, text, { d: ISO date }, { f: formula, v: value }, { b: bold text }. x = style ids { head, bold, date }; a table may carry widths and merges.
+const plainCell = (v, c, r, x) => v == null || v === '' ? '' : typeof v === 'number' && isFinite(v) ? cNum(c, r, v, 0) : typeof v !== 'object' ? cStr(c, r, v, r > 1 ? 0 : x.head)
+  : v.d ? cNum(c, r, isoToSerial(v.d), x.date) : v.f ? `<c r="${idxToCol(c)}${r}" s="0"><f>${xml(v.f)}</f><v>${+v.v || 0}</v></c>` : cStr(c, r, v.b, x.bold);
+const plainSheet = (tb, x) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${XLNS}>${tb.widths ? `<cols>${tb.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : ''}<sheetData>${tb.rows.map((r, i) => `<row r="${i + 1}">${r.map((v, c) => plainCell(v, c + 1, i + 1, x)).join('')}</row>`).join('')}</sheetData>${tb.merges && tb.merges.length ? `<mergeCells count="${tb.merges.length}">${tb.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}</worksheet>`;
 const modelColors = m => [...new Set([...m.vessels.flatMap(v => v.spans.map(s => s.colorRgb)), ...m.annotations.flatMap(a => (a.markers || []).map(k => k.colorRgb).filter(Boolean))])];
 const sheetOnly = sx => sx.replace(/<(drawing|legacyDrawing|legacyDrawingHF|picture|tableParts)\b[^>]*\/>/g, '')
   .replace(/<(oleObjects|controls|tableParts|hyperlinks|customProperties|extLst|mc:AlternateContent)\b[\s\S]*?<\/\1>/g, '')
@@ -824,7 +827,12 @@ export function scenariosToGanttWorkbook(list, opts = {}) {
         wb = wb.replace('</sheets>', `<sheet name="${xml(name)}" sheetId="${++sid}" r:id="rIdScenario${k}"/></sheets>`);
         sheets.push(name);
       };
-      const made = tables.map(tb => [nameOf(tb.name), plainSheet(tb.rows, 0)]);
+      // the table sheets get a bold font and a date style of their own, appended to the styles of the workbook
+      let st = strFromU8(pkg['xl/styles.xml']); const nF = +st.match(/<fonts count="(\d+)"/)[1], nX = +st.match(/<cellXfs count="(\d+)"/)[1];
+      st = st.replace(/<fonts count="\d+"/, `<fonts count="${nF + 1}"`).replace('</fonts>', '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>')
+        .replace(/<cellXfs count="\d+">/, `<cellXfs count="${nX + 2}">`).replace('</cellXfs>', `<xf numFmtId="0" fontId="${nF}" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="15" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>`);
+      pkg['xl/styles.xml'] = strToU8(st);
+      const made = tables.map(tb => [nameOf(tb.name), plainSheet(tb, { head: nX, bold: nX, date: nX + 1 })]);
       models.forEach((m, i) => made.push([nameOf(list[i].name), sheetOnly(templateSheet(t, m, modelColors(m), opts))]));
       for (const [name, sx] of made) add(name, sx);
       pkg['xl/workbook.xml'] = strToU8(wb); pkg['xl/_rels/workbook.xml.rels'] = strToU8(rels); pkg['[Content_Types].xml'] = strToU8(ct);
@@ -833,7 +841,7 @@ export function scenariosToGanttWorkbook(list, opts = {}) {
   }
   const dateStart = models.reduce((m, x) => x.dateStart < m ? x.dateStart : m, models[0].dateStart), dateEnd = models.reduce((m, x) => x.dateEnd > m ? x.dateEnd : m, models[0].dateEnd);
   const colors = [...new Set(models.flatMap(modelColors))];
-  const sheets = tables.map(tb => ({ name: nameOf(tb.name), xml: plainSheet(tb.rows, 1) }));
+  const sheets = tables.map(tb => ({ name: nameOf(tb.name), xml: plainSheet(tb, { head: 1, bold: 1, date: 6 + colors.length }) }));
   models.forEach((m, i) => { const name = nameOf(list[i].name); sheets.push({ name, xml: freshSheet({ ...m, dateStart, dateEnd }, colors, { ...opts, sheetName: name, title: (opts.title ? opts.title + ' · ' : '') + list[i].name }) }); });
   return { buf: freshPackage(sheets, colors), template: false, sheets: sheets.map(s => s.name) };
 }

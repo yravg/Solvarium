@@ -83,8 +83,10 @@ extra lanes (one more sheet row each) so no cell is written twice.
 
 ## scenariosToGanttWorkbook(list, opts)
 One workbook for several scenarios: `list = [{ name, project, res }]` (the open schedule first),
-`opts.tables = [{ name, rows }]` (`bookTables` in `workspace/logic/scenarioOps.js`: Summary, Changes)
-written as plain sheets in front. With `opts.template` + `opts.meta` every scenario is a copy of the
+`opts.tables = [{ name, rows, widths?, merges? }]` (`workspace/logic/scenarioOps.js`: `impactTable` Impact summary,
+`scopeTable` Scope and key dates, `bookTables` Summary and Changes) written as table sheets in front. A table cell is a
+number, a text, `{ d: ISO date }` (Excel date in a date style), `{ f: formula, v: value }` or `{ b: bold text }`.
+`res` is the plan the caller chose: the Scenarios window passes the AIRL levelled plan by default (CPM or Spider RSC on request). With `opts.template` + `opts.meta` every scenario is a copy of the
 schedule sheet inside the source workbook (source sheet, macros and styles untouched; the copies
 carry no drawings, form controls or hyperlinks). Otherwise, or when a scenario runs past the date
 header of the workbook, a fresh workbook with one shared date axis is written and
