@@ -1,4 +1,4 @@
-// UI smoke of the F47 Audience tab (RPT-001, 002, 003, 006) and the F66 QSRA chart (QSR-004, QSR-008) through the workspace dev harness. No client data.
+// UI smoke of the F47 Audience tab (RPT-001, 002, 003, 006) and the F66 QSRA chart (QSR-004, QSR-008) through the workspace dev harness, and the QSRA report of the chat (QSR-013) on the app. No client data.
 // Usage: UI_URL=http://localhost:33185 node scripts/test-pl2-reports-ui.mjs      (npx vite --port 33185 first)
 import { chromium } from 'playwright';
 
@@ -47,6 +47,51 @@ try {
   ok(/approved/.test(await text('f47a-dec-D1')) && /10 d/.test(await text('f47a-dec-D1')) && /15,000/.test(await text('f47a-dec-D1')) && /^0 pending/i.test(await text('f47a-dec-sum')), 'the approved date closes it: 10 d, 15,000', await text('f47a-dec-D1'));
   await pg.click(T('f47a-src-moved-0'));
   ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'gantt', 'Source opens the basis of the statement (the Gantt)');
+
+  console.log('F66 QSRA chart and removal grouping');
+  await openWin('F66', { tab: 'risks' });
+  const acts = await pg.evaluate(() => { const c = window.__wsApi.cpm(); return window.__wsApp.project.activities.filter(a => a.dur > 0 && c.TF[a.id] === 0).map(a => a.id); });
+  const set = async (id, v) => { await pg.fill(T(id), String(v)); await pg.press(T(id), 'Enter'); };
+  for (const [id, type, act, post] of [['R1', 'Supply', acts[0], 5], ['R2', 'Ground', acts[1], null], ['R3', '', acts[acts.length - 1], null]]) {
+    await set('f66-ev-id', id); await set('f66-ev-type', type); await set('f66-ev-acts', act); await set('f66-ev-prob', 60);
+    if (post != null) await set('f66-ev-post', post);
+    await pg.click(T('f66-ev-add'));
+    await pg.waitForSelector(T('f66-ev-' + id));
+  }
+  ok(/Supply/.test(await text('f66-ev-R1')) && (await pg.evaluate(() => window.__wsApp.project.ext.F66.events.map(e => [e.type, e.postProb]))).join() === 'Supply,5,Ground,,,', 'a risk is stored with its type and its probability after mitigation', await text('f66-ev-R1'));
+  await pg.click(T('f66-run'));
+  await pg.waitForSelector(T('f66-cdf'), { timeout: 60000 });
+  const wdOf = async (k) => +(/(-?\d+) wd/.exec(await text('f66-cdf-m-' + k)) || [])[1];
+  const det = await wdOf('det'), pre90 = await wdOf('pre90'), post90 = await wdOf('post90');
+  ok(/Deterministic/.test(await text('f66-cdf-m-det')) && /Pre P90/.test(await text('f66-cdf-m-pre90')) && /Post P90/.test(await text('f66-cdf-m-post90')) && det <= post90 && post90 < pre90, 'the chart shows Deterministic, Pre P90 and Post P90; mitigation brings P90 forward', [det, pre90, post90].join());
+  ok(await pg.locator(T('f66-cdf-pre')).count() === 1 && await pg.locator(T('f66-cdf-post')).count() === 1 && await pg.locator('[data-testid^="f66-cdf-line-"]').count() === 3, 'two curves and three marker lines are drawn');
+  await pg.check(T('f66-cdf-density'), { force: true });
+  ok(await pg.locator(T('f66-cdf-bars') + ' rect').count() > 2, 'Density draws the bars of both runs');
+  await pg.check(T('f66-cdf-zoom-tail'), { force: true });
+  ok(/outside the zoom/.test(await text('f66-cdf-m-det')) && await pg.locator(T('f66-cdf-line-det')).count() === 0 && await pg.locator(T('f66-cdf-line-pre90')).count() === 1, 'zoom to the tail: the deterministic marker is outside and says so');
+  await pg.check(T('f66-cdf-view-grid'), { force: true });
+  ok(await pg.locator(T('f66-cdf-grid') + ' tbody tr').count() === 9 && new RegExp('^P90 ' + pre90 + ' wd ' + post90 + ' wd').test(await text('f66-cdf-row-90')) && !(await pg.isVisible(T('f66-cdf'))), 'Grid shows the percentiles of both runs instead of the chart', await text('f66-cdf-row-90'));
+  await pg.click(T('f66-removal-run'));
+  await pg.waitForSelector(T('f66-rm-ALL'), { timeout: 60000 });
+  ok(await pg.locator('[data-testid^="f66-grp-"]').count() === 0, 'no grouping: a plain list');
+  await pg.check(T('f66-group-type'), { force: true });
+  const order = await pg.locator(T('f66-removal') + ' tbody tr').evaluateAll(rs => rs.map(r => r.dataset.testid.replace(/^f66-(grp|rm)-/, '')));
+  ok(order.join() === 'Ground,R2,Supply,R1,none,R3,ALL' && /No type/i.test(await text('f66-grp-none')), 'by type: a header per type, the risks without a type after them, all risks removed last', order.join());
+
+  console.log('QSRA agent report in the chat (QSR-013)');
+  await pg.goto(BASE);
+  // the App class instance, through the React fiber of the root (as scripts/test-pl2-agent-ui.mjs)
+  await pg.waitForFunction(() => {
+    const root = document.getElementById('root'), k = root && Object.keys(root).find(x => x.startsWith('__reactContainer$'));
+    let f = k && root[k]; const seen = [];
+    while (f) { if (f.stateNode && f.stateNode.agentAnalysis) { window.__app = f.stateNode; return f.stateNode.state.ready; } f = f.child || (seen.push(f), f.sibling) || null; }
+    return false;
+  }, null, { timeout: 60000 });
+  await pg.evaluate(() => window.__app.initDataset('j30', false));
+  await pg.waitForFunction(() => window.__app.state.ready && window.__app.state.datasetKey === 'j30' && window.__app.project, null, { timeout: 60000 });
+  await pg.evaluate(() => { const p = window.__app.project, inputs = {}; for (const a of p.activities) if (a.dur > 0) inputs[a.id] = { o: a.dur, ml: a.dur, p: a.dur + 3, dist: 'tri' }; return new Promise(res => window.__app.setState(s => ({ an: { ...s.an, risk: { ...(s.an.risk || {}), inputs, iterations: 1000 } } }), res)); });
+  const rep = await pg.evaluate(async () => { const r = await window.__app.agentAnalysis('Give me the QSRA report with the P80 finish', null); return r ? r.text : ''; });
+  ok(['**What changed**', '**Impact on the decision**', '**Assumptions to check**', '**Follow-up actions**'].every(h => rep.includes(h)) && /P80 finish \d\d\/\d\d\/\d{4}, \d+ d later than the deterministic finish/.test(rep) && /critical in \d+ % of iterations/.test(rep), 'the chat answers a QSRA report request with the four parts, from a run made in the turn', rep.slice(0, 400));
   ok(errors.length === 0, 'no page error', errors.join(' | '));
 } finally { await browser.close(); }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');

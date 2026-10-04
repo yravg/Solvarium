@@ -1,5 +1,6 @@
 // QSRA read-outs on top of the Monte Carlo result (mc.js, unchanged): buffer handling (QSR-009), removal curves for the hover overlay (QSR-007),
-// tail analysis by risk combination (QSR-010) and shape detection (QSR-011). Pure functions; no DOM.
+// tail analysis by risk combination (QSR-010), shape detection (QSR-011), the CDF chart model with its markers, density, zoom and grid (QSR-004)
+// and the grouping of the removal rows (QSR-008). Pure functions; no DOM.
 // A result `r` is what simulate() returns: r.finish[k] (day index, exclusive finish), r.wdIdx, r.det.EF, r.tracked, r.events, r.firedBits.
 import { simulate } from './mc.js';
 import { pct } from './sample.js';
@@ -113,4 +114,41 @@ export function shapeText(s) {
   if (s.shape === 'fat-tailed') return `Fat tail: P99 is ${s.p99 - s.p50} wd beyond the median, P10 only ${s.p50 - s.p10} wd before it.`;
   if (s.shape === 'tight') return `Tight: P10 to P90 spans ${s.p90 - s.p10} wd.`;
   return s.shape === 'moderate' ? `Moderate spread: P10 to P90 spans ${s.p90 - s.p10} wd.` : 'Not enough iterations to read a shape.';
+}
+
+// ------------------------------------------------------------------------------------------------ QSR-004 CDF chart
+export const ZOOMS = ['full', 'body', 'tail'];
+/** True when a risk of the configuration has values after mitigation, so a post pass (cfg.mode 'post') differs from the pre pass. */
+export const hasPost = (cfg) => ((cfg && cfg.events) || []).some(e => e.postProb != null || e.postMl != null);
+
+/** What the CDF chart draws, in working days, for the pre run and (when given) the post-mitigation run of the same inputs and seed:
+ *  { range, pre, post, markers: [{ key: 'det' | 'pre90' | 'post90', wd, inRange }], density: { pre, post } (share of ALL runs per bin, same bins),
+ *    grid: [{ p, preWd, postWd, deltaWd }] }. zoom: 'full', 'body' (P5 to P95 of both runs), 'tail' (P80 to the latest run). */
+export function cdfChart(pre, post = null, { k = 0, zoom = 'full', bins = 24 } = {}) {
+  const sorted = (r) => Array.from(r.finish[k], t => wd(r, t)).sort((a, b) => a - b);
+  const a = sorted(pre), b = post ? sorted(post) : null, all = b ? a.concat(b).sort((x, y) => x - y) : a;
+  const det = wd(pre, pre.det.EF[pre.tracked[k]]);
+  const range = zoom === 'tail' ? [pct(all, 0.8), all[all.length - 1]] : zoom === 'body' ? [pct(all, 0.05), pct(all, 0.95)] : [Math.min(det, all[0]), Math.max(det, all[all.length - 1])];
+  const [x0, x1] = range, inRange = (v) => v >= x0 && v <= x1;
+  const cut = (r) => {
+    const pts = cdfPoints(r, k), before = pts.filter(q => q.wd < x0).pop(), kept = pts.filter(q => inRange(q.wd));
+    return zoom === 'full' || !before || (kept[0] && kept[0].wd === x0) ? kept : [{ wd: x0, p: before.p }, ...kept];
+  };
+  const w = Math.max(1, Math.ceil((x1 - x0 + 1) / bins));
+  const dens = (s) => { const out = []; for (let f = x0; f <= x1; f += w) out.push({ from: f, to: f + w - 1, share: 0 }); for (const v of s) if (inRange(v)) out[Math.floor((v - x0) / w)].share += 1 / s.length; return out; };
+  const markers = [{ key: 'det', wd: det }, { key: 'pre90', wd: pct(a, 0.9) }, ...(b ? [{ key: 'post90', wd: pct(b, 0.9) }] : [])].map(m => ({ ...m, inRange: inRange(m.wd) }));
+  const grid = [10, 20, 30, 40, 50, 60, 70, 80, 90].map(p => { const preWd = pct(a, p / 100), postWd = b ? pct(b, p / 100) : null; return { p, preWd, postWd, deltaWd: b ? postWd - preWd : null }; });
+  return { range, pre: cut(pre), post: post ? cut(post) : null, markers, density: { pre: dens(a), post: b ? dens(b) : null }, grid };
+}
+
+// ------------------------------------------------------------------------------------------------ QSR-008 grouping
+export const GROUPINGS = ['none', 'type'];
+/** The removal rows as groups: 'none' = one list in run order; 'type' = one group per risk type (events: [{ id, type }]) in name order, risks
+ *  without a type after them, the 'ALL' row last on its own ({ all: true }). The rows are the same objects. */
+export function groupRemoval(rows, events = [], by = 'none') {
+  if (by !== 'type') return [{ type: null, rows }];
+  const typeOf = new Map(events.map(e => [e.id, String(e.type || '').trim()])), m = new Map();
+  for (const r of rows) if (r.id !== 'ALL') { const ty = typeOf.get(r.id) || ''; m.set(ty, [...(m.get(ty) || []), r]); }
+  const all = rows.filter(r => r.id === 'ALL');
+  return [...[...m].sort(([x], [y]) => (x === '') - (y === '') || x.localeCompare(y)).map(([type, rs]) => ({ type, rows: rs })), ...(all.length ? [{ type: null, all: true, rows: all }] : [])];
 }

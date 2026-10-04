@@ -12,6 +12,10 @@ import * as TIA from '../src/analysis/forensics/tia.js';
 import * as AC from '../src/workspace/logic/activity.js';
 import { scenarioNameFrom } from '../src/agent/wording.js';
 import { riverside, rev, edit } from './forensics-fixture.mjs';
+import * as Q from '../src/analysis/risk/qsra.js';
+import * as MS from '../src/workspace/logic/mcSetup.js';
+import * as L from '../src/agent/analysisLive.js';
+import { detectAnalysisIntent } from '../src/agent/analysisTools.js';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ✓ ' : '  ✗ ') + m + (!c && got !== undefined ? '  → ' + got : '')); if (!c) fails++; };
@@ -152,6 +156,92 @@ section('AST-005 on Accept the change set lands in a new scenario named from the
   ok(scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }) !== 'Agent edits' && scenarioNameFrom('', { fallback: 'Agent edits' }) === 'Agent edits', 'the name comes from the request; an empty request falls back to "Agent edits"', scenarioNameFrom('Add 20% to all concrete activities', { fallback: 'Agent edits' }));
   ok(/prop\.scenarioName \|\| .*'Agent edits'/.test(chat) && /creator: 'agent'/.test(chat), 'Accept creates a scenario with that name, created by the agent');
   ok(!/currentDraft|intoDraft|draftTarget/.test(chat), 'there is no "accept into the current draft" path: that half of the requirement is open');
+}
+
+// ------------------------------------------------------------------ QSRA chart, grouping, agent report
+const evs = [
+  { id: 'R-01', type: 'Supply', acts: [host.id], prob: 40, postProb: 10, o: 2, ml: 5, p: 10 },
+  { id: 'R-02', type: 'Ground', acts: [crit[0].id], prob: 50, o: 1, ml: 3, p: 6 },
+  { id: 'R-03', type: 'Supply', acts: [crit[1].id], prob: 30, postProb: 0, o: 1, ml: 4, p: 8 },
+  { id: 'R-04', acts: [crit[crit.length - 1].id], prob: 20, o: 1, ml: 2, p: 4 },
+];
+const pQ = { ...p, ext: { F66: { base: 'template', events: evs } } }, cfgQ = MS.buildCfg(pQ), soQ = { iterations: 1000, seed: 42 };
+const pre = simulate(p, cfgQ, soQ), post = simulate(p, { ...cfgQ, mode: 'post' }, soQ);
+const wdOf = (r, t) => r.wdIdx[Math.max(0, Math.min(t, r.wdIdx.length - 1))], swd = (r) => Array.from(r.finish[0], t => wdOf(r, t)).sort((a, b) => a - b);
+const pw = (r, q) => { const s = swd(r); return s[Math.max(0, Math.ceil(q * s.length) - 1)]; };
+
+section('QSR-004 CDF chart: Deterministic, Pre P90 and Post P90 markers, Density, zoom, Chart / Grid');
+{
+  ok(cfgQ.events[0].postProb === 0.1 && cfgQ.events[2].postProb === 0 && !('postProb' in cfgQ.events[1]), 'the F66 register carries the probability after mitigation into the run (percent to fraction; none = no change)');
+  ok(Q.hasPost(cfgQ) && !Q.hasPost({ events: [{ id: 'x', prob: 0.2 }] }), 'a post-mitigation pass exists only when a risk has values after mitigation');
+  const ch = Q.cdfChart(pre, post);
+  ok(ch.markers.map(m => m.key).join() === 'det,pre90,post90', 'three markers: Deterministic, Pre P90, Post P90');
+  ok(ch.markers[0].wd === wdOf(pre, pre.det.EF[pre.tracked[0]]) && ch.markers[1].wd === pw(pre, 0.9) && ch.markers[2].wd === pw(post, 0.9), 'each marker is the engine value: deterministic finish, P90 of the pre run, P90 of the post run', JSON.stringify(ch.markers));
+  ok(ch.markers[2].wd < ch.markers[1].wd && ch.markers[0].wd <= ch.markers[2].wd, 'mitigation brings P90 forward; the deterministic finish is not later than either');
+  ok(JSON.stringify(ch.pre) === JSON.stringify(Q.cdfPoints(pre)) && JSON.stringify(ch.post) === JSON.stringify(Q.cdfPoints(post)) && ch.pre[ch.pre.length - 1].p === 1, 'the two curves are the cumulative distributions of the two runs');
+  const one = Q.cdfChart(pre);
+  ok(one.markers.map(m => m.key).join() === 'det,pre90' && one.post === null && one.density.post === null, 'without a post run: no Post P90 marker and no post curve');
+  const sum = (b) => Math.round(b.reduce((s, x) => s + x.share, 0) * 1e6) / 1e6;
+  ok(ch.density.pre.length === ch.density.post.length && ch.density.pre.length <= 24 && sum(ch.density.pre) === 1 && sum(ch.density.post) === 1, 'Density: the share of runs per bin, same bins for both runs, each adding up to 1', sum(ch.density.pre) + ' ' + sum(ch.density.post));
+  ok(ch.density.pre[0].from === ch.range[0] && ch.density.pre[ch.density.pre.length - 1].to >= ch.range[1], 'the bins cover the range drawn');
+  const all = swd(pre).concat(swd(post)).sort((a, b) => a - b), q = (x) => all[Math.max(0, Math.ceil(x * all.length) - 1)];
+  const tail = Q.cdfChart(pre, post, { zoom: 'tail' }), body = Q.cdfChart(pre, post, { zoom: 'body' });
+  ok(Q.ZOOMS.join() === 'full,body,tail' && tail.range[0] === q(0.8) && tail.range[1] === all[all.length - 1] && body.range[0] === q(0.05) && body.range[1] === q(0.95), 'zoom: full, the body (P5 to P95) and the tail (P80 to the latest run)', JSON.stringify([tail.range, body.range]));
+  ok(tail.pre.every(x => x.wd >= tail.range[0] && x.wd <= tail.range[1]) && tail.pre[0].wd === tail.range[0] && tail.pre.length < ch.pre.length && tail.pre[tail.pre.length - 1].p === 1, 'a zoomed curve is cut to the range and starts on its left edge with the probability reached there');
+  ok(tail.markers.find(m => m.key === 'det').inRange === false && tail.markers.find(m => m.key === 'pre90').inRange === true, 'a marker outside the zoomed range is flagged, not drawn at a wrong place');
+  ok(sum(tail.density.pre) < 1 && tail.density.pre.every(b => b.from >= tail.range[0]), 'the zoomed density counts only the runs in the range');
+  ok(ch.grid.map(r => r.p).join() === '10,20,30,40,50,60,70,80,90' && ch.grid[8].preWd === pw(pre, 0.9) && ch.grid[8].postWd === pw(post, 0.9) && ch.grid[4].preWd === pw(pre, 0.5), 'Grid: one row per percentile with the pre and post working days');
+  ok(ch.grid.every((r, i) => !i || (r.preWd >= ch.grid[i - 1].preWd && r.postWd >= ch.grid[i - 1].postWd)) && ch.grid.every(r => r.deltaWd === r.postWd - r.preWd) && one.grid[0].postWd === null, 'the grid rises with the percentile and gives the difference; no post column without a post run');
+  const scr = read('../src/workspace/windows/F66Qsra.jsx'), win = read('../src/workspace/windows/F66Window.jsx');
+  ok(['"f66-cdf"', 'testid="f66-cdf-density"', 'testid="f66-cdf-zoom"', 'testid="f66-cdf-view"', '"f66-cdf-grid"', "'f66-cdf-m-' + m.key"].every(k => scr.includes(k)), 'the F66 results screen draws the chart, the markers, the Density switch, the zoom and the Chart / Grid switch');
+  ok(/simulate\(pl\.project, \{ \.\.\.pl\.cfg, mode: 'post' \}, pl\.opts\)/.test(scr), 'the post curve is the same run in post-mitigation mode (same inputs, same seed)');
+  ok(win.includes('testid="f66-ev-post"') && win.includes('testid="f66-ev-type"'), 'the F66 risk table takes the type of a risk and its probability after mitigation');
+}
+
+section('QSR-008 removal rows grouped: none / by type');
+{
+  const rows = Q.removalInfluence(p, cfgQ, soQ, pre);
+  const none = Q.groupRemoval(rows, evs, 'none'), byType = Q.groupRemoval(rows, evs, 'type');
+  ok(Q.GROUPINGS.join() === 'none,type' && none.length === 1 && none[0].rows === rows && none[0].type === null, 'none: one list in the order of the run');
+  ok(byType.map(g => g.type).join('|') === 'Ground|Supply||' && byType.map(g => g.rows.map(r => r.id).join('+')).join('|') === 'R-02|R-01+R-03|R-04|ALL', 'by type: one group per risk type in name order, risks without a type after them, every risk removed last', JSON.stringify(byType.map(g => [g.type, g.rows.map(r => r.id)])));
+  ok(byType[3].all === true && byType.flatMap(g => g.rows).length === rows.length && byType.every(g => g.rows.every(r => rows.includes(r))), 'every row is in exactly one group; the rows are the removal rows themselves');
+  const scr = read('../src/workspace/windows/F66Qsra.jsx');
+  ok(scr.includes('testid="f66-group"') && /groupRemoval\(rows, view\.setup\.events, group\)/.test(scr) && scr.includes("'f66-grp-' +"), 'the removal table has the None / By type switch and a header row per group');
+  const s = (await import('../src/i18n/ws/pl2r.js')).default;
+  const keys = ['ws.qs.c_title', 'ws.qs.c_det', 'ws.qs.c_pre90', 'ws.qs.c_post90', 'ws.qs.c_density', 'ws.qs.c_chart', 'ws.qs.c_grid', 'ws.qs.c_zoom_full', 'ws.qs.c_zoom_body', 'ws.qs.c_zoom_tail', 'ws.qs.c_nopost', 'ws.qs.g_none', 'ws.qs.g_type', 'ws.qs.g_untyped', 'ws.qs.e_type', 'ws.qs.e_post'];
+  ok(keys.every(k => s.en[k] && s.id[k] && s.en[k] !== s.id[k]), 'every new string has its English and Indonesian text', keys.filter(k => !(s.en[k] && s.id[k] && s.en[k] !== s.id[k])).join());
+}
+
+section('QSR-013 agent report: what changed, impact on the decision, assumptions to check, follow-up actions; rerun and revise on change');
+{
+  const reg = evs.map(e => ({ ...e, title: e.id, status: 'accepted' })), contract = { contractDate: '2025-06-30' };
+  const mk = (r) => ({ inputs: cfgQ.inputs, events: r.filter(e => e.status === 'accepted').map(e => ({ id: e.id, acts: e.acts, prob: e.prob / 100, o: e.o, ml: e.ml, p: e.p })), groups: [], branches: [], weather: null, cost: null, mode: 'pre' });
+  let runs = 0;
+  const run = ({ project, cfg, opts }) => { runs++; return simulate(project, cfg, opts); };
+  const env = { project: p, meta }, flat = (a) => a.text.map(x => (typeof x === 'string' ? x : x.b)).join('');
+  const ask1 = await L.qsra('Give me the QSRA report with the P80 finish', env, { register: reg, mk, opts: soQ, run, contract });
+  const r1 = ask1.live.report, t1 = flat(ask1.live);
+  ok(detectAnalysisIntent('Give me the QSRA report with the P80 finish') === 'pdate' && detectAnalysisIntent('QSRA report with P80: R-01 probability 5% and without R-02') === 'pdate', 'the chat routes a QSRA report request that names a P-level to the live QSRA answer');
+  ok(runs === 1 && r1 && ['changed', 'impact', 'assumptions', 'actions'].every(k => Array.isArray(r1[k]) && r1[k].length), 'a report request runs the QSRA and answers with four parts, none empty', JSON.stringify(r1));
+  ok(['What changed', 'Impact on the decision', 'Assumptions to check', 'Follow-up actions'].every(h => t1.includes(h)) && r1.changed.concat(r1.impact, r1.assumptions, r1.actions).every(l => t1.includes(l)), 'the four parts are in the answer text under their headings');
+  ok(/first assessment/.test(r1.changed.join(' ')), 'first run: stated as the first assessment, nothing to compare with');
+  const dRun = simulate(p, mk(reg), soQ), detDay = dRun.det.EF[dRun.tracked[0]], pcR = simFacts(dRun, START, null, { contract }).contract.pContract, gap = ask1.sim.raw[80] - detDay;
+  ok(r1.impact[0].includes(ask1.sim.p80) && r1.impact[0].includes(`${gap} d`), 'impact: the P80 finish and its distance from the deterministic finish, from the run', r1.impact[0]);
+  const pc = Math.round(pcR * 100);
+  ok(r1.impact.some(l => l.includes('30/06/2025') && l.includes(pc + ' %')), 'impact: the chance of meeting the contract date, from the run', r1.impact.join(' | '));
+  ok(r1.assumptions.some(l => l.includes(Object.keys(cfgQ.inputs).length + ' duration range')) && r1.assumptions.some(l => /R-01 40%/.test(l) && /R-04 20%/.test(l)) && r1.assumptions.some(l => /no correlation/i.test(l)) && r1.assumptions.some(l => /± [\d.]+ wd/.test(l)), 'assumptions: the ranges, the risk figures used, independence of the draws, the precision of P80', r1.assumptions.join(' | '));
+  const top = ask1.sim.crit[0];
+  ok(r1.actions.some(l => l.includes(top[0]) && l.includes(Math.round(top[1] * 100) + ' %')), 'actions: the activity that is critical most often, with its share', r1.actions.join(' | '));
+  const plain = await L.qsra('What is the P80 finish?', env, { register: reg, mk, opts: soQ, run, contract });
+  ok(!plain.live.report && !flat(plain.live).includes('What changed'), 'a plain P-date question gets no report');
+  // rerun and revise on change
+  const before = runs, ask2 = await L.qsra('QSRA report with P80: R-01 probability 5% and without R-02', env, { register: reg, mk, opts: soQ, run, contract, saved: ask1.sim });
+  const r2 = ask2.live.report, d = ask2.sim.raw[80] - ask1.sim.raw[80];
+  ok(runs === before + 1 && r2.changed.some(l => l.includes('R-01 probability 40% → 5%')) && r2.changed.some(l => l.includes('R-02 removed')), 'a register change reruns the QSRA and the report names the change');
+  ok(d < 0 && r2.changed.some(l => l.includes(ask1.sim.p80) && l.includes(ask2.sim.p80) && l.includes(`${-d} d earlier`)), 'revised: P80 against the earlier assessment, in days', r2.changed.join(' | '));
+  ok(r2.impact[0] !== r1.impact[0] && r2.impact[0].includes(ask2.sim.p80) && !r2.assumptions.join(' ').includes('R-02') && r2.actions.some(l => /not saved/i.test(l) && /register/i.test(l)), 'the impact, the assumptions and the actions are those of the new run; the what-if is not in the register until the planner puts it there');
+  const again = await L.qsra('QSRA report with P80', env, { register: reg, mk, opts: soQ, run, contract, saved: ask1.sim });
+  ok(runs === before + 2 && /no change/i.test(again.live.report.changed.join(' ')) && again.live.report.changed.some(l => /same/i.test(l)), 'no change since the earlier assessment: said so, P80 the same');
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
