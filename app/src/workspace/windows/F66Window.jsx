@@ -2,7 +2,7 @@
 // results (criticality, histogram + cumulative, finish-cost scatter, P10-P90, data table), tornados, the risk Gantt, risk events with the trigger
 // chart, periods and areas, common risks, the Risk menu edits and the determinism check. The simulation is the seeded src/analysis/risk/mc.js.
 import React from 'react';
-import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
+import { setupOf, inputsOf, payloadOf, runPrePost, critText, summary, runStats, subjectsOf, metricsOf, readout, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
 import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.js';
 import F66Qsra from './F66Qsra.jsx';
@@ -66,6 +66,7 @@ export default function F66Window({ api, props }) {
   const project = app.project, s = setupOf(project);
   const [tab, setTab] = React.useState(props && props.tab && ['setup', 'results', 'tornado', 'gantt', 'risks', 'data'].includes(props.tab) ? props.tab : 'setup'), [view, setView] = React.useState(null), [busy, setBusy] = React.useState(null), [err, setErr] = React.useState('');
   const [menu, setMenu] = React.useState(!!(props && props.menu)), [pv, setPv] = React.useState(50), [report, setReport] = React.useState(''), [confirmDel, setConfirmDel] = React.useState(!!(props && props.menu === 'delete'));
+  const [subj, setSubj] = React.useState(''), [metric, setMetric] = React.useState('finish');
   const [det, setDet] = React.useState(null), [torn, setTorn] = React.useState('ssi'), [area, setArea] = React.useState('');
   const [ev, setEv] = React.useState({ id: '', type: '', acts: '', prob: 30, postProb: null, o: 1, ml: 3, p: 8, cost: 0 }), [gr, setGr] = React.useState({ id: '', acts: '', rho: 0.5 });
   const upd = (patch, label) => api.setExt('F66', { ...setupOf(app.project), ...patch }, label || t('ws.mc.edit'));
@@ -77,8 +78,8 @@ export default function F66Window({ api, props }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const run = async () => {
-    const st = setupOf(app.project), pl0 = payloadOf(app.project, st);
+  const run = async (patch) => {       // patch: a setup change that needs a new run (the subject), stored with the run
+    const st = { ...setupOf(app.project), ...patch }, pl0 = payloadOf(app.project, st);
     if (!pl0.ok) { setErr(t('ws.mc.err_' + pl0.error) || pl0.error); return; }
     // QSR-009: time buffers are zeroed for the run (their inputs dropped) and recorded, so the result shows risk against the plan without its padding
     const found = detectBuffers(pl0.project), zb = found.length ? zeroBuffers(pl0.project, found) : null, drop = new Set(found.map(b => b.id));
@@ -87,7 +88,7 @@ export default function F66Window({ api, props }) {
     try {
       const { res, post } = await runPrePost(pl, { onProgress: (d, n) => setBusy(Math.round(d / n * 100)) });
       setView({ res, post, project: app.project, setup: st, pl, buffers: zb ? zb.record : null });
-      api.setExt('F66', { ...setupOf(app.project), runs: [...setupOf(app.project).runs, runRecord(res, st)].slice(-20) }, t('ws.mc.run'));
+      api.setExt('F66', { ...setupOf(app.project), ...patch, runs: [...setupOf(app.project).runs, runRecord(res, st)].slice(-20) }, t('ws.mc.run'));
       setTab('results');
     } catch (e) { setErr(String(e && e.message || e)); }
     setBusy(null);
@@ -128,7 +129,10 @@ export default function F66Window({ api, props }) {
     if (!gr.id || acts.length < 2) { setErr(t('ws.mc.err_group')); return; }
     setErr(''); upd({ groups: [...s.groups, { id: gr.id, acts, rho: +gr.rho }] }, t('ws.mc.add_group')); setGr({ ...gr, id: '', acts: '' });
   };
-  const sum = view ? summary(view.res) : null;
+  // QSR-003: the subject (whole project or a milestone) and the metric every read-out of the Results tab is about
+  const subs = view ? subjectsOf(view.res, view.project) : [], k = view ? Math.max(0, view.res.tracked.indexOf(subj)) : 0;
+  const mets = view ? metricsOf(view.res, k) : [], sum = view ? summary(view.res, k) : null, rd = view ? readout(view.res, { k, metric }) : null;
+  const pickSubject = (id) => { setSubj(id); if (subs.find(x => x.id === id).k < 0) run({ subject: id }); };
   const cur = project.currency || '';
   const tabs = [{ v: 'setup', label: t('ws.mc.tab_setup') }, { v: 'results', label: t('ws.mc.tab_results') }, { v: 'tornado', label: t('ws.mc.tab_tornado') }, { v: 'gantt', label: t('ws.mc.tab_gantt') }, { v: 'risks', label: t('ws.mc.tab_risks') }, { v: 'data', label: t('ws.mc.tab_data') }, { v: 'views', label: t('ws.mc.tab_views') }];
   const NoRun = () => <div className="c4-note" data-testid="f66-norun">{t('ws.mc.norun')}</div>;
@@ -214,15 +218,17 @@ export default function F66Window({ api, props }) {
         </>) : null}
 
         {tab === 'results' ? (!view ? <NoRun /> : (<>
-          <Sec title={t('ws.mc.r_finish')} testid="f66-results">
+          <Sec title={t('ws.mc.r_finish')} testid="f66-results" right={<>
+            <Sel value={subs[k].id} onChange={pickSubject} disabled={busy != null} testid="f66-subject" options={subs.map(x => ({ v: x.id, label: (x.project ? t('ws.k3.whole') : x.id + ' ' + x.name) + (x.k < 0 ? ' ' + t('ws.k3.rerun') : '') }))} />
+            {' '}<Sel value={rd.metric} onChange={setMetric} testid="f66-metric" options={mets.map(m => ({ v: m, label: t('ws.k3.m_' + m) }))} /></>}>
             <div className="c4-kpis">
-              {PLEVELS.map(q => <Kpi key={q} label={'P' + q} value={sum.p[q] + ' wd'} testid={'f66-p' + q} />)}
-              <Kpi label={t('ws.mc.r_det')} value={sum.det + ' wd'} sub={t('ws.mc.r_detrank', { x: Math.round(sum.detRank * 100) })} testid="f66-det" />
-              {sum.cost ? <Kpi label={t('ws.mc.r_cost80')} value={money(cur, sum.cost[80])} sub={'P50 ' + money(cur, sum.cost[50])} testid="f66-cost" /> : null}
+              {PLEVELS.map(q => <Kpi key={q} label={'P' + q} value={rd.unit === 'cost' ? money(cur, rd.p[q]) : rd.p[q] + ' wd'} testid={'f66-p' + q} />)}
+              {rd.det != null ? <Kpi label={t('ws.mc.r_det')} value={rd.det + ' wd'} sub={t('ws.mc.r_detrank', { x: Math.round(rd.detRank * 100) })} testid="f66-det" /> : null}
+              {sum.cost && rd.unit !== 'cost' ? <Kpi label={t('ws.mc.r_cost80')} value={money(cur, sum.cost[80])} sub={'P50 ' + money(cur, sum.cost[50])} testid="f66-cost" /> : null}
             </div>
             <div className="c4-stamp" style={{ marginTop: 6 }} data-testid="f66-stamp">{t('ws.mc.stamp', { seed: view.res.seed, n: view.res.iterations, fp: view.res.fingerprint || '—', mode: t('ws.mc.mode_' + view.setup.mode) })}</div>
             {(() => { const rs = runStats(view.res); return <div className="c4-stamp" data-testid="f66-runstats">{t('ws.k3.stats', { n: rs.iterations.toLocaleString('en-US'), of: rs.of.toLocaleString('en-US'), how: t(rs.converged ? 'ws.k3.how_conv' : 'ws.k3.how_cap'), s: rs.ms == null ? '—' : (rs.ms / 1000).toFixed(1), d: f1(rs.precisionWd) })}</div>; })()}
-            <div style={{ marginTop: 8 }}><Hist bins={histogramWd(view.res)} p={sum.p} /></div>
+            {rd.unit === 'wd' ? <div style={{ marginTop: 8 }}><Hist bins={histogramWd(view.res, 24, k)} p={sum.p} /></div> : null}
           </Sec>
           <div className="c4-grid">
             <Sec title={t('ws.mc.r_crit')} testid="f66-crit">
@@ -230,7 +236,7 @@ export default function F66Window({ api, props }) {
             </Sec>
             {view.res.hasCost ? <Sec title={t('ws.mc.r_scatter')}><Scatter pts={scatter(view.res)} /></Sec> : null}
           </div>
-          <F66Qsra t={t} view={view} />
+          <F66Qsra t={t} view={view} k={k} />
         </>)) : null}
 
         {tab === 'tornado' ? (!view ? <NoRun /> : (

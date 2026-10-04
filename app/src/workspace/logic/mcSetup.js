@@ -99,6 +99,7 @@ export function payloadOf(project, setup = setupOf(project)) {
     if (!f.ok) return f;
     p = f.project; cfg = { ...cfg, tracked: [f.term] };
   }
+  if (setup.subject) cfg = { ...cfg, alsoTrack: [setup.subject] }; // QSR-003: the milestone chosen as subject is kept by the run
   if (!Object.keys(cfg.inputs).length && !cfg.events.length) return { ok: false, error: 'noinputs' };
   return { ok: true, project: portable(p), cfg, opts: { iterations: setup.iterations, seed: setup.seed, rc: setup.mode === 'rcs', correlation: !!setup.corr.groups, ...(setup.stop.on ? { stop: { tolWd: Math.max(0, +setup.stop.tolWd || 0) } } : {}) } };
 }
@@ -131,6 +132,24 @@ export function summary(res, k = 0) {
   let cost = null;
   if (res.hasCost && res.cost && k === 0) { const c = Array.from(res.cost).sort((a, b) => a - b); cost = { 10: pct(c, 0.1), 50: pct(c, 0.5), 80: pct(c, 0.8), 90: pct(c, 0.9) }; }
   return { p, cost, det, detRank: s.filter(x => x <= det).length / s.length, n: s.length };
+}
+/** QSR-003 subjects of a result: the whole project (tracked 0) first, then every milestone of the schedule. k = its place in the run, -1 = the
+ *  run did not keep it (run again with setup.subject = id). */
+export function subjectsOf(res, project) {
+  const ms = project.activities.filter(a => a.dur === 0 && a.status !== 'Complete' && a.kind !== 'LOE').map(a => a.id);
+  return [...new Set([res.tracked[0], ...res.tracked.slice(1), ...ms])].map((id, i) => ({ id, name: (res.names && res.names[id]) || id, k: res.tracked.indexOf(id), project: i === 0 }));
+}
+/** Metrics of subject k: finish always; cost when the run carries cost, for the whole project (the run cost is not split by milestone). */
+export const metricsOf = (res, k = 0) => ['finish', ...(res.hasCost && res.cost && k === 0 ? ['cost'] : [])];
+/** P10..P90 of the chosen subject and metric: { metric, unit: 'wd' | 'cost', p, det, detRank }. Cost asked where there is none reads finish. */
+export function readout(res, { k = 0, metric = 'finish' } = {}) {
+  if (metric === 'cost' && metricsOf(res, k).includes('cost')) {
+    const c = Array.from(res.cost).sort((a, b) => a - b), p = {};
+    for (const q of [10, 20, 30, 40, 50, 60, 70, 80, 90]) p[q] = pct(c, q / 100);
+    return { metric: 'cost', unit: 'cost', p, det: null, detRank: null };
+  }
+  const s = summary(res, k);
+  return { metric: 'finish', unit: 'wd', p: s.p, det: s.det, detRank: s.detRank };
 }
 /** QSR-002 read-out: iterations done and the cap, whether the stop rule ended the run, runtime (ms, null when not timed) and the precision
  *  (P80 drift over the last 20 % of iterations, working days). */

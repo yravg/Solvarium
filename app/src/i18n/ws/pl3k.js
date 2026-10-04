@@ -8,5 +8,9 @@ const S = {
   'ws.k3.stats': ['{n} of {of} iterations · {how} · {s} s · P80 ± {d} wd', '{n} dari {of} iterasi · {how} · {s} dtk · P80 ± {d} hk'],
   'ws.k3.how_conv': ['converged', 'konvergen'],
   'ws.k3.how_cap': ['ended at the cap', 'berhenti di batas atas'],
+  'ws.k3.whole': ['Whole project', 'Seluruh proyek'],
+  'ws.k3.rerun': ['(runs again)', '(jalankan ulang)'],
+  'ws.k3.m_finish': ['Finish date', 'Tanggal selesai'],
+  'ws.k3.m_cost': ['Cost', 'Biaya'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
