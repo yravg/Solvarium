@@ -280,6 +280,25 @@ export function parseDelayIntent(message) {
   return null;
 }
 
+// ADM-002: date constraints by prompt. "Set #Envelope to start no earlier than day 40", "#A18 must finish on day 90",
+// "make #A18 as late as possible", "remove the constraints from #Structure". The day is the grid day (day 0 = project start);
+// the engine's primary constraint a.cstr = { type, day } is written, "remove" clears a.cstr and a.cstr2.
+const CSTR_WORDS = [
+  ['SNET', /start(?:s|ing)?\s+no\s+earlier\s+than|\bsnet\b/], ['SNLT', /start(?:s|ing)?\s+no\s+later\s+than|\bsnlt\b/],
+  ['FNET', /finish(?:es|ing)?\s+no\s+earlier\s+than|\bfnet\b/], ['FNLT', /finish(?:es|ing)?\s+no\s+later\s+than|\bfnlt\b/],
+  ['MSO', /must\s+start\s+on|\bmso\b/], ['MFO', /must\s+finish\s+on|\bmfo\b/], ['ALAP', /as\s+late\s+as\s+possible|\balap\b/],
+];
+const cstrLabel = (c) => (c && c.type ? (c.type === 'ALAP' ? 'ALAP' : c.type + ' day ' + c.day) : '');
+export function parseConstraintIntent(message) {
+  const lower = String(message).toLowerCase();
+  if (/\b(?:remove|clear|delete|drop)\b.*\bconstraints?\b/.test(lower)) return { cstr: null, label: '' };
+  const hit = CSTR_WORDS.find(([, re]) => re.test(lower));
+  const day = hit && (hit[0] === 'ALAP' ? [0, 0] : lower.match(/\bday\s+(\d+)\b/));
+  if (!day) return null;
+  const cstr = { type: hit[0], day: +day[1] };
+  return { cstr, label: cstrLabel(cstr) };
+}
+
 export function detectIntent(message) {
   const lag = parseLagIntent(message);
   if (lag) return lag;
@@ -384,6 +403,14 @@ export function buildEdits(project, targets, op) {
     }
     return edits;
   }
+  if (op.kind === 'set_constraint') {
+    for (const a of targets) {
+      const before = [a.cstr, a.cstr2].map(cstrLabel).filter(Boolean).join(' + ') || 'none', after = cstrLabel(op.cstr) || 'none';
+      if (before === after) continue;
+      edits.push({ activityId: a.id, activityName: a.name, field: 'constraint', before, after, cstr: op.cstr, raw: true });
+    }
+    return edits;
+  }
   if (op.kind === 'set_resource') {
     for (const a of targets) {
       if (a.dur <= 0 && op.value > 0) continue; // milestones carry no crew
@@ -419,6 +446,8 @@ export function applyEdits(project, edits) {
       if (!a.preds.some(p => p.id === e.relatedId)) {
         a.preds.push({ id: e.relatedId, type: e.linkType || 'FS', lag: e.lag || 0 });
       }
+    } else if (e.field === 'constraint') {
+      if (e.cstr) a.cstr = { ...e.cstr }; else { delete a.cstr; delete a.cstr2; }
     } else if (e.field === 'resource') {
       if (e.after > 0) a.req[e.relatedId] = e.after;
       else delete a.req[e.relatedId];
@@ -458,6 +487,7 @@ export function buildSummary(kind, value, chips, targetCount, every, resourceNam
   if (kind === 'delay_start') return `I will delay ${scope} by ${value} days (as lag on each incoming relationship — the AIRL grid has no start constraints).`;
   if (kind === 'add_lag_after') return `I will add ${value} days lag after ${scope} on each outgoing relationship (${targetCount} activities).`;
   if (kind === 'add_lag_before') return `I will add ${value} days lag before ${scope} on each incoming relationship (${targetCount} activities).`;
+  if (kind === 'set_constraint') return resourceName ? `I will set the constraint ${resourceName} on ${scope}.` : `I will remove the date constraints from ${scope}.`;
   if (kind === 'set_resource') {
     return value > 0
       ? `I will set the ${resourceName} demand of ${scope} to ${value} per day.`
@@ -475,7 +505,8 @@ export const EDIT_OPS = ['multiply_duration', 'add_duration_days', 'set_duration
 // wording always wins over the model.
 export function resolveEditIntent(project, message, filtOverride, opOverride) {
   let crew = parseCrewIntent(project, message);
-  let { kind, value } = crew ? { kind: 'set_resource', value: crew.qty } : detectIntent(message);
+  const cons = crew ? null : parseConstraintIntent(message);
+  let { kind, value } = crew ? { kind: 'set_resource', value: crew.qty } : cons ? { kind: 'set_constraint', value: cons.cstr ? cons.cstr.day : 0 } : detectIntent(message);
   if (kind === 'unknown' && opOverride && EDIT_OPS.includes(opOverride.kind) && Number.isFinite(opOverride.value)) {
     ({ kind, value } = opOverride);
     if (kind === 'set_resource') {
@@ -497,7 +528,7 @@ export function resolveEditIntent(project, message, filtOverride, opOverride) {
   else if (!targets.length) warnings.push('The scope matched zero activities.');
   const overCap = crew && crew.qty > crew.resource.cap;
   if (overCap) warnings.push(`${crew.resource.name} capacity is ${crew.resource.cap} — a demand of ${crew.qty} can never be scheduled.`);
-  const op = crew ? { kind, value, resourceId: crew.resource.id, resourceName: crew.resource.name } : { kind, value };
+  const op = crew ? { kind, value, resourceId: crew.resource.id, resourceName: crew.resource.name } : { kind, value, cstr: cons && cons.cstr };
   const edits = targets.length && !overCap ? buildEdits(project, targets, op) : [];
   if (targets.length && !edits.length && !overCap) {
     warnings.push(kind === 'add_lag_after'
@@ -506,7 +537,7 @@ export function resolveEditIntent(project, message, filtOverride, opOverride) {
         ? 'No incoming relationships on the matched activities — nothing to change.'
         : 'The operation changes nothing (values already equal).');
   }
-  const summary = buildSummary(kind, value, chips, targets.length, every, crew && crew.resource.name);
+  const summary = buildSummary(kind, value, chips, targets.length, every, crew ? crew.resource.name : cons && cons.label);
   const matches = [];
   for (const c of chips) {
     const sub = filterActivities(project, chipsToFilter([c]));
