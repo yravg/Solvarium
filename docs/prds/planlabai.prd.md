@@ -106,28 +106,28 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| GNT-020 | An inserted fragnet shows as a group of new activities with a distinct fill and a “fragnet” tag, linked into the network with its tie-in links drawn in a distinct colour. | P1 | v1 | partial | F48 fragnets, forensics TIA insert; Gantt fragnet fill not confirmed |
-| GNT-021 | After insertion, ghost bars show pre-insertion dates and the Change column shows the shift for every affected activity. | P0 | v1 | partial | baseline ghost bars exist; fragnet-specific not confirmed |
-| GNT-022 | The project finish milestone shows its shift (for example “+18 d”) and the critical path recolours. | P1 | v1 | partial | `finishShift.finishShift` ("+N d", tone, newly / no longer critical) shown as a chip in F80; test-ws-pls. Not on the Gantt finish milestone row, bars not recoloured |
+| GNT-020 | An inserted fragnet shows as a group of new activities with a distinct fill and a “fragnet” tag, linked into the network with its tie-in links drawn in a distinct colour. | P1 | v1 | partial | F84: activities added since the reference are the fragnet group with their own fill and a fragnet tag; tie-in links (host to fragnet, fragnet to host) are told apart from inner links and listed in their own colour (`scheduleView.fragnetView`); test:pl2-schedule. Not drawn as link lines on the main Gantt |
+| GNT-021 | After insertion, ghost bars show pre-insertion dates and the Change column shows the shift for every affected activity. | P0 | v1 | done | F84: every activity moved by the insertion shows a ghost bar at its pre-insertion dates and its shift in the Change column (`scheduleView.fragnetView.affected`); test:pl2-schedule (+18.0 wd case) |
+| GNT-022 | The project finish milestone shows its shift (for example “+18 d”) and the critical path recolours. | P1 | v1 | done | F84: finish chip on the activity that ends the project (`+N d`, `finishShift`), bars recolour with the new critical path and newly critical ones are counted; also the F80 chip; test:pl2-schedule + test-ws-pls. The main Gantt recolours its critical path on every re-solve as before |
 | GNT-001 | Grid + Gantt in one scroll. WBS tree with collapse. Columns configurable; defaults Name, ID, Start, End, Duration. | P0 | MVP | done | GanttTab: WBS tree, F09 column chooser |
 | GNT-002 | Column header menu: sort asc/desc, remove sort, filter, hide. | P0 | MVP | done | F24 filters and sort, header sort |
 | GNT-003 | Inline edit of duration, dates, name; edit triggers reschedule. | P0 | MVP | done | `state/ganttEdit.js`, F22, F26 |
-| GNT-004 | Change column: start Δ / finish Δ vs baseline or parent in working days, one decimal. | P0 | MVP | partial | Baseline comparison layout; Change column format not matched |
-| GNT-005 | Changed rows: green status dot, bold changed values, old→new dates. | P0 | MVP | partial | not matched to spec |
+| GNT-004 | Change column: start Δ / finish Δ vs baseline or parent in working days, one decimal. | P0 | MVP | done | F84 Schedule changes: Change column start / finish delta against the state before the last change or a scenario, working days of the activity's own calendar, one decimal, sign and arrow (`scheduleView.changeRows`, `fmtDelta`); test:pl2-schedule |
+| GNT-005 | Changed rows: green status dot, bold changed values, old→new dates. | P0 | MVP | done | F84: green dot on a changed row, changed values bold, old → new dates and duration (`scheduleView.changeRows`); test:pl2-schedule (logic + server-rendered window) |
 | GNT-006 | Ghost bars for prior or baseline position. Toggle on/off. | P0 | MVP | done | baseline layer (SPG-03) |
 | GNT-007 | Milestone diamonds; critical milestones red. | P0 | MVP | done | milestones, critical colouring |
-| GNT-008 | Data date line. | P0 | MVP | partial | SPG-05: line drawn only when data date > 0 (audit 2026-10-03) |
+| GNT-008 | Data date line. | P0 | MVP | done | SPG-05: the line is drawn whenever the layer is on, at day 0 when the schedule has no status (`timescale.dataDateLine`, `ganttView.js`); test:pl2-schedule + test:gantt-layers |
 | GNT-009 | Relationship lines; driving relationships red; toggle “Show all drivers”. | P0 | MVP | done | link arrows, driving links (SPG-13, SPG-14) |
 | GNT-010 | Critical path highlighting using longest path with calendars (§28). | P0 | MVP | done | critical path with own calendars (`test:cpm-float-calendars`) |
 | GNT-011 | Zoom −/+/fit and pan. | P0 | MVP | done | timescale zoom / fit (SPG-01) |
-| GNT-012 | Floating KPI cards (Effort, Cost) that update after each reschedule. | P1 | MVP | partial | KpiStrip; not floating tiles |
+| GNT-012 | Floating KPI cards (Effort, Cost) that update after each reschedule. | P1 | MVP | done | F84 (a floating window over the Gantt): Effort (resource unit-days) and Cost cards with the change since the reference, recomputed from the open schedule on every reschedule (`scheduleView.kpiCards`); test:pl2-schedule. The KpiStrip stays as it is |
 | GNT-013 | Detail tabs: General, Status, Resources, Predecessors, Successors, Trace Logic, Notebooks, Codes, UDFs, Tags, Expectations. | P1 | v1 | partial | U04 inspector, F53 Why? trace, F01 |
-| GNT-014 | Search box searches activities, codes, resources and WBS. | P0 | MVP | partial | F28 command palette, F24 filter |
-| GNT-015 | Left views: Activities, Resources, Roles, WBS, Codes, UDFs. | P1 | v1 | partial | Resources, WBS, Structures F21 |
-| GNT-016 | Critical Path Comparison tab: list activities on the critical path of A, of B, of both, with added/removed markers. | P1 | v1 | partial | F36 Comparison compares versions; no A / B / both critical-path tab |
-| GNT-017 | Virtualised rendering to 1M rows (see IMP-007). | P1 | v1 | partial | not verified at 1M rows |
-| GNT-018 | Selecting a row selects the same activity in the right-pane view (TL chart) and vice versa. | P1 | v1 | partial | selection sync with F72 not confirmed |
-| GNT-019 | Keyboard: arrows move selection, Enter edits, Esc cancels, Ctrl+Z undo. | P2 | v1 | partial | F28 hotkeys, F31 undo list |
+| GNT-014 | Search box searches activities, codes, resources and WBS. | P0 | MVP | done | F84 Search and views: one box over activities (id, name), activity codes, resources and WBS, each hit selects its activities (`scheduleView.searchSchedule`); test:pl2-schedule. F28 palette and F24 filter unchanged |
+| GNT-015 | Left views: Activities, Resources, Roles, WBS, Codes, UDFs. | P1 | v1 | done | F84 Search and views: Activities, Resources, Roles (resource.role), WBS, Codes, UDFs (F49 user fields) as groups that select their activities (`scheduleView.leftView`); test:pl2-schedule. They are groupings in a window, not a second grid beside the Gantt |
+| GNT-016 | Critical Path Comparison tab: list activities on the critical path of A, of B, of both, with added/removed markers. | P1 | v1 | done | F84 Critical path comparison tab: activities critical in A (reference), in B (open schedule) and in both, marked added / removed / both (`scheduleView.critCompare`); test:pl2-schedule |
+| GNT-017 | Virtualised rendering to 1M rows (see IMP-007). | P1 | v1 | partial | `scheduleView.rowWindow` draws only the rows in view (proved at 1,000,000 rows, under 1 ms per frame) and the F84 grid uses it (5,000 rows, 30 in the DOM); test:pl2-schedule. The main Gantt and F09 table are not virtualised and no 1M-row schedule was opened |
+| GNT-018 | Selecting a row selects the same activity in the right-pane view (TL chart) and vice versa. | P1 | v1 | partial | F84 rows follow the app selection and set it (`api.select`, same selection as the Gantt); test:pl2-schedule. The F72 time-location chart neither reads nor sets the selection yet |
+| GNT-019 | Keyboard: arrows move selection, Enter edits, Esc cancels, Ctrl+Z undo. | P2 | v1 | partial | `scheduleView.gridKey` (arrows move, Enter edits and commits, Esc cancels, Ctrl+Z undo) drives the F84 grid, F09 has its own arrow / Enter / Esc handling, Ctrl+Z is the app handler (`state/history.js`); reducer in test:pl2-schedule. Key presses in a browser not tested for F84 |
 
 ### 9. AI scheduling assistant (agent panel, “Loopy”)
 

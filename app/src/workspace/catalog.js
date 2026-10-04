@@ -695,6 +695,15 @@ export const CATALOG = [
   "cluster": "pls"
  },
  {
+  "id": "F84",
+  "name": "PlanLab: Change column, changed rows, fragnet view, critical path comparison, search and left views",
+  "short": "Schedule changes",
+  "category": "compare",
+  "tier": 3,
+  "stories": 11,
+  "cluster": "pl2s"
+ },
+ {
   "id": "F86",
   "name": "PlanLab: skills as wiki pages in a sandbox, routines, overnight research loop",
   "short": "Skills",
