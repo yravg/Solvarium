@@ -9,6 +9,7 @@ import * as Ru from '../src/alerts/rules.js';
 import * as N from '../src/alerts/notify.js';
 import * as I from '../src/alerts/inbound.js';
 import * as C from '../src/alerts/chart.js';
+import * as O from '../src/alerts/overlay.js';
 
 let fails = 0;
 const ok = (c, m, got) => { console.log((c ? '  ok  ' : '  FAIL ') + m + (c || got === undefined ? '' : '  [' + JSON.stringify(got) + ']')); if (!c) fails++; };
@@ -170,6 +171,24 @@ ok(recs.every(r => r.tier >= 1 && r.tier <= 4 && /^Tier \d: /.test(r.line) && r.
   ok(m.xs[0] < Math.min(...m.points.map(p => p.days)) && m.xs[1] > Math.max(...m.points.map(p => p.days)), 'REC-020 padding on the x axis');
   ok(C.chartModel({ baseline: a1.baseline, doNothing: a1.doNothing, recs: [{ id: 'c', status: 'computing' }, recs[0]] }).points.length === 3, 'REC-022 only finished recommendations are plotted');
   ok(m.points.filter(p => p.kind === 'rec').every(p => p.colour && p.id), 'REC-021 every dot carries its recommendation id and colour for linking'); }
+
+// ---- TLC-030 / 031 / 032: Baseline · Alert · Recommendation on the timeline
+{ const r = recs.find(x => x.status === 'ready'), dis = (al, rc) => O.overlayOptions(al, rc).filter(o => o.disabled).map(o => o.v).join();
+  ok(O.OVERLAYS.join() === 'baseline,alert,recommendation' && dis(a1, null) === 'recommendation' && dis(a1, { ...r, status: 'computing' }) === 'recommendation' && dis(a1, r) === '', 'TLC-030 three overlays; Recommendation disabled until a ready one is selected');
+  ok(dis({ ...a1, spec: null }, null) === 'alert,recommendation' && O.pickOverlay('recommendation', a1, null) === 'baseline' && O.pickOverlay('recommendation', a1, r) === 'recommendation', 'TLC-030 an alert with no disruption has only the baseline; a disabled overlay falls back to it');
+  const b = O.overlaySchedule(E, live, a1, null, 'baseline'), al = O.overlaySchedule(E, live, a1, null, 'alert'), rc = O.overlaySchedule(E, live, a1, r, 'recommendation');
+  ok(b.ok && b.makespan === a1.baseline.days && al.ok && al.makespan === a1.doNothing.days && rc.ok && Math.abs(rc.makespan - r.metrics.days) < 1e-9, 'TLC-030 each overlay draws the schedule its card counts: live, do-nothing, the selected recommendation', [b.makespan, al.makespan, rc.makespan]);
+  ok(O.overlaySchedule(E, live, a1, null, 'recommendation').overlay === 'baseline' && JSON.stringify(live) === JSON.stringify(E.buildConstruction()), 'TLC-030 no selected recommendation draws the baseline; the live project is untouched');
+  const win = O.horizonOf(a1, recs), dayOf = (t) => new Date(Date.UTC(2024, 6, 15) + t * 86400000);
+  ok(win >= Math.max(a1.doNothing.days, ...recs.filter(x => x.metrics).map(x => x.metrics.days)), 'TLC-031 one time horizon for every overlay of the alert', win);
+  let v = O.initView(); v = O.viewStep(v, { type: 'zoom', by: 2 }); const ppd = v.ppd;
+  const v2 = O.viewStep(v, { type: 'pick', overlay: 'alert' });
+  ok(v2.overlay === 'alert' && v2.ppd === ppd && ppd !== O.initView().ppd, 'TLC-031 switching the overlay keeps the zoom', v2);
+  const L1 = O.overlayLayout(b, { ppd, win, dayOf }), L2 = O.overlayLayout(al, { ppd, win, dayOf, base: b });
+  const same = live.activities.filter(x => b.S[x.id] === al.S[x.id] && b.F[x.id] === al.F[x.id]), y = (L, id) => { const q = L.bars.find(k => k.id === id); return q.y + ':' + q.h; };
+  ok(L1.dims.totalH === L2.dims.totalH && L1.bars.length === L2.bars.length && same.length > 0 && same.every(x => y(L1, x.id) === y(L2, x.id)), 'TLC-031 same chart height and scale: a block that did not move is redrawn in place', same.length);
+  ok(L2.ghosts.length > 0 && L2.ghosts.length === live.activities.filter(x => x.dur > 0 && (b.S[x.id] !== al.S[x.id] || b.F[x.id] !== al.F[x.id])).length && L1.ghosts.length === 0, 'TLC-031 the alert overlay keeps the baseline of every moved block as a ghost', L2.ghosts.length);
+  ok(v2.loading === true && O.viewStep(v2, { type: 'loaded' }).loading === false && O.viewStep(v2, { type: 'pick', overlay: 'alert' }) === v2, 'TLC-032 picking an overlay starts loading; loaded ends it; picking the same one does nothing'); }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
