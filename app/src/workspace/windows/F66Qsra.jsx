@@ -1,10 +1,11 @@
 // F66 results read-outs from analysis/risk/qsra.js: the shape of the finish distribution (QSR-011), the tail by risk combination (QSR-010), the time buffers
 // left out of the run (QSR-009), the removal curves (QSR-007): one row per risk event, hover a row to overlay the curve without it on the base curve,
 // grouped none / by type (QSR-008), and the CDF chart (QSR-004): Deterministic, Pre P90 and Post P90 markers, Density, zoom, Chart / Grid. The post
-// curve is the same run in post-mitigation mode (each risk's probability after mitigation), same inputs and seed.
+// curve is the same run in post-mitigation mode (each risk's probability after mitigation), same inputs and seed: view.post, from the worker pool.
+// Removal influence (QSR-006): one row per risk, per risk type with two risks or more and All Threats, pre and post, each a pool run, drawn as it lands.
 import React from 'react';
-import { detectShape, shapeText, tailAnalysis, removalSteps, overlayFor, cdfChart, hasPost, groupRemoval, ZOOMS, GROUPINGS } from '../../analysis/risk/qsra.js';
-import { simulate } from '../../analysis/risk/mc.js';
+import { detectShape, shapeText, tailAnalysis, removalPlan, removalRun, overlayFor, cdfChart, groupRemoval, ZOOMS, GROUPINGS } from '../../analysis/risk/qsra.js';
+import { runPayload } from '../logic/mcSetup.js';
 import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2r.js';
 import { Sec, Btn, Chip, Check, Radio } from './c09kit.jsx';
@@ -42,26 +43,27 @@ function Curves({ o, w = 360, h = 130 }) {
 }
 
 export default function F66Qsra({ t, view }) {
-  const { res, pl, buffers } = view, [rows, setRows] = React.useState(null), [prog, setProg] = React.useState(null), [hover, setHover] = React.useState(null), stop = React.useRef(false);
+  const { res, pl, buffers } = view, [rows, setRows] = React.useState(null), [prog, setProg] = React.useState(null), [hover, setHover] = React.useState(null), stop = React.useRef(null);
   const [cv, setCv] = React.useState({ view: 'chart', zoom: 'full', density: false }), [group, setGroup] = React.useState('none');
-  // the post-mitigation pass, only when a risk has a probability after mitigation; a pass that fails leaves the pre curve alone
-  // ponytail: one synchronous pass on the UI thread (as the removal runs below); move it to runPayload (worker pool) if large levelled runs feel slow
-  const post = React.useMemo(() => { if (!pl || !hasPost(pl.cfg)) return null; const r = simulate(pl.project, { ...pl.cfg, mode: 'post' }, pl.opts); return r.ok ? r : null; }, [res]);
+  const post = view.post && view.post.ok ? view.post : null;
   const chart = React.useMemo(() => cdfChart(res, post, { zoom: cv.zoom }), [res, post, cv.zoom]);
   const shape = React.useMemo(() => detectShape(res), [res]), tail = React.useMemo(() => tailAnalysis(res), [res]);
-  React.useEffect(() => { setRows(null); setProg(null); stop.current = true; return () => { stop.current = true; }; }, [res]);
+  React.useEffect(() => { setRows(null); setProg(null); stop.current = null; return () => { stop.current = null; }; }, [res]);
   const compute = async () => {
     if (!pl || !(pl.cfg.events || []).length) return;
-    stop.current = false; setRows([]); setProg({ done: 0, total: pl.cfg.events.length + 1 });
-    const out = [];
-    for (const s of removalSteps(pl.project, pl.cfg, pl.opts, res)) {
-      if (stop.current) return;
-      out.push(s.row); setRows(out.slice()); setProg({ done: s.done, total: s.total });
-      await new Promise(r => setTimeout(r, 0)); // let the page draw between runs
-    }
-    setProg(null);
+    const tok = (stop.current = {}), live = () => stop.current === tok, types = Object.fromEntries(view.setup.events.map(e => [e.id, e.type])), out = [];
+    setRows([]); setProg({ done: 0, total: removalPlan(pl.cfg, types).length });
+    await removalRun(pl.cfg, res, (cfg) => runPayload({ ...pl, cfg }), { types, post, stopped: () => !live(), onStep: (s) => { if (live()) { out.push(s.row); setRows(out.slice()); setProg({ done: s.done, total: s.total }); } } });
+    if (live()) setProg(null);
   };
   const ov = rows && hover ? overlayFor(res, rows, hover) : null;
+  const top = Math.max(1, ...(rows || []).map(r => Math.abs(r.shiftWd || 0))), sh = (x) => (x > 0 ? '-' : '+') + Math.abs(x) + ' wd', cols = post ? 4 : 3;
+  const hov = (id) => ({ onMouseEnter: () => setHover(id), onMouseLeave: () => setHover(null), onFocus: () => setHover(id), onBlur: () => setHover(null), tabIndex: 0, style: { cursor: 'default' } });
+  const cells = (r) => r.error ? <><td className="n">-</td><td className="n" colSpan={cols - 2}>{r.error}</td></> : (
+    <><td className="n">{r.p90Wd} wd</td>
+      <td className="n"><span data-testid={'f66-rm-bar-' + r.id} style={{ display: 'inline-block', height: 8, marginRight: 5, width: Math.round(Math.abs(r.shiftWd) / top * 70), background: r.shiftWd > 0 ? MARK.post90 : MARK.pre90 }} />{sh(r.shiftWd)}</td>
+      {post ? <td className="n" data-testid={'f66-rm-post-' + r.id} title={r.post ? r.post.p90Wd + ' wd' : ''}>{r.post ? sh(r.post.shiftWd) : '-'}</td> : null}</>
+  );
   return (
     <>
       <Sec title={t('ws.qs.c_title')} testid="f66-cdf-sec" right={<Radio value={cv.view} onChange={v => setCv({ ...cv, view: v })} testid="f66-cdf-view" options={['chart', 'grid'].map(v => ({ v, label: t('ws.qs.c_' + v) }))} />}>
@@ -102,8 +104,11 @@ export default function F66Qsra({ t, view }) {
         {!pl || !(pl.cfg.events || []).length ? <div className="c4-note">{t('ws.mc.q_removal_none')}</div> : !rows ? <div className="c4-note">{t('ws.mc.q_removal_note')}</div> : (
           <>
             {prog ? <div className="c4-note" data-testid="f66-removal-prog">{t('ws.mc.q_removal_prog', { done: prog.done, total: prog.total })}</div> : null}
-            <table className="c4-tbl"><thead><tr><th>{t('ws.mc.q_event')}</th><th className="n">{t('ws.mc.q_p90')}</th><th className="n">{t('ws.mc.q_shift')}</th></tr></thead>
-              <tbody>{groupRemoval(rows, view.setup.events, group).map(g => <React.Fragment key={g.all ? 'ALL' : String(g.type)}>{g.type != null ? <tr data-testid={'f66-grp-' + (g.type || 'none')}><th colSpan={3} style={{ textAlign: 'left' }}>{g.type || t('ws.qs.g_untyped')} · {g.rows.length}</th></tr> : null}{g.rows.map(r => <tr key={r.id} data-testid={'f66-rm-' + r.id} onMouseEnter={() => setHover(r.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(r.id)} onBlur={() => setHover(null)} tabIndex={0} style={{ cursor: 'default' }}><td><b>{r.id === 'ALL' ? t('ws.mc.q_all') : r.id}</b></td><td className="n">{r.error ? '-' : r.p90Wd + ' wd'}</td><td className="n">{r.error ? r.error : (r.shiftWd > 0 ? '-' : '+') + Math.abs(r.shiftWd) + ' wd'}</td></tr>)}</React.Fragment>)}</tbody></table>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.mc.q_event')}</th><th className="n">{t('ws.mc.q_p90')}</th><th className="n">{t('ws.mc.q_shift')}</th>{post ? <th className="n">{t('ws.qs.c_post')}</th> : null}</tr></thead>
+              <tbody>{groupRemoval(rows, view.setup.events, group).map(g => <React.Fragment key={g.all ? 'ALL' : String(g.type)}>
+                {g.type != null ? <tr data-testid={'f66-grp-' + (g.type || 'none')} {...(g.group ? hov(g.group.id) : {})}><th colSpan={g.group ? 1 : cols} style={{ textAlign: 'left' }}>{g.type || t('ws.qs.g_untyped')} · {g.rows.length}</th>{g.group ? cells(g.group) : null}</tr> : null}
+                {g.rows.map(r => <tr key={r.id} data-testid={'f66-rm-' + r.id} {...hov(r.id)}><td><b>{r.id === 'ALL' ? t('ws.mc.q_all') : r.kind === 'group' ? t('ws.qs.e_type') + ': ' + r.type : r.id}</b></td>{cells(r)}</tr>)}
+              </React.Fragment>)}</tbody></table>
             {ov ? <div style={{ marginTop: 6 }}><Curves o={ov} /><div className="c4-note">{t('ws.mc.q_overlay', { id: ov.id === 'ALL' ? t('ws.mc.q_all') : ov.id })}</div></div> : <div className="c4-note">{t('ws.mc.q_hover')}</div>}
           </>
         )}

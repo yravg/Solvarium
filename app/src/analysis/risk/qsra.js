@@ -54,6 +54,38 @@ export function* removalSteps(project, cfg, simOpts, base, k = 0) {
 }
 export function removalInfluence(project, cfg, simOpts, base, k = 0) { return Array.from(removalSteps(project, cfg, simOpts, base, k), s => s.row); }
 
+// ------------------------------------------------------------------------------------------------ QSR-006 removal influence
+/** The counterfactual runs: one per risk, one per risk type that has two risks or more (types: { [risk id]: type }; a type with one risk is that
+ *  risk's own row), All Threats last. Each step: { id, kind: 'risk' | 'group' | 'all', type?, events: the risks that stay in the run }. */
+export function removalPlan(cfg, types = {}) {
+  const ev = (cfg && cfg.events) || [], by = new Map();
+  for (const e of ev) { const ty = String(types[e.id] || '').trim(); if (ty) by.set(ty, [...(by.get(ty) || []), e.id]); }
+  return [
+    ...ev.map(e => ({ id: e.id, kind: 'risk', events: ev.filter(x => x !== e) })),
+    ...[...by].filter(([, ids]) => ids.length > 1).sort(([a], [b]) => a.localeCompare(b)).map(([type, ids]) => ({ id: 'G:' + type, kind: 'group', type, events: ev.filter(x => !ids.includes(x.id)) })),
+    { id: 'ALL', kind: 'all', events: [] },
+  ];
+}
+/** Runs the plan through `run(cfg) -> Promise<result>` (the worker pool: same project, options and seed as the base run), one row per step:
+ *  { id, kind, type?, p90Wd, shiftWd, curve } with the P90 shift in working days against `base`; with `post` (the post-mitigation run) each row
+ *  also carries post: { p90Wd, shiftWd } against it. onStep({ done, total, row }) after every row ("n of total"); stopped() ends between rows;
+ *  a run that fails is a row with its error. */
+export async function removalRun(cfg, base, run, { k = 0, types = {}, post = null, onStep, stopped } = {}) {
+  const plan = removalPlan(cfg, types), out = [];
+  const one = async (events, mode, ref) => { const r = await run({ ...cfg, events, mode }); if (!r.ok) throw new Error(r.error); return { p90Wd: p90wd(r, k), shiftWd: p90wd(ref, k) - p90wd(r, k), curve: cdfPoints(r, k) }; };
+  for (const s of plan) {
+    if (stopped && stopped()) break;
+    let row = { id: s.id, kind: s.kind, ...(s.type ? { type: s.type } : {}) };
+    try {
+      row = { ...row, ...(await one(s.events, 'pre', base)) };
+      if (post) { const { p90Wd, shiftWd } = await one(s.events, 'post', post); row.post = { p90Wd, shiftWd }; }
+    } catch (e) { row = { id: row.id, kind: row.kind, error: String((e && e.message) || e) }; }
+    out.push(row);
+    if (onStep) onStep({ done: out.length, total: plan.length, row });
+  }
+  return out;
+}
+
 /** What the hover draws: the base curve and the curve with `id` removed (null when the row is unknown). */
 export function overlayFor(base, rows, id, k = 0) {
   const row = rows.find(x => x.id === id);
@@ -144,11 +176,12 @@ export function cdfChart(pre, post = null, { k = 0, zoom = 'full', bins = 24 } =
 // ------------------------------------------------------------------------------------------------ QSR-008 grouping
 export const GROUPINGS = ['none', 'type'];
 /** The removal rows as groups: 'none' = one list in run order; 'type' = one group per risk type (events: [{ id, type }]) in name order, risks
- *  without a type after them, the 'ALL' row last on its own ({ all: true }). The rows are the same objects. */
+ *  without a type after them, the 'ALL' row last on its own ({ all: true }). The rows are the same objects; a group row of removalRun
+ *  (kind 'group') is not in rows but on its type's entry as `group`. */
 export function groupRemoval(rows, events = [], by = 'none') {
   if (by !== 'type') return [{ type: null, rows }];
-  const typeOf = new Map(events.map(e => [e.id, String(e.type || '').trim()])), m = new Map();
-  for (const r of rows) if (r.id !== 'ALL') { const ty = typeOf.get(r.id) || ''; m.set(ty, [...(m.get(ty) || []), r]); }
+  const typeOf = new Map(events.map(e => [e.id, String(e.type || '').trim()])), m = new Map(), head = new Map(rows.filter(r => r.kind === 'group').map(r => [r.type, r]));
+  for (const r of rows) if (r.id !== 'ALL' && r.kind !== 'group') { const ty = typeOf.get(r.id) || ''; m.set(ty, [...(m.get(ty) || []), r]); }
   const all = rows.filter(r => r.id === 'ALL');
-  return [...[...m].sort(([x], [y]) => (x === '') - (y === '') || x.localeCompare(y)).map(([type, rs]) => ({ type, rows: rs })), ...(all.length ? [{ type: null, all: true, rows: all }] : [])];
+  return [...[...m].sort(([x], [y]) => (x === '') - (y === '') || x.localeCompare(y)).map(([type, rs]) => ({ type, rows: rs, ...(head.has(type) ? { group: head.get(type) } : {}) })), ...(all.length ? [{ type: null, all: true, rows: all }] : [])];
 }
