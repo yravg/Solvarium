@@ -78,7 +78,18 @@ empty rows with their attributes; NTP, calendars, VBA, header rows are kept; sta
 conditional formats and data validations are dropped. Dates use `res.S/F` (engine days from
 `opts.day0`), falling back to `meta.asPlanned`; `opts.colors[id]` overrides a span's fill.
 `roundTrip(buf, opts)` diffs rows/spans/labels/dates/colors, counters (original total + run count)
-and annotation markers (`diff.markers`).
+and annotation markers (`diff.markers`). Without a source layout, bars that overlap in one row go to
+extra lanes (one more sheet row each) so no cell is written twice.
+
+## scenariosToGanttWorkbook(list, opts)
+One workbook for several scenarios: `list = [{ name, project, res }]` (the open schedule first),
+`opts.tables = [{ name, rows }]` (`bookTables` in `workspace/logic/scenarioOps.js`: Summary, Changes)
+written as plain sheets in front. With `opts.template` + `opts.meta` every scenario is a copy of the
+schedule sheet inside the source workbook (source sheet, macros and styles untouched; the copies
+carry no drawings, form controls or hyperlinks). Otherwise, or when a scenario runs past the date
+header of the workbook, a fresh workbook with one shared date axis is written and
+`opts.warnings` says why (`opts.strictTemplate` throws instead). Returns `{ buf, template, sheets }`.
+Sheet names are unique and at most 31 characters. Suite: `npm run test:scenario-xlsx`.
 
 ## Measured (REV 08B_NEW ONE, 2026-09)
 Parse ~130 ms · 14 sheets · 219 merged ranges · header 2027-01-01→2028-07-30 · 13 vessel rows ·
