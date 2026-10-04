@@ -3,6 +3,25 @@
 // unimpacted one or nothing is left to cut. Edits come back in the agent's edit shape; nothing is applied. The delay events themselves are never cut.
 import { insertFragnets } from './tia.js';
 import { prep, finishActivity, finishIso, wdDiff } from './rev.js';
+import * as E from '../../engine/engine.js';
+import { optimiseScenario } from '../../workspace/logic/optRun.js';
+
+/** TIA-006 · recovery by the optimiser: the fragnets go into a copy of the update, the copy is levelled by the LST rule (before) and then
+ *  searched by the optimiser (the engine of the F80 window); the list is the existing work that finishes earlier in the optimised plan.
+ *  Finishes are working days of the levelled plans, the delay is against the levelled unimpacted plan. Nothing is applied. A schedule with
+ *  no resource limit has nothing to re-sequence: { ok: false, reason: 'no-resources' }.
+ *  -> { ok, unimpactedWd, beforeWd, afterWd, delayWd, recoveredWd, residualWd, rows: [{ id, name, before, after, days }], more, order, caveats } */
+export function recoveryByOptimiser(r0, events, { maxEvals = 300, seed = 12, budgetMs, max = 8 } = {}) {
+  const base = prep(r0), imp = insertFragnets(base, events).project;
+  if (!(imp.resources || []).length || !imp.activities.some(a => Object.keys(a.req || {}).length)) return { ok: false, reason: 'no-resources' };
+  const lev = (p) => E.airl(p, E.makeOrder(p, 'LST'));
+  const plan0 = lev(base.project), before = lev(imp), x = optimiseScenario(imp, { maxEvals, seed, budgetMs, run: 'tia-recovery' });
+  if (!plan0.ok || !before.ok || !x.res.ok) return { ok: false, reason: 'not-levelled' };
+  const all = imp.activities.filter(a => !a.tia && a.dur > 0 && x.res.F[a.id] < before.F[a.id])
+    .map(a => ({ id: a.id, name: a.name, before: before.F[a.id], after: x.res.F[a.id], days: before.F[a.id] - x.res.F[a.id] })).sort((p, q) => q.days - p.days || p.after - q.after);
+  return { ok: true, unimpactedWd: plan0.makespanWd, beforeWd: before.makespanWd, afterWd: x.res.makespanWd, delayWd: before.makespanWd - plan0.makespanWd, recoveredWd: before.makespanWd - x.res.makespanWd,
+    residualWd: Math.max(0, x.res.makespanWd - plan0.makespanWd), rows: all.slice(0, max), more: Math.max(0, all.length - max), order: x.order, caveats: x.caveats };
+}
 
 /** -> { delayWd, recoveredWd, residualWd, edits: [{ activityId, activityName, field: 'duration', before, after }], steps, ok } */
 export function recoveryPlan(r0, events, { maxEdits = 12, minDur = 1 } = {}) {

@@ -76,6 +76,7 @@ export default function Tia({ ctx }) {
   const [cur, setCur] = useState(0);
   const [into, setInto] = useState(null);
   const [proposal, setProposal] = useState(null);
+  const [rec, setRec] = useState(null);
   const [mode, setMode] = useState('sequential');
   const [msPick, setMsPick] = useState(() => (demo ? null : tia.milestones()));
   const [lib, setLib] = useState(false);
@@ -120,7 +121,14 @@ export default function Tia({ ctx }) {
     if (!intoRev) return ctx.toast(tr('forensics.no_update_on_or_before_the_event_date'));
     const v = validateFragnet(intoRev, ev);
     if (!v.ok) return ctx.toast(tr('forensics.fragnet_invalid', { msg: v.errors.map(e => e.msg).join(' ') }));
-    try { setProposal({ ...impact(intoRev, ev, msIds), ev: ev.id }); } catch (e) { ctx.toast(tr('forensics.fragnet_could_not_be_scheduled', { message: e.message })); }
+    try { setProposal({ ...impact(intoRev, ev, msIds), ev: ev.id }); setRec(null); } catch (e) { ctx.toast(tr('forensics.fragnet_could_not_be_scheduled', { message: e.message })); }
+  };
+  // TIA-006 · where time can be recovered on the impacted schedule: duration cuts and the optimiser, loaded on demand; nothing is applied
+  const doRecover = async () => {
+    try {
+      const R = await import('../../../analysis/forensics/recovery.js');
+      setRec({ ev: ev.id, cuts: R.recoveryPlan(proposal.base, [ev]), opt: R.recoveryByOptimiser(proposal.base, [ev], { budgetMs: 3000 }) });
+    } catch (e) { ctx.toast(tr('forensics.fragnet_could_not_be_scheduled', { message: e.message })); }
   };
   const doSave = async () => {
     if (!proposal) return;
@@ -250,6 +258,16 @@ export default function Tia({ ctx }) {
                       </div>
                     ) : null}
                     {proposal && proposal.ev === ev.id ? <ImpactOverlay p={proposal} eventIso={ev.date} /> : null}
+                    {rec && rec.ev === ev.id && proposal ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid #EAE0CC', borderRadius: 8, overflow: 'hidden' }} data-testid="fx-tia-recovery">
+                        <div className="r h" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}><span>{tr('forensics.recovery')}</span></div>
+                        <div className="foot">{rec.cuts.edits.length ? tr('forensics.rec_cuts', { a: rec.cuts.recoveredWd, b: rec.cuts.delayWd, c: rec.cuts.residualWd }) : tr('forensics.rec_none')}</div>
+                        {rec.cuts.edits.map(e => <div key={e.activityId} className="r" style={{ gridTemplateColumns: 'minmax(0,1fr) 110px' }}><span>{e.activityId} {e.activityName}</span><span className="num" style={{ textAlign: 'right' }}>{e.before} → {e.after} wd</span></div>)}
+                        <div className="foot">{rec.opt.ok ? tr('forensics.rec_opt', { a: rec.opt.beforeWd, b: rec.opt.afterWd, c: rec.opt.recoveredWd, d: rec.opt.delayWd }) : tr('forensics.rec_no_res')}</div>
+                        {rec.opt.ok ? rec.opt.rows.map(x => <div key={x.id} className="r" style={{ gridTemplateColumns: 'minmax(0,1fr) 110px' }}><span>{x.id} {x.name}</span><span className="num" style={{ textAlign: 'right' }}>{tr('forensics.rec_earlier', { n: x.days })}</span></div>) : null}
+                        {rec.opt.ok ? rec.opt.caveats.slice(0, 2).map((c, k) => <div key={k} className="foot" style={{ fontSize: 10.5 }}>{c}</div>) : null}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -260,6 +278,7 @@ export default function Tia({ ctx }) {
               <button className="btn ghost sm" type="button" disabled={demo || !proposal} onClick={() => setProposal(null)}>{tr('forensics.discard')}</button>
               {!demo && ev && !intoRev ? <span data-testid="fx-tia-no-update" style={{ fontSize: 11, color: '#B4451F' }}>{tr('forensics.no_prior_update')}</span> : null}
               <button className="btn ink sm" type="button" disabled={demo || !ev || !intoRev} onClick={doInsert} data-testid="fx-tia-insert">{tr('forensics.insert_reschedule')}</button>
+              <button className="btn ghost sm" type="button" disabled={demo || !proposal} onClick={doRecover} data-testid="fx-tia-recover">{tr('forensics.recovery')}</button>
               <button className="btn primary sm" type="button" disabled={demo || !proposal} onClick={doSave}>{tr('forensics.save_as_new_revision')}</button>
             </div>
           </div>
