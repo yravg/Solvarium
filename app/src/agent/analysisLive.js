@@ -6,7 +6,7 @@ import { simFacts } from '../analysis/reports/pack.js';
 import { convergence } from '../analysis/risk/sensitivity.js';
 import { runFingerprint } from '../analysis/risk/fingerprint.js';
 import { impact, validateFragnet, nextEventId, floatPaths, overlayRows, MIP_TIA } from '../analysis/forensics/tia.js';
-import { recoveryPlan } from '../analysis/forensics/recovery.js';
+import { recoveryPlan, recoveryByOptimiser } from '../analysis/forensics/recovery.js';
 import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.js';
 import { statusUpdate } from '../analysis/progress/status.js';
 import { parseProgressCsv } from '../analysis/progress/pulls.js';
@@ -140,6 +140,7 @@ export function fragnetAnswer(q, env, { events = [], save = null } = {}) {
   const moved = im.rows.filter(x => x.id !== finish.id && x.days), paths = floatPaths(base, impacted);
   const chain = (ids) => (ids.length > 4 ? `${ids[0]} → … → ${ids[ids.length - 1]} (${ids.length} activities)` : ids.join(' → '));
   const rec = finish.days > 0 ? recoveryPlan(r0, [ev]) : null;
+  let ro = null; if (rec) try { ro = recoveryByOptimiser(r0, [ev], { budgetMs: 2000 }); } catch { ro = null; } // TIA-006: the search never fails the answer
   const acts = ev.fragnet.acts.map(a => `${a.name} ${a.dur} wd`).join(', '), ties = ev.fragnet.ties.map(t => `${t.from} → ${t.to}`).join(', ');
   const lines = [
     `\n\n**Fragnet** ${named || keep ? ev.id + ' ' + (ev.title || '') : 'draft'} (${dmy(ev.date)}): ${acts}; tie-ins ${ties}.`,
@@ -149,6 +150,8 @@ export function fragnetAnswer(q, env, { events = [], save = null } = {}) {
     `\n**Critical path** ${c0.length} activities before, ${c1.length} after${joined.length ? ` (now critical: ${joined.slice(0, 6).join(', ')})` : ''}.`,
     `\n**Entitlement** ${Math.max(0, finish.days)} wd by prospective TIA (${MIP_TIA}) on ${meta.rev}. Assumptions to check: the fragnet durations and tie-ins are as stated; liability is not assessed (event tagged ${ev.tag || 'neutral'}); concurrent delay is not netted off; no mitigation is applied.`,
     rec ? `\n**Recovery** ${rec.edits.length ? rec.edits.map(e => `${e.activityId} ${e.before} → ${e.after} wd`).join(' · ') + ` recovers ${rec.recoveredWd} of ${rec.delayWd} wd` + (rec.residualWd ? `, ${rec.residualWd} wd remain` : '') : 'no open driving activity can be shortened'}.` : '',
+    !ro ? '' : !ro.ok ? '\n**Recovery by optimiser** not run: the schedule has no resource limits, so re-sequencing recovers nothing.'
+      : `\n**Recovery by optimiser** levelled finish ${ro.beforeWd} → ${ro.afterWd} wd (${ro.recoveredWd} wd recovered, levelled delay ${ro.delayWd} wd)${ro.rows.length ? ': ' + ro.rows.slice(0, 5).map(x => `${x.id} ${sgn(-x.days)} d`).join(' · ') : ''}. ${ro.caveats[0] || ''}`,
     named ? '' : !keep ? '\nDraft only: nothing is saved. Say "save fragnet: …" with the same sentence to keep it as a delay event.'
       : save && save(ev) ? `\nSaved as ${ev.id} in Forensics · TIA: edit it there, attach the documents, insert it into an update.` : '\nThe event could not be saved (read-only version or storage full): nothing is kept.',
   ];
