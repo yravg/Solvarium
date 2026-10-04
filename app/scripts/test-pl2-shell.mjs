@@ -180,4 +180,33 @@ console.log('GNT-018 the time-location chart follows and sets the selection');
   app.state.selection = ['A', 'C']; eq(a.selection(), ['A', 'C'], 'and the chart reads what the table selected');
 }
 
+console.log('IMP-001 tables the app does not read are carried through the export');
+{
+  const X = await import('../src/io/xer.js');
+  const p0 = E.buildConstruction(), px = X.parseXER(X.projectToXER(p0, E.solveCPM(p0), { start: '2024-07-15' }));
+  // a source file with its own task numbers and three tables SchedMate does not read
+  const shift = (v) => String(+v + 5000);
+  for (const r of px.tables.TASK.rows) r.task_id = shift(r.task_id);
+  for (const r of px.tables.TASKPRED.rows) { r.task_id = shift(r.task_id); r.pred_task_id = shift(r.pred_task_id); }
+  for (const r of px.tables.TASKRSRC.rows) r.task_id = shift(r.task_id);
+  const pid = px.tables.PROJECT.rows[0].proj_id, t1 = px.tables.TASK.rows[0], t2 = px.tables.TASK.rows[1];
+  px.tables.MEMOTYPE = { fields: ['memo_type_id', 'memo_type'], rows: [{ memo_type_id: '7', memo_type: 'Site note' }] };
+  px.tables.TASKMEMO = { fields: ['memo_id', 'task_id', 'memo_type_id', 'proj_id', 'task_memo'], rows: [
+    { memo_id: '1', task_id: t1.task_id, memo_type_id: '7', proj_id: pid, task_memo: 'Check the survey' },
+    { memo_id: '2', task_id: t2.task_id, memo_type_id: '7', proj_id: pid, task_memo: 'Permit pending' },
+    { memo_id: '3', task_id: '999999', memo_type_id: '7', proj_id: pid, task_memo: 'orphan' }] };
+  px.tables.RSRCROLE = { fields: ['rsrc_id', 'role_id'], rows: [{ rsrc_id: '1', role_id: '2' }] };
+  const source = X.writeXER(px), imp = X.xerToProject(source, {});
+  const proj = { ...imp.project, activities: imp.project.activities.filter(a => a.id !== t2.task_code).map(a => ({ ...a, preds: a.preds.filter(q => q.id !== t2.task_code) })) };
+  const out = X.parseXER(X.projectToXER(proj, E.solveCPM(proj), { start: imp.meta.day0, source, taskIdMap: imp.meta.taskIdMap }));
+  eq(out.tables.MEMOTYPE.rows.map(r => [r.memo_type_id, r.memo_type]), [['7', 'Site note']], 'a table without activity ids is carried unchanged');
+  const memo = out.tables.TASKMEMO.rows, kept = out.tables.TASK.rows.find(r => r.task_code === t1.task_code);
+  eq(memo.map(r => [r.memo_id, r.task_id, r.proj_id, r.task_memo]), [['1', kept.task_id, out.tables.PROJECT.rows[0].proj_id, 'Check the survey']],
+    'its rows point at the exported activity and project; the row of a removed activity and an orphan row are dropped');
+  ok(kept.task_id !== t1.task_id, 'the export renumbers activities, so the carried row was re-pointed, not copied');
+  ok(!out.tables.RSRCROLE, 'a table keyed on an id the export renumbers (resource, WBS, calendar) is left out, not written with wrong keys');
+  ok(!X.parseXER(X.projectToXER(proj, E.solveCPM(proj), { start: imp.meta.day0 })).tables.TASKMEMO, 'without the source file nothing is added');
+  ok(X.xerToProject(X.writeXER(out), {}).project.activities.length === proj.activities.length, 'the exported file reads back');
+}
+
 console.log('pl2-shell: ' + n + ' checks passed');
