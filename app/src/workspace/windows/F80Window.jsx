@@ -9,6 +9,7 @@ import { derivedOf } from '../logic/derived.js';
 import { finishShift } from '../logic/finishShift.js';
 import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.js';
 import { projectHash } from '../logic/refBooks.js';
+import { optimiseScenario, markSoftXer } from '../logic/optRun.js';
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
 
@@ -35,6 +36,16 @@ export default function F80Window({ api }) {
     const entry = { ...meta, project: app.cloneProject(live), base: app.cloneProject(live).activities, order: (app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: !!app.leveled };
     save([...list, entry]); setName(''); setSelId(entry.id); setMsg('');
   };
+  // OPT-007 / RPL-001: Optimize the schedule on screen (a scenario too, once switched to); the result is a new scenario for review and Accept.
+  // ponytail: runs on the UI thread for its 1.5 s budget; optRun.parallelRestarts (workers) is the upgrade for long runs.
+  const optimise = () => {
+    const meta = scenarioMeta(list, { name: name || t('ws.pls.opt_name'), creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
+    const x = optimiseScenario(withCal(live), { run: meta.id, budgetMs: 1500, seed: 12 });
+    const entry = { ...meta, run: meta.id, project: x.scenario.project, base: app.cloneProject(live).activities, order: x.order, orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: true, evaluation: x.evaluation.rows, caveats: x.caveats };
+    save([...list, entry]); setName(''); setSelId(entry.id); setMsg('');
+  };
+  // OPT-009: the optimised scenario as XER; the soft links are ordinary relationships marked SOFT <run>
+  const softXer = (s) => { const p = withCal(s.project); app.downloadText(s.name + '.xer', markSoftXer(E.toXER(p, E.solveCPM(p), { start: new Date(app.startUTC()) }), p), 'application/octet-stream'); };
   const saveOpenInto = (s) => { // the open schedule becomes this scenario's edited project
     if (app.activeScenarioId !== s.id) { setMsg(t('ws.pls.switch_first')); return; }
     save(list.map(x => (x.id === s.id ? { ...x, project: app.cloneProject(live), order: (app.order || []).slice() } : x))); setMsg('');
@@ -89,6 +100,7 @@ export default function F80Window({ api }) {
               <div className="c4-row">
                 <input type="text" value={name} placeholder={t('ws.pls.new_name')} aria-label={t('ws.pls.new_name')} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} data-testid="f80-name" />
                 <Btn kind="primary" onClick={create} data-testid="f80-new" {...api.tip(t('ws.pls.new_tip'))}>{t('ws.pls.new_btn')}</Btn>
+                <Btn onClick={optimise} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
               </div>
               {list.length ? (
                 <table className="c4-tbl" data-testid="f80-list">
@@ -139,6 +151,15 @@ export default function F80Window({ api }) {
                     </table>
                   </>
                 )}
+              </Sec>
+            ) : null}
+            {sel && sel.evaluation ? (
+              <Sec title={t('ws.pls.eval_title', { run: sel.run })} right={<Btn onClick={() => softXer(sel)} data-testid="f80-xer" {...api.tip(t('ws.pls.xer_tip'))}>{t('ws.pls.xer_btn')}</Btn>}>
+                <table className="c4-tbl" data-testid="f80-eval">
+                  <thead><tr><th>{t('ws.pls.eval_item')}</th><th>{t('ws.pls.eval_before')}</th><th>{t('ws.pls.eval_after')}</th><th>{t('ws.pls.eval_change')}</th></tr></thead>
+                  <tbody>{sel.evaluation.map(r => <tr key={r.key}><td>{r.label}</td><td>{r.before}</td><td>{r.after}</td><td>{r.delta > 0 ? '+' : ''}{r.delta}</td></tr>)}</tbody>
+                </table>
+                <ul data-testid="f80-caveats">{(sel.caveats || []).map((c, i) => <li key={i}>{c}</li>)}</ul>
               </Sec>
             ) : null}
             {rows.length > 1 ? (
