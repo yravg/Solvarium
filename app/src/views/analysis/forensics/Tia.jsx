@@ -127,7 +127,7 @@ export default function Tia({ ctx }) {
   const doRecover = async () => {
     try {
       const R = await import('../../../analysis/forensics/recovery.js');
-      setRec({ ev: ev.id, cuts: R.recoveryPlan(proposal.base, [ev]), opt: R.recoveryByOptimiser(proposal.base, [ev], { budgetMs: 3000 }) });
+      setRec({ ev: ev.id, cuts: R.recoveryPlan(proposal.base, [ev]), opt: await R.recoveryAsync(proposal.base, [ev], { budgetMs: 3000 }) });
     } catch (e) { ctx.toast(tr('forensics.fragnet_could_not_be_scheduled', { message: e.message })); }
   };
   const doSave = async () => {

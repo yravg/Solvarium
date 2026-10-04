@@ -147,7 +147,7 @@ section('TIA-006 recovery: the optimiser runs on the impacted schedule and lists
   const ft = flat(L.fragnetAnswer(fq, env));
   ok(new RegExp(`\\*\\*Recovery by optimiser\\*\\* levelled finish ${ro.beforeWd} → ${ro.afterWd} wd`).test(ft) && ft.includes(ro.rows[0].id + ' −' + ro.rows[0].days + ' d') && /\*\*Recovery\*\* /.test(ft), 'the agent answer lists the optimiser recovery next to the duration cuts', (/\*\*Recovery by optimiser[^\n]*/.exec(ft) || [''])[0].slice(0, 260));
   const ui = read('../src/views/analysis/forensics/Tia.jsx');
-  ok(/data-testid="fx-tia-recovery"/.test(ui) && /import\('\.\.\/\.\.\/\.\.\/analysis\/forensics\/recovery\.js'\)/.test(ui) && /recoveryByOptimiser\(/.test(ui) && /recoveryPlan\(/.test(ui), 'the TIA screen has the Recovery panel (cuts and optimiser), loaded on demand');
+  ok(/data-testid="fx-tia-recovery"/.test(ui) && /import\('\.\.\/\.\.\/\.\.\/analysis\/forensics\/recovery\.js'\)/.test(ui) && /recoveryAsync\(/.test(ui) && /recoveryPlan\(/.test(ui), 'the TIA screen has the Recovery panel (cuts and optimiser), loaded on demand');
   ok(['en', 'id'].every(l => /'forensics\.rec_opt'/.test(read(`../src/i18n/${l}.js`))), 'its strings exist in English and Indonesian');
 }
 
