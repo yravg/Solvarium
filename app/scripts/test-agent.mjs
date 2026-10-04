@@ -259,6 +259,12 @@ const p = E.buildConstruction();
     check('#name of a leaf WBS', ids('Extend #Topside by 5 days').startsWith('X-30 | '), ids('Extend #Topside by 5 days'));
     check('a unique part of a WBS name', ids('Extend #Offshore by 5 days').startsWith('X-10,X-20,X-30,X-50 | '), ids('Extend #Offshore by 5 days'));
     check('a WBS name that is also an activity name stays the WBS scope', ids('Extend #Engineering by 5 days').startsWith('X-40 | '), ids('Extend #Engineering by 5 days'));
+    const ents = A.wbsEntities(xp), ent = n => ents.find(e => e.title === n) || {};
+    check('# picker lists every named WBS node, parents too, with name, path and count', ents.map(e => e.title).join() === 'Offshore Installation,Jacket,Topside,Engineering' && ent('Offshore Installation').detail === '1 · 4 activities' && ent('Topside').insert === '#Topside' && ent('Offshore Installation').insert === '#"Offshore Installation"' && ents.every(e => e.kind === 'wbs' && e.label.includes(e.title)), JSON.stringify(ents.map(e => [e.title, e.insert, e.detail])));
+    check('a picked parent path = the node and everything below it', ids('Extend #1 by 5 days').startsWith('X-10,X-20,X-30,X-50 | '), ids('Extend #1 by 5 days'));
+    const dup = { ...xp, wbsNames: { ...xp.wbsNames, '1 / 2': 'Jacket' } };
+    check('a repeated WBS name is picked by its path', A.wbsEntities(dup).filter(e => e.title === 'Jacket').map(e => e.insert).join() === '#"1 / 1",#"1 / 2"', JSON.stringify(A.wbsEntities(dup).map(e => e.insert)));
+    check('without WBS names the picker lists the WBS as before', JSON.stringify(A.wbsEntities(p)[0]) === JSON.stringify({ key: 'w' + p.activities.find(a => a.wbs).wbs, kind: 'wbs', label: p.activities.find(a => a.wbs).wbs, insert: (w => (w.includes(' ') ? '#"' + w + '"' : '#' + w))(p.activities.find(a => a.wbs).wbs), detail: 'WBS phase' }), JSON.stringify(A.wbsEntities(p)[0]));
     check('the code path still works', ids('Extend #"1 / 1" by 5 days').startsWith('X-20 | '), ids('Extend #"1 / 1" by 5 days'));
   }
 
