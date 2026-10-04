@@ -392,6 +392,9 @@ const T = [
   ['ws.rb.s_F61', 'Switch', 'Switch'],
   ['ws.rb.s_F47', 'Templates', 'Templat'],
   ['ws.rb.s_U02', 'Layouts', 'Tata letak'],
+  ['ws.rb.c_subs', 'Sub-screens', 'Sub-layar'],
+  ['ws.rb.flow', 'Flow', 'Alur'],
+  ['ws.rb.flow_tip', 'Assurance flow: projects, diagnostics, logic, benchmarking, risk, acceleration, dashboard, forensics, metrics', 'Alur asurans: proyek, diagnostik, logika, tolok ukur, risiko, percepatan, dasbor, forensik, metrik'],
   ['ws.rb.features', 'Features', 'Fitur'],
   ['ws.rb.features_tip', 'Every feature window of this group, by category', 'Semua jendela fitur grup ini, per kategori'],
 ];

@@ -12,6 +12,7 @@ export function runAct(app, act, o = {}) {
   switch (act.do) {
     case 'open': return app.wsOpen(act.id);
     case 'tab': return app.setState({ tab: act.tab, menu: null });
+    case 'sub': return app.setState(s => ({ tab: act.tab, menu: null, sub: { ...s.sub, [act.tab]: act.sub } }));
     case 'gantt-view': return app.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: act.view } }));
     case 'calc': return import('../windows/F10Window.jsx').then(m => m.shellCalc(app.wsApi(), act.cmd, null, null));
     case 'undo': return app.undo && app.undo();
