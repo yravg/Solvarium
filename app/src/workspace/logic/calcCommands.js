@@ -117,7 +117,10 @@ export function* commandSteps(api, cmd, options = {}, o = {}) {
   } else if (cmd === 'level') {
     const t0 = now();
     if (app.spiderOn && app.spiderOn()) app.spiderLevelRun({ ...(options.level || {}) });
-    else app.runLevel(false, o.plan); // o.plan: the plan the engine worker made for a large schedule (levelRun.js); none = levelled here
+    // o.plan: the plan the engine worker made for a large schedule (levelRun.js startLevel, runCommandAsync below); none = levelled here.
+    // NFR-003: a large schedule without that plan is not levelled in this synchronous run (it would hold the page): the run says where to go
+    else if (!o.plan && app.project.activities.length >= 2000) return rec({ ...pre.snap, status: 'aborted', ms: null }, { error: 'A schedule of 2,000 activities or more is levelled off the page: use runCommandAsync or startLevel.' });
+    else app.runLevel(false, o.plan);
     ms = now() - t0;
     yield { label: 'level', pct: 55 };
   }
@@ -150,7 +153,10 @@ export function runCommandAsync(api, cmd, options = {}, o = {}) {
   const promise = (async () => {
     await tick(); // the caller holds the handle before the first step runs
     if (cancelled) return { cancelled: true };
-    const g = commandSteps(api, cmd, options, { ...o, state });
+    const app = api.app, big = cmd === 'level' && !o.plan && !(app.spiderOn && app.spiderOn()) && app.project.activities.length >= 2000;
+    const plan = big ? await app.levelPlanAsync() : o.plan; // NFR-003: the plan of a large schedule comes from the engine worker
+    if (cancelled) return { cancelled: true };
+    const g = commandSteps(api, cmd, options, { ...o, state, plan });
     let r = g.next();
     while (!r.done) {
       if (o.onProgress) o.onProgress(r.value);

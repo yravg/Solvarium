@@ -643,7 +643,7 @@ export default class App extends React.Component {
       },
       onStepOnce: () => {
         if (phase === 'placing') { const c = Math.min(st.anim.cursor + 1, this.levelEvents.length); this.setState({ anim: { ...st.anim, cursor: c, playing: false } }); }
-        else if (phase === 'searching' && this._opt) { const e = this._opt.step(); this.pushConv(e); if (e.accepted || e.isBest) this.pushLog(e); this.setState({ convRev: st.convRev + 1, anim: { ...st.anim, playing: false } }); if (this._opt.iter >= this._optTarget) this.completeSearch(); }
+        else if (phase === 'searching' && this._opt && this._opt.step) { const e = this._opt.step(); this.pushConv(e); if (e.accepted || e.isBest) this.pushLog(e); this.setState({ convRev: st.convRev + 1, anim: { ...st.anim, playing: false } }); if (this._opt.iter >= this._optTarget) this.completeSearch(); }
       },
       speedChips, phaseText, progressPct, onSkipPhase: this.skipPhase,
       onRestartTour: () => this.setState({ tour: 0, tab: 'sim' }),
