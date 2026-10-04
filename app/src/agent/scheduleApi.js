@@ -18,7 +18,8 @@ export const CHAT_SCHEDULE_API = {
   constraintTypes: { args: '()', returns: '[string] the constraint types the engine solves' },
   demo: { args: '()', returns: 'the built-in construction project (the accuracy benchmark runs on it)' },
   optimize: { args: '(iterations?: number)', returns: 'undefined; starts the Optimize search of the header, the result is written by the app' },
-  relevelSpider: { args: '(changeSet, by = "planner")', returns: 'undefined; the Spider RSC plan levelled again, written through commit' },
+  levelSpiderAsync: { args: '(project = open project)', returns: 'a promise of the Spider RSC run of that project, made off the page' },
+  relevelSpider: { args: '(changeSet, by = "planner", run = none)', returns: 'undefined; the Spider RSC plan levelled again (or the run handed in), written through commit' },
   propose: { args: '(proposal: { summary: string, edits | rows: [object] })', returns: 'the proposal with its impact, status pending (nothing is applied)' },
   commit: { args: '(changeSet: { label: string, edits: [object] }, plan: { project?, baseline?, leveled?, levelEvents?, order?, orderRule? }, by = "planner")', returns: 'undefined; the planner only (tier T2)' },
 };
@@ -51,9 +52,10 @@ export function scheduleApi(host) {
     constraintTypes: () => host.E.CSTR_TYPES,
     demo: () => host.E.buildConstruction(),
     optimize: (iters) => { need(iters == null || Number.isFinite(iters), 'optimize(iterations): a number'); import('../workspace/logic/optRun.js').then(m => m.chatOptimise(host, iters), () => host.runOptimize()); },
-    relevelSpider: (cs, by = 'planner') => {
+    levelSpiderAsync: (project = host.project) => { need(isProject(project), 'levelSpiderAsync(project): a project'); return host.spiderRunAsync({}, project); },
+    relevelSpider: (cs, by = 'planner', run) => {
       const e = validateChangeSet(cs); if (e) throw new TypeError('relevelSpider: ' + e);
-      host.spiderLevelRun({}, { silent: true, write: (plan) => api.commit(cs, plan, by) });
+      host.spiderLevelRun({}, { silent: true, run, write: (plan) => api.commit(cs, plan, by) });
     },
     propose: (p) => { const e = validateChangeSet({ label: p && p.summary, edits: p && (p.edits || p.rows || []) }); if (e) throw new TypeError('propose: ' + e); return host.attachProposalImpact(p); },
     commit: (cs, plan, by = 'planner') => {

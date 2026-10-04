@@ -48,18 +48,22 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   }
   const seed = (app.tw ? app.tw().seed : null) ?? 12;
   const t0 = now();
-  if (m.run === 'airl' || m.run === 'spider-advance') {
+  const big = app.project.activities.length >= 2000;
+  if (m.run === 'airl' || m.run === 'spider-advance' || (big && m.run === 'spider-variants')) {
+    const best = m.run === 'spider-variants';
     const go = (plan) => {
-      const r = runCommand(api, 'level', { level: { variant: 'advance', field: rcs.field, direction: rcs.direction } }, { plan });
-      done(record({ status: r.status, ms: plan ? Math.round((now() - t0) * 10) / 10 : r.ms, seed, engineRun: m.run }));
+      const r = runCommand(api, 'level', { level: { variant: best ? 'best' : 'advance', field: rcs.field, direction: rcs.direction } }, { plan });
+      done(record({ status: r.status, ms: plan ? Math.round((now() - t0) * 10) / 10 : r.ms, seed, engineRun: m.run, ...(best && plan.picked ? { picked: plan.picked.field + (plan.picked.direction === 'desc' ? '-' : '') } : {}) }));
     };
-    // NFR-003: from 2,000 activities (the bound of state/schedule.js levelAsync) the AIRL plan is made in the engine worker and the run is
-    // recorded when it arrives. ponytail: Cancel drops the answer; the worker still finishes its one engine call.
-    if (m.run === 'airl' && app.project.activities.length >= 2000) {
+    // NFR-003: from 2,000 activities (the bound of state/schedule.js levelAsync) the plan is made in a worker (the AIRL plan in the engine
+    // worker, the Spider RSC run in the Spider one) and the run is recorded when it arrives. ponytail: Cancel drops the answer; the worker still
+    // finishes its one job, and the best of variants is one job there (ten levellings, no progress and no time budget; the slices below under 2,000).
+    if (big) {
       const p = app.project, order = app.order;
       let off = false;
       const end = (run) => { if (!off) { off = true; done({ status: 'aborted', method: rcs.method, ...run }); } };
-      import('./engineJob.js').then(M => M.engineAsync({ op: 'level', project: p, order })).then(
+      (m.run === 'airl' ? import('./engineJob.js').then(M => M.engineAsync({ op: 'level', project: p, order }))
+        : app.spiderRunAsync({ variant: best ? 'best' : 'advance', field: rcs.field, direction: rcs.direction })).then(
         (plan) => { if (off) return; if (app.project !== p || app.order !== order) return end({ cancelled: true }); off = true; go(plan); },
         (e) => end({ error: String((e && e.message) || e) }));
       return { mode: 'worker', cancel: () => end({ cancelled: true }) };

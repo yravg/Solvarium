@@ -13,7 +13,7 @@ import { spiderAnalysis } from '../analysis/parity/api.js';
 import { computeSpiderDrag } from '../analysis/parity/spiderDrag.js';
 import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.js';
 import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS } from '../analysis/parity/spiderLevel.js';
-import { startRscDrag } from '../analysis/parity/spiderDragPool.js';
+import { startRscDrag, levelAsync } from '../analysis/parity/spiderDragPool.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.js';
 import * as Agent from '../agent/agent.js';
 import { spiderAgentView, spiderFacts, spiderImpact } from '../agent/spiderAnswers.js';
@@ -68,7 +68,7 @@ export const spiderActions = {
     if (!a || !this.projApi || !p || !p.spiderSource) return;
     const c = this.calcState(), run = this.spiderRunOf(this.leveled);
     // under the Spider profile "on" is what is on screen; under another profile the choice is kept, so switching back levels again
-    if (this.calcProfile() === 'spider' && !(c.level.on && !run && this._relevelPending)) c.level.on = !!run;
+    if (this.calcProfile() === 'spider' && !(c.level.on && !run && (this._relevelPending || this._spLevelJob))) c.level.on = !!run; // a levelling in the worker is still to come
     try {
       saveSpiderCalc(this.projApi, a.cutoffId, { profile: c.profile, level: { ...c.level } });
     } catch { /* the version is read-only or storage is full: the choice stays for this session */ }
@@ -161,13 +161,14 @@ export const spiderActions = {
 
   // ---------- Spider RSC levelling ----------
   /** Level with Spider's resource-constrained scheduling (Advance) or SchedMate's best of variants; replaces the leveled plan, one Undo step */
-  spiderLevelRun(opts = {}, { silent = false, write = (plan) => Object.assign(this, plan) } = {}) { // write: the chat hands its commit (AGT-001)
+  // NFR-003: without a run in hand, a schedule of 2,000 activities or more is levelled in the worker (spiderLevelAsync) and the call returns its promise.
+  spiderLevelRun(opts = {}, { silent = false, write = (plan) => Object.assign(this, plan), run: made, t0 = performance.now() } = {}) { // write: the chat hands its commit (AGT-001)
     if (!this.project || !this.project.spiderSource) return;
+    if (!made && this.project.activities.length >= 2000) return this.spiderLevelAsync(opts, { silent, write });
     if (this._spDragJob) this.spiderRscDragCancel(); // the plan it was computing for is replaced
     const c = this.calcState();
     const o = { field: c.level.field, direction: c.level.direction, variant: c.level.variant, ...opts };
-    const t0 = performance.now();
-    const run = runSpiderLevel(this.project, o);
+    const run = made || runSpiderLevel(this.project, o);
     if (!run.ok) { this.toastUndo(tr('spider.level_failed', { reason: run.error || '' })); return; }
     if (!silent) this.snapUndo('Spider RSC');
     const plan = levelledForApp(this.project, run, { day0: this.startUTC() });
@@ -181,6 +182,21 @@ export const spiderActions = {
       this.pushUpdate('level', run.picked ? tr('spider.level_best') : tr('spider.level_rsc'), tr('spider.level_detail', { finish: this.spiderFmt().dateLong(run.finish), links: run.links.length }));
     }
     this.setState(s => ({ display: 'airl', calcRev: (s.calcRev || 0) + 1, menu: null, anim: { ...s.anim, phase: 'idle', playing: false, cursor: plan.events.length } }));
+  },
+  /** the run of the open project made off the page (analysis/parity/spiderDragPool.js levelAsync): the same run, the page stays live */
+  spiderRunAsync(opts = {}, project = this.project) {
+    const c = this.calcState();
+    return levelAsync(project, { field: c.level.field, direction: c.level.direction, variant: c.level.variant, ...opts });
+  },
+  /** Level in the worker, then put the plan on screen through spiderLevelRun. A schedule that changed meanwhile, or a newer request, drops the answer. */
+  spiderLevelAsync(opts = {}, how = {}) {
+    const p = this.project, job = this._spLevelJob = {}, t0 = performance.now();
+    if (!how.silent) this.toastUndo('Levelling ' + p.activities.length + ' activities…', 60000); // the wording of state/schedule.js levelAsync
+    return this.spiderRunAsync(opts).then((run) => {
+      if (this._spLevelJob !== job) return;
+      this._spLevelJob = null;
+      if (this.project === p) this.spiderLevelRun(opts, { ...how, run, t0 });
+    });
   },
   spiderLevelClear() {
     if (!this.spiderRunOf(this.leveled)) return;
