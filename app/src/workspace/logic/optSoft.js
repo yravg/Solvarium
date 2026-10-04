@@ -1,0 +1,76 @@
+// OPT-005 decision levers, OPT-006 spatial exclusion, OPT-008 soft logic tagged with the run ID. The optimiser (ARCL / AIRL) stays as it is;
+// this module is what sits around a run: which activities / links / resources the run may touch, the exclusion groups it must respect, and the
+// sequence it produced written as links that a later run can find and replace. A soft link is an ordinary predecessor with `soft: true` and
+// `run: <run id>`, so every export that writes predecessors (XER, XML) carries it as a normal relationship. Pure over engine projects.
+//
+//   normalizeLevers(raw, project)        { modeChange: [ids], softLinks: ['pred>succ'], scaleResources: [ids] }, unknown ids dropped
+//   leverAllows(levers, kind, key)       empty list for a kind = unrestricted
+//   exclusionViolations(groups, sched)   pairs of a group that overlap in time
+//   sequenceLinks(project, sequence, run)  FS soft links for consecutive activities of a sequence that no path already orders (never a loop)
+//   writeSoftLogic(project, links, run)    removes every soft link of an earlier run, then adds these
+//   resolveExclusion(project, groups, solve, run)  soft-links each group in the order its members start, until no pair overlaps
+export const LEVER_KINDS = ['modeChange', 'softLinks', 'scaleResources'];
+
+export function normalizeLevers(raw, project) {
+  const ids = new Set((project.activities || []).map(a => a.id)), res = new Set((project.resources || []).map(r => r.id));
+  const links = new Set();
+  for (const a of project.activities || []) for (const p of a.preds || []) links.add(p.id + '>' + a.id);
+  const take = (l, ok) => [...new Set((Array.isArray(l) ? l : []).map(String).filter(ok))];
+  return { modeChange: take(raw && raw.modeChange, x => ids.has(x)), softLinks: take(raw && raw.softLinks, x => links.has(x)), scaleResources: take(raw && raw.scaleResources, x => res.has(x)) };
+}
+export const leverAllows = (levers, kind, key) => !levers || !levers[kind] || !levers[kind].length || levers[kind].includes(key);
+
+export function exclusionViolations(groups, sched) {
+  const out = [];
+  for (const g of groups || []) {
+    const ids = (g.ids || []).filter(id => sched.F[id] > sched.S[id]);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const a = ids[i], b = ids[j];
+      if (sched.S[a] < sched.F[b] && sched.S[b] < sched.F[a]) out.push({ group: g.name || '', a, b });
+    }
+  }
+  return out;
+}
+
+function reachable(project, from, to) { // does `from` already precede `to`?
+  const succ = new Map();
+  for (const a of project.activities) for (const p of a.preds || []) { if (!succ.has(p.id)) succ.set(p.id, []); succ.get(p.id).push(a.id); }
+  const seen = new Set([from]), st = [from];
+  while (st.length) for (const n of succ.get(st.pop()) || []) { if (n === to) return true; if (!seen.has(n)) { seen.add(n); st.push(n); } }
+  return false;
+}
+function addLinks(project, links) {
+  const by = new Map();
+  for (const l of links) { if (!by.has(l.to)) by.set(l.to, []); by.get(l.to).push({ id: l.from, type: l.type || 'FS', lag: l.lag || 0, soft: true, run: l.run }); }
+  return { ...project, activities: project.activities.map(a => (by.has(a.id) ? { ...a, preds: [...(a.preds || []), ...by.get(a.id)] } : a)) };
+}
+export function sequenceLinks(project, sequence, run) {
+  let p = project; const links = [];
+  for (let i = 0; i + 1 < sequence.length; i++) {
+    const from = sequence[i], to = sequence[i + 1];
+    if (reachable(p, from, to) || reachable(p, to, from)) continue; // already ordered, or the reverse order exists: a link would be redundant or a loop
+    const l = { from, to, type: 'FS', lag: 0, soft: true, run };
+    links.push(l); p = addLinks(p, [l]);
+  }
+  return links;
+}
+export function writeSoftLogic(project, links, run) {
+  const stripped = { ...project, activities: project.activities.map(a => ((a.preds || []).some(p => p.soft) ? { ...a, preds: a.preds.filter(p => !p.soft) } : a)) };
+  return addLinks(stripped, links.map(l => ({ ...l, run })));
+}
+export const softRuns = (project) => [...new Set(project.activities.flatMap(a => (a.preds || []).filter(p => p.soft).map(p => p.run)))];
+
+export function resolveExclusion(project, groups, solve, run) {
+  let p = writeSoftLogic(project, [], run), links = [];
+  for (let pass = 0; pass < 50; pass++) {
+    const s = solve(p), v = exclusionViolations(groups, s);
+    if (!v.length) return { project: p, links, violations: [], schedule: s };
+    const g = groups.find(x => (x.name || '') === v[0].group && x.ids.includes(v[0].a) && x.ids.includes(v[0].b));
+    const order = g.ids.filter(id => s.F[id] > s.S[id]).sort((a, b) => s.S[a] - s.S[b] || (a < b ? -1 : 1));
+    const add = sequenceLinks(p, order, run);
+    if (!add.length) return { project: p, links, violations: v, schedule: s }; // the logic forbids every order: report, never loop
+    links = links.concat(add); p = addLinks(p, add);
+  }
+  const s = solve(p);
+  return { project: p, links, violations: exclusionViolations(groups, s), schedule: s };
+}
