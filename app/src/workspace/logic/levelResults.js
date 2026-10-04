@@ -16,6 +16,7 @@ import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { setResourceLevelling } from './calcOptions.js';
 import { offPage, BIG } from './offPage.js';
+import { resourceDependencies as airlDependencies } from '../../analysis/gantt/layers.js'; // the blocker of every delayed activity (SPG-16), shared with the Gantt arrows
 
 const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 
@@ -38,32 +39,6 @@ export function levelResults(app) {
   if (!project || !plan || !plan.S) return null;
   const run = app.spiderRunOf ? app.spiderRunOf(plan) : null;
   return run ? spiderResults(app, project, run) : airlResults(app, project, plan, E);
-}
-
-// The blocker of every activity the AIRL placement delayed (events[].delayed > 0): the latest-finishing activity sharing a resource that overlaps the delay
-// window and held the resource full on the LAST WORKING DAY before the delayed start. layers.js resourceDependencies reads the day before the start, which
-// misses every delay that ends after a weekend (that day has no usage), so it is not used here.
-export function airlDependencies(project, plan) {
-  if (!plan || !plan.events) return [];
-  const byId = new Map(project.activities.map(a => [a.id, a])), cap = Object.fromEntries((project.resources || []).map(r => [r.id, r.cap])), out = [];
-  for (const ev of plan.events) {
-    if (!(ev.delayed > 0)) continue;
-    const a = byId.get(ev.id); if (!a) continue;
-    const cal = project.calendars[a.cal || project.defaultCal] || project.calendars[project.defaultCal];
-    let t = ev.start - 1; while (t > ev.precStart && cal && cal.isWork && !cal.isWork[t]) t--;
-    const mine = Object.keys(a.req || {}).filter(k => a.req[k] > 0);
-    let best = null;
-    for (const b of project.activities) {
-      if (b.id === a.id || plan.S[b.id] === undefined) continue;
-      const sh = mine.filter(k => (b.req || {})[k] > 0); if (!sh.length) continue;
-      const bs = plan.S[b.id], bf = plan.F[b.id];
-      if (!(bs < ev.start && bf > ev.precStart && bf <= ev.start)) continue;
-      if (!sh.some(k => ((((plan.usage || {})[k] || [])[t] || 0) + a.req[k] > (cap[k] || 0)) && bs <= t && bf > t)) continue;
-      if (!best || bf > plan.F[best.id]) best = b;
-    }
-    if (best) out.push({ from: best.id, to: a.id });
-  }
-  return out;
 }
 
 function airlResults(app, project, plan, E) {
