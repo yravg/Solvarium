@@ -94,6 +94,7 @@
     "test:ws-pls": "node scripts/test-ws-pls.mjs",
     "test:ws-pls-ui": "node scripts/test-ws-pls-ui.mjs",
     "test:pl2-schedule": "node scripts/test-pl2-schedule.mjs",
+    "test:pl2-shell": "node scripts/test-pl2-shell.mjs",
     "test:pl2-optim": "node scripts/test-pl2-optim.mjs",
     "bench:optim": "node scripts/bench-optim.mjs",
     "test:ws-c12-ui": "node scripts/test-ws-c12-ui.mjs",

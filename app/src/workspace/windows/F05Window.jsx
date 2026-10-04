@@ -3,8 +3,9 @@
 // journal are written by state/history.js. Every change of the stored versions goes through the Projects store (never overwrites).
 import React from 'react';
 import * as V from '../logic/versions.js';
+import * as S from '../logic/schedulePage.js';
 import { fmtDate, nextPeriod, latestCutoff, reviveProject } from '../../projects/store.js';
-import { createAuditLog } from '../../projects/auditLog.js';
+import { createAuditLog, auditUser } from '../../projects/auditLog.js';
 import { useWatch, useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, Check, stamp, hhmm, downloadText } from './c08kit.jsx';
 
 const STATE_KIND = { Draft: 'warn', Calculated: 'warn', Saved: 'good', Updated: 'good', Scenario: 'na', Truncated: 'na', Baseline: 'good', Exported: 'na' };
@@ -82,6 +83,45 @@ export default function F05Window({ api, props }) {
   };
   const clearBaseline = () => run(async () => { api.commit(V.withBaseline(project, null), t('ws.ver.baseline_label')); setOk(t('ws.ver.baseline_cleared')); });
 
+  // ---- project page (PlanLab WS-003 / 004 / 006 / 007 / 010): baseline, editors and last update per schedule, the Open caret, saved tags
+  const [bl, setBl] = React.useState({});
+  const [ren, setRen] = React.useState(null);
+  const [del, setDel] = React.useState(null);
+  const [tagName, setTagName] = React.useState('');
+  React.useEffect(() => {
+    if (tab !== 'versions' || !row) return undefined;
+    let dead = false;
+    // ponytail: reads every stored version once to name its baseline; keep the reference on the version record when projects hold many large versions
+    Promise.all(row.cutoffs.filter(c => c.id !== active.cutoff.id).map(c => store.loadVersion(c.id).then(v => [c.id, V.baselineOf(v.project)], () => [c.id, null]))).then(e => { if (!dead) setBl(Object.fromEntries(e)); });
+    return () => { dead = true; };
+  }, [tab, row && row.id, row && row.cutoffs.length, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tagsOf = (cid) => { try { return S.listTags(store, cid); } catch { return []; } };
+  const srows = row ? S.scheduleRows(row, { audit, projects: rows, baselines: { ...bl, [active.cutoff.id]: baseline }, openCid: active.cutoff.id, scenarios: app.scenarios || [], tags: Object.fromEntries(row.cutoffs.map(c => [c.id, tagsOf(c.id)])) }) : [];
+  const caret = (e, r, c) => {
+    const act = {
+      newtab: () => window.open(app.viewShareUrl({ tab: 'gantt', project: row.code, version: c.label }), '_blank', 'noopener'),
+      clone: () => run(async () => { const n = await store.saveVersion(c.id, {}); await after(t('ws.ver.cloned', { label: n.label })); }),
+      baseline: () => setBaseline(row, c),
+      rename: () => setRen({ id: c.id, label: c.label }),
+      delete: () => setDel(r),
+    };
+    const b = e.currentTarget.getBoundingClientRect();
+    api.contextMenu({ x: b.left, y: b.bottom, items: S.openMenu(r, { role: api.role(), versions: row.cutoffs.length, locked: superseded.has(c.id) }).map(i => ({ id: i.id, label: t('ws.ver.m_' + i.id), disabled: i.disabled, reason: i.disabled ? t('ws.ver.why_' + i.reason) : '', run: act[i.id] })) });
+  };
+  const doRename = () => run(async () => { await V.patchVersionMeta(store, row, ren.id, { label: ren.label }); setRen(null); await after(''); });
+  const doDelete = () => run(async () => {
+    if (del.kind === 'tag') store.deleteRecord(del.cid, S.TAG, del.id); else await store.deleteCutoff(del.id);
+    setDel(null); await after(t('ws.ver.deleted', { name: del.name }));
+  });
+  const doTag = () => run(async () => {
+    try { S.saveTag(store, active.cutoff.id, tagName, { project, startDate: app.state.startDate, by: auditUser() }); } catch (x) { throw x.problem ? new Error(t('ws.ver.tag_' + x.problem)) : x; }
+    setOk(t('ws.ver.tag_saved', { name: tagName.trim() })); setTagName(''); bump();
+  });
+  const restoreTag = (g) => run(async () => {
+    const f = S.tagProject(store, app.E, g.cid, g.id), r = f && api.commit(f.project, t('ws.ver.tag_restore_label', { name: g.name }));
+    if (!r || !r.ok) throw new Error((r && r.error) || t('ws.ver.tag_gone'));
+  });
+
   // ---- save as
   const [sa, setSa] = React.useState(null);
   const form = { code: row ? row.code : 'NEW', name: project ? project.name : '', label: '', date: null, noCosts: false, storage: 'local', ...(sa || {}) };
@@ -149,6 +189,14 @@ export default function F05Window({ api, props }) {
         ) : null}
         {err ? <div className="c8-banner bad" data-testid="f05-error" role="alert"><span>{err}</span><span className="c4-grow" /><Btn onClick={() => setErr('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
         {ok ? <div className="c8-banner good" data-testid="f05-ok"><span>{ok}</span><span className="c4-grow" /><Btn onClick={() => setOk('')}>{t('ws.ver.dismiss')}</Btn></div> : null}
+        {ren ? (
+          <div className="c8-banner" data-testid="f05-rename"><input type="text" value={ren.label} aria-label={t('ws.ver.m_rename')} onChange={e => setRen({ ...ren, label: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') doRename(); if (e.key === 'Escape') setRen(null); }} autoFocus /><span className="c4-grow" />
+            <Btn kind="primary" onClick={doRename} data-testid="f05-rename-ok">{t('ws.ver.m_rename')}</Btn><Btn onClick={() => setRen(null)}>{t('ws.ver.cancel')}</Btn></div>
+        ) : null}
+        {del ? (
+          <div className="c8-banner bad" data-testid="f05-delete" role="alertdialog"><span>{t('ws.ver.delete_ask', { name: del.name })}</span><span className="c4-grow" />
+            <Btn kind="primary" onClick={doDelete} data-testid="f05-delete-ok">{t('ws.ver.m_delete')}</Btn><Btn onClick={() => setDel(null)}>{t('ws.ver.cancel')}</Btn></div>
+        ) : null}
         {guard ? (
           <div className="c8-banner" data-testid="f05-guard" role="alertdialog"><span>{t('ws.ver.guard', { n: info.unsaved, steps: info.count })}</span><span className="c4-grow" />
             {active ? <Btn kind="primary" onClick={saveThenOpen} data-testid="f05-guard-save">{t('ws.ver.guard_save')}</Btn> : null}
@@ -159,28 +207,49 @@ export default function F05Window({ api, props }) {
           row ? (
             <>
               <div className="c8-scroll">
-                <table className="c4-tbl" data-testid="f05-versions">
-                  <thead><tr><th>{t('ws.ver.version')}</th><th>{t('ws.ver.file')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th>{t('ws.ver.state')}</th><th>{t('ws.ver.baseline')}</th><th>{t('ws.ver.feed')}</th><th /></tr></thead>
+                <table className="c4-tbl" data-testid="f05-versions" data-page="f05-schedules">
+                  <thead><tr><th>{t('ws.ver.version')}</th><th>{t('ws.ver.file')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th>{t('ws.ver.state')}</th><th>{t('ws.ver.baseline')}</th><th>{t('ws.ver.editors')}</th><th>{t('ws.ver.last_update')}</th><th>{t('ws.ver.feed')}</th><th /></tr></thead>
                   <tbody>
                     {row.cutoffs.slice().sort((a, b) => b.ver - a.ver).map(c => {
-                      const lc = stateOf(c), isOpen = active.cutoff.id === c.id;
+                      const lc = stateOf(c), isOpen = active.cutoff.id === c.id, sr = srows.find(r => r.key === 'v' + c.id) || { editors: [] };
                       return (
-                        <tr key={c.id} className={'c8-click' + (sel === c.id ? ' c8-sel' : '')} onClick={() => setSel(sel === c.id ? null : c.id)} data-testid={'f05-ver-' + c.ver}>
+                        <React.Fragment key={c.id}>
+                        <tr className={'c8-click' + (sel === c.id ? ' c8-sel' : '')} onClick={() => setSel(sel === c.id ? null : c.id)} data-testid={'f05-ver-' + c.ver}>
                           <td><b>{c.label}</b>{isOpen ? <span className="c4-sub"> {t('ws.ver.open_mark')}</span> : null}</td>
                           <td className="c4-mono">{V.versionFileName(row.code, c.ver)}</td><td className="c8-nw">{fmtDate(c.cutoff_date)}</td><td className="n">{c.activity_count}</td>
                           <td><Chip kind={STATE_KIND[lc.state]} testid={'f05-state-' + c.ver}>{t('ws.ver.s_' + lc.state.toLowerCase())}</Chip>{lc.superseded ? <Chip kind="na" title={t('ws.ver.immutable')}>{t('ws.ver.locked')}</Chip> : null}{lc.exported ? <Chip kind="na">{t('ws.ver.s_exported')}</Chip> : null}</td>
-                          <td>{lc.baseline ? <Chip kind="good" testid={'f05-bl-' + c.ver}>{t('ws.ver.bl_mark')}</Chip> : ''}</td>
+                          <td>{lc.baseline ? <Chip kind="good" testid={'f05-bl-' + c.ver}>{t('ws.ver.bl_mark')}</Chip> : ''}<span data-testid={'f05-blof-' + c.ver}>{sr.baseline || ''}</span></td>
+                          <td data-testid={'f05-editors-' + c.ver}>{sr.editors.join(', ')}</td><td className="c8-nw" data-testid={'f05-last-' + c.ver}>{sr.last ? stamp(sr.last) : ''}</td>
                           <td className="c4-muted">{feedOf(c)}</td>
                           <td style={{ whiteSpace: 'nowrap' }} onClick={e => e.stopPropagation()}>
                             {!isOpen ? <Btn kind="link" onClick={() => openVersion(row, c)} data-testid={'f05-open-' + c.ver}>{t('ws.ver.open')}</Btn> : null}
+                            <Btn kind="link" aria-haspopup="menu" aria-label={t('ws.ver.more', { name: c.label })} onClick={e => caret(e, sr, c)} data-testid={'f05-caret-' + c.ver}>▾</Btn>
                             <Btn kind="link" onClick={() => setBaseline(row, c)} data-testid={'f05-setbl-' + c.ver}>{t('ws.ver.set_baseline')}</Btn>
                             {!isOpen ? <Btn kind="link" onClick={() => api.open('F36', { a: c.id })} data-testid={'f05-cmp-' + c.ver}>{t('ws.ver.compare')}</Btn> : null}
                           </td>
                         </tr>
+                        {srows.filter(r => (r.kind === 'tag' && r.cid === c.id) || (r.kind === 'clone' && isOpen)).map(r => (
+                          <tr key={r.key} className="c4-muted" data-testid={'f05-sub-' + r.key}>
+                            <td colSpan={5} style={{ paddingLeft: 14 * r.depth + 8 }}>{'└ '}{r.name} <Chip kind="na">{t('ws.ver.k_' + r.kind)}</Chip></td>
+                            <td /><td>{r.editors.join(', ')}</td><td className="c8-nw">{r.last ? stamp(r.last) : ''}</td><td />
+                            <td style={{ whiteSpace: 'nowrap' }}>{r.kind === 'tag'
+                              ? <><Btn kind="link" onClick={() => restoreTag(r)} data-testid={'f05-tag-restore-' + r.id}>{t('ws.ver.tag_restore')}</Btn><Btn kind="link" onClick={() => setDel(r)}>{t('ws.ver.m_delete')}</Btn></>
+                              : <Btn kind="link" onClick={() => app.restoreScenario(r.id)}>{t('ws.ver.open')}</Btn>}</td>
+                          </tr>
+                        ))}
+                        </React.Fragment>
                       );
                     })}
                   </tbody>
                 </table>
+              </div>
+              <div className="c8-bar" data-testid="f05-tags">
+                <b>{t('ws.ver.tags_title')}</b>
+                <input type="text" value={tagName} maxLength={60} placeholder={t('ws.ver.tag_name')} aria-label={t('ws.ver.tag_name')} onChange={e => setTagName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') doTag(); }} data-testid="f05-tag-name" />
+                <Btn onClick={doTag} disabled={api.role() === 'viewer'} data-testid="f05-tag-save">{t('ws.ver.tag_save')}</Btn>
+                <span className="c4-sub">{t('ws.ver.tags_n', { n: srows.filter(r => r.kind === 'tag').length })}</span>
+                <span className="c4-grow" />
+                <Btn onClick={() => api.open('F85', { tab: 'all', run: true })} data-testid="f05-checks">{t('ws.ver.checks')}</Btn>
               </div>
               <div className="c8-cols">
                 <Sec title={t('ws.ver.baseline_title')} testid="f05-baseline" kind={bstat.missing ? 'bad' : ''}>
