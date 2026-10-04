@@ -150,7 +150,7 @@ export default class App extends React.Component {
     chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
       document.documentElement.dataset.store = b.mode;
       // T-14-12: the organisation's plan service holds the slot counter and decides imports; unreachable = no limits
-      if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); reopen(); });
+      if (b.mode === 'remote') openPlanApi({ org: b.storage.org }).catch(() => null).then(planApi => { this.projApi = createStore({ E: Engine, fetchText, storage: b.storage, planApi }); reopen(); import('./projects/live.js').then(m => { this._live = m.startLive(this, b.storage); }); }); // COL-001: live co-editing
     });
     window.addEventListener('keydown', this.onProjEsc);
   }
@@ -161,6 +161,7 @@ export default class App extends React.Component {
   }
   componentDidUpdate(prevProps, prevState) {
     // the ribbon group picked on the tab row only lasts while you stay on that screen (Ribbon.jsx ribbonGroup)
+    if (this._live) this._live.sync(); // COL-001: a schedule edit goes to the colleagues who have this version open
     this.viewUrlWrite(); // every update: Save version and Open change the version with none of tab / scenRev / ready changing, and a stale hash reopened the old version on reload
     if (this.state.tab !== prevState.tab && this.state.ribbonGrp) this.setState({ ribbonGrp: null });
     if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
