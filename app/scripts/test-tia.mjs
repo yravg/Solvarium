@@ -64,6 +64,15 @@ ok(JSON.stringify(TIA.tiaRows(again)) === JSON.stringify(table), 'the same analy
   const src = (await import('node:fs')).readFileSync(new URL('../src/views/analysis/forensics/Tia.jsx', import.meta.url), 'utf8');
   ok(/list="tia-acts"/.test(src) && /<datalist id="tia-acts">/.test(src) && /resolveId\(e\.target\.value, endpoints\)/.test(src), 'fragnet links and tie-ins use the # activity picker over the fragnet and the update');
 }
+{ // completion is the latest finish of the impacted schedule, also when the fragnet only moves another open end
+  const open = { id: 'EV-09', title: 'Late handover works', date: '2024-07-16', tag: 'employer', fragnet: { acts: [{ id: 'F-09', name: 'Handover works', dur: c0.makespan + 10, cal: 'Curing' }], links: [], ties: [{ from: 'A1010', to: 'F-09' }] } };
+  const o = TIA.impact(U1, open, ['A1300']);
+  ok(o.finish.days > 0 && o.finish.at === 'F-09' && o.finish.after === finishIso(o.impacted, 'F-09') && o.finish.cd === daysBetweenIso(o.finish.before, o.finish.after), 'open-ended fragnet: completion moves to the fragnet finish (' + o.finish.days + ' wd), not 0');
+  ok(o.rows.find(r => r.id === 'A1300').days === 0, 'the old finish activity itself did not move');
+  ok(im.finish.id === 'A1300' && !im.finish.at, 'a fragnet tied back into the network: completion stays at the finish activity');
+  const s = TIA.tiaRun([U1], [open], ['A1300'], 'single', 0);
+  ok(s.rows[0].finish.days === o.finish.days && s.rows[0].sum === o.finish.days, 'per-event mode (MIP 3.6) counts the same completion shift');
+}
 const diff = engineDiffOutsideFloatFix(); // git diff HEAD on engine.js, apart from the sanctioned float lines (scripts/engineGuard.mjs)
 ok(diff === '', 'src/engine/engine.js has no changes' + (diff ? ': ' + diff.slice(0, 200) : ''));
 
