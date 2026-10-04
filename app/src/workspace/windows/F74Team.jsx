@@ -1,0 +1,130 @@
+// F74, the parts added by the collaboration wave (same chunk as F74Window):
+//   Groups  the user group editor of the project's organisation (COL-002): add / remove a group, its members, its grants per WBS node and field group.
+//   Team    the organisation on the SchedMate server (logic/collab.js): who has the schedule open now and a notice when the stored version was saved
+//           again (COL-001), access requests an owner approves or refuses and the form that asks for access (COL-004), comments on the schedule,
+//           an activity or an agent chat with replies and delete (COL-006). Signed out, only the ask form works: the rest needs a membership.
+import React from 'react';
+import { addStrings } from '../../i18n/index.js';
+import strings from '../../i18n/ws/pl3c.js';
+import { auditOrg, auditUser } from '../../projects/auditLog.js';
+import { useRole } from '../../projects/role.js';
+import * as AC from '../logic/access.js';
+import { orgRequest, collabClient, targetOf, threads } from '../logic/collab.js';
+import { Chip, Btn, Sec, Row, Lab, Check } from './c11kit.jsx';
+addStrings(strings);
+
+const POLL_MS = 20000;
+const when = (iso) => String(iso || '').slice(0, 16).replace('T', ' ');
+const slug = (s) => String(s).trim().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+export function Groups({ api, org, actorId, save, nodes }) {
+  const p = (k, v) => api.t('ws.pl3c.' + k, v), c = (k, v) => api.t('ws.c11.' + k, v);
+  const [name, setName] = React.useState(''), [node, setNode] = React.useState('*');
+  const groups = org.groups || [];
+  const grantOf = (gid, group) => (org.grants.find(x => x.user === gid && x.node === node && x.group === group) || {}).level || '';
+  const setLevel = (gid, group, level) => save(level ? AC.setGrant(org, { user: gid, node, group, level }, actorId) : AC.clearGrant(org, { user: gid, node, group }, actorId), c('f74_l_grant'));
+  const member = (g, uid, on) => save(AC.setGroup(org, { ...g, members: on ? [...g.members, uid] : g.members.filter(m => m !== uid) }, actorId), p('l_group'));
+  return (
+    <Sec title={p('groups')} testid="f74-groups" right={<label className="c11-lab" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><span>{c('f74_node')}</span>
+      <select value={node} onChange={e => setNode(e.target.value)} data-testid="f74-group-node"><option value="*">{c('f74_all_nodes')}</option>{nodes.map(n => <option key={n} value={n}>{n}</option>)}</select></label>}>
+      <div className="c11-note">{p('groups_note')}</div>
+      <Row><Lab label={p('group_name')}><input type="text" value={name} onChange={e => setName(e.target.value)} data-testid="f74-group-name" /></Lab>
+        <Btn kind="primary" disabled={!slug(name)} onClick={() => { if (save(AC.setGroup(org, { id: 'g:' + slug(name), name: name.trim(), members: [] }, actorId), p('l_group'))) setName(''); }} testid="f74-group-add">{p('group_add')}</Btn></Row>
+      {groups.map(g => (
+        <div key={g.id} className="c11-kpi" style={{ margin: '6px 0' }} data-testid={'f74-group-' + g.id}>
+          <Row><b>{g.name}</b><span className="c11-mono">{g.id}</span><span className="c11-grow" />
+            <Btn onClick={() => save(AC.removeGroup(org, g.id, actorId), p('l_group'))} testid={'f74-group-remove-' + g.id}>{p('group_remove')}</Btn></Row>
+          <Row>{org.users.map(u => <Check key={u.id} checked={g.members.includes(u.id)} onChange={v => member(g, u.id, v)} label={u.name} testid={'f74-group-' + g.id + '-' + u.id} />)}</Row>
+          <Row>{AC.GROUPS.map(fg => (
+            <Lab key={fg} label={c('f74_g_' + fg)}><select value={grantOf(g.id, fg)} onChange={e => setLevel(g.id, fg, e.target.value)} data-testid={'f74-group-' + g.id + '-lv-' + fg}>
+              <option value="">-</option>{AC.LEVELS.map(l => <option key={l} value={l}>{c('f74_lv_' + l)}</option>)}</select></Lab>))}</Row>
+        </div>))}
+    </Sec>
+  );
+}
+
+export function Team({ api, client: given, org = auditOrg() }) {
+  const p = (k, v) => api.t('ws.pl3c.' + k, v), role = useRole();
+  const client = React.useMemo(() => given || collabClient(orgRequest(), org), [given, org]);
+  const active = api.app.projActive ? api.app.projActive() : null;
+  const schedule = (active && active.project.code) || api.project().name || 'schedule';
+  const acts = api.project().activities || [], chats = api.app.sessions ? api.app.sessions.list() : [];
+  const [msg, setMsg] = React.useState(null);
+  const [reqs, setReqs] = React.useState([]), [grant, setGrant] = React.useState({});
+  const [kind, setKind] = React.useState('schedule'), [actId, setActId] = React.useState(''), [chatId, setChatId] = React.useState('');
+  const [rows, setRows] = React.useState([]), [text, setText] = React.useState(''), [parent, setParent] = React.useState(null);
+  const [present, setPresent] = React.useState([]), [changed, setChanged] = React.useState('');
+  const [askOrg, setAskOrg] = React.useState(''), [askRole, setAskRole] = React.useState('viewer'), [askNote, setAskNote] = React.useState('');
+  const ref = kind === 'activity' ? actId || (acts[0] || {}).id : kind === 'thread' ? chatId || (chats[0] || {}).id : '';
+  const target = kind === 'schedule' || ref ? targetOf(kind, ref) : null;
+  const said = (r, okText) => { setMsg({ ok: r.ok, text: r.ok ? okText : r.error }); return r.ok; };
+
+  const loadReqs = React.useCallback(async () => { const r = await client.requests(); if (r.ok) setReqs(r.rows); else setMsg({ ok: false, text: r.error }); }, [client]);
+  const loadComments = React.useCallback(async () => { if (!target) return setRows([]); const r = await client.comments(schedule, target); if (r.ok) setRows(r.rows); else setMsg({ ok: false, text: r.error }); }, [client, schedule, target]);
+  React.useEffect(() => { if (org != null && role === 'owner') loadReqs(); }, [org, role, loadReqs]);
+  // ponytail: polling, not a push channel. Every POLL_MS the panel says it is here, reloads the comments and reads the stored version's revision
+  // (the whole record comes back; a revision-only route or SSE when schedules get large or the delay matters).
+  React.useEffect(() => {
+    if (org == null) return undefined;
+    let first = null, off = false;
+    const poll = async () => {
+      const b = await client.beat(schedule, target); if (off) return; if (b.ok) setPresent(b.present);
+      loadComments();
+      if (!active) return;
+      const v = await client.revision('version', active.project.id); if (off || !v.ok) return;
+      if (first == null) first = v.updatedAt; else if (v.updatedAt !== first) setChanged(v.updatedAt);
+    };
+    poll(); const h = setInterval(poll, POLL_MS);
+    return () => { off = true; clearInterval(h); };
+  }, [org, client, schedule, target, loadComments, active && active.project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const decide = async (q, approve) => { if (said(await client.decide(q.id, approve, grant[q.id] || q.role), p('decided', { e: q.email, s: p(approve ? 'approve' : 'refuse') }))) loadReqs(); };
+  const ask = async () => { if (said(await client.ask(askOrg.trim(), askRole, askNote), p('ask_sent'))) setAskNote(''); };
+  const post = async () => { if (said(await client.post({ project: schedule, target, body: text, parentId: parent ? parent.id : undefined }), p('post'))) { setText(''); setParent(null); loadComments(); } };
+  const remove = async (id) => { if (said(await client.removeComment(id), p('delete'))) loadComments(); };
+  const line = (cm, reply) => (
+    <div key={cm.id} style={{ marginLeft: reply ? 20 : 0 }} data-testid={'f74-com-' + cm.id}><b>{cm.author}</b> <span className="c11-note">{when(cm.at)}{cm.mentions.length ? ' · ' + p('mentions', { n: cm.mentions.length }) : ''}</span>
+      <div>{cm.body}</div>
+      <Row>{reply ? null : <Btn onClick={() => setParent(cm)} testid={'f74-com-reply-' + cm.id}>{p('reply')}</Btn>}<Btn onClick={() => remove(cm.id)} testid={'f74-com-del-' + cm.id}>{p('delete')}</Btn></Row></div>);
+
+  return (
+    <>
+      {msg ? <Row><Chip kind={msg.ok ? 'good' : 'bad'} testid="f74-team-msg"><span role={msg.ok ? 'status' : 'alert'}>{msg.text}</span></Chip></Row> : null}
+      <Sec title={p('title')} testid="f74-team">
+        <div className="c11-note" data-testid="f74-team-who">{org == null ? p('none') : p('who', { o: org, u: auditUser(), r: role })}</div>
+        {org != null ? <Row><b>{p('here')}</b>{present.length ? present.map(u => <Chip key={u.userId} kind="info" testid={'f74-here-' + u.userId}>{u.name}{u.focus && u.focus !== 'schedule' ? ' · ' + u.focus : ''}</Chip>) : <span className="c11-note">{p('here_none')}</span>}</Row> : null}
+        {changed ? <div className="c11-note" role="alert" data-testid="f74-changed">{p('changed', { t: when(changed) })}</div> : null}
+      </Sec>
+
+      {org != null ? (
+        <Sec title={p('req')} testid="f74-requests" right={role === 'owner' ? <Btn onClick={loadReqs} testid="f74-req-refresh">{p('refresh')}</Btn> : null}>
+          {role !== 'owner' ? <div className="c11-note">{p('req_owner')}</div> : !reqs.length ? <div className="c11-note" data-testid="f74-req-none">{p('req_empty')}</div> : (
+            <table className="c11-tbl" data-testid="f74-req-table"><thead><tr><th>{p('email')}</th><th>{p('role')}</th><th>{p('note')}</th><th>{p('asked')}</th><th /></tr></thead>
+              <tbody>{reqs.map(q => (
+                <tr key={q.id} data-testid={'f74-req-' + q.id}><td>{q.email}</td>
+                  <td><select value={grant[q.id] || q.role} onChange={e => setGrant(g => ({ ...g, [q.id]: e.target.value }))} aria-label={p('grant_as', { e: q.email })} data-testid={'f74-req-role-' + q.id}>{['editor', 'viewer'].map(r => <option key={r} value={r}>{r}</option>)}</select></td>
+                  <td>{q.note || '-'}</td><td className="c11-mono">{when(q.at)}</td>
+                  <td><Btn kind="primary" onClick={() => decide(q, true)} testid={'f74-req-approve-' + q.id}>{p('approve')}</Btn><Btn onClick={() => decide(q, false)} testid={'f74-req-refuse-' + q.id}>{p('refuse')}</Btn></td></tr>))}</tbody></table>)}
+        </Sec>) : null}
+
+      <Sec title={p('ask')} testid="f74-ask">
+        <Row><Lab label={p('ask_org')}><input type="text" inputMode="numeric" value={askOrg} onChange={e => setAskOrg(e.target.value)} style={{ width: 90 }} data-testid="f74-ask-org" /></Lab>
+          <Lab label={p('role')}><select value={askRole} onChange={e => setAskRole(e.target.value)} data-testid="f74-ask-role">{['viewer', 'editor'].map(r => <option key={r} value={r}>{r}</option>)}</select></Lab>
+          <Lab label={p('note')}><input type="text" value={askNote} maxLength={500} onChange={e => setAskNote(e.target.value)} style={{ width: 260 }} data-testid="f74-ask-note" /></Lab>
+          <Btn kind="primary" onClick={ask} disabled={!/^\d+$/.test(askOrg.trim())} testid="f74-ask-send">{p('ask_send')}</Btn></Row>
+      </Sec>
+
+      {org != null ? (
+        <Sec title={p('com')} testid="f74-comments">
+          <Row><Lab label={p('on')}><select value={kind} onChange={e => { setKind(e.target.value); setParent(null); }} data-testid="f74-com-kind">{['schedule', 'activity', 'thread'].map(k => <option key={k} value={k}>{p('on_' + k)}</option>)}</select></Lab>
+            {kind === 'activity' ? <Lab label={p('activity')}><select value={ref || ''} onChange={e => { setActId(e.target.value); setParent(null); }} data-testid="f74-com-act">{acts.map(a => <option key={a.id} value={a.id}>{a.id} {a.name}</option>)}</select></Lab> : null}
+            {kind === 'thread' ? (chats.length ? <Lab label={p('thread')}><select value={ref || ''} onChange={e => { setChatId(e.target.value); setParent(null); }} data-testid="f74-com-chat">{chats.map(s => <option key={s.id} value={s.id}>{s.title || s.id}</option>)}</select></Lab> : <span className="c11-note" data-testid="f74-com-nochat">{p('no_threads')}</span>) : null}</Row>
+          {threads(rows).map(cm => <div key={cm.id} className="c11-kpi" style={{ margin: '6px 0' }}>{line(cm, false)}{cm.replies.map(r => line(r, true))}</div>)}
+          {target && !rows.length ? <div className="c11-note" data-testid="f74-com-none">{p('com_empty')}</div> : null}
+          {parent ? <Row><Chip kind="info" testid="f74-com-parent">{p('replying', { a: parent.author })}</Chip><Btn onClick={() => setParent(null)}>{p('cancel')}</Btn></Row> : null}
+          <Row><Lab label={p('com_text')}><textarea value={text} rows={2} maxLength={4000} onChange={e => setText(e.target.value)} style={{ width: 420 }} data-testid="f74-com-text" /></Lab>
+            <Btn kind="primary" onClick={post} disabled={!target || !text.trim()} testid="f74-com-post">{p('post')}</Btn></Row>
+        </Sec>) : null}
+    </>
+  );
+}

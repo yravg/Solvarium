@@ -9,13 +9,24 @@ import { runHealth, dcmaHealthScore, schemeLabel } from '../../agent/dcma.js';
 import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, reviewFlags, runChecksAll } from '../../analysis/quality/customChecks.js';
 import { applyEdits } from '../../agent/agent.js';
 import { build } from '../logic/reportFormats.js';
+import { addStrings } from '../../i18n/index.js';
+import pl3c from '../../i18n/ws/pl3c.js';
+import { auditOrg } from '../../projects/auditLog.js';
+import { orgRequest, collabClient } from '../logic/collab.js';
+addStrings(pl3c);
 
 const KIND = { fail: 'bad', warn: 'warn', pass: 'good', none: 'na' };
 const readLib = () => { try { return JSON.parse(localStorage.getItem(H.TENANT_KEY)) || emptyTenantLib(); } catch { return emptyTenantLib(); } };
 const BLANK = { code: '', name: '', filter: '', denominator: 'incomplete AND normal', pass: '5', warn: '10' };
 
 export default function F85Window({ api, props }) {
-  const t = api.t, app = api.app, E = app.E, project = api.project(), org = (props && props.org) || 'local';
+  const t = api.t, app = api.app, E = app.E, project = api.project();
+  // HCK-003: signed in, the organisation is the account's and its checks live on the server (record setting/checks.tenant); signed out, in this browser
+  const client = React.useMemo(() => (props && props.client) || (auditOrg() != null ? collabClient(orgRequest(), auditOrg()) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const org = (props && props.org) || (client ? String(auditOrg()) : 'local'), base = React.useRef(''), [own, setOwn] = React.useState('');
+  // what another member saved is checked like a check typed here: an invalid definition is dropped, another organisation's key is not read
+  const fromServer = (remote) => tenantChecks(remote, org).reduce((l, d) => addTenantCheck(l, org, d).lib || l, emptyTenantLib());
+  React.useEffect(() => { if (client) client.loadChecks().then(r => { if (!r.ok) return setOwn(api.t('ws.pl3c.chk_fail', { e: r.error })); base.current = r.base; if (r.lib) setLib(fromServer(r.lib)); }); }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
   useAppRev(api);
   const { vers, active } = useVersionList(api);
   const [tab, setTab] = React.useState((props && props.tab) || 'find');
@@ -41,7 +52,14 @@ export default function F85Window({ api, props }) {
     </span>
   );
   const res = (r) => <Chip kind={KIND[r] || 'na'}>{t('ws.pl2s.sev_' + (H.SEVERITIES.includes(r) ? r : 'none'))}</Chip>;
-  const saveLib = (next) => { setLib(next); try { localStorage.setItem(H.TENANT_KEY, JSON.stringify(next)); } catch { /* kept for this session only */ } };
+  const saveLib = async (next) => {
+    const prev = lib; setLib(next); setOwn('');
+    if (!client) { try { localStorage.setItem(H.TENANT_KEY, JSON.stringify(next)); } catch { /* kept for this session only */ } return; }
+    const r = await client.saveChecks(next, base.current);
+    if (r.ok) base.current = r.base;
+    else if (r.current) { base.current = r.current.base; setLib(fromServer(r.current.lib)); setOwn(t('ws.pl3c.chk_conflict')); }
+    else { setLib(prev); setOwn(t('ws.pl3c.chk_fail', { e: r.error })); }
+  };
   const addCheck = () => {
     const r = addTenantCheck(lib, org, { code: form.code.trim(), name: form.name.trim(), std: 'contract', scope: 'acts', filter: form.filter, denominator: form.denominator, direction: 'lower', bands: { pass: +form.pass / 100, warn: +form.warn / 100 }, unit: 'pct' });
     if (r.errors) { setErrs(r.errors); return; }
@@ -117,6 +135,8 @@ export default function F85Window({ api, props }) {
 
       {tab === 'own' ? (
         <Sec title={t('ws.pl2s.h_own', { org })} testid="f85-own">
+          <div className="c4-muted" data-testid="f85-own-where">{client ? t('ws.pl3c.chk_org', { o: org }) : t('ws.pl3c.chk_local')}</div>
+          {own ? <div role="alert" data-testid="f85-own-msg">{own}</div> : null}
           <table className="c4-table"><tbody>
             {tenantChecks(lib, org).map(d => <tr key={d.code} data-testid={'f85-own-' + d.code}><td>{d.code}</td><td>{d.name}</td><td className="c4-mono">{d.filter}</td><td><Btn onClick={() => saveLib(removeTenantCheck(lib, org, d.code))}>{t('ws.pl2s.h_remove')}</Btn></td></tr>)}
           </tbody></table>

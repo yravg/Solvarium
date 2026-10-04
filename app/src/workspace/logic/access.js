@@ -106,6 +106,21 @@ export function setGroup(org, g, by, now = Date.now()) {
   const groups = [...(org.groups || []).filter(x => x.id !== id), { id, name: String(g.name || id.slice(2)), members: members.map(m => userOf(org, m).id) }];
   return { ok: true, org: withAudit(org, { groups }, rowOf(org, by, 'group', id, members.length + ' member(s)', now)) };
 }
+/** removing a group takes its grants with it */
+export function removeGroup(org, id, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin changes user groups');
+  if (!(org.groups || []).some(g => g.id === id)) return { ok: false, status: 404, error: 'no group ' + id };
+  return { ok: true, org: withAudit(org, { groups: org.groups.filter(g => g.id !== id), grants: org.grants.filter(g => g.user !== id) }, rowOf(org, by, 'group-remove', id, '', now)) };
+}
+/** The approval screens' question (COL-002): may the person at this browser sign off these WBS nodes? who = { email, id }: the signed-in e-mail,
+ *  else the user picked as "acting as" in F74, else the first admin (a browser nobody signed in to is its owner's). No organisation = no rule.
+ *  -> { ok: true } | { ok: false, user: name, node: the first node that person may not approve } */
+export function approvalCheck(org, who = {}, nodes = ['*']) {
+  if (!org || !org.users.length) return { ok: true };
+  const u = org.users.find(x => x.email && x.email === who.email) || org.users.find(x => x.id === who.id) || org.users.find(x => x.role === 'admin') || org.users[0];
+  const node = nodes.find(n => !canApprove(org, u.id, n));
+  return node === undefined ? { ok: true } : { ok: false, user: u.name, node };
+}
 export function setRole(org, userId, role, by, now = Date.now()) {
   if (!isAdmin(org, by)) return denied('only an admin changes roles');
   if (!ROLES.includes(role)) return { ok: false, status: 400, error: 'role is ' + ROLES.join(', ') };
