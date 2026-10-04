@@ -110,7 +110,7 @@
     "test:pl4-engine": "node scripts/test-pl4-engine.mjs",
     "test:pl3-agent": "node scripts/test-pl3-agent.mjs",
     "test:pl4-agent": "node --no-warnings scripts/test-pl4-agent.mjs",
-    "test:pl4-io": "node --no-warnings scripts/test-pl4-io-server.mjs",
+    "test:pl4-io": "node scripts/test-pl4-io.mjs && node --no-warnings scripts/test-pl4-io-server.mjs",
     "bench:optim": "node scripts/bench-optim.mjs",
     "test:ws-c12-ui": "node scripts/test-ws-c12-ui.mjs",
     "test:pl-analysis": "node scripts/test-pl-analysis.mjs",

@@ -157,12 +157,22 @@ function dragOf(project, cpm) {
   return dragCache.get(cpm);
 }
 
+// IMP-001: the risks of the imported P6 file (project.ext.F16.risks, kept by the import) as proposals, like every other source: none enters
+// the register until the analyst accepts it. The file holds no probability in % or impact in days, so an accepted one gets the same
+// placeholders as any proposal (acceptProposal) for the analyst to set. A risk already in the register (same title) is not offered again.
+export function p6Risks(project, register = []) {
+  const kept = (project && project.ext && project.ext.F16 && project.ext.F16.risks) || [];
+  const ids = new Set(((project && project.activities) || []).map(a => a.id)), have = new Set(register.map(r => r.title));
+  return kept.filter(r => !have.has(r.name)).map(r => ({ id: String(r.code), kind: 'P6 risk', category: r.type, title: r.name, mitigation: r.response,
+    text: 'P6 risk ' + r.code + ': ' + r.name + (r.text ? '. ' + r.text : ''), acts: (r.acts || []).filter(a => ids.has(a)) }));
+}
+
 // Accepting turns a proposal into a register row with its default probability and impact for the analyst to edit.
 // category and source (the kind of finding) travel with the row; description keeps the full finding text.
 export function acceptProposal(register, p) {
   const n = Math.max(0, ...register.map(r => +String(r.id).replace(/\D/g, '') || 0)) + 1;
   const prob = p.prob ?? 30, o = p.o ?? 1, ml = p.ml ?? 3, hi = p.p ?? 6;
-  return [...register, { id: 'R-' + String(n).padStart(2, '0'), title: p.title || p.text, category: p.category || '', source: p.kind, description: p.text, acts: p.acts, prob, postProb: prob, o, ml, p: hi, cost: 0, owner: '', due: '', mitigation: '', status: 'accepted' }];
+  return [...register, { id: 'R-' + String(n).padStart(2, '0'), title: p.title || p.text, category: p.category || '', source: p.kind, description: p.text, acts: p.acts, prob, postProb: prob, o, ml, p: hi, cost: 0, owner: '', due: '', mitigation: p.mitigation || '', status: 'accepted' }];
 }
 
 // Register rows, high risk first: score descending (pre- or post-mitigation), then id in numeric order.
