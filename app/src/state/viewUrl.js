@@ -1,16 +1,28 @@
 // UI-002 view state in the URL hash (workspace/logic/viewState.js does the encoding). Mixed into App.
-// Written (replaceState, no history entry per click): main tab, open project + version, active scenario. Read once at start: the same three.
-// Not in the URL because this app has no such view yet: left / right view, thread, wiki page (decoded and kept, never invented); sort and columns
-// of the Gantt table are not wired either, so those rows of UI-002 stay open (docs/prds/planlabai.prd.md).
+// Written (replaceState, no history entry per click) and read at start and on hashchange: main tab, open project + version, active scenario,
+// left view (which Gantt table: resources, timeline, materials; activities is the default and stays out), right view (the workspace window in
+// front), sort and columns of the Gantt table, the open agent thread, the wiki page open in the knowledge base (F87).
+// Every value of a link passes a validator before it is used: normalizeSettings (gtSet), the feature registry, the session and wiki stores.
 import { encodeView, decodeView, shareUrl } from '../workspace/logic/viewState.js';
 
 const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports'];
 
+const frontWin = (ws) => { const w = ws && ws.focus && ws.wins && ws.wins[ws.focus]; return w && w.id !== 'U01' ? w.id : null; };
+
 export const viewUrlActions = {
+  viewColsKey() { return typeof this.spiderOn === 'function' && this.spiderOn() ? 'spiderCols' : 'reserveCols'; },
   currentView() {
-    const pr = this._custom && this._custom.proj;
-    return { tab: this.state.tab, project: pr ? pr.code : null, version: pr ? pr.label : null, scenario: this.activeScenarioId || null, ...(this._viewExtra || {}) };
+    const pr = this._custom && this._custom.proj, st = this.state, g = st.gantt || {}, right = frontWin(st.ws), cols = g[this.viewColsKey()];
+    const v = { tab: st.tab, project: pr ? pr.code : null, version: pr ? pr.label : null, scenario: this.activeScenarioId || null };
+    if (g.view && g.view !== 'act') v.left = g.view;
+    if (right) v.right = right;
+    if (g.sortKey) v.sort = g.sortKey + (g.sortDir === 'desc' ? ':desc' : '');
+    if (Array.isArray(cols) && cols.length) v.cols = cols;
+    if (st.agent && st.agent.sessionId) v.thread = st.agent.sessionId;
+    if (right === 'F87' && this._viewWiki) v.wiki = this._viewWiki;
+    return v;
   },
+  viewWiki(id) { this._viewWiki = id || null; this.viewUrlWrite(); }, // F87 reports the page it shows
   viewUrlWrite() {
     if (typeof window === 'undefined' || !window.history || !this._viewUrlLive) return;
     const h = encodeView(this.currentView());
@@ -20,17 +32,28 @@ export const viewUrlActions = {
   // Apply a decoded view: tab at once, project + version when it differs from the open one, scenario once the schedule is ready.
   viewUrlApply(view) {
     if (!view) return Promise.resolve();
-    this._viewExtra = { left: view.left, right: view.right, sort: view.sort, cols: view.cols, thread: view.thread, wiki: view.wiki };
     if (view.tab && TABS.includes(view.tab)) this.setState({ tab: view.tab, tour: -1 });
     const pr = this._custom && this._custom.proj;
     if (view.project && this.projApi && !(pr && pr.code === view.project && (!view.version || pr.label === view.version))) {
       return this.projLoad().then(rows => {
         const p = rows.find(r => r.code === view.project), c = p && (p.cutoffs.find(x => x.label === view.version) || null);
         return p ? this.projOpen(p, c ? c.id : null) : false;
-      }).then(() => this.viewUrlScenario(view.scenario)).catch(() => {});
+      }).then(() => this.viewUrlRest(view)).catch(() => {});
     }
-    this.viewUrlScenario(view.scenario);
+    this.viewUrlRest(view);
     return Promise.resolve();
+  },
+  // once the schedule is open: scenario, Gantt table / sort / columns, agent thread, the window in front (with its wiki page)
+  viewUrlRest(view) {
+    this.viewUrlScenario(view.scenario);
+    if (view.left) this.gtSet('view', view.left);
+    if (view.sort) { const [k, d] = view.sort.split(':'); this.gtSet('sortKey', k); this.gtSet('sortDir', d); }
+    if (view.cols) this.gtSet(this.viewColsKey(), view.cols);
+    if (view.thread) this.agentSessionOpen(view.thread);
+    if (view.right && this.wsFeature(view.right) && frontWin(this.state.ws) !== view.right) {
+      if (view.right === 'F87') this._viewWiki = view.wiki || null;
+      this.wsOpen(view.right, view.right === 'F87' && view.wiki ? { page: view.wiki } : undefined);
+    }
   },
   viewUrlScenario(id) {
     if (id && (this.scenarios || []).some(s => s.id === id) && this.activeScenarioId !== id) this.restoreScenario(id);
