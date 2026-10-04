@@ -105,8 +105,8 @@ function spiderFindings(sp) {
 }
 
 // ---------------------------------------------------------------- user data: UDFs, activity codes, MSP UIDs (carried, not scheduled)
-/** XER-shaped tables -> { userFields, values: { activityId: { label: value } }, codeTypes, codes: { activityId: { type: short name } } } or null */
-export function xerUserData(px, idOf = {}) {
+/** XER-shaped tables -> { userFields, values: { activityId: { label: value } }, codeTypes, codes: { activityId: { type: short name } }, risks } or null */
+export function xerUserData(px, idOf = {}, pid = null) {
   const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
   const types = T('UDFTYPE').filter(t => !t.table_name || t.table_name === 'TASK');
   const label = new Map(types.map(t => [t.udf_type_id, t.udf_type_label || t.udf_type_name || t.udf_type_id]));
@@ -122,8 +122,15 @@ export function xerUserData(px, idOf = {}) {
     const act = idOf[r.task_id], c = code.get(r.actv_code_id); if (act == null || !c) continue;
     (codes[act] || (codes[act] = {}))[ctype.get(r.actv_code_type_id) || r.actv_code_type_id] = c.short_name || c.actv_code_name || ''; nc++;
   }
-  if (!nv && !nc) return null;
-  return { v: 1, source: 'XER', userFields: types.map(t => ({ id: t.udf_type_id, label: label.get(t.udf_type_id), type: t.logical_data_type || '' })), values, codeTypes: [...ctype.entries()].map(([id, name]) => ({ id, name })), codes, counts: { udfValues: nv, activityCodes: nc } };
+  // IMP-001: the P6 risk register (RISKTYPE / PROJRISK / TASKRISK) of the subject project, as text. P6 scores a risk with levels of its own
+  // scoring matrix (pre_rsp_* / post_rsp_* hold ids of that matrix, which the XER does not carry), so no probability or impact is read.
+  const rtype = new Map(T('RISKTYPE').map(t => [t.risk_type_id, t.risk_type || ''])), onRisk = {};
+  for (const r of T('TASKRISK')) if (idOf[r.task_id] != null) (onRisk[r.risk_id] || (onRisk[r.risk_id] = [])).push(idOf[r.task_id]);
+  const risks = T('PROJRISK').filter(r => r.risk_name && (pid == null || !r.proj_id || String(r.proj_id) === String(pid))).map(r => ({
+    code: r.risk_code || r.risk_id, name: r.risk_name, type: rtype.get(r.risk_type_id) || '', status: r.status_code || '', response: r.response_text || '',
+    text: [r.risk_desc || r.risk_descr, r.risk_cause, r.risk_effect, r.notes].filter(Boolean).join(' '), acts: onRisk[r.risk_id] || [] }));
+  if (!nv && !nc && !risks.length) return null;
+  return { v: 1, source: 'XER', userFields: types.map(t => ({ id: t.udf_type_id, label: label.get(t.udf_type_id), type: t.logical_data_type || '' })), values, codeTypes: [...ctype.entries()].map(([id, name]) => ({ id, name })), codes, ...(risks.length ? { risks } : {}), counts: { udfValues: nv, activityCodes: nc, ...(risks.length ? { risks: risks.length } : {}) } };
 }
 /** MS Project XML -> { uids: { activityId: UID }, userFields, values } (task UID kept as the alternate key; extended attributes as user fields) */
 export function mspUserData(text, px) {
@@ -220,7 +227,7 @@ function analyzeXer(A, file, bytes, opts) {
   const { project, meta } = xerToProject(text, opts.projId != null ? { projId: opts.projId } : {});
   A.kind = 'XER'; A.label = FORMAT_LABEL.XER;
   const pid = meta.projId != null ? String(meta.projId) : null;
-  const userData = xerUserData(px, meta.taskIdMap || {});
+  const userData = xerUserData(px, meta.taskIdMap || {}, pid);
   if (userData) project.ext = { ...(project.ext || {}), F16: userData };
   A.findings = xerFindings(px, pid); A.userData = userData; A.projects = projectList(meta);
   xerLike(A, px, project, meta, userData);
