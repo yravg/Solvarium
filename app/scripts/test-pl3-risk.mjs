@@ -124,6 +124,27 @@ section('QSR-003 subject selector (whole project or any milestone) and metric se
   ok(win.includes('"f66-subject"') && win.includes('"f66-metric"') && /<F66Qsra t=\{t\} view=\{view\} k=\{k\}/.test(win) && /cdfChart\(res, post, \{ k, zoom: cv\.zoom \}\)/.test(scr) && /detectShape\(res, k\)/.test(scr) && /tailAnalysis\(res, \{ k \}\)/.test(scr) && /removalRun\([^\n]*\{ k, types/.test(scr), 'the Results tab has both selectors and every read-out (P-values, histogram, S-curve, shape, tail, removal) follows the subject');
 }
 
+section('QSR-014 every run is stored with its inputs snapshot and outputs, and compares with the previous assessment');
+{
+  const st = MS.setupOf(withSetup({})), snap = MS.snapshotOf(pl, st), r = simulate(pl.project, pl.cfg, pl.opts);
+  ok(snap.hash && snap.schedule && Object.keys(snap.inputs).length === Object.keys(pl.cfg.inputs).length && snap.events.length === 4 && snap.events[0].postProb === 0.1 && snap.settings.seed === 42 && snap.settings.iterations === 1000 && snap.settings.mode === 'sched', 'the snapshot: settings, the three-point inputs, the risks and groups as run, the schedule signature', JSON.stringify(snap.settings));
+  ok(MS.snapshotOf(MS.payloadOf(withSetup({})), st).hash === snap.hash && JSON.parse(JSON.stringify(snap)).hash === snap.hash, 'same inputs, same snapshot hash; it is plain data (saved with the version)');
+  const rec = MS.runRecord(r, st, { at: '2026-10-04T08:00:00.000Z', inputs: snap });
+  ok(rec.at === '2026-10-04T08:00:00.000Z' && rec.inputs.hash === snap.hash && rec.fingerprint === r.fingerprint && [10, 50, 80, 90].every(q => rec.p[q] === MS.summary(r).p[q]) && rec.cost && rec.cost[80] > 0, 'the record: when, inputs snapshot, outputs (P-values, cost), run hash');
+  const st2 = MS.setupOf(withSetup({ seed: 7, events: evs.filter(e => e.id !== 'R-02').map(e => (e.id === 'R-01' ? { ...e, prob: 90 } : e)) }));
+  const pl2 = MS.payloadOf({ ...withSetup({}), ext: { F66: st2 }, activities: p.activities.map(a => (a.id === crit[3].id ? { ...a, dur: a.dur + 5 } : a)) }), r2 = simulate(pl2.project, pl2.cfg, pl2.opts);
+  const rec2 = MS.runRecord(r2, st2, { at: '2026-10-05T08:00:00.000Z', inputs: MS.snapshotOf(pl2, st2) }), cmp = MS.compareRuns(rec, rec2);
+  ok(cmp.sameInputs === false && cmp.changed.settings.join() === 'seed' && cmp.changed.schedule === true && cmp.changed.events.sort().join() === 'R-01,R-02' && cmp.changed.inputs.join() === crit[3].id && cmp.changed.groups.length === 0, 'against the previous run: which settings, activity inputs and risks changed, and whether the schedule did', JSON.stringify(cmp.changed));
+  ok(cmp.p[80] === rec2.p[80] - rec.p[80] && cmp.p[50] === rec2.p[50] - rec.p[50] && cmp.cost80 === rec2.cost[80] - rec.cost[80], 'and how far P50 / P80 and the P80 cost moved');
+  const same = MS.compareRuns(rec, MS.runRecord(r, st, { inputs: MS.snapshotOf(pl, st) }));
+  ok(same.sameInputs === true && same.p[80] === 0 && !same.changed.schedule && !same.changed.settings.length, 'the same inputs again: nothing changed, nothing moved');
+  const old = MS.compareRuns({ seed: 1, p: { 50: 100, 80: 110 } }, rec);
+  ok(old.sameInputs === null && old.changed === null && old.p[80] === rec.p[80] - 110, 'a run stored before snapshots still compares its P-values');
+  const big = MS.snapshotOf({ ...pl, cfg: { ...pl.cfg, inputs: Object.fromEntries(Array.from({ length: 6000 }, (_, i) => ['X' + i, { o: 1, ml: 2, p: 3, dist: 'tri', basis: 'template' }])) } }, st);
+  ok(big.truncated && big.hash && big.counts.inputs === 6000 && !big.inputs && JSON.stringify(big).length < 1000 && MS.compareRuns(rec, { ...rec2, inputs: big }).changed.inputs === undefined, 'a very large snapshot keeps its hash and counts only, so the version stays small');
+  ok(/runRecord\(res, st, \{ at: new Date\(\)\.toISOString\(\), inputs: snapshotOf\(pl, st\) \}\)/.test(win) && /\.slice\(-20\)/.test(win) && win.includes("'f66-run-json-' +") && win.includes('"f66-run-cmp"'), 'the window stores the record of every run (the last 20 stay with the version), shows the comparison and downloads a record');
+}
+
 section('Strings: English and Indonesian');
 {
   const S = (await import('../src/i18n/ws/pl3k.js')).default, used = [...new Set([...(win + scr).matchAll(/'(ws\.k3\.[a-z0-9_]+)'/g)].map(m => m[1]))];
