@@ -58,6 +58,12 @@ const dsub = simulate(p, { ...mk(register), tracked: [ms.id] }, opts);
 ok(sub.sim.p80 === dateOf(pct(dsub, 0.8)) && sub.sim.raw[80] < base.sim.raw[80] && flat({ text: sub.live.text }).includes(`of ${ms.id} ${ms.name}`), 'QSR-003: the subject can be any activity or milestone named in the question', flat({ text: sub.live.text }));
 const costQ = await Q('P80 cost?');
 ok(/No cost is loaded/.test(flat({ text: costQ.live.text })), 'QSR-003: the cost metric is answered only when cost is loaded; otherwise the answer says so');
+// RSK-004 / QSR-003: cost loaded per activity (time-dependent cost per day) -> the same question answers the cost exposure of that run
+const items = Object.fromEntries(p.activities.filter(a => a.dur > 0).map(a => [a.id, { timeDep: 1000, fixed: 0 }]));
+const mkCost = (reg) => ({ ...mk(reg), cost: { items } });
+const cq = await L.qsra('What are the P50 and P80 cost?', env, { register, mk: mkCost, opts, run }), dc = simulate(p, mkCost(register), opts);
+const cpct = (q) => { const s = Array.from(dc.cost).sort((a, b) => a - b); return Math.round(s[Math.max(0, Math.ceil(q * s.length) - 1)]).toLocaleString('en-GB'); };
+ok(dc.hasCost && flat({ text: cq.live.text }) === `The cost is P50 ${cpct(0.5)} · P80 ${cpct(0.8)}.` && cpct(0.8) !== cpct(0.5), 'RSK-004 / QSR-003: with cost loaded the agent answers the cost P-values of the run', flat({ text: cq.live.text }));
 const drv = answer('What are the top risk drivers?', undefined, base.sim);
 ok(drv.state !== 'unavailable' && drv.record.ids.length > 0, 'risk drivers read the criticality of the same run');
 
