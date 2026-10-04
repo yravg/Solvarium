@@ -477,6 +477,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const direct = new Set(HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).flatMap(c => c.items.map(i => i.key))));
   const bar = buildMenuBar(ctx).flatMap(g => g.items.map(i => [g.id, i.key]));
   eq(bar.filter(([, k]) => !(rows.has(k) || direct.has(k) || /^(tab:|w:)/.test(k))).map(x => x.join(':')), [], 'every menuBar entry is a ribbon command or a row of a ribbon submenu (screens and open windows aside)');
+  eq(HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).map(c => c.label)).filter(k => !(k in w2.en)), [], 'every ribbon cluster caption has a translation');
 }
 ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
 
