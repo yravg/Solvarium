@@ -283,5 +283,30 @@ section('AST-012 thread auto-title; tags');
   ok(/hist-tags/.test(tab) && /agenttab\.tags/.test(tab) && /s\.onTags\(/.test(tab), 'the Agent tab shows the tags and edits them on the open thread (static wiring)');
 }
 
+section('ADM-002 bulk updates of constraints by prompt');
+{
+  const Ag = await import('../src/agent/agent.js');
+  const ask = (proj, q) => Ag.resolveEditIntent(proj, q);
+  const env = p.activities.filter(a => a.wbs === 'Envelope'), late = Math.max(...env.map(a => cpm.ES[a.id])) + 15;
+  const q1 = 'Set #Envelope to start no earlier than day ' + late, r1 = ask(p, q1);
+  ok(r1.ok && r1.kind === 'set_constraint' && r1.proposal.edits.length === env.length && r1.proposal.edits.every(e => e.field === 'constraint' && e.before === 'none' && e.after === 'SNET day ' + late), 'one prompt proposes SNET on every activity of the WBS, before / after per activity', r1.kind + ' ' + (r1.proposal ? r1.proposal.edits.length : 0) + '/' + env.length);
+  ok(/SNET/.test(r1.summary) && /Envelope/i.test(r1.summary) && Ag.matchQuery(p, q1) == null && !Ag.parseStructural(p, q1), 'the summary names the constraint and the scope; the prompt is not read as a question or a structural edit', r1.summary);
+  const p1 = Ag.applyEdits(p, r1.proposal.edits), c1 = E.solveCPM(p1);
+  ok(c1.ok && env.every(a => c1.ES[a.id] >= late) && env.some(a => c1.ES[a.id] === late) && p.activities.every(a => !a.cstr), 'accepted: the engine holds every one of them to that day (the open project is not touched before Accept)');
+  const types = [['start no later than', 'SNLT'], ['finish no earlier than', 'FNET'], ['finish no later than', 'FNLT'], ['must start on', 'MSO'], ['must finish on', 'MFO'], ['SNET', 'SNET'], ['fnlt', 'FNLT']];
+  ok(types.every(([w, t]) => { const r = ask(p, 'Constrain #A18 to ' + w + ' day 90'); return r.ok && r.proposal.edits.length === 1 && r.proposal.edits[0].cstr.type === t && r.proposal.edits[0].cstr.day === 90; }), 'the P6 constraint types are read from their wording or their code (SNET SNLT FNET FNLT MSO MFO)');
+  const al = ask(p, 'Make #A18 as late as possible');
+  ok(al.ok && al.proposal.edits[0].after === 'ALAP' && Ag.applyEdits(p, al.proposal.edits).activities.find(a => a.id === 'A18').cstr.type === 'ALAP', 'as late as possible sets ALAP');
+  const again = ask(p1, q1);
+  ok(!again.ok && again.warnings.some(w => /changes nothing/.test(w)), 'the same constraint again changes nothing and says so');
+  const p2 = { ...p1, activities: p1.activities.map(a => (a.id === env[0].id ? { ...a, cstr2: { type: 'FNLT', day: 400 } } : a)) };
+  const rm = ask(p2, 'Remove the constraints from #Envelope'), p3 = Ag.applyEdits(p2, rm.proposal.edits), c3 = E.solveCPM(p3);
+  ok(rm.ok && rm.proposal.edits.length === env.length && rm.proposal.edits.every(e => e.after === 'none') && rm.proposal.edits[0].before === 'SNET day ' + late + ' + FNLT day 400', 'remove: every constrained activity of the scope, both constraints listed as before', rm.proposal ? rm.proposal.edits[0].before : rm.kind);
+  ok(p3.activities.every(a => !a.cstr && !a.cstr2) && env.every(a => c3.ES[a.id] === cpm.ES[a.id]) && c3.makespan === cpm.makespan, 'accepted: no constraint is left and the dates are the logic dates again');
+  ok(ask(p, 'Set #Envelope to start no earlier than soon').kind === 'unknown' && ask(p, 'Delay #Envelope by 4 days').kind === 'delay_start', 'no day given: not guessed; a delay stays a lag edit');
+  const noScope = ask(p, 'Remove all constraints');
+  ok(!noScope.ok && noScope.warnings.some(w => /scope/i.test(w)), 'no scope named: nothing proposed, the planner is asked for one');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
