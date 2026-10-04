@@ -4,6 +4,8 @@
 import React from 'react';
 import { setupOf, inputsOf, payloadOf, runPayload, critText, summary, histogramWd, scatter, dataTable, dataCsv, dataFileName, tornado, riskGantt, triggerChart, riskPeriods, areas, commonRisks, setProjectValues, exportToScenarios, deleteResults, runRecord, verifyWorkers, determinismLine, viewStatus, MODES, DIST_LABELS, FIELDS, FIELD_SUPPORT, DEFAULTS_PATCH } from '../logic/mcSetup.js';
 import { finishTriples } from '../logic/riskScenarios.js';
+import { detectBuffers, zeroBuffers } from '../../analysis/risk/qsra.js';
+import F66Qsra from './F66Qsra.jsx';
 import { useAppRev, showInGantt, Chip, Btn, Sec, Kpi, Check, Radio, Tabs, Bar, money } from './c09kit.jsx';
 import { Num, Sel, Txt, saveText, HBars } from './c09kit.jsx';
 
@@ -72,12 +74,15 @@ export default function F66Window({ api, props }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const run = async () => {
-    const st = setupOf(app.project), pl = payloadOf(app.project, st);
-    if (!pl.ok) { setErr(t('ws.mc.err_' + pl.error) || pl.error); return; }
+    const st = setupOf(app.project), pl0 = payloadOf(app.project, st);
+    if (!pl0.ok) { setErr(t('ws.mc.err_' + pl0.error) || pl0.error); return; }
+    // QSR-009: time buffers are zeroed for the run (their inputs dropped) and recorded, so the result shows risk against the plan without its padding
+    const found = detectBuffers(pl0.project), zb = found.length ? zeroBuffers(pl0.project, found) : null, drop = new Set(found.map(b => b.id));
+    const pl = zb ? { ...pl0, project: zb.project, cfg: { ...pl0.cfg, inputs: Object.fromEntries(Object.entries(pl0.cfg.inputs).filter(([id]) => !drop.has(id))) } } : pl0;
     setErr(''); setBusy(0);
     try {
       const res = await runPayload(pl, { onProgress: (d, n) => setBusy(Math.round(d / n * 100)) });
-      setView({ res, project: app.project, setup: st });
+      setView({ res, project: app.project, setup: st, pl, buffers: zb ? zb.record : null });
       api.setExt('F66', { ...setupOf(app.project), runs: [...setupOf(app.project).runs, runRecord(res, st)].slice(-20) }, t('ws.mc.run'));
       setTab('results');
     } catch (e) { setErr(String(e && e.message || e)); }
@@ -218,6 +223,7 @@ export default function F66Window({ api, props }) {
             </Sec>
             {view.res.hasCost ? <Sec title={t('ws.mc.r_scatter')}><Scatter pts={scatter(view.res)} /></Sec> : null}
           </div>
+          <F66Qsra t={t} view={view} />
         </>)) : null}
 
         {tab === 'tornado' ? (!view ? <NoRun /> : (
