@@ -177,6 +177,13 @@ const isComplete = (a) => statusOf(a) === 'Complete';
 const isActive = (a) => statusOf(a) === 'Active';
 function cstrList(a) { const out = []; if (a.cstr && a.cstr.type) out.push(a.cstr); if (a.cstr2 && a.cstr2.type) out.push(a.cstr2); return out; }
 const hasCstr = (a, ...types) => cstrList(a).some(c => types.includes(c.type));
+// Un-interruptible activity (a.intr.continuous, the F69 "continuous work" box; ENG-016): its d working days are d days in a row, never
+// around a weekend or a holiday. wholeStart = the earliest such start at or after s, wholeStartBack = the latest at or before s; both
+// give s back when the calendar has no run of d working days (nothing to keep whole). A mandatory date pins the activity as before.
+const noSplit = (a) => !!(a.intr && a.intr.continuous) && !hasCstr(a, 'MSO', 'MFO');
+const isWhole = (cal, t, d) => cal.isWork[t] === 1 && addWork(cal, t, d) === t + d;
+function wholeStart(cal, s, d) { for (let t = Math.max(0, s); t <= cal.horizon; t++) if (isWhole(cal, t, d)) return t; return s; }
+function wholeStartBack(cal, s, d) { for (let t = Math.min(s, cal.horizon); t >= 0; t--) if (isWhole(cal, t, d)) return t; return s; }
 export function projectHasProgress(project) {
   if ((project.dataDate | 0) > 0) return true;
   return project.activities.some(a => a.status && a.status !== 'NotStart');
@@ -336,7 +343,8 @@ export function solveCPM(project, opts = {}) {
       continue;
     }
     const es0 = Math.max(DD, logic);
-    const { es, efFixed } = applyForwardCstr(a, cal, d, es0, violations);
+    let { es, efFixed } = applyForwardCstr(a, cal, d, es0, violations);
+    if (d > 0 && noSplit(a)) es = wholeStart(cal, es, d);
     ES[id] = es; EF[id] = efFixed != null ? efFixed : addWork(cal, es, d);
     S[id] = d > 0 ? snapStart(cal, es, d) : es; F[id] = EF[id]; RS[id] = S[id]; REM[id] = d;
   }
@@ -358,6 +366,7 @@ export function solveCPM(project, opts = {}) {
     if (st === 'Active') { LF[id] = lf; RLS[id] = lsFromLf(cal, lf, d); LS[id] = S[id]; TF[id] = floatWd(cal, EF[id], LF[id]); continue; }
     let ls = lsFromLf(cal, lf, d);
     ({ ls, lf } = applyBackwardCstr(a, cal, d, ls, lf));
+    if (d > 0 && noSplit(a)) { const w = wholeStartBack(cal, ls, d); if (w !== ls) { ls = w; lf = addWork(cal, w, d); } }
     if (ls < 0 && !allowNeg) ls = 0; // legacy clamp; negative float only through date constraints
     LF[id] = lf; LS[id] = ls; RLS[id] = ls;
     TF[id] = floatWd(cal, ES[id], LS[id]);
@@ -371,7 +380,8 @@ export function solveCPM(project, opts = {}) {
     const cal = calOf(project, a), d = D(id);
     const bound = latestFinishFromSuccs(project, map, id, succLinks.get(id), LF[id],
       (sid) => (isActive(map.get(sid)) ? RS[sid] : ES[sid]), (sid) => EF[sid], d, skipLate);
-    const es2 = lsFromLf(cal, bound, d);
+    let es2 = lsFromLf(cal, bound, d);
+    if (d > 0 && noSplit(a)) es2 = wholeStartBack(cal, es2, d);
     if (es2 > ES[id]) {
       ES[id] = es2; EF[id] = d > 0 ? addWork(cal, es2, d) : es2;
       S[id] = d > 0 ? snapStart(cal, es2, d) : es2; F[id] = EF[id]; RS[id] = S[id];
@@ -491,10 +501,12 @@ export function airl(project, priority, opts = {}) {
       if (DD > 0 || active) es = Math.max(es, DD);
       if (!active) es = applyForwardCstr(a, cal, d, es, violations).es;
       const mand = !active && hasCstr(a, 'MSO', 'MFO');
+      const whole = !active && d > 0 && noSplit(a) && isWhole(cal, wholeStart(cal, es, d), d);
+      if (whole) es = wholeStart(cal, es, d);
       let s = es, fits = false;
       while (!fits && s <= H) { // step 3
-        fits = true;
-        if (d > 0 && a.req && !mand) {
+        fits = !whole || isWhole(cal, s, d);
+        if (fits && d > 0 && a.req && !mand) {
           const days = occupiedDays(cal, s, d);
           outer: for (const [rid, units] of Object.entries(a.req)) {
             if (!units || !usage[rid]) continue;
