@@ -22,7 +22,8 @@ const hash = (s) => (/\s/.test(s) ? '#"' + s + '"' : '#' + s);
 export function fillPreset(preset, project) {
   const acts = project.activities || [];
   const wbs = [...new Set(acts.map(a => a.wbs).filter(Boolean))];
-  const w = wbs[0] || (acts[0] ? acts[0].id : '');
+  const work = acts.find(a => a.wbs && a.dur > 0); // a phase of milestones only gives a duration preset nothing to change
+  const w = (work && work.wbs) || wbs[0] || (acts[0] ? acts[0].id : '');
   const target = acts.reduce((m, a) => (a.dur > (m ? m.dur : -1) ? a : m), null) || { id: '', name: '' };
   const refs = [];
   const text = preset.text
