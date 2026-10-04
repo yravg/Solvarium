@@ -5,12 +5,16 @@
 //   PROFILE=1                sampling heap profile of the open: top functions by allocated bytes (garbage included)
 //   LIVE=1                   with PROFILE=1: only the objects still alive after the open (what the heap keeps), not the garbage
 //   CPU=1                    CPU profile of the open, the scroll, each selection and each edit: top functions by own time
+//   TIMEOUT=600              seconds one size may take (default 600): a blocked or crashed page ends as a FAILED line, the next size still runs
+//   IDLE=60                  seconds the page then sits untouched; a tab that dies while idle is reported
 //   WHO=solveCPM             with CPU=1: the call paths that reach that function
 import { chromium } from 'playwright';
+import { withDeadline } from './lib-deadline.mjs';
 
 const BASE = process.env.UI_URL || 'http://localhost:33142';
 const SIZES = (process.env.N || '100000').split(',').map(Number);
 const PROFILE = !!process.env.PROFILE, LIVE = !!process.env.LIVE, CPU = !!process.env.CPU;
+const LIMIT = (+process.env.TIMEOUT || 600) * 1000, IDLE = +process.env.IDLE || 0;
 const MB = (b) => (b / 1048576).toFixed(0) + ' MB';
 const browser = await chromium.launch({ args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 let fails = 0;
@@ -22,7 +26,7 @@ for (const N of SIZES) {
   let crashed = false; pg.on('crash', () => { crashed = true; });
   const errors = []; pg.on('pageerror', e => errors.push(e.message.slice(0, 160)));
   pg.on('console', m => { if (m.text().startsWith('[mem]')) console.log('    ' + m.text()); }); // streamed: a crashed tab still shows how far it got
-  try {
+  try { await withDeadline((async () => {
     await pg.goto(BASE + '/ws-harness.html?f=none');
     await pg.waitForFunction(() => window.__wsApp && window.__wsApp.state.ready, null, { timeout: 60000 });
     await pg.evaluate(() => { document.querySelector('[data-ws-harness]').style.display = 'none'; });
@@ -105,6 +109,11 @@ for (const N of SIZES) {
       if (o.note) fails++;
       if (CPU) await cpuTop(kind);
     }
+    for (let t = 5; t <= IDLE; t += 5) { // untouched: does the tab live, and what does it hold
+      await new Promise(r => setTimeout(r, 5000));
+      const h = await withDeadline(pg.evaluate(() => performance.memory.usedJSHeapSize), 30000, 'idle ping at ' + t + ' s');
+      if (t % 30 === 0 || t === IDLE) console.log('    idle ' + t + ' s: heap ' + MB(h));
+    }
     if (PROFILE) {
       const { profile } = await cdp.send('HeapProfiler.stopSampling');
       const by = new Map(); let total = 0;
@@ -113,11 +122,11 @@ for (const N of SIZES) {
       console.log('    ' + (LIVE ? 'alive after the open: ' : 'allocated during the open (garbage included): ') + MB(total) + '; top functions by own allocation:');
       [...by].sort((a, b) => b[1] - a[1]).slice(0, +process.env.TOP || 25).forEach(([k, b]) => console.log('    ' + MB(b).padStart(8) + '  ' + (100 * b / total).toFixed(1).padStart(5) + ' %  ' + k));
     }
-  } catch (e) {
+  })(), LIMIT, N.toLocaleString('en-GB') + ' activities'); } catch (e) {
     fails++;
     console.log(N.toLocaleString('en-GB') + ' activities: FAILED' + (crashed ? ' (the tab crashed: out of memory)' : '') + ' ' + String(e.message).split('\n')[0].slice(0, 200) + (errors.length ? ' | page: ' + errors.slice(0, 2).join(' | ') : ''));
   }
-  await ctx.close().catch(() => {});
+  await Promise.race([ctx.close().catch(() => {}), new Promise(r => setTimeout(r, 10000))]); // a hung renderer is left to browser.close
 }
-await browser.close();
+await Promise.race([browser.close().catch(() => {}), new Promise(r => setTimeout(r, 10000))]);
 process.exit(fails ? 1 : 0);
