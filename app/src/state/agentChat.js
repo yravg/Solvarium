@@ -197,6 +197,7 @@ export const agentChatActions = {
         if (key === 'diff') env.revs = revs;
         else if (revs.length > 1) { try { env.monthly = runPeriod(revs); } catch (e) { env.monthly = { error: e.message }; } }
       }
+      if (/pdate|drivers|fragnet|progress/.test(key)) await import('../agent/kbChat.js').then(k => k.live(this, key, msg, env, ctx)).catch(() => {});
     }
     let a;
     if (key === 'risks' && !ctx.isDemo && p) {
@@ -234,7 +235,7 @@ export const agentChatActions = {
     const tail = (a.warn ? '\n\n' + a.warn : '') + (earlier ? '\n\n' + earlier.text : '');
     const out = { role: 'agent', chips: [], mode: 'rules', refs, analysis: a.key, record: R, q: msg, warn: !!a.warn || a.state === 'blocked' };
     if (a.traceId) this.setState(s => ({ an: { ...s.an, reports: { ...(s.an.reports || {}), traceId: a.traceId } } }));
-    if (!a.proposal) return { ...out, text: md(a.text) + (a.meta ? '\n\n' + a.meta : '') + tail };
+    if (!a.proposal) return { ...out, text: md(a.text) + (a.meta ? '\n\n' + a.meta : '') + tail + (R.demo ? '\n\nDemo data: not this project.' : '') };
     const P = a.proposal, byId = new Map((p ? p.activities : []).map(x => [x.id, x]));
     const lines = P.cuts ? P.cuts.map(c => `- ${c.id} ${c.name}: −${c.wd} wd`).join('\n')
       : P.rows.slice(0, 12).map(r => `- ${r.name.startsWith(r.id) ? r.name : r.id + ' ' + r.name}: ${r.after}`).join('\n') + (P.rows.length > 12 ? `\n- … ${P.rows.length - 12} more` : '');

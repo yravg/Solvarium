@@ -145,7 +145,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | AST-010 | Key outputs list (edits, views, project sources, documents) with Open/Download. | P1 | v1 | done | `agent/keyOutputs.js` + `views/AgentCards.jsx` (edits, views, sources, documents; Open / Download); test:pl-skills |
 | AST-011 | Thumbs up/down feedback stored with the thread. | P2 | MVP | done | `agentCards.js` `setFeedback` stored in the thread msgs, wired in `state/agentChat.js` `onAgentFeedback`; test:pl-skills |
 | AST-012 | Thread auto-title; tags. | P2 | v1 | partial | sessions auto-title, search; no tags |
-| AST-013 | Agent never invents data that is not in the schedule or sources; it asks instead (e.g. TL geometry). | P0 | MVP | partial | grounding rules + `guardProposal`; not audited against every path |
+| AST-013 | Agent never invents data that is not in the schedule or sources; it asks instead (e.g. TL geometry). | P0 | MVP | partial | grounding rules + `guardProposal`; the live QSRA, fragnet and progress answers ask instead of assuming (risk not in the register, nothing to simulate, no delay or host activity, no status date, unknown activity refused; test:pl2-agent); not audited against every path |
 
 ### 10. Bulk edits, what-ifs and scenarios from a single prompt
 
@@ -281,8 +281,8 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | RSK-003 | Import the register from OPC with the schedule. | P1 | v1 | missing | needs the OPC connector, not available |
 | RSK-004 | Optional cost loading from estimates so QSRA can report cost exposure. | P1 | v2 | partial | register has cost fields, `risk/exposure.js` |
 | QSR-001 | Monte Carlo engine: duration draws, risk occurrence, impact draws, full CPM per iteration, pre and post passes. | P0 | v1 | done | `risk/mc.js` full CPM per iteration (`cpmKernel.js`) |
-| QSR-002 | Stop rule: register’s own convergence rule or a user iteration cap; show iterations, runtime and ± precision. | P0 | v1 | partial | iteration cap + seed; precision readout not confirmed |
-| QSR-003 | Subject selector (whole project or any milestone) and metric selector (finish date; cost when loaded). | P0 | v1 | partial | not confirmed |
+| QSR-002 | Stop rule: register’s own convergence rule or a user iteration cap; show iterations, runtime and ± precision. | P0 | v1 | partial | iteration cap + seed; the agent's P-date answer shows iterations, runtime, ± precision (P80 drift over the last 20 % of iterations, `convergence`) and the run fingerprint (test:pl2-agent); no stop-on-convergence rule: a run always ends at the cap |
+| QSR-003 | Subject selector (whole project or any milestone) and metric selector (finish date; cost when loaded). | P0 | v1 | partial | by question to the agent: subject = any activity or milestone named ("P80 finish of M060"), metric = finish, or cost when the run carries cost, else the answer says no cost is loaded (`analysisLive.js` `qsra`, test:pl2-agent); the cost answer on a cost-loaded run and a selector on the Risk screen are not tested |
 | QSR-004 | CDF chart with Deterministic, Pre P90, Post P90 markers; Density toggle; zoom; Chart/Grid toggle. | P0 | v1 | partial | F66 curves; marker set not matched |
 | QSR-005 | P-dates (at least P50, P80, P90) and chance of meeting a target date. | P0 | v1 | done | `percentiles`, `probBy` |
 | QSR-006 | Removal influence: counterfactual per risk, per group and “All Threats”, pre and post, in working days of P90 shift; bars stream in as each finishes (“0 of 14”). | P0 | v1 | partial | `sensitivity.js`; streaming bars not confirmed |
@@ -291,7 +291,7 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 | QSR-009 | Buffer handling: detect TRA/buffer activities and zero them for the run; record it in the run. | P0 | v1 | done | qsra.js detectBuffers/zeroBuffers, buffers listed in F66Qsra.jsx; test:pl-analysis |
 | QSR-010 | Tail analysis: choose percentile (default P90), group tail runs by risk combination, report share and median days late. | P1 | v1 | done | qsra.js tailAnalysis, F66Qsra.jsx tail by risk combination; test:pl-analysis |
 | QSR-011 | Shape detection: tight / fat-tailed / bimodal; bimodal reported as two outcomes with chances. | P1 | v2 | done | qsra.js detectShape/shapeText, F66Qsra.jsx; test:pl-analysis |
-| QSR-012 | Agent can edit the register and run QSRA in one turn, then answer with the asked P-dates. | P0 | v1 | partial | agent answers P-dates, but from demo data (`analysisTools.js` `env.demo`) |
+| QSR-012 | Agent can edit the register and run QSRA in one turn, then answer with the asked P-dates. | P0 | v1 | done | `agent/analysisLive.js` `qsra` + `registerEdit`: on an open project the agent applies the asked register edit as a what-if (probability, remove a risk; the stored register is not changed, by the agent rule), runs Monte Carlo in the turn through the worker pool and answers every asked P-level; the demo table answers only on the demo and says so; test:pl2-agent, scripts/test-pl2-agent-ui.mjs (browser) |
 | QSR-013 | Agent report: what changed, impact on the decision, assumptions to check, follow-up actions; rerun and revise on change. | P1 | v1 | partial | `riskBrief` |
 | QSR-014 | Store every run (inputs snapshot + outputs) for audit and comparison with the previous assessment. | P1 | v1 | partial | `risk/fingerprint.js`, report stores |
 | QSR-015 | Risk correlation is out of scope for v1 (sources promise it in a later post). | P2 | v2 | done | `risk/correlate.js` already exists |
@@ -313,24 +313,24 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| TIA-001 | Disruption intake: date, description, attachments; agent drafts a fragnet. | P0 | v1 | partial | agent fragnet answer is mock data (`analysisTools.js`); no attachments |
+| TIA-001 | Disruption intake: date, description, attachments; agent drafts a fragnet. | P0 | v1 | partial | the agent drafts a one-activity fragnet from a sentence (description, delay, host activity, date), validates it (`validateFragnet`) and reports the impact on the open project, or uses a saved TIA event the question names; it asks when the delay or the host is missing (`analysisLive.js` `draftFragnet` / `fragnetAnswer`; test:pl2-agent, scripts/test-pl2-agent-ui.mjs); no attachments, the draft is not saved as an event |
 | TIA-002 | Fragnets library: create, edit, reuse fragnets; each has activities, durations, internal logic and tie-in links. | P1 | v1 | done | F48 Fragnets & reference books |
 | TIA-003 | Insert fragnet into a clone of the chosen update (status at the event date), reschedule, keep the original untouched. | P0 | v1 | done | `tia.js` works on a clone; source unchanged |
-| TIA-004 | Impact outputs: completion date shift, float consumption per affected path, critical path before/after (§8.8 visuals). | P0 | v1 | partial | date shift in working days; float per path not confirmed |
-| TIA-005 | EOT entitlement figure with method stated (e.g. prospective TIA) and assumptions listed. | P1 | v1 | partial | `forensics/eot.js` |
-| TIA-006 | Recovery: run optimisation on the impacted schedule and list where time can be recovered. | P1 | v1 | partial | analysis/forensics/recovery.js recoveryPlan (cuts driving work with re-solves, not the optimiser); no screen; test:pl-analysis |
+| TIA-004 | Impact outputs: completion date shift, float consumption per affected path, critical path before/after (§8.8 visuals). | P0 | v1 | partial | agent fragnet answer: completion shift and milestone shifts in working days, float used per affected activity (before → after), critical activity count before / after and the activities that became critical (test:pl2-agent); per activity, not grouped per path; no §8.8 visual from the agent (F84 fragnet view is separate) |
+| TIA-005 | EOT entitlement figure with method stated (e.g. prospective TIA) and assumptions listed. | P1 | v1 | done | agent fragnet answer states the entitlement in working days, the method (prospective TIA, MIP 3.6/3.7) and the assumptions to check (fragnet as stated, liability not assessed, concurrent delay not netted, no mitigation) (`analysisLive.js` `fragnetAnswer`, test:pl2-agent); `forensics/eot.js` keeps the register |
+| TIA-006 | Recovery: run optimisation on the impacted schedule and list where time can be recovered. | P1 | v1 | partial | analysis/forensics/recovery.js recoveryPlan (cuts driving work with re-solves, not the optimiser); the agent's fragnet answer lists the cuts and what stays unrecovered (test:pl2-agent); no screen; test:pl-analysis |
 | TIA-007 | Supporting narrative and exhibits exported as a TIA pack. | P1 | v1 | partial | `forensics/print.js`, `reports/pack.js` |
 
 ### 22. Admin automation and progress updates
 
 | ID | Requirement | Pri | Phase | Status | Evidence / gap |
 |---|---|---|---|---|---|
-| PRG-001 | Progress parser for pasted tables, Excel/CSV and free text; the agent sets the status date and maps rows to activities. | P0 | v1 | partial | progress stores; pasted-table / free-text parser not found |
+| PRG-001 | Progress parser for pasted tables, Excel/CSV and free text; the agent sets the status date and maps rows to activities. | P0 | v1 | done | `agent/analysisLive.js` `parseProgress`: pasted table (tab as copied from Excel, pipes, semicolons, commas; header mapped), CSV (`pulls.js` `parseProgressCsv`) and free text ("A1190 75%", "started 14/10/2024", "3 days remaining", by ID in any case or by full name); the agent sets the status date (stated, else latest reported date, else the data date; asks when none) and refuses rows that name no activity; test:pl2-agent, scripts/test-pl2-agent-ui.mjs; an .xlsx file is read by pasting its cells |
 | PRG-002 | Deterministic statusing operation with the three rules; per-field provenance (user / inferred / import). | P0 | v1 | done | analysis/progress/status.js statusUpdate (three rules, per-field provenance); test:pl-analysis |
 | PRG-003 | Modes Full, Auto, Partial as defined; Partial keeps per-activity data dates. | P0 | v1 | done | status.js modes full, auto, partial; test:pl-analysis |
 | PRG-004 | Full mode lists “should have started, no update” before commit. | P0 | v1 | done | status.js full mode lists should-have-started and not updated; test:pl-analysis |
 | PRG-005 | Conflicting rows are refused and listed; nothing is silently overwritten. | P0 | v1 | done | status.js conflicting rows refused and listed; test:pl-analysis |
-| PRG-006 | Preview as diff; commit as one named transaction; undo as a unit; re-running converges (idempotent). | P0 | v1 | partial | F31 undo list |
+| PRG-006 | Preview as diff; commit as one named transaction; undo as a unit; re-running converges (idempotent). | P0 | v1 | partial | preview as diff: the agent's progress answer lists `statusUpdate`'s changes field by field with the finish before / after and commits nothing; re-running the same update converges (fixed in `status.js`: an inferred start no longer moves on a re-run; test:pl2-agent, all three modes); commit as one named transaction with undo from the chat is not built (F31 undo list) |
 | ADM-001 | Scheduled progress pulls from P6, OPC, SharePoint, CSV, API on a cadence. | P1 | v2 | partial | analysis/progress/pulls.js cadence, CSV adapter, preview-only runPull; P6, OPC, SharePoint and API connectors not built; test:pl-analysis |
 | ADM-002 | Bulk updates of constraints and logic checks by prompt (see §10). | P0 | v1 | partial | Bulk editing F26, agent |
 
