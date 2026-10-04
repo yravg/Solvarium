@@ -151,7 +151,7 @@ export const agentActions = {
     let group = null;
     if ((q.type === 'when' || q.type === 'float_of') && q.chip && q.chip.kind !== 'activity') {
       const c = q.chip;
-      group = c.kind === 'wbs' ? p.activities.filter(a => a.wbs === c.id)
+      group = c.kind === 'wbs' ? p.activities.filter(a => (c.ids || [c.id]).includes(a.wbs))
         : c.kind === 'resource' && q.type === 'when' ? p.activities.filter(a => (a.req || {})[c.id] > 0)
         : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
     }
@@ -208,7 +208,7 @@ export const agentActions = {
         return { text: `${a.id} ${a.name}: total float is ${tf}${unit}${tf === 0 ? ' — critical path' : ` (LS day ${ls})`}.`, chips: q.chips };
       }
       // For group scopes, report min/max
-      const group = c.kind === 'wbs' ? p.activities.filter(a => a.wbs === c.id)
+      const group = c.kind === 'wbs' ? p.activities.filter(a => (c.ids || [c.id]).includes(a.wbs))
         : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
       if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };
       const tfs = group.map(a => ({ id: a.id, name: a.name, tf: this.baseline.TF[a.id] ?? 0 })).sort((x, y) => x.tf - y.tf);
@@ -288,7 +288,7 @@ export const agentActions = {
         const d = dateOf(sched.S[a.id], sched.F[a.id], a.dur);
         return { text: `${a.id} ${a.name} ${q.qtype === 'start' ? 'starts' : 'finishes'} on ${q.qtype === 'start' ? d.s : d.f} (${this.leveled ? 'AIRL leveled' : 'CPM'} schedule; start ${d.s}, finish ${d.f}).`, chips: q.chips };
       }
-      const group = c.kind === 'wbs' ? p.activities.filter(a => a.wbs === c.id)
+      const group = c.kind === 'wbs' ? p.activities.filter(a => (c.ids || [c.id]).includes(a.wbs))
         : c.kind === 'resource' ? p.activities.filter(a => (a.req || {})[c.id] > 0)
         : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
       if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };

@@ -12,7 +12,7 @@ Tests: `npm run test:xer` (fixtures by absolute path on Enrico's OneDrive; missi
 | PROJECT.proj_id (opts.projId, else export_flag=Y with most tasks) | project.name = proj_short_name | all projects listed in `meta.projects` |
 | PROJECT.plan_start_date / last_recalc_date / earliest actual or early start | **day 0** = the EARLIEST of the three (`meta.day0`); **`project.dataDate`** = index of last_recalc_date (`meta.dataDateIdx`) | so actuals before the data date get non-negative indices; `day0From:'dataDate'|'planStart'` or `day0:'YYYY-MM-DD'` override |
 | CALENDAR.clndr_data DaysOfWeek (1=Sun…7=Sat, day with a shift = work) + Exceptions `(d\|serial)` | `makeCalendar('C'+clndr_id, name, weekMonFirst, day0Weekday, horizon, {nonWorkDays, workDays})` | `day_hr_cnt` → `hoursPerDay` (falls back to the longest shift, then 8). Exception with a shift = working day, without = holiday; also kept in `meta.calendars[].exceptions` |
-| PROJWBS parent chain (below proj_node_flag=Y) | `activity.wbs = 'A / B / C'` (short names) | full tree in `meta.wbs` |
+| PROJWBS parent chain (below proj_node_flag=Y) | `activity.wbs = 'A / B / C'` (short names) | full tree in `meta.wbs`; `project.wbsNames` = path → WBS name, used by the agent to resolve a `#mention` of the name (node and everything below) |
 | TASK.task_code | `activity.id` (duplicates suffixed `~2`) | `meta.taskIdMap[task_id] = id` |
 | TASK.target_drtn_hr_cnt ÷ calendar hoursPerDay | `dur` (round, min 0); TT_Mile/TT_FinMile → 0 | a NOT-started task whose remain_drtn differs from target uses the remaining duration (that is what P6 schedules) |
 | TASK.task_type TT_LOE / TT_WBS | `kind:'LOE'` | spans its FS/SS predecessors → FF/SF successors, never drives, no resource demand, excluded from the critical set |

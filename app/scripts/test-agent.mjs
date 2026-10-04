@@ -240,6 +240,27 @@ const p = E.buildConstruction();
   const byWbs = A.resolveEditIntent(num, 'Extend #2 by 5 days');
   check('numeric WBS code still works as a #mention', byWbs.ok && byWbs.proposal.edits.length === num.activities.filter(a => a.wbs === '2').length, byWbs.summary);
 
+  // P6 import: a.wbs is the short-code path, the WBS names ride on project.wbsNames; a #name is the node and everything below it
+  {
+    const { xerToProject } = await import('../src/io/xer.js');
+    const task = (id, wbs, code) => `%R\t${id}\t1\t${wbs}\t1\t${code}\tTask ${code}\tTT_Task\tTK_NotStart\t80\t80`;
+    const xp = xerToProject([
+      'ERMHDR\t19.12\t2024-01-01\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
+      '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt', '%R\t1\tY\tC8\tCA_Base\t8',
+      '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag', '%R\t1\tMINI\t1\t2024-01-01 00:00\t2024-01-01 00:00\tY',
+      '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id',
+      '%R\t10\t1\tY\tMINI\tMini\t', '%R\t11\t1\tN\t1\tOffshore Installation\t10', '%R\t12\t1\tN\t1\tJacket\t11', '%R\t13\t1\tN\t2\tTopside\t11', '%R\t14\t1\tN\t2\tEngineering\t10',
+      '%T\tTASK', '%F\ttask_id\tproj_id\twbs_id\tclndr_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\tremain_drtn_hr_cnt',
+      task(100, 11, 'X-10'), task(101, 12, 'X-20'), task(102, 13, 'X-30'), task(103, 14, 'X-40'), task(104, 11, 'X-50').replace('Task X-50', 'Engineering'), '%E'].join('\r\n')).project;
+    const ids = q => { const r = A.resolveEditIntent(xp, q); return (r.proposal ? r.proposal.edits : []).map(e => e.activityId).sort().join() + ' | ' + r.summary; };
+    check('P6 WBS paths stay short codes, names kept', xp.activities.map(a => a.wbs).join() === '1,1 / 1,1 / 2,2,1' && xp.wbsNames['1 / 2'] === 'Topside', JSON.stringify(xp.wbsNames));
+    check('#"WBS name" = the node and everything below it', ids('Extend #"Offshore Installation" by 5 days').startsWith('X-10,X-20,X-30,X-50 | ') && /Offshore Installation/.test(ids('Extend #"Offshore Installation" by 5 days')), ids('Extend #"Offshore Installation" by 5 days'));
+    check('#name of a leaf WBS', ids('Extend #Topside by 5 days').startsWith('X-30 | '), ids('Extend #Topside by 5 days'));
+    check('a unique part of a WBS name', ids('Extend #Offshore by 5 days').startsWith('X-10,X-20,X-30,X-50 | '), ids('Extend #Offshore by 5 days'));
+    check('a WBS name that is also an activity name stays the WBS scope', ids('Extend #Engineering by 5 days').startsWith('X-40 | '), ids('Extend #Engineering by 5 days'));
+    check('the code path still works', ids('Extend #"1 / 1" by 5 days').startsWith('X-20 | '), ids('Extend #"1 / 1" by 5 days'));
+  }
+
   const chips = A.collectChips(p, 'Add 50% to duration of all #excavation in #\"Groundworks & foundations\"');
   // softer: codes filter
   const byCode = A.filterActivities(p, { wbsIds: [], activityIds: [], resourceIds: [], nameContains: null, nameContainsAll: [], codeContains: ['excavation'] });
