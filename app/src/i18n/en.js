@@ -2981,6 +2981,7 @@ export default {
   'models.ai_usage': "AI requests",
   'app.version': "SchedMate {version} · commit {commit}",
   'models.ai_usage_detail': "{used} of {limit} used this window; resets at {time}.",
+  'import.rescheduled': "Rescheduling finished · {n} activities",
   'import.flag_constraints_applied': "{n} date constraints applied",
   'import.flag_constraints_skipped': "{n} undated or unknown constraints skipped",
   'import.guard_too_big': "The file is {mb} MB; SchedMate opens files up to {max} MB. Export a smaller schedule or split it.",
