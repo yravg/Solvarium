@@ -3,12 +3,13 @@
 // Usage: npx vite --port 33142 & UI_URL=http://localhost:33142 N=100000 node scripts/measure-pl4-gantt-mem.mjs
 //   N=150000,300000,1000000  sizes, each in a fresh page (a crash of one size does not stop the next report line)
 //   PROFILE=1                sampling heap profile of the open: top functions by allocated bytes (garbage included)
+//   LIVE=1                   with PROFILE=1: only the objects still alive after the open (what the heap keeps), not the garbage
 //   CPU=1                    CPU profile of the open: top functions by own time
 import { chromium } from 'playwright';
 
 const BASE = process.env.UI_URL || 'http://localhost:33142';
 const SIZES = (process.env.N || '100000').split(',').map(Number);
-const PROFILE = !!process.env.PROFILE, CPU = !!process.env.CPU;
+const PROFILE = !!process.env.PROFILE, LIVE = !!process.env.LIVE, CPU = !!process.env.CPU;
 const MB = (b) => (b / 1048576).toFixed(0) + ' MB';
 const browser = await chromium.launch({ args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 let fails = 0;
@@ -27,7 +28,7 @@ for (const N of SIZES) {
     const cdp = await ctx.newCDPSession(pg);
     const heap = () => pg.evaluate(() => { if (window.gc) window.gc(); return performance.memory.usedJSHeapSize; });
     const h0 = await heap();
-    if (PROFILE) await cdp.send('HeapProfiler.startSampling', { samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+    if (PROFILE) await cdp.send('HeapProfiler.startSampling', { samplingInterval: 65536, includeObjectsCollectedByMajorGC: !LIVE, includeObjectsCollectedByMinorGC: !LIVE });
     if (CPU) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
     const r = await pg.evaluate(async (N) => {
       const app = window.__wsApp, P = JSON.parse(JSON.stringify({ ...app.project, calendars: undefined })), cal = app.project.calendars, acts = [];
@@ -55,7 +56,7 @@ for (const N of SIZES) {
       const by = new Map(); let total = 0;
       const walk = (n) => { const f = n.callFrame, key = (f.functionName || '(anonymous)') + '  ' + f.url.replace(/^.*\/src\//, 'src/').replace(/\?.*$/, '') + ':' + (f.lineNumber + 1); by.set(key, (by.get(key) || 0) + n.selfSize); total += n.selfSize; (n.children || []).forEach(walk); };
       walk(profile.head);
-      console.log('    allocated during the open (garbage included): ' + MB(total) + '; top functions by own allocation:');
+      console.log('    ' + (LIVE ? 'alive after the open: ' : 'allocated during the open (garbage included): ') + MB(total) + '; top functions by own allocation:');
       [...by].sort((a, b) => b[1] - a[1]).slice(0, +process.env.TOP || 25).forEach(([k, b]) => console.log('    ' + MB(b).padStart(8) + '  ' + (100 * b / total).toFixed(1).padStart(5) + ' %  ' + k));
     }
   } catch (e) {

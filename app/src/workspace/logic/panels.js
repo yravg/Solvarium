@@ -5,7 +5,7 @@
 //   const P = getPanels();  P.get('nav') -> { open, tab, w }   P.patch('nav', { open: true })   P.view('insp', 'gantt') -> { tab }
 //   P.patchView('insp', 'gantt', { tab: 'why' })   (a panel remembers its tab per main view: SP-UX-04-06 / SP-UX-05-06)
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
-export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading'];
+export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading', 'tags', 'expect'];
 export const BOTTOM_TABS = ['report', 'problems', 'log', 'resources', 'eva', 'console', 'notes'];
 export const INSP_KEYS = { P: 'props', W: 'why', N: 'notes', A: 'agent', L: 'loading' }; // Ctrl+Alt+letter opens that tab
 export const DENSITIES = ['comfortable', 'compact'];
