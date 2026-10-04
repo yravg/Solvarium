@@ -3,7 +3,7 @@
 //   fragnet: { acts: [{ id, name, dur, cal? }], links: [{ from, to, type, lag }], ties: [{ from, to, type, lag }], snet?: { act, iso } } }
 // `ties` connect fragnet activities to existing activities of the update. Inserting works on a clone:
 // the source update is never changed. Impact is in working days only; no money in these tables.
-import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, dataDateIso } from './rev.js';
+import { prep, cloneProject, daysBetweenIso, finishIso, wdDiff, finishActivity, dataDateIso, tfWd } from './rev.js';
 
 export const MIP_TIA = 'MIP 3.6/3.7';
 // delay party tags: who owns an event's delay. The Update windows concurrency flag reads employer vs contractor.
@@ -62,6 +62,21 @@ export function overlayRows(p, max = 14) {
   all.sort((x, y) => x.after.s - y.after.s || String(x.id).localeCompare(String(y.id)));
   const rows = all.slice(0, max), xs = rows.flatMap(r => [r.after.s, r.after.f, ...(r.before ? [r.before.s, r.before.f] : [])]);
   return { rows, more: all.length - rows.length, t0: xs.length ? Math.min(...xs) : 0, t1: xs.length ? Math.max(...xs) : 1 };
+}
+
+/** TIA-004 · float consumption per affected path. Affected = every open activity whose total float (working days, own calendar) fell between
+ *  the update and the impacted copy. A path ends at an affected activity with no affected successor and runs back through the affected
+ *  predecessor with the least float left; its float is the float of its last activity. -> [{ ids, before, after, used }], tightest first. */
+export function floatPaths(base, impacted) {
+  const f = new Map();
+  for (const a of base.project.activities) { const b = tfWd(base, a.id), c = tfWd(impacted, a.id); if (b != null && c != null && c < b) f.set(a.id, { before: b, after: c, used: b - c }); }
+  const preds = (id) => (impacted.byId.get(id).preds || []).map(l => l.id).filter(p => f.has(p));
+  const fed = new Set([...f.keys()].flatMap(preds));
+  return [...f.keys()].filter(id => !fed.has(id)).map(end => {
+    const ids = [end];
+    for (let p; (p = preds(ids[0]).filter(x => !ids.includes(x)).sort((x, y) => f.get(x).after - f.get(y).after)[0]) != null;) ids.unshift(p);
+    return { ids, ...f.get(end) };
+  }).sort((x, y) => x.after - y.after || y.used - x.used);
 }
 
 // the update just before the event: latest revision whose data date is on or before the event date
