@@ -448,6 +448,7 @@ export default function AgentTab({ v, compact = false }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}{' '}<span style={{ animation: 'blinkDot 1s infinite' }}>●</span></div>
               <div data-testid="agent-busy" style={{ background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12, color: '#5C6B60', lineHeight: 1.6 }}>
                 <ProcessingSteps steps={v.agBusySteps} active compact={isCompact} />
+                {v.agStream ? <div data-testid="agent-stream" aria-live="polite" style={{ color: '#16261F' }}><Markdown text={v.agStream} /></div> : null}
               </div>
             </div>
           ) : null}

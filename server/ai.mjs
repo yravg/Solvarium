@@ -57,7 +57,7 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
     /** Count the request first, then call the provider with the stored key. The check and the increment are ONE
      *  statement (the upsert only bumps a counter that is still under the limit), so parallel requests can never
      *  pass the limit, on SQLite and on PostgreSQL alike, with no lock to hold. */
-    async chat(acc, { id, model, system, messages }) {
+    async chat(acc, { id, model, system, messages }, onDelta = null) {
       const w = windowOf();
       const counted = await db.get('INSERT INTO ai_usage (account_id, window_start, count) VALUES (?, ?, 1) ON CONFLICT (account_id, window_start) DO UPDATE SET count = ai_usage.count + 1 WHERE ai_usage.count < ? RETURNING count',
         acc, w.start, limit.requests);
@@ -65,7 +65,7 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
       const p = providerFor(await load(acc), String(id || ''));
       if (p.needsKey && !p.apiKey) throw new HttpError(400, p.name + ' has no API key. An owner adds one on the Model setup screen.');
       try {
-        return await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, String(system || ''), Array.isArray(messages) ? messages : [], fetchImpl);
+        return await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, String(system || ''), Array.isArray(messages) ? messages : [], fetchImpl, onDelta);
       } catch (e) { throw new HttpError(502, e.message); }
     },
   };
