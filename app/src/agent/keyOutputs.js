@@ -13,7 +13,7 @@ export function keyOutputs(m) {
   }
   for (const r of m.refs || []) if (r.kind === 'screen' && r.to) out.push({ kind: 'views', label: r.label, open: { tab: r.to[0], sub: r.to[1] || null }, download: null });
   for (const s of m.sources || []) out.push({ kind: 'sources', label: s.cite, open: { feature: 'F87', props: { factId: s.factId } }, download: { name: 'source-' + s.n + '.txt', mime: 'text/plain', text: s.cite } });
-  if (m.skillRun) out.push({ kind: 'documents', label: m.skillRun.title || 'Skill run report', open: { feature: 'F86', props: { tab: 'run' } }, download: { name: 'skill-run.md', mime: 'text/markdown', text: m.skillRun.markdown || '' } });
+  if (m.skillRun) out.push({ kind: 'documents', label: m.skillRun.title || 'Skill run report', open: m.skillRun.open || { feature: 'F86', props: { tab: 'run' } }, download: { name: m.skillRun.file || 'skill-run.md', mime: 'text/markdown', text: m.skillRun.markdown || '' } });
   if (m.text && m.text.length > 400) out.push({ kind: 'documents', label: 'Answer as a document', open: null, download: { name: 'agent-answer.md', mime: 'text/markdown', text: m.text } });
   return out;
 }
