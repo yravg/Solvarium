@@ -1,9 +1,12 @@
 // Chat sessions for the scheduling agent: local-first, one JSON array under one key.
-// A session is { id, title, project, version, preset, created, updated, turns, forkOf? }
+// A session is { id, title, project, version, preset, created, updated, turns, tags?, forkOf? }
 // where turns are the agent messages exactly as App keeps them in state.agent.msgs.
 const KEY = 'airl.agent.sessions.v1';
 const MAX = 200;
 const DAY = 86400000;
+
+// AST-012: tags of a thread, typed as one comma-separated field: lower case, no duplicates, 24 characters each, 8 at most.
+export const parseTags = (text) => [...new Set(String(text || '').split(',').map(x => x.trim().toLowerCase().slice(0, 24)).filter(Boolean))].slice(0, 8);
 
 export function createSessions(storage, now = () => Date.now()) {
   const read = () => { try { return JSON.parse(storage.getItem(KEY) || '[]') || []; } catch { return []; } };
@@ -24,6 +27,11 @@ export function createSessions(storage, now = () => Date.now()) {
       s.title = first ? (s.preset ? s.preset + ': ' : '') + String(first.text).slice(0, 60) : '';
       return write(list) ? s : null;
     },
+    setTags(id, text) {
+      const list = read(); const s = list.find(x => x.id === id); if (!s) return null;
+      s.tags = parseTags(text);
+      return write(list) ? s : null;
+    },
     fork(id, until) {
       const src = read().find(x => x.id === id); if (!src) return null;
       const s = { ...src, id: uid(), title: (src.title || 'chat') + ' (fork)', created: now(), updated: now(), turns: src.turns.slice(0, until + 1), forkOf: id };
@@ -38,7 +46,8 @@ export const providerOf = (s) => ((s.turns || []).some(t => /^llm/.test(t.mode |
 
 export function bucketSessions(list, query = '', now = Date.now()) {
   const f = String(query).trim().toLowerCase();
-  const hit = (s) => !f || (s.title || '').toLowerCase().includes(f) || (s.turns || []).some(t => String(t.text || '').toLowerCase().includes(f));
+  const hit = (s) => !f || (s.title || '').toLowerCase().includes(f) || (s.turns || []).some(t => String(t.text || '').toLowerCase().includes(f))
+    || (s.tags || []).some(x => x.includes(f.replace(/^#/, '')));
   const start = new Date(now); start.setHours(0, 0, 0, 0);
   const t0 = start.getTime();
   const groups = [['Today', t0], ['Yesterday', t0 - DAY], ['Last 7 days', t0 - 7 * DAY], ['Older', -Infinity]].map(([label, from]) => ({ label, from, items: [] }));
