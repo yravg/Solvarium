@@ -1,0 +1,21 @@
+{
+ "score": 1976.2,
+ "gzipKB": 1448,
+ "rawKB": 4198,
+ "chunks": 231,
+ "lcp": 4204,
+ "tbt": 1078,
+ "ready": 5800,
+ "heap": 14.8,
+ "runs": 3,
+ "suites": {
+  "test:engine": true,
+  "test:agent": true,
+  "test:shell": true
+ },
+ "suitesOk": true,
+ "sec": 55,
+ "at": "2026-10-05T08:07:18.998Z",
+ "knobs_sha": "aacca78",
+ "description": "QA-15: self-host the Latin UI fonts (inline @font-face, swap), drop the Google Fonts stylesheet"
+}
