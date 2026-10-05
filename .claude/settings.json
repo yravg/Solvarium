@@ -1,13 +1,35 @@
 {
   "hooks": {
     "PostToolUse": [
-      { "matcher": "Write|Edit|MultiEdit", "hooks": [ { "type": "command", "command": "(node \"C:/Users/Enrico D. Marlon/.yraverage/hub.mjs\" sync --quiet >/dev/null 2>&1 &)" } ] }
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "(node \"C:/Users/Enrico D. Marlon/.yraverage/hub.mjs\" sync --quiet --linked-only --throttle 20 >/dev/null 2>&1 &)"
+          }
+        ]
+      }
     ],
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "(node \"C:/Users/Enrico D. Marlon/.yraverage/hub.mjs\" sync --quiet >/dev/null 2>&1 &)" } ] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "(node \"C:/Users/Enrico D. Marlon/.yraverage/hub.mjs\" sync --quiet --linked-only >/dev/null 2>&1 &)"
+          }
+        ]
+      }
     ],
     "SubagentStop": [
-      { "hooks": [ { "type": "command", "command": "(node \"C:/Users/Enrico D. Marlon/.yraverage/hub.mjs\" sync --quiet >/dev/null 2>&1 &)" } ] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "(node \"C:/Users/Enrico D. Marlon/.yraverage/hub.mjs\" sync --quiet --linked-only >/dev/null 2>&1 &)"
+          }
+        ]
+      }
     ]
   }
 }
