@@ -3709,6 +3709,7 @@ export default {
   'members.role': "Role",
   'members.role_owner': "Owner",
   'members.role_editor': "Editor",
+  'members.role_approver': "Approver",
   'members.role_viewer': "Viewer",
   'members.invite_email': "Email to invite",
   'members.invite': "Invite",
