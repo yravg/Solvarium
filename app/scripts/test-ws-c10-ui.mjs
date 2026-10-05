@@ -364,8 +364,7 @@ if (want('F29')) {
   await pg.evaluate(() => window.__wsApp.setState({ role: 'planner' }));
   ok(await pg.locator(T('f29-usage-toggle')).isDisabled(), 'the usage counters toggle is the owner only: disabled for a planner');
   await pg.evaluate(() => window.__wsApp.setState({ role: 'admin' }));
-  await pg.waitForTimeout(250);
-  ok(!(await pg.locator(T('f29-usage-toggle')).isDisabled()), 'enabled for the admin');
+  ok(await pg.locator(T('f29-usage-toggle') + ':enabled').waitFor({ timeout: 5000 }).then(() => true, () => false), 'enabled for the admin');
   ok(!(await pg.$(T('f29-usage-counters'))), 'counters are hidden until switched on');
   await pg.click(T('f29-usage-toggle')); await pg.waitForTimeout(500);
   ok((await pg.$$('[data-testid^="f29-u-"]')).length === 4, 'four counters: API calls, saves, schedule runs, agent requests');
