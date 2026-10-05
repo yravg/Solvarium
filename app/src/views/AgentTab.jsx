@@ -12,6 +12,7 @@ import ScheduleBuilder from './ScheduleBuilder.jsx';
 import AuditLogView from './AuditLogView.jsx';
 import LazyBoundary from './LazyBoundary.jsx';
 import { tr } from '../i18n/index.js';
+import { modelLabel } from '../agent/models.js';
 import { canEdit, useRole } from '../projects/role.js';
 
 const mono = "'IBM Plex Mono',monospace";
@@ -503,7 +504,7 @@ export default function AgentTab({ v, compact = false }) {
               </label>
               {chat.value !== 'rules' && chat.models.length ? (
                 <label className="pill-field">{tr('agenttab.model')}<select value={chat.model} onChange={e => chat.onModel(e.target.value)} style={pillSel}>
-                    {chat.models.map(id => <option key={id} value={id}>{id}</option>)}
+                    {chat.models.map(id => <option key={id} value={id}>{modelLabel(id)}</option>)}
                   </select>
                 </label>
               ) : null}

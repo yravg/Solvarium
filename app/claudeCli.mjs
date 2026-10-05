@@ -7,11 +7,12 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseChatResponse } from './src/agent/models.js';
+import { parseChatResponse, TOOL } from './src/agent/models.js';
 
 const WIN = process.platform === 'win32';
 const MODEL = /^[A-Za-z0-9._[\]-]{1,60}$/; // the only request value that reaches the command line
-const TOOL_AS_TEXT = '\n\nYou have no tool calling here. To call propose_edits, answer with ONLY its arguments as one JSON object, for example {"op":"add_duration_days","value":7,"activity_ids":["A7"]}, and nothing else.';
+// the tool schema goes in the brief: without it the model has to guess the operation names and their fields
+const TOOL_AS_TEXT = '\n\nYou have no tool calling here. To call propose_edits, answer with ONLY its arguments as one JSON object, for example {"op":"set_duration","value":5,"activity_ids":["A7"]}, and nothing else. The tool:\n' + JSON.stringify(TOOL.function);
 const FLAGS = ['-p', '--output-format', 'json', '--restricted', '--strict-mcp-config', '--tools', '', '--disable-slash-commands', '--no-session-persistence'];
 
 export const isLoopback = (req) => /^(::1|::ffff:127\.|127\.)/.test((req.socket && req.socket.remoteAddress) || '');

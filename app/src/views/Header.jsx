@@ -26,10 +26,14 @@ function ModelReadout({ c, onSetup }) {
   const [open, setOpen] = useState(false);
   if (!c) return null;
   const cur = c.options.find(o => o.id === c.value) || c.options[0], pick = { width: '100%', marginTop: 2 }, fld = { display: 'block', fontSize: 11, marginBottom: 8 };
+  const on = c.options.filter(o => o.ok && o.id !== 'rules'), model = c.value !== 'rules' && c.model ? modelLabel(c.model) : '';
+  const full = cur.label.replace(/ — .*/, '') + (model ? ' · ' + model : ''); // the button shows the model only; provider and model are in the tip and the panel
   return (
     <div style={{ position: 'relative' }}>
-      <button type="button" className="btn ghost" data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('modelsetuptab.readout_title')} onClick={() => setOpen(o => !o)}
-        style={{ maxWidth: 230, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur.label.replace(/ — .*/, '') + (c.value !== 'rules' && c.model ? ' · ' + modelLabel(c.model) : '')}</button>
+      <button type="button" className="btn ghost" data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} aria-label={full} title={full} onClick={() => setOpen(o => !o)}
+        style={{ maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11.5, padding: '5px 8px' }}>
+        {(on.length ? on : [null]).map((o, i) => <span key={i} data-on={o ? '1' : '0'} title={o ? o.label : undefined} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', marginRight: 4, background: o ? '#3FB27F' : '#7D8F86' }} />)}
+        {model || full}</button>
       {open ? (
         <div className="export-menu" role="dialog" aria-label={tr('modelsetuptab.readout_title')} data-testid="model-readout-panel" style={{ width: 260 }}>
           <div className="menu-hd">{tr('modelsetuptab.readout_title')}</div>

@@ -84,6 +84,8 @@ From `app/`:
   as `xer-client-a`, read by `scripts/fixtures.mjs`), never in tracked files.
 - CI: `.github/workflows/test.yml` runs every suite + build with
   `AIRL_P6_DIR` pointing nowhere, so fixture checks skip there.
+- `node scripts/test-models-ui.mjs` — header model readout (one green dot per connected provider), Models tab health strip, model names,
+  Test chat (needs a connected provider, skips without one).
 - UI smoke (dev server on :33033): `node scripts/test-projects-ui.mjs`,
   `node scripts/test-io-ui.mjs`, `node scripts/test-shell-ui.mjs` (landing,
   switcher, Lab menu, KPI next step + Undo). Set `UI_URL` for another port.
