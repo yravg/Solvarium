@@ -4,7 +4,7 @@
 // Pure logic: workspace/logic/scenarioOps.js, derived.js, viewState.js, finishShift.js. The schedule is written only through api.commit.
 import React from 'react';
 import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
-import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, bookTables, planEngine, keyDates, impactTable, scopeTable } from '../logic/scenarioOps.js';
+import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, planEngine, keyDates, scenarioBook } from '../logic/scenarioOps.js';
 import { scenariosToGanttWorkbook, addDays } from '../../io/xlsxGantt.js';
 import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
 import { loadRegister } from '../../analysis/forensics/eot.js';
@@ -26,6 +26,7 @@ export default function F80Window({ api }) {
   const [, bump] = React.useReducer(n => n + 1, 0);
   const [tab, setTab] = React.useState('scn');
   const [name, setName] = React.useState('');
+  const [variantOf, setVariantOf] = React.useState(''); // SCN-001: fork as the weather (monsoon) variant of a scenario; '' = a plain scenario
   const [selId, setSelId] = React.useState(null);
   const [chk, setChk] = React.useState({});
   const [msg, setMsg] = React.useState('');
@@ -65,9 +66,10 @@ export default function F80Window({ api }) {
   const save = (next) => { app.scenarios = next; app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 })); bump(); };
 
   const create = () => {
-    const meta = scenarioMeta(list, { name, creator: 'user', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
-    const entry = { ...meta, project: app.cloneProject(live), base: app.cloneProject(live).activities, order: (app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: !!app.leveled };
-    save([...list, entry]); setName(''); setSelId(entry.id); setMsg('');
+    const vo = list.find(s => s.id === variantOf), nm = name || (vo ? vo.name + ' ' + t('ws.pls.variant_suffix') : '');
+    const meta = scenarioMeta(list, { name: nm, creator: 'user', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
+    const entry = { ...meta, ...(vo ? { variantOf: vo.id, variant: 'weather' } : {}), project: app.cloneProject(live), base: app.cloneProject(live).activities, order: (app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: !!app.leveled };
+    save([...list, entry]); setName(''); setVariantOf(''); setSelId(entry.id); setMsg('');
   };
   // OPT-007 / RPL-001: Optimize the schedule on screen (a scenario too, once switched to); the result is a new scenario for review and Accept.
   // NFR-003: from 2,000 activities the run is made in a worker (optAsync.js); under it, on the UI thread for its 1.5 s budget.
@@ -103,23 +105,23 @@ export default function F80Window({ api }) {
   const bookList = () => { const act = list.find(s => s.id === app.activeScenarioId), tick = list.filter(s => chk['c:' + s.id]); return { act, rest: (tick.length ? tick : list).filter(s => s !== act) }; };
   const exportBook = () => {
     const { act, rest } = bookList();
-    const entries = [{ name: act ? act.name : t('ws.pls.open_schedule'), parentName: act && act.parent ? nameOf(act.parent) : '', creator: act ? act.creator : '', dataDate: (act && act.dataDate) || app.state.startDate || '', project: live, base: act && act.base, res: planOf(live).res },
-      ...rest.map(s => { const p = withCal(s.project); return { name: s.name, parentName: nameOf(s.parent), creator: s.creator, dataDate: s.dataDate || '', project: p, base: s.base, res: planOf(s.project).res }; })];
+    const carry = (s) => ({ id: s.id, variantOf: s.variantOf, variant: s.variant, simop: s.simop || '', note: s.note || s.prompt || '' }); // the book fields any creator may set (state/scenarios.js)
+    const entries = [{ ...(act ? carry(act) : { id: 'open' }), name: act ? act.name : t('ws.pls.open_schedule'), parentName: act && act.parent ? nameOf(act.parent) : '', creator: act ? act.creator : '', dataDate: (act && act.dataDate) || app.state.startDate || '', project: live, base: act && act.base, res: planOf(live).res },
+      ...rest.map(s => { const p = withCal(s.project); return { ...carry(s), name: s.name, parentName: nameOf(s.parent), creator: s.creator, dataDate: s.dataDate || '', project: p, base: s.base, res: planOf(s.project).res }; })];
     const resOf = new Map(entries.map(e => [e.project, e.res]));
-    const tables = bookTables(entries, (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate(r.makespan), critical: r.critical ? r.critical.size : '', cost }; }, unit);
-    tables[0].rows.push([], ['Dates: ' + planName[engine] + ' plan'], [app.calcStamp()]);
+    const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate(r.makespan), critical: r.critical ? r.critical.size : '', cost }; };
     const c = app._custom && live.key === 'custom' ? app._custom : null, warnings = [];
     const notLev = entries.filter(e => planOf(e.project).used !== engine).length; if (notLev) warnings.push(t('ws.pls.plan_cpm', { n: notLev, engine: planName[engine] }));
-    const day0 = app.day0ISO(), o = { day0, addDays, rate: live.penaltyPerDay, standbyRate: live.dayCost, currency: live.currency, title: live.name, plan: planName[engine] };
+    const day0 = app.day0ISO();
     let reg = null; try { reg = loadRegister(projectKey({ E, isDemo: app.state.datasetKey === 'construction', meta: { name: live.name } }), live, app.state.startDate); } catch { /* no register: the finish constraints are the key dates */ }
-    const keys = keyDates(live, reg, day0, addDays);
-    tables.unshift(impactTable(entries, keys, o), scopeTable(entries[0], keys, o));
+    const tables = scenarioBook(entries, { keys: keyDates(live, reg, day0, addDays), solve, unit, day0, addDays, rate: live.penaltyPerDay, standbyRate: live.dayCost, currency: live.currency, title: live.name, plan: planName[engine], summaryNotes: ['Dates: ' + planName[engine] + ' plan', app.calcStamp()] });
     try {
       const out = scenariosToGanttWorkbook(entries, { day0: app.day0ISO(), meta: c ? c.meta : {}, template: c && c.kind === 'XLSX' && c.raw ? c.raw : null, title: live.name, tables, warnings });
       app.downloadBlob(app.exportBase() + '-scenarios.' + (out.template ? 'xlsm' : 'xlsx'), new Blob([out.buf], { type: out.template ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       setMsg(t('ws.pls.book_done', { n: entries.length }) + (warnings.length ? ' ' + warnings.join('; ') : ''));
     } catch (err) { setMsg(t('ws.pls.book_fail') + ' ' + err.message); }
   };
+  const setField = (s, k, v) => save(list.map(x => (x.id === s.id ? { ...x, [k]: v } : x))); // SCN-001 book fields: simop, note
   const saveOpenInto = (s) => { // the open schedule becomes this scenario's edited project
     if (app.activeScenarioId !== s.id) { setMsg(t('ws.pls.switch_first')); return; }
     save(list.map(x => (x.id === s.id ? { ...x, project: app.cloneProject(live), order: (app.order || []).slice() } : x))); setMsg('');
@@ -181,6 +183,7 @@ export default function F80Window({ api }) {
             <Sec title={t('ws.pls.scn_title', { n: list.length })}>
               <div className="c4-row">
                 <input type="text" value={name} placeholder={t('ws.pls.new_name')} aria-label={t('ws.pls.new_name')} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} data-testid="f80-name" />
+                {list.length ? <select value={variantOf} onChange={e => setVariantOf(e.target.value)} aria-label={t('ws.pls.variant_of')} data-testid="f80-variant" {...api.tip(t('ws.pls.variant_tip'))}><option value="">{t('ws.pls.variant_none')}</option>{list.filter(s => !s.variantOf).map(s => <option key={s.id} value={s.id}>{t('ws.pls.variant_of_name', { name: s.name })}</option>)}</select> : null}
                 <Btn kind="primary" onClick={create} data-testid="f80-new" {...api.tip(t('ws.pls.new_tip'))}>{t('ws.pls.new_btn')}</Btn>
                 <Btn onClick={optimise} disabled={busy} aria-busy={busy} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
                 <Btn disabled={!list.length} onClick={exportBook} data-testid="f80-book" {...api.tip(t('ws.pls.book_tip'))}>{t('ws.pls.book_btn', { n: bookList().rest.length + 1 })}</Btn>
@@ -198,7 +201,7 @@ export default function F80Window({ api }) {
                   <tbody>
                     {list.map(s => (
                       <tr key={s.id} aria-selected={s.id === selId} data-testid={'f80-row-' + s.id}>
-                        <td><button type="button" className="c4-btn" onClick={() => { setSelId(s.id); setChk({}); setMsg(''); }}>{s.name}</button>{app.activeScenarioId === s.id ? <Chip kind="good">{t('ws.pls.active')}</Chip> : null}</td>
+                        <td><button type="button" className="c4-btn" onClick={() => { setSelId(s.id); setChk({}); setMsg(''); }}>{s.name}</button>{app.activeScenarioId === s.id ? <Chip kind="good">{t('ws.pls.active')}</Chip> : null}{s.variant === 'weather' ? <Chip testid={'f80-wv-' + s.id}>{t('ws.pls.variant_chip', { name: nameOf(s.variantOf) })}</Chip> : null}</td>
                         <td>{s.parent ? nameOf(s.parent) : t('ws.pls.open_schedule')}</td>
                         <td>{s.creator === 'agent' ? t('ws.pls.creator_agent') : t('ws.pls.creator_user')}</td>
                         <td>{s.dataDate || when(s.createdAt)}</td>
@@ -235,6 +238,10 @@ export default function F80Window({ api }) {
             ) : null}
             {sel ? (
               <Sec title={t('ws.pls.review_title', { name: sel.name })} right={<Btn onClick={() => saveOpenInto(sel)} data-testid="f80-saveopen" {...api.tip(t('ws.pls.save_open_tip'))}>{t('ws.pls.save_open')}</Btn>}>
+                <div className="c4-row" data-testid="f80-book-fields">
+                  <label className="c4-field" {...api.tip(t('ws.pls.simop_tip'))}>{t('ws.pls.simop')} <input type="text" value={sel.simop || ''} onChange={e => setField(sel, 'simop', e.target.value)} placeholder={t('ws.pls.simop_ph')} data-testid="f80-simop" /></label>
+                  <label className="c4-field" style={{ flex: 1 }} {...api.tip(t('ws.pls.note_tip'))}>{t('ws.pls.note')} <input type="text" style={{ width: '60%' }} value={sel.note || ''} onChange={e => setField(sel, 'note', e.target.value)} placeholder={sel.prompt || t('ws.pls.note_ph')} data-testid="f80-note" /></label>
+                </div>
                 {!sel.base ? <div className="c4-muted">{t('ws.pls.no_base')}</div> : !items.length ? <div className="c4-muted" data-testid="f80-noedits">{t('ws.pls.no_edits')}</div> : (
                   <>
                     <div className="c4-row">

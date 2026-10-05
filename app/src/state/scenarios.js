@@ -20,6 +20,9 @@ export const scenarioActions = {
     this.setState(s => ({ updates: [{ t: Date.now() + Math.random(), kind, title, detail: detail || '', when: new Date() }, ...s.updates].slice(0, 60) }));
   },
   // ---------- scenarios (PlanLab-style named forks) ----------
+  // Entry: { id, name, parent, creator ('user' | 'agent'), dataDate, createdAt, project, base, order, orderRule, changeBaseline, wasLeveled,
+  //   prompt? (the agent's what-if sentence), and the Excel scenario book fields any creator may set (workspace/logic/scenarioOps.js scenarioBook):
+  //   variantOf? (id of the scenario this one is the weather / monsoon variant of) + variant: 'weather', simop? (SIMOP note), note? (one-line description) }.
   // Stored per project + version. Calendars hold typed arrays, so they are
   // dropped and rebuilt on restore with the same wd5/all7 recipe accept uses.
   // The retained Spider source (project.spiderSource, io/spider.js) is dropped too: it can be large, and a scenario is an edited copy
