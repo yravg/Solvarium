@@ -189,8 +189,9 @@ export function flagPreview(project, rid, flag, plan, { runLevel = null } = {}) 
   if (flag === 'use') {
     if (!srcOf(project) || !runLevel) return { flag, rid, cost, levelled: null };
     const off = setResource(project, rid, { use: false }).project;
-    const a = runLevel(project), b = runLevel(off);
-    return { flag, rid, cost, levelled: a && b ? { before: a.workingH, after: b.workingH } : null };
+    const a = runLevel(project), b = runLevel(off), lev = (x, y) => (x && y && x.ok !== false && y.ok !== false ? { before: x.workingH, after: y.workingH } : null);
+    // NFR-003: a runLevel that answers with a promise (spiderDragPool.js levelAsync, from 2,000 activities) gives a promise of the same line
+    return { flag, rid, cost, levelled: a && typeof a.then === 'function' ? Promise.all([a, b]).then(([x, y]) => lev(x, y)) : lev(a, b) };
   }
   return null;
 }
