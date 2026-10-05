@@ -3,6 +3,8 @@ import { contractError, growCalendars } from './shared.js';
 import { dataCrashError as crashError } from '../crash/validate.js';
 import { parseNum } from '../i18n/format.js';
 import { parsePredText } from '../util/preds.js';
+import { reportFailure } from '../util/safe.js';
+import { tr } from '../i18n/index.js';
 
 // The Data tab's editable view of a project (nine activity fields, three project fields, resources). Apply compares the
 // edited draft with a fresh draftOf(project) and writes back only what differs: everything else the project carries
@@ -179,13 +181,13 @@ export const dataTabActions = {
     // path looks like './uploads/j1201_j12050/j1201_1-xxx.sm' — strip ./uploads/ prefix
     const fetchPath = path.replace(/^\.\/uploads\//, '');
     fetch('/uploads/' + fetchPath).then(r => r.ok ? r.text() : null).then(text => {
-      if (!text) return;
+      if (!text) { reportFailure(this, tr('ws.act.failed_dataset', { name: key + '.sm' }), '/uploads/' + fetchPath + ' not found'); return; }
       try {
         const p = this.E.buildFromSMText(text, key + '.sm');
         this.setCustom('SM', key + '.sm', p, { warnings: [] }, text);
         this.setState({ customName: key + '.sm', customKind: 'SM', j120PickKey: key });
         this.initDataset('custom', false);
-      } catch (e) { console.warn('j120 load failed', e); }
-    }).catch(() => {});
+      } catch (e) { reportFailure(this, tr('ws.act.failed_dataset', { name: key + '.sm' }), e); }
+    }).catch(e => reportFailure(this, tr('ws.act.failed_dataset', { name: key + '.sm' }), e));
   },
 };

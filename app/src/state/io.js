@@ -20,6 +20,7 @@ import { tickOnboarding } from '../onboarding/checklist.js';
 import { trialExpired } from '../projects/role.js';
 import { logAudit } from '../projects/auditLog.js';
 import { tr } from '../i18n/index.js';
+import { bestEffort } from '../util/safe.js';
 
 export const ioActions = {
   // ---------- universal import (.sm / .xer / Spider .json / .xlsx|.xlsm) · export menu ----------
@@ -30,11 +31,11 @@ export const ioActions = {
     this._customText = kind === 'SM' ? raw : '(custom)'; this._customName = name;
   },
   loadUploadedSM() {
-    const takeSM = (t) => { try { this.E.parseSM(t); this.setCustom('SM', 'j12051_2.sm', this.E.buildFromSMText(t, 'j12051_2.sm'), { warnings: [] }, t); this.setState({ customName: 'j12051_2.sm', customKind: 'SM' }); } catch (e) {} };
+    const takeSM = (t) => { try { this.E.parseSM(t); this.setCustom('SM', 'j12051_2.sm', this.E.buildFromSMText(t, 'j12051_2.sm'), { warnings: [] }, t); this.setState({ customName: 'j12051_2.sm', customKind: 'SM' }); } catch (e) { bestEffort('bundled j12051_2.sm did not parse')(e); } };
     // single-file builds (artifact export) carry the data inline
     const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
     if (emb && emb.sm) { takeSM(emb.sm); return; }
-    fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null)).then(t => { if (t && !this._custom) takeSM(t); }).catch(() => {});
+    fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null)).then(t => { if (t && !this._custom) takeSM(t); }).catch(bestEffort('bundled j12051_2.sm: optional asset, the demo datasets stay'));
   },
   importSM(text, name, opts) {
     try { this.E.parseSM(text); } catch (err) { const msg = name + ': ' + err.message; this.setState({ importError: msg }); return msg; }

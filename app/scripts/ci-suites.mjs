@@ -9,7 +9,7 @@ export const FAST = [
   'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-floats', 'test:spider-rsc',
   'test:spider-app', 'test:agent-spider', 'test:generative', 'test:network',
   'test:roles', 'test:plan-api', 'test:remote-store',
-  'test:ci-suites', 'test:dead', 'test:ids',
+  'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',
 ];
 
 const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';

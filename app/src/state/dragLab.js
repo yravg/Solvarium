@@ -1,5 +1,6 @@
 // Gantt/histogram geometry, the Drag Lab and the best-known plan cache. Mixed into App (T-08-01).
 import { LAZY } from '../analysis/gantt/rowWindow.js';
+import { bestEffort } from '../util/safe.js';
 
 export const dragLabActions = {
   // ---------- geometry builders ----------
@@ -196,7 +197,7 @@ export const dragLabActions = {
     }
     fetch('/best-order-227.json').then(r => (r.ok ? r.json() : null)).then(j => {
       if (j && Array.isArray(j.order)) { this._fileBest = j; this._bk = null; this.forceUpdate(); }
-    }).catch(() => {});
+    }).catch(bestEffort('best-order-227.json: optional warm start'));
   },
   bestKnown() { // best stored order for the CURRENT project, mk re-verified via airl
     const p = this.project; if (!p || !this.E) return null;
@@ -206,7 +207,7 @@ export const dragLabActions = {
     try {
       const j = JSON.parse(localStorage.getItem('airl-best:' + sig) || 'null');
       if (j && this.validOrder(p, j.order)) cands.push({ order: j.order, src: 'saved in this browser', mk: j.mk });
-    } catch (e) {}
+    } catch (e) { bestEffort('stored best order unreadable: the file order and the search remain')(e); }
     if (this._fileBest && this.validOrder(p, this._fileBest.order)) cands.push({ order: this._fileBest.order, src: 'best-order-227.json' });
     let val = null;
     for (const c of cands) {
@@ -225,6 +226,6 @@ export const dragLabActions = {
         localStorage.setItem(key, JSON.stringify({ mk, order, when: Date.now() }));
         this._bkRev = (this._bkRev || 0) + 1; this._bk = null;
       }
-    } catch (e) {}
+    } catch (e) { bestEffort('best order not stored (storage full or blocked)')(e); }
   },
 };
