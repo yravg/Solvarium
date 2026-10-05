@@ -31,7 +31,7 @@ export default function F88Window({ api }) {
       <section>
         <b>{t('ws.pl9.views')}</b>
         <div role="listbox" aria-label={t('ws.pl9.views')} style={{ display: 'grid', gap: 4, marginTop: 6 }}>
-          {R.rightRows(id => app.wsFeature(id)).map(r => (
+          {R.shownRightRows(id => app.wsFeature(id)).map(r => (
             <button key={r.key} type="button" role="option" aria-selected={r.id === front} disabled={!r.available} data-testid={'f88-view-' + r.key}
               title={r.available ? t('ws.pl9.v_' + r.key) : t('ws.pl9.none')} onClick={() => pick(r.id)}
               style={{ textAlign: 'left', padding: '6px 10px', border: '1px solid #E0D6C2', borderRadius: 6, background: r.id === front ? '#E8DFC9' : '#FBF7EE', opacity: r.available ? 1 : 0.55, cursor: r.available ? 'pointer' : 'not-allowed' }}>
