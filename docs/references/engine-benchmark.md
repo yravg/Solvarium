@@ -2,7 +2,7 @@
 
 The PlanLab blog (https://www.planlab.ai/blog/resource-scheduling-benchmarks) reports, on PSPLIB resource-loaded sets, that MS Project
 makes schedules 26 % longer than their optimiser, Oracle P6 21 % longer, Spider Project 9 % longer. The owner wants the same table for
-SchedMate's AIRL engine, reproducible, visual and kept as a standing gate. This page says how to run it, where the data is, which XER
+Solvarium's SolvaLevel (AIRL) engine, benchmarked as SolvaBench (solver benchmarks), reproducible, visual and kept as a standing gate. This page says how to run it, where the data is, which XER
 column the P6 figure comes from and how to read the result.
 
 ## Run
@@ -62,14 +62,14 @@ Finding (2026-10-05): in all 1,556 files the P6 span equals the CPM lower bound,
 (`RSRC.level_flag = N` on every resource, `PROJECT.last_schedule_date` set). The XERs were scheduled (F9) but not resource-levelled in P6.
 The 240 that pass the audit are the loose-capacity parameter groups (4, 8, …, 48 of j30 and j60), where the CPM already fits. So the
 dataset does not carry a P6 levelled result and the "P6 % longer than AIRL" bar cannot be measured from it. The harness reports this
-honestly (feasible count per set, 0 % on the trivially feasible rows) rather than printing a number in SchedMate's favour.
+honestly (feasible count per set, 0 % on the trivially feasible rows) rather than printing a number in Solvarium's favour.
 
 To get the real figure: open each XER in P6, Tools → Level Resources (all resources, no float threshold, preserve logic), reschedule,
 export again, and re-run the benchmark; the same columns then hold the levelled dates and the audit passes on every file.
 
 ## How to read the page (`docs/snapshots/<date>-engine-benchmark.html`)
 
-1. The bar chart repeats PlanLab's three claims in grey and SchedMate's measured bars in blue, each labelled with its sample size.
+1. The bar chart repeats PlanLab's three claims in grey and Solvarium's measured bars in blue, each labelled with its sample size.
 2. The per-set table: instances run, P6 feasible / with XER, P6 = CPM bound, the PlanLab figure (feasible only), AIRL ≤ / = / > P6,
    deviation from the CPM bound for Level, optimiser and P6, deviation from best-known and the count at best-known, infeasible plans, run time.
 3. Spider: every levelled export, span vs AIRL in working days. The sample is small (nine exports of four projects); two carry no

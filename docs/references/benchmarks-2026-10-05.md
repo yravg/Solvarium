@@ -1,5 +1,7 @@
 # OPT-020 benchmarks, 2026-10-05 (Track 1)
 
+Naming (Solvarium brand sheet): the AIRL engine is SolvaLevel (resource levelling), the optimiser is SolvaOpt, this harness is SolvaBench (solver benchmarks). The technical name AIRL stays in the tables.
+
 Run: `npm run test:bench-psplib` (one-shot), `npm run test:bench-psplib-search` (seeded search, 1500 evaluations, seed 12), `npm run test:bench-spider`, `npm run test:airl-clash`.
 Data: `AIRL_PSPLIB_DIR` (default the owner's `planlabai_dataset`, read only, not committed). Best-known makespans: PSPLIB site (`docs/references/psplib-bounds.json`; j30 all proven optimal, j60 / j120 upper bounds). Raw per-set results: `bench-oneshot-results.json`, `bench-search-results.json`.
 Gap % = (AIRL - best known) / best known; positive = AIRL longer.
