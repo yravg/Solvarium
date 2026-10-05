@@ -477,6 +477,25 @@ console.log('NFR-003 the resource-constrained Monte Carlo is already off the pag
   eq(plainResult(res), plainResult(simulate(p, payload.cfg, payload.opts)), 'the pooled result equals the one-process simulate() with rc');
 }
 
+console.log('T-04-08 the Monte Carlo what-if of the chat agent (mc_what_if) runs in the worker pool, on a copy');
+{
+  // chatWire.chatMcWhatIf -> mcWhatIf.mcWhatIfAsync -> mcPool.startSimulation: one worker for the one block, the page levels and solves nothing, the live project is untouched
+  const nw = nodeWorkers(); let spawnedWi = 0;
+  const run = async (N) => {
+    const app = headless(chain(N)); app._mcOpts = { spawn: () => { spawnedWi++; return nw.spawn(); }, workers: 2, iterations: 100 };
+    const before = JSON.stringify(app.project.activities.map(a => [a.id, a.dur]));
+    spawnedWi = 0; page.airl = 0;
+    await app.agentSend('What if there is weather risk and can be down time around 10% for the overall schedule');
+    return { app, m: last(app), same: JSON.stringify(app.project.activities.map(a => [a.id, a.dur])) === before };
+  };
+  const big = await run(2000);
+  ok(big.m.mcWhatIf && /P80/.test(big.m.text) && /off the page/.test(big.m.text) && big.same, 'a schedule of 2,000 activities: P50 / P80 / P90 reply, live project unchanged');
+  eq([spawnedWi, page.airl], [1, 0], 'at 2,000 activities the what-if ran in one worker, zero levellings on the page');
+  const small = await run(50);
+  ok(small.m.mcWhatIf && small.same, 'a schedule of 50 activities: same reply on the same path');
+  nw.cleanup();
+}
+
 console.log('NFR-003 what stays on the page: the CPM of an edit, up to the lazy threshold');
 {
   // state/workspace.js wsCommit solves on the page up to LAZY.rows activities; above it the solve leaves the page (IMP-007, test:pl6-scale)

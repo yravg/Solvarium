@@ -25,6 +25,8 @@ import { BIG } from './offPage.js';
 import { weatherStore, wxPerAct } from '../../analysis/risk/weather.js';
 import { records } from '../../analysis/timecost/model.js';
 import { WANTS_GENERATIVE } from './generativeGate.js';
+import { mcWhatIfAsync } from './mcWhatIf.js';
+import { scheduleSig } from '../../analysis/risk/runState.js';
 import '../../i18n/ws/register.js'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
 
 export const WANTS_SCENARIOS = /^\s*(?:compare|what\s+if)\b.*(?:\svs\.?\s|\sversus\s|;)/i;
@@ -175,12 +177,45 @@ export function chatTlChart(app, msg) {
   };
 }
 
+// T-04-08: "what if there is weather risk, about 10% downtime on the overall schedule" -> a Monte Carlo on a COPY (workspace/logic/mcWhatIf.js, SolvaRisk):
+// P50 / P80 / P90 finish against the deterministic finish, the assumptions stated, and a "Show criticality" chip that turns on the Gantt colouring from this run.
+// Nothing is edited (no proposal, no Accept). The run always goes to the worker pool (mcPool.startSimulation; inline slices where no worker starts), so the page stays free.
+const SOLVER = 'Solvarium risk (SolvaRisk, Monte Carlo)';
+const dLabel = (r, wd) => (r.dDays === 0 ? '0 d' : (r.dDays > 0 ? '+' : '') + r.dDays + ' d' + (wd && r.dWd !== r.dDays ? ' (' + (r.dWd > 0 ? '+' : '') + r.dWd + ' wd)' : ''));
+export async function chatMcWhatIf(app, intent) {
+  const live = app.project, warn = (text) => ({ role: 'agent', mode: 'rules', chips: [], warn: true, text });
+  const big = live.activities.length >= BIG, startDate = app.state.startDate || '2024-07-15';
+  const r = await mcWhatIfAsync(live, intent, { startDate, ...(app._mcOpts || {}) });
+  if (app.project !== live) return warn(tr('ws.pls.gen_dropped'));
+  if (!r.ok) return warn(r.why === 'empty' ? tr('ws.pls.mc_empty') : r.why === 'scope' ? tr('ws.pls.mc_scope', { scope: r.label }) : r.why === 'pct' ? tr('ws.pls.gen_nothing') : tr('ws.pls.mc_fail', { why: r.error || 'no result' }));
+  const f = r.facts, pct = +intent.pct, shape = intent.shape || 'tri', id = 'mc' + Date.now().toString(36);
+  const f1 = (x) => String(Math.round(x * 100) / 100);
+  app._mcRuns = { ...(app._mcRuns || {}), [id]: { project: live, res: r.res, intent } };
+  const rows = [['Baseline', f.baseline, tr('ws.pls.mc_row_base')], ['P50', f.p50], ['P80', f.p80], ['P90', f.p90]];
+  const table = [`| ${tr('ws.pls.mc_col_level')} | ${tr('ws.pls.mc_col_finish')} | ${tr('ws.pls.mc_col_delta')} |`, '|---|---|---|', ...rows.map(([k, x, lbl]) => `| ${lbl || k} | ${x.date} | ${k === 'Baseline' ? '—' : dLabel(x, true)} |`)];
+  const text = [tr('ws.pls.mc_head', { solver: SOLVER, pct, scope: intent.scope === 'overall' || !intent.scope ? tr('ws.pls.mc_overall') : r.label, n: r.affected, of: r.of }), '', ...table, '',
+    tr('ws.pls.mc_chance', { p: Math.round(f.pBaseline * 100) }), '',
+    tr('ws.pls.mc_assume', { shape: tr('ws.pls.mc_shape_' + shape), pct, max: pct * 2, ml: f1(1 + pct / 100), hi: f1(1 + pct / 50), it: f.iterations.toLocaleString('en-GB'), seed: f.seed, tracked: f.trackedId + ' ' + f.tracked }),
+    ...(big ? [tr('ws.pls.mc_big', { n: live.activities.length, it: f.iterations.toLocaleString('en-GB') })] : []), '', tr('ws.pls.mc_reading'), tr('ws.pls.mc_show_hint')].join('\n');
+  return { role: 'agent', mode: 'rules', chips: [], mcWhatIf: { id, p50: f.p50.date, p80: f.p80.date, p90: f.p90.date, baseline: f.baseline.date, seed: f.seed, iterations: f.iterations }, refs: [{ kind: 'mcCrit', id, label: tr('ws.pls.mc_chip_crit') }], text };
+}
+/** the chip: the run's result goes where the Risk tab writes its own (an.risk.result) and the Gantt colour mode is switched on. Session only, nothing is saved to the version. */
+export function showMcCriticality(app, id) {
+  const held = (app._mcRuns || {})[id];
+  if (!held || held.project !== app.project) { app.toastUndo(tr('ws.pls.mc_crit_gone')); return false; }
+  const stamp = { iterations: held.res.iterations, seed: held.res.seed, mode: 'pre', rc: false, parity: 'n/a', rev: (app.agentProjectTag ? app.agentProjectTag().version : '') || '', whatIf: held.intent.text || 'mc_what_if', sched: scheduleSig(app.project) };
+  app.setState(s => { const prev = (s.an || {}).risk || {}; return { an: { ...(s.an || {}), risk: { ...prev, result: { ...held.res, stamp }, ganttColor: 'crit' } }, tab: 'gantt' }; });
+  app.toastUndo(tr('ws.pls.mc_crit_on'));
+  return true;
+}
+
 /** generative wording -> the strategy generator (promise), save the top N, or a scenario per what-if; null when the sentence is none of these */
 export function chatGenerative(app, msg) {
   if (!WANTS_GENERATIVE.test(msg)) return null;
   const g = resolveGenerativeIntent(app.project, msg);
   if (g && g.kind === 'generate') return chatGenerate(app, g);
   if (g && g.kind === 'save_top') return chatSaveTop(app, g);
+  if (g && g.kind === 'mc_what_if') return chatMcWhatIf(app, g);
   if (g && g.kind === 'clarify') return { role: 'agent', mode: 'rules', chips: [], warn: true, text: g.question };
   return g || /^\s*what\s+if\b/i.test(msg) ? chatScenarios(app, msg) : null;
 }
