@@ -3407,6 +3407,8 @@ export default {
   'modelsetuptab.not_connected': 'Belum terhubung',
   'modelsetuptab.login_wait': 'Memeriksa login Claude. Jika tab browser terbuka, selesaikan login di sana.',
   'modelsetuptab.readout_title': 'Penyedia dan model chat',
+  'modelsetuptab.provider': 'Penyedia',
+  'modelsetuptab.readout_hint': 'Satu pilihan untuk seluruh aplikasi. Koneksi diatur di Pengaturan model.',
   'modelsetuptab.open_setup': 'Pengaturan model…',
   'modelsetuptab.testing': 'Menguji…',
   'simulatetab.accept': 'TERIMA',

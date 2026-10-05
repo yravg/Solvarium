@@ -30,6 +30,11 @@ export const CLAUDE_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fa
 
 /** Claude (login): the model aliases of the Claude Code CLI, then the full ids. */
 export const CLAUDE_LOGIN_MODELS = ['sonnet', 'opus', 'haiku', ...CLAUDE_MODELS];
+/** A Claude model id as a name for a picker ('claude-sonnet-5-5' -> 'Claude Sonnet 5.5', CLI alias 'opus' -> 'Claude Opus (latest)'); any other id unchanged. */
+export function modelLabel(id) {
+  const s = String(id || ''), cap = (w) => w[0].toUpperCase() + w.slice(1), m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(s);
+  return m ? 'Claude ' + cap(m[1]) + ' ' + m[2] + (m[3] ? '.' + m[3] : '') : /^(sonnet|opus|haiku)$/.test(s) ? 'Claude ' + cap(s) + ' (latest)' : s;
+}
 const LOGIN_LOCAL_ONLY = 'Claude (login) uses the Claude Code sign-in of this computer. Open SchedMate from start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.';
 
 /** Built-in provider presets. `kind` decides the wire protocol. */
