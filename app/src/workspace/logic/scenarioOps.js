@@ -98,11 +98,19 @@ const days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 const doneOn = (e, id, day0, addDays) => { const S = e.res.S[id], F = e.res.F[id]; return S == null || F == null || !e.project.activities.some(a => a.id === id) ? null : addDays(day0, Math.max(S, F - 1)); };
 
 /** Location / wellhead of an activity from its WBS path (level 1 = platform / location, leaf = wellhead; one level is the location alone). Paths are joined
- *  with ' / ', ' > ' or ' \ ' (io/xer.js, Spider, Excel); a slash inside a name ("G1/61") has no spaces around it and stays. */
+ *  with ' / ', ' > ' or ' \ ' (io/xer.js, Spider, Excel); a slash inside a name ("G1/61") has no spaces around it and stays. XER imports keep the WBS as an id
+ *  path ('6 / 2 / 3') with the names in project.wbsNames ('6' -> 'G1 Field', '6 / 2' -> 'WPWD (...)'): each level is resolved through it, else the id stays. */
 const LOADOUT = /load ?-?out|\bLO complete/i;
-export function wbsPlace(wbs) {
+export function wbsPlace(wbs, names) {
   const parts = String(wbs || '').split(/\s[/>\\|]\s/).map(s => s.trim()).filter(Boolean);
-  return { location: parts[0] || '', wellhead: parts.length > 1 ? parts[parts.length - 1] : '' };
+  const name = (i) => { if (!names) return parts[i]; const sep = String(wbs || '').match(/\s[/>\\|]\s/); const key = parts.slice(0, i + 1).join(sep ? sep[0] : ' / '); return names[key] || parts[i]; };
+  return { location: parts.length ? name(0) : '', wellhead: parts.length > 1 ? name(parts.length - 1) : '' };
+}
+/** the display name of a whole WBS path (every level through project.wbsNames, else the id) */
+export function wbsPathName(wbs, names) {
+  const sep = String(wbs || '').match(/\s[/>\\|]\s/), s = sep ? sep[0] : ' / ', parts = String(wbs || '').split(/\s[/>\\|]\s/).map(x => x.trim()).filter(Boolean);
+  if (!names) return parts.join(s);
+  return parts.map((x, i) => names[parts.slice(0, i + 1).join(s)] || x).join(s);
 }
 const loadoutOf = (project, act) => { const a = project.activities.find(x => x.id === act), lo = a && (project.activities || []).find(x => x.id !== act && (x.wbs || '') === (a.wbs || '') && LOADOUT.test(x.name || '')); return lo ? lo.id : null; };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -113,7 +121,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
  *  activity of the same WBS (its finish per scenario is the load-out date), else null. */
 export function keyDates(project, register, day0, addDays) {
   const A = byId(project), ms = ((register && register.milestones) || []).filter(m => m.act && A.has(m.act));
-  const place = (act, m = {}) => { const w = wbsPlace(A.get(act).wbs); return { location: m.location || w.location, wellhead: m.wellhead || w.wellhead, loadout: (ISO.test(m.loadout || '') && m.loadout) || loadoutOf(project, act) }; };
+  const place = (act, m = {}) => { const w = wbsPlace(A.get(act).wbs, project.wbsNames); return { location: m.location || w.location, wellhead: m.wellhead || w.wellhead, loadout: (ISO.test(m.loadout || '') && m.loadout) || loadoutOf(project, act) }; };
   if (ms.length) return ms.map(m => ({ act: m.act, name: m.name || A.get(m.act).name, contract: m.contract || null, rfd: m.rfd || null, party: m.ld || '', ...place(m.act, m) }));
   const rows = (project.activities || []).flatMap(a => { const c = [a.cstr, a.cstr2].find(x => x && FIN.includes(x.type)); return c ? [{ act: a.id, name: a.name, contract: addDays(day0, a.dur > 0 ? c.day - 1 : c.day), rfd: null, party: '', ...place(a.id) }] : []; });
   const lo = new Set(rows.map(r => r.loadout)); return rows.filter(r => !lo.has(r.act)); // a constrained load-out activity is the load-out of its key date, not a row of its own
@@ -232,7 +240,7 @@ export function scopeTable(entry, keys, opts) {
     ['Dates: ' + entry.name + ', ' + (opts.plan || 'AIRL') + ' plan. Quantities of the scope of work (number of platforms, pipeline length) are not schedule data: they stay on the sheets of the source workbook.'], [],
     [{ b: 'Schedule' }], ['Activities', (p.activities || []).length], ['Resources', (p.resources || []).length], ['Key dates', keys.length], [],
     [{ b: 'Work breakdown' }, { b: 'Activities' }, { b: 'Start' }, { b: 'Finish' }],
-    ...[...g].slice(0, 300).map(([w, x]) => [w || '(no WBS)', x.n, { d: addDays(day0, x.s) }, { d: addDays(day0, Math.max(x.s, x.f - 1)) }]), ...(g.size > 300 ? [['… ' + (g.size - 300) + ' more']] : []), [],
+    ...[...g].slice(0, 300).map(([w, x]) => [w ? wbsPathName(w, p.wbsNames) : '(no WBS)', x.n, { d: addDays(day0, x.s) }, { d: addDays(day0, Math.max(x.s, x.f - 1)) }]), ...(g.size > 300 ? [['… ' + (g.size - 300) + ' more']] : []), [],
     [{ b: 'Key date' }, { b: 'Activity' }, { b: 'Contract date' }, { b: 'Contract / party' }, { b: 'Completion' }, { b: 'RFD date' }],
     ...keys.map(k => { const d = doneOn(entry, k.act, day0, addDays); return [k.name, k.act, k.contract ? { d: k.contract } : 'n/a', k.party, d ? { d } : '', k.rfd ? { d: k.rfd } : '']; })] };
 }
