@@ -1185,3 +1185,9 @@ Verified: every Node suite in `test.yml`, build, size budget, browser flows e2e-
 - Changed: `BUDGET_BYTES` / `CEILING_BYTES` in `app/scripts/test-singlefile-size.mjs` and `app/src/workspace/logic/about.js`, the F29 chip text ("over the 4 MiB ceiling", en / id), the hand-computed meter cases, `docs/RELEASE.md`, `CHANGELOG.md`, `CLAUDE.md`, `STATE.md`.
 - Verified: `test:singlefile-size` (1,993,508 B, 33.5 % headroom), `test:ws-c10` 0 failures, `test:locale-parity` 81, F29 UI size cases on :33033. The unrelated F29 failure "usage counters toggle enabled for the admin" is still there.
 - Costs to watch as the file grows: open time (the loader inflates the script first) and the repository (the file is committed at every release). With the room, lazy windows that show "could not load" offline can move into the single file; not done.
+
+## 2026-10-05 Session c4: open items closed
+
+- `test:deploy` on Windows: three causes, all fixed. (1) Files marked `eol=lf` in `.gitattributes` were still CRLF in this working tree (checked out before the rule); converted in place, no content change in git. A fresh clone is not affected. (2) `deploy.sh` said "another deploy is running" when `flock` is missing; it now stops with "flock is not installed" next to the git / docker checks. (3) The `safeJoin` check used a POSIX root; it now resolves the root for the OS. Result: 371 checks pass, 2 Docker layers skipped (no daemon here), so the Dockerfile line that copies `claudeCli.mjs` is still not run on this computer.
+- F29 "usage counters toggle enabled for the admin": a fixed 250 ms wait after the role change, load-sensitive. The check now waits for the enabled toggle (5 s limit). Three runs in a row pass on :33033. No product change.
+- Owner decision on the single-file budget recorded as D12 in `docs/plans/decisions-2026-10-03.md`.
