@@ -215,6 +215,8 @@ export default {
   'forensics.ld_date': '{id} · LD date',
   'forensics.ld_rate': '‹LD rate›',
   'forensics.ld_type': 'LD type',
+  'forensics.rfd_date': 'RFD date',
+  'forensics.rfd_date_tip': 'Ready-for-drilling or other second target date (optional). The scenario book shows the float against it.',
   'forensics.left': 'left',
   'forensics.left_2': 'left · {left}',
   'forensics.library': 'Library ▾',
