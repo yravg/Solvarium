@@ -3,12 +3,11 @@
 import { build } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { join, dirname, relative } from 'node:path';
-import { tmpdir } from 'node:os';
 
-const app = join(dirname(fileURLToPath(import.meta.url)), '..');
+const here = dirname(fileURLToPath(import.meta.url)), app = join(here, '..');
 const args = process.argv.slice(2);
 const top = Number(args[args.indexOf('--top') + 1]) || 40;
-const outDir = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(tmpdir(), 'sm-perf-analyze');
+const outDir = args.includes('--out') ? args[args.indexOf('--out') + 1] : join(here, '.dist-analyze');
 let report = null;
 const probe = {
   name: 'perf-analyze',
