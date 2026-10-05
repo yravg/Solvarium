@@ -4,17 +4,16 @@
 // Two editions build from the same source:
 //   web    (default)          route/window-level code splitting: the entry carries the shell, the open screen loads its own chunk.
 //   single (SM_SINGLE=1)      scripts/build-singlefile.mjs inlines ONE entry chunk; a lazy chunk that imports from the entry would not
-//                             load from the single file, so every `lazyModules` loader is swapped for its eager twin (same exports).
+//                             load from the single file, so every loader is swapped for its eager twin (same exports).
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 export const PERF = {
-  // Loader modules that hold dynamic import()s of whole screen groups. Each `x.lazy.js` has an `x.eager.js` twin with the same
-  // exports; the single-file build aliases the lazy one to the eager one. Remove an entry to put that group back into the entry chunk.
-  lazyModules: [],
-  // The Noto subsets for Devanagari / Bengali / Arabic / CJK (330 KB of base64) load after first paint, only when the
-  // document holds such a character or the locale needs them (i18n/fonts.js). false = register them at start (before T-08-11).
-  lazyScriptFonts: false,
+  // Which loaders of LOADERS stay lazy. Each `x.lazy.js` has an `x.eager.js` twin with the same exports; a loader not listed here
+  // (and every loader in the single-file build) resolves to its eager twin, i.e. back into the entry chunk.
+  lazyModules: [
+    'src/i18n/fontFaces.lazy.js', // the Noto subsets for Devanagari / Bengali / Arabic / CJK (330 KB base64), after first paint (i18n/fonts.js)
+  ],
   // Latin UI fonts: 'self' = @font-face from the bundled CSS (no third-party request, font-display swap; QA-15),
   // 'google' = the old render-blocking Google Fonts stylesheet in index.html.
   uiFonts: 'self',
@@ -26,8 +25,10 @@ export const PERF = {
   manualChunks: {},
 };
 
-// Every lazy loader that exists (a `.lazy.js` with an `.eager.js` twin). lazyModules picks which of them stay lazy.
-export const LOADERS = [];
+// Every lazy loader that exists: each `src/**/x.lazy.js` (with its `x.eager.js` twin), found on disk, so a loader is inert
+// (eager) until lazyModules names it, whatever this file held when it was written.
+const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d + '/' + e.name) : e.name.endsWith('.lazy.js') ? [d + '/' + e.name] : []));
+export const LOADERS = walk(fileURLToPath(new URL('./src', import.meta.url)).replace(/\\/g, '/')).map(f => 'src' + f.split('/src').slice(1).join('/src'));
 
 const here = (p) => fileURLToPath(new URL('./' + p, import.meta.url));
 

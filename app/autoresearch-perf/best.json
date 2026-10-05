@@ -1,12 +1,12 @@
 {
- "score": 1976.2,
- "gzipKB": 1448,
- "rawKB": 4198,
- "chunks": 231,
- "lcp": 4204,
- "tbt": 1078,
- "ready": 5800,
- "heap": 14.8,
+ "score": 1796,
+ "gzipKB": 1203,
+ "rawKB": 3867,
+ "chunks": 232,
+ "lcp": 4380,
+ "tbt": 1550,
+ "ready": 7255,
+ "heap": 13.4,
  "runs": 3,
  "suites": {
   "test:engine": true,
@@ -14,8 +14,8 @@
   "test:shell": true
  },
  "suitesOk": true,
- "sec": 55,
- "at": "2026-10-05T08:07:18.998Z",
- "knobs_sha": "aacca78",
- "description": "QA-15: self-host the Latin UI fonts (inline @font-face, swap), drop the Google Fonts stylesheet"
+ "sec": 67,
+ "at": "2026-10-05T08:11:11.072Z",
+ "knobs_sha": "c6f4fe9",
+ "description": "script fonts only when the locale needs them (no idle decode: it moved ~2 s of TBT after FCP)"
 }

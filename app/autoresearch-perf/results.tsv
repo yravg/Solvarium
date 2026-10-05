@@ -1,3 +1,5 @@
 timestamp	knobs_sha	score	gzip_kb	lcp_ms	tbt_ms	ready_ms	heap_mb	chunks	suites	status	description
 2026-10-05T08:05:45.029Z	0226084	2012.6	1448	4416	1230	5962	14.6	231	pass	baseline	baseline: origin/main 1154cf45, one entry chunk, Google Fonts, eager script fonts
 2026-10-05T08:07:19.001Z	aacca78	1976.2	1448	4204	1078	5800	14.8	231	pass	keep	QA-15: self-host the Latin UI fonts (inline @font-face, swap), drop the Google Fonts stylesheet | score 2012.6 -> 1976.2
+2026-10-05T08:09:44.729Z	c6f4fe9	1906.4	1203	3676	3358	5908	14.8	232	pass	keep	script fonts (Noto subsets, 330 KB base64) to their own chunk, registered when idle or at once for a CJK/Indic/Arabic locale | score 1976.2 -> 1906.4
+2026-10-05T08:11:11.074Z	c6f4fe9	1796	1203	4380	1550	7255	13.4	232	pass	keep	script fonts only when the locale needs them (no idle decode: it moved ~2 s of TBT after FCP) | score 1906.4 -> 1796
