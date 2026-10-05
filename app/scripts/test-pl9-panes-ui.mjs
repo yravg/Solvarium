@@ -22,7 +22,7 @@ await T('f88-view-timeloc').waitFor({ timeout: 20000 });
 console.log('UI-003 right pane chooser');
 ok(await pg.locator('[data-testid^=f88-view-]').count() === 7, 'the chooser lists the seven views');
 const dis = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^=f88-view-]')].filter(b => b.disabled).map(b => b.dataset.testid.slice(9)));
-ok(dis.join() === 'combined,poap,map', 'views with no window are disabled: ' + dis);
+ok(dis.join() === 'poap', 'views with no window are disabled: ' + dis);
 await T('f88-view-timeloc').click(); await pg.waitForTimeout(800);
 ok((await front()).join() === 'F72,F88', 'the time-location chart opens in the right pane: ' + await front());
 ok(/r=F72/.test(await pg.evaluate(() => location.hash)), 'the right view is in the URL');

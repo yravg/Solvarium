@@ -8,6 +8,7 @@ import * as O from '../logic/appOps.js';
 import { sumDuration } from '../logic/selectionOps.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { formatCombo } from '../logic/keys.js';
+import { RIGHT_ACTIONS, crumbLabel } from '../logic/headerNav.js';
 
 const MAX_ITEMS = 14;
 
@@ -45,6 +46,11 @@ export default function QuickStrip({ app, history, rev, tip }) {
   const seg = (id, label, onClick, strong) => (
     <button type="button" className={'seg' + (strong ? ' cur' : '')} data-testid={'wq-bc-' + id} aria-haspopup="menu" onClick={onClick}>{label}<i aria-hidden="true">&#9662;</i></button>
   );
+  const acts = { // UI-001: the right actions of the global chrome (Share, Changes, Clone schedule, AI)
+    share: () => app.wsOpen('F65'), changes: () => app.wsOpen('F84'),
+    clone: () => { if (a && app.projSaveVersion) app.projSaveVersion(a.cutoff.id); },
+    ai: () => app.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } })),
+  };
   const go = (e) => { if (e) { app.setState({ ...(e.tab ? { tab: e.tab } : null), ...(e.kind === 'act' ? { selection: e.id } : null) }); if (e.kind === 'act') setTimeout(() => O.revealActivity(app, e.id, { tab: e.tab }), 0); } };
   const navList = (e) => menuAt(e, tr('ws.q.hist_title'), history.list().slice().reverse().map(h => item('h' + h.i, h.label, h.now ? tr('ws.q.hist_now') : '', () => go(history.go(h.i)), h.now)));
 
@@ -55,8 +61,8 @@ export default function QuickStrip({ app, history, rev, tip }) {
       <button type="button" className="nav hist" data-testid="wq-history" title={tr('ws.q.hist_title')} aria-label={tr('ws.q.hist_title')} aria-haspopup="menu" onClick={navList}>&#9662;</button>
       <nav className="crumbs" aria-label={tr('ws.q.bc_aria')} data-testid="wq-breadcrumb">
         {p ? seg('project', c ? c.code : (p.name || tr('ws.q.bc_project')), projectMenu, !a && !act) : null}
-        {a ? <><span className="sep">&rsaquo;</span>{seg('version', a.cutoff.label, versionMenu, !act)}</> : null}
-        {scs.length ? <><span className="sep">&rsaquo;</span>{seg('scenario', sc ? sc.name : tr('ws.q.bc_scenario'), scenarioMenu, !!sc && !act)}</> : null}
+        {a ? <><span className="sep">&rsaquo;</span>{seg('version', crumbLabel(a.cutoff), versionMenu, !act)}</> : null}
+        {scs.length ? <><span className="sep">&rsaquo;</span>{seg('scenario', sc ? crumbLabel(sc) : tr('ws.q.bc_scenario'), scenarioMenu, !!sc && !act)}</> : null}
         {act && act.wbs ? <><span className="sep">&rsaquo;</span>{seg('wbs', act.wbs, wbsMenu)}</> : null}
         {act ? <><span className="sep">&rsaquo;</span>{seg('act', act.id + ' ' + act.name, actMenu, true)}</> : null}
       </nav>
@@ -71,6 +77,9 @@ export default function QuickStrip({ app, history, rev, tip }) {
           <button type="button" data-testid="wq-note-undo" onClick={() => q.get().note.run()}>{tr('ws.ps.undo')}</button>
         </span>
       ) : null}
+      <span className="acts" role="group" aria-label={tr('ws.ui6.actions')} data-testid="wq-actions">
+        {RIGHT_ACTIONS.map(k => <button key={k} type="button" className="chip act" data-testid={'wq-act-' + k} title={tr('ws.ui6.act_' + k + '_t')} disabled={k === 'clone' && !a} aria-pressed={k === 'ai' ? !!(st.agent && st.agent.drawerOpen) : undefined} onClick={() => acts[k]()}>{tr('ws.ui6.act_' + k)}</button>)}
+      </span>
       {sum ?<button type="button" className="chip" data-testid="wq-sum" title={tr('ws.q.sum_title') + ' (Ctrl+Shift+C)'} onClick={() => getQuick().hooks.copyTotal && getQuick().hooks.copyTotal()}>&Sigma; {tr('ws.sum.chip', { n: sum.n, wd: sum.wd, unit })}</button> : null}
       {st.tab === 'gantt' ? (
         <span className="toggles" role="group" aria-label={tr('ws.q.toggles')}>

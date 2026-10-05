@@ -15,9 +15,9 @@ const feats = await loadFeatures();
 const ids = new Set(feats.map(f => f.d.id));
 eq(R.RIGHT_VIEWS.map(v => v.key), ['timeloc', 'combined', 'evaluation', 'summary', 'progress', 'poap', 'map'], 'the seven views of UI-003, in the PRD order');
 ok(R.RIGHT_VIEWS.every(v => v.id === null || ids.has(v.id)), 'every listed window id is a registered feature');
-eq(R.RIGHT_VIEWS.filter(v => !v.id).map(v => v.key), ['combined', 'poap', 'map'], 'the views without a window are named, not invented');
+eq(R.RIGHT_VIEWS.filter(v => !v.id).map(v => v.key), ['poap'], 'the view without a window is named, not invented (UI-003 wave: combined and map are F72 views)');
 const rows = R.rightRows(id => ids.has(id));
-eq(rows.filter(r => r.available).length, 4, 'four views open a real window');
+eq(rows.filter(r => r.available).length, 6, 'six views open a real window');
 ok(rows.filter(r => !r.available).every(r => r.id === null), 'a view without a window is listed as unavailable');
 
 const wins = { a: { id: 'F72' }, b: { id: 'F10' } };

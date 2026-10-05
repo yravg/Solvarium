@@ -42,7 +42,7 @@ export default function F80Window({ api }) {
   // The plan of each project object is computed once per engine. The critical set stays the CPM one.
   // ponytail: levelled on the UI thread at first sight of a scenario; the worker of state/schedule.js levelAsync is the upgrade for 2,000+ activities.
   const P = api.prefs('F80'), P40 = api.prefs('F40'), hasSpider = !!live.spiderSource;
-  const engine = planEngine(P.get('engine', 'airl'), hasSpider), cap = Math.max(1, Math.min(50, P40.get('backups', 10) | 0));
+  const engine = planEngine(P.get('engine', 'airl'), hasSpider), cap = Math.max(1, Math.min(50, P40.get('backups', 10) | 0)), keepAll = P40.get('scenarioKeepAll', true) !== false;
   const memo = React.useRef({ cals: new WeakMap(), plans: new WeakMap(), later: new WeakMap(), pending: new Set(), gone: false }).current;
   React.useEffect(() => { memo.gone = false; return () => { memo.gone = true; }; }, [memo]);
   const withCal = (p) => { if (p.calendars) return p; let c = memo.cals.get(p); if (!c || c.calendars !== live.calendars) memo.cals.set(p, c = { ...p, calendars: live.calendars }); return c; };
@@ -207,8 +207,10 @@ export default function F80Window({ api }) {
                 <label className="c4-field" {...api.tip(t('ws.pls.engine_tip'))}>{t('ws.pls.engine')} <select value={engine} onChange={e => { P.set('engine', e.target.value); bump(); }} data-testid="f80-engine">
                   <option value="airl">{t('ws.pls.engine_airl')}</option><option value="cpm">{t('ws.pls.engine_cpm')}</option>{hasSpider ? <option value="spider">{t('ws.pls.engine_spider')}</option> : null}
                 </select></label>
-                <label className="c4-field" {...api.tip(t('ws.pls.cap_tip'))}>{t('ws.pls.cap')} <input type="number" min={1} max={50} step={1} value={cap} style={{ width: 56 }} onChange={e => { P40.set('backups', Math.max(1, Math.min(50, e.target.value | 0))); bump(); }} data-testid="f80-cap" /></label>
-                {list.length >= cap ? <Chip kind="warn" testid="f80-cap-full">{t('ws.pls.cap_full', { n: cap })}</Chip> : null}
+                <label className="c4-field" {...api.tip(t('ws.pls.keepall_tip'))}><input type="checkbox" checked={keepAll} onChange={e => { P40.set('scenarioKeepAll', e.target.checked); bump(); }} data-testid="f80-keepall" /> {t('ws.pls.keepall')}</label>
+                <label className="c4-field" {...api.tip(t('ws.pls.cap_tip'))}>{t('ws.pls.cap')} <input type="number" min={1} max={50} step={1} value={cap} disabled={keepAll} style={{ width: 56 }} onChange={e => { P40.set('backups', Math.max(1, Math.min(50, e.target.value | 0))); bump(); }} data-testid="f80-cap" /></label>
+                {!keepAll && list.length >= cap ? <Chip kind="warn" testid="f80-cap-full">{t('ws.pls.cap_full', { n: cap })}</Chip> : null}
+                {app.scenariosDropped > 0 ? <Chip kind="warn" testid="f80-dropped">{t('ws.pls.dropped', { n: app.scenariosDropped })}</Chip> : null}
               </div>
               {list.length ? (
                 <table className="c4-tbl" data-testid="f80-list">

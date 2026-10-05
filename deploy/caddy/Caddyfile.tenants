@@ -1,0 +1,23 @@
+# WS-001 (built, NOT live): one site for every workspace address, <name>.<base domain>. Operations steps are in docs/ops/DEPLOY.md section "Workspace addresses".
+# Nothing includes this file yet: the deploy owner copies it next to Caddyfile.on once the wildcard DNS record and the wildcard certificate exist.
+#
+#   1. DNS: A / AAAA record for  *.{$SCHEDMATE_BASE_DOMAIN}  to the VPS.
+#   2. Certificate: Caddy needs the DNS challenge for a wildcard (a Caddy build with your DNS provider module and its API token in the env file).
+#   3. Server env: SCHEDMATE_BASE_DOMAIN={base domain}. The API then answers GET /api/tenant for the Host and keeps a tenant host to its organisation.
+#
+# Sign-in is by e-mail link, so no basic auth on a tenant site (server/auth.mjs); the app container is the same one as the main site.
+*.{$SCHEDMATE_BASE_DOMAIN} {
+	tls {
+		dns {$DNS_PROVIDER} {$DNS_API_TOKEN}
+	}
+	reverse_proxy app:33033 {
+		header_up Host {host}
+		lb_try_duration 20s
+		lb_try_interval 250ms
+	}
+	header -Server
+	log {
+		output stdout
+		format console
+	}
+}
