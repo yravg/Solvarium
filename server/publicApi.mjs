@@ -41,7 +41,9 @@ const projectIn = (data) => { const p = parse(data); return p && parse(p.project
 const alertsOf = (project) => { const a = (((project || {}).ext || {}).F76 || {}).alerts; return Array.isArray(a) ? a : []; };
 const alertOut = (a) => ({ id: a.id, title: a.title, text: a.text, status: a.status, source: a.source, from: a.from, createdAt: a.createdAt, line: a.line });
 
-export function createPublicApi({ db, auth, now = () => Date.now(), fetchImpl = globalThis.fetch, lookup = (host) => dnsLookup(host, { all: true }) }) {
+// FEAT-11: a delivery that failed (no answer) or got 429 / 5xx is tried again after RETRY_MS[i]; 'refused' (private host) and 2xx-4xx answers are final.
+export const RETRY_MS = [2000, 10000, 60000];
+export function createPublicApi({ db, auth, now = () => Date.now(), fetchImpl = globalThis.fetch, lookup = (host) => dnsLookup(host, { all: true }), retryMs = RETRY_MS, sleep = (ms) => new Promise(r => setTimeout(r, ms)) }) {
   const iso = () => new Date(now()).toISOString();
   const principal = principalOf(db, auth);
   const reader = async (req, org) => {
@@ -72,16 +74,21 @@ export function createPublicApi({ db, auth, now = () => Date.now(), fetchImpl = 
   const deliver = async (h, event, data) => {
     const body = JSON.stringify({ event, org: Number(h.account_id), at: iso(), data });
     let status = 'failed';
-    try {
-      const host = hostOf(h.url), addrs = isIP(host) ? [{ address: host }] : await lookup(host);
-      // ponytail: the host is resolved here and again by fetch (a DNS rebinding window); pin the checked address with a custom agent if that matters
-      if (!addrs.length || addrs.some(a => isPrivate(a.address))) status = 'refused';
-      else {
-        status = String((await fetchImpl(h.url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), body,
-          headers: { 'content-type': 'application/json', 'x-schedmate-event': event, 'x-schedmate-signature': 'sha256=' + createHmac('sha256', h.secret).update(body).digest('hex') } })).status);
-      }
-    } catch { /* status stays 'failed' */ }
-    // ponytail: one attempt, no retry queue; the list shows the last result. Add a delivery table with backoff when a receiver needs at-least-once.
+    for (let attempt = 0; ; attempt++) {
+      status = 'failed';
+      try {
+        const host = hostOf(h.url), addrs = isIP(host) ? [{ address: host }] : await lookup(host);
+        // ponytail: the host is resolved here and again by fetch (a DNS rebinding window); pin the checked address with a custom agent if that matters
+        if (!addrs.length || addrs.some(a => isPrivate(a.address))) status = 'refused';
+        else {
+          status = String((await fetchImpl(h.url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), body,
+            headers: { 'content-type': 'application/json', 'x-schedmate-event': event, 'x-schedmate-signature': 'sha256=' + createHmac('sha256', h.secret).update(body).digest('hex') } })).status);
+        }
+      } catch { /* status stays 'failed' */ }
+      if (!(status === 'failed' || status === '429' || /^5\d\d$/.test(status)) || attempt >= retryMs.length) break;
+      await sleep(retryMs[attempt]);
+    }
+    // ponytail: retries live in memory (a restart drops a pending one); add a delivery table when a receiver needs at-least-once across restarts.
     await db.run('UPDATE webhooks SET last_status = ?, last_at = ? WHERE id = ?', status, iso(), h.id);
   };
   const emit = (hooks, event, data) => {

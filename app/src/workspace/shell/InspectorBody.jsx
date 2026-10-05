@@ -12,6 +12,8 @@ import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.js';
 import { listTags, tagProject } from '../logic/schedulePage.js';
 import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.js';
+import ActivityComments from './ActivityComments.jsx'; // FEAT-21: the organisation's comments on this activity
+import { CURVE_NAMES, setCurve } from '../logic/curves.js';
 import { propsOf, applyProps, activityState } from '../logic/activityProps.js';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 
@@ -55,6 +57,9 @@ function Res({ app, id }) {
           <span className="v"><select value="" disabled={api.role() === 'viewer'} data-testid="insp-add-res" onChange={e => { const r = I.editActivity(p, id, 'req:' + e.target.value, '1'); if (r.ok && !r.same) api.commit(r.project, r.label); }}><option value="">{'—'}</option>{free.map(r => <option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></span></label>
       ) : null}
       {!used.length ? <div className="ws-ins-note">{tr('ws.insp.no_resources')}</div> : null}
+      <label className="ws-ins-f"><span className="k">{tr('ws.insp.curve')}</span>
+        <span className="v"><select value={typeof a.curve === 'string' ? a.curve : a.curve ? 'custom' : 'uniform'} disabled={api.role() === 'viewer'} data-testid="insp-curve" onChange={e => { if (e.target.value === 'custom') return; const r = setCurve(p, id, e.target.value); if (r.ok) api.commit(r.project, r.label); }}>
+          {CURVE_NAMES.map(c => <option key={c} value={c}>{tr('ws.insp.curve_' + c)}</option>)}{Array.isArray(a.curve) ? <option value="custom">{tr('ws.insp.curve_custom')}</option> : null}</select></span></label>
     </div>
   );
 }
@@ -255,6 +260,7 @@ function Notes({ app, id }) {
         <div className="note" key={n.id} data-testid="insp-note"><div className="meta">{n.by ? <b className="av" title={n.by === 'local' ? tr('ws.insp.me') : n.by} data-testid="insp-note-by">{I.initialsOf(n.by)}</b> : null}<time>{stamp(n.at)}</time><button type="button" className="ib" aria-label={tr('ws.insp.note_del')} title={tr('ws.insp.note_del')} onClick={() => api.setExt('U04', I.removeNote(ext, id, n.id), 'Note removed')}><G n="close" s={12} /></button></div><div className="tx"><Chips text={n.text} project={app.project} people={people} onPick={(x) => api.select([x])} /></div></div>
       ))}
       {!list.length ? <div className="ws-ins-note">{tr('ws.insp.no_notes')}</div> : null}
+      <ActivityComments app={app} id={id} />
     </div>
   );
 }

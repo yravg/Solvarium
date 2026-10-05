@@ -8,6 +8,8 @@ import { useBus, bus } from '../components/useBus.js';
 import { OPS, evalFilter, savedOf, saveFilter, removeFilter, describe } from '../logic/filterBuilder.js';
 import { catalog } from '../logic/tableEngine.js';
 import { openEndSets } from '../../analysis/gantt/filters.js';
+import { lookahead, lookaheadSheet, WEEKS } from '../../analysis/lookahead/lookahead.js';
+import { writeXlsx, download, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const blank = () => ({ join: 'AND', field: 'tf', op: '≤', value: '0' });
@@ -26,6 +28,7 @@ export default function F24Window({ api, props, close }) {
   const [uses, setUses] = useState(init.uses || { kind: '', id: '' });
   const [beamOn, setBeamOn] = useState(init.beam || null);
   const [topology, setTopology] = useState(init.topology || '');
+  const [la, setLa] = useState((init.lookahead && init.lookahead.weeks) || 0); // FEAT-25 look-ahead weeks (0 = off)
   const [invert, setInvert] = useState(!!init.invert);
   const [combine, setCombine] = useState(false);
   const [linkConds, setLinkConds] = useState(init.linkConds || []);
@@ -40,7 +43,7 @@ export default function F24Window({ api, props, close }) {
   if (!project) return <div className="c01" style={{ padding: 16 }}>{T('no_project')}</div>;
   const ro = api.role() === 'viewer';
   const selected = () => { const t = bus.get('tableSel'); return t && t.view === 'activities' && t.ids.length ? t.ids : api.selection(); };
-  const def = { name: name || undefined, conds, perf, uses: uses.kind ? uses : undefined, beam: beamOn && beamOn.id ? beamOn : undefined, topology: topology || undefined, invert, linkConds, linkMode };
+  const def = { name: name || undefined, conds, perf, uses: uses.kind ? uses : undefined, beam: beamOn && beamOn.id ? beamOn : undefined, topology: topology || undefined, lookahead: la ? { weeks: la } : undefined, invert, linkConds, linkMode };
   const preview = evalFilter(project, def, ctx);
   const open = openEndSets(project, cpm);
   const apply = (d = def, extra) => {
@@ -107,6 +110,11 @@ export default function F24Window({ api, props, close }) {
                 <option value="driving">{T('topo_driving')}</option><option value="mandatory">{T('topo_mandatory')}</option>
               </select>
             </div>
+            <div className="c01-row" style={{ margin: '6px 0' }}>
+              <span className="c01-lbl">{T('lookahead')}</span>
+              <select className="c01-in" style={{ width: 200 }} value={la} data-testid="f24-lookahead" onChange={e => setLa(+e.target.value)}><option value={0}>{T('topo_none')}</option>{WEEKS.map(w => <option key={w} value={w}>{T('la_weeks', { n: w })}</option>)}</select>
+              {la ? <button type="button" className="btn sm" data-testid="f24-lookahead-xlsx" onClick={() => { const c = cpm || {}, l = lookahead(project, { S: c.ES || c.S || {}, F: c.EF || c.F || {}, critical: c.critical, TF: c.TF }, { weeks: la, startISO: (api.app && api.app.state && api.app.state.startDate) || undefined }); download((project.name || 'schedule').replace(/[^\w.-]+/g, '_') + '-lookahead-' + la + 'w.xlsx', writeXlsx([lookaheadSheet(l, project.name)]), XLSX_MIME); }}>{T('la_xlsx')}</button> : null}
+            </div>
             <div className="c01-row"><label className="c01-check"><input type="checkbox" checked={invert} onChange={e => setInvert(e.target.checked)} data-testid="f24-invert" />{T('invert')}</label><label className="c01-check"><input type="checkbox" checked={combine} onChange={e => setCombine(e.target.checked)} />{T('combine')}</label></div>
           </div>
           <div>
@@ -123,7 +131,7 @@ export default function F24Window({ api, props, close }) {
             {saved.map(s => { const r = evalFilter(project, s.def, ctx); return (
               <div key={s.name} className="c01-box" style={{ padding: '6px 10px', marginBottom: 6 }} data-testid={'f24-saved-' + s.name}>
                 <div className="c01-row"><b style={{ flex: 1 }}>{s.name}</b><span className="c01-chip">{T('n_rows', { n: r.count })}</span>
-                  <button type="button" className="btn sm" onClick={() => { setConds(s.def.conds || []); setPerf(!!s.def.perf); setUses(s.def.uses || { kind: '', id: '' }); setBeamOn(s.def.beam || null); setTopology(s.def.topology || ''); setInvert(!!s.def.invert); setLinkConds(s.def.linkConds || []); setName(s.name); apply(s.def); }}>{T('use')}</button>
+                  <button type="button" className="btn sm" onClick={() => { setConds(s.def.conds || []); setPerf(!!s.def.perf); setUses(s.def.uses || { kind: '', id: '' }); setBeamOn(s.def.beam || null); setTopology(s.def.topology || ''); setLa((s.def.lookahead && s.def.lookahead.weeks) || 0); setInvert(!!s.def.invert); setLinkConds(s.def.linkConds || []); setName(s.name); apply(s.def); }}>{T('use')}</button>
                   <button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} onClick={() => api.setExt('F24', removeFilter(project, s.name), T('removed_label', { name: s.name }))}>×</button></div>
                 <div className="c01-muted c01-mono" style={{ fontSize: 10.5 }}>{describe(s.def)}</div>
               </div>); })}
