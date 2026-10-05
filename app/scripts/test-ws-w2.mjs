@@ -262,7 +262,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  ok(/mainTabs: MAIN_TABS\.map\(tabItem\)/.test(app) && /LAB_TABS\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
+  ok(/mainTabs: MAIN_TABS\.filter\(k => visibleTab\(tenant, k\)\)/.test(app) && /LAB_TABS\.filter\(k => visibleTab\(tenant, k\)\)\.map\(tabItem\)/.test(app), 'App.jsx builds the header tabs from MAIN_TABS / LAB_TABS');
   // header settings are validated like every other panel setting
   const st = mem(), hp = P.createPanels(st, 'h');
   eq(hp.get('header').nav, 'groups', 'the grouped ribbon (Option A) is the default navigation (owner choice 3 Oct); the flat tab row stays as nav tabs');
