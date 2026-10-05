@@ -12,6 +12,7 @@
 // When the project carries a Spider source the main WBS is written to its wbsCont / wbsObjects (export and re-import keep codes and tree).
 import { dphOf, volumeOf, hpdFor } from './activityTypes.js';
 import { cloneSrc } from './c02common.js';
+import { wbsPaths, wbsCodes } from './wbsCodes.js';
 
 export const MAIN = 'struct_main';
 const SEP = ' / ';
@@ -23,27 +24,9 @@ const leafName = (path) => { const i = path.lastIndexOf(SEP); return i < 0 ? pat
 export const mainResourceOf = (a) => Object.keys(a.req || {}).filter(k => a.req[k] > 0).sort((x, y) => (a.req[y] - a.req[x]) || (x < y ? -1 : 1))[0] || null;
 
 // ---------------------------------------------------------------- main WBS
-function allPaths(project) {
-  const seen = [], add = (p) => { if (p && !seen.includes(p)) seen.push(p); };
-  const chain = (path) => { const parts = path.split(SEP); parts.forEach((_, i) => add(parts.slice(0, i + 1).join(SEP))); };
-  for (const a of project.activities) if (a.wbs) chain(a.wbs);
-  for (const p of ext(project).empty || []) chain(p);
-  return seen;
-}
-// stable codes: kept ones stay, new paths get the next outline number under their parent (1, 2 ... / 1.1, 1.2 ...)
-export function wbsCodes(project) {
-  const kept = { ...(ext(project).codes || {}) }, out = {};
-  const paths = allPaths(project);
-  for (const p of paths) if (kept[p]) out[p] = kept[p];
-  for (const p of paths) {
-    if (out[p]) continue;
-    const par = parentPath(p), pre = par ? (out[par] + '.') : '';
-    const taken = new Set(Object.values(out).filter(c => c.startsWith(pre) && !c.slice(pre.length).includes('.')).map(c => +c.slice(pre.length)));
-    let i = 1; while (taken.has(i)) i++;
-    out[p] = pre + i;
-  }
-  return out;
-}
+// the paths and stable outline codes live in wbsCodes.js (light: the agent parser and the method scopes read them without this module)
+const allPaths = wbsPaths;
+export { wbsCodes };
 export function mainTree(project) {
   const codes = wbsCodes(project), paths = allPaths(project);
   const nodes = paths.map(p => ({ code: codes[p], path: p, name: leafName(p), parent: parentPath(p) ? codes[parentPath(p)] : null, level: p.split(SEP).length, acts: [] }));
