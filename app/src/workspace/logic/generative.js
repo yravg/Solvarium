@@ -133,15 +133,18 @@ function resolveItems(project, it, kind) {
   for (const tok of it.ids || []) { const g = resolveGroup(project, tok); if (!g) return { clarify: no(kind, `I do not know an activity or WBS called "${tok}". Use #ids from the schedule.`) }; out.push(g); }
   return { groups: out };
 }
-/** soft FS links that run the groups in order: per shared resource (the HLV does PLTB, then PLTF ...), ES order inside a group */
+/** soft FS links that run the groups in order: per shared resource (the HLV does PLTB, then PLTF ...), ES order inside a group; the activities of the groups that
+ *  demand no shared resource (P6 schedules with 0..1 resources) are ordered at the group boundary instead: every sink of group i (no successor inside it) precedes
+ *  every source of group i+1 (no predecessor inside it), so the work inside a group keeps its own parallelism. Hard logic wins (a link that would loop is skipped). */
 export function chainGroups(project, groups, run = RUN) {
   const all = groups.flatMap(g => g.ids), base = stripSoftAmong(project, all);
   const seqs = [];
   const flat = groups.flatMap(g => esOrder(base, g.ids));
+  const byId = new Map(base.activities.map(a => [a.id, a]));
+  const covered = new Set();
   if (groups.every(g => g.ids.length === 1)) seqs.push({ label: '', ids: flat });
   else {
-    for (const r of base.resources || []) { const s = flat.filter(id => (base.activities.find(a => a.id === id).req || {})[r.id] > 0); if (s.length > 1) seqs.push({ label: r.id, ids: s }); }
-    if (!seqs.length) seqs.push({ label: '', ids: flat });
+    for (const r of base.resources || []) { const s = flat.filter(id => (byId.get(id).req || {})[r.id] > 0), set = new Set(s); if (s.length > 1 && groups.filter(g => g.ids.some(id => set.has(id))).length > 1) { seqs.push({ label: r.id, ids: s }); s.forEach(id => covered.add(id)); } }
   }
   let p = base; const links = [], skipped = [];
   const reach = reacher(base);
@@ -149,7 +152,31 @@ export function chainGroups(project, groups, run = RUN) {
     for (let i = 0; i + 1 < s.ids.length; i++) if (reach(s.ids[i + 1], s.ids[i])) skipped.push(s.ids[i] + ' before ' + s.ids[i + 1]);
     const add = sequenceLinks(p, s.ids, run); links.push(...add); p = addLinks(p, add);
   }
+  if (!groups.every(g => g.ids.length === 1)) { // the uncovered remainder: group boundary links
+    const rest = groups.map(g => g.ids.filter(id => !covered.has(id)));
+    if (rest.some(ids => ids.length)) { const b = boundaryLinks(p, rest, run); links.push(...b.links); skipped.push(...b.skipped); p = b.project; }
+  }
   return { project: p, links, seqs, skipped };
+}
+/** sinks of group i -> sources of group i+1 as soft FS links, with an incremental reachability check (no loop, no redundant link) */
+function boundaryLinks(project, groups, run) {
+  const succ = new Map(), inSet = groups.map(ids => new Set(ids)), byId = new Map(project.activities.map(a => [a.id, a]));
+  for (const a of project.activities) for (const l of a.preds || []) { if (!succ.has(l.id)) succ.set(l.id, []); succ.get(l.id).push(a.id); }
+  const reaches = (from, to) => { const seen = new Set([from]), st = [from]; while (st.length) for (const n of succ.get(st.pop()) || []) { if (n === to) return true; if (!seen.has(n)) { seen.add(n); st.push(n); } } return false; };
+  const sinks = (i) => groups[i].filter(id => !(succ.get(id) || []).some(s => inSet[i].has(s)));
+  const sources = (i) => groups[i].filter(id => !(byId.get(id).preds || []).some(l => inSet[i].has(l.id)));
+  const links = [], skipped = [];
+  for (let i = 0; i + 1 < groups.length; i++) {
+    if (!groups[i].length || !groups[i + 1].length) continue;
+    let bad = 0;
+    for (const from of sinks(i)) for (const to of sources(i + 1)) {
+      if (reaches(from, to)) continue;
+      if (reaches(to, from)) { bad++; continue; }
+      links.push({ from, to, type: 'FS', lag: 0, soft: true, run }); if (!succ.has(from)) succ.set(from, []); succ.get(from).push(to);
+    }
+    if (bad) skipped.push(`${bad} pair${bad > 1 ? 's' : ''} of group ${i + 1} before group ${i + 2}`);
+  }
+  return { project: addLinks(project, links), links, skipped };
 }
 function resequence(project, it) {
   if (!it.ids || it.ids.length < 2) return no('resequence', 'Give the order as two or more activities or WBS groups, e.g. "sequence #A, #B, #C".');

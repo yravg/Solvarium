@@ -24,21 +24,59 @@ import { resourcePeaks, resolveGroup, chainGroups } from './generative.js';
 const RUN = 'gen';
 const perms = (n) => { const out = []; const rec = (a, rest) => { if (!rest.length) { out.push(a); return; } rest.forEach((x, i) => rec([...a, x], rest.filter((_, j) => j !== i))); }; rec([], Array.from({ length: n }, (_, i) => i)); return out; };
 const MAX_PERM_GROUPS = 6, SAMPLE_ORDERS = 40;
+const AUTO_LEVER_RESOURCES = 6; // without levers: the six tightest crews become scale dims (16 crews x 2 values would be 65,536 combinations before modes and order)
 
 const orderOnly = (o) => o.vary === 'order' || o.fix === 'all' || (Array.isArray(o.fix) && o.fix.includes('resources') && o.fix.includes('methods'));
+/** a resource that can be scaled as a crew / vessel: P6 material (RT_Mat) and progress-unit rows (a name ending in "progress unit", "unit of progress", "% complete") are not */
+export const crewLike = (r) => !/^RT_Mat/i.test(r.type || '') && !/\b(?:progress\s+unit|unit\s+of\s+progress|progress\s+measure|%\s*complete)\b/i.test(r.name || '');
 
-/** the default order groups: WBS level-1 groups (leaf WBS when there is one level) that share at least one resource, at most 6 by earliest start */
+const SEP = ' / ', MIN_GROUPS = 2;
+/** the display name of a WBS path: project.wbsNames (P6 imports keep id paths such as '6 / 2') else the last segment of the path */
+export const wbsLabel = (project, path) => { const names = project.wbsNames || {}; if (names[path]) return names[path]; const parts = String(path || '').split(SEP); return parts[parts.length - 1] || String(path || ''); };
+/** WBS groups by name (GEN-014 default): the first level with 3..6 groups that hold work (a group of milestones only is not reordered), descending per parent
+ *  ('6 / 1'..'6 / n' = the platforms under 'G1 Field'); a level with exactly 2 groups is the fallback when no deeper level has 3; more than 6 groups keep the 6
+ *  largest by activity count. Labels are WBS names, never ids. [] when no level groups the work. */
+export function wbsOrderGroups(project) {
+  const acts = project.activities.filter(a => a.wbs);
+  if (!acts.length) return [];
+  const depth = Math.max(...acts.map(a => a.wbs.split(SEP).length)), work = new Set(acts.filter(a => a.dur > 0).map(a => a.id));
+  const pick = (prefixOf) => { // groups of the activities under a prefix function: prefix -> ids
+    const by = new Map();
+    for (const a of acts) { const k = prefixOf(a.wbs); if (!k) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(a.id); }
+    return [...by.entries()].map(([path, ids]) => ({ path, label: wbsLabel(project, path), ids }));
+  };
+  const cut = (groups) => (groups.length > MAX_PERM_GROUPS ? groups.slice().sort((a, b) => b.ids.length - a.ids.length || (a.path < b.path ? -1 : 1)).slice(0, MAX_PERM_GROUPS) : groups);
+  const level = (n, parent) => pick(w => { const parts = w.split(SEP); return parts.length >= n && (parent == null || parts.slice(0, n - 1).join(SEP) === parent) ? parts.slice(0, n).join(SEP) : null; });
+  let parents = [null], pair = null;
+  for (let n = 1; n <= depth; n++) {
+    const next = [];
+    for (const parent of parents) {
+      const all = level(n, parent), g = all.filter(x => x.ids.some(id => work.has(id)));
+      if (g.length >= 3) return cut(g);
+      if (g.length === MIN_GROUPS && !pair) pair = g;
+      next.push(...all.map(x => x.path));
+    }
+    parents = next;
+  }
+  return pair || [];
+}
+/** flat schedules (PSPLIB, Spider without WBS): the independent branches (no path between them) of the network, up to 6 by earliest start; [] when the net is one chain or one blob */
+export function branchGroups(project) {
+  const acts = project.activities.filter(a => a.id !== 'START' && a.id !== 'END' && a.dur > 0), ids = new Set(acts.map(a => a.id));
+  const und = new Map(acts.map(a => [a.id, new Set()]));
+  for (const a of acts) for (const l of a.preds || []) if (ids.has(l.id)) { und.get(a.id).add(l.id); und.get(l.id).add(a.id); }
+  const comp = new Map(); let k = 0;
+  for (const a of acts) { if (comp.has(a.id)) continue; const st = [a.id]; comp.set(a.id, k); while (st.length) for (const n of und.get(st.pop())) if (!comp.has(n)) { comp.set(n, k); st.push(n); } k++; }
+  if (k < MIN_GROUPS) return [];
+  const c = E.solveCPM(project), groups = Array.from({ length: k }, (_, i) => ({ ids: acts.filter(a => comp.get(a.id) === i).map(a => a.id) }));
+  const es = (g) => Math.min(...g.ids.map(id => (c.ES ? c.ES[id] || 0 : 0)));
+  return groups.sort((a, b) => es(a) - es(b)).slice(0, MAX_PERM_GROUPS).map((g, i) => ({ label: 'Branch ' + (i + 1) + ' (' + g.ids[0] + (g.ids.length > 1 ? ' +' + (g.ids.length - 1) : '') + ')', ids: g.ids }));
+}
+/** the default order groups: WBS groups by name (level with 2..6 siblings), else the independent branches of a flat network; [] when nothing groups the work */
 function defaultOrderGroups(project) {
-  const top = (w) => String(w || '').split(' / ')[0];
-  const levels = new Set(project.activities.map(a => (a.wbs ? a.wbs.split(' / ').length : 0)));
-  const key = levels.size > 1 || [...levels][0] > 1 ? top : (w) => String(w || '');
-  const by = new Map();
-  for (const a of project.activities) { if (!a.wbs) continue; const k = key(a.wbs); if (!by.has(k)) by.set(k, []); by.get(k).push(a.id); }
-  const resOf = (ids) => new Set(ids.flatMap(id => Object.entries(project.activities.find(a => a.id === id).req || {}).filter(([, v]) => v > 0).map(([r]) => r)));
-  let groups = [...by.entries()].map(([label, ids]) => ({ label, ids, res: resOf(ids) }));
-  groups = groups.filter(g => g.res.size && groups.some(h => h !== g && [...g.res].some(r => h.res.has(r))));
-  if (groups.length > MAX_PERM_GROUPS) { const c = E.solveCPM(project); const es = (g) => Math.min(...g.ids.map(id => (c.ES ? c.ES[id] : 0))); groups = groups.sort((a, b) => es(a) - es(b) || (a.label < b.label ? -1 : 1)).slice(0, MAX_PERM_GROUPS); }
-  return groups.map(g => ({ label: g.label, ids: g.ids }));
+  const w = wbsOrderGroups(project);
+  if (w.length >= MIN_GROUPS) return w.map(g => ({ label: g.label, ids: g.ids }));
+  return branchGroups(project);
 }
 /** [null, ...orders]: every permutation up to 6 groups, else a seeded sample holding the as-planned order and its reverse */
 function orderValues(n, seed) {
@@ -55,9 +93,13 @@ export function enumerateStrategySpace(project, o = {}) {
   const used = new Set(project.activities.flatMap(a => Object.keys(a.req || {}).filter(k => a.req[k] > 0)));
   const dims = [], only = orderOnly(o), unknown = [];
   if (!only) {
-    for (const r of project.resources || []) {
-      if (!used.has(r.id) || !leverAllows(levers, 'scaleResources', r.id)) continue;
-      if (levers === null && !(cfg.scale && cfg.scale[r.id]) && (project.resources || []).length > 8) continue; // without any lever: keep the space small on big resource lists
+    // Without any lever on a long resource list, vary the crews that bind most (demand-days over capacity), never none: a Spider road with
+    // 16 crews used to answer "nothing to vary", which blamed the file for a cap of ours. Up to AUTO_LEVER_RESOURCES resources, the rest stay as planned.
+    const crews = (project.resources || []).filter(r => used.has(r.id) && leverAllows(levers, 'scaleResources', r.id) && crewLike(r));
+    const pressure = (r) => project.activities.reduce((s, a) => s + ((a.req || {})[r.id] || 0) * (a.dur || 0), 0) / Math.max(1, r.cap || 1);
+    const auto = levers === null && crews.length > AUTO_LEVER_RESOURCES ? new Set(crews.slice().sort((a, b) => pressure(b) - pressure(a)).slice(0, AUTO_LEVER_RESOURCES).map(r => r.id)) : null;
+    for (const r of crews) {
+      if (auto && !(cfg.scale && cfg.scale[r.id]) && !auto.has(r.id)) continue;
       const max = cfg.scale && cfg.scale[r.id] && cfg.scale[r.id].max != null ? r.cap + (cfg.scale[r.id].max | 0) : 2 * r.cap;
       const values = []; for (let c = r.cap; c <= max; c++) values.push(c);
       if (values.length > 1) dims.push({ kind: 'scale', id: r.id, label: r.name, values, perUnitDay: cfg.scale && cfg.scale[r.id] ? cfg.scale[r.id].perUnitDay || r.rate || 0 : r.rate || 0 });

@@ -30,6 +30,7 @@ export function guardUpload(bytes, name = '') {
   if (big) return big;
   if (!bytes.length || !headOf(bytes)) return precheck(bytes, name); // "the file is empty"
   const ext = ((/\.([^.]+)$/.exec(name) || [])[1] || '').toLowerCase();
+  if (ext === 'mpp' || (bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0)) return tr('import.mpp_xml'); // IMP-004: binary MS Project, no reader (no pure-JS one exists)
   if (ext) {
     const sig = SIGNATURE[ext];
     if (!sig) return tr('parity.import_unsupported', { ext: '.' + ext });

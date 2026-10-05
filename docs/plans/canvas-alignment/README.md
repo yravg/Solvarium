@@ -56,7 +56,7 @@ Every one of the 81 boards has a descriptor, a window, strings and tests. Six bo
 | F37 Academic tier enforcement and the sign-in-free viewer | Product, licensing and hosting decisions. |
 | F67 FTP, SFTP and cloud distribution channels | Need server connectors and accounts. |
 | F04 satellite hammock and hammock minimum quantity under levelling; F69 adjust durations and river scenes AT-032 / AT-033 | Could-priority, tied to the levelling engine or to client fixtures. |
-| U10 grouped navigation as the default (SP-UX-10-01) | Changing the default alters existing behaviour and the other session recommended flat. Grouped navigation exists and stays available; the default stays flat until the owner decides. |
+| U10 grouped navigation as the default (SP-UX-10-01) | CLOSED 2026-10-05: the owner confirmed grouped navigation as the default (decision D11, `docs/plans/decisions-2026-10-03.md`; answer in `docs/plans/decisions-2026-10-05-review.md`). `header.nav` defaults to 'groups'; the flat tab row stays as opt-in. Not a "not added" item any more. |
 
 Anything found while fixing that belongs in this list is added to it, with the reason.
 

@@ -11,7 +11,7 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
 
 console.log('role rules in the app');
-ok(ROLES.join() === 'owner,editor,viewer', 'three roles: owner, editor, viewer');
+ok(ROLES.join() === 'owner,editor,approver,viewer', 'four roles: owner, editor, approver (FEAT-20: reads and signs off), viewer');
 ok(canEdit('owner') && canEdit('editor') && !canEdit('viewer'), 'owners and editors accept and save; viewers do not');
 ok(canManage('owner') && !canManage('editor') && !canManage('viewer'), 'only owners manage members');
 const me = { user: { id: 'u' }, orgs: [{ id: 7, role: 'viewer' }, { id: 9, role: 'editor' }] };

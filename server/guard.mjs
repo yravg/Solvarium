@@ -1,6 +1,5 @@
 // Request guards of the API (strict review 2026-10-05, T-12-07). Pure helpers, no routes.
-//   rateLimiter()            fixed-window counters in memory, per key (QA-04)
-//   clientIp(req, trust)     the address a limit is keyed by; X-Forwarded-For only when the proxy is trusted
+//   (rate limits and the client address: hardening.mjs, the one limiter of the API)
 //   isPrivateAddress(ip)     loopback, RFC 1918, link-local (cloud metadata), CGNAT, ULA, unspecified, multicast
 //   publicUrlGuard(opts)     async (url) => throws HttpError 400 unless the host resolves only to public addresses (QA-03)
 //   guardedFetch(fetch, g)   fetch that checks every URL first and never follows a redirect on its own
@@ -9,37 +8,6 @@
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { HttpError } from './auth.mjs';
-
-/** Fixed-window counters. hit(key, max, windowMs) -> 0 when allowed, else the seconds until the window resets. */
-export function rateLimiter({ now = () => Date.now(), maxKeys = 50000 } = {}) {
-  const buckets = new Map();
-  let swept = 0;
-  const sweep = (t) => {
-    if (t - swept < 60000 && buckets.size < maxKeys) return;
-    swept = t;
-    for (const [k, b] of buckets) if (b.reset <= t) buckets.delete(k);
-    if (buckets.size >= maxKeys) buckets.clear(); // a flood of distinct keys: start over rather than grow without bound
-  };
-  return {
-    hit(key, max, windowMs) {
-      const t = now(); sweep(t);
-      let b = buckets.get(key);
-      if (!b || b.reset <= t) { b = { n: 0, reset: t + windowMs }; buckets.set(key, b); }
-      b.n++;
-      return b.n > max ? Math.max(1, Math.ceil((b.reset - t) / 1000)) : 0;
-    },
-    size: () => buckets.size,
-  };
-}
-
-/** The client address. Behind Caddy (TRUST_PROXY=1) the right-most X-Forwarded-For entry is the one Caddy saw. */
-export function clientIp(req, trustProxy = process.env.TRUST_PROXY === '1') {
-  if (trustProxy) {
-    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
-    if (xff.length) return xff[xff.length - 1];
-  }
-  return (req.socket && req.socket.remoteAddress) || 'unknown';
-}
 
 const v4 = (ip) => ip.split('.').map(Number);
 export function isPrivateAddress(ip) {

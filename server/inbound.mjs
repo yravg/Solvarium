@@ -18,7 +18,7 @@ export function orgOfRecipients(to, cc, domain) {
   return null;
 }
 
-export function createInbound({ db, auth, now = () => Date.now(), secret = process.env.SCHEDMATE_INBOUND_SECRET || '', domain = process.env.SCHEDMATE_INBOUND_DOMAIN || '' }) {
+export function createInbound({ db, auth, now = () => Date.now(), secret = process.env.SCHEDMATE_INBOUND_SECRET || '', domain = process.env.SCHEDMATE_INBOUND_DOMAIN || '', onMail = null }) {
   const iso = () => new Date(now()).toISOString();
   const member = async (user, org) => { if (!(await auth.roleIn(user.id, org))) throw new HttpError(404, 'Not found.'); };
   return {
@@ -31,6 +31,7 @@ export function createInbound({ db, auth, now = () => Date.now(), secret = proce
       const d = emailToAlertDraft(mail, { activities: [] });
       if (!d.text && !d.subject) throw new HttpError(400, 'The mail is empty.');
       const row = await db.get('INSERT INTO alert_inbox (account_id, from_addr, subject, body, suspected, received_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id', org, d.from, d.subject, d.text, d.injectionSuspected ? 1 : 0, iso());
+      if (onMail) await onMail(org, Number(row.id)); // ENG-004: a mail in is a trigger event for the organisation's routines
       return { ok: true, id: Number(row.id) };
     },
     async inbox(user, org) {

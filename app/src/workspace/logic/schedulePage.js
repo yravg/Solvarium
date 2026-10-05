@@ -31,7 +31,7 @@ export function scheduleRows(row, o = {}) {
   const ids = new Set(row.cutoffs.map(c => c.id)), newest = (a, b) => b.ver - a.ver;
   const add = (c, depth) => {
     const e = editorsOf(o.audit, row.code, c.label), isOpen = c.id === o.openCid;
-    out.push({ key: 'v' + c.id, kind: 'schedule', depth, id: c.id, ver: c.ver, name: c.label, from: c.from || null, date: c.cutoff_date, isOpen, baseline: baselineName((o.baselines || {})[c.id], o.projects, row.code), editors: e.editors, last: e.last });
+    out.push({ key: 'v' + c.id, kind: 'schedule', depth, id: c.id, ver: c.ver, name: c.label, from: c.from || null, date: c.cutoff_date, isOpen, type: typeOf(c), outdated: outdatedOf(c, o.hashes), bookmarks: bookmarksOf(o.bookmarks, row.code, c.label), baseline: baselineName((o.baselines || {})[c.id], o.projects, row.code), editors: e.editors, last: e.last });
     for (const t of (o.tags || {})[c.id] || []) out.push({ key: 't' + c.id + '.' + t.id, kind: 'tag', depth: depth + 1, id: t.id, cid: c.id, name: t.name, date: c.cutoff_date, baseline: '', editors: t.by ? [t.by] : [], last: t.at || null });
     if (isOpen) kids(null, depth + 1); // scenarios are forks of the schedule on screen
     for (const k of row.cutoffs.filter(x => x.from && x.from.id === c.id).sort(newest)) add(k, depth + 1); // clones from the stored source id
@@ -70,3 +70,14 @@ export function tagProject(store, E, cid, id) {
   const t = store.loadRecords(cid, TAG).find(x => x.id === id);
   return t ? { project: reviveProject(E, t.project), startDate: t.startDate } : null;
 }
+
+// ---- WS-003: the columns of PlanLab's Schedules table (PRD 5.1) and the right-hand Derived schedules panel
+export const COLUMNS = ['actions', 'name', 'date', 'type', 'editors', 'last', 'baseline', 'outdated', 'bookmarks'];
+/** Type column: "Uploaded" unless the schedule was cloned from another */
+export const typeOf = (c) => (c && c.from ? 'cloned' : 'uploaded');
+/** Outdated column: a clone whose source changed since the clone was made (hashes are the logic hash, logic/refBooks.js projectHash) */
+export const outdatedOf = (c, hashes) => !!(c && c.from && c.fromHash && hashes && hashes[c.from.id] && hashes[c.from.id] !== c.fromHash);
+/** Bookmarks column: saved views (logic/viewState.js) that open this schedule of this project */
+export const bookmarksOf = (list, code, label) => (list || []).filter(b => b.view && b.view.project === code && b.view.version === label).length;
+/** the Derived schedules panel: schedule rows cloned from `sourceId`, newest first (the empty list is the "No derived schedules found" state) */
+export const derivedPanel = (rows, sourceId) => rows.filter(r => r.kind === 'schedule' && r.from && r.from.id === sourceId).sort((a, b) => b.ver - a.ver);
