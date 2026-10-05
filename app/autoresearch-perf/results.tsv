@@ -1,0 +1,2 @@
+timestamp	knobs_sha	score	gzip_kb	lcp_ms	tbt_ms	ready_ms	heap_mb	chunks	suites	status	description
+2026-10-05T08:05:45.029Z	0226084	2012.6	1448	4416	1230	5962	14.6	231	pass	baseline	baseline: origin/main 1154cf45, one entry chunk, Google Fonts, eager script fonts
