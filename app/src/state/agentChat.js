@@ -9,7 +9,6 @@ import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
 import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig, generativeFromModel } from '../agent/models.js';
 import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
-import { facts as anFacts, simFacts as anSimFacts } from '../analysis/reports/pack.js';
 import { buildMatchGroups, buildProcessingSteps, chatToMarkdown } from '../agent/steps.js';
 import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.js';
 import { chipNodeIds, localGraph } from '../agent/brain.js';
@@ -20,7 +19,6 @@ import { acceptInto, editsAcceptedLine } from '../agent/wording.js';
 import { loadRevisions } from '../views/analysis/forensics/useRevisions.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { runPeriod } from '../analysis/forensics/monthly.js';
-import { scorecardModel } from '../views/analysis/quality/Scorecard.jsx';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { TIER_LABEL, toolGate } from '../agent/tiers.js';
 import { tr } from '../i18n/index.js';
@@ -218,6 +216,9 @@ export const agentChatActions = {
     const ctx = this.analysisCtx(this.renderVals());
     const meta = { ...ctx.meta, startDate: ctx.startDate };
     const env = { schedule: this.schedule(), project: p, meta, parity: ctx.parity, crash: ctx.isDemo ? [] : crashSlopes(ctx), isDemo: ctx.isDemo, demo: ctx.demo, F: null, sim: null, monthly: null };
+    // T-08-11: the Scorecard screen and the report facts are lazy chunks; this answer loads them when it needs them
+    const { scorecardModel } = key === 'health' ? await import('../views/analysis/quality/Scorecard.jsx') : {};
+    const { facts: anFacts, simFacts: anSimFacts } = !ctx.isDemo && p ? await import('../analysis/reports/pack.js') : {};
     if (key === 'health') env.sc = scorecardModel(ctx); // T-28-11: the same model the Scorecard screen shows
     if (!ctx.isDemo && p) {
       const risk = this.state.an.risk || {};

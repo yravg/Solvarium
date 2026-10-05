@@ -59,8 +59,8 @@ Tick every box in order. When a step fails, stop and fix the cause before you co
 
 ## 5. Single-file build
 
-- [ ] `node scripts/build-singlefile.mjs ../airl-engine-singlefile.html` prints `wrote ... airl-engine-singlefile.html` with its size in KB and bytes. Regenerate the committed file at every release: it is a build output, so a stale copy ships the previous release's app. Commit the regenerated `airl-engine-singlefile.html` with the release.
-- [ ] `SINGLE_DIST=dist npm run test:singlefile-size` passes (the same check CI runs after the build). It fails above the budget below.
+- [ ] `npm run build:single` (the one-entry edition; `npm run build` is code-split since T-08-11), then `node scripts/build-singlefile.mjs ../airl-engine-singlefile.html dist-single` prints `wrote ... airl-engine-singlefile.html` with its size in KB and bytes. Regenerate the committed file at every release: it is a build output, so a stale copy ships the previous release's app. Commit the regenerated `airl-engine-singlefile.html` with the release.
+- [ ] `SINGLE_DIST=dist-single npm run test:singlefile-size` passes (the same check CI runs after the build). It fails above the budget below.
 - [ ] Write the size in the release notes, so growth is visible from one release to the next.
 
 ### Single-file size budget

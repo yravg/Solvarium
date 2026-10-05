@@ -1,6 +1,6 @@
 // Bundle the built app (dist/) into one self-contained HTML page with the
 // j12051_2.sm instance and the stored best order embedded inline, so it runs
-// with no network at all. Run `npm run build` first.
+// with no network at all. Run `npm run build:single` first (T-08-11: `npm run build` is code-split).
 //
 // T-62-01 size: the app script is about 3.2 MB of minified JS, which alone broke the 2 MB gate. The page now
 // carries it as gzip + base64 (about 1.2 MB) and a 1 KB loader inflates it with the browser's own
@@ -8,20 +8,22 @@
 // the page runs the same bytes as dist/, so every result is identical. The size budget is tested by
 // scripts/test-singlefile-size.mjs (docs/RELEASE.md, "Single-file size budget").
 //
-// Usage: node build-singlefile.mjs [out.html] [built dir, default dist]
+// Usage: npm run build:single, then node build-singlefile.mjs [out.html] [built dir, default dist-single]
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const built = process.argv[3] || join(root, 'dist'), assets = join(built, 'assets');
+const built = process.argv[3] || join(root, 'dist-single'), assets = join(built, 'assets');
 const files = readdirSync(assets);
 // the entry named by index.html, not the first .js: locale tables and workers are chunks of their own
 const index = readFileSync(join(built, 'index.html'), 'utf8');
 const jsFile = (index.match(/src="\/?assets\/([^"]+\.js)"/) || [])[1];
 const cssFile = (index.match(/href="\/?assets\/([^"]+\.css)"/) || [])[1] || files.find(f => f.endsWith('.css'));
 if (!jsFile || !cssFile) throw new Error('dist/assets incomplete — run `npm run build` first');
+// T-08-11: `npm run build` is the code-split web edition (screens are chunks importing the entry); only the one-entry edition inlines.
+if (/name="sm-edition" content="web"/.test(index)) throw new Error(built + ' is the code-split web build: run `npm run build:single` and pass its folder (default dist-single)');
 
 const pack = (text) => gzipSync(Buffer.from(text, 'utf8'), { level: 9 }).toString('base64');
 

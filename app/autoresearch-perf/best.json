@@ -1,0 +1,21 @@
+{
+ "score": 1257.6,
+ "gzipKB": 886,
+ "rawKB": 2668,
+ "chunks": 275,
+ "lcp": 2820,
+ "tbt": 896,
+ "ready": 4550,
+ "heap": 13.5,
+ "runs": 3,
+ "suites": {
+  "test:engine": true,
+  "test:agent": true,
+  "test:shell": true
+ },
+ "suitesOk": true,
+ "sec": 54,
+ "at": "2026-10-05T09:04:39.716Z",
+ "knobs_sha": "c35c75f",
+ "description": "final: tree at c9189f02 (UX-02, FEAT-27, build editions; no new knob)"
+}
