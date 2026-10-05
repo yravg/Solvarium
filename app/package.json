@@ -97,6 +97,8 @@
     "test:ws-c10-ui": "node scripts/test-ws-c10-ui.mjs",
     "test:ws-c12": "node scripts/test-ws-c12.mjs",
     "test:ws-pls": "node scripts/test-ws-pls.mjs",
+    "test:ui-wave": "node scripts/test-ui-wave.mjs",
+    "test:scn-unlimited": "node scripts/test-scn-unlimited.mjs",
     "test:ws-pls-ui": "node scripts/test-ws-pls-ui.mjs",
     "test:pl2-schedule": "node scripts/test-pl2-schedule.mjs",
     "test:pl2-shell": "node scripts/test-pl2-shell.mjs",
