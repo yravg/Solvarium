@@ -656,6 +656,8 @@ const S = {
   'ws.perf.storage': ['Browser storage', 'Penyimpanan peramban'],
   'ws.perf.storage_of': ['{used} in this app · quota {quota}', '{used} di aplikasi ini · kuota {quota}'],
   'ws.perf.det': ['Determinism: same inputs, same schedule', 'Determinisme: masukan sama, jadwal sama'],
+  'ws.perf.det_wait': ['Checking determinism on {n} activities in the background… the page stays free; the rows appear when every run has ended', 'Memeriksa determinisme pada {n} aktivitas di latar belakang… halaman tetap bebas; barisnya muncul saat semua proses selesai'],
+  'ws.perf.det_dropped': ['The schedule changed while the checks ran, so their rows were dropped. Run them again on the schedule on screen', 'Jadwal berubah saat pemeriksaan berjalan, jadi barisnya dibuang. Jalankan lagi pada jadwal di layar'],
   'ws.perf.det_run': ['Run determinism checks', 'Jalankan uji determinisme'],
   'ws.perf.d_cpm': ['CPM, repeated', 'CPM, diulang'],
   'ws.perf.d_airl': ['AIRL pass, repeated', 'Lintasan AIRL, diulang'],
