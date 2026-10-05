@@ -3,6 +3,8 @@ import { ANALYSIS_PRESETS, analysisLesson, answerAnalysis, answerRisksWithModel,
 import * as Agent from '../agent/agent.js';
 import { DEMO_TAG } from '../analysis/reports/demoInputs.js';
 import { EVAL_CASES } from '../agent/evalset.js';
+import { BROAD_CASES } from '../agent/evalset.broad.js';
+import AR_BEST from '../../autoresearch/best.json'; // autoresearch best score, bundled at build
 import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
 import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig } from '../agent/models.js';
@@ -484,7 +486,7 @@ export const agentChatActions = {
         const ready = providers.filter(p => p.ready);
         const act = providers.find(p => p.active);
         return {
-          providers, bench: ag.bench, benchCases: EVAL_CASES.length, onBench: (id) => this.agentBench(id),
+          providers, bench: ag.bench, benchCases: EVAL_CASES.length, broadCases: BROAD_CASES.length, autoresearch: AR_BEST, onBench: (id) => this.agentBench(id),
           readiness: [
             { label: 'Rule parser', ok: true, detail: 'Built in and always available; answers when no model is connected or a model call fails.' },
             { label: tr('models.key_storage'), ok: true, detail: ag.modelMode === 'hosted' ? tr('models.key_storage_hosted') : ag.modelMode === 'server' ? tr('models.key_storage_server') : tr('models.key_storage_browser') },
