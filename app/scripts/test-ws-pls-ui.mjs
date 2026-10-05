@@ -81,9 +81,9 @@ await pg.selectOption('[data-testid=f80-engine]', 'cpm'); await pg.waitForTimeou
 ok((await vizOf())[0] === await cpmOf(), 'CPM chosen: the same rows on CPM dates');
 await pg.selectOption('[data-testid=f80-engine]', 'airl'); await pg.waitForTimeout(300);
 ok((await vizOf()).join() === lev.join(), 'back to AIRL: the levelled dates again');
-await pg.fill('[data-testid=f80-cap]', '2'); await pg.waitForTimeout(200);
+await pg.uncheck('[data-testid=f80-keepall]'); await pg.fill('[data-testid=f80-cap]', '2'); await pg.waitForTimeout(200);
 ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F40.backups'))) === 2 && !!(await pg.$('[data-testid=f80-cap-full]')), 'Scenarios kept: writes the Workplace setting and warns at the limit');
-await pg.fill('[data-testid=f80-cap]', '10'); await pg.waitForTimeout(200);
+await pg.fill('[data-testid=f80-cap]', '10'); await pg.check('[data-testid=f80-keepall]'); await pg.waitForTimeout(200);
 ok(/3/.test(await pg.innerText('[data-testid=f80-msg]')), 'the message counts the Gantt sheets written (B on screen, A, A with monsoon)');
 // derived: B was forked from A before A took the merge, so it is Outdated
 await click('[data-testid=tab-derived]'); await pg.waitForTimeout(300);
