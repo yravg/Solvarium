@@ -46,6 +46,25 @@ Rules
 | **SolvaReport** | Report packs and exports | `analysis/reports/*` |
 | **SolvaImport** | Read / write XER, Spider, MSP, PSPLIB, Excel | `io/*` |
 
+## Brand lockup (decided 2026-10-05)
+
+The name carries no "schedule" or "plan" word (like Primavera, Spider, Asta, Synchro, Alice). The category word travels in a
+descriptor that always sits next to the name.
+
+- Lockup: **Solvarium** · *Scheduling & Planning Intelligence*
+- One-liner: "Solvarium: the multi-solver scheduling and planning platform. CPM, levelling, optimisation, risk and generative
+  what-ifs in one place."
+- Engine line: "Powered by the Solvarium Engine Suite."
+- Page title / meta: "Solvarium – Project Scheduling & Planning Software"
+- Landing H1: "Plan and schedule with every solver in one platform."
+- Repo / store / docs header: "Solvarium, scheduling and planning software for construction and offshore projects."
+- Product tiers: **Solvarium Plan** (workspace: Gantt, scenarios, agent), **Solvarium Engine Suite** (solvers),
+  **Solvarium Risk** and **Solvarium Forensic** (analysis modules).
+- First mention of any module in UI or docs carries its descriptor, e.g. "SolvaRisk (schedule risk analysis)".
+- Domain: solvarium.com is taken; use solvarium.app or getsolvarium.com until checked.
+
+Visual version: `solvarium-brand.html` (logo, lockup, module map).
+
 ## Compare view
 
 **Solver Compare**: run SolvaOpt algorithms, SolvaSpider and AIRL on the same schedule and objective; one table of finish,
