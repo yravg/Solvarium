@@ -447,7 +447,7 @@ export default function AgentTab({ v, compact = false }) {
             <div key={m.key} style={{ alignSelf: 'stretch' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}>
                 <AgentAvatar size={18} />
-                <span>{tr('agenttab.schedule_agent')}</span>
+                <span>{m.agentLabel ? m.agentLabel : tr('agenttab.schedule_agent')}</span>
                 <span style={{ fontFamily: mono, fontSize: 10, color: '#B3A88C' }}>{formatAgentTime(m.t, m.elapsedMs)}</span>
                 {m.mode && m.mode.startsWith('llm:') ? <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 6px', borderRadius: 8, background: '#F6F0E2', color: '#8A8264' }}>LLM</span> : null}
               </div>
