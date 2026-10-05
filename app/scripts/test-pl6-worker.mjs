@@ -174,9 +174,15 @@ console.log('NFR-003 the calculation command, the recorded Level run and an agen
   const c = headless(spiderProject(2000));
   await c.spiderLevelRun({});
   const before = c.leveled;
+  page.rsc = 0; const sp0 = spawned.spider;
   await c.agentSend('Add 1 day to #A5');
   const m = c.state.agent.msgs.find(v => v.proposal);
   ok(m && m.proposal.status === 'pending', 'an edit on the Spider plan is a proposal');
+  // the before / after of the proposal: levelled in a spider worker, the line lands on the message when it arrives
+  eq([page.rsc, spawned.spider - sp0], [0, 1], 'the impact of the proposal on 2,000 activities is levelled in one worker, not on the page (the card shows the line when it arrives)');
+  await until(() => c.state.agent.msgs.find(v => v.proposal).proposal.impact);
+  const imp = c.state.agent.msgs.find(v => v.proposal).proposal.impact;
+  eq([imp.engine, imp.unit, imp.before, typeof imp.after, imp.after >= imp.before, page.rsc], ['spider', 'wd', Math.round(c.spiderRunOf(before).summary.durPlanD * 10) / 10, 'number', true, 0], 'the Spider impact line arrives on the pending proposal (before = the plan on screen), nothing levelled on the page');
   page.rsc = 0; s0 = spawned.spider; const p0 = c.project;
   c.agentDecide(m.t, true);
   c.agentDecide(m.t, true); // a second click while the worker levels

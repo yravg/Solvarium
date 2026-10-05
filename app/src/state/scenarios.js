@@ -60,6 +60,7 @@ export const scenarioActions = {
   attachProposalImpact(proposal) {
     if (!proposal || !this.project || !this.E) return proposal;
     const spImpact = this.spiderProposalImpact ? this.spiderProposalImpact(proposal) : null; // a Spider project: before / after from the Spider engine (state/spider.js)
+    if (spImpact === 'later') return proposal; // NFR-003: a large Spider RSC plan: the impact arrives from the worker through patchProposalImpact
     if (spImpact) return { ...proposal, impact: spImpact };
     const unit = this.unit();
     const impact = Agent.estimateProposalImpact(
@@ -69,6 +70,24 @@ export const scenarioActions = {
     impact.finishLabel = this.fmtDate(impact.makespanAfter);
     impact.unit = unit;
     return { ...proposal, impact };
+  },
+  /** the impact line of a pending proposal, when it was made off the page (state/spider.js spiderProposalImpact). The worker may answer before the
+   *  reply is on the thread (agentReply holds it for the step animation): then the line waits here and agentPush puts it on the message. */
+  patchProposalImpact(id, impact) {
+    this.setState(s => {
+      const i = s.agent.msgs.findIndex(m => m.proposal && m.proposal.id === id);
+      if (i < 0) { (this._lateImpact ||= new Map()).set(id, impact); return null; }
+      if (s.agent.msgs[i].proposal.status !== 'pending') return null;
+      const msgs = s.agent.msgs.slice();
+      msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, impact } };
+      return { agent: { ...s.agent, msgs } };
+    });
+  },
+  lateProposalImpact(msg) {
+    const id = msg && msg.proposal && msg.proposal.id, late = this._lateImpact;
+    if (!id || !late || !late.has(id)) return msg;
+    const impact = late.get(id); late.delete(id);
+    return msg.proposal.status === 'pending' && !msg.proposal.impact ? { ...msg, proposal: { ...msg.proposal, impact } } : msg;
   },
   restoreScenario(id) {
     const sc = (this.scenarios || []).find(s => s.id === id);
