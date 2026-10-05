@@ -61,7 +61,8 @@ descriptor that always sits next to the name.
 - Product tiers: **Solvarium Plan** (workspace: Gantt, scenarios, agent), **Solvarium Engine Suite** (solvers),
   **Solvarium Risk** and **Solvarium Forensic** (analysis modules).
 - First mention of any module in UI or docs carries its descriptor, e.g. "SolvaRisk (schedule risk analysis)".
-- Domain: solvarium.com is taken; use solvarium.app or getsolvarium.com until checked.
+- Domain (owner, 2026-10-05): **solvarium.yraveragehub.com**, a subdomain of the yraveragehub family. solvarium.com is owned by someone else; solvarium.app / .io are fallbacks if a standalone domain is wanted later.
+  DNS record for the subdomain is not created yet (does not resolve).
 
 Visual version: `solvarium-brand.html` (logo, lockup, module map).
 
