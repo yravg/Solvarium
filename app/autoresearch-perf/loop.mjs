@@ -17,7 +17,8 @@ import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url));
 export const FILES = { knobs: here + '../perf.config.mjs', results: here + 'results.tsv', best: here + 'best.json', snapshot: here + 'best.snapshot.mjs', prepare: here + 'prepare.mjs' };
 export const HEADER = 'timestamp\tknobs_sha\tscore\tgzip_kb\tlcp_ms\ttbt_ms\tready_ms\theap_mb\tchunks\tsuites\tstatus\tdescription';
-export const NOISE = 15; // score points (~ 15 KB gzip or 150 ms of LCP+TBT): run-to-run spread measured at the baseline
+export const NOISE = 60; // score points: identical builds scored 1269.6 / 1381.6 / 1384.4 / 1398.8 / 1402.5 (LCP + TBT swing at 4x CPU), so
+// a change that moves no bytes needs > 60 to count; a byte cut shows in gzipKB, which does not jitter
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
