@@ -1,6 +1,7 @@
 // Browser-safe live-train metadata (no node:fs). Node versioning lives in liveTrain.js.
+import { STORAGE_KEYS } from '../ids.js';
 export const LIVE_TRAIN_VERSION = 'v1.0009';
-export const LIVE_TRAIN_LS_KEY = 'airl.liveTrain.autoApply';
+export const LIVE_TRAIN_LS_KEY = STORAGE_KEYS.liveTrainAutoApply;
 
 export function readLiveTrainOn() {
   try {

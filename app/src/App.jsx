@@ -36,6 +36,7 @@ import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
+import { tabLabelKey } from './ids.js';
 import { chooseStorage } from './projects/remoteStorage.js';
 import { openPlanApi } from './projects/planApi.js';
 
@@ -78,6 +79,7 @@ import { StatusBar } from './workspace/ShellChrome.jsx';
 import ShellBar from './workspace/shell/ShellBar.jsx';
 import { ganttEditActions } from './state/ganttEdit.js';
 import { ganttMotionActions } from './state/ganttMotion.js';
+import { reportFailure, bestEffort } from './util/safe.js';
 import { signalsActions } from './state/signalsView.js';
 import { whyActions } from './state/whyView.js';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';
@@ -133,7 +135,7 @@ export default class App extends React.Component {
     // Load j120 manifest for the file picker
     fetch('/uploads/j120-manifest.json').then(r => r.ok ? r.json() : null).then(map => {
       if (map && Object.keys(map).length) { this._j120Map = map; this.setState({ j120MapReady: true }); }
-    }).catch(() => {});
+    }).catch(bestEffort('j120 manifest: optional, the picker stays empty without it'));
     const fetchText = (n) => {
       const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
       if (emb && emb.sm && /j12051_2/.test(n)) return Promise.resolve(emb.sm);
@@ -148,7 +150,7 @@ export default class App extends React.Component {
     });
     // UI-002: a link with #tab=...&sc=... reopens the same view. After the session reopen, not beside it: two concurrent opens of one
     // version raced, and the page came up without what the version had saved (risk ranges, TIA events).
-    reopen().catch(() => {}).then(() => this.viewUrlStart());
+    reopen().catch(e => reportFailure(this, tr('ws.act.failed_reopen'), e)).then(() => this.viewUrlStart());
     // T-10-06: the single file and a signed-out visitor stay on localStorage; signed in, the organisation's storage takes over.
     chooseStorage({ embed: typeof window !== 'undefined' && !!window.__AIRL_EMBED__ }).then(b => {
       document.documentElement.dataset.store = b.mode;
@@ -160,7 +162,7 @@ export default class App extends React.Component {
   componentWillUnmount() { if (this._unLoc) this._unLoc(); this.viewUrlStop(); clearInterval(this._playH); this.stopLoop(); window.removeEventListener('keydown', this.onProjEsc); }
   /** Hosted: the organisation's model requests against its limit (T-12-02); a no-op elsewhere. */
   refreshAiUsage() {
-    if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(() => {});
+    if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(bestEffort('AI usage counter: no API in this build'));
   }
   componentDidUpdate(prevProps, prevState) {
     updateEffects.runDidUpdate(this, prevState); // the named effects of an update, in order (state/didUpdate.js, CODE-20)
@@ -213,7 +215,7 @@ export default class App extends React.Component {
       key: k, label, on: st.objective === k, disabled: k === 'cost' && !!(this.project && this.project.domain), // ARCL (surgery/mfg) is time-objective only
       onClick: () => this.setState({ objective: k }),
     }));
-    const tabItem = (k) => ({ key: k, label: tr('ws.tab.' + k), on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
+    const tabItem = (k) => ({ key: k, label: tr(tabLabelKey(k)), on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
     const labTabs = LAB_TABS.map(tabItem);
     const labCur = labTabs.find(t => t.on);
     const moreItems = [

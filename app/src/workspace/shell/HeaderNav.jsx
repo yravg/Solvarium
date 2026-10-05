@@ -8,9 +8,9 @@ import { usePanels } from './adapter.js';
 import * as HN from '../logic/headerNav.js';
 import { getQuick } from '../logic/quick.js';
 import { useFuse, setFuse } from '../logic/fusePref.js';
+import { tabLabelKey } from '../../ids.js';
 
-const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'sim', 'how', 'drag', 'valid'];
-export const tabName = (k) => (TABS.includes(k) ? tr('ws.tab.' + k) : k);
+export const tabName = (k) => tr(tabLabelKey(k));
 
 const Seg = ({ value, options, onPick, testid }) => (
   <div className="seg" role="radiogroup">{options.map(([k, l]) => <button type="button" key={k} role="radio" aria-checked={value === k ? 'true' : 'false'} className={'pill' + (value === k ? ' on' : '')} data-testid={testid + '-' + k} onClick={() => onPick(k)}>{l}</button>)}</div>

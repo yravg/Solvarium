@@ -11,7 +11,6 @@ import { reportFromRows } from './reportFormats.js';
 
 export { SPIT_TREND, SPIT_PMR };
 export const MAX_OBJECTS = 8;
-export const DIRECTIVES = ['Finish', 'Start'];
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export const validIso = (s) => ISO.test(s || '') && !isNaN(Date.parse(s + 'T00:00:00Z'));
 

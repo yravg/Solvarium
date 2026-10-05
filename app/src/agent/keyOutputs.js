@@ -17,4 +17,3 @@ export function keyOutputs(m) {
   if (m.text && m.text.length > 400) out.push({ kind: 'documents', label: 'Answer as a document', open: null, download: { name: 'agent-answer.md', mime: 'text/markdown', text: m.text } });
   return out;
 }
-export const OUTPUT_KINDS = ['edits', 'views', 'sources', 'documents'];
