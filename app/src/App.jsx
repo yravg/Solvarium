@@ -10,6 +10,7 @@ import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import ModelSetupTab from './views/ModelSetupTab.jsx';
+import TeamTab from './views/TeamTab.jsx';
 import KpiStrip from './views/KpiStrip.jsx';
 import SimulateTab from './views/SimulateTab.jsx';
 import HowTab from './views/HowTab.jsx';
@@ -69,6 +70,7 @@ import { spiderActions } from './state/spider.js';
 import { workspaceActions } from './state/workspace.js';
 import { historyActions } from './state/history.js';
 import { viewUrlActions } from './state/viewUrl.js';
+import { teamActions } from './state/team.js';
 import { wsWindowActions, wsInitial } from './state/wsWindows.js';
 import WindowHost from './workspace/WindowHost.jsx';
 import { StatusBar } from './workspace/ShellChrome.jsx';
@@ -80,7 +82,7 @@ import { whyActions } from './state/whyView.js';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions, teamActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -263,7 +265,7 @@ export default class App extends React.Component {
 
     if (!ready) {
       return {
-        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
+        ...chrome, kpis: [], stages: [], kpiVisible: !['projects', 'how', 'valid', 'models', 'team', ...ANALYSIS_TABS].includes(st.tab), statusText: 'LOADING ENGINE…', statusBg: '#EAE0CC', statusColor: '#5C6B60', refChip: '', engineStatus: 'loading engine.js…',
         smFileRef: this.smFileRef, importError: '', onImportFile: this.onImportFile, onExportCSV: () => {}, onExportXER: () => {}, exportItems: [], exportOpen: false, onExportToggle: () => {},
         simVisible: true, dragVisible: false, dataVisible: false, validVisible: false, ganttVisible: false, prioRows: [], prioH: 10, ruleLabel: '', gw: 968, gh: 200,
         gBands: [], gGrid: [], gLinks: [], gBars: [], gMilestones: [], gLabels: [], gGhosts: [], hasDeadline: false, dlX: 0, dlLabel: '', showLinks: false,
@@ -272,7 +274,7 @@ export default class App extends React.Component {
         tourVisible: false, playLabel: '▶ Play', speedChips: [], phaseText: 'Loading…', progressPct: 0,
         startDate: st.startDate, onStartDate: () => {}, refCmpVisible: false, refCmpRows: [], refCmpNote: '',
         onLevel: () => {}, onOptimize: () => {}, onReset: () => {}, optimizeLabel: 'Optimize', onPlayPause: () => {}, onStepOnce: () => {}, onSkipPhase: () => {}, onRestartTour: () => {},
-        ...this.tweakVals(), ...this.howVals(st, false), ...this.agentVals(st, false),
+        ...this.tweakVals(), ...this.howVals(st, false), ...this.agentVals(st, false), ...this.teamVals(st),
       };
     }
 
@@ -585,7 +587,7 @@ export default class App extends React.Component {
 
     return {
       // chrome
-      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['projects', 'how', 'valid', 'models', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
+      ...chrome, kpis, playChip: playback ? { label: (playback.playing ? '▶ ' : '⏸ ') + 'Playback ' + playback.date, onClick: goTimecost } : null, stages, kpiVisible: !['projects', 'how', 'valid', 'models', 'team', ...ANALYSIS_TABS].includes(st.tab), statusText, statusBg, statusColor, refChip, domainBadge,
       onScenSetBaseline: this.setChangeBaselineNow,
       startDate: st.startDate, startLabel: this.fmtDate(0), onStartDate: (e) => this.setState({ startDate: e.target.value || '2024-07-15' }),
       smFileRef: this.smFileRef, importError: st.importError || '', onImportFile: this.onImportFile, onExportCSV: this.onExportCSV, onExportXER: this.onExportXER,
@@ -698,6 +700,7 @@ export default class App extends React.Component {
       ...this.tweakVals(),
       // how it works
       ...this.howVals(st, ready),
+      ...this.teamVals(st),
       // scheduling agent
       ...this.agentVals(st, ready),
     };
@@ -726,6 +729,7 @@ export default class App extends React.Component {
           {v.simVisible ? <SimulateTab v={v} /> : null}
           {v.agentVisible ? <AgentTab v={v} /> : null}
           {v.modelsVisible ? <ModelSetupTab v={v} /> : null}
+          {v.teamVisible ? <TeamTab v={v} /> : null}
           {v.howVisible ? <HowTab v={v} /> : null}
           {v.ganttVisible ? (() => { const pn = this.panesNow(); return (
             <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
