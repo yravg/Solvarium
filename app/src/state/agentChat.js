@@ -478,6 +478,7 @@ export const agentChatActions = {
             // Claude (login): checks the sign-in of Claude Code (starts its browser login when signed out); the first connected model becomes the chat default
             onConnect: async (f) => { const r = await this.agentModelTest(p.id, { ...f, login: true }); if (r.ok && r.cfg && !r.cfg.on) this.agentModelSet({ on: true, providerId: p.id }); },
             onDisconnect: () => this.agentModelSet({ provider: { id: p.id, disconnect: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }),
+            onUse: () => this.agentModelSet({ on: true, providerId: p.id }), // make this connection the chat default from its own card
           };
         });
         const ready = providers.filter(p => p.ready);
