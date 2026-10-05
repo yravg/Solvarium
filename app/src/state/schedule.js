@@ -336,9 +336,18 @@ export const scheduleActions = {
     }
     return new Set();
   },
+  // The removal-based drag table of the Drag Lab (and the agent's drag facts): one CPM or AIRL pass per activity, cached per schedule.
+  // NFR-003: from 2,000 activities the passes run in the offPage worker (job dragTable) and the first call returns a stand-in
+  // { pending: true, rows: [] }; the table lands in the cache when it arrives and the screen is redrawn. An answer for a schedule that changed
+  // meanwhile is dropped (the cache object was replaced). Under 2,000 activities the table is made at once, as before.
   dragTable(mode) {
-    const key = mode + ':' + this.state.editRev + ':' + (this.leveled ? this.span(this.leveled) : 'x');
-    if (!this._dragCache[key]) this._dragCache[key] = this.E.computeDragTable(this.project, { mode, order: this.order });
-    return this._dragCache[key];
+    const key = mode + ':' + this.state.editRev + ':' + (this.leveled ? this.span(this.leveled) : 'x'), cache = this._dragCache;
+    if (cache[key]) return cache[key];
+    const project = this.project, o = { mode, order: this.order };
+    if (project.activities.length < 2000) return (cache[key] = this.E.computeDragTable(project, o));
+    cache[key] = { pending: true, rows: [], mode };
+    import('../workspace/logic/offPage.js').then(m => m.offPage('dragTable', [project, o], () => this.E.computeDragTable(project, o)))
+      .then(t => { if (this._dragCache === cache) { cache[key] = t; this.forceUpdate(); } }, () => { if (this._dragCache === cache) delete cache[key]; });
+    return cache[key];
   },
 };
