@@ -6,8 +6,13 @@ import * as V from '../logic/versions.js';
 import * as S from '../logic/schedulePage.js';
 import { fmtDate, nextPeriod, latestCutoff, reviveProject } from '../../projects/store.js';
 import { createAuditLog, auditUser } from '../../projects/auditLog.js';
+import { loadBookmarks } from '../logic/viewState.js';
+import { projectHash } from '../logic/refBooks.js';
+import { addStrings } from '../../i18n/index.js';
+import ui6 from '../../i18n/ws/ui6.js';
 import { useWatch, useAppRev, useRun, Btn, Chip, Sec, Tabs, Kpi, Check, stamp, hhmm, downloadText } from './c08kit.jsx';
 
+addStrings(ui6);
 const STATE_KIND = { Draft: 'warn', Calculated: 'warn', Saved: 'good', Updated: 'good', Scenario: 'na', Truncated: 'na', Baseline: 'good', Exported: 'na' };
 const ACCEPT = '.xer,.xml,.p6xml,.xlsx,.xlsm,.sm,.json,.sprj,.txt';
 
@@ -84,7 +89,7 @@ export default function F05Window({ api, props }) {
   const clearBaseline = () => run(async () => { api.commit(V.withBaseline(project, null), t('ws.ver.baseline_label')); setOk(t('ws.ver.baseline_cleared')); });
 
   // ---- project page (PlanLab WS-003 / 004 / 006 / 007 / 010): baseline, editors and last update per schedule, the Open caret, saved tags
-  const [bl, setBl] = React.useState({});
+  const [bl, setBl] = React.useState({}), [hashes, setHashes] = React.useState({});
   const [ren, setRen] = React.useState(null);
   const [del, setDel] = React.useState(null);
   const [tagName, setTagName] = React.useState('');
@@ -92,11 +97,11 @@ export default function F05Window({ api, props }) {
     if (tab !== 'versions' || !row) return undefined;
     let dead = false;
     // ponytail: reads every stored version once to name its baseline; keep the reference on the version record when projects hold many large versions
-    Promise.all(row.cutoffs.filter(c => c.id !== active.cutoff.id).map(c => store.loadVersion(c.id).then(v => [c.id, V.baselineOf(v.project)], () => [c.id, null]))).then(e => { if (!dead) setBl(Object.fromEntries(e)); });
+    Promise.all(row.cutoffs.filter(c => c.id !== active.cutoff.id).map(c => store.loadVersion(c.id).then(v => [c.id, V.baselineOf(v.project), projectHash(v.project)], () => [c.id, null, null]))).then(e => { if (!dead) { setBl(Object.fromEntries(e.map(x => [x[0], x[1]]))); setHashes(Object.fromEntries(e.filter(x => x[2]).map(x => [x[0], x[2]]))); } });
     return () => { dead = true; };
   }, [tab, row && row.id, row && row.cutoffs.length, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const tagsOf = (cid) => { try { return S.listTags(store, cid); } catch { return []; } };
-  const srows = row ? S.scheduleRows(row, { audit, projects: rows, baselines: { ...bl, [active.cutoff.id]: baseline }, openCid: active.cutoff.id, scenarios: app.scenarios || [], tags: Object.fromEntries(row.cutoffs.map(c => [c.id, tagsOf(c.id)])) }) : [];
+  const srows = row ? S.scheduleRows(row, { audit, projects: rows, baselines: { ...bl, [active.cutoff.id]: baseline }, openCid: active.cutoff.id, hashes: { ...hashes, [active.cutoff.id]: projectHash(project) }, bookmarks: loadBookmarks(), scenarios: app.scenarios || [], tags: Object.fromEntries(row.cutoffs.map(c => [c.id, tagsOf(c.id)])) }) : [];
   const caret = (e, r, c) => {
     const act = {
       newtab: () => window.open(app.viewShareUrl({ tab: 'gantt', project: row.code, version: c.label }), '_blank', 'noopener'),
@@ -208,7 +213,7 @@ export default function F05Window({ api, props }) {
             <>
               <div className="c8-scroll">
                 <table className="c4-tbl" data-testid="f05-versions" data-page="f05-schedules">
-                  <thead><tr><th>{t('ws.ver.version')}</th><th>{t('ws.ver.file')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th>{t('ws.ver.state')}</th><th>{t('ws.ver.baseline')}</th><th>{t('ws.ver.editors')}</th><th>{t('ws.ver.last_update')}</th><th>{t('ws.ver.feed')}</th><th /></tr></thead>
+                  <thead><tr><th>{t('ws.ver.version')}</th><th>{t('ws.ver.file')}</th><th>{t('ws.ver.date')}</th><th className="n">{t('ws.ver.acts')}</th><th>{t('ws.ver.state')}</th><th>{t('ws.ver.baseline')}</th><th>{t('ws.ui6.col_type')}</th><th>{t('ws.ver.editors')}</th><th>{t('ws.ver.last_update')}</th><th>{t('ws.ui6.col_outdated')}</th><th>{t('ws.ui6.col_bookmarks')}</th><th>{t('ws.ver.feed')}</th><th>{t('ws.ui6.col_actions')}</th></tr></thead>
                   <tbody>
                     {srows.filter(r => r.kind === 'schedule').map(r0 => row.cutoffs.find(c => c.id === r0.id)).map(c => {
                       const lc = stateOf(c), isOpen = active.cutoff.id === c.id, sr = srows.find(r => r.key === 'v' + c.id) || { editors: [] };
@@ -219,7 +224,10 @@ export default function F05Window({ api, props }) {
                           <td className="c4-mono">{V.versionFileName(row.code, c.ver)}</td><td className="c8-nw">{fmtDate(c.cutoff_date)}</td><td className="n">{c.activity_count}</td>
                           <td><Chip kind={STATE_KIND[lc.state]} testid={'f05-state-' + c.ver}>{t('ws.ver.s_' + lc.state.toLowerCase())}</Chip>{lc.superseded ? <Chip kind="na" title={t('ws.ver.immutable')}>{t('ws.ver.locked')}</Chip> : null}{lc.exported ? <Chip kind="na">{t('ws.ver.s_exported')}</Chip> : null}</td>
                           <td>{lc.baseline ? <Chip kind="good" testid={'f05-bl-' + c.ver}>{t('ws.ver.bl_mark')}</Chip> : ''}<span data-testid={'f05-blof-' + c.ver}>{sr.baseline || ''}</span></td>
+                          <td data-testid={'f05-type-' + c.ver}>{t('ws.ui6.t_' + sr.type)}</td>
                           <td data-testid={'f05-editors-' + c.ver}>{sr.editors.join(', ')}</td><td className="c8-nw" data-testid={'f05-last-' + c.ver}>{sr.last ? stamp(sr.last) : ''}</td>
+                          <td data-testid={'f05-outdated-' + c.ver}>{sr.outdated ? <Chip kind="warn" title={t('ws.ui6.outdated_tip')}>{t('ws.ui6.outdated_yes')}</Chip> : ''}</td>
+                          <td className="n" data-testid={'f05-bm-' + c.ver}>{sr.bookmarks || ''}</td>
                           <td className="c4-muted">{feedOf(c)}</td>
                           <td style={{ whiteSpace: 'nowrap' }} onClick={e => e.stopPropagation()}>
                             {!isOpen ? <Btn kind="link" onClick={() => openVersion(row, c)} data-testid={'f05-open-' + c.ver}>{t('ws.ver.open')}</Btn> : null}
@@ -231,7 +239,7 @@ export default function F05Window({ api, props }) {
                         {srows.filter(r => (r.kind === 'tag' && r.cid === c.id) || (r.kind === 'clone' && isOpen)).map(r => (
                           <tr key={r.key} className="c4-muted" data-testid={'f05-sub-' + r.key}>
                             <td colSpan={5} style={{ paddingLeft: 14 * r.depth + 8 }}>{'└ '}{r.name} <Chip kind="na">{t('ws.ver.k_' + r.kind)}</Chip></td>
-                            <td /><td>{r.editors.join(', ')}</td><td className="c8-nw">{r.last ? stamp(r.last) : ''}</td><td />
+                            <td /><td>{r.kind === 'clone' ? t('ws.ui6.t_cloned') : ''}</td><td>{r.editors.join(', ')}</td><td className="c8-nw">{r.last ? stamp(r.last) : ''}</td><td /><td /><td />
                             <td style={{ whiteSpace: 'nowrap' }}>{r.kind === 'tag'
                               ? <><Btn kind="link" onClick={() => restoreTag(r)} data-testid={'f05-tag-restore-' + r.id}>{t('ws.ver.tag_restore')}</Btn><Btn kind="link" onClick={() => setBaseline(row, c, r)} disabled={api.role() === 'viewer'} data-testid={'f05-tag-setbl-' + r.id}>{t('ws.ver.set_baseline')}</Btn><Btn kind="link" onClick={() => setDel(r)}>{t('ws.ver.m_delete')}</Btn></>
                               : <Btn kind="link" onClick={() => app.restoreScenario(r.id)}>{t('ws.ver.open')}</Btn>}</td>
@@ -242,6 +250,12 @@ export default function F05Window({ api, props }) {
                     })}
                   </tbody>
                 </table>
+              </div>
+              <div className="c8-bar" data-testid="f05-page-actions">
+                <Btn onClick={() => run(async () => { const n = await store.saveVersion(active.cutoff.id, {}); await after(t('ws.ver.cloned', { label: n.label })); })} disabled={api.role() === 'viewer'} data-testid="f05-add-schedule" {...api.tip(t('ws.ui6.add_schedule_t'))}>{t('ws.ui6.add_schedule')}</Btn>
+                <label className="c4-btn" style={{ cursor: 'pointer' }}>{t('ws.ui6.upload_schedule')}<input type="file" accept={ACCEPT} onChange={onFile} style={{ display: 'none' }} data-testid="f05-upload" /></label>
+                <span className="c4-grow" />
+                <div data-testid="f05-derived" className="c4-sub"><b>{t('ws.ui6.derived')}</b>: {(() => { const d = S.derivedPanel(srows, active.cutoff.id); return d.length ? d.map(r => r.name).join(', ') : t('ws.ui6.derived_none'); })()}</div>
               </div>
               <div className="c8-bar" data-testid="f05-tags">
                 <b>{t('ws.ver.tags_title')}</b>
