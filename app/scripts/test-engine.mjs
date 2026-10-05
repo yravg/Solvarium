@@ -70,6 +70,20 @@ console.log('\n— P6 extensions: absent fields ⇒ identical schedules; present
   const ns = E.solveCPM(negSS);
   // B: ES 5, LS 1 -> TF B -4; A: LS = 1 - 5 = -4 -> TF A -4
   chk(ns.TF.B === -4 && ns.TF.A === -4, 'SS+5 under FNLT: TF A = TF B = -4 (got ' + ns.TF.A + '/' + ns.TF.B + ')');
+  // QA-12: SS from a started activity to a started / complete successor (the open in-progress parity gap, gated as a ceiling in
+  // test:analysis-parity). Pins the day-grid rule of the backward pass so a change to it is deliberate: a Complete successor never limits
+  // its predecessor; an Active successor limits it through its REMAINING late start (RLS), not its frozen actual start.
+  const ssp = { key: 'custom', unit: 'd', horizon: 60, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, 60) }, resources: [], dataDate: 5, activities: [
+    { id: 'A', name: 'A', dur: 6, preds: [], req: {}, status: 'Active', actStart: 0, remain: 3 },
+    { id: 'B', name: 'B', dur: 6, preds: [{ id: 'A', type: 'SS', lag: 2 }], req: {}, status: 'Active', actStart: 2, remain: 4 },
+    { id: 'D', name: 'D', dur: 2, preds: [{ id: 'A', type: 'SS', lag: 1 }], req: {}, status: 'Complete', actStart: 1, actFinish: 3 },
+    { id: 'C', name: 'C', dur: 2, preds: [{ id: 'B', type: 'FS', lag: 0 }, { id: 'A', type: 'FS', lag: 0 }], req: {} }] };
+  const sr = E.solveCPM(ssp);
+  chk(sr.EF.A === 8 && sr.RS.B === 5 && sr.EF.B === 9 && sr.makespan === 11, 'SS to started successor: forward pass A EF 8, B resumes at the data date 5, finish 11');
+  chk(sr.LF.B === 9 && sr.TF.B === 0 && sr.LF.D === 3 && sr.TF.D === 0, 'started successor B LF 9 (TF 0); complete successor D frozen (TF 0)');
+  const noD = JSON.parse(JSON.stringify(ssp)); noD.calendars = ssp.calendars; noD.activities = noD.activities.filter(a => a.id !== 'D');
+  chk(E.solveCPM(noD).LF.A === sr.LF.A, 'the complete successor D does not change A late finish');
+  chk(sr.LF.A === 6 && sr.TF.A === -2, 'A late finish from B remaining late start 5 - lag 2 + remain 3 = 6, TF -2 (P6 gap: see test:analysis-parity; got LF ' + sr.LF.A + ', TF ' + sr.TF.A + ')');
 }
 
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll checks passed');

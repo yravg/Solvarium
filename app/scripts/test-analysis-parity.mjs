@@ -633,6 +633,10 @@ if (existsSync(P6_DIR)) {
     if (must.has(f) && text && st.state === 'passed') { const a = runParity(text); if (a.state === 'failed') { activeGap += a.mismatches; console.log('  · fixture #' + idx + ': ' + a.mismatches + ' mismatches on in-progress activities (known solver gap, not gated)'); } }
     if (must.has(f) && text) { let rt; try { rt = runParity(writeXER(p6xmlToTables(writeP6XML(parseXER(text))).px), { scoreActive: false }).state; } catch (e) { rt = e.message; } ok(rt === 'passed', 'fixture #' + idx + ' still passes parity after a P6 XML round trip (' + rt + ')'); }
   });
+  // QA-12: the in-progress gap is gated as a ceiling that can only fall. Recorded 2026-10-05: 12 field mismatches on the clean fixtures (was 36
+  // in STATE.md). fixtures.local.json "active-gap-max" overrides it for a machine with another fixture set; lower it when the solver improves.
+  const gapMax = existsSync(local) ? (JSON.parse(readFileSync(local, 'utf8'))['active-gap-max'] ?? 12) : 12;
+  if (must.size) ok(activeGap <= gapMax, 'in-progress parity gap on the clean fixtures does not grow: ' + activeGap + ' <= ' + gapMax + ' recorded mismatches');
   console.log('  · ' + files.length + ' files: ' + Object.entries(tally).map(([k, v]) => v + ' ' + k).join(' · ') + ' · slowest ' + slow + ' ms · total ' + (Date.now() - t0) + ' ms');
   ok(!tally.error, 'no file throws');
 }
