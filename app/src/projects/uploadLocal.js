@@ -3,9 +3,10 @@
 // Identity is the project code: a project whose code already exists in the organisation is skipped, never
 // overwritten. Demo and tutorial projects are skipped: every account has them.
 import { isDemoGalleryProject } from './store.js';
+import { STORAGE_KEYS } from '../ids.js';
 
-const KEY = 'airl.projects.v1';
-const SCEN = 'airl.scenarios.v1:';
+const KEY = STORAGE_KEYS.projects;
+const SCEN = STORAGE_KEYS.scenariosPrefix;
 const J = (st, k, d) => { try { const v = JSON.parse(st.getItem(k) || 'null'); return v == null ? d : v; } catch { return d; } };
 export const recordId = (s) => String(s).replace(/[^\w.:-]+/g, '-').slice(0, 120) || 'x';
 const keysOf = (st) => { const out = []; for (let i = 0; i < (st.length || 0); i++) out.push(st.key(i)); return out; };
@@ -13,7 +14,7 @@ const keysOf = (st) => { const out = []; for (let i = 0; i < (st.length || 0); i
 /** Everything local, grouped per project as [kind, id, project, data] rows ready for the records API. */
 export function localBundle(st) {
   const db = J(st, KEY, { projects: [] });
-  const sessions = J(st, 'airl.agent.sessions.v1', []), lessons = J(st, 'airl.agent.lessons.v1', []);
+  const sessions = J(st, STORAGE_KEYS.sessions, []), lessons = J(st, STORAGE_KEYS.lessons, []);
   const scenKeys = keysOf(st).filter(k => k && k.startsWith(SCEN));
   const projects = (db.projects || []).map(p => {
     if (isDemoGalleryProject(p)) return { name: p.name, code: p.code, demo: true, records: [] };
@@ -25,7 +26,7 @@ export function localBundle(st) {
     for (const l of lessons.filter(l => l.project === code)) records.push(['lesson', recordId(l.id), id, l]);
     return { name: p.name, code, records };
   });
-  const updates = J(st, 'airl.updates.v1', []).map(u => ['update', recordId('u' + String(u.t).replace('.', '')), null, u]);
+  const updates = J(st, STORAGE_KEYS.updates, []).map(u => ['update', recordId('u' + String(u.t).replace('.', '')), null, u]);
   return { projects, updates };
 }
 
