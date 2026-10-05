@@ -107,4 +107,6 @@ export default {
   "spider.parity_mode_rsc": "Plano RSC do Spider", "spider.parity_rsc_with": "O plano nivelado reproduz o arquivo com o campo de prioridade {field}, {dir}", "spider.field_exportedAlapStart": "o início ALAP guardado no arquivo (um nivelamento anterior)",
   "spider.field_exportedAsapStart": "o início ASAP guardado no arquivo (um nivelamento anterior)", "spider.dragcal_hd": "CALENDÁRIO DO DRAG", "spider.dragcal_activity": "Atividade",
   "spider.dragcal_project": "Principal", "spider.dragcal_24h": "24 h",
+  // ENG-025 Spider Optimization pass
+  "spider.stamp_opt": "Spider RSC, passo de otimização (Solvarium)", "spider.level_opt": "Otimização (Solvarium)", "spider.level_opt_sub": "Busca de ordem do Solvarium sobre o despacho do Spider: 1.500 avaliações, semente 12, viabilidade verificada", "spider.opt_detail": "a partir de {base} ({baseH} h) · {n} avaliações, semente {seed} · {feasible}", "spider.opt_feasible": "viabilidade verificada", "spider.opt_infeasible": "NÃO verificada", "spider.parity_rsc_wait": "O plano nivelado está sendo verificado em segundo plano; ele aparecerá aqui quando estiver pronto.",
 };

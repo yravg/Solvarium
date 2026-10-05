@@ -107,4 +107,6 @@ export default {
   "spider.parity_mode_rsc": "Spider RSC योजना", "spider.parity_rsc_with": "समतल योजना प्राथमिकता क्षेत्र {field}, {dir} के साथ फ़ाइल को दोहराती है", "spider.field_exportedAlapStart": "फ़ाइल में रखा ALAP आरंभ (पहले का एक समतलन)",
   "spider.field_exportedAsapStart": "फ़ाइल में रखा ASAP आरंभ (पहले का एक समतलन)", "spider.dragcal_hd": "DRAG कैलेंडर", "spider.dragcal_activity": "गतिविधि",
   "spider.dragcal_project": "मुख्य", "spider.dragcal_24h": "24 घंटे",
+  // ENG-025 Spider Optimization pass
+  "spider.stamp_opt": "Spider RSC, अनुकूलन चरण (Solvarium)", "spider.level_opt": "अनुकूलन (Solvarium)", "spider.level_opt_sub": "Spider डिस्पैच पर Solvarium की क्रम खोज: 1,500 मूल्यांकन, सीड 12, व्यवहार्यता सत्यापित", "spider.opt_detail": "{base} ({baseH} h) से आरंभ · {n} मूल्यांकन, सीड {seed} · {feasible}", "spider.opt_feasible": "व्यवहार्यता सत्यापित", "spider.opt_infeasible": "सत्यापित नहीं", "spider.parity_rsc_wait": "समतल योजना की जाँच पृष्ठभूमि में हो रही है; तैयार होने पर यह यहाँ दिखेगी।",
 };

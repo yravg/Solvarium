@@ -107,4 +107,6 @@ export default {
   "spider.parity_mode_rsc": "خطة Spider RSC", "spider.parity_rsc_with": "تعيد الخطة المسوّاة إنتاج الملف بحقل الأولوية {field}، {dir}", "spider.field_exportedAlapStart": "بداية ALAP المحفوظة في الملف (تسوية سابقة)",
   "spider.field_exportedAsapStart": "بداية ASAP المحفوظة في الملف (تسوية سابقة)", "spider.dragcal_hd": "تقويم DRAG", "spider.dragcal_activity": "النشاط",
   "spider.dragcal_project": "الرئيسي", "spider.dragcal_24h": "24 ساعة",
+  // ENG-025 Spider Optimization pass
+  "spider.stamp_opt": "Spider RSC، خطوة التحسين (Solvarium)", "spider.level_opt": "التحسين (Solvarium)", "spider.level_opt_sub": "بحث Solvarium عن الترتيب فوق قواعد جدولة Spider: 1,500 تقييم، البذرة 12، تم التحقق من الجدوى", "spider.opt_detail": "انطلاقًا من {base} ({baseH} h) · {n} تقييم، البذرة {seed} · {feasible}", "spider.opt_feasible": "تم التحقق من الجدوى", "spider.opt_infeasible": "لم يتم التحقق", "spider.parity_rsc_wait": "يجري فحص الخطة المسوّاة في الخلفية؛ ستظهر هنا عندما تصبح جاهزة.",
 };

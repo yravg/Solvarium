@@ -107,4 +107,6 @@ export default {
   "spider.parity_mode_rsc": "Spider RSC 计划", "spider.parity_rsc_with": "平衡后的计划用优先级字段 {field}、{dir} 复现了该文件", "spider.field_exportedAlapStart": "文件中保存的 ALAP 开始（早先的一次资源平衡）",
   "spider.field_exportedAsapStart": "文件中保存的 ASAP 开始（早先的一次资源平衡）", "spider.dragcal_hd": "DRAG 日历", "spider.dragcal_activity": "作业",
   "spider.dragcal_project": "主日历", "spider.dragcal_24h": "24 小时",
+  // ENG-025 Spider Optimization pass
+  "spider.stamp_opt": "Spider RSC，优化步骤（Solvarium）", "spider.level_opt": "优化（Solvarium）", "spider.level_opt_sub": "Solvarium 在 Spider 调度规则上的排序搜索：1,500 次评估，种子 12，已验证可行性", "spider.opt_detail": "起点为 {base}（{baseH} h）· {n} 次评估，种子 {seed} · {feasible}", "spider.opt_feasible": "已验证可行性", "spider.opt_infeasible": "未验证", "spider.parity_rsc_wait": "资源平衡计划正在后台检查，完成后将显示在此处。",
 };
