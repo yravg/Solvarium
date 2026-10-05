@@ -1,12 +1,12 @@
 {
- "score": 1494,
- "gzipKB": 1009,
- "rawKB": 3090,
- "chunks": 256,
- "lcp": 3572,
- "tbt": 1278,
- "ready": 6447,
- "heap": 14,
+ "score": 1336.9,
+ "gzipKB": 886,
+ "rawKB": 2667,
+ "chunks": 275,
+ "lcp": 3700,
+ "tbt": 809,
+ "ready": 3734,
+ "heap": 13.2,
  "runs": 3,
  "suites": {
   "test:engine": true,
@@ -14,8 +14,8 @@
   "test:shell": true
  },
  "suitesOk": true,
- "sec": 75,
- "at": "2026-10-05T08:16:44.702Z",
+ "sec": 65,
+ "at": "2026-10-05T08:30:04.518Z",
  "knobs_sha": "3d1f897",
- "description": "8 main tabs lazy (views/tabs.lazy.js, React.lazy + one Suspense)"
+ "description": "cut entry edges: GanttCrit (Risk screens) loads with the criticality colour mode; agent health/report facts import Scorecard/pack on demand; argDigest split from cmdRegistry so access.js does not pull the command table"
 }

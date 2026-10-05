@@ -152,7 +152,7 @@ export { default as DataTab } from ${norm(join(here, '../src/views/DataTab.jsx')
 export { ImportReview } from ${norm(join(here, '../src/views/analysis/risk/Inputs.jsx'))};
 export { SsiTornado, EventTornado, tornadoSvg } from ${norm(join(here, '../src/views/analysis/risk/Results.jsx'))};
 export { critSource, critMarks, critBar, critColor, CritPanel } from ${norm(join(here, '../src/views/GanttCrit.jsx'))};
-export { default as GanttTab } from ${norm(join(here, '../src/views/GanttTab.jsx'))};
+export { default as GanttTab, loadCrit } from ${norm(join(here, '../src/views/GanttTab.jsx'))};
 export { playState, PlayBar } from ${norm(join(here, '../src/views/GanttPlay.jsx'))};
 export { tick as playTick } from ${norm(join(here, '../src/analysis/timecost/playback.js'))};
 export { uncertaintyToWorkbook, readUncertaintyWorkbook } from ${norm(join(here, '../src/io/xlsxGantt.js'))};`);
@@ -556,6 +556,7 @@ console.log('F28 Gantt criticality colour mode (T-49-02/10)');
   const dim = M.critBar(r0, { ...src, stale: true });
   ok(dim.barStyle.includes('opacity:.45'), 'out-of-date run dims the colours');
   const v = { gtActMode: true, gtRows: [{ ...r0, key: id0, id: id0, name: 'x', h: 24, fs: 11 }], gtLegend: [{ key: 'a', label: 'activity', swatch: '' }], gtModeChips: [], gtZoomChips: [], gtHeadCols: [], gtMonths: [], gtT2: [], gtBands: [], gtVLines: [], gtSum: {}, gtLinks: [], gtResRows: [], gtLinksToggle: () => {} };
+  await M.loadCrit(); // T-08-11: the criticality mode is a lazy chunk in the app
   const off = M.renderToString(M.createElement(M.GanttTab, { v, ctx: gctx({ risk: { result: real } }) }));
   const on = M.renderToString(M.createElement(M.GanttTab, { v, ctx: gctx({ risk: { result: real, ganttColor: 'crit' } }) }));
   ok(off.includes('gantt-crit-toggle') && !off.includes('gantt-crit-panel') && off.includes('#2F5347') && !on.includes('background:#2F5347') && on.includes('gantt-crit-panel') && txt(on).includes('Criticality index 0 % green → 100 % red'), 'toggle switches the Gantt to criticality colours with the panel and gradient legend; off restores the normal fill');
