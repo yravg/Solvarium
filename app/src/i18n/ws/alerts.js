@@ -151,5 +151,15 @@ const S = {
   'ws.alr.mail_body': ['Message', 'Pesan'],
   'ws.alr.mail_create': ['Create alert from e-mail', 'Buat peringatan dari e-mail'],
   'ws.alr.mail_tip': ['Quoted replies and signatures are dropped; the source shows "email from …"', 'Balasan kutipan dan tanda tangan dibuang; sumber menampilkan "email dari …"'],
+  'ws.alr.hooks_title': ['Send alerts to channels', 'Kirim peringatan ke kanal'],
+  'ws.alr.hooks_note': ['Webhook URLs are kept in this browser for you only, never saved with the schedule. A failed post is tried again twice.', 'URL webhook disimpan di browser ini untuk Anda saja, tidak pernah disimpan bersama jadwal. Kiriman yang gagal dicoba lagi dua kali.'],
+  'ws.alr.ch_slack': ['Slack', 'Kanal Slack'],
+  'ws.alr.ch_teams': ['Teams', 'Kanal Teams'],
+  'ws.alr.ch_discord': ['Discord', 'Kanal Discord'],
+  'ws.alr.hooks_save': ['Save channels', 'Simpan kanal'],
+  'ws.alr.hooks_saved': ['Channels saved in this browser', 'Kanal disimpan di browser ini'],
+  'ws.alr.hooks_bad': ['{c}: {e}', 'Kanal {c}: {e}'],
+  'ws.alr.send': ['Send to channels', 'Kirim ke kanal'],
+  'ws.alr.send_tip': ['Post this alert to the Slack, Teams and Discord webhooks set on the Rule alerts tab', 'Kirim peringatan ini ke webhook Slack, Teams dan Discord yang diatur di tab Peringatan aturan'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
