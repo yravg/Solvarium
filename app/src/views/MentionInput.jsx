@@ -11,7 +11,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 const KIND_COLORS = { wbs: '#7D5BA6', resource: '#3E7CB1', activity: '#2F6B4F', name: '#C88A2D', code: '#8B5E3C' };
 const mono = "'IBM Plex Mono',monospace";
 
-import { pillText, parseSegments, trailingQuery, applyPick, pillLabels, pillLabel } from '../agent/mentions.js';
+import { pillText, parseSegments, trailingQuery, applyPick, pillLabels, pillLabel, atQuery, atCandidates, applyAtPick, splitAtMentions, atText } from '../agent/mentions.js';
+import { tr } from '../i18n/index.js';
 export { pillText, parseSegments, trailingQuery };
 
 function serialize(root) {
@@ -20,6 +21,7 @@ function serialize(root) {
     if (node.nodeType === Node.TEXT_NODE) { out += node.textContent || ''; return; }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
     if (node.dataset && node.dataset.mention != null) { out += pillText(node.dataset.mention); return; }
+    if (node.dataset && node.dataset.agent != null) { out += atText(node.dataset.agent); return; }
     if (node.tagName === 'BR') { out += '\n'; return; }
     if (node.tagName === 'DIV' && out && !out.endsWith('\n')) out += '\n';
     for (const c of Array.from(node.childNodes)) walk(c);
@@ -41,10 +43,21 @@ function renderInto(el, value, labels) {
       if (shown !== seg.value) pill.title = seg.value; // a WBS picked by its code path reads as its name
       el.appendChild(pill);
     } else {
-      seg.value.split('\n').forEach((line, idx) => {
-        if (idx > 0) el.appendChild(document.createElement('br'));
-        if (line) el.appendChild(document.createTextNode(line));
-      });
+      for (const part of splitAtMentions(seg.value)) {
+        if (part.type === 'agent') { // @handle of a roster agent: an atomic pill like a # mention
+          const pill = document.createElement('span');
+          pill.className = 'mention-pill agent-pill';
+          pill.contentEditable = 'false';
+          pill.dataset.agent = part.value;
+          pill.textContent = '@' + part.value;
+          el.appendChild(pill);
+          continue;
+        }
+        part.value.split('\n').forEach((line, idx) => {
+          if (idx > 0) el.appendChild(document.createElement('br'));
+          if (line) el.appendChild(document.createTextNode(line));
+        });
+      }
     }
   }
 }
@@ -101,6 +114,23 @@ export function HashPicker({ groups, frag, active, onPick, onHover, bottom = 58 
   );
 }
 
+/** '@' picker: roster agents (agent/roster.js), one column list. */
+export function AtPicker({ list, active, onPick, onHover, bottom = 58 }) {
+  return (
+    <div role="listbox" className="mention-popup at-popup" data-testid="agent-at-picker" style={{ position: 'absolute', left: 8, right: 8, bottom, background: '#FFFDF8', border: '1px solid #D8CDB8', borderRadius: 8, boxShadow: '0 12px 40px rgba(20,40,32,.22)', zIndex: 30, maxHeight: 280, overflowY: 'auto', minWidth: 0 }}>
+      <div style={{ padding: '8px 10px', fontFamily: mono, fontSize: 10, fontWeight: 700, letterSpacing: '.08em', color: '#8A8264', borderBottom: '1px solid #EAE0CC' }}>{tr('roster.picker_title')}</div>
+      {list.length === 0 ? <div style={{ padding: 10, fontSize: 11, color: '#B3A88C' }}>{tr('roster.no_match')}</div> : list.map((a, idx) => (
+        <button key={a.id} type="button" role="option" aria-selected={idx === active} data-idx={idx} data-handle={a.id}
+          onMouseDown={(e) => { e.preventDefault(); onPick(a); }} onMouseEnter={() => onHover && onHover(idx)}
+          style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', border: 'none', background: idx === active ? '#F3ECDC' : 'transparent', cursor: 'pointer', fontSize: 12, color: '#16261F' }}>
+          <span style={{ color: '#3E7CB1', fontWeight: 600 }}>@{a.id}</span> <span style={{ color: '#5C6B60' }}>{a.name}</span>
+          <span style={{ display: 'block', fontSize: 10, color: '#8A8264', marginTop: 1 }}>{a.domain}{a.kind === 'app' ? ' · ' + tr('roster.in_app') : ' · ' + tr('roster.hermes_only')}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Flat, column-ordered list that mirrors HashPicker's visual order. */
 export function pickerList(groups, frag) {
   const f = (frag || '').toLowerCase().trim();
@@ -116,6 +146,8 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
   const composing = useRef(false);
   const [frag, setFrag] = useState(null);   // null = picker closed
   const [active, setActive] = useState(0);
+  const [atFrag, setAtFrag] = useState(null); // '@' picker: null = closed
+  const [atActive, setAtActive] = useState(0);
 
   useLayoutEffect(() => {
     const el = editorRef.current;
@@ -137,6 +169,12 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
     setActive(0);
   }, [value]);
 
+  useEffect(() => {
+    const q = atQuery(value);
+    setAtFrag(q);
+    setAtActive(0);
+  }, [value]);
+
   const emit = () => { const el = editorRef.current; if (el) onChange(serialize(el)); };
   const list = frag != null ? pickerList(groups || {}, frag) : [];
   const open = frag != null && (list.length > 0 || frag === '');
@@ -149,7 +187,22 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
     requestAnimationFrame(() => { const el = editorRef.current; if (el) { el.focus(); caretToEnd(el); } });
   };
 
+  const atList = atFrag != null ? atCandidates(atFrag) : [];
+  const atOpen = atFrag != null;
+  const pickAt = (a) => {
+    const cur = editorRef.current ? serialize(editorRef.current) : value;
+    onChange(applyAtPick(cur, a.id));
+    setAtFrag(null);
+    requestAnimationFrame(() => { const el = editorRef.current; if (el) { el.focus(); caretToEnd(el); } });
+  };
+
   const onKeyDown = (e) => {
+    if (atOpen) {
+      if (atList.length && e.key === 'ArrowDown') { e.preventDefault(); setAtActive(a => (a + 1) % atList.length); return; }
+      if (atList.length && e.key === 'ArrowUp') { e.preventDefault(); setAtActive(a => (a - 1 + atList.length) % atList.length); return; }
+      if (atList.length && ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab')) { e.preventDefault(); pickAt(atList[Math.min(atActive, atList.length - 1)]); return; }
+      if (e.key === 'Escape') { e.preventDefault(); setAtFrag(null); return; }
+    }
     if (open && list.length) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => (a + 1) % list.length); return; }
       if (e.key === 'ArrowUp') { e.preventDefault(); setActive(a => (a - 1 + list.length) % list.length); return; }
@@ -161,6 +214,7 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
 
   return (
     <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+      {atOpen && !open ? <AtPicker list={atList} active={atActive} onPick={pickAt} onHover={setAtActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
       {open ? <HashPicker groups={groups || {}} frag={frag} active={active} onPick={pick} onHover={setActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
       {!value ? <div className="mention-placeholder" style={{ position: 'absolute', left: 12, top: 9, right: 12, fontSize: compact ? 12 : 12.5, color: '#9A9078', pointerEvents: 'none', lineHeight: 1.45, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{placeholder}</div> : null}
       <div
