@@ -21,6 +21,7 @@ export const CMD_LABELS = {
   'exit': ['Exit', 'Keluar'],
   'lang-en': ['Interface language: English', 'Bahasa antarmuka: Inggris'],
   'lang-ru': ['Interface language: Russian', 'Bahasa antarmuka: Rusia'],
+  'lang-id': ['Interface language: Bahasa Indonesia', 'Bahasa antarmuka: Bahasa Indonesia'],
   'undo': ['Undo', 'Urungkan'],
   'select-all': ['Select all activities', 'Pilih semua aktivitas'],
   'copy': ['Copy rows', 'Salin baris'],
