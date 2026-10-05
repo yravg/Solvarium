@@ -12,6 +12,7 @@ import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.js';
 import { listTags, tagProject } from '../logic/schedulePage.js';
 import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.js';
+import ActivityComments from './ActivityComments.jsx'; // FEAT-21: the organisation's comments on this activity
 import { propsOf, applyProps, activityState } from '../logic/activityProps.js';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 
@@ -249,6 +250,7 @@ function Notes({ app, id }) {
         <div className="note" key={n.id} data-testid="insp-note"><div className="meta">{n.by ? <b className="av" title={n.by === 'local' ? tr('ws.insp.me') : n.by} data-testid="insp-note-by">{I.initialsOf(n.by)}</b> : null}<time>{stamp(n.at)}</time><button type="button" className="ib" aria-label={tr('ws.insp.note_del')} title={tr('ws.insp.note_del')} onClick={() => api.setExt('U04', I.removeNote(ext, id, n.id), 'Note removed')}><G n="close" s={12} /></button></div><div className="tx"><Chips text={n.text} project={app.project} people={people} onPick={(x) => api.select([x])} /></div></div>
       ))}
       {!list.length ? <div className="ws-ins-note">{tr('ws.insp.no_notes')}</div> : null}
+      <ActivityComments app={app} id={id} />
     </div>
   );
 }

@@ -178,6 +178,8 @@
     "test:baselines": "node scripts/test-baselines.mjs",
     "test:lookahead": "node scripts/test-lookahead.mjs",
     "test:discord": "node scripts/test-discord.mjs",
+    "test:mobile": "node scripts/test-mobile.mjs",
+    "test:activity-comments": "node scripts/test-activity-comments.mjs",
     "test:rtl": "node scripts/test-rtl.mjs"
   },
   "dependencies": {
