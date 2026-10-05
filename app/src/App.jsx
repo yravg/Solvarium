@@ -9,16 +9,9 @@ import { PRESETS, fillPreset } from './agent/presets.js';
 import { createLessons, chipNodeIds } from './agent/brain.js';
 import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
-import ModelSetupTab from './views/ModelSetupTab.jsx';
-import TeamTab from './views/TeamTab.jsx';
+import { ModelSetupTab, TeamTab, SimulateTab, HowTab, DragLabTab, DataTab, ValidationTab, DashboardTab } from './views/tabs.lazy.js'; // T-08-11: lazy per tab (perf.config.mjs)
 import KpiStrip from './views/KpiStrip.jsx';
-import SimulateTab from './views/SimulateTab.jsx';
-import HowTab from './views/HowTab.jsx';
 import GanttTab from './views/GanttTab.jsx';
-import DragLabTab from './views/DragLabTab.jsx';
-import DataTab from './views/DataTab.jsx';
-import ValidationTab from './views/ValidationTab.jsx';
-import DashboardTab from './views/DashboardTab.jsx';
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
 import { SpiderStale, SpiderDragBar } from './views/SpiderBits.jsx';
@@ -724,6 +717,7 @@ export default class App extends React.Component {
         <QuickAccess app={this} v={v} />
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+          <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading">{tr('shell.tab_loading')}</div>}>
           {this.state.tab === 'projects' && pv ? <AnalysisShell ctx={this.analysisCtx(v)} home={<ProjectsHome pv={pv} />} /> : null}
           {ANALYSIS_TABS.includes(this.state.tab) ? <AnalysisShell ctx={this.analysisCtx(v)} /> : null}
           {v.simVisible ? <SimulateTab v={v} /> : null}
@@ -744,6 +738,7 @@ export default class App extends React.Component {
           {v.dataVisible ? <DataTab v={v} ctx={this.analysisCtx(v)} app={this} /> : null}
           {v.validVisible ? <ValidationTab v={v} ctx={this.analysisCtx(v)} /> : null}
           {v.dashVisible ? <DashboardTab v={v} /> : null}
+          </React.Suspense>
           <AgentDrawer v={v} />
           <HelpHost tab={this.state.tab} />
           <OnboardingPanel onUseDemo={() => { if (this.state.ready && this.state.datasetKey !== 'construction') this.initDataset('construction', false); tickOnboarding('import', { demo: true }); }} />

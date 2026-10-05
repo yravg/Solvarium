@@ -2237,6 +2237,7 @@ export default {
   // shell
   'shell.area_assurance': 'Assurance',
   'shell.area_loading': 'Loading {name}…',
+  'shell.tab_loading': 'Loading…',
   'shell.area_load_failed': '{name} could not load',
   'shell.area_retry': 'Retry',
   'shell.area_forensics': 'Forensics',
