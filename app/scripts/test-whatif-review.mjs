@@ -145,5 +145,23 @@ console.log('FEAT-18 export the comparison to Excel from chat');
   ok(/Impact/i.test(wb) && (wb.match(/<sheet /g) || []).length >= 5, 'the book has the Impact summary and one sheet per scenario');
 }
 
+console.log('FEAT-14 the model can propose a what-if and a constraint');
+{
+  const ML = await import('../src/agent/models.js');
+  const oa = ML.parseChatResponse('openai', { choices: [{ message: { content: null, tool_calls: [{ function: { name: 'propose_what_if', arguments: '{"kind":"scale_resource","res":"HLV","cap":2}' } }] } }] });
+  const gi = ML.generativeFromModel(oa.text);
+  ok(oa.toolArgs === null && gi && gi.kind === 'scale_resource' && gi.res === 'HLV' && gi.cap === 2, 'openai propose_what_if -> a generative intent for applyIntent');
+  const an = ML.parseChatResponse('anthropic', { content: [{ type: 'tool_use', name: 'propose_what_if', input: { kind: 'parallelise', ids: ['PLTB-JKT', 'PLTB-PL'] } }] });
+  ok(ML.generativeFromModel(an.text).kind === 'parallelise', 'anthropic propose_what_if too');
+  ok(ML.WHATIF_TOOL.function.parameters.properties.kind.enum.includes('weather_downtime'), 'the what-if tool schema lists the intents.js kinds');
+  const app = fakeApp(off), w = W.chatIntentScenario(app, gi, 'two HLVs');
+  ok(w && app.scenarios.length === 1 && /SIMOPS/.test(w.text), 'it lands as a scenario through chatIntentScenario (SIMOPS checked)');
+  const p0 = E.buildConstruction();
+  const norm = ML.normalizeArgs(p0, { op: 'set_constraint', constraint_type: 'SNET', date: '2024-09-02', value: 0, activity_ids: ['A16'] }, 'hold the roof structure until early September', '2024-07-15');
+  ok(norm.kind === 'set_constraint' && norm.cstr.day === 49 && norm.date === '2024-09-02', 'normalizeArgs: model set_constraint with a date -> SNET day 49');
+  const r = resolveEditIntent(p0, 'hold the roof structure until early September', norm.filter, norm);
+  ok(r.ok && r.kind === 'set_constraint' && r.proposal.edits.some(e => e.activityId === 'A16'), 'resolveEditIntent takes the model set_constraint op');
+}
+
 console.log(`\n${n - fails} / ${n} checks OK`);
 process.exit(fails ? 1 : 0);
