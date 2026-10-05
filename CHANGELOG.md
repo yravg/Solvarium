@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Single-file budget raised from 2,000,000 to 2,050,000 bytes (owner decision, 5 Oct 2026; measured 1,993,340). The 2 MiB ceiling (2,097,152) stays: 47 KB are left between budget and ceiling, so the next step is moving shell screens to lazy windows, not another raise.
 - Single-file budget raised from 1,950,000 to 2,000,000 bytes (still under the 2 MiB ceiling): the canvas alignment (menus, toolbar, 81 screens) uses the headroom. Owner to audit; heavy features move to the web build past the ceiling.
 
 ### Changed — single-file budget 1.85 -> 1.95 MB (3 Oct 2026)
