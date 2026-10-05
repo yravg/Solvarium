@@ -27,7 +27,6 @@ export const BUCKETS_LIST = BUCKETS;
 export const BASES = ['fixed', 'hour', 'volume', 'wd', 'amount', 'formula'];
 export const ENTRY_KINDS = ['activity', 'resource', 'assignment', 'material', 'phase', 'project'];
 export const DISTRIBUTIONS = ['even', 'start', 'finish'];
-export const SUPPLY_OPTIONS = ['consumption', 'supply', 'start', 'finish'];
 
 export function emptyModel() {
   return { v: 1, components: [], entries: [], periods: {}, userFields: {}, volumes: {}, options: defaultOptions(), seq: 0 };
@@ -350,12 +349,6 @@ export function calcModel(rawModel, ctx, opts = {}) {
 export function profileOf(calc, ctx, kind = 'weekly') {
   return bucketSeries(calc.daily, ctx.startIso, kind);
 }
-
-/** Everything one activity costs: its entry lines grouped for the entry grid. */
-export function entriesOf(model, kind, obj) { return model.entries.filter(e => e.kind === kind && e.obj === obj); }
-
-/** Result lines of one object's entries (the entry grid), one per entry (a resource entry has one line per activity it runs on). */
-export function entryGrid(calc, kind, obj) { return calc.lines.filter(l => l.entry && l.kind === kind && l.obj === obj); }
 
 // ---------------------------------------------------------------- reconcile (the numbers must agree to the cent)
 /** Checks the screens print as chips: component sum = phase sum = profile sum, and each default component against the app's own number. */

@@ -8,7 +8,6 @@ import { strFromU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { unxml, colToIdx } from '../../io/xlsxGantt.js';
 import { parseXER, xerToProject } from '../../io/xer.js';
-import { wdBetween } from '../../engine/engine.js';
 import { addWd } from '../forensics/eot.js';
 import { drivingNet } from './crash.js';
 
@@ -499,5 +498,3 @@ export function delayCost(money, ldWd, steps) {
     rows: steps.map(r => ({ step: r.step, wd: r.wd, late: r.wd - ldWd, ld: ldExposure(money, r.wd - ldWd), added: r.added ?? null })),
   };
 }
-
-export const wdLate = (cal, ldIdx, finishIdx) => (finishIdx > ldIdx ? wdBetween(cal, ldIdx, finishIdx) : 0);

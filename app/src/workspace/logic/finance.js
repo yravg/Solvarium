@@ -12,9 +12,7 @@
 import { r2, isoToMs, msToIso, dayToIso, isoToDay, validIso, fmtDate } from './ctx.js';
 
 export const PERIODS = ['month', 'quarter', 'year'];
-export const METHODS = ['complex', 'simple'];
 export const AT = ['end', 'start'];
-export const PAYBACKS = ['first', 'last'];
 
 export const timeOf = (i, at) => (at === 'start' ? i - 1 : i);
 export const factorOf = (ratePct, t, method) => { const r = (+ratePct || 0) / 100; return method === 'simple' ? 1 / (1 + r * t) : Math.pow(1 + r, -t); };

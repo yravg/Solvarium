@@ -6,6 +6,7 @@ import { RESOLUTIONS, DEFAULT_UNITS, DISPLAYS, fmtDate, fmtHours } from '../../.
 import { PARITY_DEMO } from './demo.js';
 import { tr } from '../../../i18n/index.js';
 import { downloadFile } from '../../../util/download.js';
+import { bestEffort } from '../../../util/safe.js';
 
 // Assurance · Parity (Parity.dc.html, F01–F02): scheduling options read from the file, the six
 // preconditions, the zero-tolerance comparison with P6's own dates and the mismatch table.
@@ -109,7 +110,7 @@ export default function Parity({ ctx }) {
     const c = row.cutoffs.find(x => x.id === openCid);
     if (!c || (c.parity && c.parity.state === real.state && c.parity.mismatches === (real.mismatches ?? null))) return;
     if (c.parity && c.parity.state === 'stale' && !run) return; // data changed since the check: only Re-run clears it
-    (store.api.runParity ? store.api.runParity(openCid, () => real) : store.api.patchCutoff(openCid, { parity: { state: real.state, mismatches: real.mismatches ?? null } })).then(() => store.reload()).catch(() => {});
+    (store.api.runParity ? store.api.runParity(openCid, () => real) : store.api.patchCutoff(openCid, { parity: { state: real.state, mismatches: real.mismatches ?? null } })).then(() => store.reload()).catch(bestEffort('parity stamp on the version: a read-only role keeps it unsaved, the card still shows it'));
   }, [demo, openCid, run, real && real.state, real && real.mismatches]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = ctx.meta;
   const state = demo ? 'passed' : real.state;

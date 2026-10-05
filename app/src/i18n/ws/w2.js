@@ -347,6 +347,10 @@ const T = [
   ["ws.act.failed_project", "Project action failed", "Aksi proyek gagal"],
   ["ws.act.failed_save", "Save failed", "Penyimpanan gagal"],
   ["ws.act.failed_import", "Import failed: {name}", "Impor gagal: {name}"],
+  ["ws.act.failed_reopen", "Could not reopen your last project", "Tidak dapat membuka kembali proyek terakhir Anda"],
+  ["ws.act.failed_link", "Could not open the shared link", "Tidak dapat membuka tautan yang dibagikan"],
+  ["ws.act.failed_dataset", "Could not load {name}", "Tidak dapat memuat {name}"],
+  ["ws.act.failed_revisions", "Could not load the stored revisions for compare and trend", "Tidak dapat memuat revisi tersimpan untuk perbandingan dan tren"],
   // toolbar Undo (F31): bundled, the header shows it before any window loads the lazy strings
   ['ws.undo.undo', 'Undo', 'Urungkan'],
   ['ws.undo.redo', 'Redo', 'Ulangi'],
@@ -397,6 +401,7 @@ const T = [
   ['ws.rb.flow_tip', 'The Deltek Acumen Fuse tabs (S1 to S5, Forensics, Metrics, Fields), each on the SchedMate screen that does that job', 'Tab Deltek Acumen Fuse (S1 sampai S5, Forensics, Metrics, Fields), masing-masing ke layar SchedMate yang mengerjakannya'],
   ['ws.rb.features', 'Features', 'Fitur'],
   ['ws.rb.features_tip', 'Every feature window of this group, by category', 'Semua jendela fitur grup ini, per kategori'],
+  // header tab labels (CODE-18: src/ids.js tabLabelKey)
 ];
 
 export default { en: Object.fromEntries(T.map(([k, e]) => [k, e])), id: Object.fromEntries(T.map(([k, , i]) => [k, i])) };
