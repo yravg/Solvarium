@@ -404,15 +404,21 @@ try {
   // owner requirement (3 Oct): every entry of the 11 menus of menuBar.js is reachable from the ribbon (a command or a submenu entry of some group), nothing overflows the page at 1340 px
   await pg.setViewportSize({ width: 1340, height: 800 }); await pg.waitForTimeout(250);
   const menuItems = []; // [label, key] read from the Menus cluster (the buildMenuBar data as rendered)
-  for (const g of await pg.locator('.ribbon [data-testid^="bar-"][role="menuitem"]').evaluateAll(b => b.map(x => x.dataset.testid.slice(4)))) {
-    await pg.click(T('bar-' + g));
-    for (const el of await pg.locator(T('bar-menu-' + g) + ' [data-testid^="bar-item-"]').all()) menuItems.push([(await el.locator('.lb').innerText()).trim(), (await el.getAttribute('data-testid')).slice(9)]);
-    await pg.evaluate(() => window.__wsApp.setState({ menu: null }));
+  // T-02-08 (UX-12): the 11 menus are the submenus of the one '☰ Menus' button (was: 11 buttons in the Menus cluster)
+  await pg.click(T('rb-menus-btn'));
+  for (const g of await pg.locator(T('rb-menus-menu') + ' > [data-testid^="bar-"][role="menuitem"]').evaluateAll(b => b.map(x => x.dataset.testid.slice(4)))) {
+    await pg.hover(T('bar-' + g)); await pg.waitForSelector(T('bar-menu-' + g));
+    for (const el of await pg.locator(T('bar-menu-' + g) + ' [data-testid^="bar-item-"]').all()) menuItems.push([(await el.locator('.l').innerText()).trim(), (await el.getAttribute('data-testid')).slice(9)]);
   }
+  await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape');
   const rbReach = new Set(), screens = new Set(), clipped = [];
   for (const gid of ['plan', 'schedule', 'resources', 'analyse', 'risk', 'assist', 'report']) {
     await pg.click(T('hdr-group-' + gid));
-    for (const b of await pg.locator('.ribbon .rb-cmd, .ribbon ' + T('rb-feat')).all()) {
+    // the group's Features submenu now sits in the ☰ Menus dropdown (T-02-08)
+    await pg.click(T('rb-menus-btn')); await pg.hover(T('rb-feat')); await pg.waitForSelector(T('rb-menu-feat'));
+    for (const l of await pg.locator(T('rb-menu-feat') + ' .l').allInnerTexts()) rbReach.add(l.trim());
+    await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape');
+    for (const b of await pg.locator('.ribbon .rb-cmd').all()) {
       const tid = await b.getAttribute('data-testid'); rbReach.add((await b.getAttribute('title')) || ''); if (tid) screens.add(tid.replace(/^hdr-item-/, 'tab:'));
       rbReach.add((await (await b.locator('span').count() ? b.locator('span').first() : b).innerText()).replace(/[▾\s]+$/, '').trim());
       if (await b.getAttribute('aria-haspopup') === 'menu' && /^rb-(m|feat)/.test(tid || '')) {
