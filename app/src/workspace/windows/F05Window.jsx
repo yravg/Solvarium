@@ -67,9 +67,11 @@ export default function F05Window({ api, props }) {
 
   // ---- baseline
   const [bpick, setBpick] = React.useState({ code: '', ver: '' });
+  const [bslot, setBslot] = React.useState('project'); // FEAT-08: which named baseline a Set writes
+  const named = V.baselinesOf(project);
   const setBaseline = (p, c, tag = null) => run(async () => { // tag: a saved tag of that schedule (WS-006)
-    const r = api.commit(V.withBaseline(project, { code: p.code, version: c.ver, storage: storageMode === 'remote' ? 'organisation' : 'local', ...(tag ? { tag: tag.id, tagName: tag.name } : {}) }), t('ws.ver.baseline_label'));
-    if (!r.ok) throw new Error(r.error); setOk(t('ws.ver.baseline_set', { name: p.code + ' ' + c.label + (tag ? ' · ' + tag.name : '') }));
+    const r = api.commit(V.withNamedBaseline(project, bslot, { code: p.code, version: c.ver, storage: storageMode === 'remote' ? 'organisation' : 'local', ...(tag ? { tag: tag.id, tagName: tag.name } : {}) }), t('ws.ver.baseline_label'));
+    if (!r.ok) throw new Error(r.error); setOk(t('ws.ver.baseline_set', { name: (bslot !== 'project' ? t('ws.ver.bl_' + bslot) + ': ' : '') + p.code + ' ' + c.label + (tag ? ' · ' + tag.name : '') }));
   });
   const bOpt = bstat.missing ? V.relinkOptions(baseline, ls && row ? V.listBackups(ls, row.id) : [], row ? row.code : '') : null;
   const doRelink = () => {
@@ -256,6 +258,7 @@ export default function F05Window({ api, props }) {
                   {bstat.set ? (
                     <div className="c4-row"><b data-testid="f05-bl-ref">{baseline.code || row.code} · {t('ws.ver.version')} {baseline.version}</b>{bstat.ok ? <Chip kind="good">{bstat.cutoff.label}{baseline.tag != null ? ' · ' + baseline.tagName : ''}</Chip> : <Chip kind="bad">{t('ws.ver.missing')}</Chip>}<span className="c4-grow" /><Btn kind="link" onClick={clearBaseline}>{t('ws.ver.clear')}</Btn></div>
                   ) : <div className="c4-note">{t('ws.ver.no_baseline')}</div>}
+                  {['contract', 'last'].filter(s => named[s]).map(s => <div key={s} className="c4-row" data-testid={'f05-bl-named-' + s}><b>{t('ws.ver.bl_' + s)}</b><span>{named[s].code || row.code} · {t('ws.ver.version')} {named[s].version}{named[s].tag != null ? ' · ' + named[s].tagName : ''}</span><span className="c4-grow" /><Btn kind="link" onClick={() => run(async () => { api.commit(V.withNamedBaseline(project, s, null), t('ws.ver.baseline_label')); setOk(t('ws.ver.baseline_cleared')); })} data-testid={'f05-bl-clear-' + s}>{t('ws.ver.clear')}</Btn></div>)}
                   {bstat.missing ? (
                     <div className="c8-banner bad" data-testid="f05-relink" style={{ display: 'block' }}>
                       <div>{t('ws.ver.relink', { reason: bstat.reason })}</div>
@@ -269,6 +272,7 @@ export default function F05Window({ api, props }) {
                     </div>
                   ) : null}
                   <div className="c8-bar" style={{ marginTop: 8 }}>
+                    <select value={bslot} onChange={e => setBslot(e.target.value)} aria-label={t('ws.ver.bl_slot')} data-testid="f05-bl-slot">{V.BASELINE_SLOTS.map(s => <option key={s} value={s}>{t('ws.ver.bl_' + s)}</option>)}</select>
                     <select value={bpick.code || row.code} onChange={e => setBpick({ code: e.target.value, ver: '' })} aria-label={t('ws.ver.code')} data-testid="f05-bl-code">{rows.map(p => <option key={p.id} value={p.code}>{p.code}</option>)}</select>
                     <select value={bpick.ver} onChange={e => setBpick({ ...bpick, ver: e.target.value })} aria-label={t('ws.ver.version')} data-testid="f05-bl-ver"><option value="">{t('ws.ver.pick')}</option>{(rows.find(p => p.code === (bpick.code || row.code)) || row).cutoffs.map(c => <option key={c.id} value={c.ver}>{c.label}</option>)}</select>
                     <Chip kind="na">{orgOn ? t('ws.ver.st_org') : t('ws.ver.st_local')}</Chip>
