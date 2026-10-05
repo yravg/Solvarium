@@ -458,6 +458,7 @@ function findOverloads(project, usage, makespan) {
 export function airl(project, priority, opts = {}) {
   const durOv = opts.durOverride || {};
   const capOv = opts.capOverride || {};
+  const capDay = opts.capDay || null; // F57 option: { rid: Int16Array } available quantity per project day; absent = constant capacity (default, byte-identical)
   const oos = opts.outOfSequence || 'retained';
   const DD = project.dataDate | 0;
   const acts = project.activities;
@@ -510,6 +511,7 @@ export function airl(project, priority, opts = {}) {
           const days = occupiedDays(cal, s, d);
           outer: for (const [rid, units] of Object.entries(a.req)) {
             if (!units || !usage[rid]) continue;
+            if (capDay && capDay[rid]) { const cd = capDay[rid]; for (const t of days) if (usage[rid][t] + units > cd[t]) { fits = false; break outer; } continue; } // F57 option branch: per-day quantity
             for (const t of days) if (usage[rid][t] + units > cap[rid]) { fits = false; break outer; }
           }
         }
