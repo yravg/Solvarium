@@ -28,10 +28,16 @@ export const PREFERRED_OLLAMA_MODEL = 'scheduling-agent-3b';
 /** Current Claude models (Sep 2026); the Test button refreshes the list live. */
 export const CLAUDE_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-1', 'claude-opus-5', 'claude-sonnet-5', 'claude-haiku-4-5'];
 
+/** Claude (login): the model aliases of the Claude Code CLI, then the full ids. */
+export const CLAUDE_LOGIN_MODELS = ['sonnet', 'opus', 'haiku', ...CLAUDE_MODELS];
+const LOGIN_LOCAL_ONLY = 'Claude (login) uses the Claude Code sign-in of this computer. Open SchedMate from start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.';
+
 /** Built-in provider presets. `kind` decides the wire protocol. */
 export const PROVIDER_PRESETS = [
   { id: 'ollama', name: 'Ollama (local)', kind: 'ollama', baseUrl: 'http://localhost:11434', model: PREFERRED_OLLAMA_MODEL, needsKey: false, local: true,
     note: 'Runs on this machine. The fine-tuned scheduling-agent-3b tag is preferred. In a static build start Ollama with OLLAMA_ORIGINS set to this page\'s origin.' },
+  { id: 'claude-login', name: 'Claude (login)', kind: 'claude-cli', baseUrl: '', model: 'sonnet', needsKey: false, local: true,
+    note: 'No API key: answers through Claude Code on this computer, signed in with your Claude account (Pro or Max). Connect opens the Claude login in the browser when you are not signed in yet.' },
   { id: 'claude', name: 'Claude (Anthropic API)', kind: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-opus-5-5', needsKey: true,
     note: 'Paste an API key from console.anthropic.com → API keys. Opus 5.5 is the most accurate; Haiku 4.5 is the fastest.' },
   { id: 'openrouter', name: 'OpenRouter', kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-sonnet-5.5', needsKey: true,
@@ -73,7 +79,7 @@ export function providerFor(cfg, id) {
   const ov = (cfg.providers || {})[preset.id] || {};
   return {
     ...preset, baseUrl: ov.baseUrl || preset.baseUrl, apiKey: ov.apiKey || '', model: ov.model || preset.model,
-    connected: !!ov.connected, models: ov.models || (preset.kind === 'anthropic' ? CLAUDE_MODELS : []),
+    connected: !!ov.connected, models: ov.models || (preset.kind === 'anthropic' ? CLAUDE_MODELS : preset.kind === 'claude-cli' ? CLAUDE_LOGIN_MODELS : []),
     keySet: !!(ov.apiKey || ov.keySet), keyHint: ov.keyHint || keyHint(ov.apiKey),
   };
 }
@@ -97,6 +103,7 @@ function headersFor(p) {
 
 /** Probe the provider's model list; errors read as instructions. */
 export async function providerHealth(p, fetchImpl = globalThis.fetch) {
+  if (p.kind === 'claude-cli') return { ok: false, detail: LOGIN_LOCAL_ONLY }; // the local server answers for it (modelsetup.mjs + claudeCli.mjs)
   if (!p.baseUrl) return { ok: false, detail: 'Set a base URL ending in /v1.' };
   if (p.needsKey && !p.apiKey) return { ok: false, detail: 'Paste an API key, then Test.' };
   try {
@@ -306,6 +313,7 @@ async function readStream(kind, r, onDelta) {
 
 /** One model call. With onDelta the reply is streamed: onDelta(text) for each piece, the same { toolArgs, text } at the end. */
 export async function callModel(p, system, messages, fetchImpl = globalThis.fetch, onDelta = null) {
+  if (p.kind === 'claude-cli') throw new Error(LOGIN_LOCAL_ONLY);
   const req = chatRequest(p, system, messages, !!onDelta);
   const r = await fetchImpl(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: AbortSignal.timeout(90000) });
   if (!r.ok) {

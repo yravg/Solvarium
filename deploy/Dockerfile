@@ -54,7 +54,7 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build /src/app/dist ./dist
 COPY --from=build /src/app/src ./src
-COPY --from=build /src/app/package.json /src/app/modelsetup.mjs /src/app/library.mjs /src/app/buildinfo.mjs ./
+COPY --from=build /src/app/package.json /src/app/modelsetup.mjs /src/app/claudeCli.mjs /src/app/library.mjs /src/app/buildinfo.mjs ./
 COPY --from=build /src/app/scripts/fixtures.mjs ./scripts/fixtures.mjs
 COPY deploy/serve.mjs ./serve.mjs
 

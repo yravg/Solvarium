@@ -6,7 +6,8 @@
 // localStorage (see openModelStore in src/agent/models.js).
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PROVIDER_PRESETS, presetById, providerFor, providerHealth, pickModel, callModel, keyHint } from './src/agent/models.js';
+import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, presetById, providerFor, providerHealth, pickModel, callModel, keyHint } from './src/agent/models.js';
+import { claudeStatus, claudeLogin, claudeChat, isLoopback } from './claudeCli.mjs';
 
 const FILE = fileURLToPath(new URL('./model-setup.local.json', import.meta.url));
 const known = (id) => PROVIDER_PRESETS.some(p => p.id === id);
@@ -85,7 +86,10 @@ export async function streamChat(res, run) {
   return null;
 }
 
-export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch) {
+const CLI = { status: claudeStatus, login: claudeLogin, chat: claudeChat };
+const NOT_LOCAL = 'Claude (login) answers only on this computer: open SchedMate at http://localhost:33033 on the computer that runs it.';
+
+export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI) {
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local');
     if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat') return next();
@@ -105,7 +109,12 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch) 
         const { id, ...rest } = body;
         let next;
         try { next = applyPatch(cfg, { provider: { id, ...rest } }); } catch (e) { return send(400, { error: e.message }); }
-        const h = await providerHealth(providerFor(next, id), fetchImpl);
+        let h;
+        if (presetById(id).kind === 'claude-cli') { // installed and signed in; `login` (the Connect button) starts the CLI's own browser login
+          h = !isLoopback(req) ? { ok: false, detail: NOT_LOCAL } : await cli.status();
+          if (!h.ok && rest.login && isLoopback(req) && /sign/i.test(h.detail || '')) h = await cli.login();
+          if (h.ok) h = { ...h, models: CLAUDE_LOGIN_MODELS };
+        } else h = await providerHealth(providerFor(next, id), fetchImpl);
         const cur = next.providers[id] || {};
         const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
         next = applyPatch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });
@@ -116,6 +125,10 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch) 
         if (!known(body.id)) return send(400, { error: 'unknown provider ' + body.id });
         const p = providerFor(cfg, body.id);
         if (p.needsKey && !p.apiKey) return send(400, { error: p.name + ' has no API key — add one on the Models tab.' });
+        if (p.kind === 'claude-cli') { // the whole answer at once: the CLI call is not streamed
+          if (!isLoopback(req)) return send(403, { error: NOT_LOCAL });
+          return send(200, await cli.chat(String(body.model || p.model), String(body.system || ''), Array.isArray(body.messages) ? body.messages : []));
+        }
         const call = (onDelta) => callModel({ ...p, ...(body.model ? { model: String(body.model) } : {}) }, String(body.system || ''), Array.isArray(body.messages) ? body.messages : [], fetchImpl, onDelta);
         const out = body.stream ? await streamChat(res, call) : await call();
         return out ? send(200, out) : undefined;
