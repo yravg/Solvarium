@@ -5,7 +5,7 @@
 // Every value of a link passes a validator before it is used: normalizeSettings (gtSet), the feature registry, the session and wiki stores.
 import { encodeView, decodeView, shareUrl } from '../workspace/logic/viewState.js';
 
-const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports']; // team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
+const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
 
 const frontWin = (ws) => { const w = ws && ws.focus && ws.wins && ws.wins[ws.focus]; return w && w.id !== 'U01' ? w.id : null; };
 
