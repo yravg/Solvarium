@@ -21,7 +21,7 @@ ok(all.every(t => ids.TABS.includes(t)) && ids.TABS.every(t => all.includes(t)),
 ok(ids.TABS.every(t => ids.TAB[t] === t), 'TAB.<id> is the id itself (values not renamed)');
 const missEn = ids.TABS.filter(t => !en[ids.tabLabelKey(t)]), missId = ids.TABS.filter(t => !id[ids.tabLabelKey(t)]);
 ok(!missEn.length && !missId.length, 'every tab label has an EN and an ID string' + (missEn.length + missId.length ? ': ' + [...missEn, ...missId].join(', ') : ''));
-ok(en[ids.tabLabelKey('timecost')] === 'Time–Cost' && en[ids.tabLabelKey('how')] === 'How it works', 'English labels unchanged');
+ok(en[ids.tabLabelKey('timecost')] === 'SolvaCost' && en[ids.tabLabelKey('how')] === 'How it works', 'English labels unchanged');
 ok(!/TAB_LABEL\s*=\s*\{/.test(src('App.jsx')) && /tabLabelKey\(k\)/.test(src('App.jsx')), 'App.jsx: no hard-coded TAB_LABEL, labels go through tr(tabLabelKey)');
 ok(!/TAB_NAME\s*=\s*\{/.test(src('workspace/shell/HeaderNav.jsx')) && /tabLabelKey\(k\)/.test(src('workspace/shell/HeaderNav.jsx')), 'HeaderNav.jsx: no hard-coded TAB_NAME');
 

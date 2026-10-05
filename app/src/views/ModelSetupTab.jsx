@@ -161,6 +161,15 @@ export default function ModelSetupTab({ v }) {
           </div>
         </div>
 
+        <div style={card} data-testid="models-solvers">
+          <div style={head}><span style={secLbl}>{tr('modelsetuptab.solvers')}</span></div>
+          <div style={{ padding: '8px 12px 10px' }}>
+            {['cpm', 'level', 'opt', 'spider', 'gen'].map(k => (
+              <div key={k} data-testid={'models-solver-' + k} style={{ padding: '3px 0', fontSize: 11.5, color: '#3E4B41' }}><b style={{ fontWeight: 600 }}>{tr('modelsetuptab.solver_' + k)}</b><span style={{ display: 'block', fontSize: 10.5, color: '#8A8264', lineHeight: 1.45 }}>{tr('modelsetuptab.solver_' + k + '_d')}</span></div>
+            ))}
+          </div>
+        </div>
+
         <div style={card} data-testid="models-bench">
           <div style={head}><span style={secLbl}>{tr('modelsetuptab.accuracy_benchmark')}</span></div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
