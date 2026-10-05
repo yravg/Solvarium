@@ -19,12 +19,13 @@ import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
 import { resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from '../../agent/generative.js';
 import { tr } from '../../i18n/index.js';
+import { WANTS_GENERATIVE } from './generativeGate.js';
 import '../../i18n/ws/register.js'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
 
 export const WANTS_SCENARIOS = /^\s*(?:compare|what\s+if)\b.*(?:\svs\.?\s|\sversus\s|;)/i;
 export const WANTS_TLCHART = /\b(?:make|create|build|draw|derive)\b.*\b(?:tl|time[- ]location)\s+chart\b/i;
 // GEN-013 wording that reaches resolveGenerativeIntent (the same alternation sits in agentChat.js agentSend; test:generative compares them)
-export const WANTS_GENERATIVE = /^\s*(?:what\s+if|bagaimana\s+(?:jika|kalau|bila))\b|\b(?:another|second|one\s+more|extra|additional)\s+\w|^\s*(?:tambah(?:kan)?|sewa|mobilisasi)\s|\b(?:in\s+parallel|at\s+the\s+same\s+time|concurrently|simultaneously|secara\s+paralel|bersamaan|sekaligus)\b|^\s*(?:overlap|swap|tukar|exchange)\s|^\s*(?:double|gandakan)\s+(?!the\s+duration|durasi)|\b(?:before|sebelum|ahead\s+of|prior\s+to)\s+(?:#|[A-Z]{2,})|\b(?:sequence|urutan)\b.*\b(?:to|as|menjadi|jadi):?\s|\b(?:method|metode)\b|(?=.*\b(?:downtime|monsoon|musim\s+hujan|cuaca|weather)\b).*\d+\s*%|\b(?:generate|explore|enumerate|buat(?:kan)?|hasilkan|jelajahi)\b.*\b(?:strateg|option|opsi|alternati|pilihan)|^\s*(?:save|keep|simpan)\s+(?:the\s+)?(?:top\s+)?\d+|^\s*(?:save|keep|simpan)\s+(?:them\s+)?(?:all|semua)|\b(?:generate|explore|try|test|buat(?:kan)?|hasilkan|coba|uji|best)\b.*\b(?:sequenc\w*|orders?|urutan)\b|\b(?:re-?sequenc\w*|re-?order\w*)\s+(?:into|to|as|menjadi|ke)\s+\d+|\b(?:strateg\w*|skenario|scenario\w*)\b.*\b(?:urutan|orders?|sequenc\w*)\b|\b(?:keep|same|tetap)\b.*\b(?:durations?|durasi)\b|\b(?:durations?|durasi)\s+(?:tetap|fixed|unchanged)|\bonly\s+re-?sequenc|\burutan\s+saja\b|\b(?:capacity|kapasitas|pool)\b.*\d|\bonly\s+(?:had|have|has)\s+(?:\d|one|two|three)/i;
+export { WANTS_GENERATIVE } from './generativeGate.js';
 
 const solverOf = (app) => { const S = app.schedule(); return { solve: (p) => { const r = S.cpm(p); return { makespan: app.span(r), res: r }; }, cost: (p, r) => { try { return S.costs(p, r.res).total; } catch { return null; } } }; }; // AGT-001
 const lodge = (app, list, s, live, note) => {
