@@ -250,7 +250,7 @@ console.log('NFR-003 the scoring of an alert leaves the page');
   const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8');
   const big = chain(2000), tiny = chain(50), mk = { id: 'a1', text: 'Add 50% to the duration of #A5', now: 1, by: 'ana' };
   // the call of F76Window: one store function by name, scored in the worker, handed to then() while the schedule is the same
-  const score = (live, name, args, fresh, then) => kit.offPageThen(live.activities.length, 'alert', [name, live, ...args], () => kit.S[name](kit.E, live, ...args), fresh, then);
+  const score = (live, name, args, fresh, then, dropped) => kit.offPageThen(live.activities.length, 'alert', [name, live, ...args], () => kit.S[name](kit.E, live, ...args), fresh, then, dropped);
   let got = null, s0 = none();
   const pr = score(big, 'createAlert', [mk], () => true, (a) => { got = a; });
   eq([got, typeof pr.then], [null, 'function'], 'a new alert on 2,000 activities: the call returns before the scoring');
@@ -264,14 +264,22 @@ console.log('NFR-003 the scoring of an alert leaves the page');
     const ref = ST[name](PE, big, ...args);
     eq([r, ...used(s0), !!(ref.alert || ref).doNothing], [ref, 1, 0, 0, true], name + ': the same, scored in one worker');
   }
-  let late = 0; s0 = none();
-  await score(big, 'scoreAlert', [a1], () => false, () => { late++; });
-  eq([late, spawned.offpage - s0], [0, 1], 'a schedule that changed while the worker scored: the answer is dropped');
+  let late = 0, said = 0; s0 = none();
+  await score(big, 'scoreAlert', [a1], () => false, () => { late++; }, () => { said++; });
+  eq([late, said, spawned.offpage - s0], [0, 1, 1], 'a schedule that changed while the worker scored: the answer is dropped and dropped() is told once');
+  said = 0; await score(big, 'scoreAlert', [a1], () => true, () => {}, () => { said++; });
+  eq(said, 0, 'an answer that is used does not say dropped');
   let now = null; s0 = none();
   eq([score(tiny, 'createAlert', [mk], () => true, (a) => { now = a; }), now, spawned.offpage - s0, page.airl], [undefined, ST.createAlert(PE, tiny, mk), 0, 2], 'under 2,000 activities: scored at once on the page, as before');
   const f76 = win('F76Window.jsx');
   ok(!/S\.(scoreAlert|createAlert|answerAlert|changeSpec)\(/.test(f76) && /offPageThen\(project\.activities\.length, 'alert', \[name, project, \.\.\.args\]/.test(f76) && /M\.fingerprint\(app\.project\) === fp/.test(f76),
     'F76 scores every alert through that call (new, answered, edited, recomputed); the schedule is the same while its fingerprint is');
+  ok(/\(\) => \{ dropped = true; \}\)/.test(f76) && /dropped \? t\('ws\.alr\.score_dropped'\)/.test(f76), 'F76: a dropped score is said in the note (ws.alr.score_dropped), not swallowed');
+  const f80 = win('F80Window.jsx');
+  ok(/live\.activities\.length >= BIG \? t\('ws\.pls\.opt_wait'/.test(f80) && /if \(app\.project !== live\) \{ setMsg\(t\('ws\.pls\.opt_dropped'\)\); return; \}/.test(f80),
+    'F80: a worker run shows a wait note (ws.pls.opt_wait) and a dropped result is said (ws.pls.opt_dropped)');
+  const { default: pls } = await import('../src/i18n/ws/pls.js'), { default: alr } = await import('../src/i18n/ws/alerts.js');
+  ok(['ws.pls.opt_wait', 'ws.pls.opt_dropped'].every(k => pls.en[k] && pls.id[k]) && alr.en['ws.alr.score_dropped'] && alr.id['ws.alr.score_dropped'], 'the three notes exist in en and id');
 }
 
 console.log('NFR-003 Optimize of a domain dataset (ARCL) leaves the page');
