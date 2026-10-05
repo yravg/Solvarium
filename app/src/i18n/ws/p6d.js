@@ -1,0 +1,28 @@
+// FEAT-04 P6 dates (show / hide the dates of the imported P6 file, with their hours), [en, id] pairs. Bundled with the shell (small).
+const S = {
+  'ws.p6d.toggle': ['P6 dates', 'Tanggal P6'],
+  'ws.p6d.toggle_t': ['Show or hide the dates stored in the imported P6 file, with their hours. Display only: the schedule does not change.', 'Tampilkan atau sembunyikan tanggal yang tersimpan di berkas P6 yang diimpor, beserta jamnya. Hanya tampilan: jadwal tidak berubah.'],
+  'ws.p6d.h_start': ['P6 Start', 'Mulai P6'],
+  'ws.p6d.h_finish': ['P6 Finish', 'Selesai P6'],
+  'ws.p6d.h_delta': ['Δ P6', 'Δ P6'],
+  'ws.p6d.h_start_t': ['Start in the P6 file: the actual start, else the early start', 'Mulai di berkas P6: mulai aktual, jika tidak ada mulai awal'],
+  'ws.p6d.h_finish_t': ['Finish in the P6 file: the actual finish, else the early finish', 'Selesai di berkas P6: selesai aktual, jika tidak ada selesai awal'],
+  'ws.p6d.h_delta_t': ['P6 finish minus the engine finish; highlighted when they differ', 'Selesai P6 dikurangi selesai mesin; disorot bila berbeda'],
+  'ws.p6d.delta_s': ['start {d}', 'mulai {d}'],
+  'ws.p6d.delta_t': ['P6 minus engine: start {s}, finish {f}', 'P6 dikurangi mesin: mulai {s}, selesai {f}'],
+  'ws.p6d.col_item': ['P6 dates (start, finish, Δ)', 'Tanggal P6 (mulai, selesai, Δ)'],
+  'ws.p6d.start': ['P6 start', 'Mulai P6'],
+  'ws.p6d.finish': ['P6 finish', 'Selesai P6'],
+  'ws.p6d.early': ['P6 early', 'Awal P6'],
+  'ws.p6d.late': ['P6 late', 'Akhir P6'],
+  'ws.p6d.actual': ['P6 actual', 'Aktual P6'],
+  'ws.p6d.remaining': ['P6 remaining', 'Sisa P6'],
+  'ws.p6d.planned': ['P6 planned', 'Rencana P6'],
+  'ws.p6d.vs_engine': ['{d} vs engine', '{d} vs mesin'],
+  'ws.p6d.same': ['same as engine', 'sama dengan mesin'],
+  'ws.p6d.kpi': ['P6 {date} · {delta}', 'P6 {date} · {delta}'],
+  'ws.p6d.shown': ['P6 dates shown', 'Tanggal P6 ditampilkan'],
+  'ws.p6d.hidden': ['P6 dates hidden', 'Tanggal P6 disembunyikan'],
+  'ws.p6d.reason_none': ['The open project has no P6 dates (import a P6 XER)', 'Proyek yang terbuka tidak punya tanggal P6 (impor XER P6)'],
+};
+export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

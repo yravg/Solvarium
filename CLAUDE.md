@@ -98,6 +98,8 @@ From `app/`:
   outside-service modules on purpose). `npm run coverage` — c8 over the fast gate (`npx -y c8@10`, text summary
   + `app/coverage/index.html`, gitignored); `npx -y c8@10 --include=src/** node scripts/run-suites.mjs test:engine`
   for one suite. Engine + agent + shell measured 72 % lines / 68 % branches / 38 % functions of the code they load.
+- `npm run test:fast` — the same suites in parallel (`scripts/run-tests.mjs`: 8 groups `test:g:<group>`, `--changed`, `--list`, `--json`);
+  same results as one by one, about 3x faster. `test:run-tests` checks it covers every suite.
 - `node scripts/test-models-ui.mjs` — header model readout (one green dot per connected provider), Models tab health strip, model names,
   Test chat (needs a connected provider, skips without one).
 - UI smoke (dev server on :33033): `node scripts/test-projects-ui.mjs`,

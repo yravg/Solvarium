@@ -202,6 +202,8 @@ function builtins() {
     na('distribute', 'rows', ['Alt+D'], naText('distribute')),
     mk({ id: 'sort', group: 'rows', keys: ['Alt+O'], run: cycleSort, enabled: needProject }),
     mk({ id: 'sort-clear', group: 'rows', keys: ['Alt+Shift+O'], run: (app) => app.gtSet('sortKey', null), enabled: needProject }),
+    // FEAT-04: show / hide the dates of the imported P6 file (on by default)
+    mk({ id: 'p6-dates', group: 'view', run: (app) => app.p6DatesToggle(), enabled: (app) => (app.p6DatesHas && app.p6DatesHas() ? null : tr('ws.p6d.reason_none')), keywords: ['p6 dates', 'p6 exact', 'primavera dates', 'tanggal p6', 'show p6', 'hide p6'] }),
     // Window and help
     mk({ id: 'palette', group: 'window', keys: ['Ctrl+K'], covers: 'F28', run: () => getQuick().toggle('palette') }),
     mk({ id: 'hotkeys', group: 'help', run: (app) => app.wsOpen('F28') }),

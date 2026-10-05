@@ -58,3 +58,56 @@ export function trailingQuery(value) {
 export function applyPick(value, insert) {
   return String(value || '').replace(/#([\w&./-]{0,40})$/, insert + ' ');
 }
+
+// ---------------------------------------------------------------- @agent mentions
+// `@handle` addresses a roster agent (agent/roster.js). The '#' helpers above are untouched.
+// A handle is [a-z0-9-]; an '@' counts as a mention only at the start or after whitespace / ( [ {,
+// so e-mail addresses (name@host) are never read as one.
+import { ROSTER } from './roster.js';
+
+export const atText = (id) => '@' + id;
+
+/** Trailing uncommitted `@frag` → picker query, or null when the picker is closed. */
+export function atQuery(value) {
+  const m = String(value || '').match(/(?:^|[\s([{])@([A-Za-z0-9-]{0,40})$/);
+  return m ? m[1] : null;
+}
+
+/** Roster entries matching what was typed after '@' (id, name, domain), roster order. */
+export function atCandidates(frag, roster = ROSTER) {
+  const f = String(frag || '').toLowerCase().trim();
+  return roster.filter(a => !f || a.id.includes(f) || a.name.toLowerCase().includes(f) || String(a.domain || '').toLowerCase().includes(f));
+}
+
+/** Replace the trailing `@frag` with the picked handle. */
+export function applyAtPick(value, id) {
+  return String(value || '').replace(/(^|[\s([{])@([A-Za-z0-9-]{0,40})$/, (_, pre) => pre + '@' + id + ' ');
+}
+
+/** Split text into text / agent segments; only known roster handles become pills, and a trailing `@frag` stays text. */
+export function splitAtMentions(text, roster = ROSTER) {
+  const s = String(text || ''), ids = new Set(roster.map(a => a.id)), out = [];
+  const push = (type, value) => { const p = out[out.length - 1]; if (type === 'text' && p && p.type === 'text') p.value += value; else out.push({ type, value }); };
+  const re = /(^|[\s([{])@([A-Za-z0-9-]+)(?=$|[\s.,;:!?)\]}])/g;
+  let last = 0, m;
+  while ((m = re.exec(s))) {
+    const at = m.index + m[1].length;
+    if (!ids.has(m[2].toLowerCase()) || at + 1 + m[2].length === s.length) continue; // unknown handle, or still typing at the very end
+    push('text', s.slice(last, at)); push('agent', m[2].toLowerCase()); last = at + 1 + m[2].length;
+  }
+  push('text', s.slice(last));
+  return out.filter(x => x.value !== '');
+}
+
+/** Handles addressed in a message, in order, deduplicated. A trailing handle (no terminator) counts too. */
+export function agentMentions(message, roster = ROSTER) {
+  const ids = new Set(roster.map(a => a.id)), seen = [];
+  for (const m of String(message || '').matchAll(/(?:^|[\s([{])@([A-Za-z0-9-]+)(?=$|[\s.,;:!?)\]}])/g)) { const id = m[1].toLowerCase(); if (ids.has(id) && !seen.includes(id)) seen.push(id); }
+  return seen;
+}
+
+/** The message without its agent pills (the rule engine never sees them). */
+export function stripAgentMentions(message, roster = ROSTER) {
+  const ids = new Set(roster.map(a => a.id));
+  return String(message || '').replace(/(^|[\s([{])@([A-Za-z0-9-]+)(?=$|[\s.,;:!?)\]}])/g, (all, pre, id) => (ids.has(id.toLowerCase()) ? pre : all)).replace(/[ \t]{2,}/g, ' ').replace(/^[\s,:;-]+/, '').trim();
+}
