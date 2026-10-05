@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { openDb, databaseTarget } from './db/index.mjs';
 import { createAuth, memoryMailer, HttpError, APPROVER_ROLES } from './auth.mjs';
-import { rateLimiter, clientIp, csrfProblem } from './guard.mjs';
+import { csrfProblem } from './guard.mjs';
 import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
@@ -25,6 +25,9 @@ import { createSso, ssoRoutes } from './sso.mjs';
 import { createCollab, collabRoutes } from './collab.mjs';
 import { createPublicApi } from './publicApi.mjs';
 import { createTenantHost, tenantRoutes } from './tenantHost.mjs';
+import { createTriggers, triggerRoutes } from './triggers.mjs';
+import { createShare, shareRoutes } from './share.mjs';
+import { createLimiter, ruleFor, emailRuleFor, clientKey, securityHeaders, posture, trustProxyFrom } from './hardening.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -33,11 +36,6 @@ const MAX_BODY = 8 * 1024 * 1024; // one project record with its payload
 // QA-09: Secure whenever the site is https (APP_URL, or the request came over TLS / through an https proxy), not only under NODE_ENV=production
 const secureFor = (req, appUrl) => (process.env.NODE_ENV === 'production' || /^https:/i.test(appUrl || process.env.APP_URL || '')
   || (req && (req.socket && req.socket.encrypted || /^https$/i.test(String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim()))) ? '; Secure' : '');
-// QA-04: per-IP and per-email limits on the routes that send mail or check a secret: [route, per-IP max, per-email max, window ms]
-export const AUTH_LIMITS = {
-  '/api/auth/link': [30, 5, 15 * 60000], '/api/auth/signin': [30, 0, 15 * 60000], '/api/auth/login': [20, 10, 15 * 60000],
-  '/api/auth/signup': [10, 6, 60 * 60000], '/api/invites/accept': [30, 0, 15 * 60000], '/api/auth/sso/start': [60, 0, 15 * 60000], '/api/auth/sso/callback': [60, 0, 15 * 60000],
-};
 
 const sessionOf = (req) => {
   const b = /^Bearer\s+(\S+)/.exec(req.headers.authorization || '');
@@ -53,25 +51,33 @@ async function bodyOf(req) {
   try { return JSON.parse(req.rawBody); } catch { throw new HttpError(400, 'Body must be JSON.'); }
 }
 const send = (res, status, data, headers = {}) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...securityHeaders(), ...headers });
   res.end(JSON.stringify(data));
 };
 
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
   operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
-  limits = AUTH_LIMITS, trustProxy = process.env.TRUST_PROXY === '1' } = {}) {
+  limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
   const collab = createCollab({ db, auth, now, ...collabOpts });
-  const records = createRecords({ db, auth, now, publish: collab.publish });
+  const triggers = createTriggers({ db, auth, now, secret: triggerSecret });
+  // ENG-004: a saved schedule version is a 'schedule-update' trigger event; the record publish is the one place every save passes
+  const publish = async (org, event, data, project) => {
+    await collab.publish(org, event, data, project);
+    if (event === 'record' && data && data.kind === 'version' && !data.deleted) await triggers.add(org, 'schedule-update', String(data.id) + '@' + String(data.updatedAt)).catch((e) => console.error(e));
+  };
+  const records = createRecords({ db, auth, now, publish });
   const ai = createAi({ db, now, ...aiOpts });
   const account = createAccount({ db, auth, now });
+  const share = createShare({ db, auth, audit: null, mailer, now, appUrl });
   const usage = createUsage({ db, auth, now, operators, backupDir });
   const audit = createAudit({ db, auth, now, publish: collab.publish });
+  share.audit = audit;
   const operator = createOperator({ db, audit, usage });
   const sso = createSso({ db, auth, now, ...ssoOpts });
-  const inbound = createInbound({ db, auth, now, ...inboundOpts });
+  const inbound = createInbound({ db, auth, now, onMail: (org, id) => triggers.add(org, 'email', 'mail:' + id), ...inboundOpts });
   const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
   const tenantHost = createTenantHost({ db, auth, baseDomain });
   // /api/ai/* acts for ?org=<id>, else the organisation of the tenant host, else the user's first organisation. Owners change the setup; any member chats.
@@ -82,7 +88,9 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     if (roles && !roles.includes(org.role)) throw new HttpError(403, 'Only an owner can change the model setup.');
     return org.id;
   };
-  const limiter = rateLimiter({ now });
+  // ONE limiter (hardening.mjs): the per-address RULES of SEC-001 when the host passes `limiter` (the entry point below does; tests opt in), and
+  // the QA-04 per-e-mail second key (EMAIL_RULES), always counted, in the same store. trustProxy: SCHEDMATE_TRUST_PROXY, or TRUST_PROXY=1.
+  const lim = limiter || createLimiter({ now });
   // the Secure flag follows the request (res.secureCookie, set per request before any route runs)
   const cookieOf = (session, res) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${res && res.secureCookie != null ? res.secureCookie : secureFor(null, appUrl)}`;
   const sessionPayload = async (user) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user) });
@@ -127,6 +135,9 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...engineRoutes({ auth }), // ENG-012: POST /api/orgs/:org/engine/run, the engine of the page as a service
     ...ssoRoutes(sso, { cookie: cookieOf }), // SEC-002: OIDC sign-in per organisation
     ...inboundRoutes(inbound), // INT-002 / ALR-010: inbound alert mail webhook, the inbox of an organisation
+    ...triggerRoutes(triggers, { audit }), // ENG-004: cadence / schedule-update / email trigger events for the routines of an organisation
+    ...shareRoutes(share), // HCK-007: share a report summary with members of the organisation by mail
+    ['GET', /^\/api\/ops\/security$/, ({ req, user }) => { usage.operator(user); return { posture: posture(env, req) }; }, true],
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
     ...tenantRoutes(tenantHost), // WS-001: the organisation of a subdomain, and the owner's setting of it
     ...webhooks.routes, // INT-003: read-only /api/v1 (schedules, alerts, change sets, reports) and webhooks
@@ -145,6 +156,12 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const handler = async (req, res) => {
     try {
       const path = new URL(req.url, 'http://x').pathname;
+      // SEC rate limits: counted per address and rule before any work is done
+      const rule = ruleFor(req.method, path);
+      if (limiter && rule && path !== '/health') {
+        const c = lim.check(clientKey(req, trustProxy), rule);
+        if (!c.ok) return send(res, 429, { error: 'Too many requests. Try again in ' + c.retryAfter + ' s.', retryAfter: c.retryAfter }, { 'retry-after': String(c.retryAfter) });
+      }
       const hit = routes.map(([method, re, fn, signedIn]) => ({ method, m: re.exec(path), fn, signedIn })).filter(r => r.m);
       const r = hit.find(h => h.method === req.method);
       if (!r) return send(res, hit.length ? 405 : 404, { error: hit.length ? 'Method not allowed.' : 'Not found.' });
@@ -159,12 +176,12 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       // QA-09: a cookie-borne write from another site, or a form post (non-JSON body), is refused before any route runs
       const csrf = csrfProblem(req, COOKIE);
       if (csrf) return send(res, 403, { error: csrf });
-      // QA-04: auth routes are rate limited per client address and per e-mail; over the limit -> 429 with Retry-After
-      const lim = req.method === 'POST' && limits[path];
-      const body0 = lim ? await bodyOf(req) : null;
-      if (lim) {
-        const [perIp, perEmail, win] = lim, ip = clientIp(req, trustProxy), email = String(body0.email || '').trim().toLowerCase();
-        const wait = (perIp && limiter.hit('ip:' + path + ':' + ip, perIp, win)) || (perEmail && email && limiter.hit('em:' + path + ':' + email, perEmail, win));
+      // QA-04: the auth routes are also limited per e-mail (the address limit ran above); over the limit -> 429 with Retry-After
+      const er = emailRuleFor(req.method, path);
+      const body0 = er ? await bodyOf(req) : null;
+      if (er) {
+        const email = String(body0.email || '').trim().toLowerCase();
+        const wait = email ? lim.hit('em:' + er[0] + '|' + email, er[2], er[3]) : 0;
         if (wait) return send(res, 429, { error: 'Too many attempts. Try again in ' + Math.ceil(wait / 60) + ' min.', retryAfter: wait }, { 'retry-after': String(wait) });
       }
       res.secureCookie = secureFor(req, appUrl);
@@ -177,7 +194,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       try { await usage.track(req, path, user); } catch (e) { console.error(e); } // counting never fails a request
       if (res.headersSent) return; // a streamed reply is already out
       if (out && out.html) { // the operations page
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" });
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...securityHeaders(), 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'" });
         return res.end(out.html);
       }
       if (out && out.file) { // a download, such as the data export ZIP
@@ -191,7 +208,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       console.error(e);
     }
   };
-  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes;
+  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = lim; handler.triggers = triggers;
   return handler;
 }
 
@@ -199,5 +216,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const port = Number(process.env.PORT) || 33034;
   const target = databaseTarget(process.argv[2]);
   const db = await openDb(target);
-  createServer(createApp({ db, mailer: mailerFromEnv() })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port} (${db.dialect})`));
+  createServer(createApp({ db, mailer: mailerFromEnv(), limiter: createLimiter() })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port} (${db.dialect})`));
 }

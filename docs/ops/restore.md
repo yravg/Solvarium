@@ -107,6 +107,20 @@ Unchanged. The tool snapshots the file with `VACUUM INTO`, so the API keeps serv
 
 Restore: stop the API, move the damaged `schedmate.db` (and its `-wal` and `-shm` files) aside, test the chosen backup with `restore-test` on a folder that holds only that file, copy it to `/srv/schedmate/data/schedmate.db`, run `node --no-warnings server/db/migrate.mjs /srv/schedmate/data/schedmate.db`, start the API and check `/health`. The SQLite restore test copies the newest backup to a scratch file, runs `PRAGMA integrity_check`, applies any newer migrations, counts the rows of every table and deletes the scratch file.
 
+## 7. Encrypted backups and point-in-time recovery (SEC-001, SEC-006)
+
+**Encrypted dumps.** Set `SCHEDMATE_BACKUP_KEY` (a long random string; keep a copy in your password manager, a lost key means unreadable backups) in `/srv/schedmate/backup.env`. `backup` then writes `schedmate-YYYY-MM-DD.dump.enc` (AES-256-GCM, `server/backupCrypt.mjs`) and removes the plain file; the weekly `restore-test` decrypts to a scratch file, restores it and deletes the scratch file. To restore by hand: `node -e "import('./server/backupCrypt.mjs').then(m => m.decryptFile(process.argv[1], process.argv[2], process.env.SCHEDMATE_BACKUP_KEY))" file.dump.enc file.dump`, then section 4 with `file.dump`.
+
+**Point-in-time recovery (PostgreSQL).**
+
+1. Layer `deploy/docker-compose.pitr.yml` after `docker-compose.postgres.yml` (it turns on WAL archiving into the `walarchive` volume). The first start needs `docker compose exec -u root postgres chown postgres:postgres /wal-archive` once.
+2. Weekly, with `DATABASE_URL` set: `node --no-warnings server/backup.mjs pitr-basebackup /srv/schedmate/pitr` (needs `pg_basebackup` from the PostgreSQL client tools, and the role needs REPLICATION). Copy `/srv/schedmate/pitr` and the WAL archive off the host.
+3. `node --no-warnings server/backup.mjs pitr-status /srv/schedmate/pitr` prints the base backups, the WAL segments and the age of the newest one; `archiving` is false when no segment arrived in 24 hours (the alert to watch).
+4. Recover to a moment: stop the API and PostgreSQL, empty the data directory, unpack `base.tar.gz` and `pg_wal.tar.gz` of the chosen base backup into it, create `recovery.signal`, set `restore_command = 'cp /wal-archive/%f %p'` and `recovery_target_time = '2026-10-05 09:30:00+00'` in `postgresql.auto.conf`, start PostgreSQL, wait for it to pause at the target, check the data, then `SELECT pg_wal_replay_resume();`. Start the API.
+5. Rehearse it once on a copy and write the minutes in the drill log. A PITR setup that was never recovered from is not a backup.
+
+What this repo cannot do: run the archive off the host, hold the key safely, or promise a recovery time. Multi-AZ is a hosting product (a managed PostgreSQL with a standby in a second zone); see `docs/references/security-ops-handoff.md`.
+
 ## Drill log
 
 Run the drill once before go-live and then every quarter: restore the newest real backup on a spare machine or into a scratch database (section 4, steps 2, 3 and 5 against a database named `schedmate_drill`), start the API against it, sign in, open a project. Write down the minutes it took.

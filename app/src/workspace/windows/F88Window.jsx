@@ -14,9 +14,10 @@ export default function F88Window({ api }) {
     return () => clearInterval(h);
   }, [app]);
   const panes = app.panesNow(), front = R.frontRight(app.state.ws), rightOn = R.rightKeys(app.state.ws).length > 0;
-  const pick = (id) => { app.panesCloseRight(); app.wsOpen(id, undefined, 'dock-right'); };
+  const pick = (id, props) => { app.panesCloseRight(); app.wsOpen(id, props, 'dock-right'); };
+  const frontWin = R.frontRightWin(app.state.ws), frontKey = R.viewOf(frontWin);
   const sw = (k, on, label) => (
-    <label className="f88-sw"><input type="checkbox" data-testid={'f88-pane-' + k} checked={on} onChange={e => k === 'right' ? (e.target.checked ? pick(front || 'F72') : app.panesCloseRight()) : app.panesSet(k, e.target.checked)} /> {label}</label>
+    <label className="f88-sw"><input type="checkbox" data-testid={'f88-pane-' + k} checked={on} onChange={e => k === 'right' ? (e.target.checked ? pick(front || 'F72', frontWin && frontWin.props) : app.panesCloseRight()) : app.panesSet(k, e.target.checked)} /> {label}</label>
   );
   return (
     <div className="f88" style={{ padding: 12, display: 'grid', gap: 12, fontSize: 13 }}>
@@ -32,9 +33,9 @@ export default function F88Window({ api }) {
         <b>{t('ws.pl9.views')}</b>
         <div role="listbox" aria-label={t('ws.pl9.views')} style={{ display: 'grid', gap: 4, marginTop: 6 }}>
           {R.shownRightRows(id => app.wsFeature(id)).map(r => (
-            <button key={r.key} type="button" role="option" aria-selected={r.id === front} disabled={!r.available} data-testid={'f88-view-' + r.key}
-              title={r.available ? t('ws.pl9.v_' + r.key) : t('ws.pl9.none')} onClick={() => pick(r.id)}
-              style={{ textAlign: 'left', padding: '6px 10px', border: '1px solid #E0D6C2', borderRadius: 6, background: r.id === front ? '#E8DFC9' : '#FBF7EE', opacity: r.available ? 1 : 0.55, cursor: r.available ? 'pointer' : 'not-allowed' }}>
+            <button key={r.key} type="button" role="option" aria-selected={r.key === frontKey} disabled={!r.available} data-testid={'f88-view-' + r.key}
+              title={r.available ? t('ws.pl9.v_' + r.key) : t('ws.pl9.none')} onClick={() => pick(r.id, r.props)}
+              style={{ textAlign: 'left', padding: '6px 10px', border: '1px solid #E0D6C2', borderRadius: 6, background: r.key === frontKey ? '#E8DFC9' : '#FBF7EE', opacity: r.available ? 1 : 0.55, cursor: r.available ? 'pointer' : 'not-allowed' }}>
               {t('ws.pl9.v_' + r.key)}{r.available ? '' : ' — ' + t('ws.pl9.none')}
             </button>
           ))}

@@ -1,24 +1,18 @@
 // Updates feed, scenarios and change baseline persistence (per project + version), and schedule health from the active metric set. Mixed into App (T-08-01).
 import * as Agent from '../agent/agent.js';
-import { DS_LABEL, lsRead, lsWrite } from './shared.js';
+import { DS_LABEL, lsRead } from './shared.js';
 import { activeScheme } from '../analysis/quality/schemeStore.js';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';
-import { userPref } from '../util/userPrefs.js';
+import { scenarioLimit } from '../util/userPrefs.js';
+import { keepList, persistList } from '../workspace/logic/scenarioStore.js';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
 import { finishDayOf } from '../util/finishDay.js';
 import { commitEdit } from './commit.js';
 import { tr } from '../i18n/index.js';
 
-/** FEAT-28: the newest `cap` scenarios plus every protected one (pinned, active, a parent or weather twin of a kept scenario), in list order */
-export function pruneScenarios(list, cap, activeId = null) {
-  const all = list || []; if (all.length <= cap) return { keep: all, dropped: [] };
-  const keepIds = new Set(all.filter(s => s.pinned || s.id === activeId).map(s => s.id));
-  for (let i = all.length - 1; i >= 0 && keepIds.size < cap; i--) keepIds.add(all[i].id);
-  for (let grew = true; grew;) { grew = false; for (const s of all) if (keepIds.has(s.id)) for (const up of [s.parent, s.variantOf]) if (up && !keepIds.has(up) && all.some(x => x.id === up)) { keepIds.add(up); grew = true; } }
-  return { keep: all.filter(s => keepIds.has(s.id)), dropped: all.filter(s => !keepIds.has(s.id)) };
-}
+export { pruneScenarios } from '../workspace/logic/scenarioStore.js'; // FEAT-28: one rule for the cap and the storage quota
 
 export const scenarioActions = {
   // ---------- updates feed (append-only, newest first) ----------
@@ -41,13 +35,15 @@ export const scenarioActions = {
   // that the Spider file no longer describes; the version it was forked from keeps the source.
   scenarioKey() { const t = this.agentProjectTag(); return 'airl.scenarios.v1:' + t.project + '|' + t.version + '|' + this.project.name; },
   saveScenarios() {
-    // FEAT-28: the cap prunes the oldest scenarios, but never a pinned one, the active one, or one another scenario is forked from / a variant of;
-    // what is dropped is said once on the Updates feed instead of vanishing silently.
-    const all = this.scenarios || [], { keep, dropped } = pruneScenarios(all, Math.max(1, Math.min(50, userPref('backups', 10) | 0)), this.activeScenarioId);
-    if (dropped.length) { this.scenarios = keep; try { this.pushUpdate('data', tr('scenarios.pruned', { n: dropped.length }), dropped.map(s => s.name).join(', ')); } catch { /* no feed (node) */ } }
-    lsWrite(this.scenarioKey(), keep.map(s => ({
+    // SCN-001: unlimited unless the user set a cap (F80); a full browser store drops the oldest and the F80 window says so (scenariosDropped).
+    // FEAT-28: neither the cap nor the quota drops a pinned scenario, the active one, or one another scenario is forked from / a variant of;
+    // what the cap drops is said once on the Updates feed instead of vanishing silently.
+    const all = this.scenarios || [], list = keepList(all, scenarioLimit(), this.activeScenarioId);
+    if (list.length < all.length) { const kept = new Set(list.map(s => s.id)), gone = all.filter(s => !kept.has(s.id)); this.scenarios = list; try { this.pushUpdate('data', tr('scenarios.pruned', { n: gone.length }), gone.map(s => s.name).join(', ')); } catch { /* no feed (node) */ } }
+    const r = persistList(list, { key: this.scenarioKey(), activeId: this.activeScenarioId, write: (k, text) => localStorage.setItem(k, text), serialize: (l) => JSON.stringify(l.map(s => ({
       ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined, spiderSource: undefined, ext: stripCarry(s.project.ext) },
-    })));
+    }))) });
+    this.scenariosDropped = r.dropped;
   },
   loadScenarios() { return lsRead(this.scenarioKey(), []); },
   cloneProject(p) {

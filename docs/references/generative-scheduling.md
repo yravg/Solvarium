@@ -54,10 +54,12 @@ Owner request (2026-10-05): "For generated strategies, can we keep all durations
 The order dimension (`space.dims[0].groups`):
 
 1. `orderGroups` = explicit tokens (WBS group, P6 WBS name or activity id, `generative.resolveGroup`); an unknown token lands in `space.unknown` (the chat asks instead).
-2. Otherwise the WBS level-1 groups (the leaf WBS when there is one level) that share at least one resource with another group, at most 6 by earliest start. On the offshore project: GOWF, SUWF, WPWD (Campaign has no resource).
-3. Without any group (one WBS, or none) the exclusion groups of 2 to 6 members are permuted as in the lever mode.
+2. Otherwise WBS groups by NAME (`wbsOrderGroups`): the first level, descending per parent, with 3 to 6 sibling groups that hold work (a group of milestones only is not reordered); a level with exactly 2 groups is the fallback when no deeper level has 3; more than 6 groups keep the 6 largest by activity count. Labels are WBS names (`project.wbsNames` on P6 imports, whose `a.wbs` is an id path such as `6 / 2 / 3`), never ids. Resource sharing is NOT required: real P6 files have 0..1 resources. On the offshore project: GOWF, SUWF, WPWD; on BUN4-REV B2.xer the six platforms under `G1 Field`; on CPOC7T&I_2412.xer (0 resources) the five top WBS (Offshore T&I, Project management, Procurement, Engineering, Onshore construction).
+3. Without any WBS group the exclusion groups of 2 to 6 members are permuted as in the lever mode.
+4. Flat schedules without WBS (PSPLIB, some Spider exports): the independent branches of the network (no path between them), up to 6 by earliest start (`branchGroups`). A single connected network has nothing to reorder.
+5. When nothing groups the work the chat answers exactly `Nothing to reorder: this schedule has no WBS groups or exclusion groups; name the groups, e.g. "generate 5 sequencing strategies for GOWF, SUWF, WPWD".` (EN + ID, `ws.pls.gen_order_nothing`) instead of a one-row "As planned" table; "save the top N" after it says to generate first.
 
-Values are `[as planned, ...permutations]`: every permutation up to 6 groups (720), from 7 groups a seeded sample (`SAMPLE_ORDERS` = 40: the as-planned order, its reverse, then random orders; same seed, same sample), never a factorial. A permutation is written by `generative.chainGroups`: per shared resource the groups run in that order (the HLV does GOWF, then WPWD, then SUWF; the PLB the same), ES order inside a group, hard logic wins. The exclusion groups (SIMOPS) are then enforced on top (`resolveExclusion` keeps the order links), so a chained order never overlaps two vessels at one platform. The as-planned point (no order link) is always evaluated and listed as `As planned`.
+Values are `[as planned, ...permutations]`: every permutation up to 6 groups (720), from 7 groups a seeded sample (`SAMPLE_ORDERS` = 40: the as-planned order, its reverse, then random orders; same seed, same sample), never a factorial. A permutation is written by `generative.chainGroups`: per shared resource the groups run in that order (the HLV does GOWF, then WPWD, then SUWF; the PLB the same), ES order inside a group, hard logic wins. The activities no shared resource covers (P6 schedules with 0..1 resources) are ordered at the group boundary instead: every sink of group i (no successor inside it) precedes every source of group i+1 (no predecessor inside it), so the work inside a group keeps its own parallelism; a pair that hard logic already orders the other way is skipped and counted. The exclusion groups (SIMOPS) are then enforced on top (`resolveExclusion` keeps the order links), so a chained order never overlaps two vessels at one platform. The as-planned point (no order link) is always evaluated and listed as `As planned`.
 
 Each strategy carries `levers.order.groups` = the readable sequence (`['GOWF', 'WPWD', 'SUWF']`), `levers.sequence` (the same), `label` = `Order: GOWF > WPWD > SUWF`, `peaks` and `peakSum`. Ranking: finish, then `peakSum` (less peak first), then cost; `front` counts the distinct (finish, peak, cost) points, but every tried order is listed up to `maxStrategies` (ties are different sequences the planner may still want to compare).
 
@@ -73,3 +75,22 @@ Synthetic offshore project: the three platforms are symmetric, so every chained 
 - The strategy generator enumerates the levers of the schedule (`ext.OPT`); it does not invent recipes, and `maxCombos` (400) bounds the search; `why: 'budget'` says the wall-clock budget cut it.
 - The model path: the LLM tool `propose_edits` keeps its seven operations; generative wording is decided by the rules (`resolveGenerativeIntent`) before the model is asked, so the model never produces these intents directly. Extending the tool schema with the new kinds is open.
 - `_genStrategies` is per session, not persisted; "save the top N" after a reload asks to generate again.
+
+## Honest replies (owner rule: never an empty or one-row table)
+
+| Situation | Reply (EN; ID twin in `i18n/ws/pls.js`) |
+|---|---|
+| Lever mode, no resource / mode / lever dimension (CPOC7: 0 resources; BUN4: its only resource is a progress unit) | `Nothing to vary: no resources, methods or levers on this schedule. Try "generate 5 sequencing strategies" (order only) or set levers in Optimize.` (`ws.pls.gen_nothing`) |
+| Lever mode, a space was tried but only as planned stays on the front (PSPLIB: the levelled finish equals the CPM finish) | `Only as planned is kept: every other tried lever combination (N of M) finishes no earlier at no lower cost ...` (`ws.pls.gen_tie`) |
+| Order-only, nothing groups the work | `Nothing to reorder: ...` (`ws.pls.gen_order_nothing`) |
+| `Compare: A vs B` where one part makes no edit | the table of the parts made plus `Not made: - "part": reason` |
+
+Scale levers: a resource is a crew / vessel lever only when `crewLike(r)` holds: P6 `RT_Mat` rows and progress-unit rows (name ending in "progress unit", "unit of progress", "progress measure", "% complete") are not scaled; a resource no activity demands never was.
+
+`delay_start` on a start activity (no predecessor; CPOC7 `CPOC-TNI-10 Mobilization` held by an SNET) moves its start constraint by the delay (an SNET at the delayed start when it has none) instead of being dropped with "No incoming relationships", so "Compare: delay #CPOC-TNI-10 by 5 days vs delay #CPOC-TNI-30 by 10 days" makes two scenarios.
+
+`promptScenarios` asks the generative parser first on generative wording (`WANTS_GENERATIVE`), so "30% monsoon downtime for the HLV" is a downtime what-if and never a 5-day delay on the first number the edit parser finds.
+
+## Gate on real files: `npm run test:scenarios-all-files`
+
+`app/scripts/test-scenarios-all-files.mjs` drives the real chat path (`agentSend` -> chatWire) on the Riverside demo, `BUN4-REV B2.xer` (3,342 activities, 1 progress-unit resource), `CPOC7T&I_2412.xer` (1,211 activities, 0 resources), a Spider JSON (1 km road) and PSPLIB `j12010_1.sm`: import, four what-ifs (a scenario or a question with a reason), lever mode (table or the honest line, never one row), order-only (no scale / mode dimension, durations and resources byte-identical, >= 2 orders with NAME labels on demo / BUN4 / CPOC7, the platforms on BUN4, the exact nothing-to-reorder line on PSPLIB), chat generate + "save the top 2", and the Excel book (>= 4 tables; Location / Wellhead / Work breakdown cells never an id path; BUN4 reads `G1 Field` / `G1 Field / <platform>`). Files outside the repo (`fixtures.local.json` keys `xer-client-a`, `xer-client-d`, `AIRL_SPIDER_JSON`, `AIRL_PSPLIB_SM`) SKIP with a printed note. 86 checks on 2026-10-05.

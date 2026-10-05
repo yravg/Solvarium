@@ -17,7 +17,12 @@ const rel = (f) => relative(APP, f).split(sep).join('/');
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
   'src/agent/liveTrain.js': 'Node-only pack versioning (node:fs), used by scripts/train-apply.mjs',
-  'src/alerts/notify.js': 'ALR-017 delivery builders; partial until a live Slack / Teams / mail sender exists (test-alerts*)',
+  'src/analysis/optimize/objective.js': 'OPT-004 objective builder + strict mode (origin/main ed226bd4); used by scripts/test-objective and the benchmarks, no screen yet',
+  'src/agent/lookaheadChat.js': 'FEAT-25 chat lookahead; written with its hook point for agentChat.agentSend, not wired yet (test-lookahead)',
+  'src/agent/progressAttach.js': 'FEAT-12 progress return from the chat paperclip; hook point onAgAttach written down, not wired yet (test-progress-attach)',
+  'src/i18n/fontFaces.eager.js': 'eager twin of fontFaces.lazy.js: perf.config.mjs aliases it in (single-file build, a loader not in lazyModules)',
+  'src/views/analysis/areas.eager.js': 'eager twin of areas.lazy.js (perf.config.mjs alias)',
+  'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
   'src/workspace/logic/opc.js': 'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
 };
 // Dead exports kept on purpose ('<file>:<name>').

@@ -69,6 +69,14 @@ export default function F85Window({ api, props }) {
     const f = build(H.assuranceReport(findings, { name: project.name, scheme: schemeLabel(scheme), score }), fmt);
     if (f.bytes) downloadBytes(api, f.name, f.bytes, f.mime); else printHtml(f.html);
   };
+  const [shareTo, setShareTo] = React.useState(''), [shareMsg, setShareMsg] = React.useState('');
+  const shareIt = async () => {
+    const to = shareTo.split(/[\s,;]+/).filter(Boolean);
+    if (!to.length) return setShareMsg(t('ws.pl2s.h_share_none'));
+    const rep = H.assuranceReport(findings, { name: project.name, scheme: schemeLabel(scheme), score });
+    const r = await client.shareReport(rep.title, (rep.subtitle || '') + ' · ' + groups.map(g => t('ws.pl2s.sev_' + g.sev) + ' ' + g.findings.length).join(', '), to);
+    setShareMsg(r.ok ? t(r.delivered ? 'ws.pl2s.h_share_ok' : 'ws.pl2s.h_share_logged', { n: r.sent }) : t('ws.pl2s.h_share_fail', { e: r.error }));
+  };
   const field = (k, label, w) => <label style={{ display: 'grid', gap: 2, fontSize: 11 }}>{label}<input value={form[k]} style={{ width: w }} data-testid={'f85-in-' + k} onChange={e => setForm({ ...form, [k]: e.target.value })} /></label>;
   const rv = tab === 'review' && solved ? reviewFlags(project, cpm, scheme) : null;
   // HCK-006: the connected model words each flag on request; verdicts and the change set stay the rules' (explainFlags reads the text only)
@@ -88,6 +96,13 @@ export default function F85Window({ api, props }) {
         {groups.map(g => <Chip key={g.sev} kind={KIND[g.sev]} testid={'f85-n-' + g.sev}>{t('ws.pl2s.sev_' + g.sev) + ' ' + g.findings.length}</Chip>)}
         <Btn onClick={() => exportAs('docx')} disabled={!solved} data-testid="f85-docx">{t('ws.pl2s.h_docx')}</Btn>
         <Btn onClick={() => exportAs('pdf')} disabled={!solved} data-testid="f85-pdf">{t('ws.pl2s.h_pdf')}</Btn>
+        {client ? (
+          <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }} data-testid="f85-share">
+            <input value={shareTo} onChange={e => setShareTo(e.target.value)} placeholder={t('ws.pl2s.h_share_ph')} aria-label={t('ws.pl2s.h_share_ph')} style={{ width: 200 }} data-testid="f85-share-to" />
+            <Btn onClick={shareIt} disabled={!solved} data-testid="f85-share-go">{t('ws.pl2s.h_share')}</Btn>
+            {shareMsg ? <span role="status" data-testid="f85-share-msg">{shareMsg}</span> : null}
+          </span>
+        ) : null}
       </div>
       {!solved ? <div role="alert" data-testid="f85-unsolved">{t('ws.pl2s.h_unsolved')}</div> : null}
       <Tabs value={tab} onChange={setTab} tabs={['find', 'extra', 'prog', 'review', 'own', 'all'].map(v => ({ v, label: t('ws.pl2s.htab_' + v) }))} />

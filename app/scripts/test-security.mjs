@@ -24,7 +24,8 @@ import { lobDemo } from '../src/workspace/logic/lob.js';
 import { openTestDb } from '../../server/db/index.mjs';
 import { createApp } from '../../server/index.mjs';
 import { createAuth, memoryMailer } from '../../server/auth.mjs';
-import { rateLimiter, isPrivateAddress, publicUrlGuard, csrfProblem, clientIp } from '../../server/guard.mjs';
+import { isPrivateAddress, publicUrlGuard, csrfProblem } from '../../server/guard.mjs';
+import { createLimiter, clientKey, trustProxyFrom, emailRuleFor } from '../../server/hardening.mjs';
 import { createAi } from '../../server/ai.mjs';
 
 import { readFileSync, readdirSync } from 'node:fs';
@@ -124,11 +125,13 @@ section('QA-03 SSRF guard on provider and identity-provider addresses');
 section('QA-04 rate limits on the auth routes');
 {
   let clock = 0;
-  const lim = rateLimiter({ now: () => clock });
+  const lim = createLimiter({ now: () => clock }); // the one limiter of the API (server/hardening.mjs)
   ok([1, 2, 3].map(() => lim.hit('k', 3, 60000)).every(w => w === 0) && lim.hit('k', 3, 60000) === 60, 'the 4th hit of a 3-per-minute key waits the rest of the window');
   clock = 60001;
   ok(lim.hit('k', 3, 60000) === 0, 'a new window starts clean');
-  ok(clientIp({ headers: { 'x-forwarded-for': '1.1.1.1, 9.9.9.9' }, socket: { remoteAddress: '10.0.0.2' } }, true) === '9.9.9.9' && clientIp({ headers: { 'x-forwarded-for': '1.1.1.1' }, socket: { remoteAddress: '10.0.0.2' } }, false) === '10.0.0.2', 'X-Forwarded-For counts only behind a trusted proxy (its right-most entry)');
+  ok(clientKey({ headers: { 'x-forwarded-for': '1.1.1.1, 9.9.9.9' }, socket: { remoteAddress: '10.0.0.2' } }, true) === '9.9.9.9' && clientKey({ headers: { 'x-forwarded-for': '1.1.1.1' }, socket: { remoteAddress: '10.0.0.2' } }, false) === '10.0.0.2', 'X-Forwarded-For counts only behind a trusted proxy (its right-most entry)');
+  ok(trustProxyFrom({ SCHEDMATE_TRUST_PROXY: 'yes' }) && trustProxyFrom({ TRUST_PROXY: '1' }) && !trustProxyFrom({}), 'SCHEDMATE_TRUST_PROXY, and TRUST_PROXY=1 as its alias');
+  ok(emailRuleFor('POST', '/api/auth/link')[2] === 5 && emailRuleFor('POST', '/api/auth/signup') && !emailRuleFor('GET', '/api/auth/link'), 'the per-e-mail second key covers link, login and sign-up');
   const mailer = memoryMailer(), db = await openTestDb();
   const srv = createServer(createApp({ db, mailer }));
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
@@ -270,7 +273,7 @@ section('FEAT-20 the approver role on the server');
       const s = await signIn(email); const a = await call('POST', '/api/invites/accept', { token: t }, s); return [s, a];
     };
     const [apr, acc] = await join('apr@example.com', 'approver'), [ed] = await join('ed@example.com', 'editor');
-    ok(acc.status === 200 && acc.body.role === 'approver', 'an owner invites an approver; the database accepts the role (migration 020)', JSON.stringify(acc));
+    ok(acc.status === 200 && acc.body.role === 'approver', 'an owner invites an approver; the database accepts the role (migration 021)', JSON.stringify(acc));
     const put = await call('PUT', `/api/orgs/${org}/records/lesson/l1`, { data: { t: 1 } }, apr);
     ok(put.status === 403 && /Approvers/.test(put.body.error), 'an approver cannot write records (403)', JSON.stringify(put));
     const edSign = await call('POST', `/api/orgs/${org}/signoff`, { subject: 'CR-01 accept', project: 'P1' }, ed);

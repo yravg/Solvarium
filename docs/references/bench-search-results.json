@@ -1,0 +1,72 @@
+{
+ "search": true,
+ "summary": {
+  "j30": {
+   "n": 480,
+   "avgMakespan": 59.16875,
+   "avgCpm": 52.275,
+   "gapVsCpmPct": 13.727954883200944,
+   "gapVsBestKnownPct": 0.23824567216240553,
+   "nBest": 480,
+   "atBestKnown": 437,
+   "belowBestKnown": 0,
+   "p6n": 480,
+   "p6Avg": 52.275,
+   "p6EqualsCpm": 480,
+   "p6GapVsAirlPct": -9.365674516943024,
+   "p6LongerThanAirl": 0,
+   "p6ShorterThanAirl": 265
+  },
+  "j60": {
+   "n": 478,
+   "avgMakespan": 80.46652719665272,
+   "avgCpm": 72.55020920502092,
+   "gapVsCpmPct": 11.299771308851584,
+   "gapVsBestKnownPct": 0.600535378813964,
+   "nBest": 478,
+   "atBestKnown": 372,
+   "belowBestKnown": 0,
+   "p6n": 478,
+   "p6Avg": 72.55020920502092,
+   "p6EqualsCpm": 478,
+   "p6GapVsAirlPct": -7.447591611403679,
+   "p6LongerThanAirl": 0,
+   "p6ShorterThanAirl": 184
+  },
+  "j120": {
+   "n": 598,
+   "avgMakespan": 126.0752508361204,
+   "avgCpm": 94.95819397993311,
+   "gapVsCpmPct": 33.275642084667375,
+   "gapVsBestKnownPct": 2.646225964033356,
+   "nBest": 598,
+   "atBestKnown": 229,
+   "belowBestKnown": 0,
+   "p6n": 598,
+   "p6Avg": 94.95819397993311,
+   "p6EqualsCpm": 598,
+   "p6GapVsAirlPct": -18.505568481522374,
+   "p6LongerThanAirl": 0,
+   "p6ShorterThanAirl": 424
+  }
+ },
+ "headline": {
+  "id": "j12051_2",
+  "set": "j120",
+  "n": 122,
+  "cpm": 92,
+  "airl": 267,
+  "rule": "LST",
+  "per": {
+   "LST": 267,
+   "LFT": 269,
+   "SLK": 300,
+   "ES": 284,
+   "MTS": 270
+  },
+  "airlSearch": 239,
+  "p6": 92,
+  "ub": 220,
+  "lb": null
+ }
+}

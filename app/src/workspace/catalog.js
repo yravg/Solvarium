@@ -740,6 +740,15 @@ export const CATALOG = [
   "cluster": "pl9"
  },
  {
+  "id": "F89",
+  "name": "PlanLab: workspace home, tab set and address per tenant",
+  "short": "Workspace home",
+  "category": "workspace",
+  "tier": 3,
+  "stories": 3,
+  "cluster": "ui6"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",

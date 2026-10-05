@@ -7,6 +7,7 @@ import { trendSelfTests } from '../analysis/forensics/selftest.js';
 import { shiftDay } from '../analysis/timecost/model.js';
 import { shiftRes } from '../analysis/timecost/playback.js';
 import { thresholdCritical } from '../workspace/logic/critThreshold.js';
+import { levelWithOptions } from '../workspace/logic/engineOptions.js';
 import { levelAroundLOE, loeHold, reserveLOE, cpmWithLOE } from '../workspace/logic/loeLoading.js';
 
 export const scheduleActions = {
@@ -59,7 +60,7 @@ export const scheduleActions = {
   },
   // The AIRL plan of an order, made on the page. ENG-017: with room for the demand of resource-loaded level-of-effort activities
   // (workspace/logic/loeLoading.js; plain airl when the project has none).
-  levelPlan(order = this.order, project = this.project) { return levelAroundLOE(this.E, project, order); },
+  levelPlan(order = this.order, project = this.project) { return levelWithOptions(this.E, project, order); },
   // The same plan made in the engine worker (on the page when no worker can start): the chat's Level and the re-level of an Accept ask here.
   levelPlanAsync(order = this.order, project = this.project) { return import('../workspace/logic/engineJob.js').then(m => m.engineAsync({ op: 'level', project, order })); },
   // ENG-012 / NFR-003: Level on a large schedule runs in the engine worker (workspace/logic/engineJob.js, the same plan), so the page
