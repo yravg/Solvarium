@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { projectKey } from './adapter.js';
 import * as RP from '../logic/runReport.js';
+import { finishDayOf } from '../../util/finishDay.js';
 
 // The plan on screen as the Gantt and the KPI strip state it (Spider view when it is on screen, the day grid otherwise); null while it is moving.
 export function planFacts(app) {
@@ -16,7 +17,7 @@ export function planFacts(app) {
       return { plan: { kind: sv.view.rsc ? 'rsc' : 'cpm', label: sv.view.label, finish: h.finishText, span: h.dur, unit: 'wd', over, critical: crit, activities: n }, cpmSpan: c.dur };
     }
     const unit = app.unit(), span = app.span(dd.res || app.baseline);
-    return { plan: { kind: dd.kind, label: dd.kind === 'cpm' ? 'CPM' : 'AIRL levelled', finish: app.fmtDate(dd.makespan), span, unit, over, critical: crit, activities: n }, cpmSpan: app.span(app.baseline) };
+    return { plan: { kind: dd.kind, label: dd.kind === 'cpm' ? 'CPM' : 'AIRL levelled', finish: app.fmtDate(finishDayOf(dd.makespan)), span, unit, over, critical: crit, activities: n }, cpmSpan: app.span(app.baseline) };
   } catch { return null; }
 }
 

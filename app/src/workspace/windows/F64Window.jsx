@@ -10,6 +10,7 @@ import * as FA from '../logic/fundingActs.js';
 import * as X from '../logic/constrain.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
 import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
+import { finishDayOf } from '../../util/finishDay.js';
 
 const EX_START = '2009-05-11';
 
@@ -242,7 +243,7 @@ export default function F64Window({ api }) {
           <>
             <table className="c6-tbl" data-testid="f64-prev-table"><thead><tr><th /><th className="n">{t('ws.bal.off_today')}</th><th className="n">{t('ws.bal.on_preview')}</th></tr></thead><tbody>
               <tr><td>{t('ws.bal.duration')}</td><td className="n">{base0.makespanWd != null ? base0.makespanWd + ' ' + t('ws.cost.wd') : '–'}</td><td className="n" data-testid="f64-prev-dur">{aft.makespanWd != null ? aft.makespanWd + ' ' + t('ws.cost.wd') : '–'}</td></tr>
-              <tr><td>{t('ws.bal.finish_date')}</td><td className="n">{fmtDate(dayToIso(S.startIso, Math.ceil(base0.makespan)))}</td><td className="n">{fmtDate(dayToIso(S.startIso, Math.ceil(aft.makespan)))}</td></tr>
+              <tr><td>{t('ws.bal.finish_date')}</td><td className="n">{fmtDate(dayToIso(S.startIso, finishDayOf(base0.makespan)))}</td><td className="n">{fmtDate(dayToIso(S.startIso, finishDayOf(aft.makespan)))}</td></tr>
               <tr><td>{t('ws.fin.delays')}</td><td className="n">0</td><td className="n" data-testid="f64-prev-delays">{p.delays.length}</td></tr></tbody></table>
             {p.delays.map(d => <div key={d.act} className="c6-note" style={{ marginTop: 4 }} data-testid={'f64-prev-text-' + d.act}>{t('ws.fin.waits', { act: d.act, date: fmtDate(dayToIso(S.startIso, Math.floor(aft.S[d.act]))) })}</div>)}
             {p.unresolved.map((u, i) => <div key={i} className="c6-err" style={{ marginTop: 6 }} data-testid="f64-gap">{t('ws.fin.gap_report', { reason: u.reason, gap: u.gap != null ? money0(u.gap) : '–', day: dayToIso(S.startIso, u.day) })}</div>)}

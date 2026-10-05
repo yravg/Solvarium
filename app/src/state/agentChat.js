@@ -31,6 +31,7 @@ import { readRegister } from '../analysis/forensics/eot.js';
 import { accessReason, autoApplyVerdict, readApplyMode, writeApplyMode } from '../agent/autoApply.js';
 import { getRole } from '../projects/role.js';
 import { WANTS_GENERATIVE } from '../workspace/logic/generativeGate.js';
+import { finishDayOf } from '../util/finishDay.js';
 
 // Schedule-agent answers that have an analysis screen behind them get a chip that opens it.
 const SCREEN_OF = {
@@ -431,7 +432,7 @@ export const agentChatActions = {
     // Scenario line only on the accept message (not duplicated on ProposalCard).
     this.agentPush({
       role: 'agent',
-      text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${finishText || this.fmtDate(this.curSchedule().makespan)}.`,
+      text: `${editsAcceptedLine(nEdits)}. ${kind} schedule replanned.\nTime impact: ${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit}), finish ${finishText || this.fmtDate(finishDayOf(this.curSchedule().makespan))}.`,
       chips: [], mode: 'rules', scenarioLine: landed,
     });
     this.parityStale('agent proposal accepted');

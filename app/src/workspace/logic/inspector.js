@@ -58,6 +58,8 @@ export function linkRows(project, id) {
   return { preds, succs };
 }
 
+export { stepsPct } from '../../analysis/gantt/progress.js';
+
 // ---------- notes: project.ext.U04 = { notes: { <activityId>: [{ id, at, text }] } } ----------
 export const notesOf = (ext, id) => ((ext && ext.notes && ext.notes[id]) || []).slice().sort((x, y) => y.at - x.at);
 export function addNote(ext, id, text, now = Date.now(), by) {

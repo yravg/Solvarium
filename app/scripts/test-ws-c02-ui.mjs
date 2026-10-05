@@ -68,7 +68,7 @@ if (want('F03')) {
   ok(/wd5/.test(await text('[data-testid="f03-row-wd5"]')) && /8\.00/.test(await text('[data-testid="f03-row-wd5"]')), 'Calendars table: wd5 with 8.00 h weekdays');
   ok(/★/.test(await text('[data-testid="f03-row-wd5"]')), 'wd5 carries the main calendar mark');
   const ms0 = await ev(() => window.__wsApp.baseline.makespan);
-  ok(/21\/11\/2024/.test(await text('[data-testid="f03-finish"]')), 'result: day-grid finish 21/11/2024 (' + await text('[data-testid="f03-finish"]') + ')');
+  ok(/20\/11\/2024/.test(await text('[data-testid="f03-finish"]')), 'result: day-grid finish 20/11/2024, the last working day (' + await text('[data-testid="f03-finish"]') + ')');
   await pg.click('[data-testid="f03-page"] [data-k="exc"]');
   await pg.fill('[data-testid="f03-exc-from"]', '2024-08-26');
   await pg.fill('[data-testid="f03-exc-name"]', 'Bank holiday');
