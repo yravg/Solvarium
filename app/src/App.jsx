@@ -240,8 +240,7 @@ export default class App extends React.Component {
       key: k, label, on: st.objective === k, disabled: k === 'cost' && !!(this.project && this.project.domain), // ARCL (surgery/mfg) is time-objective only
       onClick: () => this.setState({ objective: k }),
     }));
-    const TAB_LABEL = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', models: 'Models', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation', assurance: 'Assurance', forensics: 'Forensics', risk: 'Risk', timecost: 'Time–Cost', reports: 'Reports' };
-    const tabItem = (k) => ({ key: k, label: TAB_LABEL[k], on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
+    const tabItem = (k) => ({ key: k, label: tr('ws.tab.' + k), on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
     const labTabs = LAB_TABS.map(tabItem);
     const labCur = labTabs.find(t => t.on);
     const moreItems = [
@@ -315,24 +314,24 @@ export default class App extends React.Component {
     const an = xerSrc && dd.kind === 'cpm' && !dd.crashed ? analysisDates({ project: p, source: { xer: xerSrc }, startDate: st.startDate, an: st.an }) : null;
     const anFinish = an && an.parity.state === 'passed' && an.finish != null ? an.finish : null;
     const kpis = [
-      { key: 'dur', label: 'Duration', value: String(spanShown), unit, sub: isCon ? shownRes.makespan + ' elapsed · ' + Math.ceil(shownRes.makespan / 7) + ' weeks' : 'elapsed days', color: '#16261F', onClick: toGantt },
-      { key: 'cost', label: 'Total cost', value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
-      { key: 'over', label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', 'Level now', () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
-      { key: 'cpm', label: 'vs CPM logic bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: 'CPM ' + baseSpan + unit + ' ignores crews', color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', 'Optimize', () => this.runOptimize()) },
-      { key: 'finish', label: 'Finish date', value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(dd.makespan), unit: '',
+      { key: 'dur', label: tr('ws.kpi.dur'), value: String(spanShown), unit, sub: isCon ? tr('ws.kpi.elapsed_weeks', { n: shownRes.makespan, w: Math.ceil(shownRes.makespan / 7) }) : tr('ws.kpi.elapsed_days'), color: '#16261F', onClick: toGantt },
+      { key: 'cost', label: tr('ws.kpi.cost'), value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
+      { key: 'over', label: tr('ws.kpi.over'), value: String(overN), unit: '', sub: overN ? tr('ws.kpi.not_executable') : tr('ws.kpi.within_capacity'), color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', tr('ws.kpi.level_now'), () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
+      { key: 'cpm', label: tr('ws.kpi.cpm'), value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: tr('ws.kpi.ignores_crews', { n: baseSpan + unit }), color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', tr('ws.kpi.optimize'), () => this.runOptimize()) },
+      { key: 'finish', label: tr('ws.kpi.finish'), value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(dd.makespan), unit: '',
         sub: anFinish != null ? 'P6-parity CPM · minute calendars' : an ? 'engine dates · P6 parity ' + an.parity.state + (an.parity.reason ? ': ' + an.parity.reason : an.parity.mismatches ? ' (' + an.parity.mismatches + ' mismatches)' : '')
           : blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + dd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
         subColor: blVar == null ? null : blVar <= 0 ? '#2F6B4F' : blVar <= 7 ? '#C88A2D' : '#D9482B',
         color: '#16261F', onClick: toGantt,
-        action: act('accelerate', 'Ask agent to accelerate', () => this.startPreset(PRESETS.find(x => x.id === 'accelerate'), { tab: 'agent', tour: -1 })) },
+        action: act('accelerate', tr('ws.kpi.accelerate'), () => this.startPreset(PRESETS.find(x => x.id === 'accelerate'), { tab: 'agent', tour: -1 })) },
     ];
     if (crash) kpis.push({ key: 'crash', label: crash.name ? 'Crash scenario' : 'Crashed finish', value: tcDate(crash.day0, crash.now.end, { finish: true, time: false }), unit: '',
       sub: '−' + crash.saved + ' wd · crash cost ' + tcK(crash.now.added) + (crash.now.total != null ? ' · total ' + tcK(crash.now.total) : ''), color: '#D9482B', onClick: goTimecost });
     if (sdv) this.spiderKpiPatch(kpis, sdv);
     const stageAt = phase === 'placing' || dd.kind === 'cpm' ? 0 : phase === 'done' ? 2 : 1;
-    const stages = ['CPM', 'Leveled', 'Optimized ✓'].map((label, i) => ({ key: 's' + i, label, on: i === stageAt, done: i < stageAt }));
+    const stages = ['CPM', tr('ws.kpi.stage_leveled'), tr('ws.kpi.stage_optimized')].map((label, i) => ({ key: 's' + i, label, on: i === stageAt, done: i < stageAt }));
 
-    const statusText = sdv ? (sdv.kind === 'rsc' ? tr('spider.status_rsc') : tr('spider.status_cpm')) : dd.crashed ? 'CRASHED · STEP ' + dd.crashStep : dd.kind === 'cpm' ? 'BASELINE · CPM' : phase === 'placing' ? 'LEVELING…' : phase === 'searching' ? `SEARCHING ${this._opt ? this._opt.iter : 0}/${this._optTarget}` : phase === 'done' ? 'OPTIMIZED ✓' : 'LEVELED · AIRL';
+    const statusText = sdv ? (sdv.kind === 'rsc' ? tr('spider.status_rsc') : tr('spider.status_cpm')) : dd.crashed ? 'CRASHED · STEP ' + dd.crashStep : dd.kind === 'cpm' ? tr('ws.kpi.st_baseline') : phase === 'placing' ? tr('ws.kpi.st_leveling') : phase === 'searching' ? tr('ws.kpi.st_searching', { i: this._opt ? this._opt.iter : 0, n: this._optTarget }) : phase === 'done' ? tr('ws.kpi.st_optimized') : tr('ws.kpi.st_leveled');
     const statusBg = dd.kind === 'cpm' ? '#EAE0CC' : phase === 'searching' || phase === 'placing' ? '#F3D9C4' : '#DCE8DD';
     const statusColor = dd.kind === 'cpm' ? '#5C6B60' : phase === 'searching' || phase === 'placing' ? '#B4451F' : '#2F6B4F';
     const refChip = p.key === 'surgery' ? 'ARCL thesis reference 41 slots — not a proven optimum' : p.key === 'mfg' ? 'ARCL thesis reference 37 shifts — not a proven optimum' : p.key === 'j30' ? 'proven optimum 43 d — PSPLIB j301_1' : p.key === 'j120' ? 'no proven optimum — PSPLIB j1201_1' : this._custom && this._custom.proj && st.datasetKey === 'custom' ? `${this._custom.proj.code} · ${this._custom.proj.label} · ${p.activities.length} activities · ${p.resources.length} resources` : p.key === 'custom' ? `imported ${this._customName || '.sm'} (${st.customKind || 'SM'}) · ${p.activities.length} activities · ${p.resources.length} resources` : `deadline wd ${p.deadlineWd} · LDs ${this.fmtMoney(p.penaltyPerDay)}/wd`;
@@ -398,7 +397,7 @@ export default class App extends React.Component {
         row('Spider Project', 249, 500, '#8A8264'),
         row('PlanLab AIRL', 227, 600, '#2F6B4F'),
         engDays == null
-          ? { key: 'eng', name: 'This engine', w: 700, color: '#B4451F', value: 'run Optimize ▸' }
+          ? { key: 'eng', name: 'This engine', w: 700, color: '#B4451F', value: tr('ws.kpi.run_optimize') }
           : { key: 'eng', name: 'This engine', w: 700, color: engDays <= 227 ? '#2F6B4F' : '#B4451F', value: engDays + ' d · ' + this.fmtDate(engDays) + (engDays <= 227 ? ' ✓' : '') },
       ];
       refCmpNote = 'start ' + this.fmtDate(0);
@@ -598,7 +597,7 @@ export default class App extends React.Component {
       spider: this.spiderVals(st), spiderParity: st.tab === 'valid' ? this.spiderParityVals() : null, calcStamp: this.calcStamp(),
       onLevel: () => this.levelAsync(true),
       onOptimize: () => this.runOptimize(),
-      optimizeLabel: phase === 'searching' ? (st.anim.playing ? 'Pause search' : 'Resume') : 'Optimize ▸',
+      optimizeLabel: phase === 'searching' ? (st.anim.playing ? tr('ws.kpi.pause_search') : tr('ws.kpi.resume')) : tr('ws.kpi.optimize_btn'),
       onReset: () => this.reset(),
       // CPM | AIRL view once a leveled plan exists; switching keeps edits and the leveled plan.
       viewChips: this.leveled && this.leveled.ok && phase !== 'placing' && phase !== 'searching'
@@ -612,7 +611,7 @@ export default class App extends React.Component {
       gBars: geom.bars, gMilestones: geom.milestones, gLabels: geom.labels, gGhosts: geom.ghosts,
       hasDeadline: geom.hasDeadline, dlX: geom.dlX, dlLabel: geom.dlLabel,
       showLinks: geom.links.length > 0,
-      ganttCaption: dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL serial placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible',
+      ganttCaption: tr('ws.gt.cap_' + (dd.kind === 'cpm' ? 'cpm' : dd.kind === 'placing' ? 'placing' : dd.kind === 'search' ? 'search' : 'leveled')),
       // gantt tab
       ...gtv,
       // histos
