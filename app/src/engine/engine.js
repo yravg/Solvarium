@@ -1625,8 +1625,9 @@ export function toXER(project, res, opts = {}) {
   T('TASKRSRC');
   F('taskrsrc_id', 'task_id', 'proj_id', 'rsrc_id', 'target_qty', 'remain_qty', 'target_qty_per_hr', 'remain_qty_per_hr');
   let xi = 6000;
-  for (const a of project.activities) for (const [rid, u] of Object.entries(a.req || {})) {
-    if (!u || !rsrcIds[rid] || a.dur <= 0) continue;
+  for (const a of project.activities) for (const [rid, u0] of Object.entries(a.req || {})) {
+    if (!u0 || !rsrcIds[rid] || a.dur <= 0) continue;
+    const raw = a.reqRaw && a.reqRaw[rid], u = raw > 0 && Math.max(1, Math.round(raw)) === u0 ? raw : u0; // FEAT-05: the P6 fraction, unless edited since
     R(++xi, taskIds[a.id], PROJ, rsrcIds[rid], HPD * a.dur * u, HPD * a.dur * u, u, u);
   }
   L.push('%E');

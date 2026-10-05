@@ -105,6 +105,12 @@ function Status({ app, id }) {
       {inp('factFin', tr('ws.insp.act_finish'), { type: 'date' })}
       {inp('remain', tr('ws.insp.remaining'), { inputMode: 'numeric', disabled: st.key !== 'inProgress' })}
       <div className="ws-ins-f"><span className="k">{tr('ws.insp.pct')}</span><span className="v ro" data-testid="insp-st-pct">{a.dur > 0 ? Math.round(100 * (a.dur - (+f.remain || 0)) / a.dur) + ' %' : '—'}</span></div>
+      {(a.steps || []).length ? (
+        <div data-testid="insp-steps">
+          <div className="ws-ins-f"><span className="k">{tr('ws.insp.steps_pct')}</span><span className="v ro" data-testid="insp-steps-pct">{I.stepsPct(a) == null ? '—' : I.stepsPct(a) + ' %'}</span></div>
+          {a.steps.map((s, i) => <div className="ws-ins-f" key={i} data-testid="insp-step"><span className="k">{s.name || tr('ws.insp.step_n', { n: i + 1 })}</span><span className="v ro">{tr('ws.insp.step_row', { w: s.weight, pct: s.pct })}</span></div>)}
+        </div>
+      ) : null}
       {err ? <em role="alert" className="err" data-testid="insp-st-err">{err}</em> : null}
       {ro ? <div className="ws-ins-note">{tr('ws.insp.read_only')}</div> : null}
     </div>

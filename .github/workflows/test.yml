@@ -29,6 +29,7 @@ jobs:
       - run: npm run test:timeline
       - run: npm run test:xer
       - run: npm run test:xer-tz
+      - run: npm run test:xer-fidelity
       - run: npm run test:finish-date
       - run: npm run test:spider
       - run: npm run test:xlsx

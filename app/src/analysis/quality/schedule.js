@@ -71,6 +71,7 @@ export function scheduleOf(project, cpm) {
     hasResources: (project.resources || []).length > 0,
     hasProgress: DD > 0 || acts.some(a => a.status !== 'NotStart'),
     hasCost: project.activities.some(a => (a.cost || 0) > 0),
+    hasActualCost: project.activities.some(a => (a.actCost || 0) > 0), // FEAT-07: P6 actuals read by the import (provenance 'import')
   };
 }
 
