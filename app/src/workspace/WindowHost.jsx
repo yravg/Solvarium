@@ -131,10 +131,13 @@ export default function WindowHost({ app, v, children }) {
   });
 
   // The workspace shrank (window resize): floats come back inside.
+  const [hostH, setHostH] = useState(0); // UX-01: the bottom dock never takes the main view's last MAIN_MIN pixels
   useEffect(() => {
     const el = layerRef.current;
+    if (el) setHostH(el.clientHeight);
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(() => {
+      setHostH(el.clientHeight);
       const h = { w: el.clientWidth, h: el.clientHeight }, s = app.state.ws;
       if (s && s.groups.some(g => g.mode === 'float' && (g.x + g.w > h.w || g.y + g.h > h.h))) app.wsFitHost();
     });
@@ -307,6 +310,9 @@ export default function WindowHost({ app, v, children }) {
   const zRank = new Map([...floats].sort((a, b) => a.z - b.z).map((g, i) => [g.gid, i]));
   const mins = ws.groups.filter(g => g.mode === 'float' && g.min && !g.max);
   const sizeOf = (z) => (split && split.zone === z ? split.px : ws.dock[z]);
+  // UX-01 (strict review 2026-10-05): a docked bottom window keeps at least D.MAIN_MIN px (about 12 Gantt rows) for the main view; with less
+  // room it folds to its title bar (maximise or float it from there) instead of zeroing the grid
+  const bottomH = (want) => (hostH ? D.bottomDockHeight(want, hostH) : want);
   const moving = drag && drag.started && drag.kind === 'move';
   const frame = (g, extra = {}) => <WinFrame key={g.gid} app={app} ws={ws} g={g} onTitleDown={onTitleDown} {...extra} />;
 
@@ -338,7 +344,7 @@ export default function WindowHost({ app, v, children }) {
           {children}
           {Cg && !Cg.min ? <div className="ws-cover">{frame(Cg, { strip: false })}</div> : null}
         </div>
-        {Bg ? <div className="ws-dock bottom" style={{ height: sizeOf('bottom') }} data-testid="ws-dock-bottom"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'bottom')} />{frame(Bg)}</div> : null}
+        {Bg ? <div className={'ws-dock bottom' + (bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? ' folded' : '')} style={{ height: bottomH(sizeOf('bottom')) }} data-testid="ws-dock-bottom" data-folded={bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? '1' : '0'}><div className="ws-split" onPointerDown={e => onSplitDown(e, 'bottom')} />{frame(Bg)}</div> : null}
         <BottomPanel app={app} />
       </div>
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}

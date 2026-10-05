@@ -167,3 +167,10 @@
 .ws-layoutmenu .btn { color: var(--on-ink-2); border-color: var(--ink-line-2); padding: 3px 9px; font-size: 11px; }
 .ws-layoutmenu .btn:disabled { opacity: .45; }
 .ws-layoutmenu .export-item.cur { cursor: default; }
+/* UX-01: a bottom dock with no room left folds to its title bar */
+.ws-dock.bottom.folded { overflow: hidden; }
+.ws-dock.bottom.folded > .ws-split { display: none; }
+/* UX-23: every status-bar item keeps its own padding and divider, also the buttons whose inline style resets the border */
+.ws-status > .it, .ws-status > button.it { flex: none; padding: 0 10px; border-right: 1px solid var(--line) !important; white-space: nowrap; }
+.ws-status > [data-testid="ws-sb-stamp"] { flex: 0 1 auto; min-width: 0; border-right: 0 !important; }
+.ws-status > [data-testid="ws-sb-project"] { flex: 0 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; }

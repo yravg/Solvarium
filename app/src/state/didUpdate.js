@@ -13,7 +13,11 @@ export const DID_UPDATE = [
   { id: 'urlWrite', run: (app) => app.viewUrlWrite() },
   // the ribbon group picked on the tab row only lasts while you stay on that screen (Ribbon.jsx ribbonGroup)
   { id: 'ribbonReset', sets: true, run: (app, prev) => { if (app.state.tab !== prev.tab && app.state.ribbonGrp) app.setState({ ribbonGrp: null }); } },
+  // UX-13: leaving a screen tucks its open floating windows into the tray
+  { id: 'tuckFloats', run: (app, prev) => { if (app.state.tab !== prev.tab && prev.ws && app.wsTuckFloats && (app.state.ws || prev.ws).groups.some(g => g.mode === 'float' && !g.min && !g.max)) app.wsTuckFloats(Object.keys(prev.ws.wins || {})); } },
   { id: 'dcmaUnblock', run: (app, prev) => { if (app.state.dcmaBlocked && app.state.editRev !== prev.editRev && !loopBlock(app.project)) app.runDcmaChecks(); } },
+  // UX-07: Validation opens scored
+  { id: 'dcmaOnValid', run: (app, prev) => { if (app.state.tab === 'valid' && app.state.ready && !app.state.dcma && !app.state.dcmaBlocked && (prev.tab !== 'valid' || !prev.ready)) app.runDcmaChecks(); } },
   // T-26-11: a band, weight or set change re-scores the open health results at once
   { id: 'dcmaRescore', run: (app, prev) => { if (app.state.dcma && qualityScheme(app.state) !== qualityScheme(prev)) app.runDcmaChecks(); } },
   { id: 'playClock', run: (app, prev) => { if (app.state.an !== prev.an) app.syncPlayClock(); } },

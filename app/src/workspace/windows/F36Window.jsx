@@ -122,7 +122,11 @@ export default function F36Window({ api, props }) {
           <Sec testid="f36-none" kind={pick.reason === 'baseline-missing' ? 'bad' : 'warn'}>
             <div className="c4-note" data-testid="f36-reason">{reasonText || t('ws.cmp.loading')}</div>
             {kind === 'project' ? <div className="c8-bar" style={{ marginTop: 6 }}><Btn onClick={() => setSetup(true)}>{t('ws.cmp.pick_project')}</Btn></div> : null}
-            {kind === 'baseline' ? <div className="c8-bar" style={{ marginTop: 6 }}><Btn onClick={() => api.open('F05', { tab: 'versions' })} data-testid="f36-open-f05">{t('ws.cmp.open_versions')}</Btn></div> : null}
+            {kind === 'baseline' && pick.reason === 'no-baseline' ? <div className="c4-note" data-testid="f36-or" style={{ marginTop: 4 }}>{t('ws.rvux.cmp_or')}</div> : null}
+            {kind === 'baseline' ? <div className="c8-bar" style={{ marginTop: 6 }}>
+              {/* UX-05: the plans on screen (CPM vs levelled) are one click away, no stored baseline needed; levels first when there is no levelled plan */}
+              {plans ? <Btn kind="primary" onClick={() => { if (plans.rows.length < 2 && app.runLevel) app.runLevel(false); setTimeout(() => { const el = document.querySelector('[data-testid="f36-plans"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }, 60); }} data-testid="f36-use-plans">{t('ws.rvux.cmp_use_plans')}</Btn> : null}
+              <Btn onClick={() => api.open('F05', { tab: 'versions' })} data-testid="f36-open-f05">{t('ws.cmp.open_versions')}</Btn></div> : null}
           </Sec>
         ) : null}
         {res && res.error ? <div className="c8-banner bad" data-testid="f36-diff-error">{t('ws.cmp.cannot', { error: res.error })}</div> : null}
