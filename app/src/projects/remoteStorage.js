@@ -5,7 +5,8 @@
 // Keys that are not project, session or lesson data (view settings, drafts) stay in `local`.
 import { pickOrg, savedOrg } from './account.js';
 import { setAuditContext, syncLocalAudit } from './auditLog.js';
-const P = 'airl.projects.v1';
+import { STORAGE_KEYS } from '../ids.js';
+const P = STORAGE_KEYS.projects;
 const MAP = [
   [/^airl\.projects\.v1$/, () => ['project', 'index']],
   [/^airl\.projects\.v1\.session$/, () => ['project', 'session']],
@@ -25,7 +26,7 @@ export function recordFor(key) {
 function keyFor(kind, id) {
   const k = kind === 'project' ? (id === 'index' ? P : id === 'session' ? P + '.session' : null)
     : kind === 'version' ? P + '.p.' + id : kind === 'scenario' ? (id.startsWith('live.') ? P + '.l.' + id.slice(5) : P + '.r.' + id)
-    : kind === 'session' && id === 'all' ? 'airl.agent.sessions.v1' : kind === 'lesson' && id === 'all' ? 'airl.agent.lessons.v1' : null;
+    : kind === 'session' && id === 'all' ? STORAGE_KEYS.sessions : kind === 'lesson' && id === 'all' ? STORAGE_KEYS.lessons : null;
   return k && recordFor(k) ? k : null;
 }
 
