@@ -8,6 +8,7 @@
 //                                  undo of one item inside the scenario = applyItems(scenario, parent, keys) (the same call, sides swapped)
 //   compareRows(list, solve, cost)  finish / delta days / cost per scenario against the first row
 //   bookTables(entries, solve, unit)  the Summary and Changes sheets of the Excel scenario book (io/xlsxGantt.js scenariosToGanttWorkbook)
+//   scenarioBook(entries, opts)   the whole book (Impact summary, Scope and key dates, Summary, Changes) from any creator's scenarios; weatherPairs, keyDates, impactTable below
 const FIELDS = ['name', 'dur', 'cal', 'wbs'];
 const byId = (p) => new Map((p.activities || []).map(a => [a.id, a]));
 const linkKey = (l) => l.id + ':' + (l.type || 'FS');
@@ -96,49 +97,128 @@ const FIN = ['FNLT', 'FO', 'MFO'], col = (n) => { let s = ''; for (n++; n; n = (
 const days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 const doneOn = (e, id, day0, addDays) => { const S = e.res.S[id], F = e.res.F[id]; return S == null || F == null || !e.project.activities.some(a => a.id === id) ? null : addDays(day0, Math.max(S, F - 1)); };
 
-/** Key dates of a schedule: [{ act, name, contract (ISO | null), rfd (ISO | null, the ready-for-drilling / second target date), party }]. The contract register (analysis/forensics/eot.js) when it has
- *  milestones tied to an activity; otherwise the activities with a finish constraint, that constraint being the contract date. */
+/** Location / wellhead of an activity from its WBS path (level 1 = platform / location, leaf = wellhead; one level is the location alone). Paths are joined
+ *  with ' / ', ' > ' or ' \ ' (io/xer.js, Spider, Excel); a slash inside a name ("G1/61") has no spaces around it and stays. */
+const LOADOUT = /load ?-?out|\bLO complete/i;
+export function wbsPlace(wbs) {
+  const parts = String(wbs || '').split(/\s[/>\\|]\s/).map(s => s.trim()).filter(Boolean);
+  return { location: parts[0] || '', wellhead: parts.length > 1 ? parts[parts.length - 1] : '' };
+}
+const loadoutOf = (project, act) => { const a = project.activities.find(x => x.id === act), lo = a && (project.activities || []).find(x => x.id !== act && (x.wbs || '') === (a.wbs || '') && LOADOUT.test(x.name || '')); return lo ? lo.id : null; };
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Key dates of a schedule: [{ act, name, contract (ISO | null), rfd (ISO | null, the ready-for-drilling / second target date), party, location, wellhead, loadout }]. The contract register
+ *  (analysis/forensics/eot.js) when it has milestones tied to an activity; otherwise the activities with a finish constraint, that constraint being the contract date.
+ *  location / wellhead come from the activity's WBS path unless the register row sets them; loadout is the register's `loadout` ISO date, else the id of the "load-out / LO complete"
+ *  activity of the same WBS (its finish per scenario is the load-out date), else null. */
 export function keyDates(project, register, day0, addDays) {
   const A = byId(project), ms = ((register && register.milestones) || []).filter(m => m.act && A.has(m.act));
-  if (ms.length) return ms.map(m => ({ act: m.act, name: m.name || A.get(m.act).name, contract: m.contract || null, rfd: m.rfd || null, party: m.ld || '' }));
-  return (project.activities || []).flatMap(a => { const c = [a.cstr, a.cstr2].find(x => x && FIN.includes(x.type)); return c ? [{ act: a.id, name: a.name, contract: addDays(day0, a.dur > 0 ? c.day - 1 : c.day), rfd: null, party: '' }] : []; });
+  const place = (act, m = {}) => { const w = wbsPlace(A.get(act).wbs); return { location: m.location || w.location, wellhead: m.wellhead || w.wellhead, loadout: (ISO.test(m.loadout || '') && m.loadout) || loadoutOf(project, act) }; };
+  if (ms.length) return ms.map(m => ({ act: m.act, name: m.name || A.get(m.act).name, contract: m.contract || null, rfd: m.rfd || null, party: m.ld || '', ...place(m.act, m) }));
+  const rows = (project.activities || []).flatMap(a => { const c = [a.cstr, a.cstr2].find(x => x && FIN.includes(x.type)); return c ? [{ act: a.id, name: a.name, contract: addDays(day0, a.dur > 0 ? c.day - 1 : c.day), rfd: null, party: '', ...place(a.id) }] : []; });
+  const lo = new Set(rows.map(r => r.loadout)); return rows.filter(r => !lo.has(r.act)); // a constrained load-out activity is the load-out of its key date, not a row of its own
+}
+
+const WEATHER = /^(.*?)[\s\-–(]*(?:with\s+monsoon|monsoon|wow)\)?\s*$/i;
+/** The scenarios of the book as [{ base, weather | null }], in the order of the base scenarios. A weather (monsoon) variant is an entry with `variantOf` = the id of
+ *  another entry and `variant: 'weather'`, or one whose name is another entry's name plus "with monsoon" / "monsoon" / "WOW". A variant without its parent in the list
+ *  is a base of its own. */
+export function weatherPairs(entries) {
+  const ids = new Map(entries.filter(e => e.id != null).map(e => [e.id, e])), names = new Map(entries.map(e => [String(e.name || '').trim().toLowerCase(), e]));
+  const parentOf = (e) => {
+    if (e.variant === 'weather' && e.variantOf != null && ids.has(e.variantOf) && ids.get(e.variantOf) !== e) return ids.get(e.variantOf);
+    const m = WEATHER.exec(String(e.name || '').trim()), stem = m && m[1].trim().toLowerCase(), p = stem ? names.get(stem) : null;
+    return p && p !== e ? p : null;
+  };
+  const variantOf = new Map(), taken = new Set();
+  for (const e of entries) { const p = parentOf(e); if (p && !variantOf.has(p) && !taken.has(e)) { variantOf.set(p, e); taken.add(e); } }
+  for (const e of entries) if (variantOf.has(e) && taken.has(e)) { taken.delete(variantOf.get(e)); variantOf.delete(e); } // a variant is never a base too
+  return entries.filter(e => !taken.has(e)).map(e => ({ base: e, weather: variantOf.get(e) || null }));
 }
 
 // Cells of these tables: a number, a text, { d: ISO date }, { f: formula, v: its value }, { b: bold text }.
-// entries: [{ name, project, res, base }], the first is the reference. opts: { day0, addDays, rate (LD per day), standbyRate (per day), title, plan (engine label), currency }.
-// Columns: key date, activity, contract date, RFD date, then per scenario completion, float, RFD float, (impact against the first), LD exposure.
-// Under the totals: standby days per scenario (the most days a key date ends after the first scenario; a cell to edit) x the standby rate.
+// entries: [{ id, name, project, res, base, simop, note, variantOf, variant }], the first is the reference. opts: { day0, addDays, rate (LD per day), standbyRate (per day), title, plan (engine label), currency }.
+// Columns, in the order of the owner's case impact summary: key date, activity, location, wellhead, contract date, RFD date; per scenario completion, float, RFD float, (CD impact and
+// RFD impact against the first), LD exposure; then only when the data has them: SIMOP note per scenario; per weather variant Affected / standby days / completion / float / RFD
+// float; load-out complete date (Original = the first scenario, then each other scenario); LD exposure comparison without / with weather per scenario that has a variant.
+// Under the totals: standby days per scenario (the most days a key date ends after the first scenario; a cell to edit) x the standby rate; the weather standby cost from its days.
 export function impactTable(entries, keys, opts) {
-  const { day0, addDays } = opts, rate = +opts.rate || 0, sRate = +opts.standbyRate || 0, cur = opts.currency ? ' (' + opts.currency + ')' : '', HEAD = 7, first = HEAD + 1, last = HEAD + keys.length;
-  const at = (i) => 4 + (i ? 4 + (i - 1) * 5 : 0), ldAt = (i) => at(i) + (i ? 4 : 3); // 0-based columns of scenario i
-  const rows = [[{ b: 'Impact summary' + (opts.title ? ' · ' + opts.title : '') }],
-    ['Float = contract date minus completion, RFD float = RFD date minus completion, in calendar days; negative = late. Completion dates: ' + (opts.plan || 'AIRL') + ' plan.'],
-    ['LD rate per day' + cur, rate, 'Edit the rate: the LD exposure follows.'], ['Standby rate per day' + cur, sRate, 'Edit the rate or the standby days: the standby cost follows.'], [],
-    ['', '', '', '', ...entries.flatMap((e, i) => [{ b: e.name }, '', '', '', ...(i ? [''] : [])])],
-    [{ b: 'Key date' }, { b: 'Activity' }, { b: 'Contract date' }, { b: 'RFD date' }, ...entries.flatMap((e, i) => [{ b: 'Completion' }, { b: 'Float (d)' }, { b: 'RFD float (d)' }, ...(i ? [{ b: 'Impact vs ' + entries[0].name + ' (d)' }] : []), { b: 'LD exposure' }])]];
-  const total = entries.map(() => 0), wait = entries.map(() => 0);
-  keys.forEach((k, n) => {
-    const r = first + n, d0 = doneOn(entries[0], k.act, day0, addDays);
-    rows.push([k.name, k.act, k.contract ? { d: k.contract } : 'n/a', k.rfd ? { d: k.rfd } : 'n/a', ...entries.flatMap((e, i) => {
-      const c = at(i), d = doneOn(e, k.act, day0, addDays), fl = d && k.contract ? days(k.contract, d) : null, ld = fl == null ? 0 : Math.max(0, -fl) * rate;
-      total[i] += ld; if (i && d && d0) wait[i] = Math.max(wait[i], days(d, d0));
-      return [d ? { d } : 'removed', fl == null ? 'n/a' : { f: 'C' + r + '-' + col(c) + r, v: fl }, d && k.rfd ? { f: 'D' + r + '-' + col(c) + r, v: days(k.rfd, d) } : 'n/a',
-        ...(i ? [d && d0 ? { f: '$E' + r + '-' + col(c) + r, v: days(d0, d) } : 'n/a'] : []),
-        fl == null ? '' : { f: 'MAX(0,-' + col(c + 1) + r + ')*$B$3', v: ld }];
-    })]);
+  const { day0, addDays } = opts, rate = +opts.rate || 0, sRate = +opts.standbyRate || 0, cur = opts.currency ? ' (' + opts.currency + ')' : '', HEAD = 7, first = HEAD + 1, last = HEAD + keys.length, L = 6;
+  const pairs = weatherPairs(entries), bases = pairs.map(p => p.base), wet = pairs.filter(p => p.weather), N = bases.length;
+  const at = (i) => L + (i ? 4 + (i - 1) * 6 : 0), ldAt = (i) => at(i) + (i ? 5 : 3); // 0-based columns of base scenario i
+  const simop = bases.some(e => e.simop), lo = keys.some(k => k.loadout), c0 = at(N - 1) + (N > 1 ? 6 : 4);
+  const simAt = simop ? c0 : null, wAt0 = c0 + (simop ? N : 0), wAt = (j) => wAt0 + j * 5, loAt0 = wAt0 + wet.length * 5, loAt = (i) => loAt0 + i, cmpAt0 = loAt0 + (lo ? N : 0), cmpAt = (j) => cmpAt0 + j * 2;
+  const nCols = cmpAt0 + wet.length * 2, blank = () => new Array(nCols).fill('');
+  const done = (e, id) => doneOn(e, id, day0, addDays), ref = (c, r) => col(c) + r;
+  const group = blank(), head = blank(), widths = new Array(nCols).fill(13), merges = [];
+  [34, 14, 14, 14, 14, 14].forEach((w, i) => { widths[i] = w; });
+  const span = (c1, c2, label) => { group[c1] = { b: label }; if (c2 > c1) merges.push(ref(c1, 6) + ':' + ref(c2, 6)); };
+  ['Key date', 'Activity', 'Location', 'Wellhead', 'Contract date', 'RFD date'].forEach((h, i) => { head[i] = { b: h }; });
+  bases.forEach((e, i) => {
+    const c = at(i); span(c, ldAt(i), e.name);
+    [{ b: 'Completion' }, { b: 'Float (d)' }, { b: 'RFD float (d)' }, ...(i ? [{ b: 'CD impact vs ' + bases[0].name + ' (d)' }, { b: 'RFD impact (d)' }] : []), { b: 'LD exposure' }].forEach((h, k) => { head[c + k] = h; });
+    widths[ldAt(i)] = 14; if (i) { widths[c + 3] = 16; widths[c + 4] = 14; }
   });
+  if (simop) { span(simAt, simAt + N - 1, 'SIMOP activity'); bases.forEach((e, i) => { head[simAt + i] = { b: e.name }; widths[simAt + i] = 24; }); }
+  wet.forEach((p, j) => { const c = wAt(j); span(c, c + 4, 'Weather · ' + p.weather.name); ['Affected', 'Standby (d)', 'Completion', 'Float (d)', 'RFD float (d)'].forEach((h, k) => { head[c + k] = { b: h }; }); widths[c] = 13; widths[c + 1] = 11; });
+  if (lo) { span(loAt0, loAt0 + N - 1, 'Load-out complete'); bases.forEach((e, i) => { head[loAt(i)] = { b: i ? e.name : 'Original' }; }); }
+  wet.forEach((p, j) => { const c = cmpAt(j); if (!j) span(c, cmpAt0 + wet.length * 2 - 1, 'LD exposure comparison'); head[c] = { b: p.base.name + ' without weather' }; head[c + 1] = { b: p.base.name + ' with weather' }; widths[c] = widths[c + 1] = 18; });
+  const rows = [[{ b: 'Impact summary' + (opts.title ? ' · ' + opts.title : '') }],
+    ['Float = contract date minus completion, RFD float = RFD date minus completion, in calendar days; negative = late. Completion dates: ' + (opts.plan || 'AIRL') + ' plan.' + (wet.length ? ' Weather: Affected when the key date of the variant ends on another day than its scenario; standby days = the largest shift of a key date (a cell to edit).' : '')],
+    ['LD rate per day' + cur, rate, 'Edit the rate: the LD exposure follows.'], ['Standby rate per day' + cur, sRate, 'Edit the rate or the standby days: the standby cost follows.'], [], group, head];
+  const total = bases.map(() => 0), wait = bases.map(() => 0), wTotal = wet.map(() => [0, 0]), wWait = wet.map(() => 0);
+  const flt = (e, k) => { const d = done(e, k.act); return d && k.contract ? days(k.contract, d) : null; };
+  wet.forEach((p, j) => { for (const k of keys) { const a = done(p.base, k.act), b = done(p.weather, k.act); if (a && b) wWait[j] = Math.max(wWait[j], days(b, a)); } });
+  keys.forEach((k, n) => {
+    const r = first + n, row = blank(), d0 = done(bases[0], k.act);
+    Object.assign(row, [k.name, k.act, k.location || '', k.wellhead || '', k.contract ? { d: k.contract } : 'n/a', k.rfd ? { d: k.rfd } : 'n/a']);
+    bases.forEach((e, i) => {
+      const c = at(i), d = done(e, k.act), fl = flt(e, k), ld = fl == null ? 0 : Math.max(0, -fl) * rate;
+      total[i] += ld; if (i && d && d0) wait[i] = Math.max(wait[i], days(d, d0));
+      const cells = [d ? { d } : 'removed', fl == null ? 'n/a' : { f: 'E' + r + '-' + ref(c, r), v: fl }, d && k.rfd ? { f: 'F' + r + '-' + ref(c, r), v: days(k.rfd, d) } : 'n/a',
+        ...(i ? [d && d0 ? { f: '$' + ref(at(0), r) + '-' + ref(c, r), v: days(d0, d) } : 'n/a', d && d0 && k.rfd ? { f: ref(c + 2, r) + '-' + ref(at(0) + 2, r), v: days(d0, d) } : 'n/a'] : []),
+        fl == null ? '' : { f: 'MAX(0,-' + ref(c + 1, r) + ')*$B$3', v: ld }];
+      cells.forEach((v, j) => { row[c + j] = v; });
+      if (simop && !n) row[simAt + i] = e.simop || '';
+      if (lo) row[loAt(i)] = ISO.test(k.loadout || '') ? { d: k.loadout } : k.loadout ? (done(e, k.loadout) ? { d: done(e, k.loadout) } : 'removed') : '';
+    });
+    wet.forEach((p, j) => {
+      const c = wAt(j), a = done(p.base, k.act), b = done(p.weather, k.act), fl = flt(p.weather, k), fa = flt(p.base, k);
+      row[c] = a && b ? (a === b ? 'Not Affected' : 'Affected') : 'n/a'; row[c + 1] = n ? '' : wWait[j];
+      row[c + 2] = b ? { d: b } : 'removed'; row[c + 3] = fl == null ? 'n/a' : { f: 'E' + r + '-' + ref(c + 2, r), v: fl }; row[c + 4] = b && k.rfd ? { f: 'F' + r + '-' + ref(c + 2, r), v: days(k.rfd, b) } : 'n/a';
+      const i = bases.indexOf(p.base), m = cmpAt(j), without = fa == null ? 0 : Math.max(0, -fa) * rate, withW = fl == null ? 0 : Math.max(0, -fl) * rate;
+      wTotal[j][0] += without; wTotal[j][1] += withW;
+      row[m] = fa == null ? '' : { f: 'MAX(0,-' + ref(at(i) + 1, r) + ')*$B$3', v: without }; row[m + 1] = fl == null ? '' : { f: 'MAX(0,-' + ref(c + 3, r) + ')*$B$3', v: withW };
+    });
+    rows.push(row);
+  });
+  if (keys.length > 1) { // the SIMOP note and the weather standby days are one cell over the key date rows
+    if (simop) bases.forEach((e, i) => { if (e.simop) merges.push(ref(simAt + i, first) + ':' + ref(simAt + i, last)); });
+    wet.forEach((p, j) => merges.push(ref(wAt(j) + 1, first) + ':' + ref(wAt(j) + 1, last)));
+  }
   if (keys.length) {
-    const line = (label, cell) => [{ b: label }, '', '', '', ...entries.flatMap((e, i) => [...(i ? ['', '', '', ''] : ['', '', '']), cell(i, col(ldAt(i)))])], t = last + 1;
-    rows.push(line('Total LD exposure', (i, c) => ({ f: 'SUM(' + c + first + ':' + c + last + ')', v: total[i] })), line('Standby days', (i) => wait[i]),
-      line('Standby cost', (i, c) => ({ f: c + (t + 1) + '*$B$4', v: wait[i] * sRate })), line('Total exposure', (i, c) => ({ f: c + t + '+' + c + (t + 2), v: total[i] + wait[i] * sRate })));
+    const t = last + 1, line = (label, cell, extra) => { const row = blank(); row[0] = { b: label }; bases.forEach((e, i) => { row[ldAt(i)] = cell(i, col(ldAt(i))); }); if (extra) extra(row); return row; };
+    rows.push(line('Total LD exposure', (i, c) => ({ f: 'SUM(' + c + first + ':' + c + last + ')', v: total[i] }), (row) => wet.forEach((p, j) => [0, 1].forEach(k => { const c = col(cmpAt(j) + k); row[cmpAt(j) + k] = { f: 'SUM(' + c + first + ':' + c + last + ')', v: wTotal[j][k] }; }))),
+      line('Standby days', (i) => wait[i]),
+      line('Standby cost', (i, c) => ({ f: c + (t + 1) + '*$B$4', v: wait[i] * sRate }), (row) => wet.forEach((p, j) => { row[wAt(j) + 1] = { f: ref(wAt(j) + 1, first) + '*$B$4', v: wWait[j] * sRate }; })),
+      line('Total exposure', (i, c) => ({ f: c + t + '+' + c + (t + 2), v: total[i] + wait[i] * sRate })));
   }
   else rows.push(['No key date: add contract milestones in the Contract / EoT register, or a finish constraint on the activities that carry a contract date.']);
   rows.push([], [{ b: 'Notes' }]);
   entries.forEach((e, i) => {
-    const ed = e.base ? changeSet({ activities: e.base }, e.project) : [];
-    rows.push([e.name, (i ? '' : 'Reference. ') + (ed.length ? ed.length + ' edit' + (ed.length > 1 ? 's' : '') + ': ' + ed.slice(0, 6).map(c => c.id + ' ' + c.field + ' ' + (c.before ?? '') + ' > ' + (c.after ?? '')).join('; ') + (ed.length > 6 ? '; … (sheet Changes)' : '') : 'No edit.')]);
+    const ed = e.base ? changeSet({ activities: e.base }, e.project) : [], pair = pairs.find(p => p.weather === e);
+    const note = e.note ? String(e.note).trim().replace(/[.\s]*$/, '') + '. ' : '';
+    rows.push(['Scenario #' + (i + 1) + ': ' + e.name, note + (pair ? 'Weather variant of ' + pair.base.name + '. ' : i ? '' : 'Reference. ') + (ed.length ? ed.length + ' edit' + (ed.length > 1 ? 's' : '') + ': ' + ed.slice(0, 6).map(c => c.id + ' ' + c.field + ' ' + (c.before ?? '') + ' > ' + (c.after ?? '')).join('; ') + (ed.length > 6 ? '; … (sheet Changes)' : '') : 'No edit.')]);
   });
-  return { name: 'Impact summary', rows, widths: [34, 14, 14, 14, ...entries.flatMap((e, i) => (i ? [13, 10, 12, 16, 14] : [13, 10, 12, 14]))], merges: entries.map((e, i) => col(at(i)) + '6:' + col(ldAt(i)) + '6') };
+  return { name: 'Impact summary', rows, widths, merges };
+}
+
+/** The whole scenario book as tables (io/xlsxGantt.js scenariosToGanttWorkbook `tables`), from any creator's scenarios: F80, the chat agent ("Compare: A vs B") or Optimize.
+ *  entries as impactTable; opts: { keys (keyDates), solve (bookTables), unit, day0, addDays, rate, standbyRate, currency, title, plan, summaryNotes: [text] }. */
+export function scenarioBook(entries, opts) {
+  const tables = bookTables(entries, opts.solve, opts.unit || 'd');
+  if (opts.summaryNotes && opts.summaryNotes.length) tables[0].rows.push([], ...opts.summaryNotes.map(s => [s]));
+  return [impactTable(entries, opts.keys || [], opts), scopeTable(entries[0], opts.keys || [], opts), ...tables];
 }
 
 /** Scope and key dates of one entry: what the schedule holds per WBS (count, start, finish) and every key date with its contract date and party. */
