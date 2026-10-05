@@ -120,21 +120,42 @@ function ProposalCard({ p, onDecide, onFocus }) {
           ))}
         </div>
       ) : null}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid #EAE0CC' }}>
+      {pending && p.impact && p.impact.kpi ? <ImpactTable impact={p.impact} /> : null}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '6px 10px', borderTop: '1px solid #EAE0CC' }}>
         {pending && !p.expired && viewOnly ? <span className="tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span> : pending && !p.expired && p.planOnly ? <span className="tag" data-testid="agent-plan-only" title={tr('agenttab.plan_only_tip')}>{tr('agenttab.plan_only')}</span> : pending && !p.expired ? (
           <>
-            <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept">{tr('agenttab.accept')}</button>
+            <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept" title={tr('agenttab.accept_tip')}>{tr('agenttab.accept')}</button>
             <button onClick={() => onDecide(p.t, true, true)} className="btn sm ghost" title={tr('agenttab.accept_draft_tip')} data-testid="agent-accept-draft">{tr('agenttab.accept_draft')}</button>
             <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">{tr('agenttab.reject')}</button>
             {p.held ? <span className="tag" data-testid="agent-held" style={{ fontSize: 10 }}>{p.held}</span> : null}
           </>
         ) : null}
         {p.status === 'accepted' && p.auto ? <span className="tag" data-testid="agent-auto-tag" title={tr('agenttab.auto_applied')}>{tr('agenttab.auto_tag')}</span> : null}
-        {firstId && onFocus ? <button type="button" onClick={() => onFocus(firstId)} className="btn sm ghost" title={tr('agenttab.select_the_first_edited_activity_on_the')}>{tr('agenttab.gantt')}</button> : null}
+        {firstId && onFocus ? <button type="button" onClick={() => onFocus(firstId)} className="btn sm ghost" title={tr('agenttab.select_the_first_edited_activity_on_the')}>{tr('agenttab.show_on_gantt')}</button> : null}
         <div style={{ flex: 1 }} />
+        <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6, minWidth: 0, flexBasis: 'auto' }} data-testid="agent-scenario-name">
         <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.scenario')}</span>
-        <span style={{ fontSize: 11, fontWeight: 600, color: '#6B4FA0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 160 }}>{p.scenarioName || (pending ? tr('agenttab.pending_review') : tr('agenttab.agent_edits'))}</span>
+        <span style={{ fontSize: 11, fontWeight: 600, color: '#6B4FA0', overflowWrap: 'anywhere' }}>{p.scenarioName || (pending ? tr('agenttab.pending_review') : tr('agenttab.agent_edits'))}</span>
+        </span>
       </div>
+    </div>
+  );
+}
+
+/** UX-17: finish, cost and resource overload before -> after of a pending proposal, on the plan the impact line names */
+function ImpactTable({ impact }) {
+  const k = impact.kpi, u = impact.unit || 'd', sign = (d) => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
+  const cell = (label, b, a, fmt = (x) => x) => (
+    <div style={{ flex: 1, minWidth: 0, padding: '4px 8px', borderLeft: '1px solid #EAE0CC' }}>
+      <div style={{ fontFamily: mono, fontSize: 8.5, letterSpacing: '.1em', color: '#8A8264' }}>{label}</div>
+      <div style={{ fontFamily: mono, fontSize: 10.5, color: '#16261F' }}>{b == null || a == null ? '—' : <>{fmt(b)} → {fmt(a)} <b style={{ color: a > b ? '#B4451F' : a < b ? '#2F6B4F' : '#8A8264' }}>({sign(a - b)})</b></>}</div>
+    </div>
+  );
+  return (
+    <div data-testid="agent-impact-table" style={{ display: 'flex', borderTop: '1px solid #EAE0CC', background: '#FFFDF8' }}>
+      {cell(tr('agenttab.kpi_finish'), impact.before, impact.after, (x) => x + u)}
+      {cell(tr('agenttab.kpi_cost'), k.before.cost, k.after.cost, (x) => Math.round(x).toLocaleString())}
+      {cell(tr('agenttab.kpi_over'), k.before.over, k.after.over)}
     </div>
   );
 }
