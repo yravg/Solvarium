@@ -38,6 +38,7 @@ jobs:
       - run: npm run test:projects
       - run: npm run test:arcl
       - run: npm run test:agent-sessions
+      - run: npm run test:agent-roster
       - run: npm run test:shell
       - run: npm run test:cpm-minutes
       # workspace contract: feature registry, api, wsCommit / ext, i18n parity
@@ -164,6 +165,7 @@ jobs:
       - run: npm run test:ids
       - run: npm run test:safe
       - run: npm run test:generative
+      - run: npm run test:mc-whatif
       - run: npm run test:generative-order
       - run: npm run test:methods
       - run: npm run test:agent-apply

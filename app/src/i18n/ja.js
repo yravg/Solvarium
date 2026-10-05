@@ -107,4 +107,6 @@ export default {
   "spider.parity_mode_rsc": "Spider RSC 計画", "spider.parity_rsc_with": "平準化した計画は、優先度フィールド {field}、{dir} でファイルを再現します", "spider.field_exportedAlapStart": "ファイルに保持されている ALAP 開始（以前の平準化）",
   "spider.field_exportedAsapStart": "ファイルに保持されている ASAP 開始（以前の平準化）", "spider.dragcal_hd": "DRAG カレンダー", "spider.dragcal_activity": "作業",
   "spider.dragcal_project": "メイン", "spider.dragcal_24h": "24 時間",
+  // ENG-025 Spider Optimization pass
+  "spider.stamp_opt": "Spider RSC、最適化パス（Solvarium）", "spider.level_opt": "最適化（Solvarium）", "spider.level_opt_sub": "Spider ディスパッチ上の Solvarium 順序探索：評価 1,500 回、シード 12、実行可能性を検証済み", "spider.opt_detail": "{base}（{baseH} h）を起点 · 評価 {n} 回、シード {seed} · {feasible}", "spider.opt_feasible": "実行可能性を検証済み", "spider.opt_infeasible": "未検証", "spider.parity_rsc_wait": "平準化計画をバックグラウンドで確認しています。準備ができるとここに表示されます。",
 };

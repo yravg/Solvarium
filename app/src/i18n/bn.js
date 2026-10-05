@@ -107,4 +107,6 @@ export default {
   "spider.parity_mode_rsc": "Spider RSC পরিকল্পনা", "spider.parity_rsc_with": "সমতল পরিকল্পনা অগ্রাধিকার ক্ষেত্র {field}, {dir} দিয়ে ফাইলটি পুনরুৎপাদন করে", "spider.field_exportedAlapStart": "ফাইলে রাখা ALAP শুরু (আগের একটি সমতলকরণ)",
   "spider.field_exportedAsapStart": "ফাইলে রাখা ASAP শুরু (আগের একটি সমতলকরণ)", "spider.dragcal_hd": "DRAG ক্যালেন্ডার", "spider.dragcal_activity": "কাজ",
   "spider.dragcal_project": "মূল", "spider.dragcal_24h": "২৪ ঘণ্টা",
+  // ENG-025 Spider Optimization pass
+  "spider.stamp_opt": "Spider RSC, অপ্টিমাইজেশন ধাপ (Solvarium)", "spider.level_opt": "অপ্টিমাইজেশন (Solvarium)", "spider.level_opt_sub": "Spider ডিসপ্যাচের উপর Solvarium-এর ক্রম অনুসন্ধান: 1,500টি মূল্যায়ন, সিড 12, সম্ভাব্যতা যাচাই করা হয়েছে", "spider.opt_detail": "{base} ({baseH} h) থেকে শুরু · {n}টি মূল্যায়ন, সিড {seed} · {feasible}", "spider.opt_feasible": "সম্ভাব্যতা যাচাই করা হয়েছে", "spider.opt_infeasible": "যাচাই করা হয়নি", "spider.parity_rsc_wait": "সমতল পরিকল্পনাটি পটভূমিতে যাচাই করা হচ্ছে; প্রস্তুত হলে এখানে দেখা যাবে।",
 };

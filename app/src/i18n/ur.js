@@ -107,4 +107,6 @@ export default {
   "spider.parity_mode_rsc": "Spider RSC منصوبہ", "spider.parity_rsc_with": "ہموار منصوبہ ترجیحی فیلڈ {field}، {dir} کے ساتھ فائل کو دہراتا ہے", "spider.field_exportedAlapStart": "فائل میں محفوظ ALAP آغاز (پہلے کی ایک ہمواری)",
   "spider.field_exportedAsapStart": "فائل میں محفوظ ASAP آغاز (پہلے کی ایک ہمواری)", "spider.dragcal_hd": "DRAG کیلنڈر", "spider.dragcal_activity": "سرگرمی",
   "spider.dragcal_project": "مرکزی", "spider.dragcal_24h": "24 گھنٹے",
+  // ENG-025 Spider Optimization pass
+  "spider.stamp_opt": "Spider RSC، اصلاح کا مرحلہ (Solvarium)", "spider.level_opt": "اصلاح (Solvarium)", "spider.level_opt_sub": "Spider ڈسپیچ پر Solvarium کی ترتیب کی تلاش: 1,500 جائزے، سیڈ 12، قابلِ عمل ہونے کی تصدیق", "spider.opt_detail": "{base} ({baseH} h) سے آغاز · {n} جائزے، سیڈ {seed} · {feasible}", "spider.opt_feasible": "قابلِ عمل ہونے کی تصدیق ہو گئی", "spider.opt_infeasible": "تصدیق نہیں ہوئی", "spider.parity_rsc_wait": "ہموار کیا گیا منصوبہ پس منظر میں جانچا جا رہا ہے؛ تیار ہونے پر یہاں ظاہر ہوگا۔",
 };
