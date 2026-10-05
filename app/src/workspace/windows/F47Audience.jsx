@@ -11,6 +11,7 @@ import { addStrings } from '../../i18n/index.js';
 import strings from '../../i18n/ws/pl2r.js';
 import { Chip, Btn, Sec, Check, today } from './c10kit.jsx';
 import { showInGantt } from './c04kit.jsx';
+import * as N from '../../alerts/notify.js'; // FEAT-24: 'report shared' through the FEAT-11 senders
 
 addStrings(strings);
 const EXT = 'F47A';
@@ -50,6 +51,12 @@ export default function F47Audience({ api }) {
   const all = A.listAudiences(store.templates), tpl = all.find(o => o.id === tplId) || all[0];
   const rep = React.useMemo(() => (x.error ? null : A.audienceReport(tpl, x)), [tpl, x]);
   const html = () => A.audienceHtml(rep, x.st);
+  const post = async (url, body) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok && r.status !== 429 && r.status < 500) throw new Error('HTTP ' + r.status); return r; };
+  const share = async () => {
+    const res = (await N.deliver(A.shareNotice(rep), N.webhookConfig(), { post, project: (proj && proj.name) || '' })).filter(r => r.channel !== 'in_app');
+    const okList = res.filter(r => r.sent).map(r => r.channel), no = res.filter(r => !r.sent).map(r => r.channel + ' (' + r.reason + ')');
+    setMsg({ kind: okList.length ? 'good' : 'bad', text: t('ws.f47a.shared', { ok: okList.join(', ') || '—', no: no.join(', ') || '—' }) });
+  };
   const source = (l) => { const b = A.basisTarget(l); if (b.feature) api.open(b.feature); else showInGantt(api, b.ids); };
 
   const saveTpl = () => {
@@ -80,6 +87,7 @@ export default function F47Audience({ api }) {
           </label>
           <Btn onClick={() => { if (!printHtml(html())) setMsg({ kind: 'bad', text: t('ws.f47a.err_popup') }); }} disabled={!rep} testid="f47a-print">{t('ws.f47a.print')}</Btn>
           <Btn onClick={() => download('report-' + tpl.audience + '.html', html(), 'text/html')} disabled={!rep} testid="f47a-html">{t('ws.f47a.download')}</Btn>
+          <Btn onClick={share} disabled={!rep} title={t('ws.f47a.share_tip')} testid="f47a-share">{t('ws.f47a.share')}</Btn>
           <Btn onClick={() => setDraft({ name: tpl.builtin ? '' : tpl.name, audience: tpl.audience, sections: [...tpl.sections], rules: { ...tpl.rules } })} disabled={!can} testid="f47a-edit">{t('ws.f47a.edit')}</Btn>
           {!tpl.builtin ? <Btn onClick={() => removeTpl(tpl.id)} disabled={!can} testid="f47a-remove">{t('ws.f47a.remove')}</Btn> : null}
         </div>

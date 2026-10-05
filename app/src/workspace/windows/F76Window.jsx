@@ -11,6 +11,7 @@ import * as R from '../../alerts/recommend.js';
 import * as Ru from '../../alerts/rules.js';
 import * as C from '../../alerts/chart.js';
 import * as I from '../../alerts/inbound.js';
+import * as N from '../../alerts/notify.js';
 import { KINDS } from '../../alerts/disruption.js';
 import { offPageThen } from '../logic/offPage.js';
 import F76Timeline from './F76Timeline.jsx';
@@ -159,6 +160,12 @@ export default function F76Window({ api, props }) {
     setTab('alerts'); autoRun(a);
   });
 
+  // ---- channels (FEAT-11): Slack / Teams / Discord webhook URLs of this user and browser; never saved with the project
+  const [hooks, setHooks] = React.useState(() => N.webhookConfig()), [sent, setSent] = React.useState(null);
+  const saveHooks = () => { const r = N.saveWebhookConfig(hooks); setMsg(r.ok ? t('ws.alr.hooks_saved') : t('ws.alr.hooks_bad', { c: r.channel, e: r.error })); if (r.ok) setHooks(r.cfg); };
+  const post = async (url, body) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok && r.status !== 429 && r.status < 500) throw new Error('HTTP ' + r.status); return r; };
+  const sendAlert = async (a) => { setSent(null); const res = await N.deliver(a, N.webhookConfig(), { post, project: project.name || '' }); setSent({ id: a.id, res: res.filter(x => N.WEBHOOK_CHANNELS.includes(x.channel)) }); };
+
   const costOn = M.costModelOn(project);
   const model = alert && alert.baseline ? C.chartModel({ baseline: alert.baseline, doNothing: alert.doNothing, recs }) : null;
   const badge = S.openCount(st);
@@ -235,6 +242,8 @@ export default function F76Window({ api, props }) {
                 {['acknowledge', 'dismiss', 'resolve', 'reopen'].filter(x => (x === 'reopen' ? !S.OPEN.includes(alert.status) : S.OPEN.includes(alert.status))).map(x => (
                   <Btn key={x} onClick={() => act(x)} disabled={ro} data-testid={'f76-' + x} {...api.tip(t('ws.alr.' + x + '_tip'))}>{t('ws.alr.' + x)}</Btn>
                 ))}
+                <Btn onClick={() => sendAlert(alert)} disabled={!Object.keys(N.webhookConfig()).length} data-testid="f76-send" {...api.tip(t('ws.alr.send_tip'))}>{t('ws.alr.send')}</Btn>
+                {sent && sent.id === alert.id ? <span data-testid="f76-sent">{sent.res.map(x => <Chip key={x.channel} kind={x.sent ? 'good' : x.reason === 'not set' ? 'na' : 'bad'} title={x.reason || ''}>{x.channel}</Chip>)}</span> : null}
                 {alert.acknowledgedBy ? <span className="c4-muted" data-testid="f76-ack">{t('ws.alr.ack_by', { n: alert.acknowledgedBy })}</span> : null}
               </div>
               <details style={{ marginTop: 6 }}><summary>{t('ws.alr.history', { n: (alert.history || []).length })}</summary>
@@ -315,6 +324,11 @@ export default function F76Window({ api, props }) {
                 <label>{t('ws.alr.route')} <Txt value={settings.routing[r].join(', ')} width={170} onChange={v => saveSettings({ routing: { ...settings.routing, [r]: v.split(/[\s,]+/).filter(Boolean) } })} testid={'f76-route-' + r} /></label>
               </div>
             ))}
+            <div className="c4-sec" data-testid="f76-hooks">
+              <b>{t('ws.alr.hooks_title')}</b> <span className="c4-muted">{t('ws.alr.hooks_note')}</span>
+              {N.WEBHOOK_CHANNELS.map(c => <div key={c} className="c4-row"><label style={{ minWidth: 70 }}>{t('ws.alr.ch_' + c)}</label><input type="url" value={hooks[c] || ''} onChange={e => setHooks({ ...hooks, [c]: e.target.value })} placeholder="https://" aria-label={t('ws.alr.ch_' + c)} style={{ flex: 1, padding: '4px 8px' }} data-testid={'f76-hook-' + c} autoComplete="off" /></div>)}
+              <div className="c4-row"><Btn onClick={saveHooks} data-testid="f76-hooks-save">{t('ws.alr.hooks_save')}</Btn></div>
+            </div>
             {/* custom constraints (ALR-015). ponytail: one option per activity and a day number of the plan's grid; a search box and a date when a planner asks */}
             <div className="c4-row" data-testid="f76-cons">
               <Sel value={cons.act} options={[{ v: '', label: t('ws.alr.cons_act') }, ...project.activities.map(a => ({ v: a.id, label: a.id + ' · ' + a.name }))]} onChange={v => setCons({ ...cons, act: v })} testid="f76-cons-act" disabled={ro} />

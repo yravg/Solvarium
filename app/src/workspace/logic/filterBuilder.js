@@ -10,6 +10,7 @@
 import { catalog, valueOf, rowsOf } from './tableEngine.js';
 import { openEndSets } from '../../analysis/gantt/filters.js';
 import { longestPath, drivingPreds } from '../../analysis/forensics/windows.js';
+import { lookahead } from '../../analysis/lookahead/lookahead.js';
 
 export const OPS = ['=', '≠', '<', '≤', '>', '≥', 'contains', 'starts with', 'is empty', 'is not empty'];
 const DAY = 86400000;
@@ -88,6 +89,10 @@ export function evalFilter(project, def, ctx = {}) {
     narrow(set || new Set());
     chips.push({ id: 'topology', label: ({ noPred: 'No predecessors', noSucc: 'No successors', driving: 'Driving path', mandatory: 'Mandatory constraints' })[def.topology] + ' · ' + (set ? set.size : 0) });
   }
+  if (def.lookahead && def.lookahead.weeks) { // FEAT-25: activities starting, running or finishing within N weeks of the data date
+    const c = ctx.cpm || {}, la = lookahead(project, { S: c.ES || c.S || {}, F: c.EF || c.F || {} }, { weeks: def.lookahead.weeks, resource: def.lookahead.resource });
+    narrow(new Set(la.rows.map(r => r.id))); chips.push({ id: 'lookahead', label: la.weeks + '-week look-ahead · ' + la.rows.length });
+  }
   if (def.sel && def.sel.mode && (def.sel.ids || []).length) {
     const s = new Set(def.sel.ids);
     keep = new Set([...keep].filter(id => (def.sel.mode === 'only' ? s.has(id) : !s.has(id))));
@@ -124,6 +129,7 @@ export function describe(def) {
   if (def.uses && def.uses.kind) parts.push('uses ' + (def.uses.id || def.uses.kind));
   if (def.beam && def.beam.id) parts.push('beam ' + def.beam.id + (def.beam.driving ? ' driving' : ''));
   if (def.topology) parts.push(def.topology);
+  if (def.lookahead && def.lookahead.weeks) parts.push(def.lookahead.weeks + '-week look-ahead' + (def.lookahead.resource ? ' ' + def.lookahead.resource : ''));
   if (def.invert) parts.push('inverted');
   return parts.join(' · ') || '(all)';
 }
