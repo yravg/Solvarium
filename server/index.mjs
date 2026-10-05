@@ -36,7 +36,7 @@ const secureFor = (req, appUrl) => (process.env.NODE_ENV === 'production' || /^h
 // QA-04: per-IP and per-email limits on the routes that send mail or check a secret: [route, per-IP max, per-email max, window ms]
 export const AUTH_LIMITS = {
   '/api/auth/link': [30, 5, 15 * 60000], '/api/auth/signin': [30, 0, 15 * 60000], '/api/auth/login': [20, 10, 15 * 60000],
-  '/api/auth/signup': [10, 3, 60 * 60000], '/api/invites/accept': [30, 0, 15 * 60000], '/api/auth/sso/start': [60, 0, 15 * 60000], '/api/auth/sso/callback': [60, 0, 15 * 60000],
+  '/api/auth/signup': [10, 6, 60 * 60000], '/api/invites/accept': [30, 0, 15 * 60000], '/api/auth/sso/start': [60, 0, 15 * 60000], '/api/auth/sso/callback': [60, 0, 15 * 60000],
 };
 
 const sessionOf = (req) => {
