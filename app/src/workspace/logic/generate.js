@@ -6,10 +6,13 @@
 //   enumerateStrategySpace(project, o) -> { dims: [{ kind: 'scale' | 'mode' | 'order', id, label, values }], size, unknown }
 //     scale: a resource of levers.scaleResources (or, without levers, every resource some activity uses) takes [cap .. 2 cap] (cfg.scale max caps it)
 //     mode:  an activity of cfg.modes (allowed by levers.modeChange) takes [0 = as is, 1..n = mode k]
+//     method (FEAT-15): an assignment of ext.OPT.methods with alternatives (assign.alts) takes [0 = as on the schedule, 1..n = alt k]; the alternative
+//            replaces that assignment's method and the specificity rule (methods.resolveMethods) decides which activities it reaches, so a WBS
+//            alternative never overrides an activity-level choice
 //     order: an exclusion group (SIMOPS) takes a permutation index of its members' order (at most 6 members, 720 orders; bigger groups keep the ES order)
 //     order of groups (GEN-016, `groups` set): WBS groups / activities run in a permuted order, chained per shared resource (generative.chainGroups);
 //            values = [null = as planned, ...permutations]; from 7 groups a seeded sample (as planned, its reverse, random orders), never a factorial
-//     o.vary = 'order' | o.fix = ['durations','resources','methods'] | 'all'  -> order-only mode: no scale / mode dimension, durations and capacities
+//     o.vary = 'methods' -> only the method dims (FEAT-15: "generate 5 method strategies"); o.vary = 'order' | o.fix = ['durations','resources','methods'] | 'all'  -> order-only mode: no scale / mode dimension, durations and capacities
 //            byte-identical to the parent; o.orderGroups = explicit WBS / id tokens (generative.resolveGroup); without them the WBS level-1 groups
 //            (or the leaf WBS when there is one level) that share a resource, at most 6 by earliest start; the exclusion groups are enforced, not permuted
 //   generateStrategies(project, { levers, objective: 'finish' | 'cost' | 'balanced', budgetMs, seed, maxStrategies, maxCombos, vary, fix, orderGroups })
@@ -20,6 +23,7 @@
 import * as E from '../../engine/engine.js';
 import { normalizeLevers, normalizeExclusion, leverAllows, resolveExclusion, exclusionViolations, sequenceLinks, addLinks, writeSoftLogic } from './optSoft.js';
 import { resourcePeaks, resolveGroup, chainGroups } from './generative.js';
+import { methodsOf, resolveMethods, applyMethods, scopeLabel } from './methods.js';
 
 const RUN = 'gen';
 const perms = (n) => { const out = []; const rec = (a, rest) => { if (!rest.length) { out.push(a); return; } rest.forEach((x, i) => rec([...a, x], rest.filter((_, j) => j !== i))); }; rec([], Array.from({ length: n }, (_, i) => i)); return out; };
@@ -95,7 +99,7 @@ export function enumerateStrategySpace(project, o = {}) {
   if (!only) {
     // Without any lever on a long resource list, vary the crews that bind most (demand-days over capacity), never none: a Spider road with
     // 16 crews used to answer "nothing to vary", which blamed the file for a cap of ours. Up to AUTO_LEVER_RESOURCES resources, the rest stay as planned.
-    const crews = (project.resources || []).filter(r => used.has(r.id) && leverAllows(levers, 'scaleResources', r.id) && crewLike(r));
+    const crews = o.vary === 'methods' ? [] : (project.resources || []).filter(r => used.has(r.id) && leverAllows(levers, 'scaleResources', r.id) && crewLike(r)); // FEAT-15 methods-only: no crew dims
     const pressure = (r) => project.activities.reduce((s, a) => s + ((a.req || {})[r.id] || 0) * (a.dur || 0), 0) / Math.max(1, r.cap || 1);
     const auto = levers === null && crews.length > AUTO_LEVER_RESOURCES ? new Set(crews.slice().sort((a, b) => pressure(b) - pressure(a)).slice(0, AUTO_LEVER_RESOURCES).map(r => r.id)) : null;
     for (const r of crews) {
@@ -104,7 +108,9 @@ export function enumerateStrategySpace(project, o = {}) {
       const values = []; for (let c = r.cap; c <= max; c++) values.push(c);
       if (values.length > 1) dims.push({ kind: 'scale', id: r.id, label: r.name, values, perUnitDay: cfg.scale && cfg.scale[r.id] ? cfg.scale[r.id].perUnitDay || r.rate || 0 : r.rate || 0 });
     }
-    for (const [id, modes] of Object.entries(cfg.modes || {})) if (project.activities.some(a => a.id === id) && leverAllows(levers, 'modeChange', id) && modes.length) dims.push({ kind: 'mode', id, label: id, values: Array.from({ length: modes.length + 1 }, (_, i) => i) });
+    const lib = methodsOf(project); // FEAT-15: one dim per method scope that names alternatives
+    for (const a of lib.assign) if (a.alts && a.alts.length) { const alts = a.alts.map(id => lib.library.find(m => m.id === id)).filter(Boolean); if (alts.length) dims.push({ kind: 'method', id: a.id, label: scopeLabel(project, a.scope), assign: a, alts, values: Array.from({ length: alts.length + 1 }, (_, i) => i) }); }
+    if (o.vary !== 'methods') for (const [id, modes] of Object.entries(cfg.modes || {})) if (project.activities.some(a => a.id === id) && leverAllows(levers, 'modeChange', id) && modes.length) dims.push({ kind: 'mode', id, label: id, values: Array.from({ length: modes.length + 1 }, (_, i) => i) });
   }
   const groups = normalizeExclusion(o.exclusion || opt.exclusion, project);
   // GEN-016 group order: explicit orderGroups, or (order-only mode) the WBS default; the exclusion groups are then enforced, not permuted
@@ -118,9 +124,19 @@ export function enumerateStrategySpace(project, o = {}) {
 
 const applyStrategy = (project, dims, point, cfg) => {
   const scale = {}, mode = {}, order = {};
-  dims.forEach((d, i) => { if (d.kind === 'scale') scale[d.id] = d.values[point[i]]; else if (d.kind === 'mode') mode[d.id] = d.values[point[i]]; else order[d.id] = d.values[point[i]]; });
+  const method = {};
+  dims.forEach((d, i) => { if (d.kind === 'scale') scale[d.id] = d.values[point[i]]; else if (d.kind === 'mode') mode[d.id] = d.values[point[i]]; else if (d.kind === 'method') method[d.id] = d.values[point[i]]; else order[d.id] = d.values[point[i]]; });
   let p = { ...project, resources: project.resources.map(r => (scale[r.id] != null && scale[r.id] !== r.cap ? { ...r, cap: scale[r.id] } : r)),
     activities: project.activities.map(a => { const k = mode[a.id]; if (!k) return a; const m = cfg.modes[a.id][k - 1]; return { ...a, dur: m.dur != null ? m.dur : a.dur, req: m.req || a.req }; }) };
+  let methodCost = 0; const methodPick = {};
+  if (Object.values(method).some(Boolean)) { // FEAT-15: swap the method of each switched scope, then let the most specific scope win
+    const lib = methodsOf(project), dm = new Map(dims.filter(d => d.kind === 'method').map(d => [d.id, d]));
+    const assign = lib.assign.map(a => (method[a.id] ? { ...a, method: dm.get(a.id).alts[method[a.id] - 1].id } : a));
+    const { byAct } = resolveMethods(p, assign, { library: lib.library });
+    const pick = Object.fromEntries(Object.entries(byAct).filter(([, x]) => method[x.assign.id]));
+    const r = applyMethods(p, pick); p = r.project; methodCost = r.cost;
+    for (const [id, k] of Object.entries(method)) if (k) methodPick[id] = dm.get(id).alts[k - 1].name;
+  }
   p = writeSoftLogic(p, [], RUN);
   const links = []; let sequence = null;
   for (const d of dims) {
@@ -130,11 +146,11 @@ const applyStrategy = (project, dims, point, cfg) => {
       const c = chainGroups(p, seq, RUN); links.push(...c.links); p = c.project;
     } else { const seq = perms(d.ids.length)[order[d.id]].map(i => d.ids[i]); const add = sequenceLinks(p, seq, RUN); links.push(...add); p = addLinks(p, add); }
   }
-  return { project: p, levers: { scale, mode, order, ...(sequence ? { sequence } : {}) }, links };
+  return { project: p, levers: { scale, mode, order, ...(Object.keys(methodPick).length ? { method: methodPick } : {}), ...(sequence ? { sequence } : {}) }, links, methodCost };
 };
 
-const costOf = (project, base, res, levers, dims, cfg) => {
-  let c = 0; try { c = E.computeCosts(project, res).total; } catch { c = 0; }
+const costOf = (project, base, res, levers, dims, cfg, extra = 0) => {
+  let c = extra; try { c = E.computeCosts(project, res).total; } catch { c = 0; }
   for (const d of dims) if (d.kind === 'scale') { const r0 = base.resources.find(r => r.id === d.id), add = (levers.scale[d.id] || r0.cap) - r0.cap; if (add > 0) c += add * d.perUnitDay * res.makespanWd; }
   for (const [id, k] of Object.entries(levers.mode)) if (k) c += (cfg.modes[id][k - 1].cost || 0);
   return Math.round(c * 100) / 100;
@@ -170,9 +186,10 @@ export function generateStrategies(project, o = {}) {
     const caveats = [];
     for (const [rid, cap] of Object.entries(st.levers.scale)) { const r0 = project.resources.find(r => r.id === rid); if (cap > r0.cap) caveats.push(`${r0.name}: ${r0.cap} -> ${cap} units (cost ${dims.find(d => d.id === rid).perUnitDay} per unit-day).`); }
     for (const [aid, k] of Object.entries(st.levers.mode)) if (k) caveats.push(`${aid}: mode ${cfg.modes[aid][k - 1].name || k}.`);
+    for (const [sid, name] of Object.entries(st.levers.method || {})) caveats.push(`${dims.find(d => d.id === sid).label}: method ${name}.`);
     for (const d of dims) if (d.kind === 'order' && st.levers.order[d.id] != null) caveats.push(d.groups ? `${st.levers.sequence.join(' > ')} (${st.links.length} soft FS link${st.links.length === 1 ? '' : 's'}, run ${RUN}).` : `${d.label}: ${perms(d.ids.length)[st.levers.order[d.id]].map(i => d.ids[i]).join(' > ')}.`);
     const peaks = resourcePeaks(p, res).filter(x => x.peak > 0);
-    return { id, label: st.levers.sequence ? 'Order: ' + st.levers.sequence.join(' > ') : label, levers: st.levers, finish: res.makespanWd, cost: costOf(p, project, res, st.levers, dims, cfg), peaks, peakSum: peaks.reduce((s, x) => s + x.peak, 0), project: p, order, caveats };
+    return { id, label: st.levers.sequence ? 'Order: ' + st.levers.sequence.join(' > ') : label, levers: st.levers, finish: res.makespanWd, cost: costOf(p, project, res, st.levers, dims, cfg, st.methodCost || 0), peaks, peakSum: peaks.reduce((s, x) => s + x.peak, 0), project: p, order, caveats };
   };
   const results = [], seen = new Set();
   const base = evalPoint(dims.map(() => 0), 'baseline', 'As planned');
@@ -207,7 +224,7 @@ function orderFront(results) {
 
 /** the chat table of a front: #, label, finish, change vs baseline, cost, levers */
 export function strategyTable(g, unit = 'd') {
-  const sign = (d) => (d > 0 ? '+' : '') + d, lev = (s) => [...Object.entries(s.levers.scale).filter(([id, c]) => c !== (g.base0 || {})[id]).map(([id, c]) => `${id} x${c}`), ...Object.entries(s.levers.mode).filter(([, k]) => k).map(([id, k]) => `${id} mode ${k}`), ...Object.entries(s.levers.order).map(([id, k]) => (Array.isArray(k) ? k.join(' > ') : `${id} order ${k}`))].join(', ') || 'as planned';
+  const sign = (d) => (d > 0 ? '+' : '') + d, lev = (s) => [...Object.entries(s.levers.scale).filter(([id, c]) => c !== (g.base0 || {})[id]).map(([id, c]) => `${id} x${c}`), ...Object.entries(s.levers.mode).filter(([, k]) => k).map(([id, k]) => `${id} mode ${k}`), ...Object.entries(s.levers.method || {}).map(([id, name]) => `${(((g.space || {}).dims || []).find(d => d.id === id) || {}).label || id}: ${name}`), ...Object.entries(s.levers.order).map(([id, k]) => (Array.isArray(k) ? k.join(' > ') : `${id} order ${k}`))].join(', ') || 'as planned';
   return ['| # | Strategy | Finish | Change (days) | Cost | Levers |', '|---|---|---|---|---|---|', ...g.strategies.map(s => `| ${s.rank} | ${s.label} | ${s.finish} ${unit} | ${g.baseline ? sign(s.finish - g.baseline.finish) : ''} | ${Math.round(s.cost)} | ${lev(s)} |`)].join('\n');
 }
 /** GEN-016 the chat table of an order-only front: #, order, finish, change vs as planned, peak use per resource, cost (empty when none is loaded) */

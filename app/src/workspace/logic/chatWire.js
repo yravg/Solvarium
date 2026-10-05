@@ -125,7 +125,7 @@ export function chatIntentScenario(app, intent, msg) {
 // GEN-015: the strategy generator from chat. The front stays on the app (not persisted) until "save the top N".
 export async function chatGenerate(app, intent) {
   const live = app.project, n = Math.max(1, Math.min(12, intent.n || 5)), opt = (live.ext || {}).OPT || {}, order = intent.vary === 'order';
-  const g = await generateAsync(live, { levers: opt.levers, exclusion: opt.exclusion, cfg: opt.cfg, maxStrategies: n, budgetMs: intent.budgetMs || 8000, seed: 12, objective: intent.objective || 'finish', ...(order ? { vary: 'order', orderGroups: intent.groups || null } : {}) });
+  const g = await generateAsync(live, { levers: opt.levers, exclusion: opt.exclusion, cfg: opt.cfg, maxStrategies: n, budgetMs: intent.budgetMs || 8000, seed: 12, objective: intent.objective || 'finish', ...(order ? { vary: 'order', orderGroups: intent.groups || null } : intent.vary === 'methods' ? { vary: 'methods' } : {}) });
   if (app.project !== live) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_dropped') };
   app._genStrategies = { project: live, g, text: intent.text || '' };
   if (order) { // GEN-016: durations, methods and vessel counts as planned; only the order of work changes
@@ -135,6 +135,7 @@ export async function chatGenerate(app, intent) {
       ...(g.why === 'budget' ? [tr('ws.pls.gen_budget')] : []), ...(g.skipped.exclusion || g.skipped.windows ? [tr('ws.pls.gen_skipped', { x: g.skipped.exclusion, w: g.skipped.windows })] : []), tr('ws.pls.gen_order_save')].join('\n');
     return { role: 'agent', mode: 'rules', chips: [], strategies: g.strategies.map(s => ({ rank: s.rank, label: s.label, finish: s.finish, cost: s.cost })), text };
   }
+  if (intent.vary === 'methods' && !g.space.dims.length) { app._genStrategies = null; return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.mth_gen_nothing') }; } // FEAT-15: no scope names alternative methods
   if (!g.space.dims.length) { app._genStrategies = null; return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_nothing') }; } // honest: no resources, methods or levers to vary
   if (g.strategies.length === 1 && g.tried > 1 && g.baseline && g.strategies[0].finish === g.baseline.finish && g.strategies[0].cost === g.baseline.cost) { app._genStrategies = null; return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_tie', { tried: g.tried, space: g.space.size }) }; } // honest: the levers do not bind, not a one-row table
   const base = Object.fromEntries(live.resources.map(r => [r.id, r.cap]));
