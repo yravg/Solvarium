@@ -36,7 +36,7 @@ const here = (p) => fileURLToPath(new URL('./' + p, import.meta.url));
 
 /** vite `resolve.alias` entries: a loader not listed in lazyModules, and every loader in the single-file edition, resolves to its eager twin. */
 export function perfAliases(single) {
-  return LOADERS.filter(m => single || !PERF.lazyModules.includes(m)).map(m => ({ find: new RegExp(m.split('/').pop().replace(/\./g, '\\.') + '$'), replacement: here(m.replace('.lazy.js', '.eager.js')) }));
+  return LOADERS.filter(m => single || !PERF.lazyModules.includes(m)).map(m => ({ find: new RegExp('^(?:.*[\\\\/])?' + m.split('/').pop().replace(/\./g, '\\.') + '$'), replacement: here(m.replace('.lazy.js', '.eager.js')) }));
 }
 
 /** Rollup output options for the edition. */
@@ -46,14 +46,16 @@ export function perfOutput(single) {
   return { manualChunks(id) { const n = id.replace(/\\/g, '/'); for (const [name, subs] of groups) if (subs.some(s => n.includes(s))) return name; return undefined; } };
 }
 
-/** index.html transform: the Google Fonts links stay only when uiFonts is 'google'. */
-export const perfHtml = {
+/** index.html transform: the edition marker, and the Google Fonts links only when uiFonts is 'google'. */
+export const perfHtml = (single) => ({
   name: 'perf-html',
   transformIndexHtml(html) {
+    // the edition marker scripts/build-singlefile.mjs checks: only the one-entry edition can be inlined into one file
+    html = html.replace('<!--sm-fonts-->', '<meta name="sm-edition" content="' + (single ? 'single' : 'web') + '" />\n  <!--sm-fonts-->');
     if (PERF.uiFonts === 'google') return html.replace('<!--sm-fonts-->', '<link rel="preconnect" href="https://fonts.googleapis.com" />\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />\n  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />');
     // 'self': the @font-face rules inline (no request before first paint) and a preload of the two faces the first screen draws
     const css = readFileSync(here('public/fonts/fonts.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').trim();
     const pre = PERF.preloadFonts.map(f => `<link rel="preload" href="/fonts/${f}" as="font" type="font/woff2" crossorigin />`).join('\n  ');
     return html.replace('<!--sm-fonts-->', (pre ? pre + '\n  ' : '') + '<style>' + css + '</style>');
   },
-};
+});

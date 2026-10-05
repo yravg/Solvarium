@@ -151,8 +151,11 @@ jobs:
       - run: npm run test:server-pg
       - run: npm run build
       # T-62-01: the single-file build stays under its tested size budget (reuses the dist/ just built)
+      # T-08-11: the web entry stays under its tested initial-JS budget (dist/ just built)
+      - run: npm run test:perf-budget
+      - run: npm run build:single -- dist-single
       - name: single-file size budget
-        run: SINGLE_DIST=dist npm run test:singlefile-size
+        run: SINGLE_DIST=dist-single npm run test:singlefile-size
       - name: dist carries no client data
         run: test ! -e dist/data
 
@@ -266,7 +269,8 @@ jobs:
       - name: "e2e: local store UI (test-store-local-ui.mjs)"
         if: ${{ !cancelled() }}
         run: |
-          node scripts/build-singlefile.mjs /tmp/airl-engine-singlefile.html
+          npm run build:single -- /tmp/dist-single
+          node scripts/build-singlefile.mjs /tmp/airl-engine-singlefile.html /tmp/dist-single
           SINGLE_FILE=/tmp/airl-engine-singlefile.html node scripts/test-store-local-ui.mjs
       - name: screenshots on failure
         if: ${{ failure() }}
