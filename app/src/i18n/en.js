@@ -3443,6 +3443,8 @@ export default {
   'modelsetuptab.models_available': '{count} models to choose from',
   'modelsetuptab.use_for_chat': 'Use for chat',
   'modelsetuptab.use_for_chat_tip': 'Make this connection the chat default',
+  'modelsetuptab.model_saved': 'Model saved · {time}',
+  'modelsetuptab.model_unlisted': 'not in the provider list — check the id',
   'howtab.needs': 'NEEDS',
   'howtab.logic': 'LOGIC',
   'dashboardtab.re_run': '↻ Re-run',

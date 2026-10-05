@@ -3443,6 +3443,8 @@ export default {
   'modelsetuptab.models_available': '{count} model tersedia',
   'modelsetuptab.use_for_chat': 'Pakai untuk chat',
   'modelsetuptab.use_for_chat_tip': 'Jadikan koneksi ini default chat',
+  'modelsetuptab.model_saved': 'Model disimpan · {time}',
+  'modelsetuptab.model_unlisted': 'tidak ada di daftar penyedia — periksa id',
   'howtab.needs': 'KEBUTUHAN',
   'howtab.logic': 'LOGIKA',
   'dashboardtab.re_run': '↻ Jalankan ulang',

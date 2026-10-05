@@ -55,9 +55,13 @@ function ProviderCard({ p }) {
               <option value={CUSTOM}>{tr('modelsetuptab.custom_model')}</option>
             </select>
             {custom ? <input name="model" autoFocus defaultValue={p.model} placeholder={tr('modelsetuptab.model_id')} style={{ ...input, flex: 1 }} data-testid={'model-custom-' + p.id}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} // Enter saves the id; it must not submit the form (Save & test)
               onBlur={e => { const m = e.target.value.trim(); if (m && m !== p.model) p.onSave({ model: m }); }} /> : null}
           </div>
         </label>
+        {p.saved && p.saved.model === p.model ? <div role="status" data-testid={'model-saved-' + p.id} style={{ fontFamily: mono, fontSize: 9.5, color: '#2F6B4F', marginLeft: 80 }}>
+          {tr('modelsetuptab.model_saved', { time: new Date(p.saved.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}{(p.models || []).length && !(p.models || []).includes(p.model) ? ' · ' + tr('modelsetuptab.model_unlisted') : ''}
+        </div> : null}
         {models.length > 1 ? <div style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', marginLeft: 80 }}>{tr('modelsetuptab.models_available', { count: models.length })}</div> : null}
         {t.busy ? <div role="status" style={{ fontSize: 11, color: '#8A8264' }}>{tr(cli ? 'modelsetuptab.login_wait' : 'modelsetuptab.testing')}</div>
           : t.ok === true ? <div style={{ fontSize: 11, color: '#2F6B4F' }}>{[tr('modelsetuptab.connected_models_listed', { count: t.count }), t.account, new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</div>
@@ -69,7 +73,7 @@ function ProviderCard({ p }) {
           <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={t.busy} data-testid={'model-connect-' + p.id}>{tr(cli ? 'modelsetuptab.connect' : 'modelsetuptab.save_test')}</button>
           <button type="button" className="btn sm ghost" onClick={e => p.onSave(fields(e.currentTarget.form))}>{tr('modelsetuptab.save')}</button>
           {p.ready ? <button type="button" className="btn sm ghost" disabled={ping.busy} onClick={p.onPing} data-testid={'model-ping-' + p.id} title={tr('modelsetuptab.test_chat_tip')}>{tr('modelsetuptab.test_chat')}</button> : null}
-          {p.ready && !p.active && p.onUse ? <button type="button" className="btn sm ghost" onClick={p.onUse} data-testid={'model-use-' + p.id} title={tr('modelsetuptab.use_for_chat_tip')}>{tr('modelsetuptab.use_for_chat')}</button> : null}
+          {p.ready && !p.active && p.onUse ? <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} onClick={p.onUse} data-testid={'model-use-' + p.id} title={tr('modelsetuptab.use_for_chat_tip')}>{tr('modelsetuptab.use_for_chat')}</button> : null}
           <div style={{ flex: 1 }} />
           {p.keySet || p.connected ? <button type="button" className="btn sm ghost" onClick={p.onDisconnect} style={{ color: '#B4451F' }}>{tr('modelsetuptab.disconnect')}</button> : null}
         </div>
