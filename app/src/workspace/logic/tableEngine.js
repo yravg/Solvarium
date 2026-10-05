@@ -14,6 +14,7 @@ import { cloneProject, workDaysBetween } from './projectEdit.js';
 import { extOf, setUserValue, coerce, display as ufDisplay } from './userFields.js';
 import { pathChain, levelOf, groupKeyOf } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
+import { isoOfDay } from '../../util/dates.js';
 
 export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments'];
 export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other', 'user'];
@@ -190,7 +191,7 @@ export function valueOf(field, row, col) {
   return row[field.key];
 }
 
-const isoOf = (d, day0) => (d == null ? '' : new Date(day0 + d * 86400000).toISOString().slice(0, 10));
+const isoOf = (d, day0) => isoOfDay(day0, d); // util/dates.js
 /** Text of a value for the cell (and for autofit / copy). */
 export function formatValue(field, v, ctx = {}) {
   if (v instanceof Error) return '#ERR';

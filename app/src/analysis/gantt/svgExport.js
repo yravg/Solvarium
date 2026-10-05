@@ -1,5 +1,6 @@
 // SVG, table and note export of the Gantt (SPG-31/32/33 / F53). The SVG covers the whole project range with the table
 // columns, scale, legend, data-date line, links, notes and the diagram strip. Text stays selectable (<text>, never outlines).
+import { csvCell } from '../../util/csv.js';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const PAGE_W = { A3: 1587, A1: 3178 }; // landscape width at 96 dpi: A3 420 mm, A1 841 mm
 
@@ -84,7 +85,6 @@ export function ganttSvgPages(m, size) {
 }
 
 // --- table export in the layout's columns ---
-const csvCell = v => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export const tableRows = (cols, rows) => [cols.map(c => c.label), ...rows.filter(r => r.cells).map(r => r.cells.slice(0, cols.length))];
 export const toCsv = (cols, rows) => '\ufeff' + tableRows(cols, rows).map(r => r.map(csvCell).join(',')).join('\r\n');
 

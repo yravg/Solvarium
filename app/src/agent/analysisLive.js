@@ -250,11 +250,11 @@ export function progressLive(app, q, env) {
 // ------------------------------------------------------------------ glue (browser): fills env.sim / env.live for answerAnalysis
 export async function live(app, key, msg, env, ctx) {
   if (key === 'fragnet') {
-    let events = [], st = null; try { st = (await import('../views/analysis/forensics/useRevisions.js')).tiaStoreFor(ctx); events = st.events() || []; } catch { events = []; }
+    let events = [], st = null; try { st = (await import('../analysis/forensics/stores.js')).tiaStoreFor(ctx); events = st.events() || []; } catch { events = []; }
     env.live = await fragnetAnswer(msg, env, { events, save: canEditNow(app) && st ? (ev) => st.saveEvent(ev) : null, offPage: true });
   } else if (key === 'progress') env.live = progressLive(app, msg, env);
   else {
-    const [C, { startSimulation }] = await Promise.all([import('../views/analysis/risk/common.jsx'), import('../analysis/risk/mcPool.js')]);
+    const [C, { startSimulation }] = await Promise.all([import('../analysis/risk/runState.js'), import('../analysis/risk/mcPool.js')]);
     const st = C.riskState(ctx), p = env.project;
     const r = await qsra(msg, env, {
       register: st.register, saved: env.sim, contract: st.contract, mk: (register) => C.buildCfg({ ...st, register }, st.mode, p, ctx.cpm),

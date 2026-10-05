@@ -1,0 +1,61 @@
+// The one commit path of a schedule edit (CODE-03). Every editor of the open project (Data Apply, workspace wsCommit, AI logic Save,
+// agent Accept, scenario restore) runs this sequence; what differs between them rides in `opts`, so a new invariant is added here once.
+//   solve -> undo snapshot -> toast -> plan written (Spider source follows the edit) -> derived caches cleared -> animation stopped
+//   -> view reset (CPM display, editRev / convRev bumped) -> parity marked stale -> a Spider RSC plan levelled again -> updates feed
+// Returns { ok, cpm, project } or { ok: false, error } (then nothing has changed).
+
+/** Derived fields of the App that every edit drops (a fresh object per call: the caches are mutated in place elsewhere). */
+export const CLEARED_ON_EDIT = () => ({ _opt: null, conv: [], log: [], _dragCache: {}, _critCache: null, _bk: null });
+
+/** The view after an edit: back to the CPM, animation idle, selection / draft / Drag Lab results cleared, revisions bumped. */
+export const editedView = (s) => ({
+  display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 },
+  draftErrors: [], draft: null, editRev: s.editRev + 1, selection: null, lastMove: null,
+  dragLab: { ...s.dragLab, zeroed: null, results: {} }, convRev: s.convRev + 1,
+});
+
+const call = (v, ...a) => (typeof v === 'function' ? v(...a) : v);
+
+/**
+ * app: the App (or a stub with the same members). project: the edited project. label: the edit's name.
+ * opts (every key optional):
+ *   cpm      a CPM already solved for `project` (default: solved here); false = keep the baseline (its CPM comes later, wsCommitBig)
+ *   undo     undo-step label (default `label`); false = no snapshot
+ *   sync     pass the project through spiderSyncEdit (default true)
+ *   order    'LST' (default: rebuilt by that rule) | an order array | null = keep the current order
+ *   orderRule  the rule stored with an order array (default 'LST')
+ *   write    (plan) => void, writes { project, baseline?, leveled, levelEvents, order?, orderRule? } (default Object.assign on app;
+ *            the agent passes scheduleApi.commit so its writes stay gated, AGT-001)
+ *   toast    text or (cpm, before) => text; false = none (default "label · before → after unit")
+ *   relevel  level a Spider RSC plan on screen again (default true)
+ *   parity   parityStale reason (default "label applied"); false = none
+ *   update   [kind, title, detail] or (cpm) => that; false = none (default ['data', label, 'N activities'])
+ *   view     extra state patch or (s) => patch merged into editedView; false = no setState (the caller sets the view itself)
+ */
+export function commitEdit(app, label, project, opts = {}) {
+  if (!app || !project) return { ok: false, error: 'no project' };
+  const E = app.E;
+  let cpm = opts.cpm;
+  if (cpm === undefined) cpm = E.solveCPM(project);
+  if (cpm && !cpm.ok) return { ok: false, error: cpm.error || 'schedule cannot be solved' };
+  if (opts.undo !== false) app.snapUndo(opts.undo || label);
+  const wd = project.defaultCal === 'wd5';
+  if (opts.toast !== false && cpm) {
+    const before = app._undo ? app._undo.before : '';
+    app.toastUndo(opts.toast ? call(opts.toast, cpm, before) : label + ' · ' + before + ' → ' + (wd ? cpm.makespanWd : cpm.makespan) + ' ' + (wd ? 'wd' : 'd'));
+  }
+  const hadSpiderPlan = !!app.spiderRunOf(app.leveled);
+  const plan = { project: opts.sync === false ? project : app.spiderSyncEdit(project), leveled: null, levelEvents: null };
+  if (cpm) plan.baseline = cpm;
+  const order = opts.order === undefined ? 'LST' : opts.order;
+  if (typeof order === 'string') { plan.order = E.makeOrder(project, order); plan.orderRule = order; }
+  else if (Array.isArray(order)) { plan.order = order; plan.orderRule = opts.orderRule || 'LST'; }
+  if (opts.write) opts.write(plan); else Object.assign(app, plan);
+  Object.assign(app, CLEARED_ON_EDIT());
+  app.stopLoop();
+  if (opts.view !== false) app.setState(s => ({ ...editedView(s), ...(opts.view ? call(opts.view, s) : {}) }));
+  if (opts.parity !== false) app.parityStale(opts.parity || label + ' applied');
+  if (opts.relevel !== false && hadSpiderPlan && app.spiderOn()) app.spiderLevelRun({}, { silent: true });
+  if (opts.update !== false) app.pushUpdate(...(opts.update ? call(opts.update, cpm) : ['data', label, project.activities.length + ' activities']));
+  return { ok: true, cpm, project: app.project };
+}

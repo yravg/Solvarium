@@ -8,6 +8,7 @@
 //   toMarkdown / toCsv / toHtml / toXlsx / toDocx(report) ; build(report, fmtId) -> { name, mime, text | bytes }
 import { zipSync, strToU8 } from 'fflate';
 import { writeXlsx } from '../../analysis/quality/xlsx.js';
+import { csvCell as csvQuote } from '../../util/csv.js';
 
 export const FORMATS = [
   { id: 'docx', label: 'Word (.docx)', ext: '.docx', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
@@ -34,7 +35,7 @@ export function toMarkdown(rep) {
   }
   return out.join('\n');
 }
-const csvCell = (v) => { const s = txt(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const csvCell = (v) => csvQuote(txt(v)); // util/csv.js
 export function toCsv(rep) {
   const parts = rep.sections.map(s => [s.heading ? [s.heading] : null, s.cols, ...s.rows].filter(Boolean).map(r => r.map(csvCell).join(',')).join('\r\n'));
   return '﻿' + parts.join('\r\n\r\n') + '\r\n';

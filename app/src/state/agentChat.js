@@ -25,6 +25,7 @@ import { tickOnboarding } from '../onboarding/checklist.js';
 import { TIER_LABEL, toolGate } from '../agent/tiers.js';
 import { tr } from '../i18n/index.js';
 import { growCalendars } from './shared.js';
+import { commitEdit } from './commit.js';
 import { ANALYSIS_TABS } from '../analysis/context.js';
 import { collectFindings } from '../analysis/reports/collect.js';
 import { readRegister } from '../analysis/forensics/eot.js';
@@ -371,14 +372,14 @@ export const agentChatActions = {
       return;
     }
     const auto = !!this._autoApply; // AGT-003: the same path, called by agentAutoApply instead of the Accept button
-    this.snapUndo(auto ? 'Auto-apply' : 'Accept'); this._wsAccepts = (this._wsAccepts | 0) + 1; // counted in the unsaved-changes prompt (F02)
     const auditChanges = diffProjects(this.project, proj);
     const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
     const preEdit = this.cloneProject(this.project).activities; // the scenario's base for Review edits / merge (workspace F80)
-    S.commit(cs, { project: this.spiderSyncEdit(proj), baseline: cpm, leveled: null, levelEvents: null }, by); // AGT-001: Accept writes the plan through commit; the Spider source follows the edit (io/spiderEdit.js)
-    this._opt = null; this._dragCache = {}; this._critCache = null; this._bk = null;
-    if (prop.structural) S.commit(cs, { order: S.order(proj, 'LST'), orderRule: 'LST' }, by);
-    this.stopLoop();
+    // the one commit path (state/commit.js); AGT-001: the plan is written through S.commit, the Spider source follows the edit (io/spiderEdit.js).
+    // The re-level, view, toast and feed are the Accept's own (below); a structural accept rebuilds the order LST in a second commit, as before.
+    const write = ({ order, orderRule, ...edit }) => { S.commit(cs, edit, by); if (order) S.commit(cs, { order, orderRule }, by); };
+    commitEdit(this, 'Accept', proj, { cpm, undo: auto ? 'Auto-apply' : 'Accept', order: prop.structural ? S.order(proj, 'LST') : null, write, toast: false, relevel: false, view: false, parity: false, update: false });
+    this._wsAccepts = (this._wsAccepts | 0) + 1; // counted in the unsaved-changes prompt (F02)
     let after, kind;
     if (wasLeveled && hadSpiderPlan && this.spiderOn()) {
       S.relevelSpider(cs, by, plan); // the Spider plan is levelled again on the edited project
