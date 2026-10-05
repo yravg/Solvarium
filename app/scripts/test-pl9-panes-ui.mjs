@@ -20,9 +20,9 @@ const front = () => pg.evaluate(() => { const a = window.__wsApp, ws = a.state.w
 await T('f88-view-timeloc').waitFor({ timeout: 20000 });
 
 console.log('UI-003 right pane chooser');
-ok(await pg.locator('[data-testid^=f88-view-]').count() === 4, 'the chooser lists the four views that open a window (FEAT-26: unbuilt ones are hidden)');
+ok(await pg.locator('[data-testid^=f88-view-]').count() === 6, 'the chooser lists the six views that open a window (FEAT-26: unbuilt POAP is hidden; combined and map are F72 views)');
 const dis = await pg.evaluate(() => [...document.querySelectorAll('[data-testid^=f88-view-]')].filter(b => b.disabled).map(b => b.dataset.testid.slice(9)));
-ok(dis.length === 0, 'no disabled (unbuilt) view is listed: ' + dis);
+ok(dis.length === 0, 'no disabled (unbuilt) view is listed, POAP is hidden: ' + dis);
 await T('f88-view-timeloc').click(); await pg.waitForTimeout(800);
 ok((await front()).join() === 'F72,F88', 'the time-location chart opens in the right pane: ' + await front());
 ok(/r=F72/.test(await pg.evaluate(() => location.hash)), 'the right view is in the URL');

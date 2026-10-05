@@ -671,6 +671,8 @@ const S = {
   'ws.tip.f31_kind': ['Show only this kind of step', 'Tampilkan hanya jenis langkah ini'],
   'ws.tip.f31_depth': ['How many logbook rows this table keeps (Enter to set); the audit log keeps all', 'Jumlah baris buku catatan di tabel ini (Enter untuk menetapkan); log audit menyimpan semua'],
   'ws.tip.f31_audit': ['Open the append-only audit log, read-only', 'Buka log audit tambah-saja, hanya baca'],
+  'ws.tip.f05_add_schedule': ['Clone the open schedule as a new version of this project', 'Klon jadwal yang terbuka sebagai versi baru proyek ini'],
+  'ws.tip.f05_upload': ['Upload a schedule file into this project as a new version', 'Unggah berkas jadwal ke proyek ini sebagai versi baru'],
   'ws.tip.f05_caret': ['Open in new tab, clone, set as baseline, rename, delete', 'Buka di tab baru, klon, jadikan baseline, ganti nama, hapus'],
   'ws.tip.f05_rename': ['New name of the schedule; Enter saves, Esc cancels', 'Nama baru jadwal; Enter menyimpan, Esc membatalkan'],
   'ws.tip.f05_tag': ['Freeze the schedule on screen under a name; Restore brings a tag back as one undoable edit', 'Bekukan jadwal di layar dengan sebuah nama; Pulihkan mengembalikan tag sebagai satu edit yang bisa diurungkan'],

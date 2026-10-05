@@ -76,6 +76,7 @@ export * as MST from ${at('workspace/logic/resMaster.js')};
 export * as PM from ${at('workspace/logic/perfMonitor.js')};
 export { reviewModel } from ${at('workspace/logic/floatReview.js')};
 export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.js')};
+export { planFor, planForAsync } from ${at('workspace/logic/scenarioPlan.js')};
 export * as MC from ${at('analysis/risk/mcPool.js')};
 export { fragnetAnswer } from ${at('agent/analysisLive.js')};
 ` }), E = kit.E;
@@ -422,6 +423,44 @@ console.log('FEAT-27 the F06 float review drag leaves the page');
   const q = chain(50), mq = await run(q);
   eq([spawned.offpage - s0, page.drag, mq.rows.length], [0, 1, 50], 'under 2,000 activities it is made at once on the page, as before');
   ok(readFileSync(new URL('../src/workspace/windows/F06Window.jsx', import.meta.url), 'utf8').includes("offPageThen(project.activities.length, 'review'"), 'F06Window asks for the drag through offPageThen (job review)');
+}
+
+console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and the levelled trial of the Spider parity card');
+{
+  const none = () => { page.airl = 0; page.rsc = 0; return spawned.offpage; }, used = (s0) => [spawned.offpage - s0, page.airl, page.rsc];
+  const { levelAroundLOE } = await import('../src/workspace/logic/loeLoading.js');
+  const { spiderParityRsc } = await import('../src/analysis/parity/spiderParity.js');
+  // F80 planOf: the AIRL plan of a scenario of 2,000 activities (job levelPlan = levelAroundLOE, the call of app.levelPlan)
+  const big = chain(2000), ord = PE.makeOrder(big, 'LST');
+  let s0 = none();
+  const lp = kit.offPage('levelPlan', [big, ord], () => levelAroundLOE(kit.E, big, ord));
+  eq([typeof lp.then, ...used(s0)], ['function', 1, 0, 0], 'F80 AIRL plan of 2,000 activities: one offPage worker, nothing levelled on the page');
+  const lres = await lp, lref = levelAroundLOE(PE, big, ord);
+  eq([lres.ok, lres.makespan, lres.makespanWd, lres.S, lres.F], [lref.ok, lref.makespan, lref.makespanWd, lref.S, lref.F], 'the plan from the worker equals the page plan (makespan, starts, finishes)');
+  // the parity card's levelled trial (up to twelve RSC runs)
+  const sp = spiderProject(2000); s0 = none();
+  const pp = kit.offPage('parityRsc', [sp, { tolH: 0.5 }], () => spiderParityRsc(sp, { tolH: 0.5 }));
+  eq([typeof pp.then, ...used(s0)], ['function', 1, 0, 0], 'the parity card levelled trial of 2,000 activities: one offPage worker, no RSC run on the page');
+  const pres = await pp, pref = spiderParityRsc(sp, { tolH: 0.5 });
+  eq([pres && pres.state, pres && pres.pct, pres && pres.options], [pref && pref.state, pref && pref.pct, pref && pref.options], 'its verdict, score and options equal the page trial');
+  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8'), f80 = win('F80Window.jsx'), spj = readFileSync(new URL('../src/state/spider.js', import.meta.url), 'utf8');
+  const spl = readFileSync(new URL('../src/workspace/logic/scenarioPlan.js', import.meta.url), 'utf8');
+  ok(spl.includes("offPage('levelPlan', [p, o]") && spl.includes('spiderLevelAsync(sp, lo)') && spl.includes('p.activities.length >= BIG') && f80.includes('later: laterPlan') && /memo\.later/.test(f80) && /t\('ws\.pls\.plan_wait'/.test(f80), 'F80 planOf goes through scenarioPlan.planFor: from BIG activities the AIRL and Spider scenario plans come from workers, held in memo.later, with a wait note (ws.pls.plan_wait)');
+  // the one plan function (F80 and the chat what-if table): planFor with a later() cache starts one worker and levels nothing on the page
+  const fakeApp = { E: kit.E, project: big, leveled: null, levelPlan: (o, q) => levelAroundLOE(kit.E, q, o) };
+  let started = null; s0 = none();
+  const first = kit.planFor(fakeApp, big, { engine: 'airl', order: ord, later: (r, q, e, start) => { started = start(); return null; } });
+  eq([first.used, typeof (started && started.then), ...used(s0)], ['cpm', 'function', 1, 0, 0], 'planFor on 2,000 activities: CPM dates at once, the AIRL plan in one offPage worker, nothing levelled on the page');
+  const landed = await started;
+  eq([landed.makespan, landed.S], [lref.makespan, lref.S], 'the plan planFor gets from the worker equals the page plan');
+  s0 = none(); const aw = await kit.planForAsync(fakeApp, big, { engine: 'airl', order: ord });
+  eq([aw.used, aw.res.makespan, ...used(s0)], ['airl', lref.makespan, 1, 0, 0], 'planForAsync (the chat table from BIG) awaits the same worker plan');
+  s0 = none(); const sm = kit.planFor({ ...fakeApp, project: chain(50) }, chain(50), { engine: 'airl', later: () => { throw new Error('no worker under BIG'); } });
+  eq([sm.used, spawned.offpage - s0, page.airl > 0], ['airl', 0, true], 'under 2,000 activities planFor levels at once on the page, as before');
+  ok(/p\.activities\.length >= BIG/.test(spj) && /offPage\('parityRsc'/.test(spj) && /this\._spRsc === mine/.test(spj) && /rscPending/.test(spj), 'spiderParityVals: the levelled trial goes through offPage from BIG activities, an answer for a schedule that changed is dropped');
+  const { default: pls2 } = await import('../src/i18n/ws/pls.js');
+  const en = (await import('../src/i18n/en.js')).default, idl = (await import('../src/i18n/id.js')).default;
+  ok(pls2.en['ws.pls.plan_wait'] && pls2.id['ws.pls.plan_wait'] && en['spider.parity_rsc_wait'] && idl['spider.parity_rsc_wait'], 'the two wait notes exist in en and id');
 }
 
 console.log('NFR-003 the resource-constrained Monte Carlo is already off the page');

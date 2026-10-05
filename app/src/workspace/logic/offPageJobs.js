@@ -9,6 +9,8 @@ import { generateStrategies } from './generate.js';
 import { scoreAlert, createAlert, answerAlert, changeSpec } from '../../alerts/store.js';
 import { runBench, determinism } from './perfMonitor.js';
 import { reviewModel } from './floatReview.js';
+import { levelWithOptions } from './engineOptions.js';
+import { spiderParityRsc } from '../../analysis/parity/spiderParity.js';
 
 const ALERT = { scoreAlert, createAlert, answerAlert, changeSpec }; // the store functions that score (two levellings each)
 
@@ -24,6 +26,8 @@ export const JOBS = {
   alert: (name, live, ...args) => ALERT[name](E, live, ...args), // F76Window
   dragTable: (project, o) => E.computeDragTable(project, o), // state/schedule.js dragTable (Drag Lab): one pass per activity
   review: reviewModel, // F06Window (FEAT-27): the float review with Spider drag, one CPM per activity
+  levelPlan: (project, order) => levelWithOptions(E, project, order), // scenarioPlan.planFor (F80 + chat what-ifs): a scenario's AIRL plan, the call of app.levelPlan
+  parityRsc: (project, o) => spiderParityRsc(project, o), // state/spider.js spiderParityVals: the levelled trial of the parity card (up to twelve RSC runs)
   bench: (id) => runBench(E, id), // F25Window: a benchmark of 2,000 activities or more (its clock is the worker's)
   determinism: (project, o) => determinism(E, project, o), // F25Window: the day-grid rows; the Spider row is levelled in Spider workers
 };

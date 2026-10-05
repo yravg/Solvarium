@@ -74,10 +74,6 @@ export function greetingText() {
   return 'Hello! Talk to me to find information or edit the schedule by sending a message below.';
 }
 
-export function summaryLinkLine() {
-  return 'Schedule summary';
-}
-
 export function editsProposedLine(n) {
   return `${n} Edits proposed`;
 }

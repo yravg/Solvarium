@@ -14,4 +14,7 @@ try { if (Object.keys(localStorage).some(k => /^airl\.ws\.(F39|F40|F50|F56)\./.t
 
 // T-15-01: /welcome (or ?landing) is the public landing page; everything else is the app.
 const landing = /\/welcome\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('landing');
-createRoot(document.getElementById('root')).render(landing ? <Landing /> : <App />);
+// DRG-004: /drag is the public in-browser drag tool (no sign-in, no upload), its own lazy chunk; the app shell is not loaded for it.
+const dragRoute = /\/drag\/?$/.test(location.pathname);
+const root = createRoot(document.getElementById('root'));
+if (dragRoute) import('./landing/DragPage.jsx').then(m => root.render(<m.default />)); else root.render(landing ? <Landing /> : <App />);

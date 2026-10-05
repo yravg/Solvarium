@@ -30,6 +30,7 @@ import AnalysisShell from './views/analysis/Shell.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
 import { tabLabelKey } from './ids.js';
+import { visibleTab, checksName } from './workspace/logic/tenantConfig.js';
 import { chooseStorage } from './projects/remoteStorage.js';
 import { openPlanApi } from './projects/planApi.js';
 
@@ -209,7 +210,8 @@ export default class App extends React.Component {
       onClick: () => this.setState({ objective: k }),
     }));
     const tabItem = (k) => ({ key: k, label: tr(tabLabelKey(k)), on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
-    const labTabs = LAB_TABS.map(tabItem);
+    const tenant = this.tenantCfg();
+    const labTabs = LAB_TABS.filter(k => visibleTab(tenant, k)).map(tabItem);
     const labCur = labTabs.find(t => t.on);
     const moreItems = [
       { key: 'undo', label: '↶ Undo' + (this._undo ? ' ' + this._undo.label : ''), disabled: !this._undo, onClick: pick(this.undo) },
@@ -222,7 +224,7 @@ export default class App extends React.Component {
       calcOpen: st.menu === 'calc', onCalcToggle: toggleMenu('calc'),
       switchLabel: st.datasetKey === 'custom' && c ? customLabel : DS_LABEL[st.datasetKey] || st.datasetKey,
       switchGroups, importTplProject: this.project || null, switchOpen: st.menu === 'switch', onSwitchToggle: toggleMenu('switch'),
-      mainTabs: MAIN_TABS.map(tabItem),
+      mainTabs: MAIN_TABS.filter(k => visibleTab(tenant, k)).map(k => (k === 'assurance' ? { ...tabItem(k), label: checksName(tenant, tr(tabLabelKey(k))) } : tabItem(k))),
       labTabs, labOn: !!labCur, labLabel: labCur ? 'Lab · ' + labCur.label : 'Lab', labOpen: st.menu === 'lab', onLabToggle: toggleMenu('lab'),
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'), onShare: () => this.wsOpen('F65'),
       anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),
@@ -565,7 +567,7 @@ export default class App extends React.Component {
       spider: this.spiderVals(st), spiderParity: st.tab === 'valid' ? this.spiderParityVals() : null, calcStamp: this.calcStamp(),
       onLevel: () => this.levelAsync(st.tab === 'sim'), // UX-02: final plan at once; the placement replay plays on Simulate or from the toast
       onOptimize: () => this.runOptimize(),
-      optimizeLabel: phase === 'searching' ? (st.anim.playing ? tr('ws.kpi.pause_search') : tr('ws.kpi.resume')) : tr('ws.kpi.optimize_btn'),
+      optimizeShown: this.tenantCfg().optimize !== false, optimizeLabel: phase === 'searching' ? (st.anim.playing ? tr('ws.kpi.pause_search') : tr('ws.kpi.resume')) : tr('ws.kpi.optimize_btn'),
       onReset: () => this.reset(),
       // CPM | AIRL view once a leveled plan exists; switching keeps edits and the leveled plan.
       viewChips: this.leveled && this.leveled.ok && phase !== 'placing' && phase !== 'searching'

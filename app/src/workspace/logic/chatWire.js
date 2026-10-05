@@ -20,7 +20,7 @@ import { resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from './generative.js';
 import { tr } from '../../i18n/index.js';
 import { finishDayOf } from '../../util/finishDay.js';
-import { scenarioEngine, planFor, PLAN_NAME } from './scenarioPlan.js';
+import { scenarioEngine, planFor, planForAsync, PLAN_NAME } from './scenarioPlan.js';
 import { BIG } from './offPage.js';
 import { weatherStore, wxPerAct } from '../../analysis/risk/weather.js';
 import { records } from '../../analysis/timecost/model.js';
@@ -49,9 +49,9 @@ const solverOf = (app, plans = null) => {
     cost: (p, r) => { try { return S.costs(p, r.res).total; } catch { return null; } } };
 };
 /** NFR-003: the levelled plans of the open schedule and of each scenario, made off the page (one engine job each), as planFor would return them */
-async function plansAsync(app, projects) {
-  const S = app.schedule(), out = new Map();
-  for (const p of projects) { if (out.has(p)) continue; const cpm = S.cpm(p); let res = cpm, used = 'cpm'; try { const r = await S.levelAsync(p === app.project ? app.order : S.order(p, 'LST'), p); if (r && r.ok) { res = r; used = 'airl'; } } catch { /* CPM stands */ } out.set(p, { used, cpm, res: res.critical ? res : { ...res, critical: cpm.critical } }); }
+async function plansAsync(app, projects) { // one plan function (scenarioPlan.planForAsync): the engine of F80, AIRL in the schedule API's worker, Spider RSC in its pool
+  const S = app.schedule(), engine = scenarioEngine(app), out = new Map();
+  for (const p of projects) { if (out.has(p)) continue; out.set(p, await planForAsync(app, p, { engine, order: p === app.project ? app.order : null, cpm: S.cpm, level: S.level, rank: S.order, levelAsync: S.levelAsync })); }
   return out;
 }
 /** FEAT-03: the Weather screen's per-operation workable shares (hindcast + operation limits of the open version, or the in-memory ones), with the
@@ -128,10 +128,13 @@ export async function chatGenerate(app, intent) {
   app._genStrategies = { project: live, g, text: intent.text || '' };
   if (order) { // GEN-016: durations, methods and vessel counts as planned; only the order of work changes
     const dim = g.space.dims.find(d => d.groups), groups = dim ? dim.groups.join(', ') : g.space.dims.map(d => d.label).join(', ');
+    if (!g.space.dims.length) { app._genStrategies = null; return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_order_nothing') }; } // honest: nothing to reorder, not a one-row table
     const text = [tr('ws.pls.gen_order_title', { n: g.strategies.length, tried: g.tried, groups }), '', orderTable(g, app.unit()), '',
       ...(g.why === 'budget' ? [tr('ws.pls.gen_budget')] : []), ...(g.skipped.exclusion || g.skipped.windows ? [tr('ws.pls.gen_skipped', { x: g.skipped.exclusion, w: g.skipped.windows })] : []), tr('ws.pls.gen_order_save')].join('\n');
     return { role: 'agent', mode: 'rules', chips: [], strategies: g.strategies.map(s => ({ rank: s.rank, label: s.label, finish: s.finish, cost: s.cost })), text };
   }
+  if (!g.space.dims.length) { app._genStrategies = null; return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_nothing') }; } // honest: no resources, methods or levers to vary
+  if (g.strategies.length === 1 && g.tried > 1 && g.baseline && g.strategies[0].finish === g.baseline.finish && g.strategies[0].cost === g.baseline.cost) { app._genStrategies = null; return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_tie', { tried: g.tried, space: g.space.size }) }; } // honest: the levers do not bind, not a one-row table
   const base = Object.fromEntries(live.resources.map(r => [r.id, r.cap]));
   const text = [tr('ws.pls.gen_title', { n: g.strategies.length, tried: g.tried, space: g.space.size }), '', strategyTable({ ...g, base0: base }, app.unit()), '',
     tr('ws.pls.gen_front', { front: g.front }), ...g.strategies.flatMap(s => (s.caveats.length ? [`- ${s.label}: ${s.caveats.join(' ')}`] : [])),

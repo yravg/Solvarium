@@ -40,6 +40,11 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
     catch (e) { setErr(t('builder.error', { msg: e.message })); }
     finally { setBusy(false); }
   };
+  const pickPdf = async (e) => { // GEN-001: the PDF's text becomes the description; the reader loads now, not with the app
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { const { pdfToText } = await import('../io/pdfText.js'); const r = await pdfToText(await f.arrayBuffer()); send(r.text); }
+    catch (er) { setErr(t('builder.pdf_error', { msg: er.message })); }
+  };
   const open = async (mode) => { setBusy(true); try { await b.onOpen(res, mode, st.lang); onClose(); } catch (e) { setErr(e.message); setBusy(false); } };
 
   return (
@@ -101,7 +106,7 @@ export default function ScheduleBuilder({ b = {}, onClose }) {
                 type={key === 'start' ? 'date' : 'text'} aria-label={t('builder.label_' + key)} data-testid="builder-input"
                 style={{ flex: 1, minWidth: 160, fontSize: 13, padding: '6px 10px', borderRadius: 6, border: '1px solid #D8CDB8', background: '#FFFDF6' }} />
               <button type="button" style={primary} disabled={!draft.trim()} onClick={() => send(draft)} data-testid="builder-send">{t('builder.send')}</button>
-              {key !== 'describe' ? <button type="button" style={btn} onClick={skip} data-testid="builder-skip">{t('builder.skip')}</button> : null}
+              {key !== 'describe' ? <button type="button" style={btn} onClick={skip} data-testid="builder-skip">{t('builder.skip')}</button> : <label style={btn} data-testid="builder-pdf-label">{t('builder.pdf')}<input type="file" hidden accept=".pdf,application/pdf" onChange={pickPdf} data-testid="builder-pdf" /></label>}
             </>
           )}
         </div>

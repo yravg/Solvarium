@@ -96,7 +96,9 @@ eq(wd(P), 9, 'base: A2 + B3 + C4 = 9 working days');
   const dl = S.delaySelected(P, ['C'], 2);
   ok(dl.changed === 1 && dl.project.activities[2].preds[0].lag === 2, 'delay = extra lag on the incoming link');
   eq(wd(dl.project), 11, 'a 2 wd lag on B -> C: 9 + 2 = 11 wd');
-  ok(S.delaySelected(P, ['A'], 2).note === 'nolinks', 'a start activity has no incoming link to carry a delay');
+  const da = S.delaySelected(P, ['A'], 2); // origin/main 7a63d431: a start activity carries its delay as a start constraint (SNET at day 2)
+  ok(da.changed === 1 && da.project.activities[0].cstr && da.project.activities[0].cstr.type === 'SNET' && da.project.activities[0].cstr.day === 2, 'a start activity has no incoming link: the delay becomes an SNET constraint');
+  ok(S.delaySelected(P, ['A'], 0).note === 'baddelay', 'a zero delay changes nothing');
   const as = S.assignResource(P, ['C'], 'EXC', 1);
   ok(as.changed === 1 && as.project.activities[2].req.EXC === 1, 'assign a resource');
   ok(S.assignResource(P, ['C'], 'NOPE', 1).note === 'badres', 'unknown resource');

@@ -39,15 +39,25 @@ export default function F80Window({ api }) {
   const nameOf = (id) => (list.find(s => s.id === id) || {}).name || t('ws.pls.open_schedule');
   // Scenario dates are a levelled plan: AIRL by default, CPM or Spider RSC (schedules with a Spider source) when the planner chooses it.
   // The plan of each project object is computed once per engine. The critical set stays the CPM one.
-  // ponytail: levelled on the UI thread at first sight of a scenario; the worker of state/schedule.js levelAsync is the upgrade for 2,000+ activities.
   const P = api.prefs('F80'), P40 = api.prefs('F40'), hasSpider = !!live.spiderSource;
-  const engine = planEngine(P.get('engine', 'airl'), hasSpider), cap = Math.max(1, Math.min(50, P40.get('backups', 10) | 0));
-  const memo = React.useRef({ cals: new WeakMap(), plans: new WeakMap() }).current;
+  const engine = planEngine(P.get('engine', 'airl'), hasSpider), cap = Math.max(1, Math.min(50, P40.get('backups', 10) | 0)), keepAll = P40.get('scenarioKeepAll', true) !== false;
+  const memo = React.useRef({ cals: new WeakMap(), plans: new WeakMap(), later: new WeakMap(), pending: new Set(), gone: false }).current;
+  React.useEffect(() => { memo.gone = false; return () => { memo.gone = true; }; }, [memo]);
   const withCal = (p) => { if (p.calendars) return p; let c = memo.cals.get(p); if (!c || c.calendars !== live.calendars) memo.cals.set(p, c = { ...p, calendars: live.calendars }); return c; };
   const orderOf = (raw) => (raw === live ? app.order : (list.find(s => s.project === raw) || {}).order);
+  // NFR-003: from 2,000 activities the AIRL / Spider RSC plan of a scenario is made in a worker. Until it lands the scenario shows its CPM dates (the
+  // engine warning already says so) and a wait note; the plan is kept per project object and engine, dropped when another schedule is on screen.
+  const laterPlan = (raw, p, engine, start) => {
+    const hit = memo.later.get(raw);
+    if (hit && hit.engine === engine && hit.live === live && hit.lev === app.leveled) return hit.res;
+    const mine = { engine, live, lev: app.leveled, res: null, failed: false }; memo.later.set(raw, mine); memo.pending.add(mine);
+    const land = (res) => { memo.pending.delete(mine); if (memo.gone || memo.later.get(raw) !== mine) return; if (res) { mine.res = res; memo.plans.delete(raw); memo.plans.delete(p); } else mine.failed = true; bump(); };
+    start().then(land, () => land(null));
+    return null;
+  };
   const planOf = (raw) => {
     const hit = memo.plans.get(raw); if (hit && hit.engine === engine && hit.live === live && hit.lev === app.leveled) return hit;
-    const p = withCal(raw), pl = planFor(app, raw, { engine, order: orderOf(raw), p }); // workspace/logic/scenarioPlan.js: the same plan the chat what-if table scores on
+    const p = withCal(raw), pl = planFor(app, raw, { engine, order: orderOf(raw), p, later: laterPlan }); // workspace/logic/scenarioPlan.js: the same plan the chat what-if table scores on (NFR-003 worker from BIG inside it)
     const out = { engine, live, lev: app.leveled, used: pl.used, res: pl.res };
     memo.plans.set(raw, out); memo.plans.set(p, out); return out;
   };
@@ -166,6 +176,7 @@ export default function F80Window({ api }) {
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ v: 'scn', label: t('ws.pls.tab_scn') }, { v: 'lev', label: t('ws.pls.tab_lev') }, { v: 'derived', label: t('ws.pls.tab_derived') }, { v: 'bm', label: t('ws.pls.tab_bm') }]} />
       <div className="c4-body">
+        {memo.pending.size ? <div className="c4-note" data-testid="f80-plan-wait" role="status" aria-busy="true">{t('ws.pls.plan_wait', { n: memo.pending.size })}</div> : null}
         {msg ? <div className="c4-note" data-testid="f80-msg" role="status">{msg}</div> : null}
         {tab === 'scn' ? (
           <>
@@ -182,8 +193,10 @@ export default function F80Window({ api }) {
                 <label className="c4-field" {...api.tip(t('ws.pls.engine_tip'))}>{t('ws.pls.engine')} <select value={engine} onChange={e => { P.set('engine', e.target.value); bump(); }} data-testid="f80-engine">
                   <option value="airl">{t('ws.pls.engine_airl')}</option><option value="cpm">{t('ws.pls.engine_cpm')}</option>{hasSpider ? <option value="spider">{t('ws.pls.engine_spider')}</option> : null}
                 </select></label>
-                <label className="c4-field" {...api.tip(t('ws.pls.cap_tip'))}>{t('ws.pls.cap')} <input type="number" min={1} max={50} step={1} value={cap} style={{ width: 56 }} onChange={e => { P40.set('backups', Math.max(1, Math.min(50, e.target.value | 0))); bump(); }} data-testid="f80-cap" /></label>
-                {list.length >= cap ? <Chip kind="warn" testid="f80-cap-full">{t('ws.pls.cap_full', { n: cap })}</Chip> : null}
+                <label className="c4-field" {...api.tip(t('ws.pls.keepall_tip'))}><input type="checkbox" checked={keepAll} onChange={e => { P40.set('scenarioKeepAll', e.target.checked); bump(); }} data-testid="f80-keepall" /> {t('ws.pls.keepall')}</label>
+                <label className="c4-field" {...api.tip(t('ws.pls.cap_tip'))}>{t('ws.pls.cap')} <input type="number" min={1} max={50} step={1} value={cap} disabled={keepAll} style={{ width: 56 }} onChange={e => { P40.set('backups', Math.max(1, Math.min(50, e.target.value | 0))); bump(); }} data-testid="f80-cap" /></label>
+                {!keepAll && list.length >= cap ? <Chip kind="warn" testid="f80-cap-full">{t('ws.pls.cap_full', { n: cap })}</Chip> : null}
+                {app.scenariosDropped > 0 ? <Chip kind="warn" testid="f80-dropped">{t('ws.pls.dropped', { n: app.scenariosDropped })}</Chip> : null}
               </div>
               {list.length ? (
                 <table className="c4-tbl" data-testid="f80-list">
