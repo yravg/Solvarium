@@ -1,5 +1,6 @@
 import { scenarioNameFrom, addMultiPrereqWording, addMultiZoneWording, bulkFindName, bulkIncreasePct, reducePctLine, codeIdentified } from './wording.js';
 import { inferSoftCodes } from './projectSummary.js';
+import { normalizeMessage, clarifyReason } from '../../autoresearch/train.mjs'; // autoresearch tunables: no-op at baseline
 
 // Scheduling agent — deterministic core, ported from the Python
 // "Scheduling Agents" backend (intent.py / edits.py / agent.py fallback path)
@@ -540,7 +541,8 @@ export const EDIT_OPS = ['multiply_duration', 'add_duration_days', 'set_duration
 // opOverride = { kind, value, resourceId? } from a model's tool call. It is
 // used only when the rule parser finds no operation in the message, so the
 // wording always wins over the model.
-export function resolveEditIntent(project, message, filtOverride, opOverride) {
+export function resolveEditIntent(project, rawMessage, filtOverride, opOverride) {
+  const message = normalizeMessage(rawMessage, project); // autoresearch rewrites (synonyms, ID, abbreviations); identity at baseline
   let crew = parseCrewIntent(project, message);
   const cons = crew ? null : parseConstraintIntent(message);
   let { kind, value } = crew ? { kind: 'set_resource', value: crew.qty } : cons ? { kind: 'set_constraint', value: cons.cstr ? cons.cstr.day : 0 } : detectIntent(message);
@@ -566,8 +568,10 @@ export function resolveEditIntent(project, message, filtOverride, opOverride) {
   const overCap = crew && crew.qty > crew.resource.cap;
   if (overCap) warnings.push(`${crew.resource.name} capacity is ${crew.resource.cap} — a demand of ${crew.qty} can never be scheduled.`);
   const op = crew ? { kind, value, resourceId: crew.resource.id, resourceName: crew.resource.name } : { kind, value, cstr: cons && cons.cstr };
-  const edits = targets.length && !overCap ? buildEdits(project, targets, op) : [];
-  if (targets.length && !edits.length && !overCap) {
+  const clarify = targets.length ? clarifyReason({ raw: rawMessage, message, kind, value, chips, targets, project }) : ''; // autoresearch guard: a question beats a wrong edit
+  if (clarify) warnings.push(clarify);
+  const edits = targets.length && !overCap && !clarify ? buildEdits(project, targets, op) : [];
+  if (targets.length && !edits.length && !overCap && !clarify) {
     warnings.push(kind === 'add_lag_after'
       ? 'No outgoing relationships on the matched activities — nothing to lag.'
       : kind === 'add_lag_before' || kind === 'delay_start'

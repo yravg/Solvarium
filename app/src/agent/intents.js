@@ -1,0 +1,30 @@
+// Shared contract between the eval set (autoresearch) and the agent / what-if implementation.
+// Names and intent shapes only — no logic. Both sides import from here so the eval never drifts
+// from what the agent produces.
+
+/** Edit kinds the rule parser produces today (agent.js resolveEditIntent). */
+export const EDIT_KINDS = ['multiply_duration', 'add_duration_days', 'set_duration', 'delay_start', 'add_lag_after', 'add_lag_before', 'set_resource', 'set_constraint'];
+
+/** The agent answers with a question instead of an edit (no scope, ambiguous value, two readings). */
+export const CLARIFY_KIND = 'clarify';
+
+/**
+ * PlanLab / ALICE-style generative what-ifs. Each kind's intent object (what `scoreCase` compares):
+ *   add_resource     { kind, name, cap, like }        another PLV / a second piling rig: a new resource row, `like` = resource id copied
+ *   scale_resource   { kind, res, cap }               capacity of an existing resource set to `cap` (two crews in parallel = cap 2)
+ *   resequence       { kind, ids, scope }             `ids` in the order they must run (FS chain), `scope` = the WBS / name they came from
+ *   swap_order       { kind, a, b }                   b before a: the FS link a→b is reversed (jackets before topsides)
+ *   parallelise      { kind, ids }                    drop the FS links between `ids` so they can overlap (resources permitting)
+ *   change_method    { kind, ids, mode }              another method on the activities (`mode`: free text normalised lower-case)
+ *   weather_downtime { kind, pct, res, cal }          productivity loss of `pct` % on a calendar (`cal`) or on a resource (`res`)
+ *   compare          { kind, whatIfs }                 whatIfs = array of the intents above (or plain labels) to run side by side
+ */
+export const GENERATIVE_KINDS = ['add_resource', 'scale_resource', 'resequence', 'swap_order', 'parallelise', 'change_method', 'weather_downtime', 'compare'];
+
+export const ALL_KINDS = [...EDIT_KINDS, CLARIFY_KIND, ...GENERATIVE_KINDS];
+
+/** Fields compared per generative kind (order matters for `ids` and `whatIfs`). */
+export const GENERATIVE_FIELDS = {
+  add_resource: ['name', 'cap', 'like'], scale_resource: ['res', 'cap'], resequence: ['ids', 'scope'], swap_order: ['a', 'b'],
+  parallelise: ['ids'], change_method: ['ids', 'mode'], weather_downtime: ['pct', 'res', 'cal'], compare: ['whatIfs'],
+};
