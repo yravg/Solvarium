@@ -354,6 +354,15 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .ribbon .rb-grid .mbtn { border: 0; background: transparent; color: var(--text); font: 500 11px var(--font-sans); padding: 0 6px; height: 16px; line-height: 16px; border-radius: 4px; cursor: pointer; white-space: nowrap; text-align: start; }
 .ribbon .rb-grid .mbtn:hover, .ribbon .rb-grid .mbtn.open { background: var(--card-2); }
 .ribbon .seg { background: var(--card-2); }
+.hdr-groups .rb-collapse { margin-left: auto; padding: 0 10px; color: #B9CCC1; }
+.ribbon.slim { height: 26px; padding-top: 2px; padding-bottom: 2px; }
+.ribbon.slim .rb-menus { flex-direction: row; align-items: center; }
+.ribbon.slim .rb-grid { grid-template-columns: repeat(12, auto); }
+.ribbon .rb-menus .cl { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.ribbon.slim .rb-menus .cl { margin-left: 6px; }
+.ribbon .rb-menus-hide, .ribbon .rb-menus-show { border: 0; background: transparent; color: var(--text); cursor: pointer; font: 500 11px var(--font-sans); padding: 0 6px; border-radius: 4px; }
+.ribbon .rb-menus-show { align-self: center; border: 1px solid var(--line); height: 22px; white-space: nowrap; }
+.ribbon .rb-menus-hide:hover, .ribbon .rb-menus-show:hover { background: var(--card-2); }
 .ribbon .pill { border-color: var(--line-2); color: var(--muted); }
 .ribbon .pill.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink-2); }
 .ribbon .tag { font: 600 11px var(--font-mono); padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line-2); color: var(--muted); }

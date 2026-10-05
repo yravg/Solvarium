@@ -12,6 +12,7 @@ import { LayoutMenu } from './HeaderNav.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
 import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse } from '../logic/fusePref.js';
+import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
 
 // The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
 export const ribbonGroup = (app) => {
@@ -43,7 +44,8 @@ export function GroupTabs({ app, v, tabs }) {
   const [width, setWidth] = React.useState(() => (typeof window === 'undefined' ? 1340 : window.innerWidth));
   React.useEffect(() => { const f = () => setWidth(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   const { shown, more } = HN.visibleGroups(width), cur = ribbonGroup(app), open = app.state.menu;
-  const pick = (gid) => app.setState(s => ({ ribbonGrp: { g: gid, tab: s.tab }, menu: null, exportOpen: false, twOpen: false }));
+  const rp = useRibbonPref();
+  const pick = (gid) => { if (rp.collapsed) setPeek(true); app.setState(s => ({ ribbonGrp: { g: gid, tab: s.tab }, menu: null, exportOpen: false, twOpen: false })); };
   const key = (e) => {
     const row = [...e.currentTarget.closest('.hdr-groups').querySelectorAll('button.grp')], i = row.indexOf(e.currentTarget);
     if (e.key === 'ArrowRight') { e.preventDefault(); row[(i + 1) % row.length].focus(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); row[(i - 1 + row.length) % row.length].focus(); }
@@ -69,6 +71,7 @@ export function GroupTabs({ app, v, tabs }) {
           ) : null}
         </div>
       ) : null}
+      <button type="button" className="gtab rb-collapse" data-testid="rb-collapse" aria-pressed={rp.collapsed ? 'true' : 'false'} title={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} aria-label={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} onClick={() => setRibbon({ collapsed: !rp.collapsed })}>{rp.collapsed ? '▾' : '▴'}</button>
     </div>
   );
 }
@@ -127,7 +130,15 @@ function FeatMenu({ it, m }) {
 
 // `extra` = the conditional project chips (parity, profile, units, playback, version ...) that sit at the end of the ribbon.
 export function Ribbon({ app, v, tabs, extra }) {
-  const m = useBar(app, v), gid = ribbonGroup(app), ready = m.ready, fuse = useFuse();
+  const m = useBar(app, v), gid = ribbonGroup(app), ready = m.ready, fuse = useFuse(), rp = useRibbonPref();
+  const slim = rp.collapsed && !rp.peek;
+  React.useEffect(() => {
+    if (!rp.peek) return undefined;
+    const away = (e) => { if (!e.target.closest || !e.target.closest('.ribbon, .hdr-groups, .pop, [role=menu]')) setPeek(false); };
+    const esc = (e) => { if (e.key === 'Escape') setPeek(false); };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [rp.peek]);
   const ctx = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner', tab: app.state.tab };
   const model = ribbonModel(gid, { ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs);
   const tbOf = (k) => m.tb.find(b => b.key === k) || {};
@@ -145,16 +156,18 @@ export function Ribbon({ app, v, tabs, extra }) {
   };
   return (
     <>
-    <div className="ribbon" data-testid="ribbon" data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })}>
-      {model.map(c => (
+    <div className={'ribbon' + (slim ? ' slim' : '')} data-testid="ribbon" data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
+      {!slim && model.map(c => (
         <div className={'rb-cl rb-cl-' + c.id} key={c.id} data-testid={'rb-cl-' + c.id}>
           <div className="rb-items">{c.items.map(it => it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />)}</div>
           <div className="cl">{c.label}</div>
         </div>
       ))}
-      {extra ? <div className="rb-cl rb-ctx" data-testid="rb-cl-context"><div className="rb-items rb-wrap">{extra}</div><div className="cl">{tr('ws.rb.c_context')}</div></div> : null}
+      {extra && !slim ? <div className="rb-cl rb-ctx" data-testid="rb-cl-context"><div className="rb-items rb-wrap">{extra}</div><div className="cl">{tr('ws.rb.c_context')}</div></div> : null}
       <div className="rb-sp" />
-      {ready ? <div className="rb-cl rb-menus" data-testid="rb-cl-menus"><BarMenus app={app} m={m} className="mb rb-grid" extra={<FeatMenu it={model.featItem} m={m} />} /><div className="cl">{tr('ws.rb.c_menus')}</div></div> : null}
+      {ready ? (rp.menusHidden
+        ? <button type="button" className="rb-menus-show" data-testid="rb-menus-show" title={tr('ws.rb.menus_show')} aria-label={tr('ws.rb.menus_show')} onClick={() => setRibbon({ menusHidden: false })}>{'‹'} {tr('ws.rb.c_menus')}</button>
+        : <div className="rb-cl rb-menus" data-testid="rb-cl-menus"><BarMenus app={app} m={m} className="mb rb-grid" extra={<FeatMenu it={model.featItem} m={m} />} /><div className="cl">{tr('ws.rb.c_menus')}<button type="button" className="rb-menus-hide" data-testid="rb-menus-hide" title={tr('ws.rb.menus_hide')} aria-label={tr('ws.rb.menus_hide')} onClick={() => setRibbon({ menusHidden: true })}>{'›'}</button></div></div>) : null}
     </div>
     {fuse ? <div className="fuse" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
       <span className="cl">{tr('ws.rb.flow')}</span>
