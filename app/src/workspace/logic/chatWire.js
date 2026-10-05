@@ -19,6 +19,10 @@ import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
 import { resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from './generative.js';
 import { tr } from '../../i18n/index.js';
+import { scenarioEngine, planFor, PLAN_NAME } from './scenarioPlan.js';
+import { BIG } from './offPage.js';
+import { weatherStore, wxPerAct } from '../../analysis/risk/weather.js';
+import { records } from '../../analysis/timecost/model.js';
 import { WANTS_GENERATIVE } from './generativeGate.js';
 import '../../i18n/ws/register.js'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
 
@@ -27,7 +31,41 @@ export const WANTS_TLCHART = /\b(?:make|create|build|draw|derive)\b.*\b(?:tl|tim
 // GEN-013 wording that reaches resolveGenerativeIntent (the same alternation sits in agentChat.js agentSend; test:generative compares them)
 export { WANTS_GENERATIVE } from './generativeGate.js';
 
-const solverOf = (app) => { const S = app.schedule(); return { solve: (p) => { const r = S.cpm(p); return { makespan: app.span(r), res: r }; }, cost: (p, r) => { try { return S.costs(p, r.res).total; } catch { return null; } } }; }; // AGT-001
+// FEAT-01: the what-if table scores every row on the plan the F80 Scenarios window uses (scenarioPlan.js: AIRL unless the planner chose CPM / Spider RSC),
+// with the CPM finish beside it, so a second vessel shows its levelled gain instead of "+0 on CPM". From 2,000 activities the levelling of each row is made
+// off the page first (schedule API levelAsync) and the rows read those plans. AGT-001: the solves go through the schedule API.
+const solverOf = (app, plans = null) => {
+  const S = app.schedule(), engine = scenarioEngine(app), memo = new Map();
+  const plan = (p, order) => {
+    if (order) return planFor(app, p, { engine, order, cpm: S.cpm, level: S.level, rank: S.order });
+    if (plans && plans.has(p)) return plans.get(p);
+    if (!memo.has(p)) memo.set(p, planFor(app, p, { engine, order: p === app.project ? app.order : null, cpm: S.cpm, level: S.level, rank: S.order }));
+    return memo.get(p);
+  };
+  return { engine, plan,
+    solve: (p, order) => { const x = plan(p, order); return { makespan: app.span(x.res), res: x.res, cpm: app.span(x.cpm), used: x.used }; },
+    levelled: (p) => { const x = plan(p); return x.used === 'cpm' ? S.cpm(p) : x.res; }, // the plan the SIMOPS check of a what-if reads
+    cost: (p, r) => { try { return S.costs(p, r.res).total; } catch { return null; } } };
+};
+/** NFR-003: the levelled plans of the open schedule and of each scenario, made off the page (one engine job each), as planFor would return them */
+async function plansAsync(app, projects) {
+  const S = app.schedule(), out = new Map();
+  for (const p of projects) { if (out.has(p)) continue; const cpm = S.cpm(p); let res = cpm, used = 'cpm'; try { const r = await S.levelAsync(p === app.project ? app.order : S.order(p, 'LST'), p); if (r && r.ok) { res = r; used = 'airl'; } } catch { /* CPM stands */ } out.set(p, { used, cpm, res: res.critical ? res : { ...res, critical: cpm.critical } }); }
+  return out;
+}
+/** FEAT-03: the Weather screen's per-operation workable shares (hindcast + operation limits of the open version, or the in-memory ones), with the
+ *  start month of each activity on the open schedule's CPM, for weather_downtime; null when nothing is stored */
+export function weatherOf(app) {
+  try {
+    const c = app._custom, cid = c && c.proj ? c.proj.cutoffId : null, mem = ((app.state.an && app.state.an.risk) || {}).wxMem || {};
+    const S = cid ? records() : { loadRecords: (x, k) => mem[k] || [], saveRecord: () => null, deleteRecord: () => false };
+    const per = wxPerAct(weatherStore(S, cid || 'mem'));
+    if (!Object.keys(per.perAct).length) return null;
+    const cpm = app.schedule().cpm(app.project), day0 = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
+    return { perAct: per.perAct, source: per.source, startMonth: (id) => (cpm.ES && cpm.ES[id] != null ? new Date(day0 + cpm.ES[id] * 86400000).getUTCMonth() : null) };
+  } catch { return null; }
+}
+const tableLabels = () => ({ scenario: tr('ws.pls.wt_scenario'), finish: tr('ws.pls.wt_finish'), change: tr('ws.pls.wt_change'), cost: tr('ws.pls.wt_cost'), peak: tr('ws.pls.wt_peak'), cpm: tr('ws.pls.wt_cpm'), space: tr('ws.pls.wt_space'), resolved: tr('ws.pls.wt_resolved') });
 const lodge = (app, list, s, live, note) => {
   const meta = scenarioMeta(list, { name: s.name, creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
   return { ...meta, note, prompt: s.prompt, intent: s.intent || null, project: app.cloneProject(s.project), base: app.cloneProject(live).activities, order: (s.order || app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: false };
@@ -35,35 +73,50 @@ const lodge = (app, list, s, live, note) => {
 const bump = (app) => { app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 })); };
 
 export function chatScenarios(app, msg) {
-  const live = app.project, { solve, cost } = solverOf(app);
-  const x = promptScenarios(live, msg, solve, cost);
+  const live = app.project, big = live.activities.length >= BIG, sv = solverOf(app);
+  // under 2,000 activities every row is levelled here; from 2,000 the scenarios are made on CPM (space checked on CPM), then levelled off the page
+  const x = promptScenarios(live, msg, big ? (p) => { const r = app.schedule().cpm(p); return { makespan: app.span(r), res: r }; } : sv.solve, sv.cost, { solve: big ? app.schedule().cpm : sv.levelled, weather: weatherOf(app) });
   if (!x.scenarios.length) {
     const q = x.skipped.length === 1 && resolveGenerativeIntent(live, x.skipped[0].prompt);
     return q ? { role: 'agent', mode: 'rules', chips: [], warn: true, text: x.skipped[0].why } : null; // a question from the generative parser; else the normal chat path answers
   }
-  return landScenarios(app, x, msg);
+  if (!big) return landScenarios(app, { ...x, table: whatIfTable(x.rows, tableLabels()) }, msg, sv);
+  return plansAsync(app, [live, ...x.scenarios.map(s => s.project)]).then(plans => {
+    if (app.project !== live) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_dropped') };
+    const lv = solverOf(app, plans), rows = whatIfRows([{ name: tr('ws.pls.open_schedule'), project: live }, ...x.scenarios], lv.solve, lv.cost);
+    return landScenarios(app, { ...x, rows, table: whatIfTable(rows, tableLabels()) }, msg, lv);
+  });
 }
-function landScenarios(app, x, msg) {
+/** the plan engine the rows were scored on, and how many rows fell back to CPM (a levelling that failed) */
+const planNote = (sv, rows) => { const used = rows.map(r => r.used).filter(Boolean), fell = sv.engine !== 'cpm' ? used.filter(u => u === 'cpm').length : 0; return { plan: PLAN_NAME[sv.engine], fell }; };
+const spaceLines = (s) => {
+  const sp = s.space; if (!sp) return [];
+  return [...sp.resolved.map(v => tr('ws.pls.wt_simops_fixed', { a: v.a, b: v.b, group: v.group })), ...sp.left.map(v => tr('ws.pls.wt_simops_left', { a: v.a, b: v.b, group: v.group })),
+    ...sp.windows.map(w => tr(w.due != null && w.F > w.due ? 'ws.pls.wt_window_due' : 'ws.pls.wt_window_rel', { id: w.id, due: w.due, release: w.release, F: w.F, S: w.S }))];
+};
+function landScenarios(app, x, msg, sv) {
   const live = app.project;
   let list = app.scenarios || [];
   const names = [];
   for (const s of x.scenarios) { const e = lodge(app, list, s, live, x.scenarios.length === 1 ? String(msg).trim() : s.prompt); names.push(e.name); list = [...list, e]; }
   app.scenarios = list; bump(app);
-  const n = x.scenarios.length, caveats = x.scenarios.flatMap(s => [...(s.notes || []), ...(s.caveats || [])].map(c => `- ${s.name}: ${c}`));
+  app._lastWhatIf = { project: live, ids: list.slice(-x.scenarios.length).map(e => e.id) }; // FEAT-18: "export the comparison to Excel" books these
+  const n = x.scenarios.length, caveats = x.scenarios.flatMap(s => [...(s.notes || []), ...(s.caveats || []), ...spaceLines(s)].map(c => `- ${s.name}: ${c}`));
+  const pn = planNote(sv, [live, ...x.scenarios].map((s, i) => ({ used: i ? sv.solve(s.project, s.order).used : sv.solve(live).used })));
   return {
     role: 'agent', mode: 'rules', chips: [], scenarios: names,
-    text: [`${n} scenario${n > 1 ? 's' : ''} created from one request (finish in ${app.unit()}, CPM). The open schedule is unchanged; switch, review or merge them in the Scenarios window.`, '', x.table,
-      ...(caveats.length ? ['', 'Reading the what-if:', ...caveats] : []),
-      ...(x.skipped.length ? ['', 'Not made:', ...x.skipped.map(k => `- "${k.prompt}": ${k.why}`)] : [])].join('\n'),
+    text: [tr('ws.pls.wt_head', { n, unit: app.unit(), plan: pn.plan }) + (pn.fell ? ' ' + tr('ws.pls.wt_fell', { n: pn.fell }) : ''), '', x.table,
+      ...(caveats.length ? ['', tr('ws.pls.wt_reading'), ...caveats] : []),
+      ...(x.skipped.length ? ['', tr('ws.pls.wt_not_made'), ...x.skipped.map(k => `- "${k.prompt}": ${k.why}`)] : [])].join('\n'),
   };
 }
 /** GEN-013 model path: one intent object (from the model's JSON) validated by applyIntent, then a scenario + table like the rules path; a refusal is a question */
 export function chatIntentScenario(app, intent, msg) {
-  const live = app.project, { solve, cost } = solverOf(app), r = applyIntent(live, intent);
+  const live = app.project, sv = solverOf(app), r = applyIntent(live, intent, { solve: sv.levelled, weather: weatherOf(app) });
   if (!r.ok) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: r.clarify };
-  const sc = { name: String(msg || r.summary).slice(0, 60), prompt: msg, intent, project: r.project, changeSet: r.changeSet, notes: r.notes, caveats: r.caveats, order: r.order };
-  const rows = whatIfRows([{ name: 'Open schedule', project: live }, sc], solve, cost);
-  return landScenarios(app, { scenarios: [sc], skipped: [], rows, table: whatIfTable(rows) }, msg);
+  const sc = { name: String(msg || r.summary).slice(0, 60), prompt: msg, intent, project: r.project, changeSet: r.changeSet, notes: r.notes, caveats: r.caveats, order: r.order, space: r.space };
+  const rows = whatIfRows([{ name: tr('ws.pls.open_schedule'), project: live }, sc], sv.solve, sv.cost);
+  return landScenarios(app, { scenarios: [sc], skipped: [], rows, table: whatIfTable(rows, tableLabels()) }, msg, sv);
 }
 
 // GEN-015: the strategy generator from chat. The front stays on the app (not persisted) until "save the top N".
@@ -128,5 +181,29 @@ export function chatGenerative(app, msg) {
   return g || /^\s*what\s+if\b/i.test(msg) ? chatScenarios(app, msg) : null;
 }
 
-export const chatWire = (app, msg) => (WANTS_TLCHART.test(msg) ? chatTlChart(app, msg) : WANTS_SCENARIOS.test(msg) ? chatScenarios(app, msg) : chatGenerative(app, msg));
+// FEAT-18: "export the comparison to Excel" / "ekspor perbandingan ke Excel" -> the F80 scenario book (scenarioOps.scenarioBook, io/xlsxGantt.js) of the
+// scenarios of the last what-if turn (all scenarios when there was none), dated on the same plan as the chat table (scenarioPlan.planFor), downloaded.
+export const WANTS_BOOK = /\b(?:export|download|ekspor|unduh)\b.*\b(?:comparison|scenarios?|what-?ifs?|perbandingan|skenario)\b.*\b(?:excel|xlsx|workbook|book|buku)\b|\b(?:excel|xlsx)\b.*\b(?:comparison|scenario|perbandingan|skenario)\b.*\b(?:export|download|ekspor|unduh)\b/i;
+export async function chatExportBook(app, msg) {
+  const live = app.project, all = app.scenarios || [], last = app._lastWhatIf && app._lastWhatIf.project === live ? app._lastWhatIf.ids : null;
+  const picked = last ? all.filter(s => last.includes(s.id)) : all.slice(-10);
+  if (!picked.length) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.book_chat_none') };
+  const [{ scenarioBook, keyDates }, { scenariosToGanttWorkbook, addDays }] = await Promise.all([import('./scenarioOps.js'), import('../../io/xlsxGantt.js')]);
+  if (app.project !== live) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_dropped') };
+  const sv = solverOf(app), withCal = (p) => (p.calendars ? p : { ...p, calendars: live.calendars });
+  const carry = (s) => ({ id: s.id, variantOf: s.variantOf, variant: s.variant, simop: s.simop || '', note: s.note || s.prompt || '' });
+  const entries = [{ id: 'open', name: tr('ws.pls.open_schedule'), parentName: '', creator: '', dataDate: app.state.startDate || '', project: live, res: sv.plan(live).res },
+    ...picked.map(s => ({ ...carry(s), name: s.name, parentName: '', creator: s.creator, dataDate: s.dataDate || '', project: withCal(s.project), base: s.base, res: sv.plan(s.project, s.order).res }))];
+  const resOf = new Map(entries.map(e => [e.project, e.res]));
+  const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = app.schedule().costs(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate ? app.fmtDate(r.makespan) : r.makespan, critical: r.critical ? r.critical.size : '', cost }; };
+  const day0 = app.day0ISO ? app.day0ISO() : (app.state.startDate || '2024-07-15'), unit = app.unit ? app.unit() : 'd', plan = PLAN_NAME[sv.engine];
+  const tables = scenarioBook(entries, { keys: keyDates(live, null, day0, addDays), solve, unit, day0, addDays, rate: live.penaltyPerDay, standbyRate: live.dayCost, currency: live.currency, title: live.name, plan, summaryNotes: ['Dates: ' + plan + ' plan'] });
+  const out = scenariosToGanttWorkbook(entries, { day0, title: live.name, tables });
+  const name = (app.exportBase ? app.exportBase() : 'schedule') + '-scenarios.xlsx';
+  if (app.downloadBlob && typeof Blob !== 'undefined') app.downloadBlob(name, new Blob([out.buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  return { role: 'agent', mode: 'rules', chips: [], scenarios: picked.map(s => s.name), book: { name, bytes: out.buf.byteLength, sheets: tables.length },
+    text: [tr('ws.pls.book_chat_done', { name, n: picked.length, plan }), '', ...entries.map(e => '- ' + e.name)].join('\n') };
+}
+
+export const chatWire = (app, msg) => (WANTS_BOOK.test(msg) ? chatExportBook(app, msg) : WANTS_TLCHART.test(msg) ? chatTlChart(app, msg) : WANTS_SCENARIOS.test(msg) ? chatScenarios(app, msg) : chatGenerative(app, msg));
 export const chatWireAsync = async (app, msg) => chatWire(app, msg);

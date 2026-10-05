@@ -18,7 +18,7 @@
 // has no /api, so keys live in this browser's localStorage and calls go
 // straight to the provider.
 import { promptAdditions, normalizeMessage } from '../../autoresearch/train.mjs'; // autoresearch prompt pieces: empty at baseline
-import { detectIntent, chipsToFilter, collectChips, coerceFilter, extractMentions, resolveMention, filterActivities, filterIsEmpty, parseLocationConstraint, resolveEditIntent, EDIT_OPS } from './agent.js';
+import { detectIntent, chipsToFilter, collectChips, coerceFilter, extractMentions, resolveMention, filterActivities, filterIsEmpty, parseLocationConstraint, resolveEditIntent, EDIT_OPS, CSTR_TYPES, parseCalendarDate } from './agent.js';
 import { buildProjectSummary } from './projectSummary.js';
 import { classifyQuery } from './templates.js';
 import { chipNodeIds, localGraph } from './brain.js';
@@ -142,13 +142,15 @@ export const pickOllamaModel = pickModel;
 const TOOL_PARAMS = {
   type: 'object',
   properties: {
-    op: { type: 'string', enum: EDIT_OPS, description: 'multiply_duration: value is a factor (1.2 = 20% longer, 0.8 = 20% shorter). add_duration_days: signed working days. set_duration: new duration in days. delay_start: days to push the start (lag on incoming links). add_lag_after / add_lag_before: days of lag on outgoing / incoming links. set_resource: crew units per day for crew_resource_id (0 releases the crew).' },
+    op: { type: 'string', enum: [...EDIT_OPS, 'set_constraint'], description: 'set_constraint: a date constraint of constraint_type on the scope, on grid day `value` or on calendar date `date` (yyyy-mm-dd). multiply_duration: value is a factor (1.2 = 20% longer, 0.8 = 20% shorter). add_duration_days: signed working days. set_duration: new duration in days. delay_start: days to push the start (lag on incoming links). add_lag_after / add_lag_before: days of lag on outgoing / incoming links. set_resource: crew units per day for crew_resource_id (0 releases the crew).' },
     value: { type: 'number' },
     wbs_ids: { type: 'array', items: { type: 'string' }, description: 'Exact WBS phase names from ENTITIES.' },
     activity_ids: { type: 'array', items: { type: 'string' }, description: 'Exact activity ids from ACTIVITIES, e.g. A7.' },
     resource_ids: { type: 'array', items: { type: 'string' }, description: 'Scope: activities that use these resource ids.' },
     name_contains: { type: 'string', description: 'Scope: activity names containing this text.' },
     crew_resource_id: { type: 'string', description: 'set_resource only: the resource id whose units change.' },
+    constraint_type: { type: 'string', enum: CSTR_TYPES, description: 'set_constraint only: SNET start no earlier than, SNLT, FNET, FNLT, MSO must start on, MFO must finish on, ALAP.' },
+    date: { type: 'string', description: 'set_constraint only: the calendar date (yyyy-mm-dd) when the planner named a date; leave value 0 then.' },
   },
   required: ['op', 'value'],
 };
@@ -156,6 +158,23 @@ const TOOL_DESC = 'Propose one deterministic schedule edit for the planner to Ac
 
 export const TOOL = { type: 'function', function: { name: 'propose_edits', description: TOOL_DESC, parameters: TOOL_PARAMS } };
 const ANTHROPIC_TOOL = { name: 'propose_edits', description: TOOL_DESC, input_schema: TOOL_PARAMS };
+// FEAT-14: the second tool, propose_what_if, carries one generative intent (agent/intents.js shapes). Its arguments go through the same
+// generativeFromModel -> applyIntent validation as a JSON answer in the text (state/agentChat.js), and land as a scenario, never as a direct edit.
+const WHATIF_PARAMS = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string', enum: ['add_resource', 'scale_resource', 'resequence', 'swap_order', 'parallelise', 'change_method', 'weather_downtime'], description: 'add_resource: another vessel / crew (name, cap, like, assignTo). scale_resource: capacity of res to cap. resequence: ids in run order (mode chain). swap_order: b runs before a. parallelise: ids may overlap. change_method: mode on ids. weather_downtime: pct % lost on res or cal.' },
+    name: { type: 'string' }, cap: { type: 'number' }, like: { type: 'string', description: 'resource id copied by add_resource' },
+    assignTo: { type: 'array', items: { type: 'string' } }, res: { type: 'string', description: 'resource id' },
+    ids: { type: 'array', items: { type: 'string' }, description: 'exact activity ids or WBS names from the brief' },
+    mode: { type: 'string' }, a: { type: 'string' }, b: { type: 'string' }, pct: { type: 'number' }, cal: { type: 'string' },
+  },
+  required: ['kind'],
+};
+const WHATIF_DESC = 'Propose one what-if scenario (another vessel or crew, a capacity, a sequence, parallel work, a method, weather downtime). The planner reviews it as a scenario; the open schedule is not changed.';
+export const WHATIF_TOOL = { type: 'function', function: { name: 'propose_what_if', description: WHATIF_DESC, parameters: WHATIF_PARAMS } };
+const ANTHROPIC_WHATIF = { name: 'propose_what_if', description: WHATIF_DESC, input_schema: WHATIF_PARAMS };
+const whatIfText = (args) => { let a = args; if (typeof a === 'string') { try { a = JSON.parse(a); } catch { a = null; } } return a && typeof a === 'object' ? JSON.stringify(a) : ''; }; // generativeFromModel reads it
 
 const GUIDE = [
   'Call propose_edits when the planner asks to change the schedule; answer in plain text for questions.',
@@ -234,11 +253,14 @@ export function parseChatResponse(kind, j) {
     if (j.stop_reason === 'refusal') throw new Error('the model declined this request');
     const blocks = j.content || [];
     const use = blocks.find(b => b.type === 'tool_use' && b.name === 'propose_edits');
+    const wi = blocks.find(b => b.type === 'tool_use' && b.name === 'propose_what_if');
+    if (!use && wi) return { toolArgs: null, text: whatIfText(wi.input) };
     const text = blocks.filter(b => b.type === 'text').map(b => b.text).join('').trim();
     return use ? { toolArgs: use.input || {}, text } : { toolArgs: null, text };
   }
   const msg = kind === 'ollama' ? (j.message || {}) : (((j.choices || [])[0] || {}).message || {});
   const call = (msg.tool_calls || [])[0];
+  if (call && call.function && call.function.name === 'propose_what_if') return { toolArgs: null, text: whatIfText(call.function.arguments) };
   if (call && call.function && call.function.name === 'propose_edits') {
     let args = call.function.arguments;
     if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = {}; } }
@@ -269,11 +291,11 @@ export function chatRequest(p, system, messages, stream = false) {
   const headers = { 'Content-Type': 'application/json', ...headersFor(p) };
   if (p.kind === 'anthropic') {
     // No temperature: current Claude models think adaptively and only accept the default.
-    return { url: base + '/messages', headers, body: { model: p.model, max_tokens: 4096, system, messages: alternate(messages), tools: [ANTHROPIC_TOOL], tool_choice: { type: 'auto' }, ...(stream ? { stream } : {}) } };
+    return { url: base + '/messages', headers, body: { model: p.model, max_tokens: 4096, system, messages: alternate(messages), tools: [ANTHROPIC_TOOL, ANTHROPIC_WHATIF], tool_choice: { type: 'auto' }, ...(stream ? { stream } : {}) } };
   }
   const msgs = [{ role: 'system', content: system }, ...messages];
-  if (p.kind === 'ollama') return { url: base + '/api/chat', headers, body: { model: p.model, stream, messages: msgs, tools: [TOOL], options: { temperature: 0 } } };
-  return { url: base + '/chat/completions', headers, body: { model: p.model, stream, messages: msgs, tools: [TOOL], tool_choice: 'auto', temperature: 0 } };
+  if (p.kind === 'ollama') return { url: base + '/api/chat', headers, body: { model: p.model, stream, messages: msgs, tools: [TOOL, WHATIF_TOOL], options: { temperature: 0 } } };
+  return { url: base + '/chat/completions', headers, body: { model: p.model, stream, messages: msgs, tools: [TOOL, WHATIF_TOOL], tool_choice: 'auto', temperature: 0 } };
 }
 
 /** Calls fn with every line of a streamed body, as it arrives. */
@@ -358,7 +380,7 @@ function coerceValue(kind, v) {
  * backend: the message wins whenever it is unambiguous — its operation over
  * the model's, its explicit #mentions over the model's scope.
  */
-export function normalizeArgs(project, args, rawMessage) {
+export function normalizeArgs(project, args, rawMessage, startDate = null) {
   const message = normalizeMessage(rawMessage, project);
   const det = detectIntent(message);
   let kind = EDIT_OPS.includes(args.op) ? args.op : 'unknown';
@@ -385,6 +407,12 @@ export function normalizeArgs(project, args, rawMessage) {
   }
   filt = coerceFilter(filt, message, kind);
   const crew = project.resources.find(r => r.id.toLowerCase() === String(args.crew_resource_id || '').toLowerCase());
+  // FEAT-14: a model set_constraint -> { cstr, date }; a date counts from opts.startDate (day 0), as the rules do
+  if (args.op === 'set_constraint' && kind === 'unknown' && CSTR_TYPES.includes(args.constraint_type)) {
+    const d = args.date ? parseCalendarDate(String(args.date)) : null, s = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate || '');
+    const day = d ? Math.round((d.utc - (s ? Date.UTC(+s[1], +s[2] - 1, +s[3]) : Date.UTC(2024, 6, 15))) / 86400000) : Number(args.value);
+    if (Number.isFinite(day)) return { kind: 'set_constraint', value: day, cstr: { type: args.constraint_type, day: args.constraint_type === 'ALAP' ? 0 : day }, date: d ? d.iso : null, filter: filt, resourceId: null };
+  }
   return { kind, value, filter: filt, resourceId: crew ? crew.id : null };
 }
 
@@ -399,7 +427,7 @@ export function editFromModel(project, message, toolArgs) {
 // shape in its text. The rules decide first (resolveGenerativeIntent); the model's object only fills in when the wording gave none, and it is
 // validated like every other answer: known ids / resources / modes, no cycle, CPM solves (workspace/logic/generative.js applyIntent refuses otherwise).
 export const GENERATIVE_GUIDE = [
-  'Generative what-ifs (another vessel or crew, a capacity, a sequence, parallel work, a method, weather downtime) are NOT propose_edits: answer with ONE JSON object only, no prose, of one of these shapes',
+  'Generative what-ifs (another vessel or crew, a capacity, a sequence, parallel work, a method, weather downtime) are NOT propose_edits: call propose_what_if, or answer with ONE JSON object only, no prose, of one of these shapes',
   '(ids, resources and modes must be exact ids from the brief; the planner reviews it as a scenario):',
   '{"kind":"add_resource","name":"<name>","cap":<n>,"like":"<resource id>","assignTo":["<activity id or WBS>"]}',
   '{"kind":"scale_resource","res":"<resource id>","cap":<n>}',

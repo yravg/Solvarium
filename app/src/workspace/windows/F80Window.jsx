@@ -6,7 +6,7 @@ import React from 'react';
 import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
 import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, planEngine, keyDates, scenarioBook } from '../logic/scenarioOps.js';
 import { scenariosToGanttWorkbook, addDays } from '../../io/xlsxGantt.js';
-import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
+import { planFor, PLAN_NAME as planName } from '../logic/scenarioPlan.js';
 import { loadRegister } from '../../analysis/forensics/eot.js';
 import { projectKey } from '../../views/analysis/forensics/useRevisions.js';
 import { derivedOf } from '../logic/derived.js';
@@ -47,22 +47,11 @@ export default function F80Window({ api }) {
   const orderOf = (raw) => (raw === live ? app.order : (list.find(s => s.project === raw) || {}).order);
   const planOf = (raw) => {
     const hit = memo.plans.get(raw); if (hit && hit.engine === engine && hit.live === live && hit.lev === app.leveled) return hit;
-    const p = withCal(raw), cpm = E.solveCPM(p), onScreen = raw === live && app.leveled && app.leveled.ok ? app.leveled : null; let res = cpm, used = 'cpm';
-    const lv = (o) => { try { const r = app.levelPlan(o, p); return r && r.ok ? r : null; } catch { return null; } }; // a stored order that no longer fits the activities
-    if (engine !== 'cpm' && onScreen && (engine === 'spider') === (onScreen.mode === 'spider-rsc')) { res = onScreen; used = engine; }
-    else if (engine === 'airl') { const o = orderOf(raw), r = (o && o.length && lv(o)) || lv(E.makeOrder(p, 'LST')); if (r) { res = r; used = 'airl'; } }
-    else if (engine === 'spider') {
-      try { // a stored scenario keeps no Spider source: the source of the open schedule follows the edits of the scenario (as restoreScenario does)
-        const sp = raw.spiderSource ? p : app.spiderSyncEdit({ ...p, spiderSource: live.spiderSource, spiderFp: live.spiderFp, spiderFpR: live.spiderFpR }), c = app.calcState().level;
-        const run = runSpiderLevel(sp, { field: c.field, direction: c.direction, variant: c.variant });
-        if (run.ok) { res = levelledForApp(sp, run, { day0: app.startUTC() }); used = 'spider'; }
-      } catch { /* the CPM dates stand, and the book says so */ }
-    }
-    const out = { engine, live, lev: app.leveled, used, res: res.critical ? res : { ...res, critical: cpm.critical } };
+    const p = withCal(raw), pl = planFor(app, raw, { engine, order: orderOf(raw), p }); // workspace/logic/scenarioPlan.js: the same plan the chat what-if table scores on
+    const out = { engine, live, lev: app.leveled, used: pl.used, res: pl.res };
     memo.plans.set(raw, out); memo.plans.set(p, out); return out;
   };
   const solveRow = (p) => { const r = planOf(p).res; return { makespan: app.span(r), res: r }; };
-  const planName = { airl: 'AIRL', cpm: 'CPM', spider: 'Spider RSC' };
   const save = (next) => { app.scenarios = next; app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 })); bump(); };
 
   const create = () => {
@@ -186,6 +175,7 @@ export default function F80Window({ api }) {
                 {list.length ? <select value={variantOf} onChange={e => setVariantOf(e.target.value)} aria-label={t('ws.pls.variant_of')} data-testid="f80-variant" {...api.tip(t('ws.pls.variant_tip'))}><option value="">{t('ws.pls.variant_none')}</option>{list.filter(s => !s.variantOf).map(s => <option key={s.id} value={s.id}>{t('ws.pls.variant_of_name', { name: s.name })}</option>)}</select> : null}
                 <Btn kind="primary" onClick={create} data-testid="f80-new" {...api.tip(t('ws.pls.new_tip'))}>{t('ws.pls.new_btn')}</Btn>
                 <Btn onClick={optimise} disabled={busy} aria-busy={busy} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
+                {app.activeScenarioId && app._scenarioBase ? <Btn onClick={() => { app.restoreBase(); bump(); }} data-testid="f80-base" {...api.tip(t('ws.pls.base_tip'))}>{t('ws.pls.base_btn')}</Btn> : null}
                 <Btn disabled={!list.length} onClick={exportBook} data-testid="f80-book" {...api.tip(t('ws.pls.book_tip'))}>{t('ws.pls.book_btn', { n: bookList().rest.length + 1 })}</Btn>
               </div>
               <div className="c4-row">
@@ -208,6 +198,7 @@ export default function F80Window({ api }) {
                         <td>{solveRow(s.project).makespan} {unit}</td>
                         <td>
                           <Btn onClick={() => app.restoreScenario(s.id)} data-testid={'f80-switch-' + s.id} {...api.tip(t('ws.pls.switch_tip'))}>{t('ws.pls.switch')}</Btn>
+                          <label className="c4-check" {...api.tip(t('ws.pls.pin_tip'))}><input type="checkbox" checked={!!s.pinned} onChange={e => setField(s, 'pinned', e.target.checked)} data-testid={'f80-pin-' + s.id} />{t('ws.pls.pin')}</label>
                           <label className="c4-check"><input type="checkbox" checked={!!chk['c:' + s.id]} onChange={e => setChk(c => ({ ...c, ['c:' + s.id]: e.target.checked }))} data-testid={'f80-cmp-' + s.id} />{t('ws.pls.compare')}</label>
                         </td>
                       </tr>
