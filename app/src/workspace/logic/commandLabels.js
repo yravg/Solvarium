@@ -22,6 +22,8 @@ export const CMD_LABELS = {
   'lang-en': ['Interface language: English', 'Bahasa antarmuka: Inggris'],
   'lang-ru': ['Interface language: Russian', 'Bahasa antarmuka: Rusia'],
   'undo': ['Undo', 'Urungkan'],
+  'critical-path': ['Critical path (show the longest path)', 'Jalur kritis (tampilkan jalur terpanjang)'],
+  'close-all-windows': ['Close all windows', 'Tutup semua jendela'],
   'select-all': ['Select all activities', 'Pilih semua aktivitas'],
   'copy': ['Copy rows', 'Salin baris'],
   'cut': ['Cut rows', 'Potong baris'],
