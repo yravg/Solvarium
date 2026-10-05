@@ -1,7 +1,8 @@
 // Print-to-PDF page for forensic outputs. Same pattern as analysis/reports/pack.js page() (A4 margins, repeated
 // table heads, rows kept whole, "Page n of m" and a footer line in the page margin), kept here because pack.js does
 // not export it and belongs to another package. Pure string in, string out: the screen opens it and prints.
-export const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { escapeHtml } from '../../util/html.js';
+export const escHtml = escapeHtml; // QA-08: the shared escaper
 const cssStr = (s) => '"' + String(s ?? '').replace(/[\\"]/g, '\\$&').replace(/[<\n]/g, c => (c === '<' ? '\\3C ' : '\\A ')) + '"';
 const withHeads = (html) => html.replace(/<table>(<tr>(?:<th>[^<]*<\/th>)+<\/tr>)/g, '<table><thead>$1</thead>');
 
