@@ -4,3 +4,4 @@ timestamp	knobs_sha	score	gzip_kb	lcp_ms	tbt_ms	ready_ms	heap_mb	chunks	suites	s
 2026-10-05T08:09:44.729Z	c6f4fe9	1906.4	1203	3676	3358	5908	14.8	232	pass	keep	script fonts (Noto subsets, 330 KB base64) to their own chunk, registered when idle or at once for a CJK/Indic/Arabic locale | score 1976.2 -> 1906.4
 2026-10-05T08:11:11.074Z	c6f4fe9	1796	1203	4380	1550	7255	13.4	232	pass	keep	script fonts only when the locale needs them (no idle decode: it moved ~2 s of TBT after FCP) | score 1906.4 -> 1796
 2026-10-05T08:14:38.102Z	1982368	1533.4	1034	3972	1022	6004	14.3	246	pass	keep	analysis screens lazy per area (views/analysis/areas.lazy.js, Shell shows Loading until the area chunk is in) | score 1796 -> 1533.4
+2026-10-05T08:16:44.704Z	3d1f897	1494	1009	3572	1278	6447	14	256	pass	keep	8 main tabs lazy (views/tabs.lazy.js, React.lazy + one Suspense) | score 1533.4 -> 1494

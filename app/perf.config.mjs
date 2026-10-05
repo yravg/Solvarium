@@ -14,6 +14,7 @@ export const PERF = {
   lazyModules: [
     'src/i18n/fontFaces.lazy.js', // the Noto subsets for Devanagari / Bengali / Arabic / CJK (330 KB base64), after first paint (i18n/fonts.js)
     'src/views/analysis/areas.lazy.js', // Assurance, Forensics, Risk, Time-Cost, Reports, Projects sub-screens: one chunk per area
+    'src/views/tabs.lazy.js',           // Models, Team, Simulate, How it works, Drag Lab, Data, Validation, Dashboard tabs (React.lazy)
   ],
   // Latin UI fonts: 'self' = @font-face from the bundled CSS (no third-party request, font-display swap; QA-15),
   // 'google' = the old render-blocking Google Fonts stylesheet in index.html.
