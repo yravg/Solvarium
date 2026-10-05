@@ -8,11 +8,13 @@ import { FREE_PLAN } from '../analysis/reports/plan.js';
 // ponytail: prices are DRAFT recommendations until Enrico sets them (D4, audit later). D3 is made: Xendit bills
 // customers in Indonesia in IDR, Paddle (merchant of record) bills everyone else in USD. `price` / `currency`
 // stay the USD default for callers that read one price; `prices` is the table by currency (major units).
+// `seats`: members (plus pending invites) an organisation may hold on the plan (T-13-04, workspace/logic/team.js); Team's 5 is the
+// DRAFT starting pack until seats are sold.
 export const PLANS = {
-  free: { ...FREE_PLAN, price: 0, period: null },
-  pro: { tier: 'pro', activeLimit: Infinity, archivesPerWeek: Infinity, price: 29, currency: 'USD', period: 'month', draft: true,
+  free: { ...FREE_PLAN, price: 0, period: null, seats: 1 },
+  pro: { tier: 'pro', activeLimit: Infinity, archivesPerWeek: Infinity, price: 29, currency: 'USD', period: 'month', draft: true, seats: 1,
     prices: { USD: { amount: 29, draft: true }, IDR: { amount: 399000, draft: true } } },
-  team: { tier: 'team', activeLimit: Infinity, archivesPerWeek: Infinity, available: false },
+  team: { tier: 'team', activeLimit: Infinity, archivesPerWeek: Infinity, available: false, seats: 5 },
 };
 export const BUYABLE = ['pro'];
 
