@@ -217,8 +217,11 @@ await t('every other project: the agent is byte-identical to before the change (
   const im = app.attachProposalImpact({ edits: [{ activityId: 'A7', field: 'duration', before: 5, after: 9 }] }).impact;
   ok(im && im.plan === 'AIRL' && im.before === app.span(r) && im.cpm && im.cpm.before === app.span(E.solveCPM(p)) && im.kpi && im.kpi.before.cost > 0, 'the proposal impact: levelled plan, CPM beside it, cost / overload');
   const cpm = E.solveCPM(p);
-  eq(hash(buildGrounding({ project: p, message: 'Double the duration of #A7', projectCode: 'CONSTRUCTION', cpm }).system), 'c3236c618bf77dd6', 'the model grounding with a CPM');
-  eq(hash(buildGrounding({ project: p, message: 'Double the duration of #A7', projectCode: 'CONSTRUCTION' }).system), 'f4dfad20ff067267', 'the model grounding without one');
+  // grounding hashes re-taken on 4d9fb738. The 40 answers above are unchanged (same hash); the prompt diff vs 550fad9d is three intentional additions
+  // and nothing else: the SolvaAgent identity line (f6c2a572 rebrand), the GENERATIVE WHAT-IFS block (c6af2c6e, propose_what_if from 47b7685a) and
+  // the line that mc_what_if is decided by the rules (aac2b718). The Spider facts this suite is about are untouched.
+  eq(hash(buildGrounding({ project: p, message: 'Double the duration of #A7', projectCode: 'CONSTRUCTION', cpm }).system), 'ee913c3bbe759bf8', 'the model grounding with a CPM');
+  eq(hash(buildGrounding({ project: p, message: 'Double the duration of #A7', projectCode: 'CONSTRUCTION' }).system), 'a8d97e9d56acd1fb', 'the model grounding without one');
   eq(app.agentCpm(), app.baseline, 'agentCpm() is the baseline itself');
   // a Spider project on the day grid profile keeps the day-grid answers too
   const sp = open(); sp.setCalcProfile = undefined;

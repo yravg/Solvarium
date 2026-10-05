@@ -82,7 +82,6 @@ export const ROSTER = [
   },
 ];
 
-export const ROSTER_IDS = new Set(ROSTER.map(a => a.id));
 export const rosterById = (id) => ROSTER.find(a => a.id === String(id || '').toLowerCase()) || null;
 export const packInfo = (id) => PACK_INFO[id] || null;
 /** Localised field of an entry ({en,id} object); falls back to English. */

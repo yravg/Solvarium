@@ -10,8 +10,6 @@
 import { rosterById, packInfo, rosterText } from './roster.js';
 import { agentMentions, stripAgentMentions } from './mentions.js';
 
-export const PACK_MEMORY_NOTE = 'It does not remember your earlier chats (the Audit log keeps a record when on). A pack refresh is a commit.';
-
 /** { agent, ids, question } for a message that addresses a roster agent; null otherwise. */
 export function routeMention(message) {
   const ids = agentMentions(message);

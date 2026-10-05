@@ -107,4 +107,6 @@ export default {
   "spider.parity_mode_rsc": "План RSC Spider", "spider.parity_rsc_with": "Выровненный план воспроизводит файл с полем приоритета {field}, {dir}", "spider.field_exportedAlapStart": "начало ALAP, сохранённое в файле (прежнее выравнивание)",
   "spider.field_exportedAsapStart": "начало ASAP, сохранённое в файле (прежнее выравнивание)", "spider.dragcal_hd": "КАЛЕНДАРЬ DRAG", "spider.dragcal_activity": "Работы",
   "spider.dragcal_project": "Основной", "spider.dragcal_24h": "24 ч",
+  // ENG-025 Spider Optimization pass
+  "spider.stamp_opt": "Spider RSC, шаг оптимизации (Solvarium)", "spider.level_opt": "Оптимизация (Solvarium)", "spider.level_opt_sub": "Поиск порядка Solvarium поверх диспетчеризации Spider: 1 500 оценок, seed 12, допустимость проверена", "spider.opt_detail": "исходный вариант {base} ({baseH} h) · оценок: {n}, seed {seed} · {feasible}", "spider.opt_feasible": "допустимость проверена", "spider.opt_infeasible": "НЕ проверено", "spider.parity_rsc_wait": "Выровненный план проверяется в фоне; он появится здесь, когда будет готов.",
 };
