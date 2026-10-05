@@ -23,6 +23,7 @@ export function createRecords({ db, auth, now = () => Date.now(), publish = asyn
   };
   const writer = async (user, orgId) => {
     if ((await member(user, orgId)) === 'viewer') throw new HttpError(403, 'Viewers cannot change records.');
+    if (await auth.trialExpired(orgId)) throw new HttpError(403, 'The free trial of this organisation has ended: projects are read-only until a plan is chosen.'); // T-15-03
   };
   const parse = (d) => { if (typeof d === 'string') { try { return JSON.parse(d); } catch { return null; } } return d && typeof d === 'object' ? d : null; };
   const indexOf = async (h, orgId) => {

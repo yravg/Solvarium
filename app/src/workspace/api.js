@@ -29,7 +29,7 @@
 import { tr } from '../i18n/index.js';
 import { registerContextMenu, menuFromItems } from './logic/tips.js';
 import { getQuick } from './logic/quick.js';
-import { getRole, canEdit } from '../projects/role.js';
+import { getRole, canEdit, trialExpired } from '../projects/role.js';
 
 const openMenuAt = ({ x, y, title, items }) => { const m = menuFromItems(items); if (m.length) getQuick().menu({ x, y, title: title || '', items: m }); return m.length > 0; };
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
@@ -38,7 +38,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 export function makeApi(app) {
   // a viewer by the workspace role or by the project role (signed in as one, F74 "View as"); every write of a window is refused here, with the reason
   const role = () => (canEdit(getRole()) ? (app.state && app.state.role) || 'planner' : 'viewer');
-  const write = (go) => { if (role() !== 'viewer') return go(); const error = tr('ws.cmd.reason_viewer'); if (app.toastUndo) app.toastUndo(error); return { ok: false, error }; };
+  const write = (go) => { if (role() !== 'viewer') return go(); const error = tr(trialExpired() ? 'trial.reason_expired' : 'ws.cmd.reason_viewer'); if (app.toastUndo) app.toastUndo(error); return { ok: false, error }; }; // T-15-03: the expired trial names itself
   return {
     app,
     project: () => app.project,
