@@ -19,6 +19,7 @@ export const JOBS = {
   recovery: recoveryByOptimiser,
   optimise: optimiseScenario, // optAsync.js (F80 Optimise)
   alert: (name, live, ...args) => ALERT[name](E, live, ...args), // F76Window
+  dragTable: (project, o) => E.computeDragTable(project, o), // state/schedule.js dragTable (Drag Lab): one pass per activity
   bench: (id) => runBench(E, id), // F25Window: a benchmark of 2,000 activities or more (its clock is the worker's)
   determinism: (project, o) => determinism(E, project, o), // F25Window: the day-grid rows; the Spider row is levelled in Spider workers
 };

@@ -326,6 +326,7 @@ export const agentActions = {
     }
     if (q.type === 'drag') {
       const table = S.drag('cpm');
+      if (table.pending) return { text: `The drag table of ${p.activities.length.toLocaleString('en-GB')} activities is being computed in the background (one CPM per activity); ask again in a moment, or open the Drag Lab.` };
       const top = table.rows.filter(r => r.drag > 0).slice(0, 5);
       if (!top.length) return { text: 'No activity carries positive drag right now.' };
       const rows = top.map(r => `${r.id} ${r.name}: +${this.project.defaultCal === 'wd5' ? r.dragWd : r.drag}${unit} (${this.fmtMoney(r.dragCost)})`).join('\n');
