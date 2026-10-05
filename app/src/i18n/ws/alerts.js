@@ -9,6 +9,7 @@ const S = {
   'ws.alr.tab_inbox': ['E-mail inbox', 'Kotak masuk e-mail'],
   'ws.alr.edit': ['Alert change', 'Perubahan peringatan'],
   'ws.alr.created': ['Alert created', 'Peringatan dibuat'],
+  'ws.alr.scoring': ['Scoring the alert on {n} activities…', 'Menilai peringatan pada {n} aktivitas…'],
   'ws.alr.computed': ['Recommendations computed', 'Rekomendasi dihitung'],
   'ws.alr.answered': ['Alert answered', 'Peringatan dijawab'],
   'ws.alr.renamed': ['Recommendation renamed', 'Rekomendasi diganti nama'],

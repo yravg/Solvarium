@@ -26,6 +26,7 @@ import { runCommand, runCommandAsync } from '../src/workspace/logic/calcCommands
 import { projectToSpiderJSON, spiderToProject } from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { levelAsync } from '../src/analysis/parity/spiderDragPool.js';
+import * as ST from '../src/alerts/store.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -65,6 +66,8 @@ export * as O from ${at('alerts/overlay.js')};
 export * as R from ${at('alerts/recommend.js')};
 export * as RV from ${at('analysis/forensics/recovery.js')};
 export * as OR from ${at('workspace/logic/optAsync.js')};
+export * as S from ${at('alerts/store.js')};
+export { offPageThen } from ${at('workspace/logic/offPage.js')};
 ` }), E = kit.E;
 
 const act = (id, dur, preds = [], more = {}) => ({ id, name: id, dur, preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), req: {}, ...more });
@@ -238,6 +241,37 @@ console.log('NFR-003 the analysis windows that level a variant leave the page');
   eq([noStats(xo), ...used(s0)], [noStats(optimiseScenario(live, oo)), 1, 0, 0], 'F80 Optimise on 2,000 activities: searched and levelled in one worker, the scenario the page gives');
   s0 = none();
   eq([noStats(await kit.OR.optimiseAsync(tiny, oo)), spawned.offpage - s0, page.airl > 0], [noStats(optimiseScenario(tiny, oo)), 0, true], 'under 2,000 activities: on the page, as before');
+}
+
+console.log('NFR-003 the scoring of an alert leaves the page');
+{
+  const none = () => { page.airl = 0; page.rsc = 0; return spawned.offpage; };
+  const used = (s0) => [spawned.offpage - s0, page.airl, page.rsc];
+  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8');
+  const big = chain(2000), tiny = chain(50), mk = { id: 'a1', text: 'Add 50% to the duration of #A5', now: 1, by: 'ana' };
+  // the call of F76Window: one store function by name, scored in the worker, handed to then() while the schedule is the same
+  const score = (live, name, args, fresh, then) => kit.offPageThen(live.activities.length, 'alert', [name, live, ...args], () => kit.S[name](kit.E, live, ...args), fresh, then);
+  let got = null, s0 = none();
+  const pr = score(big, 'createAlert', [mk], () => true, (a) => { got = a; });
+  eq([got, typeof pr.then], [null, 'function'], 'a new alert on 2,000 activities: the call returns before the scoring');
+  await pr;
+  const a1 = ST.createAlert(PE, big, mk), ask = ST.createAlert(PE, big, { id: 'n1', text: 'Add 30% to the duration', now: 1 });
+  eq([got, ...used(s0)], [a1, 1, 0, 0], 'scored in one worker, nothing levelled on the page, the alert the page makes');
+  eq([a1.status, typeof a1.doNothing.days, ask.status], ['open', 'number', 'needs_input'], 'it is a scored alert; a text without a target asks');
+  for (const [name, args] of [['answerAlert', [ask, '#A5', { by: 'ana', now: 2 }]], ['changeSpec', [a1, { value: 80 }, { by: 'ana', now: 3 }]], ['scoreAlert', [{ ...a1, recs: [] }]]]) {
+    let r = null; s0 = none();
+    await score(big, name, args, () => true, (x) => { r = x; });
+    const ref = ST[name](PE, big, ...args);
+    eq([r, ...used(s0), !!(ref.alert || ref).doNothing], [ref, 1, 0, 0, true], name + ': the same, scored in one worker');
+  }
+  let late = 0; s0 = none();
+  await score(big, 'scoreAlert', [a1], () => false, () => { late++; });
+  eq([late, spawned.offpage - s0], [0, 1], 'a schedule that changed while the worker scored: the answer is dropped');
+  let now = null; s0 = none();
+  eq([score(tiny, 'createAlert', [mk], () => true, (a) => { now = a; }), now, spawned.offpage - s0, page.airl], [undefined, ST.createAlert(PE, tiny, mk), 0, 2], 'under 2,000 activities: scored at once on the page, as before');
+  const f76 = win('F76Window.jsx');
+  ok(!/S\.(scoreAlert|createAlert|answerAlert|changeSpec)\(/.test(f76) && /offPageThen\(project\.activities\.length, 'alert', \[name, project, \.\.\.args\]/.test(f76) && /M\.fingerprint\(app\.project\) === fp/.test(f76),
+    'F76 scores every alert through that call (new, answered, edited, recomputed); the schedule is the same while its fingerprint is');
 }
 
 console.log('NFR-003 Optimize of a domain dataset (ARCL) leaves the page');
