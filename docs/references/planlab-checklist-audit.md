@@ -1,4 +1,4 @@
-# PlanLab buyer-checklist audit of SchedMate (2026-10-05)
+# PlanLab buyer-checklist audit of Solvarium (formerly SchedMate) (2026-10-05)
 
 Checklist: PlanLab, "How to evaluate AI project scheduling software" (10 criteria, 1-5). The page returned 403 to the fetch tool, so the ten criteria are taken from the owner's list in `docs/plans/decisions-2026-10-05-review.md` (rule 3), not re-read from the page. Scores are my judgement; every score is backed by a file / test / run listed under it. "Run" = executed in this worktree on 2026-10-05 (origin/main 8ff4d540 + F51 commit).
 
