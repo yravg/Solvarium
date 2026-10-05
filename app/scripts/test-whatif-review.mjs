@@ -184,5 +184,27 @@ console.log('FEAT-28 the scenario cap keeps pinned, active and parent scenarios 
   ok(app.restoreBase() === false, 'a second restoreBase does nothing');
 }
 
+console.log('FEAT-03 weather downtime reads the hindcast workability by start month when it is stored');
+{
+  const months = (v) => Array(12).fill(v);
+  const hlvActs = off.activities.filter(a => (a.req || {}).HLV > 0).map(a => a.id);
+  const jul = months(0.9); jul[6] = 0.5; // start month July (day 0 = 15 Jul 2024)
+  const weather = { perAct: { 'GOWF-JKT': jul }, startMonth: () => 6, source: { dataset: 'ERA5', location: 'Block B' } };
+  const r = applyIntent(off, { kind: 'weather_downtime', pct: 30, res: 'HLV' }, { weather });
+  const d = (id) => r.project.activities.find(a => a.id === id).dur, d0 = (id) => off.activities.find(a => a.id === id).dur;
+  ok(r.ok && d('GOWF-JKT') === Math.ceil(d0('GOWF-JKT') / 0.5), 'GOWF-JKT (July 50% workable): ' + d0('GOWF-JKT') + ' -> ' + d('GOWF-JKT'));
+  ok(d('SUWF-JKT') === Math.ceil(d0('SUWF-JKT') / 0.7), 'an HLV activity with no hindcast row keeps the 30% downtime');
+  ok(r.weather && r.weather.hindcast === 1 && r.weather.percent === hlvActs.length - 1 && /Hindcast \(ERA5, Block B\)/.test(r.notes[0]) && /Jul 50%/.test(r.notes[0]), 'the notes say which activities used the hindcast and which the percentage');
+  const plain = applyIntent(off, { kind: 'weather_downtime', pct: 30, res: 'HLV' });
+  ok(!plain.weather && plain.project.activities.find(a => a.id === 'GOWF-JKT').dur === Math.ceil(d0('GOWF-JKT') / 0.7), 'no hindcast: the percentage, as before');
+  // the chat reads the Weather screen's in-memory store (no version open)
+  const app = fakeApp(off); app.startUTC = () => Date.UTC(2024, 6, 15);
+  app.state.an = { risk: { wxMem: { 'wx-hindcast': [{ id: 1, monthly: { 'GOWF-JKT': jul }, source: { dataset: 'ERA5', location: 'Block B' } }], 'wx-limit': [{ id: 1, actId: 'GOWF-JKT', hs: 1.5, alpha: 0.8, hours: 24 }] } } };
+  const w = W.weatherOf(app);
+  ok(w && w.perAct['GOWF-JKT'] && w.startMonth('GOWF-JKT') === 6, 'weatherOf reads the stored rows and the start month on CPM');
+  const c = W.chatWire(app, 'assume 30% monsoon downtime for the HLV');
+  ok(c && /Hindcast \(ERA5, Block B\)/.test(c.text), 'the chat what-if uses it and says so');
+}
+
 console.log(`\n${n - fails} / ${n} checks OK`);
 process.exit(fails ? 1 : 0);
