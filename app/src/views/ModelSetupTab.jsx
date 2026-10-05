@@ -155,7 +155,7 @@ export default function ModelSetupTab({ v }) {
         <div style={card} data-testid="models-bench">
           <div style={head}><span style={secLbl}>{tr('modelsetuptab.accuracy_benchmark')}</span></div>
           <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{tr('modelsetuptab.planner_requests_on_the_riverside_depot', { benchCases: ms.benchCases })}</div>
+            <div style={{ fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{tr('modelsetuptab.planner_requests_on_the_riverside_depot', { benchCases: ms.benchCases })} {tr('modelsetuptab.broad_set', { core: ms.benchCases, broad: ms.broadCases })}</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <select value={benchId} onChange={e => setBenchId(e.target.value)} className="grant-add" style={{ flex: 1 }}>
                 <option value="">{tr('modelsetuptab.rules_only')}</option>
@@ -164,12 +164,15 @@ export default function ModelSetupTab({ v }) {
               <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={b.busy} onClick={() => ms.onBench(benchId)}>{b.busy ? tr('modelsetuptab.running') : tr('modelsetuptab.run')}</button>
             </div>
             <Score label={tr('modelsetuptab.rule_parser')} hint={tr('modelsetuptab.built_in_offline')} r={b.rules} />
+            <Score label={tr('modelsetuptab.broad_rules')} hint={b.broad ? tr('modelsetuptab.broad_hint', { pending: b.broad.pendingCount || 0 }) : ''} r={b.broad} />
             <Score label={tr('modelsetuptab.model_alone')} hint={tr('modelsetuptab.its_tool_call_before_any_rule_check')} r={b.model} />
             <Score label={tr('modelsetuptab.chat_pipeline')} hint={tr('modelsetuptab.model_rule_check_what_the_chat_proposes')} r={b.pipeline} />
             {b.error ? <div role="alert" style={{ fontSize: 11, color: '#B4451F' }}>{b.error}</div> : null}
             <Misses title={tr('modelsetuptab.rule_parser')} r={b.rules} />
+            <Misses title={tr('modelsetuptab.broad_rules')} r={b.broad ? { rows: b.broad.rows.filter(x => !x.pending) } : null} />
             <Misses title={tr('modelsetuptab.model_alone')} r={b.model} />
             <Misses title={tr('modelsetuptab.chat_pipeline')} r={b.pipeline} />
+            {ms.autoresearch && ms.autoresearch.score != null ? <div data-testid="models-autoresearch" style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60' }}>{tr('modelsetuptab.autoresearch_best', { score: ms.autoresearch.score, date: String(ms.autoresearch.at || '').slice(0, 10) })}</div> : null}
           </div>
         </div>
       </div>

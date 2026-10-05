@@ -482,3 +482,6 @@ Columns: ID, requirement (from the source), Pri, Phase, status, evidence in this
 2. Pick the first slice. By gap size and reuse: scenario merge (SCN-005) and URL view state (UI-002) are small; alerts and recommendations reuse F60 scenarios, `crashAdvice` and `risk/mc.js`; progress modes reuse `progressStore.js`.
 3. Done on 2026-10-04: agent analysis answers read the open project (`agent/analysisLive.js`). Next here: the rows listed under "Still to build" in section 4.
 4. Re-run this audit against code and tests when a slice lands. This table, not the design canvas, is the status source.
+
+## 10. Autoresearch addendum (2026-10-05, T-04-07)
+- AGT eval loop: `app/autoresearch/` scores the agent on 37 core + 95 broad cases (offshore T&I, Indonesian, typos, relative dates, scopes, negatives, 24 generative what-ifs pending `resolveWhatIf`). Rules best 200/200 after 12 logged iterations; model baseline 37/37 (claude-login). Contract for generative kinds: `src/agent/intents.js`. See `docs/references/autoresearch.md`.

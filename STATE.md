@@ -37,3 +37,6 @@ Updated: 2026-10-05 (main f2879c85 pushed, level with origin. Today on main: Mod
 1. Merge the canvas-alignment PR when CI is green; then the Pricing UI to server checkout, billing cancel / resume, real mail sender.
 2. Redeploy the Netlify preview once the owner approves; regenerate `airl-engine-singlefile.html` at release.
 3. Cross-cutting tooltip / right-click audit and four-panel layout review in the local session.
+
+## Autoresearch (T-04-07, 2026-10-05)
+- `app/autoresearch/` (program.md / prepare.mjs / train.mjs / loop.mjs / results.tsv / best.json): Karpathy-style keep-or-discard loop on the agent's eval sets. Rules mode baseline 135 -> best 200 (37/37 core, 71/71 broad, fp 0); model baseline claude-login/opus 37/37. `npm run test:autoresearch`. Broad set `src/agent/evalset.broad.js` (95 cases, 24 generative pending); kind contract `src/agent/intents.js`. Doc: `docs/references/autoresearch.md`.
