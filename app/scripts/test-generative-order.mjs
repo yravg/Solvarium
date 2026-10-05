@@ -132,7 +132,7 @@ console.log('GEN-016 parser: EN + ID wording -> generate with vary order');
   ok(EVAL_CASES.every(c => { const r = resolveEditIntent(p0, c.q); return r.kind === c.kind && Math.abs(r.value - c.value) < 1e-9; }) && EVAL_CASES.every(c => g(c.q, p0) == null), 'the 37 core cases are untouched and none is taken by the order wording');
   for (const q of ['generate 5 sequencing strategies', 'buat 5 strategi urutan', 'resequence into 5 scenarios', 'what are the best installation orders', 'try the platform order', 'ubah urutan saja, durasi tetap', 'save all', 'simpan semua'])
     ok(W.WANTS_GENERATIVE.test(q), 'chatWire WANTS_GENERATIVE routes: ' + q);
-  const gate = new RegExp(/if \(\/(.+)\/i\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.js'\)/.exec(src('state/agentChat.js'))[1], 'i');
+  const gate = W.WANTS_GENERATIVE; // agentChat.js imports this same constant (generativeGate.js); asserted in test-generative.mjs
   for (const q of ['generate 5 sequencing strategies', 'buat 5 strategi urutan', 'generate 5 strategies, keep all durations, only resequence']) ok(gate.test(q), 'agentSend gate routes: ' + q);
   const miss = ['resequence into 5 scenarios', 'what are the best installation orders', 'try the platform order', 'ubah urutan saja, durasi tetap', 'save all'].filter(q => !gate.test(q));
   console.log(miss.length ? '  note agentSend gate (state/agentChat.js) does not yet route: ' + miss.join(' | ') : '  ok   agentSend gate routes every order-only phrasing');
