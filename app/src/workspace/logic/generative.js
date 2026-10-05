@@ -18,10 +18,10 @@
 //     compare          { whatIfs }                        handled by optRun.promptScenarios (one scenario per sentence); here a pointer
 //   whatIfRows(list, solve, cost) / whatIfTable(rows)   compareRows + the resource peak of each schedule, and the Markdown table the chat posts
 //   resourcePeaks(project, res)                         [{ res, peak, cap }] of a plan (CPM or levelled)
-import * as E from '../engine/engine.js';
-import { changeSet, compareRows } from '../workspace/logic/scenarioOps.js';
-import { sequenceLinks, addLinks } from '../workspace/logic/optSoft.js';
-import { GENERATIVE_KINDS } from './intents.js';
+import * as E from '../../engine/engine.js';
+import { changeSet, compareRows } from './scenarioOps.js';
+import { sequenceLinks, addLinks } from './optSoft.js';
+import { GENERATIVE_KINDS } from '../../agent/intents.js';
 
 const eqi = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const cloneP = (p) => ({ ...p, activities: p.activities.map(a => ({ ...a, preds: (a.preds || []).map(l => ({ ...l })), req: { ...(a.req || {}) } })), resources: (p.resources || []).map(r => ({ ...r })) });

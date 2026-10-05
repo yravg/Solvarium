@@ -5,7 +5,8 @@
 import * as E from '../../engine/engine.js';
 
 const DAY = 86400000;
-export const addDaysIso = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+import { isoAddDays as addDaysIso } from '../../util/dates.js'; // CODE-17
+export { addDaysIso };
 export const daysBetweenIso = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY);
 export const dmy = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—');
 export const dm = (iso) => (iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '—');

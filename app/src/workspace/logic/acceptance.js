@@ -20,9 +20,9 @@ import { houseALike, goldenText } from './goldenSet.js';
 import { benchSynthetic, benchHouseA, goalMeter } from './levelBench.js';
 import { replayJ12051 } from './levelResults.js';
 import { CATALOGUE } from './acceptanceCatalogue.js';
+import { centsText as money } from '../../util/money.js';
 
 const n0 = (x) => Math.round(x).toLocaleString('en-US');
-const money = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pad = (n) => String(n).padStart(2, '0');
 export const fmtMs = (ms) => { const d = new Date(ms); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
 
