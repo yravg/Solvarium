@@ -7,6 +7,7 @@ import { G } from './glyphs.jsx';
 import { usePanels } from './adapter.js';
 import * as HN from '../logic/headerNav.js';
 import { getQuick } from '../logic/quick.js';
+import { useFuse, setFuse } from '../logic/fusePref.js';
 
 const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'sim', 'how', 'drag', 'valid'];
 export const tabName = (k) => (TABS.includes(k) ? tr('ws.tab.' + k) : k);
@@ -17,7 +18,7 @@ const Seg = ({ value, options, onPick, testid }) => (
 
 // The layout popover: navigation style, density, KPI strip, and the table of where every tab went.
 export function LayoutMenu({ app, iconOnly }) {
-  const P = usePanels(), h = P.get('header'), open = app.state.menu === 'layout';
+  const P = usePanels(), h = P.get('header'), open = app.state.menu === 'layout', fuse = useFuse();
   const set = (p) => P.patch('header', p);
   const rows = HN.mappingTable().rows;
   return (
@@ -32,6 +33,7 @@ export function LayoutMenu({ app, iconOnly }) {
           <div className="row"><Seg testid="hdr-density" value={h.density} options={[['comfortable', tr('ws.hdr.comfortable')], ['compact', tr('ws.hdr.compact_short')]]} onPick={(k) => set({ density: k })} /></div>
           <div className="menu-hd">{tr('ws.hdr.kpi_strip')}</div>
           <div className="row"><Seg testid="hdr-kpi" value={h.kpi} options={[['open', tr('ws.hdr.kpi_open')], ['line', tr('ws.hdr.kpi_line')]]} onPick={(k) => set({ kpi: k })} /></div>
+          <label className="row" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-fuse" checked={fuse} onChange={e => setFuse(e.target.checked)} />{tr('ws.rvux.fuse_strip')}</label>
           <details className="map" data-testid="hdr-mapping-d">
             <summary>{tr('ws.hdr.mapping')}</summary>
             <table data-testid="hdr-mapping"><thead><tr><th>{tr('ws.hdr.today')}</th><th>{tr('ws.hdr.new_place')}</th></tr></thead>

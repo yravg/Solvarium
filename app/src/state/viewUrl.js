@@ -4,8 +4,13 @@
 // front), sort and columns of the Gantt table, the open agent thread, the wiki page open in the knowledge base (F87).
 // Every value of a link passes a validator before it is used: normalizeSettings (gtSet), the feature registry, the session and wiki stores.
 import { encodeView, decodeView, shareUrl } from '../workspace/logic/viewState.js';
+import { tr } from '../i18n/index.js';
 
 const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'mobile']; // mobile: the phone digest (FEAT-10, views/MobileDigest.jsx); team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
+
+// UX-08: names people type or bookmark for a screen (the Fuse strip says "Dashboard"); an unknown name opens the Gantt with a toast
+export const TAB_ALIAS = { dashboard: 'dash', home: 'projects', project: 'projects', validation: 'valid', dcma: 'valid', simulate: 'sim', schedule: 'gantt', timeline: 'gantt', report: 'reports', settings: 'team', 'time-cost': 'timecost' };
+export const resolveTab = (t) => { const k = String(t || '').toLowerCase(); return TABS.includes(k) ? { tab: k } : TAB_ALIAS[k] ? { tab: TAB_ALIAS[k] } : { tab: 'gantt', unknown: true }; };
 
 const frontWin = (ws) => { const w = ws && ws.focus && ws.wins && ws.wins[ws.focus]; return w && w.id !== 'U01' ? w.id : null; };
 
@@ -32,7 +37,11 @@ export const viewUrlActions = {
   // Apply a decoded view: tab at once, project + version when it differs from the open one, scenario once the schedule is ready.
   viewUrlApply(view) {
     if (!view) return Promise.resolve();
-    if (view.tab && TABS.includes(view.tab)) this.setState({ tab: view.tab, tour: -1 });
+    if (view.tab) {
+      const r = resolveTab(view.tab);
+      this.setState({ tab: r.tab, tour: -1 });
+      if (r.unknown && this.toastUndo) this.toastUndo(tr('ws.rvux.unknown_tab', { tab: String(view.tab).slice(0, 40) }));
+    }
     const pr = this._custom && this._custom.proj;
     if (view.project && this.projApi && !(pr && pr.code === view.project && (!view.version || pr.label === view.version))) {
       return this.projLoad().then(rows => {

@@ -19,6 +19,7 @@ eq(R.RIGHT_VIEWS.filter(v => !v.id).map(v => v.key), ['combined', 'poap', 'map']
 const rows = R.rightRows(id => ids.has(id));
 eq(rows.filter(r => r.available).length, 4, 'four views open a real window');
 ok(rows.filter(r => !r.available).every(r => r.id === null), 'a view without a window is listed as unavailable');
+eq(R.shownRightRows(id => ids.has(id)).map(r => r.key), ['timeloc', 'evaluation', 'summary', 'progress'], 'FEAT-26: the chooser shows only the views that open a window');
 
 const wins = { a: { id: 'F72' }, b: { id: 'F10' } };
 eq(R.frontRight({ wins, focus: 'a' }), 'F72', 'the right view in front is the focused chooser window');

@@ -91,7 +91,7 @@ const S = {
   'ws.gt.cap_start': ['start {d}', 'mulai {d}'],
   'ws.gt.foot_act': ['{n} activities · {tf} from the CPM logic pass', '{n} aktivitas · {tf} dari perhitungan logika CPM'],
   'ws.gt.foot_change': ['Change = vs last accepted scenario baseline', 'Perubahan = vs baseline skenario terakhir yang diterima'],
-  'ws.gt.foot_base': ['thin bar = CPM baseline dates', 'batang tipis = tanggal baseline CPM'],
+  'ws.gt.foot_base': ['thin bar = CPM (unlevelled) dates', 'batang tipis = tanggal CPM (belum diratakan)'],
   'ws.gt.foot_float': ['thin line after a bar = float to late finish', 'garis tipis setelah batang = float sampai selesai terlambat'],
   'ws.gt.foot_tl': ['{n} activities · time flows down · lanes by {lane} · overlapping activities split into sub-columns', '{n} aktivitas · waktu mengalir ke bawah · jalur menurut {lane} · aktivitas yang tumpang tindih dibagi ke sub-kolom'],
   'ws.gt.foot_tl_hist': ['right strips = daily demand vs capacity', 'strip kanan = kebutuhan harian vs kapasitas'],

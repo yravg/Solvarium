@@ -213,7 +213,7 @@ export function ProjectsHome({ pv }) {
         <div className="projects-home-head">
           <div>
             <h2>Projects</h2>
-            <p className="projects-sub">{mine.length} my · {demos.length} demos · versions are data-date snapshots · {open ? 'open ' + open.code : 'none open'}</p>
+            <p className="projects-sub">{mine.length} my · {demos.length + CATALOG.filter(c => c.shelf === 'demos').length} demos · versions are data-date snapshots{open ? ' · open ' + open.code : ''}</p>
           </div>
           <div className="projects-actions">
             <button className="dc-btn ghost" onClick={() => openFeature('U01')} data-testid="projects-pw-open" title="F2">{tr('ws.view.project_window')}</button>
@@ -224,17 +224,27 @@ export function ProjectsHome({ pv }) {
           </div>
         </div>
         {pv.error ? <div className="error">{pv.error}</div> : null}
+        {pv.current ? (
+          <div className="project-card" data-testid="projects-open-now" style={{ marginBottom: 14, maxWidth: 560 }}>
+            <div className="project-card-top"><div><div className="project-industry">{tr('ws.rvux.open_now')}</div><div className="project-name">{pv.current.name}</div></div><span className="project-chip">{pv.current.code ? tr('ws.rvux.open_saved', { code: pv.current.code }) : tr('ws.rvux.open_unsaved')}</span></div>
+            <div className="project-meta">{tr('ws.rvux.open_meta', { n: pv.current.n, start: pv.current.start })}</div>
+            <div className="project-card-foot" style={{ display: 'flex', gap: 8 }}>
+              <button className="dc-btn primary" type="button" data-testid="projects-open-gantt" onClick={pv.goGantt}>{tr('ws.rvux.open_gantt')}</button>
+              {!pv.current.code && pv.saveCurrent ? <button className="dc-btn ghost" type="button" data-testid="projects-open-save" onClick={pv.saveCurrent}>{tr('ws.rvux.open_save')}</button> : null}
+            </div>
+          </div>
+        ) : null}
         <h3>My projects</h3>
         {mine.length ? (
           <div className="projects-grid">{mine.map(p => <SavedCard key={p.id} p={p} pv={pv} />)}</div>
         ) : (
-          <div className="projects-empty">No saved projects yet. Create a blank project, import a schedule, or open a Demo.</div>
+          <div className="projects-empty">No saved projects yet. Create a blank project, import a schedule, or open a Demo. <button type="button" className="dc-btn ghost" data-testid="projects-demo-jump" onClick={() => { const el = document.getElementById('projects-demos'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{tr('ws.rvux.demo_jump')}</button></div>
         )}
         {['Portfolios', 'Documents'].map(g => { const ls = HOME_LAUNCHERS.filter(l => l.group === g && FEATURES.some(f => f.id === l.id)); return ls.length ? <React.Fragment key={g}><h3>{g}</h3><div className="projects-grid" data-testid={'home-group-' + g}>{ls.map(l => <LauncherCard key={l.id} l={l} />)}</div></React.Fragment> : null; })}
         <h3>Templates</h3>
         <div className="projects-grid">{CATALOG.filter(c => c.shelf === 'templates').map(c => <CatalogCard key={c.key} c={c} pv={pv} />)}</div>
         <FolderLibrary pv={pv} />
-        <h3>Demos</h3>
+        <h3 id="projects-demos">Demos</h3>
         <p className="projects-lead">Sample schedules: a construction job and PSPLIB benchmarks. Opening one clones it; the catalog stays read-only.</p>
         <div className="projects-grid">
           {demos.map(p => <SavedCard key={p.id} p={p} pv={pv} demo />)}
