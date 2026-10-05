@@ -41,7 +41,7 @@ Updated: 2026-10-05 (merge of the four subagent branches on main, level with ori
 
 ## Solvarium rebrand (2026-10-05, f6c2a572; Hub T-04-12)
 - Display strings only; brand sheet `docs/brand/solvarium-brand.html`, change log `docs/brand/README-rebrand.md`. Identifiers, `SCHEDMATE_*` env vars, storage keys, routes and the Hub project id keep their names. Trademark search still open.
-- Open: Models tab list and Risk / Forensic tab titles lack their SolvaX (descriptor) labels; "Optimize" label; browser UI suites not re-run against new header text; status bar clips at narrow width; T-04-12 report landed at agent-development, T-65-01 still at agent-test-audit, T-70-10 probe card needs retiring on the Hub UI.
+- Second pass (wt/brand2): Models tab SOLVERS card, SolvaRisk / SolvaForensic / SolvaCost / SolvaDrag / SolvaHealth tab labels with descriptor tooltips, Optimize / Level tooltips, status bar truncation (1258 / 1024 px), UI suites run (see `docs/brand/README-rebrand.md`). Open: trademark; ribbon labels of the other modules keep plain names; pre-existing UI failures (test-spider-ui validation card, test-ws-w2-ui, test-a11y-ui, test-io-ui, test-ws-c04-ui 227 replay, test-ws-c07-ui) fail on clean origin/main too; T-65-01 still at agent-test-audit, T-70-10 probe card needs retiring on the Hub UI.
 - j12051_2: 227 is the stored order (`public/best-order-227.json`), a cold 1,500-eval run gives 239 on every engine version since July (`docs/references/j12051-2-why-227.md`); the engine has not drifted.
 
 ## Next

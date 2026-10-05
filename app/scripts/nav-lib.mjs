@@ -2,7 +2,7 @@
 // ribbon button) or the flat tab row (header.nav 'tabs'; Lab entries live in the Lab menu there).
 import { groupOf } from '../src/workspace/logic/headerNav.js';
 
-const KEY = { Projects: 'projects', Dashboard: 'dash', Gantt: 'gantt', Data: 'data', Agent: 'agent', Models: 'models', Assurance: 'assurance', Forensics: 'forensics', Risk: 'risk', 'Time–Cost': 'timecost', Reports: 'reports', Simulate: 'sim', 'How it works': 'how', 'Drag Lab': 'drag', Validation: 'valid' };
+const KEY = { Projects: 'projects', Dashboard: 'dash', Gantt: 'gantt', Data: 'data', Agent: 'agent', Models: 'models', Assurance: 'assurance', Forensics: 'forensics', Risk: 'risk', 'Time–Cost': 'timecost', SolvaHealth: 'assurance', SolvaForensic: 'forensics', SolvaRisk: 'risk', SolvaCost: 'timecost', SolvaDrag: 'drag', Reports: 'reports', Simulate: 'sim', 'How it works': 'how', 'Drag Lab': 'drag', Validation: 'valid' };
 const LAB = ['Simulate', 'How it works', 'Drag Lab', 'Validation'];
 
 export async function openTab(pg, name) {
