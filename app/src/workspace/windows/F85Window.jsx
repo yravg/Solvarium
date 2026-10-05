@@ -1,12 +1,12 @@
 // F85 Health checks (PlanLab parity: HCK-002..008). The findings of the ACTIVE metric set grouped by severity, each naming its activities
 // (click selects the row everywhere); the additional checks; progress against the baseline and change against another version; the review
-// (expected or real, with a change set of fixes); the organisation's own checks; the same set run on every version of the project; the
+// (expected or real, with a change set of fixes, and the connected model's wording of each flag on request); the organisation's own checks; the same set run on every version of the project; the
 // assurance report as Word or PDF. Pure logic: workspace/logic/healthView.js over analysis/quality and agent/dcma.js.
 import React from 'react';
 import { useAppRev, Btn, Chip, Sec, Tabs, Kpi, showInGantt, downloadBytes, printHtml, useVersionList } from './c08kit.jsx';
 import * as H from '../logic/healthView.js';
 import { runHealth, dcmaHealthScore, schemeLabel } from '../../agent/dcma.js';
-import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, reviewFlags, runChecksAll } from '../../analysis/quality/customChecks.js';
+import { addTenantCheck, removeTenantCheck, tenantChecks, emptyTenantLib, reviewFlags, explainFlags, flagKey, runChecksAll } from '../../analysis/quality/customChecks.js';
 import { applyEdits } from '../../agent/agent.js';
 import { build } from '../logic/reportFormats.js';
 import { addStrings } from '../../i18n/index.js';
@@ -71,6 +71,13 @@ export default function F85Window({ api, props }) {
   };
   const field = (k, label, w) => <label style={{ display: 'grid', gap: 2, fontSize: 11 }}>{label}<input value={form[k]} style={{ width: w }} data-testid={'f85-in-' + k} onChange={e => setForm({ ...form, [k]: e.target.value })} /></label>;
   const rv = tab === 'review' && solved ? reviewFlags(project, cpm, scheme) : null;
+  // HCK-006: the connected model words each flag on request; verdicts and the change set stay the rules' (explainFlags reads the text only)
+  const mdl = app.modelChatOf ? app.modelChatOf() : null, [ex, setEx] = React.useState({ notes: {}, busy: false, msg: '' });
+  const explain = async () => {
+    setEx(e => ({ ...e, busy: true, msg: t('ws.pl2s.x_busy', { model: mdl.name }) }));
+    const r = await explainFlags(project, rv, mdl.chat), n = Object.keys(r.notes).length;
+    setEx(e => ({ notes: { ...e.notes, ...r.notes }, busy: false, msg: r.error ? t('ws.pl2s.x_fail', { e: r.error }) : r.unreadable ? t('ws.pl2s.x_unreadable') : t('ws.pl2s.x_done', { n, m: rv.flags.length, model: mdl.name }) }));
+  };
   const chg = tab === 'prog' && ref ? H.changeChecks({ label: ref.label, project: ref.project, startDate: ref.startDate || app.state.startDate }, { label: t('ws.pl2s.h_open'), project, startDate: app.state.startDate }) : null;
 
   return (
@@ -121,14 +128,19 @@ export default function F85Window({ api, props }) {
 
       {rv ? (
         <Sec title={t('ws.pl2s.h_review', { a: rv.verified.before, b: rv.verified.after == null ? '—' : rv.verified.after })} testid="f85-review"
-          right={<Btn kind="primary" disabled={!rv.changeSet.edits.length} data-testid="f85-apply" onClick={() => { api.commit(applyEdits(project, rv.changeSet.edits), rv.changeSet.label); setMsg(rv.changeSet.label); }}>{t('ws.pl2s.h_apply', { n: rv.changeSet.edits.length })}</Btn>}>
+          right={<>
+            <Btn disabled={!mdl || ex.busy || !rv.flags.length} data-testid="f85-explain" onClick={explain} title={mdl ? t('ws.pl2s.x_tip', { model: mdl.name }) : undefined}>{mdl ? t('ws.pl2s.x_btn', { model: mdl.name }) : t('ws.pl2s.x_btn0')}</Btn>
+            <Btn kind="primary" disabled={!rv.changeSet.edits.length} data-testid="f85-apply" onClick={() => { api.commit(applyEdits(project, rv.changeSet.edits), rv.changeSet.label); setMsg(rv.changeSet.label); }}>{t('ws.pl2s.h_apply', { n: rv.changeSet.edits.length })}</Btn>
+          </>}>
           <table className="c4-table"><tbody>
             {rv.flags.map((f, i) => (
               <tr key={i} data-testid={'f85-flag-' + f.id}><td>{f.title}</td><td>{ids([f.id])}</td>
-                <td><Chip kind={f.verdict === 'real' ? 'bad' : 'good'}>{t('ws.pl2s.v_' + f.verdict)}</Chip></td><td>{f.reason}</td>
+                <td><Chip kind={f.verdict === 'real' ? 'bad' : 'good'}>{t('ws.pl2s.v_' + f.verdict)}</Chip></td><td>{f.reason}{ex.notes[flagKey(f)] ? <div className="c4-muted" data-testid={'f85-note-' + f.id}>{t('ws.pl2s.x_by') + ': ' + ex.notes[flagKey(f)]}</div> : null}</td>
                 <td>{f.edit ? f.edit.field + ' ' + f.edit.activityId + ': ' + f.edit.before + ' → ' + f.edit.after : ''}</td></tr>
             ))}
           </tbody></table>
+          {!mdl ? <div className="c4-muted" data-testid="f85-nomodel">{t('ws.pl2s.x_nomodel')}</div> : null}
+          {ex.msg ? <div role="status" data-testid="f85-explain-msg">{ex.msg}</div> : null}
           {msg ? <div role="status">{msg}</div> : null}
         </Sec>
       ) : null}
