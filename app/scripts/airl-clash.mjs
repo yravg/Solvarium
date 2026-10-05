@@ -33,10 +33,11 @@ export function listInstances() {
     if (!existsSync(d)) continue;
     for (const f of readdirSync(d).filter(f => /^j\d+_\d+\.sm$/.test(f))) out.push({ id: f.replace('.sm', ''), set, file: new URL(f, d) });
   }
-  const key = id => { const m = /^j(\d+?)(\d+)_(\d+)$/.exec(id); return id; };
+  const hl = new URL('j12051_2.sm', UP); // the PlanLab blog instance (headline case)
+  if (existsSync(hl)) out.push({ id: 'j12051_2', set: 'j120', file: hl });
   return out.sort((a, b) => (a.set === b.set ? a.id.localeCompare(b.id, 'en', { numeric: true }) : 0));
 }
-export const searchSubset = (id) => GROUPS.some(g => id === `j30${g}_1` || id === `j60${g}_1` || id === `j120${g}_1`);
+export const searchSubset = (id) => id === 'j12051_2' || GROUPS.some(g => id === `j30${g}_1` || id === `j60${g}_1` || id === `j120${g}_1`);
 
 export function measure(opts) {
   const res = { psplib: {}, optimizer: {}, datasets: {} };
