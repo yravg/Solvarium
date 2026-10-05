@@ -38,6 +38,7 @@ else {
   await page.waitForTimeout(800);
   const after = await page.$eval(pick, s => s.value);
   ok(after === other, 'card ' + id + ': picking a model saves it at once (' + before + ' → ' + after + ')');
+  ok(!!(await page.$('[data-testid=model-saved-' + id + ']')), 'card ' + id + ': shows a "Model saved · time" confirmation');
   if (await page.$eval('[data-testid=models-default]', s => s.value) === id) ok(await page.$eval('[data-testid=models-default-model]', s => s.value) === other, 'chat default follows the card model (' + other + ')');
   await page.selectOption(pick, before); await page.waitForTimeout(800);
   ok(await page.$eval(pick, s => s.value) === before, 'card ' + id + ': restored to ' + before);
