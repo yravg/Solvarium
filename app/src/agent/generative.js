@@ -14,7 +14,8 @@
 //                                                         changes nothing and says why
 //     parallelise      { ids }                            soft links among ids dropped, a direct hard FS between them becomes SS+0; reports the peak
 //     change_method    { ids, mode, factor? }             a mode of project.ext.OPT.cfg.modes (dur / req / cost), or explicit { dur, req } multipliers
-//     weather_downtime { pct, res? | cal? }               durations of the activities on that vessel / calendar x 1 / (1 - pct), rounded up
+//     weather_downtime { pct, res? | cal? }               durations of the activities on that vessel / calendar x 1 / (1 - pct), rounded up; with
+//                                                         opts.weather (the Weather screen's hindcast rows, FEAT-03) duration / workable share of the start month
 //     compare          { whatIfs }                        handled by optRun.promptScenarios (one scenario per sentence); here a pointer
 //   applyIntent(project, intent, { solve })             every result then passes the space check (FEAT-02): the exclusion groups of ext.OPT.exclusion
 //                                                         (SIMOPS) are serialised with soft FS links (run gen) where the levelled plan (`solve`, default
@@ -85,7 +86,7 @@ function done(kind, base, project, extra = {}) {
   const cpm = E.solveCPM(project);
   if (!cpm.ok) return no(kind, 'The change would make a logic loop (' + cpm.error + '); nothing applied.');
   const items = [...changeSet(base, project), ...(extra.resItems || [])];
-  return { ok: true, kind, project, changeSet: items, notes: extra.notes || [], caveats: extra.caveats || [], summary: extra.summary || kind, ...(extra.order ? { order: extra.order } : {}) };
+  return { ok: true, kind, project, changeSet: items, notes: extra.notes || [], caveats: extra.caveats || [], summary: extra.summary || kind, ...(extra.order ? { order: extra.order } : {}), ...(extra.weather ? { weather: extra.weather } : {}) };
 }
 
 // ---------------------------------------------------------------- resources
@@ -235,15 +236,27 @@ function changeMethod(project, it) {
   for (const a of p.activities) for (const [k, v] of Object.entries(a.req)) { const r0 = p.resources.find(x => x.id === k); if (r0 && v > r0.cap) caveats.push(`${a.id} now demands ${v} ${r0.name}, above the capacity ${r0.cap}: it can never be levelled unless the capacity grows.`); }
   return done('change_method', project, p, { notes, caveats, summary: `Method ${want || 'x'} on ${ids.join(', ')}` });
 }
-function weatherDowntime(project, it) {
-  const pct = +it.pct;
+// FEAT-03: weather = { perAct: { actId: [12 workable shares] }, startMonth(actId) -> 0..11 | null, source? } from the Weather screen (risk/weather.js
+// wxPerAct over the version's hindcast and operation limits). An activity with a row is stretched by 1 / workable share of its start month;
+// the others keep the planner's percentage, and the notes say which is which.
+function weatherDowntime(project, it, weather = null) {
+  const pct = +it.pct, per = (weather && weather.perAct) || {};
   if (!(pct > 0 && pct < 100)) return no('weather_downtime', 'What share of the time is lost (a percentage above 0 and below 100)?');
   let acts, label;
   if (it.res) { const r = findResource(project, it.res); if (!r) return no('weather_downtime', `Which vessel or crew? I do not know "${it.res}". The schedule has: ${resList(project)}.`); acts = project.activities.filter(a => (a.req || {})[r.id] > 0); label = r.name; }
   else { const cal = it.cal || project.defaultCal; if (!project.calendars || !project.calendars[cal]) return no('weather_downtime', `Which calendar? "${cal}" is not one of ${Object.keys(project.calendars || {}).join(', ')}.`); acts = project.activities.filter(a => (a.cal || project.defaultCal) === cal); label = 'calendar ' + cal; }
   const f = 1 / (1 - pct / 100), set = new Set(acts.filter(a => a.dur > 0).map(a => a.id));
   if (!set.size) return no('weather_downtime', `No activity with a duration uses ${label}; nothing to inflate.`);
-  const p = { ...project, activities: project.activities.map(a => (set.has(a.id) ? { ...a, dur: Math.ceil(a.dur * f) } : a)) };
+  const hc = new Map();
+  for (const id of set) { const row = per[id], m = row && weather.startMonth ? weather.startMonth(id) : null, w = row && m != null ? row[m] : null; if (w != null && w > 0.02) hc.set(id, { m, w }); }
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const p = { ...project, activities: project.activities.map(a => (!set.has(a.id) ? a : hc.has(a.id) ? { ...a, dur: Math.ceil(a.dur / hc.get(a.id).w) } : { ...a, dur: Math.ceil(a.dur * f) })) };
+  if (hc.size) {
+    const src = weather.source && weather.source.dataset ? ` (${weather.source.dataset}${weather.source.location ? ', ' + weather.source.location : ''})` : '';
+    const notes = [`Hindcast${src}: ${hc.size} of ${set.size} activit${set.size > 1 ? 'ies' : 'y'} on ${label} take duration / workable share of their start month, from their own Hs / Tp limits: ` + [...hc].slice(0, 6).map(([id, x]) => `${id} ${MON[x.m]} ${Math.round(x.w * 100)}% -> x${Math.round(1000 / x.w) / 1000}`).join(', ') + (hc.size > 6 ? ', …' : '') + '.'];
+    if (hc.size < set.size) notes.push(`${set.size - hc.size} without a limit or hindcast row keep the ${pct}% downtime (x${Math.round(f * 1000) / 1000}).`);
+    return done('weather_downtime', project, p, { notes, caveats: ['Workable share by start month is the Weather screen data; waiting for a full weather window (P50 / P90) is in the Risk Monte Carlo, not here.'], summary: `${pct}% downtime on ${label} (hindcast where stored)`, weather: { hindcast: hc.size, percent: set.size - hc.size } });
+  }
   const notes = [`${pct}% downtime on ${label}: ${set.size} activit${set.size > 1 ? 'ies' : 'y'} take 1 / (1 - ${pct / 100}) = x${Math.round(f * 1000) / 1000} longer, rounded up to whole days on the engine day grid (durations, not calendar exceptions: the engine calendar takes fixed non-working days, not a random share of them).`];
   const caveats = ['A percentage spreads the lost time evenly over every activity; a monsoon window is better modelled as calendar exceptions (fixed non-working days) when the dates are known.'];
   return done('weather_downtime', project, p, { notes, caveats, summary: `${pct}% downtime on ${label}` });
@@ -252,7 +265,7 @@ function weatherDowntime(project, it) {
 export function applyIntent(project, intent, opts = {}) {
   const kind = intent && intent.kind;
   if (!project || !GENERATIVE_KINDS.includes(kind)) return no(kind, `Unknown what-if kind "${kind}". I can: ${GENERATIVE_KINDS.join(', ')}.`);
-  const r = applyKind(project, intent);
+  const r = applyKind(project, intent, opts);
   return r.ok ? enforceSpace(project, r, opts.solve) : r;
 }
 
@@ -280,7 +293,7 @@ export function enforceSpace(base, r, solve = levelLST) {
   return { ...r, project: p, changeSet: items, space: { groups: groups.length, resolved, left, windows } };
 }
 
-function applyKind(project, intent) {
+function applyKind(project, intent, opts = {}) {
   const kind = intent.kind;
   switch (kind) {
     case 'add_resource': return addResource(project, intent);
@@ -289,7 +302,7 @@ function applyKind(project, intent) {
     case 'swap_order': return swapOrder(project, intent);
     case 'parallelise': return parallelise(project, intent);
     case 'change_method': return changeMethod(project, intent);
-    case 'weather_downtime': return weatherDowntime(project, intent);
+    case 'weather_downtime': return weatherDowntime(project, intent, opts.weather);
     default: return no('compare', 'Say "Compare: A vs B" with one what-if per side; each becomes a scenario.');
   }
 }

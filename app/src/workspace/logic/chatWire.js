@@ -21,6 +21,8 @@ import { applyIntent, whatIfRows, whatIfTable } from '../../agent/generative.js'
 import { tr } from '../../i18n/index.js';
 import { scenarioEngine, planFor, PLAN_NAME } from './scenarioPlan.js';
 import { BIG } from './offPage.js';
+import { weatherStore, wxPerAct } from '../../analysis/risk/weather.js';
+import { records } from '../../analysis/timecost/model.js';
 import { WANTS_GENERATIVE } from './generativeGate.js';
 import '../../i18n/ws/register.js'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
 
@@ -51,6 +53,18 @@ async function plansAsync(app, projects) {
   for (const p of projects) { if (out.has(p)) continue; const cpm = S.cpm(p); let res = cpm, used = 'cpm'; try { const r = await S.levelAsync(p === app.project ? app.order : S.order(p, 'LST'), p); if (r && r.ok) { res = r; used = 'airl'; } } catch { /* CPM stands */ } out.set(p, { used, cpm, res: res.critical ? res : { ...res, critical: cpm.critical } }); }
   return out;
 }
+/** FEAT-03: the Weather screen's per-operation workable shares (hindcast + operation limits of the open version, or the in-memory ones), with the
+ *  start month of each activity on the open schedule's CPM, for weather_downtime; null when nothing is stored */
+export function weatherOf(app) {
+  try {
+    const c = app._custom, cid = c && c.proj ? c.proj.cutoffId : null, mem = ((app.state.an && app.state.an.risk) || {}).wxMem || {};
+    const S = cid ? records() : { loadRecords: (x, k) => mem[k] || [], saveRecord: () => null, deleteRecord: () => false };
+    const per = wxPerAct(weatherStore(S, cid || 'mem'));
+    if (!Object.keys(per.perAct).length) return null;
+    const cpm = app.schedule().cpm(app.project), day0 = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
+    return { perAct: per.perAct, source: per.source, startMonth: (id) => (cpm.ES && cpm.ES[id] != null ? new Date(day0 + cpm.ES[id] * 86400000).getUTCMonth() : null) };
+  } catch { return null; }
+}
 const tableLabels = () => ({ scenario: tr('ws.pls.wt_scenario'), finish: tr('ws.pls.wt_finish'), change: tr('ws.pls.wt_change'), cost: tr('ws.pls.wt_cost'), peak: tr('ws.pls.wt_peak'), cpm: tr('ws.pls.wt_cpm'), space: tr('ws.pls.wt_space'), resolved: tr('ws.pls.wt_resolved') });
 const lodge = (app, list, s, live, note) => {
   const meta = scenarioMeta(list, { name: s.name, creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
@@ -61,7 +75,7 @@ const bump = (app) => { app.saveScenarios(); app.setState(s => ({ scenRev: (s.sc
 export function chatScenarios(app, msg) {
   const live = app.project, big = live.activities.length >= BIG, sv = solverOf(app);
   // under 2,000 activities every row is levelled here; from 2,000 the scenarios are made on CPM (space checked on CPM), then levelled off the page
-  const x = promptScenarios(live, msg, big ? (p) => { const r = app.schedule().cpm(p); return { makespan: app.span(r), res: r }; } : sv.solve, sv.cost, { solve: big ? app.schedule().cpm : sv.levelled });
+  const x = promptScenarios(live, msg, big ? (p) => { const r = app.schedule().cpm(p); return { makespan: app.span(r), res: r }; } : sv.solve, sv.cost, { solve: big ? app.schedule().cpm : sv.levelled, weather: weatherOf(app) });
   if (!x.scenarios.length) {
     const q = x.skipped.length === 1 && resolveGenerativeIntent(live, x.skipped[0].prompt);
     return q ? { role: 'agent', mode: 'rules', chips: [], warn: true, text: x.skipped[0].why } : null; // a question from the generative parser; else the normal chat path answers
@@ -98,7 +112,7 @@ function landScenarios(app, x, msg, sv) {
 }
 /** GEN-013 model path: one intent object (from the model's JSON) validated by applyIntent, then a scenario + table like the rules path; a refusal is a question */
 export function chatIntentScenario(app, intent, msg) {
-  const live = app.project, sv = solverOf(app), r = applyIntent(live, intent, { solve: sv.levelled });
+  const live = app.project, sv = solverOf(app), r = applyIntent(live, intent, { solve: sv.levelled, weather: weatherOf(app) });
   if (!r.ok) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: r.clarify };
   const sc = { name: String(msg || r.summary).slice(0, 60), prompt: msg, intent, project: r.project, changeSet: r.changeSet, notes: r.notes, caveats: r.caveats, order: r.order, space: r.space };
   const rows = whatIfRows([{ name: tr('ws.pls.open_schedule'), project: live }, sc], sv.solve, sv.cost);
