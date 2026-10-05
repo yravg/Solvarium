@@ -3259,6 +3259,8 @@ export default {
   'builder.p_max': "{id}: nilainya di atas maksimum template",
   'builder.p_formula': "Rumus durasi {id} tidak dapat dibaca",
   'builder.template': "Dari template",
+  'builder.pdf': "Dari PDF",
+  'builder.pdf_error': "PDF dibaca sebagai teks saja (halaman awal). {msg}",
   'builder.template_back': "Jelaskan proyek",
   'builder.tpl_hint': "Pilih template, isi parameternya, lalu susun. Tidak ada yang disimpan sampai Anda menerima.",
   'builder.tpl_pick': "Template",
