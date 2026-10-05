@@ -73,16 +73,21 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     if (roles && !roles.includes(org.role)) throw new HttpError(403, 'Only an owner can change the model setup.');
     return org.id;
   };
+  const cookieOf = (session) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}`;
+  const sessionPayload = async (user) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user) });
   const routes = [
     ['GET', /^\/health$/, () => ({ ok: true, version: VERSION, commit: COMMIT })],
     ['POST', /^\/api\/auth\/link$/, async ({ body }) => auth.requestLink(body.email)],
     ['POST', /^\/api\/auth\/signin$/, async ({ body, res }) => {
       const { session, user } = await auth.signIn(body.token, body.name);
-      res.setHeader('set-cookie', `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}`);
-      return { user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user) };
+      res.setHeader('set-cookie', cookieOf(session));
+      return sessionPayload(user);
     }],
+    // T-15-02: sign-up (email + password + organisation name, starts the 14-day trial) and password sign-in
+    ['POST', /^\/api\/auth\/signup$/, async ({ body, res }) => { const { session, user } = await auth.signUp(body); res.setHeader('set-cookie', cookieOf(session)); return sessionPayload(user); }],
+    ['POST', /^\/api\/auth\/login$/, async ({ body, res }) => { const { session, user } = await auth.login(body.email, body.password); res.setHeader('set-cookie', cookieOf(session)); return sessionPayload(user); }],
     ['POST', /^\/api\/auth\/signout$/, ({ req, res }) => { res.setHeader('set-cookie', `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`); return auth.signOut(sessionOf(req) || ''); }],
-    ['GET', /^\/api\/auth\/me$/, async ({ user }) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user) }), true],
+    ['GET', /^\/api\/auth\/me$/, ({ user }) => sessionPayload(user), true],
     ['POST', /^\/api\/orgs$/, ({ user, body }) => auth.createOrg(user, body.name), true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/members$/, ({ user, m }) => auth.members(user, m[1]), true],
     ['POST', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, body, m }) => auth.invite(user, m[1], body.email, body.role), true],
@@ -98,7 +103,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...pdfRoutes({ auth }),  // POST /api/orgs/:org/reports/pdf: report HTML → PDF in headless Chromium (501 when none)
     ...scriptRoutes({ db, auth, audit, now }), // F30: POST /api/orgs/:org/scripts/run, personal API tokens, GET /api/openapi.json
     ...engineRoutes({ auth }), // ENG-012: POST /api/orgs/:org/engine/run, the engine of the page as a service
-    ...ssoRoutes(sso, { cookie: (session) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}` }), // SEC-002: OIDC sign-in per organisation
+    ...ssoRoutes(sso, { cookie: cookieOf }), // SEC-002: OIDC sign-in per organisation
     ...inboundRoutes(inbound), // INT-002 / ALR-010: inbound alert mail webhook, the inbox of an organisation
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
     ...tenantRoutes(tenantHost), // WS-001: the organisation of a subdomain, and the owner's setting of it
