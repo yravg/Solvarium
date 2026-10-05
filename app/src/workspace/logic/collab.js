@@ -9,6 +9,8 @@
 //     revision(kind, id)             who last saved a record and when (COL-001: a change by someone else is noticed by polling)
 //     saveWorkflow(id, wf) / runWorkflow(id, dryRun)                         hosted re-runnable workflows (ADM-011)
 //     loadChecks() / saveChecks(lib, base)                                   the organisation's own health checks (HCK-003)
+//     shareReport(title, summary, to)  mail a report summary to members of the organisation (HCK-007)
+//     triggers() / takeTriggers(ids)   the trigger events waiting for the routines (ENG-004)
 //     streamUrl(project)             the address of the organisation's event stream (COL-001 push channel, server/collab.mjs)
 //   liveChannel({ url, on, poll })   the push transport with polling as its fallback: events arrive over the browser's EventSource; while the
 //                                    stream is not open (no EventSource, an older server, a dropped connection) `poll` runs every pollMs instead
@@ -73,6 +75,11 @@ export function collabClient(request, org) {
     post: (c) => go('POST', at() + '/comments', c, (b) => ({ comment: b })),
     removeComment: (id) => go('DELETE', at() + '/comments/' + id),
     beat: (project, focus) => go('POST', at() + '/presence', { project, focus }),
+    /** HCK-007: mail a report summary to members of the organisation -> { ok, sent, delivered } (delivered false: no mail provider on the server) */
+    shareReport: (title, summary, to) => go('POST', at() + '/reports/share', { title, summary, to }, (b) => ({ sent: b.sent, delivered: b.delivered })),
+    /** ENG-004: trigger events waiting for the app (cadence from the host's cron, schedule-update on a version save, email on an inbound mail) */
+    triggers: () => go('GET', at() + '/triggers', null, (b) => ({ events: b.events })),
+    takeTriggers: (ids) => go('POST', at() + '/triggers/take', { ids }, (b) => ({ taken: b.taken })),
     streamUrl: (project) => at() + '/stream' + q({ project }),
     revision: (kind, id) => go('GET', at() + '/records/' + kind + '/' + encodeURIComponent(id), null, (b) => ({ updatedAt: b.updatedAt, updatedBy: b.updatedBy })),
     saveWorkflow: (id, wf) => go('PUT', at() + '/records/setting/' + wfId(id), { data: wf }, (b) => ({ updatedAt: b.updatedAt })),

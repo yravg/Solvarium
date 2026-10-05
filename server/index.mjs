@@ -24,6 +24,9 @@ import { createSso, ssoRoutes } from './sso.mjs';
 import { createCollab, collabRoutes } from './collab.mjs';
 import { createPublicApi } from './publicApi.mjs';
 import { createTenantHost, tenantRoutes } from './tenantHost.mjs';
+import { createTriggers, triggerRoutes } from './triggers.mjs';
+import { createShare, shareRoutes } from './share.mjs';
+import { createLimiter, ruleFor, clientKey, securityHeaders, posture } from './hardening.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -45,24 +48,33 @@ async function bodyOf(req) {
   try { return JSON.parse(req.rawBody); } catch { throw new HttpError(400, 'Body must be JSON.'); }
 }
 const send = (res, status, data, headers = {}) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...securityHeaders(), ...headers });
   res.end(JSON.stringify(data));
 };
 
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
-  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
+  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
+  limiter = null, trustProxy = /^(1|true|yes)$/i.test(process.env.SCHEDMATE_TRUST_PROXY || ''), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
   const collab = createCollab({ db, auth, now, ...collabOpts });
-  const records = createRecords({ db, auth, now, publish: collab.publish });
+  const triggers = createTriggers({ db, auth, now, secret: triggerSecret });
+  // ENG-004: a saved schedule version is a 'schedule-update' trigger event; the record publish is the one place every save passes
+  const publish = async (org, event, data, project) => {
+    await collab.publish(org, event, data, project);
+    if (event === 'record' && data && data.kind === 'version' && !data.deleted) await triggers.add(org, 'schedule-update', String(data.id) + '@' + String(data.updatedAt)).catch((e) => console.error(e));
+  };
+  const records = createRecords({ db, auth, now, publish });
   const ai = createAi({ db, now, ...aiOpts });
   const account = createAccount({ db, auth, now });
+  const share = createShare({ db, auth, audit: null, mailer, now, appUrl });
   const usage = createUsage({ db, auth, now, operators, backupDir });
   const audit = createAudit({ db, auth, now, publish: collab.publish });
+  share.audit = audit;
   const operator = createOperator({ db, audit, usage });
   const sso = createSso({ db, auth, now, ...ssoOpts });
-  const inbound = createInbound({ db, auth, now, ...inboundOpts });
+  const inbound = createInbound({ db, auth, now, onMail: (org, id) => triggers.add(org, 'email', 'mail:' + id), ...inboundOpts });
   const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
   const tenantHost = createTenantHost({ db, auth, baseDomain });
   // /api/ai/* acts for ?org=<id>, else the organisation of the tenant host, else the user's first organisation. Owners change the setup; any member chats.
@@ -105,6 +117,9 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...engineRoutes({ auth }), // ENG-012: POST /api/orgs/:org/engine/run, the engine of the page as a service
     ...ssoRoutes(sso, { cookie: cookieOf }), // SEC-002: OIDC sign-in per organisation
     ...inboundRoutes(inbound), // INT-002 / ALR-010: inbound alert mail webhook, the inbox of an organisation
+    ...triggerRoutes(triggers, { audit }), // ENG-004: cadence / schedule-update / email trigger events for the routines of an organisation
+    ...shareRoutes(share), // HCK-007: share a report summary with members of the organisation by mail
+    ['GET', /^\/api\/ops\/security$/, ({ req, user }) => { usage.operator(user); return { posture: posture(env, req) }; }, true],
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
     ...tenantRoutes(tenantHost), // WS-001: the organisation of a subdomain, and the owner's setting of it
     ...webhooks.routes, // INT-003: read-only /api/v1 (schedules, alerts, change sets, reports) and webhooks
@@ -123,6 +138,12 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const handler = async (req, res) => {
     try {
       const path = new URL(req.url, 'http://x').pathname;
+      // SEC rate limits: counted per address and rule before any work is done
+      const rule = ruleFor(req.method, path);
+      if (limiter && rule && path !== '/health') {
+        const lim = limiter.check(clientKey(req, trustProxy), rule);
+        if (!lim.ok) return send(res, 429, { error: 'Too many requests. Try again in ' + lim.retryAfter + ' s.' }, { 'retry-after': String(lim.retryAfter) });
+      }
       const hit = routes.map(([method, re, fn, signedIn]) => ({ method, m: re.exec(path), fn, signedIn })).filter(r => r.m);
       const r = hit.find(h => h.method === req.method);
       if (!r) return send(res, hit.length ? 405 : 404, { error: hit.length ? 'Method not allowed.' : 'Not found.' });
@@ -157,7 +178,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
       console.error(e);
     }
   };
-  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes;
+  handler.auth = auth; handler.ai = ai; handler.audit = audit; handler.webhooks = webhooks; handler.routes = routes; handler.limiter = limiter; handler.triggers = triggers;
   return handler;
 }
 
@@ -165,5 +186,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const port = Number(process.env.PORT) || 33034;
   const target = databaseTarget(process.argv[2]);
   const db = await openDb(target);
-  createServer(createApp({ db, mailer: mailerFromEnv() })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port} (${db.dialect})`));
+  createServer(createApp({ db, mailer: mailerFromEnv(), limiter: createLimiter() })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port} (${db.dialect})`));
 }

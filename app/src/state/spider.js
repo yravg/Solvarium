@@ -440,11 +440,25 @@ export const spiderActions = {
     });
     const cpm = spiderParity(p, { tolH: 0.5, drag: ds.array || null });
     if (!cpm) return null;
-    const rscPar = spiderParityRsc(p, { tolH: 0.5 });
-    const modes = { cpm: shape(cpm, { dragPending: ds.pending }), rsc: rscPar ? shape(rscPar, { optionsLabel: tr('spider.parity_rsc_with', { field: tr('spider.field_' + rscPar.options.field), dir: tr('spider.dir_' + rscPar.options.direction) }) }) : null };
+    // NFR-003: the levelled trial is up to twelve RSC runs; from 2,000 activities they run in the offPage worker. Until the answer lands the card shows the CPM
+    // mode alone and says the levelled plan is on its way (`rscPending`); an answer for a schedule that changed is dropped.
+    let rscPar = null, rscPending = false;
+    if (p.activities.length >= BIG) {
+      const hit = this._spRsc && this._spRsc.p === p ? this._spRsc : null;
+      if (hit && hit.done) rscPar = hit.par;
+      else {
+        rscPending = true;
+        if (!hit) {
+          const mine = this._spRsc = { p, done: false, par: null };
+          import('../workspace/logic/offPage.js').then(m => m.offPage('parityRsc', [p, { tolH: 0.5 }], () => spiderParityRsc(p, { tolH: 0.5 })))
+            .then(par => { if (this._spRsc === mine) { mine.done = true; mine.par = par; this._spPar = null; this.forceUpdate(); } }, () => { if (this._spRsc === mine) { mine.done = true; this._spPar = null; this.forceUpdate(); } });
+        }
+      }
+    } else rscPar = spiderParityRsc(p, { tolH: 0.5 });
+    const modes = { cpm: shape(cpm, { dragPending: ds.pending, ...(rscPending ? { optionsLabel: tr('spider.parity_rsc_wait') } : {}) }), rsc: rscPar ? shape(rscPar, { optionsLabel: tr('spider.parity_rsc_with', { field: tr('spider.field_' + rscPar.options.field), dir: tr('spider.dir_' + rscPar.options.direction) }) }) : null };
     // a file calculated with resource levelling is compared with the levelled plan; anything else with the CPM
     const mode = modes.rsc && modes.rsc.state === 'passed' && modes.cpm.state !== 'passed' ? 'rsc' : 'cpm';
-    const val = { mode, modes };
+    const val = { mode, modes, rscPending };
     this._spPar = { key: a, ds, pending: ds.pending, disp: fmt.disp, val };
     return val;
   },
