@@ -80,6 +80,8 @@ export const ROUTES = [
   R('GET', '/api/orgs/:org/tokens', 'list the personal API tokens (never the secret)', 'session', 'viewer', 'scripts'),
   R('POST', '/api/orgs/:org/tokens', 'mint a personal API token scoped to a role', 'session', 'viewer', 'scripts', [200, 400, 401, 403, 404]),
   R('DELETE', '/api/orgs/:org/tokens/:id', 'revoke a token', 'session', 'viewer', 'scripts', [200, 401, 404]),
+  R('GET', '/api/tenant', 'the organisation of the subdomain the request came in on', 'none', null, 'organisations', [200, 404]),
+  R('PUT', '/api/orgs/:org/subdomain', 'set or clear the subdomain of the organisation', 'session', 'owner', 'organisations', [200, 400, 401, 403, 404, 409]),
   R('GET', '/api/orgs/:org/sso', 'single sign-on setup of the organisation', 'session', 'owner', 'sso', [200, 401, 403, 404]),
   R('PUT', '/api/orgs/:org/sso', 'set the OpenID Connect provider and allowed domains', 'session', 'owner', 'sso', [200, 400, 401, 403, 404, 502]),
   R('DELETE', '/api/orgs/:org/sso', 'remove single sign-on', 'session', 'owner', 'sso', [200, 401, 403, 404]),

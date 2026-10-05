@@ -23,6 +23,7 @@ import { createInbound, inboundRoutes } from './inbound.mjs';
 import { createSso, ssoRoutes } from './sso.mjs';
 import { createCollab, collabRoutes } from './collab.mjs';
 import { createPublicApi } from './publicApi.mjs';
+import { createTenantHost, tenantRoutes } from './tenantHost.mjs';
 import { buildInfo } from '../app/buildinfo.mjs';
 
 export const { version: VERSION, commit: COMMIT } = buildInfo();
@@ -50,7 +51,7 @@ const send = (res, status, data, headers = {}) => {
 
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
-  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
+  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
   const collab = createCollab({ db, auth, now, ...collabOpts });
@@ -63,9 +64,10 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   const sso = createSso({ db, auth, now, ...ssoOpts });
   const inbound = createInbound({ db, auth, now, ...inboundOpts });
   const webhooks = createPublicApi({ db, auth, now, ...webhookOpts });
-  // /api/ai/* acts for ?org=<id>, or the user's first organisation. Owners change the setup; any member chats.
+  const tenantHost = createTenantHost({ db, auth, baseDomain });
+  // /api/ai/* acts for ?org=<id>, else the organisation of the tenant host, else the user's first organisation. Owners change the setup; any member chats.
   const orgFor = async (req, user, roles) => {
-    const q = new URL(req.url, 'http://x').searchParams.get('org');
+    const q = new URL(req.url, 'http://x').searchParams.get('org') || req.tenant;
     const orgs = await auth.orgsOf(user), org = q ? orgs.find(o => String(o.id) === q) : orgs[0];
     if (!org) throw new HttpError(404, 'Organisation not found.');
     if (roles && !roles.includes(org.role)) throw new HttpError(403, 'Only an owner can change the model setup.');
@@ -99,6 +101,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...ssoRoutes(sso, { cookie: (session) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}` }), // SEC-002: OIDC sign-in per organisation
     ...inboundRoutes(inbound), // INT-002 / ALR-010: inbound alert mail webhook, the inbox of an organisation
     ...collabRoutes(collab), // COL-004 / COL-006: comments, feed, access requests, presence
+    ...tenantRoutes(tenantHost), // WS-001: the organisation of a subdomain, and the owner's setting of it
     ...webhooks.routes, // INT-003: read-only /api/v1 (schedules, alerts, change sets, reports) and webhooks
     ['GET', /^\/api\/ai\/setup$/, async ({ req, user }) => ai.setup(await orgFor(req, user)), true],
     ['PUT', /^\/api\/ai\/setup$/, async ({ req, user, body }) => ai.save(await orgFor(req, user, ['owner']), body), true],
@@ -111,13 +114,21 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
   // is announced here, the one place every route passes: the members' streams get `change` with the area, never the data.
   // Deliberately silent: calculations (engine, reports, scripts, workflow runs), usage counters, personal tokens, and the routes with no organisation
   // in the path (sign-in, accepting an invite, the model setup, payment and mail webhooks).
-  const ORG_WRITE = /^\/api\/orgs\/(\d+)\/(plan|members|invites|access-requests|sso|alerts|webhooks)\b/;
+  const ORG_WRITE = /^\/api\/orgs\/(\d+)\/(plan|members|invites|access-requests|sso|subdomain|alerts|webhooks)\b/;
   const handler = async (req, res) => {
     try {
       const path = new URL(req.url, 'http://x').pathname;
       const hit = routes.map(([method, re, fn, signedIn]) => ({ method, m: re.exec(path), fn, signedIn })).filter(r => r.m);
       const r = hit.find(h => h.method === req.method);
       if (!r) return send(res, hit.length ? 405 : 404, { error: hit.length ? 'Method not allowed.' : 'Not found.' });
+      // WS-001: on the subdomain of an organisation only that organisation is reachable, whatever else the session belongs to
+      const tenant = path === '/health' ? undefined : await tenantHost.orgOf(req.headers.host);
+      if (tenant === null) return send(res, 404, { error: 'Workspace not found.' });
+      if (tenant) {
+        req.tenant = String(tenant.id);
+        const asked = (/^\/api\/orgs\/([\w-]+)/.exec(path) || [])[1] || new URL(req.url, 'http://x').searchParams.get('org');
+        if (asked && asked !== req.tenant) return send(res, 404, { error: 'Organisation not found.' });
+      }
       const user = r.signedIn ? await auth.userFor(sessionOf(req)) : null;
       if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
       const body = req.method === 'GET' ? {} : await bodyOf(req);
