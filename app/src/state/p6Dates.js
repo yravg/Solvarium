@@ -48,6 +48,6 @@ export const p6DatesActions = {
     const k = kpis.find(x => x.key === 'finish'); const f = p6ProjectFinish(this.project);
     if (!k || f == null) return;
     const d = p6Delta(f, engMs == null ? null : { ms: engMs, minute: !!minute }, { finish: true, disp: v.disp });
-    k.p6 = { text: tr('ws.p6d.kpi', { date: v.fmt(f), delta: d.differs ? tr('ws.p6d.vs_engine', { d: d.text }) : tr('ws.p6d.same') }), differs: d.differs };
+    k.p6 = { text: tr('ws.p6d.kpi', { date: v.fmt(f), delta: d.differs ? tr('ws.p6d.vs_engine', { d: d.text }) : tr('ws.p6d.same') }), short: 'P6 ' + v.fmt(f) + (d.differs ? ' (' + d.text + ')' : ''), differs: d.differs };
   },
 };

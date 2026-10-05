@@ -123,7 +123,7 @@ export const ganttViewActions = {
       const spW0 = spCols.reduce((t, c) => t + c.w, 0);
       // FEAT-04: the P6 dates of the imported file (P6 Start / P6 Finish with their hours, the delta to the engine), on by default, hidden with gantt.p6Dates
       const p6v = view === 'act' && this.p6DatesView ? this.p6DatesView() : null;
-      const p6W = p6v ? { s: cwv('p6s', p6v.disp === 'd' ? 82 : p6v.disp === 'h:mm:ss' ? 124 : 106), f: cwv('p6f', p6v.disp === 'd' ? 82 : p6v.disp === 'h:mm:ss' ? 124 : 106), d: cwv('p6d', p6v.disp === 'd' ? 50 : 76) } : null;
+      const p6dw = p6v ? (p6v.disp === 'd' ? 84 : p6v.disp === 'h:mm:ss' ? 140 : 120) : 0, p6W = p6v ? { s: cwv('p6s', p6dw), f: cwv('p6f', p6dw), d: cwv('p6d', p6v.disp === 'd' ? 60 : 86) } : null;
       const spW = spW0 + (p6W ? p6W.s + p6W.f + p6W.d : 0); // the table width counts the P6 columns with the reserve columns
       const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
       const chartW = Math.ceil(win * ppd) + 170;
@@ -200,7 +200,7 @@ export const ganttViewActions = {
         const spCells = spCols.map(cellOf);
         const p6r = p6v ? p6v.row(a.id, this.p6EngineOf(a.id, dd, md)) : null;
         const p6Cells = p6v ? (p6r ? [{ text: p6r.start, title: p6r.early || '' }, { text: p6r.finish, title: p6r.late ? tr('ws.p6d.late') + ' ' + p6r.late : '' },
-          { text: p6r.df.text, title: tr('ws.p6d.delta_t', { s: p6r.ds.text, f: p6r.df.text }), differs: p6r.differs, color: p6r.differs ? '#B4451F' : '#8A8264' }]
+          { text: p6r.df.differs || !p6r.ds.differs ? p6r.df.text : tr('ws.p6d.delta_s', { d: p6r.ds.text }), title: tr('ws.p6d.delta_t', { s: p6r.ds.text, f: p6r.df.text }), differs: p6r.differs, color: p6r.differs ? '#B4451F' : '#8A8264' }]
           : [{ text: '—' }, { text: '—' }, { text: '' }]) : null;
         const placed = Sv !== undefined;
         const isCrit = geom.crit.has(a.id);
