@@ -377,6 +377,36 @@ console.log('NFR-003 the levellings of F17 and F25 outside the recorded Level ru
   ok(['ws.perf.det_wait', 'ws.perf.det_dropped'].every(k => c04.en[k] && c04.id[k]) && c05.en['ws.f17.fx_use_wait'] && c05.id['ws.f17.fx_use_wait'], 'the three notes exist in en and id');
 }
 
+console.log('NFR-003 the Drag Lab table leaves the page');
+{
+  const none = () => { page.airl = 0; return spawned.offpage; };
+  // state/schedule.js dragTable: the removal-based table of the "Current dataset" sample (one CPM or AIRL pass per activity) and of the agent's drag answer
+  const big = headless(chain(2000)); let s0 = none();
+  let drawn = 0; big.forceUpdate = () => { drawn++; };
+  const t1 = big.dragTable('cpm');
+  eq([t1.pending, t1.rows, t1.mode, big.dragTable('cpm') === t1, page.airl], [true, [], 'cpm', true, 0], 'on 2,000 activities the first call returns a stand-in at once (the same one on the next call), nothing on the page');
+  await until(() => spawned.offpage > s0, 2000);
+  eq([spawned.offpage - s0, page.airl], [1, 0], 'one worker started (after the offPage module loaded), still nothing on the page');
+  await until(() => !big.dragTable('cpm').pending);
+  const ref = PE.computeDragTable(big.project, { mode: 'cpm', order: big.order });
+  eq([big.dragTable('cpm').rows, drawn, spawned.offpage - s0, page.airl], [ref.rows, 1, 1, 0], 'the table that lands is the one the page makes; the screen was redrawn once; still one worker and nothing on the page');
+  // a schedule that changed while the worker computed: the answer is dropped (the cache was replaced)
+  const g = headless(chain(2000)); g.forceUpdate = () => { drawn++; }; drawn = 0;
+  const pend = g.dragTable('cpm'); g._dragCache = {}; g.project = chain(50);
+  await wait(1500);
+  eq([pend.pending, Object.keys(g._dragCache), drawn], [true, [], 0], 'the stand-in of the old schedule is left as it is; nothing is written to the new cache and the screen is not redrawn');
+  // the agent's drag answer says the table is on its way instead of blocking
+  const a = headless(chain(2000)); s0 = none();
+  await a.agentSend('which activities have the most drag?');
+  ok(/being computed in the background/.test(last(a).text) && page.airl === 0, 'the drag question on 2,000 activities answers that the table is on its way; nothing levelled on the page: ' + last(a).text.slice(0, 70));
+  // under 2,000 activities: at once on the page, as before
+  const sm = headless(chain(50)); s0 = none();
+  const ts = sm.dragTable('airl');
+  eq([ts.pending, ts.rows, spawned.offpage - s0, page.airl > 0], [undefined, PE.computeDragTable(sm.project, { mode: 'airl', order: sm.order }).rows, 0, true], 'under 2,000 activities the table is made at once on the page');
+  const appSrc = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  ok(appSrc.includes('dlTableSrc.pending ?') && appSrc.includes('rows in the background, the page stays free'), 'the Drag Lab caption says the rows are being computed in the background');
+}
+
 console.log('NFR-003 what stays on the page: the CPM of an edit, up to the lazy threshold');
 {
   // state/workspace.js wsCommit solves on the page up to LAZY.rows activities; above it the solve leaves the page (IMP-007, test:pl6-scale)
