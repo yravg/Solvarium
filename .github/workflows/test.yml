@@ -152,6 +152,8 @@ jobs:
       - run: npm run test:remote-store
       # Spider Gantt parity (SPG-01..33): the pure logic of the settings, layers, colours, filters, layouts and export
       - run: npm run test:gantt-parity
+      # FEAT-04: P6-exact dates of an XER import, shown by default, show / hide
+      - run: npm run test:p6-dates
       - run: npm run test:gantt-layers
       - run: npm run test:locale-parity
       # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)
