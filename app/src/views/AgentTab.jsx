@@ -100,7 +100,7 @@ function ProposalCard({ p, onDecide, onFocus }) {
       </button>
       {impactLine ? (
         <div style={{ padding: '5px 10px', fontFamily: mono, fontSize: 11, color: '#5C6B60', background: '#F6F0E2', borderTop: '1px solid #EAE0CC' }}>
-          {impactLine}{p.impact?.finishLabel ? tr('agenttab.finish', { finishLabel: p.impact.finishLabel }) : ''}
+          {impactLine}{p.impact?.finishLabel ? tr('agenttab.finish', { finishLabel: p.impact.finishLabel }) : ''}{p.impact?.plan ? tr('agenttab.impact_vs_plan', { plan: p.impact.plan, before: p.impact.cpm.before, after: p.impact.cpm.after, delta: (p.impact.cpm.delta >= 0 ? '+' : '−') + Math.abs(p.impact.cpm.delta), unit: p.impact.unit || 'd' }) : ''}
         </div>
       ) : null}
       {open ? (
