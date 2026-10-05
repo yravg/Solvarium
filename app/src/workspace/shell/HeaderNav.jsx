@@ -8,8 +8,8 @@ import { usePanels } from './adapter.js';
 import * as HN from '../logic/headerNav.js';
 import { getQuick } from '../logic/quick.js';
 
-const TAB_NAME = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', models: 'Models', assurance: 'Assurance', forensics: 'Forensics', risk: 'Risk', timecost: 'Time–Cost', reports: 'Reports', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation' };
-export const tabName = (k) => TAB_NAME[k] || k;
+const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'assurance', 'forensics', 'risk', 'timecost', 'reports', 'sim', 'how', 'drag', 'valid'];
+export const tabName = (k) => (TABS.includes(k) ? tr('ws.tab.' + k) : k);
 
 const Seg = ({ value, options, onPick, testid }) => (
   <div className="seg" role="radiogroup">{options.map(([k, l]) => <button type="button" key={k} role="radio" aria-checked={value === k ? 'true' : 'false'} className={'pill' + (value === k ? ' on' : '')} data-testid={testid + '-' + k} onClick={() => onPick(k)}>{l}</button>)}</div>

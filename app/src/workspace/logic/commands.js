@@ -10,7 +10,7 @@ import { buildViewMenu } from './viewMenu.js';
 import { canon, formatCombo } from './keys.js';
 import { getQuick } from './quick.js';
 import * as O from './appOps.js';
-import { GROUPS } from './commandLabels.js';
+import { GROUPS, CMD_LABELS } from './commandLabels.js';
 import { PRESETS } from './presets.js';
 import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
 import { applyBuiltin } from './presetOps.js';
@@ -150,6 +150,7 @@ function builtins() {
     na('exit', 'file', ['Alt+X', 'Alt+F4'], naText('exit')),
     mk({ id: 'lang-en', group: 'file', keys: ['Alt+Shift+E'], run: () => setLocale('en') }),
     mk({ id: 'lang-ru', group: 'file', keys: ['Alt+Shift+R'], run: () => setLocale('ru') }),
+    mk({ id: 'lang-id', group: 'file', keys: ['Alt+Shift+I'], keywords: ['english', 'indonesia', 'bahasa', 'inggris', 'language'], run: () => setLocale('id') }),
     // Edit
     mk({ id: 'undo', group: 'edit', keys: ['Ctrl+Z', 'Alt+BkSp'], run: (app) => app.undo(), enabled: (app) => (app._undo ? null : tr('ws.cmd.reason_noundo')) }),
     mk({ id: 'select-all', group: 'edit', keys: ['Ctrl+A'], run: (app) => O.setSel(app, O.allIds(app)), enabled: needProject, plainOnly: true }),
@@ -231,7 +232,8 @@ export function buildCommands(ctx) {
   const { app, features = [], views = null, role = 'planner', projects = [] } = ctx;
   const out = [];
   for (const c of builtins()) {
-    out.push({ ...c, label: c.labelOf ? c.labelOf() : label(c.id), groupLabel: tr('ws.grp.' + c.group), kind: 'cmd', reason: c.status === 'na' ? naText(c.id) : '' });
+    // T-17-14 (UX-19): a built-in is found by its English and its Indonesian label whatever the UI language
+    out.push({ ...c, label: c.labelOf ? c.labelOf() : label(c.id), groupLabel: tr('ws.grp.' + c.group), kind: 'cmd', reason: c.status === 'na' ? naText(c.id) : '', keywords: [...(c.keywords || []), ...(CMD_LABELS[c.id] || [])] });
   }
   // every feature screen: open it (its hotkey is the key); minRole / gated state decide enabled
   const rank = { viewer: 0, planner: 1, admin: 2 };

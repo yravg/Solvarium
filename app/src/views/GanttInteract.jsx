@@ -34,7 +34,8 @@ body.gt-forbidden,body.gt-forbidden *{cursor:not-allowed!important}
 .gt-menu .mi .hk{margin-inline-start:auto;font-family:${mono};font-size:10px;color:#8A8264}
 .gt-menu .sep{height:1px;background:#E0D6C2;margin:4px 6px}
 .gt-menu .sub{position:absolute;left:100%;top:-4px;display:none}
-.gt-menu .mi:hover>.sub,.gt-menu .mi.on>.sub{display:block}
+.gt-menu .mi:hover>.sub,.gt-menu .mi.on>.sub,.gt-menu .mi:focus-within>.sub{display:block}
+.gt-menu .mi:focus{outline:none;background:#EFE6D4;box-shadow:inset 0 0 0 1.5px #16261F}
 `;
 
 const clampX = (x, w, pad = 8) => Math.max(pad, Math.min(x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - w - pad));
@@ -43,6 +44,20 @@ const clampY = (y, h, pad = 8) => Math.max(pad, Math.min(y, (typeof window !== '
 export default function GanttInteract({ v, host, onColumns }) {
   const vRef = React.useRef(v); vRef.current = v;
   const [st, setSt] = React.useState({ tip: null, ghost: null, dtip: null, link: null, msg: null, menu: null, net: null, cell: null, armed: null, hint: null });
+  // QA-16: the menu is keyboard-driven: focus lands on its first item when it opens and goes back to the opener when it closes
+  const menuRef = React.useRef(null), menuOpener = React.useRef(null), menuOpen = !!st.menu;
+  React.useEffect(() => {
+    if (menuOpen) {
+      const a = document.activeElement; menuOpener.current = a && a !== document.body && !(a.closest && a.closest('.gt-menu')) ? a : menuOpener.current;
+      const m = menuRef.current, first = m && m.querySelector(':scope > [role="menuitem"]:not([aria-disabled="true"])');
+      if (first) first.focus({ preventScroll: true });
+      return undefined;
+    }
+    const back = menuOpener.current; menuOpener.current = null;
+    const lost = !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
+    if (back && back.isConnected && lost) back.focus({ preventScroll: true });
+    return undefined;
+  }, [menuOpen]);
   const stRef = React.useRef(st); stRef.current = st;
   const patch = (o) => setSt(s => ({ ...s, ...o }));
   const drag = React.useRef(null), tipTimer = React.useRef(0), msgTimer = React.useRef(0), raf = React.useRef(0);
@@ -376,7 +391,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     if (it.sep) return <div key={'s' + i} className="sep" />;
     const off = !!it.disabled;
     return (
-      <div key={it.id} className={'mi' + (off ? ' off' : '') + (it.danger ? ' danger' : '')} role="menuitem" aria-disabled={off || undefined} data-testid={'gt-menu-' + it.id}
+      <div key={it.id} className={'mi' + (off ? ' off' : '') + (it.danger ? ' danger' : '')} role="menuitem" tabIndex={-1} aria-disabled={off || undefined} aria-haspopup={it.sub && it.sub.length ? 'menu' : undefined} data-testid={'gt-menu-' + it.id}
         title={off ? T('reason_' + it.disabled) : undefined}
         onClick={(e) => { e.stopPropagation(); if (off || (it.sub && it.sub.length)) return; run(it, m); }}>
         <span>{label(it)}</span>
@@ -385,6 +400,30 @@ export default function GanttInteract({ v, host, onColumns }) {
       </div>
     );
   });
+
+  // QA-16: Up / Down / Home / End move inside one menu level, Right or Enter opens a submenu, Left goes back up, Enter / Space run the item,
+  // Esc closes (the window listener below), Tab closes too so focus never wanders behind an open menu
+  const menuKey = (e) => {
+    const cur = e.target.closest && e.target.closest('[role="menuitem"]'); if (!cur) return;
+    const level = cur.parentElement, items = [...level.children].filter(n => n.getAttribute('role') === 'menuitem');
+    const i = items.indexOf(cur), subOf = (n) => n.querySelector(':scope > .sub');
+    const move = (j) => { e.preventDefault(); e.stopPropagation(); if (items.length) items[(j + items.length) % items.length].focus(); };
+    switch (e.key) {
+      case 'ArrowDown': move(i + 1); return;
+      case 'ArrowUp': move(i - 1); return;
+      case 'Home': move(0); return;
+      case 'End': move(items.length - 1); return;
+      case 'ArrowRight': case 'Enter': case ' ': {
+        const sub = subOf(cur);
+        if (sub) { e.preventDefault(); e.stopPropagation(); const f = sub.querySelector(':scope > [role="menuitem"]'); if (f) f.focus(); return; }
+        if (e.key === 'ArrowRight') return;
+        e.preventDefault(); e.stopPropagation(); cur.click(); return;
+      }
+      case 'ArrowLeft': { const up = level.classList.contains('sub') ? level.closest('[role="menuitem"]') : null; if (up) { e.preventDefault(); e.stopPropagation(); up.focus(); } return; }
+      case 'Tab': e.preventDefault(); patch({ menu: null }); return;
+      default:
+    }
+  };
 
   const fail2 = (r) => { if (r && !r.ok) say(r.text); else if (r && (r.committed || r.label)) say(r.label, 'ok'); };
   const tip = st.tip;
@@ -412,7 +451,7 @@ export default function GanttInteract({ v, host, onColumns }) {
       {st.menu ? (() => {
         const m = st.menu, items = itemsFor(m), viewer = ed.role === 'viewer';
         return (
-          <div className="gt-menu" role="menu" data-testid={'gt-menu-' + m.kind} style={{ left: clampX(m.x, 220), top: clampY(m.y, 40 + items.length * 30) }} onContextMenu={e => e.preventDefault()}>
+          <div ref={menuRef} className="gt-menu" role="menu" data-testid={'gt-menu-' + m.kind} style={{ left: clampX(m.x, 220), top: clampY(m.y, 40 + items.length * 30) }} onContextMenu={e => e.preventDefault()} onKeyDown={menuKey}>
             {renderItems(items, m)}
             {viewer ? <div style={{ margin: '4px 8px 2px', padding: '6px 4px 2px', borderTop: '1px solid #E0D6C2', fontSize: 10.5, color: '#8A8264', maxWidth: 240, whiteSpace: 'normal' }} data-testid="gt-menu-viewer-note">{T('viewer_note')}</div> : null}
           </div>

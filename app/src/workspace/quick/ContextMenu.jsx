@@ -10,6 +10,13 @@ export default function ContextMenu({ menu }) {
   const [pos, setPos] = useState({ x: menu.x, y: menu.y });
   const [at, setAt] = useState(() => stepMenu(menu.items, -1, 1));
   const close = () => getQuick().closeMenu();
+  // T-17-14 (QA-16): real focus follows the active item (screen readers announce it), and closing gives focus back to the opener
+  const opener = useRef(typeof document !== 'undefined' ? document.activeElement : null);
+  useEffect(() => () => {
+    const back = opener.current, a = document.activeElement;
+    if (back && back.isConnected && back !== document.body && (!a || a === document.body || !a.isConnected)) { try { back.focus({ preventScroll: true }); } catch { /* gone */ } }
+  }, []);
+  useEffect(() => { const el = ref.current, b = el && el.querySelector('[data-cm-idx="' + at + '"]'); if (b && el.contains(document.activeElement)) b.focus({ preventScroll: true }); }, [at, pos]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (el) setPos(clampPos(menu.x, menu.y, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight));
@@ -41,7 +48,7 @@ export default function ContextMenu({ menu }) {
       {menu.items.map((it, i) => it.type === 'head'
         ? <div key={'h' + i} className="wq-cm-head">{it.title}</div>
         : (
-          <button type="button" key={it.key + i} role="menuitem" className={'wq-cm-item' + (i === at ? ' at' : '') + (it.disabled ? ' off' : '') + (it.danger ? ' danger' : '')} data-testid={'wq-cm-' + it.key}
+          <button type="button" key={it.key + i} role="menuitem" tabIndex={i === at ? 0 : -1} data-cm-idx={i} className={'wq-cm-item' + (i === at ? ' at' : '') + (it.disabled ? ' off' : '') + (it.danger ? ' danger' : '')} data-testid={'wq-cm-' + it.key}
             aria-disabled={it.disabled ? 'true' : undefined} title={it.disabled ? it.reason : undefined} onMouseEnter={() => !it.disabled && setAt(i)} onClick={() => run(it)}>
             <span className="ck">{it.on ? '\u2713' : ''}</span>
             <span className="l">{it.label}</span>
