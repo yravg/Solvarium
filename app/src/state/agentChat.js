@@ -28,6 +28,8 @@ import { growCalendars } from './shared.js';
 import { ANALYSIS_TABS } from '../analysis/context.js';
 import { collectFindings } from '../analysis/reports/collect.js';
 import { readRegister } from '../analysis/forensics/eot.js';
+import { accessReason, autoApplyVerdict, readApplyMode, writeApplyMode } from '../agent/autoApply.js';
+import { getRole } from '../projects/role.js';
 
 // Schedule-agent answers that have an analysis screen behind them get a chip that opens it.
 const SCREEN_OF = {
@@ -366,7 +368,8 @@ export const agentChatActions = {
       (this.spiderRunOf(this.leveled) && this.spiderOn() ? S.levelSpiderAsync(this.spiderSyncEdit(proj)) : S.levelAsync(order, proj).catch(() => S.level(order, proj))).then(r => { this._relevel = 0; if (this.project === p0 && this.order === o0) this.agentDecide(msgT, true, draft, by, r); });
       return;
     }
-    this.snapUndo('Accept'); this._wsAccepts = (this._wsAccepts | 0) + 1; // counted in the unsaved-changes prompt (F02)
+    const auto = !!this._autoApply; // AGT-003: the same path, called by agentAutoApply instead of the Accept button
+    this.snapUndo(auto ? 'Auto-apply' : 'Accept'); this._wsAccepts = (this._wsAccepts | 0) + 1; // counted in the unsaved-changes prompt (F02)
     const auditChanges = diffProjects(this.project, proj);
     const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
     const preEdit = this.cloneProject(this.project).activities; // the scenario's base for Review edits / merge (workspace F80)
@@ -412,7 +415,7 @@ export const agentChatActions = {
     this.setState(s => {
       const msgs = s.agent.msgs.slice();
       const i = msgs.findIndex(m => m.t === msgT);
-      if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'accepted', scenarioName: landed } };
+      if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'accepted', scenarioName: landed, ...(auto ? { auto: true } : {}) } };
       return {
         agent: { ...s.agent, msgs },
         display: wasLeveled ? 'airl' : 'cpm',
@@ -431,8 +434,8 @@ export const agentChatActions = {
       chips: [], mode: 'rules', scenarioLine: landed,
     });
     this.parityStale('agent proposal accepted');
-    this.pushUpdate('accepted', (draft ? 'Draft · ' : 'Scenario · ') + landed, `${prop.summary} · ${before}${unit} → ${after}${unit}`);
-    { const t = this.agentProjectTag(); (this.auditLog || (this.auditLog = createAuditLog())).append({ user: 'local user', project: t.project, version: t.version, text: prop.summary, before: before + unit, after: after + unit, changes: auditChanges }); }
+    this.pushUpdate('accepted', (auto ? 'Auto · ' : '') + (draft ? 'Draft · ' : 'Scenario · ') + landed, `${prop.summary} · ${before}${unit} → ${after}${unit}`, auto ? 'auto' : undefined);
+    { const t = this.agentProjectTag(); (this.auditLog || (this.auditLog = createAuditLog())).append({ user: 'local user', project: t.project, version: t.version, text: prop.summary, before: before + unit, after: after + unit, changes: auditChanges, ...(auto ? { tag: 'auto' } : {}) }); }
     if (this.lessons) {
       const userMsg = ag.msgs.slice(0, idx).reverse().find(m => m.role === 'user');
       const tag = this.agentProjectTag();
@@ -440,11 +443,45 @@ export const agentChatActions = {
         project: tag.project, version: tag.version, session: ag.sessionId,
         request: userMsg ? userMsg.text : prop.summary, summary: prop.summary,
         impact: `${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit})`,
-        nodes: chipNodeIds(tag.project, ag.msgs[idx].chips || []),
+        nodes: chipNodeIds(tag.project, ag.msgs[idx].chips || []), ...(auto ? { tag: 'auto' } : {}),
       });
       this.setState(s => ({ agent: { ...s.agent, brainRev: s.agent.brainRev + 1 } }));
     }
     if (this.state.dcma) this.runDcmaChecks();
+  },
+  // ---------- AGT-003 Agent auto-apply (agent/autoApply.js): a per-user setting, 'accept' (default) | 'auto' ----------
+  agentApplyMode() { return (this.state.agent && this.state.agent.applyMode) || readApplyMode(); },
+  agentApplySet(applyMode) { writeApplyMode(applyMode); this.setState(s => ({ agent: { ...s.agent, applyMode: readApplyMode() } })); },
+  // Called by agentReply after every proposal lands on the thread. In auto mode a valid Agent-mode proposal is applied through agentDecide,
+  // the ONE Accept path (AST-005 destination: a new scenario, or the current draft when the planner chose so); anything else keeps the card
+  // and says why in one line (proposal.held). Compare / what-if scenarios never come here: chatWire makes scenarios, no proposal.
+  agentAutoApply(t) {
+    const ag = this.state.agent, idx = ag.msgs.findIndex(m => m.t === t);
+    if (idx < 0) return;
+    const m = ag.msgs[idx], prop = m.proposal;
+    const held = (reason) => this.setState(s => { const msgs = s.agent.msgs.slice(), i = msgs.findIndex(x => x.t === t); if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, held: tr('agenttab.held_for_accept', { reason }) } }; return { agent: { ...s.agent, msgs } }; });
+    let by = ''; try { by = JSON.parse(localStorage.getItem('airl.ws.F74.by')) || ''; } catch { /* none */ }
+    const v = autoApplyVerdict({
+      applyMode: this.agentApplyMode(), chatMode: ag.chatMode, proposal: prop, card: m.card,
+      role: this.state.role === 'viewer' ? 'viewer' : getRole(), access: prop ? accessReason(this.project, prop, by) : null,
+      bigLeveled: !!(this.leveled && this.leveled.ok && this.project.activities.length >= 2000),
+    });
+    if (!v.auto) { if (v.reason) held(v.reason); return; }
+    const n0 = ag.msgs.length;
+    this._autoApply = true;
+    try { this.agentDecide(t, true, !!ag.applyDraft); } finally { this._autoApply = false; }
+    this.setState(s => s, () => { // after React commits the batch agentDecide wrote
+      const after = this.state.agent.msgs, now = after.find(x => x.t === t);
+      if (!now || now.proposal.status !== 'accepted') { // the Accept path refused it (loop, CPM, another project): its warning is on the thread, the card stays
+        const w = after.slice(n0).find(x => x.warn);
+        held(w ? 'validation (' + String(w.text).split('\n')[0] + ')' : 'validation');
+        return;
+      }
+      this.agentPush({
+        role: 'agent', mode: 'rules', chips: [], text: tr('agenttab.auto_applied'),
+        refs: [{ kind: 'undo', label: tr('agenttab.auto_undo') }, { kind: 'apply', label: tr('agenttab.auto_switch_back') }],
+      });
+    });
   },
   // Claude (login) runs the Claude Code CLI of this computer: only the local dev / preview server offers it
   modelPresets() { return PROVIDER_PRESETS.filter(x => x.kind !== 'claude-cli' || this.state.agent.modelMode === 'server'); },
@@ -469,6 +506,7 @@ export const agentChatActions = {
           onProvider: (id) => this.agentModelSet(id === 'rules' ? { on: false } : { on: true, providerId: id }),
           onModel: (model) => this.agentModelSet({ provider: { id: prov.id, model } }),
           mode: ag.chatMode || 'agent', onMode: (chatMode) => this.setState(s => ({ agent: { ...s.agent, chatMode } })),
+          apply: this.agentApplyMode(), onApply: (v) => this.agentApplySet(v), // AGT-003
         };
       })(),
       onAgOpenModels: () => this.setState({ tab: 'models' }),
@@ -564,6 +602,8 @@ export const agentChatActions = {
         onClick: r.kind === 'activity' && r.id ? () => this.setState({ tab: 'gantt', selection: r.id })
           : r.kind === 'lesson' && r.session ? () => this.agentSessionOpen(r.session)
           : r.kind === 'screen' && r.to ? () => this.setState(s => ({ tab: r.to[0], menu: null, sub: r.to[1] ? { ...s.sub, [r.to[0]]: r.to[1] } : s.sub }))
+          : r.kind === 'undo' ? () => this.undo() // AGT-003: the auto-applied change
+          : r.kind === 'apply' ? () => this.agentApplySet('accept')
           : null,
       })),
       onFork: m.role === 'agent' && ag.sessionId ? () => this.agentFork(m.t) : null,
@@ -572,7 +612,7 @@ export const agentChatActions = {
         t: m.t, status: m.proposal.status, summary: m.proposal.summary,
         expired: m.proposal.status === 'pending' && !!sessProject && sessProject !== tag.project,
         from: sessProject,
-        structural: !!m.proposal.structural, planOnly: !!m.proposal.planOnly,
+        structural: !!m.proposal.structural, planOnly: !!m.proposal.planOnly, held: m.proposal.held || null, auto: !!m.proposal.auto,
         matches: m.proposal.matches || m.matches || [],
         scenarioName: m.proposal.scenarioName || null,
         impact: m.proposal.impact || null,
@@ -601,7 +641,7 @@ export const agentChatActions = {
     const KIND_CLR = { accepted: '#2F6B4F', rejected: '#8A8264', level: '#3E7CB1', optimize: '#D9482B', dcma: '#7D5BA6', data: '#C88A2D', loaded: '#5C6B60', reset: '#5C6B60' };
     out.agUpdates = st.updates.slice(0, 30).map(u => ({
       key: u.t, title: u.title, detail: u.detail,
-      kind: KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#5C6B60',
+      kind: u.tag === 'auto' ? 'AUTO' : KIND_LBL[u.kind] || u.kind.toUpperCase(), color: KIND_CLR[u.kind] || '#5C6B60', tag: u.tag || null,
       time: String(u.when.getHours()).padStart(2, '0') + ':' + String(u.when.getMinutes()).padStart(2, '0'),
     }));
     const scenarios = this.scenarios || [];

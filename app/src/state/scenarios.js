@@ -16,8 +16,8 @@ export const scenarioActions = {
     if (!c || !c.cutoffId || !this.projApi) return;
     try { if (this.projApi.markParityStale(c.cutoffId, reason)) this.projLoad(); } catch { /* version gone */ }
   },
-  pushUpdate(kind, title, detail) {
-    this.setState(s => ({ updates: [{ t: Date.now() + Math.random(), kind, title, detail: detail || '', when: new Date() }, ...s.updates].slice(0, 60) }));
+  pushUpdate(kind, title, detail, tag) { // tag: 'auto' marks an Accept the agent made itself (AGT-003), so the Changes views show auto vs accepted
+    this.setState(s => ({ updates: [{ t: Date.now() + Math.random(), kind, title, detail: detail || '', when: new Date(), ...(tag ? { tag } : {}) }, ...s.updates].slice(0, 60) }));
   },
   // ---------- scenarios (PlanLab-style named forks) ----------
   // Entry: { id, name, parent, creator ('user' | 'agent'), dataDate, createdAt, project, base, order, orderRule, changeBaseline, wasLeveled,
