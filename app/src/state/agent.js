@@ -32,6 +32,7 @@ export const agentActions = {
     this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { ...m, t }] } }));
     // AGT-010 / AST-013: every number of the reply gets its source; a model's number that has none is flagged (agent/sources.js)
     if (m.role === 'agent') import('../agent/sources.js').then(S => S.annotate(this, t)).catch(() => {});
+    return t;
   },
   agentSetBusy(b) { this.setState(s => ({ agent: { ...s.agent, busy: b } })); },
   // Model layer: patch = { on, providerId, provider: { id, baseUrl, apiKey, model, disconnect } }.
@@ -115,7 +116,8 @@ export const agentActions = {
     const elapsedMs = Date.now() - turn.t0;
     const cls = classifyQuery(turn.text, { queryType: turn.queryType, structural: turn.structural, intentKind: turn.intentKind, hasProposal: !!msg.proposal });
     const steps = buildProcessingSteps(turn.text, { templateId: cls.templateId, chips: msg.chips, hasProposal: !!msg.proposal, elapsedMs, structural: turn.structural, mode: msg.mode });
-    this.agentPush({ ...msg, elapsedMs, template: cls.templateId, steps, tool: turn.tool, tier: turn.tier });
+    const t = this.agentPush({ ...msg, elapsedMs, template: cls.templateId, steps, tool: turn.tool, tier: turn.tier });
+    if (msg.proposal && this.agentAutoApply) this.setState(s => s, () => this.agentAutoApply(t)); // AGT-003: once the reply is in state (React batches agentPush), a valid Agent proposal goes through Accept in auto-apply mode
   },
   // ---------- agent sessions (history), forks, knowledge network ----------
   // Switching chats mid-reply would drop the pending reply into the other chat.
