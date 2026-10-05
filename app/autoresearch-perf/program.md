@@ -27,7 +27,8 @@ behaviour-neutral when not listed. The single-file edition (`SM_SINGLE=1`, used 
 always resolves every loader to its eager twin: it must stay one entry chunk.
 
 ## Rules
-- Keep only what improves the score by more than `NOISE` (15 points, about the run-to-run spread) with green suites.
+- Keep only what improves the score by more than `NOISE` (60 points; identical builds spread 1270-1403, measured) with green suites.
+  A knob that moves no bytes (e.g. the modulepreload polyfill) is judged by repeated `--once` runs, not one step.
 - One idea per experiment; log every one in `results.tsv` (append-only, committed), keep or discard.
 - Discard = restore `perf.config.mjs` from `best.snapshot.mjs` (a file copy; never `git stash`, worktrees share it).
 - Never trade correctness for speed: every screen must still open (journey.mjs opens every window), no page errors.
