@@ -102,9 +102,9 @@ console.log('GEN-016 generateStrategies order-only: durations identical, as-plan
   big.ext = {};
   let spawned = 0;
   const fakeSpawn = () => { spawned++; const w = { onmessage: null, onerror: null, terminate() {}, postMessage(m) { setTimeout(() => w.onmessage({ data: { res: JOBS[m.name](...m.args) } }), 0); } }; return w; };
-  const far = await generateAsync(big, { vary: 'order', seed: 7, maxStrategies: 3, budgetMs: 15000, maxCombos: 3 }, fakeSpawn);
+  const far = await generateAsync(big, { vary: 'order', seed: 7, maxStrategies: 3, maxCombos: 3 }, fakeSpawn); // no wall-clock budget: the pair below must see the same points
   ok(spawned === 1 && far.mode === 'order' && far.strategies.length >= 1 && far.strategies.every(s => s.project.activities.every((a, i) => a.dur === big.activities[i].dur)), '2,000+ activities: one worker, order-only result, durations identical');
-  const far2 = await generateAsync(big, { vary: 'order', seed: 7, maxStrategies: 3, budgetMs: 15000, maxCombos: 3 }, fakeSpawn);
+  const far2 = await generateAsync(big, { vary: 'order', seed: 7, maxStrategies: 3, maxCombos: 3 }, fakeSpawn);
   eq(far2.strategies.map(s => [s.label, s.finish]), far.strategies.map(s => [s.label, s.finish]), 'and deterministic for the seed off the page');
 }
 
