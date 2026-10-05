@@ -17,6 +17,7 @@
 // (a.cstr, a.status, a.actStart, a.actFinish, a.remain, a.kind); P6's own
 // dates and the raw values stay in `meta` for comparison.
 import { makeCalendar, toXER, wdBetween } from '../engine/engine.js';
+import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.js';
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
 
 // ------------------------------------------------------------ encoding
@@ -276,7 +277,7 @@ export function xerToProject(textOrParsed, opts = {}) {
   let blLatest = null, tgtLatest = null;
 
   // ---- activities
-  const ids = new Set(); const idOf = {}; const activities = []; const actuals = {}; const constraints = []; const p6Dates = {}; const byStatus = {}; const byType = {};
+  const ids = new Set(); const idOf = {}; const activities = []; const actuals = {}; const constraints = []; const p6Dates = {}; const byStatus = {}; const byType = {}; const p6Raw = {};
   const dupCodes = [], unknownCstr = [];
   myTasks.sort((a, b) => num(a.task_id) - num(b.task_id));
   for (const t of myTasks) {
@@ -339,6 +340,8 @@ export function xerToProject(textOrParsed, opts = {}) {
       if (act.tgtFinish != null) act.blFinish = act.tgtFinish;
     }
     const ES = parseP6Date(t.early_start_date), EF = parseP6Date(t.early_end_date), LS = parseP6Date(t.late_start_date), LF = parseP6Date(t.late_end_date);
+    // FEAT-04: every P6 date of the row with its hours (display only: show / hide P6 dates); the engine never reads them
+    p6Raw[id] = { ES, EF, LS, LF, AS: aS, AF: aF, RS: parseP6Date(t.restart_date), RF: parseP6Date(t.reend_date), TS: tS, TE: tF };
     p6Dates[id] = { ES: isoDT(ES), EF: isoDT(EF), LS: isoDT(LS), LF: isoDT(LF), ESd: dayIndex(ES, day0), EFd: dayIndex(EF, day0), LSd: dayIndex(LS, day0), LFd: dayIndex(LF, day0), TF_days: t.total_float_hr_cnt === '' || t.total_float_hr_cnt == null ? null : Math.round(num(t.total_float_hr_cnt) / hpd), driving: t.driving_path_flag === 'Y' };
   }
   if (dupCodes.length) warn(dupCodes.length + ' duplicate task_code(s) suffixed with ~n: ' + dupCodes.slice(0, 5).join(', '));
@@ -514,6 +517,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     ...(extLinks.length ? { extLinks, extStubs } : {}),
     ...(nMemo ? { ext: { U04: { notes } } } : {}),
     ...(acCount ? { actualCostSource: 'import' } : {}),
+    ...((p6x) => (p6x ? { p6Exact: p6x } : {}))(opts.p6Exact === false ? null : buildP6Exact(isoDate(day0), p6Raw)), // MS Project XML passes false: those are not P6 dates
     note: 'Imported from XER "' + (proj.proj_short_name || '') + '" — ' + activities.length + ' activities, ' + links + ' relationships, data date ' + (isoDT(dataDate) || 'n/a') + '.',
     refOptimal: null, refCPM: null,
   };
@@ -685,6 +689,12 @@ export function writeBackXER(xer, project, opts = {}) {
       const fin = a.actFinish != null ? a.actFinish : (a.actStart || 0) + a.dur;
       const fIdx = fa ? Math.round((Date.UTC(fa.getUTCFullYear(), fa.getUTCMonth(), fa.getUTCDate()) - day0) / 86400000) + (fa.getUTCHours() + fa.getUTCMinutes() > 0 ? 1 : 0) : null;
       row.act_end_date = fa && fIdx === fin ? s.act_end_date : fin > (a.actStart || 0) ? p6Stamp(dayMs(fin - 1), shiftEnd(k)) : p6Stamp(dayMs(fin), shiftStart(k));
+    }
+    // FEAT-04: the early / late columns carry the P6 date the import kept, with its hours, where the engine still puts it on the same day
+    const p6r = project.p6Exact ? p6Of(project, a.id) : null;
+    if (p6r) for (const [f, key, fin] of [['early_start_date', 'ES', false], ['early_end_date', 'EF', true], ['late_start_date', 'LS', false], ['late_end_date', 'LF', true]]) {
+      const d = row[f] ? parseP6Date(row[f]) : null;
+      if (d && p6r[key] != null && p6Day(p6r[key], fin && a.dur > 0) === Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())) row[f] = p6ExactStamp(p6r[key]);
     }
   }
 
