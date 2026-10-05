@@ -353,6 +353,7 @@ export function parseCalendarDate(message) {
   return null;
 }
 const startUtcOf = (startDate) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(2024, 6, 15); }; // state/schedule.js startUTC
+export const CSTR_TYPES = ['SNET', 'SNLT', 'FNET', 'FNLT', 'MSO', 'MFO', 'ALAP'];
 const cstrLabel = (c) => (c && c.type ? (c.type === 'ALAP' ? 'ALAP' : c.type + ' day ' + c.day) : '');
 export function parseConstraintIntent(message, ctx = {}) { // ctx.startDate: 'yyyy-mm-dd' of day 0 (the app's start date), for a calendar date in the prompt
   const lower = String(message).toLowerCase();
@@ -574,7 +575,7 @@ export const EDIT_OPS = ['multiply_duration', 'add_duration_days', 'set_duration
 export function resolveEditIntent(project, rawMessage, filtOverride, opOverride, ctx = {}) { // ctx.startDate: day 0 for calendar dates (FEAT-13)
   const message = normalizeMessage(rawMessage, project); // autoresearch rewrites (synonyms, ID, abbreviations); identity at baseline
   let crew = parseCrewIntent(project, message);
-  const cons = crew ? null : parseConstraintIntent(message, ctx);
+  let cons = crew ? null : parseConstraintIntent(message, ctx);
   let { kind, value, source, pct: prodPct } = crew ? { kind: 'set_resource', value: crew.qty } : cons ? { kind: 'set_constraint', value: cons.cstr ? cons.cstr.day : 0 } : detectIntent(message);
   if (kind === 'unknown' && opOverride && EDIT_OPS.includes(opOverride.kind) && Number.isFinite(opOverride.value)) {
     ({ kind, value } = opOverride);
@@ -584,6 +585,10 @@ export function resolveEditIntent(project, rawMessage, filtOverride, opOverride,
       crew = { qty: Math.max(0, Math.round(value)), resource: r, scopeText: message };
       value = crew.qty;
     }
+  }
+  if (kind === 'unknown' && opOverride && opOverride.kind === 'set_constraint' && opOverride.cstr && CSTR_TYPES.includes(opOverride.cstr.type) && Number.isFinite(opOverride.cstr.day)) { // FEAT-14: the model's set_constraint op
+    cons = { cstr: { type: opOverride.cstr.type, day: Math.round(opOverride.cstr.day) }, label: cstrLabel(opOverride.cstr) + (opOverride.date ? ' (' + opOverride.date + ')' : ''), date: opOverride.date || null };
+    kind = 'set_constraint'; value = cons.cstr.day;
   }
   if (kind === 'unknown') return { kind, ok: false };
   // the crew words name the resource being set, not the scope
