@@ -1414,7 +1414,7 @@ export function buildHousekeepingProposal(project, cpm) {
 }
 
 /** Dry-run CPM impact for a pending proposal (no AIRL). */
-export function estimateProposalImpact(project, proposal, solve, spanFn) {
+export function estimateProposalImpact(project, proposal, solve, spanFn, measure = null) { // measure(sched, project) -> { cost, over } (UX-17 mini table)
   if (!proposal || (!proposal.edits?.length && !proposal.structural && !proposal.project)) return null;
   try {
     const edited = proposal.project || (proposal.structural
@@ -1429,7 +1429,8 @@ export function estimateProposalImpact(project, proposal, solve, spanFn) {
     if (!afterSched?.ok) return null;
     const before = spanFn ? spanFn(beforeSched) : beforeSched.makespan;
     const after = spanFn ? spanFn(afterSched) : afterSched.makespan;
-    return { before, after, delta: after - before, finishLabel: null, makespanAfter: afterSched.makespan };
+    let kpi = null; if (measure) { try { kpi = { before: measure(beforeSched, project), after: measure(afterSched, proj) }; } catch { kpi = null; } }
+    return { before, after, delta: after - before, finishLabel: null, makespanAfter: afterSched.makespan, ...(kpi ? { kpi } : {}) };
   } catch {
     return null;
   }
