@@ -143,7 +143,7 @@ export const agentChatActions = {
           const modeTag = 'llm:' + prov.id + '/' + prov.model;
           if (out.toolArgs) {
             // The model phrases the edit; agent.js decides it (wording and #mentions win).
-            const norm = normalizeArgs(p, out.toolArgs, msg);
+            const norm = normalizeArgs(p, out.toolArgs, msg, this.state.startDate);
             const r = Agent.resolveEditIntent(p, msg, norm.filter, norm, { startDate: this.state.startDate });
             if (r.ok) {
               await this.agentReply({
