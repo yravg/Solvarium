@@ -1,0 +1,104 @@
+// Strict review 2026-10-05, what-if track (T-04-10): FEAT-01 (the chat what-if table scores on the levelled plan of the Scenarios window, CPM beside it),
+// UX-03 (productivity down p% = duration / (1 - p), the proposal impact quoted against the levelled plan on screen), FEAT-02 (single what-ifs keep the
+// SIMOPS exclusion groups and report time windows), FEAT-19 (the table and notes of the what-if reply follow the UI locale).
+// Pure node, synthetic data only. Usage: npm run test:whatif-review
+import { readFileSync } from 'node:fs';
+import * as E from '../src/engine/engine.js';
+import { applyIntent, whatIfRows, whatIfTable, enforceSpace } from '../src/agent/generative.js';
+import { resolveEditIntent, productivityFactor, parseDurationIntent } from '../src/agent/agent.js';
+import * as W from '../src/workspace/logic/chatWire.js';
+import { planFor, PLAN_NAME } from '../src/workspace/logic/scenarioPlan.js';
+import { scheduleApi } from '../src/agent/scheduleApi.js';
+import { normalizeExclusion, exclusionViolations } from '../src/workspace/logic/optSoft.js';
+import { setLocale } from '../src/i18n/index.js';
+import { buildOffshore } from './fixture-offshore.mjs';
+import { loadKit } from './agent-harness.mjs';
+
+let n = 0, fails = 0;
+const ok = (c, m) => { n++; if (!c) { fails++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };
+const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+const clone = (p) => ({ ...p, activities: p.activities.map(a => ({ ...a, preds: a.preds.map(l => ({ ...l })), req: { ...a.req } })), resources: p.resources.map(r => ({ ...r })) });
+const fakeApp = (project) => { const app = { project, E, state: { startDate: '2024-07-15', anim: { phase: 'idle' } }, scenarios: [], saved: 0, order: E.makeOrder(project, 'LST'), orderRule: 'LST', activeScenarioId: null,
+  span: (r) => r.makespanWd, unit: () => 'd', cloneProject: clone, saveScenarios() { this.saved++; }, setState() {}, levelPlan: (o, p) => E.airl(p, o), schedule: () => scheduleApi(app) }; return app; };
+const rowsOf = (text) => text.split('\n').filter(l => l.startsWith('|')).map(l => l.split('|').slice(1, -1).map(c => c.trim()));
+const off = buildOffshore();
+const levelled = (p) => E.airl(p, E.makeOrder(p, 'LST'));
+
+console.log('FEAT-01 the chat what-if table scores on the levelled plan (AIRL by default), the CPM finish beside it');
+{
+  const app = fakeApp(off), r = W.chatWire(app, 'gandakan HLV');
+  const t = rowsOf(r.text), head = t[0], base = t[2], sc = t[3];
+  ok(head.includes('CPM finish') && /AIRL plan/.test(r.text), 'the header names the AIRL plan and the table has a CPM finish column');
+  const fi = head.indexOf('Finish'), ci = head.indexOf('Change (days)');
+  ok(Number(base[fi]) === app.span(levelled(off)), 'the open schedule row is its AIRL levelled finish (' + base[fi] + '), not CPM (' + E.solveCPM(off).makespanWd + ')');
+  ok(Number(sc[ci]) < 0, 'a second HLV gives a negative change in the chat table (' + sc[ci] + ')');
+  ok(src('workspace/logic/chatWire.js').includes('planFor(') && src('workspace/windows/F80Window.jsx').includes('planFor('), 'chat and F80 share one plan function (scenarioPlan.planFor)');
+  const cpmApp = fakeApp(off), x = planFor(cpmApp, off, { engine: 'cpm' });
+  ok(x.used === 'cpm' && x.res.makespanWd === E.solveCPM(off).makespanWd, 'the CPM engine choice of F80 still scores on CPM');
+  ok(PLAN_NAME.airl === 'AIRL' && PLAN_NAME.spider === 'Spider RSC', 'plan names for the header');
+}
+
+console.log('UX-03 productivity down p% means duration / (1 - p)');
+{
+  ok(productivityFactor(20) === 1.25 && productivityFactor(50) === 2, 'factor: 20% -> x1.25, 50% -> x2');
+  const d = parseDurationIntent('Piling productivity drops 20%');
+  ok(d && d.value === 1.25 && d.source === 'productivity_down', 'the parser maps 20% to x1.25');
+  const p0 = E.buildConstruction(), r = resolveEditIntent(p0, 'What if #Piling productivity drops 20%?');
+  ok(r.ok && r.value === 1.25, 'resolveEditIntent: x1.25');
+  ok(/Productivity −20% ⇒ duration ×1\.25/.test(r.summary), 'the step trace states the mapping: ' + r.summary.split('\n')[0]);
+  const e = r.proposal.edits.find(x => x.activityId === 'A7');
+  ok(e && e.before === 9 && e.after === 11, 'A7 9 -> 11 (9 x 1.25 = 11.25)');
+  ok(parseDurationIntent('productivity down 100%') === null || parseDurationIntent('productivity down 100%').source !== 'productivity_down', 'a 100% drop is not turned into an infinite duration');
+}
+
+console.log('UX-03 the proposal impact is quoted against the levelled plan on screen');
+{
+  const K = await loadKit(), app = K.makeApp(E.buildConstruction());
+  app.leveled = app.levelPlan(); app.leveled.ok = app.leveled.ok !== false;
+  const lev = app.span(app.leveled), cpm = app.span(E.solveCPM(app.project));
+  await app.agentSend('Productivity of all #Piling activities is down 20%');
+  const p = app.state.agent.msgs.at(-1).proposal;
+  ok(p && p.impact && p.impact.plan === 'AIRL' && p.impact.before === lev, 'impact before = the levelled span on screen (' + lev + '), CPM ' + cpm);
+  ok(p.impact.cpm && p.impact.cpm.before === cpm, 'the CPM before/after rides along for the second line');
+  const app2 = K.makeApp(E.buildConstruction()); app2.leveled = null;
+  await app2.agentSend('Productivity of all #Piling activities is down 20%');
+  const p2 = app2.state.agent.msgs.at(-1).proposal;
+  ok(p2 && p2.impact && !p2.impact.plan && p2.impact.before === cpm, 'with no levelled plan on screen the impact stays CPM');
+  ok(src('views/AgentTab.jsx').includes("tr('agenttab.impact_vs_plan'"), 'the card prints the levelled label and the CPM delta');
+}
+
+console.log('FEAT-02 single what-ifs keep the SIMOPS exclusion groups');
+{
+  const groups = normalizeExclusion(off.ext.OPT.exclusion, off);
+  const r = applyIntent(off, { kind: 'parallelise', ids: ['PLTB-JKT', 'PLTB-PL'] });
+  ok(r.ok && r.space && r.space.groups === 3, 'the result carries a space report');
+  ok(exclusionViolations(groups, levelled(r.project)).length === 0, 'the levelled plan of the scenario has no SIMOPS clash');
+  ok(r.space.resolved.some(v => v.group === 'SIMOPS PLTB'), 'the PLTB clash is reported as serialised');
+  const hard = (p) => p.activities.flatMap(a => a.preds.filter(l => !l.soft).map(l => l.id + '>' + a.id)).sort().join();
+  ok(hard(r.project) === hard(off), 'hard logic is untouched (soft links only)');
+  const w = W.chatWire(fakeApp(off), 'run #PLTB-JKT and #PLTB-PL in parallel'), head = rowsOf(w.text)[0];
+  ok(head.includes('SIMOPS clashes') && /SIMOPS: PLTB-JKT and PLTB-PL share SIMOPS PLTB; serialised/.test(w.text), 'the chat reply has the SIMOPS column and the caveat');
+  // a plain edit (resolveEditIntent) inside a compare also passes the space check
+  const c = W.chatWire(fakeApp(off), 'Compare: gandakan HLV vs assume 30% monsoon downtime for the HLV');
+  ok(c && c.scenarios && c.scenarios.length === 2, 'Compare: second HLV vs monsoon downtime makes two scenarios (downtime no longer read as an empty delay)');
+  // time windows (domain.timeWindows)
+  const tw = { ...clone(off), domain: { timeWindows: { 'PLTB-HUC': { due: 5 } } } };
+  const t = applyIntent(tw, { kind: 'scale_resource', res: 'HLV', cap: 2 });
+  ok(t.ok && t.space.windows.some(x => x.id === 'PLTB-HUC' && x.due === 5), 'a missed due day is reported');
+  const plain = enforceSpace(E.buildConstruction(), { ok: true, project: E.buildConstruction(), changeSet: [] });
+  ok(!plain.space, 'no groups and no windows: no space report, nothing changes');
+}
+
+console.log('FEAT-19 the what-if reply follows the UI locale');
+{
+  setLocale('id');
+  const r = W.chatWire(fakeApp(off), 'gandakan HLV');
+  setLocale('en');
+  ok(/skenario dibuat dari satu permintaan/.test(r.text) && rowsOf(r.text)[0].includes('Selesai') && rowsOf(r.text)[0].includes('Bentrok SIMOPS'), 'Indonesian header, table columns and SIMOPS column');
+  ok(/diurutkan dengan tautan FS lunak/.test(r.text), 'Indonesian SIMOPS caveat');
+  const t = whatIfTable(whatIfRows([{ name: 'a', project: off }], (p) => { const c = E.solveCPM(p); return { makespan: c.makespanWd, res: c }; }));
+  ok(t.startsWith('| Scenario | Finish |'), 'whatIfTable keeps English defaults for callers without labels');
+}
+
+console.log(`\n${n - fails} / ${n} checks OK`);
+process.exit(fails ? 1 : 0);

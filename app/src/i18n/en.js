@@ -3581,6 +3581,7 @@ export default {
   'agenttab.expired_from': 'Expired · from {from}',
   'agenttab.filter': 'filter',
   'agenttab.finish': ' · finish {finishLabel}',
+  'agenttab.impact_vs_plan': ' · vs the levelled plan ({plan}); CPM {before}{unit} → {after}{unit} ({delta}{unit})',
   'agenttab.fork': 'Fork',
   'agenttab.gantt': 'Gantt',
   'agenttab.helpful': 'Helpful',

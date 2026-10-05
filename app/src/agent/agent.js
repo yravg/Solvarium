@@ -245,13 +245,13 @@ export function parseLagIntent(message) {
   return { kind: m[3] === 'after' ? 'add_lag_after' : 'add_lag_before', value: days };
 }
 
+/** UX-03: duration factor of a productivity drop of pct % (duration = work / productivity), 4 decimals */
+export const productivityFactor = (pct) => Math.round(10000 / (1 - pct / 100)) / 10000;
 export function parseDurationIntent(message) {
   const lower = message.toLowerCase();
-  // PlanLab wording: productivity down N% means the same work takes longer.
-  // This pack intentionally uses the demonstrated linear mapping (+N% duration)
-  // rather than the reciprocal 1/(1-N), keeping proposals easy to review.
+  // Productivity down N% means the same work takes longer: duration = work / productivity, so x 1 / (1 - N) (UX-03: 20% -> x 1.25, not x 1.2).
   let m = lower.match(/\bproductivity\b.+?\b(?:is\s+)?(?:down|drops?|falls?|decreases?|reduced)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s*%/);
-  if (m) return { kind: 'multiply_duration', value: 1 + parseFloat(m[1]) / 100, source: 'productivity_down' };
+  if (m && parseFloat(m[1]) < 100) return { kind: 'multiply_duration', value: productivityFactor(parseFloat(m[1])), source: 'productivity_down', pct: parseFloat(m[1]) };
   m = lower.match(/(?:reduce|decrease|shorten|cut|compress|crash|accelerate)\s+(?:the\s+)?duration\s+of\s+.+?\s+by\s+(\d+(?:\.\d+)?)\s*%/)
     || lower.match(/(?:reduce|decrease|shorten|cut|compress|crash|accelerate)\s+(?:the\s+)?duration\s+by\s+(\d+(?:\.\d+)?)\s*%/)
     || lower.match(/(?:reduce|decrease|shorten|cut|compress|crash|accelerate)\s+.+?\s+by\s+(\d+(?:\.\d+)?)\s*%/);
@@ -545,7 +545,7 @@ export function resolveEditIntent(project, rawMessage, filtOverride, opOverride)
   const message = normalizeMessage(rawMessage, project); // autoresearch rewrites (synonyms, ID, abbreviations); identity at baseline
   let crew = parseCrewIntent(project, message);
   const cons = crew ? null : parseConstraintIntent(message);
-  let { kind, value } = crew ? { kind: 'set_resource', value: crew.qty } : cons ? { kind: 'set_constraint', value: cons.cstr ? cons.cstr.day : 0 } : detectIntent(message);
+  let { kind, value, source, pct: prodPct } = crew ? { kind: 'set_resource', value: crew.qty } : cons ? { kind: 'set_constraint', value: cons.cstr ? cons.cstr.day : 0 } : detectIntent(message);
   if (kind === 'unknown' && opOverride && EDIT_OPS.includes(opOverride.kind) && Number.isFinite(opOverride.value)) {
     ({ kind, value } = opOverride);
     if (kind === 'set_resource') {
@@ -601,6 +601,7 @@ export function resolveEditIntent(project, rawMessage, filtOverride, opOverride)
     const pct = Math.round((1 - value) * 100);
     narrative = reducePctLine(summary.replace(/^I will reduce the duration of | by .+$/g, '') || 'the matching activities', pct);
   }
+  if (source === 'productivity_down') narrative = `Productivity −${prodPct}% ⇒ duration ×${value} (duration = work ÷ productivity).\n` + narrative; // UX-03: the step trace says the mapping
   const scenarioName = scenarioNameFrom(message, { fallback: 'Agent edits' });
   return {
     kind, value, ok: edits.length > 0, chips, filter: filt, warnings, summary: narrative,
