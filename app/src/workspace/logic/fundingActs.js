@@ -4,7 +4,7 @@
 // The three records (project, F32 cost model, F64 funding model) change together so one api.commit is one Undo step.
 import { addComponent, addEntry, removeEntry } from './costModel.js';
 import { updateTranche } from './finance.js';
-import { isoToDay, phaseOf } from './ctx.js';
+import { isoToDay } from './ctx.js';
 
 export const FUNDING_COMP = 'FND';
 const uniq = (project, base, used) => { let k = 1; const ids = new Set([...project.activities.map(a => a.id), ...used]); let id; do { id = base + k++; } while (ids.has(id)); return id; };
@@ -48,4 +48,3 @@ export function fundingExpense(calc, cost, fund, dayToIso, startIso) {
   }
   return { funding, expense };
 }
-export const phaseNameOf = phaseOf;

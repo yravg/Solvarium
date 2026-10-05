@@ -1,6 +1,6 @@
 // Discoverability (U12): tips that never block, tooltips that show the shortcut, empty states that offer the next step, the F1 help
 // target, and the role-aware onboarding checklist. Pure: node tests drive it with plain objects.
-import { canon, formatCombo } from './keys.js';
+import { formatCombo } from './keys.js';
 
 // ---------- tips: one at a time, in a strip chip, remembered when dismissed ----------
 // cmd = the command whose shortcut the tip names (read from the registry, never typed here).
@@ -80,8 +80,6 @@ export function checklistState(role, flags = {}, onboardingDone = {}) {
   const items = ids.map(id => ({ id, done: !!(flags[id] || onboardingDone[id]) }));
   return { items, done: items.filter(i => i.done).length, total: items.length };
 }
-
-export const canonKeys = (keys) => (keys || []).map(canon).filter(Boolean);
 
 // ---------- first-steps flags (what the user has tried), per browser ----------
 export const FLAGS_KEY = 'airl.ws.U12.flags';
