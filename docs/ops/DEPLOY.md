@@ -186,6 +186,8 @@ The optional API in `server/` (accounts, organisations, records, plan limits, bi
 
 Today the web container serves the built app only; the API is started with `node server/index.mjs` (or wired into the container later). The Postgres container below is the database it will use.
 
+**One subdomain per organisation (WS-001).** Set `SCHEDMATE_BASE_DOMAIN=<your domain>` for the API. An owner then gives the organisation an address with `PUT /api/orgs/:org/subdomain` (`{ "subdomain": "acme" }`), and a request that comes in on `acme.<your domain>` reaches that organisation only; `GET /api/tenant` tells the sign-in page which organisation the host belongs to. Without the variable nothing changes. Still the operator's part, not done by the kit: a wildcard DNS record `*.<your domain>` to the VPS, a wildcard certificate (Caddy needs the DNS challenge of your DNS provider for that), and a Caddy site for `*.<your domain>` that proxies to the API and keeps the `Host` header (the default of `reverse_proxy`).
+
 **Switch it on for an instance** (as the deploy user, on the VPS):
 
 ```bash
