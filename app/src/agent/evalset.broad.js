@@ -39,7 +39,7 @@ export const BROAD_CASES = [
     { q: 'HLV lift: #A16 needs 2 more days', kind: 'add_duration_days', value: 2, ids: ['A16'] },
     { q: 'Heavy lift window slips #A16 by 1 week', kind: 'delay_start', value: 7, ids: ['A16'] },
     { q: 'Shutdown tie-in: delay #A29 by 1 week', kind: 'delay_start', value: 7, ids: ['A29'] },
-    { q: 'Pipelay productivity down 20% on #A28', kind: 'multiply_duration', value: 1.2, ids: ['A28'] },
+    { q: 'Pipelay productivity down 20% on #A28', kind: 'multiply_duration', value: 1.25, ids: ['A28'] }, // UX-03: duration / (1 - 0.2)
     { q: 'Lay rate on #A28 improves 10%', kind: 'multiply_duration', value: 0.9, ids: ['A28'] },
     { q: 'Allow 2 days WOW after #A7', kind: 'add_lag_after', value: 2, ids: ['A7'] },
     { q: 'Demob the piling rig 3 days later: extend #Piling by 3 days', kind: 'add_duration_days', value: 3, ids: PILING },
