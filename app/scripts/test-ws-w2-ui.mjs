@@ -175,11 +175,11 @@ try {
   await pg.fill(T('insp-dur'), '10'); await pg.press(T('insp-dur'), 'Enter'); await pg.waitForTimeout(400);
   ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 10, 'Enter commits the duration through the shared commit path');
   const fin1 = await txt(T('kpi-finish') + ' .v');
-  ok(fin1 !== fin0 && /22-Nov-24/.test(fin1) && /21-Nov-24/.test(fin0), 'the finish KPI moves 21-Nov-24 to 22-Nov-24 (+1 wd on a critical activity)');
+  ok(fin1 !== fin0 && /21-Nov-24/.test(fin1) && /20-Nov-24/.test(fin0), 'the finish KPI moves 20-Nov-24 to 21-Nov-24 (+1 wd on a critical activity)');
   ok(await pg.locator(T('toast-undo')).count() === 1 && /duration 9 to 10/.test(await txt(T('toast'))), 'the toast names the edit and offers Undo');
   ok(await txt(T('insp-finish')) === '22-Aug-24', 'the inspector dates follow (finish 22-Aug-24)');
   await pg.locator(T('toast-undo')).dispatchEvent('click'); await pg.waitForTimeout(300);
-  ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 9 && /21-Nov-24/.test(await txt(T('kpi-finish') + ' .v')), 'one Undo restores duration and finish (a single undo step)');
+  ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 9 && /20-Nov-24/.test(await txt(T('kpi-finish') + ' .v')), 'one Undo restores duration and finish (a single undo step)');
   // refused value
   await pg.fill(T('insp-dur'), 'abc'); await pg.press(T('insp-dur'), 'Enter');
   ok(await pg.locator(T('insp-props') + ' .err').count() === 1 && await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 9, 'a bad value shows its reason and changes nothing');
@@ -277,7 +277,7 @@ try {
   await pg.keyboard.press('Control+j'); await pg.waitForSelector(T('bp-report'));
   ok(await pg.getAttribute(T('bp-panel'), 'data-tab') === 'report', 'Ctrl+J opens the dock on the Calculation report');
   const repV = async (k) => txt(T('bp-rep-' + k) + ' .v');
-  ok(await repV('finish') === '21-Nov-24' && await repV('duration') === '93 wd' && await repV('activities') === '30' && await repV('critical') === '15' && await repV('overload') === '29', 'report: finish 21-Nov-24, 93 wd, 30 activities, 15 critical, 29 overloaded res-days');
+  ok(await repV('finish') === '20-Nov-24' && await repV('duration') === '93 wd' && await repV('activities') === '30' && await repV('critical') === '15' && await repV('overload') === '29', 'report: finish 20-Nov-24, 93 wd, 30 activities, 15 critical, 29 overloaded res-days');
   ok(await pg.locator(T('bp-runs') + ' tbody tr').count() === 1, 'run history starts with the CPM run');
   // a Level run: the report states its change against the previous run, from the engine's own spans
   await pg.click(T('level-airl')); await pg.waitForTimeout(2500);
@@ -321,7 +321,7 @@ try {
   // Console
   await pg.click(T('bp-tab-console'));
   const con = async (c) => { await pg.fill(T('bp-con-input'), c); await pg.press(T('bp-con-input'), 'Enter'); await pg.waitForTimeout(80); return txt(T('bp-console') + ' .out > div:last-child'); };
-  ok(/CPM: finish 21-Nov-24, duration 93 wd/.test(await con('finish')), 'console: finish');
+  ok(/CPM: finish 20-Nov-24, duration 93 wd/.test(await con('finish')), 'console: finish');
   ok(/total float 0d \(critical\)/.test(await con('float a7')), 'console: float of A7');
   ok(/^15 critical activities: /.test(await con('critical 2')), 'console: critical count');
   await con('select A7 A8'); ok(JSON.stringify(await app(() => window.__wsApp.state.selection)) === '["A7","A8"]', 'console: select moves the selection');
@@ -468,7 +468,7 @@ try {
   await gotoTab2('schedule', 'gantt');
   await pg.click(T('hdr-layout')); await pg.click(T('hdr-nav-tabs')); await pg.keyboard.press('Escape'); await pg.waitForSelector('.gt-tabs button:text-is("Gantt")');
   await pg.click(T('kpi-collapse'));
-  ok(await pg.locator(T('kpi-line')).count() === 1 && await pg.locator(T('kpi-over')).count() === 0 && /finish date.*21-Nov-24/i.test(await txt(T('kpi-line'))), 'KPI strip collapses to one line (finish 21-Nov-24 still visible)');
+  ok(await pg.locator(T('kpi-line')).count() === 1 && await pg.locator(T('kpi-over')).count() === 0 && /finish date.*20-Nov-24/i.test(await txt(T('kpi-line'))), 'KPI strip collapses to one line (finish 20-Nov-24 still visible)');
   const hLine = (await pg.locator(T('kpi-line')).boundingBox()).height;
   await shot(pg, 'u10-kpi-line');
   await pg.reload(); await pg.waitForSelector(T('kpi-line'), { timeout: 30000 });

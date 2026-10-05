@@ -9,6 +9,7 @@ import * as M from '../logic/materials.js';
 import * as X from '../logic/constrain.js';
 import { dayToIso, fmtDate, bucketLabel } from '../logic/ctx.js';
 import { useSchedule, useExt, Chip, Btn, Del, Sec, Seg, Check, Num, Sel, Err, money, kfmt, ticks, download, csvOf } from './c06kit.jsx';
+import { finishDayOf } from '../../util/finishDay.js';
 
 const fq = (v) => (v == null ? '–' : (Math.round(v * 100) / 100).toLocaleString('en-GB', { maximumFractionDigits: 2 }));
 const PX = { day: 11, week: 5.2, month: 2.2 };
@@ -40,7 +41,7 @@ export default function F68Window({ api }) {
   if (!ctx) return <div className="c6" data-testid="f68"><div className="c6-body"><div className="c6-note">{t('ws.cost.no_schedule')}</div></div></div>;
   const cur = (project && project.currency) || '£';
   const dateOf = (tt) => fmtDate(dayToIso(S.startIso, tt));
-  const finishDay = Math.ceil((ctx.cpm && ctx.cpm.makespan) || 0);
+  const finishDay = finishDayOf((ctx.cpm && ctx.cpm.makespan) || 0);
   const wdOf = (cpm) => (cpm && cpm.makespanWd != null ? cpm.makespanWd : null);
 
   // ---------------- Material Gantt
@@ -182,7 +183,7 @@ export default function F68Window({ api }) {
                 : <tr><td>{t('ws.bal.no_delay')}</td><td className="n">–</td><td className="n">–</td></tr>}
               <tr><td>{t('ws.bal.min_balance')}</td><td className="n" data-testid="f68-prev-min-off">{fq(minBal(base))}</td><td className="n" data-testid="f68-prev-min-on">{fq(minBal(aft))}</td></tr>
               <tr><td>{t('ws.bal.duration')}</td><td className="n">{wdOf(base) != null ? wdOf(base) + ' ' + t('ws.cost.wd') : '–'}</td><td className="n" data-testid="f68-prev-dur-on">{wdOf(aft) != null ? wdOf(aft) + ' ' + t('ws.cost.wd') : '–'}</td></tr>
-              <tr><td>{t('ws.bal.finish_date')}</td><td className="n">{dateOf(finishDay)}</td><td className="n">{dateOf(Math.ceil(aft.makespan))}</td></tr>
+              <tr><td>{t('ws.bal.finish_date')}</td><td className="n">{dateOf(finishDay)}</td><td className="n">{dateOf(finishDayOf(aft.makespan))}</td></tr>
             </tbody></table>
             {p.delays.map(d => <div key={d.act} className="c6-note" style={{ marginTop: 4 }} data-testid={'f68-prev-text-' + d.act}>{t('ws.bal.waits', { act: d.act, date: dateOf(Math.floor(aft.S[d.act])) })}</div>)}
             {p.unresolved.map((u, i) => <div key={i} className="c6-err" style={{ marginTop: 6 }} data-testid="f68-unresolved">{t('ws.bal.unresolved', { text: u.text, reason: u.reason })}</div>)}
