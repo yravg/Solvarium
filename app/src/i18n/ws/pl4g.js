@@ -56,5 +56,11 @@ const S = {
   'ws.insp.com_reply': ['Reply', 'Balas'],
   'ws.insp.com_delete': ['Delete', 'Hapus'],
   'ws.insp.com_replying': ['Replying to {a}', 'Membalas {a}'],
+  'ws.insp.curve': ['Distribution curve', 'Kurva distribusi'],
+  'ws.insp.curve_uniform': ['Uniform (even)', 'Seragam (rata)'],
+  'ws.insp.curve_front': ['Front-loaded', 'Berat di depan'],
+  'ws.insp.curve_back': ['Back-loaded', 'Berat di belakang'],
+  'ws.insp.curve_bell': ['Bell', 'Lonceng'],
+  'ws.insp.curve_custom': ['Custom (21 points)', 'Kustom (21 titik)'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
