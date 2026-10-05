@@ -49,7 +49,7 @@ export function indicatorTiles({ project, cpm, risk, fmtDate = (t) => 'day ' + t
   const out = [];
   // finish date and the margin to the deadline
   const margin = project.deadlineWd == null ? null : project.deadlineWd - cpm.makespanWd;
-  out.push(tile('finish', 'Finish date', 'SIG_FIN', margin, fmtDate(cpm.makespan), margin == null ? 'no deadline set' : (margin >= 0 ? margin + ' ' + unit + ' margin to the deadline' : -margin + ' ' + unit + ' past the deadline'), { what: 'Finish date and its margin to the deadline', numText: margin == null ? '' : margin + ' ' + unit }));
+  out.push(tile('finish', 'Finish date', 'SIG_FIN', margin, fmtDate(E.finishDayOf(cpm.makespan)), margin == null ? 'no deadline set' : (margin >= 0 ? margin + ' ' + unit + ' margin to the deadline' : -margin + ' ' + unit + ' past the deadline'), { what: 'Finish date and its margin to the deadline', numText: margin == null ? '' : margin + ' ' + unit }));
 
   // cost: the time and idle cost the engine prices; a budget (ext.F52.budget) makes it a ratio the signal can colour
   const costs = E.computeCosts(project, cpm);

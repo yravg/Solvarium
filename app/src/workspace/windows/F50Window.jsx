@@ -31,7 +31,7 @@ export default function F50Window({ api, close }) {
   const rows = React.useMemo(() => {
     const c = E.solveCPM(project); if (!c.ok) return [];
     const u0 = api.app.startUTC();
-    return [...project.activities.slice(0, 4).map(a => ({ id: a.id, name: a.name, ms: u0 + c.S[a.id] * DAY })), { id: '', name: t('ws.c12.f50_rv_finish'), ms: u0 + c.makespan * DAY }];
+    return [...project.activities.slice(0, 4).map(a => ({ id: a.id, name: a.name, ms: u0 + c.S[a.id] * DAY })), { id: '', name: t('ws.c12.f50_rv_finish'), ms: u0 + E.finishDayOf(c.makespan) * DAY }];
   }, [project, api, t]);
   const sbs = L.sideBySide(rows, order);
   const par = L.parityStatus(), gates = L.parityRows();

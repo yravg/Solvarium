@@ -52,7 +52,7 @@ export function periodsOf(startIso, finishIso, period = 'month') {
 export function planPayments(ctx, opts, phaseCost) {
   const o = { ...defaultOptions(), ...opts };
   const cal = calOf(ctx.project, o.cal), n = Math.ceil(Math.max(0, +o.delayHours || 0) / hpd(cal) - 1e-9);
-  // the finish date as the app shows it (the schedule's finish moment, 21-Nov-24 for Riverside), not the last working day inside it. The payment
+  // the schedule's finish moment (00:00 after the last working day: 21-Nov-24 for Riverside, whose screens print the finish date 20-Nov-24), the base of the due dates. The payment
   // phase itself is left out: a milestone due after the finish would otherwise move the finish and the next run would plan on its own output.
   const work = ctx.project.activities.filter(a => a.kind !== 'LOE' && a.wbs !== o.phaseName && ctx.cpm.F[a.id] != null);
   const finishDay = work.length ? Math.max(0, Math.ceil(Math.max(...work.map(a => ctx.cpm.F[a.id])))) : Math.max(0, Math.ceil((ctx.cpm && ctx.cpm.makespan) || 0)), finishIso = dayToIso(ctx.startIso, finishDay);
