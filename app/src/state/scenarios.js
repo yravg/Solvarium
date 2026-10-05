@@ -7,6 +7,16 @@ import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';
 import { userPref } from '../util/userPrefs.js';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
+import { tr } from '../i18n/index.js';
+
+/** FEAT-28: the newest `cap` scenarios plus every protected one (pinned, active, a parent or weather twin of a kept scenario), in list order */
+export function pruneScenarios(list, cap, activeId = null) {
+  const all = list || []; if (all.length <= cap) return { keep: all, dropped: [] };
+  const keepIds = new Set(all.filter(s => s.pinned || s.id === activeId).map(s => s.id));
+  for (let i = all.length - 1; i >= 0 && keepIds.size < cap; i--) keepIds.add(all[i].id);
+  for (let grew = true; grew;) { grew = false; for (const s of all) if (keepIds.has(s.id)) for (const up of [s.parent, s.variantOf]) if (up && !keepIds.has(up) && all.some(x => x.id === up)) { keepIds.add(up); grew = true; } }
+  return { keep: all.filter(s => keepIds.has(s.id)), dropped: all.filter(s => !keepIds.has(s.id)) };
+}
 
 export const scenarioActions = {
   // ---------- updates feed (append-only, newest first) ----------
@@ -29,7 +39,11 @@ export const scenarioActions = {
   // that the Spider file no longer describes; the version it was forked from keeps the source.
   scenarioKey() { const t = this.agentProjectTag(); return 'airl.scenarios.v1:' + t.project + '|' + t.version + '|' + this.project.name; },
   saveScenarios() {
-    lsWrite(this.scenarioKey(), (this.scenarios || []).slice(-Math.max(1, Math.min(50, userPref('backups', 10) | 0))).map(s => ({
+    // FEAT-28: the cap prunes the oldest scenarios, but never a pinned one, the active one, or one another scenario is forked from / a variant of;
+    // what is dropped is said once on the Updates feed instead of vanishing silently.
+    const all = this.scenarios || [], { keep, dropped } = pruneScenarios(all, Math.max(1, Math.min(50, userPref('backups', 10) | 0)), this.activeScenarioId);
+    if (dropped.length) { this.scenarios = keep; try { this.pushUpdate('data', tr('scenarios.pruned', { n: dropped.length }), dropped.map(s => s.name).join(', ')); } catch { /* no feed (node) */ } }
+    lsWrite(this.scenarioKey(), keep.map(s => ({
       ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined, spiderSource: undefined, ext: stripCarry(s.project.ext) },
     })));
   },
@@ -107,6 +121,7 @@ export const scenarioActions = {
     const sc = (this.scenarios || []).find(s => s.id === id);
     if (!sc) return;
     const prev = this.project;
+    if (!this.activeScenarioId) this._scenarioBase = { project: prev, order: (this.order || []).slice(), orderRule: this.orderRule, changeBaseline: this.changeBaseline || null }; // FEAT-28: the way back
     this.project = this.cloneProject(sc.project);
     // a scenario keeps no Spider source once stored (saveScenarios drops it): the open project's source follows the scenario's edits instead
     if (prev && prev.ext) this.project = { ...this.project, ext: { ...pickCarry(prev.ext), ...(this.project.ext || {}) } }; // the table / JSON carry (workspace/logic/carry.js) is not stored with a scenario either
@@ -131,6 +146,20 @@ export const scenarioActions = {
     }));
     this.parityStale('scenario restored');
     this.pushUpdate('accepted', 'Scenario restored · ' + sc.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
+  },
+  /** FEAT-28: back to the schedule that was open before the first scenario switch (no version reopen); false when there is none */
+  restoreBase() {
+    const b = this._scenarioBase; if (!b || !this.activeScenarioId) return false;
+    this.project = b.project; this.order = b.order; this.orderRule = b.orderRule || 'LST'; this.changeBaseline = b.changeBaseline;
+    this.baseline = this.E.solveCPM(this.project);
+    this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null;
+    this.activeScenarioId = null; this._scenarioBase = null;
+    this.stopLoop();
+    this.setState(s => ({ display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 }, editRev: s.editRev + 1, selection: null, draft: null, draftErrors: [],
+      convRev: s.convRev + 1, scenRev: (s.scenRev || 0) + 1, lastMove: null, dragLab: { ...s.dragLab, zeroed: null, results: {} } }));
+    this.parityStale('base schedule restored');
+    this.pushUpdate('accepted', tr('scenarios.base_restored'), this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
+    return true;
   },
   setChangeBaselineNow() {
     if (!this.project || !this.baseline) return;

@@ -3582,6 +3582,8 @@ export default {
   'agenttab.filter': 'saring',
   'agenttab.finish': ' · selesai {finishLabel}',
   'agenttab.impact_vs_plan': ' · terhadap rencana hasil perataan ({plan}); CPM {before}{unit} → {after}{unit} ({delta}{unit})',
+  'scenarios.pruned': '{n} skenario lama dibuang oleh batas skenario (sematkan skenario di jendela Skenario untuk menyimpannya)',
+  'scenarios.base_restored': 'Jadwal dasar dipulihkan',
   'agenttab.accept_tip': 'Terapkan perubahan ke rencana terbuka dan simpan sebagai skenario baru (Urungkan membatalkan)',
   'agenttab.show_on_gantt': 'Tampilkan di Gantt',
   'agenttab.kpi_finish': 'SELESAI',

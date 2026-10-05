@@ -175,6 +175,7 @@ export default function F80Window({ api }) {
                 {list.length ? <select value={variantOf} onChange={e => setVariantOf(e.target.value)} aria-label={t('ws.pls.variant_of')} data-testid="f80-variant" {...api.tip(t('ws.pls.variant_tip'))}><option value="">{t('ws.pls.variant_none')}</option>{list.filter(s => !s.variantOf).map(s => <option key={s.id} value={s.id}>{t('ws.pls.variant_of_name', { name: s.name })}</option>)}</select> : null}
                 <Btn kind="primary" onClick={create} data-testid="f80-new" {...api.tip(t('ws.pls.new_tip'))}>{t('ws.pls.new_btn')}</Btn>
                 <Btn onClick={optimise} disabled={busy} aria-busy={busy} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
+                {app.activeScenarioId && app._scenarioBase ? <Btn onClick={() => { app.restoreBase(); bump(); }} data-testid="f80-base" {...api.tip(t('ws.pls.base_tip'))}>{t('ws.pls.base_btn')}</Btn> : null}
                 <Btn disabled={!list.length} onClick={exportBook} data-testid="f80-book" {...api.tip(t('ws.pls.book_tip'))}>{t('ws.pls.book_btn', { n: bookList().rest.length + 1 })}</Btn>
               </div>
               <div className="c4-row">
@@ -197,6 +198,7 @@ export default function F80Window({ api }) {
                         <td>{solveRow(s.project).makespan} {unit}</td>
                         <td>
                           <Btn onClick={() => app.restoreScenario(s.id)} data-testid={'f80-switch-' + s.id} {...api.tip(t('ws.pls.switch_tip'))}>{t('ws.pls.switch')}</Btn>
+                          <label className="c4-check" {...api.tip(t('ws.pls.pin_tip'))}><input type="checkbox" checked={!!s.pinned} onChange={e => setField(s, 'pinned', e.target.checked)} data-testid={'f80-pin-' + s.id} />{t('ws.pls.pin')}</label>
                           <label className="c4-check"><input type="checkbox" checked={!!chk['c:' + s.id]} onChange={e => setChk(c => ({ ...c, ['c:' + s.id]: e.target.checked }))} data-testid={'f80-cmp-' + s.id} />{t('ws.pls.compare')}</label>
                         </td>
                       </tr>
