@@ -18,7 +18,7 @@ export default function OnboardingPanel({ user, onUseDemo }) {
     <div className="an" data-testid="onboarding" role="region" aria-label={tr('onb.title')} style={{ position: 'fixed', left: 18, bottom: 18, zIndex: 45, height: 'auto', width: 300, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 10, boxShadow: 'var(--shadow-pop)', padding: '10px 14px', gap: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <b>{tr('onb.title')}</b><span className="mono cap">{n}/{STEPS.length}</span><div style={{ flexGrow: 1 }} />
-        <button className="btn ghost sm" type="button" aria-expanded={!min} onClick={() => setMin(!min)}>{min ? '▴' : '▾'}</button>
+        <button className="btn ghost sm" type="button" aria-expanded={!min} aria-label={tr(min ? 'ws.a11y.restore' : 'ws.a11y.minimise')} title={tr(min ? 'ws.a11y.restore' : 'ws.a11y.minimise')} onClick={() => setMin(!min)}>{min ? '▴' : '▾'}</button>
       </div>
       {min ? null : <>
         {STEPS.map(k => (

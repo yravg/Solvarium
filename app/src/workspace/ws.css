@@ -22,7 +22,7 @@
 .ws-title:active { cursor: grabbing; }
 .ws-title .grip { width: 8px; height: 14px; flex: none; opacity: .45; background-image: radial-gradient(var(--ink-muted) 1px, transparent 1.2px); background-size: 4px 4px; }
 .ws-title .nm { font-weight: 700; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ws-title .fid { font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted); letter-spacing: .04em; }
+.ws-title .fid { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); letter-spacing: .04em; }
 .ws-title .sp { flex: 1; min-width: 8px; }
 .ws-tbtn { flex: none; width: 26px; height: 26px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--ink-muted); display: grid; place-items: center;
   cursor: pointer; padding: 0; font: 600 12px var(--font-sans); }
@@ -51,14 +51,14 @@
 .ws-grip.nw { top: -3px; left: -3px; cursor: nwse-resize; } .ws-grip.se { bottom: -3px; right: -3px; cursor: nwse-resize; }
 .ws-loading, .ws-failed { padding: 22px; font: 12px var(--font-sans); color: var(--muted); }
 .ws-failed b { color: var(--bad-ink); display: block; margin-bottom: 6px; }
-.ws-failed pre { font: 10.5px var(--font-mono); white-space: pre-wrap; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0 12px; }
+.ws-failed pre { font: 11px var(--font-mono); white-space: pre-wrap; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0 12px; }
 
 /* dock menu inside a title bar */
 .ws-dockmenu { position: absolute; top: 34px; right: 6px; z-index: 5; width: 190px; background: var(--ink); border: 1px solid var(--ink-line); border-radius: 10px; padding: 6px; box-shadow: var(--shadow-pop);
   display: flex; flex-direction: column; animation: pop .16s var(--ease); }
 .ws-dockmenu button { text-align: start; font: 600 12px var(--font-sans); padding: 7px 9px; border-radius: 6px; border: 0; background: transparent; color: var(--on-ink); cursor: pointer; display: flex; justify-content: space-between; }
 .ws-dockmenu button:hover { background: var(--ink-2); }
-.ws-dockmenu button small { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-muted); }
+.ws-dockmenu button small { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
 
 /* docked zones */
 .ws-dock { flex: none; display: flex; position: relative; min-width: 0; min-height: 0; }
@@ -82,7 +82,7 @@
 
 /* drag feedback */
 .ws-preview { position: absolute; border: 2px dashed var(--accent); background: rgba(217,72,43,.09); border-radius: 12px; transition: left .1s, top .1s, width .1s, height .1s; z-index: 1000; }
-.ws-preview-lbl { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--on-accent); font: 700 10px var(--font-mono); letter-spacing: .12em;
+.ws-preview-lbl { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--on-accent); font: 700 11px var(--font-mono); letter-spacing: .12em;
   text-transform: uppercase; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
 .ws-guide { position: absolute; z-index: 1001; }
 .ws-guide.x { top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--accent); }
@@ -95,15 +95,15 @@
 .ws-tray { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 6px; z-index: 900; }
 .ws-tray button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--ink-line); background: var(--ink); color: var(--on-ink-2);
   font: 600 11.5px var(--font-sans); cursor: pointer; box-shadow: 0 8px 20px -12px rgba(20,40,32,.6); }
-.ws-tray button span { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-muted); }
+.ws-tray button span { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
 
 /* left rail stub (W2 owns the real rail; this only shows pins and the drop slot) */
 .ws-rail { flex: none; width: 46px; margin: 6px 0 6px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; align-items: center;
   gap: 4px; padding: 6px 0; }
-.ws-rail button.pin { width: 34px; height: 30px; border-radius: 8px; border: 1px solid transparent; background: transparent; font: 600 10px var(--font-mono); color: var(--text); cursor: pointer; position: relative; }
+.ws-rail button.pin { width: 34px; height: 30px; border-radius: 8px; border: 1px solid transparent; background: transparent; font: 600 11px var(--font-mono); color: var(--text); cursor: pointer; position: relative; }
 .ws-rail button.pin:hover { background: var(--card-2); }
 .ws-rail button.pin.pwbtn { background: var(--ink); color: var(--on-ink-2); }
-.ws-rail .unpin { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); color: var(--on-ink-2); font-size: 10px; line-height: 14px; display: none; }
+.ws-rail .unpin { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); color: var(--on-ink-2); font-size: 11px; line-height: 14px; display: none; }
 .ws-rail button.pin:hover .unpin { display: block; }
 .ws-rail .slot { width: 34px; height: 34px; border-radius: 8px; border: 1.5px dashed var(--line-2); display: grid; place-items: center; color: var(--muted); font: 600 15px var(--font-sans); }
 .ws-rail .slot.over { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
@@ -114,20 +114,20 @@
   font: 600 12.5px var(--font-sans); color: var(--text); cursor: pointer; white-space: nowrap; transition: background .18s var(--ease), border-color .18s var(--ease); }
 .ws-hbtn:hover { background: var(--card-2); }
 .ws-hbtn.open { border-color: var(--ink); background: var(--card-2); }
-.ws-hbtn kbd, .ws-kbd { font: 500 10px var(--font-mono); color: var(--muted); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 4px; background: var(--card); }
+.ws-hbtn kbd, .ws-kbd { font: 500 11px var(--font-mono); color: var(--muted); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 4px; background: var(--card); }
 .ws-hbtn svg { flex: none; }
 .ws-hsep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; flex: none; }
 .ws-viewmenu { width: 300px !important; max-height: 70vh; overflow: auto; }
 .ws-viewmenu .export-item, .ws-layoutmenu .export-item, .ws-barmenu .export-item { display: flex; align-items: center; gap: 8px; }
 .ws-viewmenu .export-item .ck, .ws-layoutmenu .export-item .ck, .ws-barmenu .export-item .ck { width: 12px; flex: none; color: var(--accent); }
 .ws-viewmenu .export-item .lb, .ws-layoutmenu .export-item .lb, .ws-barmenu .export-item .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-viewmenu .export-item .ht, .ws-layoutmenu .export-item .ht, .ws-barmenu .export-item .ht { font: 500 9.5px var(--font-mono); color: var(--ink-muted); }
+.ws-viewmenu .export-item .ht, .ws-layoutmenu .export-item .ht, .ws-barmenu .export-item .ht { font: 500 11px var(--font-mono); color: var(--ink-muted); }
 .ws-viewmenu .msep, .ws-layoutmenu .msep, .ws-barmenu .msep { height: 1px; background: var(--ink-line); margin: 4px 6px; }
 .ws-barmenu, .ws-layoutmenu { max-height: 70vh; overflow: auto; }
 
 /* status bar */
 .ws-status { flex: none; display: flex; align-items: center; gap: 0; min-width: 0; padding: 0 12px; height: 24px; border-top: 1px solid #EAE0CC; background: var(--panel);
-  font: 10px var(--font-mono); color: var(--muted); white-space: nowrap; }
+  font: 11px var(--font-mono); color: var(--muted); white-space: nowrap; }
 .ws-status .it { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-right: 1px solid var(--line); min-width: 0; height: 14px; }
 .ws-status .it:first-child { padding-left: 0; }
 .ws-status .it b { color: var(--text); font-weight: 600; }
@@ -135,7 +135,7 @@
 .ws-status .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--ok-ink); }
 .ws-status .dot.dirty { background: var(--accent); }
 .ws-status .sp { flex: 1; }
-.ws-status .ver { font-size: 9.5px; padding-left: 10px; }
+.ws-status .ver { font-size: 11px; padding-left: 10px; }
 .ws-status button.lnk { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; }
 
 /* unsaved-changes prompt (F02) */
@@ -158,11 +158,11 @@
 .ws-shellbar .tbtn { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 6px; background: transparent; color: var(--text); font: 600 11px var(--font-sans); cursor: pointer; white-space: nowrap; }
 .ws-shellbar .tbtn:hover:not(:disabled), .ws-shellbar .tbtn.open { background: var(--card-2); }
 .ws-shellbar .tbtn:disabled { opacity: .5; cursor: not-allowed; }
-.ws-shellbar .tbtn kbd { font: 500 9.5px var(--font-mono); color: var(--muted); }
+.ws-shellbar .tbtn kbd { font: 500 11px var(--font-mono); color: var(--muted); }
 .ws-shellbar .tsep { width: 1px; height: 14px; background: var(--line-2); margin: 0 3px; }
 .ws-barmenu .export-item:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 1480px) { .ws-shellbar .tbtn kbd { display: none; } }
-.ws-layoutmenu .note { padding: 6px 10px; font-size: 10.5px; line-height: 1.4; color: var(--ink-muted); }
+.ws-layoutmenu .note { padding: 6px 10px; font-size: 11px; line-height: 1.4; color: var(--ink-muted); }
 .ws-layoutmenu input { background: var(--ink-2); color: var(--on-ink-2); border: 1px solid var(--ink-line-2); border-radius: 6px; padding: 4px 7px; font: 500 11.5px var(--font-sans); }
 .ws-layoutmenu .btn { color: var(--on-ink-2); border-color: var(--ink-line-2); padding: 3px 9px; font-size: 11px; }
 .ws-layoutmenu .btn:disabled { opacity: .45; }

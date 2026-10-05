@@ -359,7 +359,7 @@ const T = [
   ['ws.hdr.g_schedule', 'Schedule', 'Jadwal'],
   ['ws.hdr.g_resources', 'Resources', 'Sumber daya'],
   ['ws.hdr.g_risk', 'Risk', 'Risiko'],
-  ['ws.hdr.g_assist', 'Assist', 'Bantuan'],
+  ['ws.hdr.g_assist', 'Assist', 'Asisten'],
   ['ws.hdr.h_projects', 'Project shelves, versions, folders', 'Rak proyek, versi, folder'],
   ['ws.rb.aria', 'Ribbon: {group}', 'Pita perintah: {group}'],
   ['ws.rb.level_now', 'Level now ▸', 'Ratakan ▸'],
