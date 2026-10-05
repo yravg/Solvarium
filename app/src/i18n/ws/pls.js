@@ -139,6 +139,8 @@ const S = {
   'ws.pls.gen_save': ['Say "save the top 3" to keep the first strategies as scenarios.', 'Ketik "simpan 3 teratas" untuk menyimpan strategi pertama sebagai skenario.'],
   'ws.pls.gen_saved': ['{n} scenario(s) saved from the generated strategies: {names}. Review, compare or merge them in the Scenarios window.', '{n} skenario disimpan dari strategi yang dihasilkan: {names}. Tinjau, bandingkan, atau gabungkan di jendela Skenario.'],
   'ws.pls.gen_none': ['No generated strategies for the schedule on screen yet. Say "generate 5 strategies" first.', 'Belum ada strategi yang dihasilkan untuk jadwal di layar. Ketik "buat 5 strategi" dahulu.'],
+  'ws.pls.gen_order_title': ['{n} work orders ranked by levelled finish, from {tried} orders tried. Every duration, method and vessel / crew count is as planned; only the sequence of {groups} changes (soft FS links, run gen). The open schedule is unchanged.', '{n} urutan kerja diurutkan menurut selesai hasil perataan, dari {tried} urutan yang dicoba. Setiap durasi, metode, dan jumlah kapal / tim tetap seperti rencana; hanya urutan {groups} yang berubah (tautan FS lunak, run gen). Jadwal terbuka tidak berubah.'],
+  'ws.pls.gen_order_save': ['Say "save the top 3" or "save all" to keep them as scenarios named by their order.', 'Ketik "simpan 3 teratas" atau "simpan semua" untuk menyimpannya sebagai skenario yang dinamai menurut urutannya.'],
   'ws.pls.gen_dropped': ['The schedule changed while the strategies were generated, so the result was dropped. Ask again on the schedule on screen.', 'Jadwal berubah saat strategi dihasilkan, jadi hasilnya dibuang. Minta lagi pada jadwal di layar.'],
 };
 const en = {}, id = {};

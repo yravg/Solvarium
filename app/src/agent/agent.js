@@ -1564,8 +1564,27 @@ export function resolveGenerativeIntent(project, message) {
   const lower = t.toLowerCase();
   if (!t || /^\s*compare\b/i.test(t)) return null;
   let m;
+  // GEN-016 order-only strategies: durations, methods and vessel counts fixed, only the sequence of work varies ("generate 5 sequencing strategies",
+  // "keep all durations, only resequence", "resequence into 5 scenarios", "best installation orders", "try the platform order", "buat 5 strategi urutan",
+  // "ubah urutan saja, durasi tetap"); an explicit "for / untuk A, B, C" names the groups (every token must resolve, else a question)
+  if (!/\b(?:to|as|menjadi|jadi)\s*:?\s+(?:#|[A-Za-z0-9]+\s*(?:,|>|→|->|\bthen\b|\blalu\b))/i.test(t) && (
+    /\b(?:generate|explore|enumerate|try|test|buat(?:kan)?|hasilkan|jelajahi|coba|uji)\b.*\b(?:sequenc\w*|re-?sequenc\w*|orders?|ordering|urutan)\b/.test(lower)
+    || /\b(?:re-?sequenc\w*|re-?order\w*|urutkan\s+ulang)\s+(?:into|to|as|menjadi|ke|dalam|jadi)\s+\d+/.test(lower)
+    || /\b(?:strateg\w*|option\w*|opsi|skenario|scenario\w*|alternati\w*|pilihan)\b.*\b(?:sequenc\w*|re-?sequenc\w*|orders?|urutan)\b/.test(lower)
+    || /\bbest\b.*\b(?:orders?|sequences?|sequencing)\b|\b(?:orders?|sequences?|urutan)\b.*\b(?:terbaik|best)\b/.test(lower)
+    || /\b(?:keep|fixed|same|unchanged|tetap|pertahankan)\b.*\b(?:durations?|durasi)\b|\b(?:durations?|durasi)\b\s*(?:tetap|fixed|same|unchanged|kept|as\s+is|stay)|\bonly\s+(?:re-?sequenc\w*|re-?order\w*)|\b(?:re-?sequenc\w*|urutan)\s+saja\b/.test(lower))) {
+    const n = (m = lower.match(/(\d+)/)) ? parseInt(m[1], 10) : undefined;
+    let groups = null;
+    const tail = t.match(/\b(?:for|untuk|of|dari|on|pada|among|antara)\s+(.+)$/i);
+    if (tail) {
+      const toks = splitList(tail[1]).map(x => x.replace(/^(?:the|all|semua)\s+/i, '')), hits = toks.map(x => resolveTargets(project, x));
+      if (hits.some(Boolean)) { const bad = toks.filter((x, i) => !hits[i]); if (bad.length) return unknown(project, bad[0]); groups = hits.map(h => h.label); }
+    }
+    return { kind: 'generate', vary: 'order', n, groups, text: message };
+  }
   // strategy generation (GEN-015) and saving the front
   if ((m = lower.match(/\b(?:generate|explore|enumerate|buat|buatkan|hasilkan|jelajahi|cari)\b.*?(?:(\d+)\s+)?(?:strateg|option|opsi|alternative|alternatif|pilihan)/))) return { kind: 'generate', n: m[1] ? parseInt(m[1], 10) : undefined, text: message };
+  if ((m = lower.match(/^\s*(?:save|keep|simpan)\s+(?:them\s+)?(?:all|semua|semuanya)(?:\s+(?:of\s+them|strategies|strategi|orders|scenarios|skenario))?\s*$/))) return { kind: 'save_top', all: true, text: message };
   if ((m = lower.match(/^\s*(?:save|keep|simpan)\s+(?:the\s+)?(?:top\s+)?(\d+)(?:\s+(?:teratas|terbaik|best|top|strategies|strategi))?\s*$/))) return { kind: 'save_top', n: parseInt(m[1], 10), text: message };
   // weather / monsoon downtime as a share
   if (/\b(?:downtime|down\s+time|waiting\s+on\s+weather|wow|weather|monsoon|musim\s+hujan|cuaca)\b/.test(lower) && (m = lower.match(/(\d+(?:\.\d+)?)\s*%/))) {

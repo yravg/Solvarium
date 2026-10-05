@@ -26,36 +26,9 @@ const cpmOf = (p) => E.solveCPM(p);
 const links = (p) => p.activities.flatMap(a => a.preds.map(l => l.id + '>' + a.id + (l.soft ? '~' : '') + ':' + (l.type || 'FS')));
 const hard = (p) => p.activities.flatMap(a => a.preds.filter(l => !l.soft).map(l => l.id + '>' + a.id + ':' + (l.type || 'FS')));
 
-// ---- synthetic offshore T&I project: 3 wellhead platforms, HLV (jackets / topsides), PLB (pipelay), DSV (diving), HUC crew; SIMOPS: one vessel at a platform at a time
-export function buildOffshore() {
-  const H = 400, acts = [], A = (id, name, dur, preds, req, wbs) => acts.push({ id, name, dur, preds, req, wbs, cal: 'all7' });
-  A('M0', 'Sail-away', 0, [], {}, 'Campaign');
-  for (const pf of ['PLTB', 'PLTD', 'PLTF']) {
-    A(pf + '-JKT', pf + ' jacket installation', 6, [{ id: 'M0', type: 'FS', lag: 0 }], { HLV: 1 }, pf);
-    A(pf + '-TOP', pf + ' topside installation', 4, [{ id: pf + '-JKT', type: 'FS', lag: 0 }], { HLV: 1 }, pf);
-    A(pf + '-PL', pf + ' pipelay', 8, [{ id: 'M0', type: 'FS', lag: 0 }], { PLB: 1 }, pf);
-    A(pf + '-DIV', pf + ' riser tie-in diving', 5, [{ id: pf + '-PL', type: 'FS', lag: 0 }, { id: pf + '-TOP', type: 'FS', lag: 0 }], { DSV: 1 }, pf);
-    A(pf + '-HUC', pf + ' hook-up and commissioning', 10, [{ id: pf + '-TOP', type: 'FS', lag: 0 }], { HUC: 5 }, pf);
-  }
-  A('M9', 'First gas', 0, ['PLTB', 'PLTD', 'PLTF'].flatMap(pf => [{ id: pf + '-DIV', type: 'FS', lag: 0 }, { id: pf + '-HUC', type: 'FS', lag: 0 }]), {}, 'Campaign');
-  return {
-    key: 'offshore', name: 'P1 T&I campaign (synthetic)', unit: 'd', horizon: H, defaultCal: 'all7',
-    calendars: { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], 0, H), all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], 0, H) },
-    resources: [
-      { id: 'HLV', name: 'Heavy lift vessel', cap: 1, rate: 250000, color: '#B04A5A' },
-      { id: 'PLB', name: 'Pipelay barge', cap: 1, rate: 150000, color: '#3E7CB1' },
-      { id: 'DSV', name: 'Diving support vessel', cap: 1, rate: 80000, color: '#2F6B4F' },
-      { id: 'HUC', name: 'Hook-up crew', cap: 10, rate: 2000, color: '#C88A2D' },
-    ],
-    activities: acts, dayCost: 100000, currency: 'US$',
-    ext: { OPT: {
-      levers: { scaleResources: ['HLV', 'PLB'], modeChange: ['PLTB-PL', 'PLTD-PL', 'PLTF-PL'], softLinks: [] },
-      cfg: { modes: { 'PLTB-PL': [{ name: 'fast-track', dur: 5, req: { PLB: 1 }, cost: 300000 }], 'PLTD-PL': [{ name: 'fast-track', dur: 5, req: { PLB: 1 }, cost: 300000 }], 'PLTF-PL': [{ name: 'fast-track', dur: 5, req: { PLB: 1 }, cost: 300000 }] },
-        scale: { HLV: { max: 1, perUnitDay: 250000 }, PLB: { max: 1, perUnitDay: 150000 } } },
-      exclusion: ['PLTB', 'PLTD', 'PLTF'].map(pf => ({ name: 'SIMOPS ' + pf, ids: [pf + '-JKT', pf + '-TOP', pf + '-PL', pf + '-DIV'] })),
-    } },
-  };
-}
+// ---- synthetic offshore T&I project: scripts/fixture-offshore.mjs (shared with test-generative-order.mjs; re-exported for throwaway demos)
+import { buildOffshore } from './fixture-offshore.mjs';
+export { buildOffshore };
 
 const p0 = E.buildConstruction(), off = buildOffshore();
 ok(cpmOf(off).ok && cpmOf(off).makespanWd > 0, 'the synthetic offshore project solves (CPM ' + cpmOf(off).makespanWd + ' d)');

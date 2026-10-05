@@ -12,7 +12,7 @@
 //                             report (Markdown) with the chart embedded as an SVG image
 import { promptScenarios } from './optRun.js';
 import { scenarioMeta } from './scenarioOps.js';
-import { strategyTable } from './generate.js';
+import { strategyTable, orderTable } from './generate.js';
 import { generateAsync } from './generateAsync.js';
 import { parseGeometry, deriveChart, libraryOf, addChart, toF72 } from '../../analysis/tlchart/derive.js';
 import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
@@ -24,7 +24,7 @@ import '../../i18n/ws/register.js'; // the ws.pls strings are lazy; this module 
 export const WANTS_SCENARIOS = /^\s*(?:compare|what\s+if)\b.*(?:\svs\.?\s|\sversus\s|;)/i;
 export const WANTS_TLCHART = /\b(?:make|create|build|draw|derive)\b.*\b(?:tl|time[- ]location)\s+chart\b/i;
 // GEN-013 wording that reaches resolveGenerativeIntent (the same alternation sits in agentChat.js agentSend; test:generative compares them)
-export const WANTS_GENERATIVE = /^\s*(?:what\s+if|bagaimana\s+(?:jika|kalau|bila))\b|\b(?:another|second|one\s+more|extra|additional)\s+\w|^\s*(?:tambah(?:kan)?|sewa|mobilisasi)\s|\b(?:in\s+parallel|at\s+the\s+same\s+time|concurrently|simultaneously|secara\s+paralel|bersamaan|sekaligus)\b|^\s*(?:overlap|swap|tukar|exchange)\s|^\s*(?:double|gandakan)\s+(?!the\s+duration|durasi)|\b(?:before|sebelum|ahead\s+of|prior\s+to)\s+(?:#|[A-Z]{2,})|\b(?:sequence|urutan)\b.*\b(?:to|as|menjadi|jadi):?\s|\b(?:method|metode)\b|(?=.*\b(?:downtime|monsoon|musim\s+hujan|cuaca|weather)\b).*\d+\s*%|\b(?:generate|explore|enumerate|buat(?:kan)?|hasilkan|jelajahi)\b.*\b(?:strateg|option|opsi|alternati|pilihan)|^\s*(?:save|keep|simpan)\s+(?:the\s+)?(?:top\s+)?\d+|\b(?:capacity|kapasitas|pool)\b.*\d|\bonly\s+(?:had|have|has)\s+(?:\d|one|two|three)/i;
+export const WANTS_GENERATIVE = /^\s*(?:what\s+if|bagaimana\s+(?:jika|kalau|bila))\b|\b(?:another|second|one\s+more|extra|additional)\s+\w|^\s*(?:tambah(?:kan)?|sewa|mobilisasi)\s|\b(?:in\s+parallel|at\s+the\s+same\s+time|concurrently|simultaneously|secara\s+paralel|bersamaan|sekaligus)\b|^\s*(?:overlap|swap|tukar|exchange)\s|^\s*(?:double|gandakan)\s+(?!the\s+duration|durasi)|\b(?:before|sebelum|ahead\s+of|prior\s+to)\s+(?:#|[A-Z]{2,})|\b(?:sequence|urutan)\b.*\b(?:to|as|menjadi|jadi):?\s|\b(?:method|metode)\b|(?=.*\b(?:downtime|monsoon|musim\s+hujan|cuaca|weather)\b).*\d+\s*%|\b(?:generate|explore|enumerate|buat(?:kan)?|hasilkan|jelajahi)\b.*\b(?:strateg|option|opsi|alternati|pilihan)|^\s*(?:save|keep|simpan)\s+(?:the\s+)?(?:top\s+)?\d+|^\s*(?:save|keep|simpan)\s+(?:them\s+)?(?:all|semua)|\b(?:generate|explore|try|test|buat(?:kan)?|hasilkan|coba|uji|best)\b.*\b(?:sequenc\w*|orders?|urutan)\b|\b(?:re-?sequenc\w*|re-?order\w*)\s+(?:into|to|as|menjadi|ke)\s+\d+|\b(?:strateg\w*|skenario|scenario\w*)\b.*\b(?:urutan|orders?|sequenc\w*)\b|\b(?:keep|same|tetap)\b.*\b(?:durations?|durasi)\b|\b(?:durations?|durasi)\s+(?:tetap|fixed|unchanged)|\bonly\s+re-?sequenc|\burutan\s+saja\b|\b(?:capacity|kapasitas|pool)\b.*\d|\bonly\s+(?:had|have|has)\s+(?:\d|one|two|three)/i;
 
 const solverOf = (app) => { const S = app.schedule(); return { solve: (p) => { const r = S.cpm(p); return { makespan: app.span(r), res: r }; }, cost: (p, r) => { try { return S.costs(p, r.res).total; } catch { return null; } } }; }; // AGT-001
 const lodge = (app, list, s, live, note) => {
@@ -67,10 +67,16 @@ export function chatIntentScenario(app, intent, msg) {
 
 // GEN-015: the strategy generator from chat. The front stays on the app (not persisted) until "save the top N".
 export async function chatGenerate(app, intent) {
-  const live = app.project, n = Math.max(1, Math.min(12, intent.n || 5)), opt = (live.ext || {}).OPT || {};
-  const g = await generateAsync(live, { levers: opt.levers, exclusion: opt.exclusion, cfg: opt.cfg, maxStrategies: n, budgetMs: intent.budgetMs || 8000, seed: 12, objective: intent.objective || 'finish' });
+  const live = app.project, n = Math.max(1, Math.min(12, intent.n || 5)), opt = (live.ext || {}).OPT || {}, order = intent.vary === 'order';
+  const g = await generateAsync(live, { levers: opt.levers, exclusion: opt.exclusion, cfg: opt.cfg, maxStrategies: n, budgetMs: intent.budgetMs || 8000, seed: 12, objective: intent.objective || 'finish', ...(order ? { vary: 'order', orderGroups: intent.groups || null } : {}) });
   if (app.project !== live) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_dropped') };
-  app._genStrategies = { project: live, g };
+  app._genStrategies = { project: live, g, text: intent.text || '' };
+  if (order) { // GEN-016: durations, methods and vessel counts as planned; only the order of work changes
+    const dim = g.space.dims.find(d => d.groups), groups = dim ? dim.groups.join(', ') : g.space.dims.map(d => d.label).join(', ');
+    const text = [tr('ws.pls.gen_order_title', { n: g.strategies.length, tried: g.tried, groups }), '', orderTable(g, app.unit()), '',
+      ...(g.why === 'budget' ? [tr('ws.pls.gen_budget')] : []), ...(g.skipped.exclusion || g.skipped.windows ? [tr('ws.pls.gen_skipped', { x: g.skipped.exclusion, w: g.skipped.windows })] : []), tr('ws.pls.gen_order_save')].join('\n');
+    return { role: 'agent', mode: 'rules', chips: [], strategies: g.strategies.map(s => ({ rank: s.rank, label: s.label, finish: s.finish, cost: s.cost })), text };
+  }
   const base = Object.fromEntries(live.resources.map(r => [r.id, r.cap]));
   const text = [tr('ws.pls.gen_title', { n: g.strategies.length, tried: g.tried, space: g.space.size }), '', strategyTable({ ...g, base0: base }, app.unit()), '',
     tr('ws.pls.gen_front', { front: g.front }), ...g.strategies.flatMap(s => (s.caveats.length ? [`- ${s.label}: ${s.caveats.join(' ')}`] : [])),
@@ -80,9 +86,9 @@ export async function chatGenerate(app, intent) {
 export function chatSaveTop(app, intent) {
   const held = app._genStrategies;
   if (!held || held.project !== app.project || !held.g.strategies.length) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_none') };
-  const take = held.g.strategies.slice(0, Math.max(1, intent.n || 3)), live = app.project;
+  const take = intent.all ? held.g.strategies : held.g.strategies.slice(0, Math.max(1, intent.n || 3)), live = app.project, orderMode = held.g.mode === 'order';
   let list = app.scenarios || []; const names = [];
-  for (const s of take) { const e = lodge(app, list, { name: s.label, prompt: intent.text, project: s.project, order: s.order }, live, `Generated strategy ${s.rank}: ${s.caveats.join(' ') || 'as planned'}`); names.push(e.name); list = [...list, e]; }
+  for (const s of take) { const e = lodge(app, list, { name: s.label, prompt: intent.text, project: s.project, order: s.order }, live, orderMode ? held.text || s.label : `Generated strategy ${s.rank}: ${s.caveats.join(' ') || 'as planned'}`); names.push(e.name); list = [...list, e]; }
   app.scenarios = list; bump(app);
   return { role: 'agent', mode: 'rules', chips: [], scenarios: names, text: tr('ws.pls.gen_saved', { n: names.length, names: names.join(', ') }) };
 }
