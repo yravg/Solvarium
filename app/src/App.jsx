@@ -35,6 +35,7 @@ import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
+import { tabLabelKey } from './ids.js';
 import { loopBlock } from './analysis/quality/integrity.js';
 import { chooseStorage } from './projects/remoteStorage.js';
 import { openPlanApi } from './projects/planApi.js';
@@ -240,8 +241,7 @@ export default class App extends React.Component {
       key: k, label, on: st.objective === k, disabled: k === 'cost' && !!(this.project && this.project.domain), // ARCL (surgery/mfg) is time-objective only
       onClick: () => this.setState({ objective: k }),
     }));
-    const TAB_LABEL = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', models: 'Models', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation', assurance: 'Assurance', forensics: 'Forensics', risk: 'Risk', timecost: 'Time–Cost', reports: 'Reports' };
-    const tabItem = (k) => ({ key: k, label: TAB_LABEL[k], on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
+    const tabItem = (k) => ({ key: k, label: tr(tabLabelKey(k)), on: st.tab === k, onClick: () => this.setState({ ...closeMenus, tab: k, tour: k === 'sim' ? st.tour : (st.tour >= 0 ? -1 : st.tour) }) });
     const labTabs = LAB_TABS.map(tabItem);
     const labCur = labTabs.find(t => t.on);
     const moreItems = [
