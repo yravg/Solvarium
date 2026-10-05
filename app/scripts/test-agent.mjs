@@ -606,6 +606,8 @@ const p = E.buildConstruction();
   check('setup: cross-site blocked', r.status === 403);
   // Claude (login): the Claude Code CLI of this computer, no key; only for requests from this computer
   const LG = ML.presetById('claude-login');
+  check('login: model ids read as names in the pickers (Claude ids and CLI aliases only)', ML.modelLabel('claude-sonnet-5-5') === 'Claude Sonnet 5.5' && ML.modelLabel('claude-haiku-4-5-20251001') === 'Claude Haiku 4.5' && ML.modelLabel('claude-opus-5') === 'Claude Opus 5'
+    && ML.modelLabel('opus') === 'Claude Opus (latest)' && ML.modelLabel('deepseek-chat') === 'deepseek-chat' && ML.modelLabel('') === '');
   check('login: preset has no key and no base URL', LG.id === 'claude-login' && LG.kind === 'claude-cli' && !LG.needsKey && ML.providerFor({ providers: {} }, 'claude-login').models.includes('sonnet'));
   const hb = await ML.providerHealth(LG, fakeFetch), nUp = upstream.length;
   let cmErr = ''; try { await ML.callModel(LG, 's', [{ role: 'user', content: 'q' }], fakeFetch); } catch (e) { cmErr = e.message; }
