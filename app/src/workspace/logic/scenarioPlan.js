@@ -18,7 +18,7 @@ import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLeve
 import { BIG, offPage } from './offPage.js';
 import { levelAsync as spiderLevelAsync } from '../../analysis/parity/spiderDragPool.js';
 
-export const PLAN_NAME = { airl: 'AIRL', cpm: 'CPM', spider: 'Spider RSC' };
+export const PLAN_NAME = { airl: 'SolvaLevel (AIRL)', cpm: 'SolvaCPM', spider: 'SolvaSpider · RSC' };
 
 export function scenarioEngine(app) {
   let pref = 'airl';

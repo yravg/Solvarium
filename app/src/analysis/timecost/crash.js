@@ -283,7 +283,7 @@ export function crashModel(project, inputs, opts = {}) {
       else if (hits.length) stop = 'hard constraint on the driving path: ' + hits.map(h => h.id + ' ' + h.type).join(', ') + ' · soften constraints as a what-if to continue';
       // step-0 check against P6 (XER only): checked on the unsoftened network, the one the file was scheduled on
       p6 = p6DrivingCheck(m0.p, m0.res, opts.p6Driving);
-      if (p6 && !p6.ok) { stop = 'driving path differs from P6 driving_path_flag' + (p6.onlySm.length ? ' · only SchedMate: ' + p6.onlySm.join(', ') : '') + (p6.onlyP6.length ? ' · only P6: ' + p6.onlyP6.join(', ') : ''); block = { kind: 'p6', msg: stop }; }
+      if (p6 && !p6.ok) { stop = 'driving path differs from P6 driving_path_flag' + (p6.onlySm.length ? ' · only Solvarium: ' + p6.onlySm.join(', ') : '') + (p6.onlyP6.length ? ' · only P6: ' + p6.onlyP6.join(', ') : ''); block = { kind: 'p6', msg: stop }; }
     }
     if (setupStop) { stop = setupStop; block = { kind: 'setup', msg: setupStop }; } // the setup refusal comes first: nothing else to fix until it is set
     const m = soft.size ? measure({}, soft) : m0;

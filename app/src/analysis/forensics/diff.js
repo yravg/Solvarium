@@ -206,6 +206,6 @@ export function registerHtml(d, { demo = false, now = new Date() } = {}) {
     body += `<h2>${escHtml(label)} (${rows.length})</h2><table><thead><tr>${['Flag', 'ID', 'Activity / item', 'Field', d.base, d.compare, 'Note'].map(h => `<th>${escHtml(h)}</th>`).join('')}</tr></thead><tbody>`
       + rows.map(r => `<tr class="${r.flag === 'red' ? 'red' : r.flag === 'renumbered' ? 'ren' : ''}">${[r.flag === 'red' ? 'red flag' : r.flag || '', r.id, r.item, r.field, r.a, r.b, r.note].map(c => `<td>${escHtml(c)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
   }
-  return printPage('Change register ' + a + ' to ' + b, body, `SchedMate · ${d.mip} · ${a} → ${b} · printed ${now.toISOString().slice(0, 10)}`);
+  return printPage('Change register ' + a + ' to ' + b, body, `Solvarium · ${d.mip} · ${a} → ${b} · printed ${now.toISOString().slice(0, 10)}`);
 }
 export const changeListCsv = (d) => { const [a, b] = revName(d); return rowsCsv([['Change list', a, b, d.total + ' changes'], ...registerRows(d)]); };

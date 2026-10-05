@@ -73,14 +73,14 @@ export async function checkLogin(email, password, env) {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function loginPage({ error = '', email = '' } = {}) {
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>SchedMate · Sign in</title><meta name="robots" content="noindex,nofollow"><style>' +
+    '<title>Solvarium · Sign in</title><meta name="robots" content="noindex,nofollow"><style>' +
     ':root{color-scheme:dark light}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1419;color:#e8ecf1;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}' +
     'main{width:min(380px,92vw);padding:32px 28px;background:#171d25;border:1px solid #2a3340;border-radius:14px;box-shadow:0 20px 60px #0008}' +
     'h1{margin:0 0 4px;font-size:22px;letter-spacing:.2px}p{margin:0 0 22px;color:#93a1b3;font-size:13px}label{display:block;margin:14px 0 6px;font-size:12px;color:#93a1b3;text-transform:uppercase;letter-spacing:.6px}' +
     'input{width:100%;padding:11px 12px;border-radius:8px;border:1px solid #2f3a49;background:#0f1419;color:inherit;font:inherit}input:focus{outline:2px solid #6c8cff;border-color:#6c8cff}' +
     'button{margin-top:22px;width:100%;padding:12px;border:0;border-radius:8px;background:#5b7cfa;color:#fff;font:600 15px system-ui;cursor:pointer}button:hover{background:#6c8cff}' +
     '.err{margin-top:14px;padding:9px 12px;border-radius:8px;background:#3a1c1f;color:#ffb4b4;font-size:13px}</style></head><body><main>' +
-    '<h1>SchedMate</h1><p>Preview build. Sign in to continue.</p>' +
+    '<h1>Solvarium</h1><p>Preview build. Sign in to continue.</p>' +
     '<form method="post" action="/__login" autocomplete="on"><label for="e">Email</label><input id="e" name="email" type="email" required autocomplete="username" value="' + esc(email) + '" autofocus>' +
     '<label for="p">Password</label><input id="p" name="password" type="password" required autocomplete="current-password">' +
     '<button type="submit">Sign in</button>' + (error ? '<div class="err" role="alert">' + esc(error) + '</div>' : '') + '</form></main></body></html>';

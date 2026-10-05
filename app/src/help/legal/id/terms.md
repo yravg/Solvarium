@@ -3,13 +3,13 @@ version: 0.2-draft
 effective: 2026-10-03
 
 ## Pemberitahuan draf {#draft}
-Ini adalah teks rekomendasi yang masih DRAF. Teks ini belum mengikat sampai SchedMate menerbitkan versi tanpa label draf, setelah ditinjau oleh penasihat hukum Indonesia.
+Ini adalah teks rekomendasi yang masih DRAF. Teks ini belum mengikat sampai Solvarium menerbitkan versi tanpa label draf, setelah ditinjau oleh penasihat hukum Indonesia.
 
 ## Siapa kami {#who}
-SchedMate dioperasikan oleh orang atau perusahaan yang tercantum di bagian Kontak di bawah ("kami"). Dengan membuat akun, membayar paket, atau memakai layanan hosting, Anda menyetujui ketentuan ini. Versi lokal dan versi satu file yang hanya berjalan di browser Anda diatur oleh Lisensi.
+Solvarium dioperasikan oleh orang atau perusahaan yang tercantum di bagian Kontak di bawah ("kami"). Dengan membuat akun, membayar paket, atau memakai layanan hosting, Anda menyetujui ketentuan ini. Versi lokal dan versi satu file yang hanya berjalan di browser Anda diatur oleh Lisensi.
 
 ## Layanan {#service}
-SchedMate adalah alat penjadwalan dan analisis jadwal. Semua fitur tersedia di setiap paket; paket hanya berbeda pada jumlah proyek yang aktif sekaligus. Hasilnya adalah perhitungan dari data yang Anda berikan. Anda tetap bertanggung jawab memeriksanya sebelum mengandalkannya dalam kontrak, klaim, atau keputusan.
+Solvarium adalah alat penjadwalan dan analisis jadwal. Semua fitur tersedia di setiap paket; paket hanya berbeda pada jumlah proyek yang aktif sekaligus. Hasilnya adalah perhitungan dari data yang Anda berikan. Anda tetap bertanggung jawab memeriksanya sebelum mengandalkannya dalam kontrak, klaim, atau keputusan.
 
 ## Akun Anda {#account}
 - Berikan data yang benar dan jaga kerahasiaan data masuk Anda. Anda bertanggung jawab atas apa yang terjadi di akun Anda.

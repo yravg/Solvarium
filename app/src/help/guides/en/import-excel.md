@@ -2,7 +2,7 @@
 keywords: excel, xlsx, xlsm, gantt, workbook, vessel, import
 
 ## Supported workbooks {#supported}
-SchedMate reads Excel Gantt workbooks (`.xlsx` and `.xlsm`) laid out as one row per activity with its dates or duration, the vessel-Gantt layout included.
+Solvarium reads Excel Gantt workbooks (`.xlsx` and `.xlsm`) laid out as one row per activity with its dates or duration, the vessel-Gantt layout included.
 
 ## Open the file {#open}
 Drop the workbook on the app window, or choose **⋯ > Import file…**. The import panel shows the kind "XLSX" and the sheet that was read.

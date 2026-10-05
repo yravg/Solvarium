@@ -57,7 +57,7 @@ export default function HelpHost({ tab }) {
         <div data-testid="help-overlay" onClick={() => setOpen(null)} style={{ position: 'fixed', inset: 0, zIndex: 510, background: 'rgba(20,51,44,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div className="an" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()} style={{ width: 'min(920px, 94vw)', height: 'min(720px, 90vh)', background: 'var(--bg, #F2EBDD)', borderRadius: 12, border: '1px solid var(--line)', boxShadow: 'var(--shadow-pop)', overflow: 'hidden' }}>
             <div className="ph">
-              <b style={{ fontSize: 14 }}>SchedMate</b>
+              <b style={{ fontSize: 14 }}>Solvarium</b>
               <div className="seg">{VIEWS.map(([k, label]) => <button key={k} type="button" className={'pill' + (open.view === k ? ' on' : '')} onClick={() => setOpen({ view: k })} data-testid={'help-view-' + k}>{tr(label)}</button>)}</div>
               <div style={{ flexGrow: 1 }} />
               <span className="mono cap">v{VERSION}</span>

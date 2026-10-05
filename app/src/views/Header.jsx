@@ -1,3 +1,4 @@
+import { BrandLogo } from './BrandMark.jsx';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import React, { useState } from 'react';
 import { LangPick, LangSettings, LangToggle } from './LangPick.jsx';
@@ -145,7 +146,7 @@ export default function Header({ v, pv, app }) {
       <ToastStack app={app} v={v} />
       <div className="gt-island">
         <div className="gt-row">
-          <div className="logo"><span className="spark" />yraverage<em>SchedMate</em></div>
+          <BrandLogo id="sv-g-hdr" />
           <div className="vrule" />
           <div style={{ position: 'relative', minWidth: 0, flex: '0 1 auto' }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} ▾</button>
@@ -174,7 +175,7 @@ export default function Header({ v, pv, app }) {
           {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}
           {app ? <UndoMenu app={app} /> : null}
           <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onLevel} className="btn" data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level')}>Level · AIRL</button>
+            <button onClick={v.onLevel} className="btn" data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level')}>Level · SolvaLevel (AIRL)</button>
             {v.spider && v.spider.level && v.spider.level.available ? <button onClick={v.spider.level.onToggle} className="btn caret" data-testid="level-caret" title={tr('spider.level_caret_title')} aria-label={tr('ws.a11y.level_menu')} style={{ borderLeft: '1px solid var(--ink-line-2)' }}>▾</button> : null}
             {v.spider && v.spider.level && v.spider.level.available && v.spider.level.open ? <SpiderLevelMenu lv={v.spider.level} /> : null}
           </div>
@@ -249,7 +250,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       <ToastStack app={app} v={v} />
       <div className="gt-island">
         <div className="gt-row">
-          <div className="logo"><span className="spark" />yraverage<em>SchedMate</em></div>
+          <BrandLogo id="sv-g-hdr" />
           <div style={{ position: 'relative', minWidth: 0, flex: '0 1 auto' }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} ▾</button>
             {v.switchOpen ? (

@@ -42,7 +42,7 @@ console.log('magic link uses the configured sender');
   const db = await openTestDb(); const t = recorder();
   const auth = createAuth({ db, mailer: mailerFromEnv({ MAIL_PROVIDER: 'resend', MAIL_API_KEY: 'k', MAIL_FROM: 'a@example.com' }, { transport: t }) });
   await auth.requestLink('ana@example.com');
-  ok(t.calls.length === 1 && /signin=[\w-]+/.test(t.calls[0].body.text) && t.calls[0].body.subject === 'Your SchedMate sign-in link', 'requestLink sends the link through the HTTP provider');
+  ok(t.calls.length === 1 && /signin=[\w-]+/.test(t.calls[0].body.text) && t.calls[0].body.subject === 'Your Solvarium sign-in link', 'requestLink sends the link through the HTTP provider');
   await db.close();
 }
 

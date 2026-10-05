@@ -30,7 +30,7 @@ export function encryptFile(src, dest, secret) {
 export function decryptFile(src, dest, secret) {
   if (!secret) throw new Error('SCHEDMATE_BACKUP_KEY is not set');
   const all = readFileSync(src);
-  if (all.length < 20 || !all.subarray(0, 4).equals(MAGIC)) throw new Error('not an encrypted SchedMate backup');
+  if (all.length < 20 || !all.subarray(0, 4).equals(MAGIC)) throw new Error('not an encrypted Solvarium backup');
   const key = keyOf(secret, all.subarray(4, 20)), out = [];
   let pos = 20, i = 0;
   while (pos < all.length) {

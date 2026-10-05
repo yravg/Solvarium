@@ -19,17 +19,17 @@ export const GAPS = [
   G('G-06', 'Success probability values GUI-only', 'Book values only for AT-083', 'RSK-009 makes them exportable', 'partial', 'Risk', 'none yet'),
   G('G-07', 'Variance-trend report produced no document', 'None stated', 'CMP-003', 'partial', 'Forensics', 'SP-AA-13'),
   G('G-08', 'P6 XML not documented, fidelity unknown', 'Unknown fidelity', 'EXP-004', 'partial', 'Import/Export', 'SP-14-09'),
-  G('G-09', 'Demo Lite switch location not verified', 'Edition gating details', 'EDN-001', 'na', 'Product', 'plan gate', 'SchedMate gates by plan (free = 2 active projects); there is no demo switch.'),
+  G('G-09', 'Demo Lite switch location not verified', 'Edition gating details', 'EDN-001', 'na', 'Product', 'plan gate', 'Solvarium gates by plan (free = 2 active projects); there is no demo switch.'),
   G('G-10', 'Time-location animation seen only in docs', 'Motion spec is ours', 'LOB-002, LOB-003', 'partial', 'Product', 'none yet'),
   G('G-11', 'Signal colours not visibly rendered in table', 'Unclear if a setting is needed', 'SIG-001', 'built', 'Gantt', 'gantt-layers'),
   G('G-12', 'Bar drag left an empty undo list', 'Drag semantics unknown', 'Section 17.4 defines ours', 'partial', 'Gantt', 'gantt parity'),
-  G('G-13', 'English help older than the 26.10 tables', 'Minor', 'RU manual for details', 'na', '-', 'not applicable', 'Not a SchedMate item: concerns Spider\'s English help file.'),
+  G('G-13', 'English help older than the 26.10 tables', 'Minor', 'RU manual for details', 'na', '-', 'not applicable', 'Not a Solvarium item: concerns Spider\'s English help file.'),
   G('G-14', 'MSP XML label "minutes/year 2400" vs minutes/week', 'Cosmetic', 'Confirm in the dialog', 'built', 'Import/Export', 'mspxml.js'),
   G('G-15', 'Do milestones count against the 40-activity cap', 'Free-tier rule', 'We count them (EDN-002)', 'na', 'Product', 'SP-21-05', 'No activity cap exists; the counted unit is active projects. Decision pending in SP-21-05.'),
   G('G-16', 'GUI rejects dotted codes, TSV import accepts them', 'Migration friction', 'ACT-003 allows dotted codes', 'built', 'Import/Export', 'SP-21-03'),
   G('G-17', 'Currency semantics of CostCur fields', 'None stated', 'FIN-006', 'partial', 'Cost', 'none yet'),
   G('G-18', 'Much of section 6 is DOC only, not measured', 'Risk of misreading help text', 'Targeted RUN tests before v1', 'partial', 'Engine', 'SP-21-02'),
-  G('G-19', 'Book data partly unreadable, assumptions in rebuild', 'Checkpoints depend on assumptions', 'Marked in AT-050/051; re-verify', 'na', '-', 'not applicable', 'Not a SchedMate item: concerns the Spider training-book data.'),
+  G('G-19', 'Book data partly unreadable, assumptions in rebuild', 'Checkpoints depend on assumptions', 'Marked in AT-050/051; re-verify', 'na', '-', 'not applicable', 'Not a Solvarium item: concerns the Spider training-book data.'),
   G('G-20', 'Reference-book matching rules not exercised', 'REF-002 behaviour inferred', 'Build tests from the RU manual', 'missing', 'Product', 'none yet'),
 ];
 
@@ -54,7 +54,7 @@ export const EVIDENCE_RUNS = [
   E('EV-02', 'Teams (multi-resource crews)', 'DOC', 'FX-TEA-01', '23.08.006', 'cost 0.5 %', 'needs run'),
   E('EV-03', 'Variable load', 'DOC', 'FX-VLO-01', '23.08.006', 'peak +/-0.1 h', 'needs run'),
   E('EV-04', 'Material levelling', 'DOC', 'FX-MAT-01', '23.08.006', 'stock +/-0.5 unit', 'needs run'),
-  E('EV-05', 'SchedMate skills, windows', 'Own', 'test:arcl', '-', 'n/a (own semantics)', 'built'),
+  E('EV-05', 'Solvarium skills, windows', 'Own', 'test:arcl', '-', 'n/a (own semantics)', 'built'),
 ];
 export const EVIDENCE_STATUS = ['needs run', 'run', 'built'];
 
@@ -143,7 +143,7 @@ export function gapsMarkdown({ gaps = mergeGaps(), disc = DISCREPANCIES, evidenc
   const c = counts(gaps);
   return [
     '# Spider discrepancy and gap register', '', `${gaps.length} gaps: ${c.built} built, ${c.partial} partial, ${c.missing} missing, ${c.na} not applicable. ${disc.length} discrepancy rows.`, '',
-    '## Gap register G-01 to G-20', '', '| # | Gap | Impact | Plan | SchedMate | Owner | Closing story | Reviewed |', '|---|---|---|---|---|---|---|---|',
+    '## Gap register G-01 to G-20', '', '| # | Gap | Impact | Plan | Solvarium | Owner | Closing story | Reviewed |', '|---|---|---|---|---|---|---|---|',
     t(gaps.map(g => [g.id, g.gap, g.impact, g.plan, statusLabel(g.status), g.owner, g.story, g.reviewed || '-'])), '',
     '## Discrepancies (book vs Spider vs asserted)', '', '| Item | Book | Spider | Asserted | Basis | Note |', '|---|---|---|---|---|---|',
     t(disc.map(d => [d.item, d.book, d.spider, d.asserted, d.basis, d.note])), '',

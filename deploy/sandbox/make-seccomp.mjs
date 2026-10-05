@@ -21,7 +21,7 @@ utimensat utimes wait4 waitid write writev`.split(/\s+/).filter(Boolean);
 export const profile = () => ({
   defaultAction: 'SCMP_ACT_ERRNO', defaultErrnoRet: 1,
   archMap: [{ architecture: 'SCMP_ARCH_X86_64', subArchitectures: ['SCMP_ARCH_X86', 'SCMP_ARCH_X32'] }, { architecture: 'SCMP_ARCH_AARCH64', subArchitectures: ['SCMP_ARCH_ARM'] }],
-  comment: 'SchedMate agent sandbox (SEC-007). Default deny. socket() only for AF_UNIX (1); AF_INET (2), AF_INET6 (10), AF_NETLINK (16), AF_PACKET (17) and every other family fail with EPERM. Regenerate with node deploy/sandbox/make-seccomp.mjs.',
+  comment: 'Solvarium agent sandbox (SEC-007). Default deny. socket() only for AF_UNIX (1); AF_INET (2), AF_INET6 (10), AF_NETLINK (16), AF_PACKET (17) and every other family fail with EPERM. Regenerate with node deploy/sandbox/make-seccomp.mjs.',
   syscalls: [
     { names: [...new Set(ALLOW)].sort(), action: 'SCMP_ACT_ALLOW' },
     { names: ['socket'], action: 'SCMP_ACT_ALLOW', args: [{ index: 0, value: 1, op: 'SCMP_CMP_EQ' }] },

@@ -36,7 +36,7 @@ export function modelLabel(id) {
   const s = String(id || ''), cap = (w) => w[0].toUpperCase() + w.slice(1), m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(s);
   return m ? 'Claude ' + cap(m[1]) + ' ' + m[2] + (m[3] ? '.' + m[3] : '') : /^(sonnet|opus|haiku)$/.test(s) ? 'Claude ' + cap(s) + ' (latest)' : s;
 }
-const LOGIN_LOCAL_ONLY = 'Claude (login) uses the Claude Code sign-in of this computer. Open SchedMate from start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.';
+const LOGIN_LOCAL_ONLY = 'Claude (login) uses the Claude Code sign-in of this computer. Open Solvarium from start.bat on this computer (http://localhost:33033); it is not available on a hosted or single-file copy.';
 
 /** Built-in provider presets. `kind` decides the wire protocol. */
 export const PROVIDER_PRESETS = [
@@ -103,7 +103,7 @@ function headersFor(p) {
     return { 'x-api-key': p.apiKey || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
   }
   const h = p.apiKey ? { Authorization: 'Bearer ' + p.apiKey } : {};
-  if (p.id === 'openrouter') { h['HTTP-Referer'] = 'http://localhost'; h['X-Title'] = 'SchedMate AIRL Scheduling Engine'; }
+  if (p.id === 'openrouter') { h['HTTP-Referer'] = 'http://localhost'; h['X-Title'] = 'Solvarium'; }
   return h;
 }
 
@@ -227,7 +227,7 @@ export function buildGrounding({ project, message, projectCode = '', brain = nul
   const block = (h, b) => (b ? `--- ${h} ---\n${b}\n\n` : '');
   const add = promptAdditions();
   const system = [
-    'You are a construction scheduling agent. You NEVER edit the schedule yourself;',
+    'You are SolvaAgent, the chat agent of Solvarium (scheduling and planning software), a construction scheduling agent. You NEVER edit the schedule yourself;',
     'you either answer briefly from the given facts or call propose_edits once.',
     'Mentions like #A7 or #"Bulk excavation" name activities, WBS phases, resources or codes.',
     trainVersion ? `Agent pack: ${trainVersion} (rule parser + lessons).` : '',
@@ -467,7 +467,7 @@ async function api(path, init, onDelta) {
  * (onDelta(text) = the reply piece by piece while it is written).
  */
 export async function openModelStore(storage) {
-  try { // hosted and signed in: the SchedMate server holds the keys and makes every model call (T-12-01)
+  try { // hosted and signed in: the Solvarium server holds the keys and makes every model call (T-12-01)
     const cfg = await api(HOSTED_API.setup);
     if (cfg && cfg.providers) return serverStore(cfg, HOSTED_API);
   } catch { /* not hosted, or signed out */ }

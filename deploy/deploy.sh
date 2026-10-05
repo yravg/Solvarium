@@ -202,7 +202,7 @@ front_door_check() { # the proxy answers: 401 (password asked), 200 or a redirec
 summary() { # short full
   local ver; ver=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$REPO/app/package.json" | head -n 1)
   printf '\n'
-  info "SchedMate '$INSTANCE' is live"
+  info "Solvarium '$INSTANCE' is live"
   printf '    URL      %s\n' "$(public_url)"
   printf '    commit   %s  %s\n' "$2" "$(git -C "$REPO" log -1 --format=%s "$2" 2>/dev/null)"
   printf '    footer   shows "%s" and "%s" (bottom line of the app)\n' "$ver" "${1}"

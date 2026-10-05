@@ -4,7 +4,7 @@ const S = {
   'ws.pl3c.tab': ['Team (server)', 'Tim (server)'],
   'ws.pl3c.title': ['Team on the server', 'Tim di server'],
   'ws.pl3c.who': ['Organisation number {o}. You are {u} ({r}).', 'Nomor organisasi {o}. Anda {u} ({r}).'],
-  'ws.pl3c.none': ['You are not signed in to an organisation. Comments, presence and the request list need the SchedMate server; you can still ask an organisation for access below.', 'Anda belum masuk ke organisasi. Komentar, kehadiran, dan daftar permintaan memerlukan server SchedMate; Anda tetap dapat meminta akses ke organisasi di bawah ini.'],
+  'ws.pl3c.none': ['You are not signed in to an organisation. Comments, presence and the request list need the Solvarium server; you can still ask an organisation for access below.', 'Anda belum masuk ke organisasi. Komentar, kehadiran, dan daftar permintaan memerlukan server Solvarium; Anda tetap dapat meminta akses ke organisasi di bawah ini.'],
   'ws.pl3c.here': ['Here now', 'Sedang membuka'],
   'ws.pl3c.here_none': ['Nobody else has this schedule open.', 'Tidak ada orang lain yang membuka jadwal ini.'],
   'ws.pl3c.changed_by': ['{u} saved the stored version at {t}. Your next save is merged with it; a field you both changed is listed here for you to choose.', '{u} menyimpan versi tersimpan pada {t}. Simpanan Anda berikutnya digabung dengannya; kolom yang sama-sama diubah ditampilkan di sini untuk Anda pilih.'],
