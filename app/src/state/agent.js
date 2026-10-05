@@ -20,7 +20,7 @@ export const agentActions = {
     // functional updates throughout: several agent setStates land in one React
     // batch, so object-form updates computed from this.state would clobber
     // each other
-    let m = msg;
+    let m = this.lateProposalImpact ? this.lateProposalImpact(msg) : msg; // NFR-003: an impact line the worker made while the reply was held
     if (msg.role === 'agent' && !msg.refs && this.lessons) {
       const tag = { ...this.agentProjectTag(), dataDate: this.state.startDate };
       const lessons = this.lessons.forNodes(chipNodeIds(tag.project, msg.chips || [])).filter(l => l.session !== this.state.agent.sessionId).slice(-3);
