@@ -319,8 +319,9 @@ ok(/—|…/.test(await text(cell('T0001', 'drag'))), 'and keeps nothing: the dr
 await pg.click('[data-testid="level-caret"]'); await pg.click('[data-testid="level-rsc-drag"]');
 await pg.waitForSelector('[data-testid="toast"]:has-text("RSC drag computed for 500")', { timeout: 120000 });
 ok(!(await pg.isVisible('[data-testid="spider-drag-progress"]')), 'a finished run removes the bar');
-const dragTxt = (await pg.$$eval('[data-testid^="gt-row-"] [data-testid="gt-cell-drag"]', els => els.map(e => e.textContent))).filter(t => /h$/.test(t));
-ok(dragTxt.length > 100, 'RSC drag values are in the table (' + dragTxt.length + ' rows with a value)');
+// the Gantt draws only the rows in view (623cadb3), so the count is of the rows on screen, not of the 500
+const dragAll = await pg.$$eval('[data-testid^="gt-row-T"] [data-testid="gt-cell-drag"]', els => els.map(e => e.textContent)), dragTxt = dragAll.filter(t => /h$/.test(t));
+ok(dragAll.length > 10 && dragTxt.length === dragAll.length, 'RSC drag values are in the table (' + dragTxt.length + ' of the ' + dragAll.length + ' activity rows in view carry a value)');
 const lt = await pg.evaluate(() => window.__lt || []);
 // the one-go drag blocked the page for 4.4 s here; what is left is the React render of a 500-row Gantt (start, cancel, finish: one re-render each).
 // 600 ms: a shared CI runner measured 304 ms for those renders against the old 300 ms line; the regression this guards is seconds, not milliseconds
