@@ -147,6 +147,37 @@ jobs:
       - run: npm run test:gantt-parity
       - run: npm run test:gantt-layers
       - run: npm run test:locale-parity
+      # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)
+      - run: npm run test:ci-suites
+      - run: npm run test:dead
+      - run: npm run test:generative
+      - run: npm run test:generative-order
+      - run: npm run test:agent-apply
+      - run: npm run test:network
+      - run: npm run test:schedule-builder
+      - run: npm run test:autoresearch
+      - run: npm run test:project-setup
+      - run: npm run test:crash
+      - run: npm run test:accel
+      - run: npm run test:contract
+      - run: npm run test:history
+      - run: npm run test:halfstep
+      - run: npm run test:tia
+      - run: npm run test:logic-gen
+      - run: npm run test:trial
+      - run: npm run test:revision-diff
+      - run: npm run test:xlsx-templates
+      - run: npm run test:datatab-apply
+      - run: npm run test:uncertainty
+      - run: npm run test:timelapse
+      - run: npm run test:portfolio
+      - run: npm run test:guards
+      - run: npm run test:metrics
+      - run: npm run test:scorecard
+      - run: npm run test:demo-data
+      - run: npm run test:fonts
+      - run: npm run test:team
+      - run: npm run test:rtl
       # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
       - run: npm run test:server-pg
       - run: npm run build
@@ -268,6 +299,13 @@ jobs:
         run: |
           node scripts/build-singlefile.mjs /tmp/airl-engine-singlefile.html
           SINGLE_FILE=/tmp/airl-engine-singlefile.html node scripts/test-store-local-ui.mjs
+      # report pack and the offline single-file reports print through Chromium, which only this job installs
+      - name: "reports: report pack incl. headless print (test:reports)"
+        if: ${{ !cancelled() }}
+        run: npm run test:reports
+      - name: "reports: every report offline in the single-file build (test:reports-offline)"
+        if: ${{ !cancelled() }}
+        run: npm run test:reports-offline
       - name: screenshots on failure
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4

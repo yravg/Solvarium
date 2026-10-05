@@ -20,3 +20,5 @@
 # deploy: per-instance env files hold the password hash (they live under /opt/schedmate on the VPS; this guards a stray copy)
 /deploy/.env
 qa-artifacts/
+# c8 report (npm run coverage)
+/app/coverage/

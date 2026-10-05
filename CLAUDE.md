@@ -89,7 +89,15 @@ From `app/`:
   names live in the gitignored `app/scripts/fixtures.local.json` (keys such
   as `xer-client-a`, read by `scripts/fixtures.mjs`), never in tracked files.
 - CI: `.github/workflows/test.yml` runs every suite + build with
-  `AIRL_P6_DIR` pointing nowhere, so fixture checks skip there.
+  `AIRL_P6_DIR` pointing nowhere, so fixture checks skip there. `npm run test:ci-suites` fails when a
+  `test:*` script is neither a CI step nor on `NOT_IN_CI` (with its reason) in `scripts/ci-suites.mjs`:
+  a new suite goes into test.yml in the same commit.
+- `npm test` — the fast gate (`FAST` in `scripts/ci-suites.mjs`: the must-stay-green suites above, no
+  browser); `npm test -- test:xer test:tia` runs just those. `npm run test:dead` — no src module
+  unreachable from `main.jsx` / the ws harness and no export used nowhere (`KEEP` lists the Node-only and
+  outside-service modules on purpose). `npm run coverage` — c8 over the fast gate (`npx -y c8@10`, text summary
+  + `app/coverage/index.html`, gitignored); `npx -y c8@10 --include=src/** node scripts/run-suites.mjs test:engine`
+  for one suite. Engine + agent + shell measured 72 % lines / 68 % branches / 38 % functions of the code they load.
 - `node scripts/test-models-ui.mjs` — header model readout (one green dot per connected provider), Models tab health strip, model names,
   Test chat (needs a connected provider, skips without one).
 - UI smoke (dev server on :33033): `node scripts/test-projects-ui.mjs`,
@@ -174,7 +182,7 @@ From `app/`:
     clears; preset `claude-login`, kind 'claude-cli', has no key: `app/claudeCli.mjs`
     runs the Claude Code CLI of this computer with its own sign-in, no tools, and
     only for requests from this computer, so it exists in server mode only); static build → browser localStorage (`airl.agent.models.v1`)
-    with direct fetch. `ollama.js` is a thin shim over it. Ollama needs
+    with direct fetch. Ollama is the `ollama` preset of `models.js` (no separate shim). Ollama needs
     `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`.
   - `spiderAnswers.js` — the agent on a Spider project (state/spider.js `agentSpider()`): answers, model grounding (`cpm.facts` / `cpm.head`) and proposal before / after are read from the
     same Spider CPM / RSC plan rows the Gantt shows and formatted by the same functions (dates with the time, floats in the Gantt unit with the other in brackets, duration in working days).
