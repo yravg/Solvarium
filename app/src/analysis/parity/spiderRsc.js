@@ -90,8 +90,8 @@ export function readSpiderResourceModel(input) {
   return { resources, skills, demands, prior, alap };
 }
 
-// working segments [a, b) of an effective calendar from instant s for n units
-function segmentsOf(c, s, n) {
+// working segments [a, b) of an effective calendar from instant s for n units (exported for the feasibility checker of spiderOptimize.js)
+export function segmentsOf(c, s, n) {
   const out = [];
   if (n <= 0) return out;
   const U = c.unit;

@@ -7,7 +7,9 @@
 // project.spiderSource (io/spider.js, carried by every version and kept live by io/spiderEdit.js) is the only input: the minute net
 // (networkFromSpider), the resource model (readSpiderResourceModel) and solveSpiderRsc (analysis/parity/spiderRsc.js) do the work, so the
 // levelled dates are the ones the Spider golden gate scores. variant 'best' = SchedMate's own "Best of variants" (bestOfDispatchVariants):
-// the shortest result of every priority field x direction, a deterministic stand-in for Spider's Optimization, labelled as ours.
+// the shortest result of every priority field x direction, a deterministic stand-in for Spider's Optimization, labelled as ours. variant 'optimise' =
+// Solvarium's "Optimization" pass (spiderOptimize.js): the AIRL ordering search on top of the exact Spider dispatch (fixed seed and evaluation
+// count, feasibility verified), never longer than the best variant. Default stays 'advance' (parity).
 //
 // A run carries what the screens show: per activity code the levelled start / finish (UTC wall-clock ms), the delay reason (the resource that
 // held the activity and the activity that held it, or the logic link that fixed the start), the generated finish-to-start resource dependencies
@@ -17,11 +19,13 @@ import { networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { spiderSummary } from './spiderFloats.js';
 import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag } from './spiderRsc.js';
+import { spiderOptimize } from './spiderOptimize.js';
 import { dragMap } from './rscDragCore.js';
 import { wdBefore } from '../../engine/engine.js';
 
 export const LEVEL_FIELDS = PRIORITY_FIELDS.filter(f => !/^exported/.test(f));
 export const LEVEL_DIRECTIONS = ['asc', 'desc'];
+export const LEVEL_VARIANTS = ['advance', 'best', 'optimise'];
 const DAY = 86400000;
 
 /** { field, direction, variant } forced into the allowed values (the saved record is untrusted). */
@@ -29,7 +33,7 @@ export function normalizeLevelOptions(o = {}) {
   return {
     field: LEVEL_FIELDS.includes(o.field) ? o.field : 'start',
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
-    variant: o.variant === 'best' ? 'best' : 'advance',
+    variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
   };
 }
 
@@ -39,8 +43,13 @@ export const levelOptions = (o = {}) => (o.allowExported && PRIORITY_FIELDS.incl
 /** The heavy part of a levelling, as plain data a worker can post (NFR-003): the levelling itself (or the best of the dispatch variants) and the total
  *  float of the logic network plus the dependencies it generated. { ok, res, variants, picked, augTF } | { ok: false, error } */
 export function solveSpiderLevel(net, model, options) {
-  let res, variants = null, picked = null;
-  if (options.variant === 'best') {
+  let res, variants = null, picked = null, optimised = null;
+  if (options.variant === 'optimise') {
+    const o = spiderOptimize(net, model, {});
+    if (!o.ok) return { ok: false, error: o.error || 'the optimiser pass found no feasible schedule' };
+    res = o.res; variants = o.seeds.map(s => ({ name: s.name, workingUnits: s.workingUnits })); picked = null;
+    optimised = { workingUnits: o.workingUnits, base: o.base, baseWorkingUnits: o.seeds.find(s => s.name === o.base)?.workingUnits ?? o.workingUnits, evaluated: o.evaluated, seed: o.seed, improved: o.improved, feasible: o.verify.ok, priorityValues: o.priorityValues };
+  } else if (options.variant === 'best') {
     const b = bestOfDispatchVariants(net, model, {});
     if (!b.ok) return { ok: false, error: 'no priority variant could be levelled' };
     res = b.best.res; variants = b.variants; picked = { field: b.best.field, direction: b.best.direction };
@@ -49,7 +58,7 @@ export function solveSpiderLevel(net, model, options) {
   // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
   const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
   const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen] }, { floats: false });
-  return { ok: true, res, variants, picked, augTF: aug.ok ? aug.TF : null };
+  return { ok: true, res, variants, picked, optimised, augTF: aug.ok ? aug.TF : null };
 }
 
 /** The same in the worker (spiderDrag.worker.js): { type: 'level', source, unit, options } -> { type: 'levelled', out } */
@@ -69,7 +78,7 @@ export function runSpiderLevel(project, o = {}) {
     const model = readSpiderResourceModel(src);
     const solved = o.solved || solveSpiderLevel(net, model, options);
     if (!solved.ok) return { ok: false, error: solved.error };
-    const { res, variants, picked, augTF } = solved;
+    const { res, variants, picked, optimised = null, augTF } = solved;
     const { tasks } = net, U = 3600000 / unit;
     const rows = new Map();
     tasks.forEach((t, i) => {
@@ -87,7 +96,7 @@ export function runSpiderLevel(project, o = {}) {
     // the levelled project the way Spider measures a project: the working time during which an activity is executing, in hours and project days
     const summary = spiderSummary(net, { ES: res.S, EF: res.F, LS: [], LF: [] });
     return {
-      ok: true, options, picked, variants, net, model, res, rows, links, unit, source: src, // source: what the drag workers rebuild the net from
+      ok: true, options, picked, variants, optimised, net, model, res, rows, links, unit, source: src, // source: what the drag workers rebuild the net from
       start: res.start, finish: res.finish, cpmFinish: res.cpm.finish,
       workingH: (pc.idx(res.finish) - pc.idx(res.start)) / U, // the levelled window in working hours of the project calendar
       cpmWorkingH: (pc.idx(res.cpm.finish) - pc.idx(res.start)) / U, // the same window of the unlevelled CPM
@@ -101,7 +110,7 @@ export function runSpiderLevel(project, o = {}) {
  *  through spiderDragPool.js (workers or time slices, progress, Cancel) and gets the same Map. */
 export function runSpiderRscDrag(run, { only } = {}) {
   if (!run || !run.ok) return null;
-  const o = run.picked ? { field: run.picked.field, direction: run.picked.direction } : { field: run.options.field, direction: run.options.direction };
+  const o = run.optimised ? { priorityValues: run.optimised.priorityValues } : run.picked ? { field: run.picked.field, direction: run.picked.direction } : { field: run.options.field, direction: run.options.direction };
   const idx = only ? only.map(c => run.net.tasks.findIndex(t => t.code === c)).filter(i => i >= 0) : undefined;
   const d = rscDrag(run.net, run.model, { ...o, ...(idx ? { only: idx } : {}) });
   if (!d.ok) return null;
