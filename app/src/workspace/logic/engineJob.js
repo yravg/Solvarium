@@ -7,13 +7,14 @@
 //   wire(result)       the result as plain JSON (Sets and typed arrays as arrays): the answer of POST /api/orgs/:org/engine/run (server/engine.mjs)
 import * as E from '../../engine/engine.js';
 import { createSolver } from '../../engine/arcl.js';
-import { levelAroundLOE, loeHold, reserveLOE } from './loeLoading.js';
+import { loeHold, reserveLOE } from './loeLoading.js';
+import { levelWithOptions } from './engineOptions.js';
 
 export function runEngineJob(job) {
   const p = job && job.project;
   if (!p || !Array.isArray(p.activities)) throw new Error('The job needs a project.');
   if (job.op === 'cpm') return E.solveCPM(p, job.opts || {});
-  if (job.op === 'level') return levelAroundLOE(E, p,job.order || E.makeOrder(p, job.rule || 'LST'), job.opts || {});
+  if (job.op === 'level') return levelWithOptions(E, p, job.order || E.makeOrder(p, job.rule || 'LST'), job.opts || {});
   throw new Error('Unknown engine job: ' + job.op);
 }
 
@@ -47,7 +48,7 @@ export async function runSearch(job, post, ctl = {}) {
     await pause(0); // a stop or a pause gets in here
   }
   const order = opt.best.order.slice();
-  post({ done: { order, res: room === p ? opt.best.res : levelAroundLOE(E, p, order), iter: opt.iter } });
+  post({ done: { order, res: room === p ? opt.best.res : levelWithOptions(E, p, order), iter: opt.iter } });
 }
 
 export const serve = (post) => {

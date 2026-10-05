@@ -1,0 +1,29 @@
+# Agent sandbox container (SEC-007), add-on file: docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.sandbox.yml --profile sandbox ...
+# No network at all (network_mode: none), seccomp that refuses every socket family but AF_UNIX, no capabilities, read-only root.
+# The app container does NOT get the docker socket: a route that runs agent code must call a small host-side runner you operate
+# (docs/references/security-ops-handoff.md); until then no server route runs agent code, and the test suite checks that.
+# Set SCHEDMATE_SANDBOX_EGRESS_BLOCKED=yes on the app only after `node deploy/sandbox/verify.mjs` printed PASS on the host that runs this.
+services:
+  sandbox:
+    image: schedmate-sandbox:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/sandbox/Dockerfile
+    profiles: ["sandbox"]
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    user: "node"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./sandbox/seccomp-sandbox.json
+    pids_limit: 64
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    init: true
+    restart: "no"
+    stdin_open: true

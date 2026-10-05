@@ -3,12 +3,20 @@
 // only on a schedule with a Spider source. The schedule on screen reuses its levelled plan when that plan is of the chosen engine.
 //
 //   scenarioEngine(app)                   'airl' | 'cpm' | 'spider' (scenarioOps.planEngine over the F80 pref)
-//   planFor(app, raw, { engine, order, p, cpm, level })  { used, cpm, res }: res = the plan of the engine (CPM when levelling fails, `used` says so),
+//   planFor(app, raw, { engine, order, p, cpm, level, later, levelAsync })  { used, cpm, res }: res = the plan of the engine (CPM when levelling
+//                                         fails or is still in a worker, `used` says so),
 //                                         cpm = the CPM of the same project; p = raw with calendars (default: the open schedule's);
 //                                         cpm(p) / level(order, p) / rank(p, rule) = the solvers (the chat passes its schedule API, AGT-001; default app.E / app.levelPlan)
+//                                         NFR-003: from BIG activities the AIRL / Spider RSC plan is made off the page. `later(raw, p, engine, start)`
+//                                         is the caller's cache: it calls start() (a promise of the plan or null) once and returns the plan when it
+//                                         has landed, else null (the CPM stands meanwhile). Without `later` a big plan is levelled here, as before.
+//                                         levelAsync(order, p) = the AIRL worker to use (the chat's schedule API); default offPage job levelPlan.
+//   planForAsync(app, raw, opts)          the promise of the same { used, cpm, res }, the big plan awaited (the chat what-if table from BIG)
 //   PLAN_NAME                             engine -> label for tables and the Excel book
 import { planEngine } from './scenarioOps.js';
 import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
+import { BIG, offPage } from './offPage.js';
+import { levelAsync as spiderLevelAsync } from '../../analysis/parity/spiderDragPool.js';
 
 export const PLAN_NAME = { airl: 'AIRL', cpm: 'CPM', spider: 'Spider RSC' };
 
@@ -18,20 +26,37 @@ export function scenarioEngine(app) {
   return planEngine(pref, !!(app.project && app.project.spiderSource));
 }
 
-export function planFor(app, raw, { engine, order, p, cpm: solveCpm, level, rank } = {}) {
+export function planFor(app, raw, { engine, order, p, cpm: solveCpm, level, rank, later, levelAsync } = {}) {
   const E = app.E, live = app.project;
   p = p || (raw.calendars ? raw : { ...raw, calendars: live.calendars });
   const cpm = solveCpm ? solveCpm(p) : E.solveCPM(p), onScreen = raw === live && app.leveled && app.leveled.ok ? app.leveled : null;
   let res = cpm, used = 'cpm';
-  const lv = (o) => { try { const r = level ? level(o, p) : app.levelPlan ? app.levelPlan(o, p) : E.airl(p, o); return r && r.ok ? r : null; } catch { return null; } }; // a stored order that no longer fits the activities
+  const plain = (o) => (level ? level(o, p) : app.levelPlan ? app.levelPlan(o, p) : E.airl(p, o));
+  const lv = (o) => { try { const r = plain(o); return r && r.ok ? r : null; } catch { return null; } }; // a stored order that no longer fits the activities
+  const fits = order && order.length && order.length === p.activities.length, big = !!later && p.activities.length >= BIG;
   if (engine !== 'cpm' && onScreen && (engine === 'spider') === (onScreen.mode === 'spider-rsc')) { res = onScreen; used = engine; }
-  else if (engine === 'airl') { const r = (order && order.length && order.length === p.activities.length && lv(order)) || lv(rank ? rank(p, 'LST') : E.makeOrder(p, 'LST')); if (r) { res = r; used = 'airl'; } }
+  else if (engine === 'airl' && big) { // NFR-003: one worker per plan (offPage job levelPlan, or the caller's schedule API), the page levels nothing
+    const o = fits ? order : rank ? rank(p, 'LST') : E.makeOrder(p, 'LST');
+    const r = later(raw, p, engine, () => (levelAsync ? levelAsync(o, p) : offPage('levelPlan', [p, o], () => plain(o))).then(x => (x && x.ok ? x : null)));
+    if (r) { res = r; used = 'airl'; }
+  }
+  else if (engine === 'airl') { const r = (fits && lv(order)) || lv(rank ? rank(p, 'LST') : E.makeOrder(p, 'LST')); if (r) { res = r; used = 'airl'; } }
   else if (engine === 'spider') {
     try { // a stored scenario keeps no Spider source: the source of the open schedule follows the edits of the scenario (as restoreScenario does)
       const sp = raw.spiderSource ? p : app.spiderSyncEdit({ ...p, spiderSource: live.spiderSource, spiderFp: live.spiderFp, spiderFpR: live.spiderFpR }), c = app.calcState().level;
-      const run = runSpiderLevel(sp, { field: c.field, direction: c.direction, variant: c.variant });
-      if (run.ok) { res = levelledForApp(sp, run, { day0: app.startUTC() }); used = 'spider'; }
+      const lo = { field: c.field, direction: c.direction, variant: c.variant };
+      if (big) { const r = later(raw, p, engine, () => spiderLevelAsync(sp, lo).then(run => (run.ok ? levelledForApp(sp, run, { day0: app.startUTC() }) : null))); if (r) { res = r; used = 'spider'; } }
+      else { const run = runSpiderLevel(sp, lo); if (run.ok) { res = levelledForApp(sp, run, { day0: app.startUTC() }); used = 'spider'; } }
     } catch { /* the CPM dates stand, and the caller says so */ }
   }
   return { used, cpm, res: res.critical ? res : { ...res, critical: cpm.critical } };
+}
+
+/** the plan of planFor with the big (worker) plan awaited: CPM only when the levelling fails */
+export async function planForAsync(app, raw, opts = {}) {
+  let started = null;
+  const first = planFor(app, raw, { ...opts, later: (r, p, eng, start) => { started = start(); return null; } });
+  if (!started) return first;
+  let res = null; try { res = await started; } catch { /* CPM stands */ }
+  return res ? { used: opts.engine, cpm: first.cpm, res: res.critical ? res : { ...res, critical: first.cpm.critical } } : first;
 }

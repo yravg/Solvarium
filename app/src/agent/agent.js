@@ -1,6 +1,7 @@
 import { scenarioNameFrom, addMultiPrereqWording, addMultiZoneWording, bulkFindName, bulkIncreasePct, reducePctLine, codeIdentified } from './wording.js';
 import { inferSoftCodes } from './projectSummary.js';
 import { normalizeMessage, clarifyReason } from '../../autoresearch/train.mjs'; // autoresearch tunables: no-op at baseline
+import { readCrews, setCrew, crewChangeList } from '../workspace/logic/crews.js'; // F51: a named crew edit is the crew editor's own writer
 
 // Scheduling agent — deterministic core, ported from the Python
 // "Scheduling Agents" backend (intent.py / edits.py / agent.py fallback path)
@@ -355,6 +356,7 @@ export function parseCalendarDate(message) {
 const startUtcOf = (startDate) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(2024, 6, 15); }; // state/schedule.js startUTC
 export const CSTR_TYPES = ['SNET', 'SNLT', 'FNET', 'FNLT', 'MSO', 'MFO', 'ALAP'];
 const cstrLabel = (c) => (c && c.type ? (c.type === 'ALAP' ? 'ALAP' : c.type + ' day ' + c.day) : '');
+const START_CSTR = ['SNET', 'SO', 'MSO']; // start constraints a delay_start on a start activity moves
 export function parseConstraintIntent(message, ctx = {}) { // ctx.startDate: 'yyyy-mm-dd' of day 0 (the app's start date), for a calendar date in the prompt
   const lower = String(message).toLowerCase();
   if (/\b(?:remove|clear|delete|drop|hapus)\b.*\b(?:constraints?|batasan)\b/.test(lower)) return { cstr: null, label: '' };
@@ -469,6 +471,15 @@ export function buildEdits(project, targets, op) {
       if (before === after) continue;
       const pred = project.activities.find(x => x.id === link.id);
       edits.push({ activityId: a.id, activityName: a.name, field: 'lag_before', before, after, relatedId: link.id, relatedName: pred ? pred.name : link.id });
+    }
+    if (op.kind === 'delay_start') { // a start activity (no predecessor, e.g. P6 "Mobilization" held by SNET): its start constraint moves by the delay; without one an SNET at the delayed start (its ES is day 0)
+      for (const a of targets) {
+        if ((a.preds || []).length || a.actStart != null || Math.round(op.value) === 0) continue;
+        const c = a.cstr && START_CSTR.includes(a.cstr.type) ? a.cstr : null;
+        if (a.cstr && !c) continue; // a finish or ALAP constraint: not a start to delay
+        const cstr = c ? { ...c, day: c.day + Math.round(op.value) } : { type: 'SNET', day: Math.round(op.value) };
+        edits.push({ activityId: a.id, activityName: a.name, field: 'constraint', before: cstrLabel(a.cstr) || 'none', after: cstrLabel(cstr), cstr, raw: true });
+      }
     }
     return edits;
   }
@@ -819,7 +830,50 @@ function parseAddNameDur(text) {
   return { name: name || 'New activity', dur };
 }
 
+// ----------------------------------------------------------- named crews (F51): "make the concrete crew 5 laborers"
+// A crew of the project's F51 store / Spider source (readCrews), not an activity's demand: the change is crews.setCrew, shown as a change list.
+const CREW_VERB = /^\s*(?:please\s+|tolong\s+)?(?:make|set|change|update|put|ubah|jadikan|atur|ganti|buat(?:kan)?)\b/i;
+const CREW_WORD = /\b(?:crew|kru|regu|tim|team)\b/i;
+const nameKey = (s) => crewKey(String(s).replace(/\bcrew\b/gi, '')).trim();
+function parseCrewEdit(project, message) {
+  const text = String(message || '').trim();
+  if (!CREW_VERB.test(text) || !project.resources || !project.resources.length) return null;
+  const crews = readCrews(project); if (!crews.length) return null;
+  const hash = [...text.matchAll(/#(?:"([^"]+)"|([A-Za-z0-9][\w&./-]*))/g)].map(m => m[1] || m[2]);
+  const lower = text.toLowerCase();
+  const words = lower.replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/);
+  const named = (c) => words.includes(c.code.toLowerCase()) || (nameKey(c.name) && nameKey(c.name).split(' ').every(w => words.some(x => crewKey(x) === w)));
+  const crew = crews.find(c => hash.some(h => eqi(h, c.code) || nameKey(h) === nameKey(c.name))) || (CREW_WORD.test(text) ? crews.find(named) : null);
+  if (!crew) return null;
+  const m = text.match(/(?:^|\s)(\d+)\s+(?:x\s+)?([A-Za-z][A-Za-z ]*?)\s*[.!?]*$/);
+  if (!m || /^(?:days?|d|wd|weeks?|hari|minggu|percent)\b/i.test(m[2]) || /%\s*$/.test(text.slice(0, m.index + 1 + m[1].length))) return null;
+  const units = parseInt(m[1], 10), phrase = m[2].trim();
+  const r = project.resources.find(x => eqi(x.id, phrase) || crewKey(x.name) === crewKey(phrase));
+  const base = { type: 'crew', crew: crew.code, crewName: crew.name };
+  if (!r) return { ...base, error: `The ${crew.name} (${crew.code}) has no member called "${phrase}". Its members: ${crew.members.map(x => x.name).join(', ')}.` };
+  if (units > r.cap) return { ...base, error: `${r.name} capacity is ${r.cap} — a ${crew.name} of ${units} can never be scheduled.` };
+  if (!(units > 0)) return { ...base, error: `Say how many ${r.name} the ${crew.name} should have (1 or more); to take them out, edit the crew in the Crews window.` };
+  const old = crew.members.find(x => x.kind === 'R' && x.code === r.id);
+  if (old && old.units === units) return { ...base, error: `The ${crew.name} already has ${units} ${r.name}.` };
+  const members = old ? crew.members.map(x => (x === old ? { ...x, units } : x)) : [...crew.members, { kind: 'R', code: r.id, units, load: 100 }];
+  return { ...base, member: r.id, memberName: r.name, units, was: old ? old.units : 0, members: members.map(({ kind, code, units: u, load }) => ({ kind, code, units: u, load })) };
+}
+const startedIds = (project) => project.activities.filter(a => a.status === 'Active' || a.status === 'Complete').map(a => a.id);
+function crewProposal(project, parsed) {
+  const crew = readCrews(project).find(c => c.code === parsed.crew), started = new Set(startedIds(project));
+  const frozen = crew.usedBy.filter(a => started.has(a)), changed = crew.usedBy.filter(a => !started.has(a));
+  const cl = crewChangeList(project, parsed.crew, parsed.members, { only: new Set(changed) });
+  const byId = new Map(project.activities.map(a => [a.id, a]));
+  const rows = [{ key: 'c-crew', name: parsed.crew + ' ' + parsed.crewName, field: 'crew members', before: parsed.memberName + ' ' + parsed.was, after: parsed.memberName + ' ' + parsed.units }];
+  for (const r of cl.rows) rows.push({ key: 'c-' + r.act, activityId: r.act, name: r.act + ' ' + (byId.get(r.act) || {}).name, field: 'crew · ' + parsed.crew + ' · ' + parsed.memberName, before: String(r.before[parsed.member] || 0), after: String(r.after[parsed.member] || 0) });
+  const summary = `I will change the ${parsed.crewName} (${parsed.crew}): ${parsed.memberName} ${parsed.was} → ${parsed.units} per crew, on ${changed.length} activit${changed.length === 1 ? 'y' : 'ies'}.`
+    + (frozen.length ? ` ${frozen.join(', ')} ${frozen.length === 1 ? 'has' : 'have'} already started and keep${frozen.length === 1 ? 's' : ''} the old members.` : '');
+  return { structural: { ...parsed, started: [...started] }, rows, matches: [{ label: '#' + parsed.crew.toLowerCase(), count: changed.length, ids: changed }], scenarioName: `Crew ${parsed.crew} ${parsed.memberName} ${parsed.units}`, summary };
+}
+
 export function parseStructural(project, message) {
+  const ce = parseCrewEdit(project, message);
+  if (ce) return ce;
   const s = parseStructuralShape(project, message);
   if (!s || s.error || s.type === 'remove') return s;
   const crew = crewForAdd(project, message);
@@ -904,6 +958,7 @@ export function nextActivityId(project) {
 }
 
 export function buildStructuralProposal(project, parsed) {
+  if (parsed.type === 'crew') return crewProposal(project, parsed);
   const sp = buildStructuralRows(project, parsed);
   if (!parsed.crewLabel) return sp;
   return {
@@ -1005,6 +1060,10 @@ export function moveKept(project, id, to) {
 }
 
 export function applyStructural(project, structural) {
+  if (structural.type === 'crew') { // F51: the crew editor's writer; activities that had started keep the old members
+    const r = setCrew(project, structural.crew, { members: structural.members }, { futureOnly: true, started: new Set(structural.started || []) });
+    return r.error ? project : r.project;
+  }
   const acts = project.activities.map(x => ({ ...x, preds: (x.preds || []).map(p => ({ ...p })), req: { ...x.req } }));
   const byId = new Map(acts.map(x => [x.id, x]));
   if (structural.type === 'add_multi') {

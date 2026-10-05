@@ -5,5 +5,6 @@ import c04sb from './c04sb.js';
 import pl4g from './pl4g.js';
 import a11y from './a11y.js';
 import rvux from './rvux.js';
-const ALL = [w1, w2, c04sb, pl4g, a11y, rvux];
+import ui6 from './ui6.js';
+const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

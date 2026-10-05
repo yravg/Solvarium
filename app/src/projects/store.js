@@ -16,6 +16,7 @@ import { portfolioRow } from '../analysis/reports/portfolio.js';
 import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.js';
 import { diffRevisions } from '../analysis/forensics/diff.js';
 import { auditUser, logAudit } from './auditLog.js';
+import { projectHash } from '../workspace/logic/refBooks.js';
 import { PAYLOAD_SCHEMA, readPayload } from './schema.js';
 import { STORAGE_KEYS } from '../ids.js';
 
@@ -173,6 +174,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
     const kept = Object.fromEntries(Object.entries(readRecs(from)).filter(([, b]) => !carriedOnly || b.carry));
     if (Object.keys(kept).length) st.setItem(rkey(to), JSON.stringify(kept));
   };
+  const hashOfPayload = (raw) => { try { const r = JSON.parse(raw); return r && r.project && Array.isArray(r.project.activities) ? projectHash(r.project) : null; } catch { return null; } };
   const putPayload = (cid, project, startDate) => st.setItem(pkey(cid), JSON.stringify({ schema: PAYLOAD_SCHEMA, project: serializeProject(project), startDate: startDate || null }));
   const addCutoff = (db, p, { label, cutoff_date, notes, ver }, project, startDate) => {
     const c = { id: ++db.seq, project_id: p.id, label, cutoff_date, ver, notes: notes || '', activity_count: project.activities.length };
@@ -349,7 +351,7 @@ export function createStore({ E, storage, fetchText, plan = null, clock = () => 
       if (p.cutoffs.some(x => x.cutoff_date === date)) fail('A version already exists for ' + date);
       const base = body.project ? null : JSON.parse(st.getItem(pkey(src.id)) || 'null');
       if (!body.project && !base) fail('Source version has no data');
-      const c = { id: ++db.seq, project_id: p.id, label: body.label || versionLabel(ver), cutoff_date: date, ver, notes: body.notes || '', from: { id: src.id, label: src.label }, // WS-003: the version this one was cloned from
+      const c = { id: ++db.seq, project_id: p.id, label: body.label || versionLabel(ver), cutoff_date: date, ver, notes: body.notes || '', from: { id: src.id, label: src.label }, fromHash: hashOfPayload(st.getItem(pkey(src.id))), // WS-003: the version this one was cloned from, and its logic hash then (the Outdated column)
         activity_count: body.project ? body.project.activities.length : src.activity_count };
       p.cutoffs.push(c); p.updated_at = now();
       try {

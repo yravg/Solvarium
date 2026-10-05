@@ -21,5 +21,10 @@ export const NOT_IN_CI = {
   'test:models-ui': UI + '; needs a connected model provider',
   'test:ws-c01-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:ws-c05-ui': UI,
   'test:ws-c06-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:ws-c10-ui': UI,
-  'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
+  'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
+  // the benchmarks and real-file gates of the 5 Oct merge: they read the owner's datasets (OneDrive P6 / Spider folders), minutes each
+  'test:bench-psplib': 'benchmark on the owner\'s planlabai_dataset (AIRL_PSPLIB_DIR); bench.yml / owner machine',
+  'test:bench-psplib-search': 'benchmark (seeded search) on the owner\'s planlabai_dataset; owner machine',
+  'test:bench-spider': 'benchmark on the owner\'s Spider exports (AIRL_SPIDER_BENCH_DIR); owner machine',
+  'test:scenarios-all-files': 'the real-file what-if gate (P1 / P2 XER, Spider JSON, PSPLIB); reads the owner\'s OneDrive files, minutes per file',
 };

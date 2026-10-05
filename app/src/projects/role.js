@@ -27,7 +27,6 @@ export const getTrial = () => trial;
 /** the effective role: viewer once the trial is over, else the membership role */
 export const getRole = () => (trialExpired() || current === 'approver' ? 'viewer' : current); // FEAT-20: an approver edits nothing, so every viewer guard applies
 /** the membership role itself (approver stays approver): who may sign off */
-export const getMemberRole = () => current;
 export function setRole(role) { current = ROLES.includes(role) ? role : 'owner'; ping(); }
 export function setTrial(t) { trial = t && t.state ? t : { state: 'none', daysLeft: null, endsAt: null }; ping(); }
 
