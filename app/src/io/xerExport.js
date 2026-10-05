@@ -10,8 +10,8 @@ import { addUserFields } from './xerUdf.js';
 import { writeP6XML } from './p6xmlWrite.js';
 import { p6xmlToProject, isP6XML } from './p6xml.js';
 import { writeMSPXML, mspxmlToProject, isMSPXML } from './mspxml.js';
+import { isoAddDays as addDays } from '../util/dates.js'; // CODE-17
 
-const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const slug = s => String(s || '').trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
 const TASK0 = 4000; // engine toXER numbers tasks from 4001
 

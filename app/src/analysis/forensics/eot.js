@@ -7,12 +7,12 @@
 //   claims: [{ ev, claimed (wd), awarded (wd | null = pending), notice, noticeDays?, limitDays?, status? }] }] }
 
 import { createStore } from '../../projects/store.js';
+import { isoOfMs } from '../../util/dates.js'; // CODE-17
 
 const DAY = 86400000;
 // Contract working calendar: { week: [7 bools, Mon..Sun], off: ['YYYY-MM-DD' holidays], on: [working exceptions] }.
 // Default Mon-Fri; a register carries its own (reg.calendar) or takes the project's default calendar (contractCalendar).
 const MON_FRI = { week: [true, true, true, true, true, false, false], off: [], on: [] };
-const isoOfMs = (t) => new Date(t).toISOString().slice(0, 10);
 const worker = (cal) => {
   const c = cal && cal.week && (cal.week.some(Boolean) || (cal.on || []).length) ? cal : MON_FRI, off = new Set(c.off || []), on = new Set(c.on || []);
   return (t) => { const iso = isoOfMs(t); return off.has(iso) ? false : on.has(iso) ? true : !!c.week[(new Date(t).getUTCDay() + 6) % 7]; };

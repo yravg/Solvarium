@@ -1,6 +1,6 @@
 // Minimal .xlsx writer (inline strings, one sheet per entry) on fflate, already a dependency.
 import { zipSync, strToU8 } from 'fflate';
-import { stamped } from '../parity/stamp.js';
+import { downloadFile } from '../../util/download.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const col = (i) => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
@@ -46,11 +46,8 @@ export function writeXlsx(sheets) {
   return zipSync(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, strToU8(v)])), { level: 6 });
 }
 
-export function download(name, data, type) {
-  const url = URL.createObjectURL(new Blob([stamped(name, data)], { type: type || 'application/octet-stream' }));
-  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+// the browser save is shared (util/download.js, CODE-17): stamped, a no-op outside the DOM
+export const download = (name, data, type) => downloadFile(name, data, type);
 
 // same rows as text: RFC 4180 CSV and a Markdown table (first row is the header)
 export const rowsCsv = (rows) => rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n') + '\r\n';

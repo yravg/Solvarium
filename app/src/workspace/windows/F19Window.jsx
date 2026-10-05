@@ -11,6 +11,7 @@ import { determinism } from '../logic/perfMonitor.js';
 import { costsOf } from '../logic/calcCommands.js';
 import { calcCommand } from './F10Window.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
+import { isoOfDay } from '../../util/dates.js';
 
 const RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
 const EFFORTS = ['quick', 'standard', 'deep'];
@@ -39,7 +40,7 @@ export default function F19Window({ api, props, close }) {
   const xer = app._custom && app.project && app.project.key === 'custom' ? app._custom.xer : null;
   const day0 = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
   const dayOf = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return null; const v = Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - day0) / 86400000); return v >= 0 ? v : null; };
-  const isoOf = (day) => (day == null ? '' : new Date(day0 + day * 86400000).toISOString().slice(0, 10));
+  const isoOf = (day) => isoOfDay(day0, day); // util/dates.js
 
   // Apply: the record on the project (one Undo step) and the search settings into the engine
   const apply = () => {

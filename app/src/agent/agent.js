@@ -1512,7 +1512,7 @@ function escapeHtml(s) {
 // ----------------------------------------------------------- generative what-ifs (GEN-013, PlanLab / ALICE parity; shapes in intents.js)
 // Additive: runs only from chatWire on a "what if" wording, never inside resolveEditIntent, so the core edit cases keep their meaning.
 // EN + ID. Returns null when the sentence is not one of these what-ifs (a duration edit, a lag, a question), { kind: 'clarify', question }
-// when a name does not resolve, else the intent object agent/generative.js applyIntent takes. Numbers come from the sentence only.
+// when a name does not resolve, else the intent object workspace/logic/generative.js applyIntent takes. Numbers come from the sentence only.
 const FILLER = new Set(['the', 'a', 'an', 'crew', 'crews', 'vessel', 'vessels', 'pool', 'resource', 'resources', 'rig', 'barge', 'kapal', 'tim', 'regu', 'unit', 'units', 'of', 'all', 'work', 'activities', 'activity', 'semua', 'pekerjaan', 'aktivitas']);
 const sing = (w) => String(w).toLowerCase().replace(/labour/g, 'labor').replace(/ies$/, 'y').replace(/(?<!s)s$/, '');
 const words = (s) => String(s || '').toLowerCase().replace(/[^\w&/-]+/g, ' ').trim().split(/\s+/).filter(Boolean).map(sing);

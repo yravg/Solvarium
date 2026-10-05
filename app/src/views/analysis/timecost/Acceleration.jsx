@@ -8,6 +8,7 @@ import { decodeXERBytes, projectToXER } from '../../../io/xer.js';
 import { solveCPM } from '../../../engine/engine.js';
 import { SetInSetup } from './SetupMoney.jsx';
 import { tr } from '../../../i18n/index.js';
+import { downloadFile } from '../../../util/download.js';
 
 // Acceleration box under the step log (F44 · US-CX01): an acceleration plan over the activities whose duration drives the
 // indirect end milestone (priced, no ALAP or hard constraint; the user can add any activity back), ≤ 20% of each remaining
@@ -27,11 +28,7 @@ const WARN = { ...NOTE, borderColor: '#E3CD98', borderLeftColor: '#C08A1E', back
 const NA = { background: '#EFE6D4', color: '#5C6B60' };
 const ph = (extra) => ({ display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0, ...extra });
 
-function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+const download = (name, text) => downloadFile(name, text, 'text/plain', { stamp: false }); // util/download.js (CODE-17)
 
 // one-word verdict beside the days line: green recovered, amber still late, red no gain; no-contract shows the setup link instead
 function AccelState({ s }) {
