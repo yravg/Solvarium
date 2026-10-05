@@ -41,7 +41,8 @@ export const isDemoGalleryProject = (p) => p.kind === 'demo' || isTutorial(p) ||
 
 // ---------- dates (ISO yyyy-mm-dd, UTC) ----------
 export const isoToday = () => new Date().toISOString().slice(0, 10);
-export const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
+import { isoAddDays as addDays } from '../util/dates.js'; // CODE-17
+export { addDays };
 const validIso = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(Date.parse(s + 'T00:00:00Z'));
 // Version period rule for schedules: any data date; Save version = +7 days.
 export const nextPeriod = (iso) => addDays(iso, 7);

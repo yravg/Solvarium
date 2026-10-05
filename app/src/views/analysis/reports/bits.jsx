@@ -1,4 +1,5 @@
 import React from 'react';
+import { downloadFile } from '../../../util/download.js';
 
 // Small pieces the Portfolio / Reports / Limits artboards share (ported markup, inline styles as drawn).
 export const Th = ({ children }) => <span className="lbl" style={{ fontSize: 9.5, letterSpacing: '.1em' }}>{children}</span>;
@@ -22,9 +23,4 @@ export const Ref = ({ ctx, to, children }) => (
 );
 export const Cite = ({ children }) => <span className="cite" style={{ marginLeft: 4 }}>{children}</span>;
 
-export function download(name, data, type) {
-  const blob = data instanceof Blob ? data : new Blob([data], { type: type || 'text/plain' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
+export const download = (name, data, type) => downloadFile(name, data, type || 'text/plain', { stamp: false }); // util/download.js (CODE-17)

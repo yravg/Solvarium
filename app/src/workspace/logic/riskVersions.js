@@ -3,10 +3,10 @@
 import { expandTemplate } from '../../analysis/risk/uncertainty.js';
 import { setDur, WHICH, onlyIn, variantProject, syncActuals } from './riskScenarios.js';
 import { applyNorms } from './normBooks.js';
+import { isoAddDays as addDay } from '../../util/dates.js'; // CODE-17
 
 export const SUFFIX = { opt: '_opt', exp: '_exp', pes: '_pes' };
 const DAY = 864e5;
-const addDay = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
 
 /** The labels and data dates of the three versions to save: dates are the first free days after the project's latest version (one day apart). */
 export function scenarioVersionPlan(cutoffs, code) {

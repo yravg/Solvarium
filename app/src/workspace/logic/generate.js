@@ -19,7 +19,7 @@
 //     In order-only mode most orders cost the same, so the Pareto rule keeps the earliest finish per cost and the rank breaks ties by peakSum (less peak first).
 import * as E from '../../engine/engine.js';
 import { normalizeLevers, normalizeExclusion, leverAllows, resolveExclusion, exclusionViolations, sequenceLinks, addLinks, writeSoftLogic } from './optSoft.js';
-import { resourcePeaks, resolveGroup, chainGroups } from '../../agent/generative.js';
+import { resourcePeaks, resolveGroup, chainGroups } from './generative.js';
 
 const RUN = 'gen';
 const perms = (n) => { const out = []; const rec = (a, rest) => { if (!rest.length) { out.push(a); return; } rest.forEach((x, i) => rec([...a, x], rest.filter((_, j) => j !== i))); }; rec([], Array.from({ length: n }, (_, i) => i)); return out; };
