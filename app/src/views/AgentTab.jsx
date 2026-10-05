@@ -1,6 +1,6 @@
 import Rail from './Rail.jsx';
 import React, { useState, useRef, useEffect } from 'react';
-import { greetingText, summaryLinkLine, editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
+import { editsProposedLine, editsAcceptedLine, estimatedImpactLine } from '../agent/wording.js';
 import { formatAgentTime, CHAT_MODES } from '../agent/steps.js';
 import { pillLabels } from '../agent/mentions.js';
 import { templateGroups } from '../agent/templates.js';
@@ -391,9 +391,9 @@ export default function AgentTab({ v, compact = false }) {
           <div style={{ alignSelf: 'flex-start', maxWidth: '90%' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8A8264', marginBottom: 4 }}><AgentAvatar size={18} />{tr('agenttab.schedule_agent')}</div>
             <div style={{ background: '#F6F0E2', border: '1px solid #E4DAC4', borderRadius: '10px 10px 10px 2px', padding: '10px 12px', fontSize: 12.5, lineHeight: 1.55, color: '#16261F' }}>
-              {greetingText()}
+              {tr('ws.ag.greeting')}
               <div style={{ marginTop: 6 }}>
-                <button type="button" onClick={() => setSummaryOpen(o => !o)} data-testid="agent-summary-toggle" aria-expanded={summaryOpen} style={{ background: 'none', border: 'none', color: '#2F6B4F', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 12.5, fontWeight: 600 }}>{summaryLinkLine()} {summaryOpen ? '▾' : '▸'}</button>
+                <button type="button" onClick={() => setSummaryOpen(o => !o)} data-testid="agent-summary-toggle" aria-expanded={summaryOpen} style={{ background: 'none', border: 'none', color: '#2F6B4F', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 12.5, fontWeight: 600 }}>{tr('ws.ag.summary_link')} {summaryOpen ? '▾' : '▸'}</button>
               </div>
               {summaryOpen && v.agSummary && v.agSummary() ? (
                 <pre style={{ marginTop: 8, whiteSpace: 'pre-wrap', fontFamily: mono, fontSize: 10.5, color: '#3E4B41', background: '#FFFDF8', border: '1px solid #E4DAC4', borderRadius: 6, padding: 8, maxHeight: 160, overflow: 'auto' }}>{v.agSummary()}</pre>
@@ -484,14 +484,14 @@ export default function AgentTab({ v, compact = false }) {
           ) : null}
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <button type="button" onClick={() => { setInput(s => (s.endsWith('#') ? s : (s && !/\s$/.test(s) ? s + ' #' : s + '#'))); inputRef.current?.focus(); }}
-              title={tr('agenttab.mention_activity_wbs_activity_code')}
+              title={tr('agenttab.mention_activity_wbs_activity_code')} aria-label={tr('agenttab.mention_activity_wbs_activity_code')}
               style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#B4451F', fontWeight: 800, cursor: 'pointer', flex: 'none' }}>#</button>
             <MentionInput
               value={input} onChange={setInput} onSubmit={send} disabled={false}
               groups={groups} compact={isCompact} inputRef={inputRef}
               placeholder={isCompact ? tr('agenttab.ask_or_instruct_use_for_activities_wbs') : tr('agenttab.ask_questions_or_instruct_the_agents_to')}
             />
-            {isCompact ? <button onClick={send} disabled={v.agBusy} className="btn primary" style={{ width: 44, height: 36, padding: 0, flex: 'none', opacity: v.agBusy ? 0.5 : 1 }}>↑</button> : null}
+            {isCompact ? <button onClick={send} disabled={v.agBusy} aria-label={tr('ws.ag.send')} title={tr('ws.ag.send')} className="btn primary" style={{ width: 44, height: 36, padding: 0, flex: 'none', opacity: v.agBusy ? 0.5 : 1 }}>↑</button> : null}
           </div>
           {!isCompact ? (
             <div className="composer-bar">
