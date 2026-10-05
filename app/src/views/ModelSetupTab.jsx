@@ -1,5 +1,6 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { modelLabel } from '../agent/models.js';
 
 // Models tab: who answers the chat, with which model, and whether each
 // provider is ready. Keys are write-only here: the page only ever sees
@@ -17,7 +18,7 @@ function ProviderCard({ p }) {
     const fd = new FormData(form);
     return { baseUrl: String(fd.get('baseUrl') || ''), apiKey: String(fd.get('apiKey') || ''), model: String(fd.get('model') || '') };
   };
-  const t = p.test || {}, cli = p.kind === 'claude-cli'; // Claude (login): no base URL and no key, Connect instead of Save & test
+  const t = p.test || {}, ping = t.ping || {}, cli = p.kind === 'claude-cli'; // Claude (login): no base URL and no key, Connect instead of Save & test
   const status = p.ready ? ['#2F6B4F', tr('modelsetuptab.connected')] : cli ? ['#C88A2D', tr('modelsetuptab.not_connected')] : p.keySet || !p.needsKey ? ['#C88A2D', tr('modelsetuptab.not_tested')] : ['#B3A88C', tr('modelsetuptab.no_key')];
   return (
     <form data-testid={'model-card-' + p.id} style={{ ...card, display: 'flex', flexDirection: 'column' }}
@@ -42,15 +43,18 @@ function ProviderCard({ p }) {
           </div>
         ) : null}
         <label style={lbl}>{tr('modelsetuptab.model')}<input name="model" list={'models-' + p.id} defaultValue={p.model} placeholder={tr('modelsetuptab.model_id')} style={input} />
-          <datalist id={'models-' + p.id}>{p.models.map(m => <option key={m} value={m} />)}</datalist>
+          <datalist id={'models-' + p.id}>{p.models.map(m => <option key={m} value={m} label={modelLabel(m)} />)}</datalist>
         </label>
         {t.busy ? <div role="status" style={{ fontSize: 11, color: '#8A8264' }}>{tr(cli ? 'modelsetuptab.login_wait' : 'modelsetuptab.testing')}</div>
-          : t.ok === true ? <div style={{ fontSize: 11, color: '#2F6B4F' }}>{tr('modelsetuptab.connected_models_listed', { count: t.count })}</div>
+          : t.ok === true ? <div style={{ fontSize: 11, color: '#2F6B4F' }}>{[tr('modelsetuptab.connected_models_listed', { count: t.count }), t.account, new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</div>
           : t.ok === false ? <div role="alert" style={{ fontSize: 11, color: '#B4451F', lineHeight: 1.45 }}>{t.detail}</div> : null}
+        {ping.busy ? <div role="status" style={{ fontSize: 11, color: '#8A8264' }}>{tr('modelsetuptab.testing')}</div>
+          : 'ok' in ping ? <div role={ping.ok ? 'status' : 'alert'} data-testid={'model-ping-msg-' + p.id} data-ok={ping.ok ? '1' : '0'} style={{ fontSize: 11, color: ping.ok ? '#2F6B4F' : '#B4451F', lineHeight: 1.45 }}>{ping.ok ? tr('modelsetuptab.chat_ok', { model: modelLabel(p.model), s: ping.s, text: ping.text }) : ping.detail}</div> : null}
         <div style={{ flex: 1 }} />
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={t.busy} data-testid={'model-connect-' + p.id}>{tr(cli ? 'modelsetuptab.connect' : 'modelsetuptab.save_test')}</button>
           <button type="button" className="btn sm ghost" onClick={e => p.onSave(fields(e.currentTarget.form))}>{tr('modelsetuptab.save')}</button>
+          {p.ready ? <button type="button" className="btn sm ghost" disabled={ping.busy} onClick={p.onPing} data-testid={'model-ping-' + p.id} title={tr('modelsetuptab.test_chat_tip')}>{tr('modelsetuptab.test_chat')}</button> : null}
           <div style={{ flex: 1 }} />
           {p.keySet || p.connected ? <button type="button" className="btn sm ghost" onClick={p.onDisconnect} style={{ color: '#B4451F' }}>{tr('modelsetuptab.disconnect')}</button> : null}
         </div>
@@ -108,8 +112,8 @@ export default function ModelSetupTab({ v }) {
               </select>
             </label>
             {chat.value !== 'rules' ? (
-              <label style={lbl}>{tr('modelsetuptab.model')}<select value={chat.model} onChange={e => chat.onModel(e.target.value)} className="grant-add" style={{ width: '100%' }}>
-                  {chat.models.map(m => <option key={m} value={m}>{m}</option>)}
+              <label style={lbl}>{tr('modelsetuptab.model')}<select value={chat.model} onChange={e => chat.onModel(e.target.value)} className="grant-add" style={{ width: '100%' }} data-testid="models-default-model">
+                  {chat.models.map(m => <option key={m} value={m}>{modelLabel(m)}</option>)}
                 </select>
               </label>
             ) : null}
@@ -136,7 +140,7 @@ export default function ModelSetupTab({ v }) {
             <div style={{ display: 'flex', gap: 6 }}>
               <select value={benchId} onChange={e => setBenchId(e.target.value)} className="grant-add" style={{ flex: 1 }}>
                 <option value="">{tr('modelsetuptab.rules_only')}</option>
-                {ready.map(p => <option key={p.id} value={p.id}>{p.name} · {p.model}</option>)}
+                {ready.map(p => <option key={p.id} value={p.id}>{p.name} · {modelLabel(p.model)}</option>)}
               </select>
               <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={b.busy} onClick={() => ms.onBench(benchId)}>{b.busy ? tr('modelsetuptab.running') : tr('modelsetuptab.run')}</button>
             </div>
@@ -160,6 +164,11 @@ export default function ModelSetupTab({ v }) {
               {rest.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           ) : null}
+        </div>
+        <div data-testid="models-health" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 11.5, color: '#5C6B60' }}>
+          {ms.providers.map(p => { const s = p.name + ' — ' + tr(p.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected'); return (
+            <span key={p.id} role="img" aria-label={s} title={s} data-on={p.ready ? '1' : '0'} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: p.ready ? 600 : 400 }}><span style={dot(p.ready ? '#2F6B4F' : '#C9BFA8')} />{p.name.replace(/ \(.*/, p.kind === 'claude-cli' ? ' (login)' : '')}</span>
+          ); })}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>
           {shown.map(p => <ProviderCard key={p.id + ':' + p.rev} p={p} />)}
