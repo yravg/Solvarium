@@ -96,7 +96,7 @@ console.log('OPT-002 progress overlay numbers and Cancel');
 console.log('OPT-005 levers kept on the schedule, CMP-001 screen wiring');
 {
   const f80 = src('workspace/windows/F80Window.jsx');
-  ok(/api\.setExt\('OPT', \{ \.\.\.opt, levers: next,/.test(f80) && /normalizeLevers\(opt\.levers, live\)/.test(f80) && /optimiseScenario\(withCal\(live\), \{[^}]*levers, exclusion: excl, cfg: opt\.cfg/.test(f80), 'OPT-005: F80 saves the levers on the project and Optimize as scenario passes them to the run');
+  ok(/api\.setExt\('OPT', \{ \.\.\.opt, levers: next,/.test(f80) && /normalizeLevers\(opt\.levers, live\)/.test(f80) && /optimiseAsync\(withCal\(live\), \{[^}]*levers, exclusion: excl, cfg: opt\.cfg/.test(f80), 'OPT-005: F80 saves the levers on the project and Optimize as scenario passes them to the run');
   const kept = normalizeLevers({ modeChange: ['A7', 'nope'], softLinks: ['A1>A2', 'A2>A1'], scaleResources: ['LAB', 'XX'] }, p0);
   eq(kept, { modeChange: ['A7'], softLinks: ['A1>A2'], scaleResources: ['LAB'] }, 'unknown activities, links and resources are dropped on save');
   const links = (p) => p.activities.flatMap(a => a.preds.filter(l => !l.soft).map(l => l.id + '>' + a.id));

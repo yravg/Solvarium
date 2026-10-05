@@ -170,7 +170,7 @@ console.log('OPT-007 / RPL-001 in the Scenarios window: review and Accept');
   const one = withCal(applyItems(p0, x.scenario.project, [items[0].key]));
   eq(one.activities.reduce((s, a) => s + a.preds.filter(l => l.soft).length, 0), 1, 'Accept of one line takes that link only');
   const win = src('workspace/windows/F80Window.jsx');
-  ok(/optimiseScenario\(withCal\(live\), \{ run: meta\.id, budgetMs: 1500/.test(win) && /data-testid="f80-optimise"/.test(win), 'F80 "Optimize as scenario" runs it on the schedule on screen, the scenario id is the run id');
+  ok(/optimiseAsync\(withCal\(live\), \{ run: meta\.id, budgetMs: 1500/.test(win) && /data-testid="f80-optimise"/.test(win), 'F80 "Optimize as scenario" runs it on the schedule on screen, the scenario id is the run id');
   ok(/evaluation: x\.evaluation\.rows, caveats: x\.caveats/.test(win) && /data-testid="f80-eval"/.test(win) && /data-testid="f80-caveats"/.test(win), 'the scenario keeps and shows the cost breakdown table and the caveats');
   ok(/markSoftXer\(E\.toXER\(p, E\.solveCPM\(p\)/.test(win) && /data-testid="f80-xer"/.test(win), 'OPT-009: the scenario exports as XER through markSoftXer');
   ok(/creator: 'agent'/.test(win) && /base: app\.cloneProject\(live\)\.activities/.test(win), 'with its base, so the edits list and Accept work as for any scenario');
