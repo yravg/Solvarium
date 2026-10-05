@@ -5,16 +5,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { STORAGE_KEYS } from '../ids.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const AGENT_DIR = __dirname;
 export const VERSIONS_DIR = path.join(__dirname, 'versions');
 export const APP_ROOT = path.resolve(__dirname, '../..');
-const LS_KEY = 'airl.liveTrain.autoApply';
+const LS_KEY = STORAGE_KEYS.liveTrainAutoApply;
 
 export const DEFAULT_TRACKED = [
   'src/agent/agent.js',
-  'src/agent/ollama.js',
   'src/agent/dcma.js',
   'src/agent/liveTrain.js',
   'src/agent/trainMeta.js',

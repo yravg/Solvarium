@@ -38,7 +38,6 @@ export const TERMS = [
   T('success_prob', 'Success probability trend', null, null, null, null, null, 'na', 'SP-09-07'),
 ];
 export const STATUSES = ['built', 'partial', 'na'];
-export const EVIDENCE = ['DOC', 'INF', 'RUN'];
 export const noteKey = (id) => 'ws.f27.n_' + id;
 
 export function counts(rows = TERMS) {

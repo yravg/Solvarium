@@ -1,0 +1,25 @@
+// QA-20 / CODE-15: one list that says where every `test:*` npm script runs.
+//   FAST     the gate `npm test` runs (scripts/run-suites.mjs): CLAUDE.md "must stay green" suites without a browser
+//   NOT_IN_CI scripts that are deliberately not a step of .github/workflows/test.yml, each with the reason
+// scripts/test-ci-suites.mjs fails when a test:* script is neither in test.yml (as `npm run <name>` or as its
+// script file) nor in NOT_IN_CI, so a new suite cannot silently stay out of CI.
+export const FAST = [
+  'test:engine', 'test:agent', 'test:shell', 'test:agent-sessions', 'test:agent-apply',
+  'test:timeline', 'test:xer', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:arcl',
+  'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-floats', 'test:spider-rsc',
+  'test:spider-app', 'test:agent-spider', 'test:generative', 'test:network',
+  'test:roles', 'test:plan-api', 'test:remote-store',
+  'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',
+];
+
+const ANALYSIS = 'runs inside test:analysis (scripts/test-analysis.mjs globs test-analysis-*.mjs) in the e2e job';
+const UI = 'browser smoke against a dev server on UI_URL; run locally (CLAUDE.md UI smoke list)';
+export const NOT_IN_CI = {
+  'test:montecarlo': ANALYSIS, 'test:mc-benchmark': ANALYSIS, 'test:submittal': ANALYSIS, 'test:risk-correlation': ANALYSIS,
+  'test:risks': ANALYSIS, 'test:costrisk': ANALYSIS, 'test:scenarios': ANALYSIS, 'test:analysis-ui': ANALYSIS,
+  'test:e2e': 'alias of the four test-e2e-*.mjs flows, each its own step in the e2e job',
+  'test:models-ui': UI + '; needs a connected model provider',
+  'test:ws-c01-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:ws-c05-ui': UI,
+  'test:ws-c06-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:ws-c10-ui': UI,
+  'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
+};

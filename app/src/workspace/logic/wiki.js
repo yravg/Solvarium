@@ -4,8 +4,9 @@
 //
 // ponytail: facts come from "Key: value" lines (and "[hh:mm:ss] Speaker: Key: value" in minutes), not from language models; a connector (SharePoint, mail)
 // would feed ingestDocument the same { name, revision, text } shape.
+import { STORAGE_KEYS } from '../../ids.js';
 export const SPACES = ['workspace', 'personal'];
-export const KEY = 'airl.wiki.v1';
+export const KEY = STORAGE_KEYS.wiki;
 
 export const newWiki = (now = new Date().toISOString()) => {
   const w = { v: 1, seq: 0, pages: [], comments: [], facts: [], decisions: {}, errata: [], links: [], pending: [], routines: [], routineRuns: [] };
@@ -78,7 +79,6 @@ export const commentsOf = (w, pageId) => w.comments.filter(c => c.page === pageI
 // ---------------------------------------------------------------- facts with citations (KB-002)
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const normVal = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[.,;]+$/, '').trim();
-export const factKey = norm;
 
 /** doc: { id?, name, revision, kind: 'upload'|'sharepoint'|'minutes'|'schedule', text, meeting? }. Returns the new facts (each with its citation). */
 export function ingestDocument(w, doc, now) {

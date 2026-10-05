@@ -6,7 +6,7 @@
 // Ported from the thesis handoff (arcl-engine.js); imports the app engine.
 // ============================================================================
 import { mulberry32, makeCalendar, solveCPM, airl, makeOrder, wdBefore, isFastProject,
-         createOptimizer, buildJ30, buildFromSMText, runSelfTests as airlSelfTests } from './engine.js';
+         createOptimizer, buildJ30, runSelfTests as airlSelfTests } from './engine.js';
 
 const wk5 = [1,1,1,1,1,0,0], wk7 = [1,1,1,1,1,1,1];
 
@@ -428,15 +428,6 @@ export function buildManufacturing() {
     refOptimal: null, refTarget: 37, refTargetNote: REF_NOTE,
     note: '6 jobs × 4 operations. Paint booth pays a 1-shift color changeover between different products; CNC pays 1 shift swapping the HD fixture (K4 ↔ others). 5-shift week. Thesis reference: 37 shifts.',
   };
-}
-
-// j12051_2 — built lazily from the bundled .sm text (fetched by the app shell).
-export function buildJ120512(smText) {
-  const p = buildFromSMText(smText, 'j12051_2.sm');
-  p.key = 'j120512'; p.name = 'PSPLIB j12051_2 (benchmark)';
-  p.refCPM = 92; p.refOptimal = null;
-  p.note = 'PSPLIB j12051_2 — 120 jobs, 4 resources. CPM lower bound 92; AIRL/PLANLAB reference 227; best known (PSPLIB heuristic bounds) ≈ 225.';
-  return p;
 }
 
 // ---------------------------------------------------------------- Benchmark references
