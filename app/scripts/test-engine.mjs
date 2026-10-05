@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as E from '../src/engine/engine.js';
+import { buildKernel } from '../src/analysis/risk/cpmKernel.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 let fail = 0;
@@ -57,6 +58,18 @@ console.log('\n— P6 extensions: absent fields ⇒ identical schedules; present
   chk(m.ES.B === 1 && m.violations.length === 1, 'MSO overrides logic and records a violation');
   const r = E.solveCPM(mk({ dd: 5, A: { status: 'Complete', actStart: 0, actFinish: 2 }, B: { status: 'Active', actStart: 2, remain: 1 } }));
   chk(r.F.A === 2 && r.S.B === 2 && r.RS.B === 5 && r.F.B === 6, 'completed frozen; active remaining work continues at the data date');
+  // QA-10: negative float propagates back through a lagged link below project day 0 (no clamp at day 0)
+  const neg = { key: 'custom', unit: 'd', horizon: 40, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, 40) }, resources: [], dataDate: 0,
+    activities: [{ id: 'A', name: 'A', dur: 5, preds: [], req: {} }, { id: 'B', name: 'B', dur: 2, preds: [{ id: 'A', type: 'FS', lag: 5 }], req: {}, cstr: { type: 'FNLT', day: 3 } }] };
+  const nr = E.solveCPM(neg);
+  chk(nr.TF.B === -9 && nr.TF.A === -9 && nr.LF.A === -4 && nr.LS.A === -9, 'FNLT B day 3 behind A -FS+5-> B: TF A = TF B = -9, LF A = -4 (got TF ' + nr.TF.A + '/' + nr.TF.B + ', LF A ' + nr.LF.A + ')');
+  const kn = buildKernel(neg); kn.solve(Int32Array.from([5, 2]), new Int32Array(2).fill(-1));
+  chk(kn.crit[0] === 1 && kn.crit[1] === 1, 'Monte Carlo kernel marks both critical on the same case');
+  // same with SS +5: A late start must reach below day 0 too (SS lf = addWork(ls, d) from a negative ls)
+  const negSS = JSON.parse(JSON.stringify(neg)); negSS.calendars = neg.calendars; negSS.activities[1].preds[0].type = 'SS';
+  const ns = E.solveCPM(negSS);
+  // B: ES 5, LS 1 -> TF B -4; A: LS = 1 - 5 = -4 -> TF A -4
+  chk(ns.TF.B === -4 && ns.TF.A === -4, 'SS+5 under FNLT: TF A = TF B = -4 (got ' + ns.TF.A + '/' + ns.TF.B + ')');
 }
 
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll checks passed');

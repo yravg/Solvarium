@@ -139,6 +139,21 @@ export function buildKernel(project) {
     const i = IB[c][t < 0 ? 0 : t > h + 1 ? h + 1 : t], k = i + lag; // lag < 0: step back |lag| working days
     return k < 0 ? 0 : WL[c][k];
   };
+  // backward-pass twins that extrapolate below day 0 one working day per day (engine.js advanceWorkBack / addWorkBack, QA-10)
+  const advanceWorkNeg = (c, t, lag) => {
+    if (!lag) return t;
+    if (t >= 0 && lag > 0) return advanceWork(c, t, lag);
+    const h = HZ[c], wl = WL[c], i = t < 0 ? t : IB[c][t > h + 1 ? h + 1 : t];
+    if (lag > 0) { const k = i + lag - 1; return k < 0 ? k + 1 : k >= wl.length ? h + 1 : wl[k] + 1; }
+    const k = i + lag;
+    return k < 0 ? k : wl[k];
+  };
+  const addWorkNeg = (c, s, d) => {
+    if (d <= 0 || s >= 0) return addWork(c, s, d);
+    const k = s + d - 1, wl = WL[c];
+    return k < 0 ? k + 1 : k >= wl.length ? HZ[c] + 1 : wl[k] + 1;
+  };
+  const advanceWorkBack = allowNeg ? advanceWorkNeg : advanceWork, addWorkBack = allowNeg ? addWorkNeg : addWork;
   // working days of calendar c before day t (engine.js wdAt): float and the critical flag are measured in working time
   const wdAt = (c, t) => { if (t < 0) return t; const h = HZ[c] + 1; return t > h ? IB[c][h] + (t - h) : IB[c][t]; };
   const lsFromLf = (c, lf, d) => { if (d <= 0) return lf; const r = maxStartForFinish(c, lf, d); return r < 0 ? lf - d : r; };
@@ -200,10 +215,10 @@ export function buildKernel(project) {
       let lf = makespan;
       for (let k = sS[i], e = sS[i + 1]; k < e; k++) {
         const s = sA[k], t = sT[k], lag = -sL[k];
-        if (t === 0) { const v = advanceWork(c, status[s] === 1 ? RLS[s] : LS[s], lag); if (v < lf) lf = v; }
-        else if (t === 1) { const v = addWork(c, advanceWork(c, status[s] === 1 ? RLS[s] : LS[s], lag), d); if (v < lf) lf = v; }
-        else if (t === 2) { const v = advanceWork(c, LF[s], lag); if (v < lf) lf = v; }
-        else if (t === 3) { const v = addWork(c, advanceWork(c, LF[s], lag), d); if (v < lf) lf = v; }
+        if (t === 0) { const v = advanceWorkBack(c, status[s] === 1 ? RLS[s] : LS[s], lag); if (v < lf) lf = v; }
+        else if (t === 1) { const v = addWorkBack(c, advanceWorkBack(c, status[s] === 1 ? RLS[s] : LS[s], lag), d); if (v < lf) lf = v; }
+        else if (t === 2) { const v = advanceWorkBack(c, LF[s], lag); if (v < lf) lf = v; }
+        else if (t === 3) { const v = addWorkBack(c, advanceWorkBack(c, LF[s], lag), d); if (v < lf) lf = v; }
       }
       if (st === 1) { // started: late start of the remaining work; float is finish float
         LF[i] = lf; RLS[i] = lsFromLf(c, lf, d); LS[i] = S[i];
