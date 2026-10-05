@@ -410,6 +410,32 @@ console.log('NFR-003 the Drag Lab table leaves the page');
   ok(appSrc.includes('dlTableSrc.pending ?') && appSrc.includes('rows in the background, the page stays free'), 'the Drag Lab caption says the rows are being computed in the background');
 }
 
+console.log('NFR-003 session 5 Oct (security track): scenario plans of F80 and the levelled trial of the Spider parity card');
+{
+  const none = () => { page.airl = 0; page.rsc = 0; return spawned.offpage; }, used = (s0) => [spawned.offpage - s0, page.airl, page.rsc];
+  const { levelAroundLOE } = await import('../src/workspace/logic/loeLoading.js');
+  const { spiderParityRsc } = await import('../src/analysis/parity/spiderParity.js');
+  // F80 planOf: the AIRL plan of a scenario of 2,000 activities (job levelPlan = levelAroundLOE, the call of app.levelPlan)
+  const big = chain(2000), ord = PE.makeOrder(big, 'LST');
+  let s0 = none();
+  const lp = kit.offPage('levelPlan', [big, ord], () => levelAroundLOE(kit.E, big, ord));
+  eq([typeof lp.then, ...used(s0)], ['function', 1, 0, 0], 'F80 AIRL plan of 2,000 activities: one offPage worker, nothing levelled on the page');
+  const lres = await lp, lref = levelAroundLOE(PE, big, ord);
+  eq([lres.ok, lres.makespan, lres.makespanWd, lres.S, lres.F], [lref.ok, lref.makespan, lref.makespanWd, lref.S, lref.F], 'the plan from the worker equals the page plan (makespan, starts, finishes)');
+  // the parity card's levelled trial (up to twelve RSC runs)
+  const sp = spiderProject(2000); s0 = none();
+  const pp = kit.offPage('parityRsc', [sp, { tolH: 0.5 }], () => spiderParityRsc(sp, { tolH: 0.5 }));
+  eq([typeof pp.then, ...used(s0)], ['function', 1, 0, 0], 'the parity card levelled trial of 2,000 activities: one offPage worker, no RSC run on the page');
+  const pres = await pp, pref = spiderParityRsc(sp, { tolH: 0.5 });
+  eq([pres && pres.state, pres && pres.pct, pres && pres.options], [pref && pref.state, pref && pref.pct, pref && pref.options], 'its verdict, score and options equal the page trial');
+  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8'), f80 = win('F80Window.jsx'), spj = readFileSync(new URL('../src/state/spider.js', import.meta.url), 'utf8');
+  ok(/offPage\('levelPlan', \[p, o\]/.test(f80) && /levelAsync\(sp, lo\)/.test(f80) && /p\.activities\.length >= BIG/.test(f80) && /memo\.later/.test(f80) && /t\('ws\.pls\.plan_wait'/.test(f80), 'F80 planOf: from BIG activities the AIRL and Spider scenario plans come from workers, held in memo.later, with a wait note (ws.pls.plan_wait)');
+  ok(/p\.activities\.length >= BIG/.test(spj) && /offPage\('parityRsc'/.test(spj) && /this\._spRsc === mine/.test(spj) && /rscPending/.test(spj), 'spiderParityVals: the levelled trial goes through offPage from BIG activities, an answer for a schedule that changed is dropped');
+  const { default: pls2 } = await import('../src/i18n/ws/pls.js');
+  const en = (await import('../src/i18n/en.js')).default, idl = (await import('../src/i18n/id.js')).default;
+  ok(pls2.en['ws.pls.plan_wait'] && pls2.id['ws.pls.plan_wait'] && en['spider.parity_rsc_wait'] && idl['spider.parity_rsc_wait'], 'the two wait notes exist in en and id');
+}
+
 console.log('NFR-003 the resource-constrained Monte Carlo is already off the page');
 {
   // mc.js engineSolver places every iteration with airl when opts.rc; it runs inside createRunner, in mc.worker.js (mcPool startSimulation). The page
