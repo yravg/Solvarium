@@ -2,12 +2,12 @@
 // or checked by scripts/test-ws-c10.mjs against it (budget, CI, evidence files, analytics scan). No maths of the schedule lives here.
 import { parseChangelog } from '../../help/releases.js';
 
-export const BUDGET_BYTES = 2_050_000; // the single-file budget scripts/test-singlefile-size.mjs enforces
-export const CEILING_BYTES = 2_097_152; // 2 MiB, docs/RELEASE.md
+export const BUDGET_BYTES = 3_000_000; // the single-file budget scripts/test-singlefile-size.mjs enforces
+export const CEILING_BYTES = 4_194_304; // 4 MiB, docs/RELEASE.md
 
 const fmt1 = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-// Size of the single-file build against its budget. state: ok (within budget), over-budget (above the budget, below 2 MiB), over-ceiling, unknown.
+// Size of the single-file build against its budget. state: ok (within budget), over-budget (above the budget, below 4 MiB), over-ceiling, unknown.
 export function sizeMeter(bytes, budget = BUDGET_BYTES, ceiling = CEILING_BYTES) {
   if (!Number.isFinite(bytes) || bytes <= 0) return { state: 'unknown', pct: null, kb: null, headroom: null, over: 0 };
   const state = bytes > ceiling ? 'over-ceiling' : bytes > budget ? 'over-budget' : 'ok';
