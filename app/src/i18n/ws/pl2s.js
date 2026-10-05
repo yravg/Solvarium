@@ -97,6 +97,7 @@ const S = {
   'ws.pl2s.x_done': ['{n} of {m} flags explained by {model}. Verdicts and fixes are unchanged.', '{n} dari {m} tanda dijelaskan oleh {model}. Putusan dan perbaikan tidak berubah.'],
   'ws.pl2s.x_fail': ['The model call failed: {e}. The rule review stands.', 'Panggilan model gagal: {e}. Tinjauan aturan tetap berlaku.'],
   'ws.pl2s.x_unreadable': ['The model answer could not be read. The rule review stands. Try again or use another model.', 'Jawaban model tidak dapat dibaca. Tinjauan aturan tetap berlaku. Coba lagi atau gunakan model lain.'],
+  'ws.pl2s.x_capped': ['Only the first {cap} flags were sent to the model; the rest have no explanation.', 'Hanya {cap} tanda pertama yang dikirim ke model; sisanya tidak memiliki penjelasan.'],
   'ws.pl2s.x_by': ['Model', 'Model'],
   'ws.pl2s.h_own': ['Checks of organisation {org}', 'Pemeriksaan organisasi {org}'],
   'ws.pl2s.h_remove': ['Remove', 'Hapus'],

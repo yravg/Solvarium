@@ -209,6 +209,21 @@ ok(exBad.unreadable && !Object.keys(exBad.notes).length, 'an answer that is not 
 const exErr = await explainFlags(RR, rv, async () => { throw new Error('boom'); });
 ok(exErr.error === 'boom' && !Object.keys(exErr.notes).length, 'a failing model call is reported, the rule review stands');
 ok((await explainFlags(RR, rv, async () => ({ text: '[{"n":1,"text":"' + 'x'.repeat(900) + '"}]' }))).notes[flagKey(f0)].length <= 400, 'a long explanation is cut');
+// more than 40 flags: one call per batch of 40, in order; each answer is read against its own batch only
+const bigRv = (n) => ({ flags: Array.from({ length: n }, (_, i) => ({ check: 'c', title: 'T', id: 'A' + i, name: 'n', verdict: 'real', reason: 'r' })) });
+const echo = (sys) => ({ text: JSON.stringify(sys.split('\n').map(l => l.match(/^(\d+)\. T \| (\S+)/)).filter(Boolean).map(m => ({ n: +m[1], text: 'why ' + m[2] }))) });
+const rv95 = bigRv(95); let calls = 0;
+const ex95 = await explainFlags(RR, rv95, async (sys) => { calls++; return echo(sys); });
+ok(calls === 3 && rv95.flags.every(f => ex95.notes[flagKey(f)] === 'why ' + f.id) && !ex95.error && !ex95.unreadable && !ex95.capped, '95 flags: 3 calls, every flag explained with its own note');
+calls = 0;
+const exMid = await explainFlags(RR, rv95, async (sys) => { if (++calls === 2) throw new Error('boom'); return calls === 3 ? { text: JSON.stringify([...JSON.parse(echo(sys).text), { n: 1, text: 'not yours' }]) } : echo(sys); });
+ok(calls === 3 && exMid.error === 'boom' && Object.keys(exMid.notes).length === 55 && exMid.notes['c|A0'] === 'why A0' && !exMid.notes['c|A40'] && exMid.notes['c|A94'] === 'why A94', 'a failing middle batch is reported, the notes of batches 1 and 3 are kept, a number outside the batch is dropped');
+calls = 0;
+const exMidBad = await explainFlags(RR, rv95, async (sys) => (++calls === 2 ? { text: 'no list' } : echo(sys)));
+ok(exMidBad.unreadable && !exMidBad.error && Object.keys(exMidBad.notes).length === 55, 'an unreadable middle batch is reported, the other notes are kept');
+calls = 0;
+const exCap = await explainFlags(RR, bigRv(450), async (sys) => { calls++; return echo(sys); });
+ok(calls === 10 && exCap.capped === 400 && Object.keys(exCap.notes).length === 400, 'at most 10 calls: 450 flags -> 400 explained and the result says the list was cut');
 
 section('HCK-008 checks across projects');
 const all = runChecksAll([{ key: 'a', name: 'Construction', project: rsC }, { key: 'b', name: 'Reviewed', project: RR }, { key: 'c', name: 'Broken', project: { ...rsC, activities: [{ id: 'X', name: 'x', dur: 1, preds: [{ id: 'X', type: 'FS', lag: 0 }], req: {}, cal: rsC.defaultCal }] } }]);

@@ -81,30 +81,36 @@ export function reviewFlags(project, cpm, scheme) {
 
 // HCK-006 model wording. The model only words WHY a verdict holds, for the planner. Verdict, reason and change set stay the rule's: the
 // answer is read as [{ n, text }] and every other field of it is ignored.
-// ponytail: the first 40 flags in one call; page the call when a review is longer.
-const EXPLAIN_MAX = 40;
+// 40 flags per call, one call after the other. ponytail: at most 10 calls (400 flags), the result says when that cut the list (`capped`);
+// raise EXPLAIN_CALLS when a real review is longer.
+const EXPLAIN_MAX = 40, EXPLAIN_CALLS = 10;
 export const flagKey = (f) => f.check + '|' + f.id;
-export function reviewBrief(project, rv) {
+/** The brief of one batch: the flags from..from + 39, numbered by their place in rv.flags (from + 1 ..). */
+export function reviewBrief(project, rv, from = 0) {
   const fix = (e) => (e ? `; fix: ${e.field} on ${e.activityId} from ${e.before === '' ? 'none' : e.before} to ${e.after}` : '');
   return ['You review schedule health-check flags for a planner. Each flag below already has a verdict (expected = no defect, real = a defect) and a reason from fixed rules. Do not change a verdict. Do not invent a fix, a date or a number.',
     'For each flag write one or two plain sentences (at most 40 words): why the verdict holds on this activity and what it means for the schedule.',
     'Answer with JSON only: [{"n": <flag number>, "text": "<explanation>"}].',
     `Project: ${project.name || ''}, ${project.activities.length} activities.`, 'Flags:',
-    ...rv.flags.slice(0, EXPLAIN_MAX).map((f, i) => `${i + 1}. ${f.title} | ${f.id} ${String(f.name).replace(/\s+/g, ' ')} | ${f.verdict} | ${f.reason}${fix(f.edit)}`)].join('\n');
+    ...rv.flags.slice(from, from + EXPLAIN_MAX).map((f, i) => `${from + i + 1}. ${f.title} | ${f.id} ${String(f.name).replace(/\s+/g, ' ')} | ${f.verdict} | ${f.reason}${fix(f.edit)}`)].join('\n');
 }
-/** ask(system, messages) -> { text } (modelStore.chat bound to the ready provider). -> { notes: { [flagKey]: text }, error, unreadable } */
+/** ask(system, messages) -> { text } (modelStore.chat bound to the ready provider). One call per batch; a batch that fails or cannot be read
+ *  keeps the notes of the others. -> { notes: { [flagKey]: text }, error (the last one), unreadable, capped: flags sent when the call cap cut the list, else 0 } */
 export async function explainFlags(project, rv, ask) {
-  const notes = {}; let text, list = null;
-  try { text = ((await ask(reviewBrief(project, rv), [{ role: 'user', content: 'Explain the flags.' }])) || {}).text || ''; }
-  catch (e) { return { notes, error: String((e && e.message) || e).slice(0, 120), unreadable: false }; }
-  const m = text.match(/\[[\s\S]*\]/);
-  try { list = m && JSON.parse(m[0]); } catch { /* reported as unreadable */ }
-  if (!Array.isArray(list)) return { notes, error: null, unreadable: true };
-  for (const x of list) {
-    const f = x && x.n <= EXPLAIN_MAX && rv.flags[x.n - 1], s = x && typeof x.text === 'string' ? x.text.trim().slice(0, 400) : '';
-    if (f && s) notes[flagKey(f)] = s;
+  const notes = {}, end = Math.min(rv.flags.length, EXPLAIN_MAX * EXPLAIN_CALLS); let error = null, unreadable = false;
+  for (let from = 0; from < end; from += EXPLAIN_MAX) {
+    let text, list = null;
+    try { text = ((await ask(reviewBrief(project, rv, from), [{ role: 'user', content: 'Explain the flags.' }])) || {}).text || ''; }
+    catch (e) { error = String((e && e.message) || e).slice(0, 120); continue; }
+    const m = text.match(/\[[\s\S]*\]/);
+    try { list = m && JSON.parse(m[0]); } catch { /* reported as unreadable */ }
+    if (!Array.isArray(list)) { unreadable = true; continue; }
+    for (const x of list) {
+      const f = x && x.n > from && x.n <= from + EXPLAIN_MAX && rv.flags[x.n - 1], s = x && typeof x.text === 'string' ? x.text.trim().slice(0, 400) : '';
+      if (f && s) notes[flagKey(f)] = s;
+    }
   }
-  return { notes, error: null, unreadable: false };
+  return { notes, error, unreadable, capped: rv.flags.length > end ? end : 0 };
 }
 
 // ------------------------------------------------------------------------------------------------ HCK-008 portfolio run
