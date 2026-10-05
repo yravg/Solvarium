@@ -11,9 +11,11 @@
 import { headerScore, maturity } from '../../analysis/quality/scorecard.js';
 import { scheduleOf } from '../../analysis/quality/schedule.js';
 import { runDcma14 } from '../../analysis/quality/dcma14.js';
+import { csvCell } from '../../util/csv.js';
+import { isoOfMs } from '../../util/dates.js';
 const DAY = 864e5;
 export const dayNum = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
-export const isoOf = (n) => new Date(n * DAY).toISOString().slice(0, 10);
+export const isoOf = (n) => isoOfMs(n * DAY); // util/dates.js
 const r2 = (x) => Math.round(x * 100) / 100;
 
 // ---------------------------------------------------------------- reading a member
@@ -264,7 +266,6 @@ export function reportRows(prog, facts) {
       nextMs: nx ? nx.name + ' ' + nx.date : '', health: ok ? r.health : 'failed read', cost: ok ? facts[r.id].cost : '', progress: ok ? r.progress : '', priority: r.priority == null ? '' : r.priority, note: ok ? '' : r.error };
   });
 }
-const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export const CSV_HEAD = ['Project', 'PBS', 'Version', 'Data date', 'Start', 'Finish', 'Slip', 'Score', 'Trend', 'Rounds', 'Top risk', 'Next milestone', 'Health', 'Cost', 'Progress %', 'Priority', 'Note'];
 /** the cells of one report row in CSV_HEAD order (the window table, the CSV and the print page all read this one list) */
 export const reportCells = (r) => [r.member, r.pbs, r.version, r.dataDate, r.start, r.finish, r.slip, r.score, r.trend, r.rounds, r.topRisk, r.nextMs, r.health, r.cost, r.progress, r.priority, r.note].map(v => (v == null ? '' : v));

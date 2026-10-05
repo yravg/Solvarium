@@ -24,13 +24,13 @@ import { serializeProject, reviveProject } from '../../projects/store.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
+import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
 
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
 const p2 = (n) => String(n).padStart(2, '0');
 const DAY = 86400000;
 /** 'YYYY-MM-DD HH:MM' of a UTC wall-clock moment (the way the Spider engine keeps them) */
 export const fmtMs = (ms) => (ms == null ? null : new Date(ms).toISOString().slice(0, 16).replace('T', ' '));
-const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
 const r2 = (x) => Math.round(x * 100) / 100;
 class Abort extends Error {}
 const fail = (m) => { throw new Abort(m); };
