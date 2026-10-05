@@ -10,7 +10,7 @@ export const TEMPLATE_KIND = 'report-template';
 export const LOGO_MAX_BYTES = 300 * 1024;
 export const GENERIC_TEMPLATE = Object.freeze({ id: 'generic', scope: 'generic', name: 'Generic EPCI', recipient: '', client: '', accent: '#14332C', logo: null, coverNote: '' });
 
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { escapeHtml as esc } from '../../util/html.js'; // QA-08: the shared escaper
 export const slug = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 export const templateId = (scope, recipient) => (scope === 'recipient' ? 'recipient:' + slug(recipient) : 'project');
 
