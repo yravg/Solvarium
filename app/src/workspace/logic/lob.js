@@ -60,7 +60,7 @@ export function setupOf(ext) {
     xMin: num(r.xMin), xMax: num(r.xMax),
     y: r.y && r.y.mode === 'range' && num(r.y.from) != null && num(r.y.to) != null && +r.y.to > +r.y.from ? { mode: 'range', from: +r.y.from, to: +r.y.to } : { mode: 'whole' },
     series: typeof r.series === 'string' ? r.series : 'wbs',
-    seriesStyle: {}, points: [], deliveries: [], zones: [], refs: [],
+    seriesStyle: {}, points: [], deliveries: [], zones: [], refs: [], free: [], // TLC-006: free = decoupled blocks drawn on the chart, not schedule activities
     drivers: r.drivers === true, // TLC-008: draw the driving links
   };
   for (const [k, v] of Object.entries(r.seriesStyle || {})) if (v && typeof v === 'object') s.seriesStyle[k] = { ...(HEX.test(v.color) ? { color: v.color.toUpperCase() } : {}), ...(LINE_FORMS.includes(v.line) ? { line: v.line } : {}) };
@@ -76,6 +76,9 @@ export function setupOf(ext) {
     const xa = num(q.x1), xb = num(q.x2), box = xa != null && xb != null;
     return { from: Math.min(+q.from, +q.to), to: Math.max(+q.from, +q.to), x1: box ? Math.min(xa, xb) : null, x2: box ? Math.max(xa, xb) : null, caption: String(q.caption || '').slice(0, 40) };
   }).slice(0, 20);
+  s.free = (Array.isArray(r.free) ? r.free : []).filter(b => b && typeof b.id === 'string' && num(b.x1) != null && num(b.x2) != null && num(b.t1) != null && num(b.t2) != null).map(b => ({
+    id: b.id, name: String(b.name || b.id).slice(0, 40), x1: +b.x1, x2: +b.x2, t1: Math.min(+b.t1, +b.t2), t2: Math.max(+b.t1, +b.t2), series: String(b.series || '').slice(0, 40),
+  })).slice(0, 200);
   return s;
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -103,7 +106,7 @@ export function segmentsCross(a, b) {
 
 // ------------------------------------------------------------------------------------------------------------------ the model
 /** driving(id) -> the ids of the predecessors that drive the activity (analysis/forensics/windows.js drivingPreds); links are built only when setup.drivers is on */
-export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, critical = null, day = null, driving = null } = {}) {
+export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, critical = null, day = null, driving = null, ghost = null } = {}) {
   const crit = critical || new Set();
   const segs = [], unplaced = [];
   const vals = new Set();
@@ -115,6 +118,10 @@ export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, crit
     vals.add(series);
     segs.push({ id: a.id, name: a.name, x1: xs, x2: xf, t1: plan.S[a.id], t2: Math.max(plan.S[a.id] + 1e-6, plan.F[a.id]), series, dur: a.dur, rate: (xf - xs) / a.dur, critical: crit.has(a.id) });
   }
+  for (const b of setup.free || []) { // decoupled blocks: on the chart, outside the schedule
+    const series = b.series || '—'; vals.add(series);
+    segs.push({ id: 'free:' + b.id, name: b.name, x1: b.x1, x2: b.x2, t1: b.t1, t2: Math.max(b.t1 + 1e-6, b.t2), series, dur: Math.round(b.t2 - b.t1), rate: 0, critical: false, free: true });
+  }
   const order = [...vals].sort((p, q) => p.localeCompare(q, undefined, { numeric: true }));
   const series = order.map((v, i) => {
     const st = setup.seriesStyle[v] || {};
@@ -125,7 +132,7 @@ export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, crit
   const xs = segs.flatMap(s => [s.x1, s.x2]);
   const dataMin = xs.length ? Math.min(...xs) : 0, dataMax = xs.length ? Math.max(...xs) : 1;
   const xmin = setup.xMin != null ? setup.xMin : dataMin, xmax = setup.xMax != null && setup.xMax > xmin ? setup.xMax : Math.max(dataMax, xmin + 1);
-  const t1 = segs.length ? Math.min(...segs.map(s => s.t1)) : 0, t2 = segs.length ? Math.max(...segs.map(s => s.t2)) : 1;
+  const tAll = [...segs, ...(ghost || [])], t1 = tAll.length ? Math.min(...tAll.map(s => s.t1)) : 0, t2 = tAll.length ? Math.max(...tAll.map(s => s.t2)) : 1; // the overlay widens the time axis, so it never draws outside the plot
   const ymin = setup.y.mode === 'range' ? setup.y.from : t1, ymax = setup.y.mode === 'range' ? setup.y.to : Math.max(t2, ymin + 1);
   // team clashes: segments of two different series that cross
   const clashes = [];
@@ -150,7 +157,7 @@ export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, crit
   }
   // the work front at the scrub day
   const heads = day == null ? [] : segs.filter(s => day >= s.t1 && day <= s.t2).map(s => ({ id: s.id, x: s.x1 + (s.x2 - s.x1) * ((day - s.t1) / (s.t2 - s.t1)), day, color: s.color }));
-  return { segments: segs, series, axis: { xmin, xmax, ymin, ymax }, points: setup.points, deliveries: setup.deliveries, refs: setup.refs, links, clashes, unplaced, heads, day, fmt, total: project.activities.filter(a => a.dur > 0).length };
+  return { segments: segs, series, axis: { xmin, xmax, ymin, ymax }, points: setup.points, deliveries: setup.deliveries, refs: setup.refs, links, clashes, unplaced, heads, day, fmt, ghost: ghost || [], total: project.activities.filter(a => a.dur > 0).length };
 }
 
 // ------------------------------------------------------------------------------------------------------------------ the drawing
@@ -183,10 +190,12 @@ export function lobScene(model, { width = 960, height = 560, scrub = null, title
     else lines.push({ id: 'ref-' + i, x1: xa, y1: ya, x2: xb, y2: ya, stroke: '#7D5BA6', w: 1.4, dash: '7 3', kind: 'ref' });
     if (r.caption) texts.push({ x: xa + 4, y: ya + 11, s: r.caption, size: 9.5, anchor: 'start', color: '#5A3F80' });
   });
+  // REC-034 overlay: the other plan, behind the live blocks
+  for (const g of model.ghost || []) lines.push({ id: 'ghost-' + g.id, x1: cx(g.x1), y1: Y(g.t1), x2: cx(g.x2), y2: Y(g.t2), stroke: '#8A8264', w: 2, dash: '2 3', kind: 'ghost', title: g.id + ' ' + g.name });
   // segments
   for (const s of model.segments) {
     const x1 = cx(s.x1), x2 = cx(s.x2);
-    lines.push({ id: 'seg-' + s.id, x1, y1: Y(s.t1), x2, y2: Y(s.t2), stroke: s.color, w: s.critical ? 3 : 2, dash: DASH[s.line] || '', kind: 'seg', series: s.series, critical: s.critical, title: s.id + ' ' + s.name });
+    lines.push({ id: 'seg-' + s.id, x1, y1: Y(s.t1), x2, y2: Y(s.t2), stroke: s.color, w: s.critical ? 3 : 2, dash: DASH[s.line] || '', kind: s.free ? 'free' : 'seg', series: s.series, critical: s.critical, title: s.id + ' ' + s.name });
   }
   for (const k of model.links) lines.push({ id: 'link-' + k.from + '-' + k.to, x1: cx(k.x1), y1: Y(k.t1), x2: cx(k.x2), y2: Y(k.t2), stroke: '#14332C', w: 1, dash: '2 3', kind: 'link', title: k.from + ' > ' + k.to + ' (' + k.type + ')' });
   // clashes
