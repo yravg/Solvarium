@@ -31,6 +31,9 @@ import { accessReason, autoApplyVerdict, readApplyMode, writeApplyMode } from '.
 import { getRole } from '../projects/role.js';
 import { WANTS_GENERATIVE } from '../workspace/logic/generativeGate.js';
 import { finishDayOf } from '../util/finishDay.js';
+import { routeMention, answerAsAgent, memoryLabel } from '../agent/rosterChat.js';
+import { ROSTER, packInfo, rosterText } from '../agent/roster.js';
+import { getLocale } from '../i18n/index.js';
 
 // Schedule-agent answers that have an analysis screen behind them get a chip that opens it.
 const SCREEN_OF = {
@@ -80,6 +83,9 @@ export const agentChatActions = {
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(this._agentTurn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
+      // @handle: a roster agent answers in-app (agent/rosterChat.js); the pills never reach the rule parser below
+      const rt = routeMention(msg);
+      if (rt) { gate('kb_answer'); await this.agentAskRoster(rt, history); return; }
       // several what-ifs in one prompt, "what if X", strategies, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only (GEN-013/GEN-014: the generative alternation is chatWire.WANTS_GENERATIVE itself, imported, so new phrasings need one edit)
       if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(msg) || WANTS_GENERATIVE.test(msg)) {
         const w = await import('../workspace/logic/chatWire.js').then(m => gate('scenarios') || m.chatWire(this, msg), () => null); // a refused gate throws past the load-failure handler
@@ -196,6 +202,31 @@ export const agentChatActions = {
       this._agentTurn = null;
       this.setState(s => ({ agent: { ...s.agent, busy: false, busySteps: [], stream: '' } }));
     }
+  },
+  // @handle routing: persona + knowledge pack + project summary go to the connected model; no model = quote the pack. The model never edits:
+  // its PROPOSE line is parsed and validated by the rule engine like a typed request, and the user still has to Accept.
+  async agentAskRoster(rt, history) {
+    const ag = this.state.agent, p = this.project;
+    const prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
+    const live = !!(prov && providerReady(prov) && this.modelStore);
+    const pack = rt.agent.kind === 'app' ? (await import('../agent/knowledge/packs.js')).PACKS[rt.agent.id] || '' : '';
+    const r = await answerAsAgent(rt, {
+      chat: live ? (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages).finally(() => this.refreshAiUsage()) : null,
+      pack, summaryText: buildProjectSummary(p).text, history, lang: getLocale(),
+    });
+    const msg = { role: 'agent', text: r.text, chips: [], mode: r.mode, agentLabel: r.label };
+    if (r.propose) {
+      const e = Agent.resolveEditIntent(p, r.propose, null, null, { startDate: this.state.startDate });
+      if (e.kind !== 'unknown' && e.ok) { msg.text += '\n\nProposed change (checked by the rule engine, needs Accept): ' + e.summary; msg.chips = e.chips; msg.matches = e.matches; msg.proposal = this.schedule().propose(e.proposal); }
+      else msg.text += '\n\nThe agent suggested a change but the rule engine could not validate it, so nothing is proposed.';
+    }
+    await this.agentReply(msg);
+  },
+  // Models tab: put @handle in the composer and open the chat drawer (open first: a fresh drawer ignores a draft written in the same update)
+  agentMention(id) {
+    const write = () => this.setState(s => ({ agent: { ...s.agent, draft: '@' + id + ' ', draftRev: s.agent.draftRev + 1, draftRefs: [] } }));
+    if (this.state.agent.drawerOpen) write();
+    else this.setState(s => ({ agent: { ...s.agent, drawerOpen: true } }), () => setTimeout(write, 60));
   },
   // F39: analysis questions (P-dates, quality score, trace <ID>, least-cost crash, monthly metrics)
   // answered by agent/analysisTools.js with the same facts the analysis screens use. Questions the
@@ -534,6 +565,8 @@ export const agentChatActions = {
         const ready = providers.filter(p => p.ready);
         const act = providers.find(p => p.active);
         return {
+          lang: getLocale(), onMention: (id) => this.agentMention(id),
+          agents: ROSTER.map(a => ({ id: a.id, name: a.name, kind: a.kind, brand: a.brand, domain: a.domain, role: rosterText(a.role, getLocale()), memory: rosterText(a.memory, getLocale()), helps: a.helps, examples: a.examples, pack: packInfo(a.id), label: memoryLabel(a.id) })),
           providers, bench: ag.bench, benchCases: EVAL_CASES.length, broadCases: BROAD_CASES.length, autoresearch: AR_BEST, onBench: (id) => this.agentBench(id),
           readiness: [
             { label: 'Rule parser', ok: true, detail: 'Built in and always available; answers when no model is connected or a model call fails.' },
@@ -595,7 +628,7 @@ export const agentChatActions = {
       this.downloadText(`agent-chat-${stamp}.md`, chatToMarkdown(ag.msgs, { project: tag.project }), 'text/markdown;charset=utf-8');
     };
     out.agMsgs = ag.msgs.map(m => ({
-      key: m.t, role: m.role, text: m.text, warn: !!m.warn, mode: m.mode || '',
+      key: m.t, role: m.role, text: m.text, warn: !!m.warn, mode: m.mode || '', agentLabel: m.agentLabel || '',
       t: m.t, elapsedMs: m.elapsedMs || 0, template: m.template || null, steps: m.steps || [],
       matchGroups: buildMatchGroups(m.proposal ? (m.proposal.matches || m.matches) : m.matches, p),
       matches: m.matches || [], scenarioLine: m.scenarioLine || null, feedback: m.feedback || null,
