@@ -43,6 +43,9 @@ export const BROAD_CASES = [
     { q: 'Lay rate on #A28 improves 10%', kind: 'multiply_duration', value: 0.9, ids: ['A28'] },
     { q: 'Allow 2 days WOW after #A7', kind: 'add_lag_after', value: 2, ids: ['A7'] },
     { q: 'Demob the piling rig 3 days later: extend #Piling by 3 days', kind: 'add_duration_days', value: 3, ids: PILING },
+    // FEAT-13: calendar dates (day 0 = 15 Jul 2024, the default start date)
+    { q: 'Set #A16 to start no earlier than 2 Sep 2024', kind: 'set_constraint', value: 49, ids: ['A16'] },
+    { q: '#A29 must finish on 2024-10-01', kind: 'set_constraint', value: 78, ids: ['A29'] },
   ]),
   // Indonesian paraphrases (the app is EN + ID)
   ...fam('indonesian', [
@@ -51,6 +54,8 @@ export const BROAD_CASES = [
     { q: 'Perpanjang #A7 3 hari', kind: 'add_duration_days', value: 3, ids: ['A7'] },
     { q: 'Perpanjang #A2 1 minggu', kind: 'add_duration_days', value: 7, ids: ['A2'] },
     { q: 'Tunda #A18 5 hari', kind: 'delay_start', value: 5, ids: ['A18'] },
+    { q: '#A18 mulai tidak lebih awal dari 02/09/2024', kind: 'set_constraint', value: 49, ids: ['A18'] }, // FEAT-13
+    { q: '#A20 harus selesai pada 1 Oktober 2024', kind: 'set_constraint', value: 78, ids: ['A20'] },
     { q: 'Undur #Superstructure 10 hari', kind: 'delay_start', value: 10, ids: SUPER },
     { q: 'Kurangi durasi #A14 20%', kind: 'multiply_duration', value: 0.8, ids: ['A14'] },
     { q: 'Naikkan durasi #Envelope 20%', kind: 'multiply_duration', value: 1.2, ids: ENVELOPE },

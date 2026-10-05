@@ -5,7 +5,8 @@
 import { readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { applyIntent, whatIfRows, whatIfTable, enforceSpace } from '../src/agent/generative.js';
-import { resolveEditIntent, productivityFactor, parseDurationIntent } from '../src/agent/agent.js';
+import { resolveEditIntent, productivityFactor, parseDurationIntent, parseConstraintIntent, parseCalendarDate } from '../src/agent/agent.js';
+import { BROAD_CASES } from '../src/agent/evalset.broad.js';
 import * as W from '../src/workspace/logic/chatWire.js';
 import { planFor, PLAN_NAME } from '../src/workspace/logic/scenarioPlan.js';
 import { scheduleApi } from '../src/agent/scheduleApi.js';
@@ -98,6 +99,24 @@ console.log('FEAT-19 the what-if reply follows the UI locale');
   ok(/diurutkan dengan tautan FS lunak/.test(r.text), 'Indonesian SIMOPS caveat');
   const t = whatIfTable(whatIfRows([{ name: 'a', project: off }], (p) => { const c = E.solveCPM(p); return { makespan: c.makespanWd, res: c }; }));
   ok(t.startsWith('| Scenario | Finish |'), 'whatIfTable keeps English defaults for callers without labels');
+}
+
+console.log('FEAT-13 calendar dates in constraint prompts (EN + ID)');
+{
+  const ctx = { startDate: '2024-07-15' };
+  const c = (q) => (parseConstraintIntent(q, ctx) || {}).cstr;
+  ok(JSON.stringify(c('Set #A5 to start no earlier than 15 Jan 2027')) === JSON.stringify({ type: 'SNET', day: 914 }), '15 Jan 2027 -> SNET day 914');
+  ok(JSON.stringify(c('#A5 mulai tidak lebih awal dari 15/01/2027')) === JSON.stringify({ type: 'SNET', day: 914 }), 'ID dd/mm/yyyy -> SNET day 914');
+  ok(JSON.stringify(c('#A5 harus selesai pada 3 Maret 2025')) === JSON.stringify({ type: 'MFO', day: 231 }), 'ID month name -> MFO');
+  ok(JSON.stringify(c('#A5 must finish on Jan 5, 2025')) === JSON.stringify({ type: 'MFO', day: 174 }), 'Mon d, yyyy');
+  ok(JSON.stringify(c('delay #A5 until 2024-08-01')) === JSON.stringify({ type: 'SNET', day: 17 }), 'delay until a date = SNET');
+  ok(JSON.stringify(c('#A5 start no earlier than day 40')) === JSON.stringify({ type: 'SNET', day: 40 }), 'grid days still work');
+  ok(parseConstraintIntent('Delay #A5 by 5 days', ctx) === null && parseCalendarDate('31/02/2025') === null, 'a relative delay is no constraint; an impossible date is null');
+  ok(c('#A5 must start on 1 Aug 2024').day === 17 && parseConstraintIntent('#A5 must start on 1 Aug 2024', { startDate: '2024-08-01' }).cstr.day === 0, 'the start date of the app is day 0');
+  const p0 = E.buildConstruction(), r = resolveEditIntent(p0, 'Set #A16 to start no earlier than 3 Aug 2024', null, null, ctx);
+  ok(r.ok && r.proposal.edits.length && r.warnings.some(w => /not a working day/.test(w)), 'a Saturday is flagged as a non-working day, the proposal still stands');
+  ok(BROAD_CASES.filter(x => x.kind === 'set_constraint').length >= 4, 'eval cases for dates in EN + ID');
+  ok(src('state/agentChat.js').includes('{ startDate: this.state.startDate }'), 'the chat passes the start date of the app');
 }
 
 console.log(`\n${n - fails} / ${n} checks OK`);
