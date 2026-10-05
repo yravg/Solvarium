@@ -51,6 +51,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   colW: {}, tableW: null, collapsed: {}, view: 'act', wbs: null,
   // Spider columns (F06): which of them show, the unit of every float / drag cell, and the table sort (a header click)
   spiderCols: ['ff', 'drag', 'crit'], reserveCols: [], floatUnit: 'h', dragCal: 'activity', sortKey: null, sortDir: 'asc',
+  // FEAT-04: the dates of the imported P6 file (null = the default: shown whenever the project carries them; false hides them)
+  p6Dates: null,
 });
 
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
@@ -104,6 +106,7 @@ export function normalizeSettings(s) {
   o.sortKey = SORT_KEYS.includes(o.sortKey) ? o.sortKey : null;
   o.sortDir = oneOf(o.sortDir, ['asc', 'desc'], 'asc');
   o.wbs = o.wbs == null ? null : !!o.wbs;
+  o.p6Dates = o.p6Dates == null ? null : !!o.p6Dates;
   o.annotations = (Array.isArray(o.annotations) ? o.annotations : []).filter(a => a && typeof a.text === 'string').slice(0, 200)
     .map(a => ({ id: String(a.id || ''), text: a.text.slice(0, 200), date: a.date == null ? null : String(a.date), row: a.row == null ? null : String(a.row) }));
   for (const k of ['links', 'shiftLags', 'drivingBold', 'longestPath', 'linksCollapsed', 'resDeps', 'rcpHighlight', 'twoTone', 'autoFit', 'shadeNonWork', 'dataDateLine', 'showAlap', 'showFlex', 'showCompared',
