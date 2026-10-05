@@ -8,6 +8,7 @@ import { logAudit } from '../projects/auditLog.js';
 import { userPref } from '../util/userPrefs.js';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
 import { finishDayOf } from '../util/finishDay.js';
+import { commitEdit } from './commit.js';
 
 export const scenarioActions = {
   // ---------- updates feed (append-only, newest first) ----------
@@ -97,30 +98,23 @@ export const scenarioActions = {
     const sc = (this.scenarios || []).find(s => s.id === id);
     if (!sc) return;
     const prev = this.project;
-    this.project = this.cloneProject(sc.project);
+    let proj = this.cloneProject(sc.project);
     // a scenario keeps no Spider source once stored (saveScenarios drops it): the open project's source follows the scenario's edits instead
-    if (prev && prev.ext) this.project = { ...this.project, ext: { ...pickCarry(prev.ext), ...(this.project.ext || {}) } }; // the table / JSON carry (workspace/logic/carry.js) is not stored with a scenario either
-    if (prev && prev.spiderSource && !this.project.spiderSource) this.project = this.spiderSyncEdit({ ...this.project, spiderSource: prev.spiderSource, spiderFp: prev.spiderFp, spiderFpR: prev.spiderFpR });
-    if (!this.project.calendars) {
-      const h = this.project.horizon, E = this.E;
-      this.project.calendars = { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], sc.day0, h), all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], sc.day0, h) };
+    if (prev && prev.ext) proj = { ...proj, ext: { ...pickCarry(prev.ext), ...(proj.ext || {}) } }; // the table / JSON carry (workspace/logic/carry.js) is not stored with a scenario either
+    if (prev && prev.spiderSource && !proj.spiderSource) proj = this.spiderSyncEdit({ ...proj, spiderSource: prev.spiderSource, spiderFp: prev.spiderFp, spiderFpR: prev.spiderFpR });
+    if (!proj.calendars) {
+      const h = proj.horizon, E = this.E;
+      proj.calendars = { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], sc.day0, h), all7: E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], sc.day0, h) };
     }
-    this.baseline = this.E.solveCPM(this.project);
-    this.order = (sc.order || []).slice();
-    this.orderRule = sc.orderRule || 'LST';
-    this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null;
+    // the one commit path (state/commit.js): no undo step, the scenario's own order, no re-level, as before
+    const r = commitEdit(this, 'Scenario restored', proj, {
+      undo: false, sync: false, toast: false, relevel: false, order: (sc.order || []).slice(), orderRule: sc.orderRule || 'LST',
+      view: (s) => ({ scenRev: (s.scenRev || 0) + 1 }), parity: 'scenario restored',
+      update: (cpm) => ['accepted', 'Scenario restored · ' + sc.name, proj.activities.length + ' activities · CPM ' + this.span(cpm) + this.unit()],
+    });
+    if (!r.ok) { this.toastUndo('Scenario not restored: ' + r.error); return; }
     this.changeBaseline = sc.changeBaseline || null;
     this.activeScenarioId = id;
-    this.stopLoop();
-    this.setState(s => ({
-      display: 'cpm',
-      anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 },
-      editRev: s.editRev + 1, selection: null, draft: null, draftErrors: [],
-      convRev: s.convRev + 1, scenRev: (s.scenRev || 0) + 1, lastMove: null,
-      dragLab: { ...s.dragLab, zeroed: null, results: {} },
-    }));
-    this.parityStale('scenario restored');
-    this.pushUpdate('accepted', 'Scenario restored · ' + sc.name, this.project.activities.length + ' activities · CPM ' + this.span(this.baseline) + this.unit());
   },
   setChangeBaselineNow() {
     if (!this.project || !this.baseline) return;

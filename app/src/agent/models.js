@@ -397,7 +397,7 @@ export function editFromModel(project, message, toolArgs) {
 
 // GEN-013 model path: the brief lists the generative what-if kinds (agent/intents.js) and the model may answer with one JSON object of that
 // shape in its text. The rules decide first (resolveGenerativeIntent); the model's object only fills in when the wording gave none, and it is
-// validated like every other answer: known ids / resources / modes, no cycle, CPM solves (agent/generative.js applyIntent refuses otherwise).
+// validated like every other answer: known ids / resources / modes, no cycle, CPM solves (workspace/logic/generative.js applyIntent refuses otherwise).
 export const GENERATIVE_GUIDE = [
   'Generative what-ifs (another vessel or crew, a capacity, a sequence, parallel work, a method, weather downtime) are NOT propose_edits: answer with ONE JSON object only, no prose, of one of these shapes',
   '(ids, resources and modes must be exact ids from the brief; the planner reviews it as a scenario):',

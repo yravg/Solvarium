@@ -6,10 +6,10 @@ import { zipSync, strToU8 } from 'fflate';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
 import { simpleGanttModel, firstWorkDay } from './ganttModel.js';
 import { tableToCsv } from './tableExport.js';
+import { isoAddDays as isoOf } from '../../util/dates.js';
 
 const DAY = 86400000;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const isoOf = (startISO, d) => new Date(Date.parse(startISO + 'T00:00:00Z') + d * DAY).toISOString().slice(0, 10);
 const dayOf = (startISO, iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(startISO + 'T00:00:00Z')) / DAY);
 /** which plan the page draws (the "layout" of the publish dialog): 'auto' = the levelled plan when there is one, 'cpm' = the planner's CPM dates, 'levelled' = the levelled plan (CPM when none exists) */
 export const PLANS = { auto: 'Levelled plan when there is one, else CPM', cpm: 'Planner (CPM)', levelled: 'Levelled plan' };

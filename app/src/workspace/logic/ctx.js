@@ -9,17 +9,10 @@ export const dayToIso = (startIso, t) => msToIso(isoToMs(startIso) + t * DAY);
 export const isoToDay = (startIso, iso) => Math.round((isoToMs(iso) - isoToMs(startIso)) / DAY);
 export const validIso = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && msToIso(isoToMs(s)) === s;
 
-/** Money rounded to the cent (half away from zero, immune to 1.005 style float noise). */
-export const r2 = (x) => { const n = +x; if (!isFinite(n)) return 0; const s = n < 0 ? -1 : 1; return s * Math.round(Math.abs(n) * 100 + 1e-9) / 100; };
+// money rounding and the amount formatter live in util/money.js (CODE-17); re-exported for the c06 cluster
+import { r2, fmtMoney } from '../../util/money.js';
+export { r2, fmtMoney };
 export const num = (x, d = 0) => { const n = typeof x === 'string' ? parseFloat(x.replace(/,/g, '')) : +x; return isFinite(n) ? n : d; };
-
-/** 1234.5 -> "1,234.50"; negative with an ASCII minus; null / NaN -> an en dash. */
-export function fmtMoney(x, dec = 2) {
-  if (x == null || !isFinite(+x)) return '–';
-  const n = dec === 2 ? r2(x) : +x;
-  const s = Math.abs(n).toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return (n < 0 ? '-' : '') + s;
-}
 
 export function makeCtx(project, cpm, startIso) {
   const byId = new Map(((project && project.activities) || []).map(a => [a.id, a]));

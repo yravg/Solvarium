@@ -5,6 +5,7 @@ import { solveTimeCpm } from '../../../analysis/parity/timeCpm.js';
 import { RESOLUTIONS, DEFAULT_UNITS, DISPLAYS, fmtDate, fmtHours } from '../../../analysis/parity/units.js';
 import { PARITY_DEMO } from './demo.js';
 import { tr } from '../../../i18n/index.js';
+import { downloadFile } from '../../../util/download.js';
 
 // Assurance · Parity (Parity.dc.html, F01–F02): scheduling options read from the file, the six
 // preconditions, the zero-tolerance comparison with P6's own dates and the mismatch table.
@@ -85,12 +86,7 @@ function csv(model, meta) {
   if (model.mism.length) { lines.push(''); lines.push(['ID', tr('parity.activity'), tr('parity.field'), 'P6 value', 'SchedMate', tr('parity.delta'), tr('parity.calendar'), tr('parity.option_in_play')].map(q).join(',')); for (const m of model.mism) lines.push([m.id, m.name, m.field, m.p6, m.ours, m.delta, m.cal, m.option].map(q).join(',')); }
   return lines.join('\r\n');
 }
-function download(name, text, type = 'text/csv') {
-  if (typeof document === 'undefined') return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
+const download = (name, text, type = 'text/csv') => downloadFile(name, text, type, { stamp: false }); // util/download.js (CODE-17)
 
 export default function Parity({ ctx }) {
   const bag = ctx.an.parity || {};
