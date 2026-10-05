@@ -181,7 +181,9 @@ console.log('GEN-014 chat: a what-if lands as a scenario with the comparison tab
       span: (r) => r.makespanWd, unit: () => 'wd', cloneProject: clone, saveScenarios() { this.saved++; }, setState() {}, curSchedule: () => E.solveCPM(app.project), schedule: () => scheduleApi(app) };
     return app;
   };
-  const gate = new RegExp(/if \(\/(.+)\/i\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.js'\)/.exec(src('state/agentChat.js'))[1], 'i');
+  // the gate is no longer a copy: agentChat.js imports the one constant from generativeGate.js, so the suite checks the import and uses that constant
+  ok(/import \{ WANTS_GENERATIVE \} from '\.\.\/workspace\/logic\/generativeGate\.js';/.test(src('state/agentChat.js')) && /\|\| WANTS_GENERATIVE\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.js'\)/.test(src('state/agentChat.js')), 'agentSend gates the lazy chatWire load on the imported WANTS_GENERATIVE (no second copy of the regex)');
+  const gate = W.WANTS_GENERATIVE;
   for (const q of ['What if we add another piling rig?', 'tambah satu kapal PLB lagi', 'do WPWD before GOWF', 'run #A9 and #A12 in parallel', 'use the fast-track method on #Superstructure', 'assume 30% monsoon downtime for the HLV', 'Compare: another piling rig vs two steel crews', 'generate 5 strategies', 'buat 5 strategi', 'save the top 3', 'What if we delay #Roof by 5 days'])
     ok(gate.test(q) && W.WANTS_GENERATIVE.test(q), 'agentSend routes to chatWire: ' + q);
   for (const q of ['Add 20% to the duration of all #Piling activities', 'Compare critical path', 'Double the duration of #A5', '#"Steel frame A" needs 3 Steel crew', 'When does #A14 finish?', 'Level the schedule'])
