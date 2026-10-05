@@ -1,7 +1,7 @@
 // CODE-18: the ids the whole app shares, written out once. Values are the ones already stored in URLs and localStorage:
 // never rename one here without a migration.
 //   TAB / TABS        header tab ids (main + Lab); the order of the header lives in workspace/logic/headerNav.js
-//   tabLabelKey(id)   the i18n key of a tab's label (src/i18n/ws/w2.js, EN + ID)
+//   tabLabelKey(id)   the i18n key of a tab's label (src/i18n/ws/a11y.js, EN + ID)
 //   STORAGE_KEYS      localStorage keys that more than one file reads (scripts/test-ids.mjs keeps them out of other files)
 
 export const TAB = Object.freeze({

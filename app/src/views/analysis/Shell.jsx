@@ -1,18 +1,13 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { setExportStamp, setCalcStamp } from '../../analysis/parity/stamp.js';
 import { headerScore } from '../../analysis/quality/scorecard.js';
 import { activeScheme } from '../../analysis/quality/schemeStore.js';
 import { AREAS, ANALYSIS_TABS } from '../../analysis/context.js';
-import parity from './parity/index.js';
-import quality from './quality/index.js';
-import forensics from './forensics/index.js';
-import timecost from './timecost/index.js';
-import risk from './risk/index.js';
-import reports from './reports/index.js';
-import projects from './projects/index.js';
+import { REGISTRY, loadArea, loadAllAreas } from './areas.lazy.js';
 import { tr, useLocale } from '../../i18n/index.js';
 
-export const REGISTRY = { parity, quality, forensics, timecost, risk, reports, projects };
+// T-08-11: each area's screens are their own chunk (areas.lazy.js); REGISTRY[area] fills in once the area has loaded.
+export { REGISTRY, loadAllAreas };
 
 export function componentFor(sub) {
   return sub && sub.area ? (REGISTRY[sub.area] || {})[sub.key] || null : null;
@@ -90,13 +85,20 @@ export default function AnalysisShell({ ctx, home }) {
   setExportStamp(ctx.meta, ctx.parity);
   setCalcStamp(ctx.calc);
   useLocale(); // re-render every screen when the language changes
-  const Comp = componentFor(AREAS[ctx.tab].subs.find(x => x.key === ctx.sub));
+  const sub = AREAS[ctx.tab].subs.find(x => x.key === ctx.sub);
+  const Comp = componentFor(sub);
+  const [loadErr, setLoadErr] = useState(null), [, loaded] = useState(0);
+  const waiting = !!(sub && sub.area && !REGISTRY[sub.area]);
+  useEffect(() => { if (waiting) loadArea(sub.area).then(() => loaded(n => n + 1), (e) => setLoadErr(e)); }, [waiting, sub && sub.area]);
   const failed = ctx.demoInputs && ctx.demoInputs.state === 'error' && ANALYSIS_TABS.includes(ctx.tab);
+  const body = failed ? <DemoInputsError ctx={ctx} /> : Comp ? <Comp ctx={ctx} />
+    : waiting ? (loadErr ? <div className="ws-failed" role="alert" data-testid="an-load-failed"><b>{tr('shell.area_load_failed', { name: tr('shell.area_' + ctx.tab) })}</b> <button type="button" className="btn sm" onClick={() => { setLoadErr(null); loadArea(sub.area).then(() => loaded(n => n + 1), setLoadErr); }}>{tr('shell.area_retry')}</button></div>
+      : <div className="ws-loading" data-testid="an-loading">{tr('shell.area_loading', { name: tr('shell.area_' + ctx.tab) })}</div>) : home || null;
   return (
     <div className="an">
       <SubStrip ctx={ctx} Comp={Comp} />
       <ParityBanner ctx={ctx} />
-      <div className="an-body">{failed ? <DemoInputsError ctx={ctx} /> : Comp ? <Comp ctx={ctx} /> : home || null}</div>
+      <div className="an-body">{body}</div>
     </div>
   );
 }
