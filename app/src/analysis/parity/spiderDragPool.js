@@ -14,8 +14,9 @@ import { runSpiderLevel, levelOptions } from './spiderLevel.js';
 
 export const DRAG_SLICE_MS = 16, DRAG_CHUNK = 4;
 
-/** the priority field and direction the levelled plan on screen used (a best-of-variants plan: the variant it picked) */
+/** the priority the levelled plan on screen used (a best-of-variants plan: the variant it picked; an optimised plan: its priority values) */
 export function dragOptionsOf(run) {
+  if (run.optimised) return { priorityValues: run.optimised.priorityValues };
   return run.picked ? { field: run.picked.field, direction: run.picked.direction } : { field: run.options.field, direction: run.options.direction };
 }
 

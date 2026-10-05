@@ -53,6 +53,7 @@ jobs:
       - run: npm run test:deploy
       # strict review 2026-10-05 (T-12-07): hostile XER / zip bomb, SSRF guard, auth rate limits, CSP / HSTS, CSRF, approver role
       - run: npm run test:security
+      - run: npm run test:key-storage
       - run: npm run test:ws-w1
       - run: npm run test:ws-w2
       - run: npm run test:ws-c04
@@ -151,15 +152,20 @@ jobs:
       - run: npm run test:remote-store
       # Spider Gantt parity (SPG-01..33): the pure logic of the settings, layers, colours, filters, layouts and export
       - run: npm run test:gantt-parity
+      # FEAT-04: P6-exact dates of an XER import, shown by default, show / hide
+      - run: npm run test:p6-dates
       - run: npm run test:gantt-layers
       - run: npm run test:locale-parity
       # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)
       - run: npm run test:ci-suites
+      # CODE-15: the parallel grouped runner finds every suite (the test:fast alias; a local speed-up, CI keeps one step per suite)
+      - run: npm run test:run-tests
       - run: npm run test:dead
       - run: npm run test:ids
       - run: npm run test:safe
       - run: npm run test:generative
       - run: npm run test:generative-order
+      - run: npm run test:methods
       - run: npm run test:agent-apply
       - run: npm run test:network
       - run: npm run test:schedule-builder
@@ -204,6 +210,7 @@ jobs:
       - run: npm run test:bench-engines
       - run: npm run test:level-now
       - run: npm run test:a11y-i18n
+      - run: npm run test:ribbon-menus
       - run: npm run test:baselines
       - run: npm run test:lookahead
       - run: npm run test:progress-attach

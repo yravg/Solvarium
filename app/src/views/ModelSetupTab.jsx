@@ -43,8 +43,20 @@ function ProviderCard({ p }) {
         ) : null}
         {p.kind !== 'ollama' && !cli && p.storedIn ? (
           <div data-testid={'model-key-storage-' + p.id} style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', marginLeft: 80 }}>
-            {tr(p.storedIn === 'hosted' ? 'models.key_stored_hosted' : p.storedIn === 'server' ? 'models.key_stored_server' : 'models.key_stored_browser')}
+            {tr(p.storedIn === 'hosted' ? 'models.key_stored_hosted' : p.storedIn === 'server' ? 'models.key_stored_server' : p.keyStore === 'session' ? 'models.key_stored_session' : 'models.key_stored_browser')}
           </div>
+        ) : null}
+        {p.kind !== 'ollama' && !cli && p.storedIn === 'browser' ? ( // QA-07: static build only; remember (localStorage) is the default, session only uses sessionStorage
+          <label style={lbl} title={tr('models.key_keep_tip')}>{tr('models.key_keep')}
+            <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
+              <select value={p.keyStore === 'session' ? 'session' : 'remember'} className="grant-add" style={{ flex: 1, minWidth: 0 }} data-testid={'model-keystore-' + p.id} aria-label={tr('models.key_keep')}
+                onChange={e => p.onSave({ keyStore: e.target.value })}>
+                <option value="remember">{tr('models.key_remember')}</option>
+                <option value="session">{tr('models.key_session')}</option>
+              </select>
+              {p.keySet && p.onForget ? <button type="button" className="btn sm ghost" onClick={p.onForget} data-testid={'model-forget-' + p.id} title={tr('models.key_forget_tip')}>{tr('models.key_forget')}</button> : null}
+            </div>
+          </label>
         ) : null}
         <label style={lbl}>{tr('modelsetuptab.model')}
           <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
@@ -107,6 +119,42 @@ function Misses({ title, r }) {
         </div>
       ))}
     </details>
+  );
+}
+
+function AgentRow({ a, onMention }) {
+  const [open, setOpen] = React.useState(false);
+  const pk = a.pack, app = a.kind === 'app';
+  return (
+    <div data-testid={'agent-row-' + a.id} style={{ borderTop: '1px solid #EAE0CC', padding: '9px 12px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 12.5, fontWeight: 700, color: '#16261F' }}>{a.name}</span>
+        <span style={{ fontFamily: mono, fontSize: 10, color: '#3E7CB1' }}>@{a.id}</span>
+        <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 7px', borderRadius: 9, background: app ? '#EFF5EE' : '#F6F0E2', color: app ? '#2F6B4F' : '#8A8264' }}>{app ? tr('roster.in_app') : tr('roster.hermes_only')}</span>
+        {a.brand ? <span style={{ fontSize: 10, color: '#8A8264' }}>{a.brand}</span> : null}
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn sm" data-testid={'agent-memory-' + a.id} aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? tr('roster.hide_memory') : tr('roster.memory')}</button>
+        <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} data-testid={'agent-mention-' + a.id} onClick={() => onMention(a.id)}>{tr('roster.mention')}</button>
+      </div>
+      <div style={{ fontSize: 11.5, color: '#3E4B41', marginTop: 3 }}>{a.role}</div>
+      <div style={{ fontSize: 10.5, color: '#8A8264', marginTop: 2 }}>{tr('roster.helps')}: {a.helps.join(' · ')}</div>
+      {open ? (
+        <div data-testid={'agent-memory-body-' + a.id} style={{ marginTop: 7, padding: '8px 10px', background: '#FFFDF6', border: '1px solid #E4DAC4', borderRadius: 6, fontSize: 11, lineHeight: 1.55, color: '#3E4B41' }}>
+          <div>{a.memory}</div>
+          {pk ? (
+            <div style={{ marginTop: 6 }}>
+              <div><b>{tr('roster.pack')}:</b> {pk.version} · {tr('roster.refreshed')} {pk.refreshed} · {pk.chars.toLocaleString()} {tr('roster.chars')} · {pk.sections.length} {tr('roster.sections')}</div>
+              <div><b>{tr('roster.contains')}:</b> {pk.sections.join(' · ')}</div>
+              <div><b>{tr('roster.sources')}:</b> {pk.sources.join(' · ')}</div>
+              <div><b>{tr('roster.not_remember')}:</b> {tr('roster.not_remember_body')}</div>
+              <div><b>{tr('roster.updated')}:</b> {tr('roster.updated_body')}</div>
+            </div>
+          ) : <div style={{ marginTop: 6 }}>{tr('roster.hermes_note')}</div>}
+          <div style={{ marginTop: 6 }}><b>{tr('roster.ask_for')}:</b></div>
+          {a.examples.map(e => <div key={e} style={{ fontFamily: mono, fontSize: 10.5, color: '#5C6B60' }}>· {e}</div>)}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -212,6 +260,11 @@ export default function ModelSetupTab({ v }) {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>
           {shown.map(p => <ProviderCard key={p.id + ':' + p.rev} p={p} />)}
+        </div>
+        <div style={card} data-testid="models-agents">
+          <div style={head}><span style={secLbl}>{tr('roster.title')}</span></div>
+          <div style={{ padding: '8px 12px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{tr('roster.intro')}</div>
+          {(ms.agents || []).map(a => <AgentRow key={a.id} a={a} onMention={ms.onMention} />)}
         </div>
       </div>
     </div>

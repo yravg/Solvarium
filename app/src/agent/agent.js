@@ -1,7 +1,10 @@
 import { scenarioNameFrom, addMultiPrereqWording, addMultiZoneWording, bulkFindName, bulkIncreasePct, reducePctLine, codeIdentified } from './wording.js';
 import { inferSoftCodes } from './projectSummary.js';
 import { normalizeMessage, clarifyReason } from '../../autoresearch/train.mjs'; // autoresearch tunables: no-op at baseline
+import { WANTS_MC_WHATIF } from '../workspace/logic/generativeGate.js'; // T-04-08: the one gate pattern for the Monte Carlo what-if
 import { readCrews, setCrew, crewChangeList } from '../workspace/logic/crews.js'; // F51: a named crew edit is the crew editor's own writer
+import { wbsCodes } from '../workspace/logic/wbsCodes.js'; // FEAT-15: "WBS 1.2" in a method what-if
+import { methodsOf, scopeIds } from '../workspace/logic/methods.js';
 
 // Scheduling agent — deterministic core, ported from the Python
 // "Scheduling Agents" backend (intent.py / edits.py / agent.py fallback path)
@@ -1659,12 +1662,63 @@ const splitList = (s) => String(s).split(/\s*(?:→|->|>|,|;|\bthen\b|\blalu\b|\
 const unknown = (project, tok) => clarify(`I do not know "${tok}" on this schedule. Use #ids or the WBS and resource names (resources: ${(project.resources || []).map(r => r.name + ' (' + r.id + ')').join(', ')}).`);
 const methodWord = (s) => String(s || '').toLowerCase().replace(/^\s*(?:the|a|an|metode|method)\s+/, '').replace(/\s+(?:method|approach|metode|piles?|panels?|option)\b.*$/, '').trim().split(/\s+/)[0] || '';
 
+const MC_OVERALL = /^(?:the\s+|all\s+|whole\s+|entire\s+|overall\s+|seluruh\s+|semua\s+|keseluruhan\s+|total\s+|of\s+)*(?:schedule|project|programme|program|campaign|jadwal|proyek|works?|activities|pekerjaan|aktivitas|durations?|durasi|overall|everything)$/;
+/** T-04-08 mc_what_if: "weather risk, about 10% downtime on the overall schedule" -> { kind, pct, shape, scope, text }; shape tri (default) | pert | uni; scope 'overall' | a WBS / activity label | 'res:<id>' */
+function mcWhatIfIntent(project, message, t) {
+  const lower = t.toLowerCase(), pm = lower.match(/(\d+(?:\.\d+)?)\s*%/); if (!pm) return null;
+  const pct = parseFloat(pm[1]);
+  if (!(pct > 0 && pct <= 100)) return clarify('What share of the durations can be lost (a percentage above 0 and up to 100)?');
+  const shape = /\bpert\b|\bbeta\b/.test(lower) ? 'pert' : /\buniform\b|\bseragam\b/.test(lower) ? 'uni' : 'tri';
+  const after = t.slice(pm.index + pm[0].length), tg = after.match(/\b(?:on|for|to|of|untuk|pada|di|bagi)\s+(?:the\s+)?(.+?)\s*(?:[,;]|\bgive\b|\bshow\b|\bwith\b|\bdan\b|\band\b|\bberi\b|\btampilkan\b|$)/i);
+  const phrase = tg ? tg[1].replace(/\s+(?:platform|field|work|activities|activity|pekerjaan|aktivitas)$/i, '').trim() : '';
+  if (!phrase || MC_OVERALL.test(phrase)) return { kind: 'mc_what_if', pct, shape, scope: 'overall', text: message };
+  const hit = resolveTargets(project, phrase); if (hit) return { kind: 'mc_what_if', pct, shape, scope: hit.label, text: message };
+  const r = resourceByPhrase(project, phrase); if (r) return { kind: 'mc_what_if', pct, shape, scope: 'res:' + r.id, text: message };
+  return unknown(project, phrase);
+}
+
+// FEAT-15: the scope of a method what-if -> { scope, ids } (methods.js scope shapes) | clarify | null (then resolveTargets reads it as ids).
+// "WBS 1.2 [piling]" (outline code; a name after it must match that node), "WBS Piling" / a WBS name, "code piling" / "kode piling" (activity code value),
+// "resource PIL" / "all piling rig work", "location Zone A" / "area" / "lokasi" (a user field), "filter <saved name>" (a filter assignment already stored).
+function methodScope(project, phrase) {
+  const t = String(phrase || '').trim().replace(/^(?:the|all|semua)\s+/i, '').replace(/\s+(?:work|activities|pekerjaan|aktivitas)$/i, '');
+  const out = (scope) => { const ids = scopeIds(project, scope); return ids.length ? { scope, ids } : unknown(project, phrase); };
+  let m;
+  if ((m = t.match(/^wbs\s+(\d+(?:\.\d+)*)(?:\s+(.+))?$/i))) {
+    const codes = wbsCodes(project), path = Object.keys(codes).find(k => codes[k] === m[1]);
+    if (!path) return clarify(`There is no WBS ${m[1]} on this schedule. WBS codes: ${Object.entries(codes).slice(0, 12).map(([k, c]) => c + ' ' + ((project.wbsNames || {})[k] || k.split(' / ').pop())).join(', ')}.`);
+    const name = String((project.wbsNames || {})[path] || path.split(' / ').pop()).toLowerCase();
+    if (m[2] && !words(m[2]).every(w => words(name).includes(w) || name.includes(w))) return clarify(`WBS ${m[1]} is "${name}", not "${m[2]}". Which one did you mean?`);
+    return out({ kind: 'wbs', path });
+  }
+  if ((m = t.match(/^(?:wbs)\s+(.+)$/i))) { const paths = Object.keys(wbsCodes(project)), names = project.wbsNames || {}; const path = paths.find(w => eqi(w, m[1]) || eqi(names[w] || '', m[1]) || eqi(w.split(' / ').pop(), m[1])); return path ? out({ kind: 'wbs', path }) : unknown(project, m[1]); }
+  if ((m = t.match(/^(?:activity\s+code|code|kode(?:\s+aktivitas)?)\s+#?(.+)$/i))) { // a bare #mention stays with resolveTargets (#Envelope is the WBS, not the code)
+    const v = cleanToken(m[1]); if (project.activities.some(a => (a.codes || []).some(c => eqi(c, v)) || Object.values((((project.ext || {}).F16 || {}).codes || {})[a.id] || {}).some(c => eqi(c, v)))) return out({ kind: 'code', value: v });
+    return unknown(project, m[1]);
+  }
+  if ((m = t.match(/^(?:resource|sumber\s+daya)\s+(.+)$/i))) { const r = resourceByPhrase(project, m[1]); return r ? out({ kind: 'resource', res: r.id }) : unknown(project, m[1]); }
+  if ((m = t.match(/^(location|area|lokasi|zone|zona)\s+(.+)$/i))) {
+    const defs = ((((project.ext || {}).F49 || {}).fields) || []), want = /^(?:lokasi|location)$/i.test(m[1]) ? /^(?:location|lokasi)$/i : /^(?:area|zone|zona)$/i;
+    const f = defs.find(d => want.test(d.code || '') || want.test(d.name || '')), field = f ? f.code : m[1].toLowerCase().replace(/^lokasi$/, 'location').replace(/^zona$/, 'zone');
+    return out({ kind: 'field', field, value: m[2].trim() });
+  }
+  if ((m = t.match(/^(?:filter|saved\s+filter|filter\s+tersimpan)\s+"?(.+?)"?$/i))) {
+    const a = methodsOf(project).assign.find(x => x.scope.kind === 'filter' && eqi(x.scope.name, m[1]));
+    return a ? { scope: { kind: 'filter', name: a.scope.name, ids: a.scope.ids }, ids: scopeIds(project, a.scope) } : clarify(`Assign the saved filter "${m[1]}" once in Scenarios, tab Methods; the chat reuses it after that.`);
+  }
+  const paths = Object.keys(wbsCodes(project)), names = project.wbsNames || {}, path = paths.find(w => eqi(w, t) || eqi(names[w] || '', t));
+  if (path) return out({ kind: 'wbs', path });
+  const r = /\b(?:crew|rig|vessel|barge|kapal|tim|regu)\b/i.test(t) ? resourceByPhrase(project, t) : null;
+  return r ? out({ kind: 'resource', res: r.id }) : null;
+}
+
 export function resolveGenerativeIntent(project, message) {
   if (!project || !project.activities) return null;
   let t = String(message || '').trim().replace(/[?!.]+$/, '').replace(/^\s*(?:what\s+if|bagaimana\s+(?:jika|kalau|bila))\s*:?\s*/i, '').replace(/^\s*(?:we|they|you|i|kita|kami)\s+/i, '').replace(/^\s*(?:assume|assuming|suppose|asumsikan|anggap)\s+(?:that\s+)?/i, '').trim();
   const lower = t.toLowerCase();
   if (!t || /^\s*compare\b/i.test(t)) return null;
   let m;
+  if (WANTS_MC_WHATIF.test(String(message || ''))) { const mc = mcWhatIfIntent(project, message, t); if (mc) return mc; } // risk wording + a percentage: Monte Carlo, never the flat stretch
   // GEN-016 order-only strategies: durations, methods and vessel counts fixed, only the sequence of work varies ("generate 5 sequencing strategies",
   // "keep all durations, only resequence", "resequence into 5 scenarios", "best installation orders", "try the platform order", "buat 5 strategi urutan",
   // "ubah urutan saja, durasi tetap"); an explicit "for / untuk A, B, C" names the groups (every token must resolve, else a question)
@@ -1682,6 +1736,11 @@ export function resolveGenerativeIntent(project, message) {
       if (hits.some(Boolean)) { const bad = toks.filter((x, i) => !hits[i]); if (bad.length) return unknown(project, bad[0]); groups = hits.map(h => h.label); }
     }
     return { kind: 'generate', vary: 'order', n, groups, text: message };
+  }
+  // FEAT-15 method strategies: only the construction methods vary (the alternatives of each method scope), crews and order as planned
+  if (/\b(?:generate|explore|enumerate|try|compare|buat(?:kan)?|hasilkan|jelajahi|coba|bandingkan)\b/.test(lower) && /\b(?:methods?|metode|recipes?)\b/.test(lower) && /\b(?:strateg\w*|options?|opsi|alternati\w*|pilihan|scenarios?|skenario)\b/.test(lower)) {
+    const n = (m = lower.match(/(\d+)/)) ? parseInt(m[1], 10) : undefined;
+    return { kind: 'generate', vary: 'methods', n, text: message };
   }
   // strategy generation (GEN-015) and saving the front
   if ((m = lower.match(/\b(?:generate|explore|enumerate|buat|buatkan|hasilkan|jelajahi|cari)\b.*?(?:(\d+)\s+)?(?:strateg|option|opsi|alternative|alternatif|pilihan)/))) return { kind: 'generate', n: m[1] ? parseInt(m[1], 10) : undefined, text: message };
@@ -1731,7 +1790,11 @@ export function resolveGenerativeIntent(project, message) {
     const [tgt, meth] = /^(?:use|apply|gunakan|pakai|terapkan)/i.test(t) ? [m[2], m[1]] : /^(?:switch|change|convert|move|ubah|ganti)/i.test(t) ? [m[1], m[2]] : [m[1], m[2]];
     if (!/\b(?:duration|durasi|lag|day|days|hari|week|weeks|minggu|%)\b/i.test(t) && !/\bsequence|order|urutan\b/i.test(t)) {
       const mode = methodWord(meth);
-      if (mode && !/^\d/.test(mode)) { const g = resolveTargets(project, tgt); if (!g) return unknown(project, tgt); return { kind: 'change_method', ids: g.ids, mode, text: message }; }
+      if (mode && !/^\d/.test(mode)) {
+        const sc = methodScope(project, tgt); if (sc && sc.kind === 'clarify') return sc;
+        if (sc) return { kind: 'change_method', ids: sc.ids, mode, scope: sc.scope, text: message };
+        const g = resolveTargets(project, tgt); if (!g) return unknown(project, tgt); return { kind: 'change_method', ids: g.ids, mode, text: message };
+      }
     }
   }
   // sequence of several items

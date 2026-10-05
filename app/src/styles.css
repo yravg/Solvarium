@@ -363,6 +363,16 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .ribbon .rb-menus-hide, .ribbon .rb-menus-show { border: 0; background: transparent; color: var(--text); cursor: pointer; font: 500 11px var(--font-sans); padding: 0 6px; border-radius: 4px; }
 .ribbon .rb-menus-show { align-self: center; border: 1px solid var(--line); height: 22px; white-space: nowrap; }
 .ribbon .rb-menus-hide:hover, .ribbon .rb-menus-show:hover { background: var(--card-2); }
+/* T-02-08 (UX-12): the Menus group is one '☰ Menus' button; its dropdown is the shared keyboard menu (quick/ContextMenu.jsx) */
+.ribbon .rb-menus-one { align-items: center; justify-content: center; }
+.ribbon .rb-menus { position: sticky; right: 0; z-index: 1; background: inherit; } /* at 1024 px the ribbon scrolls sideways; the one Menus button stays pinned on screen */
+.ribbon .rb-menus-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); font: 600 12px var(--font-sans); cursor: pointer; white-space: nowrap; }
+.ribbon .rb-menus-btn:hover, .ribbon .rb-menus-btn.open { background: var(--card-2); }
+.ribbon .rb-menus-btn:focus-visible { outline: 2px solid var(--accent, #2F6B4F); outline-offset: 1px; }
+.ribbon.slim .rb-menus-btn { height: 20px; padding: 0 8px; font-size: 11px; }
+.wq-cm-item.sep { border-top: 1px solid var(--line); border-radius: 0 0 7px 7px; margin-top: 2px; }
+.wq-cm-item .sub { flex: none; color: var(--muted); font-size: 11px; }
+.wq-cm-item[aria-expanded="true"] { background: var(--accent-soft); }
 .ribbon .pill { border-color: var(--line-2); color: var(--muted); }
 .ribbon .pill.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink-2); }
 .ribbon .tag { font: 600 11px var(--font-mono); padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line-2); color: var(--muted); }

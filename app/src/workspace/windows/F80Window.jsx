@@ -17,6 +17,7 @@ import { markSoftXer, compareTwo } from '../logic/optRun.js';
 import { optimiseAsync } from '../logic/optAsync.js';
 import { BIG } from '../logic/offPage.js';
 import { normalizeLevers, normalizeExclusion, LEVER_KINDS } from '../logic/optSoft.js';
+import F80Methods from './F80Methods.jsx';
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
 
@@ -86,6 +87,12 @@ export default function F80Window({ api }) {
     if (app.project !== live) { setMsg(t('ws.pls.opt_dropped')); return; }
     const entry = { ...meta, run: meta.id, project: x.scenario.project, base: app.cloneProject(live).activities, order: x.order, orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: true, evaluation: x.evaluation.rows, caveats: x.caveats };
     save([...(app.scenarios || []), entry]); setName(''); setSelId(entry.id); setMsg('');
+  };
+  // FEAT-15: the method assignments of the Methods tab as a scenario for review (the open schedule is never edited here)
+  const methodScenario = (p, nm, notes) => {
+    const meta = scenarioMeta(list, { name: name || nm, creator: 'user', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
+    const entry = { ...meta, note: notes.join(' '), caveats: notes, project: app.cloneProject(p), base: app.cloneProject(live).activities, order: (app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: false };
+    save([...list, entry]); setName(''); setSelId(entry.id); setTab('scn'); setMsg(t('ws.pls.mth_scn_done', { name: entry.name }));
   };
   // OPT-009: the optimised scenario as XER; the soft links are ordinary relationships marked SOFT <run>
   const softXer = (s) => { const p = withCal(s.project); app.downloadText(s.name + '.xer', markSoftXer(E.toXER(p, E.solveCPM(p), { start: new Date(app.startUTC()) }), p), 'application/octet-stream'); };
@@ -174,7 +181,7 @@ export default function F80Window({ api }) {
         <span className="c4-grow" />
         {shift ? <Chip kind={shift.tone === 'late' ? 'bad' : shift.tone === 'early' ? 'good' : ''} testid="f80-shift" title={t('ws.pls.shift_tip')}>{t('ws.pls.finish_shift')} {shift.label}</Chip> : null}
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'scn', label: t('ws.pls.tab_scn') }, { v: 'lev', label: t('ws.pls.tab_lev') }, { v: 'derived', label: t('ws.pls.tab_derived') }, { v: 'bm', label: t('ws.pls.tab_bm') }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ v: 'scn', label: t('ws.pls.tab_scn') }, { v: 'lev', label: t('ws.pls.tab_lev') }, { v: 'mth', label: t('ws.pls.tab_mth') }, { v: 'derived', label: t('ws.pls.tab_derived') }, { v: 'bm', label: t('ws.pls.tab_bm') }]} />
       <div className="c4-body">
         {memo.pending.size ? <div className="c4-note" data-testid="f80-plan-wait" role="status" aria-busy="true">{t('ws.pls.plan_wait', { n: memo.pending.size })}</div> : null}
         {msg ? <div className="c4-note" data-testid="f80-msg" role="status">{msg}</div> : null}
@@ -341,6 +348,7 @@ export default function F80Window({ api }) {
             </label>
           </Sec>
         ) : null}
+        {tab === 'mth' ? <F80Methods api={api} live={live} setMsg={setMsg} onScenario={methodScenario} /> : null}
         {tab === 'derived' ? (
           <Sec title={t('ws.pls.derived_title', { src: nameOf(srcKey === 'open' ? null : srcKey) })}>
             {!srcProj ? <div className="c4-muted">{t('ws.pls.derived_src_gone')}</div> : !derived.length ? <div className="c4-muted" data-testid="f80-dnone">{t('ws.pls.derived_none')}</div> : (

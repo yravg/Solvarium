@@ -16,14 +16,19 @@
 // Two transports: on the dev/preview server (modelsetup.mjs) keys stay in
 // app/model-setup.local.json and calls go through /api/llm; a static build
 // has no /api, so keys live in this browser's localStorage and calls go
-// straight to the provider.
+// straight to the provider. QA-07: per provider the planner may keep the key
+// for this session only (sessionStorage, gone when the tab closes) instead of
+// remembering it (localStorage, the default).
 import { promptAdditions, normalizeMessage } from '../../autoresearch/train.mjs'; // autoresearch prompt pieces: empty at baseline
 import { detectIntent, chipsToFilter, collectChips, coerceFilter, extractMentions, resolveMention, filterActivities, filterIsEmpty, parseLocationConstraint, resolveEditIntent, EDIT_OPS, CSTR_TYPES, parseCalendarDate } from './agent.js';
 import { buildProjectSummary } from './projectSummary.js';
 import { classifyQuery } from './templates.js';
 import { chipNodeIds, localGraph } from './brain.js';
+import { bestEffort } from '../util/safe.js';
 
 export const MODELS_LS_KEY = 'airl.agent.models.v1';
+/** QA-07: the session-only keys, { [providerId]: key }, in sessionStorage (the rest of the config stays in localStorage). */
+export const SESSION_KEYS_KEY = 'airl.agent.models.session.v1';
 export const PREFERRED_OLLAMA_MODEL = 'scheduling-agent-3b';
 
 /** Current Claude models (Sep 2026); the Test button refreshes the list live. */
@@ -64,20 +69,44 @@ export function presetById(id) { return PROVIDER_PRESETS.find(p => p.id === id) 
 const isPreset = (id) => PROVIDER_PRESETS.some(p => p.id === id);
 
 /**
- * Config: { on, providerId, providers: { [id]: { baseUrl, apiKey, model, connected, models } } }.
- * `on` false = rules only. `connected` is set by a successful Test.
+ * Config: { on, providerId, providers: { [id]: { baseUrl, apiKey, model, connected, models, keyStore } } }.
+ * `on` false = rules only. `connected` is set by a successful Test. `keyStore` 'session' keeps the key in
+ * sessionStorage (`session`); missing or 'remember' keeps it in localStorage as before.
  */
-export function readModelConfig(storage) {
+export function readModelConfig(storage, session = null) {
   let raw = null;
   try { raw = JSON.parse(storage.getItem(MODELS_LS_KEY) || 'null'); } catch { raw = null; }
   const cfg = { on: false, providerId: 'ollama', providers: {}, ...(raw || {}) };
   if (!isPreset(cfg.providerId)) cfg.providerId = 'ollama';
+  const held = readSessionKeys(session);
+  if (Object.keys(held).length) { // reading finds a key in either store
+    cfg.providers = { ...cfg.providers };
+    for (const [id, k] of Object.entries(held)) if (k && !(cfg.providers[id] || {}).apiKey) cfg.providers[id] = { ...(cfg.providers[id] || {}), apiKey: k };
+  }
   return cfg;
 }
 
-export function writeModelConfig(storage, cfg) {
-  try { storage.setItem(MODELS_LS_KEY, JSON.stringify({ on: !!cfg.on, providerId: cfg.providerId, providers: cfg.providers || {} })); } catch { /* storage blocked: config stays in memory */ }
+function readSessionKeys(session) {
+  if (!session) return {};
+  try { const j = JSON.parse(session.getItem(SESSION_KEYS_KEY) || 'null'); return j && typeof j === 'object' ? j : {}; } catch (e) { bestEffort('session keys unreadable: none held')(e); return {}; }
 }
+
+const isSessionKey = (v) => !!v && v.keyStore === 'session';
+
+/** localStorage never gets a session-only key; with `session` given, sessionStorage gets exactly those keys. */
+export function writeModelConfig(storage, cfg, session = null) {
+  const providers = Object.fromEntries(Object.entries(cfg.providers || {}).map(([id, v]) => [id, isSessionKey(v) && v.apiKey ? { ...v, apiKey: '' } : v]));
+  try { storage.setItem(MODELS_LS_KEY, JSON.stringify({ on: !!cfg.on, providerId: cfg.providerId, providers })); } catch (e) { bestEffort('localStorage blocked: config stays in memory')(e); }
+  if (!session) return;
+  const held = Object.fromEntries(Object.entries(cfg.providers || {}).filter(([, v]) => isSessionKey(v) && v.apiKey).map(([id, v]) => [id, v.apiKey]));
+  try {
+    if (Object.keys(held).length) session.setItem(SESSION_KEYS_KEY, JSON.stringify(held));
+    else if (session.removeItem) session.removeItem(SESSION_KEYS_KEY);
+  } catch (e) { bestEffort('sessionStorage blocked: the session key stays in memory for this page')(e); }
+}
+
+/** A sessionStorage stand-in for this page only (no browser, or sessionStorage blocked). */
+function pageSession() { const o = {}; return { getItem: (k) => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = String(v); }, removeItem: (k) => { delete o[k]; } }; }
 
 /** Effective provider = preset merged with the user's overrides. */
 export function providerFor(cfg, id) {
@@ -86,7 +115,7 @@ export function providerFor(cfg, id) {
   return {
     ...preset, baseUrl: ov.baseUrl || preset.baseUrl, apiKey: ov.apiKey || '', model: ov.model || preset.model,
     connected: !!ov.connected, models: ov.models || (preset.kind === 'anthropic' ? CLAUDE_MODELS : preset.kind === 'claude-cli' ? CLAUDE_LOGIN_MODELS : []),
-    keySet: !!(ov.apiKey || ov.keySet), keyHint: ov.keyHint || keyHint(ov.apiKey),
+    keySet: !!(ov.apiKey || ov.keySet), keyHint: ov.keyHint || keyHint(ov.apiKey), keyStore: ov.keyStore === 'session' ? 'session' : 'remember',
   };
 }
 export function activeProvider(cfg) { return providerFor(cfg, cfg.providerId); }
@@ -432,6 +461,7 @@ export const GENERATIVE_GUIDE = [
   '{"kind":"resequence","ids":["<id>","<id>"],"mode":"chain"}   {"kind":"swap_order","a":"<id>","b":"<id runs first>"}   {"kind":"parallelise","ids":["<id>","<id>"]}',
   '{"kind":"change_method","ids":["<id>"],"mode":"<mode name>"}   {"kind":"weather_downtime","pct":<0-100>,"res":"<resource id>"}',
   'Strategy generation ("generate": a front of lever or order-only strategies, "save_top") is decided by the rules from the wording; never answer with those kinds.',
+  'Monte Carlo risk what-ifs (\"mc_what_if\": weather risk, P50 / P80 / P90 finish) are decided by the rules too; never answer with that kind.',
   'When a name in the request is not in the brief, ask which one is meant instead of guessing.',
 ].join('\n');
 const GEN_FIELDS = { add_resource: ['name', 'cap', 'like', 'assignTo'], scale_resource: ['res', 'cap'], resequence: ['ids', 'mode'], swap_order: ['a', 'b'], parallelise: ['ids'], change_method: ['ids', 'mode'], weather_downtime: ['pct', 'res', 'cal'] };
@@ -461,29 +491,30 @@ async function api(path, init, onDelta) {
 
 /**
  * Model store. Server mode: the dev/preview server keeps keys and calls the
- * provider. Browser mode: localStorage + direct calls. Same interface:
+ * provider. Browser mode: localStorage (or sessionStorage for a session-only
+ * key, QA-07) + direct calls. Same interface:
  * load() → cfg (keys only as keySet/keyHint on the server), save(patch),
  * test(id) → health, chat(id, model, system, messages, onDelta?) → { toolArgs, text }
  * (onDelta(text) = the reply piece by piece while it is written).
  */
-export async function openModelStore(storage) {
+export async function openModelStore(storage, session = null) {
   try { // hosted and signed in: the Solvarium server holds the keys and makes every model call (T-12-01)
     const cfg = await api(HOSTED_API.setup);
     if (cfg && cfg.providers) return serverStore(cfg, HOSTED_API);
   } catch { /* not hosted, or signed out */ }
   try {
     const cfg = await api('/api/model-setup');
-    const local = readModelConfig(storage);
+    const local = readModelConfig(storage, session); // session-only keys move to the server too
     const localKeys = Object.entries(local.providers || {}).filter(([, v]) => v && v.apiKey);
     if (localKeys.length && !Object.values(cfg.providers || {}).some(v => v.keySet)) {
       // first run on the server: move keys out of the browser
       for (const [id, v] of localKeys) await api('/api/model-setup', { method: 'PUT', body: JSON.stringify({ provider: { id, ...v } }) });
-      writeModelConfig(storage, { ...local, providers: Object.fromEntries(Object.entries(local.providers).map(([id, v]) => [id, { ...v, apiKey: '' }])) });
+      writeModelConfig(storage, { ...local, providers: Object.fromEntries(Object.entries(local.providers).map(([id, v]) => [id, { ...v, apiKey: '' }])) }, session);
       return serverStore(await api('/api/model-setup', { method: 'PUT', body: JSON.stringify({ on: local.on, providerId: local.providerId }) }));
     }
     return serverStore(cfg);
   } catch {
-    return browserStore(storage);
+    return browserStore(storage, globalThis.fetch, session);
   }
 }
 
@@ -499,17 +530,20 @@ function serverStore(initial, P = DEV_API) {
   };
 }
 
-export function browserStore(storage, fetchImpl = globalThis.fetch) {
-  let cfg = readModelConfig(storage);
+export function browserStore(storage, fetchImpl = globalThis.fetch, session = null) {
+  const sess = session || pageSession();
+  let cfg = readModelConfig(storage, sess);
   const put = (patch) => {
     const providers = { ...cfg.providers };
     if (patch.provider) {
-      const { id, apiKey, disconnect, ...rest } = patch.provider;
+      // QA-07: keyStore 'remember' | 'session' moves the key between the stores on the next write; forget = drop the key, keep the choice
+      const { id, apiKey, disconnect, forget, keyStore, ...rest } = patch.provider;
       const cur = providers[id] || {};
-      providers[id] = disconnect ? { ...cur, apiKey: '', connected: false } : { ...cur, ...rest, ...(apiKey ? { apiKey, connected: false } : {}) };
+      const ks = keyStore === 'session' || keyStore === 'remember' ? { keyStore } : {};
+      providers[id] = disconnect || forget ? { ...cur, ...ks, apiKey: '', connected: false } : { ...cur, ...rest, ...ks, ...(apiKey ? { apiKey, connected: false } : {}) };
     }
     cfg = { ...cfg, ...('on' in patch ? { on: !!patch.on } : {}), ...(patch.providerId ? { providerId: patch.providerId } : {}), providers };
-    writeModelConfig(storage, cfg);
+    writeModelConfig(storage, cfg, sess);
     return cfg;
   };
   return {
