@@ -1,6 +1,7 @@
 import { scenarioNameFrom, addMultiPrereqWording, addMultiZoneWording, bulkFindName, bulkIncreasePct, reducePctLine, codeIdentified } from './wording.js';
 import { inferSoftCodes } from './projectSummary.js';
 import { normalizeMessage, clarifyReason } from '../../autoresearch/train.mjs'; // autoresearch tunables: no-op at baseline
+import { WANTS_MC_WHATIF } from '../workspace/logic/generativeGate.js'; // T-04-08: the one gate pattern for the Monte Carlo what-if
 import { readCrews, setCrew, crewChangeList } from '../workspace/logic/crews.js'; // F51: a named crew edit is the crew editor's own writer
 
 // Scheduling agent — deterministic core, ported from the Python
@@ -1659,12 +1660,28 @@ const splitList = (s) => String(s).split(/\s*(?:→|->|>|,|;|\bthen\b|\blalu\b|\
 const unknown = (project, tok) => clarify(`I do not know "${tok}" on this schedule. Use #ids or the WBS and resource names (resources: ${(project.resources || []).map(r => r.name + ' (' + r.id + ')').join(', ')}).`);
 const methodWord = (s) => String(s || '').toLowerCase().replace(/^\s*(?:the|a|an|metode|method)\s+/, '').replace(/\s+(?:method|approach|metode|piles?|panels?|option)\b.*$/, '').trim().split(/\s+/)[0] || '';
 
+const MC_OVERALL = /^(?:the\s+|all\s+|whole\s+|entire\s+|overall\s+|seluruh\s+|semua\s+|keseluruhan\s+|total\s+|of\s+)*(?:schedule|project|programme|program|campaign|jadwal|proyek|works?|activities|pekerjaan|aktivitas|durations?|durasi|overall|everything)$/;
+/** T-04-08 mc_what_if: "weather risk, about 10% downtime on the overall schedule" -> { kind, pct, shape, scope, text }; shape tri (default) | pert | uni; scope 'overall' | a WBS / activity label | 'res:<id>' */
+function mcWhatIfIntent(project, message, t) {
+  const lower = t.toLowerCase(), pm = lower.match(/(\d+(?:\.\d+)?)\s*%/); if (!pm) return null;
+  const pct = parseFloat(pm[1]);
+  if (!(pct > 0 && pct <= 100)) return clarify('What share of the durations can be lost (a percentage above 0 and up to 100)?');
+  const shape = /\bpert\b|\bbeta\b/.test(lower) ? 'pert' : /\buniform\b|\bseragam\b/.test(lower) ? 'uni' : 'tri';
+  const after = t.slice(pm.index + pm[0].length), tg = after.match(/\b(?:on|for|to|of|untuk|pada|di|bagi)\s+(?:the\s+)?(.+?)\s*(?:[,;]|\bgive\b|\bshow\b|\bwith\b|\bdan\b|\band\b|\bberi\b|\btampilkan\b|$)/i);
+  const phrase = tg ? tg[1].replace(/\s+(?:platform|field|work|activities|activity|pekerjaan|aktivitas)$/i, '').trim() : '';
+  if (!phrase || MC_OVERALL.test(phrase)) return { kind: 'mc_what_if', pct, shape, scope: 'overall', text: message };
+  const hit = resolveTargets(project, phrase); if (hit) return { kind: 'mc_what_if', pct, shape, scope: hit.label, text: message };
+  const r = resourceByPhrase(project, phrase); if (r) return { kind: 'mc_what_if', pct, shape, scope: 'res:' + r.id, text: message };
+  return unknown(project, phrase);
+}
+
 export function resolveGenerativeIntent(project, message) {
   if (!project || !project.activities) return null;
   let t = String(message || '').trim().replace(/[?!.]+$/, '').replace(/^\s*(?:what\s+if|bagaimana\s+(?:jika|kalau|bila))\s*:?\s*/i, '').replace(/^\s*(?:we|they|you|i|kita|kami)\s+/i, '').replace(/^\s*(?:assume|assuming|suppose|asumsikan|anggap)\s+(?:that\s+)?/i, '').trim();
   const lower = t.toLowerCase();
   if (!t || /^\s*compare\b/i.test(t)) return null;
   let m;
+  if (WANTS_MC_WHATIF.test(String(message || ''))) { const mc = mcWhatIfIntent(project, message, t); if (mc) return mc; } // risk wording + a percentage: Monte Carlo, never the flat stretch
   // GEN-016 order-only strategies: durations, methods and vessel counts fixed, only the sequence of work varies ("generate 5 sequencing strategies",
   // "keep all durations, only resequence", "resequence into 5 scenarios", "best installation orders", "try the platform order", "buat 5 strategi urutan",
   // "ubah urutan saja, durasi tetap"); an explicit "for / untuk A, B, C" names the groups (every token must resolve, else a question)
