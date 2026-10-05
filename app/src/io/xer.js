@@ -343,6 +343,11 @@ export function xerToProject(textOrParsed, opts = {}) {
   }
   if (dupCodes.length) warn(dupCodes.length + ' duplicate task_code(s) suffixed with ~n: ' + dupCodes.slice(0, 5).join(', '));
   const actById = {}; for (const a of activities) actById[a.id] = a;
+  let fracUnits = 0; const actCostOf = {};
+  // FEAT-04 slice: durations and lags that are not whole days on their calendar are rounded to the day grid; count them so the import says so
+  const subDay = { durations: 0, lags: 0 };
+  const offGrid = (h, hpd) => { const d = h / hpd; return Math.abs(d - Math.round(d)) > 1e-6; };
+  for (const t of myTasks) if (t.task_type !== 'TT_Mile' && t.task_type !== 'TT_FinMile' && num(t.target_drtn_hr_cnt, 0) > 0 && offGrid(num(t.target_drtn_hr_cnt, 0), hpdOf(t.clndr_id))) subDay.durations++;
 
   // resource demand: units = target_qty_per_hr, else target_qty / (dur h)
   for (const [tid, list] of Object.entries(trByTask)) {
@@ -355,8 +360,49 @@ export function xerToProject(textOrParsed, opts = {}) {
       if (!(u > 0)) continue;
       a.req[rid] = (a.req[rid] || 0) + u;
     }
-    for (const k of Object.keys(a.req)) a.req[k] = Math.max(1, Math.round(a.req[k]));
+    // FEAT-05: the engine (AIRL levelling) takes whole units; P6 fractions (0.5 vessel, 1.5 crew) stay on a.reqRaw for cost and export
+    for (const k of Object.keys(a.req)) {
+      const raw = +a.req[k].toFixed(6), u = Math.max(1, Math.round(raw));
+      if (Math.abs(raw - u) > 1e-6) { (a.reqRaw || (a.reqRaw = {}))[k] = raw; fracUnits++; }
+      a.req[k] = u;
+    }
+    // FEAT-07: actual cost and quantity to the data date (TASKRSRC act_reg / act_ot), read as ACWP (source 'import')
+    let ac = 0, acSeen = false;
+    for (const x of list) {
+      const c = num(x.act_reg_cost, 0) + num(x.act_ot_cost, 0), q = num(x.act_reg_qty, 0) + num(x.act_ot_qty, 0), rid = rsrcIdMap[x.rsrc_id];
+      if (c) { ac += c; acSeen = true; }
+      if (q && rid) (a.actQty || (a.actQty = {}))[rid] = +(((a.actQty && a.actQty[rid]) || 0) + q).toFixed(6);
+    }
+    if (acSeen) actCostOf[a.id] = (actCostOf[a.id] || 0) + ac;
   }
+  for (const x of T('PROJCOST')) { const a = actById[idOf[x.task_id]]; const c = num(x.act_cost, 0); if (a && c) actCostOf[a.id] = (actCostOf[a.id] || 0) + c; }
+  let acTotal = 0;
+  for (const [id, c] of Object.entries(actCostOf)) if (c > 0) { actById[id].actCost = +c.toFixed(6); acTotal += c; }
+  const acCount = Object.values(actCostOf).filter(c => c > 0).length;
+  if (fracUnits) warn(fracUnits + ' resource assignment(s) with fractional units (e.g. 0.5 or 1.5): levelling uses whole units, cost and export keep the P6 value (a.reqRaw)');
+  if (acCount) warn('actual cost read for ' + acCount + ' activities (TASKRSRC act_reg_cost + act_ot_cost, PROJCOST act_cost): ' + (+acTotal.toFixed(2)) + ' to the data date, used as ACWP');
+
+  // FEAT-06: notebooks (TASKMEMO, topic from MEMOTYPE, HTML to text) -> activity notes (ext.U04); steps (TASKPROC) -> a.steps
+  const memoTopic = {}; for (const m of T('MEMOTYPE')) memoTopic[m.memo_type_id] = m.memo_type || '';
+  const notes = {}; let nMemo = 0;
+  const memoAt = (dataDate || day0).getTime();
+  for (const m of T('TASKMEMO')) {
+    const id = taskIdSet.has(m.task_id) ? idOf[m.task_id] : null; if (!id) continue;
+    const body = memoText(m.task_memo), head = (memoTopic[m.memo_type_id] || '').trim();
+    const text = (head ? head + (body ? '\n' + body : '') : body).slice(0, 2000); if (!text) continue;
+    const upd = parseP6Date(m.update_date);
+    (notes[id] || (notes[id] = [])).push({ id: 'p6' + (m.memo_id || nMemo), at: upd ? upd.getTime() : memoAt, text, by: 'P6', src: 'P6' });
+    nMemo++;
+  }
+  let nSteps = 0;
+  const procBy = {}; for (const r of T('TASKPROC')) if (taskIdSet.has(r.task_id) && idOf[r.task_id]) (procBy[r.task_id] || (procBy[r.task_id] = [])).push(r);
+  for (const [tid, rows] of Object.entries(procBy)) {
+    rows.sort((x, y) => num(x.seq_num) - num(y.seq_num) || num(x.proc_id) - num(y.proc_id));
+    actById[idOf[tid]].steps = rows.map(r => ({ name: r.proc_name || '', weight: r.proc_wt === '' || r.proc_wt == null ? 1 : num(r.proc_wt, 0), pct: r.complete_flag === 'Y' ? 100 : Math.max(0, Math.min(100, num(r.complete_pct, 0))) }));
+    nSteps += rows.length;
+  }
+  if (nMemo) warn(nMemo + ' activity notebook(s) (TASKMEMO) imported as activity notes');
+  if (nSteps) warn(nSteps + ' activity step(s) (TASKPROC) imported on ' + Object.keys(procBy).length + ' activities: physical % can be derived from the weighted steps');
 
   // ---- relationships
   let unresolved = 0, external = 0, externalOut = 0, links = 0, leads = 0, duplicates = 0;
@@ -395,6 +441,7 @@ export function xerToProject(textOrParsed, opts = {}) {
     const hpd = lagCal === null ? 24 : hpdOf(lagCal);
     const lagH = num(p.lag_hr_cnt, 0);
     const lag = Math.round(lagH / hpd);
+    if (lagH && offGrid(lagH, hpd)) subDay.lags++;
     if (lag < 0) leads++;
     const key = predId + '|' + succ.id + '|' + type;
     if (seenLink.has(key)) { duplicates++; continue; }
@@ -406,6 +453,7 @@ export function xerToProject(textOrParsed, opts = {}) {
   if (external || externalOut) warn((external + externalOut) + ' inter-project relationships (' + external + ' in, ' + externalOut + ' out) are outside this project: not in the network and not scored, kept as external links (project.extLinks) and written back on export');
   if (leads) warn(leads + ' negative lags (leads) kept as-is');
   if (constraints.length) warn(constraints.length + ' date constraints applied (a.cstr): ' + Object.entries(constraints.reduce((m, c) => (m[c.type] = (m[c.type] || 0) + 1, m), {})).map(([k, v]) => k + '×' + v).join(', ') + (unknownCstr.length ? '; ' + unknownCstr.length + ' unknown/undated constraint(s) skipped' : ''));
+  if (subDay.durations || subDay.lags) warn(subDay.durations + ' duration(s) and ' + subDay.lags + ' lag(s) are not whole days on their calendar (hour-level P6 scheduling): rounded to the day grid, so their dates can differ from P6 by part of a day per rounding; the parity check (minute CPM) reproduces the P6 dates');
   const progressed = Object.keys(actuals).length;
   if (progressed) warn(progressed + ' progressed activities: status / actual start / finish / remaining applied (a.status …); data date = day ' + dataDateIdx);
   if (byType.TT_LOE || byType.TT_WBS) warn(((byType.TT_LOE || 0) + (byType.TT_WBS || 0)) + ' level-of-effort / WBS-summary activities imported as kind:LOE (span their links, never drive)');
@@ -464,6 +512,8 @@ export function xerToProject(textOrParsed, opts = {}) {
     ...(Object.keys(wbsNames).length ? { wbsNames } : {}),
     ...(baseInfo.source !== 'none' ? { baselineSource: baseInfo.source } : {}),
     ...(extLinks.length ? { extLinks, extStubs } : {}),
+    ...(nMemo ? { ext: { U04: { notes } } } : {}),
+    ...(acCount ? { actualCostSource: 'import' } : {}),
     note: 'Imported from XER "' + (proj.proj_short_name || '') + '" — ' + activities.length + ' activities, ' + links + ' relationships, data date ' + (isoDT(dataDate) || 'n/a') + '.',
     refOptimal: null, refCPM: null,
   };
@@ -478,8 +528,33 @@ export function xerToProject(textOrParsed, opts = {}) {
     calendars: Object.values(calInfo).map(c => ({ id: c.id, p6Id: c.p6Id, name: c.name, hoursPerDay: c.hoursPerDay, week: c.week, exceptionsCount: c.exceptionsCount, exceptions: c.exceptions, used: usedCal.has(c.p6Id) })),
     wbs, tasks: { count: activities.length, byStatus, byType, links, unresolvedLinks: unresolved, externalLinks: external, externalOut, duplicateLinks: duplicates },
     actuals, constraints, p6Dates, taskIdMap: idOf, warnings,
+    subDay, fractionalUnits: fracUnits, notebooks: nMemo, steps: nSteps,
+    ...(acCount ? { actualCost: { source: 'import', total: +acTotal.toFixed(6), activities: acCount, dataDate: isoDT(dataDate) } } : {}),
   };
   return { project, meta };
+}
+
+// TASKMEMO bodies are HTML (P6 notebook editor): block ends become line breaks, tags go, entities are decoded, blank lines dropped
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+export function memoText(html) {
+  return String(html == null ? '' : html)
+    .replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/\s*(p|div|li|tr|h[1-6])\s*>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m))
+    .split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+}
+
+// FEAT-23 / OPT-009: a soft (optimiser) relationship carries comments = "SOFT <run>" in TASKPRED, on every XER export, so P6 users can tell it
+// from hard logic and remove it later. No soft link: the text comes back unchanged.
+export function markSoftLinks(xer, project) {
+  const soft = new Map();
+  for (const a of (project && project.activities) || []) for (const l of a.preds || []) if (l.soft) soft.set(l.id + '>' + a.id + '>' + (l.type || 'FS'), l.run || '');
+  if (!soft.size) return xer;
+  const doc = parseXER(xer), tp = doc.tables.TASKPRED, tk = doc.tables.TASK;
+  if (!tp || !tk) return xer;
+  const code = Object.fromEntries(tk.rows.map(r => [r.task_id, r.task_code]));
+  if (!tp.fields.includes('comments')) tp.fields.push('comments');
+  for (const r of tp.rows) { const k = code[r.pred_task_id] + '>' + code[r.task_id] + '>' + String(r.pred_type).replace('PR_', ''); r.comments = soft.has(k) ? ('SOFT ' + soft.get(k)).trim() : (r.comments || ''); }
+  return writeXER(doc);
 }
 
 function currencyOf(px) {
