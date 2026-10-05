@@ -8,7 +8,7 @@
 //   exclusionViolations(groups, sched)   pairs of a group that overlap in time
 //   sequenceLinks(project, sequence, run)  FS soft links for consecutive activities of a sequence that no path already orders (never a loop)
 //   writeSoftLogic(project, links, run)    removes every soft link of an earlier run, then adds these
-//   resolveExclusion(project, groups, solve, run, keep?)  soft-links each group in the order its members start, until no pair overlaps; keep = links of the run to hold
+//   resolveExclusion(project, groups, solve, run, keep?, strip?)  soft-links each group in the order its members start, until no pair overlaps; keep = links of the run to hold
 export const LEVER_KINDS = ['modeChange', 'softLinks', 'scaleResources'];
 
 export function normalizeLevers(raw, project) {
@@ -67,8 +67,8 @@ export function writeSoftLogic(project, links, run) {
 }
 export const softRuns = (project) => [...new Set(project.activities.flatMap(a => (a.preds || []).filter(p => p.soft).map(p => p.run)))];
 
-export function resolveExclusion(project, groups, solve, run, keep = []) { // keep: soft links of this run written before the pass (an order lever) that the strip must not drop
-  let p = writeSoftLogic(project, keep, run), links = keep.slice();
+export function resolveExclusion(project, groups, solve, run, keep = [], strip = true) { // keep: soft links of this run written before the pass (an order lever) that the strip must not drop; strip false = keep every soft link already there (a single what-if)
+  let p = strip ? writeSoftLogic(project, keep, run) : project, links = keep.slice();
   for (let pass = 0; pass < 50; pass++) {
     const s = solve(p), v = exclusionViolations(groups, s);
     if (!v.length) return { project: p, links, violations: [], schedule: s };
