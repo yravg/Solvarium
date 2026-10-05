@@ -30,7 +30,7 @@ try {
   else {
     tmp = mkdtempSync(join(tmpdir(), 'schedmate-size-'));
     dist = join(tmp, 'dist');
-    execFileSync(process.execPath, [join(app, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'error'], { cwd: app, stdio: 'inherit' });
+    execFileSync(process.execPath, [join(app, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'error'], { cwd: app, stdio: 'inherit', env: { ...process.env, SM_SINGLE: '1' } }); // T-08-11: the one-entry edition (perf.config.mjs)
   }
   const outDir = tmp || mkdtempSync(join(tmpdir(), 'schedmate-size-'));
   tmp = outDir;
