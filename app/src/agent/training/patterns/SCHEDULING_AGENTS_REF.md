@@ -43,7 +43,7 @@ Future optional work: map selected `QUERY_TEMPLATES` ids onto AIRL `matchQuery` 
 - **`scheduling-agent-3b:latest`** ← preferred default (`PREFERRED_OLLAMA_MODEL`)
 - also `scheduling-agent:latest`, base qwen/llama tags
 
-AIRL picks via `pickOllamaModel()` in `ollama.js`. Tool args still coerce through `agent.js`.
+AIRL picks via `pickModel()` in `models.js`. Tool args still coerce through `agent.js`.
 
 ## How to use LLM
 

@@ -134,15 +134,6 @@ export function finishActivity(r) {
 }
 export const milestoneIds = (r) => r.project.activities.filter(a => a.dur === 0 && !isLOE(a)).map(a => a.id);
 
-// duration display in the time units the strip offers (d · h:mm · h:mm:ss)
-export function fmtDur(days, hpd, unit) {
-  if (days == null) return '—';
-  if (unit === 'd' || !unit) return days + ' d';
-  const mins = Math.round(days * (hpd || 8) * 60), neg = mins < 0, m = Math.abs(mins);
-  const s = Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + (unit === 'h:mm:ss' ? ':00' : '');
-  return (neg ? '−' : '') + s;
-}
-
 // deep clone of an engine project; calendars are shared (immutable typed arrays)
 export function cloneProject(p) {
   return { ...p, activities: p.activities.map(a => ({ ...a, preds: (a.preds || []).map(x => ({ ...x })), req: { ...(a.req || {}) } })) };

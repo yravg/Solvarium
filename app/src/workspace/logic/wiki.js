@@ -78,7 +78,6 @@ export const commentsOf = (w, pageId) => w.comments.filter(c => c.page === pageI
 // ---------------------------------------------------------------- facts with citations (KB-002)
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const normVal = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').replace(/[.,;]+$/, '').trim();
-export const factKey = norm;
 
 /** doc: { id?, name, revision, kind: 'upload'|'sharepoint'|'minutes'|'schedule', text, meeting? }. Returns the new facts (each with its citation). */
 export function ingestDocument(w, doc, now) {
