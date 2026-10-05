@@ -3,12 +3,14 @@ import { createSessions, bucketSessions, agoLabel, providerOf } from '../src/age
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/agent/agent.js';
 import { PRESETS, fillPreset, buildPrompt } from '../src/agent/presets.js';
+import { WANTS_MC_WHATIF } from '../src/workspace/logic/generativeGate.js';
 import { createLessons, chipNodeIds, buildBrain, localGraph, refsFor, scopeLessons, lessonLine } from '../src/agent/brain.js';
 
 let fail = 0;
 const check = (name, cond, got) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${got !== undefined ? '  → ' + got : ''}`); };
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 const DAY = 86400000;
+const PRESET_IDS = ['delay', 'accelerate', 'weather', 'weather-risk-mc', 'productivity', 'insert', 'lookahead', 'why-late', 'critical', 'dcma', 'fix-ends', 'level', 'summary', 'compare'];
 
 // sessions round-trip
 {
@@ -56,13 +58,17 @@ const DAY = 86400000;
 // presets
 {
   const p = E.buildConstruction();
-  check('13 presets', PRESETS.length === 13, PRESETS.length);
+  // 14: aac2b718 added weather-risk-mc (T-04-08, Monte Carlo P50/P80/P90 what-if)
+  check('14 presets', PRESETS.length === 14, PRESETS.length);
+  check('preset ids in order', PRESETS.map(x => x.id).join() === PRESET_IDS.join(), PRESETS.map(x => x.id).join());
   for (const pr of PRESETS) {
     const { text, refs } = fillPreset(pr, p);
     const q = A.matchQuery(p, text, {});
     const r = q ? null : A.resolveEditIntent(p, text);
     const struct = !q && (!r || r.kind === 'unknown') ? A.parseStructural(p, text) : null;
-    const okParse = !!q || (r && r.kind !== 'unknown' && r.ok) || (struct && !struct.error && struct.type);
+    // a risk-cued downtime % takes the chat generative path (generativeGate WANTS_MC_WHATIF -> chatWire -> resolveGenerativeIntent), as in agentChat
+    const gen = !q && WANTS_MC_WHATIF.test(text) ? A.resolveGenerativeIntent(p, text) : null;
+    const okParse = !!q || (r && r.kind !== 'unknown' && r.ok) || (struct && !struct.error && struct.type) || (gen && gen.kind === 'mc_what_if');
     check('preset parses: ' + pr.id, okParse, text);
     check('preset refs are entities: ' + pr.id, refs.every(x => x.kind && x.label), JSON.stringify(refs));
   }
