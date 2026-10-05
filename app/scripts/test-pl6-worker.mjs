@@ -68,6 +68,7 @@ export * as RV from ${at('analysis/forensics/recovery.js')};
 export * as OR from ${at('workspace/logic/optAsync.js')};
 export * as S from ${at('alerts/store.js')};
 export { offPageThen } from ${at('workspace/logic/offPage.js')};
+export { fragnetAnswer } from ${at('agent/analysisLive.js')};
 ` }), E = kit.E;
 
 const act = (id, dur, preds = [], more = {}) => ({ id, name: id, dur, preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), req: {}, ...more });
@@ -239,6 +240,17 @@ console.log('NFR-003 the analysis windows that level a variant leave the page');
   eq([ro, ...used(s0)], [recoveryByOptimiser(r0, [ev], { maxEvals: 20 }), 1, 0, 0], 'recovery on 2,000 activities: levelled and searched in one worker, the list the page gives');
   const t0 = { ...r0, project: tiny }, tev = draftFragnet('fragnet: late steel delivery, 8 days before A10 on 14/02/2024', tiny, '2024-01-01').ev; s0 = none();
   eq([await kit.RV.recoveryAsync(t0, [tev], { maxEvals: 20 }), spawned.offpage - s0, page.airl > 0], [recoveryByOptimiser(t0, [tev], { maxEvals: 20 }), 0, true], 'under 2,000 activities: on the page, as before');
+  // the fragnet answer of the chat (analysisLive.js live()) hands its recovery search to the same worker; the text is the one the page writes
+  const fq = 'fragnet: late steel delivery, 8 days before A100 on 14/08/2024', fenv = { project: live, meta: { rev: 'rev 01', startDate: '2024-01-01' } };
+  const flatT = (a) => a.text.map(x => (typeof x === 'string' ? x : x.b)).join('');
+  s0 = none();
+  const fp = kit.fragnetAnswer(fq, fenv, { offPage: true });
+  eq([typeof fp.then, ...used(s0)], ['function', 1, 0, 0], 'the chat fragnet answer on 2,000 activities is a promise: its recovery search runs in one worker, nothing levelled on the page');
+  const fa = await fp, fsync = kit.fragnetAnswer(fq, fenv);
+  ok(/\*\*Recovery by optimiser\*\*/.test(flatT(fa)) && /\*\*Entitlement\*\*/.test(flatT(fa)) && typeof fsync.then !== 'function', 'the answer carries the recovery line; without offPage the same call is synchronous, as before');
+  s0 = none();
+  const tfa = kit.fragnetAnswer('fragnet: late steel delivery, 8 days before A10 on 14/02/2024', { project: tiny, meta: { rev: 'rev 01', startDate: '2024-01-01' } }, { offPage: true });
+  eq([typeof tfa.then, spawned.offpage - s0, page.airl > 0], ['undefined', 0, true], 'under 2,000 activities the chat answer is synchronous and searched on the page, as before');
 
   // F80 scenario optimiser (optRun.js): the search of the Optimise button
   const noStats = ({ stats, ...x }) => x, oo = { run: 'r1', maxEvals: 20, seed: 12 }; // stats carry the wall clock of the run
