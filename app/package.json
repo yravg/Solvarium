@@ -188,6 +188,7 @@
     "test:help": "node scripts/test-help.mjs",
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
     "test:security": "node --no-warnings scripts/test-security.mjs",
+    "test:a11y-i18n": "node scripts/test-a11y-i18n.mjs",
     "test:rtl": "node scripts/test-rtl.mjs"
   },
   "dependencies": {
