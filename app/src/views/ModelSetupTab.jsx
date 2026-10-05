@@ -43,8 +43,20 @@ function ProviderCard({ p }) {
         ) : null}
         {p.kind !== 'ollama' && !cli && p.storedIn ? (
           <div data-testid={'model-key-storage-' + p.id} style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', marginLeft: 80 }}>
-            {tr(p.storedIn === 'hosted' ? 'models.key_stored_hosted' : p.storedIn === 'server' ? 'models.key_stored_server' : 'models.key_stored_browser')}
+            {tr(p.storedIn === 'hosted' ? 'models.key_stored_hosted' : p.storedIn === 'server' ? 'models.key_stored_server' : p.keyStore === 'session' ? 'models.key_stored_session' : 'models.key_stored_browser')}
           </div>
+        ) : null}
+        {p.kind !== 'ollama' && !cli && p.storedIn === 'browser' ? ( // QA-07: static build only; remember (localStorage) is the default, session only uses sessionStorage
+          <label style={lbl} title={tr('models.key_keep_tip')}>{tr('models.key_keep')}
+            <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
+              <select value={p.keyStore === 'session' ? 'session' : 'remember'} className="grant-add" style={{ flex: 1, minWidth: 0 }} data-testid={'model-keystore-' + p.id} aria-label={tr('models.key_keep')}
+                onChange={e => p.onSave({ keyStore: e.target.value })}>
+                <option value="remember">{tr('models.key_remember')}</option>
+                <option value="session">{tr('models.key_session')}</option>
+              </select>
+              {p.keySet && p.onForget ? <button type="button" className="btn sm ghost" onClick={p.onForget} data-testid={'model-forget-' + p.id} title={tr('models.key_forget_tip')}>{tr('models.key_forget')}</button> : null}
+            </div>
+          </label>
         ) : null}
         <label style={lbl}>{tr('modelsetuptab.model')}
           <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
