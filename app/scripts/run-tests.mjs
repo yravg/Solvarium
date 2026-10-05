@@ -207,7 +207,7 @@ async function main() {
       child.on('close', (code, signal) => {
         clearTimeout(timer); out.end();
         const ms = Date.now() - t0;
-        rmSync(tmp, { recursive: true, force: true });
+        try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { tail += '\n[run-tests] could not remove ' + tmp + ': ' + e.code; } // a browser suite on Windows can leave a locked profile; never abort the run for it
         done({ name: s.name, group: s.group, code: code ?? (signal ? 1 : 0), ok: code === 0, ms, log, tail });
       });
     });
