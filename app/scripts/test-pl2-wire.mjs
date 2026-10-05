@@ -26,7 +26,8 @@ const fakeApp = (project) => {
 };
 const p0 = E.buildConstruction();
 const chatSrc = src('state/agentChat.js');
-const gate = new RegExp(/if \(\/(.+)\/i\.test\(msg\)\) \{\s+const w = await import\('\.\.\/workspace\/logic\/chatWire\.js'\)/.exec(chatSrc)[1], 'i');
+// the agentSend gate = compare / TL-chart wordings (kept inline in agentChat.js) OR the imported WANTS_GENERATIVE (generativeGate.js, checked in test-generative.mjs)
+const gate = { test: (m) => /^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(m) || W.WANTS_GENERATIVE.test(m) };
 
 console.log('SCN-003 several scenarios from one chat prompt');
 {
