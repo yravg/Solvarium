@@ -17,7 +17,7 @@ export const PERF = {
   lazyScriptFonts: false,
   // Latin UI fonts: 'self' = @font-face from the bundled CSS (no third-party request, font-display swap; QA-15),
   // 'google' = the old render-blocking Google Fonts stylesheet in index.html.
-  uiFonts: 'google',
+  uiFonts: 'self',
   // Self-hosted faces preloaded by index.html (uiFonts 'self'); [] = let the CSS discover them.
   preloadFonts: [],
   // Vite's modulepreload polyfill (a few hundred bytes in the entry). Chrome / Edge / Firefox / Safari 17+ preload natively.
