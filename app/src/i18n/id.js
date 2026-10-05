@@ -3581,6 +3581,7 @@ export default {
   'agenttab.expired_from': 'Kedaluwarsa · dari {from}',
   'agenttab.filter': 'saring',
   'agenttab.finish': ' · selesai {finishLabel}',
+  'agenttab.impact_vs_plan': ' · terhadap rencana hasil perataan ({plan}); CPM {before}{unit} → {after}{unit} ({delta}{unit})',
   'agenttab.fork': 'Cabangkan',
   'agenttab.gantt': 'Gantt',
   'agenttab.helpful': 'Membantu',

@@ -72,6 +72,14 @@ export const scenarioActions = {
     if (!impact) return proposal;
     impact.finishLabel = this.fmtDate(impact.makespanAfter);
     impact.unit = unit;
+    // UX-03: the planner is looking at the levelled plan (LEVELED · AIRL): quote the impact against it, CPM beside it. From 2,000 activities the
+    // levelling would block the page (NFR-003), so the line stays CPM there and says so by carrying no `plan`.
+    const lev = this.leveled && this.leveled.ok && this.leveled.mode !== 'spider-rsc' && this.project.activities.length < 2000 ? this.leveled : null;
+    if (lev) {
+      const S = this.schedule(), n = this.project.activities.length;
+      const lv = Agent.estimateProposalImpact(this.project, proposal, (proj) => (proj === this.project ? lev : S.level(proj.activities.length === n && (this.order || []).length === n ? this.order : S.order(proj, 'LST'), proj)), (res) => this.span(res));
+      if (lv) return { ...proposal, impact: { ...lv, finishLabel: this.fmtDate(lv.makespanAfter), unit, plan: 'AIRL', cpm: { before: impact.before, after: impact.after, delta: impact.delta } } };
+    }
     return { ...proposal, impact };
   },
   /** the impact line of a pending proposal, when it was made off the page (state/spider.js spiderProposalImpact). The worker may answer before the
