@@ -10,6 +10,11 @@
 //                                                             (no db file: the postgres DATABASE_URL in the environment)
 //   node server/backup.mjs restore-test <backup dir>          weekly: restore the newest snapshot and check it
 //   node server/backup.mjs status <backup dir>                backups and the last restore test, as JSON
+// SEC-001 / SEC-006: with SCHEDMATE_BACKUP_KEY set a snapshot is written as schedmate-YYYY-MM-DD.<db|dump>.enc (AES-256-GCM, backupCrypt.mjs) and the
+//   plain file is removed; the restore test decrypts to a scratch copy. Point-in-time recovery (PostgreSQL WAL archive + base backups):
+//   node server/backup.mjs pitr-basebackup <archive dir>   a base backup with pg_basebackup (needs the PostgreSQL client tools and a replication role)
+//   node server/backup.mjs pitr-status <archive dir>       newest base backup, WAL segments archived, newest WAL age, as JSON
+//   Recovery steps: docs/ops/restore.md section 7. Setup of the archive: deploy/docker-compose.pitr.yml.
 // ponytail: snapshots stay on the same host; copy the backup dir off the box (D1 hosting) when it is chosen.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readdirSync, rmSync, statSync, copyFileSync, appendFileSync, readFileSync, existsSync, renameSync } from 'node:fs';
@@ -21,9 +26,10 @@ import { migrate, migrationIds } from './db/migrate.mjs';
 import { isPgUrl } from './db/index.mjs';
 import { openPostgres } from './db/postgres.mjs';
 import { openSqlite } from './db/sqlite.mjs';
+import { encryptFile, decryptFile } from './backupCrypt.mjs';
 
 export const RETENTION_DAYS = 30;
-const NAME = /^schedmate-(\d{4}-\d{2}-\d{2})\.(db|dump)$/;
+const NAME = /^schedmate-(\d{4}-\d{2}-\d{2})\.(db|dump)(\.enc)?$/;
 const LOG = 'restore-tests.jsonl';
 const DAY = 86400000;
 const PG_TIMEOUT = 30 * 60000;
@@ -31,7 +37,7 @@ const PG_TIMEOUT = 30 * 60000;
 export function listBackups(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).map(f => NAME.exec(f)).filter(Boolean)
-    .map(m => ({ file: join(dir, m[0]), day: m[1], kind: m[2] === 'dump' ? 'postgres' : 'sqlite', bytes: statSync(join(dir, m[0])).size }))
+    .map(m => ({ file: join(dir, m[0]), day: m[1], kind: m[2] === 'dump' ? 'postgres' : 'sqlite', encrypted: !!m[3], bytes: statSync(join(dir, m[0])).size }))
     .sort((a, b) => a.day.localeCompare(b.day));
 }
 
@@ -61,7 +67,7 @@ export async function backup(target, dir, now = Date.now(), opts = {}) {
   const day = new Date(now).toISOString().slice(0, 10);
   const pg = isPgUrl(target);
   const out = join(dir, `schedmate-${day}.${pg ? 'dump' : 'db'}`);
-  rmSync(out, { force: true });
+  rmSync(out, { force: true }); rmSync(out + '.enc', { force: true });
   if (pg) {
     const part = out + '.partial'; // a failed dump never looks like a backup
     rmSync(part, { force: true });
@@ -73,10 +79,13 @@ export async function backup(target, dir, now = Date.now(), opts = {}) {
     const db = new DatabaseSync(target, { readOnly: true });
     try { db.prepare('VACUUM INTO ?').run(out); } finally { db.close(); }
   }
+  const key = opts.key !== undefined ? opts.key : process.env.SCHEDMATE_BACKUP_KEY;
+  let file = out;
+  if (key) { encryptFile(out, out + '.enc', key); rmSync(out, { force: true }); file = out + '.enc'; }
   const cutoff = new Date(now - RETENTION_DAYS * DAY).toISOString().slice(0, 10);
   const pruned = listBackups(dir).filter(b => b.day <= cutoff);
   for (const b of pruned) rmSync(b.file);
-  return { file: out, day, kind: pg ? 'postgres' : 'sqlite', bytes: statSync(out).size, pruned: pruned.map(b => b.day) };
+  return { file, day, kind: pg ? 'postgres' : 'sqlite', encrypted: !!key, bytes: statSync(file).size, pruned: pruned.map(b => b.day) };
 }
 
 async function checkSqlite(file, result, now) {
@@ -124,13 +133,15 @@ async function checkPostgres(file, result, now, url) {
 export async function restoreTest(dir, now = Date.now(), opts = {}) {
   const newest = listBackups(dir).pop();
   const result = { at: new Date(now).toISOString(), backup: newest ? newest.day : null, kind: newest ? newest.kind : null, pass: false, checks: {} };
+  let plain = null;
   if (newest) {
     try {
-      if (newest.kind === 'postgres') await checkPostgres(newest.file, result, now, opts.url || process.env.DATABASE_URL);
-      else await checkSqlite(newest.file, result, now);
+      if (newest.encrypted) { plain = join(tmpdir(), `schedmate-decrypt-${process.pid}-${now}.${newest.kind === 'postgres' ? 'dump' : 'db'}`); decryptFile(newest.file, plain, opts.key !== undefined ? opts.key : process.env.SCHEDMATE_BACKUP_KEY); result.encrypted = true; }
+      if (newest.kind === 'postgres') await checkPostgres(plain || newest.file, result, now, opts.url || process.env.DATABASE_URL);
+      else await checkSqlite(plain || newest.file, result, now);
     } catch (e) {
       result.error = e.message;
-    }
+    } finally { if (plain) rmSync(plain, { force: true }); }
   } else result.error = 'no backup to restore';
   mkdirSync(dir, { recursive: true });
   appendFileSync(join(dir, LOG), JSON.stringify(result) + '\n');
@@ -149,6 +160,24 @@ export function backupStatus(dir, now = Date.now(), days = 7) {
   };
 }
 
+// ---- point-in-time recovery: the WAL archive of deploy/docker-compose.pitr.yml plus base backups
+/** A base backup into <archive>/base/<UTC stamp> (tar, gzip, WAL streamed with it). PostgreSQL only. */
+export async function pitrBaseBackup(archive, now = Date.now(), url = process.env.DATABASE_URL) {
+  if (!isPgUrl(url)) throw new Error('point-in-time recovery needs PostgreSQL: set DATABASE_URL');
+  const dest = join(archive, 'base', new Date(now).toISOString().replace(/[:.]/g, '-'));
+  mkdirSync(dest, { recursive: true });
+  await run('pg_basebackup', ['--format=tar', '--gzip', '--wal-method=stream', '--checkpoint=fast', '--pgdata', dest], pgEnv(url));
+  return { dest };
+}
+/** What the archive holds: the newest base backup, the WAL segments archived since, and how old the newest segment is (an archive that stopped shows here). */
+export function pitrStatus(archive, now = Date.now()) {
+  const bases = existsSync(join(archive, 'base')) ? readdirSync(join(archive, 'base')).sort() : [];
+  const wal = existsSync(join(archive, 'wal')) ? readdirSync(join(archive, 'wal')).filter(f => /^[0-9A-F]{24}(\..*)?$/.test(f)) : [];
+  const newest = wal.map(f => ({ f, t: statSync(join(archive, 'wal', f)).mtimeMs })).sort((a, b) => b.t - a.t)[0];
+  const newestWalAgeMin = newest ? Math.round((now - newest.t) / 60000) : null;
+  return { baseBackups: bases.length, newestBase: bases.at(-1) || null, walSegments: wal.length, newestWalAgeMin, archiving: newestWalAgeMin != null && newestWalAgeMin <= 24 * 60 };
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [cmd, a, b] = process.argv.slice(2);
   const usage = () => { console.error('usage: node server/backup.mjs backup [<db file>] <dir> | restore-test <dir> | status <dir>   (PostgreSQL: DATABASE_URL in the environment)'); process.exit(2); };
@@ -157,7 +186,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const env = process.env.DATABASE_URL;
     if (!b && !isPgUrl(env)) usage();
     out = await backup(b ? a : env, b || a).catch((e) => { console.error(e.message); process.exit(1); });
-  } else if (cmd === 'restore-test' && a) out = await restoreTest(a);
+  } else if (cmd === 'pitr-basebackup' && a) out = await pitrBaseBackup(a).catch((e) => { console.error(e.message); process.exit(1); });
+  else if (cmd === 'pitr-status' && a) out = pitrStatus(a);
+  else if (cmd === 'restore-test' && a) out = await restoreTest(a);
   else if (cmd === 'status' && a) out = backupStatus(a);
   else usage();
   console.log(JSON.stringify(out, null, 2));
