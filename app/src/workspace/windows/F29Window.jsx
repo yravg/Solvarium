@@ -56,7 +56,7 @@ export default function F29Window({ api }) {
   const fallbacks = OFFLINE.filter(r => r.state === 'falls-back').length;
   const fileProto = typeof location !== 'undefined' && location.protocol === 'file:';
 
-  const buildInfo = [`SchedMate ${APP_VERSION}`, `commit ${APP_COMMIT}`, `data format ${dataFormatOf(STORE_KEY)}`, act ? `open version ${code} · ${label} · ${dd}` : 'no saved version open', `platform ${platformName()}`].join('\n');
+  const buildInfo = [`Solvarium ${APP_VERSION}`, `commit ${APP_COMMIT}`, `data format ${dataFormatOf(STORE_KEY)}`, act ? `open version ${code} · ${label} · ${dd}` : 'no saved version open', `platform ${platformName()}`].join('\n');
   const doCopy = (id, text) => copyText(text).then(() => { setCopied(id); setTimeout(() => setCopied(c => (c === id ? '' : c)), 1500); });
   const pick = (e) => { const f = e.target.files && e.target.files[0]; setPicked(f ? { name: f.name, size: f.size } : null); };
   const [health, setHealth] = React.useState(null);   // GET /healthz of the server that served this page; null while asking, false when nothing answers (a static build)

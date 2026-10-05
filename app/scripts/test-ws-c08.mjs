@@ -111,7 +111,7 @@ console.log('F05 storage, Save as and version manager');
   ok(V.readContainer(V.serializeContainer(c)).code === 'RIV', 'container round trip');
   ok(await rejects(async () => V.readContainer(JSON.stringify({ ...c, format: 2 })), /File format 2 is newer than this build/), 'format 2 refused with the plain message');
   ok(/XER.*Excel.*Spider/.test((() => { try { V.readContainer(JSON.stringify({ ...c, format: 2 })); } catch (e) { return e.message; } })()), 'the refusal names the exchange routes');
-  ok(await rejects(async () => V.readContainer('{"a":1}'), /not a SchedMate version file/) && V.isContainerText(V.serializeContainer(c)) && !V.isContainerText('{"a":1}'), 'other JSON is not a container');
+  ok(await rejects(async () => V.readContainer('{"a":1}'), /not a Solvarium version file/) && V.isContainerText(V.serializeContainer(c)) && !V.isContainerText('{"a":1}'), 'other JSON is not a container');
 
   // Save as, immutability, baseline, lifecycle on a real store
   const store = createStore({ E, storage: mem() });

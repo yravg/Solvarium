@@ -98,7 +98,7 @@ export function benchHouseA(project, scenario) {
   return HOUSE_A.map(c => {
     const row = { id: c.id, set: 'House A ' + c.scen, method: c.method, spider: c.spider, ours: { date: null, days: null, cost: null }, tol: c.tol, result: 'skip', note: 'fixture' };
     if (!project || !project.spiderSource || scenario !== c.scen) return row;
-    if (c.tol === 'cost2') return { ...row, note: 'cost' }; // SchedMate's levelling has no Spider cost model: never claimed
+    if (c.tol === 'cost2') return { ...row, note: 'cost' }; // Solvarium's levelling has no Spider cost model: never claimed
     if (c.method === 'cpm') {
       const a = spiderAnalysis(project);
       if (!a || !a.ok) return { ...row, result: 'fail', note: 'cpm' };
@@ -176,7 +176,7 @@ export function benchCsv(rows) {
   return head + '\n' + rows.map(r => [r.id, r.set, r.method, r.spider.date, r.spider.days, r.spider.cost, r.ours.date, r.ours.days, r.tol, r.result, r.note].map(x => '"' + cell(x).replace(/"/g, '""') + '"').join(',')).join('\n') + '\n';
 }
 export function benchMarkdown(rows, m) {
-  const lines = ['| # | Set | Method | Spider days | SchedMate days | Tolerance | Result |', '|---|---|---|---|---|---|---|'];
+  const lines = ['| # | Set | Method | Spider days | Solvarium days | Tolerance | Result |', '|---|---|---|---|---|---|---|'];
   rows.forEach((r, i) => lines.push(`| ${i + 1} | ${r.set} | ${r.method} | ${cell(r.spider.days)} | ${cell(r.ours.days)} | ${r.tol} | ${r.result} |`));
   if (m) lines.push('', `Goal: ${m.pass + m.within} of ${m.evaluated} evaluated within tolerance (${m.pct} %), ${m.skip} skipped${m.worst ? `, worst ${m.worst.pct} % (${m.worst.id})` : ''}: ${m.met ? 'met' : 'not met'}.`);
   return lines.join('\n') + '\n';

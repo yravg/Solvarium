@@ -48,7 +48,7 @@ systemctl enable --now docker >/dev/null 2>&1 || true
 docker compose version
 
 info "3/6 user '$DEPLOY_USER'"
-id "$DEPLOY_USER" >/dev/null 2>&1 || useradd --create-home --shell /bin/bash --comment "SchedMate deploy" "$DEPLOY_USER"
+id "$DEPLOY_USER" >/dev/null 2>&1 || useradd --create-home --shell /bin/bash --comment "Solvarium deploy" "$DEPLOY_USER"
 getent group docker >/dev/null || groupadd docker   # Docker's installer normally creates it
 usermod -aG docker "$DEPLOY_USER"
 HOME_DIR=$(getent passwd "$DEPLOY_USER" | cut -d: -f6)

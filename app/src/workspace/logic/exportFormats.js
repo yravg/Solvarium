@@ -149,7 +149,7 @@ export function exportReport(ctx, fmt, options) {
     if ((fmt === 'xer' || fmt === 'p6xml') && loe.length) notes.push(loe.length + ' level-of-effort activities are written as TT_LOE');
   }
   if (fmt === 'tsv') {
-    notes.push(ctx.project.ext && ctx.project.ext.F13 ? 'written from the carried tables: unmodelled columns and tables come back as read, edited cells are patched' : ctx.project.spiderSource ? 'written from the Spider source: only the columns SchedMate keeps' : 'written from the day grid: durations in hours, one shift a day');
+    notes.push(ctx.project.ext && ctx.project.ext.F13 ? 'written from the carried tables: unmodelled columns and tables come back as read, edited cells are patched' : ctx.project.spiderSource ? 'written from the Spider source: only the columns Solvarium keeps' : 'written from the day grid: durations in hours, one shift a day');
   }
   if (fmt === 'ics') {
     const rs = icsResources(ctx.project), pick = o.resources && o.resources.length ? o.resources : rs.map(r => r.id);
@@ -218,7 +218,7 @@ export function buildExport(ctx, fmt, options) {
   else if (fmt === 'csv') out.text = tableToCsv(tableFor(ctx, o), { stamp: ctx.stamp });
   else if (fmt === 'json' && o.scope === 'table') out.text = tableToJson(tableFor(ctx, o), { stamp: ctx.stamp });
   else if (fmt === 'json' && o.scope !== 'day-grid' && p.spiderSource) out.text = JSON.stringify(spiderFromSource(p.spiderSource, p.ext && p.ext.F13j), null, 1);
-  else if (fmt === 'json') out.text = projectToSpiderJSON(p, ctx.res, { day0: ctx.startISO, notes: 'Exported by SchedMate. ' + (ctx.stamp || '') });
+  else if (fmt === 'json') out.text = projectToSpiderJSON(p, ctx.res, { day0: ctx.startISO, notes: 'Exported by Solvarium. ' + (ctx.stamp || '') });
   else if (fmt === 'xlsx' && o.scope === 'table') out.bytes = tableToXlsx(tableFor(ctx, o), { stamp: ctx.stamp });
   else if (fmt === 'xlsx') {
     const c = ctx.custom, template = c && c.kind === 'XLSX' && c.raw ? c.raw : null, w = [];

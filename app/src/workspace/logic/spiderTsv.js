@@ -260,7 +260,7 @@ export function projectToTsv(project, opts = {}) {
     if (carry.dateOrder !== order) reorder(tables, carry.dateOrder, order); // carried cells hold the carry's own order
   } else if (sp) {
     source = 'spider-source'; tables = spiderJsonToTables(sp, order);
-    warnings.push('This project did not come from a table set: the tables hold only the columns SchedMate keeps from the Spider file.');
+    warnings.push('This project did not come from a table set: the tables hold only the columns Solvarium keeps from the Spider file.');
   } else {
     source = 'day-grid';
     const json = parseSpiderJSON(projectToSpiderJSON(project, null, { bom: false, day0: project.startDate }));

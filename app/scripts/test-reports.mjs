@@ -140,7 +140,7 @@ console.log('US-RP01 Quality & Risk report, cover and template');
   const d14 = runDcma14(scheduleOf(project, F.cpm));
   ok(/data-scorecard-set="dcma14"/.test(q0.data) && /DCMA 14-point/.test(t0) && /13-check Validation set/.test(t0) && d14.rows.every(r => t0.includes(r.name)), 'the DCMA scorecard is the 14-point set (all 14 rows) and says the pack\'s other reports use the 13-check Validation set');
   ok(/No risk register is saved/.test(t0) && /No simulation has run/.test(t0) && /Risk · not run/.test(t0), 'no register and no simulation: each section says so');
-  ok(/by Ana Planner &lt;ana@example.com&gt;/.test(q0.data) && /v1\.1\.0 · generated 29\/09\/2026 10:12 · by Ana/.test(plain(q0.data).replace('SchedMate 1.1.0', 'v1.1.0')) || /SchedMate [\d.]+ · generated 29\/09\/2026 10:12 · by Ana Planner &lt;ana@example\.com&gt;/.test(q0.data), 'footer: SchedMate version, generated date and the author');
+  ok(/by Ana Planner &lt;ana@example.com&gt;/.test(q0.data) && /v1\.1\.0 · generated 29\/09\/2026 10:12 · by Ana/.test(plain(q0.data).replace('Solvarium 1.1.0', 'v1.1.0')) || /Solvarium [\d.]+ · generated 29\/09\/2026 10:12 · by Ana Planner &lt;ana@example\.com&gt;/.test(q0.data), 'footer: SchedMate version, generated date and the author');
   // with a simulation, a register and the charts
   const res = { ok: true, hasCost: true, iterations: 400, seed: 9, tracked: ['A29'], names: { A29: 'Commissioning' }, finish: [Array.from({ length: 400 }, (_, i) => 150 + (i % 40))], cost: Array.from({ length: 400 }, (_, i) => 90 + (i % 40)),
     crit: { A25: 0.8, A29: 0.6 }, durStats: [{ id: 'A25', mean: 10, sd: 3, costCorr: 0.4 }, { id: 'A29', mean: 6, sd: 1, costCorr: 0.1 }], events: [{ id: 'R-01', cruciality: 0.3, prob: 30 }], firedBits: Array.from({ length: 400 }, (_, i) => (i % 3 === 0 ? 1 : 0)), projSdWd: 5, correlation: true, modelled: ['A25', 'A29'], unmodelled: [], stamp: { mode: 'pre', rev: 'rev 01', contract: { contractDate: '2024-12-02', ldDate: '2024-12-09' } },
@@ -156,7 +156,7 @@ console.log('US-RP01 Quality & Risk report, cover and template');
   ok(/Chance of finishing on or before/.test(t1) && /Contract date/.test(t1) && sim.contract.pContract != null, 'the contract-date probability is reported');
   ok(!/<script/i.test(q1.data) && !/https?:\/\//.test(q1.data.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), 'self-contained: no script and no external reference');
 
-  ok(/SchedMate [\d.]+ · generated 29\/09\/2026 10:12 · by Ana Planner &lt;ana@example\.com&gt;/.test(buildReport('schedule', base).data) && /SchedMate [\d.]+ · generated 29\/09\/2026 10:12 · by Ana/.test(buildReport('exec', base).data) && /SchedMate [\d.]+ · generated 29\/09\/2026 10:12 · by Ana/.test(buildReport('dcma', base).data), 'every HTML report footer: SchedMate version, generated date and the author');
+  ok(/Solvarium [\d.]+ · generated 29\/09\/2026 10:12 · by Ana Planner &lt;ana@example\.com&gt;/.test(buildReport('schedule', base).data) && /Solvarium [\d.]+ · generated 29\/09\/2026 10:12 · by Ana/.test(buildReport('exec', base).data) && /Solvarium [\d.]+ · generated 29\/09\/2026 10:12 · by Ana/.test(buildReport('dcma', base).data), 'every HTML report footer: SchedMate version, generated date and the author');
   // cover page
   const tpl = { ...GENERIC_TEMPLATE, client: 'OWNERCO', accent: '#7A1F5C', coverNote: 'Weekly update', source: 'project', logo: 'data:image/png;base64,iVBORw0KGgo=' };
   const qc = buildReport('qualityrisk', { ...base, template: tpl, recipient: 'OWNERCO' });

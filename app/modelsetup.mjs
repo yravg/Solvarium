@@ -87,7 +87,7 @@ export async function streamChat(res, run) {
 }
 
 const CLI = { status: claudeStatus, login: claudeLogin, chat: claudeChat };
-const NOT_LOCAL = 'Claude (login) answers only on this computer: open SchedMate at http://localhost:33033 on the computer that runs it.';
+const NOT_LOCAL = 'Claude (login) answers only on this computer: open Solvarium at http://localhost:33033 on the computer that runs it.';
 
 export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI) {
   return async function serve(req, res, next) {

@@ -13,7 +13,7 @@ export const severityOf = (key) => SEVERITIES.find(s => s.key === key) || SEVERI
 // Diagnostics shown in full before sending, and sent only when the user ticks the box.
 // No schedule content, file names or activity names: counts and versions only.
 export function diagnostics({ version, locale, tab, userAgent, project }) {
-  const d = { app: 'SchedMate ' + version, locale, tab, browser: userAgent || 'unknown' };
+  const d = { app: 'Solvarium ' + version, locale, tab, browser: userAgent || 'unknown' };
   if (project) Object.assign(d, { activities: project.activities, resources: project.resources, calendars: project.calendars });
   return d;
 }

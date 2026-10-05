@@ -149,10 +149,10 @@ console.log('step-0 check against the P6 driving_path_flag set (US-CC01, XER onl
   const same = run(['S', 'A', 'C', 'E']), st = same.start();
   ok(!st.stop && st.p6 && st.p6.ok && st.p6.sm === 4 && same.step(st).log.length === 2, 'recomputed path equals the P6 flags: the run starts');
   const extra = run(['S', 'A', 'C', 'E', 'B']), se = extra.start();
-  ok(/driving path differs from P6 driving_path_flag/.test(se.stop) && /only P6: B/.test(se.stop) && !/only SchedMate/.test(se.stop) && se.block.kind === 'p6' && se.p6.onlyP6.join() === 'B', 'P6 flags an activity SchedMate does not: the run stops and lists B as only-in-P6');
+  ok(/driving path differs from P6 driving_path_flag/.test(se.stop) && /only P6: B/.test(se.stop) && !/only Solvarium/.test(se.stop) && se.block.kind === 'p6' && se.p6.onlyP6.join() === 'B', 'P6 flags an activity SchedMate does not: the run stops and lists B as only-in-P6');
   ok(extra.run(se).log.length === 1 && extra.manual(se, 'A', 1).error === se.stop, 'a stopped run takes no automatic step and no manual cut');
   const miss = run(['S', 'A', 'E']), sm = miss.start();
-  ok(sm.block && sm.block.kind === 'p6' && /only SchedMate: C/.test(sm.stop) && sm.p6.onlySm.join() === 'C', 'SchedMate traces an activity P6 does not flag: listed as only-in-SchedMate');
+  ok(sm.block && sm.block.kind === 'p6' && /only Solvarium: C/.test(sm.stop) && sm.p6.onlySm.join() === 'C', 'Solvarium traces an activity P6 does not flag: listed as only-in-Solvarium');
   ok(!run(null).start().stop && run(null).start().p6 === null && !run([]).start().stop, 'not an XER (null) or no driving flag in the file (empty): no check');
   const done = mk([['S', 0, []], ['A', 4, ['S']], ['E', 0, ['A']]]); done.activities.push({ id: 'Z', name: 'Z', dur: 3, status: 'Complete', preds: [], cal: 'D7', req: {} });
   ok(p6DrivingCheck(done, solveCPM(done), ['S', 'A', 'E', 'Z']).ok, 'a completed activity flagged only by P6 is not on any live path and is ignored');

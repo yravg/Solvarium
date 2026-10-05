@@ -22,7 +22,7 @@ ok(sourceRows(sb).length === 6 && /<th>Parity<\/th><td>Passed<\/td>/.test(source
 
 console.log('T-59-04 manifest');
 const mf = manifest(sb, [{ report: 'exec', name: 'riv-summary.html' }, { report: 'risk', ok: false, error: 'Run a Monte Carlo simulation first' }]);
-ok(mf.schema === MANIFEST_SCHEMA && mf.revision === 'Update 2' && mf.parity === 'Passed' && /^SchedMate /.test(mf.version), 'manifest: revision, parity, version');
+ok(mf.schema === MANIFEST_SCHEMA && mf.revision === 'Update 2' && mf.parity === 'Passed' && /^Solvarium /.test(mf.version), 'manifest: revision, parity, version');
 ok(mf.files[0].ok && mf.files[0].name === 'riv-summary.html' && !mf.files[1].ok && mf.files[1].error === 'Run a Monte Carlo simulation first' && mf.files[1].name === null, 'files listed; a failed report named with its reason');
 
 console.log('T-59-04 recent exports');

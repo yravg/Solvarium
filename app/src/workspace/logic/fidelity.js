@@ -96,7 +96,7 @@ export function nativeFileMessage(name, bytes) {
   const head = bytes ? new TextDecoder('latin1').decode(bytes.subarray(0, 512)) : '';
   const v = /(\d{2}\.\d{2}(?:\.\d+)?)/.exec(head.replace(/[^\x20-\x7E]+/g, ' '));
   const fm = /format\s*(?:no\.?|number)?\s*[:=]?\s*(\d{1,3})/i.exec(head.replace(/[^\x20-\x7E]+/g, ' ')), formatNo = fm ? +fm[1] : null;
-  return { ext, version: v ? v[1] : null, formatNo, newer: formatNo != null && formatNo > SPRJ_DOCUMENTED_FORMAT, documented: SPRJ_DOCUMENTED_FORMAT, text: 'SchedMate does not read Spider\'s native ' + ext + ' file. In Spider, export the project as JSON (Project, Export) or as the relational table set (text), then import that here.' + (v ? ' This file was written by Spider ' + v[1] + '.' : '') + ' The table set keeps all 77 tables, so nothing is lost on the way.', routes: ['Spider JSON', 'Spider tables (TSV)'] };
+  return { ext, version: v ? v[1] : null, formatNo, newer: formatNo != null && formatNo > SPRJ_DOCUMENTED_FORMAT, documented: SPRJ_DOCUMENTED_FORMAT, text: 'Solvarium does not read Spider\'s native ' + ext + ' file. In Spider, export the project as JSON (Project, Export) or as the relational table set (text), then import that here.' + (v ? ' This file was written by Spider ' + v[1] + '.' : '') + ' The table set keeps all 77 tables, so nothing is lost on the way.', routes: ['Spider JSON', 'Spider tables (TSV)'] };
 }
 export const DECISION_SPRJ = {
   title: 'Native .sprj / .sdoc reader',

@@ -16,7 +16,7 @@
       ]
     }
   ],
-  "comment": "SchedMate agent sandbox (SEC-007). Default deny. socket() only for AF_UNIX (1); AF_INET (2), AF_INET6 (10), AF_NETLINK (16), AF_PACKET (17) and every other family fail with EPERM. Regenerate with node deploy/sandbox/make-seccomp.mjs.",
+  "comment": "Solvarium agent sandbox (SEC-007). Default deny. socket() only for AF_UNIX (1); AF_INET (2), AF_INET6 (10), AF_NETLINK (16), AF_PACKET (17) and every other family fail with EPERM. Regenerate with node deploy/sandbox/make-seccomp.mjs.",
   "syscalls": [
     {
       "names": [

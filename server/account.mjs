@@ -25,7 +25,7 @@ export function createAccount({ db, auth, now = () => Date.now() }) {
       const org = await db.get('SELECT id, name, plan_tier, time_zone, created_at FROM accounts WHERE id = ?', orgId);
       const json = (v) => strToU8(JSON.stringify(v, null, 2));
       const files = {
-        'README.txt': strToU8(`SchedMate data export for ${org.name}\nExported ${iso()} by ${user.email}.\n\nrecords/<kind>/<id>.json holds each project, version, scenario, update, chat session and lesson.\nThe other files hold members, plan and project slots, billing and the audit logs.\nThe model key is not included; model-setup.json says only whether one is set.\n`),
+        'README.txt': strToU8(`Solvarium data export for ${org.name}\nExported ${iso()} by ${user.email}.\n\nrecords/<kind>/<id>.json holds each project, version, scenario, update, chat session and lesson.\nThe other files hold members, plan and project slots, billing and the audit logs.\nThe model key is not included; model-setup.json says only whether one is set.\n`),
         'organisation.json': json(org),
         'members.json': json(await all('SELECT u.email, u.name, m.role, m.created_at FROM members m JOIN users u ON u.id = m.user_id WHERE m.account_id = ? ORDER BY u.email' + db.bin, orgId)),
         'invites.json': json(await all('SELECT email, role, expires_at, accepted_at FROM invites WHERE account_id = ?', orgId)),

@@ -52,7 +52,7 @@ const S = {
   'ws.insp.open_f49': ['User fields & formulas', 'Isian pengguna & rumus'],
   'ws.insp.read_only': ['Viewer role: read-only.', 'Peran penampil: hanya-baca.'],
   'ws.insp.com_title': ['Team comments · {n}', 'Komentar tim · {n}'],
-  'ws.insp.com_off': ['Team comments need an organisation on the SchedMate server (sign in). Notes above stay on this schedule.', 'Komentar tim memerlukan organisasi di server SchedMate (masuk). Catatan di atas tetap pada jadwal ini.'],
+  'ws.insp.com_off': ['Team comments need an organisation on the Solvarium server (sign in). Notes above stay on this schedule.', 'Komentar tim memerlukan organisasi di server Solvarium (masuk). Catatan di atas tetap pada jadwal ini.'],
   'ws.insp.com_none': ['No comment on this activity yet.', 'Belum ada komentar pada aktivitas ini.'],
   'ws.insp.com_ph': ['Comment for the team (@name to mention, Ctrl+Enter to post)', 'Komentar untuk tim (@nama untuk menyebut, Ctrl+Enter untuk kirim)'],
   'ws.insp.com_post': ['Post comment', 'Kirim komentar'],

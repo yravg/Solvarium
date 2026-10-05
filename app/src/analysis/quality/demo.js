@@ -107,7 +107,7 @@ export const SCORECARD = {
     lines: [
       { text: 'The network is complete and scoreable: no loops, no missing logic and no leads.', cites: [{ text: 'Loops 0' }, { no: 1, text: '#1 Logic 0/15' }, { no: 2, text: '#2 Leads 0/29' }] },
       { text: 'Progress to date matches the baseline: all 12 baseline-due activities are done, so the slip sits in the remaining work.', cites: [{ no: 11, text: '#11 Missed 0/12' }, { no: 14, text: '#14 BEI 1.00' }] },
-      { text: "On SchedMate's minute-level dates the finish is 06/12/2024 17:00; the Contract/EoT register gives 29/11/2024 + EoT 4 wd = LD date 05/12/2024.", cites: [{ no: 13, text: '#13 CPLI 0.97' }, { text: 'Parity 0 mismatches' }] },
+      { text: "On Solvarium's minute-level dates the finish is 06/12/2024 17:00; the Contract/EoT register gives 29/11/2024 + EoT 4 wd = LD date 05/12/2024.", cites: [{ no: 13, text: '#13 CPLI 0.97' }, { text: 'Parity 0 mismatches' }] },
       { text: 'The critical path runs MEP second fix → Testing → Commissioning → Snagging → Documentation → Handover; the last three sit at −4 wd.', cites: [{ text: 'Critical 6' }, { no: 7, text: '#7 Neg. float 3/15' }] },
       { text: 'Fix first: 4 hard constraints and one high-float activity, A1280 Screed drying.', cites: [{ no: 5, text: '#5 Hard 4/15' }, { no: 6, text: '#6 High float 1/15' }] },
     ],
@@ -158,7 +158,7 @@ export const CLEANSE = {
   found: { open: 0, leads: 0, lags: 2, hard: 3, float: 1, dur: 0, neg: 3 },
   ruleGain: { lags: '+6.0', hard: '0.0', float: '+6.0' },
   ruleDesc: { hard: 'SO · MSO → SNET · FOB → target line · A1300 handover kept' },
-  note: 'Gains move only when a check changes band: the constraint changes leave #5 failing while A1300 keeps its FOB, and SNET lets negative float reach further upstream. SchedMate never invents logic.',
+  note: 'Gains move only when a check changes band: the constraint changes leave #5 failing while A1300 keeps its FOB, and SNET lets negative float reach further upstream. Solvarium never invents logic.',
   props: [
     { id: 'd1', rule: 'lags', tag: 'lag', title: 'A1220 MEP second fix → A1250 Testing', detail: 'FS+12 → insert A1245 Flush & pressure hold · 12 wd, FS 0 both sides', gain: 6 },
     { id: 'd2', rule: 'lags', tag: 'lag', title: 'A1260 Commissioning → A1270 Snagging', detail: 'FS+2 → insert A1265 Commissioning report · 2 wd · planner: genuine wait', gain: 0 },

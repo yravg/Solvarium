@@ -67,6 +67,6 @@ const S = {
   'ws.ui6.drag_summary': ['{n} activities, finish day {d}', '{n} aktivitas, selesai hari ke-{d}'],
   'ws.ui6.drag_copy': ['Copy as CSV', 'Salin sebagai CSV'], 'ws.ui6.drag_csv': ['Download CSV', 'Unduh CSV'],
   'ws.ui6.drag_col_id': ['ID', 'ID'], 'ws.ui6.drag_col_name': ['Activity', 'Aktivitas'], 'ws.ui6.drag_col_dur': ['Duration', 'Durasi'], 'ws.ui6.drag_col_drag': ['Drag (days)', 'Drag (hari)'],
-  'ws.ui6.drag_more': ['{n} more rows are in the CSV.', '{n} baris lagi ada di CSV.'], 'ws.ui6.drag_open_app': ['Open the full SchedMate app', 'Buka aplikasi SchedMate lengkap'],
+  'ws.ui6.drag_more': ['{n} more rows are in the CSV.', '{n} baris lagi ada di CSV.'], 'ws.ui6.drag_open_app': ['Open the full Solvarium app', 'Buka aplikasi Solvarium lengkap'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

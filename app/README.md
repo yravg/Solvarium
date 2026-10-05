@@ -1,4 +1,6 @@
-# AIRL Scheduling Engine
+# Solvarium (app)
+
+Solvarium, scheduling and planning software for construction and offshore projects. This folder is the web app; the package keeps its name `airl-scheduling-engine`.
 
 A fully working resource-constrained scheduling engine and simulator in the style of
 planlab.ai, built around the **AIRL** (Activity Iteration Resource Leveling) algorithm.

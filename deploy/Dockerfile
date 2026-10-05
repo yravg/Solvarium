@@ -1,4 +1,4 @@
-# SchedMate web app image. Build context = the repository root (see ../.dockerignore):
+# Solvarium web app image. Build context = the repository root (see ../.dockerignore):
 #   docker build -f deploy/Dockerfile --build-arg COMMIT=$(git rev-parse HEAD) -t schedmate:local .
 #
 # Stage 1 (build) installs exactly what package-lock.json says (npm ci), builds app/dist and precompresses it.
@@ -41,7 +41,7 @@ RUN npm run build \
 FROM ${NODE_IMAGE} AS run
 ARG COMMIT=
 ARG BUILD_DATE=
-LABEL org.opencontainers.image.title="SchedMate" \
+LABEL org.opencontainers.image.title="Solvarium" \
       org.opencontainers.image.revision="${COMMIT}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 ENV NODE_ENV=production \

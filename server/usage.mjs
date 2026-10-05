@@ -83,9 +83,9 @@ export function createUsage({ db, auth, now = () => Date.now(), operators = [], 
       const b = s.backups;
       const backups = !b ? '<p>No backup folder is configured (SCHEDMATE_BACKUP_DIR).</p>' : `<ul data-testid="ops-backups">${Array.from({ length: 7 }, (_, i) => addDays(today(), i - 6)).map(d => { const x = b.backups.find(y => y.day === d); return `<li>${d}: ${x ? 'backup ' + Math.round(x.bytes / 1024) + ' KB' : '<strong>missing</strong>'}</li>`; }).join('')}</ul>
 <p data-testid="ops-restore">Restore test: ${b.lastRestoreTest ? `${esc(b.lastRestoreTest.at)} ${b.lastRestoreTest.pass ? 'passed' : '<strong>failed</strong>'} (backup ${esc(b.lastRestoreTest.backup)})` : '<strong>none yet</strong>'}. ${b.restoreTestCurrent ? 'A passed test is within the last 7 days.' : '<strong>No passed test in the last 7 days.</strong>'}</p>`;
-      return { html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SchedMate operations</title>
+      return { html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Solvarium operations</title>
 <style>body{font:14px system-ui,sans-serif;margin:24px;max-width:960px;color:#1d2b25;background:#fff}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #d6e2dc;padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}a[aria-current]{font-weight:700}svg{max-width:100%;height:auto}</style></head><body>
-<h1>SchedMate operations</h1>
+<h1>Solvarium operations</h1>
 <form method="get"><nav>Period: ${['day', 'week', 'month'].map(link).join(' · ')}</nav> <label>Ending <input type="date" name="date" value="${s.to}"></label><input type="hidden" name="period" value="${s.period}"> <button>Show</button> <a href="/api/ops/usage.csv?period=${s.period}&date=${s.to}" download>Download CSV</a></form>
 <h2>Usage per tenant, ${s.from} to ${s.to}</h2>
 <table data-testid="ops-usage"><thead><tr><th>Tenant</th>${COLS.map(c => `<th>${LABEL[c]}</th>`).join('')}</tr></thead><tbody>${s.tenants.map(t => `<tr><td>${esc(t.name)} <small>#${t.id}</small></td>${COLS.map(c => `<td>${t[c]}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${COLS.length + 1}">No tenants yet.</td></tr>`}</tbody></table>
