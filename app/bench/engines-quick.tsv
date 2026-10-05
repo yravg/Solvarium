@@ -1,0 +1,44 @@
+id	set	n	cpm_lb	p6	p6_feasible	p6_problems	p6_source	airl_lst	airl	airl_ok	best_known	best_kind	spider	d_p6_airl_pct	d_airl_lb_pct	d_airl_bk_pct	d_spider_airl_pct	ms	note
+j301_1	j30	32	38	38	0	3	TASK.early_start_date/early_end_date	47	43	1	43	optimal			13.158	0		144	p6 dates infeasible: R 1 (e500a3d2): 14/12 at day 0;
+j305_1	j30	32	41	41	0	4	TASK.early_start_date/early_end_date	56	53	1	53	optimal			29.268	0		113	p6 dates infeasible: R 1 (115b307b): 20/13 at day 0;
+j309_1	j30	32	55	55	0	4	TASK.early_start_date/early_end_date	96	83	1	83	optimal			50.909	0		106	p6 dates infeasible: R 1 (4d55809c): 17/16 at day 8;
+j3013_1	j30	32	34	34	0	4	TASK.early_start_date/early_end_date	65	60	1	58	optimal			76.471	3.448		118	p6 dates infeasible: R 1 (c48deca5): 25/19 at day 0;
+j3017_1	j30	32	45	45	0	4	TASK.early_start_date/early_end_date	67	66	1	64	optimal			46.667	3.125		65	p6 dates infeasible: R 1 (63b88a97): 11/10 at day 32;
+j3021_1	j30	32	60	60	0	4	TASK.early_start_date/early_end_date	90	86	1	84	optimal			43.333	2.381		83	p6 dates infeasible: R 1 (9afae64f): 17/11 at day 9;
+j3025_1	j30	32	63	63	0	4	TASK.early_start_date/early_end_date	112	95	1	93	optimal			50.794	2.151		94	p6 dates infeasible: R 1 (71911e18): 20/13 at day 0;
+j3029_1	j30	32	62	62	0	4	TASK.early_start_date/early_end_date	91	88	1	85	optimal			41.935	3.529		126	p6 dates infeasible: R 1 (9706535b): 31/15 at day 9;
+j3033_1	j30	32	62	62	0	3	TASK.early_start_date/early_end_date	65	65	1	65	optimal			4.839	0		74	p6 dates infeasible: R 2 (ca2d5fb0): 9/7 at day 32;
+j3037_1	j30	32	46	46	0	4	TASK.early_start_date/early_end_date	81	79	1	79	optimal			71.739	0		74	p6 dates infeasible: R 1 (7a668a76): 16/15 at day 2;
+j3041_1	j30	32	50	50	0	4	TASK.early_start_date/early_end_date	91	88	1	86	optimal			76	2.326		89	p6 dates infeasible: R 1 (803c0672): 21/13 at day 0;
+j3045_1	j30	32	53	53	0	4	TASK.early_start_date/early_end_date	93	83	1	82	optimal			56.604	1.220		105	p6 dates infeasible: R 1 (e9cb7d8f): 17/15 at day 2;
+j605_1	j60	62	59	59	0	4	TASK.early_start_date/early_end_date	95	78	1	76	best-known upper bound (heuristic, PSPLIB hrs)			32.203	2.632		185	p6 dates infeasible: R 1 (2b5eab09): 20/15 at day 10;
+j609_1	j60	62	59	59	0	4	TASK.early_start_date/early_end_date	101	90	1	87	best-known upper bound (heuristic, PSPLIB hrs)			52.542	3.448		241	p6 dates infeasible: R 1 (3014554c): 25/22 at day 4;
+j6013_1	j60	62	69	69	0	4	TASK.early_start_date/early_end_date	138	117	1	112	best-known upper bound (heuristic, PSPLIB hrs)			69.565	4.464		284	p6 dates infeasible: R 1 (873f9a64): 29/18 at day 4;
+j6017_1	j60	62	76	76	0	4	TASK.early_start_date/early_end_date	96	86	1	86	best-known upper bound (heuristic, PSPLIB hrs)			13.158	0		153	p6 dates infeasible: R 1 (12fe2a4a): 14/12 at day 18;
+j6021_1	j60	62	76	76	0	4	TASK.early_start_date/early_end_date	134	104	1	103	best-known upper bound (heuristic, PSPLIB hrs)			36.842	0.971		155	p6 dates infeasible: R 1 (a7881132): 22/13 at day 8;
+j6025_1	j60	62	71	71	0	4	TASK.early_start_date/early_end_date	135	117	1	114	best-known upper bound (heuristic, PSPLIB hrs)			64.789	2.632		242	p6 dates infeasible: R 1 (c4601661): 17/15 at day 3;
+j6029_1	j60	62	59	59	0	4	TASK.early_start_date/early_end_date	123	108	1	103	best-known upper bound (heuristic, PSPLIB hrs)			83.051	4.854		290	p6 dates infeasible: R 1 (5c4f3722): 25/21 at day 0;
+j6033_1	j60	62	90	90	0	4	TASK.early_start_date/early_end_date	114	105	1	105	best-known upper bound (heuristic, PSPLIB hrs)			16.667	0		137	p6 dates infeasible: R 1 (a2c6a3af): 14/12 at day 15;
+j6037_1	j60	62	70	70	0	4	TASK.early_start_date/early_end_date	111	100	1	97	best-known upper bound (heuristic, PSPLIB hrs)			42.857	3.093		166	p6 dates infeasible: R 1 (b2a8efeb): 15/14 at day 8;
+j6041_1	j60	62	91	91	0	4	TASK.early_start_date/early_end_date	146	128	1	122	best-known upper bound (heuristic, PSPLIB hrs)			40.659	4.918		204	p6 dates infeasible: R 1 (3bc1b3cc): 21/16 at day 3;
+j6045_1	j60	62	71	71	0	4	TASK.early_start_date/early_end_date	113	99	1	96	best-known upper bound (heuristic, PSPLIB hrs)			39.437	3.125		251	p6 dates infeasible: R 1 (b5b39764): 27/23 at day 1;
+j1205_1	j120	122	92	92	0	4	TASK.early_start_date/early_end_date	92	92	1	92	best-known upper bound (heuristic, PSPLIB hrs)			0	0		277	p6 dates infeasible: R 1 (33a08f07): 41/26 at day 41;
+j1209_1	j120	122	88	88	0	4	TASK.early_start_date/early_end_date	94	88	1	88	best-known upper bound (heuristic, PSPLIB hrs)			0	0		470	p6 dates infeasible: R 1 (9f0d0fa0): 36/32 at day 19;
+j12013_1	j120	122	121	121	0	4	TASK.early_start_date/early_end_date	146	132	1	126	best-known upper bound (heuristic, PSPLIB hrs)			9.091	4.762		642	p6 dates infeasible: R 1 (2cb55942): 42/32 at day 9;
+j12017_1	j120	122	87	87	0	4	TASK.early_start_date/early_end_date	161	147	1	140	best-known upper bound (heuristic, PSPLIB hrs)			68.966	5		896	p6 dates infeasible: R 1 (662ab70e): 54/34 at day 6;
+j12021_1	j120	122	98	98	0	4	TASK.early_start_date/early_end_date	142	118	1	114	best-known upper bound (heuristic, PSPLIB hrs)			20.408	3.509		364	p6 dates infeasible: R 1 (eb85c2e4): 15/13 at day 3;
+j12025_1	j120	122	82	82	0	4	TASK.early_start_date/early_end_date	84	82	1	82	best-known upper bound (heuristic, PSPLIB hrs)			0	0		307	p6 dates infeasible: R 1 (76ade80f): 23/22 at day 18;
+j12029_1	j120	122	104	104	0	4	TASK.early_start_date/early_end_date	104	104	1	104	best-known upper bound (heuristic, PSPLIB hrs)			0	0		330	p6 dates infeasible: R 1 (a6179ebd): 37/30 at day 6;
+j12033_1	j120	122	99	99	0	4	TASK.early_start_date/early_end_date	120	109	1	107	best-known upper bound (heuristic, PSPLIB hrs)			10.101	1.869		567	p6 dates infeasible: R 1 (e5e9ecee): 27/26 at day 7;
+j12037_1	j120	122	96	96	0	4	TASK.early_start_date/early_end_date	173	152	1	145	best-known upper bound (heuristic, PSPLIB hrs)			58.333	4.828		643	p6 dates infeasible: R 1 (61ccf2d4): 30/27 at day 11;
+j12041_1	j120	122	103	103	0	4	TASK.early_start_date/early_end_date	148	127	1	127	best-known upper bound (heuristic, PSPLIB hrs)			23.301	0		316	p6 dates infeasible: R 1 (1bb4ed03): 15/11 at day 7;
+j12045_1	j120	122	108	108	0	4	TASK.early_start_date/early_end_date	109	108	1	108	best-known upper bound (heuristic, PSPLIB hrs)			0	0		215	p6 dates infeasible: R 1 (ee1a79b1): 25/20 at day 3;
+1km-road_RSC_advance-2	spider	17	28				activities[].Start/Fin (levelled export)	28	28	1			33		0		17.857	136	no resource demand imported (Spider levelled through resource dependencies only); hour-grid Spider vs day-grid AIRL, working days
+1km-road_RSC_advance_withCPD	spider	17	28				activities[].Start/Fin (levelled export)	33	31	1			33		10.714		6.452	294	hour-grid Spider vs day-grid AIRL, working days
+1km_road_RSC_advance	spider	17	28				activities[].Start/Fin (levelled export)	33	31	1			33		10.714		6.452	266	hour-grid Spider vs day-grid AIRL, working days
+1km_road_RSC_advance_withCPD	spider	17	28				activities[].Start/Fin (levelled export)	33	31	1			33		10.714		6.452	239	hour-grid Spider vs day-grid AIRL, working days
+1km_road_RSC_advance_with_resource_dependencies_	spider	17	28				activities[].Start/Fin (levelled export)	33	31	1			33		10.714		6.452	246	hour-grid Spider vs day-grid AIRL, working days
+Project_1_easy_RSC_advance_withCPD	spider	3	13				activities[].Start/Fin (levelled export)	26	26	1			24		100		-7.692	48	hour-grid Spider vs day-grid AIRL, working days
+SPU4523.004_Meu_Predio_2022_RSC_Advance_withCPD	spider	99	237				activities[].Start/Fin (levelled export)	237	237	1			238		0		0.422	973	hour-grid Spider vs day-grid AIRL, working days
+Thesis_BRIDGE_RSC_advance-6	spider	36	214				activities[].Start/Fin (levelled export)	214	214	1			213		0		-0.467	177	no resource demand imported (Spider levelled through resource dependencies only); hour-grid Spider vs day-grid AIRL, working days
+Thesis_BRIDGE_RSC_advance_withCPD	spider	36	149				activities[].Start/Fin (levelled export)	221	210	1			213		40.940		1.429	289	hour-grid Spider vs day-grid AIRL, working days
