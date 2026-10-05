@@ -126,8 +126,10 @@ function ProposalCard({ p, onDecide, onFocus }) {
             <button onClick={() => onDecide(p.t, true)} className="btn sm primary" style={{ boxShadow: 'none' }} data-testid="agent-accept">{tr('agenttab.accept')}</button>
             <button onClick={() => onDecide(p.t, true, true)} className="btn sm ghost" title={tr('agenttab.accept_draft_tip')} data-testid="agent-accept-draft">{tr('agenttab.accept_draft')}</button>
             <button onClick={() => onDecide(p.t, false)} className="btn sm ghost">{tr('agenttab.reject')}</button>
+            {p.held ? <span className="tag" data-testid="agent-held" style={{ fontSize: 10 }}>{p.held}</span> : null}
           </>
         ) : null}
+        {p.status === 'accepted' && p.auto ? <span className="tag" data-testid="agent-auto-tag" title={tr('agenttab.auto_applied')}>{tr('agenttab.auto_tag')}</span> : null}
         {firstId && onFocus ? <button type="button" onClick={() => onFocus(firstId)} className="btn sm ghost" title={tr('agenttab.select_the_first_edited_activity_on_the')}>{tr('agenttab.gantt')}</button> : null}
         <div style={{ flex: 1 }} />
         <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>{tr('agenttab.scenario')}</span>
@@ -498,6 +500,13 @@ export default function AgentTab({ v, compact = false }) {
                   {CHAT_MODES.map(m => <option key={m} value={m}>{tr('agenttab.mode_' + m)}</option>)}
                 </select>
               </label>
+              {chat.mode === 'agent' && chat.onApply ? (
+                <label className="pill-field">{tr('agenttab.apply')}<select value={chat.apply} onChange={e => chat.onApply(e.target.value)} style={pillSel} data-testid="agent-apply-mode" title={tr('agenttab.apply_tip')}>
+                    <option value="accept">{tr('agenttab.apply_accept')}</option>
+                    <option value="auto">{tr('agenttab.apply_auto')}</option>
+                  </select>
+                </label>
+              ) : null}
               <label className="pill-field">{tr('agenttab.provider')}<select value={chat.value} onChange={e => chat.onProvider(e.target.value)} style={pillSel} data-testid="agent-model-provider">
                   {chat.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}
                 </select>

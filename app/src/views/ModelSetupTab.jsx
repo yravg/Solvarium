@@ -149,6 +149,14 @@ export default function ModelSetupTab({ v }) {
                 <span style={{ fontSize: 11.5, color: '#3E4B41' }}><b style={{ fontWeight: 600 }}>{r.label}</b><span style={{ display: 'block', fontSize: 10.5, color: '#8A8264', lineHeight: 1.45 }}>{r.detail}</span></span>
               </div>
             ))}
+            {chat.onApply ? (
+              <label style={{ ...lbl, display: 'block', marginTop: 8 }}>{tr('modelsetuptab.apply_mode')}<select value={chat.apply} onChange={e => chat.onApply(e.target.value)} className="grant-add" style={{ width: '100%' }} data-testid="models-apply-mode">
+                  <option value="accept">{tr('agenttab.apply_accept')}</option>
+                  <option value="auto">{tr('agenttab.apply_auto')}</option>
+                </select>
+                <span style={{ display: 'block', fontSize: 10.5, color: '#8A8264', lineHeight: 1.45, marginTop: 4 }}>{tr('modelsetuptab.apply_explain')}</span>
+              </label>
+            ) : null}
           </div>
         </div>
 
