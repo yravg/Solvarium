@@ -145,7 +145,8 @@ export default function ModelSetupTab({ v }) {
           <div style={{ padding: '8px 12px 10px' }}>
             {ms.readiness.map(r => (
               <div key={r.label} style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '4px 0' }}>
-                <span style={{ ...dot(r.ok ? '#2F6B4F' : '#C88A2D'), transform: 'translateY(-1px)' }} />
+                <span aria-hidden="true" data-ok={r.ok ? '1' : '0'} style={{ width: 12, flex: 'none', textAlign: 'center', fontSize: 11, fontWeight: 800, color: r.ok ? '#2F6B4F' : '#B4451F' }}>{r.ok ? '✓' : '!'}</span>
+                <span className="sr-only">{tr(r.ok ? 'ws.a11y.check_ok' : 'ws.a11y.check_bad')}: </span>
                 <span style={{ fontSize: 11.5, color: '#3E4B41' }}><b style={{ fontWeight: 600 }}>{r.label}</b><span style={{ display: 'block', fontSize: 10.5, color: '#8A8264', lineHeight: 1.45 }}>{r.detail}</span></span>
               </div>
             ))}
@@ -197,7 +198,7 @@ export default function ModelSetupTab({ v }) {
         </div>
         <div data-testid="models-health" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 11.5, color: '#5C6B60' }}>
           {ms.providers.map(p => { const s = p.name + ' — ' + tr(p.ready ? 'modelsetuptab.connected' : 'modelsetuptab.not_connected'); return (
-            <span key={p.id} role="img" aria-label={s} title={s} data-on={p.ready ? '1' : '0'} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: p.ready ? 600 : 400 }}><span style={dot(p.ready ? '#2F6B4F' : '#C9BFA8')} />{p.name.replace(/ \(.*/, p.kind === 'claude-cli' ? ' (login)' : '')}</span>
+            <span key={p.id} role="img" aria-label={s} title={s} data-on={p.ready ? '1' : '0'} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: p.ready ? 600 : 400 }}><span aria-hidden="true" style={{ fontSize: 10, fontWeight: 800, color: p.ready ? '#2F6B4F' : '#8A8264' }}>{p.ready ? '✓' : '○'}</span>{p.name.replace(/ \(.*/, p.kind === 'claude-cli' ? ' (login)' : '')}</span>
           ); })}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>

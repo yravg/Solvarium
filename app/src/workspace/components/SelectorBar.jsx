@@ -54,7 +54,7 @@ export default function SelectorBar({ api, compact, tableView, onTableView, onMa
             {ls.map(l => <option key={l.id} value={l.id}>{l.name + (l.builtin ? ' · ' + T('builtin') : l.scope === 'project' ? ' · ' + T('project') : '')}</option>)}
           </select>
           {cur ? <span className={'c01-chip' + (cur.scope === 'project' ? ' ink' : '')}>{cur.builtin ? T('builtin') : T(cur.scope)}</span> : null}
-          <button type="button" className="btn sm" aria-haspopup="menu" data-testid="f20-layout-menu" onClick={() => setMenu(!menu)}>▾</button>
+          <button type="button" className="btn sm" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} aria-label={api.t('ws.a11y.layout_menu')} title={api.t('ws.a11y.layout_menu')} data-testid="f20-layout-menu" onClick={() => setMenu(!menu)}>▾</button>
           {menu ? <div className="c01-menu" role="menu" style={{ top: 34, right: 0, minWidth: 280 }} onMouseLeave={() => setMenu(false)} data-testid="f20-menu">
             <div className="c01-muted" style={{ padding: '4px 9px' }}>{cur ? T('owner', { o: cur.owner }) : T('current_view')}</div>
             <button type="button" disabled={!cur || cur.builtin || cur.scope !== 'user'} data-testid="f20-save-current" onClick={() => run(() => { LA.saveAs(api, { mode: 'current' }); msg(T('saved')); })}>{T('save_current')}<kbd>Ctrl+S</kbd></button>

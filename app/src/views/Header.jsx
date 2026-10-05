@@ -1,6 +1,6 @@
 import ParityBadge from '../projects/ParityBadge.jsx';
 import React, { useState } from 'react';
-import { LangPick, LangSettings } from './LangPick.jsx';
+import { LangPick, LangSettings, LangToggle } from './LangPick.jsx';
 import { SheetAskSetting, LearnedExport } from './SheetPick.jsx';
 import AccountSettings from './AccountSettings.jsx';
 import AccountMenu from './AccountMenu.jsx';
@@ -29,11 +29,12 @@ function ModelReadout({ c, onSetup }) {
   const cur = c.options.find(o => o.id === c.value) || c.options[0], pick = { width: '100%', marginTop: 2 }, fld = { display: 'block', fontSize: 11, marginBottom: 8 };
   const on = c.options.filter(o => o.ok && o.id !== 'rules'), model = c.value !== 'rules' && c.model ? modelLabel(c.model) : '';
   const full = cur.label.replace(/ — .*/, '') + (model ? ' · ' + model : ''); // the button shows the model only; provider and model are in the tip and the panel
+  const conn = c.value === 'rules' ? '' : ' · ' + tr(cur.ok ? 'ws.a11y.connected' : 'ws.a11y.not_connected'); // QA-19: the state in words, not only the dot colour
   return (
     <div style={{ position: 'relative' }}>
-      <button type="button" className="btn ghost" data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} aria-label={full} title={full} onClick={() => setOpen(o => !o)}
+      <button type="button" className="btn ghost" data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} aria-label={full + conn} title={full + conn} onClick={() => setOpen(o => !o)}
         style={{ maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11.5, padding: '5px 8px' }}>
-        {(on.length ? on : [null]).map((o, i) => <span key={i} data-on={o ? '1' : '0'} title={o ? o.label : undefined} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', marginRight: 4, background: o ? '#3FB27F' : '#7D8F86' }} />)}
+        {(on.length ? on : [null]).map((o, i) => <span key={i} data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', marginRight: 4, background: o ? '#3FB27F' : 'transparent', boxShadow: o ? undefined : 'inset 0 0 0 1.5px #7D8F86' }} />)}
         {model || full}</button>
       {open ? (
         <div className="export-menu" role="dialog" aria-label={tr('modelsetuptab.readout_title')} data-testid="model-readout-panel" style={{ width: 260 }}>
@@ -173,18 +174,18 @@ export default function Header({ v, pv, app }) {
           {app ? <UndoMenu app={app} /> : null}
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onLevel} className="btn" data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level')}>Level · AIRL</button>
-            {v.spider && v.spider.level && v.spider.level.available ? <button onClick={v.spider.level.onToggle} className="btn caret" data-testid="level-caret" title={tr('spider.level_caret_title')} style={{ borderLeft: '1px solid var(--ink-line-2)' }}>▾</button> : null}
+            {v.spider && v.spider.level && v.spider.level.available ? <button onClick={v.spider.level.onToggle} className="btn caret" data-testid="level-caret" title={tr('spider.level_caret_title')} aria-label={tr('ws.a11y.level_menu')} style={{ borderLeft: '1px solid var(--ink-line-2)' }}>▾</button> : null}
             {v.spider && v.spider.level && v.spider.level.available && v.spider.level.open ? <SpiderLevelMenu lv={v.spider.level} /> : null}
           </div>
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onOptimize} className="btn primary" data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize')}>{v.optimizeLabel}</button>
-            <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn primary caret' + (v.twOpen ? ' on' : '')}>▾</button>
+            <button onClick={v.onTwToggle} title={tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn primary caret' + (v.twOpen ? ' on' : '')}>▾</button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
           <div className="vrule" />
           <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}>{tr('shell.share')}</button>
           <div style={{ position: 'relative' }}>
-            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || 'Export the current schedule'} disabled={ro} data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}>⤓ Export</button>
+            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}>⤓ Export</button>
             {v.exportOpen ? (
               <div className="export-menu" data-testid="export-menu">
                 <div className="menu-hd">Export schedule</div>
@@ -194,7 +195,7 @@ export default function Header({ v, pv, app }) {
             ) : null}
           </div>
           <div style={{ position: 'relative' }}>
-            <button onClick={v.onMoreToggle} title="More actions" data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}>⋯</button>
+            <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'} data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}>⋯</button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
@@ -269,18 +270,18 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           {v.kpiVisible ? <KpiChips v={v} /> : null}
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onLevel} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || (nextLevel ? tr('ws.rb.level_now').replace(/\s*▸$/, '') + ': ' + tr('ws.rb.next_step') : undefined)}>{tr('ws.rb.level_now')}</button>
-            {lv ? <button onClick={lv.onToggle} className="btn primary caret" data-testid="level-caret" title={tr('spider.level_caret_title')}>▾</button> : null}
+            {lv ? <button onClick={lv.onToggle} className="btn primary caret" data-testid="level-caret" title={tr('spider.level_caret_title')} aria-label={tr('ws.a11y.level_menu')}>▾</button> : null}
             {lv && lv.open ? <SpiderLevelMenu lv={lv} /> : null}
           </div>
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') : undefined)}>{v.optimizeLabel}</button>
-            <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn caret' + (v.twOpen ? ' on' : '')}>▾</button>
+            <button onClick={v.onTwToggle} title={tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn caret' + (v.twOpen ? ' on' : '')}>▾</button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
           {nextAsk ? <button type="button" className="btn next" data-testid="kpi-action" onClick={nk.action.onClick} title={tr('ws.rb.next_step')}>{nk.action.label} ▸</button> : null}
           <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}>{tr('shell.share')}</button>
           <div style={{ position: 'relative' }}>
-            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || 'Export the current schedule'} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label="Export">⤓</button>
+            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export')} aria-expanded={v.exportOpen ? 'true' : 'false'}>⤓</button>
             {v.exportOpen ? (
               <div className="export-menu" data-testid="export-menu">
                 <div className="menu-hd">Export schedule</div>
@@ -290,11 +291,12 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             ) : null}
           </div>
           <div style={{ position: 'relative' }}>
-            <button onClick={v.onMoreToggle} title="More actions" data-testid="more-toggle" className={'btn icon' + (v.moreOpen ? ' on' : '')} aria-label="More actions">⋯</button>
+            <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} data-testid="more-toggle" className={'btn icon' + (v.moreOpen ? ' on' : '')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'}>⋯</button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}>?</button>
           <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} />
+          <LangToggle testid="header-lang-toggle" />
           <SettingsMenu />
           <AccountMenu />
         </div>
