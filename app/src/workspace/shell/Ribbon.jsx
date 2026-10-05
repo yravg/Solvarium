@@ -1,18 +1,21 @@
 // Option A top panel pieces: the KPI chips of the dark row, the group tabs, the right side of the tab row (start date, status, stages, calc stamp,
 // layout) and the 76 px ribbon of the active group. Data from logic/ribbon.js; actions run through barActions.runAct, so nothing is re-implemented.
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
 import { ribbonModel, fuseStrip, ICONS } from '../logic/ribbon.js';
 import { dockItems } from '../logic/menuBar.js';
 import { runAct } from './barActions.js';
-import { useBar, BarMenus, Pop } from './ShellBar.jsx';
+import { useBar, Pop } from './ShellBar.jsx';
 import { LayoutChip } from '../ShellChrome.jsx';
 import { LayoutMenu } from './HeaderNav.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
 import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse } from '../logic/fusePref.js';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
+import { menusDropdown } from '../logic/ribbonMenus.js';
+import ContextMenu from '../quick/ContextMenu.jsx';
 
 // The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
 export const ribbonGroup = (app) => {
@@ -117,13 +120,23 @@ function Cmd({ it, app, tabs, dis, m }) {
   );
 }
 
-// The per-group Features submenu: one button in the Menus grid, same popover as every submenu command.
-function FeatMenu({ it, m }) {
-  const k = 'rb:feat', open = m.open === k;
+// T-02-08 (UX-12): the 11 classic menus (and the group's Features submenu) behind ONE '☰ Menus' button. The dropdown is the shared
+// keyboard menu (quick/ContextMenu.jsx): Enter / Space / Down open it, arrows walk the menus and their submenus, Esc closes and gives
+// focus back to the button. Entries keep their bar-* test ids and run through the same pick -> runAct path.
+function MenusButton({ m, featItem }) {
+  const btn = React.useRef(null), open = m.open === 'rb:menus';
+  const menu = React.useMemo(() => {
+    if (!open || !btn.current) return null;
+    const r = btn.current.getBoundingClientRect();
+    return { x: Math.max(8, r.right - 250), y: r.bottom + 2, items: menusDropdown(m.bar, featItem, m.pick), label: tr('ws.rb.menus_aria'), testid: 'rb-menus-menu', anchor: btn.current };
+  }, [open]); // built when it opens: a re-render of the ribbon never moves focus out of the open menu
+  const key = (e) => { if ((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') && !open) { e.preventDefault(); m.toggle('rb:menus'); } };
   return (
     <>
-      <button type="button" ref={el => { m.refs.current[k] = el; }} className={'mbtn' + (open ? ' open' : '')} data-testid={it.testid} title={it.tip} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>{it.label} {'▾'}</button>
-      {open ? <Pop anchor={{ current: m.refs.current[k] }} items={it.rows} onPick={m.pick} onClose={m.close} testid="rb-menu-feat" width={250} /> : null}
+      <button type="button" ref={btn} className={'rb-menus-btn' + (open ? ' open' : '')} data-testid="rb-menus-btn" title={tr('ws.rb.menus_tip')} aria-label={tr('ws.rb.menus_aria')} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle('rb:menus')} onKeyDown={key}>
+        <span aria-hidden="true">{'\u2630'}</span> {tr('ws.rb.c_menus')}
+      </button>
+      {menu ? createPortal(<ContextMenu menu={menu} onClose={m.close} />, document.body) : null}
     </>
   );
 }
@@ -167,7 +180,7 @@ export function Ribbon({ app, v, tabs, extra }) {
       <div className="rb-sp" />
       {ready ? (rp.menusHidden
         ? <button type="button" className="rb-menus-show" data-testid="rb-menus-show" title={tr('ws.rb.menus_show')} aria-label={tr('ws.rb.menus_show')} onClick={() => setRibbon({ menusHidden: false })}>{'‹'} {tr('ws.rb.c_menus')}</button>
-        : <div className="rb-cl rb-menus" data-testid="rb-cl-menus"><BarMenus app={app} m={m} className="mb rb-grid" extra={<FeatMenu it={model.featItem} m={m} />} /><div className="cl">{tr('ws.rb.c_menus')}<button type="button" className="rb-menus-hide" data-testid="rb-menus-hide" title={tr('ws.rb.menus_hide')} aria-label={tr('ws.rb.menus_hide')} onClick={() => setRibbon({ menusHidden: true })}>{'›'}</button></div></div>) : null}
+        : <div className="rb-cl rb-menus" data-testid="rb-cl-menus"><div className="rb-items rb-menus-one"><MenusButton m={m} featItem={model.featItem} /></div><div className="cl">{tr('ws.rb.c_menus')}<button type="button" className="rb-menus-hide" data-testid="rb-menus-hide" title={tr('ws.rb.menus_hide')} aria-label={tr('ws.rb.menus_hide')} onClick={() => setRibbon({ menusHidden: true })}>{'›'}</button></div></div>) : null}
     </div>
     {fuse ? <div className="fuse" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
       <span className="cl">{tr('ws.rb.flow')}</span>

@@ -1,60 +1,87 @@
 // The shared context menu (U06): grouped items with shortcut hints, greyed items with the reason, keyboard (arrows, Enter, Esc), kept inside
 // the window. Rendered once by QuickAccess; opened through quick/menuApi.js.
+// T-02-08 (UX-12): also the ribbon's ☰ Menus dropdown. Optional props: `onClose` (default: the quick store's closeMenu), `menu.testid` /
+// `menu.label`, `menu.anchor` (the opener element), and items with `sub: [items]` open a nested menu of the same component (Right / Enter / Space opens, Left / Esc closes it).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getQuick } from '../logic/quick.js';
 import { stepMenu } from '../logic/contextMenu.js';
 import { clampPos } from './rowDom.js';
+import './quick.css'; // T-02-08: the ribbon's Menus dropdown renders it outside QuickCore, so it brings its own styles
 
-export default function ContextMenu({ menu }) {
+export default function ContextMenu({ menu, onClose, onDone }) {
   const ref = useRef(null);
   const [pos, setPos] = useState({ x: menu.x, y: menu.y });
   const [at, setAt] = useState(() => stepMenu(menu.items, -1, 1));
-  const close = () => getQuick().closeMenu();
+  const [sub, setSub] = useState(null); // { i, x, y } = the open nested menu of item i
+  const close = onClose || (() => getQuick().closeMenu());
+  const done = onDone || close; // a leaf of a nested menu closes the whole tree
   // T-17-14 (QA-16): real focus follows the active item (screen readers announce it), and closing gives focus back to the opener
   const opener = useRef(typeof document !== 'undefined' ? document.activeElement : null);
   useEffect(() => () => {
     const back = opener.current, a = document.activeElement;
-    if (back && back.isConnected && back !== document.body && (!a || a === document.body || !a.isConnected)) { try { back.focus({ preventScroll: true }); } catch { /* gone */ } }
+    if (back && back.isConnected && back !== document.body && (!a || a === document.body || !a.isConnected) && typeof back.focus === 'function') back.focus({ preventScroll: true }); // focus() on a connected element does not throw
   }, []);
-  useEffect(() => { const el = ref.current, b = el && el.querySelector('[data-cm-idx="' + at + '"]'); if (b && el.contains(document.activeElement)) b.focus({ preventScroll: true }); }, [at, pos]);
+  useEffect(() => { const el = ref.current, b = el && el.querySelector(':scope > [data-cm-idx="' + at + '"]'); if (b && el.contains(document.activeElement) && !(sub && sub.i === at)) b.focus({ preventScroll: true }); }, [at, pos]);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (el) setPos(clampPos(menu.x, menu.y, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight));
+    // a nested menu with no room on the right opens to the left of its parent (`flipX` = the parent's left edge); measured at x = 0 first,
+    // because a fixed box pushed against the right edge shrinks and would report a width it does not keep
+    if (el && menu.flipX != null) el.style.left = '0px';
+    const x = el && menu.flipX != null && menu.x + el.offsetWidth > window.innerWidth - 8 ? menu.flipX - el.offsetWidth + 4 : menu.x;
+    const p = el ? clampPos(x, menu.y, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight) : null;
+    if (p && menu.flipX != null) el.style.left = p.x + 'px'; // React only rewrites `left` when the value changes
+    if (p) setPos(p);
     if (el) el.focus();
   }, [menu]);
   useEffect(() => {
-    const down = (e) => { if (ref.current && !ref.current.contains(e.target)) close(); };
-    const onScroll = () => close();
+    if (menu.nested) return undefined; // the root menu owns the outside-click / blur / resize / wheel close
+    const down = (e) => { if (ref.current && !ref.current.contains(e.target) && !(menu.anchor && menu.anchor.contains(e.target))) close(); }; // a press on the opener (`anchor`) is its own toggle
+    const onScroll = (e) => { if (!ref.current || !ref.current.contains(e.target)) close(); };
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('blur', close);
     window.addEventListener('resize', close);
     window.addEventListener('wheel', onScroll, { passive: true });
     return () => { window.removeEventListener('pointerdown', down, true); window.removeEventListener('blur', close); window.removeEventListener('resize', close); window.removeEventListener('wheel', onScroll); };
   }, []);
-  const run = (it) => {
+  const openSub = (i) => {
+    const b = ref.current && ref.current.querySelector(':scope > [data-cm-idx="' + i + '"]'), r = b && b.getBoundingClientRect();
+    if (r) setSub({ i, x: r.right - 4, y: r.top - 5, flipX: r.left });
+  };
+  const run = (it, i) => {
     if (it.disabled) return;
-    close();
+    if (it.sub) { if (sub && sub.i === i) setSub(null); else { setAt(i); openSub(i); } return; }
+    done();
     if (it.run) it.run();
   };
   const onKey = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setAt(a => stepMenu(menu.items, a, e.key === 'ArrowDown' ? 1 : -1)); return; }
-    if (e.key === 'Enter') { e.preventDefault(); const it = menu.items[at]; if (it && it.type === 'item') run(it); return; }
+    if (e.target.closest && e.target.closest('.wq-cm') !== ref.current) return; // a key of the nested menu: it handles its own
+    const it = menu.items[at];
+    if (e.key === 'Escape' || (e.key === 'ArrowLeft' && menu.nested)) { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); setSub(null); setAt(a => stepMenu(menu.items, a, e.key === 'ArrowDown' ? 1 : -1)); return; }
+    if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); setSub(null); setAt(stepMenu(menu.items, -1, e.key === 'Home' ? 1 : -1)); return; }
+    if (e.key === 'ArrowRight' && it && it.sub) { e.preventDefault(); e.stopPropagation(); if (!it.disabled) openSub(at); return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (it && it.type === 'item') run(it, at); return; }
     if (e.key === 'Tab') e.preventDefault();
   };
+  const subOf = sub && menu.items[sub.i];
+  // one object per opened submenu: a new object on every render would re-run its layout effect and pull focus back to the menu box
+  const subMenu = React.useMemo(() => (subOf && subOf.sub ? { x: sub.x, y: sub.y, flipX: sub.flipX, items: subOf.sub, label: subOf.label, testid: subOf.subTestid, nested: true, scroll: true } : null), [sub, subOf]);
   return (
-    <div ref={ref} className="wq-cm" role="menu" tabIndex={-1} data-testid="wq-cm" aria-label={menu.title || undefined} style={{ left: pos.x, top: pos.y }} onKeyDown={onKey} onContextMenu={e => e.preventDefault()}>
+    <div ref={ref} className="wq-cm" role="menu" tabIndex={-1} data-testid={menu.testid || 'wq-cm'} aria-label={menu.title || menu.label || undefined} style={menu.scroll ? { left: pos.x, top: pos.y, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' } : { left: pos.x, top: pos.y }} onKeyDown={onKey} onContextMenu={e => e.preventDefault()}>
       {menu.title ? <div className="wq-cm-title" data-testid="wq-cm-title">{menu.title}</div> : null}
       {menu.items.map((it, i) => it.type === 'head'
-        ? <div key={'h' + i} className="wq-cm-head">{it.title}</div>
+        ? <div key={'h' + i} className="wq-cm-head" role="presentation">{it.title}</div>
         : (
-          <button type="button" key={it.key + i} role="menuitem" tabIndex={i === at ? 0 : -1} data-cm-idx={i} className={'wq-cm-item' + (i === at ? ' at' : '') + (it.disabled ? ' off' : '') + (it.danger ? ' danger' : '')} data-testid={'wq-cm-' + it.key}
-            aria-disabled={it.disabled ? 'true' : undefined} title={it.disabled ? it.reason : undefined} onMouseEnter={() => !it.disabled && setAt(i)} onClick={() => run(it)}>
+          <button type="button" key={it.key + i} role="menuitem" tabIndex={i === at ? 0 : -1} data-cm-idx={i} className={'wq-cm-item' + (i === at ? ' at' : '') + (it.disabled ? ' off' : '') + (it.danger ? ' danger' : '') + (it.sep ? ' sep' : '')} data-testid={it.testid || 'wq-cm-' + it.key}
+            aria-disabled={it.disabled ? 'true' : undefined} aria-haspopup={it.sub ? 'menu' : undefined} aria-expanded={it.sub ? (sub && sub.i === i ? 'true' : 'false') : undefined}
+            title={it.disabled ? it.reason : undefined} onMouseEnter={() => { if (it.disabled) return; setAt(i); if (it.sub) openSub(i); else if (sub) setSub(null); }} onClick={() => run(it, i)}>
             <span className="ck">{it.on ? '\u2713' : ''}</span>
             <span className="l">{it.label}</span>
             {it.disabled && it.reason ? <span className="r">{it.reason}</span> : it.hint ? <kbd>{it.hint}</kbd> : null}
+            {it.sub ? <span className="sub" aria-hidden="true">{'\u25B8'}</span> : null}
           </button>
         ))}
+      {subMenu ? <ContextMenu key={sub.i} menu={subMenu} onClose={() => setSub(null)} onDone={done} /> : null}
     </div>
   );
 }
