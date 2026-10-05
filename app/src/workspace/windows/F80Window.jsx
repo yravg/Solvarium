@@ -13,7 +13,8 @@ import { derivedOf } from '../logic/derived.js';
 import { finishShift } from '../logic/finishShift.js';
 import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../logic/viewState.js';
 import { projectHash } from '../logic/refBooks.js';
-import { optimiseScenario, markSoftXer, compareTwo } from '../logic/optRun.js';
+import { markSoftXer, compareTwo } from '../logic/optRun.js';
+import { optimiseAsync } from '../logic/optAsync.js';
 import { normalizeLevers, normalizeExclusion, LEVER_KINDS } from '../logic/optSoft.js';
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
@@ -30,6 +31,7 @@ export default function F80Window({ api }) {
   const [bmName, setBmName] = React.useState('');
   const [bms, setBms] = React.useState(() => loadBookmarks());
   const [lev, setLev] = React.useState(null);
+  const [busy, setBusy] = React.useState(false);
   const list = app.scenarios || [], sel = list.find(s => s.id === selId) || null;
   const live = app.project;
   const nameOf = (id) => (list.find(s => s.id === id) || {}).name || t('ws.pls.open_schedule');
@@ -67,12 +69,20 @@ export default function F80Window({ api }) {
     save([...list, entry]); setName(''); setSelId(entry.id); setMsg('');
   };
   // OPT-007 / RPL-001: Optimize the schedule on screen (a scenario too, once switched to); the result is a new scenario for review and Accept.
-  // ponytail: runs on the UI thread for its 1.5 s budget; optRun.parallelRestarts (workers) is the upgrade for long runs.
-  const optimise = () => {
+  // NFR-003: from 2,000 activities the run is made in a worker (optAsync.js); under it, on the UI thread for its 1.5 s budget.
+  // A second click while one runs starts none; the answer for a schedule that changed meanwhile is dropped.
+  const optimise = async () => {
+    if (busy) return;
+    setBusy(true); setMsg('');
+    try { await optimiseRun(); } catch (err) { setMsg(String((err && err.message) || err)); }
+    setBusy(false);
+  };
+  const optimiseRun = async () => {
     const meta = scenarioMeta(list, { name: name || t('ws.pls.opt_name'), creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
-    const x = optimiseScenario(withCal(live), { run: meta.id, budgetMs: 1500, seed: 12, levers, exclusion: excl, cfg: opt.cfg, ...(levers.softLinks.length || opt.cfg ? { engine: 'anneal' } : {}) });
+    const x = await optimiseAsync(withCal(live), { run: meta.id, budgetMs: 1500, seed: 12, levers, exclusion: excl, cfg: opt.cfg, ...(levers.softLinks.length || opt.cfg ? { engine: 'anneal' } : {}) });
+    if (app.project !== live) return;
     const entry = { ...meta, run: meta.id, project: x.scenario.project, base: app.cloneProject(live).activities, order: x.order, orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: true, evaluation: x.evaluation.rows, caveats: x.caveats };
-    save([...list, entry]); setName(''); setSelId(entry.id); setMsg('');
+    save([...(app.scenarios || []), entry]); setName(''); setSelId(entry.id); setMsg('');
   };
   // OPT-009: the optimised scenario as XER; the soft links are ordinary relationships marked SOFT <run>
   const softXer = (s) => { const p = withCal(s.project); app.downloadText(s.name + '.xer', markSoftXer(E.toXER(p, E.solveCPM(p), { start: new Date(app.startUTC()) }), p), 'application/octet-stream'); };
@@ -170,7 +180,7 @@ export default function F80Window({ api }) {
               <div className="c4-row">
                 <input type="text" value={name} placeholder={t('ws.pls.new_name')} aria-label={t('ws.pls.new_name')} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') create(); }} data-testid="f80-name" />
                 <Btn kind="primary" onClick={create} data-testid="f80-new" {...api.tip(t('ws.pls.new_tip'))}>{t('ws.pls.new_btn')}</Btn>
-                <Btn onClick={optimise} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
+                <Btn onClick={optimise} disabled={busy} aria-busy={busy} data-testid="f80-optimise" {...api.tip(t('ws.pls.opt_tip'))}>{t('ws.pls.opt_btn')}</Btn>
                 <Btn disabled={!list.length} onClick={exportBook} data-testid="f80-book" {...api.tip(t('ws.pls.book_tip'))}>{t('ws.pls.book_btn', { n: bookList().rest.length + 1 })}</Btn>
               </div>
               <div className="c4-row">
