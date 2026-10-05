@@ -77,9 +77,10 @@ import { reportFailure, bestEffort } from './util/safe.js';
 import { signalsActions } from './state/signalsView.js';
 import { whyActions } from './state/whyView.js';
 import QuickAccess from './workspace/quick/QuickAccess.jsx';
+import { p6DatesActions } from './state/p6Dates.js';
 
 export default class App extends React.Component {
-  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions, teamActions); // state/*.js method groups, bound per instance like arrow fields
+  _mixins = mixin(this, ioActions, projectActions, scheduleActions, dataTabActions, dragLabActions, howActions, scenarioActions, agentActions, agentChatActions, settingsActions, dashboardActions, spiderActions, workspaceActions, wsWindowActions, ganttEditActions, ganttMotionActions, signalsActions, whyActions, ganttViewActions, ganttLayoutActions, validViewActions, logicActions, historyActions, viewUrlActions, teamActions, p6DatesActions); // state/*.js method groups, bound per instance like arrow fields
   state = {
     ready: false, tab: 'projects', datasetKey: 'construction', objective: 'time',
     sub: {}, an: {}, // analysis areas: remembered sub-tab per main tab, per-area state bags (analysis/context.js)
@@ -300,6 +301,7 @@ export default class App extends React.Component {
     if (crash) kpis.push({ key: 'crash', label: crash.name ? 'Crash scenario' : 'Crashed finish', value: tcDate(crash.day0, crash.now.end, { finish: true, time: false }), unit: '',
       sub: '−' + crash.saved + ' wd · crash cost ' + tcK(crash.now.added) + (crash.now.total != null ? ' · total ' + tcK(crash.now.total) : ''), color: '#D9482B', onClick: goTimecost });
     if (sdv) this.spiderKpiPatch(kpis, sdv);
+    else this.p6KpiPatch(kpis, anFinish != null ? anFinish : this.startUTC() + Engine.finishDayOf(kd.makespan) * 86400000, anFinish != null); // FEAT-04: the P6 finish next to the engine finish
     const stageAt = phase === 'placing' || dd.kind === 'cpm' ? 0 : phase === 'done' ? 2 : 1;
     const stages = ['CPM', tr('ws.kpi.stage_leveled'), tr('ws.kpi.stage_optimized')].map((label, i) => ({ key: 's' + i, label, on: i === stageAt, done: i < stageAt }));
 
