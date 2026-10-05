@@ -166,7 +166,9 @@ export default class App extends React.Component {
     if (this._live) this._live.sync(); // COL-001: a schedule edit goes to the colleagues who have this version open
     this.viewUrlWrite(); // every update: Save version and Open change the version with none of tab / scenRev / ready changing, and a stale hash reopened the old version on reload
     if (this.state.tab !== prevState.tab && this.state.ribbonGrp) this.setState({ ribbonGrp: null });
+    if (this.state.tab !== prevState.tab && prevState.ws && this.wsTuckFloats && (this.state.ws || prevState.ws).groups.some(g => g.mode === 'float' && !g.min && !g.max)) this.wsTuckFloats(Object.keys(prevState.ws.wins || {})); // UX-13
     if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
+    if (this.state.tab === 'valid' && this.state.ready && !this.state.dcma && !this.state.dcmaBlocked && (prevState.tab !== 'valid' || !prevState.ready)) this.runDcmaChecks(); // UX-07: Validation opens scored
     // T-26-11: a band, weight or set change re-scores the open health results at once
     const qs = st => st.an && st.an.quality && st.an.quality.scheme;
     if (this.state.dcma && qs(this.state) !== qs(prevState)) this.runDcmaChecks();
@@ -746,7 +748,7 @@ export default class App extends React.Component {
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           <AgentDrawer v={v} />
           <HelpHost tab={this.state.tab} />
-          <OnboardingPanel onUseDemo={() => { if (this.state.ready && this.state.datasetKey !== 'construction') this.initDataset('construction', false); tickOnboarding('import', { demo: true }); }} />
+          <OnboardingPanel tab={this.state.tab} demoOpen={!!(this.state.ready && this.project && this.project.activities && this.project.activities.length)} onUseDemo={() => { if (this.state.ready && this.state.datasetKey !== 'construction') this.initDataset('construction', false); tickOnboarding('import', { demo: true }); }} />
         </div>
         </WindowHost>
         {v.simVisible ? <Footer v={v} /> : null}

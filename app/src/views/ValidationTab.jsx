@@ -82,8 +82,58 @@ function LogicIntegrity({ v }) {
 export default function ValidationTab({ v, ctx }) {
   return (
     <div style={{ height: '100%', display: 'grid', gridTemplateColumns: '1.15fr .85fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-        <div style={{ flex: 1, minHeight: 0, ...card, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
+        {/* UX-07 (strict review 2026-10-05): Validation opens on the schedule check (DCMA 14-point + the active health set); the engine
+            self-tests and the method note are diagnostics, folded below */}
+        <div style={{ fontSize: 11.5, color: '#5C6B60' }} data-testid="valid-lead">{tr('ws.rvux.valid_dcma')}</div>
+        <div style={{ ...card, flex: 'none' }} data-testid="valid-health">
+          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
+            <span style={secLbl}>SCHEDULE HEALTH</span>
+            <HelpDot to="dcma#score" />
+            {v.vDcmaSet ? <span className="mono" style={{ fontSize: 10, color: '#5C6B60' }} data-testid="health-set">{tr('validation.health_set', { name: v.vDcmaSet })}</span> : null}
+            <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
+            <div style={{ flex: 1 }} />
+            {v.vDcmaHas && v.onExportHealthReport ? (
+              <button onClick={v.onExportHealthReport} className="btn sm ghost" data-testid="dcma-report-md">↓ Report .md</button>
+            ) : null}
+            {v.vDcmaHas && v.onExportHealthCsv ? <button onClick={v.onExportHealthCsv} className="btn sm ghost" data-testid="dcma-items-csv">{tr('validation.dcma_items_csv')}</button> : null}
+            {v.onOpenScorecard ? <button onClick={v.onOpenScorecard} data-testid="validation-open-scorecard" className="btn sm ghost">{tr('import.open_scorecard')}</button> : null}
+            <button onClick={v.onRunDcma} className="btn sm ink">{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
+          </div>
+          {v.vLoop ? (
+            <div style={{ padding: '10px 14px', fontSize: 12, fontWeight: 600, color: '#D9482B' }} data-testid="dcma-not-scored">{tr('validation.not_scored_loop')}</div>
+          ) : v.vDcmaHas ? (
+            <div style={{ padding: '6px 14px 10px' }}>
+              {v.vDcmaScore != null ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0 10px', borderBottom: '1px solid #EAE0CC', marginBottom: 6 }}>
+                  <HealthScore score={v.vDcmaScore} />
+                  {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dcma-parity" /> : null}
+                  <div style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.6 }}>
+                    {tr('validation.health_formula')}<br />
+                    {v.vDcmaRows.length} checks · {v.vDcmaRows.filter(r => r.mark === 'PASS').length} pass · {v.vDcmaRows.filter(r => r.mark === 'WARN').length} warn · {v.vDcmaRows.filter(r => r.mark === 'FAIL').length} fail
+                  </div>
+                </div>
+              ) : null}
+              {v.vDcmaRows.map(r => (
+                <DcmaDrill key={r.key} row={r} open={v.vDcmaOpen === r.key} onToggle={v.onDcmaToggle || (() => {})} onAct={v.onDcmaAct || (() => {})}>
+                  <StatusBadge status={r.mark.toLowerCase()} />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: 11.5, fontWeight: 600, color: '#3E4B41' }} title={tr('validation.dcma_rule_tip', { title: r.title, metric: r.metric ?? '—', threshold: r.threshold ?? '—', mark: r.mark })} data-testid="dcma-rule">{r.title}</div>
+                    <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60', marginTop: 1, lineHeight: 1.4 }}>
+                      {r.message}
+                      {r.ids ? <span style={{ color: r.color }}> — {r.ids}</span> : null}
+                    </div>
+                  </div>
+                </DcmaDrill>
+              ))}
+            </div>
+          ) : (
+            <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{tr('validation.health_empty', { name: v.vDcmaSet || '' })}</div>
+          )}
+        </div>
+        <details data-testid="valid-selftests" style={{ ...card, flex: 'none' }}>
+        <summary style={{ padding: '10px 14px', cursor: 'pointer', fontSize: 11.5, fontWeight: 600, color: '#3E4B41' }}>{tr('ws.rvux.valid_diag')} <span style={{ color: v.vTestSummaryColor, fontWeight: 400 }}>· {v.vTestSummary}</span></summary>
+        <div style={{ minHeight: 0, display: 'flex', flexDirection: 'column', maxHeight: 520 }}>
           <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #EAE0CC' }}>
             <span style={secLbl}>ENGINE SELF-TESTS</span>
             <span style={{ fontSize: 11.5, color: v.vTestSummaryColor }}>{v.vTestSummary}</span>
@@ -112,6 +162,7 @@ export default function ValidationTab({ v, ctx }) {
             ))}
           </div>
         </div>
+        </details>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
@@ -256,51 +307,6 @@ export default function ValidationTab({ v, ctx }) {
           </div>
         ) : null}
         {v.vGuards ? <LogicIntegrity v={v} /> : null}
-        <div style={card}>
-          <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
-            <span style={secLbl}>SCHEDULE HEALTH</span>
-            <HelpDot to="dcma#score" />
-            {v.vDcmaSet ? <span className="mono" style={{ fontSize: 10, color: '#5C6B60' }} data-testid="health-set">{tr('validation.health_set', { name: v.vDcmaSet })}</span> : null}
-            <span style={{ fontSize: 11.5, color: v.vDcmaColor }}>{v.vDcmaSummary}</span>
-            <div style={{ flex: 1 }} />
-            {v.vDcmaHas && v.onExportHealthReport ? (
-              <button onClick={v.onExportHealthReport} className="btn sm ghost" data-testid="dcma-report-md">↓ Report .md</button>
-            ) : null}
-            {v.vDcmaHas && v.onExportHealthCsv ? <button onClick={v.onExportHealthCsv} className="btn sm ghost" data-testid="dcma-items-csv">{tr('validation.dcma_items_csv')}</button> : null}
-            {v.onOpenScorecard ? <button onClick={v.onOpenScorecard} data-testid="validation-open-scorecard" className="btn sm ghost">{tr('import.open_scorecard')}</button> : null}
-            <button onClick={v.onRunDcma} className="btn sm ink">{v.vDcmaHas ? 'Re-run' : 'Run checks'}</button>
-          </div>
-          {v.vLoop ? (
-            <div style={{ padding: '10px 14px', fontSize: 12, fontWeight: 600, color: '#D9482B' }} data-testid="dcma-not-scored">{tr('validation.not_scored_loop')}</div>
-          ) : v.vDcmaHas ? (
-            <div style={{ padding: '6px 14px 10px' }}>
-              {v.vDcmaScore != null ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 0 10px', borderBottom: '1px solid #EAE0CC', marginBottom: 6 }}>
-                  <HealthScore score={v.vDcmaScore} />
-                  {v.parityBadge ? <ParityBadge {...v.parityBadge} testid="dcma-parity" /> : null}
-                  <div style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', lineHeight: 1.6 }}>
-                    {tr('validation.health_formula')}<br />
-                    {v.vDcmaRows.length} checks · {v.vDcmaRows.filter(r => r.mark === 'PASS').length} pass · {v.vDcmaRows.filter(r => r.mark === 'WARN').length} warn · {v.vDcmaRows.filter(r => r.mark === 'FAIL').length} fail
-                  </div>
-                </div>
-              ) : null}
-              {v.vDcmaRows.map(r => (
-                <DcmaDrill key={r.key} row={r} open={v.vDcmaOpen === r.key} onToggle={v.onDcmaToggle || (() => {})} onAct={v.onDcmaAct || (() => {})}>
-                  <StatusBadge status={r.mark.toLowerCase()} />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 600, color: '#3E4B41' }} title={tr('validation.dcma_rule_tip', { title: r.title, metric: r.metric ?? '—', threshold: r.threshold ?? '—', mark: r.mark })} data-testid="dcma-rule">{r.title}</div>
-                    <div style={{ fontFamily: mono, fontSize: 10, color: '#5C6B60', marginTop: 1, lineHeight: 1.4 }}>
-                      {r.message}
-                      {r.ids ? <span style={{ color: r.color }}> — {r.ids}</span> : null}
-                    </div>
-                  </div>
-                </DcmaDrill>
-              ))}
-            </div>
-          ) : (
-            <div style={{ padding: '10px 14px', fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{tr('validation.health_empty', { name: v.vDcmaSet || '' })}</div>
-          )}
-        </div>
         {ctx ? <Benchmark ctx={ctx} compact /> : null}
         <div style={card}>
           <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid #EAE0CC' }}>
