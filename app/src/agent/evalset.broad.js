@@ -146,6 +146,11 @@ export const BROAD_CASES = [
     { q: 'Run both envelope elevations at the same time', kind: 'parallelise', intent: { ids: ['A18', 'A19'] }, pending: true },
     { q: 'What if #A7 uses precast piles?', kind: 'change_method', intent: { ids: ['A7'], mode: 'precast' }, pending: true },
     { q: 'Switch #Envelope to prefabricated panels', kind: 'change_method', intent: { ids: ENVELOPE, mode: 'prefabricated' }, pending: true },
+    // FEAT-15 method per scope: "WBS <outline code>" (ext.F21 codes; Groundworks & foundations is WBS 2 on this demo), a code value, a resource
+    { q: 'use method B for WBS 2', kind: 'change_method', intent: { ids: GROUND, mode: 'b' }, pending: true },
+    { q: 'gunakan metode B untuk WBS 2', kind: 'change_method', intent: { ids: GROUND, mode: 'b' }, pending: true },
+    { q: 'use the precast method for code piling', kind: 'change_method', intent: { ids: PILING, mode: 'precast' }, pending: true },
+    { q: 'terapkan metode precast pada kode piling', kind: 'change_method', intent: { ids: PILING, mode: 'precast' }, pending: true },
     { q: 'What if monsoon downtime is 30%?', kind: 'weather_downtime', intent: { pct: 30, res: null, cal: 'wd5' }, pending: true },
     { q: '30% weather downtime on the piling rig', kind: 'weather_downtime', intent: { pct: 30, res: 'PIL', cal: null }, pending: true },
     { q: 'Assume 15% weather downtime on all excavator work', kind: 'weather_downtime', intent: { pct: 15, res: 'EXC', cal: null }, pending: true },
