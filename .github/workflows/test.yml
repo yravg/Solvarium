@@ -185,6 +185,20 @@ jobs:
       - run: npm run test:fonts
       - run: npm run test:team
       - run: npm run test:rtl
+      # strict review 2026-10-05: the suites the nine review tracks added
+      - run: npm run test:commit-edit
+      - run: npm run test:import-dispatch
+      - run: npm run test:shared-utils
+      - run: npm run test:layering
+      - run: npm run test:did-update
+      - run: npm run test:whatif-review
+      - run: npm run test:bench-engines
+      - run: npm run test:level-now
+      - run: npm run test:a11y-i18n
+      - run: npm run test:baselines
+      - run: npm run test:lookahead
+      - run: npm run test:progress-attach
+      - run: npm run test:report-health
       # PostgreSQL is not available in this job: the runner prints a notice and exits 0 (the real run is the next job)
       - run: npm run test:server-pg
       - run: npm run build
