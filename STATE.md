@@ -3,7 +3,7 @@
 The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-05 (main 25a42b58 pushed, level with origin. On main since 4e6cf335: WS-001 subdomain per organisation in the API (Hub card T-64-01, now at agent-test-audit), HCK-006 explanations in batches of 40, `.gitattributes` LF for deploy scripts, `.csv` in the drop text, #pill full stop. NFR-003: the F80 optimiser (8d1d38d1) and alert scoring in F76 (25a42b58) leave the page from 2,000 activities, both pushed; the row stays partial. Gate on 381824a2 in a clean worktree: build, single-file size and 13 touched suites pass; full gate not rerun. PlanLab PRD 221 done / 36 partial / 7 missing, open rows in section 4 of `docs/prds/planlabai.prd.md`)
+Updated: 2026-10-05 (main f2879c85 pushed, level with origin. Today on main: Models tab card dropdown + Use for chat (7da55fa9, d438aeb4), test:deploy green on Windows (07616017, f049b597). NFR-003 (Hub T-88-12, held by claude-coord-1): 0e84b17f wait / dropped notes in F80 and F76, 9233e9f5 Spider proposal impact off the page, f2879c85 chat fragnet recovery search off the page; test:pl6-worker 70; the row stays partial (F17 / F25 outside the recorded run, Validation benchmarks, Drag Lab, RC Monte Carlo). Four subagents run in worktrees E:/devSchedule/wt-{qa,team,trial,nfr} on branches wt/qa-2026-10-05, wt/t-13-04-team, wt/t-15-trial, wt/nfr-003-rest: merge their commits into main after review; QA report lands in docs/qa/. PlanLab PRD open rows in section 4 of `docs/prds/planlabai.prd.md`)
 
 ## Where things are
 - Repo `yraveragework/yraverageSchedMate`. On `main`: PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing).
@@ -33,6 +33,7 @@ Updated: 2026-10-05 (main 25a42b58 pushed, level with origin. On main since 4e6c
 - F18 priority model + previous version, F19 backward / ALAP, F57 per-day availability, F11 minimise parallel, F66 per-field distributions, F51 crew agent, F45 IFC 4D, F37 academic tier, F67 FTP (register has the reasons).
 
 ## Next
+0. Review and merge the four worktree branches (wt/qa-2026-10-05 report only; wt/t-13-04-team; wt/t-15-trial; wt/nfr-003-rest), run the gate on main, push; then board_report T-88-12, T-13-04, T-15-02/03.
 1. Merge the canvas-alignment PR when CI is green; then the Pricing UI to server checkout, billing cancel / resume, real mail sender.
 2. Redeploy the Netlify preview once the owner approves; regenerate `airl-engine-singlefile.html` at release.
 3. Cross-cutting tooltip / right-click audit and four-panel layout review in the local session.
