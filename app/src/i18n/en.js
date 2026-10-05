@@ -4141,6 +4141,7 @@ export default {
   "spider.pp_finish": "Project finish",
   "spider.pp_duration": "Duration (working time)",
   "spider.parity_drag_pending": "computing…",
+  "spider.parity_rsc_wait": "The levelled plan is being checked in the background; it appears here when it is ready.",
   "spider.parity_drag_none": "not in the file",
   "spider.parity_project": "PROJECT",
   "spider.parity_live": "LIVE",

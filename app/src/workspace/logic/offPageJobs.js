@@ -8,6 +8,8 @@ import { optimiseScenario } from './optRun.js';
 import { generateStrategies } from './generate.js';
 import { scoreAlert, createAlert, answerAlert, changeSpec } from '../../alerts/store.js';
 import { runBench, determinism } from './perfMonitor.js';
+import { levelAroundLOE } from './loeLoading.js';
+import { spiderParityRsc } from '../../analysis/parity/spiderParity.js';
 
 const ALERT = { scoreAlert, createAlert, answerAlert, changeSpec }; // the store functions that score (two levellings each)
 
@@ -22,6 +24,8 @@ export const JOBS = {
   generate: generateStrategies, // generateAsync.js (chat "generate N strategies", GEN-015)
   alert: (name, live, ...args) => ALERT[name](E, live, ...args), // F76Window
   dragTable: (project, o) => E.computeDragTable(project, o), // state/schedule.js dragTable (Drag Lab): one pass per activity
+  levelPlan: (project, order) => levelAroundLOE(E, project, order), // F80Window planOf: a scenario's AIRL plan
+  parityRsc: (project, o) => spiderParityRsc(project, o), // state/spider.js spiderParityVals: the levelled trial of the parity card (up to twelve RSC runs)
   bench: (id) => runBench(E, id), // F25Window: a benchmark of 2,000 activities or more (its clock is the worker's)
   determinism: (project, o) => determinism(E, project, o), // F25Window: the day-grid rows; the Spider row is levelled in Spider workers
 };
