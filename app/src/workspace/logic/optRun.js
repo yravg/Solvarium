@@ -20,6 +20,7 @@ import { changeSet } from './scenarioOps.js';
 import { loeHold, reserveLOE, loeLoading } from './loeLoading.js';
 import { resolveEditIntent, applyEdits, compareCriticalPath, resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from '../../agent/generative.js';
+import { WANTS_GENERATIVE } from './generativeGate.js';
 import { parseXER, writeXER } from '../../io/xer.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -209,14 +210,17 @@ export async function parallelRestarts(project, o = {}, spawn = browserWorker) {
 }
 
 // ---- several what-ifs from one prompt (SCN-003): "add 10% to #Piling vs add 30% to #Piling; delay #Roof by 5 days"
-// GEN-014: a part may also be a generative what-if (another vessel, a sequence, a method, downtime): resolveGenerativeIntent -> applyIntent.
+// GEN-014: a part may also be a generative what-if (another vessel, a sequence, a method, downtime): resolveGenerativeIntent -> applyIntent. The generative
+// parser is asked first on generative wording (WANTS_GENERATIVE) so "30% monsoon downtime for the HLV" is a downtime what-if, never a 5-day delay on the
+// first number the edit parser finds; a part that neither parser accepts says why (the edit parser's warning, the generative question).
 export function promptScenarios(project, message, solve, cost = null) {
   const parts = String(message || '').replace(/^\s*(?:compare|what\s+if|bagaimana\s+(?:jika|kalau))\s*:?\s*/i, '').split(/\s+(?:vs\.?|versus|lawan)\s+|\s*;\s*/i).map(s => s.trim()).filter(Boolean);
   const scenarios = [], skipped = [];
   for (const prompt of parts) {
-    const r = resolveEditIntent(project, prompt);
+    const gen = WANTS_GENERATIVE.test(prompt) ? resolveGenerativeIntent(project, prompt) : null;
+    const r = gen ? { ok: false, kind: 'unknown' } : resolveEditIntent(project, prompt);
     if (r.ok) { scenarios.push({ name: prompt.slice(0, 60), prompt, edits: r.proposal.edits, project: { ...project, ...applyEdits(project, r.proposal.edits) } }); continue; }
-    const g = r.kind === 'unknown' ? resolveGenerativeIntent(project, prompt) : null;
+    const g = gen || (r.kind === 'unknown' ? resolveGenerativeIntent(project, prompt) : null);
     if (g && g.kind !== 'clarify' && g.kind !== 'generate' && g.kind !== 'save_top') {
       const x = applyIntent(project, g);
       if (x.ok) { scenarios.push({ name: prompt.slice(0, 60), prompt, intent: g, project: x.project, changeSet: x.changeSet, notes: x.notes, caveats: x.caveats, order: x.order }); continue; }
