@@ -115,8 +115,10 @@ export default class App extends React.Component {
     }
     // Model store: the dev server keeps keys (modelsetup.mjs); a static build
     // falls back to this browser's localStorage.
-    this.modelStore = browserStore(store);
-    openModelStore(store).then(ms => {
+    // QA-07: a session-only key lives in sessionStorage (gone when the tab closes)
+    const sessionKeys = (() => { try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null; } catch (e) { return bestEffort('sessionStorage blocked: session keys stay in memory')(e); } })();
+    this.modelStore = browserStore(store, globalThis.fetch, sessionKeys);
+    openModelStore(store, sessionKeys).then(ms => {
       this.modelStore = ms;
       this.setState(s => ({ agent: { ...s.agent, model: ms.initial, modelMode: ms.mode } }));
       this.refreshAiUsage();
