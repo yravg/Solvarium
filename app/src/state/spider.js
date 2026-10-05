@@ -45,7 +45,7 @@ export const spiderActions = {
     const prof = this.calcProfile(), a = this.project && this.project.spiderSource ? spiderAnalysis(this.project) : null;
     const parts = [tr('spider.stamp', { profile: this.calcProfileLabel(prof) })];
     const run = this.spiderRunOf(this.leveled);
-    if (prof === 'spider' && run) parts.push(run.picked ? tr('spider.stamp_best') : tr('spider.stamp_rsc', { field: tr('spider.field_' + run.options.field), dir: tr('spider.dir_' + run.options.direction) }));
+    if (prof === 'spider' && run) parts.push(run.optimised ? tr('spider.stamp_opt') : run.picked ? tr('spider.stamp_best') : tr('spider.stamp_rsc', { field: tr('spider.field_' + run.options.field), dir: tr('spider.dir_' + run.options.direction) }));
     if (prof === 'p6') { const mv = this.minuteView(); if (!mv || !mv.passed) parts.push(tr('spider.stamp_p6_unchecked')); }
     if (prof === 'spider' && a && a.ok && a.stale) parts.push(tr('spider.stamp_stale'));
     else if (prof === 'spider' && a && a.ok && a.edits) parts.push(tr('spider.stamp_edits', { n: a.edits }));
@@ -179,8 +179,8 @@ export const spiderActions = {
     this.calcPersist();
     if (!silent) {
       const h = Math.round(run.workingH * 100) / 100;
-      this.toastUndo(tr('spider.level_done', { name: run.picked ? tr('spider.level_best') : tr('spider.level_rsc'), h, cpm: Math.round(run.cpmWorkingH * 10) / 10, ms: Math.round(performance.now() - t0) }));
-      this.pushUpdate('level', run.picked ? tr('spider.level_best') : tr('spider.level_rsc'), tr('spider.level_detail', { finish: this.spiderFmt().dateLong(run.finish), links: run.links.length }));
+      this.toastUndo(tr('spider.level_done', { name: run.optimised ? tr('spider.level_opt') : run.picked ? tr('spider.level_best') : tr('spider.level_rsc'), h, cpm: Math.round(run.cpmWorkingH * 10) / 10, ms: Math.round(performance.now() - t0) }));
+      this.pushUpdate('level', run.optimised ? tr('spider.level_opt') : run.picked ? tr('spider.level_best') : tr('spider.level_rsc'), tr('spider.level_detail', { finish: this.spiderFmt().dateLong(run.finish), links: run.links.length }));
     }
     this.setState(s => ({ display: 'airl', calcRev: (s.calcRev || 0) + 1, menu: null, anim: { ...s.anim, phase: 'idle', playing: false, cursor: plan.events.length } }));
   },
@@ -400,7 +400,8 @@ export const spiderActions = {
       finish: fmt.dateLong(run.finish), workingH: Math.round(run.workingH * 100) / 100, cpmH: Math.round(run.cpmWorkingH * 100) / 100,
       links: run.links.length, rcCritical: run.resourceCritical.length, picked: run.picked ? tr('spider.picked', { field: tr('spider.field_' + run.picked.field), dir: tr('spider.dir_' + run.picked.direction) }) : null,
       variants: run.variants ? run.variants.map(v => ({ key: v.name, name: v.name, h: Math.round(v.workingUnits / (3600000 / run.unit) * 100) / 100 })) : null,
-      title: run.picked ? tr('spider.level_best') : tr('spider.level_rsc'), hasDrag: !!run.drag,
+      title: run.optimised ? tr('spider.level_opt') : run.picked ? tr('spider.level_best') : tr('spider.level_rsc'), hasDrag: !!run.drag,
+      optimised: run.optimised ? tr('spider.opt_detail', { base: run.optimised.base, baseH: Math.round(run.optimised.baseWorkingUnits / (3600000 / run.unit) * 100) / 100, n: run.optimised.evaluated, seed: run.optimised.seed, feasible: run.optimised.feasible ? tr('spider.opt_feasible') : tr('spider.opt_infeasible') }) : null,
     } : null;
     return {
       has, profile: prof, profileLabel: this.calcProfileLabel(prof), profiles, canSwitch: profiles.length > 1, active: prof === 'spider' && !!a && a.ok,
@@ -412,7 +413,7 @@ export const spiderActions = {
       level: has ? {
         available: prof === 'spider' && !!a && a.ok, on: !!run, fields, dirs, run: rr,
         open: st.menu === 'level', onToggle: () => this.setState(s => ({ menu: s.menu === 'level' ? null : 'level', exportOpen: false, twOpen: false })),
-        onAdvance: () => this.spiderLevelRun({ variant: 'advance' }), onBest: () => this.spiderLevelRun({ variant: 'best' }), onClear: () => this.spiderLevelClear(),
+        onAdvance: () => this.spiderLevelRun({ variant: 'advance' }), onBest: () => this.spiderLevelRun({ variant: 'best' }), onOptimise: () => this.spiderLevelRun({ variant: 'optimise' }), onClear: () => this.spiderLevelClear(),
         onDrag: () => this.spiderRscDragRun(),
         dragJob: this._spDragJob ? { subscribe: this._spDragJob.subscribe, get: this._spDragJob.get, onCancel: () => this.spiderRscDragCancel() } : null,
         variant: c.level.variant,

@@ -1274,3 +1274,48 @@ Probe `probe-scenarios-all-files.mjs` (now the gate `scripts/test-scenarios-all-
 - `agent.js` `buildEdits` `delay_start`: a start activity without predecessors moves its SNET / SO / MSO (or gets an SNET at the delay) instead of "No incoming relationships" — X21 Mobilization (dur 7, SNET day 516, no preds) was the dropped half of the Compare.
 Verified: test:scenarios-all-files 86, test:generative 155, test:generative-order 86, test:scenario-xlsx 57, test:agent, test:pl2-wire 47, test:autoresearch 64, test:locale-parity 81, vite build, test:singlefile-size. Books in `$TMPDIR/scenarios-all-files/` (snapshots `docs/snapshots/probe-2026-10-05/` untracked).
 Open: the agentSend gate regex for the shorter order phrasings (unchanged); the P1 WBS names carry the XER's own doubled quotes (`10"" - sour service`), source data, not a bug; `branchGroups` finds nothing on a PSPLIB net (one connected component by design).
+
+## 2026-10-05 Session spider-opt (claude-fable-5-1, worktree feat/spider-optplus): Spider Optimization pass and nightly Spider parity (E-1, E-3)
+
+What the handoff asked: close the "Optimization Plus gap" (road <= 224 h, bridge <= 1429 h) with an optimiser on the minute RSC model, feasibility verified, never relaxed.
+What the data says first: the `-2` / `-6` files behind those targets are TRIMMED exports (7 tables: project, activities, links, resources, obsCont; no
+calendars / days / assigns / delay reasons / DurPlan). Their `Start` / `Fin` strings are byte-identical to the RSC Advance exports of the same projects
+(road 17/17, bridge 36/36; checked in `test-spider-rsc.mjs`, the trimmed check). The 224 h / 1429 h are those same dates counted on the assumed Mon-Fri
+08-16 calendar the import falls back to without calendar tables (332.92 h / 2135 h on the real calendars). So the targets are not shorter schedules; a
+random sweep of 20,000 priority orders on the road never goes below 317.13 h, 8,000 on the bridge never below 2048.33 h, and the CPM bounds are 283.48 h
+/ 1491.67 h. The owner's question to Spider stays open; the gate now states the files' state honestly and compares them on that identity, not on 1/0.
+The REAL Optimization Plus exports exist in `E:/devSchedule/Generative Scheduler/sample projects/` (road x2, Project 1 easy, FinMat, Thesis bridge
+`_fix`, Duration Adjustment, ALICE x2) and are now mapped as `spider-rsc-i..m` in `app/spider.local.map.json` (relative `../../sample projects/...`).
+
+Built (all additive; `solveSpiderRsc` untouched except `segmentsOf` exported; RSC Advance 11/11 full exports exact, CPM 131/131):
+- `src/analysis/parity/spiderOptimize.js`: `spiderOptimize(net, model, { seed = 12, iters = 1500, kernel })` = the AIRL SA over priority orders
+  (same moves as `createLegacyOptimizer`: shift / swap / adjacent on the delayed-or-finishing pool) driving `solveSpiderRsc` through `priorityValues`
+  (one rank per task); seeds = the placement orders of the ten dispatch variants, so never longer than `bestOfDispatchVariants`; fixed evaluation count
+  (1,500 + seeds), deterministic; the best order must replay identically and pass `verifySpiderSchedule`, else `ok: false`.
+  `verifySpiderSchedule(net, model, res)`: independent feasibility check (start is a working instant, finish = end of the dd-th unit, data date and
+  StartDir floors, every link with its lag in the successor's calendar, fixed demands and pool members booked and allowed, capacity per working segment
+  of every resource with `f_UseInSched`). Objective = working units of the project calendar between first start and last finish, tie = mean finish index.
+- App: `spiderLevel.js` variant `'optimise'` (`LEVEL_VARIANTS`, `run.optimised = { workingUnits, base, baseWorkingUnits, evaluated, seed, improved,
+  feasible, priorityValues }`), Level menu button "Optimization (Solvarium)" (`level-spider-opt`), stamp `spider.stamp_opt`, summary line
+  `spider.opt_detail`, EN + ID; `runSpiderRscDrag` / `dragOptionsOf` re-level an optimised plan with its priority values; `normalizeLevelOptions` keeps
+  `optimise` in the saved record; default stays `advance`.
+- `test-spider-rsc.mjs`: Part 1 adds the synthetic case the ten variants miss (128 h -> 120 h, fixed count, deterministic, replay, Advance unchanged) and
+  the tampered-schedule checks of the verifier; Part 2: trimmed exports gated on identity with the Advance export + makespan, the Optimization Plus
+  section pairs a/i, g/j, c/m, d/l (pass reaches Spider's Opt Plus: 317.13 / 317.13 / 200 / 1910 h, all feasible) and e/k (bridge, reported: Spider's
+  Opt Plus export has Prep 8 and a Prior, 2050 vs 1823.33 h; on that file's data the pass gives 1823.33 = Spider). Writes `app/bench/spider-parity.json`
+  (RSC + optimiser part; `test-spider-golden.mjs` writes the CPM part). 136 checks with the exports, 65 without.
+- `test:spider-parity` (`scripts/test-spider-parity.mjs`: golden + rsc, SKIP without `AIRL_SPIDER_DIR` / `AIRL_SPIDER_MAP`), `scripts/nightly-local.mjs`
+  (`npm run nightly:local`: bench:optim --gate, bench:engines --quick --gate, test:spider-parity; owner-machine defaults filled in), `ci-suites.mjs` NOT_IN_CI entry,
+  `docs/TESTS.md` rows. The owner schedules `nightly-local.mjs` in Task Scheduler (not done here: no scheduler access from this session).
+- Benchmark page section 3b (`bench-engines-html.mjs` `renderSpiderParity`, from the JSON only): CPM 131/131, RSC 11/11 full + 2 trimmed, the
+  Optimization pass table; `docs/snapshots/2026-10-05-engine-benchmark.html` re-rendered. PRD rows ENG-024 (parity) and ENG-025 (pass) added, OPT-022
+  evidence points at 3b; `docs/references/engine-benchmark.md` Spider section.
+
+Gates run in the worktree (NODE_ENV=development): test:spider-golden 131, test:spider-rsc 136 (65 without exports), test:spider-parity, test:spider-app 232,
+test:spider-floats 185, test:spider-minute-cpm 110, test:spider 50, test:engine, test:pl3-engine 58, test:bench-engines 25, bench:engines --quick --gate
+(0.00 % on j30 / j60 / j120), test:ci-suites, test:dead, test:locale-parity 81, build, test:singlefile-size.
+
+Open: (1) Spider's answer on the `-2` / `-6` files (expected: a trimmed re-export of the Advance state; if they are something else the identity check
+in the gate will say so). (2) The Task Scheduler entry for `nightly-local.mjs` is the owner's. (3) `test:spider-ui` (Playwright) not re-run for the new
+menu button; the button has `data-testid="level-spider-opt"`. (4) The pass is on the page thread like best-of-variants (about 0.6 s road, 1.8 s bridge,
+6.7 s FinMat at 1,500 evaluations); from 2,000 activities it goes through the existing spider worker (`levelJob` -> `solveSpiderLevel`), untested at that size.

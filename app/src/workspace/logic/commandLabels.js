@@ -70,6 +70,7 @@ export const CMD_LABELS = {
   'distribute': ['Distribute down', 'Bagikan ke bawah'],
   'sort': ['Sort (start, finish, float, ID)', 'Urutkan (mulai, selesai, float, ID)'],
   'sort-clear': ['Initial row order', 'Urutan baris awal'],
+  'p6-dates': ['Show or hide P6 dates', 'Tampilkan atau sembunyikan tanggal P6'],
   'palette': ['Command palette', 'Palet perintah'],
   'hotkeys': ['Hotkeys and keyboard settings', 'Pintasan dan pengaturan keyboard'],
   'shortcut-overlay': ['Shortcut overlay', 'Lembar pintasan'],
