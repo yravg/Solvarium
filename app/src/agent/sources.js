@@ -15,6 +15,7 @@
 import { chipsToFilter, collectChips, crashAdvice, filterActivities, filterIsEmpty } from './agent.js';
 import { dcmaHealthScore } from './dcma.js';
 import { detectParadePatterns, inferSoftCodes } from './projectSummary.js';
+import { finishDayOf } from '../util/finishDay.js';
 
 const DATE = String.raw`\d{1,2}[-/ ](?:\d{1,2}|[A-Za-z]{3})[-/ ]\d{2,4}(?: \d{1,2}:\d{2})?`;
 const TOKEN = new RegExp(String.raw`(?<![A-Za-z\d#.,:])(?:${DATE}|\d[\d,]*(?:\.\d+)?)(?!\d)`, 'g');
@@ -68,7 +69,7 @@ function facts(app, msg, request) {
     return anyStr.get(text);
   };
   const project = new Map();
-  const head = (res, tag) => { if (!res || res.makespan == null) return; add(project, app.span(res), tag + ' project duration'); add(project, res.makespan, tag + ' elapsed days'); add(project, date(res.makespan), tag + ' finish'); };
+  const head = (res, tag) => { if (!res || res.makespan == null) return; add(project, app.span(res), tag + ' project duration'); add(project, res.makespan, tag + ' elapsed days'); add(project, date(finishDayOf(res.makespan)), tag + ' finish'); };
   head(base, 'CPM'); if (lev) head(cur, plan);
   if (sv) { const h = sv.view.headline(); add(project, h.dur, engine + ' project duration'); add(project, h.durH, engine + ' project duration (hours)'); addText(project, h.finishText, engine + ' finish'); }
   add(project, p.activities.length, 'activities'); add(project, p.resources.length, 'resources');

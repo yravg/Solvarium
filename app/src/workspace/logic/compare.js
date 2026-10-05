@@ -13,6 +13,7 @@
 //   planFinishes(o)             CPM against levelled / optimised: finish dates and the difference in days
 import { diffRevisions, defaultFieldSettings, matchActivities, CATS, CAT_LABEL, CHIPS, FIELDS } from '../../analysis/forensics/diff.js';
 import { prep, finishActivity, finishIso, startIso, dayIso, daysBetweenIso, wdDiff } from '../../analysis/forensics/rev.js';
+import { finishDayOf } from '../../util/finishDay.js';
 
 export const KINDS = ['baseline', 'project', 'previous'];
 export { CATS, CAT_LABEL, CHIPS, FIELDS, defaultFieldSettings };
@@ -119,10 +120,11 @@ export const withResult = (rec, kind, result) => ({ ...rec, results: { ...rec.re
 export const dropResult = (rec, kind) => { const results = { ...rec.results }; delete results[kind]; return { ...rec, results }; };
 
 // ---------------------------------------------------------------- CPM plan against the levelled / optimised plan
-// cpm / lev = results with makespan (calendar days) and makespanWd; both finish dates come from day 0 = startDate. The finish is the last working day.
+// cpm / lev = results with makespan (calendar days) and makespanWd; both finish dates come from day 0 = startDate. The finish is the last working day,
+// through engine finishDayOf: the same day the KPI strip, the Gantt and the agent print (UX-04).
 export function planFinishes({ cpm, lev, startDate, wd = false, label = 'Levelled' }) {
   if (!cpm || !startDate) return null;
-  const day = (r) => dayIso({ startDate }, Math.max(0, r.makespan - 1));
+  const day = (r) => dayIso({ startDate }, finishDayOf(r.makespan));
   const rows = [{ key: 'cpm', label: 'CPM', finish: day(cpm), days: cpm.makespan, wd: cpm.makespanWd }];
   if (lev && lev.ok !== false && lev.makespan != null) rows.push({ key: 'lev', label, finish: day(lev), days: lev.makespan, wd: lev.makespanWd });
   for (const r of rows) { r.deltaDays = r.days - cpm.makespan; r.deltaWd = r.wd != null && cpm.makespanWd != null ? r.wd - cpm.makespanWd : null; }
