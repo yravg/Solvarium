@@ -215,6 +215,8 @@ export default {
   'forensics.ld_date': '{id} · tanggal LD',
   'forensics.ld_rate': '‹tarif LD›',
   'forensics.ld_type': 'Jenis LD',
+  'forensics.rfd_date': 'Tanggal RFD',
+  'forensics.rfd_date_tip': 'Tanggal siap pengeboran atau target kedua lainnya (opsional). Buku skenario menampilkan float terhadap tanggal ini.',
   'forensics.left': 'keluar',
   'forensics.left_2': 'keluar · {left}',
   'forensics.library': 'Pustaka ▾',

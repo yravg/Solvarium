@@ -96,44 +96,49 @@ const FIN = ['FNLT', 'FO', 'MFO'], col = (n) => { let s = ''; for (n++; n; n = (
 const days = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 const doneOn = (e, id, day0, addDays) => { const S = e.res.S[id], F = e.res.F[id]; return S == null || F == null || !e.project.activities.some(a => a.id === id) ? null : addDays(day0, Math.max(S, F - 1)); };
 
-/** Key dates of a schedule: [{ act, name, contract (ISO | null), party }]. The contract register (analysis/forensics/eot.js) when it has
+/** Key dates of a schedule: [{ act, name, contract (ISO | null), rfd (ISO | null, the ready-for-drilling / second target date), party }]. The contract register (analysis/forensics/eot.js) when it has
  *  milestones tied to an activity; otherwise the activities with a finish constraint, that constraint being the contract date. */
 export function keyDates(project, register, day0, addDays) {
   const A = byId(project), ms = ((register && register.milestones) || []).filter(m => m.act && A.has(m.act));
-  if (ms.length) return ms.map(m => ({ act: m.act, name: m.name || A.get(m.act).name, contract: m.contract || null, party: m.ld || '' }));
-  return (project.activities || []).flatMap(a => { const c = [a.cstr, a.cstr2].find(x => x && FIN.includes(x.type)); return c ? [{ act: a.id, name: a.name, contract: addDays(day0, a.dur > 0 ? c.day - 1 : c.day), party: '' }] : []; });
+  if (ms.length) return ms.map(m => ({ act: m.act, name: m.name || A.get(m.act).name, contract: m.contract || null, rfd: m.rfd || null, party: m.ld || '' }));
+  return (project.activities || []).flatMap(a => { const c = [a.cstr, a.cstr2].find(x => x && FIN.includes(x.type)); return c ? [{ act: a.id, name: a.name, contract: addDays(day0, a.dur > 0 ? c.day - 1 : c.day), rfd: null, party: '' }] : []; });
 }
 
 // Cells of these tables: a number, a text, { d: ISO date }, { f: formula, v: its value }, { b: bold text }.
-// entries: [{ name, project, res, base }], the first is the reference. opts: { day0, addDays, rate (LD per day), title, plan (engine label), currency }.
-// Columns: key date, activity, contract date, then per scenario completion, float, (impact against the first), LD exposure.
+// entries: [{ name, project, res, base }], the first is the reference. opts: { day0, addDays, rate (LD per day), standbyRate (per day), title, plan (engine label), currency }.
+// Columns: key date, activity, contract date, RFD date, then per scenario completion, float, RFD float, (impact against the first), LD exposure.
+// Under the totals: standby days per scenario (the most days a key date ends after the first scenario; a cell to edit) x the standby rate.
 export function impactTable(entries, keys, opts) {
-  const { day0, addDays } = opts, rate = +opts.rate || 0, HEAD = 6, first = HEAD + 1, last = HEAD + keys.length;
-  const at = (i) => 3 + (i ? 3 + (i - 1) * 4 : 0), ldAt = (i) => at(i) + (i ? 3 : 2); // 0-based columns of scenario i
+  const { day0, addDays } = opts, rate = +opts.rate || 0, sRate = +opts.standbyRate || 0, cur = opts.currency ? ' (' + opts.currency + ')' : '', HEAD = 7, first = HEAD + 1, last = HEAD + keys.length;
+  const at = (i) => 4 + (i ? 4 + (i - 1) * 5 : 0), ldAt = (i) => at(i) + (i ? 4 : 3); // 0-based columns of scenario i
   const rows = [[{ b: 'Impact summary' + (opts.title ? ' · ' + opts.title : '') }],
-    ['Float = contract date minus completion, in calendar days; negative = late. Completion dates: ' + (opts.plan || 'AIRL') + ' plan.'],
-    ['LD rate per day' + (opts.currency ? ' (' + opts.currency + ')' : ''), rate, 'Edit the rate: the LD exposure follows.'], [],
-    ['', '', '', ...entries.flatMap((e, i) => [{ b: e.name }, '', '', ...(i ? [''] : [])])],
-    [{ b: 'Key date' }, { b: 'Activity' }, { b: 'Contract date' }, ...entries.flatMap((e, i) => [{ b: 'Completion' }, { b: 'Float (d)' }, ...(i ? [{ b: 'Impact vs ' + entries[0].name + ' (d)' }] : []), { b: 'LD exposure' }])]];
-  const total = entries.map(() => 0);
+    ['Float = contract date minus completion, RFD float = RFD date minus completion, in calendar days; negative = late. Completion dates: ' + (opts.plan || 'AIRL') + ' plan.'],
+    ['LD rate per day' + cur, rate, 'Edit the rate: the LD exposure follows.'], ['Standby rate per day' + cur, sRate, 'Edit the rate or the standby days: the standby cost follows.'], [],
+    ['', '', '', '', ...entries.flatMap((e, i) => [{ b: e.name }, '', '', '', ...(i ? [''] : [])])],
+    [{ b: 'Key date' }, { b: 'Activity' }, { b: 'Contract date' }, { b: 'RFD date' }, ...entries.flatMap((e, i) => [{ b: 'Completion' }, { b: 'Float (d)' }, { b: 'RFD float (d)' }, ...(i ? [{ b: 'Impact vs ' + entries[0].name + ' (d)' }] : []), { b: 'LD exposure' }])]];
+  const total = entries.map(() => 0), wait = entries.map(() => 0);
   keys.forEach((k, n) => {
     const r = first + n, d0 = doneOn(entries[0], k.act, day0, addDays);
-    rows.push([k.name, k.act, k.contract ? { d: k.contract } : 'n/a', ...entries.flatMap((e, i) => {
+    rows.push([k.name, k.act, k.contract ? { d: k.contract } : 'n/a', k.rfd ? { d: k.rfd } : 'n/a', ...entries.flatMap((e, i) => {
       const c = at(i), d = doneOn(e, k.act, day0, addDays), fl = d && k.contract ? days(k.contract, d) : null, ld = fl == null ? 0 : Math.max(0, -fl) * rate;
-      total[i] += ld;
-      return [d ? { d } : 'removed', fl == null ? 'n/a' : { f: 'C' + r + '-' + col(c) + r, v: fl },
-        ...(i ? [d && d0 ? { f: '$D' + r + '-' + col(c) + r, v: days(d0, d) } : 'n/a'] : []),
+      total[i] += ld; if (i && d && d0) wait[i] = Math.max(wait[i], days(d, d0));
+      return [d ? { d } : 'removed', fl == null ? 'n/a' : { f: 'C' + r + '-' + col(c) + r, v: fl }, d && k.rfd ? { f: 'D' + r + '-' + col(c) + r, v: days(k.rfd, d) } : 'n/a',
+        ...(i ? [d && d0 ? { f: '$E' + r + '-' + col(c) + r, v: days(d0, d) } : 'n/a'] : []),
         fl == null ? '' : { f: 'MAX(0,-' + col(c + 1) + r + ')*$B$3', v: ld }];
     })]);
   });
-  if (keys.length) rows.push([{ b: 'Total LD exposure' }, '', '', ...entries.flatMap((e, i) => { const c = col(ldAt(i)); return [...(i ? ['', '', ''] : ['', '']), { f: 'SUM(' + c + first + ':' + c + last + ')', v: total[i] }]; })]);
+  if (keys.length) {
+    const line = (label, cell) => [{ b: label }, '', '', '', ...entries.flatMap((e, i) => [...(i ? ['', '', '', ''] : ['', '', '']), cell(i, col(ldAt(i)))])], t = last + 1;
+    rows.push(line('Total LD exposure', (i, c) => ({ f: 'SUM(' + c + first + ':' + c + last + ')', v: total[i] })), line('Standby days', (i) => wait[i]),
+      line('Standby cost', (i, c) => ({ f: c + (t + 1) + '*$B$4', v: wait[i] * sRate })), line('Total exposure', (i, c) => ({ f: c + t + '+' + c + (t + 2), v: total[i] + wait[i] * sRate })));
+  }
   else rows.push(['No key date: add contract milestones in the Contract / EoT register, or a finish constraint on the activities that carry a contract date.']);
   rows.push([], [{ b: 'Notes' }]);
   entries.forEach((e, i) => {
     const ed = e.base ? changeSet({ activities: e.base }, e.project) : [];
     rows.push([e.name, (i ? '' : 'Reference. ') + (ed.length ? ed.length + ' edit' + (ed.length > 1 ? 's' : '') + ': ' + ed.slice(0, 6).map(c => c.id + ' ' + c.field + ' ' + (c.before ?? '') + ' > ' + (c.after ?? '')).join('; ') + (ed.length > 6 ? '; … (sheet Changes)' : '') : 'No edit.')]);
   });
-  return { name: 'Impact summary', rows, widths: [34, 14, 14, ...entries.flatMap((e, i) => (i ? [13, 10, 16, 14] : [13, 10, 14]))], merges: entries.map((e, i) => col(at(i)) + '5:' + col(ldAt(i)) + '5') };
+  return { name: 'Impact summary', rows, widths: [34, 14, 14, 14, ...entries.flatMap((e, i) => (i ? [13, 10, 12, 16, 14] : [13, 10, 12, 14]))], merges: entries.map((e, i) => col(at(i)) + '6:' + col(ldAt(i)) + '6') };
 }
 
 /** Scope and key dates of one entry: what the schedule holds per WBS (count, start, finish) and every key date with its contract date and party. */
@@ -143,13 +148,13 @@ export function scopeTable(entry, keys, opts) {
     const S = entry.res.S[a.id], F = entry.res.F[a.id]; if (S == null || a.id === 'START') continue;
     const w = g.get(a.wbs || '') || { n: 0, s: S, f: F }; w.n++; w.s = Math.min(w.s, S); w.f = Math.max(w.f, F); g.set(a.wbs || '', w);
   }
-  return { name: 'Scope and key dates', widths: [40, 14, 14, 30, 14], rows: [[{ b: 'Scope and key dates' + (p.name ? ' · ' + p.name : '') }],
+  return { name: 'Scope and key dates', widths: [40, 14, 14, 30, 14, 14], rows: [[{ b: 'Scope and key dates' + (p.name ? ' · ' + p.name : '') }],
     ['Dates: ' + entry.name + ', ' + (opts.plan || 'AIRL') + ' plan. Quantities of the scope of work (number of platforms, pipeline length) are not schedule data: they stay on the sheets of the source workbook.'], [],
     [{ b: 'Schedule' }], ['Activities', (p.activities || []).length], ['Resources', (p.resources || []).length], ['Key dates', keys.length], [],
     [{ b: 'Work breakdown' }, { b: 'Activities' }, { b: 'Start' }, { b: 'Finish' }],
     ...[...g].slice(0, 300).map(([w, x]) => [w || '(no WBS)', x.n, { d: addDays(day0, x.s) }, { d: addDays(day0, Math.max(x.s, x.f - 1)) }]), ...(g.size > 300 ? [['… ' + (g.size - 300) + ' more']] : []), [],
-    [{ b: 'Key date' }, { b: 'Activity' }, { b: 'Contract date' }, { b: 'Contract / party' }, { b: 'Completion' }],
-    ...keys.map(k => { const d = doneOn(entry, k.act, day0, addDays); return [k.name, k.act, k.contract ? { d: k.contract } : 'n/a', k.party, d ? { d } : '']; })] };
+    [{ b: 'Key date' }, { b: 'Activity' }, { b: 'Contract date' }, { b: 'Contract / party' }, { b: 'Completion' }, { b: 'RFD date' }],
+    ...keys.map(k => { const d = doneOn(entry, k.act, day0, addDays); return [k.name, k.act, k.contract ? { d: k.contract } : 'n/a', k.party, d ? { d } : '', k.rfd ? { d: k.rfd } : '']; })] };
 }
 
 export function compareRows(list, solve, cost = null) {

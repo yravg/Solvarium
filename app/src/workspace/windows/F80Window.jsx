@@ -98,7 +98,7 @@ export default function F80Window({ api }) {
     tables[0].rows.push([], ['Dates: ' + planName[engine] + ' plan'], [app.calcStamp()]);
     const c = app._custom && live.key === 'custom' ? app._custom : null, warnings = [];
     const notLev = entries.filter(e => planOf(e.project).used !== engine).length; if (notLev) warnings.push(t('ws.pls.plan_cpm', { n: notLev, engine: planName[engine] }));
-    const day0 = app.day0ISO(), o = { day0, addDays, rate: live.penaltyPerDay, currency: live.currency, title: live.name, plan: planName[engine] };
+    const day0 = app.day0ISO(), o = { day0, addDays, rate: live.penaltyPerDay, standbyRate: live.dayCost, currency: live.currency, title: live.name, plan: planName[engine] };
     let reg = null; try { reg = loadRegister(projectKey({ E, isDemo: app.state.datasetKey === 'construction', meta: { name: live.name } }), live, app.state.startDate); } catch { /* no register: the finish constraints are the key dates */ }
     const keys = keyDates(live, reg, day0, addDays);
     tables.unshift(impactTable(entries, keys, o), scopeTable(entries[0], keys, o));
