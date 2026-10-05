@@ -3,7 +3,7 @@
 // and the CPM plan against the levelled / optimised one. Logic: workspace/logic/compare.js over the forensic diff (analysis/forensics/diff.js).
 import React from 'react';
 import * as C from '../logic/compare.js';
-import { baselineOf } from '../logic/versions.js';
+import * as V from '../logic/versions.js';
 import { tagProject } from '../logic/schedulePage.js';
 import { fmtDate } from '../../projects/store.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
@@ -31,7 +31,10 @@ export default function F36Window({ api, props }) {
   const swap = !!rec.swap, settings = rec.fields || C.defaultFieldSettings();
   React.useEffect(() => { app.projLoad && app.projLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pick = C.pickCompared(kind, { rows, active, baseline: baselineOf(project), otherCode: other.code, otherVer: other.ver });
+  const [blSlot, setBlSlot] = React.useState('project'); // FEAT-08: project, contract or last-period baseline
+  const named = V.baselinesOf(project), choices = V.baselineChoices(project);
+  const slot = named[blSlot] ? blSlot : ((choices[0] || {}).slot || 'project');
+  const pick = C.pickCompared(kind, { rows, active, baseline: named[slot], otherCode: other.code, otherVer: other.ver });
   // the compared side is loaded from the store (read-only)
   React.useEffect(() => {
     let dead = false;
@@ -41,7 +44,7 @@ export default function F36Window({ api, props }) {
       try { const v = pick.tag != null ? tagProject(store, app.E, pick.cid, pick.tag) : await store.loadVersion(pick.cid); if (!v) throw new Error(t('ws.ver.tag_gone')); if (!dead) setCmpSide(C.sideOf(pick.label, v.project, v.startDate || startDate)); } catch (e) { if (!dead) setLoadErr(e.message); }
     })();
     return () => { dead = true; };
-  }, [kind, pick.cid, pick.tag, rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kind, pick.cid, pick.tag, rows.length, slot]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cur = C.sideOf(t('ws.cmp.current', { label: active ? active.cutoff.label : project.name }), project, startDate);
   const res = React.useMemo(() => {
@@ -83,6 +86,7 @@ export default function F36Window({ api, props }) {
         <span className="c4-title">{t('ws.cmp.title')}</span>
         <span className="c4-sub" data-testid="f36-sides">{d ? d.from + '  →  ' + d.to : (pick.label || '')}</span>
         <span className="c4-grow" />
+        {kind === 'baseline' && choices.length > 1 ? <select value={slot} onChange={e => setBlSlot(e.target.value)} aria-label={t('ws.ver.bl_slot')} data-testid="f36-bl-slot">{choices.map(c => <option key={c.slot} value={c.slot}>{t('ws.ver.bl_' + c.slot)}</option>)}</select> : null}
         {C.KINDS.map(k => <Btn key={k} kind={kind === k ? 'primary' : undefined} onClick={() => setKind(k)} data-testid={'f36-kind-' + k}>{t('ws.cmp.k_' + k)}</Btn>)}
         <Btn onClick={() => setSetup(s => !s)} data-testid="f36-setup-btn">{t('ws.cmp.setup')}</Btn>
       </div>

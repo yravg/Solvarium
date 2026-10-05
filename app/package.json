@@ -189,6 +189,14 @@
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
     "test:security": "node --no-warnings scripts/test-security.mjs",
     "test:a11y-i18n": "node scripts/test-a11y-i18n.mjs",
+    "test:baselines": "node scripts/test-baselines.mjs",
+    "test:lookahead": "node scripts/test-lookahead.mjs",
+    "test:progress-attach": "node scripts/test-progress-attach.mjs",
+    "test:report-health": "node scripts/test-report-health.mjs",
+    "test:discord": "node scripts/test-discord.mjs",
+    "test:mobile": "node scripts/test-mobile.mjs",
+    "test:activity-comments": "node scripts/test-activity-comments.mjs",
+    "test:curves": "node scripts/test-curves.mjs",
     "test:rtl": "node scripts/test-rtl.mjs"
   },
   "dependencies": {

@@ -16,16 +16,16 @@ import { DEFAULT_SETUP, normalizeSetup } from '../../workspace/logic/printSetup.
 import { setupOf, lobModel, lobScene, lobSvg } from '../../workspace/logic/lob.js';
 
 export const AUDIENCES = ['pmo', 'client', 'board', 'custom'];
-export const SECTIONS = ['decision', 'moved', 'caused', 'quality', 'risk', 'benchmark', 'kpi', 'gantt', 'qsra', 'tl'];
+export const SECTIONS = ['decision', 'moved', 'caused', 'quality', 'risk', 'benchmark', 'kpi', 'gantt', 'qsra', 'tl', 'health'];
 export const DECISION_FIRST = ['moved', 'caused', 'decision'];
 export const VISUALS = ['kpi', 'gantt', 'qsra', 'tl'];
-export const LABELS = { decision: 'Decision needed', moved: 'What moved', caused: 'What caused it', quality: 'Quality', risk: 'Risk', benchmark: 'Benchmark', kpi: 'Key figures', gantt: 'Gantt snapshot', qsra: 'QSRA chart', tl: 'Time-location chart' };
+export const LABELS = { decision: 'Decision needed', moved: 'What moved', caused: 'What caused it', quality: 'Quality', risk: 'Risk', benchmark: 'Benchmark', kpi: 'Key figures', gantt: 'Gantt snapshot', qsra: 'QSRA chart', tl: 'Time-location chart', health: 'Health checks' };
 const NARRATIVE = { quality: 'Quality', risk: 'Risk', benchmark: 'Benchmark' }; // the section of pack.js narrative() each key prints
 export const MAX_DRIVERS = 10;
 
 const tpl = (audience, name, sections, rules) => Object.freeze({ id: 'starter:' + audience, name, audience, builtin: true, sections, rules });
 export const STARTERS = Object.freeze([
-  tpl('pmo', 'PMO update', ['decision', 'moved', 'caused', 'kpi', 'quality', 'risk', 'benchmark', 'gantt', 'qsra', 'tl'], { maxLines: 0, hideNotRun: false, drivers: 5 }),
+  tpl('pmo', 'PMO update', ['decision', 'moved', 'caused', 'kpi', 'quality', 'health', 'risk', 'benchmark', 'gantt', 'qsra', 'tl'], { maxLines: 0, hideNotRun: false, drivers: 5 }),
   tpl('client', 'Client report', ['moved', 'caused', 'decision', 'kpi', 'gantt', 'risk'], { maxLines: 3, hideNotRun: true, drivers: 3 }),
   tpl('board', 'Board brief', ['decision', 'moved', 'caused', 'kpi'], { maxLines: 2, hideNotRun: true, drivers: 0 }),
 ]);
@@ -138,6 +138,22 @@ export function visuals(x) {
   return out;
 }
 
+// ------------------------------------------------------------------------------------------------ FEAT-24 health checks (the F85 assurance report as a section)
+const SEV_ORDER = ['fail', 'warn'];
+/** The F85 assurance findings (runHealth on this revision, F.findings) as statements: failing checks first, then warnings, heaviest first, each with its
+ *  activities; one statement when every check passes. The organisation's template and rules (maxLines, hideNotRun) apply as to any other section. */
+export function healthLines(F, rev) {
+  const cite = 'DCMA · ' + rev, rows = (F.findings || []).filter(f => SEV_ORDER.includes(f.status))
+    .sort((a, b) => SEV_ORDER.indexOf(a.status) - SEV_ORDER.indexOf(b.status) || (b.weight || 0) - (a.weight || 0));
+  if (!rows.length) return [line(`Every schedule check passes (${(F.findings || []).length} checks, score ${F.score}).`, cite)];
+  return [line(`Schedule assurance scores ${F.score}: ${F.sum.fail} check${F.sum.fail === 1 ? '' : 's'} fail, ${F.sum.warn} warn.`, cite),
+    ...rows.map(f => line(`${f.status === 'fail' ? 'Fail' : 'Warn'}: ${f.title}${f.message ? ' (' + f.message + ')' : ''}.`, cite, (f.ids || []).slice(0, 50)))];
+}
+
+/** FEAT-24 'report shared': the notice the distribution senders (alerts/notify.js deliver: e-mail, Slack, Teams, Discord) carry when a report is shared. */
+export const shareNotice = (rep, { by = '', link = '' } = {}) => ({ id: 'share:' + rep.template, status: 'open', title: `Report shared: ${rep.template}`,
+  line: `${rep.title}${by ? ' · shared by ' + by : ''} · ${rep.sections.map(s => s.label).join(', ')}${link ? ' · ' + link : ''}` });
+
 // ------------------------------------------------------------------------------------------------ the report of one audience
 /** t = template, x = { project, meta, F, sim, nar (pack.js narrative), rows (pack.js traced) }. -> { title, audience, template, sections: [{ key, label, lines?, visual? }], drivers } */
 export function audienceReport(t, x) {
@@ -145,7 +161,7 @@ export function audienceReport(t, x) {
   const sections = [];
   for (const key of t.sections) {
     if (VISUALS.includes(key)) { const v = vis[key]; if (!(rules.hideNotRun && v.status === 'not run')) sections.push({ key, label: LABELS[key], visual: v }); continue; }
-    let lines = df[key] || ((x.nar.sections.find(s => s.label === NARRATIVE[key]) || {}).lines || []).map(l => ({ ...l, ids: l.ids || [] }));
+    let lines = key === 'health' ? healthLines(x.F, x.meta.rev) : df[key] || ((x.nar.sections.find(s => s.label === NARRATIVE[key]) || {}).lines || []).map(l => ({ ...l, ids: l.ids || [] }));
     if (rules.hideNotRun) lines = lines.filter(l => l.status !== 'not run');
     if (rules.maxLines) lines = lines.slice(0, rules.maxLines);
     if (lines.length) sections.push({ key, label: LABELS[key], lines });
