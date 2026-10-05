@@ -76,7 +76,8 @@ export default function F85Window({ api, props }) {
   const explain = async () => {
     setEx(e => ({ ...e, busy: true, msg: t('ws.pl2s.x_busy', { model: mdl.name }) }));
     const r = await explainFlags(project, rv, mdl.chat), n = Object.keys(r.notes).length;
-    setEx(e => ({ notes: { ...e.notes, ...r.notes }, busy: false, msg: r.error ? t('ws.pl2s.x_fail', { e: r.error }) : r.unreadable ? t('ws.pl2s.x_unreadable') : t('ws.pl2s.x_done', { n, m: rv.flags.length, model: mdl.name }) }));
+    const bad = r.error || r.unreadable; // a batch that failed keeps the notes of the others: say both
+    setEx(e => ({ notes: { ...e.notes, ...r.notes }, busy: false, msg: [(n || !bad) && t('ws.pl2s.x_done', { n, m: rv.flags.length, model: mdl.name }), r.error && t('ws.pl2s.x_fail', { e: r.error }), r.unreadable && t('ws.pl2s.x_unreadable'), r.capped && t('ws.pl2s.x_capped', { cap: r.capped })].filter(Boolean).join(' ') }));
   };
   const chg = tab === 'prog' && ref ? H.changeChecks({ label: ref.label, project: ref.project, startDate: ref.startDate || app.state.startDate }, { label: t('ws.pl2s.h_open'), project, startDate: app.state.startDate }) : null;
 
