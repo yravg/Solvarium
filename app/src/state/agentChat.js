@@ -502,7 +502,7 @@ export const agentChatActions = {
         return {
           value: cfg.on ? prov.id : 'rules', model: prov.model,
           models: [...new Set([prov.model, ...(prov.models || [])].filter(Boolean))],
-          options: [{ id: 'rules', label: 'Rules (built-in)', ok: true }, ...PROVIDER_PRESETS.map(x => {
+          options: [{ id: 'rules', label: tr('ws.ag.rules_builtin'), ok: true }, ...PROVIDER_PRESETS.map(x => {
             const ok = providerReady(providerFor(cfg, x.id));
             return { id: x.id, label: x.name + (ok ? '' : ' — not connected'), ok };
           })],
@@ -539,7 +539,7 @@ export const agentChatActions = {
             { label: tr('models.key_storage'), ok: true, detail: ag.modelMode === 'hosted' ? tr('models.key_storage_hosted') : ag.modelMode === 'server' ? tr('models.key_storage_server') : tr('models.key_storage_browser') },
             ...(ag.aiUsage ? [{ label: tr('models.ai_usage'), ok: ag.aiUsage.used < ag.aiUsage.limit, detail: tr('models.ai_usage_detail', { used: ag.aiUsage.used, limit: ag.aiUsage.limit, time: new Date(ag.aiUsage.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) }] : []),
             { label: 'Models connected', ok: ready.length > 0, detail: ready.length ? ready.map(p => p.name).join(', ') : 'None yet. Fill a card and press Save & test.' },
-            { label: 'Chat default', ok: !cfg.on || !!(act && act.ready), detail: !cfg.on ? 'Rules (built-in).' : act && act.ready ? act.name + ' · ' + act.model : (act ? act.name : 'Provider') + ' is not connected, so the chat falls back to rules.' },
+            { label: 'Chat default', ok: !cfg.on || !!(act && act.ready), detail: !cfg.on ? tr('ws.ag.rules_builtin') + '.' : act && act.ready ? act.name + ' · ' + act.model : (act ? act.name : 'Provider') + ' is not connected, so the chat falls back to rules.' },
           ],
         };
       })(),
@@ -693,8 +693,9 @@ export const agentChatActions = {
     out.agProjectCode = tag.project;
     out.agPresetQuery = ag.presetQuery || '';
     out.onAgPresetQuery = (e) => { const q = e.target.value; this.setState(s => ({ agent: { ...s.agent, presetQuery: q } })); };
-    out.agPresets = PRESETS.filter(pr => !out.agPresetQuery || (pr.label + ' ' + pr.hint).toLowerCase().includes(out.agPresetQuery.toLowerCase())).map(pr => ({
-      id: pr.id, label: pr.label, hint: pr.hint, on: ag.preset === pr.label,
+    const pk = (pr) => String(pr.id).replace(/-/g, '_'), pl = (pr) => tr('ws.ag.p_' + pk(pr)), ph = (pr) => tr('ws.ag.h_' + pk(pr)); // T-17-14: the label and hint follow the UI language; the preset text sent to the parser stays English
+    out.agPresets = PRESETS.filter(pr => !out.agPresetQuery || (pr.label + ' ' + pr.hint + ' ' + pl(pr) + ' ' + ph(pr)).toLowerCase().includes(out.agPresetQuery.toLowerCase())).map(pr => ({
+      id: pr.id, label: pl(pr), hint: ph(pr), on: ag.preset === pr.label,
       onClick: () => this.startPreset(pr),
     }));
     out.agAnalysisPresets = ANALYSIS_PRESETS.map(pr => ({ id: 'an-' + pr.key, label: tr('agent.preset_' + pr.key), hint: presetQuestion(pr, this.project), onClick: () => this.agentSend(presetQuestion(pr, this.project)) }));
