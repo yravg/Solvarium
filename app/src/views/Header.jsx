@@ -177,7 +177,7 @@ export default function Header({ v, pv, app }) {
             {v.spider && v.spider.level && v.spider.level.available && v.spider.level.open ? <SpiderLevelMenu lv={v.spider.level} /> : null}
           </div>
           <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onOptimize} className="btn primary" data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize')}>{v.optimizeLabel}</button>
+            {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className="btn primary" data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize')}>{v.optimizeLabel}</button>}
             <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn primary caret' + (v.twOpen ? ' on' : '')}>▾</button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
@@ -273,7 +273,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             {lv && lv.open ? <SpiderLevelMenu lv={lv} /> : null}
           </div>
           <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') : undefined)}>{v.optimizeLabel}</button>
+            {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') : undefined)}>{v.optimizeLabel}</button>}
             <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn caret' + (v.twOpen ? ' on' : '')}>▾</button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>

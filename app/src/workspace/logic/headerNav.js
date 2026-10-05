@@ -51,3 +51,7 @@ export function groupTarget(gid, last = {}) {
   return g ? (g.tabs.includes(last[gid]) ? last[gid] : g.tabs[0]) : null;
 }
 export function rememberLast(last, tab) { const g = groupOf(tab); return g ? { ...last, [g]: tab } : last; }
+
+// UI-001: the right actions of PlanLab's global chrome (Share, Changes, Clone schedule, AI) and the dated breadcrumb segments ("name / data date").
+export const RIGHT_ACTIONS = ['share', 'changes', 'clone', 'ai'];
+export const crumbLabel = (x) => { const name = x && (x.label || x.name) || '', d = x && (x.cutoff_date || x.dataDate); return d ? name + ' / ' + d : name; };
