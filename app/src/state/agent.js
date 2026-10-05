@@ -48,8 +48,18 @@ export const agentActions = {
     this.setState(s => ({ agent: { ...s.agent, modelTests: { ...s.agent.modelTests, [id]: { busy: true } } } }));
     let r;
     try { r = await this.modelStore.test(id, patch); } catch (e) { r = { ok: false, detail: e.message }; }
-    this.setState(s => ({ agent: { ...s.agent, model: r.cfg || s.agent.model, modelTests: { ...s.agent.modelTests, [id]: { ok: r.ok, detail: r.detail || '', count: (r.models || []).length } } } }));
+    this.setState(s => ({ agent: { ...s.agent, model: r.cfg || s.agent.model, modelTests: { ...s.agent.modelTests, [id]: { ok: r.ok, detail: r.detail || '', count: (r.models || []).length, account: r.account || '', at: Date.now() } } } }));
     return r;
+  },
+  // "Test chat" on a provider card: one real answer through the same route the chat uses (a sign-in or key check alone does not prove that)
+  async agentModelPing(id) {
+    const set = (ping) => this.setState(s => ({ agent: { ...s.agent, modelTests: { ...s.agent.modelTests, [id]: { ...(s.agent.modelTests || {})[id], ping } } } }));
+    set({ busy: true });
+    const t = Date.now();
+    try {
+      const r = await this.modelStore.chat(id, '', 'Answer with one word.', [{ role: 'user', content: 'Say OK.' }]);
+      set({ ok: true, s: ((Date.now() - t) / 1000).toFixed(1), text: String(r.text || JSON.stringify(r.toolArgs || '')).slice(0, 60) });
+    } catch (e) { set({ ok: false, detail: e.message }); }
   },
   // Accuracy benchmark (evalset.js) on the built-in construction project:
   // the rule parser, the model alone (its tool args only), and the pipeline
