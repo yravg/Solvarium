@@ -2,14 +2,16 @@
 // A view lists the window that shows it; id null = no such window in the app yet (it is listed, disabled, never faked).
 export const RIGHT_VIEWS = [
   { key: 'timeloc', id: 'F72' },   // time-location chart
-  { key: 'combined', id: null },
+  { key: 'combined', id: 'F72', props: { view: 'combined' } }, // chart over the Gantt table, one window (F72 `view`)
   { key: 'evaluation', id: 'F85' }, // health checks
   { key: 'summary', id: 'F10' },    // calculation report
   { key: 'progress', id: 'F34' },   // performance input
-  { key: 'poap', id: null },
-  { key: 'map', id: null },
+  { key: 'poap', id: null }, // no source says what POAP shows (PRD 3.1 only names it): listed disabled, never faked
+  { key: 'map', id: 'F72', props: { view: 'map' } }, // the 2D plan of the zones (F72 tab 2D), the nearest thing this app has to a site map
 ];
-const IDS = RIGHT_VIEWS.filter(v => v.id).map(v => v.id);
+const IDS = [...new Set(RIGHT_VIEWS.filter(v => v.id).map(v => v.id))];
+/** which of the seven views a right-pane window shows */
+export const viewOf = (win) => { if (!win) return null; const v = RIGHT_VIEWS.find(x => x.id === win.id && (x.props ? x.props.view === (win.props && win.props.view) : !(win.props && win.props.view))); return v ? v.key : null; };
 export const rightRows = (has) => RIGHT_VIEWS.map(v => ({ ...v, available: !!v.id && !!has(v.id) }));
 
 // the right view in front (the focused one, else the newest open) and every window key that is a right view
@@ -19,6 +21,7 @@ export const frontRight = (ws) => {
   const k = Object.keys(wins).filter(k => IDS.includes(wins[k].id)).pop();
   return k ? wins[k].id : null;
 };
+export const frontRightWin = (ws) => { const wins = (ws && ws.wins) || {}, f = ws && ws.focus && wins[ws.focus]; if (f && IDS.includes(f.id)) return f; const k = Object.keys(wins).filter(k => IDS.includes(wins[k].id)).pop(); return k ? wins[k] : null; };
 export const rightKeys = (ws) => Object.keys((ws && ws.wins) || {}).filter(k => IDS.includes(ws.wins[k].id));
 
 const KEY = 'airl.ws.F88.panes', PANES = ['left', 'agent'];
