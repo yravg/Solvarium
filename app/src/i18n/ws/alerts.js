@@ -10,6 +10,7 @@ const S = {
   'ws.alr.edit': ['Alert change', 'Perubahan peringatan'],
   'ws.alr.created': ['Alert created', 'Peringatan dibuat'],
   'ws.alr.scoring': ['Scoring the alert on {n} activities…', 'Menilai peringatan pada {n} aktivitas…'],
+  'ws.alr.score_dropped': ['The schedule changed while the alert was scored, so that score was dropped. Send it again on the schedule on screen', 'Jadwal berubah saat peringatan dinilai, jadi penilaian itu dibuang. Kirim lagi pada jadwal di layar'],
   'ws.alr.computed': ['Recommendations computed', 'Rekomendasi dihitung'],
   'ws.alr.answered': ['Alert answered', 'Peringatan dijawab'],
   'ws.alr.renamed': ['Recommendation renamed', 'Rekomendasi diganti nama'],

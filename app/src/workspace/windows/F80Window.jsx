@@ -15,6 +15,7 @@ import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../lo
 import { projectHash } from '../logic/refBooks.js';
 import { markSoftXer, compareTwo } from '../logic/optRun.js';
 import { optimiseAsync } from '../logic/optAsync.js';
+import { BIG } from '../logic/offPage.js';
 import { normalizeLevers, normalizeExclusion, LEVER_KINDS } from '../logic/optSoft.js';
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
@@ -70,17 +71,18 @@ export default function F80Window({ api }) {
   };
   // OPT-007 / RPL-001: Optimize the schedule on screen (a scenario too, once switched to); the result is a new scenario for review and Accept.
   // NFR-003: from 2,000 activities the run is made in a worker (optAsync.js); under it, on the UI thread for its 1.5 s budget.
-  // A second click while one runs starts none; the answer for a schedule that changed meanwhile is dropped.
+  // A second click while one runs starts none; the answer for a schedule that changed meanwhile is dropped, and the note says so.
+  // During a worker run the note says the search is running in the background (the button alone is held and aria-busy).
   const optimise = async () => {
     if (busy) return;
-    setBusy(true); setMsg('');
+    setBusy(true); setMsg(live.activities.length >= BIG ? t('ws.pls.opt_wait', { n: live.activities.length }) : '');
     try { await optimiseRun(); } catch (err) { setMsg(String((err && err.message) || err)); }
     setBusy(false);
   };
   const optimiseRun = async () => {
     const meta = scenarioMeta(list, { name: name || t('ws.pls.opt_name'), creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
     const x = await optimiseAsync(withCal(live), { run: meta.id, budgetMs: 1500, seed: 12, levers, exclusion: excl, cfg: opt.cfg, ...(levers.softLinks.length || opt.cfg ? { engine: 'anneal' } : {}) });
-    if (app.project !== live) return;
+    if (app.project !== live) { setMsg(t('ws.pls.opt_dropped')); return; }
     const entry = { ...meta, run: meta.id, project: x.scenario.project, base: app.cloneProject(live).activities, order: x.order, orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: true, evaluation: x.evaluation.rows, caveats: x.caveats };
     save([...(app.scenarios || []), entry]); setName(''); setSelId(entry.id); setMsg('');
   };
