@@ -193,7 +193,7 @@ export default function F36Window({ api, props }) {
           <Sec title={t('ws.cmp.plans')} testid="f36-plans">
             {plans ? (
               <table className="c4-tbl"><thead><tr><th>{t('ws.cmp.plan')}</th><th>{t('ws.cmp.finish')}</th><th className="n">{t('ws.cmp.days')}</th><th className="n">{t('ws.cmp.vs_cpm')}</th></tr></thead>
-                <tbody>{plans.rows.map(r => <tr key={r.key} data-testid={'f36-plan-' + r.key}><td>{r.label}</td><td>{fmtDate(r.finish)}</td><td className="n c4-mono">{r.days}</td><td className="n c4-mono">{r.key === 'cpm' ? '' : (r.deltaDays > 0 ? '+' : '') + r.deltaDays + ' d'}</td></tr>)}</tbody></table>
+                <tbody>{plans.rows.map(r => <tr key={r.key} data-testid={'f36-plan-' + r.key}><td>{r.label}</td><td>{fmtDate(r.finish)}</td><td className="n c4-mono">{(r.wd != null ? r.wd + ' wd · ' : '') + r.days + ' d'}</td><td className="n c4-mono">{r.key === 'cpm' ? '' : (r.deltaWd != null ? (r.deltaWd > 0 ? '+' : '') + r.deltaWd + ' wd · ' : '') + (r.deltaDays > 0 ? '+' : '') + r.deltaDays + ' d'}</td></tr>)}</tbody></table>
             ) : null}
             {plans && plans.rows.length < 2 ? <div className="c8-bar" style={{ marginTop: 6 }}><span className="c4-note">{t('ws.cmp.no_lev')}</span><Btn onClick={() => app.runLevel(false)} data-testid="f36-level">{t('ws.cmp.level')}</Btn></div> : null}
           </Sec>

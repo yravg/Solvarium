@@ -17,6 +17,7 @@
     "test:timeline": "node scripts/test-timeline.mjs",
     "test:xer": "node scripts/test-xer.mjs",
     "test:xer-tz": "node scripts/test-xer-tz.mjs",
+    "test:finish-date": "node scripts/test-finish-date.mjs",
     "test:project-setup": "node scripts/test-project-setup.mjs",
     "test:crash": "node scripts/test-crash.mjs",
     "test:accel": "node scripts/test-accel.mjs",

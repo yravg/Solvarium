@@ -427,7 +427,7 @@ async function versionKeeps(key, value) {
     activities: acts || [{ id: 'A', name: 'A', dur: 10, preds: [], req: {}, cal: 'c', cost: 1000 }, { id: 'B', name: 'B', dur: 5, preds: [{ id: 'A', type: 'FS', lag: 0 }], req: {}, cal: 'c', cost: 500 }], ...extra });
   const tiles = (p, o = {}) => Object.fromEntries(indicatorTiles({ project: p, cpm: E.solveCPM(p), fmtDate: (t) => 'D' + t, ...o }).map(t => [t.key, t]));
   const t0 = tiles(base());
-  eq(t0.finish.value, 'D15', 'F52: finish tile shows the finish date');
+  eq(t0.finish.value, 'D14', 'F52: finish tile shows the finish date (the last working day, UX-04)');
   eq(t0.finish.sub, 'no deadline set', 'F52: no deadline, no margin');
   ok(t0.finish.hit === null, 'F52: ... and no signal colour');
   eq([tiles(base({ deadlineWd: 20 })).finish.hit.code, tiles(base({ deadlineWd: 18 })).finish.hit.code, tiles(base({ deadlineWd: 14 })).finish.hit.code], ['G', 'A', 'R'], 'F52: margin 5 wd green, 3 wd amber, -1 wd red');
@@ -463,7 +463,7 @@ async function versionKeeps(key, value) {
   eq(Object.keys(t0), ['finish', 'cost', 'spi', 'cpi', 'sp', 'buffer'], 'F52: the six tiles in order');
   // the Riverside demo itself: finish, cost; SPI/CPI/SP/buffer honestly unavailable
   const rp = E.buildConstruction(), rt = tiles(rp);
-  ok(rt.finish.value === 'D129' && rt.cost.state === 'ok' && rt.spi.state === 'unavailable' && rt.cpi.state === 'unavailable', 'F52: on the demo the finish and cost tiles are real, SPI and CPI say why they are not');
+  ok(rt.finish.value === 'D128' && rt.cost.state === 'ok' && rt.spi.state === 'unavailable' && rt.cpi.state === 'unavailable', 'F52: on the demo the finish and cost tiles are real, SPI and CPI say why they are not');
 }
 {
   // exports: signal colours reach the SVG and the XLSX

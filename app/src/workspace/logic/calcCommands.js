@@ -15,6 +15,7 @@ import { networkFromSpider } from '../../analysis/parity/network.js';
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
 import { APP_VERSION } from '../../version.js';
+import { finishDayOf } from '../../util/finishDay.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -51,7 +52,7 @@ export function engineLabel(app, kind) {
 function finishOf(app, ctx) {
   if (ctx.spiderOn && app.spiderHeadline) { const h = app.spiderHeadline(ctx.kind === 'level' ? 'rsc' : 'cpm'); if (h) return { wd: h.dur, text: h.finishText }; }
   const p = ctx.plan; if (!p) return { wd: null, text: null };
-  return { wd: app.span ? app.span(p) : p.makespanWd, text: app.fmtDate ? app.fmtDate(p.makespan) : null };
+  return { wd: app.span ? app.span(p) : p.makespanWd, text: app.fmtDate ? app.fmtDate(finishDayOf(p.makespan)) : null };
 }
 
 export function evaluate(app, o = {}) {

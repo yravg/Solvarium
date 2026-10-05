@@ -306,6 +306,8 @@ function placeLOE(project, map, succLinks, id, S, F, DD) {
   return wdBetween(cal, s, f);
 }
 export function wdBetween(cal, s, f) { return wdBefore(cal, f) - wdBefore(cal, s); }
+// the project finish as a calendar day (UX-04): one convention for every screen, see util/finishDay.js
+export { finishDayOf } from '../util/finishDay.js';
 // Working days of `cal` before day t, continued as one-per-day outside the grid (negative days, past the horizon) so
 // float stays finite and ordered for constraint-induced extrapolated dates. On a calendar where every day works this
 // is t itself, so float on a continuous calendar is exactly the elapsed-day difference it always was.

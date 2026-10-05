@@ -7,6 +7,7 @@ import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';
 import { userPref } from '../util/userPrefs.js';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
+import { finishDayOf } from '../util/finishDay.js';
 
 export const scenarioActions = {
   // ---------- updates feed (append-only, newest first) ----------
@@ -70,7 +71,7 @@ export const scenarioActions = {
       this.project, proposal, (proj) => this.schedule().cpm(proj), (res) => this.span(res),
     );
     if (!impact) return proposal;
-    impact.finishLabel = this.fmtDate(impact.makespanAfter);
+    impact.finishLabel = this.fmtDate(finishDayOf(impact.makespanAfter));
     impact.unit = unit;
     return { ...proposal, impact };
   },
