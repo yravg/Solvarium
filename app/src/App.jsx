@@ -253,7 +253,7 @@ export default class App extends React.Component {
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'), onShare: () => this.wsOpen('F65'),
       anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),
       objChips,
-      toast: st.toast ? { text: st.toast, onUndo: this._undo ? this.undo : null, onClose: () => this.setState({ toast: null }) } : null,
+      toast: st.toast ? { text: st.toast, onUndo: this._undo ? this.undo : null, onReplay: this._toastReplay && this.leveled && /^Leveled/.test(st.toast) ? () => this.levelReplay() : null, onClose: () => this.setState({ toast: null }) } : null,
     };
 
     if (!ready) {
@@ -284,13 +284,13 @@ export default class App extends React.Component {
     const geom = this.ganttGeom(dd);
     const histos = this.histoGeom(dd, geom);
     const unit = this.unit();
-    const shownRes = dd.res || this.baseline;
-    const costs = E.computeCosts(p, shownRes);
-    const overN = this.overloadCount(dd);
+    const kd = this.kpiView(dd); // UX-02: during a placement replay the KPIs read the final plan
+    const costs = E.computeCosts(p, kd.res || this.baseline);
+    const overN = this.overloadCount(kd);
     const isCon = p.defaultCal === 'wd5';
 
     // ------- KPIs -------
-    const spanShown = isCon ? (dd.kind === 'placing' ? E.wdBefore(p.calendars[p.defaultCal], dd.makespan) : this.span(shownRes)) : (dd.kind === 'placing' ? dd.makespan : shownRes.makespan);
+    const kRes = kd.res || this.baseline, spanShown = isCon ? this.span(kRes) : kRes.makespan;
     const baseSpan = this.span(this.baseline);
     const delta = spanShown - baseSpan;
     const phase = st.anim.phase;
@@ -308,13 +308,13 @@ export default class App extends React.Component {
     const an = xerSrc && dd.kind === 'cpm' && !dd.crashed ? analysisDates({ project: p, source: { xer: xerSrc }, startDate: st.startDate, an: st.an }) : null;
     const anFinish = an && an.parity.state === 'passed' && an.finish != null ? an.finish : null;
     const kpis = [
-      { key: 'dur', label: 'Duration', value: String(spanShown), unit, sub: isCon ? shownRes.makespan + ' elapsed · ' + Math.ceil(shownRes.makespan / 7) + ' weeks' : 'elapsed days', color: '#16261F', onClick: toGantt },
+      { key: 'dur', label: 'Duration', value: String(spanShown), unit, sub: isCon ? kRes.makespan + ' elapsed · ' + Math.ceil(kRes.makespan / 7) + ' weeks' : 'elapsed days', color: '#16261F', onClick: toGantt },
       { key: 'cost', label: 'Total cost', value: this.fmtMoney(costs.total), unit: '', sub: `time ${this.fmtMoney(costs.timeCost)} · idle ${this.fmtMoney(costs.idleCost)} · LDs ${this.fmtMoney(costs.penalty)}`, color: st.objective === 'cost' ? '#D9482B' : '#16261F', onClick: () => this.setState({ tab: 'data', tour: -1 }) },
       { key: 'over', label: 'Overloaded res-days', value: String(overN), unit: '', sub: overN ? 'plan not executable' : 'within capacity', color: overN ? '#D9482B' : '#2F6B4F', onClick: () => this.setState(s => ({ tab: 'gantt', tour: -1, gantt: { ...(s.gantt || {}), view: 'res' } })), action: act('level', 'Level now', () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim'))) },
       { key: 'cpm', label: 'vs CPM logic bound', value: (delta >= 0 ? '+' : '−') + Math.abs(delta), unit: unit, sub: 'CPM ' + baseSpan + unit + ' ignores crews', color: delta > 0 ? '#B4451F' : '#2F6B4F', onClick: () => this.setState({ tab: 'sim', tour: -1 }), action: act('optimize', 'Optimize', () => this.runOptimize()) },
-      { key: 'finish', label: 'Finish date', value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(dd.makespan), unit: '',
+      { key: 'finish', label: 'Finish date', value: anFinish != null ? fmtMoment(anFinish, ((st.an || {}).parity || {}).display || 'h:mm', { year4: true }) : this.fmtDate(kd.makespan), unit: '',
         sub: anFinish != null ? 'P6-parity CPM · minute calendars' : an ? 'engine dates · P6 parity ' + an.parity.state + (an.parity.reason ? ': ' + an.parity.reason : an.parity.mismatches ? ' (' + an.parity.mismatches + ' mismatches)' : '')
-          : blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + dd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
+          : blVar == null ? 'start ' + this.fmtDate(0) + ' · ' + kd.makespan + ' elapsed d' : (blVar > 0 ? '+' : blVar < 0 ? '−' : '±') + Math.abs(blVar) + ' ' + unit + ' vs baseline',
         subColor: blVar == null ? null : blVar <= 0 ? '#2F6B4F' : blVar <= 7 ? '#C88A2D' : '#D9482B',
         color: '#16261F', onClick: toGantt,
         action: act('accelerate', 'Ask agent to accelerate', () => this.startPreset(PRESETS.find(x => x.id === 'accelerate'), { tab: 'agent', tour: -1 })) },
@@ -589,7 +589,7 @@ export default class App extends React.Component {
       importSummary: st.importPanel ? st.importSummary : null, importPreview: st.importPreview || null, sheetPick: st.sheetPick || null, onSheetConfirm: this.sheetPickConfirm, onSheetCancel: () => this.setState({ sheetPick: null }), onPreviewPick: this.previewPick, onPreviewConfirm: this.previewConfirm, onPreviewCancel: () => this.setState({ importPreview: null }), onImportPanelClose: () => this.setState({ importPanel: false }), onOpenScorecard: () => this.setState(s => ({ tab: 'assurance', menu: null, importPanel: false, sub: { ...s.sub, assurance: 'scorecard' } })), onImportAction: this.relinkImport, onLogicOpen: this.logicOpen, logicNeeded: !!(st.importPanel && this.project && this.logicDetect().needed), logic: st.logic || null, dropOver: !!st.dropOver,
       engineStatus: `engine ok · ${p.activities.length} activities · ${p.resources.length} resources`,
       spider: this.spiderVals(st), spiderParity: st.tab === 'valid' ? this.spiderParityVals() : null, calcStamp: this.calcStamp(),
-      onLevel: () => this.levelAsync(true),
+      onLevel: () => this.levelAsync(st.tab === 'sim'), // UX-02: final plan at once; the placement replay plays on Simulate or from the toast
       onOptimize: () => this.runOptimize(),
       optimizeLabel: phase === 'searching' ? (st.anim.playing ? 'Pause search' : 'Resume') : 'Optimize ▸',
       onReset: () => this.reset(),
@@ -642,7 +642,7 @@ export default class App extends React.Component {
         if (phase === 'placing') { const c = Math.min(st.anim.cursor + 1, this.levelEvents.length); this.setState({ anim: { ...st.anim, cursor: c, playing: false } }); }
         else if (phase === 'searching' && this._opt && this._opt.step) { const e = this._opt.step(); this.pushConv(e); if (e.accepted || e.isBest) this.pushLog(e); this.setState({ convRev: st.convRev + 1, anim: { ...st.anim, playing: false } }); if (this._opt.iter >= this._optTarget) this.completeSearch(); }
       },
-      speedChips, phaseText, progressPct, onSkipPhase: this.skipPhase,
+      speedChips, phaseText, progressPct, onSkipPhase: this.skipPhase, replaying: st.anim.phase === 'placing', // UX-02: Skip to result in the header while a replay runs
       onRestartTour: () => this.setState({ tour: 0, tab: 'sim' }),
       // drag lab
       dlSamples, dlModeChips, dlIsDataset, dlNote: dlNotes[dls.sample],

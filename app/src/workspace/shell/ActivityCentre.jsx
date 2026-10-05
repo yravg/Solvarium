@@ -64,6 +64,7 @@ export function ToastStack({ app, v }) {
         <div className={'toast' + (AC.isErrorToast(cur.text) ? ' error' : '')} data-testid="toast" role="status">
           <span>{cur.text}</span>
           {cur.onUndo ? <button onClick={cur.onUndo} data-testid="toast-undo">Undo</button> : null}
+          {cur.onReplay ? <button type="button" onClick={cur.onReplay} data-testid="toast-replay" title={tr('shell.level_replay_tip')}>{tr('shell.level_replay')}</button> : null}
           {em && em.details ? <button type="button" data-testid="toast-details" aria-expanded={more ? 'true' : 'false'} onClick={() => setMore(m => !m)}>{tr('ws.act.details')}</button> : null}
           {em && em.canRetry ? <button type="button" data-testid="toast-retry" onClick={() => { const x = toasts.extra(cur.text); cur.onClose(); x.retry(); }}>{tr('ws.act.retry')}</button> : null}
           <button type="button" className="lnk" data-testid="toast-centre" title={tr('ws.act.title')} onClick={() => app.setState({ menu: 'activity' })}>{tr('ws.act.title')}</button>
