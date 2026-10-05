@@ -3259,6 +3259,8 @@ export default {
   'builder.p_max': "{id}: the value is above the maximum of the template",
   'builder.p_formula': "The duration formula {id} cannot be read",
   'builder.template': "From a template",
+  'builder.pdf': "From a PDF",
+  'builder.pdf_error': "The PDF is read as text only (first pages). {msg}",
   'builder.template_back': "Describe the project",
   'builder.tpl_hint': "Pick a template, set its parameters, then build. Nothing is saved until you accept.",
   'builder.tpl_pick': "Template",
