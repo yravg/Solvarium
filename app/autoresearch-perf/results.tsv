@@ -9,3 +9,5 @@ timestamp	knobs_sha	score	gzip_kb	lcp_ms	tbt_ms	ready_ms	heap_mb	chunks	suites	s
 2026-10-05T08:32:26.047Z	f1e2ed9	1269.6	886	3000	836	4470	13.4	275	pass	keep	knob: modulePreloadPolyfill false | score 1336.9 -> 1269.6
 2026-10-05T08:40:00.000Z	-	-	886	-	-	-	-	275	-	reverted	modulePreloadPolyfill false: kept on noise; 4 repeat --once runs (false 1402.5/1398.8, true 1381.6/1384.4) show no gain; knob back to true, NOISE 15 -> 60, best.json re-anchored
 2026-10-05T08:38:43.089Z	3d1f897	1328.3	886	3220	1203	5553	13.4	275	pass	baseline	re-anchor after the noise fix (tree = commit b90dbf11 knobs)
+2026-10-05T09:04:39.719Z	c35c75f	1257.6	886	2820	896	4550	13.5	275	pass	keep	final: tree at c9189f02 (UX-02, FEAT-27, build editions; no new knob) | score 1328.3 -> 1257.6
+2026-10-05T09:05:00.000Z	-	-	886	-	-	-	-	275	-	note	the 'final' keep above moved no initial-JS bytes (886 KB); its 1328.3 -> 1257.6 is LCP/TBT spread at 4x CPU, the size of the noise band: read it as a re-measure, not a gain
