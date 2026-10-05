@@ -23,6 +23,7 @@
     "test:tia": "node scripts/test-tia.mjs",
     "test:logic-gen": "node scripts/test-logic-gen.mjs",
     "test:network": "node scripts/test-network.mjs",
+    "test:trial": "node --no-warnings scripts/test-trial.mjs",
     "test:gantt-parity": "node scripts/test-gantt-parity.mjs",
     "test:gantt-layers": "node scripts/test-gantt-layers.mjs",
     "test:e2e-gantt": "node scripts/test-e2e-gantt.mjs",

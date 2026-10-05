@@ -37,7 +37,8 @@ export default function Landing({ E = Engine, autoRun = true }) {
       <div style={{ width: 'min(880px, 100%)', display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <b style={{ fontSize: 18 }}>SchedMate</b><div style={{ flexGrow: 1 }} />
-          <a className="btn primary sm" href="./" data-testid="landing-open" style={{ textDecoration: 'none' }}>{tr('landing.open_app')}</a>
+          <a className="btn sm" href="./" data-testid="landing-open" style={{ textDecoration: 'none' }}>{tr('landing.open_app')}</a>
+          <a className="btn primary sm" href="./?signup" data-testid="landing-signup" style={{ textDecoration: 'none' }}>{tr('auth.start_trial')}</a>
         </div>
         <h1 style={{ margin: 0, fontSize: 30, lineHeight: 1.2 }}>{tr('landing.headline')}</h1>
         <p style={{ margin: 0, fontSize: 15, maxWidth: 640 }}>{tr('landing.sub')}</p>
