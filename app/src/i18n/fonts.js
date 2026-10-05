@@ -2,13 +2,13 @@
 // subsets cut to the characters the UI strings use (scripts/build-font-subsets.mjs). Each face is registered
 // under the families the stylesheets already name, limited by unicode-range, so Latin text keeps its own font
 // and no stylesheet changes. One decoded buffer per face, shared by every family name.
-import faces from './fonts.gen.js';
+import { loadFaces } from './fontFaces.lazy.js';
 import { getLocale, onLocale } from './index.js';
 
 export const FAMILIES = ['Space Grotesk', 'IBM Plex Mono', 'IBM Plex Sans', 'Plus Jakarta Sans', 'JetBrains Mono', 'SchedMate Scripts'];
 const sets = {}; // script id → FontFace[]
 
-function build() {
+function build(faces) {
   for (const f of faces) {
     const bin = atob(f.b64), buf = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
@@ -25,12 +25,21 @@ function order(fonts) {
   for (const id of ['jp', 'sc'].filter(x => x !== last).concat(last)) for (const ff of sets[id] || []) { fonts.delete(ff); fonts.add(ff); }
 }
 
+// T-08-11: the faces are their own chunk (fontFaces.lazy.js), fetched and decoded only when the locale is written in one of these
+// scripts (at start, or when the user switches to it). Decoding them on every start cost ~2 s of main thread at 4x CPU; the language
+// menu's native names fall back to the system fonts until then.
+const NEEDS = ['zh-CN', 'ja', 'hi', 'ar', 'bn', 'ur'];
+let loading = null;
 export function registerFonts() {
   let fonts;
   try { fonts = document.fonts; if (!fonts || typeof FontFace === 'undefined') return false; } catch (e) { return false; }
-  build();
-  for (const id of Object.keys(sets)) if (id !== 'jp' && id !== 'sc') for (const ff of sets[id]) fonts.add(ff);
-  order(fonts);
-  onLocale(() => order(fonts));
+  const go = () => loading || (loading = loadFaces().then((faces) => {
+    build(faces);
+    for (const id of Object.keys(sets)) if (id !== 'jp' && id !== 'sc') for (const ff of sets[id]) fonts.add(ff);
+    order(fonts);
+  }).catch(() => { loading = null; /* offline without the chunk: the system fonts draw these scripts */ }));
+  const need = () => { if (NEEDS.includes(getLocale())) go().then(() => order(fonts)); };
+  need();
+  onLocale(need);
   return true;
 }
