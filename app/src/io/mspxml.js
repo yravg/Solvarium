@@ -100,7 +100,7 @@ export function mspxmlToTables(text) {
 
 export function mspxmlToProject(text, opts = {}) {
   const { px, unmapped } = mspxmlToTables(text);
-  const { project, meta } = xerToProject(px, { targetIsBaseline: true, ...opts }); // MSP baseline 0 rides in the planned dates; it is the baseline
+  const { project, meta } = xerToProject(px, { targetIsBaseline: true, p6Exact: false, ...opts }); // MSP baseline 0 rides in the planned dates; it is the baseline
   meta.source = 'MSP XML'; meta.unmapped = unmapped;
   for (const u of unmapped) meta.warnings.push('not mapped: ' + u);
   project.note = project.note.replace('Imported from XER', 'Imported from MS Project XML');
