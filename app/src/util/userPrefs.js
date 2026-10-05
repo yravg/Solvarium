@@ -5,6 +5,9 @@ export const userPref = (key, def) => {
   try { const r = localStorage.getItem('airl.ws.F40.' + key); return r == null ? def : JSON.parse(r); } catch { return def; }
 };
 
+/** SCN-001: scenarios are kept without a count limit unless the user ticks "Limit" in F80 (then the newest `cap`, 1 to 50, are stored). */
+export const scenarioLimit = () => ({ unlimited: userPref('scenarioKeepAll', true) !== false, cap: userPref('backups', 10) });
+
 /** F40 feature flag (spiderTsv, timeLocation, materials, changeHighlight): the user's choice, else the default of the flag */
 const FLAG_DEF = { spiderTsv: true, timeLocation: true, materials: false, changeHighlight: true };
 export const featureFlag = (k) => { const o = userPref('flags', null); return o && typeof o === 'object' && k in o ? !!o[k] : !!FLAG_DEF[k]; };

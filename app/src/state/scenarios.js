@@ -5,7 +5,8 @@ import { activeScheme } from '../analysis/quality/schemeStore.js';
 import { dcmaSummary, runHealth, schemeLabel } from '../agent/dcma.js';
 import { loopBlock } from '../analysis/quality/integrity.js';
 import { logAudit } from '../projects/auditLog.js';
-import { userPref } from '../util/userPrefs.js';
+import { scenarioLimit } from '../util/userPrefs.js';
+import { keepList, persistList } from '../workspace/logic/scenarioStore.js';
 import { stripCarry, pickCarry } from '../workspace/logic/carry.js';
 
 export const scenarioActions = {
@@ -29,9 +30,12 @@ export const scenarioActions = {
   // that the Spider file no longer describes; the version it was forked from keeps the source.
   scenarioKey() { const t = this.agentProjectTag(); return 'airl.scenarios.v1:' + t.project + '|' + t.version + '|' + this.project.name; },
   saveScenarios() {
-    lsWrite(this.scenarioKey(), (this.scenarios || []).slice(-Math.max(1, Math.min(50, userPref('backups', 10) | 0))).map(s => ({
+    // SCN-001: unlimited unless the user set a cap (F80); a full browser store drops the oldest and the F80 window says so (scenariosDropped)
+    const lim = scenarioLimit(), list = keepList(this.scenarios || [], lim);
+    const r = persistList(list, { key: this.scenarioKey(), write: (k, text) => localStorage.setItem(k, text), serialize: (l) => JSON.stringify(l.map(s => ({
       ...s, day0: s.day0 ?? s.project.calendars[s.project.defaultCal].day0, project: { ...s.project, calendars: undefined, spiderSource: undefined, ext: stripCarry(s.project.ext) },
-    })));
+    }))) });
+    this.scenariosDropped = r.dropped;
   },
   loadScenarios() { return lsRead(this.scenarioKey(), []); },
   cloneProject(p) {
