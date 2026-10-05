@@ -82,10 +82,12 @@ export default function F76Window({ api, props }) {
   // as before; from there on it is made in a worker (logic/offPage.js) and then() runs when it answers, unless the schedule changed meanwhile.
   const scored = (name, args, then) => {
     const fp = M.fingerprint(project);
-    const later = offPageThen(project.activities.length, 'alert', [name, project, ...args], () => S[name](E, project, ...args), () => M.fingerprint(app.project) === fp, (r) => { then(r); });
+    // A dropped answer (the schedule changed while the worker scored) is said, not swallowed.
+    let dropped = false;
+    const later = offPageThen(project.activities.length, 'alert', [name, project, ...args], () => S[name](E, project, ...args), () => M.fingerprint(app.project) === fp, (r) => { then(r); }, () => { dropped = true; });
     if (!later) return;
     const wait = t('ws.alr.scoring', { n: project.activities.length }); setBusy('score'); setMsg(wait);
-    later.then(() => setMsg(m => (m === wait ? '' : m)), (e) => setMsg(String((e && e.message) || e))).then(() => setBusy(null));
+    later.then(() => setMsg(m => (dropped ? t('ws.alr.score_dropped') : m === wait ? '' : m)), (e) => setMsg(String((e && e.message) || e))).then(() => setBusy(null));
   };
   const autoRun = (a) => { if (a.status === 'open') setTimeout(() => runFor(a), 0); };
   const create = (txt, source, from, ttl, then) => scored('createAlert', [{ id: uid(), text: txt, source, from, by: who(), now: Date.now(), startDate: day0, title: ttl }], (a) => {
