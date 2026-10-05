@@ -18,13 +18,15 @@ export const CLARIFY_KIND = 'clarify';
  *   change_method    { kind, ids, mode }              another method on the activities (`mode`: free text normalised lower-case)
  *   weather_downtime { kind, pct, res, cal }          productivity loss of `pct` % on a calendar (`cal`) or on a resource (`res`)
  *   compare          { kind, whatIfs }                 whatIfs = array of the intents above (or plain labels) to run side by side
+ *   generate         { kind, vary, n, groups }          strategy generation; vary 'order' = order-only (durations, methods, vessel counts
+ *                                                      as planned), n = how many, groups = explicit WBS / id tokens or null (GEN-016)
  */
-export const GENERATIVE_KINDS = ['add_resource', 'scale_resource', 'resequence', 'swap_order', 'parallelise', 'change_method', 'weather_downtime', 'compare'];
+export const GENERATIVE_KINDS = ['add_resource', 'scale_resource', 'resequence', 'swap_order', 'parallelise', 'change_method', 'weather_downtime', 'compare', 'generate'];
 
 export const ALL_KINDS = [...EDIT_KINDS, CLARIFY_KIND, ...GENERATIVE_KINDS];
 
 /** Fields compared per generative kind (order matters for `ids` and `whatIfs`). */
 export const GENERATIVE_FIELDS = {
   add_resource: ['name', 'cap', 'like'], scale_resource: ['res', 'cap'], resequence: ['ids', 'scope'], swap_order: ['a', 'b'],
-  parallelise: ['ids'], change_method: ['ids', 'mode'], weather_downtime: ['pct', 'res', 'cal'], compare: ['whatIfs'],
+  parallelise: ['ids'], change_method: ['ids', 'mode'], weather_downtime: ['pct', 'res', 'cal'], compare: ['whatIfs'], generate: ['vary', 'n', 'groups'],
 };
