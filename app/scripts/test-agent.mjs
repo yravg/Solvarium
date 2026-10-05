@@ -577,10 +577,17 @@ const p = E.buildConstruction();
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'airl-ms-')), 'model-setup.local.json');
   const upstream = [];
   const fakeFetch = async (url, init) => { upstream.push({ url, init }); return { ok: true, status: 200, json: async () => (/models$/.test(url) ? { data: [{ id: 'claude-opus-5-5' }, { id: 'claude-haiku-4-5' }] } : { content: [{ type: 'text', text: 'hi' }] }) }; };
-  const mw = MS.modelSetupMiddleware(file, fakeFetch);
-  const call = (method, url, body, headers = {}) => new Promise((resolve) => {
+  const cliCalls = [], cliState = { in: false };
+  const fakeCli = {
+    status: async () => { cliCalls.push('status'); return cliState.in ? { ok: true, account: 'max' } : { ok: false, detail: 'Not signed in.' }; },
+    login: async () => { cliCalls.push('login'); cliState.in = true; return { ok: true, account: 'max' }; },
+    chat: async (model, system, messages) => { cliCalls.push(['chat', model, system, messages.length]); return { toolArgs: null, text: 'from the login' }; },
+  };
+  const mw = MS.modelSetupMiddleware(file, fakeFetch, fakeCli);
+  const LOCAL = { remoteAddress: '127.0.0.1' };
+  const call = (method, url, body, headers = {}, socket = {}) => new Promise((resolve) => {
     const chunks = body ? [Buffer.from(JSON.stringify(body))] : [];
-    const req = { method, url, headers, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
+    const req = { method, url, headers, socket, on(ev, fn) { if (ev === 'data') chunks.forEach(fn); if (ev === 'end') setTimeout(fn, 0); return req; }, destroy() {} };
     const res = { statusCode: 200, setHeader() {}, end(t) { resolve({ status: res.statusCode, json: JSON.parse(t || '{}'), raw: t || '' }); } };
     mw(req, res, () => resolve({ status: 'next' }));
   });
@@ -597,6 +604,35 @@ const p = E.buildConstruction();
   check('setup: unknown provider rejected', r.status === 400);
   r = await call('GET', '/api/model-setup', null, { 'sec-fetch-site': 'cross-site' });
   check('setup: cross-site blocked', r.status === 403);
+  // Claude (login): the Claude Code CLI of this computer, no key; only for requests from this computer
+  const LG = ML.presetById('claude-login');
+  check('login: preset has no key and no base URL', LG.id === 'claude-login' && LG.kind === 'claude-cli' && !LG.needsKey && ML.providerFor({ providers: {} }, 'claude-login').models.includes('sonnet'));
+  const hb = await ML.providerHealth(LG, fakeFetch), nUp = upstream.length;
+  let cmErr = ''; try { await ML.callModel(LG, 's', [{ role: 'user', content: 'q' }], fakeFetch); } catch (e) { cmErr = e.message; }
+  check('login: outside the local server it says where it works, and calls nothing', !hb.ok && /this computer/.test(hb.detail) && /this computer/.test(cmErr) && upstream.length === nUp);
+  r = await call('POST', '/api/model-setup/test', { id: 'claude-login' });
+  check('login: a request from another computer is refused', !r.json.ok && /this computer/.test(r.json.detail) && !cliCalls.length && !r.json.cfg.providers['claude-login'].connected);
+  r = await call('POST', '/api/model-setup/test', { id: 'claude-login' }, {}, LOCAL);
+  check('login: not signed in is reported, no login started by a status check', !r.json.ok && /Not signed in/.test(r.json.detail) && cliCalls.join() === 'status');
+  r = await call('POST', '/api/model-setup/test', { id: 'claude-login', login: true }, {}, LOCAL);
+  check('login: Connect starts the CLI login and connects', r.json.ok && cliCalls.join() === 'status,status,login' && r.json.cfg.providers['claude-login'].connected && r.json.cfg.providers['claude-login'].models.includes('opus') && !r.json.cfg.providers['claude-login'].keySet);
+  check('login: connected with no key is ready', ML.providerReady(ML.providerFor(r.json.cfg, 'claude-login')));
+  r = await call('POST', '/api/llm/chat', { id: 'claude-login', model: 'haiku', system: 'S', messages: [{ role: 'user', content: 'hi' }] }, {}, LOCAL);
+  check('login: chat goes through the CLI, not through fetch', r.status === 200 && r.json.text === 'from the login' && JSON.stringify(cliCalls[cliCalls.length - 1]) === '["chat","haiku","S",1]' && upstream.length === nUp);
+  r = await call('POST', '/api/llm/chat', { id: 'claude-login', system: 'S', messages: [] });
+  check('login: chat from another computer is refused', r.status === 403 && /this computer/.test(r.json.error));
+  const CC = await import('../claudeCli.mjs'), spawned = [];
+  const fakeSpawn = (cmd, args, o) => { spawned.push({ cmd, args, o }); const h = {}; const ch = { stdout: { on() {} }, stderr: { on() {} }, stdin: { on() {}, end(t) { ch.input = t; setTimeout(() => h.close(0), 0); } }, on(ev, fn) { h[ev] = fn; }, kill() {} }; return ch; };
+  let badModel = ''; try { await CC.claudeChat('sonnet & calc', 's', [{ role: 'user', content: 'q' }], { spawnImpl: fakeSpawn }); } catch (e) { badModel = e.message; }
+  check('login: a model id that is not a plain id never reaches the command line', /choose a model/.test(badModel) && !spawned.length);
+  process.env.ANTHROPIC_API_KEY = 'sk-env-key';
+  await CC.runClaude(['auth', 'status'], '', { spawnImpl: fakeSpawn });
+  delete process.env.ANTHROPIC_API_KEY;
+  check('login: the CLI runs without an API key from the environment', spawned.length === 1 && !('ANTHROPIC_API_KEY' in spawned[0].o.env));
+  let chatErr = ''; try { await CC.claudeChat('haiku', 'SYS', [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }, { role: 'user', content: 'c' }], { spawnImpl: fakeSpawn }); } catch (e) { chatErr = e.message; }
+  const line = [spawned[1].cmd, ...(spawned[1].args || [])].join(' ');
+  check('login: the chat call has no tools, no MCP servers, no user settings, and reports an empty answer', /--restricted/.test(line) && /--strict-mcp-config/.test(line) && /--tools/.test(line) && /--model haiku/.test(line) && !/SYS/.test(line) && /Claude \(login\)/.test(chatErr));
+  check('login: local addresses only', CC.isLoopback({ socket: LOCAL }) && CC.isLoopback({ socket: { remoteAddress: '::1' } }) && CC.isLoopback({ socket: { remoteAddress: '::ffff:127.0.0.1' } }) && !CC.isLoopback({ socket: { remoteAddress: '172.18.0.3' } }) && !CC.isLoopback({}));
   r = await call('PUT', '/api/model-setup', { provider: { id: 'claude', disconnect: true } });
   const saved = JSON.parse(fs.readFileSync(file, 'utf8')).providers.claude;
   check('setup: disconnect clears key and connection', saved.apiKey === '' && saved.connected === false && !r.json.providers.claude.keySet);

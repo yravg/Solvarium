@@ -17,11 +17,11 @@ function ProviderCard({ p }) {
     const fd = new FormData(form);
     return { baseUrl: String(fd.get('baseUrl') || ''), apiKey: String(fd.get('apiKey') || ''), model: String(fd.get('model') || '') };
   };
-  const t = p.test || {};
-  const status = p.ready ? ['#2F6B4F', tr('modelsetuptab.connected')] : p.keySet || !p.needsKey ? ['#C88A2D', tr('modelsetuptab.not_tested')] : ['#B3A88C', tr('modelsetuptab.no_key')];
+  const t = p.test || {}, cli = p.kind === 'claude-cli'; // Claude (login): no base URL and no key, Connect instead of Save & test
+  const status = p.ready ? ['#2F6B4F', tr('modelsetuptab.connected')] : cli ? ['#C88A2D', tr('modelsetuptab.not_connected')] : p.keySet || !p.needsKey ? ['#C88A2D', tr('modelsetuptab.not_tested')] : ['#B3A88C', tr('modelsetuptab.no_key')];
   return (
     <form data-testid={'model-card-' + p.id} style={{ ...card, display: 'flex', flexDirection: 'column' }}
-      onSubmit={e => { e.preventDefault(); p.onTest(fields(e.currentTarget)); }}>
+      onSubmit={e => { e.preventDefault(); (cli ? p.onConnect : p.onTest)(fields(e.currentTarget)); }}>
       <div style={head}>
         <span style={dot(status[0])} />
         <span style={{ fontSize: 13, fontWeight: 700, color: '#16261F', flex: 1 }}>{p.name}</span>
@@ -30,13 +30,13 @@ function ProviderCard({ p }) {
       </div>
       <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 7, flex: 1 }}>
         <div style={{ fontSize: 11, lineHeight: 1.5, color: '#8A8264' }}>{p.note}</div>
-        <label style={lbl}>{tr('modelsetuptab.base_url')}<input name="baseUrl" defaultValue={p.baseUrl} placeholder={tr('modelsetuptab.https_host_v1')} style={input} /></label>
-        {p.kind !== 'ollama' ? (
+        {cli ? null : <label style={lbl}>{tr('modelsetuptab.base_url')}<input name="baseUrl" defaultValue={p.baseUrl} placeholder={tr('modelsetuptab.https_host_v1')} style={input} /></label>}
+        {p.kind !== 'ollama' && !cli ? (
           <label style={lbl}>{tr('modelsetuptab.api_key_2')}<input name="apiKey" type="password" autoComplete="off" style={input} aria-label={tr('modelsetuptab.api_key', { name: p.name })}
               placeholder={p.keySet ? tr('modelsetuptab.saved_blank_keeps_it', { keyHint: p.keyHint }) : p.needsKey ? tr('modelsetuptab.required') : tr('modelsetuptab.optional')} />
           </label>
         ) : null}
-        {p.kind !== 'ollama' && p.storedIn ? (
+        {p.kind !== 'ollama' && !cli && p.storedIn ? (
           <div data-testid={'model-key-storage-' + p.id} style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', marginLeft: 80 }}>
             {tr(p.storedIn === 'hosted' ? 'models.key_stored_hosted' : p.storedIn === 'server' ? 'models.key_stored_server' : 'models.key_stored_browser')}
           </div>
@@ -44,12 +44,12 @@ function ProviderCard({ p }) {
         <label style={lbl}>{tr('modelsetuptab.model')}<input name="model" list={'models-' + p.id} defaultValue={p.model} placeholder={tr('modelsetuptab.model_id')} style={input} />
           <datalist id={'models-' + p.id}>{p.models.map(m => <option key={m} value={m} />)}</datalist>
         </label>
-        {t.busy ? <div style={{ fontSize: 11, color: '#8A8264' }}>{tr('modelsetuptab.testing')}</div>
+        {t.busy ? <div role="status" style={{ fontSize: 11, color: '#8A8264' }}>{tr(cli ? 'modelsetuptab.login_wait' : 'modelsetuptab.testing')}</div>
           : t.ok === true ? <div style={{ fontSize: 11, color: '#2F6B4F' }}>{tr('modelsetuptab.connected_models_listed', { count: t.count })}</div>
           : t.ok === false ? <div role="alert" style={{ fontSize: 11, color: '#B4451F', lineHeight: 1.45 }}>{t.detail}</div> : null}
         <div style={{ flex: 1 }} />
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={t.busy}>{tr('modelsetuptab.save_test')}</button>
+          <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={t.busy} data-testid={'model-connect-' + p.id}>{tr(cli ? 'modelsetuptab.connect' : 'modelsetuptab.save_test')}</button>
           <button type="button" className="btn sm ghost" onClick={e => p.onSave(fields(e.currentTarget.form))}>{tr('modelsetuptab.save')}</button>
           <div style={{ flex: 1 }} />
           {p.keySet || p.connected ? <button type="button" className="btn sm ghost" onClick={p.onDisconnect} style={{ color: '#B4451F' }}>{tr('modelsetuptab.disconnect')}</button> : null}
@@ -93,6 +93,10 @@ export default function ModelSetupTab({ v }) {
   const b = ms.bench || {};
   const [benchId, setBenchId] = React.useState('');
   const ready = ms.providers.filter(p => p.ready);
+  // Connections: the login card and every provider already set up; another one is added from the list
+  const [added, setAdded] = React.useState([]);
+  const shown = ms.providers.filter(p => p.kind === 'claude-cli' || p.connected || p.keySet || p.active || added.includes(p.id)).sort((a, b) => (b.kind === 'claude-cli') - (a.kind === 'claude-cli'));
+  const rest = ms.providers.filter(p => !shown.includes(p));
   return (
     <div data-testid="models-tab" style={{ height: '100%', minHeight: 0, overflowY: 'auto', padding: '12px 18px', display: 'grid', gridTemplateColumns: 'minmax(260px,320px) 1fr', gap: 12, alignItems: 'start' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -147,8 +151,19 @@ export default function ModelSetupTab({ v }) {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>
-        {ms.providers.map(p => <ProviderCard key={p.id + ':' + p.rev} p={p} />)}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ ...secLbl, flex: 1 }}>{tr('modelsetuptab.connections')}</span>
+          {rest.length ? (
+            <select value="" onChange={e => setAdded(a => [...a, e.target.value])} className="grant-add" data-testid="models-add" aria-label={tr('modelsetuptab.add_connection')}>
+              <option value="">{tr('modelsetuptab.add_connection')}</option>
+              {rest.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          ) : null}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 12 }}>
+          {shown.map(p => <ProviderCard key={p.id + ':' + p.rev} p={p} />)}
+        </div>
       </div>
     </div>
   );
