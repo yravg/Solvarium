@@ -17,6 +17,7 @@ import { offlineIndexHtml } from '../io/offlineHtml.js';
 import { p6xmlToProject } from '../io/p6xml.js';
 import { projectToSpiderJSON, projectToSpiderTabText, spiderToProject } from '../io/spider.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
+import { trialExpired } from '../projects/role.js';
 import { logAudit } from '../projects/auditLog.js';
 import { tr } from '../i18n/index.js';
 
@@ -45,6 +46,7 @@ export const ioActions = {
   // Detect the format from name + content, build the project, and load it. Returns the error text on failure.
   // The import runs as a job in the activity centre; a failure raises an error toast with Details and Retry (U11).
   async importFile(file, opts) {
+    if (trialExpired()) { const err = trWs('trial.reason_expired'); if (this.toastError) this.toastError(trWs('ws.act.failed_import', { name: file.name || '' }), { details: err }); return err; } // T-15-03: read-only after the trial
     const jid = 'import:' + Date.now() + ':' + (file.name || '');
     wsJobs.start({ id: jid, kind: 'import', label: file.name || '' });
     let err;
