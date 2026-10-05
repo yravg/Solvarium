@@ -212,8 +212,10 @@ await t('every other project: the agent is byte-identical to before the change (
   runAll();
   const r = E.airl(p, app.order); app.leveled = r; app.levelEvents = r.events; app.state.display = 'airl';
   runAll();
-  out.push(JSON.stringify(app.attachProposalImpact({ edits: [{ activityId: 'A7', field: 'duration', before: 5, after: 9 }] }).impact));
-  eq(out.length + ':' + hash(out.join('\n')), '41:b4acff11f97ce09c', 'the 40 answers (CPM and AIRL leveled) and the proposal impact on the construction project');
+  eq(out.length + ':' + hash(out.join('\n')), '40:035d1b8d8950940c', 'the 40 answers (CPM and AIRL leveled) on the construction project');
+  // UX-03 / UX-17 (2026-10-05 review): with the AIRL plan on screen the impact is quoted on it, CPM beside it, plus cost / overload
+  const im = app.attachProposalImpact({ edits: [{ activityId: 'A7', field: 'duration', before: 5, after: 9 }] }).impact;
+  ok(im && im.plan === 'AIRL' && im.before === app.span(r) && im.cpm && im.cpm.before === app.span(E.solveCPM(p)) && im.kpi && im.kpi.before.cost > 0, 'the proposal impact: levelled plan, CPM beside it, cost / overload');
   const cpm = E.solveCPM(p);
   eq(hash(buildGrounding({ project: p, message: 'Double the duration of #A7', projectCode: 'CONSTRUCTION', cpm }).system), 'c3236c618bf77dd6', 'the model grounding with a CPM');
   eq(hash(buildGrounding({ project: p, message: 'Double the duration of #A7', projectCode: 'CONSTRUCTION' }).system), 'f4dfad20ff067267', 'the model grounding without one');

@@ -165,7 +165,7 @@ const p = E.buildConstruction();
   const r = A.resolveEditIntent(p, 'Productivity of all #Piling is down 20%');
   const e7 = r.proposal && r.proposal.edits.find(e => e.activityId === 'A7');
   const e8 = r.proposal && r.proposal.edits.find(e => e.activityId === 'A8');
-  check('productivity down 20% on piling', r.ok && r.kind === 'multiply_duration' && r.value === 1.2, r.kind + ' ' + r.value);
+  check('productivity down 20% on piling', r.ok && r.kind === 'multiply_duration' && r.value === 1.25, r.kind + ' ' + r.value); // UX-03: duration / (1 - 0.2)
   check('productivity A7 9→11', e7 && e7.before === 9 && e7.after === 11, e7 && `${e7.before}→${e7.after}`);
   check('productivity A8 8→10', e8 && e8.before === 8 && e8.after === 10, e8 && `${e8.before}→${e8.after}`);
 
@@ -461,7 +461,7 @@ const p = E.buildConstruction();
   const h = await ML.providerHealth(ML.presetById('ollama'), fakeOl);
   check('models: ollama health via /api/tags', /\/api\/tags$/.test(captured.url) && h.ok && ML.pickModel('scheduling-agent-3b', h.models) === 'scheduling-agent-3b:latest');
   check('models: pickModel openai falls to first listed', ML.pickModel('', ['a', 'b'], '') === 'a' && ML.pickModel('', [], '') === '');
-  check('App routes chat through models.js', /this\.modelStore\.chat\(/.test(appSrc) && /buildGrounding\(/.test(appSrc) && /resolveEditIntent\(p, msg, norm\.filter, norm\)/.test(appSrc) && !/ollamaChat\(/.test(appSrc));
+  check('App routes chat through models.js', /this\.modelStore\.chat\(/.test(appSrc) && /buildGrounding\(/.test(appSrc) && /resolveEditIntent\(p, msg, norm\.filter, norm[,)]/.test(appSrc) && !/ollamaChat\(/.test(appSrc));
   check('AgentTab has provider select', /agent-model-provider/.test(agentTabSrc));
 
   check('AgentTab uses MentionInput', /MentionInput/.test(agentTabSrc));
