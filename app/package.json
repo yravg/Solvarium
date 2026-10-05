@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:single": "node scripts/build-single-dist.mjs",
     "preview": "vite preview",
     "test:engine": "node scripts/test-engine.mjs",
     "test:schedule-builder": "node scripts/test-schedule-builder.mjs",
@@ -152,6 +153,7 @@
     "test:offline-zip": "node scripts/test-offline-zip.mjs",
     "test:singlefile-size": "node scripts/test-singlefile-size.mjs",
     "test:level-now": "node scripts/test-level-now.mjs",
+    "test:perf-budget": "node scripts/test-perf-budget.mjs",
     "test:server-ai": "node --no-warnings scripts/test-server-ai.mjs",
     "test:synth-fixtures": "node --no-warnings scripts/test-synth-fixtures.mjs",
     "test:remote-store": "node --no-warnings scripts/test-remote-store.mjs",

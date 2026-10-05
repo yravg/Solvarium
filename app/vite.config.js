@@ -20,7 +20,7 @@ const dropLocalData = {
 };
 
 export default defineConfig({
-  plugins: [react(), dropLocalData, folderLibrary, modelSetup, perfHtml],
+  plugins: [react(), dropLocalData, folderLibrary, modelSetup, perfHtml(single)],
   resolve: { alias: perfAliases(single) },
   // T-11-02: the footer shows the deployed version and commit.
   define: { __SM_VERSION__: JSON.stringify(info.version), __SM_COMMIT__: JSON.stringify(info.commit) },
