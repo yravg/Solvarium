@@ -271,7 +271,7 @@ const wf = read(WF);
   const d = (args, env = {}) => run('bash', [D('deploy.sh'), ...args], { env: { PATH: process.env.PATH, SCHEDMATE_ROOT: mkdtempSync(path.join(tmpdir(), 'sm-')), ...env } });
   ok(d([]).status === 2, 'deploy.sh with no arguments prints usage');
   const root = d(['main', 'main']);
-  ok(root.status !== 0 && /not root|deploy user|docker|git|no \.env|template/.test(root.stderr), "deploy.sh stops with a clear message (root, missing tools or no env template)");
+  ok(root.status !== 0 && /not root|deploy user|docker|git|flock|no \.env|template/.test(root.stderr), "deploy.sh stops with a clear message (root, missing tools or no env template)");
   ok(d(['Bad_Name', 'main'], { ALLOW_ROOT: '1' }).status !== 0, 'deploy.sh refuses an odd instance name');
 }
 
@@ -280,7 +280,8 @@ console.log('serve.mjs');
 const { createApp, precompress, acceptedEncodings, cacheControlFor, safeJoin } = await import(pathToFileURL(D('serve.mjs')).href);
 ok(acceptedEncodings('gzip, deflate, br').has('br') && !acceptedEncodings('br;q=0, gzip').has('br'), 'Accept-Encoding parsing, q=0 means refused');
 ok(cacheControlFor('/assets/index-abc.js').includes('immutable') && cacheControlFor('/index.html') === 'no-cache', 'hashed assets immutable, the rest revalidates');
-ok(safeJoin('/srv/dist', '/../etc/passwd') === '/srv/dist/etc/passwd' && safeJoin('/srv/dist', '/%2e%2e/x') === '/srv/dist/x' && safeJoin('/srv/dist', '/a%00b') === null, 'safeJoin cannot leave the root');
+const SR = path.resolve('/srv/dist'); // an absolute root of this OS (a drive letter on Windows)
+ok(safeJoin(SR, '/../etc/passwd') === path.join(SR, 'etc', 'passwd') && safeJoin(SR, '/%2e%2e/x') === path.join(SR, 'x') && safeJoin(SR, '/a%00b') === null, 'safeJoin cannot leave the root');
 {
   const tmp = mkdtempSync(path.join(tmpdir(), 'serve-'));
   const dist = path.join(tmp, 'dist'), data = path.join(tmp, 'data'), lib = path.join(tmp, 'lib');
