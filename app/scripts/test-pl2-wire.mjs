@@ -32,14 +32,15 @@ console.log('SCN-003 several scenarios from one chat prompt');
 {
   const msg = 'Compare: add 10% to the duration of all #concrete activities vs add 40% to the duration of all #concrete activities; delay #nosuchthing by 5 days';
   ok(gate.test(msg) && W.WANTS_SCENARIOS.test(msg), 'SCN-003: agentSend sends this wording to chatWire (lazy import)');
-  ok(!gate.test('Compare critical path') && !gate.test('Add 20% to the duration of all #Piling activities') && !gate.test('What if we delay #Roof by 5 days'), 'one what-if, a query and a plain edit keep the normal chat path');
+  ok(!gate.test('Compare critical path') && !gate.test('Add 20% to the duration of all #Piling activities'), 'a query and a plain edit keep the normal chat path');
+  ok(gate.test('What if we delay #Roof by 5 days'), 'GEN-014: one "what if" is a scenario too (test:generative)');
   const app = fakeApp(p0), before = JSON.stringify(p0.activities);
   const r = W.chatWire(app, msg);
   eq(app.scenarios.length, 2, 'one prompt makes two scenarios'); eq(app.saved, 1, 'and stores them');
   ok(app.scenarios.every(s => s.creator === 'agent' && s.parent === null && s.dataDate === '2024-07-15' && s.id && s.base.length === p0.activities.length), 'each carries id, name, parent, creator, data date and the parent copy for Review edits');
   eq(r.scenarios, app.scenarios.map(s => s.name), 'the reply names them');
   const rows = r.text.split('\n').filter(l => l.startsWith('|'));
-  ok(rows.length === 5 && /\| Scenario \| Finish \| Change \(days\) \| Cost \|/.test(rows[0]) && rows[2].startsWith('| Open schedule |'), 'the reply carries the comparison table: open schedule + one row per scenario');
+  ok(rows.length === 5 && /\| Scenario \| Finish \| Change \(days\) \| Cost \| Peak use \|/.test(rows[0]) && rows[2].startsWith('| Open schedule |'), 'the reply carries the comparison table: open schedule + one row per scenario (+ peak use, GEN-014)');
   const cell = (i, k) => rows[i].split('|')[k].trim();
   const f = (p) => E.solveCPM({ ...p, calendars: p0.calendars }).makespanWd;
   eq([cell(3, 2), cell(4, 2)], app.scenarios.map(s => String(f(s.project))), 'finish of each row = the CPM of that scenario');

@@ -132,6 +132,14 @@ const S = {
   'ws.pls.note': ['Description', 'Deskripsi'],
   'ws.pls.note_ph': ['One line for the Notes of the Excel book', 'Satu baris untuk Notes di buku Excel'],
   'ws.pls.note_tip': ['One-line description of this scenario, written to the Notes rows of the Impact summary ("Scenario #n: ..."); a scenario made from a chat request carries that request', 'Deskripsi satu baris skenario ini, ditulis ke baris Notes pada Impact summary ("Scenario #n: ..."); skenario dari permintaan chat membawa permintaan itu'],
+  'ws.pls.gen_title': ['{n} strategies on the Pareto front (finish vs cost) from {tried} of {space} lever combinations, each levelled with AIRL. The open schedule is unchanged.', '{n} strategi pada garis Pareto (selesai vs biaya) dari {tried} dari {space} kombinasi tuas, masing-masing diratakan dengan AIRL. Jadwal terbuka tidak berubah.'],
+  'ws.pls.gen_front': ['Every listed strategy is non-dominated: no other tried combination finishes earlier at a lower or equal cost ({front} on the full front). Levers:', 'Setiap strategi yang terdaftar tidak terdominasi: tidak ada kombinasi lain yang selesai lebih awal dengan biaya lebih rendah atau sama ({front} pada garis penuh). Tuas:'],
+  'ws.pls.gen_budget': ['The run stopped on its time budget; combinations not tried may be better.', 'Pencarian berhenti pada batas waktunya; kombinasi yang belum dicoba mungkin lebih baik.'],
+  'ws.pls.gen_skipped': ['Dropped: {x} combinations where the exclusion groups (SIMOPS) could not be kept, {w} outside their time windows.', 'Dibuang: {x} kombinasi yang tidak dapat mempertahankan grup eksklusi (SIMOPS), {w} di luar jendela waktunya.'],
+  'ws.pls.gen_save': ['Say "save the top 3" to keep the first strategies as scenarios.', 'Ketik "simpan 3 teratas" untuk menyimpan strategi pertama sebagai skenario.'],
+  'ws.pls.gen_saved': ['{n} scenario(s) saved from the generated strategies: {names}. Review, compare or merge them in the Scenarios window.', '{n} skenario disimpan dari strategi yang dihasilkan: {names}. Tinjau, bandingkan, atau gabungkan di jendela Skenario.'],
+  'ws.pls.gen_none': ['No generated strategies for the schedule on screen yet. Say "generate 5 strategies" first.', 'Belum ada strategi yang dihasilkan untuk jadwal di layar. Ketik "buat 5 strategi" dahulu.'],
+  'ws.pls.gen_dropped': ['The schedule changed while the strategies were generated, so the result was dropped. Ask again on the schedule on screen.', 'Jadwal berubah saat strategi dihasilkan, jadi hasilnya dibuang. Minta lagi pada jadwal di layar.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
