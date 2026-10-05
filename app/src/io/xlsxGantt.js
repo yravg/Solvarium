@@ -5,7 +5,8 @@
 // top-left cell carries the label and a solid fill. Writing is hand-built OOXML (fresh
 // workbook, or the schedule sheet rewritten inside the original package when `template`
 // is given). See README-xlsx.md for the layout contract and measured numbers.
-import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
+import { zipSync, strFromU8, strToU8 } from 'fflate';
+import { safeUnzip } from './safeZip.js';
 import { makeCalendar, solveCPM } from '../engine/engine.js';
 import { writeXlsx } from '../analysis/quality/xlsx.js';
 import { DISTS } from '../analysis/risk/sample.js';
@@ -143,7 +144,7 @@ export function listSheets(pkg) {
   }).map(s => ({ ...s, path: relMap[s.rId] }));
 }
 /** Sheets of a workbook: [{ name, hidden }] (input = ArrayBuffer / Uint8Array). */
-export function listWorkbookSheets(input) { return listSheets(unzipSync(toU8(input))).map(s => ({ name: s.name, hidden: s.hidden })); }
+export function listWorkbookSheets(input) { return listSheets(safeUnzip(toU8(input))).map(s => ({ name: s.name, hidden: s.hidden })); }
 export const isDate1904 = pkg => /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(strFromU8(pkg['xl/workbook.xml']));
 export function parseSheet(xmlText, sst) {
   const rows = new Map(); // row → Map(col → cell)
@@ -254,7 +255,7 @@ function counterRuns(markers, dateOfCol) {
 }
 
 export function readGanttWorkbook(input, opts = {}) {
-  const pkg = unzipSync(toU8(input));
+  const pkg = safeUnzip(toU8(input));
   const sheets = listSheets(pkg);
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const theme = parseTheme(pkg['xl/theme/theme1.xml'] && strFromU8(pkg['xl/theme/theme1.xml']));
@@ -475,7 +476,7 @@ function suggestLinks(vessels, activities, asPlanned, platforms) {
 // start and finish day; the one resource gets the peak daily task count as capacity so leveling
 // keeps the as-planned days.
 export function taskSheetToProject(input, opts = {}) {
-  const pkg = unzipSync(toU8(input));
+  const pkg = safeUnzip(toU8(input));
   const sheets = listSheets(pkg);
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const date1904 = isDate1904(pkg);
@@ -729,7 +730,7 @@ function rewriteTemplate(template, model, colors, opts) {
   return closeTemplate(t.pkg);
 }
 function openTemplate(template, opts) {
-  const pkg = unzipSync(toU8(template));
+  const pkg = safeUnzip(toU8(template));
   const sheets = listSheets(pkg); const sheet = pickSheet(sheets, opts.sheetName || opts.meta?.sheetName);
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const sx = strFromU8(pkg[sheet.path]);
@@ -911,7 +912,7 @@ export function uncertaintyToWorkbook(project, inputs = {}) {
 // A row with O, ML and P all blank is left out silently (the activity stays deterministic).
 export function readUncertaintyWorkbook(input, project) {
   let pkg;
-  try { pkg = unzipSync(toU8(input)); } catch { return { ok: false, reason: 'not-xlsx', rows: [], skipped: [] }; }
+  try { pkg = safeUnzip(toU8(input)); } catch { return { ok: false, reason: 'not-xlsx', rows: [], skipped: [] }; }
   if (!pkg['xl/workbook.xml']) return { ok: false, reason: 'not-xlsx', rows: [], skipped: [] };
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const byId = new Map(project.activities.map(a => [String(a.id), a]));
