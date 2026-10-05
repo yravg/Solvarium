@@ -49,6 +49,7 @@ export const agentActions = {
     let r;
     try { r = await this.modelStore.test(id, patch); } catch (e) { r = { ok: false, detail: e.message }; }
     this.setState(s => ({ agent: { ...s.agent, model: r.cfg || s.agent.model, modelTests: { ...s.agent.modelTests, [id]: { ok: r.ok, detail: r.detail || '', count: (r.models || []).length } } } }));
+    return r;
   },
   // Accuracy benchmark (evalset.js) on the built-in construction project:
   // the rule parser, the model alone (its tool args only), and the pipeline
