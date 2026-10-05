@@ -3,7 +3,7 @@
 import { defineFeature } from '../registry.js';
 
 export default defineFeature({
-  id: 'F07', name: 'Gantt view', category: 'compare',
+  id: 'F07', name: 'SolvaGantt · Gantt view', category: 'compare',
   keywords: ['gantt', 'panes', 'legend', 'palette', 'time scale', 'zoom', 'links', 'driving', 'beam', 'assignment rows', 'splitter', 'cursor', 'histogram', 'EVA', 'materials'],
   stories: ['SP-11-01', 'SP-11-02', 'SP-11-03', 'SP-11-05', 'SP-11-06', 'SP-17-25', 'SP-17-30'],
   size: { w: 940, h: 640 },

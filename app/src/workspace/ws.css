@@ -135,7 +135,11 @@
 .ws-status .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--ok-ink); }
 .ws-status .dot.dirty { background: var(--accent); }
 .ws-status .sp { flex: 1; }
-.ws-status .ver { font-size: 11px; padding-left: 10px; }
+.ws-status .ver { font-size: 11px; padding-left: 10px; flex: none; }
+/* narrow window: the version stays whole; low-value items drop out first, the project name and the stamp truncate with an ellipsis */
+.ws-status { overflow: hidden; }
+@media (max-width: 1100px) { .ws-status [data-testid="ws-sb-sel"], .ws-status [data-testid="ws-sb-auto"] { display: none; } }
+@media (max-width: 900px) { .ws-status [data-testid="ws-sb-calc"], .ws-status [data-testid="ws-sb-engine"] { display: none; } }
 .ws-status button.lnk { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; }
 
 /* unsaved-changes prompt (F02) */
