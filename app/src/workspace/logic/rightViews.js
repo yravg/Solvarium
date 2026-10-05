@@ -11,6 +11,9 @@ export const RIGHT_VIEWS = [
 ];
 const IDS = RIGHT_VIEWS.filter(v => v.id).map(v => v.id);
 export const rightRows = (has) => RIGHT_VIEWS.map(v => ({ ...v, available: !!v.id && !!has(v.id) }));
+// FEAT-26 (strict review 2026-10-05): the chooser shows only views that open a real window; combined / POAP / map stay in RIGHT_VIEWS as the
+// PRD list (UI-003) and come back on their own once a window id is set. Plan: docs/reviews/2026-10-05-ux-track-notes.md
+export const shownRightRows = (has) => rightRows(has).filter(r => r.available);
 
 // the right view in front (the focused one, else the newest open) and every window key that is a right view
 export const frontRight = (ws) => {
