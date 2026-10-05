@@ -14,6 +14,7 @@ import { comparedSchedule, compareOptions } from '../analysis/gantt/layers.js';
 import { evaAvailable } from '../analysis/gantt/progress.js';
 import { structuresAvailable, expandOneLevel } from '../analysis/gantt/filters.js';
 import { addAnnotation, removeAnnotation } from '../analysis/gantt/svgExport.js';
+import { reportFailure } from '../util/safe.js';
 
 const T = (k, v) => tr('gs.' + k, v);
 // everything a layout saves (SPG-30): all settings keys plus the table-side state
@@ -44,7 +45,7 @@ export const ganttLayoutActions = {
         this._gtRevs = revs; this._gtCmpCache = {};
         this._gtTrend = revs.filter(r => !r.tia).map(r => { try { const c = E.solveCPM(r.project); const sh = dateIdx(st.startDate, r.startDate) || 0; return c.ok ? { label: r.label, finishDay: c.makespan + sh } : null; } catch { return null; } }).filter(Boolean);
         this.gtBump();
-      }).catch(() => {});
+      }).catch(e => reportFailure(this, tr('ws.act.failed_revisions'), e));
   },
   gtCompared(key, p, startDate) {
     this.gtLoadRevs();

@@ -347,6 +347,10 @@ const T = [
   ["ws.act.failed_project", "Project action failed", "Aksi proyek gagal"],
   ["ws.act.failed_save", "Save failed", "Penyimpanan gagal"],
   ["ws.act.failed_import", "Import failed: {name}", "Impor gagal: {name}"],
+  ["ws.act.failed_reopen", "Could not reopen your last project", "Tidak dapat membuka kembali proyek terakhir Anda"],
+  ["ws.act.failed_link", "Could not open the shared link", "Tidak dapat membuka tautan yang dibagikan"],
+  ["ws.act.failed_dataset", "Could not load {name}", "Tidak dapat memuat {name}"],
+  ["ws.act.failed_revisions", "Could not load the stored revisions for compare and trend", "Tidak dapat memuat revisi tersimpan untuk perbandingan dan tren"],
   // toolbar Undo (F31): bundled, the header shows it before any window loads the lazy strings
   ['ws.undo.undo', 'Undo', 'Urungkan'],
   ['ws.undo.redo', 'Redo', 'Ulangi'],

@@ -2,6 +2,8 @@
 import React from 'react';
 import './c04.css';
 import { replayJ12051 } from '../logic/levelResults.js';
+import { reportFailure } from '../../util/safe.js';
+import { tr } from '../../i18n/index.js';
 
 /** Re-render when the schedule on screen changes (an edit, a levelling, a profile switch) even when the host does not re-render the window. */
 export function useAppRev(api) {
@@ -93,7 +95,7 @@ export function useJ227(api) {
     const emb = typeof window !== 'undefined' && window.__AIRL_EMBED__;
     const text = emb && emb.sm ? Promise.resolve(emb.sm) : fetch('/uploads/j12051_2.sm').then(r => (r.ok ? r.text() : null));
     const ord = order ? Promise.resolve(order) : fetch('/best-order-227.json').then(r => (r.ok ? r.json() : null)).then(j => j && j.order);
-    Promise.all([text, ord]).then(([t, o]) => { if (t && o) { j227 = replayJ12051(app.E, t, o); setV(j227); } }).catch(() => {});
+    Promise.all([text, ord]).then(([t, o]) => { if (t && o) { j227 = replayJ12051(app.E, t, o); setV(j227); } }).catch(e => reportFailure(app, tr('ws.act.failed_calc'), e));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return v;
 }
