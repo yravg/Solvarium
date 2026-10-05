@@ -7,6 +7,7 @@ import { recoveryByOptimiser } from '../../analysis/forensics/recovery.js';
 import { optimiseScenario } from './optRun.js';
 import { generateStrategies } from './generate.js';
 import { scoreAlert, createAlert, answerAlert, changeSpec } from '../../alerts/store.js';
+import { runBench, determinism } from './perfMonitor.js';
 
 const ALERT = { scoreAlert, createAlert, answerAlert, changeSpec }; // the store functions that score (two levellings each)
 
@@ -20,6 +21,9 @@ export const JOBS = {
   optimise: optimiseScenario, // optAsync.js (F80 Optimise)
   generate: generateStrategies, // generateAsync.js (chat "generate N strategies", GEN-015)
   alert: (name, live, ...args) => ALERT[name](E, live, ...args), // F76Window
+  dragTable: (project, o) => E.computeDragTable(project, o), // state/schedule.js dragTable (Drag Lab): one pass per activity
+  bench: (id) => runBench(E, id), // F25Window: a benchmark of 2,000 activities or more (its clock is the worker's)
+  determinism: (project, o) => determinism(E, project, o), // F25Window: the day-grid rows; the Spider row is levelled in Spider workers
 };
 
 /** the message handler of the worker files: { name, args } -> { res } | { error } */

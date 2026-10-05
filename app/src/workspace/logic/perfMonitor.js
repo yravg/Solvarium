@@ -7,6 +7,7 @@
 //   runBench(E, id, { clock, reps })                   -> { id, n, links, ms: { min, max, median }, budgetMs, pct, status }
 //   hashRun(res, ids)                                  -> FNV-1a of the S / F dates (identical schedule <=> identical hash)
 //   determinism(E, project, { runs, seed, iters })     -> rows [{ id, runs, hashes, identical }]
+//   spiderHash(run) / detRow(id, hashes)               -> the Spider RSC row of determinism made from runs levelled elsewhere (F25, from 2,000 activities)
 //   LIMITS / capacityRows(app)                         -> the capacity table (limit, now, state)
 //   storageUsage(storage)                              -> { bytes, groups: [{ prefix, bytes }] }  what this app keeps in localStorage
 //   moneyCheck(E, project, plan)                       -> { lines, sum, total, cents, exact }   line items add to the total to the cent
@@ -79,9 +80,11 @@ export function hashRun(res, ids) {
 }
 
 /** the same inputs give the same schedule: CPM, one AIRL pass, the seeded optimizer (fixed iterations) and, given, a Spider RSC run, `runs` times each */
+export const detRow = (id, hs) => ({ id, runs: hs.length, hashes: [...new Set(hs)], identical: new Set(hs).size === 1 });
+export const spiderHash = (r) => (r && r.ok ? hashRun({ S: Object.fromEntries([...r.rows].map(([k, v]) => [k, v.S])), F: Object.fromEntries([...r.rows].map(([k, v]) => [k, v.F])) }, [...r.rows.keys()]) : 'x');
 export function determinism(E, project, o = {}) {
   const runs = o.runs || 5, ids = project.activities.map(a => a.id), rows = [];
-  const row = (id, f) => { const hs = []; for (let k = 0; k < runs; k++) hs.push(f()); rows.push({ id, runs, hashes: [...new Set(hs)], identical: new Set(hs).size === 1 }); };
+  const row = (id, f) => { const hs = []; for (let k = 0; k < runs; k++) hs.push(f()); rows.push(detRow(id, hs)); };
   row('cpm', () => hashRun(E.solveCPM(project), ids));
   const order = E.makeOrder(project, 'LST');
   row('airl', () => hashRun(E.airl(project, order), ids));
@@ -91,7 +94,7 @@ export function determinism(E, project, o = {}) {
     while (opt.iter < target) opt.step();
     return hashRun(opt.best.res, ids) + '/' + opt.best.order.join(',').length;
   });
-  if (o.spiderRun) row('spider', () => { const r = o.spiderRun(); return r && r.ok ? hashRun({ S: Object.fromEntries([...r.rows].map(([k, v]) => [k, v.S])), F: Object.fromEntries([...r.rows].map(([k, v]) => [k, v.F])) }, [...r.rows.keys()]) : 'x'; });
+  if (o.spiderRun) row('spider', () => spiderHash(o.spiderRun()));
   return rows;
 }
 
