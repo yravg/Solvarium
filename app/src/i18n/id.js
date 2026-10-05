@@ -3001,6 +3001,7 @@ export default {
   'import.flag_constraints_skipped': "{n} batasan tanpa tanggal atau tidak dikenal dilewati",
   'import.guard_too_big': "Berkas berukuran {mb} MB; SchedMate membuka berkas hingga {max} MB. Ekspor jadwal yang lebih kecil atau pecah berkasnya.",
   'import.guard_signature': "Berkas ini bernama {ext} tetapi isinya bukan jadwal {ext} (mungkin diganti namanya atau rusak). Berkas tidak dibuka.",
+  'import.guard_zip_bomb': "Berkas ini terurai menjadi {mb} MB atau lebih; SchedMate membuka paket hingga {max} MB setelah diurai. Berkas tidak dibuka (mungkin rusak atau dibuat untuk membebani halaman).",
   'import.learned_export': "Ekspor templat impor yang dipelajari ({n})",
   'import.sheet_title': "PILIH SHEET UNTUK DIIMPOR",
   'import.sheet_hint': "Buku kerja ini memiliki beberapa sheet. Centang satu untuk mengimpornya, atau beberapa untuk mengimpor masing-masing sebagai proyek sendiri.",
