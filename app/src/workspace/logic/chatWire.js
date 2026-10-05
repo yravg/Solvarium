@@ -19,6 +19,7 @@ import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
 import { resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from './generative.js';
 import { tr } from '../../i18n/index.js';
+import { finishDayOf } from '../../util/finishDay.js';
 import { scenarioEngine, planFor, PLAN_NAME } from './scenarioPlan.js';
 import { BIG } from './offPage.js';
 import { weatherStore, wxPerAct } from '../../analysis/risk/weather.js';
@@ -195,7 +196,7 @@ export async function chatExportBook(app, msg) {
   const entries = [{ id: 'open', name: tr('ws.pls.open_schedule'), parentName: '', creator: '', dataDate: app.state.startDate || '', project: live, res: sv.plan(live).res },
     ...picked.map(s => ({ ...carry(s), name: s.name, parentName: '', creator: s.creator, dataDate: s.dataDate || '', project: withCal(s.project), base: s.base, res: sv.plan(s.project, s.order).res }))];
   const resOf = new Map(entries.map(e => [e.project, e.res]));
-  const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = app.schedule().costs(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate ? app.fmtDate(r.makespan) : r.makespan, critical: r.critical ? r.critical.size : '', cost }; };
+  const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = app.schedule().costs(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate ? app.fmtDate(finishDayOf(r.makespan)) : r.makespan, critical: r.critical ? r.critical.size : '', cost }; };
   const day0 = app.day0ISO ? app.day0ISO() : (app.state.startDate || '2024-07-15'), unit = app.unit ? app.unit() : 'd', plan = PLAN_NAME[sv.engine];
   const tables = scenarioBook(entries, { keys: keyDates(live, null, day0, addDays), solve, unit, day0, addDays, rate: live.penaltyPerDay, standbyRate: live.dayCost, currency: live.currency, title: live.name, plan, summaryNotes: ['Dates: ' + plan + ' plan'] });
   const out = scenariosToGanttWorkbook(entries, { day0, title: live.name, tables });

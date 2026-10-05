@@ -49,7 +49,7 @@ const SECURITY_HEADERS = {
 // (an srcdoc frame inherits this policy), allowed by its hash. Styles: inline style attributes of the report HTML and Google Fonts.
 // connect-src: the static build calls model providers straight from the browser (any https host, or a local Ollama / LM Studio).
 // SCHEDMATE_CSP_SCRIPT_HASHES adds hashes ("sha256-..." separated by spaces) when the published-page script changes.
-export const VIEWER_SCRIPT_HASH = "'sha256-DsO0IYpB82ccfm32KsJ/iiuQmvNlxr7EMdohOASpOnk='"; // app/src/workspace/logic/publish.js viewerScript(); test:security checks it
+export const VIEWER_SCRIPT_HASH = "'sha256-K90JCxqrBWq3akV0E+zAegd4t1fd0H3b0Ghrgof6aHA='"; // app/src/workspace/logic/publish.js viewerScript(); test:security checks it
 export function contentSecurityPolicy(extraHashes = process.env.SCHEDMATE_CSP_SCRIPT_HASHES || '') {
   const hashes = [VIEWER_SCRIPT_HASH, ...String(extraHashes).split(/\s+/).filter(h => /^'?sha(256|384|512)-[A-Za-z0-9+/=]+'?$/.test(h)).map(h => (h.startsWith("'") ? h : "'" + h + "'"))];
   return [
