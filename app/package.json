@@ -123,6 +123,7 @@
     "test:pl4-io": "node scripts/test-pl4-io.mjs && node --no-warnings scripts/test-pl4-io-server.mjs",
     "test:pl5-worker": "node --no-warnings scripts/test-pl5-worker.mjs",
     "test:pl6-worker": "node --no-warnings scripts/test-pl6-worker.mjs",
+    "test:pl7-import": "node --no-warnings scripts/test-pl7-import.mjs",
     "test:pl6-scale": "node --no-warnings scripts/test-pl6-scale.mjs",
     "test:pl5-collab": "node --no-warnings scripts/test-pl5-collab.mjs",
     "bench:optim": "node scripts/bench-optim.mjs",
