@@ -628,7 +628,7 @@ export const ganttViewActions = {
         ...(gs.showMilestones && has.ms ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:#16261F; display:inline-block;' }] : []),
         ...(gs.showConstraints && has.cstr ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid #C88A2D; display:inline-block;' }] : []),
         ...(gs.dataDateLine ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #D9482B; display:inline-block;' }] : []),
-        ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: tr('ws.gt.lg_baseline'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
+        ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: tr('ws.rvux.cpm_dates'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(revCmp ? [{ key: 'rc', label: tr('ws.gt.lg_revision'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(layersOn && gs.showAlap ? [{ key: 'al', label: 'ALAP', swatch: 'width:10px; height:8px; border:1px dashed #8A8264; display:inline-block;' }] : []),
         ...(layersOn && gs.showFlex ? [{ key: 'fx', label: 'FLEX', swatch: 'width:12px; height:0; border-top:1px solid #7D5BA6; display:inline-block;' }] : []),
@@ -703,6 +703,7 @@ export const ganttViewActions = {
         gtZoomChips: [['hour', T('z.hour')], ['day', T('z.day')], ['week', T('z.week')], ['month', T('z.month')], ['quarter', T('z.quarter')], ['year', T('z.year')], ['whole', T('z.whole')], ['fromDD', T('z.fromDD')]].map(([k, label]) => ({
           key: k, label, onClick: () => this.gtSetZoom(k), style: chipG(gs.ppd == null && gs.zoom === k),
         })),
+        gtZoomKey: gs.ppd == null ? gs.zoom : null, // the one toolbar's timescale select (UX-01); null = a custom slider zoom
         gtPpdValue: +ppd.toFixed(2), gtPpdSlider: (val) => this.gtSet('ppd', val),
         // narrow host (rail + settings + agent open): under 240 px of chart beside a sticky table, the table scrolls with the chart so the scale and bars stay reachable
         gtStick: (st.gtViewW || 1000) >= 240,

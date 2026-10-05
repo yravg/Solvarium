@@ -719,7 +719,7 @@ export default class App extends React.Component {
           {v.dashVisible ? <DashboardTab v={v} /> : null}
           <AgentDrawer v={v} />
           <HelpHost tab={this.state.tab} />
-          <OnboardingPanel onUseDemo={() => { if (this.state.ready && this.state.datasetKey !== 'construction') this.initDataset('construction', false); tickOnboarding('import', { demo: true }); }} />
+          <OnboardingPanel tab={this.state.tab} demoOpen={!!(this.state.ready && this.project && this.project.activities && this.project.activities.length)} onUseDemo={() => { if (this.state.ready && this.state.datasetKey !== 'construction') this.initDataset('construction', false); tickOnboarding('import', { demo: true }); }} />
         </div>
         </WindowHost>
         {v.simVisible ? <Footer v={v} /> : null}

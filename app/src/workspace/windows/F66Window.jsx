@@ -145,7 +145,8 @@ export default function F66Window({ api, props }) {
         <Chip kind="good" testid="f66-mode-chip">{t('ws.mc.mode_' + s.mode)}</Chip>
         <span className="c4-sub">{t('ws.mc.sub', { n: Object.keys(live.inputs).length })}</span>
         <span className="c4-grow" />
-        <Btn kind="primary" onClick={runClick} disabled={busy != null} data-testid="f66-run">{t('ws.mc.run_n', { n: s.iterations.toLocaleString('en-US') })}</Btn>
+        <span className="c4-muted" data-testid="f66-plan" style={{ fontSize: 11 }}>{t('ws.rvux.mc_plan_' + s.mode)}</span>
+        <Btn kind="primary" onClick={runClick} disabled={busy != null || (!Object.keys(live.inputs).length && !s.events.length)} title={!Object.keys(live.inputs).length && !s.events.length ? t('ws.rvux.mc_empty') : undefined} data-testid="f66-run">{t('ws.mc.run_n', { n: s.iterations.toLocaleString('en-US') })}</Btn>
         <Btn onClick={() => { upd(DEFAULTS_PATCH(), t('ws.mc.defaults')); setTab('setup'); }} disabled={ro} data-testid="f66-defaults">{t('ws.mc.defaults')}</Btn>
         <Btn onClick={() => setMenu(m => !m)} data-testid="f66-menu">{t('ws.mc.menu')}</Btn>
       </div>
@@ -167,6 +168,16 @@ export default function F66Window({ api, props }) {
       ) : null}
       {report ? <div className="c4-note" style={{ padding: '6px 14px 0' }} data-testid="f66-report">{report}</div> : null}
       {err ? <div className="c4-note c4-bad" style={{ padding: '4px 14px' }} data-testid="f66-err">{err}</div> : null}
+      {/* UX-06: nothing to sample yet -> say so and offer the two one-click ways to get ranges */}
+      {!Object.keys(live.inputs).length && !s.events.length ? (
+        <div className="c4-sec warn" style={{ margin: '6px 14px 0' }} data-testid="f66-empty">
+          <div className="c4-note">{t('ws.rvux.mc_empty')}</div>
+          <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+            <Btn kind="primary" disabled={ro} onClick={() => upd({ base: 'template', tpl: { ...s.tpl, lo: 0.9, hi: 1.25 }, select: null }, t('ws.rvux.mc_template'))} data-testid="f66-empty-template">{t('ws.rvux.mc_template')}</Btn>
+            <Btn onClick={() => api.open('F60')} data-testid="f66-empty-scen">{t('ws.rvux.mc_scen')}</Btn>
+          </div>
+        </div>
+      ) : null}
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
       <div className="c4-body">
         {tab === 'setup' ? (<>

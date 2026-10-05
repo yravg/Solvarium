@@ -22,6 +22,15 @@ export default function MiniToolbar({ app, ids }) {
     const r = rowsRect(ids), el = ref.current;
     if (!r || !el) { setPos(null); return; }
     const w = el.offsetWidth, h = el.offsetHeight;
+    // UX-16: the bar stays inside the Gantt pane (never over the agent panel); centred on the pane's chart side, clamped to the pane
+    const pane = document.querySelector('[data-testid="gantt-scroll"]'), b = pane ? pane.getBoundingClientRect() : null;
+    if (b && b.width > w + 16) {
+      const x = Math.max(b.left + 8, Math.min((r.left + r.right) / 2 - w / 2, b.right - w - 8));
+      const y = r.top - h - 6 < Math.max(8, b.top) ? r.bottom + 6 : r.top - h - 6;
+      const c = { x, y: Math.max(b.top, Math.min(y, b.bottom - h - 4)) };
+      setPos(prev => (prev && prev.x === c.x && prev.y === c.y ? prev : c));
+      return;
+    }
     const c = clampPos((r.left + r.right) / 2 - w / 2, r.top - h - 6 < 8 ? r.bottom + 6 : r.top - h - 6, w, h, window.innerWidth, window.innerHeight);
     setPos(prev => (prev && prev.x === c.x && prev.y === c.y ? prev : c));
   };
