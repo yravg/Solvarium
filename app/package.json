@@ -151,6 +151,7 @@
     "test:upload-local": "node --no-warnings scripts/test-upload-local.mjs",
     "test:offline-zip": "node scripts/test-offline-zip.mjs",
     "test:singlefile-size": "node scripts/test-singlefile-size.mjs",
+    "test:level-now": "node scripts/test-level-now.mjs",
     "test:server-ai": "node --no-warnings scripts/test-server-ai.mjs",
     "test:synth-fixtures": "node --no-warnings scripts/test-synth-fixtures.mjs",
     "test:remote-store": "node --no-warnings scripts/test-remote-store.mjs",
