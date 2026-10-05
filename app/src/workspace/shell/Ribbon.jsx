@@ -11,6 +11,7 @@ import { LayoutChip } from '../ShellChrome.jsx';
 import { LayoutMenu } from './HeaderNav.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
 import { StartDate } from '../../views/KpiStrip.jsx';
+import { useFuse } from '../logic/fusePref.js';
 
 // The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
 export const ribbonGroup = (app) => {
@@ -23,13 +24,15 @@ const Svg = ({ d }) => <svg width="20" height="20" viewBox="0 0 16 16" fill="non
 // the tiles' dark-on-cream value colours, lightened for the dark row (the neutral dark ink takes the row's default)
 const KC = { '#2F6B4F': '#8FD6B0', '#B4451F': '#FFA27F', '#C88A2D': '#E9B866', '#D9482B': '#FF8A6B' };
 
+// UX-09: short chip labels (DUR, COST, OVERLOAD, Δ CPM, FINISH); the full label stays in the tooltip and the accessible name
+const KSHORT = { dur: 'ws.rvux.kpi_dur', cost: 'ws.rvux.kpi_cost', over: 'ws.rvux.kpi_over', cpm: 'ws.rvux.kpi_cpm', finish: 'ws.rvux.kpi_finish', crash: 'ws.rvux.kpi_crash' };
 // Five KPI chips (same data, test ids and click targets as the old KPI tiles); the next-step cue marks the chip whose action is suggested.
 export function KpiChips({ v }) {
   return (
     <div className="kpis kpis-chips" data-testid="kpi-chips">
       {v.kpis.map(k => (
-        <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '')} data-testid={'kpi-' + k.key} title={k.sub + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
-          <span className="k">{k.label}</span><span className="v" style={KC[k.color] ? { color: KC[k.color] } : undefined}>{k.value}<small>{k.unit}</small></span>
+        <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
+          <span className="k">{KSHORT[k.key] ? tr(KSHORT[k.key]) : k.label}</span><span className="v" style={KC[k.color] ? { color: KC[k.color] } : undefined}>{k.value}<small>{k.unit}</small></span>
         </button>
       ))}
     </div>
@@ -123,7 +126,7 @@ function FeatMenu({ it, m }) {
 
 // `extra` = the conditional project chips (parity, profile, units, playback, version ...) that sit at the end of the ribbon.
 export function Ribbon({ app, v, tabs, extra }) {
-  const m = useBar(app, v), gid = ribbonGroup(app), ready = m.ready;
+  const m = useBar(app, v), gid = ribbonGroup(app), ready = m.ready, fuse = useFuse();
   const ctx = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner', tab: app.state.tab };
   const model = ribbonModel(gid, { ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs);
   const tbOf = (k) => m.tb.find(b => b.key === k) || {};
@@ -152,12 +155,12 @@ export function Ribbon({ app, v, tabs, extra }) {
       <div className="rb-sp" />
       {ready ? <div className="rb-cl rb-menus" data-testid="rb-cl-menus"><BarMenus app={app} m={m} className="mb rb-grid" extra={<FeatMenu it={model.featItem} m={m} />} /><div className="cl">{tr('ws.rb.c_menus')}</div></div> : null}
     </div>
-    <div className="fuse" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
+    {fuse ? <div className="fuse" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
       <span className="cl">{tr('ws.rb.flow')}</span>
       {fuseStrip({ ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs).map(it => (
         <button type="button" key={it.key} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'fuse-' + it.key} onClick={() => runAct(app, it.act, { tabs: m.tabs })}>{it.label}</button>
       ))}
-    </div>
+    </div> : null}
     </>
   );
 }
