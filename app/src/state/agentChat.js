@@ -606,6 +606,7 @@ export const agentChatActions = {
         onClick: r.kind === 'activity' && r.id ? () => this.setState({ tab: 'gantt', selection: r.id })
           : r.kind === 'lesson' && r.session ? () => this.agentSessionOpen(r.session)
           : r.kind === 'screen' && r.to ? () => this.setState(s => ({ tab: r.to[0], menu: null, sub: r.to[1] ? { ...s.sub, [r.to[0]]: r.to[1] } : s.sub }))
+          : r.kind === 'mcCrit' ? () => import('../workspace/logic/chatWire.js').then(m => m.showMcCriticality(this, r.id)) // T-04-08: Gantt criticality colouring from the chat's Monte Carlo
           : r.kind === 'undo' ? () => this.undo() // AGT-003: the auto-applied change
           : r.kind === 'apply' ? () => this.agentApplySet('accept')
           : null,

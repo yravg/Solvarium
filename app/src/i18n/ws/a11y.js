@@ -120,6 +120,8 @@ const S = {
   'ws.ag.h_accelerate': ['Which activities to compress to pull a target earlier', 'Aktivitas mana yang dipadatkan agar target lebih awal'],
   'ws.ag.p_weather': ['Weather / standby', 'Cuaca / siaga'],
   'ws.ag.h_weather': ['Five days of downtime on a scope', 'Lima hari henti kerja pada satu lingkup'],
+  'ws.ag.p_weather_risk_mc': ['Weather risk (Monte Carlo)', 'Risiko cuaca (Monte Carlo)'],
+  'ws.ag.h_weather_risk_mc': ['P50 / P80 / P90 finish with weather downtime as a risk', 'Selesai P50 / P80 / P90 dengan henti kerja cuaca sebagai risiko'],
   'ws.ag.p_productivity': ['Productivity drop', 'Penurunan produktivitas'],
   'ws.ag.h_productivity': ['Crew output down, durations stretch', 'Hasil kru turun, durasi memanjang'],
   'ws.ag.p_insert': ['Insert activity', 'Sisipkan aktivitas'],
