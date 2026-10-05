@@ -66,8 +66,11 @@ export const scenarioActions = {
     if (spImpact === 'later') return proposal; // NFR-003: a large Spider RSC plan: the impact arrives from the worker through patchProposalImpact
     if (spImpact) return { ...proposal, impact: spImpact };
     const unit = this.unit();
+    // UX-17: cost and resource overload (resource-days above capacity) beside the finish, in the card's mini table
+    const measure = (sched, proj) => { let cost = null; try { cost = Math.round(this.schedule().costs(proj, sched).total); } catch { /* no cost model */ }
+      let over = 0; for (const r of proj.resources || []) { const u = sched.usage && sched.usage[r.id]; if (u) for (let t = 0; t <= sched.makespan && t < u.length; t++) if (u[t] > r.cap) over++; } return { cost, over }; };
     const impact = Agent.estimateProposalImpact(
-      this.project, proposal, (proj) => this.schedule().cpm(proj), (res) => this.span(res),
+      this.project, proposal, (proj) => this.schedule().cpm(proj), (res) => this.span(res), measure,
     );
     if (!impact) return proposal;
     impact.finishLabel = this.fmtDate(impact.makespanAfter);
@@ -77,7 +80,7 @@ export const scenarioActions = {
     const lev = this.leveled && this.leveled.ok && this.leveled.mode !== 'spider-rsc' && this.project.activities.length < 2000 ? this.leveled : null;
     if (lev) {
       const S = this.schedule(), n = this.project.activities.length;
-      const lv = Agent.estimateProposalImpact(this.project, proposal, (proj) => (proj === this.project ? lev : S.level(proj.activities.length === n && (this.order || []).length === n ? this.order : S.order(proj, 'LST'), proj)), (res) => this.span(res));
+      const lv = Agent.estimateProposalImpact(this.project, proposal, (proj) => (proj === this.project ? lev : S.level(proj.activities.length === n && (this.order || []).length === n ? this.order : S.order(proj, 'LST'), proj)), (res) => this.span(res), measure);
       if (lv) return { ...proposal, impact: { ...lv, finishLabel: this.fmtDate(lv.makespanAfter), unit, plan: 'AIRL', cpm: { before: impact.before, after: impact.after, delta: impact.delta } } };
     }
     return { ...proposal, impact };
