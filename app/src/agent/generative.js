@@ -16,11 +16,15 @@
 //     change_method    { ids, mode, factor? }             a mode of project.ext.OPT.cfg.modes (dur / req / cost), or explicit { dur, req } multipliers
 //     weather_downtime { pct, res? | cal? }               durations of the activities on that vessel / calendar x 1 / (1 - pct), rounded up
 //     compare          { whatIfs }                        handled by optRun.promptScenarios (one scenario per sentence); here a pointer
-//   whatIfRows(list, solve, cost) / whatIfTable(rows)   compareRows + the resource peak of each schedule, and the Markdown table the chat posts
+//   applyIntent(project, intent, { solve })             every result then passes the space check (FEAT-02): the exclusion groups of ext.OPT.exclusion
+//                                                         (SIMOPS) are serialised with soft FS links (run gen) where the levelled plan (`solve`, default
+//                                                         AIRL on the LST order) overlaps them, and time windows (domain.timeWindows) are checked;
+//                                                         result.space = { groups, resolved: [{ group, a, b }], left: [{ group, a, b }], windows: [{ id, due, release, S, F }] }
+//   whatIfRows(list, solve, cost) / whatIfTable(rows, labels?)  compareRows + the resource peak (+ CPM finish, + SIMOPS clashes) of each schedule, and the Markdown table
 //   resourcePeaks(project, res)                         [{ res, peak, cap }] of a plan (CPM or levelled)
 import * as E from '../engine/engine.js';
 import { changeSet, compareRows } from '../workspace/logic/scenarioOps.js';
-import { sequenceLinks, addLinks } from '../workspace/logic/optSoft.js';
+import { sequenceLinks, addLinks, normalizeExclusion, exclusionViolations, resolveExclusion } from '../workspace/logic/optSoft.js';
 import { GENERATIVE_KINDS } from './intents.js';
 
 const eqi = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -245,9 +249,39 @@ function weatherDowntime(project, it) {
   return done('weather_downtime', project, p, { notes, caveats, summary: `${pct}% downtime on ${label}` });
 }
 
-export function applyIntent(project, intent) {
+export function applyIntent(project, intent, opts = {}) {
   const kind = intent && intent.kind;
   if (!project || !GENERATIVE_KINDS.includes(kind)) return no(kind, `Unknown what-if kind "${kind}". I can: ${GENERATIVE_KINDS.join(', ')}.`);
+  const r = applyKind(project, intent);
+  return r.ok ? enforceSpace(project, r, opts.solve) : r;
+}
+
+// ---------------------------------------------------------------- space (FEAT-02): exclusion groups and time windows on every single what-if
+const levelLST = (q) => E.airl(q, E.makeOrder(q, 'LST'));
+const windowMisses = (tw, s) => Object.entries(tw || {}).filter(([id, w]) => s.F && s.F[id] != null && ((w.due != null && s.F[id] > w.due) || (w.release != null && s.S[id] < w.release))).map(([id, w]) => ({ id, due: w.due ?? null, release: w.release ?? null, S: s.S[id], F: s.F[id] }));
+/** r = an applyIntent result; the scenario project gets soft FS links (run gen) that serialise each SIMOPS clash of its levelled plan, never a hard-logic change */
+export function enforceSpace(base, r, solve = levelLST) {
+  const p0 = r.project, groups = normalizeExclusion(((p0.ext || {}).OPT || {}).exclusion, p0), tw = (p0.domain && p0.domain.timeWindows) || null;
+  if (!groups.length && !tw) return r;
+  let p = p0, resolved = [], left = [], sched = solve(p0);
+  if (groups.length && sched && sched.ok !== false) {
+    const v0 = exclusionViolations(groups, sched);
+    if (v0.length) {
+      const ex = resolveExclusion(p0, groups, solve, RUN, [], false);
+      if (E.solveCPM(ex.project).ok) {
+        p = ex.project; sched = ex.schedule; left = ex.violations;
+        const still = new Set(left.map(x => x.a + '|' + x.b));
+        resolved = v0.filter(x => !still.has(x.a + '|' + x.b));
+      } else left = v0;
+    }
+  }
+  const windows = tw && sched && sched.ok !== false ? windowMisses(tw, sched) : [];
+  const items = p === p0 ? r.changeSet : [...changeSet(base, p), ...r.changeSet.filter(c => String(c.key).startsWith('res:'))];
+  return { ...r, project: p, changeSet: items, space: { groups: groups.length, resolved, left, windows } };
+}
+
+function applyKind(project, intent) {
+  const kind = intent.kind;
   switch (kind) {
     case 'add_resource': return addResource(project, intent);
     case 'scale_resource': return scaleResource(project, intent);
@@ -261,11 +295,22 @@ export function applyIntent(project, intent) {
 }
 
 // ---------------------------------------------------------------- the comparison table (finish, delta, cost, peak)
+// solve(project) -> { makespan, res, cpm? }: `cpm` (the CPM finish) is listed next to the finish when the rows are scored on a levelled plan (FEAT-01).
+// The SIMOPS column (clashes of the exclusion groups in each row's plan, and how many the what-if serialised) shows only when the schedule has exclusion groups.
 export function whatIfRows(list, solve, cost = null) {
-  const rows = compareRows(list, solve, cost);
-  return rows.map((r, i) => { const s = solve(list[i].project), pk = s.res && s.res.usage ? resourcePeaks(list[i].project, s.res).filter(x => x.peak > 0).sort((a, b) => b.peak / b.cap - a.peak / a.cap || (a.res < b.res ? -1 : 1))[0] : null; return { ...r, peak: pk ? `${pk.res} ${pk.peak}/${pk.cap}` : '' }; });
+  const solved = list.map(x => solve(x.project, x.order)); // order: a priority what-if (resequence mode priority) levels on its own order
+  const rows = compareRows(list.map((x, i) => ({ name: x.name, project: i })), (i) => solved[i], cost ? (i, res) => cost(list[i].project, res) : null);
+  return rows.map((r, i) => {
+    const s = solved[i], pk = s.res && s.res.usage ? resourcePeaks(list[i].project, s.res).filter(x => x.peak > 0).sort((a, b) => b.peak / b.cap - a.peak / a.cap || (a.res < b.res ? -1 : 1))[0] : null;
+    const groups = normalizeExclusion((((list[i].project || {}).ext || {}).OPT || {}).exclusion, list[i].project), sp = list[i].space;
+    const clashes = groups.length && s.res && s.res.S ? exclusionViolations(groups, s.res).length : null;
+    return { ...r, peak: pk ? `${pk.res} ${pk.peak}/${pk.cap}` : '', ...(s.cpm != null ? { cpm: s.cpm } : {}), ...(clashes != null ? { clashes, resolved: sp ? sp.resolved.length : 0 } : {}) };
+  });
 }
-export function whatIfTable(rows) {
-  const sign = (d) => (d > 0 ? '+' : '') + d;
-  return ['| Scenario | Finish | Change (days) | Cost | Peak use |', '|---|---|---|---|---|', ...rows.map((r, i) => `| ${r.name} | ${r.finish} | ${i ? sign(r.delta) : ''} | ${r.cost == null ? '' : Math.round(r.cost)} | ${r.peak || ''} |`)].join('\n');
+const TABLE_EN = { scenario: 'Scenario', finish: 'Finish', change: 'Change (days)', cost: 'Cost', peak: 'Peak use', cpm: 'CPM finish', space: 'SIMOPS clashes', resolved: '{n} serialised' };
+export function whatIfTable(rows, labels = TABLE_EN) {
+  const L = { ...TABLE_EN, ...labels }, sign = (d) => (d > 0 ? '+' : '') + d, withCpm = rows.some(r => r.cpm != null && r.cpm !== r.finish), withSpace = rows.some(r => r.clashes != null);
+  const head = [L.scenario, L.finish, L.change, L.cost, L.peak, ...(withCpm ? [L.cpm] : []), ...(withSpace ? [L.space] : [])];
+  const space = (r) => (r.clashes == null ? '' : String(r.clashes) + (r.resolved ? ' (' + L.resolved.replace('{n}', r.resolved) + ')' : ''));
+  return ['| ' + head.join(' | ') + ' |', '|' + head.map(() => '---|').join(''), ...rows.map((r, i) => `| ${r.name} | ${r.finish} | ${i ? sign(r.delta) : ''} | ${r.cost == null ? '' : Math.round(r.cost)} | ${r.peak || ''} |` + (withCpm ? ` ${r.cpm ?? ''} |` : '') + (withSpace ? ` ${space(r)} |` : ''))].join('\n');
 }

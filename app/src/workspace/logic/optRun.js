@@ -8,7 +8,7 @@
 //   optimiseScenario(project, o, hooks)    one run -> { run, scenario, changes, shifts, evaluation, caveats, stats, report }
 //   markSoftXer(xer, project)              the XER relationships of soft links carry `comments` = "SOFT <run>" (ordinary P6 relationships)
 //   restart(project, o) / parallelRestarts(project, o, spawn)   seeded restarts on workers; the pick does not depend on the worker count
-//   promptScenarios(project, message, solve, cost)  several what-ifs from one prompt ("A vs B; C") with the comparison rows and table
+//   promptScenarios(project, message, solve, cost, intentOpts?)  several what-ifs from one prompt ("A vs B; C") with the comparison rows and table
 //   compareTwo(a, b, solve)                activity date shifts, critical path difference, KPI difference (finish, cost, effort)
 //
 // cfg (never project facts in code): modes { actId: [{ dur, req?, cost? }] }, scale { resId: { max, perUnitDay } }, levers (optSoft.normalizeLevers),
@@ -19,7 +19,7 @@ import { leverAllows, addLinks, writeSoftLogic, resolveExclusion } from './optSo
 import { changeSet } from './scenarioOps.js';
 import { loeHold, reserveLOE, loeLoading } from './loeLoading.js';
 import { resolveEditIntent, applyEdits, compareCriticalPath, resolveGenerativeIntent } from '../../agent/agent.js';
-import { applyIntent, whatIfRows, whatIfTable } from '../../agent/generative.js';
+import { applyIntent, enforceSpace, whatIfRows, whatIfTable } from '../../agent/generative.js';
 import { parseXER, writeXER } from '../../io/xer.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -210,19 +210,19 @@ export async function parallelRestarts(project, o = {}, spawn = browserWorker) {
 
 // ---- several what-ifs from one prompt (SCN-003): "add 10% to #Piling vs add 30% to #Piling; delay #Roof by 5 days"
 // GEN-014: a part may also be a generative what-if (another vessel, a sequence, a method, downtime): resolveGenerativeIntent -> applyIntent.
-export function promptScenarios(project, message, solve, cost = null) {
+export function promptScenarios(project, message, solve, cost = null, intentOpts = {}) { // intentOpts.solve: the plan the SIMOPS check of a generative what-if reads (generative.applyIntent)
   const parts = String(message || '').replace(/^\s*(?:compare|what\s+if|bagaimana\s+(?:jika|kalau))\s*:?\s*/i, '').split(/\s+(?:vs\.?|versus|lawan)\s+|\s*;\s*/i).map(s => s.trim()).filter(Boolean);
   const scenarios = [], skipped = [];
   for (const prompt of parts) {
     const r = resolveEditIntent(project, prompt);
-    if (r.ok) { scenarios.push({ name: prompt.slice(0, 60), prompt, edits: r.proposal.edits, project: { ...project, ...applyEdits(project, r.proposal.edits) } }); continue; }
-    const g = r.kind === 'unknown' ? resolveGenerativeIntent(project, prompt) : null;
+    if (r.ok) { const x = enforceSpace(project, { ok: true, project: { ...project, ...applyEdits(project, r.proposal.edits) }, changeSet: [] }, intentOpts.solve); scenarios.push({ name: prompt.slice(0, 60), prompt, edits: r.proposal.edits, project: x.project, space: x.space }); continue; } // FEAT-02: a plain edit keeps the SIMOPS groups too
+    const g = !r.ok ? resolveGenerativeIntent(project, prompt) : null; // an edit verb with no scope ("30% downtime for the HLV" reads as a delay) may still be a generative what-if
     if (g && g.kind !== 'clarify' && g.kind !== 'generate' && g.kind !== 'save_top') {
-      const x = applyIntent(project, g);
-      if (x.ok) { scenarios.push({ name: prompt.slice(0, 60), prompt, intent: g, project: x.project, changeSet: x.changeSet, notes: x.notes, caveats: x.caveats, order: x.order }); continue; }
+      const x = applyIntent(project, g, intentOpts);
+      if (x.ok) { scenarios.push({ name: prompt.slice(0, 60), prompt, intent: g, project: x.project, changeSet: x.changeSet, notes: x.notes, caveats: x.caveats, order: x.order, space: x.space }); continue; }
       skipped.push({ prompt, why: x.clarify }); continue;
     }
-    skipped.push({ prompt, why: g && g.kind === 'clarify' ? g.question : (r.warnings || []).join(' ') || 'not an edit I can make' });
+    skipped.push({ prompt, why: g && g.kind === 'clarify' && r.kind === 'unknown' ? g.question : (r.warnings || []).join(' ') || (g && g.question) || 'not an edit I can make' });
   }
   const rows = whatIfRows([{ name: 'Open schedule', project }, ...scenarios], solve, cost);
   return { scenarios, skipped, rows, table: whatIfTable(rows) };

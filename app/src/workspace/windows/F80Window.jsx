@@ -6,7 +6,7 @@ import React from 'react';
 import { useAppRev, showInGantt, Btn, Chip, Sec, Tabs } from './c04kit.jsx';
 import { scenarioMeta, changeSet, groupByActivity, applyItems, compareRows, planEngine, keyDates, scenarioBook } from '../logic/scenarioOps.js';
 import { scenariosToGanttWorkbook, addDays } from '../../io/xlsxGantt.js';
-import { runSpiderLevel, levelledForApp } from '../../analysis/parity/spiderLevel.js';
+import { planFor, PLAN_NAME as planName } from '../logic/scenarioPlan.js';
 import { loadRegister } from '../../analysis/forensics/eot.js';
 import { projectKey } from '../../views/analysis/forensics/useRevisions.js';
 import { derivedOf } from '../logic/derived.js';
@@ -47,22 +47,11 @@ export default function F80Window({ api }) {
   const orderOf = (raw) => (raw === live ? app.order : (list.find(s => s.project === raw) || {}).order);
   const planOf = (raw) => {
     const hit = memo.plans.get(raw); if (hit && hit.engine === engine && hit.live === live && hit.lev === app.leveled) return hit;
-    const p = withCal(raw), cpm = E.solveCPM(p), onScreen = raw === live && app.leveled && app.leveled.ok ? app.leveled : null; let res = cpm, used = 'cpm';
-    const lv = (o) => { try { const r = app.levelPlan(o, p); return r && r.ok ? r : null; } catch { return null; } }; // a stored order that no longer fits the activities
-    if (engine !== 'cpm' && onScreen && (engine === 'spider') === (onScreen.mode === 'spider-rsc')) { res = onScreen; used = engine; }
-    else if (engine === 'airl') { const o = orderOf(raw), r = (o && o.length && lv(o)) || lv(E.makeOrder(p, 'LST')); if (r) { res = r; used = 'airl'; } }
-    else if (engine === 'spider') {
-      try { // a stored scenario keeps no Spider source: the source of the open schedule follows the edits of the scenario (as restoreScenario does)
-        const sp = raw.spiderSource ? p : app.spiderSyncEdit({ ...p, spiderSource: live.spiderSource, spiderFp: live.spiderFp, spiderFpR: live.spiderFpR }), c = app.calcState().level;
-        const run = runSpiderLevel(sp, { field: c.field, direction: c.direction, variant: c.variant });
-        if (run.ok) { res = levelledForApp(sp, run, { day0: app.startUTC() }); used = 'spider'; }
-      } catch { /* the CPM dates stand, and the book says so */ }
-    }
-    const out = { engine, live, lev: app.leveled, used, res: res.critical ? res : { ...res, critical: cpm.critical } };
+    const p = withCal(raw), pl = planFor(app, raw, { engine, order: orderOf(raw), p }); // workspace/logic/scenarioPlan.js: the same plan the chat what-if table scores on
+    const out = { engine, live, lev: app.leveled, used: pl.used, res: pl.res };
     memo.plans.set(raw, out); memo.plans.set(p, out); return out;
   };
   const solveRow = (p) => { const r = planOf(p).res; return { makespan: app.span(r), res: r }; };
-  const planName = { airl: 'AIRL', cpm: 'CPM', spider: 'Spider RSC' };
   const save = (next) => { app.scenarios = next; app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 })); bump(); };
 
   const create = () => {

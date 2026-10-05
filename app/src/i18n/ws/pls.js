@@ -142,6 +142,23 @@ const S = {
   'ws.pls.gen_order_title': ['{n} work orders ranked by levelled finish, from {tried} orders tried. Every duration, method and vessel / crew count is as planned; only the sequence of {groups} changes (soft FS links, run gen). The open schedule is unchanged.', '{n} urutan kerja diurutkan menurut selesai hasil perataan, dari {tried} urutan yang dicoba. Setiap durasi, metode, dan jumlah kapal / tim tetap seperti rencana; hanya urutan {groups} yang berubah (tautan FS lunak, run gen). Jadwal terbuka tidak berubah.'],
   'ws.pls.gen_order_save': ['Say "save the top 3" or "save all" to keep them as scenarios named by their order.', 'Ketik "simpan 3 teratas" atau "simpan semua" untuk menyimpannya sebagai skenario yang dinamai menurut urutannya.'],
   'ws.pls.gen_dropped': ['The schedule changed while the strategies were generated, so the result was dropped. Ask again on the schedule on screen.', 'Jadwal berubah saat strategi dihasilkan, jadi hasilnya dibuang. Minta lagi pada jadwal di layar.'],
+  // FEAT-01 / FEAT-02 / FEAT-19: the chat what-if table and its notes (workspace/logic/chatWire.js)
+  'ws.pls.wt_head': ['{n} scenario(s) created from one request (finish in {unit}, {plan} plan, the plan of the Scenarios window). The open schedule is unchanged; switch, review or merge them in the Scenarios window.', '{n} skenario dibuat dari satu permintaan (selesai dalam {unit}, rencana {plan}, rencana jendela Skenario). Jadwal terbuka tidak berubah; ganti, tinjau, atau gabungkan di jendela Skenario.'],
+  'ws.pls.wt_fell': ['{n} row(s) could not be levelled and show CPM dates.', '{n} baris tidak dapat diratakan dan menampilkan tanggal CPM.'],
+  'ws.pls.wt_scenario': ['Scenario', 'Skenario'],
+  'ws.pls.wt_finish': ['Finish', 'Selesai'],
+  'ws.pls.wt_change': ['Change (days)', 'Perubahan (hari)'],
+  'ws.pls.wt_cost': ['Cost', 'Biaya'],
+  'ws.pls.wt_peak': ['Peak use', 'Puncak pemakaian'],
+  'ws.pls.wt_cpm': ['CPM finish', 'Selesai CPM'],
+  'ws.pls.wt_space': ['SIMOPS clashes', 'Bentrok SIMOPS'],
+  'ws.pls.wt_resolved': ['{n} serialised', '{n} diurutkan'],
+  'ws.pls.wt_reading': ['Reading the what-if:', 'Membaca what-if:'],
+  'ws.pls.wt_not_made': ['Not made:', 'Tidak dibuat:'],
+  'ws.pls.wt_simops_fixed': ['SIMOPS: {a} and {b} share {group}; serialised with a soft FS link (run gen).', 'SIMOPS: {a} dan {b} berbagi {group}; diurutkan dengan tautan FS lunak (run gen).'],
+  'ws.pls.wt_simops_left': ['SIMOPS: {a} and {b} still overlap in {group}; hard logic allows no order that separates them.', 'SIMOPS: {a} dan {b} masih tumpang tindih di {group}; logika keras tidak mengizinkan urutan yang memisahkannya.'],
+  'ws.pls.wt_window_due': ['Time window: {id} finishes on day {F}, after its due day {due}.', 'Jendela waktu: {id} selesai pada hari {F}, setelah batas hari {due}.'],
+  'ws.pls.wt_window_rel': ['Time window: {id} starts on day {S}, before its release day {release}.', 'Jendela waktu: {id} mulai pada hari {S}, sebelum hari rilis {release}.'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }
