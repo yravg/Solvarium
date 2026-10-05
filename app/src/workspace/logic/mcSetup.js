@@ -222,8 +222,6 @@ export function setProjectValues(project, setup, p = 50) {
   });
   return { project: { ...project, activities }, changed };
 }
-/** Import MC data from Three scenarios: the inputs become the F60 optimistic / most likely / pessimistic durations. */
-export const importFromScenarios = (setup) => ({ ...setup, base: 'scenarios' });
 /** Export MC data to Three scenarios: the optimistic / pessimistic version of every input becomes its lo-th / hi-th percentile (whole days, kept inside ML). */
 export function exportToScenarios(project, setup, { lo = 10, hi = 90 } = {}) {
   const { inputs } = inputsOf(project, setup), by = new Map(project.activities.map(a => [a.id, a]));

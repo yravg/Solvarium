@@ -8,8 +8,9 @@ import indexHtml from '../../../index.html?raw';
 import pkgText from '../../../package.json?raw';
 import { Chip, Btn, Sec, Kpi, Tabs, Bar, Check, copyText, winTip, onCtx, tipProps } from './c10kit.jsx';
 import { KINDS as USAGE_KINDS, canToggle, serverTotals, localCounts } from '../logic/usageCounters.js';
+import { STORAGE_KEYS } from '../../ids.js';
 
-const STORE_KEY = 'airl.projects.v1';
+const STORE_KEY = STORAGE_KEYS.projects;
 const kind = { ok: 'good', 'over-budget': 'warn', 'over-ceiling': 'bad', unknown: 'na' };
 const num = (n) => Number(n).toLocaleString('en-US');
 const is64 = () => /x86_64|x64|win64|wow64|arm64|aarch64|intel mac/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
@@ -28,7 +29,7 @@ export default function F29Window({ api }) {
   React.useEffect(() => {              // counters on: the server recorder when it answers (signed-in operator), else what this browser stores
     if (!usageOn) { setUsage(null); return undefined; }
     let live = true; const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch { return d; } };
-    const local = { source: 'local', counts: localCounts({ updates: rd('airl.updates.v1', []), projects: rd('airl.projects.v1', null), sessions: rd('airl.agent.sessions.v1', []) }) };
+    const local = { source: 'local', counts: localCounts({ updates: rd(STORAGE_KEYS.updates, []), projects: rd(STORAGE_KEYS.projects, null), sessions: rd(STORAGE_KEYS.sessions, []) }) };
     setUsage(local);
     (typeof fetch === 'function' ? fetch('/api/ops/usage?period=month', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null)).then(j => {
       const tot = serverTotals(j); if (live && tot) setUsage({ source: 'server', counts: tot });

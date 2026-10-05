@@ -17,8 +17,6 @@
 import { dayOf, isoOf } from './projectProps.js';
 import { activityBac } from '../../analysis/gantt/progress.js';
 
-export const ENTRY_FIELDS = ['volDone', 'volRem', 'pct', 'durSpentH', 'durRemainH', 'qtyActual', 'resHours', 'workload', 'matConsumed', 'matFixed', 'actStart', 'actFinish'];
-export const DATE_FIELDS = ['actStart', 'actFinish'];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const r2 = (v) => Math.round(v * 100) / 100;
 export const hpdOf = (project, a) => { const c = project.calendars && (project.calendars[a.cal] || project.calendars[project.defaultCal]); return (c && c.hoursPerDay) || 8; };

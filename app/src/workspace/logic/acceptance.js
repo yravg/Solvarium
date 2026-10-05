@@ -16,7 +16,7 @@ import * as E from '../../engine/engine.js';
 import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { runHealth } from '../../agent/dcma.js';
-import { casaFelizLike, goldenText } from './goldenSet.js';
+import { casaFelizLike } from './goldenSet.js';
 import { benchSynthetic, benchCasaFeliz, goalMeter } from './levelBench.js';
 import { replayJ12051 } from './levelResults.js';
 import { CATALOGUE } from './acceptanceCatalogue.js';
@@ -272,8 +272,6 @@ export const LICENCES = [
   { dataset: 'PSPLIB j30 / j120 (j301_1, j12051_2)', origin: 'PSPLIB benchmark library', licence: 'public benchmark, free for research use' },
   { dataset: 'Real Spider / P6 exports (Casa Feliz, tmd001, MeuPredio)', origin: 'the owner, loaded in the window only', licence: 'client data: never stored in the repository' },
 ];
-
-export const fixtureText = goldenText;
 
 export function toMarkdown(results) {
   const by = Object.fromEntries(results.map(r => [r.id, r])), s = summarize(results);

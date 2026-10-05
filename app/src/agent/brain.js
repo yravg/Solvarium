@@ -2,7 +2,8 @@
 // Pure data: nodes and edges built from schedule structure; the engine is never called.
 // Node ids: p:<code>, v:<code>/<version>, w:<code>/<wbs>, a:<code>/<actId>,
 // r:<resource name lower> (shared across projects), n:<scope name lower> (shared), l:<lessonId>.
-const LKEY = 'airl.agent.lessons.v1';
+import { STORAGE_KEYS } from '../ids.js';
+const LKEY = STORAGE_KEYS.lessons;
 const low = (s) => String(s || '').toLowerCase();
 
 export function createLessons(storage, now = () => Date.now()) {

@@ -78,7 +78,6 @@ export function position(q, v, dir) {
 }
 
 export const MIN_SET = 5;
-export const VERDICT = { better: 'Better than most', typical: 'Typical', worse: 'Worse than most', below: 'Below band', within: 'Within band', above: 'Above band' };
 /** Plain verdict against the P25–P75 band; null when the value is missing or fewer than MIN_SET projects carry the metric.
  * Density reads below/within/above; the others better/typical/worse by direction. Strict bounds, so a tied set reads 'typical'. */
 export function verdict(q, v, m) {

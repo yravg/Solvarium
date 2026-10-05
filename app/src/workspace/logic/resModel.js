@@ -89,7 +89,6 @@ export function activityHours(project, a) {
 
 // ------------------------------------------------------------------------------------------------------------ resources
 const P6_TYPE = { RT_Labor: 'labour', RT_Equip: 'nonlabour', RT_Mat: 'material' };
-export const RESOURCE_TYPES = ['labour', 'nonlabour', 'material'];
 
 /** every resource with what the day grid, the Spider source and ext.F17 say about it */
 export function readResources(project) {

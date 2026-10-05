@@ -8,6 +8,7 @@
 // ponytail: rules, not a language model; a block must name an activity of the open schedule (or a register row), so the documents of another
 // project stay silent. Only the latest ingested revision of a document is read.
 import { acceptProposal, validateRisk } from '../analysis/risk/register.js';
+import { STORAGE_KEYS } from '../ids.js';
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const FIELD = { activities: 'acts', activity: 'acts', probability: 'prob', impact: 'impact', owner: 'owner', mitigation: 'mitigation', category: 'category' };
@@ -15,7 +16,7 @@ const cite = (f) => `${f.cite.doc} rev ${f.cite.revision}, ${f.cite.loc}`;
 const LABEL = { prob: 'probability (%)', impact: 'impact as optimistic / most likely / pessimistic working days' };
 
 /** The facts of the user's knowledge base ([] outside a browser or without one). */
-export function kbFacts() { try { return JSON.parse(globalThis.localStorage.getItem('airl.wiki.v1')).facts || []; } catch { return []; } }
+export function kbFacts() { try { return JSON.parse(globalThis.localStorage.getItem(STORAGE_KEYS.wiki)).facts || []; } catch { return []; } }
 
 /** facts: wiki facts in ingest order. → { rows, questions: [{ row, field, text, cite }] } */
 export function docRisks(facts, { project, register = [] }) {

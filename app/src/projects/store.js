@@ -17,8 +17,9 @@ import { SNAPSHOT_FIELDS, TREND_MAX, failedSnapshot } from '../portfolio/schema.
 import { diffRevisions } from '../analysis/forensics/diff.js';
 import { auditUser, logAudit } from './auditLog.js';
 import { PAYLOAD_SCHEMA, readPayload } from './schema.js';
+import { STORAGE_KEYS } from '../ids.js';
 
-const KEY = 'airl.projects.v1';
+const KEY = STORAGE_KEYS.projects;
 const DAY = 86400000;
 
 // ---------- catalog (kind 'catalog': clone sources, never listed or deleted) ----------

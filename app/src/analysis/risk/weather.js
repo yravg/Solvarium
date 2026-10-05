@@ -87,7 +87,6 @@ export function checkLimit(l) {
 // Hindcast source (US-WW01): where the series comes from, kept with the version's hindcast record as `source`:
 // { dataset, location (grid point), years (record length), resolution (e.g. '3-hourly'), synthetic }. The first two are
 // required before a run may use the hindcast; years and resolution default to what the file says (hindcastSource).
-export const HINDCAST_SOURCE_FIELDS = ['dataset', 'location', 'years', 'resolution'];
 export function checkHindcastSource(src) {
   const s = src || {};
   if (!String(s.dataset || '').trim()) return 'dataset';
