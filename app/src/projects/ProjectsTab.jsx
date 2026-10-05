@@ -442,7 +442,7 @@ function ParentPrompt({ pv }) {
 export function ProjectsDialogs({ pv }) {
   return (
     <div className="ydcs">
-      <input type="file" ref={pv.projFileRef} accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
+      <input type="file" ref={pv.projFileRef} accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv,.CSV" onChange={pv.onProjFile} style={{ display: 'none' }} data-testid="project-import-input" />
       {pv.navOpen ? <Navigator pv={pv} /> : null}
       {pv.newOpen ? <NewProjectModal pv={pv} /> : null}
       {pv.propsOpen && pv.activeCutoff ? <VersionProperties key={pv.activeCutoff.id} pv={pv} /> : null}

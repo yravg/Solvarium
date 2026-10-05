@@ -16,8 +16,17 @@ export function progressPct(a, field = 'phys', { bac } = {}) {
   return phys;
 }
 
+/** FEAT-05: the units of an assignment for cost and export: the P6 fraction kept on a.reqRaw while the whole engine demand still rounds to it
+ * (an edit of a.req since the import wins), else a.req. */
+export const unitsOf = (a, k) => { const u = +((a.req || {})[k]) || 0, r = a.reqRaw && a.reqRaw[k]; return r > 0 && Math.max(1, Math.round(r)) === u ? r : u; };
+/** FEAT-06: physical % from the weighted steps (P6 TASKPROC) -> 0-100 or null without steps / weights. */
+export function stepsPct(a) {
+  const st = (a && a.steps) || [], w = st.reduce((t, s) => t + (+s.weight > 0 ? +s.weight : 0), 0);
+  return w > 0 ? Math.round(st.reduce((t, s) => t + (+s.weight > 0 ? +s.weight : 0) * clamp(+s.pct || 0), 0) / w) : null;
+}
+
 /** EVA % needs cost (F42): with zero BAC the option is disabled. */
-export const activityBac = (a, rates = {}) => (a.cost > 0 ? a.cost : Object.entries(a.req || {}).reduce((t, [k, u]) => t + (+u || 0) * (rates[k] || 0) * (a.dur || 0), 0));
+export const activityBac = (a, rates = {}) => (a.cost > 0 ? a.cost : Object.keys(a.req || {}).reduce((t, k) => t + unitsOf(a, k) * (rates[k] || 0) * (a.dur || 0), 0));
 export const evaAvailable = (project) => { const rates = Object.fromEntries((project.resources || []).map(r => [r.id, +r.rate || 0])); return project.activities.some(a => activityBac(a, rates) > 0); };
 
 /** Tooltip badge when the activity's P6 % type is not Physical (the client's P6 bar follows its own type). */

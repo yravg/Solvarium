@@ -22,7 +22,10 @@ Tests: `npm run test:xer` (fixtures by absolute path on Enrico's OneDrive; missi
 | TASK early/late dates, total_float_hr_cnt | `meta.p6Dates[id] = {ES,EF,LS,LF (ISO), ESd…LFd (day idx), TF_days, driving}` | for comparison |
 | TASKPRED pred_type PR_xx, lag_hr_cnt ÷ hoursPerDay of the lag calendar | `preds[{id,type,lag}]` | lag calendar from SCHEDOPTIONS.sched_calendar_on_relationship_lag (default successor); duplicates dropped, inter-project links dropped + counted |
 | RSRC short_name / RSRCRATE.max_qty_per_hr / cost_per_qty | `resources[{id,name,cap,rate}]` | only resources actually assigned; cap = max_qty_per_hr, else def_qty_per_hr, else 1 |
-| TASKRSRC target_qty_per_hr (else target_qty ÷ duration h) | `req[rsrcId] = round(units) ≥ 1` | |
+| TASKRSRC target_qty_per_hr (else target_qty ÷ duration h) | `req[rsrcId] = round(units) ≥ 1`; a fraction also on `reqRaw[rsrcId]` | levelling uses whole units; cost (`activityBac`, EVA) and `toXER` use `reqRaw` while `req` still rounds to it (FEAT-05); the import warns with the count |
+| TASKRSRC act_reg_cost + act_ot_cost, PROJCOST act_cost; act_reg_qty + act_ot_qty | `a.actCost`, `a.actQty[rsrcId]`; `meta.actualCost = {source:'import', total, activities}` | ACWP at the data date for EVA (`eva.js actualOf`, archive facts win) and DCMA RC3 (FEAT-07) |
+| TASKMEMO (+ MEMOTYPE topic) | `project.ext.U04.notes[id] = [{text, by:'P6', src:'P6'}]` | HTML stripped to text, topic as first line; written back verbatim through writeBackXER (FEAT-06) |
+| TASKPROC proc_name / proc_wt / complete_pct / complete_flag | `a.steps = [{name, weight, pct}]` (seq order) | Status tab shows them and the weighted physical % (`stepsPct`); written back verbatim (FEAT-06) |
 | CURRTYPE base currency | `project.currency` (GBP → '£') | |
 
 Constraint codes verified in the fixtures: Client A = CS_MSO×960, CS_MEO×273, CS_ALAP×1134; Clients B/C = CS_MSO, CS_MSOA, CS_MSOB, CS_MEO, CS_MEOB, CS_ALAP, CS_MANDSTART. `cstr_type2` is empty in all three (secondary constraints are still mapped).
@@ -38,7 +41,7 @@ Constraint codes verified in the fixtures: Client A = CS_MSO×960, CS_MEO×273, 
 `opts.start` = ISO/Date of day 0 (default today); `opts.hoursPerDay` (default 8) drives `day_hr_cnt`, shift blob, and every hour field; `opts.cpm` gives late dates + `total_float_hr_cnt`; `activity.wbs` paths become a PROJWBS tree (one node per prefix, task in leaf); currency from `project.currency` (`£`→GBP, `€`→EUR, 3-letter codes pass through, else USD); milestones get their start-day stamp as finish; finishes are exclusive-day → `t-1` at end-of-shift. RSRCRATE emitted with `cap` and `rate/HPD`. Status, calendar exceptions and date constraints (cstr_type/cstr_date and the secondary pair) are written back by writeBackXER; an unchanged source date is kept verbatim.
 
 ## Assumptions / limits
-- Day grid: durations and lags rounded to whole days per calendar; P6 hour-level scheduling (10/22/24 h shifts, lags in hours on the predecessor calendar) is lost — this is the dominant residual (see below).
+- Day grid: durations and lags rounded to whole days per calendar; P6 hour-level scheduling (10/22/24 h shifts, lags in hours on the predecessor calendar) is lost — this is the dominant residual (see below). The import counts the affected durations and lags (`meta.subDay`) and warns; plan to close it: `docs/plans/2026-10-05-feat-04-p6-exact-dates.md`.
 - Round-trip compares activities / links / durations / lags / WBS paths (all 0 mismatches on every fixture).
 - PSPLIB job ↔ XER: `task_code = 'J<jobnr>'` (engine convention); job number = trailing integer of the code.
 - The PlanLab `j30.tgz` folder on this machine contains only macOS `._` AppleDouble stubs, so fixture 2 falls back to `psplib/j30.sm/j301_1.sm` and tests the XER produced from it.
