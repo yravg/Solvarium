@@ -1,0 +1,149 @@
+// Spider "Optimization" pass on the minute RSC model: Solvarium's own ordering search ON TOP of the exact Spider dispatch.
+//
+//   spiderOptimize(net, model, opts)      -> { ok, res, order, priorityValues, workingUnits, workingH, evaluated, seeds, verify, improved }
+//   verifySpiderSchedule(net, model, res) -> { ok, problems: [string] }   feasibility of any levelled result on the minute model
+//
+// What it is: the serial priority-list kernel of spiderRsc.js (solveSpiderRsc) placed with a priority order the search chooses
+// (opts.priorityValues = one rank per task), so every start still comes from Spider's rules: effective calendars (activity AND resource
+// calendars, lunch shifts), the data date and StartDir floors, link lags in their calendars, capacity = Number, demand = Number x Load / 100,
+// crews, skill pools (first allowed member that fits the whole duration), hammocks after the fact, a start that rolls to the next shift and
+// a finish that stays at shift end. The search only decides WHICH eligible activity the kernel places next. It never relaxes a constraint:
+// the best schedule is re-checked by verifySpiderSchedule (calendar instants, precedence with lags, floors, capacity per working segment,
+// pool members allowed) before it is returned, and a schedule that fails the check is refused (ok: false), never reported.
+//
+// What it is NOT: Spider's Optimization / Optimization Plus. Spider's search scheme is in no export; this is the same simulated annealing
+// over priority orders the AIRL optimiser uses on the day grid (scripts/bench-optim.mjs: fixed seed, fixed evaluation count, never
+// wall-clock, so every machine gets the same result). Seeds = the placement orders of the ten dispatch variants (bestOfDispatchVariants);
+// the pass can only match or improve on the best variant. RSC Advance (solveSpiderRsc with a priority field) is untouched: it stays the
+// parity engine and the default.
+//
+// Objective: the working time of the project calendar between the first start and the last finish (Spider's project window), ties by the
+// mean working index of the finishes (a schedule that finishes its activities earlier on average is preferred among equal windows).
+import { mulberry32 } from '../../engine/engine.js';
+import { solveSpiderRsc, segmentsOf, DISPATCH_VARIANTS } from './spiderRsc.js';
+
+export const OPT_SEED = 12, OPT_ITERS = 1500;
+
+/** Feasibility of a levelled result on the Spider minute model. Pure check, independent of the kernel's own bookkeeping. */
+export function verifySpiderSchedule(net, model, res) {
+  const problems = [];
+  if (!res || !res.ok) return { ok: false, problems: ['no schedule'] };
+  const { tasks, links, cals } = net, n = tasks.length;
+  const isHam = (i) => tasks[i].type === 'hammock';
+  const calOf = (i) => cals[tasks[i].cal];
+  const lagCal = (l) => (l.cal && cals[l.cal]) || cals[net.options.projCal] || calOf(l.from);
+  const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
+  const durOf = (i) => Math.max(0, res.options && res.options.dur && i in res.options.dur ? res.options.dur[i] : tasks[i].dur);
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+  const segsOf = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    if (isHam(i)) continue;
+    const S = res.S[i], F = res.F[i], c = calOf(i), dd = durOf(i);
+    if (S == null || F == null) { problems.push(`${tasks[i].code}: not placed`); continue; }
+    // floors: the data date and StartDir
+    let floor = net.dataDate; for (const k of tasks[i].cstr || []) if (k.type === 'CS_MSOA' && k.t != null) floor = Math.max(floor, k.t);
+    if (S < floor) problems.push(`${tasks[i].code}: starts ${iso(S)} before its floor ${iso(floor)}`);
+    if (dd > 0) {
+      const segs = res.pieces && res.pieces[i] ? res.pieces[i] : segmentsOf(c, c.startAt(c.idx(S)), dd);
+      // calendar: the start is a working instant of the effective calendar, the finish is the end of the dd-th working unit
+      if (c.startAt(c.idx(S)) !== S) problems.push(`${tasks[i].code}: start ${iso(S)} is not a working instant of its calendar`);
+      const want = segs.reduce((s, [a, b]) => s + Math.floor((b - a) / c.unit), 0);
+      if (want !== dd) problems.push(`${tasks[i].code}: ${want} working units booked, duration ${dd}`);
+      if (segs.length && (segs[0][0] !== S || segs[segs.length - 1][1] !== F)) problems.push(`${tasks[i].code}: finish ${iso(F)} is not the end of its ${dd} working units from ${iso(S)}`);
+      segsOf[i] = segs;
+    } else if (F !== S) problems.push(`${tasks[i].code}: a milestone with start ${iso(S)} and finish ${iso(F)}`);
+    // precedence with lags, in working units of the successor's calendar (FF / SF bind the finish)
+    for (const l of links) {
+      if (l.to !== i || isHam(l.from)) continue;
+      const base = l.type === 'FS' || l.type === 'FF' ? res.F[l.from] : res.S[l.from];
+      if (base == null) continue;
+      const x = shift(base, l.lag, lagCal(l));
+      const okLink = l.type === 'FF' || l.type === 'SF' ? c.idx(F) >= c.idx(x) : c.idx(S) >= c.idx(x);
+      if (!okLink) problems.push(`${tasks[i].code}: ${l.type} link from ${tasks[l.from].code} (lag ${l.lag || 0}) not respected (${iso(S)} / ${iso(F)} vs ${iso(x)})`);
+    }
+  }
+  // capacity per resource, over every working segment of every occupant (occupancy 'work': an activity uses a resource only while it works)
+  const occ = new Map();
+  for (let i = 0; i < n; i++) {
+    if (isHam(i) || durOf(i) <= 0) continue;
+    const dem = model.demands.get(tasks[i].code) || { fixed: [], pools: [] };
+    const booked = res.assigned && res.assigned[i] ? res.assigned[i] : dem.fixed;
+    // every fixed demand is booked with its units, every pool demand with an allowed member
+    for (const a of dem.fixed) if (!booked.some(b => b.res === a.res && !b.pool && Math.abs(b.units - a.units) < 1e-9)) problems.push(`${tasks[i].code}: fixed demand ${a.res} x ${a.units} not booked`);
+    for (const p of dem.pools) { const b = booked.find(x => x.pool === p.pool); if (!b) problems.push(`${tasks[i].code}: skill pool ${p.pool} not booked`); else if (!p.allowed.includes(b.res)) problems.push(`${tasks[i].code}: pool ${p.pool} member ${b.res} is not allowed`); }
+    for (const b of booked) { if (!occ.has(b.res)) occ.set(b.res, []); occ.get(b.res).push({ i, u: b.units, segs: segsOf[i] || [] }); }
+  }
+  for (const [rc, list] of occ) {
+    const r = model.resources.get(rc); if (!r) { problems.push(`unknown resource ${rc}`); continue; }
+    if (!r.use) continue; // f_UseInSched = No: unlimited
+    const pts = new Set(); for (const o of list) for (const [a, b] of o.segs) { pts.add(a); pts.add(b); }
+    const P = [...pts].sort((a, b) => a - b);
+    for (let k = 0; k + 1 < P.length; k++) {
+      const l = P[k], rr = P[k + 1];
+      let load = 0; const who = [];
+      for (const o of list) if (o.segs.some(([a, b]) => a < rr && b > l)) { load += o.u; who.push(tasks[o.i].code); }
+      if (load > r.capacity + 1e-9) { problems.push(`resource ${rc}: ${load} of ${r.capacity} at ${iso(l)} (${who.join(', ')})`); break; }
+    }
+  }
+  return { ok: !problems.length, problems };
+}
+
+/** The search. opts: { seed = 12, iters = 1500, kernel = {} (options handed to solveSpiderRsc: resourceDependencies, occupancy, dur ...) } */
+export function spiderOptimize(net, model, opts = {}) {
+  const seed = opts.seed ?? OPT_SEED, iters = opts.iters ?? OPT_ITERS, kernel = opts.kernel || {};
+  if (!net.options || net.options.profile !== 'spider') return { ok: false, error: 'a Spider net (networkFromSpider) is required' };
+  const { tasks } = net, n = tasks.length, pc = net.cals[net.options.projCal], U = 3600000 / net.unit;
+  const real = []; for (let i = 0; i < n; i++) if (tasks[i].type !== 'hammock') real.push(i);
+  if (!real.length) return { ok: false, error: 'nothing to level' };
+  const rankOf = (order) => { const v = new Array(n).fill(0); order.forEach((i, k) => { v[i] = k; }); return v; };
+  const evalOrder = (order) => {
+    const res = solveSpiderRsc(net, model, { ...kernel, priorityValues: rankOf(order) });
+    if (!res.ok) return null;
+    const units = pc.idx(res.finish) - pc.idx(res.start);
+    let sum = 0; for (const i of real) sum += pc.idx(res.F[i]);
+    return { order, res, units, score: units + (sum / real.length) / (units + 1) * 1e-3 };
+  };
+  // seeds: the placement orders of the dispatch variants (each exactly reproducible by its ranks)
+  const seeds = [];
+  for (const v of DISPATCH_VARIANTS) {
+    const r = solveSpiderRsc(net, model, { ...kernel, field: v.field, direction: v.direction });
+    if (!r.ok) continue;
+    const e = evalOrder(r.order.slice());
+    if (e) seeds.push({ name: v.field + (v.direction === 'desc' ? '-' : ''), units: e.units, e });
+  }
+  if (!seeds.length) return { ok: false, error: 'no dispatch variant could be levelled' };
+  seeds.sort((a, b) => a.e.score - b.e.score);
+  const base = seeds[0];
+  let best = base.e, cur = base.e, evaluated = seeds.length;
+  const rnd = mulberry32(seed);
+  const span0 = Math.max(1, best.units);
+  let T = Math.max(1, span0 * 0.06);
+  const cool = Math.pow(0.02 / T, 1 / Math.max(1, iters));
+  // the activities worth moving: those a resource delayed and the chain that ends at the finish; falls back to every activity
+  const pool = (e) => { const out = []; for (const i of real) { const d = e.res.delay[i]; if (d && d.kind === 'resource') out.push(i); if (e.res.F[i] === e.res.finish) out.push(i); } return out.length ? out : real; };
+  for (let it = 0; it < iters; it++) {
+    const ord = cur.order.slice(), idx = new Map(ord.map((i, k) => [i, k]));
+    const cand = pool(cur), a = cand[Math.floor(rnd() * cand.length)], i = idx.get(a);
+    const roll = rnd();
+    if (roll < 0.55) { const w = Math.max(2, Math.floor(ord.length * 0.25)); const j = Math.max(0, Math.min(ord.length - 1, i + Math.floor((rnd() * 2 - 1) * w))); const [x] = ord.splice(i, 1); ord.splice(j, 0, x); }
+    else if (roll < 0.85) { const b = cand[Math.floor(rnd() * cand.length)], j = idx.get(b); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+    else { const j = Math.min(ord.length - 1, i + 1); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+    const e = evalOrder(ord); evaluated++;
+    if (!e) { T *= cool; continue; }
+    const dE = e.score - cur.score;
+    if (dE <= 0 || rnd() < Math.exp(-dE / T)) cur = e;
+    if (e.score < best.score - 1e-12) best = e;
+    T *= cool;
+  }
+  // the best order replays identically through the kernel, and the schedule passes the independent feasibility check
+  const replay = evalOrder(best.order.slice());
+  const same = replay && replay.units === best.units && real.every(i => replay.res.S[i] === best.res.S[i] && replay.res.F[i] === best.res.F[i]);
+  const verify = verifySpiderSchedule(net, model, best.res);
+  if (!same) return { ok: false, error: 'the best order does not replay identically', verify };
+  if (!verify.ok) return { ok: false, error: 'the best schedule fails the feasibility check: ' + verify.problems.slice(0, 3).join(' | '), verify };
+  return {
+    ok: true, res: best.res, order: best.order.slice(), priorityValues: rankOf(best.order), workingUnits: best.units, workingH: best.units / U,
+    evaluated, seed, iters, seeds: seeds.map(s => ({ name: s.name, workingUnits: s.units, workingH: s.units / U })), base: base.name, baseWorkingH: base.units / U,
+    improved: best.units < base.units, verify,
+  };
+}

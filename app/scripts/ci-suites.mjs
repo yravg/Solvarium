@@ -26,5 +26,6 @@ export const NOT_IN_CI = {
   'test:bench-psplib': 'benchmark on the owner\'s planlabai_dataset (AIRL_PSPLIB_DIR); bench.yml / owner machine',
   'test:bench-psplib-search': 'benchmark (seeded search) on the owner\'s planlabai_dataset; owner machine',
   'test:bench-spider': 'benchmark on the owner\'s Spider exports (AIRL_SPIDER_BENCH_DIR); owner machine',
+  'test:spider-parity': 'nightly Spider parity (golden + rsc on the owner\'s exports, AIRL_SPIDER_DIR + AIRL_SPIDER_MAP; SKIP without); scripts/nightly-local.mjs on the owner machine',
   'test:scenarios-all-files': 'the real-file what-if gate (BUN4 / CPOC XER, Spider JSON, PSPLIB); reads the owner\'s OneDrive files, minutes per file',
 };

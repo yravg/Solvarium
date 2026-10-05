@@ -1,7 +1,7 @@
 // Renders the engine benchmark (bench-engines.mjs results) as the owner's page: docs/snapshots/<date>-engine-benchmark.html.
 // Every number on the page is computed here from bench/engines-results.tsv (+ the quick TSV); nothing is typed in by hand.
 //   node scripts/bench-engines-html.mjs [out.html]
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readTSV, summarize, OUT, QUICK_OUT, SETS, SEED, ITERS } from './bench-engines.mjs';
 
@@ -10,7 +10,32 @@ const f1 = v => (v == null ? 'n/a' : (Math.round(v * 100) / 100).toFixed(2));
 const f2 = v => (v == null ? 'n/a' : v.toFixed(1));
 const mean = xs => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 
-export function renderPage({ rows, quick, date }) {
+/** app/bench/spider-parity.json, written by test-spider-rsc.mjs when the owner's exports ran (null when absent). */
+export function readSpiderParity(file = new URL('../bench/spider-parity.json', import.meta.url)) {
+  try { return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null; } catch { return null; }
+}
+
+/** Section 3b: Spider engine parity (CPM golden gate, RSC Advance, the Optimization pass) from the parity JSON only. */
+export function renderSpiderParity(P) {
+  if (!P) return '<h2>3b. Spider engine parity (SolvaSpider)</h2><p>not measured on this machine: <code>app/bench/spider-parity.json</code> is absent (run <code>npm run test:spider-parity</code> with the owner\'s exports)</p>';
+  const rsc = P.rsc || [], full = rsc.filter(r => !r.trimmed), trimmed = rsc.filter(r => r.trimmed);
+  const exact = full.filter(r => r.starts === r.n && r.finishes === r.n).length;
+  const cpm = P.cpm || null;
+  const rscRows = rsc.map(r => `<tr><td>${esc(r.key)}</td><td>${r.n}</td><td>${r.starts} / ${r.finishes} of ${r.n}</td><td>${esc(r.field)}</td><td>${esc(r.before)}</td><td><small>${r.trimmed ? 'trimmed export (no calendar tables): same Start / Fin as the Advance export of the project; state unconfirmed by Spider, makespan compared only' : r.starts === r.n && r.finishes === r.n ? 'exact' : 'MISS'}</small></td></tr>`).join('');
+  const opt = P.optimiser || [];
+  const optRows = opt.map(o => `<tr><td>${esc(o.name)} (${esc(o.key)})</td><td>${o.n}</td><td>${f1(o.advanceH)}</td><td>${f1(o.bestVariantH)}<br><small>${esc(o.bestVariant)}</small></td><td>${f1(o.optimiserH)}<br><small>${o.evaluated} evaluations, seed ${o.seed}, ${o.feasible ? 'feasible' : 'NOT feasible'}</small></td><td>${o.optPlusFileH == null ? 'n/a' : f1(o.optPlusFileH)}${o.optPlusFile ? `<br><small>${esc(o.optPlusFile)}${o.comparable === false ? ' (not comparable: other capacity / Prior)' : ''}${o.optPlusTrimmed ? ' (trimmed, unconfirmed)' : ''}</small>` : ''}</td><td>${o.optPlusFileH == null ? 'n/a' : o.reached ? 'reached' : 'not reached'}</td></tr>`).join('');
+  const reached = opt.filter(o => o.comparable !== false && o.optPlusFileH != null), hit = reached.filter(o => o.reached).length;
+  return `<h2>3b. Spider engine parity (SolvaSpider: the Spider CPM and RSC inside Solvarium, measured ${esc(P.date)})</h2>
+<p>Owner's rule: a Spider file imported into Solvarium reproduces Spider's own result. Gates <code>test:spider-golden</code> (CPM: ES, EF, LS, LF, floats, criticality, drag, project duration, cost) and <code>test:spider-rsc</code> (RSC Advance: every start and finish within ${P.tolH} h, generated resource dependencies, delay reasons, skill-pool picks), nightly through <code>npm run test:spider-parity</code> on the owner's exports (private, never in the repo).</p>
+${cpm ? `<p><b>CPM golden gate:</b> ${cpm.checks} checks, ${cpm.exports} exports, largest deviation ${cpm.maxDevH} h.</p>` : ''}
+<p><b>RSC Advance:</b> ${exact} of ${full.length} full exports exact on every start and finish${trimmed.length ? `; ${trimmed.length} trimmed export${trimmed.length > 1 ? 's' : ''} (no calendar tables) carry the same dates as the Advance export of their project and are compared on makespan only until Spider confirms their state` : ''}.</p>
+<table><tr><th>export key</th><th>n</th><th>starts / finishes within ${P.tolH} h</th><th>priority field</th><th>before (day grid)</th><th>note</th></tr>${rscRows}</table>
+<p><b>Optimization pass</b> (SolvaOpt on the Spider dispatch: the AIRL ordering search drives the activity priority of the exact Spider kernel, fixed seed and evaluation count, every schedule re-checked for calendars, precedence with lags, floors, capacity per shift and pool members; never a relaxed constraint). Spider's Optimization Plus is its proprietary search; the column shows what Spider's own Optimization Plus export reached on the same data.</p>
+<table><tr><th>project</th><th>n</th><th>Spider Advance (h)</th><th>best dispatch variant (h)</th><th>Optimization pass (h)</th><th>Spider Optimization Plus (h)</th><th>pass vs Opt Plus</th></tr>${optRows}</table>
+<p>Reaches Spider's Optimization Plus duration on ${hit} of ${reached.length} comparable pairs. Hours = working hours of the project calendar between the first start and the last finish.</p>`;
+}
+
+export function renderPage({ rows, quick, date, spiderParity = null }) {
   const S = summarize(rows), Q = summarize(quick);
   const ps = rows.filter(r => SETS.includes(r.set) && r.airl != null);
   const feas = ps.filter(r => r.p6_feasible === 1), eqCpm = ps.filter(r => r.p6 != null && r.p6 === r.cpm_lb).length, withXer = ps.filter(r => r.p6 != null).length;
@@ -57,6 +82,7 @@ rect.claim{fill:#c9ced6}rect.meas{fill:#0ea5a4}.legend span{display:inline-block
 <h2>3. Spider Project (${sp.length} levelled exports — a small sample)</h2>
 <table><tr><th>export</th><th>n</th><th>CPM (wd)</th><th>Spider RSC (wd)</th><th>SolvaLevel · AIRL (wd)</th><th>SolvaOpt · AIRL (wd)</th><th>Spider longer</th><th>note</th></tr>${spiderRows}</table>
 <p>Mean: Spider ${S.spider ? (S.spider.spider_longer_than_airl_mean_pct >= 0 ? '+' : '') + f1(S.spider.spider_longer_than_airl_mean_pct) : 'n/a'} % longer than SolvaOpt · AIRL; AIRL ≤ / = / &gt; Spider: ${S.spider ? `${S.spider.airl_le_spider} / ${S.spider.airl_eq_spider} / ${S.spider.airl_gt_spider}` : 'n/a'}. Spider dates are the <code>Start / Fin</code> of its RSC-Advance export (its own levelling, hour grid), counted in working days of the project calendar; AIRL runs on the day grid of the same imported project. Only the owner's four Spider projects (1 km road in five export variants, Project 1 easy, Meu Prédio, Thesis Bridge) carry levelled dates: the sample is small and two exports (<code>-2</code>, <code>-6</code>) carry no resource demand, so AIRL there is just the CPM.</p>
+${renderSpiderParity(spiderParity)}
 <h2>4. j12051_2 — the PlanLab video instance</h2>
 ${j ? `<table><tr><th>source</th><th>makespan (d)</th><th>note</th></tr>
 <tr><td>CPM lower bound</td><td>${j.cpm_lb}</td><td>no plan can be shorter</td></tr>
@@ -82,6 +108,6 @@ ${j ? `<table><tr><th>source</th><th>makespan (d)</th><th>note</th></tr>
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const date = new Date().toISOString().slice(0, 10);
   const out = process.argv[2] || fileURLToPath(new URL(`../../docs/snapshots/${date}-engine-benchmark.html`, import.meta.url));
-  writeFileSync(out, renderPage({ rows: readTSV(OUT), quick: readTSV(QUICK_OUT), date }));
+  writeFileSync(out, renderPage({ rows: readTSV(OUT), quick: readTSV(QUICK_OUT), date, spiderParity: readSpiderParity() }));
   console.log('wrote ' + out);
 }

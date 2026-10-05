@@ -12,9 +12,10 @@
 // (the minute RSC), the priority field that reproduces the export, the generated resource dependencies, the delay reasons, drag, Optimization Plus.
 //
 // Usage: npm run test:spider-rsc
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
 import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import { spiderOptimize, verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.js';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
 import { spiderRscFixture, SPIDER_RSC_KEYS } from './fixtures.mjs';
@@ -255,6 +256,48 @@ t('bestOfDispatchVariants: the shortest project over the priority-field variants
   eq(again.best.name, b.best.name, 'deterministic: the same winner twice');
 });
 
+// ---------------------------------------------------------------- 6b. the optimiser pass (spiderOptimize) and the feasibility checker
+t('spiderOptimize: the ordering search on the Spider dispatch finds an order the ten variants miss, verified feasible, deterministic', () => {
+  // 8 activities on two 2-unit resources (R1 = T0 1, T3 1, T7 2; R2 = T1 2, T2 1, T4 1, T5 1, T6 2); logic T0 -> T1 -> T5 -> T6, T3 -> T4, T3 -> T5.
+  // Every priority-field variant (field x direction) ends at 128 h; the search finds a 120 h order (found by a seeded random sweep, replayed here).
+  const spj = build({
+    acts: [act('T0', 24), act('T1', 32), act('T2', 8), act('T3', 16), act('T4', 32), act('T5', 8), act('T6', 32), act('T7', 8)],
+    links: [link('T0', 'T1'), link('T1', 'T5'), link('T3', 'T4'), link('T3', 'T5'), link('T5', 'T6')],
+    over: { resources: [res('R1', 2), res('R2', 2)], assigns: [asg('T0', 'R1'), asg('T1', 'R2', 2), asg('T2', 'R2'), asg('T3', 'R1'), asg('T4', 'R2'), asg('T5', 'R2'), asg('T6', 'R2', 2), asg('T7', 'R1', 2)] },
+  });
+  const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj);
+  const bo = RSC.bestOfDispatchVariants(net, model), op = spiderOptimize(net, model, { iters: 300 });
+  ok(op.ok, 'the pass returns a schedule');
+  eq(bo.best.workingUnits / 60, 128, 'the best of the ten dispatch variants is 128 h');
+  eq(op.workingH, 120, 'the optimiser pass reaches 120 h');
+  ok(op.improved && op.workingUnits < bo.best.workingUnits, 'shorter than every variant (improved: true)');
+  ok(op.verify.ok, 'the schedule passes verifySpiderSchedule');
+  ok(op.evaluated === 300 + op.seeds.length, `evaluation count is fixed: ${op.evaluated} = 300 + ${op.seeds.length} seeds`);
+  const again = spiderOptimize(net, model, { iters: 300 });
+  eq(JSON.stringify(again.order), JSON.stringify(op.order), 'deterministic for the seed');
+  const replay = RSC.solveSpiderRsc(net, model, { priorityValues: op.priorityValues });
+  eq(JSON.stringify([replay.S, replay.F]), JSON.stringify([op.res.S, op.res.F]), 'the priority values replay the schedule through plain solveSpiderRsc');
+  // the default run (RSC Advance) is byte-identical with the pass in the file: the kernel is not touched
+  const adv = RSC.solveSpiderRsc(net, model), adv2 = RSC.solveSpiderRsc(net, model);
+  eq(JSON.stringify([adv.S, adv.F, adv.links]), JSON.stringify([adv2.S, adv2.F, adv2.links]), 'RSC Advance unchanged beside it');
+});
+t('verifySpiderSchedule: a feasible dispatch passes, a tampered schedule is named', () => {
+  const spj = build({ acts: [act('A', 16), act('B', 8)], links: [link('A', 'B')], over: { ...RX(), assigns: [asg('A', 'RX'), asg('B', 'RX')] } });
+  const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj);
+  const r = RSC.solveSpiderRsc(net, model);
+  ok(verifySpiderSchedule(net, model, r).ok, 'the RSC Advance schedule is feasible');
+  const ix = net.tasks.findIndex(x => x.code === 'B');
+  const early = { ...r, S: r.S.slice(), F: r.F.slice() }; early.S[ix] = r.S[0]; early.F[ix] = r.F[0];
+  const v1 = verifySpiderSchedule(net, model, early);
+  ok(!v1.ok && v1.problems.some(p => /FS link from A/.test(p)), 'B moved onto A: the FS link is reported (' + (v1.problems[0] || '') + ')');
+  const cap = { ...r, S: r.S.slice(), F: r.F.slice() }; const a = net.tasks.findIndex(x => x.code === 'A'); cap.S[ix] = r.S[a]; cap.F[ix] = net.cals[net.tasks[ix].cal].add(r.S[a], 8 * 60, false);
+  const net2 = NW.networkFromSpider({ ...spj, links: [] }), v2 = verifySpiderSchedule(net2, model, cap);
+  ok(!v2.ok && v2.problems.some(p => /resource RX: 2 of 1/.test(p)), 'without the link, two on a one-unit resource is reported (' + (v2.problems[0] || '') + ')');
+  const odd = { ...r, S: r.S.slice(), F: r.F.slice() }; odd.S[ix] = r.S[ix] + 30 * 60000;
+  const v3 = verifySpiderSchedule(net, model, odd);
+  ok(!v3.ok && v3.problems.some(p => /finish .* is not the end/.test(p) || /working units booked/.test(p)), 'a start that drifts off its finish is reported (' + (v3.problems[0] || '') + ')');
+});
+
 // ---------------------------------------------------------------- 7. optional fixture gate (the owner's real Spider RSC exports)
 const TOL = 1800000; // 0.5 h
 console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
@@ -287,7 +330,26 @@ console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
       const best = variants[0], N = real.length;
       const names = variants.filter(v => v.s + v.f === best.s + best.f).map(v => v.field + (v.direction === 'desc' ? '-' : '')).slice(0, 4).join(' ');
       console.log(`      N=${N}  before (day-grid AIRL, start within 1 d) ${before}  after: default field 'start' ${ds.s} starts / ${ds.f} finishes, best ${best.s}/${best.f} with ${names}`);
-      ok(best.s === N && best.f === N, `${key}: some priority field reproduces every start and finish within 0.5 h (${best.s}/${best.f} of ${N})`);
+      // The '-N' exports (Thesis_BRIDGE_RSC_advance-6, 1km-road_RSC_advance-2) are TRIMMED files (7 tables: no calendars, no assigns, no delay reasons, no
+      // obsCont.DurPlan), so on their own they level on an assumed Mon-Fri 08-16 calendar and the dates cannot match. Measured 2026-10-05: their Start / Fin
+      // strings are IDENTICAL to the RSC Advance export of the same project (17/17, 36/36), i.e. the same schedule state printed without the calendar tables; the
+      // '224 h' / '1429 h' spans are those same dates counted on the assumed calendar. The owner's question to Spider (what state the files are) stays open; the
+      // check therefore compares the file's dates with the full export's dates and its makespan on the real project calendar, not the kernel on an assumed one.
+      const trimmed = !spj.calendars || !spj.assigns;
+      if (!trimmed) ok(best.s === N && best.f === N, `${key}: some priority field reproduces every start and finish within 0.5 h (${best.s}/${best.f} of ${N})`);
+      else {
+        const code = String((spj.project || {}).Code || ''), full = rows.find(r => !(!r.spj.calendars || !r.spj.assigns) && String((r.spj.project || {}).Code || '') === code);
+        const pc = net.cals[net.options.projCal], U = 3600000 / net.unit, xs = real.map(i => net.tasks[i].spider);
+        const fileH = (pc.idx(Math.max(...xs.map(q => q.EF))) - pc.idx(Math.min(...xs.map(q => q.ES)))) / U;
+        if (full) {
+          const fa = new Map((full.spj.activities || []).map(a => [String(a.Code), a]));
+          let same = 0, n2 = 0; for (const a of spj.activities || []) { const b = fa.get(String(a.Code)); if (!b) continue; n2++; if (a.Start === b.Start && a.Fin === b.Fin) same++; }
+          const fpc = full.net.cals[full.net.options.projCal], fU = 3600000 / full.net.unit, fx = full.net.tasks.filter(q => q.spider && q.type !== 'hammock');
+          const realH = (fpc.idx(Math.max(...fx.map(q => q.spider.EF))) - fpc.idx(Math.min(...fx.map(q => q.spider.ES)))) / fU;
+          console.log(`      TRIMMED export (no calendars / assigns / delay reasons; state unconfirmed by Spider): Start / Fin identical to ${full.key} on ${same}/${n2} activities; span ${fileH.toFixed(2)} h on the assumed calendar = ${realH.toFixed(2)} h on the project calendar; kernel on the assumed calendar ${best.s}/${best.f} of ${N} (informative)`);
+          ok(same === n2, `${key}: trimmed export carries the same Start / Fin as the RSC Advance export ${full.key} (${same}/${n2}); its span is ${realH.toFixed(2)} h on the real calendar, not ${fileH.toFixed(2)} h`);
+        } else ok(Number.isFinite(fileH), `${key}: trimmed export of unconfirmed state, no full export of project '${code}' in the map to compare with; span ${fileH.toFixed(2)} h on the assumed calendar (start / finish ${best.s}/${best.f} of ${N} is informative, not a gate)`);
+      }
       // generated dependencies and delay reasons, against what the export says
       const rows2 = new Map((spj.activities || []).map(a => [String(a.Code), a]));
       const theirs = new Set((spj.links || []).filter(l => String(l.f_ResourLink) === 'Yes').map(l => l.PredCode + '>' + l.SuccCode));
@@ -324,19 +386,48 @@ console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
     console.log('  summary (start/finish reproduced of N): ' + rows.map(r => `${r.key} ${r.best.s}/${r.best.f} of ${r.N} (before ${r.before})`).join(' | '));
   }
   const by = Object.fromEntries(rows.map(r => [r.key, r]));
-  // Optimization Plus: Spider's Advance / Optimization Plus project durations (working hours of the project calendar) against SchedMate's best-of-dispatch-variants
-  console.log('Optimization Plus (SchedMate: best of the dispatch variants, NOT Spider\'s search)');
+  // Optimization Plus: Spider's Advance / Optimization Plus project durations (working hours of the project calendar) against Solvarium's optimiser pass
+  // (spiderOptimize: the AIRL ordering search on top of the exact Spider dispatch, fixed seed and evaluation count, feasibility verified; NOT Spider's search).
+  // Pairs (Advance export / Optimization Plus export of the same data): a / i = 1 km road (332.92 -> 317.14 h), g / j = road with resource dependencies,
+  // c / m = Project 1 easy (200 -> 200), d / l = Meu Predio (1910 -> 1910), e / k = Thesis bridge: NOT the same data (the Optimization Plus export has Prep
+  // capacity 8, not 4, and a Prior), reported only. The trimmed '-2' / '-6' files (h, f) carry the Advance dates (see the fixture gate above) and are not pairs.
+  console.log('Optimization Plus (Solvarium optimiser pass on the Spider dispatch, NOT Spider search)');
   const spiderSpan = (r) => { const c = r.net.cals[r.net.options.projCal], U = 3600000 / r.net.unit, x = r.net.tasks.filter(q => q.spider && q.type !== 'hammock'); return (c.idx(Math.max(...x.map(q => q.spider.EF))) - c.idx(Math.min(...x.map(q => q.spider.ES)))) / U; };
-  for (const [a, b] of [['a', 'b'], ['c', 'd'], ['e', 'f'], ['g', 'h'], ['i', 'j'], ['k', 'l']]) {
-    const A = by['spider-rsc-' + a], O = by['spider-rsc-' + b]; if (!A || !O) continue;
-    t(`spider-rsc-${a} / ${b}: Advance and Optimization Plus`, () => {
-      const U = 3600000 / A.net.unit, bo = RSC.bestOfDispatchVariants(A.net, A.model), bo2 = RSC.bestOfDispatchVariants(O.net, O.model);
-      const sa = spiderSpan(A), so = spiderSpan(O);
-      console.log(`      Spider Advance ${sa.toFixed(2)} h, Spider Optimization Plus ${so.toFixed(2)} h (${((so / sa - 1) * 100).toFixed(1)} %) | best of variants on the Advance data ${(bo.best.workingUnits / U).toFixed(2)} h (${bo.best.name}), on the Optimization Plus data ${(bo2.best.workingUnits / U).toFixed(2)} h (${bo2.best.name})`);
-      ok(bo.best.workingUnits / U <= sa + 0.01, `spider-rsc-${a}: the best variant is never longer than Spider's Advance (${(bo.best.workingUnits / U).toFixed(2)} h <= ${sa.toFixed(2)} h)`);
-      if (a !== 'k') ok(Math.abs(bo.best.workingUnits / U - so) < 0.1 || bo.best.workingUnits / U > so, `spider-rsc-${a}: the best variant reaches Spider's Optimization Plus duration (${(bo.best.workingUnits / U).toFixed(2)} h vs ${so.toFixed(2)} h)`);
-      else console.log('      (the bridge pair is not comparable: the Optimization Plus export has another Prep capacity and a Prior)');
+  const optRows = [];
+  for (const [a, b] of [['a', 'i'], ['g', 'j'], ['c', 'm'], ['d', 'l'], ['e', 'k']]) {
+    const A = by['spider-rsc-' + a], O = b ? by['spider-rsc-' + b] : null; if (!A) continue;
+    t(`spider-rsc-${a}${b ? ' / ' + b : ''}: Advance, the optimiser pass${b ? ' and the Optimization Plus file' : ''}`, () => {
+      const U = 3600000 / A.net.unit, bo = RSC.bestOfDispatchVariants(A.net, A.model), op = spiderOptimize(A.net, A.model, {});
+      const sa = spiderSpan(A), so = O ? spiderSpan(O) : null, oTrim = O ? (!O.spj.calendars || !O.spj.assigns) : false, notComparable = a === 'e';
+      ok(op.ok, `spider-rsc-${a}: the optimiser pass returns a schedule (${op.ok ? op.evaluated + ' evaluations' : op.error})`);
+      if (!op.ok) return;
+      const vf = verifySpiderSchedule(A.net, A.model, op.res);
+      ok(vf.ok, `spider-rsc-${a}: the optimised schedule passes the feasibility check (calendars, precedence with lags, floors, capacity per shift, pool members)${vf.ok ? '' : ': ' + vf.problems.slice(0, 2).join(' | ')}`);
+      ok(op.workingH <= bo.best.workingUnits / U + 0.01, `spider-rsc-${a}: the pass is never longer than the best dispatch variant (${op.workingH.toFixed(2)} h <= ${(bo.best.workingUnits / U).toFixed(2)} h ${bo.best.name})`);
+      ok(op.workingH <= sa + 0.01, `spider-rsc-${a}: the pass is never longer than Spider Advance (${op.workingH.toFixed(2)} h <= ${sa.toFixed(2)} h)`);
+      const again = spiderOptimize(A.net, A.model, {});
+      ok(again.workingH === op.workingH && JSON.stringify(again.order) === JSON.stringify(op.order), `spider-rsc-${a}: deterministic (seed ${op.seed}, ${op.iters} evaluations)`);
+      console.log(`      Spider Advance ${sa.toFixed(2)} h | best dispatch variant ${(bo.best.workingUnits / U).toFixed(2)} h (${bo.best.name}) | optimiser pass ${op.workingH.toFixed(2)} h (seeded from ${op.base}, improved ${op.improved})${O ? ` | Spider Optimization Plus ${so.toFixed(2)} h${oTrim ? ' (trimmed export, state unconfirmed, own assumed calendar)' : ''}${notComparable ? ' (other capacity and Prior: not comparable)' : ''}` : ''}`);
+      if (O) {
+        const reached = op.workingH <= so + 0.1;
+        if (!oTrim) { const op2 = spiderOptimize(O.net, O.model, {}); ok(op2.ok && op2.workingH <= so + 0.1, `spider-rsc-${b}: on the Optimization Plus data itself the pass reaches the file (${op2.ok ? op2.workingH.toFixed(2) : op2.error} h vs ${so.toFixed(2)} h)`); }
+        if (oTrim || notComparable) console.log(`      ${reached ? 'reaches' : 'does NOT reach'} ${so.toFixed(2)} h: ${op.workingH.toFixed(2)} h; reported, not a gate (${oTrim ? 'trimmed file of unconfirmed state' : 'different capacity and Prior in the Optimization Plus export'}; no constraint is relaxed to close a gap)`);
+        else ok(reached, `spider-rsc-${a}: the pass reaches Spider Optimization Plus duration (${op.workingH.toFixed(2)} h vs ${so.toFixed(2)} h)`);
+      }
+      optRows.push({ key: a, name: A.spj.project && A.spj.project.Name ? String(A.spj.project.Name) : a, n: A.N, advanceH: +sa.toFixed(2), bestVariantH: +(bo.best.workingUnits / U).toFixed(2), bestVariant: bo.best.name, optimiserH: +op.workingH.toFixed(2), evaluated: op.evaluated, seed: op.seed, feasible: vf.ok, optPlusFileH: so == null ? null : +so.toFixed(2), optPlusFile: O ? O.key : null, optPlusTrimmed: oTrim, comparable: !oTrim && !notComparable, reached: so == null ? null : op.workingH <= so + 0.1 });
     });
+  }
+  // the parity record the benchmark page renders (app/bench/spider-parity.json): written only when the real exports ran
+  if (rows.length) {
+    const file = new URL('../bench/spider-parity.json', import.meta.url);
+    let prev = {}; try { if (existsSync(file)) prev = JSON.parse(readFileSync(file, 'utf8')); } catch { prev = {}; }
+    const parity = {
+      ...(prev.cpm ? { cpm: prev.cpm } : {}),
+      date: new Date().toISOString().slice(0, 10), tolH: 0.5,
+      rsc: rows.map(r => ({ key: r.key, n: r.N, starts: r.best.s, finishes: r.best.f, field: r.best.field + (r.best.direction === 'desc' ? '-' : ''), trimmed: !r.spj.calendars || !r.spj.assigns, before: r.before })),
+      optimiser: optRows,
+    };
+    try { writeFileSync(file, JSON.stringify(parity, null, 1) + '\n'); console.log('  wrote bench/spider-parity.json'); } catch (e) { console.log('  (bench/spider-parity.json not written: ' + e.message + ')'); }
   }
   // RSC drag (f_DRAGH of the *_withCPD exports)
   console.log('RSC drag (removal + full re-levelling) against f_DRAGH');
