@@ -8,7 +8,7 @@ import { projectToXER, parseXER } from '../src/io/xer.js';
 import { xerUserData } from '../src/workspace/logic/importWizard.js';
 import { simulate } from '../src/analysis/risk/mc.js';
 import { detectBuffers, zeroBuffers, simulateWithBuffers, cdfPoints, removalSteps, removalInfluence, overlayFor, tailAnalysis, detectShape, shapeText } from '../src/analysis/risk/qsra.js';
-import { addTenantCheck, removeTenantCheck, emptyTenantLib, tenantChecks, schemeWithTenant, reviewFlags, runChecksAll } from '../src/analysis/quality/customChecks.js';
+import { addTenantCheck, removeTenantCheck, emptyTenantLib, tenantChecks, schemeWithTenant, reviewFlags, reviewBrief, explainFlags, flagKey, runChecksAll } from '../src/analysis/quality/customChecks.js';
 import { recoveryPlan } from '../src/analysis/forensics/recovery.js';
 import { riverside, rev } from './forensics-fixture.mjs';
 import { runHealth } from '../src/agent/dcma.js';
@@ -196,6 +196,19 @@ ok(rv.flags.filter(f => f.check === 'dcma-missing-logic' && f.verdict === 'expec
 ok(rv.verified.before > 0 && rv.verified.after < rv.verified.before, `applying the change set clears flags (${rv.verified.before} -> ${rv.verified.after})`);
 ok(rv.changeSet.edits.length === new Set(rv.changeSet.edits.map(e => [e.activityId, e.field, e.relatedId].join())).size, 'no duplicate edit in the change set');
 ok(JSON.stringify(RR).includes('"lag":-2') && RR.activities.find(a => a.id === victim.id).preds[0].lag === -2, 'the reviewed project itself is not changed');
+// the model words the explanation; verdict, reason and change set stay the rule's
+const rvJson = JSON.stringify(rv), brief = reviewBrief(RR, rv), f0 = rv.flags[0];
+ok(brief.includes(f0.id) && brief.includes(f0.reason) && /JSON/.test(brief) && brief.split('\n').filter(l => /^\d+\. /.test(l)).length === Math.min(rv.flags.length, 40), 'the brief numbers every flag with its rule verdict and reason, and asks for JSON');
+let asked = null;
+const ex = await explainFlags(RR, rv, async (sys, msgs) => { asked = { sys, msgs }; return { text: 'Here you go:\n```json\n[{"n":1,"text":"  Because of X.  ","verdict":"expected","edit":{"field":"dur"}},{"n":999,"text":"ghost"},{"n":2,"text":""}]\n```' }; });
+ok(asked.sys === brief && asked.msgs.length === 1 && asked.msgs[0].role === 'user', 'one model call with the brief as system text');
+ok(ex.notes[flagKey(f0)] === 'Because of X.' && Object.keys(ex.notes).length === 1 && !ex.error && !ex.unreadable, 'the answer is read per flag number; an unknown number and an empty text are dropped');
+ok(JSON.stringify(rv) === rvJson, 'the model answer changes no verdict and no edit');
+const exBad = await explainFlags(RR, rv, async () => ({ text: 'I cannot answer in that format.' }));
+ok(exBad.unreadable && !Object.keys(exBad.notes).length, 'an answer that is not the JSON list is reported as unreadable');
+const exErr = await explainFlags(RR, rv, async () => { throw new Error('boom'); });
+ok(exErr.error === 'boom' && !Object.keys(exErr.notes).length, 'a failing model call is reported, the rule review stands');
+ok((await explainFlags(RR, rv, async () => ({ text: '[{"n":1,"text":"' + 'x'.repeat(900) + '"}]' }))).notes[flagKey(f0)].length <= 400, 'a long explanation is cut');
 
 section('HCK-008 checks across projects');
 const all = runChecksAll([{ key: 'a', name: 'Construction', project: rsC }, { key: 'b', name: 'Reviewed', project: RR }, { key: 'c', name: 'Broken', project: { ...rsC, activities: [{ id: 'X', name: 'x', dur: 1, preds: [{ id: 'X', type: 'FS', lag: 0 }], req: {}, cal: rsC.defaultCal }] } }]);
