@@ -28,6 +28,7 @@ jobs:
       - run: npm run test:agent
       - run: npm run test:timeline
       - run: npm run test:xer
+      - run: npm run test:xer-tz
       - run: npm run test:spider
       - run: npm run test:xlsx
       - run: npm run test:scenario-xlsx
