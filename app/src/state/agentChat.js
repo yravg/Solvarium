@@ -438,6 +438,8 @@ export const agentChatActions = {
     }
     if (this.state.dcma) this.runDcmaChecks();
   },
+  // Claude (login) runs the Claude Code CLI of this computer: only the local dev / preview server offers it
+  modelPresets() { return PROVIDER_PRESETS.filter(x => x.kind !== 'claude-cli' || this.state.agent.modelMode === 'server'); },
   agentVals(st, ready) {
     const ag = st.agent;
     const out = {
@@ -448,7 +450,7 @@ export const agentChatActions = {
       onAgentSend: this.agentSend, onAgentDecide: this.agentDecide, onAgentCard: this.agentAnswerCard, onAgentOpenOutput: this.agentOpenOutput, onAgentDownload: this.downloadText,
       agChat: (() => {
         const cfg = ag.model || readModelConfig({ getItem: () => null });
-        const prov = activeProvider(cfg);
+        const prov = activeProvider(cfg), PROVIDER_PRESETS = this.modelPresets();
         return {
           value: cfg.on ? prov.id : 'rules', model: prov.model,
           models: [...new Set([prov.model, ...(prov.models || [])].filter(Boolean))],
@@ -464,7 +466,7 @@ export const agentChatActions = {
       onAgOpenModels: () => this.setState({ tab: 'models' }),
       ms: (() => {
         const cfg = ag.model || readModelConfig({ getItem: () => null });
-        const providers = PROVIDER_PRESETS.map(x => {
+        const providers = this.modelPresets().map(x => {
           const p = providerFor(cfg, x.id);
           return {
             id: p.id, name: p.name, kind: p.kind, note: p.note, baseUrl: p.baseUrl, model: p.model,
@@ -473,6 +475,8 @@ export const agentChatActions = {
             rev: [p.baseUrl, p.model, p.keyHint, p.connected].join('|'),
             onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
             onTest: (f) => this.agentModelTest(p.id, f),
+            // Claude (login): checks the sign-in of Claude Code (starts its browser login when signed out); the first connected model becomes the chat default
+            onConnect: async (f) => { const r = await this.agentModelTest(p.id, { ...f, login: true }); if (r.ok && r.cfg && !r.cfg.on) this.agentModelSet({ on: true, providerId: p.id }); },
             onDisconnect: () => this.agentModelSet({ provider: { id: p.id, disconnect: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }),
           };
         });

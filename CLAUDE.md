@@ -163,7 +163,9 @@ From `app/`:
     `app/modelsetup.mjs` (`/api/model-setup`, `/api/model-setup/test`,
     `/api/llm/chat`; keys live in gitignored `app/model-setup.local.json`,
     the page only sees `keySet` + `keyHint`; blank key keeps, Disconnect
-    clears); static build → browser localStorage (`airl.agent.models.v1`)
+    clears; preset `claude-login`, kind 'claude-cli', has no key: `app/claudeCli.mjs`
+    runs the Claude Code CLI of this computer with its own sign-in, no tools, and
+    only for requests from this computer, so it exists in server mode only); static build → browser localStorage (`airl.agent.models.v1`)
     with direct fetch. `ollama.js` is a thin shim over it. Ollama needs
     `OLLAMA_ORIGINS=http://localhost:33033 ollama serve`.
   - `spiderAnswers.js` — the agent on a Spider project (state/spider.js `agentSpider()`): answers, model grounding (`cpm.facts` / `cpm.head`) and proposal before / after are read from the

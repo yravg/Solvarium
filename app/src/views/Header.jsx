@@ -20,6 +20,35 @@ import ViewerBanner, { useViewOnly, viewOnlyTitle } from '../workspace/shell/Vie
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
+// Who answers the chat, at a glance: provider and model, changed in place (the same values as the Models tab and the chat composer).
+function ModelReadout({ c, onSetup }) {
+  const [open, setOpen] = useState(false);
+  if (!c) return null;
+  const cur = c.options.find(o => o.id === c.value) || c.options[0], pick = { width: '100%', marginBottom: 6 };
+  return (
+    <div style={{ position: 'relative' }}>
+      <button type="button" className="btn ghost" data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('modelsetuptab.readout_title')} onClick={() => setOpen(o => !o)}
+        style={{ maxWidth: 230, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur.label.replace(/ — .*/, '') + (c.value !== 'rules' && c.model ? ' · ' + c.model : '')}</button>
+      {open ? (
+        <div className="export-menu" role="dialog" aria-label={tr('modelsetuptab.readout_title')} data-testid="model-readout-panel" style={{ width: 260 }}>
+          <div className="menu-hd">{tr('modelsetuptab.readout_title')}</div>
+          <div style={{ padding: '2px 10px 4px' }}>
+            <select value={c.value} onChange={e => c.onProvider(e.target.value)} className="grant-add" style={pick} aria-label={tr('modelsetuptab.answer_with')} data-testid="model-readout-provider">
+              {c.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}
+            </select>
+            {c.value !== 'rules' ? (
+              <select value={c.model} onChange={e => c.onModel(e.target.value)} className="grant-add" style={pick} aria-label={tr('modelsetuptab.model')} data-testid="model-readout-model">
+                {c.models.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+            ) : null}
+          </div>
+          <button type="button" className="export-item" data-testid="model-readout-setup" onClick={() => { setOpen(false); onSetup(); }}>{tr('modelsetuptab.open_setup')}</button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 // T-17-01: Settings behind the avatar. Language is its first section.
 function SettingsMenu() {
   const [open, setOpen] = useState(false);
@@ -159,6 +188,7 @@ export default function Header({ v, pv, app }) {
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
           <LangPick testid="header-lang-pick" />
+          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} />
           <SettingsMenu />
           <AccountMenu />
         </div>
@@ -252,6 +282,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}>?</button>
+          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} />
           <SettingsMenu />
           <AccountMenu />
         </div>
