@@ -40,7 +40,7 @@ export function createInbound({ db, auth, now = () => Date.now(), secret = proce
     },
     async take(user, org, ids) {
       await member(user, org);
-      if ((await auth.roleIn(user.id, org)) === 'viewer') throw new HttpError(403, 'Viewers cannot take alert mail.');
+      if (['viewer', 'approver'].includes(await auth.roleIn(user.id, org))) throw new HttpError(403, 'Viewers cannot take alert mail.');
       const list = (Array.isArray(ids) ? ids : []).map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 100);
       for (const id of list) await db.run('UPDATE alert_inbox SET taken_at = ? WHERE id = ? AND account_id = ? AND taken_at IS NULL', iso(), id, Number(org));
       return { ok: true, taken: list.length };

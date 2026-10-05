@@ -5,7 +5,8 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { openDb, databaseTarget } from './db/index.mjs';
-import { createAuth, memoryMailer, HttpError } from './auth.mjs';
+import { createAuth, memoryMailer, HttpError, APPROVER_ROLES } from './auth.mjs';
+import { rateLimiter, clientIp, csrfProblem } from './guard.mjs';
 import { mailerFromEnv } from './mail.mjs';
 import { createRecords, recordRoutes } from './records.mjs';
 import { createAi } from './ai.mjs';
@@ -29,7 +30,14 @@ import { buildInfo } from '../app/buildinfo.mjs';
 export const { version: VERSION, commit: COMMIT } = buildInfo();
 const COOKIE = 'sm_session';
 const MAX_BODY = 8 * 1024 * 1024; // one project record with its payload
-const SECURE = process.env.NODE_ENV === 'production' ? '; Secure' : ''; // hosted behind HTTPS
+// QA-09: Secure whenever the site is https (APP_URL, or the request came over TLS / through an https proxy), not only under NODE_ENV=production
+const secureFor = (req, appUrl) => (process.env.NODE_ENV === 'production' || /^https:/i.test(appUrl || process.env.APP_URL || '')
+  || (req && (req.socket && req.socket.encrypted || /^https$/i.test(String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim()))) ? '; Secure' : '');
+// QA-04: per-IP and per-email limits on the routes that send mail or check a secret: [route, per-IP max, per-email max, window ms]
+export const AUTH_LIMITS = {
+  '/api/auth/link': [30, 5, 15 * 60000], '/api/auth/signin': [30, 0, 15 * 60000], '/api/auth/login': [20, 10, 15 * 60000],
+  '/api/auth/signup': [10, 3, 60 * 60000], '/api/invites/accept': [30, 0, 15 * 60000], '/api/auth/sso/start': [60, 0, 15 * 60000], '/api/auth/sso/callback': [60, 0, 15 * 60000],
+};
 
 const sessionOf = (req) => {
   const b = /^Bearer\s+(\S+)/.exec(req.headers.authorization || '');
@@ -51,7 +59,8 @@ const send = (res, status, data, headers = {}) => {
 
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
-  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null } = {}) {
+  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
+  limits = AUTH_LIMITS, trustProxy = process.env.TRUST_PROXY === '1' } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
   const collab = createCollab({ db, auth, now, ...collabOpts });
@@ -73,26 +82,39 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     if (roles && !roles.includes(org.role)) throw new HttpError(403, 'Only an owner can change the model setup.');
     return org.id;
   };
-  const cookieOf = (session) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${SECURE}`;
+  const limiter = rateLimiter({ now });
+  // the Secure flag follows the request (res.secureCookie, set per request before any route runs)
+  const cookieOf = (session, res) => `${COOKIE}=${session}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}${res && res.secureCookie != null ? res.secureCookie : secureFor(null, appUrl)}`;
   const sessionPayload = async (user) => ({ user: { id: user.id, email: user.email, name: user.name }, orgs: await auth.orgsOf(user) });
   const routes = [
     ['GET', /^\/health$/, () => ({ ok: true, version: VERSION, commit: COMMIT })],
     ['POST', /^\/api\/auth\/link$/, async ({ body }) => auth.requestLink(body.email)],
     ['POST', /^\/api\/auth\/signin$/, async ({ body, res }) => {
       const { session, user } = await auth.signIn(body.token, body.name);
-      res.setHeader('set-cookie', cookieOf(session));
+      res.setHeader('set-cookie', cookieOf(session, res));
       return sessionPayload(user);
     }],
     // T-15-02: sign-up (email + password + organisation name, starts the 14-day trial) and password sign-in
-    ['POST', /^\/api\/auth\/signup$/, async ({ body, res }) => { const { session, user } = await auth.signUp(body); res.setHeader('set-cookie', cookieOf(session)); return sessionPayload(user); }],
-    ['POST', /^\/api\/auth\/login$/, async ({ body, res }) => { const { session, user } = await auth.login(body.email, body.password); res.setHeader('set-cookie', cookieOf(session)); return sessionPayload(user); }],
-    ['POST', /^\/api\/auth\/signout$/, ({ req, res }) => { res.setHeader('set-cookie', `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`); return auth.signOut(sessionOf(req) || ''); }],
+    ['POST', /^\/api\/auth\/signup$/, async ({ body, res }) => { const { session, user } = await auth.signUp(body); res.setHeader('set-cookie', cookieOf(session, res)); return sessionPayload(user); }],
+    ['POST', /^\/api\/auth\/login$/, async ({ body, res }) => { const { session, user } = await auth.login(body.email, body.password); res.setHeader('set-cookie', cookieOf(session, res)); return sessionPayload(user); }],
+    ['POST', /^\/api\/auth\/signout$/, ({ req, res }) => { res.setHeader('set-cookie', `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureFor(req, appUrl)}`); return auth.signOut(sessionOf(req) || ''); }],
     ['GET', /^\/api\/auth\/me$/, ({ user }) => sessionPayload(user), true],
     ['POST', /^\/api\/orgs$/, ({ user, body }) => auth.createOrg(user, body.name), true],
     ['GET', /^\/api\/orgs\/([\w-]+)\/members$/, ({ user, m }) => auth.members(user, m[1]), true],
     ['POST', /^\/api\/orgs\/([\w-]+)\/invites$/, ({ user, body, m }) => auth.invite(user, m[1], body.email, body.role), true],
     ['PUT', /^\/api\/orgs\/([\w-]+)\/members\/([\w-]+)$/, ({ user, body, m }) => auth.setRole(user, m[1], m[2], body.role), true],
     ['POST', /^\/api\/invites\/accept$/, ({ user, body }) => auth.acceptInvite(user, body.token), true],
+    // FEAT-20 / COL-002: a sign-off (change request accepted, scenario merged into the live schedule, skill approved) is the owner's or an
+    // approver's; an editor gets 403 with the sentence the screens show. The row lands in the append-only audit trail as action 'signoff'.
+    ['POST', /^\/api\/orgs\/([\w-]+)\/signoff$/, async ({ user, body, m }) => {
+      const role = await auth.roleIn(user.id, m[1]);
+      if (!role) throw new HttpError(404, 'Organisation not found.');
+      if (!APPROVER_ROLES.includes(role)) throw new HttpError(403, (user.name || user.email) + ' may not approve this: only an approver or an owner signs off.');
+      const subject = String(body.subject || '').trim();
+      if (!subject) throw new HttpError(400, 'Name what is signed off.');
+      const id = await audit.systemAdd(user, m[1], { action: 'signoff', subject, project: body.project, version: body.version, message: body.message, ref: body.ref ? 'signoff:' + body.ref : null });
+      return { ok: true, id, role };
+    }, true],
     ...recordRoutes(records),
     ...accountRoutes(account),
     ...usageRoutes(usage),
@@ -134,9 +156,21 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
         const asked = (/^\/api\/orgs\/([\w-]+)/.exec(path) || [])[1] || new URL(req.url, 'http://x').searchParams.get('org');
         if (asked && asked !== req.tenant) return send(res, 404, { error: 'Organisation not found.' });
       }
+      // QA-09: a cookie-borne write from another site, or a form post (non-JSON body), is refused before any route runs
+      const csrf = csrfProblem(req, COOKIE);
+      if (csrf) return send(res, 403, { error: csrf });
+      // QA-04: auth routes are rate limited per client address and per e-mail; over the limit -> 429 with Retry-After
+      const lim = req.method === 'POST' && limits[path];
+      const body0 = lim ? await bodyOf(req) : null;
+      if (lim) {
+        const [perIp, perEmail, win] = lim, ip = clientIp(req, trustProxy), email = String(body0.email || '').trim().toLowerCase();
+        const wait = (perIp && limiter.hit('ip:' + path + ':' + ip, perIp, win)) || (perEmail && email && limiter.hit('em:' + path + ':' + email, perEmail, win));
+        if (wait) return send(res, 429, { error: 'Too many attempts. Try again in ' + Math.ceil(wait / 60) + ' min.', retryAfter: wait }, { 'retry-after': String(wait) });
+      }
+      res.secureCookie = secureFor(req, appUrl);
       const user = r.signedIn ? await auth.userFor(sessionOf(req)) : null;
       if (r.signedIn && !user) return send(res, 401, { error: 'Sign in first.' });
-      const body = req.method === 'GET' ? {} : await bodyOf(req);
+      const body = body0 || (req.method === 'GET' ? {} : await bodyOf(req));
       const out = await webhooks.around({ method: req.method, path, body }, () => r.fn({ req, res, body, user, m: r.m, session: sessionOf(req) }));
       const w = req.method !== 'GET' && ORG_WRITE.exec(path);
       if (w) await collab.publish(w[1], 'change', { area: w[2], by: user ? user.name || user.email : null });

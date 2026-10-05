@@ -3709,6 +3709,7 @@ export default {
   'members.role': "Peran",
   'members.role_owner': "Pemilik",
   'members.role_editor': "Editor",
+  'members.role_approver': "Penyetuju",
   'members.role_viewer': "Peninjau",
   'members.invite_email': "Email yang diundang",
   'members.invite': "Undang",
