@@ -23,8 +23,6 @@ export const CLARIFY_KIND = 'clarify';
  */
 export const GENERATIVE_KINDS = ['add_resource', 'scale_resource', 'resequence', 'swap_order', 'parallelise', 'change_method', 'weather_downtime', 'compare', 'generate'];
 
-export const ALL_KINDS = [...EDIT_KINDS, CLARIFY_KIND, ...GENERATIVE_KINDS];
-
 /** Fields compared per generative kind (order matters for `ids` and `whatIfs`). */
 export const GENERATIVE_FIELDS = {
   add_resource: ['name', 'cap', 'like'], scale_resource: ['res', 'cap'], resequence: ['ids', 'scope'], swap_order: ['a', 'b'],

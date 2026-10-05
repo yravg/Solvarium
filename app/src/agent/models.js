@@ -137,8 +137,6 @@ export function pickModel(preferred, available, fallback = PREFERRED_OLLAMA_MODE
   const soft = list.find(n => /^scheduling-agent-3b\b/i.test(n)) || list.find(n => /^scheduling-agent\b/i.test(n));
   return soft || list[0] || want || '';
 }
-export const pickOllamaModel = pickModel;
-
 const TOOL_PARAMS = {
   type: 'object',
   properties: {

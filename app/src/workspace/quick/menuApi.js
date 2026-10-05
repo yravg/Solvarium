@@ -13,4 +13,3 @@ export function openContextMenu({ x, y, title, groups }) {
   q.menu({ x, y, title, items });
   return true;
 }
-export const closeContextMenu = () => getQuick().closeMenu();

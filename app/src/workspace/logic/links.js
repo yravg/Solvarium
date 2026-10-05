@@ -16,7 +16,6 @@ import { hpdFor } from './activityTypes.js';
 import { interrupterLinkError } from './interruptions.js';
 
 export const KINDS = ['Mandatory', 'Discretionary', 'External', 'Temporary'];
-export const LAG_UNITS = ['Hour', 'Day', '% of volume', 'Unit of volume'];
 export const keyOf = (pred, succ, type) => pred + '>' + succ + ':' + (type || 'FS');
 const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 const r6 = (x) => String(+(+x).toFixed(6));

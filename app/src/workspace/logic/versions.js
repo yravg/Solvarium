@@ -30,7 +30,6 @@ export function parseVersionFileName(name) {
 }
 export const noCostsLabel = (label) => (/\(no costs\)$/.test(label) ? label : label + ' (no costs)');
 const CODE = /^[A-Z0-9][A-Z0-9-]{0,15}$/;
-export const validCode = (c) => CODE.test(String(c || '').trim().toUpperCase());
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export const validIso = (s) => ISO.test(s || '') && !isNaN(Date.parse(s + 'T00:00:00Z'));
 

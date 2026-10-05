@@ -92,7 +92,6 @@ export function visibleScripts(projectScripts, userScripts) {
   for (const s of [...(projectScripts || []).map(x => ({ ...x, scope: 'project' })), ...(userScripts || []).map(x => ({ ...x, scope: 'user' }))]) { if (!seen.has(s.id)) { seen.add(s.id); out.push(s); } }
   return out;
 }
-export const moveScope = (s, scope) => ({ ...s, scope });
 
 // ---------------------------------------------------------------- the recorder
 /** edits the user makes on the screens, as script lines of the SM_ commands (kind: 'duration' | 'lag' | 'demand' | 'delay') */

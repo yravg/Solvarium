@@ -43,7 +43,6 @@ export function fmtWhen(ms, kind, display = 'h:mm') {
   if (ms == null) return '—';
   return fmtMoment(ms, kind === 'spider' ? display : 'd', { year4: true });
 }
-export const hoursText = (h) => (h == null ? '—' : String(+(+h).toFixed(3)));
 
 // ---------------------------------------------------------------- date constraints (the two Spider has: NET = SNET -> StartDir, NLT = FNLT -> FinDir)
 // day-grid days: SNET day = the start day; FNLT day = the EXCLUSIVE finish day (finish by the end of `date`), as the Spider import reads FinDir.
@@ -93,7 +92,4 @@ export function hpdOf(src, calCode) {
   let h = cal ? n(cal.MeanWorkDay) || n(wk && wk.MeanWorkDay) : 0;
   if (!h && cal) { const wh = n(cal.WorkHours) || n(wk && wk.WorkHours), wd = n(cal.WorkDays) || n(wk && wk.WorkDays); h = wd ? wh / wd : 0; }
   return h || 8;
-}
-export function mainCalOf(src) {
-  return (src.obsCont && src.obsCont[0] && src.obsCont[0].Calen) || ((src.calendars || []).find(c => String(c.Main) === 'Main') || {}).Code || ((src.calendars || [])[0] || {}).Code || null;
 }

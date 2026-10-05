@@ -15,7 +15,6 @@ export const SPIDER_COL_KEYS = ['tf', 'tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', '
 // the table always has the TF column; these are the others the chooser can add (rcf / dly appear with a levelled plan only)
 export const CHOOSABLE_COLS = ['tff', 'ff', 'sup', 'fxs', 'fxf', 'neg', 'drag', 'acal', 'crit', 'ctype', 'rcf', 'dly', 'sig'];
 export const LEVEL_ONLY_COLS = ['rcf', 'dly'];
-export const DEFAULT_SPIDER_COLS = ['ff', 'drag', 'crit'];
 export const FLOAT_UNITS = ['h', 'd'];
 
 // w = default width in px; num = the column is a number (right aligned)

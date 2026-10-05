@@ -266,7 +266,6 @@ export const IMPORT_TEMPLATES = [
     } },
 ];
 const BY_ID = Object.fromEntries(IMPORT_TEMPLATES.map(t => [t.id, t]));
-export const importTemplate = (id) => BY_ID[id] || null;
 
 export function buildImportTemplate(id, ctx = {}) {
   const t = BY_ID[id]; if (!t) throw new Error('unknown import template ' + id);
@@ -276,7 +275,6 @@ export function readImportTemplate(id, bytes, ctx = {}) {
   const t = BY_ID[id]; if (!t) throw new Error('unknown import template ' + id);
   try { return t.read(bytes, ctx); } catch (e) { return { ok: false, count: 0, errors: [e.message], warnings: [], data: null }; }
 }
-export const importTemplateLabel = (id) => tr(BY_ID[id].label);
 export function downloadImportTemplate(id, ctx = {}) {
   const t = BY_ID[id]; if (!t) return;
   download(t.file, buildImportTemplate(id, ctx), XLSX_MIME);

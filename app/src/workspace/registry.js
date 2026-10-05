@@ -71,5 +71,4 @@ export function collectFeatures(modules) {
   }
   return out;
 }
-export const featureById = (list, id) => list.find(f => f.id === id) || null;
 export const byCategory = (list) => CATEGORIES.map(c => ({ ...c, features: list.filter(f => f.category === c.id) }));

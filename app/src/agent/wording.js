@@ -86,27 +86,6 @@ export function editsAcceptedLine(n) {
   return `${n} Edits accepted`;
 }
 
-export function createdScenarioLine(name) {
-  return `Created scenario ${name}`;
-}
-
-export function matchBar(label, count) {
-  return { label: String(label), count: count | 0 };
-}
-
-export function busyStepsSearchEdit() {
-  return [
-    'Processing query',
-    'Classifying your request',
-    'Interpreted query as "search-edit"',
-    'Editing schedule...',
-    'Searching through schedule...',
-    'Filtering schedule (text)...',
-    'Analyzing search',
-    'Generating edits',
-  ];
-}
-
 export function diagnoseDrivingWording(targetLabel, driverLabel) {
   return `The completion of ${driverLabel} is driving the start date of ${targetLabel}. Would you like to see the driving path?`;
 }
