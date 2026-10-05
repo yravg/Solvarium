@@ -75,7 +75,7 @@ ok(left.length === 0, 'every JSX text and text attribute goes through tr()' + (l
 console.log('screens in Indonesian');
 const tmp = mkdtempSync(join(here, '../node_modules/.an-i18n-'));
 const fwd = (p) => JSON.stringify(join(here, p).split(String.fromCharCode(92)).join('/'));
-writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
+writeFileSync(join(tmp, 'entry.jsx'), `export { REGISTRY, loadAllAreas, default as Shell } from ${fwd('../src/views/analysis/Shell.jsx')};
 export { setLocale, getLocale, loadTable, loadError, TABLES, LOADERS, isDraft, isFallback, tr, isRtl, translationCoverage as liveCoverage } from ${fwd('../src/i18n/index.js')};
 export { default as Coverage } from ${fwd('../src/views/TranslationCoverage.jsx')};
 export { LangPick, LangSettings } from ${fwd('../src/views/LangPick.jsx')};
@@ -84,6 +84,7 @@ export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
 await build({ entryPoints: [join(tmp, 'entry.jsx')], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
 const M = await import(pathToFileURL(out).href);
+await M.loadAllAreas(); // T-08-11: the screens are lazy per area in the app
 // The older checks below assume no draft table is loaded; the T-17-05 section restores the real loaders.
 const REAL_LOADERS = { ...M.LOADERS }; for (const k of Object.keys(M.LOADERS)) delete M.LOADERS[k];
 rmSync(tmp, { recursive: true, force: true });

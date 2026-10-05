@@ -205,9 +205,4 @@ export function policyOf(entry, ctx = {}, st = null) {
 }
 
 /** FNV-1a (two 32-bit lanes) of NAME(pos | KEY=value): short, stable, not reversible by eye; the audit row carries the digest, never the arguments */
-export function argDigest(entry, st) {
-  const text = entry.name + '(' + (st.pos || []).join('|') + ';' + Object.entries(st.opts || {}).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => k + '=' + v).join('|') + ')';
-  let h1 = 0x811c9dc5, h2 = 0x01000193 ^ 0x5bd1e995;
-  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0; h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0; }
-  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
-}
+export { argDigest } from './argDigest.js'; // T-08-11: its own module so access.js does not pull the whole command table

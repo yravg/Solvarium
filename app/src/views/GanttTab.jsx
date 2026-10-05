@@ -5,7 +5,10 @@ const WhyPanel = React.lazy(() => import('./WhyPanel.jsx')); // F53: loads when 
 import sx from '../util/sx.js';
 import { bus } from '../workspace/logic/viewBus.js';
 import TimelineView from './TimelineView.jsx';
-import { critSource, critMarks, critBar, critLegend, CritPanel } from './GanttCrit.jsx';
+// T-08-11: the criticality colour mode (GanttCrit.jsx pulls the Risk screens) loads the first time it is switched on
+let crit = null, critLoading = null;
+export const loadCrit = () => critLoading || (critLoading = import('./GanttCrit.jsx').then(m => { crit = m; }, () => { critLoading = null; }));
+
 import { tr, isRtl, useLocale } from '../i18n/index.js';
 import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
@@ -130,12 +133,15 @@ export default function GanttTab({ v, ctx, app }) {
   const scrollKey = v.gtScroll ? v.gtScroll.key : null;
   React.useEffect(() => { const el = scRef.current; if (el && v.gtScroll) el.scrollLeft = Math.max(0, v.gtScroll.x - 20); }, [scrollKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Criticality colour mode (T-49-02/10): same rows and geometry, fill and tooltip from the last Monte Carlo run
-  const critOn = !!(ctx && v.gtActMode && (ctx.an.risk || {}).ganttColor === 'crit');
-  const csrc = critOn ? critSource(ctx) : null;
-  const marks = csrc ? critMarks(ctx, csrc) : null;
-  const lazy = v.gtRowOf, crit = (r) => (r.isAct ? { ...r, ...critBar(r, csrc, marks) } : r); // GNT-017: a large schedule hands over stubs, the full row is built for the window only
-  const rows = csrc && !lazy ? v.gtRows.map(crit) : v.gtRows;
-  const legend = critOn ? (csrc ? critLegend : []) : v.gtLegend;
+  const critWant = !!(ctx && v.gtActMode && (ctx.an.risk || {}).ganttColor === 'crit');
+  const [, critLoaded] = React.useState(0);
+  React.useEffect(() => { if (critWant && !crit) loadCrit().then(() => critLoaded(n => n + 1)); }, [critWant]);
+  const critOn = critWant && !!crit;
+  const csrc = critOn ? crit.critSource(ctx) : null;
+  const marks = csrc ? crit.critMarks(ctx, csrc) : null;
+  const lazy = v.gtRowOf, critRow = (r) => (r.isAct ? { ...r, ...crit.critBar(r, csrc, marks) } : r); // GNT-017: a large schedule hands over stubs, the full row is built for the window only
+  const rows = csrc && !lazy ? v.gtRows.map(critRow) : v.gtRows;
+  const legend = critOn ? (csrc ? crit.critLegend : []) : v.gtLegend;
   // GNT-017 row window: the scroll position is local state, so scrolling re-renders this tab only, never App
   const virt = !!v.gtActMode && rows.length > VIRT_ROWS;
   const [vs, setVs] = React.useState({ top: 0, h: 900 });
@@ -151,7 +157,7 @@ export default function GanttTab({ v, ctx, app }) {
   const win = virt ? rowWindowVar(tops, vs.top - HEAD_H, vs.h) : null;
   // Planned-progress fill while playback is on (T-44-03): the part of each bar right of the playback line is veiled,
   // and each WBS group shows the duration-weighted planned percent of its visible activities.
-  const shown = win ? rows.slice(win.from, win.to) : rows, drawn = lazy ? shown.map(r => (csrc ? crit(lazy(r)) : lazy(r))) : shown;
+  const shown = win ? rows.slice(win.from, win.to) : rows, drawn = lazy ? shown.map(r => (csrc ? critRow(lazy(r)) : lazy(r))) : shown;
   // ponytail: with stubs the planned-progress veil covers the bars in view; the phase and project percent need every bar, so they are left out
   // T-17-14 (UX-14 / QA-17): the activity table is a treegrid with one tab stop (roving tabindex); gridNav.js maps the keys
   const [focusKey, setFocusKey] = React.useState(null), wantFocus = React.useRef(false);
@@ -219,7 +225,7 @@ export default function GanttTab({ v, ctx, app }) {
           </select>
           {ctx && v.gtActMode ? <button type="button" data-testid="gantt-play-strip" aria-expanded={playOpen || playing} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))} style={{ ...tbBtn, background: playOpen || playing ? '#EFE6D4' : 'transparent' }}>{playing ? '⏸' : '▶'} {tr('ws.rvux.playback')} {playOpen || playing ? '▴' : '▾'}</button> : null}
           <div style={{ width: 1, height: 20, background: '#E0D6C2', flex: 'none' }} />
-          {ctx && v.gtActMode ? <button type="button" data-testid="gantt-crit-toggle" aria-pressed={critOn} onClick={() => ctx.setAn('risk', { ganttColor: critOn ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid ' + (critOn ? '#D9482B' : '#D8CDB8'), background: critOn ? '#D9482B' : 'transparent', color: critOn ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{tr('gantt.crit_toggle')}</button> : null}
+          {ctx && v.gtActMode ? <button type="button" data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid ' + (critOn ? '#D9482B' : '#D8CDB8'), background: critOn ? '#D9482B' : 'transparent', color: critOn ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{tr('gantt.crit_toggle')}</button> : null}
           {v.gtHasWbs ? <button onClick={v.gtWbsToggle} style={sx(v.gtWbsStyle)}>{v.gtWbsLabel}</button> : null}
           {v.gtTlMode ? (
             <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }} data-testid="tl-style">
@@ -555,7 +561,7 @@ export default function GanttTab({ v, ctx, app }) {
   return (
     <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
       <div style={{ flex: 1, minWidth: 0 }}>{body}</div>
-      {critOn ? <CritPanel ctx={ctx} src={csrc} /> : null}
+      {critOn ? <crit.CritPanel ctx={ctx} src={csrc} /> : null}
       {v.gtWhy ? <aside data-testid="gantt-why" style={{ width: 360, flex: 'none', borderLeft: '1px solid #E0D6C2', background: '#FBF7EE', display: 'flex', flexDirection: 'column', minHeight: 0 }}><LazyBoundary name="Why?"><WhyPanel compact {...v.gtWhy} /></LazyBoundary></aside> : null}
       {panel}
       {scaleMenu}

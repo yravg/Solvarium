@@ -1,0 +1,13 @@
+// T-08-11: the main-area tabs a first visit does not show (Models, Team, Simulate, How it works, Drag Lab, Data, Validation, Dashboard),
+// each its own chunk loaded when the tab opens (React.lazy; App wraps them in Suspense). perf.config.mjs picks this file or
+// tabs.eager.js (the same names, bundled into the entry chunk).
+import { lazy } from 'react';
+
+export const ModelSetupTab = lazy(() => import('./ModelSetupTab.jsx'));
+export const TeamTab = lazy(() => import('./TeamTab.jsx'));
+export const SimulateTab = lazy(() => import('./SimulateTab.jsx'));
+export const HowTab = lazy(() => import('./HowTab.jsx'));
+export const DragLabTab = lazy(() => import('./DragLabTab.jsx'));
+export const DataTab = lazy(() => import('./DataTab.jsx'));
+export const ValidationTab = lazy(() => import('./ValidationTab.jsx'));
+export const DashboardTab = lazy(() => import('./DashboardTab.jsx'));
