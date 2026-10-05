@@ -29,7 +29,7 @@ const FILES = [
   { key: 'demo', label: 'Riverside Depot demo', load: () => ({ project: E.datasets.construction(), custom: false }), orders: true },
   { key: 'p1-xer', label: 'P1-REV B2.xer (P6, 1 progress-unit resource)', path: SYNTHETIC ? null : clientFixture('xer-client-a'), orders: true, names: true },
   { key: 'p2-xer', label: 'P2T&I_2412.xer (P6, 0 resources)', path: SYNTHETIC ? null : clientFixture('xer-client-d'), orders: true, nothingToVary: true },
-  { key: 'spider', label: '1km road RSC (Spider JSON)', path: process.env.AIRL_SPIDER_JSON || 'E:/devSchedule/Generative Scheduler/outputs/spider-import-cache/1km_road_RSC_advance.json' },
+  { key: 'spider', label: '1km road RSC (Spider JSON)', crewsUsed: true, path: process.env.AIRL_SPIDER_JSON || 'E:/devSchedule/Generative Scheduler/outputs/spider-import-cache/1km_road_RSC_advance.json' },
   { key: 'psplib', label: 'PSPLIB j12010_1.sm (flat, no WBS)', path: process.env.AIRL_PSPLIB_SM || 'E:/devSchedule/planlab.ai/PSPLIB Single Mode Data Sets (SM)/j120.sm/j12010_1.sm', nothingToReorder: true },
 ];
 const ask = async (app, q) => { const n = app.state.agent.msgs.length; await app.agentSend(q); return app.state.agent.msgs.slice(n).filter(m => m.role === 'agent').map(m => String(m.text || '')).join('\n'); };
@@ -76,6 +76,7 @@ for (const f of FILES) {
   const t1 = await ask(app, 'generate 5 strategies');
   if (f.nothingToVary) ok(t1.trim() === NOTHING_TO_VARY, `${f.key}: lever mode on a schedule without resources / levers answers exactly the nothing-to-vary line`);
   else ok(/\|\s*#\s*\|/.test(t1) || t1.trim() === NOTHING_TO_VARY || LEVERS_TIE.test(t1), `${f.key}: lever mode posts a strategy table, the nothing-to-vary line or the levers-do-not-bind line: ${head(t1)}`);
+  if (f.crewsUsed) ok(/\|\s*#\s*\|/.test(t1) && /\|\s*2\s*\|/.test(t1), `${f.key}: a schedule whose activities demand crews gets a real strategy table (the tightest crews are varied automatically, never "nothing to vary"): ${head(t1)}`);
   ok(!/\|\s*1\s*\|[^\n]*\n(?![\s\S]*\|\s*2\s*\|)/.test(t1), `${f.key}: lever mode never posts a one-row table`);
   // 3 order-only: every duration identical, labels are WBS names, >= 2 orders where the file has groups
   const go = generateStrategies(project, { vary: 'order', budgetMs: 8000, seed: 3, maxStrategies: 5 });
