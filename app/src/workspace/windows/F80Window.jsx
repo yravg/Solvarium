@@ -15,7 +15,8 @@ import { addBookmark, removeBookmark, loadBookmarks, saveBookmarks } from '../lo
 import { projectHash } from '../logic/refBooks.js';
 import { markSoftXer, compareTwo } from '../logic/optRun.js';
 import { optimiseAsync } from '../logic/optAsync.js';
-import { BIG } from '../logic/offPage.js';
+import { BIG, offPage } from '../logic/offPage.js';
+import { levelAsync } from '../../analysis/parity/spiderDragPool.js';
 import { normalizeLevers, normalizeExclusion, LEVER_KINDS } from '../logic/optSoft.js';
 
 const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '');
@@ -42,20 +43,33 @@ export default function F80Window({ api }) {
   // ponytail: levelled on the UI thread at first sight of a scenario; the worker of state/schedule.js levelAsync is the upgrade for 2,000+ activities.
   const P = api.prefs('F80'), P40 = api.prefs('F40'), hasSpider = !!live.spiderSource;
   const engine = planEngine(P.get('engine', 'airl'), hasSpider), cap = Math.max(1, Math.min(50, P40.get('backups', 10) | 0));
-  const memo = React.useRef({ cals: new WeakMap(), plans: new WeakMap() }).current;
+  const memo = React.useRef({ cals: new WeakMap(), plans: new WeakMap(), later: new WeakMap(), pending: new Set(), gone: false }).current;
+  React.useEffect(() => { memo.gone = false; return () => { memo.gone = true; }; }, [memo]);
   const withCal = (p) => { if (p.calendars) return p; let c = memo.cals.get(p); if (!c || c.calendars !== live.calendars) memo.cals.set(p, c = { ...p, calendars: live.calendars }); return c; };
   const orderOf = (raw) => (raw === live ? app.order : (list.find(s => s.project === raw) || {}).order);
+  // NFR-003: from 2,000 activities the AIRL / Spider RSC plan of a scenario is made in a worker. Until it lands the scenario shows its CPM dates (the
+  // engine warning already says so) and a wait note; the plan is kept per project object and engine, dropped when another schedule is on screen.
+  const laterPlan = (raw, p, engine, start) => {
+    const hit = memo.later.get(raw);
+    if (hit && hit.engine === engine && hit.live === live && hit.lev === app.leveled) return hit.res;
+    const mine = { engine, live, lev: app.leveled, res: null, failed: false }; memo.later.set(raw, mine); memo.pending.add(mine);
+    const land = (res) => { memo.pending.delete(mine); if (memo.gone || memo.later.get(raw) !== mine) return; if (res) { mine.res = res; memo.plans.delete(raw); memo.plans.delete(p); } else mine.failed = true; bump(); };
+    start().then(land, () => land(null));
+    return null;
+  };
   const planOf = (raw) => {
     const hit = memo.plans.get(raw); if (hit && hit.engine === engine && hit.live === live && hit.lev === app.leveled) return hit;
     const p = withCal(raw), cpm = E.solveCPM(p), onScreen = raw === live && app.leveled && app.leveled.ok ? app.leveled : null; let res = cpm, used = 'cpm';
     const lv = (o) => { try { const r = app.levelPlan(o, p); return r && r.ok ? r : null; } catch { return null; } }; // a stored order that no longer fits the activities
     if (engine !== 'cpm' && onScreen && (engine === 'spider') === (onScreen.mode === 'spider-rsc')) { res = onScreen; used = engine; }
+    else if (engine === 'airl' && p.activities.length >= BIG) { const o = (orderOf(raw) || []).length ? orderOf(raw) : E.makeOrder(p, 'LST'), r = laterPlan(raw, p, engine, () => offPage('levelPlan', [p, o], () => app.levelPlan(o, p)).then(x => (x && x.ok ? x : null))); if (r) { res = r; used = 'airl'; } }
     else if (engine === 'airl') { const o = orderOf(raw), r = (o && o.length && lv(o)) || lv(E.makeOrder(p, 'LST')); if (r) { res = r; used = 'airl'; } }
     else if (engine === 'spider') {
       try { // a stored scenario keeps no Spider source: the source of the open schedule follows the edits of the scenario (as restoreScenario does)
         const sp = raw.spiderSource ? p : app.spiderSyncEdit({ ...p, spiderSource: live.spiderSource, spiderFp: live.spiderFp, spiderFpR: live.spiderFpR }), c = app.calcState().level;
-        const run = runSpiderLevel(sp, { field: c.field, direction: c.direction, variant: c.variant });
-        if (run.ok) { res = levelledForApp(sp, run, { day0: app.startUTC() }); used = 'spider'; }
+        const lo = { field: c.field, direction: c.direction, variant: c.variant };
+        if (p.activities.length >= BIG) { const r = laterPlan(raw, p, engine, () => levelAsync(sp, lo).then(run => (run.ok ? levelledForApp(sp, run, { day0: app.startUTC() }) : null))); if (r) { res = r; used = 'spider'; } }
+        else { const run = runSpiderLevel(sp, lo); if (run.ok) { res = levelledForApp(sp, run, { day0: app.startUTC() }); used = 'spider'; } }
       } catch { /* the CPM dates stand, and the book says so */ }
     }
     const out = { engine, live, lev: app.leveled, used, res: res.critical ? res : { ...res, critical: cpm.critical } };
@@ -177,6 +191,7 @@ export default function F80Window({ api }) {
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ v: 'scn', label: t('ws.pls.tab_scn') }, { v: 'lev', label: t('ws.pls.tab_lev') }, { v: 'derived', label: t('ws.pls.tab_derived') }, { v: 'bm', label: t('ws.pls.tab_bm') }]} />
       <div className="c4-body">
+        {memo.pending.size ? <div className="c4-note" data-testid="f80-plan-wait" role="status" aria-busy="true">{t('ws.pls.plan_wait', { n: memo.pending.size })}</div> : null}
         {msg ? <div className="c4-note" data-testid="f80-msg" role="status">{msg}</div> : null}
         {tab === 'scn' ? (
           <>
