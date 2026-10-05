@@ -14,6 +14,7 @@ import { GROUPS } from './commandLabels.js';
 import { PRESETS } from './presets.js';
 import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
 import { applyBuiltin } from './presetOps.js';
+import { withAliases } from './paletteAliases.js';
 import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
 
 const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);
@@ -191,6 +192,7 @@ function builtins() {
     mk({ id: 'wbs-next-level', group: 'rows', keys: ['Ctrl+Alt+Plus'], run: (app) => { const g = app.state.gantt || {}; gtLevel(app, Math.min(12, (g.expandLevel || 1) + 1)); } }),
     mk({ id: 'wbs-invert', group: 'rows', keys: ['Ctrl+Star'], run: gtInvert, enabled: needProject }),
     mk({ id: 'filter', group: 'rows', keys: ['Alt+F'], run: (app) => { goTab(app, 'gantt'); app.gtOpenPanel(); app.gtSetTab('rows'); } }),
+    mk({ id: 'critical-path', group: 'rows', run: (app) => { goTab(app, 'gantt'); if (app.gtApplyLayout) app.gtApplyLayout('b:critical'); }, enabled: needProject }), // UX-15: the built-in Critical path layout
     mk({ id: 'filter-clear', group: 'rows', keys: ['Alt+C'], run: O.clearFilter }),
     mk({ id: 'filter-selection', group: 'rows', keys: ['Alt+S'], run: O.filterToSelection, enabled: needSel }),
     na('filter-invert', 'rows', ['Alt+I'], naText('filter-invert')),
@@ -209,6 +211,7 @@ function builtins() {
     mk({ id: 'help', group: 'help', keys: ['F1'], run: () => { const h = getQuick().hooks.helpAt; if (h) h(); else openHelp('help'); } }),
     mk({ id: 'whats-new', group: 'help', run: () => openHelp('notes') }),
     mk({ id: 'split-compare', group: 'window', run: (app) => { const a = app.projActive && app.projActive(), t = a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id); if (t != null) openBeside(app, '$cur', t); }, enabled: (app) => { const a = app.projActive && app.projActive(); return a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id) != null ? null : tr('ws.dt.m_need2'); } }),
+    mk({ id: 'close-all-windows', group: 'window', run: (app) => Object.keys((app.state.ws && app.state.ws.wins) || {}).forEach(k => app.wsClose(k)), enabled: (app) => (Object.keys((app.state.ws && app.state.ws.wins) || {}).length ? null : tr('ws.bar.no_windows')) }), // UX-13
     mk({ id: 'windows-all', group: 'window', keys: ['Shift+F5', 'Ctrl+F5'], run: (app) => app.wsOpen('U02') }),
     mk({ id: 'project-window', group: 'window', keys: ['F2', 'Ctrl+Shift+P'], covers: 'U01', owner: 'shell', run: (app) => app.wsOpen('U01') }),
     mk({ id: 'next-view', group: 'window', keys: ['F6'], owner: 'shell', run: null }),
@@ -262,7 +265,7 @@ export function buildCommands(ctx) {
       for (const it of sec.items) out.push(mk({ id: 'view:' + it.key, kind: 'view', label: it.label, group: 'view', groupLabel: tr('ws.grp.view') + ' › ' + sec.title, keys: [], run: () => it.onClick && it.onClick(), enabled: () => (it.disabled ? (it.reason || tr('ws.cmd.reason_na')) : null) }));
     }
   } catch { /* the View menu never blocks the palette */ }
-  return out;
+  return withAliases(out);
 }
 
 // Enabled state of one command now: { ok, reason }.
@@ -284,6 +287,7 @@ export function searchCommands(cmds, query, platform = 'win') {
       else if (name.startsWith(t)) score += 60;
       else if (words.some(w => w.startsWith(t))) score += 45;
       else if (name.includes(t)) score += 30;
+      else if (c.aliases && c.aliases.some(a => a.includes(t))) score += 40; // planner vocabulary (paletteAliases.js)
       else if (hay.includes(t)) score += 12;
       else { ok = false; break; }
     }

@@ -2884,7 +2884,7 @@ export default {
   'gantt.curve_at': 'Rencana {plan} · baseline {base} · Δ {diff}',
   'gantt.curve_plan': 'Rencana {plan}',
   'gantt.play_pct': 'Rencana {pct}% selesai pada {date}',
-  'gantt.crit_toggle': 'Kekritisan',
+  'gantt.crit_toggle': 'Kekritisan risiko (MC)',
   'gantt.crit_toggle_title': 'Warnai batang menurut indeks kekritisan dari run Monte Carlo terakhir',
   'gantt.crit_tip': 'kekritisan {pct} dari {n} iterasi',
   'gantt.crit_legend': 'Indeks kekritisan 0 % hijau → 100 % merah',
