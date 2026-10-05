@@ -20,12 +20,13 @@ ok(RIVERSIDE.rev === 'rev 07' && RIVERSIDE.dataDate === '15/10/2024 08:00', 'rev
 const here = dirname(fileURLToPath(import.meta.url));
 const tmp = mkdtempSync(join(here, '../node_modules/.an-shell-')); // inside app/ so externals resolve
 const entry = join(tmp, 'entry.jsx');
-writeFileSync(entry, `export { REGISTRY, default as Shell } from ${JSON.stringify(join(here, '../src/views/analysis/Shell.jsx').split(String.fromCharCode(92)).join('/'))};
+writeFileSync(entry, `export { REGISTRY, loadAllAreas, default as Shell } from ${JSON.stringify(join(here, '../src/views/analysis/Shell.jsx').split(String.fromCharCode(92)).join('/'))};
 export { renderToString } from 'react-dom/server';
 export { createElement } from 'react';`);
 const out = join(tmp, 'bundle.mjs');
 await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: out, jsx: 'automatic', loader: { '.js': 'jsx' }, external: ['react', 'react/*', 'react-dom', 'react-dom/*'], logLevel: 'error' });
 const M = await import(pathToFileURL(out).href);
+await M.loadAllAreas(); // T-08-11: the screens are lazy per area in the app
 rmSync(tmp, { recursive: true, force: true });
 
 console.log('registries');

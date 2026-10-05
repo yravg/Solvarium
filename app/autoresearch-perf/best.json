@@ -1,12 +1,12 @@
 {
- "score": 1796,
- "gzipKB": 1203,
- "rawKB": 3867,
- "chunks": 232,
- "lcp": 4380,
- "tbt": 1550,
- "ready": 7255,
- "heap": 13.4,
+ "score": 1533.4,
+ "gzipKB": 1034,
+ "rawKB": 3210,
+ "chunks": 246,
+ "lcp": 3972,
+ "tbt": 1022,
+ "ready": 6004,
+ "heap": 14.3,
  "runs": 3,
  "suites": {
   "test:engine": true,
@@ -14,8 +14,8 @@
   "test:shell": true
  },
  "suitesOk": true,
- "sec": 67,
- "at": "2026-10-05T08:11:11.072Z",
- "knobs_sha": "c6f4fe9",
- "description": "script fonts only when the locale needs them (no idle decode: it moved ~2 s of TBT after FCP)"
+ "sec": 65,
+ "at": "2026-10-05T08:14:38.098Z",
+ "knobs_sha": "1982368",
+ "description": "analysis screens lazy per area (views/analysis/areas.lazy.js, Shell shows Loading until the area chunk is in)"
 }
