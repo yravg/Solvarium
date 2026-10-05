@@ -28,7 +28,20 @@ const on = await page.$('[data-testid^=model-ping-]');
 if (!on) console.log('  SKIP Test chat and model names: no provider is connected');
 else {
   const id = (await on.getAttribute('data-testid')).replace('model-ping-', '');
-  await on.click();
+  // Card model picker: a real <select> listing the provider's models; choosing one saves it and the chat default follows
+  const pick = '[data-testid=model-pick-' + id + ']';
+  const opts = await page.$$eval(pick + ' option', o => o.map(x => x.value).filter(v => v && v !== '__custom__'));
+  ok(opts.length > 1, 'card ' + id + ': the Model field is a dropdown with the listed models (' + opts.length + ')');
+  const before = await page.$eval(pick, s => s.value);
+  const other = opts.find(v => v !== before);
+  await page.selectOption(pick, other);
+  await page.waitForTimeout(800);
+  const after = await page.$eval(pick, s => s.value);
+  ok(after === other, 'card ' + id + ': picking a model saves it at once (' + before + ' → ' + after + ')');
+  if (await page.$eval('[data-testid=models-default]', s => s.value) === id) ok(await page.$eval('[data-testid=models-default-model]', s => s.value) === other, 'chat default follows the card model (' + other + ')');
+  await page.selectOption(pick, before); await page.waitForTimeout(800);
+  ok(await page.$eval(pick, s => s.value) === before, 'card ' + id + ': restored to ' + before);
+  await page.click('[data-testid=model-ping-' + id + ']'); // the card re-mounts on a model change, so re-query
   await page.waitForSelector('[data-testid=model-ping-msg-' + id + '][data-ok]', { timeout: 90000 });
   const msg = await page.$eval('[data-testid=model-ping-msg-' + id + ']', e => e.dataset.ok + ' ' + e.textContent);
   ok(/^1 /.test(msg), 'Test chat on ' + id + ': a real answer comes back (' + msg.slice(2, 90) + ')');
