@@ -97,6 +97,10 @@ Open and still needing the owner, because no default can stand in for them:
 - The operator's legal name and postal address, and counsel review of the legal texts (D10).
 - A transactional email provider account for sign-in links (D2): any provider with an HTTP API or SMTP will do.
 
+## D12: Single-file size budget (5 Oct 2026)
+
+Budget 3,000,000 bytes, ceiling 4 MiB (4,194,304 bytes), both raised by the owner from 2,000,000 bytes / 2 MiB. Measured 1,993,508 bytes at the decision. `test:singlefile-size` stays the alarm for accidental growth; a further raise is an owner decision. Costs accepted: longer open time of the single file and a larger committed release file. Code: `app/scripts/test-singlefile-size.mjs`, `app/src/workspace/logic/about.js`, `docs/RELEASE.md`.
+
 ## Order of work from here
 
 1. CI hygiene (add the Gantt, `test:help`, `test:billing` and `test:locale-parity` suites to `test.yml`). Not blocked.

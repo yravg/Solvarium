@@ -36,6 +36,7 @@ if [ "$(id -u)" = 0 ] && [ "${ALLOW_ROOT:-}" != 1 ]; then
 fi
 command -v git >/dev/null    || die "git is not installed"
 command -v docker >/dev/null || die "docker is not installed (run bootstrap.sh once)"
+command -v flock >/dev/null  || die "flock is not installed (package util-linux)"
 docker compose version >/dev/null 2>&1 || die "the docker compose plugin is missing (run bootstrap.sh once)"
 
 DIR=$ROOT/$INSTANCE
