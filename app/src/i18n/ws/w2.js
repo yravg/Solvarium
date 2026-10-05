@@ -390,6 +390,8 @@ const T = [
   ['ws.rb.expand', 'Show the ribbon', 'Tampilkan pita perintah'],
   ['ws.rb.menus_hide', 'Hide the menus to the right', 'Sembunyikan menu ke kanan'],
   ['ws.rb.menus_show', 'Show the menus', 'Tampilkan menu'],
+  ['ws.rb.menus_aria', 'Menus: the classic menus and the Features of this group', 'Menu: menu klasik dan Fitur grup ini'],
+  ['ws.rb.menus_tip', 'All menus (Project, Gantt, Action ... Help) and the Features of this group. Arrow keys move, Esc closes.', 'Semua menu (Proyek, Gantt, Aksi ... Bantuan) dan Fitur grup ini. Tombol panah berpindah, Esc menutup.'],
   ['ws.rb.s_F05', 'Storage', 'Penyimpanan'],
   ['ws.rb.s_F62', 'Trend & variance', 'Tren & varians'],
   ['ws.rb.s_F54', 'Control cycle', 'Siklus kendali'],
