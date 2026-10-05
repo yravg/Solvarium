@@ -35,8 +35,9 @@ export function KpiChips({ v }) {
   return (
     <div className="kpis kpis-chips" data-testid="kpi-chips">
       {v.kpis.map(k => (
-        <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
+        <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + (k.p6 ? ' · ' + k.p6.text : '') + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
           <span className="k">{KSHORT[k.key] ? tr(KSHORT[k.key]) : k.label}</span><span className="v" style={KC[k.color] ? { color: KC[k.color] } : undefined}>{k.value}<small>{k.unit}</small></span>
+          {k.p6 ? <span className="v" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} style={{ fontSize: '0.72em', fontWeight: 600, color: k.p6.differs ? '#F2B38F' : undefined, marginInlineStart: 6 }}>{k.p6.short}</span> : null}
         </button>
       ))}
     </div>
