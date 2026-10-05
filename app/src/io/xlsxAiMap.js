@@ -1,7 +1,8 @@
 // AI import: when no built-in or learned template fits a workbook, the configured model maps its columns to a template.
 // Only sheet names, the header row and ≤15 sample rows are sent. The answer is validated, dry-run through the same
 // parser as every template, and shown in the import preview; nothing is saved as a learned template until confirmed.
-import { unzipSync, strFromU8 } from 'fflate';
+import { strFromU8 } from 'fflate';
+import { safeUnzip } from './safeZip.js';
 import { toU8, listSheets, parseSharedStrings, parseSheet, sheetCandidates } from './xlsxGantt.js';
 import { applyTemplate, headerFingerprint, normHeader, BUILTIN_TEMPLATES } from './xlsxTemplates.js';
 
@@ -13,7 +14,7 @@ indentWbs = true when row hierarchy is shown by leading spaces in the id/name co
 
 /** Sample of the sheet the AI sees: { sheet, rows: string[][] } — header-looking row plus up to 15 rows below it. */
 export function sampleSheet(input, sheetName) {
-  const pkg = unzipSync(toU8(input)); const sheets = listSheets(pkg);
+  const pkg = safeUnzip(toU8(input)); const sheets = listSheets(pkg);
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const sheet = (sheetName && sheets.find(s => s.name === sheetName)) || sheetCandidates(sheets).find(s => pkg[s.path]);
   if (!sheet) return null;

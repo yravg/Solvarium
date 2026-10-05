@@ -2,7 +2,8 @@
 // UTF-8 / UTF-16) into the model and write them back. The tables the model reads become the Spider JSON shape io/spider.js already imports
 // (so the day-grid project and the Spider minute engine both get their data); every table, mapped or not, is also kept as raw cells (the "carry")
 // and written back unchanged, with the cells the planner edited patched in. Pure: no DOM, no React.
-import { zipSync, unzipSync, strToU8 } from 'fflate';
+import { zipSync, strToU8 } from 'fflate';
+import { safeUnzip } from '../../io/safeZip.js';
 import { spiderToProject, formatSpiderDate, parseSpiderDate, projectToSpiderJSON, parseSpiderJSON, KEEP_COLS } from '../../io/spider.js';
 import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.js';
 
@@ -130,7 +131,7 @@ export function missingRefs(tables, limit = 60) {
 export function readTables(files, opts = {}) {
   let list = files.map(f => ({ name: f.name, bytes: f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes) }));
   // a zip that inflates far beyond the upload limit is skipped file by file (the filter)
-  if (list.length === 1 && /\.zip$/i.test(list[0].name)) { const z = unzipSync(list[0].bytes, { filter: (f) => f.originalSize <= 64 * 1024 * 1024 }); list = Object.entries(z).filter(([n]) => /\.(txt|tsv|csv)$/i.test(n) && !/__MACOSX/.test(n)).map(([name, bytes]) => ({ name, bytes })); }
+  if (list.length === 1 && /\.zip$/i.test(list[0].name)) { const z = safeUnzip(list[0].bytes, { filter: (f) => f.originalSize <= 64 * 1024 * 1024 }); list = Object.entries(z).filter(([n]) => /\.(txt|tsv|csv)$/i.test(n) && !/__MACOSX/.test(n)).map(([name, bytes]) => ({ name, bytes })); }
   const delimiter = opts.delimiter || '\t';
   const { prefix, files: named, rest } = splitTableFiles(list.map(f => f.name));
   const byName = new Map(list.map(f => [f.name, f]));

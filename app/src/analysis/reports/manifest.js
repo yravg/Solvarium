@@ -33,7 +33,7 @@ export function checkSource(b) {
 
 // Rows for a first sheet / table: [[label, value]].
 export const sourceRows = (b) => [['Project', b.projectCode], ['Revision', b.revision], ['Data date', b.dataDate], ['Parity', b.parity], ['Generated', b.generated], ['Activity IDs', b.activityIds.join(' ')]];
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+import { escapeHtml as esc } from '../../util/html.js'; // QA-08: the shared escaper
 export const sourceHtml = (b) => `<table class="source" data-schema="${SOURCE_SCHEMA}">${sourceRows(b).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
 export const sourceMd = (b) => sourceRows(b).map(([k, v]) => `- **${k}:** ${v}`).join('\n') + '\n';
 

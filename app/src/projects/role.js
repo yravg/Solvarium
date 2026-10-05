@@ -7,8 +7,8 @@ import { useEffect, useState } from 'react';
 import { savedOrg } from './account.js';
 import { trialState } from '../workspace/logic/trial.js';
 
-export const ROLES = ['owner', 'editor', 'viewer'];
-export const canEdit = (role) => role !== 'viewer';
+export const ROLES = ['owner', 'editor', 'approver', 'viewer']; // FEAT-20: an approver reads and signs off, like a viewer for edits
+export const canEdit = (role) => role !== 'viewer' && role !== 'approver';
 export const canManage = (role) => role === 'owner';
 const orgOf = (me, orgId) => { const orgs = (me && me.orgs) || []; return orgId != null ? orgs.find(o => String(o.id) === String(orgId)) : orgs[0]; };
 /** The role in `orgId` (or the first organisation) from an /api/auth/me reply; 'owner' when there is none. */
@@ -25,7 +25,9 @@ const ping = () => subs.forEach(f => f(getRole()));
 export const trialExpired = () => trial.state === 'expired';
 export const getTrial = () => trial;
 /** the effective role: viewer once the trial is over, else the membership role */
-export const getRole = () => (trialExpired() ? 'viewer' : current);
+export const getRole = () => (trialExpired() || current === 'approver' ? 'viewer' : current); // FEAT-20: an approver edits nothing, so every viewer guard applies
+/** the membership role itself (approver stays approver): who may sign off */
+export const getMemberRole = () => current;
 export function setRole(role) { current = ROLES.includes(role) ? role : 'owner'; ping(); }
 export function setTrial(t) { trial = t && t.state ? t : { state: 'none', daysLeft: null, endsAt: null }; ping(); }
 

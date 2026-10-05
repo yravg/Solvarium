@@ -15,7 +15,8 @@
 //
 // A template that needs the open project (estimates, progress) lists its activities when one is passed; without one it is the
 // header row alone. Nothing here changes a reader: the templates only produce files those readers already accept.
-import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
+import { zipSync, strFromU8, strToU8 } from 'fflate';
+import { safeUnzip } from './safeZip.js';
 import { writeXlsx, download, XLSX_MIME } from '../analysis/quality/xlsx.js';
 import { toU8, listSheets, parseSheet, parseSharedStrings, isoToSerial, serialToIso, parseTextDate, xml, taskSheetToProject, uncertaintyToWorkbook, readUncertaintyWorkbook } from './xlsxGantt.js';
 import { registerToXlsx, registerFromXlsx } from '../analysis/risk/register.js';
@@ -46,7 +47,7 @@ const colLetter = (n) => { let s = ''; for (n++; n > 0; n = Math.floor((n - 1) /
 /** bytes: a workbook from writeXlsx (or a builder on it). spec per sheet: { widths: [chars], date: [col index], percent: [col index] }.
  * readme: [[text]] rows for a last "Read me" sheet. -> Uint8Array. */
 function finish(bytes, specs, readme) {
-  const files = { ...unzipSync(bytes) };
+  const files = { ...safeUnzip(bytes) };
   const sheetPaths = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => +a.match(/(\d+)\.xml$/)[1] - +b.match(/(\d+)\.xml$/)[1]);
   sheetPaths.forEach((p, i) => {
     const sp = specs[i] || {};
@@ -78,7 +79,7 @@ function finish(bytes, specs, readme) {
 
 // ------------------------------------------------------------ reading a workbook as grids
 function grids(input) {
-  const pkg = unzipSync(toU8(input));
+  const pkg = safeUnzip(toU8(input));
   if (!pkg['xl/workbook.xml']) throw new Error('not an .xlsx workbook');
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] ? strFromU8(pkg['xl/sharedStrings.xml']) : '');
   return listSheets(pkg).filter(s => s.path && pkg[s.path]).map(s => {

@@ -9,6 +9,7 @@
 // Tests use a fake IdP: `allowHttp` lets an http issuer through (never set in production), `fetchImpl` is injectable.
 import { randomBytes, randomUUID, createHash, createPublicKey, createVerify } from 'node:crypto';
 import { HttpError } from './auth.mjs';
+import { publicUrlGuard } from './guard.mjs';
 
 const STATE_MIN = 10, SESSION_DAYS = 30;
 const b64u = (b) => Buffer.from(b).toString('base64url');
@@ -33,10 +34,15 @@ export function verifyIdToken(jwt, jwks, { issuer, audience, nonce, now = Date.n
   return claims;
 }
 
-export function createSso({ db, auth, now = () => Date.now(), allowHttp = false, fetchImpl: rawFetch = (...a) => fetch(...a) }) {
+export function createSso({ db, auth, now = () => Date.now(), allowHttp = false, fetchImpl: rawFetch = (...a) => fetch(...a), lookup }) {
   // a network failure is the provider's problem (502), never a 500
-  // ponytail: the issuer is an owner-supplied https URL; no private-address block, add one if owners are not trusted
-  const fetchImpl = async (...a) => { try { return await rawFetch(...a); } catch { throw new HttpError(502, 'The identity provider could not be reached.'); } };
+  // QA-03: the issuer, its token endpoint and JWKS are owner-supplied URLs: each must resolve to a public address (allowHttp, tests only, skips it),
+  // and a redirect is never followed to an unchecked host.
+  const urlGuard = allowHttp ? null : publicUrlGuard({ allowPrivate: process.env.SCHEDMATE_ALLOW_PRIVATE_SSO === '1', requireHttps: true, lookup, what: 'The identity provider address' });
+  const fetchImpl = async (url, init = {}) => {
+    if (urlGuard) await urlGuard(url);
+    try { return await rawFetch(url, { ...init, redirect: 'manual' }); } catch { throw new HttpError(502, 'The identity provider could not be reached.'); }
+  };
   const iso = (plusMs = 0) => new Date(now() + plusMs).toISOString();
   const owner = async (user, org) => {
     const r = await auth.roleIn(user.id, org);
@@ -135,7 +141,7 @@ export function ssoRoutes(sso, { cookie }) {
     ['GET', /^\/api\/auth\/sso\/start$/, ({ req }) => { const q = new URL(req.url, 'http://x').searchParams; return sso.start(q.get('org'), q.get('redirect')); }],
     ['POST', /^\/api\/auth\/sso\/callback$/, async ({ body, res }) => {
       const { session, user, org } = await sso.callback(body);
-      res.setHeader('set-cookie', cookie(session));
+      res.setHeader('set-cookie', cookie(session, res));
       return { user: { id: user.id, email: user.email, name: user.name }, org };
     }],
   ];

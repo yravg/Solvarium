@@ -4,7 +4,7 @@
 //         status: 'accepted' | 'proposed' | 'closed', weather? }
 import { computeDragTable } from '../../engine/engine.js';
 import { runHealth } from '../../agent/dcma.js';
-import { unzipSync } from 'fflate';
+import { safeUnzip } from '../../io/safeZip.js';
 import { writeXlsx } from '../quality/xlsx.js';
 import { listSheets, parseSheet, parseSharedStrings, toU8 } from '../../io/xlsxGantt.js';
 
@@ -236,7 +236,7 @@ function registerFromGrid(head0, rows) {
 // sheet whose header holds an 'id' and a 'title' column.
 export const registerToXlsx = (register) => writeXlsx([{ name: 'Risk register', rows: [COLS, ...register.map(r => COLS.map(k => (k === 'acts' ? (r.acts || []).join(' ') : r[k] == null ? '' : r[k])))] }]);
 export function registerFromXlsx(input) {
-  const pkg = unzipSync(toU8(input)), sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] ? new TextDecoder().decode(pkg['xl/sharedStrings.xml']) : '');
+  const pkg = safeUnzip(toU8(input)), sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] ? new TextDecoder().decode(pkg['xl/sharedStrings.xml']) : '');
   for (const sh of listSheets(pkg)) {
     if (!sh.path || !pkg[sh.path]) continue;
     const grid = [...parseSheet(new TextDecoder().decode(pkg[sh.path]), sst).rows.entries()].sort((a, b) => a[0] - b[0]).map(([, cells]) => { const row = []; for (const [c, cell] of cells) row[c - 1] = cell.v == null ? '' : cell.v; return row; });

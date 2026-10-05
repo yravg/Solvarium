@@ -130,7 +130,7 @@ export function planRoutes(db, auth) {
   const member = async (user, org, act) => {
     const role = await auth.roleIn(user.id, org);
     if (!role) throw new HttpError(404, 'Not found.');
-    if (act && role === 'viewer') throw new HttpError(403, 'Viewers cannot change projects.');
+    if (act && (role === 'viewer' || role === 'approver')) throw new HttpError(403, 'Viewers cannot change projects.');
     return Number(org);
   };
   const who = (user) => user.email || String(user.id);
