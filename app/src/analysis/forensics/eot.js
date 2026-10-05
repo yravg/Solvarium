@@ -3,7 +3,7 @@
 // LD date = contract date + EoT awarded; time-barred or non-compliant claims are excluded.
 // Read-only to schedule calculations: nothing here changes a project.
 //
-// register = { milestones: [{ id, name, act (schedule activity id | ''), contract ('YYYY-MM-DD'), ld ('sectional LD' …),
+// register = { milestones: [{ id, name, act (schedule activity id | ''), contract ('YYYY-MM-DD'), ld ('sectional LD' …), rfd?, location?, wellhead?, loadout? ('YYYY-MM-DD'; the scenario book),
 //   claims: [{ ev, claimed (wd), awarded (wd | null = pending), notice, noticeDays?, limitDays?, status? }] }] }
 
 import { createStore } from '../../projects/store.js';

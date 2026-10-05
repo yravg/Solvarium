@@ -60,6 +60,18 @@ const [dl] = await Promise.all([pg.waitForEvent('download'), click('[data-testid
 const { unzipSync, strFromU8 } = await import('fflate');
 const tabs = [...strFromU8(unzipSync(new Uint8Array((await import('node:fs')).readFileSync(await dl.path())))['xl/workbook.xml']).matchAll(/<sheet name="([^"]+)"/g)].map(m => m[1]);
 ok(/-scenarios\.xlsx$/.test(dl.suggestedFilename()) && tabs.join() === 'Impact summary,Scope and key dates,Summary,Changes,B,A', 'Export Excel downloads the scenario book (' + dl.suggestedFilename() + ': ' + tabs.join(', ') + ')');
+// SCN-001 case impact layout: SIMOP and description on the selected scenario (B), a weather variant forked from A; the book carries them
+await click('[data-testid=f80-row-' + B.id + '] td button'); await pg.waitForSelector('[data-testid=f80-simop]');
+await pg.fill('[data-testid=f80-simop]', 'Potential SIMOPS DSV and PLB'); await pg.fill('[data-testid=f80-note]', 'Two weeks more on the tie-in'); await pg.waitForTimeout(200);
+ok(await pg.evaluate(() => { const s = window.__wsApp.scenarios.find(x => x.name === 'B'); return s.simop === 'Potential SIMOPS DSV and PLB' && s.note === 'Two weeks more on the tie-in'; }), 'SIMOP and description are saved on the scenario entry');
+await pg.selectOption('[data-testid=f80-variant]', A.id); await fill('[data-testid=f80-name]', ''); await click('[data-testid=f80-new]'); await pg.waitForTimeout(300);
+const W = await pg.evaluate(() => window.__wsApp.scenarios.find(s => s.variant === 'weather'));
+ok(W && W.variantOf === A.id && /A with monsoon/.test(W.name) && !!(await pg.$('[data-testid=f80-wv-' + W.id + ']')), 'fork as a weather variant of A: variantOf set, named "A with monsoon", chip in the list');
+const [dl2] = await Promise.all([pg.waitForEvent('download'), click('[data-testid=f80-book]')]);
+const pkg2 = unzipSync(new Uint8Array((await import('node:fs')).readFileSync(await dl2.path()))), sst = strFromU8(pkg2['xl/sharedStrings.xml'] || new Uint8Array()), s1 = strFromU8(pkg2['xl/worksheets/sheet1.xml']);
+const txt2 = sst + s1;
+// the construction demo has no key date, so the SIMOP column has its heading and no row; the note goes to the Notes rows
+ok(/SIMOP activity/.test(txt2) && /Weather · A with monsoon/.test(txt2) && /Scenario #\d: B/.test(txt2) && /Two weeks more on the tie-in/.test(txt2), 'the Impact summary has the SIMOP column, the weather block of the variant and the "Scenario #n" notes with the description');
 // scenario dates are a levelled plan (AIRL) unless the planner picks CPM; the limit of kept scenarios is set here too
 const vizOf = () => pg.$$eval('[data-testid=f80-viz] button', bs => bs.map(b => parseInt(b.querySelector('.c4-mono').textContent, 10)));
 const cpmOf = () => pg.evaluate(() => { const a = window.__wsApp; return a.span(a.E.solveCPM(a.project)); });
@@ -72,7 +84,7 @@ ok((await vizOf()).join() === lev.join(), 'back to AIRL: the levelled dates agai
 await pg.fill('[data-testid=f80-cap]', '2'); await pg.waitForTimeout(200);
 ok(await pg.evaluate(() => JSON.parse(localStorage.getItem('airl.ws.F40.backups'))) === 2 && !!(await pg.$('[data-testid=f80-cap-full]')), 'Scenarios kept: writes the Workplace setting and warns at the limit');
 await pg.fill('[data-testid=f80-cap]', '10'); await pg.waitForTimeout(200);
-ok(/2/.test(await pg.innerText('[data-testid=f80-msg]')), 'the message counts the Gantt sheets written');
+ok(/3/.test(await pg.innerText('[data-testid=f80-msg]')), 'the message counts the Gantt sheets written (B on screen, A, A with monsoon)');
 // derived: B was forked from A before A took the merge, so it is Outdated
 await click('[data-testid=tab-derived]'); await pg.waitForTimeout(300);
 const derivedText = await pg.innerText('[data-testid=f80-derived], [data-testid=f80-dnone]').catch(() => '');
