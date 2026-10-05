@@ -5,6 +5,9 @@ import { placeOrder } from '../../alerts/metrics.js';
 import { contextOf, computeCandidate } from '../../alerts/recommend.js';
 import { recoveryByOptimiser } from '../../analysis/forensics/recovery.js';
 import { optimiseScenario } from './optRun.js';
+import { scoreAlert, createAlert, answerAlert, changeSpec } from '../../alerts/store.js';
+
+const ALERT = { scoreAlert, createAlert, answerAlert, changeSpec }; // the store functions that score (two levellings each)
 
 export const JOBS = {
   airlChecks: (project, order, plan, cpmCrit) => airlChecks(E, project, order, plan, cpmCrit),
@@ -14,6 +17,7 @@ export const JOBS = {
   candidate: (live, spec, cand, o) => computeCandidate(contextOf(E, live, spec), cand, o),
   recovery: recoveryByOptimiser,
   optimise: optimiseScenario, // optAsync.js (F80 Optimise)
+  alert: (name, live, ...args) => ALERT[name](E, live, ...args), // F76Window
 };
 
 /** the message handler of the worker files: { name, args } -> { res } | { error } */
