@@ -5,6 +5,7 @@ import { criticalPathTest, cpli } from './schedule.js';
 import { DEFAULT_THRESHOLDS, cpliMissing } from './dcma14.js';
 import { runGuards } from './integrity.js';
 import { wdBetween, solveCPM } from '../../engine/engine.js';
+import { activityBac } from '../gantt/progress.js';
 
 // ---------- tiny filter language: identifiers, numbers, = ≠ != < ≤ <= > ≥ >=, AND OR NOT, parentheses ----------
 const TOK = /\s*(-?\d+(?:\.\d+)?|[A-Za-z_][A-Za-z0-9_]*|<=|>=|!=|[=≠<>≤≥()])/y;
@@ -229,7 +230,7 @@ export function bandOf(def, v) {
 /** Evaluate one metric definition. Returns { value, num, den, ids, result pass|warn|fail|info|n/c, text, why }. */
 export function evaluate(def, s) {
   if (!s.acts || !s.acts.length) return { value: null, num: null, den: null, ids: [], result: 'n/c', text: '—', why: 'no activities in the file' };
-  const need = (def.needs || []).find(n => (n === 'baseline' && !s.hasBaseline) || (n === 'cost' && !s.hasCost) || (n === 'resources' && !s.hasResources) || (n === 'deadline' && s.deadlineWd == null));
+  const need = (def.needs || []).find(n => (n === 'baseline' && !s.hasBaseline) || (n === 'cost' && !s.hasCost && !(def.special === 'cost_var' && s.hasActualCost)) || (n === 'resources' && !s.hasResources) || (n === 'deadline' && s.deadlineWd == null));
   if (need) return { value: null, num: null, den: null, ids: [], result: 'n/c', text: '—', why: { baseline: 'no baseline dates', cost: 'no cost loaded', resources: 'no resources loaded', deadline: 'no contract finish date (deadline) set · CPLI needs one' }[need] };
   if (def.special) return special(def, s);
   const rows = rowsOf(s)[def.scope === 'links' ? 'links' : 'acts'];
@@ -285,7 +286,20 @@ function special(def, s) {
     const hot = v > def.bands.pass ? work.filter(a => by.get(a.es) > n * 0.10).map(a => a.id).slice(0, 12) : [];
     return { value: v, num: peak, den: work.length, ids: hot, result: bandOf(def, v), text: fmtPct(v) + ' · ' + peak + '/' + work.length };
   }
-  // cost_var needs earned value (BCWP/ACWP) the engine does not carry yet.
+  // cost_var: earned value at the data date. ACWP = the actual cost the P6 import read (a.actCost, FEAT-07); BCWP = budget x physical %.
+  if (def.special === 'cost_var' && s.hasActualCost) {
+    const p = s.project, rates = Object.fromEntries((p.resources || []).map(r => [r.id, +r.rate || 0]));
+    let bcwp = 0, acwp = 0; const over = [];
+    for (const a of p.activities) {
+      if (a.kind === 'LOE') continue;
+      const pct = a.p6 && a.p6.phys != null ? +a.p6.phys : a.status === 'Complete' ? 100 : a.status === 'Active' && a.dur > 0 ? 100 * (1 - (a.remain ?? a.dur) / a.dur) : 0;
+      const ev = activityBac(a, rates) * Math.max(0, Math.min(100, pct)) / 100, ac = +a.actCost || 0;
+      bcwp += ev; acwp += ac; if (ac > ev) over.push(a.id);
+    }
+    if (!(bcwp > 0)) return { value: null, ids: [], result: 'n/c', text: '—', why: 'actual cost but no earned budget (no cost loaded or no progress)' };
+    const v = (bcwp - acwp) / bcwp;
+    return { value: v, num: bcwp - acwp, den: bcwp, ids: v < 0 ? over.slice(0, 12) : [], result: bandOf(def, v), text: fmtPct(v) + ' · source import' };
+  }
   return { value: null, ids: [], result: 'n/c', text: '—', why: 'no earned value in the file' };
 }
 

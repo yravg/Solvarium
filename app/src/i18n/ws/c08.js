@@ -320,7 +320,7 @@ const S = {
   'ws.cmp.plans': ['Optimised plan against the CPM baseline', 'Rencana teroptimasi terhadap baseline CPM'],
   'ws.cmp.plan': ['Plan', 'Rencana'],
   'ws.cmp.finish': ['Finish', 'Selesai'],
-  'ws.cmp.days': ['Days', 'Hari'],
+  'ws.cmp.days': ['Duration (wd · calendar d)', 'Durasi (wd · hari kalender)'],
   'ws.cmp.vs_cpm': ['Against CPM', 'Terhadap CPM'],
   'ws.cmp.no_lev': ['No levelled plan on screen.', 'Belum ada rencana terata di layar.'],
   'ws.cmp.level': ['Level (AIRL)', 'Ratakan (AIRL)'],
