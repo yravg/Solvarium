@@ -34,7 +34,7 @@ export function parseSegments(text) {
       if (quoted) { push('mention', quoted[1]); i += quoted[0].length; continue; }
       // still typing: `#frag` at the very end (no terminator) stays text
       if (/^#[\w&./-]*$/.test(rest)) { push('text', rest); break; }
-      const single = rest.match(/^#([A-Za-z0-9][\w&./-]*)(?=[\s.,;:!?)\]}])/);
+      const single = rest.match(/^#([A-Za-z0-9](?:[\w&/-]|\.(?=[\w&/-]))*)(?=[\s.,;:!?)\]}])/);
       if (single) { push('mention', single[1]); i += single[0].length; continue; }
       push('text', '#'); i += 1; continue;
     }
