@@ -34,6 +34,7 @@ const xer = mkXer({
   ] }],
   links: [[2, 1, 'FS', 0], [3, 2, 'FS', 0], [4, 2, 'FS', 4], [5, 4, 'FS', 0], [5, 3, 'FS', 0]],
 });
+if (process.env.P6D_DUMP) writeFileSync(process.env.P6D_DUMP, xer); // the fixture as a file, for a manual import in the browser
 const { project, meta } = xerToProject(xer);
 const byId = Object.fromEntries(project.activities.map(a => [a.id, a]));
 
@@ -166,6 +167,9 @@ console.log('— 8. Gantt table: P6 Start / P6 Finish / delta, on by default —
   ok(r && r.p6Cells[0].text === '08-Jan-25 06:00' && r.p6Cells[1].text === '08-Jan-25 15:00', 'HOOKUP row: P6 Start 08-Jan-25 06:00, P6 Finish 08-Jan-25 15:00');
   const exp = p6Delta(H.EF, engF('HOOKUP'), { finish: true });
   ok(r.p6Cells[2].text === exp.text && !!r.p6Cells[2].differs === exp.differs, 'HOOKUP delta cell ' + r.p6Cells[2].text + (exp.differs ? ' (highlighted)' : ''));
+  for (const x of v.gtRows.filter(x => x.p6Cells)) { const pr = app.p6DatesRow(x.aid); if (!pr) continue;
+    const want = pr.df.differs || !pr.ds.differs ? pr.df.text : 'start ' + pr.ds.text;
+    ok(x.p6Cells[2].text === want && !!x.p6Cells[2].differs === pr.differs, x.aid + ': delta cell ' + x.p6Cells[2].text + (pr.differs ? ' (highlighted)' : '') + ' = finish delta, else the start delta'); }
   const rl = v.gtRows.find(x => x.aid === 'LIFT');
   ok(rl.p6Cells[0].text === '07-Jan-25 06:00', 'LIFT (in progress): P6 Start is the actual start');
   const ch = v.gtSpChooser; ok(!ch || ch.items.some(i => i.key === 'p6' && i.on), 'column chooser lists P6 dates, ticked');
@@ -207,7 +211,7 @@ console.log('— 10. inspector and KPI Finish —');
   const kp = [{ key: 'finish', value: 'x' }], eng = d0 + E.finishDayOf(cpm.makespan) * DAY;
   app.p6KpiPatch(kp, eng, false);
   const exp = p6Delta(U('2025-01-09 04:00'), { ms: eng }, { finish: true });
-  ok(kp[0].p6 && kp[0].p6.text.startsWith('P6 09-Jan-25 04:00 · ') && kp[0].p6.differs === exp.differs, 'KPI Finish: ' + kp[0].p6.text);
+  ok(kp[0].p6 && kp[0].p6.text.startsWith('P6 09-Jan-25 04:00 · ') && kp[0].p6.short.startsWith('P6 09-Jan-25 04:00') && kp[0].p6.differs === exp.differs, 'KPI Finish: ' + kp[0].p6.text + ' / chip ' + kp[0].p6.short);
   K.setLocaleB('id');
   const ri = app.p6DatesRow('FAKE') || app.p6DatesRow('DEMOB'), mon = ri.finish.slice(3, 6);
   ok(/^09-\S{3}-25 04:00$/.test(ri.finish) && mon.toLowerCase() === 'jan', 'ID: month name from the locale (' + ri.finish + ')');
@@ -237,7 +241,7 @@ console.log('— 12. the screens render it —');
   const read = (f) => readFileSync(join(here, '../src', f), 'utf8');
   ok(read('views/GanttTab.jsx').includes('data-testid="gantt-p6-toggle"') && read('views/GanttTab.jsx').includes("'gt-cell-' + c.key"), 'GanttTab: toolbar toggle and P6 cells');
   ok(read('workspace/shell/InspectorBody.jsx').includes('insp-p6-start') && read('workspace/shell/InspectorBody.jsx').includes('insp-p6-finish'), 'Inspector: P6 start / finish');
-  ok(read('views/KpiStrip.jsx').includes("'-p6'"), 'KPI strip: the P6 finish line');
+  ok(read('views/KpiStrip.jsx').includes("'-p6'") && read('workspace/shell/Ribbon.jsx').includes("'-p6'"), 'KPI strip and the header KPI chips: the P6 finish line');
   ok(read('App.jsx').includes('p6DatesActions') && read('App.jsx').includes('p6KpiPatch'), 'App mixes the actions in and patches KPI Finish');
 }
 
