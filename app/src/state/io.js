@@ -1,25 +1,23 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
 import { jobs as wsJobs } from '../workspace/shell/jobStore.js';
 import { tr as trWs } from '../i18n/index.js';
-import { decodeXERBytes, writeBackXER, writeXER, xerToProject } from '../io/xer.js';
+import { writeBackXER } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck } from '../io/xerExport.js';
 import * as fflate from 'fflate';
-import { importWithTemplates } from '../io/xlsxTemplates.js';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { SHIPPED_TEMPLATES } from '../io/shippedTemplates.js';
 import { aiMapWorkbook, loadLearned, saveLearned } from '../io/xlsxAiMap.js';
 import { getAskSheet } from '../io/importPrefs.js';
-import { ganttToProject, projectToGanttWorkbook, readGanttWorkbook, taskSheetToProject, listWorkbookSheets, csvToWorkbook } from '../io/xlsxGantt.js';
-import { guardUpload, sizeProblem } from '../io/uploadGuard.js';
-import { isMSPXML, mspxmlToProject } from '../io/mspxml.js';
-import { noActivities, xmlProblem } from '../io/importCheck.js';
+import { projectToGanttWorkbook, listWorkbookSheets } from '../io/xlsxGantt.js';
+import { sizeProblem } from '../io/uploadGuard.js';
 import { offlineIndexHtml } from '../io/offlineHtml.js';
-import { p6xmlToProject } from '../io/p6xml.js';
-import { projectToSpiderJSON, projectToSpiderTabText, spiderToProject } from '../io/spider.js';
+import { projectToSpiderJSON, projectToSpiderTabText } from '../io/spider.js';
 import { tickOnboarding } from '../onboarding/checklist.js';
 import { trialExpired } from '../projects/role.js';
 import { logAudit } from '../projects/auditLog.js';
 import { tr } from '../i18n/index.js';
+import { readSchedule, completeRead } from '../io/readSchedule.js';
+import { IMPORT_CODES, isImportError } from '../io/importError.js';
 
 export const ioActions = {
   // ---------- universal import (.sm / .xer / Spider .json / .xlsx|.xlsm) · export menu ----------
@@ -56,7 +54,6 @@ export const ioActions = {
   },
   async importFileCore(file, opts) {
     const name = file.name || 'import';
-    const ext = (name.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
     const t0 = performance.now();
     try {
       const big = sizeProblem(file.size || 0); // refuse before reading the bytes
@@ -68,60 +65,18 @@ export const ioActions = {
         let sheets = []; try { sheets = listWorkbookSheets(buf); } catch { /* the reader reports a broken workbook */ }
         if (sheets.length > 1) return void this.setState({ sheetPick: { file, opts: opts || {}, sheets, ai: !!(opts && opts.ai) } });
       }
-      const pre = guardUpload(bytes, name);
-      if (pre) throw new Error(pre);
-      if (ext === 'csv') buf = csvToWorkbook(buf);
-      const head = new TextDecoder('latin1').decode(bytes.subarray(0, 4096)).trimStart();
-      const isZip = bytes[0] === 0x50 && bytes[1] === 0x4B;
-      let kind, project, meta, xerText = null;
-      if (isZip || ext === 'xlsx' || ext === 'xlsm' || ext === 'csv') {
-        kind = 'XLSX';
-        const so = opts && opts.sheet ? { sheet: opts.sheet } : {};
-        let gantt = null;
-        try { gantt = readGanttWorkbook(buf, so); } catch (err) { if (!/No daily date header/.test(err.message)) throw err; }
-        if (gantt) ({ project, meta } = ganttToProject(gantt, { linkAcrossVessels: !!(opts && opts.linkAcrossVessels) }));
-        else { // task table (Task / Start / End columns), no bar chart; other layouts (P6 activity table…) via the template registry
-          try { ({ project, meta } = taskSheetToProject(buf, so)); }
-          catch (err) {
-            if (!/No task table/.test(err.message)) throw err;
-            let t = importWithTemplates(buf, so, loadLearned(globalThis.localStorage, SHIPPED_TEMPLATES));
-            if (!t) { // unknown layout: the configured model maps the columns; the planner confirms in the preview
-              const ag = this.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
-              if (!prov || !providerReady(prov) || !this.modelStore) throw new Error(err.message + ' — connect a model in Settings to let AI map this layout');
-              const ai = await aiMapWorkbook(buf, (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages), so);
-              if (ai.error) throw new Error(err.message + ' — AI mapping failed: ' + ai.error);
-              t = ai.result; t.meta.aiTemplate = ai.template; t.meta.aiModel = prov.name + ' · ' + prov.model;
-              t.meta.warnings.unshift('Columns mapped by AI (' + t.meta.aiModel + '): ' + Object.entries(ai.template.columns).map(([f, r]) => f).join(', ') + '. Import to save this layout as a learned template.');
-            }
-            ({ project, meta } = t);
-          }
-        }
-        meta.sheetNames = meta.sheetNames || [meta.sheetName];
-      } else if (head.startsWith('ERMHDR') || ext === 'xer') {
-        kind = 'XER';
-        xerText = decodeXERBytes(bytes);
-        ({ project, meta } = xerToProject(xerText, opts && opts.projId != null ? { projId: opts.projId } : {}));
-      } else if (head.startsWith('<') || ext === 'xml') {
-        // P6 XML or MS Project XML: mapped onto XER tables, so parity and write-back read it like an XER (F04)
-        const text = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '');
-        const bad = xmlProblem(text);
-        if (bad) throw new Error(bad);
-        const msp = isMSPXML(text.slice(0, 4096));
-        kind = msp ? 'MSPXML' : 'P6XML';
-        let px; ({ project, meta, px } = msp ? mspxmlToProject(text, {}) : p6xmlToProject(text, {}));
-        xerText = writeXER(px);
-      } else if (head.startsWith('{') || head.startsWith('[') || ext === 'json') {
-        kind = 'SPJ';
-        const text = new TextDecoder('utf-8').decode(bytes);
-        let obj; try { obj = JSON.parse(text); } catch (e) { throw new Error(tr('parity.import_json_malformed', { detail: e.message })); }
-        if (!obj || !Array.isArray(obj.activities)) throw new Error('JSON has no "activities" array (expected a Spider Project export)');
-        ({ project, meta } = spiderToProject(obj, {}));
-      } else {
-        return this.importSM(new TextDecoder('utf-8').decode(bytes), name, opts);
+      // the one reader dispatch (io/readSchedule.js); a workbook with no known layout comes back as ImportError NO_TASK_TABLE and the
+      // configured model maps its columns (the planner confirms in the preview)
+      let read;
+      try { read = readSchedule(buf, name, { sheet: opts && opts.sheet, linkAcrossVessels: !!(opts && opts.linkAcrossVessels), learnedTemplates: loadLearned(globalThis.localStorage, SHIPPED_TEMPLATES), projId: opts && opts.projId }); }
+      catch (err) {
+        if (!isImportError(err, IMPORT_CODES.NO_TASK_TABLE)) throw err;
+        read = completeRead('XLSX', await this.importAiMap(err), { buf: err.detail.buf });
       }
-      const none = noActivities(project);
-      if (none) throw new Error(none);
-      meta = meta || {}; meta.parseMs = Math.round(performance.now() - t0);
+      if (read.kind === 'SM') return this.importSM(read.text, name, opts);
+      const { kind, project, meta, xerText } = read;
+      if (read.buf) buf = read.buf; // the workbook read (a CSV converted)
+      meta.parseMs = Math.round(performance.now() - t0);
       const load = () => {
         if (meta.aiTemplate) saveLearned(meta.aiTemplate, { file: name, model: meta.aiModel, rows: meta.importSummary && meta.importSummary.rows }); // learn only after the planner confirms
         this.finishImport(kind, name, project, meta, kind === 'XLSX' && !meta.taskSheet ? buf : null, opts);
@@ -136,6 +91,17 @@ export const ioActions = {
       this.setState({ importError: msg });
       return msg;
     }
+  },
+  // unknown workbook layout (err: ImportError NO_TASK_TABLE, detail { buf, sheet }): the configured model maps the columns
+  async importAiMap(err) {
+    const ag = this.state.agent, prov = ag.model && ag.model.on ? activeProvider(ag.model) : null;
+    if (!prov || !providerReady(prov) || !this.modelStore) throw new Error(err.message + ' — connect a model in Settings to let AI map this layout');
+    const so = err.detail.sheet ? { sheet: err.detail.sheet } : {};
+    const ai = await aiMapWorkbook(err.detail.buf, (system, messages) => this.modelStore.chat(prov.id, prov.model, system, messages), so);
+    if (ai.error) throw new Error(err.message + ' — AI mapping failed: ' + ai.error);
+    const t = ai.result; t.meta.aiTemplate = ai.template; t.meta.aiModel = prov.name + ' · ' + prov.model;
+    t.meta.warnings.unshift('Columns mapped by AI (' + t.meta.aiModel + '): ' + Object.entries(ai.template.columns).map(([f, r]) => f).join(', ') + '. Import to save this layout as a learned template.');
+    return t;
   },
   finishImport(kind, name, project, meta, raw, opts) {
     this.setCustom(kind, name, project, meta, raw);
