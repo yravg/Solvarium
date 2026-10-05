@@ -17,6 +17,7 @@
 // app/model-setup.local.json and calls go through /api/llm; a static build
 // has no /api, so keys live in this browser's localStorage and calls go
 // straight to the provider.
+import { promptAdditions, normalizeMessage } from '../../autoresearch/train.mjs'; // autoresearch prompt pieces: empty at baseline
 import { detectIntent, chipsToFilter, collectChips, coerceFilter, extractMentions, resolveMention, filterActivities, filterIsEmpty, parseLocationConstraint, resolveEditIntent, EDIT_OPS } from './agent.js';
 import { buildProjectSummary } from './projectSummary.js';
 import { classifyQuery } from './templates.js';
@@ -207,18 +208,20 @@ export function buildGrounding({ project, message, projectCode = '', brain = nul
     }
   }
   const block = (h, b) => (b ? `--- ${h} ---\n${b}\n\n` : '');
+  const add = promptAdditions();
   const system = [
     'You are a construction scheduling agent. You NEVER edit the schedule yourself;',
     'you either answer briefly from the given facts or call propose_edits once.',
     'Mentions like #A7 or #"Bulk excavation" name activities, WBS phases, resources or codes.',
     trainVersion ? `Agent pack: ${trainVersion} (rule parser + lessons).` : '',
+    add.systemExtra || null,
     '',
-    block('HOW TO ANSWER', GUIDE)
+    block('HOW TO ANSWER', add.guideExtra ? GUIDE + '\n' + add.guideExtra : GUIDE)
     + block('PROJECT', summary)
     + block('ACTIVITIES', activityLines(project, chips, cpm))
     + block('MENTIONED', chips.map(c => `${c.kind}:${c.id}${c.label && c.label !== c.id ? ' (' + c.label + ')' : ''}`).join(', '))
     + block('KNOWLEDGE NETWORK', netLines.join('\n'))
-    + block('EARLIER ON THIS SCOPE', lessons.map(l => `${new Date(l.when).toISOString().slice(0, 10)} · ${l.project} · ${l.request} → ${l.impact}`).join('\n'))
+    + block('EARLIER ON THIS SCOPE', lessons.slice(-add.maxLessons).map(l => `${new Date(l.when).toISOString().slice(0, 10)} · ${l.project} · ${l.request} → ${l.impact}`).join('\n'))
     + block('TEMPLATE HINT', cls.templateId !== 'understanding-request' ? `${cls.templateId} — ${cls.template ? cls.template.description : ''}` : ''),
   ].filter(s => s != null).join('\n').trim();
   return { system, chips, template: cls.templateId, lessons };
@@ -354,7 +357,8 @@ function coerceValue(kind, v) {
  * backend: the message wins whenever it is unambiguous — its operation over
  * the model's, its explicit #mentions over the model's scope.
  */
-export function normalizeArgs(project, args, message) {
+export function normalizeArgs(project, args, rawMessage) {
+  const message = normalizeMessage(rawMessage, project);
   const det = detectIntent(message);
   let kind = EDIT_OPS.includes(args.op) ? args.op : 'unknown';
   let value = coerceValue(kind, Number(args.value));
