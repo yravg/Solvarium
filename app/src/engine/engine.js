@@ -1515,16 +1515,17 @@ export function toXER(project, res, opts = {}) {
   const cpm = opts.cpm && opts.cpm.ok ? opts.cpm : null;
   const HPD = Number.isFinite(+opts.hoursPerDay) && +opts.hoursPerDay > 0 ? +opts.hoursPerDay : 8;
   const pad = (n) => String(n).padStart(2, '0');
+  // Day 0 is a calendar date held as UTC midnight (QA-11): callers pass new Date(startUTC()) and the importer reads stamps in
+  // UTC, so local getters would move every date one day back west of UTC. Only the default (today) uses the local date.
   const toStart = (v) => {
-    if (v instanceof Date) return isNaN(v) ? null : new Date(v.getFullYear(), v.getMonth(), v.getDate());
-    const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
-    const d = new Date(v); return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const m = typeof v === 'string' && v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    const d = new Date(v); return isNaN(d) ? null : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   };
-  const start = (opts.start && toStart(opts.start)) || (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
+  const start = (opts.start != null && opts.start !== '' && toStart(opts.start)) || (() => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); })();
   const hh0 = HPD >= 24 ? '00:00' : '08:00';
   const hh1 = HPD >= 24 ? '00:00' : (() => { const h = 8 + Math.floor(HPD), mm = Math.round((HPD % 1) * 60); return pad(h % 24) + ':' + pad(mm); })();
-  const dstr = (t, hh) => { const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (t || 0)); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + hh; };
+  const dstr = (t, hh) => { const d = new Date(start.getTime() + (t || 0) * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + hh; };
   const sD = (t) => dstr(t || 0, hh0);
   // finish is exclusive on the day grid: the last working day is t-1; milestones get their start-day stamp
   const fD = (t, dur) => (dur > 0 ? dstr(Math.max((t || 0) - 1, 0), HPD >= 24 ? '23:59' : hh1) : dstr(t || 0, hh0));
