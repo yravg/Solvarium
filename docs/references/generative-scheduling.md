@@ -45,6 +45,26 @@ The comparison table (chat and `promptScenarios`): Scenario, Finish, Change (day
 
 Synthetic offshore project of the suite (3 platforms GOWF / SUWF / WPWD, HLV / PLB / DSV / HUC, SIMOPS group per platform): baseline 45 d, front of 4 strategies, 30 to 45 d, with a second HLV or PLB on the fast end.
 
+## Order-only strategies (GEN-016)
+
+Owner request (2026-10-05): "For generated strategies, can we keep all durations and just resequence into several scenarios?"
+
+`generateStrategies(project, { vary: 'order', orderGroups?, seed, maxStrategies, budgetMs })` (also `fix: ['durations', 'resources', 'methods']` or `fix: 'all'`): the `scale` and `mode` dimensions are dropped, so every strategy's durations, demands, resource capacities and hard links are byte-identical to the parent; only soft FS links tagged run `gen` differ. Cost is the engine cost alone (no unit / mode cost). The result says `mode: 'order'`.
+
+The order dimension (`space.dims[0].groups`):
+
+1. `orderGroups` = explicit tokens (WBS group, P6 WBS name or activity id, `generative.resolveGroup`); an unknown token lands in `space.unknown` (the chat asks instead).
+2. Otherwise the WBS level-1 groups (the leaf WBS when there is one level) that share at least one resource with another group, at most 6 by earliest start. On the offshore project: GOWF, SUWF, WPWD (Campaign has no resource).
+3. Without any group (one WBS, or none) the exclusion groups of 2 to 6 members are permuted as in the lever mode.
+
+Values are `[as planned, ...permutations]`: every permutation up to 6 groups (720), from 7 groups a seeded sample (`SAMPLE_ORDERS` = 40: the as-planned order, its reverse, then random orders; same seed, same sample), never a factorial. A permutation is written by `generative.chainGroups`: per shared resource the groups run in that order (the HLV does GOWF, then WPWD, then SUWF; the PLB the same), ES order inside a group, hard logic wins. The exclusion groups (SIMOPS) are then enforced on top (`resolveExclusion` keeps the order links), so a chained order never overlaps two vessels at one platform. The as-planned point (no order link) is always evaluated and listed as `As planned`.
+
+Each strategy carries `levers.order.groups` = the readable sequence (`['GOWF', 'WPWD', 'SUWF']`), `levers.sequence` (the same), `label` = `Order: GOWF > WPWD > SUWF`, `peaks` and `peakSum`. Ranking: finish, then `peakSum` (less peak first), then cost; `front` counts the distinct (finish, peak, cost) points, but every tried order is listed up to `maxStrategies` (ties are different sequences the planner may still want to compare).
+
+Chat (EN + ID, `resolveGenerativeIntent` -> `{ kind: 'generate', vary: 'order', n, groups }`): "generate 5 sequencing strategies", "generate 5 strategies, keep all durations, only resequence", "resequence into 5 scenarios", "what are the best installation orders", "try the platform order", "buat 5 strategi urutan", "ubah urutan saja, durasi tetap"; an explicit "... for GOWF, SUWF, WPWD" / "... untuk GOWF, SUWF, WPWD" names the groups (every token must resolve). Reply table: `# | Order | Finish | Change vs as planned | Peak use | Cost` (cost empty when none is loaded) and the line that durations, methods and vessel counts are as planned. "save the top N" / "save all" ("simpan semua") land scenarios named by their order ("Order: GOWF > WPWD > SUWF"), note = the sentence, creator agent; the F80 scenario book takes them as any other entry. From 2,000 activities the run goes off the page (`generateAsync`, same job).
+
+Synthetic offshore project: the three platforms are symmetric, so every chained order ties; the suite's asymmetric twin (WPWD pipelay 16 d, SUWF hook-up 18 d) gives as planned 47 d, orders 58 to 76 d (the strict platform-by-platform campaign costs float against the free levelled plan; the table shows that honestly rather than inventing a faster order).
+
 ## Limits
 
 - Day grid: durations, lags and downtime are whole working days; downtime shares are rounded up per activity, so the total is slightly more than the share.

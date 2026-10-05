@@ -146,6 +146,13 @@ export const BROAD_CASES = [
     { q: 'Assume 15% weather downtime on all excavator work', kind: 'weather_downtime', intent: { pct: 15, res: 'EXC', cal: null }, pending: true },
     { q: 'Compare: another piling rig vs two steel crews', kind: 'compare', intent: { whatIfs: [{ kind: 'add_resource', name: 'Piling rig 2', cap: 1, like: 'PIL' }, { kind: 'scale_resource', res: 'STL', cap: 6 }] }, pending: true },
     { q: 'Compare scenario A vs B vs C', kind: 'compare', intent: { whatIfs: ['A', 'B', 'C'] }, pending: true },
+    // GEN-016 order-only strategies: durations kept, only the sequence of work varies; groups = explicit WBS tokens or null (default WBS groups)
+    { q: 'generate 5 sequencing strategies', kind: 'generate', intent: { vary: 'order', n: 5, groups: null }, pending: true },
+    { q: 'generate 5 strategies, keep all durations, only resequence', kind: 'generate', intent: { vary: 'order', n: 5, groups: null }, pending: true },
+    { q: 'resequence into 4 scenarios for Superstructure, Envelope', kind: 'generate', intent: { vary: 'order', n: 4, groups: ['Superstructure', 'Envelope'] }, pending: true },
+    { q: 'what are the best installation orders', kind: 'generate', intent: { vary: 'order', n: null, groups: null }, pending: true },
+    { q: 'buat 5 strategi urutan', kind: 'generate', intent: { vary: 'order', n: 5, groups: null }, pending: true },
+    { q: 'ubah urutan saja, durasi tetap', kind: 'generate', intent: { vary: 'order', n: null, groups: null }, pending: true },
   ]),
 ];
 
