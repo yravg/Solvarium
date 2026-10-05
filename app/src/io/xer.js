@@ -686,6 +686,42 @@ export function writeBackXER(xer, project, opts = {}) {
     for (const k of calKeys) if (project.calendars[k].p6Id != null && calRowOf[k]) M.clndr[project.calendars[k].p6Id] = calRowOf[k].clndr_id;
     const trAt = {}; for (const r of T('TASKRSRC').rows) trAt[r.task_id + '|' + r.rsrc_id] = r.taskrsrc_id;
     for (const r of S('TASKRSRC')) { const id = trAt[M.task[r.task_id] + '|' + M.rsrc[r.rsrc_id]]; if (id != null) M.taskrsrc[r.taskrsrc_id] = id; }
+    // IMP-001: rows of the tables the export does write, which the export has no activity for, come back from the source: currencies other than the
+    // base, WBS nodes without activities, resources nobody is assigned to (with their rates), assignments with no quantity (the export writes quantity >= 1 only).
+    {
+      const mx = (t, k) => t.rows.reduce((m, r) => Math.max(m, num(r[k], 0)), 0);
+      const add = (t, r, kf, id) => { for (const f of Object.keys(r)) field(t, f); const o = { ...r }; if (kf) o[kf] = id; t.rows.push(o); return o; };
+      const CT = T('CURRTYPE'), have = new Set(CT.rows.map(r => r.curr_short_name));
+      for (const r of S('CURRTYPE')) if (!have.has(r.curr_short_name)) { const id = CT.rows.some(c => c.curr_id === r.curr_id) ? mx(CT, 'curr_id') + 1 : r.curr_id; add(CT, r, 'curr_id', id); have.add(r.curr_short_name); }
+      const WB = T('PROJWBS'); let nw = mx(WB, 'wbs_id'), todo = srcWbs.filter(w => M.wbs[w.wbs_id] == null);
+      for (let go = true; go && todo.length;) {
+        go = false;
+        todo = todo.filter(w => {
+          if (w.parent_wbs_id && M.wbs[w.parent_wbs_id] == null) return true;
+          M.wbs[w.wbs_id] = ++nw; add(WB, w, 'wbs_id', nw); const o = WB.rows[WB.rows.length - 1];
+          o.proj_id = projRow.proj_id; o.parent_wbs_id = w.parent_wbs_id ? M.wbs[w.parent_wbs_id] : ''; o.proj_node_flag = w.proj_node_flag === 'Y' ? 'N' : w.proj_node_flag; go = true; return false;
+        });
+      }
+      const RS = T('RSRC'); let nr = mx(RS, 'rsrc_id');
+      const rsOut = new Set(RS.rows.map(r => r.rsrc_short_name)), defCl = T('CALENDAR').rows[0] ? T('CALENDAR').rows[0].clndr_id : '';
+      for (const r of S('RSRC')) if (M.rsrc[r.rsrc_id] == null && !rsOut.has(r.rsrc_short_name)) {
+        M.rsrc[r.rsrc_id] = ++nr; rsOut.add(r.rsrc_short_name);
+        const o = add(RS, r, 'rsrc_id', nr); o.clndr_id = M.clndr[r.clndr_id] != null ? M.clndr[r.clndr_id] : defCl; o.parent_rsrc_id = '';
+        for (const k of ['role_id', 'shift_id', 'user_id', 'pobs_id']) if (r[k]) o[k] = '';
+      }
+      const RR = T('RSRCRATE'); let nrr = mx(RR, 'rsrc_rate_id');
+      const hasRate = new Set(RR.rows.map(r => r.rsrc_id));
+      for (const r of S('RSRCRATE')) { const id = M.rsrc[r.rsrc_id]; if (id != null && !hasRate.has(id)) add(RR, r, 'rsrc_rate_id', ++nrr), RR.rows[RR.rows.length - 1].rsrc_id = id; }
+      const TR = T('TASKRSRC'); let nt = mx(TR, 'taskrsrc_id');
+      const trKeys = new Set(TR.rows.map(r => r.task_id + '|' + r.rsrc_id));
+      // the same resource twice on one activity (two roles or accounts) is two source rows; the export wrote one of them, the other comes back whole
+      const first = {}; for (const r of S('TASKRSRC')) { const k = r.task_id + '|' + r.rsrc_id; if (first[k] == null) first[k] = r.taskrsrc_id; }
+      for (const r of S('TASKRSRC')) {
+        const tk = M.task[r.task_id], rk = M.rsrc[r.rsrc_id]; if (tk == null || rk == null) continue;
+        if (first[r.task_id + '|' + r.rsrc_id] === r.taskrsrc_id && (trKeys.has(tk + '|' + rk) || M.taskrsrc[r.taskrsrc_id] != null)) continue;
+        const o = add(TR, r, 'taskrsrc_id', ++nt); Object.assign(o, { task_id: tk, rsrc_id: rk, proj_id: projRow.proj_id }); if (first[r.task_id + '|' + r.rsrc_id] === r.taskrsrc_id) M.taskrsrc[r.taskrsrc_id] = nt; trKeys.add(tk + '|' + rk);
+      }
+    }
     const KEY = { task_id: 'task', pred_task_id: 'task', proj_id: 'proj', pred_proj_id: 'proj', wbs_id: 'wbs', rsrc_id: 'rsrc', clndr_id: 'clndr', taskrsrc_id: 'taskrsrc' };
     const UDF = { TASK: 'task', PROJECT: 'proj', PROJWBS: 'wbs', RSRC: 'rsrc', TASKRSRC: 'taskrsrc' };
     const udfKind = {}; for (const u of S('UDFTYPE')) udfKind[u.udf_type_id] = UDF[u.table_name || 'TASK'];
