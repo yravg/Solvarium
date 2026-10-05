@@ -432,6 +432,7 @@ export const GENERATIVE_GUIDE = [
   '{"kind":"resequence","ids":["<id>","<id>"],"mode":"chain"}   {"kind":"swap_order","a":"<id>","b":"<id runs first>"}   {"kind":"parallelise","ids":["<id>","<id>"]}',
   '{"kind":"change_method","ids":["<id>"],"mode":"<mode name>"}   {"kind":"weather_downtime","pct":<0-100>,"res":"<resource id>"}',
   'Strategy generation ("generate": a front of lever or order-only strategies, "save_top") is decided by the rules from the wording; never answer with those kinds.',
+  'Monte Carlo risk what-ifs (\"mc_what_if\": weather risk, P50 / P80 / P90 finish) are decided by the rules too; never answer with that kind.',
   'When a name in the request is not in the brief, ask which one is meant instead of guessing.',
 ].join('\n');
 const GEN_FIELDS = { add_resource: ['name', 'cap', 'like', 'assignTo'], scale_resource: ['res', 'cap'], resequence: ['ids', 'mode'], swap_order: ['a', 'b'], parallelise: ['ids'], change_method: ['ids', 'mode'], weather_downtime: ['pct', 'res', 'cal'] };
