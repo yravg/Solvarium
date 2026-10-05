@@ -330,6 +330,7 @@ function applyKind(project, intent, opts = {}) {
     case 'parallelise': return parallelise(project, intent);
     case 'change_method': return changeMethod(project, intent);
     case 'weather_downtime': return weatherDowntime(project, intent, opts.weather);
+    case 'mc_what_if': return no('mc_what_if', 'A Monte Carlo what-if is a risk run, not a scenario: ask it on its own, for example "what if there is weather risk with about 10% downtime on the overall schedule, give P50/P80/P90".');
     default: return no('compare', 'Say "Compare: A vs B" with one what-if per side; each becomes a scenario.');
   }
 }
