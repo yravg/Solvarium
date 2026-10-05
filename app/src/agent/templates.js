@@ -208,6 +208,15 @@ export const QUERY_TEMPLATES = [
     cues: [/\bweather\b.+\b(downtime|delay|hold|stoppage)\b/i, /\b(downtime|weather delay)\b/i],
   },
   {
+    id: "weather-risk-mc", category: "what_if", priority: 98,
+    description: "Weather / downtime risk as a duration uncertainty: a Monte Carlo on a copy gives the P50 / P80 / P90 finish against the deterministic finish (nothing is edited).",
+    mapsTo: "mc_what_if",
+    scopeRules: "Overall schedule unless a WBS, activity or resource is named; the percentage is the most likely extra time (triangular 0 .. 2 x pct).",
+    intentKind: "mc_what_if",
+    examples: ["What if there is weather risk with about 10% downtime on the overall schedule, give P50/P80/P90", "what if weather downtime can be around 15% on #Piling, what is the P80", "bagaimana jika ada risiko cuaca sekitar 10% untuk seluruh jadwal"],
+    cues: [/(weather|downtime|monsoon|cuaca).+\d+\s*%.+(risk|uncertain|probabilit|p(50|80|90)|monte)/i, /(risk|risiko|uncertain|probabilit|monte\s*carlo|p(50|80|90)).+(weather|downtime|monsoon|cuaca).+\d+\s*%/i, /(weather|downtime|cuaca).+(can\s+be|around|about|sekitar).+\d+\s*%/i],
+  },
+  {
     id: "what-if-delay", category: "what_if", priority: 94,
     description: "What-if scenario: delay a scope and report proposed edits.",
     mapsTo: "propose_edits:delay_start_constraint",
