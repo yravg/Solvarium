@@ -1,12 +1,12 @@
 {
- "score": 1336.9,
+ "score": 1328.3,
  "gzipKB": 886,
  "rawKB": 2667,
  "chunks": 275,
- "lcp": 3700,
- "tbt": 809,
- "ready": 3734,
- "heap": 13.2,
+ "lcp": 3220,
+ "tbt": 1203,
+ "ready": 5553,
+ "heap": 13.4,
  "runs": 3,
  "suites": {
   "test:engine": true,
@@ -14,8 +14,8 @@
   "test:shell": true
  },
  "suitesOk": true,
- "sec": 65,
- "at": "2026-10-05T08:30:04.518Z",
+ "sec": 67,
+ "at": "2026-10-05T08:38:43.086Z",
  "knobs_sha": "3d1f897",
- "description": "cut entry edges: GanttCrit (Risk screens) loads with the criticality colour mode; agent health/report facts import Scorecard/pack on demand; argDigest split from cmdRegistry so access.js does not pull the command table"
+ "description": "re-anchor after the noise fix (tree = commit b90dbf11 knobs)"
 }
