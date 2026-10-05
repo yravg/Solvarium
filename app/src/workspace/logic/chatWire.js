@@ -74,10 +74,13 @@ export async function chatGenerate(app, intent) {
   app._genStrategies = { project: live, g, text: intent.text || '' };
   if (order) { // GEN-016: durations, methods and vessel counts as planned; only the order of work changes
     const dim = g.space.dims.find(d => d.groups), groups = dim ? dim.groups.join(', ') : g.space.dims.map(d => d.label).join(', ');
+    if (!g.space.dims.length) { app._genStrategies = null; return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_order_nothing') }; } // honest: nothing to reorder, not a one-row table
     const text = [tr('ws.pls.gen_order_title', { n: g.strategies.length, tried: g.tried, groups }), '', orderTable(g, app.unit()), '',
       ...(g.why === 'budget' ? [tr('ws.pls.gen_budget')] : []), ...(g.skipped.exclusion || g.skipped.windows ? [tr('ws.pls.gen_skipped', { x: g.skipped.exclusion, w: g.skipped.windows })] : []), tr('ws.pls.gen_order_save')].join('\n');
     return { role: 'agent', mode: 'rules', chips: [], strategies: g.strategies.map(s => ({ rank: s.rank, label: s.label, finish: s.finish, cost: s.cost })), text };
   }
+  if (!g.space.dims.length) { app._genStrategies = null; return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_nothing') }; } // honest: no resources, methods or levers to vary
+  if (g.strategies.length === 1 && g.tried > 1 && g.baseline && g.strategies[0].finish === g.baseline.finish && g.strategies[0].cost === g.baseline.cost) { app._genStrategies = null; return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_tie', { tried: g.tried, space: g.space.size }) }; } // honest: the levers do not bind, not a one-row table
   const base = Object.fromEntries(live.resources.map(r => [r.id, r.cap]));
   const text = [tr('ws.pls.gen_title', { n: g.strategies.length, tried: g.tried, space: g.space.size }), '', strategyTable({ ...g, base0: base }, app.unit()), '',
     tr('ws.pls.gen_front', { front: g.front }), ...g.strategies.flatMap(s => (s.caveats.length ? [`- ${s.label}: ${s.caveats.join(' ')}`] : [])),

@@ -105,6 +105,7 @@
     "test:pl2-wire": "node scripts/test-pl2-wire.mjs",
     "test:generative": "node scripts/test-generative.mjs",
     "test:generative-order": "node scripts/test-generative-order.mjs",
+    "test:scenarios-all-files": "node scripts/test-scenarios-all-files.mjs",
     "test:pl3-engine": "node scripts/test-pl3-engine.mjs",
     "test:pl2-collab": "node --no-warnings scripts/test-pl2-collab.mjs",
     "test:pl2-overlay": "node scripts/test-pl2-overlay.mjs",
