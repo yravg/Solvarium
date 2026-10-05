@@ -13,6 +13,7 @@ export const PERF = {
   // (and every loader in the single-file build) resolves to its eager twin, i.e. back into the entry chunk.
   lazyModules: [
     'src/i18n/fontFaces.lazy.js', // the Noto subsets for Devanagari / Bengali / Arabic / CJK (330 KB base64), after first paint (i18n/fonts.js)
+    'src/views/analysis/areas.lazy.js', // Assurance, Forensics, Risk, Time-Cost, Reports, Projects sub-screens: one chunk per area
   ],
   // Latin UI fonts: 'self' = @font-face from the bundled CSS (no third-party request, font-display swap; QA-15),
   // 'google' = the old render-blocking Google Fonts stylesheet in index.html.

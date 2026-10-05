@@ -2236,6 +2236,9 @@ export default {
   'risk.no_path_matches_the_filter': 'No driving path matches the filter.',
   // shell
   'shell.area_assurance': 'Assurance',
+  'shell.area_loading': 'Loading {name}…',
+  'shell.area_load_failed': '{name} could not load',
+  'shell.area_retry': 'Retry',
   'shell.area_forensics': 'Forensics',
   'shell.area_projects': 'Projects',
   'shell.area_reports': 'Reports',
