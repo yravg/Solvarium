@@ -4,6 +4,7 @@
 import { normalizeSettings } from '../analysis/gantt/settings.js';
 import { groupKeyOf } from '../analysis/gantt/filters.js';
 import { collapseCommand, changedCells, toastModel, createProgress, motionMode, reducedNow } from '../workspace/logic/motion.js';
+import { finishDayOf } from '../util/finishDay.js';
 
 export const ganttMotionActions = {
   gtMotionMode() { return motionMode(); },
@@ -58,7 +59,7 @@ export const ganttMotionActions = {
   calcToast({ before, after, error, label } = {}) {
     const unit = this.unit();
     const span = (r) => (r ? (unit === 'wd' ? r.makespanWd : r.makespan) : null);
-    const m = toastModel({ finish: after ? this.fmtDate(after.makespan) : '', delta: before && after ? span(after) - span(before) : null, unit, error, label });
+    const m = toastModel({ finish: after ? this.fmtDate(finishDayOf(after.makespan)) : '', delta: before && after ? span(after) - span(before) : null, unit, error, label });
     this.toastUndo(m.text, m.ms || 24 * 3600 * 1000);
     return m;
   },

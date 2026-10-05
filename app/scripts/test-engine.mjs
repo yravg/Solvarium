@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import * as E from '../src/engine/engine.js';
+import { buildKernel } from '../src/analysis/risk/cpmKernel.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 let fail = 0;
@@ -57,6 +58,32 @@ console.log('\n— P6 extensions: absent fields ⇒ identical schedules; present
   chk(m.ES.B === 1 && m.violations.length === 1, 'MSO overrides logic and records a violation');
   const r = E.solveCPM(mk({ dd: 5, A: { status: 'Complete', actStart: 0, actFinish: 2 }, B: { status: 'Active', actStart: 2, remain: 1 } }));
   chk(r.F.A === 2 && r.S.B === 2 && r.RS.B === 5 && r.F.B === 6, 'completed frozen; active remaining work continues at the data date');
+  // QA-10: negative float propagates back through a lagged link below project day 0 (no clamp at day 0)
+  const neg = { key: 'custom', unit: 'd', horizon: 40, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, 40) }, resources: [], dataDate: 0,
+    activities: [{ id: 'A', name: 'A', dur: 5, preds: [], req: {} }, { id: 'B', name: 'B', dur: 2, preds: [{ id: 'A', type: 'FS', lag: 5 }], req: {}, cstr: { type: 'FNLT', day: 3 } }] };
+  const nr = E.solveCPM(neg);
+  chk(nr.TF.B === -9 && nr.TF.A === -9 && nr.LF.A === -4 && nr.LS.A === -9, 'FNLT B day 3 behind A -FS+5-> B: TF A = TF B = -9, LF A = -4 (got TF ' + nr.TF.A + '/' + nr.TF.B + ', LF A ' + nr.LF.A + ')');
+  const kn = buildKernel(neg); kn.solve(Int32Array.from([5, 2]), new Int32Array(2).fill(-1));
+  chk(kn.crit[0] === 1 && kn.crit[1] === 1, 'Monte Carlo kernel marks both critical on the same case');
+  // same with SS +5: A late start must reach below day 0 too (SS lf = addWork(ls, d) from a negative ls)
+  const negSS = JSON.parse(JSON.stringify(neg)); negSS.calendars = neg.calendars; negSS.activities[1].preds[0].type = 'SS';
+  const ns = E.solveCPM(negSS);
+  // B: ES 5, LS 1 -> TF B -4; A: LS = 1 - 5 = -4 -> TF A -4
+  chk(ns.TF.B === -4 && ns.TF.A === -4, 'SS+5 under FNLT: TF A = TF B = -4 (got ' + ns.TF.A + '/' + ns.TF.B + ')');
+  // QA-12: SS from a started activity to a started / complete successor (the open in-progress parity gap, gated as a ceiling in
+  // test:analysis-parity). Pins the day-grid rule of the backward pass so a change to it is deliberate: a Complete successor never limits
+  // its predecessor; an Active successor limits it through its REMAINING late start (RLS), not its frozen actual start.
+  const ssp = { key: 'custom', unit: 'd', horizon: 60, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk7, 0, 60) }, resources: [], dataDate: 5, activities: [
+    { id: 'A', name: 'A', dur: 6, preds: [], req: {}, status: 'Active', actStart: 0, remain: 3 },
+    { id: 'B', name: 'B', dur: 6, preds: [{ id: 'A', type: 'SS', lag: 2 }], req: {}, status: 'Active', actStart: 2, remain: 4 },
+    { id: 'D', name: 'D', dur: 2, preds: [{ id: 'A', type: 'SS', lag: 1 }], req: {}, status: 'Complete', actStart: 1, actFinish: 3 },
+    { id: 'C', name: 'C', dur: 2, preds: [{ id: 'B', type: 'FS', lag: 0 }, { id: 'A', type: 'FS', lag: 0 }], req: {} }] };
+  const sr = E.solveCPM(ssp);
+  chk(sr.EF.A === 8 && sr.RS.B === 5 && sr.EF.B === 9 && sr.makespan === 11, 'SS to started successor: forward pass A EF 8, B resumes at the data date 5, finish 11');
+  chk(sr.LF.B === 9 && sr.TF.B === 0 && sr.LF.D === 3 && sr.TF.D === 0, 'started successor B LF 9 (TF 0); complete successor D frozen (TF 0)');
+  const noD = JSON.parse(JSON.stringify(ssp)); noD.calendars = ssp.calendars; noD.activities = noD.activities.filter(a => a.id !== 'D');
+  chk(E.solveCPM(noD).LF.A === sr.LF.A, 'the complete successor D does not change A late finish');
+  chk(sr.LF.A === 6 && sr.TF.A === -2, 'A late finish from B remaining late start 5 - lag 2 + remain 3 = 6, TF -2 (P6 gap: see test:analysis-parity; got LF ' + sr.LF.A + ', TF ' + sr.TF.A + ')');
 }
 
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll checks passed');

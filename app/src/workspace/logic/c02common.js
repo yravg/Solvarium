@@ -26,7 +26,7 @@ export function solve(project, { E, spider = false, startUTC = Date.UTC(2024, 6,
     if (s == null) continue;
     rows.set(x.id, { s: startUTC + s * DAY, f: startUTC + Math.max(s, (x.dur > 0 || x.kind === 'LOE') && f > s ? f - 1 : f) * DAY, crit: c.critical.has(x.id), tfD: c.TF[x.id], S: s, F: f });
   }
-  return { kind: 'day', ok: true, finish: startUTC + c.makespan * DAY, rows, cpm: c }; // the app's project finish (fmtDate(makespan))
+  return { kind: 'day', ok: true, finish: startUTC + E.finishDayOf(c.makespan) * DAY, rows, cpm: c }; // the app's project finish (fmtDate(finishDayOf(makespan)))
 }
 // what a pending edit changes: [{ id, name, from, to }] for every activity whose start or finish moves, and the project finish
 export function effect(before, after, project) {

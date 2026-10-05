@@ -448,7 +448,7 @@ section('tutorials: stages, asserted values, gallery, walk, MeuPredio, personas'
   eq([TU.fmtMoney(1122350), TU.fmtMoney(790500), TU.fmtMoney(331850)], ['1.12m', '791k', '332k'], 'money format');
   // the asserted values, computed by the engine on the Riverside demo: time cost = 93 wd x 8,500 = 790,500
   const demo = E.buildConstruction(), r = TU.tutorialResult(E, demo);
-  eq([r.activities, r.duration, r.elapsed, r.finish, r.timeCost, r.damages], [30, 93, 129, '2024-11-21', 790500, 0], 'Riverside CPM result');
+  eq([r.activities, r.duration, r.elapsed, r.finish, r.timeCost, r.damages], [30, 93, 129, '2024-11-20', 790500, 0], 'Riverside CPM result');
   eq(Math.round(r.total), 1122350, 'total cost = time 790,500 + idle 331,850');
   ok(TU.assertTutorial(r).every(x => x.ok), 'all six asserted values hold');
   const bad = TU.assertTutorial({ ...r, duration: 94 });

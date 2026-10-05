@@ -20,7 +20,7 @@ import { changeSet } from './scenarioOps.js';
 import { loeHold, reserveLOE, loeLoading } from './loeLoading.js';
 import { resolveEditIntent, applyEdits, compareCriticalPath, resolveGenerativeIntent } from '../../agent/agent.js';
 import { applyIntent, whatIfRows, whatIfTable } from '../../agent/generative.js';
-import { parseXER, writeXER } from '../../io/xer.js';
+import { markSoftLinks } from '../../io/xer.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 export const noLevers = () => ({ mode: {}, scale: {}, relaxed: [] });
@@ -175,16 +175,8 @@ export function chatOptimise(app, iters, wait = (f) => setTimeout(f, 250)) {
   if (iters) app.setState({ tweaks: { ...prev, saIterations: iters } }, go); else go();
 }
 
-export function markSoftXer(xer, project) {
-  const doc = parseXER(xer), tp = doc.tables.TASKPRED, tk = doc.tables.TASK;
-  if (!tp || !tk) return xer;
-  const code = Object.fromEntries(tk.rows.map(r => [r.task_id, r.task_code]));
-  const soft = new Map();
-  for (const a of project.activities) for (const l of a.preds || []) if (l.soft) soft.set(l.id + '>' + a.id + '>' + (l.type || 'FS'), l.run || '');
-  if (!tp.fields.includes('comments')) tp.fields.push('comments');
-  for (const r of tp.rows) { const k = code[r.pred_task_id] + '>' + code[r.task_id] + '>' + String(r.pred_type).replace('PR_', ''); r.comments = soft.has(k) ? ('SOFT ' + soft.get(k)).trim() : (r.comments || ''); }
-  return writeXER(doc);
-}
+// one implementation in io/xer.js (FEAT-23): the header Export XER marks soft links the same way
+export function markSoftXer(xer, project) { return markSoftLinks(xer, project); }
 
 // ---- parallel restarts (ENG-023): one seeded run per restart, the best score wins, ties to the lowest seed.
 export function restart(project, o = {}) {

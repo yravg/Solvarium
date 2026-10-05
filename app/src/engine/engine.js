@@ -236,18 +236,35 @@ function applyBackwardCstr(a, cal, d, ls, lf) {
   }
   return { ls, lf };
 }
+// Backward-pass twins of advanceWork / addWork that keep going below project day 0 (QA-10): before the grid every day
+// counts as one working day and day t < 0 has working-day index t, the same extrapolation as wdAt. On days >= 0 they
+// return exactly what advanceWork / addWork return, so only dates that used to be clamped to day 0 change.
+function advanceWorkBack(cal, t, lag) {
+  if (!lag) return t;
+  if (t >= 0 && lag > 0) return advanceWork(cal, t, lag);
+  const i = t < 0 ? t : cal.idxBefore[Math.min(t, cal.horizon + 1)];
+  if (lag > 0) { const k = i + lag - 1; return k < 0 ? k + 1 : k >= cal.workList.length ? cal.horizon + 1 : cal.workList[k] + 1; }
+  const k = i + lag;
+  return k < 0 ? k : cal.workList[k];
+}
+function addWorkBack(cal, s, d) {
+  if (d <= 0 || s >= 0) return addWork(cal, s, d);
+  const k = s + d - 1;
+  return k < 0 ? k + 1 : k >= cal.workList.length ? cal.horizon + 1 : cal.workList[k] + 1;
+}
 // latest finish of `id` such that every successor keeps the given (start, finish) dates
-function latestFinishFromSuccs(project, map, id, links, base, sStart, sFinish, d, skip) {
+function latestFinishFromSuccs(project, map, id, links, base, sStart, sFinish, d, skip, neg) {
   const a = map.get(id), cal = calOf(project, a);
+  const adv = neg ? advanceWorkBack : advanceWork, add = neg ? addWorkBack : addWork; // neg (date constraints): late dates may run below day 0
   let lf = base;
   for (const { succ, link } of links) {
     const sa = map.get(succ); if (!sa || skip(sa)) continue;
     const lag = link.lag || 0, cp = cal;
     switch (link.type || 'FS') {
-      case 'FS': lf = Math.min(lf, advanceWork(cp, sStart(succ), -lag)); break;
-      case 'SS': { const ls = advanceWork(cp, sStart(succ), -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
-      case 'FF': lf = Math.min(lf, advanceWork(cp, sFinish(succ), -lag)); break;
-      case 'SF': { const ls = advanceWork(cp, sFinish(succ), -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
+      case 'FS': lf = Math.min(lf, adv(cp, sStart(succ), -lag)); break;
+      case 'SS': { const ls = adv(cp, sStart(succ), -lag); lf = Math.min(lf, add(cal, ls, d)); break; }
+      case 'FF': lf = Math.min(lf, adv(cp, sFinish(succ), -lag)); break;
+      case 'SF': { const ls = adv(cp, sFinish(succ), -lag); lf = Math.min(lf, add(cal, ls, d)); break; }
     }
   }
   return lf;
@@ -289,6 +306,8 @@ function placeLOE(project, map, succLinks, id, S, F, DD) {
   return wdBetween(cal, s, f);
 }
 export function wdBetween(cal, s, f) { return wdBefore(cal, f) - wdBefore(cal, s); }
+// the project finish as a calendar day (UX-04): one convention for every screen, see util/finishDay.js
+export { finishDayOf } from '../util/finishDay.js';
 // Working days of `cal` before day t, continued as one-per-day outside the grid (negative days, past the horizon) so
 // float stays finite and ordered for constraint-induced extrapolated dates. On a calendar where every day works this
 // is t itself, so float on a continuous calendar is exactly the elapsed-day difference it always was.
@@ -362,7 +381,7 @@ export function solveCPM(project, opts = {}) {
     if (isLOE(a)) continue;
     if (st === 'Complete') { LS[id] = S[id]; LF[id] = F[id]; RLS[id] = F[id]; TF[id] = 0; continue; }
     const d = st === 'Active' ? REM[id] : D(id);
-    let lf = latestFinishFromSuccs(project, map, id, succLinks.get(id), makespan, lateStartOf, lateFinishOf, d, skipLate);
+    let lf = latestFinishFromSuccs(project, map, id, succLinks.get(id), makespan, lateStartOf, lateFinishOf, d, skipLate, allowNeg);
     if (st === 'Active') { LF[id] = lf; RLS[id] = lsFromLf(cal, lf, d); LS[id] = S[id]; TF[id] = floatWd(cal, EF[id], LF[id]); continue; }
     let ls = lsFromLf(cal, lf, d);
     ({ ls, lf } = applyBackwardCstr(a, cal, d, ls, lf));
@@ -379,7 +398,7 @@ export function solveCPM(project, opts = {}) {
     if (isLOE(a) || statusOf(a) !== 'NotStart' || !hasCstr(a, 'ALAP')) continue;
     const cal = calOf(project, a), d = D(id);
     const bound = latestFinishFromSuccs(project, map, id, succLinks.get(id), LF[id],
-      (sid) => (isActive(map.get(sid)) ? RS[sid] : ES[sid]), (sid) => EF[sid], d, skipLate);
+      (sid) => (isActive(map.get(sid)) ? RS[sid] : ES[sid]), (sid) => EF[sid], d, skipLate, allowNeg);
     let es2 = lsFromLf(cal, bound, d);
     if (d > 0 && noSplit(a)) es2 = wholeStartBack(cal, es2, d);
     if (es2 > ES[id]) {
@@ -1498,16 +1517,17 @@ export function toXER(project, res, opts = {}) {
   const cpm = opts.cpm && opts.cpm.ok ? opts.cpm : null;
   const HPD = Number.isFinite(+opts.hoursPerDay) && +opts.hoursPerDay > 0 ? +opts.hoursPerDay : 8;
   const pad = (n) => String(n).padStart(2, '0');
+  // Day 0 is a calendar date held as UTC midnight (QA-11): callers pass new Date(startUTC()) and the importer reads stamps in
+  // UTC, so local getters would move every date one day back west of UTC. Only the default (today) uses the local date.
   const toStart = (v) => {
-    if (v instanceof Date) return isNaN(v) ? null : new Date(v.getFullYear(), v.getMonth(), v.getDate());
-    const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
-    const d = new Date(v); return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const m = typeof v === 'string' && v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    const d = new Date(v); return isNaN(d) ? null : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   };
-  const start = (opts.start && toStart(opts.start)) || (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
+  const start = (opts.start != null && opts.start !== '' && toStart(opts.start)) || (() => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); })();
   const hh0 = HPD >= 24 ? '00:00' : '08:00';
   const hh1 = HPD >= 24 ? '00:00' : (() => { const h = 8 + Math.floor(HPD), mm = Math.round((HPD % 1) * 60); return pad(h % 24) + ':' + pad(mm); })();
-  const dstr = (t, hh) => { const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (t || 0)); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + hh; };
+  const dstr = (t, hh) => { const d = new Date(start.getTime() + (t || 0) * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + hh; };
   const sD = (t) => dstr(t || 0, hh0);
   // finish is exclusive on the day grid: the last working day is t-1; milestones get their start-day stamp
   const fD = (t, dur) => (dur > 0 ? dstr(Math.max((t || 0) - 1, 0), HPD >= 24 ? '23:59' : hh1) : dstr(t || 0, hh0));
@@ -1605,8 +1625,9 @@ export function toXER(project, res, opts = {}) {
   T('TASKRSRC');
   F('taskrsrc_id', 'task_id', 'proj_id', 'rsrc_id', 'target_qty', 'remain_qty', 'target_qty_per_hr', 'remain_qty_per_hr');
   let xi = 6000;
-  for (const a of project.activities) for (const [rid, u] of Object.entries(a.req || {})) {
-    if (!u || !rsrcIds[rid] || a.dur <= 0) continue;
+  for (const a of project.activities) for (const [rid, u0] of Object.entries(a.req || {})) {
+    if (!u0 || !rsrcIds[rid] || a.dur <= 0) continue;
+    const raw = a.reqRaw && a.reqRaw[rid], u = raw > 0 && Math.max(1, Math.round(raw)) === u0 ? raw : u0; // FEAT-05: the P6 fraction, unless edited since
     R(++xi, taskIds[a.id], PROJ, rsrcIds[rid], HPD * a.dur * u, HPD * a.dur * u, u, u);
   }
   L.push('%E');

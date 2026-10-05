@@ -1,7 +1,7 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
 import { jobs as wsJobs } from '../workspace/shell/jobStore.js';
 import { tr as trWs } from '../i18n/index.js';
-import { decodeXERBytes, writeBackXER, writeXER, xerToProject } from '../io/xer.js';
+import { decodeXERBytes, writeBackXER, writeXER, xerToProject, markSoftLinks } from '../io/xer.js';
 import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck } from '../io/xerExport.js';
 import * as fflate from 'fflate';
 import { importWithTemplates } from '../io/xlsxTemplates.js';
@@ -232,7 +232,7 @@ export const ioActions = {
   onExportXER() {
     if (!this.project || !this.E) return;
     const c = this._custom && this.project.key === 'custom' ? this._custom : null; // keep the source file's status, actuals, calendars and options (F03)
-    const xer = writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null });
+    const xer = markSoftLinks(writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null }), this.project); // FEAT-23: soft links keep their marker
     this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');
   },
   // Export to P6 dialog (F03): a saved version of a Projects-store project, checked before download.

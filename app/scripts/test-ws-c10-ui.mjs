@@ -242,7 +242,7 @@ if (want('F42')) {
   ok((await text('f42-step')).toLowerCase().includes('step 8 of 8'), 'next x7 reaches the last step');
   ok(await pg.isVisible(T('f42-result')), 'the last step shows the values');
   ok((await text('f42-k-duration')).includes('93 wd'), 'duration 93 wd');
-  ok((await text('f42-k-finish')).includes('21-Nov-24'), 'finish 21-Nov-24');
+  ok((await text('f42-k-finish')).includes('20-Nov-24'), 'finish 20-Nov-24 (the last working day)');
   ok((await text('f42-k-cost')).includes('1.12m'), 'total cost 1.12m');
   ok((await pg.$$('[data-testid^="f42-as-"][data-ok="1"]')).length === 6, 'all six asserted values hold');
   ok((await pg.$$('[data-testid^="f42-critical"] .c4-mono')).length > 5, 'critical activities listed');

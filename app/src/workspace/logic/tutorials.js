@@ -30,10 +30,10 @@ export function tutorialResult(E, project, start = '2024-07-15') {
   const c = E.solveCPM(project), k = E.computeCosts(project, c);
   const critical = project.activities.filter(a => c.critical.has(a.id)).sort((a, b) => c.ES[a.id] - c.ES[b.id] || a.id.localeCompare(b.id, undefined, { numeric: true }))
     .map(a => ({ id: a.id, name: a.name, es: c.ES[a.id], ef: c.EF[a.id] }));
-  return { activities: project.activities.length, start, finish: addDays(start, c.makespan), duration: c.makespanWd, elapsed: c.makespan, timeCost: k.timeCost, idleCost: k.idleCost, total: k.total, damages: k.penalty, critical };
+  return { activities: project.activities.length, start, finish: addDays(start, E.finishDayOf(c.makespan)), duration: c.makespanWd, elapsed: c.makespan, timeCost: k.timeCost, idleCost: k.idleCost, total: k.total, damages: k.penalty, critical };
 }
 /** the asserted values of the Riverside walkthrough (TUT1) */
-export const TUT1 = { activities: 30, start: '2024-07-15', finish: '2024-11-21', duration: 93, total: 1122350, damages: 0 };
+export const TUT1 = { activities: 30, start: '2024-07-15', finish: '2024-11-20', duration: 93, total: 1122350, damages: 0 };
 /** one row per asserted value: expected, actual, ok */
 export function assertTutorial(r, want = TUT1) {
   const row = (k, e, a, fmt = String) => ({ k, expected: fmt(e), actual: fmt(a), ok: e === a });
