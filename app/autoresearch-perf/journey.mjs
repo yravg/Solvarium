@@ -9,13 +9,20 @@ import { openTab } from '../scripts/nav-lib.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
-const URL0 = arg('--url', 'http://localhost:33130');
+const URL0 = arg('--url', arg('--serve', '') ? 'http://localhost:' + arg('--port', '33132') + '/' : 'http://localhost:33130');
 const WIDTHS = arg('--widths', '1440,1280,1024').split(',').map(Number);
 const FULL = Number(arg('--full-width', '1440'));
 const XER = arg('--xer', '');
 const WINDOWS = arg('--windows', 'all');
 const OUT = arg('--out', '');
 const THROTTLE = Number(arg('--throttle', '1'));
+// --serve <dist dir>: start vite preview on --port (default 33132) for the run (no separate server process)
+let srv = null;
+if (arg('--serve', '')) {
+  const { spawn } = await import('node:child_process');
+  srv = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', arg('--serve', ''), '--port', arg('--port', '33132'), '--strictPort'], { stdio: 'ignore' });
+  for (let i = 0; i < 80; i++) { try { if ((await fetch(URL0)).ok) break; } catch { /* starting */ } await new Promise(r => setTimeout(r, 250)); }
+}
 const out = { url: URL0, at: new Date().toISOString(), throttle: THROTTLE, loads: [], steps: [], windows: [] };
 const log = (...a) => console.log(...a);
 
@@ -134,5 +141,6 @@ for (const width of WIDTHS) {
   await ctx.close();
 }
 await browser.close();
+if (srv) srv.kill();
 if (OUT) writeFileSync(OUT, JSON.stringify(out, null, 1));
 log('done; page errors:', (out.errors || []).length);
