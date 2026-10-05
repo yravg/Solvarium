@@ -3,7 +3,7 @@
 The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-05 (local main db16f092, level with origin (0 ahead, 0 behind, checked 2026-10-05): PlanLab wave 6 closed, IMP-007 and NFR-003 partial; full gate 108 pass, test:deploy fails on Windows only; PlanLab PRD 221 done / 36 partial / 7 missing, open rows in section 4 of `docs/prds/planlabai.prd.md`)
+Updated: 2026-10-05 (main 381824a2 pushed by the /continue session, then f9084ae8 by the models session; level with origin. On main since 4e6cf335: WS-001 subdomain per organisation in the API (Hub card T-64-01, now at agent-test-audit), HCK-006 explanations in batches of 40, `.gitattributes` LF for deploy scripts, `.csv` in the drop text, #pill full stop. NFR-003: alert scoring and the F80 optimiser off the page are built on branch `worktree-agent-a35274f4ca6ff6775` (0512f0ed), NOT merged: another session has the F80 half uncommitted in the main checkout, see HANDOFF. Gate on 381824a2 in a clean worktree: build, single-file size and 13 touched suites pass; full gate not rerun. PlanLab PRD 221 done / 36 partial / 7 missing, open rows in section 4 of `docs/prds/planlabai.prd.md`)
 
 ## Where things are
 - Repo `yraveragework/yraverageSchedMate`. On `main`: PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing).
