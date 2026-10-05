@@ -29,6 +29,8 @@ import { levelAsync } from '../src/analysis/parity/spiderDragPool.js';
 import * as ST from '../src/alerts/store.js';
 import * as MST from '../src/workspace/logic/resMaster.js';
 import { determinism, runBench } from '../src/workspace/logic/perfMonitor.js';
+import { simulate } from '../src/analysis/risk/mc.js';
+import { nodeWorkers, plainResult } from './mc-lib.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -73,6 +75,7 @@ export { offPageThen, offPage } from ${at('workspace/logic/offPage.js')};
 export * as MST from ${at('workspace/logic/resMaster.js')};
 export * as PM from ${at('workspace/logic/perfMonitor.js')};
 export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.js')};
+export * as MC from ${at('analysis/risk/mcPool.js')};
 export { fragnetAnswer } from ${at('agent/analysisLive.js')};
 ` }), E = kit.E;
 
@@ -405,6 +408,20 @@ console.log('NFR-003 the Drag Lab table leaves the page');
   eq([ts.pending, ts.rows, spawned.offpage - s0, page.airl > 0], [undefined, PE.computeDragTable(sm.project, { mode: 'airl', order: sm.order }).rows, 0, true], 'under 2,000 activities the table is made at once on the page');
   const appSrc = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   ok(appSrc.includes('dlTableSrc.pending ?') && appSrc.includes('rows in the background, the page stays free'), 'the Drag Lab caption says the rows are being computed in the background');
+}
+
+console.log('NFR-003 the resource-constrained Monte Carlo is already off the page');
+{
+  // mc.js engineSolver places every iteration with airl when opts.rc; it runs inside createRunner, in mc.worker.js (mcPool startSimulation). The page
+  // only solves the deterministic CPM (prepare). Here: the pool on worker_threads twins of mc.worker.js (mc-lib nodeWorkers), the page bundle counted.
+  const p = chain(2000), inputs = Object.fromEntries(p.activities.map(a => [a.id, { o: a.dur, ml: a.dur, p: a.dur + 2 }]));
+  const payload = { project: p, cfg: { inputs }, opts: { iterations: 100, seed: 7, rc: true } };
+  const nw = nodeWorkers(); let spawnedMc = 0; const spawn = () => { spawnedMc++; return nw.spawn(); };
+  page.airl = 0;
+  const res = await new Promise((resolve, reject) => kit.MC.startSimulation(payload, { onDone: resolve, onError: reject }, { spawn, workers: 2 }));
+  eq([res.ok, res.rc, res.engine, res.iterations, spawnedMc, page.airl], [true, true, 'solveCPM', 100, 1, 0], 'an RC run of 2,000 activities: every iteration levelled in the pool (one block, one worker), nothing levelled on the page');
+  nw.cleanup();
+  eq(plainResult(res), plainResult(simulate(p, payload.cfg, payload.opts)), 'the pooled result equals the one-process simulate() with rc');
 }
 
 console.log('NFR-003 what stays on the page: the CPM of an edit, up to the lazy threshold');
