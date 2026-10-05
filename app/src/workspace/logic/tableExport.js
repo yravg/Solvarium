@@ -1,8 +1,8 @@
 // Any table to CSV (UTF-8 BOM), JSON, self-contained HTML and XLSX (F12, SP-11-19 / SP-AA-05). A table is { title, cols: [label], rows: [[cell]] }; the
 // caller decides which rows and columns (the Gantt table as filtered and collapsed on screen, or a project table). Pure.
 import { writeXlsx } from '../../analysis/quality/xlsx.js';
+import { csvCell } from '../../util/csv.js';
 
-const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = (v) => (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? +v : v);
 

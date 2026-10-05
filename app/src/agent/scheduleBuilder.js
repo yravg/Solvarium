@@ -6,6 +6,7 @@
 import en from '../i18n/en.js';
 import id from '../i18n/id.js';
 import { fmt } from '../i18n/index.js';
+import { isoAddDays as addDays } from '../util/dates.js'; // CODE-17
 
 const TABLES = { en, id };
 /** String in the builder's own language (the language the planner writes in), English per missing key. */
@@ -64,7 +65,6 @@ export function columnsFor(detail) {
 
 // ---------- answers → dates and calendar ----------
 const isIso = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !Number.isNaN(Date.parse(s + 'T00:00:00Z'));
-const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 /** Start date from the answer (yyyy-mm-dd), else `today`. */
 export const startOf = (answers, today) => (isIso(String(answers.start || '').trim()) ? String(answers.start).trim() : today);
 /** Working days per week from the calendar answer: 5 (default), 6 or 7. */

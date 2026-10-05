@@ -19,7 +19,7 @@ import { leverAllows, addLinks, writeSoftLogic, resolveExclusion } from './optSo
 import { changeSet } from './scenarioOps.js';
 import { loeHold, reserveLOE, loeLoading } from './loeLoading.js';
 import { resolveEditIntent, applyEdits, compareCriticalPath, resolveGenerativeIntent } from '../../agent/agent.js';
-import { applyIntent, whatIfRows, whatIfTable } from '../../agent/generative.js';
+import { applyIntent, whatIfRows, whatIfTable } from './generative.js';
 import { markSoftLinks } from '../../io/xer.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;

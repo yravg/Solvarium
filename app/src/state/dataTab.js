@@ -1,5 +1,6 @@
 // Guided tour, the Data tab editor (draft, validation, apply) and the j30/j120 benchmarks. Mixed into App (T-08-01).
 import { contractError, growCalendars } from './shared.js';
+import { commitEdit } from './commit.js';
 import { dataCrashError as crashError } from '../crash/validate.js';
 import { parseNum } from '../i18n/format.js';
 import { parsePredText } from '../util/preds.js';
@@ -130,23 +131,13 @@ export const dataTabActions = {
       calendars: growCalendars(E, p.calendars, horizon, day0, acts.some(a => a.cal === 'wd5' || a.cal === 'all7')),
     };
     if (errors.length) { this.setState({ draftErrors: errors }); return; }
-    const cpm = E.solveCPM(proj);
-    if (!cpm.ok) { this.setState({ draftErrors: [{ msg: cpm.error }] }); return; }
-    this.snapUndo('Apply');
-    this.toastUndo('Data applied · ' + this._undo.before + ' → ' + this.span(cpm) + ' ' + this.unit());
-    const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
-    this.project = this.spiderSyncEdit(proj); this.baseline = cpm; // the Spider source follows the edit (io/spiderEdit.js)
-    this.order = E.makeOrder(proj, 'LST'); this.orderRule = 'LST';
-    this.leveled = null; this.levelEvents = null; this._opt = null; this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
-    this.stopLoop();
-    this.setState({
-      display: 'cpm', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: 0 },
-      draftErrors: [], draft: null, editRev: this.state.editRev + 1, selection: null, lastMove: null,
-      dragLab: { ...this.state.dragLab, zeroed: null, results: {} }, convRev: this.state.convRev + 1,
+    // the one commit path (state/commit.js): undo, Spider source follows, LST order, caches and view reset, a Spider plan levelled again
+    const r = commitEdit(this, 'Apply', proj, {
+      toast: (cpm, before) => 'Data applied · ' + before + ' → ' + this.span(cpm) + ' ' + this.unit(),
+      parity: 'data edits applied',
+      update: (cpm) => ['data', 'Data edits applied', proj.activities.length + ' activities · CPM ' + this.span(cpm) + this.unit()],
     });
-    this.parityStale('data edits applied');
-    if (hadSpiderPlan && this.spiderOn()) this.spiderLevelRun({}, { silent: true }); // a Spider plan is levelled again on the edited project
-    this.pushUpdate('data', 'Data edits applied', proj.activities.length + ' activities · CPM ' + this.span(cpm) + this.unit());
+    if (!r.ok) this.setState({ draftErrors: [{ msg: r.error }] });
   },
   // ---------- benchmarks ----------
   runBench(key) {

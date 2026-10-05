@@ -5,7 +5,7 @@
 //   chatWire(app, msg)        the dispatcher agentSend calls (a promise for the strategy generator, a plain reply otherwise)
 //   chatScenarios(app, msg)   "Compare: A vs B; C" and "what if X" -> one scenario per what-if (creator agent, parent = the schedule on screen,
 //                             note = the sentence) + the comparison table (finish, delta, cost, peak). Plain edits and generative what-ifs
-//                             (agent/generative.js) both land here; a name that does not resolve is a question, never a guess.
+//                             (workspace/logic/generative.js) both land here; a name that does not resolve is a question, never a guess.
 //   chatGenerate(app, intent) "generate 5 strategies" -> the Pareto front of lever strategies (workspace/logic/generate.js) as a table, kept on
 //                             app._genStrategies; chatSaveTop: "save the top 3" turns them into scenarios.
 //   chatTlChart(app, msg)     "make a TL chart [from 0 to 1200 in 12 spans]" -> a NEW chart in the library, the mapping used, what was left off, and a
@@ -17,7 +17,7 @@ import { generateAsync } from './generateAsync.js';
 import { parseGeometry, deriveChart, libraryOf, addChart, toF72 } from '../../analysis/tlchart/derive.js';
 import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
 import { resolveGenerativeIntent } from '../../agent/agent.js';
-import { applyIntent, whatIfRows, whatIfTable } from '../../agent/generative.js';
+import { applyIntent, whatIfRows, whatIfTable } from './generative.js';
 import { tr } from '../../i18n/index.js';
 import { WANTS_GENERATIVE } from './generativeGate.js';
 import '../../i18n/ws/register.js'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along

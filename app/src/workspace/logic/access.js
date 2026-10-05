@@ -17,6 +17,7 @@
 //   setChat / postMessage / visibleThreads    chat threads: off by default, they follow the access rights
 //   securityCard(org)                         what protects the data, checked against the organisation's own settings
 import { argDigest } from './cmdRegistry.js';
+import { csvCell } from '../../util/csv.js';
 
 export const GROUPS = ['schedule', 'cost', 'progress', 'notes'];
 export const LEVELS = ['none', 'read', 'write'];
@@ -254,7 +255,6 @@ export function securityCard(org, o = {}) {
 }
 
 // ---------------------------------------------------------------- audit log
-const csvCell = (v) => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export const auditCsv = (org) => [['At', 'User', 'Action', 'Target', 'Detail'], ...org.audit.map(r => [r.at, r.user, r.action, r.target, r.detail])].map(l => l.map(csvCell).join(',')).join('\r\n') + '\r\n';
 
 // ---------------------------------------------------------------- the Riverside organisation (demo)
