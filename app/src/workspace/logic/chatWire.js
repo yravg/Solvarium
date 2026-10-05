@@ -1,38 +1,90 @@
-// Chat skills that sit on workspace logic (SCN-003, TLC-004, TLC-010). state/agentChat.js agentSend loads this module only when the wording asks for
-// one of them, so nothing here is in the entry script. Each skill returns the agent reply ({ role, text, ... }) or null (the normal chat path goes on).
+// Chat skills that sit on workspace logic (SCN-003, TLC-004, TLC-010, GEN-014, GEN-015). state/agentChat.js agentSend loads this module only when
+// the wording asks for one of them, so nothing here is in the entry script. Each skill returns the agent reply ({ role, text, ... }) or null (the
+// normal chat path goes on).
 //
-//   chatWire(app, msg)        the dispatcher agentSend calls
-//   chatScenarios(app, msg)   "Compare: A vs B; C" -> one scenario per what-if (creator agent, parent = the schedule on screen) + the comparison table
+//   chatWire(app, msg)        the dispatcher agentSend calls (a promise for the strategy generator, a plain reply otherwise)
+//   chatScenarios(app, msg)   "Compare: A vs B; C" and "what if X" -> one scenario per what-if (creator agent, parent = the schedule on screen,
+//                             note = the sentence) + the comparison table (finish, delta, cost, peak). Plain edits and generative what-ifs
+//                             (agent/generative.js) both land here; a name that does not resolve is a question, never a guess.
+//   chatGenerate(app, intent) "generate 5 strategies" -> the Pareto front of lever strategies (workspace/logic/generate.js) as a table, kept on
+//                             app._genStrategies; chatSaveTop: "save the top 3" turns them into scenarios.
 //   chatTlChart(app, msg)     "make a TL chart [from 0 to 1200 in 12 spans]" -> a NEW chart in the library, the mapping used, what was left off, and a
 //                             report (Markdown) with the chart embedded as an SVG image
 import { promptScenarios } from './optRun.js';
 import { scenarioMeta } from './scenarioOps.js';
+import { strategyTable } from './generate.js';
+import { generateAsync } from './generateAsync.js';
 import { parseGeometry, deriveChart, libraryOf, addChart, toF72 } from '../../analysis/tlchart/derive.js';
 import { setupOf, lobModel, lobScene, lobSvg } from './lob.js';
+import { resolveGenerativeIntent } from '../../agent/agent.js';
+import { applyIntent, whatIfRows, whatIfTable } from '../../agent/generative.js';
+import { tr } from '../../i18n/index.js';
+import '../../i18n/ws/register.js'; // the ws.pls strings are lazy; this module is lazy too, so it brings them along
 
 export const WANTS_SCENARIOS = /^\s*(?:compare|what\s+if)\b.*(?:\svs\.?\s|\sversus\s|;)/i;
 export const WANTS_TLCHART = /\b(?:make|create|build|draw|derive)\b.*\b(?:tl|time[- ]location)\s+chart\b/i;
+// GEN-013 wording that reaches resolveGenerativeIntent (the same alternation sits in agentChat.js agentSend; test:generative compares them)
+export const WANTS_GENERATIVE = /^\s*(?:what\s+if|bagaimana\s+(?:jika|kalau|bila))\b|\b(?:another|second|one\s+more|extra|additional)\s+\w|^\s*(?:tambah(?:kan)?|sewa|mobilisasi)\s|\b(?:in\s+parallel|at\s+the\s+same\s+time|concurrently|simultaneously|secara\s+paralel|bersamaan|sekaligus)\b|^\s*(?:overlap|swap|tukar|exchange)\s|^\s*(?:double|gandakan)\s+(?!the\s+duration|durasi)|\b(?:before|sebelum|ahead\s+of|prior\s+to)\s+(?:#|[A-Z]{2,})|\b(?:sequence|urutan)\b.*\b(?:to|as|menjadi|jadi):?\s|\b(?:method|metode)\b|(?=.*\b(?:downtime|monsoon|musim\s+hujan|cuaca|weather)\b).*\d+\s*%|\b(?:generate|explore|enumerate|buat(?:kan)?|hasilkan|jelajahi)\b.*\b(?:strateg|option|opsi|alternati|pilihan)|^\s*(?:save|keep|simpan)\s+(?:the\s+)?(?:top\s+)?\d+|\b(?:capacity|kapasitas|pool)\b.*\d|\bonly\s+(?:had|have|has)\s+(?:\d|one|two|three)/i;
+
+const solverOf = (app) => { const S = app.schedule(); return { solve: (p) => { const r = S.cpm(p); return { makespan: app.span(r), res: r }; }, cost: (p, r) => { try { return S.costs(p, r.res).total; } catch { return null; } } }; }; // AGT-001
+const lodge = (app, list, s, live, note) => {
+  const meta = scenarioMeta(list, { name: s.name, creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
+  return { ...meta, note, prompt: s.prompt, intent: s.intent || null, project: app.cloneProject(s.project), base: app.cloneProject(live).activities, order: (s.order || app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: false };
+};
+const bump = (app) => { app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 })); };
 
 export function chatScenarios(app, msg) {
-  const live = app.project, S = app.schedule(); // AGT-001
-  const solve = (p) => { const r = S.cpm(p); return { makespan: app.span(r), res: r }; };
-  const cost = (p, r) => { try { return S.costs(p, r.res).total; } catch { return null; } };
+  const live = app.project, { solve, cost } = solverOf(app);
   const x = promptScenarios(live, msg, solve, cost);
-  if (!x.scenarios.length) return null;
+  if (!x.scenarios.length) {
+    const q = x.skipped.length === 1 && resolveGenerativeIntent(live, x.skipped[0].prompt);
+    return q ? { role: 'agent', mode: 'rules', chips: [], warn: true, text: x.skipped[0].why } : null; // a question from the generative parser; else the normal chat path answers
+  }
+  return landScenarios(app, x, msg);
+}
+function landScenarios(app, x, msg) {
+  const live = app.project;
   let list = app.scenarios || [];
   const names = [];
-  for (const s of x.scenarios) {
-    const meta = scenarioMeta(list, { name: s.name, creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
-    names.push(meta.name);
-    list = [...list, { ...meta, prompt: s.prompt, note: s.prompt, project: app.cloneProject(s.project), base: app.cloneProject(live).activities, order: (app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: false }];
-  }
-  app.scenarios = list; app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 }));
-  const n = x.scenarios.length;
+  for (const s of x.scenarios) { const e = lodge(app, list, s, live, x.scenarios.length === 1 ? String(msg).trim() : s.prompt); names.push(e.name); list = [...list, e]; }
+  app.scenarios = list; bump(app);
+  const n = x.scenarios.length, caveats = x.scenarios.flatMap(s => [...(s.notes || []), ...(s.caveats || [])].map(c => `- ${s.name}: ${c}`));
   return {
     role: 'agent', mode: 'rules', chips: [], scenarios: names,
     text: [`${n} scenario${n > 1 ? 's' : ''} created from one request (finish in ${app.unit()}, CPM). The open schedule is unchanged; switch, review or merge them in the Scenarios window.`, '', x.table,
+      ...(caveats.length ? ['', 'Reading the what-if:', ...caveats] : []),
       ...(x.skipped.length ? ['', 'Not made:', ...x.skipped.map(k => `- "${k.prompt}": ${k.why}`)] : [])].join('\n'),
   };
+}
+/** GEN-013 model path: one intent object (from the model's JSON) validated by applyIntent, then a scenario + table like the rules path; a refusal is a question */
+export function chatIntentScenario(app, intent, msg) {
+  const live = app.project, { solve, cost } = solverOf(app), r = applyIntent(live, intent);
+  if (!r.ok) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: r.clarify };
+  const sc = { name: String(msg || r.summary).slice(0, 60), prompt: msg, intent, project: r.project, changeSet: r.changeSet, notes: r.notes, caveats: r.caveats, order: r.order };
+  const rows = whatIfRows([{ name: 'Open schedule', project: live }, sc], solve, cost);
+  return landScenarios(app, { scenarios: [sc], skipped: [], rows, table: whatIfTable(rows) }, msg);
+}
+
+// GEN-015: the strategy generator from chat. The front stays on the app (not persisted) until "save the top N".
+export async function chatGenerate(app, intent) {
+  const live = app.project, n = Math.max(1, Math.min(12, intent.n || 5)), opt = (live.ext || {}).OPT || {};
+  const g = await generateAsync(live, { levers: opt.levers, exclusion: opt.exclusion, cfg: opt.cfg, maxStrategies: n, budgetMs: intent.budgetMs || 8000, seed: 12, objective: intent.objective || 'finish' });
+  if (app.project !== live) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_dropped') };
+  app._genStrategies = { project: live, g };
+  const base = Object.fromEntries(live.resources.map(r => [r.id, r.cap]));
+  const text = [tr('ws.pls.gen_title', { n: g.strategies.length, tried: g.tried, space: g.space.size }), '', strategyTable({ ...g, base0: base }, app.unit()), '',
+    tr('ws.pls.gen_front', { front: g.front }), ...g.strategies.flatMap(s => (s.caveats.length ? [`- ${s.label}: ${s.caveats.join(' ')}`] : [])),
+    ...(g.why === 'budget' ? [tr('ws.pls.gen_budget')] : []), ...(g.skipped.exclusion || g.skipped.windows ? [tr('ws.pls.gen_skipped', { x: g.skipped.exclusion, w: g.skipped.windows })] : []), '', tr('ws.pls.gen_save')].join('\n');
+  return { role: 'agent', mode: 'rules', chips: [], strategies: g.strategies.map(s => ({ rank: s.rank, label: s.label, finish: s.finish, cost: s.cost })), text };
+}
+export function chatSaveTop(app, intent) {
+  const held = app._genStrategies;
+  if (!held || held.project !== app.project || !held.g.strategies.length) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_none') };
+  const take = held.g.strategies.slice(0, Math.max(1, intent.n || 3)), live = app.project;
+  let list = app.scenarios || []; const names = [];
+  for (const s of take) { const e = lodge(app, list, { name: s.label, prompt: intent.text, project: s.project, order: s.order }, live, `Generated strategy ${s.rank}: ${s.caveats.join(' ') || 'as planned'}`); names.push(e.name); list = [...list, e]; }
+  app.scenarios = list; bump(app);
+  return { role: 'agent', mode: 'rules', chips: [], scenarios: names, text: tr('ws.pls.gen_saved', { n: names.length, names: names.join(', ') }) };
 }
 
 /** The chart as an SVG string, drawn by the same functions the time-location window uses. */
@@ -59,4 +111,15 @@ export function chatTlChart(app, msg) {
   };
 }
 
-export const chatWire = (app, msg) => (WANTS_TLCHART.test(msg) ? chatTlChart(app, msg) : WANTS_SCENARIOS.test(msg) ? chatScenarios(app, msg) : null);
+/** generative wording -> the strategy generator (promise), save the top N, or a scenario per what-if; null when the sentence is none of these */
+export function chatGenerative(app, msg) {
+  if (!WANTS_GENERATIVE.test(msg)) return null;
+  const g = resolveGenerativeIntent(app.project, msg);
+  if (g && g.kind === 'generate') return chatGenerate(app, g);
+  if (g && g.kind === 'save_top') return chatSaveTop(app, g);
+  if (g && g.kind === 'clarify') return { role: 'agent', mode: 'rules', chips: [], warn: true, text: g.question };
+  return g || /^\s*what\s+if\b/i.test(msg) ? chatScenarios(app, msg) : null;
+}
+
+export const chatWire = (app, msg) => (WANTS_TLCHART.test(msg) ? chatTlChart(app, msg) : WANTS_SCENARIOS.test(msg) ? chatScenarios(app, msg) : chatGenerative(app, msg));
+export const chatWireAsync = async (app, msg) => chatWire(app, msg);

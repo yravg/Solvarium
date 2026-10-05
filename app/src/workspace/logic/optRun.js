@@ -16,9 +16,10 @@
 import * as E from '../../engine/engine.js';
 import { airlOptimize, sequenceAnnealer, priceSchedule, caveatsFor } from './skillEngines.js';
 import { leverAllows, addLinks, writeSoftLogic, resolveExclusion } from './optSoft.js';
-import { changeSet, compareRows } from './scenarioOps.js';
+import { changeSet } from './scenarioOps.js';
 import { loeHold, reserveLOE, loeLoading } from './loeLoading.js';
-import { resolveEditIntent, applyEdits, compareCriticalPath } from '../../agent/agent.js';
+import { resolveEditIntent, applyEdits, compareCriticalPath, resolveGenerativeIntent } from '../../agent/agent.js';
+import { applyIntent, whatIfRows, whatIfTable } from '../../agent/generative.js';
 import { parseXER, writeXER } from '../../io/xer.js';
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -208,18 +209,23 @@ export async function parallelRestarts(project, o = {}, spawn = browserWorker) {
 }
 
 // ---- several what-ifs from one prompt (SCN-003): "add 10% to #Piling vs add 30% to #Piling; delay #Roof by 5 days"
+// GEN-014: a part may also be a generative what-if (another vessel, a sequence, a method, downtime): resolveGenerativeIntent -> applyIntent.
 export function promptScenarios(project, message, solve, cost = null) {
-  const parts = String(message || '').replace(/^\s*(?:compare|what\s+if)\s*:?\s*/i, '').split(/\s+(?:vs\.?|versus)\s+|\s*;\s*/i).map(s => s.trim()).filter(Boolean);
+  const parts = String(message || '').replace(/^\s*(?:compare|what\s+if|bagaimana\s+(?:jika|kalau))\s*:?\s*/i, '').split(/\s+(?:vs\.?|versus|lawan)\s+|\s*;\s*/i).map(s => s.trim()).filter(Boolean);
   const scenarios = [], skipped = [];
   for (const prompt of parts) {
     const r = resolveEditIntent(project, prompt);
-    if (r.ok) scenarios.push({ name: prompt.slice(0, 60), prompt, edits: r.proposal.edits, project: { ...project, ...applyEdits(project, r.proposal.edits) } });
-    else skipped.push({ prompt, why: (r.warnings || []).join(' ') || 'not an edit I can make' });
+    if (r.ok) { scenarios.push({ name: prompt.slice(0, 60), prompt, edits: r.proposal.edits, project: { ...project, ...applyEdits(project, r.proposal.edits) } }); continue; }
+    const g = r.kind === 'unknown' ? resolveGenerativeIntent(project, prompt) : null;
+    if (g && g.kind !== 'clarify' && g.kind !== 'generate' && g.kind !== 'save_top') {
+      const x = applyIntent(project, g);
+      if (x.ok) { scenarios.push({ name: prompt.slice(0, 60), prompt, intent: g, project: x.project, changeSet: x.changeSet, notes: x.notes, caveats: x.caveats, order: x.order }); continue; }
+      skipped.push({ prompt, why: x.clarify }); continue;
+    }
+    skipped.push({ prompt, why: g && g.kind === 'clarify' ? g.question : (r.warnings || []).join(' ') || 'not an edit I can make' });
   }
-  const rows = compareRows([{ name: 'Open schedule', project }, ...scenarios], solve, cost);
-  const sign = (d) => (d > 0 ? '+' : '') + d;
-  const table = ['| Scenario | Finish | Change (days) | Cost |', '|---|---|---|---|', ...rows.map((r, i) => `| ${r.name} | ${r.finish} | ${i ? sign(r.delta) : ''} | ${r.cost == null ? '' : Math.round(r.cost)} |`)].join('\n');
-  return { scenarios, skipped, rows, table };
+  const rows = whatIfRows([{ name: 'Open schedule', project }, ...scenarios], solve, cost);
+  return { scenarios, skipped, rows, table: whatIfTable(rows) };
 }
 
 // ---- any two schedules (CMP-001). solve(project) -> the plan to compare on (CPM or a levelled plan); it must carry S, F, makespanWd, critical or TF.
