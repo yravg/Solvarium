@@ -13,6 +13,7 @@ import { overlaySchedule } from '../src/alerts/overlay.js';
 import { parseDisruption } from '../src/alerts/disruption.js';
 import { candidatePlan, contextOf, computeCandidate } from '../src/alerts/recommend.js';
 import { recoveryByOptimiser } from '../src/analysis/forensics/recovery.js';
+import { optimiseScenario } from '../src/workspace/logic/optRun.js';
 import { draftFragnet } from '../src/agent/analysisLive.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { createSolver } from '../src/engine/arcl.js';
@@ -63,6 +64,7 @@ const kit = await loadKit({ plugins: [counting], extra: `export { levelResults }
 export * as O from ${at('alerts/overlay.js')};
 export * as R from ${at('alerts/recommend.js')};
 export * as RV from ${at('analysis/forensics/recovery.js')};
+export * as OR from ${at('workspace/logic/optAsync.js')};
 ` }), E = kit.E;
 
 const act = (id, dur, preds = [], more = {}) => ({ id, name: id, dur, preds: preds.map(p => ({ id: p, type: 'FS', lag: 0 })), req: {}, ...more });
@@ -228,6 +230,14 @@ console.log('NFR-003 the analysis windows that level a variant leave the page');
   eq([ro, ...used(s0)], [recoveryByOptimiser(r0, [ev], { maxEvals: 20 }), 1, 0, 0], 'recovery on 2,000 activities: levelled and searched in one worker, the list the page gives');
   const t0 = { ...r0, project: tiny }, tev = draftFragnet('fragnet: late steel delivery, 8 days before A10 on 14/02/2024', tiny, '2024-01-01').ev; s0 = none();
   eq([await kit.RV.recoveryAsync(t0, [tev], { maxEvals: 20 }), spawned.offpage - s0, page.airl > 0], [recoveryByOptimiser(t0, [tev], { maxEvals: 20 }), 0, true], 'under 2,000 activities: on the page, as before');
+
+  // F80 scenario optimiser (optRun.js): the search of the Optimise button
+  const noStats = ({ stats, ...x }) => x, oo = { run: 'r1', maxEvals: 20, seed: 12 }; // stats carry the wall clock of the run
+  s0 = none();
+  const xo = await kit.OR.optimiseAsync(live, oo);
+  eq([noStats(xo), ...used(s0)], [noStats(optimiseScenario(live, oo)), 1, 0, 0], 'F80 Optimise on 2,000 activities: searched and levelled in one worker, the scenario the page gives');
+  s0 = none();
+  eq([noStats(await kit.OR.optimiseAsync(tiny, oo)), spawned.offpage - s0, page.airl > 0], [noStats(optimiseScenario(tiny, oo)), 0, true], 'under 2,000 activities: on the page, as before');
 }
 
 console.log('NFR-003 Optimize of a domain dataset (ARCL) leaves the page');

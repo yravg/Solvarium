@@ -4,6 +4,7 @@ import { airlChecks, spiderChecks } from './levelResults.js';
 import { placeOrder } from '../../alerts/metrics.js';
 import { contextOf, computeCandidate } from '../../alerts/recommend.js';
 import { recoveryByOptimiser } from '../../analysis/forensics/recovery.js';
+import { optimiseScenario } from './optRun.js';
 
 export const JOBS = {
   airlChecks: (project, order, plan, cpmCrit) => airlChecks(E, project, order, plan, cpmCrit),
@@ -12,6 +13,7 @@ export const JOBS = {
   // ponytail: the context (baseline and do-nothing, two levellings) is made again for every candidate; one job for the whole portfolio if that shows
   candidate: (live, spec, cand, o) => computeCandidate(contextOf(E, live, spec), cand, o),
   recovery: recoveryByOptimiser,
+  optimise: optimiseScenario, // optAsync.js (F80 Optimise)
 };
 
 /** the message handler of the worker files: { name, args } -> { res } | { error } */
