@@ -80,7 +80,7 @@ const S = {
   'ws.pls.engine_spider': ['Spider RSC', 'Spider RSC'],
   'ws.pls.plan_cpm': ['{n} schedule(s) could not be levelled with {engine}: CPM dates.', '{n} jadwal tidak dapat diratakan dengan {engine}: tanggal CPM.'],
   'ws.pls.cap': ['Scenarios kept', 'Skenario disimpan'],
-  'ws.pls.cap_tip': ['How many scenarios are kept per project, 1 to 50 (default 10). The oldest are dropped at the next save. The same setting as Workplace settings, Backups.', 'Jumlah skenario yang disimpan per proyek, 1 sampai 50 (bawaan 10). Yang terlama dibuang pada penyimpanan berikutnya. Pengaturan yang sama dengan Workplace settings, Backups.'],
+  'ws.pls.cap_tip': ['How many scenarios are kept per project, 1 to 50 (default 10). The oldest are dropped at the next save, except pinned ones, the active one and the parents of kept ones. The same setting as Workplace settings, Backups.', 'Jumlah skenario yang disimpan per proyek, 1 sampai 50 (bawaan 10). Yang terlama dibuang pada penyimpanan berikutnya, kecuali yang disematkan, yang aktif, dan induk dari yang disimpan. Pengaturan yang sama dengan Workplace settings, Backups.'],
   'ws.pls.cap_full': ['Limit of {n} reached: a new scenario drops the oldest', 'Batas {n} tercapai: skenario baru membuang yang terlama'],
   'ws.pls.book_fail': ['Excel export failed:', 'Ekspor Excel gagal:'],
   'ws.pls.viz_title': ['Finish by scenario ({unit})', 'Selesai per skenario ({unit})'],
@@ -146,6 +146,11 @@ const S = {
   'ws.pls.wt_head': ['{n} scenario(s) created from one request (finish in {unit}, {plan} plan, the plan of the Scenarios window). The open schedule is unchanged; switch, review or merge them in the Scenarios window.', '{n} skenario dibuat dari satu permintaan (selesai dalam {unit}, rencana {plan}, rencana jendela Skenario). Jadwal terbuka tidak berubah; ganti, tinjau, atau gabungkan di jendela Skenario.'],
   'ws.pls.wt_fell': ['{n} row(s) could not be levelled and show CPM dates.', '{n} baris tidak dapat diratakan dan menampilkan tanggal CPM.'],
   'ws.pls.wt_scenario': ['Scenario', 'Skenario'],
+  // FEAT-28: pinned scenarios survive the cap; a prune is announced
+  'ws.pls.pin': ['Pin', 'Sematkan'],
+  'ws.pls.base_btn': ['Back to base schedule', 'Kembali ke jadwal dasar'],
+  'ws.pls.base_tip': ['Open the schedule that was on screen before the first scenario switch again, without reopening the version. Scenarios are kept.', 'Buka lagi jadwal yang tampil sebelum perpindahan skenario pertama, tanpa membuka ulang versi. Skenario tetap disimpan.'],
+  'ws.pls.pin_tip': ['A pinned scenario is never dropped by the scenario cap (nor is the active one, or the parent of a kept scenario).', 'Skenario yang disematkan tidak pernah dibuang oleh batas skenario (begitu juga yang aktif, atau induk dari skenario yang disimpan).'],
   // FEAT-18: the scenario book from chat
   'ws.pls.book_chat_done': ['Excel scenario book {name}: the open schedule and {n} scenario(s), dates on the {plan} plan (the same book as Export Excel in the Scenarios window).', 'Buku skenario Excel {name}: jadwal terbuka dan {n} skenario, tanggal pada rencana {plan} (buku yang sama dengan Ekspor Excel di jendela Skenario).'],
   'ws.pls.book_chat_none': ['There are no scenarios to export yet. Ask a what-if first (for example "Compare: second HLV vs 30% monsoon downtime").', 'Belum ada skenario untuk diekspor. Ajukan what-if dulu (misalnya "Bandingkan: HLV kedua vs 30% downtime musim hujan").'],

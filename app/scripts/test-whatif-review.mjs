@@ -163,5 +163,26 @@ console.log('FEAT-14 the model can propose a what-if and a constraint');
   ok(r.ok && r.kind === 'set_constraint' && r.proposal.edits.some(e => e.activityId === 'A16'), 'resolveEditIntent takes the model set_constraint op');
 }
 
+console.log('FEAT-28 the scenario cap keeps pinned, active and parent scenarios and says what it drops');
+{
+  const { pruneScenarios } = await import('../src/state/scenarios.js');
+  const L = Array.from({ length: 14 }, (_, i) => ({ id: 's' + i, name: 'S' + i }));
+  L[0].pinned = true; L[13].parent = 's2'; L[12].variantOf = 's3';
+  const { keep, dropped } = pruneScenarios(L, 10, 's1');
+  const ids = keep.map(s => s.id);
+  ok(['s0', 's1', 's2', 's3'].every(x => ids.includes(x)) && ids.includes('s13') && ids.includes('s12'), 'pinned, active, parent and weather twin survive: ' + ids.join(','));
+  ok(dropped.length + keep.length === 14 && dropped.every(s => !s.pinned) && ids.join() === L.filter(s => ids.includes(s.id)).map(s => s.id).join(), 'the rest is dropped, list order kept');
+  ok(pruneScenarios(L.slice(0, 5), 10).dropped.length === 0, 'under the cap nothing is dropped');
+  ok(src('workspace/windows/F80Window.jsx').includes("'f80-pin-' + s.id") && src('i18n/en.js').includes("'scenarios.pruned'") && src('i18n/id.js').includes("'scenarios.pruned'"), 'F80 has a Pin box; the prune line is EN + ID');
+  ok(src('workspace/windows/F80Window.jsx').includes('data-testid="f80-base"'), 'F80 offers a way back to the base schedule');
+  const K = await loadKit(), app = K.makeApp(E.buildConstruction()), base = app.project;
+  app.scenarios = [];
+  await app.agentSend('What if we run two steel crews in parallel?');
+  app.restoreScenario(app.scenarios[0].id);
+  ok(app.activeScenarioId && app.project.resources.find(x => x.id === 'STL').cap === 6, 'switched into the scenario');
+  ok(app.restoreBase() === true && app.activeScenarioId === null && app.project === base && app.project.resources.find(x => x.id === 'STL').cap === 3, 'restoreBase brings back the open schedule, scenarios kept (' + app.scenarios.length + ')');
+  ok(app.restoreBase() === false, 'a second restoreBase does nothing');
+}
+
 console.log(`\n${n - fails} / ${n} checks OK`);
 process.exit(fails ? 1 : 0);
