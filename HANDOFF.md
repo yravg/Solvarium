@@ -1178,3 +1178,10 @@ Verified: every Node suite in `test.yml`, build, size budget, browser flows e2e-
 - Owner chose "raise the budget" over moving the Models tab to a lazy window. `BUDGET_BYTES` = 2,050,000 in `app/scripts/test-singlefile-size.mjs` and `app/src/workspace/logic/about.js` (F29 size meter); `docs/RELEASE.md`, `CHANGELOG.md`, `CLAUDE.md`, `STATE.md` updated. The 2 MiB ceiling (2,097,152, "never raise") is unchanged: 47 KB remain between budget and ceiling, so the next step is lazy windows, not another raise.
 - Verified: `test:singlefile-size` (1,993,392 B, 2.8 % headroom), `test:ws-c10` 984 checks (hand-computed meter cases redone for the new budget), `test-ws-c10-ui.mjs` `ONLY=F29` on :33033: the three size-meter cases pass.
 - Unrelated finding, not fixed: in that F29 UI run "usage counters toggle ... enabled for the admin" fails (41 pass, 1 fail). It does not read the budget.
+
+## 2026-10-05 Session c4: single-file budget 3,000,000 bytes, ceiling 4 MiB (owner decision)
+
+- The owner asked why the budget was so low. Finding: 2 MiB was a rule written in `docs/RELEASE.md` with no technical reason behind it; the budget is an alarm for accidental growth. The owner agreed to budget 3,000,000 and ceiling 4 MiB (4,194,304). This replaces the "never raise" line; the ceiling is now "owner decision only".
+- Changed: `BUDGET_BYTES` / `CEILING_BYTES` in `app/scripts/test-singlefile-size.mjs` and `app/src/workspace/logic/about.js`, the F29 chip text ("over the 4 MiB ceiling", en / id), the hand-computed meter cases, `docs/RELEASE.md`, `CHANGELOG.md`, `CLAUDE.md`, `STATE.md`.
+- Verified: `test:singlefile-size` (1,993,508 B, 33.5 % headroom), `test:ws-c10` 0 failures, `test:locale-parity` 81, F29 UI size cases on :33033. The unrelated F29 failure "usage counters toggle enabled for the admin" is still there.
+- Costs to watch as the file grows: open time (the loader inflates the script first) and the repository (the file is committed at every release). With the room, lazy windows that show "could not load" offline can move into the single file; not done.

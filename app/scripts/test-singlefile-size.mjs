@@ -1,7 +1,7 @@
 // T-62-01: the single-file build has a size budget that cannot regress silently.
 // Builds dist/ into a temp folder (or reuses one: SINGLE_DIST=dist, as CI does right after `npm run build`),
 // bundles it with build-singlefile.mjs and checks:
-//   1. the file is under BUDGET_BYTES (and BUDGET_BYTES itself stays under the 2 MiB ceiling of docs/RELEASE.md);
+//   1. the file is under BUDGET_BYTES (and BUDGET_BYTES itself stays under the 4 MiB ceiling of docs/RELEASE.md);
 //   2. the gzip payload is exactly the built app: the entry script and every lazy chunk inflate back to the
 //      bytes in dist/, so the page runs the same code the web build does (results identical);
 //   3. the page still has exactly the two inline scripts that "Export ZIP" (io/offlineHtml.js) relies on.
@@ -15,9 +15,9 @@ import { fileURLToPath } from 'node:url';
 
 // Measured 1,612,494 bytes when this budget was set (Oct 2026). Budget = measured + about 10 %, rounded up.
 // Raising it is a decision: change this number and the table in docs/RELEASE.md in the same commit, say why in
-// CHANGELOG.md, and keep it under CEILING_BYTES (2 MiB), the hard limit the release checklist states.
-export const BUDGET_BYTES = 2_050_000;
-export const CEILING_BYTES = 2 * 1024 * 1024;
+// CHANGELOG.md, and keep it under CEILING_BYTES (4 MiB), the hard limit the release checklist states.
+export const BUDGET_BYTES = 3_000_000;
+export const CEILING_BYTES = 4 * 1024 * 1024;
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
@@ -40,7 +40,7 @@ try {
   const html = readFileSync(out, 'utf8'), size = statSync(out).size;
   console.log('== single-file size budget');
   console.log('  single file: ' + size + ' bytes (' + kb(size) + ')   budget: ' + BUDGET_BYTES + ' bytes (' + kb(BUDGET_BYTES) + ')   headroom: ' + ((1 - size / BUDGET_BYTES) * 100).toFixed(1) + ' %');
-  ok(BUDGET_BYTES <= CEILING_BYTES, 'the budget is under the 2 MiB ceiling');
+  ok(BUDGET_BYTES <= CEILING_BYTES, 'the budget is under the 4 MiB ceiling');
   ok(size <= BUDGET_BYTES, 'the single file is under its budget (' + size + ' <= ' + BUDGET_BYTES + ')');
 
   // 2. what is inside: the payload inflates to exactly the built entry script and chunks
