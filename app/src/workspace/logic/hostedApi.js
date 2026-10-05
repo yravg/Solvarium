@@ -40,6 +40,8 @@ export const ROUTES = [
   R('GET', '/health', 'liveness, version and commit', 'none', null, 'system', [200]),
   R('POST', '/api/auth/link', 'mail a one-time sign-in link', 'none', null, 'auth', [200, 400]),
   R('POST', '/api/auth/signin', 'exchange the link for a session', 'none', null, 'auth', [200, 401]),
+  R('POST', '/api/auth/signup', 'sign up with email, password and organisation name; starts the 14-day trial', 'none', null, 'auth', [200, 400, 409]),
+  R('POST', '/api/auth/login', 'sign in with email and password', 'none', null, 'auth', [200, 401]),
   R('POST', '/api/auth/signout', 'end the session', 'none', null, 'auth', [200]),
   R('GET', '/api/auth/me', 'the signed-in user and organisations', 'session', 'viewer', 'auth', [200, 401]),
   R('POST', '/api/orgs', 'create an organisation', 'session', 'viewer', 'organisations', [200, 400, 401]),
