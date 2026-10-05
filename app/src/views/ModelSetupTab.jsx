@@ -12,6 +12,7 @@ const head = { padding: '10px 12px 7px', borderBottom: '1px solid #EAE0CC', disp
 const input = { width: '100%', boxSizing: 'border-box', fontSize: 11.5, padding: '5px 8px', borderRadius: 5, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F', fontFamily: 'inherit' };
 const lbl = { display: 'grid', gridTemplateColumns: '72px 1fr', alignItems: 'center', gap: 8, fontSize: 11.5, color: '#5C6B60' };
 const dot = (c) => ({ width: 8, height: 8, borderRadius: '50%', background: c, flex: 'none' });
+const CUSTOM = '__custom__';
 
 function ProviderCard({ p }) {
   const fields = (form) => {
@@ -19,6 +20,9 @@ function ProviderCard({ p }) {
     return { baseUrl: String(fd.get('baseUrl') || ''), apiKey: String(fd.get('apiKey') || ''), model: String(fd.get('model') || '') };
   };
   const t = p.test || {}, ping = t.ping || {}, cli = p.kind === 'claude-cli'; // Claude (login): no base URL and no key, Connect instead of Save & test
+  // Model: a real dropdown of the models the provider listed (the saved one always included); pick one and it is saved at once. "Custom id…" opens a free field.
+  const models = [...new Set([p.model, ...(p.models || [])].filter(Boolean))];
+  const [custom, setCustom] = React.useState(false);
   const status = p.ready ? ['#2F6B4F', tr('modelsetuptab.connected')] : cli ? ['#C88A2D', tr('modelsetuptab.not_connected')] : p.keySet || !p.needsKey ? ['#C88A2D', tr('modelsetuptab.not_tested')] : ['#B3A88C', tr('modelsetuptab.no_key')];
   return (
     <form data-testid={'model-card-' + p.id} style={{ ...card, display: 'flex', flexDirection: 'column' }}
@@ -42,9 +46,19 @@ function ProviderCard({ p }) {
             {tr(p.storedIn === 'hosted' ? 'models.key_stored_hosted' : p.storedIn === 'server' ? 'models.key_stored_server' : 'models.key_stored_browser')}
           </div>
         ) : null}
-        <label style={lbl}>{tr('modelsetuptab.model')}<input name="model" list={'models-' + p.id} defaultValue={p.model} placeholder={tr('modelsetuptab.model_id')} style={input} />
-          <datalist id={'models-' + p.id}>{p.models.map(m => <option key={m} value={m} label={modelLabel(m)} />)}</datalist>
+        <label style={lbl}>{tr('modelsetuptab.model')}
+          <div style={{ display: 'flex', gap: 6, minWidth: 0 }}>
+            <select name={custom ? undefined : 'model'} value={custom ? CUSTOM : (p.model || '')} className="grant-add" style={{ flex: 1, minWidth: 0 }} data-testid={'model-pick-' + p.id} aria-label={tr('modelsetuptab.model')}
+              onChange={e => { const m = e.target.value; if (m === CUSTOM) { setCustom(true); return; } setCustom(false); if (m && m !== p.model) p.onSave({ model: m }); }}>
+              {!p.model && !custom ? <option value="">{tr('modelsetuptab.model_id')}</option> : null}
+              {models.map(m => <option key={m} value={m}>{modelLabel(m)}</option>)}
+              <option value={CUSTOM}>{tr('modelsetuptab.custom_model')}</option>
+            </select>
+            {custom ? <input name="model" autoFocus defaultValue={p.model} placeholder={tr('modelsetuptab.model_id')} style={{ ...input, flex: 1 }} data-testid={'model-custom-' + p.id}
+              onBlur={e => { const m = e.target.value.trim(); if (m && m !== p.model) p.onSave({ model: m }); }} /> : null}
+          </div>
         </label>
+        {models.length > 1 ? <div style={{ fontFamily: mono, fontSize: 9.5, color: '#8A8264', marginLeft: 80 }}>{tr('modelsetuptab.models_available', { count: models.length })}</div> : null}
         {t.busy ? <div role="status" style={{ fontSize: 11, color: '#8A8264' }}>{tr(cli ? 'modelsetuptab.login_wait' : 'modelsetuptab.testing')}</div>
           : t.ok === true ? <div style={{ fontSize: 11, color: '#2F6B4F' }}>{[tr('modelsetuptab.connected_models_listed', { count: t.count }), t.account, new Date(t.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ')}</div>
           : t.ok === false ? <div role="alert" style={{ fontSize: 11, color: '#B4451F', lineHeight: 1.45 }}>{t.detail}</div> : null}
@@ -55,6 +69,7 @@ function ProviderCard({ p }) {
           <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={t.busy} data-testid={'model-connect-' + p.id}>{tr(cli ? 'modelsetuptab.connect' : 'modelsetuptab.save_test')}</button>
           <button type="button" className="btn sm ghost" onClick={e => p.onSave(fields(e.currentTarget.form))}>{tr('modelsetuptab.save')}</button>
           {p.ready ? <button type="button" className="btn sm ghost" disabled={ping.busy} onClick={p.onPing} data-testid={'model-ping-' + p.id} title={tr('modelsetuptab.test_chat_tip')}>{tr('modelsetuptab.test_chat')}</button> : null}
+          {p.ready && !p.active && p.onUse ? <button type="button" className="btn sm ghost" onClick={p.onUse} data-testid={'model-use-' + p.id} title={tr('modelsetuptab.use_for_chat_tip')}>{tr('modelsetuptab.use_for_chat')}</button> : null}
           <div style={{ flex: 1 }} />
           {p.keySet || p.connected ? <button type="button" className="btn sm ghost" onClick={p.onDisconnect} style={{ color: '#B4451F' }}>{tr('modelsetuptab.disconnect')}</button> : null}
         </div>
