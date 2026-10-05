@@ -71,7 +71,7 @@ const S = {
   'ws.pls.eval_after': ['After', 'Sesudah'],
   'ws.pls.eval_change': ['Change', 'Perubahan'],
   'ws.pls.book_btn': ['Export Excel ({n} sheets)', 'Ekspor Excel ({n} lembar)'],
-  'ws.pls.book_tip': ['One workbook: the schedule on screen and the ticked scenarios (all when none is ticked), one Gantt sheet each in the format of the imported workbook, plus Impact summary (key dates against contract dates, LD exposure), Scope and key dates, Summary and Changes', 'Satu workbook: jadwal di layar dan skenario yang dicentang (semua bila tidak ada yang dicentang), satu lembar Gantt per skenario dalam format workbook yang diimpor, ditambah lembar Summary dan Changes'],
+  'ws.pls.book_tip': ['One workbook: the schedule on screen and the ticked scenarios (all when none is ticked), one Gantt sheet each in the format of the imported workbook, plus Impact summary (key dates with location and wellhead against contract and RFD dates, LD exposure, SIMOP, weather variants with Affected / standby / LD with and without weather, load-out dates, notes), Scope and key dates, Summary and Changes', 'Satu workbook: jadwal di layar dan skenario yang dicentang (semua bila tidak ada yang dicentang), satu lembar Gantt per skenario dalam format workbook yang diimpor, ditambah lembar Summary dan Changes'],
   'ws.pls.book_done': ['Excel scenario book written: {n} Gantt sheets, Impact summary, Scope and key dates, Summary, Changes.', 'Buku skenario Excel ditulis: {n} lembar Gantt, Impact summary, Scope and key dates, Summary, Changes.'],
   'ws.pls.engine': ['Scenario dates', 'Tanggal skenario'],
   'ws.pls.engine_tip': ['The plan behind every scenario date in this window and in the Excel book. AIRL levels the resources (default): a real plan has limited resources. CPM ignores resource limits.', 'Rencana di balik setiap tanggal skenario di jendela ini dan di buku Excel. AIRL meratakan sumber daya (bawaan): rencana nyata memiliki sumber daya terbatas. CPM mengabaikan batas sumber daya.'],
@@ -120,6 +120,18 @@ const S = {
   'ws.pls.ov_cancel': ['Cancel, keep the best so far', 'Batal, simpan yang terbaik sejauh ini'],
   'ws.pls.es_progress': ['Applying edits: {n} of {total}', 'Menerapkan perubahan: {n} dari {total}'],
   'ws.pls.es_cancel': ['Cancel', 'Batal'],
+  'ws.pls.variant_none': ['Plain scenario', 'Skenario biasa'],
+  'ws.pls.variant_of': ['Weather variant of', 'Varian cuaca dari'],
+  'ws.pls.variant_of_name': ['Weather variant of {name}', 'Varian cuaca dari {name}'],
+  'ws.pls.variant_tip': ['Fork as the weather (monsoon) variant of a scenario: the Excel book lays the two out side by side with Affected, standby days and the LD exposure with and without weather. A name ending in "with monsoon" is taken as a variant too.', 'Cabangkan sebagai varian cuaca (musim hujan) dari sebuah skenario: buku Excel menata keduanya berdampingan dengan Affected, hari standby, dan paparan LD dengan dan tanpa cuaca. Nama yang berakhir "with monsoon" juga dianggap varian.'],
+  'ws.pls.variant_suffix': ['with monsoon', 'with monsoon'],
+  'ws.pls.variant_chip': ['Weather variant of {name}', 'Varian cuaca dari {name}'],
+  'ws.pls.simop': ['SIMOP', 'SIMOP'],
+  'ws.pls.simop_ph': ['e.g. Potential SIMOPS DSV and PLB', 'mis. Potential SIMOPS DSV and PLB'],
+  'ws.pls.simop_tip': ['Simultaneous-operations note of this scenario, written to the SIMOP column of the Impact summary', 'Catatan operasi simultan skenario ini, ditulis ke kolom SIMOP pada Impact summary'],
+  'ws.pls.note': ['Description', 'Deskripsi'],
+  'ws.pls.note_ph': ['One line for the Notes of the Excel book', 'Satu baris untuk Notes di buku Excel'],
+  'ws.pls.note_tip': ['One-line description of this scenario, written to the Notes rows of the Impact summary ("Scenario #n: ..."); a scenario made from a chat request carries that request', 'Deskripsi satu baris skenario ini, ditulis ke baris Notes pada Impact summary ("Scenario #n: ..."); skenario dari permintaan chat membawa permintaan itu'],
 };
 const en = {}, id = {};
 for (const [k, [e, i]] of Object.entries(S)) { en[k] = e; id[k] = i; }

@@ -117,7 +117,7 @@ export const exportRegister = (reg, fmt = 'xlsx', name = 'eot-register') => {
   download(name + '.xlsx', writeXlsx([{ name: 'EoT register', rows }]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 };
 
-const EG = '70px minmax(0,1fr) 120px 128px 128px 110px 30px';
+const EG = '70px minmax(0,1fr) 120px 128px 128px 110px 86px 86px 128px 30px'; // + location, wellhead, load-out date (scenario book, SCN-001)
 const CG = '28px 70px 70px 80px 80px 64px 64px 150px 30px';
 export default function EotRegister({ ctx }) {
   const [reg, save] = useRegister(ctx);
@@ -161,7 +161,7 @@ export default function EotRegister({ ctx }) {
             <span className="cap">{tr('forensics.governing_hint')}</span>
           </div>}
           <div style={{ overflow: 'auto', minHeight: 0 }}>
-            <div className="r h" style={{ gridTemplateColumns: EG }}><span>ID</span><span>{tr('forensics.name')}</span><span>{tr('forensics.schedule_activity')}</span><span>{tr('forensics.contract_date')}</span><span title={tr('forensics.rfd_date_tip')}>{tr('forensics.rfd_date')}</span><span>{tr('forensics.ld_type')}</span><span /></div>
+            <div className="r h" style={{ gridTemplateColumns: EG }}><span>ID</span><span>{tr('forensics.name')}</span><span>{tr('forensics.schedule_activity')}</span><span>{tr('forensics.contract_date')}</span><span title={tr('forensics.rfd_date_tip')}>{tr('forensics.rfd_date')}</span><span>{tr('forensics.ld_type')}</span><span title={tr('forensics.place_tip')}>{tr('forensics.location')}</span><span title={tr('forensics.place_tip')}>{tr('forensics.wellhead')}</span><span title={tr('forensics.loadout_tip')}>{tr('forensics.loadout')}</span><span /></div>
             {reg.milestones.map((m, i) => (
               <React.Fragment key={i}>
                 <div className="r" style={{ gridTemplateColumns: EG, height: 30, background: '#F6F0E2' }}>
@@ -175,6 +175,9 @@ export default function EotRegister({ ctx }) {
                   <input className="inp cellin" style={red(i, null, 'contract')} type="date" aria-label={tr('forensics.contract_date')} value={m.contract} disabled={demo} onChange={e => setMs(i, { contract: e.target.value })} />
                   <input className="inp cellin" type="date" aria-label={tr('forensics.rfd_date')} title={tr('forensics.rfd_date_tip')} value={m.rfd || ''} disabled={demo} onChange={e => setMs(i, { rfd: e.target.value })} data-testid={'fx-eot-rfd-' + i} />
                   <input className="inp cellin" aria-label={tr('forensics.ld_type')} value={m.ld || ''} disabled={demo} onChange={e => setMs(i, { ld: e.target.value })} placeholder={tr('forensics.whole_works_ld')} />
+                  <input className="inp cellin" aria-label={tr('forensics.location')} title={tr('forensics.place_tip')} value={m.location || ''} disabled={demo} onChange={e => setMs(i, { location: e.target.value })} data-testid={'fx-eot-location-' + i} />
+                  <input className="inp cellin" aria-label={tr('forensics.wellhead')} title={tr('forensics.place_tip')} value={m.wellhead || ''} disabled={demo} onChange={e => setMs(i, { wellhead: e.target.value })} data-testid={'fx-eot-wellhead-' + i} />
+                  <input className="inp cellin" type="date" aria-label={tr('forensics.loadout')} title={tr('forensics.loadout_tip')} value={m.loadout || ''} disabled={demo} onChange={e => setMs(i, { loadout: e.target.value })} data-testid={'fx-eot-loadout-' + i} />
                   {demo ? <span /> : <button className="btn ghost sm" type="button" title={tr('forensics.remove_milestone')} onClick={() => removeMs(i)}>×</button>}
                 </div>
                 <Msgs i={i} j={null} />

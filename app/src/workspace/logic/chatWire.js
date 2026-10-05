@@ -24,7 +24,7 @@ export function chatScenarios(app, msg) {
   for (const s of x.scenarios) {
     const meta = scenarioMeta(list, { name: s.name, creator: 'agent', dataDate: app.state.startDate || null, parent: app.activeScenarioId || null });
     names.push(meta.name);
-    list = [...list, { ...meta, prompt: s.prompt, project: app.cloneProject(s.project), base: app.cloneProject(live).activities, order: (app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: false }];
+    list = [...list, { ...meta, prompt: s.prompt, note: s.prompt, project: app.cloneProject(s.project), base: app.cloneProject(live).activities, order: (app.order || []).slice(), orderRule: app.orderRule, changeBaseline: app.changeBaseline || null, wasLeveled: false }];
   }
   app.scenarios = list; app.saveScenarios(); app.setState(s => ({ scenRev: (s.scenRev || 0) + 1 }));
   const n = x.scenarios.length;
