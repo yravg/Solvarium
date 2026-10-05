@@ -12,6 +12,7 @@ import { rulesAnswer, runEval } from '../agent/evalset.js';
 import { runBroad, broadRulesAnswer } from '../agent/evalset.broad.js';
 import { answerSpiderQuery } from '../agent/spiderAnswers.js';
 import { scheduleApi } from '../agent/scheduleApi.js';
+import { finishDayOf } from '../util/finishDay.js';
 
 export const agentActions = {
   // AGT-001: the agent reads, solves and writes the plan only through this object (agent/scheduleApi.js)
@@ -250,7 +251,7 @@ export const agentActions = {
     if (q.type === 'rc_duration') {
       if (this.leveled) {
         const d = this.span(this.leveled);
-        return { text: `Resource-constrained duration (AIRL): ${d}${unit}, finishing ${this.fmtDate(this.leveled.makespan)}. CPM logic bound: ${this.span(this.baseline)}${unit}.` };
+        return { text: `Resource-constrained duration (AIRL): ${d}${unit}, finishing ${this.fmtDate(finishDayOf(this.leveled.makespan))}. CPM logic bound: ${this.span(this.baseline)}${unit}.` };
       }
       return { text: `No resource-leveled plan yet. The CPM logic bound is ${this.span(this.baseline)}${unit}. Run "Level resources" or "Optimize" to get the resource-constrained duration.` };
     }
@@ -318,10 +319,10 @@ export const agentActions = {
       const crit = p.activities.filter(a => this.baseline.critical.has(a.id));
       const names = crit.slice(0, 12).map(a => a.id + ' ' + a.name).join(', ');
       const more = crit.length > 12 ? ` (+${crit.length - 12} more)` : '';
-      return { text: `${crit.length} critical activities (CPM zero float). Project duration ${spanOf(sched)}${unit}, finish ${this.fmtDate(sched.makespan)}.\nCritical: ${names}${more}` };
+      return { text: `${crit.length} critical activities (CPM zero float). Project duration ${spanOf(sched)}${unit}, finish ${this.fmtDate(finishDayOf(sched.makespan))}.\nCritical: ${names}${more}` };
     }
     if (q.type === 'duration') {
-      return { text: `Project duration is ${spanOf(sched)}${unit} (${sched.makespan} elapsed days), finishing ${this.fmtDate(sched.makespan)} on the ${this.leveled ? 'AIRL leveled' : 'CPM'} schedule.` };
+      return { text: `Project duration is ${spanOf(sched)}${unit} (${sched.makespan} elapsed days), finishing ${this.fmtDate(finishDayOf(sched.makespan))} on the ${this.leveled ? 'AIRL leveled' : 'CPM'} schedule.` };
     }
     if (q.type === 'zerofloat') {
       const zero = p.activities.filter(a => this.baseline.TF[a.id] === 0);

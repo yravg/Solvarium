@@ -768,7 +768,7 @@ if (want('F39')) {
     await pg.waitForFunction(() => document.querySelector('[data-testid="toast"]'));
     const t0 = Date.now();
     const text = await toast();
-    ok(/^Finish 21-Nov-24, -3 wd/.test(text), 'F39: the success toast reads "' + text.replace(/Undo|×/g, '') + '"');
+    ok(/^Finish 20-Nov-24, -3 wd/.test(text), 'F39: the success toast reads "' + text.replace(/Undo|×/g, '') + '"');
     ok(await pg.locator('[data-testid="toast"] .x').count() === 1, 'F39: the success toast has a close button');
     await pg.waitForFunction(() => !document.querySelector('[data-testid="toast"]'), null, { timeout: 5000 });
     const dt = Date.now() - t0;

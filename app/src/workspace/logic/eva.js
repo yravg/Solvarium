@@ -17,7 +17,7 @@
 // CV%, VAC, TCPI, PSc, PSp and SV(t) are the standard definitions above; the Spider screen documents SPI / CPI / EAC only, so these are labelled
 // "standard" in the formula help until the owner confirms them.
 import * as E from '../../engine/engine.js';
-import { activityBac } from '../../analysis/gantt/progress.js';
+import { activityBac, unitsOf } from '../../analysis/gantt/progress.js';
 import { archiveTotals, pctNow, hpdOf, assignmentSplit } from './perfInput.js';
 import { centreOfLine } from './costCentres.js';
 
@@ -65,16 +65,23 @@ export function budgetOf(p, a, param, rates = ratesOf(p), plan = null, costMap =
   const hpd = hpdOf(p, a);
   switch (param.kind) {
     case 'centre': case 'component': return costMap && costMap.get(a.id) ? costMap.get(a.id).bac : 0;
-    case 'resource': return (a.req && a.req[param.resource] ? a.req[param.resource] : 0) * (rates[param.resource] || 0) * a.dur;
-    case 'hours': return Object.values(a.req || {}).reduce((t, n) => t + (+n || 0), 0) * a.dur * hpd;
+    case 'resource': return unitsOf(a, param.resource) * (rates[param.resource] || 0) * a.dur;
+    case 'hours': return Object.keys(a.req || {}).reduce((t, k) => t + unitsOf(a, k), 0) * a.dur * hpd;
     case 'volume': { const v = (plan && plan[a.id] && plan[a.id].vol) || (a.spider && a.spider.volPlan) || 0; return +v > 0 ? +v : 0; }
     case 'materials': return 0; // no planned material cost on the day grid: the screen says so
     default: return activityBac(a, rates);
   }
 }
-// what was actually spent / used on an activity (cumulative, from the archive facts) under a parameter; null = this parameter has no actuals
+// what was actually spent / used on an activity (cumulative, from the archive facts) under a parameter; null = this parameter has no actuals.
+// FEAT-07: an activity with no archive facts falls back to the actuals the P6 import read (a.actCost, a.actQty hours; provenance 'import').
+const importedHours = (a) => Object.values(a.actQty || {}).reduce((t, q) => t + (+q || 0), 0);
+export const usesImportedActual = (a, totals) => !totals.get(a.id) && (a.actCost > 0 || importedHours(a) > 0);
 export function actualOf(p, a, param, totals, costMap = null) {
   const t = totals.get(a.id);
+  if (!t && (a.actCost > 0 || a.actQty)) {
+    if (param.kind === 'cost') return a.actCost > 0 ? a.actCost : 0;
+    if (param.kind === 'hours') return importedHours(a);
+  }
   switch (param.kind) {
     case 'centre': case 'component': return costMap && costMap.get(a.id) ? costMap.get(a.id).actual : 0;
     case 'resource': { if (!t || !t.resHours) return 0; const s = assignmentSplit(p, a, { resHours: t.resHours }).find(x => x.resource === param.resource); return s ? s.cost : 0; }
@@ -138,6 +145,7 @@ export function evaCompute(o) {
     items.push({ id: a.id, name: a.name, phase: phaseOf(a), bac, cal, es, ef, earned, acwp: actualOf(p, a, param, totals, costMap), a });
   }
   if (unmatched) notes.push({ code: 'unmatched', n: unmatched });
+  { const n = (param.kind === 'cost' || param.kind === 'hours') ? items.filter(i => usesImportedActual(i.a, totals)).length : 0; if (n) notes.push({ code: 'importActual', n, source: 'import' }); }
   // F68 actual material costs join the project-level AC (cost parameter, whole project: a scope or another parameter has no way to attribute them)
   const matAc = param.kind === 'cost' && !o.scope ? materialActualCost(p) : 0;
   if (matAc) notes.push({ code: 'matActual', amount: matAc });

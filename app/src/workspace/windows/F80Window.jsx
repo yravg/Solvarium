@@ -109,7 +109,7 @@ export default function F80Window({ api }) {
     const entries = [{ ...(act ? carry(act) : { id: 'open' }), name: act ? act.name : t('ws.pls.open_schedule'), parentName: act && act.parent ? nameOf(act.parent) : '', creator: act ? act.creator : '', dataDate: (act && act.dataDate) || app.state.startDate || '', project: live, base: act && act.base, res: planOf(live).res },
       ...rest.map(s => { const p = withCal(s.project); return { ...carry(s), name: s.name, parentName: nameOf(s.parent), creator: s.creator, dataDate: s.dataDate || '', project: p, base: s.base, res: planOf(s.project).res }; })];
     const resOf = new Map(entries.map(e => [e.project, e.res]));
-    const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate(r.makespan), critical: r.critical ? r.critical.size : '', cost }; };
+    const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate(E.finishDayOf(r.makespan)), critical: r.critical ? r.critical.size : '', cost }; };
     const c = app._custom && live.key === 'custom' ? app._custom : null, warnings = [];
     const notLev = entries.filter(e => planOf(e.project).used !== engine).length; if (notLev) warnings.push(t('ws.pls.plan_cpm', { n: notLev, engine: planName[engine] }));
     const day0 = app.day0ISO();
@@ -224,10 +224,10 @@ export default function F80Window({ api }) {
                     return (
                       <div role="listitem" key={v.id || 'open'}>
                         <button type="button" disabled={!v.id} aria-pressed={on} onClick={() => { setSelId(v.id); setChk({}); setMsg(''); }} data-testid={'f80-viz-' + (v.id || 'open')}
-                          title={v.name + ' · ' + app.fmtDate(v.res.makespan)} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 200px', gap: 8, alignItems: 'center', width: '100%', padding: '3px 4px', border: 0, borderRadius: 4, background: on ? '#F3EBDA' : 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: v.id ? 'pointer' : 'default' }}>
+                          title={v.name + ' · ' + app.fmtDate(E.finishDayOf(v.res.makespan))} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 200px', gap: 8, alignItems: 'center', width: '100%', padding: '3px 4px', border: 0, borderRadius: 4, background: on ? '#F3EBDA' : 'transparent', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: v.id ? 'pointer' : 'default' }}>
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: v.id ? 400 : 700 }}>{v.name}</span>
                           <span style={{ height: 14, borderRadius: 3, background: '#EAE0CC' }}><i style={{ display: 'block', height: '100%', borderRadius: 3, width: (100 * v.makespan / vizMax).toFixed(1) + '%', background: v.id ? tone(d) : '#4A4636' }} /></span>
-                          <span className="c4-mono">{v.makespan} {unit} · {app.fmtDate(v.res.makespan)}{v.id ? <b style={{ color: tone(d) }}> {d > 0 ? '+' : d < 0 ? '−' : '±'}{Math.abs(d)}</b> : null}</span>
+                          <span className="c4-mono">{v.makespan} {unit} · {app.fmtDate(E.finishDayOf(v.res.makespan))}{v.id ? <b style={{ color: tone(d) }}> {d > 0 ? '+' : d < 0 ? '−' : '±'}{Math.abs(d)}</b> : null}</span>
                         </button>
                       </div>
                     );
