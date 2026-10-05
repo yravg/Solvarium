@@ -4,6 +4,8 @@
 // front), sort and columns of the Gantt table, the open agent thread, the wiki page open in the knowledge base (F87).
 // Every value of a link passes a validator before it is used: normalizeSettings (gtSet), the feature registry, the session and wiki stores.
 import { encodeView, decodeView, shareUrl } from '../workspace/logic/viewState.js';
+import { reportFailure } from '../util/safe.js';
+import { tr } from '../i18n/index.js';
 
 const TABS = ['projects', 'dash', 'gantt', 'data', 'agent', 'models', 'team', 'sim', 'how', 'drag', 'valid', 'assurance', 'forensics', 'risk', 'timecost', 'reports']; // team: Settings > Team (T-13-04), reached by link and menu, not a ribbon tab
 
@@ -38,7 +40,7 @@ export const viewUrlActions = {
       return this.projLoad().then(rows => {
         const p = rows.find(r => r.code === view.project), c = p && (p.cutoffs.find(x => x.label === view.version) || null);
         return p ? this.projOpen(p, c ? c.id : null) : false;
-      }).then(() => this.viewUrlRest(view)).catch(() => {});
+      }).then(() => this.viewUrlRest(view)).catch(e => reportFailure(this, tr('ws.act.failed_link'), e));
     }
     this.viewUrlRest(view);
     return Promise.resolve();
