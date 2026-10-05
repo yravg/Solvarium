@@ -71,6 +71,17 @@ export const teamActions = {
     this.teamSet({ shared: next });
     return true;
   },
+  // WS-001: the owner gives the organisation its address (PUT /api/orgs/:org/subdomain). -> { ok, host?, error? }; host is null while the server has no base domain
+  async teamSetSubdomain(value) {
+    const t = this.teamState();
+    if (t.source !== 'api' || !t.org) return { ok: false, error: tr('ws.ui6.addr_local') };
+    if (t.role !== 'owner') return { ok: false, error: tr('ws.ui6.owner_only') };
+    try {
+      const r = await post(`/api/orgs/${t.org.id}/subdomain`, 'PUT', { subdomain: value });
+      const base = await getJson('/api/tenant').then(x => x.baseDomain).catch(() => null);
+      return { ok: true, subdomain: r.subdomain, host: r.host || (r.subdomain && base ? r.subdomain + '.' + base : null) };
+    } catch (err) { return { ok: false, error: err.message }; }
+  },
   teamOpenBilling() { this.setState({ team: { ...this.teamState(), msg: null } }); import('../help/open.js').then(m => m.openHelp('pricing')); },
   teamVals(st) {
     if (st.tab !== 'team') return { teamVisible: false };
