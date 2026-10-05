@@ -15,7 +15,7 @@ const fresh = () => { const a = K.makeApp(K.E.buildConstruction()); a.snapUndo =
 console.log('== header Level now = the ribbon fast path');
 const app = src('App.jsx');
 ok(/onLevel: \(\) => this\.levelAsync\(st\.tab === 'sim'\)/.test(app), 'the header button levels without the replay outside Simulate (levelAsync(st.tab === \'sim\'))');
-ok(app.includes("action: act('level', 'Level now', () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim')))"), 'the KPI next-step button keeps the same rule');
+ok(app.includes("action: act('level', tr('ws.kpi.level_now'), () => (this.spiderOn() ? this.spiderLevelRun({}) : this.runLevel(st.tab === 'sim')))"), 'the KPI next-step button keeps the same rule');
 {
   const a = fresh(); a.levelAsync(false);
   ok(a.leveled && a.leveled.ok !== false && a.state.anim.phase === 'idle' && a.state.anim.cursor === a.levelEvents.length, 'levelled at once: phase idle, every placement shown');
