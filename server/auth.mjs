@@ -4,10 +4,18 @@
 // Every method that touches the database is async (db/index.mjs). The read-check-write ones run in one transaction and
 // lock what they check (a row FOR UPDATE on PostgreSQL; SQLite's BEGIN IMMEDIATE already serialises writers), so a
 // sign-in link works once and the last owner cannot be demoted by two requests at the same moment.
-import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { randomBytes, randomUUID, createHash, scryptSync, timingSafeEqual } from 'node:crypto';
 
 export const ROLES = ['owner', 'editor', 'viewer'];
 const LINK_MIN = 15, SESSION_DAYS = 30, INVITE_DAYS = 7;
+export const TRIAL_DAYS = 14, PASSWORD_MIN = 8; // T-15-02: the free trial a sign-up starts
+const hashPassword = (pw, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(String(pw), salt, 32).toString('hex');
+const checkPassword = (pw, stored) => {
+  const [salt, h] = String(stored || '').split(':');
+  if (!salt || !h) return false;
+  const a = Buffer.from(h, 'hex'), b = scryptSync(String(pw), salt, 32);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
 
 export class HttpError extends Error { constructor(status, message, extra) { super(message); this.status = status; if (extra) this.extra = extra; } }
 const hash = (t) => createHash('sha256').update(String(t)).digest('hex');
@@ -55,6 +63,41 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       });
     },
 
+    /** T-15-02: email + password + organisation name -> user, organisation on a 14-day trial, session. */
+    async signUp({ email, password, orgName, name = '' } = {}) {
+      const e = normEmail(email);
+      if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
+      if (String(password || '').length < PASSWORD_MIN) throw new HttpError(400, `Choose a password of at least ${PASSWORD_MIN} characters.`);
+      const n = String(orgName || '').trim();
+      if (!n) throw new HttpError(400, 'Give the organisation a name.');
+      return db.tx(async (t) => {
+        if (await one(t, 'SELECT id FROM users WHERE email = ?', e)) throw new HttpError(409, 'This email already has an account. Sign in instead.');
+        const user = { id: randomUUID(), email: e, name: String(name || '').slice(0, 120), created_at: iso() };
+        await t.run('INSERT INTO users (id, email, name, created_at, password_hash) VALUES (?, ?, ?, ?, ?)', user.id, user.email, user.name, user.created_at, hashPassword(password));
+        const trialEndsAt = iso(TRIAL_DAYS * 86400000);
+        const orgId = Number((await t.get('INSERT INTO accounts (name, created_at, trial_ends_at) VALUES (?, ?, ?) RETURNING id', n.slice(0, 120), iso(), trialEndsAt)).id);
+        await t.run('INSERT INTO members (account_id, user_id, role, created_at) VALUES (?, ?, ?, ?)', orgId, user.id, 'owner', iso());
+        const session = token();
+        await t.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
+        return { session, user };
+      });
+    },
+
+    /** T-15-02: sign in with the password chosen at sign-up. One 401 for a wrong password and an unknown email. */
+    async login(email, password) {
+      const user = await one(db, 'SELECT * FROM users WHERE email = ?', normEmail(email));
+      if (!user || !user.password_hash || !checkPassword(password, user.password_hash)) throw new HttpError(401, 'Wrong email or password.');
+      const session = token();
+      await db.run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', hash(session), user.id, iso(SESSION_DAYS * 86400000));
+      return { session, user };
+    },
+
+    /** T-15-03: true when the organisation's trial is over and it has no paid plan (then it is read-only). */
+    async trialExpired(orgId, h = db) {
+      const r = await one(h, 'SELECT plan_tier, trial_ends_at FROM accounts WHERE id = ?', Number(orgId));
+      return !!r && r.plan_tier === 'free' && !!r.trial_ends_at && r.trial_ends_at <= iso();
+    },
+
     /** The signed-in user for a session token, or null. */
     async userFor(session) {
       if (!session) return null;
@@ -74,7 +117,8 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       return { ...org, role: 'owner' };
     },
 
-    orgsOf(user) { return db.all('SELECT o.id, o.name, m.role FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name' + db.bin, user.id); },
+    /** every organisation of the user with the role, and (T-15-02) its plan and trial end, which the header chip reads */
+    orgsOf(user) { return db.all('SELECT o.id, o.name, m.role, o.plan_tier AS plan, o.trial_ends_at AS "trialEndsAt" FROM members m JOIN accounts o ON o.id = m.account_id WHERE m.user_id = ? ORDER BY o.name' + db.bin, user.id); },
 
     /** h: pass the transaction handle when called inside db.tx (db itself also works: calls inside a tx join it). */
     async roleIn(userId, orgId, h = db) { orgId = Number(orgId); const r = await one(h, 'SELECT role FROM members WHERE account_id = ? AND user_id = ?', orgId, userId); return r ? r.role : null; },
