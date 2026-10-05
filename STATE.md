@@ -3,7 +3,7 @@
 The one short page every session starts from. Long memory: `HANDOFF.md` (newest section at the bottom of the programme part). Rules: `CLAUDE.md`.
 Keep this file under 40 lines. Replace the facts, do not append history (history goes to `HANDOFF.md`).
 
-Updated: 2026-10-05 00:15 (local main 3bfb95e4, 4 commits ahead of origin: PlanLab wave 6 closed, IMP-007 and NFR-003 partial; full gate 108 pass, test:deploy fails on Windows only; PlanLab PRD 221 done / 36 partial / 7 missing, open rows in section 4 of `docs/prds/planlabai.prd.md`)
+Updated: 2026-10-05 (local main db16f092, level with origin (0 ahead, 0 behind, checked 2026-10-05): PlanLab wave 6 closed, IMP-007 and NFR-003 partial; full gate 108 pass, test:deploy fails on Windows only; PlanLab PRD 221 done / 36 partial / 7 missing, open rows in section 4 of `docs/prds/planlabai.prd.md`)
 
 ## Where things are
 - Repo `yraveragework/yraverageSchedMate`. On `main`: PR 4 (W1 + c01-c09), PR 7, PR 9, PR 10 (PostgreSQL port, async db layer), PR 8 (Xendit / Paddle billing).
