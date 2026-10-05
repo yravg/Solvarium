@@ -119,5 +119,24 @@ console.log('FEAT-13 calendar dates in constraint prompts (EN + ID)');
   ok(src('state/agentChat.js').includes('{ startDate: this.state.startDate }'), 'the chat passes the start date of the app');
 }
 
+console.log('FEAT-18 export the comparison to Excel from chat');
+{
+  const { WANTS_GENERATIVE } = await import('../src/workspace/logic/generativeGate.js');
+  for (const q of ['export the comparison to Excel', 'ekspor perbandingan ke Excel', 'download the scenarios as an xlsx workbook'])
+    ok(W.WANTS_BOOK.test(q) && WANTS_GENERATIVE.test(q), 'the book wording reaches chatWire: ' + q);
+  ok(!W.WANTS_BOOK.test('export the schedule to XER') && !W.WANTS_BOOK.test('Compare: gandakan HLV vs tambah PLB'), 'other wording does not');
+  const app = fakeApp(off); let got = null;
+  app.downloadBlob = (name, blob) => { got = { name, blob }; }; app.fmtDate = (t) => 'D' + t; app.exportBase = () => 'offshore'; app.day0ISO = () => '2024-07-15';
+  const none = await W.chatWire(app, 'export the comparison to Excel');
+  ok(none.warn && /no scenarios/.test(none.text), 'no scenario yet: a pointer, no file');
+  W.chatWire(app, 'Compare: gandakan HLV vs assume 30% monsoon downtime for the HLV');
+  const r = await W.chatWire(app, 'export the comparison to Excel');
+  ok(r && r.book && r.book.bytes > 2000 && got && got.name === 'offshore-scenarios.xlsx' && got.blob.size === r.book.bytes, 'a workbook is built and downloaded (' + (r.book && r.book.bytes) + ' bytes)');
+  ok(r.scenarios.length === 2 && /AIRL plan/.test(r.text), 'it books the two scenarios of the last turn on the AIRL plan');
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const files = unzipSync(new Uint8Array(await got.blob.arrayBuffer())), wb = strFromU8(files['xl/workbook.xml']);
+  ok(/Impact/i.test(wb) && (wb.match(/<sheet /g) || []).length >= 5, 'the book has the Impact summary and one sheet per scenario');
+}
+
 console.log(`\n${n - fails} / ${n} checks OK`);
 process.exit(fails ? 1 : 0);

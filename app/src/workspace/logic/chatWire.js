@@ -86,6 +86,7 @@ function landScenarios(app, x, msg, sv) {
   const names = [];
   for (const s of x.scenarios) { const e = lodge(app, list, s, live, x.scenarios.length === 1 ? String(msg).trim() : s.prompt); names.push(e.name); list = [...list, e]; }
   app.scenarios = list; bump(app);
+  app._lastWhatIf = { project: live, ids: list.slice(-x.scenarios.length).map(e => e.id) }; // FEAT-18: "export the comparison to Excel" books these
   const n = x.scenarios.length, caveats = x.scenarios.flatMap(s => [...(s.notes || []), ...(s.caveats || []), ...spaceLines(s)].map(c => `- ${s.name}: ${c}`));
   const pn = planNote(sv, [live, ...x.scenarios].map((s, i) => ({ used: i ? sv.solve(s.project, s.order).used : sv.solve(live).used })));
   return {
@@ -166,5 +167,29 @@ export function chatGenerative(app, msg) {
   return g || /^\s*what\s+if\b/i.test(msg) ? chatScenarios(app, msg) : null;
 }
 
-export const chatWire = (app, msg) => (WANTS_TLCHART.test(msg) ? chatTlChart(app, msg) : WANTS_SCENARIOS.test(msg) ? chatScenarios(app, msg) : chatGenerative(app, msg));
+// FEAT-18: "export the comparison to Excel" / "ekspor perbandingan ke Excel" -> the F80 scenario book (scenarioOps.scenarioBook, io/xlsxGantt.js) of the
+// scenarios of the last what-if turn (all scenarios when there was none), dated on the same plan as the chat table (scenarioPlan.planFor), downloaded.
+export const WANTS_BOOK = /\b(?:export|download|ekspor|unduh)\b.*\b(?:comparison|scenarios?|what-?ifs?|perbandingan|skenario)\b.*\b(?:excel|xlsx|workbook|book|buku)\b|\b(?:excel|xlsx)\b.*\b(?:comparison|scenario|perbandingan|skenario)\b.*\b(?:export|download|ekspor|unduh)\b/i;
+export async function chatExportBook(app, msg) {
+  const live = app.project, all = app.scenarios || [], last = app._lastWhatIf && app._lastWhatIf.project === live ? app._lastWhatIf.ids : null;
+  const picked = last ? all.filter(s => last.includes(s.id)) : all.slice(-10);
+  if (!picked.length) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.book_chat_none') };
+  const [{ scenarioBook, keyDates }, { scenariosToGanttWorkbook, addDays }] = await Promise.all([import('./scenarioOps.js'), import('../../io/xlsxGantt.js')]);
+  if (app.project !== live) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_dropped') };
+  const sv = solverOf(app), E = app.E, withCal = (p) => (p.calendars ? p : { ...p, calendars: live.calendars });
+  const carry = (s) => ({ id: s.id, variantOf: s.variantOf, variant: s.variant, simop: s.simop || '', note: s.note || s.prompt || '' });
+  const entries = [{ id: 'open', name: tr('ws.pls.open_schedule'), parentName: '', creator: '', dataDate: app.state.startDate || '', project: live, res: sv.plan(live).res },
+    ...picked.map(s => ({ ...carry(s), name: s.name, parentName: '', creator: s.creator, dataDate: s.dataDate || '', project: withCal(s.project), base: s.base, res: sv.plan(s.project, s.order).res }))];
+  const resOf = new Map(entries.map(e => [e.project, e.res]));
+  const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate ? app.fmtDate(r.makespan) : r.makespan, critical: r.critical ? r.critical.size : '', cost }; };
+  const day0 = app.day0ISO ? app.day0ISO() : (app.state.startDate || '2024-07-15'), unit = app.unit ? app.unit() : 'd', plan = PLAN_NAME[sv.engine];
+  const tables = scenarioBook(entries, { keys: keyDates(live, null, day0, addDays), solve, unit, day0, addDays, rate: live.penaltyPerDay, standbyRate: live.dayCost, currency: live.currency, title: live.name, plan, summaryNotes: ['Dates: ' + plan + ' plan'] });
+  const out = scenariosToGanttWorkbook(entries, { day0, title: live.name, tables });
+  const name = (app.exportBase ? app.exportBase() : 'schedule') + '-scenarios.xlsx';
+  if (app.downloadBlob && typeof Blob !== 'undefined') app.downloadBlob(name, new Blob([out.buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  return { role: 'agent', mode: 'rules', chips: [], scenarios: picked.map(s => s.name), book: { name, bytes: out.buf.byteLength, sheets: tables.length },
+    text: [tr('ws.pls.book_chat_done', { name, n: picked.length, plan }), '', ...entries.map(e => '- ' + e.name)].join('\n') };
+}
+
+export const chatWire = (app, msg) => (WANTS_BOOK.test(msg) ? chatExportBook(app, msg) : WANTS_TLCHART.test(msg) ? chatTlChart(app, msg) : WANTS_SCENARIOS.test(msg) ? chatScenarios(app, msg) : chatGenerative(app, msg));
 export const chatWireAsync = async (app, msg) => chatWire(app, msg);
