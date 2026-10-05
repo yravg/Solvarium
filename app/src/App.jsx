@@ -35,7 +35,6 @@ import { ProjectsHome, ProjectsDialogs } from './projects/ProjectsTab.jsx';
 import AnalysisShell from './views/analysis/Shell.jsx';
 import { ANALYSIS_TABS } from './analysis/context.js';
 import { MAIN_TABS, LAB_TABS } from './workspace/logic/headerNav.js';
-import { loopBlock } from './analysis/quality/integrity.js';
 import { chooseStorage } from './projects/remoteStorage.js';
 import { openPlanApi } from './projects/planApi.js';
 
@@ -50,7 +49,8 @@ import { parseNum, fmtDay } from './i18n/format.js';
 import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
-import { S, TW_DEFAULTS, lsWrite, UPDATES_KEY, readUpdates, contractError, DS_LABEL } from './state/shared.js';
+import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.js';
+import { runDidUpdate } from './state/didUpdate.js';
 import { mixin } from './state/mixin.js';
 import { validViewActions } from './state/validView.js';
 import { ganttViewActions } from './state/ganttView.js';
@@ -162,35 +162,7 @@ export default class App extends React.Component {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(() => {});
   }
   componentDidUpdate(prevProps, prevState) {
-    // the ribbon group picked on the tab row only lasts while you stay on that screen (Ribbon.jsx ribbonGroup)
-    if (this._live) this._live.sync(); // COL-001: a schedule edit goes to the colleagues who have this version open
-    this.viewUrlWrite(); // every update: Save version and Open change the version with none of tab / scenRev / ready changing, and a stale hash reopened the old version on reload
-    if (this.state.tab !== prevState.tab && this.state.ribbonGrp) this.setState({ ribbonGrp: null });
-    if (this.state.dcmaBlocked && this.state.editRev !== prevState.editRev && !loopBlock(this.project)) this.runDcmaChecks();
-    // T-26-11: a band, weight or set change re-scores the open health results at once
-    const qs = st => st.an && st.an.quality && st.an.quality.scheme;
-    if (this.state.dcma && qs(this.state) !== qs(prevState)) this.runDcmaChecks();
-    if (this.state.an !== prevState.an) this.syncPlayClock();
-    // T-44-11: "Keep playing when switching tabs" off (default on) pauses playback on a tab switch
-    const tcp = this.state.an.timecost;
-    if (this.state.tab !== prevState.tab && tcp && tcp.playing && tcp.keepPlaying === false) this.setState(s => ({ an: { ...s.an, timecost: { ...s.an.timecost, playing: false } } }));
-    if (this.state.updates !== prevState.updates) lsWrite(UPDATES_KEY, this.state.updates);
-    // the calculation profile and the Spider levelling are saved with the version whenever the plan on screen changes (state/spider.js)
-    if (this.leveled !== this._persistedLeveled) { this._persistedLeveled = this.leveled; if (this.project && this.project.spiderSource) this.calcPersist(); }
-    const ag = this.state.agent;
-    if (ag.view === 'network' && this.state.ready && !this._brainBuilding) {
-      const key = ag.brainRev + '|' + ag.grants.join(',') + '|' + this.state.editRev + '|' + this.agentProjectTag().project;
-      if (this._brainKey !== key) { this._brainBuilding = true; this.agentBuildBrain().finally(() => { this._brainBuilding = false; }); }
-    }
-    if (!this.sessions || ag.msgs === prevState.agent.msgs || !ag.msgs.length) return;
-    let id = ag.sessionId;
-    if (!id) {
-      const tag = this.agentProjectTag();
-      id = this.sessions.create({ project: tag.project, version: tag.version, preset: ag.preset }).id;
-    }
-    this.sessions.save(id, ag.msgs);
-    // every save bumps sessRev so the history list re-reads the store
-    this.setState(s => ({ agent: { ...s.agent, sessionId: id, sessRev: s.agent.sessRev + 1 } }));
+    runDidUpdate(this, prevState); // the named effects of an update, in order (state/didUpdate.js, CODE-20)
   }
   // A preset is a task: it starts its own chat so the history title carries the preset name.
   startPreset(pr, extra) {
