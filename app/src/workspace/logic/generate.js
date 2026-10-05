@@ -24,6 +24,7 @@ import { resourcePeaks, resolveGroup, chainGroups } from '../../agent/generative
 const RUN = 'gen';
 const perms = (n) => { const out = []; const rec = (a, rest) => { if (!rest.length) { out.push(a); return; } rest.forEach((x, i) => rec([...a, x], rest.filter((_, j) => j !== i))); }; rec([], Array.from({ length: n }, (_, i) => i)); return out; };
 const MAX_PERM_GROUPS = 6, SAMPLE_ORDERS = 40;
+const AUTO_LEVER_RESOURCES = 6; // without levers: the six tightest crews become scale dims (16 crews x 2 values would be 65,536 combinations before modes and order)
 
 const orderOnly = (o) => o.vary === 'order' || o.fix === 'all' || (Array.isArray(o.fix) && o.fix.includes('resources') && o.fix.includes('methods'));
 /** a resource that can be scaled as a crew / vessel: P6 material (RT_Mat) and progress-unit rows (a name ending in "progress unit", "unit of progress", "% complete") are not */
@@ -92,9 +93,13 @@ export function enumerateStrategySpace(project, o = {}) {
   const used = new Set(project.activities.flatMap(a => Object.keys(a.req || {}).filter(k => a.req[k] > 0)));
   const dims = [], only = orderOnly(o), unknown = [];
   if (!only) {
-    for (const r of project.resources || []) {
-      if (!used.has(r.id) || !leverAllows(levers, 'scaleResources', r.id) || !crewLike(r)) continue;
-      if (levers === null && !(cfg.scale && cfg.scale[r.id]) && (project.resources || []).length > 8) continue; // without any lever: keep the space small on big resource lists
+    // Without any lever on a long resource list, vary the crews that bind most (demand-days over capacity), never none: a Spider road with
+    // 16 crews used to answer "nothing to vary", which blamed the file for a cap of ours. Up to AUTO_LEVER_RESOURCES resources, the rest stay as planned.
+    const crews = (project.resources || []).filter(r => used.has(r.id) && leverAllows(levers, 'scaleResources', r.id) && crewLike(r));
+    const pressure = (r) => project.activities.reduce((s, a) => s + ((a.req || {})[r.id] || 0) * (a.dur || 0), 0) / Math.max(1, r.cap || 1);
+    const auto = levers === null && crews.length > AUTO_LEVER_RESOURCES ? new Set(crews.slice().sort((a, b) => pressure(b) - pressure(a)).slice(0, AUTO_LEVER_RESOURCES).map(r => r.id)) : null;
+    for (const r of crews) {
+      if (auto && !(cfg.scale && cfg.scale[r.id]) && !auto.has(r.id)) continue;
       const max = cfg.scale && cfg.scale[r.id] && cfg.scale[r.id].max != null ? r.cap + (cfg.scale[r.id].max | 0) : 2 * r.cap;
       const values = []; for (let c = r.cap; c <= max; c++) values.push(c);
       if (values.length > 1) dims.push({ kind: 'scale', id: r.id, label: r.name, values, perUnitDay: cfg.scale && cfg.scale[r.id] ? cfg.scale[r.id].perUnitDay || r.rate || 0 : r.rate || 0 });
