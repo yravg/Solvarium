@@ -4,19 +4,25 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { buildOffshore } from './fixture-offshore.mjs';
 
-export const PSPLIB_DIR = (process.env.AIRL_PSPLIB_DIR || 'E:/devSchedule/planlab.ai/PSPLIB Single Mode Data Sets (SM)/').replace(/\\/g, '/').replace(/\/?$/, '/');
+export const PSPLIB_DIR = (process.env.AIRL_PSPLIB_DIR || 'C:/Users/Enrico D. Marlon/OneDrive/(88) NexPlan Solutions/P6/(0) All P6/planlabai_dataset/').split(String.fromCharCode(92)).join('/').replace(/[/]?$/, '/');
 export const RULES = ['LST', 'LFT', 'SLK', 'MTS'];
+export const SAMPLE = 30, HEADLINE = 'j120/j12051_2.sm';
 
-const natural = (a, b) => { const n = (s) => +(s.match(/(\d+)_(\d+)/) || [0, 0, 0]).slice(1).join('') ; return n(a) - n(b) || (a < b ? -1 : 1); };
+// Folders are '<set> xer.tgz/' holding jNNNN_K.sm (+ .sm.xer). Never committed: the dataset stays outside the repo.
+const setDir = (set) => [PSPLIB_DIR + set + ' xer.tgz/', PSPLIB_DIR + set + '.sm/'].find(existsSync);
+const seeded = (arr, n, seed) => { const r = E.mulberry32(seed), a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n).sort(); };
 
-/** [{ key, group, project }] in a fixed order. group = 'j30' | 'j120' | 'fixture' */
+/** [{ key, group, project }] in a fixed order. group = 'j30' | 'j60' | 'j120' | 'fixture'. PSPLIB part: j12051_2 + a seeded sample of 30 per set (seed 12). */
 export function corpus({ psplib = true } = {}) {
   const out = [];
   for (const [k, f] of Object.entries({ construction: E.buildConstruction, j30: E.buildJ30, j120: E.buildJ120, dragFig1: E.buildDragFig1, dragReverse: E.buildDragReverse, dragCalendar: E.buildDragCalendar, offshore: buildOffshore })) out.push({ key: 'fixture:' + k, group: 'fixture', project: f() });
-  if (psplib) for (const set of ['j30', 'j120']) {
-    const dir = PSPLIB_DIR + set + '.sm/';
-    if (!existsSync(dir)) continue;
-    for (const f of readdirSync(dir).filter(x => x.endsWith('.sm')).sort(natural)) out.push({ key: set + '/' + f, group: set, project: E.buildFromSMText(readFileSync(dir + f, 'utf8'), f) });
+  if (psplib) for (const set of ['j30', 'j60', 'j120']) {
+    const dir = setDir(set);
+    if (!dir) continue;
+    const files = readdirSync(dir).filter(x => /^j[0-9]+_[0-9]+[.]sm$/.test(x));
+    const pick = seeded(files, SAMPLE, 12);
+    if (set === 'j120' && files.includes('j12051_2.sm') && !pick.includes('j12051_2.sm')) pick.unshift('j12051_2.sm');
+    for (const f of pick) out.push({ key: set + '/' + f, group: set, project: E.buildFromSMText(readFileSync(dir + f, 'utf8'), f) });
   }
   return out;
 }

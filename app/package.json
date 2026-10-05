@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:engine": "node scripts/test-engine.mjs",
+    "test:airl-clash": "node scripts/test-engine-options-clash.mjs",
     "test:schedule-builder": "node scripts/test-schedule-builder.mjs",
     "test:agent": "node scripts/test-agent.mjs",
     "test:autoresearch": "node scripts/test-autoresearch.mjs",
