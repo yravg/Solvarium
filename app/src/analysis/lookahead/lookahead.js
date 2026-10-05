@@ -7,7 +7,7 @@
 //   lookaheadSheet(la) -> rows for writeXlsx, lookaheadMarkdown(la) -> the chat table
 export const WEEKS = [2, 3, 4];
 const DAY = 86400000;
-const isoOf = (startISO, d) => new Date(Date.parse(startISO + 'T00:00:00Z') + d * DAY).toISOString().slice(0, 10);
+import { isoAddDays as isoOf } from '../../util/dates.js';
 const CSTR = { SNET: 'Start on or after', SNLT: 'Start on or before', FNET: 'Finish on or after', FNLT: 'Finish on or before', MSO: 'Must start on', MFO: 'Must finish on', SO: 'Start on', FO: 'Finish on' };
 
 export function lookahead(project, sched, o = {}) {

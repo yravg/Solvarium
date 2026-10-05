@@ -97,7 +97,7 @@ export const scenarioActions = {
     if (lev) {
       const S = this.schedule(), n = this.project.activities.length;
       const lv = Agent.estimateProposalImpact(this.project, proposal, (proj) => (proj === this.project ? lev : S.level(proj.activities.length === n && (this.order || []).length === n ? this.order : S.order(proj, 'LST'), proj)), (res) => this.span(res), measure);
-      if (lv) return { ...proposal, impact: { ...lv, finishLabel: this.fmtDate(lv.makespanAfter), unit, plan: 'AIRL', cpm: { before: impact.before, after: impact.after, delta: impact.delta } } };
+      if (lv) return { ...proposal, impact: { ...lv, finishLabel: this.fmtDate(finishDayOf(lv.makespanAfter)), unit, plan: 'AIRL', cpm: { before: impact.before, after: impact.after, delta: impact.delta } } };
     }
     return { ...proposal, impact };
   },
