@@ -8,6 +8,7 @@ const S = {
   'ws.p6d.h_start_t': ['Start in the P6 file: the actual start, else the early start', 'Mulai di berkas P6: mulai aktual, jika tidak ada mulai awal'],
   'ws.p6d.h_finish_t': ['Finish in the P6 file: the actual finish, else the early finish', 'Selesai di berkas P6: selesai aktual, jika tidak ada selesai awal'],
   'ws.p6d.h_delta_t': ['P6 finish minus the engine finish; highlighted when they differ', 'Selesai P6 dikurangi selesai mesin; disorot bila berbeda'],
+  'ws.p6d.delta_s': ['start {d}', 'mulai {d}'],
   'ws.p6d.delta_t': ['P6 minus engine: start {s}, finish {f}', 'P6 dikurangi mesin: mulai {s}, selesai {f}'],
   'ws.p6d.col_item': ['P6 dates (start, finish, Δ)', 'Tanggal P6 (mulai, selesai, Δ)'],
   'ws.p6d.start': ['P6 start', 'Mulai P6'],
