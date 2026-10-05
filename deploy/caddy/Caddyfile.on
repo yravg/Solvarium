@@ -17,6 +17,8 @@
 	}
 
 	header -Server
+	# QA-06: HSTS. Browsers only honour it on an https response, i.e. when DOMAIN is set (SITE_ADDRESS :80 is plain HTTP and it is ignored).
+	header Strict-Transport-Security "max-age=31536000"
 
 	log {
 		output stdout
