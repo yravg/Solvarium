@@ -1,12 +1,13 @@
 // App-aware helpers of the quick-access layer: read the selection, run a selectionOps edit through the one commit path
 // (api.commit -> app.wsCommit), explain a refusal in a toast. The App instance is duck-typed so node tests pass a stub.
 import { tr } from '../../i18n/index.js';
-import { getRole, canEdit } from '../../projects/role.js';
+import { getRole, canEdit, trialExpired } from '../../projects/role.js';
 import * as S from './selectionOps.js';
 import { stepRows } from './dnd.js';
 
 export const canEditNow = (app) => canEdit(getRole()) && (app.wsRole ? app.wsRole() : 'planner') !== 'viewer';
-export const cannotEditReason = () => tr('ws.cmd.reason_viewer');
+/** why an edit is refused: the expired trial (T-15-03) when that is what made the app read-only, else the viewer role */
+export const cannotEditReason = () => tr(trialExpired() ? 'trial.reason_expired' : 'ws.cmd.reason_viewer');
 
 export function selIds(app) {
   const s = app.state && app.state.selection;
