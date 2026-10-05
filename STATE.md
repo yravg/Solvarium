@@ -33,6 +33,10 @@ Updated: 2026-10-05 (merge of the four subagent branches on main, level with ori
 ## Not added on purpose (engine / product decisions)
 - F18 priority model + previous version, F19 backward / ALAP, F57 per-day availability, F11 minimise parallel, F66 per-field distributions, F51 crew agent, F45 IFC 4D, F37 academic tier, F67 FTP (register has the reasons).
 
+## Owner review 2026-10-05 (merged 588cbc72; answers `docs/plans/decisions-2026-10-05-review.md`)
+- Built: F18a/F18b/F57 option-gated default off (`workspace/logic/engineOptions.js`; `test:engine-options-clash` 323, `test:airl-clash` 1461 instances identical); OPT-020 PSPLIB bench (j120 AIRL +2.65 % over best known; the P6 .xer files hold no levelled result); OPT-004 objective + strict; F51 named crew; IMP-001 export keeps rows; GEN-001 PDF reader (lazy `unpdf`); SCN-001 unlimited; UI-001/003/004, WS-001..003, TLC-006, REC-034, DRG-004 partial; SEC/HCK/ENG-004 repo side (ops list `docs/references/security-ops-handoff.md`); PlanLab audit mean 3.3/5 (`docs/references/planlab-checklist-audit.md`).
+- Still open: F18/F57 UI (options reachable only via `project.engineOptions`); ENG-013 P6 rule not found; IMP-001 multi-project rows dropped, IMP-003/005 owner-side, IMP-004 .mpp refused (no JS reader), IMP-007 browser 1M; POAP view undefined; SEC-007 `verify.mjs` never run on Docker; several Hub cards not claimed.
+
 ## Next
 0. gen-014 session: fix test:agent-spider grounding hashes and the test:pl5-worker import rule for agent/generative.js (route the engine through scheduleApi). Then: T-13-04 follow-ups (server seats column, server record kind for shared team knowledge, GET invites), T-15 follow-ups (Playwright smoke, trial gate on the other org write routes, password reset). Fix the stale predicate in test-pl3-gantt-ui (QA F-2).
 1. Merge the canvas-alignment PR when CI is green; then the Pricing UI to server checkout, billing cancel / resume, real mail sender.
