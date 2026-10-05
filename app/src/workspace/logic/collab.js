@@ -29,6 +29,9 @@ export function threads(comments) {
   return roots;
 }
 
+// FEAT-21: the schedule key the server files comments under (the F74 Team rule), shared by the inspector's activity comments
+export const scheduleKey = (app) => { const a = app && app.projActive ? app.projActive() : null; return (a && a.project.code) || (app && app.project && app.project.name) || 'schedule'; };
+
 export const LIVE_EVENTS = ['hello', 'record', 'presence', 'comment', 'audit', 'change'];
 /**
  * on(type, data) gets every event of LIVE_EVENTS; poll() is the fallback (and the first read). It runs once at the start, every pollMs while the
