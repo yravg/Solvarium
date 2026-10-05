@@ -3000,6 +3000,7 @@ export default {
   'import.flag_constraints_applied': "{n} date constraints applied",
   'import.flag_constraints_skipped': "{n} undated or unknown constraints skipped",
   'import.guard_too_big': "The file is {mb} MB; SchedMate opens files up to {max} MB. Export a smaller schedule or split it.",
+  'import.mpp_xml': "This is a binary MS Project (.mpp) file, which SchedMate cannot read. In MS Project use File > Save As > XML Format (.xml) and import that file.",
   'import.guard_signature': "This file is named {ext} but its content is not a {ext} schedule (it may be renamed or damaged). It was not opened.",
   'import.learned_export': "Export learned import templates ({n})",
   'import.sheet_title': "CHOOSE SHEETS TO IMPORT",
