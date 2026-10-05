@@ -1,0 +1,394 @@
+{
+ "page": "SchedMate – owner decisions + remaining PRD work",
+ "slug": "schedmate-review",
+ "saved": "2026-10-05T08:05:47.951Z",
+ "answers": [
+  {
+   "id": "F18a",
+   "title": "F18 · Priority model",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Yes",
+   "suggestion": "Yes, but behind an option (default off) so current results do not move."
+  },
+  {
+   "id": "F18b",
+   "title": "F18 · Previous-version scheduling",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Yes",
+   "suggestion": "Yes, after F18a.\nTreat it like how Spider Project does it."
+  },
+  {
+   "id": "F19",
+   "title": "F19 · Backward direction, ALAP, adjust durations, most-likely schedule",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Later",
+   "suggestion": ""
+  },
+  {
+   "id": "F57",
+   "title": "F57 · Per-day resource availability in levelling",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Yes",
+   "suggestion": "Yes: matches your offshore what-ifs (vessel downtime).\nMain levelling engine is AIRL and should be clash check with the psplib data on how it's really effective. I'm afraid adjusting the levelling engine of AIRL will impact the engine that already correct / almost same like planlab.ai."
+  },
+  {
+   "id": "F11",
+   "title": "F11 · Minimize parallel activities",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "No",
+   "suggestion": ""
+  },
+  {
+   "id": "F66",
+   "title": "F66 · Per-field distributions (Volume, Productivity)",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Later",
+   "suggestion": ""
+  },
+  {
+   "id": "F51",
+   "title": "F51 · Named crew in the chat agent",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Yes",
+   "suggestion": ""
+  },
+  {
+   "id": "F45",
+   "title": "F45 · IFC 4D",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Later",
+   "suggestion": ""
+  },
+  {
+   "id": "F37a",
+   "title": "F37 · Academic tier enforcement",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "No",
+   "suggestion": ""
+  },
+  {
+   "id": "F37b",
+   "title": "F37 · Sign-in-free viewer",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Later",
+   "suggestion": ""
+  },
+  {
+   "id": "F67",
+   "title": "F67 · FTP / SFTP / cloud distribution",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Later",
+   "suggestion": ""
+  },
+  {
+   "id": "F04F69",
+   "title": "F04 / F69 · Hammock minimum quantity, adjust durations, river scenes AT-032/033",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "No",
+   "suggestion": ""
+  },
+  {
+   "id": "U10",
+   "title": "U10 · Grouped navigation as default (SP-UX-10-01)",
+   "group": "A. Spider-canvas owner decisions (13)",
+   "answer": "Yes",
+   "suggestion": "Yes: confirm so the register can be closed."
+  },
+  {
+   "id": "UI-001",
+   "title": "UI-001 · The app is a single-page web app with a left rail, a breadcrumb, centre tabs and right actions as above.",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": "Finish all the remaining"
+  },
+  {
+   "id": "UI-003",
+   "title": "UI-003 · The schedule workspace is a split view. Left pane: grid + Gantt. Right pane: a selectable view (time-location ",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "UI-004",
+   "title": "UI-004 · The tab set is configurable per tenant (some tenants see DCMA Checks, others Health Checks; Alerts and Optimiz",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "ENG-004",
+   "title": "ENG-004 · Every stage can be started three ways: by a button, by a chat request to the agent, or by a trigger (email in,",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "WS-001",
+   "title": "WS-001 · Multi-tenant workspaces, each on its own subdomain. Single-tenant VPC deployment is also possible (§30).",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "WS-002",
+   "title": "WS-002 · Workspace home with the sections listed in §5.1. Sections can be hidden per tenant.",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "WS-003",
+   "title": "WS-003 · Project page with the Schedules table and columns as in §5.1. Clones show as a tree under their source.",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "IMP-001",
+   "title": "IMP-001 · Import P6 XER with all tables needed for CPM, resources, codes, UDFs, calendars, WBS, relationships, constrain",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": "This one is a must have, should be able to get all informations just like Spider Project importing Primavera p6 .xer"
+  },
+  {
+   "id": "IMP-003",
+   "title": "IMP-003 · Export XER that P6 opens without errors. Round-trip test: import → export → import gives identical CPM dates, ",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "IMP-004",
+   "title": "IMP-004 · Import P6 XML and MSP XML/MPP.",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "IMP-005",
+   "title": "IMP-005 · OPC connector: pull schedule and risk register; push changes; inherit OPC permissions.",
+   "group": "B. Partial (35)",
+   "answer": "Need info",
+   "suggestion": ""
+  },
+  {
+   "id": "IMP-007",
+   "title": "IMP-007 · Open and edit 1,000,000 activities. Scroll at 60 fps on a modern laptop. CPM in a Web Worker. Lazy cell comput",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "INT-001",
+   "title": "INT-001 · Connectors: SharePoint, Egnyte, Slack, Teams, email (in and out), Excel/CSV, REST API. Each sync event is logg",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "INT-002",
+   "title": "INT-002 · Inbound email address per workspace (for example alert@…) that turns emails into alerts (§16).",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "GEN-001",
+   "title": "GEN-001 · Generate a schedule from PDF, XER, Excel/CSV, template or plain text, through the agent chat (drag-and-drop or",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "SCN-001",
+   "title": "SCN-001 · Any number of scenarios per schedule, created by user or agent, each with parent, name, creator, data date.",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "OPT-001",
+   "title": "OPT-001 · Optimize ▾ menu with runtime budget (seconds) and two modes: normal and strict.",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "OPT-020",
+   "title": "OPT-020 · Ship a benchmark harness: PSPLIB j30/j60/j120 sets plus the three challenge XERs, run nightly, report makespan",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": "This one is a must as benchmark and be a standard for any scheduling engine\nSpider project engine also benchmark against spider project files imported result (because exported .json or .sprj files already have the result from spider project)\nhttps://www.planlab.ai/blog/resource-scheduling-benchmarks\nPrimavera P6 engine benchmark also same from .xer file exported from primavera P6, however our AIRL engine can be more robust and better just like planlab.ai claims on"
+  },
+  {
+   "id": "ALR-010",
+   "title": "ALR-010 · Each workspace has an inbound address (e.g. alert@…). Emails to it, or cc’d, become alerts on the schedule the",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "ALR-017",
+   "title": "ALR-017 · Delivery: in-app, email, Slack, Microsoft Teams. Integrations also list SharePoint and Egnyte.",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "TLC-006",
+   "title": "TLC-006 · Chart Editor with Activities, Paths, Locations tabs; drag to edit; add decoupled activities.",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "HCK-006",
+   "title": "HCK-006 · Agentic review: the agent explains each flag (expected vs real problem) and proposes fixes as change sets.",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "HCK-007",
+   "title": "HCK-007 · Assurance report export (PDF/DOCX) using a tenant template; share with notification.",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "ADM-001",
+   "title": "ADM-001 · Scheduled progress pulls from P6, OPC, SharePoint, CSV, API on a cadence.",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "RPT-004",
+   "title": "RPT-004 · Review, approve, distribute (email, Slack, Teams, SharePoint); fixed-cadence distribution.",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "KB-002",
+   "title": "KB-002 · Ingest documents (SharePoint, uploads, meeting minutes, schedules) into facts with citations (document, revisi",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "COL-002",
+   "title": "COL-002 · Roles: viewer, editor, approver; scoped to project, package (WBS) or user group.",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "ADM-012",
+   "title": "ADM-012 · Single-tenant deployments and region choice (§30).",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "ENG-013",
+   "title": "ENG-013 · P6-compatible results on imported XERs (same dates under the same settings).",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "SEC-001",
+   "title": "SEC-001 · Encryption at rest (AES-256) and in transit (TLS 1.3).",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "SEC-002",
+   "title": "SEC-002 · SSO (Entra ID first, then SAML/OIDC); RBAC (§25).",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "SEC-004",
+   "title": "SEC-004 · Tenant isolation; customer data never used to train shared models; LLM calls via providers with no-retention t",
+   "group": "B. Partial (35)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "SEC-006",
+   "title": "SEC-006 · Backups with point-in-time recovery; multi-AZ.",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "SEC-007",
+   "title": "SEC-007 · Agent sandbox: no network egress except allow-listed APIs; per-run CPU/time limits; no access to other tenants",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "NFR-003",
+   "title": "NFR-003 · UI never blocks during CPM, optimisation or QSRA (workers/background jobs).",
+   "group": "B. Partial (35)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "OPT-004",
+   "title": "OPT-004 · Objective builder: weighted sum of the terms in §12.4, with per-milestone penalty/bonus curves.",
+   "group": "C. Missing (7)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "DRG-004",
+   "title": "DRG-004 · Public in-browser drag tool (no upload) as a lead magnet.",
+   "group": "C. Missing (7)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "REC-034",
+   "title": "REC-034 · Compare overlay on the timeline (two scenarios drawn at once) is not in any source. Build only if Enrico confi",
+   "group": "C. Missing (7)",
+   "answer": "Build next",
+   "suggestion": ""
+  },
+  {
+   "id": "RSK-003",
+   "title": "RSK-003 · Import the register from OPC with the schedule.",
+   "group": "C. Missing (7)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "SEC-005",
+   "title": "SEC-005 · Data residency EU/UK/US; single-tenant VPC option.",
+   "group": "C. Missing (7)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "SEC-009",
+   "title": "SEC-009 · ISO 27001 and Cyber Essentials Plus readiness; SOC 2 Type II audit.",
+   "group": "C. Missing (7)",
+   "answer": null,
+   "suggestion": ""
+  },
+  {
+   "id": "NFR-006",
+   "title": "NFR-006 · Availability 99.9% monthly for the SaaS.",
+   "group": "C. Missing (7)",
+   "answer": null,
+   "suggestion": ""
+  }
+ ],
+ "overall": "We need to consider these https://www.planlab.ai/blog/how-to-evaluate-ai-project-scheduling-software to our work as a must checklist for what we have been built so far",
+ "markdown": "# SchedMate – owner decisions + remaining PRD work — review\n\nFile: schedmate-review.review.json\n\n## A. Spider-canvas owner decisions (13)\n1. **F18a** F18 · Priority model: **Yes**\n   - Suggestion: Yes, but behind an option (default off) so current results do not move.\n2. **F18b** F18 · Previous-version scheduling: **Yes**\n   - Suggestion: Yes, after F18a.\n     Treat it like how Spider Project does it.\n3. **F19** F19 · Backward direction, ALAP, adjust durations, most-likely schedule: **Later**\n4. **F57** F57 · Per-day resource availability in levelling: **Yes**\n   - Suggestion: Yes: matches your offshore what-ifs (vessel downtime).\n     Main levelling engine is AIRL and should be clash check with the psplib data on how it's really effective. I'm afraid adjusting the levelling engine of AIRL will impact the engine that already correct / almost same like planlab.ai.\n5. **F11** F11 · Minimize parallel activities: **No**\n6. **F66** F66 · Per-field distributions (Volume, Productivity): **Later**\n7. **F51** F51 · Named crew in the chat agent: **Yes**\n8. **F45** F45 · IFC 4D: **Later**\n9. **F37a** F37 · Academic tier enforcement: **No**\n10. **F37b** F37 · Sign-in-free viewer: **Later**\n11. **F67** F67 · FTP / SFTP / cloud distribution: **Later**\n12. **F04F69** F04 / F69 · Hammock minimum quantity, adjust durations, river scenes AT-032/033: **No**\n13. **U10** U10 · Grouped navigation as default (SP-UX-10-01): **Yes**\n   - Suggestion: Yes: confirm so the register can be closed.\n\n## B. Partial (35)\n14. **UI-001** UI-001 · The app is a single-page web app with a left rail, a breadcrumb, centre tabs and right actions as above.: **Build next**\n   - Suggestion: Finish all the remaining\n15. **UI-003** UI-003 · The schedule workspace is a split view. Left pane: grid + Gantt. Right pane: a selectable view (time-location : **Build next**\n16. **UI-004** UI-004 · The tab set is configurable per tenant (some tenants see DCMA Checks, others Health Checks; Alerts and Optimiz: **Build next**\n17. **ENG-004** ENG-004 · Every stage can be started three ways: by a button, by a chat request to the agent, or by a trigger (email in,: **Build next**\n18. **WS-001** WS-001 · Multi-tenant workspaces, each on its own subdomain. Single-tenant VPC deployment is also possible (§30).: **Build next**\n19. **WS-002** WS-002 · Workspace home with the sections listed in §5.1. Sections can be hidden per tenant.: **Build next**\n20. **WS-003** WS-003 · Project page with the Schedules table and columns as in §5.1. Clones show as a tree under their source.: **Build next**\n21. **IMP-001** IMP-001 · Import P6 XER with all tables needed for CPM, resources, codes, UDFs, calendars, WBS, relationships, constrain: **Build next**\n   - Suggestion: This one is a must have, should be able to get all informations just like Spider Project importing Primavera p6 .xer\n22. **IMP-003** IMP-003 · Export XER that P6 opens without errors. Round-trip test: import → export → import gives identical CPM dates, : **Build next**\n23. **IMP-004** IMP-004 · Import P6 XML and MSP XML/MPP.: **Build next**\n24. **IMP-005** IMP-005 · OPC connector: pull schedule and risk register; push changes; inherit OPC permissions.: **Need info**\n25. **IMP-007** IMP-007 · Open and edit 1,000,000 activities. Scroll at 60 fps on a modern laptop. CPM in a Web Worker. Lazy cell comput: **Build next**\n26. **INT-001** INT-001 · Connectors: SharePoint, Egnyte, Slack, Teams, email (in and out), Excel/CSV, REST API. Each sync event is logg: **unanswered**\n27. **INT-002** INT-002 · Inbound email address per workspace (for example alert@…) that turns emails into alerts (§16).: **unanswered**\n28. **GEN-001** GEN-001 · Generate a schedule from PDF, XER, Excel/CSV, template or plain text, through the agent chat (drag-and-drop or: **Build next**\n29. **SCN-001** SCN-001 · Any number of scenarios per schedule, created by user or agent, each with parent, name, creator, data date.: **Build next**\n30. **OPT-001** OPT-001 · Optimize ▾ menu with runtime budget (seconds) and two modes: normal and strict.: **Build next**\n31. **OPT-020** OPT-020 · Ship a benchmark harness: PSPLIB j30/j60/j120 sets plus the three challenge XERs, run nightly, report makespan: **Build next**\n   - Suggestion: This one is a must as benchmark and be a standard for any scheduling engine\n     Spider project engine also benchmark against spider project files imported result (because exported .json or .sprj files already have the result from spider project)\n     https://www.planlab.ai/blog/resource-scheduling-benchmarks\n     Primavera P6 engine benchmark also same from .xer file exported from primavera P6, however our AIRL engine can be more robust and better just like planlab.ai claims on\n32. **ALR-010** ALR-010 · Each workspace has an inbound address (e.g. alert@…). Emails to it, or cc’d, become alerts on the schedule the: **unanswered**\n33. **ALR-017** ALR-017 · Delivery: in-app, email, Slack, Microsoft Teams. Integrations also list SharePoint and Egnyte.: **unanswered**\n34. **TLC-006** TLC-006 · Chart Editor with Activities, Paths, Locations tabs; drag to edit; add decoupled activities.: **Build next**\n35. **HCK-006** HCK-006 · Agentic review: the agent explains each flag (expected vs real problem) and proposes fixes as change sets.: **unanswered**\n36. **HCK-007** HCK-007 · Assurance report export (PDF/DOCX) using a tenant template; share with notification.: **Build next**\n37. **ADM-001** ADM-001 · Scheduled progress pulls from P6, OPC, SharePoint, CSV, API on a cadence.: **unanswered**\n38. **RPT-004** RPT-004 · Review, approve, distribute (email, Slack, Teams, SharePoint); fixed-cadence distribution.: **unanswered**\n39. **KB-002** KB-002 · Ingest documents (SharePoint, uploads, meeting minutes, schedules) into facts with citations (document, revisi: **unanswered**\n40. **COL-002** COL-002 · Roles: viewer, editor, approver; scoped to project, package (WBS) or user group.: **unanswered**\n41. **ADM-012** ADM-012 · Single-tenant deployments and region choice (§30).: **unanswered**\n42. **ENG-013** ENG-013 · P6-compatible results on imported XERs (same dates under the same settings).: **Build next**\n43. **SEC-001** SEC-001 · Encryption at rest (AES-256) and in transit (TLS 1.3).: **Build next**\n44. **SEC-002** SEC-002 · SSO (Entra ID first, then SAML/OIDC); RBAC (§25).: **unanswered**\n45. **SEC-004** SEC-004 · Tenant isolation; customer data never used to train shared models; LLM calls via providers with no-retention t: **unanswered**\n46. **SEC-006** SEC-006 · Backups with point-in-time recovery; multi-AZ.: **Build next**\n47. **SEC-007** SEC-007 · Agent sandbox: no network egress except allow-listed APIs; per-run CPU/time limits; no access to other tenants: **Build next**\n48. **NFR-003** NFR-003 · UI never blocks during CPM, optimisation or QSRA (workers/background jobs).: **Build next**\n\n## C. Missing (7)\n49. **OPT-004** OPT-004 · Objective builder: weighted sum of the terms in §12.4, with per-milestone penalty/bonus curves.: **Build next**\n50. **DRG-004** DRG-004 · Public in-browser drag tool (no upload) as a lead magnet.: **Build next**\n51. **REC-034** REC-034 · Compare overlay on the timeline (two scenarios drawn at once) is not in any source. Build only if Enrico confi: **Build next**\n52. **RSK-003** RSK-003 · Import the register from OPC with the schedule.: **unanswered**\n53. **SEC-005** SEC-005 · Data residency EU/UK/US; single-tenant VPC option.: **unanswered**\n54. **SEC-009** SEC-009 · ISO 27001 and Cyber Essentials Plus readiness; SOC 2 Type II audit.: **unanswered**\n55. **NFR-006** NFR-006 · Availability 99.9% monthly for the SaaS.: **unanswered**\n\n## Overall suggestions\nWe need to consider these https://www.planlab.ai/blog/how-to-evaluate-ai-project-scheduling-software to our work as a must checklist for what we have been built so far\n"
+}
