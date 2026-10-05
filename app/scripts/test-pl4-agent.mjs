@@ -257,7 +257,7 @@ try {
   section('NFR-007 the hosted server streams /api/ai/chat (key encrypted at rest, request limit kept)');
   {
     const mailer = memoryMailer(), db = await openTestDb();
-    hosted = createServer(createApp({ db, mailer, ai: { secret: 'test-secret', limit: { requests: 5, windowMin: 60 }, fetchImpl: realFetch } }));
+    hosted = createServer(createApp({ db, mailer, ai: { secret: 'test-secret', limit: { requests: 5, windowMin: 60 }, fetchImpl: realFetch, allowPrivate: true } })); // allowPrivate: the fake provider is on 127.0.0.1 (the self-host opt-in)
     const base = await listen(hosted), post = (path, body, session) => realFetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(session ? { authorization: 'Bearer ' + session } : {}) }, body: JSON.stringify(body) });
     await post('/api/auth/link', { email: 'ana@example.com' });
     const token = /signin=([\w-]+)/.exec([...mailer.outbox].reverse().find(x => x.to === 'ana@example.com').text)[1];

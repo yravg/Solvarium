@@ -6,6 +6,7 @@ import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:
 import { applyPatch, publicSetup } from '../app/modelsetup.mjs';
 import { providerFor, providerHealth, callModel, presetById, pickModel } from '../app/src/agent/models.js';
 import { HttpError } from './auth.mjs';
+import { publicUrlGuard, guardedFetch } from './guard.mjs';
 
 export const DEFAULT_LIMIT = { requests: 60, windowMin: 60 };
 const EMPTY = { on: false, providerId: 'ollama', providers: {} };
@@ -23,8 +24,13 @@ export function open(key, text) {
   return JSON.parse(Buffer.concat([d.update(data), d.final()]).toString('utf8'));
 }
 
-export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit = DEFAULT_LIMIT, now = () => Date.now(), fetchImpl = globalThis.fetch }) {
+export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit = DEFAULT_LIMIT, now = () => Date.now(), fetchImpl: rawFetch = globalThis.fetch, allowPrivate, lookup }) {
   const key = keyFrom(secret);
+  // QA-03: an owner-chosen base URL must not make this server call its own network (cloud metadata, localhost, the database host).
+  // SCHEDMATE_ALLOW_PRIVATE_AI=1 (or allowPrivate) lets a self-hosted model on the private network through.
+  const urlGuard = publicUrlGuard({ allowPrivate, lookup, what: 'The provider address' });
+  const fetchImpl = guardedFetch(rawFetch, urlGuard);
+  const checkUrl = async (p) => { if (p.kind !== 'claude-cli' && p.baseUrl) await urlGuard(p.baseUrl); };
   const load = async (acc) => {
     const row = await db.get('SELECT cfg_enc FROM ai_setup WHERE account_id = ?', acc);
     return row && key ? open(key, row.cfg_enc) : { ...EMPTY };
@@ -42,7 +48,9 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
     async save(acc, p) { const next = patch(await load(acc), p); await store(acc, next); return publicSetup(next); },
     async test(acc, id, p = {}) {
       let next = patch(await load(acc), { provider: { id, ...p } });
-      const h = await providerHealth(providerFor(next, id), fetchImpl);
+      const prov = providerFor(next, id);
+      try { await checkUrl(prov); } catch (e) { return { ok: false, detail: e.message, cfg: publicSetup(next) }; } // refused before any request, nothing stored
+      const h = await providerHealth(prov, fetchImpl);
       const cur = next.providers[id] || {};
       const model = h.ok && !cur.model && h.models.length ? pickModel(presetById(id).model, h.models, '') : cur.model;
       next = patch(next, { provider: { id, connected: h.ok, ...(h.ok ? { models: h.models } : {}), ...(model ? { model } : {}) } });
@@ -64,6 +72,7 @@ export function createAi({ db, secret = process.env.SCHEDMATE_AI_SECRET, limit =
       if (!counted) { const e = new HttpError(429, 'AI limit reached, resets at ' + w.resetsAt.slice(11, 16) + ' UTC.'); e.extra = { resetsAt: w.resetsAt }; throw e; }
       const p = providerFor(await load(acc), String(id || ''));
       if (p.needsKey && !p.apiKey) throw new HttpError(400, p.name + ' has no API key. An owner adds one on the Model setup screen.');
+      await checkUrl(p);
       try {
         return await callModel({ ...p, ...(model ? { model: String(model) } : {}) }, String(system || ''), Array.isArray(messages) ? messages : [], fetchImpl, onDelta);
       } catch (e) { throw new HttpError(502, e.message); }
