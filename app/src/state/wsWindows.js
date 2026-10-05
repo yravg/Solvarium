@@ -16,6 +16,8 @@ import { makeApi } from '../workspace/api.js';
 import { getPanels } from '../workspace/logic/panels.js';
 import { tr } from '../i18n/index.js';
 import { toasts } from '../workspace/shell/toastStore.js';
+import { readTenant, saveTenant, ALERTS_FEATURE } from '../workspace/logic/tenantConfig.js';
+import { savedOrg } from '../projects/account.js';
 
 export const wsInitial = () => D.emptyWs();
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -31,8 +33,13 @@ export const wsWindowActions = {
   wsFeatures() {
     const m = new Map();
     for (const d of [...(this._wsFeatureList || []), ...(this._wsExtra || [])]) m.set(d.id, d);
+    if (this.tenantCfg().alerts === false) m.delete(ALERTS_FEATURE); // UI-004: Alerts appears only when the tenant enables it
     return [...m.values()];
   },
+  // UI-004 / WS-002: what this tenant sees (tab set, checks name, Optimize, Alerts, home sections). Per organisation; this browser when none.
+  tenantKey() { const s = store(); return (s && savedOrg(s)) || 'local'; },
+  tenantCfg() { const s = store(); return s ? readTenant(s, this.tenantKey()) : readTenant({ getItem: () => null }, 'local'); },
+  tenantSave(cfg) { const c = saveTenant(store(), this.tenantKey(), cfg); this.setState(s => ({ tenantRev: (s.tenantRev || 0) + 1 })); return c; },
   wsFeature(id) { return this.wsFeatures().find(f => f.id === id) || null; },
   wsFeatureName(id) { const f = this.wsFeature(id); return f ? f.name : id; },
   wsApi() { return this._wsApi || (this._wsApi = makeApi(this)); },

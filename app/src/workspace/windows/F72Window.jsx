@@ -5,6 +5,8 @@ import React from 'react';
 import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import F72Library from './F72Library.jsx';
+import * as ED from '../logic/lobEdit.js';
+import ui6 from '../../i18n/ws/ui6.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { printHtml } from './c08kit.jsx';
 import { addStrings } from '../../i18n/index.js';
@@ -14,13 +16,16 @@ import { Seg, Field, NumInput, Badge, Section, WinFrame, inputStyle, C, mono, us
 const fmtN = (v) => String(Math.round(v * 100) / 100).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const DAY = 86400000;
 const STATUSES = ['notstarted', 'inprogress', 'complete', 'delayed'];
-addStrings(strings);
+addStrings(strings); addStrings(ui6);
 
 export default function F72Window({ api, props }) {
   const t = api.t, app = api.app;
   const [project] = useAppRev(api);
   const viewer = useViewer(api);
-  const [tab, setTab] = React.useState((props && props.tab) || 'chart');
+  const view = (props && props.view) || 'timeloc'; // UI-003: 'combined' = chart over the activity table, 'map' = the 2D plan
+  const [tab, setTab] = React.useState((props && props.tab) || (view === 'map' ? '2d' : 'chart'));
+  const [snapStep, setSnapStep] = React.useState(0), [edit, setEdit] = React.useState(false), [edTab, setEdTab] = React.useState('activities'), [drag, setDrag] = React.useState(null), [ov, setOv] = React.useState('none');
+  const [nb, setNb] = React.useState({ name: '', x1: '', x2: '', t1: '', t2: '', series: '' }), [nbBad, setNbBad] = React.useState(false), svgRef = React.useRef(null);
   const [hover, setHover] = React.useState(null);
   const picked = (l) => l.kind === 'seg' && api.selection().includes(l.id.slice(4));
   const [selZone, setSelZone] = React.useState(null);
@@ -41,7 +46,17 @@ export default function F72Window({ api, props }) {
   const cat = project ? fieldCatalog(project, ext) : { numeric: [], text: [] };
   // TLC-008: the drivers come from the CPM of the plan on screen, so a schedule edit moves them with the blocks
   const driving = () => { const r = { project, cpm: w.cpm, byId: new Map(project.activities.map(a => [a.id, a])) }; return (id) => { try { return drivingPreds(r, id); } catch { return []; } }; };
-  const model = React.useMemo(() => (project && plan ? lobModel(project, plan, setup, ext, { fmt, critical, day: scrub, driving: setup.drivers && w.cpm ? driving() : null }) : null), [project, plan, f72, scrub]); // eslint-disable-line react-hooks/exhaustive-deps
+  // REC-034: the overlay is the second plan (a scenario, or the Gantt change baseline) drawn behind the live blocks
+  const ghost = React.useMemo(() => {
+    if (!project || ov === 'none') return null;
+    if (ov === 'baseline') return app.changeBaseline ? ED.ghostFromBaseline(project, app.changeBaseline, setup, ext) : null;
+    const sc = (app.scenarios || []).find(s => s.id === ov); if (!sc) return null;
+    const p = { ...sc.project, calendars: project.calendars };
+    let res = null; try { const r = app.levelPlan(sc.order && sc.order.length ? sc.order : app.E.makeOrder(p, 'LST'), p); res = r && r.ok ? r : null; } catch { res = null; }
+    if (!res) res = app.E.solveCPM(p);
+    return ED.ghostSegments(p, res, setup, ext);
+  }, [project, ov, f72, app.scenRev, plan]); // eslint-disable-line react-hooks/exhaustive-deps
+  const model = React.useMemo(() => (project && plan ? lobModel(project, plan, setup, ext, { fmt, critical, day: scrub, driving: setup.drivers && w.cpm ? driving() : null, ghost }) : null), [project, plan, f72, scrub, ghost]); // eslint-disable-line react-hooks/exhaustive-deps
   const scene = model ? lobScene(model, { width: 900, height: 560, scrub, title: (project.name || '') + ' · ' + t('ws.f72.title') }) : null;
 
   // handlers read the latest saved record, not the one of the last render, so two quick edits never overwrite each other
@@ -125,6 +140,36 @@ export default function F72Window({ api, props }) {
   const th = { ...thStyle, textAlign: 'left' }, td = { ...tdStyle, textAlign: 'left', fontFamily: 'inherit', fontSize: 12 };
   const ncol = (k) => cat.numeric.find(f => f.key === k);
 
+  // TLC-006: a drag on the chart changes the LOCATION of a block, never its dates. A handle moves one end, the body moves both.
+  const lines = scene ? scene.lines.map(l => (drag && l.id === 'seg-' + drag.id ? { ...l, x1: Math.max(scene.plot.x, Math.min(scene.plot.x + scene.plot.w, scene.X(drag.xs))), x2: Math.max(scene.plot.x, Math.min(scene.plot.x + scene.plot.w, scene.X(drag.xf))) } : l)) : [];
+  const commitLoc = (id, loc) => {
+    if (id.startsWith('free:')) save({ free: ED.patchFree(setup.free, id.slice(5), { x1: loc.xs, x2: loc.xf }) }, t('ws.ui6.ed_title'));
+    else save({ fields: ED.fieldsWith(latest().fields || {}, setup, id, loc) }, t('ws.ui6.ed_title'));
+  };
+  const startDrag = (e, l, mode) => {
+    if (!model || !scene || viewer) return;
+    e.preventDefault(); e.stopPropagation();
+    const sid = l.id.slice(4), seg = model.segments.find(s => s.id === sid); if (!seg) return;
+    const box = svgRef.current.getBoundingClientRect(), k = scene.width / box.width, px = (ev) => (ev.clientX - box.left) * k;
+    const lim = { min: model.axis.xmin, max: model.axis.xmax }, step = Math.max(0, +snapStep || 0);
+    const off = ED.locAt(scene, model.axis, px(e)) - Math.min(seg.x1, seg.x2);
+    const at = (ev) => ED.moveSeg(seg, mode, ED.snap(ED.locAt(scene, model.axis, px(ev)) - (mode === 'body' ? off : 0), step), lim);
+    const move = (ev) => setDrag({ id: sid, ...at(ev) });
+    const up = (ev) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      setDrag(null); const last = at(ev);
+      if (last.xs !== seg.x1 || last.xf !== seg.x2) { commitLoc(sid, last); api.toast(t('ws.ui6.ed_moved', { id: sid, a: fmtN(seg.x1) + '-' + fmtN(seg.x2), b: fmtN(last.xs) + '-' + fmtN(last.xf) })); }
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  const addBlock = () => {
+    const next = ED.addFree(setup.free, nb);
+    if (next === setup.free) return setNbBad(true);
+    setNbBad(false); save({ free: next }, t('ws.ui6.ed_free')); setNb({ name: '', x1: '', x2: '', t1: '', t2: '', series: '' });
+  };
+  const ovChoices = ED.overlayChoices(app.scenarios || [], { hasBaseline: !!app.changeBaseline });
+  const ovName = ov === 'baseline' ? t('ws.ui6.ov_baseline') : ((app.scenarios || []).find(s => s.id === ov) || {}).name || '';
+  const delta = ghost && model ? ED.overlayDelta(model.segments.filter(s => !s.free), ghost) : null;
   // the tooltip of a segment
   const segTip = (id) => {
     const s = model && model.segments.find(x => x.id === id); if (!s) return '';
@@ -138,6 +183,9 @@ export default function F72Window({ api, props }) {
         <span style={{ flex: 1 }} />
         {viewer ? <Badge tone="warn" testid="f72-viewer">{t('ws.f72.viewer')}</Badge> : null}
         {tab === 'chart' ? <label title={t('ws.f72.drivers_tip')} style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }}><input type="checkbox" data-testid="f72-drivers" checked={setup.drivers} disabled={viewer} onChange={e => save({ drivers: e.target.checked }, t('ws.f72.drivers'))} />{t('ws.f72.drivers')}{setup.drivers && model ? ' (' + model.links.length + ')' : ''}</label> : null}
+        {tab === 'chart' ? <label style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }} title={t('ws.ui6.ov_tip')}>{t('ws.ui6.ov_label')}
+          <select data-testid="f72-overlay" style={inputStyle} value={ov} onChange={e => setOv(e.target.value)}>{ovChoices.map(c => <option key={c.key} value={c.key}>{c.key === 'none' ? t('ws.ui6.ov_none') : c.key === 'baseline' ? t('ws.ui6.ov_baseline') : c.name}</option>)}</select></label> : null}
+        {tab === 'chart' ? <label title={t('ws.ui6.ed_hint')} style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }}><input type="checkbox" data-testid="f72-edit" checked={edit && !viewer} disabled={viewer} onChange={e => setEdit(e.target.checked)} />{t('ws.ui6.ed_on')}</label> : null}
         {tab === 'chart' ? <button type="button" className="btn ink" data-testid="f72-export" onClick={exportSvg} disabled={!scene}>↓ SVG</button> : null}
         {tab === 'chart' ? <button type="button" className="btn" data-testid="f72-export-png" onClick={exportPng} disabled={!scene}>↓ PNG</button> : null}
         {tab === 'chart' ? <button type="button" className="btn" data-testid="f72-export-pdf" onClick={exportPdf} disabled={!scene}>↓ PDF</button> : null}
@@ -148,14 +196,19 @@ export default function F72Window({ api, props }) {
           <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
             <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 6 }} data-testid="f72-canvas">
               {scene && model.segments.length ? (
-                <svg data-testid="lob-svg" width={scene.width} height={scene.height} viewBox={'0 0 ' + scene.width + ' ' + scene.height} style={{ display: 'block', background: '#FBF7EE' }} role="img" aria-label={t('ws.f72.title')}>
+                <svg ref={svgRef} data-testid="lob-svg" width={scene.width} height={scene.height} viewBox={'0 0 ' + scene.width + ' ' + scene.height} style={{ display: 'block', background: '#FBF7EE' }} role="img" aria-label={t('ws.f72.title')}>
                   {scene.rects.map(r => <rect key={r.id} data-testid={'lob-' + r.id} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} fillOpacity="0.14" stroke={r.fill} strokeDasharray="7 3"><title>{r.title}</title></rect>)}
                   {/* GNT-018: the activity selected in the table is the thick line here; a click on a line selects it everywhere */}
-                  {scene.lines.map(l => (
+                  {lines.map(l => (
                     <line key={l.id} data-testid={l.kind === 'seg' ? 'lob-seg-' + l.id.slice(4) : 'lob-' + l.kind + '-' + l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={l.stroke} strokeWidth={picked(l) ? l.w + 3 : l.w} data-selected={picked(l) || undefined} strokeDasharray={l.dash || undefined} strokeLinecap={l.kind === 'seg' ? 'round' : undefined}
                       style={l.kind === 'seg' ? { cursor: 'pointer' } : undefined} onMouseEnter={l.kind === 'seg' ? () => setHover(l.id.slice(4)) : undefined} onMouseLeave={l.kind === 'seg' ? () => setHover(null) : undefined} onClick={l.kind === 'seg' ? () => api.select([l.id.slice(4)]) : undefined}>
                       {l.kind === 'seg' ? <title>{segTip(l.id.slice(4))}</title> : l.kind === 'link' ? <title>{l.title}</title> : null}
                     </line>))}
+                  {edit && !viewer ? lines.filter(l => l.kind === 'seg' || l.kind === 'free').map(l => <g key={'ed' + l.id}>
+                    <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="transparent" strokeWidth={12} style={{ cursor: 'grab' }} onPointerDown={e => startDrag(e, l, 'body')} data-testid={'lob-ed-body-' + l.id.slice(4)} />
+                    <circle cx={l.x1} cy={l.y1} r="6" fill="#FBF7EE" stroke={l.stroke} strokeWidth="2" style={{ cursor: 'ew-resize' }} onPointerDown={e => startDrag(e, l, 'start')} data-testid={'lob-ed-start-' + l.id.slice(4)} />
+                    <circle cx={l.x2} cy={l.y2} r="6" fill={l.stroke} stroke="#FBF7EE" strokeWidth="2" style={{ cursor: 'ew-resize' }} onPointerDown={e => startDrag(e, l, 'end')} data-testid={'lob-ed-end-' + l.id.slice(4)} />
+                  </g>) : null}
                   {scene.lines.filter(l => l.kind === 'seg').map(l => <line key={'hit' + l.id} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="transparent" strokeWidth={10} style={{ cursor: 'pointer' }} onMouseEnter={() => setHover(l.id.slice(4))} onMouseLeave={() => setHover(null)} onClick={() => api.select([l.id.slice(4)])} />)}
                   {scene.texts.map((x, i) => <text key={i} x={x.x} y={x.y} fontSize={x.size} fill={x.color} textAnchor={x.anchor} fontWeight={x.bold ? 700 : undefined}>{x.s}</text>)}
                   {scene.marks.map(k => k.kind === 'clash'
@@ -165,6 +218,14 @@ export default function F72Window({ api, props }) {
                 </svg>
               ) : <div style={{ padding: 20, color: C.muted }} data-testid="lob-empty">{t('ws.f72.empty')}<div style={{ marginTop: 8 }}><button type="button" className="btn" data-testid="f72-goto-data" onClick={() => setTab('data')}>{t('ws.f72.goto_data')}</button>{canFill ? <button type="button" className="btn ink" style={{ marginLeft: 8 }} data-testid="f72-fill-empty" onClick={fillZones} disabled={viewer}>{t('ws.f72.fill_zones')}</button> : null}</div></div>}
             </div>
+            {delta ? <div data-testid="f72-ov-note" style={{ padding: '3px 14px', fontSize: 11.5, background: '#FFFDF7', borderTop: '1px solid ' + C.line }}>{delta.moved ? t('ws.ui6.ov_delta', { n: delta.moved, name: ovName, d: (delta.finish > 0 ? '+' : '') + delta.finish }) : t('ws.ui6.ov_same', { name: ovName })}</div> : null}
+            {view === 'combined' && model ? (
+              <div data-testid="f72-combined" style={{ maxHeight: 180, overflow: 'auto', borderTop: '1px solid ' + C.line }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}><tbody>
+                  {ED.activityRows(model).map(r => <tr key={r.id} onClick={() => !r.free && api.select([r.id])} style={{ cursor: r.free ? 'default' : 'pointer', background: !r.free && api.selection().includes(r.id) ? '#E8DFC9' : undefined }}>
+                    <td style={{ ...tdStyle, textAlign: 'left' }}>{r.free ? '' : r.id}</td><td style={{ ...tdStyle, textAlign: 'left' }}>{r.name}</td><td style={tdStyle}>{fmt(r.t1)}</td><td style={tdStyle}>{fmt(Math.max(r.t1, r.t2 - 1))}</td><td style={tdStyle}>{fmtN(r.x1)} - {fmtN(r.x2)}</td></tr>)}
+                </tbody></table>
+              </div>) : null}
             <div data-testid="lob-tip" style={{ padding: '4px 14px', fontSize: 11.5, color: C.soft, minHeight: 20, borderTop: '1px solid ' + C.line, background: C.card }}>{hover ? segTip(hover) : (model ? t('ws.f72.status', { n: model.segments.length, total: model.total, c: model.clashes.length, u: model.unplaced.length }) : '')}</div>
             <div data-testid="f72-play" style={{ padding: '8px 14px', borderTop: '1px solid ' + C.line, background: '#FFFDF7', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontFamily: mono, fontSize: 9.5, letterSpacing: '.12em', color: C.muted }}>{t('ws.f72.playback')}</span>
@@ -180,6 +241,32 @@ export default function F72Window({ api, props }) {
           </div>
 
           <div style={{ borderLeft: '1px solid ' + C.line, overflow: 'auto', padding: '10px 14px' }} data-testid="f72-side">
+            {edit && !viewer ? (
+              <Section title={t('ws.ui6.ed_title')} hint={t('ws.ui6.ed_hint')}>
+                <Seg testid="f72-ed-tab" value={edTab} onChange={setEdTab} options={ED.EDITOR_TABS.map(k => ({ value: k, label: t('ws.ui6.ed_tab_' + k) }))} />
+                {edTab === 'activities' && model ? (
+                  <div data-testid="f72-ed-activities" style={{ marginTop: 8 }}>
+                    <label style={{ fontSize: 11.5 }}>{t('ws.ui6.ed_snap')} <NumInput testid="f72-ed-snap" value={snapStep} width={64} min={0} onCommit={v => setSnapStep(v)} /></label>
+                    <div style={{ maxHeight: 170, overflow: 'auto', marginTop: 6 }}>
+                      {ED.activityRows(model).map(r => <div key={r.id} style={{ fontSize: 11.5, display: 'flex', gap: 6 }}><span style={{ flex: 1 }}>{r.name}{r.free ? <> <Badge tone="muted">{t('ws.ui6.ed_free_tag')}</Badge></> : null}</span><span style={{ fontFamily: mono }}>{fmtN(r.x1)} - {fmtN(r.x2)}</span>
+                        {r.free ? <button type="button" className="btn ghost" data-testid={'f72-free-del-' + r.id.slice(5)} onClick={() => save({ free: ED.removeFree(setup.free, r.id.slice(5)) }, t('ws.ui6.ed_free'))}>{t('ws.ui6.ed_remove')}</button> : null}</div>)}
+                    </div>
+                    <div style={{ marginTop: 8, fontSize: 11.5 }} title={t('ws.ui6.ed_free_hint')}><b>{t('ws.ui6.ed_free')}</b>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>
+                        {[['name', 'ed_name'], ['series', 'ed_series'], ['x1', 'ed_from'], ['x2', 'ed_to'], ['t1', 'ed_day1'], ['t2', 'ed_day2']].map(([k, s]) => <input key={k} style={inputStyle} data-testid={'f72-free-' + k} aria-label={t('ws.ui6.' + s)} placeholder={t('ws.ui6.' + s)} value={nb[k]} onChange={e => setNb({ ...nb, [k]: e.target.value })} />)}
+                      </div>
+                      <button type="button" className="btn" style={{ marginTop: 6 }} data-testid="f72-free-add" onClick={addBlock}>{t('ws.ui6.ed_add')}</button>
+                      {nbBad ? <span data-testid="f72-free-bad" role="alert" style={{ color: '#A83F1C', marginLeft: 8 }}>{t('ws.ui6.ed_bad')}</span> : null}
+                    </div>
+                  </div>) : null}
+                {edTab === 'paths' && model ? (
+                  <div data-testid="f72-ed-paths" style={{ marginTop: 8 }}>{ED.pathRows(model).map(r => <div key={r.value} style={{ fontSize: 11.5, display: 'flex', gap: 8, alignItems: 'center' }}><i style={{ width: 22, borderTop: '2.4px solid ' + r.color }} /><span style={{ flex: 1 }}>{r.value}</span><span>{t('ws.ui6.ed_blocks', { n: r.count })}</span></div>)}</div>) : null}
+                {edTab === 'locations' ? (
+                  <div data-testid="f72-ed-locations" style={{ marginTop: 8, fontSize: 11.5 }}>
+                    <div>{t('ws.ui6.ed_points')}: {setup.points.length}</div><div>{t('ws.ui6.ed_zones')}: {setup.zones.length}</div><div>{t('ws.ui6.ed_refs')}: {setup.refs.length}</div>
+                    <div className="c4-muted" style={{ marginTop: 4 }}>{t('ws.ui6.ed_loc_hint')}</div>
+                  </div>) : null}
+              </Section>) : null}
             <Section title={t('ws.f72.axis')} hint={t('ws.f72.axis_hint')}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <Field label={t('ws.f72.x_start_field')}><select data-testid="f72-xstart" style={inputStyle} value={setup.xStart} disabled={viewer} onChange={e => save({ xStart: e.target.value }, t('ws.f72.axis'))}>{cat.numeric.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}{ncol(setup.xStart) ? null : <option value={setup.xStart}>{setup.xStart}</option>}</select></Field>
