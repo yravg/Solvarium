@@ -18,5 +18,13 @@ Owner decision 2026-10-05. Brand sheet: `solvarium-brand.html`; module map: `sol
 - Technical algorithm names AIRL, NSGA-II, DFPA, CPM, RSC, RCPSP, PSPLIB stay visible as descriptors.
 - Trusted engine files (`engine.js`, `arcl.js`, `analysis/parity/*`): untouched.
 - Source comments that say SchedMate, and the machine-translated locale glossary lists (the glossary now keeps "Solvarium" untranslated).
-- Not yet done: per-tab "SolvaX (descriptor)" labels on every screen (Models tab list, Risk, Forensic tab titles). Roll out per `solvarium-engine-suite.md` rollout order, steps 2 and 3.
+- Still open: SolvaRisk / SolvaForensic / SolvaHealth / SolvaCost / SolvaDrag descriptors live in the tab tooltip, not the ribbon label (header height); Agent, Reports, Import and Gantt tabs keep their plain names with the brand in the tooltip. Trademark search. Roll out the rest per `solvarium-engine-suite.md`.
+
+## Second pass (wt/brand2)
+- Models tab: new SOLVERS card (`models-solvers`): SolvaCPM (critical path), SolvaLevel (AIRL), SolvaOpt (AIRL, NSGA-II, DFPA), SolvaSpider (Spider-compatible CPM and RSC), SolvaGen (generative what-if scheduling), each with a one-line descriptor (EN + ID). Keys `modelsetuptab.solver*`.
+- Tab and ribbon labels: Risk -> SolvaRisk, Forensics -> SolvaForensic, Time-Cost -> SolvaCost, Drag Lab -> SolvaDrag, Assurance -> SolvaHealth (`ws.tab.*`, brand words are the same in ID). Tooltips (`ws.hdr.h_*`) carry the descriptor: "Schedule risk analysis", "Delay analysis", "Time-cost trade-off", "Schedule quality, DCMA 14", plus SolvaGantt and SolvaReport. Window titles of F07, F16, F43, F47, F66, F72, F80, F85 start with SolvaGantt / SolvaImport / SolvaRisk / SolvaReport / SolvaTL / SolvaScenario / SolvaHealth.
+- Header: Optimize keeps its short word; tooltip "SolvaOpt (schedule optimiser): ..."; Level tooltip "SolvaLevel (resource levelling, AIRL)"; search popover heading "SolvaOpt search (schedule optimiser)".
+- Status bar: the version stays whole (flex none, title tooltip), project name and stamp truncate with an ellipsis; at 1024 px the version, bell and stamp stay readable (screenshots `E:/orca/brand2/statusbar-*.png`).
+- Tests: `test-ids` (SolvaCost label), `test-a11y-i18n` (brand words are not translated), `test-spider-ui` (calc stamp says Solvarium), `nav-lib.mjs` accepts the new tab names.
+- Not done: SolvaLook, SolvaLogic, SolvaTL, SolvaBench have no screen of their own to title (their features sit inside Gantt / Data / TL window); the remaining feature names (F01..F85) other than the eight above.
 - `docs/` history, HANDOFF and CHANGELOG entries keep the old name as a record.

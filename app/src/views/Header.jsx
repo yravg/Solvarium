@@ -77,7 +77,7 @@ function SearchSettings({ v, lead }) {
   return (
     <div className="pop">
       {lead}
-      <div className="hd" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>Optimizer search <HelpDot to="airl-search#search" /></div>
+      <div className="hd" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{tr('ws.kpi.search_hd')} <HelpDot to="airl-search#search" /></div>
       {v.spider && v.spider.canSwitch ? (
         <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--ink-line)' }} data-testid="settings-calc-profile">
           <div className="hd" style={{ marginBottom: 6 }}>{tr('spider.profile_hd')}</div>
@@ -175,12 +175,12 @@ export default function Header({ v, pv, app }) {
           {v.viewChips ? <div className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null}
           {app ? <UndoMenu app={app} /> : null}
           <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onLevel} className="btn" data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level')}>Level · SolvaLevel (AIRL)</button>
+            <button onClick={v.onLevel} className="btn" data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || tr('ws.kpi.level_tip')}>Level · SolvaLevel (AIRL)</button>
             {v.spider && v.spider.level && v.spider.level.available ? <button onClick={v.spider.level.onToggle} className="btn caret" data-testid="level-caret" title={tr('spider.level_caret_title')} aria-label={tr('ws.a11y.level_menu')} style={{ borderLeft: '1px solid var(--ink-line-2)' }}>▾</button> : null}
             {v.spider && v.spider.level && v.spider.level.available && v.spider.level.open ? <SpiderLevelMenu lv={v.spider.level} /> : null}
           </div>
           <div className="split" style={{ position: 'relative' }}>
-            {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className="btn primary" data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize')}>{v.optimizeLabel}</button>}
+            {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className="btn primary" data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || tr('ws.kpi.optimize_tip')}>{v.optimizeLabel}</button>}
             <button onClick={v.onTwToggle} title={tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn primary caret' + (v.twOpen ? ' on' : '')}>▾</button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
@@ -276,7 +276,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             {lv && lv.open ? <SpiderLevelMenu lv={lv} /> : null}
           </div>
           <div className="split" style={{ position: 'relative' }}>
-            {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') : undefined)}>{v.optimizeLabel}</button>}
+            {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.optimize_tip')}>{v.optimizeLabel}</button>}
             <button onClick={v.onTwToggle} title={(nextAsk ? nk.action.label + ' · ' : '') + tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn caret' + (v.twOpen ? ' on' : '') + (nextAsk ? ' next-narrow' : '')}>▾</button>
             {v.twOpen ? <SearchSettings v={v} lead={nextAsk ? <button type="button" className="btn next hdr-narrow" data-testid="kpi-action-menu" style={{ width: '100%', marginBottom: 10 }} onClick={() => { v.onTwToggle(); nk.action.onClick(); }}>{nk.action.label} ▸</button> : null} /> : null}
           </div>

@@ -145,7 +145,7 @@ ok(true, 'the priority field and direction reach the run and the stamp: ' + awai
 await pg.click('[data-testid="level-caret"]');
 await pg.click('[data-testid="level-spider-best"]');
 await pg.waitForSelector('[data-testid="toast"]:has-text("Best of variants")');
-ok(/best of variants/i.test(await text('[data-testid="calc-stamp"]')) && /SchedMate/.test(await text('[data-testid="calc-stamp"]')), 'Best of variants is labelled as SchedMate\'s own: ' + await text('[data-testid="calc-stamp"]'));
+ok(/best of variants/i.test(await text('[data-testid="calc-stamp"]')) && /Solvarium/.test(await text('[data-testid="calc-stamp"]')), 'Best of variants is labelled as Solvarium\'s own: ' + await text('[data-testid="calc-stamp"]'));
 await pg.click('[data-testid="level-caret"]');
 ok(await pg.isVisible('[data-testid="level-variants"]'), 'the ten variants are listed');
 await pg.click('[data-testid="level-clear"]');

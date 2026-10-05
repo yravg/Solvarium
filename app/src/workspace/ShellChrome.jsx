@@ -150,7 +150,7 @@ export function StatusBar({ app, v }) {
       <button type="button" className="it lnk" data-testid="ws-sb-stamp" title={stamp + ' \u00b7 ' + tr('ws.sb.rerun')} style={{ borderRight: 0, minWidth: 0, flex: '0 1 auto', border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
       <span className="sp" />
       <ActivityBell app={app} v={v} />
-      <span className="ver" data-testid="app-version">{ver}</span>
+      <span className="ver" data-testid="app-version" title={ver}>{ver}</span>
     </div>
   );
 }
