@@ -52,6 +52,14 @@ export async function runRoutine(r, exec) {
   }
   return { status: 'done', steps };
 }
+/** ENG-004: the waiting trigger events -> the routines to start. One run per routine per kind, whatever the number of events of that kind (three mails make one
+ *  run, the routine reads the inbox itself). Cadence events only count for cadence routines that are due, so a host that fires hourly cannot make a weekly routine
+ *  run hourly. -> { run: [routine], ids: [event ids to take] } */
+export function routinesForEvents(list, events, lastRuns = {}, nowMs = Date.now()) {
+  const kinds = [...new Set(events.map(e => e.kind))], run = [];
+  for (const k of kinds) for (const r of dueRoutines(list, nowMs, lastRuns, k === 'cadence' ? null : { kind: k })) if (!run.includes(r) && (k !== 'cadence' || r.trigger === 'cadence')) run.push(r);
+  return { run, ids: events.map(e => e.id) };
+}
 export const confirmCard = (r, s, tier) => ({
   id: 'routine:' + r.id + ':' + s.tool, question: `The routine "${r.name}" wants to ${s.tool.replace(/_/g, ' ')} (${tier}, ${TIER_LABEL[tier]}). Routines may only go up to ${r.maxTier}. Confirm here in the app to run it once.`,
   options: [{ id: 'confirm', label: 'Confirm and run it now', recommended: false }, { id: 'skip', label: 'Skip this step', recommended: true }], routine: r.id, tool: s.tool,

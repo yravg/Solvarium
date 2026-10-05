@@ -4141,6 +4141,7 @@ export default {
   "spider.pp_finish": "Selesai proyek",
   "spider.pp_duration": "Durasi (waktu kerja)",
   "spider.parity_drag_pending": "menghitung…",
+  "spider.parity_rsc_wait": "Rencana hasil perataan sedang diperiksa di latar belakang; hasilnya muncul di sini setelah siap.",
   "spider.parity_drag_none": "tidak ada di file",
   "spider.parity_project": "PROYEK",
   "spider.parity_live": "LANGSUNG",

@@ -11,6 +11,8 @@ import * as R from '../logic/routines.js';
 import { runSkill, DEFAULT_BUDGET_MS } from '../logic/skillSandbox.js';
 import { runResearch, planExperiments } from '../logic/researchLoop.js';
 import { runHealth, dcmaSummary } from '../../agent/dcma.js';
+import { auditOrg } from '../../projects/auditLog.js';
+import { orgRequest, collabClient } from '../logic/collab.js';
 
 const me = { type: 'human', name: 'user' };
 const nowIso = () => new Date().toISOString();
@@ -53,7 +55,7 @@ export default function F86Window({ api, props }) {
   const applyOrder = (order) => { app.order = order.slice(); app.runLevel(false); setMsg(t('ws.skl.applied')); bump(); };
 
   // ---- routines
-  const [rt, setRt] = React.useState({ name: '', cadence: 'weekly', steps: 'health_check, run_skill', tier: 'T1' });
+  const [rt, setRt] = React.useState({ name: '', trigger: 'cadence', cadence: 'weekly', steps: 'health_check, run_skill', tier: 'T1' });
   const [rtOut, setRtOut] = React.useState(null);
   const routineExec = async (tool) => {
     if (tool === 'health_check') { const s = dcmaSummary(runHealth(project, api.cpm())); return s; }
@@ -62,8 +64,19 @@ export default function F86Window({ api, props }) {
     throw new Error('no executor for ' + tool);
   };
   const addRoutine = () => {
-    try { const r = R.makeRoutine({ id: 'rt' + (++w.seq), name: rt.name, trigger: 'cadence', cadence: rt.cadence, maxTier: rt.tier, steps: rt.steps.split(',').map(s => s.trim()).filter(Boolean).map(tool => ({ tool })) }); w.routines.push(r); touch(); setRt({ ...rt, name: '' }); setMsg(''); }
+    try { const r = R.makeRoutine({ id: 'rt' + (++w.seq), name: rt.name, trigger: rt.trigger, cadence: rt.trigger === 'cadence' ? rt.cadence : null, maxTier: rt.tier, steps: rt.steps.split(',').map(s => s.trim()).filter(Boolean).map(tool => ({ tool })) }); w.routines.push(r); touch(); setRt({ ...rt, name: '' }); setMsg(''); }
     catch (e) { setMsg(t('ws.skl.rt_bad', { error: e.message })); }
+  };
+  // ENG-004: trigger events of the organisation's server (cron, a saved version, an inbound mail) start the routines whose trigger matches; each routine still
+  // stops at its approval tier (runRoutine), so a trigger can never apply more than its routine may.
+  const client = React.useMemo(() => (props && props.client) || (auditOrg() != null ? collabClient(orgRequest(), auditOrg()) : null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const runWaiting = async () => {
+    const r = await client.triggers();
+    if (!r.ok) return setMsg(t('ws.skl.trig_fail', { error: r.error }));
+    const { run, ids } = R.routinesForEvents(w.routines, r.events, Object.fromEntries(w.routines.map(x => [x.id, lastRun(x)])), Date.now());
+    for (const x of run) await runRt(x);
+    if (ids.length) await client.takeTriggers(ids);
+    setMsg(t('ws.skl.trig_done', { events: ids.length, routines: run.length }));
   };
   const lastRun = (r) => (w.routineRuns.filter(x => x.id === r.id).slice(-1)[0] || {}).at ?? null;
   const runRt = async (r, force) => {
@@ -178,17 +191,18 @@ export default function F86Window({ api, props }) {
         ) : null}
         {tab === 'routines' ? (
           <>
-            <Sec title={t('ws.skl.rt_title', { n: w.routines.length })}>
+            <Sec title={t('ws.skl.rt_title', { n: w.routines.length })} right={client ? <Btn onClick={runWaiting} data-testid="f86-rt-triggers" {...api.tip(t('ws.skl.trig_tip'))}>{t('ws.skl.trig_run')}</Btn> : null}>
               <div className="c4-row">
                 <input type="text" value={rt.name} placeholder={t('ws.skl.rt_name')} aria-label={t('ws.skl.rt_name')} onChange={e => setRt({ ...rt, name: e.target.value })} data-testid="f86-rt-name" />
-                <select value={rt.cadence} onChange={e => setRt({ ...rt, cadence: e.target.value })} aria-label={t('ws.skl.rt_cadence')}>{R.CADENCES.map(c => <option key={c}>{c}</option>)}</select>
+                <select value={rt.trigger} onChange={e => setRt({ ...rt, trigger: e.target.value })} aria-label={t('ws.skl.rt_trigger')} data-testid="f86-rt-trigger">{R.TRIGGERS.map(c => <option key={c}>{c}</option>)}</select>
+                {rt.trigger === 'cadence' ? <select value={rt.cadence} onChange={e => setRt({ ...rt, cadence: e.target.value })} aria-label={t('ws.skl.rt_cadence')}>{R.CADENCES.map(c => <option key={c}>{c}</option>)}</select> : null}
                 <input type="text" value={rt.steps} aria-label={t('ws.skl.rt_steps')} placeholder={t('ws.skl.rt_steps')} onChange={e => setRt({ ...rt, steps: e.target.value })} data-testid="f86-rt-steps" style={{ minWidth: 220 }} />
                 <select value={rt.tier} onChange={e => setRt({ ...rt, tier: e.target.value })} aria-label={t('ws.skl.rt_tier')} {...api.tip(t('ws.skl.rt_tier_tip'))}>{R.TIERS.map(x => <option key={x} value={x}>{x} {R.TIER_LABEL[x]}</option>)}</select>
                 <Btn kind="primary" onClick={addRoutine} data-testid="f86-rt-add">{t('ws.skl.rt_add')}</Btn>
               </div>
               {w.routines.length ? w.routines.map(r => (
                 <div className="c4-row" key={r.id} data-testid={'f86-rt-' + r.id}>
-                  <b>{r.name}</b><span className="c4-muted">{r.cadence} · {r.maxTier} · {r.steps.map(s => s.tool).join(' > ')}</span>
+                  <b>{r.name}</b><span className="c4-muted">{r.cadence || r.trigger} · {r.maxTier} · {r.steps.map(s => s.tool).join(' > ')}</span>
                   {R.dueNow(r, lastRun(r), Date.now()) ? <Chip kind="warn">{t('ws.skl.rt_due')}</Chip> : null}
                   <Btn onClick={() => runRt(r)} data-testid={'f86-rt-run-' + r.id}>{t('ws.skl.rt_run')}</Btn>
                   <Btn onClick={() => { w.routines = w.routines.filter(x => x.id !== r.id); touch(); }}>{t('ws.skl.rt_del')}</Btn>
