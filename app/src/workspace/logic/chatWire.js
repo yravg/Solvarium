@@ -190,12 +190,12 @@ export async function chatExportBook(app, msg) {
   if (!picked.length) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.book_chat_none') };
   const [{ scenarioBook, keyDates }, { scenariosToGanttWorkbook, addDays }] = await Promise.all([import('./scenarioOps.js'), import('../../io/xlsxGantt.js')]);
   if (app.project !== live) return { role: 'agent', mode: 'rules', chips: [], warn: true, text: tr('ws.pls.gen_dropped') };
-  const sv = solverOf(app), E = app.E, withCal = (p) => (p.calendars ? p : { ...p, calendars: live.calendars });
+  const sv = solverOf(app), withCal = (p) => (p.calendars ? p : { ...p, calendars: live.calendars });
   const carry = (s) => ({ id: s.id, variantOf: s.variantOf, variant: s.variant, simop: s.simop || '', note: s.note || s.prompt || '' });
   const entries = [{ id: 'open', name: tr('ws.pls.open_schedule'), parentName: '', creator: '', dataDate: app.state.startDate || '', project: live, res: sv.plan(live).res },
     ...picked.map(s => ({ ...carry(s), name: s.name, parentName: '', creator: s.creator, dataDate: s.dataDate || '', project: withCal(s.project), base: s.base, res: sv.plan(s.project, s.order).res }))];
   const resOf = new Map(entries.map(e => [e.project, e.res]));
-  const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = E.computeCosts(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate ? app.fmtDate(r.makespan) : r.makespan, critical: r.critical ? r.critical.size : '', cost }; };
+  const solve = (p) => { const r = resOf.get(p); let cost = null; try { cost = app.schedule().costs(p, r).total; } catch { /* no cost model */ } return { makespan: app.span(r), finish: app.fmtDate ? app.fmtDate(r.makespan) : r.makespan, critical: r.critical ? r.critical.size : '', cost }; };
   const day0 = app.day0ISO ? app.day0ISO() : (app.state.startDate || '2024-07-15'), unit = app.unit ? app.unit() : 'd', plan = PLAN_NAME[sv.engine];
   const tables = scenarioBook(entries, { keys: keyDates(live, null, day0, addDays), solve, unit, day0, addDays, rate: live.penaltyPerDay, standbyRate: live.dayCost, currency: live.currency, title: live.name, plan, summaryNotes: ['Dates: ' + plan + ' plan'] });
   const out = scenariosToGanttWorkbook(entries, { day0, title: live.name, tables });
