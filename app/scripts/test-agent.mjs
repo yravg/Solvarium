@@ -461,7 +461,7 @@ const p = E.buildConstruction();
   const h = await ML.providerHealth(ML.presetById('ollama'), fakeOl);
   check('models: ollama health via /api/tags', /\/api\/tags$/.test(captured.url) && h.ok && ML.pickModel('scheduling-agent-3b', h.models) === 'scheduling-agent-3b:latest');
   check('models: pickModel openai falls to first listed', ML.pickModel('', ['a', 'b'], '') === 'a' && ML.pickModel('', [], '') === '');
-  check('App routes chat through models.js', /this\.modelStore\.chat\(/.test(appSrc) && /buildGrounding\(/.test(appSrc) && /resolveEditIntent\(p, msg, norm\.filter, norm\)/.test(appSrc) && !/ollamaChat\(/.test(appSrc));
+  check('App routes chat through models.js', /this\.modelStore\.chat\(/.test(appSrc) && /buildGrounding\(/.test(appSrc) && /resolveEditIntent\(p, msg, norm\.filter, norm[,)]/.test(appSrc) && !/ollamaChat\(/.test(appSrc));
   check('AgentTab has provider select', /agent-model-provider/.test(agentTabSrc));
 
   check('AgentTab uses MentionInput', /MentionInput/.test(agentTabSrc));
