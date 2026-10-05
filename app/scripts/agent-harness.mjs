@@ -34,13 +34,13 @@ export { spiderActions } from ${fwd('../src/state/spider.js')};
       toasts: [], updates: [],
       state: { ready: true, display: 'cpm', anim: { phase: 'idle', playing: false, cursor: 0 }, startDate, gantt: {}, an: {}, editRev: 0, calcRev: 0, tweaks: {}, datasetKey: custom ? 'custom' : 'construction', agent: { lastDiagnoseId: null, msgs: [], grants: [] }, menu: null, updates: [], dcma: null, convRev: 0, scenRev: 0, dragLab: {} },
       setState(p, cb) { const patch = typeof p === 'function' ? p(this.state) : p; if (patch) Object.assign(this.state, patch); if (cb) cb(); },
-      forceUpdate() {}, pushUpdate(kind, title, detail) { this.updates.push({ kind, title, detail }); }, toastUndo(t) { this.toasts.push(t); }, snapUndo() {}, parityStale() {}, calcPersist() {},
+      forceUpdate() {}, pushUpdate(kind, title, detail, tag) { this.updates.push({ kind, title, detail, ...(tag ? { tag } : {}) }); }, toastUndo(t) { this.toasts.push(t); }, snapUndo() {}, parityStale() {}, calcPersist() {},
       stopLoop() {}, saveScenarios() {}, runOptimize() {}, tw() { return {}; }, fmtMoney(v) { return String(Math.round(v)); },
       agentProjectTag: () => ({ project: 'SYN', version: '' }), // App.agentProjectTag reads the open saved version; there is none here
     };
     K.mixin(app, K.scheduleActions, K.dragLabActions, K.scenarioActions, K.agentActions, K.agentChatActions, K.spiderActions);
     // the stubs win over the mixed-in versions (toasts and the updates feed would touch storage and the DOM)
-    Object.assign(app, { forceUpdate() {}, pushUpdate(kind, title, detail) { this.updates.push({ kind, title, detail }); }, toastUndo(t) { this.toasts.push(t); }, snapUndo() {}, parityStale() {}, stopLoop() {}, saveScenarios() {}, runOptimize() {}, tw() { return {}; } });
+    Object.assign(app, { forceUpdate() {}, pushUpdate(kind, title, detail, tag) { this.updates.push({ kind, title, detail, ...(tag ? { tag } : {}) }); }, toastUndo(t) { this.toasts.push(t); }, snapUndo() {}, parityStale() {}, stopLoop() {}, saveScenarios() {}, runOptimize() {}, tw() { return {}; } });
     return app;
   }
   return { ...K, makeApp, E: K.E };
