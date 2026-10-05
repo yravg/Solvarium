@@ -120,7 +120,11 @@ export const ganttViewActions = {
       const whyOn = view === 'act' && gs.whyCol, whyMap = whyOn ? (this.whyReasons() || {}).byId : null; // F53: the reason-of-delay column follows the plan on screen
       if (whyOn && !spKeys.includes('why')) spKeys.push('why');
       const spCols = spKeys.map(k => ({ k, key: 'sp_' + k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), w: cwv('sp_' + k, SPIDER_COLS[k].w), num: SPIDER_COLS[k].num }));
-      const spW = spCols.reduce((t, c) => t + c.w, 0);
+      const spW0 = spCols.reduce((t, c) => t + c.w, 0);
+      // FEAT-04: the P6 dates of the imported file (P6 Start / P6 Finish with their hours, the delta to the engine), on by default, hidden with gantt.p6Dates
+      const p6v = view === 'act' && this.p6DatesView ? this.p6DatesView() : null;
+      const p6W = p6v ? { s: cwv('p6s', p6v.disp === 'd' ? 82 : p6v.disp === 'h:mm:ss' ? 124 : 106), f: cwv('p6f', p6v.disp === 'd' ? 82 : p6v.disp === 'h:mm:ss' ? 124 : 106), d: cwv('p6d', p6v.disp === 'd' ? 50 : 76) } : null;
+      const spW = spW0 + (p6W ? p6W.s + p6W.f + p6W.d : 0); // the table width counts the P6 columns with the reserve columns
       const tableW = gt.view === 'tl' ? tableW0 : gt.view === 'res' ? eW.rname + eW.cap + eW.peak + eW.over + eW.util + eW.qty + eW.rdur + eW.cost : eW.id + eW.name + eW.code + eW.dur + eW.sd + eW.fd + eW.tf + spW + eW.chg;
       const chartW = Math.ceil(win * ppd) + 170;
       const denseK = getPanels().get('header').density === 'compact' ? 0.82 : 1; // U10 density: compact rows
@@ -194,6 +198,10 @@ export const ganttViewActions = {
         };
         const cellOf = (c) => (c.k === 'why' ? whyCell() : c.k === 'sig' ? sigCell() : sr ? spiderCell(c.k, sr, { ...spOpt, delayText: c.k === 'dly' ? spOpt.delayText : '' }) : dsr ? spiderCell(c.k, dsr, { unit: spU, drag: dgDrag && dgDrag.map, pending: !!(dgDrag && dgDrag.pending) }) : { text: '—', num: null, color: '#8A8264' });
         const spCells = spCols.map(cellOf);
+        const p6r = p6v ? p6v.row(a.id, this.p6EngineOf(a.id, dd, md)) : null;
+        const p6Cells = p6v ? (p6r ? [{ text: p6r.start, title: p6r.early || '' }, { text: p6r.finish, title: p6r.late ? tr('ws.p6d.late') + ' ' + p6r.late : '' },
+          { text: p6r.df.text, title: tr('ws.p6d.delta_t', { s: p6r.ds.text, f: p6r.df.text }), differs: p6r.differs, color: p6r.differs ? '#B4451F' : '#8A8264' }]
+          : [{ text: '—' }, { text: '—' }, { text: '' }]) : null;
         const placed = Sv !== undefined;
         const isCrit = geom.crit.has(a.id);
         const isMs = a.dur === 0;
@@ -261,7 +269,7 @@ export const ganttViewActions = {
           change, changeColor,
           nameColor: a.cancelled ? '#9A9A92' : changed ? '#B4451F' : '#3E4B41',
           tf: sr ? spiderCell('tf', sr, spOpt).text : mr && gs.floatKind === 'tf' ? md.work(mr.TF, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + 'd') : flv + 'd', tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
-          spCells,
+          spCells, p6Cells,
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
           tblBg: sel ? '#EFE6D4' : '#FBF7EE', selected: sel,
           chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
@@ -609,6 +617,8 @@ export const ganttViewActions = {
         { k: 'dur', sortKey: 'dur', label: tr('ws.gt.h_dur'), w: eW.dur, just: 'flex-end' }, { k: 'sd', sortKey: 'sd', label: sdv && sdv.run ? tr('spider.col_lev_start') : tr('ws.gt.h_start'), w: eW.sd, just: 'flex-end' },
         { k: 'fd', sortKey: 'fd', label: sdv && sdv.run ? tr('spider.col_lev_finish') : tr('ws.gt.h_finish'), w: eW.fd, just: 'flex-end' }, { k: 'tf', sortKey: 'tf', label: sdv ? tr('spider.col_tf') : floatHead, title: sdv ? tr('spider.col_tf_title') : undefined, w: eW.tf, just: 'flex-end' },
         ...spCols.map(c => ({ k: c.key, sortKey: c.k, label: c.label, title: c.title, w: c.w, just: c.num ? 'flex-end' : 'flex-start' })),
+        ...(p6W ? [{ k: 'p6s', label: tr('ws.p6d.h_start'), title: tr('ws.p6d.h_start_t'), w: p6W.s, just: 'flex-end', hideable: true }, { k: 'p6f', label: tr('ws.p6d.h_finish'), title: tr('ws.p6d.h_finish_t'), w: p6W.f, just: 'flex-end', hideable: true },
+          { k: 'p6d', label: tr('ws.p6d.h_delta'), title: tr('ws.p6d.h_delta_t'), w: p6W.d, just: 'flex-end', hideable: true }] : []),
         { k: 'chg', label: tr('ws.gt.h_change'), w: eW.chg, just: 'flex-end' },
       ] : [
         { k: 'rname', label: tr('ws.gt.h_resource'), w: eW.rname, just: 'flex-start' }, { k: 'cap', label: tr('ws.gt.h_cap'), w: eW.cap, just: 'flex-end' },
@@ -647,15 +657,18 @@ export const ganttViewActions = {
         const cols = headCols.map(c => ({ label: c.label, w: c.w, just: c.just }));
         const rowsM = gtRows.filter(r => !(r.isGroup && r.showRow === false)).map(r => {
           r = rowOf(r);
-          if (r.isAsg) return { kind: 'act', h: r.h, cells: ['', '    ' + r.label, '', '', '', '', '', ...spCols.map(() => ''), ''], ...r.geo };
-          if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ...spCols.map(() => ''), ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
-          return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, ...(r.spCells || []).map(c => c.text), r.change], cellColors: [null, null, null, null, null, null, null, ...(r.spCells || []).map((c, i) => (spCols[i] && spCols[i].k === 'sig' && c.num != null ? c.color : null)), null], ...(rowGeo.get(r.aid) || {}) };
+          const p6E = p6W ? ['', '', ''] : []; // FEAT-04: the P6 columns of the table, in the same place as on screen
+          if (r.isAsg) return { kind: 'act', h: r.h, cells: ['', '    ' + r.label, '', '', '', '', '', ...spCols.map(() => ''), ...p6E, ''], ...r.geo };
+          if (r.isGroup) return { kind: 'group', h: r.h, cells: ['', r.gName + '  ' + r.gCount, '', r.dur, r.sd, r.fd, '', ...spCols.map(() => ''), ...p6E, ''], bar: r.geo && r.geo.bar, segs: r.geo && r.geo.segs, barTop: 10, barH: 6 };
+          const p6c = p6W ? (r.p6Cells || [{ text: '' }, { text: '' }, { text: '' }]) : [];
+          return { kind: 'act', h: r.h, cells: [r.id, r.name, r.code, r.dur, r.sd, r.fd, r.tf, ...(r.spCells || []).map(c => c.text), ...p6c.map(c => c.text), r.change], cellColors: [null, null, null, null, null, null, null, ...(r.spCells || []).map((c, i) => (spCols[i] && spCols[i].k === 'sig' && c.num != null ? c.color : null)), ...p6c.map(c => (c.differs ? '#FBF1DF' : null)), null], ...(rowGeo.get(r.aid) || {}) };
         });
         return { title: (p.name || 'Gantt') + ' — ' + this.fmtDate(0) + ' — ' + this.calcStamp(), cols, rows: rowsM, top: months, bottom: t2, bands, vlines: vlines.map(v => ({ x: v.x, color: v.color })),
           links: gtLinks.map(l => ({ d: l.d, stroke: l.stroke, width: l.w, dash: l.dash })), dd: ddl, deadline: dlElapsed ? { x: dlElapsed * ppd } : null,
           legend: actLegend.map(l => ({ label: l.label, color: swatchColor(l.swatch) })),
           annotations: notes, chartW, headH: 46, panels: gtPanels.map(pn => ({ title: pn.title, h: pn.h, note: pn.note, paths: pn.paths.filter(q => q.d).map(q => ({ d: q.d, color: q.color })) })) };
       };
+      const p6Item = view === 'act' && this.p6DatesHas && this.p6DatesHas() ? [{ key: 'p6', label: tr('ws.p6d.col_item'), title: tr('ws.p6d.toggle_t'), on: !!p6v, locked: false, onClick: () => this.p6DatesToggle() }] : []; // FEAT-04
       const fileBase = (p.name || 'gantt').replace(/[^\w.-]+/g, '_');
       gtv = {
         ganttVisible: true,
@@ -689,13 +702,15 @@ export const ganttViewActions = {
         gtWhy: st.why && view === 'act' ? { model: this.whyModel(st.why.id, st.why.field), fmt: (d) => this.fmtDate(d), currency: p.currency || '', onField: (f) => this.whyField(f), onJump: (id) => this.whyOpen(id, st.why.field), onClose: () => this.whyClose(), onReports: () => this.whyGoReports(st.why.id), onForensics: () => this.whyGoForensics(), onWindow: typeof this.wsOpen === 'function' ? () => this.wsOpen('F53', { id: st.why.id, field: st.why.field }) : null } : null,
         gtWhyClick: gs.whyClick !== false && view === 'act', gtWhyOpen: (id, field) => this.whyOpen(id, field),
         gtSpActive: !!sdv || dgOk || dgLater, gtSpCols: spCols, gtSpW: spW, gtSpUnit: spU,
+        gtP6Cols: p6W ? [{ key: 'p6s', w: p6W.s }, { key: 'p6f', w: p6W.f }, { key: 'p6d', w: p6W.d }] : null,
+        gtP6Toggle: view === 'act' && this.p6DatesHas && this.p6DatesHas() ? { on: !!p6v, onClick: () => this.p6DatesToggle(), label: tr('ws.p6d.toggle'), title: tr('ws.p6d.toggle_t') } : null,
         gtSpUnitChips: ['h', 'd'].map(k => ({ key: k, label: tr('spider.unit_' + k), title: tr('spider.unit_' + k + '_title'), onClick: () => this.gtSet('floatUnit', k), style: chipG(spU === k) })),
         gtSpChooser: dgOk || dgLater ? {
-          items: CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k)).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: gs.reserveCols.includes(k), locked: false, onClick: () => this.gtToggleIn('reserveCols', k) })),
+          items: [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k)).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: gs.reserveCols.includes(k), locked: false, onClick: () => this.gtToggleIn('reserveCols', k) })), ...p6Item],
           dragCals: ['activity', 'project', '24h'].map(k => ({ key: k, label: tr('spider.dragcal_' + k), on: gs.dragCal === k, onClick: () => this.gtSet('dragCal', k) })),
           onReset: () => { this.gtSet('reserveCols', []); this.gtSet('floatUnit', 'h'); this.gtSet('dragCal', 'activity'); },
         } : sdv ? {
-          items: CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) || sdv.run).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: LEVEL_ONLY_COLS.includes(k) ? true : gs.spiderCols.includes(k), locked: LEVEL_ONLY_COLS.includes(k), onClick: () => this.gtToggleIn('spiderCols', k) })),
+          items: [...CHOOSABLE_COLS.filter(k => !LEVEL_ONLY_COLS.includes(k) || sdv.run).map(k => ({ key: k, label: tr(SPIDER_COLS[k].label), title: tr(SPIDER_COLS[k].title), on: LEVEL_ONLY_COLS.includes(k) ? true : gs.spiderCols.includes(k), locked: LEVEL_ONLY_COLS.includes(k), onClick: () => this.gtToggleIn('spiderCols', k) })), ...p6Item],
           dragCals: ['activity', 'project', '24h'].map(k => ({ key: k, label: tr('spider.dragcal_' + k), on: gs.dragCal === k, onClick: () => this.gtSet('dragCal', k) })),
           onReset: () => { this.gtSet('spiderCols', ['ff', 'drag', 'crit']); this.gtSet('floatUnit', 'h'); this.gtSet('dragCal', 'activity'); },
         } : null,

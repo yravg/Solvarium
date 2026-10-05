@@ -182,8 +182,11 @@ function Props({ app, id }) {
         <div><span className="k">{tr('ws.insp.tf')}</span><span className={'v ro' + (f.critical ? ' crit' : '')} data-testid="insp-tf">{f.tf}</span></div>
         <div><span className="k">{tr('ws.insp.ff')}</span><span className="v ro" data-testid="insp-ff">{freeFloatOf(app, id)}</span></div>
         {f.rc ? <div><span className="k">{tr('ws.insp.rcf')}</span><span className="v ro">{f.rc}</span></div> : null}
+        {f.p6 ? <div><span className="k">{tr('ws.p6d.start')}</span><span className="v ro" data-testid="insp-p6-start" title={f.p6.ds.text}>{f.p6.start}</span></div> : null}
+        {f.p6 ? <div><span className="k">{tr('ws.p6d.finish')}</span><span className={'v ro' + (f.p6.differs ? ' crit' : '')} data-testid="insp-p6-finish" data-differs={f.p6.differs ? '1' : '0'} title={tr('ws.p6d.delta_t', { s: f.p6.ds.text, f: f.p6.df.text })}>{f.p6.finish}{f.p6.differs ? <small data-testid="insp-p6-delta"> {f.p6.df.text}</small> : null}</span></div> : null}
         {cost ? <div><span className="k">{tr('ws.insp.cost')}</span><span className="v ro" data-testid="insp-cost">{money(cost.now)}{cost.was !== null ? <small data-testid="insp-cost-was"> {tr('ws.insp.was', { v: money(cost.was) })}</small> : null}</span></div> : null}
       </div>
+      {f.p6 ? ['early', 'late', 'actual', 'remaining', 'planned'].filter(k => f.p6[k]).map(k => <div key={k} className="ws-ins-f" data-testid={'insp-p6-' + k}><span className="k">{tr('ws.p6d.' + k)}</span><span className="v ro">{f.p6[k]}</span></div>) : null}
       {cline ? <div className="ws-ins-f" data-testid="insp-constraint"><span className="k">{tr('ws.insp.constraint')}</span><span className="v ro">{cline}</span></div> : null}
       {drv.length ? <div className="ws-ins-f" data-testid="insp-driving"><span className="k">{tr('ws.insp.driving_pred')}</span><span className="v ro">{drv.map(l => <button type="button" key={l.id} className="aid" title={l.name} onClick={() => api.select([l.id])}>{l.id} {l.type}</button>)}</span></div> : null}
       {a.wbs ? <div className="ws-ins-f" data-testid="insp-wbs"><span className="k">{tr('ws.insp.wbs')}</span><span className="v ro">{a.wbs}</span></div> : null}
