@@ -2,11 +2,12 @@
 // paints), run control (worker vs inline, the optimiser with a time budget, Pause / Resume, Stop keeping the best), UI responsiveness of the open
 // project, capacity limits, browser storage, repeated-run determinism (and Monte Carlo on 1 vs 3 workers), money / time precision, the last run.
 import React from 'react';
-import { BENCHES, runBench, determinism, capacityRows, storageUsage, moneyCheck, synthDayProject } from '../logic/perfMonitor.js';
+import { BENCHES, runBench, determinism, detRow, spiderHash, capacityRows, storageUsage, moneyCheck, synthDayProject } from '../logic/perfMonitor.js';
+import { BIG, offPage } from '../logic/offPage.js';
 import { createRunLog } from '../logic/calcReport.js';
 import { startLevel } from '../logic/levelRun.js';
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
-import { defaultDragWorkers } from '../../analysis/parity/spiderDragPool.js';
+import { defaultDragWorkers, levelAsync } from '../../analysis/parity/spiderDragPool.js';
 import { startSimulation } from '../../analysis/risk/mcPool.js';
 import { triInputs } from '../../analysis/risk/benchmark.js';
 import { useAppRev, Chip, Btn, Sec, Kpi, Bar, runKey } from './c04kit.jsx';
@@ -45,16 +46,22 @@ export default function F25Window({ api }) {
     const next = () => {
       if (i >= ids.length) { setBusy(null); return; }
       const id = ids[i++]; setBusy({ id, done: i - 1, total: ids.length });
-      setTimeout(() => { const r = runBench(app.E, id); lastBench = { ...lastBench, [id]: r }; setBench(lastBench); setTimeout(next, 30); }, 30);
+      // NFR-003: a benchmark of BIG activities or more (its levellings and CPMs) is timed in the offPage worker; the small one on the page, as before
+      const here = () => runBench(app.E, id), b = BENCHES.find(x => x.id === id);
+      setTimeout(() => (b && b.n >= BIG ? offPage('bench', [id], here) : Promise.resolve(here())).then(r => { lastBench = { ...lastBench, [id]: r }; setBench(lastBench); setTimeout(next, 30); }, next), 30);
     };
     next();
   };
   const runDet = () => {
-    setDet({ running: true });
-    setTimeout(() => {
-      const p = app.project, run = app.spiderRunOf && app.spiderRunOf(app.leveled);
-      const rows = determinism(app.E, p, { runs: 5, seed: (app.tw && app.tw().seed) ?? 12, iters: 300, spiderRun: run ? () => runSpiderLevel(p, run.options) : null });
-      setDet({ rows });
+    const p = app.project, run = app.spiderRunOf && app.spiderRunOf(app.leveled), o = { runs: 5, seed: (app.tw && app.tw().seed) ?? 12, iters: 300 }, big = p.activities.length >= BIG;
+    setDet({ running: true, big });
+    // NFR-003: from BIG activities the day-grid rows (5 CPMs, 5 levellings, 5 searches) are made in the offPage worker and the Spider row by 5 runs in
+    // Spider workers (levelAsync), one after the other; under BIG everything runs on the page, as before. A schedule that changed drops the rows.
+    const day = big ? offPage('determinism', [p, o], () => determinism(app.E, p, o)) : new Promise(res => setTimeout(() => res(determinism(app.E, p, { ...o, spiderRun: run ? () => runSpiderLevel(p, run.options) : null })), 30));
+    const spider = big && run ? (async () => { const hs = []; for (let k = 0; k < o.runs; k++) hs.push(spiderHash(await levelAsync(p, run.options))); return detRow('spider', hs); })() : Promise.resolve(null);
+    Promise.all([day, spider]).then(([rows, sp]) => {
+      if (app.project !== p) { setDet({ dropped: true }); return; }
+      setDet({ rows: sp ? [...rows, sp] : rows });
       // Monte Carlo on 1 and 3 workers: the pool merges the blocks in order, so the result must not depend on the worker count
       const payload = mcPayload(p, 750, 7);
       const out = {};
@@ -63,7 +70,7 @@ export default function F25Window({ api }) {
         const ok = out.a && b && out.a.ok !== false && b.ok !== false;
         setDet(d => ({ ...d, mc: { identical: ok && mcHash(out.a) === mcHash(b), mode: [(out.a.runInfo || {}).mode, (b.runInfo || {}).mode].join(' / '), workers: [(out.a.runInfo || {}).workers, (b.runInfo || {}).workers].join(' / ') } }));
       });
-    }, 30);
+    }, (e) => setDet({ error: String((e && e.message) || e) }));
   };
   const measureUi = () => {
     if (app.state.tab !== 'gantt') api.goTab('gantt'); // the Gantt rows are what the readout counts
@@ -180,7 +187,7 @@ export default function F25Window({ api }) {
             {det.rows.map(r => <div key={r.id} className="c4-row" data-testid={'f25-det-' + r.id}><Chip kind={r.identical ? 'good' : 'bad'}>{t(r.identical ? 'ws.perf.identical' : 'ws.perf.differs')}</Chip><span>{t('ws.perf.d_' + r.id, { seed: (app.tw && app.tw().seed) ?? 12 })} x{r.runs}</span><span className="c4-grow" /><span className="c4-key">{r.hashes.join(' ')}</span></div>)}
             <div className="c4-row" data-testid="f25-det-mc">{det.mc ? <Chip kind={det.mc.identical ? 'good' : 'bad'}>{t(det.mc.identical ? 'ws.perf.identical' : 'ws.perf.differs')}</Chip> : <Chip kind="na">…</Chip>}<span>{t('ws.perf.d_workers')}</span><span className="c4-grow" /><span className="c4-key">{det.mc ? det.mc.mode + ' · ' + det.mc.workers : ''}</span></div>
             <div className="c4-row"><Chip kind="na">—</Chip><span>{t('ws.perf.d_os')}</span></div>
-          </>) : <div className="c4-note">{det && det.running ? t('ws.perf.running') : '—'}</div>}
+          </>) : <div className="c4-note" data-testid="f25-det-note">{det && det.running ? (det.big ? t('ws.perf.det_wait', { n: app.project.activities.length }) : t('ws.perf.running')) : det && det.dropped ? t('ws.perf.det_dropped') : det && det.error ? det.error : '—'}</div>}
         </Sec>
         <Sec title={t('ws.perf.money')} testid="f25-money">
           {money ? <div><Chip kind={money.exact ? 'good' : 'bad'}>{t('ws.perf.money_line', { sum: money.sum.toFixed(2), total: money.total.toFixed(2), ok: money.exact ? 'exact' : 'differs' })}</Chip></div> : null}
