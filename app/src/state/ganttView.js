@@ -262,7 +262,7 @@ export const ganttViewActions = {
           tf: sr ? spiderCell('tf', sr, spOpt).text : mr && gs.floatKind === 'tf' ? md.work(mr.TF, mr) : flv === undefined ? (tfv === undefined ? '—' : tfv + 'd') : flv + 'd', tfColor: sr ? spiderCell('tf', sr, spOpt).color : flv < 0 ? '#D9482B' : (mr ? mr.critical : tfv === 0) ? '#D9482B' : '#8A8264',
           spCells,
           idColor: isCrit ? '#D9482B' : '#5C6B60', fs: fsN,
-          tblBg: sel ? '#EFE6D4' : '#FBF7EE',
+          tblBg: sel ? '#EFE6D4' : '#FBF7EE', selected: sel,
           chartBg: sel ? 'rgba(239,230,212,.5)' : 'transparent',
           onClick: () => this.setState({ selection: sel ? null : a.id }),
           tip: tipBase + (lr && lr.delay ? ' · ' + this.spiderDelayText(lr) : '') + (changed ? ' · change ' + change : '') + (cut ? ' · crashed −' + cut + ' wd' : '') + (pNote ? ' · ' + pNote : ''),
@@ -270,7 +270,7 @@ export const ganttViewActions = {
           pct, pctFillStyle: pct && placed && !isMs && !twoTone ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2) - 1) + 'px; width:' + (w * pct / 100).toFixed(1) + 'px; height:3px; background:rgba(255,255,255,.85); z-index:3; pointer-events:none;' : 'display:none;',
           barStyle: placed && !isMs ? 'position:absolute; left:' + x.toFixed(1) + 'px; top:' + yPad + 'px; width:' + w.toFixed(1) + 'px; height:' + barH + 'px; border-radius:2px; ' + (lineForm !== 'solid' && !twoTone ? lineCss(lineForm, fill) : 'background:' + bg + ';') + ' z-index:2; ' + (isCrit ? critCss(crk, lineForm === 'solid' && !twoTone ? bg : '') : '') + barEdge + ' transition:left .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);' : 'display:none;',
           cxStyle: cxb ? 'position:absolute; left:' + (cxb.x0 * ppd).toFixed(1) + 'px; top:' + yPad + 'px; width:' + Math.max(2, (cxb.x1 - cxb.x0) * ppd).toFixed(1) + 'px; height:' + barH + 'px; box-sizing:border-box; border:1.5px dashed #9A9A92; border-radius:2px; background:repeating-linear-gradient(135deg,rgba(154,154,146,.28) 0,rgba(154,154,146,.28) 4px,rgba(154,154,146,.08) 4px,rgba(154,154,146,.08) 8px); z-index:2; pointer-events:none;' : 'display:none;', cancelled: !!a.cancelled,
-          msStyle: placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (yPad + barH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' : 'display:none;',
+          msStyle: placed && isMs && gs.showMilestones && !a.cancelled ? 'position:absolute; left:' + (x - 4.5).toFixed(1) + 'px; top:' + (yPad + barH / 2 - 4.5).toFixed(1) + 'px; width:9px; height:9px; transform:rotate(45deg); background:' + (isCrit ? '#D9482B' : '#16261F') + '; z-index:2;' + (isCrit ? ' box-shadow:0 0 0 1.5px #FBF7EE, 0 0 0 3px #D9482B;' : '') : 'display:none;', msCrit: !!(isCrit && isMs), // QA-19: a critical milestone carries a ring, not only the red fill
           ghostStyle: cmp ? 'position:absolute; left:' + cmp.x.toFixed(1) + 'px; bottom:1px; width:' + cmp.w.toFixed(1) + 'px; height:3px; border-radius:1px; background:#C2B695; z-index:1;' : 'display:none;',
           floatStyle: tail ? 'position:absolute; left:' + tail.x.toFixed(1) + 'px; top:' + (yPad + Math.floor(barH / 2)) + 'px; width:' + tail.w.toFixed(1) + 'px; height:0; border-top:2px solid ' + (tail.neg ? '#D9482B' : '#C9BCA2') + '; z-index:1;' : 'display:none;',
           alapStyle: alap ? 'position:absolute; left:' + alap.x.toFixed(1) + 'px; top:' + (yPad - 1) + 'px; width:' + alap.w.toFixed(1) + 'px; height:' + (barH + 2) + 'px; border:1px dashed #8A8264; box-sizing:border-box; border-radius:2px; z-index:1; pointer-events:none;' : 'display:none;',
@@ -302,8 +302,8 @@ export const ganttViewActions = {
         const segs = isCol ? groupSegments(gs.groupInsight, node.all, { crit: geom.crit, S: dd.S, F: dd.F, ppd, groupOf: a => groupKeyOf(gs.structure, a), childColor: (g) => colorOf(rule || { field: 'wbs', kind: 'value', values: {} }, g, resColors) || pal.group }) : [];
         const geo = { bar: placed && gs.showGroupBars ? { x: gx, w: gw2, color: pal.group } : null, segs, barTop: 10, barH: 6 };
         return {
-          key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: node.level - 1, gKey: node.key, showRow, geo, tint: gs.groupTint,
-          gName: (isCol ? '▸ ' : '▾ ') + (gs.structure === 'wbs' ? node.key.split(' / ').pop() : node.key), gCount: isCol ? node.all.length + ' hidden' : node.all.length + ' activities',
+          key: 'g_' + node.key, isGroup: true, isAct: false, h: Math.round(26 * denseK), lvl: node.level - 1, gKey: node.key, gOpen: !isCol, showRow, geo, tint: gs.groupTint,
+          gName: (isCol ? '▸ ' : '▾ ') + (gs.structure === 'wbs' ? node.key.split(' / ').pop() : node.key), gCount: isCol ? tr('ws.gt.g_hidden', { n: node.all.length }) : tr('ws.gt.g_activities', { n: node.all.length }),
           dur: placed ? gdur + unit : '—', sd: placed ? this.fmtDate(minS) : '—', fd: placed ? this.fmtDate(Math.max(minS, maxF - 1)) : '—',
           change: '—', changeColor: '#B3A88C', spCells: [],
           onClick: (e) => {
@@ -603,40 +603,40 @@ export const ganttViewActions = {
       // ---- table header, columns and legend ----
       const floatHead = { tf: 'TF', ff: 'FF', tff: 'TF-F' }[gs.floatKind];
       const headCols = (view === 'act' ? [
-        { k: 'id', sortKey: 'id', label: 'ID', w: eW.id, just: 'center' }, { k: 'name', sortKey: 'name', label: 'ACTIVITY', w: eW.name, just: 'flex-start' },
-        { k: 'code', label: 'CODE', w: eW.code, just: 'center' },
-        { k: 'dur', sortKey: 'dur', label: 'DUR', w: eW.dur, just: 'flex-end' }, { k: 'sd', sortKey: 'sd', label: sdv && sdv.run ? tr('spider.col_lev_start') : 'START', w: eW.sd, just: 'flex-end' },
-        { k: 'fd', sortKey: 'fd', label: sdv && sdv.run ? tr('spider.col_lev_finish') : 'FINISH', w: eW.fd, just: 'flex-end' }, { k: 'tf', sortKey: 'tf', label: sdv ? tr('spider.col_tf') : floatHead, title: sdv ? tr('spider.col_tf_title') : undefined, w: eW.tf, just: 'flex-end' },
+        { k: 'id', sortKey: 'id', label: 'ID', w: eW.id, just: 'center' }, { k: 'name', sortKey: 'name', label: tr('ws.gt.h_activity'), w: eW.name, just: 'flex-start' },
+        { k: 'code', label: tr('ws.gt.h_code'), w: eW.code, just: 'center' },
+        { k: 'dur', sortKey: 'dur', label: tr('ws.gt.h_dur'), w: eW.dur, just: 'flex-end' }, { k: 'sd', sortKey: 'sd', label: sdv && sdv.run ? tr('spider.col_lev_start') : tr('ws.gt.h_start'), w: eW.sd, just: 'flex-end' },
+        { k: 'fd', sortKey: 'fd', label: sdv && sdv.run ? tr('spider.col_lev_finish') : tr('ws.gt.h_finish'), w: eW.fd, just: 'flex-end' }, { k: 'tf', sortKey: 'tf', label: sdv ? tr('spider.col_tf') : floatHead, title: sdv ? tr('spider.col_tf_title') : undefined, w: eW.tf, just: 'flex-end' },
         ...spCols.map(c => ({ k: c.key, sortKey: c.k, label: c.label, title: c.title, w: c.w, just: c.num ? 'flex-end' : 'flex-start' })),
-        { k: 'chg', label: 'CHANGE', w: eW.chg, just: 'flex-end' },
+        { k: 'chg', label: tr('ws.gt.h_change'), w: eW.chg, just: 'flex-end' },
       ] : [
-        { k: 'rname', label: 'RESOURCE', w: eW.rname, just: 'flex-start' }, { k: 'cap', label: 'CAP', w: eW.cap, just: 'flex-end' },
-        { k: 'peak', label: 'PEAK', w: eW.peak, just: 'flex-end' }, { k: 'over', label: 'OVER', w: eW.over, just: 'flex-end' },
-        { k: 'qty', label: 'QTY', w: eW.qty, just: 'flex-end' }, { k: 'rdur', label: 'DUR', w: eW.rdur, just: 'flex-end' }, { k: 'cost', label: 'COST', w: eW.cost, just: 'flex-end' },
-        { k: 'util', label: 'UTILISATION', w: eW.util, just: 'flex-start' },
+        { k: 'rname', label: tr('ws.gt.h_resource'), w: eW.rname, just: 'flex-start' }, { k: 'cap', label: tr('ws.gt.h_cap'), w: eW.cap, just: 'flex-end' },
+        { k: 'peak', label: tr('ws.gt.h_peak'), w: eW.peak, just: 'flex-end' }, { k: 'over', label: tr('ws.gt.h_over'), w: eW.over, just: 'flex-end' },
+        { k: 'qty', label: tr('ws.gt.h_qty'), w: eW.qty, just: 'flex-end' }, { k: 'rdur', label: tr('ws.gt.h_dur'), w: eW.rdur, just: 'flex-end' }, { k: 'cost', label: tr('ws.gt.h_cost'), w: eW.cost, just: 'flex-end' },
+        { k: 'util', label: tr('ws.gt.h_util'), w: eW.util, just: 'flex-start' },
       ]).map((c, i) => ({ ...c, key: 'hc' + i }));
       const swatchColor = (sw) => (/background:(#[0-9A-Fa-f]{6})/.exec(sw) || /border-top:[\d.]+px solid (#[0-9A-Fa-f]{6})/.exec(sw) || [])[1] || '#8A8264';
       const ruleLegend = rule ? legendOf(rule).map((l, i) => ({ key: 'rl' + i, label: l.label, swatch: 'width:10px; height:10px; border-radius:2px; background:' + l.color + '; display:inline-block;' })) : [];
       const actLegend = [
         ...(rule ? ruleLegend : [
-          { key: 'a', label: 'activity', swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
-          { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }]),
+          { key: 'a', label: tr('ws.gt.lg_activity'), swatch: 'width:10px; height:10px; border-radius:2px; background:#2F5347; display:inline-block;' },
+          { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' }]),
         ...(gs.showGroupBars && gtRows.some(r => r.isGroup) ? [{ key: 'ph', label: tr('ws.f07.lg_phase'), swatch: 'width:12px; height:6px; border-radius:1px; background:' + pal.group + '; display:inline-block;' }] : []),
         { key: 'rt', label: tr('ws.f07.lg_root'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.root + '; display:inline-block;' },
         ...(has.hammock ? [{ key: 'hm', label: tr('ws.f07.lg_hammock'), swatch: 'width:12px; height:8px; border-radius:2px; background:' + pal.hammock + '; display:inline-block;' }] : []),
         ...(gs.showMilestones && has.ms ? [{ key: 'ms', label: tr('ws.f07.lg_milestone'), swatch: 'width:8px; height:8px; transform:rotate(45deg); background:#16261F; display:inline-block;' }] : []),
         ...(gs.showConstraints && has.cstr ? [{ key: 'nn', label: 'NET ▲ NLT ▼', swatch: 'width:12px; height:0; border-top:2px solid #C88A2D; display:inline-block;' }] : []),
         ...(gs.dataDateLine ? [{ key: 'dl', label: tr('ws.f07.lg_datadate'), swatch: 'width:0; height:10px; border-left:2px solid #D9482B; display:inline-block;' }] : []),
-        ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: 'CPM baseline', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
-        ...(revCmp ? [{ key: 'rc', label: 'compared revision', swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
+        ...(showBase && gs.showCompared && gs.compareKey === 'baseline' ? [{ key: 'g', label: tr('ws.gt.lg_baseline'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
+        ...(revCmp ? [{ key: 'rc', label: tr('ws.gt.lg_revision'), swatch: 'width:12px; height:3px; border-radius:1px; background:#C2B695; display:inline-block;' }] : []),
         ...(layersOn && gs.showAlap ? [{ key: 'al', label: 'ALAP', swatch: 'width:10px; height:8px; border:1px dashed #8A8264; display:inline-block;' }] : []),
         ...(layersOn && gs.showFlex ? [{ key: 'fx', label: 'FLEX', swatch: 'width:12px; height:0; border-top:1px solid #7D5BA6; display:inline-block;' }] : []),
-        ...(gs.twoTone ? [{ key: 'tt', label: 'actual (grey)', swatch: 'width:10px; height:10px; border-radius:2px; background:#9A9A92; display:inline-block;' }] : []),
-        ...(gs.drivingBold ? [{ key: 'dv', label: 'driving link', swatch: 'width:12px; height:0; border-top:2.5px solid #9A9078; display:inline-block;' }] : []),
-        ...(gs.longestPath ? [{ key: 'lp', label: 'longest path', swatch: 'width:12px; height:0; border-top:2.5px solid #7D5BA6; display:inline-block;' }] : []),
-        ...(chgBase ? [{ key: 'ch', label: 'Change = vs last accept', swatch: 'width:10px; height:10px; border-radius:2px; box-shadow:inset 0 0 0 1.5px #C88A2D; display:inline-block;' }] : []),
-        ...(crash ? [{ key: 'cr', label: 'crashed (' + Object.keys(crash.cuts).length + ')', swatch: 'width:10px; height:10px; border-radius:2px; outline:1.5px dashed #D9482B; outline-offset:1px; display:inline-block;' }] : []),
-        ...(dlElapsed ? [{ key: 'd', label: 'deadline', swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
+        ...(gs.twoTone ? [{ key: 'tt', label: tr('ws.gt.lg_actual'), swatch: 'width:10px; height:10px; border-radius:2px; background:#9A9A92; display:inline-block;' }] : []),
+        ...(gs.drivingBold ? [{ key: 'dv', label: tr('ws.gt.lg_driving'), swatch: 'width:12px; height:0; border-top:2.5px solid #9A9078; display:inline-block;' }] : []),
+        ...(gs.longestPath ? [{ key: 'lp', label: tr('ws.gt.lg_longest'), swatch: 'width:12px; height:0; border-top:2.5px solid #7D5BA6; display:inline-block;' }] : []),
+        ...(chgBase ? [{ key: 'ch', label: tr('ws.gt.lg_change'), swatch: 'width:10px; height:10px; border-radius:2px; box-shadow:inset 0 0 0 1.5px #C88A2D; display:inline-block;' }] : []),
+        ...(crash ? [{ key: 'cr', label: tr('ws.gt.lg_crashed', { n: Object.keys(crash.cuts).length }), swatch: 'width:10px; height:10px; border-radius:2px; outline:1.5px dashed #D9482B; outline-offset:1px; display:inline-block;' }] : []),
+        ...(dlElapsed ? [{ key: 'd', label: tr('ws.gt.lg_deadline'), swatch: 'width:0; height:10px; border-left:2px dashed #B4451F; display:inline-block;' }] : []),
       ];
       // ---- data-date line (SPG-05) and notes (SPG-33) ----
       const ddl = gs.dataDateLine ? { ...dataDateLine(p.dataDate | 0, ppd, (t) => this.fmtDate(t)), color: lc.dataDate, dash: lc.dash } : null; // SPG-05: drawn whenever the layer is on (day 0 when no status)
@@ -660,10 +660,13 @@ export const ganttViewActions = {
         ganttVisible: true,
         gtRows, gtRowOf: lazy ? rowOf : null, gtMonths: months, gtT2: t2, gtVLines: vlines, gtBands: bands, gtLinks,
         gtActMode: view === 'act', gtResMode: view === 'res', gtTlMode: view === 'tl', gtResRows,
-        gtTl, gtTlSel: st.selection, gtTlUnit: unit, gtTlFmt: (t) => this.fmtDate(t), gtTlTF: bl.TF,
+        gtTl, gtTlSel: st.selection, gtTlUnit: unit,
+        // T-17-14 (UX-14 / QA-17): the treegrid keys select a row (never toggle it off) and open its properties without edit mode too
+        gtSelectRow: (id) => this.setState({ selection: id }),
+        gtOpenRow: (id) => { this.setState({ selection: id }); if (typeof this.wsOpen === 'function') this.wsOpen('F01', { id }); else this.setState({ tab: 'data' }); }, gtTlFmt: (t) => this.fmtDate(t), gtTlTF: bl.TF,
         gtTlMakespanLabel: spanShown + unit + ' · ' + this.fmtDate(dd.makespan),
         gtTlSelect: (id) => this.setState(s => ({ selection: s.selection === id ? null : id })),
-        gtTlLaneChips: [['wbs', 'WBS'], ['res', 'Resource'], ['crit', 'Critical']].filter(([k]) => k !== 'wbs' || hasWbs || tlLaneMode === 'wbs').map(([k, label]) => ({
+        gtTlLaneChips: [['wbs', 'WBS'], ['res', tr('ws.gt.lane_res')], ['crit', tr('ws.gt.lane_crit')]].filter(([k]) => k !== 'wbs' || hasWbs || tlLaneMode === 'wbs').map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, lane: k } }), style: chipG(tlLaneMode === k),
         })),
         gtTlTheme: gt.style || 'airl',
@@ -671,14 +674,14 @@ export const ganttViewActions = {
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, style: k } }), style: chipG((gt.style || 'airl') === k),
         })),
         gtTlExportPng: () => exportTimelinePng((p.name || 'timeline').replace(/[^\w.-]+/g, '_') + '-timeline.png'),
-        gtModeChips: [['act', 'Activities'], ['res', 'Resources'], ['tl', 'Timeline'], ['mat', 'Materials']].map(([k, label]) => ({
+        gtModeChips: [['act', tr('ws.gt.mode_act')], ['res', tr('ws.gt.mode_res')], ['tl', tr('ws.gt.mode_tl')], ['mat', tr('ws.gt.mode_mat')]].map(([k, label]) => ({
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(k === 'mat' ? matMode : k === 'act' ? view === 'act' && !matMode : view === k),
         })),
         gtIdW: eW.id, gtNameW: eW.name, gtCodeW: eW.code, gtSdW: eW.sd, gtFdW: eW.fd, gtDurW: eW.dur, gtTfW: eW.tf, gtSumNameW: eW.id + eW.name, gtGrpNameW: eW.id + eW.name, gtResNameW: eW.rname, gtChgW: eW.chg,
         gtCapW: eW.cap, gtPeakW: eW.peak, gtOverW: eW.over, gtUtilW: eW.util, gtQtyW: eW.qty, gtRdurW: eW.rdur, gtCostW: eW.cost,
         gtHasWbs: hasWbs && view === 'act',
         gtWbsToggle: () => this.setState({ gantt: { ...gt, wbs: !useWbs } }),
-        gtWbsLabel: useWbs ? '▦ WBS on' : '▦ WBS off',
+        gtWbsLabel: tr(useWbs ? 'ws.gt.wbs_on' : 'ws.gt.wbs_off'), gtWbsOn: !!useWbs,
         gtWbsStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (useWbs ? '#14332C' : '#D8CDB8'), background: useWbs ? '#14332C' : 'transparent', color: useWbs ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
         gtColDown: (k, w, e) => this.gtColDown(k, w, e),
         gtHeadCols: headCols,
@@ -706,14 +709,14 @@ export const ganttViewActions = {
         gtScroll: gs.zoom === 'fromDD' ? { key: 'dd' + (p.dataDate | 0) + ':' + ppd.toFixed(2), x: (p.dataDate | 0) * ppd } : range.from > 0 ? { key: 'rg' + range.from + ':' + ppd.toFixed(2), x: range.from * ppd } : null,
         gtScaleMenu: gt.scaleMenu || null, gtScaleMenuOpen: (x, y) => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: { x, y } } })), gtScaleMenuClose: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), scaleMenu: null } })),
         gtLegend: view === 'tl' ? [
-          { key: 'a', label: gt.style === 'planlab' ? 'activity' : 'activity (lane colour)', swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#6D5DE7' : '#2F5347') + '; display:inline-block;' },
-          { key: 'c', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#E8636F' : '#D9482B') + '; display:inline-block;' },
-          ...(showBase ? [{ key: 'g', label: 'CPM early start (ghost)', swatch: 'width:10px; height:10px; border-radius:2px; border:1px dashed #2F5347; background:rgba(47,83,71,.14); display:inline-block;' }] : []),
-          { key: 'm', label: 'finish', swatch: 'width:12px; height:0; border-top:2px dashed #B4451F; display:inline-block;' },
+          { key: 'a', label: gt.style === 'planlab' ? tr('ws.gt.lg_activity') : tr('ws.gt.lg_act_lane'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#6D5DE7' : '#2F5347') + '; display:inline-block;' },
+          { key: 'c', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:' + (gt.style === 'planlab' ? '#E8636F' : '#D9482B') + '; display:inline-block;' },
+          ...(showBase ? [{ key: 'g', label: tr('ws.gt.lg_ghost'), swatch: 'width:10px; height:10px; border-radius:2px; border:1px dashed #2F5347; background:rgba(47,83,71,.14); display:inline-block;' }] : []),
+          { key: 'm', label: tr('ws.gt.lg_finish'), swatch: 'width:12px; height:0; border-top:2px dashed #B4451F; display:inline-block;' },
         ] : view === 'act' ? actLegend : [
-          { key: 'as', label: 'assignment (resource colour)', swatch: 'width:10px; height:10px; border-radius:2px; background:#5C8A72; display:inline-block;' },
-          { key: 'cr', label: 'critical', swatch: 'width:10px; height:10px; border-radius:2px; background:#FBF7EE; box-shadow:inset 0 0 0 1.5px #D9482B; display:inline-block;' },
-          { key: 'ov', label: 'overload', swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
+          { key: 'as', label: tr('ws.gt.lg_asg'), swatch: 'width:10px; height:10px; border-radius:2px; background:#5C8A72; display:inline-block;' },
+          { key: 'cr', label: tr('ws.gt.lg_critical'), swatch: 'width:10px; height:10px; border-radius:2px; background:#FBF7EE; box-shadow:inset 0 0 0 1.5px #D9482B; display:inline-block;' },
+          { key: 'ov', label: tr('ws.gt.lg_overload'), swatch: 'width:10px; height:10px; border-radius:2px; background:#D9482B; display:inline-block;' },
           { key: 'cp', label: gs.histAvail ? 'availability' : 'capacity', swatch: 'width:12px; height:0; border-top:2px dashed #16261F; display:inline-block;' },
         ],
         gtTableW: tableW, gtChartW: chartW, gtTotalW: tableW + chartW,
@@ -729,17 +732,17 @@ export const ganttViewActions = {
         } : null,
         gtToggleMaterials: () => this.gtSet('showMaterials', !gs.showMaterials),
         gtDd: ddl, gtRootRow: lc.rootRow, gtPhaseText: phaseTextOf(p.ext), gtNotes: notes.map(n => ({ ...n, key: n.id })), gtPanels, gtOnlyCount: revCmp ? revCmp.only.length : 0,
-        gtCaption: (dd.kind === 'cpm' ? 'CPM earliest dates — capacity-blind' : dd.kind === 'placing' ? 'AIRL placement in progress' : dd.kind === 'search' ? 'live candidate from ordering search' : 'AIRL leveled — resource-feasible') + ' · start ' + this.fmtDate(0) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : '') + this.memo('gtBranch', [p, tr('ws.switch.counts')], () => branchCaption(p, tr)),
+        gtCaption: tr('ws.gt.cap_' + (dd.kind === 'cpm' ? 'cpm' : dd.kind === 'placing' ? 'placing' : dd.kind === 'search' ? 'search' : 'leveled')) + ' · ' + tr('ws.gt.cap_start', { d: this.fmtDate(0) }) + (md ? ' · ' + tr('nav.gantt_minute_dates') : '') + (sdv ? ' · ' + tr('spider.gantt_minute_dates') + ' · ' + this.calcStamp() : ' · ' + T(md ? 'cpmSrc.min' : 'cpmSrc.day')) + (gs.openFilter !== 'none' && openSets ? ' · ' + T('of.' + gs.openFilter) + ' ' + gtActs.length : '') + this.memo('gtBranch', [p, tr('ws.switch.counts')], () => branchCaption(p, tr)),
         gtFootLeft: view === 'tl'
-          ? nAct + ' activities · time flows down · lanes by ' + ({ wbs: 'WBS phase', res: 'main resource', crit: 'criticality' }[tlLaneMode]) + ' · overlapping activities split into sub-columns' + (gtTl && gtTl.hists.length ? ' · right strips = daily demand vs capacity' : '')
+          ? tr('ws.gt.foot_tl', { n: nAct, lane: tr('ws.gt.lane_' + tlLaneMode + '_n') }) + (gtTl && gtTl.hists.length ? ' · ' + tr('ws.gt.foot_tl_hist') : '')
           : view === 'act'
-          ? nAct + ' activities · ' + (sdv ? tr('spider.foot_left', { unit: spU === 'd' ? tr('spider.unit_d') : tr('spider.unit_h') }) : floatHead + ' from the CPM logic pass') + (chgBase ? ' · Change = vs last accepted scenario baseline' : '') + (showBase ? ' · thin bar = CPM baseline dates' : ' · thin line after a bar = float to late finish')
-          : p.resources.length + ' resources · overlapping assignments stack into lanes · bottom strip = demand vs ' + (gs.histAvail ? 'availability' : 'capacity'),
+          ? (sdv ? tr('ws.gt.g_activities', { n: nAct }) + ' · ' + tr('spider.foot_left', { unit: spU === 'd' ? tr('spider.unit_d') : tr('spider.unit_h') }) : tr('ws.gt.foot_act', { n: nAct, tf: floatHead })) + (chgBase ? ' · ' + tr('ws.gt.foot_change') : '') + ' · ' + tr(showBase ? 'ws.gt.foot_base' : 'ws.gt.foot_float')
+          : tr('ws.gt.foot_res', { n: p.resources.length, what: tr(gs.histAvail ? 'ws.gt.availability' : 'ws.gt.capacity') }),
         gtFootRight: view === 'tl'
-          ? 'finish ' + this.fmtDate(dd.makespan) + ' · hover a bar for dates/float · click to select · PNG exports the chart'
+          ? tr('ws.gt.right_tl', { d: this.fmtDate(dd.makespan) })
           : view === 'act'
-          ? 'finish ' + this.fmtDate(dd.makespan) + ' · click a row to highlight it here and in Simulate'
-          : (overN ? overN + ' res-days over capacity — Level or Optimize to clear' : 'all demand within capacity') + ' · click a bar to select the activity',
+          ? tr('ws.gt.right_act', { d: this.fmtDate(dd.makespan) })
+          : (overN ? tr('ws.gt.right_over', { n: overN }) : tr('ws.gt.right_ok')) + ' · ' + tr('ws.gt.right_res'),
         gtPpd: ppd, // the S-curve strip under the Gantt draws on this axis (T-44-04)
         gtPlay: playback && playback.t != null && playback.t >= 0 && playback.t <= win ? { x: +(playback.t * ppd).toFixed(1), label: (playback.playing ? '▶ ' : '⏸ ') + playback.date } : null,
         gtFocus: gt.focus ? { label: gt.focus.label, n: gtActs.length, of: gt.focus.ids.length, back: gt.focus.from ? this.ganttBack(gt.focus.from) : null, onClear: () => this.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } })) } : null,
@@ -759,7 +762,7 @@ export const ganttViewActions = {
         gtHasBac: hasBac,
         ...this.ganttPanelVals(gt, { hasBac, hasWbs, p }),
         gtLinksToggle: () => this.setState({ gantt: { ...gt, links: !gtLinksOn } }),
-        gtLinksLabel: gtLinksOn ? '⇄ links on' : '⇄ links off',
+        gtLinksLabel: tr(gtLinksOn ? 'ws.gt.links_on' : 'ws.gt.links_off'), gtLinksOn: !!gtLinksOn,
         gtLinksStyle: S({ fontSize: '11px', fontWeight: 600, padding: '4px 10px', borderRadius: '5px', border: '1px solid ' + (gtLinksOn ? '#14332C' : '#D8CDB8'), background: gtLinksOn ? '#14332C' : 'transparent', color: gtLinksOn ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }),
       };
     }
