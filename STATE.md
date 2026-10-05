@@ -54,6 +54,11 @@ Updated: 2026-10-05 (merge of the four subagent branches on main, level with ori
 2. Redeploy the Netlify preview once the owner approves; regenerate `airl-engine-singlefile.html` at release.
 3. Cross-cutting tooltip / right-click audit and four-panel layout review in the local session.
 
+## Glossary and session split (owner, 2026-10-05 evening)
+- "Generative scheduling agent" = SolvaGen, an APP FEATURE: generative what-if intents + strategy generator + order-only strategies (`app/src/agent/generative.js`, `app/workspace/logic/generate.js`; Hub T-04-08, T-04-09; docs `docs/references/generative-scheduling.md`). "Research agent" = the autoresearch loop that improves the rule parser (`app/autoresearch/`, T-04-07). Neither is a Hermes bot profile. The `@` roster on the Models tab (`agent/roster.js`, session 24de3627) is a separate feature; do not build knowledge packs for Zedd / workers 1-5, they are not product agents.
+- Two Hermes sessions push to main. Zedd session 20261005_102001_687006 (claude-fable) owns ENGINE / BENCHMARK / SCENARIO work: AIRL, Spider parity and Optimization pass, bench:engines, P6 levelled XERs, scenario chain, generative + order-only, autoresearch. Session 24de3627 ("Weather-risk what-if") owns UI / BRANDING / PRODUCT work: Solvarium rebrand, Models tab roster, mc_what_if, methods tab, ribbon, keys, QA runs. Before touching the other side's files, read the latest STATE.md on origin/main and rebase; never two sessions in one worktree.
+- Engine/benchmark handoff for Grok Bot (P6 levelling of the 1,556 PSPLIB XERs, more Spider exports): `docs/snapshots/2026-10-05-grokbot-handoff-p6-spider.html`. Spider parity state: CPM 131/131 exact, RSC 11/11 full exports exact; the `-2` / `-6` Spider files are trimmed Advance re-exports, not Optimization Plus.
+
 ## Autoresearch (T-04-07, 2026-10-05)
 - `app/autoresearch/` (program.md / prepare.mjs / train.mjs / loop.mjs / results.tsv / best.json): Karpathy-style keep-or-discard loop on the agent's eval sets. Rules mode baseline 135 -> best 200 (37/37 core, 71/71 broad, fp 0); model baseline claude-login/opus 37/37. `npm run test:autoresearch`. Broad set `src/agent/evalset.broad.js` (95 cases, 24 generative pending); kind contract `src/agent/intents.js`. Doc: `docs/references/autoresearch.md`.
 
