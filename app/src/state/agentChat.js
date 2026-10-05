@@ -471,7 +471,7 @@ export const agentChatActions = {
           return {
             id: p.id, name: p.name, kind: p.kind, note: p.note, baseUrl: p.baseUrl, model: p.model,
             models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected, storedIn: ag.modelMode === 'server' || ag.modelMode === 'hosted' ? ag.modelMode : 'browser',
-            ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id],
+            ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id], saved: (ag.modelSaved || {})[p.id],
             rev: [p.baseUrl, p.model, p.keyHint, p.connected].join('|'),
             onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
             onTest: (f) => this.agentModelTest(p.id, f), onPing: () => this.agentModelPing(p.id),

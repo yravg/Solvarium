@@ -38,7 +38,9 @@ export const agentActions = {
   async agentModelSet(patch) {
     try {
       const cfg = await this.modelStore.save(patch);
-      this.setState(s => ({ agent: { ...s.agent, model: cfg } }));
+      // a model pick from a card: remember when, so the card can show "Model saved · hh:mm"
+      const pm = patch.provider && patch.provider.model ? { modelSaved: { ...(this.state.agent.modelSaved || {}), [patch.provider.id]: { model: patch.provider.model, at: Date.now() } } } : {};
+      this.setState(s => ({ agent: { ...s.agent, model: cfg, ...pm } }));
     } catch (e) {
       const id = (patch.provider || {}).id || patch.providerId;
       this.setState(s => ({ agent: { ...s.agent, modelTests: { ...s.agent.modelTests, [id]: { ok: false, detail: e.message } } } }));
