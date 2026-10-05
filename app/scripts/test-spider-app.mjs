@@ -254,6 +254,14 @@ t('Spider RSC run: options, determinism, best of variants, the same through the 
   ok(a.ok && JSON.stringify([...a.rows.values()].map(r => [r.S, r.F])) === JSON.stringify([...b.rows.values()].map(r => [r.S, r.F])), 'deterministic');
   const adv = runSpiderLevel(project, {}), best = runSpiderLevel(project, { variant: 'best' });
   ok(best.ok && best.variants.length === 10 && best.picked && best.workingH <= adv.workingH, 'best of variants (10 runs) is never longer than Advance: ' + best.workingH + ' h vs ' + adv.workingH + ' h');
+  // the Optimization pass (variant 'optimise'): seeded from the variants, never longer than the best of them, feasibility verified, default untouched
+  const opt = runSpiderLevel(project, { variant: 'optimise' }), opt2 = runSpiderLevel(project, { variant: 'optimise' });
+  ok(opt.ok && opt.optimised && opt.optimised.feasible && !opt.picked && opt.workingH <= best.workingH, 'Optimization pass is never longer than the best variant and is feasibility-verified: ' + opt.workingH + ' h vs ' + best.workingH + ' h');
+  eq(opt.optimised.evaluated, 1510, 'fixed evaluation count (1,500 + 10 seeds)');
+  ok(JSON.stringify([...opt.rows.values()].map(r => [r.S, r.F])) === JSON.stringify([...opt2.rows.values()].map(r => [r.S, r.F])), 'the pass is deterministic');
+  eq(normalizeLevelOptions({ variant: 'optimise' }).variant, 'optimise', "variant 'optimise' is a saved option");
+  eq(normalizeLevelOptions({}).variant, 'advance', 'the default stays RSC Advance');
+  ok(JSON.stringify([...runSpiderLevel(project, {}).rows.values()].map(r => [r.S, r.F])) === JSON.stringify([...adv.rows.values()].map(r => [r.S, r.F])), 'RSC Advance is unchanged beside the pass');
   const rev = reviveProject(E, serializeProject(project));
   ok(runSpiderLevel(rev, {}).finish === adv.finish, 'a project revived from a saved version levels to the same finish');
   ok(!runSpiderLevel({ activities: [] }, {}).ok, 'no source: a refusal, not an exception');

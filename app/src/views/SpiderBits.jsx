@@ -48,12 +48,14 @@ export function SpiderLevelMenu({ lv }) {
         {lv.dirs.map(f => <button key={f.key} type="button" className={'pill' + (f.on ? ' on' : '')} data-testid={'level-dir-' + f.key} onClick={f.onClick}>{f.label}</button>)}
       </div>
       <button type="button" className="export-item" data-testid="level-spider-best" onClick={lv.onBest}>{tr('spider.level_best')}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.level_best_sub')}</span></button>
+      <button type="button" className="export-item" data-testid="level-spider-opt" onClick={lv.onOptimise}>{tr('spider.level_opt')}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.level_opt_sub')}</span></button>
       {r ? (
         <div data-testid="level-summary" style={{ margin: '6px 10px 4px', padding: '7px 9px', border: '1px solid #E0D6C2', borderRadius: 6, background: '#F6F0E2', fontFamily: mono, fontSize: 10.5, lineHeight: 1.55, color: '#3E4B41' }}>
           <div style={{ fontWeight: 700 }}>{r.title}{r.picked ? ' · ' + r.picked : ''}</div>
           <div>{tr('spider.sum_finish', { finish: r.finish })}</div>
           <div>{tr('spider.sum_window', { h: r.workingH, cpm: r.cpmH })}</div>
           <div>{tr('spider.sum_links', { n: r.links, crit: r.rcCritical })}</div>
+          {r.optimised ? <div data-testid="level-optimised" style={{ marginTop: 3, color: '#5C6B60' }}>{r.optimised}</div> : null}
           {r.variants ? <div data-testid="level-variants" style={{ marginTop: 3, color: '#5C6B60' }}>{r.variants.map(v => v.name + ' ' + v.h + 'h').join(' · ')}</div> : null}
         </div>
       ) : null}
