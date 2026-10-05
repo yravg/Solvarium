@@ -40,3 +40,16 @@ export function LangSettings() {
     </div>
   );
 }
+
+// T-17-14 (UX-19): the visible EN | ID switch of the header. One click between the two reviewed languages; any other language stays in Settings.
+export function LangToggle({ testid = 'lang-toggle' }) {
+  const loc = useLocale();
+  return (
+    <div className="seg lang-toggle" role="group" aria-label={tr('ws.lang.toggle')} data-testid={testid}>
+      {[['en', 'EN'], ['id', 'ID']].map(([c, l]) => (
+        <button key={c} type="button" lang={c} className={'pill' + (loc === c ? ' on' : '')} aria-pressed={loc === c ? 'true' : 'false'} data-testid={testid + '-' + c}
+          aria-label={tr('ws.lang.' + c + '_full')} title={tr('ws.lang.' + c + '_full')} onClick={() => setLocale(c)}>{l}</button>
+      ))}
+    </div>
+  );
+}
