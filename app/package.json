@@ -211,6 +211,7 @@
     "test:help": "node scripts/test-help.mjs",
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
     "test:security": "node --no-warnings scripts/test-security.mjs",
+    "test:key-storage": "node --no-warnings scripts/test-key-storage.mjs",
     "test:a11y-i18n": "node scripts/test-a11y-i18n.mjs",
     "test:baselines": "node scripts/test-baselines.mjs",
     "test:lookahead": "node scripts/test-lookahead.mjs",
