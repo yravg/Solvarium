@@ -236,18 +236,35 @@ function applyBackwardCstr(a, cal, d, ls, lf) {
   }
   return { ls, lf };
 }
+// Backward-pass twins of advanceWork / addWork that keep going below project day 0 (QA-10): before the grid every day
+// counts as one working day and day t < 0 has working-day index t, the same extrapolation as wdAt. On days >= 0 they
+// return exactly what advanceWork / addWork return, so only dates that used to be clamped to day 0 change.
+function advanceWorkBack(cal, t, lag) {
+  if (!lag) return t;
+  if (t >= 0 && lag > 0) return advanceWork(cal, t, lag);
+  const i = t < 0 ? t : cal.idxBefore[Math.min(t, cal.horizon + 1)];
+  if (lag > 0) { const k = i + lag - 1; return k < 0 ? k + 1 : k >= cal.workList.length ? cal.horizon + 1 : cal.workList[k] + 1; }
+  const k = i + lag;
+  return k < 0 ? k : cal.workList[k];
+}
+function addWorkBack(cal, s, d) {
+  if (d <= 0 || s >= 0) return addWork(cal, s, d);
+  const k = s + d - 1;
+  return k < 0 ? k + 1 : k >= cal.workList.length ? cal.horizon + 1 : cal.workList[k] + 1;
+}
 // latest finish of `id` such that every successor keeps the given (start, finish) dates
-function latestFinishFromSuccs(project, map, id, links, base, sStart, sFinish, d, skip) {
+function latestFinishFromSuccs(project, map, id, links, base, sStart, sFinish, d, skip, neg) {
   const a = map.get(id), cal = calOf(project, a);
+  const adv = neg ? advanceWorkBack : advanceWork, add = neg ? addWorkBack : addWork; // neg (date constraints): late dates may run below day 0
   let lf = base;
   for (const { succ, link } of links) {
     const sa = map.get(succ); if (!sa || skip(sa)) continue;
     const lag = link.lag || 0, cp = cal;
     switch (link.type || 'FS') {
-      case 'FS': lf = Math.min(lf, advanceWork(cp, sStart(succ), -lag)); break;
-      case 'SS': { const ls = advanceWork(cp, sStart(succ), -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
-      case 'FF': lf = Math.min(lf, advanceWork(cp, sFinish(succ), -lag)); break;
-      case 'SF': { const ls = advanceWork(cp, sFinish(succ), -lag); lf = Math.min(lf, addWork(cal, ls, d)); break; }
+      case 'FS': lf = Math.min(lf, adv(cp, sStart(succ), -lag)); break;
+      case 'SS': { const ls = adv(cp, sStart(succ), -lag); lf = Math.min(lf, add(cal, ls, d)); break; }
+      case 'FF': lf = Math.min(lf, adv(cp, sFinish(succ), -lag)); break;
+      case 'SF': { const ls = adv(cp, sFinish(succ), -lag); lf = Math.min(lf, add(cal, ls, d)); break; }
     }
   }
   return lf;
@@ -362,7 +379,7 @@ export function solveCPM(project, opts = {}) {
     if (isLOE(a)) continue;
     if (st === 'Complete') { LS[id] = S[id]; LF[id] = F[id]; RLS[id] = F[id]; TF[id] = 0; continue; }
     const d = st === 'Active' ? REM[id] : D(id);
-    let lf = latestFinishFromSuccs(project, map, id, succLinks.get(id), makespan, lateStartOf, lateFinishOf, d, skipLate);
+    let lf = latestFinishFromSuccs(project, map, id, succLinks.get(id), makespan, lateStartOf, lateFinishOf, d, skipLate, allowNeg);
     if (st === 'Active') { LF[id] = lf; RLS[id] = lsFromLf(cal, lf, d); LS[id] = S[id]; TF[id] = floatWd(cal, EF[id], LF[id]); continue; }
     let ls = lsFromLf(cal, lf, d);
     ({ ls, lf } = applyBackwardCstr(a, cal, d, ls, lf));
@@ -379,7 +396,7 @@ export function solveCPM(project, opts = {}) {
     if (isLOE(a) || statusOf(a) !== 'NotStart' || !hasCstr(a, 'ALAP')) continue;
     const cal = calOf(project, a), d = D(id);
     const bound = latestFinishFromSuccs(project, map, id, succLinks.get(id), LF[id],
-      (sid) => (isActive(map.get(sid)) ? RS[sid] : ES[sid]), (sid) => EF[sid], d, skipLate);
+      (sid) => (isActive(map.get(sid)) ? RS[sid] : ES[sid]), (sid) => EF[sid], d, skipLate, allowNeg);
     let es2 = lsFromLf(cal, bound, d);
     if (d > 0 && noSplit(a)) es2 = wholeStartBack(cal, es2, d);
     if (es2 > ES[id]) {
