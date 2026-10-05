@@ -520,15 +520,16 @@ export const agentChatActions = {
           const p = providerFor(cfg, x.id);
           return {
             id: p.id, name: p.name, kind: p.kind, note: p.note, baseUrl: p.baseUrl, model: p.model,
-            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected, storedIn: ag.modelMode === 'server' || ag.modelMode === 'hosted' ? ag.modelMode : 'browser',
+            models: p.models || [], needsKey: p.needsKey, keySet: p.keySet, keyHint: p.keyHint, connected: p.connected, storedIn: ag.modelMode === 'server' || ag.modelMode === 'hosted' ? ag.modelMode : 'browser', keyStore: p.keyStore,
             ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id], saved: (ag.modelSaved || {})[p.id],
-            rev: [p.baseUrl, p.model, p.keyHint, p.connected].join('|'),
+            rev: [p.baseUrl, p.model, p.keyHint, p.connected, p.keyStore].join('|'),
             onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
             onTest: (f) => this.agentModelTest(p.id, f), onPing: () => this.agentModelPing(p.id),
             // Claude (login): checks the sign-in of Claude Code (starts its browser login when signed out); the first connected model becomes the chat default
             onConnect: async (f) => { const r = await this.agentModelTest(p.id, { ...f, login: true }); if (r.ok && r.cfg && !r.cfg.on) this.agentModelSet({ on: true, providerId: p.id }); },
             onDisconnect: () => this.agentModelSet({ provider: { id: p.id, disconnect: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }),
             onUse: () => this.agentModelSet({ on: true, providerId: p.id }), // make this connection the chat default from its own card
+            onForget: () => this.agentModelSet({ provider: { id: p.id, forget: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }), // QA-07: drop the browser-held key, keep the remember / session choice
           };
         });
         const ready = providers.filter(p => p.ready);
