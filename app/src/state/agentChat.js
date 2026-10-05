@@ -30,6 +30,7 @@ import { collectFindings } from '../analysis/reports/collect.js';
 import { readRegister } from '../analysis/forensics/eot.js';
 import { accessReason, autoApplyVerdict, readApplyMode, writeApplyMode } from '../agent/autoApply.js';
 import { getRole } from '../projects/role.js';
+import { WANTS_GENERATIVE } from '../workspace/logic/generativeGate.js';
 
 // Schedule-agent answers that have an analysis screen behind them get a chip that opens it.
 const SCREEN_OF = {
@@ -79,8 +80,8 @@ export const agentChatActions = {
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(this._agentTurn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
-      // several what-ifs in one prompt, "what if X", strategies, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only (GEN-013: the generative alternation = chatWire.WANTS_GENERATIVE)
-      if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b|^\s*(?:what\s+if|bagaimana\s+(?:jika|kalau|bila))\b|\b(?:another|second|one\s+more|extra|additional)\s+\w|^\s*(?:tambah(?:kan)?|sewa|mobilisasi)\s|\b(?:in\s+parallel|at\s+the\s+same\s+time|concurrently|simultaneously|secara\s+paralel|bersamaan|sekaligus)\b|^\s*(?:overlap|swap|tukar|exchange)\s|^\s*(?:double|gandakan)\s+(?!the\s+duration|durasi)|\b(?:before|sebelum|ahead\s+of|prior\s+to)\s+(?:#|[A-Z]{2,})|\b(?:sequence|urutan)\b.*\b(?:to|as|menjadi|jadi):?\s|\b(?:method|metode)\b|(?=.*\b(?:downtime|monsoon|musim\s+hujan|cuaca|weather)\b).*\d+\s*%|\b(?:generate|explore|enumerate|buat(?:kan)?|hasilkan|jelajahi)\b.*\b(?:strateg|option|opsi|alternati|pilihan)|^\s*(?:save|keep|simpan)\s+(?:the\s+)?(?:top\s+)?\d+|\b(?:capacity|kapasitas|pool)\b.*\d|\bonly\s+(?:had|have|has)\s+(?:\d|one|two|three)/i.test(msg)) {
+      // several what-ifs in one prompt, "what if X", strategies, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only (GEN-013/GEN-014: the generative alternation is chatWire.WANTS_GENERATIVE itself, imported, so new phrasings need one edit)
+      if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(msg) || WANTS_GENERATIVE.test(msg)) {
         const w = await import('../workspace/logic/chatWire.js').then(m => gate('scenarios') || m.chatWire(this, msg), () => null); // a refused gate throws past the load-failure handler
         if (w) { await this.agentReply(w); return; }
       }
