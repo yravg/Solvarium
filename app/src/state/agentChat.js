@@ -474,7 +474,7 @@ export const agentChatActions = {
             ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id],
             rev: [p.baseUrl, p.model, p.keyHint, p.connected].join('|'),
             onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
-            onTest: (f) => this.agentModelTest(p.id, f),
+            onTest: (f) => this.agentModelTest(p.id, f), onPing: () => this.agentModelPing(p.id),
             // Claude (login): checks the sign-in of Claude Code (starts its browser login when signed out); the first connected model becomes the chat default
             onConnect: async (f) => { const r = await this.agentModelTest(p.id, { ...f, login: true }); if (r.ok && r.cfg && !r.cfg.on) this.agentModelSet({ on: true, providerId: p.id }); },
             onDisconnect: () => this.agentModelSet({ provider: { id: p.id, disconnect: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }),

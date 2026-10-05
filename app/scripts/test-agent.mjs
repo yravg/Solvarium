@@ -625,7 +625,7 @@ const p = E.buildConstruction();
   r = await call('POST', '/api/llm/chat', { id: 'claude-login', system: 'S', messages: [] });
   check('login: chat from another computer is refused', r.status === 403 && /this computer/.test(r.json.error));
   const CC = await import('../claudeCli.mjs'), spawned = [];
-  const fakeSpawn = (cmd, args, o) => { spawned.push({ cmd, args, o }); const h = {}; const ch = { stdout: { on() {} }, stderr: { on() {} }, stdin: { on() {}, end(t) { ch.input = t; setTimeout(() => h.close(0), 0); } }, on(ev, fn) { h[ev] = fn; }, kill() {} }; return ch; };
+  const fakeSpawn = (cmd, args, o) => { const sf = /system-prompt-file "?([^"]+system\.txt)/.exec([cmd, ...(args || [])].join(' ')); spawned.push({ cmd, args, o, sys: sf ? fs.readFileSync(sf[1], 'utf8') : '' }); const h = {}; const ch = { stdout: { on() {} }, stderr: { on() {} }, stdin: { on() {}, end(t) { ch.input = t; setTimeout(() => h.close(0), 0); } }, on(ev, fn) { h[ev] = fn; }, kill() {} }; return ch; };
   let badModel = ''; try { await CC.claudeChat('sonnet & calc', 's', [{ role: 'user', content: 'q' }], { spawnImpl: fakeSpawn }); } catch (e) { badModel = e.message; }
   check('login: a model id that is not a plain id never reaches the command line', /choose a model/.test(badModel) && !spawned.length);
   process.env.ANTHROPIC_API_KEY = 'sk-env-key';
@@ -634,6 +634,7 @@ const p = E.buildConstruction();
   check('login: the CLI runs without an API key from the environment', spawned.length === 1 && !('ANTHROPIC_API_KEY' in spawned[0].o.env));
   let chatErr = ''; try { await CC.claudeChat('haiku', 'SYS', [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }, { role: 'user', content: 'c' }], { spawnImpl: fakeSpawn }); } catch (e) { chatErr = e.message; }
   const line = [spawned[1].cmd, ...(spawned[1].args || [])].join(' ');
+  check('login: with no tool calling, the brief carries the propose_edits schema (every operation and field)', /^SYS/.test(spawned[1].sys) && A.EDIT_OPS.every(op => spawned[1].sys.includes(op)) && /name_contains/.test(spawned[1].sys));
   check('login: the chat call has no tools, no MCP servers, no user settings, and reports an empty answer', /--restricted/.test(line) && /--strict-mcp-config/.test(line) && /--tools/.test(line) && /--model haiku/.test(line) && !/SYS/.test(line) && /Claude \(login\)/.test(chatErr));
   check('login: local addresses only', CC.isLoopback({ socket: LOCAL }) && CC.isLoopback({ socket: { remoteAddress: '::1' } }) && CC.isLoopback({ socket: { remoteAddress: '::ffff:127.0.0.1' } }) && !CC.isLoopback({ socket: { remoteAddress: '172.18.0.3' } }) && !CC.isLoopback({}));
   r = await call('PUT', '/api/model-setup', { provider: { id: 'claude', disconnect: true } });
