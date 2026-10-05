@@ -2,7 +2,7 @@
 // passes in (mail exists in server/mail.mjs; Slack, Teams and SharePoint are not built), so a channel without a sender is refused, never faked as sent.
 //   item: { id, title, author, state: 'draft' | 'in_review' | 'approved' | 'distributed', approver?, history: [{ at, by, to, note }] }
 const NEXT = { draft: ['in_review'], in_review: ['draft', 'approved'], approved: ['draft', 'distributed'], distributed: [] };
-export const CHANNELS = ['email', 'slack', 'teams', 'sharepoint'];
+export const CHANNELS = ['email', 'slack', 'teams', 'discord', 'sharepoint']; // FEAT-11: discord (alerts/notify.js discordPayload)
 export const newItem = (id, title, author) => ({ id, title, author, state: 'draft', history: [] });
 
 /** Move an item one step. Approving needs a person other than the author; an edit sends it back to draft. Returns { ok, item } or { ok: false, error }. */

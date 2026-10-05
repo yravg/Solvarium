@@ -177,6 +177,7 @@
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
     "test:baselines": "node scripts/test-baselines.mjs",
     "test:lookahead": "node scripts/test-lookahead.mjs",
+    "test:discord": "node scripts/test-discord.mjs",
     "test:rtl": "node scripts/test-rtl.mjs"
   },
   "dependencies": {
