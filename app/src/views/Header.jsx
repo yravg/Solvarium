@@ -71,9 +71,10 @@ function SettingsMenu() {
   );
 }
 
-function SearchSettings({ v }) {
+function SearchSettings({ v, lead }) {
   return (
     <div className="pop">
+      {lead}
       <div className="hd" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>Optimizer search <HelpDot to="airl-search#search" /></div>
       {v.spider && v.spider.canSwitch ? (
         <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--ink-line)' }} data-testid="settings-calc-profile">
@@ -274,10 +275,10 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           </div>
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') : undefined)}>{v.optimizeLabel}</button>
-            <button onClick={v.onTwToggle} title="Search settings: objective, effort, priority rule, seed" data-testid="search-settings" className={'btn caret' + (v.twOpen ? ' on' : '')}>▾</button>
-            {v.twOpen ? <SearchSettings v={v} /> : null}
+            <button onClick={v.onTwToggle} title={(nextAsk ? nk.action.label + ' · ' : '') + 'Search settings: objective, effort, priority rule, seed'} data-testid="search-settings" className={'btn caret' + (v.twOpen ? ' on' : '') + (nextAsk ? ' next-narrow' : '')}>▾</button>
+            {v.twOpen ? <SearchSettings v={v} lead={nextAsk ? <button type="button" className="btn next hdr-narrow" data-testid="kpi-action-menu" style={{ width: '100%', marginBottom: 10 }} onClick={() => { v.onTwToggle(); nk.action.onClick(); }}>{nk.action.label} ▸</button> : null} /> : null}
           </div>
-          {nextAsk ? <button type="button" className="btn next" data-testid="kpi-action" onClick={nk.action.onClick} title={tr('ws.rb.next_step')}>{nk.action.label} ▸</button> : null}
+          {nextAsk ? <button type="button" className="btn next hdr-wide" data-testid="kpi-action" onClick={nk.action.onClick} title={tr('ws.rb.next_step')}>{nk.action.label} ▸</button> : null}
           <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}>{tr('shell.share')}</button>
           <div style={{ position: 'relative' }}>
             <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || 'Export the current schedule'} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label="Export">⤓</button>
