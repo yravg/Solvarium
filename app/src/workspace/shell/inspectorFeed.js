@@ -36,5 +36,6 @@ export function activityFacts(app, id) {
     const mr = mv && mv.passed ? mv.a.byCode.get(id) : null;
     if (mr) { f = { ...f, start: mv.date(mr.ES), finish: mv.date(mr.EF), tf: mv.work(mr.TF, mr), critical: !!mr.critical, source: 'p6' }; }
   } catch { /* the day-grid values stand */ }
-  return { a, ...f };
+  const p6 = app.p6DatesRow ? app.p6DatesRow(id) : null; // FEAT-04: the dates of the P6 file, while the planner shows them
+  return { a, ...f, ...(p6 ? { p6 } : {}) };
 }
