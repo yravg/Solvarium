@@ -25,6 +25,7 @@ import { createGzip, brotliCompress, gzip, constants as zc } from 'node:zlib';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { timingSafeEqual } from 'node:crypto';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MIME = {
@@ -43,6 +44,49 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'same-origin',
   'X-Frame-Options': 'SAMEORIGIN',
 };
+// QA-06: the page's Content-Security-Policy, sent on HTML responses only (a module worker takes the policy of its own response, and the
+// skill sandbox worker compiles the user's skill code). Scripts: this origin, plus the one inline script of the F65 published-page preview
+// (an srcdoc frame inherits this policy), allowed by its hash. Styles: inline style attributes of the report HTML and Google Fonts.
+// connect-src: the static build calls model providers straight from the browser (any https host, or a local Ollama / LM Studio).
+// SCHEDMATE_CSP_SCRIPT_HASHES adds hashes ("sha256-..." separated by spaces) when the published-page script changes.
+export const VIEWER_SCRIPT_HASH = "'sha256-DsO0IYpB82ccfm32KsJ/iiuQmvNlxr7EMdohOASpOnk='"; // app/src/workspace/logic/publish.js viewerScript(); test:security checks it
+export function contentSecurityPolicy(extraHashes = process.env.SCHEDMATE_CSP_SCRIPT_HASHES || '') {
+  const hashes = [VIEWER_SCRIPT_HASH, ...String(extraHashes).split(/\s+/).filter(h => /^'?sha(256|384|512)-[A-Za-z0-9+/=]+'?$/.test(h)).map(h => (h.startsWith("'") ? h : "'" + h + "'"))];
+  return [
+    "default-src 'self'",
+    "script-src 'self' " + hashes.join(' '),
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
+    "worker-src 'self' blob:",
+    "frame-src 'self' blob: data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+  ].join('; ');
+}
+
+// QA-22: the model setup API stores provider keys. It must not rely on the front door alone: a write (PUT / test / chat) is let through when
+//   SCHEDMATE_ADMIN_TOKEN is set and the request carries it (x-schedmate-admin-token), else
+//   SCHEDMATE_FRONT_AUTH=on (compose passes AUTH_MODE: caddy has checked the basic-auth password), else
+//   the client is on this machine or a private network (X-Forwarded-For from the proxy, else the socket): AUTH_MODE=off on 127.0.0.1.
+const privateIp = (ip) => {
+  let a = String(ip || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/^::ffff:/, '');
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(a)) { const [x, y] = a.split('.').map(Number); return x === 127 || x === 10 || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168); }
+  return a === '::1' || /^f[cd]/.test(a);
+};
+export function modelSetupWriteAllowed(req, env = process.env) {
+  if (req.method === 'GET' || req.method === 'HEAD') return true;
+  if (env.SCHEDMATE_ADMIN_TOKEN) {
+    const got = Buffer.from(String(req.headers['x-schedmate-admin-token'] || '')), want = Buffer.from(env.SCHEDMATE_ADMIN_TOKEN);
+    return got.length === want.length && timingSafeEqual(got, want);
+  }
+  if (env.SCHEDMATE_FRONT_AUTH === 'on') return true;
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
+  return privateIp(xff.length ? xff[xff.length - 1] : req.socket && req.socket.remoteAddress) && (!xff.length || privateIp(req.socket && req.socket.remoteAddress));
+}
 
 export function acceptedEncodings(header = '') {
   const out = new Set();
@@ -99,6 +143,7 @@ export async function createApp(opts = {}) {
     libraryApi = middlewareOf((await imp('library.mjs')).folderLibrary);
   }
 
+  const csp = contentSecurityPolicy();
   const { buildInfo } = await imp('buildinfo.mjs');
   const info = buildInfo();
 
@@ -121,7 +166,7 @@ export async function createApp(opts = {}) {
     }
     const ext = path.extname(file).toLowerCase();
     const type = MIME[ext] || 'application/octet-stream';
-    const headers = { 'Content-Type': type, 'Cache-Control': cacheControlFor(urlPath), ...SECURITY_HEADERS };
+    const headers = { 'Content-Type': type, 'Cache-Control': cacheControlFor(urlPath), ...SECURITY_HEADERS, ...(ext === '.html' ? { 'Content-Security-Policy': csp } : {}) };
     let src = file, size = st.size, mtime = st.mtimeMs, enc = '', stream = false;
     if (COMPRESSIBLE.has(ext) && st.size > 256) {
       headers.Vary = 'Accept-Encoding';
@@ -158,6 +203,9 @@ export async function createApp(opts = {}) {
         return libraryApi(req, res, () => sendJson(res, 404, { error: 'not found' }));
       }
       if (pathname.startsWith('/api/')) {
+        if ((pathname.startsWith('/api/model-setup') || pathname === '/api/llm/chat') && !modelSetupWriteAllowed(req)) {
+          return sendJson(res, 403, { error: 'Changing the model setup needs the admin token (SCHEDMATE_ADMIN_TOKEN) or the password at the front door (AUTH_MODE=on).' });
+        }
         return Promise.resolve(modelApi(req, res, () => sendJson(res, 404, { error: 'not found' }))).catch(fail);
       }
       serveStatic(req, res, pathname).catch(fail);

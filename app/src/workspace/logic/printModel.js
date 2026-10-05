@@ -50,7 +50,7 @@ export function renderPage(m, pl, page) {
 
 // the page as HTML. The sheet inside the margins holds a header band, the chart (the SVG scaled by the plan) and a footer band; the preview draws the whole
 // sheet (margins as padding), the print document leaves the margins to @page.
-const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { escapeHtml as esc } from '../../util/html.js'; // QA-08: the shared escaper
 const fmt = (n) => String(+n.toFixed(2));
 
 /** the size of the first width / height pair of the SVG times scale; the viewBox and the content stay as they are */

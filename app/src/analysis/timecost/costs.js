@@ -4,7 +4,8 @@
 //   progress-weight resources) · 3 spreads charged once over the union of their tagged activities' dates ·
 //   4 lump sums per activity or split over a WBS (add as fixed cost) · 5 WBS estimate fills only unpriced work.
 // Anything unpriced stays null ("missing"), never 0. Keyed on project ID + activity ID; the XER is never modified.
-import { unzipSync, strFromU8 } from 'fflate';
+import { strFromU8 } from 'fflate';
+import { safeUnzip } from '../../io/safeZip.js';
 import { unxml, colToIdx } from '../../io/xlsxGantt.js';
 import { parseXER, xerToProject } from '../../io/xer.js';
 import { wdBetween } from '../../engine/engine.js';
@@ -212,7 +213,7 @@ export function clearInputs(projectId) { mem.delete(KEY + projectId); try { glob
 // ---------------------------------------------------------------- cost template (xlsx) reader
 /** Parse the cost template workbook into { sheetName: [ {header: value, _row} ] }. */
 export function readTemplate(bytes) {
-  const pkg = unzipSync(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+  const pkg = safeUnzip(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
   const txt = (p) => (pkg[p] ? strFromU8(pkg[p]) : '');
   const sst = [...txt('xl/sharedStrings.xml').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => unxml([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join('')));
   const rel = {};

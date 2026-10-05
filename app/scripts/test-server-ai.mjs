@@ -28,7 +28,7 @@ const fakeFetch = async (url, init) => {
 };
 const mailer = memoryMailer();
 const db = await openTestDb();
-const srv = createServer(createApp({ db, mailer, ai: { secret: 'test-secret', limit: { requests: 2, windowMin: 60 }, fetchImpl: fakeFetch } }));
+const srv = createServer(createApp({ db, mailer, ai: { secret: 'test-secret', limit: { requests: 2, windowMin: 60 }, fetchImpl: fakeFetch, lookup: async () => [{ address: '93.184.216.34' }] } }));
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${srv.address().port}`;
 const call = async (method, path, body, session) => {
