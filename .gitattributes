@@ -1,0 +1,4 @@
+# Files that run on Linux (VPS, containers) keep LF on every checkout, also with core.autocrlf=true.
+*.sh text eol=lf
+/deploy/** text eol=lf
+/.github/workflows/*.yml text eol=lf
