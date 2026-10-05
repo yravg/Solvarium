@@ -2237,6 +2237,7 @@ export default {
   // shell
   'shell.area_assurance': 'Assurance',
   'shell.area_loading': 'Memuat {name}…',
+  'shell.tab_loading': 'Memuat…',
   'shell.area_load_failed': '{name} gagal dimuat',
   'shell.area_retry': 'Coba lagi',
   'shell.area_forensics': 'Forensik',

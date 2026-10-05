@@ -1,12 +1,12 @@
 {
- "score": 1533.4,
- "gzipKB": 1034,
- "rawKB": 3210,
- "chunks": 246,
- "lcp": 3972,
- "tbt": 1022,
- "ready": 6004,
- "heap": 14.3,
+ "score": 1494,
+ "gzipKB": 1009,
+ "rawKB": 3090,
+ "chunks": 256,
+ "lcp": 3572,
+ "tbt": 1278,
+ "ready": 6447,
+ "heap": 14,
  "runs": 3,
  "suites": {
   "test:engine": true,
@@ -14,8 +14,8 @@
   "test:shell": true
  },
  "suitesOk": true,
- "sec": 65,
- "at": "2026-10-05T08:14:38.098Z",
- "knobs_sha": "1982368",
- "description": "analysis screens lazy per area (views/analysis/areas.lazy.js, Shell shows Loading until the area chunk is in)"
+ "sec": 75,
+ "at": "2026-10-05T08:16:44.702Z",
+ "knobs_sha": "3d1f897",
+ "description": "8 main tabs lazy (views/tabs.lazy.js, React.lazy + one Suspense)"
 }
