@@ -155,6 +155,8 @@ jobs:
       - run: npm run test:locale-parity
       # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)
       - run: npm run test:ci-suites
+      # CODE-15: the parallel grouped runner finds every suite (the test:fast alias; a local speed-up, CI keeps one step per suite)
+      - run: npm run test:run-tests
       - run: npm run test:dead
       - run: npm run test:ids
       - run: npm run test:safe
