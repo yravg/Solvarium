@@ -63,6 +63,7 @@ const S = {
   'ws.pls.opt_btn': ['Optimize as scenario', 'Optimalkan sebagai skenario'],
   'ws.pls.opt_tip': ['Search a better sequence for the schedule on screen and keep the result as a new scenario: the sequence is written as soft links tagged with the run, with a cost table and caveats. Review and accept it below', 'Cari urutan yang lebih baik untuk jadwal di layar dan simpan hasilnya sebagai skenario baru: urutan ditulis sebagai tautan lunak bertanda run, dengan tabel biaya dan catatan. Tinjau dan terima di bawah'],
   'ws.pls.opt_name': ['Optimized', 'Teroptimasi'],
+  'ws.pls.plan_wait': ['Levelling {n} scenario plan(s) in the background… the dates show CPM until the plan arrives', 'Meratakan {n} rencana skenario di latar belakang… tanggal menampilkan CPM sampai rencana tiba'],
   'ws.pls.opt_wait': ['Optimizing {n} activities in the background… the page stays free; the scenario appears when the search ends', 'Mengoptimalkan {n} aktivitas di latar belakang… halaman tetap bebas; skenario muncul saat pencarian selesai'],
   'ws.pls.opt_dropped': ['The schedule changed while the search ran, so its result was dropped. Run Optimize again on the schedule on screen', 'Jadwal berubah saat pencarian berjalan, jadi hasilnya dibuang. Jalankan Optimalkan lagi pada jadwal di layar'],
   'ws.pls.eval_title': ['Evaluation of run {run}', 'Evaluasi run {run}'],

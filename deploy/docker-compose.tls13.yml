@@ -1,0 +1,6 @@
+# Add-on (SEC-001): caddy serves TLS 1.3 only. Layer it after docker-compose.tls.yml when DOMAIN is set and AUTH_MODE=on:
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.tls.yml -f deploy/docker-compose.tls13.yml up -d
+# Set SCHEDMATE_TLS13_ONLY=yes on the app only after the openssl check in caddy/Caddyfile.on.tls13 passed on the live host.
+services:
+  caddy:
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.on.tls13", "--adapter", "caddyfile"]
