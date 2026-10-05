@@ -146,6 +146,9 @@ const S = {
   'ws.pls.wt_head': ['{n} scenario(s) created from one request (finish in {unit}, {plan} plan, the plan of the Scenarios window). The open schedule is unchanged; switch, review or merge them in the Scenarios window.', '{n} skenario dibuat dari satu permintaan (selesai dalam {unit}, rencana {plan}, rencana jendela Skenario). Jadwal terbuka tidak berubah; ganti, tinjau, atau gabungkan di jendela Skenario.'],
   'ws.pls.wt_fell': ['{n} row(s) could not be levelled and show CPM dates.', '{n} baris tidak dapat diratakan dan menampilkan tanggal CPM.'],
   'ws.pls.wt_scenario': ['Scenario', 'Skenario'],
+  // FEAT-18: the scenario book from chat
+  'ws.pls.book_chat_done': ['Excel scenario book {name}: the open schedule and {n} scenario(s), dates on the {plan} plan (the same book as Export Excel in the Scenarios window).', 'Buku skenario Excel {name}: jadwal terbuka dan {n} skenario, tanggal pada rencana {plan} (buku yang sama dengan Ekspor Excel di jendela Skenario).'],
+  'ws.pls.book_chat_none': ['There are no scenarios to export yet. Ask a what-if first (for example "Compare: second HLV vs 30% monsoon downtime").', 'Belum ada skenario untuk diekspor. Ajukan what-if dulu (misalnya "Bandingkan: HLV kedua vs 30% downtime musim hujan").'],
   'ws.pls.wt_finish': ['Finish', 'Selesai'],
   'ws.pls.wt_change': ['Change (days)', 'Perubahan (hari)'],
   'ws.pls.wt_cost': ['Cost', 'Biaya'],
