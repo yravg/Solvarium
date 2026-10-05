@@ -115,6 +115,23 @@ export function withBaseline(project, ref) {
   const f23 = { ...((project.ext && project.ext.F23) || {}), baseline: ref ? { code: ref.code, version: String(ref.version), storage: ref.storage || '', ...tagRef(ref) } : { code: '', version: '', storage: '' } };
   return { ...project, ext: { ...(project.ext || {}), F23: f23 } };
 }
+// FEAT-08 named baselines (P6 project + user baselines): 'project' is the single baseline above (ext.F23.baseline, every old reader unchanged);
+// 'contract' (the contract / LD baseline) and 'last' (last period) live in ext.F23.baselines = { contract: ref, last: ref }.
+export const BASELINE_SLOTS = ['project', 'contract', 'last'];
+const refOf = (b) => (b && typeof b === 'object' && b.version ? { code: String(b.code || ''), version: String(b.version), storage: String(b.storage || ''), ...tagRef(b) } : null);
+export function baselinesOf(project) {
+  const named = (project && project.ext && project.ext.F23 && project.ext.F23.baselines) || {}, ok = named && typeof named === 'object';
+  return { project: baselineOf(project), contract: ok ? refOf(named.contract) : null, last: ok ? refOf(named.last) : null };
+}
+export function withNamedBaseline(project, slot, ref) {
+  if (!BASELINE_SLOTS.includes(slot)) throw new Error('unknown baseline slot ' + slot);
+  if (slot === 'project') return withBaseline(project, ref);
+  const f23 = (project.ext && project.ext.F23) || {}, cur = f23.baselines && typeof f23.baselines === 'object' ? { ...f23.baselines } : {};
+  if (ref) cur[slot] = refOf(ref); else delete cur[slot];
+  return { ...project, ext: { ...(project.ext || {}), F23: { ...f23, baselines: cur } } };
+}
+/** the slots that are set, in slot order: [{ slot, ref }] (the Comparison picker) */
+export const baselineChoices = (project) => { const b = baselinesOf(project); return BASELINE_SLOTS.filter(s => b[s]).map(s => ({ slot: s, ref: b[s] })); };
 // rows = the project row's cutoffs; the baseline is found by version number when its code is this project's, by code on another project otherwise
 // tagsOf(cid) -> the tags of a version (schedulePage.listTags): when given, a tag baseline whose tag was deleted is missing too
 export function baselineStatus(baseline, projects, thisCode, tagsOf = null) {
