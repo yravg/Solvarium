@@ -2236,6 +2236,9 @@ export default {
   'risk.no_path_matches_the_filter': 'Tidak ada driving path yang cocok dengan filter.',
   // shell
   'shell.area_assurance': 'Assurance',
+  'shell.area_loading': 'Memuat {name}…',
+  'shell.area_load_failed': '{name} gagal dimuat',
+  'shell.area_retry': 'Coba lagi',
   'shell.area_forensics': 'Forensik',
   'shell.area_projects': 'Proyek',
   'shell.area_reports': 'Laporan',
