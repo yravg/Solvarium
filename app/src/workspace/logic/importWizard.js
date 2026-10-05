@@ -10,8 +10,10 @@ import { mspxmlToProject, isMSPXML } from '../../io/mspxml.js';
 import { p6xmlToProject, parseXML, kid, kidsOf, txt, findAll } from '../../io/p6xml.js';
 import { xmlProblem, noActivities } from '../../io/importCheck.js';
 import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
-import { listWorkbookSheets, readGanttWorkbook, ganttToProject, taskSheetToProject } from '../../io/xlsxGantt.js';
-import { importWithTemplates, applyTemplate, normHeader } from '../../io/xlsxTemplates.js';
+import { listWorkbookSheets } from '../../io/xlsxGantt.js';
+import { applyTemplate, normHeader } from '../../io/xlsxTemplates.js';
+import { readWorkbook, detectFormat } from '../../io/readSchedule.js';
+import { IMPORT_CODES, isImportError } from '../../io/importError.js';
 import { sampleSheet, templateFromAi } from '../../io/xlsxAiMap.js';
 import { readTsvSet, decodeTsvBytes, splitTableFiles } from './spiderTsv.js';
 import { TABLE_JSON } from './spiderSchema.js';
@@ -48,14 +50,9 @@ export function fileChecks(bytes, name) {
 }
 /** kind of one file from its name and first bytes (no parsing): 'XER' | 'XML' | 'JSON' | 'XLSX' | 'TEXT' | null */
 export function sniff(bytes, name) {
-  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), e = ext(name);
-  const head = new TextDecoder('latin1').decode(b.subarray(0, 4096)).replace(/^\xEF\xBB\xBF/, '').trimStart();
-  if ((b[0] === 0x50 && b[1] === 0x4B) || e === 'xlsx' || e === 'xlsm') return 'XLSX';
-  if (head.startsWith('ERMHDR') || e === 'xer') return 'XER';
-  if (head.startsWith('<') || e === 'xml' || e === 'p6xml') return 'XML';
-  if (head.startsWith('{') || head.startsWith('[') || e === 'json') return 'JSON';
-  return 'TEXT';
+  return WIZARD_KIND[detectFormat(bytes, name).kind]; // the one sniffer (io/readSchedule.js), in the wizard's coarser kinds
 }
+const WIZARD_KIND = { XLSX: 'XLSX', XER: 'XER', P6XML: 'XML', MSPXML: 'XML', SPJ: 'JSON', CSV: 'TEXT', SM: 'TEXT' };
 const isSM = (text) => /^\s*\*{20,}/.test(text) || /file with basedata|jobs \(incl\./.test(text.slice(0, 2000));
 
 // ---------------------------------------------------------------- the validator
@@ -316,17 +313,12 @@ function analyzeXlsx(A, file, bytes, opts) {
     const r = applyTemplate(tpl, buf, so); if (!r) throw new Error('The mapping found no dated activities in sheet ' + sheet + '.');
     ({ project, meta } = r); via = 'your column mapping'; A.mapping.applied = opts.mapping; A.mapping.template = tpl;
   } else {
-    let gantt = null; try { gantt = readGanttWorkbook(buf, so); } catch (err) { if (!/No daily date header/.test(err.message)) throw err; }
-    if (gantt) { ({ project, meta } = ganttToProject(gantt, {})); via = 'Gantt grid with a daily date header'; }
-    else {
-      try { ({ project, meta } = taskSheetToProject(buf, so)); via = 'task table (Task / Start / End)'; }
-      catch (err) {
-        if (!/No task table/.test(err.message)) throw err;
-        const t = importWithTemplates(buf, so, opts.learned || []);
-        if (!t) { A.error = 'No known layout in sheet "' + sheet + '": map the columns below.'; A.needsMapping = true; return A; }
-        ({ project, meta } = t); via = 'import template ' + ((meta.template && meta.template.id) || '');
-      }
-    }
+    // the Excel cascade of the one reader dispatch (io/readSchedule.js readWorkbook); no known layout: the column mapper below
+    let r;
+    try { r = readWorkbook(buf, { ...so, learnedTemplates: opts.learned || [] }); }
+    catch (err) { if (!isImportError(err, IMPORT_CODES.NO_TASK_TABLE)) throw err; A.error = 'No known layout in sheet "' + sheet + '": map the columns below.'; A.needsMapping = true; return A; }
+    ({ project, meta } = r);
+    via = r.layout === 'gantt' ? 'Gantt grid with a daily date header' : r.layout === 'tasks' ? 'task table (Task / Start / End)' : 'import template ' + ((meta.template && meta.template.id) || '');
   }
   meta.sheetNames = meta.sheetNames || [meta.sheetName];
   A.layout = via;

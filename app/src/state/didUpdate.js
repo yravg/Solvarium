@@ -1,0 +1,52 @@
+// What App.componentDidUpdate does, as a named list (CODE-20). Each entry is one effect of an update: its id says what it keeps in step and
+// `run(app, prev)` does it, in this order (the order of the old inline body). An effect that changes state is listed with `sets: true`.
+// Moving an effect to the action that causes it (the review's end state) is then one entry deleted here; see docs/plans/architecture-refactor.md.
+import { loopBlock } from '../analysis/quality/integrity.js';
+import { lsWrite, UPDATES_KEY } from './shared.js';
+
+const qualityScheme = (st) => st.an && st.an.quality && st.an.quality.scheme;
+
+export const DID_UPDATE = [
+  // COL-001: a schedule edit goes to the colleagues who have this version open
+  { id: 'liveSync', run: (app) => { if (app._live) app._live.sync(); } },
+  // every update: Save version and Open change the version with none of tab / scenRev / ready changing, and a stale hash reopened the old version on reload
+  { id: 'urlWrite', run: (app) => app.viewUrlWrite() },
+  // the ribbon group picked on the tab row only lasts while you stay on that screen (Ribbon.jsx ribbonGroup)
+  { id: 'ribbonReset', sets: true, run: (app, prev) => { if (app.state.tab !== prev.tab && app.state.ribbonGrp) app.setState({ ribbonGrp: null }); } },
+  { id: 'dcmaUnblock', run: (app, prev) => { if (app.state.dcmaBlocked && app.state.editRev !== prev.editRev && !loopBlock(app.project)) app.runDcmaChecks(); } },
+  // T-26-11: a band, weight or set change re-scores the open health results at once
+  { id: 'dcmaRescore', run: (app, prev) => { if (app.state.dcma && qualityScheme(app.state) !== qualityScheme(prev)) app.runDcmaChecks(); } },
+  { id: 'playClock', run: (app, prev) => { if (app.state.an !== prev.an) app.syncPlayClock(); } },
+  // T-44-11: "Keep playing when switching tabs" off (default on) pauses playback on a tab switch
+  { id: 'playPauseOnTab', sets: true, run: (app, prev) => {
+    const tcp = app.state.an.timecost;
+    if (app.state.tab !== prev.tab && tcp && tcp.playing && tcp.keepPlaying === false) app.setState(s => ({ an: { ...s.an, timecost: { ...s.an.timecost, playing: false } } }));
+  } },
+  { id: 'updatesPersist', run: (app, prev) => { if (app.state.updates !== prev.updates) lsWrite(UPDATES_KEY, app.state.updates); } },
+  // the calculation profile and the Spider levelling are saved with the version whenever the plan on screen changes (state/spider.js)
+  { id: 'calcPersist', run: (app) => { if (app.leveled !== app._persistedLeveled) { app._persistedLeveled = app.leveled; if (app.project && app.project.spiderSource) app.calcPersist(); } } },
+  { id: 'agentBrain', run: (app) => {
+    const ag = app.state.agent;
+    if (ag.view === 'network' && app.state.ready && !app._brainBuilding) {
+      const key = ag.brainRev + '|' + ag.grants.join(',') + '|' + app.state.editRev + '|' + app.agentProjectTag().project;
+      if (app._brainKey !== key) { app._brainBuilding = true; app.agentBuildBrain().finally(() => { app._brainBuilding = false; }); }
+    }
+  } },
+  // the chat thread is saved to the session history; every save bumps sessRev so the history list re-reads the store
+  { id: 'agentSessionSave', sets: true, run: (app, prev) => {
+    const ag = app.state.agent;
+    if (!app.sessions || ag.msgs === prev.agent.msgs || !ag.msgs.length) return;
+    let id = ag.sessionId;
+    if (!id) {
+      const tag = app.agentProjectTag();
+      id = app.sessions.create({ project: tag.project, version: tag.version, preset: ag.preset }).id;
+    }
+    app.sessions.save(id, ag.msgs);
+    app.setState(s => ({ agent: { ...s.agent, sessionId: id, sessRev: s.agent.sessRev + 1 } }));
+  } },
+];
+
+/** Run every effect of DID_UPDATE in order (App.componentDidUpdate). */
+export function runDidUpdate(app, prevState) {
+  for (const e of DID_UPDATE) e.run(app, prevState);
+}

@@ -3,6 +3,7 @@ import { detectNoLogic, applyLogic, scoreLogic } from '../analysis/logic/generat
 import { runRepair } from '../analysis/logic/review.js';
 import { datesFromProject } from '../analysis/logic/dates.js';
 import { activeProvider, providerReady } from '../agent/models.js';
+import { commitEdit } from './commit.js';
 
 export default {
   logicDetect() { return this.project ? detectNoLogic(this.project) : null; },
@@ -28,14 +29,12 @@ export default {
   logicSave() {
     const L = this.state.logic; if (!L || !L.result) return;
     const pass = L.result.passes[L.sel]; if (!pass) return;
-    const proj = applyLogic(this.project, pass.links), cpm = this.E.solveCPM(proj);
-    if (!cpm.ok) { this.logicSet({ error: 'Not saved: ' + cpm.error }); return; }
-    this.snapUndo('AI logic');
-    this.project = this.spiderSyncEdit(proj); this.baseline = cpm; this.leveled = null; this.levelEvents = null; this._opt = null; this._dragCache = {}; this._critCache = null;
-    this.stopLoop();
-    this.setState(s => ({ logic: null, display: 'cpm', editRev: s.editRev + 1, convRev: s.convRev + 1, selection: null, draft: null, draftErrors: [] }));
-    this.toastUndo('Saved ' + pass.links.length + ' generated links');
-    if (this.parityStale) this.parityStale('AI logic saved');
-    this.pushUpdate('accepted', 'AI logic saved', pass.links.length + ' links · ' + (pass.score.openStarts + pass.score.openEnds) + ' open ends left');
+    // the one commit path (state/commit.js); the priority order is kept and a Spider plan is not levelled again, as before
+    const r = commitEdit(this, 'AI logic', applyLogic(this.project, pass.links), {
+      order: null, relevel: false, view: { logic: null },
+      toast: 'Saved ' + pass.links.length + ' generated links', parity: 'AI logic saved',
+      update: ['accepted', 'AI logic saved', pass.links.length + ' links · ' + (pass.score.openStarts + pass.score.openEnds) + ' open ends left'],
+    });
+    if (!r.ok) this.logicSet({ error: 'Not saved: ' + r.error });
   },
 };

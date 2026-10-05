@@ -7,10 +7,10 @@ import { casaFelizLike, goldenText } from '../logic/goldenSet.js';
 import { benchSynthetic } from '../logic/levelBench.js';
 import CI_SUITES from '../logic/ciSuites.json';
 import { Chip, Btn, Sec, Kpi, Tabs, Gauge, STATUS_KIND, readFile, winTip, onCtx, tipProps } from './c10kit.jsx';
+import { centsText as money } from '../../util/money.js';
 
 const readPublic = async (rel) => { try { const r = await fetch('/' + rel); return r.ok ? await r.text() : null; } catch { return null; } };
 const tickUi = () => new Promise(r => setTimeout(r, 0));
-const money = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const n0 = (x) => Math.round(x).toLocaleString('en-US');
 const SLOTS = [['tmd001', 'ws.f08.slot_tmd'], ['meupredio', 'ws.f08.slot_mp'], ['cf2', 'ws.f08.slot_cf2'], ['cf3', 'ws.f08.slot_cf3']];
 
