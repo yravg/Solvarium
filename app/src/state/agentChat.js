@@ -375,8 +375,9 @@ export const agentChatActions = {
     const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
     const preEdit = this.cloneProject(this.project).activities; // the scenario's base for Review edits / merge (workspace F80)
     // the one commit path (state/commit.js); AGT-001: the plan is written through S.commit, the Spider source follows the edit (io/spiderEdit.js).
-    // The re-level, view, toast and feed are the Accept's own (below); a structural accept rebuilds the order LST.
-    commitEdit(this, 'Accept', proj, { cpm, undo: auto ? 'Auto-apply' : 'Accept', order: prop.structural ? S.order(proj, 'LST') : null, write: (plan) => S.commit(cs, plan, by), toast: false, relevel: false, view: false, parity: false, update: false });
+    // The re-level, view, toast and feed are the Accept's own (below); a structural accept rebuilds the order LST in a second commit, as before.
+    const write = ({ order, orderRule, ...edit }) => { S.commit(cs, edit, by); if (order) S.commit(cs, { order, orderRule }, by); };
+    commitEdit(this, 'Accept', proj, { cpm, undo: auto ? 'Auto-apply' : 'Accept', order: prop.structural ? S.order(proj, 'LST') : null, write, toast: false, relevel: false, view: false, parity: false, update: false });
     this._wsAccepts = (this._wsAccepts | 0) + 1; // counted in the unsaved-changes prompt (F02)
     let after, kind;
     if (wasLeveled && hadSpiderPlan && this.spiderOn()) {
