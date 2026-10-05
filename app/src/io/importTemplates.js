@@ -77,7 +77,7 @@ function finish(bytes, specs, readme) {
 }
 
 // ------------------------------------------------------------ reading a workbook as grids
-function grids(input) {
+export function grids(input) { // FEAT-12: also read by agent/progressAttach.js
   const pkg = unzipSync(toU8(input));
   if (!pkg['xl/workbook.xml']) throw new Error('not an .xlsx workbook');
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] ? strFromU8(pkg['xl/sharedStrings.xml']) : '');
