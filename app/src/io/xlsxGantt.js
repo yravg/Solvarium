@@ -9,6 +9,7 @@ import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { makeCalendar, solveCPM } from '../engine/engine.js';
 import { writeXlsx } from '../analysis/quality/xlsx.js';
 import { DISTS } from '../analysis/risk/sample.js';
+import { ImportError, IMPORT_CODES } from './importError.js';
 // T-17-13: a fixed zip timestamp so the same schedule always exports the same bytes, in any language and at any time.
 const ZIP_MTIME = new Date(2000, 0, 1);
 
@@ -268,7 +269,7 @@ export function readGanttWorkbook(input, opts = {}) {
     sheet = s; ({ rows, merges } = parseSheet(strFromU8(pkg[s.path]), sst));
     hdr = findDateHeader(rows, date1904); if (hdr) break;
   }
-  if (!hdr) throw new Error(cands.length > 1 ? `No daily date header found on any of ${cands.length} sheets` : `No daily date header found on sheet "${sheet.name}"`);
+  if (!hdr) throw new ImportError(IMPORT_CODES.NO_DATE_HEADER, cands.length > 1 ? `No daily date header found on any of ${cands.length} sheets` : `No daily date header found on sheet "${sheet.name}"`);
   const warnings = [];
   const dateOfCol = c => serialToIso(hdr.startSerial + (c - hdr.startCol));
   const colOfDate = {}; for (let c = hdr.startCol; c <= hdr.endCol; c++) colOfDate[dateOfCol(c)] = c;
@@ -503,7 +504,7 @@ export function taskSheetToProject(input, opts = {}) {
     const titleCell = [...(rows.get(2) || new Map()).values()].find(c => typeof c.v === 'string');
     return buildTaskProject(tasks, { sheetName: sheet.name, title: titleCell ? titleCell.v.trim() : sheet.name, hdrRow, opts });
   }
-  throw new Error('No task table (Task + Start + End columns) found');
+  throw new ImportError(IMPORT_CODES.NO_TASK_TABLE, 'No task table (Task + Start + End columns) found');
 }
 
 // Shared tail of every task-table reader: tasks [{ row, id?, name, wbs, s, e, progress?, float? }] (s/e = Excel serials,

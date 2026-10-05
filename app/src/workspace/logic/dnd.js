@@ -2,24 +2,17 @@
 // path, so it is one undo step; each rule says why a drop is refused (viewer role, a milestone cannot carry a crew, a loop) so the cursor and the
 // tooltip can say it. Nothing here touches the DOM or the engine's maths: durations and links reuse logic/selectionOps.js and the engine's calendars.
 import { addLink } from './selectionOps.js';
+import { detectFormat as sniffFormat } from '../../io/readSchedule.js';
 
 // ---------- files ----------
-// What a dropped schedule file is, from its name and first bytes (the same sniffing state/io.js importFile does): the toast names it
-// right after the drop, the import preview then shows the same badge. head = the first bytes as a Uint8Array.
+// What a dropped schedule file is, from its name and first bytes (the one sniffer, io/readSchedule.js detectFormat, that the import itself
+// reads): the toast names it right after the drop, the import preview then shows the same badge. head = the first bytes as a Uint8Array.
 export const FORMATS = {
-  XLSX: 'Excel workbook (.xlsx / .xlsm)', XER: 'Primavera P6 XER', P6XML: 'Primavera P6 XML', MSPXML: 'Microsoft Project XML', SPJ: 'Spider Project JSON', SM: 'PSPLIB .sm',
+  XLSX: 'Excel workbook (.xlsx / .xlsm)', CSV: 'CSV table (.csv)', XER: 'Primavera P6 XER', P6XML: 'Primavera P6 XML', MSPXML: 'Microsoft Project XML', SPJ: 'Spider Project JSON', SM: 'PSPLIB .sm',
 };
 export function detectFormat(name, head) {
-  const ext = String(name || '').toLowerCase().split('.').pop();
-  const b = head || new Uint8Array(0);
-  const text = new TextDecoder('latin1').decode(b.subarray(0, 4096)).trimStart();
-  let kind;
-  if ((b[0] === 0x50 && b[1] === 0x4B) || ext === 'xlsx' || ext === 'xlsm') kind = 'XLSX';
-  else if (text.startsWith('ERMHDR') || ext === 'xer') kind = 'XER';
-  else if (text.startsWith('<') || ext === 'xml') kind = /schemas\.microsoft\.com\/project/i.test(text) ? 'MSPXML' : 'P6XML';
-  else if (text.startsWith('{') || text.startsWith('[') || ext === 'json') kind = 'SPJ';
-  else kind = 'SM';
-  return { kind, label: FORMATS[kind], ext };
+  const { kind } = sniffFormat(head || new Uint8Array(0), name);
+  return { kind, label: FORMATS[kind], ext: String(name || '').toLowerCase().split('.').pop() };
 }
 
 // ---------- rows: re-order and re-parent ----------
