@@ -140,7 +140,7 @@ ok(E.solveCPM(acc).ok, 'accepted revision solves');
 }
 
 console.log('F37 report pack');
-ok(VERSION === 'SchedMate ' + JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, 'footer version matches package.json');
+ok(VERSION === 'Solvarium ' + JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, 'footer version matches package.json');
 const meta = { name: 'Riv', rev: 'Update 2', dataDate: '15/10/2024 08:00', startDate: '2024-07-01' };
 const stm = stamp(meta, { state: 'passed', mismatches: 0 }, T(2026, 9, 29, 10, 12));
 ok(stm.parity === 'passed · 0 mismatches' && stm.generated === '29/09/2026 10:12' && stamp(meta, { state: 'failed' }).parityOk === false, 'footer stamp: revision, data date, parity, version, generated');
@@ -150,7 +150,7 @@ const nar = narrative(p2, meta, Fp, null);
 ok(nar.sections.map(s => s.label).join() === 'Quality,Progress and slip,Risk,Benchmark' && nar.sections.every(s => s.lines.every(l => l.text && l.cite)), 'narrative: 4 sections, every sentence cited');
 ok(/not run/.test(nar.sections[2].lines[0].cite), 'no simulation: risk cited as not run, no P-dates');
 const html = execHtml(nar, traced(p2, Fp, null), stm, 'Client PM');
-ok(/Update 2/.test(html) && /SchedMate 1/.test(html) && /parity passed/.test(html) && /For: Client PM/.test(html), 'executive summary HTML carries the footer stamp and recipient');
+ok(/Update 2/.test(html) && /Solvarium 1/.test(html) && /parity passed/.test(html) && /For: Client PM/.test(html), 'executive summary HTML carries the footer stamp and recipient');
 ok(/Update 2 · DD 15\/10\/2024/.test(dcmaMd(p2, Fp, stm)), 'DCMA markdown ends with the stamp');
 const stD = stamp(meta, { state: 'passed' }, T(2026, 9, 29, 10, 12), true);
 ok(!/demo value/.test(dcmaMd(p2, Fp, stm)) && /demo value/.test(dcmaMd(p2, Fp, stD)) && /demo value<\/footer>/.test(execHtml(nar, traced(p2, Fp, null), stD)), 'demo stamp (T-22-11): report footers carry the demo value tag only on the demo');

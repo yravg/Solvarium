@@ -29,14 +29,14 @@ console.log('FEAT-01 the chat what-if table scores on the levelled plan (AIRL by
 {
   const app = fakeApp(off), r = W.chatWire(app, 'gandakan HLV');
   const t = rowsOf(r.text), head = t[0], base = t[2], sc = t[3];
-  ok(head.includes('CPM finish') && /AIRL plan/.test(r.text), 'the header names the AIRL plan and the table has a CPM finish column');
+  ok(head.includes('CPM finish') && /SolvaLevel \(AIRL\) plan/.test(r.text), 'the header names the AIRL plan and the table has a CPM finish column');
   const fi = head.indexOf('Finish'), ci = head.indexOf('Change (days)');
   ok(Number(base[fi]) === app.span(levelled(off)), 'the open schedule row is its AIRL levelled finish (' + base[fi] + '), not CPM (' + E.solveCPM(off).makespanWd + ')');
   ok(Number(sc[ci]) < 0, 'a second HLV gives a negative change in the chat table (' + sc[ci] + ')');
   ok(src('workspace/logic/chatWire.js').includes('planFor(') && src('workspace/windows/F80Window.jsx').includes('planFor('), 'chat and F80 share one plan function (scenarioPlan.planFor)');
   const cpmApp = fakeApp(off), x = planFor(cpmApp, off, { engine: 'cpm' });
   ok(x.used === 'cpm' && x.res.makespanWd === E.solveCPM(off).makespanWd, 'the CPM engine choice of F80 still scores on CPM');
-  ok(PLAN_NAME.airl === 'AIRL' && PLAN_NAME.spider === 'Spider RSC', 'plan names for the header');
+  ok(PLAN_NAME.airl === 'SolvaLevel (AIRL)' && PLAN_NAME.spider === 'SolvaSpider · RSC', 'plan names for the header');
 }
 
 console.log('UX-03 productivity down p% means duration / (1 - p)');
@@ -139,7 +139,7 @@ console.log('FEAT-18 export the comparison to Excel from chat');
   W.chatWire(app, 'Compare: gandakan HLV vs assume 30% monsoon downtime for the HLV');
   const r = await W.chatWire(app, 'export the comparison to Excel');
   ok(r && r.book && r.book.bytes > 2000 && got && got.name === 'offshore-scenarios.xlsx' && got.blob.size === r.book.bytes, 'a workbook is built and downloaded (' + (r.book && r.book.bytes) + ' bytes)');
-  ok(r.scenarios.length === 2 && /AIRL plan/.test(r.text), 'it books the two scenarios of the last turn on the AIRL plan');
+  ok(r.scenarios.length === 2 && /SolvaLevel \(AIRL\) plan/.test(r.text), 'it books the two scenarios of the last turn on the AIRL plan');
   const { unzipSync, strFromU8 } = await import('fflate');
   const files = unzipSync(new Uint8Array(await got.blob.arrayBuffer())), wb = strFromU8(files['xl/workbook.xml']);
   ok(/Impact/i.test(wb) && (wb.match(/<sheet /g) || []).length >= 5, 'the book has the Impact summary and one sheet per scenario');

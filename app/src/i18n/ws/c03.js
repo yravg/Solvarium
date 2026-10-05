@@ -600,7 +600,7 @@ const ROWS = [
   ['ws.f55.here', 'here', 'di sini'],
   ['ws.f55.opens', 'opens', 'buka'],
   ['ws.f55.gated', 'gated', 'terkunci'],
-  ['ws.f55.list_note', 'Entries that exist open their screen; one that needs a model SchedMate does not have is listed but disabled.', 'Entri yang ada membuka layarnya; yang butuh model yang belum dimiliki SchedMate ditampilkan tetapi nonaktif.'],
+  ['ws.f55.list_note', 'Entries that exist open their screen; one that needs a model Solvarium does not have is listed but disabled.', 'Entri yang ada membuka layarnya; yang butuh model yang belum dimiliki Solvarium ditampilkan tetapi nonaktif.'],
   ['ws.f55.selection', 'SELECTION AND TRACE', 'PILIHAN DAN JEJAK'],
   ['ws.f55.no_selection', 'No activity selected.', 'Tidak ada aktivitas terpilih.'],
   ['ws.f55.selection_note', 'The selected activity stays selected, and its driving chain traced, when you switch between the network, WBS, OBS and the Gantt.', 'Aktivitas terpilih tetap terpilih, dan rantai penggeraknya dijejak, saat berpindah antara jaringan, WBS, OBS dan Gantt.'],

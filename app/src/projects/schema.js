@@ -10,7 +10,7 @@ const MIGRATIONS = { 1: (r) => r, 2: (r) => r };
 /** Check and migrate a stored payload: -> { ...raw, schema: PAYLOAD_SCHEMA, migrated }; throws when it was saved by a newer SchedMate. */
 export function readPayload(raw) {
   let v = schemaOf(raw);
-  if (v > PAYLOAD_SCHEMA) throw new Error('This version was saved by a newer SchedMate (schema ' + v + '; this build reads up to ' + PAYLOAD_SCHEMA + '). Open it with the newer build.');
+  if (v > PAYLOAD_SCHEMA) throw new Error('This version was saved by a newer Solvarium (schema ' + v + '; this build reads up to ' + PAYLOAD_SCHEMA + '). Open it with the newer build.');
   const from = v; let out = { ...raw };
   while (v < PAYLOAD_SCHEMA) { out = MIGRATIONS[v](out); v++; }
   return { ...out, schema: PAYLOAD_SCHEMA, migrated: from < PAYLOAD_SCHEMA };

@@ -292,7 +292,7 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
 {
   eq(SH.windowTitle({ view: 'Gantt', code: 'DEMO-RIV', version: 'Update 3', name: 'Riverside Depot', count: 30 }), 'Gantt - DEMO-RIV [Update 3] - Riverside Depot - There are 30 activities in the project', 'Spider-style window title');
   eq(SH.windowTitle({ view: 'Dashboard', name: 'Riverside Depot', count: 1 }), 'Dashboard - Riverside Depot - There is 1 activity in the project', 'no code / version: shorter title, singular');
-  eq(SH.windowTitle({}), 'SchedMate', 'nothing open');
+  eq(SH.windowTitle({}), 'Solvarium', 'nothing open');
   eq(SH.cycleTab(['a', 'b', 'c'], 'c', 1), 'a', 'F6 wraps around'); eq(SH.cycleTab(['a', 'b', 'c'], 'a', -1), 'c', 'Shift+F6 wraps back'); eq(SH.cycleTab(['a', 'b'], 'zz', 1), 'a', 'unknown current starts at the first');
   ok(SH.isDirty({ cutoffId: 1, rev: 3 }, { cutoffId: 1, rev: 4 }) && !SH.isDirty({ cutoffId: 1, rev: 3 }, { cutoffId: 1, rev: 3 }) && !SH.isDirty(null, { cutoffId: 1, rev: 9 }), 'dirty = edited since the version was opened or saved');
   eq(SH.selectionCount(null), 0, 'no selection'); eq(SH.selectionCount('A1'), 1, 'one'); eq(SH.selectionCount(['A1', 'A2']), 2, 'many');

@@ -3,7 +3,7 @@ version: 0.2-draft
 effective: 2026-10-03
 
 ## Draft notice {#draft}
-This is a recommended text, still DRAFT. It is not a binding policy until SchedMate publishes a version without the draft tag, after review by Indonesian counsel.
+This is a recommended text, still DRAFT. It is not a binding policy until Solvarium publishes a version without the draft tag, after review by Indonesian counsel.
 
 ## Who is responsible {#controller}
 The operator named in the Contact section is the controller of your personal data for the hosted service, under Indonesian Law No. 27 of 2022 on Personal Data Protection (UU PDP). The local and single-file builds keep everything in your browser, and we receive nothing from them.
@@ -52,7 +52,7 @@ We answer within the time the law sets.
 Traffic is encrypted, access is limited by role, keys are stored encrypted, and account actions are logged. If a breach puts your data at risk we will tell you and the authority within the time UU PDP requires.
 
 ## Children {#children}
-SchedMate is for working professionals. It is not meant for anyone under 18.
+Solvarium is for working professionals. It is not meant for anyone under 18.
 
 ## Changes {#changes}
 A new version gets a new version number and effective date, and we tell account holders before it applies.

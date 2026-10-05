@@ -391,7 +391,7 @@ export default class App extends React.Component {
         ? `Evolving orderings · eval ${this._opt.iter}/${this._optTarget} · gen ${this._opt.gen} · best ${bestVal}`
         : `Annealing orderings · iter ${this._opt ? this._opt.iter : 0}/${this._optTarget} · T=${this._opt ? this._opt.T.toFixed(2) : ''} · best ${bestVal}`)
       : phase === 'done' ? `Search complete — best ${bestVal}. Priority order updated; drag table refreshed.`
-      : dd.kind === 'cpm' ? 'Baseline CPM shown. “Level · AIRL” runs the placement loop; “Optimize” searches orderings.'
+      : dd.kind === 'cpm' ? 'Baseline CPM shown. “Level · SolvaLevel (AIRL)” runs the placement loop; “Optimize” searches orderings.'
       : 'Leveled schedule shown. Optimize to search orderings, or open the Drag Lab.';
 
     // ------- selection -------
@@ -571,7 +571,7 @@ export default class App extends React.Component {
       onReset: () => this.reset(),
       // CPM | AIRL view once a leveled plan exists; switching keeps edits and the leveled plan.
       viewChips: this.leveled && this.leveled.ok && phase !== 'placing' && phase !== 'searching'
-        ? [['cpm', 'CPM'], ['airl', this.spiderRunOf(this.leveled) ? tr('spider.view_rsc') : 'AIRL']].map(([k, label]) => ({ key: k, label, on: st.display === k, onClick: () => this.setState({ display: k }) })) : null,
+        ? [['cpm', 'CPM'], ['airl', this.spiderRunOf(this.leveled) ? tr('spider.view_rsc') : 'SolvaLevel (AIRL)']].map(([k, label]) => ({ key: k, label, on: st.display === k, onClick: () => this.setState({ display: k }) })) : null,
       simVisible: st.tab === 'sim', dragVisible: st.tab === 'drag', dataVisible: st.tab === 'data', validVisible: st.tab === 'valid', dashVisible: st.tab === 'dash',
       dash: st.tab === 'dash' ? this.dashVals(st, dd, statusText, statusBg, statusColor) : null,
       // priority

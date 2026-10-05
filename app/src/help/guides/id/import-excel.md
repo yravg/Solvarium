@@ -2,7 +2,7 @@
 keywords: excel, xlsx, xlsm, gantt, workbook, kapal, impor, import
 
 ## Workbook yang didukung {#supported}
-SchedMate membaca workbook Gantt Excel (`.xlsx` dan `.xlsm`) dengan satu baris per aktivitas beserta tanggal atau durasinya, termasuk tata letak vessel-Gantt.
+Solvarium membaca workbook Gantt Excel (`.xlsx` dan `.xlsm`) dengan satu baris per aktivitas beserta tanggal atau durasinya, termasuk tata letak vessel-Gantt.
 
 ## Buka file {#open}
 Jatuhkan workbook pada jendela aplikasi, atau pilih **⋯ > Import file…**. Panel impor menampilkan jenis "XLSX" dan sheet yang dibaca.

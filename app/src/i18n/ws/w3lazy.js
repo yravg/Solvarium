@@ -118,7 +118,7 @@ export default {
   'ws.kb.replace': ['Replace', 'Ganti'],
   'ws.kb.cancel': ['Cancel', 'Batal'],
   'ws.kb.imported': ['Keymap imported: {n} commands remapped', 'Keymap diimpor: {n} perintah diubah'],
-  'ws.kb.import_bad': ['That file is not a SchedMate keymap', 'Berkas itu bukan keymap SchedMate'],
+  'ws.kb.import_bad': ['That file is not a Solvarium keymap', 'Berkas itu bukan keymap Solvarium'],
   'ws.kb.mac_note': ['macOS maps Ctrl to Cmd only where Spider has no meaning for Cmd, and Alt to Option. F-keys need Fn unless the Mac uses them as standard function keys.', 'macOS memetakan Ctrl ke Cmd hanya bila Spider tidak punya arti untuk Cmd, dan Alt ke Option. Tombol F memerlukan Fn kecuali Mac memakainya sebagai tombol fungsi standar.'],
   'ws.kb.pc_key': ['Spider key', 'Tombol Spider'],
   'ws.kb.pc_browser': ['The browser does', 'Browser melakukan'],

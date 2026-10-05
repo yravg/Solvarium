@@ -100,7 +100,7 @@ export function constraintExamples(project, cpm) {
 export function glossaryMarkdown(rows = TERMS) {
   const cell = (x) => (x == null || x === '' ? '-' : String(x).replace(/\|/g, '/'));
   const c = counts(rows);
-  return ['# Glossary: Spider, Primavera P6, MS Project and SchedMate', '', `${c.all} terms: ${c.built} built, ${c.partial} partial, ${c.na} not available.`, '',
-    '| Spider term | P6 | MSP | SchedMate | Payload field | Evidence | Status |', '|---|---|---|---|---|---|---|',
+  return ['# Glossary: Spider, Primavera P6, MS Project and Solvarium', '', `${c.all} terms: ${c.built} built, ${c.partial} partial, ${c.na} not available.`, '',
+    '| Spider term | P6 | MSP | Solvarium | Payload field | Evidence | Status |', '|---|---|---|---|---|---|---|',
     ...rows.map(r => '| ' + [r.spider, r.p6, r.msp, r.sm || 'not available', r.field, r.ev, r.status === 'na' ? 'not available ' + r.story : r.status].map(cell).join(' | ') + ' |')].join('\n');
 }

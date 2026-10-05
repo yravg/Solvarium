@@ -126,7 +126,7 @@ export default function WindowHost({ app, v, children }) {
   useEffect(() => {
     try {
       const info = app.state.ready ? app.wsShellInfo() : null, tabs = [...(v.mainTabs || []), ...(v.labTabs || [])], cur = tabs.find(t => t.on);
-      document.title = info ? SH.windowTitle({ view: cur && cur.label, code: info.code, version: info.version, name: info.name, count: info.count }) : 'SchedMate';
+      document.title = info ? SH.windowTitle({ view: cur && cur.label, code: info.code, version: info.version, name: info.name, count: info.count }) : 'Solvarium';
     } catch { /* title is cosmetic */ }
   });
 

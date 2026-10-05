@@ -44,7 +44,7 @@ export function planOnScreen(app, kind0) {
 
 export function engineLabel(app, kind) {
   const prof = app.calcProfile ? app.calcProfile() : 'day';
-  const base = prof === 'spider' ? (kind === 'level' ? 'Spider RSC' : 'Spider minute CPM') : prof === 'p6' && kind !== 'level' ? 'P6 minute CPM' : kind === 'level' ? 'AIRL' : 'SchedMate day grid';
+  const base = prof === 'spider' ? (kind === 'level' ? 'Spider RSC' : 'Spider minute CPM') : prof === 'p6' && kind !== 'level' ? 'P6 minute CPM' : kind === 'level' ? 'AIRL' : 'Solvarium day grid';
   return base + ' ' + APP_VERSION;
 }
 

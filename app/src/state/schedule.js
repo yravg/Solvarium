@@ -179,7 +179,7 @@ export const scheduleActions = {
     this.leveled = this._optLoe ? this.levelPlan() : opt.best.res; // loaded level of effort: the best order on the real capacity, that demand counted
     this.levelEvents = this.leveled.events; this._critCache = null; this._dragCache = {};
     if (this.state.objective === 'time' && this.leveled && this.leveled.ok && !this.project.domain) this.persistBest(this.leveled.makespan, this.order);
-    if (this._undo && this._undo.label === 'Optimize') this.toastUndo('Optimized · ' + this._undo.before + ' → ' + this.span(this.leveled) + ' ' + this.unit());
+    if (this._undo && this._undo.label === 'Optimize') this.toastUndo('SolvaOpt · AIRL · ' + this._undo.before + ' → ' + this.span(this.leveled) + ' ' + this.unit());
     this.pushUpdate('optimize', 'Optimize completed', 'best ' + this.span(this.leveled) + this.unit() + ' after ' + fmtNum(opt.iter || 0) + ' evaluations');
     this.stopLoop();
     this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'done', playing: false }, convRev: this.state.convRev + 1, tour: this.state.tour === 3 ? 4 : this.state.tour });

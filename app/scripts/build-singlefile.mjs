@@ -71,7 +71,7 @@ inflate(P.css).then(function (css) {
 });
 `;
 
-const html = `<title>AIRL Scheduling Engine</title>
+const html = `<title>Solvarium – Project Scheduling & Planning Software</title>
 <style>
 html, body { overflow: hidden; }
 #root { height: 100vh; overflow: auto; }

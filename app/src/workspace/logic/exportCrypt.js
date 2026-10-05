@@ -21,7 +21,7 @@ export async function encryptText(pass, text) {
   return { format: 'schedmate-encrypted', version: 1, alg: 'AES-GCM', kdf: 'PBKDF2', hash: 'SHA-256', iterations: ITER, salt: b64(salt), iv: b64(iv), data: b64(ct) };
 }
 export async function decryptEnvelope(pass, env) {
-  if (!isEnvelope(env)) throw new Error('not an encrypted SchedMate export');
+  if (!isEnvelope(env)) throw new Error('not an encrypted Solvarium export');
   try {
     const key = await keyOf(pass, unb64(env.salt), env.iterations | 0 || ITER);
     return new TextDecoder().decode(await subtle().subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, key, unb64(env.data)));

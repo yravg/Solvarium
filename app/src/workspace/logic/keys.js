@@ -113,7 +113,7 @@ export function createKeymap(storage, user = 'local') {
     importJson(text) {
       let d;
       try { d = JSON.parse(text); } catch { return { ok: false, count: 0, error: 'not JSON' }; }
-      if (!d || typeof d !== 'object' || d.v !== 1 || !d.keys || typeof d.keys !== 'object') return { ok: false, count: 0, error: 'not a SchedMate keymap' };
+      if (!d || typeof d !== 'object' || d.v !== 1 || !d.keys || typeof d.keys !== 'object') return { ok: false, count: 0, error: 'not a Solvarium keymap' };
       map = clean(d.keys); save(); emit();
       return { ok: true, count: Object.keys(map).length, error: '' };
     },

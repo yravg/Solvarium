@@ -79,8 +79,8 @@ export const ROUTES = ['XER (Primavera P6)', 'Excel (.xlsx)', 'Spider Project JS
 // text -> container; throws an Error with .code 'notcontainer' | 'newer' | 'bad'
 export function readContainer(text) {
   let c;
-  try { c = JSON.parse(text); } catch { throw Object.assign(new Error('The file is not a SchedMate version file'), { code: 'notcontainer' }); }
-  if (!c || c.kind !== KIND) throw Object.assign(new Error('The file is not a SchedMate version file'), { code: 'notcontainer' });
+  try { c = JSON.parse(text); } catch { throw Object.assign(new Error('The file is not a Solvarium version file'), { code: 'notcontainer' }); }
+  if (!c || c.kind !== KIND) throw Object.assign(new Error('The file is not a Solvarium version file'), { code: 'notcontainer' });
   if (!Number.isInteger(c.format) || c.format < 1) throw Object.assign(new Error('The version file has no valid format number'), { code: 'bad' });
   if (c.format > FORMAT) throw Object.assign(new Error('File format ' + c.format + ' is newer than this build (it reads format ' + FORMAT + '). Export it as ' + ROUTES.join(', ') + ' from the build that wrote it, then open that file.'), { code: 'newer', format: c.format });
   if (typeof c.project !== 'string') throw Object.assign(new Error('The version file holds no schedule'), { code: 'bad' });

@@ -25,7 +25,7 @@ export default function BenchmarkCurve({ curve, res, dates, startDate, toolName 
         <button className="btn cream ghost sm" type="button" data-testid="bench-curve-toggle" onClick={() => setTable(!table)}>{tr(table ? 'risk.bench_chart' : 'risk.bench_table')}</button></div>
       {table ? (
         <div data-testid="bench-curve-table" style={{ maxHeight: 250, overflow: 'auto' }}>
-          <div className="tr h" style={{ gridTemplateColumns: '70px 1fr 1fr 60px' }}><span>{tr('risk.bench_date')}</span><span>SchedMate</span><span>{toolName}</span><span>{tr('risk.bench_delta_pts')}</span></div>
+          <div className="tr h" style={{ gridTemplateColumns: '70px 1fr 1fr 60px' }}><span>{tr('risk.bench_date')}</span><span>Solvarium</span><span>{toolName}</span><span>{tr('risk.bench_delta_pts')}</span></div>
           {pts.map(q => <div key={q.t} className="tr" style={{ gridTemplateColumns: '70px 1fr 1fr 60px' }}><span className="m">{fmtFinish(startDate, q.t, 'd', true)}</span><span className="n">{pc(q.ours)}</span><span className="n">{pc(q.ref)}</span><span className="n">{((q.ours - q.ref) * 100).toFixed(1)}</span></div>)}
         </div>
       ) : (
@@ -47,7 +47,7 @@ export default function BenchmarkCurve({ curve, res, dates, startDate, toolName 
         </div>
       )}
       <div className="mono" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '4px 14px 9px', fontSize: 10.5, color: '#5C6B60' }}>
-        <span className="leg"><i style={{ width: 16, height: 2, background: '#14332C', display: 'inline-block' }} />SchedMate</span>
+        <span className="leg"><i style={{ width: 16, height: 2, background: '#14332C', display: 'inline-block' }} />Solvarium</span>
         <span className="leg"><i style={{ width: 16, height: 0, borderTop: '2px dashed #D9482B', display: 'inline-block' }} />{toolName}</span>
         <span className="leg"><i style={{ width: 14, height: 9, background: 'rgba(217,72,43,.14)', display: 'inline-block' }} />{tr('risk.bench_gap')}</span>
       </div>

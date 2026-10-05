@@ -280,7 +280,7 @@ function reduceTables(sp, cols) {
     out[table] = (table === 'project' || table === 'obsCont' ? rows.slice(0, 1) : rows).map(r => pick(r, cs));
   }
   for (const table of KEEP_WHOLE) out[table] = Array.isArray(sp[table]) ? sp[table].map(r => ({ ...r })) : [];
-  if (sp.schedmate && typeof sp.schedmate === 'object') out.schedmate = JSON.parse(JSON.stringify(sp.schedmate)); // SchedMate calculation options (overlap rule, most likely schedule)
+  if (sp.schedmate && typeof sp.schedmate === 'object') out.schedmate = JSON.parse(JSON.stringify(sp.schedmate)); // Solvarium calculation options (overlap rule, most likely schedule)
   return out;
 }
 // -> the reduced source ({ v: 1, kept: 'full' | 'logic', ...tables }) or null when even the logic-only source exceeds `max`

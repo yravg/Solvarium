@@ -5,7 +5,7 @@ keywords: p6, primavera, xer, xml, impor, import, batasan, kalender
 Jatuhkan file `.xer` di mana saja pada jendela aplikasi, atau pilih **⋯ > Import file…** di header. P6 XML dan MS Project XML (`.xml`) diimpor dengan cara yang sama.
 
 ## Baca panel impor {#panel}
-Panel impor terbuka di kanan atas. Panel ini mencantumkan proyek, Data Date, jumlah aktivitas, relasi, sumber daya dan kalender, serta tanda untuk apa pun yang harus diubah SchedMate. Buka scorecard dari panel untuk melihat kesehatan jadwal file sebelum Anda mengerjakannya.
+Panel impor terbuka di kanan atas. Panel ini mencantumkan proyek, Data Date, jumlah aktivitas, relasi, sumber daya dan kalender, serta tanda untuk apa pun yang harus diubah Solvarium. Buka scorecard dari panel untuk melihat kesehatan jadwal file sebelum Anda mengerjakannya.
 
 ## Apa yang ikut terbawa {#carries}
 - Aktivitas, WBS, relasi dengan lag (FS, SS, FF, SF) dan kalender beserta pengecualiannya.

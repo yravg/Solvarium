@@ -3,7 +3,7 @@ version: 0.2-draft
 effective: 2026-10-03
 
 ## Pemberitahuan draf {#draft}
-Ini adalah teks rekomendasi yang masih DRAF. Kebijakan ini belum mengikat sampai SchedMate menerbitkan versi tanpa label draf, setelah ditinjau oleh penasihat hukum Indonesia.
+Ini adalah teks rekomendasi yang masih DRAF. Kebijakan ini belum mengikat sampai Solvarium menerbitkan versi tanpa label draf, setelah ditinjau oleh penasihat hukum Indonesia.
 
 ## Siapa yang bertanggung jawab {#controller}
 Operator yang tercantum di bagian Kontak adalah pengendali data pribadi Anda untuk layanan hosting, berdasarkan Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP). Versi lokal dan versi satu file menyimpan semuanya di browser Anda, dan kami tidak menerima apa pun dari keduanya.
@@ -52,7 +52,7 @@ Kami menjawab dalam batas waktu yang ditetapkan hukum.
 Lalu lintas data dienkripsi, akses dibatasi menurut peran, kunci disimpan terenkripsi, dan tindakan akun dicatat. Jika pelanggaran membahayakan data Anda, kami akan memberi tahu Anda dan otoritas dalam batas waktu yang diwajibkan UU PDP.
 
 ## Anak-anak {#children}
-SchedMate ditujukan bagi para profesional. Layanan ini tidak ditujukan bagi anak di bawah 18 tahun.
+Solvarium ditujukan bagi para profesional. Layanan ini tidak ditujukan bagi anak di bawah 18 tahun.
 
 ## Perubahan {#changes}
 Versi baru mendapat nomor versi dan tanggal berlaku baru, dan kami memberi tahu pemegang akun sebelum berlaku.

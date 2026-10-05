@@ -1,4 +1,4 @@
-# AIRL Scheduling Engine — project context
+# Solvarium (repo SchedMate_AIRLSchedulingEngine) — project context
 
 Production implementation lives in `app/` (Vite + React 18, plain JS/JSX).
 `project/` + `chats/` are the original Claude Design handoff bundle (reference

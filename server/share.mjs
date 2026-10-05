@@ -23,7 +23,7 @@ export function createShare({ db, auth, audit, mailer, appUrl = 'http://localhos
       const ok = new Set(members.map(r => String(r.email).toLowerCase()));
       const outsiders = to.filter(e => !ok.has(e));
       if (outsiders.length) throw new HttpError(400, 'Only members of the organisation can receive a shared report: ' + outsiders.join(', '));
-      const text = `${user.name || user.email} shared the report "${title}" with you in SchedMate.\n\n${summary ? summary + '\n\n' : ''}Open it in the app: ${appUrl}\n`;
+      const text = `${user.name || user.email} shared the report "${title}" with you in Solvarium.\n\n${summary ? summary + '\n\n' : ''}Open it in the app: ${appUrl}\n`;
       for (const e of to) await mailer.send({ to: e, subject: 'Report shared: ' + title, text });
       await share.audit.add(user, orgId, { action: 'export', subject: title, message: 'shared with ' + to.length + ' member(s)', result: 'ok', detail: { shared: true, to } });
       return { ok: true, sent: to.length, delivered: ['resend', 'postmark'].includes(mailer.name) };

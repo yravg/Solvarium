@@ -1,7 +1,10 @@
-# SchedMate · AIRL Scheduling Engine
+# Solvarium
 
-A resource-constrained scheduling engine and simulator built around the AIRL
-(Activity Iteration Resource Leveling) algorithm, with P6/Spider/Excel import
+**Solvarium, scheduling and planning software for construction and offshore projects.**
+*Scheduling & Planning Intelligence.* The multi-solver scheduling and planning platform. CPM, levelling, optimisation, risk and generative what-ifs in one place. Powered by the Solvarium Engine Suite. Brand sheet: [docs/brand/solvarium-brand.html](docs/brand/solvarium-brand.html); what was renamed and what was kept: [docs/brand/README-rebrand.md](docs/brand/README-rebrand.md).
+
+Solvarium includes SolvaLevel (resource levelling, whose default algorithm is the AIRL
+(Activity Iteration Resource Leveling) algorithm), SolvaOpt (schedule optimiser hub), with P6/Spider/Excel import
 and export, a scheduling agent, DCMA health checks and a local-first Projects
 tab. The app is Vite + React 18 in plain JS.
 

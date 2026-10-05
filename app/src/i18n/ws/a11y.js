@@ -25,8 +25,8 @@ const S = {
   'ws.kpi.st_baseline': ['BASELINE · CPM', 'BASELINE · CPM'],
   'ws.kpi.st_leveling': ['LEVELING…', 'MERATAKAN…'],
   'ws.kpi.st_searching': ['SEARCHING {i}/{n}', 'MENCARI {i}/{n}'],
-  'ws.kpi.st_optimized': ['OPTIMIZED ✓', 'DIOPTIMALKAN ✓'],
-  'ws.kpi.st_leveled': ['LEVELED · AIRL', 'DIRATAKAN · AIRL'],
+  'ws.kpi.st_optimized': ['SolvaOpt · AIRL ✓', 'SolvaOpt · AIRL ✓'],
+  'ws.kpi.st_leveled': ['SolvaLevel · AIRL', 'SolvaLevel · AIRL'],
   // main tab names (header, group menus, layout table)
   'ws.tab.projects': ['Projects', 'Proyek'],
   'ws.tab.dash': ['Dashboard', 'Dasbor'],

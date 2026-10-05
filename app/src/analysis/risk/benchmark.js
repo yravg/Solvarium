@@ -175,10 +175,10 @@ const dec = (c) => c.kind === 'ci' || c.kind === 'prob' || c.kind === 'curve';
 export function benchmarkMd(b, { title = 'Monte Carlo benchmark', reference = '' } = {}) {
   const tool = TOOLS[b.tool] || reference || 'reference tool';
   const out = [`# ${title}`, '', `Reference: ${tool}`, ''];
-  out.push('| Check | SchedMate | Reference |', '|---|---|---|', ...b.compat.rows.map(r => `| ${r.key} | ${r.ours} | ${r.ref ?? 'not stated'} · ${r.state} |`), '');
+  out.push('| Check | Solvarium | Reference |', '|---|---|---|', ...b.compat.rows.map(r => `| ${r.key} | ${r.ours} | ${r.ref ?? 'not stated'} · ${r.state} |`), '');
   if (b.blocked) return out.concat('The benchmark did not compare: the network, distributions or iterations differ.').join('\n') + '\n';
-  out.push(`Tornado rank basis: ${b.rank && b.rank.state === 'same' ? b.rank.ref + ' (SchedMate and the reference)' : b.rank && b.rank.state === 'unsupported' ? 'reference uses ' + b.rank.ref + ', which SchedMate does not rank on: rank not compared' : 'the reference does not state one: rank not compared'}`, '');
-  out.push(`${b.counts.pass} pass · ${b.counts.warn} warn · ${b.counts.fail} fail of ${b.checks.length} checks`, '', '| ID | Activity | Measure | SchedMate | Reference | Delta | Tolerance | Result |', '|---|---|---|---|---|---|---|---|');
+  out.push(`Tornado rank basis: ${b.rank && b.rank.state === 'same' ? b.rank.ref + ' (Solvarium and the reference)' : b.rank && b.rank.state === 'unsupported' ? 'reference uses ' + b.rank.ref + ', which Solvarium does not rank on: rank not compared' : 'the reference does not state one: rank not compared'}`, '');
+  out.push(`${b.counts.pass} pass · ${b.counts.warn} warn · ${b.counts.fail} fail of ${b.checks.length} checks`, '', '| ID | Activity | Measure | Solvarium | Reference | Delta | Tolerance | Result |', '|---|---|---|---|---|---|---|---|');
   for (const c of b.checks) out.push(`| ${c.id} | ${c.name} | ${c.measure} | ${dec(c) ? c.ours.toFixed(1) : c.ours} | ${dec(c) ? c.ref.toFixed(1) : c.ref} | ${Number.isFinite(c.delta) ? (c.delta > 0 ? '+' : '') + (Math.round(c.delta * 10) / 10) : 'absent'} ${c.unit} | ± ${c.tol} | ${c.result} |`);
   for (const c of b.curves || []) out.push('', `S-curve ${c.id}: max gap ${c.gap.toFixed(1)} pts at exclusive finish day ${c.at}`);
   if (b.unmatched.length) out.push('', 'Reference rows with no matching activity: ' + b.unmatched.join(', '));
@@ -204,7 +204,7 @@ export function syntheticReference(res, project, startDate, { tool = 'spider', b
   return { ok: true, tool, synthetic: true, curve, meta: { tool: TOOLS[tool], rankBasis: 'ssi', iterations: res.iterations, activities: project.activities.length, links: project.activities.reduce((s, a) => s + a.preds.length, 0), distributions: (res.modelled || []).length }, rows: [...rows.values()] };
 }
 export function referenceCsv(ref) {
-  const head = ['# synthetic reference: made from a SchedMate run for tests and demo, not exported from ' + (TOOLS[ref.tool] || 'a tool'), '# tool: ' + (TOOLS[ref.tool] || ''), ...['iterations', 'activities', 'links', 'distributions'].map(k => `# ${k}: ${ref.meta[k]}`), ...(ref.meta.rankBasis ? ['# rank basis: ' + ref.meta.rankBasis] : [])];
+  const head = ['# synthetic reference: made from a Solvarium run for tests and demo, not exported from ' + (TOOLS[ref.tool] || 'a tool'), '# tool: ' + (TOOLS[ref.tool] || ''), ...['iterations', 'activities', 'links', 'distributions'].map(k => `# ${k}: ${ref.meta[k]}`), ...(ref.meta.rankBasis ? ['# rank basis: ' + ref.meta.rankBasis] : [])];
   const pts = Object.entries(ref.curve || {}).flatMap(([id, ps]) => ps.map(x => [id, '', '', '', '', '', x.date, Math.round(x.p * 1000) / 10 + '%'].join(',')));
   const f = (v) => (v == null ? '' : Number.isInteger(v) ? v : Math.round(v * 10) / 10);
   return head.concat('id,p50,p80,p90,criticality,tornado,date,probability', ref.rows.map(r => [r.id, r.p50, r.p80, r.p90, f(r.ci), f(r.rank)].map(v => v ?? '').join(',') + ',,'), pts).join('\n') + '\n';
