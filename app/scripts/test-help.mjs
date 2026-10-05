@@ -103,7 +103,7 @@ console.log('support request (T-16-03)');
   ok(JSON.parse(store.getItem(sp.OUTBOX_KEY))[0].ref === 'R1', 'the default transport keeps the request in the local outbox');
   ok(sp.SEVERITIES.every(s => s.hours > 0) && sp.SEVERITIES[0].hours < sp.SEVERITIES[3].hours, 'each severity has a response target, blockers first');
   const html = await render('src/help/SupportForm.jsx', { version: '1.1.0', locale: 'en', tab: 'valid', online: true });
-  ok(html.includes('data-testid="support-target"') && html.includes('data-testid="support-diag-preview"') && html.includes('app: SchedMate 1.1.0') && html.includes('data-testid="support-draft"'), 'the form shows the response target, the full diagnostics preview and the DRAFT note before sending');
+  ok(html.includes('data-testid="support-target"') && html.includes('data-testid="support-diag-preview"') && html.includes('app: Solvarium 1.1.0') && html.includes('data-testid="support-draft"'), 'the form shows the response target, the full diagnostics preview and the DRAFT note before sending');
   const off = await render('src/help/SupportForm.jsx', { version: '1.1.0', locale: 'en', tab: 'valid', online: false });
   ok(off !== html, 'offline the send button switches to email');
 }

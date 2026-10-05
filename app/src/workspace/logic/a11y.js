@@ -45,7 +45,7 @@ export function themeCss(theme) {
 }
 
 // the page tokens of src/styles.css :root (the test compares them with the stylesheet, so they cannot drift)
-export const TOKENS = Object.freeze({ panel: '#FBF7EE', card: '#F6F0E2', text: '#16261F', muted: '#8A8264', dim: '#B3A88C', accent: '#D9482B', onAccent: '#FFF3E8', accentInk: '#B4451F', ink: '#14332C', onInk: '#F2EBDD', card2: '#EFE6D4', line: '#E0D6C2' });
+export const TOKENS = Object.freeze({ panel: '#FBF7EE', card: '#F6F0E2', text: '#16261F', muted: '#8A8264', dim: '#B3A88C', accent: '#0EA5A4', onAccent: '#FFFFFF', accentInk: '#0B7F7E', ink: '#14332C', onInk: '#F2EBDD', card2: '#EFE6D4', line: '#E0D6C2' });
 /** token colours as one theme shows them (dark = the filter result; the chrome tokens ink / onInk are counter-filtered, so they stay). */
 export function tokenColors(theme, over) {
   const t = { ...TOKENS, ...(over || {}) };

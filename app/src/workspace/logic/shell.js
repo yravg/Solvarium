@@ -7,7 +7,7 @@ export function windowTitle({ view, code, version, name, count } = {}) {
   if (code) parts.push(code + (version ? ' [' + version + ']' : ''));
   if (name) parts.push(name);
   if (Number.isFinite(count)) parts.push(count === 1 ? 'There is 1 activity in the project' : 'There are ' + count + ' activities in the project');
-  return parts.length ? parts.join(' - ') : 'SchedMate';
+  return parts.length ? parts.join(' - ') : 'Solvarium';
 }
 
 export function cycleTab(tabs, cur, dir) {

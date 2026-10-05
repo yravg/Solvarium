@@ -193,4 +193,4 @@ export function hubMarkdown() {
 }
 
 /** the hub as a print-to-PDF page (the browser's Print dialog saves it as PDF): the Markdown text, escaped, under the title and the schema version */
-export const hubPrintHtml = () => printPage('SchedMate documentation hub', `<h1>SchedMate documentation hub</h1><p class="stats"><span>schema v${SCHEMA_VERSION}</span></p><pre style="white-space:pre-wrap;font:11px/1.5 ui-monospace,monospace">${escHtml(hubMarkdown())}</pre>`, 'SchedMate documentation hub, schema v' + SCHEMA_VERSION);
+export const hubPrintHtml = () => printPage('Solvarium documentation hub', `<h1>Solvarium documentation hub</h1><p class="stats"><span>schema v${SCHEMA_VERSION}</span></p><pre style="white-space:pre-wrap;font:11px/1.5 ui-monospace,monospace">${escHtml(hubMarkdown())}</pre>`, 'Solvarium documentation hub, schema v' + SCHEMA_VERSION);

@@ -253,7 +253,7 @@ async function main() {
   const server = await createApp();
   const i = server.info;
   server.listen(port, host, () => {
-    console.log(`SchedMate ${i.version} (${i.commit}) on http://${host}:${port}  dist=${i.root}  data=${i.dataDir || '(app dir)'}  library=${i.libraryOn ? process.env.SCHEDMATE_LIBRARY_DIR : 'off'}`);
+    console.log(`Solvarium ${i.version} (${i.commit}) on http://${host}:${port}  dist=${i.root}  data=${i.dataDir || '(app dir)'}  library=${i.libraryOn ? process.env.SCHEDMATE_LIBRARY_DIR : 'off'}`);
   });
   const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
   process.on('SIGTERM', stop);

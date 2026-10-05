@@ -216,5 +216,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const port = Number(process.env.PORT) || 33034;
   const target = databaseTarget(process.argv[2]);
   const db = await openDb(target);
-  createServer(createApp({ db, mailer: mailerFromEnv(), limiter: createLimiter() })).listen(port, () => console.log(`SchedMate API ${VERSION} on :${port} (${db.dialect})`));
+  createServer(createApp({ db, mailer: mailerFromEnv(), limiter: createLimiter() })).listen(port, () => console.log(`Solvarium API ${VERSION} on :${port} (${db.dialect})`));
 }

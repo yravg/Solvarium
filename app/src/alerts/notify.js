@@ -14,7 +14,7 @@ export const emailMessage = (a, to, project) => ({ to, subject: 'Schedule alert:
 export const slackPayload = (a, project) => ({ text: '*' + summary(a, project) + '*\n' + [a.line, line(a)].filter(Boolean).join('\n') });
 export const teamsPayload = (a, project) => ({ '@type': 'MessageCard', '@context': 'https://schema.org/extensions', summary: summary(a, project), title: summary(a, project), text: [a.line, line(a)].filter(Boolean).join('  \n') });
 /** Discord embed: title, the two delta lines as text, a link to the read-only page when one is given; colour = red (open) / amber (needs input) */
-export const discordPayload = (a, project, link = '') => ({ username: 'SchedMate', embeds: [{ title: summary(a, project).slice(0, 256), description: [a.line, line(a)].filter(Boolean).join('\n').slice(0, 4000) || undefined,
+export const discordPayload = (a, project, link = '') => ({ username: 'Solvarium', embeds: [{ title: summary(a, project).slice(0, 256), description: [a.line, line(a)].filter(Boolean).join('\n').slice(0, 4000) || undefined,
   color: a.status === 'needs_input' ? 0xD9A21B : 0xB4451F, ...(link ? { url: link } : {}) }] });
 const httpsUrl = (u) => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
 const DISCORD_HOSTS = /^(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)$/i;

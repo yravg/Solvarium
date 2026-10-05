@@ -106,7 +106,7 @@ export function viewerHtml(ctx0, o = {}) {
       + '<section id="notes" hidden><h2>Notes</h2><div id="notelist"></div><label for="na">Activity</label><select id="na">' + acts.map(a => '<option value="' + esc(a.id) + '">' + esc(a.id + ' ' + a.name) + '</option>').join('') + '</select><label for="nb">Your name</label><input id="nb"><label for="nt">Note</label><textarea id="nt"></textarea><div><button class="go" id="addnote" type="button">Add note</button> <button class="go" id="savenotes" type="button">Save notes file</button></div></section>'
       + '<section id="progress" hidden><h2>Progress entry</h2><p>Enter what has happened on your activities, then save the file and send it to the planner. Nothing here changes the schedule: the planner reviews each line.</p><label for="pb">Your name</label><input id="pb"><table id="prog"><thead><tr><th>Activity</th><th>Actual start</th><th>Actual finish</th><th>% complete</th></tr></thead><tbody>'
       + acts.filter(a => !progIds || progIds.has(a.id)).map(a => '<tr data-id="' + esc(a.id) + '"><td>' + esc(a.id + ' ' + a.name) + '</td><td><input type="date" aria-label="Actual start of ' + esc(a.id) + '"></td><td><input type="date" aria-label="Actual finish of ' + esc(a.id) + '"></td><td><input type="number" min="0" max="100" aria-label="Percent complete of ' + esc(a.id) + '"></td></tr>').join('') + '</tbody></table><button class="go" id="saveprog" type="button">Save progress file</button></section>' : '')
-    + '</main><p class="foot" style="padding:0 20px 20px">Published with SchedMate. Dates are working-day grid dates of the version above.</p>'
+    + '</main><p class="foot" style="padding:0 20px 20px">Published with Solvarium. Dates are working-day grid dates of the version above.</p>'
     + '<script type="application/json" id="d">' + JSON.stringify(data).replace(/</g, '\\u003c') + '</script><script>' + viewerScript() + '</script></body></html>';
 }
 
@@ -118,7 +118,7 @@ export function publishZip(ctx0, o = {}) {
     'index.html': html,
     'data/schedule.csv': tableToCsv(table, { stamp: ctx.stamp || '' }),
     'data/notes.json': JSON.stringify({ kind: 'schedmate-notes', project: ctx.project.name, notes: o.notes || [] }, null, 1),
-    'README.txt': ['SchedMate published plan: ' + (ctx.project.name || ''), '', 'Open index.html in a browser. It works from the file, with no network and no server.', 'The Gantt shows the dates calculated when the page was published; there is no scheduling engine inside.',
+    'README.txt': ['Solvarium published plan: ' + (ctx.project.name || ''), '', 'Open index.html in a browser. It works from the file, with no network and no server.', 'The Gantt shows the dates calculated when the page was published; there is no scheduling engine inside.',
       'data/schedule.csv holds the same table; data/notes.json the notes published with the page.', '', 'Notes: on the Notes tab add notes, press Save notes file and send the file to the planner (Publish window, Notes, Read notes file).',
       'Progress: on the Progress tab enter actuals, press Save progress file and send it back. The planner reviews every line before it touches the schedule.'].join('\r\n') + '\r\n',
   };
@@ -129,7 +129,7 @@ export function publishZip(ctx0, o = {}) {
 /** a notes file -> { ok, notes: [{ activity, text, by, at, known }], error, unknown: [ids] } (notes keyed by activity id; an id not in the project is reported) */
 export function parseNotes(text, project) {
   let j; try { j = typeof text === 'string' ? JSON.parse(text) : text; } catch { return { ok: false, error: 'The file is not valid JSON.', notes: [], unknown: [] }; }
-  if (!j || j.kind !== 'schedmate-notes' || !Array.isArray(j.notes)) return { ok: false, error: 'Not a SchedMate notes file (kind schedmate-notes with a notes list).', notes: [], unknown: [] };
+  if (!j || j.kind !== 'schedmate-notes' || !Array.isArray(j.notes)) return { ok: false, error: 'Not a Solvarium notes file (kind schedmate-notes with a notes list).', notes: [], unknown: [] };
   const ids = new Set(project.activities.map(a => a.id)), notes = [], unknown = new Set();
   for (const n of j.notes) {
     if (!n || typeof n.text !== 'string' || !n.text.trim() || typeof n.activity !== 'string') continue;
@@ -155,7 +155,7 @@ export function acceptNotes(ext, notes) {
 /** a progress file -> { ok, proposals: [{ activity, actualStart, actualFinish, percent, known, problems[] }] } staged, nothing applied */
 export function parseProposals(text, project) {
   let j; try { j = typeof text === 'string' ? JSON.parse(text) : text; } catch { return { ok: false, error: 'The file is not valid JSON.', proposals: [] }; }
-  if (!j || j.kind !== 'schedmate-progress' || !Array.isArray(j.proposals)) return { ok: false, error: 'Not a SchedMate progress file (kind schedmate-progress with a proposals list).', proposals: [] };
+  if (!j || j.kind !== 'schedmate-progress' || !Array.isArray(j.proposals)) return { ok: false, error: 'Not a Solvarium progress file (kind schedmate-progress with a proposals list).', proposals: [] };
   const byId = new Map(project.activities.map(a => [a.id, a])), ok = (d) => d == null || (/^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d + 'T00:00:00Z')));
   const proposals = j.proposals.map(p => {
     const problems = [], a = byId.get(p.activity);

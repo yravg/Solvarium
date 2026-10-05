@@ -84,7 +84,7 @@ function csv(model, meta) {
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const lines = [[tr('parity.parity'), model.state, model.mismatches ?? '', meta.name, meta.rev].map(q).join(','), ['ID', tr('parity.activity'), tr('parity.calendar'), 'ES', 'EF', 'LS', 'LF', 'TF h', 'TF wd', 'P6'].map(q).join(',')];
   for (const r of model.rows) lines.push([r.id, r.name, r.cal, fmtDate(r.es), fmtDate(r.ef), fmtDate(r.ls), fmtDate(r.lf), fmtHours(r.tfh), r.tfwd == null ? '' : r.tfwd.toFixed(1), r.p6].map(q).join(','));
-  if (model.mism.length) { lines.push(''); lines.push(['ID', tr('parity.activity'), tr('parity.field'), 'P6 value', 'SchedMate', tr('parity.delta'), tr('parity.calendar'), tr('parity.option_in_play')].map(q).join(',')); for (const m of model.mism) lines.push([m.id, m.name, m.field, m.p6, m.ours, m.delta, m.cal, m.option].map(q).join(',')); }
+  if (model.mism.length) { lines.push(''); lines.push(['ID', tr('parity.activity'), tr('parity.field'), 'P6 value', 'Solvarium', tr('parity.delta'), tr('parity.calendar'), tr('parity.option_in_play')].map(q).join(',')); for (const m of model.mism) lines.push([m.id, m.name, m.field, m.p6, m.ours, m.delta, m.cal, m.option].map(q).join(',')); }
   return lines.join('\r\n');
 }
 const download = (name, text, type = 'text/csv') => downloadFile(name, text, type, { stamp: false }); // util/download.js (CODE-17)
@@ -246,7 +246,7 @@ export default function Parity({ ctx }) {
             ) : null}
             <button className="btn ghost sm" type="button" onClick={exp}>{tr('parity.export')}</button>
           </div>
-          <div className="tr h" style={{ gridTemplateColumns: MCOLS }}><span>ID</span><span>{tr('parity.activity')}</span><span>{tr('parity.field')}</span><span>{tr('parity.p6_value')}</span><span>SchedMate</span><span className="n">Δ</span><span>{tr('parity.calendar')}</span><span>{tr('parity.option_in_play')}</span></div>
+          <div className="tr h" style={{ gridTemplateColumns: MCOLS }}><span>ID</span><span>{tr('parity.activity')}</span><span>{tr('parity.field')}</span><span>{tr('parity.p6_value')}</span><span>Solvarium</span><span className="n">Δ</span><span>{tr('parity.calendar')}</span><span>{tr('parity.option_in_play')}</span></div>
           <div style={{ overflow: 'auto', minHeight: 0, maxHeight: demo ? undefined : 240 }} data-testid="parity-mismatches">
             {mism.map((x, i) => (
               <Row key={x.id + x.field + i} cols={MCOLS}>

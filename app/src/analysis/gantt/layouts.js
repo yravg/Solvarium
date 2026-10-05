@@ -101,6 +101,6 @@ export function unsupportedSettings(settings, project) {
 /** Import a colleague's file: it becomes the importer's own layout (new id, owner = importer, scope 'user'). */
 export function importLayout(store, text, { user, project }) {
   let j; try { j = JSON.parse(text); } catch { throw new Error('not a layout file (invalid JSON)'); }
-  if (!j || j.format !== LAYOUT_FORMAT) throw new Error('not a SchedMate Gantt layout file');
+  if (!j || j.format !== LAYOUT_FORMAT) throw new Error('not a Solvarium Gantt layout file');
   return saveLayout(store, makeLayout({ name: j.name, settings: j.settings, owner: user, project, scope: 'user' }));
 }

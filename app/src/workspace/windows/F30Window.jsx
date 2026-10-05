@@ -239,7 +239,7 @@ function OpenApi({ t, api }) {
   const [q, setQ] = React.useState(''), [tag, setTag] = React.useState('');
   const tags = [...new Set(ROUTES.map(r => r.tag))];
   const list = ROUTES.filter(r => (!tag || r.tag === tag) && (!q || (r.method + ' ' + r.path + ' ' + r.summary).toLowerCase().includes(q.toLowerCase())));
-  const doc = () => JSON.stringify(openApi(ROUTES, { title: 'SchedMate API', version: '1' }), null, 2);
+  const doc = () => JSON.stringify(openApi(ROUTES, { title: 'Solvarium API', version: '1' }), null, 2);
   return (
     <Sec title={t('f30_openapi', { n: ROUTES.length })} testid="f30-openapi" right={<><Btn onClick={() => copyText(api, doc())} testid="f30-oa-copy">{t('f30_copy_json')}</Btn><Btn onClick={() => download(api, 'openapi.json', doc())} testid="f30-oa-download">{t('f30_download')}</Btn></>}>
       <Row><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('f30_oa_search')} data-testid="f30-oa-search" aria-label={t('f30_oa_search')} />

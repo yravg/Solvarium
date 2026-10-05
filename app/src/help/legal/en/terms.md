@@ -3,13 +3,13 @@ version: 0.2-draft
 effective: 2026-10-03
 
 ## Draft notice {#draft}
-This is a recommended text, still DRAFT. It is not a binding agreement until SchedMate publishes a version without the draft tag, after review by Indonesian counsel.
+This is a recommended text, still DRAFT. It is not a binding agreement until Solvarium publishes a version without the draft tag, after review by Indonesian counsel.
 
 ## Who we are {#who}
-SchedMate is operated by the person or company named in the Contact section below ("we"). By creating an account, paying for a plan or using the hosted service you agree to these terms. The local and single-file builds that run only in your browser are covered by the Licence.
+Solvarium is operated by the person or company named in the Contact section below ("we"). By creating an account, paying for a plan or using the hosted service you agree to these terms. The local and single-file builds that run only in your browser are covered by the Licence.
 
 ## The service {#service}
-SchedMate is a scheduling and schedule-analysis tool. Every feature is available on every plan; plans differ only in how many projects are active at once. Results are calculations from the data you give us. You remain responsible for checking them before you rely on them in a contract, claim or decision.
+Solvarium is a scheduling and schedule-analysis tool. Every feature is available on every plan; plans differ only in how many projects are active at once. Results are calculations from the data you give us. You remain responsible for checking them before you rely on them in a contract, claim or decision.
 
 ## Your account {#account}
 - Give accurate details and keep your sign-in private. You are responsible for what happens under your account.

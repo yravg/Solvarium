@@ -171,7 +171,7 @@ section('F38 saved versions carry the schema version (v3), checked on load; v2 p
   eq(readPayload({ schema: 3, project: 'x' }).migrated, false, 'a v3 payload is not migrated');
   // the whole projects suite stays green: `npm run test:projects`
   const ph = D.hubPrintHtml();
-  ok(/<title>SchedMate documentation hub<\/title>/.test(ph) && /@page/.test(ph) && /schema v3/.test(ph) && !/<script/i.test(ph), 'Print / PDF page: titled, paged, schema stamped, no script');
+  ok(/<title>Solvarium documentation hub<\/title>/.test(ph) && /@page/.test(ph) && /schema v3/.test(ph) && !/<script/i.test(ph), 'Print / PDF page: titled, paged, schema stamped, no script');
   ok(ph.includes(D.hubMarkdown().split('\n')[0].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')), 'it carries the hub text');
 }
 

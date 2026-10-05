@@ -179,7 +179,7 @@ function xerLike(A, px, project, meta, userData) {
   for (const [name, tb] of Object.entries(px.tables)) {
     const n = (tb.rows || []).length; if (!n || XER_READ.has(name) === true && !CARRIED_XER.has(name)) continue;
     if (CARRIED_XER.has(name)) { if (userData) carried.push({ text: name + ' (' + n + ' rows): kept as user fields and activity codes in the project, not scheduled' }); else lost.push({ text: name + ' (' + n + ' rows): not linked to a read activity' }); }
-    else lost.push({ text: name + ' (' + n + ' rows): not read by SchedMate' });
+    else lost.push({ text: name + ' (' + n + ' rows): not read by Solvarium' });
   }
   if (userData && userData.counts && userData.counts.uids) carried.push({ text: userData.counts.uids + ' MS Project UIDs kept as the alternate key of each activity' });
   if (userData && userData.source === 'MSP' && userData.counts.udfValues) carried.push({ text: userData.counts.udfValues + ' custom field values kept as user fields, not scheduled' });

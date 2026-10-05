@@ -48,7 +48,7 @@ export const PRIORITY_21 = ['SETFILEEXPIMP', 'CREATEPROJFILE', 'PROJCALCSCHED', 
 export const BOUND = {
   SETFILEEXPIMP: ['implemented', 'TEXT, MONITOR, DELIMITER and DATEORDER are used; every other key of the 29 is kept in the session and reported'],
   CREATEPROJFILE: ['implemented', 'reads the Spider tables of the TEXT folder (project and Spider source)'],
-  OPENFILE: ['implemented', 'opens a SchedMate project file (.sprj.json) written by PROJSAVEAS, or a Spider JSON / tables export; a binary .sprj is refused'],
+  OPENFILE: ['implemented', 'opens a Solvarium project file (.sprj.json) written by PROJSAVEAS, or a Spider JSON / tables export; a binary .sprj is refused'],
   PROJSAVEAS: ['implemented', 'writes <code>.<ver>.sprj.json to the storage folder; the file reopens with OPENFILE'],
   PROJSAVE: ['implemented', 'saves under the code and version the project already has'],
   PROJSAVEWITHOUTCOSTS: ['stub', 'saves like PROJSAVE; cost columns are not stripped'],
@@ -60,7 +60,7 @@ export const BOUND = {
   PROJSETSCHEDRES: ['implemented', 'the listed resources take part in levelling'],
   PROJSETCALCRES: ['implemented', 'ALL : Y peak workload of every resource'],
   PROJCALCSCHED: ['implemented', 'CPM on the profile of the project (Spider minute CPM with a Spider source, else the day grid)'],
-  PROJCALCSCHEDRES: ['implemented', 'Spider RSC (OPTIM = the best of the priority variants, SchedMate stand-in) or AIRL on the day grid; reports the best order for the day grid'],
+  PROJCALCSCHEDRES: ['implemented', 'Spider RSC (OPTIM = the best of the priority variants, Solvarium stand-in) or AIRL on the day grid; reports the best order for the day grid'],
   PROJCALCRES: ['implemented', 'peak workload per resource of the latest plan'],
   PROJCALCCOST: ['implemented', 'engine costs; with a Spider source also the roll-up of the file'],
   PROJCALCEVA: ['stub', 'planned value against the data date from the plan; earned value needs the progress of the monitoring cycle'],
@@ -151,7 +151,7 @@ function build() {
   }
   for (const [name, signature, description, status] of EXTENSIONS) {
     const pp = parseParams(signature, description), effect = effectOf(name);
-    out.push({ name, overload: 1, family: 'EXT', group: 'EXT', groupLabel: 'SchedMate extensions', signature, description, ...pp, status, statusNote: 'SchedMate extension, not in Spider', ui: null,
+    out.push({ name, overload: 1, family: 'EXT', group: 'EXT', groupLabel: 'Solvarium extensions', signature, description, ...pp, status, statusNote: 'Solvarium extension, not in Spider', ui: null,
       effect: name === 'SM_NOTIFY' ? 'write' : effect, minRole: ROLE_OF[name === 'SM_NOTIFY' ? 'write' : effect], audit: effect !== 'read', priority: false, ext: true });
   }
   return out;

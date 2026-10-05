@@ -518,7 +518,7 @@ const T = {
   f74_pass_msg: ['Result of the last passphrase action', 'Hasil tindakan frasa sandi terakhir'],
   f74_chat_scope: ['Choose an activity, a WBS node or the whole project', 'Pilih aktivitas, simpul WBS, atau seluruh proyek'],
   f74_chat_node: ['The WBS node of the thread', 'Simpul WBS untuk utas'],
-  f35_export_json: ['Download the whole registry (364 rows and the SchedMate extensions) as a JSON file', 'Unduh seluruh registri (364 baris dan ekstensi SchedMate) sebagai berkas JSON'],
+  f35_export_json: ['Download the whole registry (364 rows and the Solvarium extensions) as a JSON file', 'Unduh seluruh registri (364 baris dan ekstensi Solvarium) sebagai berkas JSON'],
   f35_coverage: ['How many of the 364 commands run, by family; the same report as schedmate commands --coverage', 'Berapa dari 364 perintah yang berjalan, per keluarga; laporan sama dengan schedmate commands --coverage'],
   f35_param: ['One parameter of the command: its type, meaning and an example', 'Satu parameter perintah: jenis, arti dan contoh'],
   f35_transcript: ['Transcript of three command-line runs showing the policy', 'Transkrip tiga proses baris perintah yang menunjukkan kebijakan'],

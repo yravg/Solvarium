@@ -130,7 +130,7 @@ export function openApi(routes = ROUTES, info = {}) {
     const res = {}; for (const c of r.codes) res[String(c)] = { description: (HTTP_CODES.find(h => h[0] === c) || [0, 'see the status'])[1].split(';')[0] };
     (paths[r.path.replace(/:(\w+)/g, '{$1}')] ||= {})[r.method.toLowerCase()] = { summary: r.summary, tags: [r.tag], parameters: params, responses: res, 'x-auth': r.auth, 'x-role': r.role };
   }
-  return { openapi: '3.0.3', info: { title: 'SchedMate API', version: info.version || '1', description: 'Script runs, organisations, records, plan, audit and reports.' }, paths };
+  return { openapi: '3.0.3', info: { title: 'Solvarium API', version: info.version || '1', description: 'Script runs, organisations, records, plan, audit and reports.' }, paths };
 }
 
 // ---------------------------------------------------------------- the run

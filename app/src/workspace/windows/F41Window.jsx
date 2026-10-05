@@ -155,7 +155,7 @@ export default function F41Window({ api }) {
               <div key={r.id} style={{ margin: '5px 0' }}>
                 <div className="c4-key">{r.set} · {label(r)}</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="c4-key" style={{ width: 70 }}>Spider</span><div style={{ height: 8, width: (r.spider.days / maxDays * 70) + '%', background: '#C88A2D', borderRadius: 3 }} /><span className="c4-key">{r.spider.days}</span></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="c4-key" style={{ width: 70 }}>SchedMate</span><div style={{ height: 8, width: (r.ours.days / maxDays * 70) + '%', background: '#14332C', borderRadius: 3 }} /><span className="c4-key">{r.ours.days}</span></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span className="c4-key" style={{ width: 70 }}>Solvarium</span><div style={{ height: 8, width: (r.ours.days / maxDays * 70) + '%', background: '#14332C', borderRadius: 3 }} /><span className="c4-key">{r.ours.days}</span></div>
               </div>
             )) : <div className="c4-note">—</div>}
           </Sec>
@@ -172,7 +172,7 @@ export default function F41Window({ api }) {
           <Sec title={t('ws.bench.j120_hd')} testid="f41-j120">
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <Chip>P6 312 d</Chip><Chip>Spider 249 d</Chip><Chip>PlanLab 227 d</Chip>
-              <Chip kind={(replayed || j) && (replayed || j).mk === 227 ? 'good' : 'na'} testid="f41-j120-ours">SchedMate {(replayed || j) ? (replayed || j).mk : '…'} d{runs.j120w ? ' (' + runs.j120w.mk + ' warm)' : ''}</Chip>
+              <Chip kind={(replayed || j) && (replayed || j).mk === 227 ? 'good' : 'na'} testid="f41-j120-ours">Solvarium {(replayed || j) ? (replayed || j).mk : '…'} d{runs.j120w ? ' (' + runs.j120w.mk + ' warm)' : ''}</Chip>
             </div>
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.bench.j120_note')}</div>
           </Sec>

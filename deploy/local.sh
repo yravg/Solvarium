@@ -42,13 +42,13 @@ fi
 if [ "$mode" = auto ]; then have_docker && mode=docker || mode=node; fi
 
 if [ "$mode" = docker ]; then
-  echo "SchedMate with Docker on http://localhost:$PORT  (Ctrl+C stops it; deploy/local.sh stop removes the containers)"
+  echo "Solvarium with Docker on http://localhost:$PORT  (Ctrl+C stops it; deploy/local.sh stop removes the containers)"
   compose_local up --build
 else
   command -v node >/dev/null 2>&1 || { echo "Neither Docker nor Node.js is available. Install Node.js 22 or newer (https://nodejs.org), or open airl-engine-singlefile.html." >&2; exit 1; }
   cd "$ROOT/app"
   [ -d node_modules ] || npm ci
   npm run build
-  echo "SchedMate without Docker on http://localhost:$PORT  (Ctrl+C stops it)"
+  echo "Solvarium without Docker on http://localhost:$PORT  (Ctrl+C stops it)"
   exec npm run preview -- --port "$PORT" --strictPort
 fi

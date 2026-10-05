@@ -100,7 +100,7 @@ export default function Benchmark({ ctx }) {
             </div></div>
           <div className="panel" data-testid="bench-compat"><div className="hd"><span className="lbl">{tr('risk.bench_same_model')}</span></div>
             {cmp ? <>
-              <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 62px 70px 88px' }}><span>{tr('risk.bench_check')}</span><span>SchedMate</span><span>{tr('risk.bench_reference')}</span><span>{tr('risk.bench_match')}</span></div>
+              <div className="tr h" style={{ gridTemplateColumns: 'minmax(0, 1fr) 62px 70px 88px' }}><span>{tr('risk.bench_check')}</span><span>Solvarium</span><span>{tr('risk.bench_reference')}</span><span>{tr('risk.bench_match')}</span></div>
               {cmp.compat.rows.map(r => <div key={r.key} className="tr" style={{ gridTemplateColumns: 'minmax(0, 1fr) 62px 70px 88px' }}><span>{tr('risk.bench_c_' + r.key)}</span><span className="m">{r.ours}</span><span className="m">{r.ref == null ? '—' : r.ref}</span>
                 <span data-testid={'bench-compat-' + r.key}><Tag kind={r.state === 'same' ? 'ok' : r.state === 'differs' ? 'bad' : r.state === 'warn' ? 'warn' : undefined}>{tr('risk.bench_s_' + r.state.replace('/', ''))}</Tag></span></div>)}
               <div className="cap" style={{ padding: '6px 14px 8px' }}>{cmp.blocked ? <b style={{ color: '#B4451F' }} data-testid="bench-blocked">{tr('risk.bench_blocked')}</b> : tr('risk.bench_seed_note')}</div>
@@ -117,11 +117,11 @@ export default function Benchmark({ ctx }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
           {cmp && !cmp.blocked ? <>
             <div className="panel" data-testid="bench-finish"><div className="hd"><span className="lbl">{tr('risk.bench_finish')}</span><span className="cap">{TOOLS[tool]}</span></div>
-              <div className="tr h" style={G}><span>{tr('risk.bench_measure')}</span><span>SchedMate</span><span>{tr('risk.bench_reference')}</span><span>Δ</span><span>{tr('risk.bench_tol')}</span><span>{tr('risk.bench_result')}</span></div>
+              <div className="tr h" style={G}><span>{tr('risk.bench_measure')}</span><span>Solvarium</span><span>{tr('risk.bench_reference')}</span><span>Δ</span><span>{tr('risk.bench_tol')}</span><span>{tr('risk.bench_result')}</span></div>
               {fin.length ? fin.map((c, i) => <div key={i} className="tr" style={G}><span>{c.id} · {label(c)}</span><span className="m">{cell(c, c.ours)}</span><span className="m">{cell(c, c.ref)}</span><span className="m">{sign(c.delta)} {c.unit}</span><span className="m">± {c.tol}</span><span ><Tag kind={KIND[c.result]}>{c.result}</Tag></span></div>) : <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.bench_no_rows')}</div>}
             </div>
             <div className="panel" data-testid="bench-ci"><div className="hd"><span className="lbl">{tr('risk.bench_ci_rank')}</span></div>
-              <div className="tr h" style={G}><span>{tr('risk.bench_activity')}</span><span>SchedMate</span><span>{tr('risk.bench_reference')}</span><span>Δ</span><span>{tr('risk.bench_tol')}</span><span>{tr('risk.bench_result')}</span></div>
+              <div className="tr h" style={G}><span>{tr('risk.bench_activity')}</span><span>Solvarium</span><span>{tr('risk.bench_reference')}</span><span>Δ</span><span>{tr('risk.bench_tol')}</span><span>{tr('risk.bench_result')}</span></div>
               <div className="cap" data-testid="bench-rank-basis" data-state={cmp.rank.state} style={{ padding: '6px 14px' }}>{basisNote}</div>
               {rest.length ? rest.map((c, i) => <div key={i} className="tr" style={G} title={c.name}><span>{c.id} · {c.name} · {c.measure}</span><span className="m">{cell(c, c.ours)}</span><span className="m">{cell(c, c.ref)}</span><span className="m">{Number.isFinite(c.delta) ? sign(c.delta) + ' ' + c.unit : tr('risk.bench_absent')}</span><span className="m">± {c.tol}</span><span ><Tag kind={KIND[c.result]}>{c.result}</Tag></span></div>) : <div className="cap" style={{ padding: '8px 14px' }}>{tr('risk.bench_no_rows')}</div>}
               {cmp.unmatched.length ? <div className="cap" style={{ padding: '6px 14px 8px' }} data-testid="bench-unmatched">{tr('risk.bench_unmatched', { ids: cmp.unmatched.join(', ') })}</div> : null}

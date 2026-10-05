@@ -82,18 +82,18 @@ export function xenditProvider({ secretKey, webhookToken, flow = 'recurring', tr
       const back = { success: returnUrl ? returnUrl + (returnUrl.includes('?') ? '&' : '?') + 'checkout=ok' : undefined, failure: returnUrl ? returnUrl + (returnUrl.includes('?') ? '&' : '?') + 'checkout=failed' : undefined };
       if (flow === 'invoice') {
         const r = await callJson(transport, XENDIT_HOST + '/v2/invoices', { headers: auth(), body: {
-          external_id: ref, amount: price.amount, currency: 'IDR', payer_email: email, description: 'SchedMate Pro, 1 month',
+          external_id: ref, amount: price.amount, currency: 'IDR', payer_email: email, description: 'Solvarium Pro, 1 month',
           success_redirect_url: back.success, failure_redirect_url: back.failure, invoice_duration: 86400, metadata: meta } });
         if (!r || !r.id || !r.invoice_url) throw new ProviderError('Xendit answered without an invoice URL');
         return { checkoutUrl: r.invoice_url, providerRef: r.id, currency: 'IDR', amountCents: price.cents };
       }
       const cust = await callJson(transport, XENDIT_HOST + '/customers', { headers: auth(), body: {
-        reference_id: ref + '-cust', type: 'INDIVIDUAL', email, individual_detail: { given_names: String(email || 'SchedMate').split('@')[0] } } });
+        reference_id: ref + '-cust', type: 'INDIVIDUAL', email, individual_detail: { given_names: String(email || 'Solvarium').split('@')[0] } } });
       if (!cust || !cust.id) throw new ProviderError('Xendit answered without a customer');
       const plan = await callJson(transport, XENDIT_HOST + '/recurring/plans', { headers: auth(), body: {
         reference_id: ref, customer_id: cust.id, recurring_action: 'PAYMENT', currency: 'IDR', amount: price.amount,
         schedule: { reference_id: ref + '-sched', interval: 'MONTH', interval_count: 1 },
-        immediate_action_type: 'FULL_AMOUNT', failed_cycle_action: 'STOP', description: 'SchedMate Pro, monthly',
+        immediate_action_type: 'FULL_AMOUNT', failed_cycle_action: 'STOP', description: 'Solvarium Pro, monthly',
         success_return_url: back.success, failure_return_url: back.failure, metadata: meta } });
       const url = plan && plan.actions && (plan.actions.find(a => a.action === 'AUTH') || plan.actions[0] || {}).url;
       if (!plan || !plan.id || !url) throw new ProviderError('Xendit answered without a plan authorisation URL');

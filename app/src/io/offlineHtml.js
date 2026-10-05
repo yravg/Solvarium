@@ -38,9 +38,9 @@ export async function offlineIndexHtml({ fetchText, doc = null, url = './' } = {
   if (scripts.length && scripts.every(s => !s.getAttribute('src'))) {
     const styles = [...doc.querySelectorAll('style')].map(s => `<style>\n${s.textContent}\n</style>`).join('\n');
     const js = scripts.map(s => `<script${s.getAttribute('type') ? ` type="${s.getAttribute('type')}"` : ''}>\n${noCloseTag(s.textContent)}\n</script>`).join('\n');
-    return { html: `<!DOCTYPE html>\n<meta charset="utf-8">\n<title>${(doc.title || 'SchedMate').replace(/</g, '&lt;')}</title>\n${styles}\n<div id="root"></div>\n${js}\n`, inlined: true, reason: 'single-file' };
+    return { html: `<!DOCTYPE html>\n<meta charset="utf-8">\n<title>${(doc.title || 'Solvarium').replace(/</g, '&lt;')}</title>\n${styles}\n<div id="root"></div>\n${js}\n`, inlined: true, reason: 'single-file' };
   }
   return { html: stub(), inlined: false, reason: page ? 'no-scripts' : 'unreachable' };
 }
 
-const stub = () => '<!DOCTYPE html>\n<meta charset="utf-8">\n<title>SchedMate offline package</title>\n<p>This ZIP was exported from the development server, so it has no built app inside. Run <code>npm run build</code>, serve <code>dist/</code> and export again, or open <code>airl-engine-singlefile.html</code>. The project data is in <code>data/project.json</code>.</p>\n';
+const stub = () => '<!DOCTYPE html>\n<meta charset="utf-8">\n<title>Solvarium offline package</title>\n<p>This ZIP was exported from the development server, so it has no built app inside. Run <code>npm run build</code>, serve <code>dist/</code> and export again, or open <code>airl-engine-singlefile.html</code>. The project data is in <code>data/project.json</code>.</p>\n';

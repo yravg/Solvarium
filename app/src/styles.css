@@ -1,15 +1,15 @@
 /* ---- content palette (unchanged: charts, histograms, panels keep the cream / flame / deep-green scheme) ---- */
 html, body { margin: 0; padding: 0; background: #F2EBDD; }
 * { box-sizing: border-box; }
-a { color: #B4451F; text-decoration: none; }
-a:hover { color: #D9482B; text-decoration: underline; }
+a { color: #0b7f7e; text-decoration: none; }
+a:hover { color: #0ea5a4; text-decoration: underline; }
 button { font-family: 'Space Grotesk', sans-serif; }
 input, select { font-family: 'IBM Plex Mono', monospace; }
-input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
+input:focus, select:focus { outline: 2px solid #0ea5a4; outline-offset: -1px; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #D4C7AC; border-radius: 6px; border: 2px solid #F2EBDD; }
 ::-webkit-scrollbar-track { background: transparent; }
-@keyframes pulseCard { 0% { box-shadow: 0 0 0 0 rgba(217,72,43,.45); } 70% { box-shadow: 0 0 0 10px rgba(217,72,43,0); } 100% { box-shadow: 0 0 0 0 rgba(217,72,43,0); } }
+@keyframes pulseCard { 0% { box-shadow: 0 0 0 0 rgba(14,165,164,.45); } 70% { box-shadow: 0 0 0 10px rgba(14,165,164,0); } 100% { box-shadow: 0 0 0 0 rgba(14,165,164,0); } }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes blinkDot { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
 .hv-deep:hover { background: #1D4038 !important; }
@@ -17,7 +17,7 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .hv-cream-text:hover { color: #E8DCC8 !important; }
 .hv-paper:hover { background: #EFE6D4 !important; }
 .hv-sand:hover { background: #E8DFCB !important; }
-.hv-flame-text:hover { color: #D9482B !important; }
+.hv-flame-text:hover { color: #0ea5a4 !important; }
 .hv-split:hover { background: rgba(20,51,44,.1) !important; }
 .hv-rowcell:hover { background: #F3ECDC !important; }
 #tl-svg text { user-select: none; }
@@ -27,16 +27,16 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .drop-overlay-box { border: 2px dashed #F2EBDD; border-radius: 14px; padding: 34px 54px; color: #F2EBDD; font-size: 26px; font-weight: 700; text-align: center; background: rgba(14,36,31,.6); }
 .drop-overlay-sub { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .12em; color: #9DB4A8; margin-top: 8px; font-weight: 500; }
 
-/* ---- Hub-style chrome (header island, tabs, KPI tiles, footer, popovers) in the original SchedMate palette ---- */
+/* ---- Hub-style chrome (header island, tabs, KPI tiles, footer, popovers) in the original Solvarium palette ---- */
 :root {
   --ink: #14332C; --ink-2: #0E241F; --ink-line: #2C5247; --ink-line-2: #4A6E62; --on-ink: #E8DCC8; --on-ink-2: #F2EBDD; --ink-muted: #9DB4A8;
   --panel: #FBF7EE; --card: #F6F0E2; --card-2: #EFE6D4; --track: #EAE0CC; --line: #E0D6C2; --line-2: #D8CDB8;
-  --accent: #D9482B; --accent-2: #C13E24; --accent-soft: rgba(217,72,43,.12); --on-accent: #FFF3E8; --accent-ink: #B4451F;
+  --accent: #0EA5A4; --accent-2: #0b8a89; --accent-soft: rgba(14,165,164,.14); --on-accent: #FFFFFF; --accent-ink: #0B7F7E; --brand-indigo: #4f46e5;
   --text: #16261F; --muted: #8A8264; --dim: #B3A88C; --ok-ink: #2F6B4F; --warn-ink: #C88A2D; --bad-ink: #B4451F;
   --shadow-pop: 0 12px 40px rgba(20,40,32,.35); --font-sans: 'Space Grotesk', sans-serif; --font-mono: 'IBM Plex Mono', monospace;
   --ease: cubic-bezier(.22,.61,.36,1);
 }
-@keyframes pulseDot { 0%,100% { box-shadow: 0 0 0 0 rgba(217,72,43,.35); } 50% { box-shadow: 0 0 0 5px rgba(217,72,43,0); } }
+@keyframes pulseDot { 0%,100% { box-shadow: 0 0 0 0 rgba(14,165,164,.35); } 50% { box-shadow: 0 0 0 5px rgba(14,165,164,0); } }
 @keyframes pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 
 .gtop { flex: none; padding: 12px 14px 0; font-family: var(--font-sans); color: var(--text); position: relative; z-index: 70; }
@@ -49,12 +49,14 @@ input:focus, select:focus { outline: 2px solid #D9482B; outline-offset: -1px; }
 .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: -.3px; font-size: 16px; color: var(--on-ink-2); white-space: nowrap; }
 .logo .spark { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulseDot 2.6s ease-in-out infinite; }
 .logo em { font-style: normal; color: var(--accent); }
+.logo .brand-mark { flex: none; display: block; }
+.logo .wordmark { font-weight: 700; letter-spacing: -.2px; }
 .vrule { width: 1px; height: 26px; background: var(--line); flex: none; }
 .gt-row .vrule { background: var(--ink-line); }
 .btn { background: transparent; border: 1px solid var(--line-2); color: var(--text); border-radius: 9px; padding: 7px 11px; font: inherit; font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; cursor: pointer; transition: .18s var(--ease); white-space: nowrap; }
 .btn:hover:not(:disabled) { background: var(--card-2); transform: translateY(-1px); }
 .btn.on { border-color: var(--accent); background: var(--accent-soft); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: 0 6px 18px rgba(217,72,43,.28); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: 0 6px 18px rgba(14,165,164,.28); }
 .btn.primary:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); }
 .btn.ink { background: var(--ink); border-color: var(--ink); color: var(--on-ink-2); font-weight: 700; }
 .btn.ink:hover:not(:disabled) { background: #1D4038; }
@@ -208,12 +210,12 @@ input.hist-tags { display: block; width: 100%; margin-top: 3px; padding: 2px 4px
 .rail-stub-lbl { writing-mode: vertical-rl; font: 600 11px var(--font-mono); letter-spacing: .13em; }
 
 /* Agent composer: atomic #mention pills (MentionInput.jsx) and inline pills in replies */
-.mention-editor { caret-color: #B4451F; }
+.mention-editor { caret-color: #0ea5a4; }
 .mention-editor.disabled { opacity: .6; pointer-events: none; }
-.mention-editor:focus { border-color: #B4451F !important; box-shadow: 0 0 0 2px rgba(180,69,31,.12); }
+.mention-editor:focus { border-color: #0ea5a4 !important; box-shadow: 0 0 0 2px rgba(14,165,164,.16); }
 .mention-pill, .inline-pill { display: inline-block; background: #E8E4DC; border-radius: 4px; padding: 0 5px; margin: 0 1px; font-weight: 600; color: #16261F; white-space: nowrap; }
 .mention-pill { user-select: all; -webkit-user-select: all; }
-.mention-popup button:focus-visible { outline: 2px solid #B4451F; outline-offset: -2px; }
+.mention-popup button:focus-visible { outline: 2px solid #0ea5a4; outline-offset: -2px; }
 
 /* ---- Analysis areas (Assurance · Forensics · Risk · Time–Cost · Reports · Projects setup) ----
    Scoped to .an; classes and values ported from the .dc.html artboards so screens can copy their markup. */

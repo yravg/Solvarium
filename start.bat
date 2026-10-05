@@ -29,7 +29,7 @@ if not exist "node_modules\.bin\vite.cmd" (
 )
 
 echo.
-echo AIRL Scheduling Engine
+echo Solvarium - Scheduling ^& Planning Intelligence
 echo Open: http://localhost:33033
 echo Press Ctrl+C in this window to stop, or run stop.bat
 echo.
