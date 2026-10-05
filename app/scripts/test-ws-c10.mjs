@@ -483,12 +483,12 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
 {
   const repo = join(root, '..');
   const txt = (rel) => readFileSync(join(repo, rel), 'utf8');
-  // size meter: hand-computed. 1,803,372 / 2,000,000 = 90.17 % -> 90.2; 1,803,372 / 1024 = 1761.1 KB; headroom 196,628
+  // size meter: hand-computed. 1,803,372 / 2,050,000 = 87.97 % -> 88; 1,803,372 / 1024 = 1761.1 KB; headroom 246,628
   const m = AB.sizeMeter(1803372);
-  eq([m.state, m.pct, m.kb, m.headroom], ['ok', 90.2, '1,761.1', 196628], 'meter: under budget');
-  eq(AB.sizeMeter(2000000).state, 'ok', 'exactly the budget is still within it');
-  eq(AB.sizeMeter(2000001).state, 'over-budget', 'one byte over the budget');
-  eq([AB.sizeMeter(2200000).state, AB.sizeMeter(2200000).over], ['over-ceiling', 200000], 'above 2 MiB = ceiling; over by 200,000');
+  eq([m.state, m.pct, m.kb, m.headroom], ['ok', 88, '1,761.1', 246628], 'meter: under budget');
+  eq(AB.sizeMeter(2050000).state, 'ok', 'exactly the budget is still within it');
+  eq(AB.sizeMeter(2050001).state, 'over-budget', 'one byte over the budget');
+  eq([AB.sizeMeter(2200000).state, AB.sizeMeter(2200000).over], ['over-ceiling', 150000], 'above 2 MiB = ceiling; over by 150,000');
   eq(AB.sizeMeter(3246 * 1024, 2 * 1024 * 1024, 4e6).pct, 158.5, 'the mock case: 3,246 KB against a 2 MB budget = 158.5 %');
   ok(AB.sizeMeter(null).state === 'unknown', 'no size, no verdict');
   // the budget the window shows is the one the size test enforces
