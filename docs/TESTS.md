@@ -8,6 +8,8 @@ There are three kinds:
 2. **Other unit suites**: npm scripts for the analysis screens and newer features. They run headless like the CI suites, but CI does not run them (apart from `test:analysis`, which the browser job runs). Run the ones that cover your change before you commit.
 3. **Playwright UI scripts** and **client-fixture checks**: these need a running app or files that exist only on the owner's laptop. The UI scripts run in the CI `e2e` job; the client-fixture checks skip in CI.
 
+To run them all in parallel (same files, same results, about 3x faster) use `npm run test:fast` or `npm run test:g:<group>`; see "Running tests fast" in the root README.
+
 ## 1. CI suites
 
 The Node job runs these npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the last one, below the table), then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.

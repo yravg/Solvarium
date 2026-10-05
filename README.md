@@ -43,6 +43,29 @@ To run the CI suites (the list is in `docs/TESTS.md`) from `app/`:
 for s in engine agent timeline xer spider xlsx progress projects arcl agent-sessions shell cpm-minutes parity xml cleanse cleanse-rules analysis-timecost analysis-weather server server-auth server-ai server-tenants server-backup server-account server-usage server-audit roles plan-api plan-ui upload-local offline-zip onboarding synth-fixtures remote-store; do npm run test:$s || break; done
 ```
 
+### Running tests fast
+
+`app/scripts/run-tests.mjs` runs the same suite files in parallel, each in its own process (stdin
+closed, its own `TMPDIR`), and prints one table of time and result per suite plus the tail of every
+failure. It finds every `scripts/test-*.mjs` by itself and sorts it into eight groups by file name:
+engine, agent, io, workspace, server, analysis, ui-browser and perf. Nothing was removed: every
+`test:*` script, `npm test` (the sequential FAST gate) and the CI steps work as before.
+
+```bash
+cd app
+npm run test:fast                                # engine, agent, io, workspace, server, analysis in parallel
+npm run test:g:engine                            # one group (test:g:agent, :io, :workspace, :server, :analysis, :ui-browser, :perf)
+node scripts/run-tests.mjs --changed             # only suites whose imports reach a file changed since origin/main
+node scripts/run-tests.mjs --changed --list      # dry run: which suites would run
+node scripts/run-tests.mjs xer test:tia -j 4     # named suites, 4 workers
+node scripts/run-tests.mjs --all --json          # every group (ui-browser needs UI_URL), JSON on stdout
+```
+
+There is one worker per CPU minus one, capped by free memory; set `-j N` or `TEST_JOBS` to change it.
+Suites that rewrite a shared file or assert tight wall-clock limits (`SERIAL` in the script) run on
+their own after the parallel phase. A run of the 190 non-browser suites on a 24-core laptop took 743 s
+one by one and 235 to 335 s in parallel, with the same suites failing and passing.
+
 To see the Riverside Depot demo: open http://localhost:33033, go to the
 Projects tab, open the **Demos** shelf and pick **Riverside Depot — new build**.
 
