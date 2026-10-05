@@ -23,7 +23,7 @@ export const LEVELS = ['none', 'read', 'write'];
 export const ROLES = ['viewer', 'approver', 'planner', 'admin'];
 export const ROLE_LEVEL = { viewer: 'read', approver: 'read', planner: 'write', admin: 'write' };
 /** the server's organisation roles in the workspace's role names */
-export const SERVER_ROLE = { owner: 'admin', editor: 'planner', viewer: 'viewer' };
+export const SERVER_ROLE = { owner: 'admin', editor: 'planner', approver: 'viewer', viewer: 'viewer' }; // an approver runs scripts read-only (FEAT-20)
 /** commands the registry shows but this build cannot run: they need a contract (documents, mail, WEB storage) that does not exist here */
 export const GATED = [['DOCCLOSE', 'Close'], ['PROJTABDOCCOPY', 'Copy as new document'], ['SM_NOTIFY', 'Send notifications'], ['PROJTABUPLOADTOWEB', 'Upload to WEB']];
 /** field group of the SM_ commands (what a write touches) */

@@ -181,6 +181,7 @@
     "test:billing-providers": "node --no-warnings scripts/test-billing-providers.mjs",
     "test:help": "node scripts/test-help.mjs",
     "test:locale-parity": "node scripts/test-locale-parity.mjs",
+    "test:security": "node --no-warnings scripts/test-security.mjs",
     "test:rtl": "node scripts/test-rtl.mjs"
   },
   "dependencies": {

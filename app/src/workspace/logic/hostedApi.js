@@ -50,6 +50,7 @@ export const ROUTES = [
   R('PUT', '/api/orgs/:org/members/:id', 'change a role', 'session', 'owner', 'organisations', [200, 400, 401, 403, 404, 409]),
   R('DELETE', '/api/orgs/:org/members/:id', 'remove a member and their data', 'session', 'owner', 'organisations', [200, 401, 403, 404]),
   R('POST', '/api/invites/accept', 'accept an invitation', 'session', 'viewer', 'organisations', [200, 401, 404]),
+  R('POST', '/api/orgs/:org/signoff', 'sign off a change (owner or approver); written to the audit trail', 'session', 'approver', 'organisations', [200, 400, 401, 403, 404]),
   R('GET', '/api/orgs/:org/records/:kind', 'list records of a kind', 'session', 'viewer', 'records'),
   R('GET', '/api/orgs/:org/records/:kind/:id', 'read one record', 'session', 'viewer', 'records'),
   R('PUT', '/api/orgs/:org/records/:kind/:id', 'write one record', 'session', 'editor', 'records', [200, 401, 402, 403, 404, 409, 413]),

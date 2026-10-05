@@ -11,7 +11,7 @@
 import * as E from '../../engine/engine.js';
 import { dayOf, isoOf } from './projectProps.js';
 import { kindOf, isWork, emptyInput } from './perfInput.js';
-import { unzipSync } from 'fflate';
+import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, listSheets, parseSharedStrings, parseSheet, serialToIso } from '../../io/xlsxGantt.js';
 
 export const CHANNELS = [
@@ -50,7 +50,7 @@ export function formSheets(form) { return [{ name: 'Form', rows: [['Round', form
 // ---------------------------------------------------------------- the return
 // A returned workbook (the form sheet written by formSheets, filled in Excel) -> the same text parseReturn reads as CSV. Dates typed in Excel come back as serials.
 export function readFormXlsx(input) {
-  const pkg = unzipSync(toU8(input)), sh = listSheets(pkg)[0]; if (!sh || !pkg[sh.path]) throw new Error('The workbook has no sheet');
+  const pkg = safeUnzip(toU8(input)), sh = listSheets(pkg)[0]; if (!sh || !pkg[sh.path]) throw new Error('The workbook has no sheet');
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] ? new TextDecoder().decode(pkg['xl/sharedStrings.xml']) : '');
   const { rows } = parseSheet(new TextDecoder().decode(pkg[sh.path]), sst);
   const grid = [...rows.keys()].sort((a, b) => a - b).map(r => { const cells = rows.get(r), out = []; for (const [c, v] of cells) out[c - 1] = v.v; return out; });

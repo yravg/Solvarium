@@ -38,6 +38,8 @@ services:
       - no-new-privileges:true
     environment:
       PORT: "33033"
+      # QA-22: model-setup writes are refused unless caddy checked the password (on) or the client is on a private network (off)
+      SCHEDMATE_FRONT_AUTH: ${AUTH_MODE:-on}
     volumes:
       # model-setup.local.json (provider API keys). Not in the image; survives restarts, rebuilds and rollbacks.
       - data:/data

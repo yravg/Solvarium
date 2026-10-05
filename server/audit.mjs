@@ -41,6 +41,8 @@ export function createAudit({ db, auth, now = () => Date.now(), publish = async 
     // body: one row { action, project?, version?, subject?, result?, message?, detail?, ref? } or { rows: [...] }
     async add(user, orgId, body = {}) {
       const a = await member(user, orgId);
+      // FEAT-20: a 'signoff' row is written only by POST /api/orgs/:org/signoff, after the role check; a member cannot post one here
+      if ((Array.isArray(body.rows) ? body.rows : [body]).some(r => /^signoff$/i.test(String((r && (r.action || r.kind)) || '').trim()))) throw new HttpError(403, 'A sign-off is recorded through the sign-off route, not posted to the audit trail.');
       if (Array.isArray(body.rows)) {
         if (body.rows.length > MAX_ROWS) throw new HttpError(413, 'At most ' + MAX_ROWS + ' audit rows per request.');
         const ids = [];

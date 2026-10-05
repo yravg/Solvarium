@@ -2,7 +2,7 @@
 // same markup prints through the browser and renders through the server's headless Chromium with the vectors kept.
 // Plain data in, string out. The geometry is the Risk · Results Distribution math (histogram bars, cumulative
 // polyline, P markers) and the Risk tornado ranking (SSI for duration, |r| for cost), not a second calculation.
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { escapeHtml as esc } from '../../util/html.js'; // QA-08: the shared escaper
 const FONT = "font-family=\"'IBM Plex Mono', ui-monospace, monospace\"";
 const INK = '#14332C', MUTED = '#8A8264', GRID = '#EFE6D4', BAR = '#B7CFC0', LATE = '#EDB8A9', RED = '#D9482B';
 const f1 = (n) => (+n).toFixed(1);

@@ -6,7 +6,9 @@
 // sign-in link works once and the last owner cannot be demoted by two requests at the same moment.
 import { randomBytes, randomUUID, createHash, scryptSync, timingSafeEqual } from 'node:crypto';
 
-export const ROLES = ['owner', 'editor', 'viewer'];
+export const ROLES = ['owner', 'editor', 'approver', 'viewer']; // FEAT-20 / COL-002: an approver reads and signs off, never writes records
+/** roles that may sign off (approve a change request, merge a scenario into the live schedule) */
+export const APPROVER_ROLES = ['owner', 'approver'];
 const LINK_MIN = 15, SESSION_DAYS = 30, INVITE_DAYS = 7;
 export const TRIAL_DAYS = 14, PASSWORD_MIN = 8; // T-15-02: the free trial a sign-up starts
 const hashPassword = (pw, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(String(pw), salt, 32).toString('hex');
@@ -32,12 +34,14 @@ export function memoryMailer() {
 export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now(), appUrl = 'http://localhost:33033' }) {
   const iso = (plusMs = 0) => new Date(now() + plusMs).toISOString();
   const one = (h, sql, ...a) => h.get(sql, ...a);
+  let lastPurge = -Infinity;
 
   const auth = {
     /** Register or sign in: mail a one-time link. Never says whether the email already has an account. */
     async requestLink(email) {
       const e = normEmail(email);
       if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
+      await auth.purgeExpired();
       const t = token();
       await db.run('INSERT INTO magic_links (token_hash, email, expires_at) VALUES (?, ?, ?)', hash(t), e, iso(LINK_MIN * 60000));
       await mailer.send({ to: e, subject: 'Your SchedMate sign-in link', text: `Sign in to SchedMate: ${appUrl}/?signin=${t}\nThe link works once, for ${LINK_MIN} minutes.` });
@@ -85,6 +89,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
 
     /** T-15-02: sign in with the password chosen at sign-up. One 401 for a wrong password and an unknown email. */
     async login(email, password) {
+      await auth.purgeExpired();
       const user = await one(db, 'SELECT * FROM users WHERE email = ?', normEmail(email));
       if (!user || !user.password_hash || !checkPassword(password, user.password_hash)) throw new HttpError(401, 'Wrong email or password.');
       const session = token();
@@ -102,6 +107,17 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
     async userFor(session) {
       if (!session) return null;
       return (await one(db, 'SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?', hash(session), iso())) || null;
+    },
+
+    /** QA-05: expired sign-in links, sessions and unaccepted invites are deleted (at most once a minute, from requestLink and login). */
+    async purgeExpired(force = false) {
+      if (!force && now() - lastPurge < 60000) return null;
+      lastPurge = now();
+      const t = iso();
+      const links = (await db.run('DELETE FROM magic_links WHERE expires_at < ?', t)).changes || 0;
+      const sessions = (await db.run('DELETE FROM sessions WHERE expires_at < ?', t)).changes || 0;
+      const invites = (await db.run('DELETE FROM invites WHERE accepted_at IS NULL AND expires_at < ?', t)).changes || 0;
+      return { links, sessions, invites };
     },
 
     async signOut(session) { await db.run('DELETE FROM sessions WHERE token_hash = ?', hash(session)); return { signedOut: true }; },
@@ -135,7 +151,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       if (own !== 'owner') throw new HttpError(403, 'Only an owner can invite members.');
       const e = normEmail(email);
       if (!validEmail(e)) throw new HttpError(400, 'Enter a valid email address.');
-      if (!ROLES.includes(role)) throw new HttpError(400, 'Role must be owner, editor or viewer.');
+      if (!ROLES.includes(role)) throw new HttpError(400, 'Role must be owner, editor, approver or viewer.');
       const t = token();
       await db.run('INSERT INTO invites (token_hash, account_id, email, role, invited_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)', hash(t), orgId, e, role, user.id, iso(INVITE_DAYS * 86400000));
       const org = await one(db, 'SELECT name FROM accounts WHERE id = ?', orgId);
@@ -161,7 +177,7 @@ export function createAuth({ db, mailer = memoryMailer(), now = () => Date.now()
       const own = await auth.roleIn(user.id, orgId);
       if (!own) throw new HttpError(404, 'Organisation not found.');
       if (own !== 'owner') throw new HttpError(403, 'Only an owner can change roles.');
-      if (!ROLES.includes(role)) throw new HttpError(400, 'Role must be owner, editor or viewer.');
+      if (!ROLES.includes(role)) throw new HttpError(400, 'Role must be owner, editor, approver or viewer.');
       return db.tx(async (t) => {
         await t.lockAccount(Number(orgId)); // two demotions at once cannot both see "another owner exists"
         const cur = await auth.roleIn(memberId, orgId, t);
