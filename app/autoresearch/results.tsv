@@ -1,0 +1,15 @@
+timestamp	train_sha	mode	score	rules	broad	generative	model	fp	status	description
+2026-10-05T03:53:34.604Z	uncommitted/4ae7819	rules	135	37/37	25/71	0/0+24p	-	3	keep	baseline: baseline
+2026-10-05T03:53:50.874Z	uncommitted/ae20cf5	rules	148	37/37	34/71	0/0+24p	-	3	keep	abbreviations: d/w/wk/wks units, dur, common typos
+2026-10-05T03:54:14.379Z	uncommitted/a80cb35	rules	170	37/37	50/71	0/0+24p	-	3	keep	Indonesian: units, nouns and verb phrases rewritten to English
+2026-10-05T03:54:30.183Z	uncommitted/8c746e2	rules	179	37/37	56/71	0/0+24p	-	3	keep	relative dates: next month, fortnight, back a week, week and a half, number words
+2026-10-05T03:54:41.354Z	uncommitted/9b3fb43	rules	183	37/37	59/71	0/0+24p	-	0	keep	clarify guards: two values, hedged number, two operations
+2026-10-05T03:54:55.071Z	uncommitted/07634b4	rules	190	37/37	64/71	0/0+24p	-	0	keep	offshore T&I wording: standby, WOW, hook-up takes, mob/demob adds, lay rate, window slips
+2026-10-05T03:55:15.172Z	uncommitted/994c203	rules	197	37/37	69/71	0/0+24p	-	0	keep	terse forms: +3d/-2d on X, X dur N days, verb X N days without by
+2026-10-05T03:55:24.249Z	uncommitted/eb385c4	rules	200	37/37	71/71	0/0+24p	-	0	keep	resource synonyms: excavator work / piling rig work as resource scopes
+2026-10-05T03:55:54.915Z	uncommitted/59a1b7a	rules	200	37/37	71/71	0/0+24p	-	0	discard	generalise resource-scope synonyms (every/all/each, any crew name) replacing two narrow rules — score 200 ≤ best 200 (fp 0 ≥ 0, bytes 10444 ≥ ?)
+2026-10-05T03:56:09.369Z	uncommitted/a64a1fe	rules	200	37/37	71/71	0/0+24p	-	0	keep	simplify: one typo table instead of four rows
+2026-10-05T03:56:17.254Z	uncommitted/80b62f9	rules	200	37/37	71/71	0/0+24p	-	0	discard	aggressive: "for N days" → "by N days" — score 200 ≤ best 200 (fp 0 ≥ 0, bytes 10544 ≥ 10278)
+2026-10-05T03:56:26.128Z	uncommitted/5ec29b4	rules	179	34/37	62/71	0/0+24p	-	12	discard	working week = 5 days (P6 habit) — regression on 12 case(s): core:Add 1 week to #A23 | core:Add a 1 week buffer before #A29 | core:Lengthen #A2 by 1 week
+2026-10-05T03:56:35.907Z	uncommitted/9d1415a	rules	200	37/37	71/71	0/0+24p	-	0	discard	model prompt: ID / abbreviation / offshore / clarify few-shots (rules score unchanged by design) — score 200 ≤ best 200 (fp 0 ≥ 0, bytes 10700 ≥ 10278)
+2026-10-05T04:00:59.181190Z	uncommitted/a64a1fe	model	300	37/37	71/71	0/0+24p	37/37	0	keep	model baseline via claude-login (Claude Code CLI, model opus), pipeline 37/37, 240 s; AR_MODEL_SETUP=app/model-setup.local.json AR_BUDGET_S=400
