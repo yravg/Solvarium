@@ -13,7 +13,9 @@
 //     swap_order       { a, b }                           b runs before a: reverse a direct hard FS link, else a soft FS link; a swap hard logic forbids
 //                                                         changes nothing and says why
 //     parallelise      { ids }                            soft links among ids dropped, a direct hard FS between them becomes SS+0; reports the peak
-//     change_method    { ids, mode, factor? }             a mode of project.ext.OPT.cfg.modes (dur / req / cost), or explicit { dur, req } multipliers
+//     change_method    { ids, mode, factor?, scope? }     FEAT-15: a method of the library (ext.OPT.methods, methods.js) on the scope (activity / WBS / code /
+//                                                         resource / field / filter; else the ids); a more specific assignment already on the schedule
+//                                                         wins and is listed; else a mode of project.ext.OPT.cfg.modes (dur / req / cost), or explicit { dur, req } multipliers
 //     weather_downtime { pct, res? | cal? }               durations of the activities on that vessel / calendar x 1 / (1 - pct), rounded up; with
 //                                                         opts.weather (the Weather screen's hindcast rows, FEAT-03) duration / workable share of the start month
 //     compare          { whatIfs }                        handled by optRun.promptScenarios (one scenario per sentence); here a pointer
@@ -27,6 +29,7 @@ import * as E from '../../engine/engine.js';
 import { changeSet, compareRows } from './scenarioOps.js';
 import { sequenceLinks, addLinks, normalizeExclusion, exclusionViolations, resolveExclusion } from './optSoft.js';
 import { GENERATIVE_KINDS } from '../../agent/intents.js';
+import { methodsOf, findMethod, resolveMethods, methodOn, methodLabel, scopeLabel, scopeIds, normalizeMethods } from './methods.js';
 
 const eqi = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const cloneP = (p) => ({ ...p, activities: p.activities.map(a => ({ ...a, preds: (a.preds || []).map(l => ({ ...l })), req: { ...(a.req || {}) } })), resources: (p.resources || []).map(r => ({ ...r })) });
@@ -241,11 +244,14 @@ function parallelise(project, it) {
 
 // ---------------------------------------------------------------- method and weather
 function changeMethod(project, it) {
-  if (!it.ids || !it.ids.length) return no('change_method', 'Which activities should change method? Name them with #.');
+  if (it.scope && it.scope.kind && !it.factor) { const sc = scopeIds(project, it.scope); if (sc.length) it = { ...it, ids: sc, groups: null }; } // FEAT-15: the scope decides the activities
+  if (!it.ids || !it.ids.length) return no('change_method', 'Which activities should change method? Name them with #, a WBS (WBS 1.2), a code, a resource or a saved filter.');
   const r = resolveItems(project, it, 'change_method'); if (r.clarify) return r.clarify;
   const ids = [...new Set(r.groups.flatMap(g => g.ids))];
-  const modes = ((project.ext || {}).OPT || {}).cfg?.modes || {}, want = String(it.mode || '').trim().toLowerCase();
-  const defined = [...new Set(Object.values(modes).flat().map(m => String(m.name || '').toLowerCase()).filter(Boolean))];
+  const want0 = String(it.mode || '').trim(), lib = methodsOf(project), libM = !it.factor && findMethod(lib.library, want0);
+  if (libM) return libraryMethod(project, it, ids, libM);
+  const modes = ((project.ext || {}).OPT || {}).cfg?.modes || {}, want = want0.toLowerCase();
+  const defined = [...new Set([...Object.values(modes).flat().map(m => String(m.name || '').toLowerCase()), ...lib.library.map(m => m.name)].filter(Boolean))];
   const f = it.factor && (it.factor.dur != null || it.factor.req != null) ? { dur: it.factor.dur != null ? +it.factor.dur : 1, req: it.factor.req != null ? +it.factor.req : 1 } : null;
   if (!want && !f) return no('change_method', `Which method? ${defined.length ? 'Defined: ' + defined.join(', ') + '.' : 'No method is defined on this schedule (ext.OPT.cfg.modes): say the multipliers instead, e.g. "duration x0.8, demand x1.5".'}`);
   const pick = (id) => { const list = modes[id] || []; const i = list.findIndex((m, k) => eqi(m.name || '', want) || String(k + 1) === want); return i >= 0 ? { ...list[i], index: i + 1 } : null; };
@@ -262,6 +268,30 @@ function changeMethod(project, it) {
   if (cost) notes.push(`Method cost: ${cost} (ext.OPT.cfg).`);
   for (const a of p.activities) for (const [k, v] of Object.entries(a.req)) { const r0 = p.resources.find(x => x.id === k); if (r0 && v > r0.cap) caveats.push(`${a.id} now demands ${v} ${r0.name}, above the capacity ${r0.cap}: it can never be levelled unless the capacity grows.`); }
   return done('change_method', project, p, { notes, caveats, summary: `Method ${want || 'x'} on ${ids.join(', ')}` });
+}
+// FEAT-15: a library method on a scope. The new assignment joins the stored ones and the specificity rule decides (activity > code / filter / resource /
+// field > WBS): the activities a more specific stored assignment holds keep their method and are named. The scenario keeps the assignment
+// (ext.OPT.methods), so merging it back carries the choice.
+function libraryMethod(project, it, ids, m) {
+  const lib = methodsOf(project), scope = it.scope && it.scope.kind ? it.scope : { kind: 'activity', ids };
+  const keep = lib.assign.filter(a => JSON.stringify(a.scope) !== JSON.stringify(scope)); // the same scope is replaced, not overruled
+  const mine = { id: 'whatif', scope, method: m.id }, { byAct, conflicts } = resolveMethods(project, [...keep, mine], { library: lib.library });
+  const won = ids.filter(id => byAct[id] && byAct[id].assign === mine), lost = ids.filter(id => byAct[id] && byAct[id].assign !== mine);
+  if (!won.length) return no('change_method', `Method ${m.name} cannot take ${scopeLabel(project, scope)}: a more specific assignment holds every activity (${lost.slice(0, 6).join(', ')}).`);
+  const set = new Set(won), notes = [], caveats = [];
+  let cost = 0, same = 0;
+  const p0 = cloneP(project);
+  const p = { ...p0, activities: p0.activities.map(a => { if (!set.has(a.id)) return a; if (a.method === m.id) { same++; return a; } cost += m.cost || 0; return methodOn(a, m); }) };
+  const methods = normalizeMethods({ library: lib.library, assign: [...keep, { scope, method: m.id }] }, p);
+  p.ext = { ...(p.ext || {}), OPT: { ...((p.ext || {}).OPT || {}), methods: { library: methods.library, assign: methods.assign } } };
+  notes.push(`Method ${m.name} (${methodLabel(m)}) on ${scopeLabel(project, scope)}: ${won.length} activit${won.length > 1 ? 'ies' : 'y'}${same ? `, ${same} already on it` : ''}.`);
+  if (cost) notes.push(`Method cost: ${cost > 0 ? '+' : ''}${cost} (${m.cost} per activity).`);
+  if (lost.length) caveats.push(`${lost.length} activit${lost.length > 1 ? 'ies keep their' : 'y keeps its'} method from a more specific assignment: ` + lost.slice(0, 8).map(id => `${id} (${byAct[id].method.name}, ${byAct[id].assign.scope.kind})`).join(', ') + (lost.length > 8 ? ', …' : '') + '.');
+  const tie = conflicts.filter(c => set.has(c.id) && c.tie);
+  if (tie.length) caveats.push(`${tie.length} activit${tie.length > 1 ? 'ies are' : 'y is'} covered by another assignment of the same rank; the newest (this one) wins.`);
+  if (m.simops) caveats.push(`SIMOPS: ${m.simops}`);
+  for (const a of p.activities) if (set.has(a.id)) for (const [k, v] of Object.entries(a.req || {})) { const r0 = p.resources.find(x => x.id === k); if (r0 && v > r0.cap) caveats.push(`${a.id} now demands ${v} ${r0.name}, above the capacity ${r0.cap}: it can never be levelled unless the capacity grows.`); }
+  return done('change_method', project, p, { notes, caveats, summary: `Method ${m.name} on ${scopeLabel(project, scope)}` });
 }
 // FEAT-03: weather = { perAct: { actId: [12 workable shares] }, startMonth(actId) -> 0..11 | null, source? } from the Weather screen (risk/weather.js
 // wxPerAct over the version's hindcast and operation limits). An activity with a row is stretched by 1 / workable share of its start month;
