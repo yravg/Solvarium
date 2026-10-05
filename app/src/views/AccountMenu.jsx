@@ -4,40 +4,79 @@
 // single-file build, the dev server, offline) nothing renders, so the app works exactly as without accounts.
 import React, { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.js';
-import { readAccount, pickOrg, savedOrg, saveOrg, requestLink, signIn, signOut, createOrg, linkToken, initials } from '../projects/account.js';
+import { readAccount, pickOrg, savedOrg, saveOrg, requestLink, signIn, signOut, createOrg, signUp, login, linkToken, initials } from '../projects/account.js';
+import { useTrial } from '../projects/role.js';
+import { fmtTrialDate } from '../workspace/logic/trial.js';
 
 const store = () => (typeof localStorage !== 'undefined' ? localStorage : null);
 const reloadTo = (search) => { window.location.assign(window.location.pathname + (search || '')); };
 
-function SignInScreen({ token, onClose }) {
+// T-15-02: the sign-up form (email + password + organisation name) starts the 14-day trial and lands in the app; the
+// sign-in side takes the password too, with the email link kept as the second way in.
+function SignUpForm({ onSignedUp, run, busy, onSwitch }) {
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [orgName, setOrgName] = useState('');
+  const ready = email.trim() && password.length >= 8 && orgName.trim();
+  const go = () => ready && !busy && run(() => signUp({ email: email.trim(), password, orgName: orgName.trim() }).then(onSignedUp));
+  const onKey = (e) => e.key === 'Enter' && go();
+  return <>
+    <p>{tr('auth.signup_body')}</p>
+    <label>{tr('auth.email')}<input autoFocus type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={onKey} data-testid="signup-email" /></label>
+    <label>{tr('auth.password')}<input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={onKey} data-testid="signup-password" /></label>
+    <label>{tr('auth.org_name')}<input value={orgName} onChange={(e) => setOrgName(e.target.value)} onKeyDown={onKey} data-testid="signup-org" /></label>
+    <button type="button" className="dc-btn primary" disabled={busy || !ready} onClick={go} data-testid="signup-submit">{tr('auth.start_trial')}</button>
+    <button type="button" className="dc-btn ghost" onClick={onSwitch} data-testid="signup-to-signin" style={{ fontSize: 12 }}>{tr('auth.have_account')}</button>
+  </>;
+}
+
+function SignInScreen({ token, onClose, signup = false }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [sent, setSent] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [mode, setMode] = useState(signup ? 'signup' : 'signin'); // 'signin' | 'signup'
   const run = (fn) => { setBusy(true); setError(''); fn().catch(e => setError(e.message)).finally(() => setBusy(false)); };
   const send = () => run(() => requestLink(email.trim()).then(() => setSent(email.trim())));
   const finish = () => run(() => signIn(token, name.trim()).then(() => reloadTo('')));
+  const landed = (me) => { const org = me && me.orgs && me.orgs[0]; if (org) saveOrg(store(), org.id); reloadTo(''); };
+  const withPassword = () => email.trim() && password && !busy && run(() => login(email.trim(), password).then(landed));
+  const swap = (m) => { setMode(m); setError(''); };
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog" role="dialog" aria-modal="true" data-testid="signin-screen">
-        <h3>{token ? tr('auth.finish_title') : tr('auth.title')}</h3>
+      <div className="dialog" role="dialog" aria-modal="true" data-testid={mode === 'signup' && !token ? 'signup-screen' : 'signin-screen'}>
+        <h3>{token ? tr('auth.finish_title') : mode === 'signup' ? tr('auth.signup_title') : tr('auth.title')}</h3>
         {token ? <>
           <p>{tr('auth.finish_body')}</p>
           <label>{tr('auth.name')}<input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !busy && finish()} data-testid="signin-name" /></label>
-        </> : sent ? <p data-testid="signin-sent">{tr('auth.sent', { email: sent })}</p> : <>
-          <p>{tr('auth.body')}</p>
-          <label>{tr('auth.email')}<input autoFocus type="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && email.trim() && !busy && send()} data-testid="signin-email" /></label>
+        </> : mode === 'signup' ? <SignUpForm run={run} busy={busy} onSignedUp={landed} onSwitch={() => swap('signin')} />
+          : sent ? <p data-testid="signin-sent">{tr('auth.sent', { email: sent })}</p> : <>
+          <p>{tr('auth.login_body')}</p>
+          <label>{tr('auth.email')}<input autoFocus type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (password ? withPassword() : email.trim() && !busy && send())} data-testid="signin-email" /></label>
+          <label>{tr('auth.password')}<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && withPassword()} data-testid="signin-password" /></label>
+          <button type="button" className="dc-btn primary" disabled={busy || !email.trim() || !password} onClick={withPassword} data-testid="signin-password-submit">{tr('auth.sign_in_password')}</button>
+          <button type="button" className="dc-btn ghost" disabled={busy || !email.trim()} onClick={send} data-testid="signin-send" style={{ fontSize: 12 }}>{tr('auth.or_link')}</button>
+          <button type="button" className="dc-btn ghost" onClick={() => swap('signup')} data-testid="signin-to-signup" style={{ fontSize: 12 }}>{tr('auth.no_account')}</button>
         </>}
         {error ? <div className="error" role="alert">{error}</div> : null}
         <div className="actions">
           <button className="dc-btn ghost" onClick={onClose}>{sent ? tr('auth.close') : tr('auth.cancel')}</button>
-          {token ? <button className="dc-btn primary" disabled={busy} onClick={finish} data-testid="signin-finish">{tr('auth.sign_in')}</button>
-            : sent ? null : <button className="dc-btn primary" disabled={busy || !email.trim()} onClick={send} data-testid="signin-send">{tr('auth.send_link')}</button>}
+          {token ? <button className="dc-btn primary" disabled={busy} onClick={finish} data-testid="signin-finish">{tr('auth.sign_in')}</button> : null}
         </div>
       </div>
     </div>
   );
+}
+
+/** T-15-02: the compact trial chip in the header, 'Trial · N days left'; nothing on a paid plan or without a trial */
+function TrialChip() {
+  const t = useTrial();
+  if (t.state !== 'trial') return null;
+  return <span className="btn ghost" data-testid="trial-banner" title={tr('trial.chip_title', { date: fmtTrialDate(t.endsAt) })} style={{ cursor: 'default', fontSize: 11, whiteSpace: 'nowrap' }}>
+    {t.daysLeft <= 1 ? tr('trial.chip_one') : tr('trial.chip', { n: t.daysLeft })}
+  </span>;
 }
 
 export default function AccountMenu() {
@@ -47,20 +86,22 @@ export default function AccountMenu() {
   const [orgName, setOrgName] = useState('');
   const [error, setError] = useState('');
   const token = typeof window !== 'undefined' ? linkToken(window.location.search) : null;
+  const wantSignup = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('signup'); // T-15-02: the landing page's "Start free trial"
 
   useEffect(() => {
     let live = true;
     const embed = typeof window !== 'undefined' && !!window.__AIRL_EMBED__;
-    readAccount({ embed }).then(a => { if (!live) return; setAcct(a); if (token && a.state !== 'none') setScreen({ token }); });
+    readAccount({ embed }).then(a => { if (!live) return; setAcct(a); if (token && a.state !== 'none') setScreen({ token }); else if (wantSignup && a.state === 'signed-out') setScreen({ token: null, signup: true }); });
     return () => { live = false; };
   }, []);
 
   if (acct.state === 'none') return null;
-  const closeScreen = () => { setScreen(null); if (token) reloadTo(''); };
-  const dialog = screen ? <SignInScreen token={screen.token} onClose={closeScreen} /> : null;
+  const closeScreen = () => { setScreen(null); if (token || wantSignup) reloadTo(''); };
+  const dialog = screen ? <SignInScreen token={screen.token} signup={!!screen.signup} onClose={closeScreen} /> : null;
   if (acct.state === 'signed-out') {
     return <>
       <button type="button" className="btn ghost" data-testid="signin-open" onClick={() => setScreen({ token: null })}>{tr('auth.sign_in')}</button>
+      <button type="button" className="btn primary" data-testid="signup-open" onClick={() => setScreen({ token: null, signup: true })}>{tr('auth.start_trial')}</button>
       {dialog}
     </>;
   }
@@ -71,7 +112,8 @@ export default function AccountMenu() {
   const addOrg = () => createOrg(orgName.trim()).then(switchTo).catch(e => setError(e.message));
   const out = () => signOut().catch(() => null).then(() => reloadTo(''));
   return (
-    <div style={{ position: 'relative' }}>
+    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <TrialChip />
       <button type="button" className="avatar" data-testid="account-toggle" title={user.email} aria-label={tr('auth.account_menu')} aria-expanded={open ? 'true' : 'false'} onClick={() => setOpen(o => !o)}>{initials(user)}</button>
       {open ? <>
         <div className="menu-backdrop" onClick={() => setOpen(false)} />
