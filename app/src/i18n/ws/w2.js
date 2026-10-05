@@ -397,6 +397,22 @@ const T = [
   ['ws.rb.flow_tip', 'The Deltek Acumen Fuse tabs (S1 to S5, Forensics, Metrics, Fields), each on the SchedMate screen that does that job', 'Tab Deltek Acumen Fuse (S1 sampai S5, Forensics, Metrics, Fields), masing-masing ke layar SchedMate yang mengerjakannya'],
   ['ws.rb.features', 'Features', 'Fitur'],
   ['ws.rb.features_tip', 'Every feature window of this group, by category', 'Semua jendela fitur grup ini, per kategori'],
+  // header tab labels (CODE-18: src/ids.js tabLabelKey)
+  ['ws.tab.projects', 'Projects', 'Proyek'],
+  ['ws.tab.dash', 'Dashboard', 'Dashboard'],
+  ['ws.tab.gantt', 'Gantt', 'Gantt'],
+  ['ws.tab.data', 'Data', 'Data'],
+  ['ws.tab.agent', 'Agent', 'Agen'],
+  ['ws.tab.models', 'Models', 'Model'],
+  ['ws.tab.assurance', 'Assurance', 'Assurance'],
+  ['ws.tab.forensics', 'Forensics', 'Forensik'],
+  ['ws.tab.risk', 'Risk', 'Risiko'],
+  ['ws.tab.timecost', 'Time–Cost', 'Waktu–Biaya'],
+  ['ws.tab.reports', 'Reports', 'Laporan'],
+  ['ws.tab.sim', 'Simulate', 'Simulasi'],
+  ['ws.tab.how', 'How it works', 'Cara kerja'],
+  ['ws.tab.drag', 'Drag Lab', 'Drag Lab'],
+  ['ws.tab.valid', 'Validation', 'Validasi'],
 ];
 
 export default { en: Object.fromEntries(T.map(([k, e]) => [k, e])), id: Object.fromEntries(T.map(([k, , i]) => [k, i])) };

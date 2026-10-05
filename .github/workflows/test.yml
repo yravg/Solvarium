@@ -150,6 +150,7 @@ jobs:
       # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)
       - run: npm run test:ci-suites
       - run: npm run test:dead
+      - run: npm run test:ids
       - run: npm run test:generative
       - run: npm run test:generative-order
       - run: npm run test:agent-apply
