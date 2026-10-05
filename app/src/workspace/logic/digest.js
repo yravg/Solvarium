@@ -5,7 +5,7 @@
 import { lookahead } from '../../analysis/lookahead/lookahead.js';
 
 const DAY = 86400000;
-const isoOf = (startISO, d) => new Date(Date.parse(startISO + 'T00:00:00Z') + d * DAY).toISOString().slice(0, 10);
+import { isoAddDays as isoOf } from '../../util/dates.js';
 const OPEN = ['needs_input', 'open', 'acknowledged'];
 
 export function digestModel({ project, cpm, res = null, startISO = '2024-07-15', baseline = null, max = 5 }) {
