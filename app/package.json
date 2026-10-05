@@ -11,6 +11,7 @@
     "test:ci-suites": "node scripts/test-ci-suites.mjs",
     "test:dead": "node scripts/check-dead.mjs",
     "test:ids": "node scripts/test-ids.mjs",
+    "test:safe": "node scripts/test-safe.mjs",
     "coverage": "npx -y c8@10 --reporter=text-summary --reporter=html --include=src/** node scripts/run-suites.mjs",
     "test:engine": "node scripts/test-engine.mjs",
     "test:schedule-builder": "node scripts/test-schedule-builder.mjs",
