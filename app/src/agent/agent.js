@@ -327,6 +327,7 @@ const CSTR_WORDS = [
   ['MSO', /must\s+start\s+on|\bmso\b/], ['MFO', /must\s+finish\s+on|\bmfo\b/], ['ALAP', /as\s+late\s+as\s+possible|\balap\b/],
 ];
 const cstrLabel = (c) => (c && c.type ? (c.type === 'ALAP' ? 'ALAP' : c.type + ' day ' + c.day) : '');
+const START_CSTR = ['SNET', 'SO', 'MSO']; // start constraints a delay_start on a start activity moves
 export function parseConstraintIntent(message) {
   const lower = String(message).toLowerCase();
   if (/\b(?:remove|clear|delete|drop)\b.*\bconstraints?\b/.test(lower)) return { cstr: null, label: '' };
@@ -438,6 +439,15 @@ export function buildEdits(project, targets, op) {
       if (before === after) continue;
       const pred = project.activities.find(x => x.id === link.id);
       edits.push({ activityId: a.id, activityName: a.name, field: 'lag_before', before, after, relatedId: link.id, relatedName: pred ? pred.name : link.id });
+    }
+    if (op.kind === 'delay_start') { // a start activity (no predecessor, e.g. P6 "Mobilization" held by SNET): its start constraint moves by the delay; without one an SNET at the delayed start (its ES is day 0)
+      for (const a of targets) {
+        if ((a.preds || []).length || a.actStart != null || Math.round(op.value) === 0) continue;
+        const c = a.cstr && START_CSTR.includes(a.cstr.type) ? a.cstr : null;
+        if (a.cstr && !c) continue; // a finish or ALAP constraint: not a start to delay
+        const cstr = c ? { ...c, day: c.day + Math.round(op.value) } : { type: 'SNET', day: Math.round(op.value) };
+        edits.push({ activityId: a.id, activityName: a.name, field: 'constraint', before: cstrLabel(a.cstr) || 'none', after: cstrLabel(cstr), cstr, raw: true });
+      }
     }
     return edits;
   }
