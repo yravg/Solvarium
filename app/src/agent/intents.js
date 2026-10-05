@@ -15,7 +15,8 @@ export const CLARIFY_KIND = 'clarify';
  *   resequence       { kind, ids, scope }             `ids` in the order they must run (FS chain), `scope` = the WBS / name they came from
  *   swap_order       { kind, a, b }                   b before a: the FS link a→b is reversed (jackets before topsides)
  *   parallelise      { kind, ids }                    drop the FS links between `ids` so they can overlap (resources permitting)
- *   change_method    { kind, ids, mode }              another method on the activities (`mode`: free text normalised lower-case)
+ *   change_method    { kind, ids, mode, scope? }      another method on the activities (`mode`: free text normalised lower-case); FEAT-15 `scope` =
+ *                                                    the methods.js scope the sentence named (WBS 1.2, a code, a resource, a field, a saved filter)
  *   weather_downtime { kind, pct, res, cal }          productivity loss of `pct` % on a calendar (`cal`) or on a resource (`res`)
  *   compare          { kind, whatIfs }                 whatIfs = array of the intents above (or plain labels) to run side by side
  *   generate         { kind, vary, n, groups }          strategy generation; vary 'order' = order-only (durations, methods, vessel counts

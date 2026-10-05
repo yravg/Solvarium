@@ -125,6 +125,7 @@
     "test:pl2-wire": "node scripts/test-pl2-wire.mjs",
     "test:generative": "node scripts/test-generative.mjs",
     "test:generative-order": "node scripts/test-generative-order.mjs",
+    "test:methods": "node scripts/test-methods.mjs",
     "test:whatif-review": "node scripts/test-whatif-review.mjs",
     "test:scenarios-all-files": "node scripts/test-scenarios-all-files.mjs",
     "test:pl3-engine": "node scripts/test-pl3-engine.mjs",
