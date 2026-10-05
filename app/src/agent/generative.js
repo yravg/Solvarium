@@ -1,0 +1,271 @@
+// Generative what-if intents (GEN-010..GEN-014, PlanLab / ALICE parity): the pure half of the agent's "what if" skills. Each intent is one
+// Tri-Constraint move (Custovic, Sriram & Hall 2021): precedence (links), resources (AIRL capacity / demand) or space (exclusion groups,
+// time windows). applyIntent never edits the open schedule: it returns a NEW project the chat turns into a scenario, with a change set
+// (scenarioOps.changeSet keys for activities, `res:<id>|add` / `res:<id>|cap` for resources), notes and caveats. Nothing is guessed: a missing
+// id, resource, mode or amount answers with { ok: false, clarify } and no project. Numbers come from the engine or the sentence, never from here.
+//
+//   applyIntent(project, intent) -> { ok, kind, project, changeSet, notes, caveats, summary, order? } | { ok: false, kind, clarify }
+//     add_resource     { name, cap?, like?, assignTo? }   a new resource row; `like` copies rate / colour / calendar (cap too when none given);
+//                                                         assignTo (ids | WBS names) moves the demand of those activities from the like-resource
+//     scale_resource   { res, cap }                       the capacity of an existing resource
+//     resequence       { ids, groups?, mode }             chain: soft FS links in the given order (per shared resource for WBS groups), hard logic
+//                                                         wins (nearest feasible order + caveat); priority: no link, the AIRL priority list
+//     swap_order       { a, b }                           b runs before a: reverse a direct hard FS link, else a soft FS link; a swap hard logic forbids
+//                                                         changes nothing and says why
+//     parallelise      { ids }                            soft links among ids dropped, a direct hard FS between them becomes SS+0; reports the peak
+//     change_method    { ids, mode, factor? }             a mode of project.ext.OPT.cfg.modes (dur / req / cost), or explicit { dur, req } multipliers
+//     weather_downtime { pct, res? | cal? }               durations of the activities on that vessel / calendar x 1 / (1 - pct), rounded up
+//     compare          { whatIfs }                        handled by optRun.promptScenarios (one scenario per sentence); here a pointer
+//   whatIfRows(list, solve, cost) / whatIfTable(rows)   compareRows + the resource peak of each schedule, and the Markdown table the chat posts
+//   resourcePeaks(project, res)                         [{ res, peak, cap }] of a plan (CPM or levelled)
+import * as E from '../engine/engine.js';
+import { changeSet, compareRows } from '../workspace/logic/scenarioOps.js';
+import { sequenceLinks, addLinks } from '../workspace/logic/optSoft.js';
+import { GENERATIVE_KINDS } from './intents.js';
+
+const eqi = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const cloneP = (p) => ({ ...p, activities: p.activities.map(a => ({ ...a, preds: (a.preds || []).map(l => ({ ...l })), req: { ...(a.req || {}) } })), resources: (p.resources || []).map(r => ({ ...r })) });
+const resList = (p) => (p.resources || []).map(r => r.name + ' (' + r.id + ')').join(', ');
+const wbsOf = (p) => [...new Set(p.activities.map(a => a.wbs).filter(Boolean))];
+const no = (kind, clarify) => ({ ok: false, kind, clarify });
+const RUN = 'gen';
+
+export function findResource(project, key) {
+  if (key == null || key === '') return null;
+  const k = String(key).trim();
+  return (project.resources || []).find(r => eqi(r.id, k)) || (project.resources || []).find(r => eqi(r.name, k)) || null;
+}
+
+/** an id token -> { kind: 'activity', ids: [id] } | { kind: 'group', label, ids } | null (WBS path, P6 WBS name, or an exact activity id). */
+export function resolveGroup(project, token) {
+  const t = String(token || '').trim();
+  if (!t) return null;
+  const a = project.activities.find(x => eqi(x.id, t));
+  if (a) return { kind: 'activity', label: a.id, ids: [a.id] };
+  const paths = wbsOf(project);
+  const names = project.wbsNames || {};
+  const hit = paths.filter(w => eqi(w, t) || (names[w] && eqi(names[w], t)) || w.startsWith(t + ' / '));
+  if (hit.length) { const set = new Set(hit); return { kind: 'group', label: t, ids: project.activities.filter(x => set.has(x.wbs)).map(x => x.id) }; }
+  return null;
+}
+
+// reachability on hard + soft logic: reaches(from, to) = a path from -> to exists
+function reacher(project) {
+  const succ = new Map();
+  for (const a of project.activities) for (const l of a.preds || []) { if (!succ.has(l.id)) succ.set(l.id, []); succ.get(l.id).push(a.id); }
+  const memo = new Map();
+  return (from, to) => {
+    if (!memo.has(from)) { const seen = new Set(); const st = [from]; while (st.length) for (const s of succ.get(st.pop()) || []) if (!seen.has(s)) { seen.add(s); st.push(s); } memo.set(from, seen); }
+    return memo.get(from).has(to);
+  };
+}
+const stripSoftAmong = (project, ids) => { const set = new Set(ids); return { ...project, activities: project.activities.map(a => (set.has(a.id) && (a.preds || []).some(l => l.soft && set.has(l.id)) ? { ...a, preds: a.preds.filter(l => !(l.soft && set.has(l.id))) } : a)) }; };
+
+/** the order closest to `ids` that hard logic allows: earliest requested item whose required predecessors (among ids) are already placed */
+export function feasibleOrder(project, ids) {
+  const reach = reacher(project), out = [], left = ids.slice();
+  while (left.length) {
+    const i = left.findIndex(id => !left.some(o => o !== id && reach(o, id)));
+    out.push(left.splice(i < 0 ? 0 : i, 1)[0]);
+  }
+  return out;
+}
+
+export function resourcePeaks(project, res) {
+  return (project.resources || []).map(r => { const u = res.usage && res.usage[r.id]; let peak = 0; if (u) for (let t = 0; t <= res.makespan && t < u.length; t++) if (u[t] > peak) peak = u[t]; return { res: r.id, peak, cap: r.cap }; });
+}
+const peakLine = (project, res) => 'Peak use: ' + resourcePeaks(project, res).filter(x => x.peak > 0).map(x => `${x.res} ${x.peak}/${x.cap}`).join(', ') + '.';
+const esOrder = (project, ids) => { const c = E.solveCPM(project); const set = new Set(ids); return project.activities.filter(a => set.has(a.id)).sort((a, b) => (c.ES ? c.ES[a.id] - c.ES[b.id] : 0) || (a.id < b.id ? -1 : 1)).map(a => a.id); };
+
+function done(kind, base, project, extra = {}) {
+  const cpm = E.solveCPM(project);
+  if (!cpm.ok) return no(kind, 'The change would make a logic loop (' + cpm.error + '); nothing applied.');
+  const items = [...changeSet(base, project), ...(extra.resItems || [])];
+  return { ok: true, kind, project, changeSet: items, notes: extra.notes || [], caveats: extra.caveats || [], summary: extra.summary || kind, ...(extra.order ? { order: extra.order } : {}) };
+}
+
+// ---------------------------------------------------------------- resources
+function addResource(project, it) {
+  const like = it.like != null && it.like !== '' ? findResource(project, it.like) : null;
+  if (it.like != null && it.like !== '' && !like) return no('add_resource', `I do not know a resource called "${it.like}". The schedule has: ${resList(project)}. Which one should the new one copy?`);
+  const cap = it.cap != null ? Math.round(+it.cap) : like ? like.cap : null;
+  if (!(cap > 0)) return no('add_resource', `How many units (capacity) should "${it.name || 'the new resource'}" have?${like ? '' : ' Name an existing resource to copy (like: <id>) or give the capacity.'}`);
+  const name = String(it.name || (like ? like.name + ' 2' : '')).trim();
+  if (!name) return no('add_resource', 'What is the new resource called?');
+  const taken = new Set(project.resources.map(r => r.id.toUpperCase()));
+  let id = (like ? like.id : name.replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase() || 'RES'), k = 2;
+  while (taken.has(id.toUpperCase())) id = (like ? like.id : name.replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase() || 'RES') + k++;
+  const row = { id, name, cap, rate: like ? like.rate : 0, color: like ? like.color : '#5C6B60', ...(like && like.cal ? { cal: like.cal } : {}) };
+  const p = cloneP(project); p.resources.push(row);
+  const notes = [`New resource ${name} (${id}), capacity ${cap}${like ? ', rate and calendar copied from ' + like.name : ''}.`], caveats = [];
+  let moved = 0;
+  if (it.assignTo != null && like) {
+    const want = new Set();
+    for (const tok of (Array.isArray(it.assignTo) ? it.assignTo : [it.assignTo])) { const g = resolveGroup(project, tok); if (!g) return no('add_resource', `I do not know an activity or WBS called "${tok}" to assign ${name} to.`); g.ids.forEach(x => want.add(x)); }
+    for (const a of p.activities) if (want.has(a.id) && a.req[like.id] > 0) { a.req[id] = a.req[like.id]; delete a.req[like.id]; moved++; }
+    if (moved) notes.push(`${moved} activit${moved > 1 ? 'ies' : 'y'} moved from ${like.name} to ${name}.`);
+    else caveats.push(`None of the named activities used ${like.name}; nothing moved.`);
+  } else if (it.assignTo != null) caveats.push('assignTo needs a resource to copy (like); no demand moved.');
+  if (!moved) caveats.push(`No activity uses ${name} yet: assign it to activities (assignTo, or "X needs 1 ${name}") or the levelled plan does not change.`);
+  return done('add_resource', project, p, { notes, caveats, summary: `Add ${name} (cap ${cap})`, resItems: [{ key: 'res:' + id + '|add', id, name, kind: 'added', field: 'resource', before: null, after: name + ' cap ' + cap }] });
+}
+function scaleResource(project, it) {
+  const r = findResource(project, it.res);
+  if (!r) return no('scale_resource', `Which resource? I do not know "${it.res ?? ''}". The schedule has: ${resList(project)}.`);
+  const cap = Math.round(+it.cap);
+  if (!(cap > 0)) return no('scale_resource', `What capacity should ${r.name} have (a whole number above zero; it is ${r.cap} now)?`);
+  const p = cloneP(project); p.resources.find(x => x.id === r.id).cap = cap;
+  const caveats = [], over = p.activities.filter(a => (a.req || {})[r.id] > cap);
+  if (over.length) caveats.push(`${over.length} activit${over.length > 1 ? 'ies' : 'y'} demand more than ${cap} ${r.name} (${over.slice(0, 5).map(a => a.id).join(', ')}): they can never be levelled at this capacity.`);
+  if (cap === r.cap) caveats.push(`${r.name} already has capacity ${cap}; nothing changes.`);
+  return done('scale_resource', project, p, { notes: [`${r.name}: capacity ${r.cap} -> ${cap}.`], caveats, summary: `${r.name} capacity ${cap}`, resItems: cap === r.cap ? [] : [{ key: 'res:' + r.id + '|cap', id: r.id, name: r.name, kind: 'changed', field: 'cap', before: r.cap, after: cap }] });
+}
+
+// ---------------------------------------------------------------- sequence
+function resolveItems(project, it, kind) {
+  if (it.groups && it.groups.length) return { groups: it.groups.map(g => ({ label: g.label, ids: g.ids.filter(id => project.activities.some(a => a.id === id)) })) };
+  const out = [];
+  for (const tok of it.ids || []) { const g = resolveGroup(project, tok); if (!g) return { clarify: no(kind, `I do not know an activity or WBS called "${tok}". Use #ids from the schedule.`) }; out.push(g); }
+  return { groups: out };
+}
+/** soft FS links that run the groups in order: per shared resource (the HLV does PLTB, then PLTF ...), ES order inside a group */
+export function chainGroups(project, groups, run = RUN) {
+  const all = groups.flatMap(g => g.ids), base = stripSoftAmong(project, all);
+  const seqs = [];
+  const flat = groups.flatMap(g => esOrder(base, g.ids));
+  if (groups.every(g => g.ids.length === 1)) seqs.push({ label: '', ids: flat });
+  else {
+    for (const r of base.resources || []) { const s = flat.filter(id => (base.activities.find(a => a.id === id).req || {})[r.id] > 0); if (s.length > 1) seqs.push({ label: r.id, ids: s }); }
+    if (!seqs.length) seqs.push({ label: '', ids: flat });
+  }
+  let p = base; const links = [], skipped = [];
+  const reach = reacher(base);
+  for (const s of seqs) {
+    for (let i = 0; i + 1 < s.ids.length; i++) if (reach(s.ids[i + 1], s.ids[i])) skipped.push(s.ids[i] + ' before ' + s.ids[i + 1]);
+    const add = sequenceLinks(p, s.ids, run); links.push(...add); p = addLinks(p, add);
+  }
+  return { project: p, links, seqs, skipped };
+}
+function resequence(project, it) {
+  if (!it.ids || it.ids.length < 2) return no('resequence', 'Give the order as two or more activities or WBS groups, e.g. "sequence #A, #B, #C".');
+  const r = resolveItems(project, it, 'resequence'); if (r.clarify) return r.clarify;
+  const singles = r.groups.every(g => g.kind === 'activity' || g.ids.length === 1);
+  const mode = it.mode === 'priority' ? 'priority' : 'chain';
+  const caveats = [], notes = [];
+  if (singles) {
+    const ids = r.groups.map(g => g.ids[0]), feas = feasibleOrder(project, ids);
+    if (feas.join() !== ids.join()) caveats.push(`Hard logic already orders some of these (${ids.join(' > ')} is not possible); the nearest feasible order is ${feas.join(' > ')}.`);
+    if (mode === 'priority') {
+      const rest = E.makeOrder(project, 'LST').filter(id => !feas.includes(id));
+      return done('resequence', project, project, { notes: ['Priority order only: no link changes; the levelling places ' + feas.join(', ') + ' first.'], caveats, summary: 'Priority ' + feas.join(' > '), order: [...feas, ...rest] });
+    }
+    const c = chainGroups(project, feas.map(id => ({ label: id, ids: [id] })));
+    notes.push(c.links.length ? `${c.links.length} soft FS link${c.links.length > 1 ? 's' : ''} added (run ${RUN}): ${c.links.map(l => l.from + ' > ' + l.to).join(', ')}.` : 'The logic already runs them in this order; no link added.');
+    return done('resequence', project, c.project, { notes, caveats, summary: 'Sequence ' + feas.join(' > '), order: feas });
+  }
+  const c = chainGroups(project, r.groups);
+  if (c.skipped.length) caveats.push('Hard logic forbids: ' + c.skipped.join(', ') + '; those pairs keep their logic.');
+  notes.push(...c.seqs.map(s => (s.label ? s.label + ': ' : 'Order: ') + s.ids.join(' > ')));
+  notes.push(`${c.links.length} soft FS link${c.links.length === 1 ? '' : 's'} added (run ${RUN}); hard logic untouched.`);
+  return done('resequence', project, c.project, { notes, caveats, summary: 'Sequence ' + r.groups.map(g => g.label).join(' > ') });
+}
+function swapOrder(project, it) {
+  if (!it.a || !it.b) return no('swap_order', 'Which two activities? Say "do #X before #Y".');
+  const A = resolveGroup(project, it.a), B = resolveGroup(project, it.b);
+  if (!A || !B) return no('swap_order', `I do not know "${!A ? it.a : it.b}". Use #ids or WBS names from the schedule.`);
+  if (A.ids.length > 1 || B.ids.length > 1) { const r = resequence(project, { ids: [it.b, it.a], groups: [B, A], mode: 'chain' }); return r.ok ? { ...r, kind: 'swap_order', summary: `${B.label} before ${A.label}` } : r; }
+  const a = A.ids[0], b = B.ids[0], reach = reacher(project), caveats = [], notes = [];
+  let p = stripSoftAmong(project, [a, b]);
+  const succB = p.activities.find(x => x.id === b), direct = (succB.preds || []).find(l => l.id === a && !l.soft);
+  if (direct) {
+    const q = { ...p, activities: p.activities.map(x => (x.id === b ? { ...x, preds: x.preds.filter(l => l !== direct) } : x.id === a ? { ...x, preds: [...x.preds, { id: b, type: direct.type || 'FS', lag: direct.lag || 0 }] } : x)) };
+    if (!E.solveCPM(q).ok) { caveats.push(`Reversing ${a} > ${b} would close a loop; nothing changed.`); return done('swap_order', project, project, { caveats, summary: `${b} before ${a}` }); }
+    caveats.push(`The hard link ${a} > ${b} (${direct.type || 'FS'}${direct.lag ? (direct.lag > 0 ? '+' : '') + direct.lag : ''}) is reversed to ${b} > ${a}: review that the logic still means what it should.`);
+    return done('swap_order', project, q, { caveats, notes, summary: `${b} before ${a}` });
+  }
+  if (reach(a, b)) { caveats.push(`Hard logic runs ${a} before ${b} through other activities; ${b} cannot go first. Nothing changed.`); return done('swap_order', project, project, { caveats, summary: `${b} before ${a}` }); }
+  if (reach(b, a)) { notes.push(`${b} already runs before ${a}; no link added.`); return done('swap_order', project, p, { notes, summary: `${b} before ${a}` }); }
+  const l = { from: b, to: a, type: 'FS', lag: 0, soft: true, run: RUN };
+  notes.push(`Soft FS link ${b} > ${a} added (run ${RUN}).`);
+  return done('swap_order', project, addLinks(p, [l]), { notes, summary: `${b} before ${a}` });
+}
+function parallelise(project, it) {
+  if (!it.ids || it.ids.length < 2) return no('parallelise', 'Which activities should overlap? Name two or more, e.g. "run #A and #B in parallel".');
+  const r = resolveItems(project, it, 'parallelise'); if (r.clarify) return r.clarify;
+  const ids = [...new Set(r.groups.flatMap(g => g.ids))], set = new Set(ids);
+  if (ids.length < 2) return no('parallelise', 'That is one activity; name two or more to run in parallel.');
+  const stripped = stripSoftAmong(project, ids), caveats = [], notes = [];
+  const soft = project.activities.reduce((n, a) => n + (set.has(a.id) ? (a.preds || []).filter(l => l.soft && set.has(l.id)).length : 0), 0);
+  if (soft) notes.push(`${soft} soft sequence link${soft > 1 ? 's' : ''} among them removed.`);
+  const p = { ...stripped, activities: stripped.activities.map(a => {
+    if (!set.has(a.id)) return a;
+    const preds = (a.preds || []).map(l => (set.has(l.id) && (l.type || 'FS') === 'FS' ? (caveats.push(`Hard link ${l.id} > ${a.id} FS becomes SS${l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '+0'} so they may overlap; the logic still says ${l.id} starts first.`), { ...l, type: 'SS' }) : l));
+    return { ...a, preds };
+  }) };
+  const res = E.airl(p, E.makeOrder(p, 'LST'));
+  if (res.ok) { notes.push(peakLine(p, res)); const shared = project.resources.filter(x => ids.filter(id => (p.activities.find(a => a.id === id).req || {})[x.id] > 0).length > 1 && resourcePeaks(p, res).find(k => k.res === x.id).peak >= x.cap); if (shared.length) caveats.push(`They share ${shared.map(x => x.name).join(', ')} at full capacity: the levelling may still run them one after the other.`); }
+  return done('parallelise', project, p, { notes, caveats, summary: 'Parallel ' + ids.join(', ') });
+}
+
+// ---------------------------------------------------------------- method and weather
+function changeMethod(project, it) {
+  if (!it.ids || !it.ids.length) return no('change_method', 'Which activities should change method? Name them with #.');
+  const r = resolveItems(project, it, 'change_method'); if (r.clarify) return r.clarify;
+  const ids = [...new Set(r.groups.flatMap(g => g.ids))];
+  const modes = ((project.ext || {}).OPT || {}).cfg?.modes || {}, want = String(it.mode || '').trim().toLowerCase();
+  const defined = [...new Set(Object.values(modes).flat().map(m => String(m.name || '').toLowerCase()).filter(Boolean))];
+  const f = it.factor && (it.factor.dur != null || it.factor.req != null) ? { dur: it.factor.dur != null ? +it.factor.dur : 1, req: it.factor.req != null ? +it.factor.req : 1 } : null;
+  if (!want && !f) return no('change_method', `Which method? ${defined.length ? 'Defined: ' + defined.join(', ') + '.' : 'No method is defined on this schedule (ext.OPT.cfg.modes): say the multipliers instead, e.g. "duration x0.8, demand x1.5".'}`);
+  const pick = (id) => { const list = modes[id] || []; const i = list.findIndex((m, k) => eqi(m.name || '', want) || String(k + 1) === want); return i >= 0 ? { ...list[i], index: i + 1 } : null; };
+  const hits = ids.map(id => [id, pick(id)]);
+  if (!f && !hits.some(([, m]) => m)) return no('change_method', `No "${want}" method is defined on ${ids.join(', ')}. ${defined.length ? 'Defined methods: ' + defined.join(', ') + '.' : 'Define modes in the Optimiser levers (ext.OPT.cfg.modes) or say the multipliers, e.g. "duration x0.8, demand x1.5".'}`);
+  const p = cloneP(project), notes = [], caveats = []; let cost = 0;
+  for (const [id, m] of hits) {
+    const a = p.activities.find(x => x.id === id);
+    if (m) { a.dur = m.dur != null ? m.dur : a.dur; if (m.req) a.req = { ...m.req }; cost += m.cost || 0; notes.push(`${id}: method ${m.name || m.index} (dur ${m.dur}${m.cost ? ', cost ' + m.cost : ''}).`); }
+    else if (f) { if (a.dur > 0) a.dur = Math.max(1, Math.ceil(a.dur * f.dur)); for (const k of Object.keys(a.req)) a.req[k] = Math.max(0, Math.round(a.req[k] * f.req)); }
+    else caveats.push(`${id} has no "${want}" method; left as is.`);
+  }
+  if (f) notes.push(`Multipliers applied: duration x${f.dur} (rounded up), demand x${f.req}.`);
+  if (cost) notes.push(`Method cost: ${cost} (ext.OPT.cfg).`);
+  for (const a of p.activities) for (const [k, v] of Object.entries(a.req)) { const r0 = p.resources.find(x => x.id === k); if (r0 && v > r0.cap) caveats.push(`${a.id} now demands ${v} ${r0.name}, above the capacity ${r0.cap}: it can never be levelled unless the capacity grows.`); }
+  return done('change_method', project, p, { notes, caveats, summary: `Method ${want || 'x'} on ${ids.join(', ')}` });
+}
+function weatherDowntime(project, it) {
+  const pct = +it.pct;
+  if (!(pct > 0 && pct < 100)) return no('weather_downtime', 'What share of the time is lost (a percentage above 0 and below 100)?');
+  let acts, label;
+  if (it.res) { const r = findResource(project, it.res); if (!r) return no('weather_downtime', `Which vessel or crew? I do not know "${it.res}". The schedule has: ${resList(project)}.`); acts = project.activities.filter(a => (a.req || {})[r.id] > 0); label = r.name; }
+  else { const cal = it.cal || project.defaultCal; if (!project.calendars || !project.calendars[cal]) return no('weather_downtime', `Which calendar? "${cal}" is not one of ${Object.keys(project.calendars || {}).join(', ')}.`); acts = project.activities.filter(a => (a.cal || project.defaultCal) === cal); label = 'calendar ' + cal; }
+  const f = 1 / (1 - pct / 100), set = new Set(acts.filter(a => a.dur > 0).map(a => a.id));
+  if (!set.size) return no('weather_downtime', `No activity with a duration uses ${label}; nothing to inflate.`);
+  const p = { ...project, activities: project.activities.map(a => (set.has(a.id) ? { ...a, dur: Math.ceil(a.dur * f) } : a)) };
+  const notes = [`${pct}% downtime on ${label}: ${set.size} activit${set.size > 1 ? 'ies' : 'y'} take 1 / (1 - ${pct / 100}) = x${Math.round(f * 1000) / 1000} longer, rounded up to whole days on the engine day grid (durations, not calendar exceptions: the engine calendar takes fixed non-working days, not a random share of them).`];
+  const caveats = ['A percentage spreads the lost time evenly over every activity; a monsoon window is better modelled as calendar exceptions (fixed non-working days) when the dates are known.'];
+  return done('weather_downtime', project, p, { notes, caveats, summary: `${pct}% downtime on ${label}` });
+}
+
+export function applyIntent(project, intent) {
+  const kind = intent && intent.kind;
+  if (!project || !GENERATIVE_KINDS.includes(kind)) return no(kind, `Unknown what-if kind "${kind}". I can: ${GENERATIVE_KINDS.join(', ')}.`);
+  switch (kind) {
+    case 'add_resource': return addResource(project, intent);
+    case 'scale_resource': return scaleResource(project, intent);
+    case 'resequence': return resequence(project, intent);
+    case 'swap_order': return swapOrder(project, intent);
+    case 'parallelise': return parallelise(project, intent);
+    case 'change_method': return changeMethod(project, intent);
+    case 'weather_downtime': return weatherDowntime(project, intent);
+    default: return no('compare', 'Say "Compare: A vs B" with one what-if per side; each becomes a scenario.');
+  }
+}
+
+// ---------------------------------------------------------------- the comparison table (finish, delta, cost, peak)
+export function whatIfRows(list, solve, cost = null) {
+  const rows = compareRows(list, solve, cost);
+  return rows.map((r, i) => { const s = solve(list[i].project), pk = s.res && s.res.usage ? resourcePeaks(list[i].project, s.res).filter(x => x.peak > 0).sort((a, b) => b.peak / b.cap - a.peak / a.cap || (a.res < b.res ? -1 : 1))[0] : null; return { ...r, peak: pk ? `${pk.res} ${pk.peak}/${pk.cap}` : '' }; });
+}
+export function whatIfTable(rows) {
+  const sign = (d) => (d > 0 ? '+' : '') + d;
+  return ['| Scenario | Finish | Change (days) | Cost | Peak use |', '|---|---|---|---|---|', ...rows.map((r, i) => `| ${r.name} | ${r.finish} | ${i ? sign(r.delta) : ''} | ${r.cost == null ? '' : Math.round(r.cost)} | ${r.peak || ''} |`)].join('\n');
+}

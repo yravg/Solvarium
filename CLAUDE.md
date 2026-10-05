@@ -72,6 +72,12 @@ From `app/`:
   workflow checked, `deploy/serve.mjs` in-process, and with a working Docker daemon the image is built and the container answers `/`, `/api/model-setup`, shows the commit stamp,
   keeps the keys volume across restarts and holds no `*.local.json` / client data (SKIPs that layer without Docker; `DEPLOY_TEST_DOCKER=0` skips it on purpose). Must stay green.
 - `deploy/local.sh` (Windows `start-preview.bat`) — the built app on http://localhost:33033: Docker (same image and compose as the VPS) or `vite preview` without it.
+- `npm run test:generative` — generative what-ifs (GEN-010..013, PlanLab / ALICE parity): `agent/generative.js` `applyIntent` per kind
+  (add / scale a vessel or crew, resequence, swap, parallelise, change method, weather downtime) on the construction demo and a synthetic
+  offshore T&I project with SIMOPS exclusion, hard logic always wins (no cycle, CPM solves), clarify cases, EN + ID parser
+  (`resolveGenerativeIntent`; the 37 core cases untouched), scenario + comparison table from chat (fake app and headless harness), the model
+  path (`generativeFromModel` validated by `applyIntent`), `workspace/logic/generate.js` `generateStrategies` (Pareto front finish vs cost,
+  deterministic for a seed, budget, exclusion and time windows respected, off the page from 2,000 activities). Must stay green.
 - Every other suite must stay green too: `test:timeline`, `test:xer`,
   `test:spider`, `test:xlsx`, `test:progress`, `test:projects`, `test:arcl`,
   `test:shell` (predecessor parser, P6 dates, KPI next step), the API server suites `test:server`, `test:server-db`,

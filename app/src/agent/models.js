@@ -217,6 +217,7 @@ export function buildGrounding({ project, message, projectCode = '', brain = nul
     add.systemExtra || null,
     '',
     block('HOW TO ANSWER', add.guideExtra ? GUIDE + '\n' + add.guideExtra : GUIDE)
+    + block('GENERATIVE WHAT-IFS', GENERATIVE_GUIDE)
     + block('PROJECT', summary)
     + block('ACTIVITIES', activityLines(project, chips, cpm))
     + block('MENTIONED', chips.map(c => `${c.kind}:${c.id}${c.label && c.label !== c.id ? ' (' + c.label + ')' : ''}`).join(', '))
@@ -392,6 +393,29 @@ export function editFromModel(project, message, toolArgs) {
   const norm = normalizeArgs(project, toolArgs, message);
   const r = resolveEditIntent(project, message, norm.filter, norm);
   return r.kind === 'unknown' ? null : r;
+}
+
+// GEN-013 model path: the brief lists the generative what-if kinds (agent/intents.js) and the model may answer with one JSON object of that
+// shape in its text. The rules decide first (resolveGenerativeIntent); the model's object only fills in when the wording gave none, and it is
+// validated like every other answer: known ids / resources / modes, no cycle, CPM solves (agent/generative.js applyIntent refuses otherwise).
+export const GENERATIVE_GUIDE = [
+  'Generative what-ifs (another vessel or crew, a capacity, a sequence, parallel work, a method, weather downtime) are NOT propose_edits: answer with ONE JSON object only, no prose, of one of these shapes',
+  '(ids, resources and modes must be exact ids from the brief; the planner reviews it as a scenario):',
+  '{"kind":"add_resource","name":"<name>","cap":<n>,"like":"<resource id>","assignTo":["<activity id or WBS>"]}',
+  '{"kind":"scale_resource","res":"<resource id>","cap":<n>}',
+  '{"kind":"resequence","ids":["<id>","<id>"],"mode":"chain"}   {"kind":"swap_order","a":"<id>","b":"<id runs first>"}   {"kind":"parallelise","ids":["<id>","<id>"]}',
+  '{"kind":"change_method","ids":["<id>"],"mode":"<mode name>"}   {"kind":"weather_downtime","pct":<0-100>,"res":"<resource id>"}',
+  'When a name in the request is not in the brief, ask which one is meant instead of guessing.',
+].join('\n');
+const GEN_FIELDS = { add_resource: ['name', 'cap', 'like', 'assignTo'], scale_resource: ['res', 'cap'], resequence: ['ids', 'mode'], swap_order: ['a', 'b'], parallelise: ['ids'], change_method: ['ids', 'mode'], weather_downtime: ['pct', 'res', 'cal'] };
+/** a model text that is one generative JSON object -> the intent (fields whitelisted, strings trimmed) or null; the caller runs applyIntent to validate */
+export function generativeFromModel(text) {
+  const m = String(text || '').match(/\{[\s\S]*\}/); if (!m) return null;
+  let j; try { j = JSON.parse(m[0]); } catch { return null; }
+  if (!j || typeof j !== 'object' || !GEN_FIELDS[j.kind]) return null;
+  const out = { kind: j.kind };
+  for (const k of GEN_FIELDS[j.kind]) if (j[k] != null) out[k] = Array.isArray(j[k]) ? j[k].map(x => String(x).trim()) : typeof j[k] === 'number' ? j[k] : String(j[k]).trim();
+  return out;
 }
 
 // ---------------------------------------------------------------- transports

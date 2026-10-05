@@ -5,6 +5,7 @@ import { placeOrder } from '../../alerts/metrics.js';
 import { contextOf, computeCandidate } from '../../alerts/recommend.js';
 import { recoveryByOptimiser } from '../../analysis/forensics/recovery.js';
 import { optimiseScenario } from './optRun.js';
+import { generateStrategies } from './generate.js';
 import { scoreAlert, createAlert, answerAlert, changeSpec } from '../../alerts/store.js';
 
 const ALERT = { scoreAlert, createAlert, answerAlert, changeSpec }; // the store functions that score (two levellings each)
@@ -17,6 +18,7 @@ export const JOBS = {
   candidate: (live, spec, cand, o) => computeCandidate(contextOf(E, live, spec), cand, o),
   recovery: recoveryByOptimiser,
   optimise: optimiseScenario, // optAsync.js (F80 Optimise)
+  generate: generateStrategies, // generateAsync.js (chat "generate N strategies", GEN-015)
   alert: (name, live, ...args) => ALERT[name](E, live, ...args), // F76Window
 };
 

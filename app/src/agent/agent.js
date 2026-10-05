@@ -1508,3 +1508,131 @@ export function buildScheduleSummaryPdfHtml(project, schedule, opts = {}) {
 function escapeHtml(s) {
   return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+
+// ----------------------------------------------------------- generative what-ifs (GEN-013, PlanLab / ALICE parity; shapes in intents.js)
+// Additive: runs only from chatWire on a "what if" wording, never inside resolveEditIntent, so the core edit cases keep their meaning.
+// EN + ID. Returns null when the sentence is not one of these what-ifs (a duration edit, a lag, a question), { kind: 'clarify', question }
+// when a name does not resolve, else the intent object agent/generative.js applyIntent takes. Numbers come from the sentence only.
+const FILLER = new Set(['the', 'a', 'an', 'crew', 'crews', 'vessel', 'vessels', 'pool', 'resource', 'resources', 'rig', 'barge', 'kapal', 'tim', 'regu', 'unit', 'units', 'of', 'all', 'work', 'activities', 'activity', 'semua', 'pekerjaan', 'aktivitas']);
+const sing = (w) => String(w).toLowerCase().replace(/labour/g, 'labor').replace(/ies$/, 'y').replace(/(?<!s)s$/, '');
+const words = (s) => String(s || '').toLowerCase().replace(/[^\w&/-]+/g, ' ').trim().split(/\s+/).filter(Boolean).map(sing);
+const bare = (s) => words(s).filter(w => !FILLER.has(w));
+/** a phrase -> the resource it names (id, name, singular / plural, "crew" / "pool" / "kapal" filler words dropped) or null */
+export function resourceByPhrase(project, phrase) {
+  const t = cleanToken(String(phrase || '').replace(/^#/, ''));
+  if (!t) return null;
+  const res = project.resources || [];
+  let r = res.find(x => eqi(x.id, t) || eqi(x.name, t)); if (r) return r;
+  const b = bare(t); if (!b.length) return null;
+  r = res.find(x => { const w = bare(x.name); return w.length && b.every(k => w.includes(k)); }) || res.find(x => { const w = bare(x.name); return w.length && w.every(k => b.includes(k)); });
+  if (r) return r;
+  return res.find(x => b.length === 1 && eqi(x.id, b[0])) || null;
+}
+/** a token / phrase -> { label, ids, kind: 'activity' | 'group' } of the open schedule, strict: unknown words are null, never a guess */
+export function resolveTargets(project, phrase, scope = '') {
+  const raw = String(phrase || '').trim(); if (!raw) return null;
+  const tok = cleanToken(raw.replace(/^#/, '').replace(/^"|"$/g, ''));
+  if (raw.startsWith('#')) {
+    const c = resolveMention(project, tok); if (!c) return null;
+    if (c.kind === 'activity') return { label: c.id, ids: [c.id], kind: 'activity' };
+    if (c.kind === 'code' && !project.activities.some(a => (a.codes || []).some(k => eqi(k, c.id)))) return null;
+    const ids = filterActivities(project, chipsToFilter([c])).map(a => a.id);
+    return ids.length ? { label: c.ids ? c.label : tok, ids, kind: 'group' } : null;
+  }
+  const a = project.activities.find(x => eqi(x.id, tok)); if (a) return { label: a.id, ids: [a.id], kind: 'activity' };
+  const paths = [...new Set(project.activities.map(x => x.wbs).filter(Boolean))], names = project.wbsNames || {};
+  const hit = paths.filter(w => eqi(w, tok) || (names[w] && eqi(names[w], tok)) || w.toLowerCase().startsWith(tok.toLowerCase() + ' / '));
+  if (hit.length) { const set = new Set(hit); return { label: tok, ids: project.activities.filter(x => set.has(x.wbs)).map(x => x.id), kind: 'group' }; }
+  const exact = project.activities.find(x => eqi(x.name, tok)); if (exact) return { label: exact.id, ids: [exact.id], kind: 'activity' };
+  const need = words(tok).filter((w, i) => !(w === 'the' || w === 'all' || w === 'semua' || (i === 0 && (w === 'a' || w === 'an')))), sc = bare(scope); // "zone A" keeps its letter
+  if (!need.length) return null;
+  const hits = project.activities.filter(x => { const w = words(x.name); return need.every(k => w.includes(k)) && sc.every(k => w.includes(k)); });
+  if (hits.length === 1) return { label: hits[0].id, ids: [hits[0].id], kind: 'activity' };
+  if (hits.length > 1) return { label: tok.toLowerCase(), ids: hits.map(x => x.id), kind: 'group' };
+  return null;
+}
+const NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, a: 1, an: 1 };
+const num = (s) => (s == null ? NaN : /^\d/.test(s) ? parseInt(s, 10) : NUM_WORDS[String(s).toLowerCase()] ?? NaN);
+const clarify = (question) => ({ kind: 'clarify', question });
+const splitList = (s) => String(s).split(/\s*(?:→|->|>|,|;|\bthen\b|\blalu\b|\bkemudian\b|\bdan\b|\band\b)\s*/i).map(x => x.trim()).filter(Boolean);
+const unknown = (project, tok) => clarify(`I do not know "${tok}" on this schedule. Use #ids or the WBS and resource names (resources: ${(project.resources || []).map(r => r.name + ' (' + r.id + ')').join(', ')}).`);
+const methodWord = (s) => String(s || '').toLowerCase().replace(/^\s*(?:the|a|an|metode|method)\s+/, '').replace(/\s+(?:method|approach|metode|piles?|panels?|option)\b.*$/, '').trim().split(/\s+/)[0] || '';
+
+export function resolveGenerativeIntent(project, message) {
+  if (!project || !project.activities) return null;
+  let t = String(message || '').trim().replace(/[?!.]+$/, '').replace(/^\s*(?:what\s+if|bagaimana\s+(?:jika|kalau|bila))\s*:?\s*/i, '').replace(/^\s*(?:we|they|you|i|kita|kami)\s+/i, '').replace(/^\s*(?:assume|assuming|suppose|asumsikan|anggap)\s+(?:that\s+)?/i, '').trim();
+  const lower = t.toLowerCase();
+  if (!t || /^\s*compare\b/i.test(t)) return null;
+  let m;
+  // strategy generation (GEN-015) and saving the front
+  if ((m = lower.match(/\b(?:generate|explore|enumerate|buat|buatkan|hasilkan|jelajahi|cari)\b.*?(?:(\d+)\s+)?(?:strateg|option|opsi|alternative|alternatif|pilihan)/))) return { kind: 'generate', n: m[1] ? parseInt(m[1], 10) : undefined, text: message };
+  if ((m = lower.match(/^\s*(?:save|keep|simpan)\s+(?:the\s+)?(?:top\s+)?(\d+)(?:\s+(?:teratas|terbaik|best|top|strategies|strategi))?\s*$/))) return { kind: 'save_top', n: parseInt(m[1], 10), text: message };
+  // weather / monsoon downtime as a share
+  if (/\b(?:downtime|down\s+time|waiting\s+on\s+weather|wow|weather|monsoon|musim\s+hujan|cuaca)\b/.test(lower) && (m = lower.match(/(\d+(?:\.\d+)?)\s*%/))) {
+    const pct = parseFloat(m[1]);
+    const tgt = lower.match(/\b(?:on|for|to|of|untuk|pada|di|bagi)\s+(?:all\s+|the\s+|setiap\s+|semua\s+)?(.+?)(?:\s+(?:work|activities|activity|pekerjaan|aktivitas))?\s*$/);
+    const phrase = tgt ? tgt[1].replace(/^(?:the|all)\s+/, '').trim() : '';
+    if (phrase && !/^(?:weather|monsoon|downtime|musim hujan|cuaca|the schedule|schedule|jadwal|the project|project)$/.test(phrase)) {
+      const r = resourceByPhrase(project, phrase); if (!r) return unknown(project, phrase);
+      return { kind: 'weather_downtime', pct, res: r.id, cal: null, text: message };
+    }
+    return { kind: 'weather_downtime', pct, res: null, cal: project.defaultCal || null, text: message };
+  }
+  // another / a second vessel or crew (new resource row)
+  if ((m = t.match(/^(?:(?:add|bring\s+in|hire|mobili[sz]e|get|charter|use)\s+)?(?:a\s+|an\s+)?(?:another|second|one\s+more|extra|additional)\s+(.+)$/i)) || (m = t.match(/^(?:tambah(?:kan)?|sewa|mobilisasi)\s+(?:satu\s+|sebuah\s+|1\s+)?(?:kapal\s+|tim\s+|regu\s+|unit\s+)?(.+?)(?:\s+(?:lagi|kedua|tambahan|baru))?$/i))) {
+    let phrase = m[1].replace(/\s*\(.*\)\s*$/, '').replace(/\s+as\s+a\s+(?:separate|new)\s+resource\s*$/i, '').replace(/\s+(?:sebagai\s+)?(?:sumber\s+daya|resource)\s+(?:baru|terpisah)\s*$/i, '').trim();
+    if (/^\d/.test(phrase)) return null; // "add another 2 days": a duration edit
+    const lk = phrase.match(/\s+(?:like|as|copied\s+from|same\s+as|seperti|mirip)\s+(?:the\s+)?(\S+)\s*$/i);
+    let like = null;
+    if (lk) { phrase = phrase.slice(0, lk.index).trim(); like = resourceByPhrase(project, lk[1]); if (!like) return unknown(project, lk[1]); }
+    else { like = resourceByPhrase(project, phrase); if (!like) return unknown(project, phrase); }
+    const taken = new Set((project.resources || []).map(r => r.name.toLowerCase())); let k = 2; while (taken.has((like.name + ' ' + k).toLowerCase())) k++;
+    return { kind: 'add_resource', name: like.name + ' ' + k, cap: like.cap, like: like.id, text: message };
+  }
+  // capacity of an existing resource
+  const scaleOf = (phrase, cap) => { const r = resourceByPhrase(project, phrase); return r && Number.isFinite(cap) && cap > 0 ? { kind: 'scale_resource', res: r.id, cap, text: message } : null; };
+  if ((m = lower.match(/(?:run|use|have|with|pakai|gunakan)?\s*(\d+|two|three|four|five|six|dua|tiga|empat|lima|enam)\s+(.+?)\s+(?:in\s+parallel|at\s+once|at\s+the\s+same\s+time|secara\s+paralel|bersamaan|sekaligus)\s*$/))) { const r = resourceByPhrase(project, m[2]); if (r) return scaleOf(m[2], num(m[1]) * r.cap); }
+  if ((m = lower.match(/^(?:run|use|have|with|pakai|gunakan)?\s*(\d+|two|three|four|five|six|dua|tiga|empat|lima|enam)\s+(.+)$/))) { const r = resourceByPhrase(project, m[2]); if (r) return scaleOf(m[2], num(m[1]) * r.cap); } // "two steel crews": twice the crew
+  if ((m = lower.match(/^(?:double|gandakan|dua\s+kali(?:kan)?)\s+(?:the\s+)?(.+)$/))) { const r = resourceByPhrase(project, m[1]); if (r) return scaleOf(m[1], 2 * r.cap); if (!/\bduration|durasi\b/.test(lower) && !resolveTargets(project, m[1])) return null; }
+  if ((m = lower.match(/\b(?:only\s+(?:had|have|has|with|use)|just|hanya(?:\s+ada|\s+punya|\s+pakai)?|cuma)\s+(\d+|one|two|three|four|five|six|satu|dua|tiga|empat|lima|enam)\s+(.+)$/))) { if (resourceByPhrase(project, m[2])) return scaleOf(m[2], num(m[1])); }
+  if ((m = lower.match(/^(?:set|make|put|atur|jadikan)\s+(?:the\s+)?(.+?)\s+(?:pool\s+|capacity\s+|cap\s+|count\s+)?(?:to|at|=|menjadi|jadi|ke)\s+(\d+)\s*$/))) { if (resourceByPhrase(project, m[1])) return scaleOf(m[1], parseInt(m[2], 10)); }
+  if ((m = lower.match(/^(?:the\s+)?(.+?)\s+(?:capacity|cap|count|pool|kapasitas)\s+(?:is|=|to|of|at|menjadi|jadi|sebesar)?\s*(\d+)\s*$/)) || (m = lower.match(/^(?:capacity|cap|kapasitas)\s+(?:of\s+)?(?:the\s+)?(.+?)\s+(?:is|=|to|menjadi|jadi|sebesar|ke)\s+(\d+)\s*$/))) { if (resourceByPhrase(project, m[1])) return scaleOf(m[1], parseInt(m[2], 10)); }
+  // parallel work
+  if ((m = t.match(/^(?:(?:run|do|execute|start|kerjakan|jalankan|lakukan|overlap|tumpang\s+tindihkan)\s+)?(?:both\s+)?(.+?)\s+(?:and|dan|&|with|dengan)\s+(.+?)\s+(?:in\s+parallel|at\s+the\s+same\s+time|concurrently|simultaneously|together|secara\s+paralel|secara\s+bersamaan|bersamaan|paralel)\s*$/i)) || (m = t.match(/^(?:overlap|tumpang\s+tindihkan)\s+(.+?)\s+(?:and|dan|with|dengan)\s+(.+)$/i))) {
+    const out = []; for (const tok of [m[1], m[2]]) { const g = resolveTargets(project, tok); if (!g) return unknown(project, tok); out.push(...g.ids); }
+    return { kind: 'parallelise', ids: [...new Set(out)], text: message };
+  }
+  if ((m = t.match(/^(?:run|do|execute|kerjakan|jalankan|lakukan)?\s*(?:both|all|semua|kedua)\s+(?:the\s+)?(.+?)\s+(?:in\s+parallel|at\s+the\s+same\s+time|concurrently|simultaneously|together|secara\s+paralel|bersamaan)\s*$/i))) {
+    const g = resolveTargets(project, m[1]); if (!g) return unknown(project, m[1]);
+    return g.ids.length > 1 ? { kind: 'parallelise', ids: g.ids, text: message } : clarify(`"${m[1]}" is one activity (${g.ids[0]}); name two or more to run in parallel.`);
+  }
+  // method / mode
+  if ((m = t.match(/^(?:use|apply|gunakan|pakai|terapkan)\s+(?:the\s+)?(?:metode\s+|method\s+)?(.+?)\s+(?:method\s+|approach\s+|metode\s+)?(?:on|for|to|pada|untuk|di)\s+(.+)$/i)) || (m = t.match(/^(?:switch|change|convert|move|ubah|ganti)\s+(.+?)\s+(?:to|into|menjadi|jadi|ke)\s+(?!\d)(.+)$/i)) || (m = t.match(/^(.+?)\s+(?:uses?|using|menggunakan|memakai|dengan\s+metode)\s+(?!\d)(.+)$/i))) {
+    const [tgt, meth] = /^(?:use|apply|gunakan|pakai|terapkan)/i.test(t) ? [m[2], m[1]] : /^(?:switch|change|convert|move|ubah|ganti)/i.test(t) ? [m[1], m[2]] : [m[1], m[2]];
+    if (!/\b(?:duration|durasi|lag|day|days|hari|week|weeks|minggu|%)\b/i.test(t) && !/\bsequence|order|urutan\b/i.test(t)) {
+      const mode = methodWord(meth);
+      if (mode && !/^\d/.test(mode)) { const g = resolveTargets(project, tgt); if (!g) return unknown(project, tgt); return { kind: 'change_method', ids: g.ids, mode, text: message }; }
+    }
+  }
+  // sequence of several items
+  if ((m = t.match(/^(?:change|set|make|run|do|ubah|atur|jadikan)?\s*(?:the\s+)?(?:(.+?)\s+)?(?:installation\s+|install\s+|construction\s+|work\s+|instalasi\s+|pelaksanaan\s+)?(?:sequence|order|urutan)(?:\s+(?:of|for|untuk|dari)\s+(.+?))?(?:\s+(?:instalasi|pelaksanaan|pekerjaan))?\s+(?:to|as|menjadi|jadi|:)\s+(.+)$/i)) || (m = t.match(/^(?:sequence|urutkan|run|do|kerjakan)\s+(?:the\s+)?(.+?)\s+(?:as|in\s+the\s+order|dengan\s+urutan|urutannya)\s+(.+)$/i))) {
+    const list = splitList(m[m.length - 1]);
+    if (list.length >= 2) {
+      const scopeRaw = (m.length === 4 ? (m[2] || (m[1] && !/^(?:the|installation|install|construction|work)$/i.test(m[1]) ? m[1] : '')) : m[1]) || '';
+      const scopeTok = scopeRaw.replace(/^(?:the|all|semua)\s+/i, '').trim();
+      const scope = scopeTok.startsWith('#') ? cleanToken(scopeTok.slice(1)) : scopeTok.toLowerCase();
+      const groups = [];
+      for (const tok of list) { const g = resolveTargets(project, tok, scopeTok.startsWith('#') ? '' : scope); if (!g) return unknown(project, tok); groups.push(g); }
+      return { kind: 'resequence', ids: groups.flatMap(g => g.ids), groups, scope, mode: 'chain', text: message };
+    }
+  }
+  // X before Y (b runs before a) and swap
+  if (!/\b(?:lag|buffer|gap|days?|weeks?|hari|minggu)\b/i.test(t)) {
+    if ((m = t.match(/^(?:swap|tukar|exchange)\s+(?:the\s+order\s+of\s+)?(.+?)\s+(?:and|dan|with|dengan)\s+(.+)$/i))) { const A = resolveTargets(project, m[1]), B = resolveTargets(project, m[2]); if (!A) return unknown(project, m[1]); if (!B) return unknown(project, m[2]); return { kind: 'swap_order', a: A.label, b: B.label, text: message }; }
+    if ((m = t.match(/^(?:(?:do|run|start|build|install|execute|put|move|kerjakan|lakukan|jalankan|pasang|dahulukan)\s+)?(.+?)\s+(?:(?:goes|go|runs?|comes?|happens?|is\s+done|first,?\s*then)\s+)?(?:before|ahead\s+of|prior\s+to|sebelum|dulu\s+baru|lebih\s+dulu\s+dari)\s+(.+)$/i))) {
+      const B = resolveTargets(project, m[1]), A = resolveTargets(project, m[2]); if (!B) return unknown(project, m[1]); if (!A) return unknown(project, m[2]);
+      return { kind: 'swap_order', a: A.label, b: B.label, text: message };
+    }
+  }
+  return null;
+}
