@@ -1,0 +1,2 @@
+// The English name of every main tab and Lab screen (the header, the Workspace home). One table, so a screen is named once.
+export const TAB_LABEL = { projects: 'Projects', dash: 'Dashboard', gantt: 'Gantt', data: 'Data', agent: 'Agent', models: 'Models', sim: 'Simulate', how: 'How it works', drag: 'Drag Lab', valid: 'Validation', assurance: 'Assurance', forensics: 'Forensics', risk: 'Risk', timecost: 'Time–Cost', reports: 'Reports' };
