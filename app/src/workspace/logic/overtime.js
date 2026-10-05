@@ -9,9 +9,7 @@
 // What the rule does to the project (stated, not hidden): COST. The cost of an assignment is scaled by the factor the rule gives for the calendar the activity
 // works on (calendarFactor: the share of the calendar's working hours that fall in a tier). The Spider calendars carry the real shifts (8-12 + 13-17), the day
 // grid's built-in calendars are 08:00-16:00 on their working weekdays. 'cost-time' (overtime also lengthens working time) is stored and shown; no engine reads it.
-export const DEFAULT_RULE = Object.freeze({ tiers: [], weekly: { regular: 40, pct: 0 }, applies: 'cost' });
 const hm = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s)); if (!m || +m[2] > 59 || +m[1] > 24 || (+m[1] === 24 && +m[2] > 0)) return null; return +m[1] * 60 + +m[2]; };
-export const minutesOf = hm;
 export const fmtMin = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 
 export function normalizeRule(r) {

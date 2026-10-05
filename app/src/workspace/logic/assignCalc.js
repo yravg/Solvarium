@@ -11,7 +11,6 @@
 // Everything here is the one relation solved for one unknown; the others are given. Nothing is rounded except where the caller asks
 // (`round6` for a value that is written back): a 62.5 % load stays 62.5, not 63.
 
-export const RELATION = 'volume = prod x number x load / 100 x hours';
 export const UNKNOWNS = ['vol', 'hours', 'number', 'load', 'prod'];
 const ok = (x) => Number.isFinite(x);
 export const round6 = (x) => (ok(x) ? Math.round(x * 1e6) / 1e6 : x);

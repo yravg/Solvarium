@@ -656,9 +656,7 @@ export const QUERY_TEMPLATES = [
 ];
 
 const BY_ID = new Map(QUERY_TEMPLATES.map(t => [t.id, t]));
-export function getTemplate(id) { return BY_ID.get(id) || null; }
 export function allTemplateIds() { return QUERY_TEMPLATES.map(t => t.id); }
-export function templateCount() { return QUERY_TEMPLATES.length; }
 
 /** Map agent.js query types (matchQuery().type) onto template ids. */
 const QUERY_TYPE_TEMPLATE = {
