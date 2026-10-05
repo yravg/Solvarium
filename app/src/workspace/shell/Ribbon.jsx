@@ -77,6 +77,7 @@ export function MetaBar({ app, v }) {
       <StartDate v={v} />
       <span className="sep" />
       <span className="st" data-testid="hdr-status" title={v.refChip || v.engineStatus} style={{ background: v.statusBg, color: v.statusColor }}>{v.statusText}</span>
+      {v.replaying && !v.simVisible ? <button type="button" className="st" data-testid="hdr-skip-replay" onClick={v.onSkipPhase} style={{ cursor: 'pointer', border: 'none' }}>{tr('shell.level_skip')}</button> : null}
       {v.stages.length ? (
         <span className="stages" data-testid="stages">
           {v.stages.map((g, i) => <React.Fragment key={g.key}>{i ? <span className="arr">{'→'}</span> : null}<span className={g.on ? 'on' : g.done ? 'done' : ''}>{g.label}</span></React.Fragment>)}

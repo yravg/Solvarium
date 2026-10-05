@@ -167,7 +167,7 @@ console.log('NFR-003 the header Level on a large schedule leaves the page');
   const gone = app(chain(2000)); gone.levelAsync(true); gone.project = chain(10);
   await new Promise(r => setTimeout(r, 300));
   eq(gone.calls, [], 'another schedule opened meanwhile: the answer is dropped');
-  ok(/onLevel: \(\) => this\.levelAsync\(true\)/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'the header Level button calls it');
+  ok(/onLevel: \(\) => this\.levelAsync\(st\.tab === 'sim'\)/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'the header Level button calls it');
 }
 
 console.log('OPT-020 benchmark harness: deviation from the critical-path lower bound');

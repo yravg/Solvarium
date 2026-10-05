@@ -81,12 +81,26 @@ export const scheduleActions = {
     tickOnboarding('level');
     this.pushUpdate('level', 'Leveled · AIRL', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
     this.leveled = res; this.levelEvents = res.events; this._critCache = null;
+    this._toastReplay = !animate; // UX-02: the result is final at once; the placement replay is offered on the toast (levelReplay)
     if (animate) {
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'placing', playing: true, cursor: 0 }, tour: this.state.tour });
       this.startLoop();
     } else {
       this.setState({ display: 'airl', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: this.levelEvents.length } });
     }
+  },
+  // UX-02: replay the placement of the plan on screen (opt-in from the toast); the KPIs keep the final plan meanwhile (kpiView).
+  levelReplay() {
+    if (!this.leveled || !this.levelEvents || !this.levelEvents.length) return;
+    this._toastReplay = false;
+    this.setState(s => ({ display: 'airl', toast: null, anim: { ...s.anim, phase: 'placing', playing: true, cursor: 0 } }));
+    this.startLoop();
+  },
+  // The schedule the KPI strip reads: during a replay the final levelled plan, never the partly placed one the Gantt animates.
+  kpiView(dd) {
+    if (!dd || dd.kind !== 'placing' || !this.leveled) return dd;
+    const r = this.leveled;
+    return { ...dd, S: r.S, F: r.F, makespan: r.makespan, usage: r.usage, overloads: r.overloads, kind: 'airl', partial: null, res: r };
   },
   targetIters() {
     const t = { construction: 700, j30: 1200, j120: 320 }[this.state.datasetKey];
