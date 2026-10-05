@@ -9,6 +9,7 @@ import HelpDot from '../help/HelpDot.jsx';
 import { ImportTemplatesMenu } from './ImportPanel.jsx';
 import { openHelp } from '../help/open.js';
 import { tr } from '../i18n/index.js';
+import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
@@ -24,23 +25,28 @@ const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish']
 function ModelReadout({ c, onSetup }) {
   const [open, setOpen] = useState(false);
   if (!c) return null;
-  const cur = c.options.find(o => o.id === c.value) || c.options[0], pick = { width: '100%', marginBottom: 6 };
+  const cur = c.options.find(o => o.id === c.value) || c.options[0], pick = { width: '100%', marginTop: 2 }, fld = { display: 'block', fontSize: 11, marginBottom: 8 };
   return (
     <div style={{ position: 'relative' }}>
       <button type="button" className="btn ghost" data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} title={tr('modelsetuptab.readout_title')} onClick={() => setOpen(o => !o)}
-        style={{ maxWidth: 230, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur.label.replace(/ — .*/, '') + (c.value !== 'rules' && c.model ? ' · ' + c.model : '')}</button>
+        style={{ maxWidth: 230, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur.label.replace(/ — .*/, '') + (c.value !== 'rules' && c.model ? ' · ' + modelLabel(c.model) : '')}</button>
       {open ? (
         <div className="export-menu" role="dialog" aria-label={tr('modelsetuptab.readout_title')} data-testid="model-readout-panel" style={{ width: 260 }}>
           <div className="menu-hd">{tr('modelsetuptab.readout_title')}</div>
           <div style={{ padding: '2px 10px 4px' }}>
-            <select value={c.value} onChange={e => c.onProvider(e.target.value)} className="grant-add" style={pick} aria-label={tr('modelsetuptab.answer_with')} data-testid="model-readout-provider">
-              {c.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}
-            </select>
-            {c.value !== 'rules' ? (
-              <select value={c.model} onChange={e => c.onModel(e.target.value)} className="grant-add" style={pick} aria-label={tr('modelsetuptab.model')} data-testid="model-readout-model">
-                {c.models.map(m => <option key={m} value={m}>{m}</option>)}
+            <label style={fld}>{tr('modelsetuptab.provider')}
+              <select value={c.value} onChange={e => c.onProvider(e.target.value)} className="grant-add" style={pick} data-testid="model-readout-provider">
+                {c.options.map(o => <option key={o.id} value={o.id} disabled={!o.ok}>{o.label}</option>)}
               </select>
+            </label>
+            {c.value !== 'rules' ? (
+              <label style={fld}>{tr('modelsetuptab.model')}
+                <select value={c.model} onChange={e => c.onModel(e.target.value)} className="grant-add" style={pick} data-testid="model-readout-model">
+                  {c.models.map(m => <option key={m} value={m}>{modelLabel(m)}</option>)}
+                </select>
+              </label>
             ) : null}
+            <div style={{ fontSize: 10.5, opacity: .7, lineHeight: 1.4 }}>{tr('modelsetuptab.readout_hint')}</div>
           </div>
           <button type="button" className="export-item" data-testid="model-readout-setup" onClick={() => { setOpen(false); onSetup(); }}>{tr('modelsetuptab.open_setup')}</button>
         </div>

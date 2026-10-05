@@ -3407,6 +3407,8 @@ export default {
   'modelsetuptab.not_connected': 'Not connected',
   'modelsetuptab.login_wait': 'Checking the Claude sign-in. If a browser tab opens, finish the login there.',
   'modelsetuptab.readout_title': 'Chat provider and model',
+  'modelsetuptab.provider': 'Provider',
+  'modelsetuptab.readout_hint': 'One picker for the whole app. Connections live in Model setup.',
   'modelsetuptab.open_setup': 'Model setup…',
   'modelsetuptab.testing': 'Testing…',
   'simulatetab.accept': 'ACCEPT',
