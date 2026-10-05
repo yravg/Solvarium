@@ -1119,3 +1119,10 @@ Verified: every Node suite in `test.yml`, build, size budget, browser flows e2e-
 - (4) "Scenarios kept" input in F80 writes the Workplace setting `backups` (1..50, default 10) and a chip warns at the limit. Chart style: unchanged (one style exists; a second style is an owner decision).
 - Verified: `test:scenario-xlsx` 36 pass (12 new: engine choice, levelled 51 d against CPM 44 d, key dates, formulas with cached values, date style in fresh and template book; client fixtures present and green), `test:xlsx` 54, `test:shell`, `test:locale-parity` 81, build, single file 1,989,968 / 2,000,000 B, `scripts/test-ws-pls-ui.mjs` on :33033 all green (AIRL 116 d against CPM 102 d on the construction demo; book tabs Impact summary, Scope and key dates, Summary, Changes, B, A), openpyxl read of a synthetic book (dates, formulas, merges).
 - Open: Spider RSC path of `planOf` has no browser check (no Spider project in the harness). Full gate not rerun.
+
+## 2026-10-05 Session c4: RFD date and standby in the Impact summary (owner: yes to both)
+
+- Contract / EoT register: optional RFD date per milestone (field rfd on the milestone record, input next to the contract date in EotRegister.jsx; keys forensics.rfd_date, forensics.rfd_date_tip). keyDates carries it; the finish-constraint fallback has none.
+- Impact summary: column D RFD date; per scenario RFD float = RFD date minus completion (formula, n/a without a date). Rate cells: B3 LD rate, B4 standby rate (default project.dayCost). Under Total LD exposure: Standby days per scenario (default = the most days a key date ends after the first scenario; an editable number), Standby cost = days x B4, Total exposure = LD + standby. Header rows moved down one (group row 6, header row 7).
+- Not built: RFD impact column (equal to the completion impact while one RFD date serves every scenario), per-scenario RFD dates, SIMOPS notes.
+- Verified: test:scenario-xlsx 37, test-analysis-forensics, test-contract, test:locale-parity 81, build, single file 1,990,240 / 2,000,000 B, test-ws-pls-ui.mjs 24 checks, openpyxl read of a synthetic book. The RFD input in the register editor has no browser check.
