@@ -7,7 +7,7 @@ import { BROAD_CASES } from '../agent/evalset.broad.js';
 import AR_BEST from '../../autoresearch/best.json'; // autoresearch best score, bundled at build
 import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
-import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig } from '../agent/models.js';
+import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig, generativeFromModel } from '../agent/models.js';
 import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
 import { facts as anFacts, simFacts as anSimFacts } from '../analysis/reports/pack.js';
 import { buildMatchGroups, buildProcessingSteps, chatToMarkdown } from '../agent/steps.js';
@@ -77,8 +77,8 @@ export const agentChatActions = {
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(this._agentTurn, { tool, tier: g.tier }); if (!g.ok) throw g; };
     try {
-      // several what-ifs in one prompt, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only
-      if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b/i.test(msg)) {
+      // several what-ifs in one prompt, "what if X", strategies, "make a TL chart": workspace/logic/chatWire.js, loaded on those wordings only (GEN-013: the generative alternation = chatWire.WANTS_GENERATIVE)
+      if (/^\s*(compare|what\s+if)\b.*(\svs\.?\s|\sversus\s|;)|\b(tl|time[- ]location)\s+chart\b|^\s*(?:what\s+if|bagaimana\s+(?:jika|kalau|bila))\b|\b(?:another|second|one\s+more|extra|additional)\s+\w|^\s*(?:tambah(?:kan)?|sewa|mobilisasi)\s|\b(?:in\s+parallel|at\s+the\s+same\s+time|concurrently|simultaneously|secara\s+paralel|bersamaan|sekaligus)\b|^\s*(?:overlap|swap|tukar|exchange)\s|^\s*(?:double|gandakan)\s+(?!the\s+duration|durasi)|\b(?:before|sebelum|ahead\s+of|prior\s+to)\s+(?:#|[A-Z]{2,})|\b(?:sequence|urutan)\b.*\b(?:to|as|menjadi|jadi):?\s|\b(?:method|metode)\b|(?=.*\b(?:downtime|monsoon|musim\s+hujan|cuaca|weather)\b).*\d+\s*%|\b(?:generate|explore|enumerate|buat(?:kan)?|hasilkan|jelajahi)\b.*\b(?:strateg|option|opsi|alternati|pilihan)|^\s*(?:save|keep|simpan)\s+(?:the\s+)?(?:top\s+)?\d+|\b(?:capacity|kapasitas|pool)\b.*\d|\bonly\s+(?:had|have|has)\s+(?:\d|one|two|three)/i.test(msg)) {
         const w = await import('../workspace/logic/chatWire.js').then(m => gate('scenarios') || m.chatWire(this, msg), () => null); // a refused gate throws past the load-failure handler
         if (w) { await this.agentReply(w); return; }
       }
@@ -150,6 +150,12 @@ export const agentChatActions = {
               return;
             }
           } else if (out.text) {
+            // GEN-013: a generative JSON answer is validated (known ids, no cycle, CPM solves) and lands as a scenario, never as a direct edit
+            const gi = generativeFromModel(out.text);
+            if (gi) {
+              const w = await import('../workspace/logic/chatWire.js').then(m => m.chatIntentScenario(this, gi, msg), () => null);
+              if (w) { await this.agentReply({ ...w, mode: modeTag }); return; }
+            }
             await this.agentReply({ role: 'agent', text: out.text, chips: grounding.chips, mode: modeTag });
             return;
           }
