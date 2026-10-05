@@ -14,6 +14,7 @@ import { computeSpiderDrag } from '../analysis/parity/spiderDrag.js';
 import { spiderParity, spiderParityRsc, PARITY_FIELDS } from '../analysis/parity/spiderParity.js';
 import { runSpiderLevel, levelledForApp, cpmForApp, LEVEL_FIELDS } from '../analysis/parity/spiderLevel.js';
 import { startRscDrag, levelAsync } from '../analysis/parity/spiderDragPool.js';
+import { BIG } from '../workspace/logic/offPage.js';
 import { syncSpiderSource, EDIT_KINDS } from '../io/spiderEdit.js';
 import * as Agent from '../agent/agent.js';
 import { spiderAgentView, spiderFacts, spiderImpact } from '../agent/spiderAnswers.js';
@@ -350,9 +351,16 @@ export const spiderActions = {
       const a1 = spiderAnalysis(syn.project); if (!a1 || !a1.ok || a1.stale) return null;
       const fmt = this.spiderFmt();
       if (sv.sd.kind === 'rsc') {
-        const c = this.calcState().level, r1 = runSpiderLevel(syn.project, { field: c.field, direction: c.direction, variant: c.variant });
+        const c = this.calcState().level, o = { field: c.field, direction: c.direction, variant: c.variant }, before = sv.sd.run.summary.durPlanD;
+        // NFR-003: from 2,000 activities the levelling of the edited project leaves the page (spider worker); the proposal is shown without
+        // its impact line and the line lands on the message when the worker answers, unless the schedule changed meanwhile (dropped).
+        if (p.activities.length >= BIG && proposal.id) {
+          levelAsync(syn.project, o).then(r1 => { if (r1.ok && this.project === p) this.patchProposalImpact(proposal.id, spiderImpact({ before, after: r1.summary.durPlanD, fmt, finishMs: r1.finish })); }, () => {});
+          return 'later';
+        }
+        const r1 = runSpiderLevel(syn.project, o);
         if (!r1.ok) return null;
-        return spiderImpact({ before: sv.sd.run.summary.durPlanD, after: r1.summary.durPlanD, fmt, finishMs: r1.finish });
+        return spiderImpact({ before, after: r1.summary.durPlanD, fmt, finishMs: r1.finish });
       }
       return spiderImpact({ before: sv.sd.a.project.durPlanD, after: a1.project.durPlanD, fmt, finishMs: a1.finish });
     } catch { return null; }
