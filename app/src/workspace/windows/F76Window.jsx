@@ -12,6 +12,7 @@ import * as Ru from '../../alerts/rules.js';
 import * as C from '../../alerts/chart.js';
 import * as I from '../../alerts/inbound.js';
 import { KINDS } from '../../alerts/disruption.js';
+import { offPageThen } from '../logic/offPage.js';
 import F76Timeline from './F76Timeline.jsx';
 
 const uid = () => 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -77,35 +78,40 @@ export default function F76Window({ api, props }) {
       putAlert({ ...S.withStale(project, a), stale: undefined, recs: ready.map(({ stale, ...x }) => x) }, t('ws.alr.computed'));
     } catch (e) { setMsg(String((e && e.message) || e)); } finally { setBusy(null); }
   };
-  const create = (txt, source, from, ttl) => {
-    const a = S.createAlert(E, project, { id: uid(), text: txt, source, from, by: who(), now: Date.now(), startDate: day0, title: ttl });
+  // NFR-003: every scoring of an alert (two levellings) is S[name](E, project, ...args) through here. Under 2,000 activities then() gets it at once,
+  // as before; from there on it is made in a worker (logic/offPage.js) and then() runs when it answers, unless the schedule changed meanwhile.
+  const scored = (name, args, then) => {
+    const fp = M.fingerprint(project);
+    const later = offPageThen(project.activities.length, 'alert', [name, project, ...args], () => S[name](E, project, ...args), () => M.fingerprint(app.project) === fp, (r) => { then(r); });
+    if (!later) return;
+    const wait = t('ws.alr.scoring', { n: project.activities.length }); setBusy('score'); setMsg(wait);
+    later.then(() => setMsg(m => (m === wait ? '' : m)), (e) => setMsg(String((e && e.message) || e))).then(() => setBusy(null));
+  };
+  const autoRun = (a) => { if (a.status === 'open') setTimeout(() => runFor(a), 0); };
+  const create = (txt, source, from, ttl, then) => scored('createAlert', [{ id: uid(), text: txt, source, from, by: who(), now: Date.now(), startDate: day0, title: ttl }], (a) => {
     save(S.upsert(stRef.current, a), t('ws.alr.created'));
     setSelId(a.id); setRecSel(null);
-    return a;
-  };
+    then(a);
+  });
   const compose = () => {
     if (!text.trim()) return;
-    const a = create(text, 'app', '');
+    create(text, 'app', '', undefined, autoRun);
     setText('');
-    if (a.status === 'open') setTimeout(() => runFor(a), 0);
   };
   const onAnswer = () => {
     if (!alert || !answer.trim()) return;
-    const a = S.answerAlert(E, project, alert, answer, { by: who(), now: Date.now(), startDate: day0 });
-    putAlert(a, t('ws.alr.answered')); setAnswer('');
-    if (a.status === 'open') setTimeout(() => runFor(a), 0);
+    scored('answerAlert', [alert, answer, { by: who(), now: Date.now(), startDate: day0 }], (a) => { putAlert(a, t('ws.alr.answered')); autoRun(a); });
+    setAnswer('');
   };
   const act = (action) => putAlert(S.setStatus(alert, action, { by: who(), now: Date.now() }), t('ws.alr.status_' + action));
-  const patchSpec = (patch) => {
-    const r = S.changeSpec(E, project, alert, patch, { by: who(), now: Date.now() });
+  const patchSpec = (patch) => scored('changeSpec', [alert, patch, { by: who(), now: Date.now() }], (r) => {
     if (!r.ok) return setMsg(r.error);
     setMsg(''); putAlert(r.alert, t('ws.alr.spec_edited')); setRuns(x => { const y = { ...x }; delete y[alert.id]; return y; });
-  };
-  const recompute = () => {
-    const fresh = S.scoreAlert(E, project, { ...alert, recs: [] });
+  });
+  const recompute = () => scored('scoreAlert', [{ ...alert, recs: [] }], (fresh) => {
     putAlert(fresh); setRuns(x => { const y = { ...x }; delete y[alert.id]; return y; });
     setTimeout(() => runFor(fresh), 0);
-  };
+  });
   const retry = (r) => runFor(alert, { only: [r.candId], keep: recs.filter(x => x.id !== r.id), extra: r.candId.startsWith('title-') ? [r.strategy] : [] });
   const addTitle = () => {
     const r = R.strategyFromTitle(title, recs.length);
@@ -146,11 +152,10 @@ export default function F76Window({ api, props }) {
   const check = async () => {
     try { const r = await fetch('/api/orgs/' + org + '/alerts/inbox', { credentials: 'include' }); if (!r.ok) throw new Error('HTTP ' + r.status); setInbox(await r.json()); setMsg(''); } catch (e) { setMsg(String(e.message || e)); }
   };
-  const fromMail = async (m, taken) => {
-    const a = create(I.alertTextOf(m), 'email', m.from, m.subject || undefined);
+  const fromMail = (m, taken) => create(I.alertTextOf(m), 'email', m.from, m.subject || undefined, async (a) => {
     if (taken) { try { await fetch('/api/orgs/' + org + '/alerts/inbox/take', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: [taken] }) }); setInbox(i => ({ ...i, mails: i.mails.filter(x => x.id !== taken) })); } catch { /* the mail stays in the inbox: a retry will not duplicate the alert until it is taken */ } }
-    setTab('alerts'); if (a.status === 'open') setTimeout(() => runFor(a), 0);
-  };
+    setTab('alerts'); autoRun(a);
+  });
 
   const costOn = M.costModelOn(project);
   const model = alert && alert.baseline ? C.chartModel({ baseline: alert.baseline, doNothing: alert.doNothing, recs }) : null;
