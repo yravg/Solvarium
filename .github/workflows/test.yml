@@ -53,6 +53,7 @@ jobs:
       - run: npm run test:deploy
       # strict review 2026-10-05 (T-12-07): hostile XER / zip bomb, SSRF guard, auth rate limits, CSP / HSTS, CSRF, approver role
       - run: npm run test:security
+      - run: npm run test:key-storage
       - run: npm run test:ws-w1
       - run: npm run test:ws-w2
       - run: npm run test:ws-c04
