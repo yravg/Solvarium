@@ -9,6 +9,8 @@ import * as LD from '../logic/loading.js';
 import { planContext, usageOf, bookingsOf, spiderOn } from '../logic/plan.js';
 import { availabilityFn } from '../logic/periods.js';
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
+import { levelAsync } from '../../analysis/parity/spiderDragPool.js';
+import { BIG } from '../logic/offPage.js';
 import { parseXER } from '../../io/xer.js';
 import { fmtDay } from '../../i18n/format.js';
 import { tableToXlsx, tableToCsv } from '../logic/tableExport.js';
@@ -202,11 +204,22 @@ function Properties({ api, p, t, r, row, plan, apply, setMsg, bump, app, cur, on
   const basisOf = (c, i) => { const was = r.costs[i], v = +c.perHour || 0; if (was && was.comp === c.comp && (+was.perHour || 0) === v) return v > 0 ? t('ws.f17.basis_existing', { d: n2(v * hpd) }) : t('ws.f17.basis_unset'); return v > 0 ? t('ws.f17.basis_edited') : t('ws.f17.basis_unset'); };
   const hpd = RM.hoursPerDay(p, d.calendar || p.defaultCal), perHour = d.costs.reduce((s, c) => s + (+c.perHour || 0), 0);
   // effect previews (computed on a copy; nothing is written)
-  const prev = (flag) => (plan ? MST.flagPreview(p, r.id, flag, plan, { runLevel: src ? (pr) => runSpiderLevel(pr, {}) : null }) : null);
+  // NFR-003: the "Use in scheduling" preview levels the project twice; from BIG activities both runs go to Spider workers (levelAsync) and the
+  // line lands when they arrive (useFx); an answer for a project that changed meanwhile is dropped. Under BIG it is made at once, as before.
+  const big = !!src && p.activities.length >= BIG, wantUse = d.use !== r.use && !d.use;
+  const prev = (flag) => (plan ? MST.flagPreview(p, r.id, flag, plan, { runLevel: src ? (pr) => (big ? levelAsync(pr, {}) : runSpiderLevel(pr, {})) : null }) : null);
+  const [useFx, setUseFx] = React.useState(null);
+  React.useEffect(() => {
+    if (!big || !wantUse) return undefined;
+    let live = true; setUseFx(null);
+    const e = prev('use');
+    Promise.resolve(e && e.levelled).then(l => { if (live) setUseFx({ cost: e ? e.cost : 0, levelled: l }); }, () => { if (live) setUseFx({ cost: e ? e.cost : 0, levelled: null }); });
+    return () => { live = false; };
+  }, [big, wantUse, p, r.id, !!plan]); // the 'use' line reads only the project (two levellings and the cost), not the plan shown
   const effects = [];
   if (d.peak !== r.peak && !d.peak) { const e = prev('peak'); if (e) effects.push({ k: 'peak', text: t('ws.f17.fx_peak', { name: r.id, a: e.before, b: e.after, n: e.left, cost: cur + n0(e.cost) }) }); }
   if (d.aggregate !== r.aggregate && !d.aggregate) { const e = prev('aggregate'); if (e && e.centres.length) effects.push({ k: 'agg', text: e.centres.map(c => t('ws.f17.fx_agg', { name: c.name, a: n1(c.before), b: n1(c.after) })).join(' ') }); else effects.push({ k: 'agg', text: t('ws.f17.fx_agg_none') }); }
-  if (d.use !== r.use && !d.use) { const e = prev('use'); effects.push({ k: 'use', text: e && e.levelled ? t('ws.f17.fx_use', { a: n1(e.levelled.before), b: n1(e.levelled.after), cost: cur + n0(e.cost) }) : t('ws.f17.fx_use_day', { cost: cur + n0(e ? e.cost : 0) }) }); }
+  if (wantUse) { const e = big ? useFx : prev('use'); if (big && !e) effects.push({ k: 'use', text: t('ws.f17.fx_use_wait', { n: p.activities.length }) }); else effects.push({ k: 'use', text: e && e.levelled ? t('ws.f17.fx_use', { a: n1(e.levelled.before), b: n1(e.levelled.after), cost: cur + n0(e.cost) }) : t('ws.f17.fx_use_day', { cost: cur + n0(e ? e.cost : 0) }) }); }
   const save = () => {
     const x = apply(r.id, patch, t('ws.f17.edit_label'));
     if (x) { setD(s => ({ ...s })); }

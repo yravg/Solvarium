@@ -27,6 +27,10 @@ import { projectToSpiderJSON, spiderToProject } from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import { levelAsync } from '../src/analysis/parity/spiderDragPool.js';
 import * as ST from '../src/alerts/store.js';
+import * as MST from '../src/workspace/logic/resMaster.js';
+import { determinism, runBench } from '../src/workspace/logic/perfMonitor.js';
+import { simulate } from '../src/analysis/risk/mc.js';
+import { nodeWorkers, plainResult } from './mc-lib.mjs';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -67,7 +71,11 @@ export * as R from ${at('alerts/recommend.js')};
 export * as RV from ${at('analysis/forensics/recovery.js')};
 export * as OR from ${at('workspace/logic/optAsync.js')};
 export * as S from ${at('alerts/store.js')};
-export { offPageThen } from ${at('workspace/logic/offPage.js')};
+export { offPageThen, offPage } from ${at('workspace/logic/offPage.js')};
+export * as MST from ${at('workspace/logic/resMaster.js')};
+export * as PM from ${at('workspace/logic/perfMonitor.js')};
+export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.js')};
+export * as MC from ${at('analysis/risk/mcPool.js')};
 export { fragnetAnswer } from ${at('agent/analysisLive.js')};
 ` }), E = kit.E;
 
@@ -323,6 +331,97 @@ console.log('NFR-003 Optimize of a domain dataset (ARCL) leaves the page');
   page.solver = 0;
   sm.runOptimize();
   eq([sm._opt.remote, page.solver, spawned.engine - s1], [undefined, 1, 0], 'under 2,000 activities: the ARCL search runs on the page as before, no worker');
+}
+
+console.log('NFR-003 the levellings of F17 and F25 outside the recorded Level run leave the page');
+{
+  const none = () => { page.airl = 0; page.rsc = 0; return { o: spawned.offpage, s: spawned.spider }; };
+  const used = (s0) => [spawned.offpage - s0.o, spawned.spider - s0.s, page.airl, page.rsc];
+  const win = (f) => readFileSync(new URL('../src/workspace/windows/' + f, import.meta.url), 'utf8');
+  // F17 "Use in scheduling" preview: two Spider RSC runs (the project, then the project with the resource unlimited)
+  const sp = spiderProject(2000);
+  const R = (await import('../src/workspace/logic/resModel.js')).readResources(sp);
+  ok(R.length > 0 && R[0].id === 'CREW', 'the Spider project of 2,000 activities carries its resource (' + R[0].id + ')');
+  const ref = MST.flagPreview(sp, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => runSpiderLevel(pr, {}) });
+  ok(ref.levelled && ref.levelled.before > 0 && ref.levelled.after > 0 && ref.levelled.after <= ref.levelled.before, 'on the page the preview is two levelled durations in working hours (' + ref.levelled.before + ' -> ' + ref.levelled.after + ')');
+  let s0 = none();
+  const pv = kit.MST.flagPreview(sp, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => kit.spiderLevelAsync(pr, {}) });
+  eq([pv.flag, pv.cost, typeof pv.levelled.then, ...used(s0)], ['use', ref.cost, 'function', 0, 2, 0, 0], 'with levelAsync the preview returns at once: the levelled line is a promise, the two runs are in two Spider workers, nothing on the page');
+  eq([await pv.levelled, ...used(s0)], [ref.levelled, 0, 2, 0, 0], 'the line that arrives is the one the page makes');
+  const sm = spiderProject(50); s0 = none();
+  const pvs = kit.MST.flagPreview(sm, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => runSpiderLevel(pr, {}) });
+  eq([pvs.levelled, ...used(s0)], [MST.flagPreview(sm, 'CREW', 'use', { usage: {} }, { runLevel: (pr) => runSpiderLevel(pr, {}) }).levelled, 0, 0, 0, 0], 'under 2,000 activities (runSpiderLevel) the line is there at once, as before');
+  const f17 = win('F17Window.jsx');
+  ok(['const big = !!src && p.activities.length >= BIG', 'big ? levelAsync(pr, {}) : runSpiderLevel(pr, {})', "t('ws.f17.fx_use_wait'", 'if (live) setUseFx'].every(x => f17.includes(x)),
+    'F17 hands the preview to levelAsync from BIG activities, shows a wait line (ws.f17.fx_use_wait) and drops an answer for a panel that moved on');
+
+  // F25 benchmarks: a bench of BIG activities or more is timed in the offPage worker (three AIRL passes of 5,000 activities here)
+  s0 = none();
+  const bp = kit.offPage('bench', ['rcs5k6'], () => kit.PM.runBench(kit.E, 'rcs5k6'));
+  eq([typeof bp.then, ...used(s0)], ['function', 1, 0, 0, 0], 'the AIRL 5,000 x 6 benchmark returns a promise: one worker, nothing levelled on the page');
+  const br = await bp, bref = runBench(PE, 'rcs5k6');
+  eq([br.id, br.n, br.links, br.resources, br.budgetMs, typeof br.ms.min, ['within', 'over'].includes(br.status), ...used(s0)], ['rcs5k6', bref.n, bref.links, bref.resources, 5000, 'number', true, 1, 0, 0, 0], 'its row is the row of the page (size, links, budget) with the clock of the worker');
+  s0 = none();
+  eq([kit.PM.runBench(kit.E, 'riverside').n, page.airl, spawned.offpage - s0.o], [30, 0, 0], 'the 30-activity bench runs on the page, as before (a CPM, no levelling)');
+  // F25 determinism: the day-grid rows in the offPage worker, the Spider row by five runs in Spider workers
+  const dp = chain(2000), o = { runs: 2, seed: 12, iters: 2 }; s0 = none(); // the F25 run is 5 x 300 iterations; two short runs show the same path
+  const det = await kit.offPage('determinism', [dp, o], () => kit.PM.determinism(kit.E, dp, o));
+  eq([det, ...used(s0)], [determinism(PE, dp, o), 1, 0, 0, 0], 'the CPM / AIRL / search rows of 2,000 activities come from one worker, equal to those of the page, nothing levelled on the page');
+  s0 = none();
+  const hs = []; for (let k = 0; k < o.runs; k++) hs.push(kit.PM.spiderHash(await kit.spiderLevelAsync(sp, {})));
+  eq([kit.PM.detRow('spider', hs), ...used(s0)], [determinism(PE, sp, { ...o, spiderRun: () => runSpiderLevel(sp, {}) }).find(r => r.id === 'spider'), 0, 2, 0, 0], 'the Spider row of the runs in one Spider worker each equals the row the page makes');
+  const dt = chain(50); s0 = none();
+  eq([kit.PM.determinism(kit.E, dt, o), page.airl >= 2, spawned.offpage - s0.o], [determinism(PE, dt, o), true, 0], 'under 2,000 activities determinism runs on the page, as before (the AIRL runs and the search levellings)');
+  const f25 = win('F25Window.jsx');
+  ok(["b && b.n >= BIG ? offPage('bench', [id], here)", "big ? offPage('determinism', [p, o]", 'spiderHash(await levelAsync(p, run.options))', 'if (app.project !== p) { setDet({ dropped: true }); return; }'].every(x => f25.includes(x)),
+    'F25 times a large benchmark and the determinism rows off the page, levels the Spider row in Spider workers and drops rows for a schedule that changed');
+  ok(f25.includes("det.big ? t('ws.perf.det_wait'") && f25.includes("t('ws.perf.det_dropped')"), 'F25 says it is waiting (ws.perf.det_wait) and when rows were dropped (ws.perf.det_dropped)');
+  const { default: c04 } = await import('../src/i18n/ws/c04.js'), { default: c05 } = await import('../src/i18n/ws/c05.js');
+  ok(['ws.perf.det_wait', 'ws.perf.det_dropped'].every(k => c04.en[k] && c04.id[k]) && c05.en['ws.f17.fx_use_wait'] && c05.id['ws.f17.fx_use_wait'], 'the three notes exist in en and id');
+}
+
+console.log('NFR-003 the Drag Lab table leaves the page');
+{
+  const none = () => { page.airl = 0; return spawned.offpage; };
+  // state/schedule.js dragTable: the removal-based table of the "Current dataset" sample (one CPM or AIRL pass per activity) and of the agent's drag answer
+  const big = headless(chain(2000)); let s0 = none();
+  let drawn = 0; big.forceUpdate = () => { drawn++; };
+  const t1 = big.dragTable('cpm');
+  eq([t1.pending, t1.rows, t1.mode, big.dragTable('cpm') === t1, page.airl], [true, [], 'cpm', true, 0], 'on 2,000 activities the first call returns a stand-in at once (the same one on the next call), nothing on the page');
+  await until(() => spawned.offpage > s0, 2000);
+  eq([spawned.offpage - s0, page.airl], [1, 0], 'one worker started (after the offPage module loaded), still nothing on the page');
+  await until(() => !big.dragTable('cpm').pending);
+  const ref = PE.computeDragTable(big.project, { mode: 'cpm', order: big.order });
+  eq([big.dragTable('cpm').rows, drawn, spawned.offpage - s0, page.airl], [ref.rows, 1, 1, 0], 'the table that lands is the one the page makes; the screen was redrawn once; still one worker and nothing on the page');
+  // a schedule that changed while the worker computed: the answer is dropped (the cache was replaced)
+  const g = headless(chain(2000)); g.forceUpdate = () => { drawn++; }; drawn = 0;
+  const pend = g.dragTable('cpm'); g._dragCache = {}; g.project = chain(50);
+  await wait(1500);
+  eq([pend.pending, Object.keys(g._dragCache), drawn], [true, [], 0], 'the stand-in of the old schedule is left as it is; nothing is written to the new cache and the screen is not redrawn');
+  // the agent's drag answer says the table is on its way instead of blocking
+  const a = headless(chain(2000)); s0 = none();
+  await a.agentSend('which activities have the most drag?');
+  ok(/being computed in the background/.test(last(a).text) && page.airl === 0, 'the drag question on 2,000 activities answers that the table is on its way; nothing levelled on the page: ' + last(a).text.slice(0, 70));
+  // under 2,000 activities: at once on the page, as before
+  const sm = headless(chain(50)); s0 = none();
+  const ts = sm.dragTable('airl');
+  eq([ts.pending, ts.rows, spawned.offpage - s0, page.airl > 0], [undefined, PE.computeDragTable(sm.project, { mode: 'airl', order: sm.order }).rows, 0, true], 'under 2,000 activities the table is made at once on the page');
+  const appSrc = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  ok(appSrc.includes('dlTableSrc.pending ?') && appSrc.includes('rows in the background, the page stays free'), 'the Drag Lab caption says the rows are being computed in the background');
+}
+
+console.log('NFR-003 the resource-constrained Monte Carlo is already off the page');
+{
+  // mc.js engineSolver places every iteration with airl when opts.rc; it runs inside createRunner, in mc.worker.js (mcPool startSimulation). The page
+  // only solves the deterministic CPM (prepare). Here: the pool on worker_threads twins of mc.worker.js (mc-lib nodeWorkers), the page bundle counted.
+  const p = chain(2000), inputs = Object.fromEntries(p.activities.map(a => [a.id, { o: a.dur, ml: a.dur, p: a.dur + 2 }]));
+  const payload = { project: p, cfg: { inputs }, opts: { iterations: 100, seed: 7, rc: true } };
+  const nw = nodeWorkers(); let spawnedMc = 0; const spawn = () => { spawnedMc++; return nw.spawn(); };
+  page.airl = 0;
+  const res = await new Promise((resolve, reject) => kit.MC.startSimulation(payload, { onDone: resolve, onError: reject }, { spawn, workers: 2 }));
+  eq([res.ok, res.rc, res.engine, res.iterations, spawnedMc, page.airl], [true, true, 'solveCPM', 100, 1, 0], 'an RC run of 2,000 activities: every iteration levelled in the pool (one block, one worker), nothing levelled on the page');
+  nw.cleanup();
+  eq(plainResult(res), plainResult(simulate(p, payload.cfg, payload.opts)), 'the pooled result equals the one-process simulate() with rc');
 }
 
 console.log('NFR-003 what stays on the page: the CPM of an edit, up to the lazy threshold');
