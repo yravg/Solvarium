@@ -660,6 +660,8 @@ const S = {
   'ws.tip.tab_cons': ['Returned entries to accept or reject, then apply', 'Entri kembali untuk diterima atau ditolak, lalu diterapkan'],
   'ws.tip.tab_sub': ['Split a WBS phase into a sub-file and merge it back', 'Pisahkan fase WBS menjadi sub-berkas dan gabungkan kembali'],
   'ws.tip.tab_web': ['The entry client a manager sees', 'Klien entri yang dilihat manajer'],
+  'ws.tip.f36_plans': ['Named baselines kept with this schedule (project, contract, last period)', 'Baseline bernama yang disimpan dengan jadwal ini (proyek, kontrak, periode lalu)'],
+  'ws.tip.f36_use_plans': ['Compare against the chosen named baseline', 'Bandingkan dengan baseline bernama yang dipilih'],
   'ws.tip.f36_bl_slot': ['Which baseline slot to compare against (project, contract or last period)', 'Slot baseline yang dibandingkan (proyek, kontrak, atau periode lalu)'],
   'ws.tip.f31_undo': ['Undo the newest step (Ctrl+Z or Alt+Backspace)', 'Urungkan langkah terbaru (Ctrl+Z atau Alt+Backspace)'],
   'ws.tip.f31_redo': ['Redo the step that was undone (Ctrl+Y)', 'Ulangi langkah yang diurungkan (Ctrl+Y)'],
