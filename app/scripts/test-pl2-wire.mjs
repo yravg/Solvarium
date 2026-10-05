@@ -43,8 +43,10 @@ console.log('SCN-003 several scenarios from one chat prompt');
   const rows = r.text.split('\n').filter(l => l.startsWith('|'));
   ok(rows.length === 5 && /\| Scenario \| Finish \| Change \(days\) \| Cost \| Peak use \|/.test(rows[0]) && rows[2].startsWith('| Open schedule |'), 'the reply carries the comparison table: open schedule + one row per scenario (+ peak use, GEN-014)');
   const cell = (i, k) => rows[i].split('|')[k].trim();
-  const f = (p) => E.solveCPM({ ...p, calendars: p0.calendars }).makespanWd;
-  eq([cell(3, 2), cell(4, 2)], app.scenarios.map(s => String(f(s.project))), 'finish of each row = the CPM of that scenario');
+  // FEAT-01 (2026-10-05 review): rows are scored on the plan of the Scenarios window (AIRL by default, LST order), the CPM finish in its own column
+  const f = (p) => { const q = { ...p, calendars: p0.calendars }; return E.airl(q, E.makeOrder(q, 'LST')).makespanWd; };
+  eq([cell(3, 2), cell(4, 2)], app.scenarios.map(s => String(f(s.project))), 'finish of each row = the AIRL levelled plan of that scenario');
+  eq([cell(3, 6), cell(4, 6)], app.scenarios.map(s => String(E.solveCPM({ ...s.project, calendars: p0.calendars }).makespanWd)), 'the CPM finish column = the CPM of that scenario');
   eq(cell(4, 3), '+' + (f(app.scenarios[1].project) - f(p0)), 'delta days against the open schedule'); ok(Number(cell(4, 4)) > Number(cell(2, 4)), 'cost column filled');
   ok(/Not made:\n- "delay #nosuchthing by 5 days"/.test(r.text), 'a what-if that matches nothing is reported, not guessed');
   eq(JSON.stringify(app.project.activities), before, 'the open schedule is unchanged');
