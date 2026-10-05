@@ -26,3 +26,12 @@ Observations (not defects, for the owner):
 - Model-connected `@agent` path is not covered here (no provider connected); only unit-tested with a stub.
 
 Artifacts (local, not committed): `docs/qa/2026-10-05-wx-roster/` 7 screenshots + `wx-roster.webm`; Playwright trace `E:/orca/tmp/merge/qa2/trace/wx-roster.zip` (53 MB).
+
+## Run 3: live model (Claude login, opus), `app/scripts/test-e2e-live-agent-ui.mjs`
+Against the owner's dev server :33033, base 366c7b26. 6 / 6 checks passed.
+- Chat default is Claude (login): pass.
+- With a model on, the owner sentence still returns the rule-engine P50 / P80 / P90 table, no Accept button: pass (the model never answers `mc_what_if`).
+- `@plan-schedule-bot` question is answered by the model, labelled "Plan & Schedule Bot · memory: knowledge pack v1", not the no-model pack quote: pass. The answer compared the Monte Carlo duration-spread option with the SolvaGen resource-downtime option, critiqued the earlier run (28 of 28 activities hit; weather affects exposed work only) and asked for real O / ML / P ranges.
+- No edit proposal for a question, no page errors.
+Evidence: `docs/qa/2026-10-05-wx-roster/11-13*.png`, `live-agent.webm` (local, untracked).
+Hub: T-04-06 and T-04-08 were already at stage done.
