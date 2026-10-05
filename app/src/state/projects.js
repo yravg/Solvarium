@@ -221,6 +221,12 @@ export const projectActions = {
     return {
       rows: this.state.projRows, error: u.error, calc: a ? this.spiderVals(this.state) : null, // the calculation profile of the open version (state/spider.js)
       activeId: a ? a.project.id : null, activeProject: a ? a.project : null, activeCutoff: a ? a.cutoff : null,
+      // UX-11: the schedule on screen, saved or not (the demo opened on first visit is not a stored row)
+      current: this.state.ready && this.project ? { name: this.project.name || this.state.customName || '', n: (this.project.activities || []).length, start: this.state.startDate || '', code: a ? a.project.code : null } : null,
+      goGantt: () => this.setState({ tab: 'gantt', tour: -1 }),
+      // an unsaved import is stored as a new My project (same path as Import); the built-in Riverside demo as a stored copy of its catalog entry
+      saveCurrent: a ? null : this._custom ? () => this.projCreateImported(this.state.customKind || 'file', this.state.customName || this.project.name || 'Schedule', this.project, { day0: this.state.startDate }, this._custom)
+        : this.state.datasetKey === 'construction' ? () => this.projCreateFrom('demo-riv') : null,
       navOpen: u.nav, newOpen: u.new, propsOpen: u.props, tourFor: u.tourFor, deleteFor: u.deleteFor, parentFor: u.parentFor || null, chooseParent: this.projParentChoose,
       setNav: (b) => this.projUiSet({ nav: b }), setNew: (b) => this.projUiSet({ new: b }), setProps: (b) => this.projUiSet({ props: b }),
       open: this.projGo, requestOpen: this.projRequestOpen, createFrom: this.projCreateFrom, openLibraryFile: this.projOpenLibraryFile, onTour: this.projOnTour,

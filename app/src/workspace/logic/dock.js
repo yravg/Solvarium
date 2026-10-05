@@ -12,6 +12,9 @@ export const SNAP_PX = 8;                  // magnetism to workspace and window 
 export const EDGE_PX = 12;                 // edge band: halves, quarters, maximise, dock bottom
 export const HINT_R = 22;                  // radius of a dock hint target
 export const DOCK_MIN = 160;
+// UX-01: the main view (the Gantt) keeps MAIN_MIN px under a bottom dock; below DOCK_MIN of room the dock folds to its title bar (DOCK_FOLDED)
+export const MAIN_MIN = 560, DOCK_FOLDED = 38;
+export const bottomDockHeight = (want, hostH) => { const room = hostH - MAIN_MIN; return room >= DOCK_MIN ? Math.min(want, room) : Math.min(want, DOCK_FOLDED); };
 export const ZONES = ['left', 'right', 'bottom', 'center'];
 export const DOCK_DEFAULT = { left: 320, right: 380, bottom: 260 };
 const ZONE_ORDER = { left: 0, center: 1, right: 2, bottom: 3 };

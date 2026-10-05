@@ -2884,7 +2884,7 @@ export default {
   'gantt.curve_at': 'Plan {plan} · baseline {base} · Δ {diff}',
   'gantt.curve_plan': 'Plan {plan}',
   'gantt.play_pct': 'Planned {pct}% complete at {date}',
-  'gantt.crit_toggle': 'Criticality',
+  'gantt.crit_toggle': 'Risk criticality (MC)',
   'gantt.crit_toggle_title': 'Colour the bars by criticality index from the last Monte Carlo run',
   'gantt.crit_tip': 'criticality {pct} of {n} iterations',
   'gantt.crit_legend': 'Criticality index 0 % green → 100 % red',

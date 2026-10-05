@@ -111,6 +111,12 @@ export const wsWindowActions = {
   wsDrop(gid, target, key) { this.wsSet(ws => D.applyDrop(ws, gid, target, this.wsHostSize(), key ? { key } : {})); },
   wsToggleMax(gid) { this.wsSet(ws => D.toggleMax(ws, gid)); },
   wsMin(gid, on) { this.wsSet(ws => D.setMin(ws, gid, on)); },
+  // UX-13: a screen switch tucks the floating windows that were already open into the tray (one click brings each back); docked windows
+  // and a window opened by the same click stay. `before` = the window keys open before the switch.
+  wsTuckFloats(before) {
+    const old = new Set(before || []);
+    this.wsSet(ws => ws.groups.filter(g => g.mode === 'float' && !g.max && !g.min && g.keys.every(k => old.has(k)) && !g.keys.some(k => (ws.wins[k] || {}).id === 'U01')).reduce((w, g) => D.setMin(w, g.gid, true), ws));
+  },
   wsDockSize(zone, px) { this.wsSet(ws => D.setDockSize(ws, zone, px, this.wsHostSize())); },
   wsSetPanel(k, on) { this.wsSet(ws => D.setPanel(ws, k, on)); },
   wsKeySnap(dir) {
