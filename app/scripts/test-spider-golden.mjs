@@ -18,7 +18,7 @@
 //   (tolerance 0.5 h, drag 0.05 h) and per project: duration, finish and cost roll-up. Below 100 % on a CPM export FAILS the suite.
 //
 // Usage: npm run test:spider-golden
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { computeSpiderDrag, solveSpiderAdjusted } from '../src/analysis/parity/spiderDrag.js';
@@ -281,6 +281,13 @@ console.log('golden gate (AIRL_SPIDER_DIR)');
       console.log(`  ${key.padEnd(18)} ${String(r.n).padEnd(3)} ${f(c.ES, r.n)}${f(c.EF, r.n)}${f(c.LS, r.n)}${f(c.LF, r.n)}${f(c.TF, r.n)}${f(c.FF, r.nFF)}${f(c.crit, r.n)}${f(c.finF, r.n)}${(r.hasDrag ? f(c.drag, r.nDrag) : 'n/a').padEnd(7)}${(r.proj.dur ? (Math.abs(r.proj.dur[0] - r.proj.dur[1]) <= TOL_DUR ? 'ok' : 'MISS') : 'n/a').padEnd(10)}${r.cost.exported == null ? 'n/a' : r.cost.match ? 'ok' : 'MISS'}`);
     }
     console.log(`  max deviation: dates ${Math.max(...rows.map(x => x.r.maxDev.date)).toFixed(4)} h, float ${Math.max(...rows.map(x => x.r.maxDev.float)).toFixed(4)} h, drag ${Math.max(...rows.map(x => x.r.maxDev.drag)).toFixed(4)} h`);
+    // the CPM part of the parity record the benchmark page renders (app/bench/spider-parity.json; test-spider-rsc.mjs writes the RSC part and keeps this one)
+    try {
+      const file = new URL('../bench/spider-parity.json', import.meta.url), prev = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+      const maxDev = Math.max(...rows.map(x => Math.max(x.r.maxDev.date, x.r.maxDev.float, x.r.maxDev.drag)));
+      prev.cpm = { date: new Date().toISOString().slice(0, 10), exports: rows.length, checks: passes + fails, failed: fails, maxDevH: +maxDev.toFixed(4), rows: rows.map(({ key, r }) => ({ key, n: r.n, es: r.cnt.ES, ef: r.cnt.EF, ls: r.cnt.LS, lf: r.cnt.LF, tf: r.cnt.TF, ff: r.cnt.FF, nFF: r.nFF, crit: r.cnt.crit, finF: r.cnt.finF, drag: r.hasDrag ? r.cnt.drag : null, nDrag: r.hasDrag ? r.nDrag : null, duration: r.proj.dur ? Math.abs(r.proj.dur[0] - r.proj.dur[1]) <= TOL_DUR : null, cost: r.cost.exported == null ? null : r.cost.match })) };
+      writeFileSync(file, JSON.stringify(prev, null, 1) + '\n'); console.log('  wrote bench/spider-parity.json (cpm)');
+    } catch (e) { console.log('  (bench/spider-parity.json not written: ' + e.message + ')'); }
   }
 }
 

@@ -15,16 +15,20 @@ export const CLARIFY_KIND = 'clarify';
  *   resequence       { kind, ids, scope }             `ids` in the order they must run (FS chain), `scope` = the WBS / name they came from
  *   swap_order       { kind, a, b }                   b before a: the FS link a→b is reversed (jackets before topsides)
  *   parallelise      { kind, ids }                    drop the FS links between `ids` so they can overlap (resources permitting)
- *   change_method    { kind, ids, mode }              another method on the activities (`mode`: free text normalised lower-case)
+ *   change_method    { kind, ids, mode, scope? }      another method on the activities (`mode`: free text normalised lower-case); FEAT-15 `scope` =
+ *                                                    the methods.js scope the sentence named (WBS 1.2, a code, a resource, a field, a saved filter)
  *   weather_downtime { kind, pct, res, cal }          productivity loss of `pct` % on a calendar (`cal`) or on a resource (`res`)
  *   compare          { kind, whatIfs }                 whatIfs = array of the intents above (or plain labels) to run side by side
+ *   mc_what_if       { kind, pct, shape, scope, text } duration uncertainty of `pct` % (T-04-08): min 0, most likely pct, max 2 x pct of the affected durations
+ *                                                      (`shape` tri | pert | uni), `scope` 'overall' | a WBS / activity label | 'res:<id>'; answered by a Monte Carlo
+ *                                                      run on a COPY (P50 / P80 / P90 finish vs the deterministic finish), never an edit, so no Accept
  *   generate         { kind, vary, n, groups }          strategy generation; vary 'order' = order-only (durations, methods, vessel counts
  *                                                      as planned), n = how many, groups = explicit WBS / id tokens or null (GEN-016)
  */
-export const GENERATIVE_KINDS = ['add_resource', 'scale_resource', 'resequence', 'swap_order', 'parallelise', 'change_method', 'weather_downtime', 'compare', 'generate'];
+export const GENERATIVE_KINDS = ['add_resource', 'scale_resource', 'resequence', 'swap_order', 'parallelise', 'change_method', 'weather_downtime', 'compare', 'generate', 'mc_what_if'];
 
 /** Fields compared per generative kind (order matters for `ids` and `whatIfs`). */
 export const GENERATIVE_FIELDS = {
   add_resource: ['name', 'cap', 'like'], scale_resource: ['res', 'cap'], resequence: ['ids', 'scope'], swap_order: ['a', 'b'],
-  parallelise: ['ids'], change_method: ['ids', 'mode'], weather_downtime: ['pct', 'res', 'cal'], compare: ['whatIfs'], generate: ['vary', 'n', 'groups'],
+  parallelise: ['ids'], change_method: ['ids', 'mode'], weather_downtime: ['pct', 'res', 'cal'], compare: ['whatIfs'], generate: ['vary', 'n', 'groups'], mc_what_if: ['pct', 'shape', 'scope'],
 };

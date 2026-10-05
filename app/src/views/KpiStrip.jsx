@@ -26,7 +26,7 @@ export default function KpiStrip({ v }) {
   if (line) {
     return (
       <div className="kpis kpis-line" data-testid="kpi-line">
-        {v.kpis.map(k => <button type="button" key={k.key} className="kl" data-testid={'kpi-line-' + k.key} title={k.sub} onClick={() => P.patch('header', { kpi: 'open' })}><span className="k">{k.label}</span><b style={{ color: k.color }}>{k.value}{k.unit}</b></button>)}
+        {v.kpis.map(k => <button type="button" key={k.key} className="kl" data-testid={'kpi-line-' + k.key} title={k.sub + (k.p6 ? ' · ' + k.p6.text : '')} onClick={() => P.patch('header', { kpi: 'open' })}><span className="k">{k.label}</span><b style={{ color: k.color }}>{k.value}{k.unit}</b></button>)}
         <span style={{ flex: 1 }} />
         <button type="button" className="kl chev" data-testid="kpi-expand" aria-label={tr('ws.hdr.kpi_expand')} title={tr('ws.hdr.kpi_expand')} onClick={() => P.patch('header', { kpi: 'open' })}>{'\u25BE'}</button>
       </div>
@@ -41,6 +41,7 @@ export default function KpiStrip({ v }) {
           <div className="k">{k.label}</div>
           <div className="v" style={{ color: k.color }}>{k.value}<small>{k.unit}</small></div>
           <div className="d" style={k.subColor ? { color: k.subColor, fontWeight: 600 } : undefined}>{k.sub}</div>
+          {k.p6 ? <div className="d" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} style={k.p6.differs ? { color: '#B4451F', fontWeight: 600 } : undefined}>{k.p6.text}</div> : null}
           {k.action ? <button className="btn sm primary kpi-act" data-testid="kpi-action" onClick={(e) => { e.stopPropagation(); k.action.onClick(); }}>{k.action.label} ▸</button> : null}
         </div>
       ))}

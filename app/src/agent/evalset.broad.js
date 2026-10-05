@@ -146,9 +146,22 @@ export const BROAD_CASES = [
     { q: 'Run both envelope elevations at the same time', kind: 'parallelise', intent: { ids: ['A18', 'A19'] }, pending: true },
     { q: 'What if #A7 uses precast piles?', kind: 'change_method', intent: { ids: ['A7'], mode: 'precast' }, pending: true },
     { q: 'Switch #Envelope to prefabricated panels', kind: 'change_method', intent: { ids: ENVELOPE, mode: 'prefabricated' }, pending: true },
+    // FEAT-15 method per scope: "WBS <outline code>" (ext.F21 codes; Groundworks & foundations is WBS 2 on this demo), a code value, a resource
+    { q: 'use method B for WBS 2', kind: 'change_method', intent: { ids: GROUND, mode: 'b' }, pending: true },
+    { q: 'gunakan metode B untuk WBS 2', kind: 'change_method', intent: { ids: GROUND, mode: 'b' }, pending: true },
+    { q: 'use the precast method for code piling', kind: 'change_method', intent: { ids: PILING, mode: 'precast' }, pending: true },
+    { q: 'terapkan metode precast pada kode piling', kind: 'change_method', intent: { ids: PILING, mode: 'precast' }, pending: true },
     { q: 'What if monsoon downtime is 30%?', kind: 'weather_downtime', intent: { pct: 30, res: null, cal: 'wd5' }, pending: true },
     { q: '30% weather downtime on the piling rig', kind: 'weather_downtime', intent: { pct: 30, res: 'PIL', cal: null }, pending: true },
     { q: 'Assume 15% weather downtime on all excavator work', kind: 'weather_downtime', intent: { pct: 15, res: 'EXC', cal: null }, pending: true },
+    // T-04-08 mc_what_if: weather / downtime percentage WITH a risk cue = a Monte Carlo on a copy (P50 / P80 / P90); scope 'overall' unless a WBS is named; shape tri
+    { q: 'What if there is weather risk and can be down time around 10% for the overall schedule', kind: 'mc_what_if', intent: { pct: 10, shape: 'tri', scope: 'overall' }, pending: true },
+    { q: 'What if there is weather risk with about 12% downtime on the overall schedule, give P50/P80/P90', kind: 'mc_what_if', intent: { pct: 12, shape: 'tri', scope: 'overall' }, pending: true },
+    { q: 'Weather risk: downtime could be 15%, what is the P80 finish?', kind: 'mc_what_if', intent: { pct: 15, shape: 'tri', scope: 'overall' }, pending: true },
+    { q: 'Run a Monte Carlo with 20% weather downtime on Superstructure', kind: 'mc_what_if', intent: { pct: 20, shape: 'tri', scope: 'Superstructure' }, pending: true },
+    { q: 'What is the probability of finishing on time with 10% weather delay?', kind: 'mc_what_if', intent: { pct: 10, shape: 'tri', scope: 'overall' }, pending: true },
+    { q: 'bagaimana jika ada risiko cuaca sekitar 10% untuk seluruh jadwal', kind: 'mc_what_if', intent: { pct: 10, shape: 'tri', scope: 'overall' }, pending: true },
+    { q: 'bagaimana jika downtime cuaca bisa sekitar 10% di seluruh jadwal, beri P50/P80/P90', kind: 'mc_what_if', intent: { pct: 10, shape: 'tri', scope: 'overall' }, pending: true },
     { q: 'Compare: another piling rig vs two steel crews', kind: 'compare', intent: { whatIfs: [{ kind: 'add_resource', name: 'Piling rig 2', cap: 1, like: 'PIL' }, { kind: 'scale_resource', res: 'STL', cap: 6 }] }, pending: true },
     { q: 'Compare scenario A vs B vs C', kind: 'compare', intent: { whatIfs: ['A', 'B', 'C'] }, pending: true },
     // GEN-016 order-only strategies: durations kept, only the sequence of work varies; groups = explicit WBS tokens or null (default WBS groups)
