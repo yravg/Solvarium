@@ -3582,6 +3582,8 @@ export default {
   'agenttab.filter': 'filter',
   'agenttab.finish': ' · finish {finishLabel}',
   'agenttab.impact_vs_plan': ' · vs the levelled plan ({plan}); CPM {before}{unit} → {after}{unit} ({delta}{unit})',
+  'scenarios.pruned': '{n} older scenario(s) dropped by the scenario cap (pin a scenario in the Scenarios window to keep it)',
+  'scenarios.base_restored': 'Base schedule restored',
   'agenttab.accept_tip': 'Apply the edits to the open plan and keep them as a new scenario (Undo reverts)',
   'agenttab.show_on_gantt': 'Show on Gantt',
   'agenttab.kpi_finish': 'FINISH',
