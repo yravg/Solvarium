@@ -325,16 +325,46 @@ const CSTR_WORDS = [
   ['SNET', /start(?:s|ing)?\s+no\s+earlier\s+than|\bsnet\b/], ['SNLT', /start(?:s|ing)?\s+no\s+later\s+than|\bsnlt\b/],
   ['FNET', /finish(?:es|ing)?\s+no\s+earlier\s+than|\bfnet\b/], ['FNLT', /finish(?:es|ing)?\s+no\s+later\s+than|\bfnlt\b/],
   ['MSO', /must\s+start\s+on|\bmso\b/], ['MFO', /must\s+finish\s+on|\bmfo\b/], ['ALAP', /as\s+late\s+as\s+possible|\balap\b/],
+  // FEAT-13: Indonesian wording, and a delay to a calendar date reads as start no earlier than that date
+  ['SNET', /mulai\s+tidak\s+lebih\s+(?:awal|cepat)\s+dari|(?:delay|postpone|push|defer|tunda)\w*\s+.*?\b(?:to|until|till|sampai|hingga)\s+(?=\d|[a-z]+\s+\d)/], ['SNLT', /mulai\s+tidak\s+lebih\s+lambat\s+dari/],
+  ['FNET', /selesai\s+tidak\s+lebih\s+(?:awal|cepat)\s+dari/], ['FNLT', /selesai\s+tidak\s+lebih\s+lambat\s+dari/],
+  ['MSO', /harus\s+mulai\s+pada/], ['MFO', /harus\s+selesai\s+pada/],
 ];
+// FEAT-13: calendar dates in the prompt (dd/mm/yyyy, yyyy-mm-dd, 15 Jan 2027, Jan 15 2027, 15 Januari 2027), converted with the project start (day 0)
+const MONTHS = { jan: 1, januari: 1, january: 1, feb: 2, februari: 2, february: 2, mar: 3, maret: 3, march: 3, apr: 4, april: 4, may: 5, mei: 5, jun: 6, juni: 6, june: 6,
+  jul: 7, juli: 7, july: 7, aug: 8, agu: 8, agt: 8, agustus: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, okt: 10, oktober: 10, october: 10,
+  nov: 11, november: 11, dec: 12, des: 12, desember: 12, december: 12 };
+const MON = '(' + Object.keys(MONTHS).sort((a, b) => b.length - a.length).join('|') + ')\\.?';
+const DATE_RES = [
+  [new RegExp('\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b'), (m) => [+m[1], +m[2], +m[3]]],
+  [new RegExp('\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})\\b'), (m) => [+m[3], +m[2], +m[1]]],
+  [new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?[\\s-]+' + MON + '[\\s,-]+(\\d{4})\\b'), (m) => [+m[3], MONTHS[m[2]], +m[1]]],
+  [new RegExp('\\b' + MON + '\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})\\b'), (m) => [+m[3], MONTHS[m[1]], +m[2]]],
+];
+/** the first calendar date in a message -> { iso, utc } or null (an impossible date such as 31/02 is null) */
+export function parseCalendarDate(message) {
+  const lower = String(message || '').toLowerCase();
+  for (const [re, f] of DATE_RES) {
+    const m = lower.match(re); if (!m) continue;
+    const [y, mo, d] = f(m), utc = Date.UTC(y, mo - 1, d), back = new Date(utc);
+    if (!mo || back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return null;
+    return { iso: back.toISOString().slice(0, 10), utc };
+  }
+  return null;
+}
+const startUtcOf = (startDate) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : Date.UTC(2024, 6, 15); }; // state/schedule.js startUTC
 const cstrLabel = (c) => (c && c.type ? (c.type === 'ALAP' ? 'ALAP' : c.type + ' day ' + c.day) : '');
-export function parseConstraintIntent(message) {
+export function parseConstraintIntent(message, ctx = {}) { // ctx.startDate: 'yyyy-mm-dd' of day 0 (the app's start date), for a calendar date in the prompt
   const lower = String(message).toLowerCase();
-  if (/\b(?:remove|clear|delete|drop)\b.*\bconstraints?\b/.test(lower)) return { cstr: null, label: '' };
+  if (/\b(?:remove|clear|delete|drop|hapus)\b.*\b(?:constraints?|batasan)\b/.test(lower)) return { cstr: null, label: '' };
   const hit = CSTR_WORDS.find(([, re]) => re.test(lower));
-  const day = hit && (hit[0] === 'ALAP' ? [0, 0] : lower.match(/\bday\s+(\d+)\b/));
-  if (!day) return null;
-  const cstr = { type: hit[0], day: +day[1] };
-  return { cstr, label: cstrLabel(cstr) };
+  if (!hit) return null;
+  const grid = hit[0] === 'ALAP' ? [0, 0] : lower.match(/\b(?:day|hari)\s+(?:ke-?\s*)?(\d+)\b/);
+  if (grid) { const cstr = { type: hit[0], day: +grid[1] }; return { cstr, label: cstrLabel(cstr) }; }
+  const date = parseCalendarDate(lower);
+  if (!date) return null;
+  const cstr = { type: hit[0], day: Math.round((date.utc - startUtcOf(ctx.startDate)) / 86400000) };
+  return { cstr, label: cstrLabel(cstr) + ' (' + date.iso + ')', date: date.iso };
 }
 
 export function detectIntent(message) {
@@ -541,10 +571,10 @@ export const EDIT_OPS = ['multiply_duration', 'add_duration_days', 'set_duration
 // opOverride = { kind, value, resourceId? } from a model's tool call. It is
 // used only when the rule parser finds no operation in the message, so the
 // wording always wins over the model.
-export function resolveEditIntent(project, rawMessage, filtOverride, opOverride) {
+export function resolveEditIntent(project, rawMessage, filtOverride, opOverride, ctx = {}) { // ctx.startDate: day 0 for calendar dates (FEAT-13)
   const message = normalizeMessage(rawMessage, project); // autoresearch rewrites (synonyms, ID, abbreviations); identity at baseline
   let crew = parseCrewIntent(project, message);
-  const cons = crew ? null : parseConstraintIntent(message);
+  const cons = crew ? null : parseConstraintIntent(message, ctx);
   let { kind, value, source, pct: prodPct } = crew ? { kind: 'set_resource', value: crew.qty } : cons ? { kind: 'set_constraint', value: cons.cstr ? cons.cstr.day : 0 } : detectIntent(message);
   if (kind === 'unknown' && opOverride && EDIT_OPS.includes(opOverride.kind) && Number.isFinite(opOverride.value)) {
     ({ kind, value } = opOverride);
@@ -565,6 +595,11 @@ export function resolveEditIntent(project, rawMessage, filtOverride, opOverride)
   const warnings = [];
   if (filterIsEmpty(filt)) warnings.push('Empty scope — name a WBS phase, crew, or activity (use #).');
   else if (!targets.length) warnings.push('The scope matched zero activities.');
+  if (cons && cons.date && cons.cstr) { // FEAT-13: a date before day 0, or a non-working day on the calendar of a matched activity
+    const t = cons.cstr.day, offCal = targets.filter(a => { const c = (project.calendars || {})[a.cal || project.defaultCal]; return c && c.isWork && t >= 0 && t < c.isWork.length && !c.isWork[t]; });
+    if (t < 0) warnings.push(`${cons.date} is before the project start (day 0); the constraint would sit on day ${t}.`);
+    else if (offCal.length) warnings.push(`${cons.date} (day ${t}) is not a working day on the calendar of ${offCal.slice(0, 3).map(a => a.id).join(', ')}${offCal.length > 3 ? ' and ' + (offCal.length - 3) + ' more' : ''}; the engine moves the date to the next working day.`);
+  }
   const overCap = crew && crew.qty > crew.resource.cap;
   if (overCap) warnings.push(`${crew.resource.name} capacity is ${crew.resource.cap} — a demand of ${crew.qty} can never be scheduled.`);
   const op = crew ? { kind, value, resourceId: crew.resource.id, resourceName: crew.resource.name } : { kind, value, cstr: cons && cons.cstr };

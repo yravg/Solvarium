@@ -144,7 +144,7 @@ export const agentChatActions = {
           if (out.toolArgs) {
             // The model phrases the edit; agent.js decides it (wording and #mentions win).
             const norm = normalizeArgs(p, out.toolArgs, msg);
-            const r = Agent.resolveEditIntent(p, msg, norm.filter, norm);
+            const r = Agent.resolveEditIntent(p, msg, norm.filter, norm, { startDate: this.state.startDate });
             if (r.ok) {
               await this.agentReply({
                 role: 'agent', text: r.summary, chips: r.chips, matches: r.matches,
@@ -166,7 +166,7 @@ export const agentChatActions = {
           await this.agentReply({ role: 'agent', text: e.resetsAt ? tr('models.ai_limit', { time: new Date(e.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : prov.name + ' unavailable (' + e.message + ') — using the rule-based agent.', chips: [], mode: 'rules', warn: true });
         }
       }
-      const r = Agent.resolveEditIntent(p, msg);
+      const r = Agent.resolveEditIntent(p, msg, null, null, { startDate: this.state.startDate }); // FEAT-13: calendar dates count from the start date
       if (r.kind !== 'unknown') {
         gate('edit');
         this._agentTurn.intentKind = r.kind;
