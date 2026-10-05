@@ -153,13 +153,17 @@ export default function GanttTab({ v, ctx, app }) {
   const shown = win ? rows.slice(win.from, win.to) : rows, drawn = lazy ? shown.map(r => (csrc ? crit(lazy(r)) : lazy(r))) : shown;
   // ponytail: with stubs the planned-progress veil covers the bars in view; the phase and project percent need every bar, so they are left out
   const fills = playX != null ? playFills(lazy ? drawn.filter(r => !r.isGroup) : rows, playX, v.gtPlay.label.replace(/^\S+ /, ''), lazy ? '' : v.gtSum.barStyle) : null;
+  // UX-01 (strict review 2026-10-05): one toolbar row; playback is a strip closed by default (open while playing)
+  const [playOpen, setPlayOpen] = React.useState(false);
+  const playing = !!(ctx && ctx.an && ctx.an.timecost && ctx.an.timecost.playing);
+  const critPathOn = v.gtLayoutId === 'b:critical';
+  const tbBtn = { fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' };
   const body = (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '12px 18px' }}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
-        <div style={{ padding: '9px 14px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #EAE0CC', flex: 'none', flexWrap: 'wrap' }}>
-          <span style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60' }}>GANTT</span>
-          <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.gtCaption}</span>
+        <div className="gt-toolbar" data-testid="gantt-toolbar" style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid #EAE0CC', flex: 'none', flexWrap: 'nowrap', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'thin' }}>
+          <span title={v.gtCaption} style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60', flex: 'none' }}>GANTT</span>
           {v.gtFocus && v.gtFocus.back ? (
             <button type="button" onClick={v.gtFocus.back.onClick} data-testid="gantt-back-chip"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, border: '1px solid #9FB8A6', background: '#E6EFE7', color: '#2F6B4F', cursor: 'pointer', whiteSpace: 'nowrap' }}>
@@ -171,14 +175,17 @@ export default function GanttTab({ v, ctx, app }) {
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, border: '1px solid #C88A2D', background: '#FBF1DF', color: '#7A5314', cursor: 'pointer', maxWidth: 420, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr('gantttab.filter', { v0: v.gtFocus.label || tr('gantttab.selection'), v1: v.gtFocus.n ? (v.gtFocus.n !== v.gtFocus.of ? tr('gantttab.n_of_activities', { n: v.gtFocus.n, of: v.gtFocus.of }) : tr('gantttab.n_activities', { n: v.gtFocus.n })) : tr('gantttab.none_of_ids_are_in_this_project', { of: v.gtFocus.of }) })}{' '}<span aria-hidden="true">✕</span>
             </button>
           ) : null}
-          <div style={{ flex: 1 }} />
-          {legend.map(l => (
-            <span key={l.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: '#5C6B60' }}><span style={sx(l.swatch)} />{l.label}</span>
-          ))}
-          <div style={{ width: 1, height: 20, background: '#E0D6C2' }} />
-          <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }}>
+          <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3, flex: 'none' }}>
             {v.gtModeChips.map(mc => <button key={mc.key} data-testid={"gantt-mode-" + mc.key} onClick={mc.onClick} style={sx(mc.style)}>{mc.label}</button>)}
           </div>
+          {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
+          {v.gtActMode && v.gtLayoutPick ? <button type="button" data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))} style={{ ...tbBtn, borderColor: critPathOn ? '#D9482B' : '#D8CDB8', background: critPathOn ? '#D9482B' : 'transparent', color: critPathOn ? '#FFF3E8' : '#5C6B60' }}>{tr('ws.rvux.crit_path')}</button> : null}
+          <select data-testid="gantt-zoom-select" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} value={v.gtZoomKey || ''} onChange={e => { const z = v.gtZoomChips.find(x => x.key === e.target.value); if (z) z.onClick(); }} style={{ fontSize: 11, padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#FBF7EE', color: '#3E4B41', flex: 'none' }}>
+            {v.gtZoomKey == null ? <option value="">{tr('ws.rvux.timescale')}</option> : null}
+            {v.gtZoomChips.map(z => <option key={z.key} value={z.key}>{z.label}</option>)}
+          </select>
+          {ctx && v.gtActMode ? <button type="button" data-testid="gantt-play-strip" aria-expanded={playOpen || playing} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))} style={{ ...tbBtn, background: playOpen || playing ? '#EFE6D4' : 'transparent' }}>{playing ? '⏸' : '▶'} {tr('ws.rvux.playback')} {playOpen || playing ? '▴' : '▾'}</button> : null}
+          <div style={{ width: 1, height: 20, background: '#E0D6C2', flex: 'none' }} />
           {ctx && v.gtActMode ? <button type="button" data-testid="gantt-crit-toggle" aria-pressed={critOn} onClick={() => ctx.setAn('risk', { ganttColor: critOn ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid ' + (critOn ? '#D9482B' : '#D8CDB8'), background: critOn ? '#D9482B' : 'transparent', color: critOn ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{tr('gantt.crit_toggle')}</button> : null}
           {v.gtHasWbs ? <button onClick={v.gtWbsToggle} style={sx(v.gtWbsStyle)}>{v.gtWbsLabel}</button> : null}
           {v.gtTlMode ? (
@@ -209,7 +216,6 @@ export default function GanttTab({ v, ctx, app }) {
             </div>
           ) : null}
           {v.gtSort && v.gtSort.key && v.gtActMode ? <button type="button" data-testid="gt-sort-chip" onClick={v.gtSort.onClear} title={tr('spider.sort_clear')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #C88A2D', background: '#FBF1DF', color: '#7A5314', cursor: 'pointer' }}>{v.gtSort.label} ✕</button> : null}
-          {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
           {v.gtTlMode ? (
             <button onClick={v.gtTlExportPng} title={tr('gantttab.download_the_timeline_as_a_png_image')}
               style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ PNG</button>
@@ -220,14 +226,11 @@ export default function GanttTab({ v, ctx, app }) {
               {v.gtHasChangeBaseline ? '↻ baseline' : tr('gantttab.set_baseline')}
             </button>
           ) : null}
-          <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }}>
-            {v.gtZoomChips.map(z => <button key={z.key} onClick={z.onClick} style={sx(z.style)}>{z.label}</button>)}
-          </div>
           {v.gtActMode ? <input type="range" data-testid="gantt-zoom-slider" title={v.gtPpdValue + ' px/day'} min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, v.gtPpdValue))} onChange={e => v.gtPpdSlider(+Math.exp(+e.target.value).toFixed(2))} style={{ width: 90 }} /> : null}
           {v.gtActMode ? <button type="button" data-testid="gantt-export-svg" onClick={v.gtExportSvg} title={tr('gs.exportSvg')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ SVG</button> : null}
         </div>
         <WsEmbed app={app} kind="selector" />
-        {ctx && v.gtActMode ? <PlayBar ctx={ctx} /> : null}
+        {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
 
         {v.gtTlMode ? (
           <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -289,7 +292,7 @@ export default function GanttTab({ v, ctx, app }) {
               <>
                 <div style={{ display: 'flex', width: v.gtTotalW, height: 30 }}>
                   <div dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: v.gtRootRow || '#EFE6D4', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
-                    <span style={{ width: v.gtSumNameW, flex: 'none', padding: '0 6px 0 10px', fontSize: 11.5, fontWeight: 700, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>▾ {v.gtSum.name}</span>
+                    <span style={{ width: v.gtSumNameW, flex: 'none', padding: '0 6px 0 10px', fontSize: 11.5, fontWeight: 700, color: '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={v.gtSum.name}>▾ {v.gtSum.name}</span>
                     <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
                     <span style={{ width: v.gtDurW || 52, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 10, fontWeight: 600, color: '#16261F' }}>{v.gtSum.dur}</span>
                     <span style={{ width: v.gtSdW || 82, flex: 'none', padding: '0 6px', textAlign: 'end', fontFamily: mono, fontSize: 9.5, color: '#3E4B41' }}>{v.gtSum.sd}</span>
@@ -310,7 +313,7 @@ export default function GanttTab({ v, ctx, app }) {
                   <div key={r.key} data-rowkey={r.key} onClick={r.onClick} data-testid="gantt-group-row" data-gkey={r.gKey} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div dir={td} data-gt-table="1" style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: '#EFE6D4', paddingInlineStart: (r.lvl || 0) * 12, boxSizing: 'border-box', borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #E0D6C2' }}>
                       <span style={{ width: v.gtGrpNameW, flex: 'none', display: 'flex', alignItems: 'baseline', gap: 7, padding: '0 6px 0 10px', minWidth: 0 }}>
-                        <span style={{ fontSize: 11.5, fontWeight: 700, color: v.gtPhaseText || '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
+                        <span title={typeof r.gName === 'string' ? r.gName : undefined} style={{ fontSize: 11.5, fontWeight: 700, color: v.gtPhaseText || '#16261F', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.gName}</span>
                         <span style={{ fontFamily: mono, fontSize: 8.5, color: '#8A8264', whiteSpace: 'nowrap' }}>{r.gCount}</span>
                       </span>
                       <span style={{ width: v.gtCodeW || 48, flex: 'none' }} />
@@ -344,7 +347,7 @@ export default function GanttTab({ v, ctx, app }) {
                   <div key={r.key} data-rowkey={r.key} onClick={r.onClick} style={{ display: 'flex', width: v.gtTotalW, height: r.h, cursor: 'pointer' }}>
                     <div className="hv-rowcell" dir={td} data-gt-table="1" data-testid={r.aid ? 'gt-row-' + r.aid : undefined} data-aid={r.aid || undefined} style={{ position: v.gtStick === false ? 'relative' : 'sticky', left: 0, zIndex: 20, width: v.gtTableW, flex: 'none', display: 'flex', alignItems: 'center', background: r.tblBg, borderRight: '2px solid #D8CDB8', borderBottom: '1px solid #EFE6D4' }}>
                       <span data-ckey="id" style={{ width: v.gtIdW || 40, flex: 'none', textAlign: 'center', fontFamily: mono, fontSize: r.fs, fontWeight: 600, color: r.idColor }}>{r.id}</span>
-                      <span data-ckey="name" style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span data-ckey="name" title={typeof r.name === 'string' ? r.name : undefined} style={{ width: v.gtNameW, flex: 'none', padding: '0 6px', paddingInlineStart: 6 + (r.lvl || 0) * 12, boxSizing: 'border-box', fontSize: r.fs, color: r.nameColor || '#3E4B41', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {r.hasAsg ? <button type="button" data-testid={'gt-asg-' + r.aid} aria-expanded={r.asgOpen} title={tr('ws.f07.asg_toggle')} onClick={e => { e.stopPropagation(); r.onAsgToggle(); }}
                           style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, marginInlineEnd: 4, fontSize: 9, color: '#8A8264', width: 10 }}>{r.asgOpen ? '▾' : '▸'}</button> : null}{r.name}</span>
                       <span title={r.codeTitle || ''} style={{ width: v.gtCodeW || 48, flex: 'none', padding: '0 4px', textAlign: 'center', boxSizing: 'border-box' }}>
@@ -500,10 +503,13 @@ export default function GanttTab({ v, ctx, app }) {
         </div>
         )}
 
-        <div style={{ flex: 'none', padding: '7px 14px', borderTop: '1px solid #EAE0CC', display: 'flex', gap: 14, fontFamily: mono, fontSize: 9.5, color: '#8A8264' }}>
-          <span>{v.gtFootLeft}</span>
+        <div data-testid="gantt-foot" style={{ flex: 'none', padding: '5px 14px', borderTop: '1px solid #EAE0CC', display: 'flex', alignItems: 'center', gap: 12, fontFamily: mono, fontSize: 9.5, color: '#8A8264', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+          <span title={v.gtCaption + ' · ' + v.gtFootLeft} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.gtFootLeft}</span>
           <div style={{ flex: 1 }} />
-          <span>{v.gtFootRight}</span>
+          {legend.map(l => (
+            <span key={l.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#5C6B60', flex: 'none' }}><span style={sx(l.swatch)} />{l.label}</span>
+          ))}
+          <span title={v.gtFootRight} style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.gtFootRight}</span>
         </div>
         {v.gtActMode && v.gtStatus ? <div data-testid="gantt-status" style={{ flex: 'none', padding: '4px 14px', borderTop: '1px solid #EAE0CC', fontFamily: mono, fontSize: 9.5, color: '#5C6B60', background: '#F6F0E2', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.gtStatus}<span ref={curStat} data-testid="gantt-status-cursor" /></div> : null}
       </div>

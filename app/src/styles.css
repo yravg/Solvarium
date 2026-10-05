@@ -383,3 +383,23 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .fuse button { flex: none; height: 20px; padding: 0 9px; border: 0; border-radius: 4px; background: transparent; font: 500 11px var(--font-mono); color: var(--text); white-space: nowrap; cursor: pointer; }
 .fuse button:hover { background: var(--card-2); }
 .fuse button.on { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+/* strict review 2026-10-05 (T-02-07) UX-09: KPI chips never squeeze their text; below 1600 px Search is an icon (accessible name kept) and the
+   next-step "Ask agent to accelerate" lives in the Optimize menu */
+.kpis-chips .kc { flex: none; min-width: max-content; }
+.hdr-wide { display: inline-flex; }
+@media (max-width: 1599px) {
+  .gtop[data-nav="groups"] .hdr-search .t, .gtop[data-nav="groups"] .hdr-search kbd { display: none; }
+  .hdr-wide { display: none; }
+}
+@media (min-width: 1600px) { .hdr-narrow { display: none; } }
+/* UX-01: the Gantt toolbar is one row (it scrolls sideways when narrow) and the compact selector bar under it is one row too */
+.gt-toolbar > * { flex: none; }
+.gt-toolbar button { white-space: nowrap; }
+.c01-selbar.compact { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding: 4px 10px; }
+.c01-selbar.compact .c01-sel { flex: none; }
+.c01-selbar.compact .c01-lbl { white-space: nowrap; }
+.c01-selbar.compact .c01-sel .c01-in { max-width: 190px; }
+/* UX-09 at narrow widths: whole chips drop out (lowest priority first) instead of overlapping Level / Optimize; each keeps its tooltip elsewhere */
+.kpis.kpis-chips { overflow: hidden; }
+@media (max-width: 1365px) { .kpis-chips [data-testid="kpi-cost"], .kpis-chips [data-testid="kpi-cpm"] { display: none; } }
+@media (max-width: 1099px) { .kpis-chips [data-testid="kpi-over"], .kpis-chips [data-testid="kpi-dur"] { display: none; } }
