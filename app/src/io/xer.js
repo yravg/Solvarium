@@ -44,7 +44,7 @@ export function parseXER(text) {
   if (!lines.length || !lines[0].startsWith('ERMHDR')) throw new Error('not an XER file (missing ERMHDR)');
   const h = lines[0].split('\t');
   const header = { raw: lines[0], version: h[1] || '', date: h[2] || '', kind: h[3] || '', user: h[4] || '', db: h[5] || '', dbName: h[6] || '', product: h[7] || '', currency: h[8] || '' };
-  const tables = {};
+  const tables = Object.create(null); // QA-01: names come from the file; a plain {} lets %T __proto__ reach Object.prototype
   let cur = null;
   for (let i = 1; i < lines.length; i++) {
     const L = lines[i];
@@ -54,7 +54,7 @@ export function parseXER(text) {
     else if (tag === '%F') { if (cur) cur.fields = L.slice(3).split('\t').map(f => f.trim()); }
     else if (tag === '%R') {
       if (!cur) continue;
-      const v = L.slice(3).split('\t'), row = {};
+      const v = L.slice(3).split('\t'), row = Object.create(null);
       for (let k = 0; k < cur.fields.length; k++) row[cur.fields[k]] = k < v.length ? v[k] : '';
       cur.rows.push(row);
     } else if (tag === '%E') break;

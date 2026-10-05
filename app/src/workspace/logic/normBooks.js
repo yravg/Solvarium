@@ -7,7 +7,8 @@
 import * as RM from './resModel.js';
 import { solveCPM, computeCosts } from '../../engine/engine.js';
 import { writeXlsx } from '../../analysis/quality/xlsx.js';
-import { unzipSync, strFromU8 } from 'fflate';
+import { strFromU8 } from 'fflate';
+import { safeUnzip } from '../../io/safeZip.js';
 import { toU8, parseSharedStrings, listSheets, parseSheet } from '../../io/xlsxGantt.js';
 
 export const KINDS = ['productivity', 'consumption', 'unitcost', 'crew', 'calendar', 'phase'];
@@ -68,7 +69,7 @@ const HEAD = ['Book', 'Kind', 'Version', 'Organisation', 'Key', 'Value', 'Unit',
 export const booksToSheets = (books) => [{ name: 'Norms', rows: [HEAD, ...books.flatMap(b => b.rows.map(r => [b.code, b.kind, b.version, b.organisation, r.key, r.value, r.unit || '', r.note || '']))] }];
 /** one sheet "Norms" (the export layout) back to books; rows of one Book code form one book */
 export function readBooksXlsx(buf) {
-  let pkg; try { pkg = unzipSync(toU8(buf)); } catch { return { books: [], problems: [{ code: 'not_xlsx', detail: '' }] }; }
+  let pkg; try { pkg = safeUnzip(toU8(buf)); } catch { return { books: [], problems: [{ code: 'not_xlsx', detail: '' }] }; }
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const sheet = listSheets(pkg).find(s => pkg[s.path]); if (!sheet) return { books: [], problems: [{ code: 'not_xlsx', detail: '' }] };
   const { rows } = parseSheet(strFromU8(pkg[sheet.path]), sst);

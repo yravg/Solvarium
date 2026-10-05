@@ -2,7 +2,8 @@
 // Remaining Duration / Start / Finish / Total Float" export. The standard readers in xlsxGantt.js stay first in line and
 // are never edited by a template; this registry only handles files they refuse. Built-in templates are frozen; learned
 // ones (phase 2) are added beside them and can never replace a built-in id.
-import { unzipSync, strFromU8 } from 'fflate';
+import { strFromU8 } from 'fflate';
+import { safeUnzip } from './safeZip.js';
 import { toU8, listSheets, parseSharedStrings, isDate1904, parseSheet, sheetCandidates, buildTaskProject, parseTextDate } from './xlsxGantt.js';
 
 const DATE1904_OFFSET = 1462;
@@ -68,7 +69,7 @@ export function headerFingerprint(rows, maxRow = 60) {
 
 /** Try one template on a workbook. Returns { project, meta } or null when the template does not fit. */
 export function applyTemplate(template, input, opts = {}) {
-  const pkg = unzipSync(toU8(input));
+  const pkg = safeUnzip(toU8(input));
   const sheets = listSheets(pkg);
   const sst = parseSharedStrings(pkg['xl/sharedStrings.xml'] && strFromU8(pkg['xl/sharedStrings.xml']));
   const date1904 = isDate1904(pkg);
