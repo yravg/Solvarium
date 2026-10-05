@@ -6,7 +6,8 @@ import { simFacts } from '../analysis/reports/pack.js';
 import { convergence } from '../analysis/risk/sensitivity.js';
 import { runFingerprint } from '../analysis/risk/fingerprint.js';
 import { impact, validateFragnet, nextEventId, floatPaths, overlayRows, MIP_TIA } from '../analysis/forensics/tia.js';
-import { recoveryPlan, recoveryByOptimiser } from '../analysis/forensics/recovery.js';
+import { recoveryPlan, recoveryByOptimiser, recoveryAsync } from '../analysis/forensics/recovery.js';
+import { BIG as BIG_RECOVERY } from '../workspace/logic/offPage.js';
 import { tfWd, dmy, sgn, addDaysIso, daysBetweenIso, milestoneIds } from '../analysis/forensics/rev.js';
 import { statusUpdate } from '../analysis/progress/status.js';
 import { parseProgressCsv } from '../analysis/progress/pulls.js';
@@ -123,8 +124,10 @@ export function draftFragnet(q, project, startDate) {
   return { host, after, ev: { id: 'DRAFT', title, date: d ? isoOf(d) : addDaysIso(startDate, project.dataDate | 0), tag: 'neutral', fragnet: { acts: [{ id: 'F1', name: title, dur: +dur[1] }], links: [], ties } } };
 }
 /** Impact of one delay event on the open project: an event of the TIA store named in the question, else a draft from the sentence.
- *  A draft whose request says "save" is stored through `save(ev)` as the next free event of the TIA library (TIA-001). */
-export function fragnetAnswer(q, env, { events = [], save = null } = {}) {
+ *  A draft whose request says "save" is stored through `save(ev)` as the next free event of the TIA library (TIA-001).
+ *  NFR-003: with `offPage: true` the recovery search of a project of 2,000 activities or more runs in a worker (recoveryAsync) and the answer
+ *  is a promise; without it (and under 2,000 activities) the answer is synchronous, as before. */
+export function fragnetAnswer(q, env, { events = [], save = null, offPage = false } = {}) {
   const p = env.project, meta = env.meta, r0 = { label: meta.rev, startDate: meta.startDate, project: p };
   const named = events.find(e => new RegExp('\\b' + esc(e.id) + '\\b', 'i').test(q)) || (/\b(latest|last)\b/i.test(q) && events.length ? [...events].sort((a, b) => String(a.date).localeCompare(String(b.date))).pop() : null);
   const dr = named ? { ev: named } : draftFragnet(q, p, meta.startDate);
@@ -139,7 +142,11 @@ export function fragnetAnswer(q, env, { events = [], save = null } = {}) {
   const moved = im.rows.filter(x => x.id !== finish.id && x.days), paths = floatPaths(base, impacted);
   const chain = (ids) => (ids.length > 4 ? `${ids[0]} → … → ${ids[ids.length - 1]} (${ids.length} activities)` : ids.join(' → '));
   const rec = finish.days > 0 ? recoveryPlan(r0, [ev]) : null;
-  let ro = null; if (rec) try { ro = recoveryByOptimiser(r0, [ev], { budgetMs: 2000 }); } catch { ro = null; } // TIA-006: the search never fails the answer
+  const RO = { budgetMs: 2000 }, later = rec && offPage && p.activities.length >= BIG_RECOVERY;
+  if (later) return recoveryAsync(r0, [ev], RO).then(ro => fragnetText(ro), () => fragnetText(null));
+  let ro = null; if (rec) try { ro = recoveryByOptimiser(r0, [ev], RO); } catch { ro = null; } // TIA-006: the search never fails the answer
+  return fragnetText(ro);
+  function fragnetText(ro) {
   const acts = ev.fragnet.acts.map(a => `${a.name} ${a.dur} wd`).join(', '), ties = ev.fragnet.ties.map(t => `${t.from} → ${t.to}`).join(', ');
   const lines = [
     `\n\n**Fragnet** ${named || keep ? ev.id + ' ' + (ev.title || '') : 'draft'} (${dmy(ev.date)}): ${acts}; tie-ins ${ties}.`,
@@ -160,6 +167,7 @@ export function fragnetAnswer(q, env, { events = [], save = null } = {}) {
     visual: { ...overlayRows(im, 8), ev: daysBetweenIso(meta.startDate, ev.date), evIso: ev.date }, // TIA-004: the split bars the reply draws
     meta: `TIA prospective · ${MIP_TIA} · ${meta.rev}`, ref: { ...TIA_REF, label: TIA_REF.label + ' · ' + meta.rev },
   };
+  }
 }
 
 // ------------------------------------------------------------------ progress
@@ -243,7 +251,7 @@ export function progressLive(app, q, env) {
 export async function live(app, key, msg, env, ctx) {
   if (key === 'fragnet') {
     let events = [], st = null; try { st = (await import('../views/analysis/forensics/useRevisions.js')).tiaStoreFor(ctx); events = st.events() || []; } catch { events = []; }
-    env.live = fragnetAnswer(msg, env, { events, save: canEditNow(app) && st ? (ev) => st.saveEvent(ev) : null });
+    env.live = await fragnetAnswer(msg, env, { events, save: canEditNow(app) && st ? (ev) => st.saveEvent(ev) : null, offPage: true });
   } else if (key === 'progress') env.live = progressLive(app, msg, env);
   else {
     const [C, { startSimulation }] = await Promise.all([import('../views/analysis/risk/common.jsx'), import('../analysis/risk/mcPool.js')]);
