@@ -2,6 +2,7 @@
 // the threshold, basis, unit and drag calendar are saved on the project (ext.F06) and the Gantt reads the threshold.
 import React from 'react';
 import { reviewModel, consistency, fnltExample, dragSamples, dragTable } from '../logic/floatReview.js';
+import { offPageThen } from '../logic/offPage.js';
 import { tableToCsv, tableToXlsx } from '../logic/tableExport.js';
 import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.js';
 import { effectiveReview, applyReview } from '../logic/critThreshold.js';
@@ -47,10 +48,12 @@ export default function F06Window({ api }) {
     const start = startDateOf(api);
     try { setModel(reviewModel(project, start, { ...saved, withDrag: false })); } catch (e) { setModel({ ok: false, error: String(e && e.message || e), rows: [], counts: { critical: 0, total: 0 } }); }
     setBusy(true);
+    // FEAT-27 / NFR-003: from 2,000 activities the drag pass runs in the offPage worker (job review); a changed schedule drops it
     const h = setTimeout(() => {
       if (dead) return;
-      try { setModel(reviewModel(project, start, saved)); } catch (e) { /* keep the float table */ }
-      setBusy(false);
+      const done = (m) => { if (!dead) { setModel(m); setBusy(false); } };
+      try { Promise.resolve(offPageThen(project.activities.length, 'review', [project, start, saved], () => reviewModel(project, start, saved), () => !dead, done, () => setBusy(false))).catch(() => setBusy(false)); }
+      catch (e) { setBusy(false); /* keep the float table */ }
     }, 20);
     return () => { dead = true; clearTimeout(h); };
   }, [project, key]); // eslint-disable-line react-hooks/exhaustive-deps
