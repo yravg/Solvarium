@@ -345,6 +345,7 @@ const P = {
   'ws.f17.fx_agg': ['Preview: centre {name} peak {a} to {b}.', 'Pratinjau: puncak pusat {name} {a} menjadi {b}.'],
   'ws.f17.fx_agg_none': ['This resource is in no centre: nothing changes.', 'Sumber daya ini tidak ada di pusat mana pun: tidak ada yang berubah.'],
   'ws.f17.fx_use': ['Preview: the levelled project is {a} working hours now, {b} with this resource unlimited. Still priced: {cost}.', 'Pratinjau: proyek yang diratakan {a} jam kerja sekarang, {b} dengan sumber daya ini tak terbatas. Tetap dihitung biayanya: {cost}.'],
+  'ws.f17.fx_use_wait': ['Preview: levelling {n} activities twice in the background… the line appears when both runs end', 'Pratinjau: meratakan {n} aktivitas dua kali di latar belakang… barisnya muncul saat kedua proses selesai'],
   'ws.f17.fx_use_day': ['This flag acts on the Spider calculation; the day-grid levelling does not read it. Still priced: {cost}.', 'Bendera ini bekerja pada perhitungan Spider; perataan kisi hari tidak membacanya. Tetap dihitung biayanya: {cost}.'],
   'ws.f17.f_notify': ['Notify', 'Beri tahu'],
   'ws.f17.f_email': ['E-mail', 'E-mail'],
