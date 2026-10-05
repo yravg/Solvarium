@@ -340,6 +340,7 @@ const p = E.buildConstruction();
   const pills = A.splitHashPills('Delay #drainage by 2 weeks and touch #"Groundworks & foundations"');
   check('splitHashPills yields pill for #drainage', pills.some(x => x.type === 'pill' && x.value === '#drainage'), JSON.stringify(pills));
   check('splitHashPills yields quoted multi-word pill', pills.some(x => x.type === 'pill' && /Groundworks/.test(x.value)), JSON.stringify(pills));
+  check('a full stop after a #mention is not part of the pill, a dot inside it is', JSON.stringify([A.splitHashPills('Crash #Jacket. Then #A1.2.').filter(x => x.type === 'pill').map(x => x.value), M.parseSegments('Crash #Jacket. Then #A1.2. ').filter(x => x.type === 'mention').map(x => x.value)]) === '[["#Jacket","#A1.2"],["Jacket","A1.2"]]');
 
   // 6–8. sample intents
   check('matchQuery modes sample', A.matchQuery(p, 'apply modes sample')?.type === 'modes_sample');

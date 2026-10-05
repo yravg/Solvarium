@@ -1401,7 +1401,7 @@ export function estimateProposalImpact(project, proposal, solve, spanFn) {
  */
 export function splitHashPills(text) {
   const s = String(text || '');
-  const re = /#(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9][A-Za-z0-9 &./_-]*?)\u200B|([A-Za-z0-9][\w&./-]*))/g;
+  const re = /#(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9][A-Za-z0-9 &./_-]*?)\u200B|([A-Za-z0-9](?:[\w&/-]|\.(?=[\w&/-]))*))/g; // a dot belongs to the token only when more of it follows (#A1.2, not the stop in "#Jacket.")
   const parts = [];
   let last = 0, m;
   while ((m = re.exec(s))) {
