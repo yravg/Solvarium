@@ -54,8 +54,8 @@ class CountedWorker {
 globalThis.Worker = CountedWorker;
 
 // the page's own levellings, counted inside the engine modules of the page bundle
-const page = globalThis.__page = { rsc: 0, airl: 0, solver: 0 };
-const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.js$/, 'solveSpiderRsc', 'rsc'], [/engine[\\/]engine\.js$/, 'airl', 'airl'], [/engine[\\/]arcl\.js$/, 'createSolver', 'solver']];
+const page = globalThis.__page = { rsc: 0, airl: 0, solver: 0, drag: 0 };
+const COUNT = [[/analysis[\\/]parity[\\/]spiderRsc\.js$/, 'solveSpiderRsc', 'rsc'], [/engine[\\/]engine\.js$/, 'airl', 'airl'], [/engine[\\/]arcl\.js$/, 'createSolver', 'solver'], [/analysis[\\/]parity[\\/]spiderDrag\.js$/, 'computeSpiderDrag', 'drag']];
 const counting = { name: 'count-page-levellings', setup(b) {
   for (const [filter, fn, key] of COUNT) b.onLoad({ filter }, (a) => {
     const src = readFileSync(a.path, 'utf8'), head = 'export function ' + fn + '(';
@@ -74,6 +74,7 @@ export * as S from ${at('alerts/store.js')};
 export { offPageThen, offPage } from ${at('workspace/logic/offPage.js')};
 export * as MST from ${at('workspace/logic/resMaster.js')};
 export * as PM from ${at('workspace/logic/perfMonitor.js')};
+export { reviewModel } from ${at('workspace/logic/floatReview.js')};
 export { levelAsync as spiderLevelAsync } from ${at('analysis/parity/spiderDragPool.js')};
 export * as MC from ${at('analysis/risk/mcPool.js')};
 export { fragnetAnswer } from ${at('agent/analysisLive.js')};
@@ -408,6 +409,19 @@ console.log('NFR-003 the Drag Lab table leaves the page');
   eq([ts.pending, ts.rows, spawned.offpage - s0, page.airl > 0], [undefined, PE.computeDragTable(sm.project, { mode: 'airl', order: sm.order }).rows, 0, true], 'under 2,000 activities the table is made at once on the page');
   const appSrc = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   ok(appSrc.includes('dlTableSrc.pending ?') && appSrc.includes('rows in the background, the page stays free'), 'the Drag Lab caption says the rows are being computed in the background');
+}
+
+console.log('FEAT-27 the F06 float review drag leaves the page');
+{
+  // F06Window: the float table at once, then reviewModel with Spider drag (one CPM per activity) through offPageThen(job review)
+  const run = (p) => new Promise((res) => { const r = kit.offPageThen(p.activities.length, 'review', [p, '2024-01-01', {}], () => kit.reviewModel(p, '2024-01-01', {}), () => true, res); });
+  let s0 = spawned.offpage; page.drag = 0;
+  const p = chain(2000), m = await run(p);
+  eq([spawned.offpage - s0, page.drag, m.ok, m.rows.length, m.rows.every(r => r.dragH != null)], [1, 0, true, 2000, true], 'on 2,000 activities the drag review is made in one worker, the page computes no drag');
+  s0 = spawned.offpage; page.drag = 0;
+  const q = chain(50), mq = await run(q);
+  eq([spawned.offpage - s0, page.drag, mq.rows.length], [0, 1, 50], 'under 2,000 activities it is made at once on the page, as before');
+  ok(readFileSync(new URL('../src/workspace/windows/F06Window.jsx', import.meta.url), 'utf8').includes("offPageThen(project.activities.length, 'review'"), 'F06Window asks for the drag through offPageThen (job review)');
 }
 
 console.log('NFR-003 the resource-constrained Monte Carlo is already off the page');
