@@ -4,6 +4,7 @@
 import { calcState } from '../workspace/logic/calcState.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';
 import * as RV from '../workspace/logic/rightViews.js';
+import { commitEdit } from './commit.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 // "Recalculate diagrams automatically" (project properties, ext.F23.autoRecalc, default on)
@@ -31,45 +32,23 @@ export const workspaceActions = {
     const cpm = E.solveCPM(edited);
     const ms = Math.round((now() - t0) * 10) / 10;
     if (!cpm.ok) return { ok: false, error: cpm.error || 'schedule cannot be solved' };
-    this.snapUndo(label);
     // auto-recalc off: the diagrams (F55) keep showing the last calculation until the next one; the status bar says "edited"
     const auto = autoRecalcOf(edited);
     if (auto) this._calcSnap = null; else if (!this._calcSnap) this._calcSnap = { project: this.project, cpm: this.baseline };
     calcState.edited({ autoRecalc: auto, ms, n: edited.activities.length });
-    const unit = edited.defaultCal === 'wd5' ? 'wd' : 'd', after = edited.defaultCal === 'wd5' ? cpm.makespanWd : cpm.makespan;
-    this.toastUndo(label + ' · ' + this._undo.before + ' → ' + after + ' ' + unit);
-    const hadSpiderPlan = !!this.spiderRunOf(this.leveled);
-    this.project = this.spiderSyncEdit(edited); this.baseline = cpm;
-    this.order = E.makeOrder(edited, 'LST'); this.orderRule = 'LST';
-    this.leveled = null; this.levelEvents = null; this._opt = null; this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
-    this.stopLoop();
-    this.setState(s => ({
-      display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 },
-      draftErrors: [], draft: null, editRev: s.editRev + 1, selection: null, lastMove: null,
-      dragLab: { ...s.dragLab, zeroed: null, results: {} }, convRev: s.convRev + 1,
-    }));
-    this.parityStale(label + ' applied');
-    if (hadSpiderPlan && this.spiderOn()) this.spiderLevelRun({}, { silent: true });
-    this.pushUpdate('data', label, edited.activities.length + ' activities');
+    commitEdit(this, label, edited, { cpm }); // the one commit path (state/commit.js)
     return { ok: true, cpm };
   },
   // IMP-007: above the lazy threshold (and up to LAZY.worker) the edit is on screen at once and its CPM comes back from a worker (workspace/logic/cpmBig.js), so the page
   // is never held by the solve. Until the answer the dates are the previous calculation; an answer for a project that is no longer the open one
   // is dropped; a schedule that cannot be solved is undone and the reason shown. Returns { ok, cpm: the previous result, pending: Promise }.
   wsCommitBig(edited, label) {
-    const n = edited.activities.length, auto = autoRecalcOf(edited), t0 = now();
-    this.snapUndo(label);
-    const before = this._undo.before, hadSpiderPlan = !!this.spiderRunOf(this.leveled);
+    const n = edited.activities.length, auto = autoRecalcOf(edited), t0 = now(), hadSpiderPlan = !!this.spiderRunOf(this.leveled);
     if (auto) this._calcSnap = null; else if (!this._calcSnap) this._calcSnap = { project: this.project, cpm: this.baseline };
-    const p = this.project = this.spiderSyncEdit(edited);
+    // the one commit path with the CPM still to come: the baseline and order stay until the worker answers; toast, parity, re-level and feed follow then
+    const { project: p } = commitEdit(this, label, edited, { cpm: false, order: null, toast: false, parity: false, relevel: false, update: false });
+    const before = this._undo.before;
     unsolved.add(p);
-    this.leveled = null; this.levelEvents = null; this._opt = null; this.conv = []; this.log = []; this._dragCache = {}; this._critCache = null;
-    this.stopLoop();
-    this.setState(s => ({
-      display: 'cpm', anim: { ...s.anim, phase: 'idle', playing: false, cursor: 0 },
-      draftErrors: [], draft: null, editRev: s.editRev + 1, selection: null, lastMove: null,
-      dragLab: { ...s.dragLab, zeroed: null, results: {} }, convRev: s.convRev + 1,
-    }));
     this.toastUndo(label + ' · calculating ' + n + ' activities…', 600000);
     const pending = this.wsSolveBig(label, (cpm) => {
       calcState.edited({ autoRecalc: auto, ms: Math.round(now() - t0), n });
