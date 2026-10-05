@@ -23,7 +23,7 @@ console.log('the list');
 ok(DID_UPDATE.map(e => e.id).join() === 'liveSync,urlWrite,ribbonReset,dcmaUnblock,dcmaRescore,playClock,playPauseOnTab,updatesPersist,calcPersist,agentBrain,agentSessionSave',
   'eleven named effects, in the order of the old inline body');
 ok(DID_UPDATE.filter(e => e.sets).map(e => e.id).join() === 'ribbonReset,playPauseOnTab,agentSessionSave', 'the three that set state are marked');
-ok(/componentDidUpdate\(prevProps, prevState\) \{\s*runDidUpdate\(this, prevState\);[^\n]*\n\s*\}/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'App.componentDidUpdate is one call');
+ok(/componentDidUpdate\(prevProps, prevState\) \{\s*updateEffects\.runDidUpdate\(this, prevState\);[^\n]*\n\s*\}/.test(readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')), 'App.componentDidUpdate is one call');
 
 console.log('an update with nothing changed');
 {

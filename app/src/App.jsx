@@ -50,7 +50,7 @@ import { dataCrashError as crashError } from './crash/validate.js';
 import { parsePredText, describeLinks } from './util/preds.js';
 import { pickNextAction } from './util/shell.js';
 import { S, TW_DEFAULTS, readUpdates, contractError, DS_LABEL } from './state/shared.js';
-import { runDidUpdate } from './state/didUpdate.js';
+import * as updateEffects from './state/didUpdate.js'; // not a mixin group: the named effects of componentDidUpdate
 import { mixin } from './state/mixin.js';
 import { validViewActions } from './state/validView.js';
 import { ganttViewActions } from './state/ganttView.js';
@@ -162,7 +162,7 @@ export default class App extends React.Component {
     if (this.modelStore && this.modelStore.usage) this.modelStore.usage().then(aiUsage => this.setState(s => ({ agent: { ...s.agent, aiUsage } }))).catch(() => {});
   }
   componentDidUpdate(prevProps, prevState) {
-    runDidUpdate(this, prevState); // the named effects of an update, in order (state/didUpdate.js, CODE-20)
+    updateEffects.runDidUpdate(this, prevState); // the named effects of an update, in order (state/didUpdate.js, CODE-20)
   }
   // A preset is a task: it starts its own chat so the history title carries the preset name.
   startPreset(pr, extra) {
