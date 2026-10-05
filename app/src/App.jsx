@@ -11,6 +11,7 @@ import Header from './views/Header.jsx';
 import AgentTab from './views/AgentTab.jsx';
 import ModelSetupTab from './views/ModelSetupTab.jsx';
 import TeamTab from './views/TeamTab.jsx';
+const MobileDigest = React.lazy(() => import('./views/MobileDigest.jsx')); // FEAT-10 /#tab=mobile
 import KpiStrip from './views/KpiStrip.jsx';
 import SimulateTab from './views/SimulateTab.jsx';
 import HowTab from './views/HowTab.jsx';
@@ -678,6 +679,7 @@ export default class App extends React.Component {
   }
 
   render() {
+    if (this.state.tab === 'mobile') return <React.Suspense fallback={null}><MobileDigest app={this} /></React.Suspense>; // FEAT-10: phone digest, no desktop shell
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
     return (

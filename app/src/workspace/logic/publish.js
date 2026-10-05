@@ -7,6 +7,7 @@ import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
 import { simpleGanttModel, firstWorkDay } from './ganttModel.js';
 import { tableToCsv } from './tableExport.js';
 import { isoAddDays as isoOf } from '../../util/dates.js';
+import { digestModel } from './digest.js';
 
 const DAY = 86400000;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -49,12 +50,16 @@ export function pageRows(ctx) {
   return ctx.project.activities.map(a => { const s = firstWorkDay(ctx.project, a, sc.S[a.id] ?? 0), f = Math.max(sc.F[a.id] ?? s, s); return [a.id, a.name, a.wbs || '', a.dur, isoOf(ctx.startISO, s), isoOf(ctx.startISO, a.dur > 0 ? f - 1 : s), ctx.cpm.TF ? ctx.cpm.TF[a.id] : '', crit.has(a.id) ? 'yes' : '']; });
 }
 
-const CSS = ':root{--bg:#fbf7ee;--ink:#14332c;--mut:#5c6b60;--line:#d8cdb8;--acc:#1f6f5c;--crit:#d9482b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}h1{font-size:18px;margin:0}header span{color:var(--mut);font-size:12px}nav{display:flex;gap:4px;padding:8px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}nav button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}nav button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}main{padding:16px 20px}section[hidden]{display:none}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #eae0cc;padding:4px 8px;text-align:left}th{background:#f6f0e2;position:sticky;top:0}.svgpage{overflow:auto;border:1px solid var(--line);background:#fff;margin-bottom:12px}.svgpage svg{display:block}label{display:block;margin:8px 0 2px;color:var(--mut);font-size:12px}input,select,textarea{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}textarea{width:min(520px,100%);min-height:70px}button.go{margin-top:10px;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer;font:inherit}.note{border-left:3px solid var(--acc);padding:2px 10px;margin:6px 0;background:#fff}.foot{color:var(--mut);font-size:12px;margin-top:18px}';
+const CSS = ':root{--bg:#fbf7ee;--ink:#14332c;--mut:#5c6b60;--line:#d8cdb8;--acc:#1f6f5c;--crit:#d9482b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}h1{font-size:18px;margin:0}header span{color:var(--mut);font-size:12px}nav{display:flex;gap:4px;padding:8px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}nav button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}nav button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}main{padding:16px 20px}section[hidden]{display:none}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #eae0cc;padding:4px 8px;text-align:left}th{background:#f6f0e2;position:sticky;top:0}.svgpage{overflow:auto;border:1px solid var(--line);background:#fff;margin-bottom:12px}.svgpage svg{display:block}label{display:block;margin:8px 0 2px;color:var(--mut);font-size:12px}input,select,textarea{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}textarea{width:min(520px,100%);min-height:70px}button.go{margin-top:10px;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer;font:inherit}.note{border-left:3px solid var(--acc);padding:2px 10px;margin:6px 0;background:#fff}.foot{color:var(--mut);font-size:12px;margin-top:18px}'
+  // FEAT-10: the digest tab and a phone layout (390 px): tiles in two columns, tables scroll sideways, nav wraps, the SVG pages scroll inside their box
+  + '.dg h2{font-size:15px;margin:16px 0 6px}.dg ul{list-style:none;margin:0;padding:0}.dg li{display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid #eae0cc;padding:6px 0}.dg li span{color:var(--mut);font-size:12px;white-space:nowrap}.tile.bad b{color:var(--crit)}.tile.good b{color:var(--acc)}.up{color:var(--crit)}.down{color:var(--acc)}'
+  + '@media (max-width:640px){header{padding:10px 12px}h1{font-size:16px}nav{padding:6px 12px}main{padding:10px 12px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile b{font-size:18px}section table{display:block;overflow-x:auto;white-space:nowrap}header span{flex-basis:100%}textarea{width:100%}}';
 /** the viewer page's one inline script, as written into the page (deploy/serve.mjs allows exactly this text by its sha256 in the CSP, QA-06) */
 export const viewerScript = () => JS.replace(/<\/script/gi, '<\\/script');
 const JS = `(function(){var D=JSON.parse(document.getElementById('d').textContent);
 function $(s){return document.querySelector(s)}
 document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('nav button').forEach(function(x){x.setAttribute('aria-selected',x===b)});document.querySelectorAll('main>section').forEach(function(s){s.hidden=s.id!==b.dataset.t})})});
+function show(t){var b=document.querySelector('nav button[data-t="'+t+'"]');if(b)b.click()}var m=/[#&]view=(\w+)/.exec(location.hash);if(m)show(m[1]);
 var q=$('#q');if(q)q.addEventListener('input',function(){var v=q.value.toLowerCase();document.querySelectorAll('#tbl tbody tr').forEach(function(r){r.hidden=v&&r.textContent.toLowerCase().indexOf(v)<0})});
 function save(name,obj){var b=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function send(url,obj){if(!url)return;try{fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)})}catch(e){}}
@@ -65,6 +70,15 @@ $('#addnote').addEventListener('click',function(){var t=$('#nt').value.trim(),a=
 $('#savenotes').addEventListener('click',function(){var o={kind:'schedmate-notes',project:D.project,version:D.version,notes:nl};save('notes-'+D.slug+'.json',o);send(D.notesUrl,o)});
 $('#saveprog').addEventListener('click',function(){var rows=[];document.querySelectorAll('#prog tbody tr').forEach(function(r){var i=r.querySelectorAll('input'),s=i[0].value,f=i[1].value,p=i[2].value;if(s||f||p!=='')rows.push({activity:r.dataset.id,actualStart:s||null,actualFinish:f||null,percent:p===''?null:+p})});var o={kind:'schedmate-progress',project:D.project,version:D.version,by:$('#pb').value.trim(),proposals:rows};save('progress-'+D.slug+'.json',o);send(D.progressUrl,o)});
 })();`;
+
+/** FEAT-10 the digest section: KPI tiles, critical path, next milestones with the move against the baseline, open alerts. dg = digest.js digestModel */
+export function digestHtml(dg) {
+  const li = (l, r) => '<li><b>' + l + '</b><span>' + r + '</span></li>';
+  return '<section id="digest" class="dg"><div class="tiles">' + dg.kpis.map(k => '<div class="tile' + (k.tone ? ' ' + k.tone : '') + '" data-k="' + k.key + '"><b>' + esc(k.value) + '</b><span>' + esc(k.label) + '</span></div>').join('') + '</div>'
+    + '<h2>Next milestones</h2><ul>' + (dg.milestones.map(m => li(esc(m.id + ' ' + m.name), esc(m.date) + (m.delta != null ? ' <i class="' + (m.delta > 0 ? 'up' : m.delta < 0 ? 'down' : '') + '">' + m.arrow + ' ' + (m.delta > 0 ? '+' : '') + m.delta + ' d</i>' : ''))).join('') || '<li>No milestone ahead.</li>') + '</ul>'
+    + '<h2>Critical path</h2><ul>' + (dg.critical.map(c => li(esc(c.id + ' ' + c.name), esc(c.start + ' → ' + c.finish))).join('') || '<li>Nothing critical is open.</li>') + '</ul>'
+    + '<h2>Open alerts</h2><ul>' + (dg.alerts.map(a => li(esc(a.title), esc(a.status.replace('_', ' ')))).join('') || '<li>No open alert.</li>') + '</ul></section>';
+}
 
 /**
  * The viewer page. ctx = { project, cpm, res, startISO, stamp, base, user?, versionLabel? }
@@ -78,12 +92,14 @@ export function viewerHtml(ctx0, o = {}) {
   const rows = pageRows(ctx), tiles = dashboardTiles(ctx), slug = String(ctx.base || title).replace(/[^\w.-]+/g, '_');
   const progIds = o.progressIds && o.progressIds.length ? new Set(o.progressIds) : null;
   const data = { project: title, version: ctx.versionLabel || '', slug, notes: o.notes || [], notesUrl: o.notesUrl || '', progressUrl: o.progressUrl || '' };
-  const tabs = [['gantt', 'Gantt'], ...(pack ? [['table', 'Table'], ['dash', 'Dashboard'], ['notes', 'Notes'], ['progress', 'Progress']] : [])];
+  const tabs = [...(pack ? [['digest', 'Digest']] : []), ['gantt', 'Gantt'], ...(pack ? [['table', 'Table'], ['dash', 'Dashboard'], ['notes', 'Notes'], ['progress', 'Progress']] : [])];
+  const dg = pack ? digestModel({ project: ctx.project, cpm: ctx.cpm, res: ctx.res, startISO: ctx.startISO, baseline: o.baselineDays || null }) : null;
   const acts = ctx.project.activities;
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>' + CSS + '</style></head><body>'
     + '<header><h1>' + esc(title) + '</h1><span>' + esc(ctx.versionLabel || '') + (dataDay ? ' · data date ' + isoOf(ctx.startISO, dataDay) : '') + '</span><span>Layout: ' + esc(layout) + '</span>' + (ctx.user ? '<span>Published by ' + esc(ctx.user) + '</span>' : '') + '<span>' + esc(ctx.stamp || '') + '</span><span>Read-only. No network needed, no scheduling engine inside: the dates are those calculated when this page was published' + (ctx.user ? ' by ' + esc(ctx.user) : '') + '.</span></header>'
     + '<nav role="tablist">' + tabs.map(([id, l], i) => '<button role="tab" data-t="' + id + '" aria-selected="' + (i === 0) + '">' + l + '</button>').join('') + '</nav><main>'
-    + '<section id="gantt">' + svgs.map(s => '<div class="svgpage">' + s + '</div>').join('') + '</section>'
+    + (dg ? digestHtml(dg) : '')
+    + '<section id="gantt"' + (pack ? ' hidden' : '') + '>' + svgs.map(s => '<div class="svgpage">' + s + '</div>').join('') + '</section>'
     + (pack ? '<section id="table" hidden><p><input id="q" type="search" placeholder="Filter rows" aria-label="Filter rows"></p><table id="tbl"><thead><tr>' + ['ID', 'Name', 'WBS', 'Dur (d)', 'Start', 'Finish', 'Float', 'Critical'].map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>'
       + rows.map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></section>'
       + '<section id="dash" hidden><div class="tiles">' + tiles.map(t => '<div class="tile"><b>' + esc(t.value) + '</b><span>' + esc(t.label) + '</span></div>').join('') + '</div></section>'
