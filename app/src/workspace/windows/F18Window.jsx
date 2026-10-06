@@ -55,11 +55,11 @@ export default function F18Window({ api, close }) {
   return (
     <div className="c4" data-testid="f18">
       <div className="c4-head">
-        <span className="c4-title">{t('ws.rcs.title')}</span>
+        <span className="c4-title" data-testid="f18-title">{t('ws.rcs.title')}</span>
         <Chip>{t('ws.opts.prof_' + profile)}</Chip>
         {(() => { const tw = app.tw ? app.tw() : {}; return <span className="c4-key" data-testid="f18-facts">SEED {tw.seed ?? 12} · RULE {tw.rule || 'LST'} · {t('ws.opts.objective').toUpperCase()} {app.state.objective || 'time'}</span>; })()}
         <span className="c4-grow" />
-        <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{t('ws.rcs.budget')}
+        <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} title={t('ws.rcs.budget_ours')}>{t('ws.rcs.budget')}
           <input type="number" min="0.5" step="0.5" style={{ width: 70 }} value={d.budgetMs / 1000} onChange={(e) => set({ budgetMs: Math.round((parseFloat(e.target.value) || 10) * 1000) })} data-testid="f18-budget" /></label>
         <Btn kind="primary" disabled={!m.run || !!prog} onClick={levelNow} data-testid="f18-level">{t('ws.rcs.level_now')} <span className="c4-key">Ctrl+F9</span></Btn>
       </div>
@@ -87,6 +87,8 @@ export default function F18Window({ api, close }) {
         ) : null}
         {page === 'method' ? (
           <Sec title={t('ws.rcs.p_method')} testid="f18-methods">
+            <div className="c4-stamp" data-testid="f18-active">{t('ws.algo.running', { name: t('ws.rcs.m_' + lc(d.method)), profile: t('ws.opts.prof_' + profile), engine: m.run || t('ws.c4.not_in_engine') })}</div>
+            <div className="c4-note" data-testid="f18-budget-ours">{t('ws.rcs.budget_ours')}</div>
             {RCS_METHODS.map(k => {
               const mm = rcsMethod(k, profile);
               return (
