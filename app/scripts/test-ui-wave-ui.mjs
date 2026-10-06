@@ -109,6 +109,26 @@ try {
   for (const k of ['share', 'changes', 'clone', 'ai']) ok(await pg.locator(tid('wq-act-' + k)).count() === 1, 'UI-001 right action ' + k);
   const bc = await pg.innerText(tid('wq-breadcrumb')).catch(() => '');
   ok(/\d{4}-\d{2}-\d{2}/.test(bc) || !(await pg.evaluate(() => !!window.__wsApp.projActive && !!window.__wsApp.projActive())), 'UI-001 the breadcrumb carries the data date of the version');
+  await pg.evaluate(() => {
+    const a = window.__wsApp;
+    a.scenarios = [{ id: 'scA', name: 'Fast path', creator: 'agent', project: a.cloneProject(a.project), order: (a.order || []).slice(), orderRule: 'LST' }];
+    a.activeScenarioId = null;
+    a.setState(s => ({ scenRev: (s.scenRev || 0) + 1 }));
+  });
+  const tap = (id) => pg.evaluate((q) => document.querySelector(q).click(), tid(id));
+  await tap('wq-bc-scenario');
+  await pg.waitForSelector(tid('wq-cm'));
+  ok((await pg.innerText(tid('wq-cm-title'))) === 'Schedule', 'UI-001 the caret opens the schedule menu');
+  ok(await pg.locator(tid('wq-cm-sscA')).count() === 1, 'UI-001 the menu lists the scenario');
+  await tap('wq-cm-sscA');
+  await pg.waitForFunction(() => window.__wsApp.activeScenarioId === 'scA');
+  await tap('wq-bc-scenario');
+  await pg.waitForSelector(tid('wq-cm-base'));
+  const hadVersion = await pg.locator(tid('wq-bc-version')).count();
+  if (hadVersion) ok((await pg.locator('.wq-cm-head')).count() >= 2, 'UI-001 a saved version and the scenarios share the menu');
+  await tap('wq-cm-base');
+  await pg.waitForFunction(() => !window.__wsApp.activeScenarioId);
+  ok(!(await pg.innerText(tid('wq-bc-scenario'))).includes('Fast path'), 'UI-001 This schedule leaves the scenario');
 
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 } catch (e) { console.log('  FAIL threw: ' + (e.stack || e.message)); fails++; }

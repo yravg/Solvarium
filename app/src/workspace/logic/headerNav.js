@@ -55,3 +55,18 @@ export function rememberLast(last, tab) { const g = groupOf(tab); return g ? { .
 // UI-001: the right actions of PlanLab's global chrome (Share, Changes, Clone schedule, AI) and the dated breadcrumb segments ("name / data date").
 export const RIGHT_ACTIONS = ['share', 'changes', 'clone', 'ai'];
 export const crumbLabel = (x) => { const name = x && (x.label || x.name) || '', d = x && (x.cutoff_date || x.dataDate); return d ? name + ' / ' + d : name; };
+
+// UI-001: the version caret and the scenario caret open this one menu. Versions, then scenarios, then the open schedule when a scenario is on screen.
+export function scheduleSwitcher({ versions = [], versionId, baselineId, scenarios = [], scenarioId } = {}) {
+  const items = [];
+  if (versions.length) {
+    items.push({ type: 'head', id: 'versions' });
+    for (const x of versions) items.push({ type: 'item', key: 'v' + x.id, kind: 'version', id: x.id, label: x.label || '', date: x.cutoff_date || '', baseline: x.id === baselineId && versions.length > 1, on: x.id === versionId && !scenarioId });
+  }
+  if (scenarios.length) {
+    items.push({ type: 'head', id: 'scenarios' });
+    for (const x of scenarios) items.push({ type: 'item', key: 's' + x.id, kind: 'scenario', id: x.id, label: x.name || '', hint: x.creator || '', on: x.id === scenarioId });
+    if (scenarioId) items.push({ type: 'item', key: 'base', kind: 'base', on: false });
+  }
+  return items;
+}

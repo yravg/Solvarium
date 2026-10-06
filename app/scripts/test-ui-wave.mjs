@@ -99,7 +99,15 @@ console.log('UI-001 chrome');
   ok(H.crumbLabel({ label: 'Update 2', cutoff_date: '2024-08-12' }) === 'Update 2 / 2024-08-12', 'breadcrumb segment: name / data date');
   ok(H.crumbLabel({ name: 'Fast', dataDate: '2024-09-01' }) === 'Fast / 2024-09-01' && H.crumbLabel({ name: 'Fast' }) === 'Fast', 'scenario segment likewise; no date, no slash');
   const q = src('workspace/quick/QuickStrip.jsx');
-  ok(q.includes('RIGHT_ACTIONS') && q.includes('wq-act-') && q.includes('crumbLabel'), 'the quick strip renders the right actions and the dated breadcrumb');
+  ok(q.includes('RIGHT_ACTIONS') && q.includes('wq-act-') && q.includes('crumbLabel') && q.includes('scheduleSwitcher'), 'the quick strip renders the right actions, the dated breadcrumb and the combined schedule menu');
+  const vers = [{ id: 'c1', label: 'Update 1', cutoff_date: '2024-07-15' }, { id: 'c2', label: 'Update 2', cutoff_date: '2024-08-12' }];
+  const scs = [{ id: 's1', name: 'Fast', creator: 'agent' }, { id: 's2', name: 'Slow', creator: 'user' }];
+  const both = H.scheduleSwitcher({ versions: vers, versionId: 'c2', baselineId: 'c1', scenarios: scs, scenarioId: 's1' });
+  eq(both.filter(x => x.type === 'head').map(x => x.id), ['versions', 'scenarios'], 'one menu: versions, then scenarios');
+  eq(both.filter(x => x.kind === 'version').map(x => x.on), [false, false], 'a scenario on screen leaves no version ticked');
+  ok(both.find(x => x.key === 'vc1').baseline && both.find(x => x.key === 'ss1').on && both.some(x => x.kind === 'base'), 'baseline mark, the active scenario, and the way back to this schedule');
+  eq(H.scheduleSwitcher({ versions: vers, versionId: 'c2', baselineId: 'c1' }).filter(x => x.type === 'item').map(x => x.on), [false, true], 'no scenarios: the open version is ticked, no way-back row');
+  eq(H.scheduleSwitcher({ scenarios: scs }).filter(x => x.kind === 'scenario').map(x => x.key), ['ss1', 'ss2'], 'scenarios alone still list (SCN-002)');
 }
 
 console.log('UI-003 right views');

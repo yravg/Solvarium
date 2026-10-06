@@ -49,6 +49,7 @@ Updated: 2026-10-05 (merge of the four subagent branches on main, level with ori
 - Failing on clean origin/main too (not from the rebrand): test:ws-pls (gantt set event, appeared with the o2 merge 6e4746fd), test-ws-w2-ui overloadCount crash, test-a11y-ui focused row, test-io-ui KPI strip, test-ws-c04-ui 227 replay + flaky Common risks, test-ws-c07-ui preview tabs, test-spider-ui Validation card, test-projects-ui Run checks timeout. test-analysis-ui and test-pl3-gantt-ui (3 checks) not compared with main. Build prints `resolveWhatIf is not exported` from evalset.broad.js (exit 0). ~25 other browser UI scripts not run.
 
 ## Next
+UI-001 done 2026-10-06 (Hub T-62-01): the version and scenario breadcrumb carets open one menu (`scheduleSwitcher`); This schedule calls `restoreBase`. test:ui-wave 91, test-ui-wave-ui on :33033. Next open P0 partial: UI-003 (POAP undefined), WS-003, IMP-003, OPT-001.
 0. gen-014 session: fix test:agent-spider grounding hashes and the test:pl5-worker import rule for agent/generative.js (route the engine through scheduleApi). Then: T-13-04 follow-ups (server seats column, server record kind for shared team knowledge, GET invites), T-15 follow-ups (Playwright smoke, trial gate on the other org write routes, password reset). Fix the stale predicate in test-pl3-gantt-ui (QA F-2).
 1. Merge the canvas-alignment PR when CI is green; then the Pricing UI to server checkout, billing cancel / resume, real mail sender.
 2. Redeploy the Netlify preview once the owner approves; regenerate `airl-engine-singlefile.html` at release.
