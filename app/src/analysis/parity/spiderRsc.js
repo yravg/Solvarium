@@ -1,7 +1,10 @@
 // Spider Project resource-constrained scheduling (RSC "Advance") on the minute CPM.
 //
 //   readSpiderResourceModel(spiderJson)          -> { resources, skills, demands, prior, alap }   what the levelling needs besides the net
-//   solveSpiderRsc(net, model, opts)             -> { ok, S, F, start, finish, delay, assigned, links, order, priority, ... }   assigned[i] = [{ res, units, pool? }]: what activity i books (crew members expanded, the pool member picked)
+//   solveSpiderRsc(net, model, opts)             -> { ok, S, F, LS, LF, TF, start, finish, delay, assigned, links, order, priority, ... }
+//     assigned[i] = [{ res, units, pool? }]: what activity i books (crew members expanded, the pool member picked)
+//     LS / LF: resource-constrained late dates, same instants as S / F. TF[i]: total float in working hours of activity i's
+//     calendar, clamped at 0 (Spider Reserv). The unlevelled CPM on cpm.TF stays in working units.
 //   spiderVariableLoad(source)                   -> { n, items }   assignments flagged Variable = Yes (a load that varies over time: NOT modelled, levelled at Number x Load)
 //   levelSpider(spiderJson, opts)                -> { net, model, res }                            one call from a Spider export
 //   rscDrag(net, model, opts)                    -> RSC drag per activity: removal + full re-levelling (may exceed the duration)
@@ -33,6 +36,11 @@
 //     units from the first allowed member that fits the whole duration, members the activity is assigned to first. A resource flagged
 //     f_UseInSched = No is not levelled (unlimited). Capacity = Number of the resource.
 //   * a Hammock never drives and uses nothing: its dates come from the levelled predecessors afterwards.
+//   * after placement, a backward pass on FS links only (logic FS, plus the generated resource links): an activity with none of
+//     those successors has late finish = project finish (max early finish); any other late finish is the earliest successor late
+//     start, lag shifted on the link calendar, kept with finish semantics. Late start = that late finish minus the placed duration
+//     on the activity calendar. Total float = late start minus early start, working hours of the activity calendar, clamped at 0.
+//     Hammocks are left unset. SS / FF / SF are not constraints of this pass. Priority is not changed here.
 
 import { parseSpiderJSON } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
@@ -318,7 +326,33 @@ export function solveSpiderRsc(net, model, opts = {}) {
   }
   let finish = -Infinity, start0 = Infinity;
   for (let i = 0; i < n; i++) if (!isHam(i) && F[i] != null) { finish = Math.max(finish, F[i]); start0 = Math.min(start0, S[i]); }
-  return { ok: true, S, F, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own }, cpm: logic, augmented: aug, options: o, pieces, interruptions };
+  // Backward pass. FS logic links and the generated resource links. Terminal late finish is the project finish.
+  // Elsewhere it is the earliest successor late start (lag on the link calendar). Late start walks the placed duration
+  // back on the activity calendar. TF is working hours, clamped at 0. No f_ReservNeg on this result. Hammocks stay null.
+  const fsSucc = Array.from({ length: n }, () => []);
+  for (const l of links) if (l.type === 'FS' && !isHam(l.from) && !isHam(l.to)) fsSucc[l.from].push(l);
+  for (const l of gen) if (!isHam(l.from) && !isHam(l.to)) fsSucc[l.from].push({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal });
+  const LS = new Array(n).fill(null), LF = new Array(n).fill(null), TF = new Array(n).fill(null);
+  const fsPred = Array.from({ length: n }, () => []), pend = new Array(n).fill(0), ready = [];
+  for (let i = 0; i < n; i++) for (const l of fsSucc[i]) { fsPred[l.to].push(i); pend[i]++; }
+  for (let i = 0; i < n; i++) if (!isHam(i) && pend[i] === 0) ready.push(i);
+  const projF = finish === -Infinity ? net.dataDate : finish, Uh = 3600000 / net.unit;
+  while (ready.length) {
+    const i = ready.pop(), c = calOf(i), d = durOf(i), outs = fsSucc[i];
+    const anchors = outs.filter(l => LS[l.to] != null);
+    let wLF = c.idx(projF);
+    if (anchors.length) { let m = Infinity; for (const l of anchors) m = Math.min(m, c.idx(shift(LS[l.to], -l.lag, lagCal(l)))); if (m < Infinity) wLF = m; }
+    if (d <= 0) {
+      LS[i] = LF[i] = anchors.length ? Math.min(...anchors.map(l => shift(LS[l.to], -l.lag, lagCal(l)))) : projF;
+    } else {
+      LF[i] = c.finishAt(wLF);
+      LS[i] = c.add(LF[i], -d, true);
+    }
+    const rawH = S[i] == null ? 0 : (c.idx(LS[i]) - c.idx(S[i])) / Uh;
+    TF[i] = rawH < 0 ? 0 : rawH;
+    for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
+  }
+  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own }, cpm: logic, augmented: aug, options: o, pieces, interruptions };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).
