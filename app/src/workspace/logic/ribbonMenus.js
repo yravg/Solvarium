@@ -10,7 +10,7 @@ const row = (it, pick, tid) => ({
   disabled: !!it.disabled, reason: it.reason || '', testid: tid + it.key, run: () => pick(it),
 });
 
-export function menusDropdown(bar, featItem, pick) {
+export function menusDropdown(bar, featItem, pick, reports) {
   const out = (bar || []).map(g => ({
     type: 'item', key: 'bar:' + g.id, label: g.label, testid: 'bar-' + g.id, subTestid: 'bar-menu-' + g.id,
     sub: g.items.map(it => row(it, pick, 'bar-item-')),
@@ -20,5 +20,6 @@ export function menusDropdown(bar, featItem, pick) {
     for (const it of featItem.rows) { if (it.hd) sub.push({ type: 'head', title: it.hd }); sub.push(row(it, pick, 'bar-item-')); }
     out.push({ type: 'item', key: 'rb:feat', label: featItem.label, testid: featItem.testid, subTestid: 'rb-menu-feat', sub });
   }
+  if (reports) out.push(reports); // T-59-13: the Spider Reports and diagrams group (logic/reportsMenu.js), the 12th menu
   return out;
 }
