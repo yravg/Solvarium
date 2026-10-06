@@ -30,6 +30,15 @@ function mk(ctx) {
   return { feature, tab, cmd, undo, redo, sep: (it) => ({ ...it, sep: true }) };
 }
 
+// Options entry for one calculation. Opens that algorithm's dialog (F19 page, or F18 for levelling). Greyed when the feature is not registered.
+function optOf(m, t, family, id, page) {
+  const it = m.feature(id);
+  return { ...it, key: 'opt:' + family, label: t('ws.bar.opt_' + family), act: { do: 'open', id, ...(page ? { props: { page } } : {}) } };
+}
+function cmdOf(t, c, hint) {
+  return { key: 'calc:' + c, label: t('ws.bar.m_' + c), hint, act: { do: 'calc', cmd: c } };
+}
+
 export function buildMenuBar(ctx) {
   const { t } = ctx, m = mk(ctx), P = ctx.panels || {};
   const sep = m.sep;
@@ -53,7 +62,14 @@ export function buildMenuBar(ctx) {
       sep(m.feature('F26')), m.feature('F09'), m.feature('F01'), m.feature('F15'), m.feature('F21'), m.feature('F49'), m.feature('F31'),
     ],
     filter: [m.feature('F24'), m.feature('F20'), { key: 'clear', label: t('ws.bar.clear_filter'), act: { do: 'clear-filter' } }],
-    calc: [...CALC.map(m.cmd), sep(m.feature('F19')), m.feature('F18'), m.feature('F10'), m.feature('F44'), m.feature('F25')],
+    // Spider's Calculation menu: each algorithm has its options, then the command that runs it.
+    calc: [
+      optOf(m, t, 'cpm', 'F19', 'cpm'), cmdOf(t, 'cpm', 'F9'),
+      sep(optOf(m, t, 'level', 'F18')), cmdOf(t, 'level', 'Ctrl+F9'),
+      sep(optOf(m, t, 'costs', 'F19', 'costs')), cmdOf(t, 'costs', 'F8'),
+      sep(optOf(m, t, 'peaks', 'F19', 'peaks')), cmdOf(t, 'peaks', 'Ctrl+F8'),
+      sep(m.feature('F10')), m.feature('F44'), m.feature('F25'),
+    ],
     risk: [m.tab('risk', t('ws.bar.risk_view')), sep(m.feature('F43')), m.feature('F66'), m.feature('F60'), m.feature('F63'), m.feature('F61')],
     reports: [m.tab('reports', t('ws.bar.reports_view')), sep(m.feature('F47')), m.feature('F55'), m.feature('F72'), m.feature('F53'), m.feature('F46')],
     compare: [m.feature('F36'), m.feature('F62'), m.feature('F54')],

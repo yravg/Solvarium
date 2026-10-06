@@ -80,7 +80,10 @@ if (process.env.UI_URL) {
     for (let i = 0; i < 4; i++) await pg.keyboard.press('ArrowDown');
     ok(await active() === 'bar-calc', 'Down x4 reaches Calculation');
     await pg.keyboard.press('ArrowRight'); await pg.waitForSelector(T('bar-menu-calc'));
-    ok(await active() === 'bar-item-calc:cpm' && await pg.getAttribute(T('bar-calc'), 'aria-expanded') === 'true', 'Right opens its submenu with focus on CPM');
+    ok(await active() === 'bar-item-opt:cpm' && await pg.getAttribute(T('bar-calc'), 'aria-expanded') === 'true', 'Right opens its submenu with focus on CPM scheduling options');
+    await pg.keyboard.press('ArrowDown');
+    ok(await active() === 'bar-item-calc:cpm' && /F9/.test(await pg.innerText(T('bar-item-calc:cpm'))), 'Down reaches CPM scheduling (F9)');
+    await pg.keyboard.press('ArrowDown');
     await pg.keyboard.press('ArrowDown');
     ok(await active() === 'bar-item-calc:level' && /Ctrl\+F9/.test(await pg.innerText(T('bar-item-calc:level'))), 'Down reaches the deep command Level (Ctrl+F9)');
     await pg.keyboard.press('ArrowLeft');
@@ -91,6 +94,7 @@ if (process.env.UI_URL) {
     await pg.keyboard.press(' '); await pg.waitForSelector(T('rb-menus-menu'));
     for (let i = 0; i < 4; i++) await pg.keyboard.press('ArrowDown');
     await pg.keyboard.press('Enter'); await pg.waitForSelector(T('bar-menu-calc'));
+    await pg.keyboard.press('ArrowDown');
     await pg.keyboard.press('Enter');
     await pg.waitForSelector(T('ws-win-F10'), { timeout: 8000 }).catch(() => {});
     ok(await pg.locator(T('ws-win-F10')).count() === 1 && await pg.locator(T('rb-menus-menu')).count() === 0, 'Space opens, Enter on Calculation > CPM runs it (F10 report opens) and closes the whole menu');

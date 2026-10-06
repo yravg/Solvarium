@@ -10,7 +10,7 @@ import { bus } from '../logic/viewBus.js';
 export function runAct(app, act, o = {}) {
   const st = app.state;
   switch (act.do) {
-    case 'open': return app.wsOpen(act.id);
+    case 'open': return app.wsOpen(act.id, act.props);
     case 'tab': return app.setState({ tab: act.tab, menu: null });
     case 'sub': return app.setState(s => ({ tab: act.tab, menu: null, sub: { ...s.sub, [act.tab]: act.sub } }));
     case 'gantt-view': return app.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: act.view } }));

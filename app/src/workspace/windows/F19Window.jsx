@@ -28,6 +28,8 @@ export default function F19Window({ api, props, close }) {
   const saved = normalizeCalcOptions(api.ext('F19'));
   const savedRcs = (api.ext('F19') || {}).rcs || null;
   const [page, setPage] = React.useState((props && props.page) || 'general');
+  const asked = props && props.page;
+  React.useEffect(() => { if (asked) setPage(asked); }, [asked]);
   const [d, setD] = React.useState(() => ({ ...saved, rcs: { ...liveRcs(app) } }));
   const [busy, setBusy] = React.useState(null);
   const [det, setDet] = React.useState(null);
@@ -72,7 +74,17 @@ export default function F19Window({ api, props, close }) {
       <Btn kind={cmd === 'cpm' ? 'primary' : null} onClick={() => run(cmd)} data-testid={'f19-run-' + cmd}>{label}</Btn>
     </div>
   );
-  const pages = [{ v: 'general', label: t('ws.opts.p_general') }, { v: 'reserves', label: t('ws.opts.p_reserves') }, { v: 'profile', label: t('ws.opts.p_profile') }, { v: 'rcs', label: t('ws.opts.p_rcs') }, { v: 'p6', label: t('ws.opts.p_p6') }];
+  const familyPage = page === 'cpm' || page === 'costs' || page === 'peaks';
+  const pages = familyPage
+    ? [{ v: page, label: t('ws.bar.opt_' + page) }, { v: 'general', label: t('ws.opts.p_all') }]
+    : [{ v: 'general', label: t('ws.opts.p_general') }, { v: 'reserves', label: t('ws.opts.p_reserves') }, { v: 'profile', label: t('ws.opts.p_profile') }, { v: 'rcs', label: t('ws.opts.p_rcs') }, { v: 'p6', label: t('ws.opts.p_p6') }];
+  const algo = (id, on, name, detail, pick, block) => (
+    <button key={id} type="button" className="c4-sec" data-testid={'f19-algo-' + id} disabled={!!block} onClick={block ? undefined : pick}
+      style={{ textAlign: 'left', cursor: block ? 'default' : 'pointer', opacity: block ? 0.72 : 1, boxShadow: on ? 'inset 0 0 0 2px #14332C' : 'none', font: 'inherit', color: 'inherit' }}>
+      <b>{name}</b> {on ? <> <Chip kind="good">{t('ws.c4.on')}</Chip></> : block === 'engine' ? <> <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip></> : block ? <> <Chip kind="na">{t('ws.opts.prof_unavail', { src: block })}</Chip></> : null}
+      <div className="c4-note">{detail}</div>
+    </button>
+  );
   const p6 = page === 'p6' && xer ? p6Options(xer) : null;
   const wi = page === 'p6' && xer ? p6WhatIf(xer, d.p6) : null;
   const P6EDIT = { progress: ['Retained logic', 'Progress override'], lagCal: ['rcal_Predecessor', 'rcal_Successor', 'rcal_24hr', 'rcal_Project'], float: ['FT_FF', 'FT_SF', 'FT_Smallest'] };
@@ -80,7 +92,7 @@ export default function F19Window({ api, props, close }) {
   return (
     <div className="c4" data-testid="f19" tabIndex={-1} onKeyDown={onKey}>
       <div className="c4-head">
-        <span className="c4-title">{t('ws.opts.title')}</span>
+        <span className="c4-title" data-testid="f19-title">{page === 'cpm' || page === 'costs' || page === 'peaks' ? t('ws.bar.opt_' + page) : t('ws.opts.title')}</span>
         <Chip>{t('ws.opts.prof_' + profile)}</Chip>
         <span className="c4-grow" />
         {dirty ? <span className="c4-sub c4-warn" data-testid="f19-dirty">{t('ws.opts.unsaved')}</span> : savedRcs ? <span className="c4-sub c4-good" data-testid="f19-saved">{t('ws.opts.applied')}</span> : <span className="c4-sub">{t('ws.opts.defaults')}</span>}
@@ -90,6 +102,51 @@ export default function F19Window({ api, props, close }) {
       </div>
       <Tabs tabs={pages} value={page} onChange={setPage} />
       <div className="c4-body">
+        {page === 'cpm' ? (<>
+          <Sec title={t('ws.algo.which')} testid="f19-algos">
+            <div className="c4-grid">
+              {algo('cpm-day', profile === 'day', t('ws.algo.cpm_day'), t('ws.algo.cpm_day_d'), () => app.setCalcProfile && app.setCalcProfile('day'))}
+              {algo('cpm-spider', profile === 'spider', t('ws.algo.cpm_spider'), t('ws.algo.cpm_spider_d'), () => app.setCalcProfile('spider'), avail.spider ? null : 'Spider')}
+              {algo('cpm-p6', profile === 'p6', t('ws.algo.cpm_p6'), t('ws.algo.cpm_p6_d'), () => app.setCalcProfile('p6'), avail.xer ? null : 'P6 XER')}
+            </div>
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.algo.switch')}</div>
+          </Sec>
+          <div className="c4-grid">
+            <Sec title={t('ws.opts.scope')} testid="f19-cpm-scope">
+              <Radio value={d.scope} onChange={(v) => set({ scope: v })} testid="f19-cpm-scope-r" options={['all', 'afterDataDate', 'afterDate'].map(v => ({ v, label: t('ws.opts.s_' + (v === 'all' ? 'all' : v === 'afterDataDate' ? 'dd' : 'date')), title: tag('scope', v) }))} />
+              {d.scope === 'afterDate' ? <label className="c4-field" style={{ marginTop: 6 }}>{t('ws.opts.s_date')}<input type="date" value={isoOf(d.scopeDay)} onChange={(e) => set({ scopeDay: dayOf(e.target.value) })} data-testid="f19-cpm-scope-date" /></label> : null}
+              <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
+            </Sec>
+            <Sec title={t('ws.opts.direction')}>
+              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: true, title: t('ws.c4.not_in_engine') }]} testid="f19-cpm-dir" />
+              <div style={{ height: 6 }} />
+              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: true, title: t('ws.c4.not_in_engine') }]} />
+            </Sec>
+          </div>
+          <Sec title={t('ws.opts.chain')}>
+            <Check checked={d.chainPeaks} onChange={(v) => set({ chainPeaks: v })} label={t('ws.opts.chain_peaks')} sub="Ctrl+F8" testid="f19-cpm-chain-peaks" />
+            <Check checked={d.chainCosts} onChange={(v) => set({ chainCosts: v })} label={t('ws.opts.chain_costs')} sub="F8" testid="f19-cpm-chain-costs" />
+            <Check checked={d.fillDelay} onChange={(v) => set({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f19-cpm-fill-delay" />
+            <div style={{ display: 'flex', gap: 8, marginTop: 6 }}><Btn kind="link" onClick={() => setPage('reserves')}>{t('ws.opts.p_reserves')}</Btn><Btn kind="link" onClick={() => setPage('p6')}>{t('ws.opts.p_p6')}</Btn></div>
+          </Sec>
+        </>) : null}
+        {page === 'costs' ? (
+          <Sec title={t('ws.algo.which')} testid="f19-algos">
+            <div className="c4-grid">
+              {algo('costs-roll', true, t('ws.algo.costs_roll'), t('ws.algo.costs_roll_d'), () => {})}
+              {algo('costs-mat', false, t('ws.algo.costs_mat'), t('ws.algo.costs_mat_d'), null, 'engine')}
+              {algo('costs-fin', false, t('ws.algo.costs_fin'), t('ws.algo.costs_fin_d'), null, 'engine')}
+            </div>
+          </Sec>
+        ) : null}
+        {page === 'peaks' ? (
+          <Sec title={t('ws.algo.which')} testid="f19-algos">
+            <div className="c4-grid">
+              {algo('peaks-use', true, t('ws.algo.peaks_use'), t('ws.algo.peaks_use_d'), () => {})}
+              {algo('peaks-opt', false, t('ws.algo.peaks_opt'), t('ws.algo.peaks_opt_d'), null, 'engine')}
+            </div>
+          </Sec>
+        ) : null}
         {page === 'general' ? (<>
           <Sec title={t('ws.opts.commands')} testid="f19-commands">
             <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
