@@ -163,6 +163,9 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
 //  * a lag is counted in the link calendar (Calen, default the project calendar): Hour as is, Day x MeanWorkDay of that calendar,
 //    '% of volume' / 'Unit of volume' from the DurPlan / VolPlan of the predecessor (FS, SS) or the successor (FF, SF);
 //  * StartDir -> CS_MSOA (early-start floor), FinDir -> CS_MEOB (late-finish ceiling); a Hammock is a task of type 'hammock';
+//  * progress, DPH Duration only: FactStart and FactFin both <= the data date -> Complete (actStart/actEnd those instants, dur 0);
+//    FactStart only, <= the data date -> Active (actStart that instant, dur = DurPlan minus effective-calendar working time in [FactStart, data date));
+//    the data date is project.CurTime (unix seconds) when that field is set;
 //  * the virtual 00Str / 00Fin milestones, Switch / Trigger activities and links with f_UseInSched <> Yes (resource dependencies) are left out.
 // task.spider keeps what Spider exported (ES / EF / LS / LF as UTC wall-clock ms, TFh / FFh in hours, critical) for the parity gate.
 // task.cal = the effective calendar (total / finish float, dates), task.plainCal = the activity's own calendar (free float, super / flex reserves and
@@ -185,9 +188,13 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   const byCode = new Map(usable.map(a => [String(a.Code), a]));
   const obs = (sp.obsCont && sp.obsCont[0]) || {};
   const starts = usable.map(a => ms(a.AsapStart) ?? ms(a.Start)).filter(v => v != null);
-  const dataDate = ms(obs.AsapStart) ?? (starts.length ? Math.min(...starts) : (sp.project && sp.project.CurTime ? nm(sp.project.CurTime) * 1000 : Date.UTC(2024, 0, 1, 8)));
+  const curRaw = sp.project && sp.project.CurTime;
+  const curNum = curRaw != null && String(curRaw).trim() !== '' ? Number(curRaw) : NaN;
+  const dataDate = Number.isFinite(curNum) ? curNum * 1000 : (ms(obs.AsapStart) ?? (starts.length ? Math.min(...starts) : Date.UTC(2024, 0, 1, 8)));
   const dirs = usable.flatMap(a => [ms(a.StartDir), ms(a.FinDir)]).filter(v => v != null);
-  const from = Math.min(dataDate, ...dirs) - 400 * DAY, to = Math.max(dataDate, ...dirs) + 30 * 366 * DAY;
+  const facts = usable.flatMap(a => [ms(a.FactStart), ms(a.FactFin)]).filter(v => v != null);
+  const anchors = [dataDate, ...dirs, ...facts];
+  const from = Math.min(...anchors) - 400 * DAY, to = Math.max(...anchors) + 30 * 366 * DAY;
   let projCalCode = model.defaultCal;
   if (!projCalCode) { projCalCode = 'std'; model.calendars.std = { code: 'std', name: 'Standard 5d', weekCode: 'std', meanWorkDay: 8, hours: [8, 8, 8, 8, 8, 0, 0], main: true, exceptions: [] }; model.weeks.std = { code: 'std', name: 'Standard 5d', hours: [8, 8, 8, 8, 8, 0, 0], days: [0, 1, 2, 3, 4, 5, 6].map(d => (d < 5 ? [[480, 960]] : [])) }; warnings.push('no calendars in the file: assumed Mon-Fri 08:00-16:00'); }
   const known = (c) => (c && model.calendars[String(c)] ? String(c) : null);
@@ -236,17 +243,25 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     const cal = calOfAct(a);
     const cancelled = bs.cancelled.has(code);
     const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
+    const factS = ms(a.FactStart), factF = ms(a.FactFin);
+    let status = 'NotStart', actStart = null, actEnd = null, durU = Math.round(durH * U);
+    if (dph === 'Duration' && factS != null && factF != null && factS <= dataDate && factF <= dataDate) {
+      status = 'Complete'; actStart = factS; actEnd = factF; durU = 0;
+    } else if (dph === 'Duration' && factS != null && factF == null && factS <= dataDate) {
+      status = 'Active'; actStart = factS;
+      durU = Math.max(0, durU - Math.max(0, cals[cal].idx(dataDate) - cals[cal].idx(factS)));
+    }
     const cstr = [];
     const sd = ms(a.StartDir), fd = ms(a.FinDir);
     if (sd != null) cstr.push({ type: 'CS_MSOA', t: sd });
     if (fd != null) cstr.push({ type: 'CS_MEOB', t: fd });
     index[code] = tasks.length;
     tasks.push({
-      id: code, code, name: String(a.Name || code), type: dph === 'Hammock' ? 'hammock' : 'task', status: 'NotStart', cal,
+      id: code, code, name: String(a.Name || code), type: dph === 'Hammock' ? 'hammock' : 'task', status, cal,
       // plainCal = the activity's own calendar without its resources' (analysis/parity/spiderFloats.js: free float of a hammock, super and flex
       // reserves and their days are counted in it; total and finish float in the effective calendar `cal`)
       plainCal: calFor([known(a.Calen) || projCalCode]),
-      dur: Math.round(durH * U), actStart: null, actEnd: null, cstr: cancelled ? [] : cstr, extES: null, extLF: null, ...(cancelled ? { cancelled: true } : {}),
+      dur: durU, actStart, actEnd, cstr: cancelled ? [] : cstr, extES: null, extLF: null, ...(cancelled ? { cancelled: true } : {}),
       // F69: Split = Yes (the levelling may interrupt it, when the project allows interruptions), its minimum continuous chunk
       // (f_InterruptNotLong in f_InterruptNotLongUnit Hour | Day, in units), f_ContinuousWork = Yes (no calendar break inside the activity)
       ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.round(nm(a.f_InterruptNotLong) * (/^day/i.test(String(a.f_InterruptNotLongUnit || 'Hour')) ? (calMeta[cal].hoursPerDay || 8) : 1) * U) } : {}),

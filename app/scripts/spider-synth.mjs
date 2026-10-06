@@ -2,6 +2,8 @@
 // test-spider-floats.mjs). 2024-01-01 is a Monday. Calendars: CAL = Mon-Fri 8-12 + 13-17 (8 h a day, the site calendar),
 // RC = Mon-Fri 8-16 (a resource calendar: CAL AND RC works 8-12 + 13-16, 7 h a day), C24 = round the clock.
 // Resources: R1 on RC, R2 on CAL, R3 without calendar. No client data: every number is made up and hand-computed in the tests.
+import { parseSpiderDate } from '../src/io/spider.js';
+
 const p2 = (n) => String(n).padStart(2, '0');
 export const sd = (y, m, d, h = 0, mi = 0) => `${p2(m)}/${p2(d)}/${p2(y % 100)}  ${p2(h)}:${p2(mi)}:00`;
 export const iso = (ms) => (ms == null ? 'null' : new Date(ms).toISOString().slice(0, 16).replace('T', ' '));
@@ -34,5 +36,6 @@ export const BASE = () => ({
 export const act = (code, h, x = {}) => ({ Code: code, Name: code, Calen: 'CAL', DPH: h ? 'Duration' : 'Milestone', ...(h ? { DurPlan: String(h) } : {}), ...x });
 export const link = (pred, succ, type = 'FS', lag = 0, unit = 'Hour', cal = 'CAL') => ({ PredCode: pred, SuccCode: succ, TypeSF: { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' }[type], LagType: 'Time', ...(lag ? { Lag: String(lag) } : {}), LagUnit: unit, Calen: cal, f_UseInSched: 'Yes', f_ResourLink: 'No' });
 export function build({ start = sd(2024, 1, 1, 8), acts, links = [], over = {} }) {
-  return { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: '1704096000' }, obsCont: [{ Calen: 'CAL', AsapStart: start }], activities: acts, links, ...over };
+  const d = parseSpiderDate(start);
+  return { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: d ? String(Math.floor(d.getTime() / 1000)) : '1704096000' }, obsCont: [{ Calen: 'CAL', AsapStart: start }], activities: acts, links, ...over };
 }
