@@ -53,7 +53,8 @@ const link = (pred, succ, type = 'FS', extra = {}) => ({ PredCode: pred, SuccCod
 const res = (code, number, x = {}) => ({ Code: code, Name: 'Res ' + code, Number: String(number), Calen: 'CAL', ...x });
 const asg = (op, rc, number = 1, load = 100) => ({ OperCode: op, ResCode: rc, Number: String(number), Load: String(load) });
 function build({ start = sd(2024, 1, 1, 8), acts, links = [], over = {} }) {
-  return { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: '1704096000' }, obsCont: [{ Calen: 'CAL', AsapStart: start }], activities: acts, links, ...over };
+  const d = SP.parseSpiderDate(start);
+  return { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: d ? String(Math.floor(d.getTime() / 1000)) : '1704096000' }, obsCont: [{ Calen: 'CAL', AsapStart: start }], activities: acts, links, ...over };
 }
 function level(spj, o = {}) {
   const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj);
@@ -77,6 +78,26 @@ t('capacity: the later activity jumps to the blocker finish, the start rolls to 
   eq(get('B').d.kind, 'logic', 'B was not delayed by a resource');
   eq(JSON.stringify(r.links.map(l => [l.pred, l.succ, l.resource])), '[["B","A","RX"]]', 'generated finish-to-start resource dependency B -> A');
   eq(iso(r.finish), '2024-01-03 17:00', 'project finish');
+});
+t('resource-constrained late dates: one activity at zero float, one at 8 h', () => {
+  // Hand calculation, written before the backward pass. CAL is Mon-Fri 08:00-12:00 and 13:00-17:00 (8 h a day). 2024-01-01 is Monday.
+  // A, B and C are each 8 h. RX has capacity 1. A and B each take one RX; C takes none. There are no logic links.
+  // The priority keys tie (same early start, Prior 0, duration, unlevelled total float) and break by activity order, so the serial scheme places A, then B, then C.
+  // Early dates: A takes RX Mon 08:00-17:00. B is blocked until A finishes Mon 17:00 and the start rolls to Tue 08:00-17:00. C needs no resource and runs Mon 08:00-17:00.
+  // Project finish is the max early finish, Tue 17:00. Placement emits one generated FS resource link, A -> B.
+  // B and C have no FS successor (logic or resource), so each late finish is Tue 17:00 and each late start is 8 working hours earlier, Tue 08:00.
+  // B already starts Tue 08:00, so its total float is 0 h. C starts Mon 08:00, so its total float is Monday, 8 h.
+  // A's only FS successor is B. B's late start Tue 08:00 is the same working instant as Mon 17:00 (the night is not worked), and a finish stays at the shift end, so A's late finish is Mon 17:00 and its late start is Mon 08:00. Float 0 h.
+  const spj = build({ acts: [act('A', 8), act('B', 8), act('C', 8)], over: { ...RX(), assigns: [asg('A', 'RX'), asg('B', 'RX')] } });
+  const { get, r, ix } = level(spj);
+  eq(get('A').S + ' > ' + get('A').F, '2024-01-01 08:00 > 2024-01-01 17:00', 'A early Mon 08:00-17:00');
+  eq(get('B').S + ' > ' + get('B').F, '2024-01-02 08:00 > 2024-01-02 17:00', 'B early Tue 08:00-17:00, after A');
+  eq(get('C').S + ' > ' + get('C').F, '2024-01-01 08:00 > 2024-01-01 17:00', 'C early Mon 08:00-17:00, no resource');
+  eq(JSON.stringify(r.links.map(l => [l.pred, l.succ])), '[["A","B"]]', 'generated FS resource link A -> B');
+  const late = (c) => iso(r.LS[ix[c]]) + ' > ' + iso(r.LF[ix[c]]) + ' tf ' + r.TF[ix[c]];
+  eq(late('A'), '2024-01-01 08:00 > 2024-01-01 17:00 tf 0', 'A late equals early, float 0 h');
+  eq(late('B'), '2024-01-02 08:00 > 2024-01-02 17:00 tf 0', 'B late equals early, float 0 h');
+  eq(late('C'), '2024-01-02 08:00 > 2024-01-02 17:00 tf 8', 'C late Tue 08:00-17:00, float 8 h');
 });
 t('priority: Prior (higher first) breaks ties of the field', () => {
   const spj = build({ acts: [act('A', 16, { Prior: '5' }), act('B', 8)], over: { ...RX(), assigns: [asg('A', 'RX'), asg('B', 'RX')] } });
