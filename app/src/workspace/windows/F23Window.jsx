@@ -3,7 +3,7 @@
 // risks (probability classes re-banding the risk register live) and the New project step. Fields the day-grid project has go through api.commit
 // (one Undo step, saved with the version); the rest is the F23 record on the project (project.ext.F23); code / version / notes go to the Projects store.
 import React from 'react';
-import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload } from '../logic/projectProps.js';
+import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, signed } from './c04kit.jsx';
 
 export default function F23Window({ api, props }) {
@@ -20,7 +20,7 @@ export default function F23Window({ api, props }) {
   const [page, setPage] = React.useState(props && props.mode === 'new' ? 'new' : 'general');
   const [d, setD] = React.useState(init);
   const [msg, setMsg] = React.useState('');
-  const [nw, setNw] = React.useState({ code: 'SW001', name: 'Teste de Marcos Decisorios', label: 'v1', dataDate: '2010-05-31', dataTime: '08:00', targetDate: '2010-07-01', targetTime: '08:00', cal: 'wd5', fmt: 'dd/mm/yyyy', crit: 0, dur: 5 });
+  const [nw, setNw] = React.useState({ code: 'SW001', name: 'Teste de Marcos Decisorios', label: 'v1', dataDate: '2010-05-31', dataTime: '08:00', targetDate: '2010-07-01', targetTime: '08:00', cal: 'wd5', fmt: 'dd/mm/yyyy', crit: 0, dur: 5, template: 'blank' });
   const [nwStep, setNwStep] = React.useState(1);
   // another project or version opened (New project, the version picker): the form follows it
   const openKey = (cp ? cp.id + ':' + cp.cutoffId : 'demo') + '|' + (p && p.key) + '|' + start;
@@ -68,7 +68,7 @@ export default function F23Window({ api, props }) {
   };
   const create = async () => {
     try {
-      const payload = newProjectPayload(app.E, { code: nw.code, name: nw.name, dataDate: nw.dataDate, targetDate: nw.targetDate, calendar: nw.cal });
+      const payload = newProjectPayload(app.E, { code: nw.code, name: nw.name, dataDate: nw.dataDate, targetDate: nw.targetDate, calendar: nw.cal, template: nw.template });
       payload.ext = { F23: normalizeProps({ dataTime: nw.dataTime, targetTime: nw.targetTime, format: { date: nw.fmt }, critical: { hours: nw.crit }, defaultDur: nw.dur }) };
       const pr = await app.projApi.createProject({ from_template: 'blank', code: nw.code, name: nw.name, cutoff_date: nw.dataDate, startDate: nw.dataDate, project: payload });
       if (nw.label && pr.cutoffs && pr.cutoffs[0] && pr.cutoffs[0].label !== nw.label) await app.projApi.patchCutoff(pr.cutoffs[0].id, { label: nw.label });
@@ -237,7 +237,7 @@ export default function F23Window({ api, props }) {
             {nwStep === 1 ? (
               <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>
                 {[['code', 'ws.props.code'], ['name', 'ws.props.name'], ['label', 'ws.props.version']].map(([k, l]) => <label key={k} className="c4-field">{t(l)}<input value={nw[k]} onChange={(e) => setNw({ ...nw, [k]: e.target.value })} data-testid={'f23-new-' + k} /></label>)}
-                <label className="c4-field">{t('ws.props.start_from')}<select value="blank" onChange={() => {}} data-testid="f23-new-from"><option value="blank">{t('ws.props.from_blank')}</option></select></label>
+                <label className="c4-field">{t('ws.props.start_from')}<select value={nw.template} onChange={(e) => setNw({ ...nw, template: e.target.value })} data-testid="f23-new-from">{NEW_PROJECT_TEMPLATES.map(tpl => <option key={tpl.id} value={tpl.id}>{t(tpl.labelKey)}</option>)}</select></label>
               </div>
             ) : (
               <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}>

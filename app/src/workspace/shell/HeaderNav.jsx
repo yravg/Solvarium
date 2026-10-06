@@ -8,6 +8,7 @@ import { usePanels } from './adapter.js';
 import * as HN from '../logic/headerNav.js';
 import { getQuick } from '../logic/quick.js';
 import { useFuse, setFuse } from '../logic/fusePref.js';
+import { RIBBON_PRESETS, applyRibbonPreset } from '../logic/ribbonPresets.js';
 import { tabLabelKey } from '../../ids.js';
 
 export const tabName = (k) => tr(tabLabelKey(k));
@@ -27,6 +28,8 @@ export function LayoutMenu({ app, iconOnly }) {
         onClick={() => app.setState(s => ({ menu: s.menu === 'layout' ? null : 'layout', exportOpen: false, twOpen: false }))}><G n="dens" s={14} />{iconOnly ? null : tr('ws.hdr.layout')}</button>
       {open ? (
         <div className="export-menu hdr-layout-pop" role="dialog" aria-label={tr('ws.hdr.layout')} data-testid="hdr-layout-pop">
+          <div className="menu-hd">{tr('ws.hdr.presets')}</div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{RIBBON_PRESETS.map(pr => <button type="button" key={pr.id} className="pill" data-testid={'hdr-preset-' + pr.id} title={tr('ws.hdr.presets_tip')} onClick={() => applyRibbonPreset(pr.id)}>{tr(pr.labelKey)}</button>)}</div>
           <div className="menu-hd">{tr('ws.hdr.nav')}</div>
           <div className="row"><Seg testid="hdr-nav" value={h.nav} options={[['tabs', tr('ws.hdr.nav_tabs')], ['groups', tr('ws.hdr.nav_groups')]]} onPick={(k) => set({ nav: k })} /></div>
           <div className="menu-hd">{tr('ws.hdr.density')}</div>
