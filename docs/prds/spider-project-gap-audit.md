@@ -266,3 +266,27 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | WBS-001 | workspace/logic/structures.js main WBS path + one node per extra structure (a.struct[code]) (test:ws-c02) |
 | WBS-003 | structures.js kind 'fields' byFields {fields,delimiter,filter,sort,includeNew} line 8 (test:ws-c02) |
 | WEB-003 | app/src/workspace/logic/publish.js viewerHtml, windows/F65Window.jsx; test:ws-c07, ws-c07-ui, offline-zip |
+## R0 done: Reports and diagrams menu (T-59-13)
+
+The Spider menu is the 12th group of the ☰ Menus button (UX-12), not a new ribbon tab. Registry: `app/src/workspace/logic/reportsMenu.js`; strings `app/src/i18n/ws/rpt.js` (EN + ID); suite `npm run test:reports-menu`. Every entry has `data-testid="reports-menu-<id>"`. A `soon` entry is disabled and its tooltip names the track that builds it; nothing opens a fake window.
+
+| # | Spider item | Status | Target (existing window) | Track |
+|---|---|---|---|---|
+| 1 | General reports and diagrams ▸ | open | Gantt, S-curve (Time-cost tab), F14 cost and resource histograms, F64 cash flow, F68 material, F55 WBS / OBS / network, F72 linear, F47 templates | R1 |
+| 2 | Earned value analysis ▸ | open | F46 (indicators table, EVA chart, control trend, EVA templates) | R2 |
+| 3 | Variance trends ▸ | open | F62 (variance, trend, finish trend, re-create) | R2 |
+| 4 | Success probability trends by 3 scenarios ▸ | open | F63 trends, F60 results | R3 |
+| 5 | Success probability trends by Monte Carlo ▸ | open | F62 probability tab, F66 results | R3 |
+| 6 | Probability distribution ▸ | open | F66 results, tornado, risk Gantt | R3 |
+| 7 | Data distribution on the graph ▸ | soon | no children yet | R3 |
+| 8 | Resource overloads bar | open | F14 Gantt tab | R1 |
+| 9 | Schedule statistics | open | F47 stats tab | R1 |
+| 10 | Resources availability report | soon | not distinct from the overload report | R1 |
+| 11 | Resource overloads report | open | F14 report tab | R1 |
+| 12 | Create project truncation | open | F54 truncation tab | R4 |
+| 13 | Copy critical schedule as a new project | open | F63 critical tab (copy button) | R4 |
+| 14 | Aggregate | soon | no report exists (F17 only has the aggregate flag) | R2 |
+| 15 | 2D Reports | open | F47 pivot tab | R2 |
+| 16 | Transfer data to the results statistics | soon | no results-statistics store | R4 |
+
+The brief says 14 items but the Spider list has 16 labels (PRD 4.2); all 16 are present, separators before items 7, 9 and 12. Open: 12 of 16 (R0 only wires existing windows; the track column is the track that deepens or builds it). Soon: 4 (Data distribution on the graph, Resources availability report, Aggregate, Transfer data).
