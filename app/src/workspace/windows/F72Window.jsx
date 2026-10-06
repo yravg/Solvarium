@@ -6,6 +6,7 @@ import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneSt
 import { download } from '../../analysis/quality/xlsx.js';
 import F72Library from './F72Library.jsx';
 import * as ED from '../logic/lobEdit.js';
+import { LOC_TEMPLATES, generateLocations } from '../logic/lobAi.js';
 import ui6 from '../../i18n/ws/ui6.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { printHtml } from './c08kit.jsx';
@@ -99,6 +100,15 @@ export default function F72Window({ api, props }) {
     save({ fields: { ...fields, xs: { name: (fields.xs && fields.xs.name) || t('ws.f72.x_start'), values: { ...((fields.xs && fields.xs.values) || {}), ...ap.xs } }, xf: { name: (fields.xf && fields.xf.name) || t('ws.f72.x_finish'), values: { ...((fields.xf && fields.xf.values) || {}), ...ap.xf } } }, xStart: 'xs', xFinish: 'xf', xMin: 0, xMax: 300, series: setup.series === 'wbs' || setup.series === 'res' ? setup.series : 'wbs', points: setup.points.length ? setup.points : [{ x: 150, caption: t('ws.f72.zone_b') }] }, t('ws.f72.fill_zones'));
   };
   const canFill = project ? Object.keys(autoPlaceByZone(project).xs).length > 0 : false;
+  // Generate by AI: one-shot templates (lobAi.js); the model proposes, the planner reviews the table, every cell stays editable
+  const mdl = app.modelChatOf ? app.modelChatOf() : null;
+  const [ai, setAi] = React.useState({ open: false, tpl: 'linear', extra: '', busy: false, msg: '' });
+  const genAi = async () => {
+    setAi(a => ({ ...a, busy: true, msg: t('ws.f72.ai_busy', { model: mdl.name }) }));
+    const r = await generateLocations(project, latest(), ai.tpl, ai.extra, mdl.chat, { xs: t('ws.f72.x_start'), xf: t('ws.f72.x_finish'), team: t('ws.f72.team') });
+    if (r.patch) save(r.patch, t('ws.f72.ai_btn'));
+    setAi(a => ({ ...a, busy: false, msg: r.patch ? t('ws.f72.ai_done', { n: r.n, p: r.points, model: mdl.name }) : r.error === 'unreadable' || r.error === 'empty' ? t('ws.f72.ai_' + r.error) : t('ws.f72.ai_fail', { e: r.error }) }));
+  };
 
   // 2D zones
   const zones = setup.zones;
@@ -358,7 +368,20 @@ export default function F72Window({ api, props }) {
 
       {tab === 'data' ? (
         <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: '12px 16px' }} data-testid="f72-data">
-          <Section title={t('ws.f72.data_title')} hint={t('ws.f72.data_hint')} right={canFill ? <button type="button" className="btn" data-testid="f72-fill-zones" disabled={viewer} onClick={fillZones}>{t('ws.f72.fill_zones')}</button> : null}>
+          <Section title={t('ws.f72.data_title')} hint={t('ws.f72.data_hint')} right={<span style={{ display: 'flex', gap: 6 }}>
+            <button type="button" className={'btn ink' + (ai.open ? ' on' : '')} data-testid="f72-ai" disabled={viewer || !mdl} title={mdl ? undefined : t('ws.f72.ai_btn0')} onClick={() => setAi(a => ({ ...a, open: !a.open }))}>{t('ws.f72.ai_btn')}</button>
+            {canFill ? <button type="button" className="btn" data-testid="f72-fill-zones" disabled={viewer} onClick={fillZones}>{t('ws.f72.fill_zones')}</button> : null}
+          </span>}>
+            {ai.open && mdl ? (
+              <div data-testid="f72-ai-panel" style={{ border: '1px solid ' + C.line, borderRadius: 8, padding: '10px 12px', marginBottom: 10, background: '#F6F0E2', display: 'grid', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><h3 style={{ margin: 0, fontFamily: mono, fontSize: 10, letterSpacing: '0.13em', textTransform: 'uppercase', color: C.muted }}>{t('ws.f72.ai_title')}</h3><span style={{ fontSize: 11, color: C.muted }}>{t('ws.f72.ai_hint')}</span></div>
+                <div className="seg" role="group" data-testid="f72-ai-tpl" style={{ flexWrap: 'wrap' }}>{LOC_TEMPLATES.map(x => <button key={x.id} type="button" className={'pill' + (ai.tpl === x.id ? ' on' : '')} aria-pressed={ai.tpl === x.id} data-testid={'f72-ai-tpl-' + x.id} disabled={ai.busy} onClick={() => setAi(a => ({ ...a, tpl: x.id }))}>{t('ws.f72.ai_tpl_' + x.id)}</button>)}</div>
+                <textarea rows={2} style={{ ...inputStyle, width: '100%', resize: 'vertical', fontFamily: 'inherit' }} data-testid="f72-ai-extra" placeholder={t('ws.f72.ai_extra')} aria-label={t('ws.f72.ai_extra')} value={ai.extra} disabled={ai.busy} onChange={e => setAi(a => ({ ...a, extra: e.target.value }))} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <button type="button" className="btn ink" data-testid="f72-ai-go" disabled={ai.busy || (ai.tpl === 'custom' && !ai.extra.trim())} onClick={genAi}>{t('ws.f72.ai_go', { model: mdl.name })}</button>
+                  {ai.msg ? <span style={{ fontSize: 11.5, color: C.muted }} data-testid="f72-ai-msg" role="status">{ai.msg}</span> : null}
+                </div>
+              </div>) : null}
             <table style={{ borderCollapse: 'collapse', width: '100%' }}>
               <thead><tr><th style={th}>{t('ws.f72.col_id')}</th><th style={th}>{t('ws.f72.col_name')}</th><th style={th}>{(fields.xs && fields.xs.name) || t('ws.f72.x_start')}</th><th style={th}>{(fields.xf && fields.xf.name) || t('ws.f72.x_finish')}</th><th style={th}>{(fields.team && fields.team.name) || t('ws.f72.team')}</th></tr></thead>
               <tbody>{(project ? project.activities : []).filter(a => a.dur > 0).map(a => {

@@ -1327,3 +1327,10 @@ menu button; the button has `data-testid="level-spider-opt"`. (4) The pass is on
 - PRD row UI-001 is done. SCN-002 still has its own scenario segment; the same menu is how you leave a scenario.
 - Verified: `test:ui-wave` 91, `test:locale-parity` 81, `scripts/test-ui-wave-ui.mjs` on :33033 (menu title Schedule, scenario listed, This schedule clears it, no page errors). The harness has no saved version, so the two-head case is the node check only.
 - Not done: UI-003 POAP (the PRD never says what it shows).
+
+## 2026-10-06 — F72 Locations: Generate by AI
+
+- Owner request from the Locations tab of the time-location window: a "Generate by AI" button with several one-shot prompt templates that create several locations at once.
+- `app/src/workspace/logic/lobAi.js` (pure): `LOC_TEMPLATES` (linear works, building floors, site zones, offshore / plant areas, describe it yourself), `locationsBrief` (JSON-only answer, activity catalog with current xs / xf / team, capped at 400 rows), `parseLocations` (unknown ids and non-numbers dropped, axis grown to hold every location, 40 points max), `locationsPatch` (merges over the existing fields, sets xMin / xMax and the control points), `generateLocations` (one call, errors as messages).
+- F72Window Locations tab: the button sits beside "Fill zone A / B" behind the same `app.modelChatOf()` gate F85 uses (disabled with a title when no provider is connected); panel = template pills, free-text words, "Generate with <model>", status line; the result is saved through `save()` (one undo step), every cell stays editable.
+- Verified: `test:pl2-overlay` 31 (brief, parser, patch, end to end with a fake model, window wiring), `test:a11y-i18n` 539, `test:dead`, `vite build`; live on the dev server with Claude (login) · opus: 28 of 28 activities placed, 2 control points, chart drawn.
