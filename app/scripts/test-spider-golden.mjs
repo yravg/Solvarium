@@ -68,7 +68,8 @@ const BASE = () => ({
 const act = (code, h, x = {}) => ({ Code: code, Name: code, Calen: 'CAL', DPH: h ? 'Duration' : 'Milestone', ...(h ? { DurPlan: String(h), VolPlan: '100' } : {}), ...x });
 const link = (pred, succ, type = 'FS', lag = 0, unit = 'Hour', cal = 'CAL', lagType = 'Time') => ({ PredCode: pred, SuccCode: succ, TypeSF: { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' }[type], LagType: lagType, ...(lag ? { Lag: String(lag) } : {}), LagUnit: unit, Calen: cal, f_UseInSched: 'Yes', f_ResourLink: 'No' });
 function build({ start = sd(2024, 1, 1, 8), proj = 'CAL', acts, links = [], over = {} }) {
-  return { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: '1704096000' }, obsCont: [{ Calen: proj, AsapStart: start }], activities: acts, links, ...over };
+  const d = SP.parseSpiderDate(start);
+  return { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: d ? String(Math.floor(d.getTime() / 1000)) : '1704096000' }, obsCont: [{ Calen: proj, AsapStart: start }], activities: acts, links, ...over };
 }
 const dragOf = (spj, o) => {
   const net = NW.networkFromSpider(spj);
