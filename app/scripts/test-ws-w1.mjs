@@ -460,7 +460,8 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   eq(bar.map(g => g.id), ['project', 'gantt', 'action', 'filter', 'calc', 'risk', 'reports', 'compare', 'view', 'window', 'help'], 'the 11 menu groups of the board, in order');
   ok(bar.every(g => g.label && g.items.length), 'every group has a label and items');
   const calc = bar.find(g => g.id === 'calc').items;
-  eq(calc.slice(0, 4).map(i => [i.act.cmd, i.hint]), [['cpm', 'F9'], ['level', 'Ctrl+F9'], ['peaks', 'Ctrl+F8'], ['costs', 'F8']], 'Calculation: CPM F9, Level Ctrl+F9, Peaks Ctrl+F8, Costs F8');
+  eq(calc.filter(i => i.act.do === 'calc').map(i => [i.act.cmd, i.hint]), [['cpm', 'F9'], ['level', 'Ctrl+F9'], ['costs', 'F8'], ['peaks', 'Ctrl+F8']], 'Calculation runs: CPM F9, Level Ctrl+F9, Costs F8, Peaks Ctrl+F8');
+  eq(calc.filter(i => String(i.key).startsWith('opt:')).map(i => [i.key, i.act.id, i.act.props && i.act.props.page, i.sep || false]), [['opt:cpm', 'F19', 'cpm', false], ['opt:level', 'F18', undefined, true], ['opt:costs', 'F19', 'costs', true], ['opt:peaks', 'F19', 'peaks', true]], 'each algorithm has its own options entry, paired above its command');
   ok(bar.flatMap(g => g.items).every(i => i.sep || (i.key && i.label && i.act && typeof i.act.do === 'string')), 'every item has a key, a label and an action');
   const un = bar.flatMap(g => g.items).find(i => i.act.do === 'open' && i.act.id === 'F24');
   ok(un && !un.disabled, 'a registered feature opens');
