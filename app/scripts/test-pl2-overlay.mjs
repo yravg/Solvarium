@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { setupOf, lobModel, lobScene, lobSvg, lobPrintHtml } from '../src/workspace/logic/lob.js';
 import { drivingPreds } from '../src/analysis/forensics/windows.js';
+import { LOC_TEMPLATES, locationsBrief, parseLocations, locationsPatch, generateLocations } from '../src/workspace/logic/lobAi.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -70,6 +71,27 @@ const driving = (id) => drivingPreds({ project, cpm }, id);
   ok(/data-id="link-A-C"/.test(html) && /data-id="ref-0"/.test(html), 'TLC-010 links and references are in the PDF page too');
   const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.jsx', import.meta.url), 'utf8');
   ok(/data-testid="f72-export-png"/.test(win) && /data-testid="f72-export-pdf"/.test(win) && /printHtml\(/.test(win), 'TLC-010 the window offers PNG and PDF beside SVG');
+}
+
+// ---- Generate by AI: one-shot templates, the model proposes, the parser keeps only known ids and valid numbers
+{
+  const names = { xs: 'X start', xf: 'X finish', team: 'Team' };
+  ok(LOC_TEMPLATES.length >= 4 && LOC_TEMPLATES.every(x => x.id && x.name && typeof x.prompt === 'string') && LOC_TEMPLATES.some(x => x.id === 'custom' && x.prompt === ''), 'AI several one-shot templates, the custom one carries the planner words only');
+  const brief = locationsBrief(project, F72.fields, 'floors', 'levels in metres');
+  ok(/JSON only/.test(brief) && brief.includes(LOC_TEMPLATES.find(x => x.id === 'floors').prompt) && /Planner: levels in metres/.test(brief) && /^A \| Act A \|  \| 0 \| 100 \| $/m.test(brief) && /^E \| Act E \|  \|  \|  \| $/m.test(brief), 'AI the brief carries the template, the planner words, every activity with its current xs / xf / team');
+  const answer = 'Here you go: {"axis":{"min":0,"max":"50","unit":"m"},"points":[{"x":10,"caption":"Pool"},{"x":"abc"}],"activities":[{"id":"A","xs":0,"xf":10,"team":"Crew 1"},{"id":"E","xs":"40","xf":60},{"id":"ZZ","xs":0,"xf":1},{"id":"B","xs":null,"xf":3}]}';
+  const p = parseLocations(answer, project);
+  eq(p.rows, [{ id: 'A', xs: 0, xf: 10, team: 'Crew 1' }, { id: 'E', xs: 40, xf: 60, team: '' }], 'AI unknown ids and rows without both numbers are dropped, numeric strings are read');
+  eq([p.points, p.axis], [[{ x: 10, caption: 'Pool' }], { min: 0, max: 60, unit: 'm' }], 'AI points without a number are dropped; the axis grows to hold every location');
+  eq(parseLocations('no json here', project), { error: 'unreadable' }, 'AI prose is unreadable');
+  eq(parseLocations('{"activities":[{"id":"ZZ","xs":0,"xf":1}]}', project), { error: 'empty' }, 'AI an answer with no known activity is empty');
+  const patch = locationsPatch(F72, p, names);
+  eq([patch.fields.xs.values, patch.fields.xf.values, patch.fields.team.values, patch.fields.team.text, patch.xMin, patch.xMax, patch.points], [{ A: 0, B: 500, C: 100, D: 300, E: 40 }, { A: 10, B: 600, C: 200, D: 400, E: 60 }, { A: 'Crew 1' }, true, 0, 60, [{ x: 10, caption: 'Pool' }]], 'AI the patch merges over the existing values and names the fields');
+  const r = await generateLocations(project, F72, 'linear', '', async (sys) => ({ text: /linear/.test(sys) ? answer : '' }), names);
+  eq([r.n, r.points, r.patch.xMax], [2, 1, 60], 'AI one call end to end');
+  eq(await generateLocations(project, F72, 'linear', '', async () => { throw new Error('HTTP 500'); }, names), { error: 'HTTP 500' }, 'AI a failed call is a message, never a throw');
+  const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.jsx', import.meta.url), 'utf8');
+  ok(/data-testid="f72-ai"/.test(win) && /data-testid="f72-ai-go"/.test(win) && /modelChatOf/.test(win) && /LOC_TEMPLATES\.map/.test(win), 'AI the Locations tab offers Generate by AI behind the connected model gate, one pill per template');
 }
 
 console.log('pl2-overlay (time-location chart): ' + n + ' checks passed');
