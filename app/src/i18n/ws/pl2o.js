@@ -37,5 +37,17 @@ const S = {
   'ws.f72.ai_tpl_zones': ['Site zones or areas', 'Zona atau area lapangan'],
   'ws.f72.ai_tpl_offshore': ['Offshore / plant areas', 'Area lepas pantai / pabrik'],
   'ws.f72.ai_tpl_custom': ['Describe it yourself', 'Jelaskan sendiri'],
+  'ws.f72.layout': ['Layout', 'Tata letak'],
+  'ws.f72.layout_tip': ['Saved location layouts of this chart: one per AI run, plus the ones you save. Pick one to put it on screen.', 'Tata letak lokasi tersimpan bagan ini: satu per hasil AI, plus yang Anda simpan. Pilih untuk menampilkannya.'],
+  'ws.f72.layout_modified': ['Modified (not saved)', 'Diubah (belum disimpan)'],
+  'ws.f72.layout_none': ['No saved layout', 'Belum ada tata letak tersimpan'],
+  'ws.f72.layout_save': ['Save layout', 'Simpan tata letak'],
+  'ws.f72.layout_save_tip': ['Save the locations, axis, points and series on screen under a name', 'Simpan lokasi, sumbu, titik dan seri di layar dengan sebuah nama'],
+  'ws.f72.layout_rename': ['Rename', 'Ganti nama'],
+  'ws.f72.layout_delete': ['Delete layout', 'Hapus tata letak'],
+  'ws.f72.layout_delete_q': ['Delete the saved layout "{name}"? The chart on screen stays as it is.', 'Hapus tata letak tersimpan "{name}"? Bagan di layar tetap.'],
+  'ws.f72.layout_manual_name': ['Manual \u00b7 {at}', 'Manual \u00b7 {at}'],
+  'ws.f72.layout_ai_name': ['AI \u00b7 {tpl} \u00b7 {at}', 'AI \u00b7 {tpl} \u00b7 {at}'],
+  'ws.f72.layout_open': ['Open layout {name}', 'Buka tata letak {name}'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

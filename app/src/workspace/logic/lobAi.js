@@ -59,3 +59,27 @@ export async function generateLocations(project, latest, template, extra, ask, n
   if (p.error) return p;
   return { patch: locationsPatch(latest, p, names), n: p.rows.length, points: p.points.length };
 }
+
+// ------------------------------------------------------------------------------------------------ saved layouts (ext.F72.layouts)
+// A layout = the location setup of the chart (fields, axis, points, series, deliveries, refs, zones) under a name. Generate by AI saves one on
+// its own; the planner saves the manual state too. Picked from the top bar of the window; `layoutId` names the one on screen, null = modified.
+const LAYOUT_KEYS = ['fields', 'xStart', 'xFinish', 'xMin', 'xMax', 'series', 'seriesStyle', 'points', 'deliveries', 'refs', 'zones', 'free'];
+const MAX_LAYOUTS = 30;
+// entries saved by the earlier side panel carry a name only: their id is the name
+export const layoutsOf = (latest) => (Array.isArray(latest && latest.layouts) ? latest.layouts.filter(l => l && l.setup && (typeof l.id === 'string' || typeof l.name === 'string')).map(l => (typeof l.id === 'string' ? l : { ...l, id: l.name })) : []);
+/** latest (+ an optional patch applied first) -> { layouts, layoutId } with a NEW entry on top; nothing existing is replaced. */
+export function snapshotLayout(latest, name, source = 'manual', patch = null) {
+  const cur = { ...(latest || {}), ...(patch || {}) }, setup = {};
+  for (const k of LAYOUT_KEYS) if (cur[k] !== undefined) setup[k] = cur[k];
+  const id = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const l = { id, name: String(name || '').trim().slice(0, 80) || id, source: source === 'ai' ? 'ai' : 'manual', at: new Date().toISOString(), setup };
+  return { layouts: [l, ...layoutsOf(latest)].slice(0, MAX_LAYOUTS), layoutId: id };
+}
+/** The save() patch that puts a saved layout on screen, or null for an unknown id. */
+export function applyLayout(latest, id) {
+  const l = layoutsOf(latest).find(x => x.id === id); if (!l) return null;
+  const patch = { layoutId: id }; for (const k of LAYOUT_KEYS) patch[k] = l.setup[k];
+  return patch;
+}
+export const removeLayout = (latest, id) => ({ layouts: layoutsOf(latest).filter(l => l.id !== id), layoutId: (latest && latest.layoutId) === id ? null : (latest && latest.layoutId) || null });
+export const renameLayout = (latest, id, name) => ({ layouts: layoutsOf(latest).map(l => (l.id === id && String(name || '').trim() ? { ...l, name: String(name).trim().slice(0, 80) } : l)) });

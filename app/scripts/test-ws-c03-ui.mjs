@@ -1294,7 +1294,7 @@ if (want('F72')) {
   await pg.waitForFunction(() => (window.__wsApp.project.ext.F72.layouts || []).some(l => l.name === 'By resource'));
   await pg.selectOption('[data-testid="f72-series"]', 'wbs');
   await pg.waitForFunction(() => window.__wsApp.project.ext.F72.series === 'wbs');
-  await pg.click('[data-testid="f72-layout-apply-By resource"]');
+  await pg.selectOption('[data-testid="f72-layout"]', { label: 'By resource' });
   await pg.waitForFunction(() => window.__wsApp.project.ext.F72.series === 'res');
   ok(true, 'F72: a layout (axis, series, points) is saved by name and applied again');
   // data tab
