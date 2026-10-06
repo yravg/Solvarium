@@ -75,7 +75,7 @@ if (process.env.UI_URL) {
     ok(await pg.locator('.ribbon ' + T('rb-menus-btn')).count() === 1 && await pg.locator('.ribbon .rb-grid, .ribbon [role="menubar"]').count() === 0, 'the ribbon shows ONE ☰ Menus button and no 11-button grid');
     await pg.focus(T('rb-menus-btn')); await pg.keyboard.press('Enter');
     await pg.waitForSelector(T('rb-menus-menu'));
-    ok(await pg.locator(T('rb-menus-menu') + ' > [role="menuitem"]').count() === 12 && await pg.getAttribute(T('rb-menus-btn'), 'aria-expanded') === 'true', 'Enter opens it: 11 menus + Features, aria-expanded true');
+    ok(await pg.locator(T('rb-menus-menu') + ' > [role="menuitem"]').count() === 13 && await pg.getAttribute(T('rb-menus-btn'), 'aria-expanded') === 'true', 'Enter opens it: 11 menus + Features + Reports and diagrams (T-59-13), aria-expanded true');
     ok(await active() === 'bar-project', 'focus lands on the first menu (Project)');
     for (let i = 0; i < 4; i++) await pg.keyboard.press('ArrowDown');
     ok(await active() === 'bar-calc', 'Down x4 reaches Calculation');

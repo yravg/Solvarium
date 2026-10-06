@@ -1,0 +1,104 @@
+// T-59-13 (R0): Spider's 'Reports and diagrams' menu (PRD 4.2 and 11.4) as a registry, shown as a group of the ☰ Menus button (UX-12).
+// Pure data + one builder. Every entry maps to the SchedMate window that already covers it, or is `soon`: target null, rendered DISABLED with a
+// tooltip naming the track that delivers it (never a fake window). Labels are string keys (i18n/ws/rpt.js, EN + ID).
+//
+//   { id, labelKey, kind: 'item' | 'submenu', children?, sep?, target: { windowId, props? } | { command: <runAct act> } | null,
+//     status: 'open' | 'soon', track: 'R1'..'R4', req: [Spider PRD ids] }
+//
+//   R1 general reports, histograms, S-curves, export, overload + availability reports, schedule statistics
+//   R2 EVA, variance trends, 2D reports, Aggregate     R3 success-probability trends, probability distribution     R4 truncation, copy critical schedule, transfer to results statistics
+//   `track` of an open entry is the track that deepens it; of a soon entry, the track that builds it.
+import { canOpen } from '../registry.js';
+
+const win = (windowId, props) => ({ windowId, ...(props ? { props } : {}) });
+const cmd = (command) => ({ command });
+const open = (id, track, req, target, extra) => ({ id, labelKey: 'ws.rpt.l_' + id, kind: 'item', target, status: 'open', track, req, ...extra });
+const soon = (id, track, req, extra) => ({ id, labelKey: 'ws.rpt.l_' + id, kind: 'item', target: null, status: 'soon', track, req, ...extra });
+const sub = (id, track, req, children, extra) => ({ id, labelKey: 'ws.rpt.l_' + id, kind: 'submenu', children, target: null, status: children.some(c => c.status === 'open') ? 'open' : 'soon', track, req, ...extra });
+
+export const REPORTS_MENU = [
+  sub('general', 'R1', ['RPT-001', 'HIS-001', 'GNT-001'], [
+    open('g_gantt', 'R1', ['GNT-001'], cmd({ do: 'tab', tab: 'gantt' })),
+    open('g_scurve', 'R1', ['HIS-001'], cmd({ do: 'tab', tab: 'timecost' })),
+    open('g_costhist', 'R1', ['HIS-001'], win('F14', { tab: 'hist', htype: 'cost' })),
+    open('g_cashflow', 'R1', ['HIS-001', 'CST-001'], win('F64')),
+    open('g_reshist', 'R1', ['HIS-001', 'RES-001'], win('F14', { tab: 'hist', htype: 'resource' })),
+    open('g_mathist', 'R1', ['HIS-001', 'MAT-001'], win('F68')),
+    open('g_wbs', 'R1', ['NET-001'], win('F55', { view: 'wbs' })),
+    open('g_obs', 'R1', ['NET-001'], win('F55', { view: 'obs' })),
+    open('g_network', 'R1', ['NET-001'], win('F55', { view: 'network' })),
+    open('g_linear', 'R1', ['LOB-001'], win('F72', { view: 'timeloc' })),
+    open('g_templates', 'R1', ['RPT-001'], win('F47', { tab: 'report' })),
+  ]),
+  sub('eva', 'R2', ['EVA-001', 'EVA-002'], [
+    open('e_table', 'R2', ['EVA-001'], win('F46', { tab: 'ind' })),
+    open('e_chart', 'R2', ['EVA-002'], win('F46', { tab: 'pane' })),
+    open('e_trend', 'R2', ['EVA-003'], win('F46', { tab: 'trend' })),
+    open('e_reports', 'R2', ['RPT-001'], win('F46', { tab: 'rep' })),
+  ]),
+  sub('variance', 'R2', ['CMP-003', 'EVA-003'], [
+    open('v_table', 'R2', ['CMP-003'], win('F62', { tab: 'variance' })),
+    open('v_trend', 'R2', ['EVA-003'], win('F62', { tab: 'trend' })),
+    open('v_finish', 'R2', ['CMP-003'], win('F62', { tab: 'finish' })),
+    open('v_recreate', 'R2', ['CMP-003'], win('F62', { recreate: true })),
+  ]),
+  sub('sp3', 'R3', ['RSK-007'], [
+    open('s3_trends', 'R3', ['RSK-007'], win('F63', { recreate: true })),
+    open('s3_calc', 'R3', ['RSK-001', 'RSK-002'], win('F60', { tab: 'results' })),
+  ]),
+  sub('spmc', 'R3', ['RSK-007', 'MC-003'], [
+    open('sm_trends', 'R3', ['RSK-007'], win('F62', { tab: 'prob' })),
+    open('sm_results', 'R3', ['MC-003'], win('F66', { tab: 'results' })),
+  ]),
+  sub('pdist', 'R3', ['MC-003'], [
+    open('p_finish', 'R3', ['MC-003'], win('F66', { tab: 'results' })),
+    open('p_tornado', 'R3', ['MC-003', 'RSK-008'], win('F66', { tab: 'tornado' })),
+    open('p_gantt', 'R3', ['MC-003'], win('F66', { tab: 'gantt' })),
+  ]),
+  sub('ddist', 'R3', ['MC-003'], []),
+  open('overbar', 'R1', ['RES-001', 'HIS-001'], win('F14', { tab: 'gantt' })),
+  open('stats', 'R1', ['RPT-002'], win('F47', { tab: 'stats' })),
+  soon('avail', 'R1', ['RPT-002', 'RES-005']),
+  open('overrep', 'R1', ['RPT-002'], win('F14', { tab: 'report' })),
+  open('trunc', 'R4', ['CMP-004'], win('F54', { tab: 'trunc' })),
+  open('copycrit', 'R4', ['RSK-006'], win('F63', { tab: 'critical' })),
+  soon('aggregate', 'R2', ['RPT-002']),
+  open('pivot2d', 'R2', ['RPT-002'], win('F47', { tab: 'pivot' })),
+  soon('transfer', 'R4', ['RPT-002']),
+].map((it, i) => (i === 6 || i === 8 || i === 11 ? { ...it, sep: true } : it));
+// separators: a rule above item 7 (Data distribution), 9 (Schedule statistics) and 12 (Create project truncation), as in the Spider menu
+
+export const SEP_BEFORE = REPORTS_MENU.map((it, i) => (it.sep ? i : -1)).filter(i => i >= 0);
+
+/** All entries, children included, depth first. */
+export function flattenReports(list = REPORTS_MENU) {
+  const out = [];
+  const walk = (l) => l.forEach(i => { out.push(i); if (i.children) walk(i.children); });
+  walk(list);
+  return out;
+}
+
+/** The act that opens an open entry (through barActions.runAct), or null. */
+export function actOf(it) {
+  if (!it || it.status !== 'open' || !it.target) return null;
+  if (it.target.windowId) return { do: 'open', id: it.target.windowId, ...(it.target.props ? { props: it.target.props } : {}) };
+  return it.target.command;
+}
+
+// one registry entry -> one row of the shared keyboard menu (quick/ContextMenu.jsx); test id reports-menu-<id>
+function rowOf(it, ctx) {
+  const { t, features, role, pick } = ctx;
+  const base = { type: 'item', key: 'rpt:' + it.id, label: t(it.labelKey), hint: '', on: false, sep: !!it.sep, testid: 'reports-menu-' + it.id };
+  if (it.status === 'soon') return { ...base, disabled: true, reason: t('ws.rpt.soon_' + it.track), run: () => {} };
+  if (it.kind === 'submenu') return { ...base, disabled: false, reason: '', subTestid: 'reports-menu-sub-' + it.id, sub: it.children.map(c => rowOf(c, ctx)), run: () => {} };
+  const act = actOf(it);
+  const f = it.target.windowId ? features.get(it.target.windowId) : null;
+  if (it.target.windowId && !f) return { ...base, disabled: true, reason: t('ws.shell.not_available'), run: () => {} };
+  const g = f ? canOpen(f, role) : { ok: true };
+  return { ...base, disabled: !g.ok, reason: g.ok ? '' : g.reason, run: () => pick(act) };
+}
+
+/** The 12th group of the ☰ Menus dropdown. ctx = { t, features: Map, role, pick(act) }. */
+export function reportsGroup(ctx) {
+  return { type: 'item', key: 'rpt:menu', label: ctx.t('ws.rpt.group'), testid: 'reports-menu', subTestid: 'reports-menu-list', sub: REPORTS_MENU.map(it => rowOf(it, ctx)) };
+}
