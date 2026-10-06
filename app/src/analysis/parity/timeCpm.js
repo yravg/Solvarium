@@ -427,7 +427,10 @@ export function solveTimeCpm(net, over = {}) {
 //   finishAt(w) = earliest instant with W = w (stays at the END of a shift).
 // forward   w_ES = max( W(data date), W(StartDir), W(lag-shifted anchor) [- d for FF / SF] )   ES = startAt(w_ES)   EF = finishAt(w_ES + d)
 //           anchor = EF of the predecessor (FS, FF) or ES (SS, SF); the lag is counted in the LINK calendar (l.cal), finish semantics.
-// backward  w_LF = min( W(project finish) if no successor, W(FinDir), W(shifted successor anchor) [+ d for SS / SF] )
+// backward  w_LF = min( W(project finish), W(FinDir), W(shifted successor anchor) [+ d for SS / SF] )
+//           The project finish is always a ceiling, including when every successor link is SS or SF. Those links
+//           limit the late start (then the duration is added), so without the ceiling the late finish and the total
+//           float run past the project end. FS and FF already land at or before a successor late date.
 //           anchor = LS of the successor (FS, SS) or LF (FF, SF); LF = finishAt(w_LF), LS = startAt(w_LF - d)
 // float     TF = w_LS - w_ES (signed, effective-calendar units; negative when a FinDir ceiling cannot be met), critical = TF <= tolerance (0.01 h),
 //           FF = min over links of W(actual) - W(required) with the SUCCESSOR early finish for FF and SF links, no successor: finish - EF.
@@ -480,12 +483,12 @@ function solveSpiderCpm(net, over, P) {
     const c = calOf(i), d = durOf(i), succ = P.succ[i], fDir = dir(i, 'CS_MEOB');
     const anchorOf = (l) => (l.type === 'FS' || l.type === 'SS' ? LS[l.to] : LF[l.to]);
     if (d <= 0) {
-      const ts = []; if (!succ.length) ts.push(finish); if (fDir != null) ts.push(fDir);
+      const ts = [finish]; if (fDir != null) ts.push(fDir);
       for (const l of succ) ts.push(shift(anchorOf(l), -l.lag, lagCal(l)));
       LS[i] = LF[i] = settle(c, Math.min(...ts), false); wLS[i] = c.idx(LS[i]);
       continue;
     }
-    const cands = []; if (!succ.length) cands.push(c.idx(finish)); if (fDir != null) cands.push(c.idx(fDir));
+    const cands = [c.idx(finish)]; if (fDir != null) cands.push(c.idx(fDir));
     for (const l of succ) { const w = c.idx(shift(anchorOf(l), -l.lag, lagCal(l))); cands.push(l.type === 'SS' || l.type === 'SF' ? w + d : w); }
     let wLF = Math.min(...cands);
     if (tasks[i].continuous) wLF = fitContinuousBack(c, wLF, d);

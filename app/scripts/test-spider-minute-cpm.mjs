@@ -196,7 +196,8 @@ t('free float: an SF link uses the successor EARLY finish', () => {
   const { get } = run(spj);
   eq(get('S').EF, '2024-01-03 17:00', 'S ends Wed 17:00'); eq(get('L').EF, '2024-01-08 17:00', 'L (48 h) is the project finish, Mon 8 Jan 17:00');
   eq(get('P').FF, 24, 'P free float 24 h (successor early finish; the late finish would give 48 h)');
-  eq(get('P').TF, 48, 'P total float 48 h'); eq(get('P').LF, '2024-01-09 17:00', 'P late finish Tue 9 Jan 17:00'); eq(get('P').LS, '2024-01-09 08:00', 'P late start Tue 9 Jan 08:00');
+  eq(get('P').TF, 40, 'P total float 40 h (late finish capped at the project finish; the uncapped SF sum would be Tue 9 Jan, 48 h)');
+  eq(get('P').LF, '2024-01-08 17:00', 'P late finish Mon 8 Jan 17:00, the project finish'); eq(get('P').LS, '2024-01-08 08:00', 'P late start Mon 8 Jan 08:00');
   eq(get('S').FF, 24, 'S (no successor) free float = project finish - its finish = 24 h'); eq(get('L').FF, 0, 'L free float 0');
 });
 t('free float: FS with a lag counts the slack beyond the lag', () => {
@@ -204,6 +205,50 @@ t('free float: FS with a lag counts the slack beyond the lag', () => {
   const { get } = run(spj);
   eq(get('B').ES, '2024-01-03 08:00', 'B starts Wed 08:00 (A ends Mon 17:00 + 8 working h)');
   eq(get('A').FF, 0, 'A free float 0 (B starts exactly after the lag)'); eq(get('B').FF, 16, 'B free float 16 h up to the project finish'); eq(get('A').TF, 16, 'A total float 16 h');
+});
+
+// ---------------------------------------------------------------- 6b. SS / SF late finish is capped at the project finish
+// Calendar is the suite helper: Mon-Fri 08:00-12:00 and 13:00-17:00 (8 working hours a day). 2024-01-01 is a Monday.
+// An SS or SF successor limits the predecessor's late START, then the predecessor's duration is added. That sum can
+// land after the project finish. Spider keeps the project finish as a ceiling on every late finish, so the predecessor
+// that drives the project stays critical and the successor keeps the float up to that same finish.
+t('SS+0: predecessor late finish is the project finish, not the successor late start plus the duration', () => {
+  // P 16 h, S 8 h, SS+0 from P to S, no FS into S.
+  // Forward: P Mon 08:00 -> Tue 17:00, S Mon 08:00 -> Mon 17:00. Project finish = P's early finish, Tue 17:00.
+  // S has no successor, so its late finish is that project finish: late start Tue 08:00, total float 8 h
+  // (Mon 08:00 -> Tue 08:00). The SS link then wants P's late start = S's late start (Tue 08:00) and P's late
+  // finish = Tue 08:00 + 16 h = Wed 17:00. That ignores the project finish. Capped: P late start Mon 08:00,
+  // late finish Tue 17:00, total float 0. S is not pulled back to P's late start; the lag is only a minimum.
+  const spj = build({ acts: [act('P', 16), act('S', 8)], links: [link('P', 'S', 'SS')] });
+  const { get } = run(spj);
+  eq(get('P').ES, '2024-01-01 08:00', 'P early start Mon 08:00'); eq(get('P').EF, '2024-01-02 17:00', 'P early finish Tue 17:00');
+  eq(get('S').ES, '2024-01-01 08:00', 'S early start = P early start (SS+0)'); eq(get('S').EF, '2024-01-01 17:00', 'S early finish Mon 17:00');
+  eq(get('S').LF, '2024-01-02 17:00', 'S late finish = project finish Tue 17:00'); eq(get('S').LS, '2024-01-02 08:00', 'S late start Tue 08:00');
+  eq(get('S').TF, 8, 'S total float 8 h');
+  eq(get('P').LF, '2024-01-02 17:00', 'P late finish capped at the project finish Tue 17:00 (not Wed 17:00)');
+  eq(get('P').LS, '2024-01-01 08:00', 'P late start Mon 08:00'); eq(get('P').TF, 0, 'P total float 0');
+  ok(get('P').crit && !get('S').crit, 'P is critical; S is not');
+});
+t('SF+0: same ceiling. P 16 h drives the project; S 8 h keeps 8 h of total float', () => {
+  // Forward: P Mon 08:00 -> Tue 17:00 (project finish). SF+0 requires S to finish at or after P's start;
+  // S's own 8 h already ends Mon 17:00, so S is Mon 08:00 -> Mon 17:00.
+  // Uncapped, S's late finish Tue 17:00 plus P's 16 h puts P's late finish on Thu 17:00. Capped, P finishes
+  // Tue 17:00 (late start Mon 08:00, total float 0). S late start Tue 08:00, late finish Tue 17:00, total float 8 h.
+  const spj = build({ acts: [act('P', 16), act('S', 8)], links: [link('P', 'S', 'SF')] });
+  const { get } = run(spj);
+  eq(get('P').EF, '2024-01-02 17:00', 'P early finish Tue 17:00'); eq(get('S').ES, '2024-01-01 08:00', 'S early start Mon 08:00'); eq(get('S').EF, '2024-01-01 17:00', 'S early finish Mon 17:00');
+  eq(get('S').LS, '2024-01-02 08:00', 'S late start Tue 08:00'); eq(get('S').LF, '2024-01-02 17:00', 'S late finish Tue 17:00'); eq(get('S').TF, 8, 'S total float 8 h');
+  eq(get('P').LS, '2024-01-01 08:00', 'P late start Mon 08:00'); eq(get('P').LF, '2024-01-02 17:00', 'P late finish Tue 17:00'); eq(get('P').TF, 0, 'P total float 0');
+});
+t('FS chain: late dates stay on the early dates (the project-finish ceiling does not move an FS link)', () => {
+  // P 16 h FS+0 S 8 h. S starts Wed 08:00 and ends Wed 17:00, which is the project finish. Both are critical:
+  // P late finish Tue 17:00 (S cannot start before that), S late finish Wed 17:00.
+  const spj = build({ acts: [act('P', 16), act('S', 8)], links: [link('P', 'S', 'FS')] });
+  const { get } = run(spj);
+  eq(get('P').ES, '2024-01-01 08:00', 'P early start Mon 08:00'); eq(get('P').EF, '2024-01-02 17:00', 'P early finish Tue 17:00');
+  eq(get('S').ES, '2024-01-03 08:00', 'S early start Wed 08:00'); eq(get('S').EF, '2024-01-03 17:00', 'S early finish Wed 17:00');
+  eq(get('P').LS, '2024-01-01 08:00', 'P late start Mon 08:00'); eq(get('P').LF, '2024-01-02 17:00', 'P late finish Tue 17:00'); eq(get('P').TF, 0, 'P total float 0');
+  eq(get('S').LS, '2024-01-03 08:00', 'S late start Wed 08:00'); eq(get('S').LF, '2024-01-03 17:00', 'S late finish Wed 17:00'); eq(get('S').TF, 0, 'S total float 0');
 });
 
 // ---------------------------------------------------------------- 7. exceptions
