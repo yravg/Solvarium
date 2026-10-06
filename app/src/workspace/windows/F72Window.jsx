@@ -6,7 +6,7 @@ import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneSt
 import { download } from '../../analysis/quality/xlsx.js';
 import F72Library from './F72Library.jsx';
 import * as ED from '../logic/lobEdit.js';
-import { LOC_TEMPLATES, generateLocations } from '../logic/lobAi.js';
+import { LOC_TEMPLATES, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../logic/lobAi.js';
 import ui6 from '../../i18n/ws/ui6.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { printHtml } from './c08kit.jsx';
@@ -62,7 +62,8 @@ export default function F72Window({ api, props }) {
 
   // handlers read the latest saved record, not the one of the last render, so two quick edits never overwrite each other
   const latest = () => api.ext('F72') || {};
-  const save = (patch, label) => { if (!viewer) api.setExt('F72', { ...latest(), ...patch }, label || t('ws.f72.title')); };
+  // any edit of the setup marks the picked layout as modified (layoutId null) unless the patch names one (apply / snapshot)
+  const save = (patch, label) => { if (!viewer) api.setExt('F72', { ...latest(), layoutId: null, ...patch }, label || t('ws.f72.title')); };
   const dayOfIso = (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - app.startUTC()) / DAY);
   const isoOfDay = (d) => new Date(app.startUTC() + Math.max(0, d) * DAY).toISOString().slice(0, 10);
   const put = (patch) => app.setState(s => ({ an: { ...s.an, timecost: { ...(s.an.timecost || {}), playDay0: s.startDate, playEnd: t1, playMs: 1000, ...patch } } }));
@@ -106,9 +107,16 @@ export default function F72Window({ api, props }) {
   const genAi = async () => {
     setAi(a => ({ ...a, busy: true, msg: t('ws.f72.ai_busy', { model: mdl.name }) }));
     const r = await generateLocations(project, latest(), ai.tpl, ai.extra, mdl.chat, { xs: t('ws.f72.x_start'), xf: t('ws.f72.x_finish'), team: t('ws.f72.team') });
-    if (r.patch) save(r.patch, t('ws.f72.ai_btn'));
+    if (r.patch) { const tpl = LOC_TEMPLATES.find(x => x.id === ai.tpl); save({ ...r.patch, ...snapshotLayout(latest(), t('ws.f72.layout_ai_name', { tpl: t('ws.f72.ai_tpl_' + (tpl ? tpl.id : 'custom')), at: new Date().toLocaleString() }), 'ai', r.patch) }, t('ws.f72.ai_btn')); }
     setAi(a => ({ ...a, busy: false, msg: r.patch ? t('ws.f72.ai_done', { n: r.n, p: r.points, model: mdl.name }) : r.error === 'unreadable' || r.error === 'empty' ? t('ws.f72.ai_' + r.error) : t('ws.f72.ai_fail', { e: r.error }) }));
   };
+
+  // saved layouts (top bar): the AI saves one per run, the planner saves the manual state; pick one to put it on screen
+  const layouts = layoutsOf(latest()), layoutId = latest().layoutId || '';
+  const pickLayout = (id) => { const p = applyLayout(latest(), id); if (p) save(p, t('ws.f72.layout_open', { name: layouts.find(l => l.id === id).name })); };
+  const saveLayout = () => { const name = layoutName.trim() || t('ws.f72.layout_manual_name', { at: new Date().toLocaleString() }); save(snapshotLayout(latest(), name, 'manual'), t('ws.f72.layout_save')); setLayoutName(''); };
+  const renameCur = () => { const l = layouts.find(x => x.id === layoutId); const name = l && window.prompt(t('ws.f72.layout_name_q'), l.name); if (name != null && name.trim()) save({ ...renameLayout(latest(), layoutId, name), layoutId }, t('ws.f72.layout_rename')); };
+  const deleteCur = () => { const l = layouts.find(x => x.id === layoutId); if (l && window.confirm(t('ws.f72.layout_delete_q', { name: l.name }))) save(removeLayout(latest(), layoutId), t('ws.f72.layout_delete')); };
 
   // 2D zones
   const zones = setup.zones;
@@ -191,6 +199,16 @@ export default function F72Window({ api, props }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px', background: C.card, borderBottom: '1px solid ' + C.line, flexWrap: 'wrap' }}>
         <Seg testid="f72-tab" value={tab} onChange={setTab} options={[{ value: 'chart', label: t('ws.f72.tab_chart') }, { value: 'data', label: t('ws.f72.tab_data') }, { value: '2d', label: t('ws.f72.tab_2d') }, { value: 'library', label: t('ws.f72.tab_library') }]} />
         <span style={{ flex: 1 }} />
+        <label style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }} title={t('ws.f72.layout_tip')}>{t('ws.f72.layout')}
+          <select style={{ ...inputStyle, maxWidth: 260 }} data-testid="f72-layout" value={layoutId} disabled={viewer} onChange={e => { if (e.target.value) pickLayout(e.target.value); }}>
+            <option value="">{layouts.length ? t('ws.f72.layout_modified') : t('ws.f72.layout_none')}</option>
+            {layouts.map(l => <option key={l.id} value={l.id}>{(l.source === 'ai' ? '\u2726 ' : '') + l.name}</option>)}
+          </select>
+          <input style={{ ...inputStyle, width: 130 }} data-testid="f72-layout-name" value={layoutName} placeholder={t('ws.f72.layout_name')} aria-label={t('ws.f72.layout_name')} disabled={viewer} onChange={e => setLayoutName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') saveLayout(); }} />
+          <button type="button" className="btn" data-testid="f72-layout-save" disabled={viewer} title={t('ws.f72.layout_save_tip')} onClick={saveLayout}>{t('ws.f72.layout_save')}</button>
+          {layoutId ? <button type="button" className="btn" data-testid="f72-layout-rename" disabled={viewer} onClick={renameCur}>{t('ws.f72.layout_rename')}</button> : null}
+          {layoutId ? <button type="button" className="btn" data-testid="f72-layout-delete" disabled={viewer} aria-label={t('ws.f72.layout_delete')} title={t('ws.f72.layout_delete')} onClick={deleteCur}>{'\u00d7'}</button> : null}
+        </label>
         {viewer ? <Badge tone="warn" testid="f72-viewer">{t('ws.f72.viewer')}</Badge> : null}
         {tab === 'chart' ? <label title={t('ws.f72.drivers_tip')} style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }}><input type="checkbox" data-testid="f72-drivers" checked={setup.drivers} disabled={viewer} onChange={e => save({ drivers: e.target.checked }, t('ws.f72.drivers'))} />{t('ws.f72.drivers')}{setup.drivers && model ? ' (' + model.links.length + ')' : ''}</label> : null}
         {tab === 'chart' ? <label style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }} title={t('ws.ui6.ov_tip')}>{t('ws.ui6.ov_label')}
@@ -347,19 +365,6 @@ export default function F72Window({ api, props }) {
                   <input style={{ ...inputStyle, width: 52 }} data-testid={'f72-del-u-' + i} defaultValue={d.unit} key={'u' + i + d.unit} placeholder="m2" disabled={viewer} onBlur={e => { if (e.target.value !== d.unit) setDelivery(i, { unit: e.target.value }); }} />
                   <input style={{ ...inputStyle, flex: 1, minWidth: 0 }} data-testid={'f72-del-c-' + i} defaultValue={d.caption} key={'c' + i + d.caption} placeholder={t('ws.f72.caption')} disabled={viewer} onBlur={e => { if (e.target.value !== d.caption) setDelivery(i, { caption: e.target.value }); }} />
                   <button type="button" className="btn ghost" data-testid={'f72-del-del-' + i} disabled={viewer} onClick={() => save({ deliveries: setup.deliveries.filter((_, k) => k !== i) }, t('ws.f72.deliveries'))}>×</button>
-                </div>))}
-            </Section>
-
-            <Section title={t('ws.f72.layouts')} hint={t('ws.f72.layouts_hint')}>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <input style={{ ...inputStyle, flex: 1, minWidth: 0 }} data-testid="f72-layout-name" value={layoutName} placeholder={t('ws.f72.layout_name')} disabled={viewer} onChange={e => setLayoutName(e.target.value)} />
-                <button type="button" className="btn" data-testid="f72-layout-save" disabled={viewer || !layoutName.trim()} onClick={() => { const { zones: _z, ...rest } = setup; save({ layouts: [...(f72.layouts || []).filter(l => l.name !== layoutName.trim()), { name: layoutName.trim(), setup: rest }] }, t('ws.f72.layouts')); setLayoutName(''); }}>{t('ws.f72.layout_save')}</button>
-              </div>
-              {(f72.layouts || []).map(l => (
-                <div key={l.name} data-testid={'f72-layout-' + l.name} style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, fontSize: 12 }}>
-                  <span style={{ flex: 1 }}>{l.name}</span>
-                  <button type="button" className="btn ghost" data-testid={'f72-layout-apply-' + l.name} disabled={viewer} onClick={() => save({ ...l.setup }, t('ws.f72.layouts'))}>{t('ws.f72.layout_apply')}</button>
-                  <button type="button" className="btn ghost" data-testid={'f72-layout-del-' + l.name} disabled={viewer} onClick={() => save({ layouts: f72.layouts.filter(x => x.name !== l.name) }, t('ws.f72.layouts'))}>×</button>
                 </div>))}
             </Section>
           </div>
