@@ -438,6 +438,8 @@ export function solveTimeCpm(net, over = {}) {
 //           are returned as res.floats / res.project by analysis/parity/spiderFloats.js; its header holds every definition.
 // milestone zero duration: ES = EF = the constraining instant; only an instant strictly inside non-working time rolls
 //           (forward on the forward pass, backward on the backward pass)
+// progress  Complete (actEnd set): ES/EF are the actuals; dur is not applied, so an FS/FF successor anchors on the actual finish.
+//           Active (actStart set): ES stays actStart; remaining dur is placed from the data date, or later when a predecessor says so.
 // hammock   never drives: ES = earliest start-side predecessor date (FS, SS), EF = latest finish-side one (FF, SF); late dates from the
 //           predecessors' late dates the same way; TF = W(LS) - W(ES) in its effective calendar; its free float (= super = flex) is the distance to
 //           the project finish in the PLAIN calendar of the activity (task.plainCal; 91 h, not 80 h, in all the exports that hold a hammock).
@@ -458,7 +460,22 @@ function solveSpiderCpm(net, over, P) {
   // ---- forward pass
   for (const i of P.order) {
     if (isHam(i)) continue;
-    const c = calOf(i), d = durOf(i), sDir = dir(i, 'CS_MSOA');
+    const t = tasks[i], c = calOf(i), d = durOf(i), sDir = dir(i, 'CS_MSOA');
+    if (t.status === 'Complete' && t.actEnd != null) {
+      ES[i] = t.actStart ?? t.actEnd; EF[i] = t.actEnd; wES[i] = c.idx(ES[i]);
+      continue;
+    }
+    if (t.status === 'Active' && t.actStart != null) {
+      let w = c.idx(dd);
+      for (const l of P.pred[i]) {
+        const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : ES[l.from], l.lag, lagCal(l)));
+        w = Math.max(w, l.type === 'FF' || l.type === 'SF' ? x - d : x);
+      }
+      if (t.continuous && d > 0) w = fitContinuous(c, w, d);
+      ES[i] = t.actStart; wES[i] = c.idx(t.actStart);
+      EF[i] = d > 0 ? c.finishAt(w + d) : c.startAt(w);
+      continue;
+    }
     if (d <= 0) {
       let v = dd; if (sDir != null) v = Math.max(v, sDir);
       for (const l of P.pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : ES[l.from], l.lag, lagCal(l)));

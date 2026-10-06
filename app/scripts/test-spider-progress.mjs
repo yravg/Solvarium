@@ -1,0 +1,123 @@
+// Spider minute CPM progress (DPH Duration only), synthetic.
+//
+// Data date is project.CurTime (unix seconds) when that field is set.
+// Completed: FactStart and FactFin both on or before the data date. The activity stays on those
+// instants; a successor FS link is taken from the actual finish.
+// In progress: FactStart set, no FactFin, data date later. Remaining hours =
+// max(0, DurPlan − effective-calendar working time in [FactStart, data date)).
+// The start stays FactStart. That remaining runs from the data date.
+// No actuals: NotStart, same dates as the minute CPM on a small FS chain.
+//
+// Usage: node scripts/test-spider-progress.mjs
+import * as NW from '../src/analysis/parity/network.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+
+let fails = 0, passes = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
+const t = (name, fn) => {
+  console.log(name);
+  try { fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.message) || e).split('\n')[0]); }
+};
+const eq = (a, b, m) => ok(a === b, `${m}${a === b ? '' : `  [got ${a}, want ${b}]`}`);
+
+const p2 = (n) => String(n).padStart(2, '0');
+const sd = (y, m, d, h = 0, mi = 0) => `${p2(m)}/${p2(d)}/${p2(y % 100)}  ${p2(h)}:${p2(mi)}:00`;
+const iso = (ms) => (ms == null ? 'null' : new Date(ms).toISOString().slice(0, 16).replace('T', ' '));
+const unix = (y, m, d, h = 0) => String(Date.UTC(y, m - 1, d, h) / 1000);
+const WK5 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const hoursCols = (days, h) => Object.fromEntries(days.map(d => [d, String(h)]));
+const dayRows = (week, nums, s, f) => nums.flatMap(n => [].concat(s).map((st, i) => ({ WeekCode: week, DayNumber: String(n), Start: st, Fin: [].concat(f)[i] })));
+
+const CAL = () => ({
+  weeks: [
+    { Code: '0', Name: 'Blank week' },
+    { Code: 'W5', Name: 'Mon-Fri with lunch', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', ...hoursCols(WK5, 8) },
+  ],
+  days: dayRows('W5', [2, 3, 4, 5, 6], ['8:00', '13:00'], ['12:00', '17:00']),
+  calendars: [{ Code: 'CAL', Name: 'Mon-Fri with lunch', MeanWorkDay: '8', WorkDays: '5', WorkHours: '40', Main: 'Main', WeekCode: 'W5', ...hoursCols(WK5, 8) }],
+  excepts: [], calendarsExcepts: [], resources: [], assigns: [],
+});
+
+function build({ cur, asap, acts, links = [] }) {
+  return { ...CAL(), project: { Code: 'SYN', Name: 'Synthetic', ...(cur != null ? { CurTime: cur } : {}) }, obsCont: [{ Calen: 'CAL', ...(asap != null ? { AsapStart: asap } : {}) }], activities: acts, links };
+}
+const act = (code, h, x = {}) => ({ Code: code, Name: code, Calen: 'CAL', DPH: 'Duration', DurPlan: String(h), ...x });
+const link = (pred, succ) => ({ PredCode: pred, SuccCode: succ, TypeSF: 'Finish-Start', LagType: 'Time', LagUnit: 'Hour', Calen: 'CAL', f_UseInSched: 'Yes', f_ResourLink: 'No' });
+
+function run(spj) {
+  const net = NW.networkFromSpider(spj);
+  const res = solveTimeCpm(net);
+  const ix = {}; net.tasks.forEach((tk, i) => { ix[tk.code] = i; });
+  const U = 3600000 / net.unit;
+  const row = (code) => {
+    const i = ix[code], tk = net.tasks[i];
+    return { status: tk.status, actStart: iso(tk.actStart), actEnd: iso(tk.actEnd), durH: tk.dur / U, ES: iso(res.ES[i]), EF: iso(res.EF[i]) };
+  };
+  return { net, res, row };
+}
+
+const MON = '2024-01-01 08:00', TUE_END = '2024-01-02 17:00', WED = '2024-01-03 08:00', WED_END = '2024-01-03 17:00';
+
+t('completed: FactStart and FactFin on or before the data date stay on those actuals; the FS successor is taken from the actual finish', () => {
+  const { net, row } = run(build({
+    cur: unix(2024, 1, 3, 8), asap: sd(2024, 1, 1, 8),
+    acts: [act('A', 40, { FactStart: sd(2024, 1, 1, 8), FactFin: sd(2024, 1, 1, 17) }), act('B', 8)],
+    links: [link('A', 'B')],
+  }));
+  const A = row('A'), B = row('B');
+  eq(A.status, 'Complete', 'A is completed');
+  eq(A.actStart, MON, 'A actStart is FactStart');
+  eq(A.actEnd, '2024-01-01 17:00', 'A actEnd is FactFin');
+  eq(A.durH, 0, 'A keeps no remaining duration');
+  eq(A.ES, MON, 'A early start stays on FactStart');
+  eq(A.EF, '2024-01-01 17:00', 'A early finish stays on FactFin');
+  eq(B.ES, WED, 'B starts at the data date (actual finish is before it), not after A recomputed from the data date');
+  eq(iso(net.dataDate), WED, 'data date is CurTime');
+});
+
+t('in progress: remaining = max(0, DurPlan − effective-calendar working hours in [FactStart, data date)); start stays FactStart; finish = data date + remaining', () => {
+  // Mon 08:00 → Wed 08:00 is Mon + Tue = 16 h on this calendar. DurPlan 24 h → 8 h left → Wed 17:00.
+  // Restarting the whole 24 h at Wed 08:00 would finish Fri 17:00 and would move the start to Wed.
+  const { row } = run(build({
+    cur: unix(2024, 1, 3, 8), asap: sd(2024, 1, 1, 8),
+    acts: [act('C', 24, { FactStart: sd(2024, 1, 1, 8) })],
+  }));
+  const C = row('C');
+  eq(C.status, 'Active', 'C is in progress');
+  eq(C.actStart, MON, 'C actStart is FactStart');
+  eq(C.actEnd, 'null', 'C has no actual finish');
+  eq(C.durH, 8, 'remaining is 24 − 16 h');
+  eq(C.ES, MON, 'C start stays FactStart');
+  eq(C.EF, WED_END, 'C finish is the data date plus the 8 h remaining');
+});
+
+t('no actuals: NotStart, and a small FS chain keeps today\'s dates', () => {
+  const { row } = run(build({
+    cur: unix(2024, 1, 1, 8), asap: sd(2024, 1, 1, 8),
+    acts: [act('A', 16), act('B', 8)],
+    links: [link('A', 'B')],
+  }));
+  const A = row('A'), B = row('B');
+  eq(A.status, 'NotStart', 'A is not started');
+  eq(B.status, 'NotStart', 'B is not started');
+  eq(A.actStart, 'null', 'A has no actual start');
+  eq(A.actEnd, 'null', 'A has no actual finish');
+  eq(A.ES, MON, 'A starts Mon 08:00');
+  eq(A.EF, TUE_END, 'A 16 h ends Tue 17:00');
+  eq(B.ES, WED, 'B (FS) starts Wed 08:00');
+  eq(B.EF, WED_END, 'B 8 h ends Wed 17:00');
+});
+
+t('data date: project.CurTime wins over obsCont.AsapStart', () => {
+  const { net, row } = run(build({
+    cur: unix(2024, 1, 3, 8), asap: sd(2024, 1, 1, 8),
+    acts: [act('N', 8)],
+  }));
+  eq(iso(net.dataDate), WED, 'CurTime Wednesday, not obs AsapStart Monday');
+  eq(row('N').status, 'NotStart', 'N has no actuals');
+  eq(row('N').ES, WED, 'N starts at CurTime');
+  eq(row('N').EF, WED_END, 'N 8 h ends Wednesday 17:00');
+});
+
+console.log(fails ? `\n✗ ${fails} failed, ${passes} passed` : `\n✓ spider-progress suite passed (${passes} checks)`);
+process.exit(fails ? 1 : 0);
