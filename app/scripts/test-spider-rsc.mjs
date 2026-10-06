@@ -53,7 +53,8 @@ const link = (pred, succ, type = 'FS', extra = {}) => ({ PredCode: pred, SuccCod
 const res = (code, number, x = {}) => ({ Code: code, Name: 'Res ' + code, Number: String(number), Calen: 'CAL', ...x });
 const asg = (op, rc, number = 1, load = 100) => ({ OperCode: op, ResCode: rc, Number: String(number), Load: String(load) });
 function build({ start = sd(2024, 1, 1, 8), acts, links = [], over = {} }) {
-  return { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: '1704096000' }, obsCont: [{ Calen: 'CAL', AsapStart: start }], activities: acts, links, ...over };
+  const d = SP.parseSpiderDate(start);
+  return { ...BASE(), project: { Code: 'SYN', Name: 'Synthetic', CurTime: d ? String(Math.floor(d.getTime() / 1000)) : '1704096000' }, obsCont: [{ Calen: 'CAL', AsapStart: start }], activities: acts, links, ...over };
 }
 function level(spj, o = {}) {
   const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj);
