@@ -15,6 +15,7 @@ import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse } from '../logic/fusePref.js';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
 import { menusDropdown } from '../logic/ribbonMenus.js';
+import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
 
 // The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
@@ -129,7 +130,7 @@ function MenusButton({ m, featItem }) {
   const menu = React.useMemo(() => {
     if (!open || !btn.current) return null;
     const r = btn.current.getBoundingClientRect();
-    return { x: Math.max(8, r.right - 250), y: r.bottom + 2, items: menusDropdown(m.bar, featItem, m.pick), label: tr('ws.rb.menus_aria'), testid: 'rb-menus-menu', anchor: btn.current };
+    return { x: Math.max(8, r.right - 250), y: r.bottom + 2, items: menusDropdown(m.bar, featItem, m.pick, reportsGroup({ t: tr, features: (m.ctx && m.ctx.features) || new Map(), role: (m.ctx && m.ctx.role) || 'planner', pick: (act) => m.pick({ act }) })), label: tr('ws.rb.menus_aria'), testid: 'rb-menus-menu', anchor: btn.current };
   }, [open]); // built when it opens: a re-render of the ribbon never moves focus out of the open menu
   const key = (e) => { if ((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') && !open) { e.preventDefault(); m.toggle('rb:menus'); } };
   return (
