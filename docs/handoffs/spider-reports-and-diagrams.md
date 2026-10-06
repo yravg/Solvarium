@@ -29,3 +29,9 @@ Rule: before you start a track, put your name, branch and worktree in the table 
 - R0: `test-ws-w1-ui` is red (2 failures) on clean origin/main too, not caused by R0.
 - R0: F54 truncation deep-link: window opens, active tab not confirmed.
 - Leftover worktree `E:/devSchedule/wt-spider-r0-base` needs `git worktree remove --force`.
+
+## Live claims
+Do not trust this file for who holds what. Run `node tools/coord.mjs status` (registry in the git common dir). Rules: `.claude/skills/coordinate/SKILL.md`.
+
+## Merge order for R0
+R0 needs two one-line edits in files the Cursor session holds (`barActions.js` `act.props`, `test-ribbon-menus.mjs` count 12 to 13). Cursor commits its Calculation menu first; then R0 is rebased onto it, the two lines re-applied, and the menu count re-checked (the Calculation menu may change it).
