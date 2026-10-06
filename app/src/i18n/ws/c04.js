@@ -561,6 +561,8 @@ const S = {
   'ws.props.step': ['{n} of 2', '{n} dari 2'],
   'ws.props.start_from': ['Start from', 'Mulai dari'],
   'ws.props.from_blank': ['Blank, root phase only', 'Kosong, hanya fase akar'],
+  'ws.props.from_civil': ['Civil / building sample (30 activities, 6 crews)', 'Contoh sipil / bangunan (30 aktivitas, 6 kru)'],
+  'ws.props.from_marine': ['Offshore marine T&I sample (2 platforms, HLV spread)', 'Contoh T&I laut lepas pantai (2 platform, armada HLV)'],
   'ws.props.cal_5': ['5-day, Mon-Fri 8 h', '5 hari, Sen-Jum 8 j'],
   'ws.props.cal_7': ['24/7, every day', '24/7, setiap hari'],
   'ws.props.crit_if': ['Critical if float (h)', 'Kritis jika float (j)'],

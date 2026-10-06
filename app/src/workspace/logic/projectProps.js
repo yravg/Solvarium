@@ -86,19 +86,127 @@ export function rebandRegister(register, classes) {
   return out;
 }
 
-/** o: { code, name, dataDate (yyyy-mm-dd), targetDate, makeCalendar } -> engine project: day 0 = the data date, a root phase milestone, deadlineWd from the target */
+// New project starter templates (owner request, 2026-10-05: "like MeuPredio / Spider Project"): a few built-in starting
+// points shown in the New project step 1 "Start from" picker, next to Blank. Each builds its own activities/resources on
+// the calendars newProjectPayload already makes; `blank` keeps exactly the old one-root-phase-milestone behaviour.
+export const NEW_PROJECT_TEMPLATES = [
+  { id: 'blank', labelKey: 'ws.props.from_blank' },
+  { id: 'civil', labelKey: 'ws.props.from_civil' },
+  { id: 'marine', labelKey: 'ws.props.from_marine' },
+];
+
+const pr = (s) => s.split(',').filter(Boolean).map(tok => {
+  const m = tok.trim().match(/^(\d+)(FS|SS|FF|SF)?([+-]\d+)?$/);
+  return { id: 'A' + m[1], type: m[2] || 'FS', lag: m[3] ? parseInt(m[3], 10) : 0 };
+});
+const act = (id, name, dur, preds, req, crash) => ({ id, name, dur, preds, req: req || {}, crash: crash || null });
+const byWbs = (acts, wbsMap) => { for (const [w, list] of Object.entries(wbsMap)) for (const id of list) { const a = acts.find(x => x.id === id); if (a) a.wbs = w; } return acts; };
+
+// Civil / building template: the engine's own buildConstruction() sample (engine/engine.js), as a starter rather than a read-only demo.
+function civilActivities() {
+  const acts = [
+    act('A1', 'Notice to proceed', 0, [], {}),
+    act('A2', 'Mobilise & site setup', 5, pr('1'), { LAB: 3 }),
+    act('A3', 'Site clearing', 6, pr('2'), { LAB: 4, EXC: 1 }),
+    act('A4', 'Bulk excavation — zone A', 8, pr('3'), { EXC: 2, LAB: 3 }, { maxCut: 2, costPerDay: 1800 }),
+    act('A5', 'Bulk excavation — zone B', 7, pr('3'), { EXC: 2, LAB: 3 }),
+    act('A6', 'Drainage trenching', 6, pr('4SS+3'), { EXC: 1, LAB: 2 }),
+    act('A7', 'Piling — zone A', 9, pr('4'), { PIL: 1, LAB: 2 }, { maxCut: 2, costPerDay: 2600 }),
+    act('A8', 'Piling — zone B', 8, pr('5'), { PIL: 1, LAB: 2 }),
+    act('A9', 'Pile caps & beams A', 7, pr('7'), { LAB: 4, CRP: 2 }),
+    act('A10', 'Pile caps & beams B', 6, pr('8'), { LAB: 4, CRP: 2 }),
+    act('A11', 'U/G drainage install', 5, pr('6'), { LAB: 3 }),
+    act('A12', 'Ground slab A', 6, pr('9,11'), { LAB: 4, CRP: 2 }),
+    act('A13', 'Ground slab B', 6, pr('10,11'), { LAB: 4, CRP: 2 }),
+    act('A14', 'Steel frame A', 10, pr('12'), { STL: 2 }, { maxCut: 3, costPerDay: 2200 }),
+    act('A15', 'Steel frame B', 9, pr('13'), { STL: 2 }),
+    act('A16', 'Roof structure', 8, pr('14,15'), { STL: 2, CRP: 1 }, { maxCut: 2, costPerDay: 2400 }),
+    act('A17', 'Roof covering', 6, pr('16'), { LAB: 2, CRP: 2 }),
+    act('A18', 'Envelope — elevation A', 9, pr('14'), { LAB: 3, CRP: 2 }),
+    act('A19', 'Envelope — elevation B', 8, pr('15'), { LAB: 3, CRP: 2 }),
+    act('A20', 'Windows & doors', 6, pr('18,19'), { CRP: 2 }),
+    act('A21', 'MEP first fix A', 8, pr('14'), { MEP: 2 }),
+    act('A22', 'MEP first fix B', 7, pr('15'), { MEP: 2 }),
+    act('A23', 'Internal partitions', 8, pr('17,18'), { CRP: 3, LAB: 2 }),
+    act('A24', 'Plastering & linings', 7, pr('23,22'), { LAB: 4 }, { maxCut: 2, costPerDay: 1500 }),
+    act('A25', 'MEP second fix', 7, pr('21,22,23SS+3'), { MEP: 3 }),
+    act('A26', 'Floor finishes', 6, pr('24'), { LAB: 3, CRP: 1 }),
+    act('A27', 'Decorations', 5, pr('24FS+2'), { LAB: 3 }),
+    act('A28', 'External works', 9, pr('20,6'), { LAB: 4, EXC: 1 }, { maxCut: 3, costPerDay: 900 }),
+    act('A29', 'Test & commissioning', 6, pr('25,26,27'), { MEP: 2 }, { maxCut: 2, costPerDay: 2000 }),
+    act('A30', 'Handover', 0, pr('28,29'), {}),
+  ];
+  return byWbs(acts, {
+    'Set-up & enabling': ['A1', 'A2', 'A3'],
+    'Groundworks & foundations': ['A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13'],
+    'Superstructure': ['A14', 'A15', 'A16', 'A17'],
+    'Envelope': ['A18', 'A19', 'A20'],
+    'Internals & MEP': ['A21', 'A22', 'A23', 'A24', 'A25', 'A26', 'A27'],
+    'Externals & handover': ['A28', 'A29', 'A30'],
+  });
+}
+const CIVIL_RES = [
+  { id: 'LAB', name: 'Laborers', cap: 8, rate: 220, color: '#3E7CB1' },
+  { id: 'EXC', name: 'Excavators', cap: 2, rate: 600, color: '#C88A2D' },
+  { id: 'PIL', name: 'Piling rig', cap: 1, rate: 1400, color: '#B04A5A' },
+  { id: 'CRP', name: 'Carpenters', cap: 4, rate: 260, color: '#2F6B4F' },
+  { id: 'STL', name: 'Steel crew', cap: 3, rate: 340, color: '#7D5BA6' },
+  { id: 'MEP', name: 'MEP crew', cap: 3, rate: 310, color: '#4A8C8C' },
+];
+
+// Offshore marine T&I template (two wellhead platforms, HLV/support spread): the owner's own domain (BUN4 / Z1E style campaigns).
+function marineActivities() {
+  const acts = [
+    act('A1', 'Notice to proceed', 0, [], {}),
+    act('A2', 'Mobilise installation spread', 4, pr('1'), { CREW: 6 }),
+    act('A3', 'Mobilise support vessels', 3, pr('1'), { CREW: 4 }),
+    act('A4', 'Transit to field', 2, pr('2,3'), { HLV: 1, PLB: 1 }),
+    act('A5', 'Survey & positioning — WHP-1', 1, pr('4'), { CREW: 4 }),
+    act('A6', 'Pile driving — WHP-1', 3, pr('5'), { HLV: 1, CREW: 6 }),
+    act('A7', 'Jacket installation — WHP-1', 2, pr('6'), { HLV: 1, CREW: 6 }),
+    act('A8', 'Topside lift — WHP-1', 2, pr('7'), { HLV: 1, CREW: 6 }),
+    act('A9', 'Hook-up & commissioning — WHP-1', 4, pr('8'), { DSV: 1, CREW: 8 }),
+    act('A10', 'Survey & positioning — WHP-2', 1, pr('4'), { CREW: 4 }),
+    act('A11', 'Pile driving — WHP-2', 3, pr('10'), { HLV: 1, CREW: 6 }),
+    act('A12', 'Jacket installation — WHP-2', 2, pr('11'), { HLV: 1, CREW: 6 }),
+    act('A13', 'Topside lift — WHP-2', 2, pr('12'), { HLV: 1, CREW: 6 }),
+    act('A14', 'Hook-up & commissioning — WHP-2', 4, pr('13'), { DSV: 1, CREW: 8 }),
+    act('A15', 'Pre-commissioning & system test', 3, pr('9,14'), { CREW: 6 }),
+    act('A16', 'Demobilise spread', 2, pr('15'), { HLV: 1, PLB: 1, CREW: 6 }),
+    act('A17', 'Handover', 0, pr('16'), {}),
+  ];
+  return byWbs(acts, {
+    'Mobilisation': ['A1', 'A2', 'A3', 'A4'],
+    'WHP-1 installation': ['A5', 'A6', 'A7', 'A8', 'A9'],
+    'WHP-2 installation': ['A10', 'A11', 'A12', 'A13', 'A14'],
+    'Commissioning & demobilisation': ['A15', 'A16', 'A17'],
+  });
+}
+const MARINE_RES = [
+  { id: 'HLV', name: 'Heavy-lift vessel', cap: 1, rate: 45000, color: '#2F6B8C' },
+  { id: 'PLB', name: 'Pipe / support barge', cap: 1, rate: 18000, color: '#B5542A' },
+  { id: 'DSV', name: 'Dive support vessel', cap: 1, rate: 22000, color: '#7D5BA6' },
+  { id: 'CREW', name: 'Installation crew', cap: 20, rate: 180, color: '#3E7CB1' },
+];
+
+/** o: { code, name, dataDate (yyyy-mm-dd), targetDate, calendar, template } -> engine project: day 0 = the data date,
+ *  deadlineWd from the target. `template` picks the starting activities/resources ('blank' default: a root phase milestone). */
 export function newProjectPayload(E, o) {
   const d0 = utc(o.dataDate); if (d0 == null) throw new Error('data date must be yyyy-mm-dd');
   const days = o.targetDate ? Math.max(0, dayOf(o.targetDate, o.dataDate)) : 30;
-  const H = Math.max(60, days + 60), wd = (new Date(d0).getUTCDay() + 6) % 7; // weekday of day 0, Monday = 0
+  const wd = (new Date(d0).getUTCDay() + 6) % 7; // weekday of day 0, Monday = 0
+  const root = String(o.name || o.code || 'Project');
+  const tplActs = o.template === 'civil' ? civilActivities() : o.template === 'marine' ? marineActivities() : null;
+  const tplRes = o.template === 'civil' ? CIVIL_RES : o.template === 'marine' ? MARINE_RES : [];
+  const H = Math.max(tplActs ? 260 : 60, days + 60);
   const cal = E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], wd, H), all7 = E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], wd, H);
   const main = o.calendar === 'all7' ? 'all7' : 'wd5', mainCal = main === 'all7' ? all7 : cal;
-  const root = String(o.name || o.code || 'Project');
+  const activities = tplActs ? tplActs.map(a => ({ ...a, cal: main })) : [{ id: 'A1', name: root, dur: 0, preds: [], req: {}, crash: null, cal: main, wbs: root }];
   const p = {
     key: 'custom', name: root, unit: 'wd', horizon: H, defaultCal: main, // 'custom' like an import: every screen treats it as a saved project
     calendars: { wd5: cal, all7 },
-    resources: [],
-    activities: [{ id: 'A1', name: root, dur: 0, preds: [], req: {}, crash: null, cal: main, wbs: root }],
+    resources: tplRes,
+    activities,
     dayCost: 0, deadlineWd: o.targetDate ? wdBefore(mainCal, days + 1) : null, penaltyPerDay: 0, currency: '£',
   };
   return p;
