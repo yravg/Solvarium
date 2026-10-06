@@ -1,0 +1,14 @@
+---
+description: Multi-agent coordination for this repo
+alwaysApply: true
+---
+
+Other agents (Claude Code in Orca, Hermes bots) edit this repo at the same time. Before you edit:
+
+1. Run `node tools/coord.mjs status`. Never touch, revert, stash or reformat files another agent holds, or uncommitted files you did not change.
+2. Claim your files: `node tools/coord.mjs claim --as cursor --area "<what>" --files "a.js,dir/*" --card T-xx-yy`. A refusal names the owner. Choose other files or ask the user.
+3. Work in your own git worktree when the main checkout is dirty.
+4. Before committing run `node tools/coord.mjs check --as cursor`. Stage named files only, never `git add -A`.
+5. When finished: `node tools/coord.mjs release --as cursor`.
+
+Full rules: `.claude/skills/coordinate/SKILL.md`. Commit body ends with `PRD: T-xx-yy`.
