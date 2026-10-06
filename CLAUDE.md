@@ -353,3 +353,7 @@ Prose: short and direct in commits and reports; never compress code, commands, p
 - Drag fig1: A=3 B=3 C=2 D=0; reverse-path drag −5; calendar drag 3 > dur 2.
 - The best order from any optimizer must replay identically through plain
   `airl(project, order)`.
+
+## Coordination between agents (read first)
+
+Cursor, Claude Code and Hermes bots edit this repo at the same time. Before editing run `node tools/coord.mjs status`, claim your files with `node tools/coord.mjs claim --as <you> --area "..." --files "..."`, run `node tools/coord.mjs check --as <you>` before each commit, and release when done. Never touch another agent's claimed or uncommitted files. Rules: `.claude/skills/coordinate/SKILL.md`.

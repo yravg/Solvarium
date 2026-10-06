@@ -16,3 +16,7 @@ Every piece of work goes through the board so the owner sees it live on the Hub.
 - Before you start, claim the card: `board_claim {project: "schedmate-airlschedulingengine", code: "T-xx-yy"}`. No card fits? Add one with `board_add_card`.
 - Post `board_progress` as you go, `board_attach` each commit, then `board_report` pass or fail.
 - End every commit body with the card code: `PRD: T-xx-yy`. Use the Hub card codes, not the Acumen PRD feature numbers (F42 and so on); those number the features differently and file the commit under the wrong card.
+
+## Coordination between agents (read first)
+
+Cursor, Claude Code and Hermes bots edit this repo at the same time. Before editing run `node tools/coord.mjs status`, claim your files with `node tools/coord.mjs claim --as <you> --area "..." --files "..."`, run `node tools/coord.mjs check --as <you>` before each commit, and release when done. Never touch another agent's claimed or uncommitted files. Rules: `.claude/skills/coordinate/SKILL.md`.

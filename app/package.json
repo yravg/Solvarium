@@ -4,6 +4,7 @@
   "version": "1.1.0",
   "type": "module",
   "scripts": {
+    "test:coord": "node scripts/test-coord.mjs",
     "dev": "vite",
     "build": "vite build",
     "build:single": "node scripts/build-single-dist.mjs",
