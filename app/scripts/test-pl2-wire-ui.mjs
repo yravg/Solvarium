@@ -90,7 +90,7 @@ ok(svg.startsWith('<svg') && svg.includes(charts[0].name), 'TLC-010: the report 
 console.log('SCN-002 scenario switcher in the breadcrumb');
 await pg.waitForSelector('[data-testid=wq-bc-scenario]', { timeout: 10000 });
 await click('[data-testid=wq-bc-scenario]'); await pg.waitForSelector('[data-testid=wq-cm]');
-ok((await pg.$$('[data-testid=wq-cm] [role=menuitem]')).length === 3 && (await text('[data-testid=wq-cm-title]')) === 'Scenario', 'SCN-002: the breadcrumb lists the scenarios of the schedule');
+ok((await pg.$$('[data-testid=wq-cm] [role=menuitem]')).length === 3 && (await text('[data-testid=wq-cm-title]')) === 'Schedule', 'SCN-002: the breadcrumb lists the scenarios in the schedule menu');
 await click('[data-testid="wq-cm-s' + sc[1].id + '"]');
 await pg.waitForFunction((id) => window.__wsApp.activeScenarioId === id, sc[1].id, { timeout: 10000 });
 const sw = await pg.evaluate((id) => { const a = window.__wsApp, s = a.scenarios.find(x => x.id === id); return { same: JSON.stringify(a.project.activities.map(x => x.dur)) === JSON.stringify(s.project.activities.map(x => x.dur)), name: s.name }; }, sc[1].id);

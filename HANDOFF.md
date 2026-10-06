@@ -1319,3 +1319,11 @@ Open: (1) Spider's answer on the `-2` / `-6` files (expected: a trimmed re-expor
 in the gate will say so). (2) The Task Scheduler entry for `nightly-local.mjs` is the owner's. (3) `test:spider-ui` (Playwright) not re-run for the new
 menu button; the button has `data-testid="level-spider-opt"`. (4) The pass is on the page thread like best-of-variants (about 0.6 s road, 1.8 s bridge,
 6.7 s FinMat at 1,500 evaluations); from 2,000 activities it goes through the existing spider worker (`levelJob` -> `solveSpiderLevel`), untested at that size.
+
+## 2026-10-06 UI-001 combined schedule menu (Hub T-62-01)
+
+- Claimed T-62-01 (unheld, agent-development). The remaining gap was the breadcrumb caret: version and scenario each opened a sibling list.
+- `headerNav.js` `scheduleSwitcher` builds one menu: versions, then scenarios, then This schedule when a scenario is on screen. Both carets in `QuickStrip.jsx` open it. This schedule calls `restoreBase` (the open schedule, no version reload). Strings `ws.q.bc_switch` / `ws.q.bc_schedule` (en + id).
+- PRD row UI-001 is done. SCN-002 still has its own scenario segment; the same menu is how you leave a scenario.
+- Verified: `test:ui-wave` 91, `test:locale-parity` 81, `scripts/test-ui-wave-ui.mjs` on :33033 (menu title Schedule, scenario listed, This schedule clears it, no page errors). The harness has no saved version, so the two-head case is the node check only.
+- Not done: UI-003 POAP (the PRD never says what it shows).

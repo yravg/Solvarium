@@ -1,5 +1,5 @@
 // The quick strip under the header (U06): back / forward history (Alt+Left / Alt+Right), the breadcrumb Project > Version > WBS >
-// Activity (each segment opens a menu of its siblings), the selection sum chip and the Gantt quick toggles (links, row density,
+// Activity (the version and scenario carets open one schedule menu; WBS and activity open their siblings), the selection sum chip and the Gantt quick toggles (links, row density,
 // float unit). One slim row, hidden in focus mode and when the user switches it off in the Quick access window.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
@@ -8,7 +8,7 @@ import * as O from '../logic/appOps.js';
 import { sumDuration } from '../logic/selectionOps.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { formatCombo } from '../logic/keys.js';
-import { RIGHT_ACTIONS, crumbLabel } from '../logic/headerNav.js';
+import { RIGHT_ACTIONS, crumbLabel, scheduleSwitcher } from '../logic/headerNav.js';
 
 const MAX_ITEMS = 14;
 
@@ -33,13 +33,17 @@ export default function QuickStrip({ app, history, rev, tip }) {
       item('all', tr('ws.q.bc_all_projects'), '', () => app.setState({ tab: 'projects' })),
     ]);
   };
-  const versionMenu = (e) => {
-    if (!a) return;
-    const base = a.project.cutoffs.length ? a.project.cutoffs[0].id : null;
-    menuAt(e, tr('ws.q.bc_version'), a.project.cutoffs.map(x => item('v' + x.id, x.label, x.cutoff_date + (x.id === base && a.project.cutoffs.length > 1 ? ' ' + tr('ws.q.bc_baseline') : ''), () => app.projGo(a.project, x.id), x.id === a.cutoff.id)));
+  const scs = app.scenarios || [], sc = scs.find(x => x.id === app.activeScenarioId); // SCN-002: the scenario segment; UI-001: both carets open one menu
+  const scheduleMenu = (e) => {
+    const base = a && a.project.cutoffs.length ? a.project.cutoffs[0].id : null;
+    const rows = scheduleSwitcher({ versions: a ? a.project.cutoffs : [], versionId: a ? a.cutoff.id : null, baselineId: base, scenarios: scs.slice(-MAX_ITEMS * 2).reverse(), scenarioId: sc ? sc.id : null });
+    menuAt(e, tr('ws.q.bc_switch'), rows.map(r => {
+      if (r.type === 'head') return { type: 'head', title: tr(r.id === 'versions' ? 'ws.q.bc_version' : 'ws.q.bc_scenario') };
+      if (r.kind === 'version') return item(r.key, r.label, r.date + (r.baseline ? ' ' + tr('ws.q.bc_baseline') : ''), () => app.projGo(a.project, r.id), r.on);
+      if (r.kind === 'base') return item(r.key, tr('ws.q.bc_schedule'), '', () => app.restoreBase && app.restoreBase(), false);
+      return item(r.key, r.label, r.hint, () => app.restoreScenario(r.id), r.on);
+    }));
   };
-  const scs = app.scenarios || [], sc = scs.find(x => x.id === app.activeScenarioId); // SCN-002: the scenario switcher
-  const scenarioMenu = (e) => menuAt(e, tr('ws.q.bc_scenario'), scs.slice(-MAX_ITEMS * 2).reverse().map(x => item('s' + x.id, x.name, x.creator || '', () => app.restoreScenario(x.id), sc === x)));
   const wbsMenu = (e) => menuAt(e, tr('ws.q.bc_wbs'), [...new Set(p.activities.map(x => x.wbs).filter(Boolean))].slice(0, MAX_ITEMS * 2).map(w => item('w' + w, w, tr('ws.q.bc_acts', { n: p.activities.filter(x => x.wbs === w).length }), () => { const list = p.activities.filter(x => x.wbs === w).map(x => x.id); app.showInGantt(list, w); }, act && act.wbs === w)));
   const actMenu = (e) => { if (!act) return; const sib = p.activities.filter(x => x.wbs === act.wbs); menuAt(e, tr('ws.q.bc_activities'), sib.slice(0, MAX_ITEMS * 2).map(x => item('a' + x.id, x.id + ' ' + x.name, x.dur + ' ' + unit, () => O.revealActivity(app, x.id), x.id === act.id))); };
 
@@ -61,8 +65,8 @@ export default function QuickStrip({ app, history, rev, tip }) {
       <button type="button" className="nav hist" data-testid="wq-history" title={tr('ws.q.hist_title')} aria-label={tr('ws.q.hist_title')} aria-haspopup="menu" onClick={navList}>&#9662;</button>
       <nav className="crumbs" aria-label={tr('ws.q.bc_aria')} data-testid="wq-breadcrumb">
         {p ? seg('project', c ? c.code : (p.name || tr('ws.q.bc_project')), projectMenu, !a && !act) : null}
-        {a ? <><span className="sep">&rsaquo;</span>{seg('version', crumbLabel(a.cutoff), versionMenu, !act)}</> : null}
-        {scs.length ? <><span className="sep">&rsaquo;</span>{seg('scenario', sc ? crumbLabel(sc) : tr('ws.q.bc_scenario'), scenarioMenu, !!sc && !act)}</> : null}
+        {a ? <><span className="sep">&rsaquo;</span>{seg('version', crumbLabel(a.cutoff), scheduleMenu, !act)}</> : null}
+        {scs.length ? <><span className="sep">&rsaquo;</span>{seg('scenario', sc ? crumbLabel(sc) : tr('ws.q.bc_scenario'), scheduleMenu, !!sc && !act)}</> : null}
         {act && act.wbs ? <><span className="sep">&rsaquo;</span>{seg('wbs', act.wbs, wbsMenu)}</> : null}
         {act ? <><span className="sep">&rsaquo;</span>{seg('act', act.id + ' ' + act.name, actMenu, true)}</> : null}
       </nav>
