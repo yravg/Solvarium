@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import * as E from '../src/engine/engine.js';
 import { setupOf, lobModel, lobScene, lobSvg, lobPrintHtml } from '../src/workspace/logic/lob.js';
 import { drivingPreds } from '../src/analysis/forensics/windows.js';
-import { LOC_TEMPLATES, locationsBrief, parseLocations, locationsPatch, generateLocations } from '../src/workspace/logic/lobAi.js';
+import { LOC_TEMPLATES, locationsBrief, parseLocations, locationsPatch, generateLocations, layoutsOf, snapshotLayout, applyLayout, removeLayout, renameLayout } from '../src/workspace/logic/lobAi.js';
 
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -92,6 +92,26 @@ const driving = (id) => drivingPreds({ project, cpm }, id);
   eq(await generateLocations(project, F72, 'linear', '', async () => { throw new Error('HTTP 500'); }, names), { error: 'HTTP 500' }, 'AI a failed call is a message, never a throw');
   const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.jsx', import.meta.url), 'utf8');
   ok(/data-testid="f72-ai"/.test(win) && /data-testid="f72-ai-go"/.test(win) && /modelChatOf/.test(win) && /LOC_TEMPLATES\.map/.test(win), 'AI the Locations tab offers Generate by AI behind the connected model gate, one pill per template');
+}
+
+// ---- saved layouts: the AI run is kept on its own, the manual state too; pick one back, nothing existing is replaced
+{
+  const p = parseLocations('{"activities":[{"id":"A","xs":0,"xf":10}],"points":[{"x":5,"caption":"P"}]}', project), patch = locationsPatch(F72, p, { xs: 'xs', xf: 'xf', team: 'team' });
+  const s1 = snapshotLayout(F72, 'AI one', 'ai', patch), l1 = s1.layouts[0];
+  eq([s1.layouts.length, s1.layoutId === l1.id, l1.source, l1.name, l1.setup.xMax, l1.setup.points, l1.setup.fields.xs.values.A, l1.setup.layouts], [1, true, 'ai', 'AI one', 10, [{ x: 5, caption: 'P' }], 0, undefined], 'LAYOUT the AI run is saved with the patch applied, never the list itself');
+  const after = { ...F72, ...patch, ...s1 };
+  const s2 = snapshotLayout(after, '  Manual two  ', 'odd');
+  eq([s2.layouts.map(l => l.name), s2.layouts[1].id === l1.id, s2.layouts[0].source], [['Manual two', 'AI one'], true, 'manual'], 'LAYOUT a manual save goes on top, the earlier one stays');
+  const two = { ...after, ...s2, xMax: 999, layoutId: null };
+  const ap = applyLayout(two, l1.id);
+  eq([ap.layoutId, ap.xMax, ap.fields.xs.values.A, ap.layouts, applyLayout(two, 'nope')], [l1.id, 10, 0, undefined, null], 'LAYOUT applying one restores its setup and names it; an unknown id is null');
+  eq(renameLayout(two, l1.id, ' AI renamed ').layouts.map(l => l.name), ['Manual two', 'AI renamed'], 'LAYOUT rename');
+  eq(renameLayout(two, l1.id, '  ').layouts.map(l => l.name), ['Manual two', 'AI one'], 'LAYOUT an empty name keeps the old one');
+  eq(removeLayout({ ...two, layoutId: l1.id }, l1.id), { layouts: [s2.layouts[0]], layoutId: null }, 'LAYOUT deleting the one on screen leaves the chart as is, unnamed');
+  eq(layoutsOf({ layouts: [{ id: 'x' }, null, { id: 'y', setup: {} }, { name: 'By resource', setup: { series: 'res' } }] }).map(l => l.id), ['y', 'By resource'], 'LAYOUT entries without a setup are ignored; the older name-only entries of the side panel read with the name as id');
+  eq(applyLayout({ layouts: [{ name: 'By resource', setup: { series: 'res' } }] }, 'By resource').series, 'res', 'LAYOUT an older entry applies');
+  const win = fs.readFileSync(new URL('../src/workspace/windows/F72Window.jsx', import.meta.url), 'utf8');
+  ok(/data-testid="f72-layout"/.test(win) && /data-testid="f72-layout-save"/.test(win) && /layoutId: null, \.\.\.patch/.test(win) && /snapshotLayout\(latest\(\), t\('ws\.f72\.layout_ai_name'/.test(win), 'LAYOUT the top bar picks and saves layouts; every other edit marks the layout modified; the AI run saves one');
 }
 
 console.log('pl2-overlay (time-location chart): ' + n + ' checks passed');
