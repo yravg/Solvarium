@@ -4,7 +4,7 @@ Every test is a plain Node script in `app/scripts/`. There is no test framework.
 
 There are three kinds:
 
-1. **CI suites**: npm scripts that `.github/workflows/test.yml` runs on every push to `main`, on every pull request and on every `v*` tag.
+1. **CI suites**: npm scripts that `.github/workflows/test.yml` runs on a pull request (not on a push to `main`, not on a tag, and not when the pull request only changes docs or markdown). Run the same list locally with `npm test` before you push.
 2. **Other unit suites**: npm scripts for the analysis screens and newer features. They run headless like the CI suites, but CI does not run them (apart from `test:analysis`, which the browser job runs). Run the ones that cover your change before you commit.
 3. **Playwright UI scripts** and **client-fixture checks**: these need a running app or files that exist only on the owner's laptop. The UI scripts run in the CI `e2e` job; the client-fixture checks skip in CI.
 
@@ -12,7 +12,7 @@ To run them all in parallel (same files, same results, about 3x faster) use `npm
 
 ## 1. CI suites
 
-The Node job runs these npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the last one, below the table), then checks that `dist/data` does not exist. A second job (`e2e`) builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
+The Node job runs these npm scripts in this order, then `npm run build`, then `test:singlefile-size` on that build (the last one, below the table), then checks that `dist/data` does not exist. The PostgreSQL job and the `e2e` job start only after that Node job is green. `e2e` builds the app, serves it on :33033 and runs `test:analysis` (all `scripts/test-analysis-*.mjs`, including the browser part) and the Playwright UI and flow scripts of section 3 in Chromium.
 
 | npm script | Script | What it covers |
 |---|---|---|

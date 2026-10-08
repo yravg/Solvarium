@@ -1,7 +1,8 @@
 # Deploying SchedMate to the VPS, and running it locally
 
-Goal: every update of this repository shows up on your Hostinger VPS by itself, behind a password, and you can see
-which commit you are looking at. The same kit runs on your own computer with one command.
+Goal: a chosen commit can be put on your Hostinger VPS, behind a password, and you can see which commit you are
+looking at. A push does not deploy, and it does not start a GitHub-hosted runner. The same kit runs on your own
+computer with one command.
 
 What you get:
 
@@ -9,7 +10,8 @@ What you get:
 |---|---|
 | `main` instance | production, built from the `main` branch, ports 80 and 443 (free HTTPS when you give it a domain) |
 | `preview` instance | the branch you are working on (default `claude/determined-lamport-360cmn`), port 8081, own password, own data |
-| Every push | GitHub builds and tests first (a red build never deploys), then logs in to the VPS and runs `deploy.sh` |
+| Pull request | GitHub runs `.github/workflows/test.yml` (not on a push to `main`, and not when the pull request only changes docs). A red unit job does not start the browser job. |
+| Deploy | Actions > **deploy** > Run workflow, or `deploy.sh` on the VPS. A push does not start it. A red gate never deploys. |
 | Password | HTTP basic auth in front of everything. The app can store model API keys and has no login of its own, so this stays on. |
 | Rollback | one command; the last 3 releases are kept |
 | Footer | the bottom line of the app reads `SchedMate 1.1.0 · commit 3ea6d32`: that is the deployed commit |
@@ -80,9 +82,9 @@ environment secrets, the workflow checks them before it picks an environment).
 On the **Variables** tab you can add `PREVIEW_BRANCH` to change which branch feeds the preview instance. Default:
 `claude/determined-lamport-360cmn`.
 
-Until `VPS_HOST`, `VPS_USER` and `VPS_SSH_KEY` exist, the workflow still runs but ends **green** with a notice
-"Deploy skipped ..." and deploys nothing. Delete `schedmate-ci` and `schedmate-ci.pub` from your computer once the secret
-is saved.
+A push does not start this workflow. When you run it by hand and `VPS_HOST`, `VPS_USER` and `VPS_SSH_KEY` are not all
+set, the run ends **green** with a notice "Deploy skipped ..." and deploys nothing. Delete `schedmate-ci` and
+`schedmate-ci.pub` from your computer once the secret is saved.
 
 ## 3. First deploy
 
@@ -99,13 +101,16 @@ On the VPS, as the deploy user (log in with `ssh root@YOUR_VPS_IP`, then `su - d
 It prints the URL and the commit when done. Open it, the browser asks for the user and password, and the bottom line of
 the app shows `SchedMate <version> · commit <short>`.
 
-That is also what every later deploy does; from now on a push to `main` runs the same command from GitHub.
+That is also what a later deploy does. GitHub does not run it when `main` moves. Use Actions > **deploy** > Run
+workflow (instance `main`, ref `main`), or on the VPS: `/opt/schedmate/deploy.sh main main`.
 
 Optional, in `/opt/schedmate/main/.env` (edit with `nano`, then run the deploy command again):
 
-* `DOMAIN=schedmate.example.com` for free automatic HTTPS. Create a DNS **A record** for that name pointing to the VPS
-  first. Keep `HTTP_PORT=80` and `HTTPS_PORT=443`. Without a domain the app is plain HTTP on the VPS address, and the
-  password travels unencrypted: use a domain, or HTTP_BIND=127.0.0.1 plus a tunnel, for anything real.
+* Intended public name: `solvarium.yraveragehub.io`. The DNS **A record** is not created in hpanel yet, so leave
+  `DOMAIN` empty until that name points at this VPS. Setting it earlier makes Caddy fail to get a certificate. When
+  the record exists: `DOMAIN=solvarium.yraveragehub.io`, `HTTP_PORT=80`, `HTTPS_PORT=443`. Without a domain the app is
+  plain HTTP on the VPS address, and the password travels unencrypted: use the domain, or `HTTP_BIND=127.0.0.1` plus
+  a tunnel, for anything real.
 * `LIBRARY_DIR=/srv/schedmate-files` to list client schedules from a VPS folder on the Projects tab. Off by default: the
   container sees no host folder and the library API answers 404 unless you set this. Only that folder, read-only.
 * `AUTH_MODE=off` removes the password. `deploy.sh` refuses it unless `HTTP_BIND=127.0.0.1` (or you also set
@@ -123,8 +128,8 @@ containers, volumes and port.
 /opt/schedmate/deploy.sh preview claude/determined-lamport-360cmn
 ```
 
-Open `http://YOUR_VPS_IP:8081`. From then on every push to that branch updates it (after the build and tests pass). Watch
-it in GitHub > Actions > deploy.
+Open `http://YOUR_VPS_IP:8081`. A later push to that branch does not update it. Deploy again the same way: Actions >
+**deploy** > Run workflow (instance `preview`), or `/opt/schedmate/deploy.sh preview <branch>`.
 
 To deploy any other branch, tag or commit by hand: GitHub > Actions > **deploy** > Run workflow > pick `preview` and type
 the branch (the workflow file must exist on your default branch for the button to appear), or on the VPS:

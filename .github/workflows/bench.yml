@@ -1,16 +1,12 @@
 name: bench
 
 # Optimiser benchmarks (OPT-020 / OPT-021): PSPLIB j30 / j60 / j120 spread against the stored bests in app/scripts/bench-optim.best.json.
-# Nightly, and on every change of the engine or the harness. More than 1 % worse on any benchmark fails the run.
+# On a pull request that changes the engine or the harness, and by hand. A push to main does not start a runner.
+# More than 1 % worse on any benchmark fails the run.
 # The challenge XERs are client files: they run on the owner's machine (AIRL_P6_DIR) and skip here.
 # Engine benchmark vs P6 / Spider (OPT-022, bench-engines.mjs): the PSPLIB + P6 XER dataset is the owner's (AIRL_PSPLIB_XER_DIR,
 # secret / variable PSPLIB_XER_DIR); without it the gate step prints SKIP and passes. Spider exports: AIRL_SPIDER_BENCH_DIR, same rule.
 on:
-  schedule:
-    - cron: '17 2 * * *'
-  push:
-    branches: [main]
-    paths: ['app/src/engine/**', 'app/scripts/bench-optim.*', 'app/scripts/bench-engines.*']
   pull_request:
     paths: ['app/src/engine/**', 'app/scripts/bench-optim.*', 'app/scripts/bench-engines.*']
   workflow_dispatch:

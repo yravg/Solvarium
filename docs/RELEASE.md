@@ -96,4 +96,4 @@ Lazy chunks do not help this number. In the web build, splitting the analysis su
 - [ ] Add the release to `CHANGELOG.md`, with the single-file size from step 5.
 - [ ] `git status` shows `airl-engine-singlefile.html` as modified (regenerated in step 5) and it is part of the release commit.
 - [ ] Set `version` in `app/package.json` to the release number.
-- [ ] Commit those files (changelog, `package.json` and the regenerated `airl-engine-singlefile.html`), then tag the commit `vX.Y.Z`. CI runs on tags as well (`.github/workflows/test.yml`).
+- [ ] Commit those files (changelog, `package.json` and the regenerated `airl-engine-singlefile.html`), then tag the commit `vX.Y.Z`. A tag does not start GitHub Actions. The test workflow runs on the pull request that contains the release commit.
