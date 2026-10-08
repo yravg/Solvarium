@@ -30,7 +30,15 @@ export const PERF = {
 // Every lazy loader that exists: each `src/**/x.lazy.js` (with its `x.eager.js` twin), found on disk, so a loader is inert
 // (eager) until lazyModules names it, whatever this file held when it was written.
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d + '/' + e.name) : e.name.endsWith('.lazy.js') ? [d + '/' + e.name] : []));
-export const LOADERS = walk(fileURLToPath(new URL('./src', import.meta.url)).replace(/\\/g, '/')).map(f => 'src' + f.split('/src').slice(1).join('/src'));
+const srcRoot = fileURLToPath(new URL('./src', import.meta.url)).replace(/\\/g, '/');
+// A split on "/src" also cuts a parent directory named src. Docker's workdir is /src/app, so that split
+// turned src/i18n/x.lazy.js into src/app/src/i18n/x.lazy.js and the image build could not find the eager twin.
+export function loaderId(absFile, root) {
+  const file = absFile.replace(/\\/g, '/');
+  const base = root.replace(/\\/g, '/').replace(/\/$/, '');
+  return 'src' + file.slice(base.length);
+}
+export const LOADERS = walk(srcRoot).map(f => loaderId(f, srcRoot));
 
 const here = (p) => fileURLToPath(new URL('./' + p, import.meta.url));
 

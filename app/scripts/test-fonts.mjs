@@ -7,6 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCRIPTS, neededChars } from './font-subsets-shared.mjs';
 import faces from '../src/i18n/fonts.gen.js';
+import { loaderId, LOADERS, perfAliases } from '../perf.config.mjs';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..');
 let fails = 0;
@@ -25,6 +26,10 @@ const kb = Math.round(faces.reduce((n, f) => n + f.b64.length, 0) / 1024);
 ok(kb < 400, 'the subsets add ' + kb + ' KB to the bundle (limit 400 KB)');
 const main = readFileSync(join(app, 'src/main.jsx'), 'utf8');
 ok(/registerFonts\(\)/.test(main), 'main.jsx registers the fonts at startup');
+ok(loaderId('/src/app/src/i18n/fontFaces.lazy.js', '/src/app/src') === 'src/i18n/fontFaces.lazy.js', 'Docker workdir /src/app keeps the font loader id');
+ok(loaderId('/home/runner/work/repo/app/src/i18n/fontFaces.lazy.js', '/home/runner/work/repo/app/src') === 'src/i18n/fontFaces.lazy.js', 'a normal checkout path keeps the same font loader id');
+ok(LOADERS.includes('src/i18n/fontFaces.lazy.js') && LOADERS.every(id => id.startsWith('src/') && !id.includes('/src/')), 'discovered loader ids stay under src/ and do not repeat /src/');
+ok(!perfAliases(false).some(a => String(a.replacement).replace(/\\/g, '/').endsWith('/fontFaces.eager.js')), 'the web build leaves the font loader lazy');
 
 if (process.env.SINGLE_HTML) {
   console.log('== single-file page');
