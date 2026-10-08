@@ -1,10 +1,19 @@
 name: test
 
+# Pull requests only. A push to main does not start GitHub-hosted runners
+# (private Actions minutes). The same suites run locally: cd app && npm test
+# A docs-only pull request does not start a runner. The browser job and the
+# PostgreSQL job start only after the unit job is green.
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -238,6 +247,8 @@ jobs:
   # backups and the concurrent first start of the migrations. The service container is throwaway: its password
   # is not a secret and the database is gone when the job ends.
   server-postgres:
+    needs: test
+    if: needs.test.result == 'success'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -281,6 +292,8 @@ jobs:
   # Browser flows (T-08-02): build the app, serve it on :33033 and drive it in Chromium. Each UI script is its
   # own named step; SHOT_DIR collects screenshots (and the dev-server log), uploaded only when a step fails.
   e2e:
+    needs: test
+    if: needs.test.result == 'success'
     runs-on: ubuntu-latest
     defaults:
       run:
