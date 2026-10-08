@@ -24,18 +24,17 @@ npm run build    # production build in app/dist/
 
 `start-preview.bat` / `deploy/local.sh` run the built app (Docker if it is running, else
 `vite preview`). `airl-engine-singlefile.html` is an offline build that opens with a
-double-click. To see every update live on a VPS (Docker, Caddy, password, GitHub Actions)
-read [docs/ops/DEPLOY.md](docs/ops/DEPLOY.md).
+double-click. To put a chosen commit on a VPS (Docker, Caddy, password) read
+[docs/ops/DEPLOY.md](docs/ops/DEPLOY.md). A push does not deploy.
 
 ## Tests
 
 Every suite must stay green; `docs/TESTS.md` maps each one. CI
-(`.github/workflows/test.yml`) runs the npm suites listed in `docs/TESTS.md` plus the build on every
-push to `main` and on pull requests, and a second job runs the analysis suites with
-a browser and the Playwright flows. `app/package.json` holds more `test:*` area
-suites (Monte Carlo, risk, reports and others) that run on a laptop or in that
-browser job. Real P6 and Excel client files are read from `AIRL_P6_DIR` on the
-owner's machine only; the suites skip them when missing.
+(`.github/workflows/test.yml`) runs the npm suites listed in `docs/TESTS.md` plus the build on a
+pull request, not on a push to `main`. The browser job starts only after the unit job is green.
+`app/package.json` holds more `test:*` area suites (Monte Carlo, risk, reports and others) that
+run on a laptop or in that browser job. Real P6 and Excel client files are read from `AIRL_P6_DIR`
+on the owner's machine only; the suites skip them when missing.
 
 To run the CI suites (the list is in `docs/TESTS.md`) from `app/`:
 
