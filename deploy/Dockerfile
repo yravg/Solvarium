@@ -56,6 +56,8 @@ COPY --from=build /src/app/dist ./dist
 COPY --from=build /src/app/src ./src
 COPY --from=build /src/app/package.json /src/app/modelsetup.mjs /src/app/claudeCli.mjs /src/app/library.mjs /src/app/buildinfo.mjs ./
 COPY --from=build /src/app/scripts/fixtures.mjs ./scripts/fixtures.mjs
+# agent.js and models.js import this at process start. It has no node dependencies.
+COPY --from=build /src/app/autoresearch/train.mjs ./autoresearch/train.mjs
 COPY deploy/serve.mjs ./serve.mjs
 
 # /data is the only writable place: the model keys file. A named volume keeps it across restarts and image updates.
