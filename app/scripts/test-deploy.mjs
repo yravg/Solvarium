@@ -161,6 +161,7 @@ if (!composeY) { note('no python3 yaml here: compose checked as text only'); ski
   has(df, /^HEALTHCHECK /m, 'Dockerfile: HEALTHCHECK');
   has(df, /^VOLUME \["\/data"\]/m, 'Dockerfile: /data is a volume');
   has(df, /SCHEDMATE_DATA_DIR=\/data/, 'Dockerfile: keys file lives in /data');
+  has(df, /autoresearch\/train\.mjs/, 'Dockerfile: run stage includes autoresearch/train.mjs (imported by the agent at startup)');
   lacks(df, /COPY[^\n]*\.local\.json/, 'Dockerfile: never copies *.local.json');
   lacks(df, /COPY \.\s/, 'Dockerfile: no COPY of the whole context');
   lacks(df, /\b(API_KEY|SECRET|PASSWORD|TOKEN)\s*=/i, 'Dockerfile: no secret-looking ENV');
