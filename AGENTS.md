@@ -17,6 +17,10 @@ Every piece of work goes through the board so the owner sees it live on the Hub.
 - Post `board_progress` as you go, `board_attach` each commit, then `board_report` pass or fail.
 - End every commit body with the card code: `PRD: T-xx-yy`. Use the Hub card codes, not the Acumen PRD feature numbers (F42 and so on); those number the features differently and file the commit under the wrong card.
 
+## Live sync
+
+Edit on this checkout. `start.bat` is the local desk (http://localhost:33033). Production is https://solvarium.yraveragehub.io. Invoke `/solvarium-sync-push`: it follows `docs/ops/SYNC-LIVE.md`, pushes `main`, then runs the GitHub `deploy` workflow. A push alone does not start a runner. Do not use the DCS publish commands in this repo.
+
 ## Coordination between agents (read first)
 
 Cursor, Claude Code and Hermes bots edit this repo at the same time. Before editing run `node tools/coord.mjs status`, claim your files with `node tools/coord.mjs claim --as <you> --area "..." --files "..."`, run `node tools/coord.mjs check --as <you>` before each commit, and release when done. Never touch another agent's claimed or uncommitted files. Rules: `.claude/skills/coordinate/SKILL.md`.
