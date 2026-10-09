@@ -12,7 +12,7 @@ const unsolved = new WeakSet(); // projects put on screen before their CPM came 
 export const autoRecalcOf = (project) => !(project && project.ext && project.ext.F23 && project.ext.F23.autoRecalc === false);
 
 export const workspaceActions = {
-  // UI-003 split view: the left (grid + Gantt) and agent panes close and reopen from state.panes (saved per browser); the right pane is the
+  // UI-003 split view: the left (grid + Gantt) pane closes and reopens from state.panes (saved per browser); the right pane is the
   // workspace windows of workspace/logic/rightViews.js.
   panesNow() { return this.state.panes || RV.readPanes(typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null }); },
   panesSet(k, on) {

@@ -1,7 +1,17 @@
 // Turns live-features.json (raw crawl of :33033) into the record of the live app and checks it against the mock.
 // Writes live-record.json (deduplicated, no client data) and live-features.html. Run: node live-report.mjs   (after the crawl-live skill (.claude/skills/crawl-live) and reach.mjs)
-import { readFileSync, writeFileSync } from 'node:fs';
-const raw = JSON.parse(readFileSync(new URL('./live-features.json', import.meta.url), 'utf8'));
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+// A crawl is timing-sensitive (a slow window can be missed), so every live-features*.json next to this file is merged: a surface's items are the union.
+const raws = readdirSync(new URL('.', import.meta.url)).filter(f => /^live-features(\..+)?\.json$/.test(f)).map(f => JSON.parse(readFileSync(new URL('./' + f, import.meta.url), 'utf8')));
+const raw = raws.reduce((acc, r) => {
+  for (const [n, S] of Object.entries(r.surfaces)) {
+    const A = acc.surfaces[n] = acc.surfaces[n] || { items: [], skipped: [] }, seenK = new Set(A.items.map(i => i.kind + '|' + (i.testid || i.label) + '|' + i.region));
+    for (const i of S.items) if (!seenK.has(i.kind + '|' + (i.testid || i.label) + '|' + i.region)) A.items.push(i);
+    for (const s of S.skipped) if (!A.skipped.includes(s)) A.skipped.push(s);
+  }
+  acc.failedClicks = acc.failedClicks.filter(f => (r.failedClicks || []).includes(f));
+  return acc;
+}, { ...raws[0], surfaces: {}, failedClicks: raws[0].failedClicks || [] });
 const reach = JSON.parse(readFileSync(new URL('./reach.json', import.meta.url), 'utf8'));
 const FILEISH = /\.(xer|xlsx?|json|sm|sprj|csv|mpp|xml)\b/i;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');

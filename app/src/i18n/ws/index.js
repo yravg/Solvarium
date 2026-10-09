@@ -8,5 +8,7 @@ import rvux from './rvux.js';
 import ui6 from './ui6.js';
 import p6d from './p6d.js';
 import rpt from './rpt.js';
-const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt];
+import v3nav from './v3nav.js';
+import v3quick from './v3quick.js';
+const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

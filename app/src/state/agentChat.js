@@ -24,6 +24,7 @@ import { TIER_LABEL, toolGate } from '../agent/tiers.js';
 import { tr } from '../i18n/index.js';
 import { growCalendars } from './shared.js';
 import { commitEdit } from './commit.js';
+import { getPanels, togglePane, agentDockOn } from '../workspace/logic/panels.js';
 import { ANALYSIS_TABS } from '../analysis/context.js';
 import { collectFindings } from '../analysis/reports/collect.js';
 import { readRegister } from '../analysis/forensics/eot.js';
@@ -227,6 +228,13 @@ export const agentChatActions = {
     const write = () => this.setState(s => ({ agent: { ...s.agent, draft: '@' + id + ' ', draftRev: s.agent.draftRev + 1, draftRefs: [] } }));
     if (this.state.agent.drawerOpen) write();
     else this.setState(s => ({ agent: { ...s.agent, drawerOpen: true } }), () => setTimeout(write, 60));
+  },
+  // One home for the agent per screen: the Agent tab of the right dock on the Gantt, the floating drawer elsewhere. open true / false forces, else toggles.
+  agentDock(open) {
+    if (this.state.tab !== 'gantt') { this.setState(s => ({ agent: { ...s.agent, drawerOpen: open == null ? !s.agent.drawerOpen : open } })); return; }
+    const P = getPanels(), on = agentDockOn(P.get('insp'));
+    if (on && open !== true) P.patch('insp', togglePane(P.get('insp'), 'agent'));
+    else if (!on) { P.patchView('insp', 'gantt', { tab: 'agent' }); P.patch('insp', { open: true, folded: false }); }
   },
   // F39: analysis questions (P-dates, quality score, trace <ID>, least-cost crash, monthly metrics)
   // answered by agent/analysisTools.js with the same facts the analysis screens use. Questions the
@@ -525,7 +533,6 @@ export const agentChatActions = {
     const out = {
       agentVisible: st.tab === 'agent',
       modelsVisible: st.tab === 'models',
-      ganttAgentSidebar: st.tab === 'gantt',
       agMsgs: [], agBusy: ag.busy, agExamples: [], agUpdates: [],
       onAgentSend: this.agentSend, onAgentDecide: this.agentDecide, onAgentCard: this.agentAnswerCard, onAgentOpenOutput: this.agentOpenOutput, onAgentDownload: this.downloadText,
       agChat: (() => {

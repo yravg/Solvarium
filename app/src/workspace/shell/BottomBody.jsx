@@ -1,4 +1,4 @@
-// The bottom panel's content (U05): Calculation report, Problems, Undo and logbook, Resources, EVA, Console, Notes. A lazy chunk: the dock
+// The bottom panel's content (U05): Predecessors, Successors, Assignments of the selected activity, Calculation report, Problems, Undo and logbook, Resources, EVA, Console, Notes. A lazy chunk: the dock
 // (BottomPanel.jsx) loads it when first opened, the floating window U05Window imports it directly.
 import React, { useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
@@ -197,8 +197,57 @@ function Notes({ app }) {
   );
 }
 
+// Predecessors / Successors / Assignments of the one selected activity (the P6 bottom "Activity Details"). Read-only here: a click selects the
+// linked activity; lag and demand are edited in the inspector (U04), which holds the same data.
+function Selected({ app, children }) {
+  const ids = selectedIds(app), id = ids.length === 1 && app.project.activities.some(a => a.id === ids[0]) ? ids[0] : null;
+  if (!id) return <div className="ws-bp-empty" data-testid="bp-no-sel">{ids.length > 1 ? tr('ws.bp.sel_many', { n: ids.length }) : tr('ws.bp.sel_none')}</div>;
+  return children(id);
+}
+
+function Links({ app, kind }) {
+  return (
+    <Selected app={app}>{(id) => {
+      const rows = I.linkRows(app.project, id)[kind], api = app.wsApi(), unit = app.unit();
+      if (!rows.length) return <div className="ws-bp-empty" data-testid={'bp-' + kind + '-none'}>{tr(kind === 'preds' ? 'ws.insp.no_preds' : 'ws.insp.no_succs')}</div>;
+      return (
+        <table className="ws-bp-table list" data-testid={'bp-' + kind}>
+          <thead><tr><th>ID</th><th>{tr('ws.bp.h_act')}</th><th>{tr('ws.bp.h_type')}</th><th>{tr('ws.bp.h_lag')}</th><th>{tr('ws.bp.h_start')}</th><th>{tr('ws.bp.h_finish')}</th><th>{tr('ws.bp.h_float')}</th></tr></thead>
+          <tbody>{rows.map(l => {
+            const f = activityFacts(app, l.id);
+            return (
+              <tr key={kind + l.idx + l.id} data-testid={'bp-' + kind + '-' + l.id} onClick={() => api.select([l.id])}>
+                <td><b className="aid">{l.id}</b></td><td>{l.name}</td><td>{l.type}</td><td>{l.lag ? (l.lag > 0 ? '+' : '') + l.lag + ' ' + unit : '0'}</td>
+                <td>{f ? f.start : '\u2014'}</td><td>{f ? f.finish : '\u2014'}</td><td className={f && f.critical ? 'bad' : ''}>{f ? f.tf : '\u2014'}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      );
+    }}</Selected>
+  );
+}
+
+function Assignments({ app }) {
+  return (
+    <Selected app={app}>{(id) => {
+      const a = app.project.activities.find(x => x.id === id), res = app.project.resources || [], used = Object.keys(a.req || {});
+      if (!used.length) return <div className="ws-bp-empty" data-testid="bp-assign-none">{tr('ws.insp.no_resources')}</div>;
+      return (
+        <table className="ws-bp-table" data-testid="bp-assign">
+          <thead><tr><th>{tr('ws.bp.res')}</th><th>{tr('ws.bp.h_demand')}</th><th>{tr('ws.bp.limit')}</th></tr></thead>
+          <tbody>{used.map(rid => { const r = res.find(x => x.id === rid); return <tr key={rid} data-testid={'bp-assign-' + rid}><td>{r ? r.name : rid} <span className="muted">({rid})</span></td><td className={r && a.req[rid] > r.cap ? 'bad' : ''}>{a.req[rid]}</td><td>{r ? r.cap : '\u2014'}</td></tr>; })}</tbody>
+        </table>
+      );
+    }}</Selected>
+  );
+}
+
 export default function BottomBody({ app, tab, runs }) {
   const r = runs || [];
+  if (tab === 'pred') return <Links app={app} kind="preds" />;
+  if (tab === 'succ') return <Links app={app} kind="succs" />;
+  if (tab === 'assign') return <Assignments app={app} />;
   if (tab === 'problems') return <Problems app={app} />;
   if (tab === 'log') return <Log app={app} />;
   if (tab === 'resources') return <Resources app={app} />;

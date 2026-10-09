@@ -101,3 +101,19 @@ export function ribbonModel(gid, ctx, tabs) {
   clusters.push({ id: 'edit', label: t('ws.rb.c_edit'), items: [{ key: 'undo', special: 'undo' }, { key: 'redo', special: 'redo' }, { key: 'save', special: 'save' }, { key: 'dock', special: 'dock' }] });
   return Object.assign(clusters, { featItem }); // featItem: the Features submenu, drawn as the twelfth button of the Menus grid
 }
+
+// Icon toolbars (Primavera style): one bar per header group, plus Edit. `order` is the user's drag order; unknown ids are dropped and any group not listed goes at the end.
+export function barOrder(order) {
+  const ids = [...GROUPS.map(g => g.id), 'edit'];
+  const keep = [];
+  for (const id of Array.isArray(order) ? order : []) if (ids.includes(id) && !keep.includes(id)) keep.push(id);
+  return [...keep, ...ids.filter(id => !keep.includes(id))];
+}
+// Move `id` to just before `target`, or just after it. Same id or an unknown id leaves the order as it is.
+export function moveBar(order, id, target, after) {
+  const list = barOrder(order);
+  if (!list.includes(id) || !list.includes(target) || id === target) return list;
+  const rest = list.filter(x => x !== id);
+  rest.splice(rest.indexOf(target) + (after ? 1 : 0), 0, id);
+  return rest;
+}

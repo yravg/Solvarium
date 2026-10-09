@@ -1,0 +1,15 @@
+{
+  "gantt-agent": "Rail id of the old Gantt agent rail, gone. The Gantt agent is the Agent tab of the right dock: insp-tab-agent opens it, insp-pane-agent holds the AgentTab (agent-composer, agent-input, agent-proposal, agent-accept)",
+  "rail-gantt-agent": "insp-pane-agent (right dock, Agent tab; Ctrl+Alt+A, insp-tab-agent, or the AI quick action wq-act-ai on the Gantt)",
+  "pane-open-agent": "wq-act-ai on the Gantt, or insp-tab-agent / Ctrl+Alt+A: opens the right dock on the Agent tab",
+  "pane-close-agent": "insp-pane-close-agent (close button of the Agent pane in the right dock), or wq-act-ai again",
+  "f88-pane-agent": "insp-tab-agent (the Agent pane is a right dock pane, no longer a Workspace panes switch)",
+  "insp-agent": "insp-pane-agent (it now holds the full AgentTab instead of the one-reply mini view)",
+  "insp-agent-input": "agent-input (composer inside insp-pane-agent)",
+  "insp-agent-send": "Send button of the composer inside insp-pane-agent (agent-composer; Enter also sends)",
+  "insp-proposal": "agent-proposal (inside insp-pane-agent)",
+  "insp-edits": "agent-proposal edits table (inside insp-pane-agent)",
+  "insp-scenario": "agent-scenario-name (inside insp-pane-agent)",
+  "insp-accept": "agent-accept (inside insp-pane-agent)",
+  "insp-reject": "Reject button of agent-proposal (inside insp-pane-agent)"
+}

@@ -4,6 +4,8 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { getQuick } from '../logic/quick.js';
+import { usePanels } from '../shell/adapter.js';
+import { agentDockOn } from '../logic/panels.js';
 import * as O from '../logic/appOps.js';
 import { sumDuration } from '../logic/selectionOps.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
@@ -13,7 +15,7 @@ import { RIGHT_ACTIONS, crumbLabel, scheduleSwitcher } from '../logic/headerNav.
 const MAX_ITEMS = 14;
 
 export default function QuickStrip({ app, history, rev, tip }) {
-  const q = getQuick();
+  const q = getQuick(), P = usePanels();
   const p = app.project, st = app.state;
   const c = app._custom && app._custom.proj && st.datasetKey === 'custom' ? app._custom.proj : null;
   const a = app.projActive ? app.projActive() : null;
@@ -53,7 +55,7 @@ export default function QuickStrip({ app, history, rev, tip }) {
   const acts = { // UI-001: the right actions of the global chrome (Share, Changes, Clone schedule, AI)
     share: () => app.wsOpen('F65'), changes: () => app.wsOpen('F84'),
     clone: () => { if (a && app.projSaveVersion) app.projSaveVersion(a.cutoff.id); },
-    ai: () => app.setState(s => ({ agent: { ...s.agent, drawerOpen: !s.agent.drawerOpen } })),
+    ai: () => app.agentDock(),
   };
   const go = (e) => { if (e) { app.setState({ ...(e.tab ? { tab: e.tab } : null), ...(e.kind === 'act' ? { selection: e.id } : null) }); if (e.kind === 'act') setTimeout(() => O.revealActivity(app, e.id, { tab: e.tab }), 0); } };
   const navList = (e) => menuAt(e, tr('ws.q.hist_title'), history.list().slice().reverse().map(h => item('h' + h.i, h.label, h.now ? tr('ws.q.hist_now') : '', () => go(history.go(h.i)), h.now)));
@@ -82,7 +84,7 @@ export default function QuickStrip({ app, history, rev, tip }) {
         </span>
       ) : null}
       <span className="acts" role="group" aria-label={tr('ws.ui6.actions')} data-testid="wq-actions">
-        {RIGHT_ACTIONS.map(k => <button key={k} type="button" className="chip act" data-testid={'wq-act-' + k} title={tr('ws.ui6.act_' + k + '_t')} disabled={k === 'clone' && !a} aria-pressed={k === 'ai' ? !!(st.agent && st.agent.drawerOpen) : undefined} onClick={() => acts[k]()}>{tr('ws.ui6.act_' + k)}</button>)}
+        {RIGHT_ACTIONS.map(k => <button key={k} type="button" className="chip act" data-testid={'wq-act-' + k} title={tr('ws.ui6.act_' + k + '_t')} disabled={k === 'clone' && !a} aria-pressed={k === 'ai' ? (st.tab === 'gantt' ? agentDockOn(P.get('insp')) : !!(st.agent && st.agent.drawerOpen)) : undefined} onClick={() => acts[k]()}>{tr('ws.ui6.act_' + k)}</button>)}
       </span>
       {sum ?<button type="button" className="chip" data-testid="wq-sum" title={tr('ws.q.sum_title') + ' (Ctrl+Shift+C)'} onClick={() => getQuick().hooks.copyTotal && getQuick().hooks.copyTotal()}>&Sigma; {tr('ws.sum.chip', { n: sum.n, wd: sum.wd, unit })}</button> : null}
       {st.tab === 'gantt' ? (
