@@ -27,10 +27,10 @@ export const frontRight = (ws) => {
 export const frontRightWin = (ws) => { const wins = (ws && ws.wins) || {}, f = ws && ws.focus && wins[ws.focus]; if (f && IDS.includes(f.id)) return f; const k = Object.keys(wins).filter(k => IDS.includes(wins[k].id)).pop(); return k ? wins[k] : null; };
 export const rightKeys = (ws) => Object.keys((ws && ws.wins) || {}).filter(k => IDS.includes(ws.wins[k].id));
 
-const KEY = 'airl.ws.F88.panes', PANES = ['left', 'agent'];
+const KEY = 'airl.ws.F88.panes', PANES = ['left'];
 export const readPanes = (st) => {
   let o = {}; try { o = JSON.parse(st.getItem(KEY)) || {}; } catch { /* unreadable: all open */ }
-  return { left: o.left !== false, agent: o.agent !== false };
+  return { left: o.left !== false };
 };
 export const savePanes = (st, p) => { try { st.setItem(KEY, JSON.stringify(p)); } catch { /* storage blocked: kept for this session */ } };
 export const setPane = (p, k, on) => (PANES.includes(k) ? { ...p, [k]: !!on } : p);

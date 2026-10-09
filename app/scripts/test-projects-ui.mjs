@@ -155,7 +155,7 @@ ok((await page.locator('[data-testid="agent-network"] circle').count()) > 1, 'ne
 
 
 // ---- collapsible rails on every tab ----
-for (const [name, id] of [['Simulate', 'sim-left'], ['Simulate', 'sim-right'], ['Agent', 'agent-left'], ['Agent', 'agent-right'], ['Gantt', 'gantt-agent'], ['Drag Lab', 'drag-left'], ['Data', 'data-left'], ['How it works', 'how-left']]) {
+for (const [name, id] of [['Simulate', 'sim-left'], ['Simulate', 'sim-right'], ['Agent', 'agent-left'], ['Agent', 'agent-right'], ['Drag Lab', 'drag-left'], ['Data', 'data-left'], ['How it works', 'how-left']]) {
   await tab(page, name);
   const rail = '[data-testid="rail-' + id + '"]';
   await page.waitForSelector(rail);
@@ -168,6 +168,12 @@ for (const [name, id] of [['Simulate', 'sim-left'], ['Simulate', 'sim-right'], [
   await page.click(rail);
   ok(Math.round((await page.locator(rail).boundingBox()).width) === Math.round(wide), id + ' expands back');
 }
+// ---- Gantt: no agent rail, the agent is the Agent tab of the right dock ----
+await tab(page, 'Gantt');
+ok(await page.locator('[data-testid="rail-gantt-agent"], [data-testid="pane-open-agent"], [data-testid="pane-close-agent"]').count() === 0, 'Gantt has no second agent rail');
+await page.keyboard.press('Control+Alt+KeyA');
+await page.waitForSelector('[data-testid="insp-pane-agent"] [data-testid="agent-composer"]');
+ok(await page.isVisible('[data-testid="insp-pane-agent"] [data-testid="agent-input"]'), 'Gantt: the right-dock Agent tab holds the agent composer');
 // ---- analysis tabs (each section in its own context) ----
 await runAnalysisChecks(browser, ok, errors);
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));

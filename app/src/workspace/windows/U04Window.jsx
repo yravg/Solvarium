@@ -11,7 +11,7 @@ export default function U04Window({ api }) {
   return (
     <div className="ws-insp-win" data-testid="insp-window">
       <div className="ws-nav-tabs" role="tablist">{INSP_TABS.map(k => <button type="button" key={k} role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'inspw-tab-' + k} onClick={() => setTab(k)}>{tr(KEY[k])}</button>)}</div>
-      <div className="ws-insp-body"><InspectorBody app={api.app} tab={tab} /></div>
+      <div className="ws-insp-body"><InspectorBody app={api.app} v={tab === 'agent' ? api.app.renderVals() : undefined} tab={tab} /></div>
     </div>
   );
 }

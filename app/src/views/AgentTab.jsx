@@ -258,7 +258,7 @@ export default function AgentTab({ v, compact = false }) {
   const groups = v.agEntityGroups || { activity: [], wbs: [], code: [] };
   let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs)); // once per render, only when a message shows a pill
   const scenarios = v.agScenarios || [];
-  const isCompact = compact || !!v.ganttAgentSidebar;
+  const isCompact = !!compact;
   const examples = v.agExamples || [];
   const chat = v.agChat || { value: 'rules', options: [], models: [] };
 

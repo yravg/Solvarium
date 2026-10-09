@@ -7,13 +7,13 @@ import { usePanels, overloadDays } from './adapter.js';
 import { problemsOf } from './problemsFeed.js';
 import { useRuns } from './runs.js';
 import { LazyBody } from './LazyBody.jsx';
-import { BOTTOM_KEYS } from './keys.js';
+import { BOTTOM_KEYS, chordTab } from './keys.js';
 import { BOTTOM_TABS, BOTTOM_MIN, SNAPS, snapBottom, resetBottom, nextHeight } from '../logic/panels.js';
 import * as PB from '../logic/problems.js';
 import * as I from '../logic/inspector.js';
 
 const BottomBody = lazy(() => import('./BottomBody.jsx'));
-const TAB_KEY = { report: 'ws.bp.tab_report', problems: 'ws.bp.tab_problems', log: 'ws.bp.tab_log', resources: 'ws.bp.tab_resources', eva: 'ws.bp.tab_eva', console: 'ws.bp.tab_console', notes: 'ws.bp.tab_notes' };
+const TAB_KEY = { pred: 'ws.bp.tab_pred', succ: 'ws.bp.tab_succ', assign: 'ws.bp.tab_assign', report: 'ws.bp.tab_report', problems: 'ws.bp.tab_problems', log: 'ws.bp.tab_log', resources: 'ws.bp.tab_resources', eva: 'ws.bp.tab_eva', console: 'ws.bp.tab_console', notes: 'ws.bp.tab_notes' };
 const KEY_OF = Object.fromEntries(Object.entries(BOTTOM_KEYS).map(([k, t]) => [t, 'Alt+Shift+' + k]));
 const Badge = ({ n, tone, t }) => (n > 0 ? <b className={'bd ' + tone} data-testid={t}>{n}</b> : null);
 
@@ -49,7 +49,7 @@ export default function BottomPanel({ app }) {
       <div className="ws-bp-grip" onPointerDown={drag} role="separator" aria-orientation="horizontal" aria-label={tr('ws.bp.resize')} title={tr('ws.bp.grip_hint')} data-testid="bp-grip" onDoubleClick={() => { const n = Math.abs(h - Math.round(hostH() / 2)) <= 18 && !st.max ? { max: true } : { max: false, h: Math.round(hostH() / 2) }; P.patch('bottom', n); if (n.h) P.patchView('bottom', view, { tab, h: n.h }); }}>{live && live.snap ? <span className="snap" data-testid="bp-snap">{live.snap}%</span> : null}</div>
       <div className="ws-bp-hd">
         <div className="ws-bp-tabs" role="tablist">
-          {shown.map(k => <button type="button" key={k} role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'bp-tab-' + k} title={tr(TAB_KEY[k]) + ' · ' + KEY_OF[k] + ' · Ctrl+J ' + (BOTTOM_TABS.indexOf(k) + 1)} onClick={() => P.patchView('bottom', view, { tab: k })}>{tr(TAB_KEY[k])}<TabBadges id={k} pc={pc} over={over} logN={logN} notesN={notesN} /></button>)}
+          {shown.map(k => <button type="button" key={k} role="tab" aria-selected={tab === k ? 'true' : 'false'} data-testid={'bp-tab-' + k} title={tr(TAB_KEY[k]) + ' · ' + KEY_OF[k] + ' · Ctrl+J ' + [...'0123456789'].find(d => chordTab(d) === k)} onClick={() => P.patchView('bottom', view, { tab: k })}>{tr(TAB_KEY[k])}<TabBadges id={k} pc={pc} over={over} logN={logN} notesN={notesN} /></button>)}
         </div>
         <div className="ws-bp-tools">
           <div style={{ position: 'relative' }}>

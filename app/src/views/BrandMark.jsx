@@ -3,7 +3,7 @@
 export function BrandMark({ size = 28, id = 'sv-g' }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Solvarium" data-testid="brand-mark">
-      <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0ea5a4" /><stop offset="1" stopColor="#4f46e5" /></linearGradient></defs>
+      <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0ea5a4" /><stop offset="1" stopColor="#14332C" /></linearGradient></defs>
       <rect width="64" height="64" rx="15" fill={`url(#${id})`} />
       <rect x="11" y="15" width="22" height="7" rx="3.5" fill="#fff" opacity=".95" />
       <rect x="19" y="28.5" width="22" height="7" rx="3.5" fill="#fff" opacity=".8" />

@@ -18,7 +18,6 @@ import AgentDrawer from './views/AgentDrawer.jsx';
 import { SpiderStale, SpiderDragBar } from './views/SpiderBits.jsx';
 import HelpHost from './help/HelpHost.jsx';
 import { openHelp } from './help/open.js';
-import Rail from './views/Rail.jsx';
 import ImportPanel from './views/ImportPanel.jsx';
 import LogicRepair from './views/LogicRepair.jsx';
 import logicActions from './state/logicRepair.js';
@@ -710,10 +709,6 @@ export default class App extends React.Component {
             <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
               {pn.left ? <div style={{ flex: '1 1 68%', minWidth: 0, overflow: 'hidden', position: 'relative' }}><button type="button" className="pane-x" data-testid="pane-close-left" title="Close grid + Gantt" aria-label="Close grid + Gantt" onClick={() => this.panesSet('left', false)}>×</button><GanttTab v={v} ctx={this.analysisCtx(v)} app={this} /></div>
                 : <button type="button" className="rail-stub" data-testid="pane-open-left" title="Open grid + Gantt" onClick={() => this.panesSet('left', true)} style={{ width: 28, flex: 'none' }}><span>›</span><span className="rail-stub-lbl">GANTT</span></button>}
-              {pn.agent ? <Rail id="gantt-agent" side="right" label="AGENT" style={{ flex: pn.left ? '0 0 32%' : '1 1 auto', maxWidth: pn.left ? 420 : 'none', minWidth: 300, borderLeft: '1px solid #E0D6C2', background: '#F2EBDD' }} stubStyle={{ flex: 'none', borderRadius: 0, borderWidth: '0 0 0 1px' }}>
-                <div style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }}><button type="button" className="pane-x" data-testid="pane-close-agent" title="Close agent panel" aria-label="Close agent panel" onClick={() => this.panesSet('agent', false)}>×</button><AgentTab v={v} compact /></div>
-              </Rail>
-                : <button type="button" className="rail-stub" data-testid="pane-open-agent" title="Open agent panel" onClick={() => this.panesSet('agent', true)} style={{ width: 28, flex: 'none', marginLeft: 'auto', borderRadius: 0 }}><span>‹</span><span className="rail-stub-lbl">AGENT</span></button>}
             </div>); })() : null}
           {v.dragVisible ? <DragLabTab v={v} /> : null}
           {v.dataVisible ? <DataTab v={v} ctx={this.analysisCtx(v)} app={this} /> : null}

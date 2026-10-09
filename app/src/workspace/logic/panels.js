@@ -4,18 +4,21 @@
 //
 //   const P = getPanels();  P.get('nav') -> { open, tab, w }   P.patch('nav', { open: true })   P.view('insp', 'gantt') -> { tab }
 //   P.patchView('insp', 'gantt', { tab: 'why' })   (a panel remembers its tab per main view: SP-UX-04-06 / SP-UX-05-06)
+import { migrateV3Frame } from './v3frame.js';
+
 export const NAV_TABS = ['wbs', 'obs', 'views', 'recent'];
 export const INSP_TABS = ['props', 'why', 'notes', 'agent', 'loading', 'tags', 'expect'];
-export const BOTTOM_TABS = ['report', 'problems', 'log', 'resources', 'eva', 'console', 'notes'];
+// pred / succ / assign follow the selected activity (the P6 bottom "Activity Details"); the rest are about the whole project
+export const BOTTOM_TABS = ['pred', 'succ', 'assign', 'report', 'problems', 'log', 'resources', 'eva', 'console', 'notes'];
 export const INSP_KEYS = { P: 'props', W: 'why', N: 'notes', A: 'agent', L: 'loading' }; // Ctrl+Alt+letter opens that tab
 export const DENSITIES = ['comfortable', 'compact'];
 export const NAV_MODES = ['tabs', 'groups'];
 export const BOTTOM_MIN = 120, SNAPS = [25, 50, 75], SNAP_PX = 18;
-export const NAV_W = [200, 420], INSP_W = [260, 520];
+export const NAV_W = [200, 420], INSP_W = [260, 520], PANE_FOLD = 36; // PANE_FOLD: a folded inspector pane is a strip this wide
 
 export const DEFAULTS = Object.freeze({
   nav: { open: false, folded: false, pinned: true, tab: 'wbs', w: 270 },
-  insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 330, byView: {} },
+  insp: { open: false, pinned: false, pinId: '', folded: false, tab: 'props', w: 330, byView: {}, panes: ['props'], fold: [], pw: {} },
   bottom: { open: false, tab: 'report', h: 260, max: false, hidden: [], byView: {}, follow: { row: true, cursor: true } },
   rail: { hidden: [], order: [] },
   header: { density: 'comfortable', kpi: 'open', nav: 'groups', navV: 2, max: null, last: {} },
@@ -24,6 +27,8 @@ export const DEFAULTS = Object.freeze({
 
 const num = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
 const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+const paneList = (v, d) => { const l = Array.isArray(v) ? [...new Set(v.filter(x => INSP_TABS.includes(x)))] : []; return l.length ? l : d; };
+const paneWidths = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of INSP_TABS) { const w = num(v[k], INSP_W[0], INSP_W[1], 0); if (w) o[k] = w; } return o; };
 const strs = (v) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 64) : []);
 const byView = (v, tabs) => { const o = {}; if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (typeof k === 'string' && x && typeof x === 'object' && tabs.includes(x.tab)) o[k] = { tab: x.tab, ...(x.w ? { w: num(x.w, 0, 9999, 0) } : {}), ...(x.h ? { h: num(x.h, 0, 9999, 0) } : {}) }; return o; };
 
@@ -41,13 +46,36 @@ const maxOf = (m) => (m && typeof m === 'object' ? { nav: !!m.nav, insp: !!m.ins
 const GROUP_TABS = { plan: ['dash', 'gantt', 'data', 'agent', 'models'], rescost: ['timecost'], analyse: ['assurance', 'risk'], control: ['forensics'], report: ['reports'], lab: ['sim', 'how', 'drag', 'valid'] };
 const lastOf = (m) => { const o = {}; if (m && typeof m === 'object') for (const [g, t] of Object.entries(m)) if (GROUP_TABS[g] && GROUP_TABS[g].includes(t)) o[g] = t; return o; };
 
+// The inspector is a Power-BI-style dock: any number of panes (the INSP_TABS) open side by side. panes = open order (oldest first), fold = the
+// ones shown as a strip, pw = a pane's own width. `tab` stays the pane in focus (per view); a stored blob from before the dock opens its one tab.
+function inspPanes(i) {
+  const tab = oneOf(i.tab, INSP_TABS, DEFAULTS.insp.tab), panes = paneList(i.panes, [tab]);
+  return { panes, fold: strs(i.fold).filter(k => panes.includes(k)).slice(0, panes.length - 1), pw: paneWidths(i.pw) };
+}
+// Open (or bring back) one pane: it goes last (the newest), unfolded. Returns the { panes, fold } patch.
+export const showPane = (s, k) => ({ panes: [...s.panes.filter(x => x !== k), k], fold: s.fold.filter(x => x !== k) });
+// The icon column: a click opens the pane, or closes it (closing the last pane closes the dock). Returns the insp patch.
+export function togglePane(s, k) {
+  if (!s.panes.includes(k)) return { open: true, folded: false, ...showPane(s, k) };
+  const panes = s.panes.filter(x => x !== k);
+  return panes.length ? { panes, fold: s.fold.filter(x => x !== k) } : { open: false };
+}
+// The agent pane is showing: the dock is open and unfolded and the Agent pane is not a strip.
+export const agentDockOn = (s) => s.open && !s.folded && s.panes.includes('agent') && !s.fold.includes('agent');
+// Fold the oldest panes to strips until the dock fits in `avail` px; at least one pane always stays open. Returns the fold list.
+export function fitPanes(s, avail) {
+  const fold = s.fold.filter(k => s.panes.includes(k)), wOf = (k) => s.pw[k] || s.w, used = () => s.panes.reduce((n, k) => n + (fold.includes(k) ? PANE_FOLD : wOf(k)), 0);
+  while (used() > avail) { const open = s.panes.filter(k => !fold.includes(k)); if (open.length <= 1) break; fold.push(open[0]); }
+  return fold;
+}
+
 // Validate a stored blob into a full state (unknown fields dropped, bad values replaced by the defaults).
 export function sanitize(raw) {
   const r = raw && typeof raw === 'object' ? raw : {}, d = DEFAULTS;
   const n = r.nav || {}, i = r.insp || {}, b = r.bottom || {}, rl = r.rail || {}, h = r.header || {}, a = r.activity || {};
   return {
     nav: { open: !!n.open, folded: !!n.folded, pinned: n.pinned !== false, tab: oneOf(n.tab, NAV_TABS, d.nav.tab), w: num(n.w, NAV_W[0], NAV_W[1], d.nav.w) },
-    insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_TABS, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_TABS) },
+    insp: { open: !!i.open, pinned: !!i.pinned, pinId: typeof i.pinId === 'string' ? i.pinId.slice(0, 64) : '', folded: !!i.folded, tab: oneOf(i.tab, INSP_TABS, d.insp.tab), w: num(i.w, INSP_W[0], INSP_W[1], d.insp.w), byView: byView(i.byView, INSP_TABS), ...inspPanes(i) },
     bottom: bottomOf(b, d),
     rail: { hidden: strs(rl.hidden), order: strs(rl.order) },
     header: { density: oneOf(h.density, DENSITIES, d.header.density), kpi: oneOf(h.kpi, ['open', 'line'], d.header.kpi), nav: h.navV === 2 ? oneOf(h.nav, NAV_MODES, d.header.nav) : d.header.nav, navV: 2, max: maxOf(h.max), last: lastOf(h.last) },
@@ -72,13 +100,15 @@ export function createPanels(storage, user = 'local') {
     patchView(sec, view, p) {
       const s = st[sec];
       if (!s || !s.byView || !view) return;
-      commit({ ...st, [sec]: { ...s, ...(p.tab ? { tab: p.tab } : {}), byView: { ...s.byView, [view]: { ...(s.byView[view] || {}), ...p } } } });
+      commit({ ...st, [sec]: { ...s, ...(p.tab ? { tab: p.tab } : {}), ...(sec === 'insp' && p.tab ? showPane(s, p.tab) : {}), byView: { ...s.byView, [view]: { ...(s.byView[view] || {}), ...p } } } });
     },
     reset() { commit(null); },
     subscribe(f) { subs.add(f); return () => subs.delete(f); },
     version: () => ver,
   };
 }
+
+try { if (typeof localStorage !== 'undefined') migrateV3Frame(localStorage); } catch (e) { /* private mode: the shell keeps the saved layout */ }
 
 let shared = null;
 export function getPanels() {
