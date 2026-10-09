@@ -1,0 +1,150 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Solvarium UI v3 review</title><style>body{margin:0;font:15px/1.45 ui-sans-serif,system-ui,sans-serif;background:#f6f1e6;color:#1c2a24}
+a{color:#0b7f7e}header,main{max-width:880px;margin:0 auto;padding:20px}
+.card{display:block;background:#fff;border:1px solid #e0d6c2;border-radius:12px;padding:14px;margin:14px 0;text-decoration:none;color:inherit}
+.card:hover{border-color:#0b7f7e}.meta{color:#6b6454;font-size:13px}h1{font-size:22px;margin:0 0 6px}h2{font-size:18px;margin:0 0 6px}</style><body><header><p class="meta"><a href="prd.html">PRD</a> · <a href="../four-panel-layout-mock.html">Open the mock</a> · <a href="live-features.html">Record of the live app (every control)</a> � <a href="coverage.html">Registry coverage</a></p>
+<h1>UI v3, for review</h1>
+<p>Each picture is the screen. Click it to open that screen in the mock. The mock is <code>four-panel-layout-mock.html</code>, version 3. Refero’s trending board asked for a login, so the notes use the public shell pattern (quiet header, view controls in a toolbar, inspector and bottom as their own regions) together with Primavera’s toolbars and Power BI’s panes.</p></header><main><a class="card" href="planner.html"><h2>Planner</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#0b7f7e"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Panes</text>
+  </svg><p>The working layout. Ribbon folded, Navigator open, activity details below, Properties and Agent side by side. A new planner sees labels; the Gantt still gets the middle.</p><p class="meta">test-ws-w2-ui, test-shell-ui, test-pl9-panes-ui</p></a><a class="card" href="icons.html"><h2>Icon toolbars</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#0b7f7e"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Panes</text>
+  </svg><p>Same commands as the ribbon, drawn as Primavera-style groups. Drag the dots to move a group. The chevron adds or removes buttons. For someone who already knows the commands.</p><p class="meta">test-shell-ui</p></a><a class="card" href="today.html"><h2>As it is today</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#0b7f7e"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#0b7f7e"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#0b7f7e"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#0b7f7e"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#0b7f7e"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Panes</text>
+  </svg><p>Ribbon open, three rows above the Gantt, Inspector and Agent both open. This is the layout to leave. The meter shows how little of the window the schedule gets.</p><p class="meta">test-ws-w2-ui</p></a><a class="card" href="reviewer.html"><h2>Reviewer panes</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#E4DCC8"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#0b7f7e"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Panes</text>
+  </svg><p>Properties, Why? and Notes open together, like Power BI. Extra panes fold to a strip instead of squeezing the Gantt. Close a pane from its own header.</p><p class="meta">test-pl5-inspect-ui, test-pl4-gantt-ui</p></a><a class="card" href="presenting.html"><h2>Presenting</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#E4DCC8"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#0b7f7e"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Panes</text>
+  </svg><p>Only the schedule. Left, bottom and right are closed. Esc in the real app restores the last layout.</p><p class="meta">test-shell-ui</p></a><a class="card" href="projects.html"><h2>Projects</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#E4DCC8"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#0b7f7e"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Panes</text>
+  </svg><p>The home shelf stays a shelf: open a version, do not rebuild the shell. Panel sizes belong to the version you open.</p><p class="meta">test-projects-ui, test-spider-library-ui</p></a><a class="card" href="schedule.html"><h2>Schedule</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#E4DCC8"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#0b7f7e"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Panes</text>
+  </svg><p>The Gantt is the only calculation on screen. Links, row height and float units live in the Display pane, not in a second header row.</p><p class="meta">test-pl3-gantt-ui, test-pl4-gantt-ui, test-spider-ui</p></a><a class="card" href="resources.html"><h2>Resources</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#E4DCC8"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#0b7f7e"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Panes</text>
+  </svg><p>Peak against the limit, same overload number as the header. Levelling stays a command on the toolbar, not a new window.</p><p class="meta">test-ws-c07-ui</p></a><a class="card" href="analyse.html"><h2>Analyse</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#E4DCC8"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#0b7f7e"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Panes</text>
+  </svg><p>One health score, then the checks. A failing check selects the activity in the Gantt. It does not start a second schedule.</p><p class="meta">test-analysis-ui</p></a><a class="card" href="risk.html"><h2>Risk</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#E4DCC8"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#0b7f7e"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Panes</text>
+  </svg><p>P50 and P80 sit next to the finish already shown in the header. Inputs stay on this screen.</p><p class="meta">test-pl3-risk-ui</p></a><a class="card" href="agent.html"><h2>Agent</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#E4DCC8"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#0b7f7e"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Panes</text>
+  </svg><p>One thread. The pane on the Gantt and this screen read the same conversation. A change is a proposal with before and after, then Accept.</p><p class="meta">test-pl2-agent-ui, test-agent-apply-ui, test-models-ui</p></a><a class="card" href="reports.html"><h2>Reports</h2><svg viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="Layout">
+    <rect width="320" height="180" rx="8" fill="#f6f1e6"/>
+    <rect x="8" y="8" width="304" height="28" rx="4" fill="#E4DCC8"/>
+    <text x="16" y="26" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Toolbar</text>
+    <rect x="8" y="42" width="52" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="14" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648" transform="rotate(-90 34 106)">Nav</text>
+    <rect x="66" y="42" width="168" height="86" rx="4" fill="#0b7f7e"/>
+    <text x="74" y="88" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#f4efe4">Schedule</text>
+    <rect x="66" y="134" width="168" height="36" rx="4" fill="#E4DCC8"/>
+    <text x="74" y="156" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Activity</text>
+    <rect x="240" y="42" width="72" height="128" rx="4" fill="#E4DCC8"/>
+    <text x="250" y="108" font-size="11" font-family="ui-sans-serif,sans-serif" fill="#5c5648">Panes</text>
+  </svg><p>A report is a document of the schedule on screen, stamped with the calculation. It does not invent its own dates.</p><p class="meta">test-pl2-reports-ui</p></a></main>
