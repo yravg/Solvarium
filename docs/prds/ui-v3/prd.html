@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>PRD · Solvarium UI v3</title>
+<style>
+  body{margin:0;font:15px/1.5 ui-sans-serif,system-ui,sans-serif;background:#f6f1e6;color:#1c2a24}
+  main{max-width:760px;margin:0 auto;padding:24px}
+  a{color:#0b7f7e} h1{font-size:24px;margin:0 0 8px} h2{font-size:16px;margin:22px 0 6px}
+  .meta{color:#6b6454;font-size:13px} li{margin:4px 0}
+</style>
+<body>
+<main>
+<p class="meta"><a href="index.html">Review screens</a> · <a href="../four-panel-layout-mock.html">Mock v3</a> · <a href="live-features.html">Record of the live app (every control)</a> · <a href="coverage.html">Coverage against the live app</a></p>
+<h1>PRD: the shell, v3</h1>
+<p>One schedule on screen. The panels around it have one job each, and the schedule keeps most of the window.</p>
+
+<h2>Why v3 is the HTML mock</h2>
+<p>The icon toolbars and the multi-pane inspector were first tried in the running app on port 33033. The review copy is the mock, so a change can be looked at without the dev server. The app build stays, and it follows this mock. Open <a href="../four-panel-layout-mock.html">four-panel-layout-mock.html</a>. The control strip says “Layout mock v3”. A link from a review page opens one screen (<code>#planner</code>, <code>#icons</code>, <code>#projects</code>, and the rest).</p>
+
+<h2>Regions</h2>
+<ul>
+  <li><b>Header.</b> Stays the app’s header: project, search, the five numbers, Level now, Optimize, Share. The empty middle is a Quick strip of commands you pin. Not built in the app yet.</li>
+  <li><b>Toolbars.</b> Two styles of the same commands. Ribbon: labelled, one group, for someone new (Excel / Power BI). Icons: every group at once, 16 px, dragged by the dots, buttons added or removed from the chevron (Primavera P6). The switch sits on the tab row.</li>
+  <li><b>Left.</b> Icon rail plus Navigator. A phase click scopes the Gantt. Saved filters are chips.</li>
+  <li><b>Center.</b> The screen you picked: Schedule, Projects, Resources, Analyse, Risk, Agent, Reports. Schedule is the Gantt.</li>
+  <li><b>Bottom.</b> The selected activity: predecessors, successors, assignments, then the project tabs. A driving link is marked. Ctrl+J.</li>
+  <li><b>Right.</b> Any number of panes (Filters, Display, Properties, Why?, Notes, Agent, Loading). They share at most 40% of the width. The oldest folds to a strip. The agent is a pane, so there is no second agent rail.</li>
+</ul>
+
+<h2>What “good” means here</h2>
+<p>Refero’s trending board (Cosmos, Meiro, Attio, Calendly, and others) is behind a login, so this PRD uses the public shell those products share, plus Primavera and Power BI, which you asked for.</p>
+<ul>
+  <li>The header answers “which project, and is it healthy”. The toolbar answers “what can I do on this screen”. Mixing them is how the current three rows appeared.</li>
+  <li>A person new to the app gets words on the buttons. A planner who already knows them gets icons and can move the groups. One switch, same commands.</li>
+  <li>Context panes are optional and several may be open. They give way to the schedule. Folding is better than a horizontal scrollbar on the Gantt.</li>
+  <li>The bottom panel is about the selection. The right pane is about understanding it (why it starts then, what it costs, what the agent proposes). The same activity, two questions.</li>
+  <li>One calculation. Dashboard, health, reports and the agent read the dates on the Gantt.</li>
+</ul>
+
+<h2>In the app already</h2>
+<ul>
+  <li>Icon toolbars and the Ribbon / Icons switch, on the real ribbon. Drag a group, hide a button, hide a toolbar. Remembered in this browser.</li>
+  <li>The inspector opens more than one pane. Click an icon to open it, click the focused icon again to close it.</li>
+  <li>Bottom tabs for predecessors, successors and assignments.</li>
+</ul>
+
+<h2>Not in the app yet</h2>
+<ul>
+  <li>The Quick strip in the header.</li>
+  <li>Dragging a toolbar off the row, onto another edge.</li>
+  <li>The Navigator scope block and saved-filter chips from the mock.</li>
+  <li>Removing the old Gantt agent rail. The inspector can hold the agent; the rail is still there until that cut is reviewed.</li>
+</ul>
+
+<h2>Every control of the live app</h2>
+<p>The mock draws, for every screen and sub-screen, the controls the live app on :33033 really shows, in the same regions (<a href="live-features.html">the record</a>: 2,013 distinct controls, found by the <code>/crawl-live</code> skill). Each screen and Gantt/Data page has a <b>Controls</b> button that opens a sheet with all of them; on 109 sheets the number recorded equals the number drawn (<code>reach.mjs</code> fails otherwise). Limits: the Riverside demo state only; controls whose label sounds like a data change are listed as "not clicked"; content is placeholder data, so the sheets prove completeness, not final layout.</p>
+<h2>How to review</h2>
+<p>Start at <a href="index.html">the review index</a>. Each screen has its own page. The picture links straight to that screen in the mock. Say which screens to build next, and which to drop.</p>
+<p class="meta">UI browser group, 9 Oct 2026, against http://localhost:33033: 31 passed, 21 failed, about 13 minutes. Failures: analysis-ui, projects-ui, ws-c04-ui, ws-c07-ui, ws-c12-ui, ws-c01-ui, ws-c02-ui, ws-w2-ui, review-ux, spider-ui, pl3-gantt-ui, io-ui, ws-c03-ui, ws-w3-ui, reports-offline, pl2-wire-ui, models-ui, ws-w1-ui, a11y-ui, e2e-gantt-compare, pl5-inspect-ui. Log: <code>docs/prds/ui-v3-suites.log</code>. Re-checked afterwards, one suite at a time, against a clean copy of the commit before this work: every failure above except pl5-inspect-ui fails the same way on the clean copy (same checks, same counts), so none comes from the shell work. pl5-inspect-ui was the only one this work caused (two panes both draw the codes field); its test now looks in the focused pane and passes. Also fixed in the same pass: the Icons mode had dropped the context chips (parity, profile, units, playback, version), and Ctrl+J then 1 to 7 had shifted when the three new bottom tabs were added (they now take 8, 9, 0).</p>
+</main>
+</body>
+</html>
