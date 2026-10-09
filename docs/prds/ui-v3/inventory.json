@@ -1,0 +1,2865 @@
+{
+ "counts": {
+  "screens": 15,
+  "subScreens": 33,
+  "features": 95,
+  "menus": 11,
+  "menuItems": 70,
+  "bottomTabs": 10,
+  "inspectorPanes": 7
+ },
+ "groups": [
+  "plan",
+  "schedule",
+  "resources",
+  "analyse",
+  "risk",
+  "assist",
+  "report"
+ ],
+ "screens": [
+  {
+   "tab": "projects",
+   "label": "Projects",
+   "group": "plan",
+   "go": null,
+   "subs": [
+    {
+     "key": "home",
+     "label": "Projects"
+    },
+    {
+     "key": "portfolio",
+     "label": "Portfolio"
+    },
+    {
+     "key": "setup",
+     "label": "Setup"
+    },
+    {
+     "key": "limits",
+     "label": "Plan & limits"
+    }
+   ]
+  },
+  {
+   "tab": "dash",
+   "label": "Dashboard",
+   "group": "plan",
+   "go": "D",
+   "subs": []
+  },
+  {
+   "tab": "data",
+   "label": "Data",
+   "group": "plan",
+   "go": "T",
+   "subs": []
+  },
+  {
+   "tab": "gantt",
+   "label": "Gantt",
+   "group": "schedule",
+   "go": "G",
+   "subs": []
+  },
+  {
+   "tab": "sim",
+   "label": "Simulate",
+   "group": "schedule",
+   "go": "I",
+   "subs": []
+  },
+  {
+   "tab": "timecost",
+   "label": "SolvaCost",
+   "group": "resources",
+   "go": "C",
+   "subs": [
+    {
+     "key": "crash",
+     "label": "Crash"
+    },
+    {
+     "key": "candidates",
+     "label": "Candidates"
+    },
+    {
+     "key": "network",
+     "label": "Network"
+    }
+   ]
+  },
+  {
+   "tab": "assurance",
+   "label": "SolvaHealth",
+   "group": "analyse",
+   "go": "U",
+   "subs": [
+    {
+     "key": "parity",
+     "label": "Parity"
+    },
+    {
+     "key": "quality",
+     "label": "Quality"
+    },
+    {
+     "key": "scorecard",
+     "label": "Scorecard"
+    },
+    {
+     "key": "metrics",
+     "label": "Metrics"
+    },
+    {
+     "key": "ribbon",
+     "label": "Ribbon"
+    },
+    {
+     "key": "cleanse",
+     "label": "Cleanse"
+    },
+    {
+     "key": "benchmark",
+     "label": "Benchmark"
+    }
+   ]
+  },
+  {
+   "tab": "forensics",
+   "label": "SolvaForensic",
+   "group": "analyse",
+   "go": "F",
+   "subs": [
+    {
+     "key": "compare",
+     "label": "Compare"
+    },
+    {
+     "key": "windows",
+     "label": "Windows"
+    },
+    {
+     "key": "halfstep",
+     "label": "Half-step"
+    },
+    {
+     "key": "tia",
+     "label": "TIA"
+    },
+    {
+     "key": "trend",
+     "label": "Trend"
+    },
+    {
+     "key": "eot",
+     "label": "EoT register"
+    }
+   ]
+  },
+  {
+   "tab": "drag",
+   "label": "SolvaDrag",
+   "group": "analyse",
+   "go": "L",
+   "subs": []
+  },
+  {
+   "tab": "valid",
+   "label": "Validation",
+   "group": "analyse",
+   "go": "V",
+   "subs": []
+  },
+  {
+   "tab": "risk",
+   "label": "SolvaRisk",
+   "group": "risk",
+   "go": "R",
+   "subs": [
+    {
+     "key": "inputs",
+     "label": "Inputs"
+    },
+    {
+     "key": "register",
+     "label": "Register"
+    },
+    {
+     "key": "results",
+     "label": "Results"
+    },
+    {
+     "key": "paths",
+     "label": "Paths"
+    },
+    {
+     "key": "exposure",
+     "label": "Exposure"
+    },
+    {
+     "key": "costrisk",
+     "label": "Cost risk"
+    },
+    {
+     "key": "scenarios",
+     "label": "Scenarios"
+    },
+    {
+     "key": "weather",
+     "label": "Weather windows"
+    },
+    {
+     "key": "benchmark",
+     "label": "Benchmark"
+    }
+   ]
+  },
+  {
+   "tab": "agent",
+   "label": "Agent",
+   "group": "assist",
+   "go": "A",
+   "subs": []
+  },
+  {
+   "tab": "models",
+   "label": "Models",
+   "group": "assist",
+   "go": "M",
+   "subs": []
+  },
+  {
+   "tab": "how",
+   "label": "How it works",
+   "group": "assist",
+   "go": "H",
+   "subs": []
+  },
+  {
+   "tab": "reports",
+   "label": "Reports",
+   "group": "report",
+   "go": "P",
+   "subs": [
+    {
+     "key": "reports",
+     "label": "Reports"
+    },
+    {
+     "key": "monthly",
+     "label": "Monthly"
+    },
+    {
+     "key": "trace",
+     "label": "Trace"
+    },
+    {
+     "key": "agent",
+     "label": "Agent"
+    }
+   ]
+  }
+ ],
+ "ribbon": [
+  {
+   "group": "plan",
+   "clusters": [
+    {
+     "id": "screens",
+     "label": "Screens",
+     "items": [
+      {
+       "key": "tab:projects",
+       "label": "Projects",
+       "tip": "Projects · Project shelves, versions, folders",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "tab:dash",
+       "label": "Dashboard",
+       "tip": "Dashboard · Overview, health checks, critical path (G D)",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "tab:data",
+       "label": "Data",
+       "tip": "Data · Editable activity, resource and calendar tables (G T)",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "subs",
+     "label": "Sub-screens",
+     "items": [
+      {
+       "key": "sub:projects:home",
+       "label": "Projects",
+       "tip": "Projects · Projects",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:projects:portfolio",
+       "label": "Portfolio",
+       "tip": "Projects · Portfolio",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:projects:setup",
+       "label": "Setup",
+       "tip": "Projects · Setup",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:projects:limits",
+       "label": "Plan & limits",
+       "tip": "Projects · Plan & limits",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "project",
+     "label": "Project",
+     "items": [
+      {
+       "key": "f:F05",
+       "label": "Storage",
+       "tip": "Storage, Save as and versions",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "m:project",
+       "label": "Project",
+       "tip": "Project",
+       "hint": "",
+       "rows": 7
+      },
+      {
+       "key": "m:action",
+       "label": "Action",
+       "tip": "Action",
+       "hint": "",
+       "rows": 9
+      },
+      {
+       "key": "m:filter",
+       "label": "Filter",
+       "tip": "Filter",
+       "hint": "",
+       "rows": 3
+      }
+     ]
+    }
+   ],
+   "features": [
+    "f:F12",
+    "f:F13",
+    "f:F16",
+    "f:F45",
+    "f:F65"
+   ]
+  },
+  {
+   "group": "schedule",
+   "clusters": [
+    {
+     "id": "screens",
+     "label": "Screens",
+     "items": [
+      {
+       "key": "tab:gantt",
+       "label": "Gantt",
+       "tip": "Gantt · SolvaGantt (Gantt chart and layouts): Activities, Resources, Timeline (G G)",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "tab:sim",
+       "label": "Simulate",
+       "tip": "Simulate · Tour and animated placement (G I)",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "calc",
+     "label": "Calculate",
+     "items": [
+      {
+       "key": "calc:cpm",
+       "label": "CPM",
+       "tip": "CPM (F9)",
+       "hint": "F9",
+       "rows": 0
+      },
+      {
+       "key": "calc:level",
+       "label": "Level",
+       "tip": "Level (Ctrl+F9)",
+       "hint": "Ctrl+F9",
+       "rows": 0
+      },
+      {
+       "key": "calc:peaks",
+       "label": "Peaks",
+       "tip": "Peaks (Ctrl+F8)",
+       "hint": "Ctrl+F8",
+       "rows": 0
+      },
+      {
+       "key": "calc:costs",
+       "label": "Costs",
+       "tip": "Costs (F8)",
+       "hint": "F8",
+       "rows": 0
+      },
+      {
+       "key": "m:calc",
+       "label": "Calculation",
+       "tip": "Calculation",
+       "hint": "",
+       "rows": 11
+      }
+     ]
+    },
+    {
+     "id": "optimize",
+     "label": "Optimize",
+     "items": [
+      {
+       "key": "reset",
+       "label": "Back to CPM",
+       "tip": "Drop the leveled plan and show the CPM baseline again",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "gantt",
+     "label": "Gantt views",
+     "items": [
+      {
+       "key": "gv:act",
+       "label": "Activities",
+       "tip": "Activity Gantt",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "gv:tl",
+       "label": "Timeline",
+       "tip": "Timeline",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "m:gantt",
+       "label": "Gantt",
+       "tip": "Gantt",
+       "hint": "",
+       "rows": 7
+      }
+     ]
+    }
+   ],
+   "features": [
+    "f:F01",
+    "f:F03",
+    "f:F04",
+    "f:F10",
+    "f:F15",
+    "f:F19",
+    "f:F21",
+    "f:F23",
+    "f:F26",
+    "f:F48",
+    "f:F49",
+    "f:F61",
+    "f:F69"
+   ]
+  },
+  {
+   "group": "resources",
+   "clusters": [
+    {
+     "id": "screens",
+     "label": "Screens",
+     "items": [
+      {
+       "key": "tab:timecost",
+       "label": "SolvaCost",
+       "tip": "SolvaCost · Time-cost trade-off: crash and candidate analysis (G C)",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "subs",
+     "label": "Sub-screens",
+     "items": [
+      {
+       "key": "sub:timecost:crash",
+       "label": "Crash",
+       "tip": "SolvaCost · Crash",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:timecost:candidates",
+       "label": "Candidates",
+       "tip": "SolvaCost · Candidates",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:timecost:network",
+       "label": "Network",
+       "tip": "SolvaCost · Network",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "views",
+     "label": "Views",
+     "items": [
+      {
+       "key": "gv:res",
+       "label": "Resources",
+       "tip": "Resource Gantt",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "calc",
+     "label": "Calculate",
+     "items": [
+      {
+       "key": "calc:level",
+       "label": "Level",
+       "tip": "Level (Ctrl+F9)",
+       "hint": "Ctrl+F9",
+       "rows": 0
+      },
+      {
+       "key": "calc:peaks",
+       "label": "Peaks",
+       "tip": "Peaks (Ctrl+F8)",
+       "hint": "Ctrl+F8",
+       "rows": 0
+      },
+      {
+       "key": "calc:costs",
+       "label": "Costs",
+       "tip": "Costs (F8)",
+       "hint": "F8",
+       "rows": 0
+      }
+     ]
+    }
+   ],
+   "features": [
+    "f:F11",
+    "f:F14",
+    "f:F17",
+    "f:F18",
+    "f:F44",
+    "f:F51",
+    "f:F57",
+    "f:F32",
+    "f:F58",
+    "f:F59",
+    "f:F64",
+    "f:F68",
+    "f:F73"
+   ]
+  },
+  {
+   "group": "analyse",
+   "clusters": [
+    {
+     "id": "screens",
+     "label": "Screens",
+     "items": [
+      {
+       "key": "tab:assurance",
+       "label": "SolvaHealth",
+       "tip": "SolvaHealth · Schedule quality, DCMA 14: parity, quality, score (G U)",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "tab:forensics",
+       "label": "SolvaForensic",
+       "tip": "SolvaForensic · Delay analysis: compare, windows, trend (G F)",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "tab:drag",
+       "label": "SolvaDrag",
+       "tip": "SolvaDrag · Drag analysis lab: removal-based drag (G L)",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "tab:valid",
+       "label": "Validation",
+       "tip": "Validation · Self-tests, health checks, audit (G V)",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "subs",
+     "label": "Sub-screens",
+     "items": [
+      {
+       "key": "sub:assurance:parity",
+       "label": "Parity",
+       "tip": "SolvaHealth · Parity",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:assurance:quality",
+       "label": "Quality",
+       "tip": "SolvaHealth · Quality",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:assurance:scorecard",
+       "label": "Scorecard",
+       "tip": "SolvaHealth · Scorecard",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:assurance:metrics",
+       "label": "Metrics",
+       "tip": "SolvaHealth · Metrics",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:assurance:ribbon",
+       "label": "Ribbon",
+       "tip": "SolvaHealth · Ribbon",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:assurance:cleanse",
+       "label": "Cleanse",
+       "tip": "SolvaHealth · Cleanse",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:assurance:benchmark",
+       "label": "Benchmark",
+       "tip": "SolvaHealth · Benchmark",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "compare",
+     "label": "Compare",
+     "items": [
+      {
+       "key": "f:F36",
+       "label": "Comparison",
+       "tip": "Comparison",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F62",
+       "label": "Trend & variance",
+       "tip": "Trend and variance tables",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F54",
+       "label": "Control cycle",
+       "tip": "Control cycle and change control",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    }
+   ],
+   "features": [
+    "f:F05",
+    "f:F31",
+    "f:F34",
+    "f:F46",
+    "f:F54",
+    "f:F62",
+    "f:F67",
+    "f:F85"
+   ]
+  },
+  {
+   "group": "risk",
+   "clusters": [
+    {
+     "id": "screens",
+     "label": "Screens",
+     "items": [
+      {
+       "key": "tab:risk",
+       "label": "SolvaRisk",
+       "tip": "SolvaRisk · Schedule risk analysis: Monte Carlo, inputs first (G R)",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "subs",
+     "label": "Sub-screens",
+     "items": [
+      {
+       "key": "sub:risk:inputs",
+       "label": "Inputs",
+       "tip": "SolvaRisk · Inputs",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:risk:register",
+       "label": "Register",
+       "tip": "SolvaRisk · Register",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:risk:results",
+       "label": "Results",
+       "tip": "SolvaRisk · Results",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:risk:paths",
+       "label": "Paths",
+       "tip": "SolvaRisk · Paths",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:risk:exposure",
+       "label": "Exposure",
+       "tip": "SolvaRisk · Exposure",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:risk:costrisk",
+       "label": "Cost risk",
+       "tip": "SolvaRisk · Cost risk",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:risk:scenarios",
+       "label": "Scenarios",
+       "tip": "SolvaRisk · Scenarios",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:risk:weather",
+       "label": "Weather windows",
+       "tip": "SolvaRisk · Weather windows",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:risk:benchmark",
+       "label": "Benchmark",
+       "tip": "SolvaRisk · Benchmark",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "run",
+     "label": "Risk tools",
+     "items": [
+      {
+       "key": "f:F43",
+       "label": "Analyze",
+       "tip": "SolvaRisk · Analyze risks",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F66",
+       "label": "Monte Carlo",
+       "tip": "SolvaRisk · Risk analysis (Monte Carlo)",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F60",
+       "label": "3 scenarios",
+       "tip": "Three scenarios",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F63",
+       "label": "Targets",
+       "tip": "Targets, buffers and trends",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F61",
+       "label": "Switch",
+       "tip": "Switch & Trigger",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    }
+   ],
+   "features": [
+    "f:F43",
+    "f:F60",
+    "f:F63",
+    "f:F66",
+    "f:F76",
+    "f:F80"
+   ]
+  },
+  {
+   "group": "assist",
+   "clusters": [
+    {
+     "id": "screens",
+     "label": "Screens",
+     "items": [
+      {
+       "key": "tab:agent",
+       "label": "Agent",
+       "tip": "Agent · Chat, network, history (G A)",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "tab:models",
+       "label": "Models",
+       "tip": "Models · Providers, keys, accuracy benchmark, solver list (G M)",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "tab:how",
+       "label": "How it works",
+       "tip": "How it works · The seven-stage walkthrough (G H)",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "help",
+     "label": "Help",
+     "items": [
+      {
+       "key": "m:help",
+       "label": "Help",
+       "tip": "Help",
+       "hint": "",
+       "rows": 6
+      }
+     ]
+    }
+   ],
+   "features": [
+    "f:F30",
+    "f:F35",
+    "f:F70",
+    "f:F71",
+    "f:F74",
+    "f:F86",
+    "f:F87",
+    "f:F02",
+    "f:F28",
+    "f:F29",
+    "f:F37",
+    "f:F40",
+    "f:F50",
+    "f:F56",
+    "f:F88",
+    "f:F89",
+    "f:U01",
+    "f:U02",
+    "f:U03",
+    "f:U04",
+    "f:U05",
+    "f:U06",
+    "f:U07",
+    "f:U08",
+    "f:U09",
+    "f:U10",
+    "f:U11",
+    "f:U12",
+    "f:F08",
+    "f:F25",
+    "f:F27",
+    "f:F33",
+    "f:F38",
+    "f:F41",
+    "f:F42"
+   ]
+  },
+  {
+   "group": "report",
+   "clusters": [
+    {
+     "id": "screens",
+     "label": "Screens",
+     "items": [
+      {
+       "key": "tab:reports",
+       "label": "Reports",
+       "tip": "Reports · SolvaReport (report packs and exports): reports and monthly pack (G P)",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "subs",
+     "label": "Sub-screens",
+     "items": [
+      {
+       "key": "sub:reports:reports",
+       "label": "Reports",
+       "tip": "Reports · Reports",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:reports:monthly",
+       "label": "Monthly",
+       "tip": "Reports · Monthly",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:reports:trace",
+       "label": "Trace",
+       "tip": "Reports · Trace",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "sub:reports:agent",
+       "label": "Agent",
+       "tip": "Reports · Agent",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "output",
+     "label": "Output",
+     "items": [
+      {
+       "key": "f:F47",
+       "label": "Templates",
+       "tip": "SolvaReport · Report templates, period grids, print preview & page setup",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F55",
+       "label": "Diagrams",
+       "tip": "Diagrams",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F72",
+       "label": "SolvaTL · Time-location chart",
+       "tip": "SolvaTL · Time-location chart",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F53",
+       "label": "Why? trace",
+       "tip": "Why? trace",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "f:F46",
+       "label": "Earned value",
+       "tip": "Earned value",
+       "hint": "",
+       "rows": 0
+      }
+     ]
+    },
+    {
+     "id": "layouts",
+     "label": "Layouts",
+     "items": [
+      {
+       "key": "f:U02",
+       "label": "Layouts",
+       "tip": "Windows and layouts",
+       "hint": "",
+       "rows": 0
+      },
+      {
+       "key": "m:view",
+       "label": "View",
+       "tip": "View",
+       "hint": "",
+       "rows": 8
+      },
+      {
+       "key": "m:window",
+       "label": "Window",
+       "tip": "Window",
+       "hint": "",
+       "rows": 4
+      }
+     ]
+    }
+   ],
+   "features": [
+    "f:F06",
+    "f:F07",
+    "f:F09",
+    "f:F20",
+    "f:F22",
+    "f:F24",
+    "f:F36",
+    "f:F39",
+    "f:F47",
+    "f:F52",
+    "f:F53",
+    "f:F55",
+    "f:F72",
+    "f:F75",
+    "f:F84"
+   ]
+  }
+ ],
+ "menus": [
+  {
+   "id": "project",
+   "label": "Project",
+   "items": [
+    {
+     "key": "home",
+     "label": "Projects home"
+    },
+    {
+     "key": "new",
+     "label": "New project"
+    },
+    {
+     "key": "f:F05",
+     "label": "Storage, Save as and versions"
+    },
+    {
+     "key": "f:F23",
+     "label": "Project properties"
+    },
+    {
+     "key": "f:F16",
+     "label": "SolvaImport · Import wizard"
+    },
+    {
+     "key": "f:F12",
+     "label": "Export"
+    },
+    {
+     "key": "close",
+     "label": "Close project"
+    }
+   ]
+  },
+  {
+   "id": "gantt",
+   "label": "Gantt",
+   "items": [
+    {
+     "key": "gv:act",
+     "label": "Activity Gantt"
+    },
+    {
+     "key": "gv:res",
+     "label": "Resource Gantt"
+    },
+    {
+     "key": "gv:tl",
+     "label": "Timeline"
+    },
+    {
+     "key": "f:F07",
+     "label": "SolvaGantt · Gantt view"
+    },
+    {
+     "key": "f:F06",
+     "label": "Float, drag & criticality"
+    },
+    {
+     "key": "f:F22",
+     "label": "Gantt interactions"
+    },
+    {
+     "key": "f:F52",
+     "label": "Signals & indicators"
+    }
+   ]
+  },
+  {
+   "id": "action",
+   "label": "Action",
+   "items": [
+    {
+     "key": "undo",
+     "label": "Undo"
+    },
+    {
+     "key": "redo",
+     "label": "Redo"
+    },
+    {
+     "key": "f:F26",
+     "label": "Bulk editing"
+    },
+    {
+     "key": "f:F09",
+     "label": "Table and field chooser"
+    },
+    {
+     "key": "f:F01",
+     "label": "Activity properties"
+    },
+    {
+     "key": "f:F15",
+     "label": "Links"
+    },
+    {
+     "key": "f:F21",
+     "label": "Structures"
+    },
+    {
+     "key": "f:F49",
+     "label": "User fields and formulas"
+    },
+    {
+     "key": "f:F31",
+     "label": "Undo list and logbook"
+    }
+   ]
+  },
+  {
+   "id": "filter",
+   "label": "Filter",
+   "items": [
+    {
+     "key": "f:F24",
+     "label": "Filters and sort"
+    },
+    {
+     "key": "f:F20",
+     "label": "Selector bar and layouts"
+    },
+    {
+     "key": "clear",
+     "label": "Clear filter"
+    }
+   ]
+  },
+  {
+   "id": "calc",
+   "label": "Calculation",
+   "items": [
+    {
+     "key": "opt:cpm",
+     "label": "CPM scheduling options"
+    },
+    {
+     "key": "calc:cpm",
+     "label": "CPM scheduling"
+    },
+    {
+     "key": "opt:level",
+     "label": "Resource constrained scheduling options"
+    },
+    {
+     "key": "calc:level",
+     "label": "Resource constrained scheduling"
+    },
+    {
+     "key": "opt:costs",
+     "label": "Cost and material calculation options"
+    },
+    {
+     "key": "calc:costs",
+     "label": "Cost and material calculation"
+    },
+    {
+     "key": "opt:peaks",
+     "label": "Resource peak workloads options"
+    },
+    {
+     "key": "calc:peaks",
+     "label": "Resource peak workloads"
+    },
+    {
+     "key": "f:F10",
+     "label": "Calculation report"
+    },
+    {
+     "key": "f:F44",
+     "label": "Levelling results"
+    },
+    {
+     "key": "f:F25",
+     "label": "Performance, capacity and determinism"
+    }
+   ]
+  },
+  {
+   "id": "risk",
+   "label": "Risk analysis",
+   "items": [
+    {
+     "key": "tab:risk",
+     "label": "Risk analysis view"
+    },
+    {
+     "key": "f:F43",
+     "label": "SolvaRisk · Analyze risks"
+    },
+    {
+     "key": "f:F66",
+     "label": "SolvaRisk · Risk analysis (Monte Carlo)"
+    },
+    {
+     "key": "f:F60",
+     "label": "Three scenarios"
+    },
+    {
+     "key": "f:F63",
+     "label": "Targets, buffers and trends"
+    },
+    {
+     "key": "f:F61",
+     "label": "Switch & Trigger"
+    }
+   ]
+  },
+  {
+   "id": "reports",
+   "label": "Reports and diagrams",
+   "items": [
+    {
+     "key": "tab:reports",
+     "label": "Reports view"
+    },
+    {
+     "key": "f:F47",
+     "label": "SolvaReport · Report templates, period grids, print preview & page setup"
+    },
+    {
+     "key": "f:F55",
+     "label": "Diagrams"
+    },
+    {
+     "key": "f:F72",
+     "label": "SolvaTL · Time-location chart"
+    },
+    {
+     "key": "f:F53",
+     "label": "Why? trace"
+    },
+    {
+     "key": "f:F46",
+     "label": "Earned value"
+    }
+   ]
+  },
+  {
+   "id": "compare",
+   "label": "Comparison",
+   "items": [
+    {
+     "key": "f:F36",
+     "label": "Comparison"
+    },
+    {
+     "key": "f:F62",
+     "label": "Trend and variance tables"
+    },
+    {
+     "key": "f:F54",
+     "label": "Control cycle and change control"
+    }
+   ]
+  },
+  {
+   "id": "view",
+   "label": "View",
+   "items": [
+    {
+     "key": "pw",
+     "label": "Project Window"
+    },
+    {
+     "key": "vm",
+     "label": "All views and layouts..."
+    },
+    {
+     "key": "p:nav",
+     "label": "Navigator"
+    },
+    {
+     "key": "p:insp",
+     "label": "Inspector"
+    },
+    {
+     "key": "p:bottom",
+     "label": "Bottom panel"
+    },
+    {
+     "key": "p:status",
+     "label": "Status bar"
+    },
+    {
+     "key": "max",
+     "label": "Maximise (fold rails and KPI strip)"
+    },
+    {
+     "key": "f:U02",
+     "label": "Windows and layouts"
+    }
+   ]
+  },
+  {
+   "id": "window",
+   "label": "Window",
+   "items": [
+    {
+     "key": "next",
+     "label": "Next view"
+    },
+    {
+     "key": "prev",
+     "label": "Previous view"
+    },
+    {
+     "key": "home",
+     "label": "Projects home"
+    },
+    {
+     "key": "closeall",
+     "label": "Close all windows"
+    }
+   ]
+  },
+  {
+   "id": "help",
+   "label": "Help",
+   "items": [
+    {
+     "key": "help",
+     "label": "Help"
+    },
+    {
+     "key": "f:F27",
+     "label": "Glossary & Spider / P6 / MSP term mapping"
+    },
+    {
+     "key": "f:F38",
+     "label": "Documentation hub: sources, schema, requirements & scope map"
+    },
+    {
+     "key": "f:F42",
+     "label": "Guided tutorials, workflow gallery & persona entry points"
+    },
+    {
+     "key": "f:F28",
+     "label": "Command palette and hotkeys"
+    },
+    {
+     "key": "f:F29",
+     "label": "About, platform, offline & privacy settings"
+    }
+   ]
+  }
+ ],
+ "fuse": [
+  "S1 // Projects",
+  "S2 // Diagnostics",
+  "S2 // Logic",
+  "S2 // Benchmarking",
+  "S3 // Risk",
+  "S4 // Acceleration",
+  "S5 // Dashboard",
+  "Forensics",
+  "Metrics",
+  "Fields"
+ ],
+ "fuseActs": [
+  {
+   "label": "S1 // Projects",
+   "do": "tab",
+   "tab": "projects"
+  },
+  {
+   "label": "S2 // Diagnostics",
+   "do": "sub",
+   "tab": "assurance",
+   "sub": "ribbon"
+  },
+  {
+   "label": "S2 // Logic",
+   "do": "sub",
+   "tab": "assurance",
+   "sub": "cleanse"
+  },
+  {
+   "label": "S2 // Benchmarking",
+   "do": "sub",
+   "tab": "assurance",
+   "sub": "benchmark"
+  },
+  {
+   "label": "S3 // Risk",
+   "do": "sub",
+   "tab": "risk",
+   "sub": "inputs"
+  },
+  {
+   "label": "S4 // Acceleration",
+   "do": "sub",
+   "tab": "timecost",
+   "sub": "crash"
+  },
+  {
+   "label": "S5 // Dashboard",
+   "do": "tab",
+   "tab": "dash"
+  },
+  {
+   "label": "Forensics",
+   "do": "sub",
+   "tab": "forensics",
+   "sub": "compare"
+  },
+  {
+   "label": "Metrics",
+   "do": "sub",
+   "tab": "assurance",
+   "sub": "metrics"
+  },
+  {
+   "label": "Fields",
+   "do": "tab",
+   "tab": "data"
+  }
+ ],
+ "hints": {
+  "projects": "Project shelves, versions, folders",
+  "dash": "Overview, health checks, critical path",
+  "data": "Editable activity, resource and calendar tables",
+  "gantt": "SolvaGantt (Gantt chart and layouts): Activities, Resources, Timeline",
+  "sim": "Tour and animated placement",
+  "timecost": "Time-cost trade-off: crash and candidate analysis",
+  "assurance": "Schedule quality, DCMA 14: parity, quality, score",
+  "forensics": "Delay analysis: compare, windows, trend",
+  "drag": "Drag analysis lab: removal-based drag",
+  "valid": "Self-tests, health checks, audit",
+  "risk": "Schedule risk analysis: Monte Carlo, inputs first",
+  "agent": "Chat, network, history",
+  "models": "Providers, keys, accuracy benchmark, solver list",
+  "how": "The seven-stage walkthrough",
+  "reports": "SolvaReport (report packs and exports): reports and monthly pack"
+ },
+ "rightActions": [
+  "share",
+  "changes",
+  "clone",
+  "ai"
+ ],
+ "gantt": [
+  [
+   "linkStyle",
+   "string",
+   "spider"
+  ],
+  [
+   "links",
+   "json",
+   "null"
+  ],
+  [
+   "shiftLags",
+   "boolean",
+   false
+  ],
+  [
+   "drivingBold",
+   "boolean",
+   false
+  ],
+  [
+   "longestPath",
+   "boolean",
+   false
+  ],
+  [
+   "linksCollapsed",
+   "boolean",
+   true
+  ],
+  [
+   "resDeps",
+   "boolean",
+   false
+  ],
+  [
+   "rcpHighlight",
+   "boolean",
+   true
+  ],
+  [
+   "colorSignal",
+   "string",
+   ""
+  ],
+  [
+   "signalMarkers",
+   "boolean",
+   false
+  ],
+  [
+   "whyCol",
+   "boolean",
+   false
+  ],
+  [
+   "whyClick",
+   "boolean",
+   true
+  ],
+  [
+   "linkBeam",
+   "boolean",
+   false
+  ],
+  [
+   "linkDrivingOnly",
+   "boolean",
+   false
+  ],
+  [
+   "asgRows",
+   "boolean",
+   false
+  ],
+  [
+   "asgOpen",
+   "json",
+   "{}"
+  ],
+  [
+   "showCursor",
+   "boolean",
+   true
+  ],
+  [
+   "showMaterials",
+   "boolean",
+   false
+  ],
+  [
+   "chartEdit",
+   "boolean",
+   true
+  ],
+  [
+   "progressField",
+   "string",
+   "phys"
+  ],
+  [
+   "twoTone",
+   "boolean",
+   false
+  ],
+  [
+   "zoom",
+   "string",
+   "week"
+  ],
+  [
+   "ppd",
+   "json",
+   "null"
+  ],
+  [
+   "rangeFrom",
+   "json",
+   "null"
+  ],
+  [
+   "rangeTo",
+   "json",
+   "null"
+  ],
+  [
+   "autoFit",
+   "boolean",
+   false
+  ],
+  [
+   "align",
+   "string",
+   "none"
+  ],
+  [
+   "weekNumbering",
+   "string",
+   "date"
+  ],
+  [
+   "monthNumbering",
+   "string",
+   "calendar"
+  ],
+  [
+   "shadeNonWork",
+   "boolean",
+   true
+  ],
+  [
+   "dataDateLine",
+   "boolean",
+   true
+  ],
+  [
+   "showAlap",
+   "boolean",
+   false
+  ],
+  [
+   "showFlex",
+   "boolean",
+   false
+  ],
+  [
+   "floatKind",
+   "string",
+   "tf"
+  ],
+  [
+   "showCompared",
+   "boolean",
+   true
+  ],
+  [
+   "compareKey",
+   "string",
+   "baseline"
+  ],
+  [
+   "showOnlyInCompared",
+   "boolean",
+   false
+  ],
+  [
+   "showMilestones",
+   "boolean",
+   true
+  ],
+  [
+   "showConstraints",
+   "boolean",
+   true
+  ],
+  [
+   "showGroupBars",
+   "boolean",
+   true
+  ],
+  [
+   "minGap",
+   "number",
+   0
+  ],
+  [
+   "colorPreset",
+   "string",
+   "none"
+  ],
+  [
+   "colorField",
+   "string",
+   "none"
+  ],
+  [
+   "colorRules",
+   "json",
+   "null"
+  ],
+  [
+   "groupInsight",
+   "string",
+   "critical"
+  ],
+  [
+   "groupTint",
+   "boolean",
+   false
+  ],
+  [
+   "labelFields",
+   "json",
+   "[\"name\"]"
+  ],
+  [
+   "labelPos",
+   "string",
+   "beside"
+  ],
+  [
+   "rowsPerCell",
+   "number",
+   1
+  ],
+  [
+   "tipFields",
+   "json",
+   "[\"id\",\"name\",\"code\",\"es\",\"ls\",\"tf\",\"ff\",\"drv\",\"pct\",\"res\"]"
+  ],
+  [
+   "expandLevel",
+   "json",
+   "null"
+  ],
+  [
+   "hideFrom",
+   "json",
+   "null"
+  ],
+  [
+   "hideUpTo",
+   "json",
+   "null"
+  ],
+  [
+   "structure",
+   "string",
+   "wbs"
+  ],
+  [
+   "openFilter",
+   "string",
+   "none"
+  ],
+  [
+   "filterRes",
+   "string",
+   ""
+  ],
+  [
+   "invertFilter",
+   "boolean",
+   false
+  ],
+  [
+   "selMode",
+   "string",
+   "all"
+  ],
+  [
+   "panels",
+   "json",
+   "[]"
+  ],
+  [
+   "highlightOver",
+   "boolean",
+   true
+  ],
+  [
+   "panelH",
+   "number",
+   84
+  ],
+  [
+   "panelHs",
+   "json",
+   "{}"
+  ],
+  [
+   "panelColors",
+   "json",
+   "{}"
+  ],
+  [
+   "histMode",
+   "string",
+   "units"
+  ],
+  [
+   "histBucket",
+   "string",
+   "day"
+  ],
+  [
+   "histAvail",
+   "boolean",
+   true
+  ],
+  [
+   "histCentre",
+   "boolean",
+   false
+  ],
+  [
+   "panelRes",
+   "string",
+   ""
+  ],
+  [
+   "pageSize",
+   "string",
+   "none"
+  ],
+  [
+   "annotations",
+   "json",
+   "[]"
+  ],
+  [
+   "colW",
+   "json",
+   "{}"
+  ],
+  [
+   "tableW",
+   "json",
+   "null"
+  ],
+  [
+   "collapsed",
+   "json",
+   "{}"
+  ],
+  [
+   "view",
+   "string",
+   "act"
+  ],
+  [
+   "wbs",
+   "json",
+   "null"
+  ],
+  [
+   "spiderCols",
+   "json",
+   "[\"ff\",\"drag\",\"crit\"]"
+  ],
+  [
+   "reserveCols",
+   "json",
+   "[]"
+  ],
+  [
+   "floatUnit",
+   "string",
+   "h"
+  ],
+  [
+   "dragCal",
+   "string",
+   "activity"
+  ],
+  [
+   "sortKey",
+   "json",
+   "null"
+  ],
+  [
+   "sortDir",
+   "string",
+   "asc"
+  ],
+  [
+   "p6Dates",
+   "json",
+   "null"
+  ]
+ ],
+ "features": [
+  {
+   "id": "F01",
+   "name": "Activity properties",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": "Alt+Enter",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F02",
+   "name": "Project shell",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F03",
+   "name": "Calendars",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F04",
+   "name": "Activity types",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F05",
+   "name": "Storage, Save as and versions",
+   "category": "control",
+   "group": "analyse",
+   "hotkey": "Ctrl+O",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F06",
+   "name": "Float, drag & criticality",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F07",
+   "name": "SolvaGantt · Gantt view",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F08",
+   "name": "Acceptance suite runner & golden datasets (Test & compare)",
+   "category": "help",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F09",
+   "name": "Table and field chooser",
+   "category": "compare",
+   "group": "report",
+   "hotkey": "Alt+T",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F10",
+   "name": "Calculation report",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": "F8",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F11",
+   "name": "Assignments grid",
+   "category": "resources",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F12",
+   "name": "Export",
+   "category": "exchange",
+   "group": "plan",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F13",
+   "name": "Spider tables (TSV)",
+   "category": "exchange",
+   "group": "plan",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F14",
+   "name": "Resource loading",
+   "category": "resources",
+   "group": "resources",
+   "hotkey": "Ctrl+F8",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F15",
+   "name": "Links",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F16",
+   "name": "SolvaImport · Import wizard",
+   "category": "exchange",
+   "group": "plan",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F17",
+   "name": "Resource master table",
+   "category": "resources",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F18",
+   "name": "Resource-constrained scheduling options",
+   "category": "resources",
+   "group": "resources",
+   "hotkey": "Ctrl+F9",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F19",
+   "name": "Scheduling options",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": "F9",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F20",
+   "name": "Selector bar and layouts",
+   "category": "compare",
+   "group": "report",
+   "hotkey": "Ctrl+Shift+L",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F21",
+   "name": "Structures",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F22",
+   "name": "Gantt interactions",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F23",
+   "name": "Project properties",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F24",
+   "name": "Filters and sort",
+   "category": "compare",
+   "group": "report",
+   "hotkey": "Alt+F",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F25",
+   "name": "Performance, capacity and determinism",
+   "category": "help",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F26",
+   "name": "Bulk editing",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": "Ctrl+H",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F27",
+   "name": "Glossary & Spider / P6 / MSP term mapping",
+   "category": "help",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F28",
+   "name": "Command palette and hotkeys",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": "Ctrl+K",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F29",
+   "name": "About, platform, offline & privacy settings",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F30",
+   "name": "Headless CLI, automation API & run console",
+   "category": "automation",
+   "group": "assist",
+   "hotkey": "Alt+J",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F31",
+   "name": "Undo list and logbook",
+   "category": "control",
+   "group": "analyse",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F32",
+   "name": "Cost components, entries and calculation",
+   "category": "cost",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F33",
+   "name": "Spider discrepancy & gap register",
+   "category": "help",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F34",
+   "name": "Performance Input",
+   "category": "control",
+   "group": "analyse",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F35",
+   "name": "Command registry, policy & agent/audit bridge",
+   "category": "automation",
+   "group": "assist",
+   "hotkey": "Alt+K",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F36",
+   "name": "Comparison",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F37",
+   "name": "Plans, limits & editions",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F38",
+   "name": "Documentation hub: sources, schema, requirements & scope map",
+   "category": "help",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F39",
+   "name": "Motion & feedback",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F40",
+   "name": "Workplace settings and colours",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F41",
+   "name": "Levelling benchmark vs Spider",
+   "category": "help",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F42",
+   "name": "Guided tutorials, workflow gallery & persona entry points",
+   "category": "help",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F43",
+   "name": "SolvaRisk · Analyze risks",
+   "category": "risk",
+   "group": "risk",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F44",
+   "name": "Levelling results",
+   "category": "resources",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F45",
+   "name": "Interchange fidelity",
+   "category": "exchange",
+   "group": "plan",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F46",
+   "name": "Earned value",
+   "category": "control",
+   "group": "analyse",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F47",
+   "name": "SolvaReport · Report templates, period grids, print preview & page setup",
+   "category": "compare",
+   "group": "report",
+   "hotkey": "Ctrl+P",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F48",
+   "name": "Fragnets & reference books",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F49",
+   "name": "User fields and formulas",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": "Alt+R",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F50",
+   "name": "Language, locale and date order",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F51",
+   "name": "Crews, skills and teams",
+   "category": "resources",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F52",
+   "name": "Signals & indicators",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F53",
+   "name": "Why? trace",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F54",
+   "name": "Control cycle and change control",
+   "category": "control",
+   "group": "analyse",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F55",
+   "name": "Diagrams",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F56",
+   "name": "Themes, accessibility and contrast",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F57",
+   "name": "Resource periods",
+   "category": "resources",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F58",
+   "name": "Cost centres and derived centres",
+   "category": "cost",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F59",
+   "name": "Materials, sets and consumption / supply entries",
+   "category": "cost",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F60",
+   "name": "Three scenarios",
+   "category": "risk",
+   "group": "risk",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F61",
+   "name": "Switch & Trigger",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F62",
+   "name": "Trend and variance tables",
+   "category": "control",
+   "group": "analyse",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F63",
+   "name": "Targets, buffers and trends",
+   "category": "risk",
+   "group": "risk",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F64",
+   "name": "Funding, financing, cost of money and currencies",
+   "category": "cost",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F65",
+   "name": "Publish",
+   "category": "exchange",
+   "group": "plan",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F66",
+   "name": "SolvaRisk · Risk analysis (Monte Carlo)",
+   "category": "risk",
+   "group": "risk",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F67",
+   "name": "Measurement round",
+   "category": "control",
+   "group": "analyse",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F68",
+   "name": "Material balance, Material Gantt and constrained scheduling",
+   "category": "cost",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F69",
+   "name": "Interruptions",
+   "category": "plan",
+   "group": "schedule",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F70",
+   "name": "Command reference",
+   "category": "automation",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F71",
+   "name": "Script editor, library & recorder",
+   "category": "automation",
+   "group": "assist",
+   "hotkey": "Alt+E",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F72",
+   "name": "SolvaTL · Time-location chart",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F73",
+   "name": "Investment analysis and payment schedule generator",
+   "category": "cost",
+   "group": "resources",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F74",
+   "name": "Users, access rights, notifications & chat",
+   "category": "automation",
+   "group": "assist",
+   "hotkey": "Alt+U",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F75",
+   "name": "Portfolio: Projects Gantt, hierarchy & dashboard",
+   "category": "compare",
+   "group": "report",
+   "hotkey": "Alt+P",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F76",
+   "name": "Alerts and recommendations",
+   "category": "risk",
+   "group": "risk",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F80",
+   "name": "SolvaScenario · Scenarios, derived schedules and bookmarks",
+   "category": "risk",
+   "group": "risk",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F84",
+   "name": "Schedule changes",
+   "category": "compare",
+   "group": "report",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F85",
+   "name": "SolvaHealth · Health checks (DCMA 14)",
+   "category": "control",
+   "group": "analyse",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F86",
+   "name": "Skills: wiki-page skills in a sandbox, routines and overnight research",
+   "category": "automation",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F87",
+   "name": "Knowledge base: wiki pages, cited facts, conflicts, errata and specification links",
+   "category": "automation",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F88",
+   "name": "Workspace panes",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "F89",
+   "name": "Workspace home",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U01",
+   "name": "Project Window",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": "F2",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U02",
+   "name": "Windows and layouts",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U03",
+   "name": "Left rail and navigator",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": "Alt+1",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U04",
+   "name": "Context inspector",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": "Alt+I",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U05",
+   "name": "Bottom panel",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": "Ctrl+J",
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U06",
+   "name": "Quick access",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U07",
+   "name": "Drag and drop",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U08",
+   "name": "Side-by-side versions",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U09",
+   "name": "Workspace presets and focus mode",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U10",
+   "name": "Header layout",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U11",
+   "name": "Activity centre",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  },
+  {
+   "id": "U12",
+   "name": "Discoverability",
+   "category": "workspace",
+   "group": "assist",
+   "hotkey": null,
+   "role": null,
+   "state": "available"
+  }
+ ],
+ "categories": [
+  {
+   "id": "plan",
+   "name": "Plan",
+   "group": "schedule"
+  },
+  {
+   "id": "resources",
+   "name": "Resources",
+   "group": "resources"
+  },
+  {
+   "id": "cost",
+   "name": "Cost and materials",
+   "group": "resources"
+  },
+  {
+   "id": "risk",
+   "name": "Risk and probability",
+   "group": "risk"
+  },
+  {
+   "id": "control",
+   "name": "Control and progress",
+   "group": "analyse"
+  },
+  {
+   "id": "compare",
+   "name": "Compare and report",
+   "group": "report"
+  },
+  {
+   "id": "exchange",
+   "name": "Exchange",
+   "group": "plan"
+  },
+  {
+   "id": "automation",
+   "name": "Automation",
+   "group": "assist"
+  },
+  {
+   "id": "workspace",
+   "name": "Workspace and settings",
+   "group": "assist"
+  },
+  {
+   "id": "help",
+   "name": "Help and tests",
+   "group": "assist"
+  }
+ ],
+ "bottomTabs": [
+  "pred",
+  "succ",
+  "assign",
+  "report",
+  "problems",
+  "log",
+  "resources",
+  "eva",
+  "console",
+  "notes"
+ ],
+ "inspectorPanes": [
+  "props",
+  "why",
+  "notes",
+  "agent",
+  "loading",
+  "tags",
+  "expect"
+ ]
+}
