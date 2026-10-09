@@ -5,6 +5,7 @@ import { tr } from '../../i18n/index.js';
 import { G } from './glyphs.jsx';
 import { usePanels, criticalIds, selectedIds, projectKey } from './adapter.js';
 import * as N from '../logic/navTree.js';
+import * as NF from '../logic/navFilters.js';
 import { NAV_TABS } from '../logic/panels.js';
 
 const TAB_KEY = { wbs: 'ws.nav.tab_wbs', obs: 'ws.nav.tab_obs', views: 'ws.nav.tab_views', recent: 'ws.nav.tab_recent' };
@@ -15,6 +16,59 @@ function useRecent(app) {
   useEffect(() => { setList(pref.get(key, [])); }, [key]);
   const push = (item) => setList(cur => { const next = N.pushRecentItem(cur, item); pref.set(key, next); return next; });
   return [list, push];
+}
+
+// v3 Scope row: the Gantt's own focus (gantt.focus, the one showInGantt sets), shown and cleared here.
+function Scope({ app }) {
+  const f = (app.state.gantt || {}).focus || null, name = f ? (f.label || tr('gantttab.selection')) : tr('ws.v3nav.whole');
+  return (
+    <div className="ws-nav-scope" role="group" aria-label={tr('ws.v3nav.scope')} data-testid="nav-scope">
+      <span className="lab" aria-hidden="true">{tr('ws.v3nav.scope')}</span>
+      <span className={'ws-nav-chip' + (f ? ' on' : '')} title={name} data-testid="nav-scope-chip">{name}</span>
+      {f ? <button type="button" className="ib" title={tr('ws.v3nav.scope_clear')} aria-label={tr('ws.v3nav.scope_clear')} data-testid="nav-scope-clear" onClick={() => app.setState(s => ({ gantt: { ...(s.gantt || {}), focus: null } }))}><G n="close" s={12} /></button> : null}
+    </div>
+  );
+}
+
+// v3 Saved filters: built-in chips (real Gantt filters) and the user's, stored per project. A chip merges its settings into the Gantt settings.
+function Filters({ app }) {
+  const key = NF.storageKey(projectKey(app)), gantt = app.state.gantt || {};
+  const read = () => { try { return NF.parse(localStorage.getItem(key)); } catch { return []; } };
+  const [list, setList] = useState(read), [open, setOpen] = useState(true), [naming, setNaming] = useState(false), [name, setName] = useState('');
+  useEffect(() => { setList(read()); }, [key]);
+  const persist = (next) => { setList(next); try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* private mode: the chips last for this session */ } };
+  const toggle = (f) => app.setState(s => { const g = s.gantt || {}; return NF.isActive(g, f) ? { gantt: NF.clear(g, f) } : { tab: 'gantt', gantt: NF.apply(g, f) }; });
+  const canSave = Object.keys(NF.capture(gantt)).length > 0;
+  const save = () => { const next = NF.save(list, name, gantt); if (next === list) return; persist(next); setName(''); setNaming(false); };
+  return (
+    <section className="ws-nav-filt" aria-label={tr('ws.v3nav.filters')} data-testid="nav-filters">
+      <button type="button" className="sh" aria-expanded={open ? 'true' : 'false'} data-testid="nav-filters-toggle" onClick={() => setOpen(o => !o)}>
+        <span>{tr('ws.v3nav.filters')}</span><G n={open ? 'down' : 'right'} s={12} />
+      </button>
+      {open ? (
+        <div className="sb">
+          {[...NF.BUILTIN, ...list].map(f => {
+            const on = NF.isActive(gantt, f), label = f.name || tr(f.key);
+            return (
+              <span className="fc" key={f.id}>
+                <button type="button" className={'ws-nav-chip' + (on ? ' on' : '')} aria-pressed={on ? 'true' : 'false'} data-testid={'nav-filter-' + f.id} onClick={() => toggle(f)}>{label}</button>
+                {f.name ? <button type="button" className="ib" title={tr('ws.v3nav.f_remove', { name: f.name })} aria-label={tr('ws.v3nav.f_remove', { name: f.name })} data-testid={'nav-filter-rm-' + f.id} onClick={() => persist(NF.remove(list, f.id))}><G n="close" s={10} /></button> : null}
+              </span>
+            );
+          })}
+          {naming ? (
+            <span className="fc nm">
+              <input type="text" value={name} maxLength={NF.MAX_NAME} autoFocus onChange={e => setName(e.target.value)} placeholder={tr('ws.v3nav.name_ph')} aria-label={tr('ws.v3nav.name_ph')} data-testid="nav-filter-name"
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); save(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setNaming(false); setName(''); } }} />
+              <button type="button" className="btn sm" data-testid="nav-filter-save-ok" onClick={save}>{tr('ws.v3nav.save_ok')}</button>
+            </span>
+          ) : (
+            <button type="button" className="ws-nav-chip add" disabled={!canSave} title={canSave ? undefined : tr('ws.v3nav.nothing')} data-testid="nav-filter-save" onClick={() => setNaming(true)}>+ {tr('ws.v3nav.save')}</button>
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
 }
 
 function Tree({ app, structure, filter, collapsed, setCollapsed }) {
@@ -60,6 +114,9 @@ function Tree({ app, structure, filter, collapsed, setCollapsed }) {
             {r.type === 'group' ? <span className="tw" aria-hidden="true">{r.hasKids ? (r.open ? '▾' : '▸') : ''}</span> : <span className="tw" />}
             {r.type === 'act' ? <b className="aid">{r.id}</b> : null}
             <span className="lb" title={r.label}>{r.label}</span>
+            {r.type === 'group' && r.key !== N.ROOT ? <button type="button" className="ib scp" title={tr('ws.v3nav.scope_to', { name: r.label })} aria-label={tr('ws.v3nav.scope_to', { name: r.label })} data-testid={'nav-scopeto-' + r.label}
+              onClick={(e) => { e.stopPropagation(); app.showInGantt(NF.groupIds(tree.groups.get(r.key)), r.label); }}
+              onKeyDown={(e) => e.stopPropagation()}><G n="search" s={12} /></button> : null}
             {r.type === 'group'
               ? <span className="cnt"><span title={tr('ws.nav.activities')}>{r.n}</span>{r.crit ? <span className="cr" title={tr('ws.nav.critical')}>{r.crit}</span> : null}</span>
               : (r.crit ? <i className="dot" title={tr('ws.nav.critical')} /> : null)}
@@ -153,7 +210,9 @@ export default function NavBody({ app, tabOverride }) {
             <button type="button" className="ib" title={tr('ws.nav.collapse_all')} aria-label={tr('ws.nav.collapse_all')} data-testid="nav-collapse-all" onClick={() => t0 && setCollapsed(N.collapseAll(t0))}><G n="collapse" s={14} /></button>
             <button type="button" className="ib" title={tr('ws.nav.expand_all')} aria-label={tr('ws.nav.expand_all')} data-testid="nav-expand-all" onClick={() => setCollapsed(N.expandAll())}><G n="expand" s={14} /></button>
           </div>
+          <Scope app={app} />
           {app.project ? <Tree app={app} structure={structure} filter={filter} collapsed={collapsed} setCollapsed={setCollapsed} /> : null}
+          <Filters app={app} />
           <div className="ws-nav-hint">{tab === 'wbs' ? tr('ws.nav.drag_hint') : tr('ws.nav.obs_note')}</div>
         </>
       ) : tab === 'views' ? <Views app={app} onApplied={pushRecent} /> : <Recent app={app} list={recent} />}

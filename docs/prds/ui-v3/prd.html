@@ -42,18 +42,18 @@
   <li>Icon toolbars and the Ribbon / Icons switch, on the real ribbon. Drag a group, hide a button, hide a toolbar. Remembered in this browser.</li>
   <li>The inspector opens more than one pane. Click an icon to open it, click the focused icon again to close it.</li>
   <li>Bottom tabs for predecessors, successors and assignments.</li>
+  <li>The Quick strip in the header. Right-click a ribbon command to pin it. On the staging app, port 33044.</li>
+  <li>The Navigator scope block and saved-filter chips. Built-in chips are No predecessor and No successor.</li>
+  <li>The Gantt agent rail is gone. The agent is the Agent tab of the right dock.</li>
 </ul>
 
 <h2>Not in the app yet</h2>
 <ul>
-  <li>The Quick strip in the header.</li>
   <li>Dragging a toolbar off the row, onto another edge.</li>
-  <li>The Navigator scope block and saved-filter chips from the mock.</li>
-  <li>Removing the old Gantt agent rail. The inspector can hold the agent; the rail is still there until that cut is reviewed.</li>
 </ul>
 
 <h2>Every control of the live app</h2>
-<p>The mock draws, for every screen and sub-screen, the controls the live app on :33033 really shows, in the same regions (<a href="live-features.html">the record</a>: 2,013 distinct controls, found by the <code>/crawl-live</code> skill). Each screen and Gantt/Data page has a <b>Controls</b> button that opens a sheet with all of them; on 109 sheets the number recorded equals the number drawn (<code>reach.mjs</code> fails otherwise). Limits: the Riverside demo state only; controls whose label sounds like a data change are listed as "not clicked"; content is placeholder data, so the sheets prove completeness, not final layout.</p>
+<p>The mock draws, for every screen and sub-screen, the controls the live app on :33033 really shows, in the same regions (<a href="live-features.html">the record</a>: 2,037 distinct controls, found by the <code>/crawl-live</code> skill). Each screen and Gantt/Data page has a <b>Controls</b> button that opens a sheet with all of them; on 109 sheets the number recorded equals the number drawn (<code>reach.mjs</code> fails otherwise). Limits: the Riverside demo state only; controls whose label sounds like a data change are listed as "not clicked"; content is placeholder data, so the sheets prove completeness, not final layout.</p>
 <h2>How to review</h2>
 <p>Start at <a href="index.html">the review index</a>. Each screen has its own page. The picture links straight to that screen in the mock. Say which screens to build next, and which to drop.</p>
 <p class="meta">UI browser group, 9 Oct 2026, against http://localhost:33033: 31 passed, 21 failed, about 13 minutes. Failures: analysis-ui, projects-ui, ws-c04-ui, ws-c07-ui, ws-c12-ui, ws-c01-ui, ws-c02-ui, ws-w2-ui, review-ux, spider-ui, pl3-gantt-ui, io-ui, ws-c03-ui, ws-w3-ui, reports-offline, pl2-wire-ui, models-ui, ws-w1-ui, a11y-ui, e2e-gantt-compare, pl5-inspect-ui. Log: <code>docs/prds/ui-v3-suites.log</code>. Re-checked afterwards, one suite at a time, against a clean copy of the commit before this work: every failure above except pl5-inspect-ui fails the same way on the clean copy (same checks, same counts), so none comes from the shell work. pl5-inspect-ui was the only one this work caused (two panes both draw the codes field); its test now looks in the focused pane and passes. Also fixed in the same pass: the Icons mode had dropped the context chips (parity, profile, units, playback, version), and Ctrl+J then 1 to 7 had shifted when the three new bottom tabs were added (they now take 8, 9, 0).</p>

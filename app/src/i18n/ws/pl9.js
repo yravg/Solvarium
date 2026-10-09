@@ -3,7 +3,6 @@ const S = {
   'ws.pl9.panes': ['Panes', 'Panel'],
   'ws.pl9.left': ['Left: grid + Gantt', 'Kiri: tabel + Gantt'],
   'ws.pl9.right': ['Right: view', 'Kanan: tampilan'],
-  'ws.pl9.agent': ['Agent panel', 'Panel agen'],
   'ws.pl9.views': ['Right pane view', 'Tampilan panel kanan'],
   'ws.pl9.none': ['no window yet', 'belum ada jendela'],
   'ws.pl9.v_timeloc': ['Time-location chart', 'Bagan waktu-lokasi'],

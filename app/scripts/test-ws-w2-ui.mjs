@@ -207,10 +207,11 @@ try {
   ok(await pg.locator(T('insp-note')).count() === 1, 'the note stays with A7');
   // Agent tab: ask, then the proposal can be accepted
   await pg.click(T('insp-tab-agent'));
-  await pg.fill(T('insp-agent-input'), 'Add 20% to the duration of #A7'); await pg.press(T('insp-agent-input'), 'Enter');
-  await pg.waitForSelector(T('insp-proposal'), { timeout: 20000 });
-  ok(await pg.locator(T('insp-accept')).count() === 1 && await pg.locator(T('insp-reject')).count() === 1, 'Agent tab: the last proposal with Accept and Reject');
-  await pg.click(T('insp-reject')); await pg.waitForTimeout(200);
+  const agentPane = T('insp-pane-agent'), reject = agentPane + ' button:text-is("Reject")';
+  await pg.click(agentPane + ' ' + T('agent-input')); await pg.keyboard.type('Add 20% to the duration of #A7'); await pg.keyboard.press('Enter');
+  await pg.waitForSelector(agentPane + ' ' + T('agent-proposal'), { timeout: 20000 });
+  ok(await pg.locator(agentPane + ' ' + T('agent-accept')).count() === 1 && await pg.locator(reject).count() === 1, 'Agent tab: the proposal card with Accept and Reject');
+  await pg.click(reject); await pg.waitForTimeout(200);
   ok(await app(() => window.__wsApp.project.activities.find(a => a.id === 'A7').dur) === 9, 'Reject changes nothing');
   // Loading tab
   await pg.click(T('insp-tab-loading'));
@@ -537,9 +538,9 @@ try {
   await pg.waitForFunction(() => { const m = window.__wsApp.state.agent.msgs; return m.some(x => x.proposal && x.proposal.status === 'pending'); }, null, { timeout: 20000 });
   await openCentre();
   ok(await pg.locator(T('act-note-proposal')).count() === 1 && /waiting for Accept/.test(await txt(T('act-note-proposal'))), 'Notifications: the agent proposal waiting for Accept');
-  await pg.click(T('act-open-proposal')); await pg.waitForSelector(T('insp-agent'));
-  ok(await pg.locator(T('insp-accept')).count() === 1, 'its Open link goes to the inspector Agent tab with Accept and Reject');
-  await pg.click(T('insp-reject')); await pg.waitForTimeout(300);
+  await pg.click(T('act-open-proposal')); await pg.waitForSelector(T('insp-pane-agent') + ' ' + T('agent-accept'));
+  ok(await pg.locator(T('insp-pane-agent') + ' ' + T('agent-accept')).count() === 1, 'its Open link goes to the inspector Agent tab with Accept and Reject');
+  await pg.click(T('insp-pane-agent') + ' button:text-is("Reject")'); await pg.waitForTimeout(300);
   await pg.click(T('insp-close'));
   await openCentre();
   ok(await pg.locator(T('act-note-proposal')).count() === 0, 'once decided it is no longer a notification');

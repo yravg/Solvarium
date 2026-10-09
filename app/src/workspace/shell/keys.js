@@ -14,14 +14,16 @@ export function toggleNav(P) {
 export const toggleInspector = (P) => P.patch('insp', { open: !P.get('insp').open, folded: false });
 export const toggleBottom = (P) => P.patch('bottom', { open: !P.get('bottom').open });
 
-export const BOTTOM_KEYS = { R: 'report', P: 'problems', L: 'log', S: 'resources', E: 'eva', C: 'console', N: 'notes' };
+export const BOTTOM_KEYS = { D: 'pred', F: 'succ', A: 'assign', R: 'report', P: 'problems', L: 'log', S: 'resources', E: 'eva', C: 'console', N: 'notes' };
+// Ctrl+J then 1..7 keep the board's order (Report .. Notes); the three activity-detail tabs added later take 8, 9 and 0.
+export const chordTab = (k) => [...BOTTOM_TABS.slice(3), ...BOTTOM_TABS.slice(0, 3)][(Number(k) + 9) % 10];
 const typing = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
 // Pure: which action a key event means (null for none). Node tests use it.
 // ctx.chord: Ctrl+J was pressed a moment ago, so a number 1-7 picks a tab (the board's "Ctrl+J then a number").
 export function matchPanelKey(e, ctx = {}) {
   const k = e.key, c = !!(e.ctrlKey || e.metaKey), a = !!e.altKey, s = !!e.shiftKey;
-  if (ctx.chord && !c && !a && !s && /^[1-7]$/.test(k)) return { do: 'bottom-tab', tab: BOTTOM_TABS[Number(k) - 1] };
+  if (ctx.chord && !c && !a && !s && /^[0-9]$/.test(k)) return { do: 'bottom-tab', tab: chordTab(k) };
   if (c && s && !a && (k === 'j' || k === 'J')) return { do: 'bottom-cycle' };
   if (c && a && !s && e.code && /^Key[A-Z]$/.test(e.code) && INSP_KEYS[e.code.slice(3)]) return { do: 'insp-tab', tab: INSP_KEYS[e.code.slice(3)] };
   if (s && !c && !a && k === 'Escape') return { do: 'bottom-max' };

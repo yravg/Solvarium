@@ -15,6 +15,7 @@ import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './Spid
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
 import { Ribbon, GroupTabs, MetaBar, KpiChips } from '../workspace/shell/Ribbon.jsx';
+import QuickPins from '../workspace/shell/QuickPins.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
 import UndoMenu from './UndoMenu.jsx';
@@ -267,6 +268,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             ) : null}
           </div>
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
+          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           <div className="spacer" />
           {v.kpiVisible ? <KpiChips v={v} /> : null}

@@ -1,0 +1,41 @@
+{
+  "name": "Solvarium four-panel",
+  "source": "docs/prds/four-panel-layout-mock.html",
+  "color": {
+    "ink": "#14332C",
+    "ink-2": "#0E241F",
+    "ink-line": "#2C5247",
+    "ink-line-2": "#4A6E62",
+    "on-ink": "#E8DCC8",
+    "on-ink-2": "#F2EBDD",
+    "ink-muted": "#9DB4A8",
+    "panel": "#FBF7EE",
+    "card": "#F6F0E2",
+    "card-2": "#EFE6D4",
+    "track": "#EAE0CC",
+    "line": "#E0D6C2",
+    "line-2": "#D8CDB8",
+    "text": "#16261F",
+    "muted": "#8A8264",
+    "dim": "#B3A88C",
+    "accent": "#0EA5A4",
+    "accent-2": "#0b8a89",
+    "on-accent": "#FFFFFF",
+    "ok": "#2F6B4F",
+    "warn": "#C88A2D",
+    "bad": "#B4451F"
+  },
+  "font": {
+    "sans": "Space Grotesk, system-ui, sans-serif",
+    "mono": "IBM Plex Mono, ui-monospace, monospace"
+  },
+  "space": [4, 8, 12, 16],
+  "radius": { "chrome": 0, "button": 9, "tool": 6, "menu": 12 },
+  "chrome": {
+    "header": 46,
+    "tabs": 32,
+    "status": 24,
+    "edges": ["left navigator", "top header and toolbars", "right properties and agent", "bottom activity details"]
+  },
+  "forbidden": ["indigo", "purple-blue gradient", "glass blur", "button lift on hover"]
+}

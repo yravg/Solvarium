@@ -28,16 +28,18 @@ eq(R.frontRight({ wins: { x: { id: 'F01' } }, focus: 'x' }), null, 'a window tha
 eq(R.rightKeys({ wins: { ...wins, c: { id: 'F01' } } }), ['a', 'b'], 'closing the right pane closes every right view window');
 
 const st = mem();
-eq(R.readPanes(st), { left: true, agent: true }, 'all panes open by default');
-R.savePanes(st, { left: false, agent: true });
-eq(R.readPanes(st), { left: false, agent: true }, 'a closed pane stays closed after a reload');
-eq(R.readPanes({ getItem: () => '{"left":5,"zzz":1}' }), { left: true, agent: true }, 'junk in storage is ignored');
-eq(R.setPane({ left: true, agent: true }, 'agent', false), { left: true, agent: false }, 'close one pane');
-eq(R.setPane({ left: true, agent: true }, 'bogus', false), { left: true, agent: true }, 'unknown pane is refused');
+eq(R.readPanes(st), { left: true }, 'the left pane is open by default');
+R.savePanes(st, { left: false });
+eq(R.readPanes(st), { left: false }, 'a closed pane stays closed after a reload');
+eq(R.readPanes({ getItem: () => '{"left":5,"zzz":1,"agent":false}' }), { left: true }, 'junk in storage is ignored, the old agent pane key too');
+eq(R.setPane({ left: true }, 'left', false), { left: false }, 'close the left pane');
+eq(R.setPane({ left: true }, 'agent', false), { left: true }, 'the agent is no pane any more: it lives in the right dock');
+eq(R.setPane({ left: true }, 'bogus', false), { left: true }, 'unknown pane is refused');
 
 console.log('wiring');
 ok(/F88/.test(src('workspace/features/F88.js')) && /import\(/.test(src('workspace/features/F88.js')), 'F88 is a lazy window');
 const app = src('App.jsx');
-ok(/pn\.left/.test(app) && /pn\.agent/.test(app) && /panesNow/.test(app), 'App hides the left and agent pane from state.panes');
+ok(/pn\.left/.test(app) && /panesNow/.test(app), 'App hides the left pane from state.panes');
+ok(!/pn\.agent|gantt-agent|pane-open-agent|pane-close-agent/.test(app), 'App has no second agent rail: the Gantt agent is the right-dock Agent tab');
 ok(/panesSet/.test(src('state/workspace.js')), 'panesSet is a workspace action');
 console.log('test-pl9-panes: ' + n + ' checks passed');

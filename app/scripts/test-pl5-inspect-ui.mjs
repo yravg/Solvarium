@@ -45,7 +45,7 @@ await pg.click(T('insp-tab-why')); await pg.waitForSelector(T('insp-why'));
 ok((await pg.getAttribute(T('insp-d-trace'), 'aria-selected')) === 'true', 'the panel tab Why? opens Trace Logic');
 await pg.evaluate(() => window.__wsApp.setState({ role: 'viewer' }));
 await pg.click(T('insp-d-codes'));
-ok(await pg.locator('[data-testid="insp-code-"]').isDisabled(), 'viewer: the picker is disabled');
+ok(await pg.locator('[data-testid="insp-pane-why"] [data-testid="insp-code-"]').isDisabled(), 'viewer: the picker is disabled (the Why? pane is open next to Properties)');
 ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 process.exit(fails ? 1 : 0);

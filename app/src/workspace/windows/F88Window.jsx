@@ -1,5 +1,5 @@
 // F88 Workspace panes (UI-003). Right pane: pick one of the seven views; the one with a window opens docked right (it replaces the view shown there).
-// Panes: close / reopen the left pane (grid + Gantt), the right pane and the agent pane. Logic: workspace/logic/rightViews.js.
+// Panes: close / reopen the left pane (grid + Gantt), and the right pane. Logic: workspace/logic/rightViews.js.
 import React from 'react';
 import { addStrings } from '../../i18n/index.js';
 import S from '../../i18n/ws/pl9.js';
@@ -26,7 +26,6 @@ export default function F88Window({ api }) {
         <div style={{ display: 'grid', gap: 4, marginTop: 6 }}>
           {sw('left', panes.left, t('ws.pl9.left'))}
           {sw('right', rightOn, t('ws.pl9.right'))}
-          {sw('agent', panes.agent, t('ws.pl9.agent'))}
         </div>
       </section>
       <section>

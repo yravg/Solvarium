@@ -32,7 +32,7 @@ export default function F89Window({ api }) {
         <span className="c4-title">{t('ws.ui6.title')}</span>
         <span className="c4-grow" />
         <Btn kind="primary" onClick={() => app.projFileRef && app.projFileRef.current ? app.projFileRef.current.click() : app.setState({ tab: 'projects' })} data-testid="f89-upload">{t('ws.ui6.upload')}</Btn>
-        <Btn onClick={() => app.setState(s => ({ agent: { ...s.agent, drawerOpen: true } }))} data-testid="f89-ai">{t('ws.ui6.ai')}</Btn>
+        <Btn onClick={() => app.agentDock(true)} data-testid="f89-ai">{t('ws.ui6.ai')}</Btn>
       </div>
       <div className="c4-body">
         <Sec title={t('ws.ui6.sections')} testid="f89-sections">

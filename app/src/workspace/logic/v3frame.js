@@ -1,0 +1,30 @@
+// One-shot layout so an existing browser opens the four-panel frame (icon toolbars, navigator, activity details, properties + agent).
+// A later close or ribbon choice sticks, because the flag is written once.
+const FRAME = 'airl.ws.frame';
+const RIBBON = 'schedmate.ribbon';
+const PANELS = 'airl.ws.panels.v1:local';
+
+function read(storage, key) {
+  try {
+    const v = JSON.parse(storage.getItem(key) || 'null');
+    return v && typeof v === 'object' ? v : {};
+  } catch (e) { return {}; }
+}
+
+export function migrateV3Frame(storage) {
+  if (!storage || storage.getItem(FRAME) === '3') return false;
+  const ribbon = read(storage, RIBBON);
+  storage.setItem(RIBBON, JSON.stringify({ ...ribbon, icons: true, collapsed: false }));
+  const cur = read(storage, PANELS);
+  const insp = cur.insp && typeof cur.insp === 'object' ? cur.insp : {};
+  const panes = Array.isArray(insp.panes) ? insp.panes.filter(x => typeof x === 'string') : [];
+  const bottom = cur.bottom && typeof cur.bottom === 'object' ? cur.bottom : {};
+  storage.setItem(PANELS, JSON.stringify({
+    ...cur,
+    nav: { ...(cur.nav && typeof cur.nav === 'object' ? cur.nav : {}), open: true, folded: false },
+    insp: { ...insp, open: true, folded: false, panes: panes.includes('agent') ? (panes.length ? panes : ['props', 'agent']) : [...(panes.length ? panes : ['props']), 'agent'] },
+    bottom: { ...bottom, open: true, ...(bottom.tab ? {} : { tab: 'pred' }) },
+  }));
+  storage.setItem(FRAME, '3');
+  return true;
+}

@@ -75,14 +75,15 @@ async function tabs(surface) {
     const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
     const list = [...document.querySelectorAll('[role=tab],[aria-selected],[aria-pressed],.seg > button,.pill,[class*="tab"] > button,button[data-testid*="tab"],button[data-testid*="-view-"],button[data-testid*="mode"]')]
       .filter(e => e.tagName === 'BUTTON' || e.getAttribute('role') === 'tab').filter(e => vis(e) && e.closest('.ws-host') && !e.closest(CHROME) && !e.disabled);
-    return list.slice(0, 40).map((e, i) => { e.setAttribute('data-crawl', String(i)); return { i, label: (e.getAttribute('aria-label') || e.innerText || e.title || '').replace(/\s+/g, ' ').trim().slice(0, 60), tid: e.getAttribute('data-testid') || '' }; });
+    return list.slice(0, 40).map((e, i) => { e.setAttribute('data-crawl', String(i)); return { i, label: (e.getAttribute('aria-label') || e.innerText || e.title || '').replace(/\s+/g, ' ').trim().slice(0, 60), tid: e.getAttribute('data-testid') || '', nav: e.getAttribute('role') === 'tab' || e.hasAttribute('aria-selected') || !!e.closest('.seg') }; });
   }, CHROME);
   const S = surfaces[surface];
   for (const c of cands) {
-    if (MUTATING.test(c.label + ' ' + c.tid)) { S.skipped.push(c.label || c.tid); continue; }
+    if (!c.nav && MUTATING.test(c.label + ' ' + c.tid)) { S.skipped.push(c.label || c.tid); continue; }
     if (!(await tryClick(`[data-crawl="${c.i}"]`))) continue;
-    await collect(surface + ' > ' + (c.label || c.tid)); await esc();
+    await collect(surface + ' > ' + (c.label || c.tid)); // no Escape here: it closes the window that holds the remaining tabs
   }
+  if (cands.length) await esc();
   return cands.length;
 }
 
@@ -137,7 +138,7 @@ const rails = await page.evaluate(() => [...document.querySelectorAll('[data-tes
 for (const t of [...TOGGLES, ...rails, 'ws-rail-nav']) {
   if (/^(level-airl|optimize)$/.test(t)) continue; // runs a calculation: recorded as a button only
   await fresh();
-  if (await tryClick(`[data-testid="${t}"]`)) { await collect('chrome:' + t); await tabs('chrome:' + t); await openers('chrome:' + t); } else failed.push(t);
+  if (await tryClick(`[data-testid="${t}"]`)) { await settle(1200); await collect('chrome:' + t); await tabs('chrome:' + t); await openers('chrome:' + t); } else failed.push(t);
 }
 // the Gantt with its bottom panel and inspector open and an activity selected
 await fresh(); await tryClick('[data-testid="hdr-item-gantt"]'); await settle(1200);

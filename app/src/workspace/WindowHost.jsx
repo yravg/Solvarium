@@ -348,7 +348,7 @@ export default function WindowHost({ app, v, children }) {
         <BottomPanel app={app} />
       </div>
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}
-      <InspectorPanel app={app} />
+      <InspectorPanel app={app} v={v} />
       <div className="ws-layer" ref={layerRef} data-testid="ws-layer">
         {floats.map(g => frame(g, { style: floatStyle(g, zRank.get(g.gid)), dragging: drag && drag.started && drag.gid === g.gid, grips: grips(g) }))}
         {moving ? D.dockHints({ w: layerRef.current.clientWidth, h: layerRef.current.clientHeight }).map(h => (

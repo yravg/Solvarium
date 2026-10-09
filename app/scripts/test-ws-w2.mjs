@@ -19,6 +19,8 @@ import { matchPanelKey } from '../src/workspace/shell/keys.js';
 import { createJobs } from '../src/workspace/shell/jobStore.js';
 import { runHealth } from '../src/agent/dcma.js';
 import w2 from '../src/i18n/ws/w2.js';
+import './test-v3-navfilters.mjs';
+import { migrateV3Frame } from '../src/workspace/logic/v3frame.js';
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -42,9 +44,28 @@ const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
   ok(e.get('bottom').h === P.DEFAULTS.bottom.h && e.get('bottom').tab === 'report' && e.get('bottom').open === true && e.get('header').density === 'comfortable', 'corrupt storage is sanitised field by field');
   eq(e.get('rail').hidden, ['cat:plan'], 'non-string hidden entries dropped');
   st.s['airl.ws.panels.v1:bad'] = '{not json'; ok(P.createPanels(st, 'bad').get('insp').tab === 'props', 'unparseable storage gives the defaults');
+  const fr = mem();
+  ok(migrateV3Frame(fr) === true, 'v3 frame opens once');
+  const ribbon = JSON.parse(fr.s['schedmate.ribbon']);
+  ok(ribbon.icons === true && ribbon.collapsed === false, 'v3 frame uses icon toolbars');
+  const lay = JSON.parse(fr.s['airl.ws.panels.v1:local']);
+  ok(lay.nav.open && lay.insp.open && lay.insp.panes.includes('props') && lay.insp.panes.includes('agent') && lay.bottom.open && lay.bottom.tab === 'pred', 'v3 frame opens navigator, activity details and the right dock');
+  ok(migrateV3Frame(fr) === false, 'a later load keeps the saved frame');
   // per view memory (SP-UX-04-06, SP-UX-05-06)
   p.patchView('insp', 'gantt', { tab: 'notes' }); p.patchView('insp', 'data', { tab: 'why' });
   ok(p.view('insp', 'gantt').tab === 'notes' && p.view('insp', 'data').tab === 'why' && p.view('insp', 'dash').tab === p.get('insp').tab, 'each view remembers its own tab, others use the current one');
+  // the inspector dock: several panes open side by side (Power BI style)
+  eq(P.sanitize(null).insp.panes, ['props'], 'a fresh dock has one pane');
+  eq(P.sanitize({ insp: { tab: 'why' } }).insp.panes, ['why'], 'a blob from before the dock opens its one tab as the pane');
+  eq(p.get('insp').panes, ['props', 'notes', 'why'], 'choosing a tab through patchView opens its pane next to the others (newest last)');
+  const s0 = P.sanitize({ insp: { panes: ['why', 'zzz', 'why', 'notes'], fold: ['why', 'notes', 'tags'], pw: { why: 400, notes: 9999, agent: 'x' } } }).insp;
+  eq([s0.panes, s0.fold, s0.pw], [['why', 'notes'], ['why'], { why: 400, notes: P.INSP_W[1] }], 'stored panes: unknown dropped, one pane always stays open, widths clamped');
+  eq(P.togglePane(s0, 'agent'), { open: true, folded: false, panes: ['why', 'notes', 'agent'], fold: ['why'] }, 'toggle opens a pane at the end');
+  eq(P.togglePane(s0, 'notes'), { panes: ['why'], fold: ['why'] }, 'toggle closes an open pane');
+  eq(P.togglePane({ ...s0, panes: ['why'], fold: [] }, 'why'), { open: false }, 'closing the last pane closes the dock');
+  eq(P.fitPanes({ panes: ['props', 'why', 'notes'], fold: [], pw: {}, w: 330 }, 700), ['props'], 'no room: the oldest pane folds to a strip');
+  eq(P.fitPanes({ panes: ['props', 'why', 'notes'], fold: [], pw: {}, w: 330 }, 100), ['props', 'why'], 'at least one pane stays open');
+  eq(P.fitPanes({ panes: ['props', 'why'], fold: [], pw: {}, w: 330 }, 1000), [], 'room enough: nothing folds');
   p.patchView('bottom', 'gantt', { tab: 'problems' }); ok(p.view('bottom', 'gantt').tab === 'problems', 'bottom panel remembers per view');
   ok(P.createPanels(st, 'ann').view('bottom', 'gantt').tab === 'problems', 'and across a reload');
   // snap heights 25 / 50 / 75 percent
@@ -240,7 +261,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   // panel store: hidden tabs
   const st = mem(), pp = P.createPanels(st, 'z'); pp.patch('bottom', { hidden: ['eva', 'console', 'bogus'] });
   eq(pp.get('bottom').hidden, ['eva', 'console'], 'hidden bottom tabs are validated');
-  pp.patch('bottom', { tab: 'eva' }); ok(pp.get('bottom').tab === 'report', 'the current tab cannot be a hidden one');
+  pp.patch('bottom', { tab: 'eva' }); ok(pp.get('bottom').tab === P.BOTTOM_TABS[0], 'the current tab cannot be a hidden one (falls back to the first shown tab)');
   pp.patch('bottom', { hidden: P.BOTTOM_TABS.slice() }); eq(pp.get('bottom').hidden, [], 'hiding every tab is refused');
   const kk = (key, code, o = {}) => matchPanelKey({ key, code, ctrlKey: false, metaKey: false, altKey: true, shiftKey: true, ...o });
   eq([kk('P', 'KeyP'), kk('Ø', 'KeyO'), kk('ArrowUp', 'ArrowUp'), kk('Enter', 'Enter')].map(x => x && x.tab), ['problems', null, null, null], 'Alt+Shift+letter picks a tab (by physical key), arrows and Enter are left to the window host');
@@ -334,8 +355,10 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   // keys: Ctrl+J then a number picks a tab, Ctrl+Shift+J cycles the height, Shift+Esc maximises
   const kk = (key, o = {}, ctx) => matchPanelKey({ key, code: o.code, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...o }, ctx);
   eq(kk('3', {}, { chord: true }), { do: 'bottom-tab', tab: 'log' }, 'after Ctrl+J, 3 = the third tab');
-  eq([kk('1', {}, { chord: true }).tab, kk('7', {}, { chord: true }).tab], ['report', 'notes'], 'Ctrl+J 1..7 map to the seven tabs in order');
-  ok(kk('3') === null && kk('8', {}, { chord: true }) === null, 'a bare number does nothing; 8 is no tab');
+  eq([kk('1', {}, { chord: true }).tab, kk('7', {}, { chord: true }).tab], ['report', 'notes'], 'Ctrl+J 1..7 keep the board order, Report .. Notes');
+  eq([kk('8', {}, { chord: true }).tab, kk('9', {}, { chord: true }).tab, kk('0', {}, { chord: true }).tab], ['pred', 'succ', 'assign'], 'Ctrl+J 8, 9, 0 open the activity-detail tabs');
+  eq([kk('D', { code: 'KeyD', altKey: true, shiftKey: true }).tab, kk('F', { code: 'KeyF', altKey: true, shiftKey: true }).tab, kk('A', { code: 'KeyA', altKey: true, shiftKey: true }).tab], ['pred', 'succ', 'assign'], 'Alt+Shift+D / F / A open Predecessors / Successors / Assignments');
+  ok(kk('3') === null && kk('x', {}, { chord: true }) === null, 'a bare number does nothing; a letter after the chord is no tab');
   eq(kk('J', { ctrlKey: true, shiftKey: true }), { do: 'bottom-cycle' }, 'Ctrl+Shift+J cycles the dock height');
   eq(kk('Escape', { shiftKey: true }), { do: 'bottom-max' }, 'Shift+Esc maximises or restores the dock');
   ok(kk('Escape') === null, 'plain Esc is not a panel key');
@@ -461,7 +484,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
 // the ribbon reaches every registry feature: each of the 7 groups lists its categories in the Features submenu; every menuBar entry is a command or submenu row
 {
   const { loadFeatures } = await import('./lib-workspace.mjs');
-  const { ribbonModel, CAT_GROUP } = await import('../src/workspace/logic/ribbon.js');
+  const { ribbonModel, CAT_GROUP, barOrder, moveBar } = await import('../src/workspace/logic/ribbon.js');
   const { CATEGORY_IDS } = await import('../src/workspace/registry.js');
   const { buildMenuBar } = await import('../src/workspace/logic/menuBar.js');
   const feats = (await loadFeatures()).map(x => x.d), features = new Map(feats.map(f => [f.id, f]));
@@ -493,6 +516,35 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(flow.rows.filter(r => r.on).map(r => r.label), ['Metrics'], 'the strip marks the open screen');
   ok(flow.rows[9].tip === 'Fields · Data' && flow.rows[1].tip.startsWith('S2 // Diagnostics · '), 'the tooltip names the SchedMate screen');
   ok(flow.rows.every(r => r.act.do === 'tab' || AREAS[r.act.tab].subs.some(x => x.key === r.act.sub)), 'every flow row opens a real screen');
+  eq(barOrder(['risk', 'nope', 'risk']), ['risk', 'plan', 'schedule', 'resources', 'analyse', 'assist', 'report', 'edit'], 'toolbar order: unknown dropped, the rest follow, Edit last');
+  eq(moveBar(['plan', 'schedule'], 'analyse', 'plan', false)[0], 'analyse', 'dragging a toolbar drops it before the target');
+  eq(moveBar(barOrder([]), 'edit', 'edit', true), barOrder([]), 'dragging a toolbar onto itself changes nothing');
+  // Icons mode loses no button: every command of the Ribbon mode (each group, any screen) is on some toolbar
+  for (const tab of ['gantt', 'assurance', 'dash']) {
+    const c2 = { ...ctx, tab }, ribbonKeys = new Set(HN.GROUPS.flatMap(g => ribbonModel(g.id, c2, {}).filter(c => c.id !== 'edit').flatMap(c => c.items.map(i => i.key))));
+    const iconKeys = new Set([...barOrder([]).filter(id => id !== 'edit').flatMap(id => ribbonModel(id, c2, {}).filter(c => c.id !== 'edit').flatMap(c => c.items.map(i => i.key))), ...ribbonModel('schedule', c2, {}).filter(c => c.id === 'edit').flatMap(c => c.items.map(i => i.key))]);
+    eq([...ribbonKeys].filter(k => !iconKeys.has(k)), [], 'icons mode keeps every ribbon command (' + tab + ')');
+  }
+  const { readRibbon, setRibbon } = await import('../src/workspace/logic/ribbonPref.js');
+  const rst = mem();
+  setRibbon({ icons: true, order: ['risk'], hidden: ['edit'], off: ['schedule|calc:level'] }, rst);
+  setRibbon({ collapsed: true }, rst);
+  eq(readRibbon(rst), { collapsed: true, menusHidden: false, icons: true, order: ['risk'], hidden: ['edit'], off: ['schedule|calc:level'], pins: null, peek: false }, 'the icon-toolbar choice survives the next ribbon change');
+  setRibbon({ pins: ['calc:level', 5, 'calc:level', 'tab:gantt'] }, rst);
+  eq(readRibbon(rst).pins, ['calc:level', 'tab:gantt'], 'pins keep strings only, no duplicates, and survive the next ribbon change');
+  setRibbon({ pins: Array.from({ length: 12 }, (_, i) => 'x' + i) }, rst);
+  eq(readRibbon(rst).pins.length, 8, 'at most 8 pins');
+  setRibbon({ pins: [] }, rst);
+  eq(readRibbon(rst).pins, [], 'an explicitly empty pin list stays empty (null is the only "never pinned")');
+  const QP = await import('../src/workspace/logic/quickPins.js');
+  const cat = QP.pinCatalog(ctx, { gantt: { label: 'Gantt' } });
+  ok(QP.DEFAULT_PINS.filter(k => cat.has(k)).length >= 3, 'at least three default pins are real ribbon commands');
+  ok(!cat.has('undo') && ![...cat.keys()].some(k => k.startsWith('m:') || k.startsWith('sub:')), 'special items, submenus and sub-screens are not pinnable');
+  eq(QP.togglePin(['a'], 'b'), ['a', 'b'], 'toggle adds');
+  eq(QP.togglePin(['a', 'b'], 'a'), ['b'], 'toggle removes');
+  eq(QP.togglePin(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], 'i').length, 8, 'toggle will not pass the cap');
+  eq(QP.movePin(['a', 'x', 'b'], 'b', -1, k => k !== 'x'), ['b', 'x', 'a'], 'move steps over a pin that is not drawn');
+  eq(QP.movePin(['a', 'b'], 'a', -1), ['a', 'b'], 'move at the edge changes nothing');
 }
 ok(Object.keys(w2.en).sort().join('|') === Object.keys(w2.id).sort().join('|'), 'w2 en and id carry the same keys');
 

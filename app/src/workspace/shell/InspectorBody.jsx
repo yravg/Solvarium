@@ -13,6 +13,7 @@ import * as H from '../logic/histogram.js';
 import { listTags, tagProject } from '../logic/schedulePage.js';
 import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.js';
 import ActivityComments from './ActivityComments.jsx'; // FEAT-21: the organisation's comments on this activity
+import AgentTab from '../../views/AgentTab.jsx';
 import { CURVE_NAMES, setCurve } from '../logic/curves.js';
 import { propsOf, applyProps, activityState } from '../logic/activityProps.js';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
@@ -268,33 +269,6 @@ function Notes({ app, id }) {
   );
 }
 
-function AgentMini({ app }) {
-  const ag = app.state.agent || { msgs: [] }, [text, setText] = useState('');
-  const last = [...ag.msgs].reverse().find(m => m.role === 'agent'), prop = last && last.proposal;
-  const send = () => { const t = text.trim(); if (!t || ag.busy) return; setText(''); app.agentSend(t); };
-  return (
-    <div className="ws-ins-agent" data-testid="insp-agent">
-      {last ? <div className="reply">{String(last.text || '').slice(0, 600)}</div> : <div className="ws-ins-note">{tr('ws.insp.agent_none')}</div>}
-      {prop ? (
-        <div className={'prop ' + prop.status} data-testid="insp-proposal">
-          <b>{prop.summary}</b>
-          {prop.impact ? <div className="imp">{typeof prop.impact === 'string' ? prop.impact : (prop.impact.text || '')}</div> : null}
-          {(prop.edits || []).length ? (
-            <table className="ws-ins-edits" data-testid="insp-edits"><thead><tr><th>{tr('ws.insp.e_act')}</th><th>{tr('ws.insp.e_field')}</th><th>{tr('ws.insp.e_before')}</th><th>{tr('ws.insp.e_after')}</th></tr></thead>
-              <tbody>{prop.edits.slice(0, 6).map((e, i) => <tr key={i}><td><b className="aid">{e.activityId}</b></td><td>{e.field}</td><td>{String(e.before)}</td><td>{String(e.after)}</td></tr>)}</tbody></table>
-          ) : null}
-          {prop.edits && prop.edits.length > 6 ? <div className="ws-ins-note">{tr('ws.insp.e_more', { n: prop.edits.length - 6 })}</div> : null}
-          {prop.scenarioName ? <div className="scn" data-testid="insp-scenario"><span className="k">{tr('ws.insp.scenario')}</span> <b>{prop.scenarioName}</b></div> : null}
-          {prop.status === 'pending' ? (
-            <div className="acts"><button type="button" className="btn sm primary" data-testid="insp-accept" onClick={() => app.agentDecide(last.t, true)}>{tr('ws.insp.accept')}</button><button type="button" className="btn sm" data-testid="insp-reject" onClick={() => app.agentDecide(last.t, false)}>{tr('ws.insp.reject')}</button></div>
-          ) : <div className="st">{tr('ws.insp.' + prop.status)}</div>}
-        </div>
-      ) : null}
-      <div className="comp"><input value={text} onChange={e => setText(e.target.value)} placeholder={tr('ws.insp.agent_ph')} aria-label={tr('ws.insp.agent_ph')} data-testid="insp-agent-input" onKeyDown={e => { if (e.key === 'Enter') send(); }} disabled={!!ag.busy} /><button type="button" className="btn sm primary" data-testid="insp-agent-send" onClick={send} disabled={!text.trim() || !!ag.busy}>{tr('ws.insp.send')}</button></div>
-    </div>
-  );
-}
-
 function Loading({ app, id }) {
   const a = app.project.activities.find(x => x.id === id), dd = app.displayData();
   const rids = Object.keys((a && a.req) || {}), [sel, setSel] = useState(null);
@@ -412,26 +386,26 @@ function useKeepSelection(app) {
 const OF_TAB = { why: 'trace', notes: 'notes', tags: 'tags', expect: 'expect' };
 const BODY = { general: Props, status: Status, resources: Res, preds: Preds, succs: Succs, trace: Why, notes: Notes, codes: Codes, udfs: Udfs, tags: Tags, expect: Expect };
 let lastPick = null;
-function Detail({ app, id, tab, detail }) {
+function Detail({ app, id, tab, detail, primary = true }) {
   const uid = useId(), [pick, set] = useState(detail ? { tab, d: detail } : lastPick), setPick = (v) => set(lastPick = v);
   const cur = pick && pick.tab === tab ? pick.d : OF_TAB[tab] || 'general', Body = BODY[cur];
   const onKey = (e) => { const d = nextDetail(cur, e.key); if (!d) return; e.preventDefault(); setPick({ tab, d }); e.currentTarget.children[DETAIL.indexOf(d)].focus(); };
   return (
     <>
       <div className="ws-nav-tabs" role="tablist" aria-label={tr('ws.insp.details')} style={{ flexWrap: 'wrap', padding: 0, marginBottom: 8 }} onKeyDown={onKey}>
-        {DETAIL.map(k => <button type="button" role="tab" key={k} id={uid + 'insp-d-' + k} data-testid={'insp-d-' + k} aria-selected={k === cur ? 'true' : 'false'} aria-controls={uid + 'insp-dpanel'} tabIndex={k === cur ? 0 : -1} onClick={() => setPick({ tab, d: k })}>{tr('ws.insp.d_' + k)}</button>)}
+        {DETAIL.map(k => <button type="button" role="tab" key={k} id={uid + 'insp-d-' + k} data-testid={primary ? 'insp-d-' + k : undefined} aria-selected={k === cur ? 'true' : 'false'} aria-controls={uid + 'insp-dpanel'} tabIndex={k === cur ? 0 : -1} onClick={() => setPick({ tab, d: k })}>{tr('ws.insp.d_' + k)}</button>)}
       </div>
       <div role="tabpanel" id={uid + 'insp-dpanel'} aria-labelledby={uid + 'insp-d-' + cur} data-detail={cur}><Body app={app} id={id} /></div>
     </>
   );
 }
 
-export default function InspectorBody({ app, tab, shownId, detail }) {
+export default function InspectorBody({ app, v, tab, shownId, detail, primary = true }) {
   useKeepSelection(app);
-  if (tab === 'agent') return <AgentMini app={app} />; // the agent thread needs no selected activity
+  if (tab === 'agent') return v ? <AgentTab v={v} compact /> : null; // the whole agent chat, needs no selected activity; the one home of the Gantt agent
   const ids = selectedIds(app), id = shownId || ids[0] || null;
   if (ids.length > 1 && !shownId) return <div className="ws-ins-multi" data-testid="insp-multi"><b>{tr('ws.insp.many', { n: ids.length })}</b>{ids.slice(0, 40).map(x => { const a = app.project.activities.find(y => y.id === x); return <button type="button" className="row" key={x} onClick={() => app.wsApi().select([x])}><b className="aid">{x}</b> {a ? a.name : ''}</button>; })}</div>;
   if (!id || !app.project || !app.project.activities.some(a => a.id === id)) return <Empty app={app} />;
   if (tab === 'loading') return <Loading app={app} id={id} />;
-  return <Detail app={app} id={id} tab={tab} detail={detail} />;
+  return <Detail app={app} id={id} tab={tab} detail={detail} primary={primary} />;
 }

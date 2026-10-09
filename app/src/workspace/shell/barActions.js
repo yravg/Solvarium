@@ -7,6 +7,9 @@ import { tr } from '../../i18n/index.js';
 import { openHelp } from '../../help/open.js';
 import { bus } from '../logic/viewBus.js';
 
+// What a ribbon item does when clicked (ribbon button and header pin alike): its own handler, else Back to CPM, else its act.
+export const itemClick = (it, app, tabs) => it.onClick || (() => (it.act.do === 'reset' ? (app.state.ready && app.reset()) : runAct(app, it.act, { tabs })));
+
 export function runAct(app, act, o = {}) {
   const st = app.state;
   switch (act.do) {
