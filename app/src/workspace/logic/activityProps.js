@@ -19,6 +19,11 @@ import * as RM from './resModel.js';
 import * as CR from './crews.js';
 import { calculate } from './assignCalc.js';
 import { actRowOf, cloneSrc } from './c02common.js';
+import * as PE from './periods.js';
+import * as CM from './costModel.js';
+import * as MT from './materials.js';
+import * as PI from './perfInput.js';
+import { spiderCell } from '../../analysis/gantt/spiderCols.js';
 
 export const CODE_CHARS = 'letters, digits, # $ % & @ _ - ~ and dots';
 const CODE_RE = /^[A-Za-z0-9#$%&@_\-~.]+$/;
@@ -62,6 +67,12 @@ export function propsOf(project, id, ctx = {}) {
   const mine = RM.readAssignments({ ...project, activities: [a] }).byAct.get(a.id) || [], rowOf = Object.fromEntries(mine.filter(r => r.kind === 'res').map(r => [r.code, r]));
   const sw = a.sw || {}, trig = a.trig || {}, vol = a.vol || {}, volPlan = a.volume != null ? a.volume : a.spider && a.spider.volPlan != null ? a.spider.volPlan : vol.plan != null ? vol.plan : '';
   const volDone = vol.done != null ? vol.done : '';
+  const assigned = new Set([...Object.keys(rowOf), ...Object.entries(a.req || {}).filter(([, u]) => u > 0).map(([r]) => r)]);
+  const prodEvents = Object.entries((RM.extOf(project, 'F57') || {}).events || {}).flatMap(([rid, list]) => (list || []).filter(e => e.act === a.id || (e.kind === 'date' && assigned.has(rid))).map(e => ({ id: s(e.id), rid, kind: e.kind, date: s(e.date), offset: e.kind === 'date' ? '' : s(e.offset || 0), delta: s(e.delta) })));
+  const mineEntry = (e) => (e.kind === 'activity' || e.kind === 'assignment') && (e.obj === a.id || String(e.obj).startsWith(a.id + '|')), resOfEntry = (e) => (e.kind === 'assignment' ? String(e.obj).slice(a.id.length + 1) : '');
+  const costEntries = ((RM.extOf(project, 'F32') || {}).entries || []).filter(mineEntry).map(e => ({ id: e.id, comp: e.comp, res: resOfEntry(e), fix: s(e.fix), hour: s(e.hour), vol: s(e.vol), volume: s(e.volume), fact: s(e.fact) }));
+  const matEntries = ((RM.extOf(project, 'F59') || {}).entries || []).filter(mineEntry).map(e => ({ id: e.id, mat: e.mat, res: resOfEntry(e), mode: s(e.mode), qty: s(e.qty), rate: s(e.rate), timing: s(e.timing), atStart: s(e.atStart), atFinish: s(e.atFinish), volume: s(e.volume) }));
+  const prow = PI.readRecord(project).input.rows[a.id] || {};
   return {
     id: a.id, name: s(a.name), code: s(a.id), shortName: s(a.shortName), typeCode: s((a.codes || [])[1] || (a.codes || [])[0] || ''),
     snet: iso(cstrDay(a, 'SNET')), fnlt: fnlt == null ? '' : iso(fnlt - 1),
@@ -79,8 +90,10 @@ export function propsOf(project, id, ctx = {}) {
     cond: dph === 'Switch' || dph === 'Trigger' ? Object.fromEntries(SW.outgoing(project, a.id).map(o => [o.succ + '|' + o.type, o.cond])) : {},
     crashCut: a.crash ? s(a.crash.maxCut) : '', crashCost: a.crash ? s(a.crash.costPerDay) : '',
     preds: (a.preds || []).map(l => ({ id: l.id, type: l.type || 'FS', lag: s(l.lag || 0) })),
+    prodEvents, costEntries, matEntries, perf: Object.fromEntries(PERF_KEYS.map(k => [k, s(prow[k])])),
   };
 }
+const PERF_KEYS = ['durSpentH', 'qtyActual', 'resHours', 'workload', 'matConsumed', 'matFixed'];
 
 /** Old id -> new id everywhere it is named: the activity, every link, user-field values (ext.F49), the kept import data (ext.F16) and group-property memory. */
 export function renameActivity(project, oldId, newId) {
@@ -288,6 +301,28 @@ export function applyProps(project, id, form, ctx = {}) {
   if (form.cond) for (const [k, c] of Object.entries(form.cond)) if (c !== (base.cond || {})[k]) {
     const [succ, type] = k.split('|'); changed.push('cond'); later.push(['cond', (q) => SW.setLinkCond(q, id, succ, type, c)]);
   }
+  // Part B pages: rows written through the models (F57 events, F32 cost entries, F59 materials, F34 performance input)
+  const rowsChanged = (k) => Array.isArray(form[k]) && JSON.stringify(form[k]) !== JSON.stringify(base[k]);
+  if (rowsChanged('prodEvents')) {
+    changed.push('prodEvents');
+    for (const rid of new Set([...form.prodEvents, ...base.prodEvents].map(e => e.rid))) later.push(['prodEvents', (q) => {
+      const cur = ((RM.extOf(q, 'F57') || {}).events || {})[rid] || [], keep = cur.filter(e => !(e.act === id || e.kind === 'date')), used = new Set(keep.map(e => e.id)); let n = 0;
+      const mine = form.prodEvents.filter(e => e.rid === rid).map(e => { let eid = e.id; while (!eid || used.has(eid)) eid = 'e' + (++n); used.add(eid); return { id: eid, kind: e.kind, date: e.date, act: id, offset: e.offset, delta: e.delta }; });
+      return PE.setEvents(q, rid, [...keep, ...mine]);
+    }]);
+  }
+  if (rowsChanged('costEntries')) { changed.push('costEntries'); later.push(['costEntries', (q) => editEntries(q, id, 'F32', CM, form.costEntries, base.costEntries, costRow)]); }
+  if (rowsChanged('matEntries')) { changed.push('matEntries'); later.push(['matEntries', (q) => editEntries(q, id, 'F59', MT, form.matEntries, base.matEntries, matRow)]); }
+  if (form.perf && PERF_KEYS.some(k => String(form.perf[k]) !== String(base.perf[k]))) {
+    changed.push('perf');
+    later.push(['perf', (q) => {
+      const rec = PI.readRecord(q), row = { ...(rec.input.rows[id] || {}) };
+      for (const k of PERF_KEYS) { const v = num(form.perf[k]); if (Number.isNaN(v) || (v != null && v < 0)) return { error: 'Performance values are numbers of 0 or more' }; if (v == null) delete row[k]; else row[k] = v; }
+      const rows = { ...rec.input.rows }; if (Object.keys(row).length) rows[id] = row; else delete rows[id];
+      const ids = Object.keys(row).length ? [...new Set([...rec.input.ids, id])] : rec.input.ids;
+      return { project: PI.withRecord(q, { ...rec, input: { ...rec.input, rows, ids } }) };
+    }]);
+  }
   if (!errors.length) for (const [field, fn] of later) { const r = fn(p); if (r.error) err(field, MSG[r.error] || r.error); else p = r.project; }
   // the code last: it renames the activity everywhere
   if (diff('code')) {
@@ -301,13 +336,50 @@ export function applyProps(project, id, form, ctx = {}) {
   return { project: ctx.E ? withHorizon(ctx.E, p, project) : p, errors, changed, notCarried: [...new Set(notCarried)] };
 }
 
+const blank = (v) => (String(v == null ? '' : v).trim() === '' ? null : num(v));
+const orZero = (v) => (blank(v) == null ? 0 : blank(v));
+const costRow = (id, r) => ({ comp: r.comp, kind: r.res ? 'assignment' : 'activity', obj: r.res ? id + '|' + r.res : id, fix: orZero(r.fix), hour: blank(r.hour), vol: blank(r.vol), volume: blank(r.volume), fact: blank(r.fact) });
+const matRow = (id, r) => ({ mat: r.mat, kind: r.res ? 'assignment' : 'activity', obj: r.res ? id + '|' + r.res : id, mode: r.mode || 'fixed', timing: r.timing || 'even', qty: orZero(r.qty), rate: orZero(r.rate), atStart: orZero(r.atStart), atFinish: orZero(r.atFinish), volume: blank(r.volume) });
+/** add / update / remove the rows of one activity in a model (F32 cost entries, F59 material entries) with the model's own add / update / remove checks. */
+function editEntries(project, id, extId, M, now, was, toEntry) {
+  let m = RM.extOf(project, extId);
+  if (!m) return { error: extId === 'F32' ? 'The project has no cost model' : 'The project has no materials' };
+  m = extId === 'F32' ? CM.normalizeModel(m, project) : MT.normalizeMaterials(m);
+  const byId = new Map(was.map(r => [r.id, r]));
+  const bad = (r) => {
+    if (Object.values(toEntry(id, r)).some(v => typeof v === 'number' && Number.isNaN(v))) return 'Amounts must be numbers';
+    if (extId === 'F32') { const c = m.components.find(x => x.id === r.comp); return !c ? 'No cost component ' + r.comp : c.system || c.basis === 'amount' || c.basis === 'formula' ? c.code + ' is calculated (' + (c.system ? 'default component' : c.basis) + '): it takes no entries' : null; }
+    return m.materials.some(x => x.id === r.mat) || m.sets.some(x => x.id === r.mat) ? null : 'No material or set ' + r.mat;
+  };
+  for (const r of now) { const b = bad(r); if (b) return { error: b }; }
+  const nowIds = new Set(now.map(r => r.id));
+  for (const r of was) if (!nowIds.has(r.id)) m = M.removeEntry(m, r.id);
+  for (const r of now) {
+    const old = r.id && byId.get(r.id), res = old ? (JSON.stringify(old) === JSON.stringify(r) ? { ok: true, model: m } : M.updateEntry(m, r.id, toEntry(id, r))) : M.addEntry(m, toEntry(id, r));
+    if (!res.ok) return { error: res.error };
+    m = res.model;
+  }
+  return { project: RM.withExt(project, extId, m) };
+}
+
+/** Component's cost centre (F58): { code, mode: 'applied' | 'ignored' } (ignored = the centre sums quantities, not the unit cost), null when none. */
+export function costCentreOf(project, compId) {
+  const c = ((RM.extOf(project, 'F58') || {}).centres || []).find(x => !x.derived && (x.members || []).some(m => m.type === 'component' && m.id === compId));
+  return c ? { code: c.code, mode: c.ignoreUnitCost ? 'ignored' : 'applied' } : null;
+}
+/** The calculated components (formula; no entries of their own) of the cost model, for the read-only list on the Cost components page. */
+export const costFormulaComps = (project) => (((RM.extOf(project, 'F32') || {}).components) || []).filter(c => !c.system && (c.basis === 'formula' || c.formula || c.spiderByFormula));
+/** Total and free float of a Spider row as the Gantt cells print them (same formatter, unit 'h' | 'd'). */
+export const floatCells = (row, unit) => ({ tf: spiderCell('tf', row, { unit }).text, ff: spiderCell('ff', row, { unit }).text });
+
 /** The page tree (SP-17-16): 14 pages; Resources / Resource production / Cost components / Materials / Material sets / User fields show only
  *  when the project has that data (hidden pages are listed dimmed with `none`). */
 export const PAGE_IDS = ['data', 'additional', 'links', 'resources', 'production', 'costs', 'materials', 'materialSets', 'userFields', 'switch', 'performance', 'references', 'calculated', 'notes'];
 export function pagesFor(project, id, ext) {
   const a = project.activities.find(x => x.id === id) || {};
   const res = (project.resources || []).length > 0, cost = res && (project.resources || []).some(r => r.rate > 0) || !!a.crash;
-  const has = { resources: res, production: res, costs: cost, materials: (project.materials || []).length > 0, materialSets: (project.materialSets || []).length > 0, userFields: !!(ext && ext.F49 && (ext.F49.fields || []).length) };
+  const x = ext || project.ext || {}, f32 = x.F32 || {}, f59 = x.F59 || {};
+  const has = { resources: res, production: res, costs: cost || (f32.components || []).some(c => !c.system) || (f32.entries || []).length > 0, materials: (f59.materials || []).length > 0, materialSets: (f59.sets || []).length > 0, userFields: !!(x.F49 && (x.F49.fields || []).length) };
   return PAGE_IDS.map((pid, i) => ({ id: pid, n: i + 1, available: has[pid] !== undefined ? has[pid] : true, readOnly: pid === 'calculated' || pid === 'references' }));
 }
 
