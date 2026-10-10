@@ -91,15 +91,31 @@ function build(source, net, res, parity, unit) {
 // `stale` = the day-grid project was edited after the import, so the Spider source no longer describes it (the figures are still those of the file).
 // Pure: no state, no storage. The views call it; nothing here changes the day-grid engine.
 const spiderCache = new WeakMap();
+// The F19 record kept on the project (project.ext.F19) -> net.options of the Spider CPM: only the opt-in values that differ from Spider's default are set
+// (restoreBroken 'inProgress', direction 'backward' + targetFinish = project DirTime, unix seconds like CurTime, asap 'alap'); none = no key = the old code path.
+// ponytail: DirTime is read as unix seconds (the PRD names the field, not its format); a non-numeric value means no target.
+export function spiderF19Options(project) {
+  const f = (project && project.ext && project.ext.F19) || {}, out = {};
+  if (f.restoreBroken === 'inProgress') out.restoreBroken = 'inProgress';
+  if (f.asap === 'alap') out.asap = 'alap';
+  if (f.direction === 'backward') {
+    out.direction = 'backward';
+    const dt = project.spiderSource.project && project.spiderSource.project.DirTime, n = dt != null && String(dt).trim() !== '' ? Number(dt) : NaN;
+    if (Number.isFinite(n)) out.targetFinish = n * 1000;
+  }
+  return out;
+}
 export function spiderAnalysis(project, o = {}) {
   const src = project && project.spiderSource;
   if (!src) return null;
   const unit = o.unit || 1000;
+  const f19 = spiderF19Options(project), sig = JSON.stringify(f19);
   const hit = spiderCache.get(project);
-  if (hit && hit.src === src && hit.unit === unit) return hit.out;
+  if (hit && hit.src === src && hit.unit === unit && hit.sig === sig) return hit.out;
   let out;
   try {
     const net = networkFromSpider(src, { unit });
+    Object.assign(net.options, f19);
     const res = solveTimeCpm(net);
     if (!res.ok) out = { ok: false, source: 'spider', unit, error: res.error, loops: res.loops || [] };
     else {
@@ -108,7 +124,7 @@ export function spiderAnalysis(project, o = {}) {
         const f = res.floats[i]; if (!f) return;
         const row = {
           ...f, type: t.type, cal: t.cal, plainCal: t.plainCal || t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
-          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], fields: spiderExportFields(f), exported: t.spider || null,
+          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: spiderExportFields(f), exported: t.spider || null,
           dayH: (net.calMeta[t.cal] || {}).hoursPerDay || 8, // hours of the activity's mean working day (effective calendar)
         };
         rows.push(row); byCode.set(t.code, row);
@@ -116,7 +132,7 @@ export function spiderAnalysis(project, o = {}) {
       out = { ok: true, source: 'spider', unit, net, res, finish: res.finish, warnings: net.warnings || [], rows, byCode, project: res.project, wbs: wbsSummaries(net, res, src), stale: (!!project.spiderFp && project.spiderFp !== spiderFingerprint(project)) || (!!project.spiderFpR && project.spiderFpR !== spiderResourceFingerprint(project)), edits: (src.editLog || []).length, editLog: src.editLog || [] };
     }
   } catch (e) { out = { ok: false, source: 'spider', unit, error: (e && e.message) || String(e) }; }
-  spiderCache.set(project, { src, unit, out });
+  spiderCache.set(project, { src, unit, sig, out });
   return out;
 }
 

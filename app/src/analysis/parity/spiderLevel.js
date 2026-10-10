@@ -34,6 +34,8 @@ export function normalizeLevelOptions(o = {}) {
     field: LEVEL_FIELDS.includes(o.field) ? o.field : 'start',
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
+    ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
+    ...(o.priorityModel && o.priorityModel.effective === true ? { priorityModel: { effective: true } } : {}), // RCS-002, opt-in (relative / phase values have no source in the app)
     ...(o.previous && o.previous.starts && typeof o.previous.starts === 'object' ? { previous: o.previous } : {}), // RCS-009: levelling from a chosen version
   };
 }
@@ -52,16 +54,17 @@ export const levelOptions = (o = {}) => (o.allowExported && PRIORITY_FIELDS.incl
  *  float of the logic network plus the dependencies it generated. { ok, res, variants, picked, augTF } | { ok: false, error } */
 export function solveSpiderLevel(net, model, options) {
   let res, variants = null, picked = null, optimised = null;
+  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}) }; // the opt-in options: none = the old call
   if (options.variant === 'optimise') {
     const o = spiderOptimize(net, model, {});
     if (!o.ok) return { ok: false, error: o.error || 'the optimiser pass found no feasible schedule' };
     res = o.res; variants = o.seeds.map(s => ({ name: s.name, workingUnits: s.workingUnits })); picked = null;
     optimised = { workingUnits: o.workingUnits, base: o.base, baseWorkingUnits: o.seeds.find(s => s.name === o.base)?.workingUnits ?? o.workingUnits, evaluated: o.evaluated, seed: o.seed, improved: o.improved, feasible: o.verify.ok, priorityValues: o.priorityValues };
   } else if (options.variant === 'best') {
-    const b = bestOfDispatchVariants(net, model, {});
+    const b = bestOfDispatchVariants(net, model, extra);
     if (!b.ok) return { ok: false, error: 'no priority variant could be levelled' };
     res = b.best.res; variants = b.variants; picked = { field: b.best.field, direction: b.best.direction };
-  } else res = solveSpiderRsc(net, model, { field: options.field, direction: options.direction, ...(options.previous ? { previous: options.previous } : {}) });
+  } else res = solveSpiderRsc(net, model, { field: options.field, direction: options.direction, ...extra, ...(options.previous ? { previous: options.previous } : {}) });
   if (!res.ok) return { ok: false, error: res.error };
   // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
   const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
@@ -139,7 +142,8 @@ export function cpmForApp(project, analysis, { day0 }) {
   let makespan = 0;
   for (const a of project.activities) {
     const r = analysis.byCode.get(a.id); if (!r || r.ES == null || r.EF == null) continue;
-    S[a.id] = dayStart(r.ES, day0); F[a.id] = dayEnd(r.ES, r.EF, day0, a.dur > 0);
+    const s0 = r.placedES ?? r.ES, f0 = r.placedEF ?? r.EF; // SCH-002: the schedule under the F19 ALAP / backward option
+    S[a.id] = dayStart(s0, day0); F[a.id] = dayEnd(s0, f0, day0, a.dur > 0);
     if (r.critical && !r.hammock) critical.add(a.id);
     makespan = Math.max(makespan, F[a.id]);
   }
