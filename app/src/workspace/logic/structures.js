@@ -100,6 +100,14 @@ export function treeOf(project, s) {
   for (const a of project.activities) { const c = (a.struct || {})[s.code]; if (c && byCode.get(c)) byCode.get(c).acts.push(a.id); else loose.push(a.id); }
   return finishTree(nodes, loose, s);
 }
+// the members of a manual node that are not activities (resources of an OBS / RBS, materials of an MBS, as a Spider file lists them): [{ code, name, type }]
+export function nodeObjects(project, node) {
+  const acts = new Set(project.activities.map(a => String(a.id))), res = new Map((project.resources || []).map(r => [String(r.id), r])), mats = ((project.ext || {}).F59 || {}).materials || [];
+  return (node.objs || []).filter(c => !acts.has(String(c))).map(c => {
+    const r = res.get(String(c)), m = !r && mats.find(x => x.id === c || x.code === c);
+    return r ? { code: String(c), name: r.name || String(c), type: 'resource' } : m ? { code: String(c), name: m.name || String(c), type: 'material' } : { code: String(c), name: String(c), type: 'object' };
+  });
+}
 // one activity, the node it sits in for every structure (the WBS-OBS cross view)
 export function membership(project, a) {
   const out = {};

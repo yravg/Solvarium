@@ -89,6 +89,13 @@ export const TABLE_JSON = {
   res: 'resources', assign: 'assigns', res_cost: 'resourcesCosts', resmult: 'resourcesMults', respool: 'resourcesSkills', assignresmult: 'assignsResourcesMults',
   wbs: 'wbs', wbs_cont: 'wbsCont', wbs_obj: 'wbsObjects', obs_cont: 'obsCont', cost: 'costs',
 };
+// tables that stay raw (parked, written back unchanged) but whose rows are also handed to io/spiderModel.js, which loads them into the window models
+// (costs, materials, user fields, teams, structures; docs/prds/spider-import-map.md). TSV table -> JSON key.
+export const MODEL_TABLES = {
+  oper_cost: 'activitiesCosts', assign_cost: 'assignsCosts', mat: 'materials', mat_cost: 'materialsCosts', res_mat: 'resourcesMaterials', oper_mat: 'activitiesMaterials', assign_mat: 'assignsMaterials',
+  costcenter: 'costCenters', costcenter_cont: 'costCentersCont', rescenter: 'resCenters', rescenter_cont: 'resCentersCont', userfield: 'userFields', field: 'userFieldsValues', enumvalue: 'fieldsEnumerableValues',
+  assignteam: 'teams', obs: 'obs', obs_obj: 'obsObjects', rbs: 'rbs', rbs_cont: 'rbsCont', rbs_obj: 'rbsObjects', mbs: 'mbs', mbs_cont: 'mbsCont', mbs_obj: 'mbsObjects',
+};
 export const JSON_TABLE = Object.fromEntries(Object.entries(TABLE_JSON).map(([t, j]) => [j, t]));
 // the tables io/spider.js reads into the model (`cost` has a JSON key because the exporter writes it, but the importer does not read it)
 export const MAPPED = new Set(Object.keys(TABLE_JSON).filter(t => t !== 'cost'));
