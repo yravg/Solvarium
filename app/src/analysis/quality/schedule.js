@@ -23,7 +23,7 @@ export function scheduleOf(project, cpm) {
   const calOf = a => cals[a.cal || project.defaultCal] || defCal;
   const DD = project.dataDate | 0;
   const ok = !!(cpm && cpm.ok);
-  const critSet = ok && !cpm.spiderView ? thresholdCritical(project, cpm) || cpm.critical : ok ? cpm.critical : null; // the one saved critical threshold (F23, else F06); the Spider view keeps its own flags
+  const critSet = ok && !cpm.spiderView && !cpm.minuteView ? thresholdCritical(project, cpm) || cpm.critical : ok ? cpm.critical : null; // the one saved critical threshold (F23, else F06); the Spider and P6 minute views keep their own flags
   const known = new Set(project.activities.map(a => a.id));
   const links = [];
   const nPred = {}, nSucc = {};

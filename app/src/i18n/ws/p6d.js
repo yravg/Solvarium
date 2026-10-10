@@ -24,5 +24,13 @@ const S = {
   'ws.p6d.shown': ['P6 dates shown', 'Tanggal P6 ditampilkan'],
   'ws.p6d.hidden': ['P6 dates hidden', 'Tanggal P6 disembunyikan'],
   'ws.p6d.reason_none': ['The open project has no P6 dates (import a P6 XER)', 'Proyek yang terbuka tidak punya tanggal P6 (impor XER P6)'],
+  // P6 profile wiring: the state of the P6 minute view (chip, Search settings, banner under the KPI strip)
+  'ws.p6w.unchecked': ['P6 unchecked: showing day-grid numbers', 'P6 belum terverifikasi: menampilkan angka kisi hari'],
+  'ws.p6w.chip': ['unchecked', 'belum terverifikasi'],
+  'ws.p6w.stale': ['The day grid was edited after the P6 file was opened, so its dates no longer describe the project', 'Kisi hari diedit setelah berkas P6 dibuka, sehingga tanggalnya tidak lagi menggambarkan proyek'],
+  'ws.p6w.no_file': ['No P6 file is open for this version', 'Tidak ada berkas P6 yang terbuka untuk versi ini'],
+  'ws.p6w.no_rows': ['The P6 file has no activities to compare', 'Berkas P6 tidak punya aktivitas untuk dibandingkan'],
+  'ws.p6w.why': ['Why: {reason}', 'Sebab: {reason}'],
+  'ws.p6w.open_parity': ['Open the parity check', 'Buka pemeriksaan paritas'],
 };
 export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };

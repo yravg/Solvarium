@@ -84,6 +84,19 @@ export function ProfileChoice({ s, testid = 'calc-profile-choice' }) {
   return (
     <div className="seg" data-testid={testid}>
       {s.profiles.map(p => <button key={p.key} type="button" className={'pill' + (p.on ? ' on' : '')} data-testid={testid + '-' + p.key} onClick={p.onClick}>{p.label}</button>)}
+      {s.p6 && !s.p6.checked ? <div role="status" data-testid={testid + '-p6-unchecked'} style={{ flexBasis: '100%', marginTop: 4, fontSize: 11, lineHeight: 1.4, color: '#7A2E16' }}>{s.p6.text}. {tr('ws.p6w.why', { reason: s.p6.reason })}</div> : null}
+    </div>
+  );
+}
+
+// profile P6 but the P6 view did not pass the parity check (or the file moved on): the numbers on screen are the day grid's, say so with the reason
+export function P6Unchecked({ s }) {
+  const p = s && s.p6;
+  if (!p || p.checked) return null;
+  return (
+    <div role="alert" data-testid="p6-unchecked" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '8px 14px 0', padding: '7px 12px', border: '1px solid #E3B8A8', borderRadius: 6, background: '#FBEAE3', fontSize: 12, lineHeight: 1.5, color: '#7A2E16' }}>
+      <strong data-testid="p6-unchecked-title">{p.text}</strong>
+      <span data-testid="p6-unchecked-reason">{tr('ws.p6w.why', { reason: p.reason })}</span>
     </div>
   );
 }
@@ -93,7 +106,7 @@ export function ProfileChip({ s, open, onToggle }) {
   return (
     <div style={{ position: 'relative' }}>
       <button type="button" className={'pill' + (s.profile === 'day' ? '' : ' on')} data-testid="calc-chip" onClick={s.canSwitch ? onToggle : undefined} title={s.stamp} style={{ cursor: s.canSwitch ? 'pointer' : 'default' }}>
-        {tr('spider.chip_' + s.profile)}{s.stale ? ' · ' + tr('spider.chip_stale') : s.edits ? ' · ' + tr('spider.chip_edits', { n: s.edits }) : ''}{s.canSwitch ? ' ▾' : ''}
+        {tr('spider.chip_' + s.profile)}{s.stale ? ' · ' + tr('spider.chip_stale') : s.p6 && !s.p6.checked ? ' · ⚠ ' + tr('ws.p6w.chip') : s.edits ? ' · ' + tr('spider.chip_edits', { n: s.edits }) : ''}{s.canSwitch ? ' ▾' : ''}
       </button>
       {open && s.canSwitch ? (
         <div className="export-menu left" data-testid="calc-menu" style={{ width: 300 }}>

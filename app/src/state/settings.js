@@ -60,7 +60,8 @@ export const settingsActions = {
     let a; try { a = analysisDates({ project: p, source: { xer: c.xer }, startDate: st.startDate, an: st.an }); } catch { return null; }
     const disp = ((st.an || {}).parity || {}).display || DEFAULT_UNITS.display;
     // the calculation profile (state/spider.js): 'day' puts the SchedMate day grid back in charge of dates, the parity result itself is unchanged
-    return { a, disp, passed: a.parity.state === 'passed' && a.rows.length > 0 && this.calcProfile() !== 'day',
+    // an edit of the day grid after the import makes the file's dates stale: the day grid answers until the edit is undone (state/spider.js p6Stale)
+    return { a, disp, passed: a.parity.state === 'passed' && a.rows.length > 0 && this.calcProfile() !== 'day' && !(this.p6Stale && this.p6Stale()),
       date: (t) => fmtMoment(t, disp, { year4: true }),
       work: (units, r) => { const w = fmtWork(units, a.unit, a.net.cals[r.cal].unitsPerDay(), disp); return disp === 'd' && w !== '—' ? w + 'd' : w; } };
   },

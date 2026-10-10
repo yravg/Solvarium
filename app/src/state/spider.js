@@ -23,6 +23,8 @@ import { availableProfiles, effectiveProfile, saveSpiderCalc, loadSpiderCalc } f
 import { fmtDate as fmtMoment, DEFAULT_UNITS } from '../analysis/parity/units.js';
 import { tr } from '../i18n/index.js';
 import { normalizeSettings } from '../analysis/gantt/settings.js';
+import { wdBefore } from '../engine/engine.js';
+import { parityWhy } from './settings.js';
 
 const PROFILE_KEY = { day: 'spider.profile_day', spider: 'spider.profile_spider', p6: 'spider.profile_p6' };
 const NO_LEVEL = Object.freeze({ on: false, field: 'start', direction: 'asc', variant: 'advance' });
@@ -78,6 +80,7 @@ export const spiderActions = {
   calcRestore() {
     const a = this._custom && this._custom.proj, p = this.project;
     this._calc = { profile: null, level: { ...NO_LEVEL } };
+    if (this._custom && p) { this._custom.p6Fp = spiderFingerprint(p); this._p6Fp = null; } // the day grid the P6 file describes: an edit after this makes the P6 minute view stale (p6Stale)
     if (!p || !p.spiderSource) return;
     let rec = null;
     if (a && this.projApi && !this._calcFresh) rec = loadSpiderCalc(this.projApi, a.cutoffId);
@@ -116,6 +119,7 @@ export const spiderActions = {
   /** the CPM every check reads (DCMA health, the health report): the Spider CPM in the day-grid shape under the Spider profile, else the day-grid baseline */
   cpmForView() {
     const base = this.baseline;
+    if (this.calcProfile() === 'p6') return this.p6Cpm() || base; // parity passed: the P6 minute CPM the Gantt table shows, else the day grid (p6Status says why)
     if (!this.spiderOn() || !base) return base;
     const a = this.project.spiderSource ? spiderAnalysis(this.project) : null;
     if (!a || !a.ok || a.stale) return base;
@@ -127,6 +131,42 @@ export const spiderActions = {
     const out = { ...base, S: { ...base.S, ...d.S }, F: { ...base.F, ...d.F }, ES: { ...(base.ES || base.S), ...d.S }, EF: { ...(base.EF || base.F), ...d.F }, TF, critical: d.critical, makespan: d.makespan, spiderView: true };
     this._spView = { a, base, day0: this.startUTC(), out };
     return out;
+  },
+  /** P6 profile with the parity passed: the P6 minute CPM (the Gantt table's numbers) in the day-grid shape, so DCMA, the Dashboard, scenarios and the
+   *  chat agent read the one CPM the screen shows. Early and late dates through cpmForApp, float in working days of the activity's own calendar. null otherwise. */
+  p6Cpm() {
+    const base = this.baseline, mv = base && this.calcProfile() === 'p6' ? this.minuteView() : null;
+    if (!mv || !mv.passed) return null;
+    const day0 = this.startUTC(), k = this._p6View;
+    if (k && k.a === mv.a && k.base === base && k.day0 === day0) return k.out;
+    const a = { ok: true, byCode: mv.a.byCode, finish: mv.a.finish };
+    const early = cpmForApp(this.project, a, { day0 });
+    const late = cpmForApp(this.project, { ...a, byCode: new Map([...a.byCode].map(([c, r]) => [c, { ...r, ES: r.LS, EF: r.LF }])) }, { day0 });
+    if (!early || !late) return null;
+    const TF = { ...base.TF };
+    for (const act of this.project.activities) { const r = a.byCode.get(act.id); if (r && r.TFwd != null) TF[act.id] = Math.round(r.TFwd * 100) / 100; }
+    const cal = this.project.calendars && this.project.calendars[this.project.defaultCal];
+    const out = { ...base, S: { ...base.S, ...early.S }, F: { ...base.F, ...early.F }, ES: { ...(base.ES || base.S), ...early.S }, EF: { ...(base.EF || base.F), ...early.F },
+      LS: { ...base.LS, ...late.S }, LF: { ...base.LF, ...late.F }, TF, critical: early.critical, makespan: early.makespan, makespanWd: cal ? wdBefore(cal, early.makespan) : early.makespan, minuteView: true };
+    this._p6View = { a: mv.a, base, day0, out };
+    return out;
+  },
+  /** the day grid was edited after the P6 file was opened: the P6 minute view no longer describes the project (fingerprint taken in calcRestore) */
+  p6Stale() {
+    const c = this._custom, p = this.project;
+    if (!c || !c.p6Fp || !p) return false;
+    const k = this._p6Fp, rev = this.state.editRev;
+    if (!k || k.p !== p || k.rev !== rev) this._p6Fp = { p, rev, fp: spiderFingerprint(p) };
+    return this._p6Fp.fp !== c.p6Fp;
+  },
+  /** P6 profile: { checked, reason, text } - checked false names why the day-grid numbers are on screen (parity not passed, or an edit since the import). null under another profile. */
+  p6Status() {
+    if (this.calcProfile() !== 'p6') return null;
+    const mv = this.minuteView();
+    if (mv && mv.passed) return { checked: true, reason: null, text: null };
+    const par = mv && mv.a.parity;
+    const reason = !mv ? tr('ws.p6w.no_file') : this.p6Stale() ? tr('ws.p6w.stale') : par && par.state !== 'passed' ? parityWhy(par, this._custom.xer, mv.a.unit).lines.join('; ') : tr('ws.p6w.no_rows');
+    return { checked: false, reason, text: tr('ws.p6w.unchecked') };
   },
   /** CPM drag of every activity (hours, days), computed after the first render (it re-solves the CPM once per activity) */
   spiderDragState() {
@@ -324,7 +364,7 @@ export const spiderActions = {
   /** the schedule facts the model is grounded on (models.js buildGrounding): the baseline itself, or the Spider CPM with minute dates and floats with units */
   agentCpm() {
     const sv = this.agentSpider();
-    if (!sv) return this.baseline;
+    if (!sv) return this.p6Cpm() || this.baseline; // P6 profile, parity passed: the grounding carries the P6 minute CPM too
     const { head, facts } = spiderFacts(sv.view);
     return { ...this.cpmForView(), head, facts };
   },
@@ -404,6 +444,7 @@ export const spiderActions = {
       optimised: run.optimised ? tr('spider.opt_detail', { base: run.optimised.base, baseH: Math.round(run.optimised.baseWorkingUnits / (3600000 / run.unit) * 100) / 100, n: run.optimised.evaluated, seed: run.optimised.seed, feasible: run.optimised.feasible ? tr('spider.opt_feasible') : tr('spider.opt_infeasible') }) : null,
     } : null;
     return {
+      p6: this.p6Status(), // P6 profile only: { checked, reason, text } - checked false = the day-grid numbers are on screen
       has, profile: prof, profileLabel: this.calcProfileLabel(prof), profiles, canSwitch: profiles.length > 1, active: prof === 'spider' && !!a && a.ok,
       varLoad: has ? spiderVariableLoad(p.spiderSource) : { n: 0, items: [] }, // assignments with a load that varies over time: not modelled, shown as a warning chip
       stamp: this.calcStamp(), stale, edits: a && a.ok ? a.edits : 0, warnings: a && a.ok ? (a.warnings || []).slice(0, 8) : [],
