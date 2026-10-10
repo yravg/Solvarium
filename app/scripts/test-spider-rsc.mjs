@@ -515,6 +515,23 @@ t('teams: start lag of the second team, shared volume, team priority under a cap
   eq(sf(late, 'X'), '2024-01-01 08:00 > 2024-01-02 17:00', 'a team whose lag reaches the finish books nothing');
 });
 
+// ---------------------------------------------------------------- 6h. interruptions against a resource outage (SCH-011, F57 + F69)
+// The splitting itself is F69 (placeSplit, tested against a blocking activity in test-ws-c02); here the shortage is an availability period (F57), not another activity.
+// Hand calculation (CAL 8 h a day, Mon-Fri; Monday 2024-01-01; RX Number 1 with an outage Wed 3 Jan 00:00 - Thu 4 Jan 00:00; X = 32 h = 4 days on RX):
+//  Interruptible (Split = Yes, interruptions allowed): Mon + Tue (2 days), pause Wednesday, Thu + Fri (2 days): 2 + 2, finish Fri 5 Jan 17:00; the pause names no activity.
+//  Not interruptible (Split = No): needs 4 working days in one run: Mon-Tue would run into Wednesday, so it jumps to the end of the outage: Thu, Fri, Mon 8, Tue 9, finish Tue 9 Jan 17:00.
+const OUT = (split) => { const spj = build({ acts: [act('X', 32, split ? { Split: 'Yes' } : {})], over: { ...RX(), assigns: [asg('X', 'RX')] } }); const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj); avail(model, 'RX', [{ s: D(2024, 1, 3), f: D(2024, 1, 4), cap: 0 }]); return { net, model }; };
+t('interruptions: a 4-day interruptible task splits 2 + 2 around a 1-day resource outage, a non-interruptible one jumps', () => {
+  const a = OUT(true), on = RSC.solveSpiderRsc(a.net, a.model, { interruptions: { mode: 'allow' } });
+  eq(iso(on.S[0]) + ' > ' + iso(on.F[0]), '2024-01-01 08:00 > 2024-01-05 17:00', 'interruptible: Mon 08:00 - Fri 17:00');
+  eq(on.pieces[0].map(([x, y]) => iso(x).slice(5, 10) + '-' + iso(y).slice(5, 10)).filter((v, k, arr) => arr.indexOf(v) === k).join(' '), '01-01-01-01 01-02-01-02 01-04-01-04 01-05-01-05', 'worked on Mon, Tue, Thu, Fri (2 + 2)');
+  eq(JSON.stringify(on.interruptions[0].map(p => [iso(p.from), iso(p.to), p.by])), '[["2024-01-02 17:00","2024-01-04 08:00",[]]]', 'one pause Tue 17:00 - Thu 08:00, no activity named');
+  const b = OUT(false), off = RSC.solveSpiderRsc(b.net, b.model, { interruptions: { mode: 'allow' } });
+  eq(iso(off.S[0]) + ' > ' + iso(off.F[0]), '2024-01-04 08:00 > 2024-01-09 17:00', 'not interruptible: jumps past the outage, Thu - Tue');
+  const c = OUT(true), disabled = RSC.solveSpiderRsc(c.net, c.model, {});
+  eq(iso(disabled.S[0]) + ' > ' + iso(disabled.F[0]), '2024-01-04 08:00 > 2024-01-09 17:00', 'interruptions off (default): the Split activity also jumps');
+});
+
 // ---------------------------------------------------------------- 7. optional fixture gate (the owner's real Spider RSC exports)
 const TOL = 1800000; // 0.5 h
 console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
