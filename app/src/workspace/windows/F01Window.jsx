@@ -10,6 +10,7 @@ import * as SW from '../logic/switches.js';
 import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit.js';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { calcMoreOf, linksOf, additionalOf } from '../logic/activityCalc.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
@@ -135,6 +136,18 @@ export default function F01Window({ api, props, close }) {
   const matName = (mid) => { const m = f59 && ((f59.materials || []).find(x => x.id === mid) || (f59.sets || []).find(x => x.id === mid)); return m ? m.code + (m.name && m.name !== m.code ? ' · ' + m.name : '') : mid; };
   const actualCost = cur.costEntries.reduce((s, e) => s + (+e.fact || 0), 0);
 
+  // Part C: read-only values from activityCalc.js; a value the engine lacks prints "engine support off", never a number
+  const OFF_HINTS = ['spider', 'level', 'f73', 'mc', 'no-budget', 'baseline-unsolved', 'no-cost-model', 'no-cost', 'no-basis-cost', 'no-volume', 'no-material-budget'];
+  const offCell = (r) => <span className="c01-muted" data-testid={'f01-off-' + r.key} title={T(r.hint && OFF_HINTS.includes(r.hint) ? 'off_' + r.hint : 'off_other')}>{T('engine_off')}</span>;
+  const calcMore = () => {
+    const run = api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null, lrow = run && run.rows ? run.rows.get(id) : null;
+    const ds = !run && srow && api.app.spiderDragState ? api.app.spiderDragState() : null;
+    const rows = calcMoreOf(project, id, { srow, drag: run ? run.drag : ds && ds.map, dragPending: run ? !run.drag : !!(ds && ds.pending), hasRun: !!run, delayText: lrow && api.app.spiderDelayText ? api.app.spiderDelayText(lrow) : '', startDate: day0 });
+    return (
+      <div className="c01-box" style={{ marginTop: 10 }} data-testid="f01-calc-more"><div className="c01-lbl" style={{ marginBottom: 6 }}>{T('calc_more')}</div>
+        <table className="c01-tbl"><tbody>{rows.map(r => (<tr key={r.key}><td>{T('calc_' + r.key)}</td><td className="num" data-testid={'f01-cm-' + r.key}>{r.off ? offCell(r) : r.pending ? '…' : r.text}</td></tr>))}</tbody></table></div>
+    );
+  };
   const MAT_ON = { fixed: ['qty', 'timing'], hour: ['rate', 'timing'], volume: ['rate', 'timing'], profile: ['atStart', 'atFinish'] };
   const matPage = (kits) => {
     const isSet = (m) => !!(f59 && (f59.sets || []).some(s => s.id === m)), pool = f59 ? (kits ? f59.sets || [] : f59.materials || []) : [];
@@ -226,6 +239,20 @@ export default function F01Window({ api, props, close }) {
           {fld('contract', <div className="c01-ro">{act.contract ? T('contract_yes', { d: act.contractDate || '' }) : '—'}</div>, { label: T('f_contract') })}
           {fld('kind', <div className="c01-ro">{T('dph_' + cur.dph)}</div>, { label: T('f_dph') })}
         </div>
+        {(() => {
+          const ad = additionalOf(project, id); if (!ad) return null; const na = <span className="c01-muted">—</span>, it = ad.interruptions;
+          return (<>
+            <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('ad_structs')}</div>
+            <table className="c01-tbl" data-testid="f01-ad-structs"><thead><tr><th>{T('ad_struct')}</th><th>{T('ad_node')}</th><th>{T('ad_manager')}</th></tr></thead>
+              <tbody>{ad.members.map(m => (<tr key={m.code} data-testid={'f01-ad-' + m.code}><td>{m.type + ' · ' + m.name}</td><td data-testid={'f01-ad-node-' + m.code}>{m.node || na}</td><td data-testid={'f01-ad-mgr-' + m.code}>{m.manager || na}</td></tr>))}</tbody></table>
+            <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('ad_intr')}</div>
+            {it ? (<table className="c01-tbl" data-testid="f01-ad-intr"><tbody>
+              <tr><td>{T('ad_split')}</td><td>{it.split ? T('yes') : T('no')}</td><td>{T('ad_continuous')}</td><td>{it.continuous ? T('yes') : T('no')}</td></tr>
+              <tr><td>{T('ad_minchunk')}</td><td>{it.minChunk != null ? it.minChunk + ' ' + it.minChunkUnit : na}</td><td>{T('ad_mode')}</td><td>{it.mode}</td></tr>
+              {it.stages.map(s => (<tr key={s.stage}><td>{T('ad_stage')} {s.stage}</td><td>{s.pct} %</td><td>{r2(s.workH)} h</td><td>{T('ad_lag')} {s.lag} {T('days')}</td></tr>))}
+            </tbody></table>) : <p className="c01-muted" data-testid="f01-ad-intr-none">{T('ad_intr_none')}</p>}
+          </>);
+        })()}
       </>
     ),
     links: () => (
@@ -246,6 +273,16 @@ export default function F01Window({ api, props, close }) {
             <option value="">{T('add_pred')}</option>{project.activities.filter(a => a.id !== id && !cur.preds.some(l => l.id === a.id)).map(a => <option key={a.id} value={a.id}>{a.id + ' · ' + a.name}</option>)}
           </select>
         </div>
+        {(() => {
+          const L = linksOf(project, id, { cpm }), na = <span className="c01-muted">—</span>;
+          return L && L.rows.length ? (<>
+            <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('links_more')}<small style={{ marginLeft: 6 }}>{T('links_more_hint')}</small></div>
+            <table className="c01-tbl" data-testid="f01-links-more"><thead><tr><th>{T('pred')}</th><th>{T('lk_cal')}</th><th>{T('lk_unit')}</th><th>{T('lk_drive')}</th><th>{T('lk_cond')}</th><th>{T('lk_lag2')}</th><th>{T('lk_state')}</th></tr></thead>
+              <tbody>{L.rows.map((r, i) => (<tr key={i} data-testid={'f01-lk-' + r.id + '-' + r.type}><td className="c01-mono">{r.id + ' ' + r.type}</td><td>{r.calendar || na}</td><td>{r.lagUnit ? r.lagUnit + (r.lagRaw != null ? ' · ' + r.lagRaw : '') : na}</td>
+                <td>{r.drives == null ? na : r.drives ? T('yes') : T('no')}</td><td data-testid={'f01-lk-cond-' + r.id + '-' + r.type}>{r.cond}</td>
+                <td>{r.lag2 ? r.lag2.value + ' ' + r.lag2.unit + (r.lag2.calendar ? ' · ' + r.lag2.calendar : '') : na}</td><td data-testid={'f01-lk-state-' + r.id + '-' + r.type}>{T('lk_state_' + r.state)}</td></tr>))}</tbody></table>
+            <div className="c01-muted" style={{ marginTop: 4 }}>{T('lk_rem')}: <span data-testid="f01-off-remainingLag" className="c01-muted">{T('engine_off')}</span></div></>) : null;
+        })()}
         <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('succs')} · {succs.length}</div>
         <div className="c01-row">{succs.map(s => { const l = s.preds.find(x => x.id === id); return <button type="button" key={s.id} className="c01-chip" onClick={() => pick(s.id)}>{s.id + ' ' + (l.type || 'FS') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '')}</button>; })}{succs.length ? null : <span className="c01-muted">—</span>}</div>
       </>
@@ -434,6 +471,7 @@ export default function F01Window({ api, props, close }) {
           <tr><td>{T('ref_cost')}</td><td data-testid="f01-ref-cost">{cur.costEntries.length}</td></tr>
           <tr><td>{T('ref_mat')}</td><td data-testid="f01-ref-mat">{cur.matEntries.length}</td></tr>
           <tr><td>{T('ref_teams')}</td><td data-testid="f01-ref-teams">{[...new Set(Object.values(cur.asg).map(a => a.team).filter(Boolean))].join(', ') || '—'}</td></tr>
+          <tr><td>{T('ref_docs')}</td><td data-testid="f01-off-documents"><span className="c01-muted" title={T('off_docs')}>{T('engine_off')}</span></td></tr>
           <tr><td>{T('ref_structs')}</td><td data-testid="f01-ref-structs">{(((RM.extOf(project, 'F21') || {}).structures) || []).flatMap(st => (st.nodes || []).filter(n => (n.objs || []).includes(id)).map(n => st.type + ' ' + n.name)).join(' · ') || '—'}</td></tr>
         </tbody></table>
       </>
@@ -450,8 +488,10 @@ export default function F01Window({ api, props, close }) {
         {srow ? <div className="c01-box" style={{ marginTop: 10 }} data-testid="f01-spider"><div className="c01-lbl" style={{ marginBottom: 6 }}>{T('spider_cpm')} <span className="c01-seg">{['h', 'd'].map(u => <button type="button" key={u} className={gUnit === u ? 'on' : ''} data-testid={'f01-funit-' + u} onClick={() => api.app.gtSet && api.app.gtSet('floatUnit', u)}>{T(u === 'd' ? 'days' : 'hours')}</button>)}</span></div>
           <table className="c01-tbl"><tbody>
             <tr><td>{T('es')}</td><td className="num">{sfmt(srow.ES)}</td><td>{T('ef')}</td><td className="num">{sfmt(srow.EF)}</td></tr>
+            <tr><td>{T('ls')}</td><td className="num" data-testid="f01-spider-ls">{sfmt(srow.LS)}</td><td>{T('lf')}</td><td className="num" data-testid="f01-spider-lf">{sfmt(srow.LF)}</td></tr>
             <tr><td>{T('tf')}</td><td className="num" data-testid="f01-spider-tf">{fc.tf}</td><td>{T('ff')}</td><td className="num" data-testid="f01-spider-ff">{fc.ff}</td></tr>
           </tbody></table></div> : sa && sa.stale ? <p className="c01-msg">{T('spider_stale')}</p> : null}
+        {calcMore()}
       </>
     ),
     notes: () => (<><h3>{T('page_notes')}</h3><textarea className="c01-code" data-testid="f01-notes" style={{ minHeight: 160, fontFamily: 'var(--font-sans)' }} value={cur.notes} disabled={ro} onChange={e => set('notes', e.target.value)} aria-label={T('page_notes')} /></>),
