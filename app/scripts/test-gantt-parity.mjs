@@ -1,5 +1,8 @@
 // test:gantt-parity — Spider Gantt parity settings: layouts (SPG-30), progress fill (SPG-10), link style (SPG-13).
-import { makeLayout, saveLayout, listLayouts, exportLayout, importLayout, deleteLayout, normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/layouts.js';
+import { makeLayout, saveLayout, listLayouts, exportLayout, importLayout, deleteLayout, unsupportedSettings, normalizeSettings, DEFAULT_SETTINGS } from '../src/analysis/gantt/layouts.js';
+import { filterActivities } from '../src/analysis/gantt/filters.js';
+import { ruleFor } from '../src/analysis/gantt/colors.js';
+import { datasets, solveCPM } from '../src/engine/engine.js';
 import { progressPct, pctTypeNote } from '../src/analysis/gantt/progress.js';
 import { linkPath } from '../src/analysis/gantt/linkPath.js';
 
@@ -46,8 +49,29 @@ ok(listLayouts(store, { user: B, project: proj }).some(l => l.id === imp.id), 'B
 ok((() => { try { importLayout(store, '{"x":1}', { user: B, project: proj }); } catch { return true; } })(), 'a non-layout file is refused');
 ok((() => { try { saveLayout(store, makeLayout({ name: 'S', owner: A, scope: 'project' })); } catch { return true; } })(), 'project scope is refused until the admin portal');
 ok((() => { try { saveLayout(store, { ...la, owner: B }); } catch { return true; } })(), 'a user cannot overwrite another user layout');
-ok(listLayouts(store, { user: A, project: proj }).filter(l => l.builtin).length === 5, 'five built-in layouts');
+const builtins = listLayouts(store, { user: A, project: proj }).filter(l => l.builtin);
+ok(builtins.length === 10, 'ten built-in layouts');
 ok(deleteLayout(store, la.id, A) && !deleteLayout(store, imp.id, A), 'only the owner deletes');
+
+console.log('critical path templates');
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const bi = id => builtins.find(l => l.id === id) || { settings: {} };
+ok(same(bi('b:critical').settings, normalizeSettings({ colorPreset: 'criticality', drivingBold: true, longestPath: true, showAlap: true, labelFields: ['name', 'dur', 'tf'] })) && bi('b:critical').name === 'Critical path', 'the original Critical path template is unchanged');
+// every value a template sets must survive the clamp as written (a typo would silently fall back to the default)
+const WANT = {
+  'b:critical-driving': { colorPreset: 'criticality', links: true, linkDrivingOnly: true, drivingBold: true, longestPath: true },
+  'b:critical-float': { colorPreset: 'float', sortKey: 'tf', sortDir: 'asc', floatKind: 'tf', labelFields: ['name', 'tf', 'ff'] },
+  'b:critical-wbs': { colorPreset: 'criticality', structure: 'wbs', wbs: true, expandLevel: 1, groupInsight: 'critical', groupTint: true, showGroupBars: true },
+  'b:critical-resource': { colorPreset: 'criticality', longestPath: true, panels: ['workload'], histAvail: true, highlightOver: true, labelFields: ['name', 'res', 'tf'] },
+  'b:critical-logic': { colorPreset: 'criticality', links: true, linkBeam: true, drivingBold: true, tipFields: ['id', 'name', 'es', 'ls', 'tf', 'ff', 'drv'] },
+};
+const demo = datasets.construction(), demoCpm = solveCPM(demo);
+for (const [id, want] of Object.entries(WANT)) {
+  const l = bi(id), s = l.settings;
+  ok(!!l.name && Object.keys(want).every(k => same(s[k], want[k])), id + ' keeps every setting it names');
+  ok(same(normalizeSettings(s), s), id + ' passes normalizeSettings unchanged');
+  ok(unsupportedSettings(s, demo).length === 0 && filterActivities(demo, demoCpm, s).length === demo.activities.length && !!ruleFor(s), id + ' applies on the construction demo (nothing unsupported, no activity filtered out, a colour rule)');
+}
 
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);
