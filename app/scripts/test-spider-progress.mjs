@@ -3,9 +3,9 @@
 // Data date is project.CurTime (unix seconds) when that field is set.
 // Completed: FactStart and FactFin both on or before the data date. The activity stays on those
 // instants; a successor FS link is taken from the actual finish.
-// In progress: FactStart set, no FactFin, data date later. Remaining hours =
-// max(0, DurPlan − effective-calendar working time in [FactStart, data date)).
-// The start stays FactStart. That remaining runs from the data date.
+// In progress: FactStart set, no FactFin. Spider stores the REMAINING duration in DurPlan (checked on the
+// owner's in-progress exports). The activity restarts at the data date and runs DurPlan from there;
+// actStart keeps FactStart.
 // No actuals: NotStart, same dates as the minute CPM on a small FS chain.
 //
 // Usage: node scripts/test-spider-progress.mjs
@@ -75,9 +75,8 @@ t('completed: FactStart and FactFin on or before the data date stay on those act
   eq(iso(net.dataDate), WED, 'data date is CurTime');
 });
 
-t('in progress: remaining = max(0, DurPlan − effective-calendar working hours in [FactStart, data date)); start stays FactStart; finish = data date + remaining', () => {
-  // Mon 08:00 → Wed 08:00 is Mon + Tue = 16 h on this calendar. DurPlan 24 h → 8 h left → Wed 17:00.
-  // Restarting the whole 24 h at Wed 08:00 would finish Fri 17:00 and would move the start to Wed.
+t('in progress: DurPlan is the remaining duration; the activity runs from the data date; actStart stays FactStart', () => {
+  // Data date Wed 08:00, remaining 24 h = Wed + Thu + Fri on this calendar -> Fri 17:00.
   const { row } = run(build({
     cur: unix(2024, 1, 3, 8), asap: sd(2024, 1, 1, 8),
     acts: [act('C', 24, { FactStart: sd(2024, 1, 1, 8) })],
@@ -86,9 +85,9 @@ t('in progress: remaining = max(0, DurPlan − effective-calendar working hours 
   eq(C.status, 'Active', 'C is in progress');
   eq(C.actStart, MON, 'C actStart is FactStart');
   eq(C.actEnd, 'null', 'C has no actual finish');
-  eq(C.durH, 8, 'remaining is 24 − 16 h');
-  eq(C.ES, MON, 'C start stays FactStart');
-  eq(C.EF, WED_END, 'C finish is the data date plus the 8 h remaining');
+  eq(C.durH, 24, 'DurPlan is the remaining duration');
+  eq(C.ES, WED, 'C runs from the data date');
+  eq(C.EF, '2024-01-05 17:00', 'C finish is the data date plus the 24 h remaining');
 });
 
 t('no actuals: NotStart, and a small FS chain keeps today\'s dates', () => {
