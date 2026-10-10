@@ -268,6 +268,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     driver[i] = drv;
     return w;
   };
+  let floorS = null;
   while (left > 0) {
     let pick = -1, pk = null;
     for (let i = 0; i < n; i++) {
@@ -281,9 +282,10 @@ export function solveSpiderRsc(net, model, opts = {}) {
       continue;
     }
     const w0 = wLogic(i);
-    let w = w0, start, finish, chosen = [], lastRes = null;
+    // minimizeParallel (assumption, no Spider rule): activities are placed as a sequence, none starts before the one placed just before it
+    let w = o.minimizeParallel && dd > 0 && floorS != null ? Math.max(w0, c.idx(floorS)) : w0, start, finish, chosen = [], lastRes = null;
     const blockers = [];
-    const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length ? placeSplit(i, w0) : null;
+    const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length ? placeSplit(i, w) : null;
     if (dd <= 0) {
       let v = floorOf(i);
       for (const l of pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : startOf(l), l.lag, lagCal(l)));
@@ -326,6 +328,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       for (const a of chosen) { if (!occ.has(a.res)) occ.set(a.res, []); occ.get(a.res).push({ s: start, f: finish, u: a.units, code: t.code, segs }); }
     }
     S[i] = start; F[i] = finish; done[i] = 1; left--; order.push(i);
+    if (dd > 0) floorS = start;
     assigned[i] = dd > 0 ? chosen : []; // what the activity books: its fixed demands, the members of a crew and the member of each skill pool Spider's rule picked
     if (blockers.length) {
       // the reason is the binding (last) jump; when several resources block at once Spider names the scarcest one (smallest capacity, ties in
