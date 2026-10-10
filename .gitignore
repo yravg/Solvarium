@@ -13,6 +13,8 @@
 /app/*.png
 # Client fixture file names for the tests (see app/scripts/fixtures.mjs).
 /app/scripts/fixtures.local.json
+# Spider gate map: client file paths on this computer (AIRL_SPIDER_MAP).
+/app/spider.local.map.json*
 
 # Claude Code personal settings
 .claude/settings.local.json
