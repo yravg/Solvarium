@@ -20,7 +20,7 @@ export function checkPreconditions(net, res = null) {
   const ns = tasks.filter(scored);
   // With the solver result in hand, an activity whose stored dates and total float the solver reproduces exactly cannot be hiding a stale
   // or levelled schedule: the "edited after the last schedule" and "levelled" checks only count the activities that also disagree.
-  const ix = res ? new Map(tasks.map((t, i) => [t, i])) : null, hr = net.unit / 3600000;
+  const ix = new Map(tasks.map((t, i) => [t, i])), hr = net.unit / 3600000;
   const agrees = (t) => {
     if (!res || !t.p6) return false;
     const i = ix.get(t), cal = net.cals[t.cal];
@@ -42,6 +42,21 @@ export function checkPreconditions(net, res = null) {
   const spans = ns.filter(t => t.type === 'task' && t.dur > 0 && t.p6 && t.p6.ES != null && t.p6.EF != null && !t.cstr.some(k => /ALAP|MAND|MSO|MEO|MFO/.test(k.type)));
   const calStale = spans.filter(t => { const c = net.cals[t.cal]; return c.idx(t.p6.EF) - c.idx(t.p6.ES) !== t.dur; }).length;
   const calOff = calStale > spans.length * 0.05;
+  // An unconstrained activity whose successors are all not-started FS links without lag cannot finish late before the successors' stored
+  // late starts (on its own calendar). When it does, P6 scheduled it under a constraint the file no longer has (removed after the last
+  // schedule, e.g. "No Hard Cnt" copies): the stored late dates and float cannot be reproduced from the logic in the file. No file that
+  // passes has one, over about 40,000 activities checked.
+  const succOf = new Map();
+  for (const l of net.links) { if (!succOf.has(l.from)) succOf.set(l.from, []); succOf.get(l.from).push(l); }
+  const lateStale = ns.filter(t => {
+    if (!t.p6 || t.p6.LF == null || t.cstr.length || t.expEnd != null) return false;
+    const ls = succOf.get(ix.get(t)) || [];
+    if (!ls.length) return false;
+    let lim = Infinity;
+    for (const l of ls) { const s = tasks[l.to]; if (l.type !== 'FS' || l.lag || !scored(s) || !s.p6 || s.p6.LS == null) return false; lim = Math.min(lim, s.p6.LS); }
+    const c = net.cals[t.cal];
+    return t.p6.LF < c.snapFinish(lim) - 60000;
+  });
   // Resource levelling: P6 keeps the levelled start in the remaining early start (restart_date); the early start stays the
   // unlevelled forward-pass date. A not-started activity whose two differ was moved by the levelling, so the stored late dates and
   // float (which follow the levelled dates unless "preserve scheduled early and late dates" was set) can no longer be reproduced by an
@@ -52,8 +67,8 @@ export function checkPreconditions(net, res = null) {
   const loe = tasks.filter(t => t.type === 'loe').length, wbs = tasks.filter(t => t.type === 'wbs').length;
   const o = net.options;
   const items = [
-    { key: 'resched', label: 'Exported right after a reschedule', ok: early.length === 0 && undated.length === 0 && !noLate && !stale && !calOff,
-      note: noLate ? 'no late dates or float stored: not scheduled by P6 (e.g. a Spider export)' : stale ? stale + ' not-started activities finish differently in their early and remaining dates: edited after the last schedule' : calOff ? calStale + ' of ' + spans.length + ' not-started activities have a stored early span that is not their duration on their calendar: the stored dates ignore the exported calendars (e.g. holidays)' : early.length ? early.length + ' not-started activities start before the data date' : undated.length ? undated.length + ' not-started activities have no stored dates' : 'no stored start before the data date' },
+    { key: 'resched', label: 'Exported right after a reschedule', ok: early.length === 0 && undated.length === 0 && !noLate && !stale && !calOff && !lateStale.length,
+      note: noLate ? 'no late dates or float stored: not scheduled by P6 (e.g. a Spider export)' : lateStale.length ? lateStale.length + ' not-started activit' + (lateStale.length === 1 ? 'y' : 'ies') + ' without a constraint (' + lateStale.slice(0, 3).map(t => t.code).join(', ') + (lateStale.length > 3 ? ', …' : '') + ') ' + (lateStale.length === 1 ? 'has' : 'have') + ' a stored late finish earlier than ' + (lateStale.length === 1 ? 'its' : 'their') + ' successors allow: P6 scheduled ' + (lateStale.length === 1 ? 'it' : 'them') + ' under a constraint the file no longer has (removed after the last schedule), so the stored late dates and float cannot be reproduced' : stale ? stale + ' not-started activities finish differently in their early and remaining dates: edited after the last schedule' : calOff ? calStale + ' of ' + spans.length + ' not-started activities have a stored early span that is not their duration on their calendar: the stored dates ignore the exported calendars (e.g. holidays)' : early.length ? early.length + ' not-started activities start before the data date' : undated.length ? undated.length + ' not-started activities have no stored dates' : 'no stored start before the data date' },
     { key: 'dd', label: 'Same data date both sides', ok: dd != null, note: dd != null ? fmtMoment(dd) : 'no data date in the file' },
     { key: 'level', label: 'Unlevelled dates compared', ok: levelled === 0,
       note: levelled ? 'levelling applied to ' + levelled + ' not-started activit' + (levelled === 1 ? 'y' : 'ies') + ' (' + levelledActs.slice(0, 3).map(t => t.code).join(', ') + (levelled > 3 ? ', …' : '') + '): remaining early start differs from early start; export an unlevelled schedule (level off, then F9)' : 'no levelling in file' },
