@@ -12,6 +12,7 @@
 import { makeCalendar, makeCalendarWithExceptions, solveCPM } from '../engine/engine.js';
 import { branchState, linkLive } from '../analysis/parity/branches.js';
 import { buildSpiderCarry } from './spiderCarry.js';
+import { spiderModelExt } from './spiderModel.js';
 
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
@@ -561,6 +562,12 @@ export function spiderToProject(textOrObj, opts = {}) {
   if (retained) { project.spiderSource = retained; project.spiderFp = spiderFingerprint(project); project.spiderFpR = spiderResourceFingerprint(project); meta.spiderSource = retained; }
   if (retained) { const carry = buildSpiderCarry(sp, KEEP_COLS, KEEP_WHOLE); if (carry) { project.ext = { ...(project.ext || {}), F13j: carry }; meta.spiderCarry = { dropped: carry.dropped, chars: carry.chars, ...carry.counts }; } } // what the reduced source drops, for a lossless re-export (io/spiderCarry.js)
   else warnings.push('the Spider source is too large to keep with the project: the Spider float set (super / flex reserves, project duration) is not available for this file');
+  { // everything else the file holds (costs, materials, user fields, teams, structures) into the models the windows read (io/spiderModel.js)
+    const mx = spiderModelExt(sp, project);
+    if (Object.keys(mx.ext).length) project.ext = { ...(project.ext || {}), ...mx.ext };
+    for (const a of project.activities) { const st = mx.structFor(a); if (Object.keys(st).length) a.struct = { ...(a.struct || {}), ...st }; }
+    warnings.push(...mx.report.warnings); meta.modelImport = { imported: mx.report.imported, parked: mx.report.parked };
+  }
   meta.spiderSourceKept = retained ? retained.kept : 'none';
   return { project, meta };
 }
