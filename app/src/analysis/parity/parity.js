@@ -15,9 +15,18 @@ const scored = (t) => t.status === 'NotStart' && t.type !== 'loe' && t.type !== 
 const scoredActive = (t) => t.status === 'Active' && t.type !== 'loe' && t.type !== 'wbs';
 const FIELDS_ACTIVE = ['EF', 'LF'];
 
-export function checkPreconditions(net) {
+export function checkPreconditions(net, res = null) {
   const tasks = net.tasks, dd = net.dataDate;
   const ns = tasks.filter(scored);
+  // With the solver result in hand, an activity whose stored dates and total float the solver reproduces exactly cannot be hiding a stale
+  // or levelled schedule: the "edited after the last schedule" and "levelled" checks only count the activities that also disagree.
+  const ix = res ? new Map(tasks.map((t, i) => [t, i])) : null, hr = net.unit / 3600000;
+  const agrees = (t) => {
+    if (!res || !t.p6) return false;
+    const i = ix.get(t), cal = net.cals[t.cal];
+    return FIELDS.every(f => t.p6[f] == null || res[f][i] == null || same(cal, res[f][i], t.p6[f]))
+      && (t.p6.TFh == null || res.TF[i] == null || Math.round(res.TF[i] * hr * 100) === Math.round(t.p6.TFh * 100));
+  };
   // a not-started activity whose stored early start is before the data date means the file was not rescheduled
   const early = ns.filter(t => t.p6 && t.p6.ES != null && net.cals[t.cal].idx(t.p6.ES) < net.cals[t.cal].idx(dd));
   const undated = ns.filter(t => !t.p6 || t.p6.ES == null || t.p6.EF == null);
@@ -26,7 +35,7 @@ export function checkPreconditions(net) {
   const noLate = ns.length > 0 && !ns.some(t => t.p6 && (t.p6.LS != null || t.p6.LF != null || t.p6.TFh != null));
   // same start but a different finish in the stored early and remaining dates: the activity was
   // edited after the last schedule, so the stored early dates are stale
-  const stale = ns.filter(t => t.p6 && t.p6.RS != null && t.p6.RS === t.p6.ES && t.p6.RF != null && t.p6.EF != null && t.p6.RF !== t.p6.EF).length;
+  const stale = ns.filter(t => t.p6 && t.p6.RS != null && t.p6.RS === t.p6.ES && t.p6.RF != null && t.p6.EF != null && t.p6.RF !== t.p6.EF && !agrees(t)).length;
   // The stored early start and finish of a plain activity span exactly its remaining duration in working time of its own calendar. When
   // they do not for more than 5 % of the activities, the dates were not produced from the calendars exported with them (a holiday
   // added or an exception ignored after the last schedule), so no recalculation can reproduce them.
@@ -38,7 +47,7 @@ export function checkPreconditions(net) {
   // float (which follow the levelled dates unless "preserve scheduled early and late dates" was set) can no longer be reproduced by an
   // unlevelled recalculation. PRD US-P003: compare unlevelled dates, or levelled dates only when levelling was applied in P6; this
   // solver does not level, so such a file is rejected, not scored.
-  const levelledActs = ns.filter(t => t.p6 && t.p6.RS != null && t.p6.ES != null && t.p6.RS !== t.p6.ES);
+  const levelledActs = ns.filter(t => t.p6 && t.p6.RS != null && t.p6.ES != null && t.p6.RS !== t.p6.ES && !agrees(t));
   const levelled = levelledActs.length;
   const loe = tasks.filter(t => t.type === 'loe').length, wbs = tasks.filter(t => t.type === 'wbs').length;
   const o = net.options;
@@ -117,12 +126,24 @@ export function optionInPlay(net, m) {
   return 'Calendar ' + ((net.calMeta[t.cal] && net.calMeta[t.cal].name) || t.cal);
 }
 
+// A rejected file whose stored dates and floats match P6 exactly once the calendar exceptions (holidays) are left out was calculated
+// before those holidays were added to its calendars: say so, so the user knows to press F9 in P6 and export again.
+function holidayCause(input, o) {
+  if (typeof input !== 'string' || !/\(d\|\d+\)/.test(input)) return '';
+  try {
+    const net = networkFromXer(input.replace(/\(d\|(\d+)\)/g, '(x|$1)'), o), res = solveTimeCpm(net);
+    if (!res.ok) return '';
+    const cmp = compareParity(net, res, { active: false, ff: false });
+    return cmp.counts['TF=0'] && !cmp.mismatches.length ? ' · the stored dates and floats of all ' + cmp.activities + ' compared not-started activities match P6 exactly when the calendar exceptions are ignored: they were calculated before the holidays were added to the calendars (press F9 in P6 and export again)' : '';
+  } catch { return ''; }
+}
+
 export function runParity(input, o = {}) {
   const net = input && input.tasks ? input : networkFromXer(input, o);
   const res = solveTimeCpm(net);
   if (!res.ok) return { state: 'loop', mismatches: null, net, res, reason: 'circular logic ' + res.loops.slice(0, 3).map(i => net.tasks[i].code).join(' → ') };
-  const pre = checkPreconditions(net);
-  if (!pre.ok) return { state: 'rejected', mismatches: null, net, res, pre, reason: pre.reason };
+  const pre = checkPreconditions(net, res);
+  if (!pre.ok) return { state: 'rejected', mismatches: null, net, res, pre, reason: pre.reason + holidayCause(input, o) };
   const cmp = compareParity(net, res, { active: o.scoreActive !== false, ff: o.scoreFF === true });
   return { state: cmp.mismatches.length ? 'failed' : 'passed', mismatches: cmp.mismatches.length, net, res, pre, cmp };
 }

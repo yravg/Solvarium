@@ -352,6 +352,15 @@ console.log('free float');
   const exp = { code: 'A', h: 8, expEnd: '2024-10-14 17:00' };
   ok(gap(exp, { sched_use_expect_end_flag: 'Y' }) === 0, 'expected finish with Use Expected Finish Dates on: free float 0');
   ok(gap(exp, { sched_use_expect_end_flag: 'N' }) === 32 * 60, 'expected finish with the option off: ignored, 32 h');
+  // successors that already started do not bound free float: their dates are actuals, not early dates (A -FS-> X keeps its 32 h)
+  const done = { status: 'TK_Complete', p6: { act_start_date: '2024-10-07 08:00', act_end_date: '2024-10-07 17:00', remain_drtn_hr_cnt: '0' } };
+  const runA = (extra, links2) => { const net = networkFromXer(xer({ tasks: [{ code: 'L', h: 40 }, { code: 'A', h: 8 }, { code: 'X', h: 8 }, extra], links: [['L', 'X'], ['A', 'X'], ...links2] })); return solveTimeCpm(net).FF[code(net, 'A')]; };
+  ok(runA({ code: 'C', h: 8, ...done }, [['A', 'C']]) === 32 * 60, 'a completed successor does not limit free float');
+  const act = { code: 'B', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '16' } };
+  ok(runA(act, [['A', 'B']]) === 32 * 60 && runA(act, [['A', 'B', 'SS']]) === 32 * 60, 'an in-progress successor entered at its start (FS, SS) does not limit free float');
+  // only started successors left: retained logic gives 0 (the activity is out of sequence), progress override the slack to the project finish
+  const onlyStarted = (so) => { const net = networkFromXer(xer({ tasks: [{ code: 'L', h: 40 }, { code: 'A', h: 8 }, { ...act }], links: [['A', 'B']], so })); return solveTimeCpm(net).FF[code(net, 'A')]; };
+  ok(onlyStarted({}) === 0 && onlyStarted({ sched_progress_override: 'Y', sched_retained_logic: 'N' }) === 32 * 60, 'every successor started: free float 0 under retained logic, project-finish slack under progress override');
 }
 
 console.log('completed activities out of sequence');
@@ -496,7 +505,7 @@ const withDates = (spec, net, res, tweak = {}) => ({
   const noLate = { late_start_date: '', late_end_date: '', total_float_hr_cnt: '' };
   const spider = runParity(xer(withDates(base, n0, r0, Object.fromEntries(base.tasks.map(t => [t.code, noLate])))));
   ok(spider.state === 'rejected' && /not scheduled by P6/.test(spider.reason), 'no late dates or float anywhere (Spider export): rejected, not scored');
-  const edited = runParity(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-16 08:00', restart_date: '2024-10-16 08:00', reend_date: '2024-10-16 16:00' } })));
+  const edited = runParity(xer(withDates(base, n0, r0, { C: { early_start_date: '2024-10-16 08:00', restart_date: '2024-10-16 08:00', reend_date: '2024-10-16 16:00', remain_drtn_hr_cnt: '7' } })));
   ok(edited.state === 'rejected' && /edited after the last schedule/.test(edited.reason), 'early and remaining finish disagree (edited after scheduling): rejected, not scored');
   const noCal = runParity(xer(withDates({ ...base, tasks: base.tasks.map(t => (t.code === 'B' ? { ...t, cal: 9 } : t)) }, n0, r0)));
   ok(noCal.state === 'rejected' && noCal.pre.items[0].key === 'cal' && noCal.reason === 'Every activity calendar in the file: calendar 9 missing · used by 1 activity (B)', 'missing calendar: rejected, names the calendar and the activity');
@@ -522,6 +531,12 @@ console.log('P6 planned start floor and stale-calendar files');
   const plain = networkFromXer(xer(cal)), plainRes = solveTimeCpm(plain);
   const stale = runParity(holiday(xer(withDates(cal, plain, plainRes))));
   ok(stale.state === 'rejected' && /calendar/.test(stale.reason), 'stored dates computed without the calendar holiday: rejected, not scored');
+  ok(/match P6 exactly when the calendar exceptions are ignored/.test(stale.reason) && /before the holidays were added/.test(stale.reason), 'the rejection says the stored dates ignore the holidays: ' + stale.reason);
+  // an activity that looks edited or levelled (remaining dates differ from the early dates) but whose stored dates and floats the solver reproduces is not a reason to reject
+  const it = (ov) => runParity(xer(withDates(base, n0, r0, { C: ov })));
+  const cEF = r0.EF[code(n0, 'C')], cES = r0.ES[code(n0, 'C')];
+  ok(it({ restart_date: p6(cES), reend_date: p6(cEF - 60 * 60000) }).state === 'passed', 'remaining finish differs from the early finish but every stored date agrees with the solver: passes');
+  ok(it({ restart_date: p6(cES + 24 * 3600000), reend_date: p6(cEF + 24 * 3600000) }).state === 'passed', 'remaining start differs from the early start but every stored date and float agrees: passes');
   const withHol = networkFromXer(holiday(xer(cal)));
   const fresh = runParity(holiday(xer(withDates(cal, withHol, solveTimeCpm(withHol)))));
   ok(fresh.state === 'passed' && fresh.mismatches === 0, 'the same holiday honoured in the stored dates: passes with 0 mismatches');
@@ -530,7 +545,8 @@ console.log('P6 planned start floor and stale-calendar files');
 console.log('P6 parity preconditions: levelling and in-progress activities (WP2)');
 {
   // levelling: a not-started activity whose remaining early start differs from its early start was moved by resource levelling
-  const lev = runParity(xer(withDates(base, n0, r0, { C: { restart_date: '2024-10-17 08:00', reend_date: '2024-10-17 12:00' } })));
+  // (the stored late start follows the levelled dates, so it is not the unlevelled one the solver gives)
+  const lev = runParity(xer(withDates(base, n0, r0, { C: { restart_date: '2024-10-17 08:00', reend_date: '2024-10-17 12:00', late_start_date: '2024-10-17 08:00' } })));
   const levItem = lev.pre.items.find(i => i.key === 'level');
   ok(lev.state === 'rejected' && !levItem.ok && /levelling applied to 1 not-started activity \(C\)/.test(levItem.note) && /^Unlevelled dates compared: levelling applied/.test(lev.reason), 'levelled in P6 (remaining early start differs from early start): rejected as levelled, not scored');
   ok(lev.pre.items.find(i => i.key === 'level').note !== 'no levelling in file' && lev.mismatches === null, 'a rejected levelled file reports no mismatch count');
@@ -720,6 +736,10 @@ if (existsSync(P6_DIR)) {
   let subFiles = 0, subFailed = 0;
   for (const d of subDirs) for (const f of readdirSync(P6_DIR + d).filter(x => /\.xer$/i.test(x))) { subFiles++; if (runParity(decodeXERBytes(readFileSync(P6_DIR + d + '/' + f)), { scoreActive: false }).state === 'failed') subFailed++; }
   if (subFiles) ok(subFailed === 0, 'version folders: ' + subFiles + ' files, none reported as a parity mismatch (' + subFailed + ' failed)');
+  // "p6-asis-pass": version-folder files whose stored dates DO honour the holidays and match P6 as stored, although they carry edited / levelled looking remaining dates
+  (cfg['p6-asis-pass'] || []).filter(rel => existsSync(P6_DIR + rel)).forEach(rel => { const r = runParity(decodeXERBytes(readFileSync(P6_DIR + rel)), { scoreActive: false }); ok(r.state === 'passed', rel + ' passes parity as stored (' + r.state + ')'); });
+  // the other "p6-noexc-exact" files (not the compiled demo) are rejected naming the holiday cause, or pass
+  (cfg['p6-noexc-exact'] || []).filter(rel => existsSync(P6_DIR + rel) && !/Compiled/.test(rel)).forEach(rel => { const r = runParity(decodeXERBytes(readFileSync(P6_DIR + rel)), { scoreActive: false }); ok(r.state === 'passed' || (r.state === 'rejected' && /calendar exceptions are ignored/.test(r.reason)), rel + ' as stored: passed or rejected with the holiday cause (' + r.state + ')'); });
   (cfg['p6-noexc-exact'] || []).filter(rel => existsSync(P6_DIR + rel)).forEach((rel, idx) => {
     const net = networkFromXer(decodeXERBytes(readFileSync(P6_DIR + rel)).replace(/\(d\|(\d+)\)/g, '(x|$1)'));
     // "p6-noexc-ff-open": files whose free float depends on dates stored in another, self-inconsistent project of the file (reported, not gated)
@@ -734,14 +754,17 @@ if (existsSync(P6_DIR)) {
     const raw = decodeXERBytes(readFileSync(P6_DIR + rel));
     for (const [mode, names] of Object.entries(lists)) {
       const px = parseXER(mode === 'noexc' ? raw.replace(/\(d\|(\d+)\)/g, '(x|$1)') : raw);
-      let acts = 0, bad = 0, missing = 0;
+      let acts = 0, bad = 0, missing = 0, unexplained = [];
       for (const name of names) {
         const p = px.tables.PROJECT.rows.find(r => r.proj_short_name === name);
         if (!p) { missing++; continue; }
+        // as stored (holidays honoured) such a project passes, or is rejected with the holiday cause named; never a bare mismatch
+        if (mode === 'noexc') { const asIs = runParity(raw, { projId: p.proj_id, scoreActive: false }); if (asIs.state !== 'passed' && !(asIs.state === 'rejected' && /calendar exceptions are ignored/.test(asIs.reason))) unexplained.push(name + ':' + asIs.state); }
         const net = networkFromXer(px, { projId: p.proj_id });
         const cmp = compareParity(net, solveTimeCpm(net), { active: true, ff: true });
         acts += cmp.activities; bad += cmp.mismatches.length;
       }
+      if (mode === 'noexc') ok(!unexplained.length, 'compiled file, noexc projects: passed or rejected naming the holiday cause as stored (' + unexplained.slice(0, 4).join(' ') + ')');
       ok(!missing && bad === 0, 'compiled file, ' + names.length + ' projects (' + mode + '): ' + acts + ' activities reproduce P6 incl. free float (' + bad + ' mismatches' + (missing ? ', ' + missing + ' projects not found' : '') + ')');
     }
   });
