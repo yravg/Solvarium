@@ -688,9 +688,10 @@ export const ganttViewActions = {
           key: k, label, onClick: () => this.setState({ gantt: { ...gt, style: k } }), style: chipG((gt.style || 'airl') === k),
         })),
         gtTlExportPng: () => exportTimelinePng((p.name || 'timeline').replace(/[^\w.-]+/g, '_') + '-timeline.png'),
-        gtModeChips: [['act', tr('ws.gt.mode_act')], ['res', tr('ws.gt.mode_res')], ['tl', tr('ws.gt.mode_tl')], ['mat', tr('ws.gt.mode_mat')]].map(([k, label]) => ({
-          key: k, label, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(k === 'mat' ? matMode : k === 'act' ? view === 'act' && !matMode : view === k),
-        })),
+        gtModeChips: [['act', tr('ws.gt.mode_act')], ['res', tr('ws.gt.mode_res')], ['tl', tr('ws.gt.mode_tl')], ['mat', tr('ws.gt.mode_mat')]].map(([k, label]) => {
+          const on = k === 'mat' ? matMode : k === 'act' ? view === 'act' && !matMode : view === k;
+          return { key: k, label, on, onClick: () => this.setState({ gantt: { ...gt, view: k } }), style: chipG(on) };
+        }),
         gtIdW: eW.id, gtNameW: eW.name, gtCodeW: eW.code, gtSdW: eW.sd, gtFdW: eW.fd, gtDurW: eW.dur, gtTfW: eW.tf, gtSumNameW: eW.id + eW.name, gtGrpNameW: eW.id + eW.name, gtResNameW: eW.rname, gtChgW: eW.chg,
         gtCapW: eW.cap, gtPeakW: eW.peak, gtOverW: eW.over, gtUtilW: eW.util, gtQtyW: eW.qty, gtRdurW: eW.rdur, gtCostW: eW.cost,
         gtHasWbs: hasWbs && view === 'act',

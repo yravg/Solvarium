@@ -34,8 +34,6 @@ import { chooseStorage } from './projects/remoteStorage.js';
 import { openPlanApi } from './projects/planApi.js';
 
 import { analysisDates } from './analysis/parity/api.js';
-import OnboardingPanel from './onboarding/OnboardingPanel.jsx';
-import { tickOnboarding } from './onboarding/checklist.js';
 import { fmtDate as fmtMoment } from './analysis/parity/units.js';
 import { baseOf as tcBaseOf, activeCrash, shiftDay, idxDate as tcDate, k as tcK } from './analysis/timecost/model.js';
 import { createStore } from './projects/store.js';
@@ -695,6 +693,7 @@ export default class App extends React.Component {
         <ShellBar app={this} v={v} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <QuickAccess app={this} v={v} />
+        <div id="gantt-tool-slot" className="gantt-tool-slot" />
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading">{tr('shell.tab_loading')}</div>}>
@@ -717,7 +716,6 @@ export default class App extends React.Component {
           </React.Suspense>
           <AgentDrawer v={v} />
           <HelpHost tab={this.state.tab} />
-          <OnboardingPanel tab={this.state.tab} demoOpen={!!(this.state.ready && this.project && this.project.activities && this.project.activities.length)} onUseDemo={() => { if (this.state.ready && this.state.datasetKey !== 'construction') this.initDataset('construction', false); tickOnboarding('import', { demo: true }); }} />
         </div>
         </WindowHost>
         {v.simVisible ? <Footer v={v} /> : null}

@@ -50,6 +50,12 @@ export function groupTarget(gid, last = {}) {
   const g = GROUPS.find(x => x.id === gid);
   return g ? (g.tabs.includes(last[gid]) ? last[gid] : g.tabs[0]) : null;
 }
+
+// A header-group click. Same group stays on the open screen. Another group opens its last screen (mock: data-a="group").
+export function groupPick(gid, tab, last = {}) {
+  const dest = groupOf(tab) === gid ? tab : groupTarget(gid, last);
+  return { g: gid, tab: dest || tab };
+}
 export function rememberLast(last, tab) { const g = groupOf(tab); return g ? { ...last, [g]: tab } : last; }
 
 // UI-001: the right actions of PlanLab's global chrome (Share, Changes, Clone schedule, AI) and the dated breadcrumb segments ("name / data date").

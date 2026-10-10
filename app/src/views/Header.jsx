@@ -10,11 +10,13 @@ import HelpDot from '../help/HelpDot.jsx';
 import { ImportTemplatesMenu } from './ImportPanel.jsx';
 import { openHelp } from '../help/open.js';
 import { tr } from '../i18n/index.js';
+import { G } from '../workspace/shell/glyphs.jsx';
 import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
-import { Ribbon, GroupTabs, MetaBar, KpiChips } from '../workspace/shell/Ribbon.jsx';
+import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonMode } from '../workspace/shell/Ribbon.jsx';
+import LayoutPresets from '../workspace/shell/LayoutPresets.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
@@ -150,7 +152,7 @@ export default function Header({ v, pv, app }) {
           <BrandLogo id="sv-g-hdr" />
           <div className="vrule" />
           <div style={{ position: 'relative', minWidth: 0, flex: '0 1 auto' }}>
-            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} ▾</button>
+            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} <G n="chevd" s={12} /></button>
             {v.switchOpen ? (
               <div className="export-menu left" data-testid="switch-menu" style={{ width: 340 }}>
                 {v.switchGroups.map(g => (
@@ -177,18 +179,18 @@ export default function Header({ v, pv, app }) {
           {app ? <UndoMenu app={app} /> : null}
           <div className="split" style={{ position: 'relative' }}>
             <button onClick={v.onLevel} className="btn" data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || tr('ws.kpi.level_tip')}>Level · SolvaLevel (AIRL)</button>
-            {v.spider && v.spider.level && v.spider.level.available ? <button onClick={v.spider.level.onToggle} className="btn caret" data-testid="level-caret" title={tr('spider.level_caret_title')} aria-label={tr('ws.a11y.level_menu')} style={{ borderLeft: '1px solid var(--ink-line-2)' }}>▾</button> : null}
+            {v.spider && v.spider.level && v.spider.level.available ? <button onClick={v.spider.level.onToggle} className="btn caret" data-testid="level-caret" title={tr('spider.level_caret_title')} aria-label={tr('ws.a11y.level_menu')} style={{ borderLeft: '1px solid var(--ink-line-2)' }}><G n="chevd" s={12} /></button> : null}
             {v.spider && v.spider.level && v.spider.level.available && v.spider.level.open ? <SpiderLevelMenu lv={v.spider.level} /> : null}
           </div>
           <div className="split" style={{ position: 'relative' }}>
             {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className="btn primary" data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || tr('ws.kpi.optimize_tip')}>{v.optimizeLabel}</button>}
-            <button onClick={v.onTwToggle} title={tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn primary caret' + (v.twOpen ? ' on' : '')}>▾</button>
+            <button onClick={v.onTwToggle} title={tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn icon' + (v.twOpen ? ' on' : '')}><G n="sliders" s={14} /></button>
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
           <div className="vrule" />
-          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}>{tr('shell.share')}</button>
+          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} />{tr('shell.share')}</button>
           <div style={{ position: 'relative' }}>
-            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}>⤓ Export</button>
+            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}><G n="dl" s={14} /> Export</button>
             {v.exportOpen ? (
               <div className="export-menu" data-testid="export-menu">
                 <div className="menu-hd">Export schedule</div>
@@ -198,7 +200,7 @@ export default function Header({ v, pv, app }) {
             ) : null}
           </div>
           <div style={{ position: 'relative' }}>
-            <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'} data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}>⋯</button>
+            <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'} data-testid="more-toggle" className={'btn ghost' + (v.moreOpen ? ' on' : '')}><G n="more" s={14} /></button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn ghost" data-testid="help-link" title={tr('help.help_link_title')}>{tr('help.help')}</button>
@@ -252,8 +254,8 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       <div className="gt-island">
         <div className="gt-row">
           <BrandLogo id="sv-g-hdr" />
-          <div style={{ position: 'relative', minWidth: 0, flex: '0 1 auto' }}>
-            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} ▾</button>
+          <div style={{ position: 'relative', flex: 'none' }}>
+            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} <G n="chevd" s={12} /></button>
             {v.switchOpen ? (
               <div className="export-menu left" data-testid="switch-menu" style={{ width: 340 }}>
                 {v.switchGroups.map(g => (
@@ -269,23 +271,24 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           </div>
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
+          {app && app.wsOpen ? <LayoutPresets app={app} tabs={tabMap} /> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           <div className="spacer" />
           {v.kpiVisible ? <KpiChips v={v} /> : null}
           <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onLevel} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || (nextLevel ? tr('ws.rb.level_now').replace(/\s*▸$/, '') + ': ' + tr('ws.rb.next_step') : undefined)}>{tr('ws.rb.level_now')}</button>
-            {lv ? <button onClick={lv.onToggle} className="btn primary caret" data-testid="level-caret" title={tr('spider.level_caret_title')} aria-label={tr('ws.a11y.level_menu')}>▾</button> : null}
+            <button onClick={v.onLevel} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || (nextLevel ? tr('ws.rb.level_now').replace(/\s*▸$/, '') + ': ' + tr('ws.rb.next_step') : undefined)}>{tr('ws.rb.level_now').replace(/\s*▸$/, '')} <G n="chevd" s={12} /></button>
+            {lv ? <button onClick={lv.onToggle} className="btn primary caret" data-testid="level-caret" title={tr('spider.level_caret_title')} aria-label={tr('ws.a11y.level_menu')}><G n="chevd" s={12} /></button> : null}
             {lv && lv.open ? <SpiderLevelMenu lv={lv} /> : null}
           </div>
-          <div className="split" style={{ position: 'relative' }}>
-            {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.optimize_tip')}>{v.optimizeLabel}</button>}
-            <button onClick={v.onTwToggle} title={(nextAsk ? nk.action.label + ' · ' : '') + tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn caret' + (v.twOpen ? ' on' : '') + (nextAsk ? ' next-narrow' : '')}>▾</button>
+          <div style={{ position: 'relative', display: 'flex', gap: 6, alignItems: 'center' }}>
+            {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.optimize_tip')}>{v.optimizeLabel} <G n="chevd" s={12} /></button>}
+            <button onClick={v.onTwToggle} title={(nextAsk ? nk.action.label + ' · ' : '') + tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn icon' + (v.twOpen ? ' on' : '') + (nextAsk ? ' next-narrow' : '')}><G n="sliders" s={14} /></button>
             {v.twOpen ? <SearchSettings v={v} lead={nextAsk ? <button type="button" className="btn next hdr-narrow" data-testid="kpi-action-menu" style={{ width: '100%', marginBottom: 10 }} onClick={() => { v.onTwToggle(); nk.action.onClick(); }}>{nk.action.label} ▸</button> : null} /> : null}
           </div>
           {nextAsk ? <button type="button" className="btn next hdr-wide" data-testid="kpi-action" onClick={nk.action.onClick} title={tr('ws.rb.next_step')}>{nk.action.label} ▸</button> : null}
-          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}>{tr('shell.share')}</button>
+          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} />{tr('shell.share')}</button>
           <div style={{ position: 'relative' }}>
-            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export')} aria-expanded={v.exportOpen ? 'true' : 'false'}>⤓</button>
+            <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export')} aria-expanded={v.exportOpen ? 'true' : 'false'}><G n="dl" s={14} /></button>
             {v.exportOpen ? (
               <div className="export-menu" data-testid="export-menu">
                 <div className="menu-hd">Export schedule</div>
@@ -295,10 +298,10 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             ) : null}
           </div>
           <div style={{ position: 'relative' }}>
-            <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} data-testid="more-toggle" className={'btn icon' + (v.moreOpen ? ' on' : '')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'}>⋯</button>
+            <button onClick={v.onMoreToggle} title={tr('ws.a11y.more')} data-testid="more-toggle" className={'btn icon' + (v.moreOpen ? ' on' : '')} aria-label={tr('ws.a11y.more')} aria-expanded={v.moreOpen ? 'true' : 'false'}><G n="more" s={14} /></button>
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
-          <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}>?</button>
+          <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}><G n="help" s={14} /></button>
           <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} />
           <LangToggle testid="header-lang-toggle" />
           <SettingsMenu />
@@ -308,6 +311,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
           <HeaderButtons app={app} v={v} />
           <GroupTabs app={app} v={v} tabs={tabMap} />
           <MetaBar app={app} v={v} />
+          <RibbonMode />
         </div>
         <Ribbon app={app} v={v} tabs={tabMap} extra={extra.length ? extra : null} />
       </div>

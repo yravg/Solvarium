@@ -1,39 +1,79 @@
-// Small stroke glyphs of the shell panels (rail slots, panel chrome). No emoji, no icon font. <G n="plan" s={16} />
+// Mockup v3 stroke icons (24 viewBox, stroke 1.8). <G n="tree" s={20} />
 import React from 'react';
+import chrome from './mockChrome.css?inline';
+import { injectCss } from '../windows/injectCss.js';
 
-const P = {
-  nav: <path d="M3 3.5h3.5M4.5 3.5V12.5M4.5 7.5h7M4.5 12.5h7" />,
-  plan: <path d="M2 4h6M5 8h8M3 12h7" />,
-  resources: <><circle cx="8" cy="5.4" r="2.3" /><path d="M3.5 13c.5-3 2.2-4.2 4.5-4.2s4 1.2 4.5 4.2" /></>,
-  cost: <><circle cx="8" cy="8" r="5.5" /><path d="M6 8h4M8 5.6v4.8" /></>,
-  risk: <path d="M8 2.5l6 10.5H2zM8 7v3M8 11.6v.1" />,
-  control: <path d="M2.5 11.5a5.5 5.5 0 0111 0M8 11.5l2.6-3.6" />,
-  compare: <path d="M3 5h7M8 3l2 2-2 2M13 11H6M8 9l-2 2 2 2" />,
-  exchange: <path d="M5 13V3M2.5 5.5L5 3l2.5 2.5M11 3v10M8.5 10.5L11 13l2.5-2.5" />,
-  automation: <path d="M9 2L4 9h4l-1 5 5-7H8z" />,
-  workspace: <><rect x="2" y="3" width="12" height="10" rx="1.5" /><path d="M6 3v10" /></>,
-  help: <><circle cx="8" cy="8" r="6" /><path d="M6.2 6.3a1.9 1.9 0 113 1.5c-.8.5-1.2.9-1.2 1.8M8 11.6v.1" /></>,
-  bell: <path d="M4 11V7.5a4 4 0 018 0V11l1 1.5H3zM6.5 14a1.6 1.6 0 003 0" />,
-  left: <path d="M10 3.5L5.5 8l4.5 4.5" />,
-  right: <path d="M6 3.5L10.5 8 6 12.5" />,
-  down: <path d="M3.5 6L8 10.5 12.5 6" />,
-  close: <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />,
-  expand: <><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" /><path d="M5.5 8h5M8 5.5v5" /></>,
-  collapse: <><rect x="2.5" y="2.5" width="11" height="11" rx="1.5" /><path d="M5.5 8h5" /></>,
-  float: <><rect x="2" y="5" width="9" height="8" rx="1.5" /><path d="M5 5V3h9v8h-3" /></>,
-  pin: <path d="M9.5 2.5l4 4-2 .8-2.2 2.2.3 3-1.1 1.1-2.6-2.6-3.4 3.4M6.7 6.1l3.2-3.2" />,
-  max: <rect x="3" y="3" width="10" height="10" rx="1.5" />,
-  restore: <><rect x="2.5" y="5.5" width="8" height="8" rx="1.2" /><path d="M5.5 5.5V3h8v8h-3" /></>,
-  search: <><circle cx="7" cy="7" r="4.2" /><path d="M10.2 10.2L13.5 13.5" /></>,
-  check: <path d="M3.5 8.5l3 3 6-7" />,
-  rows: <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />,
-  dens: <path d="M2.5 3.5h11M2.5 6.5h11M2.5 9.5h11M2.5 12.5h11" />,
+if (typeof document !== 'undefined') queueMicrotask(() => injectCss('mock-chrome', chrome));
+
+const PATHS = {
+  sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  route: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-9 3-12 6"/>',
+  note: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8M8 12.5h5"/>',
+  spark: '<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  bars: '<path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>',
+  filter: '<path d="M3 5h18l-7 8v6l-4-2v-5z"/>',
+  display: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  users: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 3-5.5 6-5.5s6 2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14.5c2.5 0 4.5 1.6 4.5 4.5"/>',
+  alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  doc: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  trend: '<path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  chevd: '<path d="M6 9l6 6 6-6"/>',
+  chevr: '<path d="M9 6l6 6-6 6"/>',
+  chevl: '<path d="M15 6l-6 6 6 6"/>',
+  chevu: '<path d="M6 15l6-6 6 6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  max: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  pin: '<path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  tree: '<path d="M4 5h4M4 12h4M4 19h4M11 5h9M11 12h9M11 19h9"/>',
+  org: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+  views: '<rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  gantt: '<path d="M4 6h8M8 12h10M6 18h8"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  panes: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+  panesH: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  sort: '<path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/>',
+  flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+  play: '<path d="M7 4l13 8-13 8z"/>',
+  pause: '<path d="M7 5v14M17 5v14"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  save: '<path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/>',
+  level: '<path d="M4 20h4v-6H4zM10 20h4V8h-4zM16 20h4V4h-4z"/>',
+  cpm: '<path d="M3 17c3 0 3-10 6-10s3 10 6 10 3-6 6-6"/>',
+  peaks: '<path d="M3 19l5-10 4 6 3-5 6 9z"/>',
+  dollar: '<path d="M12 3v18M16 7.5c-1-1.5-2.4-2-4-2-2.4 0-4 1.2-4 3s1.6 2.6 4 3 4 1.2 4 3-1.6 3-4 3c-1.8 0-3.2-.7-4.2-2"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  dl: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
+  share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/>',
+  folder: '<path d="M3 6h7l2 2h9v11H3z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+  clip: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  restore: '<rect x="8" y="4" width="12" height="12" rx="1.5"/><path d="M8 8H4v12h12v-4"/>',
+};
+
+const ALIAS = {
+  nav: 'tree', plan: 'layers', resources: 'users', cost: 'dollar', risk: 'shield', control: 'flag', compare: 'sort',
+  exchange: 'dl', automation: 'spark', workspace: 'sliders', rows: 'panesH', left: 'chevl', right: 'chevr', down: 'chevd',
+  close: 'x', float: 'panes', dens: 'sliders', expand: 'plus', collapse: 'minus',
 };
 
 export function G({ n, s = 16, style }) {
+  const html = PATHS[ALIAS[n] || n] || PATHS.menu;
   return (
-    <svg width={s} height={s} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={style}>
-      {P[n] || P.rows}
-    </svg>
+    <svg className="ic" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={style} dangerouslySetInnerHTML={{ __html: html }} />
   );
 }
