@@ -12,7 +12,7 @@ import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
 import * as SP from '../src/io/spider.js';
 import { syncSpiderSource, EDIT_KINDS } from '../src/io/spiderEdit.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
-import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions, LEVEL_FIELDS } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, runSpiderRscDrag, levelledForApp, normalizeLevelOptions, previousVersionOf, LEVEL_FIELDS } from '../src/analysis/parity/spiderLevel.js';
 import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
 import { SPIDER_COLS, SPIDER_COL_KEYS, spiderCell, spiderSortValue, sortCodes, fmtFloatValue } from '../src/analysis/gantt/spiderCols.js';
 import { availableProfiles, defaultProfile, effectiveProfile, normalizeCalc, saveSpiderCalc, loadSpiderCalc, SPIDER_CALC_KIND } from '../src/projects/spiderCalc.js';
@@ -672,6 +672,29 @@ if (DIR) {
   }
   NW2.cleanup();
 }
+
+// ---- RCS-009 / RCS-001: levelling from a previous version (opts.previous)
+// ASSUMPTIONS (PRD 6.9 only says the order comes from the start dates of a chosen version; no export uses it): the priority value of an activity is its start in the chosen
+// version (the field and direction are replaced by it) while its duration is unchanged and the version has it; a changed duration or a new activity falls back to the normal
+// key (the field value, Mon 8 h here); the ties then break as always (Prior, shorter duration, float, order). The version is given as previousVersionOf(run).
+// Hand calculation (R1 capacity 1, Mon-Fri 8 h days, Monday 2024-01-01), A B C 8 h each, no links:
+//  version 1: all three start on Monday in the field, tie, order A B C: A Mon, B Tue, C Wed.
+//  version 2: C is now 16 h (changed). Without the option: Monday tie, shorter first, A Mon, B Tue, C Wed-Thu.
+//  With version 1: A key Mon (its start), B key Tue (its start), C falls back to its own early start Mon: C is after A (A is shorter, tie) and before B: A Mon, C Tue-Wed, B Thu.
+t('previous version: the order follows the start dates of the chosen version, a changed activity falls back to the normal key', () => {
+  const mk = (cH) => SP.spiderToProject(build({ acts: [act('A', 8), act('B', 8), act('C', cH)], links: [], over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1'), asg('C', 'R1')] } })).project;
+  const v1 = runSpiderLevel(mk(8), {}), g = (run, c) => iso(run.rows.get(c).S).slice(5, 10);
+  eq(['A', 'B', 'C'].map(c => g(v1, c)).join(' '), '01-01 01-02 01-03', 'version 1: A Mon, B Tue, C Wed');
+  const prev = previousVersionOf(v1), p2 = mk(16);
+  const plain = runSpiderLevel(p2, {});
+  eq(['A', 'B', 'C'].map(c => g(plain, c)).join(' '), '01-01 01-02 01-03', 'version 2 without the option: A Mon, B Tue, C Wed (-Thu)');
+  const on = runSpiderLevel(p2, { previous: prev });
+  eq(['A', 'B', 'C'].map(c => g(on, c)).join(' '), '01-01 01-04 01-02', 'with version 1: A Mon, C Tue-Wed, B Thu');
+  const same = runSpiderLevel(mk(8), { previous: prev });
+  eq(JSON.stringify([...same.rows.values()].map(r => [r.S, r.F])), JSON.stringify([...v1.rows.values()].map(r => [r.S, r.F])), 'an unchanged project replays version 1');
+  eq(JSON.stringify([...runSpiderLevel(p2, { previous: {} }).rows.values()].map(r => [r.S, r.F])), JSON.stringify([...plain.rows.values()].map(r => [r.S, r.F])), 'no starts = option absent');
+  ok(!('previous' in normalizeLevelOptions({})), 'the normalised options carry no previous version unless given');
+});
 
 console.log(`\n${fails ? '✗' : '✓'} spider-app suite ${fails ? 'FAILED' : 'passed'} (${passes} checks${fails ? ', ' + fails + ' failed' : ''})`);
 process.exit(fails ? 1 : 0);
