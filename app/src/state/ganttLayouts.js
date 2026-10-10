@@ -17,6 +17,7 @@ import { addAnnotation, removeAnnotation } from '../analysis/gantt/svgExport.js'
 import { reportFailure } from '../util/safe.js';
 
 const T = (k, v) => tr('gs.' + k, v);
+const trOr = (k) => { const s = tr(k); return s === k ? '' : s; }; // '' when the key has no string (the older built-in layouts keep their plain name)
 // everything a layout saves (SPG-30): all settings keys plus the table-side state
 const SAVED_KEYS = Object.keys(DEFAULT_SETTINGS);
 const TABS = ['show', 'time', 'links', 'colors', 'labels', 'rows', 'diagrams'];
@@ -217,7 +218,7 @@ export const ganttLayoutActions = {
       gtPanelOpen: !!gt.panel, gtPanelTab: gt.panel || 'show', gtPanelSections: sections[gt.panel || 'show'] || [],
       gtPanelOpenFn: () => this.gtOpenPanel(), gtPanelClose: () => this.gtClosePanel(),
       gtPanelTabs: TABS.map(k => ({ key: k, label: T('tab.' + (k === 'diagrams' ? 'diagrams' : k)), on: (gt.panel || 'show') === k, onClick: () => this.gtSetTab(k) })),
-      gtLayoutOpts: layouts.map(l => ({ id: l.id, label: (l.scope === 'project' && !l.builtin ? T('shared') + ' · ' : '') + l.name })),
+      gtLayoutOpts: layouts.map(l => ({ id: l.id, label: (l.scope === 'project' && !l.builtin ? T('shared') + ' · ' : '') + (l.builtin && trOr('ws.rvux.lay.' + l.id) || l.name), title: l.builtin ? trOr('ws.rvux.layd.' + l.id) : '' })),
       gtLayoutId: gt.layoutId || '', gtLayoutPick: id => this.gtApplyLayout(id),
       gtLayoutMine: !!(cur && !cur.builtin && cur.scope === 'user' && cur.owner === this.gtUser()),
       gtLayoutShared: !!(cur && cur.scope === 'project' && !cur.builtin), gtIsAdmin: this.gtIsAdmin(),

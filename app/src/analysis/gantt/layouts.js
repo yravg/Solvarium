@@ -23,6 +23,12 @@ export function makeLayout({ name, settings, owner, project, scope = 'user', id 
 const BUILTIN = [
   ['b:planner', 'Planner (CPM)', { floatKind: 'tf', showCompared: true }],
   ['b:critical', 'Critical path', { colorPreset: 'criticality', drivingBold: true, longestPath: true, showAlap: true, labelFields: ['name', 'dur', 'tf'] }],
+  // more critical path views (owner request 2026-10-10): display settings only, 'b:critical' above stays as it was
+  ['b:critical-driving', 'Critical path: driving links only', { colorPreset: 'criticality', links: true, linkDrivingOnly: true, drivingBold: true, longestPath: true, labelFields: ['name', 'tf'] }],
+  ['b:critical-float', 'Critical and near-critical (by float)', { colorPreset: 'float', sortKey: 'tf', sortDir: 'asc', floatKind: 'tf', labelFields: ['name', 'tf', 'ff'] }],
+  ['b:critical-wbs', 'Critical path by WBS', { colorPreset: 'criticality', structure: 'wbs', wbs: true, expandLevel: 1, groupInsight: 'critical', groupTint: true, showGroupBars: true, labelFields: ['name', 'tf'] }],
+  ['b:critical-resource', 'Critical path with resources', { colorPreset: 'criticality', drivingBold: true, longestPath: true, panels: ['workload'], histAvail: true, highlightOver: true, labelFields: ['name', 'res', 'tf'] }],
+  ['b:critical-logic', 'Critical path: logic of the selected activity', { colorPreset: 'criticality', links: true, linkBeam: true, drivingBold: true, labelFields: ['name', 'dur', 'tf'], tipFields: ['id', 'name', 'es', 'ls', 'tf', 'ff', 'drv'] }],
   ['b:progress', 'Progress update', { progressField: 'phys', twoTone: true, labelFields: ['name', 'pct'] }],
   ['b:resource', 'Resource loading', { panels: ['workload'], histAvail: true, colorPreset: 'resource' }],
   ['b:baseline', 'Baseline comparison', { showCompared: true, showOnlyInCompared: true, compareKey: 'baseline', labelFields: ['name', 'sd', 'fd'] }],
