@@ -22,8 +22,8 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { analysisDates } from '../src/analysis/parity/api.js';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
-import { spiderParity } from '../src/analysis/parity/spiderParity.js';
-import { spiderFixture, SPIDER_KEYS, SPIDER_PROGRESS_KEYS } from './fixtures.mjs';
+import { spiderParity, spiderParityRsc } from '../src/analysis/parity/spiderParity.js';
+import { spiderFixture, SPIDER_KEYS, SPIDER_PROGRESS_KEYS, SPIDER_PROGRESS_RSC_KEYS } from './fixtures.mjs';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -431,6 +431,15 @@ console.log('fixture gate, in-progress exports (SPIDER_PROGRESS_KEYS)');
     t(`${key}: the stored dates, floats and project dates of the in-progress export reproduce`, () => {
       const p = spiderParity(SP.spiderToProject(readFileSync(file, 'utf8').replace(/^﻿/, '')).project);
       ok(!!p && p.state === 'passed', `${key}: parity card passed (state ${p && p.state})`);
+      for (const [k, [got, want]] of Object.entries(p.fields)) ok(got >= want, `${key}: ${k} ${got}/${want}`);
+      for (const x of p.project || []) ok(x.ok, `${key}: project ${x.f}`);
+    });
+  }
+  const foundRsc = SPIDER_PROGRESS_RSC_KEYS.map(k => [k, spiderFixture(k)]).filter(([, f]) => existsSync(f));
+  for (const [key, file] of foundRsc) {
+    t(`${key}: the levelled dates and project dates of the in-progress resource-constrained export reproduce (RSC card)`, () => {
+      const p = spiderParityRsc(SP.spiderToProject(readFileSync(file, 'utf8').replace(/^﻿/, '')).project);
+      ok(!!p && p.state === 'passed', `${key}: RSC parity card passed (state ${p && p.state})`);
       for (const [k, [got, want]] of Object.entries(p.fields)) ok(got >= want, `${key}: ${k} ${got}/${want}`);
       for (const x of p.project || []) ok(x.ok, `${key}: project ${x.f}`);
     });

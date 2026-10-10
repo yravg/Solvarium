@@ -26,6 +26,8 @@ export const SPIDER_KEYS = ['spider-client-a', 'spider-client-b', 'spider-client
 export const spiderFixture = (key) => (process.env.AIRL_SPIDER_DIR ? (/^([a-z]:)?\//i.test(spiderNames[key] || '') ? spiderNames[key] : SPIDER_DIR + (spiderNames[key] || 'unmapped/' + key)) : '/nonexistent/spider/' + key);
 // In-progress exports (actual dates + data date CurTime; test-spider-minute-cpm.mjs section 12): CPM exports whose stored dates the progress rules reproduce.
 export const SPIDER_PROGRESS_KEYS = ['spider-progress-cpm-1', 'spider-progress-cpm-2', 'spider-progress-cpm-3', 'spider-progress-cpm-5'];
+// ... and the resource-levelled in-progress exports (RSC Advance / Optimization Plus, scored by the RSC parity card: levelled start and finish, project dates)
+export const SPIDER_PROGRESS_RSC_KEYS = ['spider-progress-cpm-4', ...[1, 2, 3, 4, 5].flatMap(n => ['spider-progress-rsc-' + n, 'spider-progress-opt-' + n])];
 
 // Spider float-set gate (test-spider-floats.mjs): the exports that carry the float / super / flex columns.
 //   CPM exports ('-cpd' = with the drag / super / flex options): the CPM of the file is scored against them;
