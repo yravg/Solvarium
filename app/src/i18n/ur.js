@@ -92,7 +92,7 @@ export default {
   "spider.rebuild_failed": "Spider منظر دوبارہ نہیں بنایا جا سکا: {reason}", "spider.rebuild_too_big": "دوبارہ بنایا گیا ماخذ محفوظ رکھنے کے لیے بہت بڑا ہے", "spider.parity_hd": "SPIDER مطابقت",
   "spider.parity_sub": "براہِ راست حساب کا موازنہ ان اقدار سے جو Spider نے فائل میں برآمد کیں · رواداری {tol} گھنٹے", "spider.parity_state_passed": "کامیاب · 100 %", "spider.parity_state_failed": "فرق",
   "spider.parity_state_edited": "درآمد کے بعد ترمیم شدہ", "spider.parity_state_stale": "پرانا", "spider.parity_state_nothing": "موازنے کے لیے کچھ نہیں",
-  "spider.parity_nothing": "اس فائل میں Spider کی حساب کی ہوئی کوئی اقدار (تاریخیں، فلوٹ، drag) نہیں، اس لیے موازنے کے لیے کچھ نہیں۔", "spider.parity_edited": "درآمد کے بعد {n} ترامیم: فائل کی اقدار ان سے پہلے کے شیڈول کو ظاہر کرتی ہیں، اس لیے فرق متوقع ہیں۔", "spider.parity_activities": "سرگرمیاں",
+  "spider.parity_nothing": "اس فائل میں Spider کی حساب کی ہوئی کوئی اقدار (تاریخیں، فلوٹ، drag) نہیں، اس لیے موازنے کے لیے کچھ نہیں۔", "spider.parity_edited": "درآمد کے بعد {n} ترامیم: فائل کی اقدار ان سے پہلے کے شیڈول کو ظاہر کرتی ہیں، اس لیے فرق متوقع ہیں۔", "spider.parity_stale_export": "پرانی برآمد: {of} میں سے {n} شروع نہ ہوئی سرگرمیوں کی فائل میں ابتدا ان کی ڈیٹا تاریخ ({dataDate}) سے پہلے ہے، سب سے پہلی {exportedStart}۔ Spider نے یہ اقدار کسی اور ڈیٹا تاریخ پر حساب کی تھیں، اس لیے یہ فائل انہیں دوبارہ پیدا نہیں کر سکتی۔", "spider.parity_activities": "سرگرمیاں",
   "spider.pf_ES": "جلد ترین آغاز", "spider.pf_EF": "جلد ترین اختتام", "spider.pf_LS": "تاخیر سے آغاز",
   "spider.pf_LF": "تاخیر سے اختتام", "spider.pf_TF": "کل فلوٹ", "spider.pf_FF": "آزاد فلوٹ",
   "spider.pf_crit": "نازک", "spider.pf_drag": "DRAG", "spider.pp_start": "منصوبے کا آغاز",
