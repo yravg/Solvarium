@@ -162,6 +162,104 @@ eq(applyProps(P0, 'A4', f0, ctx).changed, [], 'an untouched form changes nothing
   ok(a.spider.factStart === sd(2024, 1, 3, 8) && b.spider.factFin === sd(2024, 1, 4, 17), 'FactStart / FactFin kept from the Spider file');
 }
 
+// ---------------------------------------------------------------- F01 Part A: Data, Resources and Switch / Trigger pages at Spider parity
+section('F01 Part A: Data, Resources, Switch / Trigger');
+{
+  const RM = await import('../src/workspace/logic/resModel.js'), CR = await import('../src/workspace/logic/crews.js');
+  const { calcAssignment, engineGated } = await import('../src/workspace/logic/activityProps.js');
+  const { build, act, link } = await import('./spider-synth.mjs'), SPI = await import('../src/io/spider.js');
+  const A = (p, id) => p.activities.find(a => a.id === id);
+  const actRow = (p, id) => p.spiderSource.activities.find(r => String(r.Code) === id);
+  const f4 = propsOf(P0, 'A4', ctx);
+
+  // Type list: six types
+  { const r = applyProps(P0, 'A4', { ...f4, dph: 'Switch' }, ctx), a = A(r.project, 'A4');
+    ok(!r.errors.length && a.dph === 'Switch' && a.dur === 0 && a.sw.state === 'Yes' && propsOf(r.project, 'A4', ctx).dph === 'Switch', 'Type Switch: zero duration, state Yes, read back');
+    ok(solve(r.project).ok, 'a project with a switch solves');
+    const t = applyProps(r.project, 'A4', { ...propsOf(r.project, 'A4', ctx), dph: 'Trigger' }, ctx);
+    ok(A(t.project, 'A4').dph === 'Trigger' && A(t.project, 'A4').trig.prob === 30 && propsOf(t.project, 'A4', ctx).trigProb === '30', 'Switch -> Trigger: probability 30 default');
+    const back = applyProps(t.project, 'A4', { ...propsOf(t.project, 'A4', ctx), dph: 'Duration', dur: '6' }, ctx);
+    ok(propsOf(back.project, 'A4', ctx).dph === 'Duration' && A(back.project, 'A4').dur === 6, 'Trigger -> Duration with a duration');
+  }
+  // Volume [Remaining]
+  { const r = applyProps(P0, 'A4', { ...f4, volume: '100', volDone: '40', volUnit: 'm3' }, ctx), a = A(r.project, 'A4'), g = propsOf(r.project, 'A4', ctx);
+    ok(!r.errors.length && a.volume === 100 && a.vol.plan === 100 && a.vol.done === 40 && g.volRem === '60' && g.volDone === '40', 'volume 100, done 40: remaining 60');
+    ok(applyProps(P0, 'A4', { ...f4, volume: '10', volDone: '40' }, ctx).errors[0].field === 'volDone', 'done above the plan rejected');
+  }
+  // target dates, risk code, Monte Carlo flag
+  { const r = applyProps(P0, 'A4', { ...f4, targetStart: '2024-07-22', targetFin: '2024-08-02', riskCode: 'R-12', mc: true }, ctx), g = propsOf(r.project, 'A4', ctx);
+    ok(!r.errors.length && g.targetStart === '2024-07-22' && g.targetFin === '2024-08-02' && g.riskCode === 'R-12' && g.mc === true, 'target start / finish, risk code, Monte Carlo flag stored and read back');
+    ok(applyProps(P0, 'A4', { ...f4, targetStart: '2024-08-02', targetFin: '2024-07-22' }, ctx).errors[0].field === 'targetFin', 'target finish before target start rejected');
+    ok(solve(r.project).makespanWd === base.makespanWd, 'target dates do not move the CPM');
+  }
+  // engine-gated fields are shown, never faked
+  { const g = engineGated(P0, 'A4'); eq(g.map(x => x.key), ['split', 'continuous', 'adjust', 'relPriority'], 'four engine-gated fields'); ok(g.every(x => x.engine === 'off'), 'all flagged engine support off'); }
+  // Resources: add, remove, Prod / Load / Variable / Team / type key (F11 store on a day-grid project)
+  { const g = propsOf(P0, 'A4', ctx);
+    ok(g.asg.EXC.load === '100' && g.asg.EXC.prod === '' && g.asg.EXC.variable === false, 'assignment defaults: load 100, no prod, not variable');
+    const r = applyProps(P0, 'A4', { ...g, asg: { ...g.asg, EXC: { ...g.asg.EXC, prod: '12.5', load: '80', loadMin: '50', variable: true, numberMin: '1', team: 'T1', typeKey: 'ZEM_EX' } } }, ctx);
+    const h = propsOf(r.project, 'A4', ctx).asg.EXC;
+    ok(!r.errors.length && h.prod === '12.5' && h.load === '80' && h.loadMin === '50' && h.variable === true && h.numberMin === '1' && h.team === 'T1' && h.typeKey === 'ZEM_EX', 'Prod, Load, LoadMin, Variable, NumberMin, Team, type key stored and read back');
+    ok(RM.readAssignments(r.project).rows.find(x => x.key === 'A4|r|EXC').prod === 12.5, 'F11 reads the same value');
+    ok(applyProps(P0, 'A4', { ...g, asg: { ...g.asg, EXC: { ...g.asg.EXC, load: '120' } } }, ctx).errors[0].field === 'asg.EXC', 'load above 100 % rejected');
+    const add = applyProps(P0, 'A4', { ...g, req: { ...g.req, STL: '2' } }, ctx);
+    ok(!add.errors.length && A(add.project, 'A4').req.STL === 2 && propsOf(add.project, 'A4', ctx).asg.STL, 'add an assignment (STL x 2)');
+    const rm = applyProps(P0, 'A4', { ...g, req: { ...g.req, LAB: '' } }, ctx);
+    ok(!('LAB' in A(rm.project, 'A4').req) && !propsOf(rm.project, 'A4', ctx).asg.LAB, 'remove an assignment (LAB)');
+    ok(/whole number/.test(applyProps(P0, 'A4', { ...g, req: { ...g.req, EXC: '2.5' } }, ctx).errors[0].msg), 'day grid holds whole units');
+    ok(solve(add.project).ok, 'project with the edited assignments solves');
+  }
+  // Calculate workload / productivity (ASG-002): vol 64 over 8 d x 8 h = 64 h; 1 per unit-hour x 2 units -> workload 50 %; at 100 % load the rate is 0.5 per unit-hour
+  { const g = { ...propsOf(P0, 'A4', ctx), volume: '64' }; g.asg = { ...g.asg, EXC: { ...g.asg.EXC, prod: '1' } };
+    const w = calcAssignment(P0, 'A4', g, 'EXC', 'workload'); ok(w.ok && Math.abs(w.value - 50) < 1e-9, 'Calculate workload = 50 % (' + w.value + ')');
+    const p = calcAssignment(P0, 'A4', g, 'EXC', 'productivity'); ok(p.ok && Math.abs(p.value - 0.5) < 1e-9, 'Calculate productivity = 0.5 per unit-hour (' + p.value + ')');
+    ok(!calcAssignment(P0, 'A4', { ...g, volume: '' }, 'EXC', 'workload').ok, 'no volume: nothing to calculate');
+  }
+  // crews
+  { const c = CR.addCrew(P0, { code: 'CRW1', name: 'Dig crew', members: [{ kind: 'R', code: 'EXC', units: 1, load: 100 }, { kind: 'R', code: 'LAB', units: 2, load: 100 }] });
+    ok(c.project, 'crew made (' + (c.error || '') + ')'); const pc = c.project, g = propsOf(pc, 'A5', ctx);
+    eq(g.crews, [], 'no crew on A5');
+    const r = applyProps(pc, 'A5', { ...g, crews: ['CRW1'] }, ctx);
+    ok(!r.errors.length && propsOf(r.project, 'A5', ctx).crews.join() === 'CRW1', 'assign a crew');
+    const u = applyProps(r.project, 'A5', { ...propsOf(r.project, 'A5', ctx), crews: [] }, ctx);
+    ok(!u.errors.length && propsOf(u.project, 'A5', ctx).crews.length === 0, 'unassign it');
+  }
+  // Switch / Trigger page: state, formula, outgoing-link conditions, trigger probability and Monte Carlo
+  { const sw = applyProps(P0, 'A4', { ...f4, dph: 'Switch' }, ctx).project, g = propsOf(sw, 'A4', ctx);
+    eq(Object.keys(g.cond).sort(), ['A6|SS', 'A7|FS'], 'two outgoing links listed'); eq(g.cond['A7|FS'], 'Always', 'default condition Always');
+    const r = applyProps(sw, 'A4', { ...g, cond: { ...g.cond, 'A7|FS': 'No' }, swState: 'No' }, ctx);
+    ok(!r.errors.length && propsOf(r.project, 'A4', ctx).swState === 'No' && propsOf(r.project, 'A4', ctx).cond['A7|FS'] === 'No', 'state No and link condition No stored');
+    ok(!A(r.project, 'A7').cancelled && solve(r.project).ok, 'link A7 (condition No) is taken when the state is No');
+    const r2 = applyProps(sw, 'A4', { ...g, cond: { ...g.cond, 'A7|FS': 'Yes' }, swState: 'No' }, ctx);
+    ok(A(r2.project, 'A7').cancelled === true, 'condition Yes with state No: A7 is cancelled (branch not taken)');
+    const f = applyProps(sw, 'A4', { ...g, swMode: 'formula', swFormula: 'Dur[A5] > 3' }, ctx);
+    ok(!f.errors.length && propsOf(f.project, 'A4', ctx).swState === 'Yes' && A(f.project, 'A4').sw.mode === 'formula', 'formula mode: Dur[A5] > 3 is Yes');
+    ok(applyProps(sw, 'A4', { ...g, swMode: 'formula', swFormula: 'Dur[' }, ctx).errors[0].field === 'swFormula', 'a bad formula is an error on the field');
+    const tr = applyProps(P0, 'A4', { ...f4, dph: 'Trigger' }, ctx).project, tg = propsOf(tr, 'A4', ctx);
+    const t = applyProps(tr, 'A4', { ...tg, trigProb: '45', trigMc: false, trigDesc: 'Rain' }, ctx), h = propsOf(t.project, 'A4', ctx);
+    ok(!t.errors.length && h.trigProb === '45' && h.trigMc === false && h.trigDesc === 'Rain' && h.mc === false, 'trigger probability 45, Monte Carlo off');
+    ok(applyProps(tr, 'A4', { ...tg, trigProb: '150' }, ctx).errors[0].field === 'trigProb', 'probability above 100 rejected');
+  }
+  // Spider project: the same edits land in the Spider source
+  { const sp = SPI.spiderToProject(build({ acts: [act('P', 16), act('Q', 8), act('R', 8)], links: [link('P', 'Q'), link('P', 'R')], over: { resources: [{ Code: 'R1', Name: 'Crew', Calen: 'CAL', Number: '4' }], assigns: [{ OperCode: 'Q', ResCode: 'R1', Number: '2', Load: '100' }] } })).project;
+    const sctx = { E, day0: Date.UTC(2024, 0, 1), spider: true }, g = propsOf(sp, 'Q', sctx);
+    ok(g.asg.R1 && g.req.R1 === '2', 'Spider assignment read: R1 x 2');
+    const r = applyProps(sp, 'Q', { ...g, req: { ...g.req, R1: '2.5' }, asg: { ...g.asg, R1: { ...g.asg.R1, load: '60', variable: true, loadMin: '30' } } }, sctx);
+    const row = r.project.spiderSource.assigns.find(x => x.OperCode === 'Q' && x.ResCode === 'R1');
+    ok(!r.errors.length && row.Number === '2.5' && row.Load === '60' && row.Variable === 'Yes' && row.LoadMin === '30', 'Spider source: Number 2.5 (fractions allowed), Load 60, LoadMin 30, Variable Yes');
+    ok(propsOf(r.project, 'Q', sctx).req.R1 === '2.5', 'the precise number reads back');
+    const s2 = applyProps(sp, 'P', { ...propsOf(sp, 'P', sctx), dph: 'Switch' }, sctx);
+    ok(!s2.errors.length && actRow(s2.project, 'P').DPH === 'Switch' && actRow(s2.project, 'P').f_SwitchState === 'Yes', 'Spider source: P is a Switch with state Yes');
+    const s3 = applyProps(s2.project, 'P', { ...propsOf(s2.project, 'P', sctx), cond: { 'Q|FS': 'No' } }, sctx);
+    ok(s3.project.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'Q').f_LinkCondition === 'No', 'Spider source: link P -> Q condition No');
+    const v = applyProps(sp, 'Q', { ...propsOf(sp, 'Q', sctx), volume: '30', volDone: '10' }, sctx);
+    ok(actRow(v.project, 'Q').VolPlan === '30' && actRow(v.project, 'Q').VolDone === '10', 'Spider source: VolPlan 30, VolDone 10');
+    const m = applyProps(sp, 'Q', { ...propsOf(sp, 'Q', sctx), mc: true }, sctx);
+    ok(actRow(m.project, 'Q').f_DoMC === 'Yes', 'Spider source: f_DoMC Yes');
+    eq(engineGated(sp, 'Q').map(x => x.value), ['', '', '', ''], 'engine-gated values read from the source (none set)');
+  }
+}
+
 // ---------------------------------------------------------------- F49 formula language
 section('F49 formula language and user fields');
 {
