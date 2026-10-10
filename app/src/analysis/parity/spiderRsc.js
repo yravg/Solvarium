@@ -67,6 +67,9 @@ export function readSpiderResourceModel(input) {
   const sp = parseSpiderJSON(input);
   const resources = new Map();
   for (const r of sp.resources || []) resources.set(String(r.Code), { code: String(r.Code), name: String(r.Name || r.Code), capacity: Math.max(num(r.Number, 1), 1), cal: r.Calen ? String(r.Calen) : null, use: String(r.f_UseInSched || 'Yes') !== 'No' });
+  // F57 availability (source.schedmate.availability = { code: [{ s, f, cap }] }, written by workspace/logic/periods.js applyAvailability); absent = constant Number
+  const av = (sp.schedmate && sp.schedmate.availability) || {};
+  for (const [code, list] of Object.entries(av)) if (resources.has(code) && Array.isArray(list) && list.length) resources.get(code).avail = list;
   const skills = new Map();
   for (const s of sp.resourcesSkills || []) {
     const allowed = parseContentCodes(s.ContentCodes).filter(i => i.kind === 'R' && resources.has(i.code) && resources.get(i.code).use).map(i => i.code);
@@ -117,18 +120,24 @@ export function segmentsOf(c, s, n) {
 
 // first moment the demand does not fit inside the candidate's working segments: { next, blocker } = finish of the earliest-finishing
 // occupant active there. An occupant works on its own working segments (o.segs), or on its whole span ([s, f), the 'span' variant).
-function firstConflict(segs, occ, req, cap, spanOcc) {
+// av (optional, F57 availability): [{ s, f, cap }] sorted instants, the Number of the resource inside [s, f) is cap. Inside such a stretch a
+// demand above cap that no occupant explains jumps to the stretch end (blocker null); without av the code below is the original.
+function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
   const live = (o, l, r) => (spanOcc ? o.s < r && o.f > l : o.segs.some(([x, y]) => x < r && y > l));
+  const capOf = (l) => { let c = cap, end = null; if (av) for (const p of av) if (p.s <= l && l < p.f) { c = p.cap; end = p.f; } return { c, end }; };
   for (const [a, b] of segs) {
     const ov = occ.filter(o => o.s < b && o.f > a);
-    if (!ov.length) continue;
+    if (!ov.length && !av) continue;
     const pts = new Set([a, b]);
     for (const o of ov) { if (spanOcc) { pts.add(Math.max(a, o.s)); pts.add(Math.min(b, o.f)); } else for (const [x, y] of o.segs) { if (x < b && y > a) { pts.add(Math.max(a, x)); pts.add(Math.min(b, y)); } } }
+    if (av) for (const p of av) { if (p.s > a && p.s < b) pts.add(p.s); if (p.f > a && p.f < b) pts.add(p.f); }
     const P = [...pts].sort((x, y) => x - y);
     for (let k = 0; k + 1 < P.length; k++) {
       const l = P[k], r = P[k + 1]; if (l >= r) continue;
-      const act = ov.filter(o => live(o, l, r));
-      if (act.reduce((s, o) => s + o.u, 0) + req > cap + 1e-9) { let bl = act[0]; for (const o of act) if (o.f < bl.f) bl = o; return { next: bl.f, blocker: bl.code, at: l }; }
+      const act = ov.filter(o => live(o, l, r)), cp = capOf(l);
+      if (cp.end != null && req > cp.c + 1e-9) return { next: cp.end, blocker: null, at: l };
+      if (!act.length) continue;
+      if (act.reduce((s, o) => s + o.u, 0) + req > cp.c + 1e-9) { let bl = act[0]; for (const o of act) if (o.f < bl.f) bl = o; return { next: bl.f, blocker: bl.code, at: l }; }
     }
   }
   return null;
@@ -201,7 +210,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
         const s0 = c.startAt(cur), segs = segmentsOf(c, s0, rem);
         let at = null, next = null, who = null;
         for (const a of dem.fixed) {
-          const cf = firstConflict(segs, occ.get(a.res) || [], a.units, model.resources.get(a.res).capacity, o.occupancy === 'span');
+          const cf = firstConflict(segs, occ.get(a.res) || [], a.units, model.resources.get(a.res).capacity, o.occupancy === 'span', model.resources.get(a.res).avail);
           if (cf && (at == null || cf.at < at)) { at = cf.at; next = cf.next; who = { code: cf.blocker, resource: a.res }; }
         }
         const run = at == null ? rem : Math.max(0, c.idx(at) - c.idx(s0));
@@ -275,7 +284,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
         let blk = null; chosen = []; const fails = [];
         for (const a of dem.fixed) {
           const r = model.resources.get(a.res);
-          const cf = firstConflict(segs, occ.get(a.res) || [], a.units, r.capacity, o.occupancy === 'span');
+          const cf = firstConflict(segs, occ.get(a.res) || [], a.units, r.capacity, o.occupancy === 'span', r.avail);
           if (cf) { if (!blk) { blk = cf; lastRes = a.res; } fails.push({ resource: a.res, next: cf.next, blocker: cf.blocker }); continue; }
           chosen.push(a);
         }
@@ -283,7 +292,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
           let pick2 = null, best = null;
           for (const rc of p.allowed) {
             const mine = chosen.filter(x => x.res === rc).map(x => ({ s: start, f: finish, u: x.units, code: t.code, segs }));
-            const cf = firstConflict(segs, [...(occ.get(rc) || []), ...mine], p.units, model.resources.get(rc).capacity, o.occupancy === 'span');
+            const cf = firstConflict(segs, [...(occ.get(rc) || []), ...mine], p.units, model.resources.get(rc).capacity, o.occupancy === 'span', model.resources.get(rc).avail);
             if (!cf) { pick2 = rc; break; }
             if (!best || cf.next < best.next) best = cf;
           }
@@ -326,7 +335,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   const code2i = new Map(tasks.map((t, i) => [t.code, i])), fsPairs = new Set(links.filter(l => l.type === 'FS').map(l => l.from + '>' + l.to));
   const gen = [], seen = new Set();
   for (const i of order) {
-    const d = delay[i]; if (!d || d.kind !== 'resource') continue;
+    const d = delay[i]; if (!d || d.kind !== 'resource' || d.blocker == null) continue; // blocker null: the shortage is an availability period
     const b = code2i.get(d.blocker), key = b + '>' + i;
     if (fsPairs.has(key) || seen.has(key)) continue;
     seen.add(key); gen.push({ from: b, to: i, pred: d.blocker, succ: tasks[i].code, resource: d.resource, delayMs: d.delayMs });
