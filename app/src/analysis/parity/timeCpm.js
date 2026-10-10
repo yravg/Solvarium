@@ -178,7 +178,7 @@ export function solveTimeCpm(net, over = {}) {
   const o = net.options || {};
   const P = prepared(net);
   if (!P.order) return { ok: false, error: 'loop in logic', loops: P.loops };
-  if (o.profile === 'spider') return solveSpiderCpm(net, over, P);
+  if (o.profile === 'spider') return solveSpiderPlaced(net, over, P);
   const n = tasks.length, dd = net.dataDate;
   const durOf = over.dur ? (i) => (i in over.dur ? over.dur[i] : tasks[i].dur) : (i) => tasks[i].dur;
   const calOf = (i) => cals[tasks[i].cal];
@@ -467,6 +467,17 @@ export function solveTimeCpm(net, over = {}) {
 //           the project finish in the PLAIN calendar of the activity (task.plainCal; 91 h, not 80 h, in all the exports that hold a hammock).
 //           [open] several predecessors on one side take min / max: no export has a hammock with two predecessors on the same side.
 // Reference: the Spider CPM engine of the owner's Scheduling Agents project (cpm_spider.py run_cpm_engine); HANDOFF.md, 'Spider minute CPM'.
+// Backward scheduling and ALAP placement (SCH-002, opt-in; net.options.direction 'backward' + targetFinish, or net.options.asap 'alap'; both absent = solveSpiderCpm
+// untouched). The ASAP network (ES / EF / LS / LF / floats) is solved against the target finish (backward only, else the forward finish); res.placed = { ES, EF } is the
+// schedule under the option: the forward pass re-run with every late start as a start floor, so logic and the data date still win and Complete / in-progress work is not moved.
+function solveSpiderPlaced(net, over, P) {
+  const o = net.options, back = o.direction === 'backward';
+  if (!back && o.asap !== 'alap') return solveSpiderCpm(net, over, P);
+  const res = solveSpiderCpm(net, back && o.targetFinish != null ? { ...over, finishAt: o.targetFinish } : over, P);
+  const placed = solveSpiderCpm(net, { ...over, floats: false, finishAt: res.finish, floor: res.LS }, P);
+  return { ...res, placed: { ES: placed.ES, EF: placed.EF } };
+}
+
 function solveSpiderCpm(net, over, P) {
   const { tasks, cals } = net, o = net.options, n = tasks.length, dd = net.dataDate;
   const durOf = (i) => Math.max(0, over.dur && i in over.dur ? over.dur[i] : tasks[i].dur);
@@ -492,11 +503,13 @@ function solveSpiderCpm(net, over, P) {
     }
     if (t.status === 'Active' && t.actStart != null) {
       // Spider: the remaining work starts at the data date and only the finish side of the logic (FF, SF) can hold it back
+      // net.options.restoreBroken 'inProgress' (LNK-005, opt-in): FS / SS hold the remaining work back too, a broken link is restored
       let w = c.idx(dd);
       for (const l of P.pred[i]) {
-        if (l.type === 'FS' || l.type === 'SS') continue;
-        const x = c.idx(shift(l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
-        w = Math.max(w, x - d);
+        const fsSs = l.type === 'FS' || l.type === 'SS';
+        if (fsSs && o.restoreBroken !== 'inProgress') continue;
+        const x = c.idx(shift(l.type === 'FF' || l.type === 'FS' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
+        w = Math.max(w, fsSs ? x : x - d);
       }
       if (t.continuous && d > 0) w = fitContinuous(c, w, d);
       wES[i] = w; ES[i] = c.startAt(w);
@@ -506,6 +519,7 @@ function solveSpiderCpm(net, over, P) {
     if (d <= 0) {
       let v = dd; if (sDir != null) v = Math.max(v, sDir);
       for (const l of P.pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
+      if (over.floor && over.floor[i] != null) v = Math.max(v, over.floor[i]);
       ES[i] = EF[i] = settle(c, v, true); wES[i] = c.idx(ES[i]);
       continue;
     }
@@ -514,12 +528,14 @@ function solveSpiderCpm(net, over, P) {
       const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
       w = Math.max(w, l.type === 'FF' || l.type === 'SF' ? x - d : x);
     }
+    if (over.floor && over.floor[i] != null) w = Math.max(w, c.idx(over.floor[i])); // ALAP placement (solveSpiderPlaced)
     if (tasks[i].continuous) w = fitContinuous(c, w, d); // F69: no calendar break inside a continuous activity
     wES[i] = w; ES[i] = c.startAt(w); EF[i] = c.finishAt(w + d);
   }
   let finish = -Infinity;
   for (let i = 0; i < n; i++) if (EF[i] != null && !isHam(i)) finish = Math.max(finish, EF[i]);
   if (finish === -Infinity) finish = dd;
+  if (over.finishAt != null) finish = over.finishAt; // backward scheduling: the target finish is the ceiling of the backward pass
 
   // ---- backward pass
   for (let k = P.order.length - 1; k >= 0; k--) {

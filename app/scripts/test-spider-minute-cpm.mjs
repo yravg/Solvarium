@@ -405,6 +405,75 @@ export function scoreSpider(spj) {
   });
   return { n, nFF, cnt, miss, finish: res.finish, ok: res.ok };
 }
+// ---------------------------------------------------------------- 12. LNK-005 restore broken dependencies (opt-in, net.options.restoreBroken)
+// ASSUMPTIONS (the Spider PRD names the option, 'Restore broken dependencies for progressed activities: All / Except in-progress / In-progress only / None',
+// but gives no calculation rule): 'inProgress' = the In-progress-only mode: the REMAINING work of a started activity is also held back by its FS / SS
+// logic (the predecessor's lag-shifted finish / start), so a successor that started before its predecessor finished is pushed after it. Complete work keeps
+// its actuals. The lag counts as on any other link. 'none' (and the option absent) is the Spider default: the link stays broken. Data date Wed 2024-01-03 08:00.
+const solveWith = (net, o, over) => { net.options = { ...net.options, ...o }; return solveTimeCpm(net, over); };
+const at = (net, res, code) => { const i = net.tasks.findIndex(x => x.code === code); return { ES: iso(res.ES[i]), EF: iso(res.EF[i]), LS: iso(res.LS[i]), TF: res.TF[i] / (3600000 / net.unit), plES: res.placed ? iso(res.placed.ES[i]) : null, plEF: res.placed ? iso(res.placed.EF[i]) : null }; };
+t('restore broken links: in progress successors started before their predecessor finished are pushed after it (FS and SS); none keeps the link broken', () => {
+  const mk = () => NW.networkFromSpider(progSpj([
+    act('A', 8),                                                        // not started: Wed 08:00 - 17:00
+    act('B', 8, { FactStart: sd(2024, 1, 2, 8) }),                      // started Tue, before A even began: FS from A is broken
+    act('D', 8, { FactStart: sd(2024, 1, 2, 8) }),                      // started Tue: SS + 4 h from A (A starts Wed 08:00) is broken
+    act('F', 0, { DPH: 'Duration', DurPlan: '0', FactStart: sd(2024, 1, 1, 8), FactFin: sd(2024, 1, 2, 17) }),
+    act('E', 8, { FactStart: sd(2024, 1, 3, 8) }),                      // FS from the completed F: not broken
+  ], [link('A', 'B'), link('A', 'D', 'SS', 4), link('F', 'E')]));
+  let net = mk(), res = solveWith(net, {});
+  eq(at(net, res, 'B').ES, '2024-01-03 08:00', 'option absent: B restarts at the data date, A ignored'); eq(at(net, res, 'D').EF, '2024-01-03 17:00', 'option absent: D ends Wed 17:00');
+  net = mk(); res = solveWith(net, { restoreBroken: 'none' });
+  eq(at(net, res, 'B').ES, '2024-01-03 08:00', "'none': the link stays broken");
+  net = mk(); res = solveWith(net, { restoreBroken: 'inProgress' });
+  eq(at(net, res, 'B').ES, '2024-01-04 08:00', "'inProgress': B (FS A) waits for A's finish Wed 17:00 -> Thu 08:00"); eq(at(net, res, 'B').EF, '2024-01-04 17:00', 'B 8 h remaining end Thu 17:00');
+  eq(at(net, res, 'D').ES, '2024-01-03 13:00', "'inProgress': D (SS A + 4 h) starts Wed 12:00 -> next shift 13:00"); eq(at(net, res, 'D').EF, '2024-01-04 12:00', 'D: 4 h Wed + 4 h Thu -> Thu 12:00');
+  eq(at(net, res, 'E').ES, '2024-01-03 08:00', "'inProgress': E (FS from a completed F) is not broken, stays at the data date");
+  eq(at(net, res, 'A').ES, '2024-01-03 08:00', 'A itself is untouched');
+});
+
+// ---------------------------------------------------------------- 13. backward scheduling from a target finish and ALAP placement (opt-in)
+// ASSUMPTIONS (SCH-002: 'direction forward or backward from target finish, and ASAP/ALAP placement'; the PRD gives the project field DirTime and no rule):
+//  * options: net.options.direction 'backward' (+ targetFinish, the DirTime instant) or net.options.asap 'alap'; both absent = the forward CPM, byte for byte;
+//  * the target finish is the ceiling of the backward pass in place of the forward project finish (soft, like FinDir: earlier than the forward finish = negative float);
+//  * ES / EF / LS / LF / floats stay the ASAP network (Spider: float = ALAP start - ASAP start); the schedule under the option is res.placed = { ES, EF }:
+//    every not-started activity sits at its late dates and the forward pass is re-run with that as a start floor, so logic and the data date still win;
+//  * 'alap' without a target places against the forward finish; Complete and in-progress work is never moved; the per-activity Alap flag is not read.
+// Chain A (8 h) -> B (8 h) -> C (4 h) FS plus D (4 h) FS after A, from Mon 2024-01-01 08:00: forward A Mon, B Tue, C Wed 08:00-12:00 (finish Wed 12:00), D Tue 08:00-12:00.
+const chain = () => NW.networkFromSpider(build({ acts: [act('A', 8), act('B', 8), act('C', 4), act('D', 4)], links: [link('A', 'B'), link('B', 'C'), link('A', 'D')] }));
+const T = (y, m, d, h) => Date.UTC(y, m - 1, d, h);
+t('backward: a target finish equal to the forward finish gives late dates equal to the forward dates on the chain (float 0), D keeps its float', () => {
+  const net = chain(), res = solveWith(net, { direction: 'backward', targetFinish: T(2024, 1, 3, 12) });
+  for (const [c, es, ef] of [['A', '2024-01-01 08:00', '2024-01-01 17:00'], ['B', '2024-01-02 08:00', '2024-01-02 17:00'], ['C', '2024-01-03 08:00', '2024-01-03 12:00']]) {
+    const x = at(net, res, c); eq(x.ES, es, `${c} early start`); eq(x.LS, es, `${c} late start = early start`); eq(x.plES, es, `${c} placed start = forward start`); eq(x.plEF, ef, `${c} placed finish = forward finish`); eq(x.TF, 0, `${c} float 0`);
+  }
+  const D = at(net, res, 'D'); eq(D.ES, '2024-01-02 08:00', 'D early start Tue'); eq(D.TF, 8, 'D float 8 h'); eq(D.plES, '2024-01-03 08:00', 'D placed at its late start Wed 08:00'); eq(D.plEF, '2024-01-03 12:00', 'D placed finish Wed 12:00');
+});
+t('backward: a later target finish moves every placed date by the slack, the ASAP dates and the floats follow the target', () => {
+  const net = chain(), res = solveWith(net, { direction: 'backward', targetFinish: T(2024, 1, 5, 12) });
+  const A = at(net, res, 'A'), B = at(net, res, 'B'), C = at(net, res, 'C');
+  eq(A.ES, '2024-01-01 08:00', 'A early start unchanged (Mon)'); eq(A.TF, 16, 'A float 16 h against Fri 12:00'); eq(A.LS, '2024-01-03 08:00', 'A late start Wed 08:00');
+  eq(A.plES, '2024-01-03 08:00', 'A placed Wed'); eq(B.plES, '2024-01-04 08:00', 'B placed Thu'); eq(B.plEF, '2024-01-04 17:00', 'B placed finish Thu 17:00'); eq(C.plES, '2024-01-05 08:00', 'C placed Fri 08:00'); eq(C.plEF, '2024-01-05 12:00', 'C placed finish = the target Fri 12:00');
+  eq(res.finish, T(2024, 1, 5, 12), 'the project finish the floats use is the target');
+});
+t('backward: a target earlier than the forward finish gives negative float and the placed dates cannot break logic (they equal the forward dates)', () => {
+  const net = chain(), res = solveWith(net, { direction: 'backward', targetFinish: T(2024, 1, 2, 17) });
+  eq(at(net, res, 'C').TF, -4, 'C float -4 h (Wed 12:00 against Tue 17:00: one 4 h morning)'); eq(at(net, res, 'C').plES, '2024-01-03 08:00', 'C stays at its forward start'); eq(at(net, res, 'A').plES, '2024-01-01 08:00', 'A stays at Monday');
+});
+t('alap: placement without a target uses the forward finish; the critical chain stays, D slides to Wed; forward direction with a target ignores it', () => {
+  let net = chain(), res = solveWith(net, { asap: 'alap' });
+  eq(at(net, res, 'D').plES, '2024-01-03 08:00', 'D placed Wed 08:00'); eq(at(net, res, 'B').plES, '2024-01-02 08:00', 'B (critical) stays Tue'); eq(at(net, res, 'D').ES, '2024-01-02 08:00', 'D early start still Tue');
+  net = chain(); res = solveWith(net, { targetFinish: T(2024, 1, 5, 12) });
+  eq(res.placed, undefined, 'forward direction, ASAP: no placed dates'); eq(at(net, res, 'C').TF, 0, 'the target is ignored going forward');
+});
+t('backward / alap: in-progress and complete work is never moved; options absent give exactly the old result', () => {
+  const spj = () => progSpj([act('A', 0, { DPH: 'Duration', DurPlan: '0', FactStart: sd(2024, 1, 1, 8), FactFin: sd(2024, 1, 2, 17) }), act('B', 8, { FactStart: sd(2024, 1, 2, 13) }), act('C', 4)], [link('A', 'B'), link('B', 'C')]);
+  let net = NW.networkFromSpider(spj()); const base = solveTimeCpm(net);
+  const res = solveWith(net, { direction: 'backward', targetFinish: T(2024, 1, 10, 12) });
+  eq(at(net, res, 'A').plES, '2024-01-01 08:00', 'A (complete) keeps its actuals'); eq(at(net, res, 'B').plES, '2024-01-03 08:00', 'B (in progress) stays at the data date'); eq(at(net, res, 'C').plES, '2024-01-10 08:00', 'C (not started) placed at the target');
+  net = NW.networkFromSpider(spj()); const off = solveTimeCpm(net);
+  eq(JSON.stringify([off.ES, off.EF, off.LS, off.LF, off.TF, off.FF]), JSON.stringify([base.ES, base.EF, base.LS, base.LF, base.TF, base.FF]), 'a second run without options is identical'); eq(off.placed, undefined, 'no placed key');
+});
+
 console.log('fixture gate (AIRL_SPIDER_DIR)');
 {
   const found = SPIDER_KEYS.map(k => [k, spiderFixture(k)]).filter(([, f]) => existsSync(f));
