@@ -117,3 +117,13 @@ export function moveBar(order, id, target, after) {
   rest.splice(rest.indexOf(target) + (after ? 1 : 0), 0, id);
   return rest;
 }
+// Where a toolbar lands when the pointer is let go outside the ribbon row. Left and right are the screen edges; below the row is the bottom edge.
+export function dropEdge(pt, box, vw) {
+  if (!pt || !box || !(vw > 0)) return null;
+  const inside = pt.x >= box.left - 12 && pt.x <= box.right + 12 && pt.y >= box.top - 12 && pt.y <= box.bottom + 12;
+  if (inside) return null;
+  if (pt.x <= 64) return 'left';
+  if (pt.x >= vw - 64) return 'right';
+  if (pt.y > box.bottom + 20) return 'bottom';
+  return null;
+}
