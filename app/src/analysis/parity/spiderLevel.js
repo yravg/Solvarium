@@ -34,7 +34,15 @@ export function normalizeLevelOptions(o = {}) {
     field: LEVEL_FIELDS.includes(o.field) ? o.field : 'start',
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
+    ...(o.previous && o.previous.starts && typeof o.previous.starts === 'object' ? { previous: o.previous } : {}), // RCS-009: levelling from a chosen version
   };
+}
+
+/** A run as the 'previous version' of the next levelling (RCS-009): { starts: { code: levelled start }, dur: { code: duration in net units } }. */
+export function previousVersionOf(run) {
+  const starts = {}, dur = {};
+  run.net.tasks.forEach((t, i) => { if (run.res.S[i] != null) { starts[t.code] = run.res.S[i]; dur[t.code] = t.dur; } });
+  return { starts, dur };
 }
 
 /** The options a run uses: o.allowExported lets a parity run name an exported* field (the state of an earlier levelling kept in the file). */
@@ -53,7 +61,7 @@ export function solveSpiderLevel(net, model, options) {
     const b = bestOfDispatchVariants(net, model, {});
     if (!b.ok) return { ok: false, error: 'no priority variant could be levelled' };
     res = b.best.res; variants = b.variants; picked = { field: b.best.field, direction: b.best.direction };
-  } else res = solveSpiderRsc(net, model, { field: options.field, direction: options.direction });
+  } else res = solveSpiderRsc(net, model, { field: options.field, direction: options.direction, ...(options.previous ? { previous: options.previous } : {}) });
   if (!res.ok) return { ok: false, error: res.error };
   // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
   const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));

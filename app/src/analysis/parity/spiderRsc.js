@@ -159,7 +159,7 @@ function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
 
 export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish', 'asapFinish', 'exportedAlapStart', 'exportedAsapStart'];
 
-// opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, members: [{ res, units }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
+// opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, members: [{ res, units }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), previous = { starts: { code: instant }, dur: { code: units } } (RCS-009, see previousVersionOf in spiderLevel.js), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
 //         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
 //         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file) }
 export function solveSpiderRsc(net, model, opts = {}) {
@@ -213,6 +213,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
     }
   };
   const fv = o.priorityValues ? o.priorityValues.slice() : tasks.map((_, i) => dir * (fieldOf(i) ?? 0));
+  // opts.previous (RCS-009): the order of a chosen version, { starts: { code: instant }, dur: { code: units } }; the start of the version replaces the field value of an
+  // activity it has and whose duration is unchanged, any other activity keeps its own key
+  if (o.previous && o.previous.starts && !o.priorityValues) tasks.forEach((t, i) => { const p = o.previous.starts[t.code], d = o.previous.dur && o.previous.dur[t.code]; if (p != null && (d == null || d === durOf(i))) fv[i] = dir * p; });
   const keyOf = (i) => {
     const k = [fv[i], -(eff || own)[i], durOf(i), logic.TF[i] ?? 0, i];
     if (relV) k.unshift(relV[i]);
