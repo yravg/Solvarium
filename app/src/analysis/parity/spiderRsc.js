@@ -256,7 +256,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
         }
         if (at == null) break;
         blockers.push({ code: who.code, resource: who.resource, conflicts: [] });
-        if (lastEnd != null) pendingBy.push(who.code);
+        if (lastEnd != null && who.code) pendingBy.push(who.code); // an availability period names no activity
         const nw = c.idx(next);
         cur = nw > cur ? nw : cur + Math.max(1, run);
       }
