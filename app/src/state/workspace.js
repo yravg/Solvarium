@@ -36,8 +36,8 @@ export const workspaceActions = {
     const auto = autoRecalcOf(edited);
     if (auto) this._calcSnap = null; else if (!this._calcSnap) this._calcSnap = { project: this.project, cpm: this.baseline };
     calcState.edited({ autoRecalc: auto, ms, n: edited.activities.length });
-    commitEdit(this, label, edited, { cpm }); // the one commit path (state/commit.js)
-    return { ok: true, cpm };
+    const r = commitEdit(this, label, edited, { cpm }); // the one commit path (state/commit.js)
+    return r.ok ? { ok: true, cpm } : { ok: false, error: r.error };
   },
   // IMP-007: above the lazy threshold (and up to LAZY.worker) the edit is on screen at once and its CPM comes back from a worker (workspace/logic/cpmBig.js), so the page
   // is never held by the solve. Until the answer the dates are the previous calculation; an answer for a project that is no longer the open one
