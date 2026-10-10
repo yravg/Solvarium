@@ -90,6 +90,7 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
     t.members = tasks.map((x, j) => (x.type !== 'wbs' && x.type !== 'loe' && under(x.wbsId) ? j : -1)).filter(j => j >= 0);
   }
   const links = []; let external = 0;
+  const extTask = new Map(T('TASK').filter(t => t.proj_id !== pid).map(t => [t.task_id, t]));
   for (const r of T('TASKPRED')) {
     const a = index[r.pred_task_id], b = index[r.task_id];
     if (a == null && b == null) continue;
@@ -97,7 +98,11 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
       // the other end is in another project of the file: P6 stores the date it imposes on this end (lag included)
       external++;
       const type = (r.pred_type || 'PR_FS').replace('PR_', '');
-      if (b != null && (type === 'FS' || type === 'SS') && ms(r.aref) != null) tasks[b].extES = Math.max(tasks[b].extES ?? -Infinity, ms(r.aref));
+      // aref is the date the other project had at the last reschedule; when that project is loaded in the same file, P6 uses its live early date
+      // (EC00530: aref 10:23, live EF 09:23, P6 ES 09:23). Not with a lag: the lag is on the link's calendar.
+      const live = b != null && num(r.lag_hr_cnt) === 0 ? ms((extTask.get(r.pred_task_id) || {})[type === 'FS' ? 'early_end_date' : 'early_start_date']) : null;
+      const eDate = live ?? ms(r.aref);
+      if (b != null && (type === 'FS' || type === 'SS') && eDate != null) tasks[b].extES = Math.max(tasks[b].extES ?? -Infinity, eDate);
       if (a != null && (type === 'FS' || type === 'FF') && ms(r.arls) != null) tasks[a].extLF = Math.min(tasks[a].extLF ?? Infinity, ms(r.arls));
       continue;
     }
