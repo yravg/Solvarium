@@ -221,7 +221,7 @@ async function xmlSection() {
 // ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
 const DAY24 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()((0||0(s|00:00|f|00:00)())))`).join('') + '))(0||Exceptions()())))';
-const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt'];
+const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt', 'expect_end_date'];
 function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00', ps = '2024-10-14 08:00' }) {
   const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None', ...so };
   return [
@@ -232,7 +232,7 @@ function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00', ps = '2024-10-14 
     '%T\tSCHEDOPTIONS', '%F\tproj_id\t' + Object.keys(sof).join('\t'), '%R\t1\t' + Object.values(sof).join('\t'),
     '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\tSYN\tSyn\t',
     '%T\tTASK', '%F\t' + TASKF.join('\t'),
-    ...tasks.map((t, k) => '%R\t' + TASKF.map(f => ({ task_id: 100 + k, proj_id: 1, wbs_id: 10, clndr_id: t.cal || 1, task_code: t.code, task_name: t.code, task_type: t.type || 'TT_Task', status_code: t.status || 'TK_NotStart', target_drtn_hr_cnt: t.h, remain_drtn_hr_cnt: t.h, cstr_type: t.cstr || '', cstr_date: t.cstrDate || '', ...(t.p6 || {}) })[f] ?? '').join('\t')),
+    ...tasks.map((t, k) => '%R\t' + TASKF.map(f => ({ task_id: 100 + k, proj_id: 1, wbs_id: 10, clndr_id: t.cal || 1, task_code: t.code, task_name: t.code, task_type: t.type || 'TT_Task', status_code: t.status || 'TK_NotStart', target_drtn_hr_cnt: t.h, remain_drtn_hr_cnt: t.h, cstr_type: t.cstr || '', cstr_date: t.cstrDate || '', expect_end_date: t.expEnd || '', ...(t.p6 || {}) })[f] ?? '').join('\t')),
     '%T\tTASKPRED', '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt',
     ...links.map(([a, b, type = 'FS', lag = 0], k) => `%R\t${k + 1}\t${100 + tasks.findIndex(t => t.code === b)}\t${100 + tasks.findIndex(t => t.code === a)}\t1\t1\tPR_${type}\t${lag}`),
     '%E'].join('\r\n');
@@ -317,8 +317,8 @@ console.log('free float');
   //   A -FS-> X : A ends Mon 17:00, X starts Mon 21/10 08:00 = Fri 17:00 on the calendar: Tue, Wed, Thu, Fri = 32 h
   //   B -SS 16 h-> Y : B starts Mon 08:00 + 16 h = Tue 17:00, Y starts Fri 17:00 = 24 h
   //   C -FF-> Z : C ends Mon 14/10 17:00, Z ends Mon 21/10 17:00 = 40 h
-  //   D -SF-> W : D starts Mon 14/10 08:00, W ends Mon 21/10 17:00 = 48 h of slack, but D's late finish is Mon 21/10 17:00
-  //               (late start = W's late finish snapped back onto a shift start, Mon 21/10 08:00), so total float 40 h caps it: 40 h
+  //   D -SF-> W : D starts Mon 14/10 08:00, W ends Mon 21/10 17:00 = 48 h of slack; D's total float is only 40 h (late finish Mon 21/10 17:00)
+  //               and P6 does not clamp free float to total float, so 48 h
   //   E -FS 24 h-> V : lag on E's 8 h calendar: Mon 17:00 + 24 h = Thu 17:00, V starts Fri 17:00 = 8 h; on the 24 h lag calendar
   //                    Mon 17:00 + 24 h = Tue 17:00 wall clock, so 24 h
   //   G, no successor: 40 h to the project finish (Mon 21/10 17:00)
@@ -326,20 +326,32 @@ console.log('free float');
   const links = [['L', 'X'], ['L', 'Y'], ['L', 'Z'], ['L', 'W'], ['L', 'V'], ['A', 'X'], ['B', 'Y', 'SS', 16], ['C', 'Z', 'FF'], ['D', 'W', 'SF'], ['E', 'V', 'FS', 24]];
   const ffs = (so) => { const net = networkFromXer(xer({ tasks, links, so })); const r = solveTimeCpm(net); return { net, r, ff: (c) => r.FF[code(net, c)] / 60 }; };
   const p = ffs();
-  ok(p.ff('A') === 32 && p.ff('B') === 24 && p.ff('C') === 40 && p.ff('D') === 40, 'free float of an FS, an SS + lag, an FF and an SF link: 32, 24, 40, 40 h');
+  ok(p.ff('A') === 32 && p.ff('B') === 24 && p.ff('C') === 40 && p.ff('D') === 48, 'free float of an FS, an SS + lag, an FF and an SF link: 32, 24, 40, 48 h');
   ok(p.ff('E') === 8, 'FS lag counted on the predecessor calendar: 8 h');
   ok(ffs({ sched_calendar_on_relationship_lag: 'rcal_24hr' }).ff('E') === 24, 'the same lag on the 24 h lag calendar: 24 h');
   ok(p.ff('G') === 40 && p.r.TF[code(p.net, 'G')] === 40 * 60, 'no successor: free float is the slack to the project finish (40 h)');
   ok(p.ff('L') === 0 && p.ff('X') === 0, 'a critical activity has no free float');
-  ok(['A', 'B', 'C', 'D', 'E'].every(c => p.r.FF[code(p.net, c)] <= p.r.TF[code(p.net, c)]), 'free float never exceeds total float');
+  ok(p.ff('D') > p.r.TF[code(p.net, 'D')] / 60, 'free float is not clamped to total float (D: 48 h free, 40 h total)');
   // an LOE successor never counts: LOE hangs from G with a link that would otherwise give it 0
   const loe = networkFromXer(xer({ tasks: [...tasks, { code: 'O', h: 0, type: 'TT_LOE' }], links: [...links, ['G', 'O', 'SS']] }));
   ok(solveTimeCpm(loe).FF[code(loe, 'G')] === 40 * 60, 'a level-of-effort successor does not limit free float');
-  // a project finish date on Mon 14/10 17:00 gives A (32 h of slack to X) total float of -8 h; free float is then 0, not negative
+  // a project finish date on Mon 14/10 17:00 gives A (32 h of slack to X) total float of -8 h; free float is the slack to X (32 h), not the total float
   const late = networkFromXer(xer({ tasks, links }));
   Object.assign(late.options, { useProjectEnd: true, projectEnd: U(2024, 10, 14, 17) });
   const rl = solveTimeCpm(late);
-  ok(rl.TF[code(late, 'A')] === -8 * 60 && rl.FF[code(late, 'A')] === 0, 'negative total float gives free float 0');
+  ok(rl.TF[code(late, 'A')] === -8 * 60 && rl.FF[code(late, 'A')] === 32 * 60, 'negative total float does not change free float (32 h)');
+  // no successor, total float 0 (finish-on-or-before at its own early finish), project finishes 40 h later: free float is the 40 h to the project finish
+  const nf = networkFromXer(xer({ tasks: [{ code: 'G', h: 8, cstr: 'CS_MEOB', cstrDate: '2024-10-14 17:00' }, { code: 'L', h: 40 }], links: [] }));
+  const rnf = solveTimeCpm(nf);
+  ok(rnf.TF[code(nf, 'G')] === 0 && rnf.FF[code(nf, 'G')] === 32 * 60, 'no successor, total float 0: free float is the slack to the project finish, not clamped to 0');
+  // mandatory start / finish and an expected finish (Use Expected Finish Dates): P6 stores free float 0 whatever the successor gap
+  const gap = (a, so) => { const net = networkFromXer(xer({ tasks: [{ code: 'L', h: 40 }, a, { code: 'X', h: 8 }], links: [['L', 'X'], [a.code, 'X']], so })); return solveTimeCpm(net).FF[code(net, a.code)]; };
+  ok(gap({ code: 'A', h: 8 }) === 32 * 60, 'plain activity: 32 h free float to X');
+  ok(gap({ code: 'A', h: 8, cstr: 'CS_MANDSTART', cstrDate: '2024-10-14 08:00' }) === 0, 'mandatory start: free float 0');
+  ok(gap({ code: 'A', h: 8, cstr: 'CS_MANDFIN', cstrDate: '2024-10-14 17:00' }) === 0, 'mandatory finish: free float 0');
+  const exp = { code: 'A', h: 8, expEnd: '2024-10-14 17:00' };
+  ok(gap(exp, { sched_use_expect_end_flag: 'Y' }) === 0, 'expected finish with Use Expected Finish Dates on: free float 0');
+  ok(gap(exp, { sched_use_expect_end_flag: 'N' }) === 32 * 60, 'expected finish with the option off: ignored, 32 h');
 }
 
 console.log('completed activities out of sequence');
