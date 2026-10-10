@@ -165,6 +165,9 @@ console.log('\n— (W-31) tables beyond the schedule reach the window models —
     obs: [row({ Code: 'struct_main', Name: 'Org' })], obsCont: [row({ StructCode: 'struct_main', Code: 'top', Name: 'Company', Level: 1 }), row({ StructCode: 'struct_main', Code: 'p1', Name: 'People', Level: 2 }), row({ StructCode: 'struct_main', Code: 'p2', Name: 'Plant', Level: 2 })],
     obsObjects: [row({ StructCode: 'struct_main', ObjCode: 'man', ParentCode: 'p1' }), row({ StructCode: 'struct_main', ObjCode: 'crane', ParentCode: 'p2' }), row({ StructCode: 'struct_main', ObjCode: 'A', ParentCode: 'p1' })],
     mbs: [row({ Code: 'struct_main', Name: 'Mat' })], mbsCont: [row({ StructCode: 'struct_main', Code: 'all', Name: 'All materials', Level: 1 })], mbsObjects: [row({ StructCode: 'struct_main', ObjCode: 'cem', ParentCode: 'all' })],
+    performance: [row({ OperCode: 'A', OperName: 'A', f_InputTime: '01/13/20  21:39:39', Type: 'A', Start: '01/01/20  08:00:00', Fin: '01/06/20  18:00:00', Vol: '40', Unit: 'm2', DPH: 'Productivity', Dur: '40', NumDaysFact: '4', WorkLoadFact: '440', CostFact: '1500.5' }),
+      row({ OperCode: 'A', ResCode: 'crane', f_InputTime: '01/13/20  21:39:39', Type: 'A_cr', Start: '01/02/20  08:00:00', Fin: '01/06/20  18:00:00', WorkLoadFact: '40', CostFact: '99' }),
+      row({ OperCode: 'ghost', f_InputTime: '01/13/20  21:39:39', Start: '01/01/20  08:00:00', Fin: '01/06/20  18:00:00', CostFact: '5' })],
     users: [row({ Code: 'Admin', Name: 'Boss', RightCode: 'Admin' })], accessRights: [row({ Code: 'Admin', Name: 'All rights' })],
   };
   const { project: P, meta: PM } = SP.spiderToProject(JSON.parse(JSON.stringify(syn)));
@@ -194,10 +197,22 @@ console.log('\n— (W-31) tables beyond the schedule reach the window models —
   const t51 = X.F51 && X.F51.teams && X.F51.teams.A;
   check(t51 && t51['1'].name === 'Day crew' && t51['2'].fixed === true, 'F51 teams of an activity');
   check(X.F11 && X.F11.asg['A|r|crane'].team === '2' && X.F11.asg['A|r|man'].team === '1', 'F11 assignment team');
+  { // performance actuals -> the F34 archive (one period per input time), which F46 reads as the actual cost
+    const ar = X.F34 && X.F34.archive;
+    check(ar && ar.length === 1 && ar[0].start === '2020-01-01' && ar[0].finish === '2020-01-06', 'F34 archive: one period per input time, dates from Start / Fin');
+    const f = ar && ar[0].rows;
+    check(f && f.length === 1 && f[0].id === 'A' && f[0].actualCost === 1500.5 && f[0].volDone === 40 && f[0].workload === 440, 'F34 fact of the activity row only (no resource rows, no unknown activity): actual cost, volume, workload');
+    check(PM.modelImport.imported.includes('performance'), 'performance is reported as imported');
+  }
   const st = (X.F21 && X.F21.structures) || [];
   const obs = st.find(s => s.type === 'OBS'), mbs = st.find(s => s.type === 'MBS');
   check(obs && obs.name === 'Org' && obs.nodes.length === 3 && obs.nodes.find(n => n.code === 'p1').parent === 'top' && obs.nodes.find(n => n.code === 'top').parent == null, 'F21 OBS tree rebuilt from Level');
   check(obs && obs.nodes.find(n => n.code === 'p1').objs.join() === 'man,A' && obs.nodes.find(n => n.code === 'p2').objs.join() === 'crane', 'F21 resources kept as the objects of their OBS node');
+  { // F21 shows the non-activity members (resources, materials) of an imported node
+    const ST = await import('../src/workspace/logic/structures.js'), n1 = obs.nodes.find(n => n.code === 'p1');
+    check(JSON.stringify(ST.nodeObjects(P, n1)) === JSON.stringify([{ code: 'man', name: 'Man', type: 'resource' }]), 'F21 node objects: the resource of an OBS node (activities are shown as activities)');
+    check(JSON.stringify(ST.nodeObjects(P, mbs.nodes[0])) === JSON.stringify([{ code: 'cem', name: 'Cement', type: 'material' }]), 'F21 node objects: the material of an MBS node');
+  }
   check(obs && P.activities.find(a => a.id === 'A').struct[obs.code] === 'p1', 'F21 an activity in an additional structure becomes its member');
   check(mbs && mbs.nodes[0].objs.join() === 'cem', 'F21 MBS holds the material');
   check(PM.modelImport && PM.modelImport.imported.includes('costs') && PM.modelImport.imported.includes('teams') && PM.modelImport.parked.includes('users'), 'meta.modelImport lists what was loaded and what stays parked');
@@ -208,6 +223,48 @@ console.log('\n— (W-31) tables beyond the schedule reach the window models —
   const big = JSON.parse(JSON.stringify(syn)); big.activitiesCosts = Array.from({ length: 30000 }, (_, i) => row({ OperCode: 'A', CostCode: 'lab', Fix: i + 1 }));
   const { project: G, meta: GM } = SP.spiderToProject(big);
   check(JSON.stringify(G.ext || {}).length < M.MODEL_EXT_MAX_CHARS * 2 && GM.warnings.some(w => /too large/.test(w)), 'size guard drops an over-large model table with a warning');
+
+  // Cyrillic: Spider writes cp1251 bytes that arrive read as cp1252 (JSON export and .sprj alike); names are repaired on import, accented Latin text is left alone
+  {
+    const moji = (s) => [...s].map(c => { const n = c.charCodeAt(0); return String.fromCharCode(n === 0x401 ? 0xA8 : n === 0x451 ? 0xB8 : n - 0x410 + 0xC0); }).join('');
+    const cy = JSON.parse(JSON.stringify(syn));
+    cy.activities[0].Name = moji('Дорога') + ' 1'; cy.resources[0].Name = moji('Кран'); cy.obsCont[0].Name = moji('Компания'); cy.activities[1].Name = 'Café Übergang';
+    const { project: C } = SP.spiderToProject(cy);
+    check(C.activities[0].name === 'Дорога 1' && C.resources[0].name === 'Кран', 'cp1251 mojibake in activity and resource names is repaired');
+    check(C.ext.F21.structures.find(s => s.type === 'OBS').nodes[0].name === 'Компания', 'cp1251 mojibake in OBS node names is repaired');
+    check(C.activities[1].name === 'Café Übergang', 'accented Latin text is left alone');
+    const demo = join(DEMO, '1km_road_1.json');
+    if (existsSync(demo)) {
+      const { project: D } = SP.spiderToProject(readFileSync(demo, 'utf8')), s = JSON.stringify(D.ext || {});
+      check(/[Ѐ-ӿ]/.test(s) && !/[À-ÿ]{2,}/.test(s), 'the shipped demo: Russian structure and user-field names read as Cyrillic');
+    }
+  }
+
+  // the same tables as a Spider TSV set (spiderTsv.js) reach the same models; TSV table names are written by hand here
+  {
+    const T = await import('../src/workspace/logic/spiderTsv.js'), S = await import('../src/workspace/logic/spiderSchema.js');
+    const MODEL_TSV = { oper_cost: 'activitiesCosts', assign_cost: 'assignsCosts', res_cost: 'resourcesCosts', mat: 'materials', mat_cost: 'materialsCosts', res_mat: 'resourcesMaterials', oper_mat: 'activitiesMaterials',
+      costcenter: 'costCenters', costcenter_cont: 'costCentersCont', rescenter: 'resCenters', rescenter_cont: 'resCentersCont', userfield: 'userFields', field: 'userFieldsValues', enumvalue: 'fieldsEnumerableValues',
+      assignteam: 'teams', obs: 'obs', obs_obj: 'obsObjects', mbs: 'mbs', mbs_cont: 'mbsCont', mbs_obj: 'mbsObjects', user: 'users' };
+    const toTable = Object.fromEntries([...Object.entries(S.JSON_TABLE), ...Object.entries(MODEL_TSV).map(([t, j]) => [j, t])]);
+    const files = [];
+    for (const [key, val] of Object.entries(syn)) {
+      const table = toTable[key]; if (!table) continue;
+      const rows = Array.isArray(val) ? val : [val]; if (!rows.length) continue;
+      const fields = [...new Set(rows.flatMap(r => Object.keys(r)))];
+      files.push({ name: table + '.txt', bytes: new TextEncoder().encode([fields.join('\t'), ...rows.map(r => fields.map(f => r[f] ?? '').join('\t'))].join('\r\n') + '\r\n') });
+    }
+    const R = T.readTsvSet(files), X2 = (R.project && R.project.ext) || {};
+    check(R.ok, 'TSV set reads' + (R.ok ? '' : ': ' + R.error));
+    check(X2.F32 && X2.F32.components.some(c => c.id === 'sp_lab') && X2.F32.entries.length === 1, 'TSV: F32 components and cost entries');
+    check(X2.F17 && X2.F17.res.man && X2.F17.res.man.costs[0].perHour === 12.5 && X2.F17.res.man.pool === 'People', 'TSV: F17 rate per hour and resource group');
+    check(X2.F59 && X2.F59.materials.length === 2 && X2.F59.entries.length === 2, 'TSV: F59 materials and consumption');
+    check(X2.F58 && X2.F58.centres.length === 1 && X2.F58.centres[0].members.length === 2, 'TSV: F58 cost centre members');
+    check(X2.F49 && X2.F49.fields.length === 2 && X2.F49.values.A.Zone === 'N', 'TSV: F49 user fields and values');
+    check(X2.F51 && X2.F51.teams.A['1'].name === 'Day crew' && X2.F11 && X2.F11.asg['A|r|crane'].team === '2', 'TSV: F51 teams and F11 assignment team');
+    check(X2.F21 && X2.F21.structures.some(s => s.type === 'OBS' && s.nodes.length === 3) && X2.F21.structures.some(s => s.type === 'MBS'), 'TSV: F21 OBS and MBS');
+    check(R.report && R.report.rows.find(r => r.table === 'mat').note.includes('window models'), 'TSV: the report says the table was loaded into the models');
+  }
 
   const d1 = join(DEMO, '1km_road_1.json');
   if (existsSync(d1)) {

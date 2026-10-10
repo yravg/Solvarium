@@ -355,8 +355,26 @@ export function migrateSpiderSource(project) {
 }
 
 // ----------------------------------------------------------------- import
+// Spider (Russian code page) writes its text as cp1251 bytes; the JSON export and the .sprj decoder read them as cp1252, so "Кран" arrives as "Êðàí" (every
+// Cyrillic letter is a Latin-1 letter U+00C0..U+00FF, Ё/ё are U+00A8/U+00B8). A run of two or more such letters is decoded back as cp1251. A single accented
+// letter ("Café") and any word with an ASCII letter in it are never touched. ponytail: a genuine run of two Latin-1 capitals ("ÄÖ") would be misread; none seen.
+const MOJIBAKE = /[¨¸À-ÿ]{2,}/;
+let cp1251;
+const fixCyrillic = (v) => (typeof v === 'string' && MOJIBAKE.test(v) ? v.replace(new RegExp(MOJIBAKE.source, 'g'), (run) => (cp1251 = cp1251 || new TextDecoder('windows-1251')).decode(Uint8Array.from(run, (c) => c.charCodeAt(0)))) : v);
+const fixCyrillicRow = (r) => { let out = r; for (const k in r) { const f = fixCyrillic(r[k]); if (f !== r[k]) { if (out === r) out = { ...r }; out[k] = f; } } return out; };
+/** the Spider tables with their cp1251 mojibake repaired; objects and rows without any are returned as they are */
+export function repairSpiderText(sp) {
+  let out = sp;
+  for (const k in sp) {
+    const t = sp[k]; if (k[0] === '_') continue;
+    const f = Array.isArray(t) ? t.map((r) => (r && typeof r === 'object' ? fixCyrillicRow(r) : r)) : t && typeof t === 'object' ? fixCyrillicRow(t) : t;
+    if (Array.isArray(t) ? f.some((r, i) => r !== t[i]) : f !== t) { if (out === sp) out = { ...sp }; out[k] = f; }
+  }
+  return out;
+}
+
 export function spiderToProject(textOrObj, opts = {}) {
-  const sp = parseSpiderJSON(textOrObj);
+  const sp = repairSpiderText(parseSpiderJSON(textOrObj));
   const warnings = [], skipped = [];
   const cals = readCalendars(sp, warnings);
   const rows = sp.activities || [];

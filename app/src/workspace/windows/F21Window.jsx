@@ -60,20 +60,21 @@ export default function F21Window({ api }) {
   rows.push({ id: '~root', kind: 'root', code: '', name: project.name || T('project'), level: 0, parent: '', r: root, wd: ST.workingDays(project, solved, project.activities.map(a => a.id)) });
   for (const x of tree.nodes) {
     if (hiddenBy(x)) continue;
-    rows.push({ id: x.code, kind: 'node', code: x.code, name: x.name, level: x.level, parent: x.parent || '', count: x.all.length, r: rollOf(x), wd: ST.workingDays(project, solved, x.all), hasKids: x.children.length > 0 || (showActs && x.acts.length > 0) });
+    rows.push({ id: x.code, kind: 'node', code: x.code, name: x.name, level: x.level, parent: x.parent || '', count: x.all.length, r: rollOf(x), wd: ST.workingDays(project, solved, x.all), hasKids: x.children.length > 0 || (showActs && (x.acts.length > 0 || (x.objs || []).length > 0)) });
+    if (showActs && !collapsed[x.code] && !(level != null && x.level >= level)) for (const o of ST.nodeObjects(project, x)) rows.push({ id: 'o:' + x.code + ':' + o.code, kind: 'obj', code: o.code, name: o.name + ' · ' + T('obj_' + o.type), level: x.level + 1, parent: x.code, r: ST.rollup(project, []) });
     if (showActs && !collapsed[x.code] && !(level != null && x.level >= level)) for (const id of x.acts) { const a = names.get(id); rows.push({ id: 'a:' + id, kind: 'act', code: id, name: a.name, level: x.level + 1, parent: x.code, r: ST.rollup(project, [id], { solved }), wd: ST.workingDays(project, solved, [id]) }); }
   }
   if (tree.loose.length && showActs) for (const id of tree.loose) rows.push({ id: 'a:' + id, kind: 'act', code: id, name: names.get(id).name, level: 1, parent: T('unassigned'), r: ST.rollup(project, [id], { solved }) });
   const cols = [
-    { k: 'code', label: T('code'), w: '62px', mono: true, render: r => (r.kind === 'act' ? <span style={{ color: 'var(--muted)' }}>{r.code}</span> : <b>{r.code}</b>) },
+    { k: 'code', label: T('code'), w: '62px', mono: true, render: r => (r.kind === 'act' || r.kind === 'obj' ? <span style={{ color: 'var(--muted)' }}>{r.code}</span> : <b>{r.code}</b>) },
     { k: 'name', label: T('node'), w: 'minmax(170px,2fr)', render: r => (
-      <span style={{ paddingLeft: r.level * 14, fontWeight: r.kind === 'act' ? 400 : 600, color: r.kind === 'act' ? 'var(--muted)' : 'var(--text)' }}>
+      <span style={{ paddingLeft: r.level * 14, fontWeight: r.kind === 'act' || r.kind === 'obj' ? 400 : 600, color: r.kind === 'act' || r.kind === 'obj' ? 'var(--muted)' : 'var(--text)' }}>
         {r.kind === 'node' ? <button type="button" data-testid={'f21-tog-' + r.code} onClick={(e) => { e.stopPropagation(); setCollapsed(c => ({ ...c, [r.code]: !c[r.code] })); }} style={{ border: 0, background: 'transparent', cursor: 'pointer', width: 14, padding: 0, color: 'var(--muted)' }}>{r.hasKids ? (collapsed[r.code] ? '▸' : '▾') : '·'}</button> : null}
         {r.name}
       </span>) },
     { k: 'parent', label: T('parent'), w: '50px', mono: true },
     { k: 'level', label: T('lvl'), w: '30px', align: 'right', mono: true },
-    { k: 'count', label: T('acts'), w: '38px', align: 'right', mono: true, render: r => (r.kind === 'act' ? '' : r.r.count) },
+    { k: 'count', label: T('acts'), w: '38px', align: 'right', mono: true, render: r => (r.kind === 'act' || r.kind === 'obj' ? '' : r.r.count) },
     { k: 'start', label: T('start'), w: kind === 'spider' ? '104px' : '78px', mono: true, render: r => fmtWhen(r.r.start, kind, 'h:mm') },
     { k: 'finish', label: T('finish'), w: kind === 'spider' ? '104px' : '78px', mono: true, render: r => fmtWhen(r.r.finish, kind, 'h:mm') },
     { k: 'dur', label: T('dur'), w: '44px', align: 'right', mono: true, render: r => (r.wd != null ? r.wd : r.r.days != null ? r.r.days + 'cd' : '–') },
@@ -248,9 +249,9 @@ export default function F21Window({ api }) {
                 onSelect={(k, e) => {
                   const multi = e && (e.ctrlKey || e.metaKey);
                   if (k.startsWith('a:')) { const id = k.slice(2); setSelAct(multi ? (selAct.includes(id) ? selAct.filter(x => x !== id) : [...selAct, id]) : [id]); if (!multi) setSel([]); }
-                  else if (k !== '~root') { setSel(multi ? (sel.includes(k) ? sel.filter(x => x !== k) : [...sel, k]) : [k]); if (!multi) setSelAct([]); }
+                  else if (k !== '~root' && !k.startsWith('o:')) { setSel(multi ? (sel.includes(k) ? sel.filter(x => x !== k) : [...sel, k]) : [k]); if (!multi) setSelAct([]); }
                 }}
-                onMenu={(k, e) => { if (k !== '~root' && !k.startsWith('a:') && !sel.includes(k)) setSel([k]); setMenu({ x: e.clientX, y: e.clientY }); }}
+                onMenu={(k, e) => { if (k !== '~root' && !k.startsWith('a:') && !k.startsWith('o:') && !sel.includes(k)) setSel([k]); setMenu({ x: e.clientX, y: e.clientY }); }}
                 rowStyle={r => (r.kind === 'root' ? { background: 'var(--card)', fontWeight: 700 } : {})} />
               {s.kind === 'manual' ? (
                 <div style={{ padding: 8, borderTop: '1px solid var(--line)', display: 'flex', gap: 6 }}>

@@ -5,7 +5,7 @@
 import { zipSync, strToU8 } from 'fflate';
 import { safeUnzip } from '../../io/safeZip.js';
 import { spiderToProject, formatSpiderDate, parseSpiderDate, projectToSpiderJSON, parseSpiderJSON, KEEP_COLS } from '../../io/spider.js';
-import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.js';
+import { SPIDER_TABLES, TABLE_JSON, JSON_TABLE, MAPPED, MODEL_TABLES, MINIMAL_SET, tableInfo, tableStatus } from './spiderSchema.js';
 
 export const CARRY_MAX_CHARS = 1200000; // the carry is saved with every version (browser storage): above this only the report is kept
 const DATE_RE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
@@ -109,8 +109,8 @@ const rowObj = (fields, r, alias) => { const o = {}; fields.forEach((f, i) => { 
 export function tablesToSpiderJson(tables, order) {
   const sp = {};
   for (const [name, t] of Object.entries(tables)) {
-    if (!MAPPED.has(name) && name !== 'cost') continue;
-    const key = TABLE_JSON[name], rows = t.rows.map(r => rowObj(t.fields, r.map(v => normCell(v, order)), ALIAS[name]));
+    if (!MAPPED.has(name) && name !== 'cost' && !MODEL_TABLES[name]) continue;
+    const key = TABLE_JSON[name] || MODEL_TABLES[name], rows = t.rows.map(r => rowObj(t.fields, r.map(v => normCell(v, order)), ALIAS[name]));
     if (name === 'proj') { const p = rows[0] || {}; if (p.CurTime && !/^\d+$/.test(p.CurTime)) { const d = parseSpiderDate(p.CurTime); if (d) p.CurTime = String(Math.floor(d.getTime() / 1000)); } sp.project = p; } else sp[key] = rows;
   }
   return sp;
@@ -154,7 +154,7 @@ export function tableReport(tables, ignored = []) {
   const rows = Object.entries(tables).map(([name, t]) => {
     const info = tableInfo(name);
     return { table: name, rows: t.rows.length, columns: t.fields.length, schemaColumns: info ? info.columns : null, status: tableStatus(name), known: !!info,
-      note: !info ? 'not in Appendix C: kept as raw rows' : tableStatus(name) === 'ignored' ? 'display / print table: no schedule meaning, kept raw' : info.columns && t.fields.length !== info.columns ? 'file has ' + t.fields.length + ' columns, Appendix C lists ' + info.columns : '' };
+      note: !info ? 'not in Appendix C: kept as raw rows' : tableStatus(name) === 'ignored' ? 'display / print table: no schedule meaning, kept raw' : MODEL_TABLES[name] ? 'kept raw and loaded into the window models (costs, materials, user fields, teams, structures)' : info.columns && t.fields.length !== info.columns ? 'file has ' + t.fields.length + ' columns, Appendix C lists ' + info.columns : '' };
   }).sort((a, b) => a.table.localeCompare(b.table));
   const missing = SPIDER_TABLES.filter(t => !tables[t.table]).map(t => t.table);
   return { rows, ignored, missingTables: missing, refs, counts: { tables: rows.length, mapped: rows.filter(r => r.status === 'mapped').length, parked: rows.filter(r => r.status === 'parked').length, ignored: rows.filter(r => r.status === 'ignored').length, skippedFiles: ignored.length } };

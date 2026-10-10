@@ -14,7 +14,7 @@ const IMPORTED = {
   matSets: 'F59 material sets', matSetsCont: 'F59 material sets', matCenters: 'F59 material centres', matCentersCont: 'F59 material centres',
   costCenters: 'F58 cost centres', costCentersCont: 'F58 cost centre members', resCenters: 'F17 resource group', resCentersCont: 'F17 resource group',
   userFields: 'F49 user fields', userFieldsValues: 'F49 user field values', fieldsEnumerableValues: 'F49 enumerated values',
-  teams: 'F51 teams', obs: 'F21 OBS', obsCont: 'F21 OBS nodes', obsObjects: 'F21 OBS objects', rbs: 'F21 RBS', rbsCont: 'F21 RBS nodes', rbsObjects: 'F21 RBS objects',
+  performance: 'F34 performance archive (actual volume, work load and cost per input)', teams: 'F51 teams', obs: 'F21 OBS', obsCont: 'F21 OBS nodes', obsObjects: 'F21 OBS objects', rbs: 'F21 RBS', rbsCont: 'F21 RBS nodes', rbsObjects: 'F21 RBS objects',
   mbs: 'F21 MBS', mbsCont: 'F21 MBS nodes', mbsObjects: 'F21 MBS objects',
 };
 const PARK = [
@@ -180,6 +180,19 @@ export function spiderModelExt(sp, project) {
     }
   }
   if (structures.length) { ext.F21 = { structures }; mark('obs', 'obsCont', 'obsObjects', 'rbs', 'rbsCont', 'rbsObjects', 'mbs', 'mbsCont', 'mbsObjects'); imported.push('obs'); }
+
+  // ---- performance actuals (F34 archive): one period per input time, the activity rows only (rows with a ResCode are the same work split by resource).
+  // The archive is what F46 reads as actual cost and what the next input counts from. Spider's volume is cumulative at the row's Fin.
+  if (present('performance')) {
+    const iso = (t) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(str(t).trim()); if (!m) return ''; const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; };
+    const byAct = new Map((project.activities || []).map(a => [String(a.id), a])), groups = new Map();
+    for (const r of rowsOf(sp, 'performance')) { const a = byAct.get(str(r.OperCode)); if (!a || str(r.ResCode) || !iso(r.Fin)) continue; (groups.get(str(r.f_InputTime)) || groups.set(str(r.f_InputTime), []).get(str(r.f_InputTime))).push([a, r]); }
+    const archive = [...groups.values()].map((g) => ({ start: g.map(([, r]) => iso(r.Start)).sort()[0], finish: g.map(([, r]) => iso(r.Fin)).sort().pop(), rows: g.map(([a, r]) => {
+      const vol = has(r.Vol) ? num(r.Vol) : null, plan = a.spider && a.spider.volPlan > 0 ? a.spider.volPlan : 0, pct = vol != null && plan ? Math.min(100, Math.round(vol / plan * 1e4) / 100) : 0;
+      return { id: a.id, name: a.name, kind: str(r.DPH) === 'Productivity' ? 'productivity' : 'duration', status: pct >= 100 ? 'Complete' : 'Active', pct, volDone: vol, volPeriod: vol, spentH: 0, resHours: num(r.WorkLoadFact), workload: num(r.WorkLoadFact), qtyActual: 0, matCost: 0, matFixed: 0, actualCost: num(r.CostFact), flags: [] };
+    }) })).sort((x, y) => (x.finish < y.finish ? -1 : x.finish > y.finish ? 1 : 0)).map((p, i) => ({ id: i + 1, fromVer: null, toVer: null, ...p }));
+    if (archive.length) { ext.F34 = { plan: {}, input: { periodEnd: '', volMode: 'cum', ids: [], rows: {} }, archive }; mark('performance'); imported.push('performance'); }
+  }
 
   // ---- size guard: a piece too large for the saved version is dropped whole, never half written
   for (const k of Object.keys(ext)) if (JSON.stringify(ext[k]).length > MODEL_EXT_MAX_CHARS) { delete ext[k]; warnings.push(`${k}: Spider model data too large to keep with the project, not loaded (the file still holds it)`); }

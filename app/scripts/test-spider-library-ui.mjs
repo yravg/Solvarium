@@ -33,6 +33,7 @@ mkdirSync(join(dir, 'sub'));
 writeFileSync(join(dir, 'parity-check.json'), JSON.stringify(parityFile()));
 writeFileSync(join(dir, 'sub', 'plain-plan.json'), JSON.stringify(plainFile()));
 writeFileSync(join(dir, 'notes.txt'), 'not a schedule');
+writeFileSync(join(dir, 'road.json'), readFileSync(fileURLToPath(new URL('../public/uploads/spider-demo/1km_road_1.json', import.meta.url)))); // the road demo shipped in the repo: costs, materials, structures
 const sha = (f) => createHash('sha256').update(readFileSync(f)).digest('hex');
 const before = { p: sha(join(dir, 'parity-check.json')), q: sha(join(dir, 'sub', 'plain-plan.json')) };
 
@@ -58,7 +59,7 @@ try {
   await openTab(pg, 'Projects');
   await pg.waitForSelector('[data-testid="folder-library"]', { timeout: 15000 });
   ok((await text('.projects-lead:has(+ [data-testid="folder-library"])')).includes(dir.replace(/\\/g, '/')) || (await pg.innerText('body')).includes('schedmate-library-'), 'the shelf names the temporary folder');
-  ok(/Spider Project\s*2/.test(await text('[data-testid="lib-cat-spider"]')), 'the Spider category counts both .json files: ' + await text('[data-testid="lib-cat-spider"]'));
+  ok(/Spider Project\s*3/.test(await text('[data-testid="lib-cat-spider"]')), 'the Spider category counts the three .json files: ' + await text('[data-testid="lib-cat-spider"]'));
   await pg.click('[data-testid="lib-cat-spider"]');
   ok(await pg.isVisible('[data-testid="lib-file-parity-check.json"]'), 'parity-check.json is listed');
   ok(/read in place, nothing copied/.test(await pg.innerText('body')), 'the shelf says files are read in place');
@@ -78,6 +79,18 @@ try {
   await pg.waitForSelector('[data-testid="spider-parity-card"]');
   ok(await pg.getAttribute('[data-testid="spider-parity-state"]', 'data-state') === 'passed', 'the parity card compares the exported values with the live Spider CPM: passed');
   ok(/2\/2/.test(await text('[data-testid="spider-parity-activities"]')), 'both activities match: ' + await text('[data-testid="spider-parity-activities"]'));
+
+  await openTab(pg, 'Projects'); await pg.waitForSelector('[data-testid="folder-library"]'); await pg.click('[data-testid="lib-cat-spider"]');
+  await pg.click('[data-testid="lib-file-road.json"] button:text-is("Open")'); await pg.waitForTimeout(1500);
+  { const c = await pg.$('button[title="Close"]'); if (c) await c.click(); }
+  console.log('windows beside a Spider project show its own data, never the demo (Riverside / House A)');
+  for (const id of ['F46', 'F57', 'F58', 'F59', 'F68']) {
+    await pg.evaluate((w) => window.dispatchEvent(new CustomEvent('airl-ws-open', { detail: { id: w, props: null } })), id);
+    await pg.waitForSelector('[data-testid="ws-pane-' + id + '"]', { timeout: 15000 }); await pg.waitForTimeout(700);
+    // example loaders are buttons the user chooses; only data shown by default counts
+    const t = (await pg.evaluate((q) => { const c = document.querySelector(q).cloneNode(true); c.querySelectorAll('button').forEach((b) => b.remove()); return c.innerText; }, '[data-testid="ws-pane-' + id + '"]')).replace(/\s+/g, ' ');
+    ok(!/Riverside|House A|LAB.*EXC/.test(t), id + ' shows no demo content');
+  }
 
   console.log('a file in a sub folder, saved as a project: the version keeps the source');
   await openTab(pg, 'Projects');
