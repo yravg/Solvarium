@@ -42,20 +42,18 @@ export function checkPreconditions(net, res = null) {
   const spans = ns.filter(t => t.type === 'task' && t.dur > 0 && t.p6 && t.p6.ES != null && t.p6.EF != null && !t.cstr.some(k => /ALAP|MAND|MSO|MEO|MFO/.test(k.type)));
   const calStale = spans.filter(t => { const c = net.cals[t.cal]; return c.idx(t.p6.EF) - c.idx(t.p6.ES) !== t.dur; }).length;
   const calOff = calStale > spans.length * 0.05;
-  // An unconstrained activity whose successors are all not-started FS links without lag cannot finish late before the successors' stored
-  // late starts (on its own calendar). When it does, P6 scheduled it under a constraint the file no longer has (removed after the last
-  // schedule, e.g. "No Hard Cnt" copies): the stored late dates and float cannot be reproduced from the logic in the file. No file that
-  // passes has one, over about 40,000 activities checked.
+  // An unconstrained activity whose successors all carry the late dates the solver reproduces exactly cannot have a stored late finish
+  // earlier than the one the solver derives from them. When it does, P6 scheduled it under a constraint the file no longer has (removed
+  // after the last schedule, e.g. the P7 "No Hard Cnt" copies): the stored late dates and float cannot be reproduced from the logic in
+  // the file. Over about 80,000 such activities, no file that passes has one.
   const succOf = new Map();
-  for (const l of net.links) { if (!succOf.has(l.from)) succOf.set(l.from, []); succOf.get(l.from).push(l); }
+  if (res && res.LF) for (const l of net.links) { if (!succOf.has(l.from)) succOf.set(l.from, []); succOf.get(l.from).push(l); }
   const lateStale = ns.filter(t => {
-    if (!t.p6 || t.p6.LF == null || t.cstr.length || t.expEnd != null) return false;
-    const ls = succOf.get(ix.get(t)) || [];
-    if (!ls.length) return false;
-    let lim = Infinity;
-    for (const l of ls) { const s = tasks[l.to]; if (l.type !== 'FS' || l.lag || !scored(s) || !s.p6 || s.p6.LS == null) return false; lim = Math.min(lim, s.p6.LS); }
+    const i = ix.get(t), ls = succOf.get(i);
+    if (!ls || !t.p6 || t.p6.LF == null || res.LF[i] == null || t.cstr.length || t.expEnd != null) return false;
+    if (!ls.every(l => { const j = l.to, s = tasks[j], c = net.cals[s.cal]; return scored(s) && s.p6 && s.p6.LS != null && s.p6.LF != null && same(c, res.LS[j], s.p6.LS) && same(c, res.LF[j], s.p6.LF); })) return false;
     const c = net.cals[t.cal];
-    return t.p6.LF < c.snapFinish(lim) - 60000;
+    return c.idx(t.p6.LF) < c.idx(res.LF[i]);
   });
   // Resource levelling: P6 keeps the levelled start in the remaining early start (restart_date); the early start stays the
   // unlevelled forward-pass date. A not-started activity whose two differ was moved by the levelling, so the stored late dates and
