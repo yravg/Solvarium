@@ -7,6 +7,7 @@
 import * as E from '../app/src/engine/engine.js';
 import { reviveProject } from '../app/src/projects/store.js';
 import { runEngineJob, wire } from '../app/src/workspace/logic/engineJob.js';
+import { validateProject, issueText } from '../app/src/engine/validate.js';
 import { HttpError } from './auth.mjs';
 
 const MAX_ACTIVITIES = 20000, RULES = ['LST', 'LFT', 'SLK', 'ES', 'MTS'];
@@ -21,6 +22,8 @@ export function engineRoutes({ auth }) {
       try { project = reviveProject(E, typeof body.project === 'string' ? body.project : ''); } catch { project = null; }
       if (!project || !Array.isArray(project.activities) || !Array.isArray(project.resources)) throw new HttpError(400, 'project must be the text of a serialized project.');
       if (project.activities.length > MAX_ACTIVITIES) throw new HttpError(413, 'At most ' + MAX_ACTIVITIES + ' activities.');
+      const check = validateProject(project); // D2: a precedence loop, a NaN duration ... come back as a 400 that says what, not "could not run"
+      if (!check.ok) throw new HttpError(400, 'The project is not valid: ' + issueText(check.errors, 3, check.nErrors));
       if (rule != null && !RULES.includes(rule)) throw new HttpError(400, 'rule must be one of ' + RULES.join(', ') + '.');
       if (order != null) {
         const ids = new Set(project.activities.map(a => a.id));

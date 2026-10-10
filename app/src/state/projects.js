@@ -8,6 +8,7 @@ import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.js';
 import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.js';
 import { logAudit } from '../projects/auditLog.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
+import { validateProject, issueText } from '../engine/validate.js';
 
 export const projectActions = {
   projErr(err) { if (this.toastError) this.toastError(trWs('ws.act.failed_project'), { details: (err && err.message) || String(err) }); return (this.setState(s => ({ projUi: { ...s.projUi, error: (err && err.message) || String(err) } }))); },
@@ -32,6 +33,8 @@ export const projectActions = {
       if (src && src.xer) this._custom.xer = src.xer;
       this.setState(s => ({ customName: project.name, customKind: 'PRJ', importError: '', startDate: startDate || s.startDate, projUi: { ...s.projUi, error: '' } }));
       this.initDataset('custom', false);
+      const found = this.project && validateProject(this.project, { cpm: this.baseline }); // D2: a saved version with invalid values opens, and says so
+      if (found && !found.ok && this.toastUndo) this.toastUndo('Opened with problems: ' + issueText(found.errors, 3, found.nErrors), 12000);
       this.projApi.setSession(p.id, cutoff.id);
       if (this.histCheckRecovery) this.histCheckRecovery(); // crash recovery offer for this version (state/history.js, F05)
       return true;
