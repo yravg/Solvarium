@@ -64,7 +64,7 @@ export function checkPreconditions(net) {
 // Same working moment counts as equal: Fri 17:00 = Mon 08:00 on a 5-day calendar.
 function same(cal, a, b) { return a === b || cal.idx(a) === cal.idx(b); }
 
-export function compareParity(net, res, { active = true } = {}) {
+export function compareParity(net, res, { active = true, ff = false } = {}) {
   const mismatches = [];
   const counts = {};
   let activities = 0, fields = 0, exactActs = 0, activeActs = 0;
@@ -89,6 +89,17 @@ export function compareParity(net, res, { active = true } = {}) {
       if (oursH === Math.round(t.p6.TFh * 100) / 100) counts['TF=0'] = (counts['TF=0'] || 0) + 1;
       else { ok = false; mismatches.push({ i, code: t.code, name: t.name, field: 'TF', p6: t.p6.TFh, ours: oursH, deltaUnits: Math.round((oursH - t.p6.TFh) / hr), cal: t.cal }); }
     }
+    // Free float: always counted ('FF=0' exact, 'FF!=0' off); it only counts as a mismatch when the caller asks (ff: true), because
+    // a few percent of the stored values in real P6 files are 0 where the rule gives the successor gap (see HANDOFF.md)
+    if (!act && t.p6.FFh != null && res.FF && res.FF[i] != null) {
+      const oursH = Math.round(res.FF[i] * hr * 100) / 100;
+      if (oursH === Math.round(t.p6.FFh * 100) / 100) counts['FF=0'] = (counts['FF=0'] || 0) + 1;
+      else {
+        counts['FF!=0'] = (counts['FF!=0'] || 0) + 1;
+        if (ff) { ok = false; mismatches.push({ i, code: t.code, name: t.name, field: 'FF', p6: t.p6.FFh, ours: oursH, deltaUnits: Math.round((oursH - t.p6.FFh) / hr), cal: t.cal }); }
+      }
+      if (ff) fields++;
+    }
     if (ok) exactActs++;
   });
   return { activities, activeActs, fields, exactActs, mismatches, counts };
@@ -112,7 +123,7 @@ export function runParity(input, o = {}) {
   if (!res.ok) return { state: 'loop', mismatches: null, net, res, reason: 'circular logic ' + res.loops.slice(0, 3).map(i => net.tasks[i].code).join(' → ') };
   const pre = checkPreconditions(net);
   if (!pre.ok) return { state: 'rejected', mismatches: null, net, res, pre, reason: pre.reason };
-  const cmp = compareParity(net, res, { active: o.scoreActive !== false });
+  const cmp = compareParity(net, res, { active: o.scoreActive !== false, ff: o.scoreFF === true });
   return { state: cmp.mismatches.length ? 'failed' : 'passed', mismatches: cmp.mismatches.length, net, res, pre, cmp };
 }
 

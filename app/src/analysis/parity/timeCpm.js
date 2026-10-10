@@ -191,7 +191,7 @@ export function solveTimeCpm(net, over = {}) {
   const off = (l) => o.override && tasks[l.to].status === 'Active' && (l.type === 'FS' || l.type === 'SS');
   const pushed = new Uint8Array(n); // completed activities pushed past their actual finish (out of sequence)
   const RS = new Array(n).fill(null); // in-progress activities: where their remaining work starts
-  const TF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
+  const TF = new Array(n).fill(null), FF = new Array(n).fill(null), startDriven = new Uint8Array(n), drv = Array.from({ length: n }, () => []);
 
   // ---- forward pass
   for (const i of P.order) {
@@ -408,6 +408,20 @@ export function solveTimeCpm(net, over = {}) {
     const ff = c.idx(LF[i]) - c.idx(EF[i]);
     const sf = c.idx(LS[i]) - c.idx(ES[i]);
     TF[i] = t.status === 'Active' || o.floatType === 'FT_FF' || !o.floatType ? ff : o.floatType === 'FT_SF' ? sf : Math.min(ff, sf);
+    // Free float (P6): the smallest slack to a successor, counted on this activity's calendar between the date the link
+    // asks for (early date of the end the link leaves, plus its lag on the lag calendar) and the date the successor has
+    // at the end the link enters. LOE and WBS successors never count. No successor: slack to the project finish.
+    // P6 reports it inside [0, TF] (it clamps to total float and shows no negative free float).
+    let g = null;
+    for (const l of P.succ[i]) {
+      const s = l.to, st = tasks[s];
+      if (ES[s] == null || st.type === 'loe' || st.type === 'wbs') continue;
+      const base = l.type === 'FS' || l.type === 'FF' ? EF[i] : ES[i];
+      const req = l.lag ? lagCal(i, s).add(base, l.lag, false) : base;
+      const d = c.idx(l.type === 'FS' || l.type === 'SS' ? ES[s] : EF[s]) - c.idx(req);
+      if (g == null || d < g) g = d;
+    }
+    FF[i] = Math.max(0, Math.min(g ?? c.idx(finish) - c.idx(EF[i]), TF[i]));
   }
   if (o.criticalType === 'CT_DrivPath') {
     let end = -1;
@@ -418,7 +432,7 @@ export function solveTimeCpm(net, over = {}) {
     const lim = o.criticalUnits || 0;
     for (let i = 0; i < n; i++) if (TF[i] != null && TF[i] <= lim) critical[i] = 1;
   }
-  return { ok: true, ES, EF, LS, LF, TF, critical, startDriven, drv, order: P.order, finish, lateFrom };
+  return { ok: true, ES, EF, LS, LF, TF, FF, critical, startDriven, drv, order: P.order, finish, lateFrom };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------

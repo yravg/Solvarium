@@ -310,6 +310,38 @@ const r0 = solveTimeCpm(n0);
   ok(rc.ok && rc.ES[code(cl, 'C')] === U(2024, 10, 14, 8), 'a loop made only of completed activities carries no logic: scheduled, C starts at the data date');
 }
 
+console.log('free float');
+{
+  // L (40 h, Mon 14/10 08:00 to Fri 18/10 17:00) feeds X, Y, Z, W, V on Mon 21/10 08:00 (V on the 24 h calendar, from Fri 17:00).
+  // Each probe has one link into one of them, so its free float is the slack of that link on the probe's calendar, counted in hours:
+  //   A -FS-> X : A ends Mon 17:00, X starts Mon 21/10 08:00 = Fri 17:00 on the calendar: Tue, Wed, Thu, Fri = 32 h
+  //   B -SS 16 h-> Y : B starts Mon 08:00 + 16 h = Tue 17:00, Y starts Fri 17:00 = 24 h
+  //   C -FF-> Z : C ends Mon 14/10 17:00, Z ends Mon 21/10 17:00 = 40 h
+  //   D -SF-> W : D starts Mon 14/10 08:00, W ends Mon 21/10 17:00 = 48 h of slack, but D's late finish is Mon 21/10 17:00
+  //               (late start = W's late finish snapped back onto a shift start, Mon 21/10 08:00), so total float 40 h caps it: 40 h
+  //   E -FS 24 h-> V : lag on E's 8 h calendar: Mon 17:00 + 24 h = Thu 17:00, V starts Fri 17:00 = 8 h; on the 24 h lag calendar
+  //                    Mon 17:00 + 24 h = Tue 17:00 wall clock, so 24 h
+  //   G, no successor: 40 h to the project finish (Mon 21/10 17:00)
+  const tasks = [{ code: 'L', h: 40 }, ...['A', 'B', 'C', 'D', 'E', 'G'].map(c => ({ code: c, h: 8 })), { code: 'X', h: 8 }, { code: 'Y', h: 8 }, { code: 'Z', h: 8 }, { code: 'W', h: 8 }, { code: 'V', h: 72, cal: 2 }];
+  const links = [['L', 'X'], ['L', 'Y'], ['L', 'Z'], ['L', 'W'], ['L', 'V'], ['A', 'X'], ['B', 'Y', 'SS', 16], ['C', 'Z', 'FF'], ['D', 'W', 'SF'], ['E', 'V', 'FS', 24]];
+  const ffs = (so) => { const net = networkFromXer(xer({ tasks, links, so })); const r = solveTimeCpm(net); return { net, r, ff: (c) => r.FF[code(net, c)] / 60 }; };
+  const p = ffs();
+  ok(p.ff('A') === 32 && p.ff('B') === 24 && p.ff('C') === 40 && p.ff('D') === 40, 'free float of an FS, an SS + lag, an FF and an SF link: 32, 24, 40, 40 h');
+  ok(p.ff('E') === 8, 'FS lag counted on the predecessor calendar: 8 h');
+  ok(ffs({ sched_calendar_on_relationship_lag: 'rcal_24hr' }).ff('E') === 24, 'the same lag on the 24 h lag calendar: 24 h');
+  ok(p.ff('G') === 40 && p.r.TF[code(p.net, 'G')] === 40 * 60, 'no successor: free float is the slack to the project finish (40 h)');
+  ok(p.ff('L') === 0 && p.ff('X') === 0, 'a critical activity has no free float');
+  ok(['A', 'B', 'C', 'D', 'E'].every(c => p.r.FF[code(p.net, c)] <= p.r.TF[code(p.net, c)]), 'free float never exceeds total float');
+  // an LOE successor never counts: LOE hangs from G with a link that would otherwise give it 0
+  const loe = networkFromXer(xer({ tasks: [...tasks, { code: 'O', h: 0, type: 'TT_LOE' }], links: [...links, ['G', 'O', 'SS']] }));
+  ok(solveTimeCpm(loe).FF[code(loe, 'G')] === 40 * 60, 'a level-of-effort successor does not limit free float');
+  // a project finish date on Mon 14/10 17:00 gives A (32 h of slack to X) total float of -8 h; free float is then 0, not negative
+  const late = networkFromXer(xer({ tasks, links }));
+  Object.assign(late.options, { useProjectEnd: true, projectEnd: U(2024, 10, 14, 17) });
+  const rl = solveTimeCpm(late);
+  ok(rl.TF[code(late, 'A')] === -8 * 60 && rl.FF[code(late, 'A')] === 0, 'negative total float gives free float 0');
+}
+
 console.log('completed activities out of sequence');
 {
   // M finished Mon 07/10 17:00 but its FF predecessor P still runs to Tue 15/10 17:00: P6 pushes M there.
