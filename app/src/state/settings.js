@@ -9,8 +9,10 @@ export const settingsActions = {
   // ---------- search settings (the prototype's Tweaks-panel props) ----------
   setTweak(patch) { this.setState({ tweaks: { ...this.tw(), ...patch } }); },
   setRule(rule) {
+    let order;
+    try { order = this.E.makeOrder(this.project, rule); } catch (e) { return this.toastUndo('Cannot order by ' + rule + ': ' + e.message, 15000); } // a precedence loop
     this.setTweak({ rule });
-    this.orderRule = rule; this.order = this.E.makeOrder(this.project, rule);
+    this.orderRule = rule; this.order = order;
     this.leveled = null; this.levelEvents = null; this._opt = null; this.conv = []; this._critCache = null; this._dragCache = {};
     this.stopLoop();
     this.setState({ display: 'cpm', anim: { ...this.state.anim, phase: 'idle', playing: false, cursor: 0 }, convRev: this.state.convRev + 1 });
