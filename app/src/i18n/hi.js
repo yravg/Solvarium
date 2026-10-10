@@ -92,7 +92,7 @@ export default {
   "spider.rebuild_failed": "Spider दृश्य पुनर्निर्मित नहीं हुआ: {reason}", "spider.rebuild_too_big": "पुनर्निर्मित स्रोत रखने के लिए बहुत बड़ा है", "spider.parity_hd": "SPIDER समता",
   "spider.parity_sub": "लाइव गणना की तुलना उन मानों से जो Spider ने फ़ाइल में निर्यात किए · सहनसीमा {tol} घंटे", "spider.parity_state_passed": "उत्तीर्ण · 100 %", "spider.parity_state_failed": "अंतर",
   "spider.parity_state_edited": "आयात के बाद संपादित", "spider.parity_state_stale": "पुराना", "spider.parity_state_nothing": "तुलना के लिए कुछ नहीं",
-  "spider.parity_nothing": "इस फ़ाइल में Spider द्वारा गणना किए गए मान (तिथियाँ, फ़्लोट, drag) नहीं हैं, इसलिए तुलना के लिए कुछ नहीं है।", "spider.parity_edited": "आयात के बाद {n} संपादन: फ़ाइल के मान उनसे पहले के शेड्यूल को दर्शाते हैं, इसलिए अंतर अपेक्षित हैं।", "spider.parity_activities": "गतिविधियाँ",
+  "spider.parity_nothing": "इस फ़ाइल में Spider द्वारा गणना किए गए मान (तिथियाँ, फ़्लोट, drag) नहीं हैं, इसलिए तुलना के लिए कुछ नहीं है।", "spider.parity_edited": "आयात के बाद {n} संपादन: फ़ाइल के मान उनसे पहले के शेड्यूल को दर्शाते हैं, इसलिए अंतर अपेक्षित हैं।", "spider.parity_stale_export": "पुराना निर्यात: {of} में से {n} शुरू न हुई गतिविधियों की फ़ाइल में शुरुआत उनकी डेटा तिथि ({dataDate}) से पहले है, सबसे पहली {exportedStart}। Spider ने ये मान किसी अन्य डेटा तिथि पर गणना किए थे, इसलिए यह फ़ाइल उन्हें दोहरा नहीं सकती।", "spider.parity_activities": "गतिविधियाँ",
   "spider.pf_ES": "शीघ्रतम आरंभ", "spider.pf_EF": "शीघ्रतम समाप्ति", "spider.pf_LS": "विलंबतम आरंभ",
   "spider.pf_LF": "विलंबतम समाप्ति", "spider.pf_TF": "कुल फ़्लोट", "spider.pf_FF": "मुक्त फ़्लोट",
   "spider.pf_crit": "क्रिटिकल", "spider.pf_drag": "DRAG", "spider.pp_start": "प्रोजेक्ट आरंभ",

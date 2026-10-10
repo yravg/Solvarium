@@ -92,7 +92,7 @@ export default {
   "spider.rebuild_failed": "Spider ভিউ পুনর্নির্মিত হয়নি: {reason}", "spider.rebuild_too_big": "পুনর্নির্মিত সোর্স রাখার পক্ষে খুব বড়", "spider.parity_hd": "SPIDER সমতা",
   "spider.parity_sub": "লাইভ গণনা বনাম Spider ফাইলে যে মান রপ্তানি করেছে · সহনসীমা {tol} ঘণ্টা", "spider.parity_state_passed": "উত্তীর্ণ · 100 %", "spider.parity_state_failed": "পার্থক্য",
   "spider.parity_state_edited": "আমদানির পর সম্পাদিত", "spider.parity_state_stale": "পুরোনো", "spider.parity_state_nothing": "তুলনার কিছু নেই",
-  "spider.parity_nothing": "এই ফাইলে Spider-এর গণনা করা কোনো মান (তারিখ, ফ্লোট, drag) নেই, তাই তুলনা করার কিছু নেই।", "spider.parity_edited": "আমদানির পর {n}টি সম্পাদনা: ফাইলের মান সেগুলোর আগের সূচি বর্ণনা করে, তাই পার্থক্য প্রত্যাশিত।", "spider.parity_activities": "কাজ",
+  "spider.parity_nothing": "এই ফাইলে Spider-এর গণনা করা কোনো মান (তারিখ, ফ্লোট, drag) নেই, তাই তুলনা করার কিছু নেই।", "spider.parity_edited": "আমদানির পর {n}টি সম্পাদনা: ফাইলের মান সেগুলোর আগের সূচি বর্ণনা করে, তাই পার্থক্য প্রত্যাশিত।", "spider.parity_stale_export": "পুরোনো এক্সপোর্ট: {of}টির মধ্যে {n}টি শুরু না হওয়া কাজের ফাইলে শুরুর তারিখ তাদের ডেটা তারিখের ({dataDate}) আগে, সবচেয়ে আগেরটি {exportedStart}। Spider এই মানগুলো অন্য ডেটা তারিখে গণনা করেছিল, তাই এই ফাইল সেগুলো পুনরুৎপাদন করতে পারে না।", "spider.parity_activities": "কাজ",
   "spider.pf_ES": "আগেভাগে শুরু", "spider.pf_EF": "আগেভাগে সমাপ্তি", "spider.pf_LS": "দেরিতে শুরু",
   "spider.pf_LF": "দেরিতে সমাপ্তি", "spider.pf_TF": "মোট ফ্লোট", "spider.pf_FF": "মুক্ত ফ্লোট",
   "spider.pf_crit": "ক্রিটিক্যাল", "spider.pf_drag": "DRAG", "spider.pp_start": "প্রকল্প শুরু",

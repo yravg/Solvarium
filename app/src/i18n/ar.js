@@ -92,7 +92,7 @@ export default {
   "spider.rebuild_failed": "لم يُعَد بناء عرض Spider: {reason}", "spider.rebuild_too_big": "المصدر المُعاد بناؤه أكبر من أن يُحتفظ به", "spider.parity_hd": "تطابق SPIDER",
   "spider.parity_sub": "حساب مباشر مقارنةً بالقيم التي صدّرها Spider في الملف · التفاوت المسموح {tol} ساعة", "spider.parity_state_passed": "اجتاز · 100 %", "spider.parity_state_failed": "فروق",
   "spider.parity_state_edited": "عُدِّل منذ الاستيراد", "spider.parity_state_stale": "قديم", "spider.parity_state_nothing": "لا شيء للمقارنة",
-  "spider.parity_nothing": "لا يحمل هذا الملف قيمًا حسبها Spider (تواريخ، فوائض، drag)، فلا شيء يمكن مقارنته به.", "spider.parity_edited": "{n} تعديل(ات) منذ الاستيراد: القيم في الملف تصف الجدول قبلها، لذا الفروق متوقعة.", "spider.parity_activities": "الأنشطة",
+  "spider.parity_nothing": "لا يحمل هذا الملف قيمًا حسبها Spider (تواريخ، فوائض، drag)، فلا شيء يمكن مقارنته به.", "spider.parity_edited": "{n} تعديل(ات) منذ الاستيراد: القيم في الملف تصف الجدول قبلها، لذا الفروق متوقعة.", "spider.parity_stale_export": "تصدير قديم: {n} من {of} أنشطة لم تبدأ تحمل في الملف بداية قبل تاريخ بياناتها ({dataDate})، وأبكرها {exportedStart}. حسب Spider هذه القيم في تاريخ بيانات آخر، لذا لا يستطيع هذا الملف إعادة إنتاجها.", "spider.parity_activities": "الأنشطة",
   "spider.pf_ES": "البداية المبكرة", "spider.pf_EF": "النهاية المبكرة", "spider.pf_LS": "البداية المتأخرة",
   "spider.pf_LF": "النهاية المتأخرة", "spider.pf_TF": "الفائض الكلي", "spider.pf_FF": "الفائض الحر",
   "spider.pf_crit": "حرج", "spider.pf_drag": "DRAG", "spider.pp_start": "بداية المشروع",
