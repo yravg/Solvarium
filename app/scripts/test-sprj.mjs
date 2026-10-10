@@ -32,6 +32,8 @@ else {
     const r = readSchedule(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), f.split(/[\/]/).pop());
     const real = r.project.activities.filter((a) => !a.spider?.synthetic).length;
     if (r.kind !== 'SPJ' || real !== j.activities.length) bad.push(`${f}: ${real} project activities vs ${j.activities.length} decoded`);
+    const nc = new Set((j.costs || []).map((c) => String(c.Code))).size, got = ((r.project.ext && r.project.ext.F32 && r.project.ext.F32.components) || []).filter((c) => c.id.startsWith('sp_')).length;
+    if (nc !== got) bad.push(`${f}: ${nc} cost components decoded vs ${got} in the cost model`);
     n++;
   }
   check(files.length > 0 && !bad.length, `${n}/${files.length} real .sprj files decode and open with the decoder's activity count${bad.length ? ' — ' + bad.slice(0, 3).join(' | ') : ''}`);
