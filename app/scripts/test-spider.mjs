@@ -131,5 +131,98 @@ console.log('\n— (4) buildConstruction → export → import —');
   check(E.solveCPM(j30b).makespan === E.solveCPM(j30).makespan && E.solveCPM(j30).makespan === 38, `j30 export→import CPM ${E.solveCPM(j30b).makespan} (=38)`);
 }
 
+// ---------------------------------------------------------------- (W-31) everything the file holds reaches the window models
+console.log('\n— (W-31) tables beyond the schedule reach the window models —');
+{
+  const M = await import('../src/io/spiderModel.js');
+  const KNOW = (await import('../src/io/sprjKnowledge.js')).default;
+  const miss = KNOW.keys.filter(k => !M.SPIDER_IMPORT_MAP[k]);
+  check(miss.length === 0, `every one of the ${KNOW.keys.length} JSON tables has a target or a stated reason (${miss.slice(0, 5).join(', ') || 'none missing'})`);
+  check(Object.values(M.SPIDER_IMPORT_MAP).every(v => v.status === 'imported' || v.status === 'schedule' || (v.status === 'parked' && v.why)), 'a parked table always says why');
+
+  const row = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, String(v)]));
+  const syn = {
+    project: { Code: 'S', Name: 'Synth', Version: '1', CurTime: '1577865600' },
+    calendars: [row({ Code: '1', Name: 'Std', Main: 'Main', WeekCode: 'w' })], weeks: [row({ Code: 'w', Name: 'W', Mon: 8, Tue: 8, Wed: 8, Thu: 8, Fri: 8, Sat: 0, Sun: 0 })],
+    days: ['1', '2', '3', '4', '5'].map(d => row({ WeekCode: 'w', DayNumber: d, Start: '8:00', Fin: '16:00' })), excepts: [], calendarsExcepts: [],
+    activities: [row({ Code: 'A', Name: 'Dig', Calen: '1', DPH: 'Duration', DurPlan: 80, DurPlanD: 10, Start: '01/01/20  08:00:00', Fin: '01/14/20  16:00:00' }), row({ Code: 'B', Name: 'Pour', Calen: '1', DPH: 'Duration', DurPlan: 40, DurPlanD: 5, Start: '01/15/20  08:00:00', Fin: '01/21/20  16:00:00' })],
+    links: [row({ PredCode: 'A', SuccCode: 'B', TypeSF: 'FS' })],
+    resources: [row({ Code: 'crane', Name: 'Crane', Calen: '1', Number: 2 }), row({ Code: 'man', Name: 'Man', Calen: '1', Number: 4 })],
+    assigns: [row({ OperCode: 'A', ResCode: 'crane', Number: 1, TeamCode: '2' }), row({ OperCode: 'A', ResCode: 'man', Number: 2, TeamCode: '1' })],
+    costs: [row({ Code: 'lab', Name: 'Labour', Cost: 1, f_UseInSched: 'Yes', f_UseInRisk: 'Yes' }), row({ Code: 'fund', Name: 'Funding', Cost: -2 })],
+    activitiesCosts: [row({ OperCode: 'A', CostCode: 'lab', Fix: 500, Plan: 9999 }), row({ OperCode: 'B', CostCode: 'lab', Plan: 777 }), row({ OperCode: 'ghost', CostCode: 'lab', Fix: 1 })],
+    resourcesCosts: [row({ ResCode: 'man', CostCode: 'lab', Hour: 12.5 })],
+    materials: [row({ Code: 'cem', Name: 'Cement', Unit: 'bag' }), row({ Code: 'sand', Name: 'Sand' })],
+    materialsCosts: [row({ MatCode: 'cem', CostCode: 'lab', Fix: 7 }), row({ MatCode: 'cem', CostCode: 'fund', Fix: 1 })],
+    resourcesMaterials: [row({ ResCode: 'crane', MatCode: 'sand', Hour: 3 })], activitiesMaterials: [row({ OperCode: 'B', MatCode: 'cem', Fix: 40 })],
+    costCenters: [row({ Code: 'E', Name: 'Expenses', IncSpend: 'Yes', IncProf: 'No' })],
+    costCentersCont: [row({ CentCode: 'E', ObjCode: 'lab', ObjType: 'C' }), row({ CentCode: 'E', ObjCode: 'cem', ObjType: 'M' })],
+    resCenters: [row({ Code: 'G1', Name: 'People' })], resCentersCont: [row({ CentCode: 'G1', ObjCode: 'man' })],
+    userFields: [row({ Code: 'Zone', Name: 'Zone', Type: 'Text' }), row({ Code: 'Qty', Name: 'Qty', Type: 'Numerical', f_UseInRisk: 'Yes' })],
+    userFieldsValues: [row({ Code: 'Zone', ObjCode: 'A', Value: 'N', ObjType: 'O' }), row({ Code: 'Qty', ObjCode: 'B', Value: '12.5', ObjType: 'O' }), row({ Code: 'Qty', ObjCode: 'crane', Value: '3', ObjType: 'R' })],
+    fieldsEnumerableValues: [row({ Code: 'Unit', Value: 'm3', ObjType: 'O' })],
+    teams: [row({ OperCode: 'A', Code: '1', Name: 'Day crew', UnitPercent: 'Unit of volume', Fixed: 'No' }), row({ OperCode: 'A', Code: '2', Name: 'Lift', Fixed: 'Yes' })],
+    obs: [row({ Code: 'struct_main', Name: 'Org' })], obsCont: [row({ StructCode: 'struct_main', Code: 'top', Name: 'Company', Level: 1 }), row({ StructCode: 'struct_main', Code: 'p1', Name: 'People', Level: 2 }), row({ StructCode: 'struct_main', Code: 'p2', Name: 'Plant', Level: 2 })],
+    obsObjects: [row({ StructCode: 'struct_main', ObjCode: 'man', ParentCode: 'p1' }), row({ StructCode: 'struct_main', ObjCode: 'crane', ParentCode: 'p2' }), row({ StructCode: 'struct_main', ObjCode: 'A', ParentCode: 'p1' })],
+    mbs: [row({ Code: 'struct_main', Name: 'Mat' })], mbsCont: [row({ StructCode: 'struct_main', Code: 'all', Name: 'All materials', Level: 1 })], mbsObjects: [row({ StructCode: 'struct_main', ObjCode: 'cem', ParentCode: 'all' })],
+    users: [row({ Code: 'Admin', Name: 'Boss', RightCode: 'Admin' })], accessRights: [row({ Code: 'Admin', Name: 'All rights' })],
+  };
+  const { project: P, meta: PM } = SP.spiderToProject(JSON.parse(JSON.stringify(syn)));
+  const X = P.ext || {};
+  const f32 = X.F32;
+  check(!!f32 && ['TD', 'FX', 'RES'].every(id => f32.components.some(c => c.id === id)), 'F32 keeps the three default components');
+  const lab = f32 && f32.components.find(c => c.id === 'sp_lab');
+  check(lab && lab.name === 'Labour' && lab.unitCost === 1 && lab.sched === true && lab.risk === true && !lab.funding, 'F32 component from `costs` (name, unit cost, scheduling and risk flags)');
+  check(f32 && f32.components.find(c => c.id === 'sp_fund').funding === true, 'F32 negative unit cost marks a funding component');
+  const ent = f32 ? f32.entries : [];
+  check(ent.length === 1 && ent[0].kind === 'activity' && ent[0].obj === 'A' && ent[0].fix === 500, 'F32 entries: only the cost INPUT (Fix) of a known activity, never the calculated Plan');
+  const man = (X.F17 && X.F17.res && X.F17.res.man) || {};
+  check(man.costs && man.costs.length === 1 && man.costs[0].perHour === 12.5, 'F17 resource cost per hour by component');
+  check(P.resources.find(r => r.id === 'man').rate === 100, 'the day-grid resource rate is unchanged (12.5 x 8)');
+  const f59 = X.F59;
+  const cem = f59 && f59.materials.find(m => m.id === 'sp_cem');
+  check(cem && cem.unit === 'bag' && cem.price === 8, 'F59 material: unit and price (sum of the Fix of its cost components)');
+  check(f59 && f59.materials.length === 2 && f59.entries.some(e => e.mat === 'sp_sand' && e.kind === 'resource' && e.obj === 'crane' && e.mode === 'hour' && e.rate === 3), 'F59 resource-hour consumption entry');
+  check(f59 && f59.entries.some(e => e.mat === 'sp_cem' && e.kind === 'activity' && e.obj === 'B' && e.mode === 'fixed' && e.qty === 40), 'F59 activity fixed consumption entry');
+  const f58 = X.F58, cen = f58 && f58.centres.find(c => c.code === 'E');
+  check(cen && cen.incSpend === true && cen.incProfit === false && cen.members.some(m => m.type === 'component' && m.id === 'sp_lab') && cen.members.some(m => m.type === 'material' && m.id === 'sp_cem'), 'F58 centre with component and material members');
+  check(man.pool === 'People', 'F17 resource group (resource centre) in the pool column');
+  const f49 = X.F49;
+  check(f49 && f49.fields.map(f => f.code + ':' + f.type).join() === 'Zone:text,Qty:number' && f49.fields[1].useInRisk === true, 'F49 user fields with type and risk flag');
+  check(f49 && f49.values.A.Zone === 'N' && f49.values.B.Qty === 12.5 && !f49.values.crane, 'F49 activity values (typed); resource values are not activity values');
+  check(f49 && f49.enums && f49.enums.Unit && f49.enums.Unit.join() === 'm3', 'F49 enumerated values of a standard field are kept');
+  const t51 = X.F51 && X.F51.teams && X.F51.teams.A;
+  check(t51 && t51['1'].name === 'Day crew' && t51['2'].fixed === true, 'F51 teams of an activity');
+  check(X.F11 && X.F11.asg['A|r|crane'].team === '2' && X.F11.asg['A|r|man'].team === '1', 'F11 assignment team');
+  const st = (X.F21 && X.F21.structures) || [];
+  const obs = st.find(s => s.type === 'OBS'), mbs = st.find(s => s.type === 'MBS');
+  check(obs && obs.name === 'Org' && obs.nodes.length === 3 && obs.nodes.find(n => n.code === 'p1').parent === 'top' && obs.nodes.find(n => n.code === 'top').parent == null, 'F21 OBS tree rebuilt from Level');
+  check(obs && obs.nodes.find(n => n.code === 'p1').objs.join() === 'man,A' && obs.nodes.find(n => n.code === 'p2').objs.join() === 'crane', 'F21 resources kept as the objects of their OBS node');
+  check(obs && P.activities.find(a => a.id === 'A').struct[obs.code] === 'p1', 'F21 an activity in an additional structure becomes its member');
+  check(mbs && mbs.nodes[0].objs.join() === 'cem', 'F21 MBS holds the material');
+  check(PM.modelImport && PM.modelImport.imported.includes('costs') && PM.modelImport.imported.includes('teams') && PM.modelImport.parked.includes('users'), 'meta.modelImport lists what was loaded and what stays parked');
+  const bare = JSON.parse(JSON.stringify(syn)); for (const k of M.EXTRA_KEYS) delete bare[k];
+  const { project: Q } = SP.spiderToProject(bare);
+  check(!Q.ext || !Q.ext.F32, 'a file without those tables gets no model data');
+  check(E.solveCPM(P).makespan === E.solveCPM(Q).makespan && JSON.stringify(P.activities.map(a => [a.id, a.dur, a.preds, a.req])) === JSON.stringify(Q.activities.map(a => [a.id, a.dur, a.preds, a.req])), 'the schedule model is identical with and without them');
+  const big = JSON.parse(JSON.stringify(syn)); big.activitiesCosts = Array.from({ length: 30000 }, (_, i) => row({ OperCode: 'A', CostCode: 'lab', Fix: i + 1 }));
+  const { project: G, meta: GM } = SP.spiderToProject(big);
+  check(JSON.stringify(G.ext || {}).length < M.MODEL_EXT_MAX_CHARS * 2 && GM.warnings.some(w => /too large/.test(w)), 'size guard drops an over-large model table with a warning');
+
+  const d1 = join(DEMO, '1km_road_1.json');
+  if (existsSync(d1)) {
+    const { project: D, meta: DM } = SP.spiderToProject(readFileSync(d1, 'utf8'));
+    const x = D.ext;
+    check(x.F32.components.length === 3 + 6, 'demo: 6 cost components');
+    check(x.F59.materials.length === 8, 'demo: 8 materials');
+    check(x.F58.centres.length === 2, 'demo: 2 cost centres');
+    check(x.F49.fields.length === 2 && Object.keys(x.F49.values).length > 0, 'demo: user fields and values');
+    check(Object.keys(x.F51.teams).length > 5, 'demo: teams per activity');
+    check(x.F21.structures.some(s => s.type === 'OBS') && x.F21.structures.some(s => s.type === 'MBS'), 'demo: OBS and MBS structures');
+    check(DM.modelImport.imported.length >= 10, `demo: ${DM.modelImport.imported.length} tables loaded into models`);
+    info(`demo ext chars ${JSON.stringify(x).length}`);
+  }
+}
+
 console.log(`\n${fail ? 'FAILED' : 'OK'}: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

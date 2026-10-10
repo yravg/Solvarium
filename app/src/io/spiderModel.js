@@ -1,0 +1,192 @@
+// What a Spider file holds beyond the schedule, loaded into the models the windows read (docs/prds/spider-import-map.md).
+// Pure: spiderModelExt(sp, project) -> { ext, report }. Nothing here touches the day grid, so the CPM / RSC suites stay byte-identical.
+// Calculated columns (Plan, Total, Pes, Exp, Opt) are never imported: the app computes them. Only INPUT columns are read.
+import { seedModel } from '../workspace/logic/costModel.js';
+import { emptyMaterials } from '../workspace/logic/materials.js';
+
+export const MODEL_EXT_MAX_CHARS = 400000;
+
+const SCHEDULE = ['project', 'activities', 'links', 'resources', 'assigns', 'weeks', 'calendars', 'days', 'excepts', 'calendarsExcepts', 'wbs', 'wbsCont', 'wbsObjects',
+  'resourcesMults', 'resourcesMultsCont', 'resourcesSkills', 'resourcesSkillsCont', 'assignsResourcesMults', 'assignsHierarchy'];
+const IMPORTED = {
+  costs: 'F32 cost components', activitiesCosts: 'F32 cost entries (Fix, Hour inputs)', assignsCosts: 'F32 cost entries on assignments', resourcesCosts: 'F17 resource cost per hour',
+  materials: 'F59 materials', materialsCosts: 'F59 material price', resourcesMaterials: 'F59 consumption per resource hour', activitiesMaterials: 'F59 consumption on activities', assignsMaterials: 'F59 consumption on assignments',
+  matSets: 'F59 material sets', matSetsCont: 'F59 material sets', matCenters: 'F59 material centres', matCentersCont: 'F59 material centres',
+  costCenters: 'F58 cost centres', costCentersCont: 'F58 cost centre members', resCenters: 'F17 resource group', resCentersCont: 'F17 resource group',
+  userFields: 'F49 user fields', userFieldsValues: 'F49 user field values', fieldsEnumerableValues: 'F49 enumerated values',
+  teams: 'F51 teams', obs: 'F21 OBS', obsCont: 'F21 OBS nodes', obsObjects: 'F21 OBS objects', rbs: 'F21 RBS', rbsCont: 'F21 RBS nodes', rbsObjects: 'F21 RBS objects',
+  mbs: 'F21 MBS', mbsCont: 'F21 MBS nodes', mbsObjects: 'F21 MBS objects',
+};
+const PARK = [
+  [/^(performance|trends|reports|statistic|monteCarlo|areasStatistics)/, 'results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows)'],
+  [/^(layouts|printTemplates|filters|markers|standardFields|scripts|formulas|refBooks|signals|piquets|types)/, 'Spider screen or UI configuration with no window in the app'],
+  [/(Periods|Production|OverTimes|Skills|Mults|interruptions)/i, 'time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export'],
+  [/(Costs|Materials|MatSets|Centers)$/, 'calculated roll-up (Plan / Total) of a structure or object; the app recomputes it'],
+  [/^(users|accessRights|areas)/, 'multi-user and access settings: the app has its own sign-in and roles'],
+  [/^(risks|riskExcepts|triggers)/, 'risk register tables; the risk window reads the Monte Carlo inputs of the activities'],
+  [/Fields$/, 'column layout of a Spider table'],
+];
+const why = (k) => (PARK.find(([re]) => re.test(k)) || [null, 'no window reads it yet; kept in the carried file for a lossless re-export'])[1];
+
+import KNOW from './sprjKnowledge.js';
+export const SPIDER_IMPORT_MAP = Object.fromEntries(KNOW.keys.map(k => [k,
+  SCHEDULE.includes(k) ? { status: 'schedule', target: 'schedule import (project, activities, links, resources, calendars)' }
+    : IMPORTED[k] ? { status: 'imported', target: IMPORTED[k] } : { status: 'parked', why: why(k) }]));
+for (const k of Object.keys(IMPORTED)) if (!SPIDER_IMPORT_MAP[k]) SPIDER_IMPORT_MAP[k] = { status: 'imported', target: IMPORTED[k] };
+export const EXTRA_KEYS = Object.keys(IMPORTED);
+
+const str = (v, d = '') => (v === undefined || v === null ? d : String(v));
+const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
+const has = (v) => v !== undefined && v !== null && v !== '' && Number(v) !== 0;
+const yes = (v, d = true) => (v === undefined || v === '' ? d : String(v) === 'Yes');
+const safe = (c) => String(c).replace(/[^A-Za-z0-9_]/g, '_');
+const rowsOf = (sp, k) => (Array.isArray(sp[k]) ? sp[k] : []);
+/** "C inc|M Asph" -> [{ t: 'C', code: 'inc' }, { t: 'M', code: 'Asph' }] */
+const content = (r) => str(r.ContentCodes).split('|').map(s => s.trim()).filter(Boolean).map(s => { const m = /^([A-Za-z])\s+(.+)$/.exec(s); return m ? { t: m[1].toUpperCase(), code: m[2] } : { t: '', code: s }; });
+/** members of a group: its Cont rows (group column + ObjCode), else its ContentCodes */
+function members(sp, contKey, groupCols, groups) {
+  const by = new Map(groups.map(g => [str(g.Code), []]));
+  for (const r of rowsOf(sp, contKey)) {
+    const gc = groupCols.map(c => r[c]).find(v => v !== undefined && v !== ''); const l = by.get(str(gc));
+    if (l && r.ObjCode !== undefined) l.push({ t: str(r.ObjType).toUpperCase(), code: str(r.ObjCode) });
+  }
+  for (const g of groups) if (!by.get(str(g.Code)).length) by.set(str(g.Code), content(g));
+  return by;
+}
+
+export function spiderModelExt(sp, project) {
+  const ext = {}, warnings = [], imported = [], used = new Set();
+  const present = (k) => rowsOf(sp, k).length > 0;
+  const mark = (...ks) => { for (const k of ks) if (present(k)) used.add(k); };
+  const acts = new Set((project.activities || []).map(a => String(a.id)));
+  const resIds = new Set((project.resources || []).map(r => String(r.id)));
+  const resId = (c) => String(c);
+
+  // ---- costs (F32): components from `costs`; entries only from the INPUT columns Fix and Hour
+  const compOf = new Map(); // Spider cost code -> component id
+  if (present('costs')) {
+    const m = seedModel(project), taken = new Set(m.components.map(c => c.code.toLowerCase()));
+    for (const r of rowsOf(sp, 'costs')) {
+      const code = str(r.Code); if (!code) continue;
+      const id = 'sp_' + safe(code), unit = num(r.Cost, 1);
+      compOf.set(code, id);
+      m.components.push({ id, code: taken.has(code.toLowerCase()) ? 'sp_' + code : code, name: str(r.Name, code), basis: 'fixed', unitCost: unit, sched: yes(r.f_UseInSched), risk: yes(r.f_UseInRisk), system: null,
+        discount: 0, capital: false, quantity: 0, formula: '', funding: unit < 0, currency: '', ...(yes(r.ByFormula, false) ? { spiderByFormula: true } : {}) });
+    }
+    const add = (e) => { m.seq += 1; m.entries.push({ id: 'E' + m.seq, fix: 0, hour: null, vol: null, volume: null, fact: null, ...e }); };
+    for (const r of rowsOf(sp, 'activitiesCosts')) {
+      const comp = compOf.get(str(r.CostCode)); if (!comp || !acts.has(str(r.OperCode)) || !(has(r.Fix) || has(r.Hour))) continue;
+      add({ comp, kind: 'activity', obj: str(r.OperCode), fix: num(r.Fix), hour: has(r.Hour) ? num(r.Hour) : null });
+    }
+    for (const r of rowsOf(sp, 'assignsCosts')) {
+      const comp = compOf.get(str(r.CostCode)); if (!comp || !acts.has(str(r.OperCode)) || !resIds.has(resId(r.ResCode)) || !(has(r.Fix) || has(r.Hour))) continue;
+      add({ comp, kind: 'assignment', obj: str(r.OperCode) + '|' + str(r.ResCode), fix: num(r.Fix), hour: has(r.Hour) ? num(r.Hour) : null });
+    }
+    ext.F32 = m; mark('costs', 'activitiesCosts', 'assignsCosts'); imported.push('costs');
+    if (m.entries.length) imported.push('activitiesCosts');
+  }
+
+  // ---- resource cost per hour (F17) and resource groups
+  const f17 = {};
+  for (const r of rowsOf(sp, 'resourcesCosts')) {
+    const rid = resId(r.ResCode), comp = compOf.get(str(r.CostCode)); if (!resIds.has(rid) || !comp || !(num(r.Hour) > 0)) continue;
+    ((f17[rid] = f17[rid] || {}).costs = f17[rid].costs || []).push({ comp, perHour: num(r.Hour) });
+  }
+  if (Object.keys(f17).length) { mark('resourcesCosts'); imported.push('resourcesCosts'); }
+  const groups = rowsOf(sp, 'resCenters');
+  if (groups.length) {
+    const mem = members(sp, 'resCentersCont', ['CentCode', 'Code'], groups);
+    for (const g of groups) for (const o of mem.get(str(g.Code)) || []) if (resIds.has(resId(o.code)) && (!o.t || o.t === 'R')) (f17[resId(o.code)] = f17[resId(o.code)] || {}).pool = str(g.Name, g.Code);
+    mark('resCenters', 'resCentersCont'); imported.push('resCenters');
+  }
+  if (Object.keys(f17).length) ext.F17 = { v: 1, res: f17 };
+
+  // ---- materials (F59)
+  const matOf = new Map();
+  if (present('materials')) {
+    const M = emptyMaterials(), price = new Map();
+    for (const r of rowsOf(sp, 'materialsCosts')) price.set(str(r.MatCode), (price.get(str(r.MatCode)) || 0) + num(r.Fix));
+    for (const r of rowsOf(sp, 'materials')) {
+      const code = str(r.Code); if (!code) continue; const id = 'sp_' + safe(code); matOf.set(code, id);
+      M.materials.push({ id, code, name: str(r.Name, code), unit: str(r.Unit) || 'pcs', type: 'consumable', price: Math.round((price.get(code) || 0) * 1e6) / 1e6, opening: 0, flag: '' });
+    }
+    const put = (e) => { M.seq += 1; M.entries.push({ id: 'N' + M.seq, timing: 'even', atStart: 0, atFinish: 0, volume: null, ...e }); };
+    for (const r of rowsOf(sp, 'resourcesMaterials')) { const mat = matOf.get(str(r.MatCode)); if (mat && resIds.has(resId(r.ResCode)) && num(r.Hour) > 0) put({ mat, kind: 'resource', obj: str(r.ResCode), mode: 'hour', qty: 0, rate: num(r.Hour) }); }
+    for (const r of rowsOf(sp, 'activitiesMaterials')) { const mat = matOf.get(str(r.MatCode)); if (mat && acts.has(str(r.OperCode)) && (has(r.Fix) || has(r.Hour))) put({ mat, kind: 'activity', obj: str(r.OperCode), mode: has(r.Fix) ? 'fixed' : 'hour', qty: num(r.Fix), rate: num(r.Hour) }); }
+    for (const r of rowsOf(sp, 'assignsMaterials')) { const mat = matOf.get(str(r.MatCode)); if (mat && acts.has(str(r.OperCode)) && resIds.has(resId(r.ResCode)) && (has(r.Fix) || has(r.Hour))) put({ mat, kind: 'assignment', obj: str(r.OperCode) + '|' + str(r.ResCode), mode: has(r.Fix) ? 'fixed' : 'hour', qty: num(r.Fix), rate: num(r.Hour) }); }
+    for (const [src, cont, dst, cols, p] of [['matSets', 'matSetsCont', 'sets', ['SetCode', 'CentCode', 'Code'], 'S'], ['matCenters', 'matCentersCont', 'centres', ['CentCode', 'Code'], 'G']]) {
+      const gs = rowsOf(sp, src); if (!gs.length) continue; const mem = members(sp, cont, cols, gs);
+      gs.forEach((g, i) => M[dst].push({ id: p + 'sp' + (i + 1), code: str(g.Code), name: str(g.Name, g.Code), members: (mem.get(str(g.Code)) || []).map(o => matOf.get(o.code)).filter(Boolean) }));
+      mark(src, cont);
+    }
+    ext.F59 = M; mark('materials', 'materialsCosts', 'resourcesMaterials', 'activitiesMaterials', 'assignsMaterials'); imported.push('materials', 'materialsCosts');
+  }
+
+  // ---- cost centres (F58)
+  if (present('costCenters')) {
+    const gs = rowsOf(sp, 'costCenters'), mem = members(sp, 'costCentersCont', ['CentCode', 'Code'], gs), kind = { C: 'component', M: 'material', R: 'resource' };
+    const centres = gs.map((g, i) => ({ id: 'G' + (i + 1), code: str(g.Code), name: str(g.Name, g.Code), short: '', incSpend: yes(g.IncSpend), incProfit: yes(g.IncProf, false), derived: null, ignoreUnitCost: false,
+      members: (mem.get(str(g.Code)) || []).map(o => { const t = kind[o.t]; const id = t === 'component' ? compOf.get(o.code) : t === 'material' ? matOf.get(o.code) : t === 'resource' && resIds.has(resId(o.code)) ? resId(o.code) : null; return t && id ? { type: t, id } : null; }).filter(Boolean) }));
+    ext.F58 = { v: 1, seq: centres.length, centres }; mark('costCenters', 'costCentersCont'); imported.push('costCenters');
+  }
+
+  // ---- user fields (F49)
+  if (present('userFields')) {
+    const TYPE = { numerical: 'number', number: 'number', date: 'date', text: 'text', enumerable: 'enum', enumeration: 'enum', enum: 'enum' };
+    const fields = [], seen = new Set();
+    for (const r of rowsOf(sp, 'userFields')) {
+      let code = safe(str(r.Code)); if (!code) continue; if (/^[0-9]/.test(code)) code = 'F_' + code; while (seen.has(code.toLowerCase())) code += '_';
+      seen.add(code.toLowerCase());
+      fields.push({ code, name: str(r.Name, code), type: TYPE[str(r.Type).toLowerCase()] || 'text', options: [], byFormula: false, formula: '', sumToPhase: '', signal: false, monteCarlo: yes(r.f_DoMC, false), useInRisk: yes(r.f_UseInRisk, false), changeInTables: yes(r.f_ChangeValuesInTables, false), role: '', spiderCode: str(r.Code) });
+    }
+    const byCode = new Map(fields.map(f => [f.spiderCode, f])), values = {}, enums = {};
+    for (const r of rowsOf(sp, 'userFieldsValues')) {
+      const f = byCode.get(str(r.Code)), obj = str(r.ObjCode); if (!f || str(r.ObjType, 'O') !== 'O' || !acts.has(obj) || r.Value === undefined || r.Value === '') continue;
+      const v = f.type === 'number' ? Number(String(r.Value).replace(',', '.')) : String(r.Value); if (f.type === 'number' && !Number.isFinite(v)) continue;
+      (values[obj] = values[obj] || {})[f.code] = v;
+    }
+    for (const r of rowsOf(sp, 'fieldsEnumerableValues')) {
+      const f = byCode.get(str(r.Code)), v = str(r.Value); if (!v) continue;
+      if (f) { f.type = 'enum'; (f.options = f.options || []).push({ value: v, label: v }); } else (enums[str(r.Code)] = enums[str(r.Code)] || []).push(v);
+    }
+    ext.F49 = { fields: fields.map(({ spiderCode, ...f }) => f), values, renames: {}, ...(Object.keys(enums).length ? { enums } : {}) };
+    mark('userFields', 'userFieldsValues', 'fieldsEnumerableValues'); imported.push('userFields');
+  }
+
+  // ---- teams (F51) and the team of each assignment (F11)
+  const teamRows = rowsOf(sp, 'teams'), asg = {};
+  for (const r of rowsOf(sp, 'assigns')) if (str(r.TeamCode) && acts.has(str(r.OperCode)) && resIds.has(resId(r.ResCode))) asg[`${str(r.OperCode)}|r|${str(r.ResCode)}`] = { team: str(r.TeamCode) };
+  if (Object.keys(asg).length) ext.F11 = { v: 1, asg };
+  if (teamRows.length) {
+    const teams = {};
+    for (const r of teamRows) { const a = str(r.OperCode); if (!acts.has(a) || !str(r.Code)) continue; (teams[a] = teams[a] || {})[str(r.Code)] = { name: str(r.Name), lag: 0, fixed: yes(r.Fixed, false), unitPercent: str(r.UnitPercent), lagType: str(r.LagType), lagUnit: str(r.LagUnit) }; }
+    ext.F51 = { v: 1, teams }; mark('teams'); imported.push('teams');
+  }
+
+  // ---- structures (F21): OBS / RBS / MBS besides the WBS
+  const structures = [];
+  for (const [pre, type] of [['obs', 'OBS'], ['rbs', 'RBS'], ['mbs', 'MBS']]) {
+    const heads = rowsOf(sp, pre), conts = rowsOf(sp, pre + 'Cont'), objs = rowsOf(sp, pre + 'Objects');
+    if (!conts.length && !objs.length) continue;
+    for (const h of heads.length ? heads : [{ Code: 'struct_main', Name: type }]) {
+      const sc = str(h.Code), code = 'struct_' + pre + (heads.length > 1 ? '_' + safe(sc) : ''), stack = [], nodes = [];
+      for (const r of conts.filter(c => str(c.StructCode) === sc)) {
+        const lvl = num(r.Level, stack.length + 1); stack.length = Math.max(0, Math.min(stack.length, lvl - 1));
+        nodes.push({ code: str(r.Code), name: str(r.Name, r.Code), parent: stack.length ? stack[stack.length - 1] : null, objs: [] }); stack[lvl - 1] = str(r.Code);
+      }
+      const byCode = new Map(nodes.map(n => [n.code, n]));
+      for (const o of objs.filter(c => str(c.StructCode) === sc)) { const n = byCode.get(str(o.ParentCode)); if (n) n.objs.push(str(o.ObjCode)); }
+      if (nodes.length) structures.push({ code, name: str(h.Name, type), type, kind: 'manual', nodes });
+    }
+  }
+  if (structures.length) { ext.F21 = { structures }; mark('obs', 'obsCont', 'obsObjects', 'rbs', 'rbsCont', 'rbsObjects', 'mbs', 'mbsCont', 'mbsObjects'); imported.push('obs'); }
+
+  // ---- size guard: a piece too large for the saved version is dropped whole, never half written
+  for (const k of Object.keys(ext)) if (JSON.stringify(ext[k]).length > MODEL_EXT_MAX_CHARS) { delete ext[k]; warnings.push(`${k}: Spider model data too large to keep with the project, not loaded (the file still holds it)`); }
+
+  // ---- activities in an additional structure (a.struct) and the report
+  const st = ext.F21 && ext.F21.structures;
+  const structFor = (a) => { const out = {}; for (const s of st || []) { const n = s.nodes.find(x => x.objs.includes(String(a.id))); if (n) out[s.code] = n.code; } return out; };
+  const report = { imported: [...new Set([...imported, ...used])], parked: Object.keys(sp).filter(k => SPIDER_IMPORT_MAP[k] && SPIDER_IMPORT_MAP[k].status === 'parked' && present(k)), warnings };
+  return { ext, report, structFor };
+}
