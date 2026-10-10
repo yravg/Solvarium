@@ -62,7 +62,8 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
     const row = calRows[id];
     const { week, exc } = parseShifts(row && row.clndr_data);
     cals[id] = new WorkCalendar((d) => exc[d] || week[p6dow(d)], from, to, unit);
-    calMeta[id] = { id, missing: !row, name: row ? row.clndr_name : 'Missing calendar ' + id, hoursPerDay: row && num(row.day_hr_cnt) > 0 ? num(row.day_hr_cnt) : cals[id].unitsPerDay() / U, week, exceptions: Object.keys(exc).length };
+    // bare: the row is there but carries no work pattern (some compiled demo files blank clndr_data), so the working time is unknown
+    calMeta[id] = { id, missing: !row, bare: !!row && !/DaysOfWeek/.test(row.clndr_data || ''), name: row ? row.clndr_name : 'Missing calendar ' + id, hoursPerDay: row && num(row.day_hr_cnt) > 0 ? num(row.day_hr_cnt) : cals[id].unitsPerDay() / U, week, exceptions: Object.keys(exc).length };
     return id;
   };
   const cal24 = '__24h';
