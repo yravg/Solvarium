@@ -9,6 +9,7 @@ import { mspxmlToProject, isMSPXML } from './mspxml.js';
 import { xmlProblem, noActivities } from './importCheck.js';
 import { guardUpload } from './uploadGuard.js';
 import { spiderToProject } from './spider.js';
+import { isSprj, sprjToSpiderJSON } from './sprj.js';
 import { readGanttWorkbook, ganttToProject, taskSheetToProject, csvToWorkbook } from './xlsxGantt.js';
 import { importWithTemplates } from './xlsxTemplates.js';
 import { IMPORT_CODES, isImportError } from './importError.js';
@@ -24,7 +25,8 @@ export function detectFormat(bytes, name = '') {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0), ext = extOf(name);
   const head = new TextDecoder('latin1').decode(b.subarray(0, 4096)).replace(/^\xEF\xBB\xBF/, '').trimStart(); // a UTF-8 BOM read as latin1
   let kind;
-  if ((b[0] === 0x50 && b[1] === 0x4B) || ext === 'xlsx' || ext === 'xlsm') kind = 'XLSX';
+  if (isSprj(b)) kind = 'SPJ'; // Spider native binary: READERS.SPJ turns it into the Spider JSON shape first
+  else if ((b[0] === 0x50 && b[1] === 0x4B) || ext === 'xlsx' || ext === 'xlsm') kind = 'XLSX';
   else if (ext === 'csv') kind = 'CSV';
   else if (head.startsWith('ERMHDR') || ext === 'xer') kind = 'XER';
   else if (head.startsWith('<') || ext === 'xml' || ext === 'p6xml') kind = isMSPXML(head) ? 'MSPXML' : 'P6XML';
@@ -77,7 +79,12 @@ const READERS = {
   CSV: (bytes, buf, opts) => READERS.XLSX(bytes, csvToWorkbook(buf), opts),
   XER: (bytes, buf, opts) => { const xerText = decodeXERBytes(bytes); return ['XER', xerToProject(xerText, opts.projId != null ? { projId: opts.projId } : {}), { xerText }]; },
   P6XML: readXml, MSPXML: readXml,
-  SPJ: (bytes) => {
+  SPJ: (bytes, buf, opts) => {
+    if (isSprj(bytes)) {
+      const j = sprjToSpiderJSON(bytes, { name: opts.name || '' });
+      if (j._decoder.status === 'ERROR') throw new Error('Spider .sprj not read: ' + j._decoder.errors.join('; '));
+      return ['SPJ', spiderToProject(j, {}), {}];
+    }
     const text = new TextDecoder('utf-8').decode(bytes);
     let obj; try { obj = JSON.parse(text); } catch (e) { throw new Error(tr('parity.import_json_malformed', { detail: e.message })); }
     if (!obj || !Array.isArray(obj.activities)) throw new Error('JSON has no "activities" array (expected a Spider Project export)');
@@ -96,6 +103,6 @@ export function readSchedule(buf, name = '', opts = {}) {
   if (pre) throw new Error(pre);
   const { kind } = detectFormat(bytes, name);
   if (kind === 'SM') return { kind: 'SM', text: new TextDecoder('utf-8').decode(bytes) };
-  const [k, read, extra] = READERS[kind](bytes, buf, opts || {});
+  const [k, read, extra] = READERS[kind](bytes, buf, { ...opts, name });
   return completeRead(k, read, extra);
 }

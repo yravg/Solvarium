@@ -2,6 +2,7 @@
 // Pure (no DOM), so the browser import and a server upload endpoint share it. Returns a message or null.
 import { tr } from '../i18n/index.js';
 import { precheck } from './importCheck.js';
+import { isSprj } from './sprj.js';
 
 // Largest local fixture measured 30 Sep 2026: an 11.2 MB .xlsx Gantt; P6 .xer fixtures are 2-3 MB.
 export const MAX_UPLOAD_MB = 50;
@@ -16,6 +17,7 @@ const SIGNATURE = {
   xlsx: isZip, xlsm: isZip,
   json: (b, h) => /^[{[]/.test(h),
   xml: (b, h) => h.startsWith('<'), p6xml: (b, h) => h.startsWith('<'), // .p6xml = a P6 XML file saved under P6's own extension
+  sprj: isSprj, // Spider native binary: magic 0x2E539A16
   sm: isText, txt: isText, csv: isText,
 };
 
