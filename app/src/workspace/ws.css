@@ -126,13 +126,13 @@
 .ws-barmenu, .ws-layoutmenu { max-height: 70vh; overflow: auto; }
 
 /* status bar */
-.ws-status { flex: none; display: flex; align-items: center; gap: 0; min-width: 0; padding: 0 12px; height: 24px; border-top: 1px solid #EAE0CC; background: var(--panel);
-  font: 11px var(--font-mono); color: var(--muted); white-space: nowrap; }
-.ws-status .it { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-right: 1px solid var(--line); min-width: 0; height: 14px; }
+.ws-status { flex: none; display: flex; align-items: center; gap: 0; min-width: 0; padding: 0 12px; height: 24px; background: var(--ink-2);
+  font: 11px var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
+.ws-status .it { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-right: 1px solid var(--ink-line); min-width: 0; height: 14px; }
 .ws-status .it:first-child { padding-left: 0; }
-.ws-status .it b { color: var(--text); font-weight: 600; }
+.ws-status .it b { color: var(--on-ink); font-weight: 600; }
 .ws-status .stamp { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; max-width: 420px; display: block; line-height: 14px; }
-.ws-status .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--ok-ink); }
+.ws-status .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: #7be0d6; }
 .ws-status .dot.dirty { background: var(--accent); }
 .ws-status .sp { flex: 1; }
 .ws-status .ver { font-size: 11px; padding-left: 10px; flex: none; }
@@ -175,6 +175,6 @@
 .ws-dock.bottom.folded { overflow: hidden; }
 .ws-dock.bottom.folded > .ws-split { display: none; }
 /* UX-23: every status-bar item keeps its own padding and divider, also the buttons whose inline style resets the border */
-.ws-status > .it, .ws-status > button.it { flex: none; padding: 0 10px; border-right: 1px solid var(--line) !important; white-space: nowrap; }
+.ws-status > .it, .ws-status > button.it { flex: none; padding: 0 10px; border-right: 1px solid var(--ink-line) !important; white-space: nowrap; }
 .ws-status > [data-testid="ws-sb-stamp"] { flex: 0 1 auto; min-width: 0; border-right: 0 !important; }
 .ws-status > [data-testid="ws-sb-project"] { flex: 0 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; }
