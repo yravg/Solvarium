@@ -36,3 +36,11 @@ export const spiderFloatFixture = (key) => spiderFixture(key);
 // Spider RESOURCE-CONSTRAINED exports (the *_RSC* files: Advance, Optimization Plus, the *_withCPD ones with drag): same folder and map, keys spider-rsc-a ...
 export const SPIDER_RSC_KEYS = 'abcdefghijklmnopq'.split('').map(c => 'spider-rsc-' + c);
 export const spiderRscFixture = spiderFixture;
+
+// Spider exports of IMPORTED P6 files (test-spider-p6-import.mjs): AIRL_SPIDER_P6_DIR is the folder holding both the SP .json and the .xer that
+// was imported into Spider; AIRL_SPIDER_MAP maps `<key>` to the .json and `<key>-xer` to the .xer. Unset or unmapped = SKIP.
+export const SPIDER_P6_KEYS = ['spider-p6-corp00103'];
+export const spiderP6Fixture = (key) => {
+  const dir = (process.env.AIRL_SPIDER_P6_DIR || '/nonexistent/spider-p6').replace(/\\/g, '/').replace(/\/?$/, '/');
+  return { json: dir + (spiderNames[key] || 'unmapped/' + key), xer: dir + (spiderNames[key + '-xer'] || 'unmapped/' + key + '-xer') };
+};
