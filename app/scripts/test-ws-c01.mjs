@@ -361,6 +361,69 @@ section('F01 Part B: production events, cost entries, materials, performance');
   }
 }
 
+// ---------------------------------------------------------------- F01 Part C: Calculated data, Links, Additional on the models
+section('F01 Part C: calculated data, links, additional');
+{
+  const AC = await import('../src/workspace/logic/activityCalc.js'), SPI = await import('../src/io/spider.js');
+  const ST = await import('../src/workspace/logic/structures.js'), IN = await import('../src/workspace/logic/interruptions.js');
+  const { spiderAnalysis } = await import('../src/analysis/parity/api.js');
+  const { build, act, link } = await import('./spider-synth.mjs');
+  const sp = SPI.spiderToProject(build({ acts: [act('A', 16), act('B', 32), act('C', 8)], links: [link('A', 'C'), link('B', 'C', 'SS', 4, 'Hour', 'RC'), { ...link('B', 'C', 'FF'), f_UseInSched: 'No' }] })).project;
+  const an = spiderAnalysis(sp), by = (c) => an.byCode.get(c), txt = (rows, k) => rows.find(r => r.key === k);
+  const rowsA = AC.calcMoreOf(sp, 'A', { srow: by('A') }), rowsB = AC.calcMoreOf(sp, 'B', { srow: by('B') });
+  ok(an.ok && by('A').tfH === 8 && by('B').tfH === 0, 'synthetic network: A has 8 h total float, B none');
+  eq(txt(rowsA, 'tf').text, '8h · 1d', 'total float in hours and days like the Gantt');
+  eq(txt(rowsB, 'tf').text, '0h · 0d', 'zero float');
+  ok(['finFloat', 'ff', 'super', 'flexStart', 'flexFin', 'drag', 'critType'].every(k => txt(rowsA, k) && !txt(rowsA, k).off), 'finish, free, super, flex, drag and critical type rows come from the Spider row');
+  eq(txt(AC.calcMoreOf(sp, 'B', { srow: by('B'), drag: new Map([['B', { h: 8, d: 1 }]]) }), 'drag').text, '8h · 1d', 'drag from the drag map');
+  ok(txt(AC.calcMoreOf(sp, 'B', { srow: by('B'), dragPending: true }), 'drag').pending, 'drag pending flagged while the workers run');
+  eq(txt(rowsA, 'delay'), { key: 'delay', off: true, hint: 'level' }, 'no run: delay reason says run the levelling');
+  eq(txt(AC.calcMoreOf(sp, 'A', { srow: by('A'), hasRun: true }), 'delay').text, '—', 'run without delay: dash');
+  eq(txt(AC.calcMoreOf(sp, 'A', { srow: by('A'), hasRun: true, delayText: 'Waiting for R1' }), 'delay').text, 'Waiting for R1', 'delay text from the run');
+  ok(['npv', 'irr', 'mirr', 'critIndex', 'prob'].every(k => txt(rowsA, k).off), 'NPV, IRR, MIRR, critical index, probability: engine support off');
+  { const r = AC.calcMoreOf(P0, 'A4', {}); ok(['tf', 'finFloat', 'ff', 'super', 'flexStart', 'flexFin', 'drag', 'critType'].every(k => txt(r, k).off && txt(r, k).hint === 'spider'), 'off the Spider profile: float set rows off, nothing invented'); }
+  // EVA on Riverside: A4 at 50 % physical, nothing spent
+  { const P = { ...P0, dataDate: 10, activities: P0.activities.map(a => (a.id === 'A4' ? { ...a, p6: { ...(a.p6 || {}), phys: 50 } } : a)) };
+    const ev = AC.evaOf(P, 'A4', DAY0);
+    ok(!ev.off && ev.acwp === 0 && ev.bcwp > 0, 'EVA: BCWP > 0, ACWP 0 for 50 % physical and no actuals ' + JSON.stringify(ev));
+    const rows = AC.calcMoreOf(P, 'A4', { startDate: DAY0 });
+    ok(!txt(rows, 'bcwp').off && txt(rows, 'acwp').text === '0' && txt(rows, 'spi').text === '—', 'EVA rows: ACWP 0, SPI dash without actuals');
+    eq(AC.evaOf(P, 'nope', DAY0).off, true, 'activity without a budget: off, not zero'); }
+
+  // links
+  { const cpm = E.solveCPM(sp), L = AC.linksOf(sp, 'C', { cpm }), live = L.rows.filter(r => r.state === 'live');
+    ok(L.rows.length === 3 && live.length === 2, 'two live links and one kept off the schedule (f_UseInSched No)');
+    const ab = L.rows.find(r => r.id === 'A'), bb = L.rows.find(r => r.id === 'B' && r.type === 'SS');
+    ok(ab.type === 'FS' && ab.calendar === 'CAL' && ab.cond === 'Always' && ab.lag2 === null, 'A->C finish-start, link calendar CAL, condition Always, no second lag');
+    ok(bb.type === 'SS' && bb.calendar === 'RC' && bb.lagUnit === 'Hour', 'B->C start-start with its own calendar and lag unit');
+    ok(typeof ab.drives === 'boolean' && typeof bb.drives === 'boolean' && (ab.drives || bb.drives), 'driving flag computed for live links, one of them drives');
+    ok(L.rows.find(r => r.state === 'off' && r.id === 'B' && r.type === 'FF'), 'the unused link is listed as off');
+    ok(L.off.includes('remainingLag'), 'remaining lag has no model: engine support off');
+    const src2 = { ...sp.spiderSource, links: sp.spiderSource.links.map(l => (l.PredCode === 'A' ? { ...l, f_Double: 'Yes', f_Lag2: '3', f_LagUnit2: 'Hour', f_Calen2: 'C24' } : { ...l, f_BrokenLink: l.f_UseInSched === 'No' ? 'Yes' : 'No' })) };
+    const L2 = AC.linksOf({ ...sp, spiderSource: src2 }, 'C', { cpm });
+    eq(L2.rows.find(r => r.id === 'A').lag2, { value: '3', unit: 'Hour', calendar: 'C24' }, 'second lag with its unit and calendar');
+    ok(L2.rows.find(r => r.type === 'FF').state === 'broken', 'f_BrokenLink Yes shows as broken');
+    const a7 = P0.activities.find(a => (a.preds || []).length), D = AC.linksOf(P0, a7.id, { cpm: base });
+    ok(D.rows.length === a7.preds.length && D.rows.every(r => r.calendar === null && r.lagUnit === null && r.cond === 'Always'), 'day-grid links: calendar and lag unit empty, condition Always');
+    ok(D.rows.some(r => r.drives === true), 'day-grid links: a driving link found');
+    const cx = { ...P0, activities: P0.activities.map(a => (a.id === a7.id ? { ...a, predsOff: [{ id: a7.preds[0].id, type: 'FS', lag: 0, cx: true, cond: 'No' }] } : a)) };
+    ok(AC.linksOf(cx, a7.id, { cpm: base }).rows.some(r => r.state === 'condition' && r.cond === 'No'), 'link off by a branch condition: state condition, condition No'); }
+
+  // additional: structures, phase manager, interruptions
+  { let q = ST.addStructure(P0, { name: 'Org', type: 'OBS' }); const code = q.code; q = q.project;
+    const nd = ST.addNode(q, code, { name: 'Civil team' }); q = ST.assignMember(nd.project, code, 'A4', nd.node).project;
+    q = ST.setPhaseAttrs(q, code, nd.node, { manager: 'R. Putra' }).project;
+    const add = AC.additionalOf(q, 'A4'), m = add.members.find(x => x.code === code);
+    ok(add.members[0].code === ST.MAIN && add.members[0].node, 'WBS 1 listed first with the phase of the activity');
+    ok(m && m.type === 'OBS' && m.node === 'Civil team' && m.manager === 'R. Putra', 'OBS membership with its phase manager');
+    ok(AC.additionalOf(q, 'A7').members.find(x => x.code === code).node === null, 'an activity outside the node shows no member');
+    eq(add.interruptions, null, 'no interruption data: none');
+    let w = IN.setInterruptible(q, 'A4', { split: true, minChunk: 2 }).project; w = IN.setStages(w, 'A4', [{ pct: 40, lag: 1 }, { pct: 60, lag: 0 }]).project;
+    const ia = AC.additionalOf(w, 'A4').interruptions;
+    ok(ia && ia.split && ia.minChunk === 2 && ia.stages.length === 2 && ia.stages[0].pct === 40, 'interruptions: split, minimum chunk and stages read back');
+    eq(AC.additionalOf(P0, 'nope'), null, 'unknown activity: null'); }
+}
+
 // ---------------------------------------------------------------- F49 formula language
 section('F49 formula language and user fields');
 {
