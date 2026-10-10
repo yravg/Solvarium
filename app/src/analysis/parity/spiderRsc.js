@@ -161,7 +161,8 @@ export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish',
 
 // opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, members: [{ res, units }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), previous = { starts: { code: instant }, dur: { code: units } } (RCS-009, see previousVersionOf in spiderLevel.js), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
 //         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
-//         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file) }
+//         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file),
+//         limits = [{ id, use: { code: amount }, cumulative?, periods: [{ from, to, cap }] }] (RCS-015 funding / material limits inside the leveller; assumptions: test-spider-rsc.mjs 6i) }
 export function solveSpiderRsc(net, model, opts = {}) {
   const o = { field: 'start', direction: 'asc', resourceDependencies: true, occupancy: 'work', ...opts };
   if (!net.options || net.options.profile !== 'spider') return { ok: false, error: 'a Spider net (networkFromSpider) is required' };
@@ -268,6 +269,21 @@ export function solveSpiderRsc(net, model, opts = {}) {
     }
     return null;
   };
+  // RCS-015 limits (opts.limits; absent = nothing below runs): the whole amount of an activity is drawn at its start. First violated period -> the start jumps to its end.
+  const lims = (o.limits || []).filter(L => L && L.use && L.periods && L.periods.length), drawn = lims.map(() => []);
+  const limitJump = (code, st) => {
+    for (let k = 0; k < lims.length; k++) {
+      const L = lims[k], a = +L.use[code] || 0; if (a <= 0) continue;
+      let next = null;
+      for (const p of L.periods) {
+        if (L.cumulative ? p.to <= st : st < p.from || st >= p.to) continue;
+        const sum = drawn[k].reduce((q, d) => (L.cumulative ? d.s < p.to : d.s >= p.from && d.s < p.to) ? q + d.a : q, 0);
+        if (sum + a > p.cap + 1e-9 && (next == null || p.to < next)) next = p.to;
+      }
+      if (next != null) return { next, id: L.id };
+    }
+    return null;
+  };
   const logicStart = new Array(n).fill(null);
   let left = 0; for (let i = 0; i < n; i++) if (!isHam(i)) left++;
   // nothing starts before the data date or its StartDir (early-start floor)
@@ -352,12 +368,19 @@ export function solveSpiderRsc(net, model, opts = {}) {
           if (!pick2) { blk = best; lastRes = p.pool; break; }
           chosen.push({ res: pick2, units: p.units, pool: p.pool });
         }
-        if (!blk) break;
+        if (!blk) {
+          const lj = lims.length ? limitJump(t.code, start) : null;
+          if (!lj) break;
+          blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true });
+          const lw = c.idx(lj.next); w = lw > w ? lw : w + 1;
+          continue;
+        }
         blockers.push({ code: blk.blocker, resource: lastRes, conflicts: fails });
         const nw = c.idx(blk.next);
         w = nw > w ? nw : w + 1;
       }
       logicStart[i] = c.startAt(w0);
+      lims.forEach((L, k) => { const a = +L.use[t.code] || 0; if (a > 0) drawn[k].push({ s: start, a }); });
       const segs = segmentsOf(c, start, dd);
       for (const a of chosen) {
         if (!occ.has(a.res)) occ.set(a.res, []);
@@ -378,7 +401,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       const last = blockers[blockers.length - 1];
       let named = last.conflicts.length ? last.conflicts[0] : { resource: last.resource, blocker: last.code };
       for (const cf of last.conflicts) if (model.resources.get(cf.resource).capacity < model.resources.get(named.resource).capacity) named = cf;
-      delay[i] = { kind: 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen };
+      delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen };
     } else if (dd > 0) delay[i] = { kind: 'logic', driver: driver[i] ? { pred: tasks[driver[i].from].code, type: driver[i].type, lag: driver[i].lag } : null, assignments: chosen };
   }
   // hammocks: from the levelled predecessors, never drive (ES = earliest start-side predecessor, EF = latest finish-side one)

@@ -4,7 +4,7 @@ Source: `E:\devReference\grok-review Spider Project\PRD Spider Project.html` (21
 
 Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/plans/spider-gantt-parity.prd.md`) was written from the help file and covered only the Gantt pages. The Spider PRD was never audited row by row against the repo until now.
 
-**Totals:** done 112, partial 92, missing 9 of 213.
+**Totals:** done 112, partial 93, missing 8 of 213.
 
 ## Not done, by track
 
@@ -82,7 +82,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | RCS-012 | P2 | missing | Hammock minimum quantity/workload control under levelling (see §6.5 sensitivity). | Hammock min quantity/workload under levelling absent |
 | RCS-013 | P1 | missing | Minimize parallel activities (RCS scheduling option, with variable workload): run fewer activities at once instead of many at reduced load. | Not in the leveller; Spider gives only the option name (PRD 6.9), rule assumed in spiderRsc.js (eng-rsc) |
 | RCS-014 | P1 | missing | Variable workload (Variable, NumberMin, LoadMin): the leveller tries max, then lower load with longer duration. | Levelled at Number x Load for the whole duration (spiderVariableLoad counts, import warns) |
-| RCS-015 | P1 | missing | Funding limits (cost per period) as a constraint inside the leveller, trading activities against each other. | Outer SNET loop in constrain.js only; leveller ignores money |
+| RCS-015 | P1 | partial | Funding limits (cost per period) as a constraint inside the leveller, trading activities against each other. | Engine only: `solveSpiderRsc` opts.limits (funding per period, cumulative stock for materials; rules assumed, no Spider spec; test-spider-rsc.mjs 6i). No F18 control yet, outer SNET loop in constrain.js stays the default |
 | SCH-012 | P2 | missing | Adjustable durations (start earlier / last longer at reduced workload) with Cancel adjustment. | Adjustable durations not applied by CPM; no Cancel adjustment |
 
 ### UI (28)

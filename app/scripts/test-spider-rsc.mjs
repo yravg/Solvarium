@@ -532,6 +532,57 @@ t('interruptions: a 4-day interruptible task splits 2 + 2 around a 1-day resourc
   eq(iso(disabled.S[0]) + ' > ' + iso(disabled.F[0]), '2024-01-04 08:00 > 2024-01-09 17:00', 'interruptions off (default): the Split activity also jumps');
 });
 
+// ---------------------------------------------------------------- 6i. funding / material limits inside the leveller (RCS-015): opts.limits
+// ASSUMPTIONS (no Spider specification exists for this; PRD gap RCS-015 only says money is a constraint trading activities against each other; the outer SNET loop of
+// workspace/logic/constrain.js stays the default and is not touched):
+//  - opts.limits = [{ id, use: { activityCode: amount }, cumulative?, periods: [{ from, to, cap }] }] ([from, to) in instants of the net). One primitive for money and stock.
+//  - an activity's whole amount is drawn at its START (not spread over its duration); zero-duration, interruptible (Split) and Complete activities draw nothing.
+//  - cumulative false (funding per period): the amounts of the activities STARTING in a period plus the new one may not pass its cap.
+//    cumulative true (stock / released funds): the amounts of all activities starting before period.to plus the new one may not pass the cap of that period (stock
+//    delivered up to period.to), for every period that ends after the candidate start.
+//  - a start that breaks a limit jumps to the end of the (first) violated period, like firstConflict jumps to the blocker's finish; outside every period the limit is
+//    inactive (money after the last period is unrestricted: the caller bounds the horizon). The delay reason has kind 'limit' and names the limit id; no generated
+//    resource dependency. The option is serial like the rest: activities are placed in priority order, so a later one may fill a period an earlier one left room in.
+//  - absent option = the original leveller, byte for byte.
+// Hand calculation (CAL 8 h a day Mon-Fri; Mon 2024-01-01 = M1, Mon 2024-01-08 = M2, M3 = 2024-01-15; A, B, C 8 h each, no resource, no logic, equal keys -> order A, B, C):
+//  costs A 60, B 50, C 30. Funding per week, cap 100 in each of [M1, M2) and [M2, M3).
+//  OFF: A, B, C all Mon 1 Jan 08:00 - 17:00.
+//  ON : A Mon 1 Jan (60). B: 60 + 50 = 110 > 100, jumps to M2: Mon 8 Jan 08:00 - 17:00 (50 in week 2). C: 60 + 30 = 90 <= 100, takes the room left in week 1: Mon 1 Jan.
+//  Cumulative stock deliveries (cap 100 by M2, 150 by M3): A Mon 1 Jan (60 <= 100, 60 <= 150); B: 110 > 100, jumps to M2: 110 <= 150 -> Mon 8 Jan; C: week 1 total 90 <= 100 and
+//  total through week 2 60 + 50 + 30 = 140 <= 150 -> Mon 1 Jan. A fourth activity D (50, order D last) would break the 150 of week 2 (190) and week 1: its start jumps to M3 (past the
+//  last period: unrestricted) -> Mon 15 Jan.
+const FD = (extra = []) => build({ acts: [act('A', 8), act('B', 8), act('C', 8), ...extra], links: [] });
+const M1 = Date.UTC(2024, 0, 1), M2 = Date.UTC(2024, 0, 8), M3 = Date.UTC(2024, 0, 15);
+const FUND = { id: 'funding', use: { A: 60, B: 50, C: 30 }, periods: [{ from: M1, to: M2, cap: 100 }, { from: M2, to: M3, cap: 100 }] };
+t('funding limit: an activity that breaks the period cap moves to the next period; a smaller one fills the room left (OFF unchanged)', () => {
+  const off = level(FD(), {});
+  eq(JSON.stringify(['A', 'B', 'C'].map(c => sf(off, c))), JSON.stringify(Array(3).fill('2024-01-01 08:00 > 2024-01-01 17:00')), 'OFF: all three Monday');
+  const none = level(FD(), { limits: [] });
+  eq(JSON.stringify([off.r.S, off.r.F, off.r.delay]), JSON.stringify([none.r.S, none.r.F, none.r.delay]), 'empty limits = option absent');
+  const on = level(FD(), { limits: [FUND] });
+  eq(JSON.stringify(['A', 'B', 'C'].map(c => sf(on, c))), JSON.stringify(['2024-01-01 08:00 > 2024-01-01 17:00', '2024-01-08 08:00 > 2024-01-08 17:00', '2024-01-01 08:00 > 2024-01-01 17:00']), 'ON: A Mon 1, B Mon 8, C Mon 1');
+  const d = on.get('B').d;
+  eq(d.kind + '|' + d.resource, 'limit|funding', 'B delay reason names the funding limit');
+  eq(on.r.links.length, 0, 'no generated resource dependency');
+  const again = level(FD(), { limits: [FUND] });
+  eq(JSON.stringify([on.r.S, on.r.F]), JSON.stringify([again.r.S, again.r.F]), 'deterministic');
+  const big = level(FD(), { limits: [{ ...FUND, periods: [{ from: M1, to: M2, cap: 1000 }] }] });
+  eq(JSON.stringify([off.r.S, off.r.F]), JSON.stringify([big.r.S, big.r.F]), 'a cap nobody reaches changes nothing');
+});
+t('material stock: cumulative deliveries delay the activity whose draw exceeds the stock delivered so far', () => {
+  const STOCK = { id: 'cement', cumulative: true, use: { A: 60, B: 50, C: 30, D: 50 }, periods: [{ from: M1, to: M2, cap: 100 }, { from: M2, to: M3, cap: 150 }] };
+  const on = level(FD(), { limits: [STOCK] });
+  eq(JSON.stringify(['A', 'B', 'C'].map(c => sf(on, c))), JSON.stringify(['2024-01-01 08:00 > 2024-01-01 17:00', '2024-01-08 08:00 > 2024-01-08 17:00', '2024-01-01 08:00 > 2024-01-01 17:00']), 'A Mon 1, B Mon 8, C Mon 1');
+  const withD = level(FD([act('D', 8)]), { limits: [STOCK] });
+  eq(sf(withD, 'D'), '2024-01-15 08:00 > 2024-01-15 17:00', 'D (190 > 150) jumps past the last delivery period');
+  eq(withD.get('D').d.resource, 'cement', 'D delay names the stock');
+});
+t('two limits at once: the later of the two jumps wins', () => {
+  const MAT = { id: 'cement', use: { C: 30 }, periods: [{ from: M1, to: M2, cap: 10 }, { from: M2, to: M3, cap: 100 }] };
+  const on = level(FD(), { limits: [FUND, MAT] });
+  eq(sf(on, 'C'), '2024-01-08 08:00 > 2024-01-08 17:00', 'C fits the funding of week 1 but the stock of week 1 is only 10: week 2 (50 + 30 <= 100)');
+});
+
 // ---------------------------------------------------------------- 7. optional fixture gate (the owner's real Spider RSC exports)
 const TOL = 1800000; // 0.5 h
 console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
