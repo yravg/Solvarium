@@ -188,7 +188,7 @@ export function spiderExportFields(r) {
 export function spiderSummary(net, base, idxs) {
   const { tasks, cals } = net, o = net.options || {}, U = 3600000 / net.unit;
   const { ES, EF, LS, LF } = base;
-  const list = (idxs || tasks.map((_, i) => i)).filter(i => ES[i] != null && EF[i] != null);
+  const list = (idxs || tasks.map((_, i) => i)).filter(i => ES[i] != null && EF[i] != null && tasks[i].status !== 'Complete'); // duration / dates of what is still to do (a completed activity is behind the data date)
   if (!list.length) return null;
   const segs = [], days = new Set();
   for (const i of list) {
