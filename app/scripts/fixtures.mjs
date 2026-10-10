@@ -35,6 +35,8 @@ export const SPIDER_PROGRESS_RSC_KEYS = ['spider-progress-cpm-4', ...[1, 2, 3, 4
 //   of an independent check of the same rules; '-findir' = the export with a FinDir and a hammock.
 // Keys map to file names in AIRL_SPIDER_MAP / fixtures.local.json; unmapped or missing = SKIP.
 export const SPIDER_CPM_FLOAT_KEYS = ['spider-client-a-cpd', 'spider-client-b-cpd', 'spider-client-c', 'spider-client-d-cpd', 'spider-client-e-cpd', 'spider-client-e-findir'];
+// '-gendep' keys: RSC exports that carry no resource dependencies, scored with the ones our levelling generates (spider-float-gate.mjs genDeps)
+export const SPIDER_LEVELLED_GENDEP_KEYS = ['spider-client-b-rsc', 'spider-client-b-opt'];
 export const SPIDER_LEVELLED_KEYS = ['spider-client-a-dep', 'spider-client-a-opt-dep', 'spider-client-b-rsc', 'spider-client-b-rsc-plain', 'spider-client-b-opt', 'spider-client-e-rsc'];
 export const SPIDER_FLOAT_KEYS = [...SPIDER_CPM_FLOAT_KEYS, ...SPIDER_LEVELLED_KEYS];
 export const spiderFloatFixture = (key) => spiderFixture(key);
