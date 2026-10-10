@@ -13,6 +13,12 @@
 import { cloneProject, withHorizon, isoOfDay, dayOfIso, workDaysBetween } from './projectEdit.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
 import { moveKept } from '../../agent/agent.js';
+import * as AT from './activityTypes.js';
+import * as SW from './switches.js';
+import * as RM from './resModel.js';
+import * as CR from './crews.js';
+import { calculate } from './assignCalc.js';
+import { actRowOf, cloneSrc } from './c02common.js';
 
 export const CODE_CHARS = 'letters, digits, # $ % & @ _ - ~ and dots';
 const CODE_RE = /^[A-Za-z0-9#$%&@_\-~.]+$/;
@@ -44,7 +50,7 @@ export const STATE_KEYS = ['notStarted', 'inProgress', 'interrupted', 'completed
 
 const cstrs = (a) => [a.cstr, a.cstr2].filter(c => c && c.type);
 const cstrDay = (a, type) => { const c = cstrs(a).find(x => x.type === type); return c ? c.day : null; };
-export const dphOf = (a) => (a.dph === 'Productivity' && a.kind !== 'LOE' ? 'Productivity' : a.kind === 'LOE' ? 'Hammock' : (a.dur || 0) === 0 ? 'Milestone' : 'Duration');
+export const dphOf = (a) => (a.dph === 'Switch' || a.dph === 'Trigger' ? a.dph : a.dph === 'Productivity' && a.kind !== 'LOE' ? 'Productivity' : a.kind === 'LOE' ? 'Hammock' : (a.dur || 0) === 0 ? 'Milestone' : 'Duration');
 const s = (v) => (v == null ? '' : String(v));
 
 /** The form of one activity (every value a string or boolean, so a field compares as typed). */
@@ -52,16 +58,25 @@ export function propsOf(project, id, ctx = {}) {
   const a = project.activities.find(x => x.id === id);
   if (!a) return null;
   const d0 = ctx.day0 || 0, iso = (d) => (d == null ? '' : isoOfDay(d, d0));
-  const fnlt = cstrDay(a, 'FNLT'), st = activityState(a, project);
+  const fnlt = cstrDay(a, 'FNLT'), st = activityState(a, project), dph = dphOf(a);
+  const mine = RM.readAssignments({ ...project, activities: [a] }).byAct.get(a.id) || [], rowOf = Object.fromEntries(mine.filter(r => r.kind === 'res').map(r => [r.code, r]));
+  const sw = a.sw || {}, trig = a.trig || {}, vol = a.vol || {}, volPlan = a.volume != null ? a.volume : a.spider && a.spider.volPlan != null ? a.spider.volPlan : vol.plan != null ? vol.plan : '';
+  const volDone = vol.done != null ? vol.done : '';
   return {
     id: a.id, name: s(a.name), code: s(a.id), shortName: s(a.shortName), typeCode: s((a.codes || [])[1] || (a.codes || [])[0] || ''),
     snet: iso(cstrDay(a, 'SNET')), fnlt: fnlt == null ? '' : iso(fnlt - 1),
     factStart: iso(st.factStart), factFin: st.factFin == null ? '' : iso(st.factFin - 1),
-    volume: s(a.volume != null ? a.volume : a.spider && a.spider.volPlan != null ? a.spider.volPlan : ''), volUnit: s(a.volUnit != null ? a.volUnit : a.spider && a.spider.unit ? a.spider.unit : ''),
-    priority: s(a.priority != null ? a.priority : ''), dph: dphOf(a), dur: s(a.dur), remain: s(a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.status === 'Complete' ? 0 : a.dur),
+    volume: s(volPlan), volDone: s(volDone), volRem: volPlan === '' ? '' : s(Math.max(0, (+volPlan || 0) - (+volDone || 0))), volUnit: s(a.volUnit != null ? a.volUnit : a.spider && a.spider.unit ? a.spider.unit : ''),
+    priority: s(a.priority != null ? a.priority : ''), dph, dur: s(a.dur), remain: s(a.status === 'Active' ? (a.remain != null ? a.remain : a.dur) : a.status === 'Complete' ? 0 : a.dur),
     cal: s(a.cal || project.defaultCal), alap: cstrs(a).some(c => c.type === 'ALAP'), scalable: !!a.scalable, keyVolume: !!a.keyVolume,
     color: s(a.color), font: s(a.font), fontDefault: !a.font, notes: s(a.notes), wbs: s(a.wbs),
-    req: Object.fromEntries((project.resources || []).map(r => [r.id, s((a.req || {})[r.id] || '')])),
+    targetStart: iso(a.targetStart), targetFin: a.targetFin == null ? '' : iso(a.targetFin - 1), riskCode: s(a.riskCode), mc: dph === 'Trigger' ? trig.mc !== false : !!a.mc,
+    req: Object.fromEntries((project.resources || []).map(r => [r.id, s(rowOf[r.id] ? rowOf[r.id].number : (a.req || {})[r.id] || '')])),
+    asg: Object.fromEntries(Object.entries(rowOf).map(([rid, r]) => [rid, { prod: s(r.prod), load: s(r.load), loadMin: s(r.loadMin), variable: !!r.variable, numberMin: s(r.numberMin), team: s(r.team), typeKey: s(r.typeKey) }])),
+    crews: CR.readCrews(project).filter(c => c.usedBy.includes(a.id)).map(c => c.code),
+    swState: dph === 'Switch' ? SW.switchState(project, a) : 'Yes', swMode: sw.mode === 'formula' ? 'formula' : 'manual', swFormula: s(sw.formula),
+    trigProb: dph === 'Trigger' ? s(trig.prob != null ? trig.prob : '') : '', trigMc: trig.mc !== false, trigDesc: s(trig.desc),
+    cond: dph === 'Switch' || dph === 'Trigger' ? Object.fromEntries(SW.outgoing(project, a.id).map(o => [o.succ + '|' + o.type, o.cond])) : {},
     crashCut: a.crash ? s(a.crash.maxCut) : '', crashCost: a.crash ? s(a.crash.costPerDay) : '',
     preds: (a.preds || []).map(l => ({ id: l.id, type: l.type || 'FS', lag: s(l.lag || 0) })),
   };
@@ -78,6 +93,31 @@ export function renameActivity(project, oldId, newId) {
 
 const num = (v) => { const t = String(v == null ? '' : v).trim().replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : NaN; };
 
+const MSG = { fraction: 'Units must be a whole number', 'crew-number': 'A crew demand is changed in the crew', load: 'Load must be above 0 and at most 100 %', loadMin: 'Minimum load must be above 0 and at most 100 %', prod: 'Productivity must be above 0', numberMin: 'Minimum number must be 0 or more', number: 'Units must be 0 or more', unknown: 'Not found', exists: 'Already assigned' };
+
+/** the Monte Carlo flag of a plain activity (a Trigger keeps it in a.trig.mc): the day grid and the Spider source (f_DoMC) */
+function setMc(project, id, on) {
+  let p = { ...project, activities: project.activities.map(a => { if (a.id !== id) return a; const b = { ...a }; if (on) b.mc = true; else delete b.mc; return b; }) };
+  if (p.spiderSource) { const src = cloneSrc(p.spiderSource), row = actRowOf(src, id); if (row) { row.f_DoMC = on ? 'Yes' : 'No'; p = { ...p, spiderSource: src }; } }
+  return p;
+}
+
+/** Calculate workload / productivity of one assignment from the form (ASG-002): volume remaining over the activity's working hours -> assignCalc.calculate. */
+export function calcAssignment(project, id, form, rid, calc) {
+  const a = project.activities.find(x => x.id === id);
+  if (!a) return { ok: false, calc, reason: 'missing' };
+  const row = (form.asg && form.asg[rid]) || {}, vol = (num(form.volume) || 0) - (num(form.volDone) || 0), dur = num(form.dur);
+  const hours = a.durH > 0 && dur === a.dur ? a.durH : dur == null ? null : dur * AT.hpdFor(project, form.cal || a.cal);
+  return calculate({ vol: vol > 0 ? vol : null, hours, number: num(form.req && form.req[rid]), load: num(row.load), prod: num(row.prod) }, calc);
+}
+
+/** The Data-page fields the engine does not run (Split, continuous work, adjustable duration, relative priority): shown read-only, never faked.
+ *  Values come from the Spider source when the project has one. */
+export function engineGated(project, id) {
+  const row = project.spiderSource ? actRowOf(project.spiderSource, id) : null, v = (k) => (row && row[k] != null ? String(row[k]) : '');
+  return [['split', 'Split'], ['continuous', 'f_ContinuousWork'], ['adjust', 'f_Adjusted'], ['relPriority', 'f_RelPrior']].map(([key, col]) => ({ key, value: v(col), engine: 'off' }));
+}
+
 /**
  * Write the form back: only the fields that differ from propsOf(project, id) change, everything else the activity carries rides along.
  * Returns { project, errors: [{ field, msg }], changed: [field...], notCarried: [field...] }. With errors the project is the input.
@@ -90,6 +130,7 @@ export function applyProps(project, id, form, ctx = {}) {
   const diff = (k) => form[k] !== undefined && String(form[k]) !== String(base[k]);
   let p = cloneProject(project), a = p.activities.find(x => x.id === id);
   const dd = project.dataDate | 0;
+  const later = []; // [field, p => { project } | { error }]: writes that go through the models (types, assignments, crews, switches), run on the finished day-grid edit
 
   if (diff('name')) { if (!String(form.name).trim()) err('name', 'A name is required'); else { a.name = String(form.name); changed.push('name'); } }
   if (diff('shortName')) { a.shortName = String(form.shortName).trim() || undefined; if (!a.shortName) delete a.shortName; changed.push('shortName'); }
@@ -114,7 +155,9 @@ export function applyProps(project, id, form, ctx = {}) {
   if (dph !== base.dph) {
     changed.push('dph');
     delete a.dph; if (base.dph === 'Productivity') delete a.durH;
-    if (dph === 'Milestone') { dur = 0; delete a.kind; }
+    if (base.dph === 'Switch' || base.dph === 'Trigger') { if (ctx.spider) notCarried.push('dph'); }
+    if (dph === 'Switch' || dph === 'Trigger') { dur = 0; delete a.kind; later.push(['dph', (q) => (dph === 'Switch' ? SW.makeSwitch(q, id) : SW.makeTrigger(q, id))]); }
+    else if (dph === 'Milestone') { dur = 0; delete a.kind; }
     else if (dph === 'Hammock') { a.kind = 'LOE'; if (ctx.spider) notCarried.push('dph'); }
     else { delete a.kind; if (!(dur > 0)) dur = 5; if (dph === 'Productivity') { a.dph = 'Productivity'; if (!a.vol) a.vol = { plan: a.volume || 0, done: 0, unit: a.volUnit || '' }; if (ctx.spider) notCarried.push('dph'); } }
   } else if (dph === 'Milestone' && dur > 0) { err('dur', 'A milestone has no duration: change Type to Duration first'); }
@@ -159,11 +202,31 @@ export function applyProps(project, id, form, ctx = {}) {
     }
   }
   // resources (demand) and crash
-  if (form.req) for (const r of project.resources || []) {
-    const v = form.req[r.id]; if (v === undefined || String(v) === String(base.req[r.id])) continue;
-    const n = num(v);
-    if (n === null || n === 0) delete a.req[r.id]; else if (Number.isNaN(n) || n < 0 || Math.round(n) !== n) err('req.' + r.id, r.id + ': units must be a whole number'); else a.req[r.id] = n;
-    changed.push('req.' + r.id);
+  // resources: Number, the assignment fields (F11 store / Spider assigns) and crews; every write goes through resModel / crews
+  for (const r of project.resources || []) {
+    const rid = r.id, key = RM.keyOf ? RM.keyOf(id, 'r', rid) : id + '|r|' + rid, had = !!base.asg[rid], field = 'req.' + rid;
+    const v = form.req ? form.req[rid] : undefined;
+    let present = had || (num(base.req[rid]) || 0) > 0;
+    if (v !== undefined && String(v) !== String(base.req[rid])) {
+      const n = num(v);
+      if (n !== null && (Number.isNaN(n) || n < 0 || (!ctx.spider && Math.round(n) !== n))) { err(field, rid + ': units must be a whole number'); continue; }
+      changed.push(field);
+      if (n === null || n === 0) { if (had) later.push([field, (q) => RM.removeAssignment(q, key)]); else delete a.req[rid]; present = false; continue; }
+      present = true;
+      later.push([field, (q) => (had ? RM.setAssignment(q, key, { number: n }) : RM.addAssignment(q, id, rid, n))]);
+    }
+    const nowRow = form.asg && form.asg[rid], was = base.asg[rid] || { prod: '', load: '100', loadMin: '', variable: false, numberMin: '', team: '', typeKey: '' };
+    if (!nowRow || !present) continue;
+    const patch = {}, opt = (k) => (String(nowRow[k]).trim() === '' ? null : num(nowRow[k]));
+    for (const k of ['prod', 'loadMin', 'numberMin', 'load']) if (String(nowRow[k]) !== String(was[k])) patch[k] = opt(k);
+    for (const k of ['team', 'typeKey']) if (String(nowRow[k]) !== String(was[k])) patch[k] = String(nowRow[k]).trim() || null;
+    if (!!nowRow.variable !== !!was.variable) patch.variable = !!nowRow.variable;
+    if (Object.keys(patch).length) { changed.push('asg.' + rid); later.push(['asg.' + rid, (q) => RM.setAssignment(q, key, patch)]); }
+  }
+  if (form.crews && JSON.stringify(form.crews) !== JSON.stringify(base.crews)) {
+    for (const c of form.crews) if (!base.crews.includes(c)) later.push(['crews', (q) => CR.assignCrew(q, id, c)]);
+    for (const c of base.crews) if (!form.crews.includes(c)) later.push(['crews', (q) => CR.unassignCrew(q, id, c)]);
+    changed.push('crews');
   }
   if (diff('crashCut') || diff('crashCost')) {
     const c = num(form.crashCut), k = num(form.crashCost);
@@ -189,6 +252,43 @@ export function applyProps(project, id, form, ctx = {}) {
       a.preds = out; changed.push('preds');
     }
   }
+  // Data page: volume done (with the plan: a.vol, mirrored to VolPlan / VolDone), target dates, risk code, Monte Carlo flag
+  if (diff('volume') || diff('volDone') || diff('volUnit')) {
+    const plan = num(form.volume !== undefined ? form.volume : base.volume) || 0, done = num(form.volDone !== undefined ? form.volDone : base.volDone) || 0;
+    if (Number.isNaN(num(form.volDone)) || done < 0) err('volDone', 'Volume done must be a number of 0 or more');
+    else if (done > plan) err('volDone', 'Volume done ' + done + ' is above the plan ' + plan);
+    else if (!errors.some(e => e.field === 'volume')) later.push(['volume', (q) => AT.setVolume(q, id, { plan, done, unit: String(form.volUnit !== undefined ? form.volUnit : base.volUnit) })]);
+    if (diff('volDone') && !changed.includes('volDone')) changed.push('volDone');
+  }
+  for (const k of ['targetStart', 'targetFin']) if (diff(k)) {
+    changed.push(k); if (ctx.spider) notCarried.push(k);
+    if (!String(form[k] || '').trim()) delete a[k]; else { const d = dayOf(k); if (d != null) a[k] = k === 'targetFin' ? d + 1 : d; }
+  }
+  if ((diff('targetStart') || diff('targetFin')) && a.targetStart != null && a.targetFin != null && a.targetFin <= a.targetStart) err('targetFin', 'Target finish must be on or after target start');
+  if (diff('riskCode')) { const v = String(form.riskCode).trim(); if (v) a.riskCode = v; else delete a.riskCode; changed.push('riskCode'); if (ctx.spider) notCarried.push('riskCode'); }
+  if (form.mc !== undefined && !!form.mc !== !!base.mc) {
+    changed.push('mc');
+    if (dph === 'Trigger') later.push(['mc', (q) => SW.setTrigger(q, id, { mc: !!form.mc })]);
+    else later.push(['mc', (q) => ({ project: setMc(q, id, !!form.mc) })]);
+  }
+  // Switch / Trigger page
+  if (dph === 'Switch' && (diff('swState') || diff('swMode') || diff('swFormula'))) {
+    const mode = (form.swMode || base.swMode) === 'formula' ? 'formula' : 'manual', patch = { mode };
+    if (mode === 'formula') patch.formula = String(form.swFormula !== undefined ? form.swFormula : base.swFormula); else patch.state = (form.swState || base.swState) === 'No' ? 'No' : 'Yes';
+    changed.push('sw'); later.push(['swFormula', (q) => SW.setSwitch(q, id, patch)]);
+  }
+  if (dph === 'Trigger' && (diff('trigProb') || diff('trigMc') || diff('trigDesc'))) {
+    const patch = {};
+    if (diff('trigProb')) patch.prob = form.trigProb;
+    if (form.trigMc !== undefined && !!form.trigMc !== !!base.trigMc) patch.mc = !!form.trigMc;
+    if (diff('trigDesc')) patch.desc = String(form.trigDesc);
+    if (patch.prob !== undefined && (String(patch.prob).trim() === '' || Number.isNaN(num(patch.prob)))) err('trigProb', 'A probability is a number between 0 and 100 %');
+    else { if (patch.prob !== undefined) patch.prob = num(patch.prob); changed.push('trig'); later.push(['trigProb', (q) => SW.setTrigger(q, id, patch)]); }
+  }
+  if (form.cond) for (const [k, c] of Object.entries(form.cond)) if (c !== (base.cond || {})[k]) {
+    const [succ, type] = k.split('|'); changed.push('cond'); later.push(['cond', (q) => SW.setLinkCond(q, id, succ, type, c)]);
+  }
+  if (!errors.length) for (const [field, fn] of later) { const r = fn(p); if (r.error) err(field, MSG[r.error] || r.error); else p = r.project; }
   // the code last: it renames the activity everywhere
   if (diff('code')) {
     const chk = checkCode(form.code, project, id);
