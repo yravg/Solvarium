@@ -163,9 +163,10 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
 //  * a lag is counted in the link calendar (Calen, default the project calendar): Hour as is, Day x MeanWorkDay of that calendar,
 //    '% of volume' / 'Unit of volume' from the DurPlan / VolPlan of the predecessor (FS, SS) or the successor (FF, SF);
 //  * StartDir -> CS_MSOA (early-start floor), FinDir -> CS_MEOB (late-finish ceiling); a Hammock is a task of type 'hammock';
-//  * progress, DPH Duration only: FactStart and FactFin both <= the data date -> Complete (actStart/actEnd those instants, dur 0);
-//    FactStart only, <= the data date -> Active (actStart that instant, dur = DurPlan minus effective-calendar working time in [FactStart, data date));
+//  * progress, DPH Duration | Productivity: FactStart and FactFin both <= the data date -> Complete (actStart/actEnd those instants, dur 0);
+//    FactStart only, <= the data date -> Active (actStart that instant, dur = DurPlan = the work REMAINING: Spider exports DurSum = DurPlan + DurFact);
 //    the data date is project.CurTime (unix seconds) when that field is set;
+//    a volume SS lag from an Active predecessor is the volume still to do, from where its remaining work starts (link.fromRem, needs VolFact);
 //  * the virtual 00Str / 00Fin milestones, Switch / Trigger activities and links with f_UseInSched <> Yes (resource dependencies) are left out.
 // task.spider keeps what Spider exported (ES / EF / LS / LF as UTC wall-clock ms, TFh / FFh in hours, critical) for the parity gate.
 // task.cal = the effective calendar (total / finish float, dates), task.plainCal = the activity's own calendar (free float, super / flex reserves and
@@ -245,11 +246,11 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
     const factS = ms(a.FactStart), factF = ms(a.FactFin);
     let status = 'NotStart', actStart = null, actEnd = null, durU = Math.round(durH * U);
-    if (dph === 'Duration' && factS != null && factF != null && factS <= dataDate && factF <= dataDate) {
+    const timed = dph === 'Duration' || dph === 'Productivity';
+    if (timed && factS != null && factF != null && factS <= dataDate && factF <= dataDate) {
       status = 'Complete'; actStart = factS; actEnd = factF; durU = 0;
-    } else if (dph === 'Duration' && factS != null && factF == null && factS <= dataDate) {
-      status = 'Active'; actStart = factS;
-      durU = Math.max(0, durU - Math.max(0, cals[cal].idx(dataDate) - cals[cal].idx(factS)));
+    } else if (timed && factS != null && factF == null && factS <= dataDate) {
+      status = 'Active'; actStart = factS; // DurPlan is already the remaining duration (DurSum = DurPlan + DurFact)
     }
     const cstr = [];
     const sd = ms(a.StartDir), fd = ms(a.FinDir);
@@ -283,21 +284,29 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     if (a == null || b == null) { warnings.push(`link ${pc}->${sc}: unknown or unsupported activity, dropped`); continue; }
     const type = { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' }[String(l.TypeSF)] || 'FS';
     // lag -> hours: Time (Hour, Day x MeanWorkDay of the lag calendar) or Volume ('% of volume', 'Unit of volume' of the reference activity)
-    const lagHours = (lag, unitName, lagType, lcode, refCode) => {
-      let lagH = 0, volLag = null; // volLag: hours of lag per hour of the reference activity's CURRENT duration (volume lags scale with it, spiderDrag.js)
+    const lagHours = (lag, unitName, lagType, lcode, refCode, ss = false) => {
+      let lagH = 0, volLag = null, fromRem = false; // volLag: hours of lag per hour of the reference activity's CURRENT duration (volume lags scale with it, spiderDrag.js)
       if (lag !== 0) {
         if (String(lagType) === 'Volume') {
           const ref = byCode.get(refCode), dur = nm(ref && ref.DurPlan), vol = nm(ref && ref.VolPlan);
+          const rt = tasks[index[refCode]];
+          if (rt && rt.status === 'Active' && dur > 0 && vol > 0) {
+            // started reference: DurPlan / VolPlan are the REMAINING work at its current rate. A % of volume counts on the whole volume
+            // (VolFact + VolPlan); a SS lag from the started predecessor has partly run, only the volume still to do counts and it runs from
+            // where the remaining work starts (fromRem). FS / FF / SF lags count in full.
+            const fact = nm(ref.VolFact), lv = /^%/.test(unitName) ? lag / 100 * (vol + fact) : lag, rem = ss ? Math.max(0, lv - fact) : lv;
+            return { lagH: rem / vol * dur, volLag: { k: rem / vol }, fromRem: ss };
+          }
           if (unitName === '% of volume' || unitName === '% of Volume') { lagH = dur > 0 ? lag / 100 * dur : 0; volLag = { k: lag / 100 }; }
           else if (/^unit of volume$/i.test(unitName)) { lagH = vol > 0 && dur > 0 ? lag / (vol / dur) : 0; volLag = vol > 0 ? { k: lag / vol } : null; }
         } else if (/^day$/i.test(unitName)) lagH = lag * (model.calendars[lcode].meanWorkDay || 8);
         else lagH = lag;
       }
-      return { lagH, volLag };
+      return { lagH, volLag, fromRem };
     };
     const lc = known(l.Calen) || projCalCode;
-    const first = lagHours(nm(l.Lag), String(l.LagUnit || 'Hour'), l.LagType, lc, type === 'FF' || type === 'SF' ? sc : pc);
-    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
+    const first = lagHours(nm(l.Lag), String(l.LagUnit || 'Hour'), l.LagType, lc, type === 'FF' || type === 'SF' ? sc : pc, type === 'SS');
+    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), ...(first.fromRem ? { fromRem: true } : {}), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
     // double link (f_Double = Yes): a second relationship of the same type whose lag (f_LagType2 / f_Lag2 / f_LagUnit2 / f_Calen2) refers to the
     // SUCCESSOR; it schedules as a second constraint on the pair and the later implied date wins (SP-05-22, SP-06-13; F15)
     if (String(l.f_Double) === 'Yes') {

@@ -22,7 +22,8 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { analysisDates } from '../src/analysis/parity/api.js';
 import * as SP from '../src/io/spider.js';
 import * as E from '../src/engine/engine.js';
-import { spiderFixture, SPIDER_KEYS } from './fixtures.mjs';
+import { spiderParity } from '../src/analysis/parity/spiderParity.js';
+import { spiderFixture, SPIDER_KEYS, SPIDER_PROGRESS_KEYS } from './fixtures.mjs';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -351,7 +352,43 @@ t('import: StartDir / FinDir become engine date constraints, no synthetic anchor
   ok(meta.warnings.every(w => !/synthetic/.test(w)), 'no warning about a synthetic anchor');
 });
 
-// ---------------------------------------------------------------- 11. optional fixture gate (the owner's real Spider exports)
+// ---------------------------------------------------------------- 11. progress: actual dates + data date (CurTime), hand-computed
+// Data date Wed 2024-01-03 08:00 (project.CurTime). Rules read from the owner's in-progress exports (SP Demo 1km_road_CPM_2..5):
+//   Complete = FactStart + FactFin <= data date, DPH Duration or Productivity: it keeps its actuals and leaves the project dates;
+//   Active = FactStart only: DurPlan is the work REMAINING (DurSum = DurPlan + DurFact); it starts at the data date (AsapStart), FS / SS logic ignored;
+//   a SS / SF successor anchors on the ACTUAL start, except a volume SS lag, which counts the volume still to do from the remaining start.
+const progSpj = (acts, links) => { const s = build({ start: sd(2024, 1, 3, 8), acts, links }); s.project.CurTime = String(Math.floor(SP.parseSpiderDate(sd(2024, 1, 3, 8)).getTime() / 1000)); return s; };
+t('progress: Complete keeps its actuals, Active (Productivity too) restarts at the data date, SS anchors on the actual start, project dates skip Complete work', () => {
+  const spj = progSpj([
+    act('A', 0, { DPH: 'Duration', DurPlan: '0', FactStart: sd(2024, 1, 1, 8), FactFin: sd(2024, 1, 2, 17) }),
+    act('B', 8, { DPH: 'Productivity', FactStart: sd(2024, 1, 2, 13) }), // 8 h REMAINING
+    act('C', 8),
+  ], [link('A', 'B'), link('B', 'C', 'SS', 18)]);
+  const { get, net, res, ix } = run(spj);
+  eq(net.tasks[ix.A].status, 'Complete', 'A (FactStart + FactFin before the data date) is Complete');
+  eq(net.tasks[ix.B].status, 'Active', 'B (DPH Productivity, FactStart only) is Active'); eq(net.tasks[ix.B].dur / (3600000 / net.unit), 8, 'B keeps DurPlan 8 h as the remaining work (nothing subtracted)');
+  eq(get('A').ES, '2024-01-01 08:00', 'A early start = actual start'); eq(get('A').EF, '2024-01-02 17:00', 'A early finish = actual finish');
+  eq(get('B').ES, '2024-01-03 08:00', 'B: the remaining work starts at the data date (FS from A ignored), not at the actual start Tue 13:00');
+  eq(get('B').EF, '2024-01-03 17:00', 'B: 8 h remaining end Wed 17:00');
+  eq(get('C').ES, '2024-01-04 15:00', 'C: SS + 18 h counts from the ACTUAL start of B (Tue 13:00: 4 + 8 + 6 h = Thu 15:00), not from its remaining start');
+  eq(get('C').EF, '2024-01-05 15:00', 'C 8 h: 2 h Thu + 6 h Fri = Fri 15:00');
+  eq(iso(res.project.ES), '2024-01-03 08:00', 'project start = first remaining work (Complete A left out, else Mon 08:00)'); eq(iso(res.project.EF), '2024-01-05 15:00', 'project finish');
+  eq(res.project.durPlanH, 16, 'project duration 16 h = B 8 h + C 8 h, a completed A adds nothing');
+});
+t('progress: a volume SS lag from a started predecessor is the volume still to do, from where its remaining work starts (needs VolFact)', () => {
+  // P: started Mon 08:00, 8 h and 8 units done (VolFact), 8 h / 8 units remaining. Q starts after 10 units of P: 10 - 8 = 2 units left = 2 h from the remaining start Wed 08:00
+  const spj = progSpj([
+    act('P', 8, { FactStart: sd(2024, 1, 1, 8), VolPlan: '8', VolFact: '8' }), act('Q', 8),
+  ], [{ ...link('P', 'Q', 'SS', 10), LagType: 'Volume', LagUnit: 'Unit of volume' }]);
+  const { get } = run(spj);
+  eq(get('P').ES, '2024-01-03 08:00', 'P remaining work starts Wed 08:00');
+  eq(get('Q').ES, '2024-01-03 10:00', 'Q starts Wed 10:00 (2 units left at 1 unit / h; a full 10 units from the actual start would say Tue 10:00)');
+  eq(get('Q').EF, '2024-01-04 10:00', 'Q 8 h ends Thu 10:00');
+  const net = NW.networkFromSpider(SP.spiderToProject(spj).project.spiderSource); const q = net.links.find(l => l.fromRem);
+  ok(!!q && q.volK === 0.25, 'the reduced source kept VolFact: the link is rebuilt as 2 / 8 of the remaining duration (volK 0.25, fromRem)');
+});
+
+// ---------------------------------------------------------------- 12. optional fixture gate (the owner's real Spider exports)
 const TOL_H = 0.5;
 const msOf = (s) => { const d = SP.parseSpiderDate(s); return d ? d.getTime() : null; };
 export function scoreSpider(spj) {
@@ -383,6 +420,19 @@ console.log('fixture gate (AIRL_SPIDER_DIR)');
       // resource calendars, a hammock, StartDir and collective-vacation exceptions; before this CPM it matched 33 / 1 / 5 / 2 of 98 on ES / EF / LS / LF)
       const want = { ES: r.n, EF: r.n, LS: r.n, LF: r.n, TF: r.n, FF: r.nFF, crit: r.n };
       for (const [k, v] of Object.entries(want)) ok(c[k] >= v, `${key}: ${k} ${c[k]}/${v}`);
+    });
+  }
+}
+console.log('fixture gate, in-progress exports (SPIDER_PROGRESS_KEYS)');
+{
+  const found = SPIDER_PROGRESS_KEYS.map(k => [k, spiderFixture(k)]).filter(([, f]) => existsSync(f));
+  if (!found.length) console.log('  - SKIP: no in-progress Spider exports (set AIRL_SPIDER_DIR and map spider-progress-cpm-1 ... in AIRL_SPIDER_MAP)');
+  for (const [key, file] of found) {
+    t(`${key}: the stored dates, floats and project dates of the in-progress export reproduce`, () => {
+      const p = spiderParity(SP.spiderToProject(readFileSync(file, 'utf8').replace(/^﻿/, '')).project);
+      ok(!!p && p.state === 'passed', `${key}: parity card passed (state ${p && p.state})`);
+      for (const [k, [got, want]] of Object.entries(p.fields)) ok(got >= want, `${key}: ${k} ${got}/${want}`);
+      for (const x of p.project || []) ok(x.ok, `${key}: project ${x.f}`);
     });
   }
 }

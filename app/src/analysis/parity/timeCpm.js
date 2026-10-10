@@ -439,7 +439,9 @@ export function solveTimeCpm(net, over = {}) {
 // milestone zero duration: ES = EF = the constraining instant; only an instant strictly inside non-working time rolls
 //           (forward on the forward pass, backward on the backward pass)
 // progress  Complete (actEnd set): ES/EF are the actuals; dur is not applied, so an FS/FF successor anchors on the actual finish.
-//           Active (actStart set): ES stays actStart; remaining dur is placed from the data date, or later when a predecessor says so.
+//           Active (actStart set): dur is the work REMAINING (DurPlan); it starts at the data date, or later when a FF / SF link says so
+//           (FS / SS logic is ignored); ES / EF are the remaining work's (Spider AsapStart), the actual start stays what a SS / SF
+//           successor anchors on (except link.fromRem, a volume SS lag: it runs from the remaining start). Project dates leave Complete work out.
 // hammock   never drives: ES = earliest start-side predecessor date (FS, SS), EF = latest finish-side one (FF, SF); late dates from the
 //           predecessors' late dates the same way; TF = W(LS) - W(ES) in its effective calendar; its free float (= super = flex) is the distance to
 //           the project finish in the PLAIN calendar of the activity (task.plainCal; 91 h, not 80 h, in all the exports that hold a hammock).
@@ -456,6 +458,9 @@ function solveSpiderCpm(net, over, P) {
   const settle = (c, v, fwd) => { const w = c.idx(v), lo = c.finishAt(w), hi = c.startAt(w); return v <= lo || v >= hi ? v : fwd ? hi : lo; };
   const ES = new Array(n).fill(null), EF = new Array(n).fill(null), LS = new Array(n).fill(null), LF = new Array(n).fill(null);
   const wES = new Array(n).fill(null), wLS = new Array(n).fill(null), TF = new Array(n).fill(null), FF = new Array(n).fill(null);
+  // the start a SS / SF successor anchors on: the actual start of a started activity (its ES is where the remaining work starts)
+  // (a volume SS lag from a started activity counts from where its remaining work starts: link.fromRem, networkFromSpider)
+  const sAt = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : ES[l.from]);
 
   // ---- forward pass
   for (const i of P.order) {
@@ -466,25 +471,27 @@ function solveSpiderCpm(net, over, P) {
       continue;
     }
     if (t.status === 'Active' && t.actStart != null) {
+      // Spider: the remaining work starts at the data date and only the finish side of the logic (FF, SF) can hold it back
       let w = c.idx(dd);
       for (const l of P.pred[i]) {
-        const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : ES[l.from], l.lag, lagCal(l)));
-        w = Math.max(w, l.type === 'FF' || l.type === 'SF' ? x - d : x);
+        if (l.type === 'FS' || l.type === 'SS') continue;
+        const x = c.idx(shift(l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
+        w = Math.max(w, x - d);
       }
       if (t.continuous && d > 0) w = fitContinuous(c, w, d);
-      ES[i] = t.actStart; wES[i] = c.idx(t.actStart);
+      wES[i] = w; ES[i] = c.startAt(w);
       EF[i] = d > 0 ? c.finishAt(w + d) : c.startAt(w);
       continue;
     }
     if (d <= 0) {
       let v = dd; if (sDir != null) v = Math.max(v, sDir);
-      for (const l of P.pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : ES[l.from], l.lag, lagCal(l)));
+      for (const l of P.pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
       ES[i] = EF[i] = settle(c, v, true); wES[i] = c.idx(ES[i]);
       continue;
     }
     let w = c.idx(dd); if (sDir != null) w = Math.max(w, c.idx(sDir));
     for (const l of P.pred[i]) {
-      const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : ES[l.from], l.lag, lagCal(l)));
+      const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
       w = Math.max(w, l.type === 'FF' || l.type === 'SF' ? x - d : x);
     }
     if (tasks[i].continuous) w = fitContinuous(c, w, d); // F69: no calendar break inside a continuous activity

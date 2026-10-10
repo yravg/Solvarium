@@ -22,7 +22,10 @@ export const clientFixture = (key) => P6_DIR + (names[key] || 'unmapped/' + key)
 const spiderNames = process.env.AIRL_SPIDER_MAP && existsSync(process.env.AIRL_SPIDER_MAP) ? JSON.parse(readFileSync(process.env.AIRL_SPIDER_MAP, 'utf8')) : names;
 export const SPIDER_DIR = (process.env.AIRL_SPIDER_DIR || '').replace(/\\/g, '/').replace(/\/?$/, '/');
 export const SPIDER_KEYS = ['spider-client-a', 'spider-client-b', 'spider-client-c', 'spider-client-d', 'spider-client-e', 'spider-client-f'];
-export const spiderFixture = (key) => (process.env.AIRL_SPIDER_DIR ? SPIDER_DIR + (spiderNames[key] || 'unmapped/' + key) : '/nonexistent/spider/' + key);
+// a mapped value may be an absolute path (a folder that is not under AIRL_SPIDER_DIR, e.g. the in-progress SP Demo exports)
+export const spiderFixture = (key) => (process.env.AIRL_SPIDER_DIR ? (/^([a-z]:)?\//i.test(spiderNames[key] || '') ? spiderNames[key] : SPIDER_DIR + (spiderNames[key] || 'unmapped/' + key)) : '/nonexistent/spider/' + key);
+// In-progress exports (actual dates + data date CurTime; test-spider-minute-cpm.mjs section 12): CPM exports whose stored dates the progress rules reproduce.
+export const SPIDER_PROGRESS_KEYS = ['spider-progress-cpm-1', 'spider-progress-cpm-2', 'spider-progress-cpm-3', 'spider-progress-cpm-5'];
 
 // Spider float-set gate (test-spider-floats.mjs): the exports that carry the float / super / flex columns.
 //   CPM exports ('-cpd' = with the drag / super / flex options): the CPM of the file is scored against them;
