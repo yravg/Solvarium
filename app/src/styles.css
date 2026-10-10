@@ -228,7 +228,7 @@ input.hist-tags { display: block; width: 100%; margin-top: 3px; padding: 2px 4px
 /* ---- Analysis areas (Assurance · Forensics · Risk · Time–Cost · Reports · Projects setup) ----
    Scoped to .an; classes and values ported from the .dc.html artboards so screens can copy their markup. */
 .an { height: 100%; display: flex; flex-direction: column; min-height: 0; font-family: var(--font-sans); color: var(--text); }
-.an-strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 14px 0; }
+.an-strip { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); align-items: center; }
 .an-body { flex: 1; min-height: 0; overflow: auto; }
 .an .mono { font-family: var(--font-mono); }
 .an .lbl { font-family: var(--font-mono); font-size: 11px; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
@@ -378,7 +378,7 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 /* T-02-08 (UX-12): the Menus group is one '☰ Menus' button; its dropdown is the shared keyboard menu (quick/ContextMenu.jsx) */
 .ribbon .rb-menus-one { align-items: center; justify-content: center; }
 .ribbon .rb-menus { position: sticky; right: 0; z-index: 1; background: inherit; } /* at 1024 px the ribbon scrolls sideways; the one Menus button stays pinned on screen */
-.ribbon .rb-menus-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); font: 600 12px var(--font-sans); cursor: pointer; white-space: nowrap; }
+.ribbon .rb-menus-btn { display: inline-flex; align-items: center; border: 1px solid var(--line); color: var(--text); cursor: pointer; white-space: nowrap; height: 26px; border-radius: 7px; padding: 0 8px; gap: 5px; background: var(--panel); font: 600 12px var(--font-sans); }
 .ribbon .rb-menus-btn:hover, .ribbon .rb-menus-btn.open { background: var(--card-2); }
 .ribbon .rb-menus-btn:focus-visible { outline: 2px solid var(--accent, #2F6B4F); outline-offset: 1px; }
 .ribbon.slim .rb-menus-btn { height: 20px; padding: 0 8px; font-size: 11px; }
