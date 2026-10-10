@@ -313,6 +313,15 @@ t('loop and housekeeping', () => {
   ok(ad.source === 'spider' && ad.byCode.get('A') && iso(ad.byCode.get('A').EF) === '2024-01-02 17:00', 'analysisDates reads a Spider source on the same minute CPM');
 });
 
+// ---------------------------------------------------------------- 9b. a calendar with no working time is named, never silent
+t('a calendar without any working time (blank week) is a visible warning naming the activity and the calendar', () => {
+  const dead = { Code: 'DEAD', Name: 'Never works', WeekCode: '0' };
+  const mk = (z) => build({ acts: [act('A', 8), act('Z', 8, z), act('B', 8)], links: [link('A', 'Z'), link('Z', 'B')], over: { calendars: [...BASE().calendars, dead] } });
+  const w = run(mk({ Calen: 'DEAD' })).net.warnings.filter(x => /Z/.test(x) && /DEAD/.test(x) && /no working time/.test(x));
+  eq(w.length, 1, 'Z on the empty calendar DEAD: one warning naming activity Z and calendar DEAD');
+  eq(run(mk({})).net.warnings.length, 0, 'valid calendars: no warning, numbers untouched');
+});
+
 // ---------------------------------------------------------------- 10. import keeps the full calendar data
 t('import: spiderToProject keeps weeks / days / exceptions / resource calendars / assigns in meta', () => {
   const spj = build({
