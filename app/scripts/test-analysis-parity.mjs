@@ -513,6 +513,11 @@ const withDates = (spec, net, res, tweak = {}) => ({
   // some compiled demo files keep the calendar row but blank its clndr_data: the working time is unknown, so no recalculation can reproduce the dates
   const bare = runParity(xer(withDates(base, n0, r0)).replace('\t' + DAY5, '\t(0||()())'));
   ok(bare.state === 'rejected' && bare.pre.items[0].key === 'cal' && /^Every activity calendar in the file: calendar 1 \(Standard\) has no work pattern \(clndr_data empty\) · used by 5 activities/.test(bare.reason), 'calendar row with empty clndr_data: rejected, says the work pattern is missing (' + bare.reason + ')');
+  // a constraint removed after the last schedule leaves late dates the file's own logic cannot produce: C has no constraint, yet its stored
+  // late finish (Tue 17:00) is a day before its only successor's late start (Wed 17:00)
+  const lateStale = runParity(xer(withDates(base, n0, r0, { C: { late_end_date: '2024-10-15 17:00', late_start_date: '2024-10-15 13:00' } })));
+  ok(lateStale.state === 'rejected' && lateStale.pre.items[0].key === 'resched' && /1 not-started activity without a constraint \(C\) has a stored late finish earlier than its successors allow/.test(lateStale.reason), 'late finish earlier than the successors allow, no constraint: rejected, names the cause (' + lateStale.reason + ')');
+  ok(runParity(xer(withDates({ ...base, tasks: base.tasks.map(t => (t.code === 'C' ? { ...t, cstr: 'CS_FNLT', cstrDate: '2024-10-15 17:00' } : t)) }, n0, r0, { C: { late_end_date: '2024-10-15 17:00', late_start_date: '2024-10-15 13:00' } }))).pre.items[0].ok, 'the same late finish under a finish-no-later-than constraint is not flagged');
   ok(parityFor(good).state === 'passed' && parityFor(good) === parityFor(good), 'parityFor caches on the text');
   const ad = analysisDates({ source: { xer: good }, project: null });
   ok(ad.source === 'xer' && ad.rows.length === 5 && ad.byCode.get('B').TFh === 0 && ad.parity.state === 'passed', 'analysisDates on an XER source: rows, float in hours, parity');
