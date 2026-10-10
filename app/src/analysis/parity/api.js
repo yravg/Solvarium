@@ -4,7 +4,7 @@
 //     source: 'xer' | 'spider' | 'project' | 'demo' | null,
 //     parity: { state: 'passed'|'failed'|'rejected'|'loop'|'unknown', mismatches, reason },
 //     unit, net, res,                       // timeCpm network + raw result (moments in UTC ms, units of work)
-//     rows: [{ code, name, cal, calName, status, ES, EF, LS, LF, TF, TFh, TFwd, critical }],
+//     rows: [{ code, name, cal, calName, status, ES, EF, LS, LF, TF, TFh, TFwd, FF, FFh, critical }],
 //     finish,                               // latest early finish (ms)
 //     byCode: Map(code -> row),
 //   }
@@ -71,7 +71,8 @@ function build(source, net, res, parity, unit) {
       const row = {
         i, code: t.code, name: t.name, type: t.type, cal: t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
         ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], TF: tf,
-        TFh: tf == null ? null : tf / perH, TFwd: tf == null ? null : tf / cal.unitsPerDay(), critical: !!res.critical[i],
+        TFh: tf == null ? null : tf / perH, TFwd: tf == null ? null : tf / cal.unitsPerDay(),
+        FF: res.FF[i], FFh: res.FF[i] == null ? null : res.FF[i] / perH, critical: !!res.critical[i],
       };
       rows.push(row); byCode.set(t.code, row);
     });
