@@ -114,6 +114,18 @@ export function advanceWork(cal, t, lag) {
   const k = i - n;
   return k < 0 ? 0 : cal.workList[k];
 }
+// true when `d` working days from s do not fit the day grid (project horizon H): addWork and the usage arrays would clip them silently
+function runsOffGrid(cal, H, s, d) {
+  if (s > cal.horizon) return true;
+  const k = cal.firstIdxAtOrAfter[Math.max(0, s)] + d - 1;
+  return k >= cal.workList.length || cal.workList[k] > H + 1;
+}
+// why activity `a` cannot be placed: demand above what a resource holds (never fits), else the horizon is too short
+function gridError(a, cap, H) {
+  const big = Object.entries(a.req || {}).find(([rid, u]) => u > (cap[rid] ?? Infinity));
+  return big ? `${a.id} needs ${big[1]} ${big[0]} but only ${cap[big[0]]} exist: it never fits (raise the capacity or lower the demand)`
+    : `${a.id} does not fit the ${H}-day horizon: extend the horizon or free its resources`;
+}
 // working days in [0, t) for a calendar
 export function wdBefore(cal, t) { return cal.idxBefore[Math.max(0, Math.min(t, cal.horizon + 1))]; }
 
@@ -143,6 +155,30 @@ export function topoOrder(acts) {
     for (const s of succs.get(id)) { indeg.set(s, indeg.get(s) - 1); if (indeg.get(s) === 0) q.push(s); }
   }
   return out.length === ids.length ? out : null; // null => cycle
+}
+// One precedence loop as ids in link order (A, B, C: A -> B -> C -> A), null on an acyclic network. Iterative DFS along the predecessors.
+export function findCycle(acts) {
+  const by = new Map(acts.map(a => [a.id, a])), state = new Map();
+  for (const a0 of acts) {
+    if (state.has(a0.id)) continue;
+    const path = [a0.id], next = [0]; state.set(a0.id, 1);
+    while (path.length) {
+      const id = path[path.length - 1], preds = by.get(id).preds || [], k = next[next.length - 1]++;
+      if (k >= preds.length) { state.set(id, 2); path.pop(); next.pop(); continue; }
+      const q = preds[k].id, st = state.get(q);
+      if (!by.has(q) || st === 2) continue;
+      if (st === 1) return path.slice(path.indexOf(q)).reverse();
+      state.set(q, 1); path.push(q); next.push(0);
+    }
+  }
+  return null;
+}
+export const cycleMessage = cyc => 'Precedence cycle detected: ' + [...cyc, cyc[0]].join(' -> ');
+// solveCPM for callers that read its arrays: a refused network throws an Error that says why (never a TypeError on undefined)
+function cpmOrThrow(project) {
+  const cpm = solveCPM(project);
+  if (!cpm.ok) { const e = new Error(cpm.error); e.cycle = cpm.cycle; throw e; }
+  return cpm;
 }
 
 function byId(project) { const m = new Map(); for (const a of project.activities) m.set(a.id, a); return m; }
@@ -332,7 +368,7 @@ export function solveCPM(project, opts = {}) {
   const acts = project.activities;
   const map = byId(project);
   const order = topoOrder(acts);
-  if (!order) return { ok: false, error: 'Precedence cycle detected' };
+  if (!order) { const cycle = findCycle(acts); return { ok: false, error: cycle ? cycleMessage(cycle) : 'Precedence cycle detected', cycle }; }
   const D = id => (id in durOv ? durOv[id] : map.get(id).dur);
   const ES = {}, EF = {}, S = {}, F = {}, RS = {}, REM = {};
   const violations = [];
@@ -536,6 +572,7 @@ export function airl(project, priority, opts = {}) {
         }
         if (!fits) s++;
       }
+      if (d > 0 && (!fits || runsOffGrid(cal, H, s, d))) return { ok: false, error: gridError(a, cap, H), activity: id }; // never book a plan that runs off the day grid
       const start = active ? (a.actStart ?? DD) : (d > 0 ? snapStart(cal, s, d) : s);
       const fin = addWork(cal, s, d);
       S[id] = start; F[id] = fin;
@@ -549,7 +586,7 @@ export function airl(project, priority, opts = {}) {
       progressed = true;
       break; // back to step 1: restart from top of list
     }
-    if (!progressed) return { ok: false, error: 'Deadlock: unsatisfiable precedence (cycle?)' };
+    if (!progressed) { const cycle = findCycle(acts); return { ok: false, error: cycle ? cycleMessage(cycle) : 'Deadlock: unsatisfiable precedence (cycle?)', cycle }; }
     guard = 0;
     if (placed.size === acts.length) break;
   }
@@ -604,7 +641,7 @@ export function airlCritical(project, res) {
 
 // ----------------------------------------------------------- Priority rules
 export function makeOrder(project, rule, seed = 1) {
-  const cpm = solveCPM(project);
+  const cpm = cpmOrThrow(project);
   const acts = project.activities.slice();
   const rnd = mulberry32(seed);
   let tsucc = null;                                   // MTS: transitive successor count per activity
@@ -677,6 +714,7 @@ function createLegacyOptimizer(project, opts = {}) {
   }
   seedEvals.sort((a, b) => a.score - b.score);
   let best = seedEvals[0];
+  if (!best.res.ok) throw new Error(best.res.error); // no priority rule gives a plan that fits (horizon or demand)
   let cur = { order: best.order.slice(), res: best.res, score: best.score };
   const span0 = best.res.makespan || 100;
   let T = Math.max(2, span0 * 0.06);
@@ -771,7 +809,7 @@ function compileFast(project) {
   acts.forEach((a, i) => { for (const q of preds[i]) succs[q].push(i); });
   const caps = project.resources.map(r => r.cap);
   const req = acts.map(a => project.resources.map(r => (a.req || {})[r.id] || 0));
-  const cpm = solveCPM(project);
+  const cpm = cpmOrThrow(project);
   const LF = ids.map(id => cpm.LF[id]);
   return { n, ids, dur, preds, succs, caps, req, LF, nR: caps.length, H: project.horizon + 2 };
 }
@@ -997,6 +1035,8 @@ function createFastOptimizer(project, opts = {}) {
   // Build a full result object straight from a candidate's stored schedule.
   // Identical to airl(project, order) — the order IS the placement order.
   function buildRes(e) {
+    const over = e.order.find(i => dur[i] > 0 && e.S[i] + dur[i] - 1 > project.horizon); // ran off the grid: the usage arrays dropped it, flag it like airl()
+    if (over !== undefined) return { ok: false, mode: 'airl', error: gridError(project.activities[over], Object.fromEntries(project.resources.map(r => [r.id, r.cap])), project.horizon), activity: ids[over], order: e.order.map(i => ids[i]) };
     const S = {}, F = {};
     for (let i = 0; i < n; i++) { S[ids[i]] = e.S[i]; F[ids[i]] = e.F[i]; }
     const usage = {}; for (const r of project.resources) usage[r.id] = new Int16Array(project.horizon + 2);
@@ -1053,7 +1093,8 @@ export function computeDragTable(project, opts = {}) {
     ? airl(project, order, { durOverride })
     : solveCPM(project, { durOverride });
   const base = solve({});
-  const cpm = solveCPM(project);
+  if (!base.ok) throw new Error(base.error);
+  const cpm = cpmOrThrow(project);
   const rows = [];
   for (const a of project.activities) {
     if (a.dur <= 0) continue;
