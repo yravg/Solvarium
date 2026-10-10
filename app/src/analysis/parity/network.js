@@ -6,7 +6,7 @@
 //   readSchedOptions(parsed)                      -> [{ key, label, value, field, raw }]  every option from the file
 import { parseXER, parseP6Date } from '../../io/xer.js';
 import { parseSpiderJSON, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts, SPIDER_VIRTUAL } from '../../io/spider.js';
-import { readSchedOptions, pickProject } from '../../io/schedOptions.js';
+import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
 import { WorkCalendar } from './timeCpm.js';
 import { branchState, linkLive } from './branches.js';
 
@@ -43,10 +43,11 @@ export { readSchedOptions, pickProject };
 const TYPE = { TT_Mile: 'start', TT_FinMile: 'finish', TT_LOE: 'loe', TT_WBS: 'wbs' };
 const STATUS = { TK_NotStart: 'NotStart', TK_Active: 'Active', TK_Complete: 'Complete' };
 
-export function networkFromXer(input, { unit = 60000 } = {}) {
+// `projId` names the PROJECT row to build (a file such as a compiled demo set holds many); default is the subject project.
+export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
   const px = typeof input === 'string' ? parseXER(input) : input;
   const T = (n) => (px.tables[n] && px.tables[n].rows) || [];
-  const { proj, opts, rows } = readSchedOptions(px);
+  const { proj, opts, rows } = readSchedOptions(px, projId != null ? projectSelection(px, projId).proj : null);
   const pid = proj.proj_id;
   const dataDate = ms(proj.last_recalc_date) ?? ms(proj.plan_start_date);
   const raw = T('TASK').filter(t => t.proj_id === pid);
