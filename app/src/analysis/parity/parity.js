@@ -78,6 +78,13 @@ export function checkPreconditions(net, res = null) {
   const noCal = tasks.filter(t => net.calMeta && net.calMeta[t.cal] && (net.calMeta[t.cal].missing || net.calMeta[t.cal].bare));
   if (noCal.length) items.unshift({ key: 'cal', label: 'Every activity calendar in the file', ok: false,
     note: [...new Set(noCal.map(t => t.cal))].map(c => 'calendar ' + c + (net.calMeta[c].bare ? ' (' + net.calMeta[c].name + ')' : '')).join(', ') + ' ' + (noCal.some(t => net.calMeta[t.cal].missing) ? 'missing' : 'has no work pattern (clndr_data empty)') + ' · used by ' + noCal.length + ' activit' + (noCal.length === 1 ? 'y' : 'ies') + ' (' + noCal.slice(0, 3).map(t => t.code).join(', ') + (noCal.length > 3 ? ', …' : '') + ')' });
+  // Scheduling options with a date effect that the solver does not model (HANDOFF.md, timeCpm.js header): a file that uses one is rejected, not scored.
+  const codes = (a) => a.slice(0, 3).map(t => t.code).join(', ') + (a.length > 3 ? ', …' : '');
+  const active = tasks.filter(t => t.status === 'Active'), resumed = tasks.filter(t => t.status !== 'Complete' && t.suspended);
+  const unsup = [];
+  if (o.progress === 'Actual dates' && active.length) unsup.push('progress option "Actual dates" with ' + active.length + ' in-progress activit' + (active.length === 1 ? 'y' : 'ies') + ' (' + codes(active) + '): P6 places out-of-sequence remaining work from the actual dates, which this solver does not reproduce');
+  if (resumed.length) unsup.push(resumed.length + ' unfinished activit' + (resumed.length === 1 ? 'y has a' : 'ies have a') + ' suspend or resume date (' + codes(resumed) + '): the remaining work restarts at the resume date, which this solver does not apply');
+  if (unsup.length) items.unshift({ key: 'opts', label: 'Scheduling options supported', ok: false, note: unsup.join(' · ') });
   if (!ns.length) items.push({ key: 'none', label: 'Not-started activities to compare', ok: false, note: 'none in the file' });
   const bad = items.find(i => !i.ok);
   return { ok: !bad, met: items.filter(i => i.ok).length, items, reason: bad ? bad.label.replace(/^Exported right after/, 'Exported without') + ': ' + bad.note : null };
