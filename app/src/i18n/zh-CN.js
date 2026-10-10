@@ -92,7 +92,7 @@ export default {
   "spider.rebuild_failed": "未能重建 Spider 视图：{reason}", "spider.rebuild_too_big": "重建后的源过大，无法保留", "spider.parity_hd": "SPIDER 一致性",
   "spider.parity_sub": "实时计算与 Spider 导出到文件中的值对比 · 容差 {tol} 小时", "spider.parity_state_passed": "通过 · 100 %", "spider.parity_state_failed": "存在差异",
   "spider.parity_state_edited": "导入后已编辑", "spider.parity_state_stale": "已过期", "spider.parity_state_nothing": "无可比较内容",
-  "spider.parity_nothing": "此文件不含 Spider 计算的值（日期、浮动时间、drag），因此没有可比较的对象。", "spider.parity_edited": "导入后有 {n} 处编辑：文件中的值描述的是编辑之前的进度计划，因此出现差异属正常。", "spider.parity_activities": "作业",
+  "spider.parity_nothing": "此文件不含 Spider 计算的值（日期、浮动时间、drag），因此没有可比较的对象。", "spider.parity_edited": "导入后有 {n} 处编辑：文件中的值描述的是编辑之前的进度计划，因此出现差异属正常。", "spider.parity_stale_export": "导出已过期：{of} 项未开始作业中有 {n} 项在文件中的开始日期早于其数据日期（{dataDate}），最早为 {exportedStart}。Spider 是在另一个数据日期计算这些值的，因此此文件无法复现它们。", "spider.parity_activities": "作业",
   "spider.pf_ES": "最早开始", "spider.pf_EF": "最早完成", "spider.pf_LS": "最晚开始",
   "spider.pf_LF": "最晚完成", "spider.pf_TF": "总浮动时间", "spider.pf_FF": "自由浮动时间",
   "spider.pf_crit": "关键", "spider.pf_drag": "DRAG", "spider.pp_start": "项目开始",

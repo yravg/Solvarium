@@ -4169,6 +4169,7 @@ export default {
   "spider.parity_state_nothing": "Tidak ada pembanding",
   "spider.parity_nothing": "File ini tidak membawa nilai hasil hitung Spider (tanggal, float, drag), sehingga tidak ada pembanding.",
   "spider.parity_edited": "{n} edit sejak impor: nilai di file menggambarkan jadwal sebelum edit, sehingga selisih wajar.",
+  "spider.parity_stale_export": "Ekspor usang: {n} dari {of} aktivitas yang belum dimulai membawa tanggal mulai di file sebelum tanggal data ({dataDate}), yang paling awal {exportedStart}. Spider menghitung nilai ini pada tanggal data lain, sehingga file ini tidak dapat mereproduksinya.",
   "spider.parity_activities": "AKTIVITAS",
   "spider.pf_ES": "MULAI AWAL",
   "spider.pf_EF": "SELESAI AWAL",

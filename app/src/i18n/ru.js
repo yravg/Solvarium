@@ -92,7 +92,7 @@ export default {
   "spider.rebuild_failed": "Вид Spider не перестроен: {reason}", "spider.rebuild_too_big": "перестроенный источник слишком велик, чтобы его сохранить", "spider.parity_hd": "СООТВЕТСТВИЕ SPIDER",
   "spider.parity_sub": "расчёт на лету в сравнении со значениями, которые Spider экспортировал в файл · допуск {tol} ч", "spider.parity_state_passed": "Пройдено · 100 %", "spider.parity_state_failed": "Расхождения",
   "spider.parity_state_edited": "Изменено после импорта", "spider.parity_state_stale": "Устарело", "spider.parity_state_nothing": "Нечего сравнивать",
-  "spider.parity_nothing": "В этом файле нет значений, рассчитанных Spider (даты, резервы, drag), поэтому сравнивать не с чем.", "spider.parity_edited": "Правок с момента импорта: {n}. Значения в файле описывают график до них, поэтому расхождения ожидаемы.", "spider.parity_activities": "РАБОТЫ",
+  "spider.parity_nothing": "В этом файле нет значений, рассчитанных Spider (даты, резервы, drag), поэтому сравнивать не с чем.", "spider.parity_edited": "Правок с момента импорта: {n}. Значения в файле описывают график до них, поэтому расхождения ожидаемы.", "spider.parity_stale_export": "Устаревший экспорт: у {n} из {of} не начатых работ в файле стоит начало раньше даты данных ({dataDate}), самое раннее {exportedStart}. Spider рассчитал эти значения на другую дату данных, поэтому этот файл не может их воспроизвести.", "spider.parity_activities": "РАБОТЫ",
   "spider.pf_ES": "РАННЕЕ НАЧАЛО", "spider.pf_EF": "РАННЕЕ ОКОНЧАНИЕ", "spider.pf_LS": "ПОЗДНЕЕ НАЧАЛО",
   "spider.pf_LF": "ПОЗДНЕЕ ОКОНЧАНИЕ", "spider.pf_TF": "ПОЛНЫЙ РЕЗЕРВ", "spider.pf_FF": "СВОБОДНЫЙ РЕЗЕРВ",
   "spider.pf_crit": "КРИТИЧЕСКАЯ", "spider.pf_drag": "DRAG", "spider.pp_start": "Начало проекта",
