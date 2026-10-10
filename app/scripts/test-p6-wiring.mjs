@@ -1,0 +1,174 @@
+// P6 profile wiring: when the calculation profile is P6 and the P6 parity passed, ONE CPM (the P6 minute CPM the Gantt table shows) feeds
+// cpmForView (DCMA health, health report, assurance narrative, scenarios), the Dashboard KPIs and the chat agent answers; the Gantt free-float
+// cell is the P6 free float. When parity did not pass (or the day grid was edited after the import) the day-grid numbers stay and the
+// "P6 unchecked" state names the reason. The day profile is unchanged.
+// Pure logic, no DOM: the headless App stand-in (scripts/agent-harness.mjs) runs the app's own state/*.js methods.
+// Fixture: a synthetic XER whose dates are written back from the analysis CPM (parity passes) and a copy with one wrong late date (parity fails).
+// Usage: node scripts/test-p6-wiring.mjs
+import { fileURLToPath } from 'node:url';
+import { loadKit } from './agent-harness.mjs';
+import { networkFromXer } from '../src/analysis/parity/network.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import { runParity } from '../src/analysis/parity/parity.js';
+import { analysisDates } from '../src/analysis/parity/api.js';
+import { cpmForApp } from '../src/analysis/parity/spiderLevel.js';
+import { xerToProject } from '../src/io/xer.js';
+import { scheduleOf } from '../src/analysis/quality/schedule.js';
+import { runHealth } from '../src/agent/dcma.js';
+import { minuteFloatText } from '../src/analysis/gantt/layers.js';
+import { tr } from '../src/i18n/index.js';
+import '../src/i18n/ws/index.js';
+
+let fail = 0, pass = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL  ' + m); } };
+const pad = (n) => String(n).padStart(2, '0');
+const p6 = (t) => { const d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+
+// ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
+const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
+const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt', 'free_float_hr_cnt'];
+function xer({ tasks, links }) {
+  const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None' };
+  return [
+    'ERMHDR\t19.12\t2024-10-14\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
+    '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data', '%R\t1\tY\tStandard\tCA_Base\t8\t' + DAY5,
+    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag\tcritical_path_type\tcritical_drtn_hr_cnt', '%R\t1\tSYN\t1\t2024-10-14 08:00\t2024-10-14 08:00\tY\tCT_TotFloat\t0',
+    '%T\tSCHEDOPTIONS', '%F\tproj_id\t' + Object.keys(sof).join('\t'), '%R\t1\t' + Object.values(sof).join('\t'),
+    '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\tSYN\tSyn\t',
+    '%T\tTASK', '%F\t' + TASKF.join('\t'),
+    ...tasks.map((t, k) => '%R\t' + TASKF.map(f => ({ task_id: 100 + k, proj_id: 1, wbs_id: 10, clndr_id: 1, task_code: t.code, task_name: 'Task ' + t.code, task_type: t.type || 'TT_Task', status_code: 'TK_NotStart', target_drtn_hr_cnt: t.h, remain_drtn_hr_cnt: t.h, ...(t.p6 || {}) })[f] ?? '').join('\t')),
+    '%T\tTASKPRED', '%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt',
+    ...links.map(([a, b, type = 'FS', lag = 0], k) => `%R\t${k + 1}\t${100 + tasks.findIndex(t => t.code === b)}\t${100 + tasks.findIndex(t => t.code === a)}\t1\t1\tPR_${type}\t${lag}`),
+    '%E'].join('\r\n');
+}
+// S -> A (16 h) -> B (4 h) / C (8 h) -> D: B has half a day of float on P6's minute clock, the day grid rounds a 4 h task up to a whole day (float 0, critical)
+const spec = {
+  tasks: [{ code: 'S', h: 0, type: 'TT_Mile' }, { code: 'A', h: 16 }, { code: 'B', h: 4 }, { code: 'C', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }],
+  links: [['S', 'A'], ['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']],
+};
+const net0 = networkFromXer(xer(spec)), res0 = solveTimeCpm(net0);
+const withDates = (tweak = {}) => xer({ ...spec, tasks: spec.tasks.map((t) => {
+  const i = net0.tasks.findIndex(x => x.code === t.code);
+  return { ...t, p6: { early_start_date: p6(res0.ES[i]), early_end_date: p6(res0.EF[i]), late_start_date: p6(res0.LS[i]), late_end_date: p6(res0.LF[i]), total_float_hr_cnt: String(res0.TF[i] / 60), free_float_hr_cnt: String(res0.FF[i] / 60), ...(tweak[t.code] || {}) } };
+}) });
+const xerPass = withDates(), xerFail = withDates({ C: { late_start_date: '2024-10-17 08:00' } });
+ok(runParity(xerPass).state === 'passed', 'fixture: the XER written back from the analysis CPM passes the parity');
+ok(runParity(xerFail).state === 'failed', 'fixture: one wrong late date fails the parity');
+
+const src = (f) => JSON.stringify(fileURLToPath(new URL('../src/state/' + f, import.meta.url)).replace(/\\/g, '/'));
+const K = await loadKit({ extra: `export { settingsActions } from ${src('settings.js')};
+export { dashboardActions } from ${src('dashboard.js')};
+` });
+
+function openApp(text, profile) {
+  const { project, meta } = xerToProject(text);
+  project.key = 'custom';
+  const app = K.makeApp(project, { custom: true, startDate: '2024-10-14' });
+  K.mixin(app, K.settingsActions, K.dashboardActions);
+  Object.assign(app, { indicatorInputs() { return []; }, fmtDate(d) { return 'day ' + d; }, unit() { return 'd'; }, startUTC() { return Date.UTC(2024, 9, 14); }, downloadText() {} });
+  app.state.updates = []; app.state.dcma = null;
+  app._custom = { kind: 'XER', name: 'syn.xer', project, meta, xer: text };
+  app.calcRestore(); // what opening a version does: reads the saved profile (none here) and marks the day grid the P6 file describes
+  app._calc = { profile, level: { on: false, field: 'start', direction: 'asc', variant: 'advance' } };
+  return app;
+}
+const ids = (set) => [...set].sort().join(',');
+const p6Crit = (mv) => mv.a.rows.filter(r => r.critical).map(r => r.code).sort().join(',');
+
+console.log('— 1. P6 profile, parity passed: one CPM —');
+{
+  const app = openApp(xerPass, 'p6');
+  const mv = app.minuteView(), base = app.baseline;
+  ok(app.calcProfile() === 'p6' && mv && mv.passed, 'profile p6 and the P6 view passed');
+  ok(p6Crit(mv) === 'A,C,D,S' && mv.a.byCode.get('B').TFwd === 0.5, 'P6 minute view: B has 0.5 d float and is not critical (critical ' + p6Crit(mv) + ')');
+  ok(base.TF.B === 0 && base.critical.has('B'), 'day grid: B rounds up to a whole day, float 0, critical (the two engines differ on B)');
+  const cv = app.cpmForView();
+  ok(cv !== base && cv.ok, 'cpmForView is the P6 view, not the day-grid baseline');
+  ok(ids(cv.critical) === p6Crit(mv), 'critical set = P6 critical set (' + ids(cv.critical) + ')');
+  ok(cv.TF.B === 0.5 && cv.TF.C === 0 && cv.TF.A === 0, 'TF in working days of the activity calendar: B 0.5, C 0, A 0');
+  const d = cpmForApp(app.project, { ok: true, byCode: mv.a.byCode, finish: mv.a.finish }, { day0: app.startUTC() });
+  ok(cv.makespan === d.makespan && ['S', 'A', 'B', 'C', 'D'].every(id => cv.S[id] === d.S[id] && cv.F[id] === d.F[id] && cv.ES[id] === d.S[id] && cv.EF[id] === d.F[id]), 'dates are the Gantt table dates in the day-grid shape (cpmForApp of the same analysis)');
+  ok(cv.LS && cv.LF && cv.LF.B >= cv.EF.B && cv.LS.B >= cv.ES.B, 'late dates from the P6 late dates');
+  ok(app.cpmForView() === cv, 'cached while nothing changes');
+  const s = scheduleOf(app.project, cv);
+  ok(s.acts.filter(a => a.crit).map(a => a.id).sort().join(',') === p6Crit(mv), 'the quality schedule keeps the P6 critical flags (no day-grid threshold on top)');
+  ok(app.p6Status() && app.p6Status().checked === true && !app.p6Status().reason, 'status: checked');
+
+  // DCMA / scenarios: runDcmaChecks reads cpmForView
+  const r = app.runDcmaChecks();
+  const want = runHealth(app.project, cv, app.activeScheme());
+  ok(r && r.findings.length === 13 && JSON.stringify(r.findings.map(f => [f.id, f.status, f.message])) === JSON.stringify(want.map(f => [f.id, f.status, f.message])), 'runDcmaChecks = the 13 checks on the P6 CPM');
+  const day = runHealth(app.project, base, app.activeScheme());
+  ok(JSON.stringify(day.map(f => f.ids)) !== JSON.stringify(want.map(f => f.ids)) || ids(base.critical) !== ids(cv.critical), 'and the day-grid run would have read another critical set');
+
+  // Dashboard KPIs
+  const dd = app.displayData();
+  const dv = app.dashVals(app.state, dd, 'ok', '#fff', '#000');
+  const critCard = dv.cards.find(c => c.key === 'crit');
+  ok(critCard.value === String(p6Crit(mv).split(',').length), 'Dashboard critical card = P6 critical count (' + critCard.value + ')');
+  ok(dv.critRows.map(x => x.id).sort().join(',') === p6Crit(mv), 'Dashboard critical path rows = the P6 critical activities');
+  ok(dv.healthRows.length === 13 && JSON.stringify(dv.healthRows.map(h => [h.key, h.status])) === JSON.stringify(want.map(f => [f.id, f.status])), 'Dashboard health rows = the DCMA run on the P6 CPM');
+  const ms = dv.msRows.find(x => x.key === 'D');
+  ok(ms && ms.tf === '0d', 'Dashboard milestone float from the P6 CPM (' + (ms && ms.tf) + ')');
+
+  // chat agent answers
+  const crit = app.agentAnswerQuery({ type: 'critical' });
+  ok(crit && /^4 critical activities/.test(crit.text), 'agent "critical": ' + (crit && crit.text.slice(0, 40)));
+  const zero = app.agentAnswerQuery({ type: 'zerofloat' });
+  ok(zero && /^4 activities have zero total float/.test(zero.text) && !/B[, ]/.test(zero.text.split(':')[1] || ''), 'agent "zero float": 4 activities, B not among them');
+  const fl = app.agentAnswerQuery({ type: 'float_of', chip: { kind: 'activity', id: 'B' }, chips: [] });
+  ok(fl && /total float is 0\.5d/.test(fl.text), 'agent "float of B": 0.5 d (' + (fl && fl.text) + ')');
+  const dur = app.agentAnswerQuery({ type: 'duration' });
+  ok(dur && dur.text.includes('elapsed days') && dur.text.includes('finishing day ' + (cv.makespan - 1)) || dur && dur.text.includes('finishing'), 'agent "duration" answers from the P6 schedule');
+
+  // Gantt free float column
+  const a1 = mv.a.byCode.get('B');
+  ok(minuteFloatText('ff', mv, a1) === mv.work(a1.FF, a1) && minuteFloatText('tf', mv, a1) === mv.work(a1.TF, a1), 'Gantt float cell: ff reads the P6 free float, tf the total float, same unit');
+  ok(a1.FF !== a1.TF || minuteFloatText('ff', mv, { ...a1, FF: null }) === '—', 'a row without free float shows a dash');
+}
+
+console.log('— 2. P6 profile, parity rejected: day-grid numbers and the reason —');
+{
+  const app = openApp(xerFail, 'p6');
+  const mv = app.minuteView();
+  ok(app.calcProfile() === 'p6' && mv && !mv.passed, 'profile p6, P6 view not passed');
+  ok(app.cpmForView() === app.baseline, 'cpmForView = the day-grid baseline');
+  const st = app.p6Status();
+  ok(st && st.checked === false && typeof st.reason === 'string' && st.reason.length > 0, 'status: unchecked with a reason (' + (st && st.reason) + ')');
+  ok(/late|Late|float|P6/.test(st.reason), 'the reason is the parity item text');
+  const sv = app.spiderVals(app.state);
+  ok(sv && sv.p6 && sv.p6.checked === false && sv.p6.reason === st.reason && sv.p6.text === tr('ws.p6w.unchecked'), 'v.spider.p6 carries the visible state');
+  ok(tr('ws.p6w.unchecked') === 'P6 unchecked: showing day-grid numbers', 'EN text: ' + tr('ws.p6w.unchecked'));
+  ok(app.calcStamp().includes(tr('spider.stamp_p6_unchecked')), 'exports still carry the unchecked stamp');
+  const r = app.runDcmaChecks();
+  ok(JSON.stringify(r.findings.map(f => f.status)) === JSON.stringify(runHealth(app.project, app.baseline, app.activeScheme()).map(f => f.status)), 'DCMA runs on the day-grid CPM');
+  const dv = app.dashVals(app.state, app.displayData(), 'ok', '#fff', '#000');
+  ok(dv.cards.find(c => c.key === 'crit').value === String(app.project.activities.filter(a => app.baseline.critical.has(a.id)).length), 'Dashboard critical count = the day-grid one');
+}
+
+console.log('— 3. P6 passed, then the day grid is edited: the P6 view no longer describes the project —');
+{
+  const app = openApp(xerPass, 'p6');
+  ok(app.cpmForView() !== app.baseline, 'before the edit: P6 view');
+  const a = app.project.activities.find(x => x.id === 'C'); a.dur += 1; app.state.editRev++;
+  const mv = app.minuteView();
+  ok(!mv.passed && app.cpmForView() === app.baseline, 'after an edit: day-grid baseline again');
+  const st = app.p6Status();
+  ok(st && st.checked === false && st.reason === tr('ws.p6w.stale'), 'status names the edit (' + (st && st.reason) + ')');
+}
+
+console.log('— 4. day profile and no profile: unchanged —');
+{
+  const app = openApp(xerPass, 'day');
+  ok(app.calcProfile() === 'day' && app.cpmForView() === app.baseline, 'day profile: cpmForView = baseline');
+  ok(app.p6Status() === null, 'day profile: no P6 status');
+  const sv = app.spiderVals(app.state);
+  ok(sv && sv.p6 === null, 'v.spider.p6 is null');
+  const dv = app.dashVals(app.state, app.displayData(), 'ok', '#fff', '#000');
+  ok(dv.cards.find(c => c.key === 'crit').value === String(app.project.activities.filter(a => app.baseline.critical.has(a.id)).length), 'Dashboard on the day grid');
+  const demo = K.makeApp(K.E.buildConstruction());
+  ok(demo.cpmForView() === demo.baseline, 'a demo project: cpmForView = baseline');
+}
+
+console.log('\n' + (fail ? '✗ ' + fail + ' failed, ' + pass + ' passed' : '✓ ' + pass + ' checks passed'));
+process.exit(fail ? 1 : 0);

@@ -134,6 +134,9 @@ export function longestPathLinks(project, cpm) {
 /** Which CPM feeds the layers, named in the panel (F01/F02: whole-day grid until parity passes). */
 export const cpmSourceLabel = (minuteView) => (minuteView && minuteView.passed ? 'CPM: P6-parity minutes' : 'CPM: day grid');
 
+/** The float cell of a row on the P6 minute view (passed parity): total float or free float, one unit (`md.work`), a dash when the row has none. */
+export const minuteFloatText = (kind, md, mr) => { const v = kind === 'ff' ? mr.FF : mr.TF; return v == null ? '—' : md.work(v, mr); };
+
 /** Non-work runs of `cal` inside an activity's span, at least `minGapH` hours long → [{x0,x1}] in days. 0 = no splitting. */
 export function splitGaps(cal, S, F, minGapH) {
   if (!cal || !(minGapH > 0) || F - S < 2) return [];

@@ -180,7 +180,8 @@ export const agentActions = {
     const p = this.project, S = this.schedule();
     const sv = this.agentSpider();
     if (sv) { const sp = this.agentSpiderAnswer(q, sv); if (sp) return sp; }
-    const sched = sv ? sv.sched : this.curSchedule();
+    const pb = sv ? null : this.p6Cpm(), base = pb || this.baseline; // P6 profile, parity passed: the P6 minute CPM the Gantt table shows (state/spider.js p6Cpm)
+    const sched = sv ? sv.sched : (this.leveled && this.leveled.ok ? null : pb) || this.curSchedule();
     const unit = this.unit();
     const spanOf = (res) => this.span(res);
     if (q.type === 'level') {
@@ -222,15 +223,15 @@ export const agentActions = {
       if (c.kind === 'activity') {
         const a = p.activities.find(x => x.id === c.id);
         if (!a) return { text: `Activity ${c.id} not found.`, chips: q.chips };
-        const tf = this.baseline.TF[a.id];
-        const ls = this.baseline.LS?.[a.id];
+        const tf = base.TF[a.id];
+        const ls = base.LS?.[a.id];
         return { text: `${a.id} ${a.name}: total float is ${tf}${unit}${tf === 0 ? ' — critical path' : ` (LS day ${ls})`}.`, chips: q.chips };
       }
       // For group scopes, report min/max
       const group = c.kind === 'wbs' ? p.activities.filter(a => (c.ids || [c.id]).includes(a.wbs))
         : p.activities.filter(a => a.name.toLowerCase().includes(String(c.id).toLowerCase()));
       if (!group.length) return { text: 'Nothing matches that scope.', chips: q.chips };
-      const tfs = group.map(a => ({ id: a.id, name: a.name, tf: this.baseline.TF[a.id] ?? 0 })).sort((x, y) => x.tf - y.tf);
+      const tfs = group.map(a => ({ id: a.id, name: a.name, tf: base.TF[a.id] ?? 0 })).sort((x, y) => x.tf - y.tf);
       const rows = tfs.slice(0, 8).map(r => `${r.id} ${r.name}: ${r.tf}${unit}`).join('\n');
       return { text: `Total float for ${c.label} (${group.length} activities):\n${rows}${tfs.length > 8 ? `\n(+${tfs.length - 8} more)` : ''}`, chips: q.chips };
     }
@@ -251,9 +252,9 @@ export const agentActions = {
     if (q.type === 'rc_duration') {
       if (this.leveled) {
         const d = this.span(this.leveled);
-        return { text: `Resource-constrained duration (AIRL): ${d}${unit}, finishing ${this.fmtDate(finishDayOf(this.leveled.makespan))}. CPM logic bound: ${this.span(this.baseline)}${unit}.` };
+        return { text: `Resource-constrained duration (AIRL): ${d}${unit}, finishing ${this.fmtDate(finishDayOf(this.leveled.makespan))}. CPM logic bound: ${this.span(base)}${unit}.` };
       }
-      return { text: `No resource-leveled plan yet. The CPM logic bound is ${this.span(this.baseline)}${unit}. Run "Level resources" or "Optimize" to get the resource-constrained duration.` };
+      return { text: `No resource-leveled plan yet. The CPM logic bound is ${this.span(base)}${unit}. Run "Level resources" or "Optimize" to get the resource-constrained duration.` };
     }
     if (q.type === 'optimize_n' || q.type === 'optimize') {
       S.optimize(q.iters);
@@ -269,7 +270,7 @@ export const agentActions = {
       };
     }
     if (q.type === 'compare_critical') {
-      const critSrc = sv ? sv.sched.critical : this.baseline?.critical;
+      const critSrc = sv ? sv.sched.critical : base?.critical;
       const curCrit = p.activities.filter(a => critSrc?.has(a.id)).map(a => a.id);
       let baseCrit = curCrit;
       if (this.changeBaseline?.criticalIds?.length) baseCrit = this.changeBaseline.criticalIds;
@@ -316,7 +317,7 @@ export const agentActions = {
       return { text: `${c.label}: ${group.length} activities, ${this.fmtDate(minS)} → ${this.fmtDate(Math.max(minS, maxF - 1))} (${this.leveled ? 'AIRL leveled' : 'CPM'} schedule).`, chips: q.chips };
     }
     if (q.type === 'critical') {
-      const crit = p.activities.filter(a => this.baseline.critical.has(a.id));
+      const crit = p.activities.filter(a => base.critical.has(a.id));
       const names = crit.slice(0, 12).map(a => a.id + ' ' + a.name).join(', ');
       const more = crit.length > 12 ? ` (+${crit.length - 12} more)` : '';
       return { text: `${crit.length} critical activities (CPM zero float). Project duration ${spanOf(sched)}${unit}, finish ${this.fmtDate(finishDayOf(sched.makespan))}.\nCritical: ${names}${more}` };
@@ -325,7 +326,7 @@ export const agentActions = {
       return { text: `Project duration is ${spanOf(sched)}${unit} (${sched.makespan} elapsed days), finishing ${this.fmtDate(finishDayOf(sched.makespan))} on the ${this.leveled ? 'AIRL leveled' : 'CPM'} schedule.` };
     }
     if (q.type === 'zerofloat') {
-      const zero = p.activities.filter(a => this.baseline.TF[a.id] === 0);
+      const zero = p.activities.filter(a => base.TF[a.id] === 0);
       const names = zero.slice(0, 12).map(a => a.id).join(', ');
       return { text: `${zero.length} activities have zero total float: ${names}${zero.length > 12 ? ` (+${zero.length - 12} more)` : ''}.` };
     }
