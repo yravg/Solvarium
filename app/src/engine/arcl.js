@@ -5,7 +5,7 @@
 // (3) adaptive operator selection, (4) problem-class auto-detection.
 // Ported from the thesis handoff (arcl-engine.js); imports the app engine.
 // ============================================================================
-import { mulberry32, makeCalendar, solveCPM, airl, makeOrder, wdBefore, isFastProject,
+import { mulberry32, makeCalendar, solveCPM, airl, makeOrder, wdBefore, isFastProject, advanceWork, findCycle, cycleMessage,
          createOptimizer, buildJ30, runSelfTests as airlSelfTests } from './engine.js';
 
 const wk5 = [1,1,1,1,1,0,0], wk7 = [1,1,1,1,1,1,1];
@@ -73,7 +73,7 @@ export function arclPlace(project, priority, opts = {}) {
       if (!a.preds.every(p => placed.has(p.id) || !map.has(p.id))) continue;
       const d = a.dur, c = cal(id);
       let es = tw[id]?.release ?? 0;
-      for (const p of a.preds) if (map.has(p.id)) es = Math.max(es, F[p.id] + (p.lag || 0));
+      for (const p of a.preds) if (map.has(p.id)) es = Math.max(es, advanceWork(cal(p.id), F[p.id], p.lag)); // FS lag in working days of the predecessor's calendar, as impliedStart
       let s = es, fits = false, days = [];
       while (!fits && s <= H) {
         while (d > 0 && s <= H && !c.isWork[s]) s++;                   // snap to working day
@@ -101,7 +101,7 @@ export function arclPlace(project, priority, opts = {}) {
       events.push({ id, orderIdx: li, precStart: es, start: S[id], finish: F[id], delayed: S[id] - es });
       progressed = true; break;
     }
-    if (!progressed) return { ok: false, error: 'Deadlock: unsatisfiable precedence' };
+    if (!progressed) { const cycle = findCycle(project.activities); return { ok: false, error: cycle ? cycleMessage(cycle) : 'Deadlock: unsatisfiable precedence', cycle }; }
     guard = 0;
   }
   const makespan = Math.max(0, ...project.activities.map(a => F[a.id]));
@@ -126,6 +126,7 @@ export const FEATURES = [
 ];
 export function extractFeatures(project) {
   const cpm = solveCPM(project);
+  if (!cpm.ok) throw new Error(cpm.error);
   const dom = domainOf(project);
   const tw = dom.timeWindows || {}, urg = dom.urgency || {};
   const caps = Object.fromEntries(project.resources.map(r => [r.id, r.cap]));

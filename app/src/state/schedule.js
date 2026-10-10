@@ -61,6 +61,11 @@ export const scheduleActions = {
   // The AIRL plan of an order, made on the page. ENG-017: with room for the demand of resource-loaded level-of-effort activities
   // (workspace/logic/loeLoading.js; plain airl when the project has none).
   levelPlan(order = this.order, project = this.project) { return levelWithOptions(this.E, project, order); },
+  // levelPlan without the throw: { ok: false, error } when the engine refuses the plan (precedence loop, demand above capacity, horizon too short).
+  // The Level and Optimize buttons show that error on the toast instead of crashing.
+  safeLevel(order, project) {
+    try { return this.levelPlan(order, project) || { ok: false, error: 'no plan' }; } catch (e) { return { ok: false, error: e.message }; }
+  },
   // The same plan made in the engine worker (on the page when no worker can start): the chat's Level and the re-level of an Accept ask here.
   levelPlanAsync(order = this.order, project = this.project) { return import('../workspace/logic/engineJob.js').then(m => m.engineAsync({ op: 'level', project, order })); },
   // ENG-012 / NFR-003: Level on a large schedule runs in the engine worker (workspace/logic/engineJob.js, the same plan), so the page
@@ -70,14 +75,15 @@ export const scheduleActions = {
     if (p.activities.length < 2000) return this.runLevel(animate);
     this.toastUndo('Levelling ' + p.activities.length + ' activities…', 60000);
     return scheduleActions.levelPlanAsync(order, p)
-      .then(res => { if (mine()) this.runLevel(animate, res); }, () => { if (mine()) this.runLevel(animate, this.levelPlan()); });
+      .then(res => { if (mine()) this.runLevel(animate, res); }, () => { if (mine()) this.runLevel(animate, this.safeLevel()); });
   },
   // Every Level of the app comes here (header, KPI strip, footer, inspector, F14, F17, F34, F36, F86, commands). Without a plan in hand
   // (res), a schedule of 2,000 activities or more goes to levelAsync and the call returns its promise.
   runLevel(animate, res) {
     if (!res && this.project.activities.length >= 2000) return this.levelAsync(animate);
+    res = res || this.safeLevel();
+    if (res.ok === false) return this.toastUndo('Cannot level: ' + res.error, 15000); // nothing changed, so no undo step either
     this.snapUndo('Level');
-    res = res || this.levelPlan();
     this.toastUndo('Leveled · ' + this._undo.before + ' → ' + this.span(res) + ' ' + this.unit());
     tickOnboarding('level');
     this.pushUpdate('level', 'Leveled · AIRL', this.span(this.baseline) + this.unit() + ' CPM → ' + this.span(res) + this.unit() + ' leveled');
@@ -117,11 +123,15 @@ export const scheduleActions = {
       if (!this.state.anim.playing) this.startLoop();
       return;
     }
-    this.snapUndo('Optimize');
     // NFR-003: from 2,000 activities the whole search (first plan, optimizer, every step) runs in the engine worker (engineJob.js
     // searchAsync); the page keeps a stand-in as _opt that the worker's events fill, and the plan before stays on screen until the best arrives
     const big = this.project.activities.length >= 2000;
-    if (!this.leveled && !big) { const res = this.levelPlan(); this.leveled = res; this.levelEvents = res.events; }
+    const loop = loopBlock(this.project);
+    const first = !this.leveled && !big && !loop ? this.safeLevel() : null;
+    const refusal = loop ? loop.text : first && first.ok === false ? first.error : null;
+    if (refusal) return this.toastUndo('Cannot optimize: ' + refusal, 15000); // nothing changed, so no undo step
+    this.snapUndo('Optimize');
+    if (first) { this.leveled = first; this.levelEvents = first.events; }
     const tw = this.tw();
     const fastEligible = this.state.objective === 'time' && this.E.isFastProject && this.E.isFastProject(this.project);
     const autoIters = fastEligible ? (this.project.activities.length > 60 ? 88000 : 20000) : this.targetIters();
@@ -135,7 +145,10 @@ export const scheduleActions = {
     const room = big ? this.project : reserveLOE(this.project, loeHold(this.project, this.E.solveCPM(this.project))).project;
     this._optLoe = room !== this.project;
     if (big) { const opt = this._opt = { remote: true, iter: 0, cur: { res: this.curSchedule() } }; import('../workspace/logic/engineJob.js').then(m => m.searchAsync(this, opt, optOpts)); }
-    else this._opt = (this.project.domain ? ARCL.createSolver : this.E.createOptimizer)(room, optOpts); // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer
+    else {
+      try { this._opt = (this.project.domain ? ARCL.createSolver : this.E.createOptimizer)(room, optOpts); } // domain datasets (surgery/mfg) route to ARCL; classic RCPSP keeps the AIRL optimizer
+      catch (e) { this._opt = null; return this.toastUndo('Cannot optimize: ' + e.message, 15000); }
+    }
     this._optTarget = this._opt.total ?? iters;
     this._optAccRate = 0; this._optBestSpan = null;
     this.conv = [];
@@ -174,6 +187,11 @@ export const scheduleActions = {
       if (opt.stop) return opt.stop();
       this._opt = null; this.stopLoop(); this.setState({ anim: { ...this.state.anim, phase: 'idle', playing: false } });
       return;
+    }
+    if (opt.best.res.ok === false) { // the best the search found does not fit the day grid (horizon or demand): keep the plan on screen
+      this._opt = null; this.stopLoop();
+      this.setState({ anim: { ...this.state.anim, phase: 'idle', playing: false } });
+      return this.toastUndo('Cannot optimize: ' + opt.best.res.error, 15000);
     }
     this.order = opt.best.order.slice();
     this.leveled = this._optLoe ? this.levelPlan() : opt.best.res; // loaded level of effort: the best order on the real capacity, that demand counted
@@ -359,7 +377,10 @@ export const scheduleActions = {
     const key = mode + ':' + this.state.editRev + ':' + (this.leveled ? this.span(this.leveled) : 'x'), cache = this._dragCache;
     if (cache[key]) return cache[key];
     const project = this.project, o = { mode, order: this.order };
-    if (project.activities.length < 2000) return (cache[key] = this.E.computeDragTable(project, o));
+    if (project.activities.length < 2000) {
+      try { return (cache[key] = this.E.computeDragTable(project, o)); }
+      catch (e) { return (cache[key] = { rows: [], mode, error: e.message }); } // a loop or a plan that does not fit: an empty table with the reason, not a crashed page
+    }
     cache[key] = { pending: true, rows: [], mode };
     import('../workspace/logic/offPage.js').then(m => m.offPage('dragTable', [project, o], () => this.E.computeDragTable(project, o)))
       .then(t => { if (this._dragCache === cache) { cache[key] = t; this.forceUpdate(); } }, () => { if (this._dragCache === cache) delete cache[key]; });

@@ -630,7 +630,7 @@ export default class App extends React.Component {
       dlDayStrip: dlG.strip.map((s, i) => ({ ...s, key: 's' + i })), dlLinks: dlG.links.map((l, i) => ({ ...l, key: 'l' + i })),
       dlBars: dlG.bars, dlGhostBars: dlG.ghosts.map((g2, i) => ({ ...g2, key: 'g' + i })),
       dlRows,
-      dlTableCaption: dlIsDataset ? `removal-based, ${dls.mode === 'airl' ? 'resource-constrained (AIRL)' : 'logic-only (CPM)'} · sorted by drag${dlTableSrc.pending ? ` · computing ${p.activities.length.toLocaleString('en-GB')} rows in the background, the page stays free…` : ''}` : 'per activity: zero it, re-solve, difference = drag',
+      dlTableCaption: dlIsDataset ? `removal-based, ${dls.mode === 'airl' ? 'resource-constrained (AIRL)' : 'logic-only (CPM)'} · sorted by drag${dlTableSrc.error ? ` · ${dlTableSrc.error}` : ''}${dlTableSrc.pending ? ` · computing ${p.activities.length.toLocaleString('en-GB')} rows in the background, the page stays free…` : ''}` : 'per activity: zero it, re-solve, difference = drag',
       onDlRunAll: this.dlRunAll, onDlReset: () => this.setState({ dragLab: { ...dls, zeroed: null, results: {} } }),
       crashOpts: st.tab !== 'drag' ? [] : crashable.map(a => ({ id: a.id, label: `${a.id} ${a.name} · −${a.crash.maxCut}d max @ ${this.fmtMoney(a.crash.costPerDay)}/d` })),
       crashSelId: crashA ? crashA.id : '', onCrashPick: e => this.setState({ crash: { actId: e.target.value, cut: 1 } }),
