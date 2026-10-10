@@ -97,7 +97,7 @@
     "test:spider-floats": "node scripts/test-spider-floats.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",
     "test:spider-p6-import": "node scripts/test-spider-p6-import.mjs",
-    "test:spider-parity":"node scripts/test-spider-parity.mjs",
+    "test:spider-parity": "node scripts/test-spider-parity.mjs",
     "nightly:local": "node scripts/nightly-local.mjs",
     "test:netlify-auth": "node scripts/test-netlify-auth.mjs",
     "test:workspace": "node scripts/test-workspace.mjs",
