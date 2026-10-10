@@ -131,8 +131,10 @@ function stepsOf(segs, U, prof) {
     out[k].segs.push([a, a + take]); a += take; rem -= take;
     if (!last && rem <= 0) { k++; rem = prof[k].dur * U; }
   }
-  return out.filter(x => x.segs.length).map(x => ({ ...x, s: x.segs[0][0], f: x.segs[x.segs.length - 1][1] }));
+  return out.filter(x => x.segs.length).map(x => partOf(x.segs, x.pct));
 }
+
+const partOf = (segs, pct = 100) => ({ segs, pct, s: segs[0][0], f: segs[segs.length - 1][1] });
 
 function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
   const live = (o, l, r) => (spanOcc ? o.s < r && o.f > l : o.segs.some(([x, y]) => x < r && y > l));
@@ -157,7 +159,7 @@ function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
 
 export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish', 'asapFinish', 'exportedAlapStart', 'exportedAsapStart'];
 
-// opts: { field = 'start', direction = 'asc', loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
+// opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, members: [{ res, units }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
 //         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
 //         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file) }
 export function solveSpiderRsc(net, model, opts = {}) {
@@ -281,6 +283,15 @@ export function solveSpiderRsc(net, model, opts = {}) {
     return w;
   };
   let floorS = null;
+  const teamInfo = [];
+  // opts.teams (ASG-003): the members of the teams replace the demands of the activity; a team books from its start lag to the finish (the teams in priority order, maxTeams kept)
+  const teamsOf = (code) => {
+    const d = o.teams && o.teams[code]; if (!d || !d.teams || !d.teams.length) return null;
+    const ordered = d.teams.map((x, k) => [x, k]).sort((a, b) => (b[0].priority || 0) - (a[0].priority || 0) || a[1] - b[1]).map(x => x[0]).slice(0, d.maxTeams > 0 ? d.maxTeams : undefined);
+    const fixed = [];
+    for (const tm of ordered) for (const m of tm.members || []) { const r = model.resources.get(m.res); if (!r || !r.use) continue; fixed.push({ res: m.res, units: m.units > 0 ? m.units : 1, lag: tm.lag > 0 ? tm.lag : 0, team: tm.id }); }
+    return { fixed, ordered, volume: d.volume };
+  };
   while (left > 0) {
     let pick = -1, pk = null;
     for (let i = 0; i < n; i++) {
@@ -297,8 +308,10 @@ export function solveSpiderRsc(net, model, opts = {}) {
     // minimizeParallel (assumption, no Spider rule): activities are placed as a sequence, none starts before the one placed just before it
     let w = o.minimizeParallel && dd > 0 && floorS != null ? Math.max(w0, c.idx(floorS)) : w0, start, finish, chosen = [], lastRes = null;
     const blockers = [];
-    const prof = o.loadProfile && o.loadProfile[t.code] && o.loadProfile[t.code].length ? o.loadProfile[t.code] : null; // fixed demands only; an interruptible activity keeps the flat load
-    const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length && !prof ? placeSplit(i, w) : null;
+    let partsOf = new Map(); // per fixed demand: the stretches it books when that is not the whole activity (load profile steps, team window)
+    const tm = dd > 0 ? teamsOf(t.code) : null, fixedD = tm ? tm.fixed : dem.fixed;
+    const prof = !tm && o.loadProfile && o.loadProfile[t.code] && o.loadProfile[t.code].length ? o.loadProfile[t.code] : null; // fixed demands only; an interruptible activity keeps the flat load
+    const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length && !prof && !tm ? placeSplit(i, w) : null;
     if (dd <= 0) {
       let v = floorOf(i);
       for (const l of pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : startOf(l), l.lag, lagCal(l)));
@@ -314,10 +327,13 @@ export function solveSpiderRsc(net, model, opts = {}) {
         start = c.startAt(w); finish = c.finishAt(w + dd);
         const segs = segmentsOf(c, start, dd), steps = prof ? stepsOf(segs, c.unit, prof) : null;
         let blk = null; chosen = []; const fails = [];
-        for (const a of dem.fixed) {
+        partsOf = new Map();
+        for (const a of fixedD) {
           const r = model.resources.get(a.res);
           let cf = null;
-          if (steps) { for (const st of steps) if (a.units * st.pct > 0 && (cf = firstConflict(st.segs, occ.get(a.res) || [], a.units * st.pct / 100, r.capacity, o.occupancy === 'span', r.avail))) break; }
+          const pts = a.lag != null ? (a.lag < dd ? [partOf(segmentsOf(c, c.startAt(w + a.lag), dd - a.lag))] : []) : steps;
+          if (pts) partsOf.set(a, pts);
+          if (pts) { for (const st of pts) if (a.units * st.pct > 0 && (cf = firstConflict(st.segs, occ.get(a.res) || [], a.units * st.pct / 100, r.capacity, o.occupancy === 'span', r.avail))) break; }
           else cf = firstConflict(segs, occ.get(a.res) || [], a.units, r.capacity, o.occupancy === 'span', r.avail);
           if (cf) { if (!blk) { blk = cf; lastRes = a.res; } fails.push({ resource: a.res, next: cf.next, blocker: cf.blocker }); continue; }
           chosen.push(a);
@@ -339,15 +355,19 @@ export function solveSpiderRsc(net, model, opts = {}) {
         w = nw > w ? nw : w + 1;
       }
       logicStart[i] = c.startAt(w0);
-      const segs = segmentsOf(c, start, dd), steps = prof ? stepsOf(segs, c.unit, prof) : null;
+      const segs = segmentsOf(c, start, dd);
       for (const a of chosen) {
         if (!occ.has(a.res)) occ.set(a.res, []);
-        if (steps && !a.pool) for (const st of steps) occ.get(a.res).push({ s: st.s, f: st.f, u: a.units * st.pct / 100, code: t.code, segs: st.segs });
+        if (partsOf.has(a)) for (const st of partsOf.get(a)) occ.get(a.res).push({ s: st.s, f: st.f, u: a.units * st.pct / 100, code: t.code, segs: st.segs });
         else occ.get(a.res).push({ s: start, f: finish, u: a.units, code: t.code, segs });
       }
     }
     S[i] = start; F[i] = finish; done[i] = 1; left--; order.push(i);
     if (dd > 0) floorS = start;
+    if (tm) {
+      const w1 = tm.ordered.map(x => (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1), 0) * Math.max(dd - (x.lag > 0 ? x.lag : 0), 0)), tot = w1.reduce((q, v) => q + v, 0);
+      teamInfo[i] = tm.ordered.map((x, k) => ({ id: x.id, lag: x.lag > 0 ? x.lag : 0, start: x.lag < dd ? c.startAt(w + (x.lag > 0 ? x.lag : 0)) : null, finish, members: (x.members || []).map(m => m.res), ...(tm.volume > 0 && tot > 0 ? { share: tm.volume * w1[k] / tot } : {}) }));
+    }
     assigned[i] = dd > 0 ? chosen : []; // what the activity books: its fixed demands, the members of a crew and the member of each skill pool Spider's rule picked
     if (blockers.length) {
       // the reason is the binding (last) jump; when several resources block at once Spider names the scarcest one (smallest capacity, ties in
@@ -408,7 +428,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     TF[i] = rawH < 0 ? 0 : rawH;
     for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
   }
-  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions };
+  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).
