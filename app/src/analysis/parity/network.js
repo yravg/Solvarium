@@ -241,7 +241,10 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     let ac = known(a.Calen);
     if (!ac) { if (a.Calen) warnings.push(`activity ${a.Code}: calendar '${a.Calen}' is not in the file, the project calendar ${projCalCode} is used`); ac = projCalCode; }
     const rc = activityOnly ? [] : (model.assigns[String(a.Code)] || []).map(r => model.resources[r]).filter(c => c && (!ovCodes || ovCodes.has(String(c))) && (known(c) || (warnings.push(`resource calendar '${c}' is not in the file, ignored`), false)));
-    return calFor([...new Set([ac, ...rc])].sort());
+    const key = calFor([...new Set([ac, ...rc])].sort());
+    // a calendar with no working time (a blank week) cannot place any work: dates, floats and links through the activity are not meaningful
+    if (!cals[key].total) warnings.push(`activity ${a.Code}: calendar ${key} has no working time at all, its dates and floats are not meaningful`);
+    return key;
   };
   const index = {}, tasks = [];
   const h = (v) => nm(v);
