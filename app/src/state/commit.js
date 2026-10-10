@@ -4,6 +4,8 @@
 //   -> view reset (CPM display, editRev / convRev bumped) -> parity marked stale -> a Spider RSC plan levelled again -> updates feed
 // Returns { ok, cpm, project } or { ok: false, error } (then nothing has changed).
 
+import { validateProject, issueText, newIssues } from '../engine/validate.js';
+
 /** Derived fields of the App that every edit drops (a fresh object per call: the caches are mutated in place elsewhere). */
 export const CLEARED_ON_EDIT = () => ({ _opt: null, conv: [], log: [], _dragCache: {}, _critCache: null, _bk: null });
 
@@ -38,11 +40,17 @@ export function commitEdit(app, label, project, opts = {}) {
   let cpm = opts.cpm;
   if (cpm === undefined) cpm = E.solveCPM(project);
   if (cpm && !cpm.ok) return { ok: false, error: cpm.error || 'schedule cannot be solved' };
+  // D2: an edit that adds an invalid value (NaN, negative, duplicate id ...) is refused with the reason; a problem the project already had does not block it
+  const check = validateProject(project, { cpm: cpm || undefined }), was = app.project ? validateProject(app.project) : null;
+  const added = newIssues(was, check);
+  if (added.length) return { ok: false, error: issueText(added, 3, added.length) };
+  const warned = newIssues(was, check, 'warnings').filter(w => w.code === 'horizon' || w.code === 'link-unknown');
+  const caution = warned.length ? ' · ' + issueText(warned, 1) : '';
   if (opts.undo !== false) app.snapUndo(opts.undo || label);
   const wd = project.defaultCal === 'wd5';
   if (opts.toast !== false && cpm) {
     const before = app._undo ? app._undo.before : '';
-    app.toastUndo(opts.toast ? call(opts.toast, cpm, before) : label + ' · ' + before + ' → ' + (wd ? cpm.makespanWd : cpm.makespan) + ' ' + (wd ? 'wd' : 'd'));
+    app.toastUndo((opts.toast ? call(opts.toast, cpm, before) : label + ' · ' + before + ' → ' + (wd ? cpm.makespanWd : cpm.makespan) + ' ' + (wd ? 'wd' : 'd')) + caution);
   }
   const hadSpiderPlan = !!app.spiderRunOf(app.leveled);
   const plan = { project: opts.sync === false ? project : app.spiderSyncEdit(project), leveled: null, levelEvents: null };

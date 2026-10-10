@@ -19,6 +19,7 @@ import { tr } from '../i18n/index.js';
 import { readSchedule, completeRead } from '../io/readSchedule.js';
 import { IMPORT_CODES, isImportError } from '../io/importError.js';
 import { bestEffort } from '../util/safe.js';
+import { validateProject, issueLines } from '../engine/validate.js';
 
 export const ioActions = {
   // ---------- universal import (.sm / .xer / Spider .json / .xlsx|.xlsm) · export menu ----------
@@ -122,7 +123,7 @@ export const ioActions = {
     const cals = Object.values(project.calendars || {});
     const nLinks = project.activities.reduce((n, a) => n + (a.preds ? a.preds.length : 0), 0);
     const wbsSet = new Set(project.activities.map(a => a.wbs).filter(Boolean));
-    const warnings = [...(m.warnings || [])];
+    const warnings = [...(m.warnings || []), ...issueLines(validateProject(project, { cpm }))]; // D2: invalid values and clipped input are shown, never silent
     const constraints = Array.isArray(m.constraints) ? m.constraints.length : 0;
     const cstrApplied = project.activities.reduce((n, a) => n + (a.cstr ? 1 : 0) + (a.cstr2 ? 1 : 0), 0);
     const actuals = m.actuals ? Object.keys(m.actuals).length : 0;

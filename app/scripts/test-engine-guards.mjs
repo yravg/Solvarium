@@ -146,5 +146,83 @@ console.log('\n— D4: the optimizer and airl() agree on a plan that does not fi
   chk(disagree === 0 && flagged > 0, `tight 14-day grid: optimizer and airl() give the same verdict and schedule on 60 projects (${flagged} refused, ${disagree} disagreements)`);
 }
 
+console.log('\n— D2: validateProject —');
+{
+  const { validateProject, issueText, newIssues } = await import('../src/engine/validate.js');
+  const codes = (v, kind = 'errors') => v[kind].map(i => i.code).sort().join();
+  const clean = () => proj([act('A', 3, [], { R: 1 }), act('B', 2, ['A'], { R: 1 })]);
+  const cl = validateProject(clean());
+  chk(cl.ok && cl.errors.length === 0 && cl.warnings.length === 0, 'a valid project has no errors and no warnings');
+  const before = JSON.stringify(clean()), pv = clean(); validateProject(pv, { cpm: E.solveCPM(pv) });
+  chk(JSON.stringify(pv) === before, 'validateProject does not change the project');
+  const sm = (await import('node:fs')).readFileSync(new URL('../public/uploads/j12051_2.sm', import.meta.url), 'utf8');
+  const built = { construction: E.buildConstruction(), j30: E.buildJ30(), fig1: E.buildDragFig1(), reverse: E.buildDragReverse(), calendar: E.buildDragCalendar(), j12051_2: E.buildFromSMText(sm, 'j12051_2.sm') };
+  for (const [k, p] of Object.entries(built)) { const v = validateProject(p, { cpm: E.solveCPM(p) }); chk(v.ok && v.warnings.length === 0, `built-in ${k}: clean (${v.errors.concat(v.warnings).map(i => i.message).join('; ')})`); }
+
+  const bad = (mut) => { const p = clean(); mut(p); return validateProject(p); };
+  chk(codes(bad(p => { p.activities[0].dur = NaN; })) === 'duration', 'NaN duration is an error');
+  chk(codes(bad(p => { p.activities[0].dur = -2; })) === 'duration', 'negative duration is an error');
+  chk(codes(bad(p => { p.activities[0].dur = '3'; })) === 'duration', 'a string duration is an error');
+  chk(codes(bad(p => { p.activities[1].id = 'A'; })) === 'id-dup', 'duplicate activity id is an error');
+  chk(codes(bad(p => { p.activities[1].id = ''; })) === 'id', 'missing activity id is an error');
+  chk(codes(bad(p => { p.activities[1].preds[0].lag = NaN; })) === 'lag', 'NaN lag is an error');
+  chk(codes(bad(p => { p.activities[1].preds[0].type = 'XX'; })) === 'link-type', 'unknown link type is an error');
+  chk(codes(bad(p => { p.activities[0].req.R = -1; })) === 'demand', 'negative demand is an error');
+  chk(codes(bad(p => { p.activities[0].req.R = NaN; })) === 'demand', 'NaN demand is an error');
+  chk(codes(bad(p => { p.resources[0].cap = NaN; })) === 'capacity', 'NaN capacity is an error');
+  chk(codes(bad(p => { p.resources.push({ id: 'R', cap: 1 }); })) === 'resource-dup', 'duplicate resource id is an error');
+  chk(codes(bad(p => { p.horizon = 0; })) === 'horizon', 'horizon 0 is an error');
+  chk(codes(bad(p => { p.activities[0].cal = 'nope'; })) === 'calendar', 'unknown activity calendar is an error');
+  chk(codes(bad(p => { p.calendars.c = E.makeCalendar('c', 'c', [0, 0, 0, 0, 0, 0, 0], 0, 60); })) === 'calendar-empty', 'a calendar without a working day is an error');
+  const cv = bad(p => { p.activities[0].preds.push({ id: 'B', type: 'FS', lag: 0 }); });
+  chk(codes(cv) === 'cycle' && /A -> B -> A|B -> A -> B/.test(cv.errors[0].message), 'a loop is an error that names it: ' + cv.errors.map(e => e.message));
+  chk(codes(bad(p => { p.activities[1].preds.push({ id: 'ZZ', type: 'FS', lag: 0 }); }), 'warnings') === 'link-unknown' && bad(p => { p.activities[1].preds.push({ id: 'ZZ' }); }).ok, 'a link to an unknown activity warns (it is ignored), not an error');
+  chk(codes(bad(p => { p.activities[0].req.X = 1; }), 'warnings') === 'demand-unknown', 'a demand on an unknown resource warns');
+  chk(codes(bad(p => { p.activities[0].req.R = 5; }), 'warnings') === 'demand-over-cap', 'a demand above capacity warns');
+  chk(codes(bad(p => { p.activities[1].preds.push({ id: 'A', type: 'FS', lag: 0 }); }), 'warnings') === 'link-dup', 'a repeated link warns');
+  chk(codes(bad(p => { p.calendars.c = cal7(30); }), 'warnings') === 'calendar-short', 'a calendar shorter than the horizon warns');
+  // silent horizon truncation: 3 x 30 days in series on a 60-day grid
+  const long = proj([act('L1', 30), act('L2', 30, ['L1']), act('L3', 30, ['L2'])]);
+  const lv = validateProject(long, { cpm: E.solveCPM(long) });
+  chk(lv.ok && codes(lv, 'warnings') === 'horizon' && /horizon/.test(lv.warnings[0].message), 'a plan that reaches the end of the horizon warns: ' + (lv.warnings[0] || {}).message);
+  const many = proj(Array.from({ length: 500 }, (_, i) => act('N' + i, NaN)));
+  const mv = validateProject(many);
+  chk(mv.nErrors === 500 && mv.errors.length === 200 && /\(\+497 more\)/.test(issueText(mv.errors, 3, mv.nErrors)), 'a column of bad cells is capped in the list but counted in full');
+  const hadP = clean(); hadP.activities[0].dur = NaN;
+  const had = validateProject(hadP);
+  const p2 = clean(); p2.activities[0].dur = NaN; p2.activities[1].dur = -1;
+  chk(newIssues(had, validateProject(p2)).map(e => e.id).join() === 'B', 'newIssues: only what the edit adds');
+
+  console.log('— D2: every edit goes through the check (commitEdit, wsCommit, agent Accept) —');
+  const { commitEdit } = await import('../src/state/commit.js');
+  const { workspaceActions } = await import('../src/state/workspace.js');
+  const mkApp = project => {
+    const app = { E, project, toasts: [], feed: [], undos: 0, _undo: { before: '3' }, leveled: null, order: [], setState() {}, stopLoop() {}, parityStale() {}, spiderOn: () => false, spiderRunOf: () => null,
+      spiderSyncEdit: p => p, snapUndo() { app.undos++; }, toastUndo(t) { app.toasts.push(t); }, pushUpdate(...a) { app.feed.push(a); } };
+    app.wsCommit = workspaceActions.wsCommit;
+    return app;
+  };
+  const edit = mut => { const p = clean(); mut(p); return p; };
+  let app = mkApp(clean());
+  let r = commitEdit(app, 'Edit', edit(p => { p.activities[0].dur = NaN; }));
+  chk(r.ok === false && /A/.test(r.error) && /duration/.test(r.error) && app.undos === 0 && app.project.activities[0].dur === 3, 'commitEdit refuses a NaN duration and changes nothing: ' + r.error);
+  app = mkApp(clean());
+  r = commitEdit(app, 'Edit', edit(p => { p.activities[1].preds[0].lag = NaN; }));
+  chk(r.ok === false && /lag/.test(r.error), 'commitEdit refuses a NaN lag: ' + r.error);
+  app = mkApp(clean());
+  r = commitEdit(app, 'Edit', edit(p => { p.activities[0].dur = 4; }));
+  chk(r.ok === true && app.project.activities[0].dur === 4 && app.undos === 1, 'a valid edit goes through as before');
+  const broken = edit(p => { p.activities[0].dur = NaN; });
+  app = mkApp(broken);
+  r = commitEdit(app, 'Edit', { ...broken, activities: broken.activities.map(a => (a.id === 'B' ? { ...a, dur: 4 } : a)) });
+  chk(r.ok === true, 'an edit is not refused for an error that was already there before it');
+  app = mkApp(clean());
+  r = commitEdit(app, 'Edit', edit(p => { p.activities[1].preds.push({ id: 'ZZ' }); }));
+  chk(r.ok === true && app.toasts.length === 1 && /ZZ/.test(app.toasts[0]), 'a new warning rides on the toast: ' + app.toasts[0]);
+  app = mkApp(clean());
+  r = app.wsCommit(edit(p => { p.activities[0].dur = -1; }), 'Move');
+  chk(r.ok === false && /duration/.test(r.error), 'wsCommit hands the refusal back to the feature: ' + r.error);
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);

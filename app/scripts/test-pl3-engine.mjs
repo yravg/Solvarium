@@ -141,6 +141,9 @@ console.log('ENG-012 the engine as a job: page, worker, API server');
     eq((await call('POST', url, { op: 'cpm', project: text })).status, 401, 'not signed in: 401');
     eq((await call('POST', url, { op: 'cpm', project: text }, bo)).status, 404, 'a user of another organisation: 404');
     eq([(await call('POST', url, { op: 'drag', project: text }, ana)).status, (await call('POST', url, { op: 'cpm', project: '{' }, ana)).status, (await call('POST', url, { op: 'cpm', project: { activities: [] } }, ana)).status], [400, 400, 400], 'an unknown op, broken text and a project that is not text: 400');
+    const [x, y] = c.activities, looped = { ...c, activities: c.activities.map((a, i) => (i < 2 ? { ...a, preds: [{ id: (i ? x : y).id, type: 'FS', lag: 0 }] } : a)) }; // x and y wait for each other
+    const lr = await call('POST', url, { op: 'level', project: serializeProject(looped) }, ana);
+    eq([lr.status, /cycle/i.test(lr.body.error || ''), (lr.body.error || '').includes(c.activities[0].id)], [400, true, true], 'a project with a precedence loop: 400 that names the loop (D1, D2)');
     eq([(await call('POST', url, { op: 'level', project: text, order: ['nope'] }, ana)).status, (await call('POST', url, { op: 'level', project: text, rule: 'XYZ' }, ana)).status], [400, 400], 'an order that is not every activity once, an unknown rule: 400');
   } finally { await new Promise(r => srv.close(r)); }
 

@@ -94,6 +94,7 @@ export const dataTabActions = {
     const acts = d.activities.map(a => {
       const old = p.activities.find(x => x.id === a.id), b = baseOf.get(a.id) || {};
       const dur = Math.max(0, Math.round(parseNum(a.dur) || 0));
+      if (!same(a.dur, b.dur) && !blank(a.dur) && !(parseNum(a.dur) >= 0)) errors.push({ msg: a.id + ': duration "' + a.dur + '" is not a number of days (0 or more)' }); // D2: not a silent 0
       const cErr = contractError(a, dur), kErr = crashError(a, dur);
       if (cErr) errors.push({ msg: a.id + ': ' + cErr });
       if (kErr) errors.push({ msg: a.id + ': ' + kErr });
