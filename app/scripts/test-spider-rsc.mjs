@@ -401,6 +401,46 @@ t('availability: F57 -> applyAvailability -> source.schedmate -> the levelling (
   eq(PER.applyAvailability({ resources: [] }).error, 'no-source', 'no Spider source is reported');
 });
 
+// ---------------------------------------------------------------- 6d. priority model (RCS-002): opts.priorityModel = { effective, relative: {code: n}, phase: {code: n} }
+// ASSUMPTIONS (PRD 6.9 gives the words, not a key layout; the day-grid AIRL model in workspace/logic/engineOptions.js priorityOrder is the precedent):
+//  * effective: the Prior breaking ties of the field becomes max(own, effective Prior of every logic successor); hammocks are skipped. Default (option absent) is
+//    the own Prior, unchanged, byte for byte.
+//  * relative: a per-activity value (the caller passes {code: n}); it does NOT propagate and outranks the priority field (always observed). Higher first.
+//  * phase: a per-activity value resolved by the caller from the chosen WBS ({code: n}); superior to everything else (before relative, before the field). Higher first.
+//    The part of the PRD sentence "can interrupt interruptible activities" is not modelled (the leveller places an interruptible activity at its own turn).
+// Hand calculation (CAL Mon-Fri 08:00-12:00 + 13:00-17:00; 2024-01-01 Monday; RX capacity 1 shared by A and D, 8 h each, both early start Mon 08:00):
+//  Default: field ties (Mon 08:00), own Prior D 5 > A 1 -> D Mon 08:00-17:00, A waits -> Tue 08:00-17:00.
+//  effective: A -> B (Prior 9) -> C: A inherits 9 > D 5 -> A Mon, D Tue.
+const PRI = () => build({ acts: [act('A', 8, { Prior: '1' }), act('B', 8, { Prior: '9' }), act('C', 8), act('D', 8, { Prior: '5' })], links: [link('A', 'B'), link('B', 'C')], over: { ...RX(), assigns: [asg('A', 'RX'), asg('D', 'RX')] } });
+const sf = (L, c) => L.get(c).S + ' > ' + L.get(c).F;
+t('priority model: effective Prior propagates to predecessors (A inherits 9 from B and levels before D with 5); default order unchanged', () => {
+  const dflt = level(PRI());
+  eq(sf(dflt, 'D') + ' | ' + sf(dflt, 'A'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'default: D (5) before A (1)');
+  const eff = level(PRI(), { priorityModel: { effective: true } });
+  eq(sf(eff, 'A') + ' | ' + sf(eff, 'D'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'effective: A (9) before D (5)');
+  eq(JSON.stringify(eff.r.priority.own), JSON.stringify([1, 9, 0, 5]), 'the own Prior is still reported as read from the file');
+  eq(JSON.stringify(eff.r.priority.eff), JSON.stringify([9, 9, 0, 5]), 'effective Prior A 9, B 9, C 0, D 5');
+  const off = level(PRI(), { priorityModel: { effective: false } });
+  eq(JSON.stringify([dflt.r.S, dflt.r.F, dflt.r.order]), JSON.stringify([off.r.S, off.r.F, off.r.order]), 'option off = option absent, identical');
+});
+// relative / phase: A has no predecessor; D follows P (4 h) so its logic start is Mon 13:00. Field (early start): A Mon 08:00 < D Mon 13:00 -> A first.
+//  Default: A Mon 08:00-17:00; D logic start Mon 13:00, RX busy until Mon 17:00 -> D Tue 08:00-17:00.
+//  relative {D: 1}: D outranks the field -> D first: it needs 8 h from Mon 13:00 (4 h Mon, 4 h Tue 08:00-12:00) -> Mon 13:00 to Tue 12:00.
+//   A then needs 8 h: Mon 08:00 would run into D at 13:00, the start jumps to D's finish Tue 12:00, rolls to Tue 13:00, 4 h Tue + 4 h Wed -> Tue 13:00 to Wed 12:00.
+//  phase {A: 2} with relative {D: 5}: phase is superior -> A first again (default dates).
+const PRI2 = () => build({ acts: [act('A', 8), act('P', 4), act('D', 8)], links: [link('P', 'D')], over: { ...RX(), assigns: [asg('A', 'RX'), asg('D', 'RX')] } });
+t('priority model: relative Prior outranks the field and does not propagate; phase priority outranks relative', () => {
+  const dflt = level(PRI2());
+  eq(sf(dflt, 'A') + ' | ' + sf(dflt, 'D'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'default: A first (earlier start), D Tue');
+  const rel = level(PRI2(), { priorityModel: { relative: { D: 1 } } });
+  eq(sf(rel, 'D') + ' | ' + sf(rel, 'A'), '2024-01-01 13:00 > 2024-01-02 12:00 | 2024-01-02 13:00 > 2024-01-03 12:00', 'relative: D first (Mon 13:00 -> Tue 12:00), A after it (Tue 13:00 -> Wed 12:00)');
+  eq(sf(rel, 'P'), '2024-01-01 08:00 > 2024-01-01 12:00', 'P (D predecessor) is not pulled by the relative value of D');
+  const ph = level(PRI2(), { priorityModel: { relative: { D: 5 }, phase: { A: 2 } } });
+  eq(sf(ph, 'A') + ' | ' + sf(ph, 'D'), sf(dflt, 'A') + ' | ' + sf(dflt, 'D'), 'phase {A: 2} beats relative {D: 5}: the default dates');
+  const ph2 = level(PRI2(), { priorityModel: { phase: { D: 3 } } });
+  eq(sf(ph2, 'D') + ' | ' + sf(ph2, 'A'), sf(rel, 'D') + ' | ' + sf(rel, 'A'), 'phase {D: 3} alone puts D first, as the relative value did');
+});
+
 // ---------------------------------------------------------------- 7. optional fixture gate (the owner's real Spider RSC exports)
 const TOL = 1800000; // 0.5 h
 console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');

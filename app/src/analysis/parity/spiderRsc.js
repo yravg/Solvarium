@@ -145,7 +145,7 @@ function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
 
 export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish', 'asapFinish', 'exportedAlapStart', 'exportedAsapStart'];
 
-// opts: { field = 'start', direction = 'asc', resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
+// opts: { field = 'start', direction = 'asc', priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
 //         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
 //         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file) }
 export function solveSpiderRsc(net, model, opts = {}) {
@@ -174,6 +174,18 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // priority field value
   const dir = o.direction === 'desc' ? -1 : 1;
   const own = tasks.map(t => model.prior.get(t.code) || 0);
+  // RCS-002 priority model (opts.priorityModel; absent = the original key, nothing below runs):
+  //   effective: the Prior that breaks ties of the field is max(own, effective Prior of every logic successor)
+  //   relative {code: n}: outranks the field, not propagated; phase {code: n}: superior to relative and to the field. Higher first (assumptions: test-spider-rsc.mjs 6d)
+  const pm = o.priorityModel || null;
+  let eff = null;
+  if (pm && pm.effective) {
+    eff = own.slice();
+    const outs = succ.map(s => s.length), stack = [];
+    for (let i = 0; i < n; i++) if (!outs[i]) stack.push(i);
+    while (stack.length) { const i = stack.pop(); for (const l of pred[i]) { if (eff[i] > eff[l.from]) eff[l.from] = eff[i]; if (--outs[l.from] === 0) stack.push(l.from); } }
+  }
+  const lead = (m) => (m ? tasks.map(t => -(+m[t.code] || 0)) : null), phaseV = pm && lead(pm.phase), relV = pm && lead(pm.relative);
   const fieldOf = (i) => {
     const t = tasks[i];
     switch (o.field) {
@@ -187,7 +199,12 @@ export function solveSpiderRsc(net, model, opts = {}) {
     }
   };
   const fv = o.priorityValues ? o.priorityValues.slice() : tasks.map((_, i) => dir * (fieldOf(i) ?? 0));
-  const keyOf = (i) => [fv[i], -own[i], durOf(i), logic.TF[i] ?? 0, i];
+  const keyOf = (i) => {
+    const k = [fv[i], -(eff || own)[i], durOf(i), logic.TF[i] ?? 0, i];
+    if (relV) k.unshift(relV[i]);
+    if (phaseV) k.unshift(phaseV[i]);
+    return k;
+  };
   const cmp = (a, b) => { for (let k = 0; k < a.length; k++) { if (a[k] < b[k]) return -1; if (a[k] > b[k]) return 1; } return 0; };
 
   const S = new Array(n).fill(null), F = new Array(n).fill(null);
@@ -369,7 +386,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     TF[i] = rawH < 0 ? 0 : rawH;
     for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
   }
-  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own }, cpm: logic, augmented: aug, options: o, pieces, interruptions };
+  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).
