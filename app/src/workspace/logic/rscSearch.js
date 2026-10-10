@@ -5,7 +5,7 @@
 //   startVariantSearch(project, { budgetMs, onProgress, onDone, defer, clock, variants })  -> { cancel() }
 //     onProgress({ done, total, best, elapsedMs })     after every variant
 //     onDone({ best, variants, cancelled, timedOut, done, total, elapsedMs })   best = { field, direction, name, finish, workingUnits } | null
-//   searchOptions(best)  -> the spiderLevelRun options that reproduce `best` ({ variant: 'advance', field, direction })
+//   searchOptions(best, extra)  -> the spiderLevelRun options that reproduce `best` ({ variant: 'advance', field, direction } + the opt-in options of the run)
 import { networkFromSpider } from '../../analysis/parity/network.js';
 import { readSpiderResourceModel, solveSpiderRsc, DISPATCH_VARIANTS } from '../../analysis/parity/spiderRsc.js';
 
@@ -26,7 +26,7 @@ export function startVariantSearch(project, o = {}) {
     if (stopped) return;
     if (error || i >= variants.length) { finish('end'); return; }
     const v = variants[i++];
-    const res = solveSpiderRsc(net, model, { field: v.field, direction: v.direction });
+    const res = solveSpiderRsc(net, model, { ...(o.extra || {}), field: v.field, direction: v.direction });
     if (res.ok) {
       const pc = net.cals[net.options.projCal];
       const row = { ...v, name: v.field + (v.direction === 'desc' ? '-' : ''), finish: res.finish, workingUnits: pc.idx(res.finish) - pc.idx(res.start), hours: (pc.idx(res.finish) - pc.idx(res.start)) / (3600000 / net.unit) };
@@ -41,4 +41,4 @@ export function startVariantSearch(project, o = {}) {
   return { cancel: () => finish('cancel') };
 }
 
-export const searchOptions = (best) => (best ? { variant: 'advance', field: best.field, direction: best.direction } : null);
+export const searchOptions = (best, extra = {}) => (best ? { ...extra, variant: 'advance', field: best.field, direction: best.direction } : null);

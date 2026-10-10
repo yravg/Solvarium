@@ -208,14 +208,15 @@ export const spiderActions = {
     if (!made && this.project.activities.length >= 2000) return this.spiderLevelAsync(opts, { silent, write });
     if (this._spDragJob) this.spiderRscDragCancel(); // the plan it was computing for is replaced
     const c = this.calcState();
-    const o = { field: c.level.field, direction: c.level.direction, variant: c.level.variant, ...opts };
+    const { on: _on, ...kept } = c.level, o = { ...kept, ...opts }; // the version's last levelling (field, direction, variant, opt-in options) under the new ones
     const run = made || runSpiderLevel(this.project, o);
     if (!run.ok) { this.toastUndo(tr('spider.level_failed', { reason: run.error || '' })); return; }
     if (!silent) this.snapUndo('Spider RSC');
     const plan = levelledForApp(this.project, run, { day0: this.startUTC() });
     runs.set(plan, run);
     write({ leveled: plan, levelEvents: plan.events }); this._critCache = null; this._opt = null; this._dragCache = {};
-    c.level = { on: true, ...run.options };
+    const { previous: _prev, ...saved } = run.options; // a plan to start from is not a saved option
+    c.level = { on: true, ...saved };
     this.calcPersist();
     if (!silent) {
       const h = Math.round(run.workingH * 100) / 100;
@@ -227,7 +228,8 @@ export const spiderActions = {
   /** the run of the open project made off the page (analysis/parity/spiderDragPool.js levelAsync): the same run, the page stays live */
   spiderRunAsync(opts = {}, project = this.project) {
     const c = this.calcState();
-    return levelAsync(project, { field: c.level.field, direction: c.level.direction, variant: c.level.variant, ...opts });
+    const { on: _on, ...kept } = c.level;
+    return levelAsync(project, { ...kept, ...opts });
   },
   /** Level in the worker, then put the plan on screen through spiderLevelRun. A schedule that changed meanwhile, or a newer request, drops the answer. */
   spiderLevelAsync(opts = {}, how = {}) {

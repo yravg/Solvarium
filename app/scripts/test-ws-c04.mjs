@@ -6,7 +6,7 @@
 import * as E from '../src/engine/engine.js';
 import * as SP from '../src/io/spider.js';
 import { networkFromSpider } from '../src/analysis/parity/network.js';
-import { build, act, link, sd } from './spider-synth.mjs';
+import { build, act, link, sd, iso } from './spider-synth.mjs';
 import { checkAborts, checkWarnings, overloadRows, snapshotRun, runDelta, resolvedKeys, createRunLog, ABORT_RULES, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
 import { runCommand, runCommandAsync, evaluate, peaksOf, costsOf, planOnScreen } from '../src/workspace/logic/calcCommands.js';
 import { makeApi } from '../src/workspace/api.js';
@@ -14,10 +14,10 @@ import { workspaceActions } from '../src/state/workspace.js';
 import { loadKit } from './agent-harness.mjs';
 import { startVariantSearch, searchOptions } from '../src/workspace/logic/rscSearch.js';
 import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
-import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import { runSpiderLevel, cpmForApp } from '../src/analysis/parity/spiderLevel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.js';
-import { normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
+import { normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, RCS_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
 import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
@@ -333,7 +333,7 @@ await t('F19 options record: defaults, untrusted values, what SchedMate honours'
   eq([d.scope, d.direction, d.chainPeaks, d.chainCosts, d.fillDelay, d.showBefore], ['afterDataDate', 'forward', true, true, true, false], 'defaults: following data date, forward, chain peaks + costs, fill reason of delay on');
   const n = normalizeCalcOptions({ scope: 'x', scopeDay: -3, direction: 'backward', p6: { lagCal: 'rcal_Successor', floatType: 'bad', criticalHours: 8 } });
   eq([n.scope, n.scopeDay, n.direction, n.p6], ['afterDataDate', null, 'backward', { lagCal: 'rcal_Successor', criticalHours: 8 }], 'bad values fall back, valid ones are kept');
-  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['no', 'no', 'yes'], 'backward scheduling and duration adjustment are marked as not in SchedMate; fill reason of delay is wired (F53 column)');
+  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['yes', 'no', 'yes'], 'backward scheduling is wired (Spider CPM, test above); duration adjustment is marked as not in SchedMate; fill reason of delay is wired (F53 column)');
 });
 await t('F18 options record, methods per profile, script line', () => {
   const r = normalizeRcsOptions({ method: 'optimization', field: 'alapStart', direction: 'desc', budgetMs: 5, levelRes: { R1: false, R2: true } });
@@ -644,6 +644,88 @@ await t('F25 synthetic project, benchmarks against budgets (measured here), dete
   eq([su.bytes, su.groups[0].prefix, su.groups[0].bytes], [2 * (16 + 100 + 19 + 2 + 5 + 1), 'airl.projects', 2 * 116], 'storage: UTF-16 bytes per key group');
   const m = moneyCheck(E, rw, E.airl(rw, E.makeOrder(rw, 'LST')));
   ok(m.exact && m.sum === m.total, 'money: time + idle + damages = total to the cent (' + m.total + ')');
+});
+
+// ================================================================ F19 / F18 wiring of the opt-in Spider engine options (wire-f19-f18)
+// Hand calculation (CAL Mon-Fri 08:00-12:00 + 13:00-17:00; Monday 2024-01-01; data date Mon 08:00): A 16 h -> C 8 h, B 8 h with no successor.
+//  ASAP: A Mon 08:00-Tue 17:00, C Wed 08:00-17:00 (finish Wed 17:00), B Mon 08:00-17:00.
+//  ALAP (F19 asap = alap, no target): placed against the forward finish: B Wed 08:00 (it ends with the project), A and C as ASAP (critical).
+//  Backward + DirTime Fri 2024-01-05 17:00: the late dates move 2 days later: A Wed 08:00-Thu 17:00, C Fri 08:00-17:00, B Fri 08:00-17:00.
+const wireProj = (dirTime) => {
+  const f = build({ acts: [act('A', 16), act('B', 8), act('C', 8)], links: [link('A', 'C')] });
+  if (dirTime != null) f.project.DirTime = String(Math.floor(dirTime / 1000));
+  return SP.spiderToProject(f).project;
+};
+const withF19 = (p, rec) => ({ ...p, ext: { ...(p.ext || {}), F19: rec } });
+const pl = (a, c) => { const i = a.net.tasks.findIndex(x => x.code === c); return iso(a.res.placed.ES[i]) + ' > ' + iso(a.res.placed.EF[i]); };
+await t('F19 -> Spider CPM: asap alap / backward + DirTime / restore broken reach net.options; absent or default = byte for byte', () => {
+  const base = spiderAnalysis(wireProj());
+  ok(!base.res.placed && base.net.options.direction === undefined && base.net.options.asap === undefined && base.net.options.restoreBroken === undefined, 'no F19 record: no placed dates, no option set');
+  const dflt = spiderAnalysis(withF19(wireProj(), normalizeCalcOptions(null)));
+  eq(JSON.stringify(dflt.rows), JSON.stringify(base.rows), 'the default F19 record (forward, ASAP, none) gives the same rows as no record');
+  const alap = spiderAnalysis(withF19(wireProj(), { asap: 'alap' }));
+  eq(pl(alap, 'B') + ' | ' + pl(alap, 'A') + ' | ' + pl(alap, 'C'), '2024-01-03 08:00 > 2024-01-03 17:00 | 2024-01-01 08:00 > 2024-01-02 17:00 | 2024-01-03 08:00 > 2024-01-03 17:00', 'ALAP: B slides to Wed, the critical chain stays');
+  eq(iso(alap.byCode.get('B').ES), '2024-01-01 08:00', 'the CPM rows keep the ASAP dates (Spider float = ALAP start - ASAP start)');
+  eq([alap.byCode.get('B').placedES, alap.byCode.get('A').placedES], [alap.res.placed.ES[1], alap.res.placed.ES[0]], 'rows carry placedES for the views');
+  const target = Date.UTC(2024, 0, 5, 17);
+  const back = spiderAnalysis(withF19(wireProj(target), { direction: 'backward' }));
+  eq(pl(back, 'A') + ' | ' + pl(back, 'C') + ' | ' + pl(back, 'B'), '2024-01-03 08:00 > 2024-01-04 17:00 | 2024-01-05 08:00 > 2024-01-05 17:00 | 2024-01-05 08:00 > 2024-01-05 17:00', 'backward from DirTime Fri 17:00: everything 2 days later');
+  eq(pl(spiderAnalysis(withF19(wireProj(), { direction: 'backward' })), 'B'), '2024-01-03 08:00 > 2024-01-03 17:00', 'backward without a DirTime places against the forward finish');
+  eq(spiderAnalysis(withF19(wireProj(target), { direction: 'forward' })).res.placed, undefined, 'forward with a DirTime ignores it');
+  // the Gantt bars (cpmForApp) follow the placed dates, in days from day0
+  const day0 = Date.UTC(2024, 0, 1), c1 = cpmForApp(wireProj(), base, { day0 }), c2 = cpmForApp(wireProj(), alap, { day0 });
+  eq([c1.S.B, c2.S.B, c2.S.A], [0, 2, 0], 'bars: B at day 0 without the option, day 2 (Wed) with ALAP');
+  // restore broken dependencies (LNK-005): B started Tue, before A (Wed) even began
+  const prog = (rec) => withF19(SP.spiderToProject(build({ start: sd(2024, 1, 3, 8), acts: [act('A', 8), act('B', 8, { FactStart: sd(2024, 1, 2, 8) })], links: [link('A', 'B')] })).project, rec);
+  eq(iso(spiderAnalysis(prog({ restoreBroken: 'none' })).byCode.get('B').ES), '2024-01-03 08:00', "restoreBroken 'none': the link stays broken, B restarts at the data date");
+  eq(iso(spiderAnalysis(prog({ restoreBroken: 'inProgress' })).byCode.get('B').ES), '2024-01-04 08:00', "restoreBroken 'inProgress': B waits for A's finish");
+  const p0 = wireProj(), a1 = spiderAnalysis(withF19(p0, { asap: 'alap' })), a2 = spiderAnalysis(withF19(p0, { asap: 'asap' }));
+  ok(a1 !== a2 && !a2.res.placed, 'the option is part of the cache key: changing it recomputes');
+  eq([CALC_SUPPORT.restoreBroken.inProgress, CALC_SUPPORT.direction.backward, CALC_SUPPORT.asap.alap], ['yes', 'yes', 'yes'], 'wired and proven above: flags are yes');
+});
+const RXP = (cs) => SP.spiderToProject(build({ acts: cs.acts, links: cs.links || [], over: { resources: [res('RX', 1)], assigns: cs.assigns } })).project;
+const MPP = () => RXP({ acts: [act('P', 24, { Prior: '9' }), act('A', 16), act('B', 16), act('C', 8)], links: [link('P', 'A')], assigns: [asg('A', 'RX'), asg('B', 'RX'), asg('C', 'RX')] });
+const PRIP = () => RXP({ acts: [act('A', 8, { Prior: '1' }), act('B', 8, { Prior: '9' }), act('C', 8), act('D', 8, { Prior: '5' })], links: [link('A', 'B'), link('B', 'C')], assigns: [asg('A', 'RX'), asg('D', 'RX')] });
+const levelWith = (project, rcs) => { const h = headless(project, { custom: true }); let r = null; startLevel(h.api, rcs, { onDone: (x) => { r = x; } }); return { h, r, run: h.app.spiderRunOf(h.app.leveled) }; };
+const sfl = (run, c) => iso(run.rows.get(c).S) + ' > ' + iso(run.rows.get(c).F);
+const allSF = (run) => JSON.stringify([...run.rows.values()].map(r => [r.S, r.F]));
+await t('F18 -> Spider RSC: minimize parallel and effective priority reach the leveller from the window record; off = unchanged', () => {
+  const n = normalizeRcsOptions({ minimizeParallel: 'x', effectivePriority: true });
+  eq([n.minimizeParallel, n.effectivePriority, normalizeRcsOptions(null).minimizeParallel, normalizeRcsOptions(null).effectivePriority], [false, true, false, false], 'booleans only; both off by default');
+  const O = { method: 'standard', field: 'asapStart', direction: 'desc' };
+  const off = levelWith(MPP(), O), on = levelWith(MPP(), { ...O, minimizeParallel: true });
+  eq(sfl(off.run, 'C') + ' | ' + sfl(off.run, 'B'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-03 17:00', 'OFF: C Mon, B Tue-Wed (the hole before A)');
+  eq(sfl(on.run, 'C') + ' | ' + sfl(on.run, 'B'), '2024-01-08 08:00 > 2024-01-08 17:00 | 2024-01-09 08:00 > 2024-01-10 17:00', 'ON: C and B wait behind A (hand calculation of test-spider-rsc 6e)');
+  eq(on.h.app.calcState().level.minimizeParallel, true, 'the option is kept with the version record, so an auto re-level and a re-open repeat it');
+  eq(allSF(levelWith(MPP(), { ...O, minimizeParallel: false }).run), allSF(off.run), 'minimizeParallel false = absent: identical plan');
+  const d0 = levelWith(PRIP(), { method: 'standard' }), e1 = levelWith(PRIP(), { method: 'standard', effectivePriority: true });
+  eq(sfl(d0.run, 'D') + ' | ' + sfl(d0.run, 'A'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'default: D (Prior 5) before A (1)');
+  eq(sfl(e1.run, 'A') + ' | ' + sfl(e1.run, 'D'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'effective priority: A inherits 9 from B and goes first');
+  eq(e1.h.app.calcState().level.priorityModel, { effective: true }, 'kept with the version record');
+  // a run without the option after a run with it clears it (the record is explicit, not sticky)
+  const h = headless(MPP(), { custom: true });
+  startLevel(h.api, { ...O, minimizeParallel: true }, {}); startLevel(h.api, O, {});
+  eq(sfl(h.app.spiderRunOf(h.app.leveled), 'C'), sfl(off.run, 'C'), 'turning it off and levelling again undoes it');
+  const best = { h: headless(MPP(), { custom: true }), r: null }; startLevel(best.h.api, { method: 'optimization', minimizeParallel: true }, { onDone: (x) => { best.r = x; } }, { defer: (f) => f() });
+  ok(best.r.status === 'ok' && best.h.app.calcState().level.minimizeParallel === true, 'Optimization (best of variants) keeps it');
+  eq([RCS_SUPPORT.minimizeParallel, RCS_SUPPORT.effectivePriority, RCS_SUPPORT.relativePriority, RCS_SUPPORT.phasePriority, RCS_SUPPORT.variableLoad, RCS_SUPPORT.teams], ['yes', 'yes', 'no', 'no', 'no', 'no'], 'flags: yes only for what the window can set; relative / phase values, load profile and teams have no control, so no');
+});
+await t('F18 Previous version: levels from the plan on screen; without one it stays unsupported, nothing runs', () => {
+  eq(rcsMethod('previous', 'spider').run, null, 'no plan to start from: not available');
+  eq(rcsMethod('previous', 'spider', { previous: true }), { run: 'spider-advance', note: 'previous-run' }, 'with a plan on screen: the Spider kernel from its starts');
+  eq(rcsMethod('previous', 'day', { previous: true }).run, null, 'the day grid has no previous-version levelling');
+  const p = () => RXP({ acts: [act('P', 8), act('A', 8), act('B', 8), act('C', 8)], links: [link('P', 'A')], assigns: [asg('A', 'RX'), asg('B', 'RX'), asg('C', 'RX')] });
+  const h = headless(p(), { custom: true });
+  let un = null; startLevel(h.api, { method: 'previous' }, { onDone: (r) => { un = r; } });
+  eq([un.status, un.note, !!h.app.leveled], ['unsupported', 'no-previous', false], 'no plan yet: reported, nothing runs');
+  startLevel(h.api, { method: 'standard', field: 'start', direction: 'desc' }, {});
+  const ref = runSpiderLevel(p(), { field: 'start', direction: 'desc' }), asc = runSpiderLevel(p(), { field: 'start', direction: 'asc' });
+  eq(allSF(h.app.spiderRunOf(h.app.leveled)), allSF(ref), 'the plan on screen is the descending levelling');
+  ok(allSF(asc) !== allSF(ref), 'and it differs from the ascending one');
+  let pv = null; startLevel(h.api, { method: 'previous', field: 'start', direction: 'asc' }, { onDone: (r) => { pv = r; } });
+  eq([pv.status, pv.engineRun, allSF(h.app.spiderRunOf(h.app.leveled))], ['ok', 'spider-advance', allSF(ref)], 'Previous: the order of the plan on screen wins over the ascending field (replay)');
+  ok(!('previous' in h.app.calcState().level), 'the starts are not saved with the version (a reopened version levels with its field and direction)');
+  eq(RCS_SUPPORT.previousVersion, 'yes', 'previous version: wired, flag yes');
 });
 
 // ================================================================ strings

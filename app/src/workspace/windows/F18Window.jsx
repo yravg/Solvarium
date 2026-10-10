@@ -31,7 +31,7 @@ export default function F18Window({ api, close }) {
   const handle = React.useRef(null);
   const set = (patch) => setD(x => ({ ...x, ...patch }));
   const save = (rec = d) => api.setExt('F18', normalizeRcsOptions(rec));
-  const m = rcsMethod(d.method, profile);
+  const prevRun = app.spiderRunOf ? app.spiderRunOf(app.leveled) : null, m = rcsMethod(d.method, profile, { previous: !!prevRun });
   const levelNow = () => {
     save();
     setResult(null);
@@ -90,7 +90,7 @@ export default function F18Window({ api, close }) {
             <div className="c4-stamp" data-testid="f18-active">{t('ws.algo.running', { name: t('ws.rcs.m_' + lc(d.method)), profile: t('ws.opts.prof_' + profile), engine: m.run || t('ws.c4.not_in_engine') })}</div>
             <div className="c4-note" data-testid="f18-budget-ours">{t('ws.rcs.budget_ours')}</div>
             {RCS_METHODS.map(k => {
-              const mm = rcsMethod(k, profile);
+              const mm = rcsMethod(k, profile, { previous: !!prevRun });
               return (
                 <label key={k} className="c4-row" style={{ cursor: 'pointer', alignItems: 'flex-start' }} data-testid={'f18-m-' + k}>
                   <input type="radio" checked={d.method === k} onChange={() => set({ method: k })} style={{ marginTop: 3 }} />
@@ -105,7 +105,7 @@ export default function F18Window({ api, close }) {
             {d.method === 'previous' ? (
               <div className="c4-grid" style={{ marginTop: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }} data-testid="f18-prev">
                 <label className="c4-field">{t('ws.rcs.pv_code')}<input value={app._custom && app._custom.proj ? app._custom.proj.code : ''} disabled /></label>
-                <label className="c4-field">{t('ws.rcs.pv_version')}<select disabled title={t('ws.c4.not_in_engine')}><option>{t('ws.rcs.pv_none')}</option></select></label>
+                <label className="c4-field">{t('ws.rcs.pv_version')}<select disabled={!prevRun} title={prevRun ? '' : t('ws.c4.not_in_engine')}><option>{prevRun ? t('ws.rcs.pv_screen') : t('ws.rcs.pv_none')}</option></select></label>
                 <label className="c4-field">{t('ws.rcs.pv_storage')}<select disabled title={t('ws.c4.not_in_engine')}><option>{t('ws.rcs.pv_project')}</option></select></label>
               </div>
             ) : null}
@@ -120,7 +120,7 @@ export default function F18Window({ api, close }) {
               <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'asc', label: t('ws.rcs.asc') }, { v: 'desc', label: t('ws.rcs.desc') }]} testid="f18-dir" />
             </>) : <div className="c4-note">{t('ws.rcs.day_rule')} <b>{(app.tw && app.tw().rule) || 'LST'}</b> <Btn kind="link" onClick={() => api.open('F19', { page: 'rcs' })}>F19</Btn></div>}
             <div style={{ height: 8 }} />
-            <Radio value="forward" onChange={() => {}} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: true, title: t('ws.c4.not_in_engine') }]} />
+            <Radio value={calc.direction} onChange={(v) => setCalc({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} testid="f18-cpm-dir" />
           </Sec>
           <Sec title={t('ws.rcs.p_general')}>
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
@@ -145,7 +145,10 @@ export default function F18Window({ api, close }) {
               ))}
             </tbody></table>
           </Sec>
-          <Sec title={t('ws.rcs.p_prio')}><div className="c4-note">{t('ws.rcs.prio_note')}</div></Sec>
+          <Sec title={t('ws.rcs.p_prio')}>
+            <div className="c4-note">{t('ws.rcs.prio_note')}</div>
+            <Check off={!spider} checked={d.effectivePriority} onChange={(v) => set({ effectivePriority: v })} label={t('ws.rcs.eff_opt')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-eff-opt" />
+          </Sec>
           <Sec title={t('ws.rcs.eff_hd')} testid="f18-eff">
             {prows.length ? <table className="c4-tbl"><thead><tr><th>ID</th><th className="n">{t('ws.rcs.eff_own')}</th><th className="n">{t('ws.rcs.eff_eff')}</th></tr></thead>
               <tbody>{prows.slice(0, 30).map(r => <tr key={r.id} data-testid={'f18-eff-' + r.id}><td><b>{r.id}</b></td><td className="n">{r.own}</td><td className={'n ' + (r.eff > r.own ? 'c4-bad' : '')}>{r.eff}</td></tr>)}</tbody></table>
@@ -172,13 +175,13 @@ export default function F18Window({ api, close }) {
             <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
           </Sec>
           <Sec title={t('ws.rcs.p_sched')} testid="f18-sched">
-            <Radio value={calc.restoreBroken} onChange={(v) => setCalc({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: true, title: t('ws.c4.not_in_engine') }]} testid="f18-restore" />
+            <Radio value={calc.restoreBroken} onChange={(v) => setCalc({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} testid="f18-restore" />
             <Check off checked={false} label={t('ws.opts.adjust')} sub={t('ws.c4.not_in_engine')} />
             <Check off checked={false} label={t('ws.opts.most_likely')} sub={t('ws.c4.not_in_engine')} />
             <Check checked={calc.fillDelay} onChange={(v) => setCalc({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f18-fill-delay" />
             <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: 0.6 }}>{t('ws.rcs.cont_perf')} <input type="number" value={80} disabled style={{ width: 60 }} title={t('ws.c4.not_in_engine')} /> % <span className="c4-key">{t('ws.c4.not_in_engine')}</span></label>
             <Check off checked={false} label={t('ws.rcs.no_interrupt')} sub={t('ws.c4.not_in_engine')} />
-            <Check off checked={false} label={t('ws.rcs.min_parallel')} sub={t('ws.c4.not_in_engine')} />
+            <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-min-parallel" />
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
           </Sec>
         </>) : null}
