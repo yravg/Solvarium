@@ -54,6 +54,10 @@ export function runBench(E, id, o = {}) {
   let p, fn, links = 0;
   if (id === 'riverside') p = E.buildConstruction();
   else p = synthDayProject(E, b.n, { resources: b.resources || 6 });
+  if (id === 'rcs5k6' || id === 'rcs5k100') { // levelled on the real capacities the plan is longer than the CPM: room for the serial worst case (engine refuses a plan past the grid)
+    const H = Math.ceil(p.activities.reduce((s, a) => s + a.dur, 0) * 1.4) + 60;
+    p = { ...p, horizon: H, calendars: { wd5: E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], 0, H) } };
+  }
   links = p.activities.reduce((k, a) => k + a.preds.length, 0);
   if (id === 'minute2k') {
     const text = projectToSpiderJSON(p, null, { day0: '2024-07-15', hoursPerDay: 8 });
