@@ -325,6 +325,23 @@ export function spiderVariableLoad(input) {
   return { n: items.length, items };
 }
 
+// A file whose stored dates were calculated at another data date than the one it carries. Spider never starts work that has not started before its data
+// date, so when at least half of the not-started activities have an exported early start more than a day BEFORE project.CurTime, the export was made at an
+// earlier data date and the file's own values cannot be reproduced from CurTime. -> null | { dataDate, exportedStart (earliest exported start), n, of } (ms)
+export function spiderStaleExport(input) {
+  const sp = parseSpiderJSON(input), cur = Number(sp.project && sp.project.CurTime);
+  if (!Number.isFinite(cur) || !cur) return null;
+  const dd = cur * 1000;
+  let n = 0, of = 0, first = Infinity;
+  for (const a of sp.activities || []) {
+    if (SPIDER_VIRTUAL.has(String(a.Code)) || a.FactStart || a.FactFin) continue;
+    const d = parseSpiderDate(a.AsapStart || a.Start); if (!d) continue;
+    of++; first = Math.min(first, d.getTime());
+    if (d.getTime() < dd - 86400000) n++;
+  }
+  return of && 2 * n >= of ? { dataDate: dd, exportedStart: first, n, of } : null;
+}
+
 // A version saved before the Spider source carried the resource model (the reduce kept resources as { Code, Calen } and assigns as { OperCode, ResCode }, and
 // no spiderFpR existed) loads the way it was: the source says capacity 1 and no demand while the day grid has the real ones, so the first sync used to log
 // every resource as an "edit since import". This brings such a project to the current format WITHOUT marking it stale: the resource columns of the source are
@@ -528,6 +545,7 @@ export function spiderToProject(textOrObj, opts = {}) {
     act.cstr = list[0]; if (list[1]) act.cstr2 = list[1];
   }
   if (dirCount) warnings.push(`${dirCount} activities with StartDir / FinDir: imported as SNET / FNLT date constraints`);
+  { const se = spiderStaleExport(sp); if (se) warnings.push(`stale export: ${se.n} of ${se.of} not-started activities carry an exported start before the data date (${new Date(se.dataDate).toISOString().slice(0, 10)}), the earliest ${new Date(se.exportedStart).toISOString().slice(0, 10)}; the file was exported at a different data date, so its own dates cannot be reproduced`); }
   { const vl = spiderVariableLoad(sp); if (vl.n) warnings.push(`${vl.n} assignment${vl.n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration`); }
 
   // resources

@@ -434,6 +434,7 @@ export const spiderActions = {
     const showExp = (m) => (m.kind === 'date' ? fmt.dateLong(m.exp) : m.kind === 'flag' ? String(m.exp) : h2(m.exp));
     const shape = (par, extra = {}) => ({
       state: par.state, pct: par.pct, tolH: par.tolH, activities: par.activities, edits: par.edits, hasDrag: par.hasDrag, dragPending: !!extra.dragPending, error: par.error || null,
+      staleExport: par.staleExport ? { dataDate: fmt.dateLong(par.staleExport.dataDate), exportedStart: fmt.dateLong(par.staleExport.exportedStart), n: par.staleExport.n, of: par.staleExport.of } : null,
       fields: PARITY_FIELDS.map(f => ({ key: f, label: tr('spider.pf_' + f), ok: par.fields[f] ? par.fields[f][0] : 0, n: par.fields[f] ? par.fields[f][1] : 0 })).filter(x => x.n > 0),
       project: par.project.map(x => ({ key: x.f, label: tr('spider.pp_' + x.f), ok: x.ok, live: x.kind === 'date' ? fmt.dateLong(x.live) : h2(x.live), exp: x.kind === 'date' ? fmt.dateLong(x.exp) : h2(x.exp) })),
       misses: par.rows.filter(r => !r.ok).slice(0, 40).map(r => ({ key: r.code, code: r.code, name: r.name, misses: r.misses.map(m => ({ f: m.f, live: show(m), exp: showExp(m), d: m.kind === 'flag' ? '' : (Math.round(m.d * 100) / 100) + ' h' })) })),

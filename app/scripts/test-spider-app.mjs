@@ -329,6 +329,25 @@ t('Spider parity: 100 % against hand-computed exported values, a miss is named, 
   eq(spiderParity(plain).state, 'nothing', 'a file without exported values: nothing to compare');
 });
 
+t('Spider parity: a stale export (stored dates predate the data date) says so, at import and on the card', () => {
+  const ok0 = parityFile();
+  eq(SP.spiderStaleExport(ok0), null, 'a consistent file is not flagged');
+  eq(SP.spiderToProject(ok0).meta.warnings.filter(w => /stale export/.test(w)).length, 0, 'and its import has no stale-export warning');
+  eq(spiderParity(SP.spiderToProject(ok0).project).staleExport, null, 'nor does its card');
+  // the same file exported on 1 Jan 2024 but carrying the data date 4 Mar 2024
+  const old = { ...ok0, project: { ...ok0.project, CurTime: String(Date.UTC(2024, 2, 4, 8) / 1000) } };
+  const se = SP.spiderStaleExport(old);
+  ok(se && se.n === 2 && se.of === 2 && se.exportedStart === Date.UTC(2024, 0, 1, 8), 'both not-started activities start before the data date: flagged with the earliest stored start');
+  const imp = SP.spiderToProject(old);
+  ok(imp.meta.warnings.some(w => /stale export: 2 of 2 .*2024-03-04.*2024-01-01/.test(w)), 'the import report names the data date and the earliest stored start');
+  const par = spiderParity(imp.project);
+  eq(par.state, 'failed', 'the card still fails (nothing is faked) ...');
+  ok(par.staleExport && par.staleExport.n === 2 && par.staleExport.dataDate === Date.UTC(2024, 2, 4, 8), '... but carries the precise stale-export reason');
+  // a started activity is progress, not staleness: with a FactStart the activity is skipped
+  const prog = { ...old, activities: old.activities.map(a => (a.Code === 'A' ? { ...a, FactStart: a.AsapStart } : a)) };
+  ok(SP.spiderStaleExport(prog).of === 1, 'an activity with actuals is not counted');
+});
+
 t('Spider parity of a levelled export: the RSC plan against the exported (levelled) start and finish', () => {
   // the levelFile network levelled by hand (R1 capacity 1): B Mon 08-17, A Tue 08 -> Wed 17, C Thu 08-17, D Tue 08-17; finish Thu 4 Jan 17:00, 32 h executing
   const lev = (o = {}) => build({
