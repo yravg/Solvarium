@@ -80,6 +80,9 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | MAT-003 | P2 | partial | Material-constrained scheduling with warnings when the balance goes negative. | Warnings exist; real constrained scheduling (activities delayed) not confirmed |
 | RCS-009 | P2 | missing | Previous version support keeps the activity order from a chosen version file (code, version, storage). | Previous-version priority order not implemented |
 | RCS-012 | P2 | missing | Hammock minimum quantity/workload control under levelling (see §6.5 sensitivity). | Hammock min quantity/workload under levelling absent |
+| RCS-013 | P1 | missing | Minimize parallel activities (RCS scheduling option, with variable workload): run fewer activities at once instead of many at reduced load. | Not in the leveller; Spider gives only the option name (PRD 6.9), rule assumed in spiderRsc.js (eng-rsc) |
+| RCS-014 | P1 | missing | Variable workload (Variable, NumberMin, LoadMin): the leveller tries max, then lower load with longer duration. | Levelled at Number x Load for the whole duration (spiderVariableLoad counts, import warns) |
+| RCS-015 | P1 | missing | Funding limits (cost per period) as a constraint inside the leveller, trading activities against each other. | Outer SNET loop in constrain.js only; leveller ignores money |
 | SCH-012 | P2 | missing | Adjustable durations (start earlier / last longer at reduced workload) with Cancel adjustment. | Adjustable durations not applied by CPM; no Cancel adjustment |
 
 ### UI (28)
