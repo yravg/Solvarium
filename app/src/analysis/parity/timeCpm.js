@@ -29,9 +29,12 @@
 //    how the remaining duration of an out-of-sequence in-progress activity is placed (from the data date, from the actual start,
 //    and what it does to successors' lags) is not specified well enough to reproduce to the minute, and no reference file
 //    scheduled under that option is in the repo. Implementing it from the manual alone would risk silent mismatches on exactly the
-//    files the zero-tolerance parity gate is meant to certify, so it is left NOT DONE. A file that uses it is flagged by
-//    readSchedOptions().opts.progress === 'Actual Dates' (shown in the options table), and its out-of-sequence activities are the
-//    ones to compare first when a reference file arrives.
+//    files the zero-tolerance parity gate is meant to certify, so it is left NOT DONE. A file that uses it is shown as
+//    readSchedOptions().opts.progress === 'Actual dates' in the options table, and parity.js REJECTS it when work is in progress
+//    (precondition row 'opts'). Its out-of-sequence activities are the ones to compare first when a reference file arrives.
+//  * suspend_date / resume_date on unfinished work, likewise rejected by parity.js (no file of the 52 has either). A secondary constraint
+//    (cstr_type2 / cstr_date2) is read as a second entry of task.cstr and applied like the first. The percent-complete and duration types
+//    need nothing: P6 stores the remaining duration they imply, and the solver reads that.
 //  * sched_use_expect_end_flag (Use Expected Finish Dates): P6 re-derives an activity's remaining duration from its expected finish
 //    on every schedule run, so the stored remain_drtn_hr_cnt in a file exported right after F9 already carries it and the solver
 //    reproduces the file as stored. Only what-if edits (the DCMA 12 delay test) would need it recomputed; not implemented.

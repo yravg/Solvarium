@@ -221,7 +221,7 @@ async function xmlSection() {
 // ---- a hand-written XER: 5d x 8h calendar (08-12, 13-17), data date Mon 14/10/2024 08:00
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
 const DAY24 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()((0||0(s|00:00|f|00:00)())))`).join('') + '))(0||Exceptions()())))';
-const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt', 'expect_end_date'];
+const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt', 'expect_end_date', 'suspend_date', 'resume_date'];
 function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00', ps = '2024-10-14 08:00' }) {
   const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None', ...so };
   return [
@@ -288,6 +288,23 @@ const r0 = solveTimeCpm(n0);
   ok(ro.critical[code(withOpen, 'A')], 'open ends critical: an activity without successors is critical');
   const noOpen = networkFromXer(xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 40 }], links: [] }));
   ok(solveTimeCpm(noOpen).TF[code(noOpen, 'A')] === 32 * 60, 'without it A floats to the project finish (32 h)');
+}
+{
+  // float type: the same SS-driven network, total float read as finish float (LF - EF), start float (LS - ES) or the smaller of the two
+  const spec = { tasks: [{ code: 'C', h: 8, cal: 2 }, { code: 'A', h: 16 }, { code: 'B', h: 8, cal: 2, cstr: 'CS_MSO', cstrDate: '2024-10-19 10:00' }, { code: 'Z', h: 240, cal: 2 }], links: [['C', 'A'], ['A', 'B', 'SS']] };
+  const run = (ft) => { const n = networkFromXer(xer({ ...spec, so: { sched_float_type: ft } })), r = solveTimeCpm(n), i = code(n, 'A'), c = n.cals[n.tasks[i].cal]; return { r, i, ff: c.idx(r.LF[i]) - c.idx(r.EF[i]), sf: c.idx(r.LS[i]) - c.idx(r.ES[i]) }; };
+  const fin = run('FT_FF'), sta = run('FT_SF'), sm = run('FT_Smallest');
+  ok(fin.r.TF[fin.i] === fin.ff && sta.r.TF[sta.i] === sta.sf && sm.r.TF[sm.i] === Math.min(fin.ff, fin.sf), 'FT_FF reads LF - EF, FT_SF reads LS - ES, FT_Smallest the smaller');
+  ok(fin.ff === fin.sf && fin.ff > 0, 'on not-started work the two floats agree (' + fin.ff + ' min), so the choice never moves a stored float');
+  // lag calendar: a 12 h lag after a 24-hour predecessor counted on the predecessor calendar (Tue 04:00) or on the project calendar (Wed 11:00)
+  const lg = (lc) => { const n = networkFromXer(xer({ tasks: [{ code: 'A', h: 8, cal: 2 }, { code: 'B', h: 8 }], links: [['A', 'B', 'FS', 12]], so: { sched_calendar_on_relationship_lag: lc } })); return solveTimeCpm(n).ES[1]; };
+  ok(lg('rcal_Predecessor') === U(2024, 10, 15, 8) && lg('rcal_Project') === U(2024, 10, 16, 11), 'lag calendar rcal_Project counts the lag in project working time (Mon 16:00 + 12 h = Wed 11:00)');
+  // critical path definition: total float within 8 h, or the driving chain only
+  const cp = (ct) => { const n = networkFromXer(xer(base).replace('\tCT_TotFloat\t0', '\t' + ct + '\t8')); return { n, r: solveTimeCpm(n) }; };
+  const tot = cp('CT_TotFloat'), drv = cp('CT_DrivPath'), cr = (x, c) => !!x.r.critical[code(x.n, c)];
+  ok(['A', 'B', 'C', 'D'].every(c => cr(tot, c)), 'CT_TotFloat with 8 h: C (4 h float) is critical too');
+  // (D ties B on the project finish; which of the two ends the chain is untested: no reference file uses CT_DrivPath)
+  ok(!cr(drv, 'C') && cr(drv, 'A') && cr(drv, 'B'), 'CT_DrivPath: the driving chain A, B is critical, C (4 h float) is not');
 }
 {
   const alap = networkFromXer(xer({ tasks: [{ code: 'A', h: 16 }, { code: 'C', h: 4, cstr: 'CS_ALAP' }, { code: 'B', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }], links: [['A', 'B'], ['A', 'C'], ['B', 'D'], ['C', 'D']] }));
@@ -518,6 +535,15 @@ const withDates = (spec, net, res, tweak = {}) => ({
   const lateStale = runParity(xer(withDates(base, n0, r0, { C: { late_end_date: '2024-10-15 17:00', late_start_date: '2024-10-15 13:00' } })));
   ok(lateStale.state === 'rejected' && lateStale.pre.items[0].key === 'resched' && /1 not-started activity without a constraint \(C\) has a stored late finish earlier than its successors allow/.test(lateStale.reason), 'late finish earlier than the successors allow, no constraint: rejected, names the cause (' + lateStale.reason + ')');
   ok(runParity(xer(withDates({ ...base, tasks: base.tasks.map(t => (t.code === 'C' ? { ...t, cstr: 'CS_FNLT', cstrDate: '2024-10-15 17:00' } : t)) }, n0, r0, { C: { late_end_date: '2024-10-15 17:00', late_start_date: '2024-10-15 13:00' } }))).pre.items[0].ok, 'the same late finish under a finish-no-later-than constraint is not flagged');
+  // options the solver does not model are rejected, not scored: Actual dates (retained N, override N) with work in progress, and suspend / resume dates
+  const actSpec = { ...base, tasks: base.tasks.map(t => (t.code === 'C' ? { ...t, status: 'TK_Active' } : t)) };
+  const actDates = withDates(actSpec, n0, r0, { C: { act_start_date: '2024-10-14 08:00' } });
+  const actual = runParity(xer({ ...actDates, so: { sched_retained_logic: 'N', sched_progress_override: 'N' } }));
+  ok(actual.state === 'rejected' && actual.pre.items[0].key === 'opts' && /Actual dates.*1 in-progress activity \(C\)/.test(actual.reason), 'Actual dates with work in progress: rejected, names the option (' + actual.reason + ')');
+  ok(!runParity(xer(actDates)).pre.items.some(i => i.key === 'opts'), 'the same file under retained logic has no option row');
+  ok(!runParity(xer({ ...withDates(base, n0, r0), so: { sched_retained_logic: 'N' } })).pre.items.some(i => i.key === 'opts'), 'Actual dates with nothing in progress changes no date: not rejected');
+  const susp = runParity(xer(withDates(actSpec, n0, r0, { C: { act_start_date: '2024-10-14 08:00', suspend_date: '2024-10-14 12:00', resume_date: '2024-10-16 08:00' } })));
+  ok(susp.state === 'rejected' && susp.pre.items[0].key === 'opts' && /suspend or resume date \(C\)/.test(susp.reason), 'suspend / resume date on work in progress: rejected, names the activity (' + susp.reason + ')');
   ok(parityFor(good).state === 'passed' && parityFor(good) === parityFor(good), 'parityFor caches on the text');
   const ad = analysisDates({ source: { xer: good }, project: null });
   ok(ad.source === 'xer' && ad.rows.length === 5 && ad.byCode.get('B').TFh === 0 && ad.parity.state === 'passed', 'analysisDates on an XER source: rows, float in hours, parity');
