@@ -11,7 +11,7 @@
 // net = { unit, dataDate, cals: { id: WorkCalendar }, tasks: [...], links: [...], options }
 //   task = { code, name, type: 'task'|'start'|'finish'|'loe'|'wbs', status: 'NotStart'|'Active'|'Complete',
 //            cal, dur (units; remaining for progressed work), actStart, actEnd, cstr: [{ type: 'CS_…', t }],
-//            extES, extLF, members (wbs: task indexes it spans) }
+//            extES, extLF, extSucc ([{ type, lag, ES, EF }] successors in another project, free float only), members (wbs: task indexes it spans) }
 //   link = { from, to, type: 'FS'|'SS'|'FF'|'SF', lag (units), cal (Spider only: id of the calendar the lag is counted in) }
 //   options = { lagCal: 'rcal_Predecessor'|'rcal_Successor'|'rcal_24hr'|'rcal_Project', projCal, cal24,
 //               floatType: 'FT_FF'|'FT_SF'|'FT_Smallest', retained, override, useProjectEnd, projectEnd,
@@ -419,6 +419,11 @@ export function solveTimeCpm(net, over = {}) {
       const base = l.type === 'FS' || l.type === 'FF' ? EF[i] : ES[i];
       const req = l.lag ? lagCal(i, s).add(base, l.lag, false) : base;
       const d = c.idx(l.type === 'FS' || l.type === 'SS' ? ES[s] : EF[s]) - c.idx(req);
+      if (g == null || d < g) g = d;
+    }
+    for (const x of t.extSucc || []) { // successors in another project of the file (lag on this activity's calendar)
+      const base = x.type === 'FS' || x.type === 'FF' ? EF[i] : ES[i];
+      const d = c.idx(x.type === 'FS' || x.type === 'SS' ? x.ES : x.EF) - c.idx(x.lag ? c.add(base, x.lag, false) : base);
       if (g == null || d < g) g = d;
     }
     FF[i] = Math.max(0, Math.min(g ?? c.idx(finish) - c.idx(EF[i]), TF[i]));
