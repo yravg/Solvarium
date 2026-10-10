@@ -119,7 +119,9 @@ export default function F01Window({ api, props, close }) {
   const money = (v) => (project.currency || '£') + Math.round(v).toLocaleString('en-GB');
   const r2 = (v) => Math.round(v * 100) / 100;
   // one hours / days pair for the same duration: a Spider activity keeps its exact hours (DurPlan), the day grid rounds them up to whole days
-  const realH = act.durH > 0 ? act.durH : act.spider && act.spider.durPlanH > 0 ? act.spider.durPlanH : null;
+  // durPlanH is the import-time value: after a duration edit it is stale, so it counts only while it still rounds up to the activity's days
+  const importH = act.spider && act.spider.durPlanH > 0 && Math.ceil(act.spider.durPlanH / hpd - 1e-9) === act.dur ? act.spider.durPlanH : null;
+  const realH = act.durH > 0 ? act.durH : importH;
   const hrsOf = (days) => (realH && +days === act.dur ? realH : (+days || 0) * hpd);
   const pairText = (days) => r2(hrsOf(days) / hpd) + ' d · ' + r2(hrsOf(days)) + ' h';
   const gUnit = api.app && api.app.state && api.app.state.gantt && api.app.state.gantt.floatUnit === 'd' ? 'd' : 'h';
