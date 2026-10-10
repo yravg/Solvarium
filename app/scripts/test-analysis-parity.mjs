@@ -9,7 +9,7 @@ import { appSource } from './appSource.mjs';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { WorkCalendar, solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { networkFromXer, networkFromProject } from '../src/analysis/parity/network.js';
-import { runParity, optionInPlay } from '../src/analysis/parity/parity.js';
+import { runParity, optionInPlay, compareParity } from '../src/analysis/parity/parity.js';
 import { analysisDates, parityFor } from '../src/analysis/parity/api.js';
 import { fmtWork, fmtDate } from '../src/analysis/parity/units.js';
 import { decodeXERBytes, xerToProject, projectToXER, parseXER } from '../src/io/xer.js';
@@ -659,6 +659,19 @@ if (existsSync(P6_DIR)) {
   if (must.size) ok(activeGap <= gapMax, 'in-progress parity gap on the clean fixtures does not grow: ' + activeGap + ' <= ' + gapMax + ' recorded mismatches');
   console.log('  · ' + files.length + ' files: ' + Object.entries(tally).map(([k, v]) => v + ' ' + k).join(' · ') + ' · slowest ' + slow + ' ms · total ' + (Date.now() - t0) + ' ms');
   ok(!tally.error, 'no file throws');
+  // Version sub folders of P6 exports ("p6-version-dirs" in fixtures.local.json). Their stored early dates ignore the holidays of the
+  // calendars exported with them, so parity must reject them, never report a mismatch; with the calendar exceptions stripped the files
+  // under "p6-noexc-exact" ("<dir>/<file>") reproduce every not-started date and float of P6 exactly (planned-start floor included).
+  const cfg = existsSync(local) ? JSON.parse(readFileSync(local, 'utf8')) : {};
+  const subDirs = (cfg['p6-version-dirs'] || []).filter(d => existsSync(P6_DIR + d));
+  let subFiles = 0, subFailed = 0;
+  for (const d of subDirs) for (const f of readdirSync(P6_DIR + d).filter(x => /\.xer$/i.test(x))) { subFiles++; if (runParity(decodeXERBytes(readFileSync(P6_DIR + d + '/' + f)), { scoreActive: false }).state === 'failed') subFailed++; }
+  if (subFiles) ok(subFailed === 0, 'version folders: ' + subFiles + ' files, none reported as a parity mismatch (' + subFailed + ' failed)');
+  (cfg['p6-noexc-exact'] || []).filter(rel => existsSync(P6_DIR + rel)).forEach((rel, idx) => {
+    const net = networkFromXer(decodeXERBytes(readFileSync(P6_DIR + rel)).replace(/\(d\|(\d+)\)/g, '(x|$1)'));
+    const cmp = compareParity(net, solveTimeCpm(net), { active: false });
+    ok(cmp.mismatches.length === 0, 'version-folder fixture #' + idx + ' reproduces P6 with the calendar exceptions ignored (' + cmp.activities + ' activities, ' + cmp.mismatches.length + ' mismatches)');
+  });
 }
 
 console.log(fails ? '\n✗ ' + fails + ' failed' : '\n✓ parity suite passed');
