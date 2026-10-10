@@ -190,7 +190,7 @@ export function createSession(env = {}) {
     OPENFILE: (st) => {
       const name = st.pos[0]; if (!name) fail('OPENFILE needs a file name');
       const b = readB(name); if (!b) fail('file not found: ' + name);
-      if (b[0] !== 0x7B && !/\.(json|xer|xml)$/i.test(name)) fail('not a file this session reads: ' + name + ' (a binary .sprj is not read: export Spider tables or JSON from Spider, or use a .sprj.json written by PROJSAVEAS)');
+      if (b[0] !== 0x7B && !/\.(json|xer|xml)$/i.test(name)) fail('not a file this session reads: ' + name + ' (a binary .sprj opens from Projects, Open file, not from this command; or export Spider tables or JSON, or use a .sprj.json written by PROJSAVEAS)');
       let j = null; try { j = JSON.parse(dec(b)); } catch { j = null; }
       if (j && j.kind === 'schedmate-project') { openProject(reviveProject(E, JSON.stringify(j.project)), j.code, j.ver); return { notes: ['project ' + j.code + ' version ' + j.ver] }; }
       const r = executeCommand('CREATEPROJJSON', [name], c07ctx()); if (!r.ok) fail(r.error);

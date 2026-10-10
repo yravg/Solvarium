@@ -186,6 +186,7 @@
     "test:ws-w3": "node scripts/test-ws-w3.mjs",
     "test:ws-w3-ui": "node scripts/test-ws-w3-ui.mjs",
     "test:spider-app": "node scripts/test-spider-app.mjs",
+    "test:sprj": "node scripts/test-sprj.mjs",
     "test:agent-spider": "node scripts/test-agent-spider.mjs",
     "test:spider-ui": "node scripts/test-spider-ui.mjs",
     "test:spider-library-ui": "node scripts/test-spider-library-ui.mjs",
