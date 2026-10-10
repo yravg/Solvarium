@@ -129,7 +129,7 @@ console.log('NFR-003 Optimize: the whole search leaves the page');
   eq([o.order, o.leveled.makespan, o.leveled.S], [ref.best.order, ref.best.res.makespan, ref.best.res.S], 'the best order and plan are those the same seeded search finds on the page');
   ok(same(o), 'and the best order replays through plain airl to that plan');
   ok(o.conv.length > 0 && o.conv[o.conv.length - 1].b === o.leveled.makespanWd, 'the convergence chart was fed by the worker: best ' + o.conv[o.conv.length - 1].b + ' wd');
-  ok(o.updates.some(u => u.kind === 'optimize') && o.toasts.some(t => /^Optimized · /.test(t)), 'the run is in the updates feed and the Undo toast');
+  ok(o.updates.some(u => u.kind === 'optimize') && o.toasts.some(t => /^SolvaOpt · AIRL · /.test(t)), 'the run is in the updates feed and the Undo toast');
 
   // the stored best order warm-starts the next run without a replay on the page
   eq([o.bestKnown().mk, o.bestKnown().order, o.page.level], [o.leveled.makespan, o.order, 0], 'the stored best order of a large schedule is read without levelling it on the page');

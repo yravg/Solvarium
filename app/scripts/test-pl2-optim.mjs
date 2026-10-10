@@ -241,7 +241,7 @@ console.log('OPT-020 benchmark harness, OPT-021 regression gate');
   eq(B.gate(edge, stored).failed, [], 'exactly 1 % worse still passes; better always passes');
   eq(B.gate(pick.map(r => ({ ...r, ok: r.id !== 'j301_1' })), stored).failed, ['j301_1'], 'an infeasible result fails whatever its makespan');
   const wf = readFileSync(new URL('../../.github/workflows/bench.yml', import.meta.url), 'utf8');
-  ok(/schedule:\s+- cron:/.test(wf) && /app\/src\/engine\/\*\*/.test(wf) && /npm run bench:optim -- --gate/.test(wf), 'CI runs the gate nightly and on every engine change');
+  ok(/pull_request:\s+paths:[^\n]*app\/src\/engine\/\*\*/.test(wf) && /workflow_dispatch/.test(wf) && !/schedule:\s+- cron:/.test(wf) && /npm run bench:optim -- --gate/.test(wf), 'CI runs the gate on every pull request that changes the engine, and by hand (no nightly: 1c56657b)');
   ok(/process\.exit\(1\)/.test(readFileSync(new URL('./bench-optim.mjs', import.meta.url), 'utf8')) && JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts['bench:optim'] === 'node scripts/bench-optim.mjs', 'the gate exits 1; npm run bench:optim');
 }
 
