@@ -260,6 +260,107 @@ section('F01 Part A: Data, Resources, Switch / Trigger');
   }
 }
 
+// ---------------------------------------------------------------- F01 Part B: production, cost, materials, performance pages on the models
+section('F01 Part B: production events, cost entries, materials, performance');
+{
+  const { floatCells, costCentreOf, costFormulaComps } = await import('../src/workspace/logic/activityProps.js');
+  const CM = await import('../src/workspace/logic/costModel.js'), MT = await import('../src/workspace/logic/materials.js'), RM = await import('../src/workspace/logic/resModel.js');
+  const PE = await import('../src/workspace/logic/periods.js'), PI = await import('../src/workspace/logic/perfInput.js'), CC = await import('../src/workspace/logic/costCentres.js');
+  const { build, act, link } = await import('./spider-synth.mjs'), SPI = await import('../src/io/spider.js');
+  const g0 = propsOf(P0, 'A4', ctx), rid = Object.keys(g0.asg)[0];
+  ok(rid && g0.prodEvents.length === 0 && g0.costEntries.length === 0 && g0.matEntries.length === 0, 'a project without the models: empty rows, resource ' + rid);
+  eq(Object.keys(g0.perf).sort(), ['durSpentH', 'matConsumed', 'matFixed', 'qtyActual', 'resHours', 'workload'], 'perf form keys');
+
+  // pages: the model decides, not project.materials
+  { ok(!pagesFor(P0, 'A4', P0.ext).find(p => p.id === 'materials').available, 'no F59: Materials page hidden');
+    let M = MT.emptyMaterials(); M = MT.addMaterial(M, { code: 'CEM', name: 'Cement', unit: 't' }).model;
+    const q = RM.withExt(P0, 'F59', M), pg = (p, id) => pagesFor(p, 'A4', p.ext).find(x => x.id === id);
+    ok(pg(q, 'materials').available && !pg(q, 'materialSets').available, 'F59 with a material: Materials on, Material sets off until a set exists');
+    ok(pg(q, 'performance').available && pg(q, 'references').available, 'Performance and References available');
+    ok(pg(RM.withExt(P0, 'F49', { fields: [{ code: 'u1', name: 'U1', type: 'text' }], values: {} }), 'userFields').available, 'F49 fields: User fields on');
+  }
+  // production events
+  { const f = { ...g0, prodEvents: [{ id: '', rid, kind: 'start', date: '', offset: '2', delta: '1' }, { id: '', rid, kind: 'date', date: '2024-08-05', offset: '', delta: '-1' }] };
+    const r = applyProps(P0, 'A4', f, ctx), g = propsOf(r.project, 'A4', ctx);
+    ok(!r.errors.length && g.prodEvents.length === 2, 'two events written ' + JSON.stringify(r.errors));
+    const e1 = g.prodEvents.find(e => e.kind === 'start'), e2 = g.prodEvents.find(e => e.kind === 'date');
+    ok(e1.offset === '2' && e1.delta === '1' && e2.date === '2024-08-05' && e2.delta === '-1' && e1.id && e1.id !== e2.id, 'start +1 offset 2 and date -1 read back with distinct ids');
+    ok(RM.extOf(r.project, 'F57').events[rid].find(e => e.kind === 'start').act === 'A4', 'a start event names this activity');
+    const other = PE.setEvents(r.project, rid, [...RM.extOf(r.project, 'F57').events[rid], { id: 'z', kind: 'finish', act: 'A7', offset: 0, delta: 3 }]).project;
+    const kept = applyProps(other, 'A4', { ...propsOf(other, 'A4', ctx), prodEvents: [] }, ctx);
+    eq(RM.extOf(kept.project, 'F57').events[rid].map(e => e.id), ['z'], 'removing this page rows keeps the event of another activity');
+    ok(applyProps(P0, 'A4', { ...g0, prodEvents: [{ id: '', rid, kind: 'start', date: '', offset: '0', delta: '0' }] }, ctx).errors[0].field === 'prodEvents', 'delta 0 rejected');
+    ok(applyProps(P0, 'A4', { ...g0, prodEvents: [{ id: '', rid, kind: 'date', date: 'x', offset: '', delta: '1' }] }, ctx).errors.length === 1, 'bad date rejected');
+  }
+  // cost entries
+  { let m = CM.normalizeModel(null, P0); const c1 = CM.addComponent(m, { code: 'LAB', name: 'Labour', basis: 'hour', unitCost: 10 }); m = c1.model;
+    const c2 = CM.addComponent(m, { code: 'FRM', name: 'Formula part', basis: 'formula', formula: '1' }); m = c2.model;
+    const CP = RM.withExt(P0, 'F32', m), g = propsOf(CP, 'A4', ctx), sys = m.components.find(c => c.system);
+    const ce = (o) => ({ id: '', comp: c1.id, res: '', fix: '', hour: '', vol: '', volume: '', fact: '', ...o });
+    const r = applyProps(CP, 'A4', { ...g, costEntries: [ce({ fix: '100', hour: '5' }), ce({ res: rid, fix: '0', hour: '2', fact: '40' })] }, ctx), h = propsOf(r.project, 'A4', ctx);
+    ok(!r.errors.length && h.costEntries.length === 2, 'two cost entries added ' + JSON.stringify(r.errors));
+    const a1 = h.costEntries.find(e => !e.res), a2 = h.costEntries.find(e => e.res);
+    ok(a1.fix === '100' && a1.hour === '5' && a2.res === rid && a2.fact === '40', 'activity-level and assignment-level entries read back');
+    eq(RM.extOf(r.project, 'F32').entries.find(e => e.id === a2.id).obj, 'A4|' + rid, 'assignment entry obj is act|res');
+    const u = applyProps(r.project, 'A4', { ...h, costEntries: h.costEntries.map(e => (e.id === a1.id ? { ...e, fix: '250' } : e)) }, ctx);
+    eq(propsOf(u.project, 'A4', ctx).costEntries.find(e => e.id === a1.id).fix, '250', 'entry updated');
+    const d = applyProps(u.project, 'A4', { ...propsOf(u.project, 'A4', ctx), costEntries: [] }, ctx);
+    eq(propsOf(d.project, 'A4', ctx).costEntries.length, 0, 'entries removed');
+    ok(applyProps(CP, 'A4', { ...g, costEntries: [ce({ comp: c2.id, fix: '1' })] }, ctx).errors[0].field === 'costEntries', 'a formula component takes no entries');
+    if (sys) ok(applyProps(CP, 'A4', { ...g, costEntries: [ce({ comp: sys.id, fix: '1' })] }, ctx).errors.length === 1, 'a default component takes no entries');
+    ok(applyProps(CP, 'A4', { ...g, costEntries: [ce({ fix: 'abc' })] }, ctx).errors.length === 1, 'a text amount is rejected');
+    ok(applyProps(P0, 'A4', { ...g0, costEntries: [ce({ comp: 'C1', fix: '1' })] }, ctx).errors.length === 1, 'cost entry without a cost model is an error, not a crash');
+    // centres: applied / ignored
+    let cm = CC.emptyCentres(); cm = CC.addCentre(cm, { code: 'OPEX', name: 'Opex' }).model;
+    cm = CC.setMember(cm, cm.centres[0].id, 'component', c1.id, true); cm = CC.updateCentre(cm, cm.centres[0].id, { ignoreUnitCost: true }).model;
+    eq(costCentreOf(RM.withExt(CP, 'F58', cm), c1.id), { code: 'OPEX', mode: 'ignored' }, 'component in a centre that ignores the unit cost');
+    eq(costCentreOf(CP, c1.id), null, 'no centre: none');
+    eq(costFormulaComps(CP).map(c => c.code), ['FRM'], 'formula components listed');
+  }
+  // materials, kits, profile mode
+  { let M = MT.emptyMaterials(); M = MT.addMaterial(M, { code: 'CEM', name: 'Cement', unit: 't' }).model; M = MT.addMaterial(M, { code: 'SND', name: 'Sand', unit: 't' }).model;
+    const mid = M.materials[0].id, s2 = M.materials[1].id; M = MT.sets.add(M, { code: 'KIT', name: 'Mix kit' }).model; const sid = M.sets[0].id;
+    const MP = RM.withExt(P0, 'F59', M), g = propsOf(MP, 'A4', ctx);
+    const row = (o) => ({ id: '', mat: mid, res: '', mode: 'fixed', qty: '3', rate: '', timing: 'even', atStart: '', atFinish: '', volume: '', ...o });
+    const r = applyProps(MP, 'A4', { ...g, matEntries: [row({}), row({ mat: s2, mode: 'hour', rate: '0.5', timing: 'start' }), row({ mat: sid, res: rid, mode: 'volume', qty: '1', volume: '20' }), row({ mat: s2, mode: 'profile', qty: '4' })] }, ctx);
+    ok(!r.errors.length, 'four material rows written: ' + JSON.stringify(r.errors));
+    const h = propsOf(r.project, 'A4', ctx);
+    eq(h.matEntries.map(e => e.mode).sort(), ['fixed', 'hour', 'profile', 'volume'], 'fixed / hour / volume / profile modes read back');
+    ok(h.matEntries.find(e => e.mat === sid).res === rid, 'a kit (set id as mat) assigned on one resource');
+    eq(RM.extOf(r.project, 'F59').entries.find(e => e.mat === sid).obj, 'A4|' + rid, 'kit assignment obj act|res');
+    const bad = applyProps(MP, 'A4', { ...g, matEntries: [row({ mat: 'nope' })] }, ctx);
+    ok(bad.errors.length === 1 && bad.errors[0].field === 'matEntries', 'unknown material is a visible error');
+    const del = applyProps(r.project, 'A4', { ...h, matEntries: h.matEntries.slice(1) }, ctx);
+    eq(propsOf(del.project, 'A4', ctx).matEntries.length, 3, 'one row removed');
+  }
+  // performance record F34
+  { const r = applyProps(P0, 'A4', { ...g0, perf: { ...g0.perf, durSpentH: '12', qtyActual: '3.5', resHours: '30' } }, ctx), h = propsOf(r.project, 'A4', ctx);
+    ok(!r.errors.length && h.perf.durSpentH === '12' && h.perf.qtyActual === '3.5' && h.perf.resHours === '30', 'performance input stored on ext.F34 and read back ' + JSON.stringify(r.errors));
+    ok(PI.readRecord(r.project).input.ids.includes('A4'), 'activity joins the input list');
+    ok(applyProps(P0, 'A4', { ...g0, perf: { ...g0.perf, durSpentH: '-1' } }, ctx).errors[0].field === 'perf', 'a negative spent duration rejected');
+  }
+  // imported Spider models read back through propsOf
+  { const acts = [act('A', 8), act('B', 16)], over = {
+      costs: [{ Code: 'LAB', Name: 'Labour', Cost: '2' }], activitiesCosts: [{ CostCode: 'LAB', OperCode: 'A', Fix: '100', Hour: '5' }], assignsCosts: [{ CostCode: 'LAB', OperCode: 'B', ResCode: 'R1', Fix: '7' }],
+      materials: [{ Code: 'CEM', Name: 'Cement', Unit: 't' }], activitiesMaterials: [{ MatCode: 'CEM', OperCode: 'A', Fix: '3' }], assigns: [{ OperCode: 'B', ResCode: 'R1', Number: '1' }] };
+    const sp = SPI.spiderToProject(build({ acts, links: [link('A', 'B')], over })).project, sctx = { E, day0: Date.UTC(2024, 0, 1), spider: true };
+    const gA = propsOf(sp, 'A', sctx), gB = propsOf(sp, 'B', sctx);
+    ok(gA.costEntries.length === 1 && gA.costEntries[0].fix === '100' && gA.costEntries[0].hour === '5' && !gA.costEntries[0].res, 'imported activity cost entry shows on Cost components');
+    ok(gB.costEntries.length === 1 && gB.costEntries[0].res === 'R1' && gB.costEntries[0].fix === '7', 'imported assignment cost entry shows with its resource');
+    ok(gA.matEntries.length === 1 && gA.matEntries[0].mode === 'fixed' && gA.matEntries[0].qty === '3', 'imported material consumption shows on Materials');
+    ok(pagesFor(sp, 'A', sp.ext).find(p => p.id === 'materials').available && pagesFor(sp, 'A', sp.ext).find(p => p.id === 'costs').available, 'imported models switch the pages on');
+    const r = applyProps(sp, 'A', { ...gA, costEntries: [{ ...gA.costEntries[0], fix: '150' }] }, sctx);
+    eq(propsOf(r.project, 'A', sctx).costEntries[0].fix, '150', 'imported entry edited');
+  }
+  // float display: the Gantt cell formatters, never 4.014916666666666 d
+  { const row = { tf: 1, tfH: 32.119333333333, tfD: 4.014916666667, free: 1, freeH: -8, freeD: -1, finFloat: 1, finFloatH: 32.1, finFloatD: 4.01, dayH: 8 };
+    eq(floatCells(row, 'd'), { tf: '4.01d', ff: '−1d' }, 'days: 2 decimals like the Gantt, signed free float with a true minus');
+    eq(floatCells(row, 'h'), { tf: '32.12h', ff: '−8h' }, 'hours');
+    eq(floatCells(null, 'd'), { tf: '—', ff: '—' }, 'no Spider row: dash');
+    eq(floatCells({ ...row, freeH: 0, freeD: 0 }, 'd').ff, '0d', 'zero free float');
+  }
+}
+
 // ---------------------------------------------------------------- F49 formula language
 section('F49 formula language and user fields');
 {
