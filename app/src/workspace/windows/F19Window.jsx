@@ -37,7 +37,7 @@ export default function F19Window({ api, props, close }) {
   const set = (patch) => setD(x => ({ ...x, ...patch }));
   const setR = (patch) => setD(x => ({ ...x, rcs: { ...x.rcs, ...patch } }));
   const dirty = JSON.stringify(normalizeCalcOptions(d)) !== JSON.stringify(saved) || !sameRcs(d.rcs, liveRcs(app)) || (!!savedRcs && !sameRcs(d.rcs, savedRcs));
-  const profile = app.calcProfile ? app.calcProfile() : 'day';
+  const profile = app.calcProfile ? app.calcProfile() : 'day', spider = profile === 'spider';
   const avail = app.calcAvail ? app.calcAvail() : { spider: false, xer: false };
   const xer = app._custom && app.project && app.project.key === 'custom' ? app._custom.xer : null;
   const day0 = app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15);
@@ -118,9 +118,9 @@ export default function F19Window({ api, props, close }) {
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.s_note')}</div>
             </Sec>
             <Sec title={t('ws.opts.direction')}>
-              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: true, title: t('ws.c4.not_in_engine') }]} testid="f19-cpm-dir" />
+              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} testid="f19-cpm-dir" />
               <div style={{ height: 6 }} />
-              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: true, title: t('ws.c4.not_in_engine') }]} />
+              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />
             </Sec>
           </div>
           <Sec title={t('ws.opts.chain')}>
@@ -191,13 +191,13 @@ export default function F19Window({ api, props, close }) {
           </div>
           <div className="c4-grid">
             <Sec title={t('ws.opts.direction')}>
-              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: true, title: t('ws.c4.not_in_engine') }]} testid="f19-dir" />
+              <Radio value={d.direction} onChange={(v) => set({ direction: v })} options={[{ v: 'forward', label: t('ws.opts.d_fwd') }, { v: 'backward', label: t('ws.opts.d_bwd'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} testid="f19-dir" />
               <div style={{ height: 6 }} />
-              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: true, title: t('ws.c4.not_in_engine') }]} />
+              <Radio value={d.asap} onChange={(v) => set({ asap: v })} options={[{ v: 'asap', label: 'ASAP' }, { v: 'alap', label: 'ALAP', no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />
               <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.opts.d_bwd')}, ALAP: {t('ws.c4.not_in_engine')}</div>
             </Sec>
             <Sec title={t('ws.opts.restore')}>
-              <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: true, title: t('ws.c4.not_in_engine') }]} />
+              <Radio value={d.restoreBroken} onChange={(v) => set({ restoreBroken: v })} options={[{ v: 'none', label: t('ws.opts.r_none') }, { v: 'inProgress', label: t('ws.opts.r_prog'), no: !spider, title: spider ? '' : t('ws.opts.spider_only') }]} />
               <Check off checked={false} label={t('ws.opts.adjust')} sub={tag('adjustDurations')} />
               <Check off checked={false} label={t('ws.opts.cancel_adjust')} sub={tag('cancelAdjust')} />
               <Check off checked={false} label={t('ws.opts.most_likely')} sub={tag('mostLikely')} />

@@ -5,7 +5,8 @@
 //   startLevel(api, rcs, { onProgress, onDone }, { log, defer, interval })  -> { mode, cancel() }
 //     onProgress({ pct, done, total, label })   onDone(run)   run = the recorded run ({ status, method, ms, seed, picked, cancelled, timedOut ... })
 import { evaluate, runCommand, peaksOf, costsOf } from './calcCommands.js';
-import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, setResourceLevelling, levelledResources } from './calcOptions.js';
+import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsLevelExtras, setResourceLevelling, levelledResources } from './calcOptions.js';
+import { previousVersionOf } from '../../analysis/parity/spiderLevel.js';
 import { startVariantSearch, searchOptions } from './rscSearch.js';
 
 /** What a levelling run switches on afterwards: [{ do: 'gantt', key, value } | { do: 'open', id, props }]. Fill reason of delay (F19) = the F53 reason column of the Gantt. */
@@ -22,7 +23,8 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 export function startLevel(api, rcs0, hooks = {}, o = {}) {
   const app = api.app, rcs = normalizeRcsOptions(rcs0);
   const profile = app.calcProfile ? app.calcProfile() : 'day';
-  const m = rcsMethod(rcs.method, profile);
+  const prevRun = app.spiderRunOf ? app.spiderRunOf(app.leveled) : null; // the Spider plan on screen = the Previous version
+  const m = rcsMethod(rcs.method, profile, { previous: !!prevRun });
   const calc = normalizeCalcOptions(api.ext ? api.ext('F19') : null);
   const done = (run) => {
     if (run && run.status === 'ok') for (const f of levelFollowUps(rcs, calc)) { try { if (f.do === 'gantt' && app.gtSet) app.gtSet(f.key, f.value); else if (f.do === 'open' && api.open) api.open(f.id, f.props); } catch { /* a follow-up never fails the run */ } }
@@ -47,12 +49,14 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
     }
   }
   const seed = (app.tw ? app.tw().seed : null) ?? 12;
+  const extras = profile === 'spider' ? rcsLevelExtras(rcs) : {};
+  const from = rcs.method === 'previous' && prevRun ? { previous: previousVersionOf(prevRun) } : {};
   const t0 = now();
   const big = app.project.activities.length >= 2000;
   if (m.run === 'airl' || m.run === 'spider-advance' || (big && m.run === 'spider-variants')) {
     const best = m.run === 'spider-variants';
     const go = (plan) => {
-      const r = runCommand(api, 'level', { level: { variant: best ? 'best' : 'advance', field: rcs.field, direction: rcs.direction } }, { plan });
+      const r = runCommand(api, 'level', { level: { variant: best ? 'best' : 'advance', field: rcs.field, direction: rcs.direction, ...extras, ...from } }, { plan });
       done(record({ status: r.status, ms: plan ? Math.round((now() - t0) * 10) / 10 : r.ms, seed, engineRun: m.run, ...(best && plan.picked ? { picked: plan.picked.field + (plan.picked.direction === 'desc' ? '-' : '') } : {}) }));
     };
     // NFR-003: from 2,000 activities (the bound of state/schedule.js levelAsync) the plan is made in a worker (the AIRL plan in the engine
@@ -63,7 +67,7 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
       let off = false;
       const end = (run) => { if (!off) { off = true; done({ status: 'aborted', method: rcs.method, ...run }); } };
       (m.run === 'airl' ? import('./engineJob.js').then(M => M.engineAsync({ op: 'level', project: p, order }))
-        : app.spiderRunAsync({ variant: best ? 'best' : 'advance', field: rcs.field, direction: rcs.direction })).then(
+        : app.spiderRunAsync({ variant: best ? 'best' : 'advance', field: rcs.field, direction: rcs.direction, ...extras, ...from })).then(
         (plan) => { if (off) return; if (app.project !== p || app.order !== order) return end({ cancelled: true }); off = true; go(plan); },
         (e) => end({ error: String((e && e.message) || e) }));
       return { mode: 'worker', cancel: () => end({ cancelled: true }) };
@@ -74,14 +78,14 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   if (m.run === 'spider-variants') {
     let finished = false;
     const h = startVariantSearch(app.project, {
-      budgetMs: rcs.budgetMs, defer: o.defer,
+      budgetMs: rcs.budgetMs, defer: o.defer, extra: extras,
       onProgress: (p) => hooks.onProgress && hooks.onProgress({ pct: Math.round((p.done / p.total) * 100), done: p.done, total: p.total, label: p.best ? p.best.name : '' }),
       onDone: (out) => {
         if (finished) return; finished = true;
         if (!out.best) { done(record({ status: 'aborted', ms: now() - t0, error: out.error || 'no variant could be levelled' })); return; }
         // run to the end: the app's own "best of variants" (same result, labelled as such); stopped early: the best variant found so far
-        if (!out.cancelled && !out.timedOut) app.spiderLevelRun({ variant: 'best' });
-        else app.spiderLevelRun(searchOptions(out.best));
+        if (!out.cancelled && !out.timedOut) app.spiderLevelRun({ variant: 'best', ...extras });
+        else app.spiderLevelRun(searchOptions(out.best, extras));
         done(record({ status: 'ok', ms: Math.round((now() - t0) * 10) / 10, seed, engineRun: m.run, picked: out.best.name, variantsDone: out.done, variantsTotal: out.total, cancelled: out.cancelled, timedOut: out.timedOut }));
       },
     });
