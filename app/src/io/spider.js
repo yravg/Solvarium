@@ -110,6 +110,8 @@ function readCalendars(sp, warnings) {
 const hmMin = (s) => { const m = String(s ?? '').trim().match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
 export const SPIDER_VIRTUAL = new Set(['00Str', '00Fin']); // Spider's automatic start / finish milestones: no logic of their own
 
+const mergeOverlap = (iv) => iv.slice().sort((a, b) => a[0] - b[0]).reduce((out, [s, f]) => { const l = out[out.length - 1]; if (l && s < l[1]) l[1] = Math.max(l[1], f); else out.push([s, f]); return out; }, []);
+
 export function readSpiderCalendarModel(sp, warnings = []) {
   sp = parseSpiderJSON(sp);
   const weekRows = new Map((sp.weeks || []).map(w => [str(w.Code), w]));
@@ -128,7 +130,8 @@ export function readSpiderCalendarModel(sp, warnings = []) {
     if (weeks[code]) return;
     const hours = DAY_KEYS.map(k => num(hoursRow[k]));
     // a weekday without `days` rows works one block of its hours from 08:00 (24 h: from 00:00); with rows, exactly those intervals
-    const days = hours.map((h, wd) => (ivals[code] && ivals[code][wd] ? ivals[code][wd].slice().sort((a, b) => a[0] - b[0]) : h > 0 ? [[Math.min(480, 1440 - Math.round(h * 60)), Math.min(480, 1440 - Math.round(h * 60)) + Math.round(h * 60)]] : []));
+    // (SP lists a week's rows once per calendar sharing it, so identical rows can repeat: overlapping rows are merged, never counted twice)
+    const days = hours.map((h, wd) => (ivals[code] && ivals[code][wd] ? mergeOverlap(ivals[code][wd]) : h > 0 ? [[Math.min(480, 1440 - Math.round(h * 60)), Math.min(480, 1440 - Math.round(h * 60)) + Math.round(h * 60)]] : []));
     weeks[code] = { code, name, hours, days };
   };
   for (const w of sp.weeks || []) addWeek(str(w.Code), str(w.Name, str(w.Code)), w);
