@@ -92,7 +92,7 @@ export default {
   "spider.rebuild_failed": "Spider ビューを再構築できませんでした：{reason}", "spider.rebuild_too_big": "再構築したソースが大きすぎて保持できません", "spider.parity_hd": "SPIDER パリティ",
   "spider.parity_sub": "ライブ計算と、Spider がファイルに書き出した値との比較 · 許容差 {tol} 時間", "spider.parity_state_passed": "合格 · 100 %", "spider.parity_state_failed": "差異あり",
   "spider.parity_state_edited": "インポート後に編集", "spider.parity_state_stale": "古い", "spider.parity_state_nothing": "比較対象なし",
-  "spider.parity_nothing": "このファイルには Spider が計算した値（日付、フロート、drag）がないため、比較するものがありません。", "spider.parity_edited": "インポート後に {n} 件の編集：ファイルの値はそれ以前のスケジュールを表すため、差異があるのは想定どおりです。", "spider.parity_stale_export": "古いエクスポート：未着手の作業 {of} 件中 {n} 件が、ファイル内でデータ日付（{dataDate}）より前の開始日を持っています（最も早いのは {exportedStart}）。Spider はこれらの値を別のデータ日付で計算したため、このファイルでは再現できません。", "spider.parity_activities": "作業",
+  "spider.parity_nothing": "このファイルには Spider が計算した値（日付、フロート、drag）がないため、比較するものがありません。", "spider.parity_edited": "インポート後に {n} 件の編集：ファイルの値はそれ以前のスケジュールを表すため、差異があるのは想定どおりです。", "spider.parity_stale_export": "古いエクスポート：未開始の作業 {of} 件中 {n} 件が、ファイル内でデータ日付（{dataDate}）より前の開始日を持っています（最も早いのは {exportedStart}）。Spider はこれらの値を異なるデータ日付で計算したため、このファイルでは再現できません。", "spider.parity_activities": "作業",
   "spider.pf_ES": "最早開始", "spider.pf_EF": "最早終了", "spider.pf_LS": "最遅開始",
   "spider.pf_LF": "最遅終了", "spider.pf_TF": "総フロート", "spider.pf_FF": "フリーフロート",
   "spider.pf_crit": "クリティカル", "spider.pf_drag": "DRAG", "spider.pp_start": "プロジェクト開始",
