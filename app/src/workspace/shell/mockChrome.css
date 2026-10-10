@@ -1,0 +1,61 @@
+/* Mockup v3 chrome (four-panel-layout-mock.html): rails, icon ribbon, navigator, strips. Loaded after shell.css. */
+.ic { flex: none; display: block; }
+
+.ws-rail.ws-rail2 { gap: 2px; padding: 8px 0; }
+.ws-rail2 button.slot2 { width: 38px; height: 38px; border: 0; border-radius: 9px; }
+.ws-rail2 button.slot2 svg { width: 20px; height: 20px; }
+.ws-rail2 button.slot2.active::before { left: 0; top: 9px; bottom: 9px; }
+.ws-rail2 .slot2 .num { display: none; }
+.ws-rail2 .slot2 .badge { top: 1px; right: 0; left: auto; min-width: 16px; height: auto; padding: 0 5px; border: 0; border-radius: 9px; font: 600 10px/14px var(--font-mono); background: var(--warn-ink); box-sizing: border-box; }
+.ws-rail2 .slot2 .badge.bad { background: var(--bad-ink); }
+.ws-rail .sep { width: 24px; margin: 4px 0; }
+
+.ws-insp-icons { overflow-x: hidden; overflow-y: auto; }
+.ws-insp-icons .ib { border: 0; border-radius: 9px; }
+.ws-insp-icons .ib svg { width: 19px; height: 19px; }
+.ws-insp-icons .ib.on::after { right: 0; top: 9px; bottom: 9px; }
+.ws-insp-icons .hr { width: 24px; height: 1px; background: var(--line); margin: 4px 0; flex: none; }
+.ws-insp-icons .ib .bd { top: 1px; left: 1px; right: auto; min-width: 16px; height: auto; padding: 0 5px; border: 0; border-radius: 9px; font: 600 10px/14px var(--font-mono); background: var(--accent); }
+
+.ws-nav { position: relative; }
+.ws-nav-hd, .ws-pan-hd { height: 36px; padding: 0 6px 0 12px; gap: 6px; border-bottom: 1px solid var(--line); box-sizing: border-box; }
+.ws-nav-hd .ttl, .ws-pan-hd .ttl { font: 600 12px var(--font-sans); letter-spacing: .02em; text-transform: none; color: var(--text); display: flex; align-items: center; gap: 7px; }
+.ws-nav-hd .ttl .n { font: 500 11px var(--font-mono); color: var(--muted); letter-spacing: 0; }
+.ws-nav-hd .ib, .ws-pan-hd .ib { width: 26px; height: 26px; border: 0; border-radius: 6px; }
+.ws-nav-hd .ib.on { background: var(--accent-soft); color: var(--accent-ink); }
+.grip-v { position: absolute; top: 0; bottom: 0; right: -3px; width: 6px; cursor: col-resize; z-index: 5; }
+.grip-v:hover { background: var(--accent-soft); }
+
+.ws-nav-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1; padding: 7px 4px; }
+.ws-nav-tools { margin: 8px 8px 4px; padding: 0; gap: 4px; }
+.ws-nav-find { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; border: 1px solid var(--line-2); border-radius: 9px; padding: 4px 8px; background: #fff; color: var(--muted); }
+.ws-nav-find input { border: 0; background: transparent; padding: 0; border-radius: 0; }
+.ws-nav-find input:focus { outline: none; }
+.ws-nav-row { height: 28px; border-radius: 7px; }
+.ws-nav-row.sel { background: var(--accent); color: #fff; box-shadow: none; }
+.ws-nav-row.sel .aid, .ws-nav-row.sel .lb, .ws-nav-row.sel .cnt, .ws-nav-row.sel .cnt .cr { color: #fff; }
+.ws-nav-row.sel .mini { background: rgba(255,255,255,.35); }
+.ws-nav-row.sel .mini i { background: #fff; }
+
+.ribbon.icons { background: var(--card); border-bottom: 1px solid var(--line); min-height: 34px; padding: 4px 10px; gap: 4px 8px; align-items: center; }
+.ribbon.icons .tbx { background: var(--panel); border-radius: 7px; }
+.ribbon.icons .grip { width: 8px; height: 18px; align-self: center; opacity: .55; background: radial-gradient(circle, var(--muted) 1px, transparent 1.3px) 0 0 / 4px 4px; }
+.ribbon.icons .cmd { width: 26px; min-width: 26px; max-width: 26px; height: 26px; padding: 0; flex-direction: row; border-radius: 5px; gap: 0; }
+.wq-strip .btn { height: 26px; }
+.an-strip .seg .pill { height: 24px; box-sizing: border-box; }
+.ribbon.icons .cmd svg { width: 16px; height: 16px; }
+.ribbon:not(.icons) .cmd svg { width: 18px; height: 18px; }
+.ribbon.icons .tbd { border-radius: 5px; display: grid; place-items: center; padding: 0; }
+.ribbon.icons .tbd.all { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 7px; background: var(--panel); }
+.ribbon .rb-menus-btn { height: 26px; border-radius: 7px; padding: 0 8px; gap: 5px; background: var(--panel); font: 600 12px var(--font-sans); }
+.gt-toolbar.tool .seg button, .gt-toolbar.tool .btn { display: inline-flex; align-items: center; gap: 6px; }
+
+.an-strip { gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); align-items: center; }
+.an-strip .seg { border: 0; background: transparent; gap: 5px; padding: 0; border-radius: 0; }
+.an-strip .seg .pill { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 3px 11px; height: auto; font: 600 12px var(--font-sans); color: var(--text); }
+.an-strip .seg .pill.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.an .an-strip .tag { display: inline-flex; align-items: center; gap: 6px; font: 600 10px var(--font-mono); letter-spacing: 0; padding: 1px 6px; border-radius: 5px; border: 0; height: auto; background: var(--card-2); color: var(--muted); }
+.an .an-strip .tag.ok { background: var(--ok-ink); color: #fff; }
+.an .an-strip .tag.bad { background: var(--bad-ink); color: #fff; }
+.an .an-strip .tag.warn { background: var(--warn-ink); color: #fff; }
+.an .an-strip .tag .dot { background: currentColor; }

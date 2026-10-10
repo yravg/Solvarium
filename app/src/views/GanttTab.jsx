@@ -1,5 +1,6 @@
 import WsEmbed from '../workspace/components/WsEmbed.jsx';
 import React from 'react';
+import { createPortal } from 'react-dom';
 import LazyBoundary from './LazyBoundary.jsx';
 const WhyPanel = React.lazy(() => import('./WhyPanel.jsx')); // F53: loads when a date is first explained
 import sx from '../util/sx.js';
@@ -10,6 +11,8 @@ let crit = null, critLoading = null;
 export const loadCrit = () => critLoading || (critLoading = import('./GanttCrit.jsx').then(m => { crit = m; }, () => { critLoading = null; }));
 
 import { tr, isRtl, useLocale } from '../i18n/index.js';
+import { G } from '../workspace/shell/glyphs.jsx';
+const MODE_IC = { act: 'gantt', res: 'users', tl: 'clock', mat: 'layers' };
 import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
@@ -196,58 +199,51 @@ export default function GanttTab({ v, ctx, app }) {
   const [playOpen, setPlayOpen] = React.useState(false);
   const playing = !!(ctx && ctx.an && ctx.an.timecost && ctx.an.timecost.playing);
   const critPathOn = v.gtLayoutId === 'b:critical';
-  const tbBtn = { fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none' };
-  const body = (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
-      <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-
-        <div className="gt-toolbar" data-testid="gantt-toolbar" style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid #EAE0CC', flex: 'none', flexWrap: 'nowrap', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'thin' }}>
-          <span title={v.gtCaption} style={{ fontFamily: mono, fontSize: 10, fontWeight: 600, letterSpacing: '.13em', color: '#5C6B60', flex: 'none' }}>GANTT</span>
+  const toolSlot = typeof document !== 'undefined' ? document.getElementById('gantt-tool-slot') : null;
+  const tool = (
+        <div className="gt-toolbar tool" data-testid="gantt-toolbar" aria-label={v.gtCaption}>
           {v.gtFocus && v.gtFocus.back ? (
-            <button type="button" onClick={v.gtFocus.back.onClick} data-testid="gantt-back-chip"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, border: '1px solid #9FB8A6', background: '#E6EFE7', color: '#2F6B4F', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            <button type="button" className="btn" onClick={v.gtFocus.back.onClick} data-testid="gantt-back-chip">
               <span aria-hidden="true">←</span> {v.gtFocus.back.label}
             </button>
           ) : null}
           {v.gtFocus ? (
-            <button type="button" onClick={v.gtFocus.onClear} data-testid="gantt-focus-chip" title={tr('gantttab.clear_the_filter_and_show_every_activity')}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, border: '1px solid #C88A2D', background: '#FBF1DF', color: '#7A5314', cursor: 'pointer', maxWidth: 420, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tr('gantttab.filter', { v0: v.gtFocus.label || tr('gantttab.selection'), v1: v.gtFocus.n ? (v.gtFocus.n !== v.gtFocus.of ? tr('gantttab.n_of_activities', { n: v.gtFocus.n, of: v.gtFocus.of }) : tr('gantttab.n_activities', { n: v.gtFocus.n })) : tr('gantttab.none_of_ids_are_in_this_project', { of: v.gtFocus.of }) })}{' '}<span aria-hidden="true">✕</span>
+            <button type="button" className="btn" onClick={v.gtFocus.onClear} data-testid="gantt-focus-chip" title={tr('gantttab.clear_the_filter_and_show_every_activity')}>{tr('gantttab.filter', { v0: v.gtFocus.label || tr('gantttab.selection'), v1: v.gtFocus.n ? (v.gtFocus.n !== v.gtFocus.of ? tr('gantttab.n_of_activities', { n: v.gtFocus.n, of: v.gtFocus.of }) : tr('gantttab.n_activities', { n: v.gtFocus.n })) : tr('gantttab.none_of_ids_are_in_this_project', { of: v.gtFocus.of }) })}{' '}<span aria-hidden="true">✕</span>
             </button>
           ) : null}
-          <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3, flex: 'none' }}>
-            {v.gtModeChips.map(mc => <button key={mc.key} data-testid={"gantt-mode-" + mc.key} onClick={mc.onClick} style={sx(mc.style)}>{mc.label}</button>)}
+          <div className="seg">
+            {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={"gantt-mode-" + mc.key} onClick={mc.onClick}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}{mc.label}</button>)}
           </div>
           {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
-          {v.gtActMode && v.gtLayoutPick ? <button type="button" data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))} style={{ ...tbBtn, borderColor: critPathOn ? '#D9482B' : '#D8CDB8', background: critPathOn ? '#D9482B' : 'transparent', color: critPathOn ? '#FFF3E8' : '#5C6B60' }}>{tr('ws.rvux.crit_path')}</button> : null}
-          <select data-testid="gantt-zoom-select" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} value={v.gtZoomKey || ''} onChange={e => { const z = v.gtZoomChips.find(x => x.key === e.target.value); if (z) z.onClick(); }} style={{ fontSize: 11, padding: '3px 6px', border: '1px solid #D8CDB8', borderRadius: 5, background: '#FBF7EE', color: '#3E4B41', flex: 'none' }}>
+          {v.gtActMode && v.gtLayoutPick ? <button type="button" className={'btn' + (critPathOn ? ' bad' : '')} data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))}><G n="flag" s={14} />{tr('ws.rvux.crit_path')}</button> : null}
+          <select className="btn" data-testid="gantt-zoom-select" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} value={v.gtZoomKey || ''} onChange={e => { const z = v.gtZoomChips.find(x => x.key === e.target.value); if (z) z.onClick(); }}>
             {v.gtZoomKey == null ? <option value="">{tr('ws.rvux.timescale')}</option> : null}
             {v.gtZoomChips.map(z => <option key={z.key} value={z.key}>{z.label}</option>)}
           </select>
-          {ctx && v.gtActMode ? <button type="button" data-testid="gantt-play-strip" aria-expanded={playOpen || playing} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))} style={{ ...tbBtn, background: playOpen || playing ? '#EFE6D4' : 'transparent' }}>{playing ? '⏸' : '▶'} {tr('ws.rvux.playback')} {playOpen || playing ? '▴' : '▾'}</button> : null}
-          <div style={{ width: 1, height: 20, background: '#E0D6C2', flex: 'none' }} />
-          {ctx && v.gtActMode ? <button type="button" data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid ' + (critOn ? '#D9482B' : '#D8CDB8'), background: critOn ? '#D9482B' : 'transparent', color: critOn ? '#FFF3E8' : '#5C6B60', cursor: 'pointer' }}>{tr('gantt.crit_toggle')}</button> : null}
-          {v.gtHasWbs ? <button onClick={v.gtWbsToggle} style={sx(v.gtWbsStyle)}>{v.gtWbsLabel}</button> : null}
+          {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /> {tr('ws.rvux.playback')} <G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
+          {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' bad' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')}>{tr('gantt.crit_toggle')}</button> : null}
+          {v.gtHasWbs ? <button type="button" className={'btn' + (v.gtWbsOn ? ' ink' : '')} onClick={v.gtWbsToggle}>{v.gtWbsLabel}</button> : null}
           {v.gtTlMode ? (
-            <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }} data-testid="tl-style">
-              {v.gtTlStyleChips.map(sc => <button key={sc.key} onClick={sc.onClick} style={sx(sc.style)}>{sc.label}</button>)}
+            <div className="seg" data-testid="tl-style">
+              {v.gtTlStyleChips.map(sc => <button key={sc.key} type="button" onClick={sc.onClick} style={sx(sc.style)}>{sc.label}</button>)}
             </div>
           ) : null}
           {v.gtTlMode ? (
-            <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }}>
-              {v.gtTlLaneChips.map(lc => <button key={lc.key} onClick={lc.onClick} style={sx(lc.style)}>{lc.label}</button>)}
+            <div className="seg">
+              {v.gtTlLaneChips.map(lc => <button key={lc.key} type="button" onClick={lc.onClick} style={sx(lc.style)}>{lc.label}</button>)}
             </div>
           ) : null}
-          <button type="button" data-testid="gantt-settings-open" onClick={v.gtPanelOpenFn} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>{tr('gs.open')}</button>
-          {v.gtActMode || v.gtTlMode ? <button onClick={v.gtLinksToggle} style={sx(v.gtLinksStyle)}>{v.gtLinksLabel}</button> : null}
-          {v.gtP6Toggle && v.gtActMode ? <button type="button" data-testid="gantt-p6-toggle" aria-pressed={v.gtP6Toggle.on} onClick={v.gtP6Toggle.onClick} title={v.gtP6Toggle.title} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid ' + (v.gtP6Toggle.on ? '#14332C' : '#D8CDB8'), background: v.gtP6Toggle.on ? '#14332C' : 'transparent', color: v.gtP6Toggle.on ? '#F2EBDD' : '#5C6B60', cursor: 'pointer' }}>{v.gtP6Toggle.label}</button> : null}
+          <button type="button" className="btn" data-testid="gantt-settings-open" onClick={v.gtPanelOpenFn}>{tr('gs.open')}</button>
+          {v.gtActMode || v.gtTlMode ? <button type="button" className={'btn' + (v.gtLinksOn ? ' ink' : '')} onClick={v.gtLinksToggle}>{v.gtLinksLabel}</button> : null}
+          {v.gtP6Toggle && v.gtActMode ? <button type="button" className={'btn' + (v.gtP6Toggle.on ? ' ink' : '')} data-testid="gantt-p6-toggle" aria-pressed={v.gtP6Toggle.on} onClick={v.gtP6Toggle.onClick} title={v.gtP6Toggle.title}>{v.gtP6Toggle.label}</button> : null}
           {v.gtSpActive && v.gtActMode ? (
-            <div style={{ display: 'flex', gap: 3, background: '#EFE6D4', borderRadius: 7, padding: 3 }} data-testid="gt-unit" title={tr('spider.unit_title')}>
+            <div className="seg" data-testid="gt-unit" title={tr('spider.unit_title')}>
               {v.gtSpUnitChips.map(u => <button key={u.key} type="button" data-testid={'gt-unit-' + u.key} onClick={u.onClick} title={u.title} style={sx(u.style)}>{u.label}</button>)}
             </div>
           ) : null}
           {v.gtSpActive && v.gtActMode && v.gtSpChooser ? (
             <div style={{ position: 'relative' }}>
-              <button type="button" data-testid="gt-cols-open" aria-expanded={colsOpen ? 'true' : 'false'} onClick={() => setColsOpen(o => !o)} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: colsOpen ? '#EFE6D4' : 'transparent', color: '#5C6B60', cursor: 'pointer' }}>{tr('spider.columns')} ▾</button>
+              <button type="button" className={'btn' + (colsOpen ? ' on' : '')} data-testid="gt-cols-open" aria-expanded={colsOpen ? 'true' : 'false'} onClick={() => setColsOpen(o => !o)}>{tr('spider.columns')} ▾</button>
               {colsOpen ? (
                 <div className="export-menu left" data-testid="gt-cols-menu" style={{ width: 300, zIndex: 60 }}>
                   <GanttColChooser c={v.gtSpChooser} />
@@ -255,20 +251,23 @@ export default function GanttTab({ v, ctx, app }) {
               ) : null}
             </div>
           ) : null}
-          {v.gtSort && v.gtSort.key && v.gtActMode ? <button type="button" data-testid="gt-sort-chip" onClick={v.gtSort.onClear} title={tr('spider.sort_clear')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #C88A2D', background: '#FBF1DF', color: '#7A5314', cursor: 'pointer' }}>{v.gtSort.label} ✕</button> : null}
+          {v.gtSort && v.gtSort.key && v.gtActMode ? <button type="button" className="btn" data-testid="gt-sort-chip" onClick={v.gtSort.onClear} title={tr('spider.sort_clear')}>{v.gtSort.label} ✕</button> : null}
           {v.gtTlMode ? (
-            <button onClick={v.gtTlExportPng} title={tr('gantttab.download_the_timeline_as_a_png_image')}
-              style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ PNG</button>
+            <button type="button" className="btn" onClick={v.gtTlExportPng} title={tr('gantttab.download_the_timeline_as_a_png_image')}>⤓ PNG</button>
           ) : null}
           {v.gtActMode && v.gtSetBaseline ? (
-            <button onClick={v.gtSetBaseline} title={tr('gantttab.set_change_baseline_to_current_schedule')}
-              style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>
+            <button type="button" className="btn" onClick={v.gtSetBaseline} title={tr('gantttab.set_change_baseline_to_current_schedule')}>
               {v.gtHasChangeBaseline ? '↻ baseline' : tr('gantttab.set_baseline')}
             </button>
           ) : null}
           {v.gtActMode ? <input type="range" data-testid="gantt-zoom-slider" title={v.gtPpdValue + ' px/day'} min={Math.log(0.2)} max={Math.log(200)} step={0.02} value={Math.log(Math.max(0.2, v.gtPpdValue))} onChange={e => v.gtPpdSlider(+Math.exp(+e.target.value).toFixed(2))} style={{ width: 90 }} /> : null}
-          {v.gtActMode ? <button type="button" data-testid="gantt-export-svg" onClick={v.gtExportSvg} title={tr('gs.exportSvg')} style={{ fontSize: 11, fontWeight: 600, padding: '4px 10px', borderRadius: 5, border: '1px solid #D8CDB8', background: 'transparent', color: '#5C6B60', cursor: 'pointer' }}>⤓ SVG</button> : null}
+          {v.gtActMode ? <button type="button" className="btn" data-testid="gantt-export-svg" onClick={v.gtExportSvg} title={tr('gs.exportSvg')}>⤓ SVG</button> : null}
         </div>
+  );
+  const body = (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
+      {toolSlot ? createPortal(tool, toolSlot) : tool}
+      <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <WsEmbed app={app} kind="selector" />
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
 

@@ -120,7 +120,7 @@ await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
 await page.screenshot({ path: join(process.env.TEMP || tmpdir(), 'v3-quick.png'), clip: { x: 0, y: 0, width: 1920, height: 190 } });
 await page.setViewportSize({ width: 1500, height: 900 });
-ok(!(await page.locator('.gt-row .qa-lbl').isVisible()), 'QUICK text is hidden under a narrow width');
+ok(await page.locator('.gt-row .qa-lbl').isVisible(), 'QUICK text stays at 1500 px, the width the mock header is drawn at');
 const rowH = () => page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect().height));
 const fits = () => page.$eval('[data-testid="hdr-quick"]', q => { const r = q.getBoundingClientRect(), p = q.parentElement.getBoundingClientRect(); return r.right <= p.right + 1 && q.querySelector('.qa-add').getBoundingClientRect().right <= r.right; });
 const withPins = await rowH();

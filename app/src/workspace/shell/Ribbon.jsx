@@ -4,7 +4,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
-import { ribbonModel, fuseStrip, ICONS, barOrder, moveBar } from '../logic/ribbon.js';
+import { ribbonModel, fuseStrip, barOrder, moveBar, dropEdge } from '../logic/ribbon.js';
+import { G } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';
 import { runAct, itemClick } from './barActions.js';
 import { usePinMenu } from './QuickPins.jsx';
@@ -15,6 +16,7 @@ import UndoMenu from '../../views/UndoMenu.jsx';
 import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse } from '../logic/fusePref.js';
 import { useRibbonPref, setRibbon, setPeek } from '../logic/ribbonPref.js';
+import { getPanels } from '../logic/panels.js';
 import { menusDropdown } from '../logic/ribbonMenus.js';
 import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
@@ -25,7 +27,13 @@ export const ribbonGroup = (app) => {
   return r && r.tab === cur ? r.g : HN.groupOf(cur) || 'plan';
 };
 
-const Svg = ({ d }) => <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+const IC = {
+  cpm: 'cpm', level: 'level', peaks: 'peaks', costs: 'dollar', opt: 'spark', reset: 'history', gantt: 'gantt', tl: 'clock', sim: 'play',
+  res: 'users', proj: 'folder', dash: 'bars', data: 'doc', drag: 'trend', valid: 'check', cmp: 'sort', mc: 'shield', ag: 'spark', mod: 'sliders',
+  how: 'help', rep: 'doc', lay: 'views', und: 'undo', rdo: 'redo', save: 'save', dock: 'panes', all: 'layers', fx: 'clip', m_project: 'folder',
+  m_gantt: 'gantt', m_action: 'flag', m_filter: 'filter', m_calc: 'calc', m_view: 'eye', m_window: 'panes', m_help: 'help', feat: 'layers',
+};
+const Ico = ({ n, s = 18 }) => <G n={IC[n] || 'clip'} s={s} />;
 
 // the tiles' dark-on-cream value colours, lightened for the dark row (the neutral dark ink takes the row's default)
 const KC = { '#2F6B4F': '#8FD6B0', '#B4451F': '#FFA27F', '#C88A2D': '#E9B866', '#D9482B': '#FF8A6B' };
@@ -51,7 +59,13 @@ export function GroupTabs({ app, v, tabs }) {
   React.useEffect(() => { const f = () => setWidth(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   const { shown, more } = HN.visibleGroups(width), cur = ribbonGroup(app), open = app.state.menu;
   const rp = useRibbonPref();
-  const pick = (gid) => { if (rp.collapsed) setPeek(true); app.setState(s => ({ ribbonGrp: { g: gid, tab: s.tab }, menu: null, exportOpen: false, twOpen: false })); };
+  const pick = (gid) => {
+    if (rp.collapsed) setPeek(true);
+    const last = getPanels().get('header').last || {};
+    const next = HN.groupPick(gid, app.state.tab, last);
+    app.setState({ ribbonGrp: { g: next.g, tab: next.tab }, menu: null, exportOpen: false, twOpen: false });
+    if (next.tab !== app.state.tab && tabs[next.tab]) tabs[next.tab].onClick();
+  };
   const key = (e) => {
     const row = [...e.currentTarget.closest('.hdr-groups').querySelectorAll('button.grp')], i = row.indexOf(e.currentTarget);
     if (e.key === 'ArrowRight') { e.preventDefault(); row[(i + 1) % row.length].focus(); } else if (e.key === 'ArrowLeft') { e.preventDefault(); row[(i - 1 + row.length) % row.length].focus(); }
@@ -77,12 +91,21 @@ export function GroupTabs({ app, v, tabs }) {
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+// Ribbon / Icons and the fold, after the status chips (the mock's tab row: groups, chips, then the switch).
+export function RibbonMode() {
+  const rp = useRibbonPref();
+  return (
+    <>
       <span className="rb-mode" role="group" aria-label={tr('ws.rb.mode')}>
         <button type="button" className={!rp.icons ? 'on' : ''} data-testid="rb-mode-ribbon" aria-pressed={!rp.icons ? 'true' : 'false'} title={tr('ws.rb.mode_ribbon_tip')} onClick={() => setRibbon({ icons: false })}>{tr('ws.rb.mode_ribbon')}</button>
         <button type="button" className={rp.icons ? 'on' : ''} data-testid="rb-mode-icons" aria-pressed={rp.icons ? 'true' : 'false'} title={tr('ws.rb.mode_icons_tip')} onClick={() => setRibbon({ icons: true, collapsed: false })}>{tr('ws.rb.mode_icons')}</button>
       </span>
-      <button type="button" className="gtab rb-collapse" data-testid="rb-collapse" aria-pressed={rp.collapsed ? 'true' : 'false'} title={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} aria-label={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} onClick={() => setRibbon({ collapsed: !rp.collapsed })}>{rp.collapsed ? '▾' : '▴'}</button>
-    </div>
+      <button type="button" className="gtab rb-collapse" data-testid="rb-collapse" aria-pressed={rp.collapsed ? 'true' : 'false'} title={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} aria-label={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} onClick={() => setRibbon({ collapsed: !rp.collapsed })}><G n={rp.collapsed ? 'chevd' : 'chevu'} s={14} /></button>
+    </>
   );
 }
 
@@ -113,7 +136,7 @@ function Cmd({ it, app, tabs, dis, m }) {
     return (
       <React.Fragment>
         <button type="button" ref={el => { m.refs.current[k] = el; }} className={'cmd rb-cmd rb-sub' + (open ? ' on' : '')} data-testid={it.testid} title={it.tip} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>
-          <Svg d={ICONS[it.icon] || ICONS.fx} /><span>{it.label} {'▾'}</span>
+          <Ico n={it.icon} /><span>{it.label} {'▾'}</span>
         </button>
         {open ? <Pop anchor={{ current: m.refs.current[k] }} items={it.rows} onPick={m.pick} onClose={m.close} testid={'rb-menu-' + it.key} width={250} /> : null}
       </React.Fragment>
@@ -122,7 +145,7 @@ function Cmd({ it, app, tabs, dis, m }) {
   const click = itemClick(it, app, tabs);
   return (
     <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '')} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} disabled={it.disabled || dis} title={it.disabled ? it.reason : it.tip} onClick={click}>
-      <Svg d={ICONS[it.icon] || ICONS.fx} /><span>{it.label}</span>{it.hint ? <kbd>{it.hint}</kbd> : null}
+      <Ico n={it.icon} /><span>{it.label}</span>{it.hint ? <kbd>{it.hint}</kbd> : null}
     </button>
   );
 }
@@ -141,7 +164,7 @@ function MenusButton({ m, featItem }) {
   return (
     <>
       <button type="button" ref={btn} className={'rb-menus-btn' + (open ? ' open' : '')} data-testid="rb-menus-btn" title={tr('ws.rb.menus_tip')} aria-label={tr('ws.rb.menus_aria')} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle('rb:menus')} onKeyDown={key}>
-        <span aria-hidden="true">{'\u2630'}</span> {tr('ws.rb.c_menus')}
+        <G n="menu" s={14} /> {tr('ws.rb.c_menus')} <G n="chevd" s={10} />
       </button>
       {menu ? createPortal(<ContextMenu menu={menu} onClose={m.close} />, document.body) : null}
     </>
@@ -150,14 +173,21 @@ function MenusButton({ m, featItem }) {
 
 // `extra` = the conditional project chips (parity, profile, units, playback, version ...) that sit at the end of the ribbon.
 // Icons mode: every group is its own toolbar (Primavera), dragged by the grip, with a chevron to hide buttons and a Toolbars list to hide groups.
-function IconBars({ app, tabs, m, ctx, rp, special }) {
+function IconBars({ app, tabs, m, ctx, rp, special, gid }) {
   const [menu, setMenu] = React.useState(null);
-  const order = barOrder(rp.order), shown = order.filter(id => !rp.hidden.includes(id));
+  const [hosts, setHosts] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const q = (edge) => document.querySelector('[data-edge="' + edge + '"]');
+    const next = { left: q('left'), right: q('right'), bottom: q('bottom') };
+    if (next.left && next.right && next.bottom) setHosts(next);
+  }, []);
+  const order = barOrder(rp.order), edges = rp.edges || {}, shown = order.filter(id => !rp.hidden.includes(id) && !edges[id] && (id === gid || id === 'edit'));
   const itemsOf = (gid) => (gid === 'edit' ? ribbonModel('schedule', ctx, tabs).filter(c => c.id === 'edit') : ribbonModel(gid, ctx, tabs).filter(c => c.id !== 'edit')).flatMap(c => c.items);
   const drag = (id) => (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    const box = e.currentTarget.closest('.ribbon');
+    const box = document.querySelector('.ribbon.icons') || e.currentTarget.closest('.ribbon');
+    if (!box) return;
     let tgt = null, after = false;
     const mv = (ev) => {
       let best = null, bd = 1e12;
@@ -170,7 +200,16 @@ function IconBars({ app, tabs, m, ctx, rp, special }) {
       if (!best) { tgt = null; return; }
       tgt = best.dataset.tb; const r = best.getBoundingClientRect(); after = ev.clientX > r.left + r.width / 2; best.classList.add(after ? 'drop-after' : 'drop-before');
     };
-    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); box.querySelectorAll('.tbx').forEach(x => x.classList.remove('drop-before', 'drop-after')); if (tgt) setRibbon({ order: moveBar(rp.order, id, tgt, after) }); };
+    const up = (ev) => {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
+      box.querySelectorAll('.tbx').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+      const edge = dropEdge({ x: ev.clientX, y: ev.clientY }, box.getBoundingClientRect(), window.innerWidth);
+      const next = { ...edges };
+      if (edge) { next[id] = edge; setRibbon({ edges: next }); return; }
+      if (next[id]) delete next[id];
+      if (tgt) setRibbon({ order: moveBar(rp.order, id, tgt, after), edges: next });
+      else if (edges[id]) setRibbon({ edges: next });
+    };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   };
   React.useEffect(() => {
@@ -189,17 +228,30 @@ function IconBars({ app, tabs, m, ctx, rp, special }) {
           <div className="tbx" key={gid} data-tb={gid} data-testid={'rb-tb-' + gid}>
             <span className="grip" title={tr('ws.rb.drag', { name: gid === 'edit' ? tr('ws.rb.c_edit') : tr('ws.hdr.g_' + gid) })} onPointerDown={drag(gid)} />
             {items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />))}
-            <button type="button" className={'tbd' + (menu && menu.id === gid ? ' on' : '')} data-testid={'rb-tb-menu-' + gid} title={tr('ws.rb.buttons')} aria-label={tr('ws.rb.buttons')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === gid ? null : { id: gid, x: r.left, y: r.bottom + 4 }); }}>{'▾'}</button>
+            <button type="button" className={'tbd' + (menu && menu.id === gid ? ' on' : '')} data-testid={'rb-tb-menu-' + gid} title={tr('ws.rb.buttons')} aria-label={tr('ws.rb.buttons')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === gid ? null : { id: gid, x: r.left, y: r.bottom + 4 }); }}><G n="chevd" s={10} /></button>
           </div>
         );
       })}
-      <button type="button" className={'tbd all' + (menu && menu.id === 'all' ? ' on' : '')} data-testid="rb-toolbars" title={tr('ws.rb.toolbars')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === 'all' ? null : { id: 'all', x: r.left, y: r.bottom + 4 }); }}>{tr('ws.rb.toolbars')} {'▾'}</button>
+      <button type="button" className={'tbd all' + (menu && menu.id === 'all' ? ' on' : '')} data-testid="rb-toolbars" title={tr('ws.rb.toolbars')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === 'all' ? null : { id: 'all', x: r.left, y: r.bottom + 4 }); }}><G n="sliders" s={14} />{tr('ws.rb.toolbars')} <G n="chevd" s={10} /></button>
       {menu ? createPortal(
         <div className="export-menu rb-tb-pop" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.min(menu.x, window.innerWidth - 240), top: menu.y, zIndex: 80, maxHeight: 360, overflow: 'auto' }}>
           {(menu.id === 'all' ? order.map(id => ({ k: id, label: id === 'edit' ? tr('ws.rb.c_edit') : tr('ws.hdr.g_' + id), on: !rp.hidden.includes(id) })) : rows.map(it => ({ k: menu.id + '|' + it.key, label: it.label || it.key, on: !rp.off.includes(menu.id + '|' + it.key) }))).map(r => (
             <button type="button" role="menuitem" key={r.k} className="export-item" data-testid={'rb-tb-item-' + r.k.replace(/[^a-z0-9]+/gi, '-')} onClick={() => (menu.id === 'all' ? setRibbon({ hidden: r.on ? [...rp.hidden, r.k] : rp.hidden.filter(x => x !== r.k) }) : setRibbon({ off: r.on ? [...rp.off, r.k] : rp.off.filter(x => x !== r.k) }))}>{r.on ? '✓ ' : ''}{r.label}</button>
           ))}
         </div>, document.body) : null}
+      {hosts ? ['left', 'right', 'bottom'].map(edge => {
+        const ids = order.filter(id => edges[id] === edge && !rp.hidden.includes(id));
+        if (!ids.length) return null;
+        return createPortal(ids.map(id => {
+          const items = itemsOf(id).filter(it => !rp.off.includes(id + '|' + it.key));
+          return (
+            <div className="tbx" key={id} data-tb={id} data-testid={'rb-edge-tb-' + id}>
+              <span className="grip" title={tr('ws.rb.drag', { name: id === 'edit' ? tr('ws.rb.c_edit') : tr('ws.hdr.g_' + id) })} onPointerDown={drag(id)} />
+              {items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />))}
+            </div>
+          );
+        }), hosts[edge]);
+      }) : null}
     </>
   );
 }
@@ -221,11 +273,11 @@ export function Ribbon({ app, v, tabs, extra }) {
   const rd = ready && ctx.canRedo, save = tbOf('save'), dock = tbOf('dock');
   const special = (it) => {
     if (it.special === 'undo') return app ? <UndoMenu key="undo" app={app} ribbon /> : null;
-    if (it.special === 'redo') return <button key="redo" type="button" className="cmd rb-cmd" data-testid="rb-redo" disabled={!rd} title={tr('ws.bar.redo') + ' (Ctrl+Y)'} onClick={() => runAct(app, { do: 'redo' })}><Svg d={ICONS.rdo} /><span>{tr('ws.bar.redo')}</span></button>;
-    if (it.special === 'save') return <button key="save" type="button" className="cmd rb-cmd" data-testid="bar-tb-save" disabled={!ready || save.disabled} title={save.disabled ? save.reason : tr('ws.bar.save')} onClick={() => runAct(app, { do: 'save' })}><Svg d={ICONS.save} /><span>{tr('ws.bar.save')}</span></button>;
+    if (it.special === 'redo') return <button key="redo" type="button" className="cmd rb-cmd" data-testid="rb-redo" disabled={!rd} title={tr('ws.bar.redo') + ' (Ctrl+Y)'} onClick={() => runAct(app, { do: 'redo' })}><G n="redo" s={18} /><span>{tr('ws.bar.redo')}</span></button>;
+    if (it.special === 'save') return <button key="save" type="button" className="cmd rb-cmd" data-testid="bar-tb-save" disabled={!ready || save.disabled} title={save.disabled ? save.reason : tr('ws.bar.save')} onClick={() => runAct(app, { do: 'save' })}><G n="save" s={18} /><span>{tr('ws.bar.save')}</span></button>;
     return (
       <React.Fragment key="dock">
-        <button type="button" ref={el => { m.refs.current.dock = el; }} className={'cmd rb-cmd' + (m.open === 'bar:dock' ? ' on' : '')} data-testid="bar-tb-dock" disabled={!ready || dock.disabled} title={dock.disabled ? dock.reason : tr('ws.bar.dock')} aria-haspopup="menu" onClick={() => m.toggle('bar:dock')}><Svg d={ICONS.dock} /><span>{tr('ws.bar.dock')} {'▾'}</span></button>
+        <button type="button" ref={el => { m.refs.current.dock = el; }} className={'cmd rb-cmd' + (m.open === 'bar:dock' ? ' on' : '')} data-testid="bar-tb-dock" disabled={!ready || dock.disabled} title={dock.disabled ? dock.reason : tr('ws.bar.dock')} aria-haspopup="menu" onClick={() => m.toggle('bar:dock')}><G n="panes" s={18} /><span>{tr('ws.bar.dock')} {'▾'}</span></button>
         {ready && m.open === 'bar:dock' ? <Pop anchor={{ current: m.refs.current.dock }} items={dockItems(ctx)} onPick={m.pick} onClose={m.close} testid="bar-menu-dock" width={170} /> : null}
       </React.Fragment>
     );
@@ -234,7 +286,7 @@ export function Ribbon({ app, v, tabs, extra }) {
     <>
     {pinMenu}
     <div className={'ribbon' + (slim ? ' slim' : '') + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={pinCm} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
-      {!slim && rp.icons ? <IconBars app={app} tabs={tabs} m={m} ctx={{ ...ctx, tab: app.state.tab, sub: app.state.sub }} rp={rp} special={special} /> : null}
+      {!slim && rp.icons ? <IconBars app={app} tabs={tabs} m={m} ctx={{ ...ctx, tab: app.state.tab, sub: app.state.sub }} rp={rp} special={special} gid={gid} /> : null}
       {!slim && !rp.icons && model.map(c => (
         <div className={'rb-cl rb-cl-' + c.id} key={c.id} data-testid={'rb-cl-' + c.id}>
           <div className="rb-items">{c.items.map(it => it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />)}</div>

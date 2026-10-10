@@ -83,9 +83,10 @@
 .wq-mt-peak.over { color: #FFB59E; }
 
 /* strip */
-.wq-strip { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 14px 0; height: 28px; font: 12px var(--font-sans); color: var(--text); }
-.wq-strip .nav { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; width: 26px; height: 22px; line-height: 1; cursor: pointer; color: var(--text); font-size: 13px; padding: 0; }
-.wq-strip .nav.hist { width: 18px; font-size: 10px; }
+.wq-strip { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; height: 32px; border-bottom: 1px solid var(--line); background: var(--panel); font: 12px var(--font-sans); color: var(--text); }
+.wq-strip .nav { border: 0; background: none; border-radius: 6px; width: 26px; height: 26px; display: inline-grid; place-items: center; cursor: pointer; color: var(--muted); padding: 0; }
+.wq-strip .nav:hover:not(:disabled) { background: var(--card-2); color: var(--text); }
+.wq-strip .nav.hist { width: 26px; }
 .wq-strip .nav:disabled { color: var(--dim); cursor: default; background: transparent; }
 .wq-strip .crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; margin-left: 4px; }
 .wq-strip .seg { display: inline-flex; align-items: center; gap: 3px; border: 0; background: transparent; padding: 2px 6px; border-radius: 6px; font: 500 12px var(--font-sans); color: var(--muted); cursor: pointer; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -94,7 +95,7 @@
 .wq-strip .seg i { font-style: normal; font-size: 9px; color: var(--dim); }
 .wq-strip .sep { color: var(--dim); }
 .wq-strip .sp { flex: 1; }
-.wq-strip .chip { border: 1px solid var(--line-2); background: var(--panel); border-radius: 999px; padding: 2px 10px; font: 600 11px var(--font-mono); color: var(--text); cursor: pointer; }
+.wq-strip .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 2px 10px; font: 600 11px var(--font-sans); color: var(--text); cursor: pointer; }
 .wq-strip .toggles { display: inline-flex; gap: 4px; margin-left: 6px; }
 .wq-strip .tg { border: 1px solid var(--line-2); background: transparent; border-radius: 999px; padding: 2px 10px; font: 600 11px var(--font-sans); color: var(--muted); cursor: pointer; }
 .wq-strip .tg.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink-2); }
@@ -120,7 +121,7 @@ html.ws-locked .ws-title { cursor: default; }
 .wq-strip .chip.note button { border: 0; background: transparent; color: #FFC9B8; font: 700 11px var(--font-sans); cursor: pointer; text-decoration: underline; padding: 0; }
 
 /* tip chip (U12): small, in the strip, never over the work */
-.wq-strip .hint { display: inline-flex; align-items: center; gap: 6px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 4px 1px 10px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line-2); font: 500 11px var(--font-sans); color: var(--muted); }
+.wq-strip .hint { display: inline-flex; align-items: center; gap: 6px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 4px 1px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font: 500 11px var(--font-sans); color: var(--muted); }
 .wq-strip .hint .x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 5px; }
 .wq-helpcard { width: min(520px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--ink-line); border-radius: 14px; box-shadow: var(--shadow-pop); outline: none; overflow: hidden; }
 .wq-help-body { padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
