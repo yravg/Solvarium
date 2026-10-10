@@ -1408,3 +1408,12 @@ Verified: `test:ws-c01` 317, `test:spider-app`, `test:agent-spider`, `test:engin
   - Additional: node of the activity in WBS / OBS / RBS / MBS with the phase manager (`ext.F21.attrs`), interruptions (split, continuous, minimum chunk, stages). References: documents off (no model).
 - Tests: `test:ws-c01` 390 (Part C section), `test:ws-c05` 398, `node scripts/test-ws-c01c-ui.mjs` (synthetic Spider project, dev server :33033) passed, `test-ws-c01b-ui` still passed; also ran the module on `SP Demo/1km_road_1.json` (floats, links, WBS membership read correctly). `test:spider-rsc`, `spider-app`, `agent-spider`, `engine`, `spider`, `test:dead` green, vite build ok.
 - Open: the Part C tables read the saved project, not unsaved form edits; the Library shelf check of `1km_road_*` was done in Node (no `library.local.json` on this machine, not created).
+
+## 2026-10-10 - .sprj decoder gaps (agent sprj-gaps)
+
+- Cause of empty F11 / F32 / F21 data on .sprj: `io/sprj.js` skipped dictionary entries with the caption tag first (Number, Load lost on older files), read cost tag 0x2001 as Fix and used the cost table order instead of `(blob[1]&0xFFFF)-0x3F00` (77 F32 entries against 10-15: calculated Plan rows became inputs; now only Fix / Hour / PerVolume count, as in the JSON path). User fields now come from the dictionary.
+- New: TeamCode on assigns, material sub tables (0x7000+m), Cont tables from parent blobs (cost centres, resource groups, crews with ContentCodes, skill pools, WBS / OBS / MBS objects with Level). The RSC reads crews from ContentCodes, so a .sprj with crews now levels with them.
+- Test: `test-sprj.mjs` sibling pairs (10 pairs, 9 checks). Map: `docs/prds/spider-import-map.md`, section on the .sprj decoder.
+- F01 '2 d · 16 h' vs '3 d · 24 h': the test was right. `act.spider.durPlanH` is the import-time value and stayed stale after a duration edit; `F01Window.jsx` now trusts it only while it still rounds up to the activity's days.
+- Riverside title / pound sign on F32 / F34: not reproduced. A Spider project gets its own name and currency 'USD' (`io/spider.js`; the Spider file has no currency field); the windows fall back to the pound sign only when currency is absent. No change.
+- Verified: test:spider, spider-app, minute-cpm, golden, floats, rsc, agent-spider, engine, projects, ws-c01, ws-c05, test-sprj.

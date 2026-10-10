@@ -46,7 +46,7 @@ function readTags(b, p, limit, count) {
 
 // ---------------------------------------------------------------- dictionary: runs of contiguous 0x67 entries
 function parseDictionaries(b, s) {
-  const entries = [], entryRe = /\x67\x00([\x24-\xb4])\x00\x00\x00\x01\x00\x05\x00/gs, tailRe = /(..)(..)\x0a(....)\x04(..)/gs;
+  const entries = [], entryRe = /\x67\x00([\x24-\xb4])\x00\x00\x00[\x01\x02]\x00\x05\x00/gs, tailRe = /(..)(..)\x0a(....)\x04(..)/gs;
   for (const m of s.matchAll(entryRe)) {
     const p = m.index;
     if (b[p + 2] % 12) continue;
@@ -54,6 +54,7 @@ function parseDictionaries(b, s) {
     try {
       n = u16(b, q + 4); code = text(b, q + 6, n); q += 6 + n;
       n = u16(b, q + 4); cap = text(b, q + 6, n); q += 6 + n;
+      if (b[p + 6] === 2) [code, cap] = [cap, code]; // some files write the caption (string tag 2) before the code (tag 1)
     } catch { continue; }
     tailRe.lastIndex = q;
     const t = tailRe.exec(s);
@@ -165,7 +166,7 @@ function decodeProject(b) {
 
 function decodeFile(b) {
   const s = lat(b), proj = decodeProject(b), { dicts, entries } = parseDictionaries(b, s), userfields = {};
-  for (const e of entries) if ((e.typ & 0xFF) === 5 && (e.typ >> 8) === 1) userfields[e.tag] = e;
+  for (const e of entries) if (e.tag >= 0xFC00 || ((e.typ & 0xFF) === 5 && (e.typ >> 8) === 1)) userfields[e.tag] = e; // a user field is a dictionary entry whose tag is its value tag in every record
   const starts = dicts.map((d, i) => [d[0].off, i]).sort((a, c) => a[0] - c[0] || a[1] - c[1]), tables = [];
   for (const t of findTables(b, s)) {
     const nxt = starts.find(([o, i]) => o > t.off && !dicts[i][0].code.startsWith('f_prm'));
@@ -209,8 +210,9 @@ function rowsOf(d, t) {
         if (code !== undefined && (exact.has(code) || code in row)) continue;
       }
       if (code !== undefined) row[code] = fmtValue(v, typ);
-      else if ((typ >> 8) === 1 && (typ & 0xFF) === 5 && d.userfields[tag]) uvals[d.userfields[tag].code] = v;
+      else if (d.userfields[tag] && (typ & 0x0F) === (d.userfields[tag].typ & 0x0F)) uvals[d.userfields[tag].code] = fmtValue(v, typ);
       else if (tag >= 0x3F00 && tag < 0x4000) ((left.costs ||= {})[tag - 0x3F00] ||= {})[typ] = v;
+      else if (tag >= 0x7000 && tag < 0x7100) ((left.mats ||= {})[tag - 0x7000] ||= {})[typ] = v;
       else left['tag_' + tag.toString(16).toUpperCase() + '_' + typ.toString(16).toUpperCase()] = fmtValue(v, typ);
     }
     const sorted = Object.fromEntries(Object.entries(row).sort((a, c) => (order.get(a[0]) ?? 9999) - (order.get(c[0]) ?? 9999)));
@@ -294,6 +296,9 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
     else if (!bl.length) op = last || ['', ''];
     if (op) { last = op; [r.row.OperCode, r.row.OperName] = op; }
   }
+  // an assignment belongs to the team of its activity (Spider's TeamCode)
+  const teamOf = new Map(); for (const r of named.teams || []) if (r.row.OperCode && !teamOf.has(r.row.OperCode)) teamOf.set(r.row.OperCode, r.row.Code ?? '');
+  for (const r of asg) if (teamOf.has(r.row.OperCode)) r.row.TeamCode = teamOf.get(r.row.OperCode);
   // performance rows: marker byte 1 = 0x40 an activity row (blob: 4, activity index, ...), 0xC0 an assignment row (blob: 4, assignment index, ...)
   const derived = new Map();
   for (const r of named.performance || []) {
@@ -349,15 +354,25 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
   }
   out.calendarsExcepts = calExc;
 
-  // cost sub tables: tag 0x3F00+n (n = cost index); 0x1001 = plan, 0x2001 = fix
-  const costCodes = (named.costs || []).map((r) => r.row.Code ?? '');
+  // user fields: the definitions are dictionary entries (tag = value tag, type low nibble 1 numeric / 4 date / 5 text; an enum list makes it enumerable)
+  const ufs = Object.values(d.userfields).sort((a, c) => a.tag - c.tag);
+  if (ufs.length) named.userFields = ufs.map((e) => ({ row: { Code: e.code, Name: e.caption, Type: e.enums.length ? 'Enumerable' : { 1: 'Numerical', 4: 'Date' }[e.typ & 0x0F] || 'Text' } }));
+  out.fieldsEnumerableValues = ufs.flatMap((e) => e.enums.map((v) => ({ Code: e.code, Value: v, ObjType: 'O' })));
+  // cost sub tables: tag 0x3F00+n; n is NOT the row order of the cost table but the low half of the cost record's blob[1] minus 0x3F00 (a deleted
+  // cost leaves a gap). Value tags (checked against the JSON exports of the same projects): 0x1001 Plan, 0x2001 Fact (what was spent; NOT a fixed
+  // input), 0x0001 Fix input, 0x3401 Hour input (resources), 0x4401 PerVolume input (the 0x41 / 0x81 / 0xC1 twins are the Pes / Exp / Opt copies).
+  const costCodes = new Map((named.costs || []).map((r, i) => [r.blob.length > 1 ? (r.blob[1] & 0xFFFF) - 0x3F00 : i, r.row.Code ?? '']));
   const costRows = (src, mk) => {
     const rows = [];
     for (const r of named[src] || []) {
       for (const [n, vals] of Object.entries(r.left.costs || {})) {
-        const o = mk(r.row, costCodes[n] ?? String(n)), plan = vals[0x1001] ?? vals[1];
-        o.Plan = fmtNum(plan ?? 0); o.Total = o.Plan;
-        if (0x2001 in vals) o.Fix = fmtNum(vals[0x2001]);
+        const o = mk(r.row, costCodes.get(+n) ?? String(n)), plan = vals[0x1001];
+        o.Plan = fmtNum(plan ?? 0);
+        if (0x2001 in vals) o.Fact = fmtNum(vals[0x2001]);
+        o.Total = fmtNum((plan ?? 0) + (vals[0x2001] ?? 0));
+        if (1 in vals) o.Fix = fmtNum(vals[1]);
+        if (0x3401 in vals) o.Hour = fmtNum(vals[0x3401]);
+        if (0x4401 in vals) o.PerVolume = fmtNum(vals[0x4401]);
         rows.push(o);
       }
     }
@@ -369,6 +384,80 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
   out.teamsCosts = costRows('teams', (w, c) => ({ OperCode: w.OperCode ?? '', CostCode: c, TeamCode: w.Code ?? '' }));
   out.userFieldsValues = [];
   for (const [key, ot] of [['activities', 'O'], ['resources', 'R']]) for (const r of named[key] || []) for (const [code, val] of Object.entries(r.user)) out.userFieldsValues.push({ Code: code, ObjCode: r.row.Code ?? '', Value: val, Total: val, ObjType: ot });
+
+  // material sub tables: tag 0x7000+m, m = row of the materials table (same idea as the cost sub tables). 0x1001 Plan, 0x2001 Fact, 0x3401 Hour input
+  // (resources), 0x4401 PerVolume input (activities); the 0x..41 / 0x..81 / 0x..C1 twins are the Pes / Exp / Opt copies.
+  const matCode = (m) => codeOf('materials', m);
+  const matRows = (src, mk) => {
+    const rows = [];
+    for (const r of named[src] || []) {
+      for (const [m, vals] of Object.entries(r.left.mats || {})) {
+        const o = mk(r.row, matCode(+m)), plan = vals[0x1001], fact = vals[0x2001];
+        for (const [t, k] of [[0x3401, 'Hour'], [0x3441, 'HourPes'], [0x3481, 'HourExp'], [0x34C1, 'HourOpt'], [0x4401, 'PerVolume'], [0x4441, 'PerVolumePes'], [0x4481, 'PerVolumeExp'], [0x44C1, 'PerVolumeOpt']]) if (t in vals) o[k] = fmtNum(vals[t]);
+        if (plan !== undefined) o.Plan = fmtNum(plan);
+        if (fact !== undefined) o.Fact = fmtNum(fact);
+        o.Total = fmtNum((plan ?? 0) + (fact ?? 0));
+        if (plan !== undefined || fact !== undefined || 0x3401 in vals || 0x4401 in vals) rows.push(o);
+      }
+    }
+    return rows;
+  };
+  out.resourcesMaterials = matRows('resources', (w, c) => ({ ResCode: w.Code ?? '', MatCode: c }));
+  out.activitiesMaterials = matRows('activities', (w, c) => ({ OperCode: w.Code ?? '', MatCode: c }));
+  out.assignsMaterials = matRows('assigns', (w, c) => ({ OperCode: w.OperCode ?? '', MatCode: c, ResCode: w.ResCode ?? '' }));
+  out.teamsMaterials = matRows('teams', (w, c) => ({ OperCode: w.OperCode ?? '', MatCode: c, TeamCode: w.Code ?? '' }));
+  out.wbsMaterials = matRows('wbsCont', (w, c) => ({ PhaseCode: w.Code ?? '', MatCode: c, StructCode: 'struct_main' }));
+  out.obsMaterials = matRows('obsCont', (w, c) => ({ PhaseCode: w.Code ?? '', MatCode: c, StructCode: 'struct_main' }));
+  // the price of a material per cost: the material record's cost sub table, Fix (+ the Pes / Exp / Opt copies)
+  out.materialsCosts = (named.materials || []).flatMap((r) => Object.entries(r.left.costs || {}).filter(([, v]) => 1 in v)
+    .map(([n, v]) => ({ MatCode: r.row.Code ?? '', CostCode: costCodes.get(+n) ?? String(n), Fix: fmtNum(v[1]), FixPes: fmtNum(v[65] ?? v[1]), FixExp: fmtNum(v[129] ?? v[1]), FixOpt: fmtNum(v[193] ?? v[1]) })));
+
+  // Cont tables live inside the blobs of their parent rows: a byte count, then that many 4-byte indexes into the member table
+  const idxs = (bl, at) => bl.slice(at + 1, at + 1 + (at >= 0 && at < bl.length ? bl[at] >> 2 : 0));
+  const f64 = (lo, hi) => { const v = new DataView(new ArrayBuffer(8)); v.setInt32(0, lo, true); v.setInt32(4, hi, true); return v.getFloat64(0, true); };
+  const ccode = (key, i) => (named[key] || [])[i]?.row.Code;
+  const nameOf = (key, code) => (named[key] || []).find((x) => x.row.Code === code)?.row.Name ?? '';
+  // cost centres: [0, matBytes, mats.., resBytes, res.., 4 constants, flags, (componentBytes << 16) | 1, (cost index << 16).. ]
+  out.costCentersCont = []; out.resCentersCont = [];
+  for (const r of named.costCenters || []) {
+    // the constants differ between versions (3 or 4 words), so the component header is the word whose count runs exactly to the end of the blob
+    const bl = r.blob, mats = idxs(bl, 1), res = idxs(bl, 2 + mats.length), from = 3 + mats.length + res.length;
+    let p = from; while (p < bl.length && !((bl[p] & 0xFFFF) === 1 && bl.length === p + 1 + ((bl[p] >>> 16) >> 2))) p++;
+    const comps = bl.slice(p + 1).map((x) => x >> 16), cent = r.row.Code ?? '';
+    for (const [list, key, ty] of [[mats, 'materials', 'M'], [res, 'resources', 'R'], [comps, 'costs', 'C']]) for (const i of list) if (ccode(key, i) !== undefined) out.costCentersCont.push({ CentCode: cent, ObjCode: ccode(key, i), ObjType: ty });
+  }
+  for (const r of named.resCenters || []) for (const i of idxs(r.blob, 0)) if (ccode('resources', i) !== undefined) out.resCentersCont.push({ CentCode: r.row.Code ?? '', ObjCode: ccode('resources', i) });
+  // crews and skill pools: [bytes, members.., 2 words, numbers (crew; a pool has two 0x7FFFFFFF words), 2 words, (load lo, hi)..]; a crew number with bit 0x10000000 is a skill pool
+  const members = (src, cont, withNumber) => {
+    out[cont] = [];
+    for (const r of named[src] || []) {
+      const bl = r.blob, mem = idxs(bl, 0), n = mem.length, load = 2 * n + 5, items = [];
+      mem.forEach((m, i) => {
+        const pool = withNumber && (bl[n + 3 + i] & 0x10000000) !== 0, num = withNumber ? bl[n + 3 + i] & 0x0FFFFFFF : 0, ld = fmtNum(f64(bl[load + 2 * i], bl[load + 2 * i + 1]));
+        const code = ccode(pool ? 'resourcesSkills' : 'resources', m);
+        if (code === undefined) return;
+        items.push({ code, num, pool, ld });
+        out[cont].push(withNumber ? { ResMultCode: r.row.Code ?? '', ResCode: code, Number: String(num), ObjType: 'R', Load: ld } : { ResPoolCode: r.row.Code ?? '', ResCode: code, ObjType: 'R', Load: ld });
+      });
+      // the text the RSC reads: "1 grd R 100 |1 bull P 100" (crew) / "R bld  100 |R bl1  100" (pool)
+      r.row.ContentCodes = items.map((x) => (withNumber ? x.num + ' ' + x.code + ' ' + (x.pool ? 'P' : 'R') + ' ' + x.ld + ' ' : 'R ' + x.code + '  ' + x.ld + ' ')).join('|');
+      r.row.ContentNames = items.map((x) => nameOf(x.pool ? 'resourcesSkills' : 'resources', x.code)).join('|');
+    }
+  };
+  members('resourcesMults', 'resourcesMultsCont', true);
+  members('resourcesSkills', 'resourcesSkillsCont', false);
+  // structures: [0, memberBytes, members.., childBytes, child nodes.., level marker ..]; members are activities (WBS), resources (OBS) or materials (MBS)
+  for (const [st, member] of [['wbs', 'activities'], ['obs', 'resources'], ['mbs', 'materials']]) {
+    const nodes = named[st + 'Cont'] || [], level = new Array(nodes.length).fill(0), objs = [];
+    nodes.forEach((r, i) => { for (const c of idxs(r.blob, 2 + idxs(r.blob, 1).length)) if (c !== i && c >= 0 && c < nodes.length) level[c] = -1; });
+    const walk = (i, lv) => { level[i] = lv; for (const c of idxs(nodes[i].blob, 2 + idxs(nodes[i].blob, 1).length)) if (c !== i && c >= 0 && c < nodes.length && level[c] <= 0) walk(c, lv + 1); };
+    nodes.forEach((r, i) => { if (level[i] === 0) walk(i, 1); });
+    nodes.forEach((r, i) => {
+      r.row.Level = String(level[i] || 1);
+      for (const m of idxs(r.blob, 1)) if (ccode(member, m) !== undefined) objs.push({ StructCode: 'struct_main', ObjCode: ccode(member, m), ParentCode: r.row.Code ?? '' });
+    });
+    out[st + 'Objects'] = objs;
+  }
 
   // field order, enum labels, defaults
   const defaulted = {};
