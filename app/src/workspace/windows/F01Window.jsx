@@ -3,15 +3,18 @@
 // selected activity; a selection change with unsaved edits asks first (Apply & switch / Discard / Stay).
 import React, { useEffect, useMemo, useState } from 'react';
 import PropertyDialog from '../components/PropertyDialog.jsx';
-import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, STATE_KEYS } from '../logic/activityProps.js';
+import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, calcAssignment, engineGated, STATE_KEYS } from '../logic/activityProps.js';
+import * as RM from '../logic/resModel.js';
+import * as CR from '../logic/crews.js';
+import * as SW from '../logic/switches.js';
 import { defaultNewActivity, cloneProject, isoOfDay } from '../logic/projectEdit.js';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
-  data: ['name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'color', 'font', 'fontDefault'],
-  additional: ['wbs'], links: ['preds'], resources: ['req'], costs: ['crashCut', 'crashCost'], performance: ['remain', 'factStart', 'factFin'], notes: ['notes'], userFields: ['uf'],
+  data: ['name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'riskCode', 'mc'],
+  additional: ['wbs'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], costs: ['crashCut', 'crashCost'], performance: ['remain', 'factStart', 'factFin'], notes: ['notes'], userFields: ['uf'],
 };
 
 export default function F01Window({ api, props, close }) {
@@ -28,6 +31,7 @@ export default function F01Window({ api, props, close }) {
   const [hours, setHours] = useState(false);
   const [errs, setErrs] = useState([]);
   const [msg, setMsg] = useState('');
+  const [calcMsg, setCalcMsg] = useState('');
   const day0 = api.app && api.app.startUTC ? api.app.startUTC() : DAY0;
   const ctx = { E: api.engine(), day0, spider: !!(project && project.spiderSource) };
   const base = project && project.activities.some(a => a.id === id) ? propsOf(project, id, ctx) : null;
@@ -53,6 +57,8 @@ export default function F01Window({ api, props, close }) {
   const act = project.activities.find(a => a.id === id);
   const set = (k, v) => { setForm({ ...cur, [k]: v }); setMsg(''); };
   const setReq = (r, v) => set('req', { ...cur.req, [r]: v });
+  const ASG0 = { prod: '', load: '100', loadMin: '', variable: false, numberMin: '', team: '', typeKey: '' };
+  const setAsg = (r, patch) => set('asg', { ...cur.asg, [r]: { ...ASG0, ...(cur.asg[r] || {}), ...patch } });
   const codeCheck = cur.code !== base.code ? checkCode(cur.code, project, id) : { ok: true };
   const trial = dirty ? applyProps(project, id, cur, ctx) : { errors: [], notCarried: [] };
   const fieldErr = (f) => { const e = (errs.length ? errs : trial.errors).find(x => x.field === f || x.field.startsWith(f + '.')); return e ? e.msg : ''; };
@@ -127,20 +133,31 @@ export default function F01Window({ api, props, close }) {
           {fld('factStart', inp('factStart', { type: 'date' }))}
           {fld('factFin', inp('factFin', { type: 'date' }))}
           {fld('priority', inp('priority', { num: true }))}
-          {fld('volume', inp('volume', { num: true }))}
+          {fld('volume', inp('volume', { num: true }), { label: T('f_volume').replace(/ \[.*\]$/, '') })}
+          {fld('volDone', inp('volDone', { num: true }))}
+          {fld('volRem', <div className="c01-ro c01-mono" data-testid="f01-volRem">{cur.volume === '' ? '—' : String(Math.max(0, (+cur.volume || 0) - (+cur.volDone || 0))) + (cur.volUnit ? ' ' + cur.volUnit : '')}</div>, { label: T('f_volrem') })}
           {fld('volUnit', inp('volUnit', { ph: 'm3' }))}
           {fld('flags', <div className="c01-row" style={{ minHeight: 30 }}>{chk('scalable')}{chk('keyVolume')}</div>, { label: T('f_flags') })}
-          {fld('dph', <select className="c01-in" data-testid="f01-dph" value={cur.dph} disabled={ro} onChange={e => set('dph', e.target.value)}>{['Duration', 'Productivity', 'Milestone', 'Hammock'].map(v => <option key={v} value={v}>{T('dph_' + v)}</option>)}</select>)}
+          {fld('dph', <select className="c01-in" data-testid="f01-dph" value={cur.dph} disabled={ro} onChange={e => set('dph', e.target.value)}>{['Duration', 'Productivity', 'Milestone', 'Hammock', 'Switch', 'Trigger'].map(v => <option key={v} value={v}>{T('dph_' + v)}</option>)}</select>)}
           {fld('dur', <div className="c01-row" style={{ flexWrap: 'nowrap' }}>
             {hours ? <input className="c01-in num" data-testid="f01-dur-h" value={String(Math.round(+cur.dur * hpd * 100) / 100)} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => { const h = +e.target.value; set('dur', Number.isFinite(h) ? String(Math.max(0, Math.round(h / hpd))) : cur.dur); }} />
               : <input className={'c01-in num' + (fieldErr('dur') ? ' bad' : '')} data-testid="f01-dur" value={cur.dur} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => set('dur', e.target.value)} />}
             <span className="c01-seg"><button type="button" className={hours ? '' : 'on'} onClick={() => setHours(false)}>{T('days')}</button><button type="button" className={hours ? 'on' : ''} data-testid="f01-hours" onClick={() => setHours(true)}>{T('hours')}</button></span>
           </div>)}
+          {fld('durRem', <div className="c01-ro" data-testid="f01-durRem">{(+cur.remain || 0) + ' d · ' + Math.round((+cur.remain || 0) * hpd * 100) / 100 + ' h'}</div>, { label: T('f_durrem') })}
           {fld('teams', <div className="c01-ro" data-testid="f01-teams">{(+cur.dur || 0) + ' d · ' + Math.round((+cur.dur || 0) * hpd * 100) / 100 + ' h'}</div>, { label: T('f_teams') })}
           {fld('cal', <select className="c01-in" data-testid="f01-cal" value={cur.cal} disabled={ro} onChange={e => set('cal', e.target.value)}>{cals.map(c => <option key={c.id} value={c.id}>{c.id + ' · ' + (c.name || c.id)}</option>)}</select>)}
           {fld('alap', seg('alap', [[false, 'ASAP'], [true, 'ALAP']]))}
           {fld('color', <div className="c01-row" style={{ flexWrap: 'nowrap' }}><input type="color" aria-label={T('f_color')} value={/^#[0-9a-f]{6}$/i.test(cur.color) ? cur.color : '#d9482b'} disabled={ro} onChange={e => set('color', e.target.value)} style={{ width: 34, height: 30, border: 0, background: 'none', padding: 0 }} /><input className="c01-in" data-testid="f01-font" value={cur.font} disabled={ro || cur.fontDefault} placeholder="Space Grotesk 12" aria-label={T('f_font')} onChange={e => set('font', e.target.value)} /></div>)}
+          {fld('targetStart', inp('targetStart', { type: 'date' }))}
+          {fld('targetFin', inp('targetFin', { type: 'date' }))}
+          {fld('riskCode', inp('riskCode'))}
+          {fld('mcflag', <div className="c01-row" style={{ minHeight: 30 }}>{chk('mc')}</div>, { label: T('f_mc') })}
           <div className="c01-f span3"><label className="c01-check"><input type="checkbox" checked={!!cur.fontDefault} disabled={ro} onChange={e => setForm({ ...cur, fontDefault: e.target.checked, font: e.target.checked ? '' : cur.font })} />{T('f_fontDefault')}</label></div>
+        </div>
+        <div className="c01-box" style={{ marginTop: 12 }} data-testid="f01-gated">
+          <div className="c01-lbl" style={{ marginBottom: 6 }}>{T('gated_title')}</div>
+          <div className="c01-row">{engineGated(project, id).map(g => <span key={g.key} className="c01-chip" data-testid={'f01-gated-' + g.key} title={T('engine_off')}>{T('gated_' + g.key)}{g.value ? ': ' + g.value : ''} · <i>{T('engine_off')}</i></span>)}</div>
         </div>
         <div className="c01-box" style={{ marginTop: 12 }}>
           <div className="c01-lbl" style={{ marginBottom: 6 }}>{T('state_title')}</div>
@@ -182,15 +199,56 @@ export default function F01Window({ api, props, close }) {
         <div className="c01-row">{succs.map(s => { const l = s.preds.find(x => x.id === id); return <button type="button" key={s.id} className="c01-chip" onClick={() => pick(s.id)}>{s.id + ' ' + (l.type || 'FS') + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '')}</button>; })}{succs.length ? null : <span className="c01-muted">—</span>}</div>
       </>
     ),
-    resources: () => (
-      <>
-        <h3>{T('page_resources')}<small>{T('res_hint')}</small></h3>
-        <table className="c01-tbl" data-testid="f01-res"><thead><tr><th>{T('resource')}</th><th className="num">{T('cap')}</th><th className="num">{T('units')}</th></tr></thead>
-          <tbody>{(project.resources || []).map(r => <tr key={r.id}><td>{r.name} <span className="c01-mono c01-muted">{r.id}</span></td><td className="num">{r.cap}</td>
-            <td className="num"><input className={'c01-in num' + (fieldErr('req.' + r.id) ? ' bad' : '')} style={{ width: 80 }} data-testid={'f01-req-' + r.id} value={cur.req[r.id]} disabled={ro} aria-label={r.id} onChange={e => setReq(r.id, e.target.value)} /></td></tr>)}</tbody></table>
-        {fieldErr('req') ? <div className="c01-msg">{fieldErr('req')}</div> : null}
-      </>
-    ),
+    resources: () => {
+      const assigned = (project.resources || []).filter(r => cur.asg[r.id] || (+cur.req[r.id] || 0) > 0), free = (project.resources || []).filter(r => !assigned.includes(r));
+      const crewAll = CR.readCrews(project), crewFree = crewAll.filter(c => !cur.crews.includes(c.code));
+      const calc = (rid, kind) => {
+        const r = calcAssignment(project, id, cur, rid, kind);
+        if (!r.ok) { setCalcMsg(T('res_calc_failed')); return; }
+        const v = Math.round(r.value * 1e4) / 1e4;
+        setAsg(rid, kind === 'workload' ? { load: String(v) } : { prod: String(v) });
+        setCalcMsg(kind + ' ' + rid + ' = ' + v + (r.warnings.includes('over100') ? ' · ' + T('res_calc_over') : ''));
+      };
+      const cell = (rid, k, o = {}) => <input className={'c01-in num' + (fieldErr('asg.' + rid) ? ' bad' : '')} style={{ width: o.w || 62 }} data-testid={'f01-asg-' + k + '-' + rid} value={(cur.asg[rid] || ASG0)[k]} disabled={ro} aria-label={T('res_' + k.toLowerCase()) + ' ' + rid} onChange={e => setAsg(rid, { [k]: e.target.value })} />;
+      return (
+        <>
+          <h3>{T('page_resources')}<small>{T('res_hint')}</small></h3>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="c01-tbl" data-testid="f01-res"><thead><tr><th>{T('resource')}</th><th className="num">{T('res_number')}</th><th className="num">{T('res_numbermin')}</th><th className="num">{T('res_prod')}</th><th className="num">{T('res_load')}</th><th className="num">{T('res_loadmin')}</th><th>{T('res_variable')}</th><th>{T('res_team')}</th><th>{T('res_typekey')}</th><th /></tr></thead>
+              <tbody>{assigned.map(r => {
+                const row = cur.asg[r.id] || ASG0, sug = RM.suggestTypeKey(project, id, r.id), crewed = !base.asg[r.id] && (+base.req[r.id] || 0) > 0;
+                return (<tr key={r.id} data-testid={'f01-asgrow-' + r.id}><td>{r.name} <span className="c01-mono c01-muted">{r.id}</span>{crewed ? <span className="c01-muted"> · {T('res_crew_from')}</span> : null}</td>
+                  <td className="num"><input className={'c01-in num' + (fieldErr('req.' + r.id) ? ' bad' : '')} style={{ width: 70 }} data-testid={'f01-req-' + r.id} value={cur.req[r.id]} disabled={ro} aria-label={r.id} onChange={e => setReq(r.id, e.target.value)} /></td>
+                  <td className="num">{cell(r.id, 'numberMin')}</td>
+                  <td className="num">{cell(r.id, 'prod')}</td>
+                  <td className="num">{cell(r.id, 'load')}</td>
+                  <td className="num">{cell(r.id, 'loadMin')}</td>
+                  <td><input type="checkbox" data-testid={'f01-asg-variable-' + r.id} checked={!!row.variable} disabled={ro} aria-label={T('res_variable') + ' ' + r.id} onChange={e => setAsg(r.id, { variable: e.target.checked })} /></td>
+                  <td>{cell(r.id, 'team', { w: 56 })}</td>
+                  <td>{cell(r.id, 'typeKey', { w: 90 })}{!row.typeKey && sug ? <button type="button" className="btn sm ghost" disabled={ro} data-testid={'f01-asg-suggest-' + r.id} onClick={() => setAsg(r.id, { typeKey: sug })}>{T('res_suggest', { key: sug })}</button> : null}</td>
+                  <td className="c01-row" style={{ flexWrap: 'nowrap' }}>
+                    <button type="button" className="btn sm" disabled={ro} data-testid={'f01-calc-workload-' + r.id} onClick={() => calc(r.id, 'workload')}>{T('res_workload')}</button>
+                    <button type="button" className="btn sm" disabled={ro} data-testid={'f01-calc-productivity-' + r.id} onClick={() => calc(r.id, 'productivity')}>{T('res_productivity')}</button>
+                    <button type="button" className="btn sm ghost" disabled={ro} aria-label={T('res_remove') + ' ' + r.id} data-testid={'f01-asg-remove-' + r.id} onClick={() => setReq(r.id, '')}>×</button></td></tr>);
+              })}{assigned.length ? null : <tr><td colSpan={10} className="c01-muted">{T('res_none')}</td></tr>}</tbody></table>
+          </div>
+          {assigned.some(r => (cur.asg[r.id] || ASG0).variable) ? <div className="c01-msg" data-testid="f01-var-warn">{T('res_var_warn')}</div> : null}
+          {assigned.map(r => fieldErr('asg.' + r.id) ? <div key={r.id} className="c01-msg">{fieldErr('asg.' + r.id)}</div> : null)}
+          {fieldErr('req') ? <div className="c01-msg">{fieldErr('req')}</div> : null}
+          {calcMsg ? <div className="c01-muted" data-testid="f01-calc-msg" style={{ marginTop: 6 }}>{calcMsg}</div> : null}
+          <div className="c01-row" style={{ marginTop: 8 }}>
+            <select className="c01-in" style={{ width: 240 }} value="" disabled={ro || !free.length} data-testid="f01-addres" aria-label={T('res_add')} onChange={e => { if (e.target.value) set('req', { ...cur.req, [e.target.value]: '1' }); }}>
+              <option value="">{T('res_add')}</option>{free.map(r => <option key={r.id} value={r.id}>{r.id + ' · ' + r.name}</option>)}
+            </select>
+          </div>
+          <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('res_crews')}</div>
+          <div className="c01-row">{cur.crews.map(c => <span key={c} className="c01-chip" data-testid={'f01-crew-' + c}>{c}<button type="button" className="x" disabled={ro} aria-label={T('remove') + ' ' + c} data-testid={'f01-crew-remove-' + c} onClick={() => set('crews', cur.crews.filter(x => x !== c))}>×</button></span>)}{cur.crews.length ? null : <span className="c01-muted">—</span>}
+            <select className="c01-in" style={{ width: 200 }} value="" disabled={ro || !crewFree.length} data-testid="f01-addcrew" aria-label={T('res_crew_add')} onChange={e => e.target.value && set('crews', [...cur.crews, e.target.value])}>
+              <option value="">{T('res_crew_add')}</option>{crewFree.map(c => <option key={c.code} value={c.code}>{c.code + (c.name ? ' · ' + c.name : '')}</option>)}
+            </select></div>
+        </>
+      );
+    },
     production: () => (
       <>
         <h3>{T('page_production')}<small>{T('prod_hint', { h: hpd })}</small></h3>
@@ -226,12 +284,30 @@ export default function F01Window({ api, props, close }) {
       </>
     ),
     switch: () => {
-      const sw = ufBase.filter(r => r.role === 'switch'), cc = ufBase.filter(r => r.role === 'cost');
+      const roles = ufBase.filter(r => r.role === 'switch').concat(ufBase.filter(r => r.role === 'cost'));
+      const isSw = cur.dph === 'Switch', isTr = cur.dph === 'Trigger', outs = isSw || isTr ? SW.outgoing(project, id) : [];
       return (
         <>
           <h3>{T('page_switch')}</h3>
-          <p className="c01-muted">{T('switch_none')}</p>
-          {sw.concat(cc).map(r => <div key={r.code} className="c01-box" style={{ marginTop: 8 }} data-testid={'f01-role-' + r.code}><div className="c01-lbl">{T(r.role === 'switch' ? 'switch_state' : 'cost_component')} · {r.code}</div>
+          {!isSw && !isTr ? <p className="c01-muted" data-testid="f01-sw-not">{T('sw_not')}</p> : null}
+          {isSw ? <div className="c01-grid">
+            {fld('swMode', seg('swMode', [['manual', T('sw_manual')], ['formula', T('sw_formula_mode')]]), { label: T('page_switch') })}
+            {cur.swMode === 'manual' ? fld('swState', seg('swState', [['Yes', 'Yes'], ['No', 'No']]), { label: T('sw_state') }) : fld('swFormula', inp('swFormula', { ph: 'Progress(A1) > 50' }), { span: 2 })}
+            {fld('swNow', <div className="c01-ro" data-testid="f01-sw-now">{base.swState}</div>, { label: T('sw_state') })}
+          </div> : null}
+          {isTr ? <div className="c01-grid">
+            {fld('trigProb', inp('trigProb', { num: true }))}
+            {fld('trigMc', <div className="c01-row" style={{ minHeight: 30 }}>{chk('trigMc')}</div>, { label: T('f_mc') })}
+            {fld('trigDesc', inp('trigDesc'), { span: 3 })}
+          </div> : null}
+          {isSw || isTr ? <>
+            <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('sw_links')}</div>
+            <table className="c01-tbl" data-testid="f01-sw-links"><tbody>{outs.map(o => { const k = o.succ + '|' + o.type; return (
+              <tr key={k}><td className="c01-mono">{o.succ}</td><td>{o.name}</td><td>{o.type}</td>
+                <td><select className="c01-in" value={cur.cond[k] || o.cond} disabled={ro} data-testid={'f01-cond-' + o.succ + '-' + o.type} aria-label={o.succ} onChange={e => set('cond', { ...cur.cond, [k]: e.target.value })}>{['Yes', 'No', 'Always'].map(v => <option key={v}>{v}</option>)}</select></td></tr>); })}
+              {outs.length ? null : <tr><td className="c01-muted">{T('sw_no_links')}</td></tr>}</tbody></table>
+          </> : null}
+          {roles.map(r => <div key={r.code} className="c01-box" style={{ marginTop: 8 }} data-testid={'f01-role-' + r.code}><div className="c01-lbl">{T(r.role === 'switch' ? 'switch_state' : 'cost_component')} · {r.code}</div>
             <div className="c01-mono" style={{ margin: '4px 0' }}>{r.formula}</div><b>{r.error ? <span className="c01-msg">{r.error}</span> : r.display}</b></div>)}
         </>
       );
