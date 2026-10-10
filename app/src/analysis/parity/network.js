@@ -81,7 +81,7 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
       id: t.task_id, code: t.task_code || 'T' + t.task_id, name: t.task_name || '', type, status: STATUS[t.status_code] || 'NotStart',
       cal: getCal(t.clndr_id), dur: type === 'start' || type === 'finish' ? 0 : Math.round(num(remain) * U),
       actStart: ms(t.act_start_date), actEnd: ms(t.act_end_date),
-      cstr: cstr.filter(k => k.t != null || k.type === 'CS_ALAP'), extES: ms(t.external_early_start_date), extLF: ms(t.external_late_end_date), wbsId: t.wbs_id,
+      cstr: cstr.filter(k => k.t != null || k.type === 'CS_ALAP'), extES: ms(t.external_early_start_date), extLF: ms(t.external_late_end_date), expEnd: ms(t.expect_end_date), wbsId: t.wbs_id,
       p6: { ES: ms(t.early_start_date), EF: ms(t.early_end_date), LS: ms(t.late_start_date), LF: ms(t.late_end_date), TFh: t.total_float_hr_cnt === '' || t.total_float_hr_cnt == null ? null : num(t.total_float_hr_cnt), FFh: t.free_float_hr_cnt === '' || t.free_float_hr_cnt == null ? null : num(t.free_float_hr_cnt), RS: ms(t.restart_date), RF: ms(t.reend_date) },
     });
   });

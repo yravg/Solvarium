@@ -35,6 +35,8 @@
 //  * sched_use_expect_end_flag (Use Expected Finish Dates): P6 re-derives an activity's remaining duration from its expected finish
 //    on every schedule run, so the stored remain_drtn_hr_cnt in a file exported right after F9 already carries it and the solver
 //    reproduces the file as stored. Only what-if edits (the DCMA 12 delay test) would need it recomputed; not implemented.
+//    The one effect that is not in the stored durations is free float: P6 stores 0 on every not-started activity with an expected
+//    finish while the flag is on (hit rate 100 % on every file that has them), and the solver does the same.
 //  * sched_lag_early_start_flag (start-to-start lag from early start or actual start) and enable_multiple_longest_path_calc (float
 //    paths: changes which activities are flagged as paths, not any date or float) are read into options but do not change the dates.
 //
@@ -411,7 +413,9 @@ export function solveTimeCpm(net, over = {}) {
     // Free float (P6): the smallest slack to a successor, counted on this activity's calendar between the date the link
     // asks for (early date of the end the link leaves, plus its lag on the lag calendar) and the date the successor has
     // at the end the link enters. LOE and WBS successors never count. No successor: slack to the project finish.
-    // P6 reports it inside [0, TF] (it clamps to total float and shows no negative free float).
+    // Never negative, and NOT clamped to total float (measured on every reference file: 99.2 % exact, against 94.7 % clamped; the
+    // clamp lost a free float larger than TF on activities held by a constraint or a late finish). Stored as 0 by P6: an activity
+    // with a mandatory start / finish, and one with an expected finish while Use Expected Finish Dates is on.
     let g = null;
     for (const l of P.succ[i]) {
       const s = l.to, st = tasks[s];
@@ -426,7 +430,8 @@ export function solveTimeCpm(net, over = {}) {
       const d = c.idx(x.type === 'FS' || x.type === 'SS' ? x.ES : x.EF) - c.idx(x.lag ? c.add(base, x.lag, false) : base);
       if (g == null || d < g) g = d;
     }
-    FF[i] = Math.max(0, Math.min(g ?? c.idx(finish) - c.idx(EF[i]), TF[i]));
+    const pinned = (o.useExpectEnd && t.expEnd != null) || (t.cstr || []).some(k => k.type === 'CS_MANDSTART' || k.type === 'CS_MANDFIN');
+    FF[i] = pinned ? 0 : Math.max(0, g ?? c.idx(finish) - c.idx(EF[i]));
   }
   if (o.criticalType === 'CT_DrivPath') {
     let end = -1;
