@@ -276,6 +276,14 @@ export function applyAvailability(project) {
   return { project: { ...project, spiderSource: s } };
 }
 
+/** What the F57 Save does: setPeriods, then (Spider project) applyAvailability so the levelling sees the periods. -> { project } | { error } */
+export function savePeriods(project, rid, periods) {
+  const r = setPeriods(project, rid, periods);
+  if (r.error) return r;
+  const a = applyAvailability(r.project);
+  return a.error ? r : a;
+}
+
 // ------------------------------------------------------------------------------------------------------------ seasonal productivity
 /** seasonal productivity of a resource: { months: [12 percentages Jan..Dec], dated: [{ start, finish, pct }] } (ext.F57.prod[rid]); a dated period wins over the month */
 export const seasonOf = (project, rid) => { const c = ((((extOf(project, 'F57') || {}).prod || {})[rid])) || {}; return { months: Array.from({ length: 12 }, (_, i) => (c.months && Number.isFinite(+c.months[i]) ? +c.months[i] : 100)), dated: c.dated || [] }; };

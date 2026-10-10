@@ -637,6 +637,20 @@ section('F57 zero availability reaches the Spider calendars (the one thing the e
   eq(ry.spiderSource.excepts.find(e => e.Code === 'Q~off1').f_ExPeriodUnit, 'Year', 'a yearly period repeats yearly in the calendar exception'); eq(fin(ry), '2024-01-04 17:00', 'same dates');
 }
 
+section('F57 Save reaches the Spider levelling (savePeriods = setPeriods + applyAvailability)');
+{
+  const f = build({ acts: [act('A', 8)], over: { resources: [{ Code: 'Q', Name: 'Crane', Calen: 'CAL', Number: '2' }], assigns: [{ OperCode: 'A', ResCode: 'Q', Number: '1' }] } });
+  const p0 = SP.spiderToProject(f).project, start = (q) => iso(runSpiderLevel(q, {}).rows.get('A').S);
+  eq(start(p0), '2024-01-01 08:00', 'precondition: no periods, A starts Mon');
+  const r = PR.savePeriods(p0, 'Q', [{ start: '2024-01-01', finish: '2024-01-02', qty: 0 }]); ok(!r.error, 'saved');
+  eq(start(r.project), '2024-01-03 08:00', 'periods set: the levelling moves A to Wed');
+  const back = PR.savePeriods(r.project, 'Q', []).project;
+  eq([start(back), JSON.stringify(back.spiderSource) === JSON.stringify(p0.spiderSource)], ['2024-01-01 08:00', true], 'periods cleared: source byte-identical to the one without');
+  const day = { resources: [{ id: 'Q' }], activities: [], ext: {} };
+  ok(!PR.savePeriods(day, 'Q', [{ start: '2024-01-01', finish: '2024-01-02', qty: 0 }]).error, 'a day-grid project (no Spider source) still saves the periods');
+  eq(PR.savePeriods(p0, 'Q', [{ start: 'x', finish: 'y', qty: 0 }]).error, 'dates', 'bad input is reported, the source is untouched');
+}
+
 // ================================================================= strings: every key a c05 window uses exists in English and Indonesian
 section('i18n: every ws.f11 / f14 / f17 / f51 / f57 key used by the c05 windows exists in both languages');
 {
