@@ -19,7 +19,7 @@ import * as E from '../src/engine/engine.js';
 import { createStore } from '../src/projects/store.js';
 import { scenarioActions } from '../src/state/scenarios.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
-import { spiderFloatFixture, SPIDER_FLOAT_KEYS, SPIDER_LEVELLED_KEYS } from './fixtures.mjs';
+import { spiderFloatFixture, SPIDER_FLOAT_KEYS, SPIDER_LEVELLED_KEYS, SPIDER_LEVELLED_GENDEP_KEYS } from './fixtures.mjs';
 
 const SPF_CACHE = {}; let spfErr = null;
 try { SPF_CACHE.m = await import('../src/analysis/parity/spiderFloats.js'); } catch (e) { spfErr = e; }
@@ -316,7 +316,7 @@ console.log('\nfixture gate (AIRL_SPIDER_DIR, AIRL_SPIDER_MAP)');
       if (!gate) throw new Error('scripts/spider-float-gate.mjs is missing');
       const spj = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, ''));
       const levelled = SPIDER_LEVELLED_KEYS.includes(key);
-      const r = gate.scoreFloatSet(spj, { mode: levelled ? 'levelled' : 'cpm' });
+      const r = gate.scoreFloatSet(spj, { mode: levelled ? 'levelled' : 'cpm', genDeps: SPIDER_LEVELLED_GENDEP_KEYS.includes(key) });
       console.log('      ' + gate.formatScore(r));
       if (r.miss.length) console.log('      misses: ' + r.miss.slice(0, 8).join(' | ') + (r.miss.length > 8 ? ' ...' : ''));
       ok(r.ok, `${key}: solved`);
