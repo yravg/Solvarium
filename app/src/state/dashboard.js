@@ -11,8 +11,11 @@ import { tr } from '../i18n/index.js';
 export const dashboardActions = {
   // ---------- dashboard (PlanLab-style overview) ----------
   dashVals(st, dd, statusText, statusBg, statusColor) {
-    const p = this.project, bl = this.baseline, unit = this.unit();
+    // P6 profile with the parity passed: the P6 minute CPM the Gantt table shows (state/spider.js p6Cpm), in the day-grid shape; else the day-grid baseline
+    const pv = dd.kind === 'cpm' && !dd.crashed ? this.p6Cpm() : null;
+    const p = this.project, bl = pv || this.baseline, unit = this.unit();
     const shown = dd.res || bl;
+    const dS = pv ? pv.S : dd.S, dF = pv ? pv.F : dd.F;
     const fmtD = (t) => this.fmtDate(t);
     const spanShown = this.span(shown), cpmSpan = this.span(bl);
     const delta = spanShown - cpmSpan;
@@ -20,7 +23,7 @@ export const dashboardActions = {
     const sdv = this.spiderDisplay(dd), spFmt = sdv ? this.spiderFmt() : null;
     const spRow = (id) => (sdv ? sdv.a.byCode.get(id) : null), spLev = (id) => (sdv && sdv.run ? sdv.run.rows.get(id) : null);
     const spDayH = (id) => (spRow(id) ? spRow(id).dayH || 8 : 8);
-    const tcs = sdv ? null : thresholdCritical(p, bl); // the saved critical threshold (F23, else F06) on the day grid
+    const tcs = sdv ? null : pv ? pv.critical : thresholdCritical(p, bl); // the saved critical threshold (F23, else F06) on the day grid; the P6 view keeps P6's own flags
     const isCrit = (a) => (sdv ? (sdv.run ? sdv.run.rows.get(a.id) && sdv.run.rows.get(a.id).rcCritical : !!(spRow(a.id) && spRow(a.id).critical && !spRow(a.id).hammock)) : tcs ? tcs.has(a.id) : bl.TF[a.id] === 0);
     const critIds = p.activities.filter(isCrit);
     const spStart = (id) => spFmt.date(spLev(id) ? spLev(id).S : spRow(id).ES), spFin = (id) => spFmt.date(spLev(id) ? spLev(id).F : spRow(id).EF);
@@ -45,12 +48,12 @@ export const dashboardActions = {
     let msRows, msLabel;
     if (ms.length) {
       msLabel = 'MILESTONES';
-      msRows = ms.map(a => ({ key: a.id, t: dd.S[a.id] ?? 0, name: a.name, date: sdv && spRow(a.id) ? spStart(a.id) : fmtD(dd.S[a.id] ?? 0), tf: sdv ? (tfDays(a.id) == null ? '—' : Math.round(tfDays(a.id) * 10) / 10 + 'd') : tfOf(a.id), tfColor: isCrit(a) ? '#D9482B' : '#8A8264', color: isCrit(a) ? '#D9482B' : '#2F5347', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
+      msRows = ms.map(a => ({ key: a.id, t: dS[a.id] ?? 0, name: a.name, date: sdv && spRow(a.id) ? spStart(a.id) : fmtD(dS[a.id] ?? 0), tf: sdv ? (tfDays(a.id) == null ? '—' : Math.round(tfDays(a.id) * 10) / 10 + 'd') : tfOf(a.id), tfColor: isCrit(a) ? '#D9482B' : '#8A8264', color: isCrit(a) ? '#D9482B' : '#2F5347', onClick: () => this.setState({ tab: 'gantt', selection: a.id }) }))
         .sort((x, y) => x.t - y.t);
     } else {
       msLabel = 'WBS PHASES';
       const groups = new Map();
-      for (const a of p.activities) { const k = a.wbs || '(no WBS)'; if (!groups.has(k)) groups.set(k, { s: Infinity, f: 0, n: 0, crit: 0 }); const g = groups.get(k); g.n++; g.s = Math.min(g.s, dd.S[a.id] ?? 0); g.f = Math.max(g.f, dd.F[a.id] ?? 0); if (bl.TF[a.id] === 0) g.crit++; }
+      for (const a of p.activities) { const k = a.wbs || '(no WBS)'; if (!groups.has(k)) groups.set(k, { s: Infinity, f: 0, n: 0, crit: 0 }); const g = groups.get(k); g.n++; g.s = Math.min(g.s, dS[a.id] ?? 0); g.f = Math.max(g.f, dF[a.id] ?? 0); if (bl.TF[a.id] === 0) g.crit++; }
       msRows = [...groups].map(([k, g]) => ({ key: k, t: g.s, name: k + ' · ' + g.n, date: fmtD(g.s) + ' → ' + fmtD(Math.max(g.s, g.f - 1)), tf: g.crit ? g.crit + ' crit' : '—', tfColor: g.crit ? '#D9482B' : '#8A8264', color: g.crit ? '#D9482B' : '#2F5347', onClick: null }))
         .sort((x, y) => x.t - y.t);
     }
@@ -78,7 +81,7 @@ export const dashboardActions = {
       onReport: dcmaF ? () => this.downloadText((p.name || 'project').replace(/[^\w.-]+/g, '_') + '-health-report.md', '> ' + this.calcStamp() + '\n\n' + buildHealthReportMd(p, this.cpmForView(), dcmaF), 'text/markdown') : null,
       critLine: critIds.length + ' activities · ' + (sdv ? Math.round(spDurD * 10) / 10 + 'wd' : cpmSpan + unit),
       spiderLine: sdv ? tr('spider.dash_dur', { h: Math.round(spDurH * 100) / 100, finish: spFmt.dateLong(spFinish) }) : null,
-      critRows: critIds.slice().sort((a, b) => (dd.S[a.id] ?? 0) - (dd.S[b.id] ?? 0)).slice(0, 40).map(a => ({ key: a.id, id: a.id, name: a.name, dates: sdv && spRow(a.id) ? spStart(a.id) + ' → ' + spFin(a.id) : fmtD(dd.S[a.id] ?? 0) + ' → ' + fmtD(Math.max(dd.S[a.id] ?? 0, (dd.F[a.id] ?? 0) - 1)), onClick: () => this.setState({ tab: 'gantt', selection: a.id }) })),
+      critRows: critIds.slice().sort((a, b) => (dS[a.id] ?? 0) - (dS[b.id] ?? 0)).slice(0, 40).map(a => ({ key: a.id, id: a.id, name: a.name, dates: sdv && spRow(a.id) ? spStart(a.id) + ' → ' + spFin(a.id) : fmtD(dS[a.id] ?? 0) + ' → ' + fmtD(Math.max(dS[a.id] ?? 0, (dF[a.id] ?? 0) - 1)), onClick: () => this.setState({ tab: 'gantt', selection: a.id }) })),
       onOpenGantt: go('gantt'), onOpenAgent: go('agent'),
       msLabel, msRows, floatRows,
       resLine: overRes ? overRes + ' over capacity' : 'within capacity',

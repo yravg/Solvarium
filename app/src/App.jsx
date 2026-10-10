@@ -15,7 +15,7 @@ import KpiStrip from './views/KpiStrip.jsx';
 import GanttTab from './views/GanttTab.jsx';
 import Footer from './views/Footer.jsx';
 import AgentDrawer from './views/AgentDrawer.jsx';
-import { SpiderStale, SpiderDragBar } from './views/SpiderBits.jsx';
+import { SpiderStale, SpiderDragBar, P6Unchecked } from './views/SpiderBits.jsx';
 import HelpHost from './help/HelpHost.jsx';
 import { openHelp } from './help/open.js';
 import ImportPanel from './views/ImportPanel.jsx';
@@ -689,6 +689,7 @@ export default class App extends React.Component {
         {v.importPreview ? <ImportPreview p={v.importPreview} onPick={v.onPreviewPick} onConfirm={v.onPreviewConfirm} onCancel={v.onPreviewCancel} /> : null}
         <Header v={v} pv={pv} app={this} />
         {v.spider && v.spider.stale ? <SpiderStale s={v.spider} /> : null}
+        {v.spider && v.spider.p6 && !v.spider.p6.checked ? <P6Unchecked s={v.spider} /> : null}
         {v.spider && v.spider.level && v.spider.level.dragJob ? <SpiderDragBar job={v.spider.level.dragJob} /> : null}
         <ShellBar app={this} v={v} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
