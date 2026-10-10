@@ -7,9 +7,9 @@
 //     ot:     { rules: [...] , ... }  events: { [resourceId]: [...] } }          (the other tables are defined where they are used below)
 //
 // What the engines do with it (stated, not hidden): the availability periods feed the loading and overload reports of F14 and the histogram's
-// stepped "available" line; the Spider levelling books against the resource's constant Number, so a period that changes the quantity is shown and
-// reported but not enforced by the levelling (the window says so). A resource that is NOT available at all (quantity 0) can be turned into
-// calendar exceptions of the resource's own Spider calendar, which the Spider CPM and RSC do use (effective calendar): see unavailabilityExceptions().
+// stepped "available" line; the Spider levelling enforces them once applyAvailability() has copied them to spiderSource.schedmate.availability (rscAvailability(); spiderRsc.js firstConflict: capacity per period, jump to the period end).
+// A resource that is NOT available at all (quantity 0) can also be turned into
+// calendar exceptions of the resource's own Spider calendar, which the Spider CPM and RSC do use (effective calendar): see applyUnavailability().
 import { readResources, readAssignments, srcOf, extOf, withExt, hoursPerDay, activityHours, setActivityHours, otRule, str, num, round6 } from './resModel.js';
 import { normalizeRule, checkTier } from './overtime.js';
 import { formatSpiderDate } from '../../io/spider.js';
@@ -52,6 +52,28 @@ export function costOn(baseCost, periods, dayMs) {
   let best = null, bestStart = -Infinity;
   for (const p of periods || []) { const st = periodCovers(p, dayMs); if (st != null && st >= bestStart && p.cost != null && p.cost !== '') { best = p; bestStart = st; } }
   return best ? +best.cost : baseCost;
+}
+
+/**
+ * Availability periods as instants for the Spider RSC leveller (spiderRsc.js `model.resources.get(code).avail`): { [resourceId]: [{ s, f, cap }] }, [s, f) in ms,
+ * only the stretches a period covers (the base Number applies elsewhere), the latest-starting covering period wins, repeats expanded over [fromMs, toMs].
+ */
+export function rscAvailability(project, fromMs, toMs) {
+  const av = (project && project.ext && project.ext.F57 && project.ext.F57.avail) || {}, out = {};
+  const d0 = Math.floor(fromMs / DAY) * DAY;
+  for (const id of Object.keys(av)) {
+    const list = av[id] || []; if (!list.length) continue;
+    const rows = [];
+    for (let d = d0; d <= toMs; d += DAY) {
+      let best = null, bs = -Infinity;
+      for (const p of list) { const st = periodCovers(p, d); if (st != null && st >= bs && Number.isFinite(+p.qty)) { best = p; bs = st; } }
+      if (!best) continue;
+      const last = rows[rows.length - 1];
+      if (last && last.f === d && last.cap === +best.qty) last.f = d + DAY; else rows.push({ s: d, f: d + DAY, cap: +best.qty });
+    }
+    if (rows.length) out[id] = rows;
+  }
+  return out;
 }
 
 /**
@@ -237,6 +259,21 @@ export function applyUnavailability(project, rid) {
   });
   const r2 = (s.resources || []).find(r => str(r.Code) === rid); r2.Calen = code;
   return { project: { ...project, spiderSource: s }, calendar: code };
+}
+
+/**
+ * Put the availability periods where the Spider RSC reads them: spiderSource.schedmate.availability = rscAvailability(...) over five years from the earliest period
+ * (idempotent; no periods removes the key, so the levelling is then byte-identical to one without). -> { project } | { error: 'no-source' }
+ */
+export function applyAvailability(project) {
+  const src = srcOf(project);
+  if (!src) return { error: 'no-source' };
+  const av = (extOf(project, 'F57') || {}).avail || {}, starts = Object.values(av).flat().map(p => parseDay(p.start)).filter(v => v != null);
+  const table = starts.length ? rscAvailability(project, Math.min(...starts), Math.min(...starts) + 5 * 366 * DAY) : {};
+  const s = clone(src), sm = { ...(s.schedmate || {}) };
+  if (Object.keys(table).length) sm.availability = table; else delete sm.availability;
+  if (Object.keys(sm).length) s.schedmate = sm; else delete s.schedmate;
+  return { project: { ...project, spiderSource: s } };
 }
 
 // ------------------------------------------------------------------------------------------------------------ seasonal productivity
