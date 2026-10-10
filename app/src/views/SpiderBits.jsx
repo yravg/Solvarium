@@ -129,6 +129,7 @@ export function SpiderParityCard({ p: all }) {
       {p.state === 'nothing' ? <div style={{ padding: '10px 14px', fontSize: 11.5, color: '#8A8264' }} data-testid="spider-parity-nothing">{tr('spider.parity_nothing')}</div> : (
         <div style={{ padding: '8px 14px 10px' }}>
           {p.edits ? <div data-testid="spider-parity-edited" style={{ fontSize: 11, color: '#8A6A3A', background: '#F8F0DC', border: '1px solid #E3CD98', borderRadius: 5, padding: '5px 9px', marginBottom: 8 }}>{tr('spider.parity_edited', { n: p.edits })}</div> : null}
+          {p.staleExport ? <div data-testid="spider-parity-stale-export" style={{ fontSize: 11, color: '#8A6A3A', background: '#F8F0DC', border: '1px solid #E3CD98', borderRadius: 5, padding: '5px 9px', marginBottom: 8 }}>{tr('spider.parity_stale_export', p.staleExport)}</div> : null}
           {p.error ? <div style={{ fontSize: 11.5, color: '#D9482B' }}>{p.error}</div> : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(110px,1fr))', gap: 8 }}>
             <div style={{ border: '1px solid #EAE0CC', borderRadius: 6, padding: '7px 9px', background: '#FFFDF6' }} data-testid="spider-parity-activities">

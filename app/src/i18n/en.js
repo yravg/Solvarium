@@ -4169,6 +4169,7 @@ export default {
   "spider.parity_state_nothing": "Nothing to compare",
   "spider.parity_nothing": "This file carries no values calculated by Spider (dates, floats, drag), so there is nothing to compare with.",
   "spider.parity_edited": "{n} edit(s) since the import: the values in the file describe the schedule before them, so differences are expected.",
+  "spider.parity_stale_export": "Stale export: {n} of {of} not-started activities carry a start in the file before its data date ({dataDate}), the earliest {exportedStart}. Spider calculated these values at another data date, so this file cannot reproduce them.",
   "spider.parity_activities": "ACTIVITIES",
   "spider.pf_ES": "EARLY START",
   "spider.pf_EF": "EARLY FINISH",
