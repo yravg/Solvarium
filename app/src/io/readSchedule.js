@@ -83,7 +83,9 @@ const READERS = {
     if (isSprj(bytes)) {
       const j = sprjToSpiderJSON(bytes, { name: opts.name || '' });
       if (j._decoder.status === 'ERROR') throw new Error('Spider .sprj not read: ' + j._decoder.errors.join('; '));
-      return ['SPJ', spiderToProject(j, {}), {}];
+      const r = spiderToProject(j, {});
+      (r.meta.warnings ||= []).push(...j._decoder.warnings); // what the .sprj reader could not read shows with the other import warnings
+      return ['SPJ', r, {}];
     }
     const text = new TextDecoder('utf-8').decode(bytes);
     let obj; try { obj = JSON.parse(text); } catch (e) { throw new Error(tr('parity.import_json_malformed', { detail: e.message })); }
