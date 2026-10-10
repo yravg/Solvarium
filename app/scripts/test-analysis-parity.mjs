@@ -510,6 +510,9 @@ const withDates = (spec, net, res, tweak = {}) => ({
   const noCal = runParity(xer(withDates({ ...base, tasks: base.tasks.map(t => (t.code === 'B' ? { ...t, cal: 9 } : t)) }, n0, r0)));
   ok(noCal.state === 'rejected' && noCal.pre.items[0].key === 'cal' && noCal.reason === 'Every activity calendar in the file: calendar 9 missing · used by 1 activity (B)', 'missing calendar: rejected, names the calendar and the activity');
   ok(!p.pre.items.some(i => i.key === 'cal'), 'no calendar precondition row when every calendar is present');
+  // some compiled demo files keep the calendar row but blank its clndr_data: the working time is unknown, so no recalculation can reproduce the dates
+  const bare = runParity(xer(withDates(base, n0, r0)).replace('\t' + DAY5, '\t(0||()())'));
+  ok(bare.state === 'rejected' && bare.pre.items[0].key === 'cal' && /^Every activity calendar in the file: calendar 1 \(Standard\) has no work pattern \(clndr_data empty\) · used by 5 activities/.test(bare.reason), 'calendar row with empty clndr_data: rejected, says the work pattern is missing (' + bare.reason + ')');
   ok(parityFor(good).state === 'passed' && parityFor(good) === parityFor(good), 'parityFor caches on the text');
   const ad = analysisDates({ source: { xer: good }, project: null });
   ok(ad.source === 'xer' && ad.rows.length === 5 && ad.byCode.get('B').TFh === 0 && ad.parity.state === 'passed', 'analysisDates on an XER source: rows, float in hours, parity');
