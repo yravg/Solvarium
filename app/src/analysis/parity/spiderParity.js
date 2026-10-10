@@ -54,7 +54,7 @@ export function spiderParity(project, { tolH = 0.5, drag = null } = {}) {
   const proj = [];
   const pdate = (f, live, exp) => { if (exp == null || live == null) return; proj.push({ f, ok: Math.abs(live - exp) / H <= tolH, live, exp, d: Math.abs(live - exp) / H, kind: 'date' }); };
   const parse = (s) => { const d = parseSpiderDate(s); return d ? d.getTime() : null; };
-  const first = Math.min(...a.rows.filter(r => !r.hammock && r.ES != null).map(r => r.ES));
+  const first = Math.min(...a.rows.filter(r => !r.hammock && r.ES != null && r.status !== 'Complete').map(r => r.ES));
   pdate('start', Number.isFinite(first) ? first : null, parse(obs.AsapStart));
   pdate('finish', a.finish, parse(obs.AsapFin));
   if (obs.DurPlan !== undefined && obs.DurPlan !== '' && a.project) { const exp = num(obs.DurPlan); if (exp != null) proj.push({ f: 'duration', ok: Math.abs(a.project.durPlanH - exp) <= tolH, live: a.project.durPlanH, exp, d: Math.abs(a.project.durPlanH - exp), kind: 'hours' }); }
