@@ -510,7 +510,7 @@ const S = {
   'f45_rely': ['Rely on TSV and JSON', 'Andalkan TSV dan JSON'],
   'f45_dec_edit': ['Edit decision (Q3)', 'Ubah keputusan (Q3)'],
   'f45_dec_cancel': ['Cancel', 'Batal'],
-  'f45_pursue_n': ['Pursued: a read-only .sprj / .sdoc importer, size L. It must open a file with the same activity count as its JSON export and name every unreadable table. Not built yet; until it is, drop the JSON or the table set.', 'Dikejar: pengimpor .sprj / .sdoc hanya-baca, ukuran L. Harus membuka berkas dengan jumlah aktivitas sama dengan ekspor JSON-nya dan menyebut tabel yang tak terbaca. Belum dibangun; sampai saat itu, gunakan JSON atau set tabel.'],
+  'f45_pursue_n': ['Built for .sprj: a read-only importer that names every unreadable table (Projects, Open file). Not built for .sdoc; drop its JSON or the table set.', 'Dibangun untuk .sprj: pengimpor hanya-baca yang menyebut tabel yang tak terbaca (Projects, Open file). Belum untuk .sdoc; gunakan JSON atau set tabel.'],
   'f65_layout': ['Layout', 'Tata letak'],
   'f65_plan_auto': ['Levelled plan when there is one, else CPM', 'Rencana terlevel bila ada, jika tidak CPM'],
   'f65_plan_cpm': ['Planner (CPM)', 'Perencana (CPM)'],

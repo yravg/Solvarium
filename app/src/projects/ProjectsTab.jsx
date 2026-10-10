@@ -15,8 +15,8 @@ import { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx'
 // /api/library (static or single-file build) the shelf offers "Pick a folder":
 // showDirectoryPicker() where the browser has it, <input webkitdirectory> elsewhere.
 const LIB_CATS = [['p6', 'P6', '.xer'], ['excel', 'Excel', '.xlsx · .xlsm · .xlsb'], ['spider', 'Spider Project', '.json · .sprj'], ['psplib', 'PSPLIB', '.sm · PSPLIB .xer'], ['other', 'Other files', 'decks, mail, archives']];
-const OPENABLE = /\.(xer|sm|json|xlsx|xlsm|xml|p6xml)$/i;
-const WHY_NOT = { xlsb: 'binary workbook: save as .xlsx', sprj: 'Spider native: export .json', xls: 'old workbook: save as .xlsx' };
+const OPENABLE = /\.(xer|sprj|sm|json|xlsx|xlsm|xml|p6xml)$/i;
+const WHY_NOT = { xlsb: 'binary workbook: save as .xlsx', xls: 'old workbook: save as .xlsx' };
 const LIB_CAP = 500;
 const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
 

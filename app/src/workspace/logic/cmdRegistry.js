@@ -48,7 +48,7 @@ export const PRIORITY_21 = ['SETFILEEXPIMP', 'CREATEPROJFILE', 'PROJCALCSCHED', 
 export const BOUND = {
   SETFILEEXPIMP: ['implemented', 'TEXT, MONITOR, DELIMITER and DATEORDER are used; every other key of the 29 is kept in the session and reported'],
   CREATEPROJFILE: ['implemented', 'reads the Spider tables of the TEXT folder (project and Spider source)'],
-  OPENFILE: ['implemented', 'opens a Solvarium project file (.sprj.json) written by PROJSAVEAS, or a Spider JSON / tables export; a binary .sprj is refused'],
+  OPENFILE: ['implemented', 'opens a Solvarium project file (.sprj.json) written by PROJSAVEAS, or a Spider JSON / tables export; a binary .sprj opens from Projects, Open file'],
   PROJSAVEAS: ['implemented', 'writes <code>.<ver>.sprj.json to the storage folder; the file reopens with OPENFILE'],
   PROJSAVE: ['implemented', 'saves under the code and version the project already has'],
   PROJSAVEWITHOUTCOSTS: ['stub', 'saves like PROJSAVE; cost columns are not stripped'],

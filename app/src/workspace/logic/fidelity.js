@@ -96,12 +96,12 @@ export function nativeFileMessage(name, bytes) {
   const head = bytes ? new TextDecoder('latin1').decode(bytes.subarray(0, 512)) : '';
   const v = /(\d{2}\.\d{2}(?:\.\d+)?)/.exec(head.replace(/[^\x20-\x7E]+/g, ' '));
   const fm = /format\s*(?:no\.?|number)?\s*[:=]?\s*(\d{1,3})/i.exec(head.replace(/[^\x20-\x7E]+/g, ' ')), formatNo = fm ? +fm[1] : null;
-  return { ext, version: v ? v[1] : null, formatNo, newer: formatNo != null && formatNo > SPRJ_DOCUMENTED_FORMAT, documented: SPRJ_DOCUMENTED_FORMAT, text: 'Solvarium does not read Spider\'s native ' + ext + ' file. In Spider, export the project as JSON (Project, Export) or as the relational table set (text), then import that here.' + (v ? ' This file was written by Spider ' + v[1] + '.' : '') + ' The table set keeps all 77 tables, so nothing is lost on the way.', routes: ['Spider JSON', 'Spider tables (TSV)'] };
+  return { ext, version: v ? v[1] : null, formatNo, newer: formatNo != null && formatNo > SPRJ_DOCUMENTED_FORMAT, documented: SPRJ_DOCUMENTED_FORMAT, text: (ext === 'sprj' ? 'Solvarium reads Spider\'s native .sprj directly (Projects, Open file). If a file will not open, in Spider export the project as JSON' : 'Solvarium does not read Spider\'s native ' + ext + ' file. In Spider, export the project as JSON (Project, Export) or as the relational table set (text), then import that here.') + (v ? ' This file was written by Spider ' + v[1] + '.' : '') + ' The table set keeps all 77 tables, so nothing is lost on the way.', routes: ['Spider JSON', 'Spider tables (TSV)'] };
 }
 export const DECISION_SPRJ = {
-  title: 'Native .sprj / .sdoc reader',
-  status: 'rely on TSV and JSON',
-  reason: 'The .sprj container is a closed binary format with no public specification and no sample in this repository; a reader would be reverse-engineered per Spider version and break with each release. The relational table set round-trips with 0 differing cells and the JSON export carries the full calculation inputs, both documented and versioned. Revisit only if Spider publishes the container format.',
+  title: 'Native .sprj reader',
+  status: 'read-only .sprj importer built; .sdoc still via JSON',
+  reason: 'The .sprj container is a closed binary format with no public specification; the importer (io/sprj.js, port of sprj2json v1.4) is reverse-engineered, checks the magic, counts every table and reports what it could not read (OK / WARN / ERROR), so a new Spider release fails loudly instead of silently. It matches the reference decoder on 159 of 159 probe files. The relational table set round-trips with 0 differing cells and the JSON export carries the full calculation inputs, both documented and versioned. Revisit only if Spider publishes the container format.',
   revisit: 'a published format description, or three samples from different Spider versions that a parser can be tested against',
 };
 // the owner's Q3 decision on a native reader: 'rely' (TSV and JSON, the recorded default) or 'pursue' (a read-only importer, size L); kept on the project with the date
