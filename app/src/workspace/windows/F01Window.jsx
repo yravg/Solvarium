@@ -3,7 +3,7 @@
 // selected activity; a selection change with unsaved edits asks first (Apply & switch / Discard / Stay).
 import React, { useEffect, useMemo, useState } from 'react';
 import PropertyDialog from '../components/PropertyDialog.jsx';
-import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, calcAssignment, engineGated, STATE_KEYS } from '../logic/activityProps.js';
+import { checkCode, activityState, propsOf, applyProps, pagesFor, calculatedOf, calcAssignment, engineGated, floatCells, costCentreOf, costFormulaComps, STATE_KEYS } from '../logic/activityProps.js';
 import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
 import * as SW from '../logic/switches.js';
@@ -14,7 +14,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.js';
 const DAY0 = Date.UTC(2024, 6, 15);
 const PAGE_FIELDS = {
   data: ['name', 'code', 'shortName', 'typeCode', 'snet', 'fnlt', 'factStart', 'factFin', 'volume', 'volUnit', 'priority', 'dph', 'dur', 'cal', 'alap', 'scalable', 'keyVolume', 'color', 'font', 'fontDefault', 'volDone', 'targetStart', 'targetFin', 'riskCode', 'mc'],
-  additional: ['wbs'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], costs: ['crashCut', 'crashCost'], performance: ['remain', 'factStart', 'factFin'], notes: ['notes'], userFields: ['uf'],
+  additional: ['wbs'], links: ['preds'], resources: ['req', 'asg', 'crews'], switch: ['swState', 'swMode', 'swFormula', 'trigProb', 'trigMc', 'trigDesc', 'cond'], production: ['prodEvents'], costs: ['crashCut', 'crashCost', 'costEntries'], materials: ['matEntries'], materialSets: ['matEntries'], performance: ['remain', 'factStart', 'factFin', 'volDone', 'perf'], notes: ['notes'], userFields: ['uf'],
 };
 
 export default function F01Window({ api, props, close }) {
@@ -116,6 +116,56 @@ export default function F01Window({ api, props, close }) {
   const sfmt = srow && api.app.spiderFmt ? api.app.spiderFmt().date : null; // the Gantt cell format
   const succs = project.activities.filter(a => (a.preds || []).some(l => l.id === id));
   const money = (v) => (project.currency || '£') + Math.round(v).toLocaleString('en-GB');
+  const r2 = (v) => Math.round(v * 100) / 100;
+  // one hours / days pair for the same duration: a Spider activity keeps its exact hours (DurPlan), the day grid rounds them up to whole days
+  const realH = act.durH > 0 ? act.durH : act.spider && act.spider.durPlanH > 0 ? act.spider.durPlanH : null;
+  const hrsOf = (days) => (realH && +days === act.dur ? realH : (+days || 0) * hpd);
+  const pairText = (days) => r2(hrsOf(days) / hpd) + ' d · ' + r2(hrsOf(days)) + ' h';
+  const gUnit = api.app && api.app.state && api.app.state.gantt && api.app.state.gantt.floatUnit === 'd' ? 'd' : 'h';
+  const fc = srow ? floatCells(srow, gUnit) : null;
+  const assignedRes = (project.resources || []).filter(r => cur.asg[r.id] || (+cur.req[r.id] || 0) > 0);
+  const rowSet = (k, i, patch) => set(k, cur[k].map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const rowDel = (k, i) => set(k, cur[k].filter((_, j) => j !== i));
+  const rcell = (k, tid, i, f, o = {}) => <input className={'c01-in' + (o.num === false ? '' : ' num')} style={{ width: o.w || 66 }} data-testid={'f01-' + tid + '-' + f + '-' + i} value={cur[k][i][f]} disabled={ro || o.disabled} aria-label={T(o.label || tid + '_' + f)} onChange={e => rowSet(k, i, { [f]: e.target.value })} />;
+  const resSel = (k, tid, i, f, none) => (<select className="c01-in" style={{ width: 120 }} data-testid={'f01-' + tid + '-' + f + '-' + i} value={cur[k][i][f]} disabled={ro} aria-label={T(tid + '_' + f)} onChange={e => rowSet(k, i, { [f]: e.target.value })}>{none ? <option value="">{none}</option> : null}{assignedRes.map(r => <option key={r.id} value={r.id}>{r.id}</option>)}{cur[k][i][f] && !assignedRes.some(r => r.id === cur[k][i][f]) ? <option value={cur[k][i][f]}>{cur[k][i][f]}</option> : null}</select>);
+  const f32 = RM.extOf(project, 'F32'), f59 = RM.extOf(project, 'F59');
+  const entryComps = f32 ? (f32.components || []).filter(c => !c.system && c.basis !== 'amount' && c.basis !== 'formula') : [];
+  const compName = (cid) => { const c = f32 && (f32.components || []).find(x => x.id === cid); return c ? c.code + (c.name && c.name !== c.code ? ' · ' + c.name : '') : cid; };
+  const centreBadge = (cid) => { const c = costCentreOf(project, cid); return c ? <span className="c01-chip" data-testid={'f01-centre-' + cid} title={T(c.mode === 'ignored' ? 'centre_ignored_t' : 'centre_applied_t')}>{c.code + ' · ' + T('centre_' + c.mode)}</span> : <span className="c01-muted">—</span>; };
+  const matName = (mid) => { const m = f59 && ((f59.materials || []).find(x => x.id === mid) || (f59.sets || []).find(x => x.id === mid)); return m ? m.code + (m.name && m.name !== m.code ? ' · ' + m.name : '') : mid; };
+  const actualCost = cur.costEntries.reduce((s, e) => s + (+e.fact || 0), 0);
+
+  const MAT_ON = { fixed: ['qty', 'timing'], hour: ['rate', 'timing'], volume: ['rate', 'timing'], profile: ['atStart', 'atFinish'] };
+  const matPage = (kits) => {
+    const isSet = (m) => !!(f59 && (f59.sets || []).some(s => s.id === m)), pool = f59 ? (kits ? f59.sets || [] : f59.materials || []) : [];
+    const rows = cur.matEntries.map((r, i) => ({ r, i })).filter(({ r }) => isSet(r.mat) === kits);
+    return (
+      <>
+        <h3>{T(kits ? 'page_materialSets' : 'page_materials')}<small>{T(kits ? 'set_hint' : 'mat_hint')}</small></h3>
+        {f59 ? <>
+          <div style={{ overflowX: 'auto' }}><table className="c01-tbl" data-testid={kits ? 'f01-msets' : 'f01-mats'}><thead><tr><th>{T(kits ? 'mat_set' : 'mat_material')}</th><th>{T('ce_res')}</th><th>{T('mat_mode')}</th><th className="num">{T('mat_qty')}</th><th className="num">{T('mat_rate')}</th><th>{T('mat_timing')}</th><th className="num">{T('mat_atstart')}</th><th className="num">{T('mat_atfinish')}</th><th /></tr></thead>
+            <tbody>{rows.map(({ r, i }) => { const on = MAT_ON[r.mode] || []; return (
+              <tr key={i} data-testid={'f01-mat-row-' + i}>
+                <td><select className="c01-in" style={{ width: 150 }} data-testid={'f01-mat-mat-' + i} value={r.mat} disabled={ro} aria-label={T('mat_material')} onChange={ev => rowSet('matEntries', i, { mat: ev.target.value })}>{pool.map(m => <option key={m.id} value={m.id}>{matName(m.id)}</option>)}{pool.some(m => m.id === r.mat) ? null : <option value={r.mat}>{matName(r.mat)}</option>}</select></td>
+                <td>{resSel('matEntries', 'mat', i, 'res', T('ce_activity'))}</td>
+                <td><select className="c01-in" style={{ width: 100 }} data-testid={'f01-mat-mode-' + i} value={r.mode} disabled={ro} aria-label={T('mat_mode')} onChange={ev => rowSet('matEntries', i, { mode: ev.target.value })}>{['fixed', 'hour', 'volume', 'profile'].map(m => <option key={m} value={m}>{T('mode_' + m)}</option>)}</select></td>
+                <td className="num">{rcell('matEntries', 'mat', i, 'qty', { disabled: !on.includes('qty') })}</td><td className="num">{rcell('matEntries', 'mat', i, 'rate', { disabled: !on.includes('rate') })}</td>
+                <td><select className="c01-in" style={{ width: 84 }} data-testid={'f01-mat-timing-' + i} value={r.timing} disabled={ro || !on.includes('timing')} aria-label={T('mat_timing')} onChange={ev => rowSet('matEntries', i, { timing: ev.target.value })}>{['even', 'start', 'finish'].map(m => <option key={m} value={m}>{T('timing_' + m)}</option>)}</select></td>
+                <td className="num">{rcell('matEntries', 'mat', i, 'atStart', { disabled: !on.includes('atStart') })}</td><td className="num">{rcell('matEntries', 'mat', i, 'atFinish', { disabled: !on.includes('atFinish') })}</td>
+                <td><button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} data-testid={'f01-mat-del-' + i} onClick={() => rowDel('matEntries', i)}>×</button></td></tr>); })}
+              {rows.length ? null : <tr><td colSpan={9} className="c01-muted" data-testid="f01-mat-empty">{T(kits ? 'set_empty' : 'mat_empty')}</td></tr>}</tbody></table></div>
+          {fieldErr('matEntries') ? <div className="c01-msg" data-testid="f01-err-matEntries">{fieldErr('matEntries')}</div> : null}
+          <div className="c01-row" style={{ marginTop: 8 }}>
+            <select className="c01-in" style={{ width: 240 }} value="" disabled={ro || !pool.length} data-testid={kits ? 'f01-mat-addset' : 'f01-mat-add'} aria-label={T(kits ? 'set_add' : 'mat_add')}
+              onChange={e => e.target.value && set('matEntries', [...cur.matEntries, { id: '', mat: e.target.value, res: '', mode: 'fixed', qty: '1', rate: '', timing: 'even', atStart: '', atFinish: '', volume: '' }])}>
+              <option value="">{T(kits ? 'set_add' : 'mat_add')}</option>{pool.map(m => <option key={m.id} value={m.id}>{matName(m.id)}</option>)}
+            </select>
+            <button type="button" className="btn sm" onClick={() => api.open('F59')}>{T('open_f59')}</button>
+          </div>
+        </> : <p className="c01-muted">{T(kits ? 'no_material_sets' : 'no_materials')}</p>}
+      </>
+    );
+  };
 
   const body = {
     data: () => (
@@ -140,12 +190,13 @@ export default function F01Window({ api, props, close }) {
           {fld('flags', <div className="c01-row" style={{ minHeight: 30 }}>{chk('scalable')}{chk('keyVolume')}</div>, { label: T('f_flags') })}
           {fld('dph', <select className="c01-in" data-testid="f01-dph" value={cur.dph} disabled={ro} onChange={e => set('dph', e.target.value)}>{['Duration', 'Productivity', 'Milestone', 'Hammock', 'Switch', 'Trigger'].map(v => <option key={v} value={v}>{T('dph_' + v)}</option>)}</select>)}
           {fld('dur', <div className="c01-row" style={{ flexWrap: 'nowrap' }}>
-            {hours ? <input className="c01-in num" data-testid="f01-dur-h" value={String(Math.round(+cur.dur * hpd * 100) / 100)} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => { const h = +e.target.value; set('dur', Number.isFinite(h) ? String(Math.max(0, Math.round(h / hpd))) : cur.dur); }} />
+            {hours ? <input className="c01-in num" data-testid="f01-dur-h" value={String(r2(hrsOf(cur.dur)))} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => { const h = +e.target.value; set('dur', Number.isFinite(h) ? String(realH && h === realH ? act.dur : Math.max(0, Math.round(h / hpd))) : cur.dur); }} />
               : <input className={'c01-in num' + (fieldErr('dur') ? ' bad' : '')} data-testid="f01-dur" value={cur.dur} disabled={ro || cur.dph !== 'Duration'} aria-label={T('f_dur')} onChange={e => set('dur', e.target.value)} />}
+            {!hours && realH && +cur.dur === act.dur && r2(realH / hpd) !== act.dur ? <span className="c01-muted" data-testid="f01-dur-exact">= {r2(realH / hpd)} d</span> : null}
             <span className="c01-seg"><button type="button" className={hours ? '' : 'on'} onClick={() => setHours(false)}>{T('days')}</button><button type="button" className={hours ? 'on' : ''} data-testid="f01-hours" onClick={() => setHours(true)}>{T('hours')}</button></span>
           </div>)}
-          {fld('durRem', <div className="c01-ro" data-testid="f01-durRem">{(+cur.remain || 0) + ' d · ' + Math.round((+cur.remain || 0) * hpd * 100) / 100 + ' h'}</div>, { label: T('f_durrem') })}
-          {fld('teams', <div className="c01-ro" data-testid="f01-teams">{(+cur.dur || 0) + ' d · ' + Math.round((+cur.dur || 0) * hpd * 100) / 100 + ' h'}</div>, { label: T('f_teams') })}
+          {fld('durRem', <div className="c01-ro" data-testid="f01-durRem">{pairText(cur.remain)}</div>, { label: T('f_durrem') })}
+          {fld('teams', <div className="c01-ro" data-testid="f01-teams">{pairText(cur.dur)}</div>, { label: T('f_teams') })}
           {fld('cal', <select className="c01-in" data-testid="f01-cal" value={cur.cal} disabled={ro} onChange={e => set('cal', e.target.value)}>{cals.map(c => <option key={c.id} value={c.id}>{c.id + ' · ' + (c.name || c.id)}</option>)}</select>)}
           {fld('alap', seg('alap', [[false, 'ASAP'], [true, 'ALAP']]))}
           {fld('color', <div className="c01-row" style={{ flexWrap: 'nowrap' }}><input type="color" aria-label={T('f_color')} value={/^#[0-9a-f]{6}$/i.test(cur.color) ? cur.color : '#d9482b'} disabled={ro} onChange={e => set('color', e.target.value)} style={{ width: 34, height: 30, border: 0, background: 'none', padding: 0 }} /><input className="c01-in" data-testid="f01-font" value={cur.font} disabled={ro || cur.fontDefault} placeholder="Space Grotesk 12" aria-label={T('f_font')} onChange={e => set('font', e.target.value)} /></div>)}
@@ -254,6 +305,17 @@ export default function F01Window({ api, props, close }) {
         <h3>{T('page_production')}<small>{T('prod_hint', { h: hpd })}</small></h3>
         <table className="c01-tbl"><thead><tr><th>{T('resource')}</th><th className="num">{T('units')}</th><th className="num">{T('days')}</th><th className="num">{T('unit_days')}</th><th className="num">{T('hours')}</th></tr></thead>
           <tbody>{Object.entries(act.req || {}).filter(([, u]) => u > 0).map(([r, u]) => <tr key={r}><td>{r}</td><td className="num">{u}</td><td className="num">{act.dur}</td><td className="num">{u * act.dur}</td><td className="num">{u * act.dur * hpd}</td></tr>)}</tbody></table>
+        <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('ev_title')}<span className="c01-muted"> · {T('ev_hint')}</span></div>
+        <table className="c01-tbl" data-testid="f01-events"><thead><tr><th>{T('resource')}</th><th>{T('ev_kind')}</th><th>{T('ev_date')}</th><th className="num">{T('ev_offset')}</th><th className="num">{T('ev_delta')}</th><th /></tr></thead>
+          <tbody>{cur.prodEvents.map((e, i) => (
+            <tr key={i} data-testid={'f01-ev-row-' + i}><td>{resSel('prodEvents', 'ev', i, 'rid')}</td>
+              <td><select className="c01-in" style={{ width: 110 }} data-testid={'f01-ev-kind-' + i} value={e.kind} disabled={ro} aria-label={T('ev_kind')} onChange={ev => rowSet('prodEvents', i, { kind: ev.target.value })}>{['start', 'finish', 'date'].map(k => <option key={k} value={k}>{T('ev_k_' + k)}</option>)}</select></td>
+              <td><input className="c01-in" type="date" data-testid={'f01-ev-date-' + i} value={e.date} disabled={ro || e.kind !== 'date'} aria-label={T('ev_date')} onChange={ev => rowSet('prodEvents', i, { date: ev.target.value })} /></td>
+              <td className="num">{rcell('prodEvents', 'ev', i, 'offset', { disabled: e.kind === 'date' })}</td><td className="num">{rcell('prodEvents', 'ev', i, 'delta')}</td>
+              <td><button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} data-testid={'f01-ev-del-' + i} onClick={() => rowDel('prodEvents', i)}>×</button></td></tr>))}
+            {cur.prodEvents.length ? null : <tr><td colSpan={6} className="c01-muted" data-testid="f01-ev-empty">{T('ev_none')}</td></tr>}</tbody></table>
+        {fieldErr('prodEvents') ? <div className="c01-msg" data-testid="f01-err-prodEvents">{fieldErr('prodEvents')}</div> : null}
+        <div className="c01-row" style={{ marginTop: 8 }}><button type="button" className="btn sm" disabled={ro || !assignedRes.length} data-testid="f01-ev-add" onClick={() => set('prodEvents', [...cur.prodEvents, { id: '', rid: assignedRes[0].id, kind: 'start', date: '', offset: '0', delta: '1' }])}>{T('ev_add')}</button>{assignedRes.length ? null : <span className="c01-muted">{T('res_none')}</span>}</div>
       </>
     ),
     costs: () => {
@@ -264,14 +326,32 @@ export default function F01Window({ api, props, close }) {
           <table className="c01-tbl" data-testid="f01-costs"><thead><tr><th>{T('resource')}</th><th className="num">{T('units')}</th><th className="num">{T('rate_d')}</th><th className="num">{T('days')}</th><th className="num">{T('cost')}</th></tr></thead>
             <tbody>{rows.map(x => <tr key={x.r}><td>{x.r}</td><td className="num">{x.u}</td><td className="num">{money(x.rate)}</td><td className="num">{act.dur}</td><td className="num">{money(x.cost)}</td></tr>)}
               <tr><td colSpan={4}><b>{T('total')}</b></td><td className="num" data-testid="f01-cost-total"><b>{money(rows.reduce((s, x) => s + x.cost, 0))}</b></td></tr></tbody></table>
+          {f32 ? <>
+            <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('ce_title')}<span className="c01-muted"> · {T('ce_hint')}</span></div>
+            <div style={{ overflowX: 'auto' }}><table className="c01-tbl" data-testid="f01-centries"><thead><tr><th>{T('ce_comp')}</th><th>{T('ce_res')}</th><th className="num">{T('ce_fix')}</th><th className="num">{T('ce_hour')}</th><th className="num">{T('ce_vol')}</th><th className="num">{T('ce_volume')}</th><th className="num">{T('ce_fact')}</th><th>{T('ce_centre')}</th><th /></tr></thead>
+              <tbody>{cur.costEntries.map((e, i) => (
+                <tr key={i} data-testid={'f01-ce-row-' + i}>
+                  <td><select className="c01-in" style={{ width: 150 }} data-testid={'f01-ce-comp-' + i} value={e.comp} disabled={ro} aria-label={T('ce_comp')} onChange={ev => rowSet('costEntries', i, { comp: ev.target.value })}>{entryComps.map(c => <option key={c.id} value={c.id}>{compName(c.id)}</option>)}{entryComps.some(c => c.id === e.comp) ? null : <option value={e.comp}>{compName(e.comp)}</option>}</select></td>
+                  <td>{resSel('costEntries', 'ce', i, 'res', T('ce_activity'))}</td>
+                  <td className="num">{rcell('costEntries', 'ce', i, 'fix')}</td><td className="num">{rcell('costEntries', 'ce', i, 'hour')}</td><td className="num">{rcell('costEntries', 'ce', i, 'vol')}</td><td className="num">{rcell('costEntries', 'ce', i, 'volume')}</td><td className="num">{rcell('costEntries', 'ce', i, 'fact')}</td>
+                  <td>{centreBadge(e.comp)}</td>
+                  <td><button type="button" className="btn sm ghost" disabled={ro} aria-label={T('remove')} data-testid={'f01-ce-del-' + i} onClick={() => rowDel('costEntries', i)}>×</button></td></tr>))}
+                {cur.costEntries.length ? null : <tr><td colSpan={9} className="c01-muted" data-testid="f01-ce-empty">{T('ce_none')}</td></tr>}</tbody></table></div>
+            {fieldErr('costEntries') ? <div className="c01-msg" data-testid="f01-err-costEntries">{fieldErr('costEntries')}</div> : null}
+            <div className="c01-row" style={{ marginTop: 8 }}><button type="button" className="btn sm" disabled={ro || !entryComps.length} data-testid="f01-ce-add" onClick={() => set('costEntries', [...cur.costEntries, { id: '', comp: entryComps[0].id, res: '', fix: '0', hour: '', vol: '', volume: '', fact: '' }])}>{T('ce_add')}</button>{entryComps.length ? null : <span className="c01-muted">{T('ce_no_comps')}</span>}</div>
+            {costFormulaComps(project).length ? <>
+              <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('cf_title')}<span className="c01-muted"> · {T('cf_hint')}</span></div>
+              <table className="c01-tbl" data-testid="f01-cformulas"><tbody>{costFormulaComps(project).map(c => <tr key={c.id}><td>{compName(c.id)}</td><td className="c01-mono">{c.formula || (c.spiderByFormula ? T('cf_spider') : '')}</td><td>{centreBadge(c.id)}</td></tr>)}</tbody></table>
+            </> : null}
+          </> : null}
           <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('crash')}</div>
           <div className="c01-grid">{fld('crashCut', inp('crashCut', { num: true }), { noMsg: true })}{fld('crashCost', inp('crashCost', { num: true }), { noMsg: true })}</div>
           {fieldErr('crash') ? <div className="c01-msg">{fieldErr('crash')}</div> : null}
         </>
       );
     },
-    materials: () => <><h3>{T('page_materials')}</h3>{(project.materials || []).length ? <table className="c01-tbl"><tbody>{project.materials.map((m, i) => <tr key={i}><td>{m.name || m.id}</td></tr>)}</tbody></table> : <p className="c01-muted">{T('no_materials')}</p>}</>,
-    materialSets: () => <><h3>{T('page_materialSets')}</h3>{(project.materialSets || []).length ? <table className="c01-tbl"><tbody>{project.materialSets.map((m, i) => <tr key={i}><td>{m.name || m.id}</td></tr>)}</tbody></table> : <p className="c01-muted">{T('no_material_sets')}</p>}</>,
+    materials: () => matPage(false),
+    materialSets: () => matPage(true),
     userFields: () => (
       <>
         <h3>{T('page_userFields')}<small>{T('uf_hint')}</small></h3>
@@ -312,20 +392,36 @@ export default function F01Window({ api, props, close }) {
         </>
       );
     },
-    performance: () => (
-      <>
-        <h3>{T('page_performance')}<small>{T('perf_hint', { d: fmtDay(project.dataDate | 0) })}</small></h3>
-        <div className="c01-grid">
-          {fld('state', <div className="c01-ro">{T('st_' + state.key)}</div>, { label: T('f_state') })}
-          {fld('factStart', inp('factStart', { type: 'date' }))}
-          {fld('factFin', inp('factFin', { type: 'date' }))}
-          {fld('remain', inp('remain', { num: true, disabled: state.key !== 'inProgress' && !cur.factStart }))}
-          {fld('pct', <div className="c01-ro" data-testid="f01-pct">{act.dur > 0 ? Math.round(100 * (act.dur - (+cur.remain || 0)) / act.dur) + ' %' : '—'}</div>, { label: T('f_pct') })}
-        </div>
-        {act.spider && (act.spider.factStart || act.spider.factFin) ? <div className="c01-box" style={{ marginTop: 10 }} data-testid="f01-spider-fact"><div className="c01-lbl">{T('spider_fact')}</div>
-          <div className="c01-mono" style={{ marginTop: 4 }}>FactStart {act.spider.factStart || '—'} · FactFin {act.spider.factFin || '—'}</div></div> : null}
-      </>
-    ),
+    performance: () => {
+      const rec = (act.dur > 0 && cal) ? fmtDay(cal.F - 1) : cal ? fmtDay(cal.F) : '—';
+      const spent = cur.perf.durSpentH !== '' ? +cur.perf.durSpentH : null;
+      return (
+        <>
+          <h3>{T('page_performance')}<small>{T('perf_hint', { d: fmtDay(project.dataDate | 0) })}</small></h3>
+          <div className="c01-grid">
+            {fld('state', <div className="c01-ro">{T('st_' + state.key)}</div>, { label: T('f_state') })}
+            {fld('factStart', inp('factStart', { type: 'date' }))}
+            {fld('factFin', inp('factFin', { type: 'date' }))}
+            {fld('remain', inp('remain', { num: true, disabled: state.key !== 'inProgress' && !cur.factStart }))}
+            {fld('pct', <div className="c01-ro" data-testid="f01-pct">{act.dur > 0 ? Math.round(100 * (act.dur - (+cur.remain || 0)) / act.dur) + ' %' : '—'}</div>, { label: T('f_pct') })}
+            {fld('volDone', inp('volDone', { num: true }))}
+            {fld('volRem', <div className="c01-ro c01-mono" data-testid="f01-perf-volrem">{cur.volume === '' ? '—' : String(Math.max(0, (+cur.volume || 0) - (+cur.volDone || 0))) + (cur.volUnit ? ' ' + cur.volUnit : '')}</div>, { label: T('f_volrem') })}
+            {fld('expFin', <div className="c01-ro" data-testid="f01-perf-expfin">{rec}</div>, { label: T('perf_expfin') })}
+          </div>
+          <div className="c01-lbl" style={{ margin: '14px 0 6px' }}>{T('perf_inputs')}<span className="c01-muted"> · {T('perf_inputs_hint')}</span></div>
+          <div className="c01-grid">
+            {[['durSpentH', 'perf_dur_spent'], ['qtyActual', 'perf_qty_actual'], ['resHours', 'perf_res_hours'], ['workload', 'perf_workload'], ['matConsumed', 'perf_mat_consumed'], ['matFixed', 'perf_mat_fixed']].map(([k, lab]) => <React.Fragment key={k}>{fld('perf_' + k,
+              <input className="c01-in num" data-testid={'f01-perf-' + k} value={cur.perf[k]} disabled={ro} aria-label={T(lab)} onChange={e => set('perf', { ...cur.perf, [k]: e.target.value })} />, { label: T(lab), noMsg: true })}</React.Fragment>)}
+            {fld('perf_cost', <div className="c01-ro" data-testid="f01-perf-cost">{cur.costEntries.some(e => e.fact !== '') ? money(actualCost) : '—'}</div>, { label: T('perf_cost_actual') })}
+            {fld('perf_spent_d', <div className="c01-ro" data-testid="f01-perf-spent-d">{spent == null ? '—' : r2(spent / hpd) + ' d · ' + r2(spent) + ' h'}</div>, { label: T('perf_spent_pair') })}
+          </div>
+          {fieldErr('perf') ? <div className="c01-msg" data-testid="f01-err-perf">{fieldErr('perf')}</div> : null}
+          {act.spider && (act.spider.factStart || act.spider.factFin) ? <div className="c01-box" style={{ marginTop: 10 }} data-testid="f01-spider-fact"><div className="c01-lbl">{T('spider_fact')}</div>
+            <div className="c01-mono" style={{ marginTop: 4 }}>FactStart {act.spider.factStart || '—'} · FactFin {act.spider.factFin || '—'}</div></div> : null}
+          <button type="button" className="btn sm" style={{ marginTop: 10 }} onClick={() => api.open('F34')}>{T('open_f34')}</button>
+        </>
+      );
+    },
     references: () => (
       <>
         <h3>{T('page_references')}</h3>
@@ -335,6 +431,10 @@ export default function F01Window({ api, props, close }) {
           <tr><td>{T('succs')}</td><td className="c01-mono">{succs.map(s => s.id).join(', ') || '—'}</td></tr>
           <tr><td>{T('ref_spider')}</td><td>{ctx.spider ? T('ref_spider_yes', { code: id }) : '—'}</td></tr>
           <tr><td>{T('ref_uf')}</td><td>{ufBase.length}</td></tr>
+          <tr><td>{T('ref_cost')}</td><td data-testid="f01-ref-cost">{cur.costEntries.length}</td></tr>
+          <tr><td>{T('ref_mat')}</td><td data-testid="f01-ref-mat">{cur.matEntries.length}</td></tr>
+          <tr><td>{T('ref_teams')}</td><td data-testid="f01-ref-teams">{[...new Set(Object.values(cur.asg).map(a => a.team).filter(Boolean))].join(', ') || '—'}</td></tr>
+          <tr><td>{T('ref_structs')}</td><td data-testid="f01-ref-structs">{(((RM.extOf(project, 'F21') || {}).structures) || []).flatMap(st => (st.nodes || []).filter(n => (n.objs || []).includes(id)).map(n => st.type + ' ' + n.name)).join(' · ') || '—'}</td></tr>
         </tbody></table>
       </>
     ),
@@ -344,13 +444,13 @@ export default function F01Window({ api, props, close }) {
         {cal ? <table className="c01-tbl" data-testid="f01-calc"><tbody>
           <tr><td>{T('es')}</td><td className="num">{fmtDay(cal.S)}</td><td>{T('ef')}</td><td className="num">{fmtDay(act.dur > 0 ? cal.F - 1 : cal.F)}</td></tr>
           {cal.LS != null ? <tr><td>{T('ls')}</td><td className="num">{fmtDay(cal.LS)}</td><td>{T('lf')}</td><td className="num">{fmtDay(act.dur > 0 ? cal.LF - 1 : cal.LF)}</td></tr> : null}
-          <tr><td>{T('tf')}</td><td className="num" data-testid="f01-calc-tf">{cal.TF == null ? '—' : cal.TF + ' ' + api.unit()}</td><td>{T('ff')}</td><td className="num">{cal.FF == null ? '—' : cal.FF + ' ' + api.unit()}</td></tr>
+          <tr><td>{T('tf')}</td><td className="num" data-testid="f01-calc-tf">{fc ? fc.tf : cal.TF == null ? '—' : r2(cal.TF) + ' ' + api.unit()}</td><td>{T('ff')}</td><td className="num" data-testid="f01-calc-ff">{fc ? fc.ff : cal.FF == null ? '—' : r2(cal.FF) + ' ' + api.unit()}</td></tr>
           <tr><td>{T('critical')}</td><td>{cal.critical ? T('yes') : T('no')}</td><td>{T('f_dur')}</td><td className="num">{act.dur + ' ' + api.unit()}</td></tr>
         </tbody></table> : <p className="c01-muted">{T('no_cpm')}</p>}
-        {srow ? <div className="c01-box" style={{ marginTop: 10 }} data-testid="f01-spider"><div className="c01-lbl" style={{ marginBottom: 6 }}>{T('spider_cpm')}</div>
+        {srow ? <div className="c01-box" style={{ marginTop: 10 }} data-testid="f01-spider"><div className="c01-lbl" style={{ marginBottom: 6 }}>{T('spider_cpm')} <span className="c01-seg">{['h', 'd'].map(u => <button type="button" key={u} className={gUnit === u ? 'on' : ''} data-testid={'f01-funit-' + u} onClick={() => api.app.gtSet && api.app.gtSet('floatUnit', u)}>{T(u === 'd' ? 'days' : 'hours')}</button>)}</span></div>
           <table className="c01-tbl"><tbody>
             <tr><td>{T('es')}</td><td className="num">{sfmt(srow.ES)}</td><td>{T('ef')}</td><td className="num">{sfmt(srow.EF)}</td></tr>
-            <tr><td>{T('tf')}</td><td className="num">{Math.round(srow.tfH * 100) / 100 + ' h'}</td><td>{T('ff')}</td><td className="num">{Math.round(srow.freeH * 100) / 100 + ' h'}</td></tr>
+            <tr><td>{T('tf')}</td><td className="num" data-testid="f01-spider-tf">{fc.tf}</td><td>{T('ff')}</td><td className="num" data-testid="f01-spider-ff">{fc.ff}</td></tr>
           </tbody></table></div> : sa && sa.stale ? <p className="c01-msg">{T('spider_stale')}</p> : null}
       </>
     ),
