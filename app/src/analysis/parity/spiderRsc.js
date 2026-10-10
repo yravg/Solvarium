@@ -122,6 +122,18 @@ export function segmentsOf(c, s, n) {
 // occupant active there. An occupant works on its own working segments (o.segs), or on its whole span ([s, f), the 'span' variant).
 // av (optional, F57 availability): [{ s, f, cap }] sorted instants, the Number of the resource inside [s, f) is cap. Inside such a stretch a
 // demand above cap that no occupant explains jumps to the stretch end (blocker null); without av the code below is the original.
+// opts.loadProfile (RCS-014): the working segments of an activity cut into the steps of its load profile [{ dur, pct }] (working units; the last step runs on)
+function stepsOf(segs, U, prof) {
+  const out = prof.map(p => ({ segs: [], pct: p.pct }));
+  let k = 0, rem = prof[0].dur * U;
+  for (let [a, b] of segs) while (a < b) {
+    const last = k === prof.length - 1, take = last ? b - a : Math.min(b - a, rem);
+    out[k].segs.push([a, a + take]); a += take; rem -= take;
+    if (!last && rem <= 0) { k++; rem = prof[k].dur * U; }
+  }
+  return out.filter(x => x.segs.length).map(x => ({ ...x, s: x.segs[0][0], f: x.segs[x.segs.length - 1][1] }));
+}
+
 function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
   const live = (o, l, r) => (spanOcc ? o.s < r && o.f > l : o.segs.some(([x, y]) => x < r && y > l));
   const capOf = (l) => { let c = cap, end = null; if (av) for (const p of av) if (p.s <= l && l < p.f) { c = p.cap; end = p.f; } return { c, end }; };
@@ -145,7 +157,7 @@ function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
 
 export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish', 'asapFinish', 'exportedAlapStart', 'exportedAsapStart'];
 
-// opts: { field = 'start', direction = 'asc', priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
+// opts: { field = 'start', direction = 'asc', loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
 //         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
 //         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file) }
 export function solveSpiderRsc(net, model, opts = {}) {
@@ -285,7 +297,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
     // minimizeParallel (assumption, no Spider rule): activities are placed as a sequence, none starts before the one placed just before it
     let w = o.minimizeParallel && dd > 0 && floorS != null ? Math.max(w0, c.idx(floorS)) : w0, start, finish, chosen = [], lastRes = null;
     const blockers = [];
-    const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length ? placeSplit(i, w) : null;
+    const prof = o.loadProfile && o.loadProfile[t.code] && o.loadProfile[t.code].length ? o.loadProfile[t.code] : null; // fixed demands only; an interruptible activity keeps the flat load
+    const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length && !prof ? placeSplit(i, w) : null;
     if (dd <= 0) {
       let v = floorOf(i);
       for (const l of pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : startOf(l), l.lag, lagCal(l)));
@@ -299,11 +312,13 @@ export function solveSpiderRsc(net, model, opts = {}) {
       for (let guard = 0; guard < 100000; guard++) {
         if (t.continuous) w = fitContinuous(c, w, dd); // F69: no calendar break inside a continuous activity
         start = c.startAt(w); finish = c.finishAt(w + dd);
-        const segs = segmentsOf(c, start, dd);
+        const segs = segmentsOf(c, start, dd), steps = prof ? stepsOf(segs, c.unit, prof) : null;
         let blk = null; chosen = []; const fails = [];
         for (const a of dem.fixed) {
           const r = model.resources.get(a.res);
-          const cf = firstConflict(segs, occ.get(a.res) || [], a.units, r.capacity, o.occupancy === 'span', r.avail);
+          let cf = null;
+          if (steps) { for (const st of steps) if (a.units * st.pct > 0 && (cf = firstConflict(st.segs, occ.get(a.res) || [], a.units * st.pct / 100, r.capacity, o.occupancy === 'span', r.avail))) break; }
+          else cf = firstConflict(segs, occ.get(a.res) || [], a.units, r.capacity, o.occupancy === 'span', r.avail);
           if (cf) { if (!blk) { blk = cf; lastRes = a.res; } fails.push({ resource: a.res, next: cf.next, blocker: cf.blocker }); continue; }
           chosen.push(a);
         }
@@ -324,8 +339,12 @@ export function solveSpiderRsc(net, model, opts = {}) {
         w = nw > w ? nw : w + 1;
       }
       logicStart[i] = c.startAt(w0);
-      const segs = segmentsOf(c, start, dd);
-      for (const a of chosen) { if (!occ.has(a.res)) occ.set(a.res, []); occ.get(a.res).push({ s: start, f: finish, u: a.units, code: t.code, segs }); }
+      const segs = segmentsOf(c, start, dd), steps = prof ? stepsOf(segs, c.unit, prof) : null;
+      for (const a of chosen) {
+        if (!occ.has(a.res)) occ.set(a.res, []);
+        if (steps && !a.pool) for (const st of steps) occ.get(a.res).push({ s: st.s, f: st.f, u: a.units * st.pct / 100, code: t.code, segs: st.segs });
+        else occ.get(a.res).push({ s: start, f: finish, u: a.units, code: t.code, segs });
+      }
     }
     S[i] = start; F[i] = finish; done[i] = 1; left--; order.push(i);
     if (dd > 0) floorS = start;
