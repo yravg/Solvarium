@@ -465,6 +465,27 @@ t('minimize parallel: ON runs the activities as a sequence (no back-filling of a
   eq(iso(on.r.finish), '2024-01-10 17:00', 'ON finish Wed 10 Jan 17:00');
 });
 
+// ---------------------------------------------------------------- 6f. variable load (RCS-014 / RCS-003): opts.loadProfile
+// ASSUMPTION (the exports flag Variable = Yes but carry no time profile we can read; the app counts and warns): the caller gives the profile as
+// loadProfile = { activityCode: [{ dur, pct }, ...] } in working units of the activity calendar (minutes on a Spider net: 960 = 16 h), pct = the share of the assigned demand (Number x Load) booked in that
+// stretch; the last step runs on if the steps are shorter than the activity. Fixed demands only (a skill pool and an interruptible activity keep the flat load).
+// An occupant books each step on its own span, so a later activity that cannot fit jumps to the end of the step that blocks it. Absent profile = original, byte for byte.
+// Hand calculation (CAL Mon-Fri 8 h a day; Monday 2024-01-01; RX capacity 1.5):
+//  A 32 h (Prior 9, RX 1): 16 h at 100 % (Mon-Tue) then 16 h at 50 % (Wed-Thu). B 16 h (RX 1).
+//  OFF (flat 100 %): Mon-Thu A holds 1, B needs 1: 2 > 1.5, jumps to A's finish Thu 17:00, B Fri 5 Jan 08:00 - Mon 8 Jan 17:00.
+//  ON : Mon-Tue 1 + 1 > 1.5, B jumps to the end of step 1 (Tue 17:00) and starts Wed 3 Jan 08:00, the day the load drops: Wed-Thu 0.5 + 1 = 1.5 fits. B Wed 08:00 - Thu 4 Jan 17:00.
+const VL = () => build({ acts: [act('A', 32, { Prior: '9' }), act('B', 16)], links: [], over: { resources: [res('RX', 1.5)], assigns: [asg('A', 'RX'), asg('B', 'RX')] } });
+t('variable load: B starts the day the load of A drops; no profile = flat load', () => {
+  const off = level(VL(), {});
+  eq(sf(off, 'B'), '2024-01-05 08:00 > 2024-01-08 17:00', 'OFF: B behind the whole of A');
+  const prof = { A: [{ dur: 960, pct: 100 }, { dur: 960, pct: 50 }] };
+  const on = level(VL(), { loadProfile: prof });
+  eq(sf(on, 'A'), '2024-01-01 08:00 > 2024-01-04 17:00', 'A unchanged');
+  eq(sf(on, 'B'), '2024-01-03 08:00 > 2024-01-04 17:00', 'ON: B starts Wed 3 Jan, the day the load drops');
+  const none = level(VL(), { loadProfile: {} });
+  eq(JSON.stringify([off.r.S, off.r.F]), JSON.stringify([none.r.S, none.r.F]), 'empty profile = option absent');
+});
+
 // ---------------------------------------------------------------- 7. optional fixture gate (the owner's real Spider RSC exports)
 const TOL = 1800000; // 0.5 h
 console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
