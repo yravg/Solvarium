@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { sprjToSpiderJSON, isSprj, SPRJ_MAGIC } from '../src/io/sprj.js';
 import { readSchedule, detectFormat } from '../src/io/readSchedule.js';
 import { guardUpload } from '../src/io/uploadGuard.js';
+import { networkFromSpider } from '../src/analysis/parity/network.js';
+import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 
 let fail = 0;
 const check = (ok, msg) => { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); };
@@ -74,6 +76,17 @@ else {
   res('structure objects (OBS, MBS, WBS) and cost centre members', cnt(['obsObjects', 'mbsObjects', 'wbsObjects', 'costCentersCont', 'resCentersCont']));
   res('crew and skill members', cnt(['resourcesMultsCont', 'resourcesSkillsCont']));
   res('material consumption and prices', cnt(['resourcesMaterials', 'activitiesMaterials', 'assignsMaterials', 'materialsCosts']));
+  // actuals (S1): a performance row sets FactStart / DurFact / VolFact, FactFin only when no work is left (Active keeps DurPlan / VolPlan = remaining)
+  res('actuals FactStart / FactFin / DurFact / VolFact equal (Complete has FactFin, Active has none)', same('activities', (r) => r.Code, ['FactStart', 'FactFin', 'DurFact', 'VolFact']));
+  // the progress rules on the sprj-derived network give the twin's ES / EF on every activity. Known exception: in CPM v2 the sprj stores drc DurPlan 125 (4000 / 32)
+  // where the export has 148.148 (4000 / 27): the saved file and the export disagree on a productivity assignment, not an actual (drc has none in v2).
+  const KNOWN = new Set(['1km_road_CPM v2: drc']);
+  const slow = [];
+  for (const p of pairs) {
+    const an = networkFromSpider(p.s), a = solveTimeCpm(an), bn = networkFromSpider(p.j), b = solveTimeCpm(bn), ix = new Map(bn.tasks.map((t, i) => [t.code, i]));
+    an.tasks.forEach((t, i) => { const k = ix.get(t.code); if (k != null && (a.ES[i] !== b.ES[k] || a.EF[i] !== b.EF[k])) slow.push(`${p.name}: ${t.code}`); });
+  }
+  res('progress CPM of the .sprj equals its JSON twin (ES / EF of every activity)', slow.filter((x) => !KNOWN.has(x)));
 }
 
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');

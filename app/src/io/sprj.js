@@ -306,15 +306,24 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
     if (bl.length >= 2 && bl[0] === 4) {
       if (r.marker[1] === 0x40) {
         w.OperCode = codeOf('activities', bl[1]); w.OperName = codeOf('activities', bl[1], 'Name');
-        if (!derived.has(w.OperCode)) derived.set(w.OperCode, { starts: [], fins: [], dur: 0, vol: 0 });
+        if (!derived.has(w.OperCode)) derived.set(w.OperCode, { starts: [], fins: [], dur: 0, vol: 0, undated: 0 });
         const a = derived.get(w.OperCode);
         const s0 = parseTime(w.Start), f0 = parseTime(w.Fin); // a row without dates adds nothing to the actuals
-        if (s0 === s0 && f0 === f0) { a.starts.push(s0); a.fins.push(f0); a.dur += Number(w.Dur ?? 0); a.vol += Number(w.Vol ?? 0); }
+        if (s0 === s0 && f0 === f0) { a.starts.push(s0); a.fins.push(f0); a.dur += Number(w.Dur ?? 0); a.vol += Number(w.Vol ?? 0); } else a.undated++;
       } else if (bl[1] < asg.length) for (const k of ['OperCode', 'OperName', 'ResCode', 'ResName']) w[k] = asg[bl[1]].row[k] ?? '';
     }
   }
+  // actuals as Spider's JSON export shows them: any performance row sets FactStart / DurFact / VolFact; FactFin only when no work is left (DurPlan and
+  // VolPlan hold the work REMAINING, so an Active activity keeps them and has no FactFin, a Complete one has neither)
   const actuals = {};
-  for (const [code, a] of derived) if (a.starts.length) actuals[code] = { FactStart: fmtTime(Math.min(...a.starts)), FactFin: fmtTime(Math.max(...a.fins)), DurFact: fmtNum(a.dur), VolFact: fmtNum(a.vol) };
+  for (const r of named.activities || []) {
+    const a = derived.get(r.row.Code);
+    if (!a || !a.starts.length) continue;
+    const o = { FactStart: fmtTime(Math.min(...a.starts)), DurFact: fmtNum(a.dur), VolFact: fmtNum(a.vol) };
+    if (!(Number(r.row.DurPlan) > 0 || Number(r.row.VolPlan) > 0)) o.FactFin = fmtTime(Math.max(...a.fins));
+    actuals[r.row.Code] = o;
+    Object.assign(r.row, o);
+  }
 
   // weeks -> days ; calendars -> weekCode / exceptions
   const days = [];
@@ -472,6 +481,8 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
   }
   // integrity: a reader that cannot read a table says so, it never reports OK
   const errors = [], warnings = [];
+  const undated = [...derived].filter(([, a]) => a.undated).map(([code]) => code);
+  if (undated.length) warnings.push(`actuals could not be fully derived: ${undated.length} activit${undated.length === 1 ? 'y has' : 'ies have'} performance rows without dates (${undated.slice(0, 5).join(', ')}${undated.length > 5 ? ', ...' : ''})`);
   for (const tb of d.tables) {
     if (tb.records.length !== tb.n && !(tb.kind === 0x67 && !tb.records.length)) errors.push(`table kind ${tb.kind}: header announces ${tb.n} records, ${tb.records.length} read`);
     else if (tb.records.length && [111, 113, 114, 115, 116, 117, 131].includes(tb.kind) && tb.records[tb.records.length - 1].lastBlobFound === false) warnings.push(`table kind ${tb.kind}: end of the last record not located, its cross-references are empty`);
