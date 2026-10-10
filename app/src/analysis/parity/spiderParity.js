@@ -14,7 +14,7 @@
 //
 // `drag`: hours per task index (computeSpiderDrag(net).hours), optional; without it the drag column is left out and said so.
 import { spiderAnalysis } from './api.js';
-import { parseSpiderDate } from '../../io/spider.js';
+import { parseSpiderDate, spiderStaleExport } from '../../io/spider.js';
 import { runSpiderLevel, LEVEL_FIELDS, LEVEL_DIRECTIONS } from './spiderLevel.js';
 
 export const PARITY_FIELDS = ['ES', 'EF', 'LS', 'LF', 'TF', 'FF', 'crit', 'drag'];
@@ -62,7 +62,9 @@ export function spiderParity(project, { tolH = 0.5, drag = null } = {}) {
   const allOk = rows.every(r => r.ok) && proj.every(p => p.ok);
   const edits = a.edits || 0;
   const state = !exportedAny && !proj.some(x => x.f !== 'start') ? 'nothing' : a.stale ? 'stale' : edits > 0 ? 'edited' : allOk ? 'passed' : 'failed';
-  return { state, tolH, rows, fields, activities: [okAct, rows.length], project: proj, edits, hasDrag, warnings: a.warnings || [], pct: rows.length ? Math.floor((1000 * okAct) / rows.length) / 10 : 0 };
+  // a failure with a known cause: the file's stored dates predate its own data date (exported at another data date), said instead of a bare 'failed'
+  const staleExport = state === 'failed' ? spiderStaleExport(src) : null;
+  return { state, tolH, rows, fields, activities: [okAct, rows.length], project: proj, edits, hasDrag, warnings: a.warnings || [], staleExport, pct: rows.length ? Math.floor((1000 * okAct) / rows.length) / 10 : 0 };
 }
 
 
