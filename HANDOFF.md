@@ -1381,3 +1381,12 @@ Verified: `test:ws-c01` 317, `test:spider-app`, `test:agent-spider`, `test:engin
 - Overtime "cost-time": no engine reads it (`overtime.js` header, F57Window shows a warning); `mc.js` `costTime` is an unrelated time-driven cost. Not built.
 - Open: priority propagation (RCS-002) untouched; the horizon of `applyAvailability` is five years from the earliest period; real-file RSC gate skipped (no AIRL_SPIDER_DIR here).
 - Verified: test:spider-rsc (91), spider-app, spider-golden, spider-minute-cpm, spider-floats, agent-spider, engine, arcl, ws-c05 all green; test:dead reports only another session's ToolbarList.jsx.
+
+## 2026-10-10 spider-import-2: Spider import follow-ups
+
+- TSV: a Spider TSV set now carries the model tables (costs, materials, user fields, teams, structures): `MODEL_TABLES` in spiderSchema.js, read by spiderTsv.js. TSV names of matset / matcenter and `performance` are unknown, so those do not travel.
+- Cyrillic: Spider's JSON export and the .sprj hold cp1251 text that was read as cp1252 (letters came out as U+00C0..U+00FF, Yo as U+00A8/U+00B8). `repairSpiderText` in io/spider.js repairs it right after parsing, for .json, .sprj and TSV (all go through `spiderToProject`); Latin text is left alone.
+- F21 lists the objects of a node (resources, materials, other) via `structures.js` `nodeObjects`.
+- Demo bleed (F46 / F57 / F58 / F59 / F68): not reproduced on a Spider project opened from the shelf (synthetic file and the shipped road demo); the windows show the project's own data. The only demo text is the example loader buttons of F58 / F59 (the user chooses them). `test-spider-library-ui.mjs` now asserts it, buttons excluded.
+- Parked tables: `performance` is imported into the F34 archive (one period per input time, activity rows; F46 reads it as actual cost). The other valuable tables (`resourcesPeriods`, `resourcesProduction`, `overTimes`, `interruptions`, `risks`, `triggers`, `*Periods`) hold no rows in any export we have, so their column names are unknown; not guessed. Map: 31 imported, 108 parked, with the reasons.
+- Verified: test:spider (101), spider-app, minute-cpm, golden, floats, rsc, agent-spider, engine, projects, xer, ws-c02, ws-c07, test-sprj, test-spider-library-ui, vite build. test:ci-suites (test:coord, test:reports-menu) and test:dead (ToolbarList.jsx) fail because of other sessions' work.

@@ -2,7 +2,7 @@
 
 Every table of a Spider file (JSON export keys, also what the native .sprj decoder emits) and where it goes in the app. Code: app/src/io/spiderModel.js (`SPIDER_IMPORT_MAP`, one test asserts every key of `sprjKnowledge.js` is listed). Calculated columns (Plan, Total, Pes, Exp, Opt) are never imported; the app recomputes them. Resource costs are not copied into F32 entries (the rate card already carries them).
 
-Totals: 19 schedule, 30 imported into models, 109 parked.
+Totals: 19 schedule, 31 imported into models, 108 parked.
 
 ## Schedule (already imported before this work)
 
@@ -60,6 +60,7 @@ Totals: 19 schedule, 30 imported into models, 109 parked.
 | mbsCont | F21 MBS nodes |
 | mbsObjects | F21 MBS objects |
 | teams | F51 teams |
+| performance | F34 performance archive: one period per input time, activity rows only (volume, work load, actual cost); F46 reads it as actual cost |
 
 Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost = Cost, funding when negative); `activitiesCosts` / `assignsCosts` only the Fix and Hour inputs; `materialsCosts` Fix summed into the material price; user field values only for activities (ObjType O); `teams` -> ext.F51.teams, TeamCode of an assignment -> ext.F11.asg team; obs / rbs / mbs -> F21 manual structures (tree from Level), activities in them get `a.struct`. Extras over 400000 characters are dropped whole with a warning.
 
@@ -88,7 +89,6 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | assignsResourcesSkillsMaterials | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesSkillsMatSets | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesSkillsCenters | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
-| performance | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
 | performanceCosts | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
 | performanceMaterials | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
 | performanceMatSets | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
@@ -177,4 +177,9 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | teamsMatSets | calculated roll-up (Plan / Total) of a structure or object; the app recomputes it |
 | teamsCenters | calculated roll-up (Plan / Total) of a structure or object; the app recomputes it |
 
-Open: the TSV path (`spiderTsv.js`) forwards only the schedule tables, so a TSV set does not yet carry the model tables; the .sprj and JSON paths do. Switch / Trigger already live on the activity (dph); `triggers`, `performance*` (F34), `*Periods` (F57) and `users` need their own windows or readers.
+TSV: a Spider TSV set now carries the model tables too (costs, materials, user fields, teams, structures; `MODEL_TABLES` in spiderSchema.js). Open: the TSV names of the matset / matcenter tables and of `performance` are not known, so a TSV set does not bring them.
+
+Performance: `performanceCosts`, `performanceMaterials`, `performanceCenters` (per cost component, material, centre) stay parked: the activity row already holds CostFact, the F34 archive has no per-component actuals, and the centre rows are roll-ups.
+
+Parked with no import yet, and why (checked against the five road demo exports and every column list in `sprjKnowledge.js`): `resourcesPeriods`, `resourcesProduction`, `overTimes`, `resOverTimes` (F57 periods.js), `interruptions` (F69), `costsPeriods`, `materialsPeriods`, `risks`, `triggers` hold no rows in any export we have, so their column names are unknown; importing them would be guessing. Import each when a sample file with rows exists (the reader goes next to the `performance` block in spiderModel.js). Notes live on the project row and the activities and already come with the schedule import.
+Switch / Trigger already live on the activity (dph); `users` needs its own window.
