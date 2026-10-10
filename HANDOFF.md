@@ -1347,3 +1347,9 @@ Built: `app/src/io/sprj.js` (+ `sprjKnowledge.js`, data only), a browser-side po
 Verified: JS output equals the Python oracle (`--assume-defaults`) on 159 of 159 probe files (numbers compared as strings); `npm run test:sprj` (refusals always; real-file gate reads `AIRL_SPRJ_DIR`, default the probe pack, skips without it); `test:ws-c07`, `test:spider-app`, `test:spider`, `test:shell` green.
 Not stored in a .sprj, so not invented: start / finish dates and DurPlan of Productivity activities (Spider calculates them; our Spider CPM does). Nine scheduling flags with no non-default sample are filled with Spider's default and listed in `_decoder.defaulted`. OPENFILE in the command session still refuses binary (message points to Projects, Open file).
 Open, not mine: `test:ci-suites` (test:coord, test:reports-menu not registered), `test:dead` (reportsMenu exports), `test:safe` (190 bare catches vs max 185), `spider-progress`, `workspace`, `rtl`, `alerts-window`, `pl2-optim` fail on the shared tree.
+
+## 2026-10-10 F01 Activity properties gap list (claude-f01-audit)
+
+Done: wrote `docs/prds/f01-activity-properties-gap.md` (gap list of Activity properties vs the reference). Roadmap artifact updated to v7 (10 Oct 2026) with F01 parity parts A/B/C on the Timeline and the owner decision on engine-gated fields on Risks.
+Open: parts A, B, C not started. Owner decision on engine-gated fields due 6 Nov.
+Verified: static read only, no suite run (docs change, no code touched).
