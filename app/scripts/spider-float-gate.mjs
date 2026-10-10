@@ -5,13 +5,15 @@
 //                                  mode 'levelled' a resource-constrained export: the DATES are the ones Spider exported (levelled start / finish and the
 //                                                  late dates of its network), the resource dependencies join the logic as FS links, and the float
 //                                                  set is evaluated on them: an independent check of the rules on schedules the CPM does not produce
+//                                                  (genDeps: the file exports none, use those our levelling generates when it reproduces the file's dates)
 //   -> { ok, n, cnt: { name: [matching, total] }, miss: [..], finish }
 //
 // A family is scored only when the file carries it (super / flex: FinSuperAlap, negative floats, calendar days, critical type); an absent
 // exported value counts as 0, which is how Spider writes a zero. Tolerances: 0.05 h, 0.01 day, 1 s for dates; exact for day counts.
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
-import { spiderFloatSet, spiderExportFields, spiderSummary, wbsSummaries } from '../src/analysis/parity/spiderFloats.js';
+import { solveSpiderRsc, readSpiderResourceModel, PRIORITY_FIELDS } from '../src/analysis/parity/spiderRsc.js';
+import { spiderFloatSet,spiderExportFields, spiderSummary, wbsSummaries } from '../src/analysis/parity/spiderFloats.js';
 import { parseSpiderDate, spiderToProject } from '../src/io/spider.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 
@@ -25,7 +27,7 @@ const H_FIELDS = ['Reserv', 'ReservFinH', 'f_ReservNegFinH', 'f_ReservNegStartH'
 const SUPER_H = ['ReservSuperH', 'f_ReservSuperNegH', 'f_FlexFinH', 'f_FlexStartH'];
 const D_FIELDS = { Reserv: 'ReservD', ReservFinH: 'ReservFinD', ReservSuperH: 'ReservSuperD', f_ReservSuperNegH: 'f_ReservSuperNegD', f_FreeReservH: 'f_FreeReservD', f_FlexFinH: 'f_FlexFinD', f_FlexStartH: 'f_FlexStartD' };
 
-export function scoreFloatSet(spj, { mode = 'cpm' } = {}) {
+export function scoreFloatSet(spj, { mode = 'cpm', genDeps = false } = {}) {
   const net = NW.networkFromSpider(spj, { unit: 1000 });
   const act = new Map(spj.activities.map(a => [String(a.Code), a]));
   const miss = [], cnt = {};
@@ -33,10 +35,24 @@ export function scoreFloatSet(spj, { mode = 'cpm' } = {}) {
   let rows, base, ok = true, finish = null;
   if (mode === 'levelled') {
     const ix = {}; net.tasks.forEach((t, i) => { ix[t.code] = i; });
+    let nDep = 0;
     for (const l of spj.links || []) {
       if (String(l.f_ResourLink) !== 'Yes') continue;
       const a = ix[String(l.PredCode)], b = ix[String(l.SuccCode)];
-      if (a != null && b != null) net.links.push({ from: a, to: b, type: 'FS', lag: 0, cal: net.options.projCal });
+      if (a != null && b != null) { net.links.push({ from: a, to: b, type: 'FS', lag: 0, cal: net.options.projCal }); nDep++; }
+    }
+    // genDeps: an RSC export without the "with resource dependencies" option carries none, yet Spider's float set counts the resource that holds an activity
+    // as a predecessor (Project 1_easy: activity 1 holds 3, so 1 has no super / flex reserve). Use the dependencies of OUR levelling, of a priority variant
+    // that reproduces every levelled start and finish of the file (1 s). Opt-in per file (SPIDER_LEVELLED_GENDEP_KEYS): an Optimization Plus file can carry
+    // dates our variant reproduces with other dependencies than Spider's (Thesis_ALICE_RSC_optimization plus_fix: 46/46 without, 44/46 with).
+    if (!nDep && genDeps) {
+      const model = readSpiderResourceModel(spj);
+      const same = (res) => net.tasks.every((t, i) => { const a = act.get(t.code), s = ms(a.AsapStart || a.Start), f = ms(a.AsapFin || a.Fin); return s == null || f == null || (Math.abs(res.S[i] - s) <= 1000 && Math.abs(res.F[i] - f) <= 1000); });
+      const variants = PRIORITY_FIELDS.filter(f => !/^exported/.test(f)).flatMap(field => ['asc', 'desc'].map(direction => ({ field, direction })));
+      let gen = null;
+      for (const v of variants) { const g = solveSpiderRsc(net, model, v); if (g.ok && same(g)) { gen = g; break; } }
+      if (gen) for (const l of gen.links) net.links.push({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal });
+      delete net._prep;
     }
     const n = net.tasks.length, ES = [], EF = [], LS = [], LF = [];
     net.tasks.forEach((t, i) => { const a = act.get(t.code); ES[i] = ms(a.AsapStart || a.Start); EF[i] = ms(a.AsapFin || a.Fin); LS[i] = ms(a.AlapStart); LF[i] = ms(a.AlapFin); });
