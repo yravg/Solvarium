@@ -107,7 +107,7 @@
 .ws-rail button.pin:hover .unpin { display: block; }
 .ws-rail .slot { width: 34px; height: 34px; border-radius: 8px; border: 1.5px dashed var(--line-2); display: grid; place-items: center; color: var(--muted); font: 600 15px var(--font-sans); }
 .ws-rail .slot.over { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.ws-rail .sep { width: 22px; height: 1px; background: var(--line); margin: 2px 0; }
+.ws-rail .sep { height: 1px; background: var(--line); width: 24px; margin: 4px 0; }
 
 /* header buttons + View menu */
 .ws-hbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 9px; margin: 0 1px; border-radius: 9px; border: 1px solid var(--line-2); background: transparent;
