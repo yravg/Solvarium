@@ -107,7 +107,7 @@ export function networkFromXer(input, { unit = 60000 } = {}) {
   const openEnds = tasks.filter((t, i) => t.type !== 'loe' && t.type !== 'wbs' && t.status !== 'Complete' && (!hasSucc[i] || !hasPred[i])).length;
   return {
     source: 'XER', unit, dataDate, cals, calMeta, tasks, links,
-    options: { ...opts, projCal, cal24, projectEnd: ms(proj.plan_end_date), criticalUnits: Math.round(opts.criticalHours * U) },
+    options: { ...opts, projCal, cal24, planStart: ms(proj.plan_start_date), projectEnd: ms(proj.plan_end_date), criticalUnits: Math.round(opts.criticalHours * U) },
     optionRows: rows,
     info: { project: proj.proj_short_name || '', projId: pid, version: px.header.version, dataDate, scdEnd: ms(proj.scd_end_date), external, openEnds, lastSchedule: ms(proj.last_schedule_date) },
   };

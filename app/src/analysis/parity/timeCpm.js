@@ -203,7 +203,8 @@ export function solveTimeCpm(net, over = {}) {
     const actual = () => { ES[i] = t.actStart ?? dd; EF[i] = t.actEnd ?? ES[i]; };
     if (isDone && (o.override || !P.pred[i].length)) { actual(); continue; }
     const c = calOf(i), d = isDone ? 0 : durOf(i);
-    let es = isDone ? -Infinity : c.snapStart(dd), efMin = null, efFrom = [];
+    // P6 starts unconstrained work at the project planned start when that is later than the data date
+    let es = isDone ? -Infinity : c.snapStart(t.status === 'NotStart' && o.planStart > dd ? o.planStart : dd), efMin = null, efFrom = [];
     const cands = [];
     for (const l of P.pred[i]) {
       const lc = lagCal(l.from, i), p = l.from, pt = tasks[p];

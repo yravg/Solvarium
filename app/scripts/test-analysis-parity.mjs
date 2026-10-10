@@ -222,13 +222,13 @@ async function xmlSection() {
 const DAY5 = '(0||CalendarData()((0||DaysOfWeek()((0||1()())' + [2, 3, 4, 5, 6].map(d => `(0||${d}()((0||0(s|08:00|f|12:00)())(0||1(s|13:00|f|17:00)())))`).join('') + '(0||7()())))(0||Exceptions()())))';
 const DAY24 = '(0||CalendarData()((0||DaysOfWeek()(' + [1, 2, 3, 4, 5, 6, 7].map(d => `(0||${d}()((0||0(s|00:00|f|00:00)())))`).join('') + '))(0||Exceptions()())))';
 const TASKF = ['task_id', 'proj_id', 'wbs_id', 'clndr_id', 'task_code', 'task_name', 'task_type', 'status_code', 'target_drtn_hr_cnt', 'remain_drtn_hr_cnt', 'act_start_date', 'act_end_date', 'cstr_type', 'cstr_date', 'early_start_date', 'early_end_date', 'late_start_date', 'late_end_date', 'restart_date', 'reend_date', 'total_float_hr_cnt'];
-function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00' }) {
+function xer({ tasks, links, so = {}, dd = '2024-10-14 08:00', ps = '2024-10-14 08:00' }) {
   const sof = { sched_retained_logic: 'Y', sched_progress_override: 'N', sched_float_type: 'FT_FF', sched_calendar_on_relationship_lag: 'rcal_Predecessor', sched_open_critical_flag: 'N', sched_outer_depend_type: 'SD_None', ...so };
   return [
     'ERMHDR\t19.12\t2024-10-14\tProject\tadmin\tadmin\tAIRL\tProject Management\tUSD',
     '%T\tCALENDAR', '%F\tclndr_id\tdefault_flag\tclndr_name\tclndr_type\tday_hr_cnt\tclndr_data',
     '%R\t1\tY\tStandard\tCA_Base\t8\t' + DAY5, '%R\t2\tN\tRound the clock\tCA_Base\t24\t' + DAY24,
-    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag\tcritical_path_type\tcritical_drtn_hr_cnt', `%R\t1\tSYN\t1\t2024-10-14 08:00\t${dd}\tY\tCT_TotFloat\t0`,
+    '%T\tPROJECT', '%F\tproj_id\tproj_short_name\tclndr_id\tplan_start_date\tlast_recalc_date\texport_flag\tcritical_path_type\tcritical_drtn_hr_cnt', `%R\t1\tSYN\t1\t${ps}\t${dd}\tY\tCT_TotFloat\t0`,
     '%T\tSCHEDOPTIONS', '%F\tproj_id\t' + Object.keys(sof).join('\t'), '%R\t1\t' + Object.values(sof).join('\t'),
     '%T\tPROJWBS', '%F\twbs_id\tproj_id\tproj_node_flag\twbs_short_name\twbs_name\tparent_wbs_id', '%R\t10\t1\tY\tSYN\tSyn\t',
     '%T\tTASK', '%F\t' + TASKF.join('\t'),
@@ -454,6 +454,26 @@ const withDates = (spec, net, res, tweak = {}) => ({
   ok(analysisDates({ isDemo: true }).source === 'demo', 'analysisDates on the demo');
 }
 
+console.log('P6 planned start floor and stale-calendar files');
+{
+  // P6 starts unconstrained not-started work at the later of the data date and the project planned start (Mon 21 Oct, data date Mon 14 Oct)
+  const spec = { tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 16 }], links: [['A', 'B']] };
+  const late = solveTimeCpm(networkFromXer(xer({ ...spec, ps: '2024-10-21 08:00' })));
+  ok(late.ES[0] === U(2024, 10, 21, 8) && late.EF[0] === U(2024, 10, 21, 17) && late.EF[1] === U(2024, 10, 23, 17), 'planned start after the data date: A starts Mon 21 Oct 08:00, B finishes Wed 23 Oct 17:00');
+  const early = solveTimeCpm(networkFromXer(xer({ ...spec, ps: '2024-10-07 08:00' })));
+  ok(early.ES[0] === U(2024, 10, 14, 8), 'planned start before the data date: the data date wins');
+  // Stored dates that ignore a calendar holiday: a Tue 15 Oct exception (Excel serial 45580) on the standard calendar.
+  const holiday = (text) => text.replace('Exceptions()()', 'Exceptions()((0||0(d|' + Math.round((U(2024, 10, 15) - U(1899, 12, 30)) / 86400000) + ')()))');
+  const cal = { tasks: [{ code: 'S', h: 0, type: 'TT_Mile' }, { code: 'A1', h: 16 }, { code: 'A2', h: 16 }, { code: 'B', h: 8 }, { code: 'D', h: 0, type: 'TT_FinMile' }],
+    links: [['S', 'A1'], ['S', 'A2'], ['A1', 'B'], ['A2', 'B'], ['B', 'D']] };
+  const plain = networkFromXer(xer(cal)), plainRes = solveTimeCpm(plain);
+  const stale = runParity(holiday(xer(withDates(cal, plain, plainRes))));
+  ok(stale.state === 'rejected' && /calendar/.test(stale.reason), 'stored dates computed without the calendar holiday: rejected, not scored');
+  const withHol = networkFromXer(holiday(xer(cal)));
+  const fresh = runParity(holiday(xer(withDates(cal, withHol, solveTimeCpm(withHol)))));
+  ok(fresh.state === 'passed' && fresh.mismatches === 0, 'the same holiday honoured in the stored dates: passes with 0 mismatches');
+}
+
 console.log('P6 parity preconditions: levelling and in-progress activities (WP2)');
 {
   // levelling: a not-started activity whose remaining early start differs from its early start was moved by resource levelling
@@ -579,7 +599,7 @@ export { createElement } from 'react';`);
   const bad = xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' } }));
   const bh = html(M.Parity, ctxOf(bad));
   ok(/Parity failed · 1 mismatches/.test(bh) && />LS</.test(bh) && /−1h/.test(bh), 'real file off by 1 h: mismatch row with field LS and Δ −1h');
-  const two = xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' }, B: { early_start_date: '2024-10-16 09:00', early_end_date: '2024-10-16 17:00' } }));
+  const two = xer(withDates(base, n0, r0, { C: { late_start_date: '2024-10-16 14:00' }, B: { early_start_date: '2024-10-16 09:00', early_end_date: '2024-10-17 09:00' } })); // an 8 h span on the calendar, so only the dates differ
   const th = html(M.Parity, ctxOf(two));
   const opts = [...th.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)</g)].map(m => [m[1], m[2]]).filter(([v]) => v !== 'nl' && v !== 'en' && v !== 'id');
   const causeOpts = opts.filter(([v]) => v === 'all' || /·/.test(opts.find(o => o[0] === v)[1]));
