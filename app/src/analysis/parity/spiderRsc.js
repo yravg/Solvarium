@@ -153,7 +153,10 @@ export function solveSpiderRsc(net, model, opts = {}) {
   if (!aug.ok) return { ok: false, error: 'resource dependencies close a loop' };
   const isHam = (i) => tasks[i].type === 'hammock';
   const pred = Array.from({ length: n }, () => []), succ = Array.from({ length: n }, () => []);
-  for (const l of links) if (!isHam(l.from) && !isHam(l.to)) { pred[l.to].push(l); succ[l.from].push(l.to); }
+  // progress (same rules as solveSpiderCpm): a Complete activity keeps its actuals and takes no logic; the remaining work of an Active one
+  // starts at the data date and ignores its FS / SS predecessors
+  for (const l of links) if (!isHam(l.from) && !isHam(l.to) && tasks[l.to].status !== 'Complete' && !(tasks[l.to].status === 'Active' && (l.type === 'FS' || l.type === 'SS'))) { pred[l.to].push(l); succ[l.from].push(l.to); }
+  const startOf = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : S[l.from]); // what a SS / SF successor anchors on
   const calOf = (i) => cals[tasks[i].cal];
   const lagCal = (l) => (l.cal && cals[l.cal]) || cals[net.options.projCal] || calOf(l.from);
   const shift = (v, lag, c) => (lag ? c.add(v, lag, false) : v);
@@ -232,7 +235,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     const c = calOf(i), dd = durOf(i);
     let w = c.idx(floorOf(i)), drv = null;
     for (const l of pred[i]) {
-      const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : S[l.from], l.lag, lagCal(l)));
+      const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : startOf(l), l.lag, lagCal(l)));
       const v = l.type === 'FF' || l.type === 'SF' ? x - dd : x;
       if (v > w || (v === w && drv == null)) { w = v; drv = l; }
     }
@@ -247,13 +250,17 @@ export function solveSpiderRsc(net, model, opts = {}) {
     }
     if (pick < 0) return { ok: false, error: 'RSC stalled' };
     const i = pick, c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] };
+    if (t.status === 'Complete' && t.actEnd != null) { // behind the data date: books no resource
+      S[i] = t.actStart ?? t.actEnd; F[i] = t.actEnd; done[i] = 1; left--; order.push(i); assigned[i] = [];
+      continue;
+    }
     const w0 = wLogic(i);
     let w = w0, start, finish, chosen = [], lastRes = null;
     const blockers = [];
     const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length ? placeSplit(i, w0) : null;
     if (dd <= 0) {
       let v = floorOf(i);
-      for (const l of pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : S[l.from], l.lag, lagCal(l)));
+      for (const l of pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : startOf(l), l.lag, lagCal(l)));
       start = finish = settle(c, v); logicStart[i] = start;
     } else if (sp) {
       start = sp.start; finish = sp.finish; chosen = sp.chosen; blockers.push(...sp.blockers);
@@ -325,12 +332,12 @@ export function solveSpiderRsc(net, model, opts = {}) {
     seen.add(key); gen.push({ from: b, to: i, pred: d.blocker, succ: tasks[i].code, resource: d.resource, delayMs: d.delayMs });
   }
   let finish = -Infinity, start0 = Infinity;
-  for (let i = 0; i < n; i++) if (!isHam(i) && F[i] != null) { finish = Math.max(finish, F[i]); start0 = Math.min(start0, S[i]); }
+  for (let i = 0; i < n; i++) if (!isHam(i) && F[i] != null && tasks[i].status !== 'Complete') { finish = Math.max(finish, F[i]); start0 = Math.min(start0, S[i]); }
   // Backward pass. FS logic links and the generated resource links. Terminal late finish is the project finish.
   // Elsewhere it is the earliest successor late start (lag on the link calendar). Late start walks the placed duration
   // back on the activity calendar. TF is working hours, clamped at 0. No f_ReservNeg on this result. Hammocks stay null.
   const fsSucc = Array.from({ length: n }, () => []);
-  for (const l of links) if (l.type === 'FS' && !isHam(l.from) && !isHam(l.to)) fsSucc[l.from].push(l);
+  for (const l of links) if (l.type === 'FS' && !isHam(l.from) && !isHam(l.to) && tasks[l.to].status !== 'Complete') fsSucc[l.from].push(l);
   for (const l of gen) if (!isHam(l.from) && !isHam(l.to)) fsSucc[l.from].push({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal });
   const LS = new Array(n).fill(null), LF = new Array(n).fill(null), TF = new Array(n).fill(null);
   const fsPred = Array.from({ length: n }, () => []), pend = new Array(n).fill(0), ready = [];
@@ -339,6 +346,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   const projF = finish === -Infinity ? net.dataDate : finish, Uh = 3600000 / net.unit;
   while (ready.length) {
     const i = ready.pop(), c = calOf(i), d = durOf(i), outs = fsSucc[i];
+    if (tasks[i].status === 'Complete') continue; // no late dates behind the data date (its predecessor links were left out above)
     const anchors = outs.filter(l => LS[l.to] != null);
     let wLF = c.idx(projF);
     if (anchors.length) { let m = Infinity; for (const l of anchors) m = Math.min(m, c.idx(shift(LS[l.to], -l.lag, lagCal(l)))); if (m < Infinity) wLF = m; }

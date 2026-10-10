@@ -319,6 +319,23 @@ t('verifySpiderSchedule: a feasible dispatch passes, a tampered schedule is name
   ok(!v3.ok && v3.problems.some(p => /finish .* is not the end/.test(p) || /working units booked/.test(p)), 'a start that drifts off its finish is reported (' + (v3.problems[0] || '') + ')');
 });
 
+// ---------------------------------------------------------------- 6b. progress in levelling (data date Wed 2024-01-03 08:00; rules of test-spider-minute-cpm.mjs section 11)
+t('progress: Complete work keeps its actuals, Active work restarts at the data date ignoring its FS predecessors, project dates leave Complete work out', () => {
+  // D Complete Mon 08:00 -> Tue 17:00. H 8 h, no resource, FS -> E. E started Tue 13:00, 8 h remaining, needs RX: it ignores the FS link from H, so Wed 08:00 -> 17:00.
+  // F (8 h, RX) follows E (FS): Thu 08:00 -> 17:00. Nothing of D is booked (it is behind the data date).
+  const spj = build({
+    start: sd(2024, 1, 3, 8),
+    acts: [act('D', 0, { DPH: 'Duration', DurPlan: '0', FactStart: sd(2024, 1, 1, 8), FactFin: sd(2024, 1, 2, 17) }), act('H', 8), act('E', 8, { FactStart: sd(2024, 1, 2, 13) }), act('F', 8)],
+    links: [link('D', 'E'), link('H', 'E'), link('E', 'F')], over: { ...RX(), assigns: [asg('D', 'RX'), asg('E', 'RX'), asg('F', 'RX')] },
+  });
+  const { get, r, ix } = level(spj);
+  eq(get('D').S + ' > ' + get('D').F, '2024-01-01 08:00 > 2024-01-02 17:00', 'D keeps its actual dates'); eq(get('D').d, null, 'D has no delay reason'); eq(r.LS[ix.D], null, 'D has no late dates');
+  eq(get('H').S + ' > ' + get('H').F, '2024-01-03 08:00 > 2024-01-03 17:00', 'H (not started) Wed 08:00 -> 17:00');
+  eq(get('E').S + ' > ' + get('E').F, '2024-01-03 08:00 > 2024-01-03 17:00', 'E: remaining 8 h from the data date, not after H');
+  eq(get('F').S + ' > ' + get('F').F, '2024-01-04 08:00 > 2024-01-04 17:00', 'F after E: Thu 08:00 -> 17:00');
+  eq(iso(r.start) + ' > ' + iso(r.finish), '2024-01-03 08:00 > 2024-01-04 17:00', 'project start / finish = remaining work (a completed D would say Mon 08:00)');
+});
+
 // ---------------------------------------------------------------- 7. optional fixture gate (the owner's real Spider RSC exports)
 const TOL = 1800000; // 0.5 h
 console.log('fixture gate (AIRL_SPIDER_DIR, keys spider-rsc-*)');
