@@ -43,5 +43,38 @@ else {
     check(j.activities.length === 36 && j._decoder.status === 'OK' && j.links.length > 0 && j.calendars.length > 0, 'Bridge_link.001: 36 activities, links and calendars, status OK');
   }
 }
+// ---- sibling pairs: a native .sprj against the JSON export of the same saved project (Spider's own export is the ground truth).
+// AIRL_SPRJ_DEMO_DIR (default: the owner's SP Demo folder) holds 1km_road_CPM.00N.sprj + 1km_road_CPM_N.json (and RSCOptPlus); SKIPs without it.
+const DEMO = process.env.AIRL_SPRJ_DEMO_DIR || '/nonexistent/p6-local/SP Demo';
+const pairs = [];
+if (existsSync(DEMO)) for (const base of ['1km_road_CPM', '1km_road_RSCOptPlus']) for (let n = 1; n <= 5; n++) {
+  const s = join(DEMO, `${base}.00${n}.sprj`), j = join(DEMO, `${base}_${n}.json`);
+  if (existsSync(s) && existsSync(j)) pairs.push({ name: `${base} v${n}`, s: sprjToSpiderJSON(new Uint8Array(readFileSync(s))), j: JSON.parse(readFileSync(j, 'utf8')) });
+}
+if (!pairs.length) console.log(`SKIP  no sibling .sprj/.json pairs at ${DEMO}`);
+else {
+  const bad = (f) => pairs.flatMap((p) => f(p).map((m) => `${p.name}: ${m}`));
+  const cnt = (tables) => bad((p) => tables.filter((t) => (p.s[t] || []).length !== (p.j[t] || []).length).map((t) => `${t} ${(p.s[t] || []).length} vs ${(p.j[t] || []).length}`));
+  const same = (t, key, fields) => bad((p) => {
+    const jm = new Map((p.j[t] || []).map((r) => [key(r), r])), out = [];
+    for (const r of p.s[t] || []) { const o = jm.get(key(r)); if (!o) { if (fields.some((f) => r[f] !== undefined)) out.push(`${t} ${key(r)} not in the JSON`); continue; } for (const f of fields) if (o[f] !== undefined && String(r[f] ?? '') !== String(o[f])) out.push(`${t} ${key(r)} ${f} ${r[f]} vs ${o[f]}`); }
+    return out;
+  });
+  const inputs = (rows) => (rows || []).filter((r) => r.Fix !== undefined || r.Hour !== undefined).length;
+  const res = (label, m) => check(!m.length, `${pairs.length} sibling pairs: ${label}${m.length ? ' — ' + m.slice(0, 3).join(' | ') : ''}`);
+  // Number / NumPlan: a Productivity assignment may carry no Number tag in the file (the JSON then shows the resource's), so only a value that is there must agree
+  const nums = (rows) => (rows || []).filter((r) => r.Number !== undefined).length;
+  res('assignment Number / Load / TeamCode equal', [...same('assigns', (r) => r.OperCode + '|' + r.ResCode, ['Load', 'TeamCode']), ...bad((p) => (nums(p.s.assigns) < 0.8 * nums(p.j.assigns) ? ['assigns with a Number ' + nums(p.s.assigns) + ' vs ' + nums(p.j.assigns)] : [])), ...bad((p) => { const jm = new Map(p.j.assigns.map((r) => [r.OperCode + '|' + r.ResCode, r])); return p.s.assigns.filter((r) => { const o = jm.get(r.OperCode + '|' + r.ResCode); return o && o.Number !== undefined && r.Number !== undefined && r.Number !== o.Number; }).map((r) => 'Number differs on ' + r.OperCode + '|' + r.ResCode); })]);
+  res('cost inputs (Fix, Hour) of activities, assignments and resources equal', [
+    ...same('activitiesCosts', (r) => r.OperCode + '|' + r.CostCode, ['Fix', 'Hour']),
+    ...same('assignsCosts', (r) => r.OperCode + '|' + r.ResCode + '|' + r.CostCode, ['Fix', 'Hour']),
+    ...same('resourcesCosts', (r) => r.ResCode + '|' + r.CostCode, ['Fix', 'Hour']),
+    ...bad((p) => ['activitiesCosts', 'assignsCosts', 'resourcesCosts'].filter((k) => inputs(p.s[k]) !== inputs(p.j[k])).map((k) => `${k} inputs ${inputs(p.s[k])} vs ${inputs(p.j[k])}`))]);
+  res('user fields and their values', cnt(['userFields', 'userFieldsValues']));
+  res('structure objects (OBS, MBS, WBS) and cost centre members', cnt(['obsObjects', 'mbsObjects', 'wbsObjects', 'costCentersCont', 'resCentersCont']));
+  res('crew and skill members', cnt(['resourcesMultsCont', 'resourcesSkillsCont']));
+  res('material consumption and prices', cnt(['resourcesMaterials', 'activitiesMaterials', 'assignsMaterials', 'materialsCosts']));
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nall passed');
 process.exit(fail ? 1 : 0);

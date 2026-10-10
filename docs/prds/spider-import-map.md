@@ -183,3 +183,10 @@ Performance: `performanceCosts`, `performanceMaterials`, `performanceCenters` (p
 
 Parked with no import yet, and why (checked against the five road demo exports and every column list in `sprjKnowledge.js`): `resourcesPeriods`, `resourcesProduction`, `overTimes`, `resOverTimes` (F57 periods.js), `interruptions` (F69), `costsPeriods`, `materialsPeriods`, `risks`, `triggers` hold no rows in any export we have, so their column names are unknown; importing them would be guessing. Import each when a sample file with rows exists (the reader goes next to the `performance` block in spiderModel.js). Notes live on the project row and the activities and already come with the schedule import.
 Switch / Trigger already live on the activity (dph); `users` needs its own window.
+
+## Native .sprj decoder: what it reads, 10 Oct 2026
+
+Checked against the JSON exports of the same saved projects (`test-sprj.mjs`, 10 sibling pairs of the road demo, env `AIRL_SPRJ_DEMO_DIR`; skips without them).
+Decoded (decoder gap fixed): assignment Number / Load / TeamCode; cost inputs Fix, Hour, PerVolume (tag 0x2001 is Fact, the cost row is `(blob[1] & 0xFFFF) - 0x3F00`, not the table order); user field definitions and values (dictionary entries whose caption tag precedes the code tag, tag >= 0xFC00); material rows (tag 0x7000 + material row: resourcesMaterials, activitiesMaterials, assignsMaterials, teamsMaterials, wbsMaterials, obsMaterials, materialsCosts); Cont tables out of the parent blobs (costCentersCont, resCentersCont, resourcesMultsCont with ContentCodes, resourcesSkillsCont, wbsObjects / obsObjects / mbsObjects with node Level).
+Format limits (not stored in a .sprj, Spider calculates them): Plan / Total columns of cost rows at the state of the saved file, start and finish dates, DurPlan of a Productivity activity. A Productivity assignment may carry no Number tag; the decoder then leaves Number out (it does not invent 1).
+Not decoded, no evidence yet: assignsHierarchy (derived from assigns and crews, 124 rows in the export), performanceMaterials (tag 0x7000 typ 1, meaning unclear), interruptionsCont.
