@@ -17,6 +17,7 @@ import * as NW from '../src/analysis/parity/network.js';
 import * as RSC from '../src/analysis/parity/spiderRsc.js';
 import { spiderOptimize, verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.js';
 import * as SP from '../src/io/spider.js';
+import * as PER from '../src/workspace/logic/periods.js';
 import * as E from '../src/engine/engine.js';
 import { spiderRscFixture, SPIDER_RSC_KEYS } from './fixtures.mjs';
 
@@ -334,6 +335,70 @@ t('progress: Complete work keeps its actuals, Active work restarts at the data d
   eq(get('E').S + ' > ' + get('E').F, '2024-01-03 08:00 > 2024-01-03 17:00', 'E: remaining 8 h from the data date, not after H');
   eq(get('F').S + ' > ' + get('F').F, '2024-01-04 08:00 > 2024-01-04 17:00', 'F after E: Thu 08:00 -> 17:00');
   eq(iso(r.start) + ' > ' + iso(r.finish), '2024-01-03 08:00 > 2024-01-04 17:00', 'project start / finish = remaining work (a completed D would say Mon 08:00)');
+});
+
+// ---------------------------------------------------------------- 6c. availability periods (F57, gap W-04)
+// ASSUMPTION (the PRD text does not give the rule, so it is stated here and in HANDOFF.md): an availability period replaces the resource's
+// Number inside its dates (the latest-starting covering period wins, periods.js availableOn); an activity starts only where Number x Load fits the
+// period quantity over EVERY working segment of its duration (no splitting); when the shortage comes from the period itself the start jumps to the
+// next capacity change (the period end), the delay reason names the resource and no blocking activity. Days are whole calendar days, 00:00 to 00:00.
+// Hand calculation (RX Number 2; CAL 08:00-12:00 + 13:00-17:00, 8 h a day; Monday 2024-01-01):
+const avail = (model, code, list) => { model.resources.get(code).avail = list; };
+const D = (y, m, d) => Date.UTC(y, m - 1, d);
+t('availability: capacity 2 then 0 for Mon-Tue then 2: a 1-unit activity waits for the window to end', () => {
+  const spj = build({ acts: [act('A', 8)], over: { ...RX(), assigns: [asg('A', 'RX')] } });
+  spj.resources[0].Number = '2';
+  const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj);
+  avail(model, 'RX', [{ s: D(2024, 1, 1), f: D(2024, 1, 3), cap: 0 }]);
+  const r = RSC.solveSpiderRsc(net, model, {});
+  eq(iso(r.S[0]) + ' > ' + iso(r.F[0]), '2024-01-03 08:00 > 2024-01-03 17:00', 'A cannot start Mon or Tue (0 available), the jump lands on Wed 00:00, start rolls to Wed 08:00');
+  ok(r.delay[0].kind === 'resource' && r.delay[0].resource === 'RX' && r.delay[0].blocker == null, 'delay reason: resource RX, no blocking activity');
+  eq(r.links.length, 0, 'no generated dependency (nothing blocks it but the period)');
+});
+t('availability: an activity must fit the period over its whole duration (16 h Mon 08:00 would run into the Tuesday window)', () => {
+  const spj = build({ acts: [act('A', 16)], over: { ...RX(), assigns: [asg('A', 'RX')] } });
+  spj.resources[0].Number = '2';
+  const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj);
+  avail(model, 'RX', [{ s: D(2024, 1, 2), f: D(2024, 1, 3), cap: 0 }]);
+  const r = RSC.solveSpiderRsc(net, model, {});
+  eq(iso(r.S[0]) + ' > ' + iso(r.F[0]), '2024-01-03 08:00 > 2024-01-04 17:00', 'Mon start + 16 h ends Tue 17:00 inside the window; next fit is Wed 08:00 -> Thu 17:00');
+});
+t('availability: a reduced quantity (1 of 2) blocks a 2-unit activity but not a 1-unit one', () => {
+  const spj = build({ acts: [act('B', 8), act('C', 8)], over: { ...RX(), assigns: [asg('B', 'RX', 2), asg('C', 'RX', 1)] } });
+  spj.resources[0].Number = '2';
+  const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj);
+  avail(model, 'RX', [{ s: D(2024, 1, 1), f: D(2024, 1, 3), cap: 1 }]);
+  const r = RSC.solveSpiderRsc(net, model, {});
+  eq(iso(r.S[0]) + ' > ' + iso(r.F[0]), '2024-01-03 08:00 > 2024-01-03 17:00', 'B (2 units) waits until Wed');
+  eq(iso(r.S[1]) + ' > ' + iso(r.F[1]), '2024-01-01 08:00 > 2024-01-01 17:00', 'C (1 unit) fits the reduced quantity and runs Mon');
+});
+t('availability: an empty or absent list changes nothing', () => {
+  const spj = build({ acts: [act('A', 16), act('B', 8)], over: { ...RX(), assigns: [asg('A', 'RX'), asg('B', 'RX')] } });
+  const base = level(spj).r, net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj);
+  avail(model, 'RX', []);
+  const r = RSC.solveSpiderRsc(net, model, {});
+  eq(JSON.stringify([r.S, r.F]), JSON.stringify([base.S, base.F]), 'identical dates');
+});
+t('availability: F57 periods become instants (rscAvailability), repeats expanded, latest start wins', () => {
+  const proj = { ext: { F57: { v: 1, avail: { RX: [
+    { id: 'a', start: '2024-01-01', finish: '2024-01-14', qty: 1, repeat: 'none' },
+    { id: 'b', start: '2024-01-03', finish: '2024-01-03', qty: 0, repeat: 'none' },
+  ] } } } };
+  const list = PER.rscAvailability(proj, D(2024, 1, 1), D(2024, 2, 1)).RX;
+  eq(JSON.stringify(list), JSON.stringify([{ s: D(2024, 1, 1), f: D(2024, 1, 3), cap: 1 }, { s: D(2024, 1, 3), f: D(2024, 1, 4), cap: 0 }, { s: D(2024, 1, 4), f: D(2024, 1, 15), cap: 1 }]), 'Mon-Tue 1, Wed 0, Thu-Sun... 1');
+  eq(Object.keys(PER.rscAvailability({ ext: {} }, 0, 1)).length, 0, 'no F57 data: nothing');
+});
+
+t('availability: F57 -> applyAvailability -> source.schedmate -> the levelling (end to end, and removing the periods restores the plain run)', () => {
+  const spj = build({ acts: [act('A', 8)], over: { ...RX(), assigns: [asg('A', 'RX')] } });
+  spj.resources[0].Number = '2';
+  const proj = { spiderSource: spj, resources: [{ id: 'RX' }], ext: { F57: { v: 1, avail: { RX: [{ id: 'p1', start: '2024-01-01', finish: '2024-01-02', qty: 0, repeat: 'none' }] } } } };
+  const r1 = PER.applyAvailability(proj).project;
+  const a = level(r1.spiderSource).r;
+  eq(iso(a.S[0]), '2024-01-03 08:00', 'A starts Wed through the carried table');
+  const plain = level(PER.applyAvailability({ ...r1, ext: { F57: { v: 1, avail: {} } } }).project.spiderSource).r;
+  eq(iso(plain.S[0]), '2024-01-01 08:00', 'no periods: the key is gone, A starts Mon');
+  eq(PER.applyAvailability({ resources: [] }).error, 'no-source', 'no Spider source is reported');
 });
 
 // ---------------------------------------------------------------- 7. optional fixture gate (the owner's real Spider RSC exports)
