@@ -222,7 +222,7 @@ export default function GanttTab({ v, ctx, app }) {
           </select>
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /> {tr('ws.rvux.playback')} <G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
           {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' bad' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')}>{tr('gantt.crit_toggle')}</button> : null}
-          {v.gtHasWbs ? <button type="button" className={'btn' + (v.gtWbsOn ? ' ink' : '')} onClick={v.gtWbsToggle}>{v.gtWbsLabel}</button> : null}
+          {v.gtHasWbs ? <button type="button" className={'btn' + (v.gtWbsOn ? ' on' : '')} onClick={v.gtWbsToggle}>{v.gtWbsLabel}</button> : null}
           {v.gtTlMode ? (
             <div className="seg" data-testid="tl-style">
               {v.gtTlStyleChips.map(sc => <button key={sc.key} type="button" onClick={sc.onClick} style={sx(sc.style)}>{sc.label}</button>)}
@@ -234,8 +234,8 @@ export default function GanttTab({ v, ctx, app }) {
             </div>
           ) : null}
           <button type="button" className="btn" data-testid="gantt-settings-open" onClick={v.gtPanelOpenFn}>{tr('gs.open')}</button>
-          {v.gtActMode || v.gtTlMode ? <button type="button" className={'btn' + (v.gtLinksOn ? ' ink' : '')} onClick={v.gtLinksToggle}>{v.gtLinksLabel}</button> : null}
-          {v.gtP6Toggle && v.gtActMode ? <button type="button" className={'btn' + (v.gtP6Toggle.on ? ' ink' : '')} data-testid="gantt-p6-toggle" aria-pressed={v.gtP6Toggle.on} onClick={v.gtP6Toggle.onClick} title={v.gtP6Toggle.title}>{v.gtP6Toggle.label}</button> : null}
+          {v.gtActMode || v.gtTlMode ? <button type="button" className={'btn' + (v.gtLinksOn ? ' on' : '')} onClick={v.gtLinksToggle}>{v.gtLinksLabel}</button> : null}
+          {v.gtP6Toggle && v.gtActMode ? <button type="button" className={'btn' + (v.gtP6Toggle.on ? ' on' : '')} data-testid="gantt-p6-toggle" aria-pressed={v.gtP6Toggle.on} onClick={v.gtP6Toggle.onClick} title={v.gtP6Toggle.title}>{v.gtP6Toggle.label}</button> : null}
           {v.gtSpActive && v.gtActMode ? (
             <div className="seg" data-testid="gt-unit" title={tr('spider.unit_title')}>
               {v.gtSpUnitChips.map(u => <button key={u.key} type="button" data-testid={'gt-unit-' + u.key} onClick={u.onClick} title={u.title} style={sx(u.style)}>{u.label}</button>)}
