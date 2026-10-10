@@ -104,6 +104,9 @@ export function networkFromXer(input, { unit = 60000, projId = null } = {}) {
       const eDate = live ?? ms(r.aref);
       if (b != null && (type === 'FS' || type === 'SS') && eDate != null) tasks[b].extES = Math.max(tasks[b].extES ?? -Infinity, eDate);
       if (a != null && (type === 'FS' || type === 'FF') && ms(r.arls) != null) tasks[a].extLF = Math.min(tasks[a].extLF ?? Infinity, ms(r.arls));
+      // free float also counts the early dates the successor has in the other project (EC00501: EF 08-24 15:11 meets the external successor's ES, FF 0)
+      const xs = a != null ? extTask.get(r.task_id) : null;
+      if (xs && ms(xs.early_start_date) != null) (tasks[a].extSucc ||= []).push({ type, lag: Math.round(num(r.lag_hr_cnt) * U), ES: ms(xs.early_start_date), EF: ms(xs.early_end_date) });
       continue;
     }
     links.push({ from: a, to: b, type: (r.pred_type || 'PR_FS').replace('PR_', ''), lag: Math.round(num(r.lag_hr_cnt) * U) });

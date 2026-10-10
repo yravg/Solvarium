@@ -402,6 +402,11 @@ console.log('completed activities out of sequence');
   const extRow = '%R\t' + TASKF.map(f => ({ task_id: 999, proj_id: 2, wbs_id: 10, task_code: 'X', task_type: 'TT_Task', status_code: 'TK_NotStart', early_end_date: '2024-10-15 09:00' })[f] ?? '').join('\t');
   const liveNet = extTxt(own).replace('\r\n%T\tTASKPRED', '\r\n' + extRow + '\r\n%T\tTASKPRED').replace('PR_FS\t40\t2024-10-16 08:00', 'PR_FS\t0\t2024-10-16 08:00');
   ok(solveTimeCpm(networkFromXer(liveNet)).ES[code(extNet, 'A')] === U(2024, 10, 15, 9), 'an external predecessor loaded in the file holds the start at its live early finish, not at the date stored on the link');
+  // free float also counts a successor in another project of the file: A (Mon 8 h) meets an external successor starting Fri 08:00 -> 24 h, not the 32 h to the project finish
+  const xsRow = '%R\t' + TASKF.map(f => ({ task_id: 999, proj_id: 2, wbs_id: 10, task_code: 'X', task_type: 'TT_Task', status_code: 'TK_NotStart', early_start_date: '2024-10-18 08:00', early_end_date: '2024-10-18 17:00' })[f] ?? '').join('\t');
+  const xsTxt = xer({ tasks: [{ code: 'A', h: 8 }, { code: 'B', h: 40 }], links: [] }).replace('\r\n%T\tTASKPRED', '\r\n' + xsRow + '\r\n%T\tTASKPRED').replace('\r\n%E', '\r\n%R\t9\t999\t100\t2\t1\tPR_FS\t0\r\n%E');
+  const xsNet = networkFromXer(xsTxt);
+  ok(xsNet.info.external === 1 && solveTimeCpm(xsNet).FF[code(xsNet, 'A')] === 24 * 60, 'free float of an activity with a successor in another project is the slack to that successor\'s early start');
   // the SS lag already ran from A's actual start: A's late remaining start is B's late start, not B's minus the lag
   const ssl = networkFromXer(xer({ tasks: [
     { code: 'A', h: 24, status: 'TK_Active', p6: { act_start_date: '2024-10-07 08:00', remain_drtn_hr_cnt: '8' } },
@@ -705,8 +710,28 @@ if (existsSync(P6_DIR)) {
   if (subFiles) ok(subFailed === 0, 'version folders: ' + subFiles + ' files, none reported as a parity mismatch (' + subFailed + ' failed)');
   (cfg['p6-noexc-exact'] || []).filter(rel => existsSync(P6_DIR + rel)).forEach((rel, idx) => {
     const net = networkFromXer(decodeXERBytes(readFileSync(P6_DIR + rel)).replace(/\(d\|(\d+)\)/g, '(x|$1)'));
-    const cmp = compareParity(net, solveTimeCpm(net), { active: false });
-    ok(cmp.mismatches.length === 0, 'version-folder fixture #' + idx + ' reproduces P6 with the calendar exceptions ignored (' + cmp.activities + ' activities, ' + cmp.mismatches.length + ' mismatches)');
+    // "p6-noexc-ff-open": files whose free float depends on dates stored in another, self-inconsistent project of the file (reported, not gated)
+    const cmp = compareParity(net, solveTimeCpm(net), { active: false, ff: !(cfg['p6-noexc-ff-open'] || []).includes(rel) });
+    ok(cmp.mismatches.length === 0, 'version-folder fixture #' + idx + ' reproduces P6 with the calendar exceptions ignored, free float included (' + cmp.activities + ' activities, ' + cmp.mismatches.length + ' mismatches)');
+  });
+  // A file of many PROJECT rows ("p6-compiled-exact": { "<dir>/<file>": { noexc: [project names], asis: [project names] } }) is scored one PROJECT at a time
+  // (networkFromXer projId: that project's own SCHEDOPTIONS and data date), in-progress activities and free float included. "noexc" projects have
+  // stored dates that ignore the calendar holidays (added after the schedule was calculated), so they are scored with the exceptions ignored;
+  // "asis" projects reproduce P6 with every holiday honoured.
+  Object.entries(cfg['p6-compiled-exact'] || {}).filter(([rel]) => existsSync(P6_DIR + rel)).forEach(([rel, lists]) => {
+    const raw = decodeXERBytes(readFileSync(P6_DIR + rel));
+    for (const [mode, names] of Object.entries(lists)) {
+      const px = parseXER(mode === 'noexc' ? raw.replace(/\(d\|(\d+)\)/g, '(x|$1)') : raw);
+      let acts = 0, bad = 0, missing = 0;
+      for (const name of names) {
+        const p = px.tables.PROJECT.rows.find(r => r.proj_short_name === name);
+        if (!p) { missing++; continue; }
+        const net = networkFromXer(px, { projId: p.proj_id });
+        const cmp = compareParity(net, solveTimeCpm(net), { active: true, ff: true });
+        acts += cmp.activities; bad += cmp.mismatches.length;
+      }
+      ok(!missing && bad === 0, 'compiled file, ' + names.length + ' projects (' + mode + '): ' + acts + ' activities reproduce P6 incl. free float (' + bad + ' mismatches' + (missing ? ', ' + missing + ' projects not found' : '') + ')');
+    }
   });
 }
 
