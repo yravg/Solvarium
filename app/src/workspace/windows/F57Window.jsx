@@ -78,7 +78,7 @@ function Avail({ api, p, t, res, U, day0, save, err, bump, setMsg }) {
   const derived = new Map(PR.periodRows(base.qty, base.cost, parsed.filter((_, i) => !problems[i])).map(r => [r.id, r]));
   const set = (i, patch) => setD(x => x.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const add = () => { const last = parsed[parsed.length - 1], d0 = new Date(day0).toISOString().slice(0, 10); setD(x => [...x, { id: 'p' + (x.length + 1) + '_' + Date.now() % 100000, start: last && last.finish ? new Date(PR.parseDay(last.finish) + DAY).toISOString().slice(0, 10) : d0, finish: last && last.finish ? new Date(PR.parseDay(last.finish) + 7 * DAY).toISOString().slice(0, 10) : d0, qty: String(base.qty), cost: String(Math.round(base.cost)), repeat: 'none' }]); };
-  const apply = () => { const r = PR.setPeriods(api.project(), res.id, parsed); if (r.error) return err(r.error); if (save(r.project, t('ws.f57.avail_label', { id: res.id }))) setD(x => x); };
+  const apply = () => { const r = PR.savePeriods(api.project(), res.id, parsed); if (r.error) return err(r.error); if (save(r.project, t('ws.f57.avail_label', { id: res.id }))) setD(x => x); };
   // the chart: demand of the unleveled plan against the availability the draft gives
   const draftProject = !problems.some(Boolean) ? (PR.setPeriods(p, res.id, parsed).project || p) : p;
   const fn = PR.availabilityFn(draftProject, day0, U), span = U ? Math.min(U.makespan + 2, 400) : 0;
