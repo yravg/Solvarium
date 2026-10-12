@@ -2,7 +2,7 @@
 
 Scope: every window except F01 (see `f01-activity-properties-gap.md`). Source: `E:\devReference\grok-review Spider Project\PRD Spider Project.html`. Static reading and grep of `app/src/workspace/windows/`, `workspace/logic/`, `io/`, `analysis/`. No suite run. A gap is listed only when a header comment, a disabled control, a registry flag or a grep shows it is absent; "not verified" marks the rest. Size: S under a day, M a few days, L a week or more or touches an engine.
 
-Result: **58 gaps in 33 windows.** Most windows are fuller than the older 213-row audit (`spider-project-gap-audit.md`) suggests. The misses sit in three places: what the importers do not load, what windows show but engines do not enforce, and the script layer.
+Result: **71 gaps in 42 windows** (58 in 33 windows in the first pass, 13 more in 9 windows in the second pass). Most windows are fuller than the older 213-row audit (`spider-project-gap-audit.md`) suggests. The misses sit in three places: what the importers do not load, what windows show but engines do not enforce, and the script layer.
 
 Corrections to the older audit (do not chase):
 - EVA-002 "lower-pane EVA chart not located": it exists. `analysis/gantt/settings.js` `PANELS = cost, scurve, eva, workload, trend, trendscen, trendmc`.
@@ -197,7 +197,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | W-57 | No user-named storages; backups capped at 8 (APP-005, PRJ-004) | `versions.js`, F40 | M |
 | W-58 | Editions: 40-activity free cap, viewer mode, Pro / Standard / Lite flags (EDN-001..007) | F37 `plansView.js` | M |
 
-Not audited line by line: F25, F27 to F29, F33, F38, F39, F42, F50, F53, F56, F65, F72 to F76, F80 to F89, U01 to U12. The older audit lists their partial rows.
+Second pass: see the section at the end.
 
 ## Top 15 gaps by user value
 
@@ -220,3 +220,49 @@ Not audited line by line: F25, F27 to F29, F33, F38, F39, F42, F50, F53, F56, F6
 | 15 | W-54 / W-53 User field types, risk modifiers | Cheap, fills field chooser | S |
 
 Lower rank: W-23 incremental CPM, W-07 productivity periods, W-45 curve shapes, W-57 named storages, W-58 editions.
+
+## Second pass (screens not read line by line in the first pass)
+
+Method: PRD section per screen, then the window under `app/src/workspace/windows/` and the logic under `workspace/logic/`. "Present" means I read the code that renders and the code that saves it. "Not verified" means I read one side only. Static reading, no suite run.
+
+Screens read: F25, F27, F28, F29, F33, F38, F39, F42, F50, F53, F56, F65, F72, F73, F74, F75, plus the headers and PRD mapping of F76, F80, F84 to F89, U01 to U09, U12. F76 and F80 to F89 are PlanLab screens and U01 to U12 are workspace shell screens: the Spider PRD has no requirement for them beyond section 17 (UI-004 to UI-010, KEY-001 to KEY-003), so no Spider gap is raised for them.
+
+Present (read, renders and saves):
+- F72 time-location chart: X start and finish fields, Y whole or range, series colour and line form, axis control points with captions, deliveries, reference lines, free blocks, 2D zones by status at the scrub date, play / pause / scrub with a per-second rate (`lob.js:56-87`, `F72Window.jsx:258-265`). LOB-001 to LOB-003 hold.
+- F73 investment: NPV, IRR, MIRR, payback with period, simple / complex, start / end, first / last (`finance.js:21-66`), payment schedule (`payments.js`), costs read from the F32 model that the Spider import fills (`spiderModel.js:85`).
+- F75 portfolio: PBS of any depth, cross-project links, priorities, reserves, Projects Gantt, aggregate dashboard, CSV and print report (`portfolio.js:54-290`).
+- F65 publish: self-contained page, ZIP, notes back, progress proposals, roles (`publish.js:1-30`). WEB-003 holds.
+- F74 access matrix user x WBS node x field group, viewer mode, notification preview that needs a confirmation (`access.js`), chat off by default.
+- U01 rail pins up to 16 (`pins.js:8`, UI-004). F84 and the Gantt grid carry row roles and `aria-rowindex` (`F84Window.jsx:104`, `GanttTab.jsx:214`). F56 reads the device pixel ratio (`F56Window.jsx:94`, UI-009).
+
+| # | Missing | Exists | Size |
+|---|---|---|---|
+| W-59 | Stale "not available" texts: `rowTexts.js:39-41` say there is no formulas component, no scripting engine and no materials model, and the F10 hotkey row says "no scripting engine" (`rowTexts.js:60`). The script layer (F30, F35, F70), materials (F59) and the Spider materials import exist. The hotkeys F10, Ctrl+M and Alt+R stay `na` (`commands.js:182-184`) and the sheet tells the user a feature is absent that is present | F28 sheet, F59, F30 | S |
+| W-60 | 14 Spider hotkeys are `na` (`commands.js:151-203`): import text F4, exit, autofit column and all, new phase Alt+Ins and below, WBS level Shift+Alt+1, filter invert Alt+I, filter by value Alt+V, hide selected Alt+H, distribute Alt+D, plus the three in W-59. KEY-001 asks for every shortcut with identical semantics | key table `commands.js:80-136` | M |
+| W-61 | Determinism is checked as repeated runs on one machine (`perfMonitor.js:89`). No stored hash compared across operating systems or Node versions, so "same file, same answer on every machine" (NFR determinism) is not shown | F25 `determinism`, `spiderHash` | M |
+| W-62 | F29 lists Windows x64, Windows ARM64 and macOS as supported with `ci: false`; only Linux runs in CI (`about.js:61-66`). Three of four platforms are claims | `PLATFORMS` | M |
+| W-63 | Guided workflows: 4 of the 15 in PRD section 18 (`tutorials.js:46-50`: cf1, lvl, ctl, sdpm; ctl and sdpm without a fixture). Missing: U1 to U7 set-up, TAM, switch project, calendars and river scenes, resources and materials, allocation, funding and currency; U9 to U12 corrective actions; FinMat; batch automation; TSV migration (18.2 to 18.15) | F42 | M |
+| W-64 | The why-trace panel does not name a funding or material limit delay (delay kind `limit`, commit 0a753120); `whyTrace.js:261-278` knows resource, link and constraint. Calendar, formula, cost and interval reasons are listed in its header (`whyTrace.js:6`): rendering of these not verified (UI-007) | F53 | S |
+| W-65 | Web store is a plain PUT / GET / DELETE contract (`publish.js:1-8`). No viewer with performance input forms behind product users (WEB-002), no IFC 4D binding, no documented OpenAPI read endpoint set (WEB-001; the PRD lists Spider's own endpoints as undocumented, so wire compatibility is not possible) | F65, `hostedApi.js` not verified | M |
+| W-66 | Users table of the PRD (code, name, access right, in / out addresses, e-mail, password, notify flag, remote folder, last distribution time per channel): only the remote folder is editable (`access.js:227-232`). Addresses, notify flag and distribution timestamps are absent | F74 | M |
+| W-67 | Notifications: mail goes to a transport the host gives; none means logged as "not sent: no mail contract" (`access.js:183-194`). Notices are free text to chosen users (`access.js:155-165`); no automatic notice on work start or finish per resource or manager (GRP-003) | F74 | M |
+| W-68 | Distribution and consolidation of subprojects and performance input (GRP-002): no window. `consolidate(facts)` (`portfolio.js:282`) only reports. Users, access rights and areas of an imported Spider file are parked on purpose (`spiderModel.js:25`), so an imported project opens with no users | F74, F75 | L |
+| W-69 | Portfolio levelling moves whole member projects to an offset (`portfolio.js:163-185`), pools by resource id, units reserved per pool. Project priority does not act as a phase priority between activities of different projects (PRD 6.9), and materials and financing are not shared across members (PRT-001) | F75 `sharedLevel` | L |
+| W-70 | PBS and portfolio tables are not in the import map (`spiderModel.js:8-18` has OBS, RBS, MBS, no PBS or portfolio rows). A Spider portfolio does not open as a programme; the planner rebuilds it by hand in F75 | io `spiderModel.js` | M |
+| W-71 | Gap register status, owner and review date are set by hand and kept in the project (`gaps.js:5-6`); nothing derives a status from the audit tables or from the suites, so it drifts | F33 | S |
+
+## Top gaps by owner value (data in an imported Spider file first)
+
+| Rank | Gap | Why |
+|---|---|---|
+| 1 | W-70 PBS and portfolio tables not imported | A Spider portfolio opens as separate projects |
+| 2 | W-68 users, access rights and areas parked; no distribution / consolidation | Imported team data is lost and group work has no path |
+| 3 | W-69 portfolio levelling moves whole projects | Results differ from Spider when projects share scarce resources |
+| 4 | W-59 sheet says formulas, scripts and materials do not exist | The user is told something false; cheap text fix |
+| 5 | W-60 14 Spider hotkeys unmapped | Spider users reach for these keys first |
+| 6 | W-67 notices are manual and unsent | Start / finish notices to resource managers are a Spider routine |
+| 7 | W-66 users table fields | Needed before W-67 and W-68 |
+| 8 | W-63 11 of 15 workflows have no guide | Training path for a new Spider user |
+| 9 | W-61 and W-62 determinism and platform claims | Trust claim without evidence |
+| 10 | W-64 why-trace silent on limit delays | The new funding limits delay activities with no explanation |
+
