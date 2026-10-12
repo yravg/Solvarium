@@ -45,7 +45,7 @@ const { KINDS } = await import('../src/alerts/disruption.js');
 for (const k of KINDS) dyn.push('ws.alr.kind_' + k);
 const missing = [...used, ...dyn].filter(k => !k.endsWith('_') && !(k in alerts.en && k in alerts.id));
 ok(missing.length === 0, 'every ws.alr key used by the window exists in English and Indonesian', missing.join(' '));
-ok(Object.keys(alerts.en).join() === Object.keys(alerts.id).join() && Object.keys(alerts.id).every(k => alerts.id[k].trim() && alerts.id[k] !== alerts.en[k] || /^ws\.alr\.(baseline)$/.test(k)), 'Indonesian table complete and translated');
+ok(Object.keys(alerts.en).join() === Object.keys(alerts.id).join() && Object.keys(alerts.id).every(k => alerts.id[k].trim() && alerts.id[k] !== alerts.en[k] || /^ws\.alr\.(baseline)$|^ws\.f72\.layout_(manual|ai)_name$/.test(k)), 'Indonesian table complete and translated'); // f72 layout names are placeholders plus a proper noun, same in both languages
 
 // ---- states
 const live = E.buildConstruction();

@@ -13,7 +13,7 @@ export function problemsOf(app) {
     if (memo && (memo.key.every((x, i) => x === key[i]) || app._bigJob === p)) return memo.rows; // IMP-007: a large schedule whose CPM is in the worker keeps the last count
     const big = app._bigHealth;
     const findings = big && big.cpm === cpm ? big.findings : runHealth(p, cpm, app.activeScheme ? app.activeScheme() : undefined);
-    const rows = buildProblems({ cpm: app.baseline, overloads: dd ? dd.overloads : [], resources: p.resources, findings });
+    const rows = buildProblems({ cpm: app.baseline, overloads: dd ? dd.overloads : [], resources: p.resources, findings, activities: p.activities });
     memo = { key, rows };
     return rows;
   } catch { return []; }
