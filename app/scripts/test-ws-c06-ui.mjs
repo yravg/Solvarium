@@ -359,10 +359,11 @@ if (want('F59')) {
   const under = await pg.locator(tid('gantt-mat-row')).count();
   ok(under >= 3, 'Gantt Activities mode: material rows under the bars (' + under + ')');
   ok(await pg.locator(tid('gantt-mat-row')).filter({ hasText: 'C30' }).count() >= 2, 'a material row names its material and quantity (C30 on A12 and A13)');
-  await pg.click('button:text-is("Materials")'); await pg.waitForTimeout(500);
+  await pg.setViewportSize({ width: 1720, height: 1000 }); // the quick strip hides the Timeline and Materials mode chips under 1700 px (quick.css)
+  await pg.click(tid('gantt-mode-mat')); await pg.waitForTimeout(500);
   ok(await pg.locator('[data-testid="gt-row-A12"]').count() === 1 && await pg.locator('[data-testid="gt-row-A1"]').count() === 0, 'Materials mode lists only the activities that use material');
   ok(await pg.locator('[data-rowkey^="matsum_"]').count() >= 1 && /min/.test(await text(pg, '[data-rowkey^="matsum_"]')), 'Materials mode: a balance summary row per material');
-  await pg.click('button:text-is("Activities")'); await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), showMaterials: false } }))); await pg.waitForTimeout(300);
+  await pg.click(tid('gantt-mode-act')); await app(pg, () => window.__wsApp.setState(s => ({ gantt: { ...(s.gantt || {}), showMaterials: false } }))); await pg.waitForTimeout(300);
   ok(await pg.locator(tid('gantt-mat-row')).count() === 0, 'switched off: no material rows');
   await pg.keyboard.press('Control+m'); await pg.waitForTimeout(300);
   ok(await pg.locator(tid('gantt-mat-row')).count() > 0, 'Ctrl+M on the Gantt turns them on again');
@@ -627,7 +628,7 @@ if (want('F73')) {
   await pg.click(tid('f73-method-complex'));
   await pg.click(tid('f73-at-start')); await pg.waitForTimeout(300);
   const startNpv = f.reduce((a, v, i) => a + v / Math.pow(1.08, i), 0) * 1.08;
-  ok(Math.abs(parseFloat((await val('npv')).replace(/[^\d.-]/g, '')) - Math.round(startNpv)) <= 1 && /^2\.25/.test(await val('payback')), 'at start of period: NPV x 1.08 = ' + Math.round(startNpv) + ', payback 2.25');
+  ok(Math.abs(parseFloat((await val('npv')).replace(/[^\d.-]/g, '')) - Math.round(startNpv)) <= 1 && /^3\.25/.test(await val('payback')), 'at start of period: NPV x 1.08 = ' + Math.round(startNpv) + ', payback stays 3.25 (the option shifts the discounting only: npvIrr.js, test-npv-irr)');
   await pg.click(tid('f73-at-end'));
   await set(pg, tid('f73-rate-REC'), '10');
   const r10 = -10000 + [2500, 3000, 3500, 4000, 2000].reduce((a, v, i) => a + v / Math.pow(1.08, 0) / Math.pow(1.1, i + 1), 0);
