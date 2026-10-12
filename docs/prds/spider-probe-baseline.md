@@ -76,7 +76,7 @@ RSC (rsc_adv unless noted)
 - CPMV2 `1km_road.002`: large real-size project (cpm_v2_check), options as stored; (a/d).
 
 Harness-side decisions (cause c, documented in the code):
-- Project row of a levelled run (obs_cont level 1): Fin / DurPlan / NumDays are not scored. In RSC01 the row shows 23/01 while the last activity is levelled to 26/01, in RSC06 26/01 vs 27/01. Start is scored. `--verbose` prints the note.
+- Project row of a levelled run (obs_cont level 1): Fin / DurPlan / NumDays are not scored in plain resource runs. In RSC01 the row shows 23/01 while the last activity is levelled to 26/01, in RSC06 26/01 vs 27/01. Start is scored. `--verbose` prints the note. In the v26 material / cost limit runs the row does carry the levelled finish to the minute (MAT02, MAT05, COMBO01: export 16:59, activity 16:59:58), so Fin is scored there, floored to the minute like Start.
 - `norm/usage.csv` is pack-derived, not ground truth; resource usage is checked through `res.txt` and `assign.txt`.
 - Cost and material time-phased reports: no first-principles engine, not compared.
 
@@ -116,8 +116,12 @@ Exact but the option is not modelled (the probe does not discriminate, so it is 
 Open for the next session: the engine books both members of a skill pool whose rows both carry a Number (RSC14 shows R2 unbooked in Spider); a competing activity on R2 would expose it. `parity/varload` says it picks the pool member by Spider's rule, merge and re-test RSC14 then.
 Note for the bridge group: `bridge_noreslinks` (rsc_adv_prior, rsc_std_prior, rsc_stored) goes from 198 to 200 diffs with this branch. All three were mismatched before and stay so; the first diffs of activity 1.2.1 moved closer to Spider (AlapStart 2023-10-21, was 2023-11-23, expected 2023-09-19). No row went from exact to non-exact. `npm run test:spider-parity` rewrites the tracked `app/bench/spider-parity.json`: do not commit it. `test:safe` (empty catch blocks 187 > 185) and `test:dead` (server/node_modules junction) fail for reasons outside this branch.
 
+Material / funding limits: the engine derives them from the file (`analysis/parity/spiderLimits.js`, option `fileLimits` = the MAT / TOTALCOST / COST flags of the run, which the file does not keep; the harness passes them for v26 runs only). ASSUMED, no probe shows it: a Fix consumer leads its supply by 2 s (MAT02 only); a supplier that resource levelling pushes later supplies at its levelled start and is placed before its consumer (all probe suppliers are free milestones); a consumption with no supply at all is not a limit (no levelled probe has one).
+
 ## Resume
 
 1. `git -C E:/devSchedule/wt-parity-probeharness log` on branch `parity/probeharness`; harness is `app/scripts/probe-parity.mjs`.
 2. `node scripts/probe-parity.mjs --json now.json --baseline <this baseline json>` before and after an engine change; never merge a change that regresses an exact probe.
 3. Next harness work, in order: confirm cause of the CPM10/RSC14 productivity duration (decode `assigns` productivity), pin down the RC late-date semantics (RSC35/36), find why `Bridge_link/cpm` differs, then unmodelled options (DIRFORW N levelling, MINPARALL N, PRIOR=DurPlan).
+
+Merge note (integration-3): cpmA read every Milestone-type activity as reserve 0; matcost (MAT02 S, COST02 F1 exports) shows an isolated Milestone (no link) reserves up to the project finish and a linked one keeps 0. The integrated rule is the matcost one (`spiderFloats.js`), `test-probe-cpmA` was updated to it.

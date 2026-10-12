@@ -412,10 +412,12 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
       for (const [m, vals] of Object.entries(r.left.mats || {})) {
         const o = mk(r.row, matCode(+m)), plan = vals[0x1001], fact = vals[0x2001];
         for (const [t, k] of [[0x3401, 'Hour'], [0x3441, 'HourPes'], [0x3481, 'HourExp'], [0x34C1, 'HourOpt'], [0x4401, 'PerVolume'], [0x4441, 'PerVolumePes'], [0x4481, 'PerVolumeExp'], [0x44C1, 'PerVolumeOpt']]) if (t in vals) o[k] = fmtNum(vals[t]);
-        if (plan !== undefined) o.Plan = fmtNum(plan);
+        // 0x0001 Fix input (a supply is a negative Fix, probes MAT02..MAT05): a file that stores only the input has no Plan, the planned amount is then the Fix
+        for (const [t, k] of [[1, 'Fix'], [65, 'FixPes'], [129, 'FixExp'], [193, 'FixOpt']]) if (t in vals) o[k] = fmtNum(vals[t]);
+        if (plan !== undefined) o.Plan = fmtNum(plan); else if (1 in vals) o.Plan = o.Fix;
         if (fact !== undefined) o.Fact = fmtNum(fact);
-        o.Total = fmtNum((plan ?? 0) + (fact ?? 0));
-        if (plan !== undefined || fact !== undefined || 0x3401 in vals || 0x4401 in vals) rows.push(o);
+        o.Total = fmtNum((plan ?? vals[1] ?? 0) + (fact ?? 0));
+        if (plan !== undefined || fact !== undefined || 1 in vals || 0x3401 in vals || 0x4401 in vals) rows.push(o);
       }
     }
     return rows;

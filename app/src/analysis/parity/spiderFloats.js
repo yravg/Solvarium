@@ -26,7 +26,7 @@
 //   super reserve        = w_plain(SuperLF) - w_plain(EF), where SuperLF is a backward pass that ignores SS / SF links:
 //                          FS successor: LS(s) - lag;  FF successor: SuperLF(s) - lag (accumulates);  none: project finish; capped by FinDir.
 //     SuperNeg (own)     = the same with the successor's normal late finish LF(s) instead of SuperLF(s) (no accumulation)
-//   zero-duration activities have no super / flex reserve; a hammock (no successor) has super / flex / free = finish - EF in its plain calendar
+//   zero-duration activities have no super / flex reserve (an isolated one, no link at all, reserves finish - EF); a hammock (no successor) has super / flex / free = finish - EF in its plain calendar
 //   (its free float is that, capped by its total float)
 //   critical             TF <= 0.01 h, critical type 'P'
 //   NumDays              days with working time in [ES, EF); f_ReservNumDays in [ES, LS); f_ReservFinNumDays in [EF, LF) (effective calendar)
@@ -143,7 +143,9 @@ export function spiderFloatSet(net, base) {
       const v = pc.idx(finish) - pc.idx(EF[i]);
       row.super = row.superOwn = row.flexFin = row.flexStart = v;
     } else if (isMs && String(t.spider ? t.spider.dph : 'Milestone') !== 'Duration') { // a Milestone-type activity; a Duration activity of length 0 keeps its reserves (probe CPM17_hour_round)
-      row.super = row.superOwn = row.flexFin = row.flexStart = 0;
+      // an isolated milestone (no link at all: a stock / funding date) reserves up to the project finish like a hammock (probes MAT02, COST02: Super = FlexFin = finish - EF); one with a link keeps 0
+      row.super = row.superOwn = row.flexFin = succ[i].length || pred[i].length ? 0 : pc.idx(finish) - pc.idx(EF[i]);
+      row.flexStart = 0;
     } else {
       const lateRoom = volStretch(i, pc, LS);
       row.super = capBy(pc.idx(SLF[i]) - pc.idx(EF[i]), lateRoom);

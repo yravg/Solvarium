@@ -18,6 +18,7 @@
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { spiderSummary } from './spiderFloats.js';
+import { spiderFileLimits } from './spiderLimits.js';
 import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag } from './spiderRsc.js';
 import { spiderOptimize } from './spiderOptimize.js';
 import { dragMap } from './rscDragCore.js';
@@ -28,7 +29,7 @@ export const LEVEL_DIRECTIONS = ['asc', 'desc'];
 export const LEVEL_VARIANTS = ['advance', 'best', 'optimise'];
 const DAY = 86400000;
 
-const cleanLimits = (a) => (Array.isArray(a) ? a.filter(l => l && typeof l.id === 'string' && l.use && typeof l.use === 'object' && Array.isArray(l.periods) && l.periods.every(p => p && Number.isFinite(p.from) && Number.isFinite(p.to) && p.cap >= 0)) : []);
+const cleanLimits = (a) => (Array.isArray(a) ? a.filter(l => l && typeof l.id === 'string' && l.use && typeof l.use === 'object' && (Array.isArray(l.periods) ? l.periods.every(p => p && Number.isFinite(p.from) && Number.isFinite(p.to) && p.cap >= 0) : Array.isArray(l.supplies) && l.supplies.every(p => p && Number.isFinite(p.time) && Number.isFinite(p.amount)))) : []);
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const cleanPriorityModel = (m) => {
   if (!m || typeof m !== 'object') return null;
@@ -57,9 +58,17 @@ export function normalizeLevelOptions(o = {}) {
     ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in (relative: the Prior of an activity ahead of the field, set by the parity harness for PRIOROPER Y; no window sets it)
     ...(cleanTeams(o.teams) ? { teams: cleanTeams(o.teams) } : {}), // ASG-003, opt-in (engine form, from F51 / F11)
     ...(cleanLimits(o.limits).length ? { limits: cleanLimits(o.limits) } : {}), // RCS-015, opt-in (the engine form: use per activity, periods in instants)
+    ...(o.fileLimits && (o.fileLimits.mat || o.fileLimits.totalCost || o.fileLimits.cost) ? { fileLimits: { mat: !!o.fileLimits.mat, totalCost: !!o.fileLimits.totalCost, cost: !!o.fileLimits.cost } } : {}), // RCS-015 from the material / cost rows of the Spider file (MAT, TOTALCOST, COST of the run), opt-in
     ...(o.previous && o.previous.starts && typeof o.previous.starts === 'object' ? { previous: o.previous } : {}), // RCS-009: levelling from a chosen version
   };
 }
+
+/** Options with the limits of the file (options.fileLimits = which of MAT, TOTALCOST, COST the run has on; Spider v26 only, the caller knows the edition); explicit options.limits win. */
+export const withFileLimits = (src, net, options) => {
+  if (!options.fileLimits || options.limits) return options;
+  const limits = spiderFileLimits(src, net, options.fileLimits);
+  return limits ? { ...options, limits } : options;
+};
 
 /** A run as the 'previous version' of the next levelling (RCS-009): { starts: { code: levelled start }, dur: { code: duration in net units } }. */
 export function previousVersionOf(run) {
@@ -89,13 +98,15 @@ export function solveSpiderLevel(net, model, options) {
   if (!res.ok) return { ok: false, error: res.error };
   // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
   const gen = [...res.links, ...(res.orderLinks || [])].map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
-  const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen] }, { floats: false });
+  const hidden = (res.limitLinks || []).map(l => ({ from: l.from, to: l.to, type: l.type, lag: l.lag, cal: l.cal })); // stock / funding suppliers feed their consumers
+  const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen, ...hidden] }, { floats: false });
   return { ok: true, res, variants, picked, optimised, augTF: aug.ok ? aug.TF : null };
 }
 
 /** The same in the worker (spiderDrag.worker.js): { type: 'level', source, unit, options } -> { type: 'levelled', out } */
+const levelSource = (source, unit, options) => { const net = networkFromSpider(source, { unit }); return solveSpiderLevel(net, readSpiderResourceModel(source), withFileLimits(source, net, options)); };
 export function levelJob(msg) {
-  try { return { type: 'levelled', out: solveSpiderLevel(networkFromSpider(msg.source, { unit: msg.unit }), readSpiderResourceModel(msg.source), msg.options) }; }
+  try { return { type: 'levelled', out: levelSource(msg.source, msg.unit, msg.options) }; }
   catch (e) { return { type: 'levelled', out: { ok: false, error: (e && e.message) || String(e) } }; }
 }
 
@@ -103,10 +114,10 @@ export function levelJob(msg) {
 export function runSpiderLevel(project, o = {}) {
   const src = project && project.spiderSource;
   if (!src) return { ok: false, error: 'no Spider source on this project' };
-  const options = levelOptions(o);
+  let options = levelOptions(o);
   const unit = o.unit || 1000;
   try {
-    const net = networkFromSpider(src, { unit });
+    const net = networkFromSpider(src, { unit }); options = withFileLimits(src, net, options);
     const model = readSpiderResourceModel(src);
     const solved = o.solved || solveSpiderLevel(net, model, options);
     if (!solved.ok) return { ok: false, error: solved.error };
