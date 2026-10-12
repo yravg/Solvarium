@@ -18,7 +18,7 @@ const S = {
   'ws.f72.balance_tip': ['Draw the start line (dotted) and finish line (dashed) of every team through the locations, and show production rate, buffers and the quantity done at the scrub date', 'Gambar garis mulai (titik-titik) dan garis selesai (putus-putus) tiap tim melalui lokasi, dan tampilkan laju produksi, penyangga, dan kuantitas selesai pada tanggal geser'],
   'ws.f72.balance_hint': ['Line of balance at the scrub date', 'Garis keseimbangan pada tanggal geser'],
   'ws.f72.buffer': ['Target buffer (days)', 'Penyangga target (hari)'],
-  'ws.f72.bal_rate': ['Rate / day', 'Laju / hari'],
+  'ws.f72.bal_rate': ['Rate / working day', 'Laju / hari kerja'],
   'ws.f72.bal_done': ['Done / total', 'Selesai / total'],
   'ws.f72.bal_pair': ['Leader → follower', 'Pendahulu → pengikut'],
   'ws.f72.bal_min': ['Least buffer (days)', 'Penyangga terkecil (hari)'],

@@ -22,7 +22,7 @@ let n = 0;
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
 const ok = (c, m) => { assert.ok(c, m); n++; };
 
-const seg = (id, series, x1, x2, t1, t2, extra = {}) => ({ id, name: id, series, x1, x2, t1, t2, color: '#000', line: 'solid', ...extra });
+const seg = (id, series, x1, x2, t1, t2, extra = {}) => ({ id, name: id, series, x1, x2, t1, t2, dur: t2 - t1, color: '#000', line: 'solid', ...extra }); // dur = working days (7-day week: the elapsed days)
 const A = [0, 1, 2, 3, 4].map(j => seg('A' + (j + 1), 'A', 100 * j, 100 * (j + 1), 5 * j, 5 * (j + 1)));
 const B = [seg('B', 'B', 0, 500, 7, 32)];
 const C = [0, 1, 2, 3, 4].map(j => seg('C' + (j + 1), 'C', 100 * j, 100 * (j + 1), 14 + 2 * j, 16 + 2 * j));
@@ -74,6 +74,29 @@ eq([rl.R[4].xStart, rl.R[4].xFinish], [500, 400], 'LOB: its line goes from the h
 eq(balanceAt(rev, locs, 5).trades.find(t => t.series === 'R').byLoc, [0, 0, 50, 100, 100], 'LOB: at day 5 the front of the reverse trade stands at x 250');
 eq(rl.P.map(c => c && [c.qty, c.start, c.finish]), [null, null, [0, 3, 6], null, null], 'LOB: a zero-length block sits in the location holding its X');
 eq(locationTable({ ...model, segments: [seg('E', 'E', 0, 100, 0, 5)] }, locs).E.map(c => c && c.qty), [100, null, null, null, null], 'LOB: touching a boundary is not work in the next location');
+
+// ---- locations reach the axis maximum: work after the last control point is a location of its own (the points are captions on the axis)
+{
+  const tail = { segments: [seg('a1', 'A', 0, 1000, 0, 10), seg('a2', 'A', 1000, 2000, 10, 20), seg('a3', 'A', 2000, 3000, 20, 30)], points: [{ x: 1000, caption: '' }, { x: 2000, caption: '' }], axis: { xmin: 0, xmax: 3000 } };
+  const tl = locationsOf(tail), tt = locationTable(tail, tl), tb = balanceAt(tail, tl, 99).trades[0];
+  eq(tl.map(l => [l.lo, l.hi, l.name]), [[0, 1000, 'L1'], [1000, 2000, 'L2'], [2000, 3000, 'L3']], 'LOB: a control point below the axis maximum leaves a last location up to the maximum');
+  eq(tt.A.map(c => c && [c.qty, c.start, c.finish]), [[1000, 0, 10], [1000, 10, 20], [1000, 20, 30]], 'LOB: ... with its own start and finish line');
+  eq([tb.byLoc, tb.done, tb.byLoc.reduce((a, b) => a + b, 0)], [[1000, 1000, 1000], 3000, 3000], 'LOB: the quantity per location adds up to the quantity done');
+  const mid = { segments: [seg('x', 'A', 0, 300, 0, 9), seg('y', 'B', 0, 300, 3, 12)], points: [{ x: 100, caption: '' }, { x: 200, caption: '' }], axis: { xmin: 0, xmax: 300 } };
+  const ml = locationsOf(mid), mb = balanceAt(mid, ml, 99).trades;
+  eq([ml.length, mb.map(t => t.byLoc.reduce((a, b) => a + b, 0)), tradesOf(mid).map(t => t.qty), bufferRows(tradesOf(mid), locationTable(mid, ml)).map(p => p.gaps)], [3, [300, 300], [300, 300], [[0, 0, 0]]], 'LOB: the buffers cover the whole axis too');
+}
+
+// ---- production rate = quantity per WORKING day (the slope of lob.js seg.rate), on a 5-day week the weekend is not busy time
+{
+  const wk = { segments: [seg('w1', 'P', 0, 1000, 0, 12, { dur: 10 }), seg('w2', 'P', 1000, 2000, 14, 26, { dur: 10 })], points: [], axis: { xmin: 0, xmax: 2000 } };
+  eq(tradesOf(wk).map(t => [t.qty, t.time, t.rate]), [[2000, 20, 100]], 'LOB: two 10-working-day blocks of 1000 over 12 elapsed days each = 100 per working day, not 83.3');
+  const H = 60, wk5 = [1, 1, 1, 1, 1, 0, 0], a = (id, preds) => ({ id, name: id, dur: 10, preds, req: {}, cal: 'c', team: 'P' });
+  const project = { key: 'x', name: 'LOB', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', 'c', wk5, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '', activities: [a('P1', []), a('P2', [{ id: 'P1', type: 'FS', lag: 0 }])] };
+  const ext = { F72: { fields: { xs: { values: { P1: 0, P2: 1000 } }, xf: { values: { P1: 1000, P2: 2000 } }, team: { text: true, values: { P1: 'P', P2: 'P' } } }, series: 'team', xMin: 0, xMax: 2000, points: [] } };
+  const m = lobModel(project, E.solveCPM(project), setupOf(ext), ext, {});
+  eq([tradesOf(m)[0].rate, m.segments[0].rate], [100, 100], 'LOB: on a real 5-day plan the trade rate equals the slope of its blocks');
+}
 
 // ---- deterministic: input order does not matter, same input same bytes
 const shuffled = { ...model, segments: [...A, ...C, ...B].reverse() };
