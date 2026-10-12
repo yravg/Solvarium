@@ -159,6 +159,13 @@ export function scenarioTrendPanel(project) {
   const mk = (name, color, f) => ({ name, color, pts: order.map((w, i) => ({ t: i, v: rel(f(three[w]), f(three.exp)), raw: f(three[w]), label: names[w] })) });
   return { series: [mk('Duration', SP_DUR, x => x.wd), mk('Expenses', SP_EXP, x => x.cost)], indexed: true, unit: '%' };
 }
+// Success probability of meeting the fixed targets (F43 / F63), one point per stored version: Dates and Costs in percent on a fixed 0-100 axis.
+export function probTrendPanel(project) {
+  const pts = ((project && project.ext && project.ext.F63 && project.ext.F63.trends) || []).filter(p => Number.isFinite(p.finishProb) && Number.isFinite(p.costProb));
+  if (!pts.length) return { note: 'no success probability' };
+  const mk = (name, color, k) => ({ name, color, point: pts.length === 1, pts: pts.map((p, i) => ({ t: i, v: p[k], raw: p[k], label: p.label })) });
+  return { series: [mk('Dates', SP_DUR, 'finishProb'), mk('Costs', SP_EXP, 'costProb')], indexed: true, unit: '%', max: 100 };
+}
 export function mcTrendPanel(project) {
   const runs = ((project && project.ext && project.ext.F66 && project.ext.F66.runs) || []).filter(r => r && r.p && r.p[50] != null);
   if (!runs.length) return { note: 'no monte carlo' };
