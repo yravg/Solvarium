@@ -54,7 +54,7 @@ export const PROFILE_DIFFS = ['calendar', 'float', 'finishLimit', 'lag', 'hammoc
 
 // ---------------------------------------------------------------- F18
 export const RCS_METHODS = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'];
-export const RCS_DEFAULTS = Object.freeze({ method: 'standard', field: 'start', direction: 'asc', budgetMs: 10000, minimizeParallel: false, effectivePriority: false, phasePriority: false, teams: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
+export const RCS_DEFAULTS = Object.freeze({ method: 'standard', field: 'start', direction: 'asc', budgetMs: 10000, minimizeParallel: false, effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
 export function normalizeRcsOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = RCS_DEFAULTS;
   const levelRes = {};
@@ -63,6 +63,7 @@ export function normalizeRcsOptions(rec) {
     method: pick(r.method, RCS_METHODS, D.method), field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : D.budgetMs,
     minimizeParallel: r.minimizeParallel === true, effectivePriority: r.effectivePriority === true, phasePriority: r.phasePriority === true, teams: r.teams === true, // Spider RSC options (RCS-013, RCS-002, ASG-003), opt-in
+    materials: r.materials === true, funding: r.funding === true, // stock balance (F59) and funding (F64) inside the leveller (RCS-004, RCS-015, MAT-003, FIN-002), opt-in
     limits: normalizeLimits(r.limits), // funding / material limits (RCS-015), opt-in
     levelRes, showReport: r.showReport !== false, showBefore: !!r.showBefore,
     // what a run switches on afterwards: the F53 detailed schedule, the CPM ghost on the Gantt (peaks and costs are the F19 chain flags; splitting into resource periods is not in the engine)
@@ -88,7 +89,7 @@ export function rcsMethod(method, profile, o = {}) {
 // what the leveller honours, against Spider's list ('yes' modelled, 'no' not modelled; evidence in spiderRsc.js / HANDOFF.md)
 export const RCS_SUPPORT = {
   renewable: 'yes', crews: 'yes', skills: 'yes', resourceCalendars: 'yes', prior: 'yes', delayReason: 'yes', resourceDeps: 'yes', eventDriven: 'yes',
-  variableLoad: 'no', limits: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
+  variableLoad: 'no', limits: 'yes', materials: 'yes', funding: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
 };
 
 const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVERSION' };

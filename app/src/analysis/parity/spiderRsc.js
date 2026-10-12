@@ -160,6 +160,8 @@ function firstConflict(segs, occ, req, cap, spanOcc, av = null) {
   return null;
 }
 
+/** A limit period ending here or later never ends (a stock with no further delivery, funding with no further tranche): waiting cannot help, so the start stays and warns. */
+export const LIMIT_OPEN = 8.64e15;
 export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish', 'asapFinish', 'exportedAlapStart', 'exportedAsapStart'];
 
 // opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, members: [{ res, units }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), previous = { starts: { code: instant }, dur: { code: units } } (RCS-009, see previousVersionOf in spiderLevel.js), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
@@ -273,7 +275,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     return null;
   };
   // RCS-015 limits (opts.limits; absent = nothing below runs): the whole amount of an activity is drawn at its start. First violated period -> the start jumps to its end.
-  const lims = (o.limits || []).filter(L => L && L.use && L.periods && L.periods.length), drawn = lims.map(() => []);
+  const lims = (o.limits || []).filter(L => L && L.use && L.periods && L.periods.length), drawn = lims.map(() => []), limitWarnings = [];
   const limitJump = (code, st) => {
     for (let k = 0; k < lims.length; k++) {
       const L = lims[k], a = +L.use[code] || 0; if (a <= 0) continue;
@@ -374,6 +376,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
         if (!blk) {
           const lj = lims.length ? limitJump(t.code, start) : null;
           if (!lj) break;
+          if (lj.next >= LIMIT_OPEN) { limitWarnings.push({ act: t.code, limit: lj.id }); break; } // never replenished: placed anyway and reported (RCS-004, MAT-003)
           blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true });
           const lw = c.idx(lj.next); w = lw > w ? lw : w + 1;
           continue;
@@ -457,7 +460,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     TF[i] = rawH < 0 ? 0 : rawH;
     for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
   }
-  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
+  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(limitWarnings.length ? { limitWarnings } : {}), ...(teamInfo.length ? { teams: teamInfo } : {}) };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).
