@@ -319,6 +319,9 @@ console.log('F60 Risk menu, books; F43 picker; F63 buffer table; F66 setup parts
   ok(await text(pg, 'f60-wd-opt') === '10' && await text(pg, 'f60-wd-pes') === '38', 'A20 x 0.5 / x 2: finish 10 and 38 wd (A1 2 + A3 4 + A2 3 + A5 1; 8 + 14 + 12 + 4)');
   ok(/works to the optimistic plan/.test(await text(pg, 'f60-goalsum-line')) && /^\d+ wd/.test(await text(pg, 'f60-gs-time')), 'goal summary: buffers ML - OPT and PES - ML');
   ok(/^\(-?\+?/.test('') || (await text(pg, 'f60-dwd-pes')).includes('+19'), 'pessimistic is +19 wd against the most likely');
+  // P2: a cost factor sets the pessimistic resource rate (EQ 400 x 1.5 = 600): cost 44 act-days x 600 = 26,400 against 22 x 400 = 8,800 ML, delta 17,600
+  await click(pg, 'tab-settings'); await fill(pg, 'f60-bk-cost-pes', 1.5); await click(pg, 'f60-bk-go'); await click(pg, 'tab-results');
+  ok(await app(pg, () => window.__wsApp.project.ext.F60.pes.rates.EQ === 600) && /17,600/.test(await text(pg, 'f60-dcost-pes')) && await text(pg, 'f60-dcost-exp') === '', 'cost factor 1.5: pessimistic rate 600 and cost +17,600 against the most likely: ' + await text(pg, 'f60-dcost-pes'));
   await pg.context().close();
 
   const pf = await page();

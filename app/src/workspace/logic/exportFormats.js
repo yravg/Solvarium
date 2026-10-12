@@ -156,7 +156,7 @@ export function exportReport(ctx, fmt, options) {
     if (!rs.length) errors.push({ code: 'no-resources', ids: [], text: 'The project has no resources' });
     notes.push('floating local times' + (o.tz ? ' (zone stated: ' + o.tz + ')' : '') + '; ' + pick.length + ' calendar' + (pick.length === 1 ? '' : 's') + '; no event on a non-working day');
   }
-  if ((fmt === 'xlsx' || fmt === 'csv' || fmt === 'json' || fmt === 'html') && o.scope === 'table' && !ctx.table && !projectTables(p)[o.table]) errors.push({ code: 'no-table', ids: [], text: 'No table to export' });
+  if ((fmt === 'xlsx' || fmt === 'csv' || fmt === 'json' || fmt === 'html') && o.scope === 'table' && !ctx.table && !projectTables(p, null, ctx.startISO)[o.table]) errors.push({ code: 'no-table', ids: [], text: 'No table to export' });
   if (fmt === 'csv' && o.scope === 'schedule') add({ code: 'csv-flat', ids: [], text: 'One flat sheet: calendars and the resource calendars are not in a CSV' });
   if (fmt === 'json' && o.scope === 'day-grid' && ctx.project.spiderSource) add({ code: 'spider-only', ids: [], text: 'Written from the day grid: Spider-only attributes are not in this JSON (choose the kept Spider file to write them back)' });
   if (fmt === 'json' && o.scope !== 'table' && o.scope !== 'day-grid' && ctx.project.spiderSource) { const cr = ctx.project.ext && ctx.project.ext.F13j; notes.push(cr && !cr.dropped ? 'written from the kept Spider file with every carried column and table' : 'written from the kept Spider file; the other columns were over the size limit and are not carried'); }
@@ -189,7 +189,7 @@ function fileNameAuto(ctx, fmt, o) {
 }
 
 // ---------------------------------------------------------------- the writers
-const tableFor = (ctx, o) => (o.scope === 'table' && ctx.table ? ctx.table : projectTables(ctx.project, ctx.cpm)[o.table || 'activities']);
+const tableFor = (ctx, o) => (o.scope === 'table' && ctx.table ? ctx.table : projectTables(ctx.project, ctx.cpm, ctx.startISO)[o.table || 'activities']);
 const startDate = (ctx) => new Date(Date.parse(ctx.startISO + 'T00:00:00Z'));
 function xerText(ctx, p, o) {
   const c = ctx.custom, same = p === ctx.project; // ids changed or links added: the imported file's task ids no longer apply
