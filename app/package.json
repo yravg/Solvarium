@@ -90,6 +90,7 @@
     "test:mc-benchmark": "node scripts/test-analysis-benchmark.mjs",
     "test:submittal": "node scripts/test-analysis-submittal.mjs",
     "test:portfolio": "node scripts/test-portfolio.mjs",
+    "test:portfolio-shared": "node scripts/test-portfolio-shared.mjs",
     "test:risk-correlation": "node scripts/test-analysis-riskcorr.mjs",
     "test:risks": "node scripts/test-analysis-risk.mjs",
     "test:costrisk": "node scripts/test-analysis-costrisk.mjs",
