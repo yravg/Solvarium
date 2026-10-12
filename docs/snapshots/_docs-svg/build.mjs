@@ -12,4 +12,6 @@ let h = fs.readFileSync(new URL('page.html', d), 'utf8');
 h = h.replace(/\/\*VIZ-START\*\/[\s\S]*?\/\*VIZ-END\*\//, () => viz.replace(/<\/script/gi, '<\\/script'));
 h = h.replace(/\/\*PARTS-START\*\/[\s\S]*?\/\*PARTS-END\*\//, () => parts.join('\n'));
 fs.writeFileSync(new URL('../docs-svg-features.html', d), h);
+fs.mkdirSync(new URL('../../../app/public/docs/', d), { recursive: true });
+fs.writeFileSync(new URL('../../../app/public/docs/features.html', d), h); // served by the app at /docs/features.html
 console.log('built', files.length, 'parts,', h.length, 'chars');
