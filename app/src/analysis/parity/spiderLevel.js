@@ -88,7 +88,7 @@ export function solveSpiderLevel(net, model, options) {
   if (!res.ok) return { ok: false, error: res.error };
   // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
   const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
-  const hidden = (res.limitLinks || []).map(l => ({ from: l.from, to: l.to, type: 'FS', lag: l.lag, cal: l.cal })); // stock / funding suppliers feed their consumers
+  const hidden = (res.limitLinks || []).map(l => ({ from: l.from, to: l.to, type: l.type, lag: l.lag, cal: l.cal })); // stock / funding suppliers feed their consumers
   const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen, ...hidden] }, { floats: false });
   return { ok: true, res, variants, picked, optimised, augTF: aug.ok ? aug.TF : null };
 }

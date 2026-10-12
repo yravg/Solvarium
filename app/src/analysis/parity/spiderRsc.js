@@ -287,7 +287,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     periods.push({ from, to: 8.64e15, cap: cum, by });
     let c0 = 0; // the supplies in time order with their stretch of the running total: the first stock is used first (FIFO)
     return { ...L, cumulative: true, periods, ev: ev.map(x => ({ code: x.code, time: x.time, from: c0, to: (c0 += x.amount) })) };
-  }).filter(Boolean), drawn = lims.map(() => []), taken = lims.map(() => 0), limLinks = [], limIx = new Map(tasks.map((t, i) => [t.code, i]));
+  }).filter(Boolean), drawn = lims.map(() => []), taken = lims.map(() => 0), limLinks = [], limIx = new Map(tasks.map((t, i) => [t.code, i])), atSupply = new Map();
   const leadOf = (L, code) => (L.lead && L.lead[code] > 0 ? Math.round(L.lead[code] / net.unit) : 0);
   const limitJump = (code, w, c) => {
     for (let k = 0; k < lims.length; k++) {
@@ -402,8 +402,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
       lims.forEach((L, k) => {
         const a = +L.use[t.code] || 0; if (a <= 0) return;
         const es = c.startAt(c.idx(start) + leadOf(L, t.code)); drawn[k].push({ s: es, a, i });
-        // hidden dependency supplier -> consumer for the resource-constrained float (probes COST02, MAT05): FIFO, the lag is the lead when the start is before the supply
-        if (L.ev) { const d0 = taken[k]; taken[k] += a; for (const e of L.ev) if (e.from < taken[k] && e.to > d0 && limIx.has(e.code) && limIx.get(e.code) !== i) limLinks.push({ from: limIx.get(e.code), to: i, type: 'FS', lag: Math.min(0, c.idx(start) - c.idx(e.time)), cal: net.options.projCal, limit: L.id }); }
+        // hidden dependency supplier -> consumer for the resource-constrained float (probes COST02, MAT05): FIFO, the lag is the lead when the start is before the supply;
+        // a producer with a duration supplies at its start (start-to-start, probe MAT03: the consumer does not wait for its finish)
+        if (L.ev) { const d0 = taken[k]; taken[k] += a; for (const e of L.ev) if (e.from < taken[k] && e.to > d0 && limIx.has(e.code) && limIx.get(e.code) !== i) { if (leadOf(L, t.code) && e.time >= start && durOf(limIx.get(e.code)) === 0 && !atSupply.has(i)) atSupply.set(i, L); limLinks.push({ from: limIx.get(e.code), to: i, type: durOf(limIx.get(e.code)) > 0 ? 'SS' : 'FS', lag: Math.min(0, c.idx(start) - c.idx(e.time)), cal: net.options.projCal, limit: L.id }); } }
       });
       const segs = segmentsOf(c, start, dd);
       for (const a of chosen) {
@@ -426,6 +427,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
       let named = last.conflicts.length ? last.conflicts[0] : { resource: last.resource, blocker: last.code };
       for (const cf of last.conflicts) if (model.resources.get(cf.resource).capacity < model.resources.get(named.resource).capacity) named = cf;
       delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen, ...(last.limit ? { limit: { id: last.resource, label: last.label } } : {}) };
+    } else if (atSupply.has(i) && start === logicStart[i]) { // a Fix consumer that starts when its stock arrives: Spider still names the material, 0 days (probes MAT05 B, COMBO01 A; assumed)
+      const L = atSupply.get(i); delay[i] = { kind: 'limit', resource: L.id, resourceName: L.id, blocker: null, blockers: [], from: logicStart[i], to: start, delayMs: 0, assignments: chosen, limit: { id: L.id, label: L.label } };
     } else if (dd > 0) delay[i] = { kind: 'logic', driver: driver[i] ? { pred: tasks[driver[i].from].code, type: driver[i].type, lag: driver[i].lag } : null, assignments: chosen };
   }
   // hammocks: from the levelled predecessors, never drive (ES = earliest start-side predecessor, EF = latest finish-side one)
@@ -467,13 +470,17 @@ export function solveSpiderRsc(net, model, opts = {}) {
     const i = ready.pop(), c = calOf(i), d = durOf(i), outs = fsSucc[i];
     if (tasks[i].status === 'Complete') continue; // no late dates behind the data date (its predecessor links were left out above)
     const anchors = outs.filter(l => LS[l.to] != null);
+    const ss = anchors.filter(l => l.type === 'SS'), fa = anchors.filter(l => l.type !== 'SS'); // SS: only the hidden stock links of a producer with a duration
     let wLF = c.idx(projF);
-    if (anchors.length) { let m = Infinity; for (const l of anchors) m = Math.min(m, c.idx(shift(LS[l.to], -l.lag, lagCal(l)))); if (m < Infinity) wLF = m; }
+    if (fa.length) { let m = Infinity; for (const l of fa) m = Math.min(m, c.idx(shift(LS[l.to], -l.lag, lagCal(l)))); if (m < Infinity) wLF = m; }
     if (d <= 0) {
-      LS[i] = LF[i] = anchors.length ? Math.min(...anchors.map(l => shift(LS[l.to], -l.lag, lagCal(l)))) : projF;
+      // a milestone that feeds a stock link (limit) starts at the next working start, never at a finish edge (probes MAT02, MAT05: S 21/01 08:00 for A 20/01 16:59:58)
+      const vs = anchors.map(l => { const v = shift(LS[l.to], -l.lag, lagCal(l)); return l.limit ? c.snapStart(v) : v; });
+      LS[i] = LF[i] = vs.length ? Math.min(...vs) : projF;
     } else {
       LF[i] = c.finishAt(wLF);
       LS[i] = c.add(LF[i], -d, true);
+      if (ss.length) { const cap = Math.min(...ss.map(l => c.snapStart(shift(LS[l.to], -l.lag, lagCal(l))))); if (cap < LS[i]) { LS[i] = cap; LF[i] = c.add(cap, d, false); } }
     }
     const rawH = S[i] == null ? 0 : (c.idx(LS[i]) - c.idx(S[i])) / Uh;
     TF[i] = rawH < 0 ? 0 : rawH;
