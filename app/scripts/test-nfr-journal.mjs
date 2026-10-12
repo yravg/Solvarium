@@ -87,6 +87,15 @@ console.log('history: the 30 s autosave and the recovery offer');
   const small = mk(net(30)); const keep = globalThis.localStorage;
   globalThis.localStorage = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); }, removeItem() {} };
   try { ok(await small.histAutosave() === true && (await V.journalReadAuto(idb, 'p1.c1')).edits === 4, 'a refused localStorage write (quota) falls back to the journal'); } finally { globalThis.localStorage = keep; }
+  // both records present (older in localStorage, newer in the journal, and the reverse): the newer one is offered
+  V.autoSave(localStorage, 'p9.c1', { project: net(30), edits: 3, at: 1000 });
+  await V.journalAuto(idb, 'p9.c1', { project: net(30), edits: 40, at: 2000 });
+  const both = mk(net(10)); both.histAutoId = () => 'p9.c1'; await both.histCheckRecovery();
+  ok(both._recovery && both._recovery.edits === 40, 'with an older localStorage and a newer journal record, the journal one (40 edits) is offered');
+  V.autoSave(localStorage, 'p9.c1', { project: net(30), edits: 5, at: 3000 });
+  await both.histCheckRecovery();
+  ok(both._recovery.edits === 5, 'with a newer localStorage record, that one is offered');
+  V.clearAutoSave(localStorage, 'p9.c1'); await V.journalClearAuto(idb, 'p9.c1');
   // no IndexedDB at all (private window): nothing is serialised, the status strip sees ok false
   delete globalThis.indexedDB;
   const none = mk(big);
