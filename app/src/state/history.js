@@ -2,25 +2,41 @@
 // editor and the undo button call; they delegate here (histSnap / histUndo), which wrap the original one-step code (snapOnce / undoOnce). The undo
 // button keeps reading `this._undo` (truthy = something to undo, .label = the step): it always points at the snapshot of the newest applied step.
 // Pure timeline: workspace/logic/undoHistory.js. Every flushed step also lands in the append-only audit log (action 'edit', field changes).
-// Also here (F05): autosave every 30 s, the crash-recovery offer, and what a Save version leaves behind (backup, undo journal).
+// Also here (F05): autosave while there are unsaved edits (every N seconds, Settings > Undo and saving, default 30), the crash-recovery offer, and what a Save version leaves behind (backup, undo journal).
+// UI-SAVE-UNDO: the owner's Undo steps / Autosave / Max automatic saves / interval (workspace/logic/savePrefs.js, applied without a reload), the automatic-save ring
+// (versions.js autoBackup, newest `autoMax` per project, manual saves untouched) and what the top-bar Save menu reads: histSaveInfo, histRecent, histRestoreBackup.
 import * as H from '../workspace/logic/undoHistory.js';
+import * as P from '../workspace/logic/savePrefs.js';
 import { createAuditLog, auditUser } from '../projects/auditLog.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';
+import { tr } from '../i18n/index.js';
 // workspace/logic/versions.js is a lazy chunk (the F05 window loads it too): it is fetched on the first edit or save, never in the main bundle
 const versionsMod = () => import('../workspace/logic/versions.js');
-const AUTOSAVE_MS = 30000;
+const store = () => (typeof localStorage === 'undefined' ? null : localStorage);
 
 const kindOf = (label) => (/^(Level|Optimi[sz]e|Spider RSC|Spider view)/i.test(label) ? 'calc' : /import/i.test(label) ? 'import' : /^Accept/i.test(label) ? 'accept' : 'edit');
 const editable = (t) => t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
 
 export const historyActions = {
-  histDepth() { const e = this.project && this.project.ext && this.project.ext.F31; return e && e.depth > 0 ? e.depth | 0 : 200; },
+  // ---- the owner's preferences (savePrefs.js): read once, kept in memory, written through on every change
+  histPrefs() { return this._prefs || (this._prefs = P.readPrefs(store())); },
+  histSetPrefs(patch) {
+    const next = this._prefs = P.writePrefs(store(), { ...this.histPrefs(), ...patch }), h = this._hist;
+    if (h) { // a lower Undo steps drops the oldest steps; the undo button keeps pointing at the newest applied one
+      this.histSync(); const n = h.steps.length; H.setMax(h, next.undoSteps);
+      if (h.steps.length !== n) { const t = H.topStep(h); this._undo = t ? t.snap : null; }
+    }
+    if (this._histKeys) this.histArm();
+    return next;
+  },
+  histUndoMax() { return this.histPrefs().undoSteps; },
+  histDepth() { return P.depthOf(this.project, this.histPrefs()); },
   histProjectKey() { const c = this._custom && this._custom.proj; return c ? c.code : (this.project && this.project.name) || ''; },
   histVersionLabel() { const c = this._custom && this._custom.proj; return c ? c.label : ''; },
   // The timeline, kept in step with `_undo`: a foreign object there (the AI builder's run) joins it as a step; a null with applied steps means
   // another module cleared it (a project was opened), so the timeline restarts.
   histSync() {
-    const h = this._hist || (this._hist = H.createHistory());
+    const h = this._hist || (this._hist = H.createHistory(this.histUndoMax()));
     const u = this._undo, top = H.topStep(h);
     if (!u && h.cursor > 0) H.reset(h);
     else if (u && (!top || top.snap !== u)) { H.reset(h); H.push(h, { label: u.label, kind: 'edit', snap: u, user: auditUser() }); }
@@ -104,20 +120,57 @@ export const historyActions = {
       const row = (this.state.projRows || []).find(r => r.id === c.project_id), v = await this.projApi.loadVersion(c.id);
       const steps = wasOpen && this._hist ? this._hist.steps.slice(0, this._hist.cursor) : [];
       const { onVersionSaved } = await versionsMod();
-      if (row) onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps });
+      if (row) onVersionSaved(this.projApi, localStorage, { row, cutoff: c, project: v.project, startDate: v.startDate, steps, edits: wasOpen ? this._histDirty || 0 : 0 });
     } catch { /* the version is saved; a missing backup shows on the Backups tab */ }
-    if (wasOpen) { this._histDirty = 0; try { (await versionsMod()).clearAutoSave(localStorage, autoId); } catch { /* no storage */ } this._auto = null; this._recovery = null; }
+    if (wasOpen) { this._savedAt = Date.now(); this._histDirty = 0; try { (await versionsMod()).clearAutoSave(localStorage, autoId); } catch { /* no storage */ } this._auto = null; this._recovery = null; }
   },
   // ---- autosave every 30 s while there are unsaved edits, and the crash-recovery offer when the version opens again
   histAutoId() { const c = this._custom && this._custom.proj; return c ? c.id + '.' + c.cutoffId : 'scratch'; },
+  // One tick: the single crash-recovery slot (always the latest) plus one copy in the project's ring of automatic saves, both only when something changed
+  // since the last tick. Off in Settings = neither is written. A full storage costs the oldest automatic copy, never a manual save; when it still does not fit
+  // the owner is told once (the Save menu keeps saying it). Returns whether the recovery slot was written.
   histAutosave() {
-    if (!this.project || !(this._histDirty > 0) || typeof localStorage === 'undefined') return false;
-    if (this.project.activities.length > LAZY.rows) return false; // IMP-007: ~200 chars per activity never fits localStorage; stringifying it blocks the page for nothing
-    const steps = this._hist ? this._hist.steps.slice(0, this._hist.cursor).map(s => s.label) : [];
+    const pr = this.histPrefs(), st = store();
+    if (!pr.autoSave || !this.project || !(this._histDirty > 0) || !st) return false;
+    if (this.project.activities.length > LAZY.rows) return false; // IMP-007: ~200 chars per activity never fits localStorage; stringifying it blocks the page for nothing (histSaveInfo().tooLarge says so)
     if (!this._V) { versionsMod().then(m => { this._V = m; }, () => {}); return false; } // the module loads on the first tick; the next one writes
-    const ok = this._V.autoSave(localStorage, this.histAutoId(), { project: this.project, startDate: this.state.startDate, edits: this._histDirty, labels: steps });
-    this._auto = { at: Date.now(), ok, edits: this._histDirty };
+    const h = this._hist, sig = (h ? h.seq + '.' + h.cursor : '0') + '.' + this._histDirty;
+    if (this._auto && this._auto.sig === sig) return this._auto.ok; // nothing changed since the last tick
+    const V = this._V, a = this.projActive ? this.projActive() : null, id = this.histAutoId();
+    const o = { project: this.project, startDate: this.state.startDate, edits: this._histDirty, labels: h ? h.steps.slice(0, h.cursor).map(s => s.label) : [] };
+    let ok = V.autoSave(st, id, o);
+    if (!ok && a && V.dropOldestAuto(st, a.project.id)) ok = V.autoSave(st, id, o); // the recovery copy outranks the ring
+    // a scratch schedule (not a stored project) has no ring: the recovery slot is all it gets
+    const ring = !a || !!V.autoBackup(st, { pid: a.project.id, code: a.project.code, cid: a.cutoff.id, ver: a.cutoff.ver, label: a.cutoff.label, project: this.project, startDate: this.state.startDate, edits: this._histDirty }, pr.autoMax);
+    this._auto = { at: Date.now(), ok, ring, edits: this._histDirty, sig, err: ok && ring ? '' : 'full' };
+    if (this._auto.err) { if (!this._autoWarned) { this._autoWarned = true; if (this.toastUndo) this.toastUndo(tr('ws.sv.auto_full'), 10000); } } else this._autoWarned = false;
     return ok;
+  },
+  histArm() { clearInterval(this._autoH); this._autoH = typeof window === 'undefined' ? null : setInterval(() => this.histAutosave(), this.histPrefs().autoSec * 1000); },
+  // what the top-bar Save button and its menu show
+  histSaveInfo() {
+    const pr = this.histPrefs(), au = this._auto, recent = this.histRecent(50).find(r => r.kind === 'save');
+    return { unsaved: this._histDirty || 0, savedAt: this._savedAt || (recent ? recent.at : 0), autoOn: pr.autoSave, autoMax: pr.autoMax, autoSec: pr.autoSec,
+      autoAt: au && au.ok ? au.at : 0, autoErr: au ? au.err : '', tooLarge: !!(this.project && this.project.activities.length > LAZY.rows) };
+  },
+  // the newest saves of the open stored version's project, manual and automatic, newest first: [{ id, at, kind: 'save' | 'auto' | 'restore', label, edits }]
+  histRecent(limit = 10) {
+    const a = this.projActive ? this.projActive() : null, st = store();
+    if (!a || !st || !this._V) return [];
+    return this._V.listBackups(st, a.project.id).slice(0, limit).map(b => ({ id: b.id, at: b.at, kind: b.trigger === 'autosave' ? 'auto' : b.trigger === 'before-restore' ? 'restore' : 'save', label: b.label || '', edits: b.edits | 0 }));
+  },
+  // restore one of them: what is on screen is backed up first (when it has unsaved edits), the copy becomes the next version of its project (never overwrites) and opens
+  async histRestoreBackup(id) {
+    try {
+      const V = this._V = this._V || await versionsMod(), st = store(), a = this.projActive ? this.projActive() : null;
+      const item = V.listBackups(st, a ? a.project.id : null).find(b => b.id === id);
+      if (!item) throw new Error(tr('ws.sv.gone'));
+      const kept = a && this.project && this._histDirty > 0 ? V.makeBackup(st, { pid: a.project.id, code: a.project.code, cid: a.cutoff.id, ver: a.cutoff.ver, label: a.cutoff.label, project: this.project, startDate: this.state.startDate, trigger: 'before-restore', edits: this._histDirty }) : null;
+      const c = await V.restoreBackup(this.projApi, st, this.E, id), row = (await this.projLoad()).find(r => r.id === item.pid);
+      if (row) await this.projOpen(row, c.id);
+      if (this.toastUndo) this.toastUndo(tr(kept ? 'ws.sv.restored_kept' : 'ws.sv.restored', { label: c.label }), 9000);
+      return c;
+    } catch (e) { if (this.projErr) this.projErr(e); return null; }
   },
   histClearAuto() { try { if (this._V) this._V.clearAutoSave(localStorage, this.histAutoId()); } catch { /* no storage */ } this._auto = null; this._recovery = null; },
   async histCheckRecovery() {
@@ -138,7 +191,7 @@ export const historyActions = {
     this._histKeys = true;
     if (typeof window === 'undefined') return;
     versionsMod().then(m => { this._V = m; }, () => {});
-    this._autoH = setInterval(() => this.histAutosave(), AUTOSAVE_MS);
+    this.histArm();
     window.addEventListener('keydown', (e) => {
       if (!this.state || !this.state.ready || editable(e.target)) return;
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;

@@ -1,0 +1,38 @@
+// UI-SAVE-UNDO strings, [en, id] pairs: the Undo and Save buttons of the top strip, the Save menu with Recent saves, the Settings section "Undo and saving".
+// Bundled with the shell (small). Other languages fall back to English.
+const S = {
+  // Save button and its menu
+  'ws.sv.save': ['Save', 'Simpan'],
+  'ws.sv.save_t': ['Save this schedule as a new version', 'Simpan jadwal ini sebagai versi baru'],
+  'ws.sv.save_new_t': ['Store this schedule as a project, then Save makes versions of it', 'Simpan jadwal ini sebagai proyek, lalu Simpan membuat versinya'],
+  'ws.sv.menu_t': ['Save options and recent saves', 'Opsi simpan dan simpanan terbaru'],
+  'ws.sv.m_now': ['Save now', 'Simpan sekarang'], 'ws.sv.m_now_h': ['new version', 'versi baru'],
+  'ws.sv.m_as': ['Save as new version...', 'Simpan sebagai versi baru...'], 'ws.sv.m_as_h': ['name, date, without costs', 'nama, tanggal, tanpa biaya'],
+  'ws.sv.m_recent': ['Recent saves', 'Simpanan terbaru'],
+  'ws.sv.m_none': ['No saves yet', 'Belum ada simpanan'],
+  'ws.sv.m_restore_t': ['Restore this save as a new version and open it', 'Pulihkan simpanan ini sebagai versi baru dan buka'],
+  'ws.sv.k_save': ['Saved', 'Tersimpan'], 'ws.sv.k_auto': ['Auto', 'Otomatis'], 'ws.sv.k_restore': ['Before restore', 'Sebelum pemulihan'],
+  'ws.sv.edits': ['edits: {n}', 'edit: {n}'],
+  'ws.sv.m_auto_on': ['Autosave: on, keeps {n}', 'Simpan otomatis: aktif, simpan {n}'], 'ws.sv.m_auto_off': ['Autosave: off', 'Simpan otomatis: mati'],
+  'ws.sv.m_auto_off_h': ['no crash recovery either', 'tanpa pemulihan setelah crash'],
+  'ws.sv.m_open': ['Open Storage', 'Buka Penyimpanan'],
+  'ws.sv.m_big': ['This schedule is too large to autosave in the browser. Save a version instead.', 'Jadwal ini terlalu besar untuk disimpan otomatis di peramban. Simpan versi.'],
+  'ws.sv.m_err': ['The last automatic save did not fit: the browser storage is full.', 'Simpan otomatis terakhir tidak muat: penyimpanan peramban penuh.'],
+  'ws.sv.auto_full': ['Automatic save failed: the browser storage is full. Save a version, or free space in Storage.', 'Simpan otomatis gagal: penyimpanan peramban penuh. Simpan versi, atau kosongkan ruang di Penyimpanan.'],
+  'ws.sv.gone': ['That save is no longer in this browser storage', 'Simpanan itu sudah tidak ada di penyimpanan peramban ini'],
+  'ws.sv.restored': ['Restored as {label}', 'Dipulihkan sebagai {label}'],
+  'ws.sv.restored_kept': ['Restored as {label}. The state you left is kept in Recent saves.', 'Dipulihkan sebagai {label}. Keadaan sebelumnya tersimpan di Simpanan terbaru.'],
+  'ws.sv.saved': ['Saved {name}', 'Disimpan {name}'],
+  // the one status line
+  'ws.sv.st_saved': ['Saved {t}', 'Disimpan {t}'], 'ws.sv.st_never': ['Not saved yet', 'Belum disimpan'],
+  'ws.sv.st_auto': ['autosaved {t}', 'disimpan otomatis {t}'], 'ws.sv.st_auto_off': ['autosave off', 'simpan otomatis mati'],
+  'ws.sv.st_unsaved': ['{n} unsaved edits', '{n} edit belum disimpan'], 'ws.sv.st_unsaved1': ['1 unsaved edit', '1 edit belum disimpan'], 'ws.sv.st_clean': ['no unsaved edits', 'tidak ada edit yang belum disimpan'],
+  // Settings > Undo and saving
+  'ws.sv.set_title': ['Undo and saving', 'Urungkan dan simpan'],
+  'ws.sv.set_undo': ['Undo steps', 'Langkah urungkan'], 'ws.sv.set_undo_t': ['How many edits Undo can walk back, 1 to 100000', 'Berapa edit yang bisa diurungkan, 1 sampai 100000'],
+  'ws.sv.set_auto': ['Autosave', 'Simpan otomatis'], 'ws.sv.set_auto_t': ['Keep automatic saves while there are unsaved edits', 'Simpan otomatis selama ada edit yang belum disimpan'],
+  'ws.sv.set_max': ['Max automatic saves', 'Maks. simpanan otomatis'], 'ws.sv.set_max_t': ['Automatic saves kept per project, 1 to 50; the oldest go first', 'Simpanan otomatis per proyek, 1 sampai 50; yang terlama dihapus dulu'],
+  'ws.sv.set_sec': ['Autosave every (s)', 'Simpan otomatis tiap (dtk)'], 'ws.sv.set_sec_t': ['Seconds between automatic saves, 10 to 600', 'Detik antar simpanan otomatis, 10 sampai 600'],
+  'ws.sv.set_note': ['Saved versions are never removed by autosave.', 'Versi yang disimpan tidak pernah dihapus oleh simpan otomatis.'],
+};
+export default { en: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[0]])), id: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v[1]])) };
