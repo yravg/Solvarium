@@ -99,6 +99,7 @@
     "test:cpm-float-calendars": "node scripts/test-cpm-float-calendars.mjs",
     "test:spider-minute-cpm": "node scripts/test-spider-minute-cpm.mjs",
     "test:sch002": "node scripts/test-sch002-f19.mjs",
+    "test:sch003": "node scripts/test-sch003-nlt.mjs",
     "test:spider-golden": "node scripts/test-spider-golden.mjs",
     "test:spider-floats": "node scripts/test-spider-floats.mjs",
     "test:spider-rsc": "node scripts/test-spider-rsc.mjs",

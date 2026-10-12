@@ -28,7 +28,7 @@
 //     SuperNeg (own)     = the same with the successor's normal late finish LF(s) instead of SuperLF(s) (no accumulation)
 //   zero-duration activities have no super / flex reserve; a hammock (no successor) has super / flex / free = finish - EF in its plain calendar
 //   (its free float is that, capped by its total float)
-//   critical             TF <= 0.01 h, critical type 'P'
+//   critical             TF <= 0.01 h, critical type 'P' (logic) or 'M' (negative float: a FinDir = NLT that cannot be met; SCH-003, probes CPM20_FNL / CPM48_FNL_pred_chain)
 //   NumDays              days with working time in [ES, EF); f_ReservNumDays in [ES, LS); f_ReservFinNumDays in [EF, LF) (effective calendar)
 const DAY = 86400000;
 const CRIT_H = 0.01;
@@ -156,7 +156,7 @@ export function spiderFloatSet(net, base) {
     row.finFloatH = H(row.finFloat); row.finFloatD = row.finFloatH / effDay;
     for (const k of ['free', 'flexStart', 'flexFin', 'super', 'superOwn']) { row[k + 'H'] = H(row[k]); row[k + 'D'] = row[k + 'H'] / plainDay; }
     row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9));
-    row.critType = row.critical ? 'P' : null;
+    row.critType = row.critical ? (row.tf < 0 ? 'M' : 'P') : null; // M: critical through a deadline (an NLT / FinDir that cannot be met: negative float), P: critical through the logic
     // calendar days
     row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]);
     row.reservNumDays = row.tf > 0 ? workDays(ec, ES[i], LS[i]) : 0;
