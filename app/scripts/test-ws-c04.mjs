@@ -344,7 +344,7 @@ await t('F18 options record, methods per profile, script line', () => {
   const r = normalizeRcsOptions({ method: 'optimization', field: 'alapStart', direction: 'desc', budgetMs: 5, levelRes: { R1: false, R2: true } });
   eq([r.method, r.field, r.direction, r.budgetMs, r.levelRes], ['optimization', 'alapStart', 'desc', 500, { R1: false }], 'budget clamped to 0.5 s, only unlevelled resources kept');
   eq([rcsMethod('standard', 'spider').run, rcsMethod('optimization', 'spider').run, rcsMethod('standard', 'day').run, rcsMethod('optimization', 'day').run, rcsMethod('advanced', 'day').run, rcsMethod('previous', 'spider').run],
-    ['spider-advance', 'spider-variants', 'airl', 'airl-search', null, null], 'Spider: Advance kernel / best of variants; day grid: AIRL pass / AIRL search; Advanced on the day grid and Previous version are not in SchedMate');
+    ['spider-advance', 'spider-variants', 'airl', 'airl-search', 'airl', null], 'Spider: Advance kernel / best of variants; day grid: AIRL pass / AIRL search / Advanced = the AIRL pass (test-prev-version.mjs); Previous version needs a version or a plan on screen');
   eq(rcsScriptLine({ method: 'optimization', field: 'alapStart', direction: 'asc' }), 'PROJSETSCHED(TYPE:OPTIM, DIRFORW:Y, PRIOR:AlapStart, ORDERASC:Y) ; PROJCALCSCHEDRES()', 'script equivalent line');
 });
 await t('F18 resources to level: Do not level = Spider f_UseInSched No, unlimited in the levelling', () => {
@@ -379,7 +379,7 @@ await t('F18 Level command: methods per profile, resources to level through the 
   const lev = E.airl(p, E.makeOrder(p, 'LST'));
   eq([run.status, run.engineRun, run.finishWd, run.overResDays], ['ok', 'airl', lev.makespanWd, 0], 'day grid Standard = one AIRL pass, ' + lev.makespanWd + ' wd');
   let un = null; startLevel(api, { method: 'previous' }, { onDone: (r) => { un = r; } });
-  eq([un.status, un.note], ['unsupported', 'no-previous'], 'Previous version is reported as not in SchedMate, nothing runs');
+  eq([un.status, un.engineRun], ['ok', 'airl'], 'Previous version on the day grid replays the plan on screen (the Standard run above); with nothing to start from it is unsupported: test-prev-version.mjs');
   // Spider: A 16 h + B 8 h on R1 (capacity 1), C 8 h after A
   const f = build({ acts: [act('A', 16), act('B', 8), act('C', 8)], links: [link('A', 'C')], over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1')] } });
   const { project } = SP.spiderToProject(f);
@@ -718,7 +718,7 @@ await t('F18 -> Spider RSC: minimize parallel and effective priority reach the l
 await t('F18 Previous version: levels from the plan on screen; without one it stays unsupported, nothing runs', () => {
   eq(rcsMethod('previous', 'spider').run, null, 'no plan to start from: not available');
   eq(rcsMethod('previous', 'spider', { previous: true }), { run: 'spider-advance', note: 'previous-run' }, 'with a plan on screen: the Spider kernel from its starts');
-  eq(rcsMethod('previous', 'day', { previous: true }).run, null, 'the day grid has no previous-version levelling');
+  eq(rcsMethod('previous', 'day', { previous: true }).run, 'airl', 'the day grid levels from a previous version too (test-prev-version.mjs)');
   const p = () => RXP({ acts: [act('P', 8), act('A', 8), act('B', 8), act('C', 8)], links: [link('P', 'A')], assigns: [asg('A', 'RX'), asg('B', 'RX'), asg('C', 'RX')] });
   const h = headless(p(), { custom: true });
   let un = null; startLevel(h.api, { method: 'previous' }, { onDone: (r) => { un = r; } });

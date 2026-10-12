@@ -51,6 +51,9 @@ From `app/`:
   and delay reason, hammocks non-driving, RSC drag (removal + re-levelling), and the explicit
   `bestOfDispatchVariants`. Synthetic hand-computed cases run in CI; the gate on the owner's RSC exports
   reads `AIRL_SPIDER_DIR` + keys `spider-rsc-a..q` and SKIPS without them. Must stay green.
+- `npm run test:spider-avail` — F57 availability periods in the Spider leveller (hand-computed 5 -> 3 mid-project, weekly repeat, raised Number): `spiderRsc.js` `capacityAt`, the Optimization verifier and the day-grid overloads read the period Number; synthetic only. Must stay green.
+- `npm run test:spider-matfund` — F59 stock balance and F64 funding inside the Spider leveller (F18 flags Level materials / Level funding, opt-in): `limitUse.js` turns them into cumulative `opts.limits`, `spiderRsc.js` holds back the consumer that would overdraw (hand-computed delivery, fund tranches, kit sets), a never-replenished balance warns (`run.limitWarnings`); synthetic only. Must stay green.
+- `npm run test:prev-version` — Previous version levelling method (RCS-009): F18 version select (other versions of the open project), `logic/prevVersion.js`, Spider RSC `opts.previous` and the day-grid F18b `previousVersion` option; a missing version aborts as `prevVersionMissing`; Advanced on the day grid. Hand-computed, no real-export check.
 - `npm run test:spider-app` — the Spider minute engine inside the app (pure logic, no DOM): the reduced source keeps the resource
   model, `io/spiderEdit.js` (edits of the day-grid project carried into the Spider source: duration, lag, links, activity add / remove,
   capacity, demand, calendar, name, SNET / FNLT; any other constraint and a crew demand are reported and keep the project stale),
