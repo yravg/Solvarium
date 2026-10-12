@@ -2,6 +2,7 @@
 // asserts at its last step (computed by the engine on the Riverside demo, compared with the asserted constants), the workflow gallery, the House A s1 walk (read from the
 // synthetic golden set), the FinMat import report and the six personas. Pure: the window supplies the engine, the project and the navigation.
 import { houseALike } from './goldenSet.js';
+import { SAMPLE_OF } from './sampleSets.js';
 import { goldenReport, importCounts, EXPECT, fmtMs } from './acceptance.js';
 
 // ---- tutorial (SP-18-01)
@@ -42,12 +43,13 @@ export function assertTutorial(r, want = TUT1) {
 }
 
 // ---- workflow gallery (SP-18-22)
-const S = (key, tab, win, hot) => ({ key, tab: tab || null, win: win || null, hot: hot || '' });
+const S = (key, tab, win, hot, props) => ({ key, tab: tab || null, win: win || null, hot: hot || '', ...(props ? { props } : {}) });
 // prd = the section of PRD 18; 18.1 is the first-project tutorial above. partial = the key of a step the app cannot perform yet (named in the guide, never faked).
-const W = (id, prd, fixture, steps, expected, partial) => ({ id, prd, fixture, steps, expected, ...(partial ? { partial } : {}) });
+const W = (id, prd, fixture, steps, expected, partial) => ({ id, prd, fixture, steps, expected, ...(partial ? { partial } : {}), ...(SAMPLE_OF[id] ? { sample: SAMPLE_OF[id] } : {}) });
+// sample = the key of a synthetic dataset in sampleSets.js (APP-012) that the gallery offers for download
 export const WORKFLOWS = [
   W('u1', '18.2', false, [S('wplace', null, 'F40'), S('newproj', 'projects'), S('props', null, 'F23'), S('sched', null, 'F19')], ['project properties of sw001', 'A01-01']),
-  W('tam', '18.3', false, [S('ufields', null, 'F49'), S('signals', null, 'F52'), S('tamfilter', null, 'F24')], ['user fields, formulas and signals on the stakeholders', 'A02'], 'matrix'),
+  W('tam', '18.3', false, [S('ufields', null, 'F49'), S('signals', null, 'F52'), S('tamfilter', null, 'F24'), S('matrix', null, 'F49', '', { tab: 'matrix' })], ['user fields, formulas and signals on the stakeholders', 'matrix 10 x 30 = 300 S · 30 x 30 = 900 C', 'A02']),
   W('u3', '18.4', false, [S('wbs', null, 'F21'), S('links', null, 'F15'), S('switch', null, 'F61')], ['WBS by codes, links, decision milestone', 'A04..A06']),
   W('u4', '18.5', false, [S('cal', null, 'F03'), S('constr', null, 'F01'), S('frag', null, 'F48'), S('floats', null, 'F06')], ['calendars, constraints, fragnets, floats', 'A07, A08']),
   W('u5', '18.6', false, [S('pool', null, 'F17'), S('crews', null, 'F51'), S('rperiods', null, 'F57'), S('mats', null, 'F59'), S('ccent', null, 'F58')], ['pools, crews, skills, overtime, materials, cost centres', 'A09']),
