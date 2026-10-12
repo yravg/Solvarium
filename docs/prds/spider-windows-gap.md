@@ -38,14 +38,14 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-01 | Logbook depth, default team name, key number, IFC path, chat switch, current user | `projectProps.js` (`ext.F23`) | S |
+| W-01 | Logbook depth, default team name, key number, IFC path, chat switch, current user | `projectProps.js` (`ext.F23`) | S | **PARTIAL 2026-10-13** (parity-structs): the F23 record holds default team name, key number, IFC path, chat switch and current user (Additional page, Project data); the logbook depth is the F31 depth, shown and edited in F23 too (one value, `normDepth`); Spider `project.DefTeamName` is read on import. Stored data only: no window reads team, key, IFC path, chat or user yet, the chat switch starts no chat, and the current user is typed, not taken from the sign-in. `test-parity-structs-props.mjs` |
 | W-02 | Critical-float basis Start vs Finish (not verified in UI) | `critThreshold.js`, F06 | S |
 
 ### F03 Calendars
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-03 | Nothing blocking. Not verified: calendar folder / notes fields, exception period units beyond Year / Month / Week / Day | `calendarBook.js` | S |
+| W-03 | Nothing blocking. Not verified: calendar folder / notes fields, exception period units beyond Year / Month / Week / Day | `calendarBook.js` | S | **PARTIAL 2026-10-13** (parity-structs): calendar folder and notes (Spider `calen.Folder` / `Notes`) are edited in F03, written back to the Spider source and kept in `ext.F03` on the day-grid path (`setCalendarMeta`). NOT done: exception period units beyond Year / Month / Week / Day; the PRD names no others, so none were invented |
 
 ### F17 Resources
 
@@ -74,7 +74,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-12 | Component flags `f_CalcOvertime`, `f_DoMC` as separate switches | `costModel.js` | S |
+| W-12 | Component flags `f_CalcOvertime`, `f_DoMC` as separate switches | `costModel.js` | S | **DONE 2026-10-13** (parity-structs): `calcOvertime` (OT column in F32; off = the F57 overtime tiers do not raise that cost line) and `doMC` (MC column; the cost-risk run samples a component only when Risk and MC are both on) are separate switches, default on, read from `f_CalcOvertime` / `f_DoMC` on import. Checked against a real cost.txt (Yes / No / No / No). ASSUMED: the Risk and MC switches are an AND |
 | W-13 | "Save without costs as": `PROJSAVEWITHOUTCOSTS` is a stub (CST-007) | `cmdRegistry.js` | S |
 | W-14 | Cost components, centres, materials, sets, users are not table views in F09 | F32, F58, F59 own tables | M |
 
@@ -175,8 +175,8 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-52 | `VIEWS` = 5 objects. No generic table for materials, sets, cost components, centres, crews, skills, phases, users, resource periods | `tableEngine.js` | M |
-| W-53 | `RISK_MODS` lacks Critical, Target, Probability 3 scenarios, Probability MC, MC Opt-Exp-Pess | `tableEngine.js` | S |
-| W-54 | User field types colour, link, note; "use in comparison" flag (FLD-002) | `userFields.js` | S |
+| W-53 | `RISK_MODS` lacks Critical, Target, Probability 3 scenarios, Probability MC, MC Opt-Exp-Pess | `tableEngine.js` | S | **PARTIAL 2026-10-13** (parity-structs): the five names (critical, target, prob3, probMC, mcOptExpPess) are in `RISK_MODS` with EN and ID labels. NAMES ONLY: the table engine has no Monte Carlo run behind them, so no column shows a value for these; no support flag was flipped |
+| W-54 | User field types colour, link, note; "use in comparison" flag (FLD-002) | `userFields.js` | S | **PARTIAL 2026-10-13** (parity-structs): field types colour (#RRGGBB, validated), link (script schemes refused) and note (first line shown) and the `useInComparison` flag are defined in F49, saved with the version, read from `f_IsColor` / `f_IsLink` / `f_IsNote` / `f_UseInCompare`. They take no numeric roll-up. NOT done: a clickable link or colour swatch in the tables (cells show text), and nothing uses the comparison flag yet. ASSUMED: a colour value in an import written as a whole number is the BGR integer |
 
 ### F49, F52, F48 Reference books
 

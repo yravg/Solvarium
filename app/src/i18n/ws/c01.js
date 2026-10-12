@@ -112,6 +112,7 @@ const S = {
   'ws.f09.exp_perhour': ['Per hour', 'Per jam'], 'ws.f09.exp_pervolume': ['Per volume unit', 'Per satuan volume'], 'ws.f09.exp_profile': ['Profile', 'Profil'],
   'ws.f09.cmp_current': ['From current', 'Dari saat ini'], 'ws.f09.cmp_baseline': ['From baseline', 'Dari baseline'], 'ws.f09.cmp_compared': ['From compared', 'Dari pembanding'], 'ws.f09.cmp_difference': ['Difference', 'Selisih'],
   'ws.f09.risk_probable': ['Probable', 'Paling mungkin'], 'ws.f09.risk_optimistic': ['Optimistic', 'Optimis'], 'ws.f09.risk_pessimistic': ['Pessimistic', 'Pesimis'],
+  'ws.f09.risk_critical': ['Critical', 'Kritis'], 'ws.f09.risk_target': ['Target', 'Target'], 'ws.f09.risk_prob3': ['Probability, 3 scenarios', 'Probabilitas, 3 skenario'], 'ws.f09.risk_probMC': ['Probability, Monte Carlo', 'Probabilitas, Monte Carlo'], 'ws.f09.risk_mcOptExpPess': ['Monte Carlo (Opt-Exp-Pess)', 'Monte Carlo (Opt-Exp-Pes)'],
   'ws.f09.chooser_note': ['Columns, widths and modifiers are kept per table and saved with a layout (Selector bar & layouts).', 'Kolom, lebar, dan pengubah disimpan per tabel dan ikut tersimpan dalam tata letak (Bilah pemilih & tata letak).'],
   'ws.f09.show_close': ['Show and close', 'Tampilkan dan tutup'], 'ws.f09.col_title': ['Column title in this table (blank = field name)', 'Judul kolom di tabel ini (kosong = nama isian)'],
 
@@ -201,6 +202,7 @@ const S = {
   'ws.f49.not_now': ['Not now', 'Nanti saja'], 'ws.f49.migrate': ['Migrate to "Discipline"', 'Migrasikan ke "Discipline"'], 'ws.f49.l_migrate': ['Activity codes to user field Discipline', 'Kode aktivitas ke isian pengguna Discipline'], 'ws.f49.migrated': ['Discipline created from the activity codes.', 'Discipline dibuat dari kode aktivitas.'],
   'ws.f49.code': ['Code', 'Kode'], 'ws.f49.name': ['Name', 'Nama'], 'ws.f49.type': ['Type', 'Tipe'], 'ws.f49.formula': ['Formula', 'Rumus'],
   'ws.f49.t_text': ['text', 'teks'], 'ws.f49.t_number': ['number', 'angka'], 'ws.f49.t_date': ['date', 'tanggal'], 'ws.f49.t_enum': ['enumerated', 'enumerasi'], 'ws.f49.t_signal': ['signal', 'sinyal'],
+  'ws.f49.t_color': ['colour', 'warna'], 'ws.f49.t_link': ['link', 'tautan'], 'ws.f49.t_note': ['note', 'catatan'], 'ws.f49.use_in_comparison': ['Use in comparison', 'Pakai dalam perbandingan'],
   'ws.f49.role_switch': ['switch state', 'status sakelar'], 'ws.f49.role_cost': ['cost component', 'komponen biaya'], 'ws.f49.role': ['Role', 'Peran'],
   'ws.f49.no_fields': ['No user fields yet.', 'Belum ada isian pengguna.'], 'ws.f49.new_field': ['New field', 'Isian baru'], 'ws.f49.duplicate': ['Duplicate', 'Gandakan'], 'ws.f49.delete': ['Delete', 'Hapus'],
   'ws.f49.l_delete': ['Delete user field {c}', 'Hapus isian pengguna {c}'], 'ws.f49.n_fields': ['{n} fields · unlimited', '{n} isian · tanpa batas'], 'ws.f49.rollup': ['Roll-up of {c} to phases ({m})', 'Akumulasi {c} ke fase ({m})'],
