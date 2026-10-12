@@ -58,6 +58,7 @@ export function normalizeLevelOptions(o = {}) {
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
     ...(HAMMOCK_MODES.includes(o.hammockMin) ? { hammockMin: o.hammockMin } : {}), // RCS-012, opt-in: the hammock minimum (reported on the run, never moves an activity)
     ...(o.ignorePrior === true ? { ignorePrior: true } : {}), // PRIOROPER : N of the script (probe RSC31), opt-in
+    ...(o.parallel === true ? { parallel: true } : {}), // earliest start first, the key breaks ties (Bridge probe, Spider v26), opt-in: the parity harness only
     ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in: relative = f_PriorRelative of the Spider source (priorityModel.js relativeValues, taken by the app); first = the Prior of an activity ahead of the field (PRIOROPER Y, set by the parity harness only; no window sets it)
     ...(cleanTeams(o.teams) ? { teams: cleanTeams(o.teams) } : {}), // ASG-003, opt-in (engine form, from F51 / F11)
     ...(cleanLimits(o.limits).length ? { limits: cleanLimits(o.limits) } : {}), // RCS-015, opt-in (the engine form: use per activity, periods in instants)
@@ -87,7 +88,7 @@ export const levelOptions = (o = {}) => (o.allowExported && PRIORITY_FIELDS.incl
  *  float of the logic network plus the dependencies it generated. { ok, res, variants, picked, augTF } | { ok: false, error } */
 export function solveSpiderLevel(net, model, options) {
   let res, variants = null, picked = null, optimised = null;
-  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.ignorePrior ? { ignorePrior: true } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}) }; // the opt-in options: none = the old call
+  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.ignorePrior ? { ignorePrior: true } : {}), ...(options.parallel ? { parallel: true } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}) }; // the opt-in options: none = the old call
   if (options.variant === 'optimise') {
     const o = spiderOptimize(net, model, { kernel: extra });
     if (!o.ok) return { ok: false, error: o.error || 'the optimiser pass found no feasible schedule' };
@@ -159,8 +160,8 @@ export function runSpiderLevel(project, o = {}) {
  *  order (priority model, minimise parallel, limits, teams). A drag that dropped them would measure another plan than the one on screen. */
 export function dragOptionsOf(run) {
   if (run.optimised) return { priorityValues: run.optimised.priorityValues };
-  const { field, direction } = run.picked || run.options, { minimizeParallel, priorityModel, limits, teams } = run.options;
-  return { field, direction, ...(minimizeParallel ? { minimizeParallel } : {}), ...(priorityModel ? { priorityModel } : {}), ...(limits ? { limits } : {}), ...(teams ? { teams } : {}) };
+  const { field, direction } = run.picked || run.options, { minimizeParallel, priorityModel, limits, teams, parallel } = run.options;
+  return { field, direction, ...(parallel ? { parallel } : {}), ...(minimizeParallel ? { minimizeParallel } : {}), ...(priorityModel ? { priorityModel } : {}), ...(limits ? { limits } : {}), ...(teams ? { teams } : {}) };
 }
 
 /** RSC drag of one run (removal + full re-levelling, rscDrag): { h, d } per activity code. Heavy: O(activities) levellings, all in one go. The app runs it
