@@ -2,12 +2,13 @@
 // (analysis/gantt/settings.js, read by analysis/gantt/filters.js filterActivities). Applying a chip merges `set` into st.gantt, clearing it
 // drops those keys so the defaults return. Pure: no React, no storage; the Navigator reads and writes localStorage with parse / storageKey.
 import { OPEN_FILTERS } from '../../analysis/gantt/settings.js';
+import { overActs } from './navTree.js';
 
 const NEUTRAL = Object.freeze({ openFilter: 'none', filterRes: '', invertFilter: false });
 export const MAX_SAVED = 12, MAX_NAME = 40;
 
 // Only filters the Gantt really has: the open-end filters. (No Gantt setting exists for critical only, a float limit, over capacity,
-// a start window or "my activities", so there is no chip for them.)
+// a start window or "my activities": those are the QUICK predicates below, applied through the Gantt focus.)
 const chip = (id, key, set) => Object.freeze({ id, key, set: Object.freeze(set) });
 export const BUILTIN = Object.freeze([
   chip('nopred', 'ws.v3nav.f_nopred', { openFilter: 'noPred' }),
@@ -67,3 +68,32 @@ export function parse(raw) {
 
 /** Ids of every activity under a navTree group node (the group and all its descendants). */
 export const groupIds = (node) => (node ? [...node.acts, ...node.kids.flatMap(groupIds)] : []);
+
+// Quick filters: activity predicates the Gantt has no setting for, so the Navigator applies them as the Gantt focus (an id list).
+// critical: Set of ids, plan: displayData ({ S, F, usage, makespan }), user: the signed-in name (matched to the person of an OBS node, F55).
+export const QUICK = Object.freeze(['crit', 'over', 'soon', 'mine']);
+export const SOON_DAYS = 14;
+export function quickIds(id, project, { critical, plan, user } = {}) {
+  const acts = (project && project.activities) || [], S = (plan && plan.S) || {};
+  let keep = () => false;
+  if (id === 'crit') keep = (a) => !!critical && critical.has(a.id);
+  else if (id === 'over') { const o = new Set(overActs(project, plan)); keep = (a) => o.has(a); }
+  else if (id === 'soon') { const d0 = project.dataDate | 0; keep = (a) => S[a.id] >= d0 && S[a.id] < d0 + SOON_DAYS; } // days of the grid, from the data date
+  else if (id === 'mine') {
+    const nodes = (((project.ext || {}).F55 || {}).obs || {}).nodes || [], me = String(user || '').trim().toLowerCase();
+    const mine = new Set(nodes.filter(n => me && String(n.person || '').trim().toLowerCase() === me).map(n => n.id));
+    for (let grew = mine.size > 0; grew;) { grew = false; for (const n of nodes) if (mine.has(n.parent) && !mine.has(n.id)) { mine.add(n.id); grew = true; } }
+    const res = new Set(nodes.filter(n => mine.has(n.id)).flatMap(n => n.resources || []));
+    keep = (a) => Object.keys(a.req || {}).some(r => a.req[r] > 0 && res.has(r));
+  }
+  return acts.filter(keep).map(a => a.id);
+}
+
+/** The Gantt focus for a Navigator scope ({ key, label, ids } or null = whole project) narrowed by the quick filters that are on
+ *  (quick: [[id, label]], idsOf(id) -> ids); null when neither is set. `nav` lets the Navigator read its own state back. */
+export function navFocus(scope, quick, idsOf) {
+  if (!scope && !quick.length) return null;
+  let ids = scope ? scope.ids : null;
+  for (const [q] of quick) { const s = new Set(idsOf(q)); ids = (ids || [...s]).filter(x => s.has(x)); }
+  return { ids, label: [scope && scope.label, ...quick.map(q => q[1])].filter(Boolean).join(' · '), from: null, nav: { scope: scope || null, quick: quick.map(q => q[0]) } };
+}
