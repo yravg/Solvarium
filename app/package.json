@@ -40,6 +40,7 @@
     "test:models-ui": "node scripts/test-models-ui.mjs",
     "test:agent-sessions": "node scripts/test-agent-sessions.mjs",
     "test:agent-insights": "node scripts/test-agent-insights.mjs",
+    "test:agent-memory": "node scripts/test-agent-memory.mjs",
     "test:agent-dock-ui": "node scripts/test-agent-dock-ui.mjs",
     "test:agent-apply": "node scripts/test-agent-apply.mjs",
     "test:agent-crew": "node scripts/test-agent-crew.mjs",
