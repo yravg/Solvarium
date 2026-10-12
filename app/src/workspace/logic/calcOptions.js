@@ -62,7 +62,7 @@ export function normalizeRcsOptions(rec) {
   return {
     method: pick(r.method, RCS_METHODS, D.method), field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : D.budgetMs,
-    minimizeParallel: r.minimizeParallel === true, effectivePriority: r.effectivePriority === true, phasePriority: r.phasePriority === true, teams: r.teams === true, // Spider RSC options (RCS-013, RCS-002, ASG-003), opt-in
+    minimizeParallel: r.minimizeParallel === true, effectivePriority: r.effectivePriority === true, phasePriority: r.phasePriority === true, teams: r.teams === true, // Spider RSC options (RCS-013, RCS-002, ASG-003), opt-in; relative priority has no option: Spider always observes it (PRD 6.9)
     limits: normalizeLimits(r.limits), // funding / material limits (RCS-015), opt-in
     levelRes, showReport: r.showReport !== false, showBefore: !!r.showBefore,
     // what a run switches on afterwards: the F53 detailed schedule, the CPM ghost on the Gantt (peaks and costs are the F19 chain flags; splitting into resource periods is not in the engine)
@@ -70,9 +70,9 @@ export function normalizeRcsOptions(rec) {
   };
 }
 /** the opt-in options of a Spider levelling, explicit so a run without them clears them (spiderLevelRun merges over the version's last levelling): spiderLevel.js normalizeLevelOptions drops the false ones */
-export const rcsLevelExtras = (rcs, limits = [], { phase = null, teams = null } = {}) => { // phase / teams: resolved from the project by levelRun.js
-  const eff = rcs.effectivePriority === true, ph = rcs.phasePriority === true && phase ? phase : null;
-  return { minimizeParallel: rcs.minimizeParallel === true, limits, teams: rcs.teams === true ? teams : null, priorityModel: eff || ph ? { ...(eff ? { effective: true } : {}), ...(ph ? { phase: ph } : {}) } : null };
+export const rcsLevelExtras = (rcs, limits = [], { phase = null, relative = null, teams = null } = {}) => { // phase / relative / teams: resolved from the project by levelRun.js
+  const eff = rcs.effectivePriority === true, ph = rcs.phasePriority === true && phase ? phase : null, rel = relative;
+  return { minimizeParallel: rcs.minimizeParallel === true, limits, teams: rcs.teams === true ? teams : null, priorityModel: eff || rel || ph ? { ...(eff ? { effective: true } : {}), ...(rel ? { relative: rel } : {}), ...(ph ? { phase: ph } : {}) } : null };
 };
 // which engine runs a method on the active profile; null = not in SchedMate. o.previous = a Spider plan is on screen to start from (Previous version)
 export function rcsMethod(method, profile, o = {}) {
@@ -88,7 +88,7 @@ export function rcsMethod(method, profile, o = {}) {
 // what the leveller honours, against Spider's list ('yes' modelled, 'no' not modelled; evidence in spiderRsc.js / HANDOFF.md)
 export const RCS_SUPPORT = {
   renewable: 'yes', crews: 'yes', skills: 'yes', resourceCalendars: 'yes', prior: 'yes', delayReason: 'yes', resourceDeps: 'yes', eventDriven: 'yes',
-  variableLoad: 'partial', limits: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
+  variableLoad: 'partial', limits: 'yes', effectivePriority: 'yes', relativePriority: 'yes', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
 };
 
 const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVERSION' };
