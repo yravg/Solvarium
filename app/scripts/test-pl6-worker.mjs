@@ -171,7 +171,7 @@ console.log('NFR-003 the calculation command, the recorded Level run and an agen
     const h = startLevel(makeApi(r), { method, field: 'start', direction: 'asc' }, { onDone: (x) => { done = x; } });
     eq([h.mode, done, r.leveled], ['worker', null, null], method + ': the recorded run returns before the levelling');
     await until(() => done);
-    eq([done.status, spawned.spider - s0, page.rsc, same(r, { variant })], ['ok', 1, 0, true], method + ': recorded once the plan of the worker is on screen (' + (done.picked || 'advance') + ')');
+    eq([done.status, spawned.spider - s0, page.rsc, same(r, { variant, priorityModel: { effective: false } })], ['ok', 1, 0, true], method + ': recorded once the plan of the worker is on screen (' + (done.picked || 'advance') + ')');
   }
   const x = headless(spiderProject(2000)); let xd = null;
   const xh = startLevel(makeApi(x), { method: 'standard' }, { onDone: (v) => { xd = v; } });
@@ -179,7 +179,7 @@ console.log('NFR-003 the calculation command, the recorded Level run and an agen
   await wait(400);
   eq([xd.status, xd.cancelled, x.leveled], ['aborted', true, null], 'Cancel drops the answer of the worker');
   const sm = headless(spiderProject(50)); let sd = null;
-  eq([startLevel(makeApi(sm), { method: 'standard' }, { onDone: (v) => { sd = v; } }).mode, sd.status, same(sm, {})], ['instant', 'ok', true], 'under 2,000 activities the recorded run is instant, as before');
+  eq([startLevel(makeApi(sm), { method: 'standard' }, { onDone: (v) => { sd = v; } }).mode, sd.status, same(sm, { priorityModel: { effective: false } })], ['instant', 'ok', true], 'under 2,000 activities the recorded run is instant, as before');
 
   // an agent Accept on a Spider RSC plan: the edited project is levelled in the worker first, then Accept runs with that run in hand
   const c = headless(spiderProject(2000));
