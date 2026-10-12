@@ -142,3 +142,35 @@ export function planRoutes(db, auth) {
       out(await (m[2] === 'archive' ? archiveProject : unarchiveProject)(db, { accountId: await member(user, m[1], true), user: who(user), projectId: Number(body.projectId) })), true],
   ];
 }
+
+// The limits a tier means are an instance-wide setting (every account on 'free' shares one active_limit /
+// archives_per_week row), never an org's own ROLES: an org owner must not be able to change what "free" means
+// for every other customer. Gated instead by SCHEDMATE_ADMIN_EMAILS (comma-separated; empty/unset = nobody,
+// same shape as SCHEDMATE_OPERATORS in usage.mjs), checked against the signed-in user's email, 404 either way
+// so the route does not reveal itself to a non-admin. `admins` is threaded through createApp like `operators` is,
+// so tests can pass a list directly instead of mutating process.env.
+export function adminPlanRoutes(db, admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(',')) {
+  const ok = new Set(admins.map(e => String(e).trim().toLowerCase()).filter(Boolean));
+  const requireAdmin = (user) => { if (!user || !ok.has(String(user.email).toLowerCase())) throw new HttpError(404, 'Not found.'); };
+  // '' or null -> unlimited (NULL, the existing convention); anything else must be a whole number >= 0.
+  const int = (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isInteger(n) && n >= 0 ? n : NaN; };
+  return [
+    ['GET', /^\/api\/admin\/plans$/, async ({ user }) => {
+      requireAdmin(user);
+      const rows = await db.all('SELECT tier, active_limit AS "activeLimit", archives_per_week AS "archivesPerWeek" FROM plans ORDER BY tier');
+      return { plans: rows };
+    }, true],
+    ['PUT', /^\/api\/admin\/plans\/([\w-]+)$/, async ({ user, m, body }) => {
+      requireAdmin(user);
+      const tier = m[1];
+      if (!await db.get('SELECT tier FROM plans WHERE tier = ?', tier)) throw new HttpError(404, 'Unknown plan tier.');
+      const activeLimit = int(body.activeLimit), archivesPerWeek = int(body.archivesPerWeek);
+      if (Number.isNaN(activeLimit) || Number.isNaN(archivesPerWeek)) throw new HttpError(400, 'Limits must be a whole number, or blank for unlimited.');
+      await db.run('UPDATE plans SET active_limit = ?, archives_per_week = ? WHERE tier = ?', activeLimit, archivesPerWeek, tier);
+      // Every account on this tier, everywhere: a console line is the audit trail for a first version (plan_audit
+      // needs an account_id, and this change has none; worth a real row if admin controls grow beyond two numbers).
+      console.log('[admin plan] ' + (user.email || user.id) + ' set ' + tier + ': active_limit=' + (activeLimit ?? 'unlimited') + ' archives_per_week=' + (archivesPerWeek ?? 'unlimited'));
+      return { tier, activeLimit, archivesPerWeek };
+    }, true],
+  ];
+}

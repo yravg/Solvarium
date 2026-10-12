@@ -78,7 +78,9 @@ export const AREAS = {
     s('reports', 'Reports', 'reports'), s('monthly', 'Monthly', 'forensics'), s('trace', 'Trace', 'reports'), s('agent', 'Agent', 'reports'),
   ] },
   // `home` is the existing Projects home (ProjectsTab), not a registry entry.
-  projects: { label: 'Projects', subs: [s('home', 'Projects', null), s('portfolio', 'Portfolio', 'projects'), s('setup', 'Setup', 'projects'), ...(OFFLINE_BUILD ? [] : [s('limits', 'Plan & limits', 'projects')])] },
+  // 'adminplans' is instance-level (SCHEDMATE_ADMIN_EMAILS, server/plans.mjs adminPlanRoutes): editing what a tier's
+  // numbers are, not a per-account screen, so it is unconditional here and the server 404s a non-admin who opens it.
+  projects: { label: 'Projects', subs: [s('home', 'Projects', null), s('portfolio', 'Portfolio', 'projects'), s('setup', 'Setup', 'projects'), ...(OFFLINE_BUILD ? [] : [s('limits', 'Plan & limits', 'projects'), s('adminplans', 'Admin · Plans', 'projects')])] },
 };
 export const ANALYSIS_TABS = ['assurance', 'forensics', 'risk', 'timecost', 'reports'];
 
