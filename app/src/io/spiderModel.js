@@ -82,7 +82,7 @@ export function spiderModelExt(sp, project) {
         discount: 0, npvRate: num(r.Discount), capital: yes(r.f_Capital, false), quantity: 0, formula: '', funding: unit < 0, currency: '', ...(yes(r.ByFormula, false) ? { spiderByFormula: true } : {}) });
     }
     const add = (e) => { m.seq += 1; m.entries.push({ id: 'E' + m.seq, fix: 0, hour: null, vol: null, volume: null, fact: null, ...e }); };
-    for (const r of rowsOf(sp, 'activitiesCosts')) {
+    for (const r of [...rowsOf(sp, 'activitiesCosts'), ...rowsOf(sp, 'operCost')]) { // operCost: the name the probe pack's DERIVED spider_json (tools/to_spider_json.py) gives the same table; Spider's own JSON says activitiesCosts
       const comp = compOf.get(str(r.CostCode)); if (!comp || !acts.has(str(r.OperCode)) || !(has(r.Fix) || has(r.Hour))) continue;
       add({ comp, kind: 'activity', obj: str(r.OperCode), fix: num(r.Fix), hour: has(r.Hour) ? num(r.Hour) : null });
     }

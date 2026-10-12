@@ -123,6 +123,7 @@
     "test:pl2-reports": "node scripts/test-pl2-reports.mjs",
     "test:ws-c06": "node scripts/test-ws-c06.mjs && node scripts/test-ws-c06-finance.mjs",
     "test:npv-irr": "node scripts/test-npv-irr.mjs",
+    "test:funding-cashflow": "node scripts/test-funding-cashflow.mjs",
     "test:ws-c06-ui": "node scripts/test-ws-c06-ui.mjs",
     "test:ws-c05": "node scripts/test-ws-c05.mjs",
     "test:ws-c05-ui": "node scripts/test-ws-c05-ui.mjs",
