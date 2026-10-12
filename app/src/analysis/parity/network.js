@@ -251,12 +251,17 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   const h = (v) => nm(v);
   // [H] lower bound of a stretched (f_Adjusted) activity: workload at the highest load, WorkLoadPlan / (Number x LoadMin / 100) (see spiderDrag.js)
   const minDur = new Map();
+  // A DPH = Productivity activity stores no DurPlan in a .sprj (Spider calculates it): VolPlan / the sum of Number x Load / 100 x Prod over its assignments that carry a Number
+  // (probes CPM10, CPM34, RSC14, RSC20). ASSUMED for a Load below 100 and for several resources (no probe has either); a crew or skill-pool row is not read.
+  const prodRate = new Map();
+  for (const r of sp.assigns || []) if (r.Number !== undefined && r.Number !== '') { const c = String(r.OperCode); prodRate.set(c, (prodRate.get(c) || 0) + nm(r.Number) * (r.Load === undefined || r.Load === '' ? 1 : nm(r.Load) / 100) * nm(r.Prod)); }
+  const prodH = (a) => (a && String(a.DPH) === 'Productivity' && a.DurPlanD === undefined && prodRate.get(String(a.Code)) > 0 ? nm(a.VolPlan) / prodRate.get(String(a.Code)) : 0);
   for (const r of sp.assigns || []) { const wl = nm(r.WorkLoadPlan); if (wl > 0) { const d = wl / ((nm(r.Number) || 1) * ((nm(r.LoadMin) || 100) / 100)); const c = String(r.OperCode); minDur.set(c, Math.max(minDur.get(c) || 0, d)); } }
   for (const a of usable) {
     const code = String(a.Code), dph = String(a.DPH || (a.DurPlan !== undefined ? 'Duration' : 'Milestone'));
     const cal = calOfAct(a);
     const cancelled = bs.cancelled.has(code);
-    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
+    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : a.DurPlanD === undefined ? prodH(a) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
     const factS = ms(a.FactStart), factF = ms(a.FactFin);
     let status = 'NotStart', actStart = null, actEnd = null, durU = Math.round(durH * U);
     const timed = dph === 'Duration' || dph === 'Productivity';
@@ -301,7 +306,7 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
       let lagH = 0, volLag = null, fromRem = false; // volLag: hours of lag per hour of the reference activity's CURRENT duration (volume lags scale with it, spiderDrag.js)
       if (lag !== 0) {
         if (String(lagType) === 'Volume') {
-          const ref = byCode.get(refCode), dur = nm(ref && ref.DurPlan), vol = nm(ref && ref.VolPlan);
+          const ref = byCode.get(refCode), dur = ref && ref.DurPlan !== undefined && ref.DurPlan !== '' ? nm(ref.DurPlan) : prodH(ref), vol = nm(ref && ref.VolPlan);
           const rt = tasks[index[refCode]];
           if (rt && rt.status === 'Active' && dur > 0 && vol > 0) {
             // started reference: DurPlan / VolPlan are the REMAINING work at its current rate. A % of volume counts on the whole volume

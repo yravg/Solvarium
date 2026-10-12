@@ -483,6 +483,13 @@ export function solveTimeCpm(net, over = {}) {
 // schedule under the option: the forward pass re-run with every late start as a start floor, so logic and the data date still win and Complete / in-progress work is not moved.
 function solveSpiderPlaced(net, over, P) {
   const o = net.options, back = o.direction === 'backward';
+  // An activity flagged ALAP (Alap column) is planned at its late dates in the CPM itself (probe CPM21_ALAP: ES = LS, TF 0, flexStart = the distance to the ASAP start):
+  // solve the ASAP network once, then re-run with the flagged activities' late starts as start floors. over.es0 keeps the ASAP starts for the flex start.
+  const slide = (i) => { const t = net.tasks[i], a = t.spider && t.spider.alap; return typeof a === 'string' && a.toUpperCase() === 'ALAP' && t.status !== 'Complete' && t.status !== 'Active'; };
+  if (net.tasks.some((_, i) => slide(i))) {
+    const r0 = solveSpiderCpm(net, { ...over, floats: false, ...(back && o.targetFinish != null ? { finishAt: o.targetFinish } : {}) }, P);
+    over = { ...over, es0: r0.ES, floor: r0.LS.map((v, i) => (slide(i) ? v : over.floor ? over.floor[i] : null)) };
+  }
   if (!back && o.asap !== 'alap') return solveSpiderCpm(net, over, P);
   const res = solveSpiderCpm(net, back && o.targetFinish != null ? { ...over, finishAt: o.targetFinish } : over, P);
   const placed = solveSpiderCpm(net, { ...over, floats: false, finishAt: res.finish, floor: res.LS }, P);
@@ -588,7 +595,7 @@ function solveSpiderCpm(net, over, P) {
 
   // ---- the float set (analysis/parity/spiderFloats.js): total / finish / free / flex / super reserves in hours and days, calendar days, criticality
   // over.floats === false skips it (callers that only need the dates and the finish, like a drag loop re-solving per activity)
-  const base = { ES, EF, LS, LF, finish, dur: over.dur };
+  const base = { ES, EF, LS, LF, finish, dur: over.dur, es0: over.es0 };
   const set = over.floats === false ? { rows: null } : spiderFloatSet(net, base);
   for (let i = 0; i < n; i++) {
     if (ES[i] == null) continue;

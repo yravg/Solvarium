@@ -81,6 +81,18 @@ Harness-side decisions (cause c, documented in the code):
 Assumed rules (cause d) the harness states per probe in `assumed`: `MINPARALL Y` is not passed to the engine (engine default is the
 sequence rule; the 61 exact RSC probes use it, so it matches Spider on those); rows with reconstructed settings are flagged.
 
+## probe-cpmA (CPM01..CPM25, branch parity/probe-cpmA)
+
+CPM01..25 rows: 29, exact 21 -> 25 (full pack 142 -> 156 exact, no regression). Fixed:
+- Productivity duration (`network.js`): VolPlan / sum(Number x Load/100 x Prod); CPM10, CPM34, RSC20. ASSUMED for Load below 100 and several resources (no probe has either).
+- Harness project row (`probe-parity.mjs`): wbs_cont (all activities) else obs_cont (resource organisation only).
+- CPM17: a Duration activity of length 0 keeps super/flex (only a Milestone-type one is 0).
+- CPM10/CPM34: super reserve and flex finish are capped by a driving volume SS lag when SS links are the only successors (client exports with SS+FF volume pairs and time SS lags unchanged; ASSUMED beyond the driving case).
+- CPM21: per-activity `Alap=ALAP` slides to its late dates in the CPM (`solveSpiderPlaced`), flexStart from the ASAP start; also RSC22, RSC39.
+- CPM22 (Academy 23.08): critical hammock has f_Critical 1, f_CritType blank.
+Not made exact: `CPM22_hammock/v26_cpm` (cause d: Spider v26.10 leaves f_Critical blank for the same hammock, an edition difference the engine does not model); `CPM20_FNL/cpm` is exact only with parity/cpm (`res.alap`, critType M), verified read-only; the harness reads `res.alap || res`.
+Regression suite: `npm run test:probe-cpmA`.
+
 ## Resume
 
 1. `git -C E:/devSchedule/wt-parity-probeharness log` on branch `parity/probeharness`; harness is `app/scripts/probe-parity.mjs`.
