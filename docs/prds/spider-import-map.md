@@ -2,7 +2,7 @@
 
 Every table of a Spider file (JSON export keys, also what the native .sprj decoder emits) and where it goes in the app. Code: app/src/io/spiderModel.js (`SPIDER_IMPORT_MAP`, one test asserts every key of `sprjKnowledge.js` is listed). Calculated columns (Plan, Total, Pes, Exp, Opt) are never imported; the app recomputes them. Resource costs are not copied into F32 entries (the rate card already carries them).
 
-Totals: 19 schedule, 40 imported into models (31 + layouts, users, accessRights, accessRightsCont, areas, areasParams, pbs, pbsCont, pbsObjects), 102 parked. Test: `test:spider-import-tables`.
+Totals: 19 schedule, 41 imported into models (31 + layouts, users, accessRights, accessRightsCont, areas, areasParams, pbs, pbsCont, pbsObjects, actionsLog), 104 parked (the 161 Spider JSON keys plus actionsLog, structure_5 and structure_6, the three tables only the .sprj decoder fills). The real-file gate of the test fails when the decoder fills a table that is not in this map; its INFO line lists the parked tables that hold rows in the 159-file probe pack (reports 159, printTemplates 159, structure_5 / structure_6 155, assignsResourcesSkills 10, teamsCosts 7, trendsProbability, wbsMaterials, obsMaterials, monteCarlo, teamsMaterials 4 each). Test: `test:spider-import-tables`.
 
 ## Schedule (already imported before this work)
 
@@ -68,6 +68,7 @@ Totals: 19 schedule, 40 imported into models (31 + layouts, users, accessRights,
 | pbsCont | F75 PBS nodes nested by Level (UNVERIFIED shape) |
 | pbsObjects | F75 programme members: project code under its PBS node, no schedule file bound, so each reads as a failed row until the planner binds one (UNVERIFIED shape) |
 | teams | F51 teams |
+| actionsLog | F31 `spiderLog` (time as ISO, person, action): Spider's change log kept as read-only history, the newest 500 rows (ASSUMED newest first, as the .sprj stores it; 4 probe files, 44 rows in the road project), a warning counts the rest. Nothing replays it |
 | performance | F34 performance archive: one period per input time, activity rows only (volume, work load, actual cost); F46 reads it as actual cost |
 | layouts | F72 Time x Location layouts (code and name only; PRD 18.13, shape assumed) |
 
@@ -93,9 +94,8 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | assignsResourcesMultsMaterials | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesMultsMatSets | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesMultsCenters | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
-| structure_5, structure_6 | unnamed structure tables the .sprj decoder carries (one root row: Code, Name, Calen; present in 155 of the 159 probe-pack files); the planner screens do not read them; kept in the carried file for a lossless re-export |
-| actionsLog | Spider change log (4 of 159 files, shape not learned); not imported, kept in the carried file |
-| assignsResourcesSkills | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
+| structure_5, structure_6 | two structure tables the .sprj decoder carries outside the Spider JSON key list (one root row: Code, Name, Calen; 155 of the 159 probe-pack files; e.g. `Thesis_Bridge_WBS` / `All risks` and `Project1` / `Project 1`). Their meaning is not learned, so no window reads them; kept in the carried file |
+| assignsResourcesSkills | skill assignments (a skill stands for a pool of resources). The decoder now tells them from multi-resource assignments by pool code and names the activity (OperCode, OperName, TeamCode), equal to Spider's own export on the probes (`test:sprj-assign-pools`). The app assigns the resources themselves, so it keeps no skill substitution; kept in the carried file |
 | assignsResourcesSkillsCosts | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesSkillsMaterials | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | assignsResourcesSkillsMatSets | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
