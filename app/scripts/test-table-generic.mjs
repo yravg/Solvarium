@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import * as E from '../src/engine/engine.js';
 import * as TE from '../src/workspace/logic/tableEngine.js';
 import * as B from '../src/workspace/logic/bulkEdit.js';
+import * as RS from '../src/workspace/logic/rowSort.js';
 import * as M from '../src/workspace/logic/materials.js';
 import * as G from '../src/workspace/logic/costCentres.js';
 import { withExt } from '../src/workspace/logic/resModel.js';
@@ -62,6 +63,21 @@ section('change values and search / replace in a column');
   ok(ro.changed === 0 && ro.errors.length === 1 && ro.project === P0, 'a computed column is refused with a reason, nothing changes');
   const bad = B.replaceColumn('resources', P0, 'cap', null, { find: '8', replace: '0', whole: 'cell' }, ctx);
   ok(bad.changed === 0 && bad.errors.length === 1 && res(bad.project, 'LAB').cap === 8, 'a value the cell editor refuses is reported, the cell keeps its value');
+}
+
+section('change values on an enum user field, multi-sort readers');
+{
+  const F49 = { fields: [{ code: 'PH', name: 'Phase', type: 'enum', options: [{ value: 'A', label: 'A' }, { value: 'B', label: 'B' }], byFormula: false, changeInTables: true }, { code: 'LK', name: 'Locked', type: 'text', options: [], byFormula: false, changeInTables: false }], values: { A1: { PH: 'A', LK: 'x' }, A2: { PH: 'A' }, A3: { PH: 'B' } }, renames: {} };
+  const pe = { ...P0, ext: { ...(P0.ext || {}), F49 } }, all = ids(TE.buildRows('activities', pe, {}, ctx)), vals = (p, c) => ['A1', 'A2', 'A3'].map(i => (p.ext.F49.values[i] || {})[c]);
+  const r = B.replaceColumn('activities', pe, 'uf.PH', all, { find: 'A', replace: 'C', matchCase: true, whole: 'cell' }, ctx);
+  ok(r.errors.length === 0 && r.changed === 2 && vals(r.project, 'PH').join() === 'C,C,B', 'change A to a NEW enum value: both cells change (as F49 changeApply), no refusal');
+  eq(r.project.ext.F49.fields[0].options.map(o => o.value), ['B', 'C'], 'the old option A is retired and C is added');
+  const lk = B.replaceColumn('activities', pe, 'uf.LK', all, { find: 'x', replace: 'y', matchCase: true, whole: 'cell' }, ctx);
+  ok(lk.changed === 0 && lk.errors.length === 1 && vals(lk.project, 'LK')[0] === 'x', 'a field not open to Change values in tables is refused with a reason');
+  const rows = [{ id: 'A', dur: 2 }, { id: 'B', dur: 1 }, { id: 'C', dur: 1 }];
+  eq(RS.sortRows(rows, { key: 'dur', dir: 'asc' }).map(r => r.id), ['B', 'C', 'A'], 'Data tab: one sort key');
+  eq(RS.sortRows(rows, [{ key: 'dur', dir: 'asc' }, { key: 'id', dir: 'desc' }]).map(r => r.id), ['C', 'B', 'A'], 'Data tab: a Then by list sorts by dur, then id descending');
+  eq(RS.sortRows(rows, [{ key: 'tf', dir: 'asc' }]).map(r => r.id), ['A', 'B', 'C'], 'a list of keys the Data tab cannot sort keeps the initial order');
 }
 
 section('object tables: materials, cost components, cost centres');
