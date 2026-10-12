@@ -19,7 +19,7 @@ ok(rb.includes("import ContextMenu from '../quick/ContextMenu.jsx'") && rb.inclu
 ok(!rb.includes('<BarMenus') && !rb.includes('rb-grid'), 'the 11-button Menus grid is gone from the ribbon');
 ok(rb.includes('data-testid="rb-menus-btn"') && rb.includes('aria-haspopup="menu"') && rb.includes("aria-expanded={open ? 'true' : 'false'}"), 'one button, announced as a menu opener with its open state');
 ok(["e.key === 'ArrowDown'", "e.key === 'Enter'", "e.key === ' '"].every(s => rb.includes(s)), 'Enter, Space and Down open it from the button');
-ok(['useRibbonPref', 'setPeek', 'rb-menus-hide', 'rb-menus-show', 'rb-collapse', "slim ? ' slim' : ''"].every(s => rb.includes(s)), 'the collapse / peek / hide-to-the-right behaviour of f43b3150 is kept');
+ok(['useRibbonPref', 'setPeek', 'rb-menus-hide', 'rb-menus-show', 'rb-collapse', 'slim'].every(s => rb.includes(s)), 'the collapse / peek / hide-to-the-right behaviour of f43b3150 is kept');
 ok(cm.includes('role="menu"') && cm.includes('role="menuitem"') && cm.includes("aria-haspopup={it.sub ? 'menu' : undefined}") && cm.includes('aria-expanded={it.sub'), 'ARIA: menu, menuitem, submenu openers carry aria-haspopup and aria-expanded');
 ok(["e.key === 'ArrowRight' && it && it.sub", "e.key === 'ArrowLeft' && menu.nested", "e.key === 'Escape'", "e.key === 'Home'"].every(s => cm.includes(s)), 'ContextMenu: Right opens a submenu, Left / Esc close it, Home / End jump');
 ok(cm.includes('opener.current') && cm.includes('back.focus('), 'closing gives focus back to the opener (T-17-14 QA-16)');
@@ -72,7 +72,7 @@ if (process.env.UI_URL) {
     await pg.click(T('switcher')); await pg.click(T('switch-construction')); await pg.waitForTimeout(800);
     const skip = pg.locator('button:text-is("Skip onboarding")'); if (await skip.count()) await skip.first().click().catch(() => {});
     await pg.click(T('hdr-group-schedule')); await pg.click(T('hdr-item-gantt')); await pg.waitForSelector(T('rb-menus-btn'));
-    ok(await pg.locator('.ribbon ' + T('rb-menus-btn')).count() === 1 && await pg.locator('.ribbon .rb-grid, .ribbon [role="menubar"]').count() === 0, 'the ribbon shows ONE ☰ Menus button and no 11-button grid');
+    ok(await pg.locator('.gt-tabs ' + T('rb-menus-btn')).count() === 1 && await pg.locator('.ribbon .rb-grid, .ribbon [role="menubar"]').count() === 0, 'the tab row shows ONE ☰ Menus button (the mock rtabs) and no 11-button grid');
     await pg.focus(T('rb-menus-btn')); await pg.keyboard.press('Enter');
     await pg.waitForSelector(T('rb-menus-menu'));
     ok(await pg.locator(T('rb-menus-menu') + ' > [role="menuitem"]').count() === 13 && await pg.getAttribute(T('rb-menus-btn'), 'aria-expanded') === 'true', 'Enter opens it: 11 menus + Features + Reports and diagrams (T-59-13), aria-expanded true');
@@ -122,8 +122,39 @@ if (process.env.UI_URL) {
     // collapsed ribbon (f43b3150) still offers the button
     await pg.setViewportSize({ width: 1440, height: 900 });
     await pg.click(T('rb-collapse')); await pg.waitForTimeout(150);
-    ok(await pg.locator('.ribbon.slim ' + T('rb-menus-btn')).count() === 1, 'with the ribbon collapsed the ☰ Menus button stays in the slim strip');
+    ok(await pg.locator('.gt-tabs ' + T('rb-menus-btn')).isVisible(), 'with the ribbon collapsed the ☰ Menus button stays in the tab row');
     await pg.click(T('rb-collapse'));
+    // declutter + Maintain (owner order 2026-10-10): the ribbon is the same on every tab, controls moved out of the old context row
+    await pg.click(T('hdr-layout')); await pg.waitForSelector(T('hdr-layout-pop'));
+    ok(await pg.locator(T('hdr-layout-pop') + ' ' + T('hdr-maintain')).count() === 1, 'the Layout popover holds the Maintain toggle');
+    await pg.keyboard.press('Escape'); await pg.mouse.click(5, 5);
+    ok(await pg.locator('.rb-ctx ' + T('units-switch')).count() === 0, 'the context row no longer carries the units switch');
+    for (const g of ['plan', 'schedule', 'analyse', 'resources']) {
+      await pg.click(T('hdr-group-' + g)); await pg.waitForTimeout(150);
+      ok(await pg.locator(T('hdr-undo')).count() >= 1 && await pg.locator(T('rb-cmd-link-selected')).count() >= 1, 'the Edit toolbar (Undo, Link) is in the ' + g + ' group');
+    }
+    await pg.click(T('hdr-group-analyse')); await pg.waitForTimeout(150);
+    ok((await Promise.all(['crit', 'drag', 'sim', 'risk', 'dcma', 'float'].map(k => pg.locator(T('rb-an-' + k)).count()))).every(n => n === 1), 'the Analyse group has the six buttons of the mock (Critical, Drag, Simulate, Risk, DCMA, Float)');
+    await pg.click(T('hdr-group-plan')); await pg.waitForTimeout(150);
+    ok((await Promise.all(['versions', 'baseline', 'share'].map(k => pg.locator(T('rb-file-' + k)).count()))).every(n => n === 1) && await pg.locator(T('rb-file-export')).count() === 1, 'the Plan group has the File toolbar (Versions, Baseline, Export, Share)');
+    await pg.click(T('hdr-group-schedule')); await pg.waitForTimeout(150);
+    await pg.dispatchEvent(T('ribbon'), 'contextmenu', { clientX: 600, clientY: 140, bubbles: true, cancelable: true });
+    ok(await pg.locator(T('rb-tb-pop') + ' [data-testid^="rb-tb-row"], ' + T('rb-tb-pop') + ' .rb-tb-row').count() > 0, 'right-click on the ribbon opens the Toolbars checklist');
+    await pg.keyboard.press('Escape'); await pg.mouse.click(5, 5);
+    // the mock's popovers: its rows come first, the app's own rows after
+    await pg.click(T('ws-view-toggle')); await pg.waitForSelector(T('ws-view-menu'));
+    const first = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="ws-view-menu"] .export-item')].slice(0, 5).map(b => b.getAttribute('data-testid')));
+    ok(first.join() === 'ws-view-m-nav,ws-view-m-det,ws-view-m-fold,ws-view-m-lab,ws-view-m-ico', 'View menu: the mock rows (Navigator, Activity details, Fold, Labelled ribbon, Icons only) come first (' + first.join() + ')');
+    await pg.click(T('ws-view-m-ico')); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => !!document.querySelector('.ribbon.icons')), 'View > Icons only switches the ribbon to icons');
+    await pg.click(T('ws-view-toggle')); await pg.click(T('ws-view-m-lab')); await pg.waitForTimeout(150);
+    ok(await pg.evaluate(() => !document.querySelector('.ribbon.icons')), 'View > Labelled ribbon switches it back');
+    await pg.click(T('ws-layout-chip')); await pg.waitForSelector(T('ws-layout-menu'));
+    const lay = await pg.evaluate(() => [...document.querySelectorAll('[data-testid="ws-layout-menu"] .export-item')].slice(0, 4).map(b => b.getAttribute('data-testid')));
+    ok(lay.join() === 'ws-glayout-auto,ws-glayout-planner,ws-glayout-crit,ws-glayout-res', 'Layout popover: the mock rows (Auto-saved, Planner, Critical path review, Resource crunch) come first (' + lay.join() + ')');
+    await pg.click(T('ws-glayout-crit')); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => !!document.querySelector('[data-testid="gantt-crit-path"][aria-pressed="true"]')), 'Layout > Critical path review applies the built-in critical layout');
+    await pg.click(T('ws-layout-chip')); await pg.click(T('ws-glayout-reset')); await pg.waitForTimeout(150);
     ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   } finally { await browser.close(); }
 } else console.log('Part 2 skipped: set UI_URL to run the browser check');

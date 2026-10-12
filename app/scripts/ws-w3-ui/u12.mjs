@@ -4,18 +4,11 @@ export default async function u12(h) {
   console.log('U12');
   await h.reset();
   await h.toGantt();
-  // the tip chip: small, in the strip, remembered when dismissed
-  await pg.waitForSelector(T('wq-tip'));
-  ok(/Ctrl\+K/.test(await pg.innerText(T('wq-tip'))), 'a first-run tip names the palette key: ' + (await pg.innerText(T('wq-tip'))).trim());
-  const tipBox = await pg.locator(T('wq-tip')).boundingBox(), stripBox = await pg.locator(T('wq-strip')).boundingBox();
-  ok(tipBox.y >= stripBox.y - 1 && tipBox.y + tipBox.height <= stripBox.y + stripBox.height + 2, 'the tip sits inside the strip: it never covers the work');
-  await pg.click(T('wq-tip-x'));
-  await pg.waitForFunction(() => /press \? to see every shortcut/.test(document.querySelector('[data-testid="wq-tip"]').innerText));
-  ok(true, 'dismissing a tip shows the next one');
-  ok(JSON.parse(await app(() => localStorage.getItem('airl.ws.U12.tipsDismissed'))).join() === 'palette', 'the dismissed tip is remembered');
-  await pg.reload();
-  await pg.waitForSelector(T('wq-tip'));
-  ok(/\?/.test(await pg.innerText(T('wq-tip'))), 'after a reload the dismissed tip stays dismissed');
+  // the first-run tip (the mock's strip has no tip pill): it is the tooltip of the header Search field
+  const tipOn = (re) => pg.waitForFunction((s) => new RegExp(s).test(document.querySelector('[data-testid="hdr-search"]').title), re);
+  const tipOff = () => pg.waitForFunction(() => !/ · /.test(document.querySelector('[data-testid="hdr-search"]').title));
+  await tipOn('Ctrl\\+K');
+  ok(await pg.locator(T('wq-tip')).count() === 0, 'a first-run tip names the palette key in the Search tooltip: ' + await pg.getAttribute(T('hdr-search'), 'title'));
   await h.toGantt();
   await app(() => { window.__helpEvts = []; window.addEventListener('schedmate:help', e => window.__helpEvts.push(e.detail)); });
 
@@ -88,7 +81,8 @@ export default async function u12(h) {
   ok(true, 'Run Monte Carlo goes to the Risk view');
   await h.toGantt();
 
-  // what is new
+  // what is new (UX-13 tucked the window into the tray on the screen switch: one click brings it back)
+  await pg.click('[data-testid^="ws-restore-"]');
   await pg.click(T('u12-tab-new'));
   ok(await pg.locator('[data-testid^="u12-new-open-"]').count() >= 2 && /\d{4}-\d{2}-\d{2}/.test(await pg.innerText(T('u12-new'))), 'what is new: releases with dates and Open buttons');
   await pg.locator('[data-testid^="u12-new-open-"]').first().click();
@@ -117,17 +111,28 @@ export default async function u12(h) {
   // switches
   await pg.click(T('u12-tab-settings'));
   await pg.click(T('u12-tips'));
-  await pg.waitForFunction(() => !document.querySelector('[data-testid="wq-tip"]'));
-  ok(true, 'switching tips off hides the tip chip');
+  await tipOff();
+  ok(true, 'switching tips off clears the tip from the Search tooltip');
   await pg.click(T('u12-tips'));
-  await pg.waitForSelector(T('wq-tip'));
+  await tipOn(' · ');
   await pg.click(T('u12-reduce'));
-  await pg.waitForFunction(() => !document.querySelector('[data-testid="wq-tip"]'));
+  await tipOff();
   ok(true, 'reduce hints hides the tips');
   await pg.click(T('u12-reduce'));
+  await pg.click(T('u12-tips-next'));
+  await tipOn('press \\? ');
+  ok(JSON.parse(await app(() => localStorage.getItem('airl.ws.U12.tipsDismissed'))).join() === 'palette', 'Next tip dismisses the shown one: the Search tooltip shows the next tip, and the dismissal is remembered');
+  await pg.reload();
+  await pg.waitForSelector(T('ws-status'), { timeout: 30000 });
+  await tipOn('press \\? ');
+  ok(true, 'after a reload the dismissed tip stays dismissed');
+  await app(() => window.__wsApp.wsOpen('U12'));
+  if (await pg.locator('[data-testid^="ws-restore-"]').count()) await pg.click('[data-testid^="ws-restore-"]');
+  await pg.click(T('u12-tab-settings'));
+  await pg.waitForSelector(T('u12-tips-reset'));
   await pg.click(T('u12-tips-reset'));
-  await pg.waitForSelector(T('wq-tip'));
-  ok(/Ctrl\+K/.test(await pg.innerText(T('wq-tip'))), 'Show tips again brings the first tip back');
+  await tipOn('Ctrl\\+K');
+  ok(true, 'Show tips again brings the first tip back');
   await pg.click(T('u12-tooltips'));
   ok(await app(() => localStorage.getItem('airl.ws.U12.tooltips')) === 'false', 'shortcuts in tooltips can be switched off');
   await pg.click(T('u12-tooltips'));

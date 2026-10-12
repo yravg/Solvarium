@@ -68,16 +68,6 @@ export const REPORTS_MENU = [
 ].map((it, i) => (i === 6 || i === 8 || i === 11 ? { ...it, sep: true } : it));
 // separators: a rule above item 7 (Data distribution), 9 (Schedule statistics) and 12 (Create project truncation), as in the Spider menu
 
-export const SEP_BEFORE = REPORTS_MENU.map((it, i) => (it.sep ? i : -1)).filter(i => i >= 0);
-
-/** All entries, children included, depth first. */
-export function flattenReports(list = REPORTS_MENU) {
-  const out = [];
-  const walk = (l) => l.forEach(i => { out.push(i); if (i.children) walk(i.children); });
-  walk(list);
-  return out;
-}
-
 /** The act that opens an open entry (through barActions.runAct), or null. */
 export function actOf(it) {
   if (!it || it.status !== 'open' || !it.target) return null;

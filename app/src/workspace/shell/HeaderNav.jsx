@@ -10,6 +10,9 @@ import { getQuick } from '../logic/quick.js';
 import { useFuse, setFuse } from '../logic/fusePref.js';
 import { RIBBON_PRESETS, applyRibbonPreset } from '../logic/ribbonPresets.js';
 import { tabLabelKey } from '../../ids.js';
+import { useRibbonPref, setRibbon } from '../logic/ribbonPref.js';
+import { maintainOn } from '../logic/ribbon.js';
+import ToolbarList from './ToolbarList.jsx';
 
 export const tabName = (k) => tr(tabLabelKey(k));
 
@@ -17,9 +20,11 @@ const Seg = ({ value, options, onPick, testid }) => (
   <div className="seg" role="radiogroup">{options.map(([k, l]) => <button type="button" key={k} role="radio" aria-checked={value === k ? 'true' : 'false'} className={'pill' + (value === k ? ' on' : '')} data-testid={testid + '-' + k} onClick={() => onPick(k)}>{l}</button>)}</div>
 );
 
-// The layout popover: navigation style, density, KPI strip, and the table of where every tab went.
-export function LayoutMenu({ app, iconOnly }) {
-  const P = usePanels(), h = P.get('header'), open = app.state.menu === 'layout', fuse = useFuse();
+// The layout popover: presets, Maintain, navigation style, density, KPI strip, units, the Toolbars checklist and the table of where every tab went.
+// getBars (grouped header only) = the toolbars the ribbon shows now; without it the popover has no Units / Toolbars sections.
+export function LayoutMenu({ app, iconOnly, getBars }) {
+  const P = usePanels(), h = P.get('header'), open = app.state.menu === 'layout', fuse = useFuse(), rp = useRibbonPref();
+  const units = open && getBars && app.unitsSwitchVals ? app.unitsSwitchVals(true) : null;
   const set = (p) => P.patch('header', p);
   const rows = HN.mappingTable().rows;
   return (
@@ -30,6 +35,7 @@ export function LayoutMenu({ app, iconOnly }) {
         <div className="export-menu hdr-layout-pop" role="dialog" aria-label={tr('ws.hdr.layout')} data-testid="hdr-layout-pop">
           <div className="menu-hd">{tr('ws.hdr.presets')}</div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{RIBBON_PRESETS.map(pr => <button type="button" key={pr.id} className="pill" data-testid={'hdr-preset-' + pr.id} title={tr('ws.hdr.presets_tip')} onClick={() => applyRibbonPreset(pr.id)}>{tr(pr.labelKey)}</button>)}</div>
+          {getBars ? <label className="row" title={tr('ws.hdr.maintain_tip')} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-maintain" checked={maintainOn(rp)} onChange={e => setRibbon({ maintain: e.target.checked })} />{tr('ws.hdr.maintain')}</label> : null}
           <div className="menu-hd">{tr('ws.hdr.nav')}</div>
           <div className="row"><Seg testid="hdr-nav" value={h.nav} options={[['tabs', tr('ws.hdr.nav_tabs')], ['groups', tr('ws.hdr.nav_groups')]]} onPick={(k) => set({ nav: k })} /></div>
           <div className="menu-hd">{tr('ws.hdr.density')}</div>
@@ -37,6 +43,8 @@ export function LayoutMenu({ app, iconOnly }) {
           <div className="menu-hd">{tr('ws.hdr.kpi_strip')}</div>
           <div className="row"><Seg testid="hdr-kpi" value={h.kpi} options={[['open', tr('ws.hdr.kpi_open')], ['line', tr('ws.hdr.kpi_line')]]} onPick={(k) => set({ kpi: k })} /></div>
           <label className="row" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}><input type="checkbox" data-testid="hdr-fuse" checked={fuse} onChange={e => setFuse(e.target.checked)} />{tr('ws.rvux.fuse_strip')}</label>
+          {units ? <><div className="menu-hd">{tr('ws.hdr.units')}</div><div className="row"><div className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{units.map(u => <button key={u.key} type="button" onClick={u.onClick} disabled={u.off} title={u.off ? tr('ws.hdr.units_off') : undefined} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div></div></> : null}
+          {open && getBars ? <><div className="menu-hd">{tr('ws.rb.toolbars')}</div><div className="hdr-tb-list"><ToolbarList bars={getBars()} rp={rp} withStyle /></div></> : null}
           <details className="map" data-testid="hdr-mapping-d">
             <summary>{tr('ws.hdr.mapping')}</summary>
             <table data-testid="hdr-mapping"><thead><tr><th>{tr('ws.hdr.today')}</th><th>{tr('ws.hdr.new_place')}</th></tr></thead>

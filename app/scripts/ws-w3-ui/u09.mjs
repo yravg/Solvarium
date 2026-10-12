@@ -12,6 +12,8 @@ export default async function u09(h) {
     }
   });
   const wsOf = () => app(() => { const s = window.__wsApp.state.ws; return { wins: Object.keys(s.wins), groups: s.groups.map(g => ({ keys: g.keys, mode: g.mode, zone: g.zone, min: g.min })) }; });
+  // UX-13 tucks the floating window into the tray a moment after a screen switch: bring it back, then click
+  const uclick = async id => { for (let i = 0; i < 20 && !(await pg.locator(T(id)).isVisible()); i++) { if (await pg.locator('[data-testid^="ws-restore-"]').count()) await pg.click('[data-testid^="ws-restore-"]'); else await pg.waitForTimeout(200); } await pg.click(T(id)); };
   const pinsOf = () => app(() => JSON.parse(localStorage.getItem('airl.ws.pins.v1:local') || '[]'));
   await app(() => window.__wsApp.wsOpen('U06'));
   await app(() => window.__wsApp.wsOpen('U09'));
@@ -57,33 +59,33 @@ export default async function u09(h) {
   await pg.click(T('u09-apply-manager'));
   await pg.waitForFunction(() => window.__wsApp.state.tab === 'dash');
   ok(true, 'Manager opens on the Dashboard');
-  await pg.click(T('u09-apply-cost'));
+  await uclick('u09-apply-cost');
   await pg.waitForFunction(() => window.__wsApp.state.tab === 'timecost');
   ok(true, 'Cost controller opens on the Time-Cost view');
-  await pg.click(T('u09-apply-risk'));
+  await uclick('u09-apply-risk');
   await pg.waitForFunction(() => window.__wsApp.state.tab === 'risk');
   ok(true, 'Risk analyst opens on the Risk view');
 
   // customize, save, my presets
-  await pg.click(T('u09-apply-planner'));
-  await pg.click(T('u09-custom-planner'));
+  await uclick('u09-apply-planner');
+  await uclick('u09-custom-planner');
   await pg.waitForSelector(T('u09-mine'));
   ok(/Planner \(mine\)/.test(await pg.innerText(T('u09-mine'))) && /from Planner/.test(await pg.innerText(T('u09-mine'))), 'Customize copies the preset into My presets');
   await pg.fill(T('u09-name'), 'Review week');
-  await pg.click(T('u09-save'));
+  await uclick('u09-save');
   await pg.waitForSelector(T('u09-mine-apply-Review week'));
   ok(await app(() => !!localStorage.getItem('airl.ws.U09.mine.v1:local')), 'my presets are stored per user');
-  await pg.click(T('u09-apply-manager'));
-  await pg.click(T('u09-mine-apply-Review week'));
+  await uclick('u09-apply-manager');
+  await uclick('u09-mine-apply-Review week');
   await pg.waitForFunction(() => window.__wsApp.state.tab === 'gantt');
   ok((await pinsOf()).join() === 'F01,F15,F03,F21,F36' && (await wsOf()).groups.some(g => g.keys.includes('F01') && g.zone === 'right'), 'my preset restores the saved rail and windows');
-  await pg.click(T('u09-mine-del-Review week'));
-  await pg.click(T('u09-mine-del-Planner (mine)'));
+  await uclick('u09-mine-del-Review week');
+  await uclick('u09-mine-del-Planner (mine)');
   ok(await pg.locator(T('u09-mine-empty')).count() === 1, 'my presets can be deleted');
 
   // role defaults and the layout lock
   ok(/Viewer/.test(await pg.innerText(T('u09-role-viewer'))) && /locked/.test(await pg.innerText(T('u09-role-viewer'))) && /Planner/.test(await pg.innerText(T('u09-role-admin'))), 'the role defaults table');
-  await pg.click(T('u09-apply-viewer'));
+  await uclick('u09-apply-viewer');
   await pg.waitForFunction(() => document.documentElement.classList.contains('ws-locked'));
   const box0 = await pg.locator(T('ws-win-U09')).boundingBox();
   await pg.mouse.move(box0.x + 40, box0.y + 14); await pg.mouse.down(); await pg.mouse.move(box0.x + 200, box0.y + 120, { steps: 6 }); await pg.mouse.up();
@@ -95,12 +97,12 @@ export default async function u09(h) {
   ok(true, 'a viewer cannot unlock the layout');
   await app(() => window.__wsApp.setState({ role: 'planner' }));
   await pg.waitForFunction(() => !document.querySelector('[data-testid="u09-lock"]').disabled);
-  await pg.click(T('u09-lock'));
+  await uclick('u09-lock');
   await pg.waitForFunction(() => !document.documentElement.classList.contains('ws-locked'));
   ok(true, 'a planner can switch the lock off');
 
   // focus mode
-  await pg.click(T('u09-focus'));
+  await uclick('u09-focus');
   await pg.waitForSelector(T('wq-focus-pill'));
   ok(await pg.locator('.gtop').isHidden() && await pg.locator(T('ws-status')).isHidden() && await pg.locator(T('wq-strip')).isHidden(), 'focus mode hides the header, KPI strip, strip and status bar');
   ok(await pg.locator(T('gantt-scroll')).isVisible(), 'the chart keeps the whole window');

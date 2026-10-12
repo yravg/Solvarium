@@ -105,7 +105,8 @@ function Bubble({ tip }) {
     const el = ref.current;
     if (!el) return;
     const w = el.offsetWidth, h = el.offsetHeight;
-    const flip = tip.y + h > window.innerHeight - 8; // no room below: show above
+    const fab = document.querySelector('[data-testid="agent-fab"]'), fr = fab ? fab.getBoundingClientRect() : null, hit = (y) => !!fr && tip.x < fr.right && tip.x + w > fr.left && y < fr.bottom && y + h > fr.top && tip.top !== fr.top;
+    const flip = tip.y + h > window.innerHeight - 8 || hit(tip.y); // no room below, or the bubble would sit over the floating Agent button: show above
     setPos(clampPos(tip.x, flip ? tip.top - h - 6 : tip.y, w, h, window.innerWidth, window.innerHeight));
   }, [tip]);
   return (

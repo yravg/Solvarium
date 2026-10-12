@@ -13,6 +13,8 @@ export default async function u07b(h) {
 
   // ---- bar edge: drag the finish edge, live tooltip, one commit ----
   const ppdOf = async (id) => pg.evaluate((i) => { const w = document.querySelector('[data-testid="gt-row-' + i + '"]').parentElement, bar = [...w.children[1].children].find(c => (c.getAttribute('title') || c.getAttribute('data-wq-title') || c.hasAttribute('data-bar')) && c.getBoundingClientRect().width > 0), c = window.__wsApp.baseline; return { w: bar.getBoundingClientRect().width, days: c.EF[i] - c.ES[i] }; }, id);
+  // the four-panel frame docks the inspector (several panes) beside the chart and leaves it too narrow for these drags: close the dock for this section
+  await pg.evaluate(async () => (await import('/src/workspace/logic/panels.js')).getPanels().patch('insp', { open: false }));
   await app(() => window.__wsApp.setState({ selection: null }));
   await pg.locator(T('gt-row-A14')).scrollIntoViewIfNeeded();
   const barBox14 = async () => pg.evaluate(() => { const w = document.querySelector('[data-testid="gt-row-A14"]').parentElement, bar = [...w.children[1].children].find(c => (c.getAttribute('title') || c.getAttribute('data-wq-title') || c.hasAttribute('data-bar')) && c.getBoundingClientRect().width > 0), b = bar.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
@@ -23,7 +25,7 @@ export default async function u07b(h) {
   const focusBars = (ids) => pg.evaluate((list) => {
     const sc = document.querySelector('[data-testid="gantt-scroll"]');
     const lefts = list.map(i => { const w = document.querySelector('[data-testid="gt-row-' + i + '"]').parentElement; const bar = [...w.children[1].children].find(c => (c.getAttribute('title') || c.getAttribute('data-wq-title') || c.hasAttribute('data-bar')) && c.getBoundingClientRect().width > 0); return bar.getBoundingClientRect().left + sc.scrollLeft; });
-    sc.scrollLeft = Math.max(0, Math.min(...lefts) - sc.getBoundingClientRect().left - 560);
+    sc.scrollLeft = Math.max(0, Math.min(...lefts) - sc.getBoundingClientRect().left - Math.min(560, Math.max(0, sc.clientWidth - 440))); // the inspector panel narrows the chart: keep the bar inside it
   }, ids);
   await focusBars(['A14']);
   await pg.waitForTimeout(150);
@@ -116,6 +118,7 @@ export default async function u07b(h) {
 
   // ---- an activity into the Agent composer ----
   await app(() => window.__wsApp.setState({ selection: null }));
+  await pg.evaluate(async () => (await import('/src/workspace/logic/panels.js')).getPanels().patch('insp', { open: true })); // the dock closed above hosts the Agent composer
   const comp = pg.locator('[contenteditable="true"]').first();
   const hasComp = await comp.count();
   if (hasComp) {

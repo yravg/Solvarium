@@ -5,6 +5,10 @@ export default async function (h) {
   console.log('tips');
   await h.toGantt();
   await pg.mouse.move(5, 5);
+  // the layer is a lazy chunk (quick/QuickCore.jsx): hover again until it has mounted, then leave
+  for (let i = 0; i < 30 && !(await pg.locator(T('wq-tipbubble')).count()); i++) { await pg.hover(T('level-airl')); await pg.waitForTimeout(600); }
+  await pg.mouse.move(5, 5);
+  await pg.waitForFunction(() => !document.querySelector('[data-testid="wq-tipbubble"]'));
   // not before the delay
   await pg.hover(T('level-airl'));
   await pg.waitForTimeout(150);
@@ -30,8 +34,8 @@ export default async function (h) {
   ok(await pg.getAttribute(T('ws-pw-open'), 'title') === t0 && !!t0, 'the title is restored on leave: ' + t0);
 
   // keyboard focus shows it too; Esc hides it
-  await pg.keyboard.press('Tab');
-  await pg.keyboard.press('Tab');
+  await pg.focus(T('hdr-search'));
+  await pg.keyboard.press('Tab'); // the browser's start point after earlier clicks is arbitrary: begin at a known header control
   await pg.waitForSelector(T('wq-tipbubble'), { timeout: 4000 });
   ok(true, 'keyboard focus shows the tooltip');
   await pg.keyboard.press('Escape');

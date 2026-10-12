@@ -16,6 +16,7 @@ import { getDocTabs, compareTarget, openBeside } from './docTabs.js';
 import { applyBuiltin } from './presetOps.js';
 import { withAliases } from './paletteAliases.js';
 import { NA_TEXT, PLAT, ROW_REASON, kid } from './rowTexts.js';
+import { readRibbon, setRibbon } from './ribbonPref.js';
 
 const label = (id, vals) => tr('ws.cmd.' + kid(id), vals);
 const mk = (o) => ({ keys: [], status: 'built', ...o });
@@ -209,6 +210,7 @@ function builtins() {
     mk({ id: 'hotkeys', group: 'help', run: (app) => app.wsOpen('F28') }),
     mk({ id: 'shortcut-overlay', group: 'help', keys: ['?'], run: () => getQuick().toggle('overlay'), plainOnly: true }),
     mk({ id: 'focus-mode', group: 'window', keys: ['F11', 'Ctrl+Alt+F'], run: () => getQuick().focus() }),
+    mk({ id: 'fold-ribbon', group: 'window', keys: ['Ctrl+F1'], run: () => setRibbon({ collapsed: !readRibbon().collapsed }) }), // the Fold button's key (tab row)
     mk({ id: 'back', group: 'window', keys: ['Alt+Left'], owner: 'quick-history', run: null }),
     mk({ id: 'forward', group: 'window', keys: ['Alt+Right'], owner: 'quick-history', run: null }),
     mk({ id: 'help', group: 'help', keys: ['F1'], run: () => { const h = getQuick().hooks.helpAt; if (h) h(); else openHelp('help'); } }),
