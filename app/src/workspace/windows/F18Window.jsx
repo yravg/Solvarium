@@ -149,6 +149,7 @@ export default function F18Window({ api, close }) {
           <Sec title={t('ws.rcs.p_prio')}>
             <div className="c4-note">{t('ws.rcs.prio_note')}</div>
             <Check off={!spider} checked={d.effectivePriority} onChange={(v) => set({ effectivePriority: v })} label={t('ws.rcs.eff_opt')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-eff-opt" />
+            <Check off={!spider} checked={d.phasePriority} onChange={(v) => set({ phasePriority: v })} label={t('ws.rcs.phase_opt')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-phase-opt" />
           </Sec>
           <Sec title={t('ws.rcs.eff_hd')} testid="f18-eff">
             {prows.length ? <table className="c4-tbl"><thead><tr><th>ID</th><th className="n">{t('ws.rcs.eff_own')}</th><th className="n">{t('ws.rcs.eff_eff')}</th></tr></thead>
@@ -183,6 +184,7 @@ export default function F18Window({ api, close }) {
             <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: 0.6 }}>{t('ws.rcs.cont_perf')} <input type="number" value={80} disabled style={{ width: 60 }} title={t('ws.c4.not_in_engine')} /> % <span className="c4-key">{t('ws.c4.not_in_engine')}</span></label>
             <Check off checked={false} label={t('ws.rcs.no_interrupt')} sub={t('ws.c4.not_in_engine')} />
             <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-min-parallel" />
+            <Check off={!spider} checked={d.teams} onChange={(v) => set({ teams: v })} label={t('ws.rcs.teams_opt')} sub={spider ? t('ws.rcs.teams_note') : t('ws.opts.spider_only')} testid="f18-teams-opt" />
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
           </Sec>
           <F18Limits api={api} spider={spider} limits={d.limits} onChange={(limits) => { set({ limits }); save({ ...d, limits }); }} />

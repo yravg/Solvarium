@@ -16,10 +16,12 @@ import { startVariantSearch, searchOptions } from '../src/workspace/logic/rscSea
 import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
 import { runSpiderLevel, cpmForApp } from '../src/analysis/parity/spiderLevel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
-import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.js';
+import { effectivePriorities, phasePriorities, phaseValues, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.js';
 import { normalizeLimits, normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, RCS_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
 import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
+import { setTeam, setTeamRule, teamsForEngine } from '../src/workspace/logic/crews.js';
+import { mainTree, MAIN } from '../src/workspace/logic/structures.js';
 import { limitsForEngine } from '../src/workspace/logic/limitUse.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
@@ -711,7 +713,7 @@ await t('F18 -> Spider RSC: minimize parallel and effective priority reach the l
   eq(sfl(h.app.spiderRunOf(h.app.leveled), 'C'), sfl(off.run, 'C'), 'turning it off and levelling again undoes it');
   const best = { h: headless(MPP(), { custom: true }), r: null }; startLevel(best.h.api, { method: 'optimization', minimizeParallel: true }, { onDone: (x) => { best.r = x; } }, { defer: (f) => f() });
   ok(best.r.status === 'ok' && best.h.app.calcState().level.minimizeParallel === true, 'Optimization (best of variants) keeps it');
-  eq([RCS_SUPPORT.minimizeParallel, RCS_SUPPORT.effectivePriority, RCS_SUPPORT.relativePriority, RCS_SUPPORT.phasePriority, RCS_SUPPORT.variableLoad, RCS_SUPPORT.teams], ['yes', 'yes', 'no', 'no', 'no', 'no'], 'flags: yes only for what the window can set; relative / phase values, load profile and teams have no control, so no');
+  eq([RCS_SUPPORT.minimizeParallel, RCS_SUPPORT.effectivePriority, RCS_SUPPORT.relativePriority, RCS_SUPPORT.phasePriority, RCS_SUPPORT.variableLoad, RCS_SUPPORT.teams], ['yes', 'yes', 'no', 'yes', 'no', 'yes'], 'flags: yes only for what the window can set and a test proves');
 });
 await t('F18 Previous version: levels from the plan on screen; without one it stays unsupported, nothing runs', () => {
   eq(rcsMethod('previous', 'spider').run, null, 'no plan to start from: not available');
@@ -766,6 +768,53 @@ await t('F18 limits: validated at the boundary, amounts read from the F32 / F59 
   ok(best.r.status === 'ok' && abc(best.h.app.spiderRunOf(best.h.app.leveled)) === '2024-01-01 2024-01-08 2024-01-01', 'Optimization (best of variants) keeps them');
   eq(RCS_SUPPORT.limits, 'yes', 'flag yes: proven above through startLevel');
 });
+
+// ---- RCS-002 phase priority and ASG-003 teams in the window (hand calculations: test-spider-rsc.mjs 6d and 6g; Monday 2024-01-01, 8 h days)
+const PHP = () => {
+  const p = RXP({ acts: [act('A', 8), act('B', 8), act('C', 8)], assigns: [asg('A', 'RX'), asg('B', 'RX'), asg('C', 'RX')] });
+  const q = { ...p, activities: p.activities.map(a => ({ ...a, wbs: { A: 'Ph1', B: 'Ph2', C: 'Ph2 / Sub' }[a.id] })), ext: { ...(p.ext || {}), F21: { empty: ['Ph2'] } } };
+  const ph2 = mainTree(q).nodes.find(n => n.path === 'Ph2').code;
+  return { ...q, ext: { ...q.ext, F21: { empty: ['Ph2'], attrs: { [MAIN]: { [ph2]: { priority: 5 } } } } } };
+};
+const TMP = (x = {}) => SP.spiderToProject(build({ acts: [act('Y', 8, { Prior: '9' }), act('X', 16)], links: [], over: { resources: [res('RX', 1), res('RW', 1), res('RY', 1)],
+  assigns: [asg('Y', 'RY'), asg('X', 'RX', 1, { TeamCode: 'T1' }), asg('X', 'RW', 1, x.free ? {} : { TeamCode: 'T1' }), asg('X', 'RY', 1, { TeamCode: 'T2' })], teams: [{ OperCode: 'X', Code: 'T1', Name: 'T1' }, { OperCode: 'X', Code: 'T2', Name: 'T2' }] } })).project;
+const xres = (r) => JSON.stringify(r.res.assigned[r.net.tasks.findIndex(x => x.code === 'X')].map(m => m.res));
+await t('F18 phase priority: the WBS phase value outranks the field; nearest phase wins; off or absent = unchanged; kept with the version', () => {
+  eq(phaseValues(PHP()), { B: 5, C: 5 }, 'B takes its phase value, C (in the child phase with none) the parent one; A has none');
+  eq(phaseValues(RXP({ acts: [act('A', 8)], assigns: [] })), null, 'no phase priority anywhere: null');
+  eq([normalizeRcsOptions(null).phasePriority, normalizeRcsOptions({ phasePriority: 'x' }).phasePriority, normalizeRcsOptions({ phasePriority: true }).phasePriority], [false, false, true], 'boolean, off by default');
+  const O = { method: 'standard' }, off = levelWith(PHP(), O), none = levelWith(PHP(), { ...O, phasePriority: false }), on = levelWith(PHP(), { ...O, phasePriority: true });
+  eq([sfl(off.run, 'A'), sfl(off.run, 'B'), sfl(off.run, 'C')].map(x => x.slice(0, 10)), ['2024-01-01', '2024-01-02', '2024-01-03'], 'OFF: A Mon, B Tue, C Wed (ties by order)');
+  eq(allSF(none.run), allSF(off.run), 'false = absent: byte for byte');
+  eq([sfl(on.run, 'B'), sfl(on.run, 'C'), sfl(on.run, 'A')].map(x => x.slice(0, 10)), ['2024-01-01', '2024-01-02', '2024-01-03'], 'ON: B Mon, C Tue (inherits 5), A Wed');
+  eq(on.h.app.calcState().level.priorityModel, { phase: { B: 5, C: 5 } }, 'kept with the version record (engine form)');
+  on.h.app.spiderLevelRun({}); eq(sfl(on.h.app.spiderRunOf(on.h.app.leveled), 'B').slice(0, 10), '2024-01-01', 're-run from the saved record repeats it');
+  eq(levelWith(RXP({ acts: [act('A', 8), act('B', 8)], assigns: [asg('A', 'RX'), asg('B', 'RX')] }), { ...O, phasePriority: true }).h.app.calcState().level.priorityModel, undefined, 'a project with no phase value saves no model');
+  const both = levelWith(PHP(), { ...O, phasePriority: true, effectivePriority: true });
+  eq(both.h.app.calcState().level.priorityModel, { effective: true, phase: { B: 5, C: 5 } }, 'effective + phase travel together');
+  const h = headless(PHP(), { custom: true }); startLevel(h.api, { ...O, phasePriority: true }, {}); startLevel(h.api, O, {});
+  eq(sfl(h.app.spiderRunOf(h.app.leveled), 'A').slice(0, 10), '2024-01-01', 'a run without it clears it');
+  eq(RCS_SUPPORT.phasePriority, 'yes', 'flag yes: proven above through startLevel');
+});
+await t('F18 teams: F51 / F11 teams reach the leveller (lag, priority, cap); an activity with an unlabelled assignment is left flat; off = unchanged', () => {
+  const lagged = () => setTeam(TMP(), 'X', 'T2', { lag: 8 }).project;
+  eq(JSON.stringify(teamsForEngine(lagged())), JSON.stringify({ X: { teams: [{ id: 'T1', lag: 0, priority: -1, members: [{ res: 'RX', units: 1 }, { res: 'RW', units: 1 }] }, { id: 'T2', lag: 28800, priority: -2, members: [{ res: 'RY', units: 1 }] }] } }), 'hours to engine units (3600 per hour), lower F51 number = higher engine priority');
+  eq(teamsForEngine(TMP({ free: true })), null, 'RW has no team: the engine would drop it, so the activity stays flat');
+  eq([normalizeRcsOptions(null).teams, normalizeRcsOptions({ teams: 1 }).teams, normalizeRcsOptions({ teams: true }).teams], [false, false, true], 'boolean, off by default');
+  const O = { method: 'standard' }, off = levelWith(lagged(), O), none = levelWith(lagged(), { ...O, teams: false }), on = levelWith(lagged(), { ...O, teams: true });
+  eq(sfl(off.run, 'X'), '2024-01-02 08:00 > 2024-01-03 17:00', 'OFF: flat, X waits for RY on Monday');
+  eq(allSF(none.run), allSF(off.run), 'false = absent: byte for byte');
+  eq([sfl(on.run, 'X'), xres(on.run), sfl(on.run, 'Y')], ['2024-01-01 08:00 > 2024-01-02 17:00', '["RX","RW","RY"]', '2024-01-01 08:00 > 2024-01-01 17:00'], 'ON: T2 starts a day later, RY is free (6g)');
+  eq(Object.keys(on.h.app.calcState().level.teams), ['X'], 'kept with the version record');
+  on.h.app.spiderLevelRun({}); eq(sfl(on.h.app.spiderRunOf(on.h.app.leveled), 'X'), '2024-01-01 08:00 > 2024-01-02 17:00', 're-run from the saved record repeats it');
+  eq(allSF(levelWith(TMP({ free: true }), { ...O, teams: true }).run), allSF(levelWith(TMP({ free: true }), O).run), 'an unlabelled assignment: no change');
+  const cap = setTeamRule(setTeam(setTeam(TMP(), 'X', 'T1', { prio: 2 }).project, 'X', 'T2', { prio: 1 }).project, 'X', { maxTeams: 1 }).project, c1 = levelWith(cap, { ...O, teams: true });
+  eq([xres(c1.run), sfl(c1.run, 'X')], ['["RY"]', '2024-01-02 08:00 > 2024-01-03 17:00'], 'maxTeams 1 keeps the team with the lowest F51 priority number (T2); RY is busy Monday');
+  const h = headless(lagged(), { custom: true }); startLevel(h.api, { ...O, teams: true }, {}); startLevel(h.api, O, {});
+  eq(sfl(h.app.spiderRunOf(h.app.leveled), 'X'), '2024-01-02 08:00 > 2024-01-03 17:00', 'a run without it clears it');
+  eq(RCS_SUPPORT.teams, 'yes', 'flag yes: proven above through startLevel');
+});
+eq([RCS_SUPPORT.relativePriority, RCS_SUPPORT.variableLoad], ['no', 'no'], 'relative priority and variable load: no source in the app (no f_RelPrior column read, no load-over-time table), flags stay no');
 
 // ================================================================ strings
 await t('i18n: every static ws key the c04 windows use exists in English and Indonesian, and the dynamic families are complete', () => {

@@ -29,6 +29,23 @@ export const LEVEL_VARIANTS = ['advance', 'best', 'optimise'];
 const DAY = 86400000;
 
 const cleanLimits = (a) => (Array.isArray(a) ? a.filter(l => l && typeof l.id === 'string' && l.use && typeof l.use === 'object' && Array.isArray(l.periods) && l.periods.every(p => p && Number.isFinite(p.from) && Number.isFinite(p.to) && p.cap >= 0)) : []);
+const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+const cleanPriorityModel = (m) => {
+  if (!m || typeof m !== 'object') return null;
+  const phase = {}; if (m.phase && typeof m.phase === 'object') for (const [k, v] of Object.entries(m.phase)) if (fin(v)) phase[k] = v;
+  const out = { ...(m.effective === true ? { effective: true } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
+  return Object.keys(out).length ? out : null;
+};
+const cleanTeams = (t) => {
+  if (!t || typeof t !== 'object') return null;
+  const out = {};
+  for (const [code, d] of Object.entries(t)) {
+    const teams = d && Array.isArray(d.teams) ? d.teams.filter(x => x && typeof x.id === 'string' && Array.isArray(x.members) && x.members.length && x.members.every(m => m && typeof m.res === 'string' && fin(m.units) && m.units > 0)
+      && (x.lag === undefined || (fin(x.lag) && x.lag >= 0)) && (x.priority === undefined || fin(x.priority))) : [];
+    if (teams.length) out[code] = { teams, ...(fin(d.volume) ? { volume: d.volume } : {}), ...(Number.isInteger(d.maxTeams) && d.maxTeams > 0 ? { maxTeams: d.maxTeams } : {}) };
+  }
+  return Object.keys(out).length ? out : null;
+};
 /** { field, direction, variant } forced into the allowed values (the saved record is untrusted). */
 export function normalizeLevelOptions(o = {}) {
   return {
@@ -36,7 +53,8 @@ export function normalizeLevelOptions(o = {}) {
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
-    ...(o.priorityModel && o.priorityModel.effective === true ? { priorityModel: { effective: true } } : {}), // RCS-002, opt-in (relative / phase values have no source in the app)
+    ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in (relative values have no source in the app)
+    ...(cleanTeams(o.teams) ? { teams: cleanTeams(o.teams) } : {}), // ASG-003, opt-in (engine form, from F51 / F11)
     ...(cleanLimits(o.limits).length ? { limits: cleanLimits(o.limits) } : {}), // RCS-015, opt-in (the engine form: use per activity, periods in instants)
     ...(o.previous && o.previous.starts && typeof o.previous.starts === 'object' ? { previous: o.previous } : {}), // RCS-009: levelling from a chosen version
   };
@@ -56,7 +74,7 @@ export const levelOptions = (o = {}) => (o.allowExported && PRIORITY_FIELDS.incl
  *  float of the logic network plus the dependencies it generated. { ok, res, variants, picked, augTF } | { ok: false, error } */
 export function solveSpiderLevel(net, model, options) {
   let res, variants = null, picked = null, optimised = null;
-  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}) }; // the opt-in options: none = the old call
+  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}) }; // the opt-in options: none = the old call
   if (options.variant === 'optimise') {
     const o = spiderOptimize(net, model, {});
     if (!o.ok) return { ok: false, error: o.error || 'the optimiser pass found no feasible schedule' };
