@@ -18,6 +18,8 @@ import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 // ----------------------------------------------------------------- helpers
 const num = (v, d = 0) => { if (v === undefined || v === null || v === '') return d; const n = Number(v); return Number.isFinite(n) ? n : d; };
 const str = (v, d = '') => (v === undefined || v === null ? d : String(v));
+// The proj header links the three SDPM scenario projects (probe cpm_v2_check 1km_road: 1km_road_opt / _exp / _pes, version 2, a folder path). Kept as text and written back on export.
+export const SPIDER_REF_COLS = ['PesCode', 'PesVer', 'PesPath', 'ExpCode', 'ExpVer', 'ExpPath', 'OptCode', 'OptVer', 'OptPath'];
 const DAY_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MS_DAY = 86400000;
 const TYPE_TO_SPIDER = { FS: 'Finish-Start', SS: 'Start-Start', FF: 'Finish-Finish', SF: 'Start-Finish' };
@@ -612,6 +614,8 @@ export function spiderToProject(textOrObj, opts = {}) {
     calendars, resources, activities: acts, dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: opts.currency || 'USD',
     startDate: day0Midnight.toISOString().slice(0, 10),
   };
+  const refs = Object.fromEntries(SPIDER_REF_COLS.map(k => [k, str(sp.project?.[k])]).filter(([, v]) => v !== ''));
+  if (Object.keys(refs).length) project.spiderRefs = refs;
   const meta = {
     projectCode: str(sp.project?.Code), name: project.name, version: str(sp.project?.Version),
     curTime: sp.project?.CurTime ? new Date(num(sp.project.CurTime) * 1000).toISOString() : null,
@@ -704,7 +708,7 @@ export function projectToSpiderJSON(project, res = null, opts = {}) {
     assigns.push({ OperCode: a.id, ResCode: rid, Number: String(n), NumPlan: String(n), Load: '100', LoadPlan: '100', Start: startOf(a), Fin: finOf(a), DurPlan: String(a.dur * hpd), DurPlanD: String(a.dur), ...(a.prod && a.prod[rid] > 0 ? { Prod: String(a.prod[rid]) } : {}) });
   const wbs = wbsTables(project, structCode);
   const out = {
-    project: { Code: opts.code || (project.key === 'custom' ? project.name : project.key).replace(/[^\w.-]+/g, '_').slice(0, 32), Version: '1', Name: project.name, Notes: opts.notes || 'Exported by AIRL Scheduling Engine', CurTime: Math.floor(day0M / 1000) + startHour * 3600 },
+    project: { Code: opts.code || (project.key === 'custom' ? project.name : project.key).replace(/[^\w.-]+/g, '_').slice(0, 32), Version: '1', Name: project.name, Notes: opts.notes || 'Exported by AIRL Scheduling Engine', CurTime: Math.floor(day0M / 1000) + startHour * 3600, ...Object.fromEntries(SPIDER_REF_COLS.filter(k => typeof project.spiderRefs?.[k] === 'string' && project.spiderRefs[k] !== '').map(k => [k, project.spiderRefs[k]])) },
     activities, links, calendars, weeks, days, resources, resourcesCosts, assigns,
     costs: resourcesCosts.length ? [{ Code: 'cost', Name: 'Cost', Cost: '1' }] : [],
     wbs: [{ Code: structCode, Name: 'WBS 1', RespStruct: 'Yes' }], wbsCont: wbs.cont, wbsObjects: wbs.objs,
