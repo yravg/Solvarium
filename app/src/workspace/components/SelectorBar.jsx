@@ -43,10 +43,11 @@ export default function SelectorBar({ api, compact, tableView, onTableView, onMa
   const ask = (q, d) => { try { return window.prompt(q, d); } catch { return d; } };
   const admin = LA.isAdmin(api);
   const box = (label, node, testid) => (<div className="c01-sel" data-testid={testid}><span className="c01-lbl">{label}</span>{node}</div>);
+  const moved = compact && !tableView; // object view, structure and level live in the Navigator on the Gantt
   return (
     <div className={'c01-selbar' + (compact ? ' compact' : '')} data-testid={compact ? 'f20-bar-compact' : 'f20-bar'}>
-      {box(T('object_view'), <select className="c01-in" value={view} data-testid="f20-view" aria-label={T('object_view')} onChange={e => setView(e.target.value)}>{objectViews(project).map(v => <option key={v.id} value={v.id} disabled={!v.available}>{T('ov_' + v.id) + (v.available ? '' : ' — ' + v.reason)}</option>)}</select>)}
-      {box(T('structure'), <select className="c01-in" value={structure} data-testid="f20-structure" aria-label={T('structure')} onChange={e => setStructure(e.target.value)}>{st.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label + (s.available ? '' : ' — ' + s.reason)}</option>)}</select>)}
+      {moved ? null : box(T('object_view'), <select className="c01-in" value={view} data-testid="f20-view" aria-label={T('object_view')} onChange={e => setView(e.target.value)}>{objectViews(project).map(v => <option key={v.id} value={v.id} disabled={!v.available}>{T('ov_' + v.id) + (v.available ? '' : ' — ' + v.reason)}</option>)}</select>)}
+      {moved ? null : box(T('structure'), <select className="c01-in" value={structure} data-testid="f20-structure" aria-label={T('structure')} onChange={e => setStructure(e.target.value)}>{st.map(s => <option key={s.id} value={s.id} disabled={!s.available}>{s.label + (s.available ? '' : ' — ' + s.reason)}</option>)}</select>)}
       {box(T('layout'), (
         <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 4, position: 'relative' }}>
           <select className="c01-in" value={curId} data-testid="f20-layout" title={api.t('ws.tipfix.layout')} onChange={e => { if (e.target.value) { LA.applyLayout(api, e.target.value); msg(T('loaded')); } }}>
@@ -78,7 +79,7 @@ export default function SelectorBar({ api, compact, tableView, onTableView, onMa
           <b data-testid="f20-zoom">{T('z_' + (SCALE[zi] || SCALE[2]).id)}</b>
         </span>)) : null}
       {!compact ? box(T('phase'), <b className="c01-phase" data-testid="f20-phase" title={phase}>{phase || '—'}</b>) : null}
-      {box(T('level'), (
+      {moved ? null : box(T('level'), (
         <span className="c01-row" style={{ flexWrap: 'nowrap', gap: 3 }}>
           {Array.from({ length: Math.min(9, lv) }, (_, i) => i + 1).map(n => <button key={n} type="button" className={'c01-lvl' + (level === n ? ' on' : '')} data-testid={'f20-level-' + n} onClick={() => setLevel(n)} title={'Alt+' + n}>{n}</button>)}
           <button type="button" className={'c01-lvl' + (level == null ? ' on' : '')} data-testid="f20-level-all" onClick={() => setLevel(null)}>{T('all')}</button>

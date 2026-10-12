@@ -1,4 +1,4 @@
-// The left rail (U03): icon slots for the Navigator, one per registry category (hover flyout of its screens) and the pinned screens;
+// The left rail (U03): icon slots for the Navigator, one per registry category (click opens a flyout of its screens) and the pinned screens;
 // reorder by drag or Alt+Shift+Up/Down, Hide / Unpin in a context menu, Alt+1..9 jump to a slot, badges for warnings, overload and
 // unsaved work. Replaces the W1 stub (same data-testids: ws-rail, ws-rail-pin-<id>, ws-rail-slot, drop an entry from the Project Window to pin).
 import React, { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -14,7 +14,7 @@ import NavPanel from './NavPanel.jsx';
 import { usePanels, overloadDays, unsavedEdits } from './adapter.js';
 import { getPanels } from '../logic/panels.js';
 import { problemCounts } from './problemsFeed.js';
-import { toggleNav, useShellKeys } from './keys.js';
+import { toggleNav, toggleBottom, useShellKeys } from './keys.js';
 import './viewSections.js';
 import './viewSectionsRes.js';
 
@@ -76,31 +76,36 @@ function Customise({ app, onClose }) {
 function Rail({ app }) {
   const P = usePanels(), pins = getPins();
   useSyncExternalStore(pins.subscribe, pins.version, pins.version);
-  const rail = P.get('rail'), nav = P.get('nav');
+  const rail = P.get('rail'), nav = P.get('nav'), bottom = P.get('bottom');
   const [fly, setFly] = useState(null), [ctx, setCtx] = useState(null), [cust, setCust] = useState(false), [over, setOver] = useState(null), [dropPin, setDropPin] = useState(false);
-  const timer = useRef(null), hold = useRef(false), refs = useRef({});
+  const refs = useRef({});
   const pc = problemCounts(app);
   const badges = R.railBadges({ warnings: pc.warn, errors: pc.error, overload: overloadDays(app), unsaved: unsavedEdits(app), alerts: R.openAlerts(app.project) });
   const items = R.railItems({ order: rail.order, hidden: rail.hidden, pins: pins.list(), badges });
   const dragging = pins.dragging();
   const label = (it) => (it.kind === 'nav' ? tr('ws.nav.title') : it.kind === 'cat' ? catName(it.id) : app.wsFeatureName(it.id));
   const badgeText = (it) => (it.badge ? ' · ' + tr(it.badge === badges['cat:risk'] ? 'ws.rail.badge_alerts' : it.key === 'cat:plan' ? 'ws.rail.badge_warn' : it.key === 'cat:resources' ? 'ws.rail.badge_over' : 'ws.rail.badge_unsaved', { n: it.badge.n }) : '');
-  const anchorOf = (key) => { const el = refs.current[key], r = el && el.getBoundingClientRect(); return r ? { top: Math.max(8, Math.min(r.top - 8, window.innerHeight - 420)), left: r.right + 8 } : { top: 80, left: 70 }; };
-  const showFly = (it, sticky) => { clearTimeout(timer.current); hold.current = !!sticky; setFly({ key: it.key, id: it.id, hotkey: it.hotkey, anchor: anchorOf(it.key) }); };
-  const hideFly = (force) => { clearTimeout(timer.current); if (hold.current && !force) return; timer.current = setTimeout(() => { hold.current = false; setFly(null); }, force ? 0 : 180); };
+  const anchorOf = (key) => {
+    const el = refs.current[key], r = el && el.getBoundingClientRect();
+    if (!r) return { top: 80, left: 56 };
+    const width = 330, maxH = Math.min(470, Math.round(window.innerHeight * 0.7));
+    return { top: Math.max(8, Math.min(r.top, window.innerHeight - maxH - 8)), left: Math.max(8, Math.min(r.right + 4, window.innerWidth - width)) };
+  };
+  const showFly = (it) => setFly({ key: it.key, id: it.id, anchor: anchorOf(it.key) });
+  const hideFly = () => setFly(null);
 
   const activate = (it) => {
     if (it.kind === 'nav') toggleNav(P);
-    else if (it.kind === 'cat') { fly && fly.key === it.key && hold.current ? hideFly(true) : showFly(it, true); }
+    else if (it.kind === 'cat') { fly && fly.key === it.key ? hideFly() : showFly(it); }
     else app.wsOpen(it.id);
   };
+  // a category flyout opens on a click and goes away on Esc or a click outside it (another category slot swaps it in its own click)
   useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== 'Escape' || !fly) return;
-      hold.current = false; setFly(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    if (!fly) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setFly(null); };
+    const out = (e) => { if (!e.target.closest('.ws-fly, .ws-rail2 [data-kind="cat"]')) setFly(null); };
+    window.addEventListener('keydown', onKey); window.addEventListener('pointerdown', out);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', out); };
   }, [fly]);
   // Alt+1..9: useShellKeys (keys.js) calls the activator the rail registers on the app
   useEffect(() => { app._wsRailGo = (n) => { const it = R.itemForDigit(items, n); if (it) activate(it); return !!it; }; return () => { app._wsRailGo = null; }; });
@@ -148,7 +153,8 @@ function Rail({ app }) {
     <nav className="ws-rail ws-rail2" data-testid="ws-rail" aria-label={tr('ws.rail.aria')} aria-orientation="vertical" onDragOver={acceptFeature} onDragLeave={() => setDropPin(false)} onDrop={dropRail}>
       {items.map((it, i) => {
         const active = it.kind === 'nav' ? nav.open && !nav.folded : fly && fly.key === it.key;
-        const tip = label(it) + (it.hotkey ? ' · ' + it.hotkey : '') + badgeText(it);
+        // the mock's wording: "Navigator (Alt+0)", "<Category>: its features"; a category keeps its shortcut and warning count after it
+        const tip = it.kind === 'nav' ? label(it) + ' (Alt+0)' : (it.kind === 'cat' ? tr('ws.v3nav.rail_cat', { name: label(it) }) : label(it)) + (it.hotkey ? ' (' + it.hotkey + ')' : '') + badgeText(it);
         return (
           <React.Fragment key={it.key}>
             {i === firstPin && firstPin > 0 ? <span className="sep" /> : null}
@@ -158,8 +164,8 @@ function Rail({ app }) {
               onDragStart={e => { e.dataTransfer.setData('application/x-ws-rail', it.key); e.dataTransfer.effectAllowed = 'move'; }}
               onDragOver={e => { if ([...e.dataTransfer.types].includes('application/x-ws-rail')) { e.preventDefault(); setOver(it.key); } }} onDragLeave={() => setOver(o => (o === it.key ? null : o))} onDrop={e => drop(e, it)}
               onClick={() => activate(it)} onContextMenu={e => { e.preventDefault(); setCtx({ at: { x: e.clientX, y: e.clientY }, it }); }} onKeyDown={e => onSlotKey(e, it, i)}
-              onMouseEnter={() => { if (it.kind === 'cat') showFly(it, false); else hideFly(); }} onMouseLeave={() => hideFly()} onFocus={() => { if (it.kind !== 'cat') hideFly(); }}>
-              {it.kind === 'pin' ? <span className="code">{it.id}</span> : <G n={it.kind === 'nav' ? 'nav' : it.id} s={17} />}
+              onFocus={() => { if (it.kind !== 'cat') hideFly(); }}>
+              {it.kind === 'pin' ? <span className="code">{it.id}</span> : <G n={it.kind === 'nav' ? 'nav' : it.id} s={20} />}
               {it.num <= 9 ? <i className="num">{it.num}</i> : null}
               {it.badge ? <b className={'badge ' + it.badge.tone} data-testid={'ws-rail-badge-' + it.key.replace(':', '-')}>{it.badge.n > 99 ? '99+' : it.badge.n}</b> : null}
               {it.kind === 'pin' ? <span className="unpin" role="button" aria-label={tr('ws.rail.unpin', { name: app.wsFeatureName(it.id) })} onClick={e => { e.stopPropagation(); pins.unpin(it.id); }}>{'×'}</span> : null}
@@ -168,11 +174,12 @@ function Rail({ app }) {
         );
       })}
       {dragging || dropPin ? <div className={'slot' + (dropPin ? ' over' : '')} data-testid="ws-rail-slot" title={tr('ws.rail.drop')}>+</div> : null}
+      <span className="sep" />
+      <button type="button" className={'pin slot2' + (bottom.open ? ' active' : '')} data-testid="ws-rail-bottom" aria-pressed={bottom.open ? 'true' : 'false'} title={tr('ws.v3nav.rail_bottom') + ' (Ctrl+J)'} aria-label={tr('ws.v3nav.rail_bottom')} onClick={() => toggleBottom(P)}><G n="panesH" s={20} /></button>
       <span className="grow" />
       {rail.hidden.length ? <button type="button" className="cnt lnk" data-testid="ws-rail-hidden" title={tr('ws.rail.hidden_restore', { n: rail.hidden.length })} onClick={() => setCust(true)}>+{rail.hidden.length}</button> : null}
-      <span className="cnt" title={tr('ws.rail.slots', { n: items.length, max: R.RAIL_MAX })}>{items.length}/{R.RAIL_MAX}</span>
       {cust ? <Customise app={app} onClose={() => setCust(false)} /> : null}
-      {fly ? <Suspense fallback={null}><Flyout app={app} id={fly.id} anchor={fly.anchor} hotkey={fly.hotkey} onClose={() => hideFly(true)} onEnter={() => clearTimeout(timer.current)} /></Suspense> : null}
+      {fly ? <Suspense fallback={null}><Flyout app={app} id={fly.id} anchor={fly.anchor} onClose={hideFly} /></Suspense> : null}
       {ctx ? <Ctx at={ctx.at} items={menuFor(ctx.it)} onClose={() => setCtx(null)} /> : null}
     </nav>
   );

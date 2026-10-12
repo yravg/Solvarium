@@ -33,6 +33,12 @@ async function openNav() {
   if ((await pg.getAttribute(T('nav-panel'), 'data-pinned')) !== '1') await pg.click(T('nav-pin'));
 }
 
+// the open-end and saved chips sit behind the "More filters" chip (collapsed by default, so Saved filters equals the mock's box)
+async function openMore() {
+  if ((await pg.getAttribute(T('nav-filters-more'), 'aria-expanded')) !== 'true') await pg.click(T('nav-filters-more'));
+  await pg.waitForSelector(T('nav-filters-extra'));
+}
+
 try {
   await openRiverside();
   await pg.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('airl.navfilters.v1:')) localStorage.removeItem(k); });
@@ -42,10 +48,12 @@ try {
   ok(total === 30 && (await rows()) === total, 'Gantt starts with all ' + total + ' activities');
 
   // scope row
+  const structOpts = await pg.$$eval(T('nav-structure') + ' option', o => o.map(x => x.textContent));
+  ok(structOpts.slice(0, 3).join('|') === 'WBS 1 (Code: struct_main)|OBS|Resource' && structOpts.length > 3, 'Structure options start with the mock labels, the other structures follow: ' + structOpts.join(' / '));
   ok((await pg.getAttribute(T('nav-scope'), 'role')) === 'group' && /Scope/.test(await pg.getAttribute(T('nav-scope'), 'aria-label')), 'scope row is a labelled group');
   ok((await txt(T('nav-scope-chip'))) === 'Whole project' && !(await pg.locator(T('nav-scope-clear')).count()), 'no scope: "Whole project", no clear button');
   const phase = 'Groundworks & foundations', inPhase = acts.filter(a => a.wbs === phase || (a.wbs || '').startsWith(phase + ' / ')).length;
-  await pg.hover(T('nav-group-' + phase)); await pg.click(T('nav-scopeto-' + phase)); await settle();
+  await pg.click(T('nav-group-' + phase)); await settle();
   ok((await txt(T('nav-scope-chip'))) === phase, 'scope chip names the phase');
   ok(inPhase === 10 && (await rows()) === inPhase, 'Gantt shows only the ' + inPhase + ' activities of the phase');
   ok((await pg.locator(T('gantt-focus-chip')).count()) === 1, 'the Gantt own filter chip reads the same scope');
@@ -60,6 +68,8 @@ try {
   await settle();
   const noPred = acts.filter(a => a.preds === 0 || a.id === cut).length - 1; // without a predecessor now, minus the project start
   const c1 = T('nav-filter-nopred');
+  ok((await pg.locator(c1).count()) === 0 && (await pg.getAttribute(T('nav-filters-more'), 'aria-expanded')) === 'false', 'open-end and saved chips are behind the collapsed More filters chip');
+  await openMore();
   ok((await pg.getAttribute(c1, 'aria-pressed')) === 'false', 'built-in chip starts off (aria-pressed false)');
   await pg.click(c1); await settle();
   ok((await pg.getAttribute(c1, 'aria-pressed')) === 'true', 'click turns the chip on');
@@ -86,7 +96,7 @@ try {
   ok((await rows()) === withRes, 'click applies it again (' + withRes + ' rows)');
 
   // persistence per project, then remove
-  await openRiverside(); await openNav();
+  await openRiverside(); await openNav(); await openMore();
   ok((await txt(T('nav-filter-u1'))) === 'My crew', 'chip survives a reload');
   const stored = await pg.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('airl.navfilters.v1:')).map(([k, v]) => [k, JSON.parse(v)]));
   ok(stored.length === 1 && stored[0][1][0].set.filterRes === res && stored[0][1][0].name === 'My crew', 'stored under airl.navfilters.v1:<project> (' + (stored[0] && stored[0][0]) + ')');
@@ -97,12 +107,12 @@ try {
 
   // malformed storage does not break the panel
   await pg.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('airl.navfilters.v1:')); localStorage.setItem(k, '{broken'); });
-  await openRiverside(); await openNav();
+  await openRiverside(); await openNav(); await openMore();
   ok((await pg.locator(T('nav-filters')).count()) === 1 && (await pg.locator(T('nav-filter-nopred')).count()) === 1, 'malformed storage: built-in chips still render');
 
   // collapsible section
   await pg.click(T('nav-filters-toggle'));
-  ok((await pg.locator(T('nav-filter-nopred')).count()) === 0 && (await pg.getAttribute(T('nav-filters-toggle'), 'aria-expanded')) === 'false', 'section collapses');
+  ok((await pg.locator(T('nav-filters-more')).count()) === 0 && (await pg.locator(T('nav-filter-nopred')).count()) === 0 && (await pg.getAttribute(T('nav-filters-toggle'), 'aria-expanded')) === 'false', 'section collapses');
   await pg.click(T('nav-filters-toggle'));
 } catch (e) {
   console.log('  FAIL threw: ' + (e && e.stack || e)); fails++;

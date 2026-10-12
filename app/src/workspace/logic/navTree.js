@@ -7,19 +7,23 @@ export const ROOT = '·root';
 
 const mainRes = (a) => Object.keys(a.req || {}).sort((x, y) => (a.req[y] || 0) - (a.req[x] || 0) || x.localeCompare(y))[0] || null;
 const resName = (p, id) => { const r = (p.resources || []).find(x => x.id === id); return r && r.name ? r.name : id; };
+const actPct = (a) => {
+  const p = a.p6 && a.p6.phys != null ? +a.p6.phys : +a.pct;
+  return Number.isFinite(p) ? Math.max(0, Math.min(100, p)) : 0;
+};
 
 // structure: 'wbs' | 'obs'. critical: Set of critical activity ids (the profile's own: Spider CPM, RSC plan or the day grid).
 // Returns { root, groups: Map(key -> node), acts: Map(id -> node) }; node = { key, kind, label, path, parent, kids: [], acts: [ids], n, crit }
 // where n / crit count activities (milestones included) of the whole subtree.
 export function buildTree(project, structure, critical) {
   const crit = critical || new Set();
-  const root = { key: ROOT, kind: 'group', label: (project && project.name) || '', path: '', parent: null, kids: [], acts: [], n: 0, crit: 0 };
+  const root = { key: ROOT, kind: 'group', label: (project && project.name) || '', path: '', parent: null, kids: [], acts: [], n: 0, crit: 0, w: 0, pw: 0 };
   const groups = new Map([[ROOT, root]]);
   const acts = new Map();
   const ensure = (path, label) => {
     if (groups.has(path)) return groups.get(path);
     const parts = path.split(SEP), up = parts.length > 1 ? ensure(parts.slice(0, -1).join(SEP)) : root;
-    const g = { key: path, kind: 'group', label: label || parts[parts.length - 1], path, parent: up, kids: [], acts: [], n: 0, crit: 0 };
+    const g = { key: path, kind: 'group', label: label || parts[parts.length - 1], path, parent: up, kids: [], acts: [], n: 0, crit: 0, w: 0, pw: 0 };
     up.kids.push(g); groups.set(path, g);
     return g;
   };
@@ -28,25 +32,74 @@ export function buildTree(project, structure, critical) {
     if (structure === 'obs') { const r = mainRes(a); g = ensure(r ? 'obs:' + r : 'obs:-', r ? resName(project, r) : 'Unassigned'); }
     else g = a.wbs ? ensure(String(a.wbs)) : ensure('Other');
     g.acts.push(a.id);
-    acts.set(a.id, { key: a.id, kind: 'act', label: a.name, id: a.id, parent: g, crit: crit.has(a.id), milestone: (a.dur || 0) === 0 });
-    for (let x = g; x; x = x.parent) { x.n++; if (crit.has(a.id)) x.crit++; }
+    const ms = (a.dur || 0) === 0, wt = Math.max(a.dur || 0, 1), pc = ms ? 0 : actPct(a);
+    acts.set(a.id, { key: a.id, kind: 'act', label: a.name, id: a.id, parent: g, crit: crit.has(a.id), milestone: ms });
+    for (let x = g; x; x = x.parent) { x.n++; x.w += wt; x.pw += wt * pc; if (crit.has(a.id)) x.crit++; }
   }
+  for (const node of groups.values()) node.pct = node.w ? Math.round(node.pw / node.w) : 0;
   return { root, groups, acts, structure };
+}
+
+// Activities that sit on a day a resource they use is over its cap. plan is displayData ({ S, F, usage, makespan }).
+export function overActs(project, plan) {
+  const out = [];
+  if (!plan || !plan.usage || !plan.S || !project) return out;
+  const daysOf = new Map();
+  for (const r of project.resources || []) {
+    const u = plan.usage[r.id];
+    if (!u || !(r.cap > 0)) continue;
+    const days = [];
+    const n = Math.min(u.length, (plan.makespan | 0) + 1);
+    for (let t = 0; t < n; t++) if (u[t] > r.cap) days.push(t);
+    if (days.length) daysOf.set(r.id, days);
+  }
+  if (!daysOf.size) return out;
+  const overlaps = (a, rid) => {
+    if (!((a.req || {})[rid] > 0)) return false;
+    const s = plan.S[a.id], f = plan.F[a.id];
+    if (s == null || f == null) return false;
+    for (const t of daysOf.get(rid)) { if (t >= f) break; if (t >= s) return true; }
+    return false;
+  };
+  for (const a of project.activities || []) for (const rid of daysOf.keys()) if (overlaps(a, rid)) { out.push(a); break; }
+  return out;
+}
+
+// Group keys that hold such an activity.
+export function overKeys(project, structure, plan) {
+  const out = new Set();
+  for (const a of overActs(project, plan)) {
+    if (structure === 'obs') { const r = mainRes(a); out.add(r ? 'obs:' + r : 'obs:-'); }
+    else { let path = a.wbs ? String(a.wbs) : 'Other'; while (path) { out.add(path); const i = path.lastIndexOf(SEP); path = i < 0 ? '' : path.slice(0, i); } }
+  }
+  return out;
 }
 
 const norm = (s) => String(s || '').toLowerCase();
 
-// Rows to draw, in order. collapsed: { [groupKey]: true } (an absent key is open). A filter matches an activity's name, id or resource
-// name; matching branches are shown open, everything else is hidden. Returns { rows, matches }.
-export function flatten(tree, project, { collapsed = {}, filter = '' } = {}) {
+// id -> does the activity match the filter text (name, id or resource name); an empty filter matches all.
+function matcher(project, filter) {
   const q = norm(filter).trim();
   const byId = new Map(((project && project.activities) || []).map(a => [a.id, a]));
-  const hit = (id) => {
+  return (id) => {
     if (!q) return true;
     const a = byId.get(id); if (!a) return false;
     const res = Object.keys(a.req || {}).map(r => resName(project, r) + ' ' + r).join(' ');
     return norm(a.name).includes(q) || norm(a.id).includes(q) || norm(res).includes(q);
   };
+}
+
+// The header count: activities in `ids` (null = every one) that match the filter text. Follows the Gantt focus (scope, quick chips) and the search.
+export function visibleCount(project, ids, filter) {
+  const hit = matcher(project, filter), all = ((project && project.activities) || []).map(a => a.id);
+  const pool = ids ? new Set(ids) : null;
+  return all.filter(id => (!pool || pool.has(id)) && hit(id)).length;
+}
+
+// Rows to draw, in order. collapsed: { [groupKey]: true } (an absent key is open). A filter matches an activity's name, id or resource
+// name; matching branches are shown open, everything else is hidden. Returns { rows, matches }.
+export function flatten(tree, project, { collapsed = {}, filter = '' } = {}) {
+  const q = norm(filter).trim(), hit = matcher(project, filter);
   let matches = 0;
   const walk = (g, depth) => {
     const open = q ? true : !collapsed[g.key];
@@ -54,7 +107,7 @@ export function flatten(tree, project, { collapsed = {}, filter = '' } = {}) {
     for (const k of g.kids) kids.push(...walk(k, depth + 1));
     const own = g.acts.filter(hit);
     if (q && !own.length && !kids.length) return [];
-    const row = { type: 'group', key: g.key, depth, label: g.label, n: g.n, crit: g.crit, open, hasKids: g.kids.length + g.acts.length > 0, path: g.path };
+    const row = { type: 'group', key: g.key, depth, label: g.label, n: g.n, crit: g.crit, pct: g.pct || 0, open, hasKids: g.kids.length + g.acts.length > 0, path: g.path };
     if (!open) return [row];
     matches += own.length;
     return [row, ...kids, ...own.map(id => { const t = tree.acts.get(id); return { type: 'act', key: id, depth: depth + 1, label: t.label, id, crit: t.crit, milestone: t.milestone }; })];
@@ -63,7 +116,9 @@ export function flatten(tree, project, { collapsed = {}, filter = '' } = {}) {
   return { rows, matches };
 }
 
-export const collapseAll = (tree) => { const o = {}; for (const [k, g] of tree.groups) if (k !== ROOT && (g.kids.length || g.acts.length)) o[k] = true; return o; };
+// Fold every group at `level` or deeper (the phases are level 1): level 1 is "collapse all", level 2 keeps the phases open.
+const levelOfGroup = (g) => { let n = 0; for (let x = g; x.parent; x = x.parent) n++; return n; };
+export const collapseAll = (tree, level = 1) => { const o = {}; for (const [k, g] of tree.groups) if (k !== ROOT && (g.kids.length || g.acts.length) && levelOfGroup(g) >= level) o[k] = true; return o; };
 export const expandAll = () => ({});
 
 // Dragging activity rows onto a WBS group: the edited project with those activities moved to that group's path (undefined when nothing changes).
