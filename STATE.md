@@ -3,7 +3,7 @@
 Solvarium, scheduling and planning software for construction and offshore projects (display brand; code, repo and storage keys keep their old names, see `docs/brand/README-rebrand.md`).
 Long memory: `HANDOFF.md` (the previous 87-line STATE.md is archived at its end, 2026-10-12). Rules: `CLAUDE.md`. Keep this file under 40 lines; replace facts, do not append history.
 
-Updated: 2026-10-12.
+Updated: 2026-10-13.
 
 ## Spider windows gap (docs/prds/spider-windows-gap.md, 71 gaps in 42 windows)
 - Fixed and pushed: W-59, W-60 (hotkeys, bb6129ef), W-63 (F42 workflows, 15 of 15 guided, eb47fe39; TAM matrix tab in F49 and nine downloadable samples added), W-64, W-66 (F74 user fields, 4821524e), W-67 (start / finish notice rules, pending only, 2c9bc4dc), W-68 and W-70 partial; FinMat import (PRD 18.13: financing instalments to F64, Time x Location layouts to F72 name only, materials were already F59; shapes assumed, test:spider-finmat). Engine options (limits, teams, phase priority, backward CPM, ALAP, in-progress restore) are opt-in; golden hashes unmoved.
@@ -13,6 +13,7 @@ Updated: 2026-10-12.
 - PRD audit (`docs/prds/spider-project-gap-audit.md`): done 111, partial 94.
 
 - Top panel vs `four-panel-layout-mock.html`: gaps 1-5 closed (42cb0bd2); `ui-parity all` 327 / 327. Layout pill sits after QUICK; in a crowded header it hides its name first (caret stays), and shows a short clickable name only when pins would be shed anyway (`hdr-tight` / `hdr-name` in `QuickPins.fit`). Open, not from this work: `test-ws-w3-ui` f28 (palette 'formulas' reason), `test-io-ui` spj KPI-text check, `test-analysis-ui` riskparity page crash.
+- Undo / Save (UI-SAVE-UNDO, 70f73075): top strip Undo split + Save split (Save now, Save as new version, Recent saves, Autosave switch, Open Storage) with a status line; autosave ring per project (default 10, manual saves never pruned); Settings > "Undo and saving" (undo steps default 200, autosave on/off, max automatic saves, every N s), live. `test:save-undo` (48, FAST), `test:save-undo-ui` (local). Not proven: the 30 s timer only by direct call; `test-ws-c08-ui` needs its harness server.
 - Dock Agent pane (UI-AGENT-DOCK): header History button (chats list in the dock: open, fork, search, new, delete) and Suggestions / sync toggle (off by default, `airl.agent.insights.v1`; a project with no agent chat gets one "Insights" chat from rules, never edits). `agent/insights.js`, `test:agent-insights`, `test:agent-dock-ui`.
 
 ## Earlier work this month
