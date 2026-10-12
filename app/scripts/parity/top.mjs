@@ -12,7 +12,9 @@ const header = [
   ['quick', '.hdr .qa', '[data-testid=hdr-quick]', 'x y w h bg rad', { rel: 'search', t: 'skip' }],
   ['quick-label', '.hdr .qa .lbl', '.qa-lbl', 'x y w h font color text', { rel: 'quick:left' }],
   ['quick-btn', '.hdr .qa > button', '[data-testid=hdr-quick] > button', 'x y w h color bg rad', { list: true, rel: 'quick:left' }],
-  ['kpis', '.hdr .kpis', '[data-testid=kpi-chips]', 'x y h', { rel: 'quick' }],
+  // the layout pill (Today / Planner / Reviewer / Presenting) is live-only: it sits right after QUICK, so the mock side reuses the QUICK box and the KPIs are measured from the pill's right edge
+  ['layouts', '.hdr .qa', '[data-testid=hdr-layouts]', '', { rel: 'quick' }],
+  ['kpis', '.hdr .kpis', '[data-testid=kpi-chips]', 'x y h', { rel: 'layouts' }],
   ['kpi', '.hdr .kpis > div', '[data-testid=kpi-chips] > button', 'y h font color', { list: true }],
   ['kpi-value', '.hdr .kpis b', '[data-testid=kpi-chips] .v', 'y h font', { list: true }],
   ['level', '.hdr .btn-go', '[data-testid=level-airl]', 'x y w h font color bg rad bd text', { rel: 'kpis' }],
@@ -30,7 +32,8 @@ const header = [
   ['rseg-btn', '.rtabs .rseg button', '[data-testid=rb-seg] button', 'x y w h font color bg rad text', { list: true }],
   ['rfold', '.rtabs .fold', '[data-testid=rb-collapse]', 'x y w h color bg rad bd'],
   ['chip-date', ['.rtabs .chip', 0, '^[0-9]'], '.start-date', 'y h', { t: 'skip' }],
-  ['chip-baseline', ['.rtabs .chip', 0, '^BASELINE'], ['.hdr-meta .tchip', 0, '^BASELINE'], 'y w h font color bg rad bd text'],
+  // the text names the engine of the open project (BASELINE · SPIDER CPM on a Spider file), so w and text are data like the date chip
+  ['chip-baseline', ['.rtabs .chip', 0, '^BASELINE'], ['.hdr-meta .tchip', 0, '^BASELINE'], 'y h font color bg rad bd'],
   // the mock writes the separator as text with spaces, the live one as a glyph span with the same rendered width (113.8 both)
   ['chip-stages', '.rtabs .chip.acc', '[data-testid=stages]', 'y w h font color bg rad bd', {}],
   ['chip-calc', ['.rtabs .chip', 0, '^Calculation'], '[data-testid=calc-chip]', 'y h font color bg rad bd', { t: 'skip' }],
