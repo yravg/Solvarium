@@ -10,14 +10,25 @@
 //
 // `app` is the App instance (api.app); the functions only call what the app exposes (displayData, critSet, spiderOn, spiderLevelRun, runLevel ...).
 import { checkAborts, checkWarnings, snapshotRun, overloadRows } from './calcReport.js';
+import { normalizeRcsOptions } from './calcOptions.js';
+import { limitsForEngine } from './limitUse.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { networkFromSpider } from '../../analysis/parity/network.js';
+import { capacityAt } from '../../analysis/parity/spiderRsc.js';
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
 import { APP_VERSION } from '../../version.js';
 import { finishDayOf } from '../../util/finishDay.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+/** The Number of a resource in a Spider RSC run: capOf(r, t) on day t from day0 (UTC ms) the F57 availability period of that day (the leveller's own capacityAt);
+ *  capOf(r) the highest one (an activity is over-assigned only when no period can give it enough). */
+export const spiderCapOf = (run, day0) => (r, t) => {
+  const m = run.model.resources.get(r.id); if (!m) return r.cap;
+  if (!m.use) return Infinity;
+  return t == null || day0 == null ? Math.max(m.capacity, ...(m.avail || []).map(p => p.cap)) : capacityAt(m, day0 + t * 86400000);
+};
 
 /** kind: 'cpm' | 'level' (default: what the screen shows). Read from the app objects, not from React state, so a command can evaluate its own
  *  result in the same event (state updates are batched). */
@@ -38,7 +49,7 @@ export function planOnScreen(app, kind0) {
     if (d) { plan = { ...app.baseline, S: { ...app.baseline.S, ...d.S }, F: { ...app.baseline.F, ...d.F }, makespan: d.makespan }; critical = d.critical; }
   }
   const spider = project && project.spiderSource ? spiderAnalysis(project) : null;
-  const capOf = run ? (r) => { const m = run.model.resources.get(r.id); return m ? (m.use ? m.capacity : Infinity) : r.cap; } : null;
+  const capOf = run ? spiderCapOf(run, app.startUTC ? app.startUTC() : null) : null;
   return { project, plan, kind, critical, run, cpm: app.cpmForView ? app.cpmForView() : app.baseline, spider, capOf, profile, spiderOn };
 }
 
@@ -55,10 +66,20 @@ function finishOf(app, ctx) {
   return { wd: app.span ? app.span(p) : p.makespanWd, text: app.fmtDate ? app.fmtDate(finishDayOf(p.makespan)) : null };
 }
 
+/** the F18 limits of the project in engine shape and the start (ms) of an activity on the plan on screen, for the material / cost overrun warning; {} when no limit is set */
+function limitsOf(app, ctx) {
+  const lim = normalizeRcsOptions(ctx.project && ctx.project.ext && ctx.project.ext.F18).limits;
+  if (!lim.length || !ctx.plan || !ctx.plan.S) return {};
+  try {
+    const limits = limitsForEngine(lim, { project: () => ctx.project, cpm: () => ctx.cpm, app, ext: (id) => (ctx.project.ext || {})[id] }), u0 = app.startUTC();
+    return { limits, startMs: (id) => (ctx.plan.S[id] != null ? u0 + ctx.plan.S[id] * 86400000 : null) };
+  } catch { return {}; }
+}
+
 export function evaluate(app, o = {}) {
   const ctx = planOnScreen(app, o.kind);
   const ab = checkAborts(ctx.project, o);
-  const wa = checkWarnings(ctx.project, ctx.plan, { cpm: ctx.cpm, spider: ctx.spider, capOf: ctx.capOf });
+  const wa = checkWarnings(ctx.project, ctx.plan, { cpm: ctx.cpm, spider: ctx.spider, capOf: ctx.capOf, ...limitsOf(app, ctx) });
   const fin = finishOf(app, ctx);
   const snap = snapshotRun(ctx.project, ctx.plan, { kind: ctx.kind, critical: ctx.critical, finishWd: fin.wd, finishText: fin.text, aborts: ab.aborts, warnings: wa.warnings, capOf: ctx.capOf, engine: engineLabel(app, ctx.kind), at: o.at });
   if (ab.aborts.length) snap.status = 'aborted';

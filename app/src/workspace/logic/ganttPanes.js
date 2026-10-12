@@ -5,7 +5,8 @@
 //   linkFilter(project, cpm, { beamOf, drivingOnly }) -> Set of 'pred>succ' keys | null (null = every link)
 //   fitNameWidth(names, o)                       -> px   the name column that shows the longest activity name (splitter double-click)
 //   asgRows(project, a, S, F, colors)            -> [{ rid, name, units, color, S, F }]   one row per resource assignment of an activity
-//   paneAxis(vmax, h)                            -> [{ v, y, label }]   y-axis ticks of a lower pane (0, half, max)
+//   paneAxis(vmax, h, vmin)                      -> [{ v, y, label }]   y-axis ticks of a lower pane (lowest, middle, highest)
+//   materialPanel / userFieldPanel / cashFlowPanel   the material balance, user-field and cash-flow lower panes (W-16)
 //   PALETTE_DEFAULT / paletteOf(ext)             the per-project bar colours (project.ext.F07.palette), clamped
 //   isHammock(a)                                 a hammock / level-of-effort span (drawn in the hammock colour)
 //   dcmaCounts(project, cpm)                     -> { noPred, noSucc } the same open-end counts as the Validation tab
@@ -13,6 +14,9 @@ import { drivingLinkSet } from '../../analysis/gantt/layers.js';
 import { openEndSets } from '../../analysis/gantt/filters.js';
 import { userPref } from '../../util/userPrefs.js';
 import { threeVersions, scenOf } from './riskScenarios.js';
+import { costPanel } from '../../analysis/gantt/resource.js';
+import { materialSeries, normalizeMaterials } from './materials.js';
+import { fundingSchedule } from './finance.js';
 
 export const PALETTE_KEYS = ['normal', 'critical', 'group', 'root', 'hammock', 'baseline', 'actual', 'resource'];
 // defaults = what the Gantt drew before the palette existed, plus Spider's hammock purple (legend value #B08CD8)
@@ -93,11 +97,11 @@ export function asgRows(project, a, S, F, colors = {}) {
     .map(k => ({ rid: k, name: (res.get(k) || { name: k }).name, units: a.req[k], color: colors[k] || (res.get(k) && res.get(k).color) || '#8A8264', S: S[a.id], F: F[a.id] }));
 }
 
-/** y-axis ticks of a pane h px high drawn with the series scale of seriesPath (6 px pad): 0, the middle and the maximum. */
-export function paneAxis(vmax, h) {
+/** y-axis ticks of a pane h px high drawn with the series scale of seriesPath (6 px pad): the lowest value (0 unless a series goes below), the middle and the maximum. */
+export function paneAxis(vmax, h, vmin = 0) {
   const top = 6, bot = h - 6, fmt = (v) => (Math.abs(v) >= 10000 ? Math.round(v / 1000) + 'k' : Math.abs(v) >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
-  const y = (v) => +(bot - (v / Math.max(1e-9, vmax)) * (bot - top)).toFixed(1);
-  const ticks = h >= 44 ? [0, vmax / 2, vmax] : [0, vmax];
+  const y = (v) => +(bot - ((v - vmin) / Math.max(1e-9, vmax - vmin)) * (bot - top)).toFixed(1);
+  const ticks = h >= 44 ? [vmin, (vmin + vmax) / 2, vmax] : [vmin, vmax];
   return ticks.map(v => ({ v, y: y(v), label: fmt(v) }));
 }
 
@@ -107,11 +111,15 @@ export function dcmaCounts(project, cpm) {
   return { noPred: s.noPred.size, noSucc: s.noSucc.size, start: s.start, sink: s.sink };
 }
 
-/** The status line of the Gantt: counts, the active link filter and the cursor date. */
-export function statusLine({ n, linkBeam, drivingOnly, counts, ppd, tableW, cursor, materials }) {
+/** The Gantt link filter as text ('' = every link is drawn); the Gantt status line and the shell status bar use the same words. */
+export const linkFilterText = ({ linkBeam, drivingOnly }) => [linkBeam ? 'beam of ' + linkBeam : null, drivingOnly ? 'driving only' : null].filter(Boolean).join(', ');
+
+/** The status line of the Gantt: counts, the data date, the active link filter and the cursor date. */
+export function statusLine({ n, linkBeam, drivingOnly, counts, ppd, tableW, cursor, materials, dataDate }) {
   const parts = [n + ' activities'];
-  const lf = [linkBeam ? 'beam of ' + linkBeam : null, drivingOnly ? 'driving only' : null].filter(Boolean);
-  if (lf.length) parts.push('Links: ' + lf.join(', '));
+  if (dataDate) parts.push('data date ' + dataDate);
+  const lf = linkFilterText({ linkBeam, drivingOnly });
+  if (lf) parts.push('Links: ' + lf);
   if (counts) parts.push('no predecessors ' + counts.noPred + ' · no successors ' + counts.noSucc);
   if (materials) parts.push(materials);
   if (tableW) parts.push('table ' + Math.round(tableW) + ' px');
@@ -159,6 +167,13 @@ export function scenarioTrendPanel(project) {
   const mk = (name, color, f) => ({ name, color, pts: order.map((w, i) => ({ t: i, v: rel(f(three[w]), f(three.exp)), raw: f(three[w]), label: names[w] })) });
   return { series: [mk('Duration', SP_DUR, x => x.wd), mk('Expenses', SP_EXP, x => x.cost)], indexed: true, unit: '%' };
 }
+// Success probability of meeting the fixed targets (F43 / F63), one point per stored version: Dates and Costs in percent on a fixed 0-100 axis.
+export function probTrendPanel(project) {
+  const pts = ((project && project.ext && project.ext.F63 && project.ext.F63.trends) || []).filter(p => Number.isFinite(p.finishProb) && Number.isFinite(p.costProb));
+  if (!pts.length) return { note: 'no success probability' };
+  const mk = (name, color, k) => ({ name, color, point: pts.length === 1, pts: pts.map((p, i) => ({ t: i, v: p[k], raw: p[k], label: p.label })) });
+  return { series: [mk('Dates', SP_DUR, 'finishProb'), mk('Costs', SP_EXP, 'costProb')], indexed: true, unit: '%', max: 100 };
+}
 export function mcTrendPanel(project) {
   const runs = ((project && project.ext && project.ext.F66 && project.ext.F66.runs) || []).filter(r => r && r.p && r.p[50] != null);
   if (!runs.length) return { note: 'no monte carlo' };
@@ -166,4 +181,45 @@ export function mcTrendPanel(project) {
   const series = [mk('Duration P50', SP_DUR, r => r.p[50])];
   if (runs.every(r => r.cost && r.cost[50] != null)) series.push(mk('Expenses P50', SP_EXP, r => r.cost[50]));
   return { series, indexed: true, unit: '%' };
+}
+
+// ---------------------------------------------------------------- the three more lower panes (W-16): material balance, a user field, cash flow
+// Same panel shape as analysis/gantt/resource.js: { series:[{ name, color, pts:[{ t, v }] }], unit } or { note }. The Gantt scales them on one axis that may go below zero.
+/** Running balance of one material (matId) or of all together, per day: opening stock + deliveries - consumption (logic/materials.js, the numbers of F59 / F68). */
+export function materialPanel(project, ctx, matId, span) {
+  const model = normalizeMaterials(project && project.ext && project.ext.F59);
+  if (!model.materials.length) return { note: 'no materials' };
+  const mat = model.materials.find(m => m.id === matId), { bal } = materialSeries(model, ctx, mat ? mat.id : null, span);
+  return { unit: mat ? mat.unit : '', series: [{ name: mat ? mat.name : 'All materials', color: '#B4793A', pts: bal.map((v, t) => ({ t, v })) }] };
+}
+/**
+ * A numeric user field (F49) per day: each activity's value spread evenly over its days [start, finish), a milestone's on its day. uf = computeTable(...).values.
+ * ASSUMED: the spreading of the cost pane; Spider's user-field diagram rule is not in the docs we have. code '' = the first numeric field.
+ */
+export function userFieldPanel(project, cpm, uf, code) {
+  const defs = ((project.ext && project.ext.F49 && project.ext.F49.fields) || []).filter(d => d.type === 'number' || d.type === 'signal');
+  const def = defs.find(d => d.code === code) || (code ? null : defs[0]);
+  if (!def) return { note: 'no numeric user field' };
+  const n = Math.max(0, Math.ceil(cpm.makespan)), v = new Array(n).fill(0);
+  for (const a of project.activities) {
+    const x = +(uf.get(a.id) || {})[def.code], s = Math.floor(cpm.S[a.id]), f = Math.ceil(cpm.F[a.id]);
+    if (!x || !Number.isFinite(x) || !(s < n)) continue;
+    if (f <= s) { v[s] += x; continue; }
+    for (let t = s; t < f && t < n; t++) v[t] += x / (f - s);
+  }
+  return { series: [{ name: def.name || def.code, color: '#7D5BA6', pts: v.map((q, t) => ({ t, v: q })) }] };
+}
+/**
+ * Cash flow: the cumulative expense of the cost pane, the cumulative funding (F64: every tranche, plus the periodic limit) and their difference.
+ * ASSUMED: a tranche tied to an activity is already a negative line in the cost, so it is not counted twice; funding counts from its NET day, the expense (as the cost pane) from the data date.
+ */
+export function cashFlowPanel(project, cpm, priced, startIso) {
+  const cost = costPanel(project, cpm, priced, true);
+  if (!cost.series) return cost;
+  const f64 = (project.ext && project.ext.F64) || {}, expense = cost.series[0].pts, last = expense[expense.length - 1].t;
+  const money = fundingSchedule(f64, startIso, last);
+  if (!money.length) return { note: 'no funding' };
+  const funding = expense.map(({ t }) => ({ t, v: money.reduce((s, m) => s + (m.day <= t ? m.amount : 0), 0) }));
+  return { series: [{ name: 'Expense', color: '#D9482B', pts: expense }, { name: 'Funding', color: '#2F6B4F', pts: funding },
+    { name: 'Balance', color: '#2F5BC4', pts: funding.map((q, i) => ({ t: q.t, v: q.v - expense[i].v })) }] };
 }

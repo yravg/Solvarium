@@ -22,7 +22,7 @@ export default function FilterSortMenu({ api, mode }) {
   if (!project) return null;
   const app = api.app || {}, gantt = mode === 'gantt';
   const ctx = { E: api.engine(), cpm: api.cpm(), day0: app.startUTC ? app.startUTC() : Date.UTC(2024, 6, 15) };
-  const sort = gantt ? { key: (app.state && app.state.gantt && app.state.gantt.sortKey) || null, dir: (app.state && app.state.gantt && app.state.gantt.sortDir) || 'asc' } : dataSort;
+  const sort = gantt ? { key: (app.state && app.state.gantt && app.state.gantt.sortKey) || null, dir: (app.state && app.state.gantt && app.state.gantt.sortDir) || 'asc' } : [].concat(dataSort || [])[0] || null; // F09 Then by stores a list: the menu shows its first key
   const keys = gantt ? GANTT_SORT : DATA_SORT;
   const use = (s) => {
     const fs = filterState(project, s.def, ctx, s.name); setOpen(null);

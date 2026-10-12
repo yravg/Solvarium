@@ -2,10 +2,11 @@
 //
 // Data kept on the project (api.setExt('F34', ...), saved with every version):
 //   plan     { [actId]: { vol, unit, productivity } }   planned volume per activity (a Spider import brings `a.spider.volPlan` / `a.spider.dph`)
-//   input    { periodEnd 'yyyy-mm-dd', volMode 'cum' | 'period', ids: [added to the input], rows: { [actId]: entry } }   the table being filled
+//   input    { periodEnd 'yyyy-mm-dd', volMode 'cum' | 'period', ids: [added to the input], rows: { [actId]: entry, [actId|r|resource | actId|c|team | actId|m|material]: sub entry } }   the table being filled
 //   archive  [ { id, start, finish, fromVer, toVer, rows: [fact] } ]   one entry per applied period, read-only
 // entry  = { volDone, volRem, pct, durSpentH, durRemainH, qtyActual, resHours, workload, matConsumed, matFixed, actStart, actFinish }  (yellow cells; '' = empty)
-// fact   = { id, name, kind, volDone (cumulative), volPeriod, pct, status, remainH, spentH, resHours, workload, qtyActual, matCost, matFixed, actualCost, flags }
+// sub entry = { resHours, workload } of an assignment / team row, { matConsumed, matFixed } of a material row (the activity row then sums its sub rows)
+// fact   = { id, name, kind, volDone (cumulative), volPeriod, pct, status, remainH, spentH, resHours, workload, qtyActual, matCost, matFixed, actualCost, flags, assign?, mats? }
 //
 // Rules (Spider's, as the screen's help states them):
 //   Duration activity    progress comes from VOLUME done (or an actual finish): Dur. h Spent and Workload are ignored and flagged by name (AT-064).
@@ -16,6 +17,8 @@
 // the progress rounds, analysis/reports/portfolio.js applyProposals); an explicit Dur. h Remain or a volume remaining rounds UP to whole days.
 import { dayOf, isoOf } from './projectProps.js';
 import { activityBac } from '../../analysis/gantt/progress.js';
+import { readAssignments, num as numOf } from './resModel.js';
+import { normalizeMaterials, membersOf } from './materials.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -86,7 +89,50 @@ export const FLAG_TEXT = {
   volRem: 'Volume Remaining is ignored: a Duration activity takes its progress from Volume Done.',
   durRemainH: 'Dur. h Remain is ignored: a Productivity activity takes its remaining duration from the volume remaining.',
   noVolume: 'No planned volume: type the physical % complete, or give an actual finish.',
+  resHours: 'Res-hours Done is ignored: the activity takes the sum of its assignment and team rows.',
+  matConsumed: 'Mat. cost Consumed is ignored: the activity takes the sum of its material rows.',
+  matFixed: 'Mat. cost Fixed is ignored: the activity takes the sum of its material rows.',
 };
+
+// ---------------------------------------------------------------- assignment, team and material rows under an activity
+// Assignment and team rows are the activity's rows of F11 (readAssignments: a resource, or a crew / skill pool of a Spider source = the team); a team
+// is costed at its own cost per hour. Material rows are the materials F59 books on the activity (its own entries and those of its assignments, sets expanded).
+// ASSUMED (the Spider help shows the rows, not the roll-up): the activity row is the sum of its sub rows, a total typed on the activity row is then ignored and flagged.
+export function subRowsOf(project) {
+  const asg = new Map(), mat = new Map();
+  for (const [id, list] of readAssignments(project).byAct) asg.set(id, list.map(r => ({ key: r.key, kind: r.kind, code: r.code, name: r.name, hours: r.hours, rate: r.hours > 0 ? r.cost / r.hours : 0 })));
+  const m = normalizeMaterials(project.ext && project.ext.F59), byId = new Map(m.materials.map(x => [x.id, x]));
+  for (const e of m.entries) {
+    const id = e.kind === 'activity' ? e.obj : e.kind === 'assignment' ? String(e.obj).split('|')[0] : null;
+    if (id == null) continue;
+    const list = mat.get(id) || [];
+    for (const mid of membersOf(m, e.mat)) { const x = byId.get(mid); if (x && !list.some(r => r.mat === mid)) list.push({ key: id + '|m|' + mid, mat: mid, code: x.code, name: x.name }); }
+    mat.set(id, list);
+  }
+  return { asg, mat };
+}
+// -> { entry (the activity entry with the sums of its sub rows), assign, mats (what was entered, with cost), flags, errors }
+export function rollSubs(a, entry, subs, rows) {
+  const e = { ...(entry || {}) }, errors = [], flags = [];
+  const read = (r, fields) => {
+    const x = rows[r.key]; if (!x) return null;
+    const out = {}; let any = false;
+    for (const f of fields) {
+      const v = x[f]; if (v === '' || v == null) continue;
+      if (!Number.isFinite(+v)) errors.push({ field: r.key, text: r.name + ': ' + f + ' must be a number' });
+      else if (+v < 0) errors.push({ field: r.key, text: r.name + ': ' + f + ' cannot be negative' });
+      else { out[f] = +v; any = true; }
+    }
+    return any ? out : null;
+  };
+  const assign = [], mats = [];
+  for (const r of subs.asg.get(a.id) || []) { const v = read(r, ['resHours', 'workload']); if (v) assign.push({ key: r.key, kind: r.kind, code: r.code, name: r.name, resHours: v.resHours || 0, workload: v.workload || 0, cost: r2((v.resHours || 0) * r.rate), hasWl: v.workload != null }); }
+  for (const r of subs.mat.get(a.id) || []) { const v = read(r, ['matConsumed', 'matFixed']); if (v) mats.push({ key: r.key, code: r.code, name: r.name, consumed: v.matConsumed || 0, fixed: v.matFixed || 0, cost: r2((v.matConsumed || 0) + (v.matFixed || 0)) }); }
+  const take = (field) => { if (numOf(e[field], null) != null) flags.push({ field, text: FLAG_TEXT[field] }); };
+  if (assign.length) { take('resHours'); e.resHours = assign.reduce((t, x) => t + x.resHours, 0); if (assign.some(x => x.hasWl)) e.workload = assign.reduce((t, x) => t + x.workload, 0); }
+  if (mats.length) { take('matConsumed'); take('matFixed'); e.matConsumed = mats.reduce((t, x) => t + x.consumed, 0); e.matFixed = mats.reduce((t, x) => t + x.fixed, 0); }
+  return { entry: e, assign: assign.map(({ hasWl, ...x }) => x), mats, flags, errors };
+}
 // ctx: { project, plan, archive, mode, ddFrom, ddTo, startDate } ; returns null when the row carries no progress input
 export function evaluateRow(a, entry, ctx) {
   const e = entry || {}, p = planOf(a, ctx.plan), kind = kindOf(a, ctx.plan), hpd = hpdOf(ctx.project, a), before = rowBefore(a, ctx.plan, ctx.archive);
@@ -126,7 +172,8 @@ export function evaluateRow(a, entry, ctx) {
   let remain = null;
   if (status === 'Complete') remain = 0;
   else if (status === 'Active') {
-    if (kind === 'productivity' && V != null && volDone != null) remain = Math.max(1, Math.ceil(a.dur * (V - volDone) / V - 1e-9));
+    // ASSUMED: a Productivity activity keeps its planned rate (planned volume / duration), so a re-estimated total does not change the days per unit
+    if (kind === 'productivity' && V != null && volDone != null) remain = Math.max(1, Math.ceil(a.dur * (V - volDone) / (p.vol || V) - 1e-9));
     else if (kind !== 'productivity' && given('durRemainH') != null) remain = Math.max(0, Math.ceil(given('durRemainH') / hpd - 1e-9));
     else if (pct != null) remain = Math.max(1, Math.round(a.dur * (1 - pct / 100)));
     else remain = a.remain ?? a.dur;
@@ -152,9 +199,17 @@ export function applyInput(project, rec, { startDate, startIso, endIso, ids, fro
   const ctx = { project, plan: rec.plan, archive: rec.archive, mode: rec.input.volMode, ddFrom: per.ddFrom, ddTo: per.ddTo, startDate };
   const byId = new Map(project.activities.map(a => [a.id, a]));
   const results = [], errors = [], flags = [];
+  const subs = Object.keys(rec.input.rows).some(k => k.includes('|')) ? subRowsOf(project) : null;
   for (const id of ids) {
     const a = byId.get(id); if (!a) continue;
-    const r = evaluateRow(a, rec.input.rows[id], ctx); if (!r) continue;
+    let entry = rec.input.rows[id], d = null;
+    if (subs) { d = rollSubs(a, entry, subs, rec.input.rows); entry = d.entry; for (const e of d.errors) errors.push({ id, ...e }); }
+    const r = evaluateRow(a, entry, ctx); if (!r) continue;
+    if (d) {
+      r.flags.push(...d.flags);
+      if (d.assign.length) { r.assign = d.assign; r.actualCost = r2(d.assign.reduce((t, x) => t + x.cost, 0) + r.matCost); }
+      if (d.mats.length) r.mats = d.mats;
+    }
     results.push(r);
     for (const e of r.errors) errors.push({ id, ...e });
     for (const f of r.flags) flags.push({ id, ...f });
@@ -169,9 +224,9 @@ export function applyInput(project, rec, { startDate, startIso, endIso, ids, fro
     else { next.actStart = r.actStart; next.actFinish = r.actFinish; next.remain = 0; }
     return next;
   });
-  const facts = results.map(r => ({ id: r.id, name: r.name, kind: r.kind, volDone: r.volDone, volPeriod: r.volPeriod, pct: r.pct, status: r.status, remainH: r.remainH, spentH: r.spentH, resHours: r.resHours, workload: r.workload, qtyActual: r.qtyActual, matCost: r.matCost, matFixed: r.matFixed, actualCost: r.actualCost, flags: r.flags.map(f => f.field) }));
+  const facts = results.map(r => ({ id: r.id, name: r.name, kind: r.kind, volDone: r.volDone, volPeriod: r.volPeriod, pct: r.pct, status: r.status, remainH: r.remainH, spentH: r.spentH, resHours: r.resHours, workload: r.workload, qtyActual: r.qtyActual, matCost: r.matCost, matFixed: r.matFixed, actualCost: r.actualCost, flags: r.flags.map(f => f.field), ...(r.assign ? { assign: r.assign } : {}), ...(r.mats ? { mats: r.mats } : {}) }));
   const period = { id: (rec.archive.length ? Math.max(...rec.archive.map(p => p.id || 0)) : 0) + 1, start: startIso, finish: endIso, fromVer, toVer, rows: facts };
-  const nextRec = { plan: rec.plan, input: emptyInput(''), archive: [...rec.archive, period] };
+  const nextRec = { plan: rec.plan, input: { ...emptyInput(''), volMode: rec.input.volMode }, archive: [...rec.archive, period] };
   const next = withRecord({ ...project, activities, dataDate: per.ddTo }, nextRec);
   return { project: next, period, results, errors: [], flags };
 }
@@ -193,6 +248,7 @@ export function archiveTotals(archive, upTo = Infinity) {
 }
 // assignments of an activity's period facts: resource hours and cost split pro rata to the assigned units (the day grid keeps no per-assignment actuals)
 export function assignmentSplit(project, a, fact) {
+  if (fact.assign && fact.assign.length) return fact.assign.map(x => ({ resource: x.code, name: x.name, hours: x.resHours, cost: x.cost }));
   const req = Object.entries(a.req || {}).filter(([, n]) => n > 0); if (!req.length) return [];
   const units = req.reduce((t, [, n]) => t + n, 0), byId = new Map((project.resources || []).map(r => [r.id, r])), hpd = hpdOf(project, a);
   return req.map(([k, n]) => ({ resource: k, name: (byId.get(k) || {}).name || k, hours: r2((fact.resHours || 0) * n / units), cost: r2((fact.resHours || 0) * n / units * (((byId.get(k) || {}).rate || 0) / hpd)) }));

@@ -18,25 +18,30 @@ import { mostLikelyOf, setMostLikely } from './switches.js';
 export { normalizeLimits };
 
 export const CALC_DEFAULTS = Object.freeze({
-  scope: 'afterDataDate', scopeDay: null, direction: 'forward', asap: 'asap', restoreBroken: 'none',
+  scope: 'afterDataDate', scopeDay: null, direction: 'forward', targetFinish: null, asap: 'asap', restoreBroken: 'none',
   adjustDurations: false, cancelAdjust: false, mostLikely: false, fillDelay: true,
   chainPeaks: true, chainCosts: true, showBefore: false, openReport: true, p6: {},
 });
 export const CALC_SUPPORT = {
   // adjustDurations / cancelAdjust reach the Spider minute CPM view (dates, floats, drag) only, NOT Level / RSC (spiderF19Options adjust; test-adjust-mostlikely); mostLikely drives the branches of both engines (applyCalcRecord)
-  // direction backward (from the project DirTime), asap alap and restoreBroken inProgress reach the Spider minute CPM (analysis/parity/api.js spiderF19Options; test-ws-c04): on the Spider profile only
+  // direction backward (from the F19 target finish, else the project DirTime), asap alap, restoreBroken inProgress and scope afterDate reach the Spider minute CPM (analysis/parity/api.js spiderF19Options;
+  // test-ws-c04, test-sch002-f19): on the Spider profile only. scope 'all' = 'same': Spider's own text is "all activities from the data date" (Scheduling Engine PRD Addendum, SCH-OPT-012).
   scope: { all: 'same', afterDataDate: 'yes', afterDate: 'yes' }, direction: { forward: 'yes', backward: 'yes' }, asap: { asap: 'yes', alap: 'yes' },
   restoreBroken: { none: 'yes', inProgress: 'yes' }, adjustDurations: 'yes', cancelAdjust: 'yes', mostLikely: 'yes', fillDelay: 'yes',
   chainPeaks: 'yes', chainCosts: 'yes', showBefore: 'yes', openReport: 'yes',
 };
 const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
+const localDateTime = (v) => { // a real wall-clock instant 'YYYY-MM-DDTHH:mm' (the F19 target finish), else null
+  const ms = typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? Date.parse(v + ':00Z') : NaN;
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 16) === v ? v : null;
+};
 export function normalizeCalcOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = CALC_DEFAULTS;
   const day = Number.isInteger(r.scopeDay) && r.scopeDay >= 0 ? r.scopeDay : null;
   const p6 = r.p6 && typeof r.p6 === 'object' ? r.p6 : {};
   return {
     scope: pick(r.scope, ['all', 'afterDataDate', 'afterDate'], D.scope), scopeDay: day,
-    direction: pick(r.direction, ['forward', 'backward'], D.direction), asap: pick(r.asap, ['asap', 'alap'], D.asap), restoreBroken: pick(r.restoreBroken, ['none', 'inProgress'], D.restoreBroken),
+    direction: pick(r.direction, ['forward', 'backward'], D.direction), targetFinish: localDateTime(r.targetFinish), asap: pick(r.asap, ['asap', 'alap'], D.asap), restoreBroken: pick(r.restoreBroken, ['none', 'inProgress'], D.restoreBroken),
     adjustDurations: !!r.adjustDurations, cancelAdjust: !!r.cancelAdjust, mostLikely: !!r.mostLikely, fillDelay: r.fillDelay !== false,
     chainPeaks: r.chainPeaks !== false, chainCosts: r.chainCosts !== false, showBefore: !!r.showBefore, openReport: r.openReport !== false,
     p6: {
@@ -63,16 +68,20 @@ export const FLOW_STEPS = ['validate', 'durations', 'forward', 'backward', 'hamm
 export const PROFILE_DIFFS = ['calendar', 'float', 'finishLimit', 'lag', 'hammock', 'critical', 'progress', 'levelling'];
 
 // ---------------------------------------------------------------- F18
+export const HAMMOCK_MIN = ['off', 'zero', 'quantity', 'workload'];
 export const RCS_METHODS = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'];
-export const RCS_DEFAULTS = Object.freeze({ method: 'standard', field: 'start', direction: 'asc', budgetMs: 10000, minimizeParallel: false, effectivePriority: false, phasePriority: false, teams: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
+export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, field: 'start', direction: 'asc', budgetMs: 10000, minimizeParallel: false, hammockMin: 'off', effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
 export function normalizeRcsOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = RCS_DEFAULTS;
   const levelRes = {};
   if (r.levelRes && typeof r.levelRes === 'object') for (const [k, v] of Object.entries(r.levelRes)) if (v === false) levelRes[k] = false;
   return {
-    method: pick(r.method, RCS_METHODS, D.method), field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
+    method: pick(r.method, RCS_METHODS, D.method), previousVersion: Number.isInteger(r.previousVersion) && r.previousVersion > 0 ? r.previousVersion : D.previousVersion, // Previous version (RCS-009): a version of this project (cutoff id); null = the plan on screen
+    field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : D.budgetMs,
+    hammockMin: pick(r.hammockMin, HAMMOCK_MIN, D.hammockMin), // RCS-012: the hammock minimum under levelling (Spider profile), 'off' = hammocks book nothing
     minimizeParallel: r.minimizeParallel === true, effectivePriority: r.effectivePriority === true, phasePriority: r.phasePriority === true, teams: r.teams === true, // Spider RSC options (RCS-013, RCS-002, ASG-003), opt-in; relative priority has no option: Spider always observes it (PRD 6.9)
+    materials: r.materials === true, funding: r.funding === true, // stock balance (F59) and funding (F64) inside the leveller (RCS-004, RCS-015, MAT-003, FIN-002), opt-in
     limits: normalizeLimits(r.limits), // funding / material limits (RCS-015), opt-in
     levelRes, showReport: r.showReport !== false, showBefore: !!r.showBefore,
     // what a run switches on afterwards: the F53 detailed schedule, the CPM ghost on the Gantt (peaks and costs are the F19 chain flags; splitting into resource periods is not in the engine)
@@ -82,30 +91,32 @@ export function normalizeRcsOptions(rec) {
 /** the opt-in options of a Spider levelling, explicit so a run without them clears them (spiderLevelRun merges over the version's last levelling): spiderLevel.js normalizeLevelOptions drops the false ones */
 export const rcsLevelExtras = (rcs, limits = [], { phase = null, relative = null, teams = null } = {}) => { // phase / relative / teams: resolved from the project by levelRun.js
   const eff = rcs.effectivePriority === true, ph = rcs.phasePriority === true && phase ? phase : null, rel = relative;
-  return { minimizeParallel: rcs.minimizeParallel === true, limits, teams: rcs.teams === true ? teams : null, priorityModel: eff || rel || ph ? { ...(eff ? { effective: true } : {}), ...(rel ? { relative: rel } : {}), ...(ph ? { phase: ph } : {}) } : null };
+  return { minimizeParallel: rcs.minimizeParallel === true, hammockMin: HAMMOCK_MIN.includes(rcs.hammockMin) && rcs.hammockMin !== 'off' ? rcs.hammockMin : null, limits, teams: rcs.teams === true ? teams : null, priorityModel: eff || rel || ph ? { ...(eff ? { effective: true } : {}), ...(rel ? { relative: rel } : {}), ...(ph ? { phase: ph } : {}) } : null };
 };
 // which engine runs a method on the active profile; null = not in SchedMate. o.previous = a Spider plan is on screen to start from (Previous version)
 export function rcsMethod(method, profile, o = {}) {
   const spider = profile === 'spider';
   switch (method) {
     case 'standard': return spider ? { run: 'spider-advance', note: 'same-kernel' } : { run: 'airl', note: 'airl-pass' };
-    case 'advanced': return spider ? { run: 'spider-advance', note: 'advance' } : { run: null, note: 'no-lookahead' };
+    // ASSUMED: Spider's Advanced operator is unpublished (Q11); the documented probes RSC04 / RSC25 give Standard's order, so the day grid runs the AIRL pass
+    case 'advanced': return spider ? { run: 'spider-advance', note: 'advance' } : { run: 'airl', note: 'advanced-airl' };
     case 'optimization': return spider ? { run: 'spider-variants', note: 'variants' } : { run: 'airl-search', note: 'memetic' };
     case 'optimizationPlus': return spider ? { run: 'spider-variants', note: 'variants-plus' } : { run: 'airl-search', note: 'memetic-deep' };
-    default: return spider && o.previous ? { run: 'spider-advance', note: 'previous-run' } : { run: null, note: 'no-previous' };
+    default: return o.previous ? (spider ? { run: 'spider-advance', note: 'previous-run' } : { run: 'airl', note: 'previous-order' }) : { run: null, note: 'no-previous' };
   }
 }
 // what the leveller honours, against Spider's list ('yes' modelled, 'no' not modelled; evidence in spiderRsc.js / HANDOFF.md)
 export const RCS_SUPPORT = {
   renewable: 'yes', crews: 'yes', skills: 'yes', resourceCalendars: 'yes', prior: 'yes', delayReason: 'yes', resourceDeps: 'yes', eventDriven: 'yes',
-  variableLoad: 'partial', limits: 'yes', effectivePriority: 'yes', relativePriority: 'yes', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
+  variableLoad: 'partial', limits: 'yes', materials: 'yes', funding: 'yes', effectivePriority: 'yes', relativePriority: 'yes', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', hammockMin: 'yes', teams: 'yes', previousVersion: 'yes',
 };
 
-const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVERSION' };
-const SCRIPT_PRIOR = { start: 'Start', alapStart: 'AlapStart', asapStart: 'AsapStart', alapFinish: 'AlapFin', asapFinish: 'AsapFin' };
-export function rcsScriptLine(o) {
-  const n = normalizeRcsOptions(o);
-  return `PROJSETSCHED(TYPE:${SCRIPT_TYPE[n.method]}, DIRFORW:Y, PRIOR:${SCRIPT_PRIOR[n.field] || 'Start'}, ORDERASC:${n.direction === 'asc' ? 'Y' : 'N'}) ; PROJCALCSCHEDRES()`;
+const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVER' };
+export const SCRIPT_PRIOR = { start: 'Start', alapStart: 'AlapStart', asapStart: 'AsapStart', alapFinish: 'AlapFin', asapFinish: 'AsapFin' };
+// prev = { code, ver, storage } of the chosen previous version: Spider's PREVVER also needs PROJSETPRECPROJ(code, ver, storage) (Scheduling Options reference 3.1)
+export function rcsScriptLine(o, prev = null) {
+  const n = normalizeRcsOptions(o), pre = n.method === 'previous' && prev ? `PROJSETPRECPROJ(${prev.code}, ${prev.ver}, ${prev.storage}) ; ` : '';
+  return `PROJSETSCHED(TYPE:${SCRIPT_TYPE[n.method]}, DIRFORW:Y, PRIOR:${SCRIPT_PRIOR[n.field] || 'Start'}, ORDERASC:${n.direction === 'asc' ? 'Y' : 'N'}) ; ${pre}PROJCALCSCHEDRES()`;
 }
 
 /** levelMap { resCode: false } = do not level. Returns a new project (or the same one when nothing changes); Spider's f_UseInSched = No means

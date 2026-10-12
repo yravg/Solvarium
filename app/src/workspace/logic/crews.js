@@ -44,20 +44,32 @@ export function readCrews(project) {
 
 /**
  * skill pools: { code, name, type: 'quantity' | 'productivity', members: [{ res, name, priority (1 = first), load, prod (volume per hour | null), perHour }], resolves: [resource ids in resolution order] }
- * Resolution order (the order the Spider levelling tries the members): priority, then cost per hour (the cheaper first), then the order given.
+ * Resolution order (the order the Spider levelling tries the members): priority, then the additional field when the project asks for one (skillOrder), then cost per hour
+ * (the cheaper first), then the order given.
  */
 export function readSkills(project) {
   const src = srcOf(project), res = new Map(readResources(project).map(r => [r.id, r]));
-  const x = extOf(project, 'F51') || {}, meta = x.skills || {};
+  const x = extOf(project, 'F51') || {}, meta = x.skills || {}, byField = fieldCmp(project, res);
   const decorate = (code, name, list, store) => {
     const m = meta[code] || {}, prods = m.prod || {};
     let members = list.map((it, i) => ({ res: it.code, name: (res.get(it.code) || {}).name || it.code, priority: (m.prio && m.prio[it.code]) != null ? num(m.prio[it.code], i + 1) : i + 1, load: it.load, prod: prods[it.code] != null ? num(prods[it.code]) : null, perHour: (res.get(it.code) || {}).perHour || 0, order: i }));
-    members = members.sort((a, b) => a.priority - b.priority || a.perHour - b.perHour || a.order - b.order);
+    members = members.sort((a, b) => a.priority - b.priority || byField(a.res, b.res) || a.perHour - b.perHour || a.order - b.order);
     return { code, name, type: m.type === 'productivity' ? 'productivity' : 'quantity', members: members.map(({ order, ...rest }) => rest), resolves: members.map(o => o.res), store };
   };
   if (src) return (src.resourcesSkills || []).map(s => decorate(str(s.Code), str(s.Name, s.Code), parseContentCodes(s.ContentCodes).filter(i => i.kind === 'R'), 'spider'));
   return (x.skillList || []).map(s => decorate(s.code, s.name, (s.members || []).map(r => ({ code: r, load: 100 })), 'ext'));
 }
+
+/**
+ * The priority order of the members of a skill beyond the resource's own priority (Spider PRIORPOOL / PRIORPOOLFIELD / POOLORDERASC): { use, field: 'code' | 'name', asc }.
+ * ASSUMED: the docs name "an additional field" without listing the fields; the resource Code and Name are the ones this model holds.
+ */
+export const skillOrder = (project) => { const o = (extOf(project, 'F51') || {}).skillOrder || {}; return { use: !!o.use, field: o.field === 'name' ? 'name' : 'code', asc: o.asc !== false }; };
+const fieldCmp = (project, res) => {
+  const o = skillOrder(project); if (!o.use) return () => 0;
+  const key = (id) => (o.field === 'name' ? str((res.get(id) || {}).name, id) : id);
+  return (a, b) => key(a).localeCompare(key(b), undefined, { numeric: true }) * (o.asc ? 1 : -1);
+};
 
 /** where a crew or a skill is used: [{ act, name, wd, via: 'crew' | 'skill' | 'crew+skill', crew?, team? }] */
 export function whereUsed(project, kind, code) {
@@ -208,7 +220,8 @@ export function setSkill(project, skill) {
   if (!str(skill.name).trim()) return { error: 'name' };
   if (skill.type !== 'quantity' && skill.type !== 'productivity') return { error: 'type' };
   const bad = checkSkillMembers(project, skill.members); if (bad) return { error: bad };
-  const order = skill.members.map((m, i) => ({ ...m, i })).sort((a, b) => +a.priority - +b.priority || (readResources(project).find(r => r.id === a.res) || {}).perHour - (readResources(project).find(r => r.id === b.res) || {}).perHour || a.i - b.i);
+  const rs = new Map(readResources(project).map(r => [r.id, r])), byField = fieldCmp(project, rs);
+  const order = skill.members.map((m, i) => ({ ...m, i })).sort((a, b) => +a.priority - +b.priority || byField(a.res, b.res) || (rs.get(a.res) || {}).perHour - (rs.get(b.res) || {}).perHour || a.i - b.i);
   const src = srcOf(project), was = fresh(project);
   let next = project;
   if (src) {
@@ -224,6 +237,80 @@ export function setSkill(project, skill) {
   if (!src) { x.skillList = x.skillList || []; const rec = { code, name: str(skill.name).trim(), members: order.map(m => m.res) }; const at = x.skillList.findIndex(s2 => s2.code === code); if (at >= 0) x.skillList[at] = rec; else x.skillList.push(rec); }
   return { project: withExt(next, 'F51', x) };
 }
+/** set how equal-priority skill members are ordered: { use, field: 'code' | 'name', asc } -> { project } | { error: 'field' }; the Spider pools are rewritten in the new order (the levelling takes the first member that fits) */
+export function setSkillOrder(project, opts) {
+  if (!opts || (opts.field !== 'code' && opts.field !== 'name')) return { error: 'field' };
+  const x = f51(project); x.skillOrder = { use: !!opts.use, field: opts.field, asc: opts.asc !== false };
+  let next = withExt(project, 'F51', x);
+  const src = srcOf(next);
+  if (src) {
+    const was = fresh(project), s = clone(src), sk = new Map(readSkills(next).map(k => [k.code, k]));
+    for (const row of s.resourcesSkills || []) {
+      const k = sk.get(str(row.Code)), load = new Map(parseContentCodes(row.ContentCodes).filter(i => i.kind === 'R').map(i => [i.code, i.load]));
+      if (k) row.ContentCodes = k.resolves.map(r => `R ${r} ${round6(load.has(r) ? load.get(r) : 100)}`).join(' |');
+    }
+    next = stamp({ ...next, spiderSource: s }, was);
+  }
+  return { project: next };
+}
+
+// ------------------------------------------------------------------------------------------------------------ skill fixing by WBS
+/** the WBS phase of an activity: the first `level` nodes of its WBS path ('A / B / C'); '' without a WBS or at level 0 */
+export const phaseOf = (project, act, level) => { const a = project.activities.find(x => x.id === act); return a && a.wbs && level > 0 ? String(a.wbs).split(' / ').slice(0, level).join(' / ') : ''; };
+/** the WBS level skill fixing works at (ext.F51.fixing), { level } or null; 0 = no phase: every activity keeps the resource the levelling picked for it */
+export const skillFixing = (project) => { const f = (extOf(project, 'F51') || {}).fixing; return f && Number.isInteger(f.level) ? { level: f.level } : null; };
+export function setSkillFixing(project, level) {
+  const x = f51(project);
+  if (level == null) delete x.fixing;
+  else if (!(typeof level === 'number' || (typeof level === 'string' && level.trim() !== '')) || !Number.isInteger(+level) || +level < 0) return { error: 'level' };
+  else x.fixing = { level: +level };
+  return { project: withExt(project, 'F51', x) };
+}
+/**
+ * What fixing the skills by WBS would do to a levelled plan. picked: Map(activity -> [{ res, units, pool }]) as the levelling booked it (planContext assigned); starts: Map(activity -> start).
+ * Within a phase (the WBS path to opts.level) and a skill, every activity takes the resource the EARLIEST-starting activity of that phase got. ASSUMED: the docs say "reuse the same
+ * resource within a phase" only; the earliest start decides, ties by the order of the plan; an activity with no WBS (or level 0) keeps its own pick.
+ * -> { rows: [{ act, pool, phase, from, to, changed }], phases: [{ phase, pool, res, acts, changed }] }
+ */
+export function fixSkillsPlan(project, picked, { level, starts } = {}) {
+  const lv = level != null ? level : ((skillFixing(project) || {}).level || 0), at = (a) => (starts && starts.get(a) != null ? starts.get(a) : Number.MAX_SAFE_INTEGER);
+  const order = new Map(project.activities.map((a, i) => [a.id, i])), items = [];
+  for (const [act, list] of picked || []) {
+    const by = new Map();
+    for (const p of list || []) if (p.pool) (by.get(p.pool) || by.set(p.pool, []).get(p.pool)).push(p);
+    for (const [pool, ps] of by) if (ps.length === 1) items.push({ act, pool, phase: phaseOf(project, act, lv), from: ps[0].res });
+  }
+  items.sort((a, b) => at(a.act) - at(b.act) || order.get(a.act) - order.get(b.act));
+  const first = new Map(), phases = new Map();
+  for (const it of items) {
+    const k = it.phase && it.phase + '\0' + it.pool;
+    it.to = k ? (first.has(k) ? first.get(k) : (first.set(k, it.from), it.from)) : it.from; it.changed = it.to !== it.from;
+    if (k) { const g = phases.get(k) || phases.set(k, { phase: it.phase, pool: it.pool, res: it.to, acts: [], changed: 0 }).get(k); g.acts.push(it.act); if (it.changed) g.changed++; }
+  }
+  return { rows: items.sort((a, b) => order.get(a.act) - order.get(b.act)), phases: [...phases.values()] };
+}
+/**
+ * Fix the skills: every skill demand the plan booked becomes the plain resource the plan above gives, in a copy of the crew ("<crew>~<n>", shared by the activities
+ * that end up with the same content) the activity is re-pointed to, so the Spider levelling reads resources and no pool is left to pick from.
+ * -> { project, fixed (skill demands turned into resources), plan } | { error: 'no-source' }
+ */
+export function fixSkills(project, picked, opts = {}) {
+  const src = srcOf(project); if (!src) return { error: 'no-source' };
+  const plan = fixSkillsPlan(project, picked, opts), was = fresh(project), s = clone(src);
+  const to = new Map(plan.rows.map(r => [r.act + '\0' + r.pool, r.to])), crews = new Map((s.resourcesMults || []).map(m => [str(m.Code), m])), made = new Map();
+  let fixed = 0;
+  for (const row of s.assignsResourcesMults || []) {
+    const crew = crews.get(str(row.Code)); if (!crew) continue;
+    let hit = 0;
+    const items = parseContentCodes(crew.ContentCodes).map(it => { const r = it.kind === 'P' && to.get(str(row.OperCode) + '\0' + it.code); if (!r) return it; hit++; return { ...it, kind: 'R', code: r }; });
+    if (!hit) continue;
+    const content = contentOf(items), key = str(row.Code) + '\0' + content;
+    if (!made.has(key)) { let k = 1; while ((s.resourcesMults || []).some(m => str(m.Code) === `${crew.Code}~${k}`)) k++; made.set(key, `${crew.Code}~${k}`); s.resourcesMults.push({ Code: made.get(key), Name: `${str(crew.Name, crew.Code)} (fixed)`, ContentCodes: content }); }
+    row.Code = made.get(key); fixed += hit;
+  }
+  return { project: stamp({ ...project, spiderSource: s }, was), fixed, plan };
+}
+
 export function removeSkill(project, code) {
   const used = readCrews(project).filter(c => c.members.some(m => m.kind === 'P' && m.code === code));
   if (used.length) return { error: 'in-use', n: used.length };
@@ -280,7 +367,8 @@ export function readTeams(project, act) {
 /**
  * The F51 teams of the activities as the leveller reads them (opts.teams, spiderRsc.js): the F11 team labels group the plain resource assignments, the F51 lag (hours) becomes engine
  * units (perHour = 3600 for the 1 s unit of runSpiderLevel), the engine takes the HIGHER priority first so a lower F51 number is the negative. The engine replaces ALL demands of the activity by
- * its teams, so an activity with an assignment that has no team (or is a crew / skill pool) is left out and levels flat. { code: { volume?, maxTeams?, teams } } | null
+ * its teams, so an activity with an assignment that has no team (or is a crew / skill pool) is left out and levels flat. The F51 team calendar, the productivity of the assignments and (share
+ * rule 'manual') the percentages ride along when set, so the leveller joins the calendars and splits the volume the way F51 does. { code: { volume?, maxTeams?, teams } } | null
  */
 export function teamsForEngine(project, perHour = 3600) {
   const byAct = new Map();
@@ -291,10 +379,21 @@ export function teamsForEngine(project, perHour = 3600) {
     const rule = teamRule(project, act), vol = volumeOf(project, act);
     out[act] = {
       ...(vol && vol.vol > 0 ? { volume: vol.vol } : {}), ...(rule.maxTeams ? { maxTeams: rule.maxTeams } : {}),
-      teams: readTeams(project, act).map(t => ({ id: t.id, lag: t.lag * perHour, priority: -t.prio, members: t.rows.map(r => ({ res: r.code, units: r.number * r.load / 100 })) })),
+      teams: readTeams(project, act).map(t => ({ id: t.id, lag: t.lag * perHour, priority: -t.prio, ...(t.calendar ? { calendar: t.calendar } : {}), ...(rule.share === 'manual' && t.share != null ? { share: t.share } : {}),
+        members: t.rows.map(r => ({ res: r.code, units: r.number * r.load / 100, ...(r.prod > 0 ? { prod: r.prod } : {}) })) })),
     };
   }
   return Object.keys(out).length ? out : null;
+}
+/**
+ * What the last Spider levelling gave the teams of an activity (run.res.teams, ASG-003), for F51: the start lag in hours, when the team works (UTC wall-clock ms, null when its lag reaches the
+ * finish), its share of the volume and that share in percent. null when the run has no teams for the activity (levelled without "Level with the teams").
+ */
+export function levelledTeams(run, act) {
+  const i = run && run.ok && run.res.teams ? run.net.tasks.findIndex(t => t.code === act) : -1, list = i >= 0 ? run.res.teams[i] : null;
+  if (!list) return null;
+  const perHour = 3600000 / run.unit, tot = list.reduce((s, x) => s + (x.share || 0), 0);
+  return list.map(x => ({ id: x.id, lag: x.lag / perHour, start: x.start, finish: x.finish, members: x.members, share: x.share ?? null, pct: x.share != null && tot > 0 ? x.share / tot * 100 : null }));
 }
 export function setTeam(project, act, id, patch) {
   if (!project.activities.some(a => a.id === act)) return { error: 'unknown' };

@@ -52,7 +52,7 @@ export const OVERRIDE = {
 //   the rest         assert tight wall-clock bounds (ms < 1 .. 250) that a loaded machine can miss
 // (pl6-worker stays parallel: its spawn counters are per process and its one clock check is best-of-3 under 1 s;
 //  it is the longest suite, ~3 min, so it starts first.)
-export const SERIAL = ['autoresearch', 'pl3-gantt', 'pl2-schedule', 'timeline', 'analysis-benchmark'];
+export const SERIAL = ['autoresearch', 'pl3-gantt', 'pl2-schedule', 'timeline', 'analysis-benchmark', 'cpm-incremental'];
 
 // --changed: suites that scan the whole src tree (no import edge to a new file), run whenever anything under src/ changed
 export const TREE = ['dead', 'safe', 'ids', 'contract', 'security', 'finish-date', 'locale-parity', 'layering'];

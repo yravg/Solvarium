@@ -192,6 +192,15 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   // F69 minimum continuous chunk in units: Hour | Day (a day = the calendar's mean work day); projChunk = the project-wide WORKMIN of source.schedmate.interruptions
   const chunkU = (n, unit, cal) => Math.round(n * (/^day/i.test(String(unit || 'Hour')) ? (calMeta[cal].hoursPerDay || 8) : 1) * U);
   const ip = sp.schedmate && sp.schedmate.interruptions, projChunk = ip && ip.mode !== 'off' && ip.minChunk > 0 ? ip : null;
+  // F69 work interruption stages (source.workInterruptions: OperCode, Stage, Volume %, Lag, LagUnit Hour | Day): the duration already includes the lags;
+  // [{ pct, lag }] in units, the last lag 0. Fewer than two stages, volumes not adding to 100 or lags that swallow the duration = no pattern.
+  const stageRows = new Map();
+  for (const r of sp.workInterruptions || []) { const c = String(r.OperCode); if (!stageRows.has(c)) stageRows.set(c, []); stageRows.get(c).push(r); }
+  const stagesOf = (code, cal, durU) => {
+    const rs = (stageRows.get(code) || []).slice().sort((x, y) => nm(x.Stage) - nm(y.Stage));
+    const st = rs.map((r, k) => ({ pct: nm(r.Volume), lag: k === rs.length - 1 ? 0 : chunkU(nm(r.Lag), r.LagUnit, cal) }));
+    return st.length > 1 && st.every(x => x.pct > 0 && x.lag >= 0) && Math.abs(st.reduce((q, x) => q + x.pct, 0) - 100) < 1e-6 && st.reduce((q, x) => q + x.lag, 0) < durU ? { stages: st } : {};
+  };
   const rows = (sp.activities || []).filter(a => !SPIDER_VIRTUAL.has(String(a.Code)));
   // Switch and Trigger activities are zero-duration decisions / risk events; the branch they do not take is cancelled (analysis/parity/branches.js, F61)
   const usable = rows;
@@ -221,7 +230,8 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     for (let i = 0; i < wc.starts.length; i++) { const d = Math.floor(wc.starts[i] / DAY); if (d * DAY < dataDate - DAY) continue; if (d * DAY > dataDate + 364 * DAY) break; byDay.set(d, (byDay.get(d) || 0) + (wc.ends[i] - wc.starts[i])); }
     const v = [...byDay.values()]; return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 3600000 : 0;
   };
-  const calFor = (codes) => {
+  const calCodes = {}; // effective calendar key -> the calendar codes it intersects (calWith)
+  const calFor = (codes, quiet = false) => {
     const key = codes.join('+');
     if (cals[key]) return key;
     let wc;
@@ -229,9 +239,9 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     else {
       const fns = codes.map(shiftsFn);
       wc = new WorkCalendar((d) => { let acc = fns[0](d); for (let k = 1; k < fns.length && acc.length; k++) acc = intersectShifts(acc, fns[k](d)); return acc; }, from, to, unit);
-      if (!wc.total) { warnings.push(`calendars ${key} never work at the same time: the activity calendar ${codes[0]} is used alone`); return calFor([codes[0]]); }
+      if (!wc.total) { if (quiet) return null; warnings.push(`calendars ${key} never work at the same time: the activity calendar ${codes[0]} is used alone`); return calFor([codes[0]]); }
     }
-    cals[key] = wc;
+    cals[key] = wc; calCodes[key] = codes;
     const c0 = model.calendars[codes[0]];
     calMeta[key] = { id: key, name: codes.length === 1 ? c0.name : codes.map(c => model.calendars[c].name).join(' AND '), hoursPerDay: codes.length === 1 ? c0.meanWorkDay : Math.round(meanHours(wc) * 1e6) / 1e6, week: c0.hours, exceptions: [...new Set(codes.flatMap(c => model.calendars[c].exceptions.map(e => e.code)))].length, effective: codes.length > 1 };
     return key;
@@ -284,21 +294,24 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
       // (f_InterruptNotLong in f_InterruptNotLongUnit Hour | Day, in units), f_ContinuousWork = Yes (no calendar break inside the activity)
       ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.max(chunkU(nm(a.f_InterruptNotLong), a.f_InterruptNotLongUnit, cal), projChunk ? chunkU(projChunk.minChunk, projChunk.minChunkUnit, cal) : 0) } : {}),
       ...(String(a.f_ContinuousWork) === 'Yes' ? { continuous: true } : {}),
+      ...(dph === 'Hammock' && String(a.f_IsSatellite) === 'Yes' ? { satellite: true } : {}), // ACT-005: the main is named below, once the links are read
+      ...(status === 'NotStart' && !cancelled ? stagesOf(code, cal, durU) : {}), // planned stages: a rigid pattern in the leveller (spiderRsc.js)
       ownCal: calFor([known(a.Calen) || projCalCode]), // the activity's own calendar without its resources' (the drag calendar, spiderDrag.js)
       spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, prior: nm(a.Prior), alap: String(a.Alap || 'ASAP'), calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },
       p6: null,
     });
   }
-  const links = [], resourceLinks = [];
+  const links = [], resourceLinks = [], startLinks = [];
   for (const l of sp.links || []) {
     const pc = String(l.PredCode), sc = String(l.SuccCode);
     // resource dependencies Spider generated in an earlier levelling (f_ResourLink = Yes, not used in scheduling): kept apart for spiderRsc.js
     if (String(l.f_ResourLink) === 'Yes' && index[pc] != null && index[sc] != null && !SPIDER_VIRTUAL.has(pc) && !SPIDER_VIRTUAL.has(sc)) resourceLinks.push({ from: index[pc], to: index[sc] });
     if (String(l.f_UseInSched === undefined ? 'Yes' : l.f_UseInSched) !== 'Yes') continue;
-    if (SPIDER_VIRTUAL.has(pc) || SPIDER_VIRTUAL.has(sc)) continue;
+    if (SPIDER_VIRTUAL.has(sc)) continue;
+    const fromStart = SPIDER_VIRTUAL.has(pc); // a link out of the automatic 00Str milestone has no logic of its own: kept only to name the delay reason (spiderDelay.js)
     if (!linkLive(bs, { from: pc, to: sc, cond: l.f_LinkCondition })) continue; // a branch not taken, or a cancelled end
     const a = index[pc], b = index[sc];
-    if (a == null || b == null) { warnings.push(`link ${pc}->${sc}: unknown or unsupported activity, dropped`); continue; }
+    if (b == null || (a == null && !fromStart)) { warnings.push(`link ${pc}->${sc}: unknown or unsupported activity, dropped`); continue; }
     const type = { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' }[String(l.TypeSF)] || 'FS';
     // lag -> hours: Time (Hour, Day x MeanWorkDay of the lag calendar) or Volume ('% of volume', 'Unit of volume' of the reference activity)
     const lagHours = (lag, unitName, lagType, lcode, refCode, ss = false) => {
@@ -323,18 +336,35 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     };
     const lc = known(l.Calen) || projCalCode;
     const first = lagHours(nm(l.Lag), String(l.LagUnit || 'Hour'), l.LagType, lc, type === 'FF' || type === 'SF' ? sc : pc, type === 'SS');
-    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), ...(first.fromRem ? { fromRem: true } : {}), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
+    if (fromStart) { startLinks.push({ to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), raw: l, pred: { code: pc, name: String(((sp.activities || []).find(x => String(x.Code) === pc) || {}).Name || pc) } }); continue; }
+    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), raw: l, ...(first.fromRem ? { fromRem: true } : {}), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
     // double link (f_Double = Yes): a second relationship of the same type whose lag (f_LagType2 / f_Lag2 / f_LagUnit2 / f_Calen2) refers to the
     // SUCCESSOR; it schedules as a second constraint on the pair and the later implied date wins (SP-05-22, SP-06-13; F15)
     if (String(l.f_Double) === 'Yes') {
       const lc2 = known(l.f_Calen2) || lc, second = lagHours(nm(l.f_Lag2), String(l.f_LagUnit2 || 'Hour'), l.f_LagType2 || 'Time', lc2, sc);
-      links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
+      links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), raw: l, double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
     }
   }
+  // ACT-005 satellite hammock (f_IsSatellite = Yes): it follows its main activity, interruptions included (spiderRsc.js hands it the main's working pieces).
+  // ASSUMED: Spider's export names no main field, so the main is the one non-hammock activity that supplies every link of the satellite; else it stays an ordinary hammock.
+  tasks.forEach((t, i) => {
+    if (!t.satellite) return;
+    const from = [...new Set(links.filter(l => l.to === i).map(l => l.from))];
+    if (from.length === 1 && tasks[from[0]].type !== 'hammock') t.main = from[0];
+    else warnings.push(`satellite ${t.code}: its links must all come from one activity (its main); treated as an ordinary hammock`);
+  });
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
   for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
-  return {
-    source: 'Spider', unit, dataDate, cals, calMeta, tasks, links, resourceLinks, warnings,
+  // the effective calendar `key` AND the calendar `code` (ASG-003: the calendar of a team joins the overlap in the leveller); null when `code` is not in the file or never works with it
+  // The F03 overlap option governs it like a resource calendar (CAL-002): 'activity' = the activity calendar alone, 'code' = only the listed codes join.
+  const calWith = (key, code) => {
+    if (activityOnly || (ovCodes && !ovCodes.has(String(code)))) return key;
+    const base = calCodes[key]; if (!base || !known(code)) return null;
+    const codes = [...new Set([...base, String(code)])].sort();
+    return codes.length === base.length ? key : calFor(codes, true);
+  };
+  const net = {
+    source: 'Spider', unit, dataDate, cals, calMeta, tasks, links, startLinks, resourceLinks, warnings,
     options: { profile: 'spider', lagCal: 'rcal_Predecessor', projCal, floatType: 'FT_SF', criticalType: 'CT_TotFloat', criticalUnits: Math.floor(0.01 * U), retained: true, progress: 'Retained logic',
       // F69 scheduling option (source.schedmate.interruptions): null = interruptions disabled (every activity continuous, the default);
       // { mode: 'allow' } = Split activities may be interrupted; { mode: 'restrict', restrictH } = and no pause longer than restrictH working hours
@@ -342,4 +372,6 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     optionRows: null,
     info: { project: String(obs.Name || (sp.project && sp.project.Name) || ''), projId: String((sp.project && sp.project.Code) || ''), version: String((sp.project && sp.project.Version) || ''), dataDate, external: 0, openEnds: tasks.filter((t, i) => t.type !== 'hammock' && (!hasSucc[i] || !hasPred[i])).length },
   };
+  Object.defineProperty(net, 'calWith', { value: calWith }); // not enumerable: a net stays plain data
+  return net;
 }

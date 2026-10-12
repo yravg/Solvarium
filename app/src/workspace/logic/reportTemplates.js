@@ -1,5 +1,6 @@
-// F47 templates: Report, Variance, EVA and Print templates, stored with the project (project.ext.F47 = { v, templates, current }), per project or per recipient.
-//   starters        the built-in ones (not editable: duplicate to change); View > Templates counts them: Report 4, Variance 2, EVA 2, Print 3
+// F47 templates: Report, Variance, EVA, SP-trend and Print templates, stored with the project (project.ext.F47 = { v, templates, current }), per project or per recipient.
+//   starters        the built-in ones (not editable: duplicate to change); View > Templates counts them: Report 4, Variance 2, EVA 2, SP-trend 2, Print 3
+//   sptrend         no table of its own: a starter names the window that computes the trend (F62 Monte Carlo ProbTerm by version, F63 three scenarios) and opens it
 //   saveTemplate    a project or recipient template; the same kind + scope + recipient + name (case-insensitive) replaces; one default per kind and scope
 //   resolve         the recipient's template, else the project's, else Generic EPCI (analysis/reports/cover.js GENERIC_TEMPLATE; here the kind's first starter)
 //   availability    a variance template needs a second revision, an EVA template needs cost and progress (earned value); listed either way, run only when met
@@ -10,7 +11,7 @@ import { GENERIC_TEMPLATE, slug } from '../../analysis/reports/cover.js';
 import { DEFAULT_DEF, FIELDS, OBJECTS, UNITS, MEASURES, epochDay } from './reportGrid.js';
 import { DEFAULT_SETUP, normalizeSetup } from './printSetup.js';
 
-export const KINDS = ['report', 'variance', 'eva', 'print'];
+export const KINDS = ['report', 'variance', 'eva', 'sptrend', 'print'];
 export const PACK_NAMES = PACKS.map(p => p.name);
 export const COMMANDS = [
   { family: 'spending', n: 50, status: 'generic' }, { family: 'eva', n: 19, status: 'open' }, { family: 'sp_trend', n: 24, status: 'open' }, { family: 'mc_variance', n: 34, status: 'open' },
@@ -45,6 +46,8 @@ export const STARTERS = Object.freeze([
   starter('variance', 'cost_by_resource', 'Cost variance by resource', rdef({ object: 'resources', groupBy: 'none', unit: 'month' }), 'revision'),
   starter('eva', 'earned_value_by_month', 'Earned value by month', rdef({ object: 'activities', groupBy: 'wbs', level: 1, unit: 'month', cumulative: true, budget: true }), 'earned_value'),
   starter('eva', 'spi_cpi_by_phase', 'SPI and CPI by phase', rdef({ object: 'activities', groupBy: 'wbs', level: 1, unit: 'month' }), 'earned_value'),
+  starter('sptrend', 'monte_carlo', 'Success probability trend by Monte Carlo', { target: { id: 'F62', props: { tab: 'reports', tpl: 'sp-trend' } } }, 'revision'),
+  starter('sptrend', 'three_scenarios', 'Success probability trend by three scenarios', { target: { id: 'F63', props: { tab: 'trends' } } }),
   starter('print', 'gantt_a3', 'Gantt A3 landscape', psetup({ paper: 'A3', orientation: 'landscape', fit: { mode: 'actual', n: 1 } })),
   starter('print', 'schedule_a4', 'Schedule A4 portrait (DWTS layout)', psetup({ paper: 'A4', orientation: 'portrait', header: { left: '{project}', center: 'Schedule report', right: '{date}' }, footer: { left: '', center: 'Page {page} of {pages}', right: '' } })),
   starter('print', 'resource_histogram_a3', 'Resource histogram A3', psetup({ paper: 'A3', orientation: 'landscape', fit: { mode: 'pages', n: 2 } })),

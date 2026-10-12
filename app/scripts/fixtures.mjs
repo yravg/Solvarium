@@ -51,3 +51,6 @@ export const spiderP6Fixture = (key) => {
   const dir = (process.env.AIRL_SPIDER_P6_DIR || '/nonexistent/spider-p6').replace(/\\/g, '/').replace(/\/?$/, '/');
   return { json: dir + (spiderNames[key] || 'unmapped/' + key), xer: dir + (spiderNames[key + '-xer'] || 'unmapped/' + key + '-xer') };
 };
+
+// Spider relational text exports (PROJFILEEXPORT folders of <table>.txt): keys map to a folder in fixtures.local.json (test-spider-tsv-export.mjs). Unmapped = SKIP.
+export const SPIDER_TSV_KEYS = ['spider-tsv-1', 'spider-tsv-2'];

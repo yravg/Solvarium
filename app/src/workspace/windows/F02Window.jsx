@@ -10,7 +10,7 @@ import { injectCss } from './injectCss.js';
 
 injectCss('w1win', css);
 
-const NAV = [['F6', 'ws.wm.key_views'], ['F2 · Ctrl+Shift+P', 'ws.wm.key_pw'], ['Ctrl+Alt+1..9', 'ws.wm.key_focus'], ['Esc', 'ws.wm.key_esc']];
+const NAV = [['F6', 'ws.wm.key_views'], ['F2 · Ctrl+Alt+U', 'ws.wm.key_pw'], ['Ctrl+Alt+1..9', 'ws.wm.key_focus'], ['Esc', 'ws.wm.key_esc']];
 
 export default function F02Window({ api }) {
   const app = api.app, t = api.t, ws = app.state.ws;
