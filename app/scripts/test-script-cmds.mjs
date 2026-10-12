@@ -223,6 +223,42 @@ await t('PROJPORTFOLIODISTRIBUTE*: without shared scheduling nothing moves, and 
   ok(entryOf('PROJPORTFOLIODISTRIBUTECURR').status === 'implemented' && entryOf('PROJPORTFOLIODISTRIBUTENEW').status === 'implemented', 'registry: implemented');
 });
 
+// ---------------------------------------------------------------- PROJCALCPROB / PROJCALCPROBMC
+// One activity Z, most likely 12 days, optimistic 8, pessimistic 20 (the F60 versions), a target finish of 15 working days.
+// Triangle (o 8, ml 12, p 20): P(<= 12) = 4^2 / (12 x 4) = 1/3; P(<= 15) = 1 - 5^2 / (12 x 8) = 0.7396; the 75 % value: (20 - x)^2 = 24, x = 15.1010.
+const riskOne = (extra = {}) => {
+  const p = chain(), z = { id: 'Z', name: 'Act Z', dur: 12, preds: [], req: {}, crash: null, cal: 'all7' };
+  return { ...p, activities: [z], deadlineWd: 15, ext: { F60: { opt: { durs: { Z: 8 } }, pes: { durs: { Z: 20 } } } }, ...extra };
+};
+await t('PROJCALCPROB: success probabilities from the three versions, hand computed on the triangle', () => {
+  const { s } = sess(riskOne());
+  const r = s.run('PROJSETRISK (MODEL : tri);\nPROJCALCPROB ();');
+  const f = rep(r, 'PROJCALCPROB').prob;
+  eq([r.exit, f.model, f.basis, f.finish.o, f.finish.ml, f.finish.p, f.finish.deadline], [0, 'tri', 'ml', 8, 12, 20, 15], 'the three finishes 8, 12, 20 working days, plan = most likely, target 15');
+  near(f.finish.planProb, 33.33, 'P(finish <= 12) = 1/3', 0.01); near(f.finish.deadlineProb, 73.96, 'P(finish <= 15) = 0.7396', 0.01); near(f.finish.target75, 15.1, 'the 75 % finish: 15.10', 0.01);
+  const o = rep(sess(riskOne()).s.run('PROJSETRISK (MODEL : tri, PROBOPT : Y);\nPROJCALCPROB ();'), 'PROJCALCPROB').prob;
+  eq([o.basis, o.finish.planProb], ['opt', 0], 'PROBOPT : Y: the plan is the optimistic version (8 days), reached with probability 0');
+  const n = rep(sess(riskOne()).s.run('PROJSETRISK (MODEL : tri, USEDIRFIN : N);\nPROJCALCPROB ();'), 'PROJCALCPROB').prob;
+  eq(n.finish.deadlineProb, null, 'USEDIRFIN : N: the target finish date is not applied');
+  const d = rep(sess(riskOne()).s.run('PROJCALCPROB ();'), 'PROJCALCPROB').prob;
+  ok(d.model === 'spider' && d.finish.planProb > 0 && d.finish.planProb < 100, 'default model: the Spider-calibrated curve of the F43 window');
+  const none = sess(chain()).s.run('PROJCALCPROB ();');
+  ok(none.exit === 2 && /F60|three/.test(none.log[0].message), 'no optimistic / pessimistic version: an error, not a certain 100 %');
+  for (const bad of ['PROJSETRISK (MODEL : bell);', 'PROJSETRISK (PROBOPT : 2);', 'PROJSETRISK (USEDIRFIN : maybe);']) { const x = sess(riskOne()).s.run(bad); ok(x.exit === 2, 'refused: ' + bad); }
+  eq(entryOf('PROJCALCPROB').status, 'implemented', 'registry: implemented');
+});
+await t('PROJCALCPROBMC: Monte Carlo probability of the target finish', () => {
+  const run = (dl) => { const { s } = sess(riskOne({ deadlineWd: dl })); s.run('PROJSETRISKMC (NUMBER : 4000);'); return rep(s.run('PROJCALCPROBMC ();'), 'PROJCALCPROBMC').probMc; };
+  eq([run(20).deadlineProb, run(7).deadlineProb], [100, 0], 'a target at the pessimistic 20 days is reached always, one below the optimistic 8 days never');
+  const m = run(12);
+  near(m.deadlineProb / 100, 0.4141, 'whole-day durations: P(round(v) <= 12) = P(v < 12.5) = 1 - 7.5^2 / 96 = 0.4141', 0.035);
+  eq([m.iterations, m.seed], [4000, 12], 'iterations from PROJSETRISKMC, the seed of the session');
+  const a = run(12); eq(a.deadlineProb, m.deadlineProb, 'the same seed gives the same answer');
+  const none = sess(chain()).s.run('PROJCALCPROBMC ();'); ok(none.exit === 2, 'no three-point estimates: an error');
+  const nd = sess(riskOne({ deadlineWd: null })).s.run('PROJCALCPROBMC ();'); ok(nd.exit === 1 && /target finish/.test(last(nd).warnings.join(' ')), 'no target finish: the plan finish is the target, and the run says so');
+  eq(entryOf('PROJCALCPROBMC').status, 'implemented', 'registry: implemented');
+});
+
 // ---------------------------------------------------------------- end
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

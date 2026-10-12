@@ -12,6 +12,10 @@ import { MAIN, mainTree } from './structures.js';
 import { splitPhase, mergePreview, applyMerge } from './measure.js';
 import { defaultOptions, planPayments, addMilestones, rerun } from './payments.js';
 import { newProgramme, programmeDates, sharedLevel } from './portfolio.js';
+import { MODELS } from './riskCurves.js';
+import { scenOf, finishTriples } from './riskScenarios.js';
+import { targetRows, probOfValue, DEFAULT_PROB } from './riskTargets.js';
+import { simulate } from '../../analysis/risk/mc.js';
 import { revisions, trendObjects, trendTable, varianceTable } from './trendTable.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { reviveProject } from '../../projects/store.js';
@@ -24,7 +28,7 @@ const PARAM_TYPES = ['COMMON', 'COST', 'COSTCENT'];
 const COST_KEYS = ['PERIOD', 'USEDISCOUNT', 'SIMPLE', 'END', 'PF', 'CODEEVA', 'TYPEEVA', 'CALCEVA', 'DEFPF', 'CODEMIRR', 'TYPEMIRR'];
 
 export function parityHandlers(a) {
-  const { S, cur, fail } = a;
+  const { S, cfg, cur, fail } = a;
 
   // ------------------------------------------------ PROJSETCOST / PROJCALCEVA
   // TYPEEVA COMMON (CODEEVA CostTotal) = the total cost; COST = one cost component; COSTCENT = one cost center (the F46 cost bases)
@@ -203,8 +207,50 @@ export function parityHandlers(a) {
     return { warnings: w, report: { distribute: { mode: next ? 'NEW' : 'CURR', moved, written } }, notes: [moved.length + ' of ' + ok.length + ' projects moved, ' + written.length + ' file(s) written'] };
   };
 
+  // ------------------------------------------------ PROJSETRISK / PROJCALCPROB / PROJCALCPROBMC
+  // Spider doc: PROJSETRISK (PROBOPT, USEDIRFIN): PROBOPT Y = the optimistic (N = the most likely) schedule is the plan of the critical schedule calculation, USEDIRFIN Y = apply
+  // the target finish dates; PROJCALCPROB = "perform success probabilities calculation", PROJCALCPROBMC = the Monte Carlo form. The three versions are the F60 risk scenarios.
+  // ASSUMED: PROBOPT picks the plan the probability is measured from; USEDIRFIN applies the project target finish (deadlineWd) unless N; MODEL (SchedMate extension, default
+  // spider = the curve calibrated on the Spider reference in riskCurves.js) picks the curve of PROJCALCPROB.
+  const setRisk = (st) => {
+    const o = {};
+    for (const [k, v] of Object.entries(st.opts)) {
+      if (k === 'PROBOPT' || k === 'USEDIRFIN') { if (!/^[YN]$/i.test(v)) fail(k + ' must be Y or N, not "' + v + '"'); o[k] = String(v).toUpperCase(); }
+      else if (k === 'MODEL') { if (!MODELS.includes(String(v).toLowerCase())) fail('MODEL must be ' + MODELS.join(', ') + ', not "' + v + '"'); o[k] = String(v).toLowerCase(); }
+    }
+    Object.assign(S.risk, st.opts, o); return {};
+  };
+  const probInput = () => {
+    const P = cur(), s = scenOf(P), has = (v) => Object.keys(v.durs).length || v.add.length || v.remove.length;
+    if (!has(s.opt) && !has(s.pes)) fail('no optimistic or pessimistic version (F60 risk scenarios): there is nothing to calculate a probability from');
+    const tr = finishTriples(P), basis = String(S.risk.PROBOPT || 'N').toUpperCase() === 'Y' ? 'opt' : 'ml';
+    const useDir = String(S.risk.USEDIRFIN || 'Y').toUpperCase() !== 'N', deadline = useDir && P.deadlineWd != null ? P.deadlineWd : null;
+    return { P, tr, basis, deadline, useDir };
+  };
+  const calcProb = () => {
+    const { P, tr, basis, deadline, useDir } = probInput(), model = S.risk.MODEL || 'spider', w = [];
+    const rows = targetRows(P, { model, base: basis, triples: tr }), top = rows.find(r => r.key === 'project'), q = (m) => (m ? { o: m.tp.o, ml: m.tp.ml, p: m.tp.p, plan: m.plan, planProb: a.r2(m.planProb), target75: a.r2(m.target) } : null);
+    if (!top.finish) fail('the finish has no three-point values');
+    if (deadline == null && useDir) w.push('no target finish date on the project: the probability of the plan finish is reported');
+    const finish = { ...q(top.finish), deadline, deadlineProb: deadline == null ? null : a.r2(probOfValue(top, 'finish', deadline, model)) };
+    const phases = rows.filter(r => r.kind === 'wbs' && r.finish).map(r => ({ phase: r.id, planProb: a.r2(r.finish.planProb), target75: a.r2(r.finish.target) }));
+    return { warnings: w, report: { prob: { model, basis, requiredProb: DEFAULT_PROB, finish, cost: q(top.cost), phases } }, notes: ['analytic probabilities on the ' + model + ' curve, plan = ' + (basis === 'opt' ? 'optimistic' : 'most likely') + ' version'] };
+  };
+  const calcProbMc = () => {
+    const { P, tr, basis, deadline } = probInput(), w = [], n = Math.min(5000, Math.max(50, +S.risk.NUMBER || 500));
+    const inputs = Object.fromEntries(P.activities.filter(x => x.status !== 'Complete' && x.kind !== 'LOE' && tr.acts[x.id]).map(x => [x.id, tr.acts[x.id].dur]).filter(([, d]) => d.o != null && d.ml != null && d.p != null && (d.o < d.p)).map(([id, d]) => [id, { ...d, dist: 'tri' }]));
+    if (!Object.keys(inputs).length) fail('no three-point durations (F60 risk scenarios) to sample');
+    const m = simulate(P, { iterations: n, seed: cfg.seed, inputs }); if (!m.ok) fail('Monte Carlo failed: ' + (m.error || ''));
+    const cal = P.calendars[P.defaultCal], pre = [0]; for (let t = 0; t < cal.isWork.length; t++) pre.push(pre[t] + (cal.isWork[t] ? 1 : 0));
+    const wd = (d) => pre[Math.min(pre.length - 1, Math.ceil(d - 1e-9))], fin = Array.from(m.finish[0]).map(wd);
+    const plan = tr.project.finish[basis === 'opt' ? 'o' : 'ml'], target = deadline == null ? plan : deadline, share = (x) => a.r2(100 * fin.filter(f => f <= x).length / fin.length);
+    if (deadline == null) w.push('no target finish date on the project (or USEDIRFIN : N): the plan finish ' + plan + ' wd is the target');
+    return { warnings: w, report: { probMc: { iterations: n, seed: cfg.seed, basis, plan, target, deadline, deadlineProb: share(target), planProb: share(plan) } }, notes: ['Monte Carlo, ' + n + ' iterations; cost probability: PROJCALCPROB'] };
+  };
+
   const kept = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; }; // replaced in the selector stage
   return { PROJSETSCHEDCOST: kept, PROJSETSCHEDCOSTCENT: kept, PROJSETSCHEDMAT: kept, PROJSETSCHEDMATCENT: kept, PROJSETSCHEDMATSET: kept, PROJSETCOST: setCost, PROJCALCEVA: calcEva, PROJTRUNCATE: truncateCmd, PROJRECREATETRENDVAR: trendVar,
     SETDISTRPROJ: setDistr, SETPROJMERGEOPTIONS: setMerge, PROJDISTRIBUTEPHASE: distribute, PROJCONSOLIDATEPHASE: consolidatePhase, PROJCREATEPAYMENTPHASE: paymentPhase,
-    PROJPORTFOLIODISTRIBUTECURR: distributePortfolio(false), PROJPORTFOLIODISTRIBUTENEW: distributePortfolio(true) };
+    PROJPORTFOLIODISTRIBUTECURR: distributePortfolio(false), PROJPORTFOLIODISTRIBUTENEW: distributePortfolio(true),
+    PROJSETRISK: setRisk, PROJCALCPROB: calcProb, PROJCALCPROBMC: calcProbMc };
 }
