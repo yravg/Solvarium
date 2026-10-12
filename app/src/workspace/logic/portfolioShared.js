@@ -3,9 +3,9 @@
 // of portfolioActivity.js, so the whole programme draws on one stock and one funding line. A member is only read: its materials (ext.F59), cost model
 // (ext.F32) and funding (ext.F64) are evaluated on its own activities at the dates the merged plan gives them.
 // ASSUMED (the Spider portfolio docs name "levelling of resources, supply and finance" but give no numbers; the PORTFOLIO option is greyed in the probes):
-//   - materials with the same CODE are one stock; its opening quantity is the largest a member declares (like a resource pool's capacity), deliveries add up;
+//   - materials with the same code (any letter case, as one project compares them) are one stock; its opening quantity is the largest a member declares (like a resource pool's capacity), deliveries add up;
 //   - the funding line is the sum of every member's tranches and periodic limit; expense counts the cost components flagged use-in-scheduling (as F64 does);
-//   - when two activities cause the same shortage the one of the lower-priority project waits first; with no funding declared anywhere there is no constraint.
+//   - when activities of several projects cause the same shortage the one of the lowest-priority project waits first (within a project the latest start); with no funding declared anywhere there is no constraint.
 import { makeCtx } from './ctx.js';
 import { normalizeMaterials, consumptionEvents, balanceSteps } from './materials.js';
 import { normalizeModel, calcModel } from './costModel.js';
@@ -24,18 +24,18 @@ function viewOf(p, cpm) {
 export function sharedViolation(parts, { materials, financing, horizon }) {
   const info = parts.map(p => { const e = p.project.ext || {}; return { ...p, mats: normalizeMaterials(e.F59), cost: normalizeModel(e.F32, p.project), fund: normalizeFunding(e.F64) }; });
   const opening = {}; // material code -> largest opening declared
-  for (const p of info) for (const m of p.mats.materials) opening[m.code] = Math.max(opening[m.code] || 0, +m.opening || 0);
+  for (const p of info) for (const m of p.mats.materials) { const k = String(m.code).toLowerCase(); opening[k] = Math.max(opening[k] || 0, +m.opening || 0); }
   const funding = []; // [{ day, amount }] absolute day numbers
   if (financing) for (const p of info) for (const f of fundingSchedule(p.fund, isoOf(p.start), horizon)) funding.push({ day: p.start + f.day, amount: f.amount });
   funding.sort((a, b) => a.day - b.day);
   const rankOf = new Map(info.map(p => [p.id, p.rank]));
-  // latest start first, then the lower-priority project (higher rank number), then id
-  const later = (ctx) => (a, b) => (ctx.cpm.S[b.act] || 0) - (ctx.cpm.S[a.act] || 0) || rankOf.get(b.m) - rankOf.get(a.m) || (a.act < b.act ? -1 : 1);
+  // the lower-priority project (higher rank number) first, then latest start, then id
+  const later = (ctx) => (a, b) => rankOf.get(b.m) - rankOf.get(a.m) || (ctx.cpm.S[b.act] || 0) - (ctx.cpm.S[a.act] || 0) || (a.act < b.act ? -1 : 1);
   const pick = (ctx, list) => { const ids = [...new Set(list.sort(later(ctx)).map(x => x.act).filter(Boolean))]; return ids.find(id => isMovable(ctx.byId.get(id))) || ids[0] || null; };
 
   const material = (ctx, views, skip) => {
     const ev = [];
-    for (const v of views) { const byMat = new Map(v.p.mats.materials.map(m => [m.id, m])); for (const e of consumptionEvents(v.p.mats, v.ctx)) { const m = byMat.get(e.mat); if (m) ev.push({ code: m.code, name: m.name, t: v.p.start + e.t, qty: e.qty, act: e.act && v.p.id + '/' + e.act, m: v.p.id }); } }
+    for (const v of views) { const byMat = new Map(v.p.mats.materials.map(m => [m.id, m])); for (const e of consumptionEvents(v.p.mats, v.ctx)) { const m = byMat.get(e.mat); if (m) ev.push({ code: String(m.code).toLowerCase(), name: m.name, t: v.p.start + e.t, qty: e.qty, act: e.act && v.p.id + '/' + e.act, m: v.p.id }); } }
     for (const code of Object.keys(opening).sort()) {
       if (skip.has(code)) continue;
       const mine = ev.filter(e => e.code === code), neg = balanceSteps(mine, opening[code]).find(s => s.bal < -1e-9);

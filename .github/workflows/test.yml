@@ -282,8 +282,25 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm run test:determinism-x
-      # NFR-001 / 002 / 004: the same hashes under other time zones and locales, and the speed budgets (10k CPM 1 s, edit echo 50 ms, RCS 5k x 100 in 5 s)
+      # NFR-004: the same hashes under other time zones and locales. The wall-clock budgets are not part of this matrix (a slow hosted runner would hide the hash result): see nfr-speed
       - run: npm run test:nfr-gates
+        env:
+          NFR_BUDGETS: 'off'
+
+  # NFR-001 / 002: speed budgets (10k CPM 1 s, 100k CPM 10 s, edit echo 50 ms at 5,000 day-grid and 2,000 Spider-minute activities, RCS 5k x 100 in 5 s) on one runner, widened threefold for a shared machine
+  nfr-speed:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:nfr-gates
+        env:
+          NFR_SLACK: '3'
 
   # backups and the concurrent first start of the migrations. The service container is throwaway: its password
   # is not a secret and the database is gone when the job ends.

@@ -5,7 +5,7 @@
 // Reserves (prog.reserves[pool] = { member, units }): the other members see the pool less the held units, the holder sees all of it, and all of them together
 // never pass the pool (a second pool `<id>~rsv` of capacity - units that only the other members' activities also draw on). prog.sharedMaterials /
 // prog.sharedFinancing run the F68 / F64 delay-to-fit loop on the merged network (portfolioShared.js): one stock and one funding line for the programme.
-// Assumptions (ponytail): calendars, horizon basis and weekday come from the earliest-starting member; link lags are taken as day-grid
+// Assumptions (ponytail): the programme grid starts at the earliest member's start date and the defaults of the merged project come from it; link lags are taken as day-grid
 // lags; a member with progress (data date) is refused.
 import { airl, makeOrder, makeCalendar } from '../../engine/engine.js';
 import { dayNum, isoOf } from './portfolio.js';
@@ -21,27 +21,33 @@ export function activityLevel(prog, projects) {
   const start = (m) => dayNum(projects[m.id].startDate || '2024-07-15');
   const base = Math.min(...ms.map(start)), baseM = ms.find(m => start(m) === base), bp = projects[baseM.id];
   const maxOff = Math.max(...ms.map(m => start(m) - base)), H = ms.reduce((s, m) => s + projects[m.id].horizon, 0) + maxOff;
-  const calendars = Object.fromEntries(Object.entries(bp.calendars).map(([id, c]) => [id, makeCalendar(id, c.name, c.week, c.day0, H, { nonWorkDays: c.exceptions, workDays: c.workExceptions })]));
-  const resources = {}, rank = {}, acts = [];
+  const calendars = {}, resources = {}, rank = {}, acts = [];
   for (const m of ms) {
     const p = projects[m.id], off = start(m) - base, id = (a) => m.id + '/' + a;
+    const shift = (l) => (l || []).map(t => t + off);
+    // each member keeps its own calendars (ids `member/id`), moved to the programme grid: weekday of base day 0, exceptions shifted by the member offset
+    for (const [cid, c] of Object.entries(p.calendars || {})) calendars[id(cid)] = makeCalendar(id(cid), c.name, c.week, (((c.day0 - off) % 7) + 7) % 7, H, { nonWorkDays: shift(c.exceptions), workDays: shift(c.workExceptions) });
+    const lost = p.activities.find(a => !calendars[id(a.cal || p.defaultCal)]);
+    if (lost) return { ok: false, error: 'activity ' + m.id + '/' + lost.id + ' uses calendar ' + (lost.cal || p.defaultCal) + ', which its project does not define' };
     rank[m.id] = prog.priority[m.id] == null ? 1e9 : prog.priority[m.id];
     for (const r of p.resources || []) resources[r.id] = resources[r.id] ? { ...resources[r.id], cap: Math.max(resources[r.id].cap, r.cap) } : { ...r };
     for (const a of p.activities) {
       const ex = a.cstr ? DAY_SHIFT(a.cstr, off) : null;
-      acts.push({ ...a, id: id(a.id), preds: a.preds.map(q => ({ ...q, id: id(q.id) })), cstr: ex || (off ? { type: 'SNET', day: off } : a.cstr), cstr2: a.cstr2 ? DAY_SHIFT(a.cstr2, off) : a.cstr2, member: m.id });
+      acts.push({ ...a, id: id(a.id), cal: id(a.cal || p.defaultCal), preds: a.preds.map(q => ({ ...q, id: id(q.id) })), cstr: ex || (off ? { type: 'SNET', day: off } : a.cstr), cstr2: a.cstr2 ? DAY_SHIFT(a.cstr2, off) : a.cstr2, member: m.id });
     }
   }
   for (const [pool, h] of Object.entries(prog.reserves || {})) {
     const r = resources[pool]; if (!r || !(h.member in rank)) continue;
-    const ph = pool + '~rsv'; resources[ph] = { id: ph, name: ph, cap: Math.max(0, r.cap - h.units), rate: 0, phantom: true };
+    const room = Math.max(0, r.cap - h.units), big = acts.find(a => a.member !== h.member && a.req && a.req[pool] > room);
+    if (big) return { ok: false, error: 'the reserve of ' + h.units + ' ' + pool + ' leaves the other projects only ' + room + ', and ' + big.id + ' needs ' + big.req[pool] + ' (lower the reserve)' };
+    const ph = pool + '~rsv'; resources[ph] = { id: ph, name: ph, cap: room, rate: 0, phantom: true };
     for (const a of acts) if (a.member !== h.member && a.req && a.req[pool] > 0) a.req = { ...a.req, [ph]: a.req[pool] };
   }
   const byId = new Map(acts.map(a => [a.id, a]));
   for (const l of prog.links.filter(x => x.kind !== 'carried')) {
     const to = byId.get(l.to.member + '/' + l.to.activity); if (to) to.preds.push({ id: l.from.member + '/' + l.from.activity, type: l.type, lag: l.lag | 0 });
   }
-  const merged = { ...bp, horizon: H, calendars, resources: Object.values(resources), activities: acts, startDate: isoOf(base), dataDate: 0 };
+  const merged = { ...bp, horizon: H, defaultCal: baseM.id + '/' + bp.defaultCal, calendars, resources: Object.values(resources), activities: acts, startDate: isoOf(base), dataDate: 0 };
   const order = makeOrder(merged, 'LST'), pos = new Map(order.map((id, i) => [id, i]));
   order.sort((a, b) => rank[byId.get(a).member] - rank[byId.get(b).member] || pos.get(a) - pos.get(b));
   let res, fit = null;
@@ -59,6 +65,7 @@ export function activityLevel(prog, projects) {
     placements.push({ member: m.id, start: dates[m.id].start, finish: dates[m.id].finish });
   }
   let over = 0;
-  for (const r of merged.resources) { if (r.phantom) continue; const u = res.usage[r.id] || []; for (let t = 0; t < u.length; t++) if (u[t] > r.cap + 1e-9) over++; }
-  return { ok: true, dates, placements, over, S: res.S, F: res.F, ...(fit ? { fit } : {}) };
+  const overBy = {}; // real pool -> days over its capacity on the merged plan (the F75 pool table shows these, not the whole-member profiles)
+  for (const r of merged.resources) { if (r.phantom) continue; const u = res.usage[r.id] || []; overBy[r.id] = 0; for (let t = 0; t < u.length; t++) if (u[t] > r.cap + 1e-9) { over++; overBy[r.id]++; } }
+  return { ok: true, dates, placements, over, overBy, S: res.S, F: res.F, ...(fit ? { fit } : {}) };
 }

@@ -44,6 +44,18 @@ eq(c.S['y/Y1'] >= 3, true, 'a member never starts before its own start date');
 const lk = { ...prog(1, 2), links: [{ id: 'L1', from: { member: 'x', activity: 'X3' }, to: { member: 'y', activity: 'Y1' }, type: 'FS', lag: 0, kind: 'scheduled' }] };
 eq(activityLevel(lk, projects).S['y/Y1'], 7, 'cross-project FS link X3 -> Y1');
 
+// members with their own calendar ids: each keeps its calendar (a 5-day week stays 5-day), no crash
+const wk5 = [1, 1, 1, 1, 1, 0, 0];
+const Z = { ...mk([['Z1', 6, [], 0]]), defaultCal: 'wd5', calendars: { wd5: E.makeCalendar('wd5', '5-day', wk5, 0, H) } };
+Z.activities[0].cal = 'wd5';
+const d = activityLevel(prog(1, 2), { x: X, y: Z });
+eq(d.ok && [d.S['y/Z1'], d.F['y/Z1']], [0, 8], 'a member with another calendar id levels on its own 5-day week (6 working days from Mon 1 Jan end on day 8)');
+const Zbad = { ...Z, activities: [{ ...Z.activities[0], cal: 'nope' }] };
+eq(activityLevel(prog(1, 2), { x: X, y: Zbad }).ok, false, 'an activity naming a calendar its project lacks is refused with an error, not an exception');
+// a later member start moves the weekday: Z starting Sat 6 Jan on a Mon-Fri calendar (day0 5) works on Mon 8 Jan
+const Zs = { ...Z, startDate: '2024-01-06', calendars: { wd5: E.makeCalendar('wd5', '5-day', wk5, 5, H) } };
+eq(activityLevel(prog(1, 2), { x: X, y: Zs }).S['y/Z1'], 7, 'a member starting on a Saturday begins on the Monday (day 7 of the programme)');
+
 // guards
 eq(activityLevel(prog(1, 2), { x: X }).ok, false, 'a member with no project is refused');
 eq(activityLevel(prog(1, 2), { x: X, y: { ...Y, dataDate: 3 } }).ok, false, 'a member with a data date (progress) is refused, not silently shifted');
