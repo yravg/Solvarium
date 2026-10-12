@@ -22,6 +22,7 @@
     "test:g:ui-browser": "node scripts/run-tests.mjs --group ui-browser",
     "test:g:perf": "node scripts/run-tests.mjs --group perf",
     "test:determinism-x": "node scripts/test-determinism-x.mjs",
+    "test:nfr-gates": "node scripts/test-nfr-gates.mjs",
     "test:gap-status": "node scripts/test-gap-status.mjs",
     "test:ci-suites": "node scripts/test-ci-suites.mjs",
     "test:dead": "node scripts/check-dead.mjs",
