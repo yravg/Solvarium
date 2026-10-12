@@ -213,6 +213,7 @@ jobs:
       - run: npm run test:uncertainty
       - run: npm run test:timelapse
       - run: npm run test:portfolio
+      - run: npm run test:portfolio-shared
       - run: npm run test:guards
       - run: npm run test:metrics
       - run: npm run test:scorecard
