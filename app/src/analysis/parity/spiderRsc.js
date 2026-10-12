@@ -695,7 +695,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // Resource-feasible late dates (Bridge probe, 36/36 late starts and finishes of rsc_adv/std/stored): the activities are taken latest levelled finish first and each is
   // placed as late as the resources allow, given the late dates already placed. Mirror of the forward search: a conflict moves the late finish back to the latest late
   // start among the blockers at the last violated instant. Off for a what-if duration (drag needs the finish only). ASSUMED: fixed demands, no availability periods.
-  const feas = !o.dur, lateOcc = new Map();
+  const feas = !o.dur, lateOcc = new Map(), lateU = (a) => (!o.minimizeParallel && o.occupancy === 'work' && a.min != null ? a.min : a.units); // a ranged variable load books its floor, as in the forward pass (RSC23: B shares R with A)
   while (ready.length) {
     let k = ready.length - 1;
     if (feas) for (let j = 0; j < ready.length; j++) { const a = ready[j], b = ready[k]; if (F[a] > F[b] || (F[a] === F[b] && S[a] > S[b])) k = j; }
@@ -721,14 +721,14 @@ export function solveSpiderRsc(net, model, opts = {}) {
             if (!(cap > 0) || !ov.length) continue;
             for (const t of [LS[i], ...ov.map(b => b.ls).filter(x => x > LS[i])].sort((x, y) => y - x)) {
               const act = ov.filter(b => b.ls <= t && b.lf > t);
-              if (act.reduce((q, b) => q + b.u, 0) + a.units > cap + 1e-9) { const m = Math.max(...act.map(b => b.ls)); jump = jump == null ? m : Math.min(jump, m); break; }
+              if (act.reduce((q, b) => q + b.u, 0) + lateU(a) > cap + 1e-9) { const m = Math.max(...act.map(b => b.ls)); jump = jump == null ? m : Math.min(jump, m); break; }
             }
           }
           const nf = jump == null ? null : c.finishAt(c.idx(jump));
           if (nf == null || nf >= LF[i]) break;
           LF[i] = nf; LS[i] = c.add(nf, -d, true);
         }
-        for (const a of assigned[i]) { if (!lateOcc.has(a.res)) lateOcc.set(a.res, []); lateOcc.get(a.res).push({ ls: LS[i], lf: LF[i], u: a.units }); }
+        for (const a of assigned[i]) { if (!lateOcc.has(a.res)) lateOcc.set(a.res, []); lateOcc.get(a.res).push({ ls: LS[i], lf: LF[i], u: lateU(a) }); }
       }
     }
     const rawH = S[i] == null ? 0 : (c.idx(LS[i]) - c.idx(S[i])) / Uh;

@@ -21,6 +21,7 @@ import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { spiderExportFields, spiderSummary } from '../src/analysis/parity/spiderFloats.js';
 import { computeSpiderDrag } from '../src/analysis/parity/spiderDrag.js';
 import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
+import { stepsWork } from '../src/analysis/parity/spiderRsc.js';
 import { spiderLoad } from '../src/io/spider.js';
 
 const DEFAULT_PACK = 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack';
@@ -240,7 +241,7 @@ function compareRsc(L, spj, exp, ctx) {
     const mine = [...run.rows.values()].filter(r => (direct.has(run.net.tasks[r.i].code) || (run.res.assigned[r.i] || []).some(a => a.res === e.Code)) && r.F > r.S);
     if (!mine.length) continue;
     L.date('resource ' + e.Code, 'Start', dt(e.Start), Math.min(...mine.map(r => r.S))); L.date('resource ' + e.Code, 'Fin', dt(e.Fin), Math.max(...mine.map(r => r.F)));
-    const work = mine.reduce((s, r) => { const c = run.net.cals[run.net.tasks[r.i].cal], a = (run.res.assigned[r.i] || []).filter(x => x.res === e.Code).reduce((q, x) => q + x.units, 0); return s + a * (c.idx(r.F) - c.idx(r.S)) / 3600; }, 0);
+    const work = mine.reduce((s, r) => { const c = run.net.cals[run.net.tasks[r.i].cal], a = (run.res.assigned[r.i] || []).filter(x => x.res === e.Code), span = (c.idx(r.F) - c.idx(r.S)) / 3600; return s + a.reduce((q, x) => q + (x.steps ? stepsWork(x.steps).hours : x.units * span), 0); }, 0); // a topped-up variable load works its steps (RSC23)
     L.num('resource ' + e.Code, 'WorkLoadSum', nu(e.WorkLoadSum), work);
   }
   return { n: run.net.tasks.length, notes };
