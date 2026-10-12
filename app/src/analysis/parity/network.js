@@ -188,6 +188,9 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   const U = 3600000 / unit; // units per hour
   const ms = (v) => { const d = parseSpiderDate(v); return d ? d.getTime() : null; };
   const nm = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+  // F69 minimum continuous chunk in units: Hour | Day (a day = the calendar's mean work day); projChunk = the project-wide WORKMIN of source.schedmate.interruptions
+  const chunkU = (n, unit, cal) => Math.round(n * (/^day/i.test(String(unit || 'Hour')) ? (calMeta[cal].hoursPerDay || 8) : 1) * U);
+  const ip = sp.schedmate && sp.schedmate.interruptions, projChunk = ip && ip.mode !== 'off' && ip.minChunk > 0 ? ip : null;
   const rows = (sp.activities || []).filter(a => !SPIDER_VIRTUAL.has(String(a.Code)));
   // Switch and Trigger activities are zero-duration decisions / risk events; the branch they do not take is cancelled (analysis/parity/branches.js, F61)
   const usable = rows;
@@ -278,7 +281,7 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
       dur: durU, actStart, actEnd, cstr: cancelled ? [] : cstr, extES: null, extLF: null, ...(cancelled ? { cancelled: true } : {}),
       // F69: Split = Yes (the levelling may interrupt it, when the project allows interruptions), its minimum continuous chunk
       // (f_InterruptNotLong in f_InterruptNotLongUnit Hour | Day, in units), f_ContinuousWork = Yes (no calendar break inside the activity)
-      ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.round(nm(a.f_InterruptNotLong) * (/^day/i.test(String(a.f_InterruptNotLongUnit || 'Hour')) ? (calMeta[cal].hoursPerDay || 8) : 1) * U) } : {}),
+      ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.max(chunkU(nm(a.f_InterruptNotLong), a.f_InterruptNotLongUnit, cal), projChunk ? chunkU(projChunk.minChunk, projChunk.minChunkUnit, cal) : 0) } : {}),
       ...(String(a.f_ContinuousWork) === 'Yes' ? { continuous: true } : {}),
       ownCal: calFor([known(a.Calen) || projCalCode]), // the activity's own calendar without its resources' (the drag calendar, spiderDrag.js)
       spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, prior: nm(a.Prior), alap: String(a.Alap || 'ASAP'), calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },

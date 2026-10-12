@@ -44,6 +44,12 @@ export function occupiedDays(cal, s, d) {
   return out;
 }
 
+/** the working days a placed activity holds: the pieces of a split (res.pieces, P1) when it has them, else a run of d working days from s */
+const daysOf = (plan, id, cal, s, d) => {
+  const pc = plan.pieces && plan.pieces[id];
+  return pc ? cal.workList.filter(t => pc.some(([x, y]) => t >= x && t < y)) : occupiedDays(cal, s, d);
+};
+
 const remainOf = (a) => (statusOf(a) === 'Active' ? Math.max(0, a.remain == null ? a.dur : a.remain) : a.dur);
 
 /** the precedence date of one activity in a plan: each link's implied start, the data date, the early constraints */
@@ -103,7 +109,7 @@ function resourceReason(project, plan, byId, a, ev, evIndex) {
     for (const id of before) {
       const b = byId.get(id), u = b && b.req && b.req[rid]; if (!u || !(b.dur > 0) || plan.S[id] === undefined) continue;
       if (statusOf(b) === 'Complete') continue;
-      const days = occupiedDays(calOf(project, b), plan.S[id], remainOf(b));
+      const days = daysOf(plan, id, calOf(project, b), plan.S[id], remainOf(b));
       if (days.includes(t)) out.push({ id, name: b.name, units: u, from: plan.S[id], to: plan.F[id] });
     }
     return out;
@@ -136,7 +142,7 @@ function resourceReason(project, plan, byId, a, ev, evIndex) {
   const blockers = [...seen.values()].sort((x, y) => y.to - x.to || x.id.localeCompare(y.id));
   const lo = Math.max(0, ev.precStart - 2), hi = ev.start + 2;
   const histogram = [];
-  for (let t = lo; t <= hi; t++) histogram.push({ day: t, used: usedAt(rid, t), work: !!cal.isWork[t], mine: t >= ev.start && occupiedDays(cal, ev.start, d).includes(t) ? best.units : 0 });
+  for (let t = lo; t <= hi; t++) histogram.push({ day: t, used: usedAt(rid, t), work: !!cal.isWork[t], mine: t >= ev.start && daysOf(plan, a.id, cal, ev.start, d).includes(t) ? best.units : 0 });
   return { resource: rid, name: r.name || rid, cap: r.cap, units: best.units, conflictDay: best.t, used: usedAt(rid, best.t), blockers, freeFrom: ev.start, windowFrom: from, histogram };
 }
 
@@ -160,7 +166,7 @@ export function workingIntervals(project, plan, id) {
   let days;
   if (st === 'Complete' || (st === 'Active' && a.actStart != null)) {
     days = []; for (let t = (a.actStart == null ? S : a.actStart); t < F; t++) if (cal.isWork[t]) days.push(t);
-  } else days = occupiedDays(cal, S, remainOf(a));
+  } else days = daysOf(plan, id, cal, S, remainOf(a));
   const hpd = cal.hoursPerDay || 8, runs = [];
   for (const t of days) {
     const last = runs[runs.length - 1];

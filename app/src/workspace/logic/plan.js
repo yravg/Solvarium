@@ -45,7 +45,7 @@ export function usageOf(app, which) {
   if (which === 'leveled') {
     const lv = app.leveled; if (!lv || !lv.usage) return null;
     const run = app.spiderRunOf ? app.spiderRunOf(lv) : null;
-    return { kind: 'leveled', engine: run ? 'spider-rsc' : 'airl', usage: lv.usage, S: lv.S, F: lv.F, makespan: lv.makespan, day0 };
+    return { kind: 'leveled', engine: run ? 'spider-rsc' : 'airl', usage: lv.usage, S: lv.S, F: lv.F, makespan: lv.makespan, day0, ...(!run && lv.pieces ? { pieces: lv.pieces } : {}) };
   }
   if (spiderOn(app) && app.project.spiderSource) {
     const a = spiderAnalysis(app.project);
