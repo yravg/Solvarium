@@ -102,8 +102,8 @@ function optionsOf(row) {
 // ---------------------------------------------------------------------------------------------------------------- the two engines
 const carried = (rows, col, gui) => rows.length > 0 && col in rows[0] && (gui || rows.some(r => r[col] !== ''));
 
-function projectRow(dir) { // the project line of obs_cont (Level 1)
-  const t = table(dir, 'obs_cont');
+function projectRow(dir) { // the project line (Level 1) of wbs_cont = the activity structure (obs_cont is the resource structure: it only spans the activities with resources)
+  const t = table(dir, 'wbs_cont') || table(dir, 'obs_cont');
   return t && (t.find(r => r.Level === '1') || t[0]) || null;
 }
 
