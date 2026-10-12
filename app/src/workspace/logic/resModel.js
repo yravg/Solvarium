@@ -112,7 +112,7 @@ export function readResources(project) {
     const perHour = costs ? costs.reduce((s, c) => s + c.perHour, 0) : (r.rate || 0) / (hpd || 8);
     return {
       id: r.id, name: r.name, color: r.color, cap, capDay: r.cap, rate: r.rate || 0, perHour,
-      numPlan: row ? (num(row.NumPlan) || num(row.Number) || r.cap) : r.cap, numFact: row && row.NumFact !== undefined && row.NumFact !== '' ? num(row.NumFact) : null, // NumPlan / NumFact of the Spider file
+      numPlan: row ? (row.NumPlan !== undefined && row.NumPlan !== '' ? num(row.NumPlan) : (num(row.Number) || r.cap)) : r.cap, numFact: row && row.NumFact !== undefined && row.NumFact !== '' ? num(row.NumFact) : null, // NumPlan / NumFact of the Spider file
       costs: costs || [{ comp: 'Hire', perHour }], costsSet: !!costs,
       calendar, use: row ? str(row.f_UseInSched, 'Yes') !== 'No' : e.use !== false,
       type: e.type || P6_TYPE[r.type] || 'labour', typeSet: !!(e.type || P6_TYPE[r.type]), pool: str(e.pool), peak: e.peak !== false, aggregate: e.aggregate !== false,

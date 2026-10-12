@@ -201,8 +201,8 @@ export function spiderModelExt(sp, project) {
       const name = str(h.Name, type), byFormula = yes(h.ByFormula, false), useFilter = yes(h.f_UseFilter, false);
       if (dup.length) warnings.push(`${pre}Objects: ${dup.length} objects are included more than once (several parents) in the structure ${name}, the first parent is kept (${dup.slice(0, 5).join(', ')}${dup.length > 5 ? ', ...' : ''})`);
       // the nodes are kept as Spider exported them; rebuilding them from the formula or the filter needs Spider's own field and filter definitions
-      if (byFormula || useFilter) warnings.push(`${pre}: the structure ${name} is built by ${byFormula ? 'formula' : 'filter'} in Spider, it is kept as the exported nodes`);
-      if (nodes.length) structures.push({ code, name, type, kind: 'manual', nodes, ...(yes(h.RespStruct, false) ? { main: true } : {}), ...(byFormula || useFilter ? { spider: { byFormula, useFilter, filterCode: str(h.f_FilterCode), fieldCodes: str(h.FieldCodes) } } : {}) });
+      if (byFormula || useFilter) warnings.push(`${pre}: the structure ${name} is built by ${byFormula ? 'formula' + (str(h.Formula) ? ' (' + str(h.Formula) + ')' : '') : 'filter'} in Spider, it is kept as the exported nodes`);
+      if (nodes.length) structures.push({ code, name, type, kind: 'manual', nodes, ...(yes(h.RespStruct, false) ? { main: true } : {}), ...(byFormula || useFilter ? { spider: { byFormula, useFilter, filterCode: str(h.f_FilterCode), fieldCodes: str(h.FieldCodes), formula: str(h.Formula) } } : {}) });
     }
   }
   if (structures.length) { ext.F21 = { structures }; mark('obs', 'obsCont', 'obsObjects', 'rbs', 'rbsCont', 'rbsObjects', 'mbs', 'mbsCont', 'mbsObjects'); imported.push('obs'); }

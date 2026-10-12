@@ -1,7 +1,7 @@
 // Parity chain "structs" (PRD 12, W-09 / W-10 / W-11): structures by formula (ByFormula), the saved filter of a structure by fields (f_UseFilter),
 // the main structure (RespStruct), one parent per activity in a structure, and the PBS as a selectable structure.
 // Spider statements this suite follows (Spider's own messages and script help): "RespStruct - main"; "%s is main structure. It must be complete!";
-// "The main structure must be complete. Objects cannot be excluded from it."; "%s became main"; "%s is included in %s more than once! It will be
+// "The main structure must be complete. Objects cannot be excluded from it." (which objects it counts is not documented: see the RespStruct test); "%s became main"; "%s is included in %s more than once! It will be
 // excluded from %s!"; "Object %s is already in structure %s!"; PROJSETSTRUCTCREATECODES (FILTER, SKIPBLANK). Every number is hand-computed from the
 // Riverside demo (durations: A4 8, A7 9, A8 8, A14 10, A15 9, A16 8, A18 9, A19 8, A21 8, A23 8, A28 9 are >= 8 days: 11 activities; 19 are shorter).
 // No client data. Usage: node scripts/test-parity-structs.mjs
@@ -78,24 +78,39 @@ t('W-09 f_UseFilter: a structure by fields takes only the activities that pass i
   eq(ST.treeOf(both.project, byCode(both.project, both.code)).nodes.reduce((s, x) => s + x.acts.length, 0), 11, 'field filter and saved filter both apply');
 });
 
-t('W-09 RespStruct: one main structure per type; it must be complete; objects cannot be excluded from it', () => {
+t('W-09 f_UseFilter: a saved filter on a CPM-derived field (critical) selects the same activities as in F24', () => {
+  const sv = FB.saveFilter(P0, 'Crit', { conds: [{ field: 'critical', op: '=', value: 'Yes' }] });
+  const pf = { ...P0, ext: { ...(P0.ext || {}), F24: sv } };
+  const want = FB.evalFilter(pf, FB.savedOf(pf)[0].def, { E, cpm: E.solveCPM(pf), day0: Date.UTC(2024, 6, 15) }).count;
+  ok(want > 0 && want < 30, 'F24 selects ' + want + ' of 30 activities as critical');
+  const r = fields(pf, 'Critical only', { fields: ['type'], useFilter: true, filterName: 'Crit' });
+  const tr = ST.treeOf(r.project, byCode(r.project, r.code));
+  eq(tr.nodes.reduce((s, x) => s + x.acts.length, 0) + ' ' + tr.loose.length, want + ' ' + (30 - want), 'the structure holds the same ' + want + ' activities; the others are outside');
+});
+
+t('W-09 RespStruct: one main structure per type; no per-activity completeness (a real export has a main OBS that lists resources only)', () => {
   const a = ST.addStructure(P0, { name: 'OBS A', type: 'OBS' });
   let p = ST.addNode(a.project, a.code, { name: 'All' }).project;
-  const inc = ST.setMainStructure(p, a.code);
-  ok(inc.error && /29|30/.test(inc.error) && /complete/i.test(inc.error), 'an incomplete structure cannot be main: ' + inc.error);
+  // ASSUMED: no completeness check. A real export (Thesis_Bridge_CPM) has obs RespStruct=Yes whose obs_obj lists 3 resources and no activity
+  ok(!ST.setMainStructure(p, a.code).error, 'an OBS with no activity in its nodes can be main');
+  const rs = SP.spiderToProject(build({ acts: [act('A', 8), act('B', 8)], links: [link('A', 'B')], over: {
+    obs: [{ Code: 'O', Name: 'Org', RespStruct: 'Yes' }], obsCont: [{ StructCode: 'O', Code: 'o1', Name: 'Team', Level: '1' }],
+    obsObjects: [{ StructCode: 'O', ObjCode: 'R1', ParentCode: 'o1' }, { StructCode: 'O', ObjCode: 'R2', ParentCode: 'o1' }],
+  } })).project;
+  const ro = rs.ext.F21.structures.find(s => s.type === 'OBS');
+  ok(ro.main === true && ST.treeOf(rs, ro).loose.length === 2, 'imported OBS: main, both activities are outside its nodes');
+  ok(!ST.setMainStructure(rs, ro.code).error, 'setMainStructure on that same OBS succeeds: ' + (ST.setMainStructure(rs, ro.code).error || ''));
   for (const x of P0.activities) p = R(ST.assignMember(p, a.code, x.id, 'OBS1'));
   const p1 = R(ST.setMainStructure(p, a.code));
-  ok(byCode(p1, a.code).main === true, 'complete: now main');
-  const ex = ST.assignMember(p1, a.code, 'A5', '');
-  ok(ex.error && /excluded|complete/i.test(ex.error), 'an object cannot be excluded from the main structure: ' + ex.error);
-  ok(!ST.assignMember(p1, a.code, 'A5', 'OBS1').error, 'moving it within the structure is fine');
+  ok(byCode(p1, a.code).main === true, 'now main');
+  ok(!ST.assignMember(p1, a.code, 'A5', '').error, 'an activity can leave a main structure (no completeness rule)');
+  ok(!ST.assignMember(p1, a.code, 'A5', 'OBS1').error, 'and move back');
   // a second OBS: becoming main takes the flag from the first (one main per type)
   const b = ST.addStructure(p1, { name: 'OBS B', type: 'OBS' });
   let pb = ST.addNode(b.project, b.code, { name: 'Everything' }).project;
   for (const x of P0.activities) pb = R(ST.assignMember(pb, b.code, x.id, 'OBS1'));
   const p2 = R(ST.setMainStructure(pb, b.code));
   eq(byCode(p2, a.code).main + ' ' + byCode(p2, b.code).main, 'false true', 'OBS B became main, OBS A is no longer');
-  ok(!ST.assignMember(p2, a.code, 'A5', '').error, 'the old main structure accepts exclusions again');
   // a structure of another type keeps its own main
   const m = ST.addStructure(p2, { name: 'MBS A', type: 'MBS' });
   const p3 = R(ST.setMainStructure(m.project, m.code));
@@ -132,7 +147,7 @@ t('W-10 one parent per activity in a structure (Spider: "included more than once
 
 t('W-09 RespStruct on import: the head marked main is the main WBS; the others become additional WBS structures; flags are kept', () => {
   const spj = build({ acts: [act('A', 8), act('B', 8)], links: [link('A', 'B')], over: {
-    wbs: [{ Code: 'X', Name: 'Alt', RespStruct: 'No', ByFormula: 'Yes', f_UseFilter: 'Yes', f_FilterCode: 'F1', FieldCodes: 'Disc' }, { Code: 'M', Name: 'Main', RespStruct: 'Yes' }],
+    wbs: [{ Code: 'X', Name: 'Alt', RespStruct: 'No', ByFormula: 'Yes', f_UseFilter: 'Yes', f_FilterCode: 'F1', FieldCodes: 'Disc', Formula: 'Discipline + "-" + Zone' }, { Code: 'M', Name: 'Main', RespStruct: 'Yes' }],
     wbsCont: [{ StructCode: 'X', Code: 'x1', Name: 'Alt node', Level: '1' }, { StructCode: 'M', Code: 'm1', Name: 'Real phase', Level: '1' }],
     wbsObjects: [{ StructCode: 'X', ObjCode: 'A', ParentCode: 'x1' }, { StructCode: 'X', ObjCode: 'B', ParentCode: 'x1' }, { StructCode: 'M', ObjCode: 'A', ParentCode: 'm1' }, { StructCode: 'M', ObjCode: 'B', ParentCode: 'm1' }],
     rbs: [{ Code: 'R', Name: 'Risks', RespStruct: 'Yes' }], rbsCont: [{ StructCode: 'R', Code: 'r1', Name: 'All risks', Level: '1' }],
@@ -142,7 +157,7 @@ t('W-09 RespStruct on import: the head marked main is the main WBS; the others b
   eq(project.activities.find(a => a.id === 'A').wbs, 'Real phase', 'the main WBS is the RespStruct head');
   const alt = project.ext.F21.structures.find(s => s.name === 'Alt');
   ok(alt && alt.type === 'WBS' && alt.nodes[0].objs.join() === 'A,B' && !alt.main, 'the other WBS head is an additional WBS structure, not main');
-  ok(alt.spider && alt.spider.byFormula && alt.spider.useFilter && alt.spider.filterCode === 'F1' && alt.spider.fieldCodes === 'Disc', 'its ByFormula / f_UseFilter / f_FilterCode / FieldCodes are kept as the Spider record');
+  ok(alt.spider && alt.spider.byFormula && alt.spider.useFilter && alt.spider.filterCode === 'F1' && alt.spider.fieldCodes === 'Disc' && alt.spider.formula === 'Discipline + "-" + Zone', 'its ByFormula / f_UseFilter / f_FilterCode / FieldCodes / Formula are kept as the Spider record');
   eq(project.ext.F21.structures.find(s => s.name === 'Risks').main, true, 'RespStruct Yes on an RBS head -> main');
   eq(mainWbsCode({ wbs: [], wbsCont: [{ StructCode: 'Q' }] }), 'Q', 'no head: the structure of the first node row');
   eq(mainWbsCode({}), null, 'nothing: null');

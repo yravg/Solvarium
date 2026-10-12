@@ -36,8 +36,15 @@ export const validIso = (s) => ISO.test(s || '') && !isNaN(Date.parse(s + 'T00:0
 // ---------------------------------------------------------------- Save without costs
 // Cost-bearing data of the day-grid project: resource rates, day cost and delay penalty, activity cost, crash costs, and the cost records of the
 // cost screens (project.ext keys), the fixed cost of an activity, the cost per hour of a resource (F17), material prices and delivered costs (F59), and the actual
-// costs of the performance archive. The Spider source never holds costs (io/spider.js drops them).
+// costs of the performance archive, the costs and materials of the phases (F21 attrs), the cost per day of an availability period (F57) and the values of
+// the user fields with the cost role (F49). The Spider source never holds costs (io/spider.js drops them). Not swept: F36 / F66 comparison and Monte Carlo
+// results are figures computed from the costs, they are not edited cost data.
 export const COST_EXT_KEYS = ['F32', 'F58', 'F64', 'F73'];
+const mapVals = (o, f) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, f(v, k)]));
+const phaseEntries = (project) => Object.values((project.ext && project.ext.F21 && project.ext.F21.attrs) || {}).flatMap(nodes => Object.values(nodes || {})).filter(at => at && ((at.costs || []).length || (at.mats || []).length));
+const availCosts = (project) => Object.values((project.ext && project.ext.F57 && project.ext.F57.avail) || {}).flat().filter(p => p && p.cost != null && p.cost !== '');
+const costRoleCodes = (project) => ((project.ext && project.ext.F49 && project.ext.F49.fields) || []).filter(f => f.role === 'cost').map(f => f.code);
+const costRoleValues = (project) => Object.values((project.ext && project.ext.F49 && project.ext.F49.values) || {}).filter(v => v && costRoleCodes(project).some(c => v[c] != null && v[c] !== ''));
 export function costFields(project) {
   const out = [], acts = project.activities || [];
   const rated = (project.resources || []).filter(r => +r.rate > 0);
@@ -54,6 +61,9 @@ export function costFields(project) {
   if (hire.length) out.push({ id: 'resCost', field: 'Resource cost per hour', count: hire.length, sample: hire.slice(0, 3).map(([id]) => id).join(', ') });
   const mat = project.ext && project.ext.F59, priced = mat ? (mat.materials || []).filter(m => +m.price > 0).length + Object.keys(mat.prices || {}).length + (mat.actuals || []).filter(a => a.cost != null).length + Object.keys(mat.budgets || {}).length : 0;
   if (priced) out.push({ id: 'matPrice', field: 'Material prices, costs and budgets', count: priced, sample: '' });
+  const ph = phaseEntries(project); if (ph.length) out.push({ id: 'phaseCost', field: 'Phase costs and materials', count: ph.length, sample: '' });
+  const av = availCosts(project); if (av.length) out.push({ id: 'availCost', field: 'Cost per day of availability periods', count: av.length, sample: '' });
+  const uc = costRoleValues(project); if (uc.length) out.push({ id: 'userCost', field: 'Values of the cost user fields', count: uc.length, sample: costRoleCodes(project).join(', ') });
   const ext = COST_EXT_KEYS.filter(k => project.ext && project.ext[k] != null);
   if (ext.length) out.push({ id: 'ext', field: 'Cost records', count: ext.length, sample: ext.join(', ') });
   const arch = project.ext && project.ext.F34 && Array.isArray(project.ext.F34.archive) ? project.ext.F34.archive : [];
@@ -65,6 +75,9 @@ export function stripCosts(project) {
   const ext = { ...(project.ext || {}) };
   for (const k of COST_EXT_KEYS) delete ext[k];
   if (ext.F17 && ext.F17.res) ext.F17 = { ...ext.F17, res: Object.fromEntries(Object.entries(ext.F17.res).map(([id, r]) => { const { costs, ...rest } = r || {}; return [id, rest]; })) };
+  if (ext.F21 && ext.F21.attrs) ext.F21 = { ...ext.F21, attrs: mapVals(ext.F21.attrs, nodes => mapVals(nodes, ({ costs, mats, ...rest } = {}) => rest)) };
+  if (ext.F57 && ext.F57.avail) ext.F57 = { ...ext.F57, avail: mapVals(ext.F57.avail, ps => (ps || []).map(({ cost, ...rest }) => rest)) };
+  if (ext.F49 && ext.F49.values && costRoleCodes(project).length) { const cs = costRoleCodes(project); ext.F49 = { ...ext.F49, values: mapVals(ext.F49.values, v => Object.fromEntries(Object.entries(v || {}).filter(([c]) => !cs.includes(c)))) }; }
   if (ext.F59) ext.F59 = { ...ext.F59, materials: (ext.F59.materials || []).map(m => ({ ...m, price: 0 })), prices: {}, budgets: {}, actuals: (ext.F59.actuals || []).map(({ cost, ...rest }) => rest) };
   if (ext.F34 && Array.isArray(ext.F34.archive)) ext.F34 = { ...ext.F34, archive: ext.F34.archive.map(p => ({ ...p, rows: (p.rows || []).map(r => { const { actualCost, matCost, ...rest } = r; return rest; }) })) };
   const out = {
