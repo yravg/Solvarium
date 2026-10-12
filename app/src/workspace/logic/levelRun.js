@@ -30,8 +30,9 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   // Previous version: a chosen version of the project is read from the store first (async), then this runs again with it as o.previous; none chosen = the plan on screen
   if (rcs.method === 'previous' && rcs.previousVersion && !o.previous) {
     let off = false, inner = null;
-    resolvePrevious(app, rcs, profile).then(p => { if (!off) inner = startLevel(api, rcs, hooks, { ...o, previous: p }); });
-    return { mode: 'pending', cancel() { off = true; if (inner) inner.cancel(); } };
+    const stop = (extra) => { off = true; if (hooks.onDone) hooks.onDone({ status: 'aborted', method: rcs.method, ...extra }); }; // the run ends once, as in the other modes
+    resolvePrevious(app, rcs, profile).then(p => { if (off) return; try { inner = startLevel(api, rcs, hooks, { ...o, previous: p }); } catch (e) { stop({ error: String((e && e.message) || e) }); } });
+    return { mode: 'pending', cancel() { if (inner) inner.cancel(); else if (!off) stop({ cancelled: true }); } };
   }
   const prev = rcs.method === 'previous' ? o.previous || screenPrevious(app, profile) : null;
   const m = rcsMethod(rcs.method, profile, { previous: !!prev && !prev.error });
@@ -44,7 +45,7 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   const record = (extra) => {
     const k = extra.status === 'ok' ? 'level' : undefined, ev = evaluate(app, { kind: k });
     const lw = extra.status === 'ok' && app.spiderRunOf ? (app.spiderRunOf(app.leveled) || {}).limitWarnings : null; // starts a stock or funding limit could not hold back (RCS-004, MAT-003)
-    const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, ...(lw && lw.length ? { warnings: lw.length, limitWarnings: lw } : {}), ...(calc.chainPeaks ? { peaks: peaksOf(app, k) } : {}), ...(calc.chainCosts && extra.status === 'ok' ? { costs: costsOf(app, k) } : {}) };
+    const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, ...(lw && lw.length ? { limitWarnings: lw } : {}), ...(calc.chainPeaks ? { peaks: peaksOf(app, k) } : {}), ...(calc.chainCosts && extra.status === 'ok' ? { costs: costsOf(app, k) } : {}) };
     return o.log ? o.log.push(r) : r;
   };
   const pre = evaluate(app);

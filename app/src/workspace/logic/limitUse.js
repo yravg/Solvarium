@@ -59,16 +59,20 @@ export function limitsForEngine(limits, api, { materials = false, funding: fund 
   };
   const events = consumptionEvents(mats, ctx);
   const derived = [];
-  if (materials) for (const mat of mats.materials) { // ASSUMED: consumption only; supply made by activities (negative F59 quantities) is not credited
+  if (materials) for (const mat of mats.materials) { // an activity's net quantity: > 0 is drawn at its start, < 0 (supply it makes) is credited at its finish (ASSUMED, spiderRsc.js)
     const use = {};
-    for (const e of events) if (e.mat === mat.id && e.act && e.qty > 0) use[e.act] = (use[e.act] || 0) + num(e.qty);
-    if (!Object.keys(use).length) continue;
+    for (const e of events) if (e.mat === mat.id && e.act) use[e.act] = (use[e.act] || 0) + num(e.qty);
+    if (!Object.values(use).some(v => v > 0)) continue;
     const steps = mats.deliveries.filter(d => d.mat === mat.id && validIso(d.date)).map(d => ({ at: isoToMs(d.date), add: num(d.qty) }));
     derived.push({ id: 'stock:' + mat.code, use, cumulative: true, periods: stepPeriods(num(mat.opening), steps) });
   }
   if (fund) {
-    const use = funding(), t0 = isoToMs(startIso), steps = fundingSchedule(normalizeFunding(ext('F64')), startIso, 3650).map(f => ({ at: t0 + f.day * 86400000, add: f.amount }));
-    if (steps.length && Object.keys(use).length) derived.push({ id: 'funds', use, cumulative: true, periods: stepPeriods(0, steps) });
+    // expense plus the money an activity brings in (a negative cost on a funding component, FIN-002: credited at its finish, ASSUMED); the F64 tranches and the periodic limit are dated supply.
+    // With expense and no source at all the cap is 0 and every start warns, never a silent no-op.
+    const use = { ...funding() }, t0 = isoToMs(startIso), steps = fundingSchedule(normalizeFunding(ext('F64')), startIso, 3650).map(f => ({ at: t0 + f.day * 86400000, add: f.amount }));
+    const src = new Set(cost.components.filter(c => c.funding).map(c => c.id));
+    for (const ln of calcModel(cost, ctx, { materials: mats }).lines) if (ln.act && src.has(ln.comp) && ln.total < 0) use[ln.act] = (use[ln.act] || 0) + ln.total;
+    if (Object.values(use).some(v => v > 0)) derived.push({ id: 'funds', use, cumulative: true, periods: stepPeriods(0, steps) });
   }
   return [...L.map(l => {
     let use = {};
