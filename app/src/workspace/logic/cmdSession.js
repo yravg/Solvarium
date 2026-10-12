@@ -25,6 +25,7 @@ import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
 import { parityHandlers } from './cmdParity.js';
+import { schedHandlers } from './cmdSched.js';
 import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
 
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
@@ -113,27 +114,25 @@ export function createSession(env = {}) {
     }
     S.cost = null; return S.plan;
   };
-  const dayOrder = (P) => {
-    if ((S.sched.TYPE || 'STANDARD').toUpperCase() === 'OPTIM') {
-      const opt = E.createOptimizer(P, { objective: 'time', seed: cfg.seed, iters: cfg.iters }), target = opt.total ?? cfg.iters;
+  const dayOrder = (P, spec) => {
+    if (spec.search) {
+      const opt = E.createOptimizer(P, { objective: 'time', seed: cfg.seed, iters: cfg.iters * (spec.deep ? 4 : 1) }), target = opt.total ?? cfg.iters;
       while (opt.iter < target) opt.step();
       return { order: opt.best.order, optimized: true };
     }
     return { order: E.makeOrder(P, 'LST'), optimized: false };
   };
+  const sched = schedHandlers({ S, E, cur, edit, fail });
   const calcSchedRes = (warn) => {
-    const P = cur(), notes = [];
-    const optim = (S.sched.TYPE || 'STANDARD').toUpperCase() === 'OPTIM';
-    if (S.sched.DIRFORW && /^N/i.test(S.sched.DIRFORW)) warn.push('DIRFORW : N (backward scheduling) is not modelled: forward scheduling is used');
-    if (engineOf(P, warn) === 'spider') {
-      let field = 'start'; if (S.sched.PRIOR) { const f = S.sched.PRIOR.charAt(0).toLowerCase() + S.sched.PRIOR.slice(1); if (LEVEL_FIELDS.includes(f)) field = f; else warn.push('PRIOR : ' + S.sched.PRIOR + ' is not a priority field of the levelling: "start" is used'); }
-      const direction = /^N/i.test(S.sched.ORDERASC || 'Y') ? 'desc' : 'asc';
-      const run = runSpiderLevel(sourceFor(P), { variant: optim ? 'best' : 'advance', field, direction });
+    const P = cur(), notes = [], engine = engineOf(P, warn), spec = sched.levelSpec(P, engine, warn);
+    if (engine === 'spider') {
+      const run = runSpiderLevel(sourceFor(P), spec);
       if (!run.ok) fail('Spider RSC failed: ' + run.error);
       if (run.picked) notes.push('the best priority variant: ' + run.picked.field + ' ' + run.picked.direction);
-      S.plan = { kind: 'rsc', engine: 'spider', finish: fmtMs(run.finish), wd: run.summary.durPlanD, critical: run.resourceCritical, run, picked: run.picked || null, optim };
+      S.lastRun = { code: S.code, run };
+      S.plan = { kind: 'rsc', engine: 'spider', finish: fmtMs(run.finish), wd: run.summary.durPlanD, critical: run.resourceCritical, run, picked: run.picked || null, optim: spec.variant !== 'advance' };
     } else {
-      const { order, optimized } = dayOrder(P);
+      const { order, optimized } = dayOrder(P, spec);
       const capOverride = S.resSel ? Object.fromEntries((P.resources || []).filter(r => !S.resSel.includes(r.id)).map(r => [r.id, 1e9])) : undefined;
       const plan = E.airl(P, order, capOverride ? { capOverride } : {});
       const again = E.airl(P, order, capOverride ? { capOverride } : {});
@@ -223,12 +222,6 @@ export function createSession(env = {}) {
     },
     PROJPORTFOLIOCONSOLIDATE: () => consolidateTo(false),
     PROJPORTFOLIOCONSOLIDATENEW: () => consolidateTo(true),
-    PROJSETSCHED: (st) => {
-      Object.assign(S.sched, st.opts); const w = [], notes = [];
-      const t = (S.sched.TYPE || 'STANDARD').toUpperCase(); if (!['STANDARD', 'OPTIM'].includes(t)) { w.push('TYPE : ' + S.sched.TYPE + ' is not modelled: STANDARD is used'); S.sched.TYPE = 'STANDARD'; }
-      const used = ['TYPE', 'DIRFORW', 'PRIOR', 'ORDERASC'], other = Object.keys(st.opts).filter(k => !used.includes(k)); if (other.length) notes.push('kept, not used by the levelling: ' + other.join(', '));
-      return { warnings: w, notes };
-    },
     PROJSETSCHEDRESALL: () => { S.resSel = null; return {}; },
     PROJSETSCHEDRES: (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id), bad = st.pos.filter(c => !ids.includes(c)); S.resSel = st.pos.filter(c => ids.includes(c)); return { warnings: bad.map(c => 'no resource ' + c) }; },
     PROJSETCALCRES: (st) => { S.calcRes = { all: /^Y/i.test(st.opts.ALL || 'N') }; return {}; },
@@ -344,6 +337,7 @@ export function createSession(env = {}) {
       return { notes: [n + ' resource dependencies created as finish-to-start links'] };
     },
   };
+  Object.assign(KNOWN, sched.handlers);
   Object.assign(KNOWN, parityHandlers({ S, E, cfg, cur, edit, openProject, calcSched, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }));
   KNOWN.PROJSETCALCRESRES = (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id); S.calcResSel = st.pos.filter(c => ids.includes(c)); return { warnings: st.pos.filter(c => !ids.includes(c)).map(c => 'no resource ' + c) }; };
   KNOWN.SM_FIXSKILLS = () => {

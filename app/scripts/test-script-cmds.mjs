@@ -259,6 +259,134 @@ await t('PROJCALCPROBMC: Monte Carlo probability of the target finish', () => {
   eq(entryOf('PROJCALCPROBMC').status, 'implemented', 'registry: implemented');
 });
 
+// ---------------------------------------------------------------- PROJSETSCHED and the five selectors (PROJSETSCHEDCOST, COSTCENT, MAT, MATCENT, MATSET)
+// Spider synthetic project (scripts/spider-synth.mjs, Mon 2024-01-01 08:00, calendar Mon-Fri 8-12 + 13-17): A 16 h, B 16 h, C 16 h, D 8 h; A>B, A>C, B>D, C>D.
+// RES: B and C share the resource R2 (1 unit): B first (earlier code), C after it, 7 working days, finish Tue 2024-01-09 17:00.
+// FREE: no resource; 5 working days, finish Fri 2024-01-05 17:00. With a limit of 500 in 2024-01-01 .. 2024-01-05 and B, C drawing 500 each at their start
+// (Wed 2024-01-03), C jumps to the end of the period (Fri 2024-01-05): C Fri + Mon, D Tue 2024-01-09 17:00 = 7 working days.
+const { build, act, link } = await import('./spider-synth.mjs');
+const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.js');
+const { mainTree, MAIN } = await import('../src/workspace/logic/structures.js');
+const HEAD = 'SETFILEEXPIMP (TEXT : in, DATEORDER : MDY);\nCREATEPROJFILE ();\n';
+const synth = (res) => {
+  const sp = build({ acts: [act('A', 16), act('B', 16), act('C', 16), act('D', 8)], links: [link('A', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'D')],
+    over: res ? { resources: [{ Code: 'R2', Name: 'Crew', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'B', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'C', ResCode: 'R2', Number: '1', Load: '100' }] } : {} });
+  const files = {}; for (const [n, x] of Object.entries(spiderJsonToTables(sp, 'MDY'))) files['in/syn_' + n + '.txt'] = [x.fields.join('\t'), ...x.rows.map(r => r.join('\t'))].join('\r\n') + '\r\n';
+  return files;
+};
+const spSess = (res, patch) => { // the project is opened by the script; `patch` changes it (the Spider source stays)
+  const s = createSession({ E, fs: memFs(synth(res)), now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana' });
+  s.run(HEAD); if (patch) { const st = s.state; st.project = patch(st.project); st.open[st.code].project = st.project; }
+  return s;
+};
+const lim = (extra) => ({ id: 'L1', kind: 'funding', cumulative: false, periods: [{ from: '2024-01-01', to: '2024-01-05', cap: 500 }], ...extra });
+const fundPatch = (P) => ({ ...P, ext: { ...(P.ext || {}), F18: { limits: [lim()] }, F32: { components: [
+  { id: 'FX', code: 'FX', name: 'Fixed', basis: 'fixed', unitCost: 1, sched: true }, { id: 'OTH', code: 'OTH', name: 'Other', basis: 'fixed', unitCost: 1, sched: true }],
+  entries: [{ id: 'E1', comp: 'FX', kind: 'activity', obj: 'B', fix: 500 }, { id: 'E2', comp: 'FX', kind: 'activity', obj: 'C', fix: 500 }],
+  ...{} }, F58: { centres: [{ id: 'G1', code: 'CAPEX', name: 'Capex', members: [{ type: 'component', id: 'FX' }] }, { id: 'G2', code: 'OPEX', name: 'Opex', members: [{ type: 'component', id: 'OTH' }] },
+    { id: 'G3', code: 'ALL', name: 'All', members: [], derived: [{ centre: 'G1', sign: 1 }, { centre: 'G2', sign: 1 }] }] } } });
+const matPatch = (P) => ({ ...P, ext: { ...(P.ext || {}), F18: { limits: [lim({ id: 'L2', kind: 'material', mat: 'M1' })] }, F59: {
+  materials: [{ id: 'M1', code: 'CEM', name: 'Cement' }, { id: 'M2', code: 'STL', name: 'Steel' }], sets: [{ id: 'S1', code: 'KIT', name: 'Kit', members: ['M1'] }, { id: 'S2', code: 'KIT2', name: 'Kit 2', members: ['M2'] }],
+  centres: [{ id: 'G1', code: 'DEPOT', name: 'Depot', members: ['M1'] }, { id: 'G2', code: 'YARD', name: 'Yard', members: ['M2'] }],
+  entries: [{ id: 'N1', mat: 'M1', kind: 'activity', obj: 'B', mode: 'fixed', qty: 500 }, { id: 'N2', mat: 'M1', kind: 'activity', obj: 'C', mode: 'fixed', qty: 500 }] } } });
+const levelled = (s, script) => { const r = s.run(script + '\nPROJCALCSCHEDRES ();'); const x = rep(r, 'PROJCALCSCHEDRES'); return { r, x, run: s.state.plan && s.state.plan.run }; };
+const msg = (r) => r.log.map(e => (e.message || '') + ' ' + (e.warnings || []).join(' ')).join(' | ');
+
+await t('PROJSETSCHED: every key is checked, nothing is kept from a refused statement', () => {
+  for (const [bad, re] of [['TYPE : BOGUS', /TYPE/], ['DIRFORW : MAYBE', /DIRFORW/], ['PRIORPHASE : 2', /PRIORPHASE/], ['WORKMINDUR : -1', /WORKMINDUR/], ['WORKMINDUR : abc', /WORKMINDUR/], ['COST : X', /COST/]]) {
+    const s = spSess(true), r = s.run('PROJSETSCHED (TYPE : OPTIM, ' + bad + ');');
+    ok(r.exit === 2 && re.test(msg(r)), 'refused: ' + bad);
+    eq(s.state.sched, {}, '  and nothing of that statement is kept');
+  }
+  const s = spSess(true); const r = s.run('PROJSETSCHED (TYPE : PREVVER, PRIORPHASE : y, WORKMINDUR : 3);');
+  eq([s.state.sched.TYPE, s.state.sched.PRIORPHASE, s.state.sched.WORKMINDUR], ['PREVVERSION', 'Y', 3], 'PREVVER (the spelling of the Spider text) is PREVVERSION, Y / N are upper case, WORKMINDUR is a number');
+  ok(r.exit === 1 && /WORKMINDUR/.test(msg(r)), 'WORKMINDUR above 0 has no engine behind it: kept, and the run warns');
+  eq(entryOf('PROJSETSCHED').status, 'implemented', 'registry: implemented');
+});
+
+await t('PROJSETSCHED on the Spider profile: STANDARD, ADVANCED, OPTIM, OPTIMPLUS', () => {
+  const a = levelled(spSess(true), '');
+  eq([a.x.makespan, a.x.finish, a.run.links.map(l => l.pred + '>' + l.succ), a.run.options.variant], [7, '2024-01-09 17:00', ['B>C'], 'advance'], 'default: B first, 7 wd');
+  const adv = levelled(spSess(true), 'PROJSETSCHED (TYPE : ADVANCED);');
+  eq([adv.x.makespan, adv.run.options.variant], [7, 'advance'], 'ADVANCED runs the same kernel as STANDARD (the Advanced method is the same pass in this engine)');
+  const opt = levelled(spSess(true), 'PROJSETSCHED (TYPE : OPTIM);');
+  eq([opt.x.makespan, opt.run.options.variant, !!opt.run.picked], [7, 'best', true], 'OPTIM: the best of the priority variants');
+  const plus = levelled(spSess(true), 'PROJSETSCHED (TYPE : OPTIMPLUS);');
+  eq([plus.x.makespan, plus.run.options.variant], [7, 'optimise'], 'OPTIMPLUS: the variants plus the local search (ASSUMED reading of "Optimization+")');
+});
+
+await t('PROJSETSCHED: PRIORPHASE, PRIOROPER, MINPARALL, PREVVER reach the Spider levelling', () => {
+  const phased = (P) => { // B in phase Ph1, C in phase Ph2 with priority 10 (higher goes first)
+    const Q = { ...P, activities: P.activities.map(x => (x.id === 'B' ? { ...x, wbs: 'Ph1' } : x.id === 'C' ? { ...x, wbs: 'Ph2' } : x)) }, n = mainTree(Q).nodes.find(z => z.path === 'Ph2');
+    return { ...Q, ext: { ...(Q.ext || {}), F21: { attrs: { [MAIN]: { [n.code]: { priority: 10 } } } } } };
+  };
+  const p = levelled(spSess(true, phased), 'PROJSETSCHED (PRIORPHASE : Y);');
+  eq([p.run.links.map(l => l.pred + '>' + l.succ), p.x.makespan], [['C>B'], 7], 'PRIORPHASE : Y: the phase with priority 10 levels first, C before B, still 7 wd');
+  const q = levelled(spSess(true, phased), 'PROJSETSCHED (PRIORPHASE : N);');
+  eq(q.run.links.map(l => l.pred + '>' + l.succ), ['B>C'], 'PRIORPHASE : N: the phase priority is not used');
+  const none = levelled(spSess(true), 'PROJSETSCHED (PRIORPHASE : Y);');
+  ok(none.r.exit === 1 && /PRIORPHASE/.test(msg(none.r)) && none.run.links[0].pred === 'B', 'no phase has a priority: the run says so and levels as usual');
+  const op = levelled(spSess(true), 'PROJSETSCHED (PRIOROPER : Y, MINPARALL : Y);');
+  eq([op.run.options.priorityModel, op.run.options.minimizeParallel], [{ effective: true }, true], 'PRIOROPER : Y is the effective-priority model, MINPARALL : Y minimises parallel work');
+  // PREVVER: the order of the previous levelling is kept, although the options now say B first
+  const s = spSess(true, phased);
+  s.run('PROJSETSCHED (PRIORPHASE : Y);\nPROJCALCSCHEDRES ();');
+  const pv = levelled(s, 'PROJSETSCHED (TYPE : PREVVER, PRIORPHASE : N);');
+  eq([pv.run.links.map(l => l.pred + '>' + l.succ), pv.x.makespan, pv.r.exit], [['C>B'], 7, 0], 'PREVVER starts from the previous levelling: C stays before B');
+  const first = levelled(spSess(true), 'PROJSETSCHED (TYPE : PREVVER);');
+  ok(first.r.exit === 2 && /earlier PROJCALCSCHEDRES/.test(msg(first.r)), 'PREVVER without an earlier PROJCALCSCHEDRES: an error, not a silent standard run');
+  const cold = levelled(spSess(true), 'PROJSETSCHED (PRIORPHASE : Y, ORDERASC : N, PRIOR : AsapFin);');
+  ok(cold.r.exit === 1 && cold.run.options.field === 'asapFinish' && cold.run.options.direction === 'desc', 'PRIOR and ORDERASC still choose the sort field and direction');
+});
+
+await t('PROJSETSCHED on the day grid: what the engine has runs, what it has not is an error or a warning', () => {
+  const day = (script) => { const { s } = sess(chain()); const r = s.run(script + '\nPROJCALCSCHEDRES ();'); return { r, x: rep(r, 'PROJCALCSCHEDRES') }; };
+  eq([day('PROJSETSCHED (TYPE : STANDARD);').r.exit, day('PROJSETSCHED (TYPE : OPTIM);').r.exit, day('PROJSETSCHED (TYPE : OPTIMPLUS);').r.exit], [0, 0, 0], 'STANDARD, OPTIM (memetic) and OPTIMPLUS (memetic, four times the iterations: ASSUMED) run');
+  for (const ty of ['ADVANCED', 'PREVVER']) { const r = day('PROJSETSCHED (TYPE : ' + ty + ');').r; ok(r.exit === 2 && /Spider/.test(msg(r)), ty + ': an error that names the Spider profile, not a silent standard run'); }
+  const w = day('PROJSETSCHED (MINPARALL : Y, PRIORPHASE : Y, PRIOROPER : Y);').r;
+  ok(w.exit === 1 && /MINPARALL/.test(msg(w)) && /PRIORPHASE/.test(msg(w)) && /PRIOROPER/.test(msg(w)), 'MINPARALL, PRIORPHASE, PRIOROPER are Spider-profile options: kept, and the run says they are not applied');
+  const k = day('PROJSETSCHED (SPLITDIS : Y, WORKMINDUR : 4, IGNFACTLINK : Y, PRIORPOOL : P1);').r;
+  ok(k.exit === 1 && /SPLITDIS/.test(msg(k)) && /WORKMINDUR/.test(msg(k)) && /IGNFACTLINK/.test(msg(k)) && /PRIORPOOL/.test(msg(k)), 'switches without an engine behind them are named, not hidden in a note');
+  const off = day('PROJSETSCHED (SPLITDIS : N, WORKMINDUR : 0, DETAIL : N);').r;
+  eq(off.exit, 0, 'the same keys switched off change nothing and need no warning');
+});
+
+await t('PROJSETSCHEDCOST / COSTCENT / COST : N - funding limits (F18) with the cost components of the levelling', () => {
+  const base = levelled(spSess(false), '').x;
+  eq([base.makespan, base.finish], [5, '2024-01-05 17:00'], 'no limit: 5 wd');
+  const lv = (script) => levelled(spSess(false, fundPatch), script);
+  const a = lv('');
+  eq([a.x.makespan, a.x.finish, a.run.options.limits.length], [7, '2024-01-09 17:00', 1], 'limit 500, B and C draw 500 each: C waits for the end of the period, 7 wd');
+  eq(lv('PROJSETSCHED (COST : N);').x.makespan, 5, 'COST : N: the funding limit is not part of the levelling');
+  const sel = lv('PROJSETSCHEDCOST (OTH);');
+  eq([sel.x.makespan, sel.r.exit], [5, 0], 'PROJSETSCHEDCOST (OTH): only OTH counts, B and C draw nothing, no delay');
+  const sel2 = lv('PROJSETSCHEDCOST (OTH);\nPROJSETSCHEDCOST (FX);');
+  eq(sel2.x.makespan, 7, 'PROJSETSCHEDCOST (FX) after it: FX counts again');
+  eq(lv('PROJSETSCHEDCOSTCENT (OPEX);').x.makespan, 5, 'PROJSETSCHEDCOSTCENT (OPEX): the centre holds the component OTH only, no delay');
+  eq(lv('PROJSETSCHEDCOSTCENT (CAPEX);').x.makespan, 7, 'PROJSETSCHEDCOSTCENT (CAPEX) holds FX: delay');
+  eq(lv('PROJSETSCHEDCOSTCENT (ALL);').x.makespan, 7, 'a derived centre (ALL = CAPEX + OPEX) counts its parts');
+  const s = spSess(false, fundPatch); s.run('PROJSETSCHEDCOST (OTH);');
+  eq(s.state.project.ext.F32.components.map(c => [c.id, c.sched]), [['FX', false], ['OTH', true]], 'the selection is the use-in-scheduling flag of the F32 components (it is saved with the project)');
+  for (const bad of ['PROJSETSCHEDCOST (NOPE);', 'PROJSETSCHEDCOSTCENT (NOPE);']) { const r = spSess(false, fundPatch).run(bad); ok(r.exit === 2 && /NOPE/.test(msg(r)), 'refused: ' + bad); }
+  for (const c of ['PROJSETSCHEDCOST', 'PROJSETSCHEDCOSTCENT']) eq(entryOf(c).status, 'implemented', 'registry: ' + c + ' implemented');
+});
+
+await t('PROJSETSCHEDMAT / MATCENT / MATSET - material limits (F18) with the selected materials of the levelling', () => {
+  const lv = (script) => levelled(spSess(false, matPatch), script);
+  eq(lv('').x.makespan, 7, 'limit 500 of cement, B and C use 500 each: 7 wd');
+  eq(lv('PROJSETSCHED (MAT : N);').x.makespan, 5, 'MAT : N: material limits are not part of the levelling');
+  eq([lv('PROJSETSCHEDMAT (STL);').x.makespan, lv('PROJSETSCHEDMAT (CEM);').x.makespan], [5, 7], 'PROJSETSCHEDMAT: only a selected material limits (STL: no, CEM: yes)');
+  eq([lv('PROJSETSCHEDMATSET (KIT2);').x.makespan, lv('PROJSETSCHEDMATSET (KIT);').x.makespan], [5, 7], 'PROJSETSCHEDMATSET: the materials of the set');
+  eq([lv('PROJSETSCHEDMATCENT (YARD);').x.makespan, lv('PROJSETSCHEDMATCENT (DEPOT);').x.makespan], [5, 7], 'PROJSETSCHEDMATCENT: the materials of the centre');
+  for (const bad of ['PROJSETSCHEDMAT (NOPE);', 'PROJSETSCHEDMATSET (NOPE);', 'PROJSETSCHEDMATCENT (NOPE);']) { const r = spSess(false, matPatch).run(bad); ok(r.exit === 2 && /NOPE/.test(msg(r)), 'refused: ' + bad); }
+  for (const c of ['PROJSETSCHEDMAT', 'PROJSETSCHEDMATSET', 'PROJSETSCHEDMATCENT']) eq(entryOf(c).status, 'implemented', 'registry: ' + c + ' implemented');
+});
+
+await t('F18 limits on the day grid: named as not applied', () => {
+  const { s } = sess(chain({ ext: { F18: { limits: [lim()] } } })), r = s.run('PROJCALCSCHEDRES ();');
+  ok(r.exit === 1 && /Spider profile/.test(msg(r)), 'the day-grid levelling has no funding / material limit: the run says so');
+});
+
 // ---------------------------------------------------------------- end
 console.log('\n' + passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);
