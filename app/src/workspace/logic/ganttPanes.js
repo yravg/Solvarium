@@ -203,14 +203,14 @@ export function userFieldPanel(project, cpm, uf, code) {
   return { series: [{ name: def.name || def.code, color: '#7D5BA6', pts: v.map((q, t) => ({ t, v: q })) }] };
 }
 /**
- * Cash flow: the cumulative expense of the cost pane, the cumulative funding (F64: tranches not tied to an activity, plus the periodic limit) and their difference.
+ * Cash flow: the cumulative expense of the cost pane, the cumulative funding (F64: every tranche, plus the periodic limit) and their difference.
  * ASSUMED: a tranche tied to an activity is already a negative line in the cost, so it is not counted twice; funding counts from its NET day, the expense (as the cost pane) from the data date.
  */
 export function cashFlowPanel(project, cpm, priced, startIso) {
   const cost = costPanel(project, cpm, priced, true);
   if (!cost.series) return cost;
   const f64 = (project.ext && project.ext.F64) || {}, expense = cost.series[0].pts, last = expense[expense.length - 1].t;
-  const money = fundingSchedule({ ...f64, tranches: (f64.tranches || []).filter(x => !x.act) }, startIso, last);
+  const money = fundingSchedule(f64, startIso, last);
   if (!money.length) return { note: 'no funding' };
   const funding = expense.map(({ t }) => ({ t, v: money.reduce((s, m) => s + (m.day <= t ? m.amount : 0), 0) }));
   return { series: [{ name: 'Expense', color: '#D9482B', pts: expense }, { name: 'Funding', color: '#2F6B4F', pts: funding },

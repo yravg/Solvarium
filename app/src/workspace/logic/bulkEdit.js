@@ -5,7 +5,7 @@
 import { applyProps, propsOf } from './activityProps.js';
 import { cloneProject, cloneAct, defaultNewActivity, nextActivityId } from './projectEdit.js';
 import { catalog, editCell, editText, rowsOf } from './tableEngine.js';
-import { extOf, setUserValue } from './userFields.js';
+import { extOf, setUserValue, changeApply } from './userFields.js';
 import { applyStructural } from '../../agent/agent.js';
 
 /** A typed selection: "A4..A9, A12" or "A4-A9" (ranges in project order) -> ids in project order; unknown ids are reported. */
@@ -73,7 +73,17 @@ export function columnMatches(view, project, key, ids, opts, ctx = {}) {
 export function replaceColumn(view, project, key, ids, opts, ctx = {}) {
   const f = catalog(view, project, ctx).find(x => x.key === key);
   if (!f || !f.editable) return { project, changed: 0, errors: [(f ? f.name : key) + ' is computed: it cannot be changed'] };
-  return editAll(view, project, columnMatches(view, project, key, ids, opts, ctx).map(c => [c.id, key, c.after]), ctx);
+  const ms = columnMatches(view, project, key, ids, opts, ctx);
+  // Change values (whole cell) on a user field is SP-12-08: it honours the field's flag and, on an enum, retires the old option and adds the new one (changeApply), as the F49 tab does.
+  if (view === 'activities' && f.uf && opts.whole === 'cell') {
+    if (f.uf.changeInTables === false) return { project, changed: 0, errors: [f.name + ' is not open to Change values in tables'] };
+    if (f.uf.type === 'enum') {
+      const pairs = new Map(); for (const m of ms) { const k = m.before + '\u0000' + m.after; if (!pairs.has(k)) pairs.set(k, { m, ids: [] }); pairs.get(k).ids.push(m.id); }
+      let p = project; for (const { m, ids } of pairs.values()) p = changeApply(p, f.uf.code, m.before, m.after, ids); // one call per from/to pair so the old option retires once nothing holds it
+      return { project: p, changed: ms.length, errors: [] };
+    }
+  }
+  return editAll(view, project, ms.map(c => [c.id, key, c.after]), ctx);
 }
 /** Replace the given matches (all of them, or one for Replace). Returns { project, changed, errors }. */
 export function replaceMatches(project, matches) {

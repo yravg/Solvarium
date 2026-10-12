@@ -12,6 +12,10 @@ import { PANELS, normalizeSettings, ZOOMS } from '../src/analysis/gantt/settings
 import { buildTiers, nonWorkBands } from '../src/analysis/gantt/timescale.js';
 import { materialPanel, userFieldPanel, cashFlowPanel, statusLine, linkFilterText, paneAxis } from '../src/workspace/logic/ganttPanes.js';
 import { makeCtx } from '../src/workspace/logic/ctx.js';
+import { linkTranches } from '../src/workspace/logic/fundingActs.js';
+import { seedModel } from '../src/workspace/logic/costModel.js';
+import { emptyFunding, addTranche } from '../src/workspace/logic/finance.js';
+import { priceProject } from '../src/analysis/timecost/costs.js';
 import { computeTable } from '../src/workspace/logic/userFields.js';
 import { wsWindowActions } from '../src/state/wsWindows.js';
 import { seriesPath } from '../src/analysis/gantt/resource.js';
@@ -67,13 +71,18 @@ console.log('user field pane (hand-computed)');
 console.log('cash flow pane (hand-computed)');
 {
   // cost: A 40 fixed (20 a day, days 0-1), B 60 (20 a day, days 2-4): cumulative 0 20 40 60 80 100 at t = 0..5; funding 100 from day 1, 50 from day 3
-  const F64 = { tranches: [{ id: 'F1', date: '2024-07-16', amount: 100, act: null }, { id: 'F2', date: '2024-07-18', amount: 50, act: null }, { id: 'F3', date: '2024-07-17', amount: 999, act: 'FUND1' }], limit: { amount: 0, period: 'month' } };
-  const p = mini({ F64 }), cpm = E.solveCPM(p), priced = { A: { td: 0, fixed: 40 }, B: { td: 60, fixed: 0 } };
+  // the tranches are linked to funding milestones by the real linkTranches, the cost comes from the real priceProject (F42, which never reads F32): a linked tranche is in neither the cost nor the F32 line the pane sees, so it must count as funding
+  const p0 = mini({}); let fund = emptyFunding();
+  for (const [date, amount] of [['2024-07-16', 100], ['2024-07-18', 50], ['2024-07-17', 999]]) fund = addTranche(fund, { date, amount }).model;
+  const lk = linkTranches(p0, seedModel(p0), fund, START), F64 = { ...lk.fund, limit: { amount: 0, period: 'month' } };
+  ok(lk.fund.tranches.every(t => t.act), 'every tranche is tied to a milestone');
+  const p = { ...lk.project, ext: { F64 } }, cpm = E.solveCPM(p);
+  const priced = priceProject(p, cpm, { lumpSums: [{ act: 'A', amount: 40 }, { act: 'B', amount: 60 }] }, null).per;
   const r = cashFlowPanel(p, cpm, priced, START);
   const by = Object.fromEntries(r.series.map(s => [s.name, s.pts.map(q => q.v)]));
   eq(by.Expense, [0, 20, 40, 60, 80, 100], 'expense: the cumulative cost (the S-curve of the cost pane)');
-  eq(by.Funding, [0, 100, 100, 150, 150, 150], 'funding: unlinked tranches only, from their NET day (a tranche tied to an activity is already in the cost)');
-  eq(by.Balance, [0, 80, 60, 90, 70, 50], 'balance = funding - expense');
+  eq(by.Funding, [0, 100, 1099, 1149, 1149, 1149], 'funding: every tranche, linked ones too, from their NET day (day 1: 100, day 2: +999, day 3: +50)');
+  eq(by.Balance, [0, 80, 1059, 1089, 1069, 1049], 'balance = funding - expense');
   eq(cashFlowPanel(p, cpm, null, START).note, 'cost not set up (F42)', 'no cost: the same note as the cost panes');
   eq(cashFlowPanel(mini({}), cpm, priced, START).note, 'no funding', 'cost but no funding: a note, not a flat line');
   // negative values: the axis and the path use the lowest value

@@ -241,7 +241,7 @@ function builtins() {
     mk({ id: 'windows-all', group: 'window', keys: ['Shift+F5', 'Ctrl+F5'], run: (app) => app.wsOpen('U02') }),
     mk({ id: 'project-window', group: 'window', keys: ['F2', 'Ctrl+Alt+U'], covers: 'U01', owner: 'shell', run: (app) => app.wsOpen('U01') }),
     mk({ id: 'next-view', group: 'window', keys: ['F6'], owner: 'shell', run: null }),
-    mk({ id: 'prev-view', group: 'window', keys: ['Shift+F6'], owner: 'shell', run: null }),
+    mk({ id: 'prev-view', group: 'window', keys: ['Ctrl+F6', 'Shift+F6'], owner: 'shell', run: null }),
     mk({ id: 'maximise', group: 'window', keys: ['Alt+Shift+Enter'], owner: 'shell', run: null }),
   ];
 }

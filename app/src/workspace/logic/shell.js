@@ -45,7 +45,7 @@ export function matchShellKey(e) {
   if (k === 'F2' && !c && !a && !s) return 'project-window';
   if ((c && s && !a && (k === 'W' || k === 'w')) || (c && a && !s && (k === 'U' || k === 'u'))) return 'project-window'; // Ctrl+Shift+P is the command palette (KEY-002)
   if (a && s && !c && e.code && /^Digit[1-6]$/.test(e.code)) return 'group-' + e.code.slice(5);
-  if (k === 'F6' && !a) return s ? 'prev-view' : 'next-view';
+  if (k === 'F6' && !a) return s || c ? 'prev-view' : 'next-view'; // Spider: Next F6, Previous Ctrl+F6 (Shift+F6 kept as the usual reverse)
   if (k === 'F11' && !c && !a && !s) return 'home';
   if (k === 'F5' && !c && !a && !s) return 'maximise-ui';
   if (c && a && !s && (k === 's' || k === 'S')) return 'save-layout';
