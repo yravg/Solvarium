@@ -14,6 +14,7 @@ import { spiderExportFields } from '../src/analysis/parity/spiderFloats.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
+const jeq = (a, b, m) => eq(JSON.stringify(a), JSON.stringify(b), m);
 const t = (name, fn) => { console.log(name); try { fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')); } };
 const eq = (a, b, m) => ok(a === b, `${m}${a === b ? '' : `  [got ${a}, want ${b}]`}`);
 
@@ -96,6 +97,20 @@ t('LNK-005 modes: all = in-progress only, exceptInProgress = none (ASSUMED)', ()
   const o = (restoreBroken) => spiderF19Options({ ext: { F19: { restoreBroken } } }).restoreBroken;
   eq([o('none'), o('inProgress'), o('all'), o('exceptInProgress')].join(','), ',inProgress,inProgress,', 'F19 record -> net.options.restoreBroken');
   eq(normalizeCalcOptions({ restoreBroken: 'all' }).restoreBroken + ' ' + normalizeCalcOptions({ restoreBroken: 'exceptInProgress' }).restoreBroken + ' ' + normalizeCalcOptions({ restoreBroken: 'bogus' }).restoreBroken, 'all exceptInProgress none', 'the F19 record keeps the four modes');
+});
+
+t('SCH-002 day grid: backward from a target finish and global ALAP are opt-in; the ASAP network and the default call do not change', () => {
+  const H = 60, wk7 = [1, 1, 1, 1, 1, 1, 1];
+  const proj = () => ({ key: 'custom', name: 't', unit: 'd', horizon: H, defaultCal: 'c', calendars: { c: E.makeCalendar('c', '7 days', wk7, 0, H) }, resources: [], dayCost: 0, deadlineWd: null, penaltyPerDay: 0, currency: '',
+    activities: [{ id: 'A', dur: 2 }, { id: 'B', dur: 1 }, { id: 'C', dur: 1, preds: [{ id: 'A', type: 'FS', lag: 0 }] }].map(a => ({ preds: [], req: {}, crash: null, cal: 'c', name: a.id, ...a })) });
+  const base = E.solveCPM(proj());
+  jeq([base.S.A, base.S.B, base.S.C, base.makespan, base.placed || null], [0, 0, 2, 3, null], 'default: A 0-2, B 0-1, C 2-3, no placed');
+  const alap = E.solveCPM(proj(), { asap: 'alap' });
+  jeq([alap.placed.S.A, alap.placed.S.B, alap.placed.S.C, alap.S.B, alap.TF.B], [0, 2, 2, 0, 2], 'alap: B placed at its late start 2, the ASAP network and its float (2) stay');
+  const back = E.solveCPM(proj(), { direction: 'backward', targetFinish: 6 });
+  jeq([back.TF.A, back.TF.B, back.placed.S.A, back.placed.S.B, back.placed.S.C, back.placed.makespan], [3, 5, 3, 3, 5, 6], 'backward from day 6: A late start 3, so the project starts day 3 and B (parallel) starts there too');
+  eq(E.solveCPM(proj(), { direction: 'backward' }).placed.S.A, 0, 'backward without a target: the forward finish is the target, the start stays at the data date');
+  eq(E.solveCPM(proj(), { targetFinish: 6 }).TF.A, 0, 'a target without direction backward is ignored');
 });
 
 console.log(`\n${fails ? '✗' : '✓'} fix-cpm suite: ${passes} passed, ${fails} failed`);
