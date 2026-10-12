@@ -144,6 +144,7 @@ jobs:
       - run: npm run test:probe-cpmB
       # RSC probe fixes (Prior propagation, Load 0, partial Load packing, resource-order late dates): hand-built cases, no owner files
       - run: npm run test:probe-rscB
+      - run: npm run test:probe-mode
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj

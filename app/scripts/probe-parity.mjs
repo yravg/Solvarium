@@ -91,8 +91,8 @@ function optionsOf(row) {
   const priorOper = kv.PRIOROPER ? kv.PRIOROPER === 'Y' : !/noprior/.test(run);
   const field = kv.PRIOR ? SCRIPT_FIELD[kv.PRIOR] : 'start';
   if (kv.PRIOR && !field) unmodelled.push(`PRIOR: ${kv.PRIOR} (the engine's priority fields are Start, AlapStart, AsapStart, AlapFin, AsapFin, DurPlan)`);
-  for (const [k, v, why] of [['PRIORPHASE', 'Y', 'phase priority needs the phase values of the project'], ['DIRFORW', 'N', 'backward levelling'], ['SPLITDIS', 'Y', 'splitting disabled'], ['WORKMIN', 'Y', 'work minimisation'],
-    ['IGNFACTLINK', 'Y', 'ignore links of actual dates'], ['WITHOUTFLOAT', 'Y', 'calculation without floats'], ['PRIORPOOL', 'Y', 'skill pool priority'], ['MINPARALL', 'N', 'parallel minimisation off: only a variable workload (Variable = Yes) differs, which needs the variable-workload solver']]) if (kv[k] === v) unmodelled.push(`${k}: ${v} (${why})`);
+  for (const [k, v, why, applies = true] of [['PRIORPHASE', 'Y', 'phase priority needs the phase values of the project'], ['DIRFORW', 'N', 'backward levelling (the backward CPM is modelled: DirTime, sprj tag 0x54)', /rsc/.test(row.run_mode)], ['SPLITDIS', 'Y', 'splitting disabled'], ['WORKMIN', 'Y', 'work minimisation'],
+    ['IGNFACTLINK', 'Y', 'ignore links of actual dates'], ['WITHOUTFLOAT', 'Y', 'the rsc comparison scores no extended float family, so the blanks are not checked here (the CPM engine blanks them: cpm probes)', /rsc/.test(row.run_mode)], ['PRIORPOOL', 'Y', 'skill pool priority'], ['MINPARALL', 'N', 'parallel minimisation off: only a variable workload (Variable = Yes) differs, which needs the variable-workload solver']]) if (applies && kv[k] === v) unmodelled.push(`${k}: ${v} (${why})`);
   // MINPARALL Y is the batch default of every run; the engine's minimizeParallel is an assumed sequence rule for variable workloads (RCS-013), not what Spider does on fixed loads
   if (kv.MINPARALL === 'Y') assumed.push('MINPARALL Y not passed to the engine (it is the default of every run; minimizeParallel is an assumed rule for variable workloads)');
   if (/^reconstructed/.test(row.settings_source || '')) assumed.push('options reconstructed from the pipeline (not the executed script): the PROJSETSCHED line may differ from what the GUI run used');
@@ -102,22 +102,26 @@ function optionsOf(row) {
 // ---------------------------------------------------------------------------------------------------------------- the two engines
 const carried = (rows, col, gui) => rows.length > 0 && col in rows[0] && (gui || rows.some(r => r[col] !== ''));
 
-// the project line: the main WBS root (wbs_cont Level 1) covers every activity; obs_cont (the resource organisation) holds only the activities that have resources
-// (CPM10_pct_lag: obs_cont Fin = the one activity with a resource, wbs_cont Fin = the project finish), so it is the fallback
+// The project line (Level 1) of wbs_cont = the WHOLE project. obs_cont is the organisation structure: it holds only the activities that have a responsible / resource
+// (probes MODE10 cpm_detail, RSC33 cpm_bwd: the activity without a resource is missing from its dates), so it is the fallback only for files without wbs_cont.
 function projectRow(dir) {
-  for (const name of ['wbs_cont', 'obs_cont']) {
-    const t = table(dir, name), r = t && (t.find(x => x.Level === '1') || t[0]);
-    if (r && r.AsapStart) return r;
-  }
+  for (const f of ['wbs_cont', 'obs_cont']) { const t = table(dir, f), r = t && (t.find(x => x.Level === '1') || t[0]); if (r && r.AsapFin) return r; }
   return null;
 }
 
 function compareCpm(L, spj, exp, ctx) {
-  const net = networkFromSpider(spj, { unit: 1000 }), res = solveTimeCpm(net);
+  const net = networkFromSpider(spj, { unit: 1000 });
+  // DIRFORW N = backward scheduling from the project DirTime (SCH-002; DirTime is unix seconds like CurTime, the engine works in ms)
+  if (ctx.opt.kv.DIRFORW === 'N') { net.options.direction = 'backward'; if (spj.project && spj.project.DirTime != null) net.options.targetFinish = Number(spj.project.DirTime) * 1000; }
+  // WITHOUTFLOAT Y: the engine blanks the extended float families (spiderExportFields) and the harness scores those blanks against the export
+  if (ctx.opt.kv.WITHOUTFLOAT === 'Y') net.options.withoutFloat = true;
+  const res = solveTimeCpm(net);
   if (!res.ok) throw new Error('CPM failed: ' + res.error);
   const byCode = new Map(exp.map(r => [r.Code, r]));
   const gui = ctx.gui;
-  const fam = { super: carried(exp, 'ReservSuperH', gui), neg: carried(exp, 'f_ReservNegStartH', gui), days: carried(exp, 'f_ReservNumDays', gui), type: carried(exp, 'f_CritType', gui), drag: carried(exp, 'f_DRAGH', gui) };
+  // WITHOUTFLOAT Y (probe MODE09): Spider calculates only the total / finish float, NumDays, critical and DRAG; every other float family and f_CritType are blank, not zero
+  const nf = ctx.opt.kv.WITHOUTFLOAT === 'Y', BLANK = ['f_FreeReservH', 'f_FreeReservD', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_ReservNegFinH', 'f_ReservNegFinD', 'f_ReservNegStartH', 'f_ReservNegStartD', 'f_CritType'];
+  const fam = { free: !nf, super: !nf && carried(exp, 'ReservSuperH', gui), neg: !nf && carried(exp, 'f_ReservNegStartH', gui), days: carried(exp, 'f_ReservNumDays', gui), type: !nf && carried(exp, 'f_CritType', gui), drag: carried(exp, 'f_DRAGH', gui) };
   const drag = fam.drag ? computeSpiderDrag(net) : null;
   net.tasks.forEach((t, i) => {
     const e = byCode.get(t.code); if (!e) { L.same(t.code, 'present in export', 'yes', 'no'); return; }
@@ -129,9 +133,10 @@ function compareCpm(L, spj, exp, ctx) {
     // a started activity: Spider's Start is the ACTUAL start (FactStart); AsapStart is where the remaining work starts (probe cpm_v2_check 1km_road drl / pnd)
     const ps = t.status === 'Active' && t.actStart != null ? t.actStart : res.placed ? res.placed.ES[i] : res.ES[i], pf = res.placed ? res.placed.EF[i] : res.EF[i];
     L.date(t.code, 'Start', dt(e.Start), ps); L.date(t.code, 'Fin', dt(e.Fin), pf);
-    const hs = ['Reserv', 'ReservD', 'ReservFinH', 'ReservFinD', 'f_FreeReservH', 'f_FreeReservD', ...(fam.super ? ['ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD'] : []),
+    const hs = ['Reserv', 'ReservD', 'ReservFinH', 'ReservFinD', ...(fam.free ? ['f_FreeReservH', 'f_FreeReservD'] : []), ...(fam.super ? ['ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD'] : []),
       ...(fam.neg ? ['f_ReservNegFinH', 'f_ReservNegFinD', 'f_ReservNegStartH', 'f_ReservNegStartD'] : []), ...(fam.days ? ['f_ReservNumDays', 'f_ReservFinNumDays'] : []), 'NumDays'];
     for (const k of hs) L.num(t.code, k, nu(e[k]) ?? (k in e ? 0 : null), x[k]);
+    if (nf) for (const k of BLANK) if (k in e) L.same(t.code, k + ' (blank)', e[k], x[k] == null ? '' : x[k]);
     L.same(t.code, 'f_Critical', e.f_Critical === '1' ? '1' : '', x.f_Critical);
     if (fam.type) L.same(t.code, 'f_CritType', e.f_CritType, x.f_CritType);
     if (drag && drag.ok) { L.num(t.code, 'f_DRAGH', nu(e.f_DRAGH) ?? 0, drag.hours[i] ?? 0); L.num(t.code, 'f_DRAGD', nu(e.f_DRAGD) ?? 0, drag.days[i] ?? 0); }
@@ -193,12 +198,9 @@ function compareRsc(L, spj, exp, ctx) {
     if (dragMap) { const g = dragMap.get(t.code); L.num(t.code, 'f_DRAGH', nu(e.f_DRAGH) ?? 0, g ? g.h : 0); L.num(t.code, 'f_DRAGD', nu(e.f_DRAGD) ?? 0, g ? g.d : 0); }
   });
   const p = projectRow(ctx.dir);
-  // (c) Spider GUI-only: the project row (obs_cont level 1) of a levelled run does not carry the levelled finish (RSC01: row 23/01, last activity levelled to 26/01;
-  // RSC06: row 26/01, last activity 27/01). Start is scored, Fin / DurPlan / NumDays are noted so the evidence stays visible with --verbose.
-  if (p) {
-    L.date('project', 'Start', dt(p.AsapStart), run.start);
-    if (dt(p.AsapFin) !== run.finish) notes.push(`project row Fin not scored (c): export ${show(dt(p.AsapFin))}, levelled finish ${show(run.finish)}`);
-  }
+  // the project row is the wbs_cont line (the whole project): Start and the levelled Fin are scored (the earlier "row does not carry the levelled finish" was the obs_cont
+  // organisation row, which only holds the activities with a resource)
+  if (p) { L.date('project', 'Start', dt(p.AsapStart), run.start); L.date('project', 'Fin', dt(p.AsapFin), run.finish); }
   // resource dependencies Spider generated (links with f_ResourLink = Yes): the same pairs
   const links = table(ctx.dir, 'link');
   if (links && links.length && 'f_ResourLink' in links[0] && gui) {
