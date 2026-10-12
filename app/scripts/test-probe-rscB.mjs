@@ -9,6 +9,7 @@ import * as NW from '../src/analysis/parity/network.js';
 import * as RSC from '../src/analysis/parity/spiderRsc.js';
 import { runSpiderLevel, runSpiderRscDrag } from '../src/analysis/parity/spiderLevel.js';
 import { dragOptionsOf } from '../src/analysis/parity/spiderDragPool.js';
+import { rcsLevelExtras } from '../src/workspace/logic/calcOptions.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };
@@ -111,6 +112,25 @@ t('RSC32: priority field durPlan', () => {
   const spj = build({ acts: [act('A', 24), act('B', 16)], assigns: [asg('A', 'RX'), asg('B', 'RX')] });
   eq(level(spj, { field: 'durPlan' }).at('B'), '2024-01-01 08:00 > 2024-01-02 17:00', 'asc: B (2 d) first');
   eq(level(spj, { field: 'durPlan', direction: 'desc' }).at('A'), '2024-01-01 08:00 > 2024-01-03 17:00', 'desc: A (3 d) first');
+});
+
+// ---- 7. the F18 window keeps an off position: the engine default is Prior propagation ON, so an unchecked box must say effective:false
+t('F18 effective priority box: unchecked = own Prior only (explicit effective:false), checked = propagate', () => {
+  eq(JSON.stringify(rcsLevelExtras({ effectivePriority: false }).priorityModel), '{"effective":false}', 'unchecked');
+  eq(JSON.stringify(rcsLevelExtras({ effectivePriority: true }).priorityModel), '{"effective":true}', 'checked');
+  const spj = build({ acts: [act('A', 8, { Prior: '1' }), act('B', 8, { Prior: '9' }), act('D', 8, { Prior: '5' })], links: [link('A', 'B')], assigns: [asg('A', 'RX'), asg('D', 'RX')] });
+  eq(level(spj, { priorityModel: rcsLevelExtras({ effectivePriority: false }).priorityModel }).at('D'), '2024-01-01 08:00 > 2024-01-01 17:00', 'off: D (5) beats A (1)');
+  eq(level(spj, { priorityModel: rcsLevelExtras({ effectivePriority: true }).priorityModel }).at('A'), '2024-01-01 08:00 > 2024-01-01 17:00', 'on: A inherits 9 from B');
+});
+
+// ---- 8. resource-order late dates need only the next conflicting activity (the rest follows by transitivity); a 3-unit resource keeps both X->Y1 and X->Y2
+t('late dates behind a resource order: 1-unit chain and a 3-unit resource', () => {
+  const chain = level(build({ acts: [act('A', 8), act('B', 8), act('C', 8)], assigns: ['A', 'B', 'C'].map(c => asg(c, 'RX')) }));
+  eq(chain.late('A') + ' | ' + chain.late('C'), '2024-01-01 08:00 > 2024-01-01 17:00 tf 0 | 2024-01-03 08:00 > 2024-01-03 17:00 tf 0', 'A..C one per day, no float');
+  const spj = build({ cap: 3, acts: [act('X', 8, { Prior: '9' }), act('Y1', 8), act('Y2', 8), act('Z', 16)], links: [link('Y2', 'Z')], assigns: [asg('X', 'RX', 100, 3), asg('Y1', 'RX'), asg('Y2', 'RX')] });
+  const d = level(spj);
+  eq(d.at('X') + ' | ' + d.at('Y1') + ' | ' + d.at('Y2'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'X alone on Mon, Y1 and Y2 together Tue');
+  eq(d.late('X') + ' | ' + d.late('Y2'), '2024-01-01 08:00 > 2024-01-01 17:00 tf 0 | 2024-01-02 08:00 > 2024-01-02 17:00 tf 0', 'Y2 is critical (Z behind it) and bounds X');
 });
 
 console.log(fails ? `\nFAIL ${fails} check(s)` : '\nprobe-rscB suite passed');

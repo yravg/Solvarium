@@ -72,7 +72,7 @@ export function normalizeRcsOptions(rec) {
 /** the opt-in options of a Spider levelling, explicit so a run without them clears them (spiderLevelRun merges over the version's last levelling): spiderLevel.js normalizeLevelOptions drops the false ones */
 export const rcsLevelExtras = (rcs, limits = [], { phase = null, teams = null } = {}) => { // phase / teams: resolved from the project by levelRun.js
   const eff = rcs.effectivePriority === true, ph = rcs.phasePriority === true && phase ? phase : null;
-  return { minimizeParallel: rcs.minimizeParallel === true, limits, teams: rcs.teams === true ? teams : null, priorityModel: eff || ph ? { ...(eff ? { effective: true } : {}), ...(ph ? { phase: ph } : {}) } : null };
+  return { minimizeParallel: rcs.minimizeParallel === true, limits, teams: rcs.teams === true ? teams : null, priorityModel: { effective: eff, ...(ph ? { phase: ph } : {}) } }; // effective is explicit: the engine default is ON (RSC30), the window's unchecked box means own Prior only
 };
 // which engine runs a method on the active profile; null = not in SchedMate. o.previous = a Spider plan is on screen to start from (Previous version)
 export function rcsMethod(method, profile, o = {}) {
