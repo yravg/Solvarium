@@ -129,6 +129,7 @@
     "test:ws-c02-ui": "node scripts/test-ws-c02-ui.mjs",
     "test:parity-structs": "node scripts/test-parity-structs.mjs",
     "test:parity-structs-props": "node scripts/test-parity-structs-props.mjs",
+    "test:res-periods": "node scripts/test-res-periods.mjs",
     "test:ws-c07": "node scripts/test-ws-c07.mjs",
     "test:ws-c07-ui": "node scripts/test-ws-c07-ui.mjs",
     "test:ws-c03": "node scripts/test-ws-c03.mjs",
