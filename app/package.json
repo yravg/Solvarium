@@ -38,6 +38,7 @@
     "build:agent-knowledge": "node scripts/build-agent-knowledge.mjs",
     "test:autoresearch": "node scripts/test-autoresearch.mjs",
     "test:models-ui": "node scripts/test-models-ui.mjs",
+    "test:save-undo-ui": "node scripts/test-save-undo-ui.mjs",
     "test:agent-sessions": "node scripts/test-agent-sessions.mjs",
     "test:agent-insights": "node scripts/test-agent-insights.mjs",
     "test:agent-memory": "node scripts/test-agent-memory.mjs",
