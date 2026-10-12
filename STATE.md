@@ -16,6 +16,8 @@ Updated: 2026-10-13.
 - Undo / Save (UI-SAVE-UNDO, 70f73075): top strip Undo split + Save split (Save now, Save as new version, Recent saves, Autosave switch, Open Storage) with a status line; autosave ring per project (default 10, manual saves never pruned); Settings > "Undo and saving" (undo steps default 200, autosave on/off, max automatic saves, every N s), live. `test:save-undo` (48, FAST), `test:save-undo-ui` (local). Not proven: the 30 s timer only by direct call; `test-ws-c08-ui` needs its harness server.
 - Dock Agent pane (UI-AGENT-DOCK): header History button (chats list in the dock: open, fork, search, new, delete) and Suggestions / sync toggle (off by default, `airl.agent.insights.v1`; a project with no agent chat gets one "Insights" chat from rules, never edits). `agent/insights.js`, `test:agent-insights`, `test:agent-dock-ui`.
 
+- PlanLab parity tab (F90, 8th header group, a1eab967 / c8036011 / af468172): 176 PlanLab features = 122 Existing, 31 Partial, 18 Missing, 5 Added now (`docs/references/planlab-feature-matrix.md`, backlog on top: rationale on accepted changes, client comment link, .mpp reader). `test:ws-planlab` 1584, `test-planlab-tab-ui`. Red, not from it: test-ws-w2-ui (Agent proposal step), test-review-ux (7).
+
 ## Earlier work this month
 - Native .sprj import (`io/sprj.js`, `test:sprj`); P6 profile wiring (`test:p6-wiring`); AIRL engine guards (`test:engine-guards`); F01 gap list (`docs/prds/f01-activity-properties-gap.md`).
 - Red on main, not from this work: test:dead (OnboardingPanel, reportsMenu exports), test:safe (190 > 185 empty catches), ci-suites for test:coord / test:reports-menu at last report.
