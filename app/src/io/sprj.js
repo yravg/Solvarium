@@ -308,6 +308,19 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
   // an assignment belongs to the team of its activity (Spider's TeamCode)
   const teamOf = new Map(); for (const r of named.teams || []) if (r.row.OperCode && !teamOf.has(r.row.OperCode)) teamOf.set(r.row.OperCode, r.row.Code ?? '');
   for (const r of asg) if (teamOf.has(r.row.OperCode)) r.row.TeamCode = teamOf.get(r.row.OperCode);
+  // pool assignments (kind 137 occurs once per kind present, so a file with only skill assignments holds ONE table whatever the order): a row goes to
+  // the table of its pool code; blob [..., activity index, 0] names its activity (265 of 266 skill rows and 365 of 408 multi-resource rows of the readable probes agree
+  // with the assignments of that activity; the rest are the mislabelled single tables fixed here)
+  {
+    const mults = new Set((named.resourcesMults || []).map((r) => r.row.Code)), skills = new Set((named.resourcesSkills || []).map((r) => r.row.Code));
+    const rows = [...(named.assignsResourcesMults || []), ...(named.assignsResourcesSkills || [])];
+    named.assignsResourcesMults = []; named.assignsResourcesSkills = [];
+    for (const r of rows) {
+      const a = acts[r.blob[r.blob.length - 2]];
+      if (a) { r.row.OperCode = a.row.Code ?? ''; r.row.OperName = a.row.Name ?? ''; if (teamOf.has(r.row.OperCode)) r.row.TeamCode = teamOf.get(r.row.OperCode); }
+      (skills.has(r.row.Code) && !mults.has(r.row.Code) ? named.assignsResourcesSkills : named.assignsResourcesMults).push(r);
+    }
+  }
   // performance rows: marker byte 1 = 0x40 an activity row (blob: 4, activity index, ...), 0xC0 an assignment row (blob: 4, assignment index, ...)
   const derived = new Map();
   for (const r of named.performance || []) {
