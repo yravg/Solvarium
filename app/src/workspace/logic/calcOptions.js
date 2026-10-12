@@ -92,7 +92,7 @@ export const RCS_SUPPORT = {
 };
 
 const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVERSION' };
-const SCRIPT_PRIOR = { start: 'Start', alapStart: 'AlapStart', asapStart: 'AsapStart', alapFinish: 'AlapFin', asapFinish: 'AsapFin' };
+export const SCRIPT_PRIOR = { start: 'Start', alapStart: 'AlapStart', asapStart: 'AsapStart', alapFinish: 'AlapFin', asapFinish: 'AsapFin' };
 export function rcsScriptLine(o) {
   const n = normalizeRcsOptions(o);
   return `PROJSETSCHED(TYPE:${SCRIPT_TYPE[n.method]}, DIRFORW:Y, PRIOR:${SCRIPT_PRIOR[n.field] || 'Start'}, ORDERASC:${n.direction === 'asc' ? 'Y' : 'N'}) ; PROJCALCSCHEDRES()`;

@@ -248,8 +248,7 @@ export function parityHandlers(a) {
     return { warnings: w, report: { probMc: { iterations: n, seed: cfg.seed, basis, plan, target, deadline, deadlineProb: share(target), planProb: share(plan) } }, notes: ['Monte Carlo, ' + n + ' iterations; cost probability: PROJCALCPROB'] };
   };
 
-  const kept = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; }; // replaced in the selector stage
-  return { PROJSETSCHEDCOST: kept, PROJSETSCHEDCOSTCENT: kept, PROJSETSCHEDMAT: kept, PROJSETSCHEDMATCENT: kept, PROJSETSCHEDMATSET: kept, PROJSETCOST: setCost, PROJCALCEVA: calcEva, PROJTRUNCATE: truncateCmd, PROJRECREATETRENDVAR: trendVar,
+  return { PROJSETCOST: setCost, PROJCALCEVA: calcEva, PROJTRUNCATE: truncateCmd, PROJRECREATETRENDVAR: trendVar,
     SETDISTRPROJ: setDistr, SETPROJMERGEOPTIONS: setMerge, PROJDISTRIBUTEPHASE: distribute, PROJCONSOLIDATEPHASE: consolidatePhase, PROJCREATEPAYMENTPHASE: paymentPhase,
     PROJPORTFOLIODISTRIBUTECURR: distributePortfolio(false), PROJPORTFOLIODISTRIBUTENEW: distributePortfolio(true),
     PROJSETRISK: setRisk, PROJCALCPROB: calcProb, PROJCALCPROBMC: calcProbMc };
