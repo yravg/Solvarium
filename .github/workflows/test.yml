@@ -199,6 +199,7 @@ jobs:
       - run: npm run test:p6-dates
       # P6 profile wiring: cpmForView, Dashboard, DCMA, agent read the P6 minute CPM when parity passed; unchecked state when not
       - run: npm run test:p6-wiring
+      - run: npm run test:p2-scenarios
       - run: npm run test:gantt-layers
       - run: npm run test:locale-parity
       # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)

@@ -48,8 +48,8 @@ export default function F12Window({ api, props }) {
   const [pre, setPre] = React.useState(null);
   const preKey = fmt + '|' + key + '|' + (other ? other.file : '');
   const hasLev = !!(ctx.res && ctx.res.S && ctx.res !== ctx.cpm);
-  const tables = projectTables(project);
-  const tableOpts = [...(onScreen ? [['gantt', t('f12_tbl_screen')]] : []), ['activities', t('f12_tbl_activities')], ['links', t('f12_tbl_links')], ['resources', t('f12_tbl_resources')], ['assignments', t('f12_tbl_assignments')]];
+  const tables = projectTables(project, null, ctx.startISO);
+  const tableOpts = [...(onScreen ? [['gantt', t('f12_tbl_screen')]] : []), ['activities', t('f12_tbl_activities')], ['links', t('f12_tbl_links')], ['resources', t('f12_tbl_resources')], ['assignments', t('f12_tbl_assignments')], ['costs', t('f12_tbl_costs')]];
   const tableTitle = (id) => (id === 'gantt' ? (onScreen && onScreen.title) : tables[id] && tables[id].title);
 
   const doExport = () => {

@@ -519,6 +519,7 @@ const ROWS = [
   ['ws.fin.money_note', 'Interest compounds on cost plus interest to date. Months are calendar months of the plan; typed numbers are used as they are.', 'Bunga berbunga pada biaya ditambah bunga sampai saat ini. Bulan adalah bulan kalender rencana; angka yang diketik dipakai apa adanya.'],
   ['ws.fin.currencies', 'Currencies', 'Mata uang'],
   ['ws.fin.currencies_sub', 'code, symbol, dated rate table; reporting currency', 'kode, simbol, tabel kurs bertanggal; mata uang pelaporan'],
+  ['ws.fin.base', 'Base currency', 'Mata uang dasar'],
   ['ws.fin.reporting', 'Reporting currency', 'Mata uang pelaporan'],
   ['ws.fin.rate_date', 'Rate date', 'Tanggal kurs'],
   ['ws.fin.rates_of', 'rates of {date}', 'kurs per {date}'],
