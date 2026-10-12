@@ -3,17 +3,18 @@
 //   autoSave   on: a recovery copy plus a ring of automatic saves while there are unsaved edits
 //   autoMax    how many automatic saves are kept per project (1..50, default 10); manual saves are never counted or pruned
 //   autoSec    seconds between automatic saves (10..600, default 30)
+//   backupMax  how many manual backups (one per Save version) are kept per project (1..50, default 8; W-57). A record saved before it existed reads as 8.
 import { bestEffort } from '../../util/safe.js';
 export const KEY = 'airl.prefs.save.v1';
-export const DEFAULTS = Object.freeze({ undoSteps: 200, autoSave: true, autoMax: 10, autoSec: 30 });
-export const LIMITS = Object.freeze({ undoSteps: [1, 100000], autoMax: [1, 50], autoSec: [10, 600] });
+export const DEFAULTS = Object.freeze({ undoSteps: 200, autoSave: true, autoMax: 10, autoSec: 30, backupMax: 8 });
+export const LIMITS = Object.freeze({ undoSteps: [1, 100000], autoMax: [1, 50], autoSec: [10, 600], backupMax: [1, 50] });
 
 const num = (v, key) => {
   const n = v === '' || v == null ? NaN : Number(v), [lo, hi] = LIMITS[key];
   return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : DEFAULTS[key];
 };
 /** any value -> a complete, clamped preference record (text or blank falls back to the default) */
-export const clean = (p) => { const o = p && typeof p === 'object' ? p : {}; return { undoSteps: num(o.undoSteps, 'undoSteps'), autoSave: typeof o.autoSave === 'boolean' ? o.autoSave : DEFAULTS.autoSave, autoMax: num(o.autoMax, 'autoMax'), autoSec: num(o.autoSec, 'autoSec') }; };
+export const clean = (p) => { const o = p && typeof p === 'object' ? p : {}; return { undoSteps: num(o.undoSteps, 'undoSteps'), autoSave: typeof o.autoSave === 'boolean' ? o.autoSave : DEFAULTS.autoSave, autoMax: num(o.autoMax, 'autoMax'), autoSec: num(o.autoSec, 'autoSec'), backupMax: num(o.backupMax, 'backupMax') }; };
 
 export function readPrefs(storage) {
   try { return clean(JSON.parse(storage.getItem(KEY) || 'null')); } catch { return clean(null); }
