@@ -53,6 +53,7 @@ export function normalizeLevelOptions(o = {}) {
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
+    ...(o.ignorePrior === true ? { ignorePrior: true } : {}), // PRIOROPER : N of the script (probe RSC31), opt-in
     ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in (relative values have no source in the app)
     ...(cleanTeams(o.teams) ? { teams: cleanTeams(o.teams) } : {}), // ASG-003, opt-in (engine form, from F51 / F11)
     ...(cleanLimits(o.limits).length ? { limits: cleanLimits(o.limits) } : {}), // RCS-015, opt-in (the engine form: use per activity, periods in instants)
@@ -74,9 +75,9 @@ export const levelOptions = (o = {}) => (o.allowExported && PRIORITY_FIELDS.incl
  *  float of the logic network plus the dependencies it generated. { ok, res, variants, picked, augTF } | { ok: false, error } */
 export function solveSpiderLevel(net, model, options) {
   let res, variants = null, picked = null, optimised = null;
-  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}) }; // the opt-in options: none = the old call
+  const extra = { ...(options.minimizeParallel ? { minimizeParallel: true } : {}), ...(options.ignorePrior ? { ignorePrior: true } : {}), ...(options.priorityModel ? { priorityModel: options.priorityModel } : {}), ...(options.limits ? { limits: options.limits } : {}), ...(options.teams ? { teams: options.teams } : {}) }; // the opt-in options: none = the old call
   if (options.variant === 'optimise') {
-    const o = spiderOptimize(net, model, {});
+    const o = spiderOptimize(net, model, { kernel: extra });
     if (!o.ok) return { ok: false, error: o.error || 'the optimiser pass found no feasible schedule' };
     res = o.res; variants = o.seeds.map(s => ({ name: s.name, workingUnits: s.workingUnits })); picked = null;
     optimised = { workingUnits: o.workingUnits, base: o.base, baseWorkingUnits: o.seeds.find(s => s.name === o.base)?.workingUnits ?? o.workingUnits, evaluated: o.evaluated, seed: o.seed, improved: o.improved, feasible: o.verify.ok, priorityValues: o.priorityValues };
