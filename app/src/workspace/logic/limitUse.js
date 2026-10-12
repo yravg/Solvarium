@@ -7,10 +7,15 @@ import { consumptionEvents, normalizeMaterials } from './materials.js';
 import { fundingExpense } from './fundingActs.js';
 import { normalizeFunding } from './finance.js';
 import { makeCtx, isoToMs, validIso, num, dayToIso } from './ctx.js';
+import { parseSpiderDate } from '../../io/spider.js';
 
 export const LIMIT_KINDS = ['funding', 'material'];
 
-/** Boundary check of the saved record: unique non-empty ids, a known kind (material: a material id), periods with real dates, from < to and cap >= 0. Invalid rows are dropped. */
+// a period boundary is a date, or a date with the time of day ('YYYY-MM-DDTHH:MM', UTC wall clock like every date of the app): a funding milestone at 10:00 opens the money at 10:00
+const validAt = (s) => typeof s === 'string' && validIso(s.slice(0, 10)) && (s.length === 10 || /^T([01]\d|2[0-3]):[0-5]\d$/.test(s.slice(10)));
+export const atMs = (s) => isoToMs(s) + (s.length > 10 ? (+s.slice(11, 13) * 60 + +s.slice(14, 16)) * 60000 : 0);
+
+/** Boundary check of the saved record: unique non-empty ids, a known kind (material: a material id), periods with real dates (or date-times), from < to and cap >= 0. Invalid rows are dropped. */
 export function normalizeLimits(raw) {
   const out = [], seen = new Set();
   for (const l of Array.isArray(raw) ? raw : []) {
@@ -20,7 +25,7 @@ export function normalizeLimits(raw) {
     const mat = l.kind === 'material' ? (typeof l.mat === 'string' ? l.mat : '') : '';
     if (l.kind === 'material' && !mat) continue;
     const periods = (Array.isArray(l.periods) ? l.periods : []).map(p => (p ? { from: p.from, to: p.to, cap: typeof p.cap === 'string' && p.cap.trim() === '' ? NaN : Number(p.cap) } : null))
-      .filter(p => p && validIso(p.from) && validIso(p.to) && p.from < p.to && Number.isFinite(p.cap) && p.cap >= 0);
+      .filter(p => p && validAt(p.from) && validAt(p.to) && atMs(p.from) < atMs(p.to) && Number.isFinite(p.cap) && p.cap >= 0);
     if (!periods.length) continue;
     seen.add(id);
     out.push({ id, kind: l.kind, ...(mat ? { mat } : {}), cumulative: l.cumulative === true, periods });
@@ -37,10 +42,23 @@ function setup(api) {
   return { ctx, startIso, ext, cost: normalizeModel(ext('F32'), project), mats: normalizeMaterials(ext('F59')) };
 }
 
-/** The funding the project receives, dated (F64 tranches and money-in cost lines, see fundingActs.fundingExpense), for fundingSchedule.fundingLimit. [] without a schedule. */
+/**
+ * Adds `at` ('YYYY-MM-DDTHH:MM') to the inflow of an activity whose start in the Spider source (AsapStart, else Start) falls on the inflow date: the day-grid cost calculation
+ * knows the day only, the source knows the time of the funding milestone. Others (a tranche, no source, another day) keep the date alone.
+ */
+export function stampInflows(items, src) {
+  const rows = new Map(((src && src.activities) || []).map(a => [String(a.Code), a]));
+  return items.map(i => {
+    const a = i.act != null && rows.get(String(i.act)), d = a && parseSpiderDate(a.AsapStart || a.Start), at = d && d.toISOString().slice(0, 16);
+    return at && at.slice(0, 10) === i.date ? { ...i, at } : i;
+  });
+}
+
+/** The funding the project receives, dated (F64 tranches and money-in cost lines of any component, see fundingActs.fundingExpense), for fundingSchedule.fundingLimit. [] without a schedule. */
 export function fundingInflows(api) {
   const s = setup(api); if (!s) return [];
-  return fundingExpense(calcModel(s.cost, s.ctx, { materials: s.mats }), s.cost, normalizeFunding(s.ext('F64')), dayToIso, s.startIso).funding;
+  const p = api.project(), items = fundingExpense(calcModel(s.cost, s.ctx, { materials: s.mats }), s.cost, normalizeFunding(s.ext('F64')), dayToIso, s.startIso, true).funding;
+  return stampInflows(items, p && p.spiderSource);
 }
 
 /** The records as the engine reads them: { id, use: { activityCode: amount }, cumulative, periods: [{ from, to, cap }] } with UTC instants. [] when nothing is set or no schedule is on screen. */
@@ -62,6 +80,6 @@ export function limitsForEngine(limits, api) {
     let use = {};
     if (l.kind === 'funding') use = { ...funding() };
     else for (const e of events) if (e.mat === l.mat && e.act && e.qty > 0) use[e.act] = (use[e.act] || 0) + num(e.qty);
-    return { id: l.id, use, cumulative: l.cumulative, periods: l.periods.map(p => ({ from: isoToMs(p.from), to: isoToMs(p.to), cap: p.cap })) };
+    return { id: l.id, use, cumulative: l.cumulative, ...(l.kind === 'funding' ? { strict: true } : {}), periods: l.periods.map(p => ({ from: atMs(p.from), to: atMs(p.to), cap: p.cap })) };
   });
 }

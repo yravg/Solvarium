@@ -38,8 +38,8 @@ export default function F64Window({ api, props }) {
   const calc = React.useMemo(() => (ctx && !example ? C.calcModel(cost, ctx, { materials: mats }) : null), [cost, ctx, mats, example]);
   const fe = React.useMemo(() => {
     if (example) return { funding: exFund.funding.map(f => ({ date: f.date, amount: f.amount })), expense: exFund.expense };
-    return calc ? FA.fundingExpense(calc, cost, fund, dayToIso, S.startIso) : { funding: [], expense: [] };
-  }, [example, calc, cost, fund, S.startIso, exFund]);
+    return calc ? FA.fundingExpense(calc, cost, fund, dayToIso, S.startIso, !!(project && project.spiderSource)) : { funding: [], expense: [] }; // a Spider file: a negative cost is money in, as in the F18 funding limit
+  }, [example, calc, cost, fund, S.startIso, exFund, project]);
   const kind = example ? 'week' : 'week';
   const rows = React.useMemo(() => FN.fundingVsExpense(fe.funding, fe.expense, kind), [fe, kind]);
   const edit = (fn, label) => {
