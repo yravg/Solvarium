@@ -13,7 +13,7 @@ import { createAi } from './ai.mjs';
 import { streamChat } from '../app/modelsetup.mjs';
 import { createAccount, accountRoutes } from './account.mjs';
 import { createUsage, usageRoutes } from './usage.mjs';
-import { planRoutes } from './plans.mjs';
+import { planRoutes, adminPlanRoutes } from './plans.mjs';
 import { billingRoutes } from './billing/routes.mjs';
 import { createAudit, auditRoutes } from './audit.mjs';
 import { createOperator, operatorRoutes } from './operator.mjs';
@@ -57,7 +57,8 @@ const send = (res, status, data, headers = {}) => {
 
 /** The request handler, so tests and a host process can mount it. db: an opened database (`await openDb(...)`, db/index.mjs). */
 export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts = {},
-  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
+  operators = (process.env.SCHEDMATE_OPERATORS || '').split(','), admins = (process.env.SCHEDMATE_ADMIN_EMAILS || '').split(','),
+  billing: billingOpts = {}, sso: ssoOpts = {}, inbound: inboundOpts = {}, collab: collabOpts = {}, webhooks: webhookOpts = {}, baseDomain, backupDir = process.env.SCHEDMATE_BACKUP_DIR || null,
   limiter = null, trustProxy = trustProxyFrom(), triggerSecret = process.env.SCHEDMATE_TRIGGER_SECRET || '', env = process.env } = {}) {
   if (!db) throw new Error('createApp needs an opened database: createApp({ db: await openDb(...) })');
   const auth = createAuth({ db, mailer, now, appUrl });
@@ -127,6 +128,7 @@ export function createApp({ db, mailer = memoryMailer(), now, appUrl, ai: aiOpts
     ...accountRoutes(account),
     ...usageRoutes(usage),
     ...planRoutes(db, auth), // T-14-12: slot counter, import gate, archive / un-archive
+    ...adminPlanRoutes(db, admins), // instance-level: edit what a tier's numbers are (SCHEDMATE_ADMIN_EMAILS), never the per-org ROLES
     ...billingRoutes(db, auth, { now, appUrl, ...billingOpts }), // D3: checkout (Xendit / Paddle / sandbox by country), billing summary, provider webhooks
     ...auditRoutes(audit),   // append-only audit trail: POST / GET /api/orgs/:org/audit
     ...operatorRoutes(operator), // ADM-010: operator reads a customer workspace, with a reason, audited in the customer's trail
