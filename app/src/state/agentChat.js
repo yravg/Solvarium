@@ -633,7 +633,7 @@ export const agentChatActions = {
         : ('Live train apply OFF · pack ' + LIVE_TRAIN_VERSION + ' is loaded, but new trained packs stay as proposals until you turn this on.'),
     };
     if (!ready) return out;
-    out.agExamples = this.agentExamples();
+    out.agExamples = this.agentExamples(); out.agProject = this.project; // the template card fills its prompts from the open project
     const p = this.project;
     // IMP-007: the project summary, soft codes and WBS entities read every activity: built when the summary card or the # picker reads them, once per project
     out.agSummary = () => this.memo('agSum', [p], () => buildProjectSummary(p).text);
