@@ -319,12 +319,12 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     };
     const lc = known(l.Calen) || projCalCode;
     const first = lagHours(nm(l.Lag), String(l.LagUnit || 'Hour'), l.LagType, lc, type === 'FF' || type === 'SF' ? sc : pc, type === 'SS');
-    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), ...(first.fromRem ? { fromRem: true } : {}), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
+    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), raw: l, ...(first.fromRem ? { fromRem: true } : {}), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
     // double link (f_Double = Yes): a second relationship of the same type whose lag (f_LagType2 / f_Lag2 / f_LagUnit2 / f_Calen2) refers to the
     // SUCCESSOR; it schedules as a second constraint on the pair and the later implied date wins (SP-05-22, SP-06-13; F15)
     if (String(l.f_Double) === 'Yes') {
       const lc2 = known(l.f_Calen2) || lc, second = lagHours(nm(l.f_Lag2), String(l.f_LagUnit2 || 'Hour'), l.f_LagType2 || 'Time', lc2, sc);
-      links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
+      links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), raw: l, double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
     }
   }
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
