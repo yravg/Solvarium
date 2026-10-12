@@ -1,8 +1,9 @@
 // F60: the three versions as saved project versions (CODE_opt / CODE_exp / CODE_pes), binding a version to a scenario row, and factor-driven
 // generation of the optimistic / pessimistic values. Pure functions over the projects-store row shape ({ id, code, cutoffs: [{ id, label, cutoff_date }] }).
 import { expandTemplate } from '../../analysis/risk/uncertainty.js';
-import { setDur, WHICH, onlyIn, variantProject, syncActuals } from './riskScenarios.js';
-import { applyNorms } from './normBooks.js';
+import { setDur, setRate, setVol, WHICH, onlyIn, variantProject, syncActuals } from './riskScenarios.js';
+import { applyNorms, applyUnitCosts, durationFromVolume } from './normBooks.js';
+import * as RM from './resModel.js';
 import { isoAddDays as addDay } from '../../util/dates.js'; // CODE-17
 
 export const SUFFIX = { opt: '_opt', exp: '_exp', pes: '_pes' };
@@ -38,42 +39,71 @@ export function generateFromFactors(project, { lo = 0.9, hi = 1.4, minDur = 3 } 
 
 // ---------------------------------------------------------------- generate from books (SP-13-05)
 const work = (a) => a.kind !== 'LOE' && a.status !== 'Complete' && (a.dur || 0) > 0;
-const mult = (r) => (r && +r.mult > 0 ? +r.mult : 1);
+const fac = (x) => (+x > 0 ? +x : 1);
+const rateMap = (p) => new Map((p.resources || []).map(r => [r.id, +r.rate || 0]));
+const dropRate = (p, q) => { const m = rateMap(p); return (q.resources || []).filter(r => (+r.rate || 0) !== m.get(r.id)).map(r => r.id); };
+const withDur = (p, id, dur) => ({ ...p, activities: p.activities.map(a => (a.id === id ? { ...a, dur } : a)) });
+// a book of any applicable kind: productivity -> norms, unit cost -> rates (applyNorms / applyUnitCosts refuse the other kinds with 'not_applicable')
+const useBook = (project, book) => (book.kind === 'unitcost' ? applyUnitCosts(project, book) : applyNorms(project, book));
 
 /**
- * Opt / ML / Pess norm books produce the three versions. rows = { opt, exp, pes }: each { book?: a productivity book, mult?: duration multiplier }.
- *  - exp (most likely): the book, when given, is applied to the open version (productivity from the norms, duration recomputed from the volume: F48 applyNorms).
- *  - opt / pes: the norm-driven durations of the ML result (with their own book applied first, when given) times the multiplier, rounded to the day grid, at
- *    least 1 for work; without a book every non-finished activity is scaled. Activities the book gives no norm for keep the ML duration.
- * -> { project (ML changes + the opt / pes overrides in ext.F60), changed: { opt: [ids], pes: [ids] }, mlChanged: [ids], problems: [{ which, code, detail }] }
+ * Opt / ML / Pess reference books produce the three versions. rows = { opt, exp, pes }: each
+ *   { book?: a productivity or unit-cost book, mult?: duration factor, vol?: volume factor, cost?: resource-rate factor }.
+ *  - exp (most likely): the book, when given, is applied to the open version (productivity from the norms with the duration recomputed from the volume: F48
+ *    applyNorms; resource rates from a unit-cost book: applyUnitCosts).
+ *  - opt / pes, in this order, on the ML result: volume x vol (the duration follows the volume: hours = volume / productivity when every assignment has
+ *    one, else the duration scales with the volume - ASSUMED), then the book, then resource rate x cost, then the durations x mult, rounded to the day
+ *    grid, at least 1 for work. With a productivity book only the norm-driven (or volume-scaled) activities are scaled by mult; without one every
+ *    non-finished activity is. Finished work is history: no factor changes it.
+ * -> { project (ML changes + the opt / pes overrides in ext.F60), changed: { opt: [ids], pes: [ids] }, rates: { opt, exp, pes: [resource ids] },
+ *      mlChanged: [ids], problems: [{ which, code, detail }] }
  */
 export function generateFromBooks(project, rows = {}) {
   const problems = [];
   let ml = project, mlChanged = [];
   const mb = rows.exp && rows.exp.book;
   if (mb) {
-    const r = applyNorms(project, mb);
+    const r = useBook(project, mb);
     if (r.problems.length) problems.push(...r.problems.map(x => ({ which: 'exp', ...x })));
-    else { ml = r.project; mlChanged = r.durations.filter(d => !d.skipped && d.after !== d.before).map(d => d.act); }
+    else { ml = r.project; mlChanged = (r.durations || []).filter(d => !d.skipped && d.after !== d.before).map(d => d.act); }
   }
   let p = ml;
-  const changed = { opt: [], pes: [] };
+  const changed = { opt: [], pes: [] }, rates = { opt: [], exp: dropRate(project, ml), pes: [] };
   for (const w of ['opt', 'pes']) {
     const r = rows[w] || {};
-    let base = ml, driven = null;
-    if (r.book) {
-      const a = applyNorms(ml, r.book);
-      if (a.problems.length) { problems.push(...a.problems.map(x => ({ which: w, ...x }))); continue; }
-      base = a.project; driven = new Set(a.durations.filter(d => !d.skipped).map(d => d.act));
+    let base = ml;
+    const scaled = new Set(), bd = new Map();
+    if (fac(r.vol) !== 1) {
+      for (const a of ml.activities) {
+        const v = work(a) && RM.volumeOf(ml, a.id);
+        if (!v || !(v.vol > 0)) continue;
+        const nv = Math.round(v.vol * fac(r.vol) * 1e6) / 1e6, set = RM.setVolume(base, a.id, nv, v.unit);
+        if (set.error) continue;
+        base = set.project; scaled.add(a.id); p = setVol(p, w, a.id, { vol: nv, unit: v.unit });
+        const d = durationFromVolume(base, a.id);
+        if (d.project) base = d.project; else base = withDur(base, a.id, Math.max(1, Math.round(a.dur * fac(r.vol))));
+      }
     }
-    const bd = new Map(base.activities.map(a => [a.id, a.dur]));
+    let driven = null;
+    if (r.book) {
+      const a = useBook(base, r.book);
+      if (a.problems.length) { problems.push(...a.problems.map(x => ({ which: w, ...x }))); continue; }
+      base = a.project;
+      if (a.durations) driven = new Set(a.durations.filter(d => !d.skipped).map(d => d.act));
+    }
+    for (const a of base.activities) bd.set(a.id, a.dur);
+    const cf = fac(r.cost), mr = rateMap(ml);
+    for (const res of base.resources || []) {
+      const after = Math.round((+res.rate || 0) * cf * 100) / 100;
+      if (after !== mr.get(res.id)) { p = setRate(p, w, res.id, after); rates[w].push(res.id); }
+    }
     for (const a of ml.activities) {
-      if (!work(a) || (driven && !driven.has(a.id))) continue;
-      const after = Math.max(1, Math.round(bd.get(a.id) * mult(r)));
+      if (!work(a) || (driven && !driven.has(a.id) && !scaled.has(a.id))) continue;
+      const after = Math.max(1, Math.round(bd.get(a.id) * fac(r.mult)));
       if (after !== a.dur) { p = setDur(p, w, a.id, after); changed[w].push(a.id); }
     }
   }
-  return { project: p, changed, mlChanged, problems };
+  return { project: p, changed, rates, mlChanged, problems };
 }
 
 /** One activity before -> after in the three versions (the board's "A7 piling 9 -> 7 wd"): [{ which, before (open version), after }]. */
