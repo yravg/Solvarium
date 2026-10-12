@@ -30,6 +30,8 @@
 //   (its free float is that, capped by its total float)
 //   critical             TF <= 0.01 h, critical type 'P' (logic) or 'M' (negative float: a FinDir = NLT that cannot be met; SCH-003, probes CPM20_FNL / CPM48_FNL_pred_chain)
 //   NumDays              days with working time in [ES, EF); f_ReservNumDays in [ES, LS); f_ReservFinNumDays in [EF, LF) (effective calendar)
+import { mainWbsCode } from '../../workspace/logic/wbsCodes.js';
+
 const DAY = 86400000;
 const CRIT_H = 0.01;
 
@@ -230,7 +232,7 @@ export function spiderSummary(net, base, idxs) {
 // every WBS node of the retained Spider source: BSC path prefix (children share the parent's BSC + '.'), else the Level order of the rows
 export function wbsSummaries(net, base, source) {
   if (!source || !Array.isArray(source.wbsCont) || !source.wbsCont.length) return [];
-  const struct = (source.wbs && source.wbs[0] && String(source.wbs[0].Code)) || String(source.wbsCont[0].StructCode);
+  const struct = mainWbsCode(source);
   const rows = source.wbsCont.filter(w => String(w.StructCode) === struct);
   const idx = new Map(net.tasks.map((t, i) => [t.code, i]));
   const own = {};

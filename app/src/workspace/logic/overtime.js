@@ -8,7 +8,8 @@
 //
 // What the rule does to the project (stated, not hidden): COST. The cost of an assignment is scaled by the factor the rule gives for the calendar the activity
 // works on (calendarFactor: the share of the calendar's working hours that fall in a tier). The Spider calendars carry the real shifts (8-12 + 13-17), the day
-// grid's built-in calendars are 08:00-16:00 on their working weekdays. 'cost-time' (overtime also lengthens working time) is stored and shown; no engine reads it.
+// grid's built-in calendars are 08:00-16:00 on their working weekdays. 'cost-time' (overtime also lengthens working time): the cost is then taken over the
+// calendar EXTENDED by the tier windows (extendShifts), and timeFactor() says how much faster the work goes; periods.js applyOvertimeTime() writes that into the durations.
 const hm = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s)); if (!m || +m[2] > 59 || +m[1] > 24 || (+m[1] === 24 && +m[2] > 0)) return null; return +m[1] * 60 + +m[2]; };
 export const fmtMin = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 
@@ -85,4 +86,25 @@ export function calendarFactor(rule, shifts, comp = '*') {
   if (!segs.length) return 1;
   const pay = payBreakdown(segs, 1, r, comp);
   return pay.hours > 0 ? (pay.raw.base + pay.raw.sur) / pay.hours : 1;
+}
+
+/**
+ * The week's shifts with the tier windows added on the days the calendar already works (a tier lengthens a working day, it never opens a day off), merged.
+ * ASSUMED: the Spider docs do not say how "applied to working time" extends the day; every tier window counts as overtime hours, whatever its cost component.
+ */
+export function extendShifts(rule, shifts) {
+  const r = normalizeRule(rule);
+  return shifts.map((list, day) => {
+    if (!(list && list.length)) return [];
+    const all = [...list.map(([a, b]) => [a, b]), ...r.tiers.filter(t => t.days.includes(day)).map(t => [hm(t.from), hm(t.to)])].sort((x, y) => x[0] - y[0]);
+    const out = [];
+    for (const [a, b] of all) { const l = out[out.length - 1]; if (l && a <= l[1]) l[1] = Math.max(l[1], b); else out.push([a, b]); }
+    return out;
+  });
+}
+const weekMin = (shifts) => shifts.reduce((s, l) => s + (l || []).reduce((q, [a, b]) => q + Math.max(0, b - a), 0), 0);
+/** working hours of the extended week / working hours of the plain week: 50 h against 40 h = 1.25 (1 when there is nothing to extend) */
+export function timeFactor(rule, shifts) {
+  const base = weekMin(shifts);
+  return base > 0 ? weekMin(extendShifts(rule, shifts)) / base : 1;
 }

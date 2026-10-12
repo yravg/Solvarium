@@ -5,6 +5,7 @@ import { seedModel } from '../workspace/logic/costModel.js';
 import { emptyMaterials } from '../workspace/logic/materials.js';
 import { spiderOrg, spiderProgramme } from './spiderOrg.js';
 import { emptyFunding } from '../workspace/logic/finance.js';
+import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 
 export const MODEL_EXT_MAX_CHARS = 400000;
 
@@ -77,7 +78,7 @@ export function spiderModelExt(sp, project) {
       const code = str(r.Code); if (!code) continue;
       const id = 'sp_' + safe(code), unit = num(r.Cost, 1);
       compOf.set(code, id);
-      m.components.push({ id, code: taken.has(code.toLowerCase()) ? 'sp_' + code : code, name: str(r.Name, code), basis: 'fixed', unitCost: unit, sched: yes(r.f_UseInSched), risk: yes(r.f_UseInRisk), system: null,
+      m.components.push({ id, code: taken.has(code.toLowerCase()) ? 'sp_' + code : code, name: str(r.Name, code), basis: 'fixed', unitCost: unit, sched: yes(r.f_UseInSched), risk: yes(r.f_UseInRisk), calcOvertime: yes(r.f_CalcOvertime), doMC: yes(r.f_DoMC), system: null,
         discount: 0, capital: false, quantity: 0, formula: '', funding: unit < 0, currency: '', ...(yes(r.ByFormula, false) ? { spiderByFormula: true } : {}) });
     }
     const add = (e) => { m.seq += 1; m.entries.push({ id: 'E' + m.seq, fix: 0, hour: null, vol: null, volume: null, fact: null, ...e }); };
@@ -150,12 +151,15 @@ export function spiderModelExt(sp, project) {
     for (const r of rowsOf(sp, 'userFields')) {
       let code = safe(str(r.Code)); if (!code) continue; if (/^[0-9]/.test(code)) code = 'F_' + code; while (seen.has(code.toLowerCase())) code += '_';
       seen.add(code.toLowerCase());
-      fields.push({ code, name: str(r.Name, code), type: TYPE[str(r.Type).toLowerCase()] || 'text', options: [], byFormula: false, formula: '', sumToPhase: '', signal: false, monteCarlo: yes(r.f_DoMC, false), useInRisk: yes(r.f_UseInRisk, false), changeInTables: yes(r.f_ChangeValuesInTables, false), role: '', spiderCode: str(r.Code) });
+      const base = TYPE[str(r.Type).toLowerCase()] || 'text', flag = base === 'text' ? [['f_IsColor', 'color'], ['f_IsLink', 'link'], ['f_IsNote', 'note']].find(([k]) => yes(r[k], false)) : null; // the flags of a text field are its colour / link / note types
+      fields.push({ code, name: str(r.Name, code), type: flag ? flag[1] : base, options: [], byFormula: false, formula: '', sumToPhase: '', signal: false, monteCarlo: yes(r.f_DoMC, false), useInRisk: yes(r.f_UseInRisk, false), useInComparison: yes(r.f_UseInCompare, false), changeInTables: yes(r.f_ChangeValuesInTables, false), role: '', spiderCode: str(r.Code) });
     }
     const byCode = new Map(fields.map(f => [f.spiderCode, f])), values = {}, enums = {};
     for (const r of rowsOf(sp, 'userFieldsValues')) {
       const f = byCode.get(str(r.Code)), obj = str(r.ObjCode); if (!f || str(r.ObjType, 'O') !== 'O' || !acts.has(obj) || r.Value === undefined || r.Value === '') continue;
-      const v = f.type === 'number' ? Number(String(r.Value).replace(',', '.')) : String(r.Value); if (f.type === 'number' && !Number.isFinite(v)) continue;
+      let v = f.type === 'number' ? Number(String(r.Value).replace(',', '.')) : String(r.Value); if (f.type === 'number' && !Number.isFinite(v)) continue;
+      // ASSUMED: a colour value written as a whole number is Spider's BGR integer (the same form as the Color column of excepts)
+      if (f.type === 'color' && /^\d+$/.test(v)) v = '#' + [v & 255, v >> 8 & 255, v >> 16 & 255].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
       (values[obj] = values[obj] || {})[f.code] = v;
     }
     let noise = 0; // ASSUMED: control characters or over 200 characters = decoder noise from a native .sprj, not a value (seen in one real file)
@@ -179,20 +183,30 @@ export function spiderModelExt(sp, project) {
     ext.F51 = { v: 1, teams }; mark('teams'); imported.push('teams');
   }
 
-  // ---- structures (F21): OBS / RBS / MBS besides the WBS
-  const structures = [];
-  for (const [pre, type] of [['obs', 'OBS'], ['rbs', 'RBS'], ['mbs', 'MBS']]) {
-    const heads = rowsOf(sp, pre), conts = rowsOf(sp, pre + 'Cont'), objs = rowsOf(sp, pre + 'Objects');
+  // ---- structures (F21): OBS / RBS / MBS and the WBS besides the main one (the main WBS is read into the activities' own phases)
+  const structures = [], mainWbs = mainWbsCode(sp);
+  for (const [pre, type] of [['obs', 'OBS'], ['rbs', 'RBS'], ['mbs', 'MBS'], ['wbs', 'WBS']]) {
+    const heads = rowsOf(sp, pre).filter(h => pre !== 'wbs' || str(h.Code) !== mainWbs), conts = rowsOf(sp, pre + 'Cont'), objs = rowsOf(sp, pre + 'Objects');
     if (!conts.length && !objs.length) continue;
-    for (const h of heads.length ? heads : [{ Code: 'struct_main', Name: type }]) {
+    for (const h of heads.length ? heads : pre === 'wbs' ? [] : [{ Code: 'struct_main', Name: type }]) {
       const sc = str(h.Code), code = 'struct_' + pre + (heads.length > 1 ? '_' + safe(sc) : ''), stack = [], nodes = [];
       for (const r of conts.filter(c => str(c.StructCode) === sc)) {
         const lvl = num(r.Level, stack.length + 1); stack.length = Math.max(0, Math.min(stack.length, lvl - 1));
         nodes.push({ code: str(r.Code), name: str(r.Name, r.Code), parent: stack.length ? stack[stack.length - 1] : null, objs: [] }); stack[lvl - 1] = str(r.Code);
       }
       const byCode = new Map(nodes.map(n => [n.code, n]));
-      for (const o of objs.filter(c => str(c.StructCode) === sc)) { const n = byCode.get(str(o.ParentCode)); if (n) n.objs.push(str(o.ObjCode)); }
-      if (nodes.length) structures.push({ code, name: str(h.Name, type), type, kind: 'manual', nodes });
+      // Spider keeps an object once per structure ("included more than once! It will be excluded"): ASSUMED the first parent stays, the repeats are named
+      const seenObj = new Set(), dup = [];
+      for (const o of objs.filter(c => str(c.StructCode) === sc)) {
+        const n = byCode.get(str(o.ParentCode)); if (!n) continue;
+        if (seenObj.has(str(o.ObjCode))) { dup.push(str(o.ObjCode)); continue; }
+        seenObj.add(str(o.ObjCode)); n.objs.push(str(o.ObjCode));
+      }
+      const name = str(h.Name, type), byFormula = yes(h.ByFormula, false), useFilter = yes(h.f_UseFilter, false);
+      if (dup.length) warnings.push(`${pre}Objects: ${dup.length} objects are included more than once (several parents) in the structure ${name}, the first parent is kept (${dup.slice(0, 5).join(', ')}${dup.length > 5 ? ', ...' : ''})`);
+      // the nodes are kept as Spider exported them; rebuilding them from the formula or the filter needs Spider's own field and filter definitions
+      if (byFormula || useFilter) warnings.push(`${pre}: the structure ${name} is built by ${byFormula ? 'formula' + (str(h.Formula) ? ' (' + str(h.Formula) + ')' : '') : 'filter'} in Spider, it is kept as the exported nodes`);
+      if (nodes.length) structures.push({ code, name, type, kind: 'manual', nodes, ...(yes(h.RespStruct, false) ? { main: true } : {}), ...(byFormula || useFilter ? { spider: { byFormula, useFilter, filterCode: str(h.f_FilterCode), fieldCodes: str(h.FieldCodes), formula: str(h.Formula) } } : {}) });
     }
   }
   if (structures.length) { ext.F21 = { structures }; mark('obs', 'obsCont', 'obsObjects', 'rbs', 'rbsCont', 'rbsObjects', 'mbs', 'mbsCont', 'mbsObjects'); imported.push('obs'); }
@@ -219,6 +233,10 @@ export function spiderModelExt(sp, project) {
     }) })).sort((x, y) => (x.finish < y.finish ? -1 : x.finish > y.finish ? 1 : 0)).map((p, i) => ({ id: i + 1, fromVer: null, toVer: null, ...p }));
     if (archive.length) { ext.F34 = { plan: {}, input: { periodEnd: '', volMode: 'cum', ids: [], rows: {} }, archive }; mark('performance'); imported.push('performance'); }
   }
+
+  // ---- project properties (F23): the default team name of the project table
+  const defTeam = str((rowsOf(sp, 'project')[0] || {}).DefTeamName).trim();
+  if (defTeam) ext.F23 = { defaultTeam: defTeam };
 
   // ---- size guard: a piece too large for the saved version is dropped whole, never half written
   for (const k of Object.keys(ext)) if (JSON.stringify(ext[k]).length > MODEL_EXT_MAX_CHARS) { delete ext[k]; warnings.push(`${k}: Spider model data too large to keep with the project, not loaded (the file still holds it)`); }

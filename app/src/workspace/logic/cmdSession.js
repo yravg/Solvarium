@@ -18,9 +18,10 @@ import { readTsvSet, projectToTsv } from './spiderTsv.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { runSpiderLevel, levelledForApp, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
-import { readSkills } from './crews.js';
+import { readSkills, fixSkills } from './crews.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { serializeProject, reviveProject } from '../../projects/store.js';
+import { costFields, stripCosts } from './versions.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
@@ -83,7 +84,7 @@ export function createSession(env = {}) {
   const readText = (p) => { const b = readB(p); return b ? dec(b) : null; };
 
   const cur = () => S.project || fail('no open project: CREATEPROJFILE or OPENFILE first');
-  const openProject = (P, code, ver) => { S.project = P; S.code = String(code || P.key || 'PROJ'); S.ver = String(ver || '1'); S.open[S.code] = { project: P, ver: S.ver }; S.plan = null; S.cost = null; S.monitor = { include: null, rows: null }; };
+  const openProject = (P, code, ver, path) => { S.path = path || null; S.project = P; S.code = String(code || P.key || 'PROJ'); S.ver = String(ver || '1'); S.open[S.code] = { project: P, ver: S.ver }; S.plan = null; S.cost = null; S.monitor = { include: null, rows: null }; };
   const edit = (fn) => { const P = cur(), Q = fn({ ...P }) || P; const sync = syncSpiderSource(Q); S.project = sync.project; if (S.code && S.open[S.code]) S.open[S.code].project = S.project; S.plan = null; S.cost = null; return sync; };
   const calOf = (P) => P.calendars[P.defaultCal];
   const std = () => { const P = S.project; return { CurrentDate: fmtScriptDate(new Date(now())), DataDate: P ? fmtScriptDate(new Date(Date.parse(P.startDate + 'T00:00:00Z') + (P.dataDate | 0) * DAY)) : '', ProjCode: S.code || '' }; };
@@ -192,13 +193,20 @@ export function createSession(env = {}) {
       const b = readB(name); if (!b) fail('file not found: ' + name);
       if (b[0] !== 0x7B && !/\.(json|xer|xml)$/i.test(name)) fail('not a file this session reads: ' + name + ' (a binary .sprj opens from Projects, Open file, not from this command; or export Spider tables or JSON, or use a .sprj.json written by PROJSAVEAS)');
       let j = null; try { j = JSON.parse(dec(b)); } catch { j = null; }
-      if (j && j.kind === 'schedmate-project') { openProject(reviveProject(E, JSON.stringify(j.project)), j.code, j.ver); return { notes: ['project ' + j.code + ' version ' + j.ver] }; }
+      if (j && j.kind === 'schedmate-project') { openProject(reviveProject(E, JSON.stringify(j.project)), j.code, j.ver, name); return { notes: ['project ' + j.code + ' version ' + j.ver] }; }
       const r = executeCommand('CREATEPROJJSON', [name], c07ctx()); if (!r.ok) fail(r.error);
       openProject(r.project, r.project.name || name, '1'); return { notes: ['imported ' + name] };
     },
     PROJSAVEAS: (st) => { const P = cur(), code = st.pos[0] || S.code, ver = st.pos[1] || S.ver; return save(P, code, ver, st.pos[2]); },
     PROJSAVE: () => save(cur(), S.code, S.ver),
-    PROJSAVEWITHOUTCOSTS: () => save(cur(), S.code, S.ver),
+    PROJSAVEWITHOUTCOSTS: (st) => {
+      const P = cur(), code = st.pos[0] || S.code, ver = String(st.pos[1] || S.ver);
+      // ASSUMED: the docs do not say; the copy has no costs, so it never replaces the open version's file (the file it was opened from or last saved to, else storage/<code>.<ver>)
+      const target = joinPath(st.pos[2] || 'storage', code + '.' + ver + '.sprj.json');
+      if (code === S.code && ver === S.ver && target === (S.path || joinPath('storage', S.code + '.' + S.ver + '.sprj.json'))) fail('this would overwrite the open version ' + code + '.' + ver + ' with a copy that has no costs: give another code or version');
+      const gone = costFields(P).map(f => f.field), path = writeProj(stripCosts(P), code, ver, st.pos[2]);
+      return { notes: ['saved ' + path + (gone.length ? ' without: ' + gone.join(', ') : ' (the project held no costs)') + '; the open project keeps its costs'] };
+    },
     CLOSE: () => { if (S.project) delete S.open[S.code]; S.project = null; S.plan = null; return {}; },
     PROJCLOSE: () => KNOWN.CLOSE(),
     CLOSEALL: (st) => { const yes = /^Y/i.test(st.opts.SAVE || st.pos[0] || ''); if (yes) for (const [code, o] of Object.entries(S.open)) save(o.project, code, o.ver); S.open = {}; S.project = null; S.plan = null; return {}; },
@@ -352,10 +360,22 @@ export function createSession(env = {}) {
   };
   for (const n of ['PROJSETCOST', 'PROJSETSCHEDCOST', 'PROJSETSCHEDCOSTCENT', 'PROJSETSCHEDMAT', 'PROJSETSCHEDMATCENT', 'PROJSETSCHEDMATSET']) KNOWN[n] = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; };
   KNOWN.PROJSETCALCRESRES = (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id); S.calcResSel = st.pos.filter(c => ids.includes(c)); return { warnings: st.pos.filter(c => !ids.includes(c)).map(c => 'no resource ' + c) }; };
-  KNOWN.SM_FIXSKILLS = () => {
+  KNOWN.SM_FIXSKILLS = () => { // a report only (viewers may run it): the fixing is SM_FIXSKILLSBYWBS
     const P = cur(), ids = new Set((P.resources || []).map(r => r.id)), problems = [];
     for (const sk of readSkills(P)) { if (!sk.members.length) problems.push({ pool: sk.code, problem: 'empty pool: no resource can do its work' }); for (const m of sk.members) if (!ids.has(m.res)) problems.push({ pool: sk.code, problem: 'member ' + m.res + ' is not a resource of the project' }); }
     return { warnings: problems.map(x => 'skill pool ' + x.pool + ': ' + x.problem), notes: [problems.length ? problems.length + ' skill problems' : 'no skill problems'] };
+  };
+  KNOWN.SM_FIXSKILLSBYWBS = (st) => {
+    const P = cur(), notes = [];
+    const given = st.pos[0], level = given === undefined || given === '' ? undefined : Number(given);
+    if (level !== undefined && !(Number.isInteger(level) && level >= 0)) fail('level must be a whole number >= 0 (the WBS depth of a phase), not "' + given + '"');
+    if (P.spiderSource) { // fix the skills of the levelled plan: one resource per skill within a WBS phase
+      const run = runSpiderLevel(sourceFor(P), { variant: 'advance', field: 'start', direction: 'asc' }); if (!run.ok) fail(run.error);
+      const r = fixSkills(P, new Map(run.net.tasks.map((tk, i) => [tk.code, run.res.assigned[i]])), { level, starts: new Map(run.net.tasks.map(tk => [tk.code, run.rows.get(tk.code).S])) });
+      if (r.fixed) edit(() => r.project);
+      notes.push(r.fixed ? r.fixed + ' skill demands fixed to resources, ' + r.plan.rows.filter(x => x.changed).length + ' changed' : 'no skill demand to fix');
+    } else notes.push('skill fixing needs a Spider source (the pools are picked by the Spider RSC levelling)');
+    return { notes };
   };
   KNOWN.PROJCALCLOADOPER = () => {
     const P = cur(), w = []; if (!S.plan) calcSched(w);
@@ -365,10 +385,14 @@ export function createSession(env = {}) {
   const intOf = (v, what) => { const n = Number(v); if (!Number.isInteger(n)) fail(what + ' must be a whole number of working days, not "' + v + '"'); return n; };
   const actOf = (code) => cur().activities.find(a => a.id === code) || fail('no activity ' + code);
   const monitorPath = (p) => { const raw = String(p || '').replace(/\\/g, '/'); return (raw && !raw.endsWith('/') ? raw : raw) + (S.code || 'PROJ') + '_monit.txt'; };
-  function save(P, code, ver, storage) {
+  function writeProj(P, code, ver, storage) {
     const path = joinPath(storage || 'storage', code + '.' + ver + '.sprj.json');
     writeB(path, JSON.stringify({ kind: 'schedmate-project', code, ver: String(ver), saved: new Date(now()).toISOString(), project: JSON.parse(serializeProject(P)) }));
-    S.code = code; S.ver = String(ver); S.open[code] = { project: P, ver: S.ver }; return { notes: ['saved ' + path] };
+    return path;
+  }
+  function save(P, code, ver, storage) {
+    const path = writeProj(P, code, ver, storage);
+    S.code = code; S.ver = String(ver); S.path = path; S.open[code] = { project: P, ver: S.ver }; return { notes: ['saved ' + path] };
   }
   function c07ctx() { const P = S.project; return { project: P, cpm: P ? E.solveCPM(P) : null, E, state: S.c07, readFile: readB, readDir: readDirB, stamp: '', startISO: P && P.startDate }; }
 

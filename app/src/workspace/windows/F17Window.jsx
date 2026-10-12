@@ -18,8 +18,8 @@ import { download as saveFile, XLSX_MIME } from '../../analysis/quality/xlsx.js'
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
 
 const DAY = 86400000;
-const COLW = { code: '52px', name: 'minmax(110px,1fr)', pool: '58px', type: '78px', flags: '52px', qty: '56px', cost: '88px', dur: '66px', workers: '64px', vol_rem: '84px', vol_act: '76px', days_act: '64px', start: '78px', finish: '78px' };
-const NUMCOL = new Set(['qty', 'cost', 'dur', 'workers', 'vol_rem', 'vol_act', 'days_act']);
+const COLW = { code: '52px', name: 'minmax(110px,1fr)', pool: '58px', type: '78px', flags: '52px', qty: '56px', cost: '88px', dur: '66px', workers: '64px', vol_rem: '84px', vol_act: '76px', days_act: '64px', start: '78px', finish: '78px', num_plan: '70px', num_fact: '70px', wl_avail: '96px', deficit: '84px' };
+const NUMCOL = new Set(['qty', 'cost', 'dur', 'workers', 'vol_rem', 'vol_act', 'days_act', 'num_plan', 'num_fact', 'wl_avail', 'deficit']);
 const TH = { whiteSpace: 'normal', lineHeight: 1.15, verticalAlign: 'bottom', padding: '6px 4px', fontSize: 9 };
 const FILTERS = ['all', 'labour', 'nonlabour', 'nouse', 'nopeak'];
 
@@ -76,6 +76,10 @@ export default function F17Window({ api, props }) {
       case 'vol_rem': return <span key={k} style={{ ...S.td, ...S.num }} data-testid={'f17-vol-' + r.id}>{n0(r.volRemaining)} h</span>;
       case 'vol_act': return <span key={k} style={{ ...S.td, ...S.num }}>{n0(r.volActual)} h</span>;
       case 'days_act': return <span key={k} style={{ ...S.td, ...S.num }}>{n0(r.durDaysActual)}</span>;
+      case 'num_plan': return <span key={k} style={{ ...S.td, ...S.num }}>{n2(r.numPlan)}</span>;
+      case 'num_fact': return <span key={k} style={{ ...S.td, ...S.num }}>{r.numFact == null ? '—' : n2(r.numFact)}</span>;
+      case 'wl_avail': return <span key={k} style={{ ...S.td, ...S.num }} data-testid={'f17-wlavail-' + r.id}>{r.workloadAvail == null ? '—' : n0(r.workloadAvail) + ' h'}</span>;
+      case 'deficit': return <span key={k} style={{ ...S.td, ...S.num, color: r.deficit > 0 ? 'var(--bad-ink)' : undefined }} data-testid={'f17-deficit-' + r.id}>{r.deficit == null ? '—' : n2(r.deficit)}</span>;
       case 'start': return <span key={k} style={{ ...S.td, ...S.num }}>{df(r.start)}</span>;
       default: return <span key={k} style={{ ...S.td, ...S.num }}>{df(r.finish)}</span>;
     }
@@ -126,7 +130,7 @@ export default function F17Window({ api, props }) {
               <span style={{ position: 'relative' }}>
                 <Btn onClick={() => setColsOpen(o => !o)} testid="f17-cols">{t('ws.f17.columns')} {cols.length}/{MST.TABLE_COLUMNS.length + MST.EXTRA_COLUMNS.length}</Btn>
                 {colsOpen ? <div style={{ position: 'absolute', right: 0, top: '100%', zIndex: 6, background: 'var(--card)', border: '1px solid var(--line-2)', borderRadius: 6, padding: 8, minWidth: 190, boxShadow: '0 4px 14px rgba(0,0,0,.12)' }} data-testid="f17-cols-menu">
-                  {[...MST.TABLE_COLUMNS.slice(0, 2), ...MST.EXTRA_COLUMNS, ...MST.TABLE_COLUMNS.slice(2)].map(k => <label key={k} style={{ display: 'flex', gap: 6, fontSize: 11.5, padding: '2px 0', opacity: k === 'code' || k === 'name' ? .6 : 1 }}><input type="checkbox" checked={cols.includes(k)} disabled={k === 'code' || k === 'name'} onChange={() => toggleCol(k)} data-testid={'f17-col-' + k} />{t('ws.f17.col_' + k)}</label>)}
+                  {MST.ALL_COLUMNS.map(k => <label key={k} style={{ display: 'flex', gap: 6, fontSize: 11.5, padding: '2px 0', opacity: k === 'code' || k === 'name' ? .6 : 1 }}><input type="checkbox" checked={cols.includes(k)} disabled={k === 'code' || k === 'name'} onChange={() => toggleCol(k)} data-testid={'f17-col-' + k} />{t('ws.f17.col_' + k)}</label>)}
                   <button type="button" onClick={() => pickCols(null)} data-testid="f17-cols-reset" style={{ font: 'inherit', fontSize: 11, marginTop: 4, border: 'none', background: 'transparent', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>{t('ws.f17.cols_reset')}</button>
                 </div> : null}
               </span>

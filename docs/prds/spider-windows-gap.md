@@ -38,45 +38,45 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-01 | Logbook depth, default team name, key number, IFC path, chat switch, current user | `projectProps.js` (`ext.F23`) | S |
+| W-01 | Logbook depth, default team name, key number, IFC path, chat switch, current user | `projectProps.js` (`ext.F23`) | S | **PARTIAL 2026-10-13** (parity-structs): the F23 record holds default team name, key number, IFC path, chat switch and current user (Additional page, Project data); the logbook depth is the F31 depth, shown and edited in F23 too (one value, `normDepth`); Spider `project.DefTeamName` is read on import. Stored data only: no window reads team, key, IFC path, chat or user yet, the chat switch starts no chat, and the current user is typed, not taken from the sign-in. `test-parity-structs-props.mjs` |
 | W-02 | Critical-float basis Start vs Finish (not verified in UI) | `critThreshold.js`, F06 | S |
 
 ### F03 Calendars
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-03 | Nothing blocking. Not verified: calendar folder / notes fields, exception period units beyond Year / Month / Week / Day | `calendarBook.js` | S |
+| W-03 | Nothing blocking. Not verified: calendar folder / notes fields, exception period units beyond Year / Month / Week / Day | `calendarBook.js` | S | **PARTIAL 2026-10-13** (parity-structs): calendar folder and notes (Spider `calen.Folder` / `Notes`) are edited in F03, written back to the Spider source and kept in `ext.F03` on the day-grid path (`setCalendarMeta`). NOT done: exception period units beyond Year / Month / Week / Day; the PRD names no others, so none were invented |
 
 ### F17 Resources
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-04 | CLOSED 13 Oct 2026 (the older text was stale: dce4c2af already levelled against F57 periods). A period that lowers Number (5 to 3) holds activities back exactly, and now the Optimization verifier and the day-grid overloads, the F10 overload / over-assigned warnings and the peak-workload rows read the Number of the period too (`capacityAt`, `spiderCapOf`, `test:spider-avail`). Open: the Spider-native `resourcesPeriods` table (no rows in any export, columns unknown), the F14 Resource loading window (`loading.js`) still counts against the base Number | `periods.js`, `spiderRsc.js`, `spiderOptimize.js`, `spiderLevel.js` | - |
-| W-05 | `NumPlan` / `NumFact`, `WorkLoadAvailability`, `f_NumberDeficit` as columns. Deficit only in `loading.js` | `loading.js` | S |
+| W-05 | `NumPlan` / `NumFact`, `WorkLoadAvailability`, `f_NumberDeficit` as columns. Deficit only in `loading.js` | `loading.js` | S | **DONE 2026-10-13** (parity-structs): F17 columns NumPlan, NumFact (kept from the Spider file, falls back to Number), WorkLoadAvailability (available quantity x resource calendar hours over the plan) and Quantity [Deficit] (largest loading shortfall); also in the table export. ASSUMED: the plan window of WorkLoadAvailability (day 0 to finish), the NumPlan fallback. test:res-periods |
 
 ### F57 Resource periods and overtime
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-06 | Overtime "cost-time" mode stored and shown, no engine reads it (`overtime.js`) | `overtime.js` | M |
-| W-07 | Productivity periods: month % and dated only, no general recurring periods (RES-005) | `periods.js` | M |
+| W-06 | Overtime "cost-time" mode stored and shown, no engine reads it (`overtime.js`) | `overtime.js` | M | **DONE 2026-10-13** (parity-structs): the F57 rule "Costs and working time" is read by the engines. The cost reads the week with the tier hours added to the working days (`timeFactor`); "Apply working time" shortens the durations of activities with resources (`DurPlan` on a Spider file, whole days rounded up on the day grid), the work content stays (`otApplied`), restore undoes it. ASSUMED: tier windows add to the days the calendar works, every tier counts whatever its cost component. test:res-periods |
+| W-07 | Productivity periods: month % and dated only, no general recurring periods (RES-005) | `periods.js` | M | **DONE 2026-10-13** (parity-structs): dated productivity periods repeat none / weekly / monthly / yearly (same units as resource periods), validated and shown in F57; the factor in the loading, cost and plan reads them. ASSUMED: the units of recurrence equal those of resource periods. test:res-periods |
 | W-08 | Cost periods reach cost; availability periods reach the Spider RCS (W-04 closed) | see W-04 | - |
 
 ### F21 WBS and structures
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-09 | Structure by formula (`ByFormula`), `RespStruct`, `f_UseFilter` | `formula.js`, `structures.js` byFields | M |
-| W-10 | One node per structure per activity; Spider `wbs_obj` allows several parents | `structures.js` | M |
-| W-11 | PBS lives in F75 `ext.F75`, not a selectable structure in the selector bar (not verified) | F75 | M |
+| W-09 | Structure by formula (`ByFormula`), `RespStruct`, `f_UseFilter` | `formula.js`, `structures.js` byFields. PARTIAL (parity/structs): ByFormula, f_UseFilter (a saved filter on critical, float and dates reads the CPM like F24) and the RespStruct main flag; test:parity-structs. Open: Spider's wbs head has a separate `Formula` column whose meaning is undocumented (an import keeps its text as `spider.formula` and does not run it); "a main structure must be complete" is not enforced because the objects it counts are undocumented (a real export has a main OBS that lists resources only). Semantics marked ASSUMED in structures.js | M |
+| W-10 | One node per structure per activity; Spider `wbs_obj` allows several parents | `structures.js`. DONE (parity/structs): Spider keeps one parent per structure; import keeps the first and warns | M |
+| W-11 | PBS lives in F75 `ext.F75`, selectable in the selector bar as struct_pbs since parity/structs (read-only tree, projects as objects) | F75 | M |
 
 ### F32 Cost components, F58 Cost centres
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-12 | Component flags `f_CalcOvertime`, `f_DoMC` as separate switches | `costModel.js` | S |
-| W-13 | "Save without costs as": `PROJSAVEWITHOUTCOSTS` is a stub (CST-007) | `cmdRegistry.js` | S |
-| W-14 | Cost components, centres, materials, sets, users are not table views in F09 | F32, F58, F59 own tables | M |
+| W-12 | Component flags `f_CalcOvertime`, `f_DoMC` as separate switches | `costModel.js` | S | **DONE 2026-10-13** (parity-structs): `calcOvertime` (OT column in F32; off = the F57 overtime tiers do not raise that cost line) and `doMC` (MC column; the cost-risk run samples a component only when Risk and MC are both on) are separate switches, default on, read from `f_CalcOvertime` / `f_DoMC` on import. Checked against a real cost.txt (Yes / No / No / No). ASSUMED: the Risk and MC switches are an AND |
+| W-13 | "Save without costs as": `PROJSAVEWITHOUTCOSTS` is a stub (CST-007) | `cmdRegistry.js` | S | **DONE 2026-10-13** (parity-structs): `PROJSAVEWITHOUTCOSTS (code, ver, storage)` writes a `.sprj.json` through `versions.js` `stripCosts` and keeps the open project untouched. `stripCosts` now also drops the activity fixed cost, the F17 cost per hour, F59 prices, budgets and delivered costs, the phase costs and materials (F21), the cost per day of availability periods (F57) and the values of cost-role user fields (F49). ASSUMED: the command refuses the file of the open version (opened from or last saved to; the same code and version in another storage is allowed). The nightly demo uses `PROJSETSCHEDCOST` as its second warning. `test:cost-tables` |
+| W-14 | Cost components, centres, materials, sets, users are not table views in F09 | F32, F58, F59 own tables | M | **PARTIAL 2026-10-13** (parity-structs): F09 has three new views, cost components, cost centres and materials, with edits through the F32 / F58 / F59 model rules, and a `CentCost:<code>` column per cost centre in the activity table (ASSUMED name). Material sets and users are still not table views. `test:cost-tables` |
 
 ### F59 Materials, F68 Material balance
 
@@ -109,7 +109,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | W-24 | Cost and materials page of RCS options (13 Oct 2026: stock and funding levelling are F18 flags, the F68 page links to them; cost centres and portfolio expenses still absent) | `constrain.js` | M |
 | W-25 | "As part of portfolio", "update comparison with baseline", "disable interruptions"; continuous performance field fixed 80 and disabled | `interruptions.js` | M |
 | W-26 | Optimization / Optimization Plus on Spider path are variants, not time-budgeted (RCS-011) | `bestOfDispatchVariants` | M |
-| W-27 | Skill priority order and skill fixing by WBS; `SM_FIXSKILLS` only reports | `crews.js` | M |
+| W-27 | Skill priority order and skill fixing by WBS; `SM_FIXSKILLS` only reports | `crews.js` | M | **DONE 2026-10-13** (parity-structs; `SM_FIXSKILLS` stays the read-only report, the fixing is the new write command `SM_FIXSKILLSBYWBS`): skill members order by resource code or name, ascending or descending (the Spider pools are rewritten in this order, so the RSC picks accordingly); `SM_FIXSKILLSBYWBS` fixes the skills of the levelled plan by WBS phase level (F51 and the script command). ASSUMED: the order field is limited to code and name; a phase is the first N WBS nodes and its earliest activity decides the resource; level 0 or no WBS keeps each pick. test:res-periods |
 | W-28 | Hammock minimum quantity / workload in levelling (RCS-012) | hammocks non-driving | M |
 
 ### F51 Crews, skills, teams; F69 Interruptions
@@ -175,8 +175,8 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-52 | `VIEWS` = 5 objects. No generic table for materials, sets, cost components, centres, crews, skills, phases, users, resource periods | `tableEngine.js` | M |
-| W-53 | `RISK_MODS` lacks Critical, Target, Probability 3 scenarios, Probability MC, MC Opt-Exp-Pess | `tableEngine.js` | S |
-| W-54 | User field types colour, link, note; "use in comparison" flag (FLD-002) | `userFields.js` | S |
+| W-53 | `RISK_MODS` lacks Critical, Target, Probability 3 scenarios, Probability MC, MC Opt-Exp-Pess | `tableEngine.js` | S | **PARTIAL 2026-10-13** (parity-structs): the five names (critical, target, prob3, probMC, mcOptExpPess) are in `RISK_MODS` with EN and ID labels. NAMES ONLY: the table engine has no Monte Carlo run behind them, so no column shows a value for these; no support flag was flipped |
+| W-54 | User field types colour, link, note; "use in comparison" flag (FLD-002) | `userFields.js` | S | **PARTIAL 2026-10-13** (parity-structs): field types colour (#RRGGBB, validated), link (script schemes refused) and note (first line shown) and the `useInComparison` flag are defined in F49, saved with the version, read from `f_IsColor` / `f_IsLink` / `f_IsNote` / `f_UseInCompare`. They take no numeric roll-up. NOT done: a clickable link or colour swatch in the tables (cells show text), and nothing uses the comparison flag yet. ASSUMED: a colour value in an import written as a whole number is the BGR integer |
 
 ### F49, F52, F48 Reference books
 
