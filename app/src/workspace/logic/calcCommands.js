@@ -10,6 +10,8 @@
 //
 // `app` is the App instance (api.app); the functions only call what the app exposes (displayData, critSet, spiderOn, spiderLevelRun, runLevel ...).
 import { checkAborts, checkWarnings, snapshotRun, overloadRows } from './calcReport.js';
+import { normalizeRcsOptions } from './calcOptions.js';
+import { limitsForEngine } from './limitUse.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { networkFromSpider } from '../../analysis/parity/network.js';
 import { capacityAt } from '../../analysis/parity/spiderRsc.js';
@@ -64,10 +66,20 @@ function finishOf(app, ctx) {
   return { wd: app.span ? app.span(p) : p.makespanWd, text: app.fmtDate ? app.fmtDate(finishDayOf(p.makespan)) : null };
 }
 
+/** the F18 limits of the project in engine shape and the start (ms) of an activity on the plan on screen, for the material / cost overrun warning; {} when no limit is set */
+function limitsOf(app, ctx) {
+  const lim = normalizeRcsOptions(ctx.project && ctx.project.ext && ctx.project.ext.F18).limits;
+  if (!lim.length || !ctx.plan || !ctx.plan.S) return {};
+  try {
+    const limits = limitsForEngine(lim, { project: () => ctx.project, cpm: () => ctx.cpm, app, ext: (id) => (ctx.project.ext || {})[id] }), u0 = app.startUTC();
+    return { limits, startMs: (id) => (ctx.plan.S[id] != null ? u0 + ctx.plan.S[id] * 86400000 : null) };
+  } catch { return {}; }
+}
+
 export function evaluate(app, o = {}) {
   const ctx = planOnScreen(app, o.kind);
   const ab = checkAborts(ctx.project, o);
-  const wa = checkWarnings(ctx.project, ctx.plan, { cpm: ctx.cpm, spider: ctx.spider, capOf: ctx.capOf });
+  const wa = checkWarnings(ctx.project, ctx.plan, { cpm: ctx.cpm, spider: ctx.spider, capOf: ctx.capOf, ...limitsOf(app, ctx) });
   const fin = finishOf(app, ctx);
   const snap = snapshotRun(ctx.project, ctx.plan, { kind: ctx.kind, critical: ctx.critical, finishWd: fin.wd, finishText: fin.text, aborts: ab.aborts, warnings: wa.warnings, capOf: ctx.capOf, engine: engineLabel(app, ctx.kind), at: o.at });
   if (ab.aborts.length) snap.status = 'aborted';

@@ -840,7 +840,7 @@ await t('i18n: every static ws key the c04 windows use exists in English and Ind
   eq(missing, [], 'no missing static key');
   const fam = (prefix, ids) => ids.map(x => prefix + String(x).toLowerCase().replace(/-/g, '_')).filter(k => !(k in c04strings.en));
   const { ABORT_RULES: AR, WARNING_RULES: WR } = { ABORT_RULES, WARNING_RULES };
-  eq([...fam('ws.calc.rule_', [...AR, ...WR]), ...fam('ws.calc.item_', [...AR.filter(x => x !== 'prevVersionMissing' || true), ...WR.filter(x => x !== 'materialOverrun')])], [], 'a label and an item text for every rule');
+  eq([...fam('ws.calc.rule_', [...AR, ...WR]), ...fam('ws.calc.item_', [...AR.filter(x => x !== 'prevVersionMissing' || true), ...WR])], [], 'a label and an item text for every rule');
   eq(fam('ws.opts.diff_', PROFILE_DIFFS), [], 'every profile difference has a label');
   eq(fam('ws.perf.b_', BENCHES.map(b => b.id)), [], 'every benchmark has a label');
 });

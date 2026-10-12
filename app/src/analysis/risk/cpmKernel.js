@@ -63,6 +63,7 @@ export function buildCsr(project) {
  * project.activities. solve(D, REM): D[i] = duration of activity i this iteration (Int32Array, the base duration
  * unless overridden), REM[i] = remaining duration of an Active activity, -1 to use D[i]. After it returns,
  * ES / EF / S / F hold the engine's dates and crit[i] is 1 for a critical, unfinished activity.
+ * update(D, REM, changed) re-solves after an edit of those activities' durations from the edited nodes only (SCH-014, below); LS / LF / RLS / makespan are read the same way.
  */
 export function buildKernel(project) {
   const why = kernelBlocker(project);
@@ -161,17 +162,16 @@ export function buildKernel(project) {
   const ES = new Int32Array(n), EF = new Int32Array(n), S = new Int32Array(n), F = new Int32Array(n), crit = new Uint8Array(n);
   const RS = new Int32Array(n), REMD = new Int32Array(n), LS = new Int32Array(n), LF = new Int32Array(n), RLS = new Int32Array(n);
 
-  function solve(D, REM) {
-    let makespan = 0;
-    // ---- forward pass
-    for (let q = 0; q < n; q++) {
-      const i = ord[q], st = status[i], c = cal[i], d = D[i];
+  let makespan = 0;
+  // one activity of the forward pass: reads the early dates of its predecessors, writes its own (SCH-014: update() calls it for the nodes an edit reaches)
+  function fwd(i, D, REM) {
+    {
+      const st = status[i], c = cal[i], d = D[i];
       if (st === 2) { // frozen at actuals
         const s = s0[i]; let f = hasFin[i] ? actFin[i] : addWork(c, s, d);
         if (f < s) f = s;
         ES[i] = s; EF[i] = f; S[i] = s; F[i] = f; REMD[i] = 0;
-        if (f > makespan) makespan = f;
-        continue;
+        return;
       }
       let rem = d;
       if (st === 1) { rem = REM[i] >= 0 ? REM[i] : d; if (rem < 0) rem = 0; }
@@ -189,8 +189,7 @@ export function buildKernel(project) {
         const s = s0[i]; let rs = DD > logic ? DD : logic; if (s > rs) rs = s;
         const ef = rem > 0 ? addWork(c, rs, rem) : rs;
         ES[i] = s; S[i] = s; RS[i] = rs; REMD[i] = rem; EF[i] = ef; F[i] = ef;
-        if (ef > makespan) makespan = ef;
-        continue;
+        return;
       }
       let es = DD > logic ? DD : logic, fixed = 0, efFixed = 0;
       for (let k = cOff[i], e = cOff[i + 1]; k < e; k++) {
@@ -205,12 +204,13 @@ export function buildKernel(project) {
       }
       const ef = fixed ? efFixed : addWork(c, es, d);
       ES[i] = es; EF[i] = ef; S[i] = d > 0 ? snapStart(c, es, d) : es; F[i] = ef; RS[i] = S[i]; REMD[i] = d;
-      if (ef > makespan) makespan = ef;
     }
-    // ---- backward pass
-    for (let q = n - 1; q >= 0; q--) {
-      const i = ord[q], st = status[i];
-      if (st === 2) { crit[i] = 0; continue; }
+  }
+  // one activity of the backward pass: reads the late dates of its successors and the makespan, writes its own
+  function bwd(i, D) {
+    {
+      const st = status[i];
+      if (st === 2) { crit[i] = 0; return; }
       const c = cal[i], d = st === 1 ? REMD[i] : D[i];
       let lf = makespan;
       for (let k = sS[i], e = sS[i + 1]; k < e; k++) {
@@ -223,7 +223,7 @@ export function buildKernel(project) {
       if (st === 1) { // started: late start of the remaining work; float is finish float
         LF[i] = lf; RLS[i] = lsFromLf(c, lf, d); LS[i] = S[i];
         crit[i] = wdAt(c, lf) - wdAt(c, EF[i]) <= 0 ? 1 : 0;
-        continue;
+        return;
       }
       let ls = lsFromLf(c, lf, d);
       for (let k = cOff[i], e = cOff[i + 1]; k < e; k++) {
@@ -241,5 +241,47 @@ export function buildKernel(project) {
       crit[i] = wdAt(c, ls) - wdAt(c, ES[i]) <= 0 ? 1 : 0;
     }
   }
-  return { ok: true, solve, ES, EF, S, F, crit, n, order: ord };
+  function solve(D, REM) {
+    makespan = 0;
+    for (let q = 0; q < n; q++) { const i = ord[q]; fwd(i, D, REM); if (EF[i] > makespan) makespan = EF[i]; }
+    for (let q = n - 1; q >= 0; q--) bwd(ord[q], D);
+  }
+
+  // ---- SCH-014 incremental re-solve. After solve(), update(D, REM, changed) takes the new durations / remaining durations of the activities
+  // listed in `changed` (indexes) and gives the arrays of a full solve of D / REM, touching only what the edit reaches: the forward pass walks
+  // from the edited nodes along the successors for as long as an early date moves, the backward pass walks from every node the forward pass
+  // recomputed along the predecessors for as long as a late date moves. Links, calendars, status and constraints must be unchanged (rebuild the
+  // kernel for those). A makespan that moves seeds the whole backward pass, because every late finish starts from it: that is the worst case,
+  // one incremental forward walk plus one full backward walk. Returns { fwd, bwd }: the nodes recomputed.
+  const pos = new Int32Array(n); for (let q = 0; q < n; q++) pos[ord[q]] = q;
+  const heap = new Int32Array(n), queued = new Uint8Array(n); let hn = 0; // min-heap of topological positions (backward: n-1-position); each node is queued once
+  const push = (key, i) => { if (queued[i]) return; queued[i] = 1; let c = hn++; while (c > 0) { const p = (c - 1) >> 1; if (heap[p] <= key) break; heap[c] = heap[p]; c = p; } heap[c] = key; };
+  const pop = () => {
+    const top = heap[0], last = heap[--hn]; let c = 0;
+    for (;;) { let k = 2 * c + 1; if (k >= hn) break; if (k + 1 < hn && heap[k + 1] < heap[k]) k++; if (heap[k] >= last) break; heap[c] = heap[k]; c = k; }
+    heap[c] = last; return top;
+  };
+  function update(D, REM, changed) {
+    let nf = 0, nb = 0;
+    const touched = [];
+    for (const i of changed) push(pos[i], i);
+    while (hn) {
+      const i = ord[pop()]; queued[i] = 0;
+      const oES = ES[i], oEF = EF[i];
+      fwd(i, D, REM); nf++; touched.push(i);
+      if (ES[i] !== oES || EF[i] !== oEF) for (let k = sS[i], e = sS[i + 1]; k < e; k++) push(pos[sA[k]], sA[k]);
+    }
+    const before = makespan; makespan = 0;
+    for (let i = 0; i < n; i++) if (EF[i] > makespan) makespan = EF[i];
+    if (makespan !== before) for (let q = n - 1; q >= 0; q--) push(n - 1 - q, ord[q]);
+    else for (const i of touched) push(n - 1 - pos[i], i);
+    while (hn) {
+      const i = ord[n - 1 - pop()]; queued[i] = 0;
+      const oLS = LS[i], oLF = LF[i], oRLS = RLS[i];
+      bwd(i, D); nb++;
+      if (LS[i] !== oLS || LF[i] !== oLF || RLS[i] !== oRLS) for (let k = pS[i], e = pS[i + 1]; k < e; k++) push(n - 1 - pos[pA[k]], pA[k]);
+    }
+    return { fwd: nf, bwd: nb };
+  }
+  return { ok: true, solve, update, ES, EF, S, F, LS, LF, RLS, crit, n, order: ord, get makespan() { return makespan; } };
 }
