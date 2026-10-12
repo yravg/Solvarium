@@ -3,7 +3,7 @@
 //
 //   normalizeCalcOptions(rec) / normalizeRcsOptions(rec)   untrusted saved record -> complete record
 //   CALC_SUPPORT / RCS_SUPPORT                              per option value: 'yes' (wired to an engine), 'same' (no separate behaviour in SchedMate),
-//                                                           'always' (always on in SchedMate), 'no' (Spider has it, SchedMate does not: shown, never faked)
+//                                                           'always' (always on in SchedMate), 'partial' (some cases wired, the rest not: the F18 window says which), 'no' (Spider has it, SchedMate does not: shown, never faked)
 //   rcsMethod(method, profile)                              -> { run: 'airl' | 'airl-search' | 'spider-advance' | 'spider-variants' | null, note }
 //   rcsScriptLine(o)                                        -> Spider's script equivalent PROJSETSCHED(TYPE:..., DIRFORW:..., PRIOR:..., ORDERASC:...)
 //   setResourceLevelling(project, levelMap)                 -> project whose Spider source marks unlevelled resources (f_UseInSched = No, Spider's own flag)
@@ -88,7 +88,7 @@ export function rcsMethod(method, profile, o = {}) {
 // what the leveller honours, against Spider's list ('yes' modelled, 'no' not modelled; evidence in spiderRsc.js / HANDOFF.md)
 export const RCS_SUPPORT = {
   renewable: 'yes', crews: 'yes', skills: 'yes', resourceCalendars: 'yes', prior: 'yes', delayReason: 'yes', resourceDeps: 'yes', eventDriven: 'yes',
-  variableLoad: 'no', limits: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
+  variableLoad: 'partial', limits: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
 };
 
 const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVERSION' };

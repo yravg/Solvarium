@@ -71,7 +71,12 @@ export function verifySpiderSchedule(net, model, res) {
     // every fixed demand is booked with its units, every pool demand with an allowed member
     for (const a of dem.fixed) if (!booked.some(b => b.res === a.res && !b.pool && Math.abs(b.units - a.units) < 1e-9)) problems.push(`${tasks[i].code}: fixed demand ${a.res} x ${a.units} not booked`);
     for (const p of dem.pools) { const b = booked.find(x => x.pool === p.pool); if (!b) problems.push(`${tasks[i].code}: skill pool ${p.pool} not booked`); else if (!p.allowed.includes(b.res)) problems.push(`${tasks[i].code}: pool ${p.pool} member ${b.res} is not allowed`); }
-    for (const b of booked) { if (!occ.has(b.res)) occ.set(b.res, []); occ.get(b.res).push({ i, u: b.units, segs: segsOf[i] || [] }); }
+    for (const b of booked) {
+      if (!occ.has(b.res)) occ.set(b.res, []);
+      // a variable assignment books the units of each of its steps (RCS-014), anything else its flat units over the whole activity
+      if (b.steps) for (const st of b.steps) occ.get(b.res).push({ i, u: st.u, segs: (segsOf[i] || []).map(([a, e]) => [Math.max(a, st.s), Math.min(e, st.f)]).filter(([a, e]) => e > a) });
+      else occ.get(b.res).push({ i, u: b.units, segs: segsOf[i] || [] });
+    }
   }
   for (const [rc, list] of occ) {
     const r = model.resources.get(rc); if (!r) { problems.push(`unknown resource ${rc}`); continue; }
