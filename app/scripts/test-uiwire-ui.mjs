@@ -121,6 +121,41 @@ console.log('F73 investment analysis');
   await pg.context().close();
 }
 
+// ---------------------------------------------------------------- F64: funding / cash flow tab, currencies
+console.log('F64 funding and cash flow');
+{
+  const pg = await page();
+  await open(pg, 'F64');
+  await pg.click('[data-testid="f64-source"] button:has-text("House A")'); await pg.waitForTimeout(300);
+  ok(await pg.locator('[data-testid="f64-cash-chart"]').count() === 1, 'funding tab: cumulative and cash balance charts');
+  await pg.click('[data-testid="f64-tab-cash"]'); await pg.waitForSelector('[data-testid="f64-cash"]', { timeout: 5000 });
+  ok(await pg.locator('[data-testid="f64-cash-table"] tbody tr').count() > 2, 'cash tab: per-period table has rows');
+  for (const k of ['min', 'first', 'peak', 'final', 'centre']) ok(/[0-9]|–/.test(await text(pg, '[data-testid="f64-cash-' + k + '"]')), 'cash KPI ' + k + ': ' + (await text(pg, '[data-testid="f64-cash-' + k + '"]')).slice(0, 60));
+  ok(await pg.locator('[data-testid="f64-cash-warn"], [data-testid="f64-cash-ok"]').count() === 1, 'shortfall warning or the all-clear chip is shown');
+  const rows1 = await pg.locator('[data-testid="f64-cash-table"] tbody tr').count();
+  await pg.click('[data-testid="f64-cash-per"] button:has-text("monthly")'); await pg.waitForTimeout(300);
+  ok(await pg.locator('[data-testid="f64-cash-table"] tbody tr').count() < rows1, 'monthly grouping has fewer rows than weekly (' + rows1 + ' -> ' + (await pg.locator('[data-testid="f64-cash-table"] tbody tr').count()) + ')');
+  await pg.click('[data-testid="f64-cash-by"] button:has-text("centre")'); await pg.waitForTimeout(200);
+  ok(await pg.locator('[data-testid="f64-cash-by-table"]').count() === 1, 'funding by centre table');
+  const dl = pg.waitForEvent('download', { timeout: 5000 });
+  await pg.click('[data-testid="f64-cash-csv"]');
+  const d = await dl.catch(() => null);
+  ok(!!d && /^cash_flow_month[.]csv$/.test(d.suggestedFilename()), 'cash flow CSV downloads (' + (d && d.suggestedFilename()) + ')');
+  await shot(pg, 'F64-cash');
+  await pg.click('[data-testid="f64-tab-currencies"]').catch(() => {});
+  ok(await pg.locator('[data-testid="f64-currencies"]').count() === 1 && await pg.locator('[data-testid="f64-cur-table"]').count() === 1, 'currencies tab: currency table and reporting currency are reachable');
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- scenarios (F60) are reachable from the menu bar and the window runs
+console.log('Scenarios');
+{
+  const pg = await page();
+  await open(pg, 'F60');
+  ok(await pg.locator('[data-testid="f60-books"], [data-testid="f60-results"], [data-testid="f60-settings"]').count() >= 1, 'F60 three scenarios window renders its books / results / settings');
+  await pg.context().close();
+}
+
 console.log(errors.length ? '\npage errors:\n' + errors.slice(0, 8).join('\n') : '\nno page errors');
 if (errors.length) fails++;
 await browser.close();
