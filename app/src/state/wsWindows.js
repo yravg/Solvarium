@@ -103,6 +103,8 @@ export const wsWindowActions = {
     return all.includes(ws.focus) ? ws.focus : all[all.length - 1] || null;
   },
   wsClose(idOrKey) { const k = this.wsKeyOf(idOrKey); if (k) this.wsSet(ws => D.closeWin(ws, k)); },
+  // Window > Close all: the windows only. The edits live in the open project, so nothing is lost and no prompt is raised (wsGuard is for leaving the project).
+  wsCloseAll() { this.wsSet(ws => Object.keys(ws.wins).reduce((w, k) => D.closeWin(w, k), ws)); },
   wsGroupOfKey(key) { const ws = this.state.ws; return ws && key ? D.groupOf(ws, key) : null; },
   wsIsOpen(id) { return !!this.wsKeyOf(id); },
   wsRecent() { return lsGet(RECENT_KEY, []); },
@@ -118,6 +120,7 @@ export const wsWindowActions = {
   wsJoin(key, gid) { this.wsSet(ws => D.joinGroup(ws, key, gid)); },
   wsDrop(gid, target, key) { this.wsSet(ws => D.applyDrop(ws, gid, target, this.wsHostSize(), key ? { key } : {})); },
   wsToggleMax(gid) { this.wsSet(ws => D.toggleMax(ws, gid)); },
+  wsArrange(how) { this.wsSet(ws => D.arrange(ws, how, this.wsHostSize())); }, // Window > Cascade / Tile
   wsMin(gid, on) { this.wsSet(ws => D.setMin(ws, gid, on)); },
   // UX-13: a screen switch tucks the floating windows that were already open into the tray (one click brings each back); docked windows
   // and a window opened by the same click stay. `before` = the window keys open before the switch.

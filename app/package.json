@@ -172,6 +172,7 @@
     "test:pl4-gantt": "node scripts/test-pl4-gantt.mjs",
     "test:pl5-gantt": "node scripts/test-pl5-gantt.mjs",
     "test:gantt-lowerpanes": "node scripts/test-gantt-lowerpanes.mjs",
+    "test:window-commands": "node scripts/test-window-commands.mjs",
     "test:pl5-inspect": "node scripts/test-pl5-inspect.mjs",
     "test:pl6-fix": "node scripts/test-pl6-fix.mjs",
     "test:pl4-engine": "node scripts/test-pl4-engine.mjs",
