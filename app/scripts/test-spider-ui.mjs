@@ -340,7 +340,7 @@ ok(Math.max(0, ...lt) < 600, 'the longest task on the page during cancel + a ful
 // ---- 8b. variable load is said, not ignored
 console.log('variable load');
 await importProject(file('synthetic-varload.json', build({
-  acts: [act('A', 8), act('B', 8)], links: [link('A', 'B')],
+  acts: [{ ...act('A', 8), Split: 'Yes' }, act('B', 8)], links: [link('A', 'B')], // a split activity: its variable load is not covered by the leveller
   over: { resources: [res('R1', 1)], assigns: [{ ...asg('A', 'R1'), Variable: 'Yes' }, asg('B', 'R1')] },
 })));
 await tab('Gantt'); await pg.waitForSelector('[data-testid="gt-row-A"]');

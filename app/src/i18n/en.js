@@ -4149,7 +4149,7 @@ export default {
   "spider.rscdrag_mode_workers": "background workers",
   "spider.rscdrag_mode_inline": "in short slices on the page",
   "spider.level_clear": "Clear the Spider plan",
-  "spider.level_note": "AIRL, the optimizer and the agent are unchanged: Level · AIRL stays one click away. The usage counts crew members and the skill-pool member Spider's rule picked. A load that varies over time is not modelled: it is booked at Number × Load for the whole duration.",
+  "spider.level_note": "AIRL, the optimizer and the agent are unchanged: Level · AIRL stays one click away. The usage counts crew members and the skill-pool member Spider's rule picked. A variable load (Variable = Yes) is booked at its minimum and takes the free capacity afterwards; on a crew row, a skill pool, a split activity or a Productivity activity it is not modelled and is booked at Number × Load for the whole duration.",
   "spider.varload_chip": "{n} variable load",
   "spider.varload_title": "{n} assignment(s) with a load that varies over time ({list}). Solvarium does not model the time profile of a variable load: the levelling books Number × Load for the whole duration.",
   "spider.level_done": "{name} · window {h} h (CPM {cpm} h) · {ms} ms",
