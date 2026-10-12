@@ -165,7 +165,7 @@ function builtins() {
     mk({ id: 'save-version', group: 'file', keys: ['Ctrl+S'], run: saveVersion, enabled: both(needProject, needEdit) }),
     mk({ id: 'open-storage', group: 'file', keys: ['Ctrl+O', 'F12'], run: (app) => goTab(app, 'projects') }),
     mk({ id: 'open-file', group: 'file', keys: ['Ctrl+Shift+O', 'Ctrl+F12'], run: (app) => { if (app.smFileRef && app.smFileRef.current) app.smFileRef.current.click(); }, enabled: needEdit }),
-    mk({ id: 'print-preview', group: 'file', keys: ['Ctrl+P'], run: (app) => goTab(app, 'reports') }),
+    mk({ id: 'print-preview', group: 'file', keys: ['Ctrl+P'], run: (app) => app.wsOpen('F47', { tab: 'print' }) }), // GNT-007: the F47 print preview (page setup, layout, filter)
     na('import-text', 'file', ['F4'], naText('import-text')),
     na('exit', 'file', ['Alt+X', 'Alt+F4'], naText('exit')),
     mk({ id: 'lang-en', group: 'file', keys: ['Alt+Shift+E'], run: () => setLocale('en') }),

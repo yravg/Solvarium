@@ -159,7 +159,7 @@ export function earnedSeries(project, bacOf, pctOf) {
 const SP_DUR = '#2F5BC4', SP_EXP = '#B5338A';
 const rel = (v, ref) => (ref ? (v / ref) * 100 : 100);
 export function scenarioTrendPanel(project) {
-  const s = scenOf(project), has = (w) => Object.keys(s[w].durs).length || Object.keys(s[w].rates).length || Object.keys(s[w].vols).length || s[w].add.length || s[w].remove.length;
+  const s = scenOf(project), has = (w) => Object.keys(s[w].durs).length || Object.keys(s[w].rates).length || Object.keys(s[w].vols).length || s[w].add.length || s[w].remove.length || s[w].dayCost != null;
   if (!project || !(has('opt') || has('pes'))) return { note: 'no scenarios' };
   const three = threeVersions(project);
   if (['opt', 'exp', 'pes'].some(w => !three[w].ok)) return { note: 'no scenarios' };

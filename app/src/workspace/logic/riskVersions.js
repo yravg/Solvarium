@@ -1,7 +1,7 @@
 // F60: the three versions as saved project versions (CODE_opt / CODE_exp / CODE_pes), binding a version to a scenario row, and factor-driven
 // generation of the optimistic / pessimistic values. Pure functions over the projects-store row shape ({ id, code, cutoffs: [{ id, label, cutoff_date }] }).
 import { expandTemplate } from '../../analysis/risk/uncertainty.js';
-import { setDur, setRate, setVol, WHICH, onlyIn, variantProject, syncActuals } from './riskScenarios.js';
+import { setDur, setRate, setVol, setDayCost, WHICH, onlyIn, variantProject, syncActuals } from './riskScenarios.js';
 import { applyNorms, applyUnitCosts, durationFromVolume } from './normBooks.js';
 import * as RM from './resModel.js';
 import { isoAddDays as addDay } from '../../util/dates.js'; // CODE-17
@@ -55,7 +55,7 @@ const useBook = (project, book) => (book.kind === 'unitcost' ? applyUnitCosts(pr
  *    one, else the duration scales with the volume - ASSUMED), then the book, then resource rate x cost, then the durations x mult, rounded to the day
  *    grid, at least 1 for work. With a productivity book only the norm-driven (or volume-scaled) activities are scaled by mult; without one every
  *    non-finished activity is. Finished work is history: no factor changes it, and its cost stays at the ML rates
- *    (riskScenarios.evaluate). ASSUMED: a unit-cost book on the exp row edits the open version's rates, which price all its activities (no per-activity actual cost to keep).
+ *    (riskScenarios.evaluate). The cost factor scales the project's dayCost too (ASSUMED, ext.F60 `dayCost`). ASSUMED: a unit-cost book on the exp row edits the open version's rates, which price all its activities (no per-activity actual cost to keep).
  * -> { project (ML changes + the opt / pes overrides in ext.F60), changed: { opt: [ids], pes: [ids] }, rates: { opt, exp, pes: [resource ids] },
  *      mlChanged: [ids], problems: [{ which, code, detail }] }
  */
@@ -100,6 +100,8 @@ export function generateFromBooks(project, rows = {}) {
       const after = cf === 1 ? +res.rate || 0 : Math.round((+res.rate || 0) * cf * 100) / 100;
       if (after !== mr.get(res.id)) { p = setRate(p, w, res.id, after); rates[w].push(res.id); }
     }
+    // ASSUMED: the cost factor scales the project's indirect day cost like the rates (Spider text: the versions may differ in costs; the rule for the day cost is not stated), cents
+    if (cf !== 1 && +ml.dayCost > 0) p = setDayCost(p, w, Math.round(ml.dayCost * cf * 100) / 100);
     for (const a of ml.activities) {
       if (!work(a) || (driven && !driven.has(a.id) && !scaled.has(a.id))) continue;
       const after = Math.max(1, Math.round(bd.get(a.id) * fac(r.mult)));

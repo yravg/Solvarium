@@ -2,12 +2,15 @@
 // pivot, schedule statistics and the resource overload report, the print preview (paper, margins, fit to N pages, header / footer tokens, repeated header row and
 // time scale, legend on the last page) on the geometry of the SVG export, and the templates stored with the project (project.ext.F47, per project or per recipient).
 // The numbers come from logic/reportGrid.js, reportStats.js, printSetup.js, printModel.js and reportTemplates.js; what is not built (variance / EVA runs, the
-// SP-trend and Monte Carlo command families, Gantt layouts and filters in the preview) says so here.
+// SP-trend and Monte Carlo command families) says so here. The print preview applies a saved Gantt layout (scale, columns) and a saved F24 filter (rows): logic/printView.js.
 import React from 'react';
 import * as RG from '../logic/reportGrid.js';
 import * as RS from '../logic/reportStats.js';
 import * as PS from '../logic/printSetup.js';
 import * as PM from '../logic/printModel.js';
+import { printView } from '../logic/printView.js';
+import { layouts as layoutsOf } from '../components/layoutActions.js';
+import { savedOf } from '../logic/filterBuilder.js';
 import * as RT from '../logic/reportTemplates.js';
 import * as RV from '../logic/reportVariance.js';
 import { runHealth } from '../../agent/dcma.js';
@@ -42,6 +45,7 @@ export default function F47Window({ api, props }) {
   const others = active ? (active.project.cutoffs || []).filter(c => c.id !== active.cutoff.id).sort((a, b) => String(b.cutoff_date).localeCompare(String(a.cutoff_date))) : [];
 
   const [tab, setTab] = React.useState(props && TABS.includes(props.tab) ? props.tab : 'report');
+  React.useEffect(() => { if (props && TABS.includes(props.tab)) setTab(props.tab); }, [props]); // Ctrl+P on an open window brings its print tab up
   const [store, setStore] = React.useState(() => RT.normalizeStore(api.ext('F47')));
   const [def, setDef] = React.useState(() => RT.normalizeDef(RT.STARTERS[0].def));
   const [pv, setPv] = React.useState({ rowBy: 'res', level: 1, unit: 'month' });
@@ -94,7 +98,9 @@ export default function F47Window({ api, props }) {
 
   // ---- print preview
   const norm = PS.normalizeSetup(setup);
-  const model = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, { day0, title: projName }) : null), [ready, proj, cpm, day0, projName]);
+  const layoutList = tab === 'print' ? layoutsOf(api) : [], savedFilters = savedOf(proj);
+  const view = React.useMemo(() => (ready ? printView(proj, cpm, { layout: norm.layout, filter: norm.filter }, { layouts: layoutList, day0, E: api.engine() }) : null), [ready, proj, cpm, day0, norm.layout, norm.filter, layoutList.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const model = React.useMemo(() => (ready ? PM.ganttModel(proj, cpm, { day0, title: projName, ppd: view.ppd, extra: view.extra, ids: view.ids }) : null), [ready, proj, cpm, day0, projName, view]);
   const pl = model ? PM.plan(model, norm) : null;
   const pi = pl ? Math.min(pageIdx, pl.count - 1) : 0;
   const ctx = { project: projName, date: today(), datadate: RG.isoOfDay(day0) };
@@ -324,6 +330,12 @@ export default function F47Window({ api, props }) {
             {norm.fit.mode === 'pages' ? <Field label={t('ws.f47.fit_n')}><input type="number" min="1" max="20" className="c10-input" style={{ width: 54 }} value={setup.fit.n} onChange={(e) => { setSetup(s => ({ ...s, fit: { ...norm.fit, n: e.target.value } })); setPageIdx(0); }} data-testid="f47-fit-n" {...tp('fit_n')} /></Field> : null}
             <span {...tp('ck_legend')}><Check checked={norm.legendLast} onChange={(v) => setSetup(s => ({ ...s, legendLast: v }))} label={t('ws.f47.ck_legend')} testid="f47-ck-legend" /></span>
             <Chip kind="good" testid="f47-repeat">{t('ws.f47.repeat')}</Chip>
+          </div>
+          <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-view">
+            <Field label={t('ws.f47.pv_layout')}><Sel value={norm.layout} onChange={(v) => { setSetup(s => ({ ...s, layout: v })); setPageIdx(0); }} tipKey="pv_layout" testid="f47-layout" options={[{ v: '', label: t('ws.f47.pv_none') }, ...layoutList.map(l => ({ v: l.id, label: l.name }))]} /></Field>
+            <Field label={t('ws.f47.pv_filter')}><Sel value={norm.filter} onChange={(v) => { setSetup(s => ({ ...s, filter: v })); setPageIdx(0); }} tipKey="pv_filter" testid="f47-filter" options={[{ v: '', label: t('ws.f47.pv_none') }, ...savedFilters.map(f => ({ v: f.name, label: f.name }))]} /></Field>
+            {view && view.ids ? <Chip kind="good" testid="f47-view-rows">{t('ws.f47.pv_rows', { shown: view.shown, of: view.of })}</Chip> : null}
+            {view && view.missing.map(k => <Chip key={k} kind="bad" testid={'f47-view-missing-' + k}>{k === 'layout' ? t('ws.f47.pv_missing_layout') : t('ws.f47.pv_missing_filter')}</Chip>)}
           </div>
           <div className="c10-filters" style={{ marginTop: 8 }} data-testid="f47-logo">
             <span className="c4-muted" style={{ minWidth: 52 }}>{t('ws.f47.logo')}</span>
