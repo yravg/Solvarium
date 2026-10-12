@@ -24,6 +24,7 @@ import { serializeProject, reviveProject } from '../../projects/store.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
+import { parityHandlers } from './cmdParity.js';
 import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
 
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
@@ -69,7 +70,7 @@ const dateOfDay = (P, i) => addDays(P.startDate, i);
 export function createSession(env = {}) {
   const E = env.E, fs = env.fs || memFs(), now = env.now || (() => Date.now());
   const S = { project: env.project ? structuredClone(env.project) : null, code: env.code || (env.project && env.project.key) || null, ver: env.ver || '1', open: {}, fileOptions: {}, sched: {}, resSel: null, calcRes: { all: false },
-    risk: {}, monitor: { include: null, rows: null }, plan: null, cost: null, base: null, trend: [], c07: undefined, mc: null };
+    risk: {}, monitor: { include: null, rows: null }, plan: null, cost: null, base: null, trend: [], costOpts: {}, c07: undefined, mc: null };
   const injected = !!(S.project && !S.project.startDate && env.startDate); if (injected) S.project.startDate = env.startDate; // the open app project carries no date of its own: day 0 is the KPI start date
   if (S.project) S.open[S.code] = { project: S.project, ver: S.ver };
   const cfg = { role: env.role || 'admin', readOnly: !!env.readOnly, archived: !!env.archived, hidden: env.hidden || null, dryRun: !!env.dryRun, skip: !!env.skipUnsupported, profile: env.profile || 'auto', seed: env.seed ?? 12, iters: env.iters || 300 };
@@ -243,13 +244,6 @@ export function createSession(env = {}) {
       return { warnings: w, report: { ...planReport(), peaks }, notes: [peaks.length + ' resources, plan: ' + S.plan.kind] };
     },
     PROJCALCCOST: () => { const c = costOf(); return { report: { ...planReport(), cost: c.total }, notes: c.notes }; },
-    PROJCALCEVA: () => {
-      const P = cur(), w = []; if (!S.plan) calcSched(w);
-      const DD = P.dataDate | 0; let pv = 0, ev = 0, tot = 0;
-      for (const a of P.activities) { const d = a.dur || 0; tot += d; const es = S.plan.cpm.ES[a.id]; pv += Math.min(Math.max(DD - es, 0), d); ev += a.status === 'Complete' ? d : a.status === 'Active' ? Math.max(0, d - (a.remain ?? d)) : 0; }
-      const f = (x) => (tot ? r2(100 * x / tot) : 0);
-      return { warnings: w, report: { ...planReport(), eva: { plannedPct: f(pv), earnedPct: f(ev), spi: pv ? r2(ev / pv) : null } }, notes: ['duration-weighted, no cost basis'] };
-    },
     PROJSCHEDSTATISTIC: () => { const P = cur(), w = []; if (!S.plan) calcSched(w); return { warnings: w, report: { ...planReport(), stats: { activities: P.activities.length, links: P.activities.reduce((n, a) => n + (a.preds || []).length, 0), resources: (P.resources || []).length, critical: S.plan.critical.length } }, notes: [] }; },
     PROJCRITICAL: () => { const w = []; if (!S.plan) calcSched(w); return { warnings: w, report: { ...planReport(), critical: S.plan.critical }, notes: [S.plan.critical.length + ' critical activities'] }; },
     PROJSETPROP: (st) => {
@@ -270,7 +264,7 @@ export function createSession(env = {}) {
       const code = st.pos[0], ver = st.pos[1] || '1', path = joinPath(st.pos[2] || 'storage', code + '.' + ver + '.sprj.json'), t = readText(path);
       if (!t) fail('baseline file not found: ' + path);
       const j = JSON.parse(t), B = reviveProject(E, JSON.stringify(j.project)), c = E.solveCPM(B);
-      S.base = { code, ver, wd: c.makespanWd, finish: dayFinish(B, c.makespan) }; return { notes: ['baseline ' + code + ' ' + ver + ': ' + c.makespanWd + ' working days'] };
+      S.base = { code, ver, wd: c.makespanWd, finish: dayFinish(B, c.makespan), project: B }; return { notes: ['baseline ' + code + ' ' + ver + ': ' + c.makespanWd + ' working days'] };
     },
     PROJMONITORINCLUDE: (st) => {
       const P = cur(), w = []; if (!S.plan) calcSched(w);
@@ -307,7 +301,6 @@ export function createSession(env = {}) {
       if (S.project.spiderSource && sync.unsupported.length) w.push('progress is not carried into the Spider source: the Spider view is stale');
       return { warnings: w, notes: [n + ' activities updated'] };
     },
-    PROJRECREATETRENDVAR: () => { const w = []; if (!S.plan) calcSched(w); S.trend.push({ finish: S.plan.finish, makespan: S.plan.wd, cost: S.cost }); return { warnings: w, notes: ['trend point ' + S.trend.length + ' recorded'] }; },
     PROJFILEEXPORT: (st) => {
       const P = cur(), raw = String(st.pos[0] || '').replace(/\\/g, '/'), cut = raw.lastIndexOf('/'), dir = cut >= 0 ? raw.slice(0, cut) : '', prefix = cut >= 0 ? raw.slice(cut + 1) : raw;
       const r = projectToTsv(P, { prefix: prefix || undefined, delimiter: S.fileOptions.DELIMITER === 'TAB' || !S.fileOptions.DELIMITER ? '\t' : S.fileOptions.DELIMITER, dateOrder: S.fileOptions.DATEORDER });
@@ -350,7 +343,7 @@ export function createSession(env = {}) {
       return { notes: [n + ' resource dependencies created as finish-to-start links'] };
     },
   };
-  for (const n of ['PROJSETCOST', 'PROJSETSCHEDCOST', 'PROJSETSCHEDCOSTCENT', 'PROJSETSCHEDMAT', 'PROJSETSCHEDMATCENT', 'PROJSETSCHEDMATSET']) KNOWN[n] = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; };
+  Object.assign(KNOWN, parityHandlers({ S, E, cfg, cur, edit, openProject, calcSched, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2 }));
   KNOWN.PROJSETCALCRESRES = (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id); S.calcResSel = st.pos.filter(c => ids.includes(c)); return { warnings: st.pos.filter(c => !ids.includes(c)).map(c => 'no resource ' + c) }; };
   KNOWN.SM_FIXSKILLS = () => {
     const P = cur(), ids = new Set((P.resources || []).map(r => r.id)), problems = [];
