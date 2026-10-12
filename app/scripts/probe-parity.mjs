@@ -102,9 +102,14 @@ function optionsOf(row) {
 // ---------------------------------------------------------------------------------------------------------------- the two engines
 const carried = (rows, col, gui) => rows.length > 0 && col in rows[0] && (gui || rows.some(r => r[col] !== ''));
 
-function projectRow(dir) { // the project line of obs_cont (Level 1)
-  const t = table(dir, 'obs_cont');
-  return t && (t.find(r => r.Level === '1') || t[0]) || null;
+// the project line: the main WBS root (wbs_cont Level 1) covers every activity; obs_cont (the resource organisation) holds only the activities that have resources
+// (CPM10_pct_lag: obs_cont Fin = the one activity with a resource, wbs_cont Fin = the project finish), so it is the fallback
+function projectRow(dir) {
+  for (const name of ['wbs_cont', 'obs_cont']) {
+    const t = table(dir, name), r = t && (t.find(x => x.Level === '1') || t[0]);
+    if (r && r.AsapStart) return r;
+  }
+  return null;
 }
 
 function compareCpm(L, spj, exp, ctx) {
@@ -118,7 +123,9 @@ function compareCpm(L, spj, exp, ctx) {
     const e = byCode.get(t.code); if (!e) { L.same(t.code, 'present in export', 'yes', 'no'); return; }
     const x = spiderExportFields(res.floats[i]);
     L.date(t.code, 'AsapStart', dt(e.AsapStart), res.ES[i]); L.date(t.code, 'AsapFin', dt(e.AsapFin), res.EF[i]);
-    L.date(t.code, 'AlapStart', dt(e.AlapStart), res.LS[i]); L.date(t.code, 'AlapFin', dt(e.AlapFin), res.LF[i]);
+    // res.alap: the dates Spider calls AlapStart / AlapFin, where the engine separates them from the estimated late dates that give negative float; else the late dates
+    const al = res.alap || res;
+    L.date(t.code, 'AlapStart', dt(e.AlapStart), al.LS[i]); L.date(t.code, 'AlapFin', dt(e.AlapFin), al.LF[i]);
     const ps = res.placed ? res.placed.ES[i] : res.ES[i], pf = res.placed ? res.placed.EF[i] : res.EF[i];
     L.date(t.code, 'Start', dt(e.Start), ps); L.date(t.code, 'Fin', dt(e.Fin), pf);
     const hs = ['Reserv', 'ReservD', 'ReservFinH', 'ReservFinD', 'f_FreeReservH', 'f_FreeReservD', ...(fam.super ? ['ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD'] : []),
