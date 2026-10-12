@@ -4,9 +4,11 @@
 // Evidence (Spider probe RSC23_minparall_off, Academy 23.08, ADVANCED, PRIOR AlapStart, MINPARALL = N): resource R Number 2; A 32 h, Variable = Yes,
 // Number 2, NumberMin 1, Load 100, LoadMin 50; B 16 h, Number 1; both start Mon 19/01/2026 08:00, C follows both. Spider levels B parallel with A (A first by
 // AlapStart, A's dates unchanged) and reports A WorkLoadSum 48 = 1 unit while B runs + 2 units after. The flat Number x Load levelling put B behind A.
-// ASSUMED (no export separates them): the floor of a variable assignment is NumberMin x LoadMin / 100; MINPARALL = Y keeps the flat Number x Load (the one probe
-// with MINPARALL = Y, RSC09, has B's Load blank, so nothing competes). A variable load on a crew row, a skill pool, a split activity or a duration-from-work
+// ASSUMED (no export separates them): the floor of a variable assignment is NumberMin x LoadMin / 100; a floor of 0 or a blank NumberMin is no range (flat, and a
+// blank NumberMin stays a warning); MINPARALL = Y keeps the flat Number x Load (the one probe with MINPARALL = Y, RSC09, has B's Load blank, so nothing competes, and
+// the option is stored in no file of the pack: the assumption is not confirmed). A variable load on a crew row, a skill pool, a split activity or a duration-from-work
 // activity (Productivity) is NOT modelled: spiderVariableLoad flags it `covered: false` and the screens keep their warning.
+// Spider books a blank Load as 0 (LoadPlan 0, no WorkLoadPlan; probes RSC09 B, RSC40 B and C, RSC41 X): such a row never competes for capacity.
 // Part 1 = synthetic hand-computed networks (CI). Part 2 = the owner's probe pack (AIRL_SPRJ_DIR, same folder as test:sprj); SKIPs without it.
 //
 // Usage: npm run test:spider-varload
@@ -16,6 +18,9 @@ import * as RSC from '../src/analysis/parity/spiderRsc.js';
 import { verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.js';
 import * as SP from '../src/io/spider.js';
 import { sprjToSpiderJSON } from '../src/io/sprj.js';
+import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
+import * as RM from '../src/workspace/logic/resModel.js';
+import { levelResults } from '../src/workspace/logic/levelResults.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -107,15 +112,44 @@ t('the floor is kept while B runs: A = 0.5 beside B 1.5', () => {
   eq(workload(L, 'A'), 40, 'A books 40 unit-hours');
 });
 
+// A floor of 0 would let the activity run its whole duration at 0 units and finish with no work. cap 2: D fixed Number 2 (32 h, Mon-Thu), V variable Number 2 (32 h).
+// With a real floor (NumberMin 1, LoadMin 50 -> 0.5) 0.5 + 2 > 2: V waits for D, Fri 5 Jan - Wed 10 Jan, 2 units throughout (64). A floor of 0 reads as no range: the same.
+t('a floor of 0 (NumberMin 0 or LoadMin 0) is no range: the activity still waits and works at full load', () => {
+  const net = (v) => build({ acts: [act('D', 32), act('V', 32)], assigns: [asg('D', 'R', 2), asg('V', 'R', 2, v)] });
+  for (const [name, v] of [['NumberMin 1, LoadMin 50', VAR()], ['NumberMin 0', VAR({ NumberMin: '0' })], ['LoadMin 0', VAR({ NumberMin: '1', LoadMin: '0' })]]) {
+    const L = level(net(v), { field: 'alapStart' });
+    eq(L.sf('V'), '2024-01-05 08:00 > 2024-01-10 17:00', name + ': V Fri 5 Jan - Wed 10 Jan, behind D');
+    eq(workload(L, 'V'), 64, name + ': V books 64 unit-hours (2 units throughout)');
+  }
+  eq(SP.spiderVarMin(asg('V', 'R', 2, VAR({ NumberMin: '0' })), act('V', 32)), null, 'spiderVarMin: floor 0 is no range');
+});
+
+// Spider books an assignment with a blank Load as 0 (RSC09 B, RSC40 B and C, RSC41 X). cap 1: A (Number 1, Load 100, 16 h) and B (Number 1, Load blank, 16 h): B asks for
+// nothing and runs beside A, Mon-Tue both. With Load 100 it waits (Wed-Thu). The Resources view agrees: B has 0 hours.
+t('a blank Load books nothing: the row never competes for capacity', () => {
+  const net = (load) => build({ acts: [act('A', 16), act('B', 16)], assigns: [asg('A', 'R', 1), asg('B', 'R', 1, { Load: load })], cap: 1 });
+  const blank = level(net(''), { field: 'alapStart' }), full = level(net('100'), { field: 'alapStart' });
+  eq(blank.sf('B'), '2024-01-01 08:00 > 2024-01-02 17:00', 'blank Load: B Mon - Tue, beside A');
+  eq(full.sf('B'), '2024-01-03 08:00 > 2024-01-04 17:00', 'Load 100: B Wed - Thu, behind A');
+  const { project } = SP.spiderToProject(net(''));
+  eq(RM.readAssignments(project).rows.find(r => r.act === 'B').hours, 0, 'the Resources view: B has 0 hours');
+});
+
 // ---------------------------------------------------------------- 3. the source: NumberMin kept, old sources load, the covered flag
-t('the reduced source keeps NumberMin; a source without it (older version) levels the same', () => {
-  const red = SP.reduceSpiderSource(RSC23());
+// cap 4. A 32 h variable (Number 4, NumberMin 1, LoadMin 50 -> floor 0.5), B Number 3 (16 h): 0.5 + 3 <= 4, B runs beside A (Mon-Tue). Without NumberMin the range is unknown:
+// A is levelled at 4 for its whole duration and 4 + 3 > 4, B waits for A (Fri 5 Jan - Mon 8 Jan).
+t('the reduced source keeps NumberMin; a source without it (older version) is flat and still a warning', () => {
+  const spj = build({ acts: [act('A', 32), act('B', 16)], assigns: [asg('A', 'R', 4, VAR()), asg('B', 'R', 3)], cap: 4 });
+  const red = SP.reduceSpiderSource(spj);
   ok(red.assigns.some(a => a.OperCode === 'A' && a.NumberMin === '1' && a.LoadMin === '50' && a.Variable === 'Yes'), 'reduceSpiderSource keeps Variable, NumberMin and LoadMin');
   const L = level(red, { field: 'alapStart' });
   eq(L.sf('B'), '2024-01-01 08:00 > 2024-01-02 17:00', 'the reduced source levels B parallel');
+  eq(SP.spiderVariableLoad(red).items.filter(i => !i.covered).length, 0, 'and nothing is flagged');
   const old = JSON.parse(JSON.stringify(red)); for (const a of old.assigns) delete a.NumberMin;
   const O = level(old, { field: 'alapStart' });
-  eq(O.sf('B'), L.sf('B'), 'a version saved before NumberMin (NumberMin read as Number: floor 2 x 0.5 = 1) levels B the same');
+  eq(O.sf('B'), '2024-01-05 08:00 > 2024-01-08 17:00', 'a version saved before NumberMin levels A flat: B waits for A');
+  eq(workload(O, 'A'), 128, 'A books Number x Load (128 unit-hours)');
+  eq(SP.spiderVariableLoad(old).items.map(i => i.covered).join(), 'false', 'the row without NumberMin is flagged (the screens keep their warning)');
 });
 t('spiderVariableLoad: what the leveller covers and what it does not', () => {
   const crew = { OperCode: 'A', Code: 'GRP', Number: '1', Load: '100', Variable: 'Yes' };
@@ -129,6 +163,23 @@ t('spiderVariableLoad: what the leveller covers and what it does not', () => {
   eq(by['S/R'], false, 'a split activity is not covered');
   eq(by['A/GRP'], false, 'a crew row is not covered');
   eq(vl.items.filter(i => !i.covered).length, 3, 'three stay a warning');
+});
+
+// ---------------------------------------------------------------- 3b. the product surfaces read the steps
+// RSC23 twin with Spider's WorkLoadPlan 48 on A: the Resources view (readAssignments) and the F44 results (levelResults) must say 48 unit-hours, not 32 h x 2 = 64.
+t('readAssignments and levelResults follow the steps of a variable row (hours 48, delta 0)', () => {
+  const spj = RSC23(VAR({ WorkLoadPlan: '48' }));
+  const { project } = SP.spiderToProject(spj), run = runSpiderLevel(project, { field: 'alapStart', direction: 'asc', variant: 'advance' });
+  ok(run.ok, 'spiderToProject + runSpiderLevel levels the twin');
+  const assigned = new Map(); run.net.tasks.forEach((tk, i) => { const a = run.res.assigned[i]; if (a && a.length) assigned.set(tk.code, a); });
+  const rowOf = (m, a) => RM.readAssignments(project, m ? { assigned: m } : {}).rows.find(r => r.act === a && r.code === 'R');
+  eq(rowOf(null, 'A').hours, 64, 'without a plan: duration x Number x Load = 64 h');
+  eq(rowOf(assigned, 'A').hours, 48, 'with the levelled plan: the steps give 48 unit-hours');
+  eq(rowOf(assigned, 'A').delta, 0, 'against the file WorkLoadPlan 48: no delta');
+  eq(rowOf(assigned, 'B').hours, 16, 'a fixed row (B) keeps duration x Number x Load');
+  const res = levelResults({ project, leveled: { S: {} }, spiderRunOf: () => run, E: null });
+  eq(res.assign.find(x => x.id === 'A' && x.res === 'R').units, 1.5, 'F44 shows the average units of A (48 unit-hours over 32 working hours)');
+  eq(res.assign.find(x => x.id === 'B' && x.res === 'R').units, 1, 'and the flat units of B');
 });
 
 // ---------------------------------------------------------------- 4. the owner's probe pack (SKIPs without it)
@@ -150,18 +201,20 @@ else {
     ok(iso(flat.r.S[flat.ix.B]) !== '2026-01-19 08:00', 'the flat levelling (the old result) does not reproduce Spider');
   });
 }
-// RSC09: B has no Load in the file (Spider reports LoadPlan 0 and books nothing), so A keeps its maximum 64 and B runs beside it. The engine reads a blank Load as
-// 100 % (not changed here: it would move fixed-load projects), so the gate drops B's assignment, which is what Spider booked.
-if (existsSync(f09)) {
-  t('probe RSC09 (.sprj), B booking nothing as in Spider: A keeps its maximum, dates equal Spiders own', () => {
-    const spj = sprjToSpiderJSON(new Uint8Array(readFileSync(f09)));
-    spj.assigns = spj.assigns.filter(r => r.OperCode !== 'B');
-    const L = level(spj, { field: 'alapStart' });
-    eq(L.sf('B'), '2026-01-19 08:00 > 2026-01-20 17:00', 'B = Spider 19/01 08:00 - 20/01 17:00');
-    eq(L.sf('C'), '2026-01-23 08:00 > 2026-01-23 17:00', 'C = Spider 23/01');
-    eq(workload(L, 'A'), 64, 'A workload = Spider WorkLoadSum 64');
+// The untouched probes, as exported. RSC09 / RSC40 / RSC41 carry assignments with a blank Load: Spider books them as 0 (LoadPlan 0, no WorkLoadPlan), so they never
+// compete for capacity. Spider's own dates are from norm/activities.csv of each probe export (field alapStart, ADVANCED).
+const probe = (name, want, wl) => {
+  const f = DIR + 'sprj/academy23/' + name + '.001.sprj';
+  if (!existsSync(f)) return console.log(`SKIP  no ${name}`);
+  t(`probe ${name} (.sprj, as exported): levelled dates equal Spider's`, () => {
+    const L = level(sprjToSpiderJSON(new Uint8Array(readFileSync(f))), { field: 'alapStart' });
+    for (const [c, d] of Object.entries(want)) eq(L.sf(c), d, `${c} = Spider ${d}`);
+    for (const [c, v] of Object.entries(wl || {})) eq(workload(L, c, 'R'), v, `${c} workload = Spider WorkLoadPlan ${v}`);
   });
-}
+};
+probe('RSC09_var_load', { A: '2026-01-19 08:00 > 2026-01-22 17:00', B: '2026-01-19 08:00 > 2026-01-20 17:00', C: '2026-01-23 08:00 > 2026-01-23 17:00' }, { A: 64 });
+probe('RSC40_multires', { A: '2026-01-19 08:00 > 2026-01-20 17:00', B: '2026-01-19 08:00 > 2026-01-19 17:00', C: '2026-01-19 08:00 > 2026-01-19 17:00', D: '2026-01-21 08:00 > 2026-01-21 17:00' });
+probe('RSC41_skill_busy', { X: '2026-01-19 08:00 > 2026-01-21 17:00', A: '2026-01-19 08:00 > 2026-01-20 17:00', D: '2026-01-22 08:00 > 2026-01-22 17:00' });
 
 console.log(fails ? `\n✗ ${fails} failed, ${passes} passed` : `\n✓ spider-varload suite passed (${passes} checks)`);
 process.exit(fails ? 1 : 0);
