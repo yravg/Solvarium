@@ -158,17 +158,24 @@ function reasonOf(s) {
   if (!s) return null;
   let m;
   if ((m = /^Resource ".*" \(Code: (.+?)\); ([\d.]+) days?$/.exec(s))) return { kind: 'resource', code: m[1], days: +m[2] };
+  if ((m = /^((?:Material|Cost component) ".*" \(Code: .+?\)|Object "Total cost"); ([\d.]+) days?$/.exec(s))) return { kind: 'limit', label: m[1], days: +m[2] };
   if ((m = /^Activity ".*" \(Code: (.+?)\); Type: (.+?);/.exec(s))) return { kind: 'logic', code: m[1], type: { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' }[m[2]] || m[2] };
   if (/^ALAP/.test(s)) return { kind: 'alap' };
-  return { kind: 'limit', text: s }; // Material / Object / Cost component: a limit of the project, not a resource
+  return { kind: 'other', text: s };
 }
+
+// The material and cost limits of Spider v26 (PROJSETSCHED MAT / TOTALCOST / COST = Y) are derived from the file by the engine (analysis/parity/spiderLimits.js, option fileLimits);
+// the harness only passes the flags of the run. Academy runs ignore the flags (their MAT / COST keys are inert).
+const limitFlags = (o, edition) => (edition === 'v26' && (o.kv.MAT === 'Y' || o.kv.TOTALCOST === 'Y' || o.kv.COST === 'Y') ? { mat: o.kv.MAT === 'Y', totalCost: o.kv.TOTALCOST === 'Y', cost: o.kv.COST === 'Y' } : null);
 
 function compareRsc(L, spj, exp, ctx) {
   const o = ctx.opt, notes = [];
   const src = o.priorOper ? spj : { ...spj, activities: spj.activities.map(a => ({ ...a, Prior: '' })) };
+  const fileLimits = limitFlags(o, ctx.edition);
   // (d) ASSUMED: PRIOROPER Y = the Prior of an activity outranks the priority field (RSC02); the engine default keeps Prior as a tie-break (the owner's earlier exports never separate the two), so it is passed as the opt-in priorityModel.relative
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, allowExported: true, ...(o.priorOper ? { priorityModel: { relative: Object.fromEntries(spj.activities.filter(a => +a.Prior).map(a => [String(a.Code), +a.Prior])) } } : {}) });
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, allowExported: true, ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: { relative: Object.fromEntries(spj.activities.filter(a => +a.Prior).map(a => [String(a.Code), +a.Prior])) } } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
+  if (run.options.limits) notes.push('limits from the file: ' + run.options.limits.map(l => l.label).join(', '));
   const byCode = new Map(exp.map(r => [r.Code, r]));
   const gui = ctx.gui;
   const hasDrag = DRAG && carried(exp, 'f_DRAGH', gui);
@@ -193,14 +200,20 @@ function compareRsc(L, spj, exp, ctx) {
       } else if (want.kind === 'logic') {
         L.same(t.code, 'f_DelayReason.kind', 'logic', d ? d.kind : 'none');
         if (d && d.kind === 'logic') { L.same(t.code, 'f_DelayReason.driver', want.code + ' ' + want.type, d.driver ? d.driver.pred + ' ' + d.driver.type : 'none'); }
-      } else L.same(t.code, 'f_DelayReason.kind', want.text, d ? d.kind : 'none'); // a material / cost limit reason: the engine has no such limit from the file
-    } else if (!want && d && d.kind === 'resource') L.same(t.code, 'f_DelayReason.kind', 'none', 'resource ' + d.resource);
+      } else if (want.kind === 'limit') { // Material / Object / Cost component: a limit of the project, not a resource
+        L.same(t.code, 'f_DelayReason.kind', 'limit', d ? d.kind : 'none');
+        if (d && d.kind === 'limit') { L.same(t.code, 'f_DelayReason.limit', want.label, d.limit.label); L.num(t.code, 'f_DelayReason.days', want.days, d.delayMs / 86400000); }
+      } else L.same(t.code, 'f_DelayReason.kind', want.text, d ? d.kind : 'none');
+    } else if (!want && d && (d.kind === 'resource' || d.kind === 'limit')) L.same(t.code, 'f_DelayReason.kind', 'none', d.kind + ' ' + d.resource);
     if (dragMap) { const g = dragMap.get(t.code); L.num(t.code, 'f_DRAGH', nu(e.f_DRAGH) ?? 0, g ? g.h : 0); L.num(t.code, 'f_DRAGD', nu(e.f_DRAGD) ?? 0, g ? g.d : 0); }
   });
   const p = projectRow(ctx.dir);
-  // the project row is the wbs_cont line (the whole project): Start and the levelled Fin are scored (the earlier "row does not carry the levelled finish" was the obs_cont
-  // organisation row, which only holds the activities with a resource)
-  if (p) { L.date('project', 'Start', dt(p.AsapStart), run.start); L.date('project', 'Fin', dt(p.AsapFin), run.finish); }
+  // the project row is the wbs_cont line (the whole project): Start and the levelled Fin are scored. (b) The rows of the material / cost limit runs (v26 MAT, TOTALCOST, COST) are written to the minute
+  // (MAT02: activity A starts 16:59:58, the row says 16:59:00; COMBO01, COMBO02 resmat the same), so those runs are floored to the minute, every other run is compared exactly.
+  if (p) {
+    const q = run.options.limits ? (v) => Math.floor(v / 60000) * 60000 : (v) => v;
+    L.date('project', 'Start', dt(p.AsapStart), q(run.start)); L.date('project', 'Fin', dt(p.AsapFin), q(run.finish));
+  }
   // resource dependencies Spider generated (links with f_ResourLink = Yes): the same pairs
   const links = table(ctx.dir, 'link');
   if (links && links.length && 'f_ResourLink' in links[0] && gui) {
@@ -254,7 +267,7 @@ function probe(row) {
   const why = skipReason(row);
   if (why) return { ...out, reason: why };
   const rawPath = row.export_paths.split(';').find(p => /\/raw\//.test(p));
-  const ctx = { dir: PACK + rawPath.replace(/raw\/[^/]*$/, 'raw/'), gui: /^ON/.test(row.gui_only_options) };
+  const ctx = { dir: PACK + rawPath.replace(/raw\/[^/]*$/, 'raw/'), gui: /^ON/.test(row.gui_only_options), edition: row.edition };
   const exp = table(ctx.dir, 'oper');
   if (!exp) return { ...out, reason: 'no raw oper table in the export' };
   const isRsc = /rsc/.test(row.run_mode);
