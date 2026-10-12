@@ -79,6 +79,7 @@ jobs:
       - run: npm run test:ws-c04
       - run: npm run test:ws-whytrace
       - run: npm run test:ws-c01
+      - run: npm run test:table-generic
       - run: npm run test:ws-c02
       - run: npm run test:parity-structs
       - run: npm run test:parity-structs-props
@@ -108,6 +109,8 @@ jobs:
       - run: npm run test:pl3-gantt
       - run: npm run test:pl4-gantt
       - run: npm run test:pl5-gantt
+      - run: npm run test:gantt-lowerpanes
+      - run: npm run test:window-commands
       - run: npm run test:pl5-inspect
       - run: npm run test:pl6-fix
       - run: npm run test:pl3-agent
@@ -239,6 +242,8 @@ jobs:
       - run: npm run test:logic-gen
       - run: npm run test:trial
       - run: npm run test:revision-diff
+      - run: npm run test:compare-objects
+      - run: npm run test:perf-subrows
       - run: npm run test:xlsx-templates
       - run: npm run test:datatab-apply
       - run: npm run test:uncertainty

@@ -274,8 +274,8 @@ try {
   await openMenus('window');
   ok(await pg.locator('[data-testid="bar-item-w:F10"]').count() === 1, 'Window lists the open windows');
   await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100); // Esc closes the submenu, then the ☰ Menus dropdown
-  await pg.keyboard.press('F11'); await pg.waitForTimeout(150);
-  ok(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus')), 'F11 enters focus mode (the Spider key it replaced is now Ctrl+Alt+F)');
+  await pg.keyboard.press('Control+Alt+F'); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus')), 'Ctrl+Alt+F enters focus mode (F11 is the Main window, APP-004)');
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
   ok(!(await pg.evaluate(() => document.documentElement.classList.contains('ws-focus'))), 'Esc leaves focus mode');
   await openTab(pg, 'Gantt');
@@ -287,6 +287,21 @@ try {
   ok(await win('U01').isVisible(), 'F2 opens the Project Window');
   await pg.keyboard.press('F2'); await pg.waitForTimeout(150);
   ok(!(await win('U01').count()), 'and closes it again');
+  // APP-004 / KEY-002: Ctrl+Shift+P is the palette, Ctrl+Alt+U the Project Window, F11 the Main window; Window > Cascade / Tile arrange the floats
+  await pg.keyboard.press('Control+Shift+P'); await pg.locator('[data-testid="wq-palette"]').waitFor();
+  ok(await pg.locator('[data-testid="wq-palette"]').isVisible(), 'Ctrl+Shift+P opens the command palette'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+  await pg.keyboard.press('Control+Alt+u'); await win('U01').waitFor();
+  ok(await win('U01').isVisible(), 'Ctrl+Alt+U opens the Project Window'); await pg.keyboard.press('F2'); await pg.waitForTimeout(150);
+  await pg.evaluate(() => { window.__wsApp.wsOpen('F03'); window.__wsApp.wsOpen('F17'); }); await pg.waitForTimeout(300);
+  const floats = () => pg.evaluate(() => window.__wsApp.state.ws.groups.filter(g => g.mode === 'float' && !g.min).map(g => ({ x: g.x, y: g.y, w: g.w, h: g.h })).sort((a, b) => a.x - b.x || a.y - b.y));
+  await openMenus('window'); await pg.click('[data-testid="bar-item-cascade"]'); await pg.waitForTimeout(150);
+  { const f = await floats(); ok(f.length >= 2 && f[1].x - f[0].x === 28 && f[1].y - f[0].y === 24, 'Window > Cascade offsets the windows by 28 / 24 px'); }
+  await openMenus('window'); await pg.click('[data-testid="bar-item-tile"]'); await pg.waitForTimeout(150);
+  { const f = await floats(); ok(f.length >= 2 && f[0].x === 0 && f[1].x === f[0].w && f[0].h === f[1].h, 'Window > Tile puts them side by side without overlap'); }
+  await pg.keyboard.press('F11'); await pg.waitForTimeout(150);
+  ok(await pg.evaluate(() => window.__wsApp.state.tab) === 'projects', 'F11 returns to the main window (Projects)');
+  await pg.evaluate(() => { window.__wsApp.wsClose('F03'); window.__wsApp.wsClose('F17'); }); // Close all would also close the docked report the layout checks below need
+  await openTab(pg, 'Gantt');
   // layout chip: Ctrl+Alt+S names a layout, presets, restore the last auto-save
   ok(/Layout: Auto-saved/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the chip reads Layout: Auto-saved before any layout is named');
   await pg.keyboard.press('Control+Alt+s');

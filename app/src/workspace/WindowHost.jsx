@@ -159,7 +159,7 @@ export default function WindowHost({ app, v, children }) {
     setDrag(null); setSplit(null);
   };
 
-  // Keyboard: F2 / Ctrl+Shift+P Project Window, F6 views, Alt(+Shift)+arrows snap, Ctrl+Alt+n focus, Alt+Shift+Enter maximise, Esc.
+  // Keyboard: F2 / Ctrl+Alt+U Project Window, F11 Main window, F6 views, Alt(+Shift)+arrows snap, Ctrl+Alt+n focus, Alt+Shift+Enter maximise, Esc.
   useEffect(() => {
     const onKey = (e) => {
       const a = SH.matchShellKey(e);

@@ -4,8 +4,8 @@
 // Editing rules are the property dialog's (activityProps.applyProps through tableEngine.editCell): no bulk path can store what F01 refuses.
 import { applyProps, propsOf } from './activityProps.js';
 import { cloneProject, cloneAct, defaultNewActivity, nextActivityId } from './projectEdit.js';
-import { catalog, editCell, editText } from './tableEngine.js';
-import { extOf, setUserValue } from './userFields.js';
+import { catalog, editCell, editText, rowsOf } from './tableEngine.js';
+import { extOf, setUserValue, changeApply } from './userFields.js';
 import { applyStructural } from '../../agent/agent.js';
 
 /** A typed selection: "A4..A9, A12" or "A4-A9" (ranges in project order) -> ids in project order; unknown ids are reported. */
@@ -34,6 +34,7 @@ function pattern(find, o) {
   if (o.whole === 'word') return new RegExp('(?<![A-Za-z0-9_])' + body + '(?![A-Za-z0-9_])', flags);
   return new RegExp(body, flags);
 }
+const sub = (text, o) => text.replace(pattern(o.find, o), o.replace == null ? '' : o.replace.replace(/\$/g, '$$$$'));
 /**
  * Every match: opts = { find, replace, scope: 'column' | 'table' | 'project', field (the column for 'column'), ids (the table's rows for
  * 'column' / 'table'), matchCase, whole: 'none' | 'cell' | 'word' }. -> [{ id, field, before, after, count }]
@@ -48,10 +49,41 @@ export function searchMatches(project, opts) {
       const before = getText(project, a, f.key); if (!before) continue;
       const re = pattern(opts.find, opts), m = before.match(re);
       if (!m) continue;
-      out.push({ id: a.id, field: f.key, label: f.label, before, after: before.replace(pattern(opts.find, opts), opts.replace == null ? '' : opts.replace.replace(/\$/g, '$$$$')), count: m.length });
+      out.push({ id: a.id, field: f.key, label: f.label, before, after: sub(before, opts), count: m.length });
     }
   }
   return out;
+}
+/**
+ * Search / replace and change values in ONE column of any table view (W-52): the cells of `ids` (null = every row) whose edit text matches `opts`
+ * (find, replace, matchCase, whole 'cell' | 'word' | 'none'). Change values = whole 'cell'. Blank cells never match. -> [{ id, before, after }]
+ */
+export function columnMatches(view, project, key, ids, opts, ctx = {}) {
+  const f = catalog(view, project, ctx).find(x => x.key === key);
+  if (!f || !f.editable || !opts.find) return [];
+  const want = ids ? new Set(ids) : null, out = [];
+  for (const r of rowsOf(view, project, ctx)) {
+    if (want && !want.has(r.id)) continue;
+    const before = editText(f, r, project, ctx);
+    if (before && pattern(opts.find, opts).test(before)) out.push({ id: r.id, before, after: sub(before, opts) });
+  }
+  return out;
+}
+/** Write the matches of columnMatches through the cell editor (its rules apply; a refused cell is reported and keeps its value). */
+export function replaceColumn(view, project, key, ids, opts, ctx = {}) {
+  const f = catalog(view, project, ctx).find(x => x.key === key);
+  if (!f || !f.editable) return { project, changed: 0, errors: [(f ? f.name : key) + ' is computed: it cannot be changed'] };
+  const ms = columnMatches(view, project, key, ids, opts, ctx);
+  // Change values (whole cell) on a user field is SP-12-08: it honours the field's flag and, on an enum, retires the old option and adds the new one (changeApply), as the F49 tab does.
+  if (view === 'activities' && f.uf && opts.whole === 'cell') {
+    if (f.uf.changeInTables === false) return { project, changed: 0, errors: [f.name + ' is not open to Change values in tables'] };
+    if (f.uf.type === 'enum') {
+      const pairs = new Map(); for (const m of ms) { const k = m.before + '\u0000' + m.after; if (!pairs.has(k)) pairs.set(k, { m, ids: [] }); pairs.get(k).ids.push(m.id); }
+      let p = project; for (const { m, ids } of pairs.values()) p = changeApply(p, f.uf.code, m.before, m.after, ids); // one call per from/to pair so the old option retires once nothing holds it
+      return { project: p, changed: ms.length, errors: [] };
+    }
+  }
+  return editAll(view, project, ms.map(c => [c.id, key, c.after]), ctx);
 }
 /** Replace the given matches (all of them, or one for Replace). Returns { project, changed, errors }. */
 export function replaceMatches(project, matches) {
@@ -103,9 +135,8 @@ export const fill = (view, project, ids, key, value, ctx = {}) => editAll(view, 
 /** Propagate downward: the first selected row's value to the others. */
 export function propagateDown(view, project, ids, key, ctx = {}) {
   if (!ids.length) return { project, changed: 0, errors: [] };
-  const f = catalog(view, project, ctx).find(x => x.key === key), first = project.activities.find(a => a.id === ids[0]) || { id: ids[0] };
-  const v = view === 'activities' ? editText(f, first, project, ctx) : '';
-  return fill(view, project, ids.slice(1), key, v, ctx);
+  const f = catalog(view, project, ctx).find(x => x.key === key), first = rowsOf(view, project, ctx).find(r => r.id === ids[0]) || { id: ids[0] };
+  return fill(view, project, ids.slice(1), key, editText(f, first, project, ctx), ctx);
 }
 /** Distribute a total over the selected rows (Alt+D): equal shares; whole-number fields use largest remainders so the parts add up exactly. */
 export function distribute(view, project, ids, key, total, ctx = {}) {
@@ -134,8 +165,8 @@ export function series(seeds, n, mode = 'increment') {
   return Array.from({ length: n }, (_, i) => s[i % s.length]);
 }
 export function dragFill(view, project, ids, key, seedCount, mode, ctx = {}) {
-  const f = catalog(view, project, ctx).find(x => x.key === key);
-  const seeds = ids.slice(0, seedCount).map(id => editText(f, project.activities.find(a => a.id === id) || { id }, project, ctx));
+  const f = catalog(view, project, ctx).find(x => x.key === key), byId = new Map(rowsOf(view, project, ctx).map(r => [r.id, r]));
+  const seeds = ids.slice(0, seedCount).map(id => editText(f, byId.get(id) || { id }, project, ctx));
   const vals = series(seeds, ids.length - seedCount, mode);
   return editAll(view, project, ids.slice(seedCount).map((id, i) => [id, key, vals[i]]), ctx);
 }
