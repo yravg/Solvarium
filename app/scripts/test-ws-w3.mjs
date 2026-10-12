@@ -220,6 +220,14 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(rows.filter(r => r.status === 'built').length >= 30 && rows.every(r => r.action && !/^ws\./.test(r.action)), 'sheet rows carry real action names');
   ok(rows.find(r => r.n === 7).reason.includes('Alt+Shift+Enter') && rows.find(r => r.n === 3).alt === 'F3 / Shift+F3', 'alt rows say which key replaces the reserved one');
   ok(rows.find(r => r.n === 22).reason.length > 10, 'a not-available row says why');
+  // W-59: F30 scripts, F59 materials and F32 formulas exist, so F10, Ctrl+M and Alt+R are not "not available"
+  {
+    calls.length = 0;
+    for (const [id, win] of [['script', 'F30'], ['formulas', 'F32']]) { const c = byId.get(id); ok(c.status === 'built' && !c.reason && c.run, id + ' is a real command'); c.run(app); ok(calls.some(x => x[0] === 'open' && x[1] === win), id + ' opens ' + win); }
+    ok(byId.get('materials').status === 'built' && byId.get('materials').owner === 'shell', 'materials (Ctrl+M) is a built command owned by the shell key handler');
+    for (const n of [23, 26, 37]) { const r = rows.find(x => x.n === n); ok(r.status === 'built' && !r.reason, 'row ' + n + ' is built'); }
+    ok(!JSON.stringify(rows).match(/no scripting engine|no formulas|no materials model/) && !C.platformConflicts().some(x => /scripting engine/.test(x.ours)), 'no sheet text claims the script, formulas or materials are absent');
+  }
 
   // palette search
   const s1 = C.searchCommands(cmds, 'level');
@@ -254,7 +262,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(C.stateOf(byId.get('open:F49'), app).reason === 'needs the notes store', 'a gated screen shows its gate');
   const cv = C.buildCommands({ app: viewer, features: FEATS, views: VIEWS, role: 'viewer' });
   ok(C.stateOf(cv.find(c => c.id === 'open:F03'), viewer).reason.includes('planner'), 'a planner screen is greyed for a viewer');
-  ok(C.stateOf(byId.get('formulas'), app).reason.length > 5 && !C.stateOf(byId.get('formulas'), app).ok, 'a not-available command shows its reason');
+  ok(C.stateOf(byId.get('distribute'), app).reason.length > 5 && !C.stateOf(byId.get('distribute'), app).ok, 'a not-available command shows its reason');
   ok(C.stateOf(byId.get('project-window'), app).ok, 'a window-host command counts as available');
 
   // running a command
@@ -279,7 +287,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(C.AREAS.every(a => cols[a].length > 0), 'four areas, each with rows');
   ok(cols.calculate.some(r => r.id === 'cpm' && r.keys[0] === 'F9') && cols.windows.some(r => r.id === 'palette' && r.keys[0] === 'Ctrl+K'), 'overlay lists F9 and Ctrl+K');
   ok(cols.edit.filter(r => /wbs-level/.test(r.id)).length === 1, 'the nine Alt+N rows read as one');
-  ok(Object.values(cols).flat().every(r => r.keys.length > 0) && !Object.values(cols).flat().some(r => r.id === 'formulas'), 'overlay lists only bound, available keys');
+  ok(Object.values(cols).flat().every(r => r.keys.length > 0) && !Object.values(cols).flat().some(r => r.id === 'distribute'), 'overlay lists only bound, available keys');
   const pc = C.platformConflicts();
   ok(['F1', 'F3', 'F5', 'F6', 'F7', 'F10', 'F11'].every(k => pc.some(r => r.key === k)), 'the browser-reserved F-keys are in the platform table');
   ok(pc.every(r => r.ours && !/^ws\./.test(r.ours)), 'platform rows are worded');
@@ -444,7 +452,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   eq(X.withShortcut('', ['F9']), 'F9', 'a bare key tooltip');
   const idx = X.tooltipIndex(cmds, X.TOOLTIP_ALIASES);
   ok(idx.get('calculate cpm') === 'cpm' && idx.get('level airl') === 'level' && idx.get('undo') === 'undo', 'tooltip index: registry labels and the header button names');
-  ok(!idx.has('formulas'), 'a not-available command gets no shortcut tooltip');
+  ok(!idx.has('distribute'), 'a not-available command gets no shortcut tooltip');
   ok(X.probeEmpty({ resources: [] , ext: {} }).resources === true && X.probeEmpty(P).resources === false, 'empty state: no resources');
   ok(X.probeEmpty(P, { baseline: null }).baseline === true && X.probeEmpty(P, { baseline: {} }).baseline === false, 'empty state: no baseline');
   ok(X.probeEmpty({ ...P, ext: { F60: [1] } }).risks === false && X.probeEmpty(P).risks === true, 'empty state: no risks');
