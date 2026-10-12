@@ -15,6 +15,8 @@ import { verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
 import * as SP from '../src/io/spider.js';
 import * as PER from '../src/workspace/logic/periods.js';
+import { spiderCapOf } from '../src/workspace/logic/calcCommands.js';
+import { overloadRows, checkWarnings } from '../src/workspace/logic/calcReport.js';
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fails++; };
@@ -98,6 +100,12 @@ t('a period that RAISES the Number (2 -> 4 on Mon - Tue): both 2-unit activities
   const lv = levelledForApp(project, run, { day0: DAY0 });
   eq(lv.usage.RX[0], 4, 'the adapter books 4 on Monday');
   eq(lv.overloads.length, 0, 'no overload against the Number of that day');
+  // F10 warnings and the peak rows read the Number of the day too (they used the base Number 2 and called the 4 of Monday an overload)
+  const capOf = spiderCapOf(run, DAY0), pj = { ...project, resources: project.resources };
+  eq(overloadRows(pj, lv, capOf).length, 0, 'overloadRows: no overload on Monday (Number 4 that day)');
+  eq(capOf(project.resources[0], 0) + ' / ' + capOf(project.resources[0], 2) + ' / ' + capOf(project.resources[0]), '4 / 2 / 4', 'capOf: Number of Monday 4, of Wednesday 2, the highest 4');
+  eq(checkWarnings(pj, lv, { capOf }).warnings.filter(w => w.rule === 'overload' || w.rule === 'overAssigned').length, 0, 'no overload and no over-assigned warning');
+  eq(overloadRows(pj, lv, (r) => 2).length, 1, 'against the base Number it would be flagged (the defect)');
   const opt = runSpiderLevel(project, { variant: 'optimise' });
   ok(opt.ok && opt.optimised && opt.optimised.feasible, 'the Optimization pass finds its best schedule feasible');
 });

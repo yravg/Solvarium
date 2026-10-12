@@ -9,12 +9,12 @@
 //  F64 funding: tranches 100 on Mon 1 Jan and 100 on Mon 15 Jan (cumulative 100 / 200); expense (F32 FX) A 60, B 50, C 30.
 //   A: 60 <= 100 -> Mon 1. B: 110 > 100 -> Mon 15 (110 <= 200). C: 90 <= 100 and 140 <= 200 -> Mon 1.
 //   Only tranche 200 on Mon 8 Jan: nothing is funded before it, A, B, C all start Mon 8 (60 + 50 + 30 = 140 <= 200).
-// ASSUMED (no Spider specification): the whole quantity / cost is drawn at the activity START (as the F18 limits, scripts/test-spider-rsc.mjs 6i); consumption only,
-// activity-made supply (negative F59 quantities) is not credited; a cost centre has no cap source and is not levelled.
+// ASSUMED (no Spider specification): the whole quantity / cost is drawn at the activity START (as the F18 limits, scripts/test-spider-rsc.mjs 6i); supply made by an activity
+// (a negative F59 quantity, a negative cost on a funding component) is credited at its FINISH and only to starts at or after it; a cost centre has no cap source and is not levelled.
 //
 // Usage: node scripts/test-spider-matfund.mjs
 import * as SP from '../src/io/spider.js';
-import { build, act, iso } from './spider-synth.mjs';
+import { build, act, link, iso } from './spider-synth.mjs';
 import { makeApi } from '../src/workspace/api.js';
 import { workspaceActions } from '../src/state/workspace.js';
 import { loadKit } from './agent-harness.mjs';
@@ -23,6 +23,7 @@ import { limitsForEngine } from '../src/workspace/logic/limitUse.js';
 import { normalizeRcsOptions, RCS_SUPPORT } from '../src/workspace/logic/calcOptions.js';
 import * as C from '../src/workspace/logic/costModel.js';
 import * as M from '../src/workspace/logic/materials.js';
+import { resolvedItems } from '../src/workspace/logic/calcReport.js';
 import { emptyFunding } from '../src/workspace/logic/finance.js';
 
 const kit = await loadKit();
@@ -101,7 +102,8 @@ await t('a balance never replenished is a warning, never a hang or a silent over
   eq(days(on.run), '2024-01-01 2024-01-01 2024-01-01', 'B and C start at their logic start');
   eq(on.run.limitWarnings.map(w => [w.act, w.limit]), [['B', 'stock:CEM'], ['C', 'stock:CEM']], 'one warning per start that cannot be supplied');
   eq(on.r.status, 'ok', 'the run still finishes');
-  ok(on.r.warnings === 2, 'the run record counts them: ' + on.r.warnings);
+  eq([on.r.limitWarnings.length, Array.isArray(on.r.warnings)], [2, true], 'the run record keeps the warning keys as an array and lists the limit warnings');
+  eq(resolvedItems({ aborts: [], warnings: [], items: [] }, on.r) && 'ok', 'ok', 'F10 reads the record without throwing');
 });
 
 await t('funding inside the leveller: expense stays within the cumulative funding', () => {
@@ -117,6 +119,60 @@ await t('funding inside the leveller: expense stays within the cumulative fundin
   eq(over.run.limitWarnings.map(w => w.act), ['B', 'C'], 'expense beyond all funding warns');
   const both = levelWith(P(), { ...O, funding: true, materials: true });
   eq(days(both.run), days(on.run), 'a project with no F59 data levels the same with both flags');
+});
+
+// P (8 h) is followed by C (FS); D has no logic. P makes the supply (-100), C and D draw 50 each; CAL 8 h Mon-Fri, Mon 2024-01-01.
+const supplyBase = () => SP.spiderToProject(build({ acts: [act('P', 8), act('C', 8), act('D', 8)], links: [link('P', 'C')] })).project;
+const dd = (run) => ['P', 'C', 'D'].map(c => iso(run.rows.get(c).S).slice(0, 10)).join(' ');
+await t('supply made by an activity: a consumer waits until the supplier has finished, no false warning', () => {
+  const p = supplyBase();
+  let mm = M.addMaterial(M.emptyMaterials(), { code: 'CEM', name: 'Cement', opening: 0 }).model;
+  const id = mm.materials[0].id;
+  for (const [a, q] of [['P', -100], ['C', 50], ['D', 50]]) mm = M.addEntry(mm, { mat: id, kind: 'activity', obj: a, mode: 'fixed', qty: q }).model;
+  const P = { ...p, ext: { ...(p.ext || {}), F59: mm } };
+  eq(dd(levelWith(P, O).run), '2024-01-01 2024-01-02 2024-01-01', 'OFF: P and D Monday, C Tuesday (FS)');
+  const on = levelWith(P, { ...O, materials: true });
+  eq(dd(on.run), '2024-01-01 2024-01-02 2024-01-02', 'ON: C after P (logic), D waits for the supplier to finish: Tuesday');
+  eq(on.run.limitWarnings, [], 'the supply is credited: no "never replenished" warning');
+  eq(on.run.rows.get('D').delay.kind, 'limit', 'D delay reason: the stock');
+});
+
+await t('funding made by an activity: a negative cost on a funding component is the supply', () => {
+  const p = supplyBase();
+  let cm = C.seedModel(p); const f = C.addComponent(cm, { code: 'FND', name: 'Funding', funding: true }); cm = f.model;
+  for (const [a, v, comp] of [['P', -100, f.id], ['C', 40, 'FX'], ['D', 50, 'FX']]) cm = C.addEntry(cm, { kind: 'activity', comp, obj: a, fix: v }).model;
+  const P = { ...p, ext: { ...(p.ext || {}), F32: cm } };
+  eq(limitsForEngine([], headless(P, { custom: true }).api, { funding: true }).map(l => [l.id, l.use]), [["funds", { C: 40, D: 50, P: -100 }]], 'the funding activity is a credit in the funds limit');
+  const on = levelWith(P, { ...O, funding: true });
+  eq(dd(on.run), '2024-01-01 2024-01-02 2024-01-02', 'ON: C after P (logic), D waits for the funding activity to finish (-100 + 40 + 50 <= 0): Tuesday');
+  eq(on.run.limitWarnings, [], 'no warning');
+  const none = levelWith(withFunds([]), { ...O, funding: true });
+  eq(none.run.limitWarnings.map(w => w.limit), ['funds', 'funds', 'funds'], 'expense with no funding source at all warns, the switch is never a silent no-op');
+});
+
+await t('materials and funding on together: an unreplenished stock warns and the funding limit still delays', () => {
+  const p = withFunds([['2024-01-01', 100], ['2024-01-15', 100]]);
+  let mm = M.addMaterial(M.emptyMaterials(), { code: 'CEM', name: 'Cement', opening: 100 }).model;
+  for (const [a, q] of [['A', 70], ['B', 50], ['C', 20]]) mm = M.addEntry(mm, { mat: mm.materials[0].id, kind: 'activity', obj: a, mode: 'fixed', qty: q }).model;
+  const P = { ...p, ext: { ...p.ext, F59: mm } };
+  const both = levelWith(P, { ...O, materials: true, funding: true });
+  eq(days(both.run), '2024-01-01 2024-01-15 2024-01-01', 'B still waits for tranche 2 (60 + 50 > 100) although its stock warns');
+  eq(both.run.limitWarnings.map(w => [w.act, w.limit]), [['B', 'stock:CEM'], ['C', 'stock:CEM']], 'only the stock warns (70 + 50 + 20 > 100)');
+});
+
+await t('F18 / F10: a run with limit warnings and a clean one are comparable', () => {
+  const bad = levelWith(withMat(100, []), { ...O, materials: true }).r;
+  eq(Array.isArray(bad.warnings), true, 'warnings stays the array of keys');
+  eq(resolvedItems(bad, { aborts: [], warnings: [], items: [] }), [], 'resolvedItems(prev, cur) with the warned run first');
+});
+
+await t('Previous version, version still loading: Cancel ends the run', async () => {
+  const h = headless(base(), { custom: true }); let got = null, n = 0;
+  const c = startLevel(h.api, { method: 'previous', previousVersion: 3 }, { onDone: (x) => { got = x; n++; } });
+  eq(c.mode, 'pending', 'pending while the version loads');
+  c.cancel();
+  await new Promise(r => setTimeout(r, 30));
+  eq([n, got && got.status, got && got.cancelled], [1, 'aborted', true], 'onDone called once with an aborted, cancelled run');
 });
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
