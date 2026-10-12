@@ -2,6 +2,8 @@
 // the House A s1 walk (synthetic stand-in), the FinMat import report and the six personas that choose the default tab and panels.
 import React from 'react';
 import { STAGES, blankTutorial, advance, skipTutorial, replayTutorial, tutorialFinished, tutorialResult, assertTutorial, fmtDate, fmtMoney, WORKFLOWS, casaWalk, cents, CF_PEAKS, MP_PARTS, finMatCheck, PERSONAS, personaById, roleFor } from '../logic/tutorials.js';
+import { SAMPLES } from '../logic/sampleSets.js';
+import { download } from './c07kit.jsx';
 import { Chip, Btn, Sec, Kpi, Tabs, readFile, winTip, onCtx, tipProps } from './c10kit.jsx';
 
 const SCR = { projects: 'Projects', data: 'Data', gantt: 'Gantt', sim: 'Simulate', timecost: 'Time–Cost', risk: 'Risk', reports: 'Reports', dash: 'Dashboard', assurance: 'Assurance' };
@@ -16,7 +18,7 @@ export default function F42Window({ api }) {
   const proj = api.project(), E = api.engine();
   const res = React.useMemo(() => (E && proj ? tutorialResult(E, proj) : null), [E, proj]);
   const walk = React.useMemo(() => casaWalk(), []);
-  const go = (x) => { if (x.win) api.open(x.win); else if (x.tab) api.goTab(x.tab); };
+  const go = (x) => { if (x.win) api.open(x.win, x.props); else if (x.tab) api.goTab(x.tab); };
   const stage = STAGES[tut.step], last = tut.step === STAGES.length - 1;
 
   const applyPersona = (id) => {
@@ -78,13 +80,15 @@ export default function F42Window({ api }) {
 
   const Gallery = () => (
     <Sec title={t('ws.f42.gallery')} right={<span className="c4-muted">{t('ws.f42.gallery_sub')}</span>} testid="f42-gallery">
+      <div className="c4-muted" style={{ marginBottom: 6 }} data-testid="f42-sample-hint">{t('ws.f42.sample_hint')}</div>
       <div className="c10-two">{WORKFLOWS.map(w => (
         <div key={w.id} className="c10-card" data-testid={'f42-wf-' + w.id}>
-          <h5>{t('ws.f42.wf_' + w.id)} <Chip kind={w.fixture ? 'good' : 'warn'}>{w.fixture ? t('ws.f42.available') : t('ws.f42.fixture_needed')}</Chip>{w.partial && <> <Chip kind="bad" testid={'f42-partial-' + w.id}>{t('ws.f42.partial')}</Chip></>}</h5>
+          <h5>{t('ws.f42.wf_' + w.id)} <Chip kind={w.fixture || w.sample ? 'good' : 'warn'}>{w.fixture ? t('ws.f42.available') : w.sample ? t('ws.f42.sample_chip') : t('ws.f42.fixture_needed')}</Chip>{w.partial && <> <Chip kind="bad" testid={'f42-partial-' + w.id}>{t('ws.f42.partial')}</Chip></>}</h5>
           {w.steps.map(s => <div key={s.key} style={{ fontSize: 12 }}>{s.hot ? <span className="c10-kbd">{s.hot}</span> : null} {t('ws.f42.ws_' + s.key)} <span className="c4-muted">→ {s.win ? s.win : SCR[s.tab]}</span></div>)}
           {w.partial && <div className="c10-note" data-testid={'f42-missing-' + w.id}>{t('ws.f42.missing', { s: t('ws.f42.missing_' + w.partial) })}</div>}
           <div className="c4-muted" style={{ fontSize: 11, marginTop: 4 }}>{t('ws.f42.expected')}</div>
           {w.expected.map(x => <div key={x} className="c4-mono" style={{ fontSize: 12 }}>{x}</div>)}
+          {w.sample && <div className="c10-filters" data-testid={'f42-sample-' + w.id}><Btn tip="ws.f42.tip_sample" onClick={() => SAMPLES[w.sample].files().forEach(f => download(api, f.name, f.text != null ? f.text : f.bytes, f.mime))} testid={'f42-sample-dl-' + w.id}>{t('ws.f42.sample_dl')}</Btn><span className="c4-muted" style={{ fontSize: 11 }}>{t('ws.f42.sample_' + w.sample)}</span></div>}
           <Btn tip="ws.f42.tip_open_wf" onClick={() => setOpen(open === w.id ? null : w.id)} testid={'f42-open-' + w.id}>{t('ws.f42.open_wf')}</Btn>
           {open === w.id && <div className="c10-filters" data-testid={'f42-steps-' + w.id}>{w.steps.map(s => <Btn key={s.key} tip="ws.f42.tip_step" hot={s.hot} onClick={() => go(s)} testid={'f42-do-' + w.id + '-' + s.key}>{t('ws.f42.ws_' + s.key)}</Btn>)}</div>}
         </div>))}</div>

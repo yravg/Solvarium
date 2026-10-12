@@ -17,6 +17,7 @@ import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { runHealth } from '../../agent/dcma.js';
 import { houseALike } from './goldenSet.js';
+import { matrixGrid, CLASS_LETTER } from './stakeholderMatrix.js';
 import { benchSynthetic, benchHouseA, goalMeter } from './levelBench.js';
 import { replayJ12051 } from './levelResults.js';
 import { CATALOGUE } from './acceptanceCatalogue.js';
@@ -161,7 +162,10 @@ const INPROC = [
     const t = num(ctx.files.sw001.project && ctx.files.sw001.project.CurTime) * 1000;
     return R(t === EXPECT.dataDate ? 'pass' : 'fail', 'data date ' + (t ? fmtMs(t) : 'missing'));
   }),
-  T('AT-W02', 'SP-20-47', 'U2 stakeholder matrix', 'test-ws-c10.mjs', '10 x 30 = 300 class S, 30 x 30 = 900 class C', 'matrix sizes', 'exact', 'RUN', () => skip('no stakeholder-matrix table in the Spider export and no matrix screen yet')),
+  T('AT-W02', 'SP-20-47', 'U2 stakeholder matrix', 'test-ws-c10.mjs', '10 x 30 = 300 class S, 30 x 30 = 900 class C', 'matrix sizes', 'exact', 'RUN', () => { // the matrix screen (F49) is the evidence; the Spider export has no stakeholder table
+    const a = matrixGrid().flatMap(r => r.cells), s = a.find(c => c.score === 300), c = a.find(x => x.score === 900);
+    return R(s && s.cls === 2 && c && c.cls === 3 ? 'pass' : 'fail', `10 x 30 = ${s && s.score} class ${s && CLASS_LETTER[s.cls]}, 30 x 30 = ${c && c.score} class ${c && CLASS_LETTER[c.cls]}`);
+  }),
   T('AT-W03', 'SP-20-47', 'FinMat import', 'test-ws-c10.mjs', 'import counts', '54 activities, 15 milestones, 9 res, 137 asg', 'exact', 'RUN', (ctx) => {
     const s = needFile(ctx, 'finmat', 'FinMat'); if (s) return s;
     const c = importCounts(ctx.files.finmat), e = EXPECT.mp, bad = ['activities', 'milestones', 'resources', 'assigns'].filter(k => c[k] !== e[k]);
