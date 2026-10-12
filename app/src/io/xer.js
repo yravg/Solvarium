@@ -16,7 +16,8 @@
 // duration and LOE flags map onto the engine's optional activity fields
 // (a.cstr, a.status, a.actStart, a.actFinish, a.remain, a.kind); P6's own
 // dates and the raw values stay in `meta` for comparison.
-import { makeCalendar, toXER, wdBetween } from '../engine/engine.js';
+import { makeCalendar, toXER, wdBetween, solveCPM } from '../engine/engine.js';
+import { drivingSet } from '../analysis/timecost/crash.js';
 import { buildP6Exact, p6Of, p6Day, p6Stamp as p6ExactStamp } from '../analysis/p6dates/p6dates.js';
 import { projectSelection, readSchedOptions, xerVersionInfo, XER_MIN, XER_MAX } from './schedOptions.js';
 
@@ -872,6 +873,29 @@ export function writeBackXER(xer, project, opts = {}) {
         if (v !== read[a.id + '\t' + type] && row.actv_code_id != null && row.task_id != null) TA.rows.push(Object.fromEntries(TA.fields.map(f => [f, row[f] ?? ''])));
       }
       if (TA.rows.length) px.tables.TASKACTV = TA;
+    }
+  }
+
+  // driving_path_flag (Y on the live activities of the longest path, N elsewhere; a completed or level-of-effort activity keeps the source's flag) and the work / equipment
+  // quantities of each task: the sums of its assignments, labour (a role counts as labour) and nonlabor (RT_Equip) apart. A task with no assignment keeps the source's value.
+  // Runs after IMP-001 so the assignments it sums are the ones the file holds.
+  // ASSUMED: a material resource counts in neither (no sample file assigns one). Rule and real-file check: scripts/test-xer-task-fields.mjs.
+  {
+    let drv = null; try { drv = drivingSet(project, opts.cpm && opts.cpm.EF ? opts.cpm : solveCPM(project)); } catch { drv = null; }
+    const typeOf = {}; if (RSt) for (const r of RSt.rows) typeOf[r.rsrc_id] = r.rsrc_type;
+    const asg = {}; if (TRt) for (const x of TRt.rows) (asg[x.task_id] || (asg[x.task_id] = [])).push(x);
+    const Q = ['act_work_qty', 'remain_work_qty', 'target_work_qty', 'act_equip_qty', 'remain_equip_qty', 'target_equip_qty'];
+    for (const f of ['driving_path_flag', ...Q]) field(task, f);
+    for (const row of task.rows) {
+      const a = actOf[row.task_code]; if (!a) continue;
+      const s = srcByCode[a.id], list = asg[row.task_id] || [];
+      row.driving_path_flag = drv && a.status !== 'Complete' && a.kind !== 'LOE' ? (drv.has(a.id) ? 'Y' : 'N') : (s && s.driving_path_flag) || 'N';
+      const sum = (type, ...cols) => list.filter(x => (typeOf[x.rsrc_id] || 'RT_Labor') === type).reduce((t, x) => t + cols.reduce((q, c) => q + num(x[c], 0), 0), 0);
+      const want = [sum('RT_Labor', 'act_reg_qty', 'act_ot_qty'), sum('RT_Labor', 'remain_qty'), sum('RT_Labor', 'target_qty'), sum('RT_Equip', 'act_reg_qty', 'act_ot_qty'), sum('RT_Equip', 'remain_qty'), sum('RT_Equip', 'target_qty')];
+      Q.forEach((f, i) => {
+        const sv = s && s[f] != null && s[f] !== '' ? s[f] : null;
+        row[f] = !list.length ? (sv != null ? sv : 0) : sv != null && Math.abs(num(sv, 0) - want[i]) <= 1e-6 * Math.max(1, Math.abs(want[i])) ? sv : +want[i].toFixed(4);
+      });
     }
   }
 
