@@ -55,7 +55,7 @@ export const BOUND = {
   CLOSE: ['implemented', 'closes the current project; the session keeps the files it wrote'],
   CLOSEALL: ['implemented', 'SAVE : Y saves first, N discards'],
   PROJCLOSE: ['implemented', 'same as CLOSE'],
-  PROJSETSCHED: ['implemented', 'TYPE (STANDARD | OPTIM), DIRFORW, PRIOR, ORDERASC choose the levelling; the other keys are kept and reported'],
+  PROJSETSCHED: ['implemented', 'TYPE (STANDARD | OPTIM), DIRFORW, PRIOR, ORDERASC choose the levelling; SPLITDIS and WORKMIN / WORKMINDUR / WORKMINDAY set the F69 interruption option; the other keys are kept and reported'],
   PROJSETSCHEDRESALL: ['implemented', 'all resources take part in levelling'],
   PROJSETSCHEDRES: ['implemented', 'the listed resources take part in levelling'],
   PROJSETCALCRES: ['implemented', 'ALL : Y peak workload of every resource'],

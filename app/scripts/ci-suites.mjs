@@ -5,7 +5,7 @@
 // script file) nor in NOT_IN_CI, so a new suite cannot silently stay out of CI.
 export const FAST = [
   'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:agent-sessions', 'test:agent-insights', 'test:agent-memory', 'test:agent-memory-wire', 'test:agent-templates', 'test:agent-apply',
-  'test:timeline', 'test:xer', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:save-undo', 'test:arcl', 'test:engine-guards',
+  'test:timeline', 'test:xer', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:save-undo', 'test:arcl', 'test:airl-split', 'test:engine-guards',
   'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-portfolio', 'test:spider-floats', 'test:spider-rsc',
   'test:spider-app', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:network',
   'test:roles', 'test:plan-api', 'test:remote-store', 'test:ws-planlab',

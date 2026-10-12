@@ -38,6 +38,8 @@ export default function F69Window({ api, props }) {
       if (i >= 0 && run.res.S[i] != null) return { pieces: run.res.pieces[i] ? piecesOf(run.res.pieces[i], run.res.interruptions[i]) : [[run.res.S[i], run.res.F[i]]], gaps: run.res.interruptions[i] || [], src: 'rsc' };
     }
     const r = solved && solved.rows.get(x.id); if (!r) return null;
+    const lp = kind === 'day' && app.leveled && app.leveled.pieces && app.leveled.pieces[x.id]; // P1: split by the day-grid levelling
+    if (lp) return { pieces: lp.map(([s, f]) => [startUTC + s * DAY, startUTC + f * DAY]), gaps: [], src: 'airl' };
     if (kind === 'day' && IN.intrOf(x).stages) { const pc = IN.stagePiecesDays(project, x, r.S, E); if (pc) return { pieces: pc.map(p => [startUTC + p.s * DAY, startUTC + p.f * DAY]), gaps: [], src: 'stages' }; }
     return { pieces: [[r.s, kind === 'day' ? r.f + DAY : r.f]], gaps: [], src: 'cpm' };
   };
