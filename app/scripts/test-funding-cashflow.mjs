@@ -17,7 +17,7 @@ import * as FA from '../src/workspace/logic/fundingActs.js';
 import * as G from '../src/workspace/logic/costCentres.js';
 import * as FS from '../src/workspace/logic/fundingSchedule.js';
 import * as CR from '../src/workspace/logic/cashFlowReport.js';
-import { normalizeLimits, limitsForEngine, fundingInflows } from '../src/workspace/logic/limitUse.js';
+import { normalizeLimits, limitsForEngine, fundingInflows, stampInflows, atMs } from '../src/workspace/logic/limitUse.js';
 import * as E from '../src/engine/engine.js';
 import { dayToIso, isoToMs } from '../src/workspace/logic/ctx.js';
 import * as NW from '../src/analysis/parity/network.js';
@@ -81,9 +81,13 @@ const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
   const fe = FA.fundingExpense(calc, cost, fund, dayToIso, start);
   eq(fe.funding.map(f => f.date + ':' + f.amount + ':' + (f.comp || f.tranche)), ['2024-07-29:10:T1', '2024-07-01:100:F1', '2024-07-15:30:F1', '2024-07-03:20:F2'], 'funding inflows keep their component or tranche');
   eq(fe.expense.length, 1, 'expense unchanged');
-  // ASSUMED (PRD: a negative cost is income / funding): a negative line is money in whichever component carries it, so Spider exports that keep the funding on the same component as the costs count
-  const mixed = FA.fundingExpense({ lines: [{ comp: 'X', daily: new Map([[1, 70], [5, -15]]) }] }, cost, { tranches: [] }, dayToIso, start);
-  eq(mixed.funding.map(f => f.date + ':' + f.amount + ':' + f.comp), ['2024-07-06:15:X'], 'a negative line of a non-funding component is funding'); eq(mixed.expense.map(f => f.amount), [70], 'its positive line stays expense');
+  // opt-in (Spider funding hook): a negative line is money in whichever component carries it, so Spider exports that keep the funding on the same component as the costs count.
+  // The default path (F64 chart and tables, every non-Spider project) is unchanged: a credit line of an ordinary component is neither funding nor expense.
+  const credit = { lines: [{ comp: 'X', daily: new Map([[1, 70], [5, -15]]), act: 'ACT' }] };
+  const plain = FA.fundingExpense(credit, cost, { tranches: [] }, dayToIso, start);
+  eq([plain.funding, plain.expense.map(f => f.amount)], [[], [70]], 'default: a negative line of a non-funding component is ignored, as before');
+  const mixed = FA.fundingExpense(credit, cost, { tranches: [] }, dayToIso, start, true);
+  eq(mixed.funding.map(f => f.date + ':' + f.amount + ':' + f.comp + ':' + f.act), ['2024-07-06:15:X:ACT'], 'opt-in: a negative line of a non-funding component is funding (and names its activity)'); eq(mixed.expense.map(f => f.amount), [70], 'its positive line stays expense');
   let cm = G.emptyCentres(); const a = G.addCentre(cm, { code: 'TRN', name: 'Tranches' }); cm = G.setMember(a.model, a.id, 'component', 'F1', true);
   const b = G.addCentre(cm, { code: 'FIN', name: 'Financiamento' }); cm = G.setMember(b.model, b.id, 'component', 'F2', true);
   const items = FS.tagFunding(fe.funding, cost, cm);
@@ -112,6 +116,19 @@ const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
   eq(FS.fundingLimit(items, { id: 'F', fromIso: 'x', endIso: '2024-03-01' }), null, 'a bad date gives no limit (never a half record)');
 }
 
+// ---------------------------------------------------------------- 5b. funding dated to the minute: a milestone at 10:00 opens the money at 10:00, not at midnight (rule R10: the successor starts EXACTLY on the funding date)
+{
+  const src = { activities: [{ Code: 'F2', AsapStart: '01/26/26  10:00:00' }, { Code: 'F1', AsapStart: '01/19/26  08:00:00' }, { Code: 'Z', Start: '01/20/26  09:30:00' }] };
+  const st = stampInflows([{ date: '2026-01-26', amount: 1, act: 'F2' }, { date: '2026-01-19', amount: 1, act: 'F1' }, { date: '2026-01-27', amount: 1, act: 'F2' }, { date: '2026-01-20', amount: 1 }, { date: '2026-01-20', amount: 1, act: 'Z' }, { date: '2026-01-20', amount: 1, act: 'NONE' }], src);
+  eq(st.map(i => i.at), ['2026-01-26T10:00', '2026-01-19T08:00', undefined, undefined, '2026-01-20T09:30', undefined], 'the time comes from the milestone start in the source when it falls on the funding date; else the date stands alone (a tranche has no time)');
+  eq(stampInflows([{ date: '2026-01-26', amount: 1, act: 'F2' }], null).map(i => i.at), [undefined], 'no Spider source, no time');
+  const lim = FS.fundingLimit([{ date: '2024-01-01', amount: 100, at: '2024-01-01T08:00' }, { date: '2024-01-08', amount: 100, at: '2024-01-08T10:00' }], { id: 'FUND', fromIso: '2024-01-01', endIso: '2024-02-01' });
+  eq(lim.periods, [{ from: '2024-01-01', to: '2024-01-01T08:00', cap: 0 }, { from: '2024-01-01T08:00', to: '2024-01-08T10:00', cap: 100 }, { from: '2024-01-08T10:00', to: '2024-02-01', cap: 200 }], 'period boundaries carry the funding time');
+  eq(normalizeLimits([lim]).length, 1, 'the boundary check accepts date-time boundaries'); eq(normalizeLimits([{ ...lim, periods: [{ from: '2024-01-01T25:00', to: '2024-02-01', cap: 1 }] }]).length, 0, 'a bad time is dropped');
+  eq(atMs('2024-01-08T10:30') - atMs('2024-01-08'), 37800000, 'atMs: date plus time');
+  eq(FS.fundingLimit([{ date: '2024-01-08', amount: 5, at: '2024-01-08T10:00' }], { id: 'F', fromIso: '2024-01-10', endIso: '2024-02-01' }).periods, [{ from: '2024-01-10', to: '2024-02-01', cap: 5 }], 'funding dated before the start still counts from the start');
+}
+
 // ---------------------------------------------------------------- 6. the Spider leveller honours the hook (probe COST02: the successor starts exactly on the funding date)
 {
   const p2 = (v) => String(v).padStart(2, '0'), WK5 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], hc = Object.fromEntries(WK5.map(d => [d, '8']));
@@ -124,7 +141,7 @@ const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
     activities: ['A', 'B'].map(c => ({ Code: c, Name: c, Calen: 'CAL', DPH: 'Duration', DurPlan: '8' })), links: [],
   };
   const iso = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
-  const run = (limits) => { const net = NW.networkFromSpider(spj), r = RSC.solveSpiderRsc(net, RSC.readSpiderResourceModel(spj), limits ? { limits } : {}); const ix = {}; net.tasks.forEach((t, i) => { ix[t.code] = i; }); return (c) => iso(r.S[ix[c]]) + ' > ' + iso(r.F[ix[c]]) + ' ' + r.delay[ix[c]].kind; };
+  let res; const run = (limits) => { const net = NW.networkFromSpider(spj), r = res = RSC.solveSpiderRsc(net, RSC.readSpiderResourceModel(spj), limits ? { limits } : {}); const ix = {}; net.tasks.forEach((t, i) => { ix[t.code] = i; }); return (c) => iso(r.S[ix[c]]) + ' > ' + iso(r.F[ix[c]]) + ' ' + r.delay[ix[c]].kind; };
   // Hand calculation: A and B cost 100 each and need no resource. Funding 100 on Mon 1 Jan and 100 on Mon 8 Jan (two tranches). Cumulative caps: [1 Jan, 8 Jan) 100, [8 Jan, 1 Feb) 200.
   // A takes the first 100 and starts Mon 1 Jan; B would make 200 > 100 in week 1, jumps to the end of that period, Mon 8 Jan, where 200 <= 200: starts exactly on the funding date.
   const lim = FS.fundingLimit([{ date: '2024-01-01', amount: 100 }, { date: '2024-01-08', amount: 100 }], { id: 'FUND', fromIso: '2024-01-01', endIso: '2024-02-01' });
@@ -132,37 +149,68 @@ const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
   const off = run(null), on = run([eng]);
   eq([off('A'), off('B')], ['2024-01-01 08:00 > 2024-01-01 17:00 logic', '2024-01-01 08:00 > 2024-01-01 17:00 logic'], 'no limit: both start Monday 1 Jan');
   eq([on('A'), on('B')], ['2024-01-01 08:00 > 2024-01-01 17:00 logic', '2024-01-08 08:00 > 2024-01-08 17:00 limit'], 'with the funding limit: B starts exactly on the second funding date, delay reason is the limit');
+  eq(res.limitShort, undefined, 'enough funding: nothing is flagged');
+  const engOf = (l, use) => ({ id: l.id, use, cumulative: l.cumulative, strict: l.kind === 'funding', periods: l.periods.map(p => ({ from: atMs(p.from), to: atMs(p.to), cap: p.cap })) });
+  // the second funding arrives at 10:00 on Mon 8 Jan (a milestone at 10:00): B starts at 10:00, not at 08:00 two hours before the money is there
+  const limT = FS.fundingLimit([{ date: '2024-01-01', amount: 100, at: '2024-01-01T08:00' }, { date: '2024-01-08', amount: 100, at: '2024-01-08T10:00' }], { id: 'FUND', fromIso: '2024-01-01', endIso: '2024-02-01' });
+  const onT = run([engOf(limT, { A: 100, B: 100 })]);
+  eq([onT('A').slice(0, 16), onT('B').slice(0, 16), onT('B').slice(-5)], ['2024-01-01 08:00', '2024-01-08 10:00', 'limit'], 'funding at 10:00: B starts at 10:00 on the funding date');
+  // ASSUMED (Spider does not document this case): the money never covers an activity -> it is left at its earliest start, flagged (delay.limitShort, result.limitShort), never pushed years ahead
+  const poor = FS.fundingLimit([{ date: '2024-01-01', amount: 100 }], { id: 'FUND', fromIso: '2024-01-01', endIso: '2024-02-01' });
+  const onP = run([engOf(poor, { A: 100, B: 100 })]);
+  eq([onP('A'), onP('B')], ['2024-01-01 08:00 > 2024-01-01 17:00 logic', '2024-01-01 08:00 > 2024-01-01 17:00 limit'], 'funding 100 for a cost of 200: B stays at its earliest start');
+  eq(res.limitShort, ['B'], 'the activity the funding never covers is reported'); ok(res.delay.some(d => d && d.limitShort), 'and carries the flag on its delay');
+  const nonCum = RSC.solveSpiderRsc(NW.networkFromSpider(spj), RSC.readSpiderResourceModel(spj), { limits: [{ id: 'M', use: { A: 5, B: 5 }, cumulative: false, periods: [{ from: isoToMs('2024-01-01'), to: isoToMs('2024-01-08'), cap: 5 }] }] });
+  eq(nonCum.limitShort, undefined, 'a per-period (non cumulative) limit keeps its behaviour: jump to the period end, no flag');
 }
 
-// ---------------------------------------------------------------- 7. gate on REAL Spider exports (the probe pack: COST02_level, financing-constrained scheduling; SKIPs without it)
+// ---------------------------------------------------------------- 7. gate on REAL Spider exports (the probe pack: COST02 / COST04 / COMBO02, financing-constrained scheduling; SKIPs without it)
 // AIRL_SPIDER_PROBES = the pack's exports folder (outside the repo, never copied). Input = the unlevelled export (v26_cpm); expected = the export Spider wrote with the
-// cost component Cash flagged use-in-scheduling (v26_rsc_costcomp): B waits for the second funding (26/01), C follows B, delay reason "Cost component ...; 7 days".
-// The whole app path runs: spiderToProject -> F32 / F64 from the file -> fundingInflows -> fundingLimit -> limitsForEngine -> solveSpiderRsc.
+// cost component flagged use-in-scheduling: the successor waits for the second funding, delay reason "Cost component ...".
+// spider_json is DERIVED by the pack's tools/to_spider_json.py (cost table named operCost); spider_json_native is Spider's own JSON (activitiesCosts). COST02 is gated on the
+// derived file, COST04 and COMBO02 on the native one. The whole app path runs: spiderToProject -> F32 / F64 from the file -> fundingInflows -> fundingLimit -> limitsForEngine -> solveSpiderRsc.
 {
   const PROBES = (process.env.AIRL_SPIDER_PROBES || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack/exports').replace(/\\/g, '/').replace(/\/?$/, '/');
-  const file = (run) => PROBES + 'COST02_level/' + run + '/spider_json/COST02_level__' + run + '.json';
-  if (!existsSync(file('v26_cpm')) || !existsSync(file('v26_rsc_costcomp')) || !existsSync(file('v26_rsc_cost'))) console.log('  - SKIP real-export gate: Spider probe pack not found (AIRL_SPIDER_PROBES)');
+  const file = (probe, run, kind = 'spider_json') => PROBES + probe + '/' + run + '/' + kind + '/' + probe + '__' + run + '.json';
+  const need = [file('COST02_level', 'v26_cpm'), file('COST02_level', 'v26_rsc_costcomp'), file('COST02_level', 'v26_rsc_cost'),
+    file('COST04_res_cost_financing', 'v26_cpm', 'spider_json_native'), file('COST04_res_cost_financing', 'v26_rsc_costcomp', 'spider_json_native'),
+    file('COMBO02_res_mat_cost', 'v26_cpm', 'spider_json_native'), file('COMBO02_res_mat_cost', 'v26_rsc_resmatcostcomp', 'spider_json_native')];
+  if (need.some(x => !existsSync(x))) console.log('  - SKIP real-export gate: Spider probe pack not found (AIRL_SPIDER_PROBES)');
   else {
-    const load = (run) => JSON.parse(readFileSync(file(run), 'utf8').replace(/^﻿/, ''));
-    const levelled = (flagged) => {
-      const spj = load('v26_cpm'); if (flagged) spj.costs.forEach(c => { c.f_UseInSched = 'Yes'; }); // the flag as the costcomp export carries it
+    const load = (probe, run, kind) => JSON.parse(readFileSync(file(probe, run, kind), 'utf8').replace(/^﻿/, ''));
+    const levelled = (spj, flagged = true) => {
+      if (flagged) spj.costs.forEach(c => { c.f_UseInSched = 'Yes'; }); // the flag as the costcomp export carries it
       const { project } = SP.spiderToProject(spj), cpm = E.solveCPM(project), ext = (id) => (project.ext || {})[id];
       const api = { project: () => project, cpm: () => cpm, app: { startUTC: () => Date.UTC(2026, 0, 19) }, ext };
       const lim = FS.fundingLimit(fundingInflows(api), { id: 'FUND', fromIso: '2026-01-19', endIso: '2027-01-19' });
       const [eng] = limitsForEngine([lim], api);
       const net = NW.networkFromSpider(spj), r = RSC.solveSpiderRsc(net, RSC.readSpiderResourceModel(spj), { limits: [eng] });
-      return { net, r, lim, eng };
+      return { net, r, lim, eng, at: (c) => net.tasks.findIndex(x => x.code === c) };
     };
-    const want = NW.networkFromSpider(load('v26_rsc_costcomp')), on = levelled(true);
-    eq(on.lim.periods.map(p => p.from + ':' + p.cap), ['2026-01-19:1000', '2026-01-26:2000'], 'the two funding tranches the importer read from the export (F1 on the data date, F2 on 26/01)');
+    const TOL = 1800000, iso = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+    const startsMatch = (on, want, skip = []) => { const bad = []; want.tasks.forEach(tk => { if (!skip.includes(tk.code) && Math.abs(on.r.S[on.at(tk.code)] - tk.spider.ES) > TOL) bad.push(tk.code); }); return bad; };
+    const dayDelay = (on, c) => { const d = on.r.delay[on.at(c)]; return d.kind + ':' + Math.round(d.delayMs / 86400000); };
+    // COST02 (derived JSON)
+    const want = NW.networkFromSpider(load('COST02_level', 'v26_rsc_costcomp')), on = levelled(load('COST02_level', 'v26_cpm'));
+    eq(on.lim.periods.map(p => p.from + ':' + p.cap), ['2026-01-19:0', '2026-01-19T08:00:1000', '2026-01-26T08:00:2000'], 'the two funding tranches the importer read from the export (F1 on the data date at 08:00, F2 on 26/01 at 08:00), a cap of 0 before the first');
     eq(on.eng.use, { A: 1000, B: 1000 }, 'the draw per activity comes from the file (Fix 1000 on A and B; funding and milestones draw nothing)');
-    const TOL = 1800000, bad = [];
-    want.tasks.forEach((tk, i) => { const j = on.net.tasks.findIndex(x => x.code === tk.code); if (Math.abs(on.r.S[j] - tk.spider.ES) > TOL) bad.push(tk.code); });
-    eq(bad, [], 'every activity start within 0.5 h of the Spider export (' + want.tasks.length + ' activities; finishes are not compared: the probe pack names its calendar tables calendarWeeks / calendarPeriods, which the importer does not read, so the day length differs by 1 h)');
-    const jb = on.net.tasks.findIndex(x => x.code === 'B');
-    eq(on.r.delay[jb].kind + ':' + Math.round(on.r.delay[jb].delayMs / 86400000), 'limit:7', 'B is held by the funding limit for 7 days, as the export says');
-    // the export written in Spider's "Total cost" mode carries no flag: the file alone does not switch the limit on (the app then draws nothing)
-    const off = levelled(false);
+    eq(startsMatch(on, want), [], 'every activity start within 0.5 h of the Spider export (' + want.tasks.length + ' activities; finishes are not compared: the probe pack names its calendar tables calendarWeeks / calendarPeriods, which the importer does not read, so the day length differs by 1 h)');
+    eq(dayDelay(on, 'B'), 'limit:7', 'B is held by the funding limit for 7 days, as the export says');
+    // F2 moved to 26/01 10:00 in memory (Start, AsapStart and StartDir): the money is there at 10:00, so B starts at 10:00, not at 08:00
+    const mid = load('COST02_level', 'v26_cpm'); mid.activities.filter(a => a.Code === 'F2').forEach(a => { a.Start = a.AsapStart = a.StartDir = '01/26/26  10:00:00'; });
+    const late = levelled(mid); eq(late.lim.periods.map(p => p.from), ['2026-01-19', '2026-01-19T08:00', '2026-01-26T10:00'], 'the funding time is read from the milestone');
+    eq(iso(late.r.S[late.at('B')]), '2026-01-26 10:00', 'B starts at 10:00 on the funding date (R10: exactly on it, no earlier)');
+    // F2 cut to 500: 1,500 of funding for 2,000 of cost. ASSUMED (Spider does not document it): B is left at its earliest start after the first jump and reported, not pushed ten years out
+    const poor = load('COST02_level', 'v26_cpm'); poor.operCost.filter(r => r.OperCode === 'F2').forEach(r => { r.Fix = r.Plan = r.Total = '-500'; });
+    const lean = levelled(poor); eq([iso(lean.r.S[lean.at('B')]), lean.r.limitShort], ['2026-01-26 08:00', ['B']], 'insufficient funding: B stays at 26/01 and is reported as not covered');
+    // COST04 (resource-driven cost with financing) and COMBO02 (resource + material + cost), Spider's native JSON
+    const w4 = NW.networkFromSpider(load('COST04_res_cost_financing', 'v26_rsc_costcomp', 'spider_json_native')), o4 = levelled(load('COST04_res_cost_financing', 'v26_cpm', 'spider_json_native'));
+    eq(startsMatch(o4, w4), [], 'COST04 native: every activity start within 0.5 h of the export'); eq(dayDelay(o4, 'B'), 'limit:7', 'COST04: B held by the funding limit for 7 days');
+    const wc = NW.networkFromSpider(load('COMBO02_res_mat_cost', 'v26_rsc_resmatcostcomp', 'spider_json_native')), oc = levelled(load('COMBO02_res_mat_cost', 'v26_cpm', 'spider_json_native'));
+    eq(startsMatch(oc, wc, ['B']), [], 'COMBO02 native: every start but B within 0.5 h of the export (B is not compared: the export moves it for a material / resource rule, outside this gap)');
+    eq(dayDelay(oc, 'C'), 'limit:9', 'COMBO02: C held by the funding limit for 9 days');
+    // the export written in Spider's "Total cost" mode carries no flag: the file alone does not switch the limit on (the app then draws nothing, and the F18 button says so)
+    const off = levelled(load('COST02_level', 'v26_cpm'), false);
     console.log('  - OPEN: the "Total cost" export (v26_rsc_cost) holds the same delay but no flag; app draw ' + JSON.stringify(off.eng.use) + ' so it is not reproduced from the file alone');
   }
 }
