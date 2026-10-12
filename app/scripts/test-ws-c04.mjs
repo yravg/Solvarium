@@ -338,7 +338,7 @@ await t('F19 options record: defaults, untrusted values, what SchedMate honours'
   eq([d.scope, d.direction, d.chainPeaks, d.chainCosts, d.fillDelay, d.showBefore], ['afterDataDate', 'forward', true, true, true, false], 'defaults: following data date, forward, chain peaks + costs, fill reason of delay on');
   const n = normalizeCalcOptions({ scope: 'x', scopeDay: -3, direction: 'backward', p6: { lagCal: 'rcal_Successor', floatType: 'bad', criticalHours: 8 } });
   eq([n.scope, n.scopeDay, n.direction, n.p6], ['afterDataDate', null, 'backward', { lagCal: 'rcal_Successor', criticalHours: 8 }], 'bad values fall back, valid ones are kept');
-  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['yes', 'no', 'yes'], 'backward scheduling is wired (Spider CPM, test above); duration adjustment is marked as not in SchedMate; fill reason of delay is wired (F53 column)');
+  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['yes', 'yes', 'yes'], 'backward scheduling is wired (Spider CPM, test above); duration adjustment is wired (test-adjust-mostlikely); fill reason of delay is wired (F53 column)');
 });
 await t('F18 options record, methods per profile, script line', () => {
   const r = normalizeRcsOptions({ method: 'optimization', field: 'alapStart', direction: 'desc', budgetMs: 5, levelRes: { R1: false, R2: true } });
