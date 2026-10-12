@@ -505,6 +505,8 @@ function solveSpiderCpm(net, over, P) {
   const sAt = (l) => (tasks[l.from].status === 'Active' && tasks[l.from].actStart != null && !l.fromRem ? tasks[l.from].actStart : ES[l.from]);
 
   // ---- forward pass
+  // net.options.scopeFrom (F19 scope "following a date", SCH-002, opt-in): not-started work starts no earlier than that instant; started and complete work is not moved
+  const from = o.scopeFrom != null && o.scopeFrom > dd ? o.scopeFrom : dd;
   for (const i of P.order) {
     if (isHam(i)) continue;
     const t = tasks[i], c = calOf(i), d = durOf(i), sDir = dir(i, 'CS_MSOA');
@@ -528,13 +530,13 @@ function solveSpiderCpm(net, over, P) {
       continue;
     }
     if (d <= 0) {
-      let v = dd; if (sDir != null) v = Math.max(v, sDir);
+      let v = from; if (sDir != null) v = Math.max(v, sDir);
       for (const l of P.pred[i]) v = Math.max(v, shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
       if (over.floor && over.floor[i] != null) v = Math.max(v, over.floor[i]);
       ES[i] = EF[i] = settle(c, v, true); wES[i] = c.idx(ES[i]);
       continue;
     }
-    let w = c.idx(dd); if (sDir != null) w = Math.max(w, c.idx(sDir));
+    let w = c.idx(from); if (sDir != null) w = Math.max(w, c.idx(sDir));
     for (const l of P.pred[i]) {
       const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? EF[l.from] : sAt(l), l.lag, lagCal(l)));
       w = Math.max(w, l.type === 'FF' || l.type === 'SF' ? x - d : x);

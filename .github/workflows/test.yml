@@ -120,6 +120,7 @@ jobs:
       - run: npm run test:cpm-float-calendars
       # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)
       - run: npm run test:spider-minute-cpm
+      - run: npm run test:sch002
       - run: npm run test:spider-golden
       # Spider exports of imported P6 files: duplicated week rows read once (synthetic; the owner's SP-from-P6 files are optional and skip here)
       - run: npm run test:spider-p6-import

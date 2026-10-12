@@ -153,6 +153,8 @@ const S = {
   'ws.opts.direction': ['Direction', 'Arah'],
   'ws.opts.d_fwd': ['Forward from the data date', 'Maju dari tanggal data'],
   'ws.opts.d_bwd': ['Backward from the target finish', 'Mundur dari target selesai'],
+  'ws.opts.target': ['Target finish', 'Target selesai'],
+  'ws.opts.target_note': ['Empty: the target finish (DirTime) of the Spider file. Date and time as the calendar sees them.', 'Kosong: target selesai (DirTime) dari file Spider. Tanggal dan jam menurut kalender.'],
   'ws.opts.asap': ['Default type', 'Tipe bawaan'],
   'ws.opts.restore': ['Restore broken dependencies', 'Pulihkan dependensi yang putus'],
   'ws.opts.r_none': ['None', 'Tidak ada'],

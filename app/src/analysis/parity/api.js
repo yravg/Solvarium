@@ -92,17 +92,23 @@ function build(source, net, res, parity, unit) {
 // Pure: no state, no storage. The views call it; nothing here changes the day-grid engine.
 const spiderCache = new WeakMap();
 // The F19 record kept on the project (project.ext.F19) -> net.options of the Spider CPM: only the opt-in values that differ from Spider's default are set
-// (restoreBroken 'inProgress', direction 'backward' + targetFinish = project DirTime, unix seconds like CurTime, asap 'alap'); none = no key = the old code path.
+// (restoreBroken 'inProgress', direction 'backward' + targetFinish = the F19 target finish (wall clock 'YYYY-MM-DDTHH:mm'), else the project DirTime, unix seconds like CurTime,
+// asap 'alap', scope 'afterDate' + scopeDay -> scopeFrom = that day of the project at 00:00); none = no key = the old code path.
 // ponytail: DirTime is read as unix seconds (the PRD names the field, not its format); a non-numeric value means no target.
+// ASSUMED: scope 'afterDate' = the not-started work starts no earlier than that day (the day grid's reading); 'all' and 'afterDataDate' = the default calculation.
 export function spiderF19Options(project) {
   const f = (project && project.ext && project.ext.F19) || {}, out = {};
   if (f.restoreBroken === 'inProgress') out.restoreBroken = 'inProgress';
   if (f.asap === 'alap') out.asap = 'alap';
   if (f.direction === 'backward') {
     out.direction = 'backward';
+    const own = typeof f.targetFinish === 'string' ? Date.parse(f.targetFinish + ':00Z') : NaN;
     const dt = project.spiderSource.project && project.spiderSource.project.DirTime, n = dt != null && String(dt).trim() !== '' ? Number(dt) : NaN;
-    if (Number.isFinite(n)) out.targetFinish = n * 1000;
+    if (Number.isFinite(own)) out.targetFinish = own;
+    else if (Number.isFinite(n)) out.targetFinish = n * 1000;
   }
+  const day0 = Date.parse((project.startDate || '') + 'T00:00:00Z');
+  if (f.scope === 'afterDate' && Number.isInteger(f.scopeDay) && f.scopeDay > 0 && Number.isFinite(day0)) out.scopeFrom = day0 + f.scopeDay * 86400000;
   return out;
 }
 export function spiderAnalysis(project, o = {}) {
