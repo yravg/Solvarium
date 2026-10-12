@@ -43,11 +43,24 @@ export function assertTutorial(r, want = TUT1) {
 
 // ---- workflow gallery (SP-18-22)
 const S = (key, tab, win, hot) => ({ key, tab: tab || null, win: win || null, hot: hot || '' });
+// prd = the section of PRD 18; 18.1 is the first-project tutorial above. partial = the key of a step the app cannot perform yet (named in the guide, never faked).
+const W = (id, prd, fixture, steps, expected, partial) => ({ id, prd, fixture, steps, expected, ...(partial ? { partial } : {}) });
 export const WORKFLOWS = [
-  { id: 'cf1', fixture: true, steps: [S('cpm', 'gantt', 'F19', 'F9'), S('costs', 'timecost', null, 'F8'), S('peaks', 'gantt', 'F14', 'Ctrl+F8')], expected: ['82 wd · 22/09/2009 17:00', 'R$ 502,094.40 · B 20/10, C 3/2 over'] },
-  { id: 'lvl', fixture: true, steps: [S('level', 'sim', 'F18', 'Ctrl+F9'), S('compare', 'assurance')], expected: ['s2 <= 124 d · R$ 579,234.40', 's3 <= 110 d (30/10/2009)'] },
-  { id: 'ctl', fixture: false, steps: [S('update', 'data'), S('eva', 'timecost')], expected: ['EVA lines per update m1 to m4', 'AT-060..072'] },
-  { id: 'sdpm', fixture: false, steps: [S('branch', 'risk'), S('run', 'risk')], expected: ['branch impact on finish', 'AT-080..083'] },
+  W('u1', '18.2', false, [S('wplace', null, 'F40'), S('newproj', 'projects'), S('props', null, 'F23'), S('sched', null, 'F19')], ['project properties of sw001', 'A01-01']),
+  W('tam', '18.3', false, [S('ufields', null, 'F49'), S('signals', null, 'F52'), S('tamfilter', null, 'F24')], ['user fields, formulas and signals on the stakeholders', 'A02'], 'matrix'),
+  W('u3', '18.4', false, [S('wbs', null, 'F21'), S('links', null, 'F15'), S('switch', null, 'F61')], ['WBS by codes, links, decision milestone', 'A04..A06']),
+  W('u4', '18.5', false, [S('cal', null, 'F03'), S('constr', null, 'F01'), S('frag', null, 'F48'), S('floats', null, 'F06')], ['calendars, constraints, fragnets, floats', 'A07, A08']),
+  W('u5', '18.6', false, [S('pool', null, 'F17'), S('crews', null, 'F51'), S('rperiods', null, 'F57'), S('mats', null, 'F59'), S('ccent', null, 'F58')], ['pools, crews, skills, overtime, materials, cost centres', 'A09']),
+  W('u6', '18.7', false, [S('assign', null, 'F11'), S('loading', null, 'F14'), S('matbal', null, 'F68'), S('costent', null, 'F32')], ['allocation of resources, materials and costs', 'A10']),
+  W('u7', '18.8', false, [S('costent', null, 'F32'), S('funding', null, 'F64'), S('invest', null, 'F73')], ['estimate, budget, funding and currency', 'A11']),
+  W('cf1', '18.9', true, [S('cpm', 'gantt', 'F19', 'F9'), S('costs', 'timecost', null, 'F8'), S('peaks', 'gantt', 'F14', 'Ctrl+F8')], ['82 wd · 22/09/2009 17:00', 'R$ 502,094.40 · B 20/10, C 3/2 over']),
+  W('lvl', '18.9', true, [S('level', 'sim', 'F18', 'Ctrl+F9'), S('compare', 'assurance')], ['s2 <= 124 d · R$ 579,234.40', 's3 <= 110 d (30/10/2009)']),
+  W('ctl', '18.10', false, [S('update', 'data'), S('eva', 'timecost')], ['EVA lines per update m1 to m4', 'AT-060..072']),
+  W('u11', '18.11', false, [S('cycle', null, 'F54'), S('delta', null, 'F84'), S('cmpbase', null, 'F36'), S('trend', null, 'F62')], ['corrective actions, change control, new baseline', 'A18, A19']),
+  W('sdpm', '18.12', false, [S('branch', 'risk'), S('run', 'risk')], ['branch impact on finish', 'AT-080..083']),
+  W('finmat', '18.13', false, [S('import', null, 'F16'), S('fidelity', null, 'F45'), S('calc', null, 'F10')], ['54 activities, 9 resources, 137 assignments'], 'mpparts'),
+  W('batch', '18.14', false, [S('cli', null, 'F30'), S('script', null, 'F71'), S('publish', null, 'F65')], ['nightly recalculation and publishing']),
+  W('tsv', '18.15', false, [S('tsvio', null, 'F13'), S('fidelity', null, 'F45')], ['Spider v26 to older Spider through the TSV tables']),
 ];
 
 // ---- House A s1 walk (SP-18-22): read from the synthetic golden set, compared with the PRD 20.1 values
