@@ -109,7 +109,7 @@ export default function DockAgent({ v, app, act, sampleId }) {
               <SpeedToggle chat={v.agChat} dock />
             </div>
             {tool === 'examples' ? examples.map((ex, i) => <button type="button" key={i} className="dk-btn sm" onClick={() => ask(ex)}><InlineHashes text={ex} /></button>) : null}
-            {tool === 'templates' ? <TemplatesCard compact onSend={ask} onClose={() => setTool(null)} /> : null}
+            {tool === 'templates' ? <TemplatesCard compact project={v.agProject} onSend={ask} onClose={() => setTool(null)} /> : null}
             {summary && v.agSummary && v.agSummary() ? <pre className="dk-pre">{v.agSummary()}</pre> : null}
             {scenarios.length ? <div className="dk-chips">{scenarios.map(s => <button type="button" key={s.key} className={'dk-chip' + (s.active ? ' on' : '')} onClick={s.onClick}>{s.name}</button>)}</div> : null}
           </Card>
