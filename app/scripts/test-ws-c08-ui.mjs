@@ -242,6 +242,16 @@ console.log('F34 Performance Input');
   await pg.uncheck('[data-testid="f34-only"]');
   ok((await pg.locator('[data-testid^="f34-row-"]').count()) > 5, 'the filter off shows every work activity');
   await pg.check('[data-testid="f34-only"]');
+  // W-37: assignment rows under A4, the activity row sums them and flags its own typed hours
+  await pg.check('[data-testid="f34-show-sub"]');
+  const subA4 = pg.locator('tr[data-testid^="f34-sub-A4|r|"]');
+  ok((await subA4.count()) > 0, 'Show assignments: A4 has resource rows under it');
+  const subId = (await subA4.first().getAttribute('data-testid')).slice('f34-sub-'.length);
+  await cell('f34-sub-resHours-' + subId, '12');
+  await pg.waitForFunction(() => { const e = document.querySelector('[data-testid="f34-flag-A4"]'); return e && e.textContent.includes('resHours'); }, null, { timeout: 3000 }).catch(() => {}); ok((await text(pg, '[data-testid="f34-flag-A4"]')).includes('resHours'), 'a typed activity total is flagged once an assignment row has hours');
+  await cell('f34-sub-resHours-' + subId, '');
+  await pg.uncheck('[data-testid="f34-show-sub"]');
+  ok((await pg.locator('tr[data-testid^="f34-sub-"]').count()) === 0, 'the rows are hidden again');
   await shot(pg, 'F34');
   await pg.click('[data-testid="f34-apply"]');
   await pg.waitForSelector('[data-testid="f34-dialog"]');
