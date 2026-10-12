@@ -567,7 +567,9 @@ function solveSpiderCpm(net, over, P) {
       continue;
     }
     const cands = [c.idx(finish)]; if (fDir != null) cands.push(c.idx(fDir));
-    for (const l of succ) { const w = c.idx(shift(anchorOf(l), -l.lag, lagCal(l))); cands.push(l.type === 'SS' || l.type === 'SF' ? w + d : w); }
+    // the lag runs back in the LINK calendar to the LATEST instant that still meets the successor (a lag calendar flat over the activity's working time, CPM40: the
+    // 6-day activity may run on to Saturday although the 5-day lag calendar has stood still since Friday): startAt, not the finishAt of shift()
+    for (const l of succ) { const w = c.idx(l.lag ? lagCal(l).add(anchorOf(l), -l.lag, true) : anchorOf(l)); cands.push(l.type === 'SS' || l.type === 'SF' ? w + d : w); }
     let wLF = Math.min(...cands);
     if (tasks[i].continuous) wLF = fitContinuousBack(c, wLF, d);
     wLS[i] = wLF - d; LF[i] = c.finishAt(wLF); LS[i] = c.startAt(wLS[i]);

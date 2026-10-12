@@ -138,6 +138,8 @@ jobs:
       - run: npm run test:probe-parity
       # CPM01..CPM25 probe fixes: Productivity duration, volume SS reserves, zero-duration Duration, critical hammock, per-activity ALAP (synthetic; the pack part SKIPs without PROBE_PACK)
       - run: npm run test:probe-cpmA
+      # probe group cpmB: double link as one constraint, reverse lag, midnight-crossing shifts (hand-computed; pack-gated cases SKIP without the pack)
+      - run: npm run test:probe-cpmB
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj
