@@ -81,6 +81,7 @@ await t('material compete: the earlier alap start takes the first stock, the oth
   eq(r.rows.get('B').S, at(1), 'B (alap earlier) takes the first stock at the data date'); eq(r.rows.get('A').S, at(5, 16, 59, 58), 'A waits for the second supply, 2 s before it');
   near(days(r, 'A'), 4 + (8 * 3600 + 59 * 60 + 58) / 86400, 'A waits 4.37497685 days', 1e-9);
   eq(r.rows.get('D').S, at(9, 16, 59, 58), 'D after A');
+  eq(days(r, 'B'), 0, 'B still names the material, 0 days (ASSUMED: a Fix consumer starting when its stock arrives)');
 });
 await t('funding: the whole cost at the start from the cumulative funding, no epsilon (probe COST02); resource-constrained float through the funding dates', () => {
   const r = lvl([act('F1', 0), act('F2', 0, { StartDir: sd(2024, 1, 8, 8) }), act('A', 16), act('B', 16), act('C', 8)], [link('A', 'C'), link('B', 'C')],

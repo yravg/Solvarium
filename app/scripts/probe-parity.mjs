@@ -143,15 +143,50 @@ function reasonOf(s) {
   if (!s) return null;
   let m;
   if ((m = /^Resource ".*" \(Code: (.+?)\); ([\d.]+) days?$/.exec(s))) return { kind: 'resource', code: m[1], days: +m[2] };
+  if ((m = /^((?:Material|Cost component) ".*" \(Code: .+?\)|Object "Total cost"); ([\d.]+) days?$/.exec(s))) return { kind: 'limit', label: m[1], days: +m[2] };
   if ((m = /^Activity ".*" \(Code: (.+?)\); Type: (.+?);/.exec(s))) return { kind: 'logic', code: m[1], type: { 'Finish-Start': 'FS', 'Start-Start': 'SS', 'Finish-Finish': 'FF', 'Start-Finish': 'SF' }[m[2]] || m[2] };
   if (/^ALAP/.test(s)) return { kind: 'alap' };
-  return { kind: 'limit', text: s }; // Material / Object / Cost component: a limit of the project, not a resource
+  return { kind: 'other', text: s };
+}
+
+// The material and cost limits of Spider v26 (PROJSETSCHED MAT / TOTALCOST / COST = Y) from the sprj. A negative amount supplies (a milestone adds its amount at its early start),
+// a positive one is drawn whole at the start. Material Fix consumers lead the supply by 2 s (ASSUMED, MAT02); Academy runs ignore the flags (their MAT / COST keys are inert).
+// Cost of an activity = Fix + Hour x working hours + the Hour rate of each assigned resource x units x hours.
+function limitsOf(spj, o, edition) {
+  const on = (k) => o.kv[k] === 'Y';
+  if (edition !== 'v26' || !(on('MAT') || on('TOTALCOST') || on('COST'))) return null;
+  const net = networkFromSpider(spj, { unit: 1000 }), es = new Map(solveTimeCpm(net).ES.map((v, i) => [net.tasks[i].code, v])), hrs = new Map(net.tasks.map(t => [t.code, t.dur / 3600]));
+  const num = (v) => (v === undefined || v === '' ? null : +v), nameOf = (list, c) => (list || []).find(x => x.Code === c)?.Name || c;
+  const build = (id, label, amounts) => {
+    const lim = { id, label, use: {}, supplies: [], lead: {} };
+    for (const [code, v, fixed] of amounts) { if (v > 0) { lim.use[code] = v; if (fixed) lim.lead[code] = 2000; } else if (v < 0) lim.supplies.push({ code, time: es.get(code), amount: -v }); }
+    return lim.supplies.length || Object.keys(lim.use).length ? lim : null;
+  };
+  const out = [];
+  if (on('MAT')) {
+    const by = new Map();
+    for (const r of spj.activitiesMaterials || []) { if (!by.has(r.MatCode)) by.set(r.MatCode, []); by.get(r.MatCode).push(r); }
+    for (const [m, rows] of by) {
+      out.push(build(m, `Material "${nameOf(spj.materials, m)}" (Code: ${m})`, rows.map(r => [r.OperCode, num(r.Fix) ?? (num(r.Hour) != null ? num(r.Hour) * (hrs.get(r.OperCode) || 0) : num(r.Plan) || 0), num(r.Fix) != null])));
+    }
+  }
+  if (on('TOTALCOST') || on('COST')) {
+    const comps = new Map(), add = (c, code, v) => { if (!comps.has(c)) comps.set(c, new Map()); comps.get(c).set(code, (comps.get(c).get(code) || 0) + v); };
+    for (const r of spj.activitiesCosts || []) add(r.CostCode, r.OperCode, (num(r.Fix) ?? 0) + (num(r.Hour) ?? 0) * (hrs.get(r.OperCode) || 0));
+    for (const rc of spj.resourcesCosts || []) for (const a of spj.assigns || []) if (a.ResCode === rc.ResCode) add(rc.CostCode, a.OperCode, (num(rc.Hour) ?? 0) * (hrs.get(a.OperCode) || 0) * (num(a.Number) || 1));
+    if (on('TOTALCOST')) { const tot = new Map(); for (const m of comps.values()) for (const [k, v] of m) tot.set(k, (tot.get(k) || 0) + v); out.push(build('TOTAL', 'Object "Total cost"', tot)); }
+    if (on('COST')) for (const [c, m] of comps) out.push(build(c, `Cost component "${nameOf(spj.costs, c)}" (Code: ${c})`, m));
+  }
+  const lims = out.filter(Boolean);
+  return lims.length ? lims : null;
 }
 
 function compareRsc(L, spj, exp, ctx) {
   const o = ctx.opt, notes = [];
   const src = o.priorOper ? spj : { ...spj, activities: spj.activities.map(a => ({ ...a, Prior: '' })) };
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000 });
+  const limits = limitsOf(src, o, ctx.edition);
+  if (limits) notes.push('limits from the file: ' + limits.map(l => l.label).join(', '));
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, ...(limits ? { limits } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
   const byCode = new Map(exp.map(r => [r.Code, r]));
   const gui = ctx.gui;
@@ -177,15 +212,19 @@ function compareRsc(L, spj, exp, ctx) {
       } else if (want.kind === 'logic') {
         L.same(t.code, 'f_DelayReason.kind', 'logic', d ? d.kind : 'none');
         if (d && d.kind === 'logic') { L.same(t.code, 'f_DelayReason.driver', want.code + ' ' + want.type, d.driver ? d.driver.pred + ' ' + d.driver.type : 'none'); }
-      } else L.same(t.code, 'f_DelayReason.kind', want.text, d ? d.kind : 'none'); // a material / cost limit reason: the engine has no such limit from the file
-    } else if (!want && d && d.kind === 'resource') L.same(t.code, 'f_DelayReason.kind', 'none', 'resource ' + d.resource);
+      } else if (want.kind === 'limit') { // Material / Object / Cost component: a limit of the project, not a resource
+        L.same(t.code, 'f_DelayReason.kind', 'limit', d ? d.kind : 'none');
+        if (d && d.kind === 'limit') { L.same(t.code, 'f_DelayReason.limit', want.label, d.limit.label); L.num(t.code, 'f_DelayReason.days', want.days, d.delayMs / 86400000); }
+      } else L.same(t.code, 'f_DelayReason.kind', want.text, d ? d.kind : 'none');
+    } else if (!want && d && (d.kind === 'resource' || d.kind === 'limit')) L.same(t.code, 'f_DelayReason.kind', 'none', d.kind + ' ' + d.resource);
     if (dragMap) { const g = dragMap.get(t.code); L.num(t.code, 'f_DRAGH', nu(e.f_DRAGH) ?? 0, g ? g.h : 0); L.num(t.code, 'f_DRAGD', nu(e.f_DRAGD) ?? 0, g ? g.d : 0); }
   });
   const p = projectRow(ctx.dir);
   // (c) Spider GUI-only: the project row (obs_cont level 1) of a levelled run does not carry the levelled finish (RSC01: row 23/01, last activity levelled to 26/01;
   // RSC06: row 26/01, last activity 27/01). Start is scored, Fin / DurPlan / NumDays are noted so the evidence stays visible with --verbose.
   if (p) {
-    L.date('project', 'Start', dt(p.AsapStart), run.start);
+    // (b) Spider writes the project row to the minute (MAT02: activity A starts 16:59:58, the row says 16:59:00); the activities are compared to the second
+    L.date('project', 'Start', dt(p.AsapStart), Math.floor(run.start / 60000) * 60000);
     if (dt(p.AsapFin) !== run.finish) notes.push(`project row Fin not scored (c): export ${show(dt(p.AsapFin))}, levelled finish ${show(run.finish)}`);
   }
   // resource dependencies Spider generated (links with f_ResourLink = Yes): the same pairs
@@ -239,7 +278,7 @@ function probe(row) {
   const why = skipReason(row);
   if (why) return { ...out, reason: why };
   const rawPath = row.export_paths.split(';').find(p => /\/raw\//.test(p));
-  const ctx = { dir: PACK + rawPath.replace(/raw\/[^/]*$/, 'raw/'), gui: /^ON/.test(row.gui_only_options) };
+  const ctx = { dir: PACK + rawPath.replace(/raw\/[^/]*$/, 'raw/'), gui: /^ON/.test(row.gui_only_options), edition: row.edition };
   const exp = table(ctx.dir, 'oper');
   if (!exp) return { ...out, reason: 'no raw oper table in the export' };
   const isRsc = /rsc/.test(row.run_mode);
