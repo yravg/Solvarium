@@ -1,0 +1,95 @@
+// Parity chain "ff-res": skills in the Spider leveller (RES-003 / RCS-003 / W-27), F14 loading against the F57 period capacity (W-04 / RES-008),
+// teams in the Optimization verifier (W-29 / ASG-003). Every number is hand-computed on synthetic data (2024-01-01 is a Monday, CAL works
+// 08-12 + 13-17, 8 h a day). No client data.
+// Spider statements this follows (PRD Spider Project): "Skill priority order: the resource's priority within the skill -> an additional field -> the cheaper
+// resource/assignment" ; "Try alternates: other skill members by priority" ; skill assigned to an activity = Spider table assignrespool (JSON assignsResourcesSkills:
+// OperCode, Code = the skill, Number, Load, ResMultCode empty unless the row is the result of a crew that contains the skill; probes RSC13 / RSC14 / RSC41 / RSC43).
+// ASSUMED (no doc, no probe): the units of a skill assignment come from ONE member; the assigns rows of the members of a directly assigned skill are the pick Spider
+// stored (they are no extra demand; one with a Number is the member tried first); a member without Prior ranks after those with one; "cheaper" = the sum of the hourly
+// rates of the resource cost components (resourcesCosts.Hour).
+// Usage: node scripts/test-res-skills.mjs
+import * as NW from '../src/analysis/parity/network.js';
+import * as RSC from '../src/analysis/parity/spiderRsc.js';
+import * as SP from '../src/io/spider.js';
+import { build, act, iso } from './spider-synth.mjs';
+
+let fails = 0, passes = 0;
+const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
+const t = (name, fn) => { console.log(name); try { fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 4).join(' | ')); } };
+const eq = (a, b, m) => { const x = JSON.stringify(a), y = JSON.stringify(b); ok(x === y, `${m}${x === y ? '' : `  [got ${x}, want ${y}]`}`); };
+
+const R = (code, number = 1) => ({ Code: code, Name: 'Res ' + code, Number: String(number), Calen: 'CAL' });
+function level(spj, o = {}) {
+  const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj), r = RSC.solveSpiderRsc(net, model, o);
+  const ix = {}; net.tasks.forEach((tk, i) => { ix[tk.code] = i; });
+  const get = (c) => ({ S: iso(r.S[ix[c]]), F: iso(r.F[ix[c]]), res: (r.assigned[ix[c]] || []).map(a => a.res) });
+  return { net, model, r, get };
+}
+const direct = (op, skill, number = 1, load = 100, x = {}) => ({ OperCode: op, Code: skill, Number: String(number), Load: String(load), DPH: 'Quantity', ...x });
+
+// ================================================================= (1) a skill assigned straight to an activity
+// S = R1 (Prior 2) + R2 (Prior 1). A, B, C (8 h, no links) each take one unit of S. Priority within the skill: R2 first.
+//   A Mon -> R2, B Mon -> R1, C waits for the first release (Tue) -> R2 again.
+const skillSet = (extra = {}) => ({
+  resources: [R('R1'), R('R2')],
+  resourcesSkills: [{ Code: 'S', Name: 'Skill S', ContentCodes: 'R R1 2 100 |R R2 1 100 ' }],
+  assignsResourcesSkills: ['A', 'B', 'C'].map(c => direct(c, 'S')),
+  ...extra,
+});
+t('(1) a directly assigned skill is a pool demand: member by Prior, the next member when busy, then wait', () => {
+  const { get, model } = level(build({ acts: [act('A', 8), act('B', 8), act('C', 8)], over: skillSet() }));
+  eq(model.demands.get('A').pools.map(p => [p.pool, p.units, p.allowed]), [['S', 1, ['R2', 'R1']]], 'one pool S of 1 unit, members in Prior order (R2 = Prior 1 first)');
+  eq([get('A').S, get('B').S, get('C').S], ['2024-01-01 08:00', '2024-01-01 08:00', '2024-01-02 08:00'], 'A and B start Mon, C waits for a release (Tue)');
+  eq([get('A').res, get('B').res, get('C').res], [['R2'], ['R1'], ['R2']], 'picks R2, R1, then R2 again');
+});
+t('(1) the assigns rows that carry the stored pick are not counted a second time', () => {
+  const stored = [{ OperCode: 'A', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'A', ResCode: 'R1', Load: '100' }]; // Spider: the picked member has a Number, the others none
+  const { get, model } = level(build({ acts: [act('A', 8), act('B', 8), act('C', 8)], over: skillSet({ assigns: stored }) }));
+  eq(model.demands.get('A').fixed, [], 'no fixed demand from the pool members');
+  eq([get('A').S, get('B').S, get('C').S], ['2024-01-01 08:00', '2024-01-01 08:00', '2024-01-02 08:00'], 'same plan as without the stored rows (counted twice A would take both members and B would wait)');
+});
+t('(1) a stored pick is tried first; a row that is the result of a crew (ResMultCode) is not read again', () => {
+  const stored = [{ OperCode: 'A', ResCode: 'R1', Number: '1', Load: '100' }];
+  const over = skillSet({ assigns: stored, assignsResourcesSkills: [direct('A', 'S'), direct('D', 'S', 1, 100, { ResMultCode: 'K' })], resourcesMults: [{ Code: 'K', Name: 'Crew K', ContentCodes: '1 S P 100' }], assignsResourcesMults: [{ OperCode: 'D', Code: 'K', Number: '1' }] });
+  const { model, get } = level(build({ acts: [act('A', 8), act('D', 8)], over }));
+  eq(model.demands.get('A').pools[0].allowed, ['R1', 'R2'], 'the stored member R1 comes first');
+  eq(model.demands.get('D').pools.length, 1, 'D: the crew gives one pool, its crew-result row adds none');
+  eq(get('A').res, ['R1'], 'A books R1');
+});
+t('(1) Number x Load / 100 units, one member (RX capacity 2): Load 50 x 2 = 1 unit', () => {
+  const over = { resources: [R('RX', 2)], resourcesSkills: [{ Code: 'S', Name: 'S', ContentCodes: 'R RX  100' }], assignsResourcesSkills: [direct('A', 'S', 2, 50), direct('B', 'S', 2, 100)] };
+  const { get, model } = level(build({ acts: [act('A', 8), act('B', 8)], over }));
+  eq(model.demands.get('A').pools[0].units, 1, 'A needs 2 x 50 / 100 = 1 unit');
+  eq(get('A').S + ' ' + get('B').S, '2024-01-01 08:00 2024-01-02 08:00', 'A takes 1 of 2, B needs 2 and waits until A is done');
+});
+t('(1) the table survives the TSV / JSON round trip and the reduced source', () => {
+  const spj = build({ acts: [act('A', 8)], over: skillSet() });
+  const red = SP.reduceSpiderSource(spj);
+  eq((red.assignsResourcesSkills || []).map(r => [r.OperCode, r.Code, r.Number, r.Load]), [['A', 'S', '1', '100'], ['B', 'S', '1', '100'], ['C', 'S', '1', '100']], 'reduced source keeps assignsResourcesSkills');
+  eq(level(red).model.demands.get('A').pools.length, 1, 'the reduced source levels with the pool');
+});
+
+// ================================================================= (2) skill priority order
+t('(2) ContentCodes "R code prior load": the third token is the Prior, not the load', () => {
+  const items = RSC.parseContentCodes('R R1 2 80 |R R2  100 |R R3 100');
+  eq(items.map(i => [i.code, i.prior ?? null, i.load]), [['R1', 2, 80], ['R2', null, 100], ['R3', null, 100]], 'prior 2 / load 80, blank prior, no prior column');
+});
+t('(2) crew pool: members in Prior order; equal Prior keeps the file order; a member without Prior ranks last', () => {
+  const mk = (cc) => ({ resources: [R('R1'), R('R2'), R('R3')], resourcesSkills: [{ Code: 'S', Name: 'S', ContentCodes: cc }], resourcesMults: [{ Code: 'K', Name: 'K', ContentCodes: '1 S P 100' }], assignsResourcesMults: [{ OperCode: 'A', Code: 'K', Number: '1' }] });
+  const order = (cc) => level(build({ acts: [act('A', 8)], over: mk(cc) })).model.demands.get('A').pools[0].allowed;
+  eq(order('R R1 3 100 |R R2 1 100 |R R3 2 100 '), ['R2', 'R3', 'R1'], 'Prior 1, 2, 3');
+  eq(order('R R1 1 100 |R R2 1 100 |R R3 1 100 '), ['R1', 'R2', 'R3'], 'equal Prior: file order');
+  eq(order('R R1  100 |R R2 1 100 |R R3  100 '), ['R2', 'R1', 'R3'], 'blank Prior after Prior 1, file order among the blanks');
+});
+t('(2) equal Prior: the cheaper member (sum of the hourly cost components) goes first', () => {
+  const over = { resources: [R('R1'), R('R2')], resourcesSkills: [{ Code: 'S', Name: 'S', ContentCodes: 'R R1 1 100 |R R2 1 100 ' }], assignsResourcesSkills: [direct('A', 'S'), direct('B', 'S')],
+    resourcesCosts: [{ ResCode: 'R1', CostCode: 'c1', Hour: '40' }, { ResCode: 'R1', CostCode: 'c2', Hour: '20' }, { ResCode: 'R2', CostCode: 'c1', Hour: '50' }] };
+  const { get, model } = level(build({ acts: [act('A', 8), act('B', 8)], over }));
+  eq(model.demands.get('A').pools[0].allowed, ['R2', 'R1'], 'R2 costs 50 / h, R1 60 / h');
+  eq([get('A').res, get('B').res], [['R2'], ['R1']], 'A takes the cheaper R2, B the other');
+  const same = { ...over, resourcesCosts: [] };
+  eq(level(build({ acts: [act('A', 8), act('B', 8)], over: same })).model.demands.get('A').pools[0].allowed, ['R1', 'R2'], 'no rates: file order (default neutral)');
+});
+
+console.log(`\n${passes} passed, ${fails} failed`);
+process.exit(fails ? 1 : 0);
