@@ -749,6 +749,15 @@ export const CATALOG = [
   "cluster": "ui6"
  },
  {
+  "id": "F90",
+  "name": "PlanLab parity: every PlanLab feature marked existing, partial, missing or added, with a runner for the five added",
+  "short": "PlanLab parity",
+  "category": "workspace",
+  "tier": 3,
+  "stories": 1,
+  "cluster": "pl10"
+ },
+ {
   "id": "U01",
   "name": "Project Window: every feature in one categorised launcher",
   "short": "Project Window",
