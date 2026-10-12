@@ -182,8 +182,9 @@ function compareRsc(L, spj, exp, ctx) {
   const fresh = { ...spj, links: (spj.links || []).filter(l => l.f_ResourLink !== 'Yes') };
   const src = o.priorOper ? fresh : { ...fresh, activities: fresh.activities.map(a => ({ ...a, Prior: '' })) };
   const fileLimits = limitFlags(o, ctx.edition);
+  // parallel: the earliest start goes first (the Bridge probes; the older owner exports keep the list, see spiderRsc.js)
   // (d) ASSUMED: PRIOROPER Y = the Prior of an activity outranks the priority field (see PRIORITY_MODEL)
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, allowExported: true, ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: PRIORITY_MODEL } : {}) });
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, allowExported: true, parallel: true, ...(fileLimits ? { fileLimits } : {}), ...(o.priorOper ? { priorityModel: PRIORITY_MODEL } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
   if (run.options.limits) notes.push('limits from the file: ' + run.options.limits.map(l => l.label).join(', '));
   const byCode = new Map(exp.map(r => [r.Code, r]));
