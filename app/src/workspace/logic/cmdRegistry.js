@@ -99,7 +99,8 @@ export const BOUND = {
 // SchedMate extension commands: gaps Spider has no script command for (SP-15-09) and the edits an Agent proposal makes (SP-15-15). Same grammar, prefix SM_.
 export const EXTENSIONS = [
   ['SM_CREATERESDEPS', '', 'create the finish-to-start resource dependencies of the latest resource-constrained run as links (Spider has no script switch for this)', 'implemented'],
-  ['SM_FIXSKILLS', 'level', 'report the skill pools no resource can serve, then fix the skills of the Spider levelled plan by WBS: within a phase (the first level nodes of the WBS; none: the saved level, else 0 = each activity keeps its pick) every activity takes the resource the earliest one got', 'implemented'],
+  ['SM_FIXSKILLS', '', 'report the skill pools of the project that no resource can serve (an empty pool, a member that is not a resource)', 'implemented'],
+  ['SM_FIXSKILLSBYWBS', 'level', 'fix the skills of the Spider levelled plan by WBS: within a phase (the first level nodes of the WBS; none: the saved level, else 0 = each activity keeps its pick) every activity takes the resource the earliest one got', 'implemented'],
   ['SM_SETDUR', 'code, days', 'set the duration of an activity in working days', 'implemented'],
   ['SM_DELAY', 'code, days', 'delay an activity: add working days to the lag of its incoming links (no incoming link: add the lag to a start-no-earlier-than)', 'implemented'],
   ['SM_SETLAG', 'pred, succ, days', 'set the lag of the link pred to succ in working days', 'implemented'],
@@ -110,7 +111,7 @@ export const EXTENSIONS = [
 const ROLE_OF = { read: 'viewer', write: 'planner', admin: 'admin' };
 // effect of a command on stored data (default: write). Calculations, opening and exporting leave nothing behind; deleting from storage is admin.
 const READ = [/^(OPEN|CLOSE)/, /^PROJ(CLOSE|OPENPROJ)$/, /^CREATEPROJ(FILE|JSON|MSPXML|PRMXER)$/, /^PROJCALC/, /^PROJ(TAB)?(FILE|JSON|MSPXML|EXCEL|HTML|TEXT)?EXPORT$/, /^PROJTAB(FILE|JSON|EXCEL|HTML|TEXT)EXPORT$/, /^DOC(FILE|JSON|EXCEL|HTML|TEXT)EXPORT$/,
-  /^SET(FILEEXPIMP|CURRPROJ|CURRDOC|DISTRPROJ|COPYPROJ|PROJMERGEOPTIONS)$/, /^PROJMAKE/, /^PROJTABPRINT$/, /^DOCPRINT$/, /^DIAGRAM$/, /^PROJ(SCHEDSTATISTIC|CRITICAL)$/, /^PROJMONITOR(FILE|JSON|DOC)EXPORT$/];
+  /^SET(FILEEXPIMP|CURRPROJ|CURRDOC|DISTRPROJ|COPYPROJ|PROJMERGEOPTIONS)$/, /^PROJMAKE/, /^PROJTABPRINT$/, /^DOCPRINT$/, /^DIAGRAM$/, /^PROJ(SCHEDSTATISTIC|CRITICAL)$/, /^PROJMONITOR(FILE|JSON|DOC)EXPORT$/, /^SM_FIXSKILLS$/];
 const ADMIN = [/^DELETE(PROJ|DOC)$/];
 export const effectOf = (name) => (ADMIN.some(r => r.test(name)) ? 'admin' : READ.some(r => r.test(name)) ? 'read' : 'write');
 

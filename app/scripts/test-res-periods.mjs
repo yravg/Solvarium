@@ -24,6 +24,7 @@ import { weekShifts } from '../src/workspace/logic/calShifts.js';
 import { readSpiderResourceModel } from '../src/analysis/parity/spiderRsc.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
 import { createSession } from '../src/workspace/logic/cmdSession.js';
+import { effectOf } from '../src/workspace/logic/cmdRegistry.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -187,18 +188,27 @@ t('W-27 skill fixing by WBS: one resource per skill within a phase', () => {
   eq(CR.fixSkills(p0, new Map(), { level: 1 }).fixed, 0, 'a plan without skill picks fixes nothing');
 });
 
-t('W-27 SM_FIXSKILLS fixes the skills of the levelled plan', () => {
-  const ses = createSession({ E, project: skProj() }), r = ses.run('SM_FIXSKILLS (1);');
-  eq([r.exit, r.log.filter(e => e.command === 'SM_FIXSKILLS').map(e => e.status)], [0, ['ok']], 'runs, exit 0');
+t('W-27 SM_FIXSKILLS stays a report (viewers may run it); SM_FIXSKILLSBYWBS fixes the skills of the levelled plan', () => {
+  eq([effectOf('SM_FIXSKILLS'), effectOf('SM_FIXSKILLSBYWBS')], ['read', 'write'], 'the report is a read command, the fixing a write command');
+  const rep = createSession({ E, project: skProj() }), before = JSON.stringify(rep.project().spiderSource.assignsResourcesMults);
+  eq([rep.run('SM_FIXSKILLS ();').exit, JSON.stringify(rep.project().spiderSource.assignsResourcesMults) === before], [0, true], 'SM_FIXSKILLS changes nothing');
+  eq([rep.run('SM_FIXSKILLS (1);').exit !== 0, JSON.stringify(rep.project().spiderSource.assignsResourcesMults) === before], [true, true], 'it takes no level (that is SM_FIXSKILLSBYWBS), and still changes nothing');
+  const ses = createSession({ E, project: skProj() }), r = ses.run('SM_FIXSKILLSBYWBS (1);');
+  eq([r.exit, r.log.filter(e => e.command === 'SM_FIXSKILLSBYWBS').map(e => e.status)], [0, ['ok']], 'runs, exit 0');
   eq(pickOf(ses.project()), { a1: undefined, a2: undefined, a3: undefined, a4: undefined }, 'no pool left to pick after it');
   eq(ses.project().spiderSource.assignsResourcesMults.map(x => x.Code), ['ONE~1', 'ONE~1', 'ONE~1', 'ONE~1'], 'the four activities use the one fixed copy of the crew');
-  const bad = createSession({ E, project: skProj() }).run('SM_FIXSKILLS (-1);');
+  const bad = createSession({ E, project: skProj() }).run('SM_FIXSKILLSBYWBS (-1);');
   ok(bad.exit !== 0, 'a negative level is refused: exit ' + bad.exit);
-  const day = createSession({ E, project: E.buildConstruction() }).run('SM_FIXSKILLS (1);');
-  eq(day.exit, 0, 'a day-grid project only reports');
+  const day = createSession({ E, project: E.buildConstruction() }).run('SM_FIXSKILLSBYWBS (1);');
+  eq(day.exit, 0, 'a day-grid project only says it needs a Spider source');
 });
 
 // ================================================================= W-05 NumPlan / NumFact / WorkLoadAvailability / Quantity [Deficit]
+t('W-05 NumPlan: a NumPlan of 0 in the file stays 0, the Number is the fallback only when the file has no NumPlan', () => {
+  const p = SP.spiderToProject(build({ acts: [act('a', 8)], over: { resources: [{ Code: 'R1', Name: 'One', Calen: 'CAL', Number: '3', NumPlan: '0' }, { Code: 'R2', Name: 'Two', Calen: 'CAL', Number: '3' }] } })).project;
+  eq(RM.readResources(p).map(r => [r.id, r.cap, r.numPlan]), [['R1', 3, 0], ['R2', 3, 3]], 'R1 NumPlan 0 stays 0; R2 has none and shows its Number');
+});
+
 t('W-05 resource columns', () => {
   const file = build({
     acts: [act('a', 24)],

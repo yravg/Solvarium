@@ -35,7 +35,7 @@ export default function F21Window({ api }) {
   const structs = ST.structureList(project);
   const selectable = ST.selectorList(project); // the structures and the programme's PBS
   const s = selectable.find(x => x.code === (activeCode || (project.ext && project.ext.F21 && project.ext.F21.active))) || structs[0];
-  const tree = ST.treeOf(project, s);
+  const tree = ST.treeOf(project, s, { E, cpm: api.cpm(), day0: startUTC }); // the CPM the screens show, as F24 filters on it
   const attrsAll = ((project.ext && project.ext.F21 && project.ext.F21.attrs) || {})[s.code] || {};
   const names = new Map(project.activities.map(a => [a.id, a]));
   const kind = solved ? solved.kind : 'day';

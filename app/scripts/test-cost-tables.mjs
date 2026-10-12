@@ -4,8 +4,8 @@
 //   * "Save without costs as (strips all cost data, for sharing with contractors)"; PROJSAVEWITHOUTCOSTS (code, ver, storage): "save project without costs"
 //   * "Cost centres (groups of components) that respect unit costs ... The UI shows 'unit cost applied / ignored' per column"
 //   * the tables of cost components, cost centres and materials are Spider tables like the activity table (F09 is the table-first window)
-// ASSUMED (the docs do not say; marked "ASSUMED:" in the code): the script command refuses to overwrite the open version (same code and version) because the
-// copy has no costs; the cost data of a day-grid project is what versions.js costFields lists (rates, day cost, penalty, activity cost, fixed cost, crash costs,
+// ASSUMED (the docs do not say; marked "ASSUMED:" in the code): the script command refuses to overwrite the open version's file (the file it was opened from or
+// last saved to; the same code and version in another storage is a different file) because the copy has no costs; the cost data of a day-grid project is what versions.js costFields lists (rates, day cost, penalty, activity cost, fixed cost, crash costs,
 // F32 / F58 / F64 / F73 records, F17 resource cost per hour, F59 prices, archive actuals); the column title of a centre in the activity table is "CentCost:<code>".
 // Every number is hand-computed from the House A estimate of costModel.houseAModel (C1 40,100; C2 3,500; C3 2,880; C4 1,200; C5 = 10 % of C1; C6 = -55,000
 // at unit cost -3.234). No real Spider export holds these tables on this machine, so no real-export gate runs (it would SKIP).
@@ -63,6 +63,22 @@ t('W-13 costFields lists and stripCosts removes every cost the project holds', (
   eq(V.stripCosts(E.buildConstruction()).ext, undefined, 'a project with no ext gets none');
 });
 
+t('W-13 phase costs and materials, availability costs and cost user fields are stripped too', () => {
+  const { p } = costed(), rid = p.resources[0].id;
+  const full = { ...p, ext: { ...p.ext,
+    F21: { attrs: { struct_main: { P1: { priority: 3, manager: 'M', costs: [{ name: 'Design fee', plan: 5000, fact: 100 }], mats: [{ name: 'Steel', plan: 800 }] }, P2: { manager: 'N' } } } },
+    F57: { v: 1, avail: { [rid]: [{ id: 'a', start: '2024-08-01', finish: '2024-08-10', qty: 2, cost: 40, repeat: 'none' }] } },
+    F49: { fields: [{ code: 'Fee', name: 'Fee', type: 'number', role: 'cost' }, { code: 'Zone', name: 'Zone', type: 'text' }], values: { A1: { Fee: 900, Zone: 'N' } }, renames: {} } } };
+  const ids = V.costFields(full).map(f => f.id);
+  ok(['phaseCost', 'availCost', 'userCost'].every(i => ids.includes(i)), 'all three are listed: ' + ids.join());
+  const s = V.stripCosts(full);
+  eq(s.ext.F21.attrs.struct_main, { P1: { priority: 3, manager: 'M' }, P2: { manager: 'N' } }, 'phase costs and materials gone, priority and manager kept');
+  eq(s.ext.F57.avail[rid], [{ id: 'a', start: '2024-08-01', finish: '2024-08-10', qty: 2, repeat: 'none' }], 'availability cost gone, quantity and dates kept');
+  eq(s.ext.F49.values.A1, { Zone: 'N' }, 'the cost user field value gone, the other field kept');
+  eq(V.costFields(s).filter(f => ['phaseCost', 'availCost', 'userCost'].includes(f.id)), [], 'nothing of it left to list');
+  ok(full.ext.F21.attrs.struct_main.P1.costs.length === 1 && full.ext.F57.avail[rid][0].cost === 40 && full.ext.F49.values.A1.Fee === 900, 'the source project is not mutated');
+});
+
 t('W-13 a Spider-sourced project keeps its Spider schedule without the costs', () => {
   const sp0 = SPI.spiderToProject(build({ acts: [act('A', 8), act('B', 16)], links: [link('A', 'B')] })).project;
   const sp = { ...sp0, dayCost: 100, ext: { F32: C.houseAModel() } };
@@ -88,6 +104,12 @@ t('W-13 PROJSAVEWITHOUTCOSTS writes a copy without costs and the open project ke
   eq([ses.state.code, ses.state.ver], ['CF', '001'], 'the session stays on the open version');
   const again = createSession(env).run('PROJSAVEWITHOUTCOSTS (CF, 001, storage);');
   ok(again.exit === 2 && /overwrite the open version/.test(again.log[0].message), 'the open version is not overwritten: ' + again.log[0].message);
+  // the same code and version in ANOTHER storage is a different file: the documented use of the storage parameter
+  const other = createSession(env), o1 = other.run('PROJSAVEAS (CF, 001, st1/);\nPROJSAVEWITHOUTCOSTS (CF, 001, st2/);');
+  eq(o1.exit, 0, 'PROJSAVEAS to st1/, then the cost-free copy of the same code and version to st2/ is allowed [' + o1.log.map(e => e.message).join(' / ') + ']');
+  ok(!JSON.parse(fs.text('st2/CF.001.sprj.json')).project.ext.F32 && JSON.parse(fs.text('st1/CF.001.sprj.json')).project.ext.F32, 'st2 has no costs, st1 keeps them');
+  const same = other.run('PROJSAVEWITHOUTCOSTS (CF, 001, st1/);');
+  ok(same.exit === 2 && /overwrite the open version/.test(same.log[same.log.length - 1].message), 'the file the open version was saved to is still protected: ' + same.log[same.log.length - 1].message);
   const bare2 = createSession(env).run('PROJSAVEWITHOUTCOSTS ();');
   ok(bare2.exit === 2, 'no code or version given means the open version: refused, never a silent overwrite');
   const none = createSession({ E, fs: memFs() }).run('PROJSAVEWITHOUTCOSTS (CF, 002, storage);');
