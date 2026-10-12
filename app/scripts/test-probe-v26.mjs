@@ -24,7 +24,8 @@ const sprj = (p) => sprjToSpiderJSON(new Uint8Array(readFileSync(PACK + p)), { n
 }
 
 // ---- bridge RSC: with PRIOROPER Y the Prior of a successor, propagated to its predecessors, outranks every priority field (Spider v26, 36 activities, 3 variants);
-// the levelled Start / Fin of all 36 activities equal Spider's. The late dates after levelling (AlapStart / AlapFin / Reserv of 13 activities) are NOT checked: open.
+// the levelled Start / Fin of all 36 activities equal Spider's. The late dates (AlapStart / AlapFin / Reserv) are resource-feasible and are checked by the harness gate below.
+// The runs without Prior (rsc_*_noprior, 32 of 36 Start / Fin) are NOT exact: Spider's dispatch order on the crew differs, open.
 const DT = (s) => { const m = /^(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+):?(\d*)/.exec(s); return m ? Date.UTC(2000 + +m[3], +m[1] - 1, +m[2], +m[4], +m[5], +(m[6] || 0)) : null; };
 const oper = (p) => { const L = readFileSync(PACK + p, 'utf8').split('\n').map((x) => x.replace(/\r$/, '')).filter(Boolean), H = L[0].split('\t'); return L.slice(1).map((l) => Object.fromEntries(l.split('\t').map((v, i) => [H[i], v]))); };
 const LEVEL = { field: 'alapStart', direction: 'asc', variant: 'advance', unit: 1000 };
@@ -49,11 +50,12 @@ function harness(group) {
   return JSON.parse(readFileSync(out, 'utf8')).probes;
 }
 const MUST_BE_EXACT = [
-  'bridge:Bridge_link/cpm',
+  'bridge:Bridge_link/cpm', 'bridge:Bridge_link/rsc_adv_prior', 'bridge:Bridge_link/rsc_stored',
+  'bridge:Bridge_noreslinks/cpm', 'bridge:Bridge_noreslinks/rsc_adv_prior', 'bridge:Bridge_noreslinks/rsc_std_prior', 'bridge:Bridge_noreslinks/rsc_stored',
 ];
-{
-  const got = new Map(harness('bridge:Bridge_link').map((p) => [p.id, p]));
-  for (const id of MUST_BE_EXACT.filter((i) => i.startsWith('bridge:Bridge_link'))) {
+for (const g of ['bridge:Bridge_link', 'bridge:Bridge_noreslinks']) {
+  const got = new Map(harness(g).map((p) => [p.id, p]));
+  for (const id of MUST_BE_EXACT.filter((i) => i.startsWith(g + '/'))) {
     const p = got.get(id);
     check(!!p && p.status === 'exact', `${id}: ${p ? p.status + (p.status === 'mismatch' ? ' (' + p.nDiff + ' diffs, first ' + JSON.stringify(p.diffs[0]) + ')' : '') : 'missing'}`);
   }
