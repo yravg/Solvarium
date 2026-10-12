@@ -414,7 +414,7 @@ try {
   // ---------------- U10: header ----------------
   await pg.evaluate(() => localStorage.removeItem('airl.ws.panels.v1:local'));
   await openRiverside(); await gotoTab('Gantt');
-  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 7 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header (owner choice 3 Oct): the grouped ribbon, seven groups, with the Layout button and the search button; the flat tab row is opt-in');
+  ok(await pg.locator('[data-testid^="hdr-group-"]').count() === 8 && await pg.locator('.gt-tabs button:text-is("Gantt")').count() === 0 && await pg.locator(T('hdr-layout')).count() === 1 && await pg.locator(T('hdr-search')).count() === 1, 'default header (owner choice 3 Oct): the grouped ribbon, eight groups (PlanLab parity last), with the Layout button and the search button; the flat tab row is opt-in');
   // the tab row never overflows the header, even with a stored project (the version picker used to push past the edge)
   const rowFits = async () => pg.evaluate(() => { const r = document.querySelector('.gt-tabs'), a = r.getBoundingClientRect(); return [...r.children].every(c => { const b = c.getBoundingClientRect(); return b.width === 0 || b.right <= a.right + 1; }); });
   await pg.goto(BASE); await pg.waitForSelector(T('version-picker'), { timeout: 30000 }); // a reload reopens the last stored project version (DEMO-J30 from above)
