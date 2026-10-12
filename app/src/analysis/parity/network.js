@@ -353,7 +353,9 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
   for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
   // the effective calendar `key` AND the calendar `code` (ASG-003: the calendar of a team joins the overlap in the leveller); null when `code` is not in the file or never works with it
+  // The F03 overlap option governs it like a resource calendar (CAL-002): 'activity' = the activity calendar alone, 'code' = only the listed codes join.
   const calWith = (key, code) => {
+    if (activityOnly || (ovCodes && !ovCodes.has(String(code)))) return key;
     const base = calCodes[key]; if (!base || !known(code)) return null;
     const codes = [...new Set([...base, String(code)])].sort();
     return codes.length === base.length ? key : calFor(codes, true);

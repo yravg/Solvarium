@@ -8,7 +8,7 @@ import * as NW from '../src/analysis/parity/network.js';
 import * as RSC from '../src/analysis/parity/spiderRsc.js';
 import * as SP from '../src/io/spider.js';
 import { runSpiderLevel, levelledForApp } from '../src/analysis/parity/spiderLevel.js';
-import { setTeam, setTeamRule, teamsForEngine, levelledTeams } from '../src/workspace/logic/crews.js';
+import { setTeam, setTeamRule, teamsForEngine, levelledTeams, teamModel } from '../src/workspace/logic/crews.js';
 import { setAssignment } from '../src/workspace/logic/resModel.js';
 import { build, act, iso } from './spider-synth.mjs';
 
@@ -48,6 +48,15 @@ t('team calendar: the activity works where its calendar and the calendar of ever
   eq(sf(solve(X16(), two(5, 1, 1))), '2024-01-01 08:00 > 2024-01-02 17:00', 'maxTeams 1, T1 outranks T2: T2 is dropped, its calendar does not count');
   eq(sf(solve(X16(), two(1, 5, 1))), '2024-01-01 08:00 > 2024-01-03 17:00', 'maxTeams 1, T2 outranks T1: T2 is kept');
 });
+// the F03 overlap option (CAL-002) governs the team calendar like a resource calendar: 'activity' = the activity calendar alone, 'code' = only the listed codes join
+t('team calendar: the F03 overlap option applies (activity / code)', () => {
+  const ov = (schedmate) => ({ ...X16(), schedmate });
+  const T = { calendar: 'MWF' };
+  eq(sf(solve(ov({ overlap: 'activity' }), one(T))), '2024-01-01 08:00 > 2024-01-02 17:00', 'activity: the MWF of the team does not join');
+  eq(sf(solve(ov({ overlap: 'code', overlapCodes: ['CAL'] }), one(T))), '2024-01-01 08:00 > 2024-01-02 17:00', 'code, MWF not listed: not joined');
+  eq(sf(solve(ov({ overlap: 'code', overlapCodes: ['MWF'] }), one(T))), '2024-01-01 08:00 > 2024-01-03 17:00', 'code, MWF listed: joined');
+  eq(sf(solve(ov({ overlap: 'default' }), one(T))), '2024-01-01 08:00 > 2024-01-03 17:00', 'default: joined');
+});
 // a resource busy on Monday: Y (Prior 9, 8 h, RY) books RY Mon 08:00-17:00. X with T1 = RY on MWF: Monday is taken, Tuesday is closed for the team, so X starts Wed 08:00
 // and its 16 h are Wed + Fri: Wed 08:00 > Fri 17:00.
 t('team calendar: the start rolls to the next time both calendars and the resource are free', () => {
@@ -67,16 +76,17 @@ t('team calendar: no team calendar = the old call, byte for byte', () => {
 
 // ---------------------------------------------------------------- 2. shared volume
 // X 16 h, volume 60. T1 = RX (productivity 10 / h, lag 0) works the 16 h window, T2 = RY (productivity 20 / h, lag 8 h) works the last 8 h.
-// ASSUMED (fixed shared duration): a team gets rate x window: T1 10 x 16 = 160, T2 20 x 8 = 160, so 30 and 30. Without productivity the weight is the member units: 16 and 8, so 40 and 20.
-t('shared volume: productivity x window, member units without productivity, manual percentages, sum = volume', () => {
+// The share rule is the one of F51 teamModel (crews.js), whatever the lags: rate / total rate, rate = member units x productivity: 10 and 20 give 20 and 40; without productivity the units (1 each) give 30 and 30.
+// A team whose lag reaches the finish takes no volume (ASSUMED, the duration is fixed here).
+t('shared volume: productivity (F51 rule), member units without productivity, manual percentages, sum = volume', () => {
   const T = (a, b) => ({ X: { volume: 60, teams: [{ id: 'T1', lag: 0, members: [{ res: 'RX', units: 1, ...a }] }, { id: 'T2', lag: 480, members: [{ res: 'RY', units: 1, ...b }] }] } });
   const sh = (s) => s.r.teams[s.i].map(x => x.id + ' ' + x.share);
-  eq(sh(solve(X16(), T({}, {}))), ['T1 40', 'T2 20'], 'units x window: 16 / 8');
-  eq(sh(solve(X16(), T({ prod: 10 }, { prod: 20 }))), ['T1 30', 'T2 30'], 'productivity x window: 160 / 160');
+  eq(sh(solve(X16(), T({}, {}))), ['T1 30', 'T2 30'], 'units 1 / 1');
+  eq(sh(solve(X16(), T({ prod: 10 }, { prod: 20 }))), ['T1 20', 'T2 40'], 'productivity 10 / 20, the lag of T2 does not change the split');
   const man = T({}, {}); man.X.teams[0].share = 70; man.X.teams[1].share = 30;
   eq(sh(solve(X16(), man)), ['T1 42', 'T2 18'], 'manual 70 / 30 of 60');
   const part = T({}, {}); part.X.teams[0].share = 70;
-  eq(sh(solve(X16(), part)), ['T1 40', 'T2 20'], 'a share on one team only is not a split: the productivity / units rule stays');
+  eq(sh(solve(X16(), part)), ['T1 30', 'T2 30'], 'a share on one team only is not a split: the productivity / units rule stays');
   const late = T({}, {}); late.X.teams[1].lag = 960; late.X.teams[0].share = 70; late.X.teams[1].share = 30;
   eq(sh(solve(X16(), late)), ['T1 60', 'T2 0'], 'a team whose lag reaches the finish works no hours and takes no volume, even by manual share');
 });
@@ -106,7 +116,9 @@ t('levelled plan: the team calendar moves the dates, the usage books the overlap
   eq([0, 1, 2].map(d => lv.usage.RY[d]), [1, 0, 1], 'RY works Mon and Wed, not Tuesday (the team is closed that day)');
   eq([0, 1, 2].map(d => lv.usage.RX[d]), [1, 0, 1], 'RX of T1 follows the same activity calendar');
   const rows = levelledTeams(run, 'X');
-  eq(rows.map(r => [r.id, r.lag, r.share, Math.round(r.pct)]), [['T1', 0, 20, 33], ['T2', 0, 40, 67]], 'F51 rows: team, lag in hours, volume share and percent (productivity 10 and 20, both windows 16 h: 160 and 320 of 480)');
+  eq(rows.map(r => [r.id, r.lag, r.share, Math.round(r.pct)]), [['T1', 0, 20, 33], ['T2', 0, 40, 67]], 'F51 rows: team, lag in hours, volume share and percent (productivity 10 and 20: 20 and 40 of 60)');
+  const tm = teamModel(p, 'X');
+  eq(tm.teams.map(x => [x.id, x.vol]), rows.map(r => [r.id, r.share]), 'one share model: F51 teamModel gives the volumes the leveller shows');
   eq(levelledTeams(runSpiderLevel(p, {}), 'X'), null, 'a levelling without the teams option: nothing to show');
   eq(levelledTeams(run, 'NOPE'), null, 'an activity without teams: nothing to show');
 });

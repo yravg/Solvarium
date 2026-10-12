@@ -500,10 +500,10 @@ t('variable load: B starts the day the load of A drops; no profile = flat load',
 // number of teams"; no numbers given, no export uses teams): opts.teams = { activityCode: { volume?, maxTeams?, teams: [{ id, lag, priority, members: [{ res, units }] }] } }.
 // The duration of the activity is fixed and shared; a team books its members from (activity start + its lag, in working units of the activity calendar) to the activity
 // finish, so a team whose lag reaches the finish books nothing. The members of the teams replace the demands of the activity. maxTeams keeps the teams with the highest
-// priority (ties: the order given). The volume is shared in proportion to member-units x working units in the team window (result.teams[i]).
+// priority (ties: the order given). The volume is shared like F51 teamModel does (crews.js): in proportion to the member units x productivity of each team, whatever the lags; a team that books nothing takes none (result.teams[i]).
 // Hand calculation (CAL Mon-Fri 8 h a day; Monday 2024-01-01; RX, RW, RY capacity 1):
 //  Y 8 h (Prior 9, RY) is placed first: Mon 08:00 - 17:00. X 16 h (Prior 1): team T1 = RX + RW (2 members, lag 0), team T2 = RY (lag 8 h = 1 day), shared volume 40 h.
-//  Teams: T1 books Mon-Tue, T2 books Tue only, RY is free on Tue, so X runs Mon 08:00 - Tue 17:00. Shares: T1 2 x 16 = 32, T2 1 x 8 = 8, total 40, so 32 h and 8 h.
+//  Teams: T1 books Mon-Tue, T2 books Tue only, RY is free on Tue, so X runs Mon 08:00 - Tue 17:00. Shares: T1 2 units, T2 1 unit, so 40 x 2/3 and 40 x 1/3.
 //  Flat (no teams, RX + RW + RY for the whole 16 h): RY is busy Mon, X waits to Tue 08:00 and runs Tue - Wed 17:00.
 const TM = (asgs) => build({ acts: [act('Y', 8, { Prior: '9' }), act('X', 16, { Prior: '1' })], links: [], over: { resources: [res('RX', 1), res('RW', 1), res('RY', 1)], assigns: [asg('Y', 'RY'), ...asgs] } });
 const TEAMS = { X: { volume: 40, teams: [{ id: 'T1', lag: 0, members: [{ res: 'RX', units: 1 }, { res: 'RW', units: 1 }] }, { id: 'T2', lag: 480, members: [{ res: 'RY', units: 1 }] }] } };
@@ -515,7 +515,7 @@ t('teams: start lag of the second team, shared volume, team priority under a cap
   eq(sf(on, 'Y'), '2024-01-01 08:00 > 2024-01-01 17:00', 'Y unchanged');
   const ix = on.net.tasks.findIndex(x => x.code === 'X');
   eq(JSON.stringify(on.r.assigned[ix].map(x => x.res)) + ' ' + on.r.delay[ix].kind, '["RX","RW","RY"] logic', 'the members of both teams are booked and nothing delays X (T2 starts after Y)');
-  eq(JSON.stringify(on.r.teams[ix].map(x => [x.id, x.share])), '[["T1",32],["T2",8]]', 'volume 40 h shared 32 h / 8 h');
+  eq(JSON.stringify(on.r.teams[ix].map(x => [x.id, x.share])), '[["T1",26.666666666666668],["T2",13.333333333333334]]', 'volume 40 shared 2 : 1 by member units (the F51 rule)');
   const none = level(TM([asg('X', 'RX')]), { teams: {} });
   eq(JSON.stringify([none.r.S, none.r.F]), JSON.stringify([level(TM([asg('X', 'RX')]), {}).r.S, level(TM([asg('X', 'RX')]), {}).r.F]), 'empty teams = option absent');
   const cap = level(TM([]), { teams: { X: { ...TEAMS.X, maxTeams: 1, teams: [{ ...TEAMS.X.teams[0], priority: 1 }, { ...TEAMS.X.teams[1], priority: 5 }] } } });
