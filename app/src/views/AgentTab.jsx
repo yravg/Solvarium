@@ -39,7 +39,7 @@ export function MsgTools({ m }) {
   );
 }
 
-function HistorySection({ sec }) {
+export function HistorySection({ sec }) { // also the dock's history list (DockAgent.jsx); a row with onFork shows a Fork button
   const [open, setOpen] = useState(true);
   return (
     <div>
@@ -57,6 +57,7 @@ function HistorySection({ sec }) {
                 ? <input key={s.tags.join()} className="hist-tags" defaultValue={s.tags.join(', ')} placeholder={tr('agenttab.tags')} aria-label={tr('agenttab.tags')} maxLength={200}
                     onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} onBlur={(e) => { if (e.target.value !== s.tags.join(', ')) s.onTags(e.target.value); }} />
                 : s.tags.length ? <span className="hist-meta hist-tags">{s.tags.map(x => '#' + x).join(' ')}</span> : null}
+              {s.onFork ? <button type="button" className="hist-f" title={tr('agenttab.start_a_new_chat_from_this_reply')} aria-label={tr('agenttab.fork') + ': ' + s.title} onClick={(e) => { e.stopPropagation(); s.onFork(); }}>{tr('agenttab.fork')}</button> : null}
               <button type="button" className="hist-x" aria-label={tr('agenttab.delete_chat', { title: s.title })} onClick={(e) => { e.stopPropagation(); s.onDelete(); }}>×</button>
             </div>
           ))}
@@ -484,6 +485,7 @@ export default function AgentTab({ v, compact = false, act = null }) {
                 <span>{m.agentLabel ? m.agentLabel : tr('agenttab.schedule_agent')}</span>
                 <span style={{ fontFamily: mono, fontSize: 10, color: '#B3A88C' }}>{formatAgentTime(m.t, m.elapsedMs)}</span>
                 {m.mode && m.mode.startsWith('llm:') ? <span style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 6px', borderRadius: 8, background: '#F6F0E2', color: '#8A8264' }}>LLM</span> : null}
+                {m.raw && m.raw.generated ? <span data-testid="agent-generated" title={tr('ws.dk.ag_gen_tip')} style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.06em', padding: '1px 6px', borderRadius: 8, background: '#F6F0E2', color: '#8A8264' }}>{tr('ws.dk.ag_gen')}</span> : null}
               </div>
               <div style={{ background: m.warn ? '#F7E9DC' : '#F6F0E2', border: '1px solid ' + (m.warn ? '#E4C4A4' : '#E4DAC4'), borderRadius: '10px 10px 10px 2px', padding: '8px 12px', fontSize: 12, lineHeight: 1.55, color: '#16261F' }}>
                 <ProcessingSteps steps={m.steps} compact={isCompact} />

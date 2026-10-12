@@ -8,6 +8,7 @@ import { openHelp } from '../../help/open.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds } from './adapter.js';
 import { LazyBody } from './LazyBody.jsx';
+import DockAgentHead from '../../views/DockAgentHead.jsx';
 import { useBus } from '../components/useBus.js';
 import { INSP_PANES, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes, paneW } from '../logic/panels.js';
 import { dockCount } from '../logic/dockFilter.js';
@@ -92,6 +93,7 @@ export default function InspectorPanel({ app, v }) {
           <div className="ws-insp-split" onPointerDown={split(k)} role="separator" aria-orientation="vertical" aria-label={tr('ws.insp.resize')} data-testid={k === firstOpen ? 'insp-split' : 'insp-split-' + k} />
           <div className="ws-pan-hd">
             <div className="ttl"><G n={PANE_ICON[k]} s={15} />{tr(PANE_KEY[k])}{OF_ACT.includes(k) && one ? <em>{shown}</em> : null}</div>
+            {k === 'agent' ? <DockAgentHead app={app} /> : null}
             <button type="button" className="ib" title={tr('ws.dk.fold')} aria-label={tr('ws.dk.fold')} data-testid={'insp-pane-fold-' + k} onClick={() => P.patch('insp', { fold: [...fold.filter(x => x !== k), k] })}><G n="chevr" s={14} /></button>
             <button type="button" className="ib" title={tr('ws.dk.close')} aria-label={tr('ws.dk.close')} data-testid={'insp-pane-close-' + k} onClick={() => P.patch('insp', togglePane(st, k))}><G n="x" s={14} /></button>
           </div>

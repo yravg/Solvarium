@@ -4,7 +4,7 @@
 // scripts/test-ci-suites.mjs fails when a test:* script is neither in test.yml (as `npm run <name>` or as its
 // script file) nor in NOT_IN_CI, so a new suite cannot silently stay out of CI.
 export const FAST = [
-  'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:agent-sessions', 'test:agent-apply',
+  'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:agent-sessions', 'test:agent-insights', 'test:agent-apply',
   'test:timeline', 'test:xer', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:save-undo', 'test:arcl', 'test:engine-guards',
   'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-portfolio', 'test:spider-floats', 'test:spider-rsc',
   'test:spider-app', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:network',
@@ -23,7 +23,7 @@ export const NOT_IN_CI = {
   'test:ui-parity': UI + '; also needs a Spider 1km_road_*.json in the Project folders shelf (SKIPs without) and docs/prds/four-panel-layout-mock.html',
   'test:ws-c01-ui': UI, 'test:ws-c02-ui': UI, 'test:ws-c03-ui': UI, 'test:ws-c04-ui': UI, 'test:ws-c05-ui': UI,
   'test:ws-c06-ui': UI, 'test:ws-c07-ui': UI, 'test:ws-c08-ui': UI, 'test:ws-c09-ui': UI, 'test:ws-c10-ui': UI,
-  'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
+  'test:agent-dock-ui': UI, 'test:ws-c11-ui': UI, 'test:ws-c12-ui': UI, 'test:ws-pls-ui': UI, 'test:ws-w1-ui': UI, 'test:ws-w2-ui': UI, 'test:ws-w3-ui': UI,
   // the benchmarks and real-file gates of the 5 Oct merge: they read the owner's datasets (OneDrive P6 / Spider folders), minutes each
   'test:bench-psplib': 'benchmark on the owner\'s planlabai_dataset (AIRL_PSPLIB_DIR); bench.yml / owner machine',
   'test:bench-psplib-search': 'benchmark (seeded search) on the owner\'s planlabai_dataset; owner machine',
