@@ -411,6 +411,12 @@ function floatWd(cal, from, to) { return wdAt(cal, to) - wdAt(cal, from); }
 // opts.durOverride {id: dur}; opts.outOfSequence 'retained' (default, P6 retained
 // logic: remaining work of an in-progress activity waits for its predecessors) |
 // 'progressOverride' (remaining work starts at the data date, predecessors ignored).
+// SCH-002 on the day grid, all opt-in (absent: the code below runs byte for byte as before; the golden hashes pin it):
+//   opts.direction 'backward' [+ opts.targetFinish, a day]: the backward pass starts from the target (else the forward finish) and the schedule on screen is res.placed = { S, F }: the
+//     forward pass re-run from the earliest late start of the not-started work (Spider: the project start moves, parallel work stays as soon as possible from there).
+//   opts.asap 'alap': res.placed = every not-started activity at its late start (the forward pass re-run with each LS as a start floor, so logic still wins when the float is negative).
+//   ES / EF / LS / LF / TF always describe the ASAP network (float = late start - early start); only res.placed moves. ASSUMED: backward + alap = alap (the PRD gives the flags, not the rule).
+// opts.floor (a day, or { id: day }) and opts.placing are the internal start floor and flag of that re-run.
 export function solveCPM(project, opts = {}) {
   const durOv = opts.durOverride || {};
   const oos = opts.outOfSequence || 'retained';
@@ -447,7 +453,7 @@ export function solveCPM(project, opts = {}) {
       EF[id] = rem > 0 ? addWork(cal, rs, rem) : rs; F[id] = EF[id];
       continue;
     }
-    const es0 = Math.max(DD, logic);
+    const es0 = Math.max(DD, logic, opts.floor ? (typeof opts.floor === 'number' ? opts.floor : opts.floor[id] || 0) : 0);
     let { es, efFixed } = applyForwardCstr(a, cal, d, es0, violations);
     if (d > 0 && noSplit(a)) es = wholeStart(cal, es, d);
     ES[id] = es; EF[id] = efFixed != null ? efFixed : addWork(cal, es, d);
@@ -458,7 +464,8 @@ export function solveCPM(project, opts = {}) {
   const succLinks = new Map(acts.map(a => [a.id, []]));
   for (const a of acts) for (const p of a.preds) if (succLinks.has(p.id)) succLinks.get(p.id).push({ succ: a.id, link: p });
   const LF = {}, LS = {}, RLS = {}, TF = {};
-  const allowNeg = projectHasConstraints(project);
+  const target = opts.direction === 'backward' && Number.isFinite(opts.targetFinish) ? opts.targetFinish : null;
+  const allowNeg = projectHasConstraints(project) || target != null;
   const skipLate = (sa) => isLOE(sa) || isComplete(sa);
   const lateStartOf = (sid) => (isActive(map.get(sid)) ? RLS[sid] : LS[sid]);
   const lateFinishOf = (sid) => LF[sid];
@@ -467,7 +474,7 @@ export function solveCPM(project, opts = {}) {
     if (isLOE(a)) continue;
     if (st === 'Complete') { LS[id] = S[id]; LF[id] = F[id]; RLS[id] = F[id]; TF[id] = 0; continue; }
     const d = st === 'Active' ? REM[id] : D(id);
-    let lf = latestFinishFromSuccs(project, map, id, succLinks.get(id), makespan, lateStartOf, lateFinishOf, d, skipLate, allowNeg);
+    let lf = latestFinishFromSuccs(project, map, id, succLinks.get(id), target != null ? target : makespan, lateStartOf, lateFinishOf, d, skipLate, allowNeg);
     if (st === 'Active') { LF[id] = lf; RLS[id] = lsFromLf(cal, lf, d); LS[id] = S[id]; TF[id] = floatWd(cal, EF[id], LF[id]); continue; }
     let ls = lsFromLf(cal, lf, d);
     ({ ls, lf } = applyBackwardCstr(a, cal, d, ls, lf));
@@ -502,9 +509,17 @@ export function solveCPM(project, opts = {}) {
   if (loes.length) makespan = Math.max(makespan, ...loes.map(id => F[id]));
   const critical = new Set();
   for (const a of acts) if (TF[a.id] <= 0 && !isLOE(a) && !isComplete(a)) critical.add(a.id);
+  let placed;
+  if ((opts.direction === 'backward' || opts.asap === 'alap') && !opts.placing) {
+    let floor = 0;
+    if (opts.asap === 'alap') { floor = {}; for (const a of acts) if (!isLOE(a) && statusOf(a) === 'NotStart') floor[a.id] = LS[a.id]; }
+    else { let s0 = Infinity; for (const a of acts) if (!isLOE(a) && statusOf(a) === 'NotStart') s0 = Math.min(s0, LS[a.id]); floor = s0 < Infinity && s0 > DD ? s0 : 0; }
+    const r = solveCPM(project, { ...opts, direction: undefined, asap: undefined, targetFinish: undefined, floor, placing: true });
+    if (r.ok) placed = { S: r.S, F: r.F, makespan: r.makespan };
+  }
   const usage = computeUsage(project, S, F, durOv, { RS, REM });
   return {
-    ok: true, mode: 'cpm', S, F, ES, EF, LS, LF, TF, critical, makespan,
+    ok: true, mode: 'cpm', S, F, ES, EF, LS, LF, TF, critical, makespan, ...(placed ? { placed } : {}),
     makespanWd: wdBefore(project.calendars[project.defaultCal], makespan),
     usage, overloads: findOverloads(project, usage, makespan), order: order,
     dataDate: DD, RS, REM, loeDur, violations,
