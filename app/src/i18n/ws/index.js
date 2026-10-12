@@ -11,5 +11,6 @@ import rpt from './rpt.js';
 import v3nav from './v3nav.js';
 import v3quick from './v3quick.js';
 import dock from './dock.js';
-const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock];
+import undosave from './undosave.js';
+const ALL = [w1, w2, c04sb, pl4g, a11y, rvux, ui6, p6d, rpt, v3nav, v3quick, dock, undosave];
 export default { en: Object.assign({}, ...ALL.map(m => m.en)), id: Object.assign({}, ...ALL.map(m => m.id)) };

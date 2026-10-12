@@ -68,6 +68,7 @@
     "test:xlsx-templates": "node scripts/test-xlsx-templates.mjs",
     "test:progress": "node scripts/test-progress.mjs",
     "test:projects": "node scripts/test-projects.mjs",
+    "test:save-undo": "node scripts/test-save-undo.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",
     "test:shell": "node scripts/test-shell.mjs",
     "test:datatab-apply": "node scripts/test-datatab-apply.mjs",

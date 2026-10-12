@@ -7,16 +7,17 @@
 //   lifecycleOf(ctx)                                            Draft | Calculated | Saved | Updated | Scenario | Truncated (+ baseline, exported, superseded)
 //   baselineOf(project) / withBaseline(project, ref) / baselineStatus(rows, baseline)   the designated baseline (project.ext.F23.baseline) and its relink check
 //   saveAs(store, o)                                            Save as CODE.VERSION: a new project, or a new version of an existing code (never overwrites)
-//   makeBackup / listBackups / pruneBackups / restoreBackup / testRestore   backups on save, 30-day retention, restore as a NEW version, restore test
+//   makeBackup / autoBackup / listBackups / pruneBackups / restoreBackup / testRestore   backups on save (+ the automatic ring), 30-day retention, restore as a NEW version, restore test
 //   atomicSet / autoSave / readAutoSave / clearAutoSave / recoveryNote       autosave every 30 s with atomic writes and the crash-recovery note
 import { versionLabel, nextPeriod, serializeProject, reviveProject, isDemoGalleryProject, latestCutoff } from '../../projects/store.js';
 import { projectToSpiderTabText } from '../../io/spider.js';
+import { bestEffort } from '../../util/safe.js';
 
 export const FORMAT = 1;
 export const KIND = 'schedmate-version';
 export const RETENTION_DAYS = 30;
-export const AUTOSAVE_MS = 30000;
 export const BACKUP_MAX = 8; // per project: a backup is a full copy, the browser quota is small
+export const AUTO_MAX = 10; // per project: automatic saves are their own ring (UI-SAVE-UNDO), the owner's Settings value is passed in; they never count against BACKUP_MAX
 export const STATES = ['Draft', 'Calculated', 'Saved', 'Baseline', 'Scenario', 'Updated', 'Truncated', 'Exported'];
 // transitions a version may take (the screen offers only these): a stored version never goes back to Draft, and never changes once superseded
 export const TRANSITIONS = { Draft: ['Calculated', 'Saved'], Calculated: ['Saved'], Saved: ['Baseline', 'Scenario', 'Updated', 'Truncated', 'Exported'], Scenario: ['Saved'], Updated: ['Baseline', 'Exported'], Truncated: ['Exported'], Baseline: ['Exported'], Exported: [] };
@@ -200,18 +201,31 @@ export const reviveAutoSave = (E, a) => reviveProject(E, a.project);
 const BAK = 'airl.projects.v1.bak';
 const readIdx = (st) => { try { return JSON.parse(st.getItem(BAK) || 'null') || { seq: 0, items: [] }; } catch { return { seq: 0, items: [] }; } };
 export const BACKUP_TRIGGERS = ['autosave', 'save', 'before-restore'];
-export function makeBackup(storage, { pid, code, cid, ver, label, project, startDate = null, at = Date.now(), trigger = 'save' }) {
+export function makeBackup(storage, { pid, code, cid, ver, label, project, startDate = null, at = Date.now(), trigger = 'save', autoMax = AUTO_MAX, edits = 0 }) {
   const idx = readIdx(storage), text = JSON.stringify({ project: serializeProject(project), startDate });
-  const item = { id: ++idx.seq, pid, code, cid, ver, label, at, trigger: BACKUP_TRIGGERS.includes(trigger) ? trigger : 'save', activities: project.activities.length, bytes: text.length };
+  const item = { id: ++idx.seq, pid, code, cid, ver, label, at, trigger: BACKUP_TRIGGERS.includes(trigger) ? trigger : 'save', activities: project.activities.length, bytes: text.length, edits: edits | 0 };
   try {
     storage.setItem(BAK + '.' + item.id, text);
     idx.items.push(item);
-    // keep the newest BACKUP_MAX per project
-    const mine = idx.items.filter(x => x.pid === pid).sort((a, b) => b.at - a.at || b.id - a.id);
-    for (const old of mine.slice(BACKUP_MAX)) { storage.removeItem(BAK + '.' + old.id); idx.items = idx.items.filter(x => x.id !== old.id); }
-    storage.setItem(BAK, JSON.stringify(idx));
+    // two caps per project: the newest BACKUP_MAX manual copies and the newest `autoMax` automatic ones; the new copy only ever trims its own kind
+    const auto = item.trigger === 'autosave';
+    const drop = idx.items.filter(x => x.pid === pid && (x.trigger === 'autosave') === auto).sort((a, b) => b.at - a.at || b.id - a.id).slice(auto ? Math.max(1, autoMax | 0) : BACKUP_MAX);
+    idx.items = idx.items.filter(x => !drop.includes(x));
+    storage.setItem(BAK, JSON.stringify(idx)); // the index first: a failure below never leaves an index row without its payload
+    for (const old of drop) { try { storage.removeItem(BAK + '.' + old.id); } catch (e) { bestEffort('backups: an orphan payload only costs space')(e); } }
     return item;
   } catch (e) { try { storage.removeItem(BAK + '.' + item.id); } catch { /* none */ } return null; } // quota: the version itself is saved, the backup is reported as missing
+}
+// the oldest automatic copy of a project goes (the index row first, then the payload); false when it has none
+export function dropOldestAuto(storage, pid) {
+  const idx = readIdx(storage), old = idx.items.filter(x => x.pid === pid && x.trigger === 'autosave').sort((a, b) => a.at - b.at || a.id - b.id)[0];
+  if (!old) return false;
+  try { idx.items = idx.items.filter(x => x !== old && x.id !== old.id); storage.setItem(BAK, JSON.stringify(idx)); storage.removeItem(BAK + '.' + old.id); return true; } catch { return false; }
+}
+/** one more automatic save for the ring; `max` newest are kept. A full storage costs the oldest automatic copy of this project and one more try, never a manual save: null = it did not fit (the caller says so) */
+export function autoBackup(storage, o, max = AUTO_MAX) {
+  const put = () => makeBackup(storage, { ...o, trigger: 'autosave', autoMax: max });
+  return put() || (dropOldestAuto(storage, o.pid) ? put() : null);
 }
 export function listBackups(storage, pid = null, now = Date.now()) {
   return readIdx(storage).items.filter(x => (pid == null || x.pid === pid) && now - x.at <= RETENTION_DAYS * 86400000).sort((a, b) => b.at - a.at || b.id - a.id);
@@ -249,11 +263,11 @@ export async function restoreBackup(store, storage, E, id, { at = Date.now() } =
 }
 // what a successful Save version leaves behind: backup + journal record + lifecycle (called by state/history.js projSaveVersion)
 export const JOURNAL_KIND = 'journal';
-export function onVersionSaved(store, storage, { row, cutoff, project, startDate, steps = [], state = 'Saved' }) {
+export function onVersionSaved(store, storage, { row, cutoff, project, startDate, steps = [], state = 'Saved', edits = 0 }) {
   const out = { backup: null };
   try { store.saveRecord(cutoff.id, JOURNAL_KIND, { id: 'j', steps: steps.slice(-200).map(s => ({ label: s.label, kind: s.kind, at: s.at, user: s.user })) }); } catch { /* quota: the version stands */ }
   if (state !== 'Saved') { try { setState(store, cutoff.id, state); } catch { /* none */ } }
-  out.backup = makeBackup(storage, { pid: row.id, code: row.code, cid: cutoff.id, ver: cutoff.ver, label: cutoff.label, project, startDate, at: Date.now() });
+  out.backup = makeBackup(storage, { pid: row.id, code: row.code, cid: cutoff.id, ver: cutoff.ver, label: cutoff.label, project, startDate, at: Date.now(), edits });
   pruneBackups(storage);
   return out;
 }
