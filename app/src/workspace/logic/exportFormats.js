@@ -189,7 +189,7 @@ function fileNameAuto(ctx, fmt, o) {
 }
 
 // ---------------------------------------------------------------- the writers
-const tableFor = (ctx, o) => (o.scope === 'table' && ctx.table ? ctx.table : projectTables(ctx.project, ctx.cpm)[o.table || 'activities']);
+const tableFor = (ctx, o) => (o.scope === 'table' && ctx.table ? ctx.table : projectTables(ctx.project, ctx.cpm, ctx.startISO)[o.table || 'activities']);
 const startDate = (ctx) => new Date(Date.parse(ctx.startISO + 'T00:00:00Z'));
 function xerText(ctx, p, o) {
   const c = ctx.custom, same = p === ctx.project; // ids changed or links added: the imported file's task ids no longer apply

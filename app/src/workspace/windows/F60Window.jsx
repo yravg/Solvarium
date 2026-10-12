@@ -20,8 +20,8 @@ export default function F60Window({ api }) {
   const [draft, setDraft] = React.useState({ id: '', name: '', dur: 3, preds: '' }), [fac, setFac] = React.useState({ lo: 0.9, hi: 1.4, minDur: 3 }), [src, setSrc] = React.useState('');
   const [menu, setMenu] = React.useState(false);
   const [syncTo, setSyncTo] = React.useState('new'), [syncRep, setSyncRep] = React.useState(null);
-  const books = React.useMemo(() => (api.prefs('F48').get('books', []) || []).filter(b => b && b.kind === 'productivity'), [api]);
-  const [bk, setBk] = React.useState({ opt: { book: '', mult: 0.78 }, exp: { book: '', mult: 1 }, pes: { book: '', mult: 1.55 } }), [pvAct, setPvAct] = React.useState('');
+  const books = React.useMemo(() => (api.prefs('F48').get('books', []) || []).filter(b => b && (b.kind === 'productivity' || b.kind === 'unitcost')), [api]);
+  const [bk, setBk] = React.useState({ opt: { book: '', mult: 0.78, vol: 1, cost: 1 }, exp: { book: '', mult: 1 }, pes: { book: '', mult: 1.55, vol: 1, cost: 1 } }), [pvAct, setPvAct] = React.useState('');
   const say = (m, isBad) => { setMsg(m); setBad(!!isBad); };
   // the Risk menu: every entry opens what the app already has (F66 setup / delete, F43 targets / value, F63 trends) or runs Synchronize here
   const route = (id) => {
@@ -103,7 +103,7 @@ export default function F60Window({ api }) {
     setDraft({ ...draft, id: '', name: '' });
   };
   const bookOf = (id) => books.find(b => b.id === id) || null;
-  const bookRows = () => ({ opt: { book: bookOf(bk.opt.book), mult: bk.opt.mult }, exp: { book: bookOf(bk.exp.book), mult: 1 }, pes: { book: bookOf(bk.pes.book), mult: bk.pes.mult } });
+  const bookRows = () => ({ opt: { ...bk.opt, book: bookOf(bk.opt.book) }, exp: { book: bookOf(bk.exp.book), mult: 1 }, pes: { ...bk.pes, book: bookOf(bk.pes.book) } });
   const prevId = pvAct && project.activities.some(a => a.id === pvAct) ? pvAct : (previewActivity(project, bookRows()) || (project.activities[0] || {}).id);
   const prev = React.useMemo(() => (prevId ? bookPreview(project, bookRows(), prevId) : []), [project, bk, prevId, books]); // eslint-disable-line react-hooks/exhaustive-deps
   const genBooks = () => {
@@ -111,7 +111,7 @@ export default function F60Window({ api }) {
     if (r.problems.length) { say(t('ws.scn.books_bad', { p: r.problems.map(x => x.which + ': ' + x.code).join(', ') }), true); return; }
     const c = api.commit(r.project, t('ws.scn.books_go'));
     if (c && c.ok === false) { say(String(c.error), true); return; }
-    say(t('ws.scn.books_done', { opt: r.changed.opt.length, pes: r.changed.pes.length, ml: r.mlChanged.length }));
+    say(t('ws.scn.books_done', { opt: r.changed.opt.length, pes: r.changed.pes.length, ml: r.mlChanged.length, rates: r.rates.opt.length + r.rates.exp.length + r.rates.pes.length }));
   };
   const gen = () => { const r = generateFromFactors(project, fac); put(r.project, t('ws.scn.generate')); say(t('ws.scn.generated', { n: r.n })); };
 
@@ -166,11 +166,12 @@ export default function F60Window({ api }) {
               </div>) : null}
           </Sec>
           <Sec title={t('ws.scn.books_title')} testid="f60-books">
-            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.books_book')}</th><th className="n">{t('ws.scn.books_mult')}</th><th>{t('ws.scn.books_gen')}</th></tr></thead>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th>{t('ws.scn.books_book')}</th><th className="n">{t('ws.scn.books_mult')}</th><th className="n">{t('ws.scn.books_vol')}</th><th className="n">{t('ws.scn.books_cost')}</th><th>{t('ws.scn.books_gen')}</th></tr></thead>
               <tbody>{WHICH.map(w => (
                 <tr key={w} data-testid={'f60-bk-' + w}><td><b>{t('ws.scn.w_' + w)}</b></td>
                   <td><Sel value={bk[w].book} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], book: v } }))} testid={'f60-bk-book-' + w} options={[{ v: '', label: t(w === 'exp' ? 'ws.scn.books_none_ml' : 'ws.scn.books_none') }, ...books.map(b => ({ v: b.id, label: b.code + ' v' + b.version }))]} /></td>
                   <td className="n">{w === 'exp' ? <span className="c4-mono">x 1.00</span> : <Num value={bk[w].mult} step={0.01} min={0.01} width={64} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], mult: v } }))} testid={'f60-bk-mult-' + w} />}</td>
+                  {['vol', 'cost'].map(k => <td key={k} className="n">{w === 'exp' ? <span className="c4-mono">x 1.00</span> : <Num value={bk[w][k]} step={0.01} min={0.01} width={64} onChange={v => setBk(x => ({ ...x, [w]: { ...x[w], [k]: v } }))} testid={'f60-bk-' + k + '-' + w} />}</td>)}
                   <td className="c4-mono">{code}{w === 'opt' ? '_opt' : w === 'pes' ? '_pes' : '_exp'}</td></tr>))}</tbody></table>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12, marginTop: 6 }}>
               {t('ws.scn.books_preview')}
@@ -214,8 +215,8 @@ export default function F60Window({ api }) {
 
         {tab === 'results' ? (<>
           <Sec title={t('ws.scn.res_title')} testid="f60-results">
-            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th className="n">{t('ws.scn.finish_wd')}</th><th>{t('ws.scn.finish_date')}</th><th className="n">{t('ws.scn.cost')}</th><th className="n">{t('ws.scn.acts')}</th></tr></thead>
-              <tbody>{['opt', 'exp', 'pes'].map(w => <tr key={w} data-testid={'f60-res-' + w}><td><b>{t('ws.scn.w_' + w)}</b></td><td className="n"><span data-testid={'f60-wd-' + w}>{three[w].ok ? three[w].wd : '—'}</span><span className="c4-muted" data-testid={'f60-dwd-' + w}>{dwd(w)}</span></td><td className="c4-mono">{fmtD(three[w])}</td><td className="n">{three[w].ok ? money(project.currency, three[w].cost) : '—'}</td><td className="n">{three[w].n}</td></tr>)}</tbody></table>
+            <table className="c4-tbl"><thead><tr><th>{t('ws.scn.row')}</th><th className="n">{t('ws.scn.finish_wd')}</th><th>{t('ws.scn.finish_date')}</th><th className="n">{t('ws.scn.cost')}</th><th className="n">{t('ws.scn.cost_vs_ml')}</th><th className="n">{t('ws.scn.acts')}</th></tr></thead>
+              <tbody>{['opt', 'exp', 'pes'].map(w => <tr key={w} data-testid={'f60-res-' + w}><td><b>{t('ws.scn.w_' + w)}</b></td><td className="n"><span data-testid={'f60-wd-' + w}>{three[w].ok ? three[w].wd : '—'}</span><span className="c4-muted" data-testid={'f60-dwd-' + w}>{dwd(w)}</span></td><td className="c4-mono">{fmtD(three[w])}</td><td className="n">{three[w].ok ? money(project.currency, three[w].cost) : '—'}</td><td className="n" data-testid={'f60-dcost-' + w}>{w === 'exp' || !three[w].ok || !three.exp.ok ? '' : money(project.currency, three[w].cost - three.exp.cost)}</td><td className="n">{three[w].n}</td></tr>)}</tbody></table>
           </Sec>
           {gs ? (
             <Sec title={t('ws.scn.goal_sum')} testid="f60-goalsum">

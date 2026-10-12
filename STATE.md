@@ -11,6 +11,7 @@ Updated: 2026-10-12.
 - Parked for owner: SCH-012 adjustable durations, MC-002 most likely schedule, backward / ALAP as default direction.
 - Not proven: real-export gates skip here (`AIRL_SPIDER_DIR`, `fixtures.local.json`); DirTime read as unix seconds and the PBS shape are assumptions; no browser walk yet for W-60, W-66, W-67 or the F42 workflows.
 - PRD audit (`docs/prds/spider-project-gap-audit.md`): done 111, partial 94.
+- P2 (branch parity/scenarios, test:p2-scenarios): Opt/ML/Pess books (productivity or unit cost) with duration / volume / cost factors make the three versions in F60; base-currency selection and a cost-components export table with multipliers (F12 / F64). Hand-computed only; the multiplier reading is ASSUMED (see the audit rows REF-005, FIN-006).
 
 - Top panel vs `four-panel-layout-mock.html`: gaps 1-5 closed (42cb0bd2); `ui-parity all` 327 / 327. Layout pill sits after QUICK; in a crowded header it hides its name first (caret stays), and shows a short clickable name only when pins would be shed anyway (`hdr-tight` / `hdr-name` in `QuickPins.fit`). Open, not from this work: `test-ws-w3-ui` f28 (palette 'formulas' reason), `test-io-ui` spj KPI-text check, `test-analysis-ui` riskparity page crash.
 
