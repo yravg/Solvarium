@@ -116,8 +116,8 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-29 | Team start lag, shared volume, team priority stored, leveller ignores them | `crews.js` | L |
-| W-30 | Interruption stages feed CPM only, leveller does not interrupt | `interruptions.js` | L |
+| W-29 | Team start lag, shared volume, team priority, team calendar feed the leveller (F18 option) and the F51 Teams tab shows the levelled split; optimise and verify still ignore teams | `crews.js` | L |
+| W-30 | Done (parity/levB, test-spider-interrupt): the Spider minute leveller splits Split activities (project minimum + activity minimum, restrict / disable), lays planned stages with free lags, books working pieces only, Gantt cuts the pauses. Open: skill-pool activities, funding / material shortage interruptions, no real-export gate | `interruptions.js`, `spiderRsc.js` | L |
 
 ### F13 Spider tables, F16 Import wizard, F12 Export
 
