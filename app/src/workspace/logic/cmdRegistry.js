@@ -98,8 +98,8 @@ export const BOUND = {
   PROJADDPROJ: ['implemented', 'reads <code>.<ver>.sprj.json from the storage folder; a file that cannot be read stays as a failed row (warning), the portfolio never changes the project'],
   PROJPORTFOLIOCONSOLIDATE: ['implemented', 'reports span and cost of the members read and writes the portfolio file; the members are not changed'],
   PROJPORTFOLIOCONSOLIDATENEW: ['implemented', 'same, as the next portfolio version'],
-  PROJPORTFOLIODISTRIBUTECURR: ['unsupported', 'distributing writes into the member projects; a portfolio here only reads its members (F75)'],
-  PROJPORTFOLIODISTRIBUTENEW: ['unsupported', 'distributing writes into the member projects; a portfolio here only reads its members (F75)'],
+  PROJPORTFOLIODISTRIBUTECURR: ['implemented', 'with PROJSETSCHED PORTFOLIO : Y the members share their resource pools (F75 shared levelling) and each member that starts later gets a start-no-earlier-than at that offset on its first activities and is written back as the current version (ASSUMED reading of "distribute"); without it no member moves and the run says so'],
+  PROJPORTFOLIODISTRIBUTENEW: ['implemented', 'same, every readable member written as its next version; the old version stays'],
 };
 
 // SchedMate extension commands: gaps Spider has no script command for (SP-15-09) and the edits an Agent proposal makes (SP-15-15). Same grammar, prefix SM_.

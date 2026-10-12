@@ -6,6 +6,7 @@ import '../src/i18n/ws/register.js';
 import * as E from '../src/engine/engine.js';
 import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
 import { entryOf } from '../src/workspace/logic/cmdRegistry.js';
+import { reviveProject } from '../src/projects/store.js';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); c ? passes++ : fails++; };
@@ -183,6 +184,43 @@ await t('PROJCREATEPAYMENTPHASE: one payment milestone per phase, in proportion 
   ok(rr.exit === 1 && /contract/.test(last(rr).warnings.join(' ')), 'and the run says that no contract value was set');
   for (const bad of ['PROJCREATEPAYMENTPHASE (struct_main);', 'PROJCREATEPAYMENTPHASE (9, struct_main);', 'PROJCREATEPAYMENTPHASE (1, struct_rbs);']) { const x = sess(payProject()).s.run(bad); ok(x.exit === 2 && x.log[0].status === 'error', 'refused: ' + bad); }
   eq(entryOf('PROJCREATEPAYMENTPHASE').status, 'implemented', 'registry: implemented');
+});
+
+// ---------------------------------------------------------------- PROJPORTFOLIODISTRIBUTECURR / NEW
+// Two members share the pool R (capacity 1): M1 holds X (5 days, 1 x R), M2 holds Y (3 days, 1 x R). Shared scheduling puts M2 after M1: offset 5.
+const member = (id, dur) => { const p = chain(); return { ...p, resources: [{ id: 'R', name: 'Crew', cap: 1, rate: 100 }], activities: [{ id, name: 'Act ' + id, dur, preds: [], req: { R: 1 }, crash: null, cal: 'all7' }] }; };
+const portfolio = (script) => {
+  const fs = memFs();
+  sess(member('X', 5), { fs, code: 'M1' }).s.run('PROJSAVEAS (M1, 1, storage);'); sess(member('Y', 3), { fs, code: 'M2' }).s.run('PROJSAVEAS (M2, 1, storage);');
+  const { s } = sess(chain(), { fs });
+  const r = s.run('CREATEPORTFOLIONEW (PRG, 1, storage);\nPROJADDPROJ (M1, 1, storage);\nPROJADDPROJ (M2, 1, storage);\n' + script);
+  return { fs, s, r };
+};
+const readProj = (fs, path) => E.solveCPM(reviveProject(E, JSON.stringify(readJson(fs, path).project)));
+await t('PROJPORTFOLIODISTRIBUTECURR: the shared-pool dates are written into the members', () => {
+  const { fs, r } = portfolio('PROJSETSCHED (PORTFOLIO : Y);\nPROJPORTFOLIODISTRIBUTECURR ();');
+  const d = rep(r, 'PROJPORTFOLIODISTRIBUTECURR').distribute;
+  eq([r.exit, d.mode, d.moved, d.written], [0, 'CURR', [{ member: 'M2', offset: 5 }], ['storage/M2.1.sprj.json']], 'M2 waits 5 days for the pool (M1 uses R on days 0-4); only M2 is rewritten, as the current version');
+  eq(readJson(fs, 'storage/M2.1.sprj.json').project.activities[0].cstr, { type: 'SNET', day: 5 }, 'Y starts no earlier than day 5');
+  eq(readProj(fs, 'storage/M2.1.sprj.json').makespan, 8, 'M2 now finishes on day 8');
+  eq(readJson(fs, 'storage/M1.1.sprj.json').project.activities[0].cstr === undefined, true, 'M1 is untouched');
+});
+await t('PROJPORTFOLIODISTRIBUTENEW: every member is written as the next version, the old one stays', () => {
+  const { fs, s, r } = portfolio('PROJSETSCHED (PORTFOLIO : Y);\nPROJPORTFOLIODISTRIBUTENEW ();');
+  const d = rep(r, 'PROJPORTFOLIODISTRIBUTENEW').distribute;
+  eq([r.exit, d.mode, d.written], [0, 'NEW', ['storage/M1.2.sprj.json', 'storage/M2.2.sprj.json']], 'M1 and M2 as version 2');
+  eq([readProj(fs, 'storage/M2.2.sprj.json').makespan, readProj(fs, 'storage/M2.1.sprj.json').makespan], [8, 3], 'version 2 of M2 is the moved one, version 1 is as it was');
+  eq(s.state.portfolio.members.map(m => m.ref.ver), ['2', '2'], 'the portfolio now points at the new versions');
+});
+await t('PROJPORTFOLIODISTRIBUTE*: without shared scheduling nothing moves, and the run says so; refusals', () => {
+  const { fs, r } = portfolio('PROJPORTFOLIODISTRIBUTECURR ();');
+  ok(r.exit === 1 && /PORTFOLIO : Y/.test(last(r).warnings.join(' ')) && !rep(r, 'PROJPORTFOLIODISTRIBUTECURR').distribute.moved.length, 'PORTFOLIO not Y: no member moves, a warning names the switch');
+  eq(readJson(fs, 'storage/M2.1.sprj.json').project.activities[0].cstr === undefined, true, 'M2 untouched');
+  const g = sess(chain(), { fs }).s.run('CREATEPORTFOLIONEW (PRG, 1, storage);\nPROJADDPROJ (M1, 1, storage);\nPROJADDPROJ (GHOST, 1, storage);\nPROJSETSCHED (PORTFOLIO : Y);\nPROJPORTFOLIODISTRIBUTECURR ();');
+  ok(g.exit === 1 && /GHOST/.test(last(g).warnings.join(' ')), 'a member that could not be read is skipped and named');
+  const none = createSession({ E, fs: memFs(), user: 'u' }).run('PROJPORTFOLIODISTRIBUTENEW ();');
+  ok(none.exit === 2 && /portfolio/.test(none.log[0].message), 'no portfolio: an error');
+  ok(entryOf('PROJPORTFOLIODISTRIBUTECURR').status === 'implemented' && entryOf('PROJPORTFOLIODISTRIBUTENEW').status === 'implemented', 'registry: implemented');
 });
 
 // ---------------------------------------------------------------- end
