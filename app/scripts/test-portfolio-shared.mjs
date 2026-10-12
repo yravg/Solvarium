@@ -70,6 +70,22 @@ eq([f2.S['x/X1'], f2.S['y/Y1'], f2.fit.unresolved.length], [0, 0, 0], 'no fundin
 const f3 = activityLevel(prog(1, 2, { sharedFinancing: true, sharedMaterials: true }), pf);
 eq(f3.S['y/Y1'], 4, 'both flags on together run without a material model');
 
+// ---------------------------------------------------------------- tie rule, code case, pool table, reserve message
+// X (priority 1): X0 -> X1 starts on day 2; Y (priority 2): Y1 starts on day 0. Both draw 8 t of a 10 t stock: the lower-priority Y waits, though its start is earlier.
+const Xl = mk([['X0', 2, []], ['X1', 2, ['X0']]], mx);
+const t1 = activityLevel(prog(1, 2, { sharedMaterials: true }), { x: Xl, y: Y });
+eq([t1.S['x/X1'], t1.S['y/Y1']], [2, 4], 'the lower-priority project waits first even when the higher-priority activity starts later');
+const t2 = activityLevel(prog(2, 1, { sharedMaterials: true }), { x: Xl, y: Y });
+eq([t2.S['x/X1'], t2.S['y/Y1']], [4, 0], 'priority flipped: X waits');
+const lower = (ext) => ({ F59: { ...ext.F59, materials: ext.F59.materials.map(m => ({ ...m, code: m.code.toLowerCase() })) } });
+const c1 = activityLevel(prog(1, 2, { sharedMaterials: true }), pm), c2 = activityLevel(prog(1, 2, { sharedMaterials: true }), { x: X, y: { ...Y, ext: lower(Y.ext) } });
+eq(c2.S['y/Y1'], c1.S['y/Y1'], 'CEM and cem are one stock (the codes are case-insensitive inside a project)');
+// pool table: A 1 LAB, B1 and B2 2 each in parallel, cap 4 -> 5 on day 0 as whole-member profiles, but the activity plan staggers them
+const pt = (extra) => PF.poolTable(prog(1, 2, extra), { x: PF.readFacts(E, A, { id: 'x' }), y: PF.readFacts(E, B, { id: 'y' }) }).find(q => q.pool === 'LAB');
+eq(pt({ levelMode: 'activity' }).over, 0, 'the pool table counts days over on the merged plan in activity mode (the whole-member profiles shifted by the member offsets would show 1)');
+const rs = activityLevel(prog(1, 2, { reserves: { LAB: { member: 'x', units: 4 } } }), pa);
+eq(rs.ok === false && /reserve of 4 LAB/.test(rs.error) && !/~rsv/.test(rs.error), true, 'a reserve that leaves no room names the reserve, not the internal pool');
+
 // ---------------------------------------------------------------- guards
 eq(PF.planDates({ ...prog(1, 2, { sharedMaterials: true }), levelMode: undefined }, { x: PF.readFacts(E, X, { id: 'x' }), y: PF.readFacts(E, Y, { id: 'y' }) }).shared.activity, undefined, 'the sharing flags belong to the activity mode: without it the whole-member levelling is unchanged');
 eq(JSON.stringify(PF.readFacts(E, X, { id: 'x' })).includes('"ext"'), false, 'the member ext stays out of the serialised facts');

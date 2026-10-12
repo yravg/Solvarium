@@ -138,7 +138,8 @@ export const historyActions = {
   async histCheckRecovery() {
     try {
       const V = this._V = this._V || await versionsMod();
-      this._recovery = V.readAutoSave(localStorage, this.histAutoId()) || (typeof indexedDB !== 'undefined' ? await V.journalReadAuto(indexedDB, this.histAutoId()) : null);
+      const ls = V.readAutoSave(localStorage, this.histAutoId()), jr = typeof indexedDB !== 'undefined' ? await V.journalReadAuto(indexedDB, this.histAutoId()) : null;
+      this._recovery = ls && jr ? (jr.at > ls.at ? jr : ls) : ls || jr; // both can exist (quota refused a later write, or the project grew): the newer one wins
       if (this._recovery) { this.toastUndo(V.recoveryNote(this._recovery) + ' - open Storage to restore or discard', 12000); this.setState(s => ({ editRev: s.editRev + 1 })); }
     } catch { this._recovery = null; }
   },

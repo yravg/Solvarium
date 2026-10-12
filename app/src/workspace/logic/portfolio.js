@@ -204,7 +204,7 @@ export function setReserve(prog, pool, member, units, facts = {}) {
 }
 /** the pool table of the shared-levelling card: per resource id CAP, RESERVE (held for whom), each project's peak and RESULT (days over the pool on the dates shown) */
 export function poolTable(prog, facts) {
-  const p = planDates(prog, facts), dates = p.ok ? p.dates : {}, rsv = prog.reserves || {};
+  const p = planDates(prog, facts), dates = p.ok ? p.dates : {}, rsv = prog.reserves || {}, merged = p.ok && p.shared && p.shared.overBy; // activity mode: the merged plan's own count
   const ok = prog.members.filter(m => facts[m.id] && facts[m.id].status === 'ok'), caps = {};
   for (const m of ok) for (const [r, c] of Object.entries(facts[m.id].caps)) caps[r] = Math.max(caps[r] || 0, c);
   return Object.keys(caps).sort().map(r => {
@@ -214,7 +214,7 @@ export function poolTable(prog, facts) {
       const abs0 = dayNum(f.start) + (dates[m.id] ? dates[m.id].offset : 0); peaks[m.id] = f.load[r] ? f.load[r].peak : 0;
       for (let t = 0; t < u.length; t++) if (u[t]) day[abs0 + t] = (day[abs0 + t] || 0) + u[t];
     }
-    const over = Object.values(day).filter(v => v > caps[r] + 1e-9).length, h = rsv[r] || null;
+    const over = merged ? merged[r] || 0 : Object.values(day).filter(v => v > caps[r] + 1e-9).length, h = rsv[r] || null;
     return { pool: r, cap: caps[r], reserve: h ? { member: h.member, units: h.units } : null, heldFor: h ? h.member : null, peaks, over, result: over ? 'over' : 'ok' };
   });
 }
@@ -223,7 +223,7 @@ export function planDates(prog, facts) {
   let activityError = null;
   if (prog.sharedLevelling && prog.levelMode === 'activity') { // opt-in: project priority as a phase priority between activities; falls back when a member's project is not on its facts
     const projects = Object.fromEntries(prog.members.filter(m => facts[m.id] && facts[m.id].project).map(m => [m.id, facts[m.id].project])), a = activityLevel(prog, projects);
-    if (a.ok) return { ok: true, dates: a.dates, shared: { ok: true, placements: a.placements.map(q => ({ ...q, offset: a.dates[q.member].offset, delay: 0, selfOver: false })), dates: a.dates, over: a.over, activity: true, ...(a.fit ? { fit: a.fit } : {}) } };
+    if (a.ok) return { ok: true, dates: a.dates, shared: { ok: true, placements: a.placements.map(q => ({ ...q, offset: a.dates[q.member].offset, delay: 0, selfOver: false })), dates: a.dates, over: a.over, overBy: a.overBy, activity: true, ...(a.fit ? { fit: a.fit } : {}) } };
     activityError = a.error; // the window says why the whole-member plan is shown instead
   }
   if (prog.sharedLevelling) { const s = sharedLevel(prog, facts); return s.ok ? { ok: true, dates: s.dates, shared: activityError ? { ...s, activityError } : s } : s; }
