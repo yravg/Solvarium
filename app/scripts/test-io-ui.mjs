@@ -34,6 +34,7 @@ const errors = [];
 page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 // known pre-existing warning from timelineLayout.js (parallel SS+FF links share a key) — not an IO/UI regression
 page.on('console', m => { if (m.type() === 'error' && !/Encountered two children with the same key/.test(m.text())) errors.push('console: ' + m.text()); });
+await page.addInitScript(() => { try { localStorage.setItem('airl.import.prefs.v1', JSON.stringify({ askSheet: false })); } catch { /* private mode */ } }); // multi-sheet workbooks import their best sheet without the picker
 await page.goto(BASE);
 await page.waitForSelector('.gtop');
 await page.waitForTimeout(800);
@@ -54,8 +55,8 @@ for (const [tag, file] of FILES) {
   ok(acts && +acts > 0, `import panel shows ${acts} activities (panel after ${tPanel} ms, main thread responsive in ${tResp} ms)`);
   const chip = await page.locator('[data-testid="switcher"]').innerText();
   ok(/XER|SPJ|XLSX|SM/.test(chip), 'switcher: ' + chip);
-  const kpi = await page.locator('body').innerText();
-  ok(/duration/i.test(kpi) && /finish date/i.test(kpi), 'KPI strip present (Duration + Finish date)');
+  const kpi = await page.locator('[data-testid="kpi-chips"]').innerText(); // the chips read DUR and FINISH
+  ok(/dur/i.test(kpi) && /finish/i.test(kpi), 'KPI strip present (Duration + Finish date)');
   const startDate = await page.locator('input[type=date]').first().inputValue({ timeout: 2000 }).catch(() => '(no date picker)');
   console.log('  start date picker = ' + startDate);
   await page.screenshot({ path: path.join(SHOT, `io-ui-${tag}-import.png`) });

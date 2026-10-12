@@ -18,11 +18,11 @@ export default async function wire(h) {
   const failed = [];
   for (const p of own) {
     await app(() => { const A = window.__wsApp; Object.keys(A.state.ws.wins).forEach(k => A.wsClose(k)); A.setState({ menu: null }); if (document.activeElement) document.activeElement.blur(); });
-    await pg.evaluate(async () => (await import('/src/workspace/logic/panels.js')).getPanels().patch('bottom', { open: false })); // open by default in the four-panel frame; Ctrl+J toggles it
+    await pg.evaluate(async () => { const P = (await import('/src/workspace/logic/panels.js')).getPanels(); P.patch('bottom', { open: false }); P.patch('insp', { open: false }); }); // both open by default in the four-panel frame; Ctrl+J / Alt+I toggle them
     let opened = false; // the key dispatcher is a lazy chunk: press again until it is mounted
     for (let i = 0; i < 6 && !opened; i++) {
     await pg.keyboard.press(PW(p.key));
-    opened = await pg.waitForFunction((id) => Object.keys(window.__wsApp.state.ws.wins).some(k => k === id || k.startsWith(id + ':')) || (id === 'U05' && !!document.querySelector('[data-testid="bp-panel"]')), p.id, { timeout: 1500 }).then(() => true, () => false); // U05: the shell's own Ctrl+J docks the same panel
+    opened = await pg.waitForFunction((id) => Object.keys(window.__wsApp.state.ws.wins).some(k => k === id || k.startsWith(id + ':')) || (id === 'U05' && !!document.querySelector('[data-testid="bp-panel"]')) || (id === 'U04' && !!document.querySelector('[data-testid="insp-panel"]:not(.ws-insp-closed)')), p.id, { timeout: 1500 }).then(() => true, () => false); // U05: the shell's own Ctrl+J docks the same panel
     }
     if (!opened) failed.push(p.id + ' (' + p.key + ')');
   }

@@ -19,8 +19,8 @@ export default async function f28(h) {
   ok(await pg.getAttribute(T('wq-pal-row-delete-rows'), 'aria-disabled') === 'true' && /Select one or more/.test(await pg.innerText(T('wq-pal-why-delete-rows'))), 'a command that cannot run is greyed with the reason');
   await pg.keyboard.press('Enter');
   ok(await pg.locator(T('wq-palette')).count() === 1 && /Select one or more/.test(await pg.innerText(T('wq-palette-flash'))), 'Enter on a disabled command keeps the palette open and says why');
-  await pg.fill(T('wq-palette-input'), 'formulas');
-  ok(/formulas component/.test(await pg.innerText(T('wq-pal-why-formulas'))), 'a not-available command shows its registry reason');
+  await pg.fill(T('wq-palette-input'), 'exit');
+  ok(/no Exit/.test(await pg.innerText(T('wq-pal-why-exit'))), 'a not-available command shows its registry reason');
   await pg.keyboard.press('Escape');
   ok(await pg.locator(T('wq-palette')).count() === 0, 'Esc closes the palette');
 
@@ -42,7 +42,7 @@ export default async function f28(h) {
   ok(await pg.locator('[data-testid^="f28-row-"]').count() >= 2, 'the sheet is searchable by key');
   await pg.fill(T('f28-search'), '');
   await pg.click(T('f28-filter-na'));
-  ok(await pg.locator('[data-testid^="f28-row-"]').count() > 8 && await pg.locator('[data-status="built"]').count() === 0, 'filter: not available');
+  ok(await pg.locator('[data-testid^="f28-row-"]').count() >= 3 && await pg.locator('[data-status="built"]').count() === 0, 'filter: not available');
   await pg.click(T('f28-filter-all'));
   await h.shot('f28-sheet');
 
@@ -100,7 +100,7 @@ export default async function f28(h) {
   ok(/Cmd/.test(await pg.innerText(T('f28-pc-Ctrl+S'))) && /Ctrl to Cmd/.test(await pg.innerText(T('f28-mac-note'))), 'macOS shows Cmd');
   await pg.click(T('f28-plat-win'));
   await pg.click(T('f28-tab-registry'));
-  ok(Number(await pg.innerText(T('f28-cov-handled'))) >= 50 && Number(await pg.innerText(T('f28-cov-na'))) >= 10 && await pg.locator(T('f28-doc-api')).count() === 1, 'registry coverage and the data structure / API page');
+  ok(Number(await pg.innerText(T('f28-cov-handled'))) >= 70 && Number(await pg.innerText(T('f28-cov-na'))) >= 3 && await pg.locator(T('f28-doc-api')).count() === 1, 'registry coverage and the data structure / API page');
   await h.shot('f28-registry');
   await pg.click(T('ws-close-F28')).catch(() => {});
   await pg.waitForTimeout(100);
