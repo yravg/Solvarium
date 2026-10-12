@@ -299,7 +299,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // activity it has and whose duration is unchanged, any other activity keeps its own key
   if (o.previous && o.previous.starts && !o.priorityValues) tasks.forEach((t, i) => { const p = o.previous.starts[t.code], d = o.previous.dur && o.previous.dur[t.code]; if (p != null && (d == null || d === durOf(i))) fv[i] = dir * p; });
   const keyOf = (i) => {
-    const k = [fv[i], -(eff || own)[i], durOf(i), logic.TF[i] ?? 0, i];
+    const k = [fv[i], o.ignorePrior ? 0 : -(eff || own)[i], durOf(i), logic.TF[i] ?? 0, i]; // ignorePrior (PRIOROPER : N, probe RSC31): the Prior column breaks no tie
     if (relV) k.unshift(relV[i]);
     if (phaseV) k.unshift(phaseV[i]);
     return k;

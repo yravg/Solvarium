@@ -16,7 +16,7 @@ import { entryOf, checkArgs, policyOf, argDigest } from './cmdRegistry.js';
 import { executeCommand } from './cmdRef.js';
 import { readTsvSet, projectToTsv } from './spiderTsv.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
-import { runSpiderLevel, levelledForApp, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+import { runSpiderLevel, levelledForApp, previousVersionOf, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
 import { readSkills, fixSkills } from './crews.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
@@ -25,6 +25,9 @@ import { costFields, stripCosts } from './versions.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
+import { parityHandlers } from './cmdParity.js';
+import { schedHandlers } from './cmdSched.js';
+import { deadlineWdOf } from './projectProps.js';
 import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
 
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
@@ -70,7 +73,7 @@ const dateOfDay = (P, i) => addDays(P.startDate, i);
 export function createSession(env = {}) {
   const E = env.E, fs = env.fs || memFs(), now = env.now || (() => Date.now());
   const S = { project: env.project ? structuredClone(env.project) : null, code: env.code || (env.project && env.project.key) || null, ver: env.ver || '1', open: {}, fileOptions: {}, sched: {}, resSel: null, calcRes: { all: false },
-    risk: {}, monitor: { include: null, rows: null }, plan: null, cost: null, base: null, trend: [], c07: undefined, mc: null };
+    risk: {}, monitor: { include: null, rows: null }, plan: null, cost: null, base: null, trend: [], costOpts: {}, c07: undefined, mc: null };
   const injected = !!(S.project && !S.project.startDate && env.startDate); if (injected) S.project.startDate = env.startDate; // the open app project carries no date of its own: day 0 is the KPI start date
   if (S.project) S.open[S.code] = { project: S.project, ver: S.ver };
   const cfg = { role: env.role || 'admin', readOnly: !!env.readOnly, archived: !!env.archived, hidden: env.hidden || null, dryRun: !!env.dryRun, skip: !!env.skipUnsupported, profile: env.profile || 'auto', seed: env.seed ?? 12, iters: env.iters || 300 };
@@ -113,27 +116,26 @@ export function createSession(env = {}) {
     }
     S.cost = null; return S.plan;
   };
-  const dayOrder = (P) => {
-    if ((S.sched.TYPE || 'STANDARD').toUpperCase() === 'OPTIM') {
-      const opt = E.createOptimizer(P, { objective: 'time', seed: cfg.seed, iters: cfg.iters }), target = opt.total ?? cfg.iters;
+  const planCpm = () => S.plan.cpm || (S.plan.cpm = E.solveCPM(cur())); // a levelled plan (PROJCALCSCHEDRES) carries no CPM: the commands that read one build it from the project
+  const dayOrder = (P, spec) => {
+    if (spec.search) {
+      const opt = E.createOptimizer(P, { objective: 'time', seed: cfg.seed, iters: cfg.iters * (spec.deep ? 4 : 1) }), target = opt.total ?? cfg.iters;
       while (opt.iter < target) opt.step();
       return { order: opt.best.order, optimized: true };
     }
     return { order: E.makeOrder(P, 'LST'), optimized: false };
   };
+  const sched = schedHandlers({ S, E, cur, edit, fail });
   const calcSchedRes = (warn) => {
-    const P = cur(), notes = [];
-    const optim = (S.sched.TYPE || 'STANDARD').toUpperCase() === 'OPTIM';
-    if (S.sched.DIRFORW && /^N/i.test(S.sched.DIRFORW)) warn.push('DIRFORW : N (backward scheduling) is not modelled: forward scheduling is used');
-    if (engineOf(P, warn) === 'spider') {
-      let field = 'start'; if (S.sched.PRIOR) { const f = S.sched.PRIOR.charAt(0).toLowerCase() + S.sched.PRIOR.slice(1); if (LEVEL_FIELDS.includes(f)) field = f; else warn.push('PRIOR : ' + S.sched.PRIOR + ' is not a priority field of the levelling: "start" is used'); }
-      const direction = /^N/i.test(S.sched.ORDERASC || 'Y') ? 'desc' : 'asc';
-      const run = runSpiderLevel(sourceFor(P), { variant: optim ? 'best' : 'advance', field, direction });
+    const P = cur(), notes = [], engine = engineOf(P, warn), spec = sched.levelSpec(P, engine, warn);
+    if (engine === 'spider') {
+      const run = runSpiderLevel(sourceFor(P), spec);
       if (!run.ok) fail('Spider RSC failed: ' + run.error);
       if (run.picked) notes.push('the best priority variant: ' + run.picked.field + ' ' + run.picked.direction);
-      S.plan = { kind: 'rsc', engine: 'spider', finish: fmtMs(run.finish), wd: run.summary.durPlanD, critical: run.resourceCritical, run, picked: run.picked || null, optim };
+      S.lastRun = { code: S.code, run };
+      S.plan = { kind: 'rsc', engine: 'spider', finish: fmtMs(run.finish), wd: run.summary.durPlanD, critical: run.resourceCritical, run, picked: run.picked || null, optim: spec.variant !== 'advance' };
     } else {
-      const { order, optimized } = dayOrder(P);
+      const { order, optimized } = dayOrder(P, spec);
       const capOverride = S.resSel ? Object.fromEntries((P.resources || []).filter(r => !S.resSel.includes(r.id)).map(r => [r.id, 1e9])) : undefined;
       const plan = E.airl(P, order, capOverride ? { capOverride } : {});
       const again = E.airl(P, order, capOverride ? { capOverride } : {});
@@ -224,17 +226,12 @@ export function createSession(env = {}) {
       const code = st.pos[0], ver = st.pos[1] || '1'; if (!code) fail('PROJADDPROJ needs a project code');
       const path = joinPath(st.pos[2] || 'storage', code + '.' + ver + '.sprj.json');
       const f = readMember(E, { id: code, name: code, version: ver }, () => { const t = readText(path); if (!t) throw new Error('file not found: ' + path); return reviveProject(E, JSON.stringify(JSON.parse(t).project)); });
+      f.ref = { code, ver: String(ver), dir: st.pos[2] || 'storage' }; // where PROJPORTFOLIODISTRIBUTE* writes the member back
       S.portfolio.members.push(f);
       return { warnings: f.status === 'ok' ? [] : ['project ' + code + ' could not be read (' + f.error + '): kept as a failed row, no figure is counted'], notes: [f.status === 'ok' ? code + ' read: ' + f.start + ' to ' + f.finish : code + ' failed read'] };
     },
     PROJPORTFOLIOCONSOLIDATE: () => consolidateTo(false),
     PROJPORTFOLIOCONSOLIDATENEW: () => consolidateTo(true),
-    PROJSETSCHED: (st) => {
-      Object.assign(S.sched, st.opts); const w = [], notes = [];
-      const t = (S.sched.TYPE || 'STANDARD').toUpperCase(); if (!['STANDARD', 'OPTIM'].includes(t)) { w.push('TYPE : ' + S.sched.TYPE + ' is not modelled: STANDARD is used'); S.sched.TYPE = 'STANDARD'; }
-      const used = ['TYPE', 'DIRFORW', 'PRIOR', 'ORDERASC'], other = Object.keys(st.opts).filter(k => !used.includes(k)); if (other.length) notes.push('kept, not used by the levelling: ' + other.join(', '));
-      return { warnings: w, notes };
-    },
     PROJSETSCHEDRESALL: () => { S.resSel = null; return {}; },
     PROJSETSCHEDRES: (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id), bad = st.pos.filter(c => !ids.includes(c)); S.resSel = st.pos.filter(c => ids.includes(c)); return { warnings: bad.map(c => 'no resource ' + c) }; },
     PROJSETCALCRES: (st) => { S.calcRes = { all: /^Y/i.test(st.opts.ALL || 'N') }; return {}; },
@@ -251,13 +248,6 @@ export function createSession(env = {}) {
       return { warnings: w, report: { ...planReport(), peaks }, notes: [peaks.length + ' resources, plan: ' + S.plan.kind] };
     },
     PROJCALCCOST: () => { const c = costOf(); return { report: { ...planReport(), cost: c.total }, notes: c.notes }; },
-    PROJCALCEVA: () => {
-      const P = cur(), w = []; if (!S.plan) calcSched(w);
-      const DD = P.dataDate | 0; let pv = 0, ev = 0, tot = 0;
-      for (const a of P.activities) { const d = a.dur || 0; tot += d; const es = S.plan.cpm.ES[a.id]; pv += Math.min(Math.max(DD - es, 0), d); ev += a.status === 'Complete' ? d : a.status === 'Active' ? Math.max(0, d - (a.remain ?? d)) : 0; }
-      const f = (x) => (tot ? r2(100 * x / tot) : 0);
-      return { warnings: w, report: { ...planReport(), eva: { plannedPct: f(pv), earnedPct: f(ev), spi: pv ? r2(ev / pv) : null } }, notes: ['duration-weighted, no cost basis'] };
-    },
     PROJSCHEDSTATISTIC: () => { const P = cur(), w = []; if (!S.plan) calcSched(w); return { warnings: w, report: { ...planReport(), stats: { activities: P.activities.length, links: P.activities.reduce((n, a) => n + (a.preds || []).length, 0), resources: (P.resources || []).length, critical: S.plan.critical.length } }, notes: [] }; },
     PROJCRITICAL: () => { const w = []; if (!S.plan) calcSched(w); return { warnings: w, report: { ...planReport(), critical: S.plan.critical }, notes: [S.plan.critical.length + ' critical activities'] }; },
     PROJSETPROP: (st) => {
@@ -266,7 +256,10 @@ export function createSession(env = {}) {
         if (o.NAME != null) P.name = o.NAME;
         if (o.NOTES != null) P.notes = o.NOTES;
         if (o.CURTIME != null) { const d = /^\d+$/.test(o.CURTIME) ? +o.CURTIME : dayOf(P, o.CURTIME); if (d == null) fail('CURTIME is neither a working day nor a date: ' + o.CURTIME); else P.dataDate = Math.max(0, d); }
-        if (o.DIRFIN != null) { P.dirFin = o.DIRFIN; if (/^\d+$/.test(o.DIRFIN)) P.deadlineWd = +o.DIRFIN; else w.push('DIRFIN kept as a date; the late-finish penalty reads working days only'); }
+        if (o.DIRFIN != null) { // a number is working days, a date (dd/mm/yyyy [hh:mm:ss]) is the finish day of the target: deadlineWd = the working days up to and including it
+          P.dirFin = o.DIRFIN; const wd = /^\d+$/.test(o.DIRFIN) ? +o.DIRFIN : deadlineWdOf(P, dayOf(P, o.DIRFIN));
+          if (wd == null) w.push('DIRFIN "' + o.DIRFIN + '" is neither a number of working days nor a date inside the project: kept, no target finish'); else P.deadlineWd = wd;
+        }
         return P;
       });
       if (o.CODE != null) { const old = S.code; S.code = o.CODE; S.open[o.CODE] = S.open[old]; if (old !== o.CODE) delete S.open[old]; }
@@ -274,24 +267,30 @@ export function createSession(env = {}) {
       if (S.project.spiderSource && o.CURTIME != null) w.push('the Spider source keeps its own current time: the day-grid data date moved');
       return { warnings: w };
     },
+    PROJSETPRECPROJ: (st) => { // the preceding version of TYPE : PREVVER: its project and the levelling saved with it (PROJSAVEAS after a levelling)
+      const code = st.pos[0], ver = st.pos[1] || '1', path = joinPath(st.pos[2] || 'storage', code + '.' + ver + '.sprj.json'), t = readText(path);
+      if (!t) fail('preceding version file not found: ' + path);
+      const j = JSON.parse(t); S.prec = { code, ver, project: reviveProject(E, JSON.stringify(j.project)), prev: j.prev || null };
+      return { notes: ['preceding version ' + code + ' ' + ver + (S.prec.prev ? ' (levelling saved with it)' : ' (no saved levelling)')] };
+    },
     PROJSETBASEPROJ: (st) => {
       const code = st.pos[0], ver = st.pos[1] || '1', path = joinPath(st.pos[2] || 'storage', code + '.' + ver + '.sprj.json'), t = readText(path);
       if (!t) fail('baseline file not found: ' + path);
       const j = JSON.parse(t), B = reviveProject(E, JSON.stringify(j.project)), c = E.solveCPM(B);
-      S.base = { code, ver, wd: c.makespanWd, finish: dayFinish(B, c.makespan) }; return { notes: ['baseline ' + code + ' ' + ver + ': ' + c.makespanWd + ' working days'] };
+      S.base = { code, ver, wd: c.makespanWd, finish: dayFinish(B, c.makespan), project: B }; return { notes: ['baseline ' + code + ' ' + ver + ': ' + c.makespanWd + ' working days'] };
     },
     PROJMONITORINCLUDE: (st) => {
       const P = cur(), w = []; if (!S.plan) calcSched(w);
       const DD = P.dataDate | 0, o = st.opts;
       const s0 = o.START ? dayOf(P, o.START) : DD, f0 = o.FINISH ? dayOf(P, o.FINISH) : s0 + (o.PERIOD ? +o.PERIOD : 14);
       if (s0 == null || f0 == null || Number.isNaN(f0)) fail('START / FINISH are not dates (dd/mm/yyyy), PERIOD is a number of days');
-      const inProg = !/^N/i.test(o.SCHEDULING || 'Y'), c = S.plan.cpm;
+      const inProg = !/^N/i.test(o.SCHEDULING || 'Y'), c = planCpm();
       const ids = P.activities.filter(a => a.status !== 'Complete' && ((c.ES[a.id] <= f0 && c.EF[a.id] > s0) || (inProg && a.status === 'Active'))).map(a => a.id);
       S.monitor.include = ids; return { warnings: w, notes: [ids.length + ' activities in the performance input table'] };
     },
     PROJMONITORFILEEXPORT: (st) => {
       const P = cur(), w = []; if (!S.plan) calcSched(w); if (!S.monitor.include) KNOWN.PROJMONITORINCLUDE({ opts: {} });
-      const c = S.plan.cpm, rows = [['Level', 'Code', 'Name', 'VolPlan', 'VolDone', 'VolRest', 'DurDone', 'DurRest', 'Fin']];
+      const c = planCpm(), rows = [['Level', 'Code', 'Name', 'VolPlan', 'VolDone', 'VolRest', 'DurDone', 'DurRest', 'Fin']];
       for (const a of P.activities.filter(x => S.monitor.include.includes(x.id))) { const d = a.dur || 0, done = a.status === 'Active' ? Math.max(0, d - (a.remain ?? d)) : 0; rows.push(['1', a.id, a.name || a.id, d, done, d - done, done, d - done, dateOfDay(P, Math.max(0, c.EF[a.id] - 1))]); }
       const path = monitorPath(st.pos[0]); writeB(path, rows.map(r => r.join('\t')).join('\r\n') + '\r\n'); return { warnings: w, notes: [rows.length - 1 + ' rows written to ' + path] };
     },
@@ -304,7 +303,7 @@ export function createSession(env = {}) {
     },
     PROJMONITORAPPLY: () => {
       const rows = S.monitor.rows; if (!rows) fail('PROJMONITORFILEIMPORT first');
-      const w = []; if (!S.plan) calcSched(w); const c = S.plan.cpm, by = new Map(rows.map(r => [r.code, r])); let n = 0;
+      const w = []; if (!S.plan) calcSched(w); const c = planCpm(), by = new Map(rows.map(r => [r.code, r])); let n = 0;
       const sync = edit((P) => { P.activities = P.activities.map(a => {
         const r = by.get(a.id); if (!r || !(a.dur > 0)) return a;
         const d = a.dur, done = Math.min(d, Math.max(0, r.volPlan > 0 ? r.volDone / r.volPlan * d : r.volDone));
@@ -315,7 +314,6 @@ export function createSession(env = {}) {
       if (S.project.spiderSource && sync.unsupported.length) w.push('progress is not carried into the Spider source: the Spider view is stale');
       return { warnings: w, notes: [n + ' activities updated'] };
     },
-    PROJRECREATETRENDVAR: () => { const w = []; if (!S.plan) calcSched(w); S.trend.push({ finish: S.plan.finish, makespan: S.plan.wd, cost: S.cost }); return { warnings: w, notes: ['trend point ' + S.trend.length + ' recorded'] }; },
     PROJFILEEXPORT: (st) => {
       const P = cur(), raw = String(st.pos[0] || '').replace(/\\/g, '/'), cut = raw.lastIndexOf('/'), dir = cut >= 0 ? raw.slice(0, cut) : '', prefix = cut >= 0 ? raw.slice(cut + 1) : raw;
       const r = projectToTsv(P, { prefix: prefix || undefined, delimiter: S.fileOptions.DELIMITER === 'TAB' || !S.fileOptions.DELIMITER ? '\t' : S.fileOptions.DELIMITER, dateOrder: S.fileOptions.DATEORDER });
@@ -358,7 +356,8 @@ export function createSession(env = {}) {
       return { notes: [n + ' resource dependencies created as finish-to-start links'] };
     },
   };
-  for (const n of ['PROJSETCOST', 'PROJSETSCHEDCOST', 'PROJSETSCHEDCOSTCENT', 'PROJSETSCHEDMAT', 'PROJSETSCHEDMATCENT', 'PROJSETSCHEDMATSET']) KNOWN[n] = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; };
+  Object.assign(KNOWN, sched.handlers);
+  Object.assign(KNOWN, parityHandlers({ S, E, cfg, cur, edit, openProject, calcSched, planCpm, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }));
   KNOWN.PROJSETCALCRESRES = (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id); S.calcResSel = st.pos.filter(c => ids.includes(c)); return { warnings: st.pos.filter(c => !ids.includes(c)).map(c => 'no resource ' + c) }; };
   KNOWN.SM_FIXSKILLS = () => { // a report only (viewers may run it): the fixing is SM_FIXSKILLSBYWBS
     const P = cur(), ids = new Set((P.resources || []).map(r => r.id)), problems = [];
@@ -385,9 +384,10 @@ export function createSession(env = {}) {
   const intOf = (v, what) => { const n = Number(v); if (!Number.isInteger(n)) fail(what + ' must be a whole number of working days, not "' + v + '"'); return n; };
   const actOf = (code) => cur().activities.find(a => a.id === code) || fail('no activity ' + code);
   const monitorPath = (p) => { const raw = String(p || '').replace(/\\/g, '/'); return (raw && !raw.endsWith('/') ? raw : raw) + (S.code || 'PROJ') + '_monit.txt'; };
+  function projectText(P, code, ver, prev) { return JSON.stringify({ kind: 'schedmate-project', code, ver: String(ver), saved: new Date(now()).toISOString(), project: JSON.parse(serializeProject(P)), ...(prev ? { prev } : {}) }); }
   function writeProj(P, code, ver, storage) {
     const path = joinPath(storage || 'storage', code + '.' + ver + '.sprj.json');
-    writeB(path, JSON.stringify({ kind: 'schedmate-project', code, ver: String(ver), saved: new Date(now()).toISOString(), project: JSON.parse(serializeProject(P)) }));
+    writeB(path, projectText(P, code, ver, P === S.project && S.lastRun && S.lastRun.code === S.code ? previousVersionOf(S.lastRun.run) : null)); // a version keeps the levelling of the session (PREVVER reads it)
     return path;
   }
   function save(P, code, ver, storage) {

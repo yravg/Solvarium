@@ -127,6 +127,9 @@ jobs:
       - run: npm run test:pl2-overlay
       - run: npm run test:pl-analysis
       - run: npm run test:ws-c11
+      - run: npm run test:script-cmds
+      - run: npm run test:rpt-parity
+      - run: npm run test:risk-parity
       - run: npm run test:ws-w3
       - run: npm run test:ws-planlab
       # float and the critical flag in working days on non-continuous calendars (P6 / Spider semantics)
