@@ -149,7 +149,6 @@ export default function F18Window({ api, close }) {
           <Sec title={t('ws.rcs.p_prio')}>
             <div className="c4-note">{t('ws.rcs.prio_note')}</div>
             <Check off={!spider} checked={d.effectivePriority} onChange={(v) => set({ effectivePriority: v })} label={t('ws.rcs.eff_opt')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-eff-opt" />
-            <Check off={!spider} checked={d.relativePriority} onChange={(v) => set({ relativePriority: v })} label={t('ws.rcs.rel_opt')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-rel-opt" />
             <Check off={!spider} checked={d.phasePriority} onChange={(v) => set({ phasePriority: v })} label={t('ws.rcs.phase_opt')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-phase-opt" />
           </Sec>
           <Sec title={t('ws.rcs.eff_hd')} testid="f18-eff">
