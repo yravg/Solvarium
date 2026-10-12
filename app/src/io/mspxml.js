@@ -11,6 +11,7 @@ import { xerToProject } from './xer.js';
 import { parseXML, kid, kidsOf, txt, findAll, xerDate, clndrData, tables, hoursOfWeek } from './p6xml.js';
 import { calendarParts } from './p6xmlWrite.js';
 import { projectSelection } from './schedOptions.js';
+import { STANDARD } from '../workspace/logic/userFields.js';
 
 export function isMSPXML(head) { return /<Project\b[^>]*schemas\.microsoft\.com\/project/.test(head); }
 
@@ -54,6 +55,27 @@ export function mspxmlToTables(text) {
   const SCHED = [{ proj_id: pid, sched_retained_logic: 'Y', sched_progress_override: 'N', sched_calendar_on_relationship_lag: 'rcal_Successor', sched_float_type: 'FT_FF', sched_open_critical_flag: 'N' }];
   const WBS = [{ wbs_id: 'W0', proj_id: pid, proj_node_flag: 'Y', wbs_short_name: PROJECT[0].proj_short_name, wbs_name: PROJECT[0].proj_short_name, parent_wbs_id: '' }];
   const TASK = [], PRED = [], TR = [], RSRC = [];
+  // ExtendedAttribute -> UDFTYPE / UDFVALUE, OutlineCode -> ACTVTYPE / ACTVCODE / TASKACTV: the tables a P6 file holds, so the import wizard, the
+  // XER export and the Codes tab read them as they read P6 user fields and activity codes. ASSUMED (no sample file here): the field type follows the
+  // FieldName (Number, Start / Date, Finish; Text, Cost, Duration and Flag stay text); a task's value for an outline code is the code value's ValueID.
+  const UDFT = new Map(), UDFV = [], OCT = new Map(), ACV = [], TAK = [];
+  for (const d of kidsOf(kid(P, 'ExtendedAttributes'), 'ExtendedAttribute')) {
+    const id = txt(d, 'FieldID'), name = txt(d, 'FieldName'); if (!id) continue;
+    UDFT.set(id, { udf_type_id: 9100 + UDFT.size + 1, table_name: 'TASK', udf_type_name: name || id, udf_type_label: txt(d, 'Alias') || name || id, super_flag: 'N',
+      logical_data_type: /^Number/i.test(name) ? 'FT_FLOAT' : /^(Start|Date)/i.test(name) ? 'FT_START_DATE' : /^Finish/i.test(name) ? 'FT_END_DATE' : 'FT_TEXT' });
+  }
+  for (const oc of kidsOf(kid(P, 'OutlineCodes'), 'OutlineCode')) {
+    const id = txt(oc, 'FieldID'), name = txt(oc, 'Alias') || txt(oc, 'FieldName'); if (!id || !name) continue;
+    const type = { actv_code_type_id: 9200 + OCT.size + 1, actv_short_len: 1, seq_num: OCT.size + 1, actv_code_type: name, proj_id: '', wbs_id: '', actv_code_type_scope: 'AS_Global' }, byValue = new Map();
+    for (const v of kidsOf(kid(oc, 'Values'), 'Value')) {
+      const desc = txt(v, 'Description'); if (!desc) continue;
+      const row = { actv_code_id: 9300 + ACV.length + 1, parent_actv_code_id: txt(v, 'ParentValueID'), actv_code_type_id: type.actv_code_type_id, actv_code_name: desc, short_name: desc, seq_num: ACV.length + 1 };
+      byValue.set(txt(v, 'ValueID'), row); ACV.push(row); type.actv_short_len = Math.max(type.actv_short_len, desc.length);
+    }
+    for (const r of byValue.values()) r.parent_actv_code_id = byValue.has(r.parent_actv_code_id) ? byValue.get(r.parent_actv_code_id).actv_code_id : '';
+    OCT.set(id, { type, byValue });
+  }
+  let sumAttrs = 0, resAttrs = 0, badCode = 0;
   const tasks = kidsOf(kid(P, 'Tasks'), 'Task').filter(t => txt(t, 'IsNull') !== '1');
   const parentAt = []; // outline level -> wbs id
   let baseline = 0, otherBaselines = 0;
@@ -62,8 +84,17 @@ export function mspxmlToTables(text) {
     const lvl = txt(t, 'OutlineLevel') === '' ? 1 : +txt(t, 'OutlineLevel'), uid = txt(t, 'UID'); // level 0 = the project summary task (a falsy 0 must not become 1)
     if (lvl === 0) continue; // project summary task
     const parent = parentAt[lvl - 1] || 'W0';
-    if (txt(t, 'Summary') === '1') { WBS.push({ wbs_id: 'W' + uid, proj_id: pid, proj_node_flag: 'N', wbs_short_name: txt(t, 'WBS') || txt(t, 'OutlineNumber') || uid, wbs_name: txt(t, 'Name'), parent_wbs_id: parent }); parentAt[lvl] = 'W' + uid; parentAt.length = lvl + 1; continue; }
+    if (txt(t, 'Summary') === '1') { WBS.push({ wbs_id: 'W' + uid, proj_id: pid, proj_node_flag: 'N', wbs_short_name: txt(t, 'WBS') || txt(t, 'OutlineNumber') || uid, wbs_name: txt(t, 'Name'), parent_wbs_id: parent }); parentAt[lvl] = 'W' + uid; parentAt.length = lvl + 1; sumAttrs += kidsOf(t, 'ExtendedAttribute').length; continue; }
     leaf.add(uid);
+    for (const e of kidsOf(t, 'ExtendedAttribute')) {
+      const fid = txt(e, 'FieldID'), v = txt(e, 'Value'), f = UDFT.get(fid), oc = OCT.get(fid); if (v === '') continue;
+      if (f) {
+        const kind = f.logical_data_type, row = { udf_type_id: f.udf_type_id, fk_id: uid, proj_id: pid, udf_date: '', udf_number: '', udf_text: '', udf_code_id: '' };
+        if (kind === 'FT_FLOAT' && Number.isFinite(+v)) row.udf_number = String(+v); else if (kind !== 'FT_TEXT' && xerDate(v)) row.udf_date = xerDate(v); else row.udf_text = v;
+        UDFV.push(row);
+      }
+      else if (oc) { const c = oc.byValue.get(v); if (c) TAK.push({ task_id: uid, actv_code_type_id: oc.type.actv_code_type_id, actv_code_id: c.actv_code_id, proj_id: pid }); else badCode++; }
+    }
     const dur = hoursOf(txt(t, 'Duration')), rem = txt(t, 'RemainingDuration') ? hoursOf(txt(t, 'RemainingDuration')) : dur;
     const pct = +txt(t, 'PercentComplete') || 0;
     const aS = xerDate(txt(t, 'ActualStart')), aF = xerDate(txt(t, 'ActualFinish'));
@@ -92,9 +123,13 @@ export function mspxmlToTables(text) {
   if (dropped) unmapped.add(dropped + ' link(s) to or from summary tasks');
   for (const r of kidsOf(kid(P, 'Resources'), 'Resource')) { if (!txt(r, 'Name')) continue; RSRC.push({ rsrc_id: txt(r, 'UID'), rsrc_short_name: txt(r, 'Initials') || txt(r, 'Name'), rsrc_name: txt(r, 'Name'), rsrc_type: txt(r, 'Type') === '0' ? 'RT_Mat' : txt(r, 'Type') === '2' ? 'RT_Equip' : 'RT_Labor', def_qty_per_hr: txt(r, 'MaxUnits') || '1' }); }
   for (const a of kidsOf(kid(P, 'Assignments'), 'Assignment')) if (leaf.has(txt(a, 'TaskUID')) && RSRC.some(r => r.rsrc_id === txt(a, 'ResourceUID'))) TR.push({ taskrsrc_id: txt(a, 'UID'), task_id: txt(a, 'TaskUID'), proj_id: pid, rsrc_id: txt(a, 'ResourceUID'), target_qty_per_hr: txt(a, 'Units') || '1' });
+  for (const r of kidsOf(kid(P, 'Resources'), 'Resource')) resAttrs += kidsOf(r, 'ExtendedAttribute').length;
+  if (sumAttrs) unmapped.add(sumAttrs + ' extended attribute value(s) on summary tasks (user fields are read on activities only)');
+  if (resAttrs) unmapped.add(resAttrs + ' extended attribute value(s) on resources');
+  if (badCode) unmapped.add(badCode + ' outline code value(s) not in their code\'s value list (skipped)');
   if (otherBaselines) unmapped.add('baselines 1-10 on ' + otherBaselines + ' activities (only baseline 0 is read, as the baseline start / finish)');
   const px = { header: { raw: 'ERMHDR\tMSP XML\t\tProject\t\t\t\tMS Project XML\t', version: 'MSP XML ' + (txt(P, 'SaveVersion') || ''), date: '', kind: 'Project', user: '', db: '', dbName: '', product: 'MS Project XML', currency: txt(P, 'CurrencyCode') },
-    tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED.filter(r => leaf.has(r.pred_task_id)), TASKRSRC: TR }) };
+    tables: tables({ CALENDAR: CAL, PROJECT, SCHEDOPTIONS: SCHED, PROJWBS: WBS, RSRC, TASK, TASKPRED: PRED.filter(r => leaf.has(r.pred_task_id)), TASKRSRC: TR, UDFTYPE: [...UDFT.values()], UDFVALUE: UDFV, ACTVTYPE: [...OCT.values()].map(o => o.type), ACTVCODE: ACV, TASKACTV: TAK }) };
   return { px, unmapped: [...unmapped] };
 }
 
@@ -104,7 +139,27 @@ export function mspxmlToProject(text, opts = {}) {
   meta.source = 'MSP XML'; meta.unmapped = unmapped;
   for (const u of unmapped) meta.warnings.push('not mapped: ' + u);
   project.note = project.note.replace('Imported from XER', 'Imported from MS Project XML');
+  const f49 = userFieldsExt(px, meta.taskIdMap || {});
+  if (f49) project.ext = { ...(project.ext || {}), F49: f49 };
   return { project, meta, px };
+}
+
+// The user fields of the UDF tables as the F49 model: the code is the label made safe (letters, digits, _; a standard field name gets "_"), the type
+// follows the UDF type, the values sit on the activity ID. A number field with text in it is skipped, as the Spider import does.
+function userFieldsExt(px, idOf) {
+  const T = (n) => (px.tables[n] && px.tables[n].rows) || [], seen = new Set(STANDARD.map(s => s.toLowerCase())), fields = [], by = new Map(), values = {};
+  for (const t of T('UDFTYPE')) {
+    let code = t.udf_type_label.replace(/[^A-Za-z0-9_]/g, '_'); if (/^[^A-Za-z_]/.test(code)) code = 'F_' + code; while (seen.has(code.toLowerCase())) code += '_';
+    seen.add(code.toLowerCase());
+    const f = { code, name: t.udf_type_label, type: t.logical_data_type === 'FT_FLOAT' ? 'number' : /^FT_(START|END)/.test(t.logical_data_type) ? 'date' : 'text', options: [], byFormula: false, formula: '', sumToPhase: '', signal: false, monteCarlo: false, useInRisk: false, changeInTables: false };
+    fields.push(f); by.set(t.udf_type_id, f);
+  }
+  for (const v of T('UDFVALUE')) {
+    const f = by.get(v.udf_type_id), id = idOf[v.fk_id]; if (!f || id == null) continue;
+    const raw = f.type === 'number' ? v.udf_number : f.type === 'date' ? v.udf_date.slice(0, 10) : v.udf_text; if (raw === '') continue;
+    (values[id] = values[id] || {})[f.code] = f.type === 'number' ? Number(raw) : raw;
+  }
+  return fields.length ? { fields, values, renames: {} } : null;
 }
 
 // ------------------------------------------------------------ writer (inverse of mspxmlToTables)
@@ -119,7 +174,9 @@ export function mspxmlToProject(text, opts = {}) {
 // Conventions, so the round trip is exact: a leaf task's <WBS> holds its P6 activity ID (the reader takes the activity ID from
 // it); a WBS summary's <WBS> holds the P6 WBS short name. MSP has no level-of-effort or WBS-summary activity type, no
 // secondary constraint and no external (inter-project) links: those are written as plain tasks / left out and named in
-// report.warnings ({ code, ids }). P6 'Start On' / 'Finish On' go out as Must Start On / Must Finish On.
+// report.warnings ({ code, ids }). P6 'Start On' / 'Finish On' go out as Must Start On / Must Finish On. User fields and activity codes (UDF / ACTV
+// tables) are read from MS Project XML but not written back: MS Project binds an ExtendedAttribute to a numbered field slot (FieldID) that is not
+// verified here, so they are named in the 'msp-udf' warning.
 const X = (v) => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 const E = (n, v) => (v == null || v === '' ? '' : '<' + n + '>' + X(v) + '</' + n + '>');
 const mdate = (v) => { const m = String(v || '').match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/); return m ? m[1] + 'T' + m[2] + ':00' : (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v + 'T00:00:00' : ''); };
@@ -179,6 +236,7 @@ export function writeMSPXML(px, { report, msp = {} } = {}) {
   const extOnly = T('TASKPRED').filter(r => (mine.has(r.task_id) !== mine.has(r.pred_task_id)));
   if (extOnly.length) { const code = new Map(tasks.map(t => [t.task_id, t.task_code])); warn('msp-ext-links', [...new Set(extOnly.map(r => code.get(r.task_id) || code.get(r.pred_task_id) || r.task_id))]); }
   const loeIds = tasks.filter(t => t.task_type === 'TT_LOE' || t.task_type === 'TT_WBS').map(t => t.task_code); warn('msp-loe', loeIds);
+  warn('msp-udf', [...T('UDFTYPE').filter(u => !u.table_name || u.table_name === 'TASK').map(u => u.udf_type_label || u.udf_type_name), ...T('ACTVTYPE').map(t => t.actv_code_type)]);
   const softCstr = tasks.filter(t => t.cstr_type === 'CS_MSO' || t.cstr_type === 'CS_MEO' || t.cstr_type2).map(t => t.task_code); warn('msp-constraint', softCstr);
 
   // Lags: P6 holds hours on its lag calendar (predecessor / successor / 24 h / project default); MS Project (and this reader) count a

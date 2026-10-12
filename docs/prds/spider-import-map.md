@@ -2,7 +2,7 @@
 
 Every table of a Spider file (JSON export keys, also what the native .sprj decoder emits) and where it goes in the app. Code: app/src/io/spiderModel.js (`SPIDER_IMPORT_MAP`, one test asserts every key of `sprjKnowledge.js` is listed). Calculated columns (Plan, Total, Pes, Exp, Opt) are never imported; the app recomputes them. Resource costs are not copied into F32 entries (the rate card already carries them).
 
-Totals: 19 schedule, 39 imported into models (31 + users, accessRights, accessRightsCont, areas, areasParams, pbs, pbsCont, pbsObjects), 103 parked.
+Totals: 19 schedule, 40 imported into models (31 + layouts, users, accessRights, accessRightsCont, areas, areasParams, pbs, pbsCont, pbsObjects), 102 parked. Test: `test:spider-import-tables`.
 
 ## Schedule (already imported before this work)
 
@@ -69,6 +69,7 @@ Totals: 19 schedule, 39 imported into models (31 + users, accessRights, accessRi
 | pbsObjects | F75 programme members: project code under its PBS node, no schedule file bound, so each reads as a failed row until the planner binds one (UNVERIFIED shape) |
 | teams | F51 teams |
 | performance | F34 performance archive: one period per input time, activity rows only (volume, work load, actual cost); F46 reads it as actual cost |
+| layouts | F72 Time x Location layouts (code and name only; PRD 18.13, shape assumed) |
 
 Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost = Cost, funding when negative); `activitiesCosts` / `assignsCosts` only the Fix and Hour inputs; `materialsCosts` Fix summed into the material price; user field values only for activities (ObjType O); `teams` -> ext.F51.teams, TeamCode of an assignment -> ext.F11.asg team; obs / rbs / mbs -> F21 manual structures (tree from Level), activities in them get `a.struct`. Extras over 400000 characters are dropped whole with a warning.
 
@@ -115,10 +116,10 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | reportsProbability | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
 | reportsProbabilityParams | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
 | reportsProbabilityFields | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
-| trendsProbability | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
-| trendsProbabilityFields | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
-| trendsVariance | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
-| trendsVarianceFields | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
+| trendsProbability | Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions |
+| trendsProbabilityFields | Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions |
+| trendsVariance | Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions |
+| trendsVarianceFields | Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions |
 | costsPeriods | time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export |
 | matSetsCosts | calculated roll-up (Plan / Total) of a structure or object; the app recomputes it |
 | userFieldsCalc | no window reads it yet; kept in the carried file for a lossless re-export |
@@ -163,11 +164,11 @@ Other details: `costs` -> F32 components (id sp_<code>, basis fixed, unit cost =
 | obsFields | column layout of a Spider table |
 | mbsCosts | calculated roll-up (Plan / Total) of a structure or object; the app recomputes it |
 | mbsFields | column layout of a Spider table |
-| monteCarlo | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
-| monteCarloCosts | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
-| monteCarloMaterials | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
-| monteCarloMatSets | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
-| monteCarloCenters | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
+| monteCarlo | Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions |
+| monteCarloCosts | Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions |
+| monteCarloMaterials | Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions |
+| monteCarloMatSets | Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions |
+| monteCarloCenters | Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions |
 | statistic | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
 | statisticCosts | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
 | statisticMaterials | results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows) |
@@ -186,6 +187,14 @@ Performance: `performanceCosts`, `performanceMaterials`, `performanceCenters` (p
 
 Parked with no import yet, and why (checked against the five road demo exports and every column list in `sprjKnowledge.js`): `resourcesPeriods`, `resourcesProduction`, `overTimes`, `resOverTimes` (F57 periods.js), `interruptions` (F69), `costsPeriods`, `materialsPeriods`, `risks`, `triggers` hold no rows in any export we have, so their column names are unknown; importing them would be guessing. Import each when a sample file with rows exists (the reader goes next to the `performance` block in spiderModel.js). Notes live on the project row and the activities and already come with the schedule import.
 Switch / Trigger already live on the activity (dph); `users` needs its own window.
+
+## PRD section 6 names and what loads (W-31, W-32, 13 Oct 2026)
+
+The parity PRD lists Spider's internal table names as "parked"; the JSON export and the .sprj decoder use the camelCase names of this page, and every line except `trend`, `typedescr` and `montecarlo` was already loaded. Crosswalk: `oper_cost` = activitiesCosts (F32), `res_cost` = resourcesCosts (F17 cost per hour; the rate card, not F32 entries), `costcenter` = costCenters (F58), `mat` / `oper_mat` = materials / activitiesMaterials (F59), `userfield` / `field` = userFields, userFieldsValues, fieldsEnumerableValues (F49), `assignteam` = teams and the TeamCode of assigns (F51, F11), `assignhier` = assignsHierarchy (schedule import). A native .sprj reaches the same models: `sprjToSpiderJSON` emits these tables and `spiderToProject` loads them (`test:spider-import-tables`, the 159-file probe pack, and a folder of 32 more local files).
+
+Still parked, on purpose: `monteCarlo` (10,000 sample rows per run: ObjCode, StructCode, DurPlanD, f_InArea) and `trendsProbability` / `trendsVariance` (heads only: f_UniId, Code, Name) are results of Spider's own run. F43 / F60 keep a stored run per saved version (`risk-result`, stamped with the schedule it ran on) and F62 builds its trend from those versions, so a loaded Spider run would carry a stamp that matches no day-grid schedule. `types`, `risks`, `triggers` hold no rows in any export we have (columns unknown). The 10,000 samples are a ready reference distribution for a future Monte Carlo parity card.
+
+Found on a real .sprj (a road project with an enumerable user field): the decoder read binary table-column bytes as enumerated values, the F49 piece went over the 400,000 character guard and the whole user-field model was dropped. `spiderModel.js` now skips an enumerated value that holds control characters or is longer than 200 characters and warns with the count (ASSUMED rule; the decoder itself is unchanged, its enum scan in `parseDictionaries` has no end marker for that file).
 
 ## Native .sprj decoder: what it reads, 10 Oct 2026
 
