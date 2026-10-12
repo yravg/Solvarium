@@ -70,6 +70,7 @@ jobs:
       - run: npm run test:ws-w1
       - run: npm run test:ws-w2
       - run: npm run test:ws-c04
+      - run: npm run test:ws-whytrace
       - run: npm run test:ws-c01
       - run: npm run test:ws-c02
       - run: npm run test:ws-c07
