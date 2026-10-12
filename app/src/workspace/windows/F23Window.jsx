@@ -5,6 +5,7 @@
 import React from 'react';
 import { limitStrip, dcmaBands, timeUnits, portfolioView, rebandTable, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, rebandRegister, RISK_CLASSES, newProjectPayload, NEW_PROJECT_TEMPLATES } from '../logic/projectProps.js';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, signed } from './c04kit.jsx';
+import { normDepth } from '../logic/undoHistory.js';
 
 export default function F23Window({ api, props }) {
   const t = api.t, app = api.app;
@@ -29,6 +30,7 @@ export default function F23Window({ api, props }) {
   const set = (patch) => setD(x => ({ ...x, ...patch }));
   const setRec = (patch) => setD(x => ({ ...x, rec: { ...x.rec, ...patch } }));
   const rows = floatRows(app), r = d.rec;
+  const logDepth = ((api.ext('F31') || {}).depth > 0) ? api.ext('F31').depth : 200; // the one logbook depth, kept with F31
   const cpm = app.baseline;
   const fin = app.spiderOn && app.spiderOn() && app.spiderHeadline ? (app.spiderHeadline('cpm') || {}).dur : cpm && cpm.makespanWd;
   const deadlineWd = d.target ? deadlineWdOf(p, dayOf(d.target, start)) : null;
@@ -152,6 +154,14 @@ export default function F23Window({ api, props }) {
               {['code', 'version', 'storage'].map(k => <label key={k} className="c4-field">{t('ws.props.' + k)}<input value={r.baseline[k]} onChange={(e) => setRec({ baseline: { ...r.baseline, [k]: e.target.value } })} /></label>)}
             </Sec>
           </div>
+          <Sec title={t('ws.props.more_hd')} testid="f23-more">
+            <div className="c4-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+              {[['defaultTeam', 'team'], ['keyNumber', 'key'], ['ifcPath', 'ifc'], ['currentUser', 'user']].map(([k, id]) => <label key={k} className="c4-field">{t('ws.props.m_' + id)}<input value={r[k]} onChange={(e) => setRec({ [k]: e.target.value })} data-testid={'f23-m-' + id} /></label>)}
+              <label className="c4-field">{t('ws.props.m_depth')}<input type="number" min="1" max="100000" defaultValue={logDepth} key={logDepth} onBlur={(e) => { if (+e.target.value !== logDepth) api.setExt('F31', { ...(api.ext('F31') || {}), depth: normDepth(e.target.value) }, t('ws.props.m_depth')); }} data-testid="f23-m-depth" /></label>
+            </div>
+            <Check checked={r.chat} onChange={(v) => setRec({ chat: v })} label={t('ws.props.m_chat')} testid="f23-m-chat" />
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.props.more_note')}</div>
+          </Sec>
           <Sec title={t('ws.props.dcma_hd')} testid="f23-dcma">
             <table className="c4-tbl"><thead><tr><th>{t('ws.props.dcma_metric')}</th><th className="n">{t('ws.props.band_pass')}</th><th className="n">{t('ws.props.band_warn')}</th><th>{t('ws.props.band_now')}</th></tr></thead>
               <tbody>{dcmaBands(p, app.baseline).map(b => <tr key={b.code} data-testid={'f23-dcma-' + b.code}><td>{b.name}</td><td className="n">{b.pass ?? '—'}</td><td className="n">{b.warn ?? '—'}</td><td><Chip kind={b.status === 'pass' ? 'good' : b.status === 'warn' ? 'warn' : b.status === 'fail' ? 'bad' : 'na'}>{b.status}</Chip> <span className="c4-key">{b.now}</span></td></tr>)}</tbody></table>

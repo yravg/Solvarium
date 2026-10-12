@@ -81,6 +81,9 @@ const S = {
   // F09 Table engine
   'ws.f09.no_project': ['No project is open.', 'Tidak ada proyek yang terbuka.'],
   'ws.f09.view_activities': ['Activities', 'Aktivitas'], 'ws.f09.view_links': ['Links', 'Tautan'], 'ws.f09.view_resources': ['Resources', 'Sumber daya'], 'ws.f09.view_calendars': ['Calendars', 'Kalender'], 'ws.f09.view_assignments': ['Assignments', 'Penugasan'],
+  'ws.f09.view_costComponents': ['Cost components', 'Komponen biaya'], 'ws.f09.view_costCentres': ['Cost centres', 'Pusat biaya'], 'ws.f09.view_materials': ['Materials', 'Material'],
+  'ws.f09.uc_applied': ['Unit cost applied: money, quantity x unit cost', 'Biaya satuan dipakai: uang, kuantitas x biaya satuan'], 'ws.f09.uc_ignored': ['Unit cost ignored: the quantity before the unit cost', 'Biaya satuan diabaikan: kuantitas sebelum biaya satuan'],
+  'ws.f09.uc_applied_mark': ['x uc', 'x bs'], 'ws.f09.uc_ignored_mark': ['qty', 'kuant.'],
   'ws.f09.select_fields': ['Select fields...', 'Pilih isian...'], 'ws.f09.autofit_all': ['Autofit all', 'Paskan semua'], 'ws.f09.fill': ['Fill', 'Isi'], 'ws.f09.search': ['Search / replace', 'Cari / ganti'], 'ws.f09.filter': ['Filter...', 'Filter...'],
   'ws.f09.structure_tip': ['Group rows by WBS phase', 'Kelompokkan baris menurut fase WBS'], 'ws.f09.pending': ['{n} edit(s) pending', '{n} suntingan tertunda'], 'ws.f09.revert': ['Revert', 'Kembalikan'], 'ws.f09.apply': ['Apply & re-solve', 'Terapkan & hitung ulang'],
   'ws.f09.apply_label': ['Table edits ({n})', 'Suntingan tabel ({n})'], 'ws.f09.applied': ['{n} edit(s) applied as one undo step.', '{n} suntingan diterapkan sebagai satu langkah urung.'], 'ws.f09.apply_failed': ['Not applied: {e}', 'Tidak diterapkan: {e}'],
@@ -112,6 +115,7 @@ const S = {
   'ws.f09.exp_perhour': ['Per hour', 'Per jam'], 'ws.f09.exp_pervolume': ['Per volume unit', 'Per satuan volume'], 'ws.f09.exp_profile': ['Profile', 'Profil'],
   'ws.f09.cmp_current': ['From current', 'Dari saat ini'], 'ws.f09.cmp_baseline': ['From baseline', 'Dari baseline'], 'ws.f09.cmp_compared': ['From compared', 'Dari pembanding'], 'ws.f09.cmp_difference': ['Difference', 'Selisih'],
   'ws.f09.risk_probable': ['Probable', 'Paling mungkin'], 'ws.f09.risk_optimistic': ['Optimistic', 'Optimis'], 'ws.f09.risk_pessimistic': ['Pessimistic', 'Pesimis'],
+  'ws.f09.risk_critical': ['Critical', 'Kritis'], 'ws.f09.risk_target': ['Target', 'Target'], 'ws.f09.risk_prob3': ['Probability, 3 scenarios', 'Probabilitas, 3 skenario'], 'ws.f09.risk_probMC': ['Probability, Monte Carlo', 'Probabilitas, Monte Carlo'], 'ws.f09.risk_mcOptExpPess': ['Monte Carlo (Opt-Exp-Pess)', 'Monte Carlo (Opt-Exp-Pes)'],
   'ws.f09.chooser_note': ['Columns, widths and modifiers are kept per table and saved with a layout (Selector bar & layouts).', 'Kolom, lebar, dan pengubah disimpan per tabel dan ikut tersimpan dalam tata letak (Bilah pemilih & tata letak).'],
   'ws.f09.show_close': ['Show and close', 'Tampilkan dan tutup'], 'ws.f09.col_title': ['Column title in this table (blank = field name)', 'Judul kolom di tabel ini (kosong = nama isian)'],
 
@@ -201,6 +205,7 @@ const S = {
   'ws.f49.not_now': ['Not now', 'Nanti saja'], 'ws.f49.migrate': ['Migrate to "Discipline"', 'Migrasikan ke "Discipline"'], 'ws.f49.l_migrate': ['Activity codes to user field Discipline', 'Kode aktivitas ke isian pengguna Discipline'], 'ws.f49.migrated': ['Discipline created from the activity codes.', 'Discipline dibuat dari kode aktivitas.'],
   'ws.f49.code': ['Code', 'Kode'], 'ws.f49.name': ['Name', 'Nama'], 'ws.f49.type': ['Type', 'Tipe'], 'ws.f49.formula': ['Formula', 'Rumus'],
   'ws.f49.t_text': ['text', 'teks'], 'ws.f49.t_number': ['number', 'angka'], 'ws.f49.t_date': ['date', 'tanggal'], 'ws.f49.t_enum': ['enumerated', 'enumerasi'], 'ws.f49.t_signal': ['signal', 'sinyal'],
+  'ws.f49.t_color': ['colour', 'warna'], 'ws.f49.t_link': ['link', 'tautan'], 'ws.f49.t_note': ['note', 'catatan'], 'ws.f49.use_in_comparison': ['Use in comparison', 'Pakai dalam perbandingan'],
   'ws.f49.role_switch': ['switch state', 'status sakelar'], 'ws.f49.role_cost': ['cost component', 'komponen biaya'], 'ws.f49.role': ['Role', 'Peran'],
   'ws.f49.no_fields': ['No user fields yet.', 'Belum ada isian pengguna.'], 'ws.f49.new_field': ['New field', 'Isian baru'], 'ws.f49.duplicate': ['Duplicate', 'Gandakan'], 'ws.f49.delete': ['Delete', 'Hapus'],
   'ws.f49.l_delete': ['Delete user field {c}', 'Hapus isian pengguna {c}'], 'ws.f49.n_fields': ['{n} fields · unlimited', '{n} isian · tanpa batas'], 'ws.f49.rollup': ['Roll-up of {c} to phases ({m})', 'Akumulasi {c} ke fase ({m})'],

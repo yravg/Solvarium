@@ -5,6 +5,7 @@
 import React from 'react';
 import * as RM from '../logic/resModel.js';
 import * as CR from '../logic/crews.js';
+import { planContext } from '../logic/plan.js';
 import { S, mono, useLive, Btn, Pill, Tabs, NumCell, TextCell, Check, Sel, n0, n1, n2, saveProject } from './c05ui.jsx';
 
 export default function F51Window({ api, props }) {
@@ -198,6 +199,16 @@ function Skills({ api, p, t, skills, crews, save, err, setMsg, initial }) {
   };
   const remove = () => { const r = CR.removeSkill(api.project(), sk.code); if (r.error) return err(r.error); save(r.project, t('ws.f51.skill_removed')); setSel(null); };
   const cur = p.currency || '';
+  // the priority order by a field and the skill fixing by WBS (project rules)
+  const ord = CR.skillOrder(p), fixed = CR.skillFixing(p), pc = planContext(api.app);
+  const [lvl, setLvl] = React.useState(fixed ? String(fixed.level) : '');
+  React.useEffect(() => { setLvl(fixed ? String(fixed.level) : ''); }, [p]);
+  const lvlN = lvl.trim() !== '' && Number.isInteger(+lvl) && +lvl >= 0 ? +lvl : undefined;
+  const opts = { level: lvlN, starts: pc.run ? new Map([...pc.run.rows].map(([c, r]) => [c, r.S])) : undefined };
+  const fixPlan = pc.run && p.spiderSource ? CR.fixSkillsPlan(p, pc.assigned, opts) : null;
+  const setOrd = (patch) => { const r = CR.setSkillOrder(api.project(), { ...ord, ...patch }); if (r.error) return err(r.error); save(r.project, t('ws.f51.order_label')); };
+  const saveLvl = () => { const r = CR.setSkillFixing(api.project(), lvl.trim() === '' ? null : lvl); if (r.error) return err(r.error); save(r.project, t('ws.f51.fix_label')); };
+  const doFix = () => { const r = CR.fixSkills(api.project(), pc.assigned, opts); if (r.error) return err(r.error); save(r.project, t('ws.f51.fix_done', { n: r.fixed })); };
   return (
     <>
       <div style={{ ...S.card, width: 300, flexShrink: 0, padding: 10, display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto' }} data-testid="f51-skills">
@@ -212,6 +223,31 @@ function Skills({ api, p, t, skills, crews, save, err, setMsg, initial }) {
         ))}
       </div>
       <div style={{ flex: 1, minWidth: 0, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ ...S.card, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="f51-skill-rules">
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={S.lbl}>{t('ws.f51.order_title')}</span>
+            <label style={{ fontSize: 12 }}><Check checked={ord.use} onChange={v => setOrd({ use: v })} testid="f51-order-use" /> {t('ws.f51.order_use')}</label>
+            <Sel value={ord.field} onChange={v => setOrd({ field: v })} width={150} testid="f51-order-field" options={[{ value: 'code', label: t('ws.f51.order_code') }, { value: 'name', label: t('ws.f51.order_name') }]} />
+            <Sel value={ord.asc ? 'asc' : 'desc'} onChange={v => setOrd({ asc: v === 'asc' })} width={120} testid="f51-order-dir" options={[{ value: 'asc', label: t('ws.f51.order_asc') }, { value: 'desc', label: t('ws.f51.order_desc') }]} />
+          </div>
+          <div style={S.sub}>{t('ws.f51.order_note')}</div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={S.lbl}>{t('ws.f51.fix_title')}</span>
+            <label style={S.sub}>{t('ws.f51.fix_level')} <input value={lvl} onChange={e => setLvl(e.target.value)} data-testid="f51-fix-level" style={{ ...S.input, ...S.num, width: 48 }} /></label>
+            <Btn disabled={lvl === (fixed ? String(fixed.level) : '')} onClick={saveLvl} testid="f51-fix-save">{t('ws.f51.fix_save')}</Btn>
+            <Btn kind="primary" disabled={!fixPlan || !fixPlan.rows.length} onClick={doFix} testid="f51-fix-run">{t('ws.f51.fix_run')}</Btn>
+          </div>
+          {fixPlan ? (fixPlan.rows.length ? (
+            <>
+              <div style={S.sub} data-testid="f51-fix-preview">{t('ws.f51.fix_preview', { n: fixPlan.rows.length, c: fixPlan.rows.filter(r => r.changed).length })}</div>
+              {fixPlan.phases.length ? (
+                <table style={{ borderCollapse: 'collapse', fontSize: 12 }} data-testid="f51-fix-phases">
+                  <thead><tr>{['phase', 'skill', 'res', 'acts', 'changed'].map((k, i) => <th key={k} style={{ ...S.th, textAlign: i > 2 ? 'right' : 'left' }}>{t('ws.f51.fix_th_' + k)}</th>)}</tr></thead>
+                  <tbody>{fixPlan.phases.map(g => <tr key={g.phase + '|' + g.pool} style={{ borderTop: '1px solid var(--track)' }}><td style={S.td}>{g.phase}</td><td style={S.td}>{g.pool}</td><td style={S.td}>{g.res}</td><td style={{ ...S.td, ...S.num }}>{g.acts.length}</td><td style={{ ...S.td, ...S.num }}>{g.changed}</td></tr>)}</tbody>
+                </table>) : null}
+            </>) : <div style={S.sub}>{t('ws.f51.fix_nothing')}</div>) : <div style={S.sub} data-testid="f51-fix-none">{t('ws.f51.fix_none')}</div>}
+          <div style={S.sub}>{t('ws.f51.fix_assumed')}</div>
+        </div>
         {sk && d ? (
           <>
             <div style={{ ...S.card, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="f51-skill-editor">

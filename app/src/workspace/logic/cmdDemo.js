@@ -64,7 +64,7 @@ export const NIGHTLY = [
   'PROJSETSCHED (TYPE : OPTIM, DIRFORW : N, PRIOR : AsapStart);   // backward scheduling is not modelled: warning 1',
   'PROJCALCSCHEDRES ();',
   'PROJCALCCOST ();',
-  'PROJSAVEWITHOUTCOSTS ();   // a shortened version: warning 2',
+  'PROJSETSCHEDCOST (FX);   // cost components for levelling are kept, not used: a shortened version, warning 2',
   'CLOSEALL ();', ''].join('\n');
 /** the monthly control: baseline, progress from the monitoring file, recalculation, trend */
 export const MONTHLY = [
