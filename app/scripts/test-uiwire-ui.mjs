@@ -156,6 +156,49 @@ console.log('Scenarios');
   await pg.context().close();
 }
 
+// ---------------------------------------------------------------- PNG / JPEG / PDF export entry points (F12)
+console.log('F12 picture exports');
+{
+  const pg = await page();
+  await open(pg, 'F12');
+  const magic = { png: [0x89, 0x50, 0x4e, 0x47], jpeg: [0xff, 0xd8, 0xff], pdf: [0x25, 0x50, 0x44, 0x46] };
+  for (const f of ['png', 'jpeg', 'pdf']) {
+    await pg.click('[data-testid="f12-fmt-' + f + '"]'); await pg.waitForTimeout(300);
+    const dl = pg.waitForEvent('download', { timeout: 30000 });
+    await pg.click('[data-testid="f12-export"]');
+    const d = await dl.catch(() => null);
+    const fs = await import('node:fs');
+    const b = d ? fs.readFileSync(await d.path()) : Buffer.alloc(0);
+    ok(!!d && magic[f].every((x, i) => b[i] === x) && b.length > 500, f + ' export downloads a real file (' + (d && d.suggestedFilename()) + ', ' + b.length + ' bytes)');
+  }
+  await pg.context().close();
+}
+
+// ---------------------------------------------------------------- F43 risk parameter picker
+console.log('F43 parameter picker');
+{
+  const pg = await page();
+  await open(pg, 'F43', { tab: 'analyze' });
+  await pg.waitForSelector('[data-testid="f43-picker"]');
+  const n0 = await pg.locator('[data-testid^="f43-chosen-"]').count();
+  const adds = pg.locator('[data-testid^="f43-add-"]:not([disabled])');
+  const nAdd = await adds.count();
+  ok(nAdd >= 1, 'picker lists addable parameters (' + nAdd + ')');
+  if (nAdd) {
+    const id = (await adds.first().getAttribute('data-testid')).slice('f43-add-'.length);
+    await adds.first().click(); await pg.waitForTimeout(300);
+    ok(await pg.locator('[data-testid="f43-chosen-' + id + '"]').count() === 1 && await pg.locator('[data-testid^="f43-chosen-"]').count() === n0 + 1, 'Add puts ' + id + ' in the chosen list (' + n0 + ' -> ' + (n0 + 1) + ')');
+    ok(await pg.locator('[data-testid="f43-add-' + id + '"]').isDisabled(), 'an added parameter cannot be added twice');
+    await pg.click('[data-testid="f43-rm-' + id + '"]'); await pg.waitForTimeout(300);
+    ok(await pg.locator('[data-testid^="f43-chosen-"]').count() === n0, 'Remove takes it out again');
+  }
+  await pg.selectOption('[data-testid="f43-groups"]', { index: 1 }).catch(() => {}); await pg.waitForTimeout(200);
+  ok(await pg.locator('[data-testid^="f43-item-"]').count() >= 1, 'group filter keeps a non-empty list');
+  await pg.click('[data-testid="f43-run"]'); await pg.waitForTimeout(800);
+  ok(await pg.locator('[data-testid="f43-results"]').count() === 1, 'Analyze shows the results section');
+  await pg.context().close();
+}
+
 console.log(errors.length ? '\npage errors:\n' + errors.slice(0, 8).join('\n') : '\nno page errors');
 if (errors.length) fails++;
 await browser.close();
