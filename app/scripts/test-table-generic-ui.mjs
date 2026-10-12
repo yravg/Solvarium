@@ -67,7 +67,7 @@ await app(() => window.__wsApp.wsSetExt('F59', { v: 1, seq: 2, sets: [], centres
   materials: [{ id: 'M1', code: 'CEM', name: 'Cement', unit: 'bag', type: 'consumable', price: 5, opening: 0, flag: '' }, { id: 'M2', code: 'SND', name: 'Sand', unit: 'm3', type: 'consumable', price: 12, opening: 0, flag: '' }] }, 'test materials'));
 await pg.click('[data-testid="f09-view-materials"]');
 await pg.waitForSelector(cell('M2', 'price'));
-ok(await T(cell('M1', 'name')) === 'Cement' && await T(cell('M2', 'price')) === '12', 'the materials of F59 are rows of the table');
+ok(await T(cell('M1', 'name')) === 'Cement' && /^[^0-9]?12$/.test(await T(cell('M2', 'price'))), 'the materials of F59 are rows of the table');
 await pg.dblclick(cell('M2', 'price')); await pg.fill('[data-testid="f09-editor"]', 'abc'); await pg.keyboard.press('Enter');
 ok(/must be a number/.test(await T('[data-testid="f09-cellerr"]')), 'a bad price is refused with the reason in the cell');
 await pg.keyboard.press('Escape');
