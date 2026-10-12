@@ -5,6 +5,9 @@
 // agent.js (matchQuery / resolveEditIntent / parseStructural). The catalog is
 // the one from the Python "Scheduling Agents" backend (templates.py) plus the
 // AIRL-only commands (leveling, optimizer, DCMA, housekeeping, summaries).
+// The planner-job pack (templatePack.js, ten categories, title + prompt + route) is appended to the same list below.
+
+import { PACK_CATEGORIES, PACK_TEMPLATES, fillTemplate } from './templatePack.js';
 
 export const CATEGORY_LABELS = {
   edit: 'Edit schedule',
@@ -15,9 +18,10 @@ export const CATEGORY_LABELS = {
   analysis: 'Analysis & health',
   command: 'Engine commands',
   help: 'Help',
+  ...PACK_CATEGORIES,
 };
 
-export const QUERY_TEMPLATES = [
+const CATALOG_TEMPLATES = [
   {
     id: "lag-after-every", category: "edit", priority: 100,
     description: "Add lag days on outgoing relationships after every matching activity.",
@@ -664,6 +668,8 @@ export const QUERY_TEMPLATES = [
   },
 ];
 
+export const QUERY_TEMPLATES = [...CATALOG_TEMPLATES, ...PACK_TEMPLATES];
+
 const BY_ID = new Map(QUERY_TEMPLATES.map(t => [t.id, t]));
 export function allTemplateIds() { return QUERY_TEMPLATES.map(t => t.id); }
 
@@ -728,11 +734,11 @@ export function classifyQuery(message, ctx = {}) {
   };
 }
 
-/** Templates grouped by category for the in-chat "templates" help card. */
-export function templateGroups() {
+/** Templates grouped by category for the in-chat "templates" help card. With a project, the pack prompts come back filled with its real phase, activity and resource. */
+export function templateGroups(project) {
   const out = [];
   for (const cat of Object.keys(CATEGORY_LABELS)) {
-    const items = QUERY_TEMPLATES.filter(t => t.category === cat);
+    const items = QUERY_TEMPLATES.filter(t => t.category === cat).map(t => (project && t.text ? { ...t, examples: [fillTemplate(t, project).text] } : t));
     if (items.length) out.push({ category: cat, label: CATEGORY_LABELS[cat], items });
   }
   return out;

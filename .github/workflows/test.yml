@@ -55,6 +55,7 @@ jobs:
       - run: npm run test:agent-insights
       - run: npm run test:agent-memory
       - run: npm run test:agent-memory-wire
+      - run: npm run test:agent-templates
       - run: npm run test:agent-roster
       - run: npm run test:system-one
       - run: npm run test:shell
