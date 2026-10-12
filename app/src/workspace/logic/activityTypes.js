@@ -7,6 +7,7 @@
 //   a.load       { [resource]: % }          workload of an assignment, 100 when absent (Spider assigns.Load)
 //   a.durH       exact hours of a Productivity activity (the day grid keeps whole days; the minute CPM schedules these hours)
 //   a.scalable, a.keyVol, a.fixedCost       Spider MultSpend, key volume, a fixed cost on the activity (a milestone's payment)
+//   a.satellite  a Hammock that follows its main activity incl. its interruptions (Spider f_IsSatellite, ACT-005; satelliteMain)
 // A Hammock is the day grid's level-of-effort kind (a.kind = 'LOE': never drives, start from SS / FS predecessors, finish from FF / SF ones),
 // which is what the Spider minute CPM does with DPH Hammock (analysis/parity/timeCpm.js). A Productivity activity's duration is
 //   Duration[Rem] = Volume[Rem] / sum over assignments (Prod x Number x Load / 100)          (Spider SCH-008)
@@ -63,6 +64,14 @@ export function hammockProblem(project, a) {
   return fin ? null : `Abort: hammock ${a.id} has no finish condition. Add an FF or SF link into it or an NLT date.`;
 }
 
+// ACT-005 satellite hammock (a.satellite, Spider f_IsSatellite): it follows its main activity, interruptions included. ASSUMED, as in
+// analysis/parity/network.js: the main is the one non-hammock activity every link of the satellite comes from; null otherwise.
+export function satelliteMain(project, a) {
+  const ids = a && a.satellite ? [...new Set((a.preds || []).map(p => p.id))] : [];
+  const m = ids.length === 1 ? project.activities.find(x => x.id === ids[0]) : null;
+  return m && dphOf(m) !== 'Hammock' ? m : null;
+}
+
 // ---------------------------------------------------------------- edits (project -> { project } | { error })
 const mapAct = (project, id, fn) => {
   let hit = false;
@@ -86,7 +95,7 @@ export function setType(project, id, type) {
   const p = mapAct(project, id, (a) => {
     const was = dphOf(a);
     a.dph = type;
-    if (type !== 'Hammock') delete a.kind;
+    if (type !== 'Hammock') { delete a.kind; delete a.satellite; }
     if (type === 'Hammock') a.kind = 'LOE';
     if (type === 'Milestone' || type === 'Switch' || type === 'Trigger') { a.dur = 0; delete a.durH; }
     if (type === 'Duration') { if (!(a.dur > 0)) a.dur = 1; if (was === 'Productivity') delete a.durH; }
@@ -121,8 +130,10 @@ export function setQuantity(project, id, res, q) {
   return p ? finish(project, p, [id]) : { error: 'no activity ' + id };
 }
 export function setFlags(project, id, flags) {
+  const cur = project.activities.find(x => x.id === id);
+  if (flags.satellite && cur && dphOf(cur) !== 'Hammock') return { error: id + ' is not a Hammock: only a hammock can be a satellite of its main activity' };
   const p = mapAct(project, id, (a) => {
-    for (const k of ['scalable', 'keyVol']) if (k in flags) { if (flags[k]) a[k] = true; else delete a[k]; }
+    for (const k of ['scalable', 'keyVol', 'satellite']) if (k in flags) { if (flags[k]) a[k] = true; else delete a[k]; }
     if ('fixedCost' in flags) { if (n(flags.fixedCost) > 0) a.fixedCost = n(flags.fixedCost); else delete a.fixedCost; }
     return a;
   });
@@ -159,6 +170,7 @@ function mirror(before, p, ids) {
     const v = volumeOf(a);
     if (a.vol) { row.VolPlan = round6(v.plan); if (v.done > 0) row.VolDone = round6(v.done); else delete row.VolDone; if (v.unit) row.Unit = v.unit; else delete row.Unit; }
     if (a.scalable) row.MultSpend = 'Yes'; else delete row.MultSpend;
+    if (a.satellite) row.f_IsSatellite = 'Yes'; else if (row.f_IsSatellite !== undefined) row.f_IsSatellite = 'No';
     const req = a.req || {}, prevReq = (before.activities.find(x => x.id === id) || {}).req || {};
     for (const as of src.assigns || []) {
       if (String(as.OperCode) !== id) continue;

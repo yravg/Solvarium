@@ -12,7 +12,7 @@
 //   * the day grid (engine.js, AIRL) places every activity in one piece: interruptions by the levelling need the Spider calculation;
 //     a continuous activity takes working days in a row there, never around a weekend or a holiday (ENG-016, engine.js noSplit).
 import { cloneSrc, actRowOf, hpdOf } from './c02common.js';
-import { hpdFor } from './activityTypes.js';
+import { hpdFor, satelliteMain } from './activityTypes.js';
 
 const n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 const r6 = (x) => String(+(+x).toFixed(6));
@@ -46,7 +46,8 @@ export function setStages(project, id, stages) {
   return { project: mirror(project, p, id) };
 }
 export function setOptions(project, opt) {
-  const v = { mode: ['off', 'allow', 'restrict'].includes(opt.mode) ? opt.mode : 'off', restrictH: n(opt.restrictH) };
+  // minChunk / minChunkUnit: the project-wide "continuous performance not less than" (Spider WORKMIN); the larger of it and the activity's applies
+  const v = { mode: ['off', 'allow', 'restrict'].includes(opt.mode) ? opt.mode : 'off', restrictH: n(opt.restrictH), ...(n(opt.minChunk) > 0 ? { minChunk: n(opt.minChunk), minChunkUnit: opt.minChunkUnit === 'Day' ? 'Day' : 'Hour' } : {}) };
   const p = { ...project, ext: { ...(project.ext || {}), F69: { ...((project.ext || {}).F69 || {}), options: v } } };
   if (!p.spiderSource) return { project: p };
   const src = cloneSrc(p.spiderSource);
@@ -102,6 +103,18 @@ export function interrupterLinkError(project, candidate, run) {
 export function stageGapsDays(project, a, startDay, E) {
   const pc = stagePiecesDays(project, a, startDay, E);
   return pc ? pc.slice(1).map((q, k) => ({ x0: pc[k].f, x1: q.s })).filter(g => g.x1 > g.x0) : [];
+}
+// the pauses of an interruptible activity the levelling split (res.pieces of a levelled plan: the day grid or the Spider minute leveller), in day indices [{ x0, x1 }]
+export function pieceGapsDays(res, id) {
+  const pc = res && res.pieces && res.pieces[id];
+  return pc ? pc.slice(1).map((q, k) => ({ x0: pc[k][1], x1: q[0] })) : [];
+}
+// the pauses the Gantt cuts out of the bar of `a` (dd = the Gantt's day-grid run: S, F, kind, res): its own planned stages and levelled pieces; a satellite hammock
+// (ACT-005) takes those of its main activity, clipped to its own bar
+export function pauseGapsDays(project, a, dd, E) {
+  const m = satelliteMain(project, a), s = m || a;
+  const gaps = [...(s.intr && s.intr.stages && dd.S[s.id] != null ? stageGapsDays(project, s, dd.S[s.id], E) : []), ...(dd.kind === 'airl' ? pieceGapsDays(dd.res, s.id) : [])];
+  return m ? gaps.filter(g => g.x1 > dd.S[a.id] && g.x0 < dd.F[a.id]).map(g => ({ x0: Math.max(g.x0, dd.S[a.id]), x1: Math.min(g.x1, dd.F[a.id]) })) : gaps;
 }
 // hours of a stage (volume share x the work hours) and its lag, for the stage table
 export function stageRows(project, a) {

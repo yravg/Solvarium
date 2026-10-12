@@ -18,7 +18,7 @@
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { spiderSummary } from './spiderFloats.js';
-import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag, capacityAt } from './spiderRsc.js';
+import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag, capacityAt, hammockBooking, HAMMOCK_MODES, calOfRun } from './spiderRsc.js';
 import { spiderOptimize } from './spiderOptimize.js';
 import { dragMap } from './rscDragCore.js';
 import { wdBefore } from '../../engine/engine.js';
@@ -40,8 +40,9 @@ const cleanTeams = (t) => {
   if (!t || typeof t !== 'object') return null;
   const out = {};
   for (const [code, d] of Object.entries(t)) {
-    const teams = d && Array.isArray(d.teams) ? d.teams.filter(x => x && typeof x.id === 'string' && Array.isArray(x.members) && x.members.length && x.members.every(m => m && typeof m.res === 'string' && fin(m.units) && m.units > 0)
-      && (x.lag === undefined || (fin(x.lag) && x.lag >= 0)) && (x.priority === undefined || fin(x.priority))) : [];
+    const teams = d && Array.isArray(d.teams) ? d.teams.filter(x => x && typeof x.id === 'string' && Array.isArray(x.members) && x.members.length && x.members.every(m => m && typeof m.res === 'string' && fin(m.units) && m.units > 0 && (m.prod === undefined || (fin(m.prod) && m.prod > 0)))
+      && (x.lag === undefined || (fin(x.lag) && x.lag >= 0)) && (x.priority === undefined || fin(x.priority))
+      && (x.calendar === undefined || (typeof x.calendar === 'string' && x.calendar)) && (x.share === undefined || (fin(x.share) && x.share >= 0))) : [];
     if (teams.length) out[code] = { teams, ...(fin(d.volume) ? { volume: d.volume } : {}), ...(Number.isInteger(d.maxTeams) && d.maxTeams > 0 ? { maxTeams: d.maxTeams } : {}) };
   }
   return Object.keys(out).length ? out : null;
@@ -53,6 +54,7 @@ export function normalizeLevelOptions(o = {}) {
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
+    ...(HAMMOCK_MODES.includes(o.hammockMin) ? { hammockMin: o.hammockMin } : {}), // RCS-012, opt-in: the hammock minimum (reported on the run, never moves an activity)
     ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in (relative values have no source in the app)
     ...(cleanTeams(o.teams) ? { teams: cleanTeams(o.teams) } : {}), // ASG-003, opt-in (engine form, from F51 / F11)
     ...(cleanLimits(o.limits).length ? { limits: cleanLimits(o.limits) } : {}), // RCS-015, opt-in (the engine form: use per activity, periods in instants)
@@ -86,6 +88,7 @@ export function solveSpiderLevel(net, model, options) {
     res = b.best.res; variants = b.variants; picked = { field: b.best.field, direction: b.best.direction };
   } else res = solveSpiderRsc(net, model, { field: options.field, direction: options.direction, ...extra, ...(options.previous ? { previous: options.previous } : {}) });
   if (!res.ok) return { ok: false, error: res.error };
+  if (options.hammockMin) res.hammocks = hammockBooking(net, model, res, options.hammockMin); // RCS-012: after the variant is chosen, so every variant reports it
   // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
   const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
   const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen] }, { floats: false });
@@ -177,16 +180,19 @@ export function cpmForApp(project, analysis, { day0 }) {
 export function spiderUsage(project, run, day0) {
   const H = project.horizon, usage = {}, ev = {};
   for (const r of project.resources) { usage[r.id] = new Float32Array(H + 2); ev[r.id] = []; }
+  const hamUse = new Map((run.res.hammocks || []).map(h => [h.code, h.use.filter(u => u.units > 0)])); // RCS-012: a hammock books what its minimum gave it
   const bisect = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= x) lo = m + 1; else hi = m; } return lo; };
   run.net.tasks.forEach((t, i) => {
-    const r = run.rows.get(t.code), dem = run.model.demands.get(t.code);
-    const booked = (run.res.assigned && run.res.assigned[i]) || (dem ? dem.fixed : []);
-    if (!r || t.type === 'hammock' || !(r.F > r.S) || !booked.length) return;
-    const c = run.net.cals[t.cal];
+    const r = run.rows.get(t.code), dem = run.model.demands.get(t.code), hb = hamUse.get(t.code);
+    const booked = hb || (run.res.assigned && run.res.assigned[i]) || (dem ? dem.fixed : []);
+    if (!r || (t.type === 'hammock' && !hb) || !(r.F > r.S) || !booked.length) return;
+    const book = (a, b) => { for (const d of booked) if (ev[d.res]) ev[d.res].push([a, d.units], [b, -d.units]); };
+    const ps = run.res.pieces && run.res.pieces[i]; // an interrupted activity books its working pieces only (F69), not the pause between them
+    if (ps) { for (const [a, b] of ps) book(a, b); return; }
+    const c = calOfRun(run.net, run.res, i); // the team calendars join the activity calendar (ASG-003)
     for (let k = Math.max(0, bisect(c.starts, r.S) - 1); k < c.starts.length && c.starts[k] < r.F; k++) {
       const a = Math.max(c.starts[k], r.S), b = Math.min(c.ends[k], r.F);
-      if (b <= a) continue;
-      for (const d of booked) if (ev[d.res]) { ev[d.res].push([a, d.units], [b, -d.units]); }
+      if (b > a) book(a, b);
     }
   });
   for (const [rid, list] of Object.entries(ev)) {
@@ -233,5 +239,12 @@ export function levelledForApp(project, run, { day0 }) {
     }
   }
   const dc = project.calendars[project.defaultCal];
-  return { ok: true, mode: 'spider-rsc', S, F, makespan, makespanWd: dc ? wdBefore(dc, makespan) : makespan, usage, overloads, events, order };
+  // F69: the working pieces of an interrupted activity in day indices (end exclusive), the Gantt cuts the pauses out of the bar (IN.pieceGapsDays); only when a pause exists
+  const pieces = {};
+  run.net.tasks.forEach((t, i) => {
+    const ps = run.res.pieces && run.res.pieces[i], days = [];
+    for (const [a, b] of ps || []) { const x = dayStart(a, day0), y = dayEnd(a, b, day0, true), q = days[days.length - 1]; if (q && x <= q[1]) q[1] = Math.max(q[1], y); else days.push([x, y]); }
+    if (days.length > 1) pieces[t.code] = days;
+  });
+  return { ok: true, mode: 'spider-rsc', S, F, makespan, makespanWd: dc ? wdBefore(dc, makespan) : makespan, usage, overloads, events, order, ...(Object.keys(pieces).length ? { pieces } : {}) };
 }

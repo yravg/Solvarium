@@ -53,8 +53,9 @@ export const FLOW_STEPS = ['validate', 'durations', 'forward', 'backward', 'hamm
 export const PROFILE_DIFFS = ['calendar', 'float', 'finishLimit', 'lag', 'hammock', 'critical', 'progress', 'levelling'];
 
 // ---------------------------------------------------------------- F18
+export const HAMMOCK_MIN = ['off', 'zero', 'quantity', 'workload'];
 export const RCS_METHODS = ['standard', 'advanced', 'optimization', 'optimizationPlus', 'previous'];
-export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, field: 'start', direction: 'asc', budgetMs: 10000, minimizeParallel: false, effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
+export const RCS_DEFAULTS = Object.freeze({ method: 'standard', previousVersion: null, field: 'start', direction: 'asc', budgetMs: 10000, minimizeParallel: false, hammockMin: 'off', effectivePriority: false, phasePriority: false, teams: false, materials: false, funding: false, limits: [], levelRes: {}, showReport: true, showBefore: false, output: { detailed: false, compare: false } });
 export function normalizeRcsOptions(rec) {
   const r = rec && typeof rec === 'object' ? rec : {}, D = RCS_DEFAULTS;
   const levelRes = {};
@@ -63,6 +64,7 @@ export function normalizeRcsOptions(rec) {
     method: pick(r.method, RCS_METHODS, D.method), previousVersion: Number.isInteger(r.previousVersion) && r.previousVersion > 0 ? r.previousVersion : D.previousVersion, // Previous version (RCS-009): a version of this project (cutoff id); null = the plan on screen
     field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : D.budgetMs,
+    hammockMin: pick(r.hammockMin, HAMMOCK_MIN, D.hammockMin), // RCS-012: the hammock minimum under levelling (Spider profile), 'off' = hammocks book nothing
     minimizeParallel: r.minimizeParallel === true, effectivePriority: r.effectivePriority === true, phasePriority: r.phasePriority === true, teams: r.teams === true, // Spider RSC options (RCS-013, RCS-002, ASG-003), opt-in
     materials: r.materials === true, funding: r.funding === true, // stock balance (F59) and funding (F64) inside the leveller (RCS-004, RCS-015, MAT-003, FIN-002), opt-in
     limits: normalizeLimits(r.limits), // funding / material limits (RCS-015), opt-in
@@ -74,7 +76,7 @@ export function normalizeRcsOptions(rec) {
 /** the opt-in options of a Spider levelling, explicit so a run without them clears them (spiderLevelRun merges over the version's last levelling): spiderLevel.js normalizeLevelOptions drops the false ones */
 export const rcsLevelExtras = (rcs, limits = [], { phase = null, teams = null } = {}) => { // phase / teams: resolved from the project by levelRun.js
   const eff = rcs.effectivePriority === true, ph = rcs.phasePriority === true && phase ? phase : null;
-  return { minimizeParallel: rcs.minimizeParallel === true, limits, teams: rcs.teams === true ? teams : null, priorityModel: eff || ph ? { ...(eff ? { effective: true } : {}), ...(ph ? { phase: ph } : {}) } : null };
+  return { minimizeParallel: rcs.minimizeParallel === true, hammockMin: HAMMOCK_MIN.includes(rcs.hammockMin) && rcs.hammockMin !== 'off' ? rcs.hammockMin : null, limits, teams: rcs.teams === true ? teams : null, priorityModel: eff || ph ? { ...(eff ? { effective: true } : {}), ...(ph ? { phase: ph } : {}) } : null };
 };
 // which engine runs a method on the active profile; null = not in SchedMate. o.previous = a Spider plan is on screen to start from (Previous version)
 export function rcsMethod(method, profile, o = {}) {
@@ -91,7 +93,7 @@ export function rcsMethod(method, profile, o = {}) {
 // what the leveller honours, against Spider's list ('yes' modelled, 'no' not modelled; evidence in spiderRsc.js / HANDOFF.md)
 export const RCS_SUPPORT = {
   renewable: 'yes', crews: 'yes', skills: 'yes', resourceCalendars: 'yes', prior: 'yes', delayReason: 'yes', resourceDeps: 'yes', eventDriven: 'yes',
-  variableLoad: 'no', limits: 'yes', materials: 'yes', funding: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
+  variableLoad: 'no', limits: 'yes', materials: 'yes', funding: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', hammockMin: 'yes', teams: 'yes', previousVersion: 'yes',
 };
 
 const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVER' };

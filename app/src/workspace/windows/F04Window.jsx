@@ -62,6 +62,7 @@ export default function F04Window({ api, props }) {
   const span = a && type === 'Hammock' && result ? result.rows.get(a.id) : null;
   const spanHours = span ? (kind === 'spider' ? spiderSpanHours(result, a.id) : (span.F - span.S) > 0 ? E.wdBetween(project.calendars[a.cal || project.defaultCal], span.S, span.F) * hpd : 0) : 0;
   const hamProblem = a && type === 'Hammock' ? AT.hammockProblem(project, a) : null;
+  const satMain = a ? AT.satelliteMain(project, a) : null;
   const sc = a ? AT.scalePreview(project, a, num(k) || 1, { rateOf }) : null;
 
   const detail = a ? (
@@ -136,6 +137,8 @@ export default function F04Window({ api, props }) {
             <Field label={T('finish_from')}><div style={{ ...mono, fontSize: 12 }}>{(a.preds || []).filter(p => p.type === 'FF' || p.type === 'SF').map(p => p.id + ' · ' + p.type + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', ') || '—'}</div></Field>
           </div>
           {hamProblem ? <Note kind="bad" testid="f04-ham-abort" style={{ marginTop: 8 }}>{hamProblem}</Note> : null}
+          <div style={{ marginTop: 8 }}><Check testid="f04-satellite" checked={!!a.satellite} onChange={c => commit(AT.setFlags(project, a.id, { satellite: c }), T('label_flags', { id: a.id }))}>{T('satellite')}</Check></div>
+          {a.satellite ? (satMain ? <div data-testid="f04-sat-main" style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 4 }}>{T('satellite_main', { id: satMain.id })}</div> : <Note kind="warn" testid="f04-sat-nomain" style={{ marginTop: 6 }}>{T('satellite_nomain')}</Note>) : null}
           {span ? (
             <div data-testid="f04-span" style={{ ...mono, fontSize: 12, marginTop: 8 }}>{T('span', { hs: fmtWhen(span.s, kind, display), hf: fmtWhen(span.f, kind, display), h: f2(spanHours), d: f2(spanHours / hpd) })}</div>
           ) : null}

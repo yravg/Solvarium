@@ -116,12 +116,13 @@ function spiderResults(app, project, run) {
       assign.push({ id: t.code, res: b.res, units: r2(b.units), rcTf: r2(rc), float: r2(gap == null ? rc : Math.min(gap, rc ?? gap)) });
     }
   });
+  const hammocks = (run.res.hammocks || []).map(h => ({ id: h.code, hours: r2(h.hours), use: h.use.map(u => ({ res: u.res, want: r2(u.want), free: r2(u.free), units: r2(u.units), over: r2(u.over) })) })); // RCS-012, only with the hammock minimum on
   const cpmCrit = a && a.ok ? a.rows.filter(r => r.critical && !r.hammock).map(r => r.code).sort() : [];
   const ck = [project, run.options, run.picked, [...run.rows.values()].map(r => [r.code, r.S, r.F]), cpmCrit];
   return {
     mode: 'spider-rsc', unit: 'h', project,
     finish: { h: r2(run.workingH), ms: run.finish, wd: r2(run.summary.durPlanD) }, cpm: { h: r2(run.cpmWorkingH), ms: run.cpmFinish, wd: a && a.ok ? r2(a.project.durPlanD) : null },
-    links, delays, rows, rcp, assign,
+    links, delays, rows, rcp, assign, hammocks,
     ...(project.activities.length >= BIG ? { ...LATER, checks: () => offPage('spiderChecks', ck, () => spiderChecks(...ck)) } : spiderChecks(...ck)), options: run.picked ? { ...run.options, field: run.picked.field, direction: run.picked.direction } : run.options,
   };
 }
