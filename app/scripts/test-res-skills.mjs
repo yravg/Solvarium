@@ -11,6 +11,10 @@
 import * as NW from '../src/analysis/parity/network.js';
 import * as RSC from '../src/analysis/parity/spiderRsc.js';
 import * as SP from '../src/io/spider.js';
+import * as LD from '../src/workspace/logic/loading.js';
+import * as H from '../src/workspace/logic/histogram.js';
+import * as PR from '../src/workspace/logic/periods.js';
+import * as RM from '../src/workspace/logic/resModel.js';
 import { build, act, iso } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;
@@ -91,5 +95,44 @@ t('(2) equal Prior: the cheaper member (sum of the hourly cost components) goes 
   eq(level(build({ acts: [act('A', 8), act('B', 8)], over: same })).model.demands.get('A').pools[0].allowed, ['R1', 'R2'], 'no rates: file order (default neutral)');
 });
 
+
+// ================================================================= (3) F14 loading against the F57 period capacity (W-04 / RES-008)
+// R1 has Number 5; an F57 availability period lowers it to 3 from 2024-01-08 (project day 7) on. Day 0 = Monday 2024-01-01.
+//   plan A: 5 units booked on days 0-6, 3 on days 7-13: never above the capacity of the day -> no overload, deficit 0, capacity at the peak 5.
+//   plan B: 5 units on days 0-13: days 7-13 are 2 above the capacity of 3 -> one window 7..13, 7 res-days, deficit 2, capacity at the peak 3.
+const D0 = Date.UTC(2024, 0, 1);
+const cap53 = () => {
+  const p0 = SP.spiderToProject(build({ acts: [act('a', 8)], over: { resources: [{ Code: 'R1', Name: 'One', Calen: 'CAL', Number: '5' }] } })).project;
+  return PR.setPeriods(p0, 'R1', [{ start: '2024-01-08', finish: '2024-12-31', qty: 3 }]).project;
+};
+const series = (f) => Array.from({ length: 14 }, (_, t) => f(t));
+const loadOf = (p, u) => { const R = RM.readResources(p); return LD.loadingModel({ project: p, resources: R, usage: { R1: u }, S: {}, F: {}, makespan: 13, day0: D0, avail: PR.availabilityFn(p, D0) }); };
+t('(3) loading: 5 -> 3 mid-project, demand within the capacity of every day = no deficit', () => {
+  const p = cap53(), u = series(d => (d < 7 ? 5 : 3)), m = loadOf(p, u), r = m.res[0];
+  eq([r.avail[0], r.avail[7]], [5, 3], 'available quantity 5 before, 3 from day 7');
+  eq([r.overDays, r.windows.length, r.deficit, r.capAtPeak], [0, 0, 0, 5], 'no overload day, no window, deficit 0, capacity at the peak 5 (not the lowest, 3)');
+  const pt = LD.peakTable(m, m)[0];
+  eq([pt.cap, pt.peak, pt.deficit, pt.levDeficit, pt.resDays], [5, 5, 0, 0, 0], 'peak table: capacity 5, peak 5, deficit 0');
+  const g = LD.sumGroup(m.res);
+  eq([g.cap, g.overDays], [5, 0], 'a group of that resource reads the same');
+});
+t('(3) loading: demand above the lowered capacity = overload window, deficit against the capacity of that day', () => {
+  const p = cap53(), m = loadOf(p, series(() => 5)), r = m.res[0];
+  eq(m.windows.map(w => [w.from, w.to, w.wd, w.peak, w.cap, w.deficit]), [[7, 13, 7, 5, 3, 2]], 'one window days 7-13, capacity 3, deficit 2');
+  eq([r.overDays, r.deficit, r.capAtPeak], [7, 2, 3], '7 res-days, deficit 2, capacity at the worst day 3');
+  const pt = LD.peakTable(m, null)[0];
+  eq([pt.cap, pt.deficit], [3, 2], 'peak table: capacity 3, deficit 2');
+});
+t('(3) histogram.js (inspector / bottom panel): the same period capacity', () => {
+  const p = cap53(), u = series(d => (d < 7 ? 5 : 4)); // days 7-13 are 1 above the capacity 3
+  const row = H.resourceLoad(p, { R1: u }, 14, D0).find(r => r.id === 'R1');
+  eq([row.over, row.cap, row.peak, H.overloaded([row]).length], [7, 3, 5, 1], '7 days above the capacity of their day; capacity 3 where it is exceeded; flagged overloaded');
+  const ok5 = H.resourceLoad(p, { R1: series(d => (d < 7 ? 5 : 3)) }, 14, D0)[0];
+  eq([ok5.over, ok5.cap, H.overloaded([ok5]).length], [0, 5, 0], 'within the capacity of every day: not overloaded');
+  const flat = H.resourceLoad(p, { R1: u }, 14)[0];
+  eq([flat.over, flat.cap], [0, 5], 'no start date given: the base Number (unchanged behaviour)');
+  const g = H.histogramGeometry(row.series, row.cap, 140, 50, 2, row.avail);
+  eq([g.bars.filter(b => b.over).length, g.steps.length > 1], [7, true], 'geometry flags the 7 bars and draws the stepped line');
+});
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
