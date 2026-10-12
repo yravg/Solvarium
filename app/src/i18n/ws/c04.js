@@ -384,6 +384,7 @@ const S = {
   'ws.rcs.lim_to': ['To', 'Sampai'],
   'ws.rcs.lim_cap': ['Cap', 'Batas'],
   'ws.rcs.lim_from_fund': ['From funding schedule', 'Dari jadwal pendanaan'],
+  'ws.rcs.lim_fund_nouse': ['The funding limit was added, but no cost component is flagged use-in-scheduling, so no activity draws on it and it has no effect. Flag a component in the cost model (F32).', 'Batas pendanaan ditambahkan, tetapi tidak ada komponen biaya yang ditandai dipakai-dalam-penjadwalan, sehingga tidak ada kegiatan yang menggunakannya dan batas ini tidak berpengaruh. Tandai komponen di model biaya (F32).'],
   'ws.rcs.lim_fund_none': ['No dated funding in the project to build a limit from (F64 tranches or negative cost entries).', 'Tidak ada pendanaan bertanggal di proyek untuk membuat batas (tahap F64 atau entri biaya negatif).'],
   'ws.rcs.lim_add_period': ['Add period', 'Tambah periode'],
   'ws.rcs.lim_remove': ['Remove', 'Hapus'],

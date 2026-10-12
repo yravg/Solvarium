@@ -162,7 +162,7 @@ export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish',
 // opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, members: [{ res, units }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), previous = { starts: { code: instant }, dur: { code: units } } (RCS-009, see previousVersionOf in spiderLevel.js), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
 //         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
 //         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file),
-//         limits = [{ id, use: { code: amount }, cumulative?, periods: [{ from, to, cap }] }] (RCS-015 funding / material limits inside the leveller; assumptions: test-spider-rsc.mjs 6i) }
+//         limits = [{ id, use: { code: amount }, cumulative?, strict?, periods: [{ from, to, cap }] }] (RCS-015 funding / material limits inside the leveller; assumptions: test-spider-rsc.mjs 6i) }
 export function solveSpiderRsc(net, model, opts = {}) {
   const o = { field: 'start', direction: 'asc', resourceDependencies: true, occupancy: 'work', ...opts };
   if (!net.options || net.options.profile !== 'spider') return { ok: false, error: 'a Spider net (networkFromSpider) is required' };
@@ -280,7 +280,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
         const sum = drawn[k].reduce((q, d) => (L.cumulative ? d.s < p.to : d.s >= p.from && d.s < p.to) ? q + d.a : q, 0);
         if (sum + a > p.cap + 1e-9 && (next == null || p.to < next)) next = p.to;
       }
-      if (next != null) return { next, id: L.id };
+      // ASSUMED (Spider does not document it): a strict cumulative limit (L.strict, the funding kind) whose violated period is the last one never lets the activity fit; flagged `short`, the start is not jumped past every period (that would silently start it unconstrained years later). A material stock (not strict) keeps the jump past the last delivery
+      if (next != null) return { next, id: L.id, ...(L.cumulative && L.strict && next >= Math.max(...L.periods.map(p => p.to)) ? { short: true } : {}) };
     }
     return null;
   };
@@ -371,7 +372,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
         if (!blk) {
           const lj = lims.length ? limitJump(t.code, start) : null;
           if (!lj) break;
-          blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true });
+          blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true, ...(lj.short ? { short: true } : {}) });
+          if (lj.short) break; // left at its earliest start, delay.limitShort says the limit is never met
           const lw = c.idx(lj.next); w = lw > w ? lw : w + 1;
           continue;
         }
@@ -401,7 +403,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       const last = blockers[blockers.length - 1];
       let named = last.conflicts.length ? last.conflicts[0] : { resource: last.resource, blocker: last.code };
       for (const cf of last.conflicts) if (model.resources.get(cf.resource).capacity < model.resources.get(named.resource).capacity) named = cf;
-      delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen };
+      delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen, ...(blockers.some(b => b.short) ? { limitShort: true } : {}) };
     } else if (dd > 0) delay[i] = { kind: 'logic', driver: driver[i] ? { pred: tasks[driver[i].from].code, type: driver[i].type, lag: driver[i].lag } : null, assignments: chosen };
   }
   // hammocks: from the levelled predecessors, never drive (ES = earliest start-side predecessor, EF = latest finish-side one)
@@ -454,7 +456,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
     TF[i] = rawH < 0 ? 0 : rawH;
     for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
   }
-  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
+  const limitShort = order.filter(i => delay[i] && delay[i].limitShort).map(i => tasks[i].code); // RCS-015: activities the funding / material limit never covers
+  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, ...(limitShort.length ? { limitShort } : {}), assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).

@@ -1,7 +1,7 @@
 // F18 section: funding / material limits inside the leveller (RCS-015). The list is the saved record (ext F18 limits); a new limit is built in a small
 // form and only added when logic/limitUse.js normalizeLimits accepts it (real dates, from before to, cap 0 or more, a new ID, a material for a material limit).
 import React from 'react';
-import { normalizeLimits, fundingInflows } from '../logic/limitUse.js';
+import { normalizeLimits, fundingInflows, limitsForEngine } from '../logic/limitUse.js';
 import { fundingLimit } from '../logic/fundingSchedule.js';
 import { dayToIso } from '../logic/ctx.js';
 import { normalizeMaterials } from '../logic/materials.js';
@@ -25,7 +25,8 @@ export default function F18Limits({ api, spider, limits, onChange }) {
     let start; try { start = new Date(api.app.startUTC()).toISOString().slice(0, 10); } catch { start = null; }
     const lim = start && fundingLimit(fundingInflows(api), { id: 'FUND', fromIso: start, endIso: dayToIso(start, 3650) }), one = lim ? normalizeLimits([lim]) : [];
     if (one.length !== 1) { setBad('ws.rcs.lim_fund_none'); return; }
-    setBad(false); onChange([...limits.filter(l => l.id !== one[0].id), one[0]]);
+    // nothing draws on it (no cost component flagged use-in-scheduling, e.g. a Spider "Total cost" file): say so, the limit would have no effect
+    setBad(limitsForEngine(one, api).every(l => !Object.keys(l.use).length) ? 'ws.rcs.lim_fund_nouse' : false); onChange([...limits.filter(l => l.id !== one[0].id), one[0]]);
   };
   return (
     <Sec title={t('ws.rcs.lim_hd')} testid="f18-limits">

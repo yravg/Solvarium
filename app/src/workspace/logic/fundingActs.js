@@ -37,13 +37,13 @@ export function unlinkTranche(project, cost, fund, trancheId) {
   return { project: p, cost: c, fund: { ...fund, tranches: fund.tranches.filter(x => x.id !== trancheId) } };
 }
 
-/** Funding and expense as dated amounts from a cost calculation: funding = unlinked tranches (tranche id) + the money-in lines of funding components (comp id), so the schedule can say where each inflow came from; money in = every negative line, whichever component carries it (Spider: a negative cost is income, and its probe files hold the funding on the same component as the costs); expense = the positive lines of the other components. */
-export function fundingExpense(calc, cost, fund, dayToIso, startIso) {
+/** Funding and expense as dated amounts from a cost calculation: funding = unlinked tranches (tranche id) + the money-in lines of funding components (comp id), so the schedule can say where each inflow came from; with anyNegative (the Spider funding hook, F18 "From funding schedule") money in is the negative line of any component, not only of funding components (Spider: a negative cost is income and its probe files hold the funding on the same component as the costs; ASSUMED for a credit line of an ordinary component); expense = the positive lines of the other components. */
+export function fundingExpense(calc, cost, fund, dayToIso, startIso, anyNegative = false) {
   const fundIds = new Set(cost.components.filter(c => c.funding).map(c => c.id));
   const funding = fund.tranches.filter(t => !t.act).map(t => ({ date: t.date, amount: +t.amount, tranche: t.id })), expense = [];
   for (const ln of calc.lines) {
     for (const [t, v] of ln.daily) {
-      if (v < 0) funding.push({ date: dayToIso(startIso, t), amount: -v, comp: ln.comp }); else if (v > 0 && !fundIds.has(ln.comp)) expense.push({ date: dayToIso(startIso, t), amount: v });
+      if (v < 0) { if (anyNegative || fundIds.has(ln.comp)) funding.push({ date: dayToIso(startIso, t), amount: -v, comp: ln.comp, act: ln.act }); } else if (v > 0 && !fundIds.has(ln.comp)) expense.push({ date: dayToIso(startIso, t), amount: v });
     }
   }
   return { funding, expense };

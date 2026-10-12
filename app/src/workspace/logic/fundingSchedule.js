@@ -35,6 +35,7 @@ export function fundingByPeriod(items, kind = 'week', by = 'source') {
  * The funding schedule as an F18 funding limit (limitUse.normalizeLimits form, read by the Spider leveller as `cumulative`): the money available by a date is
  * everything received up to it, so each period [funding date, next funding date) carries the running total; before the first funding the cap is 0 (nothing may start
  * without money); funding dated before fromIso counts from fromIso; funding on or after endIso is dropped. Null when there is no usable funding or a date is invalid.
+ * An inflow with `at` ('YYYY-MM-DDTHH:MM', limitUse.stampInflows) opens the money at that time, else at midnight of its date: the successor starts exactly on the funding instant, no earlier (R10).
  * ASSUMED (as RCS-015): an activity draws its whole cost at its start; Spider's probe COST02 shows the successor starting exactly on the funding date.
  */
 export function fundingLimit(items, { id = 'FUND', fromIso, endIso } = {}) {
@@ -42,7 +43,7 @@ export function fundingLimit(items, { id = 'FUND', fromIso, endIso } = {}) {
   const byDate = new Map();
   for (const i of items) {
     if (!validIso(i.date) || !(+i.amount > 0)) continue;
-    const d = i.date < fromIso ? fromIso : i.date; if (d >= endIso) continue;
+    const d = i.date < fromIso ? fromIso : (i.at || i.date); if (d >= endIso) continue;
     byDate.set(d, (byDate.get(d) || 0) + +i.amount);
   }
   if (!byDate.size) return null;
