@@ -36,9 +36,6 @@ export const ROW_REASON = {
 export const NA_TEXT = {
   'import-text': ['There is no import-from-text dialog; Import schedule file reads .xer, .xml, .xlsx, .json and .sm.', 'Tidak ada dialog impor dari teks; Impor berkas jadwal membaca .xer, .xml, .xlsx, .json dan .sm.'],
   'exit': ['A web app has no Exit; close the browser tab.', 'Aplikasi web tidak punya Keluar; tutup tab browser.'],
-  'formulas': ['There is no formulas component in this build.', 'Komponen rumus belum ada di versi ini.'],
-  'script': ['There is no scripting engine in this build.', 'Mesin skrip belum ada di versi ini.'],
-  'materials': ['There is no materials model in this build.', 'Model material belum ada di versi ini.'],
   'autofit': ['Ctrl+W closes the browser tab; Gantt columns resize by dragging a header border.', 'Ctrl+W menutup tab browser; lebar kolom Gantt diubah dengan menyeret tepi header.'],
   'autofit-all': ['Gantt columns resize by dragging a header border; there is no autofit command yet.', 'Lebar kolom Gantt diubah dengan menyeret tepi header; perintah otomatis belum ada.'],
   'new-phase': ['WBS phases are edited in the Data tab; there is no phase insert command yet.', 'Fase WBS diedit di tab Data; perintah menyisipkan fase belum ada.'],
@@ -57,7 +54,7 @@ export const PLAT = {
   'F5': ['reload', 'Left to the browser; Alt+Shift+Enter maximises a window.', 'Dibiarkan untuk browser; Alt+Shift+Enter memaksimalkan jendela.', 'alt'],
   'F6': ['address bar', 'Next view (window host); Shift+F6 previous.', 'Tampilan berikut (pengelola jendela); Shift+F6 sebelumnya.', 'built'],
   'F7': ['caret browsing', 'Intercepted (find and replace).', 'Dicegat (cari dan ganti).', 'built'],
-  'F10': ['menu focus', 'Not available (no scripting engine).', 'Tidak tersedia (belum ada mesin skrip).', 'na'],
+  'F10': ['menu focus', 'Intercepted (script console, F30).', 'Dicegat (konsol skrip, F30).', 'built'],
   'F11': ['full screen', 'Focus mode where the page receives it; Ctrl+Alt+F always.', 'Mode fokus bila halaman menerimanya; Ctrl+Alt+F selalu.', 'alt'],
   'F12': ['developer tools', 'Open from storage where the page receives it; Ctrl+O always.', 'Buka dari penyimpanan bila halaman menerimanya; Ctrl+O selalu.', 'alt'],
   'Ctrl+W': ['closes the tab', 'Not available (the page cannot intercept it).', 'Tidak tersedia (halaman tidak dapat mencegatnya).', 'na'],
