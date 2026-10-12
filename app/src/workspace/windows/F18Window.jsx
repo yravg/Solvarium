@@ -183,7 +183,7 @@ export default function F18Window({ api, close }) {
             <Check checked={calc.fillDelay} onChange={(v) => setCalc({ fillDelay: v })} label={t('ws.opts.fill_delay')} sub={t('ws.opts.fill_delay_sub')} testid="f18-fill-delay" />
             <label className="c4-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, opacity: 0.6 }}>{t('ws.rcs.cont_perf')} <input type="number" value={80} disabled style={{ width: 60 }} title={t('ws.c4.not_in_engine')} /> % <span className="c4-key">{t('ws.c4.not_in_engine')}</span></label>
             <Check off checked={false} label={t('ws.rcs.no_interrupt')} sub={t('ws.c4.not_in_engine')} />
-            <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-min-parallel" />
+            <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? t('ws.rcs.min_parallel_sub') : t('ws.opts.spider_only')} testid="f18-min-parallel" />
             <Check off={!spider} checked={d.teams} onChange={(v) => set({ teams: v })} label={t('ws.rcs.teams_opt')} sub={spider ? t('ws.rcs.teams_note') : t('ws.opts.spider_only')} testid="f18-teams-opt" />
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
           </Sec>
