@@ -58,6 +58,7 @@ export default function F75Window({ api }) {
 
   const acts = (id) => (facts[id] && facts[id].status === 'ok' ? Object.keys(facts[id].cpm.ES) : []);
   const mems = prog ? prog.members : [];
+  const actName = (id) => { const [mi, ...r] = id.split('/'); return ((mems.find(m => m.id === mi) || {}).name || mi) + ' ' + r.join('/'); };
   const fromM = form.from || (mems[0] || {}).id || '', toM = form.to || (mems[1] || mems[0] || {}).id || '';
   const fromA = form.fromAct || acts(fromM).slice(-1)[0] || '', toA = form.toAct || acts(toM)[0] || '';
   const addLink = () => { const r = PF.addLink(prog, { from: { member: fromM, activity: fromA }, to: { member: toM, activity: toA }, type: form.type, lag: parseInt(form.lag, 10) || 0, kind }, facts); res(r, t('f75_l_link')); };
@@ -164,6 +165,17 @@ export default function F75Window({ api }) {
                 <Sec title={t('f75_prio')} testid="f75-prio">
                   <Row>{PF.ranked(prog).map(m => <Lab key={m.id} label={m.name}><input type="number" min="1" value={prog.priority[m.id] || ''} onChange={e => save(PF.setPriority(prog, m.id, parseInt(e.target.value, 10) || 1), t('f75_l_prio'))} style={{ width: 64 }} data-testid={'f75-prio-' + m.id} /></Lab>)}</Row>
                   <Row><Check checked={prog.sharedLevelling} onChange={v => save({ ...prog, sharedLevelling: v }, t('f75_l_shared'))} label={t('f75_shared')} testid="f75-shared" /></Row>
+                  {prog.sharedLevelling ? (
+                    <Row><Check checked={prog.levelMode === 'activity'} onChange={v => save({ ...prog, levelMode: v ? 'activity' : undefined }, t('f75_l_mode'))} label={t('f75_activity_mode')} testid="f75-activity-mode" />
+                      {prog.levelMode === 'activity' ? <>
+                        <Check checked={!!prog.sharedMaterials} onChange={v => save({ ...prog, sharedMaterials: v }, t('f75_l_sharemat'))} label={t('f75_share_mat')} testid="f75-share-mat" />
+                        <Check checked={!!prog.sharedFinancing} onChange={v => save({ ...prog, sharedFinancing: v }, t('f75_l_sharefin'))} label={t('f75_share_fin')} testid="f75-share-fin" /></> : null}</Row>) : null}
+                  {prog.sharedLevelling && plan && plan.shared && plan.shared.activityError ? <div><Chip kind="bad" testid="f75-act-error">{t('f75_act_error', { e: plan.shared.activityError })}</Chip></div> : null}
+                  {prog.sharedLevelling && plan && plan.shared && plan.shared.fit ? (
+                    <ul className="c11-list" data-testid="f75-fit">
+                      {plan.shared.fit.delays.map(d => <li key={d.act} data-testid={'f75-fit-' + d.act}>{t('f75_fit_delay', { a: actName(d.act), f: d.from, t: d.to })}</li>)}
+                      {plan.shared.fit.unresolved.map((u, i) => <li key={'u' + i} data-testid="f75-fit-open"><Chip kind="bad">{t('f75_fit_open', { t: u.text, r: u.reason })}</Chip></li>)}
+                      {plan.shared.fit.incomplete ? <li><Chip kind="bad">{t('f75_fit_cut')}</Chip></li> : null}</ul>) : null}
                   {prog.sharedLevelling && plan && plan.shared ? (
                     <div data-testid="f75-shared-res"><Chip kind={plan.shared.over ? 'bad' : 'good'} testid="f75-shared-over">{t('f75_over', { n: plan.shared.over })}</Chip>
                       <ul className="c11-list">{plan.shared.placements.map(p => <li key={p.member} data-testid={'f75-place-' + p.member} data-offset={p.offset} data-delay={p.delay}>{(prog.members.find(m => m.id === p.member) || {}).name}: +{p.offset} d{p.delay ? ' (' + t('f75_waits', { n: p.delay }) + ')' : ''}{p.selfOver ? ' - ' + t('f75_self_over') : ''}</li>)}</ul></div>) : null}
@@ -179,6 +191,7 @@ export default function F75Window({ api }) {
                       <Lab label={t('f75_c_units')}><input type="number" min="0" value={rsv.units} onChange={e => setRsv({ ...rsv, units: e.target.value })} style={{ width: 64 }} data-testid="f75-rsv-units" /></Lab>
                       <Btn kind="primary" onClick={() => res(PF.setReserve(prog, rsv.pool || pools[0].pool, rsv.member || (mems[0] || {}).id, rsv.units, facts), t('f75_l_reserve'))} testid="f75-rsv-set">{t('f75_set_reserve')}</Btn></Row>) : null}
                   <div className="c11-note">{t('f75_shared_note')}</div>
+                  {prog.sharedLevelling && prog.levelMode === 'activity' ? <div className="c11-note" data-testid="f75-activity-note">{t('f75_activity_note')}</div> : null}
                 </Sec>
               </>) : null}
 
