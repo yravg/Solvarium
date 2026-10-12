@@ -51,7 +51,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-04 | CLOSED 13 Oct 2026 (the older text was stale: dce4c2af already levelled against F57 periods). A period that lowers Number (5 to 3) holds activities back exactly, and now the Optimization verifier and the day-grid overloads read the Number of the period too (`capacityAt`, `test:spider-avail`). Open: the Spider-native `resourcesPeriods` table (no rows in any export, columns unknown), the F14 / Peak workload overload counts still use the base Number (`calcCommands capOf`) | `periods.js`, `spiderRsc.js`, `spiderOptimize.js`, `spiderLevel.js` | - |
+| W-04 | CLOSED 13 Oct 2026 (the older text was stale: dce4c2af already levelled against F57 periods). A period that lowers Number (5 to 3) holds activities back exactly, and now the Optimization verifier and the day-grid overloads, the F10 overload / over-assigned warnings and the peak-workload rows read the Number of the period too (`capacityAt`, `spiderCapOf`, `test:spider-avail`). Open: the Spider-native `resourcesPeriods` table (no rows in any export, columns unknown), the F14 Resource loading window (`loading.js`) still counts against the base Number | `periods.js`, `spiderRsc.js`, `spiderOptimize.js`, `spiderLevel.js` | - |
 | W-05 | `NumPlan` / `NumFact`, `WorkLoadAvailability`, `f_NumberDeficit` as columns. Deficit only in `loading.js` | `loading.js` | S |
 
 ### F57 Resource periods and overtime

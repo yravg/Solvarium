@@ -167,7 +167,7 @@ export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish',
 // opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, members: [{ res, units }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), previous = { starts: { code: instant }, dur: { code: units } } (RCS-009, see previousVersionOf in spiderLevel.js), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
 //         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
 //         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file),
-//         limits = [{ id, use: { code: amount }, cumulative?, periods: [{ from, to, cap }] }] (RCS-015 funding / material limits inside the leveller; assumptions: test-spider-rsc.mjs 6i) }
+//         limits = [{ id, use: { code: amount }, cumulative?, periods: [{ from, to, cap }] }] (RCS-015 funding / material limits inside the leveller; assumptions: test-spider-rsc.mjs 6i; a negative amount of a cumulative limit is supply made by the activity, credited at its FINISH to later starts: ASSUMED, test-spider-matfund.mjs) }
 export function solveSpiderRsc(net, model, opts = {}) {
   const o = { field: 'start', direction: 'asc', resourceDependencies: true, occupancy: 'work', ...opts };
   if (!net.options || net.options.profile !== 'spider') return { ok: false, error: 'a Spider net (networkFromSpider) is required' };
@@ -276,16 +276,17 @@ export function solveSpiderRsc(net, model, opts = {}) {
   };
   // RCS-015 limits (opts.limits; absent = nothing below runs): the whole amount of an activity is drawn at its start. First violated period -> the start jumps to its end.
   const lims = (o.limits || []).filter(L => L && L.use && L.periods && L.periods.length), drawn = lims.map(() => []), limitWarnings = [];
-  const limitJump = (code, st) => {
+  // skip: limits already reported open for this activity (never replenished): the others still hold it back
+  const limitJump = (code, st, skip) => {
     for (let k = 0; k < lims.length; k++) {
-      const L = lims[k], a = +L.use[code] || 0; if (a <= 0) continue;
+      const L = lims[k], a = +L.use[code] || 0; if (a <= 0 || skip.has(k)) continue;
       let next = null;
       for (const p of L.periods) {
         if (L.cumulative ? p.to <= st : st < p.from || st >= p.to) continue;
-        const sum = drawn[k].reduce((q, d) => (L.cumulative ? d.s < p.to : d.s >= p.from && d.s < p.to) ? q + d.a : q, 0);
-        if (sum + a > p.cap + 1e-9 && (next == null || p.to < next)) next = p.to;
+        const sum = drawn[k].reduce((q, d) => (d.a < 0 ? d.s <= st : L.cumulative ? d.s < p.to : d.s >= p.from && d.s < p.to) ? q + d.a : q, 0);
+        if (sum + a > p.cap + 1e-9) { const sup = drawn[k].reduce((m, d) => (d.a < 0 && d.s > st && d.s < m ? d.s : m), p.to); if (next == null || sup < next) next = sup; } // a supplier already placed that finishes later also ends the wait
       }
-      if (next != null) return { next, id: L.id };
+      if (next != null) return { next, id: L.id, k };
     }
     return null;
   };
@@ -331,7 +332,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     const w0 = wLogic(i);
     // minimizeParallel (assumption, no Spider rule): activities are placed as a sequence, none starts before the one placed just before it
     let w = o.minimizeParallel && dd > 0 && floorS != null ? Math.max(w0, c.idx(floorS)) : w0, start, finish, chosen = [], lastRes = null;
-    const blockers = [];
+    const blockers = [], openLim = new Set();
     let partsOf = new Map(); // per fixed demand: the stretches it books when that is not the whole activity (load profile steps, team window)
     const tm = dd > 0 ? teamsOf(t.code) : null, fixedD = tm ? tm.fixed : dem.fixed;
     const prof = !tm && o.loadProfile && o.loadProfile[t.code] && o.loadProfile[t.code].length ? o.loadProfile[t.code] : null; // fixed demands only; an interruptible activity keeps the flat load
@@ -374,9 +375,9 @@ export function solveSpiderRsc(net, model, opts = {}) {
           chosen.push({ res: pick2, units: p.units, pool: p.pool });
         }
         if (!blk) {
-          const lj = lims.length ? limitJump(t.code, start) : null;
+          const lj = lims.length ? limitJump(t.code, start, openLim) : null;
           if (!lj) break;
-          if (lj.next >= LIMIT_OPEN) { limitWarnings.push({ act: t.code, limit: lj.id }); break; } // never replenished: placed anyway and reported (RCS-004, MAT-003)
+          if (lj.next >= LIMIT_OPEN) { limitWarnings.push({ act: t.code, limit: lj.id }); openLim.add(lj.k); continue; } // never replenished: reported, the other limits still apply (RCS-004, MAT-003)
           blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true });
           const lw = c.idx(lj.next); w = lw > w ? lw : w + 1;
           continue;
@@ -395,6 +396,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       }
     }
     S[i] = start; F[i] = finish; done[i] = 1; left--; order.push(i);
+    lims.forEach((L, k) => { const a = +L.use[t.code] || 0; if (a < 0 && L.cumulative) drawn[k].push({ s: finish, a }); }); // supply made by the activity (a milestone or an interrupted one too)
     if (dd > 0) floorS = start;
     if (tm) {
       const w1 = tm.ordered.map(x => (x.members || []).reduce((q, m) => q + (m.units > 0 ? m.units : 1), 0) * Math.max(dd - (x.lag > 0 ? x.lag : 0), 0)), tot = w1.reduce((q, v) => q + v, 0);
