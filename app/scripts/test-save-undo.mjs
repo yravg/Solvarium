@@ -19,7 +19,7 @@ const p0 = E.buildConstruction();
 // ============================================================ preferences
 console.log('preferences');
 {
-  eq(P.readPrefs(mem()), { undoSteps: 200, autoSave: true, autoMax: 10, autoSec: 30 }, 'defaults: 200 undo steps, autosave on, 10 automatic saves, every 30 s');
+  eq(P.readPrefs(mem()), { undoSteps: 200, autoSave: true, autoMax: 10, autoSec: 30, backupMax: 8 }, 'defaults: 200 undo steps, autosave on, 10 automatic saves, every 30 s, 8 manual backups');
   const bad = mem(); bad.setItem(P.KEY, '{not json'); eq(P.readPrefs(bad), P.DEFAULTS, 'a damaged record reads as the defaults');
   eq(P.readPrefs({ getItem() { throw new Error('blocked'); } }), P.DEFAULTS, 'blocked storage reads as the defaults');
   const c = P.clean({ undoSteps: 0, autoMax: 99, autoSec: 5 });
@@ -28,13 +28,67 @@ console.log('preferences');
   eq([P.clean({ undoSteps: 'abc' }).undoSteps, P.clean({ autoMax: '' }).autoMax, P.clean({ autoSec: null }).autoSec, P.clean({ undoSteps: 12.6 }).undoSteps], [200, 10, 30, 13], 'text or blank falls back to the default, a fraction rounds');
   eq([P.clean({ autoSave: false }).autoSave, P.clean({ autoSave: 'no' }).autoSave, P.clean(null).autoSave], [false, true, true], 'autosave is a real boolean; anything else is the default (on)');
   const st = mem(), w = P.writePrefs(st, { undoSteps: 50, autoMax: 3 });
-  eq(w, { undoSteps: 50, autoSave: true, autoMax: 3, autoSec: 30 }, 'a write returns the merged, clamped preferences');
+  eq(w, { undoSteps: 50, autoSave: true, autoMax: 3, autoSec: 30, backupMax: 8 }, 'a write returns the merged, clamped preferences');
   eq(P.readPrefs(st), w, 'and they read back');
   eq(P.writePrefs(st, { autoSave: false }).undoSteps, 50, 'a patch keeps the other fields');
   const full = { getItem: () => null, setItem() { throw new Error('quota'); } };
   eq(P.writePrefs(full, { autoMax: 4 }).autoMax, 4, 'a refused write still returns the value (kept in memory for this session)');
   eq([P.depthOf({ ext: { F31: { depth: 40 } } }, { undoSteps: 90 }), P.depthOf({ ext: {} }, { undoSteps: 90 }), P.depthOf(null, P.DEFAULTS), P.depthOf({ ext: { F31: { depth: 0 } } }, { undoSteps: 90 })], [40, 90, 200, 90],
     'depth: the project\'s own F31 depth first, then the user preference, then 200');
+}
+
+// ============================================================ W-57: the manual backup cap and the named storages
+console.log('backup cap and named storages');
+{
+  // migration: a record saved before backupMax existed reads as the default 8, and its other values survive
+  const old = mem(); old.setItem(P.KEY, JSON.stringify({ undoSteps: 77, autoSave: false, autoMax: 4, autoSec: 60 }));
+  eq(P.readPrefs(old), { undoSteps: 77, autoSave: false, autoMax: 4, autoSec: 60, backupMax: 8 }, 'saved settings without backupMax keep their values and get the default 8');
+  eq([V.BACKUP_MAX, P.DEFAULTS.backupMax], [8, 8], 'the default cap stays 8');
+  eq([P.clean({ backupMax: 0 }).backupMax, P.clean({ backupMax: 999 }).backupMax, P.clean({ backupMax: '' }).backupMax, P.clean({ backupMax: 'x' }).backupMax, P.clean({ backupMax: 12.4 }).backupMax], [1, 50, 8, 8, 12], 'the cap is clamped to 1..50, blank or text is 8');
+  eq(P.writePrefs(old, { backupMax: 20 }).backupMax, 20, 'the cap is written with the other save settings');
+  eq(P.readPrefs(old).undoSteps, 77, 'and the others are kept');
+  // the cap is applied by makeBackup; automatic saves stay their own ring
+  const T0 = Date.UTC(2026, 9, 1, 10, 0), base = { pid: 1, code: 'RIV', cid: 7, ver: 1, label: 'Update 1', project: p0 };
+  const man = (st) => V.listBackups(st, 1, T0 + 1e6).filter(b => b.trigger !== 'autosave');
+  const a = mem(); for (let i = 0; i < 12; i++) V.makeBackup(a, { ...base, at: T0 + i, label: 'm' + i });
+  eq(man(a).length, 8, 'no setting: eight manual backups');
+  const b = mem(); for (let i = 0; i < 12; i++) V.makeBackup(b, { ...base, at: T0 + i, label: 'm' + i, backupMax: 3 });
+  eq(man(b).map(x => x.label), ['m11', 'm10', 'm9'], 'a cap of 3 keeps the newest three');
+  V.autoBackup(b, { ...base, at: T0 + 50 }, 2); V.makeBackup(b, { ...base, at: T0 + 60, label: 'm12', backupMax: 3 });
+  eq([man(b).length, V.listBackups(b, 1, T0 + 1e6).filter(x => x.trigger === 'autosave').length], [3, 1], 'automatic saves do not count against the manual cap');
+  const c = mem(); for (let i = 0; i < 20; i++) V.makeBackup(c, { ...base, at: T0 + i, backupMax: 15 });
+  eq(man(c).length, 15, 'a larger cap keeps more');
+  V.makeBackup(c, { ...base, at: T0 + 30, backupMax: 5 });
+  eq(man(c).length, 5, 'lowering the cap trims on the next backup');
+  const d = mem(); V.makeBackup(d, { ...base, at: T0, backupMax: 0 }); V.makeBackup(d, { ...base, at: T0 + 1, backupMax: 'x' });
+  eq(man(d).length, 2, 'a bad cap falls back to the default instead of dropping the backup just made');
+  // named storages (APP-005): a registry kept beside the projects; deleting one never deletes a project
+  const reg = mem();
+  eq(V.readStorages(reg), { v: 1, seq: 0, list: [], assign: {} }, 'no registry: no named storages');
+  const s1 = V.createStorage(reg, '  Client files '), s2 = V.createStorage(reg, 'Archive 2025');
+  eq(V.readStorages(reg).list.map(x => x.name), ['Client files', 'Archive 2025'], 'created, names trimmed');
+  for (const bad of ['', '   ', 'client FILES', 'My projects', 'demo projects', 'Reference books', 'x'.repeat(41)]) assert.throws(() => V.createStorage(reg, bad), Error), n++;
+  V.renameStorage(reg, s2.id, 'Archive'); eq(V.readStorages(reg).list[1].name, 'Archive', 'renamed');
+  V.renameStorage(reg, s1.id, 'client files'); eq(V.readStorages(reg).list[0].name, 'client files', 'a name may change only its case');
+  assert.throws(() => V.renameStorage(reg, s1.id, 'archive'), /already/); n++;
+  assert.throws(() => V.renameStorage(reg, 'nope', 'Zed'), /no storage/); n++;
+  const rows = [{ id: 1, code: 'A', kind: 'my' }, { id: 2, code: 'B', kind: 'my' }, { id: 3, code: 'C', kind: 'my' }, { id: 4, code: 'D', kind: 'demo' }];
+  V.assignProject(reg, 1, s1.id); V.assignProject(reg, 2, s1.id); V.assignProject(reg, 3, s2.id);
+  const R = V.readStorages(reg), codes = (tab) => V.rowsIn(rows, tab, R).map(r => r.code);
+  eq([codes(s1.id), codes(s2.id), codes('my')], [['A', 'B'], ['C'], []], 'projects are listed in their own storage and leave My projects');
+  eq(V.rowsIn(rows, 'my').map(r => r.code), V.rowsIn(rows, 'my', V.readStorages(mem())).map(r => r.code), 'without a registry My projects is unchanged');
+  eq(V.storageOfProject(R, 3), s2.id, 'a project knows its storage'); eq(V.storageOfProject(R, 4), null, 'a project in none is in My projects');
+  V.assignProject(reg, 2, null); eq(V.rowsIn(rows, s1.id, V.readStorages(reg)).map(r => r.code), ['A'], 'moved back to My projects');
+  assert.throws(() => V.assignProject(reg, 9, 'nope'), /no storage/); n++;
+  const rid = V.deleteStorage(reg, s1.id);
+  eq([rid, V.readStorages(reg).list.map(x => x.id), V.storageOfProject(V.readStorages(reg), 1)], [[1], [s2.id], null], 'delete returns the projects it held to My projects (their ids come back), nothing else changes');
+  // the backups key by project, so they follow the project into its storage
+  const st = mem(); V.makeBackup(st, { ...base, pid: 3, code: 'C', at: T0 }); V.makeBackup(st, { ...base, pid: 1, code: 'A', at: T0 });
+  const inStore = (b) => V.rowsIn(rows.filter(r => r.id === b.pid), s2.id, V.readStorages(reg)).length === 1; // the F05 backups list filters this way
+  eq(V.listBackups(st, null, T0 + 1).filter(inStore).map(b => b.code), ['C'], 'the backup of a project in a named storage is found through that project');
+  // a damaged registry reads as empty; a refused write is an error the caller can show
+  const bad = mem(); bad.setItem(V.STORAGES_KEY, '{oops'); eq(V.readStorages(bad).list, [], 'a damaged registry reads as empty');
+  assert.throws(() => V.createStorage({ getItem: () => null, setItem() { throw new Error('quota'); } }, 'Z'), /could not be saved/); n++;
 }
 
 // ============================================================ the autosave ring
