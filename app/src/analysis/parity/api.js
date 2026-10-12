@@ -133,7 +133,7 @@ export function spiderAnalysis(project, o = {}) {
         const f = res.floats[i]; if (!f) return;
         const row = {
           ...f, type: t.type, cal: t.cal, plainCal: t.plainCal || t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
-          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: { ...spiderExportFields(f), f_DelayReason: dr[i] ? dr[i].text : '' }, delayReason: dr[i] || null, exported: t.spider || null,
+          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], alapStart: res.alap.LS[i], alapFin: res.alap.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: { ...spiderExportFields(f), f_DelayReason: dr[i] ? dr[i].text : '' }, delayReason: dr[i] || null, exported: t.spider || null,
           dayH: (net.calMeta[t.cal] || {}).hoursPerDay || 8, // hours of the activity's mean working day (effective calendar)
         };
         rows.push(row); byCode.set(t.code, row);

@@ -40,6 +40,9 @@ t('probe MODE02_cpm_bwd: backward from the DirTime places the chain so that it e
   const a = spiderAnalysis(withF19(probe(secs(2026, 1, 30, 17)), { direction: 'backward' }));
   eq(pl(a, 'A') + ' | ' + pl(a, 'B'), '2026-01-27 08:00 > 2026-01-28 17:00 | 2026-01-29 08:00 > 2026-01-30 17:00', "A and B exactly as Spider's Start / Fin");
   eq(iso(a.finish), '2026-01-30 17:00', 'project finish = the target');
+  const A = a.byCode.get('A'), B = a.byCode.get('B');
+  eq([iso(A.ES), iso(A.EF), iso(B.ES), iso(B.EF)], ['2026-01-27 08:00', '2026-01-28 17:00', '2026-01-29 08:00', '2026-01-30 17:00'], 'the plan dates (Start / Fin, AsapStart) are the backward-scheduled ones, not the ASAP dates');
+  eq([A.tfH, B.tfH, A.fields.Reserv, B.fields.ReservFinH, A.fields.f_Critical, B.fields.f_Critical, A.critical, B.critical], [0, 0, 0, 0, '1', '1', true, true], 'Reserv 0 and the chain critical, as in the probe');
 });
 
 t('F19 record: targetFinish is validated, kept only as a local date-time', () => {

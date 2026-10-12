@@ -23,7 +23,7 @@ const t = (name, fn) => { console.log(name); try { fn(); } catch (e) { ok(false,
 
 const run = (acts, links = []) => spiderAnalysis(SP.spiderToProject(build({ start: sd(2026, 1, 19, 8), acts, links })).project);
 const dates = (r) => [r.ES, r.EF, r.LS, r.LF].map(iso).join(' | ');
-const alap = (a, c) => iso(a.res.alap.LS[a.net.tasks.findIndex(x => x.code === c)]) + ' > ' + iso(a.res.alap.LF[a.net.tasks.findIndex(x => x.code === c)]);
+const alap = (a, c) => iso(a.byCode.get(c).alapStart) + ' > ' + iso(a.byCode.get(c).alapFin); // the row's AlapStart / AlapFin (LS / LF stay the estimated late dates that show the negative float)
 
 t('probe CPM20_FNL: an NLT before the early finish does not move the project; Reserv 0, signed negative float -16 h, type M, ALAP dates = early dates', () => {
   const a = run([act('A', 40, { FinDir: sd(2026, 1, 21, 17) })]);
