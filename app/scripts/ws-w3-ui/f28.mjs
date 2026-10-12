@@ -3,7 +3,8 @@ export default async function f28(h) {
   const { pg, T, ok, app } = h;
   console.log('F28');
   await h.toGantt();
-  await pg.keyboard.press('Control+k');
+  // the key dispatcher is a lazy chunk (quick/QuickAccess.jsx): press again until it has mounted
+  for (let i = 0; i < 40 && !(await pg.locator(T('wq-palette')).count()); i++) { await pg.keyboard.press('Control+k'); await pg.waitForTimeout(200); }
   await pg.waitForSelector(T('wq-palette'));
   ok(await pg.locator(T('wq-palette-input')).evaluate(el => el === document.activeElement), 'Ctrl+K opens the palette with the search box focused');
   ok(await pg.locator('[data-testid^="wq-pal-row-"]').count() >= 6, 'empty query lists suggestions');
@@ -90,7 +91,7 @@ export default async function f28(h) {
   await pg.waitForSelector(T('f28-msg'));
   ok(/1 commands remapped/.test(await pg.innerText(T('f28-msg'))) && await pg.locator(T('f28-yours-cpm')).innerText() === 'Ctrl+Alt+K', 'JSON import applies the keymap');
   await pg.setInputFiles(T('f28-import-file'), { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') });
-  await pg.waitForFunction(() => /not a SchedMate keymap/.test(document.body.innerText));
+  await pg.waitForFunction(() => /not a (SchedMate|Solvarium) keymap/.test(document.body.innerText));
   ok(true, 'a file that is not a keymap is refused with a message');
   await pg.click(T('f28-reset-all'));
   await pg.click(T('f28-tab-platforms'));

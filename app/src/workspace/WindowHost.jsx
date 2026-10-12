@@ -329,6 +329,7 @@ export default function WindowHost({ app, v, children }) {
     <div className="ws-host" data-testid="ws-host">
       <UnsavedPrompt app={app} />
       <LeftRailHost app={app} />
+      <div className="ws-edge-slot" data-edge="left" />
       {Lg ? <div className="ws-dock left" style={{ width: sizeOf('left') }} data-testid="ws-dock-left">{frame(Lg)}<div className="ws-split" onPointerDown={e => onSplitDown(e, 'left')} /></div> : null}
       <div className="ws-center">
         {Cg ? (
@@ -345,9 +346,11 @@ export default function WindowHost({ app, v, children }) {
           {Cg && !Cg.min ? <div className="ws-cover">{frame(Cg, { strip: false })}</div> : null}
         </div>
         {Bg ? <div className={'ws-dock bottom' + (bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? ' folded' : '')} style={{ height: bottomH(sizeOf('bottom')) }} data-testid="ws-dock-bottom" data-folded={bottomH(sizeOf('bottom')) <= D.DOCK_FOLDED ? '1' : '0'}><div className="ws-split" onPointerDown={e => onSplitDown(e, 'bottom')} />{frame(Bg)}</div> : null}
+        <div className="ws-edge-slot" data-edge="bottom" />
         <BottomPanel app={app} />
       </div>
       {Rg ? <div className="ws-dock right" style={{ width: sizeOf('right') }} data-testid="ws-dock-right"><div className="ws-split" onPointerDown={e => onSplitDown(e, 'right')} />{frame(Rg)}</div> : null}
+      <div className="ws-edge-slot" data-edge="right" />
       <InspectorPanel app={app} v={v} />
       <div className="ws-layer" ref={layerRef} data-testid="ws-layer">
         {floats.map(g => frame(g, { style: floatStyle(g, zRank.get(g.gid)), dragging: drag && drag.started && drag.gid === g.gid, grips: grips(g) }))}

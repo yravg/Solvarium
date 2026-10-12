@@ -140,7 +140,7 @@ export default function F01Window({ api, props, close }) {
 
   // Part C: read-only values from activityCalc.js; a value the engine lacks prints "engine support off", never a number
   const OFF_HINTS = ['spider', 'level', 'f73', 'mc', 'no-budget', 'baseline-unsolved', 'no-cost-model', 'no-cost', 'no-basis-cost', 'no-volume', 'no-material-budget'];
-  const offCell = (r) => <span className="c01-muted" data-testid={'f01-off-' + r.key} title={T(r.hint && OFF_HINTS.includes(r.hint) ? 'off_' + r.hint : 'off_other')}>{T('engine_off')}</span>;
+  const offCell = (r) => <span className="c01-muted" data-testid={'f01-off-' + r.key} title={T(r.hint && OFF_HINTS.includes(r.hint) ? 'off_' + r.hint.replace(/-/g, '_') : 'off_other')}>{T('engine_off')}</span>;
   const calcMore = () => {
     const run = api.app && api.app.spiderRunOf ? api.app.spiderRunOf(api.app.leveled) : null, lrow = run && run.rows ? run.rows.get(id) : null;
     const ds = !run && srow && api.app.spiderDragState ? api.app.spiderDragState() : null;

@@ -32,7 +32,7 @@ await page.click('[data-testid="catalog-card-DEMO-J30"]');
 await page.waitForSelector('text=Take a tour of DEMO-J30?');
 await page.click('button:text-is("Just open")');
 await page.waitForSelector('[data-testid="version-picker"]');
-ok(await page.isVisible('text=▤ DEMO-J30'), 'switcher shows open project');
+ok(await page.isVisible('[data-testid="switcher"]:has-text("DEMO-J30")'), 'switcher shows open project');
 
 // Save version from the picker
 await page.click('[data-testid="version-picker"] button:text-is("Save version")');
@@ -42,7 +42,7 @@ ok((await page.locator('[data-testid="version-picker"] select option:checked').t
 // Blank → My projects
 await tab(page, 'Projects');
 await page.click('[data-testid="catalog-card-NEW"]');
-await page.waitForSelector('text=▤ NEW');
+await page.waitForSelector('[data-testid="switcher"]:has-text("NEW")');
 await tab(page, 'Projects');
 ok(await page.isVisible('[data-testid="project-card-NEW"]'), 'blank lands in My projects');
 await page.screenshot({ path: SHOT + '/projects-home.png' });
@@ -71,7 +71,7 @@ ok(true, 'typed-code delete removes the project');
 // Session survives reload
 await page.reload();
 await page.waitForSelector('[data-testid="version-picker"]');
-ok(await page.isVisible('text=▤ NEW'), 'reload reopens last project version');
+ok(await page.isVisible('[data-testid="switcher"]:has-text("NEW")'), 'reload reopens last project version');
 
 // Project folders shelf: shown only when the dev server's /api/library answers
 const SM = await (await fetch(BASE + '/uploads/j12051_2.sm')).text();
@@ -115,7 +115,8 @@ await lib.ctx.close();
 // ---- floating agent button + drawer ----
 for (const name of ['Simulate', 'How it works', 'Drag Lab', 'Data', 'Validation']) {
   await tab(page, name);
-  ok(await page.isVisible('[data-testid="agent-fab"]'), 'floating agent button on ' + name);
+  // the floating pill is button.fab; an analysis sub-strip carries its own inline pill with the same testid, and the previous screen's strip can linger (hidden) while a lazy screen loads
+  ok(await page.locator('button.fab[data-testid="agent-fab"]').waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false), 'floating agent button on ' + name);
 }
 await tab(page, 'Simulate');
 const fabBox = await page.locator('[data-testid="agent-fab"]').boundingBox();
@@ -127,6 +128,7 @@ await page.click('[data-testid="agent-drawer"] [data-testid="agent-input"]');
 await page.keyboard.type('Show critical path');
 await page.press('[data-testid="agent-drawer"] [data-testid="agent-input"]', 'Enter');
 await page.waitForSelector('[data-testid="agent-drawer"] >> text=critical activities');
+await page.click('[data-testid="agent-drawer"] .drawer-x'); // the four-panel centre is narrow: an open drawer would cover the Simulate rails clicked below
 await tab(page, 'Agent');
 ok(await page.isVisible('text=critical activities'), 'drawer thread is the Agent tab thread');
 for (const name of ['Agent', 'Gantt']) { await tab(page, name); ok(!(await page.isVisible('[data-testid="agent-fab"]')), 'no floating button on ' + name); }
@@ -163,7 +165,7 @@ for (const [name, id] of [['Simulate', 'sim-left'], ['Simulate', 'sim-right'], [
   await page.click(rail + ' .rail-toggle');
   const narrow = (await page.locator(rail).boundingBox()).width;
   ok(narrow < 40 && wide > 200, id + ' collapses ' + Math.round(wide) + ' -> ' + Math.round(narrow));
-  await page.reload(); await page.waitForSelector('.gtop'); await tab(page, name);
+  await page.reload(); await page.waitForSelector('.gtop'); await tab(page, name); await page.waitForSelector(rail); // the lazy screen mounts after the click
   ok(await page.locator(rail + '[data-collapsed="1"]').count() === 1, id + ' stays collapsed after reload');
   await page.click(rail);
   ok(Math.round((await page.locator(rail).boundingBox()).width) === Math.round(wide), id + ' expands back');

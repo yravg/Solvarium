@@ -20,6 +20,8 @@ pg.on('pageerror', e => { if (!/chunk missing/.test(e.message)) errors.push(e.me
 await pg.goto(BASE);
 await pg.waitForSelector('.gtop');
 await pg.waitForSelector('[data-testid="ws-status"]', { timeout: 30000 });
+// the four-panel frame docks the navigator and inspector beside the centre and leaves the window zones too narrow for the half / dock geometry below: close both panels
+await pg.evaluate(async () => { const P = (await import('/src/workspace/logic/panels.js')).getPanels(); P.patch('nav', { open: false }); P.patch('insp', { open: false }); });
 
 const win = (k) => pg.locator('[data-testid="ws-win-' + k + '"]');
 const layerBox = () => pg.locator('[data-testid="ws-layer"]').boundingBox();
@@ -257,17 +259,17 @@ try {
   // T-02-08 (UX-12): the 11 classic menus sit behind one '☰ Menus' button of the ribbon (was: 11 buttons in the Menus cluster)
   const openMenus = async (g) => { if (!(await pg.locator('[data-testid="rb-menus-menu"]').count())) await pg.click('[data-testid="rb-menus-btn"]'); await pg.hover('[data-testid="bar-' + g + '"]'); await pg.waitForSelector('[data-testid="bar-menu-' + g + '"]'); };
   await pg.click('[data-testid="rb-menus-btn"]');
-  ok(await pg.locator('.ribbon [data-testid="rb-menus-btn"]').count() === 1 && await pg.locator('[data-testid="rb-menus-menu"] > [role="menuitem"][data-testid^="bar-"]').count() === 11, 'menu bar: the 11 groups (one ☰ Menus button in the ribbon)');
+  ok(await pg.locator('.gt-tabs [data-testid="rb-menus-btn"]').count() === 1 && await pg.locator('[data-testid="rb-menus-menu"] > [role="menuitem"][data-testid^="bar-"]').count() === 11, 'menu bar: the 11 groups (one ☰ Menus button in the tab strip)');
   await pg.keyboard.press('Escape');
-  ok(await pg.locator('[data-testid="bar-tb-calc-cpm"]').count() === 1 && await pg.locator('[data-testid="bar-tb-calc-costs"]').count() === 1 && await pg.locator('[data-testid="hdr-undo"]').count() === 1 && await pg.locator('[data-testid="bar-tb-save"]').count() === 1 && await pg.locator('[data-testid="bar-tb-dock"]').count() === 1, 'ribbon: F9 / Ctrl+F9 / Ctrl+F8 / F8 (Schedule group), Undo (the header one), Save, Dock');
-  ok(await pg.isDisabled('[data-testid="bar-tb-dock"]') && /window/i.test(await pg.getAttribute('[data-testid="bar-tb-dock"]', 'title')), 'Dock is disabled with a reason while no window is open');
+  // four-panel mock: the Edit group has Undo / Redo only; Save lives in Menus > Project and Dock on the window's own title bar (ws-dock-<id>)
+  ok(await pg.locator('[data-testid="bar-tb-calc-cpm"]').count() === 1 && await pg.locator('[data-testid="bar-tb-calc-costs"]').count() === 1 && await pg.locator('[data-testid="hdr-undo"]').count() === 1, 'ribbon: F9 / Ctrl+F9 / Ctrl+F8 / F8 (Schedule group), Undo (the header one)');
   await openMenus('calc');
   ok(await pg.locator('[data-testid="bar-item-calc:level"] kbd').innerText() === 'Ctrl+F9', 'Calculation menu lists Level with Ctrl+F9');
   await pg.click('[data-testid="bar-item-calc:cpm"]');
   await win('F10').waitFor();
   ok(await win('F10').isVisible(), 'Calculation > CPM runs the calculation and opens its report');
-  await pg.click('[data-testid="bar-tb-dock"]');
-  await pg.click('[data-testid="bar-item-dock:right"]');
+  await pg.click('[data-testid="ws-dock-F10"]');
+  await pg.click('[data-testid="ws-dockto-F10-right"]');
   ok(await pg.locator('[data-testid="ws-dock-right"] [data-testid="ws-win-F10"]').count() === 1, 'Dock > Dock right docks the focused window');
   await openMenus('window');
   ok(await pg.locator('[data-testid="bar-item-w:F10"]').count() === 1, 'Window lists the open windows');
@@ -281,9 +283,9 @@ try {
   ok(await pg.evaluate(() => document.documentElement.dataset.uimax) === '1', 'F5 maximises: rails and KPI strip fold');
   await pg.keyboard.press('F5'); await pg.waitForTimeout(150);
   ok(!(await pg.evaluate(() => document.documentElement.dataset.uimax)), 'F5 again restores them');
-  await pg.keyboard.press('Alt+0'); await win('U01').waitFor();
-  ok(await win('U01').isVisible(), 'Alt+0 opens the Project Window');
-  await pg.keyboard.press('Alt+0'); await pg.waitForTimeout(150);
+  await pg.keyboard.press('F2'); await win('U01').waitFor();
+  ok(await win('U01').isVisible(), 'F2 opens the Project Window');
+  await pg.keyboard.press('F2'); await pg.waitForTimeout(150);
   ok(!(await win('U01').count()), 'and closes it again');
   // layout chip: Ctrl+Alt+S names a layout, presets, restore the last auto-save
   ok(/Layout: Auto-saved/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the chip reads Layout: Auto-saved before any layout is named');
@@ -298,7 +300,7 @@ try {
   ok(await pg.locator('[data-testid^="ws-preset-"]').count() === 5, 'Layout menu: five role presets');
   await pg.click('[data-testid="ws-preset-cost"]');
   await pg.waitForTimeout(300);
-  ok(await activeTab(pg) === 'Time–Cost' && /Cost controller/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the Cost controller preset opens Time-Cost and names the layout');
+  ok(await activeTab(pg) === 'SolvaCost' && /Cost controller/.test(await pg.innerText('[data-testid="ws-layout-chip"]')), 'the Cost controller preset opens SolvaCost (Time-Cost) and names the layout');
   await pg.click('[data-testid="ws-layout-chip"]');
   ok(await pg.locator('[data-testid="ws-layout-restore"]').count() === 1, 'the last auto-saved layout can be restored');
   await pg.click('[data-testid="ws-layout-restore"]'); await pg.waitForTimeout(200);

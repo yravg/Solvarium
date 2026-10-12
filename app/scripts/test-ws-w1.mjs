@@ -347,7 +347,7 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   ok(keys({ key: 'F11' }) === 'home' && keys({ key: 'F11', ctrlKey: true }) === null, 'F11 = back to Projects home');
   ok(keys({ key: 'F5' }) === 'maximise-ui' && keys({ key: 'F5', ctrlKey: true }) === null, 'F5 = maximise (fold rails and KPI strip) / restore; Ctrl+F5 stays the browser\'s');
   ok(keys({ key: 'F6', ctrlKey: true }) === 'next-view' && keys({ key: 'F6', ctrlKey: true, shiftKey: true }) === 'prev-view', 'Ctrl+F6 cycles views like F6');
-  ok(keys({ key: '0', altKey: true }) === 'project-window' && keys({ key: '0' }) === null, 'Alt+0 opens the Project Window');
+  ok(keys({ key: '0', altKey: true }) === null && keys({ key: 'F2' }) === 'project-window', 'Alt+0 is the Navigator (shell/keys.js); the Project Window keeps F2 and Ctrl+Shift+P');
   eq([keys({ key: 'F9' }), keys({ key: 'F9', ctrlKey: true }), keys({ key: 'F8', ctrlKey: true }), keys({ key: 'F8' })], ['calc-cpm', 'calc-level', 'calc-peaks', 'calc-costs'], 'F9 CPM, Ctrl+F9 Level, Ctrl+F8 Peaks, F8 Costs');
   ok(keys({ key: '!', code: 'Digit1', altKey: true, shiftKey: true }) === 'group-1' && keys({ key: '^', code: 'Digit6', altKey: true, shiftKey: true }) === 'group-6' && keys({ key: '&', code: 'Digit7', altKey: true, shiftKey: true }) === null, 'Alt+Shift+1..6 open a header group');
   eq(SH.panelOrder({ nav: true, insp: true, bottom: true }), ['nav', 'main', 'insp', 'bottom'], 'panels in the board order: 1 Nav, 2 Gantt (the main view), 3 Inspector, 4 Report');

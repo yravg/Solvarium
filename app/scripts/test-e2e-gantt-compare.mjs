@@ -29,6 +29,7 @@ await runFlow('gantt-compare', async (pg, ok) => {
   await older.selectOption({ label });
   await tab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gantt-scroll"]');
+  await pg.click('[data-testid="rb-gtopts"]');
   await pg.click('[data-testid="gantt-settings-open"]');
   await pg.click('[data-testid="gantt-tab-show"]');
   const opts = await pg.locator('[data-testid="gantt-sel-compareKey"] option').allInnerTexts();

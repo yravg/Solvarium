@@ -12,7 +12,7 @@ function read(storage, key) {
 }
 
 export function migrateV3Frame(storage) {
-  if (!storage || storage.getItem(FRAME) === '3') return false;
+  if (!storage || storage.getItem(FRAME) === '4') return false;
   const ribbon = read(storage, RIBBON);
   storage.setItem(RIBBON, JSON.stringify({ ...ribbon, icons: true, collapsed: false }));
   const cur = read(storage, PANELS);
@@ -22,9 +22,9 @@ export function migrateV3Frame(storage) {
   storage.setItem(PANELS, JSON.stringify({
     ...cur,
     nav: { ...(cur.nav && typeof cur.nav === 'object' ? cur.nav : {}), open: true, folded: false },
-    insp: { ...insp, open: true, folded: false, panes: panes.includes('agent') ? (panes.length ? panes : ['props', 'agent']) : [...(panes.length ? panes : ['props']), 'agent'] },
+    insp: { ...insp, open: true, folded: false, fold: [], panes: panes.includes('agent') ? (panes.length ? panes : ['props', 'agent']) : [...(panes.length ? panes : ['props']), 'agent'] },
     bottom: { ...bottom, open: true, ...(bottom.tab ? {} : { tab: 'pred' }) },
   }));
-  storage.setItem(FRAME, '3');
+  storage.setItem(FRAME, '4');
   return true;
 }

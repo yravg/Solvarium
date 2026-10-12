@@ -17,6 +17,7 @@ const P = {
   check: <path d="M3.5 8.5l3 3 6-7" />,
   windows: <><rect x="2" y="2.5" width="8" height="6" rx="1.2" /><rect x="6" y="7.5" width="8" height="6" rx="1.2" /></>,
   search: <><circle cx="7" cy="7" r="4.2" /><path d="M10.2 10.2L13.5 13.5" /></>,
+  tour: <><path d="M1.5 6.5L8 3.5l6.5 3L8 9.5z" /><path d="M4.5 8v3.2c0 .8 1.6 1.8 3.5 1.8s3.5-1 3.5-1.8V8" /><path d="M14.5 6.8v4" /></>,
 };
 
 export function Icon({ n, s = 14, fill = false, style }) {
