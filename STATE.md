@@ -7,7 +7,7 @@ Updated: 2026-10-12.
 
 ## Spider windows gap (docs/prds/spider-windows-gap.md, 71 gaps in 42 windows)
 - Fixed and pushed: W-59, W-60 (hotkeys, bb6129ef), W-63 (F42 workflows, 15 of 15 guided, eb47fe39; TAM matrix tab in F49 and nine downloadable samples added), W-64, W-66 (F74 user fields, 4821524e), W-67 (start / finish notice rules, pending only, 2c9bc4dc), W-68 and W-70 partial; FinMat import (PRD 18.13: financing instalments to F64, Time x Location layouts to F72 name only, materials were already F59; shapes assumed, test:spider-finmat). Engine options (limits, teams, phase priority, backward CPM, ALAP, in-progress restore) are opt-in; golden hashes unmoved.
-- Open: W-69 portfolio levelling, W-61 / W-62 determinism, W-71, GRP-002 real sending / merging (preview, record and areas screen done, fix-grp002-areas), sample datasets for ctl / sdpm / finmat (APP-012; nine other F42 workflows have one), relativePriority and variableLoad data sources.
+- Open: W-69 portfolio levelling (activity mode has reserves, shared materials / financing since 2026-10-13, rules ASSUMED, no real-export check), W-61 / W-62 determinism, W-71, GRP-002 real sending / merging (preview, record and areas screen done, fix-grp002-areas), sample datasets for ctl / sdpm / finmat (APP-012; nine other F42 workflows have one), relativePriority and variableLoad data sources.
 - Parked for owner: SCH-012 adjustable durations, MC-002 most likely schedule, backward / ALAP as default direction.
 - Not proven: real-export gates skip here (`AIRL_SPIDER_DIR`, `fixtures.local.json`); DirTime read as unix seconds and the PBS shape are assumptions; no browser walk yet for W-60, W-66, W-67 or the F42 workflows.
 - PRD audit (`docs/prds/spider-project-gap-audit.md`): done 111, partial 94.

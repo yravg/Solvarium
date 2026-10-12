@@ -220,11 +220,13 @@ export function poolTable(prog, facts) {
 }
 /** the dates the programme shows: the cross links alone, or links plus shared levelling when the toggle is on */
 export function planDates(prog, facts) {
+  let activityError = null;
   if (prog.sharedLevelling && prog.levelMode === 'activity') { // opt-in: project priority as a phase priority between activities; falls back when a member's project is not on its facts
     const projects = Object.fromEntries(prog.members.filter(m => facts[m.id] && facts[m.id].project).map(m => [m.id, facts[m.id].project])), a = activityLevel(prog, projects);
-    if (a.ok) return { ok: true, dates: a.dates, shared: { ok: true, placements: a.placements.map(q => ({ ...q, offset: a.dates[q.member].offset, delay: 0, selfOver: false })), dates: a.dates, over: a.over, activity: true } };
+    if (a.ok) return { ok: true, dates: a.dates, shared: { ok: true, placements: a.placements.map(q => ({ ...q, offset: a.dates[q.member].offset, delay: 0, selfOver: false })), dates: a.dates, over: a.over, activity: true, ...(a.fit ? { fit: a.fit } : {}) } };
+    activityError = a.error; // the window says why the whole-member plan is shown instead
   }
-  if (prog.sharedLevelling) { const s = sharedLevel(prog, facts); return s.ok ? { ok: true, dates: s.dates, shared: s } : s; }
+  if (prog.sharedLevelling) { const s = sharedLevel(prog, facts); return s.ok ? { ok: true, dates: s.dates, shared: activityError ? { ...s, activityError } : s } : s; }
   return programmeDates(prog, facts);
 }
 
