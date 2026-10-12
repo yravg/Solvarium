@@ -713,7 +713,7 @@ await t('F18 -> Spider RSC: minimize parallel and effective priority reach the l
   eq(sfl(h.app.spiderRunOf(h.app.leveled), 'C'), sfl(off.run, 'C'), 'turning it off and levelling again undoes it');
   const best = { h: headless(MPP(), { custom: true }), r: null }; startLevel(best.h.api, { method: 'optimization', minimizeParallel: true }, { onDone: (x) => { best.r = x; } }, { defer: (f) => f() });
   ok(best.r.status === 'ok' && best.h.app.calcState().level.minimizeParallel === true, 'Optimization (best of variants) keeps it');
-  eq([RCS_SUPPORT.minimizeParallel, RCS_SUPPORT.effectivePriority, RCS_SUPPORT.relativePriority, RCS_SUPPORT.phasePriority, RCS_SUPPORT.variableLoad, RCS_SUPPORT.teams], ['yes', 'yes', 'no', 'yes', 'no', 'yes'], 'flags: yes only for what the window can set and a test proves');
+  eq([RCS_SUPPORT.minimizeParallel, RCS_SUPPORT.effectivePriority, RCS_SUPPORT.relativePriority, RCS_SUPPORT.phasePriority, RCS_SUPPORT.variableLoad, RCS_SUPPORT.teams], ['yes', 'yes', 'yes', 'yes', 'no', 'yes'], 'flags: yes only for what the window can set and a test proves');
 });
 await t('F18 Previous version: levels from the plan on screen; without one it stays unsupported, nothing runs', () => {
   eq(rcsMethod('previous', 'spider').run, null, 'no plan to start from: not available');
@@ -814,7 +814,7 @@ await t('F18 teams: F51 / F11 teams reach the leveller (lag, priority, cap); an 
   eq(sfl(h.app.spiderRunOf(h.app.leveled), 'X'), '2024-01-02 08:00 > 2024-01-03 17:00', 'a run without it clears it');
   eq(RCS_SUPPORT.teams, 'yes', 'flag yes: proven above through startLevel');
 });
-eq([RCS_SUPPORT.relativePriority, RCS_SUPPORT.variableLoad], ['no', 'no'], 'relative priority and variable load: no source in the app (no f_RelPrior column read, no load-over-time table), flags stay no');
+eq(RCS_SUPPORT.variableLoad, 'no', 'variable load: no source in the app (no load-over-time table), flag stays no; relative priority is proven in test-rcs-relprio.mjs');
 
 // ================================================================ strings
 await t('i18n: every static ws key the c04 windows use exists in English and Indonesian, and the dynamic families are complete', () => {

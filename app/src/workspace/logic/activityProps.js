@@ -128,7 +128,7 @@ export function calcAssignment(project, id, form, rid, calc) {
  *  Values come from the Spider source when the project has one. */
 export function engineGated(project, id) {
   const row = project.spiderSource ? actRowOf(project.spiderSource, id) : null, v = (k) => (row && row[k] != null ? String(row[k]) : '');
-  return [['split', 'Split'], ['continuous', 'f_ContinuousWork'], ['adjust', 'f_Adjusted'], ['relPriority', 'f_RelPrior']].map(([key, col]) => ({ key, value: v(col), engine: 'off' }));
+  return [['split', 'Split'], ['continuous', 'f_ContinuousWork'], ['adjust', 'f_Adjusted'], ['relPriority', 'f_PriorRelative']].map(([key, col]) => ({ key, value: v(col), engine: 'off' }));
 }
 
 /**

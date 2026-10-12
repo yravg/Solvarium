@@ -105,6 +105,7 @@
     "test:spider-parity": "node scripts/test-spider-parity.mjs",
     "nightly:local": "node scripts/nightly-local.mjs",
     "test:spider-finmat": "node scripts/test-spider-finmat.mjs",
+    "test:rcs-relprio": "node scripts/test-rcs-relprio.mjs",
     "test:netlify-auth": "node scripts/test-netlify-auth.mjs",
     "test:workspace": "node scripts/test-workspace.mjs",
     "test:pl-skills": "node scripts/test-pl-skills.mjs",
