@@ -97,7 +97,8 @@ export function computeSpiderDrag(net, opts = {}) {
     const r = S.solve({ dur: { [i]: 0 } }, i);
     if (!r.ok) { hours[i] = null; continue; }
     const [a, b] = back ? [startOf(r), net.dataDate] : [base.finish, r.finish];
-    hours[i] = calendar === '24h' ? (a - b) / 3600000 : (c.idx(a) - c.idx(b)) / U;
+    const h = calendar === '24h' ? (a - b) / 3600000 : (c.idx(a) - c.idx(b)) / U;
+    hours[i] = back ? Math.max(0, h) : h; // backward: a target before the data date is infeasible, Spider shows no negative drag (ASSUMED, no probe)
     days[i] = hours[i] / meanDay[i];
   }
   return { ok: true, calendar, finish: base.finish, base, hours, days, meanDay };

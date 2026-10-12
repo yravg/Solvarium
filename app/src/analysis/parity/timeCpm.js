@@ -183,7 +183,11 @@ export function solveTimeCpm(net, over = {}) {
   const o = net.options || {};
   const P = prepared(net);
   if (!P.order) return { ok: false, error: 'loop in logic', loops: P.loops };
-  if (o.profile === 'spider') return solveSpiderPlaced(net, over, P);
+  if (o.profile === 'spider') {
+    const res = solveSpiderPlaced(net, over, P);
+    if (o.withoutFloat && res.floats) for (const f of res.floats) if (f) f.withoutFloat = true; // Spider WITHOUTFLOAT Y: spiderExportFields blanks the extended float families
+    return res;
+  }
   const n = tasks.length, dd = net.dataDate;
   const durOf = over.dur ? (i) => (i in over.dur ? over.dur[i] : tasks[i].dur) : (i) => tasks[i].dur;
   const calOf = (i) => cals[tasks[i].cal];
