@@ -28,6 +28,7 @@ import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
 import { parityHandlers } from './cmdParity.js';
 import { readRecord, evaluateRow, planOf, hpdOf } from './perfInput.js';
+import { defaultManagers, phaseOf } from './measure.js';
 import { schedHandlers } from './cmdSched.js';
 import { deadlineWdOf } from './projectProps.js';
 import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
@@ -292,18 +293,17 @@ export function createSession(env = {}) {
     },
     PROJMONITORFILEEXPORT: (st) => {
       const P = cur(), w = []; if (!S.plan) calcSched(w); if (!S.monitor.include) KNOWN.PROJMONITORINCLUDE({ opts: {} });
-      const c = planCpm(), plan = readRecord(P).plan, rows = [['Level', 'Code', 'Name', 'VolPlan', 'VolDone', 'VolRest', 'DurDone', 'DurRest', 'Fin']];
-      for (const a of P.activities.filter(x => S.monitor.include.includes(x.id))) { const b = monBase(P, a, plan, c); rows.push(['1', a.id, a.name || a.id, b.V, b.volDone, b.volRest, b.durDone, b.durRest, b.fin]); }
-      const path = monitorPath(st.pos[0]); writeB(path, rows.map(r => r.join('\t')).join('\r\n') + '\r\n'); return { warnings: w, notes: [rows.length - 1 + ' rows written to ' + path] };
+      const rows = monRows(P, P.activities.filter(x => S.monitor.include.includes(x.id)));
+      const path = monitorPath(st.pos[0]); writeB(path, monTsv(rows)); return { warnings: w, notes: [rows.length + ' rows written to ' + path] };
     },
     PROJMONITORFILEIMPORT: (st) => {
       cur(); const path = monitorPath(st.pos[0]), t = readText(path); if (t == null) fail('file not found: ' + path);
-      const lines = t.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean), head = lines[0].split('\t'), ix = (n) => head.indexOf(n);
-      if (ix('Code') < 0 || ix('VolDone') < 0) fail('not a Performance Input table (Code and VolDone columns)');
-      S.monitor.rows = lines.slice(1).map(l => { const c = l.split('\t'), num = (n) => (ix(n) >= 0 && c[ix(n)] !== '' && Number.isFinite(+c[ix(n)]) ? +c[ix(n)] : null);
-        return { code: c[ix('Code')], volPlan: num('VolPlan') || 0, volDone: num('VolDone') || 0, volRest: num('VolRest'), durDone: num('DurDone'), durRest: num('DurRest'), workload: num('WorkLoadDone'), fin: ix('Fin') >= 0 ? c[ix('Fin')] : '' }; });
+      S.monitor.rows = monParse(t) || fail('not a Performance Input table (Code and VolDone columns)');
       return { notes: [S.monitor.rows.length + ' rows read from ' + path] };
     },
+    // ASSUMED: the bare DISTRIBUTE / CONSOLIDATE use the text form (the spec shows no arguments; the document form of F67 is not produced by the session)
+    PROJMONITORDISTRIBUTE: (st) => monDistribute(st, false), PROJMONITORDISTRIBUTEFILES: (st) => monDistribute(st, false), PROJMONITORDISTRIBUTEJSON: (st) => monDistribute(st, true),
+    PROJMONITORCONSOLIDATE: (st) => monConsolidate(st, false), PROJMONITORCONSOLIDATEFILES: (st) => monConsolidate(st, false), PROJMONITORCONSOLIDATEJSON: (st) => monConsolidate(st, true),
     // The progress rules are F34's (perfInput.evaluateRow): Duration = volume done + actual finish (DurDone / WorkLoadDone ignored and flagged), Productivity = volume done and
     // remaining (DurRest ignored and flagged), remaining duration from the remaining volume. The data date stays (the script sets CURTIME itself); the period is the INCLUDE one.
     PROJMONITORAPPLY: () => {
@@ -425,7 +425,61 @@ export function createSession(env = {}) {
   const r6 = (x) => Math.round(x * 1e6) / 1e6;
   const monBase = (P, a, plan, c) => { const d = a.dur || 0, done = a.status === 'Active' ? Math.max(0, d - (a.remain ?? d)) : 0, V = planOf(a, plan).vol ?? d, vd = d > 0 ? V * done / d : 0;
     return { V, volDone: r6(vd), volRest: r6(V - vd), durDone: done, durRest: d - done, fin: dateOfDay(P, Math.max(0, c.EF[a.id] - 1)) }; };
-  const monitorPath = (p) => { const raw = String(p || '').replace(/\\/g, '/'); return (raw && !raw.endsWith('/') ? raw : raw) + (S.code || 'PROJ') + '_monit.txt'; };
+  // Performance Input rows (columns of the monitoring file): text file = tab-separated with the Spider header, JSON file = the same rows as objects
+  const MON_HEAD = ['Level', 'Code', 'Name', 'VolPlan', 'VolDone', 'VolRest', 'DurDone', 'DurRest', 'Fin'];
+  const MON_KEYS = { Code: 'code', VolPlan: 'volPlan', VolDone: 'volDone', VolRest: 'volRest', DurDone: 'durDone', DurRest: 'durRest', WorkLoadDone: 'workload', Fin: 'fin' };
+  const monRows = (P, acts) => { const c = planCpm(), plan = readRecord(P).plan;
+    return acts.map(a => { const b = monBase(P, a, plan, c); return { code: a.id, name: a.name || a.id, volPlan: b.V, volDone: b.volDone, volRest: b.volRest, durDone: b.durDone, durRest: b.durRest, fin: b.fin }; }); };
+  const monTsv = (rows) => [MON_HEAD, ...rows.map(r => ['1', r.code, r.name, r.volPlan, r.volDone, r.volRest, r.durDone, r.durRest, r.fin])].map(r => r.join('\t')).join('\r\n') + '\r\n';
+  // one row from an object keyed like MON_KEYS values; `bad` names the first numeric column holding text (a trust boundary: the file comes from a manager)
+  const monRow = (o) => { const bad = [], n = (col) => { const v = o[MON_KEYS[col]]; if (v == null || v === '') return null; if (Number.isFinite(+v)) return +v; bad.push(col); return null; };
+    const r = { code: String(o.code ?? ''), volPlan: n('VolPlan') || 0, volDone: n('VolDone') || 0, volRest: n('VolRest'), durDone: n('DurDone'), durRest: n('DurRest'), workload: n('WorkLoadDone'), fin: String(o.fin ?? '') };
+    return bad.length ? { ...r, bad: bad[0] } : r; };
+  const monParse = (t) => { const lines = t.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean), head = (lines[0] || '').split('\t');
+    if (!head.includes('Code') || !head.includes('VolDone')) return null;
+    return lines.slice(1).map(l => { const c = l.split('\t'); return monRow(Object.fromEntries(Object.entries(MON_KEYS).map(([col, k]) => [k, c[head.indexOf(col)]]))); }); };
+  const monJson = (t) => { try { const j = JSON.parse(t); return Array.isArray(j && j.rows) ? j.rows.map(monRow) : null; } catch { return null; } };
+  // the folder of the monitoring files: SETFILEEXPIMP MONITOR (the Spider way; the commands take no arguments), a path argument wins (SchedMate extension)
+  const monDir = (p) => { const raw = String(p ?? S.fileOptions.MONITOR ?? '').replace(/\\/g, '/'); return raw && !raw.endsWith('/') ? raw + '/' : raw; };
+  // ASSUMED: the spec gives no file names; one file per phase manager is <project code>_<manager id>_<phase>_monit.txt (.json for the JSON form), a manager with no activity in the table gets none
+  const monFileName = (m, json) => [S.code || 'PROJ', m.id, m.phase.replace(/[^A-Za-z0-9_-]+/g, '_')].filter(Boolean).join('_') + '_monit.' + (json ? 'json' : 'txt');
+  const monInclude = (w) => { cur(); if (!S.plan) calcSched(w); if (!S.monitor.include) KNOWN.PROJMONITORINCLUDE({ opts: {} }); return cur(); };
+  const monDistribute = (st, json) => {
+    const w = [], P = monInclude(w), dir = monDir(st.pos[0]), table = P.activities.filter(a => S.monitor.include.includes(a.id)), per = S.monitor.period; let n = 0;
+    for (const m of defaultManagers(P)) {
+      const mine = table.filter(a => phaseOf(a) === m.phase); if (!mine.length) continue;
+      const rows = monRows(P, mine), body = json ? JSON.stringify({ kind: 'schedmate-monitor', manager: { id: m.id, phase: m.phase }, period: per ? { from: dateOfDay(P, per.from), to: dateOfDay(P, per.to) } : null, rows }, null, 1) : monTsv(rows);
+      writeB(joinPath(dir, monFileName(m, json)), body); n++;
+    }
+    return { warnings: w, notes: [n + ' performance input files written to ' + (dir || '.')] };
+  };
+  // ASSUMED merge rule: files are read in name order; the first return of a row is kept, an identical repeat is ignored, a different one is reported as a conflict and dropped;
+  // a row for an unknown activity, one outside the manager's phase or outside the table, or with a non-numeric figure, is refused and reported. A manager with rows in the table and no file is named.
+  const monConsolidate = (st, json) => {
+    const w = [], P = monInclude(w), dir = monDir(st.pos[0]), ext = json ? '.json' : '.txt', pre = (S.code || 'PROJ') + '_', managers = defaultManagers(P), seen = new Set();
+    const files = (readDirB(dir) || []).filter(f => f.name.startsWith(pre) && f.name.endsWith('_monit' + ext) && /^M\d+(_|$)/.test(f.name.slice(pre.length))).sort((a, b) => (a.name < b.name ? -1 : 1));
+    if (!files.length) fail('no returned performance input file (' + pre + 'M#_..._monit' + ext + ') in ' + (dir || '.'));
+    const merged = new Map(), refused = [], conflicts = [], same = ['volDone', 'volRest', 'durDone', 'durRest', 'workload', 'fin'];
+    for (const f of files) {
+      const m = managers.find(x => x.id === f.name.slice(pre.length).split('_')[0]), rows = m && (json ? monJson(dec(f.bytes)) : monParse(dec(f.bytes)));
+      if (!rows) { refused.push({ file: f.name, code: '', reason: m ? 'not a Performance Input file' : 'unknown manager' }); continue; }
+      seen.add(m.id);
+      for (const r of rows) {
+        const a = P.activities.find(x => x.id === r.code), no = (reason) => refused.push({ file: f.name, code: r.code, reason });
+        if (!a) no('unknown activity'); else if (phaseOf(a) !== m.phase) no('outside the phase of ' + m.id + (m.phase ? ' (' + m.phase + ')' : ''));
+        else if (!S.monitor.include.includes(a.id)) no('not in the performance input table'); else if (r.bad) no(r.bad + ' is not a number');
+        else if (!merged.has(r.code)) merged.set(r.code, { r, file: f.name });
+        else { const k = merged.get(r.code), diff = same.filter(c => k.r[c] !== r[c]); if (diff.length) conflicts.push({ code: r.code, kept: k.file, dropped: f.name, fields: diff }); }
+      }
+    }
+    const missing = managers.filter(m => !seen.has(m.id) && P.activities.some(a => S.monitor.include.includes(a.id) && phaseOf(a) === m.phase)).map(m => m.id + (m.phase ? ' (' + m.phase + ')' : ''));
+    for (const x of refused) w.push(x.file + (x.code ? ': ' + x.code : '') + ' refused, ' + x.reason);
+    for (const x of conflicts) w.push('conflict on ' + x.code + ': ' + x.kept + ' kept, ' + x.dropped + ' differs in ' + x.fields.join(', '));
+    if (missing.length) w.push('no return from ' + missing.join(', '));
+    S.monitor.rows = [...merged.values()].map(x => x.r);
+    return { warnings: w, report: { consolidate: { files: files.length, rows: merged.size, refused, conflicts, missing } }, notes: [merged.size + ' rows merged from ' + files.length + ' files'] };
+  };
+  const monitorPath = (p) => monDir(p) + (S.code || 'PROJ') + '_monit.txt';
   function projectText(P, code, ver, prev) { return JSON.stringify({ kind: 'schedmate-project', code, ver: String(ver), saved: new Date(now()).toISOString(), project: JSON.parse(serializeProject(P)), ...(prev ? { prev } : {}) }); }
   function writeProj(P, code, ver, storage) {
     const path = joinPath(storage || 'storage', code + '.' + ver + '.sprj.json');
