@@ -127,6 +127,7 @@
     "test:ws-c02": "node scripts/test-ws-c02.mjs",
     "test:ws-c02-ui": "node scripts/test-ws-c02-ui.mjs",
     "test:ws-c07": "node scripts/test-ws-c07.mjs",
+    "test:export-raster": "node scripts/test-export-raster.mjs",
     "test:ws-c07-ui": "node scripts/test-ws-c07-ui.mjs",
     "test:ws-c03": "node scripts/test-ws-c03.mjs",
     "test:ws-c03-ui": "node scripts/test-ws-c03-ui.mjs",
