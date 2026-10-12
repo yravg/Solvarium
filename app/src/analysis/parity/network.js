@@ -5,7 +5,7 @@
 //   networkFromSpider(spiderJsonOrText, { unit })  -> net   (Spider profile: effective calendars, hammocks, StartDir / FinDir; Spider dates kept on task.spider)
 //   readSchedOptions(parsed)                      -> [{ key, label, value, field, raw }]  every option from the file
 import { parseXER, parseP6Date } from '../../io/xer.js';
-import { parseSpiderJSON, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts, SPIDER_VIRTUAL } from '../../io/spider.js';
+import { parseSpiderJSON, spiderLoad, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts, SPIDER_VIRTUAL } from '../../io/spider.js';
 import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
 import { WorkCalendar } from './timeCpm.js';
 import { milestoneKind } from '../../engine/engine.js';
@@ -265,12 +265,30 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   const h = (v) => nm(v);
   // [H] lower bound of a stretched (f_Adjusted) activity: workload at the highest load, WorkLoadPlan / (Number x LoadMin / 100) (see spiderDrag.js)
   const minDur = new Map();
+  // A DPH = Productivity activity stores no DurPlan in a .sprj (Spider calculates it): VolPlan / the sum of Number x Load / 100 x Prod over its assignments that carry a Number
+  // (probes CPM10, CPM34, RSC14, RSC20). ASSUMED for a Load below 100 and for several resources outside any pool (no probe has either). The members of one skill pool
+  // are alternatives, one counts (RSC14: R1 and R2 of pool S, Number 1, Prod 10, export DurPlan 10 h); a crew row is not read.
+  const poolOf = new Map(); // resource -> first skill pool it belongs to
+  for (const r of sp.resourcesSkillsCont || []) if (!poolOf.has(String(r.ResCode))) poolOf.set(String(r.ResCode), String(r.ResPoolCode));
+  const prodRows = new Map(); // activity -> Map(pool or row index -> best rate): pool members are alternatives, other rows add up
+  (sp.assigns || []).forEach((r, i) => {
+    if (r.Number === undefined || r.Number === '') return;
+    const c = String(r.OperCode), rate = nm(r.Number) * (spiderLoad(r) / 100) * nm(r.Prod), k = poolOf.get(String(r.ResCode)) ?? 'row' + i;
+    if (!prodRows.has(c)) prodRows.set(c, new Map());
+    prodRows.get(c).set(k, Math.max(prodRows.get(c).get(k) || 0, rate));
+  });
+  const prodRate = new Map([...prodRows].map(([c, m]) => [c, [...m.values()].reduce((x, y) => x + y, 0)]));
+  const prodH = (a) => (a && String(a.DPH) === 'Productivity' && a.DurPlanD === undefined && prodRate.get(String(a.Code)) > 0 ? nm(a.VolPlan) / prodRate.get(String(a.Code)) : 0);
   for (const r of sp.assigns || []) { const wl = nm(r.WorkLoadPlan); if (wl > 0) { const d = wl / ((nm(r.Number) || 1) * ((nm(r.LoadMin) || 100) / 100)); const c = String(r.OperCode); minDur.set(c, Math.max(minDur.get(c) || 0, d)); } }
   for (const a of usable) {
     const code = String(a.Code), dph = String(a.DPH || (a.DurPlan !== undefined ? 'Duration' : 'Milestone'));
     const cal = calOfAct(a);
     const cancelled = bs.cancelled.has(code);
-    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
+    // Spider writes DurPlan one second short of the duration it schedules with on some Productivity rows (1 km road ct1 / ct2: DurPlan 32.43222 h, DurPlanD 3.24325 d x MeanWorkDay 10 h
+    // = 116757 s, and the dates span 116757 s): DurPlanD x MeanWorkDay of the activity calendar wins when it is within a second of DurPlan, else DurPlan stays the input.
+    // ASSUMED (cause d): evidence is two rows of one export; the pack never shows the two disagreeing by more than that second.
+    const durDays = a.DurPlanD !== undefined && a.DurPlanD !== '' ? nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8) : null;
+    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? (durDays != null && Math.abs(durDays - nm(a.DurPlan)) * 3600 <= 1.01 ? durDays : nm(a.DurPlan)) : durDays != null ? durDays : prodH(a);
     const factS = ms(a.FactStart), factF = ms(a.FactFin);
     let status = 'NotStart', actStart = null, actEnd = null, durU = Math.round(durH * U);
     const timed = dph === 'Duration' || dph === 'Productivity';
@@ -318,7 +336,7 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
       let lagH = 0, volLag = null, fromRem = false; // volLag: hours of lag per hour of the reference activity's CURRENT duration (volume lags scale with it, spiderDrag.js)
       if (lag !== 0) {
         if (String(lagType) === 'Volume') {
-          const ref = byCode.get(refCode), dur = nm(ref && ref.DurPlan), vol = nm(ref && ref.VolPlan);
+          const ref = byCode.get(refCode), dur = ref && ref.DurPlan !== undefined && ref.DurPlan !== '' ? nm(ref.DurPlan) : prodH(ref), vol = nm(ref && ref.VolPlan);
           const rt = tasks[index[refCode]];
           if (rt && rt.status === 'Active' && dur > 0 && vol > 0) {
             // started reference: DurPlan / VolPlan are the REMAINING work at its current rate. A % of volume counts on the whole volume
@@ -337,13 +355,18 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     const lc = known(l.Calen) || projCalCode;
     const first = lagHours(nm(l.Lag), String(l.LagUnit || 'Hour'), l.LagType, lc, type === 'FF' || type === 'SF' ? sc : pc, type === 'SS');
     if (fromStart) { startLinks.push({ to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), raw: l, pred: { code: pc, name: String(((sp.activities || []).find(x => String(x.Code) === pc) || {}).Name || pc) } }); continue; }
-    links.push({ from: a, to: b, type, lag: Math.round(first.lagH * U), cal: calFor([lc]), raw: l, ...(first.fromRem ? { fromRem: true } : {}), ...(first.volLag ? { volK: first.volLag.k, volRef: type === 'FF' || type === 'SF' ? b : a } : {}) });
-    // double link (f_Double = Yes): a second relationship of the same type whose lag (f_LagType2 / f_Lag2 / f_LagUnit2 / f_Calen2) refers to the
-    // SUCCESSOR; it schedules as a second constraint on the pair and the later implied date wins (SP-05-22, SP-06-13; F15)
+    let lagH = first.lagH, vol = first.volLag && { k: first.volLag.k, ref: type === 'FF' || type === 'SF' ? b : a };
+    // double link (f_Double = Yes; probe CPM27_double_lag, doc "P2 not earlier than P1"): P1 = predecessor anchor + first lag; P2 = the successor's own
+    // anchor point + the second lag (f_LagType2 / f_Lag2 / f_LagUnit2 / f_Calen2); P2 >= P1. The pair has ONE constraint, not two: the plain
+    // link is NOT enforced (CPM27: B starts a day before A's finish). FS / SS: succ start = P1 - lag2. FF / SF: succ finish = P1 + lag2.
+    // ASSUMED: the sign for FF / SF (mirror of FS / SS, no export has one), and a second lag in another calendar counts in the link calendar.
+    // A volume lag keeps scaling with its reference (DRAG) only when the other lag is zero.
     if (String(l.f_Double) === 'Yes') {
-      const lc2 = known(l.f_Calen2) || lc, second = lagHours(nm(l.f_Lag2), String(l.f_LagUnit2 || 'Hour'), l.f_LagType2 || 'Time', lc2, sc);
-      links.push({ from: a, to: b, type, lag: Math.round(second.lagH * U), cal: calFor([lc2]), raw: l, double: true, ...(second.volLag ? { volK: second.volLag.k, volRef: b } : {}) });
+      const lc2 = known(l.f_Calen2) || lc, second = lagHours(nm(l.f_Lag2), String(l.f_LagUnit2 || 'Hour'), l.f_LagType2 || 'Time', lc2, sc), sg = type === 'FS' || type === 'SS' ? -1 : 1;
+      vol = first.volLag && !second.lagH ? vol : second.volLag && !first.lagH ? { k: sg * second.volLag.k, ref: b } : null;
+      lagH += sg * second.lagH;
     }
+    links.push({ from: a, to: b, type, lag: Math.round(lagH * U), cal: calFor([lc]), raw: l, ...(first.fromRem ? { fromRem: true } : {}), ...(vol ? { volK: vol.k, volRef: vol.ref } : {}) });
   }
   // ACT-005 satellite hammock (f_IsSatellite = Yes): it follows its main activity, interruptions included (spiderRsc.js hands it the main's working pieces).
   // ASSUMED: Spider's export names no main field, so the main is the one non-hammock activity that supplies every link of the satellite; else it stays an ordinary hammock.
