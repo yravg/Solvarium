@@ -134,6 +134,8 @@ jobs:
       - run: npm run test:spider-floats
       # Spider resource-constrained scheduling (RSC Advance) on the minute CPM: synthetic hand-computed levelling (real exports are optional and skip here)
       - run: npm run test:spider-rsc
+      # probe-pack RSC group A (RSC01..RSC22) fixes: zero Load, ALAP early dates, Prior ahead of the field, tie delay reason, Productivity duration (synthetic; the pack part SKIPs without the owner pack)
+      - run: npm run test:probe-rscA
       # probe-pack parity: the Spider profile vs Spider's own GUI exports (report only; SKIPs without the owner's Spider-Probes-Pack, PROBE_PACK sets the path)
       - run: npm run test:probe-parity
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
