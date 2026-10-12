@@ -7,6 +7,7 @@ import { CMD_LABELS, GROUPS } from '../../workspace/logic/commandLabels.js';
 import { ROW_ACTION, ROW_REASON, NA_TEXT, PLAT, kid } from '../../workspace/logic/rowTexts.js';
 import UI from './w3ui.js';
 import LAZY from './w3lazy.js';
+import W60 from './w60.js';
 
 const en = {}, id = {};
 const put = (key, pair) => { en[key] = pair[0]; id[key] = pair[1]; };
@@ -18,5 +19,6 @@ for (const [k, v] of Object.entries(ROW_REASON)) put('ws.rowr.' + k, v);
 for (const [k, v] of Object.entries(PLAT)) put('ws.plat.' + kid(k), [v[1], v[2]]);
 for (const [k, v] of Object.entries(UI)) put(k, v);
 for (const [k, v] of Object.entries(LAZY)) put(k, v);
+for (const [k, v] of Object.entries(W60)) put(k, v);
 
 export default { en, id };

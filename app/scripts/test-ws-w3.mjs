@@ -199,7 +199,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   // every command has a handler (or the window host owns it) or a "not available" reason
   const cov = C.coverage(cmds);
   ok(cov.missingReason.length === 0, 'every command without a handler has a reason: ' + cov.missingReason.join());
-  ok(cov.handled + cov.unavailable === cov.builtins && cov.unavailable >= 10 && cov.handled >= 50, 'coverage counts: ' + JSON.stringify({ h: cov.handled, u: cov.unavailable }));
+  ok(cov.handled + cov.unavailable === cov.builtins && cov.unavailable === 3 && cov.handled >= 70, 'coverage counts: ' + JSON.stringify({ h: cov.handled, u: cov.unavailable }));
   for (const c of cmds) ok(typeof c.label === 'string' && c.label && !/^ws\./.test(c.label), 'command ' + c.id + ' has a real label, got "' + c.label + '"');
 
   // the 52 Spider rows (KEY-001): a test walks the key map and fails on an unmapped row
@@ -227,6 +227,43 @@ const byId = new Map(cmds.map(c => [c.id, c]));
     ok(byId.get('materials').status === 'built' && byId.get('materials').owner === 'shell', 'materials (Ctrl+M) is a built command owned by the shell key handler');
     for (const n of [23, 26, 37]) { const r = rows.find(x => x.n === n); ok(r.status === 'built' && !r.reason, 'row ' + n + ' is built'); }
     ok(!JSON.stringify(rows).match(/no scripting engine|no formulas|no materials model/) && !C.platformConflicts().some(x => /scripting engine/.test(x.ours)), 'no sheet text claims the script, formulas or materials are absent');
+  }
+
+  // W-60: every Spider hotkey whose target exists is bound and runs it; the rest keep a true reason
+  {
+    const log = [], gc = { id: 'B', col: 'dur' };
+    const gapp = mkApp({
+      state: { tab: 'gantt', selection: ['B', 'C'], role: 'planner', ws: { wins: {}, groups: [], panels: {} }, gantt: { invertFilter: false } },
+      _gtEd: { commitNewPhase: (o) => log.push(['phase', o]), filterValue: (id, col) => log.push(['fval', id, col]), autofitCol: (k) => log.push(['fit', k]) },
+      gtFillReady: () => true, gtFillDown: () => log.push(['fill']), gtSet: (k, v) => log.push(['set', k, v]), showInGantt: (ids, l) => log.push(['show', ids, l]), gtSetColW: null,
+    });
+    gapp.state.gtFillCell = gc;
+    const run = (id) => { log.length = 0; const c = byId.get(id); ok(c && c.run, id + ' has a handler'); ok(C.stateOf(c, gapp).ok, id + ' is enabled with a selection and a clicked cell'); c.run(gapp); return log.slice(); };
+    eq(byId.get('new-phase').keys, ['Alt+Ins'], 'Alt+Ins is new phase'); eq(run('new-phase'), [['phase', { id: 'B' }]], 'new phase after the first selected row');
+    eq(byId.get('new-phase-below').keys, ['Ctrl+Alt+Ins'], 'Ctrl+Alt+Ins is new phase below'); eq(run('new-phase-below'), [['phase', { id: 'B', below: true }]], 'new phase one level below');
+    eq(byId.get('filter-value').keys, ['Alt+V'], 'Alt+V is filter by value'); eq(run('filter-value'), [['fval', 'B', 'dur']], 'filter by the value of the clicked cell');
+    eq(byId.get('distribute').keys, ['Alt+D'], 'Alt+D is distribute down'); eq(run('distribute'), [['fill']], 'distribute down is the Gantt fill down');
+    eq(byId.get('hide-selected').keys, ['Alt+H'], 'Alt+H is hide selected'); { const h = run('hide-selected'); ok(h.length === 1 && h[0][0] === 'show' && h[0][1].join() === 'A,D' && /2/.test(h[0][2]) && !/^ws./.test(h[0][2]), 'hide selected shows every other activity'); }
+    eq(byId.get('filter-invert').keys, ['Ctrl+Alt+I'], 'Alt+I is the inspector (shell); invert filter is Ctrl+Alt+I'); eq(run('filter-invert'), [['set', 'invertFilter', true]], 'invert filter flips the Gantt switch');
+    eq(byId.get('autofit').keys, ['Alt+W'], 'Ctrl+W is reserved by the browser; autofit column is Alt+W'); eq(run('autofit'), [['fit', 'dur']], 'autofit the clicked column');
+    eq(byId.get('autofit-all').keys, ['Alt+Shift+W'], 'autofit all is Alt+Shift+W'); { const n0 = calls.length; run('autofit-all'); const st = calls.slice(n0).find(x => x[0] === 'setState'); ok(st && st[1] === 'fn', 'autofit all resets the column widths'); }
+    // a viewer cannot edit; no clicked cell greys the cell commands with a reason
+    const vw = mkApp({ state: { ...gapp.state, role: 'viewer' }, gtFillReady: () => false });
+    for (const id of ['new-phase', 'distribute']) ok(!C.stateOf(byId.get(id), vw).ok && C.stateOf(byId.get(id), vw).reason, id + ' greyed with a reason when it cannot run');
+    ok(!C.stateOf(byId.get('filter-value'), mkApp({ gtFillReady: () => false })).ok, 'filter by value needs a clicked cell');
+    const rows60 = C.sheetRows(cmds, null), row = (n) => rows60.find(r => r.n === n);
+    for (const n of [33, 35, 41, 44, 45]) ok(row(n).status === 'built' && !row(n).reason, 'row ' + n + ' is built');
+    for (const n of [22, 24, 47]) ok(row(n).status === 'alt' && row(n).alt && row(n).reason, 'row ' + n + ' is an alternative key with its reason');
+    // what is left: a true reason, never "no command yet" for a thing that exists
+    for (const id of ['import-text', 'exit', 'wbs-level-sel']) { const c = byId.get(id); ok(c.status === 'na' && c.reason && !c.run && !C.stateOf(c, gapp).ok, id + ' stays not available with a reason'); }
+    ok(!rows60.some(r => /not available yet|no autofit command|no phase insert command|Filtering by a cell value is not available|Use Show only selected (Alt+S) instead/.test(r.reason)), 'no sheet text denies a command that exists');
+    // browser-reserved keys are never bound: Ctrl+W, Ctrl+Shift+W, Ctrl+N stay with the browser and say so
+    const bound = new Set(cmds.flatMap(c => c.keys || []));
+    for (const k of ['Ctrl+W', 'Ctrl+Shift+W', 'Ctrl+N']) ok(K.isBrowserKey(k) && !bound.has(k), k + ' is reserved by the browser and bound to nothing');
+    for (const k of ['Ctrl+W', 'Ctrl+N']) ok(/reserved by the browser/i.test(C.platformConflicts().find(x => x.key === k).ours), k + ' platform text says reserved by the browser');
+    ok(/reserved by the browser/i.test(row(22).reason) && /reserved by the browser/i.test(row(24).reason) && /reserved by the browser/i.test(row(3).reason), 'rows 3, 22 and 24 say reserved by the browser');
+    eq(K.duplicateBindings(cmds, null).map(d => d.combo), [], 'still no default key bound twice');
+    ok(!['Alt+W', 'Alt+Shift+W', 'Ctrl+Alt+I'].some(k => K.isShellKey(k) || K.isBrowserKey(k)), 'the alternative keys are neither shell nor browser keys');
   }
 
   // palette search
@@ -262,7 +299,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(C.stateOf(byId.get('open:F49'), app).reason === 'needs the notes store', 'a gated screen shows its gate');
   const cv = C.buildCommands({ app: viewer, features: FEATS, views: VIEWS, role: 'viewer' });
   ok(C.stateOf(cv.find(c => c.id === 'open:F03'), viewer).reason.includes('planner'), 'a planner screen is greyed for a viewer');
-  ok(C.stateOf(byId.get('distribute'), app).reason.length > 5 && !C.stateOf(byId.get('distribute'), app).ok, 'a not-available command shows its reason');
+  ok(C.stateOf(byId.get('wbs-level-sel'), app).reason.length > 5 && !C.stateOf(byId.get('wbs-level-sel'), app).ok, 'a not-available command shows its reason');
   ok(C.stateOf(byId.get('project-window'), app).ok, 'a window-host command counts as available');
 
   // running a command
@@ -287,7 +324,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   ok(C.AREAS.every(a => cols[a].length > 0), 'four areas, each with rows');
   ok(cols.calculate.some(r => r.id === 'cpm' && r.keys[0] === 'F9') && cols.windows.some(r => r.id === 'palette' && r.keys[0] === 'Ctrl+K'), 'overlay lists F9 and Ctrl+K');
   ok(cols.edit.filter(r => /wbs-level/.test(r.id)).length === 1, 'the nine Alt+N rows read as one');
-  ok(Object.values(cols).flat().every(r => r.keys.length > 0) && !Object.values(cols).flat().some(r => r.id === 'distribute'), 'overlay lists only bound, available keys');
+  ok(Object.values(cols).flat().every(r => r.keys.length > 0) && !Object.values(cols).flat().some(r => r.id === 'wbs-level-sel'), 'overlay lists only bound, available keys');
   const pc = C.platformConflicts();
   ok(['F1', 'F3', 'F5', 'F6', 'F7', 'F10', 'F11'].every(k => pc.some(r => r.key === k)), 'the browser-reserved F-keys are in the platform table');
   ok(pc.every(r => r.ours && !/^ws\./.test(r.ours)), 'platform rows are worded');
@@ -452,7 +489,7 @@ const byId = new Map(cmds.map(c => [c.id, c]));
   eq(X.withShortcut('', ['F9']), 'F9', 'a bare key tooltip');
   const idx = X.tooltipIndex(cmds, X.TOOLTIP_ALIASES);
   ok(idx.get('calculate cpm') === 'cpm' && idx.get('level airl') === 'level' && idx.get('undo') === 'undo', 'tooltip index: registry labels and the header button names');
-  ok(!idx.has('distribute'), 'a not-available command gets no shortcut tooltip');
+  ok(!idx.has('wbs-level-sel'), 'a not-available command gets no shortcut tooltip');
   ok(X.probeEmpty({ resources: [] , ext: {} }).resources === true && X.probeEmpty(P).resources === false, 'empty state: no resources');
   ok(X.probeEmpty(P, { baseline: null }).baseline === true && X.probeEmpty(P, { baseline: {} }).baseline === false, 'empty state: no baseline');
   ok(X.probeEmpty({ ...P, ext: { F60: [1] } }).risks === false && X.probeEmpty(P).risks === true, 'empty state: no risks');
