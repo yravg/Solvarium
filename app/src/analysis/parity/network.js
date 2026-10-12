@@ -258,6 +258,7 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     const cancelled = bs.cancelled.has(code);
     // Spider writes DurPlan one second short of the duration it schedules with on some Productivity rows (1 km road: 32.43222 h, DurPlanD 3.24325 d x 10 h = 116757 s,
     // and the dates span 116757 s): DurPlanD x MeanWorkDay of the activity calendar wins when it is within a second of DurPlan.
+    // ASSUMED (cause d): evidence is two rows of one export; the pack never shows DurPlan and DurPlanD x MeanWorkDay disagreeing by more than that second.
     const durDays = nm(a.DurPlanD) * ((model.calendars[known(a.Calen)] || {}).meanWorkDay || calMeta[cal].hoursPerDay || 8);
     const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? (a.DurPlanD !== undefined && a.DurPlanD !== '' && Math.abs(durDays - nm(a.DurPlan)) * 3600 <= 1.01 ? durDays : nm(a.DurPlan)) : durDays;
     const factS = ms(a.FactStart), factF = ms(a.FactFin);

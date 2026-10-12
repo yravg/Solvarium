@@ -53,7 +53,7 @@ const score = (card, key) => {
   const p = load(key); if (!p) return null;
   const r = card(p, { tolH: TOL_H });
   const bad = r && r.rows ? r.rows.flatMap(x => x.checks.filter(c => !c.ok).map(c => `${x.code || x.name}.${c.f}`)) : [];
-  // the project rows (structure level) are written to the minute (11:29:00 against 11:29:05 on the last activity), their durations are exact
+  // the project rows (structure level) are written to the minute (cause c, floor of the live value) (11:29:00 against 11:29:05 on the last activity), their durations are exact
   const projBad = (r.project || []).filter(c => (c.kind === 'date' ? Math.floor(c.live / 60000) * 60000 !== c.exp : !c.ok)).map(c => 'project.' + c.f);
   return { state: r && r.state, bad: bad.concat(projBad) };
 };
