@@ -48,6 +48,7 @@ jobs:
       - run: npm run test:projects
       - run: npm run test:save-undo
       - run: npm run test:arcl
+      - run: npm run test:airl-split
       - run: npm run test:engine-guards
       - run: npm run test:coord
       - run: npm run test:reports-menu

@@ -220,6 +220,56 @@ const noSplit = (a) => !!(a.intr && a.intr.continuous) && !hasCstr(a, 'MSO', 'MF
 const isWhole = (cal, t, d) => cal.isWork[t] === 1 && addWork(cal, t, d) === t + d;
 function wholeStart(cal, s, d) { for (let t = Math.max(0, s); t <= cal.horizon; t++) if (isWhole(cal, t, d)) return t; return s; }
 function wholeStartBack(cal, s, d) { for (let t = Math.min(s, cal.horizon); t >= 0; t--) if (isWhole(cal, t, d)) return t; return s; }
+// Interruptible activity on the day grid (F69 / Spider Split; P1). Opt-in twice: the activity flag a.intr.split AND the interruption option
+// ('allow' | 'restrict') carried by the project (ext.F69.options, else the Spider source's schedmate.interruptions); off = placed whole, as before.
+// An activity that can split works while its resources are free and pauses on a day one is short, with the same rules as the Spider RSC
+// (spiderRsc.js placeSplit): a free window shorter than the minimum continuous run is skipped unless it finishes the work; with 'restrict' a
+// pause longer than the limit restarts the activity after that pause. Calendar breaks are not pauses (runs count working days). Continuous work,
+// stages, in-progress work and mandatory dates keep it whole. Hours (minimum, limit) become days at the calendar's mean work day.
+// The minimum is the larger of the activity's (f_InterruptNotLong) and the project's (the option's minChunk, Spider WORKMIN); ASSUMED: the Spider text does not say how the
+// two combine, both are "not less than" bounds so both must hold.
+const interruptOpt = (project) => {
+  const v = (project.ext && project.ext.F69 && project.ext.F69.options) || (project.spiderSource && project.spiderSource.schedmate && project.spiderSource.schedmate.interruptions);
+  return v && (v.mode === 'allow' || v.mode === 'restrict') ? v : null;
+};
+const canSplit = (a) => !!(a.intr && a.intr.split) && !a.intr.stages && !noSplit(a) && !hasCstr(a, 'MSO', 'MFO') && a.dur > 0 && !!a.req && Object.values(a.req).some(Boolean);
+export const projectSplits = (project) => !!interruptOpt(project) && project.activities.some(canSplit);
+function meanDayHours(project, a) { // hpdFor (activityTypes.js) without its imports: Spider source calendar, else the F03 calendar book, else 8 h
+  const src = project.spiderSource, code = String(a.cal || project.defaultCal), n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+  const bk = !src && project.ext && project.ext.F03 && project.ext.F03.book, bc = bk && (bk.calendars || []).find(x => String(x.code) === code), bw = bc && (bk.weeks || []).find(x => x.code === bc.weekCode);
+  const hs = (bw && bw.days || []).map(iv => (iv || []).reduce((s, [x, y]) => s + Math.max(0, y - x), 0) / 60).filter(h => h > 0); // meanWorkDay of calendarBook.js
+  if (hs.length) return hs.reduce((s, h) => s + h, 0) / hs.length;
+  const c = src && (src.calendars || []).find(x => String(x.Code) === code), w = c && (src.weeks || []).find(x => String(x.Code) === String(c.WeekCode));
+  const wd = c ? n(c.WorkDays) || n(w && w.WorkDays) : 0;
+  return (c && (n(c.MeanWorkDay) || n(w && w.MeanWorkDay) || (wd ? (n(c.WorkHours) || n(w && w.WorkHours)) / wd : 0))) || 8;
+}
+// working days (day indices) of d days of work from es: runs of free working days, free(t) says whether day t holds the demand; null = off the grid
+function splitDays(cal, es, d, minRun, maxPause, free) {
+  const W = cal.workList;
+  if (es > cal.horizon) return null;
+  let i = cal.firstIdxAtOrAfter[Math.max(0, es)];
+  for (;;) {
+    const got = []; let end = -1, restart = false;
+    while (got.length < d) {
+      if (i >= W.length) return null;
+      const rem = d - got.length; let j = i;
+      while (j < W.length && j - i < rem && free(W[j])) j++;
+      const run = j - i;
+      if (run === 0) { i++; continue; }
+      if (run < minRun && run < rem) { i = j; continue; } // a window shorter than the minimum continuous run
+      if (end >= 0 && maxPause != null && i - end > maxPause) { restart = true; break; }
+      for (let k = i; k < j; k++) got.push(W[k]);
+      end = i = j;
+    }
+    if (!restart) return got;
+  }
+}
+// [start, finish) pieces of a day list: a new piece starts where a working day was skipped
+function piecesOfDays(cal, days) {
+  const out = [[days[0], days[0] + 1]];
+  for (let k = 1; k < days.length; k++) { if (cal.idxBefore[days[k]] === cal.idxBefore[days[k - 1]] + 1) out[out.length - 1][1] = days[k] + 1; else out.push([days[k], days[k] + 1]); }
+  return out;
+}
 export function projectHasProgress(project) {
   if ((project.dataDate | 0) > 0) return true;
   return project.activities.some(a => a.status && a.status !== 'NotStart');
@@ -526,6 +576,8 @@ export function airl(project, priority, opts = {}) {
   const placed = new Set();
   const events = [];
   const violations = [];
+  const splitOpt = interruptOpt(project), splitOn = !!splitOpt, pieces = {}; // P1: pieces[id] only for an activity that really paused
+  const dayFree = (a, t) => { for (const [rid, units] of Object.entries(a.req)) { if (!units || !usage[rid]) continue; const lim = capDay && capDay[rid] ? capDay[rid][t] : cap[rid]; if (usage[rid][t] + units > lim) return false; } return true; };
   const list = priority.slice();
   const loes = acts.filter(isLOE).map(a => a.id);
   const nDriving = acts.length - loes.length;
@@ -559,7 +611,13 @@ export function airl(project, priority, opts = {}) {
       const mand = !active && hasCstr(a, 'MSO', 'MFO');
       const whole = !active && d > 0 && noSplit(a) && isWhole(cal, wholeStart(cal, es, d), d);
       if (whole) es = wholeStart(cal, es, d);
-      let s = es, fits = false;
+      let s = es, fits = false, spDays = null;
+      if (splitOn && !active && !mand && canSplit(a)) { // P1: an interruptible activity works on the free days and pauses on the others
+        const it = a.intr, hpd = meanDayHours(project, a), days = (c) => (c.minChunk > 0 ? Math.ceil(c.minChunk / (c.minChunkUnit === 'Day' ? 1 : hpd) - 1e-9) : 1);
+        const minRun = Math.max(days(it), days(splitOpt)), maxPause = splitOpt.mode === 'restrict' ? (+splitOpt.restrictH || 0) / hpd : null;
+        spDays = splitDays(cal, es, d, minRun, maxPause, (t) => dayFree(a, t));
+        if (spDays) { s = spDays[0]; fits = true; }
+      }
       while (!fits && s <= H) { // step 3
         fits = !whole || isWhole(cal, s, d);
         if (fits && d > 0 && a.req && !mand) {
@@ -572,17 +630,19 @@ export function airl(project, priority, opts = {}) {
         }
         if (!fits) s++;
       }
-      if (d > 0 && (!fits || runsOffGrid(cal, H, s, d))) return { ok: false, error: gridError(a, cap, H), activity: id }; // never book a plan that runs off the day grid
+      if (d > 0 && (!fits || (!spDays && runsOffGrid(cal, H, s, d)))) return { ok: false, error: gridError(a, cap, H), activity: id }; // never book a plan that runs off the day grid
       const start = active ? (a.actStart ?? DD) : (d > 0 ? snapStart(cal, s, d) : s);
-      const fin = addWork(cal, s, d);
+      const fin = spDays ? spDays[spDays.length - 1] + 1 : addWork(cal, s, d);
       S[id] = start; F[id] = fin;
+      const pcs = spDays ? piecesOfDays(cal, spDays) : null;
+      if (pcs && pcs.length > 1) pieces[id] = pcs;
       if (d > 0 && a.req) {
-        const days = occupiedDays(cal, s, d);
+        const days = spDays || occupiedDays(cal, s, d);
         for (const [rid, units] of Object.entries(a.req)) { if (!units || !usage[rid]) continue; for (const t of days) usage[rid][t] += units; }
       }
       placed.add(id);
       const ps = active ? start : (d > 0 ? snapStart(cal, es, d) : es);
-      events.push({ id, orderIdx: li, precStart: ps, start, finish: fin, delayed: active ? 0 : start - ps, ...(active ? { fixed: 'Active', remainStart: d > 0 ? snapStart(cal, s, d) : s } : {}) });
+      events.push({ id, orderIdx: li, precStart: ps, start, finish: fin, delayed: active ? 0 : start - ps, ...(pieces[id] ? { pieces: pieces[id] } : {}), ...(active ? { fixed: 'Active', remainStart: d > 0 ? snapStart(cal, s, d) : s } : {}) });
       progressed = true;
       break; // back to step 1: restart from top of list
     }
@@ -601,6 +661,7 @@ export function airl(project, priority, opts = {}) {
     ok: true, mode: 'airl', S, F, makespan,
     makespanWd: wdBefore(project.calendars[project.defaultCal], makespan),
     usage, overloads: findOverloads(project, usage, makespan), events, order: priority.slice(),
+    ...(Object.keys(pieces).length ? { pieces } : {}),
     ...(nDriving !== acts.length || DD || violations.length ? { dataDate: DD, loeDur, violations } : {}),
   };
 }
@@ -791,6 +852,7 @@ export function isFastProject(project) {
   const cal = project.calendars[project.defaultCal];
   if (!cal || !cal.week.every(Boolean)) return false;
   if (!isPlainProject(project)) return false; // exceptions / constraints / progress / LOE → general path
+  if (projectSplits(project)) return false; // the unit-grid kernel places every activity whole
   for (const a of project.activities) {
     if ((a.cal || project.defaultCal) !== project.defaultCal) return false;
     for (const p of a.preds) if ((p.type || 'FS') !== 'FS' || (p.lag || 0) !== 0) return false;
