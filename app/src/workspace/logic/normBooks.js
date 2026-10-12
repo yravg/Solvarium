@@ -106,6 +106,14 @@ export function addNormRow(book, key, { value, unit = '', note = '' } = {}) {
   if (book.rows.some(r => String(r.key).trim().toUpperCase() === k)) return { error: 'dup' };
   return { book: { ...book, rows: [...book.rows, { key: k, value: v, unit, note }] } };
 }
+/** Duration of an activity from its volume: hours = volume / sum(prod x number x load / 100), on the day grid min 1 day. -> { project, dur, hours } | { skipped: 'no_volume' | 'no_prod' | error } */
+export function durationFromVolume(p, act) {
+  const list = RM.readAssignments(p).byAct.get(act) || [], vol = RM.volumeOf(p, act);
+  if (!vol || !(vol.vol > 0)) return { skipped: 'no_volume' };
+  if (!list.length || list.some(x => x.kind !== 'res' || !(x.prod > 0))) return { skipped: 'no_prod' };
+  const hours = vol.vol / list.reduce((s, x) => s + x.prod * x.number * x.load / 100, 0), r = RM.setActivityHours(p, act, hours);
+  return r.error ? { skipped: r.error } : { project: r.project, dur: r.dur, hours };
+}
 export function applyNorms(project, book, { recalc = true } = {}) {
   const none = (problems) => ({ project, rows: [], unmatched: [], durations: [], problems, impact: null });
   const bad = validateBook(book); if (bad.length) return none(bad);
@@ -132,13 +140,29 @@ export function applyNorms(project, book, { recalc = true } = {}) {
   const durations = [];
   if (recalc) {
     for (const act of touched) {
-      const a0 = project.activities.find(x => x.id === act), list = RM.readAssignments(p).byAct.get(act) || [], vol = RM.volumeOf(p, act);
-      if (!vol || !(vol.vol > 0)) { durations.push({ act, before: a0.dur, after: a0.dur, skipped: 'no_volume' }); continue; }
-      if (list.some(x => x.kind !== 'res' || !(x.prod > 0))) { durations.push({ act, before: a0.dur, after: a0.dur, skipped: 'no_prod' }); continue; }
-      const rate = list.reduce((s, x) => s + x.prod * x.number * x.load / 100, 0), hours = vol.vol / rate, r = RM.setActivityHours(p, act, hours);
-      if (r.error) { durations.push({ act, before: a0.dur, after: a0.dur, skipped: r.error }); continue; }
-      p = r.project; durations.push({ act, before: a0.dur, after: r.dur, hours });
+      const a0 = project.activities.find(x => x.id === act), d = durationFromVolume(p, act);
+      if (d.skipped) { durations.push({ act, before: a0.dur, after: a0.dur, skipped: d.skipped }); continue; }
+      p = d.project; durations.push({ act, before: a0.dur, after: d.dur, hours: d.hours });
     }
   }
   return { project: p, rows, unmatched, durations, problems: [], impact: impactOf(project, p) };
+}
+
+/**
+ * Unit-cost book -> resource rates (per day, the unit standardBooks writes): key = resource id (any case), value = the new rate.
+ * -> { project, rows: [{ key, res, before, after, changed }], unmatched: [{ key, reason: 'no_resource' }], problems }. Nothing is applied when the book fails the gate or is not a unit-cost book.
+ * ASSUMED: Spider's own unit-cost book matching is undocumented; a resource is matched by its id. Only the day-grid rate changes, not a Spider source.
+ */
+export function applyUnitCosts(project, book) {
+  const none = (problems) => ({ project, rows: [], unmatched: [], problems });
+  const bad = validateBook(book); if (bad.length) return none(bad);
+  if (book.kind !== 'unitcost') return none([{ code: 'not_applicable', detail: book.kind }]);
+  const byId = new Map((project.resources || []).map(r => [String(r.id).toUpperCase(), r])), rate = new Map(), rows = [], unmatched = [];
+  for (const n of book.rows) {
+    const key = String(n.key).trim().toUpperCase(), r = byId.get(key);
+    if (!r) { unmatched.push({ key, reason: 'no_resource' }); continue; }
+    const before = +r.rate || 0, after = num(n.value);
+    rows.push({ key, res: r.id, before, after, changed: before !== after }); rate.set(r.id, after);
+  }
+  return { project: rate.size ? { ...project, resources: project.resources.map(r => (rate.has(r.id) ? { ...r, rate: rate.get(r.id) } : r)) } : project, rows, unmatched, problems: [] };
 }

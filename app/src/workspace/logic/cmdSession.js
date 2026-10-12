@@ -19,6 +19,8 @@ import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { runSpiderLevel, levelledForApp, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
 import { readSkills } from './crews.js';
+import * as K from './financeCommands.js';
+import * as IN from './interruptions.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { serializeProject, reviveProject } from '../../projects/store.js';
 import { simulate } from '../../analysis/risk/mc.js';
@@ -26,6 +28,14 @@ import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
 import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
 
+// PROJSETSCHED SPLITDIS : Y | N (disable interruptions) and WORKMIN : Y | N, WORKMINDUR : n, WORKMINDAY : Y (days) | N (hours) -> the F69 interruption option.
+// ASSUMED: WORKMINDAY left out means hours; SPLITDIS : N keeps a 'restrict' limit already set, else allows.
+const spiderInterruptions = (cur, o) => {
+  const yes = (v) => /^Y/i.test(String(v)), v = { ...cur };
+  if (o.SPLITDIS !== undefined) v.mode = yes(o.SPLITDIS) ? 'off' : cur.mode === 'restrict' ? 'restrict' : 'allow';
+  if (o.WORKMIN !== undefined) { if (yes(o.WORKMIN) && +o.WORKMINDUR > 0) { v.minChunk = +o.WORKMINDUR; v.minChunkUnit = yes(o.WORKMINDAY) ? 'Day' : 'Hour'; } else { delete v.minChunk; delete v.minChunkUnit; } }
+  return v;
+};
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
 const p2 = (n) => String(n).padStart(2, '0');
 const DAY = 86400000;
@@ -224,7 +234,8 @@ export function createSession(env = {}) {
     PROJSETSCHED: (st) => {
       Object.assign(S.sched, st.opts); const w = [], notes = [];
       const t = (S.sched.TYPE || 'STANDARD').toUpperCase(); if (!['STANDARD', 'OPTIM'].includes(t)) { w.push('TYPE : ' + S.sched.TYPE + ' is not modelled: STANDARD is used'); S.sched.TYPE = 'STANDARD'; }
-      const used = ['TYPE', 'DIRFORW', 'PRIOR', 'ORDERASC'], other = Object.keys(st.opts).filter(k => !used.includes(k)); if (other.length) notes.push('kept, not used by the levelling: ' + other.join(', '));
+      if (st.opts.SPLITDIS !== undefined || st.opts.WORKMIN !== undefined) edit(P => IN.setOptions(P, spiderInterruptions(IN.optionsOf(P), st.opts)).project); // F69: the Spider file carries these in the script, not in the export
+      const used = ['TYPE', 'DIRFORW', 'PRIOR', 'ORDERASC', 'SPLITDIS', 'WORKMIN', 'WORKMINDUR', 'WORKMINDAY'], other = Object.keys(st.opts).filter(k => !used.includes(k)); if (other.length) notes.push('kept, not used by the levelling: ' + other.join(', '));
       return { warnings: w, notes };
     },
     PROJSETSCHEDRESALL: () => { S.resSel = null; return {}; },
@@ -351,6 +362,23 @@ export function createSession(env = {}) {
     },
   };
   for (const n of ['PROJSETCOST', 'PROJSETSCHEDCOST', 'PROJSETSCHEDCOSTCENT', 'PROJSETSCHEDMAT', 'PROJSETSCHEDMATCENT', 'PROJSETSCHEDMATSET']) KNOWN[n] = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; };
+  // investment analysis (F73): the three set commands change one settings object per open project (starting from its F73 settings), the three calculations read it
+  // the settings belong to the open project (S.open[code].fin): another project, a re-open or a close never inherits them
+  const finSet = (st) => {
+    const P = cur(), o = S.open[S.code], r = K.applySet(st.name, st.pos, st.opts, (o && o.fin) || K.normalizeInvestment(P.ext && P.ext.F73, P).settings);
+    if (r.errors.length) fail(r.errors.join('; '));
+    if (o) o.fin = r.settings; return { notes: r.output };
+  };
+  KNOWN.PROJSETCOST = (st) => { Object.assign(S.fileOptions, st.opts); return finSet(st); };
+  KNOWN.PROJSETNPV = finSet; KNOWN.PROJSETPAYBACK = finSet;
+  const invest = (name, pick) => () => {
+    const P = cur(), cpm = E.solveCPM(P); if (!cpm.ok) fail('CPM failed: ' + (cpm.error || 'logic loop'));
+    const { settings, result: r } = K.analyseProject(P, cpm, P.startDate, S.open[S.code] && S.open[S.code].fin), line = K.resultLine(name, r, settings), [value, info] = pick(r);
+    return { report: value, warnings: info.status === 'ok' ? [] : [line], notes: [line] };
+  };
+  KNOWN.PROJCALCIRR = invest('PROJCALCIRR', r => [{ irr: r.irr, irrStatus: r.irrInfo.status, roots: r.irrInfo.roots, irrAnnual: r.irrAnnual }, r.irrInfo]);
+  KNOWN.PROJCALCMIRR = invest('PROJCALCMIRR', r => [{ mirr: r.mirr, mirrStatus: r.mirrInfo.status, financeRate: r.financeRate, reinvestRate: r.reinvestRate }, r.mirrInfo]);
+  KNOWN.PROJCALCPAYBACK = invest('PROJCALCPAYBACK', r => [{ payback: r.payback, paybackStatus: r.paybackInfo.status, discountedPayback: r.discountedPayback, discountedPaybackStatus: r.discountedPaybackInfo.status }, r.paybackInfo]);
   KNOWN.PROJSETCALCRESRES = (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id); S.calcResSel = st.pos.filter(c => ids.includes(c)); return { warnings: st.pos.filter(c => !ids.includes(c)).map(c => 'no resource ' + c) }; };
   KNOWN.SM_FIXSKILLS = () => {
     const P = cur(), ids = new Set((P.resources || []).map(r => r.id)), problems = [];

@@ -83,7 +83,7 @@ export function costItems(project, cpm, day0, { measure = 'cost' } = {}) {
   const out = [];
   for (const r of readAssignments(project).rows) {
     const a = byAct.get(r.act), S = cpm && cpm.S ? cpm.S[r.act] : undefined;
-    const days = a && S !== undefined ? occupiedDays(project, a, S).map(t => day0 + t) : [];
+    const days = a && S !== undefined ? occupiedDays(project, a, S, a.dur, cpm.pieces).map(t => day0 + t) : [];
     const s = days.length ? days[0] : S !== undefined ? day0 + S : null, f = days.length ? days[days.length - 1] : s;
     out.push({ key: r.key, act: r.act, name: r.actName, wbs: (a && a.wbs) || '', res: r.code, resName: r.name, ro: order.has(r.code) ? order.get(r.code) : 1e6, value: measure === 'hours' ? r.hours : r.cost,
       days, at: S !== undefined ? day0 + S : null, dur: a ? a.dur : 0, s, f });

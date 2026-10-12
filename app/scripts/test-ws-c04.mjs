@@ -338,7 +338,7 @@ await t('F19 options record: defaults, untrusted values, what SchedMate honours'
   eq([d.scope, d.direction, d.chainPeaks, d.chainCosts, d.fillDelay, d.showBefore], ['afterDataDate', 'forward', true, true, true, false], 'defaults: following data date, forward, chain peaks + costs, fill reason of delay on');
   const n = normalizeCalcOptions({ scope: 'x', scopeDay: -3, direction: 'backward', p6: { lagCal: 'rcal_Successor', floatType: 'bad', criticalHours: 8 } });
   eq([n.scope, n.scopeDay, n.direction, n.p6], ['afterDataDate', null, 'backward', { lagCal: 'rcal_Successor', criticalHours: 8 }], 'bad values fall back, valid ones are kept');
-  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['yes', 'no', 'yes'], 'backward scheduling is wired (Spider CPM, test above); duration adjustment is marked as not in SchedMate; fill reason of delay is wired (F53 column)');
+  eq([CALC_SUPPORT.direction.backward, CALC_SUPPORT.adjustDurations, CALC_SUPPORT.fillDelay], ['yes', 'yes', 'yes'], 'backward scheduling is wired (Spider CPM, test above); duration adjustment is wired (test-adjust-mostlikely); fill reason of delay is wired (F53 column)');
 });
 await t('F18 options record, methods per profile, script line', () => {
   const r = normalizeRcsOptions({ method: 'optimization', field: 'alapStart', direction: 'desc', budgetMs: 5, levelRes: { R1: false, R2: true } });
@@ -713,7 +713,7 @@ await t('F18 -> Spider RSC: minimize parallel and effective priority reach the l
   eq(sfl(h.app.spiderRunOf(h.app.leveled), 'C'), sfl(off.run, 'C'), 'turning it off and levelling again undoes it');
   const best = { h: headless(MPP(), { custom: true }), r: null }; startLevel(best.h.api, { method: 'optimization', minimizeParallel: true }, { onDone: (x) => { best.r = x; } }, { defer: (f) => f() });
   ok(best.r.status === 'ok' && best.h.app.calcState().level.minimizeParallel === true, 'Optimization (best of variants) keeps it');
-  eq([RCS_SUPPORT.minimizeParallel, RCS_SUPPORT.effectivePriority, RCS_SUPPORT.relativePriority, RCS_SUPPORT.phasePriority, RCS_SUPPORT.variableLoad, RCS_SUPPORT.teams], ['yes', 'yes', 'no', 'yes', 'no', 'yes'], 'flags: yes only for what the window can set and a test proves');
+  eq([RCS_SUPPORT.minimizeParallel, RCS_SUPPORT.effectivePriority, RCS_SUPPORT.relativePriority, RCS_SUPPORT.phasePriority, RCS_SUPPORT.variableLoad, RCS_SUPPORT.teams], ['yes', 'yes', 'yes', 'yes', 'partial', 'yes'], 'flags: yes only for what the window can set and a test proves (variableLoad partial: test-spider-varload covers a plain Duration assignment)');
 });
 await t('F18 Previous version: levels from the plan on screen; without one it stays unsupported, nothing runs', () => {
   eq(rcsMethod('previous', 'spider').run, null, 'no plan to start from: not available');
@@ -814,7 +814,8 @@ await t('F18 teams: F51 / F11 teams reach the leveller (lag, priority, cap); an 
   eq(sfl(h.app.spiderRunOf(h.app.leveled), 'X'), '2024-01-02 08:00 > 2024-01-03 17:00', 'a run without it clears it');
   eq(RCS_SUPPORT.teams, 'yes', 'flag yes: proven above through startLevel');
 });
-eq([RCS_SUPPORT.relativePriority, RCS_SUPPORT.variableLoad], ['no', 'no'], 'relative priority and variable load: no source in the app (no f_RelPrior column read, no load-over-time table), flags stay no');
+eq(RCS_SUPPORT.variableLoad, 'partial', 'variable load: partial, the range of a plain Duration assignment is read from the file and levelled (test-spider-varload)');
+eq(RCS_SUPPORT.relativePriority, 'yes', 'relative priority is proven in test-rcs-relprio.mjs');
 
 // ================================================================ strings
 await t('i18n: every static ws key the c04 windows use exists in English and Indonesian, and the dynamic families are complete', () => {

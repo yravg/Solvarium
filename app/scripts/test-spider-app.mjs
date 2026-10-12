@@ -552,17 +552,17 @@ t('variable load: counted from the file, kept by the source, named in the import
   const none = SP.spiderToProject(usageFile());
   eq(SP.spiderVariableLoad(none.project.spiderSource).n, 0, 'no variable load: 0');
   ok(!none.meta.warnings.some(w => /variable load/.test(w)), 'no warning without one');
-  const f = usageFile({ crewVariable: true, over: { assigns: [{ ...asg('A', 'R1'), Variable: 'Yes' }, { ...asg('E', 'R2'), Variable: 'No' }] } });
+  const f = usageFile({ crewVariable: true, over: { assigns: [{ ...asg('A', 'R1'), Variable: 'Yes', NumberMin: '1', LoadMin: '50' }, { ...asg('E', 'R2'), Variable: 'No' }] } });
   const r = SP.spiderToProject(f);
   const vl = SP.spiderVariableLoad(r.project.spiderSource);
   eq(vl.n, 2, 'one assigns row and one crew row flagged Variable = Yes');
-  eq(vl.items.map(x => x.activity + '/' + x.resource).join(' '), 'A/R1 C/CRW', 'which ones');
-  ok(r.meta.warnings.some(w => /^2 assignments with a variable load/.test(w)), 'the import warning says how many: ' + r.meta.warnings.find(w => /variable load/.test(w)));
+  eq(vl.items.map(x => x.activity + '/' + x.resource + (x.covered ? '+' : '-')).join(' '), 'A/R1+ C/CRW-', 'which ones; only the assigns row is levelled as a range (test-spider-varload)');
+  ok(r.meta.warnings.some(w => /^1 assignment with a variable load/.test(w)), 'the import warning counts the uncovered one: ' + r.meta.warnings.find(w => /variable load/.test(w)));
   eq(SP.spiderVariableLoad(f).n, 2, 'the same from the full file');
   const gone = SP.spiderVariableLoad({ ...r.project.spiderSource, activities: r.project.spiderSource.activities.filter(a => a.Code !== 'A') });
   eq(gone.n, 1, 'an assignment of a removed activity no longer counts');
   const run = runSpiderLevel(r.project, {});
-  ok(run.ok, 'a variable load is levelled at Number x Load (nominal)');
+  ok(run.ok, 'a project with variable loads levels');
 });
 
 // ---------------------------------------------------------------- 9. RSC drag runs off the UI thread (workers, or time slices) with progress and Cancel, same numbers

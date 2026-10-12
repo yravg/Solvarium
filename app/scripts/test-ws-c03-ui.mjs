@@ -1273,6 +1273,16 @@ if (want('F72')) {
   await pg.waitForSelector('[data-testid^="lob-head-"]');
   const heads = await pg.locator('[data-testid^="lob-head-"]').count();
   ok(heads >= 2, 'F72: the work fronts of the activities under way are drawn (' + heads + ')');
+  // LOB balance lines: opt-in switch; the start / finish lines of every trade and the production-rate table appear, saved on the project
+  ok(await pg.locator('[data-testid^="lob-balance-"]').count() === 0 && await pg.locator('[data-testid="f72-bal-trades"]').count() === 0, 'F72: no balance lines until the switch is on');
+  await pg.click('[data-testid="f72-balance"]');
+  await pg.waitForFunction(() => window.__wsApp.project.ext.F72.balance === true);
+  await pg.waitForSelector('[data-testid="f72-bal-trades"]');
+  const nTrades = await pg.locator('[data-testid^="f72-bal-trade-"]').count();
+  ok(nTrades >= 2 && nTrades === await pg.locator('[data-testid^="f72-series-"]').count(), 'F72: balance: one rate row per team (' + nTrades + ')');
+  ok(await pg.locator('[data-testid^="lob-balance-"]').count() > 0, 'F72: balance: the start and finish lines are drawn');
+  await pg.click('[data-testid="f72-balance"]');
+  await pg.waitForFunction(() => !window.__wsApp.project.ext.F72.balance);
   ok(await pg.locator('[data-testid="lob-scrub-scrub"]').count() === 1, 'F72: the scrub line is drawn');
   ok((await txt(pg, '[data-testid="f72-date"]')).length > 3, 'F72: the scrub date reads ' + (await txt(pg, '[data-testid="f72-date"]')));
   // playback: play advances the shared clock, pause stops it

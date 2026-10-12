@@ -8,6 +8,7 @@ import { parseXER, parseP6Date } from '../../io/xer.js';
 import { parseSpiderJSON, parseSpiderDate, readSpiderCalendarModel, spiderShiftsFn, intersectShifts, SPIDER_VIRTUAL } from '../../io/spider.js';
 import { readSchedOptions, pickProject, projectSelection } from '../../io/schedOptions.js';
 import { WorkCalendar } from './timeCpm.js';
+import { milestoneKind } from '../../engine/engine.js';
 import { branchState, linkLive } from './branches.js';
 
 const DAY = 86400000;
@@ -148,7 +149,7 @@ export function networkFromProject(project, startDate, { unit = 60000 } = {}) {
     const hpd = calMeta[cal].hoursPerDay;
     const dur = a.status === 'Active' && a.remain != null ? a.remain : a.dur;
     return {
-      id: a.id, code: a.id, name: a.name || a.id, type: a.kind === 'LOE' ? 'loe' : a.dur === 0 ? 'finish' : 'task', status: a.status || 'NotStart', cal,
+      id: a.id, code: a.id, name: a.name || a.id, type: a.kind === 'LOE' ? 'loe' : milestoneKind(a) || 'task', status: a.status || 'NotStart', cal,
       dur: Math.round(dur * hpd * U), actStart: a.status ? dayMs(a.actStart) + 8 * 3600000 : null, actEnd: a.status === 'Complete' ? cals[cal].finishAt(cals[cal].idx(dayMs(a.actFinish))) : null,
       cstr: [], extES: null, extLF: null,
     };
@@ -188,6 +189,9 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   const U = 3600000 / unit; // units per hour
   const ms = (v) => { const d = parseSpiderDate(v); return d ? d.getTime() : null; };
   const nm = (v) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+  // F69 minimum continuous chunk in units: Hour | Day (a day = the calendar's mean work day); projChunk = the project-wide WORKMIN of source.schedmate.interruptions
+  const chunkU = (n, unit, cal) => Math.round(n * (/^day/i.test(String(unit || 'Hour')) ? (calMeta[cal].hoursPerDay || 8) : 1) * U);
+  const ip = sp.schedmate && sp.schedmate.interruptions, projChunk = ip && ip.mode !== 'off' && ip.minChunk > 0 ? ip : null;
   const rows = (sp.activities || []).filter(a => !SPIDER_VIRTUAL.has(String(a.Code)));
   // Switch and Trigger activities are zero-duration decisions / risk events; the branch they do not take is cancelled (analysis/parity/branches.js, F61)
   const usable = rows;
@@ -278,7 +282,7 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
       dur: durU, actStart, actEnd, cstr: cancelled ? [] : cstr, extES: null, extLF: null, ...(cancelled ? { cancelled: true } : {}),
       // F69: Split = Yes (the levelling may interrupt it, when the project allows interruptions), its minimum continuous chunk
       // (f_InterruptNotLong in f_InterruptNotLongUnit Hour | Day, in units), f_ContinuousWork = Yes (no calendar break inside the activity)
-      ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.round(nm(a.f_InterruptNotLong) * (/^day/i.test(String(a.f_InterruptNotLongUnit || 'Hour')) ? (calMeta[cal].hoursPerDay || 8) : 1) * U) } : {}),
+      ...(String(a.Split) === 'Yes' ? { split: true, minChunk: Math.max(chunkU(nm(a.f_InterruptNotLong), a.f_InterruptNotLongUnit, cal), projChunk ? chunkU(projChunk.minChunk, projChunk.minChunkUnit, cal) : 0) } : {}),
       ...(String(a.f_ContinuousWork) === 'Yes' ? { continuous: true } : {}),
       ownCal: calFor([known(a.Calen) || projCalCode]), // the activity's own calendar without its resources' (the drag calendar, spiderDrag.js)
       spider: { dph, durH, adjusted: String(a.f_Adjusted) === 'Yes', minDurH: minDur.get(code) || 0, prior: nm(a.Prior), alap: String(a.Alap || 'ASAP'), calen: String(a.Calen || projCalCode), resources: model.assigns[code] || [], ES: ms(a.AsapStart) ?? ms(a.Start), EF: ms(a.AsapFin) ?? ms(a.Fin), LS: ms(a.AlapStart), LF: ms(a.AlapFin), TFh: h(a.Reserv), FFh: h(a.f_FreeReservH), critical: a.f_Critical === '1' },

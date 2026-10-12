@@ -2,6 +2,8 @@
 // warnings and errors with activity IDs; errors block), the writer, the round-trip check of what was written, and the table exports of what is on screen.
 import React from 'react';
 import { FORMATS, withDefaults, exportReport, buildExport, exportRoundTrip, exportPreCheck, conversionPreview, formatById } from '../logic/exportFormats.js';
+import { finishRaster } from '../logic/exportRaster.js';
+import { PAPERS } from '../logic/printSetup.js';
 import { versionFileName } from '../logic/versions.js';
 import { projectTables } from '../logic/tableExport.js';
 import { icsResources, icsPreview, icsSched } from '../logic/ics.js';
@@ -23,6 +25,7 @@ export default function F12Window({ api, props }) {
   const [fmt, setFmt] = React.useState((props && props.format) || 'msp');
   const [opts, setOpts] = React.useState({});
   const [done, setDone] = React.useState(null);
+  const [busy, setBusy] = React.useState(false); // a picture is being drawn
   const o0 = withDefaults(fmt, opts[fmt]);
   const setO = (patch) => { setDone(null); setOpts(s => ({ ...s, [fmt]: { ...withDefaults(fmt, s[fmt]), ...patch } })); };
   const f = formatById(fmt);
@@ -48,13 +51,17 @@ export default function F12Window({ api, props }) {
   const [pre, setPre] = React.useState(null);
   const preKey = fmt + '|' + key + '|' + (other ? other.file : '');
   const hasLev = !!(ctx.res && ctx.res.S && ctx.res !== ctx.cpm);
-  const tables = projectTables(project);
-  const tableOpts = [...(onScreen ? [['gantt', t('f12_tbl_screen')]] : []), ['activities', t('f12_tbl_activities')], ['links', t('f12_tbl_links')], ['resources', t('f12_tbl_resources')], ['assignments', t('f12_tbl_assignments')]];
+  const tables = projectTables(project, null, ctx.startISO);
+  const tableOpts = [...(onScreen ? [['gantt', t('f12_tbl_screen')]] : []), ['activities', t('f12_tbl_activities')], ['links', t('f12_tbl_links')], ['resources', t('f12_tbl_resources')], ['assignments', t('f12_tbl_assignments')], ['costs', t('f12_tbl_costs')]];
   const tableTitle = (id) => (id === 'gantt' ? (onScreen && onScreen.title) : tables[id] && tables[id].title);
 
-  const doExport = () => {
-    const r = buildExport(ctx, fmt, o);
+  const doExport = async () => {
+    let r = buildExport(ctx, fmt, o);
     if (!r.ok) { api.toast(t('f12_blocked')); return; }
+    if (r.raster) { // PNG / JPEG / PDF: the browser draws the SVG pages
+      setBusy(true);
+      try { r = await finishRaster(r); } catch (e) { api.toast(t('f12_raster_fail', { msg: String((e && e.message) || e) })); return; } finally { setBusy(false); }
+    }
     download(api, r.name, r.bytes, r.mime);
     api.log('export', t('f12_title') + ' · ' + f.label, r.name);
     try { logAudit('export', { subject: r.name, message: f.label }); } catch { /* audit log unavailable */ }
@@ -140,6 +147,22 @@ export default function F12Window({ api, props }) {
             {fmt === 'svg' ? (
               <div className="c7-row"><label className="c7-lab">{t('f65_page')}<select value={o.page} onChange={e => setO({ page: e.target.value })} data-testid="f12-svg-page"><option value="">{t('f65_page_single')}</option><option value="A3">A3 (1587 px)</option><option value="A1">A1 (3178 px)</option></select></label></div>
             ) : null}
+            {fmt === 'png' || fmt === 'jpeg' || fmt === 'pdf' ? (
+              <>
+                <div className="c7-note">{fmt === 'pdf' ? t('f12_pdf_n') : t('f12_raster_n')}</div>
+                <div className="c7-row">
+                  {fmt === 'pdf' ? (
+                    <>
+                      <label className="c7-lab">{t('f12_paper')}<select value={o.paper} onChange={e => setO({ paper: e.target.value })} data-testid="f12-pdf-paper">{PAPERS.map(p => <option key={p} value={p}>{p}</option>)}</select></label>
+                      <label className="c7-lab">{t('f12_orient')}<select value={o.orientation} onChange={e => setO({ orientation: e.target.value })} data-testid="f12-pdf-orient"><option value="landscape">{t('f12_landscape')}</option><option value="portrait">{t('f12_portrait')}</option></select></label>
+                      <label className="c7-lab">{t('f12_fit')}<input type="number" min="0" max="50" step="1" value={o.fitPages} onChange={e => setO({ fitPages: e.target.value })} data-testid="f12-pdf-fit" /></label>
+                    </>
+                  ) : <label className="c7-lab">{t('f65_page')}<select value={o.page} onChange={e => setO({ page: e.target.value })} data-testid="f12-img-page"><option value="">{t('f65_page_single')}</option><option value="A3">A3 (1587 px)</option><option value="A1">A1 (3178 px)</option></select></label>}
+                  <label className="c7-lab">{t('f12_scale')}<input type="number" min="0.25" max="4" step="0.25" value={o.scale} onChange={e => setO({ scale: e.target.value })} data-testid="f12-img-scale" /></label>
+                  {fmt !== 'png' ? <label className="c7-lab">{t('f12_quality')}<input type="number" min="0.1" max="1" step="0.05" value={o.quality} onChange={e => setO({ quality: e.target.value })} data-testid="f12-img-quality" /></label> : null}
+                </div>
+              </>
+            ) : null}
             {fmt === 'ics' ? (
               <>
                 <div className="c7-note">{t('f12_ics_n')}</div>
@@ -175,7 +198,7 @@ export default function F12Window({ api, props }) {
           <Findings list={report.lost} title={t('f12_lost_h')} kind="warn" testid="f12-lost" />
 
           <div className="c7-row">
-            <Btn kind="primary" disabled={!report.ok} onClick={doExport} data-testid="f12-export">{report.ok ? t('f12_export', { ext: f.ext }) : t('f12_blocked')}</Btn>
+            <Btn kind="primary" disabled={!report.ok || busy} onClick={doExport} data-testid="f12-export">{report.ok ? t('f12_export', { ext: f.ext }) : t('f12_blocked')}</Btn>
             {RT_FMT.has(fmt) ? <Btn onClick={() => setPre({ key: preKey, r: exportPreCheck(ctx, fmt, o) })} data-testid="f12-precheck">{t('f12_pre_run')}</Btn> : null}
             {done && RT_FMT.has(fmt) ? <Btn onClick={() => setDone(d => ({ ...d, rt: exportRoundTrip(ctx, fmt, o, buildExport(ctx, fmt, o)) }))} data-testid="f12-rt-run">{t('f12_rt_run')}</Btn> : null}
           </div>

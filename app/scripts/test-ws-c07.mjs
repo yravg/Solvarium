@@ -306,7 +306,7 @@ await t('F12 Gantt SVG / HTML and Spider tables from the dialog (SP-14-10, SP-14
   const csv = buildExport(c, 'csv', {}); ok(csv.text.startsWith('﻿# ') && /id,name,duration/.test(csv.text), 'CSV: schedule export with BOM');
   const xl = buildExport(c, 'xlsx', {}); ok(xl.bytes && xl.bytes[0] === 0x50, 'Excel Gantt workbook (zip)');
   const js = buildExport(c, 'json', {}); ok(JSON.parse(js.text.replace(/^﻿/, '')).activities.length === 30, 'JSON: 30 activities');
-  eq(FORMATS.map(f => f.id), ['msp', 'xer', 'p6xml', 'xlsx', 'csv', 'json', 'tsv', 'html', 'svg', 'ics'], 'format tabs');
+  eq(FORMATS.map(f => f.id), ['msp', 'xer', 'p6xml', 'xlsx', 'csv', 'json', 'tsv', 'html', 'svg', 'png', 'jpeg', 'pdf', 'ics'], 'format tabs');
   ok(DEFAULT_OPTIONS.msp.durFormat === 7 && DEFAULT_OPTIONS.xer.codeLen === 40, 'defaults: MSP durations in days, XER codes 40');
 });
 

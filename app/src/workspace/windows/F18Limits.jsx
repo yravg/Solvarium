@@ -1,7 +1,9 @@
 // F18 section: funding / material limits inside the leveller (RCS-015). The list is the saved record (ext F18 limits); a new limit is built in a small
 // form and only added when logic/limitUse.js normalizeLimits accepts it (real dates, from before to, cap 0 or more, a new ID, a material for a material limit).
 import React from 'react';
-import { normalizeLimits } from '../logic/limitUse.js';
+import { normalizeLimits, fundingInflows, limitsForEngine } from '../logic/limitUse.js';
+import { fundingLimit } from '../logic/fundingSchedule.js';
+import { dayToIso } from '../logic/ctx.js';
 import { normalizeMaterials } from '../logic/materials.js';
 import { Btn, Sec, Check } from './c04kit.jsx';
 
@@ -10,7 +12,7 @@ const blank = (mat) => ({ id: '', kind: 'funding', mat, cumulative: false, perio
 export default function F18Limits({ api, spider, limits, onChange }) {
   const t = api.t, mats = normalizeMaterials(api.ext('F59')).materials;
   const [nl, setNl] = React.useState(() => blank(mats[0] ? mats[0].id : ''));
-  const [bad, setBad] = React.useState(false);
+  const [bad, setBad] = React.useState(false); // false, true (the form is invalid) or the key of the message to show
   const patchP = (i, patch) => setNl(x => ({ ...x, periods: x.periods.map((p, k) => (k === i ? { ...p, ...patch } : p)) }));
   const add = () => {
     const one = normalizeLimits([nl]);
@@ -18,6 +20,14 @@ export default function F18Limits({ api, spider, limits, onChange }) {
     setBad(false); onChange([...limits, one[0]]); setNl(blank(nl.mat));
   };
   const off = !spider;
+  // RCS-015: the F64 funding schedule (tranches and money-in cost lines) as a cumulative funding limit, replacing a limit of the same ID
+  const fromFunding = () => {
+    let start; try { start = new Date(api.app.startUTC()).toISOString().slice(0, 10); } catch { start = null; }
+    const lim = start && fundingLimit(fundingInflows(api), { id: 'FUND', fromIso: start, endIso: dayToIso(start, 3650) }), one = lim ? normalizeLimits([lim]) : [];
+    if (one.length !== 1) { setBad('ws.rcs.lim_fund_none'); return; }
+    // nothing draws on it (no cost component flagged use-in-scheduling, e.g. a Spider "Total cost" file): say so, the limit would have no effect
+    setBad(limitsForEngine(one, api).every(l => !Object.keys(l.use).length) ? 'ws.rcs.lim_fund_nouse' : false); onChange([...limits.filter(l => l.id !== one[0].id), one[0]]);
+  };
   return (
     <Sec title={t('ws.rcs.lim_hd')} testid="f18-limits">
       <div className="c4-note">{t('ws.rcs.lim_note')}</div>
@@ -53,9 +63,10 @@ export default function F18Limits({ api, spider, limits, onChange }) {
       <div className="c4-row" style={{ gap: 8, marginTop: 6 }}>
         <Btn onClick={() => setNl(x => ({ ...x, periods: [...x.periods, { from: '', to: '', cap: '' }] }))} disabled={off} data-testid="f18-lim-addp">{t('ws.rcs.lim_add_period')}</Btn>
         <Btn kind="primary" onClick={add} disabled={off} data-testid="f18-lim-add">{t('ws.rcs.lim_add')}</Btn>
+        <Btn onClick={fromFunding} disabled={off} data-testid="f18-lim-fund">{t('ws.rcs.lim_from_fund')}</Btn>
         {off ? <span className="c4-key">{t('ws.opts.spider_only')}</span> : null}
       </div>
-      {bad ? <div className="c4-note c4-bad" role="alert" data-testid="f18-lim-bad">{t('ws.rcs.lim_bad')}</div> : null}
+      {bad ? <div className="c4-note c4-bad" role="alert" data-testid="f18-lim-bad">{t(bad === true ? 'ws.rcs.lim_bad' : bad)}</div> : null}
     </Sec>
   );
 }

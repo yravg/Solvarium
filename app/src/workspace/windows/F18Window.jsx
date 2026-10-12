@@ -6,7 +6,7 @@ import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsScriptLine, RC
 import { createRunLog } from '../logic/calcReport.js';
 import { peaksOf } from '../logic/calcCommands.js';
 import { referenceRows } from '../logic/levelBench.js';
-import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../logic/priorityModel.js';
+import { effectivePriorities, phasePriorities, mapUrgencyToPrior, relativeValues } from '../logic/priorityModel.js';
 import { startLevel } from '../logic/levelRun.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
@@ -45,7 +45,7 @@ export default function F18Window({ api, close }) {
   };
   React.useEffect(() => () => { if (handle.current) handle.current.cancel(); }, []);
   const vl = src ? spiderVariableLoad(src) : { n: 0 };
-  const counts = src ? { crews: (src.resourcesMults || []).length, skills: (src.resourcesSkills || []).length, resourceCalendars: (src.resources || []).filter(r => r.Calen).length, prior: (src.activities || []).filter(a => parseFloat(a.Prior) > 0).length, variableLoad: vl.n } : {};
+  const counts = src ? { crews: (src.resourcesMults || []).length, skills: (src.resourcesSkills || []).length, resourceCalendars: (src.resources || []).filter(r => r.Calen).length, prior: (src.activities || []).filter(a => parseFloat(a.Prior) > 0).length, relativePriority: Object.keys(relativeValues(app.project) || {}).length, variableLoad: vl.n } : {};
   const peaks = React.useMemo(() => peaksOf(app, 'cpm'), [app.project]); // eslint-disable-line react-hooks/exhaustive-deps
   const resRows = spider && src ? (src.resources || []).map(r => ({ id: String(r.Code), name: String(r.Name || r.Code), cap: r.Number })) : (app.project.resources || []).map(r => ({ id: r.id, name: r.name, cap: r.cap }));
   const pages = [{ v: 'method', label: t('ws.rcs.p_method') }, { v: 'general', label: t('ws.rcs.p_general') }, { v: 'prio', label: t('ws.rcs.p_prio') }, { v: 'sched', label: t('ws.rcs.p_sched') }, { v: 'res', label: t('ws.rcs.p_res') }];
@@ -141,7 +141,7 @@ export default function F18Window({ api, close }) {
           <Sec title={t('ws.rcs.honours')} testid="f18-honours">
             <table className="c4-tbl"><tbody>
               {Object.entries(RCS_SUPPORT).map(([k, v]) => (
-                <tr key={k}><td>{t('ws.rcs.h_' + lc(k))}</td><td>{v === 'yes' ? <Chip kind="good">{t('ws.c4.yes')}</Chip> : <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip>}</td>
+                <tr key={k}><td>{t('ws.rcs.h_' + lc(k))}</td><td>{v === 'yes' ? <Chip kind="good">{t('ws.c4.yes')}</Chip> : v === 'partial' ? <Chip kind="warn" title={t('ws.rcs.h_' + lc(k) + '_partial')}>{t('ws.c4.partial')}</Chip> : <Chip kind="na">{t('ws.c4.not_in_engine')}</Chip>}</td>
                   <td className="c4-muted">{counts[k] != null ? t('ws.rcs.in_file', { n: counts[k] }) : ''}</td></tr>
               ))}
             </tbody></table>
