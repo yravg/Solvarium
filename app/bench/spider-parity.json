@@ -1,10 +1,10 @@
 {
  "cpm": {
-  "date": "2026-10-05",
-  "exports": 5,
-  "checks": 131,
+  "date": "2026-10-12",
+  "exports": 6,
+  "checks": 145,
   "failed": 0,
-  "maxDevH": 0.0006,
+  "maxDevH": 0,
   "rows": [
    {
     "key": "spider-client-a",
@@ -86,14 +86,31 @@
     "nFF": 36,
     "crit": 36,
     "finF": 36,
+    "drag": 36,
+    "nDrag": 36,
+    "duration": true,
+    "cost": true
+   },
+   {
+    "key": "spider-client-f",
+    "n": 11,
+    "es": 11,
+    "ef": 11,
+    "ls": 11,
+    "lf": 11,
+    "tf": 11,
+    "ff": 11,
+    "nFF": 11,
+    "crit": 11,
+    "finF": 11,
     "drag": null,
     "nDrag": null,
     "duration": true,
-    "cost": true
+    "cost": null
    }
   ]
  },
- "date": "2026-10-05",
+ "date": "2026-10-12",
  "tolH": 0.5,
  "rsc": [
   {
@@ -144,11 +161,11 @@
   {
    "key": "spider-rsc-f",
    "n": 36,
-   "starts": 1,
-   "finishes": 0,
+   "starts": 36,
+   "finishes": 36,
    "field": "start",
-   "trimmed": true,
-   "before": "36/36"
+   "trimmed": false,
+   "before": "2/36"
   },
   {
    "key": "spider-rsc-g",
@@ -162,11 +179,11 @@
   {
    "key": "spider-rsc-h",
    "n": 17,
-   "starts": 1,
-   "finishes": 0,
-   "field": "start",
-   "trimmed": true,
-   "before": "6/17"
+   "starts": 17,
+   "finishes": 17,
+   "field": "asapFinish-",
+   "trimmed": false,
+   "before": "15/17"
   },
   {
    "key": "spider-rsc-i",
@@ -212,6 +229,42 @@
    "field": "start",
    "trimmed": false,
    "before": "2/3"
+  },
+  {
+   "key": "spider-rsc-n",
+   "n": 5,
+   "starts": 5,
+   "finishes": 5,
+   "field": "start",
+   "trimmed": false,
+   "before": "5/5"
+  },
+  {
+   "key": "spider-rsc-o",
+   "n": 5,
+   "starts": 5,
+   "finishes": 5,
+   "field": "start",
+   "trimmed": false,
+   "before": "5/5"
+  },
+  {
+   "key": "spider-rsc-p",
+   "n": 11,
+   "starts": 11,
+   "finishes": 11,
+   "field": "start",
+   "trimmed": false,
+   "before": "7/13"
+  },
+  {
+   "key": "spider-rsc-q",
+   "n": 11,
+   "starts": 11,
+   "finishes": 11,
+   "field": "start",
+   "trimmed": false,
+   "before": "7/13"
   }
  ],
  "optimiser": [
@@ -288,9 +341,9 @@
    "name": "WBS",
    "n": 36,
    "advanceH": 2135,
-   "bestVariantH": 2050,
-   "bestVariant": "alapFinish",
-   "optimiserH": 2050,
+   "bestVariantH": 2135,
+   "bestVariant": "start",
+   "optimiserH": 2135,
    "evaluated": 1510,
    "seed": 12,
    "feasible": true,
