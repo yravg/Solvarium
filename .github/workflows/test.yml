@@ -123,6 +123,8 @@ jobs:
       - run: npm run test:sch002
       - run: npm run test:sch003
       - run: npm run test:sch005-013-007
+      # SCH-014 / NFR-001 / NFR-002: incremental CPM equals a full solve on random networks; CPM and levelling timings fail only above 3x the PRD budget
+      - run: npm run test:cpm-incremental
       - run: npm run test:spider-golden
       # Spider exports of imported P6 files: duplicated week rows read once (synthetic; the owner's SP-from-P6 files are optional and skip here)
       - run: npm run test:spider-p6-import
