@@ -62,6 +62,7 @@
     "test:gantt-layers": "node scripts/test-gantt-layers.mjs",
     "test:e2e-gantt": "node scripts/test-e2e-gantt.mjs",
     "test:revision-diff": "node scripts/test-revision-diff.mjs",
+    "test:compare-objects": "node scripts/test-compare-objects.mjs",
     "test:spider": "node scripts/test-spider.mjs",
     "test:xlsx": "node scripts/test-xlsx.mjs",
     "test:scenario-xlsx": "node scripts/test-scenario-xlsx.mjs",
