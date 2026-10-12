@@ -69,16 +69,19 @@ const rateOf = (project) => Object.fromEntries((project.resources || []).map(r =
 /** Own cost of an activity: duration x sum of (demand x rate) per working day. */
 export const actCost = (project, a, rates = rateOf(project)) => (a.kind === 'LOE' ? 0 : (a.dur || 0) * Object.entries(a.req || {}).reduce((s, [r, n]) => s + (+n || 0) * (rates[r] || 0), 0));
 
-/** CPM of one project: { ok, wd (working-day finish), direct, indirect, cost, res }. Cost = the activities' own cost + dayCost per working day. */
-export function evaluate(project) {
+// finished work is history: a variant prices it at the rates of the most likely version (rates are global per resource, so a cost factor would re-price it)
+const priced = (a, rates, ml) => (a.status === 'Complete' ? ml : rates);
+/** CPM of one project: { ok, wd (working-day finish), direct, indirect, cost, res }. Cost = the activities' own cost + dayCost per working day.
+ *  `ml` = the most likely version, whose rates price the finished activities of a variant (default: the project itself). */
+export function evaluate(project, ml = project) {
   const res = E.solveCPM(project);
   if (!res.ok) return { ok: false, error: res.error };
-  const rates = rateOf(project), direct = project.activities.reduce((s, a) => s + actCost(project, a, rates), 0), indirect = (project.dayCost || 0) * res.makespanWd;
+  const rates = rateOf(project), done = rateOf(ml), direct = project.activities.reduce((s, a) => s + actCost(project, a, priced(a, rates, done)), 0), indirect = (project.dayCost || 0) * res.makespanWd;
   return { ok: true, wd: res.makespanWd, finish: res.makespan, direct, indirect, cost: direct + indirect, res };
 }
 export function threeVersions(project) {
   const o = {};
-  for (const w of WHICH) { const v = variantProject(project, w); o[w] = { ...evaluate(v), n: v.activities.length }; }
+  for (const w of WHICH) { const v = variantProject(project, w); o[w] = { ...evaluate(v, project), n: v.activities.length }; }
   return o;
 }
 /** Activities that are not in all three versions: [{ id, name, in: ['pes'] }]. */
@@ -102,9 +105,9 @@ export function orderIssues(project) {
 // ------------------------------------------------------------------ per-parameter three-point values (F43 / F63)
 /** O / ML / P of the project, every activity and every WBS phase: cumulative finish in working days, duration, own cost. null where a version lacks the activity. */
 export function finishTriples(project) {
-  const per = {};
+  const per = {}, mlRates = rateOf(project);
   for (const w of WHICH) {
-    const v = variantProject(project, w), r = evaluate(v), cal = v.calendars[v.defaultCal], rates = rateOf(v);
+    const v = variantProject(project, w), r = evaluate(v, project), cal = v.calendars[v.defaultCal], rates = rateOf(v);
     per[w] = { v, r, rates, by: new Map(v.activities.map(a => [a.id, a])), fin: (id) => cal.idxBefore[r.res.EF[id]] };
   }
   const trip = (f) => ({ o: f('opt'), ml: f('exp'), p: f('pes') });
@@ -115,7 +118,7 @@ export function finishTriples(project) {
     acts[id] = {
       finish: trip((w) => (has(w) ? per[w].fin(id) : null)),
       dur: trip((w) => (has(w) ? per[w].by.get(id).dur : null)),
-      cost: trip((w) => (has(w) ? actCost(per[w].v, per[w].by.get(id), per[w].rates) : null)),
+      cost: trip((w) => (has(w) ? actCost(per[w].v, per[w].by.get(id), priced(per[w].by.get(id), per[w].rates, mlRates)) : null)),
     };
     const a = WHICH.map(w => per[w].by.get(id)).find(Boolean);
     if (!a.wbs) continue;

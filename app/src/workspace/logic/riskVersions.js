@@ -54,7 +54,8 @@ const useBook = (project, book) => (book.kind === 'unitcost' ? applyUnitCosts(pr
  *  - opt / pes, in this order, on the ML result: volume x vol (the duration follows the volume: hours = volume / productivity when every assignment has
  *    one, else the duration scales with the volume - ASSUMED), then the book, then resource rate x cost, then the durations x mult, rounded to the day
  *    grid, at least 1 for work. With a productivity book only the norm-driven (or volume-scaled) activities are scaled by mult; without one every
- *    non-finished activity is. Finished work is history: no factor changes it.
+ *    non-finished activity is. Finished work is history: no factor changes it, and its cost stays at the ML rates
+ *    (riskScenarios.evaluate). ASSUMED: a unit-cost book on the exp row edits the open version's rates, which price all its activities (no per-activity actual cost to keep).
  * -> { project (ML changes + the opt / pes overrides in ext.F60), changed: { opt: [ids], pes: [ids] }, rates: { opt, exp, pes: [resource ids] },
  *      mlChanged: [ids], problems: [{ which, code, detail }] }
  */
@@ -72,7 +73,7 @@ export function generateFromBooks(project, rows = {}) {
   for (const w of ['opt', 'pes']) {
     const r = rows[w] || {};
     let base = ml;
-    const scaled = new Set(), bd = new Map();
+    const scaled = new Set(), bd = new Map(), frac = new Map();
     if (fac(r.vol) !== 1) {
       for (const a of ml.activities) {
         const v = work(a) && RM.volumeOf(ml, a.id);
@@ -81,7 +82,7 @@ export function generateFromBooks(project, rows = {}) {
         if (set.error) continue;
         base = set.project; scaled.add(a.id); p = setVol(p, w, a.id, { vol: nv, unit: v.unit });
         const d = durationFromVolume(base, a.id);
-        if (d.project) base = d.project; else base = withDur(base, a.id, Math.max(1, Math.round(a.dur * fac(r.vol))));
+        if (d.project) base = d.project; else { base = withDur(base, a.id, Math.max(1, Math.round(a.dur * fac(r.vol)))); frac.set(a.id, a.dur * fac(r.vol)); }
       }
     }
     let driven = null;
@@ -91,10 +92,12 @@ export function generateFromBooks(project, rows = {}) {
       base = a.project;
       if (a.durations) driven = new Set(a.durations.filter(d => !d.skipped).map(d => d.act));
     }
-    for (const a of base.activities) bd.set(a.id, a.dur);
+    // no productivity: the volume-scaled duration stays fractional until the duration factor has been applied, then one rounding (a book's own duration wins)
+    for (const a of base.activities) bd.set(a.id, frac.has(a.id) && !(driven && driven.has(a.id)) ? frac.get(a.id) : a.dur);
     const cf = fac(r.cost), mr = rateMap(ml);
     for (const res of base.resources || []) {
-      const after = Math.round((+res.rate || 0) * cf * 100) / 100;
+      // ASSUMED: a rate scaled by the cost factor is rounded to cents; a rate no factor touches (the book's own value, or the ML rate) is kept exactly
+      const after = cf === 1 ? +res.rate || 0 : Math.round((+res.rate || 0) * cf * 100) / 100;
       if (after !== mr.get(res.id)) { p = setRate(p, w, res.id, after); rates[w].push(res.id); }
     }
     for (const a of ml.activities) {
