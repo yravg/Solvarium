@@ -14,7 +14,7 @@
 //
 // Hours and cost of an assignment SCALE WITH ITS WORKLOAD: hours = activity working hours x number x load / 100, cost = hours x cost per hour
 // (SP-06-21). That is also what Spider calls WorkLoadPlan; the file's own figure is kept next to ours so a difference is visible.
-import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
+import { spiderFingerprint, spiderResourceFingerprint, spiderLoad } from '../../io/spider.js';
 import { parseContentCodes } from '../../analysis/parity/spiderRsc.js';
 import { calendarFactor, normalizeRule } from './overtime.js';
 import { weekShifts } from './calShifts.js';
@@ -147,7 +147,7 @@ export function readAssignments(project, opts = {}) {
       for (const [rid, rs] of per) {
         const first = rs[0], number = rs.reduce((s, r) => s + (num(r.Number) || num(r.NumPlan)), 0);
         if (!(number > 0)) continue; // a row without a Number asks for nothing (the levelling skips it too)
-        const load = first.Load !== undefined && first.Load !== '' ? num(first.Load, 100) : 100;
+        const load = spiderLoad(first);
         const hours = durH * number * load / 100;
         const wl = rs.some(r => r.WorkLoadPlan !== undefined && r.WorkLoadPlan !== '') ? rs.reduce((s, r) => s + num(r.WorkLoadPlan), 0) : null;
         list.push(common(keyOf(a.id, 'r', rid), 'res', rid, (res.get(rid) || {}).name || rid, {

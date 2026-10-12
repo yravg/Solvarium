@@ -52,6 +52,17 @@ t('Load 0: the assignment books nothing, so it never blocks', () => {
   eq(at(zero, 'B'), '2024-01-01 08:00 > 2024-01-01 17:00', 'Load 0: B starts Mon 08:00 beside A');
   eq(at(full, 'B'), '2024-01-02 08:00 > 2024-01-02 17:00', 'Load 100: B waits for A (control)');
   eq(String(RSC.readSpiderResourceModel(mk('0')).demands.get('B').fixed.length), '0', 'the demand list of B is empty');
+  // Spider's own JSON export of such an assignment has NO Load key and LoadPlan '0' (probes RSC09 / RSC40 / RSC41); a row with neither key keeps 100
+  const noLoad = (extra) => { const s = mk('100'); delete s.assigns[1].Load; Object.assign(s.assigns[1], extra); return s; };
+  eq(at(level(noLoad({ LoadPlan: '0' })), 'B'), '2024-01-01 08:00 > 2024-01-01 17:00', 'Spider JSON (no Load key, LoadPlan 0): B runs beside A');
+  eq(at(level(noLoad({})), 'B'), '2024-01-02 08:00 > 2024-01-02 17:00', 'no Load key, no LoadPlan: still 100, B waits (control)');
+  eq(SP.spiderLoad({ LoadPlan: '0' }), 0, 'spiderLoad: absent Load + LoadPlan 0 = 0');
+  eq(SP.spiderLoad({ Load: '37.5', LoadPlan: '0' }), 37.5, 'spiderLoad: a stored Load wins');
+  eq(SP.spiderLoad({}), 100, 'spiderLoad: nothing stored = 100');
+  // the Productivity duration reads the same load: the Spider-JSON 0-load assignment adds no rate (R1 alone: 80 / 10 = 8 h; R2 at Load 0 adds nothing)
+  const second = asg('A', 'R2', { Prod: '10', LoadPlan: '0' }); delete second.Load;
+  const n = NW.networkFromSpider(build({ acts: [{ Code: 'A', Name: 'A', Calen: 'CAL', DPH: 'Productivity', VolPlan: '80' }, act('B', 8)], resources: [res('R1'), res('R2')], assigns: [asg('A', 'R1', { Prod: '10' }), second] }), { unit: 1000 });
+  eq(n.tasks[0].dur / n.tasks[1].dur * 8, 8, 'Productivity, Spider JSON 0-load assignment adds no rate');
 });
 
 // ---------------------------------------------------------------- 2. EarlyStart of an ALAP activity is its CPM late start (RSC22, RSC39)
