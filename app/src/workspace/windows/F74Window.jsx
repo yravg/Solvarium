@@ -13,6 +13,7 @@ import * as XC from '../logic/exportCrypt.js';
 import * as VM from '../logic/viewerMode.js';
 import { useViewOnly } from '../shell/ViewerBanner.jsx';
 import { Groups, Team } from './F74Team.jsx';
+import { Fld } from './F74Notices.jsx';
 import { useT, useRev, useTips, Chip, Btn, Sec, Tabs, Row, Lab, Check, download, copyText } from './c11kit.jsx';
 
 const DAY0 = Date.UTC(2024, 6, 15);
@@ -44,6 +45,8 @@ export default function F74Window({ api, props }) {
     if (!r.ok) { setMsg({ ok: false, status: r.status, text: r.error || r.reason }); return false; }
     api.setExt('F74', { ...(api.ext('F74') || {}), org: r.org }, label); setMsg({ ok: true, status: 200, text: label }); return true;
   };
+  const isAdm = !!actor && actor.role === 'admin';
+  const edit = (uid, patch) => save(AC.setUserField(org, uid, patch, actorId), t('ws.w66.l_field'));
   const store = (o, label) => save({ ok: true, org: o }, label);
   const loadDemo = () => { store(AC.demoOrg(), t('f74_l_demo')); setBy('u1'); };
   const createOrg = () => { const o = AC.newOrg(orgName); o.users = [{ id: 'u1', name: 'Me', email: '', role: 'admin' }]; store(o, t('f74_l_create')); setBy('u1'); };
@@ -152,22 +155,28 @@ export default function F74Window({ api, props }) {
 
             {tab === 'users' ? (
               <Sec title={t('f74_users')} testid="f74-users">
-                <table className="c11-tbl" data-testid="f74-user-table"><thead><tr><th>{t('f74_c_code')}</th><th>{t('f74_c_name')}</th><th>{t('f74_c_role')}</th><th>{t('f74_c_email')}</th><th>{t('f74_c_addr')}</th><th>{t('f74_c_notify')}</th><th>{t('f74_c_folder')}</th><th>{t('f74_c_dist')}</th><th>{t('f74_c_access')}</th></tr></thead>
+                <table className="c11-tbl" data-testid="f74-user-table"><thead><tr><th>{t('f74_c_code')}</th><th>{t('f74_c_name')}</th><th>{t('f74_c_role')}</th><th>{t('f74_c_email')}</th><th>{t('f74_c_addr')}</th><th>{t('f74_c_notify')}</th><th>{t('ws.w66.c_whole')}</th><th>{t('ws.w66.c_in')}</th><th>{t('ws.w66.c_out')}</th><th>{t('f74_c_folder')}</th><th>{t('ws.w66.c_sent')}</th><th>{t('ws.w66.c_recv')}</th><th>{t('f74_c_dist')}</th><th>{t('f74_c_access')}</th></tr></thead>
                   <tbody>{org.users.map(u => {
                     const dom = (org.security.allowedDomains || []), inn = u.email && dom.length ? dom.includes(u.email.split('@')[1].toLowerCase()) : null;
                     return (
                       <tr key={u.id} data-testid={'f74-user-' + u.id} data-id={u.id} data-name={u.name}>
                         <td className="c11-mono">{u.id}</td><td>{u.name}</td>
                         <td><select value={u.role} onChange={e => save(AC.setRole(org, u.id, e.target.value, actorId), t('f74_l_role'))} data-testid={'f74-role-' + u.id}>{AC.ROLES.map(r => <option key={r} value={r}>{r}</option>)}</select></td>
-                        <td>{u.email || '-'}</td>
+                        <td><Fld value={u.email} commit={v => edit(u.id, { email: v })} disabled={!isAdm} label={t('f74_c_email')} testid={'f74-email-' + u.id} width={150} /></td>
                         <td>{!u.email ? <Chip kind="bad">{t('f74_none_addr')}</Chip> : inn == null ? <Chip kind="na">-</Chip> : <Chip kind={inn ? 'good' : 'warn'}>{inn ? t('f74_in') : t('f74_out')}</Chip>}</td>
-                        <td><Chip kind={u.email ? 'good' : 'na'}>{u.email ? t('f74_yes') : t('f74_no')}</Chip></td>
-                        <td><input type="text" value={u.folder || ''} placeholder="-" disabled={!actor || actor.role !== 'admin'} onChange={e => save(AC.setUserField(org, u.id, { folder: e.target.value }, actorId), t('f74_l_folder'))} aria-label={t('f74_c_folder')} style={{ width: 120 }} data-testid={'f74-folder-' + u.id} /></td>
+                        <td><input type="checkbox" checked={u.notify !== false} disabled={!isAdm} onChange={e => edit(u.id, { notify: e.target.checked })} aria-label={t('f74_c_notify')} data-testid={'f74-notify-' + u.id} /></td>
+                        <td><input type="checkbox" checked={!!u.sendWhole} disabled={!isAdm} onChange={e => edit(u.id, { sendWhole: e.target.checked })} aria-label={t('ws.w66.c_whole')} data-testid={'f74-whole-' + u.id} /></td>
+                        <td><Fld value={u.addressIn} commit={v => edit(u.id, { addressIn: v })} disabled={!isAdm} label={t('ws.w66.c_in')} testid={'f74-addrin-' + u.id} width={150} /></td>
+                        <td><Fld value={u.addressOut} commit={v => edit(u.id, { addressOut: v })} disabled={!isAdm} label={t('ws.w66.c_out')} testid={'f74-addrout-' + u.id} width={150} /></td>
+                        <td><Fld value={u.folder} commit={v => edit(u.id, { folder: v })} disabled={!isAdm} label={t('f74_c_folder')} testid={'f74-folder-' + u.id} width={120} /></td>
+                        <td><Fld value={u.lastSent} commit={v => edit(u.id, { lastSent: v })} disabled={!isAdm} label={t('ws.w66.c_sent')} testid={'f74-lastsent-' + u.id} width={130} placeholder={t('ws.w66.stamp_ph')} /></td>
+                        <td><Fld value={u.lastReceived} commit={v => edit(u.id, { lastReceived: v })} disabled={!isAdm} label={t('ws.w66.c_recv')} testid={'f74-lastrecv-' + u.id} width={130} placeholder={t('ws.w66.stamp_ph')} /></td>
                         <td className="c11-mono">{lastOf(org.mail, m => m.user === u.id)}</td>
                         <td className="c11-mono">{lastOf(org.audit, r => r.user === u.id)}</td>
                       </tr>);
                   })}</tbody></table>
                 <div className="c11-note">{t('f74_users_note')}</div>
+                <div className="c11-note">{t('ws.w66.users_note')}</div>
               </Sec>) : null}
 
             {tab === 'access' ? (
