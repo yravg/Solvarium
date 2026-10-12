@@ -118,6 +118,16 @@ await t('rates the scenario does not change are not touched or rounded', () => {
   eq(scenOf(generateFromBooks(q, { pes: { cost: 2 } }).project).pes.rates, { EXC: 200.91, LAB: 100 }, 'a scaled rate is rounded to cents (assumed)');
 });
 
+await t('the cost factor also scales the indirect day cost (REF-005); factor 1 or no day cost leaves it alone', () => {
+  // dayCost 10 a working day, 9 wd in every version, own cost 900. opt: cost x 0.5 -> 450 + 5 x 9 = 495. pes: cost x 2 -> 1800 + 20 x 9 = 1980. ml: 900 + 90 = 990.
+  const p = { ...base(), dayCost: 10 }, g = generateFromBooks(p, { opt: { cost: 0.5 }, pes: { cost: 2 } }), three = threeVersions(g.project);
+  eq(['opt', 'exp', 'pes'].map(w => three[w].cost), [495, 990, 1980], 'cost of the three versions with a day cost');
+  eq(['opt', 'exp', 'pes'].map(w => variantProject(g.project, w).dayCost), [5, 10, 20], 'the variant projects carry the scaled day cost (the saved CODE_opt / _pes versions)');
+  eq(scenOf(generateFromBooks(p, { opt: { mult: 0.5 }, pes: { mult: 2 } }).project).opt.dayCost == null, true, 'a duration-only scenario keeps the ML day cost');
+  eq(scenOf(generateFromBooks(base(), { pes: { cost: 2 } }).project).pes.dayCost == null, true, 'no day cost on the project: nothing to scale');
+  eq(variantProject(generateFromBooks({ ...p, dayCost: 10.555 }, { pes: { cost: 2 } }).project, 'pes').dayCost, 21.11, 'a scaled day cost is rounded to cents (assumed, like the rates)');
+});
+
 await t('a duration is rounded once: volume factor and duration factor on a volume without productivity', () => {
   let p = base(); p = RM.setVolume({ ...p, activities: p.activities.map(a => (a.id === 'N2' ? { ...a, dur: 5 } : a)) }, 'N2', 100, 'm3').project;
   // N2 5 d x 0.5 (volume) x 0.5 (duration) = 1.25 -> 1 (not 2.5 -> 3, 1.5 -> 2)
