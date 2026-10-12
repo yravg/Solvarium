@@ -273,11 +273,11 @@ export function solveSpiderRsc(net, model, opts = {}) {
   // A limit may carry supplies = [{ code, time, amount }] instead of periods (a stock or funding: the start of a producer adds its amount from that instant on, probes MAT02..MAT05,
   // COST02, COST04): the periods are then the cumulative supply, cumulative = true. lead = { code: ms } (ASSUMED, probe MAT02): a Fix consumer is checked and starts that many
   // working milliseconds before the supply it needs. label is the text of the delay reason ("Material ... (Code: M)", "Object ..."), kept on delay.limit.
-  const lims = (o.limits || []).map(L => {
-    if (!L || !L.use) return null;
-    if (L.periods && L.periods.length) return L;
-    const ev = (L.supplies || []).filter(x => x.amount > 0).sort((p, q) => p.time - q.time);
-    if (!ev.length) return null;
+  // A supplier that is an activity of the net supplies at its levelled start (the pick below places it before its consumer); one not placed yet (or a hammock) keeps the time it was given.
+  const limIx = new Map(tasks.map((t, i) => [t.code, i]));
+  const supplyAt = (x) => { const j = limIx.get(x.code); return j != null && S[j] != null ? S[j] : x.time; };
+  const flow = (L) => { // the periods (cumulative supply) and the first-in-first-out stretches of a supplies limit, from the supply instants known now
+    const ev = L.sup.map(x => ({ code: x.code, amount: x.amount, time: supplyAt(x) })).sort((p, q) => p.time - q.time);
     const periods = []; let cum = 0, from = 0, by = [];
     for (let k = 0; k < ev.length;) {
       let m = k; while (m < ev.length && ev[m].time === ev[k].time) { cum += ev[m].amount; by = by.concat(ev[m].code); m++; }
@@ -286,12 +286,20 @@ export function solveSpiderRsc(net, model, opts = {}) {
     }
     periods.push({ from, to: 8.64e15, cap: cum, by });
     let c0 = 0; // the supplies in time order with their stretch of the running total: the first stock is used first (FIFO)
-    return { ...L, cumulative: true, periods, ev: ev.map(x => ({ code: x.code, time: x.time, from: c0, to: (c0 += x.amount) })) };
-  }).filter(Boolean), drawn = lims.map(() => []), taken = lims.map(() => 0), limLinks = [], limIx = new Map(tasks.map((t, i) => [t.code, i])), atSupply = new Map();
+    L.periods = periods; L.ev = ev.map(x => ({ code: x.code, time: x.time, from: c0, to: (c0 += x.amount) }));
+  };
+  const lims = (o.limits || []).map(L => {
+    if (!L || !L.use) return null;
+    if (L.periods && L.periods.length) return L;
+    const sup = (L.supplies || []).filter(x => x.amount > 0);
+    if (!sup.length) return null; // ASSUMED: a consumption with no supply at all is not a limit (no probe levels that; Spider may wait, warn or ignore)
+    const M = { ...L, cumulative: true, sup }; flow(M); return M;
+  }).filter(Boolean), drawn = lims.map(() => []), taken = lims.map(() => 0), limLinks = [], atSupply = new Map();
   const leadOf = (L, code) => (L.lead && L.lead[code] > 0 ? Math.round(L.lead[code] / net.unit) : 0);
   const limitJump = (code, w, c) => {
     for (let k = 0; k < lims.length; k++) {
       const L = lims[k], a = +L.use[code] || 0; if (a <= 0) continue;
+      if (L.sup) flow(L);
       const ld = leadOf(L, code), st = c.startAt(w + ld);
       let next = null;
       for (const p of L.periods) {
@@ -337,6 +345,13 @@ export function solveSpiderRsc(net, model, opts = {}) {
       const k = keyOf(i); if (pk == null || cmp(k, pk) < 0) { pick = i; pk = k; }
     }
     if (pick < 0) return { ok: false, error: 'RSC stalled' };
+    // a consumer of a stock goes after the producers of it: a ready supplier is placed first, its levelled start is the supply time (ASSUMED, no probe has a constrained supplier)
+    for (const seen = new Set([pick]); ;) {
+      let nx = -1;
+      for (const L of lims) if (L.sup && +L.use[tasks[pick].code] > 0) for (const x of L.sup) { const j = limIx.get(x.code); if (nx < 0 && j != null && !seen.has(j) && !isHam(j) && !done[j] && pred[j].every(l => done[l.from])) nx = j; }
+      if (nx < 0) break;
+      seen.add(nx); pick = nx;
+    }
     const i = pick, c = calOf(i), dd = durOf(i), t = tasks[i], dem = model.demands.get(t.code) || { fixed: [], pools: [] };
     if (t.status === 'Complete' && t.actEnd != null) { // behind the data date: books no resource
       S[i] = t.actStart ?? t.actEnd; F[i] = t.actEnd; done[i] = 1; left--; order.push(i); assigned[i] = [];

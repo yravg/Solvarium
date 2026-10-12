@@ -149,45 +149,17 @@ function reasonOf(s) {
   return { kind: 'other', text: s };
 }
 
-// The material and cost limits of Spider v26 (PROJSETSCHED MAT / TOTALCOST / COST = Y) from the sprj. A negative amount supplies (a milestone adds its amount at its early start),
-// a positive one is drawn whole at the start. Material Fix consumers lead the supply by 2 s (ASSUMED, MAT02); Academy runs ignore the flags (their MAT / COST keys are inert).
-// Cost of an activity = Fix + Hour x working hours + the Hour rate of each assigned resource x units x hours.
-function limitsOf(spj, o, edition) {
-  const on = (k) => o.kv[k] === 'Y';
-  if (edition !== 'v26' || !(on('MAT') || on('TOTALCOST') || on('COST'))) return null;
-  const net = networkFromSpider(spj, { unit: 1000 }), es = new Map(solveTimeCpm(net).ES.map((v, i) => [net.tasks[i].code, v])), hrs = new Map(net.tasks.map(t => [t.code, t.dur / 3600]));
-  const num = (v) => (v === undefined || v === '' ? null : +v), nameOf = (list, c) => (list || []).find(x => x.Code === c)?.Name || c;
-  const build = (id, label, amounts) => {
-    const lim = { id, label, use: {}, supplies: [], lead: {} };
-    for (const [code, v, fixed] of amounts) { if (v > 0) { lim.use[code] = v; if (fixed) lim.lead[code] = 2000; } else if (v < 0) lim.supplies.push({ code, time: es.get(code), amount: -v }); }
-    return lim.supplies.length || Object.keys(lim.use).length ? lim : null;
-  };
-  const out = [];
-  if (on('MAT')) {
-    const by = new Map();
-    for (const r of spj.activitiesMaterials || []) { if (!by.has(r.MatCode)) by.set(r.MatCode, []); by.get(r.MatCode).push(r); }
-    for (const [m, rows] of by) {
-      out.push(build(m, `Material "${nameOf(spj.materials, m)}" (Code: ${m})`, rows.map(r => [r.OperCode, num(r.Fix) ?? (num(r.Hour) != null ? num(r.Hour) * (hrs.get(r.OperCode) || 0) : num(r.Plan) || 0), num(r.Fix) != null])));
-    }
-  }
-  if (on('TOTALCOST') || on('COST')) {
-    const comps = new Map(), add = (c, code, v) => { if (!comps.has(c)) comps.set(c, new Map()); comps.get(c).set(code, (comps.get(c).get(code) || 0) + v); };
-    for (const r of spj.activitiesCosts || []) add(r.CostCode, r.OperCode, (num(r.Fix) ?? 0) + (num(r.Hour) ?? 0) * (hrs.get(r.OperCode) || 0));
-    for (const rc of spj.resourcesCosts || []) for (const a of spj.assigns || []) if (a.ResCode === rc.ResCode) add(rc.CostCode, a.OperCode, (num(rc.Hour) ?? 0) * (hrs.get(a.OperCode) || 0) * (num(a.Number) || 1));
-    if (on('TOTALCOST')) { const tot = new Map(); for (const m of comps.values()) for (const [k, v] of m) tot.set(k, (tot.get(k) || 0) + v); out.push(build('TOTAL', 'Object "Total cost"', tot)); }
-    if (on('COST')) for (const [c, m] of comps) out.push(build(c, `Cost component "${nameOf(spj.costs, c)}" (Code: ${c})`, m));
-  }
-  const lims = out.filter(Boolean);
-  return lims.length ? lims : null;
-}
+// The material and cost limits of Spider v26 (PROJSETSCHED MAT / TOTALCOST / COST = Y) are derived from the file by the engine (analysis/parity/spiderLimits.js, option fileLimits);
+// the harness only passes the flags of the run. Academy runs ignore the flags (their MAT / COST keys are inert).
+const limitFlags = (o, edition) => (edition === 'v26' && (o.kv.MAT === 'Y' || o.kv.TOTALCOST === 'Y' || o.kv.COST === 'Y') ? { mat: o.kv.MAT === 'Y', totalCost: o.kv.TOTALCOST === 'Y', cost: o.kv.COST === 'Y' } : null);
 
 function compareRsc(L, spj, exp, ctx) {
   const o = ctx.opt, notes = [];
   const src = o.priorOper ? spj : { ...spj, activities: spj.activities.map(a => ({ ...a, Prior: '' })) };
-  const limits = limitsOf(src, o, ctx.edition);
-  if (limits) notes.push('limits from the file: ' + limits.map(l => l.label).join(', '));
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, ...(limits ? { limits } : {}) });
+  const fileLimits = limitFlags(o, ctx.edition);
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, ...(fileLimits ? { fileLimits } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
+  if (run.options.limits) notes.push('limits from the file: ' + run.options.limits.map(l => l.label).join(', '));
   const byCode = new Map(exp.map(r => [r.Code, r]));
   const gui = ctx.gui;
   const hasDrag = DRAG && carried(exp, 'f_DRAGH', gui);
@@ -220,12 +192,14 @@ function compareRsc(L, spj, exp, ctx) {
     if (dragMap) { const g = dragMap.get(t.code); L.num(t.code, 'f_DRAGH', nu(e.f_DRAGH) ?? 0, g ? g.h : 0); L.num(t.code, 'f_DRAGD', nu(e.f_DRAGD) ?? 0, g ? g.d : 0); }
   });
   const p = projectRow(ctx.dir);
-  // (c) Spider GUI-only: the project row (obs_cont level 1) of a levelled run does not carry the levelled finish (RSC01: row 23/01, last activity levelled to 26/01;
-  // RSC06: row 26/01, last activity 27/01). Start is scored, Fin / DurPlan / NumDays are noted so the evidence stays visible with --verbose.
+  // (c) Spider GUI-only: the project row (obs_cont level 1) of a plain resource run does not carry the levelled finish (RSC01: row 23/01, last activity levelled to 26/01;
+  // RSC06: row 26/01, last activity 27/01), so Fin is only noted there. The rows of the material / cost limit runs (v26 MAT, TOTALCOST, COST) do carry it, to the minute
+  // (MAT02, MAT05, COMBO01, COMBO02 resmat: export 16:59, activity 16:59:58): Fin is scored for those runs, floored like Start.
   if (p) {
     // (b) Spider writes the project row to the minute (MAT02: activity A starts 16:59:58, the row says 16:59:00); the activities are compared to the second
     L.date('project', 'Start', dt(p.AsapStart), Math.floor(run.start / 60000) * 60000);
-    if (dt(p.AsapFin) !== run.finish) notes.push(`project row Fin not scored (c): export ${show(dt(p.AsapFin))}, levelled finish ${show(run.finish)}`);
+    if (run.options.limits) L.date('project', 'Fin', dt(p.AsapFin), Math.floor(run.finish / 60000) * 60000);
+    else if (dt(p.AsapFin) !== run.finish) notes.push(`project row Fin not scored (c): export ${show(dt(p.AsapFin))}, levelled finish ${show(run.finish)}`);
   }
   // resource dependencies Spider generated (links with f_ResourLink = Yes): the same pairs
   const links = table(ctx.dir, 'link');

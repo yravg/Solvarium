@@ -100,6 +100,35 @@ await t('material produced by an activity with a duration: supplied at its start
   near(r.rows.get('A').rcTfH, 0, 'A critical'); near(r.rows.get('B').rcTfH, 0, 'B critical');
 });
 
+await t('constrained supplier: the stock arrives at the levelled start of the supplier, not its CPM start (ASSUMED: no probe has a constrained supplier)', () => {
+  // X takes crew R2 on Monday, so the producer P (same crew) is levelled to Tuesday 08:00; C (listed before P, needs 50) must wait for P, not for P's CPM start
+  const asg = (op) => ({ OperCode: op, ResCode: 'R2', Number: '1', Load: '100' });
+  const r = runSpiderLevel({ spiderSource: build({ acts: [act('X', 8), act('C', 8), act('P', 8)], links: [], over: { assigns: [asg('X'), asg('P')] } }) },
+    { field: 'alapStart', direction: 'asc', variant: 'advance', unit: 1000, limits: [{ id: 'M', label: 'Material "Mat M" (Code: M)', use: { C: 50 }, supplies: [{ code: 'P', time: at(1), amount: 50 }] }] });
+  ok(r.ok, 'levelled ' + (r.error || ''));
+  eq(r.rows.get('P').S, at(2), 'P levelled to Tuesday 08:00 by the crew'); eq(r.rows.get('C').S, at(2), 'C starts when P starts (its levelled start), not on Monday');
+  eq(r.rows.get('C').delay && r.rows.get('C').delay.kind, 'limit', 'C waits for the material');
+});
+await t('consumption without any supply: the consumer is not held (ASSUMED: no probe levels a consumption without a supply)', () => {
+  const r = lvl([act('A', 8)], [], [{ id: 'M', label: 'Material "Mat M" (Code: M)', use: { A: 100 }, supplies: [] }]);
+  eq(r.rows.get('A').S, at(1), 'A starts at the data date'); eq(r.rows.get('A').delay && r.rows.get('A').delay.kind, 'logic', 'no limit reason');
+});
+
+// The limits come from the file itself (option fileLimits = the MAT / TOTALCOST / COST flags of the run), no harness in between: what the app calls.
+const fromFile = (over, fileLimits, acts, links = []) => runSpiderLevel({ spiderSource: build({ acts, links, over }) }, { field: 'alapStart', direction: 'asc', variant: 'advance', unit: 1000, fileLimits });
+await t('limits derived from the file: material rows (a negative Fix supplies) give the MAT02 result with no limits passed in', () => {
+  const over = { materials: [{ Code: 'M', Name: 'Mat M' }], activitiesMaterials: [{ MatCode: 'M', OperCode: 'S', Fix: '-100' }, { MatCode: 'M', OperCode: 'A', Fix: '100' }] };
+  const r = fromFile(over, { mat: true }, [act('S', 0, { StartDir: sd(2024, 1, 3, 8) }), act('A', 16), act('B', 8)], [link('A', 'B')]);
+  ok(r.ok, 'levelled ' + (r.error || ''));
+  eq(r.rows.get('A').S, at(2, 16, 59, 58), 'A starts 2 s before the supply'); eq(r.rows.get('A').delay.limit.label, 'Material "Mat M" (Code: M)', 'A names the material');
+  eq(fromFile(over, null, [act('S', 0, { StartDir: sd(2024, 1, 3, 8) }), act('A', 16), act('B', 8)], [link('A', 'B')]).rows.get('A').S, at(1), 'without the flag the rows are inert');
+});
+await t('limits derived from the file: cost rows with TOTALCOST give the funding limit (probe COST02)', () => {
+  const over = { activitiesCosts: [{ CostCode: 'C', OperCode: 'F1', Fix: '-1000' }, { CostCode: 'C', OperCode: 'F2', Fix: '-1000' }, { CostCode: 'C', OperCode: 'A', Fix: '1000' }, { CostCode: 'C', OperCode: 'B', Fix: '1000' }] };
+  const r = fromFile(over, { totalCost: true }, [act('F1', 0), act('F2', 0, { StartDir: sd(2024, 1, 8, 8) }), act('A', 16), act('B', 16)]);
+  ok(r.ok, 'levelled ' + (r.error || '')); eq(r.rows.get('A').S, at(1), 'A is funded at once'); eq(r.rows.get('B').S, at(8), 'B waits for the second funding'); eq(r.rows.get('B').delay.limit.label, 'Object "Total cost"', 'B names the object');
+});
+
 // ---------------------------------------------------------------- 4. pack gate: the .sprj material Fix input (skips without the probe pack)
 const PACK = (process.env.PROBE_PACK || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack').replace(/\\/g, '/').replace(/\/?$/, '/');
 const decode = (rel) => sprjToSpiderJSON(new Uint8Array(readFileSync(PACK + rel)), { name: rel });
