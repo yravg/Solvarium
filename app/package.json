@@ -255,6 +255,8 @@
     "test:sprj": "node scripts/test-sprj.mjs",
     "test:sprj-assign-pools": "node scripts/test-sprj-assign-pools.mjs",
     "test:sprj-enum-scan": "node scripts/test-sprj-enum-scan.mjs",
+    "test:sprj-structures": "node scripts/test-sprj-structures.mjs",
+    "test:spider-tsv-model": "node scripts/test-spider-tsv-model.mjs",
     "test:finmile": "node scripts/test-finmile.mjs",
     "test:p2-scenarios": "node scripts/test-p2-scenarios.mjs",
     "test:export-raster": "node scripts/test-export-raster.mjs",
