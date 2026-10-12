@@ -689,7 +689,7 @@ await t('F19 -> Spider CPM: asap alap / backward + DirTime / restore broken reac
   eq([CALC_SUPPORT.restoreBroken.inProgress, CALC_SUPPORT.direction.backward, CALC_SUPPORT.asap.alap], ['yes', 'yes', 'yes'], 'wired and proven above: flags are yes');
 });
 const RXP = (cs) => SP.spiderToProject(build({ acts: cs.acts, links: cs.links || [], over: { resources: [res('RX', 1)], assigns: cs.assigns } })).project;
-const MPP = () => RXP({ acts: [act('P', 24, { Prior: '9' }), act('A', 16), act('B', 16), act('C', 8)], links: [link('P', 'A')], assigns: [asg('A', 'RX'), asg('B', 'RX'), asg('C', 'RX')] });
+const MPP = () => RXP({ acts: [act('P', 24, { Prior: '9' }), act('A', 16), act('B', 16), act('C', 8)], links: [link('P', 'A')], assigns: [asg('A', 'RX'), { ...asg('B', 'RX'), Variable: 'Yes' }, { ...asg('C', 'RX'), Variable: 'Yes' }] }); // B and C variable: minimize parallel acts on those only
 const PRIP = () => RXP({ acts: [act('A', 8, { Prior: '1' }), act('B', 8, { Prior: '9' }), act('C', 8), act('D', 8, { Prior: '5' })], links: [link('A', 'B'), link('B', 'C')], assigns: [asg('A', 'RX'), asg('D', 'RX')] });
 const levelWith = (project, rcs) => { const h = headless(project, { custom: true }); let r = null; startLevel(h.api, rcs, { onDone: (x) => { r = x; } }); return { h, r, run: h.app.spiderRunOf(h.app.leveled) }; };
 const sfl = (run, c) => iso(run.rows.get(c).S) + ' > ' + iso(run.rows.get(c).F);
