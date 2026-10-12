@@ -1,5 +1,5 @@
 // Parity chain "ff-res": skills in the Spider leveller (RES-003 / RCS-003 / W-27), F14 loading against the F57 period capacity (W-04 / RES-008),
-// teams in the Optimization verifier (W-29 / ASG-003). Every number is hand-computed on synthetic data (2024-01-01 is a Monday, CAL works
+// teams in the Optimization verifier (W-29 / ASG-003), the Spider RUN A09 overtime numbers (W-06 / W-12). Every number is hand-computed on synthetic data (2024-01-01 is a Monday, CAL works
 // 08-12 + 13-17, 8 h a day). No client data.
 // Spider statements this follows (PRD Spider Project): "Skill priority order: the resource's priority within the skill -> an additional field -> the cheaper
 // resource/assignment" ; "Try alternates: other skill members by priority" ; skill assigned to an activity = Spider table assignrespool (JSON assignsResourcesSkills:
@@ -20,6 +20,7 @@ import { build, act, iso } from './spider-synth.mjs';
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
 const t = (name, fn) => { console.log(name); try { fn(); } catch (e) { ok(false, name + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 4).join(' | ')); } };
+const near = (a, b, m) => ok(Math.abs(a - b) < 1e-9, m + (Math.abs(a - b) < 1e-9 ? '' : `  [got ${a}, want ${b}]`));
 const eq = (a, b, m) => { const x = JSON.stringify(a), y = JSON.stringify(b); ok(x === y, `${m}${x === y ? '' : `  [got ${x}, want ${y}]`}`); };
 
 const R = (code, number = 1) => ({ Code: code, Name: 'Res ' + code, Number: String(number), Calen: 'CAL' });
@@ -179,6 +180,35 @@ t('(4) teams: the verifier still refuses a real overload of a team member and a 
   ok(verifySpiderSchedule(c.net, c.model, c.r).ok, 'the verifier accepts the shares');
   const tw = JSON.parse(JSON.stringify(c.r.teams)); tw[c.net.tasks.findIndex(x => x.code === 'X')][0].share = 30;
   ok(!verifySpiderSchedule(c.net, c.model, { ...c.r, teams: tw }).ok, 'a share of 30 instead of 20 is refused');
+});
+
+// ================================================================= (5) overtime: the Spider RUN A09 numbers (W-06 / W-12)
+// Spider PRD 7.3: "John's overtime 16-22 h +20%, 22-24 h +50%, weekends +100% ... 40 h continuous including a weekend = R$5,600.00; 40 h weekdays only = R$4,000.00;
+// 50 h on consecutive days to 18:00 = R$6,000.00 (computed; the book gives no value). John's rate of R$100/h was assumed, because it reproduces the book's R$5,600."
+// Hand computation (rate 100, tiers do not add up: the largest pct of the tiers covering the hour):
+//   weekdays only, 5 days x 08-16 (no tier hour):                       40 h x 100                                   = 4,000
+//   5 consecutive days Thu-Mon, 08-16 (Thu Fri Mon = 3 weekdays, Sat Sun +100 %): 24 x 100 + 16 x 200                = 5,600
+//   50 h to 18:00: Mon-Fri 08-16 (4,000) + Saturday 08-18 (10 h, all +100 % = 2,000)                                 = 6,000
+// ASSUMED (the book gives no shifts): 08-16 days; the 50 h case reads as five weekdays and one 10 h weekend day ending 18:00 (the only reading of "50 h, to 18:00" that gives the book's computed 6,000
+// with the same rate and tiers). Not confirmed against Spider.
+import * as OT from '../src/workspace/logic/overtime.js';
+const johnRule = { tiers: [{ comp: '*', from: '16:00', to: '22:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 20 }, { comp: '*', from: '22:00', to: '24:00', days: [0, 1, 2, 3, 4, 5, 6], pct: 50 }, { comp: '*', from: '00:00', to: '24:00', days: [5, 6], pct: 100 }], weekly: { regular: 40, pct: 0 }, applies: 'cost' };
+const dayOf = (d, from, to) => ({ day: d, from, to }); // 0 = Monday ... 5 = Saturday, 6 = Sunday
+t('(5) RUN A09: John at R$ 100 / h, 16-22 +20 %, 22-24 +50 %, weekends +100 %', () => {
+  const pay = (segs) => OT.payBreakdown(segs, 100, johnRule).total;
+  eq(pay([0, 1, 2, 3, 4].map(d => dayOf(d, '08:00', '16:00'))), 4000, '40 h on weekdays only = 4,000');
+  eq(pay([3, 4, 5, 6, 0].map(d => dayOf(d, '08:00', '16:00'))), 5600, '40 h on consecutive days including a weekend = 5,600');
+  eq(pay([...[0, 1, 2, 3, 4].map(d => dayOf(d, '08:00', '16:00')), dayOf(5, '08:00', '18:00')]), 6000, '50 h to 18:00 = 6,000 (computed)');
+  // the tiers of one hour do not add up: Sat 16-18 is +100 % (weekend), not +120 %; a weekday 16-18 is +20 %, 22-24 +50 %
+  eq(pay([dayOf(5, '16:00', '18:00')]), 400, 'Saturday 16-18: the weekend tier wins over 16-22: 2 h x 200');
+  eq(pay([dayOf(1, '16:00', '24:00')]), 6 * 120 + 2 * 150, 'a weekday 16-24: 6 h x 120 + 2 h x 150 = 1,020');
+  const full = OT.payBreakdown([dayOf(1, '20:00', '24:00')], 100, johnRule);
+  eq([full.base, full.surcharge, full.total, full.lines.map(l => [l.from, l.to, l.pct])], [400, 140, 540, [['20:00', '22:00', 20], ['22:00', '24:00', 50]]], 'a weekday 20-24 splits at 22:00: base 400, surcharge 2 x 20 + 2 x 50 = 140');
+  // the calendar factor that scales an assignment cost: a 7-day week of 08-16: (5 x 8 x 1 + 2 x 8 x 2) / 56 h = 72 / 56; 56 h x 100 x 72 / 56 = 7,200 = 5 x 800 + 2 x 1,600
+  const week7 = Array.from({ length: 7 }, () => [[480, 960]]);
+  near(OT.calendarFactor(johnRule, week7), 72 / 56, 'calendarFactor of a 7-day 08-16 week = 72 / 56');
+  near(OT.calendarFactor(johnRule, week7) * 56 * 100, 7200, 'which prices the 56 h week at 7,200');
+  near(OT.calendarFactor(johnRule, [0, 1, 2, 3, 4].map(() => [[480, 960]]).concat([[], []])), 1, 'Mon-Fri 08-16 carries no tier hour: factor 1 (4,000 for 40 h)');
 });
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
