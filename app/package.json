@@ -116,6 +116,7 @@
     "test:ws-w2": "node scripts/test-ws-w2.mjs",
     "test:ws-w2-ui": "node scripts/test-ws-w2-ui.mjs",
     "test:ws-c04": "node scripts/test-ws-c04.mjs",
+    "test:ws-whytrace": "node scripts/test-ws-whytrace.mjs",
     "test:ws-c04-ui": "node scripts/test-ws-c04-ui.mjs",
     "test:ws-c01": "node scripts/test-ws-c01.mjs",
     "test:ws-c01-ui": "node scripts/test-ws-c01-ui.mjs",

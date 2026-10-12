@@ -264,7 +264,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | TBL-003 | app/src/workspace/logic/bulkEdit.js, windows/F26Window.jsx (edit field for all selected); test:ws-c01 |
 | UI-003 | project docs/checkpoints pl9-ui003; F26 bulk edit (src/workspace/logic/bulkEdit.js); test:pl9-panes, ws-c01 |
 | UI-006 | app/src/workspace/windows/F10Window.jsx, logic/calcReport.js; test:a11y-i18n, pl4-engine |
-| UI-007 | app/src/workspace/windows/F53Window.jsx, logic/whyTrace.js/whyReason.js; test:ws-c03, ws-c03-ui |
+| UI-007 | app/src/workspace/windows/F53Window.jsx, logic/whyTrace.js/whyReason.js; test:ws-c03, ws-c03-ui, ws-whytrace (funding / material limit delays, W-64) |
 | UI-009 | app/src/workspace/logic/a11y.js THEMES light/dark/system, motion.js reduced motion, F56 scale preview; test:ws-c12-ui |
 | WBS-001 | workspace/logic/structures.js main WBS path + one node per extra structure (a.struct[code]) (test:ws-c02) |
 | WBS-003 | structures.js kind 'fields' byFields {fields,delimiter,filter,sort,includeNew} line 8 (test:ws-c02) |

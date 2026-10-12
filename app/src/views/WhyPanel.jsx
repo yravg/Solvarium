@@ -24,8 +24,10 @@ export default function WhyPanel({ model: m, fmt, currency = '', onField, onJump
   const dayName = (d) => tr('ws.f53.wd_' + WD[(((m.calendar.calendarDays0 || 0) + d) % 7 + 7) % 7]);
   const lastDay = Math.max(m.S, m.F - 1);
   const shown = m.field === 'finish' ? lastDay : m.S;
-  const reasonLabel = m.reason ? tr('ws.f53.r_' + m.reason) : tr('ws.f53.r_none');
   const c = m.resource, rc = m.calendar;
+  const lim = c && c.limit ? tr('ws.sb.delay_limit', { id: c.resource, d: c.delayH == null ? '' : Math.round(c.delayH / 24 * 10) / 10 }) : ''; // same wording as the Gantt delay column
+  const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const reasonLabel = lim || (m.reason ? tr('ws.f53.r_' + m.reason) : tr('ws.f53.r_none'));
   const act = m.status === 'Complete' || m.status === 'Active';
   const cons = m.constraints || [];
   const verb = (l) => tr(l.type === 'SS' || l.type === 'SF' ? 'ws.f53.verb_start' : 'ws.f53.verb_finish');
@@ -59,7 +61,7 @@ export default function WhyPanel({ model: m, fmt, currency = '', onField, onJump
             <div data-testid="why-summary" style={{ fontSize: 12, color: SOFT, marginBottom: 6 }}>
               {tr('ws.f53.cpm_early', { date: fmt(m.early.S) })}
               {m.placedLaterWd > 0 ? ' · ' + tr('ws.f53.placed_later', { n: m.placedLaterWd }) : ''}
-              {' · '}{tr('ws.f53.reason_is')} <b data-testid="why-reason" style={{ color: m.reason === 'resource' ? '#B4451F' : INK }}>{reasonLabel}</b>
+              {' · '}{tr('ws.f53.reason_is')} <b data-testid="why-reason" style={{ color: m.reason === 'resource' || m.reason === 'limit' ? '#B4451F' : INK }}>{reasonLabel}</b>
             </div>
           </>
         )}
@@ -142,6 +144,8 @@ export default function WhyPanel({ model: m, fmt, currency = '', onField, onJump
                   </div>
                   <div style={{ fontSize: 10.5, color: MUTED, marginTop: 2 }}>■ <span style={{ color: '#C88A2D' }}>{c.blockers.map(b => b.id).join(', ')}</span> · ■ <span style={{ color: '#3E7CB1' }}>{m.id}</span> · {tr('ws.f53.strip_cap', { res: c.resource, cap: c.cap })}</div>
                 </>
+              ) : c && c.limit ? (
+                <div data-testid="why-res-line">{lim}{c.period && c.period.from != null ? ' · ' + day(c.period.from) + ' → ' + day(c.period.to) : ''}</div>
               ) : c && c.spider ? (
                 <div data-testid="why-res-line">{tr('ws.f53.res_spider', { res: c.name, blocker: c.blockers[0] ? c.blockers[0].id : '', h: c.delayH == null ? '' : Math.round(c.delayH * 10) / 10 })}</div>
               ) : m.levelled ? tr('ws.f53.res_none') : tr('ws.f53.res_cpm')}
@@ -150,7 +154,7 @@ export default function WhyPanel({ model: m, fmt, currency = '', onField, onJump
             <div data-testid="why-formula" style={{ margin: '4px 0 6px', padding: '7px 10px', background: '#F6F0E2', borderRadius: 6, fontFamily: mono, fontSize: 11.5 }}>
               {m.field === 'finish'
                 ? tr('ws.f53.formula_finish', { start: fmt(m.S), dur: m.dur, finish: fmt(lastDay) })
-                : m.resource && !m.resource.spider ? tr('ws.f53.formula_res', { a: fmt(m.formula.precedence), b: fmt(m.formula.resource), c: fmt(m.S) })
+                : m.resource ? tr('ws.f53.formula_res', { a: fmt(m.formula.precedence), b: fmt(m.formula.resource), c: fmt(m.S) })
                 : m.formula.constraint != null ? tr('ws.f53.formula_cstr', { a: fmt(m.formula.precedence), b: fmt(m.formula.constraint), c: fmt(m.S) })
                 : tr('ws.f53.formula_prec', { a: fmt(m.formula.precedence), c: fmt(m.S) })}
             </div>
