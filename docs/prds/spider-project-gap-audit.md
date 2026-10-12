@@ -32,7 +32,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | RSK-007 | P0 | partial | Success-probability trends per version (dates and costs), re-creatable; lower-pane chart in the Gantt window. | Lower-pane rendering in Gantt window not confirmed |
 | RSK-005 | P1 | partial | Buffers (time, cost) per activity, phase and project; buffer consumption indicators. | Cost buffers/phase consumption indicators unverified |
 | MC-002 | P2 | partial | Triggers (probabilistic events) and “Select most likely schedule”. | F19 Select most likely bakes the F61 rule into the schedule, Spider minute CPM and day grid (test:adjust-mostlikely, hand-computed). ASSUMED, not from a Spider source: the rule (p above 50 %, or at least the F61 threshold; off = only 100 % occurs) is the existing branches.js reading; the PRD only says the option applies when triggers exist. No owner export compares both |
-| REF-005 | P2 | partial | Opt/ML/Pess reference books to generate scenario versions. | No Opt/ML/Pess reference BOOKS (refBooks has none); generation by factors, not by book |
+| REF-005 | P2 | partial | Opt/ML/Pess reference books to generate scenario versions. | Opt/ML/Pess productivity and unit-cost books (F48) generate the three versions with duration, volume and cost factors, saved as CODE_opt / _exp / _pes (F60, test:p2-scenarios, hand-computed). Open: Spider's own book-matching rules and a real three-scenario export are not available; one book per scenario; dayCost is not scaled by the cost factor |
 
 ### R4 (2)
 
@@ -130,7 +130,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | PRG-005 | P1 | partial | Distribution and consolidation of input forms as files/JSON/FTP/WEB per phase manager; notifications of start and finish. | No FTP; start/finish notifications unconfirmed; script commands unsupported |
 | PRJ-004 | P1 | partial | Backups: each save moves the previous file to Storage/Backup when enabled. | Backups go to browser storage, not Storage/Backup folder; capped at 8 per project |
 | WEB-001 | P1 | partial | Embedded HTTP API (documented OpenAPI): read projects/tables, submit performance input, trigger calculations, fetch reports. | read-only REST; cannot submit performance input or trigger calculation via /api/v1 (engine run is POST /engine/run, scripts/run is separate); PRD wants read tables + submit input + calculations |
-| FIN-006 | P2 | partial | First-class currencies with dated rates; export as multipliers for Spider compatibility. | Export as multipliers only warns, no actual multiplier export |
+| FIN-006 | P2 | partial | First-class currencies with dated rates; export as multipliers for Spider compatibility. | Base-currency selection (rates re-expressed, conversions unchanged) and the cost-components table with exported multipliers (F12 table `costs`) exist, test:p2-scenarios. ASSUMED: unit cost +-1 times the rate; any other unit cost is already a Spider multiplier. Open: the Spider TSV cost-table writer does not use it; CostCur semantics undocumented (G-17) |
 | WEB-002 | P2 | missing | Embedded web viewer: Gantt, dashboard, performance input forms; auth via product users. | server-hosted viewer behind login with input forms |
 
 ### OTHER (15)

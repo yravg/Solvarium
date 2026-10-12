@@ -2,6 +2,8 @@
 // caller decides which rows and columns (the Gantt table as filtered and collapsed on screen, or a project table). Pure.
 import { writeXlsx } from '../../analysis/quality/xlsx.js';
 import { csvCell } from '../../util/csv.js';
+import { normalizeModel } from './costModel.js';
+import { normalizeFunding, baseCodeOf, exportMultipliers } from './finance.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = (v) => (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? +v : v);
@@ -23,8 +25,9 @@ export function tableToHtml(t, { stamp = '' } = {}) {
     + t.rows.map(r => '<tr>' + r.map(v => '<td' + (typeof num(v) === 'number' ? ' class="n"' : '') + '>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></body></html>';
 }
 export const tableToXlsx = (t, { stamp = '' } = {}) => writeXlsx([{ name: t.title || 'Table', rows: [t.cols, ...t.rows.map(r => r.map(num))] }, ...(stamp ? [{ name: 'Info', rows: [[t.title || 'Table'], [stamp]] }] : [])]);
-/** the tables a project can export without any screen: activities (every field), links, resources, assignments */
-export function projectTables(project, cpm = null) {
+/** the tables a project can export without any screen: activities (every field), links, resources, assignments, cost components with their currency multipliers.
+ *  startIso: the day the rates are read on when the project sets no report date. */
+export function projectTables(project, cpm = null, startIso = '') {
   const tf = (id) => (cpm && cpm.TF ? cpm.TF[id] : '');
   const acts = { title: 'Activities', cols: ['ID', 'Name', 'WBS', 'Duration (wd)', 'Calendar', 'Predecessors', 'Early start', 'Early finish', 'Total float', 'Critical'],
     rows: project.activities.map(a => [a.id, a.name, a.wbs || '', a.dur, a.cal || project.defaultCal, (a.preds || []).map(p => p.id + (p.type && p.type !== 'FS' ? p.type : '') + (p.lag ? (p.lag > 0 ? '+' : '') + p.lag : '')).join(', '),
@@ -32,5 +35,8 @@ export function projectTables(project, cpm = null) {
   const links = { title: 'Links', cols: ['Predecessor', 'Successor', 'Type', 'Lag (wd)'], rows: project.activities.flatMap(a => (a.preds || []).map(p => [p.id, a.id, p.type || 'FS', p.lag || 0])) };
   const res = { title: 'Resources', cols: ['ID', 'Name', 'Capacity', 'Rate per day'], rows: (project.resources || []).map(r => [r.id, r.name, r.cap, r.rate || 0]) };
   const asg = { title: 'Assignments', cols: ['Activity', 'Resource', 'Units'], rows: project.activities.flatMap(a => Object.entries(a.req || {}).filter(([, n]) => n > 0).map(([r, n]) => [a.id, r, n])) };
-  return { activities: acts, links, resources: res, assignments: asg };
+  const fund = normalizeFunding(project.ext && project.ext.F64), base = baseCodeOf(fund, project.currency);
+  const costs = { title: 'Cost components', cols: ['Component', 'Code', 'Currency', 'Unit cost', 'Rate to ' + base, 'Exported multiplier', 'Note'],
+    rows: exportMultipliers(normalizeModel(project.ext && project.ext.F32, project), base, fund.currencies, fund.reportDate || startIso).map(r => [r.name, r.code, r.currency, r.unitCost, r.rate == null ? '' : r.rate, r.multiplier == null ? '' : r.multiplier, r.error || (r.kept ? 'unit cost kept as the multiplier' : '')]) };
+  return { activities: acts, links, resources: res, assignments: asg, costs };
 }

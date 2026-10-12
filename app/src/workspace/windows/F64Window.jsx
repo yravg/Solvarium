@@ -21,7 +21,7 @@ export default function F64Window({ api, props }) {
   const t = api.t;
   const S = useSchedule(api);
   const [fund, save] = useExt(api, 'F64', FN.normalizeFunding);
-  const [cost] = useExt(api, 'F32', C.normalizeModel);
+  const [cost, saveCost] = useExt(api, 'F32', C.normalizeModel);
   const [cents] = useExt(api, 'F58', G.normalizeCentres);
   const [mats] = useExt(api, 'F59', M.normalizeMaterials);
   const [tab, setTab] = React.useState(props && props.tab === 'cash' ? 'cash' : 'funding'), [per, setPer] = React.useState('week'), [by, setBy] = React.useState('source'), [source, setSource] = React.useState('project');
@@ -199,6 +199,14 @@ export default function F64Window({ api, props }) {
   const reporting = example ? 'BRL' : (F.reporting || base), reportDate = example ? '2009-06-22' : (F.reportDate || S.startIso);
   const currencies = F.currencies;
   const addRate = (c) => { if (!nr.date || !(+nr.rate > 0)) { setMsg(t('ws.fin.rate_bad')); return; } const r = setFund(m => FN.updateCurrency(m, c.id, { rates: [...c.rates, { date: nr.date, rate: +nr.rate }] }), t('ws.fin.edit_rates')); if (!r) setNr({ cur: '', date: '', rate: '' }); };
+  // a new base re-expresses every rate; a component with no currency meant the old base, so it is tagged with it and keeps its meaning
+  const rebase = (code) => {
+    const r = FN.setBase(fund, code, base);
+    if (!r.ok) { setMsg(r.error); return; }
+    setMsg(null);
+    saveCost({ ...cost, components: cost.components.map(c => (c.currency ? c : { ...c, currency: base })) }, t('ws.fin.base'));
+    save({ ...r.model, reporting: fund.reporting || base }, t('ws.fin.base'));
+  };
   const renderCurrencies = () => {
     const warn = example ? [{ comp: 'C6', multiplier: -3.234, text: t('ws.fin.export_warning', { name: 'Funding EUR', mult: '-3.234' }) }] : FN.exportMultiplierWarnings(cost, base).map(w => ({ ...w, text: t('ws.fin.export_warning', { name: (cost.components.find(c => c.id === w.comp) || {}).name, mult: w.multiplier }) }));
     const codes = [...new Set([base, ...currencies.map(c => c.code)])];
@@ -207,6 +215,7 @@ export default function F64Window({ api, props }) {
     return (
       <Sec title={t('ws.fin.currencies')} sub={t('ws.fin.currencies_sub')} testid="f64-currencies">
         <div className="c6-row" style={{ marginBottom: 8 }}>
+          <span className="c6-lbl">{t('ws.fin.base')}</span><Sel value={base} options={codes.map(c => ({ v: c, label: c }))} disabled={example || !currencies.length} onChange={rebase} width={90} testid="f64-base" />
           <span className="c6-lbl">{t('ws.fin.reporting')}</span><Sel value={reporting} options={codes.map(c => ({ v: c, label: c }))} disabled={example} onChange={v => setFund(m => ({ ok: true, model: { ...m, reporting: v } }), t('ws.fin.reporting'))} width={90} testid="f64-reporting" />
           <span className="c6-lbl">{t('ws.fin.rate_date')}</span><DateCell value={reportDate} disabled={example} testid="f64-report-date" onCommit={d => setFund(m => ({ ok: true, model: { ...m, reportDate: d } }), t('ws.fin.rate_date'))} />
           <Chip testid="f64-report-chip">{t('ws.fin.rates_of', { date: fmtDate(reportDate) })}</Chip>

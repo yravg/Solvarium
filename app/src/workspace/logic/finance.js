@@ -114,6 +114,23 @@ export function convert(amount, fromCode, toCode, dateIso, currencies, baseCode)
   if (ra.rate == null || rb.rate == null) return { error: 'no rate for ' + (ra.rate == null ? fromCode : toCode) };
   return { amount: amount * ra.rate / rb.rate, rate: ra.rate / rb.rate, rateDate: ra.date || rb.date };
 }
+/**
+ * Make `newBase` the base currency: every other rate is re-expressed in it, so each conversion at every date is unchanged. The old base becomes a currency row
+ * (rate = 1 / the new base's rate); a series is cut at the union of the dates of the two currencies. -> { ok, model } | { ok: false, error }
+ * `oldBase` is the base the model is in now (the model stores none until one is picked). Components with no currency mean the base: the caller tags them with oldBase.
+ */
+export function setBase(m, newBase, oldBase) {
+  const nb = String(newBase || '').toUpperCase(), ob = (m.base || oldBase || '').toUpperCase();
+  if (!nb || nb === ob) return { ok: true, model: { ...m, base: ob } };
+  const target = m.currencies.find(c => c.code === nb);
+  if (!target) return { ok: false, error: 'unknown currency ' + nb };
+  if (!target.rates.length) return { ok: false, error: 'no rate for ' + nb };
+  const expr = (c, dates) => ({ ...c, rates: dates.map(date => ({ date, rate: (c ? rateAt(c, date, ob).rate : 1) / rateAt(target, date, ob).rate })) });
+  const dates = (c) => [...new Set([...(c ? c.rates : []).map(r => r.date), ...target.rates.map(r => r.date)])].sort();
+  const others = m.currencies.filter(c => c !== target).map(c => (c.rates.length ? expr(c, dates(c)) : c));
+  const { id, seq } = nid(m, 'U');
+  return { ok: true, model: { ...m, base: nb, seq, currencies: [...others, { id, code: ob, symbol: '', name: '', usedFor: '', rates: expr(null, dates(null)).rates }] } };
+}
 export function validateCurrency(cur) {
   if (!/^[A-Za-z]{2,5}$/.test(cur.code || '')) return 'a currency code is 2 to 5 letters';
   for (const r of cur.rates || []) { if (!validIso(r.date)) return 'a rate needs a valid date'; if (!(+r.rate > 0)) return 'a rate must be above zero'; }
@@ -123,6 +140,22 @@ export function validateCurrency(cur) {
 export function exportMultiplierWarnings(costModel, baseCode) {
   return costModel.components.filter(c => !c.system && c.currency && c.currency !== baseCode && Math.abs(+c.unitCost) !== 1)
     .map(c => ({ comp: c.id, currency: c.currency, multiplier: +c.unitCost, text: c.name + ' is exported with multiplier ' + (+c.unitCost) + '. Check that it reads back as intended: the meaning of the Spider CostCur columns is undocumented.' }));
+}
+
+/**
+ * The cost components as the Spider export writes them: a foreign-currency component exports its unit cost times the rate to the base as the multiplier.
+ * -> [{ comp, code, currency, unitCost, rate, multiplier, kept?, error? }], system components left out.
+ * ASSUMED (undocumented, G-17): a unit cost of +-1 is the sign (funding is negative) and is multiplied by the rate; any other unit cost is already a
+ * Spider multiplier (the importer keeps it, EUR at -3.234) and is exported as it is, flagged `kept`. A currency with no rate is an error row, never a guess.
+ */
+export function exportMultipliers(costModel, baseCode, currencies, dateIso) {
+  return costModel.components.filter(c => !c.system).map((c) => {
+    const currency = c.currency || baseCode, u = +c.unitCost || 0, row = { comp: c.id, code: c.code, name: c.name, currency, unitCost: u, rate: 1, multiplier: u };
+    if (currency === baseCode) return row;
+    const cur = currencies.find(x => x.code === currency), r = rateAt(cur, dateIso, baseCode);
+    if (!cur || r.rate == null) return { ...row, rate: null, multiplier: null, error: 'no rate for ' + currency };
+    return Math.abs(u) === 1 ? { ...row, rate: r.rate, multiplier: u * r.rate } : { ...row, rate: r.rate, kept: true };
+  });
 }
 
 // ---------------------------------------------------------------- funding versus expense (SP-08-08)

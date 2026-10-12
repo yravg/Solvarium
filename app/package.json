@@ -215,6 +215,7 @@
     "test:spider-app": "node scripts/test-spider-app.mjs",
     "test:sprj": "node scripts/test-sprj.mjs",
     "test:finmile": "node scripts/test-finmile.mjs",
+    "test:p2-scenarios": "node scripts/test-p2-scenarios.mjs",
     "test:agent-spider": "node scripts/test-agent-spider.mjs",
     "test:spider-ui": "node scripts/test-spider-ui.mjs",
     "test:spider-library-ui": "node scripts/test-spider-library-ui.mjs",
