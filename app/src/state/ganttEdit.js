@@ -15,6 +15,14 @@ const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
 export const ganttEditActions = {
   gtIsViewer() { return getRole() === 'viewer' || this.state.role === 'viewer'; },
 
+  // Fill down of the ribbon: the column command of the grid on the cell last clicked in the Gantt table (state.gtFillCell, set by GanttInteract)
+  gtFillReady() { const c = this.state.gtFillCell, s = this.state.selection; return !!c && this.state.tab === 'gantt' && c.id === (Array.isArray(s) ? s[0] : s) && !!this._gtEd; },
+  gtFillDown() {
+    if (!this.gtFillReady()) return null;
+    const c = this.state.gtFillCell, order = [...document.querySelectorAll('[data-testid^="gt-row-"][data-aid]')].map(n => n.dataset.aid);
+    return this._gtEd.commitFill(c.id, c.col, 'column', order).then(r => { if (r && (r.committed || r.label || r.text)) this.wsToast(r.text || r.label); return r; });
+  },
+
   gtEditApi({ p, cpm, dd, ppd, fvs, gs }) {
     const role = this.gtIsViewer() ? 'viewer' : 'planner';
     const byId = p === this.project ? this.actMap() : new Map(p.activities.map(a => [a.id, a]));
@@ -153,6 +161,7 @@ export const ganttEditActions = {
         cmds().then(m => { this._gtClipRows = m.copyRows(p, [id]); }); // the same copy as rows: Paste in the row and area menus puts them back
         this.toastUndo(T('copied', { id }), 3000);
       },
+      setFillCell: (c) => this.setState({ gtFillCell: c }),
       select: (id) => this.setState(s => ({ selection: s.selection === id ? s.selection : id })),
       linkTypeFor,
       enabled: gs.chartEdit !== false,
@@ -167,6 +176,7 @@ export const ganttEditActions = {
       toggleGroup: (key) => this.setState(s => { const g = s.gantt || {}; return { gantt: { ...g, expandLevel: null, collapsed: { ...(g.collapsed || {}), [key]: !(g.collapsed || {})[key] } } }; }),
       setView: (k, val) => this.gtSet(k, val),
     };
+    this._gtEd = api;
     return api;
   },
 };

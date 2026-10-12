@@ -38,26 +38,17 @@ console.log('checklist state (T-15-04)');
   ok(tickOnboarding('nope', a) && !readOnboarding('ana@x', st).done.nope, 'an unknown step is ignored');
 }
 
-console.log('panel render');
+console.log('tour launch');
 const tmp = mkdtempSync(fileURLToPath(new URL('../node_modules/.onb-', import.meta.url))); // inside the app so the bundle resolves react
 try {
-  const entry = fileURLToPath(new URL('../src/onboarding/OnboardingPanel.jsx', import.meta.url));
+  const entry = fileURLToPath(new URL('../src/onboarding/TourLaunch.jsx', import.meta.url));
   await build({ entryPoints: [entry], bundle: true, format: 'esm', platform: 'node', outfile: join(tmp, 'p.mjs'), jsx: 'automatic', external: ['react', 'react-dom'], logLevel: 'silent', loader: { '.md': 'text' } });
   const { createRequire } = await import('module');
   const req = createRequire(import.meta.url);
   const React = req('react'), { renderToStaticMarkup } = req('react-dom/server');
-  globalThis.window = { addEventListener() {}, removeEventListener() {} };
-  const mstore = mem(); globalThis.localStorage = mstore;
-  const { default: Panel } = await import(pathToFileURL(join(tmp, 'p.mjs')).href);
-  let html = renderToStaticMarkup(React.createElement(Panel, { user: 'u1', onUseDemo: () => {} }));
-  ok(html.includes('data-testid="onboarding"') && STEPS.every(k => html.includes('onb-step-' + k)) && html.includes('onb-use-demo'), 'the panel lists the four steps and the demo button');
-  ok(html.includes(en['onb.title']) && html.includes('0/4'), 'title and 0/4 progress');
-  tickOnboarding('import', { user: 'u1', demo: true, st: mstore });
-  html = renderToStaticMarkup(React.createElement(Panel, { user: 'u1', onUseDemo: () => {} }));
-  ok(html.includes('data-testid="onb-step-import" data-done="y"') && html.includes(en['onb.used_demo']) && !html.includes('onb-use-demo') && html.includes('1/4'), 'after the demo: import ticked, demo noted, 1/4');
-  skipOnboarding({ user: 'u1', st: mstore });
-  ok(renderToStaticMarkup(React.createElement(Panel, { user: 'u1' })) === '', 'skipped: the panel renders nothing');
-  delete globalThis.window; delete globalThis.localStorage;
+  const { default: TourLaunch } = await import(pathToFileURL(join(tmp, 'p.mjs')).href);
+  const html = renderToStaticMarkup(React.createElement(TourLaunch, { app: { setState() {} } }));
+  ok(html.includes('data-tour="take-tour"') && html.includes(en['tour.take']) && !html.includes('data-testid="onboarding"'), 'header button, no floating checklist');
 } finally { rmSync(tmp, { recursive: true, force: true }); }
 
 console.log('events wired in App.jsx (T-15-05) and strings');
@@ -67,7 +58,7 @@ console.log('events wired in App.jsx (T-15-05) and strings');
   ok(/tickOnboarding\('level'/.test(body('runLevel')), 'levelling ticks "level"');
   ok(/tickOnboarding\('optimize'/.test(body('runOptimize')), 'optimizing ticks "optimize"');
   ok(/tickOnboarding\('import'/.test(app) && /tickOnboarding\('agent'/.test(app), 'an import and an agent question tick their steps');
-  ok(/<OnboardingPanel[^>]*onUseDemo=/.test(app), 'the panel is mounted with the demo fallback');
+  ok(!app.includes('OnboardingPanel') && readFileSync(new URL('../src/workspace/ShellChrome.jsx', import.meta.url), 'utf8').includes('<TourLaunch'), 'the checklist card is gone; the header mounts Take a tour');
   const keys = Object.keys(en).filter(k => k.startsWith('onb.'));
   ok(keys.length >= 8 && keys.every(k => id[k] && id[k] !== en[k]), 'every onb.* string exists in English and Indonesian (' + keys.length + ')');
 }

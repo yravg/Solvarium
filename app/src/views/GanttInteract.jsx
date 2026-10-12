@@ -287,6 +287,11 @@ export default function GanttInteract({ v, host, onColumns }) {
       const row = cell.closest('[data-testid^="gt-row-"][data-aid]'); if (!row) return;
       cv.gtWhyOpen(row.dataset.aid, cell.dataset.testid === 'gt-cell-fd' ? 'finish' : 'start');
     };
+    const onPick = (e) => { // the cell last clicked is the target of the ribbon's Fill down
+      const ed = edit(), cell = e.button === 0 && e.target.closest && e.target.closest('[data-ckey],[data-testid^="gt-cell-"]'), row = cell && cell.closest('[data-testid^="gt-row-"][data-aid]');
+      if (ed && row) ed.setFillCell({ id: row.dataset.aid, col: cell.dataset.ckey || String(cell.dataset.testid).slice(8) });
+    };
+    el.addEventListener('click', onPick);
     el.addEventListener('click', onCell);
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('dblclick', onDbl);
@@ -297,7 +302,7 @@ export default function GanttInteract({ v, host, onColumns }) {
     el.addEventListener('focusout', onBlur);
     el.addEventListener('keydown', onKey);
     return () => {
-      el.removeEventListener('click', onCell); el.removeEventListener('pointerdown', onDown); el.removeEventListener('dblclick', onDbl); el.removeEventListener('contextmenu', onCtx);
+      el.removeEventListener('click', onCell); el.removeEventListener('click', onPick); el.removeEventListener('pointerdown', onDown); el.removeEventListener('dblclick', onDbl); el.removeEventListener('contextmenu', onCtx);
       el.removeEventListener('mouseover', onOver); el.removeEventListener('mouseout', onOut); el.removeEventListener('focusin', onFocus);
       el.removeEventListener('focusout', onBlur); el.removeEventListener('keydown', onKey);
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onEsc, true);

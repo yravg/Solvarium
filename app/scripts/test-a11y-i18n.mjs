@@ -73,20 +73,20 @@ const cmds = src('workspace/logic/commands.js');
 ok(cmds.includes("id: 'lang-id'") && cmds.includes("'Alt+Shift+I'"), 'lang-id on Alt+Shift+I');
 ok(cmds.includes('...(CMD_LABELS[c.id] || [])'), 'commands are searchable by both language labels');
 
-// ---- UX-21: no CSS text under 11 px in the shared style sheets
-const small = /(font-size:\s*|font:\s*(?:[a-z]+\s+)?(?:\d{3}\s+)?)((?:[5-9]|10)(?:\.\d+)?)px/g;
-for (const f of ['styles.css', 'workspace/ws.css', 'projects/projects.css']) { const m = src(f).match(small) || []; ok(m.length === 0, f + ': no font size under 11px (' + m.slice(0, 3).join(' | ') + ')'); }
+// ---- UX-21: no CSS text under 9.5 px (the smallest size of the four-panel mock: ribbon captions) in the shared style sheets
+const small = /(font-size:\s*|font:\s*(?:[a-z]+\s+)?(?:\d{3}\s+)?)((?:[5-8](?:\.\d+)?|9(?:\.[0-4]\d*)?))px/g;
+for (const f of ['styles.css', 'workspace/ws.css', 'projects/projects.css']) { const m = src(f).match(small) || []; ok(m.length === 0, f + ': no font size under 9.5px (' + m.slice(0, 3).join(' | ') + ')'); }
 
 // ---- UX-24: icon-only buttons carry an aria-label
 const hdr = src('views/Header.jsx');
 ok(!hdr.includes('aria-label="Export"') && !hdr.includes('aria-label="More actions"'), 'header icon labels go through tr()');
 ok((hdr.match(/data-testid="search-settings"/g) || []).length === (hdr.match(/aria-label=\{tr\('ws\.a11y\.search_settings'\)\}/g) || []).length, 'every search-settings caret has a label');
 ok(src('views/Rail.jsx').includes("aria-label={tr('ws.a11y.collapse'"), 'rail toggles are labelled');
-ok(src('onboarding/OnboardingPanel.jsx').includes("aria-label={tr('ws.a11y.minimise')}"), 'onboarding ▾ is labelled');
+ok(src('onboarding/TourLaunch.jsx').includes("aria-label={tr('tour.take')}"), 'take a tour is labelled');
 ok(src('workspace/components/SelectorBar.jsx').includes("aria-label={api.t('ws.a11y.layout_menu')}"), 'layout ▾ is labelled');
 // static sweep: a <button> whose only child is a glyph must have aria-label (the files this track touched)
 const GLYPH = /<button\b((?:(?!>)[\s\S])*)>\s*(?:[▾▴▸◂‹›⤓⋯↑×✕?]|\{[^{}]*'[▾▴▸‹›]'[^{}]*\})\s*<\/button>/g;
-for (const f of ['views/Header.jsx', 'views/Rail.jsx', 'onboarding/OnboardingPanel.jsx', 'workspace/components/SelectorBar.jsx', 'views/AgentTab.jsx']) {
+for (const f of ['views/Header.jsx', 'views/Rail.jsx', 'workspace/components/SelectorBar.jsx', 'views/AgentTab.jsx']) {
   for (const m of src(f).matchAll(GLYPH)) ok(/aria-label=/.test(m[1]), f + ': icon-only button has aria-label: ' + m[0].slice(0, 90));
 }
 

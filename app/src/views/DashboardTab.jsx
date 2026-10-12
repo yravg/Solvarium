@@ -2,6 +2,7 @@ import React from 'react';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import { tr } from '../i18n/index.js';
 import LazyBoundary from './LazyBoundary.jsx';
+import { useWsStrings } from '../workspace/strings.js';
 const IndicatorsDash = React.lazy(() => import('./IndicatorsDash.jsx')); // the indicator maths loads with the tiles, not with the app
 
 // Project dashboard (PlanLab-style overview): KPIs, health checks, critical
@@ -29,6 +30,7 @@ function Bar({ pct, color, w = 90 }) {
 function Empty({ text }) { return <div style={{ ...dim, padding: '10px 12px' }}>{text}</div>; }
 
 export default function DashboardTab({ v }) {
+  useWsStrings(); // the indicator tiles read feature-window strings (ws.f52.*, a lazy chunk): load them here instead of waiting for a window to open
   const d = v.dash;
   if (!d) return null;
   return (
@@ -48,7 +50,7 @@ export default function DashboardTab({ v }) {
           <div key={c.key} className="kpi" data-testid={'dash-card-' + c.key} style={{ cursor: c.onClick ? 'pointer' : 'default' }} onClick={c.onClick}>
             <div className="k">{c.label}</div>
             <div className="v" style={{ color: c.color }}>{c.value}<small>{c.unit}</small></div>
-            <div className="d">{c.sub}</div>
+            <div className="d" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{c.sub}</div>
             {c.action ? <button className="btn sm primary" style={{ marginTop: 5, padding: '3px 9px', fontSize: 11 }} onClick={(e) => { e.stopPropagation(); c.action.onClick(); }}>{c.action.label} ▸</button> : null}
           </div>
         ))}

@@ -118,7 +118,7 @@ try {
   const tap = (id) => pg.evaluate((q) => document.querySelector(q).click(), tid(id));
   await tap('wq-bc-scenario');
   await pg.waitForSelector(tid('wq-cm'));
-  ok((await pg.innerText(tid('wq-cm-title'))) === 'Schedule', 'UI-001 the caret opens the schedule menu');
+  ok((await pg.textContent(tid('wq-cm-title'))) === 'Schedule', 'UI-001 the caret opens the schedule menu'); // textContent: the title is upper-cased by CSS
   ok(await pg.locator(tid('wq-cm-sscA')).count() === 1, 'UI-001 the menu lists the scenario');
   await tap('wq-cm-sscA');
   await pg.waitForFunction(() => window.__wsApp.activeScenarioId === 'scA');

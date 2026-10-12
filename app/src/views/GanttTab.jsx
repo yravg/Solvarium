@@ -12,7 +12,19 @@ export const loadCrit = () => critLoading || (critLoading = import('./GanttCrit.
 
 import { tr, isRtl, useLocale } from '../i18n/index.js';
 import { G } from '../workspace/shell/glyphs.jsx';
-const MODE_IC = { act: 'gantt', res: 'users', tl: 'clock', mat: 'layers' };
+import { getQuick } from '../workspace/logic/quick.js';
+import { normalizeSettings } from '../analysis/gantt/settings.js';
+// A DOM slot that another part of the shell renders (the quick strip row, the ribbon toolbar): found again when that part mounts later or is replaced.
+function useSlot(id) {
+  const [el, setEl] = React.useState(() => (typeof document !== 'undefined' && document.getElementById ? document.getElementById(id) : null));
+  React.useEffect(() => {
+    const look = () => setEl(cur => { const n = document.getElementById(id); return n === cur ? cur : n; });
+    look();
+    const t = setInterval(look, 400);
+    return () => clearInterval(t);
+  }, [id]);
+  return el;
+}
 import { PlayBar, GanttSCurve } from './GanttPlay.jsx';
 import GanttInteract from './GanttInteract.jsx';
 import GanttColChooser from './GanttColChooser.jsx';
@@ -22,11 +34,13 @@ import { rowTops, rowWindowVar } from '../analysis/gantt/rowWindow.js';
 import { gridAction, activeRowKey } from '../workspace/logic/gridNav.js';
 
 const mono = "'IBM Plex Mono',monospace";
+const MODE_IC = { act: 'gantt', res: 'users', tl: 'clock', mat: 'layers' };
 // GNT-017: above this many rows only the rows in view are in the DOM. ponytail: smaller schedules keep every row (row animation, tests that
 // reach a row below the fold); window always once those read rows through the scroll position.
 const VIRT_ROWS = 400, HEAD_H = 76; // sticky scale (46) + project summary row (30) above the first row
 
-export default function GanttTab({ v, ctx, app }) {
+const NO_APP = { state: {} }; // the static render of the test suites passes no app
+export default function GanttTab({ v, ctx, app = NO_APP }) {
   useWsStrings(); // the Gantt menus, panes and column chooser read feature-window strings (lazy chunk)
   // follow the Time–Cost playback line: keep it in view as it moves
   const scRef = React.useRef(null), contentRef = React.useRef(null);
@@ -117,6 +131,12 @@ export default function GanttTab({ v, ctx, app }) {
   }, [v.ganttVisible, v.gtTlMode]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useLayoutEffect(() => { const el = scRef.current; if (el && zoomPending.current != null) { el.scrollLeft = zoomPending.current; zoomPending.current = null; } }, [v.gtPpd]);
   const [colsOpen, setColsOpen] = React.useState(false);
+  const colsReq = !!app.state.gtColsOpen;
+  React.useEffect(() => { // the ribbon's Columns: the Spider chooser in the options popover, else the Table and field chooser (F09)
+    if (!colsReq) return;
+    app.setState({ gtColsOpen: false });
+    if (v.gtSpActive && v.gtActMode && v.gtSpChooser) { app.setState({ gtOptsOpen: true }); setColsOpen(true); } else app.wsOpen('F09');
+  }, [colsReq]); // eslint-disable-line react-hooks/exhaustive-deps
   // T-17-02: in ar/ur the activity table mirrors (dir=rtl) but the chart block stays ltr, so the time axis reads earliest on the left.
   const td = isRtl(useLocale()) ? 'rtl' : undefined;
   const playX = v.gtPlay ? v.gtPlay.x : null;
@@ -198,8 +218,25 @@ export default function GanttTab({ v, ctx, app }) {
   // UX-01 (strict review 2026-10-05): one toolbar row; playback is a strip closed by default (open while playing)
   const [playOpen, setPlayOpen] = React.useState(false);
   const playing = !!(ctx && ctx.an && ctx.an.timecost && ctx.an.timecost.playing);
-  const critPathOn = v.gtLayoutId === 'b:critical';
-  const toolSlot = typeof document !== 'undefined' ? document.getElementById('gantt-tool-slot') : null;
+  const critPathOn = (v.gtLayoutId || '').startsWith('b:critical');
+  const toolSlot = useSlot('wq-tool-slot'); // the quick strip row; inline when it is not on screen
+  const optsOpen = !!(app.state && app.state.gtOptsOpen);
+  React.useEffect(() => { // the Gantt options popover (Display toolbar button / Gantt menu): closes on Esc or a click away from it
+    if (!optsOpen) return undefined;
+    const shut = () => app.setState({ gtOptsOpen: false });
+    const away = (e) => { if (!e.target.closest || !e.target.closest('.gt-opts-pop, [data-testid="rb-gtopts"], .export-menu, .pop')) shut(); };
+    const esc = (e) => { if (e.key === 'Escape') shut(); };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [optsOpen]);
+  const optsPos = () => { const b = document.querySelector('[data-testid="rb-gtopts"]'), r = b ? b.getBoundingClientRect() : null; return { left: Math.max(8, Math.min(r ? r.left : 8, window.innerWidth - 520)), top: r ? r.bottom + 4 : 120 }; };
+  const critMenu = (e) => { const r = e.currentTarget.getBoundingClientRect(); getQuick().menu({ x: r.left, y: r.bottom + 4, title: tr('ws.rvux.crit_path'), items: v.gtLayoutOpts.filter(o => o.id.startsWith('b:critical')).map(o => ({ type: 'item', key: o.id, label: o.label, hint: '', on: v.gtLayoutId === o.id, run: () => v.gtLayoutPick(o.id) })) }); };
+  const zoomMenu = (e) => { // the mock's two scales first (Week, Month), then the live-only ones after a divider
+    const r = e.currentTarget.getBoundingClientRect(), mock = ['week', 'month'], zs = [...v.gtZoomChips.filter(z => mock.includes(z.key)), ...v.gtZoomChips.filter(z => !mock.includes(z.key))];
+    getQuick().menu({ x: r.left, y: r.bottom + 4, title: tr('ws.rvux.timescale'), items: zs.map((z, i) => ({ type: 'item', key: z.key, label: z.label, hint: '', on: v.gtZoomKey === z.key, sep: i === mock.length, run: z.onClick })) });
+  };
+  const gs = normalizeSettings((app.state && app.state.gantt) || {});
+  const tg =(id, on, label, title, onClick) => <button type="button" className={'btn' + (on ? ' on' : '')} aria-pressed={on ? 'true' : 'false'} data-testid={'wq-tg-' + id} title={title} onClick={onClick}>{label}</button>;
   const tool = (
         <div className="gt-toolbar tool" data-testid="gantt-toolbar" aria-label={v.gtCaption}>
           {v.gtFocus && v.gtFocus.back ? (
@@ -211,18 +248,25 @@ export default function GanttTab({ v, ctx, app }) {
             <button type="button" className="btn" onClick={v.gtFocus.onClear} data-testid="gantt-focus-chip" title={tr('gantttab.clear_the_filter_and_show_every_activity')}>{tr('gantttab.filter', { v0: v.gtFocus.label || tr('gantttab.selection'), v1: v.gtFocus.n ? (v.gtFocus.n !== v.gtFocus.of ? tr('gantttab.n_of_activities', { n: v.gtFocus.n, of: v.gtFocus.of }) : tr('gantttab.n_activities', { n: v.gtFocus.n })) : tr('gantttab.none_of_ids_are_in_this_project', { of: v.gtFocus.of }) })}{' '}<span aria-hidden="true">✕</span>
             </button>
           ) : null}
-          <div className="seg">
-            {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={"gantt-mode-" + mc.key} onClick={mc.onClick}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}{mc.label}</button>)}
+          <div className="seg" data-testid="gantt-modes">
+            {v.gtModeChips.map(mc => <button key={mc.key} type="button" className={mc.on ? 'on' : ''} data-testid={'gantt-mode-' + mc.key} onClick={mc.onClick} title={mc.label} aria-label={mc.label}>{MODE_IC[mc.key] ? <G n={MODE_IC[mc.key]} s={14} /> : null}<span className="lbl">{mc.label}</span></button>)}
           </div>
           {v.gtActMode ? <WsEmbed app={app} kind="filters" mode="gantt" /> : null}
-          {v.gtActMode && v.gtLayoutPick ? <button type="button" className={'btn' + (critPathOn ? ' bad' : '')} data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))}><G n="flag" s={14} />{tr('ws.rvux.crit_path')}</button> : null}
-          <select className="btn" data-testid="gantt-zoom-select" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} value={v.gtZoomKey || ''} onChange={e => { const z = v.gtZoomChips.find(x => x.key === e.target.value); if (z) z.onClick(); }}>
-            {v.gtZoomKey == null ? <option value="">{tr('ws.rvux.timescale')}</option> : null}
-            {v.gtZoomChips.map(z => <option key={z.key} value={z.key}>{z.label}</option>)}
-          </select>
-          {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /> {tr('ws.rvux.playback')} <G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
-          {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' bad' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')}>{tr('gantt.crit_toggle')}</button> : null}
-          {v.gtHasWbs ? <button type="button" className={'btn' + (v.gtWbsOn ? ' on' : '')} onClick={v.gtWbsToggle}>{v.gtWbsLabel}</button> : null}
+          {v.gtActMode && v.gtLayoutPick ? (
+            <span className="split" data-testid="gantt-crit-split">
+              <button type="button" className={'btn main' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-path" aria-pressed={critPathOn} title={tr('ws.rvux.crit_path_title')} onClick={() => (critPathOn ? v.gtLayoutReset() : v.gtLayoutPick('b:critical'))}>{tr('ws.rvux.crit_path')}</button>
+              <button type="button" className={'btn chev' + (critPathOn ? ' on' : '')} data-testid="gantt-crit-menu" aria-haspopup="menu" aria-label={tr('ws.rvux.crit_path_more')} title={tr('ws.rvux.crit_path_more')} onClick={critMenu}><G n="chevd" s={11} /></button>
+            </span>
+          ) : null}
+          <button type="button" className="btn" data-testid="gantt-zoom-select" aria-haspopup="menu" aria-label={tr('ws.rvux.timescale')} title={tr('ws.rvux.timescale')} onClick={zoomMenu}>{(v.gtZoomChips.find(z => z.key === v.gtZoomKey) || { label: tr('ws.rvux.timescale') }).label}<G n="chevd" s={11} /></button>
+          {ctx && v.gtActMode ? <button type="button" className={'btn' + (playOpen || playing ? ' on' : '')} data-testid="gantt-play-strip" aria-expanded={playOpen || playing} title={tr('ws.rvux.playback_title')} onClick={() => setPlayOpen(o => !(o || playing))}><G n={playing ? 'pause' : 'play'} s={12} /><span className="lbl">{tr('ws.rvux.playback')}</span><G n={playOpen || playing ? 'chevu' : 'chevd'} s={11} /></button> : null}
+          {ctx && v.gtActMode ? <button type="button" className={'btn' + (critOn ? ' on' : '')} data-testid="gantt-crit-toggle" aria-pressed={critWant} onClick={() => ctx.setAn('risk', { ganttColor: critWant ? null : 'crit' })} title={tr('gantt.crit_toggle_title')}>{tr('gantt.crit_toggle')}</button> : null}
+          {v.gtHasWbs ? <button type="button" className={'btn' + (v.gtWbsOn ? ' on' : '')} data-testid="gantt-wbs-toggle" aria-pressed={!!v.gtWbsOn} onClick={v.gtWbsToggle}>{v.gtWbsLabel}</button> : null}
+        </div>
+  );
+  // the other live controls of the Gantt: the "Gantt options" popover of the Display toolbar (the mock keeps them out of the tool row)
+  const opts = (
+        <div className="gt-toolbar tool opts" data-testid="gantt-opts-bar" aria-label={tr('ws.rb.c_gtopts')}>
           {v.gtTlMode ? (
             <div className="seg" data-testid="tl-style">
               {v.gtTlStyleChips.map(sc => <button key={sc.key} type="button" onClick={sc.onClick} style={sx(sc.style)}>{sc.label}</button>)}
@@ -234,7 +278,10 @@ export default function GanttTab({ v, ctx, app }) {
             </div>
           ) : null}
           <button type="button" className="btn" data-testid="gantt-settings-open" onClick={v.gtPanelOpenFn}>{tr('gs.open')}</button>
-          {v.gtActMode || v.gtTlMode ? <button type="button" className={'btn' + (v.gtLinksOn ? ' on' : '')} onClick={v.gtLinksToggle}>{v.gtLinksLabel}</button> : null}
+          {v.gtActMode ? tg('links', v.gtLinksOn, tr('ws.q.tg_links'), tr('ws.q.tg_links_t'), v.gtLinksToggle) : null}
+          {v.gtActMode ? tg('density', gs.rowsPerCell > 1, tr('ws.q.tg_density'), tr('ws.q.tg_density_t'), () => app.gtSet('rowsPerCell', gs.rowsPerCell > 1 ? 1 : 2)) : null}
+          {v.gtActMode ? tg('days', gs.floatUnit === 'd', tr('ws.q.tg_days'), tr('ws.q.tg_days_t'), () => app.gtSet('floatUnit', gs.floatUnit === 'd' ? 'h' : 'd')) : null}
+          {v.gtTlMode ? <button type="button" className={'btn' + (v.gtLinksOn ? ' on' : '')} onClick={v.gtLinksToggle}>{v.gtLinksLabel}</button> : null}
           {v.gtP6Toggle && v.gtActMode ? <button type="button" className={'btn' + (v.gtP6Toggle.on ? ' on' : '')} data-testid="gantt-p6-toggle" aria-pressed={v.gtP6Toggle.on} onClick={v.gtP6Toggle.onClick} title={v.gtP6Toggle.title}>{v.gtP6Toggle.label}</button> : null}
           {v.gtSpActive && v.gtActMode ? (
             <div className="seg" data-testid="gt-unit" title={tr('spider.unit_title')}>
@@ -267,6 +314,7 @@ export default function GanttTab({ v, ctx, app }) {
   const body = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', padding: '6px 12px 8px' }}>
       {toolSlot ? createPortal(tool, toolSlot) : tool}
+      {optsOpen ? createPortal(<div className="gt-opts-pop" role="dialog" data-testid="gantt-opts-pop" aria-label={tr('ws.rb.c_gtopts')} style={optsPos()}>{opts}</div>, document.body) : null}
       <div style={{ flex: 1, minHeight: 0, background: '#FBF7EE', border: '1px solid #E0D6C2', borderRadius: 8, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <WsEmbed app={app} kind="selector" />
         {ctx && v.gtActMode && (playOpen || playing) ? <PlayBar ctx={ctx} /> : null}
@@ -682,7 +730,7 @@ function SettingsPanel({ v }) {
         <div style={lab}>{tr('gs.layout')}</div>
         <select data-testid="gantt-layout-select" value={v.gtLayoutId} onChange={e => v.gtLayoutPick(e.target.value)} style={{ ...ctl, marginBottom: 8 }}>
           <option value="">{tr('gs.unsaved')}</option>
-          {v.gtLayoutOpts.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+          {v.gtLayoutOpts.map(o => <option key={o.id} value={o.id} title={o.title}>{o.label}</option>)}
         </select>
         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
           <button type="button" data-testid="gantt-layout-save" style={btn} onClick={v.gtLayoutSave}>{tr('gs.save')}</button>

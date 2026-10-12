@@ -22,7 +22,7 @@ export default function DataTab({ v, ctx, app }) {
   const viewOnly = !canEdit(useRole()); // T-12-04: a viewer can look but not save
   return (
     <fieldset disabled={viewOnly} data-testid="data-fieldset" title={viewOnly ? tr('roles.viewer_tip') : undefined} style={{ border: 0, margin: 0, padding: 0, minWidth: 0, height: '100%' }}>
-    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12, padding: '12px 18px', minHeight: 0 }}>
+    <div style={{ height: '100%', display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 12, padding: '12px 18px', minHeight: 0 }}>
       <Rail id="data-left" side="left" label={tr('datatab.project')} width={330}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0, overflowY: 'auto' }}>
         <div style={card}>
@@ -68,10 +68,10 @@ export default function DataTab({ v, ctx, app }) {
       </div>
       </Rail>
 
-      <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div style={{ ...card, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
         <div style={{ padding: '10px 14px 7px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #EAE0CC' }}>
           <span style={secLbl}>{tr('datatab.activities')}</span>
-          <span style={{ fontSize: 11.5, color: '#8A8264' }}>{v.dActsCaption}</span>
+          <span style={{ fontSize: 11.5, color: '#8A8264', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={v.dActsCaption}>{v.dActsCaption}</span>
           <WsEmbed app={app} kind="filters" mode="data" />
           <div style={{ flex: 1 }} />
           <UncBar u={u} />
@@ -80,6 +80,9 @@ export default function DataTab({ v, ctx, app }) {
           ) : null}
         </div>
         <div style={{ position: 'sticky', left: 0, width: 'min(100%, calc(100vw - 460px))', boxSizing: 'border-box' }}><WsEmbed app={app} kind="selector" tableView="activities" /></div>
+        <div data-testid="data-scroll" style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+        <div style={{ width: 'max-content', minWidth: '100%' }}>
+        <div style={{ position: 'sticky', top: 0, zIndex: 1, background: card.background }}>
         <div style={sx(v.dHeadGrid)}>
           <span style={headCell}>ID</span>
           <span style={headCell}>NAME</span>
@@ -96,7 +99,8 @@ export default function DataTab({ v, ctx, app }) {
             <span key={h.key} title={h.title} style={{ fontFamily: mono, fontSize: 9, letterSpacing: '.04em', color: h.color, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.label}</span>
           ))}
         </div>
-        <div style={{ flex: 1, overflowY: 'auto' }}>
+        </div>
+        <div>
           {u && u.empty ? <div data-testid="unc-empty" style={{ padding: 14, fontSize: 12, color: '#5C6B60' }}>{tr('data.unc_empty')}</div> : null}
           {v.dEditable ? sortRows(v.dActs.filter(shown), wsSort).map(a => (
             <div key={a.id} style={sx(a.grid)}>
@@ -146,6 +150,8 @@ export default function DataTab({ v, ctx, app }) {
               ))}
             </>
           ) : null}
+        </div>
+        </div>
         </div>
       </div>
     </div>

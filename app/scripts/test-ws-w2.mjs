@@ -21,6 +21,8 @@ import { runHealth } from '../src/agent/dcma.js';
 import w2 from '../src/i18n/ws/w2.js';
 import './test-v3-navfilters.mjs';
 import { migrateV3Frame } from '../src/workspace/logic/v3frame.js';
+import * as LP from '../src/workspace/logic/layoutPresets.js';
+const { layoutPatch } = LP;
 
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const eq = (a, b, m) => { assert.deepEqual(a, b, m); n++; };
@@ -31,7 +33,7 @@ const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
 // ---------- panels store (all U03..U11 layout state, per user) ----------
 {
   const st = mem(), p = P.createPanels(st, 'ann');
-  eq(p.get('nav'), { open: false, folded: false, pinned: true, tab: 'wbs', w: 270 }, 'defaults');
+  eq(p.get('nav'), { open: false, folded: false, pinned: true, tab: 'wbs', w: 240 }, 'defaults');
   let seen = 0; p.subscribe(() => seen++);
   p.patch('nav', { open: true, tab: 'obs', w: 9999 });
   ok(p.get('nav').open && p.get('nav').tab === 'obs' && p.get('nav').w === P.NAV_W[1], 'patch applies and clamps the width');
@@ -59,13 +61,17 @@ const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
   eq(P.sanitize({ insp: { tab: 'why' } }).insp.panes, ['why'], 'a blob from before the dock opens its one tab as the pane');
   eq(p.get('insp').panes, ['props', 'notes', 'why'], 'choosing a tab through patchView opens its pane next to the others (newest last)');
   const s0 = P.sanitize({ insp: { panes: ['why', 'zzz', 'why', 'notes'], fold: ['why', 'notes', 'tags'], pw: { why: 400, notes: 9999, agent: 'x' } } }).insp;
-  eq([s0.panes, s0.fold, s0.pw], [['why', 'notes'], ['why'], { why: 400, notes: P.INSP_W[1] }], 'stored panes: unknown dropped, one pane always stays open, widths clamped');
-  eq(P.togglePane(s0, 'agent'), { open: true, folded: false, panes: ['why', 'notes', 'agent'], fold: ['why'] }, 'toggle opens a pane at the end');
+  eq([s0.panes, s0.fold, s0.pw], [['why', 'notes'], ['why', 'notes'], { why: 400, notes: P.INSP_W[1] }], 'stored panes: unknown dropped, a folded pane stays folded, widths clamped');
+  eq(P.togglePane(s0, 'agent'), { open: true, folded: false, panes: ['why', 'notes', 'agent'], fold: ['why', 'notes'] }, 'toggle opens a pane at the end');
   eq(P.togglePane(s0, 'notes'), { panes: ['why'], fold: ['why'] }, 'toggle closes an open pane');
   eq(P.togglePane({ ...s0, panes: ['why'], fold: [] }, 'why'), { open: false }, 'closing the last pane closes the dock');
   eq(P.fitPanes({ panes: ['props', 'why', 'notes'], fold: [], pw: {}, w: 330 }, 700), ['props'], 'no room: the oldest pane folds to a strip');
   eq(P.fitPanes({ panes: ['props', 'why', 'notes'], fold: [], pw: {}, w: 330 }, 100), ['props', 'why'], 'at least one pane stays open');
   eq(P.fitPanes({ panes: ['props', 'why'], fold: [], pw: {}, w: 330 }, 1000), [], 'room enough: nothing folds');
+  eq(P.fitPanes({ panes: ['props', 'agent'], fold: [], pw: {}, w: 330 }, 601), [], 'Properties 270 and Agent 290 sit side by side at 1600 px (the mock: 40 % of the window less 96 px)');
+  eq(P.fitPanes({ panes: ['props', 'agent'], fold: ['props'], pw: { props: 280, agent: 280 }, w: 330 }, 560), ['props'], 'a folded pane stays a strip until the user opens it');
+  eq(P.fitPanes({ panes: ['props', 'why', 'agent'], fold: [], pw: {}, w: 330 }, 601), ['props', 'why'], 'three panes at 1600 px: the oldest ones fold to strips, none is squeezed (the mock fit())');
+  eq([P.paneW({ pw: {}, w: 330 }, 'loading'), P.paneW({ pw: { loading: 400 }, w: 330 }, 'loading'), P.paneW({ pw: {}, w: 330 }, 'filters')], [320, 400, 290], "a pane's own default width is the mock's, a dragged width wins");
   p.patchView('bottom', 'gantt', { tab: 'problems' }); ok(p.view('bottom', 'gantt').tab === 'problems', 'bottom panel remembers per view');
   ok(P.createPanels(st, 'ann').view('bottom', 'gantt').tab === 'problems', 'and across a reload');
   // snap heights 25 / 50 / 75 percent
@@ -107,6 +113,12 @@ const proj = E.buildConstruction(), cpm = E.solveCPM(proj), crit = cpm.critical;
   ok(t.root.n === 30 && t.root.kids.length === 6, 'Riverside: 30 activities in 6 phases');
   eq(t.root.kids.map(g => g.n), [3, 10, 4, 3, 7, 3], 'activity counts per phase');
   ok(t.root.crit === crit.size && t.root.kids.reduce((s, g) => s + g.crit, 0) === crit.size, 'critical counts add up to the CPM critical set (' + crit.size + ')');
+  const progressed = { name: 'T', activities: [{ id: 'A', name: 'A', wbs: 'P', dur: 2, pct: 50, req: {} }, { id: 'B', name: 'B', wbs: 'P', dur: 2, pct: 0, req: {} }], resources: [] };
+  ok(N.buildTree(progressed, 'wbs', new Set()).groups.get('P').pct === 25, 'phase progress is the duration-weighted percent');
+  const toy = { activities: [{ id: 'A', wbs: 'P', dur: 2, req: { R: 1 } }, { id: 'B', wbs: 'Q', dur: 2, req: { R: 1 } }], resources: [{ id: 'R', cap: 1 }] };
+  const plan = { S: { A: 0, B: 0 }, F: { A: 2, B: 2 }, makespan: 2, usage: { R: [2, 2] } };
+  eq([...N.overKeys(toy, 'wbs', plan)].sort(), ['P', 'Q'], 'a phase is marked when its activity sits on an over-capacity day');
+  eq([...N.overKeys(toy, 'wbs', { ...plan, usage: { R: [1, 1] } })], [], 'at the cap, no phase is marked');
   ok(t.acts.get('A7').crit === crit.has('A7') && t.acts.get('A7').parent.label === 'Groundworks & foundations', 'A7 sits under Groundworks and keeps its critical mark');
   const all = N.flatten(t, proj, {});
   ok(all.rows.length === 1 + 6 + 30 && all.rows[0].label === proj.name && all.rows[0].depth === 0, 'everything open: root + phases + activities');
@@ -143,7 +155,10 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
 {
   const rows = PB.overloadRows([{ res: 'PIL', from: 10, to: 13, peak: 2 }, { res: 'PIL', from: 20, to: 22, peak: 3 }, { res: 'LAB', from: 5, to: 6, peak: 9 }], proj.resources);
   eq(rows.map(r => [r.id, r.count]), [['over:PIL', 5], ['over:LAB', 1]], 'overload windows add up per resource (3 + 2 days, 1 day)');
-  ok(rows[0].message === '5 resource-days over capacity (peak 3 against 1) in 2 windows' && rows[1].message.endsWith('in 1 window'), 'overload message: days, peak against capacity, windows');
+  ok(rows[0].message === '5 resource-days over capacity (peak 3 against 1)' && rows[0].tip.startsWith('2 windows') && rows[1].tip.startsWith('1 window '), 'overload message: days, peak against capacity (as the mock); the windows in the tooltip');
+  ok(rows[1].message.startsWith('1 resource-day over capacity'), 'overload message: one day is singular');
+  const lagRow = PB.healthRows([{ id: 'dcma-lag-presence', code: 'VT4', status: 'warn', title: 'Relationship lags', message: '3 — count(activities with a positive-lag link) · warn only', ids: ['A2'] }])[0];
+  ok(lagRow.message === 'positive-lag links' && /count\(/.test(lagRow.tip), 'Relationship lags: the row reads as the mock, the metric formula stays in the tooltip');
   // the real Riverside CPM: the rows count the same overloaded res-days as the Overloaded res-days KPI (App.overloadCount)
   let kpi = 0; for (const r of proj.resources) for (let t = 0; t <= cpm.makespan; t++) if (cpm.usage[r.id][t] > r.cap) kpi++;
   const real = PB.overloadRows(cpm.overloads, proj.resources);
@@ -165,7 +180,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
 // ---------- shell keys ----------
 {
   const k = (key, o = {}) => matchPanelKey({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...o });
-  eq(k('3', { altKey: true }), { do: 'rail', n: 3 }, 'Alt+3 is rail slot 3'); ok(k('0', { altKey: true }) === null, 'Alt+0 is nothing');
+  eq(k('3', { altKey: true }), { do: 'rail', n: 3 }, 'Alt+3 is rail slot 3'); eq(matchPanelKey({ key: '3', ctrlKey: false, metaKey: false, altKey: true, shiftKey: false }, { inDock: true }), { do: 'pane', n: 3 }, 'Alt+3 with the focus in the right dock is its third pane'); eq(k('0', { altKey: true }), { do: 'nav' }, 'Alt+0 toggles the Navigator (the mock)'); ok(k('0') === null, 'a bare 0 is nothing');
   ok(k('j', { ctrlKey: true }).do === 'bottom' && k('J', { metaKey: true }).do === 'bottom', 'Ctrl+J (Cmd+J) toggles the bottom dock');
   ok(k('i', { altKey: true }).do === 'inspector', 'Alt+I toggles the inspector');
   ok(k('1', { altKey: true, ctrlKey: true }) === null && k('ArrowUp', { altKey: true, shiftKey: true }) === null, 'the window host keys (Ctrl+Alt+n, Alt+Shift+arrows) are left alone');
@@ -279,7 +294,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(HN.breadcrumb('gantt'), [{ kind: 'home' }, { kind: 'group', id: 'schedule' }, { kind: 'tab', key: 'gantt' }], 'breadcrumb Schedule > Gantt');
   eq(HN.breadcrumb('projects'), [{ kind: 'home' }], 'Projects is the home');
   ok(HN.mappingTable([...all, 'zzz']).missing[0] === 'zzz', 'a tab with no group would be reported');
-  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 3 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1500).shown.length === 7, 'narrow window: 1100 px shows four groups and folds three into More; 1340 px shows all seven');
+  ok(HN.visibleGroups(1100).shown.length === 4 && HN.visibleGroups(1100).more.length === 3 && HN.visibleGroups(1340).more.length === 0 && HN.visibleGroups(1280).more.length === 0 && HN.visibleGroups(1279).more.length > 0 && HN.visibleGroups(1500).shown.length === 7, 'narrow window: 1100 px shows four groups and folds three into More; every width from 1280 px shows all seven');
   ok(HN.visibleGroups(400).shown.length === 2, 'never fewer than two groups');
   // App.jsx builds its tabs from the same lists
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -379,6 +394,43 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   ok(new Set(Object.values(HN.GO_KEYS)).size === Object.keys(HN.GO_KEYS).length, 'go-to keys are unique');
   eq([HN.goTab('d'), HN.goTab('G'), HN.goTab('z')], ['dash', 'gantt', null], 'the letter after G finds the screen (any case)');
   eq(HN.groupByNumber(1), 'plan', 'Alt+Shift+1 = the first group'); eq(HN.groupByNumber(7), 'report', 'the seventh'); eq(HN.groupByNumber(8), null, 'no eighth');
+  eq(layoutPatch('today').ribbon.collapsed, false, 'Today leaves the ribbon open');
+  eq(layoutPatch('planner').nav.open && layoutPatch('planner').bottom.open && layoutPatch('planner').insp.panes.join(), true && 'props,agent', 'Planner opens the navigator, activity details, Properties and Agent');
+  eq(layoutPatch('reviewer').insp.panes, ['props', 'why', 'notes'], 'Reviewer opens Properties, Why and Notes');
+  eq(layoutPatch('presenting').insp, { open: false }, 'Presenting closes the right dock');
+  eq(layoutPatch('nope'), null, 'an unknown layout does nothing');
+  // the built-ins match the mock's PRESETS: Today = labelled ribbon open; the others fold it and leave the toolbar style alone
+  eq([layoutPatch('today').ribbon, layoutPatch('planner').ribbon], [{ collapsed: false, icons: false }, { collapsed: true }], 'Today shows the labelled ribbon, Planner only folds it');
+  eq([layoutPatch('today').bottom, layoutPatch('reviewer').bottom], [{ open: true, tab: 'pred', max: false }, { open: false }], 'the bottom dock opens on Predecessors, or closes');
+  eq(['today', 'planner', 'reviewer', 'presenting'].map(i => [layoutPatch(i).nav.open, layoutPatch(i).bottom.open, layoutPatch(i).ribbon.collapsed, layoutPatch(i).insp.panes || []]),
+    [[true, true, false, ['props', 'agent']], [true, true, true, ['props', 'agent']], [false, false, true, ['props', 'why', 'notes']], [false, false, true, []]], 'the four layouts: navigator, bottom, ribbon, panes');
+  // custom templates (the current layout saved under a name)
+  {
+    const all = { ...P.sanitize(null), nav: { open: true, folded: false, tab: 'obs', w: 300 }, bottom: { ...P.DEFAULTS.bottom, open: true, tab: 'status', h: 333 }, insp: { open: true, folded: false, tab: 'why', w: 330, byView: {}, panes: ['props', 'why'], fold: ['props'], pw: { why: 400 } } };
+    const snap = LP.snapshot({ panels: all, ribbon: { collapsed: true, icons: true }, tab: 'dash' }), taken = ['Today', 'Planner'];
+    eq([snap.tab, snap.ribbon, snap.nav.tab, snap.bottom.tab, snap.bottom.h, snap.insp.panes, snap.insp.fold, snap.insp.pw], ['dash', { collapsed: true, icons: true }, 'obs', 'status', 333, ['props', 'why'], ['props'], { why: 400 }], 'the snapshot holds what is open now');
+    const a = LP.saveCustom([], '  My review  ', snap, taken);
+    ok(!a.error && a.list.length === 1 && a.list[0].name === 'My review' && a.list[0].id === a.id, 'save trims the name');
+    eq([LP.saveCustom(a.list, '   ', snap, taken).error, LP.saveCustom(a.list, 'x'.repeat(41), snap, taken).error, LP.saveCustom(a.list, 'my REVIEW', snap, taken).error, LP.saveCustom(a.list, ' planner ', snap, taken).error], ['empty', 'long', 'dup', 'dup'], 'empty, too long, duplicate (any case) and built-in names are refused with a reason');
+    ok(LP.saveCustom(a.list, 'x'.repeat(40), snap, taken).error === '' || !LP.saveCustom(a.list, 'x'.repeat(40), snap, taken).error, '40 characters are fine');
+    let full = []; for (let i = 0; i < LP.MAX_CUSTOM; i++) full = LP.saveCustom(full, 'T' + i, snap, taken).list;
+    eq([full.length, LP.saveCustom(full, 'one more', snap, taken).error], [LP.MAX_CUSTOM, 'full'], 'a full list refuses one more');
+    const pt = layoutPatch(a.id, a.list);
+    eq([pt.tab, pt.ribbon, pt.nav, pt.bottom, pt.insp.panes, pt.insp.fold, pt.insp.pw, pt.insp.open], ['dash', { collapsed: true, icons: true }, { open: true, folded: false, tab: 'obs', w: 300 }, { open: true, tab: 'status', h: 333, max: false }, ['props', 'why'], ['props'], { why: 400 }, true], 'a custom template applies the saved panels, ribbon and screen');
+    const b = LP.saveCustom(a.list, 'Second', snap, taken), r = LP.renameCustom(b.list, a.id, 'First', taken);
+    eq([r.list.map(x => x.name), r.list[0].id], [['First', 'Second'], a.id], 'rename keeps the id');
+    eq([LP.renameCustom(b.list, a.id, 'second', taken).error, LP.renameCustom(b.list, a.id, 'MY review', taken).error || ''], ['dup', ''], 'rename: another template name is a duplicate, its own name in another case is fine');
+    eq(LP.deleteCustom(b.list, a.id).map(x => x.name), ['Second'], 'delete removes one'); eq(LP.deleteCustom(b.list, 'zz'), b.list, 'an unknown id changes nothing');
+    const st = mem(); LP.writeCustom(st, b.list);
+    eq(LP.readCustom(st), b.list, 'stored per browser and read back');
+    st.s[LP.KEY] = '[{"id":"c1","name":"ok","tab":"gantt","nav":{"open":1,"w":"x"},"bottom":{"tab":"zzz"},"insp":{"panes":["bogus"]},"ribbon":5},{"id":"c1","name":"dup"},{"name":""},7]';
+    const bad = LP.readCustom(st); ok(bad.length === 1 && bad[0].nav.w === P.DEFAULTS.nav.w && bad[0].bottom.tab === 'report' && bad[0].insp.panes.join() === 'props', 'corrupt storage is cleaned field by field');
+    st.s[LP.KEY] = '{not json'; eq(LP.readCustom(st), [], 'unparseable storage gives an empty list'); eq(LP.readCustom(null), [], 'no storage gives an empty list');
+    LP.writeCustom({ setItem() { throw new Error('blocked'); } }, b.list); ok(true, 'blocked storage does not throw');
+  }
+  eq(HN.groupPick('schedule', 'projects', {}), { g: 'schedule', tab: 'gantt' }, 'a group click leaves Plan and opens Gantt');
+  eq(HN.groupPick('schedule', 'sim', {}), { g: 'schedule', tab: 'sim' }, 'a group click stays when that group is already open');
+  eq(HN.groupPick('plan', 'gantt', { plan: 'data' }), { g: 'plan', tab: 'data' }, 'a group click returns to the last screen of that group');
   eq(HN.groupTarget('plan', {}), 'projects', 'no memory: the first screen of the group');
   eq(HN.groupTarget('plan', { plan: 'data' }), 'data', 'opens the last used screen of the group'); eq(HN.groupTarget('plan', { plan: 'risk' }), 'projects', 'a remembered screen of another group is ignored');
   eq(HN.rememberLast({ plan: 'dash' }, 'timecost'), { plan: 'dash', resources: 'timecost' }, 'the screen you open is remembered under its group'); eq(HN.rememberLast({ plan: 'dash' }, 'projects'), { plan: 'projects' }, 'the home is the first screen of Plan');
@@ -409,6 +461,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(I.costRow(rated, rated, 'A7').was, null, 'unchanged: no was value'); ok(I.costRow(proj, null, 'A7') === null || proj.resources.some(r => r.rate), 'nothing to show without rates');
   const fmt = (d) => 'D' + d;
   eq(I.constraintLine({ cstr: { type: 'SNET', day: 3 } }, fmt), 'SNET D3', 'constraint line'); eq(I.constraintLine({ cstr: { type: 'SNET', day: 3 }, cstr2: { type: 'FNLT', day: 9 } }, fmt), 'SNET D3 · FNLT D9', 'two constraints'); eq(I.constraintLine({ cstr: { type: 'ALAP' } }, fmt), 'ALAP', 'no date'); eq(I.constraintLine({}, fmt), '', 'none');
+  eq(I.calName({ id: 'wd5', name: '5-day week', week: [1, 1, 1, 1, 1, 0, 0] }), '5-day work week', 'calendar wording: Mon-Fri'); eq(I.calName({ id: 'all7', name: '24/7', week: [1, 1, 1, 1, 1, 1, 1] }), '7-day', 'calendar wording: every day'); eq(I.calName({ id: 'x', name: '24/7', week: [1, 1, 1, 1, 1, 0, 0] }), '24/7', 'a name that does not fit its days stays'); eq(I.calName({ id: 's', name: 'Shift 6 days', week: [1, 1, 1, 1, 1, 1, 0] }), 'Shift 6 days', 'other calendars keep their name'); eq(I.calName(null), '', 'no calendar');
   // typing # or @ offers activities or people
   const people = ['Ana Cruz', 'Budi Santoso'];
   const g1 = I.suggest('check #A1', 9, proj, people);
@@ -499,7 +552,7 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(feats.filter(f => !seen.has(f.id)).map(f => f.id), [], 'every registry feature (F01..F75, U01..U12) is in a Features submenu');
   const direct = new Set(HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).flatMap(c => c.items.map(i => i.key))));
   const bar = buildMenuBar(ctx).flatMap(g => g.items.map(i => [g.id, i.key]));
-  eq(bar.filter(([, k]) => !(rows.has(k) || direct.has(k) || /^(tab:|w:)/.test(k))).map(x => x.join(':')), [], 'every menuBar entry is a ribbon command or a row of a ribbon submenu (screens and open windows aside)');
+  eq(bar.filter(([, k]) => !(rows.has(k) || direct.has(k) || /^(tab:|w:)/.test(k) || (k.startsWith('f:') && seen.has(k.slice(2))))).map(x => x.join(':')), [], 'every menuBar entry is a ribbon command or a row of a ribbon submenu or Features submenu (screens and open windows aside)');
   eq(HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).map(c => c.label)).filter(k => !(k in w2.en)), [], 'every ribbon cluster caption has a translation');
   // sub-screens of the open analysis screen sit in the ribbon; the Analyse group lists the assurance flow in one menu
   const { AREAS } = await import('../src/analysis/context.js');
@@ -519,6 +572,12 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   eq(barOrder(['risk', 'nope', 'risk']), ['risk', 'plan', 'schedule', 'resources', 'analyse', 'assist', 'report', 'edit'], 'toolbar order: unknown dropped, the rest follow, Edit last');
   eq(moveBar(['plan', 'schedule'], 'analyse', 'plan', false)[0], 'analyse', 'dragging a toolbar drops it before the target');
   eq(moveBar(barOrder([]), 'edit', 'edit', true), barOrder([]), 'dragging a toolbar onto itself changes nothing');
+  const { dropEdge } = await import('../src/workspace/logic/ribbon.js');
+  const box = { left: 200, right: 900, top: 80, bottom: 120 };
+  eq(dropEdge({ x: 40, y: 400 }, box, 1200), 'left', 'a toolbar let go on the left edge docks there');
+  eq(dropEdge({ x: 1160, y: 400 }, box, 1200), 'right', 'a toolbar let go on the right edge docks there');
+  eq(dropEdge({ x: 500, y: 200 }, box, 1200), 'bottom', 'a toolbar let go below the row docks to the bottom');
+  eq(dropEdge({ x: 400, y: 100 }, box, 1200), null, 'a toolbar let go on the row stays in the row');
   // Icons mode loses no button: every command of the Ribbon mode (each group, any screen) is on some toolbar
   for (const tab of ['gantt', 'assurance', 'dash']) {
     const c2 = { ...ctx, tab }, ribbonKeys = new Set(HN.GROUPS.flatMap(g => ribbonModel(g.id, c2, {}).filter(c => c.id !== 'edit').flatMap(c => c.items.map(i => i.key))));
@@ -529,13 +588,30 @@ ok(o.groups.get('obs:LAB').label === 'Laborers' && o.root.n === 30 && !o.groups.
   const rst = mem();
   setRibbon({ icons: true, order: ['risk'], hidden: ['edit'], off: ['schedule|calc:level'] }, rst);
   setRibbon({ collapsed: true }, rst);
-  eq(readRibbon(rst), { collapsed: true, menusHidden: false, icons: true, order: ['risk'], hidden: ['edit'], off: ['schedule|calc:level'], pins: null, peek: false }, 'the icon-toolbar choice survives the next ribbon change');
+  eq(readRibbon(rst), { collapsed: true, menusHidden: false, icons: true, order: ['risk'], hidden: ['edit'], off: ['schedule|calc:level'], pins: null, edges: {}, maintain: null, peek: false }, 'the icon-toolbar choice survives the next ribbon change');
   setRibbon({ pins: ['calc:level', 5, 'calc:level', 'tab:gantt'] }, rst);
   eq(readRibbon(rst).pins, ['calc:level', 'tab:gantt'], 'pins keep strings only, no duplicates, and survive the next ribbon change');
   setRibbon({ pins: Array.from({ length: 12 }, (_, i) => 'x' + i) }, rst);
   eq(readRibbon(rst).pins.length, 8, 'at most 8 pins');
   setRibbon({ pins: [] }, rst);
   eq(readRibbon(rst).pins, [], 'an explicitly empty pin list stays empty (null is the only "never pinned")');
+  // Maintain (owner order 10 Oct): one ribbon for every screen. null = the mode's default (on in Ribbon mode, off in Icons mode); the toolbars come from the one ribbon model.
+  const { maintainOn, toolbarBars, ribbonGroup } = await import('../src/workspace/logic/ribbon.js');
+  ok(maintainOn({ icons: false, maintain: null }) && !maintainOn({ icons: true, maintain: null }) && maintainOn({ icons: true, maintain: true }) && !maintainOn({ icons: false, maintain: false }), 'Maintain defaults on in Ribbon mode and off in Icons mode; an explicit choice wins');
+  setRibbon({ maintain: false }, rst); setRibbon({ collapsed: false }, rst);
+  eq(readRibbon(rst).maintain, false, 'the Maintain choice persists and survives the next ribbon change');
+  setRibbon({ maintain: 'yes' }, rst);
+  eq(readRibbon(rst).maintain, null, 'anything but true / false means "the mode default"');
+  const mAll = (tab, g) => toolbarBars(g || 'plan', { ...ctx, tab }, {}, true).map(b => b.id);
+  eq(mAll('gantt'), mAll('dash'), 'Maintain: the same toolbars on every screen');
+  eq(mAll('gantt', 'plan'), mAll('gantt', 'risk'), 'Maintain: the open group does not change the toolbars');
+  const mIds = mAll('gantt'), gi = (id) => (id === 'edit' ? HN.GROUPS.findIndex(g => g.id === 'schedule') : HN.GROUPS.findIndex(g => g.id === id.split('.')[0]));
+  ok(mIds.every((id, i) => !i || gi(mIds[i - 1]) <= gi(id)) && new Set(mIds).size === mIds.length && mIds.filter(id => id === 'edit').length === 1, 'Maintain: groups in the fixed order (Plan, Schedule, Resources, ...), no duplicate toolbar, one Edit');
+  ok(toolbarBars('plan', ctx, {}, true).find(b => b.id === 'edit').c.items.some(i => i.key === 'cmd:insert-row'), 'Maintain: the Edit toolbar is the Schedule one (insert / delete rows, link)');
+  eq(toolbarBars('schedule', ctx, {}, false).map(b => b.id), ribbonModel('schedule', ctx, {}).map(c => (c.id === 'edit' ? 'edit' : 'schedule.' + c.id)), 'Maintain off: the ribbon as before, the clusters of the active group only');
+  { const keys = new Set(toolbarBars('plan', ctx, {}, true).flatMap(b => b.c.items.map(i => i.key))), want = HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, {}).filter(c => c.id !== 'edit').flatMap(c => c.items.map(i => i.key)));
+    eq(want.filter(k => !keys.has(k)), [], 'Maintain keeps every command of every group'); }
+  eq(ribbonGroup({ state: { ribbonGrp: { g: 'risk', tab: 'gantt' }, tab: 'gantt' } }), 'risk', 'the group picked on the tab row still marks the open group');
   const QP = await import('../src/workspace/logic/quickPins.js');
   const cat = QP.pinCatalog(ctx, { gantt: { label: 'Gantt' } });
   ok(QP.DEFAULT_PINS.filter(k => cat.has(k)).length >= 3, 'at least three default pins are real ribbon commands');
