@@ -14,7 +14,7 @@ const CANON_RE = /^\d{2}\/\d{2}\/\d{2}  \d{2}:\d{2}:\d{2}$/;
 const ALIAS = { proj: { ProjVer: 'Version' } }; // TSV column -> JSON key where the two exports name a field differently
 // identity of a row, per table, to patch edits back into the carry
 const KEYS = { proj: [], obs_cont: ['Code'], oper: ['Code'], link: ['PredCode', 'SuccCode'], calen: ['Code'], week: ['Code'], day: ['WeekCode', 'DayNumber', 'Start'], except: ['Code'], calen_except: ['Except', 'Calen'],
-  res: ['Code'], assign: ['OperCode', 'ResCode'], res_cost: ['ResCode', 'CostCode'], resmult: ['Code'], respool: ['Code'], assignresmult: ['OperCode', 'Code'], wbs: ['Code'], wbs_cont: ['StructCode', 'Code'], wbs_obj: ['StructCode', 'ObjCode'], cost: ['Code'] };
+  res: ['Code'], assign: ['OperCode', 'ResCode'], res_cost: ['ResCode', 'CostCode'], resmult: ['Code'], respool: ['Code'], assignresmult: ['OperCode', 'Code'], assignrespool: ['OperCode', 'Code', 'ResMultCode'], wbs: ['Code'], wbs_cont: ['StructCode', 'Code'], wbs_obj: ['StructCode', 'ObjCode'], cost: ['Code'] };
 // tables the reduced Spider source holds completely (a row missing from it was deleted); the others keep one row or a column subset
 const COMPLETE = new Set(['oper', 'link', 'res', 'assign', 'wbs_cont', 'wbs_obj', 'calen', 'week', 'day', 'except', 'calen_except']);
 const REF_COLS = { OperCode: 'oper', ResCode: 'res', CostCode: 'cost', MatCode: 'mat', ResPoolCode: 'respool', ResMultCode: 'resmult' };

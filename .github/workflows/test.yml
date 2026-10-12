@@ -92,6 +92,7 @@ jobs:
       - run: npm run test:parity-structs-props
       - run: npm run test:cost-tables
       - run: npm run test:res-periods
+      - run: npm run test:res-skills
       - run: npm run test:ws-c07
       - run: npm run test:export-raster
       - run: npm run test:ws-c03

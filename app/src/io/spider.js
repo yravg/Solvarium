@@ -266,6 +266,8 @@ export const KEEP_COLS = {
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
   assignsResourcesMults: ['OperCode', 'Code', 'Number', 'NumPlan', 'Load', 'LoadMin', 'Variable'],
+  assignsResourcesSkills: ['OperCode', 'Code', 'Number', 'Load', 'DPH', 'ResMultCode'], // assignrespool: a skill assigned straight to an activity (ResMultCode empty), else the result of a crew
+  resourcesCosts: ['ResCode', 'CostCode', 'Hour'], // the hourly rate: "the cheaper resource" tie-break of a skill pool (spiderPools.js)
   wbs: ['Code', 'RespStruct'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC', 'Start', 'Fin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv'],
   wbsObjects: ['StructCode', 'ObjCode', 'ParentCode'],

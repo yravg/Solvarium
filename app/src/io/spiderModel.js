@@ -10,7 +10,7 @@ import { mainWbsCode } from '../workspace/logic/wbsCodes.js';
 export const MODEL_EXT_MAX_CHARS = 400000;
 
 const SCHEDULE = ['project', 'activities', 'links', 'resources', 'assigns', 'weeks', 'calendars', 'days', 'excepts', 'calendarsExcepts', 'wbs', 'wbsCont', 'wbsObjects',
-  'resourcesMults', 'resourcesMultsCont', 'resourcesSkills', 'resourcesSkillsCont', 'assignsResourcesMults', 'assignsHierarchy'];
+  'resourcesMults', 'resourcesMultsCont', 'resourcesSkills', 'resourcesSkillsCont', 'assignsResourcesMults', 'assignsResourcesSkills', 'assignsHierarchy'];
 const IMPORTED = {
   costs: 'F32 cost components', activitiesCosts: 'F32 cost entries (Fix, Hour inputs)', assignsCosts: 'F32 cost entries on assignments', resourcesCosts: 'F17 resource cost per hour',
   materials: 'F59 materials', materialsCosts: 'F59 material price', resourcesMaterials: 'F59 consumption per resource hour', activitiesMaterials: 'F59 consumption on activities', assignsMaterials: 'F59 consumption on assignments',
