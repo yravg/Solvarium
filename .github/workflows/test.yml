@@ -34,6 +34,7 @@ jobs:
       - run: npm ci
       - run: node scripts/synth-fixtures.mjs /tmp/synth-fixtures
       - run: npm run test:engine
+      - run: npm run test:gap-status
       - run: npm run test:agent
       - run: npm run test:timeline
       - run: npm run test:xer
@@ -257,6 +258,26 @@ jobs:
 
   # The API server suites on a real PostgreSQL 16 (decision D1: the VPS database): the same assertions as the SQLite
   # run above, plus the plan 3.2 race (24 parallel imports against the free limit on row locks), pg_dump / pg_restore
+  # W-61 / W-62: the same inputs give the same schedule on every platform. Only the engine and Spider modules are imported, so no
+  # npm ci: the job takes seconds. Hashes live in app/determinism.golden.json. Windows ARM64 has no hosted runner on a private
+  # repository, so that platform stays ci: false in about.js.
+  determinism:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm run test:determinism-x
+
   # backups and the concurrent first start of the migrations. The service container is throwaway: its password
   # is not a secret and the database is gone when the job ends.
   server-postgres:

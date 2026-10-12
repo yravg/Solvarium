@@ -153,3 +153,23 @@ export function gapsMarkdown({ gaps = mergeGaps(), disc = DISCREPANCIES, evidenc
     '## Release-review log', '', log.length ? t(log.map(l => [l.date, l.title, l.text, l.by])) : 'No entries yet.',
   ].join('\n');
 }
+
+// ---- W-71: a status derived from the audit tables, so the hand-set one cannot drift unseen
+/** { 'EXP-004': 'partial' | 'missing' | 'done' } from docs/prds/spider-project-gap-audit.md: the "not done" rows carry the status, a row of the done table is done */
+export function auditStatuses(md) {
+  const out = {};
+  for (const line of String(md).split('\n')) {
+    const c = line.split('|').map(s => s.trim());
+    if (!/^[A-Z]{2,4}-\d{3}$/.test(c[1] || '')) continue;
+    out[c[1]] = c[3] === 'partial' || c[3] === 'missing' ? c[3] : 'done';
+  }
+  return out;
+}
+/** built when every requirement the plan names is done, missing when none has been started, partial otherwise; null when the plan names no audited requirement */
+export function derivedStatus(gap, audit) {
+  const st = (gap.plan.match(/\b[A-Z]{2,4}-\d{3}\b/g) || []).map(id => audit[id]).filter(Boolean);
+  if (!st.length) return null;
+  return st.every(s => s === 'done') ? 'built' : st.every(s => s === 'missing') ? 'missing' : 'partial';
+}
+/** register rows whose (merged) status differs from the derived one; `na` rows are not Solvarium items and are skipped */
+export const gapDrift = (rows, audit) => rows.map(g => ({ id: g.id, status: g.status, derived: derivedStatus(g, audit) })).filter(r => r.derived && r.status !== 'na' && r.status !== r.derived);

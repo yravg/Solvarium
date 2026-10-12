@@ -55,13 +55,14 @@ export const OFFLINE = [
   { id: 'pdf', optional: true, state: 'falls-back', evidence: [{ file: 'src/views/analysis/reports/Reports.jsx', has: 'pdf_fallback' }] },
 ];
 
-// Platform support. ci = the system the workflow actually runs on (ubuntu-latest only; the test reads .github/workflows/test.yml).
+// Platform support. ci = the workflow runs on it: the determinism job (ubuntu, windows, macos; test:determinism-x) and, on Linux, every suite.
+// Windows ARM64 has no hosted runner on a private repository, so it stays false. The test reads .github/workflows/test.yml.
 export const NODE_MIN = 22; // the optional API uses node:sqlite
 export const NODE_CI = 24;
 export const PLATFORMS = [
-  { id: 'win-x64', os: 'Windows 10+', arch: 'x64', ci: false },
+  { id: 'win-x64', os: 'Windows 10+', arch: 'x64', ci: true },
   { id: 'win-arm64', os: 'Windows 10+', arch: 'ARM64', ci: false },
-  { id: 'mac', os: 'macOS 13+', arch: '64-bit', ci: false },
+  { id: 'mac', os: 'macOS 13+', arch: '64-bit', ci: true },
   { id: 'linux', os: 'Linux', arch: 'x64', ci: true },
 ];
 export const bitnessNote = (is64) => (is64 ? 'ws.f29.bits_64' : 'ws.f29.bits_32');

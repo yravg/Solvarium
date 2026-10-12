@@ -13,6 +13,7 @@ import { scheduleOf } from '../../analysis/quality/schedule.js';
 import { runDcma14 } from '../../analysis/quality/dcma14.js';
 import { csvCell } from '../../util/csv.js';
 import { isoOfMs } from '../../util/dates.js';
+import { activityLevel } from './portfolioActivity.js';
 const DAY = 864e5;
 export const dayNum = (iso) => Math.round(Date.parse(iso + 'T00:00:00Z') / DAY);
 export const isoOf = (n) => isoOfMs(n * DAY); // util/dates.js
@@ -31,6 +32,11 @@ export function healthOf(project, c) {
   } catch { return { score: null, level: null, topRisk: null }; }
 }
 export function readFacts(E, project, spec = {}) {
+  const f = readFactsOf(E, project, spec);
+  Object.defineProperty(f, 'project', { value: project }); // not enumerable: activity levelling (levelMode 'activity') reads it, serialised facts do not carry it
+  return f;
+}
+function readFactsOf(E, project, spec) {
   const c = E.solveCPM(project);
   if (!c || c.ok === false) throw new Error((c && c.error) || 'the schedule has a logic loop');
   const start = spec.start || project.startDate || '2024-07-15', k = E.computeCosts ? E.computeCosts(project, c) : { total: 0 };
@@ -214,6 +220,10 @@ export function poolTable(prog, facts) {
 }
 /** the dates the programme shows: the cross links alone, or links plus shared levelling when the toggle is on */
 export function planDates(prog, facts) {
+  if (prog.sharedLevelling && prog.levelMode === 'activity') { // opt-in: project priority as a phase priority between activities; falls back when a member's project is not on its facts
+    const projects = Object.fromEntries(prog.members.filter(m => facts[m.id] && facts[m.id].project).map(m => [m.id, facts[m.id].project])), a = activityLevel(prog, projects);
+    if (a.ok) return { ok: true, dates: a.dates, shared: { ok: true, placements: a.placements.map(q => ({ ...q, offset: a.dates[q.member].offset, delay: 0, selfOver: false })), dates: a.dates, over: a.over, activity: true } };
+  }
   if (prog.sharedLevelling) { const s = sharedLevel(prog, facts); return s.ok ? { ok: true, dates: s.dates, shared: s } : s; }
   return programmeDates(prog, facts);
 }
