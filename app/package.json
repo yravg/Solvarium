@@ -34,6 +34,7 @@
     "test:schedule-builder": "node scripts/test-schedule-builder.mjs",
     "test:agent": "node scripts/test-agent.mjs",
     "test:agent-roster": "node scripts/test-agent-roster.mjs",
+    "test:system-one": "node scripts/test-system-one.mjs",
     "build:agent-knowledge": "node scripts/build-agent-knowledge.mjs",
     "test:autoresearch": "node scripts/test-autoresearch.mjs",
     "test:models-ui": "node scripts/test-models-ui.mjs",

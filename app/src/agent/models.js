@@ -25,6 +25,7 @@ import { buildProjectSummary } from './projectSummary.js';
 import { classifyQuery } from './templates.js';
 import { chipNodeIds, localGraph } from './brain.js';
 import { bestEffort } from '../util/safe.js';
+import { askSystemOne, noulQ } from './systemOne.js';
 
 export const MODELS_LS_KEY = 'airl.agent.models.v1';
 /** QA-07: the session-only keys, { [providerId]: key }, in sessionStorage (the rest of the config stays in localStorage). */
@@ -63,7 +64,12 @@ export const PROVIDER_PRESETS = [
     note: 'LM Studio local server (Developer tab → Start server).' },
   { id: 'custom', name: 'Custom OpenAI-compatible', kind: 'openai', baseUrl: '', model: '', needsKey: false,
     note: 'Any /v1/chat/completions endpoint with tool calling. Set a base URL ending in /v1.' },
+  { id: 'typesafe', name: 'TypeSafe Jev (System One)', kind: 'systemone', decision: true, baseUrl: 'https://api.typesafe.ai/v1', model: 'jev-latest', needsKey: true,
+    note: 'A decision model, not a chat model: it classifies an edit request (operation, WBS phase, direction) in one fast call and only when the rules found no edit. Paste a key from typesafe.ai. The number always comes from your wording, the answer is confidence-gated, and you still Accept.' },
 ];
+
+/** A decision model (System One) answers typed questions; it cannot chat, so it is never a chat default. */
+export const isDecisionProvider = (p) => !!p && p.kind === 'systemone';
 
 export function presetById(id) { return PROVIDER_PRESETS.find(p => p.id === id) || PROVIDER_PRESETS[0]; }
 const isPreset = (id) => PROVIDER_PRESETS.some(p => p.id === id);
@@ -141,6 +147,9 @@ export async function providerHealth(p, fetchImpl = globalThis.fetch) {
   if (p.kind === 'claude-cli') return { ok: false, detail: LOGIN_LOCAL_ONLY }; // the local server answers for it (modelsetup.mjs + claudeCli.mjs)
   if (!p.baseUrl) return { ok: false, detail: 'Set a base URL ending in /v1.' };
   if (p.needsKey && !p.apiKey) return { ok: false, detail: 'Paste an API key, then Test.' };
+  if (p.kind === 'systemone') { // one cheap noul question proves the key and the route
+    try { await askSystemOne(p, { ping: 'health check' }, { ping: noulQ('Is `ping` the text "health check"?') }, fetchImpl); return { ok: true, models: [p.model || 'jev-latest'] }; } catch (e) { return { ok: false, detail: e.message }; }
+  }
   try {
     const url = trimUrl(p.baseUrl) + (p.kind === 'ollama' ? '/api/tags' : '/models');
     const r = await fetchImpl(url, { headers: headersFor(p), signal: AbortSignal.timeout(6000) });
@@ -372,6 +381,7 @@ async function readStream(kind, r, onDelta) {
 /** One model call. With onDelta the reply is streamed: onDelta(text) for each piece, the same { toolArgs, text } at the end. */
 export async function callModel(p, system, messages, fetchImpl = globalThis.fetch, onDelta = null) {
   if (p.kind === 'claude-cli') throw new Error(LOGIN_LOCAL_ONLY);
+  if (isDecisionProvider(p)) throw new Error(p.name + ' is a decision model: it cannot chat.');
   const req = chatRequest(p, system, messages, !!onDelta);
   const r = await fetchImpl(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: AbortSignal.timeout(90000) });
   if (!r.ok) {
@@ -518,7 +528,7 @@ export async function openModelStore(storage, session = null) {
   }
 }
 
-const DEV_API = { mode: 'server', setup: '/api/model-setup', test: '/api/model-setup/test', chat: '/api/llm/chat' };
+const DEV_API = { mode: 'server', setup: '/api/model-setup', test: '/api/model-setup/test', chat: '/api/llm/chat', decide: '/api/llm/decide' };
 export const HOSTED_API = { mode: 'hosted', setup: '/api/ai/setup', test: '/api/ai/setup/test', chat: '/api/ai/chat', usage: '/api/ai/usage' };
 function serverStore(initial, P = DEV_API) {
   return {
@@ -527,6 +537,7 @@ function serverStore(initial, P = DEV_API) {
     test: (id, patch) => api(P.test, { method: 'POST', body: JSON.stringify({ id, ...(patch || {}) }) }),
     chat: (id, model, system, messages, onDelta) => api(P.chat, { method: 'POST', body: JSON.stringify({ id, model, system, messages, ...(onDelta ? { stream: true } : {}) }) }, onDelta),
     ...(P.usage ? { usage: () => api(P.usage) } : {}),
+    ...(P.decide ? { decide: (id, state, questions) => api(P.decide, { method: 'POST', body: JSON.stringify({ id, state, questions }) }) } : {}), // System One: hosted has no endpoint, so no route
   };
 }
 
@@ -557,5 +568,6 @@ export function browserStore(storage, fetchImpl = globalThis.fetch, session = nu
       return { ...h, cfg };
     },
     chat: (id, model, system, messages, onDelta) => callModel({ ...providerFor(cfg, id), ...(model ? { model } : {}) }, system, messages, fetchImpl, onDelta),
+    decide: (id, state, questions) => askSystemOne(providerFor(cfg, id), state, questions, fetchImpl),
   };
 }

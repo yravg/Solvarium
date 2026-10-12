@@ -84,7 +84,7 @@ function ProviderCard({ p }) {
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <button type="submit" className="btn sm primary" style={{ boxShadow: 'none' }} disabled={t.busy} data-testid={'model-connect-' + p.id}>{tr(cli ? 'modelsetuptab.connect' : 'modelsetuptab.save_test')}</button>
           <button type="button" className="btn sm ghost" onClick={e => p.onSave(fields(e.currentTarget.form))}>{tr('modelsetuptab.save')}</button>
-          {p.ready ? <button type="button" className="btn sm ghost" disabled={ping.busy} onClick={p.onPing} data-testid={'model-ping-' + p.id} title={tr('modelsetuptab.test_chat_tip')}>{tr('modelsetuptab.test_chat')}</button> : null}
+          {p.ready && p.onPing ? <button type="button" className="btn sm ghost" disabled={ping.busy} onClick={p.onPing} data-testid={'model-ping-' + p.id} title={tr('modelsetuptab.test_chat_tip')}>{tr('modelsetuptab.test_chat')}</button> : null}
           {p.ready && !p.active && p.onUse ? <button type="button" className="btn sm primary" style={{ boxShadow: 'none' }} onClick={p.onUse} data-testid={'model-use-' + p.id} title={tr('modelsetuptab.use_for_chat_tip')}>{tr('modelsetuptab.use_for_chat')}</button> : null}
           <div style={{ flex: 1 }} />
           {p.keySet || p.connected ? <button type="button" className="btn sm ghost" onClick={p.onDisconnect} style={{ color: '#B4451F' }}>{tr('modelsetuptab.disconnect')}</button> : null}
@@ -163,7 +163,7 @@ export default function ModelSetupTab({ v }) {
   const chat = v.agChat;
   const b = ms.bench || {};
   const [benchId, setBenchId] = React.useState('');
-  const ready = ms.providers.filter(p => p.ready);
+  const ready = ms.providers.filter(p => p.ready && p.kind !== 'systemone'); // the benchmark list: a decision model is benchmarked by scripts/bench-jev.mjs
   // Connections: the login card and every provider already set up; another one is added from the list
   const [added, setAdded] = React.useState([]);
   const shown = ms.providers.filter(p => p.kind === 'claude-cli' || p.connected || p.keySet || p.active || added.includes(p.id)).sort((a, b) => (b.kind === 'claude-cli') - (a.kind === 'claude-cli'));

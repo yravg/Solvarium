@@ -6,16 +6,18 @@
 // localStorage (see openModelStore in src/agent/models.js).
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, presetById, providerFor, providerHealth, pickModel, callModel, keyHint } from './src/agent/models.js';
+import { PROVIDER_PRESETS, CLAUDE_LOGIN_MODELS, presetById, providerFor, providerHealth, pickModel, callModel, keyHint, isDecisionProvider } from './src/agent/models.js';
+import { askSystemOne } from './src/agent/systemOne.js';
 import { claudeStatus, claudeLogin, claudeChat, isLoopback } from './claudeCli.mjs';
 
 const FILE = fileURLToPath(new URL('./model-setup.local.json', import.meta.url));
 const known = (id) => PROVIDER_PRESETS.some(p => p.id === id);
+const chatDefault = (id) => known(id) && !isDecisionProvider(presetById(id)); // a decision model (Jev) answers typed questions only: never the chat default
 
 export function loadSetup(file = FILE) {
   let raw = {};
   try { raw = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; } catch { raw = {}; }
-  return { on: !!raw.on, providerId: known(raw.providerId) ? raw.providerId : 'ollama', providers: raw.providers || {} };
+  return { on: !!raw.on, providerId: chatDefault(raw.providerId) ? raw.providerId : 'ollama', providers: raw.providers || {} };
 }
 
 function saveSetup(cfg, file) {
@@ -39,6 +41,7 @@ export function applyPatch(cfg, patch) {
   if ('on' in patch) out.on = !!patch.on;
   if (patch.providerId != null) {
     if (!known(patch.providerId)) throw new Error('unknown provider ' + patch.providerId);
+    if (!chatDefault(patch.providerId)) throw new Error(presetById(patch.providerId).name + ' is a decision model, not a chat default.');
     out.providerId = patch.providerId;
   }
   const p = patch.provider;
@@ -92,7 +95,7 @@ const NOT_LOCAL = 'Claude (login) answers only on this computer: open Solvarium 
 export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, cli = CLI) {
   return async function serve(req, res, next) {
     const url = new URL(req.url, 'http://local');
-    if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat') return next();
+    if (!url.pathname.startsWith('/api/model-setup') && url.pathname !== '/api/llm/chat' && url.pathname !== '/api/llm/decide') return next();
     const send = (code, j) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(j)); };
     if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'cross-site' });
     try {
@@ -121,9 +124,17 @@ export function modelSetupMiddleware(file = FILE, fetchImpl = globalThis.fetch, 
         saveSetup(next, file);
         return send(200, { ...h, cfg: publicSetup(next) });
       }
+      if (url.pathname === '/api/llm/decide' && req.method === 'POST') { // System One: typed questions in, answers out; the key stays here
+        if (!known(body.id) || !isDecisionProvider(presetById(body.id))) return send(400, { error: 'not a decision provider: ' + body.id });
+        const p = providerFor(cfg, body.id);
+        if (!p.apiKey) return send(400, { error: p.name + ' has no API key — add one on the Models tab.' });
+        const { answers, model, usage } = await askSystemOne(p, body.state && typeof body.state === 'object' ? body.state : {}, body.questions && typeof body.questions === 'object' ? body.questions : {}, fetchImpl);
+        return send(200, { answers, model, usage });
+      }
       if (url.pathname === '/api/llm/chat' && req.method === 'POST') {
         if (!known(body.id)) return send(400, { error: 'unknown provider ' + body.id });
         const p = providerFor(cfg, body.id);
+        if (isDecisionProvider(p)) return send(400, { error: p.name + ' is a decision model: it cannot chat.' });
         if (p.needsKey && !p.apiKey) return send(400, { error: p.name + ' has no API key — add one on the Models tab.' });
         if (p.kind === 'claude-cli') { // the whole answer at once: the CLI call is not streamed
           if (!isLoopback(req)) return send(403, { error: NOT_LOCAL });

@@ -7,7 +7,8 @@ import { BROAD_CASES } from '../agent/evalset.broad.js';
 import AR_BEST from '../../autoresearch/best.json'; // autoresearch best score, bundled at build
 import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
-import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig, generativeFromModel } from '../agent/models.js';
+import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig, generativeFromModel, isDecisionProvider } from '../agent/models.js';
+import { jevEdit } from '../agent/jevEdit.js';
 import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
 import { buildMatchGroups, buildProcessingSteps, chatToMarkdown } from '../agent/steps.js';
 import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.js';
@@ -132,6 +133,17 @@ export const agentChatActions = {
       const an = await this.agentAnalysis(msg, q);
       if (an) { await this.agentReply(an); return; }
       const ag = this.state.agent;
+      // Jev (System One, a decision model): classifies a paraphrased edit the rules missed, in one call; confidence-gated, the number comes from the wording, the planner still Accepts (agent/jevEdit.js)
+      const jev = ag.model && this.modelStore && this.modelStore.decide ? providerFor(ag.model, 'typesafe') : null;
+      if (jev && providerReady(jev) && !q) {
+        gate('propose_edits');
+        const j = await jevEdit({ project: p, message: msg, ask: (st, qs) => this.modelStore.decide(jev.id, st, qs) });
+        if (j) {
+          this._agentTurn.intentKind = j.r.kind;
+          await this.agentReply({ role: 'agent', text: j.r.summary, chips: j.r.chips, matches: j.r.matches, proposal: this.schedule().propose(j.r.proposal), mode: 'llm:' + jev.id + '/' + j.model });
+          return;
+        }
+      }
       // Fast reply: when the rules already find an edit or a query, answer from them below and skip the model (slow, the default, asks it first)
       const rulesFirst = this.agentReplySpeed() === 'fast' && (!!q || Agent.resolveEditIntent(p, msg, null, null, { startDate: this.state.startDate }).kind !== 'unknown');
       if (!rulesFirst && ag.model && ag.model.on && providerReady(activeProvider(ag.model))) {
@@ -550,7 +562,7 @@ export const agentChatActions = {
         return {
           value: cfg.on ? prov.id : 'rules', model: prov.model,
           models: [...new Set([prov.model, ...(prov.models || [])].filter(Boolean))],
-          options: [{ id: 'rules', label: tr('ws.ag.rules_builtin'), ok: true }, ...PROVIDER_PRESETS.map(x => {
+          options: [{ id: 'rules', label: tr('ws.ag.rules_builtin'), ok: true }, ...PROVIDER_PRESETS.filter(x => !isDecisionProvider(x)).map(x => { // a decision model cannot chat: it has a card on the Models tab, not a place in this picker
             const ok = providerReady(providerFor(cfg, x.id));
             return { id: x.id, label: x.name + (ok ? '' : ' — not connected'), ok };
           })],
@@ -572,11 +584,11 @@ export const agentChatActions = {
             ready: providerReady(p), active: !!cfg.on && cfg.providerId === p.id, test: (ag.modelTests || {})[p.id], saved: (ag.modelSaved || {})[p.id],
             rev: [p.baseUrl, p.model, p.keyHint, p.connected, p.keyStore].join('|'),
             onSave: (f) => this.agentModelSet({ provider: { id: p.id, ...f } }),
-            onTest: (f) => this.agentModelTest(p.id, f), onPing: () => this.agentModelPing(p.id),
+            onTest: (f) => this.agentModelTest(p.id, f), onPing: isDecisionProvider(p) ? undefined : () => this.agentModelPing(p.id), // a decision model cannot chat: no Test chat, no "use for chat"
             // Claude (login): checks the sign-in of Claude Code (starts its browser login when signed out); the first connected model becomes the chat default
             onConnect: async (f) => { const r = await this.agentModelTest(p.id, { ...f, login: true }); if (r.ok && r.cfg && !r.cfg.on) this.agentModelSet({ on: true, providerId: p.id }); },
             onDisconnect: () => this.agentModelSet({ provider: { id: p.id, disconnect: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }),
-            onUse: () => this.agentModelSet({ on: true, providerId: p.id }), // make this connection the chat default from its own card
+            onUse: isDecisionProvider(p) ? undefined : () => this.agentModelSet({ on: true, providerId: p.id }), // make this connection the chat default from its own card
             onForget: () => this.agentModelSet({ provider: { id: p.id, forget: true }, ...(cfg.providerId === p.id ? { on: false } : {}) }), // QA-07: drop the browser-held key, keep the remember / session choice
           };
         });
@@ -591,6 +603,7 @@ export const agentChatActions = {
             { label: tr('models.key_storage'), ok: true, detail: ag.modelMode === 'hosted' ? tr('models.key_storage_hosted') : ag.modelMode === 'server' ? tr('models.key_storage_server') : tr('models.key_storage_browser') },
             ...(ag.aiUsage ? [{ label: tr('models.ai_usage'), ok: ag.aiUsage.used < ag.aiUsage.limit, detail: tr('models.ai_usage_detail', { used: ag.aiUsage.used, limit: ag.aiUsage.limit, time: new Date(ag.aiUsage.resetsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) }] : []),
             { label: 'Models connected', ok: ready.length > 0, detail: ready.length ? ready.map(p => p.name).join(', ') : 'None yet. Fill a card and press Save & test.' },
+            ...(ready.some(p => p.kind === 'systemone') ? [{ label: 'Decision route (Jev)', ok: true, detail: 'On: a paraphrased edit the rules miss goes to Jev first (one call, confidence-gated). The number comes from your wording and you still Accept.' }] : []),
             { label: 'Chat default', ok: !cfg.on || !!(act && act.ready), detail: !cfg.on ? tr('ws.ag.rules_builtin') + '.' : act && act.ready ? act.name + ' · ' + act.model : (act ? act.name : 'Provider') + ' is not connected, so the chat falls back to rules.' },
           ],
         };
