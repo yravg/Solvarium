@@ -119,28 +119,29 @@
 .ws-hsep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; flex: none; }
 .ws-viewmenu { width: 300px !important; max-height: 70vh; overflow: auto; }
 .ws-viewmenu .export-item, .ws-layoutmenu .export-item, .ws-barmenu .export-item { display: flex; align-items: center; gap: 8px; }
-.ws-viewmenu .export-item .ck, .ws-layoutmenu .export-item .ck, .ws-barmenu .export-item .ck { width: 12px; flex: none; color: var(--accent); }
+.ws-viewmenu .export-item .ck, .ws-layoutmenu .export-item .ck, .ws-barmenu .export-item .ck { width: 14px; flex: none; color: var(--accent-ink); }
 .ws-viewmenu .export-item .lb, .ws-layoutmenu .export-item .lb, .ws-barmenu .export-item .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-viewmenu .export-item .ht, .ws-layoutmenu .export-item .ht, .ws-barmenu .export-item .ht { font: 500 11px var(--font-mono); color: var(--ink-muted); }
-.ws-viewmenu .msep, .ws-layoutmenu .msep, .ws-barmenu .msep { height: 1px; background: var(--ink-line); margin: 4px 6px; }
+.ws-viewmenu .export-item .ht, .ws-layoutmenu .export-item .ht, .ws-barmenu .export-item .ht { margin-left: auto; font: 400 10px var(--font-mono); color: var(--muted); }
+.ws-viewmenu .msep, .ws-layoutmenu .msep, .ws-barmenu .msep { height: 1px; background: var(--line); margin: 4px 0; }
 .ws-barmenu, .ws-layoutmenu { max-height: 70vh; overflow: auto; }
 
 /* status bar */
-.ws-status { flex: none; display: flex; align-items: center; gap: 0; min-width: 0; padding: 0 12px; height: 24px; background: var(--ink-2);
+.ws-status { flex: none; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 0 12px; height: 24px; background: var(--ink-2);
   font: 11px var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
-.ws-status .it { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-right: 1px solid var(--ink-line); min-width: 0; height: 14px; }
-.ws-status .it:first-child { padding-left: 0; }
-.ws-status .it b { color: var(--on-ink); font-weight: 600; }
+.ws-status .it { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex: none; }
+.ws-status button.it { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.ws-status .ok, .ws-status button.it.ok { color: #7be0d6; } .ws-status [data-dirty="1"], .ws-status button.it[data-dirty="1"] { color: var(--warn); }
+.ws-status .it b { color: inherit; font-weight: 400; }
 .ws-status .stamp { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; max-width: 420px; display: block; line-height: 14px; }
 .ws-status .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; background: #7be0d6; }
 .ws-status .dot.dirty { background: var(--accent); }
 .ws-status .sp { flex: 1; }
-.ws-status .ver { font-size: 11px; padding-left: 10px; flex: none; }
+.ws-status .ver { font-size: 11px; flex: none; }
 /* narrow window: the version stays whole; low-value items drop out first, the project name and the stamp truncate with an ellipsis */
 .ws-status { overflow: hidden; }
-@media (max-width: 1100px) { .ws-status [data-testid="ws-sb-sel"], .ws-status [data-testid="ws-sb-auto"] { display: none; } }
+@media (max-width: 1100px) { .ws-status [data-testid="ws-sb-auto"] { display: none; } }
 @media (max-width: 900px) { .ws-status [data-testid="ws-sb-calc"], .ws-status [data-testid="ws-sb-engine"] { display: none; } }
-.ws-status button.lnk { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; }
+.ws-status button.lnk { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 
 /* unsaved-changes prompt (F02) */
 .ws-modal-scrim { position: fixed; inset: 0; z-index: 200; background: rgba(20,40,32,.38); display: grid; place-items: center; }
@@ -174,7 +175,8 @@
 /* UX-01: a bottom dock with no room left folds to its title bar */
 .ws-dock.bottom.folded { overflow: hidden; }
 .ws-dock.bottom.folded > .ws-split { display: none; }
-/* UX-23: every status-bar item keeps its own padding and divider, also the buttons whose inline style resets the border */
-.ws-status > .it, .ws-status > button.it { flex: none; padding: 0 10px; border-right: 1px solid var(--ink-line) !important; white-space: nowrap; }
-.ws-status > [data-testid="ws-sb-stamp"] { flex: 0 1 auto; min-width: 0; border-right: 0 !important; }
+.ws-status > [data-testid="ws-sb-stamp"] { flex: 0 1 auto; min-width: 0; }
 .ws-status > [data-testid="ws-sb-project"] { flex: 0 1 auto; min-width: 60px; overflow: hidden; text-overflow: ellipsis; }
+/* the live-only items (problem class, calculation, bell, version) fill the empty stretch between the mock's left items and the spacer, so every mock item keeps its x; a full bar clips them first, then the project name and the stamp */
+.ws-status > .xtra { display: flex; align-items: center; gap: 14px; flex: 0 10000 auto; min-width: 0; overflow: hidden; }
+.ws-status .xtra > [data-testid="ws-sb-class"] { display: block; flex: 0 100 auto; min-width: 40px; overflow: hidden; text-overflow: ellipsis; line-height: 14px; }

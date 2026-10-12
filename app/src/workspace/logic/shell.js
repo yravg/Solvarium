@@ -48,7 +48,6 @@ export function matchShellKey(e) {
   if (k === 'F6' && !a) return s ? 'prev-view' : 'next-view';
   if (k === 'F11' && !c && !a && !s) return 'home';
   if (k === 'F5' && !c && !a && !s) return 'maximise-ui';
-  if (k === '0' && a && !c && !s) return 'project-window';
   if (c && a && !s && (k === 's' || k === 'S')) return 'save-layout';
   if (k === 'F9' && !a && !s) return c ? 'calc-level' : 'calc-cpm';
   if (k === 'F8' && !a && !s) return c ? 'calc-peaks' : 'calc-costs';

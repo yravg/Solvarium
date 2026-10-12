@@ -92,12 +92,13 @@ const CSS = `
 .c01-gt input.cell, .c01-gt select.cell { width: 100%; height: 22px; border: 1px solid var(--accent); border-radius: 4px; font: 12px var(--font-mono); padding: 0 4px; background: #fff; }
 .c01-cellerr { position: absolute; z-index: 20; background: var(--accent); color: var(--on-accent); font: 600 11.5px var(--font-sans); border-radius: 8px; padding: 6px 9px; max-width: 320px; box-shadow: var(--shadow-pop); }
 .c01-sb { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-top: 1px solid var(--line); background: var(--card); font: 11px var(--font-mono); color: var(--muted); flex-wrap: wrap; }
-.c01-menu { position: absolute; z-index: 30; min-width: 230px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: var(--shadow-pop); padding: 5px; }
-.c01-menu button { display: flex; width: 100%; justify-content: space-between; gap: 14px; border: 0; background: transparent; padding: 6px 9px; border-radius: 6px; font: 600 12px var(--font-sans); color: var(--text); cursor: pointer; text-align: left; }
+.c01-menu { position: absolute; z-index: 30; font: 400 12px/1.35 var(--font-sans); min-width: 220px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 14px 40px rgba(20,40,32,.28); padding: 6px; }
+.c01-menu button { display: flex; width: 100%; justify-content: space-between; gap: 8px; border: 0; background: transparent; padding: 6px 8px; border-radius: 7px; font: 400 12px/1.35 var(--font-sans); color: var(--text); cursor: pointer; text-align: left; }
 .c01-menu button:hover:not(:disabled) { background: var(--card-2); }
 .c01-menu button:disabled { color: var(--dim); cursor: default; }
-.c01-menu button kbd, .c01-kbd { font: 500 10px var(--font-mono); color: var(--muted); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 4px; background: var(--card); }
-.c01-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+.c01-menu button kbd { font: 10px var(--font-mono); color: var(--muted); margin-left: auto; }
+.c01-kbd { font: 500 10px var(--font-mono); color: var(--muted); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 4px; background: var(--card); }
+.c01-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 .c01-over { position: absolute; inset: 0; z-index: 40; background: rgba(20,51,44,.28); display: flex; align-items: flex-start; justify-content: center; padding-top: 40px; }
 .c01-dlg { width: min(760px, 94%); max-height: calc(100% - 60px); display: flex; flex-direction: column; background: var(--panel); border-radius: 12px; box-shadow: var(--shadow-pop); overflow: hidden; }
 .c01-dlg .c01-page { padding: 12px 14px; }

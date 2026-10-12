@@ -229,7 +229,7 @@ export default class App extends React.Component {
       moreItems, moreOpen: st.menu === 'more', onMoreToggle: toggleMenu('more'), onShare: () => this.wsOpen('F65'),
       anyMenuOpen: !!(st.menu || st.exportOpen || st.twOpen), onMenusClose: () => this.setState(closeMenus),
       objChips,
-      toast: st.toast ? { text: st.toast, onUndo: this._undo ? this.undo : null, onReplay: this._toastReplay && this.leveled && /^Leveled/.test(st.toast) ? () => this.levelReplay() : null, onClose: () => this.setState({ toast: null }) } : null,
+      toast: st.toast ? { text: st.toast, plain: st.toast === this._noteToast, onUndo: this._undo ? this.undo : null, onReplay: this._toastReplay && this.leveled && /^Leveled/.test(st.toast) ? () => this.levelReplay() : null, onClose: () => this.setState({ toast: null }) } : null,
     };
 
     if (!ready) {
@@ -681,7 +681,7 @@ export default class App extends React.Component {
     const v = this.renderVals();
     const pv = this.projApi ? this.projVals() : null;
     return (
-      <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
+      <div onDragOver={this.onDragOver} onDragLeave={this.onDragLeave} onDrop={this.onDrop} style={{ height: '100vh', minWidth: 1024, display: 'flex', flexDirection: 'column', overflow: 'clip', background: '#F2EBDD', color: '#16261F', fontFamily: "'Space Grotesk',sans-serif", position: 'relative' }}>
         {v.dropOver ? <div className="drop-overlay"><div className="drop-overlay-box">⬆ Drop schedule file<div className="drop-overlay-sub">.xer · P6 / MS Project .xml · Spider .json · .xlsx / .xlsm · .csv · PSPLIB .sm</div></div></div> : null}
         {v.importSummary ? <ImportPanel s={v.importSummary} onClose={v.onImportPanelClose} onAction={v.onImportAction} onScorecard={v.onOpenScorecard} onLogic={v.logicNeeded ? v.onLogicOpen : null} /> : null}
         {v.logic ? <LogicRepair L={v.logic} app={this} /> : null}
@@ -694,7 +694,6 @@ export default class App extends React.Component {
         <ShellBar app={this} v={v} />
         {v.kpiVisible ? <KpiStrip v={v} /> : null}
         <QuickAccess app={this} v={v} />
-        <div id="gantt-tool-slot" className="gantt-tool-slot" />
         <WindowHost app={this} v={v}>
         <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
           <React.Suspense fallback={<div className="ws-loading" data-testid="tab-loading">{tr('shell.tab_loading')}</div>}>

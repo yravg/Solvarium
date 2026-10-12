@@ -169,7 +169,7 @@ function Limits({ ctx, W, ops, h, series }) {
   const cell = (o, k, w = 44) => <input className={'cell mono' + (err[o.act.id] ? ' err' : '')} style={{ width: w }} aria-label={`${o.act.id} ${k}`} value={val(o, k) ?? ''} onChange={e => edit(o, k, e.target.value)} />;
   const G = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 56px 104px 50px 56px 76px 280px', columnGap: 8, alignItems: 'center', padding: '0 14px' };
   return (
-    <div className="panel" style={{ overflow: 'hidden' }} data-testid="wx-limits">
+    <div className="panel" style={{ overflow: 'hidden', flexShrink: 0 }} data-testid="wx-limits">
       <div className="hd"><span className="lbl">{tr('risk.wx_operation_limits')}</span><span className="cap">{tr('risk.wx_limits_caption')}</span></div>
       <div className="th" style={G}><span className="lbl">{tr('risk.wx_operation')}</span><span className="lbl">{tr('risk.wx_hs_m')}</span><span className="lbl">{tr('risk.wx_tp_s')}</span><span className="lbl">{tr('risk.wx_alpha')}</span><span className="lbl">{tr('risk.wx_window_h')}</span><span className="lbl">{tr('risk.wx_working_limit')}</span><span className="lbl">{tr('risk.wx_workable_by_month')}</span></div>
       {ops.map(o => {
@@ -206,7 +206,7 @@ function Delays({ ctx, W, ops, h }) {
   }), 'text/markdown');
   const G = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 48px 64px 64px 70px minmax(150px, 190px) 110px', columnGap: 8, alignItems: 'center', padding: '0 14px' };
   return (
-    <div className="panel" style={{ overflow: 'hidden' }} data-testid="wx-delays">
+    <div className="panel" style={{ overflow: 'hidden', flexShrink: 0 }} data-testid="wx-delays">
       <div className="hd"><span className="lbl">{tr('risk.wx_allowance_and_delay')}</span><span className="cap">{tr('risk.wx_delay_caption')}</span><div style={{ flexGrow: 1 }} />
         <button type="button" className="btn ghost sm" onClick={report} data-testid="wx-report-md">{tr('risk.wx_report_md')}</button>
         <div className="seg cream" data-testid="wx-basis"><button type="button" className={basis === 'p50' ? 'on' : ''} onClick={() => ctx.setAn('risk', { wxBasis: 'p50' })}>P50</button><button type="button" className={basis === 'p90' ? 'on' : ''} onClick={() => ctx.setAn('risk', { wxBasis: 'p90' })}>P90</button></div></div>

@@ -933,5 +933,36 @@ const p = E.buildConstruction();
   const ioSrc = fs.readFileSync(new URL('../src/state/io.js', import.meta.url), 'utf8'), tabSrc = fs.readFileSync(new URL('../src/views/AgentTab.jsx', import.meta.url), 'utf8');
   check('csv: the chat import and the paperclip take .csv', ioSrc.includes('read = readSchedule(buf, name,') && fs.readFileSync(new URL('../src/io/readSchedule.js', import.meta.url), 'utf8').includes('CSV: (bytes, buf, opts) => READERS.XLSX(bytes, csvToWorkbook(buf), opts)') && tabSrc.includes('.xlsm,.csv,'));
 }
+// 12. reply speed: slow (default) asks the model first, fast answers from the rules when they find an intent and asks the model only when they find nothing
+{
+  const RS = await import('../src/agent/replySpeed.js');
+  const { loadKit } = await import('./agent-harness.mjs');
+  const kit = await loadKit();
+  const mem = new Map(), st = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  check('speed: default is slow (nothing stored)', RS.readReplySpeed(st) === 'slow' && RS.SPEEDS.join() === 'slow,fast');
+  RS.writeReplySpeed('fast', st);
+  check('speed: fast is kept under airl.agent.speed.v1, junk reads as slow', RS.readReplySpeed(st) === 'fast' && mem.get('airl.agent.speed.v1') === 'fast' && (mem.set('airl.agent.speed.v1', 'x'), RS.readReplySpeed(st)) === 'slow');
+  check('speed: no storage reads as slow', RS.readReplySpeed({ getItem() { throw new Error('blocked'); } }) === 'slow');
+  const mk = (speed, reply) => {
+    const a = kit.makeApp(kit.E.datasets.construction(), { startDate: '2024-07-01' });
+    a.agentAnalysis = async () => null; a.refreshAiUsage = () => {};
+    a.state.agent.model = { on: true, providerId: 'ollama', providers: { ollama: { connected: true, model: 'test' } } };
+    if (speed) a.state.agent.speed = speed;
+    a.calls = 0; a.modelStore = { chat: async () => { a.calls++; if (reply === 'throw') throw new Error('model must not be called'); return reply; } };
+    return a;
+  };
+  const ask = async (a, q) => { const n = a.state.agent.msgs.length; await a.agentSend(q); return a.state.agent.msgs.slice(n).filter(m => m.role === 'agent'); };
+  const EDIT = 'Add 50% to the duration of all #Piling activities', OTHER = 'Tell me about the roof sequence';
+  const slow = mk(null, { text: 'MODEL SAID' }); const [s] = await ask(slow, EDIT);
+  check('speed slow (default): the model is asked first, even for a rule-parsable edit', slow.calls === 1 && /^llm:/.test(s.mode) && !s.proposal, slow.calls + ' ' + s.mode);
+  const fast = mk('fast', 'throw'); const [f] = await ask(fast, EDIT);
+  check('speed fast: a rule-parsable edit becomes the proposal without calling the model', fast.calls === 0 && f.mode === 'rules' && f.proposal && f.proposal.status === 'pending' && f.proposal.edits.length > 0, fast.calls + ' ' + f.mode);
+  const fq = mk('fast', 'throw'); const [fa] = await ask(fq, 'When does #A16 finish?');
+  check('speed fast: a query the rules answer does not call the model', fq.calls === 0 && fa.mode === 'rules' && !!fa.text, fq.calls + ' ' + fa.mode);
+  const fo = mk('fast', { text: 'MODEL SAID' }); const [o] = await ask(fo, OTHER);
+  check('speed fast: a message the rules cannot parse still calls the model', fo.calls === 1 && /^llm:/.test(o.mode) && o.text === 'MODEL SAID', fo.calls + ' ' + o.mode);
+  const fm = mk('fast', { text: '' }); const [m2] = await ask(fm, OTHER);
+  check('speed fast: the model is the only fallback, rules help text when it says nothing', fm.calls === 1 && m2.mode === 'rules', m2.mode);
+}
 console.log(fail ? `\n${fail} check(s) FAILED` : '\nAll agent checks passed');
 process.exit(fail ? 1 : 0);

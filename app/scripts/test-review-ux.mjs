@@ -51,7 +51,7 @@ for (const [w, h, min] of [[1440, 900, 12], [1280, 800, 9], [1024, 768, 7]]) {
   const top = await pg.evaluate(() => Math.round(document.querySelector('[data-testid^="gt-row-"]').getBoundingClientRect().top));
   const n = await visibleRows(pg);
   ok(n >= min, 'at least ' + min + ' rows visible (' + n + ', first row at y=' + top + ')');
-  ok(await pg.locator('[data-testid="fuse-strip"]').count() === 0, 'the Acumen Fuse strip is opt-in (hidden by default)');
+  ok(await pg.locator('[data-testid="fuse-strip"]').count() === 1, 'the Acumen Fuse strip is on by default (22 px row between the tab row and the ribbon)');
   ok(await pg.locator('[data-testid="gantt-playbar"]').count() === 0 && await pg.locator('[data-testid="gantt-play-strip"]').count() === 1, 'Playback is a closed strip until opened');
   const hdr = await pg.evaluate(() => { const ks = [...document.querySelectorAll('[data-testid="kpi-chips"] .kc')].filter(e => e.offsetWidth), lv = document.querySelector('[data-testid="level-airl"]'); const last = ks[ks.length - 1]; return { n: ks.length, gap: last && lv ? Math.round(lv.getBoundingClientRect().left - last.getBoundingClientRect().right) : null, clip: ks.filter(e => e.scrollWidth > e.clientWidth + 1).length }; });
   ok(hdr.n >= (w >= 1280 ? 3 : 1) && hdr.gap >= 0 && hdr.clip === 0, 'UX-09: ' + hdr.n + ' KPI chips, none clipped, none under Level now (gap ' + hdr.gap + ' px)');
@@ -166,9 +166,10 @@ console.log('UX-10 / UX-11 onboarding and Projects');
   ok(!/none open/.test(await pg.locator('.projects-sub').innerText()), 'UX-11: the header does not say "none open"');
   await shot(pg, '11');
   await openTab(pg, 'Gantt'); await pg.waitForTimeout(800);
-  const cover = await pg.evaluate(() => { const o = document.querySelector('[data-testid="onboarding"]'); if (!o) return 'none'; const a = o.getBoundingClientRect(); return [...document.querySelectorAll('[data-testid^="gt-row-"]')].some(r => { const b = r.getBoundingClientRect(); return b.right > a.left && b.left < a.right && b.bottom > a.top && b.top < a.bottom; }) ? 'covers' : 'clear'; });
-  ok(cover !== 'covers', 'UX-10: the Get started card does not cover Gantt rows (' + cover + ')');
-  ok(await pg.locator('[data-testid="onb-step-import"][data-done="y"]').count() === 1 || await pg.locator('[data-testid="onboarding-pill"]').count() === 1, 'UX-10: with the demo open the import step counts as done');
+  ok(await pg.locator('[data-testid="onboarding"]').count() === 0, 'UX-10: no floating Get started card');
+  await pg.click('[data-testid="ws-view-toggle"]'); await pg.waitForSelector('[data-testid="ws-view-menu"]');
+  ok(await pg.locator('[data-tour="take-tour"]').count() === 1, 'UX-10: Take a tour sits in the View menu of the header');
+  await pg.keyboard.press('Escape');
   await shot(pg, '10');
   await pg.context().close();
 }

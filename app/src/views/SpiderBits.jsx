@@ -33,12 +33,13 @@ export function SpiderDragBar({ job }) {
 }
 
 // Level menu: Spider RSC (Advance), best of variants (ours), priority field and direction, the plan on screen, RSC drag, clear
-export function SpiderLevelMenu({ lv }) {
+export function SpiderLevelMenu({ lv, lead }) {
   if (!lv || !lv.available) return null;
   const r = lv.run;
   return (
     <div className="export-menu" data-testid="level-menu" style={{ width: 340, right: 0 }}>
       <div className="menu-hd">{tr('spider.level_hd')}</div>
+      {lead ? <button type="button" className="export-item" data-testid="hdr-menu-level-now" disabled={lead.disabled} onClick={lead.run}>{lead.label}</button> : null}
       <button type="button" className="export-item" data-testid="level-spider-rsc" onClick={lv.onAdvance}>{tr('spider.level_rsc')}<span style={{ display: 'block', fontSize: 10, color: '#8A8264', fontFamily: mono }}>{tr('spider.level_rsc_sub')}</span></button>
       <div style={{ padding: '6px 10px 2px', fontFamily: mono, fontSize: 9, letterSpacing: '.1em', color: '#8A8264' }}>{tr('spider.priority_field')}</div>
       <div className="seg" style={{ margin: '0 10px 6px', flexWrap: 'wrap' }} data-testid="level-fields">
@@ -101,12 +102,13 @@ export function P6Unchecked({ s }) {
   );
 }
 
-export function ProfileChip({ s, open, onToggle }) {
+// full = the grouped header's tab row: the one calculation chip, showing the whole stamp ("Calculation: Spider minute CPM"), is also the profile picker
+export function ProfileChip({ s, open, onToggle, full }) {
   if (!s) return null;
   return (
     <div style={{ position: 'relative' }}>
-      <button type="button" className={'pill' + (s.profile === 'day' ? '' : ' on')} data-testid="calc-chip" onClick={s.canSwitch ? onToggle : undefined} title={s.stamp} style={{ cursor: s.canSwitch ? 'pointer' : 'default' }}>
-        {tr('spider.chip_' + s.profile)}{s.stale ? ' · ' + tr('spider.chip_stale') : s.p6 && !s.p6.checked ? ' · ⚠ ' + tr('ws.p6w.chip') : s.edits ? ' · ' + tr('spider.chip_edits', { n: s.edits }) : ''}{s.canSwitch ? ' ▾' : ''}
+      <button type="button" className={full ? 'stamp tchip' : 'pill' + (s.profile === 'day' ? '' : ' on')} data-testid="calc-chip" aria-expanded={open ? 'true' : 'false'} onClick={s.canSwitch ? onToggle : undefined} title={s.stamp} style={{ cursor: s.canSwitch ? 'pointer' : 'default' }}>
+        {(full ? s.stamp : tr('spider.chip_' + s.profile)) + (s.stale ? (full ? '' : ' · ' + tr('spider.chip_stale')) : s.p6 && !s.p6.checked ? ' · ⚠ ' + tr('ws.p6w.chip') : !full && s.edits ? ' · ' + tr('spider.chip_edits', { n: s.edits }) : '')}{s.canSwitch ? ' ▾' : ''}
       </button>
       {open && s.canSwitch ? (
         <div className="export-menu left" data-testid="calc-menu" style={{ width: 300 }}>

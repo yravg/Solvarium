@@ -73,7 +73,7 @@ try {
   if (panel) { ok(/Spider source kept/.test(await pg.innerText('body')), 'the import panel says the Spider source is kept'); await panel.click(); }
   await openTab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gt-row-A"]');
-  ok(/Spider minute CPM/.test(await text('[data-testid="calc-stamp"]')), 'the KPI stamp names the Spider minute CPM: ' + await text('[data-testid="calc-stamp"]'));
+  ok(/Spider minute CPM/.test(await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]')), 'the KPI stamp names the Spider minute CPM: ' + await text('[data-testid="calc-stamp"], [data-testid="calc-chip"]'));
   ok(await text('[data-testid="gt-row-A"] [data-testid="gt-cell-fd"]') === '02/01/24 17:00', 'the Gantt shows the Spider minute dates (A finishes 02/01/24 17:00)');
   await lab('Validation');
   await pg.waitForSelector('[data-testid="spider-parity-card"]');

@@ -84,7 +84,8 @@ export default async function u06(h) {
   await h.undo();
   ok((await act('A14')).req.PIL === undefined, 'undo removes the assignment');
 
-  // Filter to selection
+  // Filter to selection (a plain click on the selected row toggles it off, so start from no selection)
+  await app(() => window.__wsApp.setState({ selection: null }));
   await pg.click(T('gt-row-A14'));
   await pg.click(T('gt-row-A15'), { modifiers: ['Control'] });
   await pg.click(T('wq-mt-filter'));
@@ -202,11 +203,16 @@ export default async function u06(h) {
   await pg.waitForFunction(() => window.__wsApp.state.selection === 'A15');
   ok(true, 'Alt+Right goes forward to A15');
   ok(await pg.isDisabled(T('wq-forward')), 'forward is disabled at the end of the history');
-  await pg.click(T('wq-history'));
+  await pg.click(T('wq-back'), { button: 'right' });
   ok(await pg.locator('[data-testid^="wq-cm-h"]').count() >= 3, 'the history list shows the steps');
   await pg.keyboard.press('Escape');
+  // Shift+F10 / the context-menu key reaches the button as a native contextmenu event (CDP key events do not synthesise it, so dispatch it)
+  await pg.dispatchEvent(T('wq-back'), 'contextmenu');
+  ok(await pg.locator('[data-testid^="wq-cm-h"]').count() >= 3 && /Shift\+F10/.test(await pg.getAttribute(T('wq-back'), 'title')), 'the keyboard contextmenu on Back lists the history, and the tooltip names Shift+F10');
+  await pg.keyboard.press('Escape');
 
-  // quick toggles
+  // quick toggles (in the Gantt options popover, opened from the Display toolbar)
+  await pg.click(T('rb-gtopts'));
   await pg.click(T('wq-tg-links'));
   const links1 = await app(() => window.__wsApp.state.gantt.links);
   await pg.click(T('wq-tg-links'));
@@ -217,6 +223,7 @@ export default async function u06(h) {
   await pg.click(T('wq-tg-days'));
   ok(await app(() => window.__wsApp.state.gantt.floatUnit) === 'd', 'the days toggle shows float in days');
   await pg.click(T('wq-tg-days'));
+  await pg.keyboard.press('Escape');
 
   // Spider row keys: copy / paste / delete / insert
   await pg.click(T('gt-row-A13'));
@@ -256,7 +263,7 @@ export default async function u06(h) {
   await app(() => window.__wsApp.wsOpen('U06'));
   await pg.waitForSelector(T('u06'));
   ok(await pg.locator(T('u06-keys') + ' kbd').count() >= 15, 'the window lists the quick-access shortcuts from the registry');
-  await pg.click(T('gt-row-A14'));
+  await app(() => window.__wsApp.setState({ selection: 'A14' })); // the Quick access window floats over the Gantt rows, so select by state
   ok(await pg.locator(T('wq-mini-toolbar')).count() === 1, 'the mini toolbar is on by default');
   await pg.click(T('u06-mini'));
   await pg.waitForFunction(() => !document.querySelector('[data-testid="wq-mini-toolbar"]'));

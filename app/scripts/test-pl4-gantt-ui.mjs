@@ -29,12 +29,13 @@ await pg.waitForSelector('[data-testid^=f05-tag-restore-]');
 // the schedule moves on after the tag: one duration grows by 6 days
 const id = await pg.evaluate(() => { const api = window.__wsApi, p = api.project(), a = p.activities.find(x => x.dur > 3 && x.preds.length); api.commit({ ...p, activities: p.activities.map(x => (x.id === a.id ? { ...x, dur: x.dur + 6 } : x)) }, 'Duration ' + a.id); return a.id; });
 await pg.evaluate((id) => { document.querySelector('[data-ws-harness]').style.display = 'none'; window.__wsApp.setState({ tab: 'gantt', selection: id }); }, id);
-await pg.keyboard.press('Alt+i');
+if (!(await pg.locator(T('insp-props')).count())) await pg.keyboard.press('Alt+i'); // the dock opens by default
 await pg.waitForSelector(T('insp-props'));
-ok((await pg.locator('[data-testid^=insp-tab-]').count()) === 7, 'the inspector tab column has seven tabs');
+ok((await pg.locator('[data-testid^=insp-tab-]').count()) === 9, 'the inspector rail has the nine panes of the mock');
 await pg.click(T('insp-tab-tags')); await pg.waitForSelector(T('insp-tag-row'));
 const tagTxt = await pg.innerText(T('insp-tags'));
-ok(tagTxt.includes('Tender issue') && /\(\+6 (wd|d)\)/.test(tagTxt), 'Tags: the saved tag with the activity as it was, and +6 on the duration since: ' + tagTxt.split('\n').slice(1, 3).join(' ').replace(/\s+/g, ' ').slice(0, 110));
+const tagTitle = await pg.getAttribute(T('insp-tag-row') + ' td >> nth=0', 'title');
+ok(tagTxt.includes('Tender issue') && /\(\+6 (wd|d)\)/.test(tagTitle), 'Tags: the saved tag with the activity as it was, and +6 on the duration since: ' + tagTxt.split('\n').slice(1, 3).join(' ').replace(/\s+/g, ' ').slice(0, 110));
 
 await pg.click(T('insp-tab-expect')); await pg.waitForSelector(T('insp-expect'));
 ok((await pg.getAttribute(T('insp-panel'), 'data-tab')) === 'expect' && (await pg.getAttribute(T('insp-tab-expect'), 'aria-selected')) === 'true', 'Expectations: the tab is selected');

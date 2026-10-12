@@ -220,6 +220,8 @@ export const scheduleActions = {
     this.setState({ toast: text });
     this._toastT = setTimeout(() => this.setState({ toast: null }), ms);
   },
+  // a notice that is only text, like the mock's: no Undo (the app's Undo is for the last edit), no Activity link, no close; it goes by itself
+  toastNote(text, ms = 3200) { this._noteToast = text; this.toastUndo(text, ms); },
   undo() { return this.histUndo(); },
   undoOnce() {
     const u = this._undo; if (!u) return;

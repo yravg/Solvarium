@@ -218,7 +218,7 @@ export const ganttLayoutActions = {
       gtPanelOpen: !!gt.panel, gtPanelTab: gt.panel || 'show', gtPanelSections: sections[gt.panel || 'show'] || [],
       gtPanelOpenFn: () => this.gtOpenPanel(), gtPanelClose: () => this.gtClosePanel(),
       gtPanelTabs: TABS.map(k => ({ key: k, label: T('tab.' + (k === 'diagrams' ? 'diagrams' : k)), on: (gt.panel || 'show') === k, onClick: () => this.gtSetTab(k) })),
-      gtLayoutOpts: layouts.map(l => ({ id: l.id, label: (l.scope === 'project' && !l.builtin ? T('shared') + ' · ' : '') + (l.builtin && trOr('ws.rvux.lay.' + l.id) || l.name), title: l.builtin ? trOr('ws.rvux.layd.' + l.id) : '' })),
+      gtLayoutOpts: layouts.map(l => ({ id: l.id, label: (l.scope === 'project' && !l.builtin ? T('shared') + ' · ' : '') + (l.builtin && trOr('ws.rvux.lay_' + l.id.replace(/^b:/, '').replace(/-/g, '_')) || l.name), title: l.builtin ? trOr('ws.rvux.layd_' + l.id.replace(/^b:/, '').replace(/-/g, '_')) : '' })),
       gtLayoutId: gt.layoutId || '', gtLayoutPick: id => this.gtApplyLayout(id),
       gtLayoutMine: !!(cur && !cur.builtin && cur.scope === 'user' && cur.owner === this.gtUser()),
       gtLayoutShared: !!(cur && cur.scope === 'project' && !cur.builtin), gtIsAdmin: this.gtIsAdmin(),

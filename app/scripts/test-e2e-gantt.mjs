@@ -11,7 +11,8 @@ await runFlow('gantt', async (pg, ok0) => {
   pg.on('pageerror', () => {});
   await tab(pg, 'Gantt');
   await pg.waitForSelector('[data-testid="gantt-scroll"]');
-  ok(await pg.locator('[data-testid="gantt-settings-open"]').count() === 1, 'Settings button on the Gantt toolbar');
+  await pg.click('[data-testid="rb-gtopts"]'); // the Settings button lives in the Gantt options popover (Display toolbar)
+  ok(await pg.locator('[data-testid="gantt-settings-open"]').count() === 1, 'Settings button in the Gantt options');
   await pg.click('[data-testid="gantt-settings-open"]');
   await pg.waitForSelector('[data-testid="gantt-settings"]');
   ok((await pg.locator('[data-testid="gantt-tab-time"], [data-testid="gantt-tab-links"], [data-testid="gantt-tab-colors"], [data-testid="gantt-tab-labels"], [data-testid="gantt-tab-rows"], [data-testid="gantt-tab-diagrams"], [data-testid="gantt-tab-show"]').count()) === 7, 'seven tabs mirror Spider pages');
@@ -114,6 +115,6 @@ await runFlow('gantt', async (pg, ok0) => {
   ok(svg.startsWith('<svg') && /<text/.test(svg) && /Mobilise crane/.test(svg), 'SVG export has selectable text and the note');
 
   // resource view roll-up
-  await pg.click('[data-testid="gantt-mode-res"]');
+  await pg.click('[data-testid="rb-gv-res"]');
   ok(await pg.locator('[data-testid="gantt-dept-row"]').count() >= 1 && await pg.locator('[data-testid="gantt-res-row"]').count() >= 1, 'Resource Gantt shows department roll-up and resource rows');
 });

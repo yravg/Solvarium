@@ -19,8 +19,8 @@ export default function IndicatorTiles({ tiles, testid = 'indicator-tiles', colu
             <div data-testid={'ind-value-' + t.key} style={{ fontSize: off ? 17 : 22, fontWeight: 700, color: off ? '#B3A88C' : '#16261F', lineHeight: 1.15 }}>{t.value}</div>
             <div style={{ fontSize: 11, color: off ? '#8A8264' : '#5C6B60', minHeight: 15, overflowWrap: 'anywhere' }}>{t.sub}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, fontFamily: mono, fontSize: 9.5, color: '#5C6B60' }}>
-              {t.hit ? <><span aria-hidden="true" style={{ color: t.hit.color, fontSize: 13, lineHeight: '10px' }}>{t.hit.glyph}</span><span>{t.signal} · {t.hit.code}</span></>
-                : <span data-testid={'ind-note-' + t.key} style={{ color: '#8A8264' }}>{off ? tr('ws.f52.tile_off') : t.signal + ' · ' + tr('ws.f52.tile_no_signal')}</span>}
+              {t.hit ? <><span aria-hidden="true" style={{ color: t.hit.color, fontSize: 13, lineHeight: '10px' }}>{t.hit.glyph}</span><span>{tr('ws.f52.sig_' + t.signal)} · {t.hit.code}</span></>
+                : <span data-testid={'ind-note-' + t.key} style={{ color: '#8A8264' }}>{off ? tr('ws.f52.tile_off') : tr('ws.f52.sig_' + t.signal) + ' · ' + tr('ws.f52.tile_no_signal')}</span>}
             </div>
           </div>
         );

@@ -44,16 +44,16 @@ ok(await page.isVisible('[data-testid="kpi-dur"]'), 'KPI strip present on Gantt'
 // 5. next step → Level now → toast → Undo
 const cpmDur = await num(page, 'dur');
 ok((await page.innerText('[data-testid="level-airl"]')).includes('Level now'), 'Riverside at CPM offers Level now');
-await page.click('[data-testid="level-airl"]');
+await page.click('[data-testid="level-airl"]'); await page.click('[data-testid="hdr-menu-level-now"]'); // the button opens the options; the first row runs Level
 await page.waitForSelector('[data-testid="toast"]');
 ok(/Leveled · \d+ → \d+/.test(await page.innerText('[data-testid="toast"]')), 'toast names the change: ' + (await page.innerText('[data-testid="toast"] span')));
 await page.waitForFunction(() => /Leveled/.test(document.querySelector('[data-testid="stages"] .on')?.innerText || ''), null, { timeout: 5000 }).catch(() => {}); ok(/Leveled/.test(await page.innerText('[data-testid="stages"] .on')), 'stage reads Leveled');
 await page.click('[data-testid="toast-undo"]');
-await page.waitForFunction(() => /CPM/.test(document.querySelector('[data-testid="stages"] .on').innerText));
+await page.waitForFunction(() => !document.querySelector('[data-testid="stages"] .on'));
 ok(await num(page, 'dur') === cpmDur, 'Undo returns to CPM and ' + cpmDur + ' wd');
 
 // undo while a search runs: the loop must stop and the CPM plan come back
-await page.click('.gt-row button:has-text("Optimize")');
+await page.click('[data-testid="optimize"]'); await page.click('[data-testid="hdr-menu-optimize-run"]'); // the button opens the options; the first row runs the search
 await page.waitForTimeout(400);
 await page.click('[data-testid="more-toggle"]');
 await page.click('[data-testid="more-undo"]');
@@ -61,7 +61,7 @@ await page.waitForTimeout(600);
 ok(!/SEARCHING/.test(await page.innerText('[data-testid="hdr-status"]')) && await num(page, 'dur') === cpmDur, 'Undo during a running search stops it and restores CPM');
 
 // dataset switch drops the snapshot
-await page.click('[data-testid="level-airl"]');
+await page.click('[data-testid="level-airl"]'); await page.click('[data-testid="hdr-menu-level-now"]');
 await page.click('[data-testid="switcher"]'); await page.click('[data-testid="switch-j30"]');
 await page.click('[data-testid="more-toggle"]');
 ok(await page.isDisabled('[data-testid="more-undo"]'), 'switching dataset drops the undo snapshot');

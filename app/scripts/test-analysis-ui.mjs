@@ -12,6 +12,15 @@ export const tab = async (pg, name) => {
   if (LAB.includes(name)) await openTab(pg, name);
   else await openTab(pg, '' + name + '');
 };
+// opening Validation scores the schedule at once (dcmaOnValid), so the button then reads Re-run; both run the checks
+const runChecks = (pg) => pg.click('button:text-is("Run checks"), button:text-is("Re-run")');
+// four-panel Gantt: the playback bar opens from the Playback button of the tool row (it stays open while playing; a remount closes a paused one)
+const playBar = async (pg) => { if (!(await pg.locator('[data-testid="gantt-playbar"]').count())) await pg.click('[data-testid="gantt-play-strip"]'); await pg.waitForSelector('[data-testid="gantt-playbar"]'); };
+const ganttPlay = async (pg) => { await tab(pg, 'Gantt'); await playBar(pg); };
+// four-panel shell: Navigator and Inspector open by default and leave the centre ~576 px wide at 1500; wide boards (network, benchmark, portfolio) are
+// used with the docks closed, through the Layouts > Presenting preset (what a user does to give a board the whole width)
+// (Presenting also folds the ribbon, which holds the version picker: go back with wide(pg, 'today') where a step reads it)
+const wide = async (pg, id = 'presenting') => { await pg.click('[data-testid="hdr-layouts-open"]'); await pg.click('[data-testid="hdr-preset-' + id + '"]'); await pg.waitForTimeout(300); };
 const sub = async (pg, main, key) => { await tab(pg, main); await pg.click('[data-testid="sub-' + key + '"]'); };
 // the Portfolio and Ribbon screens open in their board layouts; the older sections below are about the Full portfolio and the Below ribbon
 const pfFull = async (pg) => { await pg.click('[data-testid="pf-view-full"]'); await pg.waitForSelector('[data-testid="portfolio"]'); };
@@ -112,7 +121,7 @@ export const SECTIONS = {
   async validation(pg, ok) {
     await demoVersions(pg, 1);
     await tab(pg, 'Validation');
-    await pg.click('button:text-is("Run checks")');
+    await runChecks(pg);
     const warn = pg.locator('[data-testid^="dcma-check-"]:has-text("⚠ WARN")').first();
     const key = await warn.getAttribute('data-testid');
     await warn.locator('[role="button"]').click();
@@ -279,9 +288,11 @@ export const SECTIONS = {
     const csv0 = await scheduleCsv(pg);
     await tab(pg, 'Risk');
     await pg.click('[data-testid="wx-propose"]');
-    await pg.waitForSelector('text=/Add \\d+ d weather lag before #J2/');
+    // Propose opens Assist; the proposal card (with Accept) is read in the Inspector's Agent pane, which the four-panel shell keeps beside every screen
+    const insp = pg.locator('[data-testid="insp-panel"]');
+    await insp.locator('text=/Add \\d+ d weather lag before #J2/').first().waitFor();
     ok(await scheduleCsv(pg) === csv0, 'Propose delay leaves the schedule as it was');
-    await pg.click('button:text-is("Accept")');
+    await insp.locator('button:text-is("Accept")').click();
     await pg.waitForTimeout(500);
     ok(await scheduleCsv(pg) !== csv0, 'after Accept the schedule carries the weather lag');
     ok(await pg.evaluate(() => /weather lag|J2/.test(localStorage['airl.updates.v1'] || '')), 'the Updates feed logs the change');
@@ -461,10 +472,10 @@ SECTIONS.contract = async function (pg, ok) {
   ok(/N-001/.test(reg) && /"limitDays":28/.test(reg), 'the register keeps the notice reference and time-bar limit');
   // Level and a DCMA run change no register value
   await tab(pg, 'Gantt');
-  await pg.click('[data-testid="level-airl"]');
+  await pg.click('[data-testid="level-airl"]'); await pg.click('[data-testid="hdr-menu-level-now"]'); // the button opens the options; the first row runs Level
   await pg.waitForTimeout(1500);
   await tab(pg, 'Validation');
-  await pg.click('button:text-is("Run checks")');
+  await runChecks(pg);
   await pg.waitForSelector('[data-testid^="dcma-check-"]');
   ok(await regOf(pg) === reg, 'Level and Run checks leave the register unchanged');
   await pg.reload(); await pg.waitForSelector('.gtop');
@@ -531,6 +542,7 @@ async function openDemo(pg, code) {
 // Network, Diagram style (NetworkAON / NetworkAOA boards): fixed 128×50 cards on a wd axis, numbered event circles, floating card.
 SECTIONS.networkdiagram = async function (pg, ok) {
   await openDemo(pg, 'DEMO-RIV');
+  await wide(pg);
   const before = { store: await storeSnap(pg), gantt: await ganttSnap(pg) };
   await sub(pg, 'Time–Cost', 'network');
   await pg.waitForSelector('[data-testid="tc-aon"] [data-node]');
@@ -576,6 +588,7 @@ SECTIONS.networkdiagram = async function (pg, ok) {
   await pg.waitForSelector('[data-testid="tc-aon"]:not([data-style])');
   ok(await pg.locator('[data-testid="tc-net-sel"]').count() === 1 && await pg.locator('[data-testid="tc-net-card-id"]').count() === 0, 'Time-scaled: the Selected strip replaces the floating card');
   await pg.reload(); await pg.waitForSelector('.gtop');
+  await wide(pg); // a reload brings the default docks back; the snapshot below is compared with the one taken in the same layout
   await sub(pg, 'Time–Cost', 'network');
   await pg.waitForSelector('[data-testid="tc-aon"]');
   ok(await pg.locator('[data-testid="tc-style-timeline"][aria-pressed="true"]').count() === 1 && await pg.locator('[data-testid="tc-aon"][data-style="diagram"]').count() === 0, 'the style choice is remembered after a reload');
@@ -586,6 +599,7 @@ SECTIONS.networkdiagram = async function (pg, ok) {
 // Ribbon, Side layout (RibbonAxes board): failing activities right of the grid, no score row, "Time period" axis.
 SECTIONS.ribbonside = async function (pg, ok) {
   await openDemo(pg, 'DEMO-RIV');
+  await wide(pg);
   await sub(pg, 'Assurance', 'ribbon');
   await pg.waitForSelector('[data-testid="ribbon-screen"]');
   const R = pg.locator('[data-testid="ribbon-screen"]');
@@ -1024,6 +1038,7 @@ async function storedVersion(pg, edit) { // rewrite the open stored version, the
 }
 SECTIONS.network = async function (pg, ok) {
   await openDemo(pg, 'DEMO-RIV');
+  await wide(pg);
   const store = await pg.evaluate(() => { const k = Object.keys(localStorage).find(x => /^airl\.projects\.v1\.p\./.test(x)); const P = JSON.parse(JSON.parse(localStorage[k]).project); return { n: P.activities.length, links: P.activities.reduce((s, a) => s + (a.preds || []).length, 0), lead: P.activities.some(a => (a.preds || []).some(p => p.lag < 0)) }; });
   const before = { store: await storeSnap(pg), gantt: await ganttSnap(pg) };
   await sub(pg, 'Time–Cost', 'network');
@@ -1088,7 +1103,7 @@ SECTIONS.loopguard = async function (pg, ok) {
     const loops = await guardRow(pg, 'loops');
     ok(loops[1] === '0' && loops[2] === 'Pass' && !(await pg.locator('[data-testid="loop-banner"]').count()), (open || 'start dataset') + ': Loops 0 Pass, no banner');
   }
-  await pg.click('button:text-is("Run checks")');
+  await runChecks(pg);
   ok(await pg.locator('text="HEALTH SCORE"').count() === 1, 'Riverside Depot gets a health score');
   await storedVersion(pg, "const a = P.activities.find(x => x.id === 'A5'), b = P.activities.find(x => (x.preds || []).some(p => p.id === 'A5')); a.preds = [...(a.preds || []), { id: b.id, type: 'FS', lag: 0 }];");
   await tab(pg, 'Validation');
@@ -1101,9 +1116,10 @@ SECTIONS.loopguard = async function (pg, ok) {
   const banner = await pg.locator('[data-testid="loop-banner"]').innerText();
   const ids = await pg.locator('[data-testid="loop-banner"] [data-act]').evaluateAll(els => els.map(e => e.dataset.act));
   ok(/^Logic loop: A5 \S.+ → A\d+ \S.+ → A5 \S/.test(banner) && ids.length >= 3 && ids[0] === ids[ids.length - 1], 'banner names the loop in order with codes and names: ' + banner);
-  await pg.click('button:text-is("Run checks")');
-  const above = await pg.evaluate(() => !!(document.querySelector('[data-testid="logic-integrity"]').compareDocumentPosition(document.querySelector('[data-testid="dcma-not-scored"]')) & Node.DOCUMENT_POSITION_FOLLOWING));
-  ok(above && await pg.locator('[data-testid="dcma-not-scored"]').innerText() === 'Not scored: the network contains a loop' && !(await pg.locator('text="HEALTH SCORE"').count()), 'Logic integrity panel above the DCMA card; health score: "Not scored: the network contains a loop", no number');
+  await runChecks(pg);
+  // four-panel Validation: the schedule-health card is the first column and the logic-integrity panel the second, so both are on screen together (no longer stacked)
+  const above = await pg.locator('[data-testid="logic-integrity"]').count() === 1 && await pg.locator('[data-testid="dcma-not-scored"]').isVisible();
+  ok(above && await pg.locator('[data-testid="dcma-not-scored"]').innerText() === 'Not scored: the network contains a loop' && !(await pg.locator('text="HEALTH SCORE"').count()), 'Logic integrity panel beside the DCMA card; health score: "Not scored: the network contains a loop", no number');
   // an activity named in a finding opens the Gantt on it
   const other = ids[1];
   await pg.click('[data-testid="loop-banner"] [data-act="' + other + '"]');
@@ -1136,6 +1152,7 @@ SECTIONS.portfolio = async function (pg, ok) {
   await pg.click('[data-testid="portfolio-empty"] button:text-is("Load demo")');
   await pg.waitForSelector('[data-testid="portfolio-row"]');
   await sub(pg, 'Projects', 'home'); await openDemo(pg, 'DEMO-J30');
+  await wide(pg);
   const gantt0 = await ganttSnap(pg);
   await sub(pg, 'Projects', 'portfolio');
   await pfFull(pg);
@@ -1160,12 +1177,16 @@ SECTIONS.portfolio = async function (pg, ok) {
   const riv = (await rowsOf()).find(r => /DEMO-RIV/.test(r));
   await pg.locator('[data-testid="portfolio-row"]', { hasText: 'DEMO-RIV' }).locator('div').first().click();
   await pg.waitForFunction(() => /DEMO-RIV/.test(document.querySelector('[data-testid="switcher"]').textContent));
+  // the switcher text changes first, the tab follows; Presenting folds the ribbon (no marked tab to read), so the Gantt is told by its own tool row
+  const opened = await pg.waitForSelector('[data-testid="gantt-play-strip"]', { timeout: 5000 }).then(() => 'Gantt', () => '');
+  await wide(pg, 'today'); // the version picker lives in the ribbon, which Presenting folds (the preset opens the Gantt, where the row led)
   const pick = await pg.locator('[data-testid="version-picker"] option:checked').innerText();
   const [, rev, d] = riv.match(/(Update \d+) (\d\d\/\d\d\/\d{4})/);
   const hd = new Date(Date.UTC(+d.slice(6), +d.slice(3, 5) - 1, +d.slice(0, 2))).toUTCString().split(' '); // "Tue, 29 Sep 2026" → 29-Sep-26
-  ok(await activeTab(pg) === 'Gantt', 'the row opens the Gantt tab');
+  ok(opened === 'Gantt', 'the row opens the Gantt tab (read: ' + opened + ')');
   ok(pick.startsWith(rev) && pick.includes(hd[1] + '-' + hd[2] + '-' + hd[3].slice(2)), 'header: DEMO-RIV, ' + pick + ' (row: ' + rev + ', ' + d + ')');
   // an unreadable project: its badge, the other row still loads
+  await wide(pg);
   await pg.evaluate(() => { const k = Object.keys(localStorage).filter(x => /^airl\.projects\.v1\.p\./.test(x)).sort()[0]; localStorage[k] = '{not json'; });
   await sub(pg, 'Projects', 'portfolio');
   await pfFull(pg);
@@ -1179,7 +1200,7 @@ SECTIONS.portfolio = async function (pg, ok) {
 SECTIONS.dcmadrill = async function (pg, ok) {
   await demoVersions(pg, 1);
   await tab(pg, 'Validation');
-  await pg.click('button:text-is("Run checks")');
+  await runChecks(pg);
   await pg.waitForSelector('[data-testid="dcma-report-md"]');
   const [md] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-testid="dcma-report-md"]')]);
   const txt = await readDownload(md);
@@ -1276,6 +1297,7 @@ SECTIONS.benchvalid = async function (pg, ok) {
 SECTIONS.playback = async function (pg, ok) {
   await demoVersions(pg, 1);
   const g0 = await ganttSnap(pg);
+  await playBar(pg);
   const date = () => pg.locator('[data-testid="gantt-play-date"]').innerText();
   const btn = () => pg.locator('[data-testid="gantt-play"]').innerText();
   const line = () => pg.locator('[data-testid="gantt-play-line"]').count();
@@ -1291,16 +1313,17 @@ SECTIONS.playback = async function (pg, ok) {
   ok(await date() === dp && /Play/.test(await btn()) && await line() === 1, 'Pause freezes the line at ' + dp);
   // keep playing (default): a tab switch does not stop the clock
   await pg.click('[data-testid="gantt-play"]');
-  await tab(pg, 'Projects'); await pg.waitForTimeout(2200); await tab(pg, 'Gantt');
+  await tab(pg, 'Projects'); await pg.waitForTimeout(2200); await ganttPlay(pg);
   const dk = await date();
   ok(/Pause/.test(await btn()) && dk !== dp, 'with the toggle on, playback keeps running across a tab switch (' + dp + ' → ' + dk + ')');
   // toggle off: switching tabs pauses
   await pg.uncheck('[data-testid="gantt-play-keep"]');
-  await tab(pg, 'Projects'); await pg.waitForTimeout(2200); await tab(pg, 'Gantt');
+  await tab(pg, 'Projects'); await pg.waitForTimeout(2200); await ganttPlay(pg);
   const d2 = await date(); await pg.waitForTimeout(1600);
   ok(/Play/.test(await btn()) && await date() === d2 && !(await pg.isChecked('[data-testid="gantt-play-keep"]')), 'with the toggle off, switching tabs auto-pauses playback (frozen at ' + d2 + ')');
   await pg.click('[data-testid="gantt-play-reset"]');
   ok(!(await line()) && await date() === '—', 'Reset removes the date line');
+  await pg.click('[data-testid="gantt-play-strip"]'); // a paused bar folds away again
   ok(await ganttSnap(pg) === g0, 'after Reset the Gantt is exactly as before playback');
 };
 
@@ -1308,7 +1331,7 @@ SECTIONS.playback = async function (pg, ok) {
 // and each WBS group shows its duration-weighted percent; no veils when playback is off
 SECTIONS.playfill = async function (pg, ok) {
   await demoVersions(pg, 1);
-  await tab(pg, 'Gantt');
+  await ganttPlay(pg);
   ok(!(await pg.locator('[data-testid="gantt-bar-fill"]').count()), 'no progress veils while playback is off');
   for (let k = 0; k < 4; k++) await pg.click('[data-testid="gantt-play-fwd"]');
   await pg.waitForSelector('[data-testid="gantt-bar-fill"]', { state: 'attached' });
@@ -1332,7 +1355,7 @@ SECTIONS.playfill = async function (pg, ok) {
 // without a baseline or cost it says so in plain words instead of drawing an empty strip
 SECTIONS.ganttcurve = async function (pg, ok) {
   await demoVersions(pg, 1);
-  await tab(pg, 'Gantt');
+  await ganttPlay(pg);
   ok(!(await pg.locator('[data-testid="gantt-scurve"]').count()), 'no strip until S-curve is ticked');
   await pg.check('[data-testid="gantt-play-curve"]');
   await pg.waitForSelector('[data-testid="gantt-scurve"]');
@@ -1350,7 +1373,7 @@ SECTIONS.ganttcurve = async function (pg, ok) {
   }
   // a second saved version becomes the grey baseline
   await pg.click('[data-testid="version-picker"] button:text-is("Save version")');
-  await tab(pg, 'Gantt');
+  await ganttPlay(pg);
   if (svg) {
     await pg.waitForSelector('[data-testid="gantt-scurve-svg"] [data-curve="baseline"]', { state: 'attached', timeout: 5000 }).catch(() => {});
     const vals = await pg.locator('[data-testid="gantt-scurve-values"]').innerText();
@@ -1444,7 +1467,7 @@ SECTIONS.importpreview = async function (pg, ok) {
     gLast = await ganttSnap(pg);
     ok(gLast.includes(row) && gLast !== g0, 'Import loads ' + name + ' into the Gantt (' + row + ' shown)');
   }
-  for (const [name, body, why] of [['random.xml', '<note><to>Tove</to><body>Not a schedule</body></note>', /random\.xml: /], ['empty.xer', '', /empty\.xer: /]]) {
+  for (const [name, body, why] of [['random.xml', '<note><to>Tove</to><body>Not a schedule</body></note>', /Import failed: random\.xml/], ['empty.xer', '', /Import failed: empty\.xer/]]) {
     await pg.setInputFiles('[data-testid="import-input"]', { name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
     await pg.waitForFunction(re => new RegExp(re).test(document.querySelector('.gtop').innerText), why.source, { timeout: 10000 });
     const msg = (await pg.locator('.gtop').innerText()).split('\n').find(l => why.test(l)) || '';
@@ -1557,6 +1580,7 @@ SECTIONS.packpreview = async function (pg, ok) {
 // UI parity: Exposure panels keep their height under the Rates table, the Benchmark sits in three columns,
 // chart text is never scaled past its design size, and the LD table headers read as on the board
 SECTIONS.riskparity = async function (pg, ok) {
+  await wide(pg);
   await sub(pg, 'Risk', 'results');
   await runRisk0(pg);
   await pg.click('[data-testid="sub-exposure"]');
