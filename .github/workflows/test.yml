@@ -87,6 +87,7 @@ jobs:
       - run: npm run test:ws-c02
       - run: npm run test:ws-c07
       - run: npm run test:ws-c03
+      - run: npm run test:lob-balance
       - run: npm run test:ws-c09
       - run: npm run test:ws-c08
       - run: npm run test:ws-c10
