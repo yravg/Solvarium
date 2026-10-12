@@ -441,11 +441,12 @@ t('restore broken links: in progress successors started before their predecessor
 });
 
 // ---------------------------------------------------------------- 13. backward scheduling from a target finish and ALAP placement (opt-in)
-// ASSUMPTIONS (SCH-002: 'direction forward or backward from target finish, and ASAP/ALAP placement'; the PRD gives the project field DirTime and no rule):
+// SCH-002: 'direction forward or backward from target finish, and ASAP/ALAP placement'. The probe pack (MODE02_cpm_bwd, RSC33_rsc_backward/cpm_bwd) now evidences Spider's backward CPM
+// and supersedes the earlier assumption that the ASAP dates stay the forward ones:
 //  * options: net.options.direction 'backward' (+ targetFinish, the DirTime instant) or net.options.asap 'alap'; both absent = the forward CPM, byte for byte;
-//  * the target finish is the ceiling of the backward pass in place of the forward project finish (soft, like FinDir: earlier than the forward finish = negative float);
-//  * ES / EF / LS / LF / floats stay the ASAP network (Spider: float = ALAP start - ASAP start); the schedule under the option is res.placed = { ES, EF }:
-//    every not-started activity sits at its late dates and the forward pass is re-run with that as a start floor, so logic and the data date still win;
+//  * backward: the target finish is the ceiling of the backward pass (soft: earlier than the forward finish = negative float); the project then STARTS at the earliest late start
+//    of the not-started work and the forward pass runs from there, so ES / EF / floats follow the target and the parallel activity D sits at its ES (Spider AsapStart = Start);
+//  * 'alap' (asap = alap): ES / EF / LS / LF / floats stay the ASAP network (Spider: float = ALAP start - ASAP start); res.placed = every not-started activity at its late dates;
 //  * 'alap' without a target places against the forward finish; Complete and in-progress work is never moved; the per-activity Alap flag is not read.
 // Chain A (8 h) -> B (8 h) -> C (4 h) FS plus D (4 h) FS after A, from Mon 2024-01-01 08:00: forward A Mon, B Tue, C Wed 08:00-12:00 (finish Wed 12:00), D Tue 08:00-12:00.
 const chain = () => NW.networkFromSpider(build({ acts: [act('A', 8), act('B', 8), act('C', 4), act('D', 4)], links: [link('A', 'B'), link('B', 'C'), link('A', 'D')] }));
@@ -455,12 +456,12 @@ t('backward: a target finish equal to the forward finish gives late dates equal 
   for (const [c, es, ef] of [['A', '2024-01-01 08:00', '2024-01-01 17:00'], ['B', '2024-01-02 08:00', '2024-01-02 17:00'], ['C', '2024-01-03 08:00', '2024-01-03 12:00']]) {
     const x = at(net, res, c); eq(x.ES, es, `${c} early start`); eq(x.LS, es, `${c} late start = early start`); eq(x.plES, es, `${c} placed start = forward start`); eq(x.plEF, ef, `${c} placed finish = forward finish`); eq(x.TF, 0, `${c} float 0`);
   }
-  const D = at(net, res, 'D'); eq(D.ES, '2024-01-02 08:00', 'D early start Tue'); eq(D.TF, 8, 'D float 8 h'); eq(D.plES, '2024-01-03 08:00', 'D placed at its late start Wed 08:00'); eq(D.plEF, '2024-01-03 12:00', 'D placed finish Wed 12:00');
+  const D = at(net, res, 'D'); eq(D.ES, '2024-01-02 08:00', 'D early start Tue'); eq(D.TF, 8, 'D float 8 h'); eq(D.plES, '2024-01-02 08:00', 'D placed at its early start Tue 08:00 (Spider backward: Start = AsapStart, not the late start)'); eq(D.plEF, '2024-01-02 12:00', 'D placed finish Tue 12:00');
 });
 t('backward: a later target finish moves every placed date by the slack, the ASAP dates and the floats follow the target', () => {
   const net = chain(), res = solveWith(net, { direction: 'backward', targetFinish: T(2024, 1, 5, 12) });
   const A = at(net, res, 'A'), B = at(net, res, 'B'), C = at(net, res, 'C');
-  eq(A.ES, '2024-01-01 08:00', 'A early start unchanged (Mon)'); eq(A.TF, 16, 'A float 16 h against Fri 12:00'); eq(A.LS, '2024-01-03 08:00', 'A late start Wed 08:00');
+  eq(A.ES, '2024-01-03 08:00', 'A early start = the project start moved to the earliest late start (Wed)'); eq(A.TF, 0, 'A float 0 (critical against the target Fri 12:00)'); eq(A.LS, '2024-01-03 08:00', 'A late start Wed 08:00');
   eq(A.plES, '2024-01-03 08:00', 'A placed Wed'); eq(B.plES, '2024-01-04 08:00', 'B placed Thu'); eq(B.plEF, '2024-01-04 17:00', 'B placed finish Thu 17:00'); eq(C.plES, '2024-01-05 08:00', 'C placed Fri 08:00'); eq(C.plEF, '2024-01-05 12:00', 'C placed finish = the target Fri 12:00');
   eq(res.finish, T(2024, 1, 5, 12), 'the project finish the floats use is the target');
 });

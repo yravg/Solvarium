@@ -264,6 +264,7 @@ export function sprjToSpiderJSON(bytes, opts = {}) {
     scenario_projects: [0x6b, 0x177, 0x17a].filter((t) => pt.has(t)).map((t) => ptag(t)) };
   const proj = { Code: ptag(0x47) || String(opts.name || '').split('.')[0], Version: String(ptag(0x43, pr.formatVersion)), Name: ptag(0x2) || pr.projectName };
   if (pt.has(0x53)) proj.CurTime = ptag(0x53);
+  if (pt.has(0x54)) proj.DirTime = ptag(0x54); // target finish, unix seconds like CurTime (probes CPM24 / MODE02)
   if (pt.has(0x269)) proj.dataChanged = ptag(0x269);
   out.project = proj;
   for (const st of ['wbs', 'rbs', 'obs', 'mbs']) out[st] = [{ Code: 'struct_main', Name: 'Structure Main' }];

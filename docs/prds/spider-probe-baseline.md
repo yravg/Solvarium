@@ -34,14 +34,14 @@ Options: the row's `PROJSETSCHED` line (TYPE, PRIOR field, ORDERASC, PRIOROPER; 
 | Group | Total | Exact | Mismatch | Skipped |
 |---|---:|---:|---:|---:|
 | CPM | 62 | 43 | 13 | 6 |
-| RSC | 137 | 61 | 29 | 47 |
-| MODE | 15 | 9 | 3 | 3 |
+| RSC | 137 | 62 | 28 | 47 |
+| MODE | 15 | 12 | 0 | 3 |
 | MAT | 35 | 17 | 5 | 13 |
-| COST | 23 | 5 | 10 | 8 |
-| COMBO | 32 | 6 | 9 | 17 |
+| COST | 23 | 6 | 9 | 8 |
+| COMBO | 32 | 8 | 7 | 17 |
 | BRIDGE | 15 | 1 | 11 | 3 |
 | CPMV2 | 4 | 0 | 3 | 1 |
-| ALL | 323 | 142 | 83 | 98 |
+| ALL | 323 | 149 | 76 | 98 |
 
 Skipped (98): 76 `v26_material` duplicate rows (raw export identical to the original row, only a time-phased cost/material report is added),
 17 OPTIM/OPTIMPLUS runs (cause c: a heuristic search the export cannot express, the pack rates it closeness only), 4 `as_imported`/`as_stored`
@@ -58,7 +58,7 @@ CPM
 - CPM17_hour_round, MAT02/MAT04/COST02/COST04 `cpm`: Super/Flex float (ReservSuperH, FlexFin) on a hammock-free net; (a/d).
 - CPM22_hammock, CPM50_hammock_ss_ff: hammock criticality flags (f_CritType / f_Critical).
 - CPM27_double_lag, CPM49_night_cal: double lag and night calendar, DRAG (a/d).
-- MODE10_detail, COST04 v26_cpm, COMBO01/02 v26_cpm: project/last-activity Fin and DurPlan (a/d).
+- (fixed by parity/probe-mode: MODE10_detail, COST04 v26_cpm, COMBO01/02 v26_cpm were a harness artefact, the project row is in `wbs_cont`, or in `obs_cont` for some modes.)
 
 RSC (rsc_adv unless noted)
 - RSC02_prior_user, RSC30, RSC32: priority tie handling / `PRIOR=DurPlan` (unmodelled). RSC02 and RSC30 settings are `reconstructed (pipeline.sched_line)`: the PROJSETSCHED line may not be what the GUI used (d).
@@ -67,8 +67,9 @@ RSC (rsc_adv unless noted)
 - RSC09, RSC40, RSC41, RSC42 (also v26): Start/Fin with variable load / multi-resource / skill busy / 60 percent partial (a).
 - RSC14_skill_prod, RSC20_prod_dur: Fin from productivity-driven duration (a, same cause as CPM10).
 - RSC23_minparall_off: `MINPARALL N` (unmodelled; the engine levels as Y).
-- RSC33_rsc_backward, MODE02_cpm_bwd: `DIRFORW N` backward levelling / backward CPM (unmodelled).
-- MODE09_cpm_withoutfloat: `WITHOUTFLOAT Y` (unmodelled).
+- RSC33_rsc_backward (rsc, rsc_adv_bwd): `DIRFORW N` backward LEVELLING (unmodelled, 33 diffs; needs a backward pass in `spiderLevel.js`). The backward CPM is modelled and exact (MODE02_cpm_bwd, RSC33 cpm_bwd): `proj.DirTime` (.sprj tag 0x54) is the target finish, the project starts at the earliest late start, float = late - early, f_CritType blank, DRAG counted from the data date. ASSUMED (d, one or two probes of evidence): the drag reading, the blank f_CritType / f_ReservNeg* in a backward run, and S0 taken from not-started work only.
+- MODE05, MODE06 (Optimization), MODE07 (previous version): skipped, cause c (heuristic search / no export).
+- MODE09 `WITHOUTFLOAT Y`: harness artefact only (the export leaves the extended float families and f_CritType blank); exact now.
 - COST02/COST04 rsc_cost, rsc_costcomp: delay driver of a cost-limit reason (the engine has no cost limit from the file).
 - BRIDGE (v26 bridge file): `Bridge_noreslinks/cpm` is exact; every RSC run of it and `Bridge_link/cpm` differ. Settings source is "as stored in project / see scripts", so the options are unknown (d). `Bridge_link/cpm` has stored resource links (`f_ResourLink`): the engine ignores them in CPM, Spider's CPM export dates are earlier than the engine's, so the cause is not the links; open.
 - CPMV2 `1km_road.002`: large real-size project (cpm_v2_check), options as stored; (a/d).

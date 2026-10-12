@@ -169,13 +169,13 @@ export function spiderFloatSet(net, base) {
 // the numbers of a row under the names of Spider's ProjTabJSONExport (hours, days); negative families signed, the plain ones clipped at 0
 export function spiderExportFields(r) {
   if (!r) return null;
-  const pos = (x) => Math.max(0, x);
+  const pos = (x) => Math.max(0, x), sg = (x) => (r.backward && x >= 0 ? 0 : x); // r.backward (timeCpm solveSpiderPlaced): the signed f_ReservNeg fields are blank unless negative
   return {
     Reserv: pos(r.tfH), ReservD: pos(r.tfD), f_ReservNumDays: r.reservNumDays,
     ReservFinH: pos(r.finFloatH), ReservFinD: pos(r.finFloatD), f_ReservFinNumDays: r.reservFinNumDays,
     ReservSuperH: pos(r.superH), ReservSuperD: pos(r.superD),
     f_ReservSuperNegH: r.superOwnH, f_ReservSuperNegD: r.superOwnD,
-    f_ReservNegFinH: r.finFloatH, f_ReservNegFinD: r.finFloatD, f_ReservNegStartH: r.hammock ? 0 : r.tfH, f_ReservNegStartD: r.hammock ? 0 : r.tfD, // not written for a hammock
+    f_ReservNegFinH: sg(r.finFloatH), f_ReservNegFinD: sg(r.finFloatD), f_ReservNegStartH: r.hammock ? 0 : sg(r.tfH), f_ReservNegStartD: r.hammock ? 0 : sg(r.tfD), // not written for a hammock
     f_FreeReservH: r.freeH, f_FreeReservD: r.freeD,
     f_FlexFinH: pos(r.flexFinH), f_FlexFinD: pos(r.flexFinD), f_FlexStartH: pos(r.flexStartH), f_FlexStartD: pos(r.flexStartD),
     f_Critical: r.critical ? '1' : '', f_CritType: r.critType || '', NumDays: r.numDays,
