@@ -335,6 +335,35 @@ export function visibleOrder(ws) {
 }
 export function focusIndex(ws, n) { const k = visibleOrder(ws)[n - 1]; return k ? focusWin(ws, k) : ws; }
 
+// Window > Cascade / Tile (APP-004): arrange the visible floating windows in the room the docks leave. Docked, minimised and no-window
+// states come back as they are; a maximised float is restored. Cascade keeps each size up to 3/4 of the room (so there is room to step) and steps 28 / 24 px (back to front, wrapping to the
+// corner when the next step would leave the room); Tile makes a near-square grid in opening order and stretches a short last row.
+// ponytail: a centre dock is ignored (it covers the whole workspace anyway); upgrade path = take the free rect from the dock groups.
+const freeRect = (ws, host) => {
+  const on = (z) => { const d = dockGroupOf(ws, z); return d && !d.min; };
+  const l = on('left') ? Math.min(ws.dock.left, host.w) : 0, r = on('right') ? Math.min(ws.dock.right, host.w) : 0, b = on('bottom') ? bottomDockHeight(ws.dock.bottom, host.h) : 0;
+  return { x: l, y: 0, w: Math.max(MIN_W, host.w - l - r), h: Math.max(MIN_H, host.h - b) };
+};
+export function arrange(ws0, how, host) {
+  const gs = ws0.groups.filter(g => g.mode === 'float' && !g.min);
+  if (!gs.length) return ws0;
+  const ws = clone(ws0), a = freeRect(ws, host), set = (g, r) => Object.assign(groupById(ws, g.gid), clampRect(r, host), { max: false });
+  if (how === 'cascade') {
+    gs.sort((p, q) => p.z - q.z).forEach((g, i) => {
+      const w = Math.min(g.w, Math.round(a.w * 0.75)), h = Math.min(g.h, Math.round(a.h * 0.75)), steps = Math.max(1, Math.min(Math.floor((a.w - w) / 28), Math.floor((a.h - h) / 24)) + 1), k = i % steps;
+      set(g, { x: a.x + k * 28, y: a.y + k * 24, w, h });
+    });
+  } else {
+    const order = gs.sort((p, q) => Number(p.gid.slice(1)) - Number(q.gid.slice(1))), cols = Math.ceil(Math.sqrt(order.length)), rows = Math.ceil(order.length / cols);
+    order.forEach((g, i) => {
+      const r = Math.floor(i / cols), c = i % cols, inRow = r === rows - 1 ? order.length - cols * r : cols;
+      const x0 = a.x + Math.round(c * a.w / inRow), x1 = a.x + Math.round((c + 1) * a.w / inRow), y0 = a.y + Math.round(r * a.h / rows), y1 = a.y + Math.round((r + 1) * a.h / rows);
+      set(g, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    });
+  }
+  return ws;
+}
+
 // The browser shrank: pull every float back inside the workspace.
 export function fitToHost(ws0, host) {
   const ws = clone(ws0);

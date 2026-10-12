@@ -43,7 +43,7 @@ export function launcherModel(features, catalog) {
 export function matchShellKey(e) {
   const k = e.key, c = !!(e.ctrlKey || e.metaKey), a = !!e.altKey, s = !!e.shiftKey;
   if (k === 'F2' && !c && !a && !s) return 'project-window';
-  if (c && s && !a && (k === 'P' || k === 'p' || k === 'W' || k === 'w')) return 'project-window';
+  if ((c && s && !a && (k === 'W' || k === 'w')) || (c && a && !s && (k === 'U' || k === 'u'))) return 'project-window'; // Ctrl+Shift+P is the command palette (KEY-002)
   if (a && s && !c && e.code && /^Digit[1-6]$/.test(e.code)) return 'group-' + e.code.slice(5);
   if (k === 'F6' && !a) return s ? 'prev-view' : 'next-view';
   if (k === 'F11' && !c && !a && !s) return 'home';

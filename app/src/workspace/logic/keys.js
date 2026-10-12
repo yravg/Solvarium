@@ -76,7 +76,7 @@ export const worksWhileTyping = (combo) => /^F\d{1,2}$/.test(combo.split('+').po
 
 // Keys the window host (workspace/WindowHost.jsx matchShellKey) owns: never rebound, never double-handled here.
 export const SHELL_KEYS = [
-  { combo: 'F2', label: 'Project Window' }, { combo: 'Ctrl+Shift+P', label: 'Project Window' },
+  { combo: 'F2', label: 'Project Window' }, { combo: 'Ctrl+Alt+U', label: 'Project Window' }, { combo: 'F11', label: 'Main window' },
   { combo: 'F6', label: 'Next view' }, { combo: 'Shift+F6', label: 'Previous view' },
   { combo: 'Alt+Left', label: 'Snap window left' }, { combo: 'Alt+Right', label: 'Snap window right' }, { combo: 'Alt+Up', label: 'Snap window up' }, { combo: 'Alt+Down', label: 'Snap window down' },
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ combo: 'Ctrl+Alt+' + n, label: 'Focus window ' + n })),
