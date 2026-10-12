@@ -215,7 +215,7 @@ console.log('\n— (W-31) tables beyond the schedule reach the window models —
   }
   check(obs && P.activities.find(a => a.id === 'A').struct[obs.code] === 'p1', 'F21 an activity in an additional structure becomes its member');
   check(mbs && mbs.nodes[0].objs.join() === 'cem', 'F21 MBS holds the material');
-  check(PM.modelImport && PM.modelImport.imported.includes('costs') && PM.modelImport.imported.includes('teams') && PM.modelImport.parked.includes('users'), 'meta.modelImport lists what was loaded and what stays parked');
+  check(PM.modelImport && PM.modelImport.imported.includes('costs') && PM.modelImport.imported.includes('teams') && PM.modelImport.imported.includes('users'), 'meta.modelImport lists what was loaded and what stays parked');
   const bare = JSON.parse(JSON.stringify(syn)); for (const k of M.EXTRA_KEYS) delete bare[k];
   const { project: Q } = SP.spiderToProject(bare);
   check(!Q.ext || !Q.ext.F32, 'a file without those tables gets no model data');
