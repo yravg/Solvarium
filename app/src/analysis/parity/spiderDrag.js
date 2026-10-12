@@ -79,6 +79,10 @@ export function computeSpiderDrag(net, opts = {}) {
   const n = tasks.length, hours = new Array(n).fill(null), days = new Array(n).fill(null), meanDay = new Array(n).fill(null);
   if (!base.ok) return { ok: false, error: base.error, loops: base.loops, calendar, finish: null, base, hours, days, meanDay };
   const only = opts.only ? new Set(opts.only) : null;
+  // backward run with a target (SCH-002; probes MODE02_cpm_bwd, RSC33_rsc_backward cpm_bwd): the finish is pinned, so the drag is how far the project START moves later when the activity is
+  // removed, counted from the data date (ASSUMED reading: exports 64 / 64 h and 56 / 48 / 56 h; "forward removal drag + the slack to the target" gives the same numbers on both)
+  const back = net.options.direction === 'backward' && net.options.targetFinish != null;
+  const startOf = (r) => Math.min(...tasks.map((t, i) => (t.type === 'hammock' || t.status === 'Complete' || t.status === 'Active' || r.LS[i] == null ? Infinity : r.LS[i])));
   const projCal = net.options && net.options.projCal;
   const calOf = (i) => (calendar === 'project' ? projCal : tasks[i].ownCal || tasks[i].cal);
   for (let i = 0; i < n; i++) {
@@ -92,7 +96,9 @@ export function computeSpiderDrag(net, opts = {}) {
     if (opts.criticalOnly && base.TF[i] > (net.options.criticalUnits || 0)) { hours[i] = 0; days[i] = 0; continue; }
     const r = S.solve({ dur: { [i]: 0 } }, i);
     if (!r.ok) { hours[i] = null; continue; }
-    hours[i] = calendar === '24h' ? (base.finish - r.finish) / 3600000 : (c.idx(base.finish) - c.idx(r.finish)) / U;
+    const [a, b] = back ? [startOf(r), net.dataDate] : [base.finish, r.finish];
+    const h = calendar === '24h' ? (a - b) / 3600000 : (c.idx(a) - c.idx(b)) / U;
+    hours[i] = back ? Math.max(0, h) : h; // backward: a target before the data date is infeasible, Spider shows no negative drag (ASSUMED, no probe)
     days[i] = hours[i] / meanDay[i];
   }
   return { ok: true, calendar, finish: base.finish, base, hours, days, meanDay };

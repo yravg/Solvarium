@@ -183,7 +183,11 @@ export function solveTimeCpm(net, over = {}) {
   const o = net.options || {};
   const P = prepared(net);
   if (!P.order) return { ok: false, error: 'loop in logic', loops: P.loops };
-  if (o.profile === 'spider') return solveSpiderPlaced(net, over, P);
+  if (o.profile === 'spider') {
+    const res = solveSpiderPlaced(net, over, P);
+    if (o.withoutFloat && res.floats) for (const f of res.floats) if (f) f.withoutFloat = true; // Spider WITHOUTFLOAT Y: spiderExportFields blanks the extended float families
+    return res;
+  }
   const n = tasks.length, dd = net.dataDate;
   const durOf = over.dur ? (i) => (i in over.dur ? over.dur[i] : tasks[i].dur) : (i) => tasks[i].dur;
   const calOf = (i) => cals[tasks[i].cal];
@@ -479,10 +483,14 @@ export function solveTimeCpm(net, over = {}) {
 //           [open] several predecessors on one side take min / max: no export has a hammock with two predecessors on the same side.
 // Reference: the Spider CPM engine of the owner's Scheduling Agents project (cpm_spider.py run_cpm_engine); HANDOFF.md, 'Spider minute CPM'.
 // Backward scheduling and ALAP placement (SCH-002, opt-in; net.options.direction 'backward' + targetFinish, or net.options.asap 'alap'; both absent = solveSpiderCpm
-// untouched). The ASAP network (ES / EF / LS / LF / floats) is solved against the target finish (backward only, else the forward finish); res.placed = { ES, EF } is the
-// schedule under the option: the forward pass re-run with every late start as a start floor, so logic and the data date still win and Complete / in-progress work is not moved.
+// untouched). The network (ES / EF / LS / LF / floats) is solved against the target finish (backward only, else the forward finish); res.placed = { ES, EF } is the schedule under the option.
+// Backward (Spider DIRFORW N, probes MODE02_cpm_bwd and RSC33_rsc_backward cpm_bwd, exact against the exports): the backward pass from the target gives the late dates, the project starts at the
+// earliest late start of the not-started work and the forward pass runs from there (AsapStart = Start; a parallel activity starts with the project, its float is late - early), so ES / floats /
+// placed all follow; Complete / in-progress work is not moved. In a backward run with a target f_CritType is blank for a critical activity (no P) and the signed float
+// fields f_ReservNegFin / Start are blank unless negative (row.backward; spiderExportFields): ASSUMED from the two probes, forward exports carry both. ALAP (asap 'alap'): the forward
+// pass re-run with every late start as a start floor, so logic and the data date still win.
 function solveSpiderPlaced(net, over, P) {
-  const o = net.options, back = o.direction === 'backward';
+  const o = net.options, back = o.direction === 'backward', target = back && o.targetFinish != null;
   // An activity flagged ALAP (Alap column) is planned at its late dates in the CPM itself (probe CPM21_ALAP: ES = LS, TF 0, flexStart = the distance to the ASAP start):
   // solve the ASAP network once, then re-run with the flagged activities' late starts as start floors. over.es0 keeps the ASAP starts for the flex start.
   const slide = (i) => { const t = net.tasks[i], a = t.spider && t.spider.alap; return typeof a === 'string' && a.toUpperCase() === 'ALAP' && t.status !== 'Complete' && t.status !== 'Active'; };
@@ -491,7 +499,13 @@ function solveSpiderPlaced(net, over, P) {
     over = { ...over, es0: r0.ES, floor: r0.LS.map((v, i) => (slide(i) ? v : over.floor ? over.floor[i] : null)) };
   }
   if (!back && o.asap !== 'alap') return solveSpiderCpm(net, over, P);
-  const res = solveSpiderCpm(net, back && o.targetFinish != null ? { ...over, finishAt: o.targetFinish } : over, P);
+  let res = solveSpiderCpm(net, target ? { ...over, finishAt: o.targetFinish } : over, P);
+  if (back) {
+    const s0 = Math.min(...net.tasks.map((t, i) => (t.type === 'hammock' || t.status === 'Complete' || t.status === 'Active' || res.LS[i] == null ? Infinity : res.LS[i])));
+    if (s0 < Infinity && s0 > net.dataDate) res = solveSpiderCpm(net, { ...over, finishAt: res.finish, floor: net.tasks.map(() => s0) }, P);
+    if (target && res.floats) for (const r of res.floats) if (r) { r.backward = true; if (r.critType === 'P') r.critType = null; }
+  }
+  if (o.asap !== 'alap') return { ...res, placed: { ES: res.ES, EF: res.EF } };
   const placed = solveSpiderCpm(net, { ...over, floats: false, finishAt: res.finish, floor: res.LS }, P);
   return { ...res, placed: { ES: placed.ES, EF: placed.EF } };
 }
