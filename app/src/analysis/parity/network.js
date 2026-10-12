@@ -252,9 +252,18 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   // [H] lower bound of a stretched (f_Adjusted) activity: workload at the highest load, WorkLoadPlan / (Number x LoadMin / 100) (see spiderDrag.js)
   const minDur = new Map();
   // A DPH = Productivity activity stores no DurPlan in a .sprj (Spider calculates it): VolPlan / the sum of Number x Load / 100 x Prod over its assignments that carry a Number
-  // (probes CPM10, CPM34, RSC14, RSC20). ASSUMED for a Load below 100 and for several resources (no probe has either); a crew or skill-pool row is not read.
-  const prodRate = new Map();
-  for (const r of sp.assigns || []) if (r.Number !== undefined && r.Number !== '') { const c = String(r.OperCode); prodRate.set(c, (prodRate.get(c) || 0) + nm(r.Number) * (r.Load === undefined || r.Load === '' ? 1 : nm(r.Load) / 100) * nm(r.Prod)); }
+  // (probes CPM10, CPM34, RSC14, RSC20). ASSUMED for a Load below 100 and for several resources outside any pool (no probe has either). The members of one skill pool
+  // are alternatives, one counts (RSC14: R1 and R2 of pool S, Number 1, Prod 10, export DurPlan 10 h); a crew row is not read.
+  const poolOf = new Map(); // resource -> first skill pool it belongs to
+  for (const r of sp.resourcesSkillsCont || []) if (!poolOf.has(String(r.ResCode))) poolOf.set(String(r.ResCode), String(r.ResPoolCode));
+  const prodRows = new Map(); // activity -> Map(pool or row index -> best rate): pool members are alternatives, other rows add up
+  (sp.assigns || []).forEach((r, i) => {
+    if (r.Number === undefined || r.Number === '') return;
+    const c = String(r.OperCode), rate = nm(r.Number) * (r.Load === undefined || r.Load === '' ? 1 : nm(r.Load) / 100) * nm(r.Prod), k = poolOf.get(String(r.ResCode)) ?? 'row' + i;
+    if (!prodRows.has(c)) prodRows.set(c, new Map());
+    prodRows.get(c).set(k, Math.max(prodRows.get(c).get(k) || 0, rate));
+  });
+  const prodRate = new Map([...prodRows].map(([c, m]) => [c, [...m.values()].reduce((x, y) => x + y, 0)]));
   const prodH = (a) => (a && String(a.DPH) === 'Productivity' && a.DurPlanD === undefined && prodRate.get(String(a.Code)) > 0 ? nm(a.VolPlan) / prodRate.get(String(a.Code)) : 0);
   for (const r of sp.assigns || []) { const wl = nm(r.WorkLoadPlan); if (wl > 0) { const d = wl / ((nm(r.Number) || 1) * ((nm(r.LoadMin) || 100) / 100)); const c = String(r.OperCode); minDur.set(c, Math.max(minDur.get(c) || 0, d)); } }
   for (const a of usable) {
