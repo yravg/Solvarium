@@ -81,6 +81,15 @@ Harness-side decisions (cause c, documented in the code):
 Assumed rules (cause d) the harness states per probe in `assumed`: `MINPARALL Y` is not passed to the engine (engine default is the
 sequence rule; the 61 exact RSC probes use it, so it matches Spider on those); rows with reconstructed settings are flagged.
 
+## Real exports to the second (probe-realexp)
+
+The ten real-export gates (`spider-minute-cpm`, `-golden`, `-floats`, `-rsc`, `-app`, `spider`, `-progress`, `-p6-import`, `agent-spider`, `cpm-float-calendars`) are green on main with `AIRL_SPIDER_DIR` and `AIRL_SPIDER_MAP` set. The only SKIP is `spider-p6-import` (no P6 export mapped: `AIRL_SPIDER_P6_DIR` and `spider-p6-*` keys, so `spider-p6-corp00103` and `-xer` stay unmapped). The gates use the card tolerance of 0.5 h, which hides second-level drift, so `scripts/test-probe-realexp.mjs` (`npm run test:probe-realexp`) scores 16 CPM and 35 RSC exports at 0.5 s, plus tiny hand-built cases.
+
+- Found (cause a, fixed): on the 1 km road Productivity rows `DurPlan` is one second short of the scheduled duration (32.4322222222222 h = 116756 s; the dates show 116757 s). `DurPlanD` x `MeanWorkDay` is right. `networkFromSpider` now prefers it when it is within 1.01 s of `DurPlan`. Before: 1 to 3 s drift on the activity dates of the Productivity family. After: every activity date exact on all 51 keys.
+- Project row (cause b, harness): `obsCont` Fin is written to the minute (11:29:00 while the last activity ends 11:29:05), so the suite compares it truncated to the minute. Activity rows are never loosened.
+- The probe pack is unchanged by this fix (142 of 323 exact, no regression against the baseline).
+- Not run here: the proposed map-key review (`spider-client-b`, `-d`, `-e-findir`, keys ending `rsc` whose file is a CPM export) is listed in `.checkpoints/probe-realexp.md`; `spider.local.map.json` was not edited.
+
 ## Resume
 
 1. `git -C E:/devSchedule/wt-parity-probeharness log` on branch `parity/probeharness`; harness is `app/scripts/probe-parity.mjs`.
