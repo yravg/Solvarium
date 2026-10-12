@@ -317,7 +317,7 @@ export function spiderResourceFingerprint(project) {
 
 // Load (%) of one assigns row: 100 when nothing is stored. Spider's own JSON export of a Load 0 assignment has NO Load key and LoadPlan '0' (probes RSC09 / RSC40 / RSC41),
 // so an absent Load with LoadPlan 0 is 0 (it books nothing), the same as the .sprj decoder writes.
-export const spiderLoad = (r) => { const l = parseFloat(r.Load); return Number.isFinite(l) ? l : parseFloat(r.LoadPlan) === 0 ? 0 : 100; };
+export const spiderLoad = (r) => { const l = parseFloat(r.Load); return Number.isFinite(l) ? l : r.Load === '' || parseFloat(r.LoadPlan) === 0 ? 0 : 100; }; // a blank Load books nothing (LoadPlan 0)
 
 // Assignments whose load varies over time (Spider's `Variable = Yes`, on assigns and on the crew rows). source = a Spider export or the source kept on a project
 // (the reduce keeps Variable, NumberMin and LoadMin). `covered`: the RSC leveller books the range (spiderVariableLoad / spiderVarMin); the rest is levelled at Number x Load

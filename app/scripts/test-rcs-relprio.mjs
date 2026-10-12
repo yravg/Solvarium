@@ -78,10 +78,10 @@ await t('levelling: a file with f_PriorRelative levels D first with no option (h
 
 await t('record: kept with the version, travels with effective priority, re-run repeats it', () => {
   const O = { method: 'standard' }, on = levelWith(proj({ D: '1' }), O);
-  eq(on.h.app.calcState().level.priorityModel, { relative: { D: 1 } }, 'kept with the version record (engine form)');
+  eq(on.h.app.calcState().level.priorityModel, { relative: { D: 1 }, effective: false }, 'kept with the version record (engine form; effective is explicit, the engine default is ON)');
   on.h.app.spiderLevelRun({}); eq(DA(on.h.app.spiderRunOf(on.h.app.leveled)), D_FIRST, 're-run from the saved record repeats it');
-  eq(levelWith(proj({}), O).h.app.calcState().level.priorityModel, undefined, 'a project with no value saves no model');
-  eq(levelWith(proj({ D: '1' }), { ...O, effectivePriority: true }).h.app.calcState().level.priorityModel, { effective: true, relative: { D: 1 } }, 'effective + relative travel together');
+  eq(levelWith(proj({}), O).h.app.calcState().level.priorityModel, { effective: false }, 'a project with no value saves only the explicit effective flag');
+  eq(levelWith(proj({ D: '1' }), { ...O, effectivePriority: true }).h.app.calcState().level.priorityModel, { relative: { D: 1 }, effective: true }, 'effective + relative travel together');
   const h = headless(proj({ D: '1' }), { custom: true }); startLevel(h.api, O, {}); eq(DA(h.app.spiderRunOf(h.app.leveled)), D_FIRST, 'every run takes it, there is no option to clear');
 });
 
@@ -93,7 +93,7 @@ await t('RCS_SUPPORT flag is yes; Optimization / Optimization Plus (best of vari
   for (const method of ['optimization', 'optimizationPlus']) {
     const r = await levelAsync(proj({ D: '1' }), { method });
     eq(r.r && r.r.status, 'ok', method + ': levels');
-    eq(r.h.app.calcState().level.priorityModel, { relative: { D: 1 } }, method + ': the model is kept with the version');
+    eq(r.h.app.calcState().level.priorityModel, { relative: { D: 1 }, effective: false }, method + ': the model is kept with the version');
     eq(AD(r.run), DEFAULT, method + ': limit, the picked variant puts A first (relative priority does not lift D past A before P is placed)');
   }
 });
