@@ -238,7 +238,10 @@ function decodeRows(d, t, keyname) {
         LagUnit: b0 & 1 ? (b0 & 2 ? '% of volume' : 'Unit of volume') : (b0 & 2 ? 'Day' : 'Hour'), Severity: b0 & 4 ? 'Strict' : 'Not earlier than' };
       for (const [f, v] of Object.entries(mv)) if (!(f in row)) row[f] = v;
       row.f_Double = dbl ? 'Yes' : 'No';
-    } else if (keyname === 'assigns') row.Variable = rec.marker[0] & 0x02 ? 'Yes' : 'No';
+    } else if (keyname === 'assigns') {
+      row.Variable = rec.marker[0] & 0x02 ? 'Yes' : 'No';
+      if (!('Load' in row)) row.Load = '0'; // no Load stored: Spider reports LoadPlan 0 and the assignment books nothing (probes RSC09 / RSC40 / RSC41)
+    }
     if (row.DPH === undefined) delete row.DPH;
     for (const k of ['tag_1_5', 'tag_2_5', 'tag_19_5']) delete left[k];
     return { row, user, left, blob: blobInts(rec.blob), marker: rec.marker };

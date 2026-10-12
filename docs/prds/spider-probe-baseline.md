@@ -81,6 +81,25 @@ Harness-side decisions (cause c, documented in the code):
 Assumed rules (cause d) the harness states per probe in `assumed`: `MINPARALL Y` is not passed to the engine (engine default is the
 sequence rule; the 61 exact RSC probes use it, so it matches Spider on those); rows with reconstructed settings are flagged.
 
+## Group RSC A (RSC01..RSC22, branch `parity/probe-rscA`)
+
+Scope: 50 manifest rows. Before 26 exact, 8 mismatch, 16 skipped. After 34 exact, 0 mismatch, 16 skipped (12 `v26_material` duplicate rows, 4 OPTIM / OPTIMPLUS runs, cause c). Full pack with `--baseline`: no regression (323 rows: 142 exact before the group, 157 with this branch alone).
+Suite: `node scripts/test-probe-rscA.mjs` (`test:probe-rscA`): hand-built cases plus a pack part that SKIPs without the pack. Verified red without the fixes (25 of 32 checks fail), green with them.
+
+Fixed (a, Solvarium or import bug)
+- RSC09 (3 rows), RSC40 (rscB scope, now exact): a .sprj stores no `Load` tag when the load is 0, so the decode now writes `Load` 0 (`io/sprj.js`), and `readSpiderResourceModel` skips a demand of Load 0 (`spiderRsc.js`). Spider reports LoadPlan 0 and books nothing. RSC41 keeps a harness artefact: a zero-load assignment still counts in the resource span of `res.txt` (rscB).
+- RSC22, RSC39 (rscB scope, now exact): EarlyStart / EarlyFin of an ALAP-flagged activity in a levelled run are its CPM late dates (`spiderLevel.js` rows `cpmES` / `cpmEF`).
+- RSC05, also COST02 and COST04 `rsc_cost` / `rsc_costcomp` (first diff gone): of two logic links that fix the logic start at the same instant, Spider names the LAST one in the link table as the delay reason (`wLogic`, `spiderRsc.js`).
+- RSC20, RSC14, and the duration of CPM10 / CPM34 activity A: DPH Productivity has no stored `DurPlan`; duration = VolPlan / sum(Number x Prod x Load / 100) over the assignments (`network.js`). CPM10 and CPM34 stay mismatched for another reason (percent-of-volume lag, cpm group).
+
+Assumed (d), marked in code
+- RSC02: PRIOROPER Y means the Prior of an activity outranks the priority field. Only RSC02 separates the two readings in the pack (263 RSC-bearing rows run both ways, nothing else changes); the owner's earlier exports (spider-rsc-a..q) reproduce with Prior ignored and break with Prior first, so the engine default is unchanged. The harness passes `priorityModel.relative` (Prior per activity) when PRIOROPER is Y; `cleanPriorityModel` now keeps `relative` (opt-in, no app window sets it). RSC02's settings are `reconstructed (pipeline.sched_line)`.
+- RSC14: the two members of one skill pool are alternatives, so only the best one counts in the Productivity rate (Spider leaves the second member unbooked in `assign.txt`). One probe.
+- Load enters the Productivity rate (Load / 100): no probe has a load below 100.
+
+Exact but the option is not modelled (the probe does not discriminate, so it is no proof): RSC07 (SPLITDIS Y), RSC08 (WORKMIN Y), RSC18 (PRIORPHASE Y, phase values not passed).
+Open for the next session: the engine books both members of a skill pool whose rows both carry a Number (RSC14 shows R2 unbooked in Spider); a competing activity on R2 would expose it. `parity/varload` says it picks the pool member by Spider's rule, merge and re-test RSC14 then.
+
 ## Resume
 
 1. `git -C E:/devSchedule/wt-parity-probeharness log` on branch `parity/probeharness`; harness is `app/scripts/probe-parity.mjs`.

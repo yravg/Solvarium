@@ -252,11 +252,21 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   // [H] lower bound of a stretched (f_Adjusted) activity: workload at the highest load, WorkLoadPlan / (Number x LoadMin / 100) (see spiderDrag.js)
   const minDur = new Map();
   for (const r of sp.assigns || []) { const wl = nm(r.WorkLoadPlan); if (wl > 0) { const d = wl / ((nm(r.Number) || 1) * ((nm(r.LoadMin) || 100) / 100)); const c = String(r.OperCode); minDur.set(c, Math.max(minDur.get(c) || 0, d)); } }
+  // DPH Productivity: a .sprj stores the volume and the productivities, not the duration; Spider's duration is VolPlan / sum(Number x Prod x Load / 100) over the assignments
+  // (probes RSC20, CPM10, CPM34). The members of one skill pool are alternatives: ASSUMED the best one counts, not their sum (RSC14)
+  const poolOf = new Map(); for (const m of sp.resourcesSkillsCont || []) poolOf.set(String(m.ResCode), String(m.ResPoolCode));
+  const prodRate = new Map();
+  for (const r of sp.assigns || []) {
+    const p = nm(r.Prod); if (!(p > 0)) continue;
+    const c = String(r.OperCode), key = poolOf.has(String(r.ResCode)) ? 'pool ' + poolOf.get(String(r.ResCode)) : String(r.ResCode), v = p * (nm(r.Number) || 1) * ((r.Load === undefined || r.Load === '' ? 100 : nm(r.Load)) / 100);
+    const m = prodRate.get(c) || new Map(); m.set(key, key.startsWith('pool ') ? Math.max(m.get(key) || 0, v) : (m.get(key) || 0) + v); prodRate.set(c, m);
+  }
+  const prodDurH = (a) => { const m = prodRate.get(String(a.Code)), rate = m ? [...m.values()].reduce((x, y) => x + y, 0) : 0; return rate > 0 && nm(a.VolPlan) > 0 ? nm(a.VolPlan) / rate : null; };
   for (const a of usable) {
     const code = String(a.Code), dph = String(a.DPH || (a.DurPlan !== undefined ? 'Duration' : 'Milestone'));
     const cal = calOfAct(a);
     const cancelled = bs.cancelled.has(code);
-    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
+    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : dph === 'Productivity' && a.DurPlanD === undefined && prodDurH(a) != null ? prodDurH(a) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
     const factS = ms(a.FactStart), factF = ms(a.FactFin);
     let status = 'NotStart', actStart = null, actEnd = null, durU = Math.round(durH * U);
     const timed = dph === 'Duration' || dph === 'Productivity';
