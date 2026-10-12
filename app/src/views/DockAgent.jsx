@@ -1,0 +1,106 @@
+// The Agent pane of the right dock: the DOM and wording of docs/prds/four-panel-layout-mock.html (hello bubble, chat bubbles, Proposal box, three
+// suggestions, composer) over the app's own agent chat (v.agMsgs, v.onAgentSend, v.onAgentDecide). What the mock has no place for (steps, matches,
+// cards, feedback, templates, builder, audit, scenarios, summary) follows below the mock part, never removed.
+import React, { useEffect, useRef, useState } from 'react';
+import { tr } from '../i18n/index.js';
+import { editsProposedLine, estimatedImpactLine } from '../agent/wording.js';
+import { formatAgentTime } from '../agent/steps.js';
+import { pillLabels } from '../agent/mentions.js';
+import { canEdit, useRole } from '../projects/role.js';
+import { G } from '../workspace/shell/glyphs.jsx';
+import { Card } from '../workspace/shell/InspectorDock.jsx';
+import { InlineHashes, PillLabels, Markdown, ProcessingSteps, MatchRows } from './AgentBits.jsx';
+import MentionInput from './MentionInput.jsx';
+import ScheduleBuilder from './ScheduleBuilder.jsx';
+import AuditLogView from './AuditLogView.jsx';
+import LazyBoundary from './LazyBoundary.jsx';
+import { ProposalCard, MsgTools, RefChips, SpeedToggle, TemplatesCard, Thumbs } from './AgentTab.jsx';
+
+const AgentCards = React.lazy(() => import('./AgentCards.jsx'));
+const hash = (s) => (/\s/.test(s) ? '#"' + s + '"' : '#' + s);
+
+function Prop({ m, v, onDecide }) {
+  const p = m.proposal, pending = p.status === 'pending' && !p.expired, view = !canEdit(useRole());
+  const n = p.editCount != null ? p.editCount : (p.edits || []).length, impact = pending && p.impact ? estimatedImpactLine(p.impact, p.impact.unit || 'd') : '';
+  return (
+    <>
+      <div className="prop" data-testid="agent-proposal"><b>{tr('ws.dk.ag_prop')}</b>
+        <div className="dk-prop-t">{p.summary ? <InlineHashes text={p.summary} /> : editsProposedLine(n)}{impact ? ' ' + impact + (p.impact.finishLabel ? tr('agenttab.finish', { finishLabel: p.impact.finishLabel }) : '') : ''}</div>
+        <div className="dk-prop-b">
+          {pending && view ? <span className="dk-tag" data-testid="agent-view-only" title={tr('roles.viewer_tip')}>{tr('roles.view_only')}</span>
+            : pending && p.planOnly ? <span className="dk-tag" data-testid="agent-plan-only" title={tr('agenttab.plan_only_tip')}>{tr('agenttab.plan_only')}</span>
+            : pending ? <><button type="button" className="dk-btn sm pri" data-testid="agent-accept" title={tr('agenttab.accept_tip')} onClick={() => onDecide(p.t, true)}>{tr('agenttab.accept')}</button><button type="button" className="dk-btn sm" data-testid="agent-reject" onClick={() => onDecide(p.t, false)}>{tr('agenttab.reject')}</button></>
+              : <span className="dk-muted">{p.status === 'accepted' ? tr('agenttab.accept') : tr('agenttab.reject')}</span>}
+        </div>
+      </div>
+      <div className="dk-live mx"><ProposalCard p={p} onDecide={onDecide} onFocus={v.onAgMatchFocus} bare /></div>
+    </>
+  );
+}
+
+export default function DockAgent({ v, act, sampleId }) {
+  const [input, setInput] = useState(''), [tool, setTool] = useState(null), [building, setBuilding] = useState(false), [auditing, setAuditing] = useState(false), [summary, setSummary] = useState(false);
+  const inputRef = useRef(null), threadRef = useRef(null);
+  useEffect(() => { if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight; }, [v.agMsgs.length, v.agBusy]);
+  const seen = useRef(v.agDraftRev); // presets and "New" write the draft through v.agDraft
+  useEffect(() => { if (v.agDraftRev === seen.current) return; seen.current = v.agDraftRev; if (v.agDraft != null) { setInput(v.agDraft); inputRef.current?.focus(); } }, [v.agDraftRev]); // eslint-disable-line react-hooks/exhaustive-deps
+  const send = () => { const t = input.trim(); if (!t) return; setInput(''); v.onAgentSend(t); };
+  const ask = (t) => { setTool(null); v.onAgentSend(t); };
+  const groups = v.agEntityGroups || { activity: [], wbs: [], code: [] };
+  let wbsLabels; const labelsOf = () => wbsLabels || (wbsLabels = pillLabels(groups.wbs));
+  const id = act && act.id ? hash(act.id) : null; // the mock asks about a fixed sample activity first (#A14, the 14th) and about the selected one second
+  const qs = [sampleId && tr('ws.dk.ag_q1', { id: hash(sampleId) }), id && tr('ws.dk.ag_q2', { id }), tr('ws.dk.ag_q3')].filter(Boolean);
+  const scenarios = v.agScenarios || [], examples = v.agExamples || [];
+  return (
+    <>
+      <div className="dk-ascroll" ref={threadRef}>
+        <PillLabels.Provider value={labelsOf}>
+          <div className="dk-chat">
+            <div className="m">{tr('ws.dk.ag_hello')}</div>
+            {v.agMsgs.map(m => m.role === 'user' ? <div key={m.key} className="m me"><InlineHashes text={m.text} /></div> : (
+              <React.Fragment key={m.key}>
+                <div className="m"><Markdown text={m.text} nums={m.nums} onNum={v.onAgNum} /></div>
+                {m.proposal ? <Prop m={m} v={v} onDecide={v.onAgentDecide} /> : null}
+                <div className="dk-live mx">
+                  <span className="dk-muted">{m.agentLabel || tr('agenttab.schedule_agent')} {formatAgentTime(m.t, m.elapsedMs)}{m.mode && m.mode.startsWith('llm:') ? ' LLM' : ''}</span>
+                  <ProcessingSteps steps={m.steps} compact />
+                  <MatchRows groups={m.matchGroups} onFocus={v.onAgMatchFocus} />
+                  <LazyBoundary name="Cards"><AgentCards m={m} v={v} /></LazyBoundary>
+                  {m.scenarioLine ? <div>{tr('agenttab.created_scenario')} {m.scenarioLine}</div> : null}
+                  <Thumbs msgKey={m.key} vote={m.feedback} onFeedback={v.onAgentFeedback} />
+                  <RefChips refs={m.refs} />
+                  {m.text ? <MsgTools m={m} /> : null}
+                </div>
+              </React.Fragment>
+            ))}
+            {v.agBusy ? <div className="m" data-testid="agent-busy"><ProcessingSteps steps={v.agBusySteps} active compact />{v.agStream ? <div data-testid="agent-stream" aria-live="polite"><Markdown text={v.agStream} /></div> : null}</div> : null}
+            {v.agMsgs.length ? null : <div className="qs" data-testid="agent-inline-examples">{qs.map(q => <button type="button" key={q} onClick={() => ask(q)}>{q}</button>)}</div>}
+          </div>
+        </PillLabels.Provider>
+        <div className="dk-live">
+          <Card title={tr('ws.ag.menu')} testid="agent-top-menu">
+            <span className="dk-muted" style={{ color: v.agStatusColor }} data-testid="agent-status">{v.agStatus}</span>
+            <div className="dk-chips">
+              <button type="button" className="dk-btn sm" onClick={() => setTool(t => (t === 'examples' ? null : 'examples'))} aria-expanded={tool === 'examples'}>{tr('agenttab.try_examples')}</button>
+              <button type="button" className="dk-btn sm" onClick={() => setTool(t => (t === 'templates' ? null : 'templates'))} aria-expanded={tool === 'templates'}>{tr('agenttab.templates')}</button>
+              <button type="button" className="dk-btn sm" data-testid="agent-build" onClick={() => setBuilding(true)}>{tr('builder.open_btn')}</button>
+              <button type="button" className="dk-btn sm" data-testid="agent-audit" onClick={() => setAuditing(true)}>{tr('audit.open_btn')}</button>
+              <button type="button" className="dk-btn sm" data-testid="agent-summary-toggle" aria-expanded={summary} onClick={() => setSummary(s => !s)}>{tr('ws.ag.summary_link')}</button>
+              <SpeedToggle chat={v.agChat} dock />
+            </div>
+            {tool === 'examples' ? examples.map((ex, i) => <button type="button" key={i} className="dk-btn sm" onClick={() => ask(ex)}><InlineHashes text={ex} /></button>) : null}
+            {tool === 'templates' ? <TemplatesCard compact onSend={ask} onClose={() => setTool(null)} /> : null}
+            {summary && v.agSummary && v.agSummary() ? <pre className="dk-pre">{v.agSummary()}</pre> : null}
+            {scenarios.length ? <div className="dk-chips">{scenarios.map(s => <button type="button" key={s.key} className={'dk-chip' + (s.active ? ' on' : '')} onClick={s.onClick}>{s.name}</button>)}</div> : null}
+          </Card>
+        </div>
+      </div>
+      <div className="dk-comp ag" data-testid="agent-composer">
+        <MentionInput value={input} onChange={setInput} onSubmit={send} disabled={false} groups={groups} compact dock inputRef={inputRef} placeholder={tr('ws.dk.ag_ph')} />
+        <button type="button" className="dk-btn sm pri" data-testid="agent-send" onClick={send} disabled={v.agBusy} aria-label={tr('ws.ag.send')}><G n="chevu" s={14} /></button>
+      </div>
+      {building ? <ScheduleBuilder b={v.builder} onClose={() => setBuilding(false)} /> : null}
+      {auditing ? <AuditLogView project={v.agProjectCode} onClose={() => setAuditing(false)} /> : null}
+    </>
+  );
+}

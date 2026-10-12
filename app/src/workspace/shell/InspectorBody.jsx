@@ -10,16 +10,18 @@ import { problemCounts } from './problemsFeed.js';
 import { Chips, Histogram, stamp } from './bits.jsx';
 import * as I from '../logic/inspector.js';
 import * as H from '../logic/histogram.js';
-import { listTags, tagProject } from '../logic/schedulePage.js';
 import { DETAIL, nextDetail, codeRows, commitCode } from '../logic/inspectorDetail.js';
 import ActivityComments from './ActivityComments.jsx'; // FEAT-21: the organisation's comments on this activity
 import AgentTab from '../../views/AgentTab.jsx';
+import DockAgent from '../../views/DockAgent.jsx';
+import { Card, DAY, DockProps, DockWhy, DockNotes, DockTags, DockExpect, DockLoading, peopleOf, cpmFacts, tagsOf } from './InspectorDock.jsx';
+import { DockFilters, DockDisplay } from './DockFilters.jsx';
 import { CURVE_NAMES, setCurve } from '../logic/curves.js';
 import { propsOf, applyProps, activityState } from '../logic/activityProps.js';
 import { userFieldRows, setUserValue } from '../logic/userFields.js';
 
 // One editable field: commits on blur / Enter, Esc puts the old value back; a refused value shows its reason and changes nothing.
-function Edit({ app, id, field, value, label, type = 'text', suffix, testid, options }) {
+function Edit({ app, id, field, value, label, type = 'text', suffix, testid, options, hint, over }) {
   const [err, setErr] = useState('');
   const api = app.wsApi(), ro = api.role() === 'viewer';
   const commit = (raw, el) => {
@@ -31,8 +33,8 @@ function Edit({ app, id, field, value, label, type = 'text', suffix, testid, opt
     if (!res.ok) { setErr(res.error || tr('ws.insp.err_commit')); if (el) el.value = value; }
   };
   return (
-    <label className={'ws-ins-f' + (err ? ' bad' : '')}>
-      <span className="k">{label}</span>
+    <label className={'ws-ins-f' + (err ? ' bad' : '') + (over ? ' over' : '')}>
+      <span className="k" title={hint}>{label}</span>
       <span className="v">
         {options ? (
           <select value={value} disabled={ro} data-testid={testid} onChange={e => commit(e.target.value, e.target)}>{options.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
@@ -52,7 +54,7 @@ function Res({ app, id }) {
   const used = Object.keys(a.req || {}), free = (p.resources || []).filter(r => !used.includes(r.id));
   return (
     <div data-testid="insp-res">
-      {used.map(rid => { const r = (p.resources || []).find(x => x.id === rid); return <Edit key={rid} app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={(r ? r.name : rid) + ' (' + rid + ')'} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />; })}
+      {used.map(rid => { const r = (p.resources || []).find(x => x.id === rid); return <Edit key={rid} app={app} id={id} field={'req:' + rid} value={String(a.req[rid])} label={r ? r.name : rid} hint={rid} over={!!r && a.req[rid] > r.cap} type="number" suffix={r ? '/ ' + r.cap : ''} testid={'insp-req-' + rid} />; })}
       {free.length ? (
         <label className="ws-ins-f"><span className="k">{tr('ws.insp.add_resource')}</span>
           <span className="v"><select value="" disabled={api.role() === 'viewer'} data-testid="insp-add-res" onChange={e => { const r = I.editActivity(p, id, 'req:' + e.target.value, '1'); if (r.ok && !r.same) api.commit(r.project, r.label); }}><option value="">{'—'}</option>{free.map(r => <option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></span></label>
@@ -204,6 +206,41 @@ function Props({ app, id }) {
   );
 }
 
+// The docked Properties pane keeps the mock's four cards (InspectorDock.DockProps); what the mock has no place for follows here, collapsed:
+// more dates and cost (P6 dates, resource-constrained float, driving predecessor), the resource editor, Status, Links, Codes, UDFs and Full properties.
+const Row = ({ k, testid, cls = '', children }) => <div className="dk-f"><label>{k}</label><span className={'v ' + cls} data-testid={testid}>{children}</span></div>;
+function LiveCards({ app, id }) {
+  const f = activityFacts(app, id), p = app.project, api = app.wsApi(), links = I.linkRows(p, id);
+  if (!f) return null;
+  const cur = p.currency || '\u00a3', money = (x) => cur + Math.round(x).toLocaleString('en-GB'), cost = I.costRow(p, app._undo ? app._undo.project : null, id);
+  let drv = []; try { const wm = app.whyModel ? app.whyModel(id, 'start') : null; drv = wm ? wm.links.filter(l => l.drives) : []; } catch { drv = []; }
+  const more = f.p6 || f.rc || cost || drv.length;
+  return (
+    <>
+      {more ? <Card title={tr('ws.dk.c_more')} testid="insp-card-more">
+        {f.rc ? <Row k={tr('ws.insp.rcf')}>{f.rc}</Row> : null}
+        {f.p6 ? <Row k={tr('ws.p6d.start')} testid="insp-p6-start">{f.p6.start}</Row> : null}
+        {f.p6 ? <Row k={tr('ws.p6d.finish')} testid="insp-p6-finish" cls={f.p6.differs ? 'bad' : ''}>{f.p6.finish}{f.p6.differs ? <small data-testid="insp-p6-delta"> {f.p6.df.text}</small> : null}</Row> : null}
+        {f.p6 ? ['early', 'late', 'actual', 'remaining', 'planned'].filter(k => f.p6[k]).map(k => <Row key={k} k={tr('ws.p6d.' + k)} testid={'insp-p6-' + k}>{f.p6[k]}</Row>) : null}
+        {cost ? <Row k={tr('ws.insp.cost')} testid="insp-cost">{money(cost.now)}{cost.was !== null ? <small data-testid="insp-cost-was"> {tr('ws.insp.was', { v: money(cost.was) })}</small> : null}</Row> : null}
+        {drv.length ? <div className="dk-f" data-testid="insp-driving"><label>{tr('ws.insp.driving_pred')}</label><span className="v">{drv.map(l => <button type="button" key={l.id} className="dk-btn sm ghost" title={l.name} onClick={() => api.select([l.id])}>{l.id} {l.type}</button>)}</span></div> : null}
+      </Card> : null}
+      <Card title={tr('ws.dk.c_res_edit')} testid="insp-card-res-edit"><Res app={app} id={id} /></Card>
+      <Card title={tr('ws.insp.d_status')} testid="insp-card-status"><Status app={app} id={id} /></Card>
+      <Card title={tr('ws.insp.links')} testid="insp-card-links">
+        <div className="ws-ins-links" data-testid="insp-links">
+          <Preds app={app} id={id} />
+          {links.succs.length ? <div className="succ"><span className="k">{tr('ws.insp.successors')}</span> {links.succs.map(l => <button type="button" key={l.id} className="aid" title={l.name + ' (' + l.type + (l.lag ? (l.lag > 0 ? '+' : '') + l.lag : '') + ')'} onClick={() => api.select([l.id])}>{l.id}</button>)}</div> : null}
+        </div>
+      </Card>
+      <Card title={tr('ws.insp.d_codes')} testid="insp-card-codes"><Codes app={app} id={id} /></Card>
+      <Card title={tr('ws.insp.d_udfs')} testid="insp-card-udfs"><Udfs app={app} id={id} /></Card>
+      {api.role() === 'viewer' ? <div className="ws-ins-note">{tr('ws.insp.read_only')}</div> : null}
+      {app.wsFeature('F01') ? <button type="button" className="dk-btn sm mt" data-testid="insp-open-f01" onClick={() => app.wsOpen('F01', { id })}>{tr('ws.insp.full_properties')}</button> : null}
+    </>
+  );
+}
+
 // Why? reads the F53 explanation (state/whyView.js, workspace/logic/whyTrace.js) of the plan on screen: CPM, AIRL or Spider RSC rows.
 function Why({ app, id }) {
   const api = app.wsApi(), m = app.whyModel ? app.whyModel(id, 'start') : null;
@@ -223,12 +260,6 @@ function Why({ app, id }) {
     </div>
   );
 }
-
-// Who can be @mentioned: the users of the project's organisation (F74) and the resource names.
-export const peopleOf = (app) => {
-  const org = (app.wsApi().ext('F74') || {}).org, p = app.project;
-  return [...new Set([...((org && org.users) || []).map(u => u.name).filter(Boolean), ...((p && p.resources) || []).map(r => r.name || r.id)])];
-};
 
 function Notes({ app, id }) {
   const api = app.wsApi(), ext = api.ext('U04'), list = I.notesOf(ext, id), [text, setText] = useState(''), [sug, setSug] = useState(null), [hi, setHi] = useState(0), ta = useRef(null), ro = api.role() === 'viewer';
@@ -286,21 +317,6 @@ function Loading({ app, id }) {
   );
 }
 
-// GNT-013: the CPM dates of one activity on the day grid, in UTC ms (finish = its last day), null while it is not placed.
-const DAY = 86400000;
-const cpmFacts = (a, r, t0) => (a && r && r.S[a.id] !== undefined ? { dur: a.dur, start: t0 + r.S[a.id] * DAY, finish: t0 + (a.dur > 0 ? r.F[a.id] - 1 : r.F[a.id]) * DAY } : null);
-const tagCpm = new Map(); // version id : tag id : saved at -> the tag's activities and CPM, solved once per page
-function tagsOf(app, id) {
-  const act = app.projActive ? app.projActive() : null, store = app.projApi;
-  if (!act || !store) return null;
-  const cid = act.cutoff.id;
-  return listTags(store, cid).map(t => {
-    const key = cid + ':' + t.id + ':' + t.at;
-    if (!tagCpm.has(key)) { const tp = tagProject(store, app.E, cid, t.id); tagCpm.set(key, tp ? { byId: new Map(tp.project.activities.map(a => [a.id, a])), r: app.E.solveCPM(tp.project), t0: I.utcOf(tp.startDate) ?? app.startUTC() } : null); }
-    const c = tagCpm.get(key);
-    return { ...t, act: c ? cpmFacts(c.byId.get(id), c.r, c.t0) : null };
-  });
-}
 const signed = (n, u) => (n ? ' (' + (n > 0 ? '+' : '−') + Math.abs(n) + ' ' + u + ')' : '');
 
 function Tags({ app, id }) {
@@ -349,7 +365,8 @@ function Expect({ app, id }) {
   );
 }
 
-function Empty({ app }) {
+// The project summary and the next steps (the empty state of the floating window; in the dock it sits in a collapsed card below the mock's message).
+function NextSteps({ app }) {
   const P = usePanels(), p = app.project, over = overloadDays(app), pc = problemCounts(app), crit = criticalIds(app);
   const steps = I.nextSteps({ over, problems: pc.error + pc.warn, critical: crit.size, selected: 0 });
   const act = {
@@ -360,11 +377,30 @@ function Empty({ app }) {
     critical: () => app.showInGantt([...crit], tr('ws.insp.critical')),
   };
   return (
-    <div className="ws-ins-emptyst" data-testid="insp-empty">
+    <>
       <div className="sum"><b>{p ? p.name : ''}</b><span>{tr('ws.insp.sum', { n: p ? p.activities.length : 0, crit: crit.size })}</span></div>
       <div className="ws-ins-h">{tr('ws.insp.next')}</div>
       {steps.map(s => <button type="button" className="row" key={s.key} data-testid={'insp-step-' + s.key} onClick={act[s.key]}>{tr('ws.insp.step_' + s.key, { n: s.n })}</button>)}
-    </div>
+    </>
+  );
+}
+const Empty = ({ app }) => <div className="ws-ins-emptyst" data-testid="insp-empty"><NextSteps app={app} /></div>;
+
+// The dock pane with no activity to show (nothing, several, or a WBS row selected): the mock's `.empty` line in place of the body, and what the
+// live app offers here (project summary and next steps, the selected activities, the WBS row) in collapsed cards below it.
+function DockEmpty({ app, tab, ids }) {
+  const g = (app.state.gantt || {}).selGroup, wbs = ids.length ? null : g || null, p = app.project;
+  const inWbs = wbs ? p.activities.filter(a => a.wbs === wbs || (a.wbs || '').startsWith(wbs + ' / ')) : [], crit = wbs ? criticalIds(app) : null;
+  const msg = ids.length > 1 ? tr('ws.dk.sel_many', { n: ids.length }) : wbs ? tr('ws.dk.sel_wbs', { wbs: wbs.split(' / ').pop() }) : tr('ws.dk.sel_none');
+  return (
+    <>
+      <div className="dk-empty" data-testid={tab !== 'props' ? undefined : ids.length > 1 ? 'insp-multi' : 'insp-empty'}>{msg}</div>
+      <div className="dk-live">
+        {ids.length > 1 ? <Card title={tr('ws.insp.many', { n: ids.length })} testid="insp-card-many">{ids.slice(0, 40).map(x => { const a = p.activities.find(y => y.id === x); return <button type="button" className="dk-btn sm ghost" key={x} onClick={() => app.wsApi().select([x])}><b className="aid">{x}</b> {a ? a.name : ''}</button>; })}</Card> : null}
+        {wbs && inWbs.length ? <Card title={wbs} testid="insp-card-wbs"><div className="dk-muted">{tr('ws.insp.sum', { n: inWbs.length, crit: inWbs.filter(a => crit.has(a.id)).length })}</div></Card> : null}
+        {tab === 'props' ? <Card title={tr('ws.insp.next')} testid="insp-card-next"><NextSteps app={app} /></Card> : null}
+      </div>
+    </>
   );
 }
 
@@ -375,7 +411,7 @@ function useKeepSelection(app) {
   useEffect(() => {
     const ids = selectedIds(app), rev = app.state.editRev, p = prev.current;
     if (ids.length) prev.current = { ids, rev };
-    else if (rev !== p.rev && p.ids.length) { prev.current = { ids: p.ids, rev }; if (p.ids.every(x => app.project.activities.some(a => a.id === x))) app.wsApi().select(p.ids); }
+    else if (rev !== p.rev && p.ids.length) { prev.current = { ids: p.ids, rev }; if (app.project && p.ids.every(x => app.project.activities.some(a => a.id === x))) app.wsApi().select(p.ids); }
     else prev.current = { ids: [], rev };
   });
 }
@@ -400,12 +436,22 @@ function Detail({ app, id, tab, detail, primary = true }) {
   );
 }
 
-export default function InspectorBody({ app, v, tab, shownId, detail, primary = true }) {
+// docked = the dock's pane: the mock's cards (InspectorDock.jsx), no detail strip. The floating U04 window leaves it off and keeps the eleven-tab strip.
+const DockedProps = ({ app, id }) => <DockProps app={app} id={id} extra={<LiveCards app={app} id={id} />} />;
+const DOCKED = { props: DockedProps, why: DockWhy, notes: DockNotes, tags: DockTags, expect: DockExpect, loading: DockLoading };
+const selAct = (app, shownId) => { const sid = shownId || selectedIds(app)[0]; return sid ? app.project.activities.find(a => a.id === sid) || null : null; };
+export default function InspectorBody({ app, v, tab, shownId, detail, primary = true, docked = false }) {
   useKeepSelection(app);
-  if (tab === 'agent') return v ? <AgentTab v={v} compact /> : null; // the whole agent chat, needs no selected activity; the one home of the Gantt agent
+  if (!app.project) return null; // a project is being opened: nothing to show yet
+  // Filters, Display and Agent need no selected activity; the Agent is the one home of the Gantt agent chat.
+  if (docked && tab === 'filters') return <DockFilters app={app} />;
+  if (docked && tab === 'display') return <DockDisplay app={app} />;
+  if (tab === 'agent') return v ? (docked ? <DockAgent v={v} act={selAct(app, shownId)} sampleId={(app.project.activities[13] || {}).id} /> : <AgentTab v={v} compact act={selAct(app, shownId)} />) : null;
   const ids = selectedIds(app), id = shownId || ids[0] || null;
+  if (docked && ((ids.length > 1 && !shownId) || !id || !app.project.activities.some(x => x.id === id))) return <DockEmpty app={app} tab={tab} ids={shownId ? [] : ids} />;
   if (ids.length > 1 && !shownId) return <div className="ws-ins-multi" data-testid="insp-multi"><b>{tr('ws.insp.many', { n: ids.length })}</b>{ids.slice(0, 40).map(x => { const a = app.project.activities.find(y => y.id === x); return <button type="button" className="row" key={x} onClick={() => app.wsApi().select([x])}><b className="aid">{x}</b> {a ? a.name : ''}</button>; })}</div>;
   if (!id || !app.project || !app.project.activities.some(a => a.id === id)) return <Empty app={app} />;
+  if (docked && DOCKED[tab]) { const Body = DOCKED[tab]; return <Body app={app} id={id} />; }
   if (tab === 'loading') return <Loading app={app} id={id} />;
   return <Detail app={app} id={id} tab={tab} detail={detail} primary={primary} />;
 }

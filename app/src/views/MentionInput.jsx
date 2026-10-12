@@ -141,7 +141,7 @@ export function pickerList(groups, frag) {
   return out;
 }
 
-export default function MentionInput({ value, onChange, onSubmit, disabled, placeholder, groups, compact, inputRef, pickerBottom }) {
+export default function MentionInput({ value, onChange, onSubmit, disabled, placeholder, groups, compact, inputRef, pickerBottom, dock }) {
   const editorRef = useRef(null);
   const composing = useRef(false);
   const [frag, setFrag] = useState(null);   // null = picker closed
@@ -216,7 +216,7 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
     <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
       {atOpen && !open ? <AtPicker list={atList} active={atActive} onPick={pickAt} onHover={setAtActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
       {open ? <HashPicker groups={groups || {}} frag={frag} active={active} onPick={pick} onHover={setActive} bottom={pickerBottom != null ? pickerBottom : '100%'} /> : null}
-      {!value ? <div className="mention-placeholder" style={{ position: 'absolute', left: 12, top: 9, right: 12, fontSize: compact ? 12 : 12.5, color: '#9A9078', pointerEvents: 'none', lineHeight: 1.45, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{placeholder}</div> : null}
+      {!value ? <div className="mention-placeholder" style={{ position: 'absolute', left: compact ? 10 : 12, top: compact ? (dock ? 7 : 6) : 9, right: compact ? 10 : 12, fontSize: 12, color: '#9A9078', pointerEvents: 'none', lineHeight: 1.35, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{placeholder}</div> : null}
       <div
         ref={editorRef}
         className={'mention-editor' + (disabled ? ' disabled' : '')}
@@ -231,7 +231,7 @@ export default function MentionInput({ value, onChange, onSubmit, disabled, plac
         onCompositionStart={() => { composing.current = true; }}
         onCompositionEnd={() => { composing.current = false; emit(); }}
         onPaste={(ev) => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain')); }}
-        style={{ minHeight: compact ? 38 : 46, maxHeight: 140, overflowY: 'auto', fontSize: 12.5, lineHeight: 1.45, padding: '9px 12px', borderRadius: 8, border: '1px solid #D8CDB8', background: '#FFFDF6', color: '#16261F', outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+        style={{ minHeight: compact ? 30 : 46, maxHeight: 140, overflowY: 'auto', fontSize: 12, lineHeight: 1.35, padding: compact ? (dock ? '6px 9px' : '5px 9px') : '9px 12px', borderRadius: compact ? 9 : 8, border: '1px solid #D8CDB8', background: compact ? '#fff' : '#FFFDF6', color: '#16261F', outline: 'none', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
       />
     </div>
   );

@@ -1,78 +1,104 @@
-// Docked context inspector (U04), a Power-BI-style dock: any number of panes (Properties, Why?, Notes, Agent, Loading, Tags, Expectations) open side
-// by side, each one folds to a strip, closes and resizes on its left edge; the icon column on the right opens and closes them. The dock never takes
-// more than 45 % of the window: opening another pane folds the oldest to a strip. The content of a pane, InspectorBody, is a lazy chunk loaded
-// when the first pane is opened. Open with Alt+I.
+// Docked context inspector (U04), the mock's right dock (docs/prds/four-panel-layout-mock.html): nine panes (Filters, Display, Properties, Why?, Notes,
+// Agent, Loading, Tags, Expectations) open side by side, each one folds to a strip, closes and resizes on its left edge; the icon rail on the right
+// toggles them. The dock never takes more than 40 % of the window beside the 96 px the Gantt keeps: opening another pane folds the oldest to a strip.
+// The content of a pane, InspectorBody, is a lazy chunk loaded when the first pane is opened. Open with Alt+I.
 import React, { lazy, useEffect, useRef, useState } from 'react';
 import { tr } from '../../i18n/index.js';
+import { openHelp } from '../../help/open.js';
 import { G } from './glyphs.jsx';
 import { usePanels, selectedIds } from './adapter.js';
 import { LazyBody } from './LazyBody.jsx';
-import { INSP_TABS, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes } from '../logic/panels.js';
+import { useBus } from '../components/useBus.js';
+import { INSP_PANES, INSP_W, INSP_KEYS, PANE_FOLD, togglePane, fitPanes, paneW } from '../logic/panels.js';
+import { dockCount } from '../logic/dockFilter.js';
 import * as I from '../logic/inspector.js';
 
 const InspectorBody = lazy(() => import('./InspectorBody.jsx'));
-const TAB_ICON = { props: 'rows', why: 'help', notes: 'plan', agent: 'automation', loading: 'resources', tags: 'pin', expect: 'check' };
-const TAB_KEY = { props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading', tags: 'ws.insp.tab_tags', expect: 'ws.insp.tab_expect' };
-const SHARE = 0.45; // the dock's share of the window width
+const PANE_ICON = { filters: 'filter', display: 'display', props: 'sliders', why: 'route', notes: 'note', agent: 'spark', loading: 'bars', tags: 'tag', expect: 'check' };
+export const PANE_KEY = { filters: 'ws.insp.filters', display: 'ws.insp.display', props: 'ws.insp.tab_props', why: 'ws.insp.tab_why', notes: 'ws.insp.tab_notes', agent: 'ws.insp.tab_agent', loading: 'ws.insp.tab_loading', tags: 'ws.insp.tab_tags', expect: 'ws.insp.tab_expect' };
+const OF_ACT = ['props', 'why', 'notes', 'loading', 'tags', 'expect']; // the panes about the selected activity: its id sits in the header
+const BODY_ID = { props: 'insp-props', notes: 'insp-notes', expect: 'insp-expect', tags: 'insp-tags' };
 export default function InspectorPanel({ app, v }) {
-  const P = usePanels(), st = P.get('insp'), view = app.state.tab, mem = P.view('insp', view);
+  const P = usePanels(), st = P.get('insp'), view = app.state.tab, mem = P.view('insp', view), [fdef] = useBus('filterDef', null);
   const focus = st.panes.includes(mem.tab) ? mem.tab : st.panes[st.panes.length - 1];
-  const [live, setLive] = useState(null), [vw, setVw] = useState(typeof window === 'undefined' ? 1600 : window.innerWidth), startX = useRef(0);
+  const [live, setLive] = useState(null), [vw, setVw] = useState(typeof window === 'undefined' ? 1600 : window.innerWidth), [pmenu, setPmenu] = useState(null), startX = useRef(0), panesBtn = useRef(null);
+  useEffect(() => { app._wsPanesMenu = () => setPmenu(cur => { if (cur) return null; const r = panesBtn.current && panesBtn.current.getBoundingClientRect(); return r ? { top: Math.max(8, Math.min(r.top, window.innerHeight - 580)), right: window.innerWidth - r.left + 6 } : { top: 200, right: 54 }; }); return () => { app._wsPanesMenu = null; }; }, [app]);
+  useEffect(() => {
+    if (!pmenu) return undefined;
+    const off = (e) => { if (!e.target.closest || !e.target.closest('[data-testid="insp-panes-menu"], [data-testid="insp-panes"]')) setPmenu(null); }, esc = (e) => { if (e.key === 'Escape') setPmenu(null); };
+    window.addEventListener('pointerdown', off); window.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('pointerdown', off); window.removeEventListener('keydown', esc); };
+  }, [pmenu]);
   useEffect(() => { const f = () => setVw(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  const fold = fitPanes(st, Math.round(vw * SHARE));
-  useEffect(() => { if (st.open && fold.join() !== st.fold.join()) P.patch('insp', { fold }); });
+  const avail = Math.max(0, Math.round((vw - 96) * 0.4)); // the mock's fit(): 40 % of the window less the 96 px the Gantt keeps
+  const fold = fitPanes(st, avail);
+  useEffect(() => {
+    if (!st.open || live || fold.join() === st.fold.join()) return;
+    fold.filter(k => !st.fold.includes(k)).forEach(k => app.toastNote(tr('ws.dk.fit_note', { name: tr(PANE_KEY[k]) }))); // the mock's notice on an automatic fold
+    P.patch('insp', { fold });
+  });
   const ids = selectedIds(app), shown = st.pinned && st.pinId ? st.pinId : ids[0] || null;
-  if (!st.open) return null;
-  if (st.folded) {
-    return (
-      <button type="button" className="rail-stub ws-insp-strip" data-testid="insp-strip" title={tr('ws.insp.unfold')} aria-label={tr('ws.insp.unfold')} onClick={() => P.patch('insp', { folded: false })} style={{ width: 28 }}>
-        <span>{'‹'}</span><span className="rail-stub-lbl">{tr('ws.insp.title').toUpperCase() + (shown ? ' · ' + shown : '')}</span>
-      </button>
-    );
-  }
-  const wOf = (k) => (live && live.k === k ? live.w : st.pw[k] || st.w);
+  const notesN = shown ? I.notesOf(app.wsApi().ext('U04'), shown).length : 0, filtersN = dockCount(fdef);
+  const isOpen = (k) => st.open && st.panes.includes(k);
+  // an open pane (folded or not) closes; a closed one opens as the newest, alone when the dock was closed (the mock: nothing else comes back with it)
+  const click = (k) => { if (isOpen(k)) { P.patch('insp', togglePane(st, k)); return; } if (!st.open) P.patch('insp', { panes: [k], fold: [] }); P.patchView('insp', view, { tab: k }); P.patch('insp', { open: true, folded: false }); };
+  useEffect(() => { app._wsPaneToggle = (n) => click(INSP_PANES[n - 1]); return () => { app._wsPaneToggle = null; }; }); // Alt+1..9 from the keyboard (shell/keys.js): the same toggle as the rail button
+  const icons = (
+    <div className="ws-insp-icons" role="toolbar" aria-orientation="vertical" aria-label={tr('ws.insp.panes')}>
+      {INSP_PANES.map(k => {
+        const n = k === 'notes' ? notesN : k === 'filters' ? filtersN : 0, on = isOpen(k) && !fold.includes(k), name = tr(PANE_KEY[k]);
+        return <button type="button" key={k} className={'ib' + (on ? ' on' : isOpen(k) ? ' fold' : '')} aria-pressed={on ? 'true' : 'false'} aria-selected={k === focus ? 'true' : 'false'} title={isOpen(k) ? tr('ws.insp.open_close', { name }) : name} aria-label={name + (n ? ' ' + n : '')} data-testid={'insp-tab-' + k} onClick={() => click(k)}><G n={PANE_ICON[k]} s={19} />{n ? <b className="bd nt" data-testid={'insp-badge-' + k}>{n}</b> : null}</button>;
+      })}
+      <span className="hr" />
+      <button type="button" ref={panesBtn} className={'ib' + (pmenu ? ' on' : '')} title={tr('ws.dk.panes_menu')} aria-label={tr('ws.insp.panes_short')} aria-expanded={pmenu ? 'true' : 'false'} data-testid="insp-panes" onClick={() => app._wsPanesMenu && app._wsPanesMenu()}><G n="panes" s={19} /></button>
+      <span className="grow" />
+      <button type="button" className="ib" title={tr('ws.dk.help')} aria-label={tr('ws.dk.help')} data-testid="insp-help" onClick={() => openHelp('help')}><G n="help" s={19} /></button>
+      {pmenu ? <div className="ws-ctx ws-pmenu" role="menu" data-testid="insp-panes-menu" style={{ position: 'fixed', top: pmenu.top, right: pmenu.right, zIndex: 80 }} onPointerDown={e => e.stopPropagation()}>
+        <div className="hd">{tr('ws.insp.panes_cap')}</div>
+        {INSP_PANES.map((k, i) => {
+          const key = Object.keys(INSP_KEYS).find(x => INSP_KEYS[x] === k);
+          return <button type="button" key={k} role="menuitemcheckbox" aria-checked={isOpen(k) ? 'true' : 'false'} title={tr('ws.dk.pm_keys', { n: i + 1 }) + (key ? ' · Ctrl+Alt+' + key : '')} data-testid={'insp-pm-' + k} onClick={() => { click(k); setPmenu(null); }}><span className="ck">{isOpen(k) ? <G n="check" s={13} /> : null}</span><G n={PANE_ICON[k]} s={14} /> {tr(PANE_KEY[k])}<span className="kb">{'Alt+' + (i + 1)}</span></button>;
+        })}
+        <hr />
+        <button type="button" role="menuitem" data-testid="insp-fold-all" onClick={() => { P.patch('insp', { open: true, folded: false, fold: st.panes.slice() }); setPmenu(null); }}><G n="chevr" s={14} /> {tr('ws.insp.fold_all')}</button>
+        <button type="button" role="menuitem" data-testid="insp-close" onClick={() => { P.patch('insp', { open: false }); setPmenu(null); }}><G n="x" s={14} /> {tr('ws.insp.close_all')}</button>
+        {st.open ? <>
+          <hr />
+          <button type="button" role="menuitemcheckbox" aria-checked={st.pinned ? 'true' : 'false'} data-testid="insp-pin" onClick={() => { P.patch('insp', st.pinned ? { pinned: false, pinId: '' } : { pinned: true, pinId: shown || '' }); setPmenu(null); }}><span className="ck">{st.pinned ? <G n="check" s={13} /> : null}</span><G n="pin" s={14} /> {tr('ws.insp.pin')}</button>
+          <button type="button" role="menuitem" data-testid="insp-detach" onClick={() => { P.patch('insp', { open: false }); setPmenu(null); app.wsOpen('U04'); }}><span className="ck" /><G n="float" s={14} /> {tr('ws.insp.detach')}</button>
+        </> : null}
+      </div> : null}
+    </div>
+  );
+  if (!st.open) return <aside className="ws-insp ws-insp-closed" data-testid="insp-panel" aria-label={tr('ws.insp.title')}>{icons}</aside>;
+  const wOf = (k) => (live && live.k === k ? live.w : paneW(st, k));
   const split = (k) => (e) => {
     e.preventDefault(); startX.current = e.clientX; const base = wOf(k); let cur = base;
     const mv = (ev) => { cur = Math.max(INSP_W[0], Math.min(INSP_W[1], base - (ev.clientX - startX.current))); setLive({ k, w: cur }); };
     const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); setLive(null); P.patch('insp', { pw: { ...st.pw, [k]: cur } }); };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   };
-  const detach = () => { P.patch('insp', { open: false }); app.wsOpen('U04'); };
-  const pin = () => P.patch('insp', st.pinned ? { pinned: false, pinId: '' } : { pinned: true, pinId: shown || '' });
-  const click = (k) => { if (!st.panes.includes(k) || k !== focus) { P.patchView('insp', view, { tab: k }); P.patch('insp', { open: true, folded: false }); return; } P.patch('insp', togglePane(st, k)); };
   const unfold = (k) => P.patchView('insp', view, { tab: k }); // brings it back as the newest pane (the oldest folds if there is no room)
-  const order = INSP_TABS.filter(k => st.panes.includes(k)), firstOpen = order.find(k => !fold.includes(k));
-  const notesN = shown ? I.notesOf(app.wsApi().ext('U04'), shown).length : 0;
+  const order = INSP_PANES.filter(k => st.panes.includes(k)), firstOpen = order.find(k => !fold.includes(k));
+  const pinned = st.pinned && st.pinId ? st.pinId : null, one = !!shown && (ids.length <= 1 || !!pinned) && !!app.project && app.project.activities.some(a => a.id === shown); // a body shows an activity only for one selection
   return (
     <aside className="ws-insp" data-testid="insp-panel" aria-label={tr('ws.insp.title')} data-tab={focus} data-panes={order.join(',')}>
       {order.map(k => (fold.includes(k) ? (
-        <button type="button" key={k} className="ws-insp-fstrip" data-testid={'insp-fstrip-' + k} style={{ width: PANE_FOLD }} title={tr('ws.insp.unfold_pane', { name: tr(TAB_KEY[k]) })} aria-label={tr('ws.insp.unfold_pane', { name: tr(TAB_KEY[k]) })} onClick={() => unfold(k)}>
-          <G n={TAB_ICON[k]} s={15} /><span className="lbl">{tr(TAB_KEY[k])}</span>
+        <button type="button" key={k} className="ws-insp-fstrip" data-testid={'insp-fstrip-' + k} title={tr('ws.insp.unfold_pane', { name: tr(PANE_KEY[k]) })} aria-label={tr('ws.insp.unfold_pane', { name: tr(PANE_KEY[k]) })} onClick={() => unfold(k)}>
+          <G n={PANE_ICON[k]} s={16} /><span className="lbl">{tr(PANE_KEY[k])}</span><span className="ch"><G n="chevl" s={14} /></span>
         </button>
       ) : (
-        <section key={k} className={'ws-insp-pane' + (k === focus ? ' focus' : '')} style={{ width: wOf(k) }} data-testid={'insp-pane-' + k} aria-label={tr(TAB_KEY[k])}>
+        <div key={k} role="region" className={'ws-insp-pane' + (k === focus ? ' focus' : '')} style={{ width: wOf(k) }} data-testid={'insp-pane-' + k} aria-label={tr(PANE_KEY[k])}>
           <div className="ws-insp-split" onPointerDown={split(k)} role="separator" aria-orientation="vertical" aria-label={tr('ws.insp.resize')} data-testid={k === firstOpen ? 'insp-split' : 'insp-split-' + k} />
-          <div className="ws-insp-main">
-            <div className="ws-pan-hd">
-              <span className="ttl">{tr(TAB_KEY[k])}{shown ? ' · ' + shown : ''}</span>
-              {order.length > 1 ? <button type="button" className="ib" title={tr('ws.insp.fold_pane')} aria-label={tr('ws.insp.fold_pane')} data-testid={'insp-pane-fold-' + k} onClick={() => P.patch('insp', { fold: [...st.fold.filter(x => x !== k), k] })}><G n="right" s={14} /></button> : null}
-              <button type="button" className="ib" title={tr('ws.insp.close_pane')} aria-label={tr('ws.insp.close_pane')} data-testid={'insp-pane-close-' + k} onClick={() => P.patch('insp', togglePane(st, k))}><G n="close" s={14} /></button>
-            </div>
-            <div className="ws-insp-body"><LazyBody name={tr('ws.insp.title')}><InspectorBody app={app} v={v} tab={k} shownId={st.pinned && st.pinId ? st.pinId : null} primary={k === focus} /></LazyBody></div>
+          <div className="ws-pan-hd">
+            <div className="ttl"><G n={PANE_ICON[k]} s={15} />{tr(PANE_KEY[k])}{OF_ACT.includes(k) && one ? <em>{shown}</em> : null}</div>
+            <button type="button" className="ib" title={tr('ws.dk.fold')} aria-label={tr('ws.dk.fold')} data-testid={'insp-pane-fold-' + k} onClick={() => P.patch('insp', { fold: [...fold.filter(x => x !== k), k] })}><G n="chevr" s={14} /></button>
+            <button type="button" className="ib" title={tr('ws.dk.close')} aria-label={tr('ws.dk.close')} data-testid={'insp-pane-close-' + k} onClick={() => P.patch('insp', togglePane(st, k))}><G n="x" s={14} /></button>
           </div>
-        </section>
+          <div className={'ws-insp-body' + (k === 'agent' ? ' agent' : '')} data-testid={one ? BODY_ID[k] : undefined}><LazyBody name={tr('ws.insp.title')}><InspectorBody app={app} v={v} tab={k} shownId={pinned} primary={k === focus} docked /></LazyBody></div>
+        </div>
       )))}
-      <div className="ws-insp-icons" role="toolbar" aria-orientation="vertical" aria-label={tr('ws.insp.panes')}>
-        {INSP_TABS.map(k => {
-          const key = Object.keys(INSP_KEYS).find(x => INSP_KEYS[x] === k), n = k === 'notes' ? notesN : 0, on = st.panes.includes(k);
-          return <button type="button" key={k} className={'ib' + (on ? ' on' : '')} aria-pressed={on ? 'true' : 'false'} aria-selected={k === focus ? 'true' : 'false'} title={tr(TAB_KEY[k]) + (key ? ' \u00b7 Ctrl+Alt+' + key : '')} aria-label={tr(TAB_KEY[k]) + (n ? ' ' + n : '')} data-testid={'insp-tab-' + k} onClick={() => click(k)}><G n={TAB_ICON[k]} s={15} />{n ? <b className="bd nt" data-testid="insp-badge-notes">{n}</b> : null}</button>;
-        })}
-        <span className="grow" />
-        <button type="button" className={'ib' + (st.pinned ? ' on' : '')} title={tr('ws.insp.pin')} aria-label={tr('ws.insp.pin')} aria-pressed={st.pinned ? 'true' : 'false'} data-testid="insp-pin" onClick={pin}><G n="pin" s={14} /></button>
-        <button type="button" className="ib" title={tr('ws.insp.detach')} aria-label={tr('ws.insp.detach')} data-testid="insp-detach" onClick={detach}><G n="float" s={14} /></button>
-        <button type="button" className="ib" title={tr('ws.insp.fold')} aria-label={tr('ws.insp.fold')} data-testid="insp-fold" onClick={() => P.patch('insp', { folded: true })}><G n="right" s={14} /></button>
-        <button type="button" className="ib" title={tr('ws.nav.close')} aria-label={tr('ws.nav.close')} data-testid="insp-close" onClick={() => P.patch('insp', { open: false })}><G n="close" s={14} /></button>
-      </div>
+      {icons}
     </aside>
   );
 }

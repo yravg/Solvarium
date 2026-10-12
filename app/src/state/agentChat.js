@@ -35,6 +35,7 @@ import { finishDayOf } from '../util/finishDay.js';
 import { routeMention, answerAsAgent, memoryLabel } from '../agent/rosterChat.js';
 import { ROSTER, packInfo, rosterText } from '../agent/roster.js';
 import { getLocale } from '../i18n/index.js';
+import { readReplySpeed, writeReplySpeed } from '../agent/replySpeed.js';
 
 // Schedule-agent answers that have an analysis screen behind them get a chip that opens it.
 const SCREEN_OF = {
@@ -131,7 +132,9 @@ export const agentChatActions = {
       const an = await this.agentAnalysis(msg, q);
       if (an) { await this.agentReply(an); return; }
       const ag = this.state.agent;
-      if (ag.model && ag.model.on && providerReady(activeProvider(ag.model))) {
+      // Fast reply: when the rules already find an edit or a query, answer from them below and skip the model (slow, the default, asks it first)
+      const rulesFirst = this.agentReplySpeed() === 'fast' && (!!q || Agent.resolveEditIntent(p, msg, null, null, { startDate: this.state.startDate }).kind !== 'unknown');
+      if (!rulesFirst && ag.model && ag.model.on && providerReady(activeProvider(ag.model))) {
         const prov = activeProvider(ag.model);
         gate('propose_edits');
         try {
@@ -497,6 +500,8 @@ export const agentChatActions = {
     if (this.state.dcma) this.runDcmaChecks();
   },
   // ---------- AGT-003 Agent auto-apply (agent/autoApply.js): a per-user setting, 'accept' (default) | 'auto' ----------
+  agentReplySpeed() { return (this.state.agent && this.state.agent.speed) || readReplySpeed(); },
+  agentSpeedSet(speed) { writeReplySpeed(speed); this.setState(s => ({ agent: { ...s.agent, speed: readReplySpeed() } })); },
   agentApplyMode() { return (this.state.agent && this.state.agent.applyMode) || readApplyMode(); },
   agentApplySet(applyMode) { writeApplyMode(applyMode); this.setState(s => ({ agent: { ...s.agent, applyMode: readApplyMode() } })); },
   // Called by agentReply after every proposal lands on the thread. In auto mode a valid Agent-mode proposal is applied through agentDecide,
@@ -553,6 +558,7 @@ export const agentChatActions = {
           onModel: (model) => this.agentModelSet({ provider: { id: prov.id, model } }),
           mode: ag.chatMode || 'agent', onMode: (chatMode) => this.setState(s => ({ agent: { ...s.agent, chatMode } })),
           apply: this.agentApplyMode(), onApply: (v) => this.agentApplySet(v), // AGT-003
+          speed: this.agentReplySpeed(), onSpeed: (v) => this.agentSpeedSet(v),
         };
       })(),
       onAgOpenModels: () => this.setState({ tab: 'models' }),
