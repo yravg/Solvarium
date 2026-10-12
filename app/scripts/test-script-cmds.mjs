@@ -300,7 +300,7 @@ await t('PROJSETSCHED: every key is checked, nothing is kept from a refused stat
   }
   const s = spSess(true); const r = s.run('PROJSETSCHED (TYPE : PREVVER, PRIORPHASE : y, WORKMINDUR : 3);');
   eq([s.state.sched.TYPE, s.state.sched.PRIORPHASE, s.state.sched.WORKMINDUR], ['PREVVERSION', 'Y', 3], 'PREVVER (the spelling of the Spider text) is PREVVERSION, Y / N are upper case, WORKMINDUR is a number');
-  ok(r.exit === 1 && /WORKMINDUR/.test(msg(r)), 'WORKMINDUR above 0 has no engine behind it: kept, and the run warns');
+  ok(!/WORKMINDUR/.test(msg(r)), 'WORKMINDUR sets the F69 work-interruption option (parity/final: wave 1 engine, wave 2 script): kept, no warning about it');
   eq(entryOf('PROJSETSCHED').status, 'implemented', 'registry: implemented');
 });
 
@@ -406,7 +406,7 @@ await t('PROJSETSCHED on the day grid: what the engine has runs, what it has not
   const w = day('PROJSETSCHED (MINPARALL : Y, PRIORPHASE : Y, PRIOROPER : Y);').r;
   ok(w.exit === 1 && /MINPARALL/.test(msg(w)) && /PRIORPHASE/.test(msg(w)) && /PRIOROPER/.test(msg(w)), 'MINPARALL, PRIORPHASE, PRIOROPER are Spider-profile options: kept, and the run says they are not applied');
   const k = day('PROJSETSCHED (SPLITDIS : Y, WORKMINDUR : 4, IGNFACTLINK : Y, PRIORPOOL : P1);').r;
-  ok(k.exit === 1 && /SPLITDIS/.test(msg(k)) && /WORKMINDUR/.test(msg(k)) && /IGNFACTLINK/.test(msg(k)) && /PRIORPOOL/.test(msg(k)), 'switches without an engine behind them are named, not hidden in a note');
+  ok(k.exit === 1 && !/SPLITDIS|WORKMINDUR/.test(msg(k)) && /IGNFACTLINK/.test(msg(k)) && /PRIORPOOL/.test(msg(k)), 'SPLITDIS / WORKMINDUR set the F69 option; the switches without an engine behind them are named, not hidden in a note');
   const off = day('PROJSETSCHED (SPLITDIS : N, WORKMINDUR : 0, DETAIL : N);').r;
   eq(off.exit, 0, 'the same keys switched off change nothing and need no warning');
 });
