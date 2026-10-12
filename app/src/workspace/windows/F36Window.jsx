@@ -28,7 +28,7 @@ export default function F36Window({ api, props }) {
   const [chip, setChip] = React.useState('all');
   const [onlyMoved, setOnlyMoved] = React.useState(true);
   const [create, setCreate] = React.useState(false);
-  const swap = !!rec.swap, settings = rec.fields || C.defaultFieldSettings();
+  const swap = !!rec.swap, settings = { ...C.defaultFieldSettings(), ...rec.fields };
   React.useEffect(() => { app.projLoad && app.projLoad(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [blSlot, setBlSlot] = React.useState('project'); // FEAT-08: project, contract or last-period baseline

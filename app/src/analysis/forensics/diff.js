@@ -4,11 +4,12 @@
 import { rowsCsv, rowsMd } from './xlsx.js';
 import { prep, optionsOf, progressMode, optionChanges, finishIso, startIso, dataDateIso, finishActivity, tfWd, wdDiff, fin, sta, sgn, isLOE } from './rev.js';
 import { printPage, escHtml } from './print.js';
+import { TABLES, TABLE_CATS, diffTables } from './diffTables.js';
 
 export const MIP_DIFF = 'MIP 3.3';
 export const CATS = [
   ['rollup', 'Project rollup'], ['activities', 'Activities'], ['resources', 'Resources'], ['relationships', 'Relationships'], ['calendars', 'Calendars'],
-  ['lags', 'Leads & lags'], ['general', 'General'], ['inputs', 'Inputs'], ['outputs', 'Outputs'],
+  ['lags', 'Leads & lags'], ['general', 'General'], ['inputs', 'Inputs'], ['outputs', 'Outputs'], ...TABLE_CATS,
 ];
 export const CAT_LABEL = Object.fromEntries(CATS);
 
@@ -30,6 +31,7 @@ export const FIELDS = [
   { key: 'EF', cat: 'outputs', label: 'Early finish' },
   { key: 'TF', cat: 'outputs', label: 'Total float' },
   { key: 'crit', cat: 'outputs', label: 'Critical' },
+  ...TABLES.map(t => ({ key: t.key, cat: t.cat, label: t.label })), // W-42: one switch per object table (diffTables.js)
 ];
 // US-FC01 chips: the change types the analyst filters by. A row belongs to at most one chip.
 // Added / Deleted = activities; links that appear or go are Logic. Data date, calendar and option changes have no chip.
@@ -37,7 +39,7 @@ export const CHIPS = [['added', 'Added'], ['deleted', 'Deleted'], ['duration', '
 export function chipOf(r) {
   if (r.cat === 'activities' && (r.field === 'Added' || r.field === 'Deleted')) return r.field.toLowerCase();
   if (r.cat === 'relationships' || r.cat === 'lags') return 'logic';
-  if (r.cat === 'resources') return 'resource';
+  if (r.cat === 'resources' || r.cat === 'resperiods') return 'resource';
   const f = r.fkey || '', t = r.field || '';
   if (f === 'dur' || f === 'remain' || /duration$/i.test(t)) return 'duration';
   if (f === 'cstr' || f === 'cstr2' || /constraint$/i.test(t)) return 'constraint';
@@ -148,6 +150,9 @@ export function diffRevisions(A0, B0, settings = defaultFieldSettings()) {
     const isoA = new Set((a.exceptions || []).map(t => addIso(A, t))), added = (b.exceptions || []).map(t => addIso(B, t)).filter(d => !isoA.has(d));
     if (nA !== nB || added.length) push({ cat: 'calendars', id, item: b.name, field: 'Non-work days', a: String(nA), b: String(nB), note: added.length ? '+ ' + added.slice(0, 2).map(d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4)).join(', ') + (added.length > 2 ? ' …' : '') : '' });
   }
+
+  // ---- object tables: resource periods, overtime, cost and material tables (W-42)
+  diffTables(A.project, B.project, on, push);
 
   // ---- project rollup
   const fa = finishActivity(A), fb = finishActivity(B), pfA = finishIso(A, fa), pfB = finishIso(B, fb);
