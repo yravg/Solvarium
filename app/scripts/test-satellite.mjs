@@ -91,6 +91,13 @@ t('levelled plan for the app: pieces of the satellite feed the Gantt cut', () =>
   ok(!SP.spiderToProject(file({ ham: { f_IsSatellite: 'No' } })).project.activities.find(x => x.id === 'H').satellite, 'No: no flag');
 });
 
+t('imported project: the reduced source keeps f_IsSatellite, so the leveller still gives the satellite its main\'s pieces', () => {
+  const src = SP.spiderToProject(file()).project.spiderSource, net = NW.networkFromSpider(src), hi = net.tasks.findIndex(q => q.code === 'H'), xi = net.tasks.findIndex(q => q.code === 'X');
+  ok(net.tasks[hi].satellite === true && net.tasks[hi].main === xi, 'the net of the carried source names the main');
+  const yi = net.tasks.findIndex(q => q.code === 'Y'), r = RSC.solveSpiderRsc(net, RSC.readSpiderResourceModel(src), { priorityValues: net.tasks.map((_, i) => (i === yi ? 0 : 1)) });
+  eq(segs(r.pieces[hi]), ['01-01 08:00-12:00', '01-01 13:00-17:00', '01-03 08:00-12:00', '01-03 13:00-17:00'], 'H has the pieces of X after the import');
+});
+
 t('day grid: a satellite follows the planned stage pauses of its main on the Gantt', () => {
   const p0 = E.buildConstruction();
   const p1 = IN.setStages(p0, 'A12', [{ pct: 50, lag: 2 }, { pct: 50, lag: 0 }]).project;

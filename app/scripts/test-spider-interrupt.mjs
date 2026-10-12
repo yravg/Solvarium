@@ -89,6 +89,23 @@ t('stages: the resource is free during the lags; a conflicting piece moves the p
   eq(NW.networkFromSpider(file({ stages: stageRows('X', [[100, 0]]) })).tasks.find(q => q.code === 'X').stages, undefined, 'one stage: nothing to interrupt');
 });
 
+// a stage whose share rounds to zero units works nothing: the pattern starts at the next stage, no crash
+t('stages: a non-final stage that rounds to 0 units is skipped', () => {
+  const l = level(file({ stages: stageRows('X', [[0.05, 1], [99.95, 0]]), yh: 4, y: { StartDir: sd(2024, 1, 8, 8) } }));
+  ok(l.r.ok !== false, 'solves without a crash');
+  eq(segs(l.r.pieces[l.xi]), ['01-02 08:00-12:00', '01-02 13:00-17:00'], 'the 8 h of work follow the 8 h lag: Tue');
+});
+
+// The stage Lag unit is read the same way by the minute net and the day-grid import: Hour (also when LagUnit is missing) | Day. X is 16 h = 2 days; a lag of 8 h or 1 day is one day.
+t('stages: LagUnit Hour (default) and Day give the same lag in the minute net and on the day grid', () => {
+  const one = (over) => stageRows('X', [[50, 1], [50, 0]]).map((r, k) => (k === 0 ? { ...r, ...over } : r));
+  const cases = [['Day', one({})], ['Hour', one({ Lag: '8', LagUnit: 'Hour' })], ['missing', one({ Lag: '8', LagUnit: undefined })]];
+  for (const [name, st] of cases) {
+    const spj = file({ stages: st }), net = NW.networkFromSpider(spj), a = SP.spiderToProject(spj).project.activities.find(q => q.id === 'X');
+    eq([net.tasks.find(q => q.code === 'X').stages[0].lag / (3600000 / net.unit), a.intr.stages[0].lag], [8, 1], 'LagUnit ' + name + ': 8 h in the net, 1 day on the day grid');
+  }
+});
+
 // ---------------------------------------------------------------- 3. the day-grid shape of a levelled plan
 // X 16 h Split around Y (Tue): Mon 8 h, pause Tue, Wed 8 h. The resource is used on Mon, Tue (by Y) and Wed: one unit a day, no overload.
 t('levelled plan: usage books the working pieces, pieces feed the Gantt', () => {
