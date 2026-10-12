@@ -2,8 +2,8 @@
 // activity codes, and standard-field renames. Everything lives in project.ext.F49 (api.setExt / api.commit), so it is saved with the version:
 //
 //   ext.F49 = {
-//     fields: [{ code, name, type: 'text'|'number'|'date'|'enum'|'signal', options: [{ value, label, color }], byFormula, formula,
-//                sumToPhase: ''|'sum'|'min'|'max', signal, monteCarlo, useInRisk, changeInTables, role: ''|'switch'|'cost' }],
+//     fields: [{ code, name, type: 'text'|'number'|'date'|'enum'|'signal'|'color'|'link'|'note', options: [{ value, label, color }], byFormula, formula,
+//                sumToPhase: ''|'sum'|'min'|'max', signal, monteCarlo, useInRisk, useInComparison, changeInTables, role: ''|'switch'|'cost' }],
 //     values: { [activityId]: { [code]: raw } },     manual values (and the result of a batch fill)
 //     renames: { [standardField]: { alt, short, enumLabels? } },  standard-field renaming (alternative name, short name)
 //   }
@@ -12,7 +12,8 @@ import { compile, evaluate, fieldCycles, evalOrder } from './formula.js';
 import { freeFloats } from '../../analysis/gantt/layers.js';
 import { pathChain } from '../../analysis/gantt/filters.js';
 
-export const TYPES = ['text', 'number', 'date', 'enum', 'signal'];
+export const TYPES = ['text', 'number', 'date', 'enum', 'signal', 'color', 'link', 'note']; // color / link / note: Spider's f_IsColor / f_IsLink / f_IsNote (FLD-002)
+const COLOR = /^#[0-9a-f]{6}$/i, UNSAFE_LINK = /^\s*(javascript|data|vbscript):/i; // a link is text and never runs script
 const DAY = 86400000;
 const iso = (d, day0) => (d == null ? '' : new Date(day0 + d * DAY).toISOString().slice(0, 10));
 export const STANDARD = ['Code', 'Name', 'Duration', 'Start', 'Finish', 'TotalFloat', 'FreeFloat', 'Volume', 'Priority', 'WBS', 'Calendar', 'Critical', 'Cost'];
@@ -39,7 +40,9 @@ export function coerce(def, raw) {
   if (raw == null || raw === '') return '';
   if (def.type === 'number' || def.type === 'signal') { const n = Number(String(raw).replace(',', '.')); return Number.isFinite(n) ? n : new Error(def.code + ': "' + raw + '" is not a number'); }
   if (def.type === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) ? String(raw) : new Error(def.code + ': "' + raw + '" is not a date');
-  return String(raw); // text, enum (a value such as "05" stays text; arithmetic reads it as 5)
+  if (def.type === 'color') return COLOR.test(String(raw).trim()) ? String(raw).trim().toUpperCase() : new Error(def.code + ': "' + raw + '" is not a colour (#RRGGBB)');
+  if (def.type === 'link') return UNSAFE_LINK.test(String(raw)) ? new Error(def.code + ': a link cannot start with javascript:, data: or vbscript:') : String(raw).trim();
+  return String(raw); // text, note (kept whole), enum (a value such as "05" stays text; arithmetic reads it as 5)
 }
 /** Display of a value: enum label, signal label (with its colour), number rounded. */
 export function display(def, v) {
@@ -49,6 +52,7 @@ export function display(def, v) {
     const o = (def.options || []).find(x => String(x.value) === String(v) || (Number.isFinite(+x.value) && +x.value === +v));
     if (o) return def.type === 'signal' ? String(o.value) + ' ' + (o.label || '') : (o.label || String(o.value));
   }
+  if (def.type === 'note') { const [first, ...more] = String(v).split('\n'); return more.length ? first + ' …' : first; }
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (typeof v === 'number') return String(Math.round(v * 1000) / 1000);
   return String(v);
@@ -148,7 +152,7 @@ export function setUserValue(project, id, code, raw) {
 }
 export function saveField(project, def, prevCode) {
   const ext = extOf(project), clean = { code: def.code, name: def.name, type: def.type, options: (def.options || []).filter(o => String(o.value).trim() !== ''), byFormula: !!def.byFormula, formula: def.byFormula ? def.formula || '' : '',
-    sumToPhase: def.sumToPhase || '', signal: !!def.signal, monteCarlo: !!def.monteCarlo, useInRisk: !!def.useInRisk, changeInTables: !!def.changeInTables, role: def.role || '' };
+    sumToPhase: def.sumToPhase || '', signal: !!def.signal, monteCarlo: !!def.monteCarlo, useInRisk: !!def.useInRisk, useInComparison: !!def.useInComparison, changeInTables: !!def.changeInTables, role: def.role || '' };
   const i = ext.fields.findIndex(f => f.code === (prevCode || def.code));
   const fields = i >= 0 ? ext.fields.map((f, j) => (j === i ? clean : f)) : [...ext.fields, clean];
   let values = ext.values;

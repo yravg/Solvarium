@@ -41,7 +41,9 @@ export function otFactor(project, rule, res, calId) {
   const k = res.id + '|' + calId + '|' + res.costs.map(c => c.comp + ':' + c.perHour).join(',');
   if (m.has(k)) return m.get(k);
   const shifts = weekShifts(project, calId), tot = res.costs.reduce((a, c) => a + c.perHour, 0);
-  const f = tot > 0 ? res.costs.reduce((a, c) => a + c.perHour * calendarFactor(rule, shifts, c.comp), 0) / tot : calendarFactor(rule, shifts, '*');
+  // f_CalcOvertime = No on the cost component (ext.F32, matched by code or name): its hours take no surcharge
+  const noOt = new Set((((extOf(project, 'F32') || {}).components) || []).filter(c => c.calcOvertime === false).flatMap(c => [c.code, c.name]));
+  const f = tot > 0 ? res.costs.reduce((a, c) => a + c.perHour * (noOt.has(c.comp) ? 1 : calendarFactor(rule, shifts, c.comp)), 0) / tot : calendarFactor(rule, shifts, '*');
   m.set(k, f); return f;
 }
 

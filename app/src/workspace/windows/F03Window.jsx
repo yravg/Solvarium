@@ -153,6 +153,10 @@ export default function F03Window({ api }) {
             </Field>
             <Field label={T('mean')}><input style={{ ...inp, background: 'var(--card-2)', textAlign: 'right' }} readOnly value={CB.meanWorkDay(curWeek).toFixed(2) + ' h'} data-testid="f03-mean" /></Field>
           </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10, alignItems: 'end' }}>
+            <Field label={T('folder')}><input style={inp} data-testid="f03-folder" maxLength={120} defaultValue={cur.folder || ''} key={cur.code + 'f' + (cur.folder || '')} onBlur={(e) => e.target.value !== (cur.folder || '') && op(b => CB.setCalendarMeta(b, cur.code, { folder: e.target.value }))} /></Field>
+            <Field label={T('notes')}><input style={inp} data-testid="f03-notes" defaultValue={cur.notes || ''} key={cur.code + 'n' + (cur.notes || '')} onBlur={(e) => e.target.value !== (cur.notes || '') && op(b => CB.setCalendarMeta(b, cur.code, { notes: e.target.value }))} /></Field>
+          </div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={lbl}>{T('presets')}</span>
             {Object.entries(CB.PRESETS).map(([k, p]) => <Btn key={k} testid={'f03-preset-' + k} disabled={cur.weekCode === '0'} onClick={() => op(b => CB.applyPreset(b, cur.weekCode, k))}>{p.name}</Btn>)}
