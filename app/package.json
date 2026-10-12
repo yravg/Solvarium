@@ -68,6 +68,7 @@
     "test:progress": "node scripts/test-progress.mjs",
     "test:projects": "node scripts/test-projects.mjs",
     "test:arcl": "node scripts/test-arcl.mjs",
+    "test:airl-split": "node scripts/test-airl-split.mjs",
     "test:shell": "node scripts/test-shell.mjs",
     "test:datatab-apply": "node scripts/test-datatab-apply.mjs",
     "test:commit-edit": "node scripts/test-commit-edit.mjs",
