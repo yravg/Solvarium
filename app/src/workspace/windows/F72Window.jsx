@@ -2,6 +2,7 @@
 // series by field value with a colour and a line form, team clashes where two series cross, a scrub date shared with the Gantt playback, axis setup, and 2D
 // zones coloured by status at the scrub date. The maths is in workspace/logic/lob.js; the setup and the zones are saved on the project (ext.F72).
 import React from 'react';
+import { lobBalance } from '../logic/lobBalance.js';
 import { fieldCatalog, setupOf, lobModel, lobScene, lobSvg, lobPrintHtml, zoneStatus, zonesFromPoints, autoPlaceByZone, LINE_FORMS, STATUS_COLORS } from '../logic/lob.js';
 import { download } from '../../analysis/quality/xlsx.js';
 import F72Library from './F72Library.jsx';
@@ -58,7 +59,8 @@ export default function F72Window({ api, props }) {
     return ED.ghostSegments(p, res, setup, ext);
   }, [project, ov, f72, app.scenRev, plan]); // eslint-disable-line react-hooks/exhaustive-deps
   const model = React.useMemo(() => (project && plan ? lobModel(project, plan, setup, ext, { fmt, critical, day: scrub, driving: setup.drivers && w.cpm ? driving() : null, ghost }) : null), [project, plan, f72, scrub, ghost]); // eslint-disable-line react-hooks/exhaustive-deps
-  const scene = model ? lobScene(model, { width: 900, height: 560, scrub, title: (project.name || '') + ' · ' + t('ws.f72.title') }) : null;
+  const bal = setup.balance && model ? lobBalance(model, { day, buffer: setup.buffer }) : null; // LOB: production rates, buffers and the quantities at the scrub date
+  const scene = model ? lobScene(model, { width: 900, height: 560, scrub, balance: bal, title: (project.name || '') + ' · ' + t('ws.f72.title') }) : null;
 
   // handlers read the latest saved record, not the one of the last render, so two quick edits never overwrite each other
   const latest = () => api.ext('F72') || {};
@@ -212,6 +214,7 @@ export default function F72Window({ api, props }) {
         {viewer ? <Badge tone="warn" testid="f72-viewer">{t('ws.f72.viewer')}</Badge> : null}
         {(f72.spiderLayouts || []).length ? <Badge tone="ok" testid="f72-spider-layouts">{t('ws.f72.spider_layouts', { n: f72.spiderLayouts.map(l => l.name || l.code).join(', ') })}</Badge> : null}
         {tab === 'chart' ? <label title={t('ws.f72.drivers_tip')} style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }}><input type="checkbox" data-testid="f72-drivers" checked={setup.drivers} disabled={viewer} onChange={e => save({ drivers: e.target.checked }, t('ws.f72.drivers'))} />{t('ws.f72.drivers')}{setup.drivers && model ? ' (' + model.links.length + ')' : ''}</label> : null}
+        {tab === 'chart' ? <label title={t('ws.f72.balance_tip')} style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }}><input type="checkbox" data-testid="f72-balance" checked={setup.balance} disabled={viewer} onChange={e => save({ balance: e.target.checked }, t('ws.f72.balance'))} />{t('ws.f72.balance')}</label> : null}
         {tab === 'chart' ? <label style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }} title={t('ws.ui6.ov_tip')}>{t('ws.ui6.ov_label')}
           <select data-testid="f72-overlay" style={inputStyle} value={ov} onChange={e => setOv(e.target.value)}>{ovChoices.map(c => <option key={c.key} value={c.key}>{c.key === 'none' ? t('ws.ui6.ov_none') : c.key === 'baseline' ? t('ws.ui6.ov_baseline') : c.name}</option>)}</select></label> : null}
         {tab === 'chart' ? <label title={t('ws.ui6.ed_hint')} style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }}><input type="checkbox" data-testid="f72-edit" checked={edit && !viewer} disabled={viewer} onChange={e => setEdit(e.target.checked)} />{t('ws.ui6.ed_on')}</label> : null}
@@ -358,6 +361,26 @@ export default function F72Window({ api, props }) {
               </div>
               <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{t('ws.f72.clash_note')}</div>
             </Section>
+
+            {bal ? (
+              <Section title={t('ws.f72.balance')} hint={t('ws.f72.balance_hint')}>
+                <label style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>{t('ws.f72.buffer')}
+                  <NumInput testid="f72-buffer" value={setup.buffer} min={0} width={60} onCommit={v => save({ buffer: v }, t('ws.f72.buffer'))} /></label>
+                <table data-testid="f72-bal-trades" style={{ borderCollapse: 'collapse', width: '100%' }}>
+                  <thead><tr><th style={th}>{t('ws.f72.team')}</th><th style={th}>{t('ws.f72.bal_rate')}</th><th style={th}>{t('ws.f72.bal_done')}</th></tr></thead>
+                  <tbody>{bal.trades.map(r => (
+                    <tr key={r.series} data-testid={'f72-bal-trade-' + r.series}><td style={td}>{r.series}</td><td style={{ ...td, fontFamily: mono }}>{fmtN(r.rate)}</td><td style={{ ...td, fontFamily: mono }}>{fmtN(r.done)} / {fmtN(r.qty)} ({r.pct}%)</td></tr>))}</tbody>
+                </table>
+                <table data-testid="f72-bal-pairs" style={{ borderCollapse: 'collapse', width: '100%', marginTop: 8 }}>
+                  <thead><tr><th style={th}>{t('ws.f72.bal_pair')}</th><th style={th}>{t('ws.f72.bal_min')}</th><th style={th}>{t('ws.f72.bal_shift')}</th></tr></thead>
+                  <tbody>{bal.pairs.map(p => (
+                    <tr key={p.from + p.to} data-testid={'f72-bal-pair-' + p.from + '-' + p.to}>
+                      <td style={td}>{p.from} → {p.to}{p.relation ? ' · ' + t('ws.f72.bal_' + p.relation) : ''}</td>
+                      <td style={{ ...td, fontFamily: mono }}>{p.min == null ? '–' : fmtN(p.min) + ' · ' + bal.locations[p.minAt].name}</td>
+                      <td style={{ ...td, fontFamily: mono }}>{p.shift == null ? '–' : (p.shift > 0 ? '+' : '') + fmtN(p.shift)}</td></tr>))}</tbody>
+                </table>
+                <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{t('ws.f72.bal_note')}</div>
+              </Section>) : null}
 
             <Section title={t('ws.f72.deliveries')} hint={t('ws.f72.deliveries_hint')} right={<button type="button" className="btn" data-testid="f72-del-add" disabled={viewer} onClick={() => save({ deliveries: [...setup.deliveries, { value: 0, unit: '', caption: '' }] }, t('ws.f72.deliveries'))}>+ {t('ws.f72.add')}</button>}>
               {setup.deliveries.map((d, i) => (
