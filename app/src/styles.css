@@ -145,7 +145,7 @@ input:focus, select:focus { outline: 2px solid #0ea5a4; outline-offset: -1px; }
 .toast button:hover { border-color: var(--accent); }
 .toast button.x { border: 0; padding: 2px 6px; color: var(--ink-muted); font-size: 15px; }
 .menu-backdrop { position: fixed; inset: 0; z-index: 40; }
-.gt-row .switcher { display: block; flex: 0 1 auto; min-width: 70px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gt-row .switcher { display: block; flex: 0 1 auto; min-width: 70px; max-width: min(300px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .split { display: inline-flex; }
 .split .btn:first-child { border-radius: 9px 0 0 9px; }
 .split .btn.caret { border-radius: 0 9px 9px 0; padding: 7px 8px; border-left: 1px solid rgba(255,243,232,.35); }
@@ -429,12 +429,12 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gt-tabs .rb-seg button:hover { color: var(--on-ink); }
 .gt-tabs .rb-seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
 .gtop[data-nav="groups"] .gt-tabs .ws-hsep { width: 1px; height: 16px; margin: 0 8px; flex: none; }
-/* T-02-10: the right of the tab row sheds whole items in one fixed order as it narrows: baseline status, start date, stage chip, Controls, Ribbon|Icons, the Menus hide arrow */
-@media (max-width: 1614px) { .gtop[data-nav="groups"] .hdr-meta [data-testid="hdr-status"] { display: none; } }
+/* T-02-10: the right of the tab row sheds whole items in one fixed order as it narrows (the calculation chip is capped at 110 px from 1614 px, which keeps the mock's full row at 1600 px even with the Spider chip text): baseline status, start date, stage chip, Controls, Ribbon|Icons, the Menus hide arrow */
+@media (max-width: 1599px) { .gtop[data-nav="groups"] .hdr-meta [data-testid="hdr-status"] { display: none; } }
 @media (max-width: 1512px) { .hdr-meta .start-date { display: none; } }
 @media (max-width: 1443px) { .gtop[data-nav="groups"] .hdr-meta [data-testid="stages"] { display: none; } }
 @media (max-width: 1325px) { .gtop[data-nav="groups"] .hdr-meta [data-testid="calc-stamp"] { display: none; } }
-@media (max-width: 1349px) { .hdr-meta [data-testid="calc-chip"] { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (max-width: 1614px) { .hdr-meta [data-testid="calc-chip"] { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 @media (max-width: 1279px) { .gt-tabs .rb-controls { display: none; } }
 @media (max-width: 1279px) { .gt-tabs .rb-seg, .gt-tabs .rb-menus-hide { display: none; } }
 .wq-cm-item.sep { border-top: 1px solid var(--line); border-radius: 0 0 7px 7px; margin-top: 2px; }
@@ -505,8 +505,10 @@ table[data-cr] td, table[data-cr] th { overflow: hidden; text-overflow: ellipsis
 .gt-opts-pop .gt-toolbar.tool { height: auto; padding: 0; background: none; overflow: visible; flex-wrap: wrap; gap: 8px; }
 .gt-toolbar.tool .split { display: inline-flex; flex: none; }
 .gt-toolbar.tool select.btn { width: 92px; }
-.gt-toolbar.tool .split .main { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.gt-toolbar.tool .split .chev { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; padding: 0 6px; }
+/* the mock's Critical path is one plain button: the menu chevron sits over the button's right padding, so the split adds no width */
+.gt-toolbar.tool .split { position: relative; }
+.gt-toolbar.tool .split .chev { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 10px; padding: 0; border: 0; background: none; border-radius: 0 8px 8px 0; justify-content: center; }
+.gt-toolbar.tool .split .chev svg { width: 8px; height: 8px; }
 .gt-toolbar button { white-space: nowrap; }
 .c01-selbar.compact { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding: 4px 10px; }
 .c01-selbar.compact .c01-sel { flex: none; }

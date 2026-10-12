@@ -84,7 +84,7 @@
 
 /* strip */
 .wq-strip { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 12px; height: 40px; border-bottom: 1px solid var(--line); background: var(--panel); font: 400 12px/1.35 var(--font-sans); color: var(--text); }
-.wq-strip .nav { border: 0; background: none; border-radius: 6px; width: 26px; height: 26px; display: inline-grid; place-items: center; cursor: pointer; color: var(--muted); padding: 0; }
+.wq-strip .nav { flex: none; border: 0; background: none; border-radius: 6px; width: 26px; height: 26px; display: inline-grid; place-items: center; cursor: pointer; color: var(--muted); padding: 0; }
 .wq-strip .nav:hover:not(:disabled) { background: var(--card-2); color: var(--text); }
 .wq-strip .nav:disabled { color: var(--dim); cursor: default; background: transparent; }
 .wq-strip .crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
@@ -100,6 +100,7 @@
 .wq-strip .wq-tool:empty { display: none; }
 .wq-strip .crumbs .seg i { font-style: normal; font-size: 9px; color: var(--dim); }
 .wq-strip .sep { color: var(--dim); }
+.wq-strip .crumbs .chip { flex: none; margin-left: 6px; }
 .wq-strip .sp { flex: 1; }
 /* the mock's .btn, literally (docs/prds/four-panel-layout-mock.html line 96-100): card fill, 1px line, radius 9, padding 4px 10px, 12 / 400 */
 .wq-strip .btn { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 4px 10px; height: auto; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font: 400 12px/1.35 var(--font-sans); color: var(--text); cursor: pointer; transition: none; }

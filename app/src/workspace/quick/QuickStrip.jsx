@@ -1,5 +1,5 @@
 // The quick strip under the header (U06): back / forward history (Alt+Left / Alt+Right; right-click lists the history), the breadcrumb Project > Version > WBS >
-// Activity (the version and scenario carets open one schedule menu; WBS and activity open their siblings), the selection sum chip, the Gantt tool row (GanttTab portals it into #wq-tool-slot) and the right actions.
+// Activity (the version and scenario carets open one schedule menu; WBS and activity open their siblings), the selection sum chip (it ends the trail, so it never pushes the right actions), the Gantt tool row (GanttTab portals it into #wq-tool-slot) and the right actions.
 // One 40 px row, hidden in focus mode and when the user switches it off in the Quick access window.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
@@ -67,6 +67,7 @@ export default function QuickStrip({ app, history, rev }) {
         {scs.length ? <><span className="sep">&rsaquo;</span>{seg('scenario', sc ? crumbLabel(sc) : tr('ws.q.bc_scenario'), scheduleMenu, !!sc && !act)}</> : null}
         {act && act.wbs ? <><span className="sep">&rsaquo;</span>{seg('wbs', act.wbs, wbsMenu)}</> : null}
         {act ? <><span className="sep">&rsaquo;</span>{seg('act', act.id + ' ' + act.name, actMenu, true)}</> : null}
+        {sum ? <button type="button" className="chip" data-testid="wq-sum" title={tr('ws.q.sum_title') + ' (Ctrl+Shift+C)'} onClick={() => getQuick().hooks.copyTotal && getQuick().hooks.copyTotal()}>&Sigma; {tr('ws.sum.chip', { n: sum.n, wd: sum.wd, unit })}</button> : null}
       </nav>
       <div className="wq-tool" id="wq-tool-slot" />
       <span className="sp" />
@@ -80,7 +81,6 @@ export default function QuickStrip({ app, history, rev }) {
         <button type="button" className="btn" data-testid="wq-act-panes" title={tr('ws.insp.panes_short')} onClick={() => app._wsPanesMenu && app._wsPanesMenu()}><G n="panes" s={14} />{tr('ws.insp.panes_short')} <G n="chevd" s={11} /></button>
         <button type="button" className="btn pri" data-testid="wq-act-share" title={tr('ws.ui6.act_share_t')} onClick={() => acts.share()}><G n="share" s={14} />{tr('ws.ui6.act_share')}</button>
       </span>
-      {sum ?<button type="button" className="chip" data-testid="wq-sum" title={tr('ws.q.sum_title') + ' (Ctrl+Shift+C)'} onClick={() => getQuick().hooks.copyTotal && getQuick().hooks.copyTotal()}>&Sigma; {tr('ws.sum.chip', { n: sum.n, wd: sum.wd, unit })}</button> : null}
     </div>
   );
 }
