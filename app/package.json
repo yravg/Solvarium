@@ -188,6 +188,7 @@
     "test:ws-c11-ui": "node scripts/test-ws-c11-ui.mjs",
     "test:ws-w3": "node scripts/test-ws-w3.mjs",
     "test:ws-w3-ui": "node scripts/test-ws-w3-ui.mjs",
+    "test:ui-parity": "node scripts/ui-parity.mjs all",
     "test:spider-app": "node scripts/test-spider-app.mjs",
     "test:sprj": "node scripts/test-sprj.mjs",
     "test:agent-spider": "node scripts/test-agent-spider.mjs",
