@@ -210,6 +210,7 @@ jobs:
       - run: npm run test:trial
       - run: npm run test:revision-diff
       - run: npm run test:compare-objects
+      - run: npm run test:perf-subrows
       - run: npm run test:xlsx-templates
       - run: npm run test:datatab-apply
       - run: npm run test:uncertainty
