@@ -88,7 +88,7 @@ export function rcsMethod(method, profile, o = {}) {
 // what the leveller honours, against Spider's list ('yes' modelled, 'no' not modelled; evidence in spiderRsc.js / HANDOFF.md)
 export const RCS_SUPPORT = {
   renewable: 'yes', crews: 'yes', skills: 'yes', resourceCalendars: 'yes', prior: 'yes', delayReason: 'yes', resourceDeps: 'yes', eventDriven: 'yes',
-  variableLoad: 'no', limits: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
+  variableLoad: 'yes', limits: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
 };
 
 const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVERSION' };

@@ -257,7 +257,7 @@ export const KEEP_COLS = {
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
   links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink', 'f_LinkCondition', 'f_Double', 'f_LagType2', 'f_Lag2', 'f_LagUnit2', 'f_Calen2', 'f_LinkKind', 'f_Strict', 'f_BrokenLink'],
   resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'f_UseInSched'],
-  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
+  assigns: ['OperCode', 'ResCode', 'Number', 'NumberMin', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
   // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
@@ -311,15 +311,31 @@ export function spiderResourceFingerprint(project) {
   return h.toString(16).padStart(8, '0');
 }
 
-// Assignments whose load varies over time (Spider's `Variable = Yes`, on assigns and on the crew rows). The levelling books Number x Load for the whole duration; the
-// time profile of a variable load is not modelled, so the screens say how many there are. source = a Spider export or the source kept on a project (the reduce keeps the Variable column).
+// Assignments whose load varies over time (Spider's `Variable = Yes`, on assigns and on the crew rows). source = a Spider export or the source kept on a project
+// (the reduce keeps Variable, NumberMin and LoadMin). `covered`: the RSC leveller books the range (spiderVariableLoad / spiderVarMin); the rest is levelled at Number x Load
+// and stays a warning on the screens: a crew row, a skill pool, a split activity, a duration-from-work (Productivity) activity.
+// Range of a variable assignment row = [min, Number x Load / 100]; min = NumberMin x LoadMin / 100, a blank one read as the maximum. null: no range.
+// ASSUMED: the floor is the product (Spider documents NumberMin and LoadMin as two limits, no export separates the product from either alone).
+const varActivity = (a) => !!a && !/^productivity$/i.test(String(a.DPH || '')) && String(a.Split) !== 'Yes'; // the activities whose variable assignment the leveller books as a range
+export function spiderVarMin(r, act) {
+  if (!r || String(r.Variable || '').toLowerCase() !== 'yes' || !varActivity(act)) return null;
+  const has = (v) => v !== undefined && v !== null && String(v).trim() !== '';
+  if (!has(r.NumberMin) && !has(r.LoadMin)) return null;
+  const nr = (v, d) => (has(v) && Number.isFinite(Number(v)) ? Number(v) : d), n = nr(r.Number, 1), l = nr(r.Load, 100);
+  const lo = Math.max(0, nr(r.NumberMin, n) * nr(r.LoadMin, l) / 100);
+  return lo < n * l / 100 - 1e-9 ? lo : null;
+}
 export function spiderVariableLoad(input) {
-  const sp = parseSpiderJSON(input), codes = new Set((sp.activities || []).map(a => String(a.Code))), items = [], seen = new Set();
+  const sp = parseSpiderJSON(input), acts = new Map((sp.activities || []).map(a => [String(a.Code), a])), items = [], seen = new Set();
   for (const [tbl, key] of [['assigns', 'ResCode'], ['assignsResourcesMults', 'Code']]) {
     for (const r of sp[tbl] || []) {
-      if (String(r.Variable || '').toLowerCase() !== 'yes' || !codes.has(String(r.OperCode))) continue;
+      if (String(r.Variable || '').toLowerCase() !== 'yes' || !acts.has(String(r.OperCode))) continue;
       const k = tbl + '|' + r.OperCode + '|' + r[key];
-      if (!seen.has(k)) { seen.add(k); items.push({ activity: String(r.OperCode), resource: String(r[key]) }); }
+      if (!seen.has(k)) {
+        seen.add(k);
+        const a = acts.get(String(r.OperCode)), covered = tbl === 'assigns' && varActivity(a);
+        items.push({ activity: String(r.OperCode), resource: String(r[key]), covered });
+      }
     }
   }
   return { n: items.length, items };
@@ -546,7 +562,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   }
   if (dirCount) warnings.push(`${dirCount} activities with StartDir / FinDir: imported as SNET / FNLT date constraints`);
   { const se = spiderStaleExport(sp); if (se) warnings.push(`stale export: ${se.n} of ${se.of} not-started activities carry an exported start before the data date (${new Date(se.dataDate).toISOString().slice(0, 10)}), the earliest ${new Date(se.exportedStart).toISOString().slice(0, 10)}; the file was exported at a different data date, so its own dates cannot be reproduced`); }
-  { const vl = spiderVariableLoad(sp); if (vl.n) warnings.push(`${vl.n} assignment${vl.n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration`); }
+  { const vl = spiderVariableLoad(sp), n = vl.items.filter(i => !i.covered).length; if (n) warnings.push(`${n} assignment${n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration`); }
 
   // resources
   const rateOf = {};
