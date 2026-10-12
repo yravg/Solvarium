@@ -187,8 +187,9 @@ export function spiderFloatSet(net, base) {
     row.tfH = H(row.tf); row.tfD = row.tfH / effDay;
     row.finFloatH = H(row.finFloat); row.finFloatD = row.finFloatH / effDay;
     for (const k of ['free', 'flexStart', 'flexFin', 'super', 'superOwn']) { row[k + 'H'] = H(row[k]); row[k + 'D'] = row[k + 'H'] / plainDay; }
-    row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9));
-    // Academy 23.08 writes f_Critical=1 for a critical hammock but leaves f_CritType blank (probe CPM22; Spider v26.10 leaves both blank: an edition difference, not modelled)
+    row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9)) && !(isHam && o.hammockCritical === false);
+    // Academy 23.08 writes f_Critical=1 for a critical hammock but leaves f_CritType blank; Spider v26.10 leaves both blank (probe CPM22 cpm vs v26_cpm; CPM50 is Academy only).
+    // net.options.hammockCritical = false is the v26 reading, opt-in (the edition is in neither a .sprj nor an export we read). ASSUMED from the one v26 hammock probe.
     row.critType = row.critical && !isHam ? (row.tf < 0 ? 'M' : 'P') : null; // M: critical through a deadline (an NLT / FinDir that cannot be met: negative float), P: critical through the logic
     // calendar days
     row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]);

@@ -114,11 +114,13 @@ function projectRow(dir) {
 }
 
 function compareCpm(L, spj, exp, ctx) {
-  const net = networkFromSpider(spj, { unit: 1000 });
+  const net = networkFromSpider(spj, { unit: 1000, cpmPools: true });
   // DIRFORW N = backward scheduling from the project DirTime (SCH-002; DirTime is unix seconds like CurTime, the engine works in ms)
   if (ctx.opt.kv.DIRFORW === 'N') { net.options.direction = 'backward'; if (spj.project && spj.project.DirTime != null) net.options.targetFinish = Number(spj.project.DirTime) * 1000; }
   // WITHOUTFLOAT Y: the engine blanks the extended float families (spiderExportFields) and the harness scores those blanks against the export
   if (ctx.opt.kv.WITHOUTFLOAT === 'Y') net.options.withoutFloat = true;
+  // Spider v26.10 does not flag a critical hammock f_Critical (CPM22 v26_cpm); Academy 23.08 does (CPM22 cpm, CPM50)
+  if (ctx.edition === 'v26') net.options.hammockCritical = false;
   const res = solveTimeCpm(net);
   if (!res.ok) throw new Error('CPM failed: ' + res.error);
   const byCode = new Map(exp.map(r => [r.Code, r]));
@@ -195,7 +197,7 @@ function compareRsc(L, spj, exp, ctx) {
     const e = byCode.get(t.code); if (!e) { L.same(t.code, 'present in export', 'yes', 'no'); return; }
     const r = run.rows.get(t.code);
     if (!r) { L.same(t.code, 'levelled', 'yes', 'no'); return; }
-    L.date(t.code, 'Start', dt(e.Start), r.S); L.date(t.code, 'Fin', dt(e.Fin), r.F);
+    L.date(t.code, 'Start', dt(e.Start), t.status === 'Active' && t.actStart != null ? t.actStart : r.S); L.date(t.code, 'Fin', dt(e.Fin), r.F); // a started activity: Start is the actual start
     L.date(t.code, 'EarlyStart', dt(e.EarlyStart), r.cpmES); L.date(t.code, 'EarlyFin', dt(e.EarlyFin), r.cpmEF);
     L.date(t.code, 'AlapStart', dt(e.AlapStart), run.res.LS[i]); L.date(t.code, 'AlapFin', dt(e.AlapFin), run.res.LF[i]);
     if (t.type !== 'hammock') {
