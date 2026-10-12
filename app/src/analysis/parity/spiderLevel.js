@@ -185,11 +185,13 @@ export function spiderUsage(project, run, day0) {
     const r = run.rows.get(t.code), dem = run.model.demands.get(t.code), hb = hamUse.get(t.code);
     const booked = hb || (run.res.assigned && run.res.assigned[i]) || (dem ? dem.fixed : []);
     if (!r || (t.type === 'hammock' && !hb) || !(r.F > r.S) || !booked.length) return;
+    const book = (a, b) => { for (const d of booked) if (ev[d.res]) ev[d.res].push([a, d.units], [b, -d.units]); };
+    const ps = run.res.pieces && run.res.pieces[i]; // an interrupted activity books its working pieces only (F69), not the pause between them
+    if (ps) { for (const [a, b] of ps) book(a, b); return; }
     const c = calOfRun(run.net, run.res, i); // the team calendars join the activity calendar (ASG-003)
     for (let k = Math.max(0, bisect(c.starts, r.S) - 1); k < c.starts.length && c.starts[k] < r.F; k++) {
       const a = Math.max(c.starts[k], r.S), b = Math.min(c.ends[k], r.F);
-      if (b <= a) continue;
-      for (const d of booked) if (ev[d.res]) { ev[d.res].push([a, d.units], [b, -d.units]); }
+      if (b > a) book(a, b);
     }
   });
   for (const [rid, list] of Object.entries(ev)) {
@@ -235,5 +237,12 @@ export function levelledForApp(project, run, { day0 }) {
     }
   }
   const dc = project.calendars[project.defaultCal];
-  return { ok: true, mode: 'spider-rsc', S, F, makespan, makespanWd: dc ? wdBefore(dc, makespan) : makespan, usage, overloads, events, order };
+  // F69: the working pieces of an interrupted activity in day indices (end exclusive), the Gantt cuts the pauses out of the bar (IN.pieceGapsDays); only when a pause exists
+  const pieces = {};
+  run.net.tasks.forEach((t, i) => {
+    const ps = run.res.pieces && run.res.pieces[i], days = [];
+    for (const [a, b] of ps || []) { const x = dayStart(a, day0), y = dayEnd(a, b, day0, true), q = days[days.length - 1]; if (q && x <= q[1]) q[1] = Math.max(q[1], y); else days.push([x, y]); }
+    if (days.length > 1) pieces[t.code] = days;
+  });
+  return { ok: true, mode: 'spider-rsc', S, F, makespan, makespanWd: dc ? wdBefore(dc, makespan) : makespan, usage, overloads, events, order, ...(Object.keys(pieces).length ? { pieces } : {}) };
 }

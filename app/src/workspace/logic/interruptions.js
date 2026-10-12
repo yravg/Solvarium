@@ -46,7 +46,8 @@ export function setStages(project, id, stages) {
   return { project: mirror(project, p, id) };
 }
 export function setOptions(project, opt) {
-  const v = { mode: ['off', 'allow', 'restrict'].includes(opt.mode) ? opt.mode : 'off', restrictH: n(opt.restrictH) };
+  // minChunk / minChunkUnit: the project-wide "continuous performance not less than" (Spider WORKMIN); the larger of it and the activity's applies
+  const v = { mode: ['off', 'allow', 'restrict'].includes(opt.mode) ? opt.mode : 'off', restrictH: n(opt.restrictH), ...(n(opt.minChunk) > 0 ? { minChunk: n(opt.minChunk), minChunkUnit: opt.minChunkUnit === 'Day' ? 'Day' : 'Hour' } : {}) };
   const p = { ...project, ext: { ...(project.ext || {}), F69: { ...((project.ext || {}).F69 || {}), options: v } } };
   if (!p.spiderSource) return { project: p };
   const src = cloneSrc(p.spiderSource);
@@ -102,6 +103,11 @@ export function interrupterLinkError(project, candidate, run) {
 export function stageGapsDays(project, a, startDay, E) {
   const pc = stagePiecesDays(project, a, startDay, E);
   return pc ? pc.slice(1).map((q, k) => ({ x0: pc[k].f, x1: q.s })).filter(g => g.x1 > g.x0) : [];
+}
+// the pauses of an interruptible activity the levelling split (res.pieces of a levelled plan: the day grid or the Spider minute leveller), in day indices [{ x0, x1 }]
+export function pieceGapsDays(res, id) {
+  const pc = res && res.pieces && res.pieces[id];
+  return pc ? pc.slice(1).map((q, k) => ({ x0: pc[k][1], x1: q[0] })) : [];
 }
 // hours of a stage (volume share x the work hours) and its lag, for the stage table
 export function stageRows(project, a) {
