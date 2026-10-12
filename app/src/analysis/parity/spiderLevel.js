@@ -28,7 +28,7 @@ export const LEVEL_DIRECTIONS = ['asc', 'desc'];
 export const LEVEL_VARIANTS = ['advance', 'best', 'optimise'];
 const DAY = 86400000;
 
-const cleanLimits = (a) => (Array.isArray(a) ? a.filter(l => l && typeof l.id === 'string' && l.use && typeof l.use === 'object' && Array.isArray(l.periods) && l.periods.every(p => p && Number.isFinite(p.from) && Number.isFinite(p.to) && p.cap >= 0)) : []);
+const cleanLimits = (a) => (Array.isArray(a) ? a.filter(l => l && typeof l.id === 'string' && l.use && typeof l.use === 'object' && (Array.isArray(l.periods) ? l.periods.every(p => p && Number.isFinite(p.from) && Number.isFinite(p.to) && p.cap >= 0) : Array.isArray(l.supplies) && l.supplies.every(p => p && Number.isFinite(p.time) && Number.isFinite(p.amount)))) : []);
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const cleanPriorityModel = (m) => {
   if (!m || typeof m !== 'object') return null;
@@ -88,7 +88,8 @@ export function solveSpiderLevel(net, model, options) {
   if (!res.ok) return { ok: false, error: res.error };
   // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
   const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
-  const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen] }, { floats: false });
+  const hidden = (res.limitLinks || []).map(l => ({ from: l.from, to: l.to, type: 'FS', lag: l.lag, cal: l.cal })); // stock / funding suppliers feed their consumers
+  const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen, ...hidden] }, { floats: false });
   return { ok: true, res, variants, picked, optimised, augTF: aug.ok ? aug.TF : null };
 }
 
