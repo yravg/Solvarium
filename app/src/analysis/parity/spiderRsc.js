@@ -164,7 +164,8 @@ export function hammockBooking(net, model, res, mode) {
   const out = [];
   tasks.forEach((t, i) => {
     if (t.type !== 'hammock' || res.S[i] == null || res.F[i] == null) return;
-    const c = cals[t.cal], n = Math.max(0, c.idx(res.F[i]) - c.idx(res.S[i])), segs = segmentsOf(c, res.S[i], n), dem = model.demands.get(t.code);
+    const c = cals[t.cal], ps = res.pieces && res.pieces[i], dem = model.demands.get(t.code); // a satellite books the working pieces of its main (ACT-005)
+    const n = ps ? ps.reduce((q, [a, b]) => q + (b - a) / c.unit, 0) : Math.max(0, c.idx(res.F[i]) - c.idx(res.S[i])), segs = ps || segmentsOf(c, res.S[i], n);
     const use = ((dem && dem.fixed) || []).map(a => {
       const r = model.resources.get(a.res), ratio = mode === 'zero' ? 0 : (((model.hamMin && model.hamMin.get(t.code) || new Map()).get(a.res) || {})[mode] ?? 1);
       const free = freeOver(segs, occ.get(a.res) || [], r), min = a.units * ratio, units = Math.min(a.units, Math.max(min, free));
@@ -509,6 +510,12 @@ export function solveSpiderRsc(net, model, opts = {}) {
     }
     S[i] = c.snapStart(s ?? net.dataDate);
     F[i] = f != null ? c.snapFinish(Math.max(f, S[i])) : durOf(i) > 0 ? c.add(S[i], durOf(i), false) : S[i];
+    // ACT-005 satellite: it works where its main works inside its own span, so it pauses where the main pauses (ASSUMED; the span stays the links')
+    const m = tasks[i].main, mp = m != null && pieces[m];
+    if (mp) {
+      pieces[i] = mp.map(([a, b]) => [Math.max(a, S[i]), Math.min(b, F[i])]).filter(([a, b]) => b > a);
+      interruptions[i] = (interruptions[m] || []).filter(g => g.to > S[i] && g.from < F[i]);
+    }
   }
   // generated finish-to-start resource dependencies: blocker -> delayed activity, unless a logic FS link already says so
   const code2i = new Map(tasks.map((t, i) => [t.code, i])), fsPairs = new Set(links.filter(l => l.type === 'FS').map(l => l.from + '>' + l.to));
