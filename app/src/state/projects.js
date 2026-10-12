@@ -7,6 +7,7 @@ import { saveScheduleModel } from '../projects/p6schedule.js';
 import { saveSourceXer, loadSourceXer } from '../projects/sourceXer.js';
 import { findParent, idsOf, newSchedmateId } from '../projects/parentMatch.js';
 import { logAudit } from '../projects/auditLog.js';
+import { saveRefusal } from '../workspace/logic/editions.js';
 import { recordSpreadDays } from '../analysis/forensics/spread.js';
 import { validateProject, issueText } from '../engine/validate.js';
 
@@ -182,6 +183,8 @@ export const projectActions = {
       const autoId = this.histAutoId ? this.histAutoId() : null;
       const a = this.projActive();
       const isOpen = !!a && a.cutoff.id === cutoffId;
+      const why = saveRefusal(isOpen ? this.project : null); // W-58: edition cap / Free Viewer; null unless an edition is chosen
+      if (why) { this.toastUndo(why); return null; }
       const c = await this.projApi.saveVersion(cutoffId, isOpen ? { project: this.project, startDate: this.state.startDate } : {});
       if (isOpen) {
         this._custom.project = (await this.projApi.loadVersion(c.id)).project;
