@@ -81,8 +81,8 @@ t('RSC35: C (1 unit) beside B on R=2 must end before A (2 units) starts', () => 
   eq(d.at('A'), '2024-01-04 08:00 > 2024-01-05 17:00', 'A Thu 4 - Fri 5');
   eq(d.late('C'), '2024-01-03 08:00 > 2024-01-03 17:00 tf 16', 'C late finish Wed 3 17:00 (A starts Thu 4 08:00): 16 h float, not 32');
   eq(d.late('B'), '2024-01-01 08:00 > 2024-01-03 17:00 tf 0', 'B (generated dependency B -> A) float 0');
-  const off = level(spj, { field: 'alapStart', noResourceOrder: true });
-  eq(off.late('C'), '2024-01-05 08:00 > 2024-01-05 17:00 tf 32', 'noResourceOrder: the old late dates (logic and generated links only)');
+  // the resource-feasible late dates (default, spiderRsc.js lateFeasible) give this on their own; the opt-in order links give the same
+  eq(level(spj, { field: 'alapStart', resourceOrder: true }).late('C'), d.late('C'), 'resourceOrder: true: same late dates');
 });
 t('RSC36: B (1 h of R=1) placed before C must end before C starts', () => {
   // R=1. A (16 h) -> X (24 h, no R) -> C (16 h) -> D (8 h); B (8 h) -> D. A, C, B use R. B waits for A (Wed 3), C Mon 8 - Tue 9, D Wed 10.
@@ -90,8 +90,10 @@ t('RSC36: B (1 h of R=1) placed before C must end before C starts', () => {
   const d = level(spj, { field: 'alapStart' });
   eq(d.at('B'), '2024-01-03 08:00 > 2024-01-03 17:00', 'B Wed 3 (delayed by A)');
   eq(d.late('B'), '2024-01-05 08:00 > 2024-01-05 17:00 tf 16', 'B late Fri 5 (C starts Mon 8): 16 h float, not 32');
-  ok(d.r.orderLinks.some(l => l.from === 3 && l.to === 2), 'order link B -> C is reported in result.orderLinks (not a generated dependency)');
-  ok(!d.r.links.some(l => l.pred === 'B' && l.succ === 'C'), 'and it is not listed among the generated resource dependencies');
+  const o = level(spj, { field: 'alapStart', resourceOrder: true });
+  eq(o.late('B'), d.late('B'), 'resourceOrder: true: same late dates');
+  ok(o.r.orderLinks.some(l => l.from === 3 && l.to === 2), 'opt-in: order link B -> C is reported in result.orderLinks (not a generated dependency)');
+  ok(!o.r.links.some(l => l.pred === 'B' && l.succ === 'C'), 'and it is not listed among the generated resource dependencies');
 });
 
 // ---- 5. RSC42: a partial Load packs into whole units (a unit is one person)

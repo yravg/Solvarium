@@ -35,7 +35,7 @@ const cleanPriorityModel = (m) => {
   if (!m || typeof m !== 'object') return null;
   const phase = {}; if (m.phase && typeof m.phase === 'object') for (const [k, v] of Object.entries(m.phase)) if (fin(v)) phase[k] = v;
   const rel = {}; if (m.relative && typeof m.relative === 'object') for (const [k, v] of Object.entries(m.relative)) if (fin(v)) rel[k] = v;
-  const out = { ...(Object.keys(rel).length ? { relative: rel } : {}), ...(typeof m.effective === 'boolean' ? { effective: m.effective } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
+  const out = { ...(Object.keys(rel).length ? { relative: rel } : {}), ...(typeof m.effective === 'boolean' ? { effective: m.effective } : {}), ...(m.first === true ? { first: true } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
   return Object.keys(out).length ? out : null;
 };
 const cleanTeams = (t) => {
@@ -126,7 +126,7 @@ export function runSpiderLevel(project, o = {}) {
     const rows = new Map();
     tasks.forEach((t, i) => {
       if (res.S[i] == null) return;
-      const tf = augTF && augTF[i] != null ? augTF[i] / U : null, alap = model.alap.get(t.code) === true;
+      const tf = res.lateFeasible && res.TF[i] != null ? res.TF[i] : augTF && augTF[i] != null ? augTF[i] / U : null, alap = model.alap.get(t.code) === true; // resource-feasible late dates carry their own float (hours)
       rows.set(t.code, {
         i, code: t.code, name: t.name, hammock: t.type === 'hammock', S: res.S[i], F: res.F[i], dur: t.dur / U,
         delay: res.delay[i] ? { ...res.delay[i], driver: res.delay[i].driver || null } : null,
