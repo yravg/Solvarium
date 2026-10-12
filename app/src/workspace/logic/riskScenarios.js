@@ -1,17 +1,18 @@
 // F60 risk scenarios: three versions of one project (optimistic / most likely / pessimistic). The most likely version is the project itself;
-// the other two are stored as overrides in project.ext.F60 (durations, activities that exist only there, activities left out) and evaluated
+// the other two are stored as overrides in project.ext.F60 (durations, resource rates, volumes, activities that exist only there, activities left out) and evaluated
 // through the SAME engine CPM (engine.js solveCPM) - never a second calculation. Pure functions: every edit returns a new project, so a window
 // commits it with one api.commit (one undo step).
 import * as E from '../../engine/engine.js';
 import { applyStructural } from '../../agent/agent.js';
 import { cloneProject, cloneAct, withHorizon } from './projectEdit.js';
+import * as RM from './resModel.js';
 
 export const WHICH = ['opt', 'exp', 'pes'];
 export const SYNC_FIELDS = ['status', 'actStart', 'actFinish', 'remain'];
 
 // ------------------------------------------------------------------ stored data
-const blank = () => ({ durs: {}, add: [], remove: [] });
-/** ext.F60 normalised: { opt, pes: { durs, add, remove }, codes, versions }. */
+const blank = () => ({ durs: {}, rates: {}, vols: {}, add: [], remove: [] });
+/** ext.F60 normalised: { opt, pes: { durs, rates (resource id -> rate per day), vols (activity id -> { vol, unit }), add, remove }, codes, versions }. */
 export function scenOf(project) {
   const x = (project.ext && project.ext.F60) || {};
   return { opt: { ...blank(), ...x.opt }, pes: { ...blank(), ...x.pes }, codes: { ...x.codes }, versions: { ...x.versions } };
@@ -20,7 +21,7 @@ const put = (project, s) => ({ ...project, ext: { ...(project.ext || {}), F60: s
 const edit = (project, which, fn) => {
   if (which !== 'opt' && which !== 'pes') return project;
   const s = scenOf(project), v = s[which];
-  s[which] = fn({ ...v, durs: { ...v.durs }, add: v.add.map(cloneAct), remove: [...v.remove] });
+  s[which] = fn({ ...v, durs: { ...v.durs }, rates: { ...v.rates }, vols: { ...v.vols }, add: v.add.map(cloneAct), remove: [...v.remove] });
   return put(project, s);
 };
 
@@ -30,6 +31,16 @@ export const setDur = (project, which, id, dur) => edit(project, which, (v) => {
   if (a) a.dur = n;
   else if (dur == null || dur === '') delete v.durs[id];
   else v.durs[id] = n;
+  return v;
+});
+/** A resource rate (per day) in one variant; null / undefined clears it. */
+export const setRate = (project, which, resId, rate) => edit(project, which, (v) => {
+  if (rate == null || rate === '') delete v.rates[resId]; else if (+rate >= 0) v.rates[resId] = +rate;
+  return v;
+});
+/** An activity volume in one variant ({ vol, unit }); null / undefined clears it. The duration is a separate override (setDur). */
+export const setVol = (project, which, id, vol) => edit(project, which, (v) => {
+  if (vol == null || !(+vol.vol >= 0)) delete v.vols[id]; else v.vols[id] = { vol: +vol.vol, unit: vol.unit || '' };
   return v;
 });
 /** An activity that exists only in this variant (a risk-response activity in the pessimistic plan). */
@@ -49,6 +60,8 @@ export function variantProject(project, which) {
   for (const id of v.remove) if (p.activities.some(a => a.id === id)) p = applyStructural(p, { type: 'remove', id });
   // finished work is history: a scenario value does not change it
   p.activities = [...p.activities.map(a => (a.id in v.durs && a.status !== 'Complete' ? { ...a, dur: v.durs[a.id] } : a)), ...v.add.map(cloneAct)];
+  if (Object.keys(v.rates).length) p.resources = (p.resources || []).map(r => (r.id in v.rates ? { ...r, rate: v.rates[r.id] } : r));
+  for (const [id, x] of Object.entries(v.vols)) { const r = RM.setVolume(p, id, x.vol, x.unit); if (r.project) p = r.project; }
   return withHorizon(E, p, project);
 }
 
@@ -56,16 +69,19 @@ const rateOf = (project) => Object.fromEntries((project.resources || []).map(r =
 /** Own cost of an activity: duration x sum of (demand x rate) per working day. */
 export const actCost = (project, a, rates = rateOf(project)) => (a.kind === 'LOE' ? 0 : (a.dur || 0) * Object.entries(a.req || {}).reduce((s, [r, n]) => s + (+n || 0) * (rates[r] || 0), 0));
 
-/** CPM of one project: { ok, wd (working-day finish), direct, indirect, cost, res }. Cost = the activities' own cost + dayCost per working day. */
-export function evaluate(project) {
+// finished work is history: a variant prices it at the rates of the most likely version (rates are global per resource, so a cost factor would re-price it)
+const priced = (a, rates, ml) => (a.status === 'Complete' ? ml : rates);
+/** CPM of one project: { ok, wd (working-day finish), direct, indirect, cost, res }. Cost = the activities' own cost + dayCost per working day.
+ *  `ml` = the most likely version, whose rates price the finished activities of a variant (default: the project itself). */
+export function evaluate(project, ml = project) {
   const res = E.solveCPM(project);
   if (!res.ok) return { ok: false, error: res.error };
-  const rates = rateOf(project), direct = project.activities.reduce((s, a) => s + actCost(project, a, rates), 0), indirect = (project.dayCost || 0) * res.makespanWd;
+  const rates = rateOf(project), done = rateOf(ml), direct = project.activities.reduce((s, a) => s + actCost(project, a, priced(a, rates, done)), 0), indirect = (project.dayCost || 0) * res.makespanWd;
   return { ok: true, wd: res.makespanWd, finish: res.makespan, direct, indirect, cost: direct + indirect, res };
 }
 export function threeVersions(project) {
   const o = {};
-  for (const w of WHICH) { const v = variantProject(project, w); o[w] = { ...evaluate(v), n: v.activities.length }; }
+  for (const w of WHICH) { const v = variantProject(project, w); o[w] = { ...evaluate(v, project), n: v.activities.length }; }
   return o;
 }
 /** Activities that are not in all three versions: [{ id, name, in: ['pes'] }]. */
@@ -89,9 +105,9 @@ export function orderIssues(project) {
 // ------------------------------------------------------------------ per-parameter three-point values (F43 / F63)
 /** O / ML / P of the project, every activity and every WBS phase: cumulative finish in working days, duration, own cost. null where a version lacks the activity. */
 export function finishTriples(project) {
-  const per = {};
+  const per = {}, mlRates = rateOf(project);
   for (const w of WHICH) {
-    const v = variantProject(project, w), r = evaluate(v), cal = v.calendars[v.defaultCal], rates = rateOf(v);
+    const v = variantProject(project, w), r = evaluate(v, project), cal = v.calendars[v.defaultCal], rates = rateOf(v);
     per[w] = { v, r, rates, by: new Map(v.activities.map(a => [a.id, a])), fin: (id) => cal.idxBefore[r.res.EF[id]] };
   }
   const trip = (f) => ({ o: f('opt'), ml: f('exp'), p: f('pes') });
@@ -102,7 +118,7 @@ export function finishTriples(project) {
     acts[id] = {
       finish: trip((w) => (has(w) ? per[w].fin(id) : null)),
       dur: trip((w) => (has(w) ? per[w].by.get(id).dur : null)),
-      cost: trip((w) => (has(w) ? actCost(per[w].v, per[w].by.get(id), per[w].rates) : null)),
+      cost: trip((w) => (has(w) ? actCost(per[w].v, per[w].by.get(id), priced(per[w].by.get(id), per[w].rates, mlRates)) : null)),
     };
     const a = WHICH.map(w => per[w].by.get(id)).find(Boolean);
     if (!a.wbs) continue;

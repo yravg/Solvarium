@@ -3,7 +3,7 @@
 //
 //   normalizeCalcOptions(rec) / normalizeRcsOptions(rec)   untrusted saved record -> complete record
 //   CALC_SUPPORT / RCS_SUPPORT                              per option value: 'yes' (wired to an engine), 'same' (no separate behaviour in SchedMate),
-//                                                           'always' (always on in SchedMate), 'no' (Spider has it, SchedMate does not: shown, never faked)
+//                                                           'always' (always on in SchedMate), 'partial' (some cases wired, the rest not: the F18 window says which), 'no' (Spider has it, SchedMate does not: shown, never faked)
 //   rcsMethod(method, profile)                              -> { run: 'airl' | 'airl-search' | 'spider-advance' | 'spider-variants' | null, note }
 //   rcsScriptLine(o)                                        -> Spider's script equivalent PROJSETSCHED(TYPE:..., DIRFORW:..., PRIOR:..., ORDERASC:...)
 //   setResourceLevelling(project, levelMap)                 -> project whose Spider source marks unlevelled resources (f_UseInSched = No, Spider's own flag)
@@ -14,6 +14,7 @@ import { networkFromXer } from '../../analysis/parity/network.js';
 import { solveTimeCpm } from '../../analysis/parity/timeCpm.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { normalizeLimits } from './limitUse.js';
+import { mostLikelyOf, setMostLikely } from './switches.js';
 export { normalizeLimits };
 
 export const CALC_DEFAULTS = Object.freeze({
@@ -22,9 +23,10 @@ export const CALC_DEFAULTS = Object.freeze({
   chainPeaks: true, chainCosts: true, showBefore: false, openReport: true, p6: {},
 });
 export const CALC_SUPPORT = {
+  // adjustDurations / cancelAdjust reach the Spider minute CPM view (dates, floats, drag) only, NOT Level / RSC (spiderF19Options adjust; test-adjust-mostlikely); mostLikely drives the branches of both engines (applyCalcRecord)
   // direction backward (from the project DirTime), asap alap and restoreBroken inProgress reach the Spider minute CPM (analysis/parity/api.js spiderF19Options; test-ws-c04): on the Spider profile only
   scope: { all: 'same', afterDataDate: 'yes', afterDate: 'yes' }, direction: { forward: 'yes', backward: 'yes' }, asap: { asap: 'yes', alap: 'yes' },
-  restoreBroken: { none: 'yes', inProgress: 'yes' }, adjustDurations: 'no', cancelAdjust: 'no', mostLikely: 'no', fillDelay: 'yes',
+  restoreBroken: { none: 'yes', inProgress: 'yes' }, adjustDurations: 'yes', cancelAdjust: 'yes', mostLikely: 'yes', fillDelay: 'yes',
   chainPeaks: 'yes', chainCosts: 'yes', showBefore: 'yes', openReport: 'yes',
 };
 const pick = (v, allowed, d) => (allowed.includes(v) ? v : d);
@@ -46,6 +48,14 @@ export function normalizeCalcOptions(rec) {
   };
 }
 
+/** The F19 record on the project, as one project (one undo step). "Select most likely schedule" is the `on` switch of the F61 record (switches.js; rule and
+ *  threshold stay there): it is baked into the day grid and the Spider source, so every engine takes the same branches. Other options are read from the record. */
+export function applyCalcRecord(project, rec) {
+  const ml = mostLikelyOf(project), on = rec.mostLikely === true;
+  const p = !!(ml && ml.on) === on ? project : setMostLikely(project, { rule: 'most_likely', threshold: 50, ...ml, on }).project;
+  return { ...p, ext: { ...(p.ext || {}), F19: rec } };
+}
+
 // The order of work of one calculation (Spider PRD 6.1); `on` per step for the plan on screen
 export const FLOW_STEPS = ['validate', 'durations', 'forward', 'backward', 'hammocks', 'floats', 'level', 'peaks', 'costs'];
 
@@ -62,7 +72,7 @@ export function normalizeRcsOptions(rec) {
   return {
     method: pick(r.method, RCS_METHODS, D.method), field: pick(r.field, LEVEL_FIELDS, D.field), direction: pick(r.direction, ['asc', 'desc'], D.direction),
     budgetMs: Number.isFinite(r.budgetMs) ? Math.max(500, Math.min(600000, Math.round(r.budgetMs))) : D.budgetMs,
-    minimizeParallel: r.minimizeParallel === true, effectivePriority: r.effectivePriority === true, phasePriority: r.phasePriority === true, teams: r.teams === true, // Spider RSC options (RCS-013, RCS-002, ASG-003), opt-in
+    minimizeParallel: r.minimizeParallel === true, effectivePriority: r.effectivePriority === true, phasePriority: r.phasePriority === true, teams: r.teams === true, // Spider RSC options (RCS-013, RCS-002, ASG-003), opt-in; relative priority has no option: Spider always observes it (PRD 6.9)
     limits: normalizeLimits(r.limits), // funding / material limits (RCS-015), opt-in
     levelRes, showReport: r.showReport !== false, showBefore: !!r.showBefore,
     // what a run switches on afterwards: the F53 detailed schedule, the CPM ghost on the Gantt (peaks and costs are the F19 chain flags; splitting into resource periods is not in the engine)
@@ -70,9 +80,9 @@ export function normalizeRcsOptions(rec) {
   };
 }
 /** the opt-in options of a Spider levelling, explicit so a run without them clears them (spiderLevelRun merges over the version's last levelling): spiderLevel.js normalizeLevelOptions drops the false ones */
-export const rcsLevelExtras = (rcs, limits = [], { phase = null, teams = null } = {}) => { // phase / teams: resolved from the project by levelRun.js
-  const eff = rcs.effectivePriority === true, ph = rcs.phasePriority === true && phase ? phase : null;
-  return { minimizeParallel: rcs.minimizeParallel === true, limits, teams: rcs.teams === true ? teams : null, priorityModel: eff || ph ? { ...(eff ? { effective: true } : {}), ...(ph ? { phase: ph } : {}) } : null };
+export const rcsLevelExtras = (rcs, limits = [], { phase = null, relative = null, teams = null } = {}) => { // phase / relative / teams: resolved from the project by levelRun.js
+  const eff = rcs.effectivePriority === true, ph = rcs.phasePriority === true && phase ? phase : null, rel = relative;
+  return { minimizeParallel: rcs.minimizeParallel === true, limits, teams: rcs.teams === true ? teams : null, priorityModel: eff || rel || ph ? { ...(eff ? { effective: true } : {}), ...(rel ? { relative: rel } : {}), ...(ph ? { phase: ph } : {}) } : null };
 };
 // which engine runs a method on the active profile; null = not in SchedMate. o.previous = a Spider plan is on screen to start from (Previous version)
 export function rcsMethod(method, profile, o = {}) {
@@ -88,7 +98,7 @@ export function rcsMethod(method, profile, o = {}) {
 // what the leveller honours, against Spider's list ('yes' modelled, 'no' not modelled; evidence in spiderRsc.js / HANDOFF.md)
 export const RCS_SUPPORT = {
   renewable: 'yes', crews: 'yes', skills: 'yes', resourceCalendars: 'yes', prior: 'yes', delayReason: 'yes', resourceDeps: 'yes', eventDriven: 'yes',
-  variableLoad: 'no', limits: 'yes', effectivePriority: 'yes', relativePriority: 'no', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
+  variableLoad: 'partial', limits: 'yes', effectivePriority: 'yes', relativePriority: 'yes', phasePriority: 'yes', interruptions: 'yes', minimizeParallel: 'yes', teams: 'yes', previousVersion: 'yes',
 };
 
 const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVERSION' };

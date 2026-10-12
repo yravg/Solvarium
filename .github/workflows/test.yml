@@ -48,6 +48,7 @@ jobs:
       - run: npm run test:projects
       - run: npm run test:save-undo
       - run: npm run test:arcl
+      - run: npm run test:airl-split
       - run: npm run test:engine-guards
       - run: npm run test:coord
       - run: npm run test:reports-menu
@@ -69,6 +70,10 @@ jobs:
       - run: npm run test:netlify-auth
       # cluster c06: cost components, centres, materials, funding, investment (pure logic)
       - run: npm run test:ws-c06
+      # P1 NPV / IRR / MIRR / payback: pure DCF module, explicit statuses, PROJCALCIRR / MIRR / PAYBACK in the headless session
+      - run: npm run test:npv-irr
+      # funding schedule and cash-flow report (RCS-004, RCS-015, FIN-002, CST-004): the series, centre agreement, the funding limit in the Spider leveller, real-export gate (skips without the probe pack)
+      - run: npm run test:funding-cashflow
       # deploy kit: scripts parse, no secrets, compose / Caddy / workflow say what docs/ops/DEPLOY.md promises, serve.mjs, and (Docker here) the image builds and the container answers
       - run: npm run test:deploy
       # strict review 2026-10-05 (T-12-07): hostile XER / zip bomb, SSRF guard, auth rate limits, CSP / HSTS, CSRF, approver role
@@ -77,16 +82,21 @@ jobs:
       - run: npm run test:ws-w1
       - run: npm run test:ws-w2
       - run: npm run test:ws-c04
+      # F19 Adjust durations / Cancel adjustment (SCH-012) and Select most likely schedule (MC-002) drive the Spider minute CPM and the day grid
+      - run: npm run test:adjust-mostlikely
       - run: npm run test:ws-whytrace
       - run: npm run test:ws-c01
       - run: npm run test:ws-c02
       - run: npm run test:ws-c07
+      - run: npm run test:export-raster
       - run: npm run test:ws-c03
+      - run: npm run test:lob-balance
       - run: npm run test:ws-c09
       - run: npm run test:ws-c08
       - run: npm run test:ws-c10
       - run: npm run test:stakeholder-matrix
       - run: npm run test:sample-sets
+      - run: npm run test:rcs-relprio
       - run: npm run test:ws-u08-bring
       - run: npm run test:acceptance
       - run: npm run test:ws-c12
@@ -137,9 +147,12 @@ jobs:
       - run: npm run test:spider-floats
       # Spider resource-constrained scheduling (RSC Advance) on the minute CPM: synthetic hand-computed levelling (real exports are optional and skip here)
       - run: npm run test:spider-rsc
+      - run: npm run test:spider-varload
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj
+      # start vs finish milestone (P6 TT_Mile / TT_FinMile) on the day grid and in the XER export; Spider single Milestone checked on its probe exports (SKIP without them)
+      - run: npm run test:finmile
       # the chat agent on a Spider project answers from the Spider CPM / RSC plan the Gantt shows; every other project is byte-identical (golden hashes)
       - run: npm run test:agent-spider
       # P6 parity and the XML importers (no browser; fixture scans skip without AIRL_P6_DIR files)
@@ -187,6 +200,7 @@ jobs:
       - run: npm run test:p6-dates
       # P6 profile wiring: cpmForView, Dashboard, DCMA, agent read the P6 minute CPM when parity passed; unchecked state when not
       - run: npm run test:p6-wiring
+      - run: npm run test:p2-scenarios
       - run: npm run test:gantt-layers
       - run: npm run test:locale-parity
       # QA-20: suites that ran only locally (CLAUDE.md gates and the rest of the Node-only test:* scripts)
@@ -412,6 +426,9 @@ jobs:
       - name: "reports: every report offline in the single-file build (test:reports-offline)"
         if: ${{ !cancelled() }}
         run: npm run test:reports-offline
+      - name: "export: PNG / JPEG / PDF with the real canvas (test:export-raster)"
+        if: ${{ !cancelled() }}
+        run: npm run test:export-raster
       - name: screenshots on failure
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4

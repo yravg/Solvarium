@@ -33,7 +33,8 @@ const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const cleanPriorityModel = (m) => {
   if (!m || typeof m !== 'object') return null;
   const phase = {}; if (m.phase && typeof m.phase === 'object') for (const [k, v] of Object.entries(m.phase)) if (fin(v)) phase[k] = v;
-  const out = { ...(m.effective === true ? { effective: true } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
+  const relative = {}; if (m.relative && typeof m.relative === 'object') for (const [k, v] of Object.entries(m.relative)) if (fin(v) && v !== 0) relative[k] = v;
+  const out = { ...(m.effective === true ? { effective: true } : {}), ...(Object.keys(relative).length ? { relative } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
   return Object.keys(out).length ? out : null;
 };
 const cleanTeams = (t) => {
@@ -53,7 +54,7 @@ export function normalizeLevelOptions(o = {}) {
     direction: LEVEL_DIRECTIONS.includes(o.direction) ? o.direction : 'asc',
     variant: LEVEL_VARIANTS.includes(o.variant) ? o.variant : 'advance',
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
-    ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in (relative values have no source in the app)
+    ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002 (relative values, always taken on the Spider profile: f_PriorRelative of the Spider source, priorityModel.js relativeValues)
     ...(cleanTeams(o.teams) ? { teams: cleanTeams(o.teams) } : {}), // ASG-003, opt-in (engine form, from F51 / F11)
     ...(cleanLimits(o.limits).length ? { limits: cleanLimits(o.limits) } : {}), // RCS-015, opt-in (the engine form: use per activity, periods in instants)
     ...(o.previous && o.previous.starts && typeof o.previous.starts === 'object' ? { previous: o.previous } : {}), // RCS-009: levelling from a chosen version
@@ -172,7 +173,7 @@ export function cpmForApp(project, analysis, { day0 }) {
 
 // units booked per resource and day: the PEAK number of units working at the same moment on that day (the levelled plan is feasible hour by hour, so a
 // day shared by two activities at different hours is not an overload). An activity books what the levelling gave it (run.res.assigned): its fixed demands,
-// the members of a crew and the member of every skill pool the rule picked. A variable load is not modelled: it is booked at Number x Load.
+// the members of a crew and the member of every skill pool the rule picked. A variable assignment books the units of its steps (floor, then the free capacity).
 export function spiderUsage(project, run, day0) {
   const H = project.horizon, usage = {}, ev = {};
   for (const r of project.resources) { usage[r.id] = new Float32Array(H + 2); ev[r.id] = []; }
@@ -185,7 +186,11 @@ export function spiderUsage(project, run, day0) {
     for (let k = Math.max(0, bisect(c.starts, r.S) - 1); k < c.starts.length && c.starts[k] < r.F; k++) {
       const a = Math.max(c.starts[k], r.S), b = Math.min(c.ends[k], r.F);
       if (b <= a) continue;
-      for (const d of booked) if (ev[d.res]) { ev[d.res].push([a, d.units], [b, -d.units]); }
+      for (const d of booked) {
+        if (!ev[d.res]) continue;
+        if (d.steps) { for (const st of d.steps) { const x = Math.max(a, st.s), y = Math.min(b, st.f); if (y > x) ev[d.res].push([x, st.u], [y, -st.u]); } } // variable load (RCS-014): the units of each step
+        else ev[d.res].push([a, d.units], [b, -d.units]);
+      }
     }
   });
   for (const [rid, list] of Object.entries(ev)) {

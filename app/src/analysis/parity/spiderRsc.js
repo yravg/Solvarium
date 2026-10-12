@@ -5,7 +5,8 @@
 //     assigned[i] = [{ res, units, pool? }]: what activity i books (crew members expanded, the pool member picked)
 //     LS / LF: resource-constrained late dates, same instants as S / F. TF[i]: total float in working hours of activity i's
 //     calendar, clamped at 0 (Spider Reserv). The unlevelled CPM on cpm.TF stays in working units.
-//   spiderVariableLoad(source)                   -> { n, items }   assignments flagged Variable = Yes (a load that varies over time: NOT modelled, levelled at Number x Load)
+//     a variable assignment (Variable = Yes, NumberMin / LoadMin) also carries steps [{ s, f, u }]: the units it works at once the free capacity is taken up
+//   spiderVariableLoad(source)                   -> { n, items }   assignments flagged Variable = Yes; item.covered: the leveller books the range (floor, then top-up), else Number x Load
 //   levelSpider(spiderJson, opts)                -> { net, model, res }                            one call from a Spider export
 //   rscDrag(net, model, opts)                    -> RSC drag per activity: removal + full re-levelling (may exceed the duration)
 //   bestOfDispatchVariants(net, model, opts)     -> SchedMate's explicit "Optimization (dispatch variants)": see the end of this file
@@ -42,7 +43,7 @@
 //     on the activity calendar. Total float = late start minus early start, working hours of the activity calendar, clamped at 0.
 //     Hammocks are left unset. SS / FF / SF are not constraints of this pass. Priority is not changed here.
 
-import { parseSpiderJSON } from '../../io/spider.js';
+import { parseSpiderJSON, spiderVarMin } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm, fitContinuous } from './timeCpm.js';
 
@@ -60,7 +61,10 @@ export function parseContentCodes(value) {
   return items;
 }
 
-export { spiderVariableLoad } from '../../io/spider.js'; // assignments with a variable load (not modelled; the screens count them)
+// unit-hours and working hours of a variable assignment's steps [{ s, f, u }] (they cover working time only): hours = what Spider reports as WorkLoadSum, avg = hours / span
+export const stepsWork = (steps) => { let h = 0, w = 0; for (const x of steps) { h += (x.f - x.s) * x.u; w += x.f - x.s; } return { hours: h / 3600000, avg: w ? h / w : 0 }; };
+
+export { spiderVariableLoad } from '../../io/spider.js'; // assignments with a variable load (item.covered = modelled here; the screens count the rest)
 
 // Resources, demands (fixed + skill pools) per activity code, activity priority (Prior) and ASAP / ALAP flag.
 export function readSpiderResourceModel(input) {
@@ -86,7 +90,7 @@ export function readSpiderResourceModel(input) {
     prior.set(code, num(a.Prior, 0));
     alap.set(code, String(a.Alap || 'ASAP').toUpperCase() === 'ALAP');
     const fixed = [], pools = [];
-    const addFixed = (res, units, load = 100) => { const r = resources.get(res); if (!r || !r.use) return; let u = units * load / 100; if (u <= 0) u = 1; fixed.push({ res, units: u }); };
+    const addFixed = (res, units, load = 100, min = null) => { const r = resources.get(res); if (!r || !r.use) return; let u = units * load / 100; if (u <= 0) u = 1; fixed.push({ res, units: u, ...(min != null && min < u ? { min } : {}) }); };
     const addPool = (pool, units, load = 100) => {
       const p = skills.get(pool); if (!p || !p.allowed.length) return;
       // members the activity is itself assigned to come first
@@ -95,7 +99,8 @@ export function readSpiderResourceModel(input) {
       pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u });
     };
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
-    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100)); }
+    // a row with no Load books nothing: Spider reports LoadPlan 0 and no WorkLoadPlan for it (probes RSC09 B, RSC40 B and C, RSC41 X), so it never competes for capacity
+    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || r.Load === undefined || r.Load === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100), spiderVarMin(r, a)); }
     demands.set(code, { fixed, pools });
   }
   return { resources, skills, demands, prior, alap };
@@ -162,7 +167,7 @@ export const PRIORITY_FIELDS = ['start', 'alapStart', 'asapStart', 'alapFinish',
 // opts: { field = 'start', direction = 'asc', teams = { activityCode: { volume, maxTeams, teams: [{ id, lag, priority, members: [{ res, units }] }] } } (ASG-003), loadProfile = { activityCode: [{ dur, pct }] } (RCS-014, fixed demands), previous = { starts: { code: instant }, dur: { code: units } } (RCS-009, see previousVersionOf in spiderLevel.js), priorityModel = { effective, relative: {code: n}, phase: {code: n} } (RCS-002), resourceDependencies = true, dur = { taskIndex: units } (what-if, drag),
 //         occupancy = 'work' | 'span', priorityValues = [signed field values] (fixed priorities, e.g. kept from a base run),
 //         resourceLinks = [{ from, to }] (task indexes; replaces the resource dependencies of the file),
-//         limits = [{ id, use: { code: amount }, cumulative?, periods: [{ from, to, cap }] }] (RCS-015 funding / material limits inside the leveller; assumptions: test-spider-rsc.mjs 6i) }
+//         limits = [{ id, use: { code: amount }, cumulative?, strict?, periods: [{ from, to, cap }] }] (RCS-015 funding / material limits inside the leveller; assumptions: test-spider-rsc.mjs 6i) }
 export function solveSpiderRsc(net, model, opts = {}) {
   const o = { field: 'start', direction: 'asc', resourceDependencies: true, occupancy: 'work', ...opts };
   if (!net.options || net.options.profile !== 'spider') return { ok: false, error: 'a Spider net (networkFromSpider) is required' };
@@ -280,7 +285,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
         const sum = drawn[k].reduce((q, d) => (L.cumulative ? d.s < p.to : d.s >= p.from && d.s < p.to) ? q + d.a : q, 0);
         if (sum + a > p.cap + 1e-9 && (next == null || p.to < next)) next = p.to;
       }
-      if (next != null) return { next, id: L.id };
+      // ASSUMED (Spider does not document it): a strict cumulative limit (L.strict, the funding kind) whose violated period is the last one never lets the activity fit; flagged `short`, the start is not jumped past every period (that would silently start it unconstrained years later). A material stock (not strict) keeps the jump past the last delivery
+      if (next != null) return { next, id: L.id, ...(L.cumulative && L.strict && next >= Math.max(...L.periods.map(p => p.to)) ? { short: true } : {}) };
     }
     return null;
   };
@@ -329,6 +335,11 @@ export function solveSpiderRsc(net, model, opts = {}) {
     const blockers = [];
     let partsOf = new Map(); // per fixed demand: the stretches it books when that is not the whole activity (load profile steps, team window)
     const tm = dd > 0 ? teamsOf(t.code) : null, fixedD = tm ? tm.fixed : dem.fixed;
+    // variable workload (RCS-014 / RCS-003): a plain Duration assignment with a range books its floor (a.min) here and is topped up after the placement (top-up pass after the loop)
+    // ASSUMED: !minimizeParallel is the switch. The Spider PRD ties "works at the minimum, absorbs more when free" to Minimize parallel activities (which would make
+    // it the ON behaviour), but the only probe that shows the range at work, RSC23, is titled MINPARALL=N and shows it with the option off; the option is stored in no
+    // file of the pack (.sprj, spider_json, raw config), so the Spider profile cannot read it from the source and takes the F18 setting. Not confirmed against Spider.
+    const varOn = !tm && !o.minimizeParallel && o.occupancy === 'work', need = (a) => (varOn && a.min != null ? a.min : a.units);
     const prof = !tm && o.loadProfile && o.loadProfile[t.code] && o.loadProfile[t.code].length ? o.loadProfile[t.code] : null; // fixed demands only; an interruptible activity keeps the flat load
     const sp = dd > 0 && intr && t.split && !t.continuous && !dem.pools.length && !prof && !tm ? placeSplit(i, w) : null;
     if (dd <= 0) {
@@ -353,14 +364,14 @@ export function solveSpiderRsc(net, model, opts = {}) {
           const pts = a.lag != null ? (a.lag < dd ? [partOf(segmentsOf(c, c.startAt(w + a.lag), dd - a.lag))] : []) : steps;
           if (pts) partsOf.set(a, pts);
           if (pts) { for (const st of pts) if (a.units * st.pct > 0 && (cf = firstConflict(st.segs, occ.get(a.res) || [], a.units * st.pct / 100, r.capacity, o.occupancy === 'span', r.avail))) break; }
-          else cf = firstConflict(segs, occ.get(a.res) || [], a.units, r.capacity, o.occupancy === 'span', r.avail);
+          else cf = firstConflict(segs, occ.get(a.res) || [], need(a), r.capacity, o.occupancy === 'span', r.avail);
           if (cf) { if (!blk) { blk = cf; lastRes = a.res; } fails.push({ resource: a.res, next: cf.next, blocker: cf.blocker }); continue; }
           chosen.push(a);
         }
         if (!blk) for (const p of dem.pools) {
           let pick2 = null, best = null;
           for (const rc of p.allowed) {
-            const mine = chosen.filter(x => x.res === rc).map(x => ({ s: start, f: finish, u: x.units, code: t.code, segs }));
+            const mine = chosen.filter(x => x.res === rc).map(x => ({ s: start, f: finish, u: need(x), code: t.code, segs }));
             const cf = firstConflict(segs, [...(occ.get(rc) || []), ...mine], p.units, model.resources.get(rc).capacity, o.occupancy === 'span', model.resources.get(rc).avail);
             if (!cf) { pick2 = rc; break; }
             if (!best || cf.next < best.next) best = cf;
@@ -371,7 +382,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
         if (!blk) {
           const lj = lims.length ? limitJump(t.code, start) : null;
           if (!lj) break;
-          blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true });
+          blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true, ...(lj.short ? { short: true } : {}) });
+          if (lj.short) break; // left at its earliest start, delay.limitShort says the limit is never met
           const lw = c.idx(lj.next); w = lw > w ? lw : w + 1;
           continue;
         }
@@ -385,7 +397,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
       for (const a of chosen) {
         if (!occ.has(a.res)) occ.set(a.res, []);
         if (partsOf.has(a)) for (const st of partsOf.get(a)) occ.get(a.res).push({ s: st.s, f: st.f, u: a.units * st.pct / 100, code: t.code, segs: st.segs });
-        else occ.get(a.res).push({ s: start, f: finish, u: a.units, code: t.code, segs });
+        else occ.get(a.res).push({ s: start, f: finish, u: need(a), code: t.code, segs, ...(varOn && a.min != null ? { max: a.units, dem: a } : {}) });
       }
     }
     S[i] = start; F[i] = finish; done[i] = 1; left--; order.push(i);
@@ -401,9 +413,33 @@ export function solveSpiderRsc(net, model, opts = {}) {
       const last = blockers[blockers.length - 1];
       let named = last.conflicts.length ? last.conflicts[0] : { resource: last.resource, blocker: last.code };
       for (const cf of last.conflicts) if (model.resources.get(cf.resource).capacity < model.resources.get(named.resource).capacity) named = cf;
-      delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen };
+      delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen, ...(blockers.some(b => b.short) ? { limitShort: true } : {}) };
     } else if (dd > 0) delay[i] = { kind: 'logic', driver: driver[i] ? { pred: tasks[driver[i].from].code, type: driver[i].type, lag: driver[i].lag } : null, assignments: chosen };
   }
+  // variable workload, top-up: the activities keep the dates they were placed at; where a resource has capacity left, a variable assignment (placement order = priority
+  // order) rises from its floor towards its maximum. steps [{ s, f, u }] on assigned[i] hold the units it works at (spiderUsage / verifySpiderSchedule read them).
+  // ASSUMED (Spider: "works at the minimum, absorbs more when free"; RSC23 export: dates fixed, workload 48 = 1 unit beside the parallel activity + 2 alone).
+  const topped = new Map();
+  for (const [rc, list] of occ) {
+    const vs = list.filter(e => e.max != null); if (!vs.length) continue;
+    const r = model.resources.get(rc), pts = new Set();
+    for (const e of list) for (const [a, b] of e.segs) { pts.add(a); pts.add(b); }
+    const P = [...pts].sort((x, y) => x - y), got = new Map(vs.map(e => [e, []]));
+    for (let k = 0; k + 1 < P.length; k++) {
+      const l = P[k], rr = P[k + 1], live = list.filter(e => e.segs.some(([a, b]) => a <= l && b >= rr));
+      if (!live.some(e => e.max != null)) continue;
+      let free = r.capacity; if (r.avail) for (const p of r.avail) if (p.s <= l && l < p.f) free = p.cap;
+      for (const e of live) free -= e.u;
+      for (const e of live) {
+        if (e.max == null) continue;
+        const add = Math.max(0, Math.min(free, e.max - e.u)); free -= add;
+        const st = got.get(e), last = st[st.length - 1];
+        if (last && last.f === l && Math.abs(last.u - (e.u + add)) < 1e-9) last.f = rr; else st.push({ s: l, f: rr, u: e.u + add });
+      }
+    }
+    for (const [e, st] of got) topped.set(e.dem, st);
+  }
+  if (topped.size) for (let i = 0; i < n; i++) if (assigned[i]) assigned[i] = assigned[i].map(a => (topped.has(a) ? { ...a, steps: topped.get(a) } : a));
   // hammocks: from the levelled predecessors, never drive (ES = earliest start-side predecessor, EF = latest finish-side one)
   for (let i = 0; i < n; i++) {
     if (!isHam(i)) continue;
@@ -454,7 +490,8 @@ export function solveSpiderRsc(net, model, opts = {}) {
     TF[i] = rawH < 0 ? 0 : rawH;
     for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
   }
-  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
+  const limitShort = order.filter(i => delay[i] && delay[i].limitShort).map(i => tasks[i].code); // RCS-015: activities the funding / material limit never covers
+  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, ...(limitShort.length ? { limitShort } : {}), assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).

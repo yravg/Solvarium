@@ -22,6 +22,7 @@
   "test:ws-c05",
   "test:netlify-auth",
   "test:ws-c06",
+  "test:funding-cashflow",
   "test:deploy",
   "test:security",
   "test:key-storage",

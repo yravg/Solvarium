@@ -579,6 +579,10 @@ if (want('F64')) {
   await pg.selectOption(tid('f64-reporting'), 'EUR'); await pg.waitForTimeout(400);
   ok(/930,000\.00/.test(await rep()), 'report in EUR: the 790,500.00 GBP time cost = 930,000.00 EUR');
   ok(/-3\.234/.test(await text(pg, tid('f64-export-warning'))), 'a component with a currency and a multiplier raises the Spider export warning');
+  // P2: EUR becomes the base: GBP is re-expressed (1 / 0.85), components with no currency are tagged GBP, the report in EUR does not move
+  await pg.selectOption(tid('f64-base'), 'EUR'); await pg.waitForTimeout(400);
+  ok(await app(pg, () => { const f = window.__wsApp.project.ext.F64, g = f.currencies.find(c => c.code === 'GBP'); return f.base === 'EUR' && !f.currencies.some(c => c.code === 'EUR') && Math.abs(g.rates[0].rate - 1 / 0.85) < 1e-9; }), 'a new base: EUR is the base, GBP = 1 / 0.85 EUR');
+  ok(/930,000\.00/.test(await rep()), 'the report in EUR is unchanged after the base moved to EUR');
   await shot(pg, 'F64-currencies');
   await app(pg, () => window.__wsApp.projSaveVersion && 0);
   await pg.context().close();
@@ -641,7 +645,7 @@ if (want('F73')) {
   await pg.click(tid('f73-usediscount'));
   // the command line
   const script = await pg.inputValue(tid('f73-script'));
-  ok(/PROJSETCOST \(PERIOD : Y/.test(script) && /PROJCALCIRR/.test(script) && /PROJSETNPV \(INV, D\)/.test(script), 'command-line equivalents of the options in force');
+  ok(/PROJSETCOST \(PERIOD : Y/.test(script) && /PROJCALCIRR/.test(script) && /PROJSETNPV \(INV, COST\)/.test(script), 'command-line equivalents of the options in force');
   await pg.click(tid('f73-run')); await pg.waitForTimeout(300);
   const outText = await text(pg, tid('f73-output'));
   ok(/IRR = 15\.1\d %/.test(await text(pg, tid('f73-output'))) && /MIRR = 12\.8\d %/.test(await text(pg, tid('f73-output'))) && /Payback = 3\.25 periods/.test(await text(pg, tid('f73-output'))), 'PROJCALCIRR / MIRR / PAYBACK reproduce the screen: ' + outText.slice(-170));

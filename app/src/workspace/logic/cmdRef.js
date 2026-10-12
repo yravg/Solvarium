@@ -70,7 +70,7 @@ const doc = (st, code) => { const d = st.docs[code || st.cur]; if (!d) throw new
 const put = (st, d) => { st.docs[d.code] = d; st.cur = d.code; return d; };
 const fileOut = (r) => ({ ok: r.ok, files: r.ok ? [{ name: r.name, bytes: r.bytes }] : [], warnings: r.report.warnings.map(w => w.text), errors: r.report.errors.map(w => w.text), error: r.ok ? undefined : r.report.errors.map(w => w.text).join('; ') });
 const withName = (o, name) => (name ? { ...o, files: o.files.map(f => ({ ...f, name })) } : o);
-const tableExp = (fmt) => (args, ctx) => { const tab = String(args[0] || 'activities').toLowerCase(), t = projectTables(ctx.project, ctx.cpm)[tab]; if (!t) return { ok: false, error: 'unknown table "' + tab + '" (activities, links, resources, assignments)' }; return fileOut(buildExport({ ...ctx, table: t }, fmt, { scope: 'table', table: tab })); };
+const tableExp = (fmt) => (args, ctx) => { const tab = String(args[0] || 'activities').toLowerCase(), t = projectTables(ctx.project, ctx.cpm, ctx.startISO)[tab]; if (!t) return { ok: false, error: 'unknown table "' + tab + '" (activities, links, resources, assignments, costs)' }; return fileOut(buildExport({ ...ctx, table: t }, fmt, { scope: 'table', table: tab })); };
 const docExp = (fmt) => (args, ctx) => { const d = doc(ctx.state, null), bytes = DS.exportDoc(d, fmt, ctx.stamp || ''); return { ok: true, files: [{ name: args[0] || d.code + (fmt === 'xlsx' ? '.xlsx' : fmt === 'html' ? '.html' : fmt === 'json' ? '.json' : '.csv'), bytes: typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes }] }; };
 const state = (ctx) => (ctx.state || (ctx.state = { docs: {}, cur: null, books: {}, cmp: null, copy: null, copyOptions: {}, fileOptions: {} }));
 
@@ -102,7 +102,7 @@ const RUN = {
   DOCSAVEAS: (a, c) => { const d = doc(state(c)); return { ok: true, doc: put(state(c), { ...d, code: a[0] || d.code, ver: a[1] || d.ver }) }; },
   DOCSETPROP: (a, c) => { const o = kv(a), d = doc(state(c)); return { ok: true, doc: put(state(c), { ...d, code: o.CODE || d.code, ver: o.VER || d.ver, name: o.NAME || d.name, notes: o.NOTES !== undefined ? o.NOTES : d.notes }) }; },
   PROJTABDOCCOPY: (a, c) => {
-    const tab = String(a[0] || 'activities').toLowerCase(), t = projectTables(c.project, c.cpm)[tab]; if (!t) return { ok: false, error: 'unknown table "' + tab + '"' };
+    const tab = String(a[0] || 'activities').toLowerCase(), t = projectTables(c.project, c.cpm, c.startISO)[tab]; if (!t) return { ok: false, error: 'unknown table "' + tab + '"' };
     const start = tab === 'activities' && c.cpm && c.cpm.ES ? Object.fromEntries(c.project.activities.map(x => [x.id, new Date(Date.parse((c.startISO || '2024-01-01') + 'T00:00:00Z') + c.cpm.ES[x.id] * 86400000).toISOString().slice(0, 10)])) : null;
     return { ok: true, doc: put(state(c), tab === 'activities' ? { ...DS.fromProject(c.project, { code: 'ACTIVITIES', start }) } : DS.fromTable(t, { code: tab.toUpperCase().slice(0, 12), key: t.cols[0] })) };
   },

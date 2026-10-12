@@ -15,7 +15,7 @@
 // Hours and cost of an assignment SCALE WITH ITS WORKLOAD: hours = activity working hours x number x load / 100, cost = hours x cost per hour
 // (SP-06-21). That is also what Spider calls WorkLoadPlan; the file's own figure is kept next to ours so a difference is visible.
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
-import { parseContentCodes } from '../../analysis/parity/spiderRsc.js';
+import { parseContentCodes, stepsWork } from '../../analysis/parity/spiderRsc.js';
 import { calendarFactor, normalizeRule } from './overtime.js';
 import { weekShifts } from './calShifts.js';
 
@@ -147,8 +147,10 @@ export function readAssignments(project, opts = {}) {
       for (const [rid, rs] of per) {
         const first = rs[0], number = rs.reduce((s, r) => s + (num(r.Number) || num(r.NumPlan)), 0);
         if (!(number > 0)) continue; // a row without a Number asks for nothing (the levelling skips it too)
-        const load = first.Load !== undefined && first.Load !== '' ? num(first.Load, 100) : 100;
-        const hours = durH * number * load / 100;
+        const load = first.Load !== undefined && first.Load !== '' ? num(first.Load, 100) : 0; // a blank Load books nothing in Spider (and in the levelling)
+        // a booked variable row (RCS-014) works at the units of its steps: hours = Spider's WorkLoadSum, not durH x Number x Load
+        const got = ((opts.assigned && opts.assigned.get(a.id)) || []).filter(b => b.res === rid && !b.pool), vs = got.filter(b => b.steps);
+        const hours = vs.length ? got.reduce((s, b) => s + (b.steps ? stepsWork(b.steps).hours : durH * b.units), 0) : durH * number * load / 100;
         const wl = rs.some(r => r.WorkLoadPlan !== undefined && r.WorkLoadPlan !== '') ? rs.reduce((s, r) => s + num(r.WorkLoadPlan), 0) : null;
         list.push(common(keyOf(a.id, 'r', rid), 'res', rid, (res.get(rid) || {}).name || rid, {
           number, load, loadMin: first.LoadMin !== undefined && first.LoadMin !== '' ? num(first.LoadMin) : null, variable: yes(first.Variable),

@@ -8,19 +8,23 @@ import * as M from '../logic/materials.js';
 import * as FN from '../logic/finance.js';
 import * as FA from '../logic/fundingActs.js';
 import * as X from '../logic/constrain.js';
+import * as G from '../logic/costCentres.js';
+import * as FS from '../logic/fundingSchedule.js';
+import * as CR from '../logic/cashFlowReport.js';
 import { dayToIso, fmtDate, isoToDay } from '../logic/ctx.js';
-import { useSchedule, useExt, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
+import { useSchedule, useExt, Kpi, Chip, Btn, Del, Sec, Tabs, Seg, Num, Txt, Sel, DateCell, Err, money, money0, ticks, kfmt, download, csvOf } from './c06kit.jsx';
 import { finishDayOf } from '../../util/finishDay.js';
 
 const EX_START = '2009-05-11';
 
-export default function F64Window({ api }) {
+export default function F64Window({ api, props }) {
   const t = api.t;
   const S = useSchedule(api);
   const [fund, save] = useExt(api, 'F64', FN.normalizeFunding);
-  const [cost] = useExt(api, 'F32', C.normalizeModel);
+  const [cost, saveCost] = useExt(api, 'F32', C.normalizeModel);
+  const [cents] = useExt(api, 'F58', G.normalizeCentres);
   const [mats] = useExt(api, 'F59', M.normalizeMaterials);
-  const [tab, setTab] = React.useState('funding'), [source, setSource] = React.useState('project');
+  const [tab, setTab] = React.useState(props && props.tab === 'cash' ? 'cash' : 'funding'), [per, setPer] = React.useState('week'), [by, setBy] = React.useState('source'), [source, setSource] = React.useState('project');
   const [msg, setMsg] = React.useState(null), [note, setNote] = React.useState(null);
   const [nt, setNt] = React.useState({ date: '', amount: '', name: '' }), [gen, setGen] = React.useState({ count: '6', every: 'week', total: '' });
   const [com, setCom] = React.useState({ src: 'typed', text: '10912, 31336, 44448, 46536' });
@@ -34,8 +38,8 @@ export default function F64Window({ api }) {
   const calc = React.useMemo(() => (ctx && !example ? C.calcModel(cost, ctx, { materials: mats }) : null), [cost, ctx, mats, example]);
   const fe = React.useMemo(() => {
     if (example) return { funding: exFund.funding.map(f => ({ date: f.date, amount: f.amount })), expense: exFund.expense };
-    return calc ? FA.fundingExpense(calc, cost, fund, dayToIso, S.startIso) : { funding: [], expense: [] };
-  }, [example, calc, cost, fund, S.startIso, exFund]);
+    return calc ? FA.fundingExpense(calc, cost, fund, dayToIso, S.startIso, !!(project && project.spiderSource)) : { funding: [], expense: [] }; // a Spider file: a negative cost is money in, as in the F18 funding limit
+  }, [example, calc, cost, fund, S.startIso, exFund, project]);
   const kind = example ? 'week' : 'week';
   const rows = React.useMemo(() => FN.fundingVsExpense(fe.funding, fe.expense, kind), [fe, kind]);
   const edit = (fn, label) => {
@@ -132,6 +136,37 @@ export default function F64Window({ api }) {
     </Sec>
   );
 
+  // ---------------- cash flow (PRD 8.2, CST-004): funding against expense per period, the balance, the shortfall, the derived Cash Flow centre
+  const renderCash = () => {
+    const r = CR.cashFlowReport(fe.funding, fe.expense, per), warn = CR.cashFlowWarnings(r, { limited: !example && !!fund.constrained })[0];
+    const items = example ? fe.funding.map(f => ({ ...f, source: FS.TRANCHE_SOURCE, centre: '' })) : FS.tagFunding(fe.funding, cost, cents), grp = FS.fundingByPeriod(items, per, by);
+    const exportCsv = () => download(api, 'cash_flow_' + per + '.csv', csvOf(CR.cashFlowRows(r, [t('ws.fin.period_end'), t('ws.fin.funding_l'), t('ws.fin.expense'), t('ws.fin.net'), t('ws.fin.funding_cum'), t('ws.fin.expense_cum'), t('ws.fin.cash_cum'), t('ws.fin.shortfall')], t('ws.cost.total'))));
+    const label = (g) => g || t('ws.fin.no_centre');
+    return (
+      <Sec title={t('ws.fin.cash_title')} sub={t('ws.fin.cash_sub', { cur: symbol })} testid="f64-cash"
+        right={<><Seg value={per} onChange={setPer} options={[{ v: 'week', label: t('ws.fin.weekly') }, { v: 'month', label: t('ws.fin.monthly') }]} testid="f64-cash-per" /><Btn onClick={exportCsv} disabled={!r.rows.length} testid="f64-cash-csv">{t('ws.fin.export_csv')}</Btn></>}>
+        {!r.rows.length ? <div className="c6-note" data-testid="f64-cash-empty">{t('ws.fin.no_data')}</div> : (<>
+          <div className="c6-kpis">
+            <Kpi label={t('ws.fin.k_min')} value={money0(r.minBalance.value) + ' · ' + r.minBalance.label} testid="f64-cash-min" />
+            <Kpi label={t('ws.fin.k_first')} value={r.firstNegative ? r.firstNegative.label : '–'} testid="f64-cash-first" />
+            <Kpi label={t('ws.fin.k_peak')} value={money0(r.shortfall.peak) + ' · ' + t('ws.fin.k_periods', { n: r.shortfall.periods })} testid="f64-cash-peak" />
+            <Kpi label={t('ws.fin.k_final')} value={money0(r.totals.balance)} testid="f64-cash-final" />
+            <Kpi label={t('ws.fin.k_centre')} value={money0(r.centre.cashFlow) + ' (' + t('ws.fin.k_spider', { v: money0(r.centre.spider) }) + ')'} testid="f64-cash-centre" />
+          </div>
+          {warn ? <div className="c6-err" style={{ marginTop: 8 }} role="alert" data-testid="f64-cash-warn">{t('ws.fin.cash_warn', { end: fmtDate(warn.end), n: warn.periods, peak: money0(warn.peak) })}{warn.limited ? ' ' + t('ws.fin.cash_limited') : ''}</div> : <div className="c6-ok" style={{ marginTop: 8 }} data-testid="f64-cash-ok">{t('ws.fin.cash_ok')}</div>}
+          <table className="c6-tbl" style={{ marginTop: 8 }} data-testid="f64-cash-table"><thead><tr><th>{t('ws.fin.period_end')}</th><th className="n">{t('ws.fin.funding_l')}</th><th className="n">{t('ws.fin.expense')}</th><th className="n">{t('ws.fin.net')}</th><th className="n">{t('ws.fin.cash_cum')}</th><th className="n">{t('ws.fin.shortfall')}</th></tr></thead>
+            <tbody>{r.rows.map(x => <tr key={x.key} data-testid={'f64-cash-row-' + x.end}><td className="c6-mono">{x.label}</td><td className="n">{money0(x.funding)}</td><td className="n">{money0(x.expense)}</td><td className={'n' + (x.net < 0 ? ' c6-bad' : '')}>{money0(x.net)}</td><td className={'n' + (x.balance < 0 ? ' c6-bad' : '')}><b>{money0(x.balance)}</b></td><td className={'n' + (x.shortfall > 0 ? ' c6-bad' : '')}>{money0(x.shortfall)}</td></tr>)}
+              <tr className="tot"><td>{t('ws.cost.total')}</td><td className="n">{money0(r.totals.funding)}</td><td className="n">{money0(r.totals.expense)}</td><td className="n">{money0(r.totals.balance)}</td><td className="n">{money0(r.totals.balance)}</td><td className="n">{money0(r.shortfall.peak)}</td></tr></tbody></table>
+          <div className="c6-row" style={{ marginTop: 12 }}><span className="c6-lbl">{t('ws.fin.funding_by')}</span><Seg value={by} onChange={setBy} options={[{ v: 'source', label: t('ws.fin.by_source') }, { v: 'centre', label: t('ws.fin.by_centre') }]} testid="f64-cash-by" /></div>
+          {grp.rows.length ? <table className="c6-tbl" style={{ marginTop: 6 }} data-testid="f64-cash-by-table"><thead><tr><th>{t('ws.fin.period_end')}</th>{grp.groups.map(g => <th key={g} className="n">{label(g)}</th>)}<th className="n">{t('ws.cost.total')}</th><th className="n">{t('ws.fin.funding_cum')}</th></tr></thead>
+            <tbody>{grp.rows.map(x => <tr key={x.key}><td className="c6-mono">{x.label}</td>{grp.groups.map(g => <td key={g} className="n">{money0(x.by[g])}</td>)}<td className="n">{money0(x.total)}</td><td className="n">{money0(x.cum)}</td></tr>)}
+              <tr className="tot"><td>{t('ws.cost.total')}</td>{grp.groups.map(g => <td key={g} className="n">{money0(grp.totalBy[g])}</td>)}<td className="n">{money0(grp.total)}</td><td /></tr></tbody></table> : null}
+          <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.fin.cash_note')}</div>
+        </>)}
+      </Sec>
+    );
+  };
+
   // ---------------- cost of money
   const monthly = (() => {
     if (example || com.src === 'typed') return com.text.split(/[\s,;]+/).map(x => +x.replace(/,/g, '')).filter(x => isFinite(x) && x > 0);
@@ -164,6 +199,14 @@ export default function F64Window({ api }) {
   const reporting = example ? 'BRL' : (F.reporting || base), reportDate = example ? '2009-06-22' : (F.reportDate || S.startIso);
   const currencies = F.currencies;
   const addRate = (c) => { if (!nr.date || !(+nr.rate > 0)) { setMsg(t('ws.fin.rate_bad')); return; } const r = setFund(m => FN.updateCurrency(m, c.id, { rates: [...c.rates, { date: nr.date, rate: +nr.rate }] }), t('ws.fin.edit_rates')); if (!r) setNr({ cur: '', date: '', rate: '' }); };
+  // a new base re-expresses every rate; a component with no currency meant the old base, so it is tagged with it and keeps its meaning
+  const rebase = (code) => {
+    const r = FN.setBase(fund, code, base);
+    if (!r.ok) { setMsg(r.error); return; }
+    setMsg(null);
+    saveCost({ ...cost, components: cost.components.map(c => (c.currency ? c : { ...c, currency: base })) }, t('ws.fin.base'));
+    save({ ...r.model, reporting: fund.reporting || base }, t('ws.fin.base'));
+  };
   const renderCurrencies = () => {
     const warn = example ? [{ comp: 'C6', multiplier: -3.234, text: t('ws.fin.export_warning', { name: 'Funding EUR', mult: '-3.234' }) }] : FN.exportMultiplierWarnings(cost, base).map(w => ({ ...w, text: t('ws.fin.export_warning', { name: (cost.components.find(c => c.id === w.comp) || {}).name, mult: w.multiplier }) }));
     const codes = [...new Set([base, ...currencies.map(c => c.code)])];
@@ -172,6 +215,7 @@ export default function F64Window({ api }) {
     return (
       <Sec title={t('ws.fin.currencies')} sub={t('ws.fin.currencies_sub')} testid="f64-currencies">
         <div className="c6-row" style={{ marginBottom: 8 }}>
+          <span className="c6-lbl">{t('ws.fin.base')}</span><Sel value={base} options={codes.map(c => ({ v: c, label: c }))} disabled={example || !currencies.length} onChange={rebase} width={90} testid="f64-base" />
           <span className="c6-lbl">{t('ws.fin.reporting')}</span><Sel value={reporting} options={codes.map(c => ({ v: c, label: c }))} disabled={example} onChange={v => setFund(m => ({ ok: true, model: { ...m, reporting: v } }), t('ws.fin.reporting'))} width={90} testid="f64-reporting" />
           <span className="c6-lbl">{t('ws.fin.rate_date')}</span><DateCell value={reportDate} disabled={example} testid="f64-report-date" onCommit={d => setFund(m => ({ ok: true, model: { ...m, reportDate: d } }), t('ws.fin.rate_date'))} />
           <Chip testid="f64-report-chip">{t('ws.fin.rates_of', { date: fmtDate(reportDate) })}</Chip>
@@ -257,7 +301,7 @@ export default function F64Window({ api }) {
     );
   };
 
-  const tabs = [{ v: 'funding', label: t('ws.fin.tab_funding') }, { v: 'money', label: t('ws.fin.tab_money') }, { v: 'currencies', label: t('ws.fin.tab_currencies') }, { v: 'constrained', label: t('ws.fin.tab_constrained') }];
+  const tabs = [{ v: 'funding', label: t('ws.fin.tab_funding') }, { v: 'cash', label: t('ws.fin.tab_cash') }, { v: 'money', label: t('ws.fin.tab_money') }, { v: 'currencies', label: t('ws.fin.tab_currencies') }, { v: 'constrained', label: t('ws.fin.tab_constrained') }];
   return (
     <div className="c6" data-testid="f64">
       <div className="c6-head"><span className="c6-title">{t('ws.fin.title')}</span><span className="c6-sub">{example ? 'House A · R$ · ' + t('ws.fin.weekly_periods') : (project && project.name) + ' · ' + cur}</span><span className="c6-grow" />
@@ -266,7 +310,7 @@ export default function F64Window({ api }) {
       {example ? <div className="c6-banner"><div className="c6-ro" data-testid="f64-example-note">{t('ws.fin.example_note')}</div></div> : null}
       <Tabs tabs={tabs} value={tab} onChange={setTab} prefix="f64-tab" />
       <div className="c6-body">
-        {tab === 'funding' ? <>{renderCharts()}{renderTranches()}</> : tab === 'money' ? renderMoney() : tab === 'currencies' ? renderCurrencies() : renderConstrained()}
+        {tab === 'funding' ? <>{renderCharts()}{renderTranches()}</> : tab === 'cash' ? renderCash() : tab === 'money' ? renderMoney() : tab === 'currencies' ? renderCurrencies() : renderConstrained()}
       </div>
     </div>
   );
