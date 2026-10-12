@@ -23,7 +23,7 @@ import { spiderOptimize } from './spiderOptimize.js';
 import { dragMap } from './rscDragCore.js';
 import { wdBefore } from '../../engine/engine.js';
 
-export const LEVEL_FIELDS = PRIORITY_FIELDS.filter(f => !/^exported/.test(f));
+export const LEVEL_FIELDS = PRIORITY_FIELDS.filter(f => !/^exported|^durPlan$/.test(f)); // the other fields are for reproducing a file (o.allowExported)
 export const LEVEL_DIRECTIONS = ['asc', 'desc'];
 export const LEVEL_VARIANTS = ['advance', 'best', 'optimise'];
 const DAY = 86400000;
@@ -34,7 +34,7 @@ const cleanPriorityModel = (m) => {
   if (!m || typeof m !== 'object') return null;
   const phase = {}; if (m.phase && typeof m.phase === 'object') for (const [k, v] of Object.entries(m.phase)) if (fin(v)) phase[k] = v;
   const rel = {}; if (m.relative && typeof m.relative === 'object') for (const [k, v] of Object.entries(m.relative)) if (fin(v)) rel[k] = v;
-  const out = { ...(Object.keys(rel).length ? { relative: rel } : {}), ...(m.effective === true ? { effective: true } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
+  const out = { ...(Object.keys(rel).length ? { relative: rel } : {}), ...(typeof m.effective === 'boolean' ? { effective: m.effective } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
   return Object.keys(out).length ? out : null;
 };
 const cleanTeams = (t) => {
@@ -88,7 +88,7 @@ export function solveSpiderLevel(net, model, options) {
   } else res = solveSpiderRsc(net, model, { field: options.field, direction: options.direction, ...extra, ...(options.previous ? { previous: options.previous } : {}) });
   if (!res.ok) return { ok: false, error: res.error };
   // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
-  const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
+  const gen = [...res.links, ...(res.orderLinks || [])].map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
   const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen] }, { floats: false });
   return { ok: true, res, variants, picked, optimised, augTF: aug.ok ? aug.TF : null };
 }
@@ -139,11 +139,19 @@ export function runSpiderLevel(project, o = {}) {
   } catch (e) { return { ok: false, error: (e && e.message) || String(e) }; }
 }
 
+/** The levelling a run used, for its drag: the priority (the variant a best-of plan picked, or the values of an optimised plan) and the options that change the
+ *  order (priority model, minimise parallel, limits, teams). A drag that dropped them would measure another plan than the one on screen. */
+export function dragOptionsOf(run) {
+  if (run.optimised) return { priorityValues: run.optimised.priorityValues };
+  const { field, direction } = run.picked || run.options, { minimizeParallel, priorityModel, limits, teams } = run.options;
+  return { field, direction, ...(minimizeParallel ? { minimizeParallel } : {}), ...(priorityModel ? { priorityModel } : {}), ...(limits ? { limits } : {}), ...(teams ? { teams } : {}) };
+}
+
 /** RSC drag of one run (removal + full re-levelling, rscDrag): { h, d } per activity code. Heavy: O(activities) levellings, all in one go. The app runs it
  *  through spiderDragPool.js (workers or time slices, progress, Cancel) and gets the same Map. */
 export function runSpiderRscDrag(run, { only } = {}) {
   if (!run || !run.ok) return null;
-  const o = run.optimised ? { priorityValues: run.optimised.priorityValues } : run.picked ? { field: run.picked.field, direction: run.picked.direction } : { field: run.options.field, direction: run.options.direction };
+  const o = dragOptionsOf(run);
   const idx = only ? only.map(c => run.net.tasks.findIndex(t => t.code === c)).filter(i => i >= 0) : undefined;
   const d = rscDrag(run.net, run.model, { ...o, ...(idx ? { only: idx } : {}) });
   if (!d.ok) return null;
