@@ -4,7 +4,7 @@ Source: `E:\devReference\grok-review Spider Project\PRD Spider Project.html` (21
 
 Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/plans/spider-gantt-parity.prd.md`) was written from the help file and covered only the Gantt pages. The Spider PRD was never audited row by row against the repo until now.
 
-**Totals:** done 112, partial 93, missing 8 of 213.
+**Totals:** done 111, partial 94, missing 8 of 213.
 
 ## Not done, by track
 
@@ -118,7 +118,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | LOB-003 | P2 | partial | 2D modeling: user-drawn zones mapped to activities, coloured by status at a scrubbed date. | User-drawn zones editing and zone-to-activity mapping UI not confirmed beyond lobEdit; no dedicated test seen |
 | PRG-006 | P2 | partial | Mobile/WEB progress entry client using the same form definition. | Mobile client sharing form definition unconfirmed |
 
-### IO (10)
+### IO (11)
 
 | ID | Pri | Status | Requirement | Gap |
 |---|---|---|---|---|
@@ -126,6 +126,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | EXP-001 | P0 | partial | Export a Spider-compatible TSV table set that Spider 23.08+ can load with CREATEPROJFILE(); round-trip test on CF-s1 with 0 differing cells. | Round-trip with 0 differing cells is only against owner fixtures (AIRL_SPIDER_DIR, skipped in CI); no Spider-load validation (CREATEPROJFILE not run) |
 | IMP-002 | P0 | partial | Import MSP XML: tasks, summary tasks → phases, links with lags, calendars, resources, assignments, baseline, UDFs; keep MSP UIDs as an alternate key; map WBS co | No ExtendedAttribute/UDF import, no MSP UID kept as alternate key found by grep, no WBS->activity code mapping found; link lags/resources/assignments unconfirmed |
 | APP-009 | P1 | partial | Show file in folder; Save; Save as (new code/version/storage); Save without costs as (strips all cost data, for sharing with contractors). | Show file in folder not applicable on web; verify Save-without-costs-as UI hook |
+| APP-011 | P2 | partial | A built-in guided tutorial that reproduces the vendor's "First project" flow (§18.1) on a sample, ending with a calculated, costed schedule. | First-project tutorial with asserted values is done (`tutorials.js`, `F42Window.jsx`; test:ws-c10). The gallery guides all 15 sections of PRD 18 (W-63: 13 complete, 2 partial): 18.3 has no stakeholder-matrix screen, 18.13 does not import materials, financing instalments or Time x Location. Only House A s1 and s2/s3 have a fixture; the others open the windows but have no shipped sample (APP-012) |
 | APP-012 | P1 | partial | Ship the rebuilt workbook datasets (sw001, links, fragnet, river, pools, alloc, costs, House A s1–s3, control m1–m4, SDPM) as samples with their expected re | House A is a synthetic stand-in, not the real dataset; sw001, river, pools, alloc, costs, SDPM not found as shipped samples |
 | PRG-005 | P1 | partial | Distribution and consolidation of input forms as files/JSON/FTP/WEB per phase manager; notifications of start and finish. | No FTP; start/finish notifications unconfirmed; script commands unsupported |
 | PRJ-004 | P1 | partial | Backups: each save moves the previous file to Storage/Backup when enabled. | Backups go to browser storage, not Storage/Backup folder; capped at 8 per project |
@@ -160,7 +161,6 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | APP-006 | workspace/logic/shell.js:4 windowTitle '<View> - <code> [<ver>] - <name> - There are n activities in the project'; WindowHost.jsx:125 (test:ws-w1) |
 | APP-007 | i18n en/id/pt + F50 runtime language switch with hot keys (workspace/features/F50.js; test:locale-parity, test:ws-c12) |
 | APP-008 | F40 Workplace settings (decimals, backups, highlight overloads, calc report, flags) workspace/features/F40.js (test:ws-c12, test:ws-c12-ui) |
-| APP-011 | app/src/workspace/logic/tutorials.js, windows/F42Window.jsx first-project tutorial with asserted values; test:ws-c10, project-setup |
 | ASG-001 | app/src/workspace/logic/assignCalc.js, resModel.js:141 (number, prod, load, numberMin, team, typeKey); F11Window |
 | ASG-002 | app/src/workspace/logic/assignCalc.js solve/calculate:19,42, F11Window; cmdRegistry |
 | ASG-004 | app/src/workspace/logic/resModel.js:141,184,336 typeKey/suggestTypeKey/norms; normBooks.js |
