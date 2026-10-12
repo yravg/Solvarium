@@ -1,8 +1,9 @@
 // Import (.sm / .xer / P6 and MS Project XML / Spider / Excel) and every export of the open schedule. Mixed into App (T-08-01).
 import { jobs as wsJobs } from '../workspace/shell/jobStore.js';
 import { tr as trWs } from '../i18n/index.js';
-import { writeBackXER, markSoftLinks } from '../io/xer.js';
-import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck } from '../io/xerExport.js';
+import { writeBackXER, markSoftLinks, parseXER } from '../io/xer.js';
+import { exportVersionXER, exportVersionP6XML, exportVersionMSP, roundTripCheck, xerToP6XML } from '../io/xerExport.js';
+import { writeMSPXML } from '../io/mspxml.js';
 import * as fflate from 'fflate';
 import { activeProvider, providerReady } from '../agent/models.js';
 import { SHIPPED_TEMPLATES } from '../io/shippedTemplates.js';
@@ -197,22 +198,24 @@ export const ioActions = {
     const lev = this.leveled && this.leveled.ok ? this.leveled : null;
     this.downloadText(this.exportBase() + (lev ? '-leveled' : '-cpm') + '.csv', '# ' + this.calcStamp() + '\r\n' + this.E.scheduleCSV(this.project, this.baseline, lev), 'text/csv');
   },
-  onExportXER() {
+  onExportXER(fmt) { // fmt 'xml' | 'msp' downloads the same file as P6 XML / MS Project XML; anything else (a click event) is .xer
     if (!this.project || !this.E) return;
     const c = this._custom && this.project.key === 'custom' ? this._custom : null; // keep the source file's status, actuals, calendars and options (F03)
     const xer = markSoftLinks(writeBackXER(this.E.toXER(this.project, this.exportRes(), { cpm: this.baseline, start: new Date(this.startUTC()) }), this.project, { source: c && c.xer, taskIdMap: c && c.xer && c.meta ? c.meta.taskIdMap : null }), this.project); // FEAT-23: soft links keep their marker
-    this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');
+    if (fmt === 'xml') this.downloadText(this.exportBase() + '.xml', xerToP6XML(xer).text, 'application/xml');
+    else if (fmt === 'msp') this.downloadText(this.exportBase() + '-msp.xml', writeMSPXML(parseXER(xer)), 'application/xml');
+    else this.downloadText(this.exportBase() + '.xer', xer, 'application/octet-stream');
   },
   // Export to P6 dialog (F03): a saved version of a Projects-store project, checked before download.
   // No saved project open (a built-in dataset or an unsaved import): the open schedule downloads directly.
-  openXerDialog(cid, projectId) {
+  openXerDialog(cid, projectId, format = 'xer') {
     const a = this.projActive();
     const p = projectId != null ? this.state.projRows.find(r => r.id === projectId) : a && a.project;
-    if (!p || !this.projApi) { this.onExportXER(); return; }
+    if (!p || !this.projApi) { this.onExportXER(format); return; }
     const versions = [...p.cutoffs].sort((x, y) => (x.cutoff_date < y.cutoff_date ? -1 : 1)).map(c => ({ id: c.id, label: c.label, dataDate: c.cutoff_date }));
     const sel = typeof cid === 'number' ? cid : a && a.project.id === p.id ? a.cutoff.id : versions[versions.length - 1].id;
-    this.setState({ xerDlg: { versions, selected: sel, format: 'xer', report: null }, exportOpen: false });
-    this.xerSelect(sel);
+    this.setState({ xerDlg: { versions, selected: sel, format, report: null }, exportOpen: false });
+    this.xerSelect(sel, format);
   },
   xerSelect(cid, format) {
     const fmt = format || (this.state.xerDlg && this.state.xerDlg.format) || 'xer';
@@ -408,6 +411,8 @@ export const ioActions = {
     return [
       { key: 'csv', label: 'CSV — activities + CPM + leveled', onClick: this.onExportCSV },
       { key: 'xer', label: 'Primavera P6 .xer', onClick: () => this.openXerDialog() },
+      { key: 'p6xml', label: 'Primavera P6 XML (.xml)', onClick: () => this.openXerDialog(undefined, undefined, 'xml') },
+      { key: 'msp', label: 'MS Project XML (.xml)', onClick: () => this.openXerDialog(undefined, undefined, 'msp') },
       { key: 'spj', label: 'Spider Project JSON', onClick: this.onExportSpiderJSON },
       { key: 'spt', label: 'Spider tab-text (OPER + LINK .txt)', onClick: this.onExportSpiderTab },
       { key: 'xlsx', label: c && c.kind === 'XLSX' ? 'Excel Gantt (.xlsm, into the imported workbook)' : 'Excel Gantt (.xlsx, daily grid)', onClick: this.onExportXLSX },

@@ -3,6 +3,7 @@
 import React from 'react';
 import { FORMATS, withDefaults, exportReport, buildExport, exportRoundTrip, exportPreCheck, conversionPreview, formatById } from '../logic/exportFormats.js';
 import { versionFileName } from '../logic/versions.js';
+import { tsvEffective } from '../logic/spiderTsv.js';
 import { projectTables } from '../logic/tableExport.js';
 import { icsResources, icsPreview, icsSched } from '../logic/ics.js';
 import * as DS from '../logic/docSheets.js';
@@ -41,6 +42,7 @@ export default function F12Window({ api, props }) {
     return () => { dead = true; };
   }, [verId]); // eslint-disable-line react-hooks/exhaustive-deps
   const project = other ? other.project : api.project();
+  const te = fmt === 'tsv' ? tsvEffective(project, o) : null; // what the export will use: the choice, else the set the project was read from, else Spider's own
   const ctx = React.useMemo(() => { const x = exportCtx(api, o.table === 'gantt' && onScreen && !other ? { table: onScreen } : {}); return other ? { ...x, project: other.project, cpm: other.cpm, res: other.cpm, startISO: other.startISO || x.startISO, custom: null, resourceLinks: [], base: other.file, versionLabel: other.label } : x; }, [rev, key, onScreen, other]); // eslint-disable-line react-hooks/exhaustive-deps
   const report = React.useMemo(() => { try { return exportReport(ctx, fmt, o); } catch (e) { return { ok: false, errors: [{ code: 'x', ids: [], text: String(e.message || e) }], warnings: [], lost: [], notes: [], carries: {}, name: '' }; } }, [ctx, fmt, key]); // eslint-disable-line react-hooks/exhaustive-deps
   const res = icsResources(project);
@@ -129,9 +131,9 @@ export default function F12Window({ api, props }) {
             {fmt === 'tsv' ? (
               <>
                 <div className="c7-row">
-                  <label className="c7-lab">{t('f13_delim')}<select value={o.delimiter} onChange={e => setO({ delimiter: e.target.value })} data-testid="f12-tsv-delim"><option value={'\t'}>{t('f13_tab')}</option><option value=",">,</option><option value=";">;</option></select></label>
-                  <label className="c7-lab">{t('f13_encoding')}<select value={o.encoding} onChange={e => setO({ encoding: e.target.value })} data-testid="f12-tsv-enc"><option value="utf-8">UTF-8</option><option value="cp1252">cp1252</option><option value="utf-16le">UTF-16</option></select></label>
-                  <label className="c7-lab">{t('f13_dateorder')}<select value={o.dateOrder} onChange={e => setO({ dateOrder: e.target.value })} data-testid="f12-tsv-order"><option value="MDY">M-D-Y</option><option value="DMY">D-M-Y</option></select></label>
+                  <label className="c7-lab">{t('f13_delim')}<select value={te.delimiter} onChange={e => setO({ delimiter: e.target.value })} data-testid="f12-tsv-delim"><option value={'\t'}>{t('f13_tab')}</option><option value=",">,</option><option value=";">;</option></select></label>
+                  <label className="c7-lab">{t('f13_encoding')}<select value={te.encoding} onChange={e => setO({ encoding: e.target.value })} data-testid="f12-tsv-enc"><option value="utf-8">UTF-8</option><option value="cp1252">cp1252</option><option value="utf-16le">UTF-16</option></select></label>
+                  <label className="c7-lab">{t('f13_dateorder')}<select value={te.dateOrder} onChange={e => setO({ dateOrder: e.target.value })} data-testid="f12-tsv-order"><option value="MDY">M-D-Y</option><option value="DMY">D-M-Y</option></select></label>
                 </div>
                 <Check checked={o.minimal} onChange={v => setO({ minimal: v })} label={t('f13_minimal')} testid="f12-tsv-min" />
                 <div className="c7-row"><Btn onClick={() => api.open('F13', { tab: 'export' })} data-testid="f12-open-f13">{t('f12_open_f13')}</Btn></div>

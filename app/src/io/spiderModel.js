@@ -23,7 +23,8 @@ const IMPORTED = {
   pbs: 'F75 programme (PBS; unverified shape)', pbsCont: 'F75 PBS nodes (unverified shape)', pbsObjects: 'F75 PBS projects (unverified shape)',
 };
 const PARK = [
-  [/^(performance|trends|reports|statistic|monteCarlo|areasStatistics)/, 'results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows)'],
+  [/^(monteCarlo|trends)/, "Spider's own Monte Carlo samples and trend heads (results of its run); F43 / F60 / F62 compute theirs from the schedule and the saved versions"],
+  [/^(performance|reports|statistic|areasStatistics)/, 'results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows)'],
   [/^(printTemplates|filters|markers|standardFields|scripts|formulas|refBooks|signals|piquets|types)/, 'Spider screen or UI configuration with no window in the app'],
   [/(Periods|Production|OverTimes|Skills|Mults|interruptions)/i, 'time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export'],
   [/(Costs|Materials|MatSets|Centers)$/, 'calculated roll-up (Plan / Total) of a structure or object; the app recomputes it'],
@@ -157,10 +158,13 @@ export function spiderModelExt(sp, project) {
       const v = f.type === 'number' ? Number(String(r.Value).replace(',', '.')) : String(r.Value); if (f.type === 'number' && !Number.isFinite(v)) continue;
       (values[obj] = values[obj] || {})[f.code] = v;
     }
+    let noise = 0; // ASSUMED: control characters or over 200 characters = decoder noise from a native .sprj, not a value (seen in one real file)
     for (const r of rowsOf(sp, 'fieldsEnumerableValues')) {
       const f = byCode.get(str(r.Code)), v = str(r.Value); if (!v) continue;
+      if (v.length > 200 || /[\x00-\x08\x0b-\x1f]/.test(v)) { noise++; continue; }
       if (f) { f.type = 'enum'; (f.options = f.options || []).push({ value: v, label: v }); } else (enums[str(r.Code)] = enums[str(r.Code)] || []).push(v);
     }
+    if (noise) warnings.push(`F49: ${noise} enumerated values skipped (unreadable text)`);
     ext.F49 = { fields: fields.map(({ spiderCode, ...f }) => f), values, renames: {}, ...(Object.keys(enums).length ? { enums } : {}) };
     mark('userFields', 'userFieldsValues', 'fieldsEnumerableValues'); imported.push('userFields');
   }
