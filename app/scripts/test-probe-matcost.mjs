@@ -2,7 +2,8 @@
 // Part 1..n  tiny hand-built Spider JSON with numbers worked out on paper (2024-01-01 is a Monday; CAL = Mon-Fri 8-12 + 13-17).
 // Last part  optional gate against the probe pack (PROBE_PACK or the owner's copy; SKIPs without it).
 // Usage: npm run test:probe-matcost
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { sprjToSpiderJSON } from '../src/io/sprj.js';
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
 import { runSpiderLevel } from '../src/analysis/parity/spiderLevel.js';
@@ -46,6 +47,19 @@ await t('levelled delay reason: tied finish-start predecessors name the last lin
 });
 await t('levelled delay reason: a later finish still wins over link order', () => {
   eq(levelled([act('A', 24), act('B', 16), act('C', 8)], [link('A', 'C'), link('B', 'C')]).rows.get('C').delay.driver.pred, 'A', 'C driver = A (finishes last)');
+});
+
+// ---------------------------------------------------------------- 3. pack gate: the .sprj material Fix input (skips without the probe pack)
+const PACK = (process.env.PROBE_PACK || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack').replace(/\\/g, '/').replace(/\/?$/, '/');
+const decode = (rel) => sprjToSpiderJSON(new Uint8Array(readFileSync(PACK + rel)), { name: rel });
+const HAVE_PACK = existsSync(PACK + 'MANIFEST.csv');
+if (!HAVE_PACK) console.log('\nSKIP pack gate: no probe pack at ' + PACK);
+else await t('sprj decoder: a material Fix input (a supply is negative) is read (probes MAT02, MAT04)', () => {
+  const m = (j) => Object.fromEntries(j.activitiesMaterials.map(r => [r.OperCode, r]));
+  const a = m(decode('sprj/v26/MAT02_stock_delay.001.sprj'));
+  eq(a.S && a.S.Fix, '-100', 'MAT02 S supplies Fix -100'); eq(a.A && a.A.Fix, '100', 'MAT02 A consumes Fix 100'); eq(a.A && a.A.Plan, '100', 'MAT02 A planned amount = its Fix'); eq(a.B, undefined, 'MAT02 B has no material row');
+  const b = m(decode('sprj/v26/MAT04_two_supplies.001.sprj'));
+  eq(b.S1 && b.S1.Fix, '-40', 'MAT04 S1 supplies 40'); eq(b.S2 && b.S2.Fix, '-60', 'MAT04 S2 supplies 60'); eq(b.A && b.A.Hour, '2.5', 'MAT04 A consumes 2.5 per hour'); eq(b.A && b.A.Fix, undefined, 'MAT04 A has no Fix');
 });
 
 console.log(`\n${passes} passed, ${fails} failed`);
