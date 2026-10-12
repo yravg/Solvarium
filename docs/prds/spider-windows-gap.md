@@ -136,14 +136,14 @@ Columns: id, missing against PRD, model or engine that exists, size.
 |---|---|---|---|
 | W-37 | Input columns for assignments, materials, teams; `Volume [Done from Start]` (PRG-001, PRG-007) | `perfInput.js` | M |
 | W-38 | FTP / SFTP / cloud connectors return `ok:false` (PRG-005); notification firing (GRP-003) | `measure.js` | M |
-| W-39 | `PROJMONITORDISTRIBUTE`, `PROJMONITORCONSOLIDATE`, `PROJTRUNCATE`, `PROJCONSOLIDATEPHASE`, `PROJDISTRIBUTEPHASE`, `PROJCREATEPAYMENTPHASE` unsupported though F67, F54 do the work | F67, F54 `control.js` | M |
+| W-39 | `PROJMONITORDISTRIBUTE`, `PROJMONITORCONSOLIDATE`, `PROJTRUNCATE`, `PROJCONSOLIDATEPHASE`, `PROJDISTRIBUTEPHASE`, `PROJCREATEPAYMENTPHASE` unsupported though F67, F54 do the work | F67, F54 `control.js` | M | **PARTIAL 2026-10-13** (parity/scripts): `PROJTRUNCATE`, `PROJCONSOLIDATEPHASE`, `PROJDISTRIBUTEPHASE`, `PROJCREATEPAYMENTPHASE`, `SETDISTRPROJ`, `SETPROJMERGEOPTIONS` run in the headless session (`cmdParity.js`, `test:script-cmds`, hand-computed); file names, the `_TRUNC` code, the merge defaults and the payment contract are ASSUMED (marked in the code). `PROJMONITORDISTRIBUTE` / `PROJMONITORCONSOLIDATE` are not part of this change. The in-app console list (`cmdRef.js` SPEC) still shows these six as unsupported |
 
 ### F46 Earned value
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-40 | `PROJCALCEVA` stub although F46 computes ACWP, BCWP, BCWS, CPI, SPI, EAC, TCPI | `eva.js` | S |
-| W-41 | EVA / variance / SP-trend report templates not built in print path | `eva.js` | M |
+| W-40 | `PROJCALCEVA` stub although F46 computes ACWP, BCWP, BCWS, CPI, SPI, EAC, TCPI | `eva.js` | S | **DONE 2026-10-13** (parity/scripts): `PROJCALCEVA` and `PROJSETCOST` (PF, DEFPF, TYPEEVA, CODEEVA) call `eva.js`; checked by hand on a synthetic project (`test:script-cmds`), not against a Spider export |
+| W-41 | EVA / variance / SP-trend report templates not built in print path | `eva.js` | M | **PARTIAL 2026-10-13** (parity/scripts): the F47 template kinds now include `sptrend` (opens the F62 MC trend report or the F63 export); SP-trend rows (`sp-trend` template, ProbTerm by version) print and export from F62; the F47 report, pivot, variance-run and units tables print through the same print path. Variance and EVA templates already existed. Hand-computed only; not compared with a Spider export |
 
 ### F36 Comparison
 
@@ -151,15 +151,15 @@ Columns: id, missing against PRD, model or engine that exists, size.
 |---|---|---|---|
 | W-42 | `diff.js` `CATS` skip resource periods, overtime, cost components / centres / periods, materials | `analysis/forensics/diff.js` | M |
 | W-43 | "Create reference books missing from current" covers only activities and resources | `compare.js` | S |
-| W-44 | Variance-trend report; `PROJRECREATETRENDVAR` stub (CMP-003) | F62 | M |
+| W-44 | Variance-trend report; `PROJRECREATETRENDVAR` stub (CMP-003) | F62 | M | **DONE 2026-10-13** (parity/scripts): `PROJRECREATETRENDVAR` rebuilds the trend table from the saved versions (`trendTable.js`); a project with one version gives a trend of one point and a warning |
 
 ### F43, F60, F63, F66 Risk
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-45 | Curve shapes unpublished (G-05, missing) | `analysis/risk/sample.js` | M |
-| W-46 | Per-phase distributions for centres, materials, user fields; cost buffers per phase (RSK-002, RSK-005; not verified) | F43, F63 | M |
-| W-47 | `PROJCALCPROB`, `PROJCALCPROBMC` unsupported (RSK-009) | F43 | M |
+| W-45 | Curve shapes unpublished (G-05, missing) | `analysis/risk/sample.js` | M | **OPEN 2026-10-13** (parity/scripts): the Spider doc gives no shape statement, so nothing can be matched; the app keeps its own documented, selectable models (spider-calibrated, tri, pert, uniform; RSK-008). Needs a real Spider export or doc text. |
+| W-46 | Per-phase distributions for centres, materials, user fields; cost buffers per phase (RSK-002, RSK-005; not verified) | F43, F63 | M | **DONE 2026-10-13** (parity/scripts): `riskParams.extraTriples` gives O/ML/P for cost components, centres, materials, sets, centre groups and user fields on project, phases and activities (opt/pes from the F60 overrides); suite `test:risk-parity` (hand-computed). ASSUMED: a material parameter is the consumed quantity, a set or centre is the unconverted sum of its members, a user field is summed over a phase and the project. Cost buffers and phase consumption (ok < 50, watch < 100, over) are covered by the same suite. |
+| W-47 | `PROJCALCPROB`, `PROJCALCPROBMC` unsupported (RSK-009) | F43 | M | **PARTIAL 2026-10-13** (parity/scripts): `PROJCALCPROB` (analytic, model from `PROJSETRISK`) and `PROJCALCPROBMC` (Monte Carlo, whole-day durations) work on the F60 versions; hand-computed on a triangle. Reading of `PROBOPT`, `USEDIRFIN` and the default curve is ASSUMED; not compared with a Spider run |
 | W-48 | "Select most likely schedule" has no engine | `switches.js` | M |
 | W-49 | Opt / ML / Pess reference books (REF-005); scenarios by factor | F60, F48 | M |
 
@@ -167,7 +167,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-50 | Resource availability, Aggregate, transfer to results statistics still `soon` | `reportsMenu.js`, `loading.js` | M |
+| W-50 | Resource availability, Aggregate, transfer to results statistics still `soon` | `reportsMenu.js`, `loading.js` | M | **PARTIAL 2026-10-13** (parity/scripts): `avail` and `aggregate` open F47 tabs (RPT-001, RPT-002) with a day/week/month/quarter/year/custom period grid, XLSX/CSV/Print. Availability report: avail, used, free per resource (F57 periods applied). Aggregate report: resources flagged for aggregate (`aggregate !== false`) grouped by resource centre, plus a total. The Aggregate layout and the per-period min/max/min rule are ASSUMED (docs name only the f_UseInAggregate flag). "Transfer to results statistics" and "Data distribution" stay `soon` |
 | W-51 | Gantt layouts and filters in print preview (GNT-007) | F47 page setup | M |
 
 ### F09 Table, F24 Filters
@@ -188,7 +188,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-56 | `PROJSETSCHED` handles STANDARD / OPTIM only; `PROJSETCOST`, `PROJSETSCHEDCOST`, `PROJSETSCHEDMAT*` stubs | `cmdRegistry.js` `BOUND` | S |
+| W-56 | `PROJSETSCHED` handles STANDARD / OPTIM only; `PROJSETCOST`, `PROJSETSCHEDCOST`, `PROJSETSCHEDMAT*` stubs | `cmdRegistry.js` `BOUND` | S | **PARTIAL 2026-10-13** (parity/scripts): `PROJSETSCHED` checks every key; STANDARD, ADVANCED (same pass as STANDARD, ASSUMED), OPTIM, OPTIMPLUS (ASSUMED), PREVVER reach the Spider levelling together with MINPARALL, PRIORPHASE, PRIOROPER (N ignores the Prior column, probe RSC31; Y propagating the Prior is ASSUMED) and the F18 limits (COST or TOTALCOST; OPTIMPLUS keeps them); PRIOR defaults to AlapStart (RSC03); PREVVER starts from the version named by `PROJSETPRECPROJ` (the levelling saved with it, else a default-option levelling: ASSUMED), without it from the latest levelling of the session (ASSUMED); the five `PROJSETSCHED*` selectors set the F32 component flags and the materials of the material limits (`cmdSched.js`). Day grid: ADVANCED and PREVVER are errors. SPLITDIS, WORKMIN*, WITHOUTFLOAT, DETAIL, IGNFACTLINK and pool priority have no engine and warn when on |
 
 ### Shell F02, F05, F31, F37, F40
 

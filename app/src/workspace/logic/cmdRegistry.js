@@ -55,7 +55,7 @@ export const BOUND = {
   CLOSE: ['implemented', 'closes the current project; the session keeps the files it wrote'],
   CLOSEALL: ['implemented', 'SAVE : Y saves first, N discards'],
   PROJCLOSE: ['implemented', 'same as CLOSE'],
-  PROJSETSCHED: ['implemented', 'TYPE (STANDARD | OPTIM), DIRFORW, PRIOR, ORDERASC choose the levelling; the other keys are kept and reported'],
+  PROJSETSCHED: ['implemented', 'TYPE STANDARD | ADVANCED | OPTIM | OPTIMPLUS | PREVVER(SION), DIRFORW, PRIOR (default AlapStart, as the Spider doc), ORDERASC, and on the Spider profile MINPARALL, PRIORPHASE, PRIOROPER (N ignores the Prior column), COST or TOTALCOST (funding limits), MAT, STRUCT, reach the levelling, OPTIMPLUS included; Y / N and WORKMINDUR are checked. TYPE PREVVER starts from the preceding version named by PROJSETPRECPROJ. ASSUMED: ADVANCED is the STANDARD pass, OPTIMPLUS adds the local search (day grid: four times the memetic iterations), PRIOROPER : Y propagates the Prior to the predecessors (the doc says it may), COST and MAT are Y when the key is absent, PREVVER without PROJSETPRECPROJ uses the latest PROJCALCSCHEDRES of the session. Switches without an engine (SPLITDIS, WORKMIN*, WITHOUTFLOAT, DETAIL, IGNFACTLINK, pool priority) are kept and the run warns when they are on'],
   PROJSETSCHEDRESALL: ['implemented', 'all resources take part in levelling'],
   PROJSETSCHEDRES: ['implemented', 'the listed resources take part in levelling'],
   PROJSETCALCRES: ['implemented', 'ALL : Y peak workload of every resource'],
@@ -63,20 +63,21 @@ export const BOUND = {
   PROJCALCSCHEDRES: ['implemented', 'Spider RSC (OPTIM = the best of the priority variants, Solvarium stand-in) or AIRL on the day grid; reports the best order for the day grid'],
   PROJCALCRES: ['implemented', 'peak workload per resource of the latest plan'],
   PROJCALCCOST: ['implemented', 'engine costs; with a Spider source also the roll-up of the file'],
-  PROJCALCEVA: ['stub', 'planned value against the data date from the plan; earned value needs the progress of the monitoring cycle'],
-  PROJSETPROP: ['implemented', 'CODE, VER, NAME, NOTES, CURTIME (data date, working day or date), DIRFIN (target finish)'],
+  PROJCALCEVA: ['implemented', 'earned value (BAC, BCWS, BCWP, ACWP, SV, CV, SPI, CPI, EAC, VAC) at the data date against the PROJSETBASEPROJ baseline (else the project itself); TYPEEVA COMMON / COST / COSTCENT and PF from PROJSETCOST; no actual cost = CPI and EAC not defined (warning)'],
+  PROJSETPROP: ['implemented', 'CODE, VER, NAME, NOTES, CURTIME (data date, working day or date), DIRFIN (target finish: a number of working days or a date dd/mm/yyyy [hh:mm:ss])'],
+  PROJSETPRECPROJ: ['implemented', 'the preceding version for TYPE : PREVVER of PROJSETSCHED: a project file written by PROJSAVEAS, which keeps the levelling of the session; a version saved before any levelling is levelled with the default options (ASSUMED)'],
   PROJSETBASEPROJ: ['implemented', 'the baseline is a project file written by PROJSAVEAS; its finish is kept for the slip figures'],
   PROJMONITORINCLUDE: ['implemented', 'START, FINISH, SCHEDULING, PERIOD choose the activities of the performance input table'],
   PROJMONITORFILEEXPORT: ['implemented', 'writes <path><code>_monit.txt: one row per activity (Level, Code, VolPlan, VolDone, VolRest, DurDone, DurRest, Fin)'],
   PROJMONITORFILEIMPORT: ['implemented', 'reads the filled <path><code>_monit.txt'],
   PROJMONITORAPPLY: ['implemented', 'transfers VolDone / Fin into the activity status and percent'],
-  PROJRECREATETRENDVAR: ['stub', 'records the trend point (finish, makespan, cost) of this calculation; no variance report document is produced (a Spider gap too)'],
+  PROJRECREATETRENDVAR: ['implemented', 'finish variance (working days against the previous and the first version) of the saved versions <code>.<ver>.sprj.json in storage plus the open one; the report carries the rows, no document is produced'],
   PROJFILEEXPORT: ['implemented', 'Spider tables <prefix><table>.txt'],
-  PROJSETRISK: ['implemented', 'PROBOPT, USEDIRFIN kept for the risk calculation'],
+  PROJSETRISK: ['implemented', 'PROBOPT Y/N (plan = optimistic or most likely version), USEDIRFIN Y/N (apply the project target finish, set by PROJSETPROP DIRFIN as working days or a date), MODEL spider | tri | pert | uniform (SchedMate extension) kept for PROJCALCPROB; PROBOPT, USEDIRFIN feed PROJCALCPROB and PROJCALCPROBMC'],
   PROJSETRISKMC: ['implemented', 'NUMBER of iterations, SCHEDULING, DISTRIBUTION, COST kept for the Monte Carlo run'],
   PROJCALCRISKMC: ['implemented', 'seeded Monte Carlo on the activity three-point durations: P50 / P80 finish'],
-  PROJCALCPROB: ['unsupported', 'success probabilities of the general fields are not modelled'],
-  PROJCALCPROBMC: ['unsupported', 'success probabilities of the general fields are not modelled'],
+  PROJCALCPROB: ['implemented', 'success probabilities from the three F60 versions (optimistic, most likely, pessimistic): the probability of the plan finish and of the project target finish (USEDIRFIN), the 75 % finish and cost values, per WBS phase; the curve is the Spider-calibrated one of the F43 window unless PROJSETRISK MODEL names tri, pert or uniform (SchedMate extension); no F60 versions is an error'],
+  PROJCALCPROBMC: ['implemented', 'Monte Carlo (NUMBER iterations of PROJSETRISKMC, session seed) on the F60 three-point durations: the share of runs that finish by the target finish (or the plan finish) and by the plan finish; whole-day durations; cost probability is PROJCALCPROB'],
   PROJCALCLOADOPER: ['implemented', 'workload per activity of the latest plan'],
   PROJCALCIRR: ['unsupported', 'no cash-flow model in the headless session'],
   PROJCALCMIRR: ['unsupported', 'no cash-flow model in the headless session'],
@@ -84,16 +85,25 @@ export const BOUND = {
   PROJSCHEDSTATISTIC: ['implemented', 'activity, link and resource counts and the finish of the latest plan'],
   PROJCRITICAL: ['implemented', 'the critical activities of the latest plan'],
   PROJSETCALCRESRES: ['implemented', 'resources whose peak is calculated'],
-  PROJSETCOST: ['stub', 'cost options kept; the cost roll-up uses the engine rates'],
-  PROJSETSCHEDCOST: ['stub', 'cost options kept'], PROJSETSCHEDCOSTCENT: ['stub', 'cost options kept'], PROJSETSCHEDMAT: ['stub', 'material options kept'],
-  PROJSETSCHEDMATCENT: ['stub', 'material options kept'], PROJSETSCHEDMATSET: ['stub', 'material options kept'],
+  PROJSETCOST: ['implemented', 'validated and kept (PERIOD MON | QUAR | YEAR, TYPEEVA / TYPEMIRR COMMON | COST | COSTCENT, Y/N switches, PF above zero); PF, DEFPF, TYPEEVA, CODEEVA feed PROJCALCEVA; PERIOD, USEDISCOUNT, SIMPLE, END, CODEMIRR, TYPEMIRR are kept for the NPV / IRR calculation'],
+  PROJTRUNCATE: ['implemented', 'start, finish (dates): keeps the activities that overlap the period, links from removed work become start-no-earlier-than at the start; the copy <code>_TRUNC becomes the current project (the name is ASSUMED)'],
+  PROJDISTRIBUTEPHASE: ['implemented', '(phasecode, strcode): the phase of the main WBS (outline code or name; other structures are refused) becomes the project file <code>-<phase code>.<ver>.sprj.json (ASSUMED name) with its activities and the links between them; SETDISTRPROJ RES / CALEN drop the unused resources / calendars, MAT / COST / OPTIONS Y are not applied (said as a warning); the file keeps the split-time snapshot the merge compares with'],
+  PROJCONSOLIDATEPHASE: ['implemented', '(phasecode, strcode): three-way merge of the edited phase file back into the open project (changes, new and deleted activities, links); a value changed on both sides keeps the master value and is a warning; SETPROJMERGEOPTIONS OBJECT picks MERGE (default, ASSUMED), EXIST (add new objects only) or NEW (changed activities are added as new ones, named <id>_2, ASSUMED)'],
+  PROJCREATEPAYMENTPHASE: ['implemented', '(phasecode1, ..., phasecodeN, strcode): the F73 payment generator in phase mode for the listed phases of the main WBS, one payment milestone per phase at its finish, weighted by its planned resource cost; contract, delay and advance come from the F73 window (ASSUMED: no contract = the phase costs, no advance); a re-run replaces only its own milestones'],
+  SETDISTRPROJ: ['implemented', 'RES, MAT, COST, CALEN, OPTIONS (Y/N): what the sub-projects of PROJDISTRIBUTEPHASE keep; RES and CALEN are applied, MAT, COST and OPTIONS Y are not (the sub-project keeps the whole model)'],
+  SETPROJMERGEOPTIONS: ['implemented', 'OBJECT : MERGE | EXIST | NEW, how PROJCONSOLIDATEPHASE treats an object (activity) that exists in the master'],
+  PROJSETSCHEDCOST: ['implemented', 'sets the use-in-scheduling flag of the F32 cost components: the funding limits of the Level window draw from the selected components'],
+  PROJSETSCHEDCOSTCENT: ['implemented', 'the same flag, for the components of the listed F58 cost centres (a derived centre counts its parts)'],
+  PROJSETSCHEDMAT: ['implemented', 'only the listed materials take part in the material limits of the levelling (ASSUMED: the last of MAT / MATCENT / MATSET replaces the selection)'],
+  PROJSETSCHEDMATCENT: ['implemented', 'the same, for the materials of the listed F59 material centres'],
+  PROJSETSCHEDMATSET: ['implemented', 'the same, for the materials of the listed F59 material sets'],
   SETCURRPROJ: ['implemented', 'selects an open project of the session by code'],
   CREATEPORTFOLIONEW: ['implemented', 'starts an empty portfolio in the session'],
   PROJADDPROJ: ['implemented', 'reads <code>.<ver>.sprj.json from the storage folder; a file that cannot be read stays as a failed row (warning), the portfolio never changes the project'],
   PROJPORTFOLIOCONSOLIDATE: ['implemented', 'reports span and cost of the members read and writes the portfolio file; the members are not changed'],
   PROJPORTFOLIOCONSOLIDATENEW: ['implemented', 'same, as the next portfolio version'],
-  PROJPORTFOLIODISTRIBUTECURR: ['unsupported', 'distributing writes into the member projects; a portfolio here only reads its members (F75)'],
-  PROJPORTFOLIODISTRIBUTENEW: ['unsupported', 'distributing writes into the member projects; a portfolio here only reads its members (F75)'],
+  PROJPORTFOLIODISTRIBUTECURR: ['implemented', 'with PROJSETSCHED PORTFOLIO : Y the members share their resource pools (F75 shared levelling) and each member that starts later gets a start-no-earlier-than at that offset on its first activities and is written back as the current version (ASSUMED reading of "distribute"); without it no member moves and the run says so'],
+  PROJPORTFOLIODISTRIBUTENEW: ['implemented', 'same, every readable member written as its next version; the old version stays'],
 };
 
 // SchedMate extension commands: gaps Spider has no script command for (SP-15-09) and the edits an Agent proposal makes (SP-15-15). Same grammar, prefix SM_.
@@ -189,7 +199,7 @@ export function checkArgs(entry, st) {
   return { errors, warnings };
 }
 // keys SchedMate adds to a Spider command (not in its signature); accepted without a warning
-const EXTRA_KEYS = { SETFILEEXPIMP: ['DATEORDER'] };
+const EXTRA_KEYS = { SETFILEEXPIMP: ['DATEORDER'], PROJSETRISK: ['MODEL'] };
 
 /**
  * Refusal of a command for the role and project state, or null. ctx: { role: 'viewer' | 'planner' | 'admin', readOnly, archived, hidden: (code) => bool }.

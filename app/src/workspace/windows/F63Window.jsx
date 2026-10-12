@@ -15,7 +15,7 @@ export default function F63Window({ api, props }) {
   useAppRev(api);
   const project = app.project, x = api.ext('F63') || {}, fixed = x.fixed || null, trends = x.trends || [], ro = api.role() === 'viewer';
   const e43 = api.ext('F43') || {};
-  const [tab, setTab] = React.useState(props && props.recreate ? 'trends' : 'critical'), [msg, setMsg] = React.useState(''), [bad, setBad] = React.useState(false);
+  const [tab, setTab] = React.useState(props && props.recreate ? 'trends' : (props && props.tab) || 'critical'), [msg, setMsg] = React.useState(''), [bad, setBad] = React.useState(false);
   const [dur, setDur] = React.useState('exp'), [prob, setProb] = React.useState(clampProb(fixed ? fixed.prob : e43.prob == null ? DEFAULT_PROB : e43.prob));
   const say = (m, b) => { setMsg(m); setBad(!!b); };
   const model = (fixed && fixed.model) || e43.model || 'spider';

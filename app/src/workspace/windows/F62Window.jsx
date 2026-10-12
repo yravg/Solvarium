@@ -23,7 +23,7 @@ export default function F62Window({ api, props }) {
   const [dlg, setDlg] = React.useState(!!(props && props.recreate));
   const [run, err, setErr] = useRun();
   const [ok, setOk] = React.useState('');
-  const [tpl, setTpl] = React.useState('variance-trend');
+  const [tpl, setTpl] = React.useState((props && props.tpl) || 'variance-trend');
   const [range, setRange] = React.useState('');
   const { versions, vers } = useVersionList(api, { records: ['risk-result'] });
   const risk = React.useMemo(() => Object.fromEntries((versions || []).map(v => { const rr = (v.records['risk-result'] || []).find(x => x.id === 'pre') || (v.records['risk-result'] || [])[0]; return rr ? [v.label, { record: rr, startDate: v.startDate }] : null; }).filter(Boolean)), [versions]);
