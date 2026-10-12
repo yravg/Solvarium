@@ -49,7 +49,50 @@ await t('levelled delay reason: a later finish still wins over link order', () =
   eq(levelled([act('A', 24), act('B', 16), act('C', 8)], [link('A', 'C'), link('B', 'C')]).rows.get('C').delay.driver.pred, 'A', 'C driver = A (finishes last)');
 });
 
-// ---------------------------------------------------------------- 3. pack gate: the .sprj material Fix input (skips without the probe pack)
+// ---------------------------------------------------------------- 3. material / funding limits of Spider v26 (probes MAT02, MAT04, MAT05, COST02)
+// The limit record of the engine: { id, label, use: { activity: amount }, lead: { activity: ms }, supplies: [{ code, time, amount }] }; a supply is the start of a producer
+// (a milestone: instantaneous), the whole amount of an activity must be in stock at its start, a Fix consumer starts 2 working seconds before the supply (ASSUMED, MAT02).
+// Dates: the data date is Mon 2024-01-01 08:00 (the probes: Mon 2026-01-19), so a probe date minus 18 days is the date below.
+const U = Date.UTC, at = (d, h = 8, mi = 0, s = 0) => U(2024, 0, d, h, mi, s);
+const lvl = (acts, links, limits) => runSpiderLevel({ spiderSource: build({ acts, links }) }, { field: 'alapStart', direction: 'asc', variant: 'advance', unit: 1000, limits });
+const days = (r, c) => { const d = r.rows.get(c).delay; return d && d.kind === 'limit' ? (d.to - d.from) / 86400000 : null; };
+
+await t('material Fix: the whole amount in stock at the start, the start is 2 working seconds before the supply (probe MAT02)', () => {
+  const r = lvl([act('S', 0, { StartDir: sd(2024, 1, 3, 8) }), act('A', 16), act('B', 8)], [link('A', 'B')],
+    [{ id: 'M', label: 'Material "Mat M" (Code: M)', use: { A: 100 }, lead: { A: 2000 }, supplies: [{ code: 'S', time: at(3), amount: 100 }] }]);
+  ok(r.ok, 'levelled ' + (r.error || ''));
+  eq(r.rows.get('A').S, at(2, 16, 59, 58), 'A start to the second');
+  eq(r.rows.get('A').F, at(4, 16, 59, 58), 'A finish to the second');
+  eq(r.rows.get('B').S, at(4, 16, 59, 58), 'B follows A');
+  const d = r.rows.get('A').delay;
+  eq(d && d.kind, 'limit', 'A delay kind limit'); eq(d && d.limit && d.limit.label, 'Material "Mat M" (Code: M)', 'A names the material');
+  near(days(r, 'A'), 1 + (8 * 3600 + 59 * 60 + 58) / 86400, 'A delay in 24-hour days = 1.37497685', 1e-9);
+  eq(r.rows.get('B').delay.kind, 'logic', 'B is held by its link');
+});
+await t('material Hour: no epsilon, the start is the supply that completes the amount (probe MAT04)', () => {
+  const r = lvl([act('S1', 0), act('S2', 0, { StartDir: sd(2024, 1, 8, 8) }), act('A', 40), act('B', 8)], [link('A', 'B')],
+    [{ id: 'M', label: 'Material "Mat M" (Code: M)', use: { A: 100 }, supplies: [{ code: 'S1', time: at(1), amount: 40 }, { code: 'S2', time: at(8), amount: 60 }] }]);
+  eq(r.rows.get('A').S, at(8), 'A starts Mon 08:00 when the second supply completes 100'); eq(days(r, 'A'), 7, 'A waits 7 days');
+  eq(r.rows.get('B').S, at(15), 'B Mon 08:00 a week later');
+});
+await t('material compete: the earlier alap start takes the first stock, the other waits for the next supply (probe MAT05)', () => {
+  const r = lvl([act('S', 0), act('S2', 0, { StartDir: sd(2024, 1, 8, 8) }), act('A', 16), act('B', 24), act('D', 8)], [link('A', 'D'), link('B', 'D')],
+    [{ id: 'M', label: 'Material "Mat M" (Code: M)', use: { A: 100, B: 100 }, lead: { A: 2000, B: 2000 }, supplies: [{ code: 'S', time: at(1), amount: 100 }, { code: 'S2', time: at(8), amount: 100 }] }]);
+  eq(r.rows.get('B').S, at(1), 'B (alap earlier) takes the first stock at the data date'); eq(r.rows.get('A').S, at(5, 16, 59, 58), 'A waits for the second supply, 2 s before it');
+  near(days(r, 'A'), 4 + (8 * 3600 + 59 * 60 + 58) / 86400, 'A waits 4.37497685 days', 1e-9);
+  eq(r.rows.get('D').S, at(9, 16, 59, 58), 'D after A');
+});
+await t('funding: the whole cost at the start from the cumulative funding, no epsilon (probe COST02); resource-constrained float through the funding dates', () => {
+  const r = lvl([act('F1', 0), act('F2', 0, { StartDir: sd(2024, 1, 8, 8) }), act('A', 16), act('B', 16), act('C', 8)], [link('A', 'C'), link('B', 'C')],
+    [{ id: 'TOTAL', label: 'Object "Total cost"', use: { A: 1000, B: 1000 }, supplies: [{ code: 'F1', time: at(1), amount: 1000 }, { code: 'F2', time: at(8), amount: 1000 }] }]);
+  eq(r.rows.get('A').S, at(1), 'A starts at once'); eq(r.rows.get('B').S, at(8), 'B starts when the second funding arrives'); eq(days(r, 'B'), 7, 'B waits 7 days');
+  eq(r.rows.get('B').delay.limit.label, 'Object "Total cost"', 'B names the object'); eq(r.rows.get('A').delay && r.rows.get('A').delay.kind, 'logic', 'A has no limit reason');
+  eq(r.rows.get('C').S, at(10), 'C follows B');
+  near(r.rows.get('A').rcTfH, 40, 'A float 40 h (bounded by C)'); near(r.rows.get('F1').rcTfH, 40, 'F1 float 40 h (its funding is A)');
+  near(r.rows.get('B').rcTfH, 0, 'B critical'); near(r.rows.get('F2').rcTfH, 0, 'F2 critical');
+});
+
+// ---------------------------------------------------------------- 4. pack gate: the .sprj material Fix input (skips without the probe pack)
 const PACK = (process.env.PROBE_PACK || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack').replace(/\\/g, '/').replace(/\/?$/, '/');
 const decode = (rel) => sprjToSpiderJSON(new Uint8Array(readFileSync(PACK + rel)), { name: rel });
 const HAVE_PACK = existsSync(PACK + 'MANIFEST.csv');

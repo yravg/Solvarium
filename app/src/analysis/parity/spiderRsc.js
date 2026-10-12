@@ -270,17 +270,36 @@ export function solveSpiderRsc(net, model, opts = {}) {
     return null;
   };
   // RCS-015 limits (opts.limits; absent = nothing below runs): the whole amount of an activity is drawn at its start. First violated period -> the start jumps to its end.
-  const lims = (o.limits || []).filter(L => L && L.use && L.periods && L.periods.length), drawn = lims.map(() => []);
-  const limitJump = (code, st) => {
+  // A limit may carry supplies = [{ code, time, amount }] instead of periods (a stock or funding: the start of a producer adds its amount from that instant on, probes MAT02..MAT05,
+  // COST02, COST04): the periods are then the cumulative supply, cumulative = true. lead = { code: ms } (ASSUMED, probe MAT02): a Fix consumer is checked and starts that many
+  // working milliseconds before the supply it needs. label is the text of the delay reason ("Material ... (Code: M)", "Object ..."), kept on delay.limit.
+  const lims = (o.limits || []).map(L => {
+    if (!L || !L.use) return null;
+    if (L.periods && L.periods.length) return L;
+    const ev = (L.supplies || []).filter(x => x.amount > 0).sort((p, q) => p.time - q.time);
+    if (!ev.length) return null;
+    const periods = []; let cum = 0, from = 0, by = [];
+    for (let k = 0; k < ev.length;) {
+      let m = k; while (m < ev.length && ev[m].time === ev[k].time) { cum += ev[m].amount; by = by.concat(ev[m].code); m++; }
+      periods.push({ from, to: ev[k].time, cap: cum - ev.slice(k, m).reduce((q, x) => q + x.amount, 0), by: by.slice(0, by.length - (m - k)) });
+      from = ev[k].time; k = m;
+    }
+    periods.push({ from, to: 8.64e15, cap: cum, by });
+    let c0 = 0; // the supplies in time order with their stretch of the running total: the first stock is used first (FIFO)
+    return { ...L, cumulative: true, periods, ev: ev.map(x => ({ code: x.code, time: x.time, from: c0, to: (c0 += x.amount) })) };
+  }).filter(Boolean), drawn = lims.map(() => []), taken = lims.map(() => 0), limLinks = [], limIx = new Map(tasks.map((t, i) => [t.code, i]));
+  const leadOf = (L, code) => (L.lead && L.lead[code] > 0 ? Math.round(L.lead[code] / net.unit) : 0);
+  const limitJump = (code, w, c) => {
     for (let k = 0; k < lims.length; k++) {
       const L = lims[k], a = +L.use[code] || 0; if (a <= 0) continue;
+      const ld = leadOf(L, code), st = c.startAt(w + ld);
       let next = null;
       for (const p of L.periods) {
         if (L.cumulative ? p.to <= st : st < p.from || st >= p.to) continue;
         const sum = drawn[k].reduce((q, d) => (L.cumulative ? d.s < p.to : d.s >= p.from && d.s < p.to) ? q + d.a : q, 0);
         if (sum + a > p.cap + 1e-9 && (next == null || p.to < next)) next = p.to;
       }
-      if (next != null) return { next, id: L.id };
+      if (next != null) return { next, id: L.id, label: L.label, lead: ld };
     }
     return null;
   };
@@ -369,10 +388,10 @@ export function solveSpiderRsc(net, model, opts = {}) {
           chosen.push({ res: pick2, units: p.units, pool: p.pool });
         }
         if (!blk) {
-          const lj = lims.length ? limitJump(t.code, start) : null;
+          const lj = lims.length ? limitJump(t.code, w, c) : null;
           if (!lj) break;
-          blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true });
-          const lw = c.idx(lj.next); w = lw > w ? lw : w + 1;
+          blockers.push({ code: null, resource: lj.id, conflicts: [], limit: true, label: lj.label });
+          const lw = c.idx(lj.next) - lj.lead; w = lw > w ? lw : w + 1;
           continue;
         }
         blockers.push({ code: blk.blocker, resource: lastRes, conflicts: fails });
@@ -380,7 +399,12 @@ export function solveSpiderRsc(net, model, opts = {}) {
         w = nw > w ? nw : w + 1;
       }
       logicStart[i] = c.startAt(w0);
-      lims.forEach((L, k) => { const a = +L.use[t.code] || 0; if (a > 0) drawn[k].push({ s: start, a }); });
+      lims.forEach((L, k) => {
+        const a = +L.use[t.code] || 0; if (a <= 0) return;
+        const es = c.startAt(c.idx(start) + leadOf(L, t.code)); drawn[k].push({ s: es, a, i });
+        // hidden dependency supplier -> consumer for the resource-constrained float (probes COST02, MAT05): FIFO, the lag is the lead when the start is before the supply
+        if (L.ev) { const d0 = taken[k]; taken[k] += a; for (const e of L.ev) if (e.from < taken[k] && e.to > d0 && limIx.has(e.code) && limIx.get(e.code) !== i) limLinks.push({ from: limIx.get(e.code), to: i, type: 'FS', lag: Math.min(0, c.idx(start) - c.idx(e.time)), cal: net.options.projCal, limit: L.id }); }
+      });
       const segs = segmentsOf(c, start, dd);
       for (const a of chosen) {
         if (!occ.has(a.res)) occ.set(a.res, []);
@@ -398,10 +422,10 @@ export function solveSpiderRsc(net, model, opts = {}) {
     if (blockers.length) {
       // the reason is the binding (last) jump; when several resources block at once Spider names the scarcest one (smallest capacity, ties in
       // demand order): road stb names bld (1) over grd (2), road rds names bl1 (1) over trc (9)
-      const last = blockers[blockers.length - 1];
+      const same = blockers.filter(b => !!b.limit === !!blockers[0].limit), last = same[same.length - 1]; // the first jump decides what the activity waited for (COMBO01: a resource first, then the stock -> Resource), the last jump of that kind names it
       let named = last.conflicts.length ? last.conflicts[0] : { resource: last.resource, blocker: last.code };
       for (const cf of last.conflicts) if (model.resources.get(cf.resource).capacity < model.resources.get(named.resource).capacity) named = cf;
-      delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen };
+      delay[i] = { kind: last.limit ? 'limit' : 'resource', resource: named.resource, resourceName: (model.resources.get(named.resource) || model.skills.get(named.resource) || {}).name || named.resource, blocker: named.blocker, blockers, from: logicStart[i], to: start, delayMs: start - logicStart[i], assignments: chosen, ...(last.limit ? { limit: { id: last.resource, label: last.label } } : {}) };
     } else if (dd > 0) delay[i] = { kind: 'logic', driver: driver[i] ? { pred: tasks[driver[i].from].code, type: driver[i].type, lag: driver[i].lag } : null, assignments: chosen };
   }
   // hammocks: from the levelled predecessors, never drive (ES = earliest start-side predecessor, EF = latest finish-side one)
@@ -433,6 +457,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
   const fsSucc = Array.from({ length: n }, () => []);
   for (const l of links) if (l.type === 'FS' && !isHam(l.from) && !isHam(l.to) && tasks[l.to].status !== 'Complete') fsSucc[l.from].push(l);
   for (const l of gen) if (!isHam(l.from) && !isHam(l.to)) fsSucc[l.from].push({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal });
+  for (const l of limLinks) if (!isHam(l.from) && !isHam(l.to)) fsSucc[l.from].push(l);
   const LS = new Array(n).fill(null), LF = new Array(n).fill(null), TF = new Array(n).fill(null);
   const fsPred = Array.from({ length: n }, () => []), pend = new Array(n).fill(0), ready = [];
   for (let i = 0; i < n; i++) for (const l of fsSucc[i]) { fsPred[l.to].push(i); pend[i]++; }
@@ -454,7 +479,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     TF[i] = rawH < 0 ? 0 : rawH;
     for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
   }
-  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
+  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, limitLinks: limLinks, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).
