@@ -62,10 +62,14 @@
 .hdr-quick button.qa-add { color: var(--ink-muted); border: 1px dashed var(--ink-line); }
 .hdr-quick.none { margin: 0; padding: 0; border: 0; }
 .hdr-quick.none .qa-lbl, .hdr-quick.none button.qa-add { display: none; }
-.hdr-layouts { display: flex; align-items: stretch; flex: none; background: var(--ink-2); border: 1px solid var(--ink-line); border-radius: 9px; color: var(--on-ink); font: 400 12px/1.35 var(--font-sans); }
+.hdr-layouts { position: relative; margin-right: 4px; display: flex; align-items: stretch; flex: none; background: var(--ink-2); border: 1px solid var(--ink-line); border-radius: 9px; color: var(--on-ink); font: 400 12px/1.35 var(--font-sans); }
 .hdr-layouts button { display: flex; align-items: center; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .hdr-layouts .lay-cur { padding: 5px 4px 5px 10px; border-radius: 8px 0 0 8px; white-space: nowrap; }
 .hdr-layouts .lay-one { padding: 5px 8px 5px 4px; border-radius: 0 8px 8px 0; color: var(--ink-muted); }
+.gt-row.hdr-tight .hdr-layouts .lay-cur { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.gt-row.hdr-tight .hdr-layouts .lay-one { border-radius: 8px; padding: 5px 8px; }
+.gt-row.hdr-tight.hdr-name .hdr-layouts .lay-cur { position: static; width: auto; height: auto; clip-path: none; padding: 5px 0 5px 6px; max-width: 32px; text-overflow: ellipsis; display: block; }
+.gt-row.hdr-tight.hdr-name .hdr-layouts .lay-one { border-radius: 0 8px 8px 0; padding: 5px 4px 5px 1px; }
 .hdr-layouts button:hover { background: #1D4038; }
 .hdr-layouts button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .export-menu .lay-row { display: flex; align-items: center; gap: 2px; }

@@ -163,7 +163,7 @@ export default function Header({ v, pv, app }) {
         <div className="gt-row">
           <BrandLogo id="sv-g-hdr" />
           <div className="vrule" />
-          <div style={{ position: 'relative', minWidth: 0, flex: '0 1 auto' }}>
+          <div style={{ position: 'relative', minWidth: 96, flex: '0 1 auto' }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} <G n="chevd" s={12} /></button>
             {v.switchOpen ? (
               <div className="export-menu left" data-testid="switch-menu" style={{ width: 340 }}>
@@ -281,7 +281,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       <div className="gt-island">
         <div className="gt-row">
           <BrandLogo id="sv-g-hdr" />
-          <div className="switcher-box" style={{ position: 'relative' }}>
+          <div className="switcher-box" style={{ position: 'relative', minWidth: 96, flex: '0 1 auto' }}>
             <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip')} data-testid="switcher"><span className="sw-t">{projPill(v.switchLabel, app)}</span> <G n="chevd" s={12} /></button>
             {v.switchOpen ? (
               <div className="export-menu left" data-testid="switch-menu" style={{ width: 330 }}>
@@ -297,8 +297,8 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             ) : null}
           </div>
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
-          {app && app.wsOpen ? <LayoutPresets app={app} tabs={tabMap} /> : null}
           {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
+          {app && app.wsOpen ? <LayoutPresets app={app} tabs={tabMap} /> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
           {v.kpiVisible ? <KpiChips v={kpiFive(v)} /> : null}
           <div style={{ position: 'relative' }}>
