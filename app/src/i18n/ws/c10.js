@@ -490,7 +490,7 @@ const P = {
   'ws.f29.sec_platforms': ['Supported platforms', 'Platform yang didukung'], 'ws.f29.platforms_sub': ['Windows, macOS, Linux · 64-bit', 'Windows, macOS, Linux · 64-bit'],
   'ws.f29.th_platform': ['Platform', 'Platform'], 'ws.f29.th_arch': ['Arch', 'Arsitektur'], 'ws.f29.th_runs': ['Runs as', 'Berjalan sebagai'], 'ws.f29.th_ci': ['CI', 'CI'],
   'ws.f29.run_win': ['start.bat, stop.bat or the browser app', 'start.bat, stop.bat atau aplikasi peramban'], 'ws.f29.run_browser': ['browser app', 'aplikasi peramban'],
-  'ws.f29.ci_yes': ['tested in CI (ubuntu-latest)', 'diuji di CI (ubuntu-latest)'], 'ws.f29.ci_no': ['not in CI yet', 'belum di CI'],
+  'ws.f29.ci_yes': ['tested in CI', 'diuji di CI'], 'ws.f29.ci_no': ['not in CI yet', 'belum di CI'],
   'ws.f29.bits_64': ['64-bit systems are supported.', 'Sistem 64-bit didukung.'], 'ws.f29.bits_32': ['32-bit systems are not supported.', 'Sistem 32-bit tidak didukung.'], 'ws.f29.bits_now': ['This browser reports: {b}', 'Peramban ini melaporkan: {b}'],
   'ws.f29.api_title': ['API server', 'Server API'], 'ws.f29.api_node': ['Node {n}+ (node:sqlite). CI uses Node {c}.', 'Node {n}+ (node:sqlite). CI memakai Node {c}.'], 'ws.f29.ci_note': ['Windows and macOS runs join CI once the matrix grows beyond ubuntu-latest.', 'Uji Windows dan macOS masuk CI setelah matriks tumbuh melebihi ubuntu-latest.'],
   'ws.f29.sec_privacy': ['Privacy', 'Privasi'], 'ws.f29.privacy_sub': ['telemetry is off and cannot be switched on', 'telemetri mati dan tidak dapat dinyalakan'],

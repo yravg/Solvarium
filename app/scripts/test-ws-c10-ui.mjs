@@ -331,7 +331,7 @@ if (want('F29')) {
   // platforms
   await pg.click(T('tab-platforms'));
   ok((await pg.$$('[data-testid^="f29-pf-"]')).length === 4, 'four platform rows');
-  ok((await text('f29-pf-linux')).includes('ubuntu-latest') && (await text('f29-pf-win-x64')).includes('not in CI'), 'only Linux is tested in CI');
+  ok((await text('f29-pf-linux')).includes('tested in CI') && (await text('f29-pf-win-arm64')).includes('not in CI'), 'Windows ARM64 is the platform not tested in CI');
   ok((await text('f29-bits')).includes('not supported'), '32-bit is called unsupported');
   ok((await text('f29-api')).includes('Node 22+') && (await text('f29-api')).includes('Node 24'), 'API needs Node 22+, CI uses 24');
   // privacy
