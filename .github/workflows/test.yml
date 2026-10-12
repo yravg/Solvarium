@@ -89,6 +89,7 @@ jobs:
       - run: npm run test:ws-c10
       - run: npm run test:stakeholder-matrix
       - run: npm run test:sample-sets
+      - run: npm run test:rcs-relprio
       - run: npm run test:ws-u08-bring
       - run: npm run test:acceptance
       - run: npm run test:ws-c12
