@@ -10,8 +10,9 @@
 // stepped "available" line; the Spider levelling enforces them once applyAvailability() has copied them to spiderSource.schedmate.availability (rscAvailability(); spiderRsc.js firstConflict: capacity per period, jump to the period end).
 // A resource that is NOT available at all (quantity 0) can also be turned into
 // calendar exceptions of the resource's own Spider calendar, which the Spider CPM and RSC do use (effective calendar): see applyUnavailability().
-import { readResources, readAssignments, srcOf, extOf, withExt, hoursPerDay, activityHours, setActivityHours, otRule, str, num, round6 } from './resModel.js';
-import { normalizeRule, checkTier } from './overtime.js';
+import { readResources, readAssignments, srcOf, extOf, withExt, hoursPerDay, activityHours, setActivityHours, otRule, otBaseHours, str, num, round6 } from './resModel.js';
+import { normalizeRule, checkTier, timeFactor } from './overtime.js';
+import { weekShifts } from './calShifts.js';
 import { formatSpiderDate } from '../../io/spider.js';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 
@@ -229,6 +230,46 @@ export function overtimeEffect(project) {
   return { base, withRule, delta: withRule - base, byRes: [...byRes.values()].map(o => ({ ...o, factor: o.base ? o.cost / o.base : 1 })) };
 }
 
+/**
+ * Overtime "cost-time" (rule.applies): the work is done in the week extended by the tier windows, so each activity that has resources needs its work content divided
+ * by timeFactor(). -> { rows: [{ act, name, baseHours, hours, factor }] }, [] unless the rule is in cost-time mode. The day grid holds whole days: hours round UP to a day (never promises a gain the grid cannot show).
+ */
+export function overtimeTimeEffect(project) {
+  const rule = otRule(project);
+  if (!rule || rule.applies !== 'cost-time') return { rows: [] };
+  const A = readAssignments(project), rows = [];
+  for (const a of project.activities) {
+    if (!(a.dur > 0) || !(A.byAct.get(a.id) || []).length) continue;
+    const cal = a.cal || project.defaultCal, hpd = hoursPerDay(project, cal), f = timeFactor(rule, weekShifts(project, cal));
+    if (!(f > 1)) continue;
+    const baseHours = otBaseHours(project, a, activityHours(project, a)), h = baseHours / f;
+    rows.push({ act: a.id, name: a.name, baseHours, hours: srcOf(project) ? round6(h) : Math.ceil(h / hpd - 1e-9) * hpd, factor: f });
+  }
+  return { rows };
+}
+/**
+ * Write the shortened durations of overtimeTimeEffect (remembering each activity's own hours in ext.F57.otApplied, so a second apply does not shorten twice and the
+ * assignments keep their work content); { remove: true } restores them. -> { project, rows } | { error: 'mode' }
+ */
+export function applyOvertimeTime(project, { remove = false } = {}) {
+  const x = f57(project), applied = x.otApplied || {};
+  let next = project;
+  if (remove) {
+    for (const [act, b] of Object.entries(applied)) {
+      const a = next.activities.find(q => q.id === act);
+      if (a && Math.abs(activityHours(next, a) - b.hours) < 1e-6) { const r = setActivityHours(next, act, b.baseHours); if (!r.error) next = r.project; } // an activity edited since stays as edited
+    }
+    delete x.otApplied;
+    return { project: withExt(next, 'F57', x) };
+  }
+  const rule = otRule(project);
+  if (!rule || rule.applies !== 'cost-time') return { error: 'mode' };
+  const rows = overtimeTimeEffect(project).rows;
+  for (const r of rows) { const w = setActivityHours(next, r.act, r.hours); if (!w.error) { next = w.project; applied[r.act] = { baseHours: r.baseHours, hours: r.hours }; } }
+  x.otApplied = applied;
+  return { project: withExt(next, 'F57', x), rows };
+}
+
 // ------------------------------------------------------------------------------------------------------------ zero availability -> calendar exceptions (Spider)
 /** the periods of a resource with quantity 0: the resource is not there. The Spider calculation can honour exactly these, through the resource's calendar. */
 export const zeroPeriods = (project, rid) => ((((extOf(project, 'F57') || {}).avail || {})[rid]) || []).filter(p => +p.qty === 0 && !checkPeriod(p));
@@ -285,21 +326,24 @@ export function savePeriods(project, rid, periods) {
 }
 
 // ------------------------------------------------------------------------------------------------------------ seasonal productivity
-/** seasonal productivity of a resource: { months: [12 percentages Jan..Dec], dated: [{ start, finish, pct }] } (ext.F57.prod[rid]); a dated period wins over the month */
+/**
+ * seasonal productivity of a resource: { months: [12 percentages Jan..Dec], dated: [{ start, finish, pct, repeat? }] } (ext.F57.prod[rid]); a dated period wins over the month.
+ * ASSUMED: a productivity period recurs with the same units and rule as a resource period (periodCovers: weekly / monthly / yearly from its first instance on); the docs give the recurrence only for resource periods.
+ */
 export const seasonOf = (project, rid) => { const c = ((((extOf(project, 'F57') || {}).prod || {})[rid])) || {}; return { months: Array.from({ length: 12 }, (_, i) => (c.months && Number.isFinite(+c.months[i]) ? +c.months[i] : 100)), dated: c.dated || [] }; };
 export function seasonalFactor(season, dayMs) {
   let hit = null, st = -Infinity;
-  for (const d of season.dated || []) { const s0 = parseDay(d.start), f0 = parseDay(d.finish); if (s0 != null && f0 != null && dayMs >= s0 && dayMs <= f0 && s0 >= st) { hit = d; st = s0; } }
+  for (const d of season.dated || []) { const s0 = periodCovers(d, dayMs); if (s0 != null && s0 >= st) { hit = d; st = s0; } }
   return (hit ? +hit.pct : season.months[new Date(dayMs).getUTCMonth()]) / 100;
 }
 export function setSeason(project, rid, season) {
   if (!project.resources.some(r => r.id === rid)) return { error: 'unknown' };
   const months = season.months || [];
   if (months.length !== 12 || months.some(m => !(Number.isFinite(+m) && +m > 0 && +m <= 200))) return { error: 'pct' };
-  for (const d of season.dated || []) { if (parseDay(d.start) == null || parseDay(d.finish) == null || parseDay(d.finish) < parseDay(d.start)) return { error: 'dates' }; if (!(+d.pct > 0 && +d.pct <= 200)) return { error: 'pct' }; }
+  for (const d of season.dated || []) { if (parseDay(d.start) == null || parseDay(d.finish) == null || parseDay(d.finish) < parseDay(d.start)) return { error: 'dates' }; if (!(+d.pct > 0 && +d.pct <= 200)) return { error: 'pct' }; if (d.repeat && !REPEATS.includes(d.repeat)) return { error: 'repeat' }; }
   const x = f57(project); x.prod = x.prod || {};
   const flat = months.every(m => +m === 100) && !(season.dated || []).length;
-  if (flat) delete x.prod[rid]; else x.prod[rid] = { months: months.map(Number), dated: (season.dated || []).map(d => ({ start: d.start, finish: d.finish, pct: +d.pct })) };
+  if (flat) delete x.prod[rid]; else x.prod[rid] = { months: months.map(Number), dated: (season.dated || []).map(d => ({ start: d.start, finish: d.finish, pct: +d.pct, ...(d.repeat && d.repeat !== 'none' ? { repeat: d.repeat } : {}) })) };
   return { project: withExt(project, 'F57', x) };
 }
 /**

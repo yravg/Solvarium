@@ -18,7 +18,7 @@ import { readTsvSet, projectToTsv } from './spiderTsv.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { runSpiderLevel, levelledForApp, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
-import { readSkills } from './crews.js';
+import { readSkills, fixSkills } from './crews.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { serializeProject, reviveProject } from '../../projects/store.js';
 import { simulate } from '../../analysis/risk/mc.js';
@@ -352,10 +352,19 @@ export function createSession(env = {}) {
   };
   for (const n of ['PROJSETCOST', 'PROJSETSCHEDCOST', 'PROJSETSCHEDCOSTCENT', 'PROJSETSCHEDMAT', 'PROJSETSCHEDMATCENT', 'PROJSETSCHEDMATSET']) KNOWN[n] = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; };
   KNOWN.PROJSETCALCRESRES = (st) => { const P = cur(), ids = (P.resources || []).map(r => r.id); S.calcResSel = st.pos.filter(c => ids.includes(c)); return { warnings: st.pos.filter(c => !ids.includes(c)).map(c => 'no resource ' + c) }; };
-  KNOWN.SM_FIXSKILLS = () => {
-    const P = cur(), ids = new Set((P.resources || []).map(r => r.id)), problems = [];
+  KNOWN.SM_FIXSKILLS = (st) => {
+    const P = cur(), ids = new Set((P.resources || []).map(r => r.id)), problems = [], notes = [];
     for (const sk of readSkills(P)) { if (!sk.members.length) problems.push({ pool: sk.code, problem: 'empty pool: no resource can do its work' }); for (const m of sk.members) if (!ids.has(m.res)) problems.push({ pool: sk.code, problem: 'member ' + m.res + ' is not a resource of the project' }); }
-    return { warnings: problems.map(x => 'skill pool ' + x.pool + ': ' + x.problem), notes: [problems.length ? problems.length + ' skill problems' : 'no skill problems'] };
+    notes.push(problems.length ? problems.length + ' skill problems' : 'no skill problems');
+    const given = st.pos[0], level = given === undefined || given === '' ? undefined : Number(given);
+    if (level !== undefined && !(Number.isInteger(level) && level >= 0)) fail('level must be a whole number >= 0 (the WBS depth of a phase), not "' + given + '"');
+    if (P.spiderSource) { // fix the skills of the levelled plan: one resource per skill within a WBS phase
+      const run = runSpiderLevel(sourceFor(P), { variant: 'advance', field: 'start', direction: 'asc' }); if (!run.ok) fail(run.error);
+      const r = fixSkills(P, new Map(run.net.tasks.map((tk, i) => [tk.code, run.res.assigned[i]])), { level, starts: new Map(run.net.tasks.map(tk => [tk.code, run.rows.get(tk.code).S])) });
+      if (r.fixed) edit(() => r.project);
+      notes.push(r.fixed ? r.fixed + ' skill demands fixed to resources, ' + r.plan.rows.filter(x => x.changed).length + ' changed' : 'no skill demand to fix');
+    } else notes.push('skill fixing needs a Spider source (the pools are picked by the Spider RSC levelling)');
+    return { warnings: problems.map(x => 'skill pool ' + x.pool + ': ' + x.problem), notes };
   };
   KNOWN.PROJCALCLOADOPER = () => {
     const P = cur(), w = []; if (!S.plan) calcSched(w);

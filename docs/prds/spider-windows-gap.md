@@ -52,14 +52,14 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-04 | Availability periods reach the leveller only as zero-quantity exceptions. A period that lowers Number (3 of 5) is shown but not enforced (`periods.js` header) | `periods.js`, `spiderRsc.js` reads constant Number | L |
-| W-05 | `NumPlan` / `NumFact`, `WorkLoadAvailability`, `f_NumberDeficit` as columns. Deficit only in `loading.js` | `loading.js` | S |
+| W-05 | `NumPlan` / `NumFact`, `WorkLoadAvailability`, `f_NumberDeficit` as columns. Deficit only in `loading.js` | `loading.js` | S | **DONE 2026-10-13** (parity-structs): F17 columns NumPlan, NumFact (kept from the Spider file, falls back to Number), WorkLoadAvailability (available quantity x resource calendar hours over the plan) and Quantity [Deficit] (largest loading shortfall); also in the table export. ASSUMED: the plan window of WorkLoadAvailability (day 0 to finish), the NumPlan fallback. test:res-periods |
 
 ### F57 Resource periods and overtime
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-06 | Overtime "cost-time" mode stored and shown, no engine reads it (`overtime.js`) | `overtime.js` | M |
-| W-07 | Productivity periods: month % and dated only, no general recurring periods (RES-005) | `periods.js` | M |
+| W-06 | Overtime "cost-time" mode stored and shown, no engine reads it (`overtime.js`) | `overtime.js` | M | **DONE 2026-10-13** (parity-structs): the F57 rule "Costs and working time" is read by the engines. The cost reads the week with the tier hours added to the working days (`timeFactor`); "Apply working time" shortens the durations of activities with resources (`DurPlan` on a Spider file, whole days rounded up on the day grid), the work content stays (`otApplied`), restore undoes it. ASSUMED: tier windows add to the days the calendar works, every tier counts whatever its cost component. test:res-periods |
+| W-07 | Productivity periods: month % and dated only, no general recurring periods (RES-005) | `periods.js` | M | **DONE 2026-10-13** (parity-structs): dated productivity periods repeat none / weekly / monthly / yearly (same units as resource periods), validated and shown in F57; the factor in the loading, cost and plan reads them. ASSUMED: the units of recurrence equal those of resource periods. test:res-periods |
 | W-08 | Cost periods reach cost, availability periods do not reach RCS | see W-04 | - |
 
 ### F21 WBS and structures
@@ -109,7 +109,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | W-24 | Cost and materials page of RCS options | `constrain.js` | L |
 | W-25 | "As part of portfolio", "update comparison with baseline", "disable interruptions"; continuous performance field fixed 80 and disabled | `interruptions.js` | M |
 | W-26 | Optimization / Optimization Plus on Spider path are variants, not time-budgeted (RCS-011) | `bestOfDispatchVariants` | M |
-| W-27 | Skill priority order and skill fixing by WBS; `SM_FIXSKILLS` only reports | `crews.js` | M |
+| W-27 | Skill priority order and skill fixing by WBS; `SM_FIXSKILLS` only reports | `crews.js` | M | **DONE 2026-10-13** (parity-structs): skill members order by resource code or name, ascending or descending (the Spider pools are rewritten in this order, so the RSC picks accordingly); `SM_FIXSKILLS` fixes the skills of the levelled plan by WBS phase level (F51 and the script command). ASSUMED: the order field is limited to code and name; a phase is the first N WBS nodes and its earliest activity decides the resource; level 0 or no WBS keeps each pick. test:res-periods |
 | W-28 | Hammock minimum quantity / workload in levelling (RCS-012) | hammocks non-driving | M |
 
 ### F51 Crews, skills, teams; F69 Interruptions
