@@ -16,6 +16,7 @@ const T = [
   ['ws.sb.calc_peaks', 'peaks', 'puncak'],
   ['ws.sb.calc_costs', 'costs', 'biaya'],
   ['ws.sb.calc_rcs', 'RCS', 'RCS'],
+  ['ws.sb.delay_limit', 'limit {id} reached: waits {d} d', 'batas {id} tercapai: menunggu {d} h'],
   ['ws.sb.calc_level', 'RCS', 'RCS'],
 ];
 

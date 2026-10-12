@@ -1,0 +1,61 @@
+// F18 section: funding / material limits inside the leveller (RCS-015). The list is the saved record (ext F18 limits); a new limit is built in a small
+// form and only added when logic/limitUse.js normalizeLimits accepts it (real dates, from before to, cap 0 or more, a new ID, a material for a material limit).
+import React from 'react';
+import { normalizeLimits } from '../logic/limitUse.js';
+import { normalizeMaterials } from '../logic/materials.js';
+import { Btn, Sec, Check } from './c04kit.jsx';
+
+const blank = (mat) => ({ id: '', kind: 'funding', mat, cumulative: false, periods: [{ from: '', to: '', cap: '' }] });
+
+export default function F18Limits({ api, spider, limits, onChange }) {
+  const t = api.t, mats = normalizeMaterials(api.ext('F59')).materials;
+  const [nl, setNl] = React.useState(() => blank(mats[0] ? mats[0].id : ''));
+  const [bad, setBad] = React.useState(false);
+  const patchP = (i, patch) => setNl(x => ({ ...x, periods: x.periods.map((p, k) => (k === i ? { ...p, ...patch } : p)) }));
+  const add = () => {
+    const one = normalizeLimits([nl]);
+    if (one.length !== 1 || limits.some(l => l.id === one[0].id)) { setBad(true); return; }
+    setBad(false); onChange([...limits, one[0]]); setNl(blank(nl.mat));
+  };
+  const off = !spider;
+  return (
+    <Sec title={t('ws.rcs.lim_hd')} testid="f18-limits">
+      <div className="c4-note">{t('ws.rcs.lim_note')}</div>
+      {limits.length ? (
+        <table className="c4-tbl"><tbody>{limits.map(l => (
+          <tr key={l.id} data-testid={'f18-lim-' + l.id}>
+            <td><b>{l.id}</b> <span className="c4-muted">{t('ws.rcs.lim_' + l.kind)}{l.kind === 'material' ? ' ' + ((mats.find(m => m.id === l.mat) || {}).code || l.mat) : ''}{l.cumulative ? ' · ' + t('ws.rcs.lim_cum') : ''}</span></td>
+            <td>{l.periods.map(p => p.from + ' - ' + p.to + ': ' + p.cap).join(' | ')}</td>
+            <td><Btn onClick={() => onChange(limits.filter(x => x.id !== l.id))} data-testid={'f18-lim-rm-' + l.id}>{t('ws.rcs.lim_remove')}</Btn></td>
+          </tr>))}</tbody></table>
+      ) : <div className="c4-note" data-testid="f18-lim-none">{t('ws.rcs.lim_none')}</div>}
+      <div className="c4-grid" style={{ marginTop: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+        <label className="c4-field">{t('ws.rcs.lim_id')}<input value={nl.id} disabled={off} onChange={(e) => setNl({ ...nl, id: e.target.value })} data-testid="f18-lim-id" /></label>
+        <label className="c4-field">{t('ws.rcs.lim_kind')}
+          <select value={nl.kind} disabled={off} onChange={(e) => setNl({ ...nl, kind: e.target.value })} data-testid="f18-lim-kind">
+            <option value="funding">{t('ws.rcs.lim_funding')}</option><option value="material">{t('ws.rcs.lim_material')}</option>
+          </select></label>
+        {nl.kind === 'material' ? (
+          <label className="c4-field">{t('ws.rcs.lim_mat')}
+            <select value={nl.mat} disabled={off || !mats.length} onChange={(e) => setNl({ ...nl, mat: e.target.value })} data-testid="f18-lim-mat">
+              {mats.length ? mats.map(m => <option key={m.id} value={m.id}>{m.code} {m.name}</option>) : <option value="">{t('ws.rcs.lim_no_mat')}</option>}
+            </select></label>
+        ) : null}
+      </div>
+      <Check off={off} checked={nl.cumulative} onChange={(v) => setNl({ ...nl, cumulative: v })} label={t('ws.rcs.lim_cum')} testid="f18-lim-cum" />
+      {nl.periods.map((p, i) => (
+        <div key={i} className="c4-row" style={{ gap: 8 }} data-testid={'f18-lim-p' + i}>
+          <label className="c4-field">{t('ws.rcs.lim_from')}<input type="date" value={p.from} disabled={off} onChange={(e) => patchP(i, { from: e.target.value })} data-testid={'f18-lim-from' + i} /></label>
+          <label className="c4-field">{t('ws.rcs.lim_to')}<input type="date" value={p.to} disabled={off} onChange={(e) => patchP(i, { to: e.target.value })} data-testid={'f18-lim-to' + i} /></label>
+          <label className="c4-field">{t('ws.rcs.lim_cap')}<input type="number" min="0" value={p.cap} disabled={off} onChange={(e) => patchP(i, { cap: e.target.value })} data-testid={'f18-lim-cap' + i} /></label>
+        </div>
+      ))}
+      <div className="c4-row" style={{ gap: 8, marginTop: 6 }}>
+        <Btn onClick={() => setNl(x => ({ ...x, periods: [...x.periods, { from: '', to: '', cap: '' }] }))} disabled={off} data-testid="f18-lim-addp">{t('ws.rcs.lim_add_period')}</Btn>
+        <Btn kind="primary" onClick={add} disabled={off} data-testid="f18-lim-add">{t('ws.rcs.lim_add')}</Btn>
+        {off ? <span className="c4-key">{t('ws.opts.spider_only')}</span> : null}
+      </div>
+      {bad ? <div className="c4-note c4-bad" role="alert" data-testid="f18-lim-bad">{t('ws.rcs.lim_bad')}</div> : null}
+    </Sec>
+  );
+}
