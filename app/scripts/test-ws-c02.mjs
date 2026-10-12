@@ -327,19 +327,19 @@ t('F04 Spider project: Productivity hours to the second, hammock from its links,
 });
 
 // ================================================================ F15 Links
-t('F15 Spider engine: a double link schedules as two constraints on the pair, the second lag measured on the successor', () => {
+t('F15 Spider engine: a double link is ONE constraint on the pair, successor start = predecessor + lag 1 - lag 2 (probe CPM27_double_lag)', () => {
   // P 40 h, S 40 h on CAL from Mon 08:00. SS 25 % of volume (reference = predecessor: 10 h) -> S starts Tue 10:00
   const base = (extra) => build({ acts: [act('P', 40), act('S', 40)], links: [{ ...link('P', 'S', 'SS', 25, '% of volume'), LagType: 'Volume', ...extra }] });
   eq(finOf(spider(base({})), 'S'), '2024-01-09 10:00', 'single link: S Tue 10:00 + 40 h (Tue 6, Wed-Fri 24, Mon 8, Tue 2) -> Tue 9 Jan 10:00');
   eq(iso(spiderAnalysis(spider(base({}))).byCode.get('S').ES), '2024-01-02 10:00', 'single SS 25 %: S starts Tue 2 Jan 10:00');
-  // second relationship: 16 h -> P start + 16 h = Tue 17:00, a start rolls to Wed 08:00; the later date wins
+  // second relationship 16 h: P start + 10 h - 16 h = 6 h before P start, the data date (Mon 08:00) holds
   const d1 = spider(base({ f_Double: 'Yes', f_LagType2: 'Time', f_Lag2: '16', f_LagUnit2: 'Hour', f_Calen2: 'CAL' }));
-  eq(iso(spiderAnalysis(d1).byCode.get('S').ES), '2024-01-03 08:00', 'double link, 16 h: S starts Wed 3 Jan 08:00');
-  // second relationship 50 % of the SUCCESSOR volume (40 h -> 20 h): Mon 8 + Tue 8 + Wed 4 = Wed 12:00, the start rolls to 13:00
+  eq(iso(spiderAnalysis(d1).byCode.get('S').ES), '2024-01-01 08:00', 'double link, 16 h: S starts at the data date, Mon 1 Jan 08:00');
+  // second relationship 50 % of the SUCCESSOR volume (40 h -> 20 h): P start + 10 h - 20 h is before the data date
   const d2 = spider(base({ f_Double: 'Yes', f_LagType2: 'Volume', f_Lag2: '50', f_LagUnit2: '% of volume' }));
-  eq(iso(spiderAnalysis(d2).byCode.get('S').ES), '2024-01-03 13:00', 'double link, 50 % of the successor: S starts Wed 3 Jan 13:00');
+  eq(iso(spiderAnalysis(d2).byCode.get('S').ES), '2024-01-01 08:00', 'double link, 50 % of the successor: S starts at the data date');
   const d0 = spider(base({ f_Double: 'Yes', f_LagType2: 'Time', f_Lag2: '4', f_LagUnit2: 'Hour' }));
-  eq(iso(spiderAnalysis(d0).byCode.get('S').ES), '2024-01-02 10:00', 'a second lag shorter than the first does not move anything (max wins)');
+  eq(iso(spiderAnalysis(d0).byCode.get('S').ES), '2024-01-01 15:00', 'a second lag of 4 h pulls the 10 h lag back to 6 h: S starts Mon 15:00 (not the larger of the two)');
   eq(iso(spiderAnalysis(spider(base({ f_Double: 'No', f_Lag2: '16', f_LagUnit2: 'Hour' }))).byCode.get('S').ES), '2024-01-02 10:00', 'f_Double = No ignores the second lag');
 });
 
@@ -403,14 +403,14 @@ t('F15 Spider links: volume lags with the reference rule, % import kept in hours
   eq(longer.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'S').LagType, 'Volume', 'a duration edit of the reference keeps the volume lag a volume lag');
   eq(iso(spiderAnalysis(longer).byCode.get('S').ES), '2024-01-08 08:00', 'P 160 h: 25 % = 40 h -> S starts a week after P (Mon 8 Jan 08:00)');
   eq(LK.refreshVolumeLags(longer).activities.find(a => a.id === 'S').preds.find(p => p.id === 'P').lag, 5, 'refreshVolumeLags: the day-grid lag follows (40 h = 5 d)');
-  // double link: the second relationship 16 h (successor reference) wins over 20 h? no: 20 h > 16 h; 24 h wins
+  // double link: one constraint, 20 h - 24 h = 4 h before P start, the data date holds (the day grid keeps its own max rule)
   const dbl = commit(R(LK.updateLink(p0, 'P>S:SS', { double: { lagVal: 24, lagUnit: 'Hour' } })));
   const row = dbl.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'S');
   eq([row.f_Double, row.f_LagType2, row.f_Lag2, row.f_LagUnit2].join(' '), 'Yes Time 24 Hour', 'double link written: f_Double, f_LagType2, f_Lag2, f_LagUnit2');
-  eq(iso(spiderAnalysis(dbl).byCode.get('S').ES), '2024-01-04 08:00', 'second lag 24 h > 20 h: S starts Thu 4 Jan 08:00 (Wed 17:00 rolls)');
+  eq(iso(spiderAnalysis(dbl).byCode.get('S').ES), '2024-01-01 08:00', 'second lag 24 h > 20 h: S starts at the data date, Mon 1 Jan 08:00');
   eq(dbl.activities.find(a => a.id === 'S').preds.find(p => p.id === 'P').lag, 3, 'day grid: max(20 h, 24 h) / 8 h = 3 d');
   const drv = LK.drivingKeys(dbl, CC.solve(dbl, { E, spider: true }), E);
-  ok(drv.has('P>S:SS') && drv.has('P>Q:FS'), 'driving flags from the Spider CPM: P -> S and P -> Q drive');
+  ok(!drv.has('P>S:SS') && drv.has('P>Q:FS'), 'driving flags from the Spider CPM: P -> Q drives, P -> S does not (the data date holds S)');
   const off = commit(R(LK.updateLink(p0, 'P>Q:FS', { use: false })));
   eq(off.spiderSource.links.find(l => l.PredCode === 'P' && l.SuccCode === 'Q').f_UseInSched, 'No', 'use in scheduling = No written to the source');
   eq(iso(spiderAnalysis(off).byCode.get('Q').ES), '2024-01-01 08:00', 'the minute CPM skips it: Q starts at the data date');

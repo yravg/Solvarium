@@ -179,6 +179,23 @@ jobs:
       - run: npm run test:teams-level
       - run: npm run test:spider-interrupt
       - run: npm run test:satellite
+      # probe-pack RSC group A (RSC01..RSC22) fixes: zero Load, ALAP early dates, Prior ahead of the field, tie delay reason, Productivity duration (synthetic; the pack part SKIPs without the owner pack)
+      - run: npm run test:probe-rscA
+      # probe-pack parity: the Spider profile vs Spider's own GUI exports (report only; SKIPs without the owner's Spider-Probes-Pack, PROBE_PACK sets the path)
+      - run: npm run test:probe-parity
+      # CPM01..CPM25 probe fixes: Productivity duration, volume SS reserves, zero-duration Duration, critical hammock, per-activity ALAP (synthetic; the pack part SKIPs without PROBE_PACK)
+      - run: npm run test:probe-cpmA
+      # probe group cpmB: double link as one constraint, reverse lag, midnight-crossing shifts (hand-computed; pack-gated cases SKIP without the pack)
+      - run: npm run test:probe-cpmB
+      # RSC probe fixes (Prior propagation, Load 0, partial Load packing, resource-order late dates): hand-built cases, no owner files
+      - run: npm run test:probe-rscB
+      - run: npm run test:probe-mode
+      # material / cost / combination probes (MAT, COST, COMBO): the limits of Spider v26 (stock, funding), hand-built cases; the pack gate skips without the probe pack
+      - run: npm run test:probe-matcost
+      # probe-pack parity, v26 / bridge scope: the fixed cases checked against Spider exports (SKIPs without the pack)
+      - run: npm run test:probe-v26
+      # real Spider exports scored to the second (SKIPs without AIRL_SPIDER_DIR) + the DurPlan/DurPlanD synthetic cases
+      - run: npm run test:probe-realexp
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj

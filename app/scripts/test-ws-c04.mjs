@@ -655,7 +655,8 @@ await t('F25 synthetic project, benchmarks against budgets (measured here), dete
 // Hand calculation (CAL Mon-Fri 08:00-12:00 + 13:00-17:00; Monday 2024-01-01; data date Mon 08:00): A 16 h -> C 8 h, B 8 h with no successor.
 //  ASAP: A Mon 08:00-Tue 17:00, C Wed 08:00-17:00 (finish Wed 17:00), B Mon 08:00-17:00.
 //  ALAP (F19 asap = alap, no target): placed against the forward finish: B Wed 08:00 (it ends with the project), A and C as ASAP (critical).
-//  Backward + DirTime Fri 2024-01-05 17:00: the late dates move 2 days later: A Wed 08:00-Thu 17:00, C Fri 08:00-17:00, B Fri 08:00-17:00.
+//  Backward + DirTime Fri 2024-01-05 17:00 (Spider backward CPM, probes MODE02 / RSC33): the project starts at the earliest late start, Wed, and the forward pass runs from there:
+//   A Wed 08:00-Thu 17:00, C Fri 08:00-17:00, and the parallel B at the project start Wed 08:00-17:00 (not at its late start).
 const wireProj = (dirTime) => {
   const f = build({ acts: [act('A', 16), act('B', 8), act('C', 8)], links: [link('A', 'C')] });
   if (dirTime != null) f.project.DirTime = String(Math.floor(dirTime / 1000));
@@ -674,8 +675,8 @@ await t('F19 -> Spider CPM: asap alap / backward + DirTime / restore broken reac
   eq([alap.byCode.get('B').placedES, alap.byCode.get('A').placedES], [alap.res.placed.ES[1], alap.res.placed.ES[0]], 'rows carry placedES for the views');
   const target = Date.UTC(2024, 0, 5, 17);
   const back = spiderAnalysis(withF19(wireProj(target), { direction: 'backward' }));
-  eq(pl(back, 'A') + ' | ' + pl(back, 'C') + ' | ' + pl(back, 'B'), '2024-01-03 08:00 > 2024-01-04 17:00 | 2024-01-05 08:00 > 2024-01-05 17:00 | 2024-01-05 08:00 > 2024-01-05 17:00', 'backward from DirTime Fri 17:00: everything 2 days later');
-  eq(pl(spiderAnalysis(withF19(wireProj(), { direction: 'backward' })), 'B'), '2024-01-03 08:00 > 2024-01-03 17:00', 'backward without a DirTime places against the forward finish');
+  eq(pl(back, 'A') + ' | ' + pl(back, 'C') + ' | ' + pl(back, 'B'), '2024-01-03 08:00 > 2024-01-04 17:00 | 2024-01-05 08:00 > 2024-01-05 17:00 | 2024-01-03 08:00 > 2024-01-03 17:00', 'backward from DirTime Fri 17:00: the project starts Wed, B (parallel) starts with it');
+  eq(pl(spiderAnalysis(withF19(wireProj(), { direction: 'backward' })), 'B'), '2024-01-01 08:00 > 2024-01-01 17:00', 'backward without a DirTime: the forward finish is the target, the project start stays at the data date');
   eq(spiderAnalysis(withF19(wireProj(target), { direction: 'forward' })).res.placed, undefined, 'forward with a DirTime ignores it');
   // the Gantt bars (cpmForApp) follow the placed dates, in days from day0
   const day0 = Date.UTC(2024, 0, 1), c1 = cpmForApp(wireProj(), base, { day0 }), c2 = cpmForApp(wireProj(), alap, { day0 });
@@ -801,9 +802,9 @@ await t('F18 phase priority: the WBS phase value outranks the field; nearest pha
   eq([sfl(off.run, 'A'), sfl(off.run, 'B'), sfl(off.run, 'C')].map(x => x.slice(0, 10)), ['2024-01-01', '2024-01-02', '2024-01-03'], 'OFF: A Mon, B Tue, C Wed (ties by order)');
   eq(allSF(none.run), allSF(off.run), 'false = absent: byte for byte');
   eq([sfl(on.run, 'B'), sfl(on.run, 'C'), sfl(on.run, 'A')].map(x => x.slice(0, 10)), ['2024-01-01', '2024-01-02', '2024-01-03'], 'ON: B Mon, C Tue (inherits 5), A Wed');
-  eq(on.h.app.calcState().level.priorityModel, { phase: { B: 5, C: 5 } }, 'kept with the version record (engine form)');
+  eq(on.h.app.calcState().level.priorityModel, { effective: false, phase: { B: 5, C: 5 } }, 'kept with the version record (engine form)');
   on.h.app.spiderLevelRun({}); eq(sfl(on.h.app.spiderRunOf(on.h.app.leveled), 'B').slice(0, 10), '2024-01-01', 're-run from the saved record repeats it');
-  eq(levelWith(RXP({ acts: [act('A', 8), act('B', 8)], assigns: [asg('A', 'RX'), asg('B', 'RX')] }), { ...O, phasePriority: true }).h.app.calcState().level.priorityModel, undefined, 'a project with no phase value saves no model');
+  eq(levelWith(RXP({ acts: [act('A', 8), act('B', 8)], assigns: [asg('A', 'RX'), asg('B', 'RX')] }), { ...O, phasePriority: true }).h.app.calcState().level.priorityModel, { effective: false }, 'a project with no phase value saves no phase (effective stays explicit: off)');
   const both = levelWith(PHP(), { ...O, phasePriority: true, effectivePriority: true });
   eq(both.h.app.calcState().level.priorityModel, { effective: true, phase: { B: 5, C: 5 } }, 'effective + phase travel together');
   const h = headless(PHP(), { custom: true }); startLevel(h.api, { ...O, phasePriority: true }, {}); startLevel(h.api, O, {});

@@ -6,7 +6,7 @@
 //   type FS | SS | FF | SF [TypeSF]; lagType Time | Volume [LagType]; lagVal [Lag] in lagUnit Hour | Day | % of volume | Unit of volume [LagUnit];
 //   lagCal [Calen] (default: the predecessor's calendar); kind Mandatory | Discretionary | External | Temporary [f_LinkKind]; strict [f_Strict];
 //   double { lagType, lagVal, lagUnit, cal } [f_Double, f_LagType2, f_Lag2, f_LagUnit2, f_Calen2] - a second relationship of the same type whose
-//   lag refers to the SUCCESSOR; it schedules as a second constraint on the pair and the later date wins (analysis/parity/network.js).
+//   lag refers to the SUCCESSOR; on the Spider profile it merges with the first into ONE constraint (successor start >= predecessor anchor + lag 1 - lag 2, analysis/parity/network.js); the day-grid path keeps the later-date-wins max rule.
 // Lag hours: Hour as is; Day x mean work day of the lag calendar; % of volume x duration of the reference activity; Unit of volume / (volume /
 // duration) of the reference activity. Reference activity: the predecessor for FS and SS, the successor for FF and SF (the rule the minute CPM
 // uses and the 1 km road export verifies 17 / 17; the PRD table names the successor for FS: recorded as an open question, not followed).

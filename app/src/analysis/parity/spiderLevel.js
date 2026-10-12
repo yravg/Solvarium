@@ -18,23 +18,24 @@
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { spiderSummary } from './spiderFloats.js';
+import { spiderFileLimits } from './spiderLimits.js';
 import { readSpiderResourceModel, solveSpiderRsc, bestOfDispatchVariants, PRIORITY_FIELDS, rscDrag, capacityAt, hammockBooking, HAMMOCK_MODES, calOfRun } from './spiderRsc.js';
 import { spiderOptimize } from './spiderOptimize.js';
 import { dragMap } from './rscDragCore.js';
 import { wdBefore } from '../../engine/engine.js';
 
-export const LEVEL_FIELDS = PRIORITY_FIELDS.filter(f => !/^exported/.test(f));
+export const LEVEL_FIELDS = PRIORITY_FIELDS.filter(f => !/^exported|^durPlan$/.test(f)); // the other fields are for reproducing a file (o.allowExported)
 export const LEVEL_DIRECTIONS = ['asc', 'desc'];
 export const LEVEL_VARIANTS = ['advance', 'best', 'optimise'];
 const DAY = 86400000;
 
-const cleanLimits = (a) => (Array.isArray(a) ? a.filter(l => l && typeof l.id === 'string' && l.use && typeof l.use === 'object' && Array.isArray(l.periods) && l.periods.every(p => p && Number.isFinite(p.from) && Number.isFinite(p.to) && p.cap >= 0)) : []);
+const cleanLimits = (a) => (Array.isArray(a) ? a.filter(l => l && typeof l.id === 'string' && l.use && typeof l.use === 'object' && (Array.isArray(l.periods) ? l.periods.every(p => p && Number.isFinite(p.from) && Number.isFinite(p.to) && p.cap >= 0) : Array.isArray(l.supplies) && l.supplies.every(p => p && Number.isFinite(p.time) && Number.isFinite(p.amount)))) : []);
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const cleanPriorityModel = (m) => {
   if (!m || typeof m !== 'object') return null;
   const phase = {}; if (m.phase && typeof m.phase === 'object') for (const [k, v] of Object.entries(m.phase)) if (fin(v)) phase[k] = v;
   const relative = {}; if (m.relative && typeof m.relative === 'object') for (const [k, v] of Object.entries(m.relative)) if (fin(v) && v !== 0) relative[k] = v;
-  const out = { ...(m.effective === true ? { effective: true } : {}), ...(Object.keys(relative).length ? { relative } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
+  const out = { ...(Object.keys(relative).length ? { relative } : {}), ...(typeof m.effective === 'boolean' ? { effective: m.effective } : {}), ...(m.first === true ? { first: true } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
   return Object.keys(out).length ? out : null;
 };
 const cleanTeams = (t) => {
@@ -57,12 +58,20 @@ export function normalizeLevelOptions(o = {}) {
     ...(o.minimizeParallel === true ? { minimizeParallel: true } : {}), // RCS-013, opt-in
     ...(HAMMOCK_MODES.includes(o.hammockMin) ? { hammockMin: o.hammockMin } : {}), // RCS-012, opt-in: the hammock minimum (reported on the run, never moves an activity)
     ...(o.ignorePrior === true ? { ignorePrior: true } : {}), // PRIOROPER : N of the script (probe RSC31), opt-in
-    ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002 (relative values, always taken on the Spider profile: f_PriorRelative of the Spider source, priorityModel.js relativeValues)
+    ...(cleanPriorityModel(o.priorityModel) ? { priorityModel: cleanPriorityModel(o.priorityModel) } : {}), // RCS-002, opt-in: relative = f_PriorRelative of the Spider source (priorityModel.js relativeValues, taken by the app); first = the Prior of an activity ahead of the field (PRIOROPER Y, set by the parity harness only; no window sets it)
     ...(cleanTeams(o.teams) ? { teams: cleanTeams(o.teams) } : {}), // ASG-003, opt-in (engine form, from F51 / F11)
     ...(cleanLimits(o.limits).length ? { limits: cleanLimits(o.limits) } : {}), // RCS-015, opt-in (the engine form: use per activity, periods in instants)
+    ...(o.fileLimits && (o.fileLimits.mat || o.fileLimits.totalCost || o.fileLimits.cost) ? { fileLimits: { mat: !!o.fileLimits.mat, totalCost: !!o.fileLimits.totalCost, cost: !!o.fileLimits.cost } } : {}), // RCS-015 from the material / cost rows of the Spider file (MAT, TOTALCOST, COST of the run), opt-in
     ...(o.previous && o.previous.starts && typeof o.previous.starts === 'object' ? { previous: o.previous } : {}), // RCS-009: levelling from a chosen version
   };
 }
+
+/** Options with the limits of the file (options.fileLimits = which of MAT, TOTALCOST, COST the run has on; Spider v26 only, the caller knows the edition); explicit options.limits win. */
+export const withFileLimits = (src, net, options) => {
+  if (!options.fileLimits || options.limits) return options;
+  const limits = spiderFileLimits(src, net, options.fileLimits);
+  return limits ? { ...options, limits } : options;
+};
 
 /** A run as the 'previous version' of the next levelling (RCS-009): { starts: { code: levelled start }, dur: { code: duration in net units } }. */
 export function previousVersionOf(run) {
@@ -92,14 +101,16 @@ export function solveSpiderLevel(net, model, options) {
   if (!res.ok) return { ok: false, error: res.error };
   if (options.hammockMin) res.hammocks = hammockBooking(net, model, res, options.hammockMin); // RCS-012: after the variant is chosen, so every variant reports it
   // resource-constrained float: the logic network plus the dependencies this run generated (finish-to-start, no lag)
-  const gen = res.links.map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
-  const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen] }, { floats: false });
+  const gen = [...res.links, ...(res.orderLinks || [])].map(l => ({ from: l.from, to: l.to, type: 'FS', lag: 0, cal: net.options.projCal }));
+  const hidden = (res.limitLinks || []).map(l => ({ from: l.from, to: l.to, type: l.type, lag: l.lag, cal: l.cal })); // stock / funding suppliers feed their consumers
+  const aug = solveTimeCpm({ ...net, _prep: undefined, links: [...net.links, ...gen, ...hidden] }, { floats: false });
   return { ok: true, res, variants, picked, optimised, augTF: aug.ok ? aug.TF : null };
 }
 
 /** The same in the worker (spiderDrag.worker.js): { type: 'level', source, unit, options } -> { type: 'levelled', out } */
+const levelSource = (source, unit, options) => { const net = networkFromSpider(source, { unit }); return solveSpiderLevel(net, readSpiderResourceModel(source), withFileLimits(source, net, options)); };
 export function levelJob(msg) {
-  try { return { type: 'levelled', out: solveSpiderLevel(networkFromSpider(msg.source, { unit: msg.unit }), readSpiderResourceModel(msg.source), msg.options) }; }
+  try { return { type: 'levelled', out: levelSource(msg.source, msg.unit, msg.options) }; }
   catch (e) { return { type: 'levelled', out: { ok: false, error: (e && e.message) || String(e) } }; }
 }
 
@@ -107,10 +118,10 @@ export function levelJob(msg) {
 export function runSpiderLevel(project, o = {}) {
   const src = project && project.spiderSource;
   if (!src) return { ok: false, error: 'no Spider source on this project' };
-  const options = levelOptions(o);
+  let options = levelOptions(o);
   const unit = o.unit || 1000;
   try {
-    const net = networkFromSpider(src, { unit });
+    const net = networkFromSpider(src, { unit }); options = withFileLimits(src, net, options);
     const model = readSpiderResourceModel(src);
     const solved = o.solved || solveSpiderLevel(net, model, options);
     if (!solved.ok) return { ok: false, error: solved.error };
@@ -119,11 +130,12 @@ export function runSpiderLevel(project, o = {}) {
     const rows = new Map();
     tasks.forEach((t, i) => {
       if (res.S[i] == null) return;
-      const tf = augTF && augTF[i] != null ? augTF[i] / U : null;
+      const tf = res.lateFeasible && res.TF[i] != null ? res.TF[i] : augTF && augTF[i] != null ? augTF[i] / U : null, alap = model.alap.get(t.code) === true; // resource-feasible late dates carry their own float (hours)
       rows.set(t.code, {
         i, code: t.code, name: t.name, hammock: t.type === 'hammock', S: res.S[i], F: res.F[i], dur: t.dur / U,
         delay: res.delay[i] ? { ...res.delay[i], driver: res.delay[i].driver || null } : null,
-        cpmES: res.cpm.ES[i], cpmEF: res.cpm.EF[i], cpmTfH: res.cpm.TF[i] == null ? null : res.cpm.TF[i] / U,
+        cpmES: alap ? res.cpm.LS[i] : res.cpm.ES[i], cpmEF: alap ? res.cpm.LF[i] : res.cpm.EF[i], // Spider EarlyStart / EarlyFin of an ALAP-flagged activity are its CPM late dates (probes RSC22, RSC39)
+        cpmTfH: res.cpm.TF[i] == null ? null : res.cpm.TF[i] / U,
         rcTfH: tf, rcCritical: tf != null && tf <= 0.01 && t.type !== 'hammock',
       });
     });
@@ -143,11 +155,19 @@ export function runSpiderLevel(project, o = {}) {
   } catch (e) { return { ok: false, error: (e && e.message) || String(e) }; }
 }
 
+/** The levelling a run used, for its drag: the priority (the variant a best-of plan picked, or the values of an optimised plan) and the options that change the
+ *  order (priority model, minimise parallel, limits, teams). A drag that dropped them would measure another plan than the one on screen. */
+export function dragOptionsOf(run) {
+  if (run.optimised) return { priorityValues: run.optimised.priorityValues };
+  const { field, direction } = run.picked || run.options, { minimizeParallel, priorityModel, limits, teams } = run.options;
+  return { field, direction, ...(minimizeParallel ? { minimizeParallel } : {}), ...(priorityModel ? { priorityModel } : {}), ...(limits ? { limits } : {}), ...(teams ? { teams } : {}) };
+}
+
 /** RSC drag of one run (removal + full re-levelling, rscDrag): { h, d } per activity code. Heavy: O(activities) levellings, all in one go. The app runs it
  *  through spiderDragPool.js (workers or time slices, progress, Cancel) and gets the same Map. */
 export function runSpiderRscDrag(run, { only } = {}) {
   if (!run || !run.ok) return null;
-  const o = run.optimised ? { priorityValues: run.optimised.priorityValues } : run.picked ? { field: run.picked.field, direction: run.picked.direction } : { field: run.options.field, direction: run.options.direction };
+  const o = dragOptionsOf(run);
   const idx = only ? only.map(c => run.net.tasks.findIndex(t => t.code === c)).filter(i => i >= 0) : undefined;
   const d = rscDrag(run.net, run.model, { ...o, ...(idx ? { only: idx } : {}) });
   if (!d.ok) return null;

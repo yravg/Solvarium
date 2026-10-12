@@ -10,15 +10,11 @@
 import { networkFromSpider } from './network.js';
 import { readSpiderResourceModel, rscDragPrepare, rscDragOne } from './spiderRsc.js';
 import { dragMap } from './rscDragCore.js';
-import { runSpiderLevel, levelOptions } from './spiderLevel.js';
+import { runSpiderLevel, levelOptions, dragOptionsOf } from './spiderLevel.js';
+export { dragOptionsOf };
 
 export const DRAG_SLICE_MS = 16, DRAG_CHUNK = 4;
 
-/** the priority the levelled plan on screen used (a best-of-variants plan: the variant it picked; an optimised plan: its priority values) */
-export function dragOptionsOf(run) {
-  if (run.optimised) return { priorityValues: run.optimised.priorityValues };
-  return run.picked ? { field: run.picked.field, direction: run.picked.direction } : { field: run.options.field, direction: run.options.direction };
-}
 
 /** Workers to start: one per core, at most 8 (each rebuilds the net and levels once before it takes a chunk). */
 export function defaultDragWorkers() {
