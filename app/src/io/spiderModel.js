@@ -80,7 +80,7 @@ export function spiderModelExt(sp, project) {
         discount: 0, capital: false, quantity: 0, formula: '', funding: unit < 0, currency: '', ...(yes(r.ByFormula, false) ? { spiderByFormula: true } : {}) });
     }
     const add = (e) => { m.seq += 1; m.entries.push({ id: 'E' + m.seq, fix: 0, hour: null, vol: null, volume: null, fact: null, ...e }); };
-    for (const r of rowsOf(sp, 'activitiesCosts')) {
+    for (const r of [...rowsOf(sp, 'activitiesCosts'), ...rowsOf(sp, 'operCost')]) { // operCost: the name the Spider JSON export gives the same table (probe pack)
       const comp = compOf.get(str(r.CostCode)); if (!comp || !acts.has(str(r.OperCode)) || !(has(r.Fix) || has(r.Hour))) continue;
       add({ comp, kind: 'activity', obj: str(r.OperCode), fix: num(r.Fix), hour: has(r.Hour) ? num(r.Hour) : null });
     }
