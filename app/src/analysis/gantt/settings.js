@@ -14,7 +14,7 @@ export const COLOR_FIELDS = ['none', 'tf', 'wbs', 'res', 'type', 'cal', 'pct'];
 export const COLOR_PRESETS = ['criticality', 'float', 'wbs', 'resource', 'none'];
 export const STRUCTURES = ['wbs', 'code', 'obs'];
 export const OPEN_FILTERS = ['none', 'noPred', 'noSucc', 'danglingStart', 'danglingFinish'];
-export const PANELS = ['cost', 'scurve', 'eva', 'workload', 'trend', 'trendscen', 'trendmc'];
+export const PANELS = ['cost', 'scurve', 'eva', 'workload', 'trend', 'trendscen', 'trendprob', 'trendmc', 'material', 'userfield', 'cashflow'];
 export const HIST_MODES = ['units', 'hours'];
 export const HIST_BUCKETS = ['day', 'week', 'month'];
 export const PAGE_SIZES = ['none', 'A3', 'A1'];
@@ -44,7 +44,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // hierarchy and filters (SPG-22..25)
   expandLevel: null, hideFrom: null, hideUpTo: null, structure: 'wbs', openFilter: 'none', filterRes: '', invertFilter: false, selMode: 'all',
   // diagrams (SPG-27/28/29)
-  panels: [], highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '',
+  panels: [], highlightOver: true, panelH: 84, panelHs: {}, panelColors: {}, histMode: 'units', histBucket: 'day', histAvail: true, histCentre: false, panelRes: '', panelMat: '', panelField: '',
   // output (SPG-31/33)
   pageSize: 'none', annotations: [],
   // table side: column widths, split position, collapsed nodes, which Gantt view (saved with the layout)
@@ -119,5 +119,7 @@ export function normalizeSettings(s) {
   o.compareKey = String(o.compareKey || 'baseline');
   o.filterRes = String(o.filterRes || '');
   o.panelRes = String(o.panelRes || '');
+  o.panelMat = String(o.panelMat || ''); // material balance pane: '' = all materials together
+  o.panelField = String(o.panelField || ''); // user-field pane: '' = the first numeric field
   return o;
 }

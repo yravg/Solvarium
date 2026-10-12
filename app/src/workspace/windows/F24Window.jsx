@@ -21,7 +21,7 @@ export default function F24Window({ api, props, close }) {
   useEffect(() => { const h = setInterval(() => setTick(n => n + 1), 500); return () => clearInterval(h); }, []);
   const project = api.project();
   const [filter, setFilter] = useBus('filter', null);
-  const [sort, setSort] = useBus('sort.activities', null);
+  const [sortBus, setSort] = useBus('sort.activities', null), sort = [].concat(sortBus || [])[0] || null; // F09 Then by stores a list: F24 shows and edits the first key
   const init = (filter && filter.def) || {};
   const [conds, setConds] = useState(init.conds || (props && props.field ? [{ join: 'AND', field: props.field, op: '=', value: props.value || '' }] : []));
   const [perf, setPerf] = useState(!!init.perf);

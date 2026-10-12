@@ -6,6 +6,8 @@
 // off the project is untouched ("results equal today"). What cannot be fixed is REPORTED, never hidden: a stock with no further supply, a
 // funding gap that no delay can close. It does not use the Spider RSC engine (a consumable is not a capacity), so the preview runs on the
 // day-grid CPM; on the Spider profile the committed plan is then solved by the Spider minute CPM as for any other SNET edit.
+// FALLBACK: on the Spider profile the same constraints run INSIDE the leveller (F18 Level materials / Level funding: logic/limitUse.js -> spiderRsc.js opts.limits),
+// where the priority list trades activities against each other; this loop stays for the day-grid profile and as the F68 / F64 preview.
 import { makeCtx } from './ctx.js';
 import { normalizeMaterials, consumptionEvents, balanceSteps } from './materials.js';
 import { calcModel } from './costModel.js';

@@ -11,6 +11,8 @@
 //   rows(h)                                newest first: { index, id, label, kind, at, user, applied }
 //   changesBetween(before, after)          logbook rows for two day-grid projects: [{ obj, field, before, after }]
 export const DEFAULT_DEPTH = 500;
+/** the logbook depth (rows of the audit trail shown; ext.F31.depth, set in F31 and in the project properties): 1..100000, default 200 */
+export const normDepth = (v) => Math.max(1, Math.min(100000, Math.round(+v) || 200));
 export const KINDS = ['edit', 'calc', 'import', 'accept', 'alert', 'data']; // the source of a step: user edit, calculation, import, agent Accept, alert recommendation
 
 export const createHistory = (max = DEFAULT_DEPTH) => ({ steps: [], cursor: 0, tail: null, max: Math.max(1, max | 0), seq: 0 });

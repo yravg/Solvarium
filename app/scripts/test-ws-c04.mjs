@@ -344,7 +344,7 @@ await t('F18 options record, methods per profile, script line', () => {
   const r = normalizeRcsOptions({ method: 'optimization', field: 'alapStart', direction: 'desc', budgetMs: 5, levelRes: { R1: false, R2: true } });
   eq([r.method, r.field, r.direction, r.budgetMs, r.levelRes], ['optimization', 'alapStart', 'desc', 500, { R1: false }], 'budget clamped to 0.5 s, only unlevelled resources kept');
   eq([rcsMethod('standard', 'spider').run, rcsMethod('optimization', 'spider').run, rcsMethod('standard', 'day').run, rcsMethod('optimization', 'day').run, rcsMethod('advanced', 'day').run, rcsMethod('previous', 'spider').run],
-    ['spider-advance', 'spider-variants', 'airl', 'airl-search', null, null], 'Spider: Advance kernel / best of variants; day grid: AIRL pass / AIRL search; Advanced on the day grid and Previous version are not in SchedMate');
+    ['spider-advance', 'spider-variants', 'airl', 'airl-search', 'airl', null], 'Spider: Advance kernel / best of variants; day grid: AIRL pass / AIRL search / Advanced = the AIRL pass (test-prev-version.mjs); Previous version needs a version or a plan on screen');
   eq(rcsScriptLine({ method: 'optimization', field: 'alapStart', direction: 'asc' }), 'PROJSETSCHED(TYPE:OPTIM, DIRFORW:Y, PRIOR:AlapStart, ORDERASC:Y) ; PROJCALCSCHEDRES()', 'script equivalent line');
 });
 await t('F18 resources to level: Do not level = Spider f_UseInSched No, unlimited in the levelling', () => {
@@ -379,7 +379,7 @@ await t('F18 Level command: methods per profile, resources to level through the 
   const lev = E.airl(p, E.makeOrder(p, 'LST'));
   eq([run.status, run.engineRun, run.finishWd, run.overResDays], ['ok', 'airl', lev.makespanWd, 0], 'day grid Standard = one AIRL pass, ' + lev.makespanWd + ' wd');
   let un = null; startLevel(api, { method: 'previous' }, { onDone: (r) => { un = r; } });
-  eq([un.status, un.note], ['unsupported', 'no-previous'], 'Previous version is reported as not in SchedMate, nothing runs');
+  eq([un.status, un.engineRun], ['ok', 'airl'], 'Previous version on the day grid replays the plan on screen (the Standard run above); with nothing to start from it is unsupported: test-prev-version.mjs');
   // Spider: A 16 h + B 8 h on R1 (capacity 1), C 8 h after A
   const f = build({ acts: [act('A', 16), act('B', 8), act('C', 8)], links: [link('A', 'C')], over: { resources: [res('R1', 1)], assigns: [asg('A', 'R1'), asg('B', 'R1')] } });
   const { project } = SP.spiderToProject(f);
@@ -689,7 +689,7 @@ await t('F19 -> Spider CPM: asap alap / backward + DirTime / restore broken reac
   eq([CALC_SUPPORT.restoreBroken.inProgress, CALC_SUPPORT.direction.backward, CALC_SUPPORT.asap.alap], ['yes', 'yes', 'yes'], 'wired and proven above: flags are yes');
 });
 const RXP = (cs) => SP.spiderToProject(build({ acts: cs.acts, links: cs.links || [], over: { resources: [res('RX', 1)], assigns: cs.assigns } })).project;
-const MPP = () => RXP({ acts: [act('P', 24, { Prior: '9' }), act('A', 16), act('B', 16), act('C', 8)], links: [link('P', 'A')], assigns: [asg('A', 'RX'), asg('B', 'RX'), asg('C', 'RX')] });
+const MPP = () => RXP({ acts: [act('P', 24, { Prior: '9' }), act('A', 16), act('B', 16), act('C', 8)], links: [link('P', 'A')], assigns: [asg('A', 'RX'), { ...asg('B', 'RX'), Variable: 'Yes' }, { ...asg('C', 'RX'), Variable: 'Yes' }] }); // B and C variable: minimize parallel acts on those only
 const PRIP = () => RXP({ acts: [act('A', 8, { Prior: '1' }), act('B', 8, { Prior: '9' }), act('C', 8), act('D', 8, { Prior: '5' })], links: [link('A', 'B'), link('B', 'C')], assigns: [asg('A', 'RX'), asg('D', 'RX')] });
 const levelWith = (project, rcs) => { const h = headless(project, { custom: true }); let r = null; startLevel(h.api, rcs, { onDone: (x) => { r = x; } }); return { h, r, run: h.app.spiderRunOf(h.app.leveled) }; };
 const sfl = (run, c) => iso(run.rows.get(c).S) + ' > ' + iso(run.rows.get(c).F);
@@ -715,10 +715,24 @@ await t('F18 -> Spider RSC: minimize parallel and effective priority reach the l
   ok(best.r.status === 'ok' && best.h.app.calcState().level.minimizeParallel === true, 'Optimization (best of variants) keeps it');
   eq([RCS_SUPPORT.minimizeParallel, RCS_SUPPORT.effectivePriority, RCS_SUPPORT.relativePriority, RCS_SUPPORT.phasePriority, RCS_SUPPORT.variableLoad, RCS_SUPPORT.teams], ['yes', 'yes', 'yes', 'yes', 'partial', 'yes'], 'flags: yes only for what the window can set and a test proves (variableLoad partial: test-spider-varload covers a plain Duration assignment)');
 });
+await t('F18 -> Spider RSC: the hammock minimum reaches the leveller, is reported on the run and shown as an overload; off = unchanged (RCS-012)', () => {
+  // RX capacity 1, A 8 h uses it Mon; hammock H (SS and FF from A, 1 unit of RX): free 0. zero: takes 0; quantity: the whole quantity (no NumberMin) = 1, over by 1
+  const HMP = () => RXP({ acts: [act('A', 8), act('H', 100, { DPH: 'Hammock' })], links: [link('A', 'H', 'SS'), link('A', 'H', 'FF')], assigns: [asg('A', 'RX'), asg('H', 'RX')] });
+  const off = levelWith(HMP(), { method: 'standard' }), on = levelWith(HMP(), { method: 'standard', hammockMin: 'quantity' }), zero = levelWith(HMP(), { method: 'standard', hammockMin: 'zero' });
+  eq(off.run.res.hammocks, undefined, 'off: nothing booked, as before');
+  eq(on.run.res.hammocks.map(h => [h.code, h.use[0].units, h.use[0].over]), [['H', 1, 1]], 'quantity: H books the whole quantity, over by 1');
+  eq(zero.run.res.hammocks.map(h => [h.code, h.use[0].units, h.use[0].over]), [['H', 0, 0]], 'zero: H takes what is free = 0');
+  eq(allSF(on.run), allSF(off.run), 'a hammock stays non-driving: same dates');
+  eq([off.h.app.leveled.overloads.length, zero.h.app.leveled.overloads.length, on.h.app.leveled.overloads.length], [0, 0, 1], 'the plan on screen shows the minimum as an overload of RX');
+  eq(on.h.app.calcState().level.hammockMin, 'quantity', 'kept with the version record');
+  const h = headless(HMP(), { custom: true });
+  startLevel(h.api, { method: 'standard', hammockMin: 'quantity' }, {}); startLevel(h.api, { method: 'standard' }, {});
+  eq(h.app.spiderRunOf(h.app.leveled).res.hammocks, undefined, 'a run without it clears it (the record is explicit)');
+});
 await t('F18 Previous version: levels from the plan on screen; without one it stays unsupported, nothing runs', () => {
   eq(rcsMethod('previous', 'spider').run, null, 'no plan to start from: not available');
   eq(rcsMethod('previous', 'spider', { previous: true }), { run: 'spider-advance', note: 'previous-run' }, 'with a plan on screen: the Spider kernel from its starts');
-  eq(rcsMethod('previous', 'day', { previous: true }).run, null, 'the day grid has no previous-version levelling');
+  eq(rcsMethod('previous', 'day', { previous: true }).run, 'airl', 'the day grid levels from a previous version too (test-prev-version.mjs)');
   const p = () => RXP({ acts: [act('P', 8), act('A', 8), act('B', 8), act('C', 8)], links: [link('P', 'A')], assigns: [asg('A', 'RX'), asg('B', 'RX'), asg('C', 'RX')] });
   const h = headless(p(), { custom: true });
   let un = null; startLevel(h.api, { method: 'previous' }, { onDone: (r) => { un = r; } });
@@ -827,7 +841,7 @@ await t('i18n: every static ws key the c04 windows use exists in English and Ind
   eq(missing, [], 'no missing static key');
   const fam = (prefix, ids) => ids.map(x => prefix + String(x).toLowerCase().replace(/-/g, '_')).filter(k => !(k in c04strings.en));
   const { ABORT_RULES: AR, WARNING_RULES: WR } = { ABORT_RULES, WARNING_RULES };
-  eq([...fam('ws.calc.rule_', [...AR, ...WR]), ...fam('ws.calc.item_', [...AR.filter(x => x !== 'prevVersionMissing' || true), ...WR.filter(x => x !== 'materialOverrun')])], [], 'a label and an item text for every rule');
+  eq([...fam('ws.calc.rule_', [...AR, ...WR]), ...fam('ws.calc.item_', [...AR.filter(x => x !== 'prevVersionMissing' || true), ...WR])], [], 'a label and an item text for every rule');
   eq(fam('ws.opts.diff_', PROFILE_DIFFS), [], 'every profile difference has a label');
   eq(fam('ws.perf.b_', BENCHES.map(b => b.id)), [], 'every benchmark has a label');
 });

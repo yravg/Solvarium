@@ -86,7 +86,12 @@ jobs:
       - run: npm run test:adjust-mostlikely
       - run: npm run test:ws-whytrace
       - run: npm run test:ws-c01
+      - run: npm run test:table-generic
       - run: npm run test:ws-c02
+      - run: npm run test:parity-structs
+      - run: npm run test:parity-structs-props
+      - run: npm run test:cost-tables
+      - run: npm run test:res-periods
       - run: npm run test:ws-c07
       - run: npm run test:export-raster
       - run: npm run test:ws-c03
@@ -114,6 +119,8 @@ jobs:
       - run: npm run test:pl3-gantt
       - run: npm run test:pl4-gantt
       - run: npm run test:pl5-gantt
+      - run: npm run test:gantt-lowerpanes
+      - run: npm run test:window-commands
       - run: npm run test:pl5-inspect
       - run: npm run test:pl6-fix
       - run: npm run test:pl3-agent
@@ -130,17 +137,31 @@ jobs:
       - run: npm run test:pl2-overlay
       - run: npm run test:pl-analysis
       - run: npm run test:ws-c11
+      - run: npm run test:script-cmds
+      - run: npm run test:rpt-parity
+      - run: npm run test:risk-parity
       - run: npm run test:ws-w3
       - run: npm run test:ws-planlab
       # float and the critical flag in working days on non-continuous calendars (P6 / Spider semantics)
       - run: npm run test:cpm-float-calendars
       # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)
       - run: npm run test:spider-minute-cpm
+      - run: npm run test:sch002
+      - run: npm run test:sch003
+      - run: npm run test:sch005-013-007
+      # SCH-014 / NFR-001 / NFR-002: incremental CPM equals a full solve on random networks; CPM and levelling timings fail only above 3x the PRD budget
+      - run: npm run test:cpm-incremental
       - run: npm run test:spider-golden
       # Spider exports of imported P6 files: duplicated week rows read once (synthetic; the owner's SP-from-P6 files are optional and skip here)
       - run: npm run test:spider-p6-import
       # Spider users / access rights / areas into F74 and the PBS into F75 (synthetic; the pbs shape is unverified against a real export)
       - run: npm run test:spider-import-portfolio
+      # W-31 / W-32: costs, cost centres, materials, user fields and teams of a Spider file (JSON and .sprj) reach F32 / F58 / F59 / F49 / F51 (synthetic; the .sprj probe pack is optional)
+      - run: npm run test:spider-import-tables
+      # W-34 / W-35: MS Project XML ExtendedAttribute / OutlineCode into F49 and the codes, P6 XML and MS Project XML in the Gantt export menu, XER field audit (hand-built files)
+      - run: npm run test:msp-fields
+      # W-33: the Spider table set written back as PROJFILEEXPORT writes it (carry byte for byte, header order, padded day times, one space per CR/LF, unknown table warning); real-export gate SKIPs without fixtures
+      - run: npm run test:spider-tsv-export
       # the complete Spider float set (total / finish / free / super / flex, hours and days, negative families, calendar days, project duration) and the Spider source kept on the project
       # FinMat (PRD 18.13): financing instalments into F64, Time x Location layouts into F72 (synthetic; shapes assumed)
       - run: npm run test:spider-finmat
@@ -148,6 +169,16 @@ jobs:
       # Spider resource-constrained scheduling (RSC Advance) on the minute CPM: synthetic hand-computed levelling (real exports are optional and skip here)
       - run: npm run test:spider-rsc
       - run: npm run test:spider-varload
+      # availability periods (F57, W-04): the leveller, its verifier and the day-grid adapter use the Number of the period (5 -> 3 mid-project, repeats, raised Number); synthetic
+      - run: npm run test:spider-avail
+      # material balance and funding inside the leveller (F59 / F64 flags of F18, RCS-004 / RCS-015)
+      - run: npm run test:spider-matfund
+      # Previous version (a chosen version of the project, or the plan on screen) on the Spider profile and the day grid, Advanced on the day grid (RCS-009 / RCS-001)
+      - run: npm run test:prev-version
+      - run: npm run test:hammock-min
+      - run: npm run test:teams-level
+      - run: npm run test:spider-interrupt
+      - run: npm run test:satellite
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj
@@ -228,11 +259,15 @@ jobs:
       - run: npm run test:logic-gen
       - run: npm run test:trial
       - run: npm run test:revision-diff
+      - run: npm run test:compare-objects
+      - run: npm run test:perf-subrows
       - run: npm run test:xlsx-templates
       - run: npm run test:datatab-apply
       - run: npm run test:uncertainty
       - run: npm run test:timelapse
       - run: npm run test:portfolio
+      - run: npm run test:portfolio-shared
+      - run: npm run test:nfr-journal
       - run: npm run test:guards
       - run: npm run test:metrics
       - run: npm run test:scorecard
@@ -281,7 +316,7 @@ jobs:
 
   # The API server suites on a real PostgreSQL 16 (decision D1: the VPS database): the same assertions as the SQLite
   # run above, plus the plan 3.2 race (24 parallel imports against the free limit on row locks), pg_dump / pg_restore
-  # W-61 / W-62: the same inputs give the same schedule on every platform. Only the engine and Spider modules are imported, so no
+  # W-61 / W-62 / NFR-004: the same inputs give the same schedule on every platform. Only the engine and Spider modules are imported, so no
   # npm ci: the job takes seconds. Hashes live in app/determinism.golden.json. Windows ARM64 has no hosted runner on a private
   # repository, so that platform stays ci: false in about.js.
   determinism:
@@ -300,6 +335,25 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm run test:determinism-x
+      # NFR-004: the same hashes under other time zones and locales. The wall-clock budgets are not part of this matrix (a slow hosted runner would hide the hash result): see nfr-speed
+      - run: npm run test:nfr-gates
+        env:
+          NFR_BUDGETS: 'off'
+
+  # NFR-001 / 002: speed budgets (10k CPM 1 s, 100k CPM 10 s, edit echo 50 ms at 5,000 day-grid and 2,000 Spider-minute activities, RCS 5k x 100 in 5 s) on one runner, widened threefold for a shared machine
+  nfr-speed:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:nfr-gates
+        env:
+          NFR_SLACK: '3'
 
   # backups and the concurrent first start of the migrations. The service container is throwaway: its password
   # is not a secret and the database is gone when the job ends.

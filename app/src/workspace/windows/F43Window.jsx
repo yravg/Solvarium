@@ -109,7 +109,7 @@ export default function F43Window({ api, props }) {
             <Sec title={t('ws.risk.results_title')} testid="f43-results">
               <table className="c4-tbl"><thead><tr><th>{t('ws.risk.object')}</th>{Object.keys((ana.rows[0] || { params: {} }).params).map(id => <th key={id} className="n">{labelOf(id)}</th>)}</tr></thead>
                 <tbody>{ana.rows.map(r => <tr key={r.key} data-testid={'f43-res-' + r.key}><td><b>{r.kind === 'project' ? t('ws.risk.k_project') : r.id}</b> <span className="c4-muted">{r.kind === 'act' ? r.name : ''}</span></td>
-                  {Object.entries(r.params).map(([id, m]) => <td key={id} className="n" data-testid={'f43-res-' + r.key + '-' + id}>{m ? (id === 'cost' ? money(cur, m.target) : f2(m.target)) + ' @' + m.prob : '—'}</td>)}</tr>)}</tbody></table>
+                  {Object.entries(r.params).map(([id, m]) => <td key={id} className="n" data-testid={'f43-res-' + r.key + '-' + id}>{m ? (id === 'cost' || id.startsWith('comp:') ? money(cur, m.target) : f2(m.target)) + ' @' + m.prob : '—'}</td>)}</tr>)}</tbody></table>
             </Sec>) : null}
           {ana && showReport ? (
             <Sec title={t('ws.risk.report_title')} testid="f43-report">

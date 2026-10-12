@@ -56,7 +56,14 @@ export default function F44Window({ api }) {
                 {l.status === 'off' ? <Btn kind="link" onClick={() => enable(l)}>{t('ws.lev.enable')}</Btn> : <Btn kind="link" onClick={() => disable(l)}>{t('ws.lev.disable')}</Btn>}</div>
             ))}
           </Sec> : null}
-          <Sec title={t('ws.lev.inv')}><InvChips /></Sec>
+          {r.hammocks && r.hammocks.length ? (
+          <Sec title={t('ws.lev.ham') + ' · ' + r.hammocks.length} testid="f44-ham">
+            <table className="c4-tbl"><thead><tr><th>ID</th><th>{t('ws.calc.col_res')}</th><th className="n">{t('ws.lev.ham_want')}</th><th className="n">{t('ws.lev.ham_free')}</th><th className="n">{t('ws.lev.ham_units')}</th><th className="n">{t('ws.calc.col_over')}</th></tr></thead>
+              <tbody>{r.hammocks.flatMap(h => h.use.map(u => <tr key={h.id + u.res} data-testid={'f44-ham-' + h.id + '-' + u.res}><td><b>{h.id}</b> <span className="c4-muted">{h.hours} h</span></td><td>{u.res}</td><td className="n">{u.want}</td><td className="n">{u.free}</td><td className="n">{u.units}</td><td className={'n ' + (u.over ? 'c4-bad' : 'c4-good')}>{u.over}</td></tr>))}</tbody></table>
+            <div className="c4-note" style={{ marginTop: 6 }}>{t('ws.lev.ham_note')}</div>
+          </Sec>
+        ) : null}
+        <Sec title={t('ws.lev.inv')}><InvChips /></Sec>
         </div>
       </div>
     );

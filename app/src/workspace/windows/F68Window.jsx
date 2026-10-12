@@ -244,6 +244,7 @@ export default function F68Window({ api }) {
       <div className="c6-row" style={{ marginTop: 6 }}><span className="c6-lbl">{t('ws.bal.limit')}</span><Num value={limit.amount || null} dec={2} grouped width={110} testid="f68-limit" onCommit={v => { setFin({ limit: { ...limit, amount: v == null ? 0 : v } }, t('ws.bal.limit')); return null; }} />
         <Seg testid="f68-limit-period" value={limit.period || 'month'} onChange={v => setFin({ limit: { ...limit, period: v } }, t('ws.bal.limit'))} options={[{ v: 'week', label: t('ws.bal.per_week') }, { v: 'month', label: t('ws.bal.per_month') }]} /></div>
       <div className="c6-note" style={{ marginTop: 6 }}>{t('ws.bal.rcs_note')}</div>
+      <div className="c6-note" style={{ marginTop: 6 }} data-testid="f68-rcs-spider">{t('ws.bal.rcs_spider')} <Btn kind="sm" onClick={() => api.open('F18')}>F18</Btn></div>
     </Sec>
   );
 

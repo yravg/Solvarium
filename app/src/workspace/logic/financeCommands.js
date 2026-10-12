@@ -25,7 +25,7 @@ import { describe } from './npvIrr.js';
 const { analyse } = FN;
 
 export const COST_KEYS = ['PERIOD', 'USEDISCOUNT', 'SIMPLE', 'END', 'PF', 'CODEEVA', 'TYPEEVA', 'CALCEVA', 'DEFPF', 'CODEMIRR', 'TYPEMIRR'];
-const PERIOD_OF = { M: 'month', Q: 'quarter', Y: 'year' };
+const PERIOD_OF = { M: 'month', MON: 'month', Q: 'quarter', QUAR: 'quarter', Y: 'year', YEAR: 'year' }; // M / Q / Y of the NPV script commands, MON / QUAR / YEAR of Spider PROJSETCOST
 const yn = (v) => { const s = String(v).trim().toUpperCase(); return s === 'Y' || s === 'YES' || s === 'TRUE' ? true : s === 'N' || s === 'NO' || s === 'FALSE' ? false : null; };
 
 // ASSUMED: the families of the code / type pair (the PRD lists only COMMON); see the header

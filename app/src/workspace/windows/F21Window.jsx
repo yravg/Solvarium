@@ -2,10 +2,12 @@
 // duration, cost, volume by the key-volume rule, resource-hours), phase properties (code, name, parent, priority, manager, phase-level cost
 // and material), the phase operations menu (New phase Alt+Ins / Ctrl+Alt+Ins, enclose, add level by field values, copy as project, insert
 // project as phase, update phase from project, exclude / include), expand to level (Alt+1..9), additional structures (OBS by hand, RBS by
-// resource, structures by fields with Other), memberships and the WBS-OBS cross view. Main-WBS edits rewrite the activities' paths, so the
+// resource, structures by fields or by formula with Other, a saved filter on them, main structure), memberships, the WBS-OBS cross view and
+// the programme's PBS as a selectable structure. Main-WBS edits rewrite the activities' paths, so the
 // Gantt regroups at once; every operation is one api.commit (one undo step, one row in the updates feed).
 import React, { useMemo, useState } from 'react';
 import * as ST from '../logic/structures.js';
+import { savedOf } from '../logic/filterBuilder.js';
 import { solve, fmtWhen } from '../logic/c02common.js';
 import { Root, Strip, Panel, Seg, Btn, Note, Tag, Field, Table, Menu, Check, inp, lbl, mono } from './c02ui.jsx';
 
@@ -25,14 +27,15 @@ export default function F21Window({ api }) {
   const [selAct, setSelAct] = useState([]); // activity ids
   const [menu, setMenu] = useState(null);
   const [msg, setMsg] = useState(null);
-  const [builder, setBuilder] = useState(null); // { name, fields: [], delimiter, filterField, filterValue, sort, includeNew }
+  const [builder, setBuilder] = useState(null); // { name, fields: [], delimiter, filterField, filterValue, sort, includeNew, byFormula, formula, useFilter, filterName }
   const [crossObs, setCrossObs] = useState('');
   const [other, setOther] = useState({ mode: null, list: [], pick: '' });
   const solved = useMemo(() => { try { return project ? solve(project, { E, spider: spiderOn, startUTC }) : null; } catch { return null; } }, [project, spiderOn, startUTC]);
   if (!project) return <Root testid="f21"><div style={{ padding: 16 }}>{T('no_project')}</div></Root>;
   const structs = ST.structureList(project);
-  const s = structs.find(x => x.code === (activeCode || (project.ext && project.ext.F21 && project.ext.F21.active))) || structs[0];
-  const tree = ST.treeOf(project, s);
+  const selectable = ST.selectorList(project); // the structures and the programme's PBS
+  const s = selectable.find(x => x.code === (activeCode || (project.ext && project.ext.F21 && project.ext.F21.active))) || structs[0];
+  const tree = ST.treeOf(project, s, { E, cpm: api.cpm(), day0: startUTC }); // the CPM the screens show, as F24 filters on it
   const attrsAll = ((project.ext && project.ext.F21 && project.ext.F21.attrs) || {})[s.code] || {};
   const names = new Map(project.activities.map(a => [a.id, a]));
   const kind = solved ? solved.kind : 'day';
@@ -60,7 +63,7 @@ export default function F21Window({ api }) {
   rows.push({ id: '~root', kind: 'root', code: '', name: project.name || T('project'), level: 0, parent: '', r: root, wd: ST.workingDays(project, solved, project.activities.map(a => a.id)) });
   for (const x of tree.nodes) {
     if (hiddenBy(x)) continue;
-    rows.push({ id: x.code, kind: 'node', code: x.code, name: x.name, level: x.level, parent: x.parent || '', count: x.all.length, r: rollOf(x), wd: ST.workingDays(project, solved, x.all), hasKids: x.children.length > 0 || (showActs && (x.acts.length > 0 || (x.objs || []).length > 0)) });
+    rows.push({ id: x.code, kind: 'node', code: x.code, name: x.name, level: x.level, parent: x.parent || '', count: x.all.length, r: rollOf(x), wd: ST.workingDays(project, solved, x.all), hasKids: x.children.length > 0 || (showActs && (x.acts.length > 0 || (x.objs || []).length > 0 || (x.projects || []).length > 0)) });
     if (showActs && !collapsed[x.code] && !(level != null && x.level >= level)) for (const o of ST.nodeObjects(project, x)) rows.push({ id: 'o:' + x.code + ':' + o.code, kind: 'obj', code: o.code, name: o.name + ' · ' + T('obj_' + o.type), level: x.level + 1, parent: x.code, r: ST.rollup(project, []) });
     if (showActs && !collapsed[x.code] && !(level != null && x.level >= level)) for (const id of x.acts) { const a = names.get(id); rows.push({ id: 'a:' + id, kind: 'act', code: id, name: a.name, level: x.level + 1, parent: x.code, r: ST.rollup(project, [id], { solved }), wd: ST.workingDays(project, solved, [id]) }); }
   }
@@ -123,7 +126,7 @@ export default function F21Window({ api }) {
   const menuItems = [
     { k: 'new_same', label: T('op_new_same'), key: 'Alt+Ins', disabled: !isMain }, { k: 'new_below', label: T('op_new_below'), key: 'Ctrl+Alt+Ins', disabled: !isMain || !cur },
     { k: 'enclose', label: T('op_enclose'), disabled: !isMain || (!sel.length && !selAct.length) }, { k: 'del', label: T('op_delete'), disabled: !isMain || !cur },
-    { sep: true }, { k: 'exclude', label: s.hidden ? T('op_include') : T('op_exclude'), disabled: isMain },
+    { sep: true }, { k: 'exclude', label: s.hidden ? T('op_include') : T('op_exclude'), disabled: isMain || s.kind === 'programme' },
     ...Object.keys(ST.FIELDS).map(f => ({ k: 'level:' + f, label: T('op_level', { field: ST.FIELDS[f].label }), disabled: !isMain || !cur })),
     { sep: true }, { k: 'copy', label: T('op_copy'), disabled: !isMain || !cur }, { k: 'insert', label: T('op_insert'), disabled: !isMain }, { k: 'update', label: T('op_update'), disabled: !isMain || !cur },
   ];
@@ -177,12 +180,13 @@ export default function F21Window({ api }) {
   const structTable = (
     <Panel testid="f21-structs" title={T('structures')} sub={T('structures_sub')}>
       <Table cols={[{ k: 'code', label: T('code'), w: '96px', mono: true }, { k: 'name', label: T('name'), w: '1fr', render: r => <b>{r.name}</b> }, { k: 'type', label: T('type'), w: '50px', mono: true },
-        { k: 'kind', label: T('kind'), w: '70px', render: r => T('kind_' + r.kind) }, { k: 'nodes', label: T('nodes'), w: '44px', align: 'right', mono: true, render: r => ST.treeOf(project, r).nodes.length }, { k: 'h', label: '', w: '50px', render: r => (r.hidden ? <Tag>{T('excluded')}</Tag> : '') }]}
+        { k: 'kind', label: T('kind'), w: '70px', render: r => T('kind_' + r.kind) }, { k: 'nodes', label: T('nodes'), w: '44px', align: 'right', mono: true, render: r => ST.treeOf(project, r).nodes.length }, { k: 'h', label: '', w: '64px', render: r => (r.hidden ? <Tag>{T('excluded')}</Tag> : r.main ? <Tag kind="ok">{T('main_tag')}</Tag> : '') }]}
         rows={structs.map(x => ({ ...x, id: x.code }))} selected={[s.code]} onSelect={(k) => { setActive(k); setSel([]); }} rowTestid={r => 'f21-struct-' + r.code} />
       <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
         <Btn testid="f21-add-obs" onClick={() => { const r = ST.addStructure(project, { name: 'OBS ' + (structs.filter(x => x.type === 'OBS').length + 1), type: 'OBS' }); if (extOnly(r, T('op_add_struct'))) setActive(r.code); }}>+ OBS</Btn>
         <Btn testid="f21-add-mbs" onClick={() => { const r = ST.addStructure(project, { name: 'MBS ' + (structs.filter(x => x.type === 'MBS').length + 1), type: 'MBS' }); if (extOnly(r, T('op_add_struct'))) setActive(r.code); }}>+ MBS</Btn>
-        <Btn testid="f21-add-fields" onClick={() => setBuilder({ name: T('by_fields_name'), fields: ['discipline'], delimiter: ' > ', filterField: '', filterValue: '', sort: 'asc', includeNew: true })}>+ {T('by_fields')}</Btn>
+        <Btn testid="f21-add-fields" onClick={() => setBuilder({ name: T('by_fields_name'), fields: ['discipline'], delimiter: ' > ', filterField: '', filterValue: '', sort: 'asc', includeNew: true, byFormula: false, formula: '', useFilter: false, filterName: '' })}>+ {T('by_fields')}</Btn>
+        <Btn testid="f21-make-main" disabled={s.kind === 'main' || s.kind === 'programme' || !!s.main} title={T('make_main_note')} onClick={() => extOnly(ST.setMainStructure(project, s.code), T('op_make_main'))}>{T('make_main')}</Btn>
       </div>
     </Panel>
   );
@@ -191,10 +195,15 @@ export default function F21Window({ api }) {
       <Field label={T('name')}><input style={inp} data-testid="f21-b-name" value={builder.name} onChange={e => setBuilder({ ...builder, name: e.target.value })} /></Field>
       <div style={{ ...lbl, marginTop: 6 }}>FieldCodes</div>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
-        {builder.fields.map((f, i) => <Tag key={f + i} kind="ink">{ST.FIELDS[f].label} <span style={{ cursor: 'pointer' }} onClick={() => setBuilder({ ...builder, fields: builder.fields.filter((_, j) => j !== i) })}>×</span></Tag>)}
-        <select style={{ ...inp, height: 22 }} data-testid="f21-b-field" value="" onChange={e => e.target.value && setBuilder({ ...builder, fields: [...builder.fields, e.target.value] })}>
-          <option value="">+ {T('field')}</option>{Object.entries(ST.FIELDS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
-        </select>
+        {builder.fields.map((f, i) => <Tag key={f + i} kind="ink">{builder.byFormula ? f : ST.FIELDS[f].label} <span style={{ cursor: 'pointer' }} onClick={() => setBuilder({ ...builder, fields: builder.fields.filter((_, j) => j !== i) })}>×</span></Tag>)}
+        {builder.byFormula ? (
+          <input style={{ ...inp, height: 22, flex: 1, minWidth: 140 }} data-testid="f21-b-formula" placeholder={T('formula_hint')} value={builder.formula} onChange={e => setBuilder({ ...builder, formula: e.target.value })}
+            onKeyDown={e => { if (e.key === 'Enter' && builder.formula.trim()) setBuilder({ ...builder, fields: [...builder.fields, builder.formula.trim()], formula: '' }); }} />
+        ) : (
+          <select style={{ ...inp, height: 22 }} data-testid="f21-b-field" value="" onChange={e => e.target.value && setBuilder({ ...builder, fields: [...builder.fields, e.target.value] })}>
+            <option value="">+ {T('field')}</option>{Object.entries(ST.FIELDS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
+          </select>
+        )}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '70px 1fr 1fr', gap: 6, marginTop: 6 }}>
         <Field label={T('delimiter')}><input style={inp} value={builder.delimiter} onChange={e => setBuilder({ ...builder, delimiter: e.target.value })} /></Field>
@@ -204,13 +213,19 @@ export default function F21Window({ api }) {
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 6 }}>
         <Seg value={builder.sort} onChange={v => setBuilder({ ...builder, sort: v })} options={[{ k: 'asc', label: T('sort_asc') }, { k: 'desc', label: T('sort_desc') }]} />
         <Check checked={builder.includeNew} onChange={v => setBuilder({ ...builder, includeNew: v })} testid="f21-b-new">{T('include_new')}</Check>
-        <Check checked={false} disabled>{T('by_formula')}</Check>
+        <Check checked={builder.byFormula} onChange={v => setBuilder({ ...builder, byFormula: v, fields: [], formula: '' })} testid="f21-b-formula-on">{T('by_formula')}</Check>
+      </div>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 6 }}>
+        <Check checked={builder.useFilter} onChange={v => setBuilder({ ...builder, useFilter: v })} testid="f21-b-use-filter">{T('use_filter')}</Check>
+        <select style={{ ...inp, flex: 1 }} data-testid="f21-b-filter-name" disabled={!builder.useFilter} value={builder.filterName} onChange={e => setBuilder({ ...builder, filterName: e.target.value })}>
+          <option value="">{T('saved_filter')}</option>{savedOf(project).map(f => <option key={f.name} value={f.name}>{f.name}</option>)}
+        </select>
       </div>
       <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>{T('other_note')}</div>
       <div style={{ display: 'flex', gap: 6, marginTop: 8, justifyContent: 'flex-end' }}>
         <Btn onClick={() => setBuilder(null)}>{T('cancel')}</Btn>
         <Btn kind="primary" testid="f21-b-create" disabled={!builder.fields.length} onClick={() => {
-          const r = ST.addStructure(project, { name: builder.name, type: 'WBS', kind: 'fields', byFields: { fields: builder.fields, delimiter: builder.delimiter || ' > ', filter: builder.filterField ? { field: builder.filterField, value: builder.filterValue } : null, sort: builder.sort, includeNew: builder.includeNew } });
+          const r = ST.addStructure(project, { name: builder.name, type: 'WBS', kind: 'fields', byFields: { fields: builder.fields, delimiter: builder.delimiter || ' > ', filter: builder.filterField ? { field: builder.filterField, value: builder.filterValue } : null, sort: builder.sort, includeNew: builder.includeNew, byFormula: builder.byFormula, useFilter: builder.useFilter, filterName: builder.useFilter ? builder.filterName : '' } });
           if (extOnly(r, T('op_add_struct'))) { setActive(r.code); setBuilder(null); }
         }}>{T('create')}</Btn>
       </div>
@@ -232,7 +247,7 @@ export default function F21Window({ api }) {
         <Strip title={T('title')} sub={<span style={{ fontSize: 11.5 }}>{isMain ? T('main_sub') : T('extra_sub')}</span>}>
           <span style={lbl}>{T('structure')}</span>
           <select style={{ ...inp, minWidth: 230 }} data-testid="f21-selector" value={s.code} onChange={e => { setActive(e.target.value); setSel([]); }}>
-            {structs.map(x => <option key={x.code} value={x.code}>{ST.structLabel(x)} · {x.type}{x.hidden ? ' · ' + T('excluded') : ''}</option>)}
+            {selectable.map(x => <option key={x.code} value={x.code}>{ST.structLabel(x)} · {x.type}{x.hidden ? ' · ' + T('excluded') : ''}</option>)}
           </select>
           <span style={lbl}>{T('level')}</span>
           <select style={inp} data-testid="f21-level" value={level == null ? '' : String(level)} onChange={e => setLevel(e.target.value === '' ? null : +e.target.value)}>
@@ -244,7 +259,7 @@ export default function F21Window({ api }) {
         </Strip>
         <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 360px', gap: 10, padding: 10, overflow: 'auto' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-            <Panel testid="f21-tree" title={ST.structLabel(s)} sub={s.hidden ? T('excluded_note') : isMain ? T('tree_main_note') : T('tree_note')} bodyStyle={{ padding: 0 }}>
+            <Panel testid="f21-tree" title={ST.structLabel(s)} sub={s.hidden ? T('excluded_note') : isMain ? T('tree_main_note') : s.kind === 'programme' ? T('pbs_note') : T('tree_note')} bodyStyle={{ padding: 0 }}>
               <Table cols={cols} rows={rows} rowKey={r => r.id} selected={[...sel, ...selAct.map(id => 'a:' + id)]} rowTestid={r => 'f21-row-' + r.id.replace(/[^\w.:~-]/g, '_')} maxHeight={420}
                 onSelect={(k, e) => {
                   const multi = e && (e.ctrlKey || e.metaKey);

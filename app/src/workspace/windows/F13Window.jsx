@@ -3,7 +3,7 @@
 // set), the export -> import -> export round-trip check, and the Appendix C schema registry.
 import React from 'react';
 import { analyze, loadImport, restoreAppState } from '../logic/importWizard.js';
-import { projectToTsv, readTsvSet, diffTables, tsvZip } from '../logic/spiderTsv.js';
+import { projectToTsv, readTsvSet, diffTables, tsvZip, tsvEffective } from '../logic/spiderTsv.js';
 import { SPIDER_TABLES, MAPPED, IGNORED, MINIMAL_SET } from '../logic/spiderSchema.js';
 import { useT, useRev, Chip, Btn, Sec, Check, Kpi, Tabs, Findings, DropZone, download } from './c07kit.jsx';
 
@@ -14,10 +14,11 @@ export default function F13Window({ api, props }) {
   const [order, setOrder] = React.useState('');
   const [A, setA] = React.useState(null);
   const [snap, setSnap] = React.useState(null);
-  const [xo, setXo] = React.useState({ delimiter: '\t', encoding: 'utf-8', dateOrder: 'MDY', minimal: false, eol: 'CRLF', prefix: '' });
+  const [xo, setXo] = React.useState({ delimiter: null, encoding: null, dateOrder: null, minimal: false, eol: null, prefix: '' }); // null = follow the carried set, else Spider's own
   const [rt, setRt] = React.useState(null);
   const [q, setQ] = React.useState('');
   const project = api.project(), carry = project && project.ext && project.ext.F13;
+  const te = tsvEffective(project, xo); // the selects show what the export will use
 
   const run = (fs, dateOrder) => { setFiles(fs); setSnap(null); setA(analyze({ files: fs }, { dateOrder: dateOrder || undefined })); };
   const onFiles = (fs) => { setOrder(''); run(fs, ''); };
@@ -28,7 +29,7 @@ export default function F13Window({ api, props }) {
   const doExport = () => { if (!exp.files) return; const z = tsvZip(exp.files.map(x => ({ name: x.name, bytes: x.bytes }))); download(api, (project.name || 'project').replace(/[^\w.-]+/g, '_') + '-spider-tables.zip', z, 'application/zip'); api.log('export', t('f13_title'), exp.files.length + ' files'); };
   const roundTrip = () => {
     if (!exp.files) return;
-    const back = readTsvSet(exp.files.map(f => ({ name: f.name, bytes: f.bytes })), { dateOrder: xo.dateOrder, delimiter: xo.delimiter });
+    const back = readTsvSet(exp.files.map(f => ({ name: f.name, bytes: f.bytes })), { dateOrder: exp.report.order, delimiter: exp.report.delimiter });
     if (!back.ok) { setRt({ ok: false, text: back.error }); return; }
     const again = projectToTsv(back.project, { ...xo, prefix: xo.prefix || undefined });
     const d1 = diffTables(Object.fromEntries(exp.files.map(f => [f.table, exp.tables[f.table]])), Object.fromEntries(again.files.map(f => [f.table, again.tables[f.table]])));
@@ -82,10 +83,10 @@ export default function F13Window({ api, props }) {
           <>
             <Sec title={t('f13_export_h')} testid="f13-export-opts">
               <div className="c7-row">
-                <label className="c7-lab">{t('f13_delim')}<select value={xo.delimiter} onChange={e => setXo({ ...xo, delimiter: e.target.value })} data-testid="f13-delim"><option value={'\t'}>{t('f13_tab')}</option><option value=",">,</option><option value=";">;</option></select></label>
-                <label className="c7-lab">{t('f13_encoding')}<select value={xo.encoding} onChange={e => setXo({ ...xo, encoding: e.target.value })} data-testid="f13-enc"><option value="utf-8">UTF-8</option><option value="cp1252">cp1252</option><option value="utf-16le">UTF-16</option></select></label>
-                <label className="c7-lab">{t('f13_dateorder')}<select value={xo.dateOrder} onChange={e => setXo({ ...xo, dateOrder: e.target.value })} data-testid="f13-xorder"><option value="MDY">M-D-Y</option><option value="DMY">D-M-Y</option></select></label>
-                <label className="c7-lab">{t('f13_eol')}<select value={xo.eol} onChange={e => setXo({ ...xo, eol: e.target.value })} data-testid="f13-eol"><option value="CRLF">CRLF</option><option value="LF">LF</option></select></label>
+                <label className="c7-lab">{t('f13_delim')}<select value={te.delimiter} onChange={e => setXo({ ...xo, delimiter: e.target.value })} data-testid="f13-delim"><option value={'\t'}>{t('f13_tab')}</option><option value=",">,</option><option value=";">;</option></select></label>
+                <label className="c7-lab">{t('f13_encoding')}<select value={te.encoding} onChange={e => setXo({ ...xo, encoding: e.target.value })} data-testid="f13-enc"><option value="utf-8">UTF-8</option><option value="cp1252">cp1252</option><option value="utf-16le">UTF-16</option></select></label>
+                <label className="c7-lab">{t('f13_dateorder')}<select value={te.dateOrder} onChange={e => setXo({ ...xo, dateOrder: e.target.value })} data-testid="f13-xorder"><option value="MDY">M-D-Y</option><option value="DMY">D-M-Y</option></select></label>
+                <label className="c7-lab">{t('f13_eol')}<select value={te.eol} onChange={e => setXo({ ...xo, eol: e.target.value })} data-testid="f13-eol"><option value="CRLF">CRLF</option><option value="LF">LF</option></select></label>
                 <label className="c7-lab">{t('f13_prefix')}<input type="text" value={xo.prefix} placeholder={exp.report ? exp.report.prefix : ''} onChange={e => setXo({ ...xo, prefix: e.target.value })} data-testid="f13-prefix" /></label>
               </div>
               <Check checked={xo.minimal} onChange={v => setXo({ ...xo, minimal: v })} label={t('f13_minimal')} sub={MINIMAL_SET.join(', ')} testid="f13-minimal" />

@@ -19,6 +19,7 @@ import { networkFromXer, networkFromProject, networkFromSpider } from './network
 import { solveTimeCpm } from './timeCpm.js';
 import { makeSpiderSolver } from './spiderDrag.js';
 import { spiderExportFields, wbsSummaries } from './spiderFloats.js';
+import { spiderDelayReasons } from './spiderDelay.js';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { runParity } from './parity.js';
 import { RESOLUTIONS } from './units.js';
@@ -93,19 +94,27 @@ function build(source, net, res, parity, unit) {
 // Pure: no state, no storage. The views call it; nothing here changes the day-grid engine.
 const spiderCache = new WeakMap();
 // The F19 record kept on the project (project.ext.F19) -> net.options of the Spider CPM: only the opt-in values that differ from Spider's default are set
-// (restoreBroken 'inProgress', direction 'backward' + targetFinish = project DirTime, unix seconds like CurTime, asap 'alap', adjust = "Adjust durations" without
+// (restoreBroken 'inProgress', direction 'backward' + targetFinish = the F19 target finish (wall clock 'YYYY-MM-DDTHH:mm'), else the project DirTime, unix seconds like CurTime,
+// asap 'alap', scope 'afterDate' + scopeDay -> scopeFrom = that day of the project at 00:00, adjust = "Adjust durations" without
 // "Cancel adjustment": f_Adjusted activities are stretched / shrunk between their bounds, spiderDrag.js rule 4); none = no key = the old code path.
 // ponytail: DirTime is read as unix seconds (the PRD names the field, not its format); a non-numeric value means no target.
+// ASSUMED: scope 'afterDate' = the not-started work starts no earlier than that day (the day grid's reading); 'all' and 'afterDataDate' = the default calculation.
 export function spiderF19Options(project) {
   const f = (project && project.ext && project.ext.F19) || {}, out = {};
   if (f.restoreBroken === 'inProgress') out.restoreBroken = 'inProgress';
+  if (f.fillDelay === false) out.fillDelay = false; // SCH-013: F19 "Fill reason for delay" off
+  if (project && project.ext && project.ext.F06 && project.ext.F06.floats === false) out.withoutFloat = true; // SCH-005: F06 "without calculating floats"
   if (f.asap === 'alap') out.asap = 'alap';
   if (f.adjustDurations === true && f.cancelAdjust !== true) out.adjust = true; // ASSUMED: Cancel adjustment = the durations stored in the source (Spider's export keeps no separate original)
   if (f.direction === 'backward') {
     out.direction = 'backward';
+    const own = typeof f.targetFinish === 'string' ? Date.parse(f.targetFinish + ':00Z') : NaN;
     const dt = project.spiderSource.project && project.spiderSource.project.DirTime, n = dt != null && String(dt).trim() !== '' ? Number(dt) : NaN;
-    if (Number.isFinite(n)) out.targetFinish = n * 1000;
+    if (Number.isFinite(own)) out.targetFinish = own;
+    else if (Number.isFinite(n)) out.targetFinish = n * 1000;
   }
+  const day0 = Date.parse((project.startDate || '') + 'T00:00:00Z');
+  if (f.scope === 'afterDate' && Number.isInteger(f.scopeDay) && f.scopeDay > 0 && Number.isFinite(day0)) out.scopeFrom = day0 + f.scopeDay * 86400000;
   return out;
 }
 export function spiderAnalysis(project, o = {}) {
@@ -122,12 +131,12 @@ export function spiderAnalysis(project, o = {}) {
     const res = f19.adjust ? makeSpiderSolver(net).solve() : solveTimeCpm(net);
     if (!res.ok) out = { ok: false, source: 'spider', unit, error: res.error, loops: res.loops || [] };
     else {
-      const rows = [], byCode = new Map();
+      const rows = [], byCode = new Map(), dr = net.options.fillDelay === false ? [] : spiderDelayReasons(net, res);
       net.tasks.forEach((t, i) => {
         const f = res.floats[i]; if (!f) return;
         const row = {
           ...f, type: t.type, cal: t.cal, plainCal: t.plainCal || t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
-          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: spiderExportFields(f), exported: t.spider || null,
+          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], alapStart: res.alap.LS[i], alapFin: res.alap.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: { ...spiderExportFields(f), f_DelayReason: dr[i] ? dr[i].text : '' }, delayReason: dr[i] || null, exported: t.spider || null,
           dayH: (net.calMeta[t.cal] || {}).hoursPerDay || 8, // hours of the activity's mean working day (effective calendar)
         };
         rows.push(row); byCode.set(t.code, row);
