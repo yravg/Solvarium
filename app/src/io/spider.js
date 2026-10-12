@@ -252,12 +252,12 @@ function readWbs(sp, warnings) {
 export const KEEP_COLS = {
   project: ['Code', 'Name', 'Version', 'CurTime', 'DirTime'],
   obsCont: ['Code', 'Name', 'Calen', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'DurPlan', 'DurPlanD', 'NumDays', 'Reserv', 'ReservD'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'VolDone', 'Unit', 'MultSpend', 'f_SwitchState', 'f_SwitchCondition', 'f_TriggerProb', 'f_DoMC', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Type', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'f_DRAGH', 'f_DRAGD', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'VolDone', 'Unit', 'MultSpend', 'f_SwitchState', 'f_SwitchCondition', 'f_TriggerProb', 'f_DoMC', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'Start', 'Fin', 'AsapStart', 'AsapFin', 'AlapStart', 'AlapFin', 'FinSuperAlap',
     'Reserv', 'ReservD', 'f_ReservNumDays', 'ReservFinH', 'ReservFinD', 'f_ReservFinNumDays', 'ReservSuperH', 'ReservSuperD', 'f_ReservSuperNegH', 'f_ReservSuperNegD', 'f_ReservNegFinH', 'f_ReservNegStartH',
     'f_FreeReservH', 'f_FreeReservD', 'f_FlexFinH', 'f_FlexFinD', 'f_FlexStartH', 'f_FlexStartD', 'f_Critical', 'f_CritType', 'NumDays'],
   links: ['PredCode', 'SuccCode', 'TypeSF', 'LagType', 'Lag', 'LagUnit', 'Calen', 'f_UseInSched', 'f_ResourLink', 'f_LinkCondition', 'f_Double', 'f_LagType2', 'f_Lag2', 'f_LagUnit2', 'f_Calen2', 'f_LinkKind', 'f_Strict', 'f_BrokenLink'],
   resources: ['Code', 'Name', 'Calen', 'Number', 'NumPlan', 'f_UseInSched'],
-  assigns: ['OperCode', 'ResCode', 'Number', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
+  assigns: ['OperCode', 'ResCode', 'Number', 'NumberMin', 'NumPlan', 'Load', 'LoadMin', 'WorkLoadPlan', 'Variable', 'Prod'],
   // what the resource-constrained scheduling (spiderRsc.js readSpiderResourceModel) reads besides the above: skill pools, crews and their members
   resourcesSkills: ['Code', 'Name', 'ContentCodes'],
   resourcesMults: ['Code', 'Name', 'ContentCodes'],
@@ -272,7 +272,7 @@ export const KEEP_WHOLE = ['weeks', 'days', 'calendars', 'excepts', 'calendarsEx
 export const SPIDER_SOURCE_SOFT_CHARS = 600000, SPIDER_SOURCE_MAX_CHARS = 1200000;
 const LOGIC_COLS = {
   obsCont: ['Code', 'Name', 'Calen', 'AsapStart'],
-  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'AsapStart'],
+  activities: ['Code', 'Name', 'Calen', 'DPH', 'Prior', 'f_PriorRelative', 'Alap', 'f_Adjusted', 'DurPlan', 'DurPlanD', 'VolPlan', 'VolFact', 'f_SwitchState', 'f_TriggerProb', 'Split', 'f_ContinuousWork', 'f_InterruptNotLong', 'f_InterruptNotLongUnit', 'StartDir', 'FinDir', 'FactStart', 'FactFin', 'AsapStart'],
   wbsCont: ['StructCode', 'Code', 'Name', 'Level', 'BSC'],
 };
 const pick = (row, cols) => { const o = {}; for (const c of cols) if (row[c] !== undefined && row[c] !== null && row[c] !== '') o[c] = row[c]; return o; };
@@ -311,15 +311,33 @@ export function spiderResourceFingerprint(project) {
   return h.toString(16).padStart(8, '0');
 }
 
-// Assignments whose load varies over time (Spider's `Variable = Yes`, on assigns and on the crew rows). The levelling books Number x Load for the whole duration; the
-// time profile of a variable load is not modelled, so the screens say how many there are. source = a Spider export or the source kept on a project (the reduce keeps the Variable column).
+// Assignments whose load varies over time (Spider's `Variable = Yes`, on assigns and on the crew rows). source = a Spider export or the source kept on a project
+// (the reduce keeps Variable, NumberMin and LoadMin). `covered`: the RSC leveller books the range (spiderVariableLoad / spiderVarMin); the rest is levelled at Number x Load
+// and stays a warning on the screens: a crew row, a skill pool, a split activity, a duration-from-work (Productivity) activity.
+// Range of a variable assignment row = [min, Number x Load / 100]; min = NumberMin x LoadMin / 100, a blank LoadMin read as the Load. null: no range.
+// ASSUMED: the floor is the product (Spider documents NumberMin and LoadMin as two limits, no export separates the product from either alone).
+// ASSUMED: a blank NumberMin (a source saved before the reduce kept it, or a file without it) is not read as Number: no range, levelled flat and still a warning.
+// ASSUMED: a floor of 0 (NumberMin or LoadMin 0) is no range: no Spider doc or probe lets an activity run its whole duration at 0 units and finish with no work.
+const has = (v) => v !== undefined && v !== null && String(v).trim() !== '';
+const varActivity = (a) => !!a && !/^productivity$/i.test(String(a.DPH || '')) && String(a.Split) !== 'Yes'; // the activities whose variable assignment the leveller books as a range
+export function spiderVarMin(r, act) {
+  if (!r || String(r.Variable || '').toLowerCase() !== 'yes' || !varActivity(act)) return null;
+  if (!has(r.NumberMin)) return null;
+  const nr = (v, d) => (has(v) && Number.isFinite(Number(v)) ? Number(v) : d), n = nr(r.Number, 1), l = nr(r.Load, 100);
+  const lo = nr(r.NumberMin, n) * nr(r.LoadMin, l) / 100;
+  return lo > 1e-9 && lo < n * l / 100 - 1e-9 ? lo : null;
+}
 export function spiderVariableLoad(input) {
-  const sp = parseSpiderJSON(input), codes = new Set((sp.activities || []).map(a => String(a.Code))), items = [], seen = new Set();
+  const sp = parseSpiderJSON(input), acts = new Map((sp.activities || []).map(a => [String(a.Code), a])), items = [], seen = new Set();
   for (const [tbl, key] of [['assigns', 'ResCode'], ['assignsResourcesMults', 'Code']]) {
     for (const r of sp[tbl] || []) {
-      if (String(r.Variable || '').toLowerCase() !== 'yes' || !codes.has(String(r.OperCode))) continue;
+      if (String(r.Variable || '').toLowerCase() !== 'yes' || !acts.has(String(r.OperCode))) continue;
       const k = tbl + '|' + r.OperCode + '|' + r[key];
-      if (!seen.has(k)) { seen.add(k); items.push({ activity: String(r.OperCode), resource: String(r[key]) }); }
+      if (!seen.has(k)) {
+        seen.add(k);
+        const a = acts.get(String(r.OperCode)), covered = tbl === 'assigns' && varActivity(a) && has(r.NumberMin);
+        items.push({ activity: String(r.OperCode), resource: String(r[key]), covered });
+      }
     }
   }
   return { n: items.length, items };
@@ -363,7 +381,7 @@ export function migrateSpiderSource(project) {
     const key = r.OperCode + '\u0000' + r.ResCode, n = (req.get(String(r.OperCode)) || {})[r.ResCode];
     if (!(n > 0)) return true; // no demand in the day grid: the row stays without a Number (it asks for nothing)
     if (seen.has(key)) return false; // one row carries the whole demand of the pair (the import summed the rows)
-    seen.add(key); r.Number = String(n); r.NumPlan = r.Number;
+    seen.add(key); r.Number = String(n); r.NumPlan = r.Number; r.Load = '100'; // a blank Load books nothing in Spider
     return true;
   });
   const next = { ...project, spiderSource: out };
@@ -546,7 +564,7 @@ export function spiderToProject(textOrObj, opts = {}) {
   }
   if (dirCount) warnings.push(`${dirCount} activities with StartDir / FinDir: imported as SNET / FNLT date constraints`);
   { const se = spiderStaleExport(sp); if (se) warnings.push(`stale export: ${se.n} of ${se.of} not-started activities carry an exported start before the data date (${new Date(se.dataDate).toISOString().slice(0, 10)}), the earliest ${new Date(se.exportedStart).toISOString().slice(0, 10)}; the file was exported at a different data date, so its own dates cannot be reproduced`); }
-  { const vl = spiderVariableLoad(sp); if (vl.n) warnings.push(`${vl.n} assignment${vl.n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration`); }
+  { const vl = spiderVariableLoad(sp), n = vl.items.filter(i => !i.covered).length; if (n) warnings.push(`${n} assignment${n === 1 ? '' : 's'} with a variable load (Variable = Yes): not modelled, the levelling books Number x Load for the whole duration`); }
 
   // resources
   const rateOf = {};

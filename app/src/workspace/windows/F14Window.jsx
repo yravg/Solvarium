@@ -305,7 +305,7 @@ function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode
       <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-h-caption">{t('ws.f14.h_caption', { name: row.name, peak: n1(peakB.v), cap: n1(row.cap) })}</div>
     </div>);
   } else if (htype === 'cost') {
-    const cs = LD.costSeries(p, A.rows, curU.S, cur.span), z = new Float32Array(cs.length);
+    const cs = LD.costSeries(p, A.rows, curU.S, cur.span, null, curU.pieces), z = new Float32Array(cs.length);
     const bk = LD.bucketSeries(cs, z, bucket, day0, 'hours', 1);
     const cum = []; let s = 0; for (const b of bk) { s += b.v; cum.push(s); }
     const total = s, vmax = Math.max(1, ...bk.map(b => b.v)), h = 150, sc = (h - 6) / vmax;
@@ -336,7 +336,7 @@ function HistTab({ t, p, cur, curU, htype, setHtype, hsel, setHsel, bucket, mode
       <div style={{ ...S.sub, marginTop: 6 }} data-testid="f14-mat-caption">{t('ws.f14.mat_caption', { name: mat ? mat.name : t('ws.f14.mat_all'), use: n1(tot), sup: n1(sup), unit, min: n1(Math.min(...ser.bal)) })}</div>
     </div>);
   } else if (htype === 'user' && uf) {
-    const us = LD.userFieldSeries(p, uf.key, curU.S, cur.span), z = new Float32Array(us.length), bk = LD.bucketSeries(us, z, bucket, day0, 'hours', 1);
+    const us = LD.userFieldSeries(p, uf.key, curU.S, cur.span, curU.pieces), z = new Float32Array(us.length), bk = LD.bucketSeries(us, z, bucket, day0, 'hours', 1);
     const vmax = Math.max(1e-6, ...bk.map(b => b.v)), h = 150, sc = (h - 6) / vmax, tot = bk.reduce((s, b) => s + b.v, 0);
     body = (<div>
       <svg width={us.length * ppd} height={h} style={{ display: 'block' }} data-testid="f14-uf-svg">{bk.map((b, i) => <rect key={i} x={b.t0 * ppd} y={h - b.v * sc} width={Math.max(1, (b.t1 - b.t0) * ppd - 0.5)} height={b.v * sc} fill="#7D5BA6" opacity={0.7} />)}</svg>

@@ -14,6 +14,7 @@
 //   replayJ12051(E, smText, order)     -> { mk, ok }   the stored 227-day order through plain airl() (engine invariant chip)
 import { runSpiderLevel } from '../../analysis/parity/spiderLevel.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
+import { stepsWork } from '../../analysis/parity/spiderRsc.js';
 import { setResourceLevelling } from './calcOptions.js';
 import { offPage, BIG } from './offPage.js';
 import { resourceDependencies as airlDependencies } from '../../analysis/gantt/layers.js'; // the blocker of every delayed activity (SPG-16), shared with the Gantt arrows
@@ -113,7 +114,7 @@ function spiderResults(app, project, run) {
       net.tasks.forEach((t2, j) => { if (j === i) return; const r = run.rows.get(t2.code); if (!r || r.S < row.F) return; if (((run.res.assigned && run.res.assigned[j]) || []).some(x => x.res === b.res) && (next == null || r.S < next)) next = r.S; });
       const gap = next == null ? null : (pc.idx(next) - pc.idx(row.F)) / U;
       const rc = row.rcTfH;
-      assign.push({ id: t.code, res: b.res, units: r2(b.units), rcTf: r2(rc), float: r2(gap == null ? rc : Math.min(gap, rc ?? gap)) });
+      assign.push({ id: t.code, res: b.res, units: r2(b.steps ? stepsWork(b.steps).avg : b.units), rcTf: r2(rc), float: r2(gap == null ? rc : Math.min(gap, rc ?? gap)) });
     }
   });
   const cpmCrit = a && a.ok ? a.rows.filter(r => r.critical && !r.hammock).map(r => r.code).sort() : [];

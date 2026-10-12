@@ -8,7 +8,8 @@
 //   setupOf(ext)                            ext.F72 normalised: { xStart, xFinish, xMin, xMax, y, series, seriesStyle, points, deliveries, zones }
 //   lobModel(project, plan, setup, ext, o)  { segments, series, axis, points, deliveries, clashes, unplaced, ... }  o: { fmt, critical, day }
 //   segmentsCross(a, b)                     the crossing of two segments, or null
-//   lobScene(model, o) / lobSvg(scene)      the drawing primitives and their SVG text (the window draws the same scene)
+//   lobScene(model, o) / lobSvg(scene)      the drawing primitives and their SVG text (the window draws the same scene); o.balance adds the trade lines
+//   (the production-rate / balance engine itself is logic/lobBalance.js)
 //   zoneStatus(zone, project, plan, day)    { status, planned, actual, pct } for the 2D view at a scrub date
 //   autoPlaceByZone(project)                a demo mapping for projects whose activities name a zone ("... zone A", "... B")
 //   LINE_FORMS, DASH                        the line forms and their SVG dash arrays
@@ -62,6 +63,7 @@ export function setupOf(ext) {
     series: typeof r.series === 'string' ? r.series : 'wbs',
     seriesStyle: {}, points: [], deliveries: [], zones: [], refs: [], free: [], // TLC-006: free = decoupled blocks drawn on the chart, not schedule activities
     drivers: r.drivers === true, // TLC-008: draw the driving links
+    balance: r.balance === true, buffer: Math.max(0, num(r.buffer) ?? 0), // LOB: draw the start / finish lines of every trade (logic/lobBalance.js); buffer = the target gap between trades, days
   };
   for (const [k, v] of Object.entries(r.seriesStyle || {})) if (v && typeof v === 'object') s.seriesStyle[k] = { ...(HEX.test(v.color) ? { color: v.color.toUpperCase() } : {}), ...(LINE_FORMS.includes(v.line) ? { line: v.line } : {}) };
   s.points = (Array.isArray(r.points) ? r.points : []).filter(p => p && num(p.x) != null).map(p => ({ x: +p.x, caption: String(p.caption || '').slice(0, 40) })).sort((a, b) => a.x - b.x).slice(0, 40);
@@ -164,7 +166,7 @@ export function lobModel(project, plan, setup, ext, { fmt = (d) => 'd' + d, crit
 const fmtN = (v) => { const r = Math.round(v * 100) / 100; return String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
 
 /** The primitives of the chart in pixels. Time runs downward (earlier on top), the location axis left to right. */
-export function lobScene(model, { width = 960, height = 560, scrub = null, title = '' } = {}) {
+export function lobScene(model, { width = 960, height = 560, scrub = null, title = '', balance = null } = {}) {
   const m = { l: 64, r: 24, t: title ? 64 : 48, b: 64 };
   const plot = { x: m.l, y: m.t, w: width - m.l - m.r, h: height - m.t - m.b };
   const { xmin, xmax, ymin, ymax } = model.axis;
@@ -192,6 +194,11 @@ export function lobScene(model, { width = 960, height = 560, scrub = null, title
   });
   // REC-034 overlay: the other plan, behind the live blocks
   for (const g of model.ghost || []) lines.push({ id: 'ghost-' + g.id, x1: cx(g.x1), y1: Y(g.t1), x2: cx(g.x2), y2: Y(g.t2), stroke: '#8A8264', w: 2, dash: '2 3', kind: 'ghost', title: g.id + ' ' + g.name });
+  // LOB: the start line (dotted) and finish line (dashed) of every trade through its locations, behind the blocks; opt-in, `balance` = lobBalance(model)
+  if (balance) for (const [sr, cells] of Object.entries(balance.table)) {
+    const color = (model.series.find(v => v.value === sr) || {}).color || '#14332C', pts = cells.filter(Boolean);
+    for (const [key, xk, tk, dash] of [['s', 'xStart', 'start', DASH.dotted], ['f', 'xFinish', 'finish', DASH.dashed]]) for (let i = 1; i < pts.length; i++) lines.push({ id: 'bal-' + key + '-' + sr + '-' + i, x1: cx(pts[i - 1][xk]), y1: Y(pts[i - 1][tk]), x2: cx(pts[i][xk]), y2: Y(pts[i][tk]), stroke: color, w: 1.2, dash, kind: 'balance', series: sr });
+  }
   // segments
   for (const s of model.segments) {
     const x1 = cx(s.x1), x2 = cx(s.x2);

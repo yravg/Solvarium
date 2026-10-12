@@ -9,8 +9,9 @@
 //     activity on a resource shortage when the option allows it, with its minimum chunk and the restrict limit (spiderRsc.js placeSplit);
 //   * stages: the activity's duration includes the lags between stages (Spider: "the duration includes the lags"), so the CPM of both engines
 //     schedules work + lags; the split bar shows the stages and their gaps;
-//   * the day grid (engine.js, AIRL) places every activity in one piece: interruptions by the levelling need the Spider calculation;
-//     a continuous activity takes working days in a row there, never around a weekend or a holiday (ENG-016, engine.js noSplit).
+//   * the day grid (engine.js, AIRL) places a Split activity in pieces when the option above is 'allow' | 'restrict' (P1: pauses on a day a resource
+//     is short, minimum chunk and restrict limit in days at the calendar's mean day, res.pieces); option off = one piece. A continuous activity
+//     takes working days in a row there, never around a weekend or a holiday (ENG-016, engine.js noSplit).
 import { cloneSrc, actRowOf, hpdOf } from './c02common.js';
 import { hpdFor } from './activityTypes.js';
 
@@ -46,7 +47,8 @@ export function setStages(project, id, stages) {
   return { project: mirror(project, p, id) };
 }
 export function setOptions(project, opt) {
-  const v = { mode: ['off', 'allow', 'restrict'].includes(opt.mode) ? opt.mode : 'off', restrictH: n(opt.restrictH) };
+  // minChunk / minChunkUnit: the project-wide "continuous performance not less than" (Spider WORKMIN); the larger of it and the activity's applies
+  const v = { mode: ['off', 'allow', 'restrict'].includes(opt.mode) ? opt.mode : 'off', restrictH: n(opt.restrictH), ...(n(opt.minChunk) > 0 ? { minChunk: n(opt.minChunk), minChunkUnit: opt.minChunkUnit === 'Day' ? 'Day' : 'Hour' } : {}) };
   const p = { ...project, ext: { ...(project.ext || {}), F69: { ...((project.ext || {}).F69 || {}), options: v } } };
   if (!p.spiderSource) return { project: p };
   const src = cloneSrc(p.spiderSource);
@@ -102,6 +104,11 @@ export function interrupterLinkError(project, candidate, run) {
 export function stageGapsDays(project, a, startDay, E) {
   const pc = stagePiecesDays(project, a, startDay, E);
   return pc ? pc.slice(1).map((q, k) => ({ x0: pc[k].f, x1: q.s })).filter(g => g.x1 > g.x0) : [];
+}
+// P1: the pauses of an interruptible activity the day-grid levelling split (res.pieces from engine.js airl), in day indices [{ x0, x1 }]
+export function pieceGapsDays(res, id) {
+  const pc = res && res.pieces && res.pieces[id];
+  return pc ? pc.slice(1).map((q, k) => ({ x0: pc[k][1], x1: q[0] })) : [];
 }
 // hours of a stage (volume share x the work hours) and its lag, for the stage table
 export function stageRows(project, a) {

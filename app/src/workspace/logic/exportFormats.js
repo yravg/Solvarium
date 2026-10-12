@@ -15,11 +15,14 @@ import { projectToSpiderJSON, spiderToProject, diffProjects } from '../../io/spi
 import { spiderFromSource } from '../../io/spiderCarry.js';
 import { projectToGanttWorkbook } from '../../io/xlsxGantt.js';
 import { ganttSvgPages } from '../../analysis/gantt/svgExport.js';
+import { rasterJob, pdfInfo } from './exportRaster.js';
+import { PAPERS } from './printSetup.js';
 import { withResourceLinks } from './levelResults.js';
 import { projectToTsv, tsvZip, readTsvSet } from './spiderTsv.js';
 import { resourceIcs, icsResources, icsSched } from './ics.js';
 import { simpleGanttModel } from './ganttModel.js';
 import { tableToCsv, tableToJson, tableToHtml, tableToXlsx, projectTables } from './tableExport.js';
+const localDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; // the F47 print preview's local day (c10kit today)
 
 export const FORMATS = [
   { id: 'msp', label: 'MS Project XML', ext: '.xml', mime: 'application/xml', family: 'schedule' },
@@ -31,6 +34,9 @@ export const FORMATS = [
   { id: 'tsv', label: 'Spider tables', ext: '.zip', mime: 'application/zip', family: 'schedule' },
   { id: 'html', label: 'HTML (self-contained)', ext: '.html', mime: 'text/html', family: 'view' },
   { id: 'svg', label: 'SVG', ext: '.svg', mime: 'image/svg+xml', family: 'view' },
+  { id: 'png', label: 'PNG picture', ext: '.png', mime: 'image/png', family: 'view' },
+  { id: 'jpeg', label: 'JPEG picture', ext: '.jpg', mime: 'image/jpeg', family: 'view' },
+  { id: 'pdf', label: 'PDF (pictures of the print pages)', ext: '.pdf', mime: 'application/pdf', family: 'view' },
   { id: 'ics', label: 'ICS', ext: '.ics', mime: 'text/calendar', family: 'view' },
 ];
 export const formatById = (id) => FORMATS.find(f => f.id === id) || null;
@@ -45,6 +51,9 @@ export const DEFAULT_OPTIONS = {
   tsv: { delimiter: '\t', encoding: 'utf-8', dateOrder: 'MDY', minimal: false, eol: 'CRLF', prefix: null },
   html: { scope: 'gantt', table: 'activities' },
   svg: { page: '' },
+  png: { page: '', scale: 2 },
+  jpeg: { page: '', scale: 2, quality: 0.9 },
+  pdf: { paper: 'A3', orientation: 'landscape', fitPages: 0, scale: 2, quality: 0.9 }, // the F47 print setup: paper, orientation, fit to N pages wide (0 = actual size)
   ics: { resources: null, from: null, to: null, tz: '', zip: true, dates: 'auto' },
 };
 export const withDefaults = (fmt, o) => ({ name: '', ...(DEFAULT_OPTIONS[fmt] || {}), ...(o || {}) });
@@ -151,12 +160,22 @@ export function exportReport(ctx, fmt, options) {
   if (fmt === 'tsv') {
     notes.push(ctx.project.ext && ctx.project.ext.F13 ? 'written from the carried tables: unmodelled columns and tables come back as read, edited cells are patched' : ctx.project.spiderSource ? 'written from the Spider source: only the columns Solvarium keeps' : 'written from the day grid: durations in hours, one shift a day');
   }
+  if (fmt === 'png' || fmt === 'jpeg' || fmt === 'pdf') {
+    if (!(+o.scale >= 0.25 && +o.scale <= 4)) errors.push({ code: 'raster-scale', ids: [], text: 'The scale must be a number from 0.25 to 4' });
+    if (fmt !== 'png' && !(+o.quality >= 0.1 && +o.quality <= 1)) errors.push({ code: 'raster-quality', ids: [], text: 'The JPEG quality must be a number from 0.1 to 1' });
+    add({ code: 'raster-text', ids: [], text: 'The chart is a picture: its text cannot be selected or searched (SVG and HTML keep the text); fonts not installed on this computer are replaced' });
+    if (fmt !== 'png') add({ code: 'jpeg-lossy', ids: [], text: 'JPEG compression is lossy (quality ' + o.quality + '); PNG is exact' });
+    if (fmt === 'pdf') {
+      if (!PAPERS.includes(o.paper) || !['landscape', 'portrait'].includes(o.orientation) || !(Number.isInteger(+o.fitPages) && +o.fitPages >= 0 && +o.fitPages <= 50)) errors.push({ code: 'pdf-setup', ids: [], text: 'Paper must be ' + PAPERS.join(', ') + ', orientation landscape or portrait, fit to pages a whole number from 0 to 50' });
+      else { const pi = pdfInfo(ganttViewModel(ctx, p), o); notes.push(pi.setup.paper + ' ' + pi.setup.orientation + ', ' + pi.count + ' page' + (pi.count === 1 ? '' : 's') + (pi.setup.fit.mode === 'pages' ? ', fit to ' + pi.setup.fit.n + ' page' + (pi.setup.fit.n === 1 ? '' : 's') + ' wide' : ', actual size') + '; header and footer as in the print setup'); }
+    }
+  }
   if (fmt === 'ics') {
     const rs = icsResources(ctx.project), pick = o.resources && o.resources.length ? o.resources : rs.map(r => r.id);
     if (!rs.length) errors.push({ code: 'no-resources', ids: [], text: 'The project has no resources' });
     notes.push('floating local times' + (o.tz ? ' (zone stated: ' + o.tz + ')' : '') + '; ' + pick.length + ' calendar' + (pick.length === 1 ? '' : 's') + '; no event on a non-working day');
   }
-  if ((fmt === 'xlsx' || fmt === 'csv' || fmt === 'json' || fmt === 'html') && o.scope === 'table' && !ctx.table && !projectTables(p)[o.table]) errors.push({ code: 'no-table', ids: [], text: 'No table to export' });
+  if ((fmt === 'xlsx' || fmt === 'csv' || fmt === 'json' || fmt === 'html') && o.scope === 'table' && !ctx.table && !projectTables(p, null, ctx.startISO)[o.table]) errors.push({ code: 'no-table', ids: [], text: 'No table to export' });
   if (fmt === 'csv' && o.scope === 'schedule') add({ code: 'csv-flat', ids: [], text: 'One flat sheet: calendars and the resource calendars are not in a CSV' });
   if (fmt === 'json' && o.scope === 'day-grid' && ctx.project.spiderSource) add({ code: 'spider-only', ids: [], text: 'Written from the day grid: Spider-only attributes are not in this JSON (choose the kept Spider file to write them back)' });
   if (fmt === 'json' && o.scope !== 'table' && o.scope !== 'day-grid' && ctx.project.spiderSource) { const cr = ctx.project.ext && ctx.project.ext.F13j; notes.push(cr && !cr.dropped ? 'written from the kept Spider file with every carried column and table' : 'written from the kept Spider file; the other columns were over the size limit and are not carried'); }
@@ -166,7 +185,7 @@ export function exportReport(ctx, fmt, options) {
 
 /** the file name the person typed: a safe stem, with the extension of the format kept (F12 editable file name) */
 export function customName(typed, computed) {
-  const stem = String(typed || '').trim().replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/\.(xml|xer|xlsx|xlsm|csv|json|zip|html|svg|ics)$/i, '').replace(/^[\s._]+|[\s]+$/g, '').replace(/\s+/g, '_');
+  const stem = String(typed || '').trim().replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/\.(xml|xer|xlsx|xlsm|csv|json|zip|html|svg|png|jpe?g|pdf|ics)$/i, '').replace(/^[\s._]+|[\s]+$/g, '').replace(/\s+/g, '_');
   const ext = (/\.[A-Za-z0-9]+$/.exec(computed) || [''])[0];
   return stem ? stem + ext : computed;
 }
@@ -184,12 +203,15 @@ function fileNameAuto(ctx, fmt, o) {
   if (fmt === 'tsv') return base + '-spider-tables.zip';
   if (fmt === 'html') return base + (o.scope === 'table' ? '-' + slug(o.table) : '-gantt') + '.html';
   if (fmt === 'svg') return base + '-gantt' + (o.page ? '-' + o.page : '') + '.svg';
+  if (fmt === 'png' || fmt === 'jpeg') return base + '-gantt' + (o.page ? '-' + o.page : '') + f.ext;
+  if (fmt === 'pdf') return base + '-gantt.pdf';
   if (fmt === 'ics') return base + (o.zip === false ? '-' + slug((o.resources || [])[0] || 'resource') : '-resources') + (o.zip === false ? '.ics' : '.zip');
   return base + f.ext;
 }
 
 // ---------------------------------------------------------------- the writers
-const tableFor = (ctx, o) => (o.scope === 'table' && ctx.table ? ctx.table : projectTables(ctx.project, ctx.cpm)[o.table || 'activities']);
+const ganttViewModel = (ctx, p) => simpleGanttModel({ project: p, sched: ctx.res && ctx.res.S ? { S: ctx.res.S, F: ctx.res.F, critical: ctx.cpm && ctx.cpm.critical } : { S: ctx.cpm.ES, F: ctx.cpm.EF, critical: ctx.cpm.critical }, startISO: ctx.startISO, title: (ctx.project.name || 'Schedule') + (ctx.stamp ? ' - ' + ctx.stamp : '') });
+const tableFor = (ctx, o) => (o.scope === 'table' && ctx.table ? ctx.table : projectTables(ctx.project, ctx.cpm, ctx.startISO)[o.table || 'activities']);
 const startDate = (ctx) => new Date(Date.parse(ctx.startISO + 'T00:00:00Z'));
 function xerText(ctx, p, o) {
   const c = ctx.custom, same = p === ctx.project; // ids changed or links added: the imported file's task ids no longer apply
@@ -227,10 +249,15 @@ export function buildExport(ctx, fmt, options) {
     for (const x of w) report.warnings.push({ code: 'xlsx', ids: [], text: String(x) });
   } else if (fmt === 'html' && o.scope === 'table') out.text = tableToHtml(tableFor(ctx, o), { stamp: ctx.stamp });
   else if (fmt === 'html' || fmt === 'svg') {
-    const svgs = ganttSvgPages(simpleGanttModel({ project: p, sched: ctx.res && ctx.res.S ? { S: ctx.res.S, F: ctx.res.F, critical: ctx.cpm && ctx.cpm.critical } : { S: ctx.cpm.ES, F: ctx.cpm.EF, critical: ctx.cpm.critical }, startISO: ctx.startISO, title: (ctx.project.name || 'Schedule') + (ctx.stamp ? ' - ' + ctx.stamp : '') }), fmt === 'svg' ? o.page : '');
+    const svgs = ganttSvgPages(ganttViewModel(ctx, p), fmt === 'svg' ? o.page : '');
     if (fmt === 'svg' && svgs.length > 1) { out.files = svgs.map((s, i) => ({ name: name.replace(/\.svg$/, '-p' + (i + 1) + '.svg'), text: s })); out.bytes = zipSync(Object.fromEntries(out.files.map(x => [x.name, enc(x.text)]))); name = name.replace(/\.svg$/, '.zip'); out.mime = 'application/zip'; }
     else if (fmt === 'svg') out.text = svgs[0];
     else out.text = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + (ctx.project.name || 'Schedule').replace(/[<&]/g, '') + '</title><style>body{margin:16px;background:#fbf7ee}svg{max-width:100%;height:auto}</style></head><body>' + svgs.join('\n') + '</body></html>';
+  } else if (fmt === 'png' || fmt === 'jpeg' || fmt === 'pdf') {
+    // the pictures are drawn by the browser: finishRaster(built) (exportRaster.js) fills `bytes`
+    out.raster = rasterJob(ganttViewModel(ctx, p), fmt, o, { project: ctx.project.name || 'Schedule', date: localDay() });
+    out.raster.title = (ctx.project.name || 'Schedule') + (ctx.stamp ? ' - ' + ctx.stamp : '');
+    if (fmt !== 'pdf' && out.raster.pages.length > 1) { out.raster.names = out.raster.pages.map((_, i) => name.replace(/.(png|jpg)$/, '-p' + (i + 1) + '.$1')); name = name.replace(/.(png|jpg)$/, '.zip'); out.mime = 'application/zip'; }
   } else if (fmt === 'tsv') {
     const t = projectToTsv(p, { delimiter: o.delimiter, encoding: o.encoding, dateOrder: o.dateOrder, minimal: o.minimal, eol: o.eol, prefix: o.prefix == null || o.prefix === '' ? undefined : o.prefix });
     out.bytes = tsvZip(t.files); for (const w of t.report.warnings) report.warnings.push({ code: 'tsv', ids: [], text: w });
