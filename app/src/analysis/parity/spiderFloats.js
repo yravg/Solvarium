@@ -99,6 +99,20 @@ export function spiderFloatSet(net, base) {
     SLF[i] = a; NLF[i] = b;
   }
 
+  // A start-to-start link with a VOLUME lag moves with the predecessor's duration (start + k x duration): stretching the predecessor's finish by e moves the successor by k x e,
+  // so the successor's room (to its early start for flex, to its late start for super) bounds e / k. ASSUMED beyond a driving link (probes CPM10, CPM34: room 0, super and flex 0).
+  const volStretch = (i, pc, at) => {
+    // only when every successor link is start-to-start: a finish-driven link (client exports: SS plus FF volume pairs) bounds the finish itself
+    if (!succ[i].length || succ[i].some((l) => l.type !== 'SS')) return null;
+    let m = null;
+    for (const l of succ[i]) {
+      if (!(l.volK > 0) || at[l.to] == null) continue;
+      const v = (pc.idx(at[l.to]) - pc.idx(shift(ES[i], l.lag, lagCal(l)))) / l.volK;
+      m = m == null ? v : Math.min(m, v);
+    }
+    return m;
+  };
+  const capBy = (v, m) => (m == null ? v : Math.min(v, m));
   const rows = new Array(n).fill(null);
   for (let i = 0; i < n; i++) {
     if (!has(i)) continue;
@@ -128,18 +142,19 @@ export function spiderFloatSet(net, base) {
     if (isHam) {
       const v = pc.idx(finish) - pc.idx(EF[i]);
       row.super = row.superOwn = row.flexFin = row.flexStart = v;
-    } else if (isMs) {
+    } else if (isMs && String(t.spider ? t.spider.dph : 'Milestone') !== 'Duration') { // a Milestone-type activity; a Duration activity of length 0 keeps its reserves (probe CPM17_hour_round)
       row.super = row.superOwn = row.flexFin = row.flexStart = 0;
     } else {
-      row.super = pc.idx(SLF[i]) - pc.idx(EF[i]);
-      row.superOwn = pc.idx(NLF[i]) - pc.idx(EF[i]);
+      const lateRoom = volStretch(i, pc, LS);
+      row.super = capBy(pc.idx(SLF[i]) - pc.idx(EF[i]), lateRoom);
+      row.superOwn = capBy(pc.idx(NLF[i]) - pc.idx(EF[i]), lateRoom);
       let f = null;
       for (const l of succ[i]) {
         if (l.type !== 'FS' && l.type !== 'FF') continue;
         const v = pc.idx(l.type === 'FS' ? ES[l.to] : EF[l.to]) - pc.idx(shift(EF[i], l.lag, lagCal(l)));
         f = f == null ? v : Math.min(f, v);
       }
-      row.flexFin = f == null ? pc.idx(finish) - pc.idx(EF[i]) : f;
+      row.flexFin = capBy(f == null ? pc.idx(finish) - pc.idx(EF[i]) : f, volStretch(i, pc, ES));
       let g = null;
       for (const l of pred[i]) {
         if (l.type !== 'FS' && l.type !== 'SS') continue;
@@ -148,6 +163,8 @@ export function spiderFloatSet(net, base) {
       }
       // no FS / SS predecessor: 0 without any predecessor, else (only FF / SF links) the distance to the project start (the data date)
       if (g == null && pred[i].length && net.dataDate != null) g = net.dataDate;
+      // an activity slid late by its ALAP flag (base.es0 = its ASAP start) measures its flex start from there
+      if (g == null && base.es0 && base.es0[i] != null) g = base.es0[i];
       row.flexStart = g == null ? 0 : Math.max(0, pc.idx(ES[i]) - pc.idx(g));
     }
     // hours and days: total / finish float in the effective mean day, everything else in the plain mean day
@@ -156,7 +173,8 @@ export function spiderFloatSet(net, base) {
     row.finFloatH = H(row.finFloat); row.finFloatD = row.finFloatH / effDay;
     for (const k of ['free', 'flexStart', 'flexFin', 'super', 'superOwn']) { row[k + 'H'] = H(row[k]); row[k + 'D'] = row[k + 'H'] / plainDay; }
     row.critical = row.tf <= (o.criticalUnits != null ? o.criticalUnits : Math.floor(CRIT_H * U + 1e-9));
-    row.critType = row.critical ? 'P' : null;
+    // Academy 23.08 writes f_Critical=1 for a critical hammock but leaves f_CritType blank (probe CPM22; Spider v26.10 leaves both blank: an edition difference, not modelled)
+    row.critType = row.critical && !isHam ? 'P' : null;
     // calendar days
     row.numDays = isMs ? 0 : workDays(ec, ES[i], EF[i]);
     row.reservNumDays = row.tf > 0 ? workDays(ec, ES[i], LS[i]) : 0;

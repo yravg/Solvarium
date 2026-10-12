@@ -110,6 +110,7 @@
     "test:spider-import-portfolio": "node scripts/test-spider-import-portfolio.mjs",
     "test:spider-parity": "node scripts/test-spider-parity.mjs",
     "test:probe-parity": "node scripts/probe-parity.mjs",
+    "test:probe-cpmA": "node scripts/test-probe-cpmA.mjs",
     "nightly:local": "node scripts/nightly-local.mjs",
     "test:spider-finmat": "node scripts/test-spider-finmat.mjs",
     "test:netlify-auth": "node scripts/test-netlify-auth.mjs",
