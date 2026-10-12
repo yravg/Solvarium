@@ -6,13 +6,14 @@ import { computeDragTable } from '../../engine/engine.js';
 import { runHealth } from '../../agent/dcma.js';
 import { safeUnzip } from '../../io/safeZip.js';
 import { writeXlsx } from '../quality/xlsx.js';
+import { impactBand } from './bands.js';
 import { listSheets, parseSheet, parseSharedStrings, toU8 } from '../../io/xlsxGantt.js';
 
 export const PROB_BANDS = ['VL', 'L', 'M', 'H', 'VH']; // ≤ 10, < 30, < 45, < 70, ≥ 70 % (bands as drawn on the Exposure board)
 export const IMPACT_BANDS = ['<2', '2–4', '5–9', '10–19', '20+']; // most-likely impact, wd
 
 export const probBand = p => (p <= 10 ? 0 : p < 30 ? 1 : p < 45 ? 2 : p < 70 ? 3 : 4);
-export const impactBand = ml => (ml < 2 ? 0 : ml < 5 ? 1 : ml < 10 ? 2 : ml < 20 ? 3 : 4);
+export { impactBand };
 // Weather risks carry no O/ML/P (modelled from the hindcast); they sit in the second impact band.
 export const cellOf = (r, post) => `${PROB_BANDS[probBand(post && r.postProb != null ? r.postProb : r.prob)]}:${r.weather || r.ml == null ? 1 : impactBand(post && r.postMl != null ? r.postMl : r.ml)}`;
 export const score = (r, post) => { const [pb, ib] = cellOf(r, post).split(':'); return (PROB_BANDS.indexOf(pb) + 1) * (+ib + 1); }; // probability × impact band, 1..25

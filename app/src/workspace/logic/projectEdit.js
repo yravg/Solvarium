@@ -1,7 +1,6 @@
 // Shared helpers of the c01 editors (F01 properties, F09 table, F26 bulk edits): copy a project for an edit, keep the day grid
 // long enough for it, and convert between calendar day indices (day 0 = project start) and ISO dates. Pure, node-testable.
 // Every editor builds an edited copy with these and hands it to api.commit (the one commit path: undo, Spider source, re-solve).
-import { growCalendars } from '../../state/shared.js';
 
 const DAY = 86400000;
 
@@ -63,4 +62,20 @@ export function nextActivityId(project, taken) {
 export function defaultNewActivity(project, opts = {}) {
   const dur = Number.isFinite(+project.defaultDur) && project.defaultDur !== '' && project.defaultDur != null ? Math.max(0, Math.round(+project.defaultDur)) : 5;
   return { id: opts.id || nextActivityId(project, opts.taken), name: opts.name || 'New activity', dur, preds: [], req: {}, crash: null, cal: opts.cal || project.defaultCal, wbs: opts.wbs !== undefined ? opts.wbs : undefined, codes: [] };
+}
+
+// Calendars for a (possibly longer) horizon. A project keeps every calendar it has (imported ids, weeks, holidays, extra
+// fields); one that ends before `horizon` is rebuilt to it from its own week and exception days. `wd5` / `all7` are added
+// when `needDefaults` asks for them (the built-in 5-day and 24/7 calendars the Data tab and the agent can name).
+export function growCalendars(E, calendars, horizon, day0, needDefaults) {
+  const out = {};
+  for (const [k, c] of Object.entries(calendars || {})) {
+    out[k] = c.horizon >= horizon ? c
+      : { ...c, ...E.makeCalendar(c.id, c.name, c.week, c.day0, horizon, { nonWorkDays: c.exceptions, workDays: c.workExceptions }) };
+  }
+  if (needDefaults) {
+    if (!out.wd5) out.wd5 = E.makeCalendar('wd5', '5-day week', [1, 1, 1, 1, 1, 0, 0], day0, horizon);
+    if (!out.all7) out.all7 = E.makeCalendar('all7', '24/7', [1, 1, 1, 1, 1, 1, 1], day0, horizon);
+  }
+  return out;
 }
