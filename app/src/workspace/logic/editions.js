@@ -1,0 +1,95 @@
+// W-58 editions (EDN-001/002/004/007): the 40-activity free cap, Free Viewer mode and the Pro / Standard / Lite feature flags. Pure: a Storage and
+// projects in, plain values out, never throws. Opt-in: the default edition 'open' enforces nothing (decision D4: no feature is paid-only), so no
+// existing behaviour changes until the owner picks an edition in F37.
+//   open      default, no enforcement
+//   free      activity cap (default 40, configurable 1..100000), every feature on
+//   viewer    opens, filters, reports and prints; no edit and no save, except progress entry when enabled
+//   pro / standard / lite   feature flags of the F37 matrix; Standard = the Spider "Plus" column (ASSUMED: the spec says "Desktop Plus minus nothing we cannot build")
+// ASSUMED: milestones count against the cap (gap G-15, "we count them"); progress entry is OFF by default ("when enabled"); progress fields are the ones below;
+// a project over the cap opens read-only (no edit and no save) except edits that delete activities, until it is back under the cap (EDN-004 "delete to fit").
+import { bestEffort } from '../../util/safe.js';
+import { tr } from '../../i18n/index.js';
+import { EDITION_MATRIX } from './plansView.js';
+
+export const KEY = 'airl.edition.v1';
+export const EDITIONS = ['open', 'free', 'viewer', 'pro', 'standard', 'lite'];
+export const DEFAULTS = Object.freeze({ edition: 'open', cap: 40, progressEntry: false });
+export const CAP_LIMITS = [1, 100000];
+/** what progress entry may change: per activity, and on the project (the data date) */
+export const PROGRESS_FIELDS = ['status', 'actStart', 'actFinish', 'remain', 'pct'];
+export const PROGRESS_PROJECT = ['dataDate'];
+const MATRIX_COL = { pro: 0, standard: 1, lite: 3 };
+
+export function clean(p) {
+  const o = p && typeof p === 'object' ? p : {};
+  const n = o.cap === '' || o.cap == null ? NaN : Number(o.cap);
+  return {
+    edition: EDITIONS.includes(o.edition) ? o.edition : DEFAULTS.edition,
+    cap: Number.isFinite(n) ? Math.min(CAP_LIMITS[1], Math.max(CAP_LIMITS[0], Math.round(n))) : DEFAULTS.cap,
+    progressEntry: typeof o.progressEntry === 'boolean' ? o.progressEntry : DEFAULTS.progressEntry,
+  };
+}
+export function readEdition(storage) {
+  try { return clean(JSON.parse(storage.getItem(KEY) || 'null')); } catch { return clean(null); }
+}
+/** merge a patch into the stored edition; a refused write still returns the new values (the caller keeps them for the session) */
+export function writeEdition(storage, patch) {
+  const next = clean({ ...readEdition(storage), ...patch });
+  try { storage.setItem(KEY, JSON.stringify(next)); } catch (e) { bestEffort('edition setting: storage blocked, kept for this session')(e); }
+  return next;
+}
+const ls = () => { try { return globalThis.localStorage || null; } catch { return null; } };
+
+export const capOf = (rec) => (rec && rec.edition === 'free' ? rec.cap : null);
+const count = (p) => (p && p.activities ? p.activities.length : 0);
+
+/** a feature flag of the F37 matrix (optimisation, crews, risk, portfolio, web_api, exchange); true when the edition has none or the flag is unknown */
+export function featureOn(rec, flag) {
+  const col = MATRIX_COL[rec && rec.edition], row = EDITION_MATRIX.find(r => r.id === flag);
+  return col == null || !row ? true : !!row.flags[col];
+}
+
+const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(key => [key, x[key]])) : x));
+const without = (o, keys) => { const c = { ...o }; for (const k of keys) delete c[k]; return c; };
+const actRest = (a) => { const c = without(a, PROGRESS_FIELDS); if (c.p6 && typeof c.p6 === 'object') c.p6 = without(c.p6, ['phys']); return stable(c); };
+/** true when `after` differs from `before` only in progress fields: same activities in the same order, nothing else changed */
+export function progressOnly(before, after) {
+  if (!before || !after || count(before) !== count(after)) return false;
+  if (stable(without(before, ['activities', ...PROGRESS_PROJECT])) !== stable(without(after, ['activities', ...PROGRESS_PROJECT]))) return false;
+  return before.activities.every((a, i) => a.id === after.activities[i].id && actRest(a) === actRest(after.activities[i]));
+}
+
+/** may `after` replace `before` in the open project? { ok: true } or { ok: false, code: 'cap' | 'viewer', cap?, count? } */
+export function checkEdit(rec, before, after) {
+  const e = rec && rec.edition;
+  if (e === 'viewer') {
+    if (before && after && stable(before) === stable(after)) return { ok: true };
+    return rec.progressEntry && progressOnly(before, after) ? { ok: true } : { ok: false, code: 'viewer' };
+  }
+  const cap = capOf(rec), n = count(after);
+  if (cap != null && n > cap && n >= count(before)) return { ok: false, code: 'cap', cap, count: n };
+  return { ok: true };
+}
+/** may this project be saved (a version, a Save as)? The viewer saves only with progress entry on (its edits were checked at the commit); a project over the cap does not save */
+export function checkSave(rec, project) {
+  if (rec && rec.edition === 'viewer') return rec.progressEntry ? { ok: true } : { ok: false, code: 'viewer_save' };
+  const cap = capOf(rec), n = count(project);
+  return cap != null && n > cap ? { ok: false, code: 'cap', cap, count: n } : { ok: true };
+}
+
+export const refusalText = (r) => (!r || r.ok ? '' : tr('ws.ed.err_' + r.code, { cap: r.cap, n: r.count }));
+/** the hooks: the refusal text for an edit / a save under the installed edition, or null when allowed */
+export function editRefusal(before, after, storage = ls()) {
+  const r = checkEdit(readEdition(storage), before, after);
+  return r.ok ? null : refusalText(r);
+}
+export function saveRefusal(project, storage = ls()) {
+  const r = checkSave(readEdition(storage), project);
+  return r.ok ? null : refusalText(r);
+}
+/** the read-only banner for the open project: null, or the text (EDN-004: an over-limit file opens read-only with a banner; EDN-007: Free Viewer) */
+export function bannerText(rec, project) {
+  if (rec && rec.edition === 'viewer') return tr('ws.ed.banner_viewer', { p: rec.progressEntry ? tr('ws.ed.banner_viewer_p') : '' });
+  const cap = capOf(rec), n = count(project);
+  return cap != null && n > cap ? tr('ws.ed.banner_cap', { cap, n }) : null;
+}

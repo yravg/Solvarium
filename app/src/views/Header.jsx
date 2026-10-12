@@ -25,7 +25,7 @@ import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
 import { usePanels } from '../workspace/shell/adapter.js';
 import UndoMenu from './UndoMenu.jsx';
 import SaveSettings from './SaveSettings.jsx';
-import ViewerBanner, { useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
+import ViewerBanner, { EditionBanner, useViewOnly, viewOnlyTitle } from '../workspace/shell/ViewerBanner.jsx';
 import TrialExpired from './TrialBits.jsx';
 
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
@@ -237,6 +237,7 @@ export default function Header({ v, pv, app }) {
         </div>
       </div>
       <ViewerBanner />
+      <EditionBanner app={app} />
       <TrialExpired />
     </div>
   );
@@ -345,6 +346,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />
       </div>
       <ViewerBanner />
+      <EditionBanner app={app} />
       <TrialExpired />
     </div>
   );
