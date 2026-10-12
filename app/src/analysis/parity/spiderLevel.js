@@ -114,7 +114,7 @@ export function runSpiderLevel(project, o = {}) {
     const rows = new Map();
     tasks.forEach((t, i) => {
       if (res.S[i] == null) return;
-      const tf = res.lateFeasible ? res.TF[i] : augTF && augTF[i] != null ? augTF[i] / U : null; // resource-feasible late dates carry their own float (hours)
+      const tf = res.lateFeasible && res.TF[i] != null ? res.TF[i] : augTF && augTF[i] != null ? augTF[i] / U : null; // resource-feasible late dates carry their own float (hours)
       rows.set(t.code, {
         i, code: t.code, name: t.name, hammock: t.type === 'hammock', S: res.S[i], F: res.F[i], dur: t.dur / U,
         delay: res.delay[i] ? { ...res.delay[i], driver: res.delay[i].driver || null } : null,
