@@ -481,12 +481,14 @@ export function solveTimeCpm(net, over = {}) {
 // Backward scheduling and ALAP placement (SCH-002, opt-in; net.options.direction 'backward' + targetFinish, or net.options.asap 'alap'; both absent = solveSpiderCpm
 // untouched). The ASAP network (ES / EF / LS / LF / floats) is solved against the target finish (backward only, else the forward finish); res.placed = { ES, EF } is the
 // schedule under the option: the forward pass re-run with every late start as a start floor, so logic and the data date still win and Complete / in-progress work is not moved.
+// Backward: the whole result is the backward-scheduled plan (probe MODE02_cpm_bwd: Start = AsapStart = 27/01, Reserv 0, the chain critical), so the dates, floats and critical flags
+// are those of the placed pass; ASSUMED: an activity with slack sits at its late dates there, so its float against the plan is 0 too (the probe has only a chain).
 function solveSpiderPlaced(net, over, P) {
   const o = net.options, back = o.direction === 'backward';
   if (!back && o.asap !== 'alap') return solveSpiderCpm(net, over, P);
   const res = solveSpiderCpm(net, back && o.targetFinish != null ? { ...over, finishAt: o.targetFinish } : over, P);
-  const placed = solveSpiderCpm(net, { ...over, floats: false, finishAt: res.finish, floor: res.LS }, P);
-  return { ...res, placed: { ES: placed.ES, EF: placed.EF } };
+  const placed = solveSpiderCpm(net, { ...over, floats: back, finishAt: res.finish, floor: res.LS }, P);
+  return { ...(back ? placed : res), placed: { ES: placed.ES, EF: placed.EF } };
 }
 
 function solveSpiderCpm(net, over, P) {

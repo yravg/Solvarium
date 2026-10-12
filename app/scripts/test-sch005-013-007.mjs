@@ -6,7 +6,9 @@
 //   SCH-007  calculation report: the §6.1 abort "a skill of productivity type with no productivity" and the warning "material or cost overrun" (F18 limits); every item names the activities to select.
 // Hand-computed on synthetic Spider JSON (scripts/spider-synth.mjs; calendar Mon-Fri 08-12 + 13-17; 2026-01-19 is a Monday). No client data; the expected texts are Spider's own (the calendar code is the synthetic 'CAL').
 // ASSUMED (not in a probe): a tie between two links that both fix the start goes to the LAST link of the table (probe CPM25 shows the second of two); a hammock reports its finish-side driver;
-// an activity whose start is held by a constraint or the data date alone (no link at that instant) has no text; a skill has "no productivity" when none of its members has one.
+// an activity whose start is held by a constraint alone (no link at that instant) has no text; an unstarted activity at the data date whose started predecessors' links lie in the past names the first such link
+// (real export CPM_5); a skill has "no productivity" when none of its members has one.
+// Real-export gate (SKIPs without AIRL_SPIDER_DIR): the f_DelayReason of the owner's Spider CPM exports, whitespace at the end trimmed (the export trims it).
 //
 // Usage: node scripts/test-sch005-013-007.mjs
 import * as SP from '../src/io/spider.js';
@@ -16,6 +18,8 @@ import { linkDelayText } from '../src/analysis/parity/spiderDelay.js';
 import { spiderCell } from '../src/analysis/gantt/spiderCols.js';
 import { checkAborts, checkWarnings, ABORT_RULES } from '../src/workspace/logic/calcReport.js';
 import { build, act, link, sd, iso } from './spider-synth.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { spiderFixture, SPIDER_KEYS, SPIDER_PROGRESS_KEYS } from './fixtures.mjs';
 import c04 from '../src/i18n/ws/c04.js';
 
 let fails = 0, passes = 0;
@@ -27,7 +31,7 @@ const proj = (acts, links = [], over = {}) => SP.spiderToProject(build({ start: 
 const withExt = (p, id, rec) => ({ ...p, ext: { ...(p.ext || {}), [id]: rec } });
 const run = (acts, links = [], ext = {}, over = {}) => { let p = proj(acts, links, over); for (const [k, v] of Object.entries(ext)) p = withExt(p, k, v); return spiderAnalysis(p); };
 const nm = (c) => ({ Name: 'Act ' + c });
-const text = (c, name, type, lag = '') => `Activity "Act ${name}" (Code: ${name}); Type: ${type};  Calendar: CAL;  Lag: ${lag}`;
+const text = (c, name, type, lag = '') => `Activity "Act ${name}" (Code: ${name}); Type: ${type};  Calendar: CAL;  Lag: ${lag}`.trimEnd();
 
 // the diamond of probe MODE09: A 8 h, B 16 h, C 40 h, D 8 h; FS A->B, A->C, B->D, C->D; data date Mon 19/01/2026 08:00
 const diamond = (ext) => run([act('A', 8, nm('A')), act('B', 16, nm('B')), act('C', 40, nm('C')), act('D', 8, nm('D'))], [link('A', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'D')], ext);
@@ -113,16 +117,45 @@ t('SCH-013 option off (F19 fillDelay false): no reason is filled', () => {
 
 t('SCH-013 linkDelayText: percent-of-volume lag (CPM10), double lag (CPM27), empty unit', () => {
   const pred = { name: 'Act A', code: 'A' };
-  eq(linkDelayText({ TypeSF: 'Start-Start', Lag: '50', LagUnit: 'Percent of Volume', LagType: 'Volume', Calen: '' }, pred, '1'), 'Activity "Act A" (Code: A); Type: Start-Start;  Calendar: ;  Lag: 50 volume units', 'CPM10: volume lag, no calendar');
+  eq(linkDelayText({ TypeSF: 'Start-Start', Lag: '50', LagUnit: 'Percent of Volume', LagType: 'Volume', Calen: '' }, pred, '1'), 'Activity "Act A" (Code: A); Type: Start-Start;  Calendar: ;  Lag: 50 volume units', 'CPM10: volume lag, no link calendar: blank calendar');
+  eq(linkDelayText({ TypeSF: 'Start-Start', Lag: '50', LagUnit: '% of volume', LagType: 'Volume', Calen: '1' }, pred, 'P'), 'Activity "Act A" (Code: A); Type: Start-Start;  Calendar: 1;  Lag: 50 % of volume', 'real export: % of volume kept, link calendar printed');
+  eq(linkDelayText({ TypeSF: 'Start-Start', Lag: '4000', LagUnit: 'Unit of volume', LagType: 'Volume', Calen: '1' }, pred, 'P'), 'Activity "Act A" (Code: A); Type: Start-Start;  Calendar: 1;  Lag: 4000 volume units', 'real export: Unit of volume reads volume units');
   eq(linkDelayText({ TypeSF: 'Finish-Start', Lag: '0', LagUnit: 'Day', LagType: 'Time', f_Double: 'Yes', f_Lag2: '1', f_LagUnit2: 'Day', f_LagType2: 'Time', f_Calen2: '1' }, pred, '1'),
     'Activity "Act A" (Code: A); Type: Finish-Start;  Calendar: 1;  Lag: ; Lag calendar 2: 1;  Lag 2: 1 days', 'CPM27: double lag');
-  eq(linkDelayText({ TypeSF: 'Finish-Start' }, pred, '1'), 'Activity "Act A" (Code: A); Type: Finish-Start;  Calendar: 1;  Lag: ', 'no lag fields: empty lag, project calendar');
+  eq(linkDelayText({ TypeSF: 'Finish-Start' }, pred, '1'), 'Activity "Act A" (Code: A); Type: Finish-Start;  Calendar: 1;  Lag:', 'no lag fields: empty lag (text trimmed), project calendar');
+});
+
+t('SCH-013 a link out of the 00Str milestone names it; a start at the data date over past links names the started predecessor', () => {
+  let a = run([act('00Str', 0, { Name: 'Start' }), act('A', 16, nm('A'))], [link('00Str', 'A')]);
+  eq([iso(a.byCode.get('A').ES), a.byCode.get('A').fields.f_DelayReason, a.byCode.get('00Str')], ['2026-01-19 08:00', 'Activity "Start" (Code: 00Str); Type: Finish-Start;  Calendar: CAL;  Lag:', undefined], 'A starts at the data date: the text names 00Str (a virtual row is not listed)');
+  a = run([act('P', 16, { ...nm('P'), FactStart: sd(2026, 1, 15, 8), FactFin: sd(2026, 1, 16, 17) }), act('B', 16, nm('B'))], [link('P', 'B')]);
+  eq([a.byCode.get('P').status, iso(a.byCode.get('B').ES), a.byCode.get('B').fields.f_DelayReason], ['Complete', '2026-01-19 08:00', text('P', 'P', 'Finish-Start')], 'B at the data date after a Complete P: named after P [ASSUMED rule]');
 });
 
 t('SCH-013 the Gantt delay-reason column shows the CPM text', () => {
   const a = run([act('A', 24, nm('A')), act('B', 16, nm('B'))], [link('A', 'B')]), B = a.byCode.get('B');
   eq(spiderCell('dly', B, { delayText: B.delayReason.text }).text, text('A', 'A', 'Finish-Start'), 'cell text');
 });
+
+// ---- real exports
+console.log('fixture gate: f_DelayReason of the Spider CPM exports (AIRL_SPIDER_DIR)');
+{
+  const found = [...SPIDER_KEYS, ...SPIDER_PROGRESS_KEYS, 'spider-client-a-cpd'].map(k => [k, spiderFixture(k)]).filter(([, f]) => existsSync(f));
+  if (!found.length) console.log('  - SKIP: no Spider exports (set AIRL_SPIDER_DIR and map spider-client-a ... in scripts/fixtures.local.json or AIRL_SPIDER_MAP)');
+  for (const [key, file] of found) t(`${key}: f_DelayReason reproduced`, () => {
+    const txt = readFileSync(file, 'utf8').replace(/^﻿/, ''), spj = JSON.parse(txt), a = spiderAnalysis(SP.spiderToProject(txt).project);
+    if (!spj.activities.some(x => x.f_DelayReason)) return console.log('      - SKIP: the export carries no f_DelayReason');
+    let n = 0, bad = [];
+    for (const x of spj.activities) {
+      const row = a.byCode.get(String(x.Code)); // the virtual 00Str / 00Fin milestones have no row
+      if (!row) continue;
+      n++; const want = String(x.f_DelayReason || '').trimEnd(), got = String(row.fields.f_DelayReason || '').trimEnd();
+      if (got !== want) bad.push(`${x.Code}: want ${JSON.stringify(want)} got ${JSON.stringify(got)}`);
+    }
+    if (bad.length) console.log('      ' + bad.slice(0, 4).join(' | '));
+    ok(bad.length === 0, `${key}: ${n - bad.length}/${n} reasons`);
+  });
+}
 
 // ---- SCH-007
 const skillProject = (skillMeta) => {
@@ -142,6 +175,8 @@ t('SCH-007 abort: a skill of productivity type with no productivity (§6.1), nam
   r = checkAborts(skillProject({ type: 'quantity', prod: {} }));
   eq(r.rules.find(x => x.id === 'skillNoProductivity').state, 'pass', 'a skill by quantity needs none: pass');
   eq(checkAborts(proj([act('A', 8)])).rules.find(x => x.id === 'skillNoProductivity').state, 'pass', 'no skills: pass');
+  const unused = withExt(proj([act('A', 8)]), 'F51', { v: 1, skills: { SK1: { type: 'productivity', prod: {} } } }), ur = checkAborts(unused);
+  eq([ur.rules.find(x => x.id === 'skillNoProductivity').state, ur.aborts.length], ['pass', 0], 'a half-configured skill no activity uses does not abort the calculation');
   eq(checkAborts(proj([act('A', 8)])).rules.map(x => x.id), ABORT_RULES, 'rules come in catalogue order');
 });
 
