@@ -18,6 +18,7 @@
 import { networkFromXer, networkFromProject, networkFromSpider } from './network.js';
 import { solveTimeCpm } from './timeCpm.js';
 import { spiderExportFields, wbsSummaries } from './spiderFloats.js';
+import { spiderDelayReasons } from './spiderDelay.js';
 import { spiderFingerprint, spiderResourceFingerprint } from '../../io/spider.js';
 import { runParity } from './parity.js';
 import { RESOLUTIONS } from './units.js';
@@ -99,6 +100,8 @@ const spiderCache = new WeakMap();
 export function spiderF19Options(project) {
   const f = (project && project.ext && project.ext.F19) || {}, out = {};
   if (f.restoreBroken === 'inProgress') out.restoreBroken = 'inProgress';
+  if (f.fillDelay === false) out.fillDelay = false; // SCH-013: F19 "Fill reason for delay" off
+  if (project && project.ext && project.ext.F06 && project.ext.F06.floats === false) out.withoutFloat = true; // SCH-005: F06 "without calculating floats"
   if (f.asap === 'alap') out.asap = 'alap';
   if (f.direction === 'backward') {
     out.direction = 'backward';
@@ -125,12 +128,12 @@ export function spiderAnalysis(project, o = {}) {
     const res = solveTimeCpm(net);
     if (!res.ok) out = { ok: false, source: 'spider', unit, error: res.error, loops: res.loops || [] };
     else {
-      const rows = [], byCode = new Map();
+      const rows = [], byCode = new Map(), dr = net.options.fillDelay === false ? [] : spiderDelayReasons(net, res);
       net.tasks.forEach((t, i) => {
         const f = res.floats[i]; if (!f) return;
         const row = {
           ...f, type: t.type, cal: t.cal, plainCal: t.plainCal || t.cal, calName: (net.calMeta[t.cal] || {}).name || t.cal, status: t.status,
-          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: spiderExportFields(f), exported: t.spider || null,
+          ES: res.ES[i], EF: res.EF[i], LS: res.LS[i], LF: res.LF[i], ...(res.placed ? { placedES: res.placed.ES[i], placedEF: res.placed.EF[i] } : {}), fields: { ...spiderExportFields(f), f_DelayReason: dr[i] ? dr[i].text : '' }, delayReason: dr[i] || null, exported: t.spider || null,
           dayH: (net.calMeta[t.cal] || {}).hoursPerDay || 8, // hours of the activity's mean working day (effective calendar)
         };
         rows.push(row); byCode.set(t.code, row);

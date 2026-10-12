@@ -595,7 +595,7 @@ function solveSpiderCpm(net, over, P) {
   for (let i = 0; i < n; i++) {
     if (ES[i] == null) continue;
     if (!isHam(i)) TF[i] = wLS[i] - wES[i];
-    if (set.rows) FF[i] = set.rows[i].free;
+    if (set.rows) FF[i] = set.rows[i].free; // null without floats (net.options.withoutFloat)
   }
 
   const critical = new Uint8Array(n), lim = o.criticalUnits || 0;
