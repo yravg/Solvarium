@@ -5,6 +5,13 @@
 import * as E from '../src/engine/engine.js';
 import * as A from '../src/engine/arcl.js';
 import * as IN from '../src/workspace/logic/interruptions.js';
+import * as LD from '../src/workspace/logic/loading.js';
+import * as RG from '../src/workspace/logic/reportGrid.js';
+import { explainWhy } from '../src/workspace/logic/whyTrace.js';
+import { usageOf } from '../src/workspace/logic/plan.js';
+import { createSession, memFs } from '../src/workspace/logic/cmdSession.js';
+import * as NW from '../src/analysis/parity/network.js';
+import { build as buildSp, act as actSp } from './spider-synth.mjs';
 
 let fail = 0;
 const chk = (cond, msg) => { if (!cond) fail++; console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); };
@@ -108,6 +115,73 @@ console.log('— Gantt gaps from pieces —');
   const r = run(mk({ split: true }), { interruptions: ALLOW });
   chk(j(IN.pieceGapsDays(r, 'W')) === '[{"x0":2,"x1":4}]', 'gap W = [2,4): ' + j(IN.pieceGapsDays(r, 'W')));
   chk(IN.pieceGapsDays(r, 'P').length === 0 && IN.pieceGapsDays(null, 'W').length === 0, 'no gaps for whole activities / no result');
+}
+
+console.log('— project-wide minimum (Spider WORKMIN) —');
+{
+  const f = (o, wMin) => run(mk({ split: true, ...(wMin ? { minChunk: wMin, minChunkUnit: 'Day' } : {}) }), { interruptions: { mode: 'allow', ...o } });
+  chk(f({ minChunk: 3, minChunkUnit: 'Day' }).S.W === 4, 'WORKMIN 3 d on the project, none on W: the 2-day window is skipped, W whole 4..9');
+  chk(f({ minChunk: 2, minChunkUnit: 'Day' }).S.W === 0, 'WORKMIN 2 d: the window of 2 is long enough, W splits');
+  chk(f({ minChunk: 24, minChunkUnit: 'Hour' }).S.W === 4, 'WORKMIN 24 h = 3 days at the 8 h day: skipped');
+  chk(f({ minChunk: 1, minChunkUnit: 'Day' }, 3).S.W === 4 && f({ minChunk: 3, minChunkUnit: 'Day' }, 1).S.W === 4, 'ASSUMED: the project value and the activity value both apply (the larger wins)');
+}
+
+console.log('— a Spider script carries SPLITDIS / WORKMIN (PROJSETSCHED) —');
+{
+  // W is ranked after X and P (latest start 3 against 0 and 2): X 2 d -> P 2 d (R:2) -> Z 8 d, W 5 d (R:2) -> V 4 d. Chain X-P-Z = 12 days;
+  // W split ends at 7, V at 11 (makespan 12); W whole ends at 9, V at 13 (makespan 13)
+  const scriptProject = () => { const p = mk({ split: true }); p.startDate = '2024-01-01'; p.activities.push(act('Z', 8, ['P']), act('V', 4, ['W'])); return p; };
+  const sess = () => createSession({ E, fs: memFs({}), now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana', project: scriptProject() });
+  const fin = (cmd) => { const r = sess().run(cmd + String.fromCharCode(10) + 'PROJCALCSCHEDRES ();'); return r.reports[0] && r.reports[0].makespan; };
+  chk(fin('PROJSETSCHED (SPLITDIS : N);') === 12, 'SPLITDIS : N lets the Split activity pause: makespan 12');
+  chk(fin('PROJSETSCHED (SPLITDIS : Y);') === 13, 'SPLITDIS : Y keeps it whole: makespan 13');
+  chk(fin('PROJSETSCHED (TYPE : STANDARD);') === 13, 'no SPLITDIS in the script: the Solvarium default (off) stays');
+  chk(fin('PROJSETSCHED (SPLITDIS : N, WORKMIN : Y, WORKMINDUR : 3, WORKMINDAY : Y);') === 13, 'WORKMIN : Y, WORKMINDUR : 3, WORKMINDAY : Y: the 2-day window is skipped');
+  chk(fin('PROJSETSCHED (SPLITDIS : N, WORKMIN : Y, WORKMINDUR : 16, WORKMINDAY : N);') === 12, 'WORKMINDAY : N = hours: 16 h = 2 days at the 8 h day, splits');
+  chk(fin('PROJSETSCHED (SPLITDIS : N, WORKMIN : N, WORKMINDUR : 3, WORKMINDAY : Y);') === 12, 'WORKMIN : N: the minimum is off');
+}
+
+console.log('— Spider RSC reads the project-wide minimum —');
+{
+  const tk = (intr, x = {}) => NW.networkFromSpider({ ...buildSp({ acts: [actSp('X', 32, { Split: 'Yes', ...x })] }), schedmate: { interruptions: intr } }).tasks[0].minChunk;
+  const own = tk({ mode: 'allow' }, { f_InterruptNotLong: '3', f_InterruptNotLongUnit: 'Day' });
+  chk(own > 0 && tk({ mode: 'allow', minChunk: 3, minChunkUnit: 'Day' }) === own, 'project minimum 3 d = the same chunk as f_InterruptNotLong 3 Day on the activity: ' + own);
+  chk(tk({ mode: 'allow', minChunk: 24, minChunkUnit: 'Hour' }) === own, '24 h on the 8 h calendar = 3 days');
+  chk(tk({ mode: 'off', minChunk: 3, minChunkUnit: 'Day' }) === 0, 'interruptions off: the minimum is not applied');
+}
+
+console.log('— hours at the calendar book mean day —');
+{
+  const book = { calendars: [{ code: 'c', weekCode: 'w' }], weeks: [{ code: 'w', days: [0, 1, 2, 3, 4].map(() => [[480, 1080]]).concat([[], []]) }] }; // 10 h days
+  const p = { ...mk({ split: true, minChunk: 20, minChunkUnit: 'Hour' }), ext: { F03: { book }, F69: { options: ALLOW } } };
+  chk(E.airl(p, ORDER).S.W === 0, 'minimum 20 h on a 10 h book calendar = 2 days: the window of 2 is used');
+  p.activities = mk({ split: true, minChunk: 25, minChunkUnit: 'Hour' }).activities;
+  chk(E.airl(p, ORDER).S.W === 4, 'minimum 25 h = 3 days at 10 h: skipped');
+  chk(E.airl({ ...p, ext: { F69: { options: { mode: 'restrict', restrictH: 18 } }, F03: { book } }, activities: mk({ split: true }).activities }, ORDER).S.W === 4, 'restrict limit 18 h = 1.8 days at 10 h: the 2-day pause is too long, W whole (at 8 h it would be 2.25 days and allowed)');
+}
+
+console.log('— cost, user fields, report grid and why-trace follow the pieces —');
+{
+  const p = { ...mk({ split: true }), ext: { F69: { options: ALLOW } } };
+  p.activities.push(act('Q', 1, [], { R: 2 }));
+  const r = E.airl(p, [...ORDER, 'Q']);
+  chk(j(r.pieces.W) === '[[0,2],[4,7]]' && r.S.Q === 7, 'plan: W pieces [[0,2],[4,7]], Q after it at 7');
+  const cs = LD.costSeries(p, [{ act: 'W', cost: 500 }], r.S, 12, null, r.pieces);
+  chk(j(Array.from(cs).slice(0, 8)) === '[100,100,0,0,100,100,100,0]', 'costSeries: W 500 on its 5 working days 0,1,4,5,6: ' + j(Array.from(cs).slice(0, 8)));
+  chk(j(Array.from(LD.costSeries(p, [{ act: 'W', cost: 500 }], r.S, 12).slice(0, 5))) === '[100,100,100,100,100]', 'without pieces: still continuous from S (unchanged)');
+  p.activities[2].uf = { qty: 10 };
+  chk(j(Array.from(LD.userFieldSeries(p, 'qty', r.S, 12, r.pieces)).slice(0, 8)) === '[2,2,0,0,2,2,2,0]', 'userFieldSeries: 10 over the 5 working days');
+  chk(j(LD.occupiedDays(p, p.activities[2], r.S.W, 5, r.pieces)) === '[0,1,4,5,6]', 'occupiedDays follows the pieces');
+  const items = RG.costItems({ ...p, resources: [{ id: 'R', cap: 2, rate: 1 }] }, { S: r.S, pieces: r.pieces }, 0);
+  const wi = items.find(x => x.act === 'W');
+  chk(!!wi && j(wi.days) === '[0,1,4,5,6]', 'report grid items: W days follow the pieces');
+  const u = usageOf({ project: p, startUTC: () => 0, leveled: r }, 'leveled');
+  chk(u && j(u.pieces) === j(r.pieces), 'F14 usageOf hands the pieces of the day-grid levelled plan on');
+  const w = explainWhy({ project: p, cpm: E.solveCPM(p), plan: r, id: 'Q' });
+  const h = w.resource && w.resource.histogram;
+  chk(!!h && h.find(x => x.day === 2).used === 2 && h.find(x => x.day === 4).used === 2, 'why-trace: day 2 = P only (W paused), day 4 = W only; never above the capacity 2: ' + j(h && h.map(x => x.used)));
+  const wq = explainWhy({ project: p, cpm: E.solveCPM(p), plan: r, id: 'W' });
+  chk(wq.intervals.runs.length === 2 && wq.intervals.days === 5 && j(wq.intervals.gaps) === '[{"from":2,"to":4}]', 'working intervals of W: two runs, 5 days, one gap [2,4)');
 }
 
 console.log('— invariants —');

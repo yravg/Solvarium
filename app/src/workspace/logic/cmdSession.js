@@ -19,6 +19,7 @@ import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { runSpiderLevel, levelledForApp, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
 import { readSkills } from './crews.js';
+import * as IN from './interruptions.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { serializeProject, reviveProject } from '../../projects/store.js';
 import { simulate } from '../../analysis/risk/mc.js';
@@ -26,6 +27,14 @@ import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
 import { isoAddDays as addDays } from '../../util/dates.js'; // CODE-17
 
+// PROJSETSCHED SPLITDIS : Y | N (disable interruptions) and WORKMIN : Y | N, WORKMINDUR : n, WORKMINDAY : Y (days) | N (hours) -> the F69 interruption option.
+// ASSUMED: WORKMINDAY left out means hours; SPLITDIS : N keeps a 'restrict' limit already set, else allows.
+const spiderInterruptions = (cur, o) => {
+  const yes = (v) => /^Y/i.test(String(v)), v = { ...cur };
+  if (o.SPLITDIS !== undefined) v.mode = yes(o.SPLITDIS) ? 'off' : cur.mode === 'restrict' ? 'restrict' : 'allow';
+  if (o.WORKMIN !== undefined) { if (yes(o.WORKMIN) && +o.WORKMINDUR > 0) { v.minChunk = +o.WORKMINDUR; v.minChunkUnit = yes(o.WORKMINDAY) ? 'Day' : 'Hour'; } else { delete v.minChunk; delete v.minChunkUnit; } }
+  return v;
+};
 const enc = (s) => new TextEncoder().encode(s), dec = (b) => new TextDecoder().decode(b);
 const p2 = (n) => String(n).padStart(2, '0');
 const DAY = 86400000;
@@ -224,7 +233,8 @@ export function createSession(env = {}) {
     PROJSETSCHED: (st) => {
       Object.assign(S.sched, st.opts); const w = [], notes = [];
       const t = (S.sched.TYPE || 'STANDARD').toUpperCase(); if (!['STANDARD', 'OPTIM'].includes(t)) { w.push('TYPE : ' + S.sched.TYPE + ' is not modelled: STANDARD is used'); S.sched.TYPE = 'STANDARD'; }
-      const used = ['TYPE', 'DIRFORW', 'PRIOR', 'ORDERASC'], other = Object.keys(st.opts).filter(k => !used.includes(k)); if (other.length) notes.push('kept, not used by the levelling: ' + other.join(', '));
+      if (st.opts.SPLITDIS !== undefined || st.opts.WORKMIN !== undefined) edit(P => IN.setOptions(P, spiderInterruptions(IN.optionsOf(P), st.opts)).project); // F69: the Spider file carries these in the script, not in the export
+      const used = ['TYPE', 'DIRFORW', 'PRIOR', 'ORDERASC', 'SPLITDIS', 'WORKMIN', 'WORKMINDUR', 'WORKMINDAY'], other = Object.keys(st.opts).filter(k => !used.includes(k)); if (other.length) notes.push('kept, not used by the levelling: ' + other.join(', '));
       return { warnings: w, notes };
     },
     PROJSETSCHEDRESALL: () => { S.resSel = null; return {}; },

@@ -226,14 +226,19 @@ function wholeStartBack(cal, s, d) { for (let t = Math.min(s, cal.horizon); t >=
 // (spiderRsc.js placeSplit): a free window shorter than the minimum continuous run is skipped unless it finishes the work; with 'restrict' a
 // pause longer than the limit restarts the activity after that pause. Calendar breaks are not pauses (runs count working days). Continuous work,
 // stages, in-progress work and mandatory dates keep it whole. Hours (minimum, limit) become days at the calendar's mean work day.
+// The minimum is the larger of the activity's (f_InterruptNotLong) and the project's (the option's minChunk, Spider WORKMIN); ASSUMED: the Spider text does not say how the
+// two combine, both are "not less than" bounds so both must hold.
 const interruptOpt = (project) => {
   const v = (project.ext && project.ext.F69 && project.ext.F69.options) || (project.spiderSource && project.spiderSource.schedmate && project.spiderSource.schedmate.interruptions);
   return v && (v.mode === 'allow' || v.mode === 'restrict') ? v : null;
 };
 const canSplit = (a) => !!(a.intr && a.intr.split) && !a.intr.stages && !noSplit(a) && !hasCstr(a, 'MSO', 'MFO') && a.dur > 0 && !!a.req && Object.values(a.req).some(Boolean);
 export const projectSplits = (project) => !!interruptOpt(project) && project.activities.some(canSplit);
-function meanDayHours(project, a) { // ASSUMED 8 h without a Spider source, like hpdFor
+function meanDayHours(project, a) { // hpdFor (activityTypes.js) without its imports: Spider source calendar, else the F03 calendar book, else 8 h
   const src = project.spiderSource, code = String(a.cal || project.defaultCal), n = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+  const bk = !src && project.ext && project.ext.F03 && project.ext.F03.book, bc = bk && (bk.calendars || []).find(x => String(x.code) === code), bw = bc && (bk.weeks || []).find(x => x.code === bc.weekCode);
+  const hs = (bw && bw.days || []).map(iv => (iv || []).reduce((s, [x, y]) => s + Math.max(0, y - x), 0) / 60).filter(h => h > 0); // meanWorkDay of calendarBook.js
+  if (hs.length) return hs.reduce((s, h) => s + h, 0) / hs.length;
   const c = src && (src.calendars || []).find(x => String(x.Code) === code), w = c && (src.weeks || []).find(x => String(x.Code) === String(c.WeekCode));
   const wd = c ? n(c.WorkDays) || n(w && w.WorkDays) : 0;
   return (c && (n(c.MeanWorkDay) || n(w && w.MeanWorkDay) || (wd ? (n(c.WorkHours) || n(w && w.WorkHours)) / wd : 0))) || 8;
@@ -608,8 +613,8 @@ export function airl(project, priority, opts = {}) {
       if (whole) es = wholeStart(cal, es, d);
       let s = es, fits = false, spDays = null;
       if (splitOn && !active && !mand && canSplit(a)) { // P1: an interruptible activity works on the free days and pauses on the others
-        const it = a.intr, hpd = meanDayHours(project, a), unitH = it.minChunkUnit === 'Day' ? 1 : hpd;
-        const minRun = it.minChunk > 0 ? Math.ceil(it.minChunk / unitH - 1e-9) : 1, maxPause = splitOpt.mode === 'restrict' ? (+splitOpt.restrictH || 0) / hpd : null;
+        const it = a.intr, hpd = meanDayHours(project, a), days = (c) => (c.minChunk > 0 ? Math.ceil(c.minChunk / (c.minChunkUnit === 'Day' ? 1 : hpd) - 1e-9) : 1);
+        const minRun = Math.max(days(it), days(splitOpt)), maxPause = splitOpt.mode === 'restrict' ? (+splitOpt.restrictH || 0) / hpd : null;
         spDays = splitDays(cal, es, d, minRun, maxPause, (t) => dayFree(a, t));
         if (spDays) { s = spDays[0]; fits = true; }
       }
