@@ -1,6 +1,6 @@
 // Script commands that were stubs or unsupported (PRD §17, SCR-003): the handlers bound into the headless session (cmdSession.js).
 // Each one calls the module a window already uses (eva.js, control.js, trendTable.js, ...), never a second calculation. The session hands in `a`, its helpers and state:
-//   a: { S, E, cfg, cur, edit, openProject, calcSched, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }
+//   a: { S, E, cfg, cur, edit, openProject, calcSched, planCpm, fail, dayOf, dateOfDay, dayFinish, readB, readDirB, readText, writeB, joinPath, planReport, r2, projectText }
 // A rule that Spider's documentation does not state is marked ASSUMED: here and in the command note of cmdRegistry.js.
 import { evaCompute } from './eva.js';
 import { truncate } from './control.js';
@@ -59,7 +59,7 @@ export function parityHandlers(a) {
     const base = S.base && S.base.project;
     if (!base) w.push('no baseline (PROJSETBASEPROJ): the project is its own baseline, so planned value follows its current plan');
     const pf = o.PF > 0 && o.DEFPF !== 'Y' ? o.PF : null; // PF wins unless DEFPF : Y asks for the default 1 / CPI
-    const cost = needCost ? { calc: calcModel(normalizeModel(P.ext && P.ext.F32, P), makeCtx(P, S.plan.cpm, P.startDate), { materials: normalizeMaterials(P.ext && P.ext.F59) }), cmodel: normalizeCentres(P.ext && P.ext.F58) } : null;
+    const cost = needCost ? { calc: calcModel(normalizeModel(P.ext && P.ext.F32, P), makeCtx(P, a.planCpm(), P.startDate), { materials: normalizeMaterials(P.ext && P.ext.F59) }), cmodel: normalizeCentres(P.ext && P.ext.F58) } : null;
     const r = evaCompute({ project: P, baseline: base || P, startDate: P.startDate, param, pf, cost });
     if (!r.ok) fail('EVA not calculated (' + r.reason + '): ' + (r.reason === 'no-cost' ? 'no activity carries a budget' : 'see the EVA window for this reason'));
     const e = r.project, f = (x) => (x == null ? null : a.r2(x)), g = (x) => (x == null ? null : Math.round(x * 1e4) / 1e4);
@@ -164,7 +164,7 @@ export function parityHandlers(a) {
     const ext = (P.ext && P.ext.F73) || {}, of = (x) => nodes.find(n => x.wbs === n.path || String(x.wbs || '').startsWith(n.path + ' / '));
     const sub = { ...P, activities: P.activities.filter(of).map(x => ({ ...x, wbs: of(x).path })) }; // one payment per listed phase, its sub-phases included
     if (!sub.activities.length) fail('the listed phases hold no activities');
-    const base = makeCtx(P, S.plan.cpm, P.startDate), ctx = { ...base, project: sub };
+    const base = makeCtx(P, a.planCpm(), P.startDate), ctx = { ...base, project: sub };
     const calc = calcModel(normalizeModel(P.ext && P.ext.F32, P), base, { materials: normalizeMaterials(P.ext && P.ext.F59) });
     const phaseCost = Object.fromEntries(nodes.map(n => [n.path, (calc.byPhase[n.path] || {}).total || 0]));
     let contract = +(ext.pay && ext.pay.contract) || 0;

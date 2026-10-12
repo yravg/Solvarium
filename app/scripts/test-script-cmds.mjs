@@ -268,14 +268,14 @@ const { build, act, link } = await import('./spider-synth.mjs');
 const { spiderJsonToTables } = await import('../src/workspace/logic/spiderTsv.js');
 const { mainTree, MAIN } = await import('../src/workspace/logic/structures.js');
 const HEAD = 'SETFILEEXPIMP (TEXT : in, DATEORDER : MDY);\nCREATEPROJFILE ();\n';
-const synth = (res) => {
-  const sp = build({ acts: [act('A', 16), act('B', 16), act('C', 16), act('D', 8)], links: [link('A', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'D')],
-    over: res ? { resources: [{ Code: 'R2', Name: 'Crew', Number: '1', Calen: 'CAL' }], assigns: [{ OperCode: 'B', ResCode: 'R2', Number: '1', Load: '100' }, { OperCode: 'C', ResCode: 'R2', Number: '1', Load: '100' }] } : {} });
+const onR2 = (...codes) => ({ resources: [{ Code: 'R2', Name: 'Crew', Number: '1', Calen: 'CAL' }], assigns: codes.map(c => ({ OperCode: c, ResCode: 'R2', Number: '1', Load: '100' })) });
+const synth = (res, net = { acts: [act('A', 16), act('B', 16), act('C', 16), act('D', 8)], links: [link('A', 'B'), link('A', 'C'), link('B', 'D'), link('C', 'D')] }) => { // res: true = B and C on R2, or { resources, assigns }
+  const sp = build({ ...net, over: res ? (res === true ? onR2('B', 'C') : res) : {} });
   const files = {}; for (const [n, x] of Object.entries(spiderJsonToTables(sp, 'MDY'))) files['in/syn_' + n + '.txt'] = [x.fields.join('\t'), ...x.rows.map(r => r.join('\t'))].join('\r\n') + '\r\n';
   return files;
 };
-const spSess = (res, patch) => { // the project is opened by the script; `patch` changes it (the Spider source stays)
-  const s = createSession({ E, fs: memFs(synth(res)), now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana' });
+const spSess = (res, patch, net) => { // the project is opened by the script; `patch` changes it (the Spider source stays)
+  const s = createSession({ E, fs: memFs(synth(res, net)), now: () => Date.UTC(2024, 0, 3, 9, 0), user: 'ana' });
   s.run(HEAD); if (patch) { const st = s.state; st.project = patch(st.project); st.open[st.code].project = st.project; }
   return s;
 };
@@ -337,6 +337,66 @@ await t('PROJSETSCHED: PRIORPHASE, PRIOROPER, MINPARALL, PREVVER reach the Spide
   ok(first.r.exit === 2 && /earlier PROJCALCSCHEDRES/.test(msg(first.r)), 'PREVVER without an earlier PROJCALCSCHEDRES: an error, not a silent standard run');
   const cold = levelled(spSess(true), 'PROJSETSCHED (PRIORPHASE : Y, ORDERASC : N, PRIOR : AsapFin);');
   ok(cold.r.exit === 1 && cold.run.options.field === 'asapFinish' && cold.run.options.direction === 'desc', 'PRIOR and ORDERASC still choose the sort field and direction');
+});
+
+// Spider probe catalogue (spider_probes.json): RSC03 default PRIOR = AlapStart ascending; RSC31 PRIOROPER=N ignores the Prior column.
+await t('PROJSETSCHED: PRIOR defaults to AlapStart (RSC03), PRIOROPER : N ignores the Prior column (RSC31)', () => {
+  // E 8 h > C 8 h > D 40 h and a free B of 24 h; B and C share R2. Early start puts B (0 h) before C (8 h), late start puts C (feeds the 40 h D) before B.
+  const net = { acts: [act('E', 8), act('C', 8), act('D', 40), act('B', 24)], links: [link('E', 'C'), link('C', 'D')] };
+  const lv = (script) => levelled(spSess(true, null, net), script);
+  const d = lv(''), al = lv('PROJSETSCHED (PRIOR : AlapStart);'), st = lv('PROJSETSCHED (PRIOR : Start);');
+  eq([d.run.options.field, d.run.links.map(l => l.pred + '>' + l.succ), d.x.finish], ['alapStart', ['C>B'], '2024-01-09 17:00'], 'no PRIOR: AlapStart ascending, C before B, finish 2024-01-09 17:00');
+  eq([al.run.links.map(l => l.pred + '>' + l.succ), al.x.finish], [['C>B'], '2024-01-09 17:00'], 'PRIOR : AlapStart is the same run as no PRIOR');
+  eq([st.run.links.map(l => l.pred + '>' + l.succ), st.x.finish], [['B>C'], '2024-01-11 17:00'], 'PRIOR : Start (early start first) is a different order: B before C, finish 2024-01-11 17:00');
+  // A (Prior 1) and B (Prior 10), independent, both on R2, same dates: the Prior column decides unless PRIOROPER : N
+  const pri = { acts: [act('A', 16, { Prior: '1' }), act('B', 16, { Prior: '10' })] }, pl = (script) => levelled(spSess(onR2('A', 'B'), null, pri), script);
+  eq([pl('').run.links.map(l => l.pred + '>' + l.succ), pl('PROJSETSCHED (PRIOROPER : Y);').run.links.map(l => l.pred + '>' + l.succ)], [['B>A'], ['B>A']], 'Prior 10 before Prior 1, with PRIOROPER : Y and without the key');
+  const off = pl('PROJSETSCHED (PRIOROPER : N);');
+  eq([off.run.links.map(l => l.pred + '>' + l.succ), off.run.options.ignorePrior, off.r.exit], [['A>B'], true, 0], 'PRIOROPER : N: the Prior column is ignored, A first (probe RSC31)');
+});
+
+await t('PROJSETSCHED TYPE : PREVVER names the preceding version with PROJSETPRECPROJ', () => {
+  const phased = (P) => { // C in phase Ph2 with priority 10: PRIORPHASE : Y levels C before B
+    const Q = { ...P, activities: P.activities.map(x => (x.id === 'B' ? { ...x, wbs: 'Ph1' } : x.id === 'C' ? { ...x, wbs: 'Ph2' } : x)) }, n = mainTree(Q).nodes.find(z => z.path === 'Ph2');
+    return { ...Q, ext: { ...(Q.ext || {}), F21: { attrs: { [MAIN]: { [n.code]: { priority: 10 } } } } } };
+  };
+  const s = spSess(true, phased);
+  s.run('PROJSETSCHED (PRIORPHASE : Y);\nPROJCALCSCHEDRES ();\nPROJSAVEAS (SYN, 1, storage);\nPROJSETSCHED (PRIORPHASE : N);\nPROJCALCSCHEDRES ();');
+  eq(s.state.plan.run.links.map(l => l.pred + '>' + l.succ), ['B>C'], 'set-up: the latest run in the session is B>C, the saved version SYN 1 holds C>B');
+  const pv = levelled(s, 'PROJSETSCHED (TYPE : PREVVER);\nPROJSETPRECPROJ (SYN, 1, storage);');
+  eq([pv.run.links.map(l => l.pred + '>' + l.succ), pv.r.exit], [['C>B'], 0], 'the order comes from the saved version named by PROJSETPRECPROJ (C>B), not from the latest run of the session (B>C)');
+  const bare = levelled(spSess(true), 'PROJSETSCHED (TYPE : PREVVER);');
+  ok(bare.r.exit === 2 && /PROJSETPRECPROJ/.test(msg(bare.r)), 'PREVVER with no preceding version: an error that names PROJSETPRECPROJ');
+  const gone = spSess(true).run('PROJSETPRECPROJ (NOPE, 1, storage);');
+  ok(gone.exit === 2 && /NOPE/.test(msg(gone)), 'PROJSETPRECPROJ names a version that was not saved: an error');
+  const fresh = spSess(true); fresh.run('PROJSAVEAS (SYN, 1, storage);');
+  const nl = levelled(fresh, 'PROJSETSCHED (TYPE : PREVVER);\nPROJSETPRECPROJ (SYN, 1, storage);');
+  ok(nl.r.exit === 1 && /default options/.test(msg(nl.r)) && nl.run, 'a version saved before any levelling is levelled with the default options, and the run says so (ASSUMED)');
+  eq(entryOf('PROJSETPRECPROJ').status, 'implemented', 'registry: PROJSETPRECPROJ implemented');
+});
+
+await t('PROJSETSCHED : TOTALCOST switches the funding limits on; OPTIMPLUS keeps the limits', () => {
+  const lv = (script) => levelled(spSess(false, fundPatch), script);
+  const tc = lv('PROJSETSCHED (TOTALCOST : Y, COST : N);');
+  eq([tc.x.makespan, tc.r.exit], [7, 0], 'TOTALCOST : Y applies the funding limit although COST is N, and needs no warning');
+  eq(lv('PROJSETSCHED (TOTALCOST : N, COST : N);').x.makespan, 5, 'TOTALCOST : N and COST : N: no funding limit');
+  for (const ty of ['STANDARD', 'OPTIM', 'OPTIMPLUS']) { const x = lv('PROJSETSCHED (TYPE : ' + ty + ');'); eq([x.x.makespan, x.x.finish], [7, '2024-01-09 17:00'], ty + ': the funding limit holds, 7 wd'); }
+});
+
+await t('after PROJCALCSCHEDRES the EVA by cost component, the payment phases and the monitor table still read the CPM', () => {
+  const eva = sess(chain({ dataDate: 7 })).s.run('PROJCALCSCHEDRES ();\nPROJSETCOST (TYPEEVA : COST, CODEEVA : RES);\nPROJCALCEVA ();');
+  eq([eva.exit < 2, (rep(eva, 'PROJCALCEVA') || { eva: {} }).eva.bac], [true, 4000], 'PROJCALCEVA with a cost component after PROJCALCSCHEDRES: BAC 4000');
+  const pay = sess(payProject(NOADV)), pr = pay.s.run('PROJCALCSCHEDRES ();\nPROJCREATEPAYMENTPHASE (1, 2, struct_main);');
+  eq([pr.exit, pay.s.state.project.activities.filter(a => a.wbs === 'Payment').map(a => a.id)], [0, ['PAY1', 'PAY2']], 'PROJCREATEPAYMENTPHASE after PROJCALCSCHEDRES creates PAY1 and PAY2');
+  eq(sess(chain()).s.run('PROJCALCSCHEDRES ();\nPROJMONITORINCLUDE ();').exit, 0, 'PROJMONITORINCLUDE after PROJCALCSCHEDRES runs');
+});
+
+await t('PROJSETPROP DIRFIN as a date is the target finish of PROJCALCPROB', () => {
+  // all-day calendar from 2024-07-15: 29/07/2024 is day 14, the 15th working day, the same target as DIRFIN : 15 (triangle 8 / 12 / 20: P = 1 - 5^2 / (12 x 8) = 0.7396)
+  const run = (dirfin) => rep(sess(riskOne({ deadlineWd: null })).s.run('PROJSETPROP (DIRFIN : ' + dirfin + ');\nPROJSETRISK (MODEL : tri);\nPROJCALCPROB ();'), 'PROJCALCPROB').prob.finish;
+  for (const d of ['15', '29/07/2024', '29/07/2024 17:00:00']) { const f = run(d); eq(f.deadline, 15, 'DIRFIN : ' + d + ' is a target of 15 working days'); near(f.deadlineProb, 73.96, 'the probability of the target', 0.01); }
+  const late = sess(riskOne({ deadlineWd: null })).s.run('PROJSETPROP (DIRFIN : 29/07/2024);\nPROJCALCPROBMC ();');
+  eq(rep(late, 'PROJCALCPROBMC').probMc.deadline, 15, 'PROJCALCPROBMC reads the same target');
 });
 
 await t('PROJSETSCHED on the day grid: what the engine has runs, what it has not is an error or a warning', () => {
