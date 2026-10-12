@@ -11,6 +11,7 @@ import { createAuditLog, auditUser } from '../projects/auditLog.js';
 import { LAZY } from '../analysis/gantt/rowWindow.js';
 import { tr } from '../i18n/index.js';
 import { recordOutcome as memRecord } from '../agent/memory/index.js';
+import { bestEffort } from '../util/safe.js';
 // workspace/logic/versions.js is a lazy chunk (the F05 window loads it too): it is fetched on the first edit or save, never in the main bundle
 const versionsMod = () => import('../workspace/logic/versions.js');
 const store = () => (typeof localStorage === 'undefined' ? null : localStorage);
@@ -82,7 +83,7 @@ export const historyActions = {
     const snap = H.moveTo(h, to, () => this.histCapture());
     if (!snap) return false;
     const step = h.steps[Math.min(from, to)];
-    for (let i = to; i < from; i++) if (h.steps[i].memId) try { memRecord({ id: h.steps[i].memId, outcome: 'undone' }); } catch { /* the agent memory is best effort */ } // an Accept taken back is learned as undone
+    for (let i = to; i < from; i++) if (h.steps[i].memId) try { memRecord({ id: h.steps[i].memId, outcome: 'undone' }); } catch (e) { bestEffort('agent memory: undone')(e); } // an Accept taken back is learned as undone
     this.histRestore(snap, verb + ' · ' + (to < from ? step.label : h.steps[to - 1].label));
     const t = H.topStep(h); this._undo = t ? t.snap : null;
     try { createAuditLog().append({ action: verb.toLowerCase(), user: auditUser(), project: this.histProjectKey(), version: this.histVersionLabel(), text: step.label }); } catch { /* audit is best effort */ }
