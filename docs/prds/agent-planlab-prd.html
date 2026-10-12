@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Solvarium Agent vs PlanLab - PRD</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2430;--mut:#667085;--line:#e3e6ea;--acc:#0ea5a4;--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--mut:#94a3b8;--line:#334155}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0f172a;color:#fff;padding:18px 16px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;color:#cbd5e1;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:0 16px 40px}
+h2{margin:26px 0 8px;font-size:15px;border-bottom:2px solid var(--line);padding-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;overflow-wrap:anywhere;overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.cols .card{margin:0}
+.card h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+ul{margin:4px 0 0;padding-left:18px}li{margin:2px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+code{font:12px ui-monospace,Consolas,monospace;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}
+.st{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
+.done{background:#dcfce7;color:#166534}.open{background:#fef3c7;color:#92400e}.park{background:#ede9fe;color:#5b21b6}
+.flow{overflow-x:auto}svg{max-width:100%;height:auto}
+svg text{font:12px system-ui,sans-serif;fill:var(--ink)}svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}svg .hot{fill:#ccfbf1;stroke:var(--acc);stroke-width:1.5}
+@media (prefers-color-scheme:dark){svg .hot{fill:#134e4a}}
+svg .ln{stroke:var(--mut);stroke-width:1.5;fill:none}
+</style></head><body>
+<header><h1>Solvarium Agent vs PlanLab - PRD</h1><p>Product requirements and delivery record. Written 2026-10-13. Status: built and pushed; open items below.</p></header>
+<main>
+
+<h2>1. Why</h2>
+<div class="card">The scheduling agent already answered and edited well, but PlanLab gives planners ready template queries and sample projects, and the owner asked for results that beat planlab.ai on any project type, with AIRL levelling or Spider resource levelling. Planners also need to see agent history, never lose edits, and undo them in one click.</div>
+
+<h2>2. Goals, non-goals, anti-goals</h2>
+<div class="cols">
+<div class="card"><h3>Goals</h3><ul>
+<li>Template queries a planner recognises from PlanLab, filled with the open project's real phase, activity and resource.</li>
+<li>Sample projects for those jobs, synthetic only.</li>
+<li>An agent that learns from Accept, Reject and Undo and answers faster on a repeated kind of request.</li>
+<li>A second opinion route (TypeSafe System One, "Jev") for decisions with a number in the wording.</li>
+<li>Visible Undo, Save with options and recent saves, bounded autosave.</li>
+<li>A PlanLab parity tab: what exists, what is partial, what is missing.</li></ul></div>
+<div class="card"><h3>Non-goals</h3><ul>
+<li>Copying PlanLab wording, branding or data.</li>
+<li>A cloud memory service. Memory stays in the browser (<code>airl.agent.memory.v1</code>).</li>
+<li>Replacing the rule parser or the engine with a model.</li></ul></div>
+<div class="card"><h3>Anti-goals (a failure even if tests pass)</h3><ul>
+<li>A model or Jev edits a schedule without Accept.</li>
+<li>An API key leaves <code>app/model-setup.local.json</code> or appears in a tracked file or the page.</li>
+<li>Client schedules or names enter the repo or a fixture.</li>
+<li>A memory failure breaks the chat.</li></ul></div>
+</div>
+
+<h2>3. How one chat turn runs</h2>
+<div class="card flow">
+<svg viewBox="0 0 900 150" role="img" aria-label="Agent turn flow">
+<g>
+<rect class="box" x="6" y="55" width="86" height="40" rx="6"/><text x="49" y="79" text-anchor="middle">Message</text>
+<rect class="box" x="112" y="55" width="86" height="40" rx="6"/><text x="155" y="72" text-anchor="middle">Roster,</text><text x="155" y="86" text-anchor="middle">generative</text>
+<rect class="box" x="218" y="55" width="86" height="40" rx="6"/><text x="261" y="72" text-anchor="middle">Queries,</text><text x="261" y="86" text-anchor="middle">structural</text>
+<rect class="box" x="324" y="55" width="86" height="40" rx="6"/><text x="367" y="72" text-anchor="middle">KB,</text><text x="367" y="86" text-anchor="middle">analysis</text>
+<rect class="hot" x="430" y="55" width="86" height="40" rx="6"/><text x="473" y="72" text-anchor="middle">Jev route</text><text x="473" y="86" text-anchor="middle">conf. 0.7</text>
+<rect class="box" x="536" y="55" width="86" height="40" rx="6"/><text x="579" y="72" text-anchor="middle">Chat model</text><text x="579" y="86" text-anchor="middle">propose_edits</text>
+<rect class="box" x="642" y="55" width="86" height="40" rx="6"/><text x="685" y="72" text-anchor="middle">Rules,</text><text x="685" y="86" text-anchor="middle">help</text>
+<rect class="box" x="748" y="55" width="146" height="40" rx="6"/><text x="821" y="72" text-anchor="middle">Proposal card</text><text x="821" y="86" text-anchor="middle">Accept / Reject</text>
+<rect class="hot" x="262" y="108" width="260" height="34" rx="6"/><text x="392" y="129" text-anchor="middle">Memory recall: earlier edits, grounding block</text>
+</g>
+<g class="ln"><path d="M92 75h20M198 75h20M304 75h20M410 75h20M516 75h20M622 75h20M728 75h20"/><path d="M392 108V95"/></g>
+<text x="540" y="129">Accept / Reject / Undo are recorded back</text>
+</svg>
+<div style="color:var(--mut);margin-top:6px">Jev and the chat model only run when the rules found no edit. Their output passes <code>normalizeArgs</code> and <code>resolveEditIntent</code>, so wording and #mentions still win and Accept is still required.</div>
+</div>
+
+<h2>4. What was built</h2>
+<div class="card"><table>
+<tr><th>Stream</th><th>Delivered</th><th>Commits</th><th>Gate</th></tr>
+<tr><td>A. Jev route</td><td>TypeSafe System One as a model route: <code>choice</code> / <code>score</code> / <code>noul</code>, confidence gate 0.7, hidden from chat pickers, key kept server side.</td><td><code>570146b3</code></td><td><code>test:system-one</code></td></tr>
+<tr><td>B. Templates and samples</td><td>69 planner-job templates in ten categories (142 ids with the old 73), seven synthetic samples on the Demos shelf, prompts filled from the open project, in the Agent tab and the dock.</td><td><code>57dd16b6</code> <code>42244500</code> <code>f68f6f90</code> <code>627feeb5</code> <code>a1a8cf37</code></td><td><code>test:agent-templates</code> (621 route checks)</td></tr>
+<tr><td>C. PlanLab parity tab</td><td>176 PlanLab features: 122 existing, 31 partial, 18 missing, 5 added now. Backlog in <code>docs/references/planlab-feature-matrix.md</code>.</td><td><code>a1eab967</code> <code>c8036011</code> <code>af468172</code></td><td><code>test:ws-planlab</code></td></tr>
+<tr><td>D. Agent memory</td><td>Ring of 5,000 records plus 65 seeds, recall by token index and a 4-field project class (p95 about 1.5 ms at 10k). Reply line "Earlier on similar projects", references, grounding block. Undo marks the record undone.</td><td><code>326f0883</code> <code>55c1cbb4</code></td><td><code>test:agent-memory</code> <code>test:agent-memory-wire</code></td></tr>
+<tr><td>E. Undo and Save</td><td>Visible Undo, Save split (now, new version, recent saves, autosave switch), autosave ring default 10, settings for undo steps, interval and max saves.</td><td><code>c0460f87</code> <code>70f73075</code> <code>fe55505c</code></td><td><code>test:save-undo</code> (48)</td></tr>
+<tr><td>F. Dock Agent</td><td>Same templates in the dock, History view, Suggestions / sync toggle (off by default) that gives a project without agent history one "Insights" chat from rules.</td><td><code>cb1d5ee4</code></td><td><code>test:agent-insights</code></td></tr>
+</table></div>
+
+<h2>5. Learning model</h2>
+<div class="cols">
+<div class="card"><h3>Record</h3>Project class <code>{type,size,cal,eng}</code>, message tokens, edit <code>{op,value,scope,summary}</code>, KPI before and after, outcome <code>accepted | rejected | undone</code>.</div>
+<div class="card"><h3>Recall</h3>Inverted token index, class match, outcome weight (accepted 1, undone 0.3, rejected 0.12), recency and gain. Lessons already shown are excluded.</div>
+<div class="card"><h3>Safety</h3>All memory calls are best effort. Storage blocked or full: the chat and Accept still work (checked by test).</div>
+</div>
+
+<h2>6. Acceptance</h2>
+<div class="card"><ul>
+<li><code>test:agent-memory-wire</code>: Accept and Reject recorded, similar request shows the earlier edit, Undo marks it undone, grounding block present, storage failure harmless.</li>
+<li><code>test:agent-templates</code>: every pack template parses on its sample, no unfilled placeholder in the dock or tab.</li>
+<li><code>test:shell</code>: <code>App.jsx</code> and each <code>src/state</code> module stay under 800 lines.</li>
+<li>Engine invariants untouched: j30 = 43, j12051_2 = 227 d, <code>engine.js</code> not edited by this work.</li>
+<li>Fast gate 2026-10-13: 12 of 214 red, none from this work (uncommitted edits of other sessions in <code>engine.js</code>, <code>spiderRsc.js</code>, <code>server/index.mjs</code>; Docker for deploy and security-ops).</li></ul></div>
+
+<h2>7. Open items</h2>
+<div class="card"><table>
+<tr><th>Item</th><th>State</th></tr>
+<tr><td>Jev for lag, resource and logic edits, and Spider RSC</td><td><span class="st open">open</span> today only duration-style edits with a number.</td></tr>
+<tr><td>Jev <code>score</code> rerank through <code>applyRerank</code></td><td><span class="st open">open</span> seam exists.</td></tr>
+<tr><td><code>amountOf</code> reads "a week" and "a day"</td><td><span class="st open">open</span></td></tr>
+<tr><td><code>bestFor</code> card for an empty thread</td><td><span class="st open">open</span></td></tr>
+<tr><td>Browser walk of the template card on a Spider project</td><td><span class="st open">open</span> checked on the construction demo only.</td></tr>
+<tr><td>PlanLab backlog: rationale on accepted changes, client comment link, .mpp reader</td><td><span class="st open">open</span> sized S, M, L in the matrix.</td></tr>
+<tr><td>Add <code>test:agent-templates</code> to the must-stay-green list in <code>CLAUDE.md</code></td><td><span class="st park">owner</span> file is the owner's.</td></tr>
+<tr><td>Rotate the TypeSafe key</td><td><span class="st park">owner</span> it was pasted in chat.</td></tr>
+</table></div>
+
+<h2>8. Risks</h2>
+<div class="card"><ul>
+<li><b>Memory drift:</b> a seed or an old accepted edit steers a wrong class. Mitigation: outcome weight, Undo demotes, cap 5,000, reset in tests.</li>
+<li><b>Jev availability and cost:</b> external API. Mitigation: confidence gate, fall through to the chat model and rules, no edit without Accept.</li>
+<li><b>Shared working tree:</b> other sessions' uncommitted engine edits turn guard suites red. Mitigation: stage own files only, report to the manager.</li>
+</ul></div>
+
+</main></body></html>
