@@ -210,6 +210,7 @@ export default function F72Window({ api, props }) {
           {layoutId ? <button type="button" className="btn" data-testid="f72-layout-delete" disabled={viewer} aria-label={t('ws.f72.layout_delete')} title={t('ws.f72.layout_delete')} onClick={deleteCur}>{'\u00d7'}</button> : null}
         </label>
         {viewer ? <Badge tone="warn" testid="f72-viewer">{t('ws.f72.viewer')}</Badge> : null}
+        {(f72.spiderLayouts || []).length ? <Badge tone="ok" testid="f72-spider-layouts">{t('ws.f72.spider_layouts', { n: f72.spiderLayouts.map(l => l.name || l.code).join(', ') })}</Badge> : null}
         {tab === 'chart' ? <label title={t('ws.f72.drivers_tip')} style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }}><input type="checkbox" data-testid="f72-drivers" checked={setup.drivers} disabled={viewer} onChange={e => save({ drivers: e.target.checked }, t('ws.f72.drivers'))} />{t('ws.f72.drivers')}{setup.drivers && model ? ' (' + model.links.length + ')' : ''}</label> : null}
         {tab === 'chart' ? <label style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5 }} title={t('ws.ui6.ov_tip')}>{t('ws.ui6.ov_label')}
           <select data-testid="f72-overlay" style={inputStyle} value={ov} onChange={e => setOv(e.target.value)}>{ovChoices.map(c => <option key={c.key} value={c.key}>{c.key === 'none' ? t('ws.ui6.ov_none') : c.key === 'baseline' ? t('ws.ui6.ov_baseline') : c.name}</option>)}</select></label> : null}

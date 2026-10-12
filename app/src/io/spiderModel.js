@@ -4,6 +4,7 @@
 import { seedModel } from '../workspace/logic/costModel.js';
 import { emptyMaterials } from '../workspace/logic/materials.js';
 import { spiderOrg, spiderProgramme } from './spiderOrg.js';
+import { emptyFunding } from '../workspace/logic/finance.js';
 
 export const MODEL_EXT_MAX_CHARS = 400000;
 
@@ -17,12 +18,13 @@ const IMPORTED = {
   userFields: 'F49 user fields', userFieldsValues: 'F49 user field values', fieldsEnumerableValues: 'F49 enumerated values',
   performance: 'F34 performance archive (actual volume, work load and cost per input)', teams: 'F51 teams', obs: 'F21 OBS', obsCont: 'F21 OBS nodes', obsObjects: 'F21 OBS objects', rbs: 'F21 RBS', rbsCont: 'F21 RBS nodes', rbsObjects: 'F21 RBS objects',
   mbs: 'F21 MBS', mbsCont: 'F21 MBS nodes', mbsObjects: 'F21 MBS objects',
+  layouts: 'F72 Time x Location layouts (code and name only; other layouts are Spider screen configuration)',
   users: 'F74 users (role from the right, flags, folder, addresses)', accessRights: 'F74 access rights', accessRightsCont: 'F74 access rights (per-node grants: reported, not read)', areas: 'F74 areas', areasParams: 'F74 area conditions',
   pbs: 'F75 programme (PBS; unverified shape)', pbsCont: 'F75 PBS nodes (unverified shape)', pbsObjects: 'F75 PBS projects (unverified shape)',
 };
 const PARK = [
   [/^(performance|trends|reports|statistic|monteCarlo|areasStatistics)/, 'results Spider calculated or output settings; the app recalculates them (F34 / F56 / F78 read the plan, not these rows)'],
-  [/^(layouts|printTemplates|filters|markers|standardFields|scripts|formulas|refBooks|signals|piquets|types)/, 'Spider screen or UI configuration with no window in the app'],
+  [/^(printTemplates|filters|markers|standardFields|scripts|formulas|refBooks|signals|piquets|types)/, 'Spider screen or UI configuration with no window in the app'],
   [/(Periods|Production|OverTimes|Skills|Mults|interruptions)/i, 'time-phased or productivity detail not modelled yet; kept in the carried file for a lossless re-export'],
   [/(Costs|Materials|MatSets|Centers)$/, 'calculated roll-up (Plan / Total) of a structure or object; the app recomputes it'],
   [/^(risks|riskExcepts|triggers)/, 'risk register tables; the risk window reads the Monte Carlo inputs of the activities'],
@@ -42,6 +44,8 @@ const num = (v, d = 0) => { if (v === undefined || v === null || v === '') retur
 const has = (v) => v !== undefined && v !== null && v !== '' && Number(v) !== 0;
 const yes = (v, d = true) => (v === undefined || v === '' ? d : String(v) === 'Yes');
 const safe = (c) => String(c).replace(/[^A-Za-z0-9_]/g, '_');
+/** Spider date "04/01/22  08:00:00" (month first) -> ISO day, '' when unreadable */
+const isoDate = (t) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(str(t).trim()); if (!m) return ''; const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; };
 const rowsOf = (sp, k) => (Array.isArray(sp[k]) ? sp[k] : []);
 /** "C inc|M Asph" -> [{ t: 'C', code: 'inc' }, { t: 'M', code: 'Asph' }] */
 const content = (r) => str(r.ContentCodes).split('|').map(s => s.trim()).filter(Boolean).map(s => { const m = /^([A-Za-z])\s+(.+)$/.exec(s); return m ? { t: m[1].toUpperCase(), code: m[2] } : { t: '', code: s }; });
@@ -84,6 +88,12 @@ export function spiderModelExt(sp, project) {
       const comp = compOf.get(str(r.CostCode)); if (!comp || !acts.has(str(r.OperCode)) || !resIds.has(resId(r.ResCode)) || !(has(r.Fix) || has(r.Hour))) continue;
       add({ comp, kind: 'assignment', obj: str(r.OperCode) + '|' + str(r.ResCode), fix: num(r.Fix), hour: has(r.Hour) ? num(r.Hour) : null });
     }
+    // financing (PRD 18.13, shape assumed): a component whose activity entries are all negative is money IN -> funding component, one F64 tranche per entry
+    const fin = new Set(m.components.filter(c => !c.system && c.funding !== true && m.entries.some(e => e.comp === c.id) && m.entries.filter(e => e.comp === c.id).every(e => e.kind === 'activity' && e.fix < 0)).map(c => c.id));
+    for (const c of m.components) if (fin.has(c.id)) c.funding = true;
+    const start = new Map(rowsOf(sp, 'activities').map(r => [str(r.Code), isoDate(r.Start)])), unit = new Map(m.components.map(c => [c.id, Math.abs(c.unitCost) || 1]));
+    const tr = m.entries.filter(e => e.kind === 'activity' && e.fix < 0 && m.components.find(c => c.id === e.comp).funding).map((e, i) => ({ id: 'T' + (i + 1), name: ((project.activities || []).find(a => String(a.id) === e.obj) || {}).name || e.obj, act: e.obj, date: start.get(e.obj) || '', amount: Math.abs(e.fix) * unit.get(e.comp) }));
+    if (tr.length) { ext.F64 = { ...emptyFunding(), tranches: tr, seq: tr.length }; imported.push('financing'); }
     ext.F32 = m; mark('costs', 'activitiesCosts', 'assignsCosts'); imported.push('costs');
     if (m.entries.length) imported.push('activitiesCosts');
   }
@@ -188,6 +198,10 @@ export function spiderModelExt(sp, project) {
   if (org) { ext.F74 = { org: org.org }; warnings.push(...org.warnings); mark('users', 'accessRights', 'accessRightsCont', 'areas', 'areasParams'); imported.push('users'); }
   const pg = spiderProgramme(sp, project);
   if (pg) { ext.F75 = { prog: pg.prog }; warnings.push(...pg.warnings); mark('pbs', 'pbsCont', 'pbsObjects'); imported.push('pbs'); }
+
+  // ---- Time x Location (PRD 18.13, shape assumed): the layouts named for the time-location chart; the chart set-up inside Source is not decoded
+  const tl = rowsOf(sp, 'layouts').filter(r => /time\s*[x\u00d7-]?\s*loc|\blob\b/i.test(str(r.Name)));
+  if (tl.length) { ext.F72 = { spiderLayouts: tl.map(r => ({ code: str(r.Code), name: str(r.Name) })) }; mark('layouts'); imported.push('layouts'); }
 
   // ---- performance actuals (F34 archive): one period per input time, the activity rows only (rows with a ResCode are the same work split by resource).
   // The archive is what F46 reads as actual cost and what the next input counts from. Spider's volume is cumulative at the row's Fin.
