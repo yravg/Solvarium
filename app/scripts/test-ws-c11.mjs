@@ -263,7 +263,7 @@ await t('F71 editor: diagnostics, completion, recorder (SP-15-01, SP-15-08, SP-1
   const d = SL.diagnose('PROJCALCSCHED ();\nFOO ();\nCLOSEALL (SAVE : maybe);\n');
   eq(d.map(x => x.line + ':' + x.severity), ['2:error', '3:error'], 'errors are linked to their line: an unknown command (2), a bad Y/N value (3)');
   eq(SL.diagnose('PROJCALCSCHED PROJCALCCOST').map(x => x.severity), ['error'], 'a syntax error is an error');
-  ok(SL.diagnose('PROJSETSCHEDCOST (FX);').some(x => x.severity === 'warning'), 'a shortened command is a warning');
+  ok(SL.diagnose('SETCOPYPROJ (CMULT : 2);').some(x => x.severity === 'warning'), 'a shortened command is a warning');
   eq(SL.completions('PROJCALCS', 9).map(x => x.label), ['PROJCALCSCHED', 'PROJCALCSCHEDRES'], 'completion by prefix at a statement start');
   eq(SL.completions('PROJMONITORINCLUDE (ST', 22).map(x => x.label), ['START'], 'inside the brackets: the keys of that command');
   eq(SL.completions('PROJMONITORINCLUDE (START : 1, ', 31).map(x => x.label), ['FINISH', 'SCHEDULING', 'PERIOD'], 'a key already used is not offered again');
@@ -482,7 +482,7 @@ await t('F75 portfolio commands in a script never change a member (SP-AB-17)', (
   const files = r.files.map(f => f.path).sort();
   eq(files, ['storage/FIG.1.sprj.json', 'storage/PRG.1.portfolio.json', 'storage/PRG.2.portfolio.json'], 'a consolidation writes the portfolio file (next version for NEW); the member file was written once, by PROJSAVEAS');
   const dist = createSession({ E, fs: memFs({}), user: 'u' }).run('PROJPORTFOLIODISTRIBUTECURR ();');
-  eq([dist.exit, dist.log[0].status], [2, 'unsupported'], 'distribute would write into members: refused, named');
+  eq([dist.exit, dist.log[0].status], [2, 'error'], 'distribute without a portfolio: an error, not a silent pass');
   const viewer = createSession({ E, fs: memFs({}), role: 'viewer', user: 'v' }).run('CREATEPORTFOLIONEW (X, 1, storage);');
   eq([viewer.exit, viewer.log[0].code], [2, 403], 'a viewer cannot start a portfolio');
 });

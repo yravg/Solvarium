@@ -102,7 +102,7 @@ export const RCS_SUPPORT = {
 };
 
 const SCRIPT_TYPE = { standard: 'STANDARD', advanced: 'ADVANCED', optimization: 'OPTIM', optimizationPlus: 'OPTIMPLUS', previous: 'PREVVER' };
-const SCRIPT_PRIOR = { start: 'Start', alapStart: 'AlapStart', asapStart: 'AsapStart', alapFinish: 'AlapFin', asapFinish: 'AsapFin' };
+export const SCRIPT_PRIOR = { start: 'Start', alapStart: 'AlapStart', asapStart: 'AsapStart', alapFinish: 'AlapFin', asapFinish: 'AsapFin' };
 // prev = { code, ver, storage } of the chosen previous version: Spider's PREVVER also needs PROJSETPRECPROJ(code, ver, storage) (Scheduling Options reference 3.1)
 export function rcsScriptLine(o, prev = null) {
   const n = normalizeRcsOptions(o), pre = n.method === 'previous' && prev ? `PROJSETPRECPROJ(${prev.code}, ${prev.ver}, ${prev.storage}) ; ` : '';

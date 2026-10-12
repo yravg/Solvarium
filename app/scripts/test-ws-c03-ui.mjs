@@ -176,6 +176,13 @@ if (want('F07')) {
   await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskScenarios.js'); window.__wsApi.commit(m.setDur(m.setDur(window.__wsApp.project, 'pes', 'A9', 20), 'opt', 'A9', 4), 'scenario values'); });
   await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-panel-legend-trendscen"] > *').length === 2);
   ok(/Duration/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendscen"]')) && /Expenses/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendscen"]')), 'F07: with optimistic and pessimistic values the pane plots Duration and Expenses');
+  // the success-probability trend pane (RSK-007): the F63 points of each stored version
+  await pg.evaluate(() => window.__wsApp.gtSet('panels', ['trendprob']));
+  await pg.waitForSelector('[data-testid="gantt-panel-trendprob"]');
+  ok(/No success-probability trend/.test(await txt(pg, '[data-testid="gantt-panel-trendprob"]')) && /SP trend, success probability/.test(await txt(pg, '[data-testid="gantt-panel-trendprob"]')), 'F07: the success-probability pane says there is no trend yet');
+  await pg.evaluate(async () => { const m = await import('/src/workspace/logic/riskTargets.js'), p = window.__wsApp.project, fixed = m.fixTargets(p, { prob: 75 }); window.__wsApi.commit({ ...p, ext: { ...(p.ext || {}), F63: { fixed, trends: m.recreateTrends([{ label: 'v1', project: p }, { label: 'v2', project: p }], fixed) } } }, 'trend points'); });
+  await pg.waitForFunction(() => document.querySelectorAll('[data-testid="gantt-panel-legend-trendprob"] > *').length === 2);
+  ok(/Dates/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendprob"]')) && /Costs/.test(await txt(pg, '[data-testid="gantt-panel-legend-trendprob"]')), 'F07: with stored points the pane plots Dates and Costs');
   await pg.evaluate(() => window.__wsApp.gtSet('panels', []));
   // assignment rows
   await pg.waitForSelector('[data-testid="gt-asg-A4"]');

@@ -931,11 +931,11 @@ section('F47 print model: the Gantt of the day-grid CPM as the SVG export model,
 import * as RT from '../src/workspace/logic/reportTemplates.js';
 section('F47 templates: starters, stored with the project, per recipient, resolution, built-ins, the 127 commands');
 {
-  eq(RT.counts(RT.emptyStore()), { report: 4, variance: 2, eva: 2, print: 3 }, 'View > Templates: Report 4, Variance 2, EVA 2, Print 3');
+  eq(RT.counts(RT.emptyStore()), { report: 4, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'View > Templates: Report 4, Variance 2, EVA 2, SP-trend 2, Print 3');
   eq(RT.PACK_NAMES, ['Executive summary', 'Schedule report', 'Scheduler workbook', 'DCMA report', 'Forensic package', 'Risk package', 'Quality & Risk report'], 'the built-in pack of 7 is the one F37 lists (pack.js PACKS)');
   const S0 = RT.emptyStore();
   const st = RT.STARTERS;
-  ok(st.every(t => t.builtin && /^starter:(report|variance|eva|print):[a-z0-9_]+$/.test(t.id)), 'every starter is built in with a stable id');
+  ok(st.every(t => t.builtin && /^starter:(report|variance|eva|sptrend|print):[a-z0-9_]+$/.test(t.id)), 'every starter is built in with a stable id');
   eq(st.filter(t => t.kind === 'print').map(t => [t.name, t.setup.paper, t.setup.orientation, t.setup.fit.mode === 'pages' ? t.setup.fit.n : 0]), [['Gantt A3 landscape', 'A3', 'landscape', 0], ['Schedule A4 portrait (DWTS layout)', 'A4', 'portrait', 0], ['Resource histogram A3', 'A3', 'landscape', 2]], 'the three print templates of the mock');
   eq(st.find(t => t.id === 'starter:print:schedule_a4').setup.header, { left: '{project}', center: 'Schedule report', right: '{date}' }, 'the DWTS print header');
   ok(st.filter(t => t.kind === 'report').every(t => RT.normalizeDef(t.def).unit && RG_UNITS_OK(t.def.unit)), 'report starters carry a valid period grid');
@@ -967,7 +967,7 @@ section('F47 templates: starters, stored with the project, per recipient, resolu
   const d = RT.duplicateStarter(S0, 'starter:report:weekly_cost_by_phase', { name: 'My weekly' });
   ok(!d.error && d.template.name === 'My weekly' && !d.template.builtin && d.template.def.unit === 'week' && d.template.def.groupBy === 'wbs', 'duplicate a starter into an editable project template');
   eq(RT.duplicateStarter(S0, 'starter:nope').error, 'unknown', 'unknown starter');
-  eq(RT.counts(d.store), { report: 5, variance: 2, eva: 2, print: 3 }, 'a saved template adds to the count');
+  eq(RT.counts(d.store), { report: 5, variance: 2, eva: 2, sptrend: 2, print: 3 }, 'a saved template adds to the count');
   eq(RT.listTemplates(d.store, 'report').map(t => t.name).slice(-1), ['My weekly'], 'the list: starters first, then the saved ones');
   eq(RT.removeTemplate(d.store, 'starter:report:weekly_cost_by_phase').error, 'builtin', 'a built-in cannot be removed');
   eq(RT.removeTemplate(d.store, d.template.id).store.templates.length, 0, 'remove a saved template');
@@ -1042,7 +1042,7 @@ section('helpFor: what-is-this lookup for tooltips and the context menu');
       const lit = [...src.matchAll(/'(ws\.f47\.[a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_'));
       eq(lit.filter(k => !(c10.en[k] && c10.id[k])), [], lit.length + ' literal string keys of the F47 window exist in en and id');
       // dynamic keys: prefix -> the suffixes the window can ask for
-      const dynF47 = { adj_: RG.UNITS, un_: RG.UNITS, pn_: RG.UNITS, obj_: RG.OBJECTS, ms_: ['cost', 'hours'], fld_: [...new Set(Object.values(RG.FIELDS).flat())], rb_: ['res', 'wbs', 'act'], ct_: RT.KINDS, tab_: ['report', 'pivot', 'stats', 'print', 'templates', 'vrun', 'commands'], mg_: ['top', 'right', 'bottom', 'left'], pos_: ['left', 'center', 'right'], band_: ['neg', 'zero', '1_5', '6_10', '11_20', 'over20'], av_: ['needs_revision', 'needs_earned_value'], src_: ['recipient', 'project', 'generic'], cm_: RT.COMMANDS.map(c => c.family), cs_: ['generic', 'open'], vc_: ['name', 'prev_wd', 'cur_wd', 'delta', 'prev_cost', 'cur_cost', 'month', 'pv', 'ev', 'ac', 'bac', 'sv', 'cv', 'spi', 'cpi'], tip_: [], err_: ['range', 'unit', 'too_many', 'name', 'kind', 'recipient', 'builtin'] };
+      const dynF47 = { adj_: RG.UNITS, un_: RG.UNITS, pn_: RG.UNITS, obj_: RG.OBJECTS, ms_: ['cost', 'hours'], fld_: [...new Set(Object.values(RG.FIELDS).flat())], rb_: ['res', 'wbs', 'act'], ct_: RT.KINDS, tab_: ['report', 'pivot', 'avail', 'aggregate', 'stats', 'print', 'templates', 'vrun', 'commands'], mg_: ['top', 'right', 'bottom', 'left'], pos_: ['left', 'center', 'right'], band_: ['neg', 'zero', '1_5', '6_10', '11_20', 'over20'], av_: ['needs_revision', 'needs_earned_value'], src_: ['recipient', 'project', 'generic'], cm_: RT.COMMANDS.map(c => c.family), cs_: ['generic', 'open'], vc_: ['name', 'prev_wd', 'cur_wd', 'delta', 'prev_cost', 'cur_cost', 'month', 'pv', 'ev', 'ac', 'bac', 'sv', 'cv', 'spi', 'cpi'], tip_: [], err_: ['range', 'unit', 'too_many', 'name', 'kind', 'recipient', 'builtin'] };
       const seen = new Set([...src.matchAll(/'(ws\.f47\.[a-z0-9_]+_)' \+/g)].map(m => m[1]));
       for (const p of seen) ok(dynF47[p.slice(7)], 'dynamic F47 key prefix ' + p + ' is covered by this test');
       for (const [p, ids] of Object.entries(dynF47)) for (const i of ids) ok(c10.en['ws.f47.' + p + i] && c10.id['ws.f47.' + p + i], 'string ws.f47.' + p + i);

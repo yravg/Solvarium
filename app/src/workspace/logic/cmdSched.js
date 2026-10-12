@@ -1,0 +1,115 @@
+// Scheduling options of the script (PRD §17, SCH-*): PROJSETSCHED and the selectors PROJSETSCHEDCOST / COSTCENT / MAT / MATCENT / MATSET, and the levelling
+// options they stand for (levelSpec). The session hands in `a` = { S, E, cur, edit, fail }. The options reach the same functions the Level window calls
+// (analysis/parity/spiderLevel.js runSpiderLevel on the Spider profile, E.airl on the day grid); nothing is calculated here.
+// A rule that Spider's documentation does not state is marked ASSUMED: here and in the command notes of cmdRegistry.js.
+import { SCRIPT_PRIOR, normalizeRcsOptions } from './calcOptions.js';
+import { limitsForEngine } from './limitUse.js';
+import { phaseValues } from './priorityModel.js';
+import { MAIN, structureList } from './structures.js';
+import { normalizeModel } from './costModel.js';
+import { normalizeCentres } from './costCentres.js';
+import { normalizeMaterials } from './materials.js';
+import { previousVersionOf, runSpiderLevel, LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
+
+// Spider doc (PROJSETSCHED): TYPE is the scheduling method; PREVVER is how the Spider text spells the previous-version method (the app writes PREVVERSION)
+const TYPES = ['STANDARD', 'ADVANCED', 'OPTIM', 'OPTIMPLUS', 'PREVVERSION'];
+const YN = ['PRIORPHASE', 'PRIOROPER', 'MINPARALL', 'DIRFORW', 'ORDERASC', 'SPLITDIS', 'WORKMIN', 'WORKMINDAY', 'TOTALCOST', 'COST', 'COSTCENT', 'MAT', 'MATCENT', 'MATSET', 'WITHOUTFLOAT', 'PORTFOLIO', 'DETAIL', 'IGNFACTLINK', 'POOLORDERASC'];
+const NO_ENGINE = ['SPLITDIS', 'WORKMIN', 'WORKMINDAY', 'WITHOUTFLOAT', 'DETAIL', 'IGNFACTLINK']; // Y switches on something neither engine has
+const DEFAULT_PRIOR = 'alapStart'; // Spider doc (PROJSETSCHED, RCS-007, probe RSC03): PRIOR defaults to AlapStart, ascending
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+export function schedHandlers(a) {
+  const { S, cur, edit, fail } = a;
+  const yes = (k, d = 'N') => String(S.sched[k] || d).toUpperCase() === 'Y';
+
+  const setSched = (st) => {
+    const o = {}, w = [], notes = [];
+    for (const [k, v] of Object.entries(st.opts)) {
+      if (k === 'TYPE') { let t = String(v).toUpperCase(); if (t === 'PREVVER') t = 'PREVVERSION'; if (!TYPES.includes(t)) fail('TYPE must be ' + TYPES.join(', ') + ' (or PREVVER), not "' + v + '"'); o[k] = t; }
+      else if (YN.includes(k)) { if (!/^[YN]$/i.test(v)) fail(k + ' must be Y or N, not "' + v + '"'); o[k] = String(v).toUpperCase(); }
+      else if (k === 'WORKMINDUR') { if (String(v).trim() === '' || !Number.isFinite(+v) || +v < 0) fail('WORKMINDUR must be a number of 0 or more, not "' + v + '"'); o[k] = +v; }
+      else {
+        o[k] = v;
+        if (k === 'STRUCT' && S.project) {
+          const s = structureList(S.project).find(x => same(x.code, v) || same(x.name, v));
+          if (!s) w.push('STRUCT : ' + v + ' is not a structure of the project: the main WBS gives the phase priority');
+          else if (s.code !== MAIN) w.push('STRUCT : ' + v + ' is not the main WBS: the phase priority is read from the main WBS only');
+        }
+      }
+    }
+    Object.assign(S.sched, o);
+    const wk = Object.keys(o).filter(k => (NO_ENGINE.includes(k) && o[k] === 'Y') || (k === 'WORKMINDUR' && o[k] > 0) || ((k === 'PRIORPOOLFIELD' || k === 'PRIORPOOL') && String(o[k]).trim() !== ''));
+    if (wk.length) w.push(wk.join(', ') + ' switch on something the levelling does not have: kept, not applied');
+    const used = new Set(['TYPE', 'DIRFORW', 'PRIOR', 'ORDERASC', 'MINPARALL', 'PRIORPHASE', 'PRIOROPER', 'COST', 'TOTALCOST', 'MAT', 'PORTFOLIO', 'STRUCT']);
+    const rest = Object.keys(o).filter(k => !used.has(k) && !wk.includes(k));
+    if (rest.length) notes.push('kept, no effect on the levelling: ' + rest.join(', ') + (rest.some(k => /^(COSTCENT|MATCENT|MATSET)$/.test(k)) ? ' (the selection is made by PROJSETSCHEDCOSTCENT / MATCENT / MATSET)' : ''));
+    return { warnings: w, notes };
+  };
+
+  // ------------------------------------------------ selectors
+  const resolve = (what, list, codes) => codes.map(c => list.find(x => same(x.code, c) || x.id === c) || fail('no ' + what + ' ' + c));
+  // Spider doc: "select cost components / cost centers ... for leveling". The leveller draws funding from the F32 components flagged use-in-scheduling (limitUse.js), so the selection is that flag.
+  const flagComponents = (ids) => edit((P) => { const m = normalizeModel(P.ext && P.ext.F32, P); return { ...P, ext: { ...(P.ext || {}), F32: { ...m, components: m.components.map(c => ({ ...c, sched: ids.has(c.id) })) } } }; });
+  const compsOf = (cc, c, seen = new Set()) => { // components of a centre; a derived centre counts the components of its parts
+    if (seen.has(c.id)) return [];
+    seen.add(c.id);
+    return [...(c.members || []).filter(x => x.type === 'component').map(x => x.id), ...(c.derived || []).flatMap(d => { const x = cc.centres.find(y => y.id === d.centre); return x ? compsOf(cc, x, seen) : []; })];
+  };
+  const byCost = (st) => { const P = cur(), ids = new Set(resolve('cost component', normalizeModel(P.ext && P.ext.F32, P).components, st.pos).map(c => c.id)); flagComponents(ids); return { notes: [ids.size + ' cost components take part in the levelling'] }; };
+  const byCostCentre = (st) => {
+    const P = cur(), cc = normalizeCentres(P.ext && P.ext.F58), ids = new Set(resolve('cost centre', cc.centres, st.pos).flatMap(c => compsOf(cc, c)));
+    flagComponents(ids); return { notes: [ids.size + ' cost components of ' + st.pos.length + ' cost centres take part in the levelling'] };
+  };
+  const byMat = (key, what) => (st) => { // ASSUMED: each of the three commands replaces the selection (the last one wins)
+    const g = resolve(what, normalizeMaterials(cur().ext && cur().ext.F59)[key], st.pos);
+    S.matSel = [...new Set(key === 'materials' ? g.map(x => x.id) : g.flatMap(x => x.members || []))];
+    return { notes: [S.matSel.length + ' materials take part in the levelling'] };
+  };
+
+  // ------------------------------------------------ the levelling options
+  /** What the options say for one levelling: the runSpiderLevel options (engine 'spider') or { search, deep } for the day grid. Warnings go to `warn`. */
+  const levelSpec = (P, engine, warn) => {
+    const sc = S.sched, type = sc.TYPE || 'STANDARD', spider = engine === 'spider';
+    if (!yes('DIRFORW', 'Y')) warn.push('DIRFORW : N (backward scheduling) is not modelled: forward scheduling is used');
+    const lim = normalizeRcsOptions(P.ext && P.ext.F18).limits.filter(l => (l.kind === 'funding' ? yes('COST', 'Y') || yes('TOTALCOST') : yes('MAT', 'Y') && (!S.matSel || S.matSel.includes(l.mat))));
+    if (!spider) {
+      if (type === 'ADVANCED' || type === 'PREVVERSION') fail('TYPE : ' + type + ' needs the Spider profile: the day grid has no ' + (type === 'ADVANCED' ? 'Advanced method' : 'previous version to start from'));
+      for (const k of ['MINPARALL', 'PRIORPHASE', 'PRIOROPER']) if (yes(k) || (k === 'PRIOROPER' && sc.PRIOROPER === 'N')) warn.push(k + ' : ' + sc[k] + ' is an option of the Spider profile: not applied on the day grid');
+      if (lim.length) warn.push('the funding / material limits of the Level window are applied on the Spider profile only: not applied on the day grid');
+      return { search: type === 'OPTIM' || type === 'OPTIMPLUS', deep: type === 'OPTIMPLUS' }; // ASSUMED: OPTIMPLUS = the memetic search with four times the iterations
+    }
+    let field = DEFAULT_PRIOR;
+    if (sc.PRIOR) {
+      const w = String(sc.PRIOR), f = [w.charAt(0).toLowerCase() + w.slice(1), Object.keys(SCRIPT_PRIOR).find(k => same(SCRIPT_PRIOR[k], w))].find(x => LEVEL_FIELDS.includes(x));
+      if (f) field = f; else warn.push('PRIOR : ' + w + ' is not a priority field of the levelling: "' + DEFAULT_PRIOR + '" is used');
+    }
+    // ASSUMED: ADVANCED is the same pass as STANDARD (the engine has one kernel), OPTIMPLUS is the variants plus the local search (spiderLevel.js "optimise")
+    const spec = { variant: type === 'OPTIM' ? 'best' : type === 'OPTIMPLUS' ? 'optimise' : 'advance', field, direction: yes('ORDERASC', 'Y') ? 'asc' : 'desc' };
+    if (yes('MINPARALL')) spec.minimizeParallel = true;
+    const pm = {};
+    // PRIOROPER : N = the Prior column is ignored (probe RSC31). ASSUMED: Y propagates the Prior to the predecessors (the doc says "may propagate"; spiderRsc.js: without the key the Prior is a plain tie-break, which the Bridge export needs), so Y is the effective-priority model
+    if (sc.PRIOROPER === 'N') spec.ignorePrior = true; else if (yes('PRIOROPER')) pm.effective = true;
+    if (yes('PRIORPHASE')) { const ph = phaseValues(P); if (ph) pm.phase = ph; else warn.push('PRIORPHASE : Y, but no phase of the main WBS has a priority (F21): not applied'); }
+    if (pm.effective || pm.phase) spec.priorityModel = pm;
+    if (type === 'PREVVERSION') {
+      if (S.prec) { // Spider doc: PROJSETPRECPROJ (code, ver, storage) names the preceding version; its levelling is the one saved with it (PROJSAVEAS after a levelling)
+        if (S.prec.prev) spec.previous = S.prec.prev;
+        else { // ASSUMED: a version saved before any levelling is levelled here with the default options
+          const r = runSpiderLevel(S.prec.project, { field: DEFAULT_PRIOR });
+          if (!r.ok) fail('PROJSETPRECPROJ ' + S.prec.code + ' ' + S.prec.ver + ' cannot be levelled: ' + r.error);
+          spec.previous = previousVersionOf(r); warn.push('the preceding version ' + S.prec.code + ' ' + S.prec.ver + ' holds no saved levelling: it is levelled with the default options (ASSUMED)');
+        }
+      } else { // ASSUMED fallback without PROJSETPRECPROJ: the latest PROJCALCSCHEDRES of this project in the session is the previous version
+        if (!S.lastRun || S.lastRun.code !== S.code) fail('TYPE : PREVVER needs PROJSETPRECPROJ (code, ver, storage) naming the preceding version (or, ASSUMED, an earlier PROJCALCSCHEDRES of this project in the session)');
+        spec.previous = previousVersionOf(S.lastRun.run);
+      }
+    }
+    if (lim.length) {
+      const cpm = a.E.solveCPM(P), api = { project: () => P, cpm: () => cpm, app: { startUTC: () => Date.parse(P.startDate + 'T00:00:00Z') }, ext: (id) => (P.ext || {})[id] };
+      const l = limitsForEngine(lim, api); if (l.length) spec.limits = l; else warn.push('the funding / material limits could not be applied (no schedule to read the amounts from)');
+    }
+    return spec;
+  };
+
+  return { levelSpec, handlers: { PROJSETSCHED: setSched, PROJSETSCHEDCOST: byCost, PROJSETSCHEDCOSTCENT: byCostCentre, PROJSETSCHEDMAT: byMat('materials', 'material'), PROJSETSCHEDMATCENT: byMat('centres', 'material centre'), PROJSETSCHEDMATSET: byMat('sets', 'material set') } };
+}

@@ -432,7 +432,7 @@ await t('F43 parameter picker: groups, chosen list at 75 %, calculation of the c
   const rich = { ...base, activities: base.activities.map((a, i) => (i === 0 ? { ...a, uf: { kg: 5 } } : a)), ext: { ...base.ext, F59: { materials: [{ id: 'M1', name: 'Cement', unit: 't' }], sets: [{ id: 'S1', name: 'Kit' }], centres: [{ id: 'G1', name: 'Site store' }] } } };
   const gr = parameterGroups(rich);
   eq([gr[3].items.map(i => i.label), gr[4].items.map(i => i.label), gr[5].items.map(i => i.label), gr[6].items.map(i => i.label)], [['Cement'], ['Site store'], ['Kit'], ['kg']], 'materials, material centres, sets and user fields come from the project data');
-  ok([...gr[3].items, ...gr[5].items, ...gr[6].items].every(i => i.calc === false), 'they are listed, never given an invented number');
+  ok([...gr[3].items, ...gr[5].items, ...gr[6].items].every(i => i.calc === true), 'they are calculated per version (test:risk-parity has the numbers)');
   eq(DEFAULT_CHOSEN.map(c => [c.id, c.prob]), [['dur_cum', 75], ['finish', 75], ['cost', 75]], 'chosen by default: Duration [Cumulative], Finish, Total Cost at 75 %');
   eq(cleanChosen(base, [{ id: 'finish', prob: 150 }, { id: 'finish', prob: 10 }, { id: 'nope' }, { id: 'start' }]), [{ id: 'finish', prob: 100 }, { id: 'start', prob: 75 }], 'clamped to 0-100, a parameter once, unknown dropped, new at 75');
   eq(addChosen(base, [], 'mat:zz').length, 0, 'an unknown parameter is not added');
@@ -449,7 +449,7 @@ await t('F43 parameter picker: groups, chosen list at 75 %, calculation of the c
   const rep = analysisReport(base, [{ id: 'finish', prob: 70 }, { id: 'mat:M1', prob: 75 }, { id: 'uf:kg' }], calcRows(base, [{ id: 'finish', prob: 70 }]));
   eq([rep.versions, rep.project, rep.phases, rep.activities, rep.calculated], [3, 1, 0, 5, ['finish']], 'report: 3 versions, project, phases, activities, what was calculated');
   const noMat = analysisReport(rich, [{ id: 'mat:M1', prob: 75 }], calcRows(rich, [{ id: 'finish', prob: 70 }]));
-  eq(noMat.warnings.find(w => w.code === 'not_calculated').ids, ['mat:M1'], 'a chosen parameter that is not calculated is a warning');
+  eq([noMat.calculated, noMat.warnings.some(w => w.code === 'not_calculated')], [['mat:M1'], false], 'a material is calculated now: no "not calculated" warning (test:risk-parity)');
   const bad = analysisReport({ ...base, ext: { F60: { opt: { durs: { A1: 9 }, add: [], remove: [] } } } }, [], []);
   ok(bad.warnings.some(w => w.code === 'order' && w.ids.includes('A1')), 'optimistic above most likely is a warning');
   ok(itemOf(g, 'start').group === 'general', 'itemOf finds the group');
