@@ -25,12 +25,12 @@ await page.waitForSelector(T('gantt-scroll'));
 const gone = [T('pane-open-agent'), T('pane-close-agent'), T('rail-gantt-agent')].join(', ');
 ok(await page.locator(gone).count() === 0, 'Gantt: no agent rail, no open / close agent stub');
 ok(await page.locator(T('pane-close-left')).count() === 1, 'Gantt: the grid + Gantt pane keeps its close button');
-ok(await page.locator(T('insp-panel')).count() === 0, 'dock is closed to start with');
+ok(await page.locator('[data-testid^="insp-pane-"]').count() === 0, 'dock has no pane open to start with (its icon rail stays, as in the mock)');
 
 await page.keyboard.press('Control+Alt+KeyA');
 await page.waitForSelector(T('insp-pane-agent') + ' ' + T('agent-composer'));
 ok(await page.isVisible(T('insp-pane-agent') + ' ' + T('agent-input')), 'Ctrl+Alt+A opens the dock on the Agent tab with the composer');
-ok(await page.locator(T('agent-presets')).count() === 0 && await page.locator(T('insp-pane-agent') + ' button.btn.primary[aria-label]').count() === 1, 'compact layout, as the rail had it: send button, no presets rail');
+ok(await page.locator(T('agent-presets')).count() === 0 && await page.locator(T('insp-pane-agent') + ' button.dk-btn.pri[aria-label]').count() === 1, 'compact layout, as the rail had it: send button, no presets rail');
 
 await page.click(T('insp-pane-close-agent'));
 ok(await page.locator(T('insp-pane-agent')).count() === 0, 'the Agent pane closes');

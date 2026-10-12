@@ -58,6 +58,9 @@ export function linkRows(project, id) {
   return { preds, succs };
 }
 
+// Percent complete of one activity: the P6 physical percent when the file carries one, else its own pct. 0..100.
+export const pctOf = (a) => { const p = a.p6 && a.p6.phys != null ? +a.p6.phys : +a.pct; return Number.isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : 0; };
+
 export { stepsPct } from '../../analysis/gantt/progress.js';
 
 // ---------- notes: project.ext.U04 = { notes: { <activityId>: [{ id, at, text }] } } ----------
@@ -179,7 +182,18 @@ export function setExpect(ext, id, field, raw) {
   if (Object.keys(one).length) expect[id] = one; else delete expect[id];
   return { ok: true, same, ext: { ...(ext || {}), expect } };
 }
+/** Unit word of the bottom panel's tables, strip and report as the mock draws it: "d" everywhere, except on a Spider project, which keeps its own unit. */
+export const bpUnit = (app, own) => (app.calcProfile && app.calcProfile() === 'spider' ? own : 'd');
 /** Expected against scheduled (now = { start, finish } in UTC ms): days = scheduled minus expected in calendar days, positive = later than expected. */
 export function expectRows(exp, now) {
   return ['start', 'finish'].map(k => { const want = utcOf(exp && exp[k]); return { k, want: (exp && exp[k]) || '', have: now ? now[k] : null, days: want == null || !now ? null : Math.round((now[k] - want) / DAY) }; });
+}
+/** The calendar's name as the dock's mock words it: the app's built-in Mon-Fri calendar is "5-day work week", the built-in every-day one "7-day".
+ *  Decided by the real working days; any other calendar (an imported, a shift, a 24 h one) keeps its own name. */
+export function calName(cal) {
+  if (!cal) return '';
+  const w = Array.isArray(cal.week) ? cal.week.map(x => (x ? 1 : 0)).join('') : '';
+  if (cal.name === '5-day week' && w === '1111100') return '5-day work week';
+  if ((cal.name === '24/7' || cal.name === 'Continuous') && w === '1111111') return '7-day';
+  return cal.name || cal.id || '';
 }
