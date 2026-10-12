@@ -51,6 +51,7 @@
 import { parseSpiderJSON, spiderLoad, spiderVarMin, spiderVariableLoad } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm, fitContinuous } from './timeCpm.js';
+import { resourceRates, orderPoolMembers, directSkillAssigns } from './spiderPools.js';
 
 const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 
@@ -60,7 +61,10 @@ export function parseContentCodes(value) {
   for (const raw of String(value || '').split('|')) {
     const p = raw.trim().split(/\s+/).filter(Boolean);
     if (!p.length) continue;
-    if (p[0] === 'R') { if (p.length >= 2) items.push({ kind: 'R', code: p[1], units: 1, load: p.length >= 3 ? num(p[2], 100) : 100 }); continue; }
+    if (p[0] === 'R') { // skill member "R code prior load" (prior blank: "R code  load"); a 3-token form "R code load" is the load alone
+      if (p.length >= 2) { const q = raw.trim().split(' '), pr = q.length >= 4 && q[2] !== '' ? num(q[2], null) : null; items.push({ kind: 'R', code: p[1], units: 1, load: q.length >= 4 ? num(q[3], 100) : p.length >= 3 ? num(p[2], 100) : 100, ...(pr != null ? { prior: pr } : {}) }); }
+      continue;
+    }
     if (p.length >= 3) items.push({ kind: p[2], code: p[1], units: num(p[0], 1), load: p.length >= 4 ? num(p[3], 100) : 100 });
   }
   return items;
@@ -79,9 +83,9 @@ export function readSpiderResourceModel(input) {
   // F57 availability (source.schedmate.availability = { code: [{ s, f, cap }] }, written by workspace/logic/periods.js applyAvailability); absent = constant Number
   const av = (sp.schedmate && sp.schedmate.availability) || {};
   for (const [code, list] of Object.entries(av)) if (resources.has(code) && Array.isArray(list) && list.length) resources.get(code).avail = list;
-  const skills = new Map();
+  const skills = new Map(), rates = resourceRates(sp);
   for (const s of sp.resourcesSkills || []) {
-    const allowed = parseContentCodes(s.ContentCodes).filter(i => i.kind === 'R' && resources.has(i.code) && resources.get(i.code).use).map(i => i.code);
+    const allowed = orderPoolMembers(parseContentCodes(s.ContentCodes).filter(i => i.kind === 'R' && resources.has(i.code) && resources.get(i.code).use), rates); // Prior, then the cheaper one (spiderPools.js)
     skills.set(String(s.Code), { code: String(s.Code), name: String(s.Name || s.Code), allowed });
   }
   const mults = new Map();
@@ -89,6 +93,7 @@ export function readSpiderResourceModel(input) {
   const multRows = {}, assignRows = {};
   for (const r of sp.assignsResourcesMults || []) (multRows[String(r.OperCode)] = multRows[String(r.OperCode)] || []).push(r);
   for (const r of sp.assigns || []) (assignRows[String(r.OperCode)] = assignRows[String(r.OperCode)] || []).push(r);
+  const directSkills = directSkillAssigns(sp);
   const hamMin = new Map(); // RCS-012: hammock code -> resource -> { quantity, workload } = NumberMin / Number and LoadMin / Load of its assignment (null: blank)
   const demands = new Map(), prior = new Map(), alap = new Map(), variable = new Set(spiderVariableLoad(sp).items.map(x => x.activity));
   for (const a of sp.activities || []) {
@@ -106,7 +111,10 @@ export function readSpiderResourceModel(input) {
       pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u });
     };
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
-    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || spiderLoad(r) <= 0) continue; addFixed(String(r.ResCode), num(r.Number, 1), spiderLoad(r), spiderVarMin(r, a)); } // Load 0 books nothing
+    // a skill assigned straight to the activity (assignrespool): a pool demand; the assigns rows of its members are the pick Spider stored, not a second demand (spiderPools.js)
+    const own = new Set();
+    for (const r of directSkills.get(code) || []) { const l = spiderLoad(r); if (!skills.has(String(r.Code)) || l <= 0) continue; addPool(String(r.Code), num(r.Number, 1), l); for (const m of skills.get(String(r.Code)).allowed) own.add(m); }
+    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || spiderLoad(r) <= 0 || own.has(String(r.ResCode))) continue; addFixed(String(r.ResCode), num(r.Number, 1), spiderLoad(r), spiderVarMin(r, a)); } // Load 0 books nothing
     demands.set(code, { fixed, pools, variable: variable.has(code) }); // variable: an assignment with Variable = Yes; only minimizeParallel reads it
     if (String(a.DPH || '').toLowerCase() === 'hammock') {
       const ratio = (min, of) => (String(min ?? '').trim() !== '' && num(of) > 0 ? Math.min(Math.max(num(min) / num(of), 0), 1) : null);
