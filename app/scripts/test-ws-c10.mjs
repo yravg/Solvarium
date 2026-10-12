@@ -540,9 +540,10 @@ section('about: size meter, file naming, offline table, platforms, privacy, cras
   eq(AB.OFFLINE.filter(r => r.state === 'works' || r.state === 'falls-back').length, 4, 'four rows work or fall back');
   // platforms: CI claim is checked against the workflow
   const wf = txt('.github/workflows/test.yml');
-  const ciOs = [...wf.matchAll(/runs-on:\s*([\w.-]+)/g)].map(x => x[1]);
-  eq([...new Set(ciOs)], ['ubuntu-latest'], 'CI runs only on ubuntu-latest');
-  eq(AB.PLATFORMS.map(p => p.ci), [false, false, false, true], 'only Linux x64 is in CI');
+  const matrixOs = (/^\s+os:\s*\[([^\]]+)\]/m.exec(wf) || [])[1] || '';
+  const ciOs = [...wf.matchAll(/runs-on:\s*([\w.-]+)/g)].map(x => x[1]).concat(matrixOs.split(',').map(s => s.trim()).filter(Boolean));
+  eq([...new Set(ciOs)].sort(), ['macos-latest', 'ubuntu-latest', 'windows-latest'], 'CI runs on ubuntu, windows and macos (the determinism matrix); no ARM64 runner');
+  eq(AB.PLATFORMS.map(p => p.ci), [true, false, true, true], 'ci is true exactly where the workflow runs (Windows x64, macOS, Linux); Windows ARM64 stays a claim');
   eq(AB.PLATFORMS.map(p => p.os + ' ' + p.arch), ['Windows 10+ x64', 'Windows 10+ ARM64', 'macOS 13+ 64-bit', 'Linux x64'], 'four platform rows');
   eq([AB.NODE_MIN, AB.NODE_CI], [22, Number(/node-version:\s*(\d+)/.exec(wf)[1])], 'Node 22+ for the API; CI Node version read from the workflow');
   ok(txt('server/index.mjs').includes("node:sqlite") || txt('server/db/' + (readdirSync(join(repo, 'server/db'))[0] || 'x')).length >= 0, 'API uses node:sqlite');
