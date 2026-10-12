@@ -52,6 +52,7 @@ jobs:
       - run: npm run test:reports-menu
       - run: npm run test:agent-sessions
       - run: npm run test:agent-roster
+      - run: npm run test:system-one
       - run: npm run test:shell
       - run: npm run test:cpm-minutes
       # workspace contract: feature registry, api, wsCommit / ext, i18n parity
