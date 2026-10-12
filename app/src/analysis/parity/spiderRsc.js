@@ -460,9 +460,15 @@ export function solveSpiderRsc(net, model, opts = {}) {
     for (const [r, list] of byRes) {
       const cap = (model.resources.get(r) || {}).capacity;
       if (!(cap > 0)) continue;
-      for (const x of list) for (const y of list) {
-        if (x.i === y.i || F[x.i] > S[y.i] || x.u + y.u <= cap || tasks[y.i].status === 'Complete' || tasks[x.i].status === 'Complete') continue;
-        if (!fsSucc[x.i].some(l => l.to === y.i)) { fsSucc[x.i].push({ from: x.i, to: y.i, type: 'FS', lag: 0, cal: net.options.projCal }); orderLinks.push({ from: x.i, to: y.i }); }
+      list.sort((p, q) => S[p.i] - S[q.i]);
+      for (const x of list) {
+        const chosen = []; // y behind a chosen z that also conflicts with y is reached through z->y: same late dates, no O(k^2) links
+        for (const y of list) {
+          if (x.i === y.i || F[x.i] > S[y.i] || x.u + y.u <= cap || tasks[y.i].status === 'Complete' || tasks[x.i].status === 'Complete') continue;
+          if (chosen.some(z => F[z.i] <= S[y.i] && z.u + y.u > cap)) continue;
+          chosen.push(y);
+          if (!fsSucc[x.i].some(l => l.to === y.i)) { fsSucc[x.i].push({ from: x.i, to: y.i, type: 'FS', lag: 0, cal: net.options.projCal }); orderLinks.push({ from: x.i, to: y.i }); }
+        }
       }
     }
   }

@@ -269,7 +269,7 @@ const results = [];
 for (const row of rows) {
   const t0 = Date.now(), r = probe(row); r.ms = Date.now() - t0; results.push(r);
   const mark = { exact: 'EXACT   ', mismatch: 'MISMATCH', skipped: 'SKIP    ' }[r.status];
-  console.log(`${mark} ${r.id}${r.status === 'mismatch' ? `  (${r.nDiff} diffs)` : r.status === 'skipped' ? `  - ${r.reason}` : ''}${r.unmodelled && r.unmodelled.length ? `  [unmodelled: ${r.unmodelled.map(u => u.split(' (')[0]).join(', ')}]` : ''}`);
+  console.log(`${mark} ${r.id}${r.status === 'mismatch' ? `  (${r.nDiff} diffs)` : r.status === 'skipped' ? `  - ${r.reason}` : ''}${r.unmodelled && r.unmodelled.length ? `  [unmodelled: ${r.unmodelled.map(u => u.split(' (')[0]).join(', ')}]${r.status === 'exact' ? ' exact by the default order, option not exercised' : ''}` : ''}`);
   if (r.status === 'mismatch' || VERBOSE) for (const d of r.diffs || []) console.log(`           ${d.code} ${d.field}: expected ${d.expected}, got ${d.got}`);
   if (VERBOSE && r.notes) for (const n of r.notes) console.log(`           note: ${n}`);
 }

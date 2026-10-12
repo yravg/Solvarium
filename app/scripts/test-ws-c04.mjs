@@ -787,9 +787,9 @@ await t('F18 phase priority: the WBS phase value outranks the field; nearest pha
   eq([sfl(off.run, 'A'), sfl(off.run, 'B'), sfl(off.run, 'C')].map(x => x.slice(0, 10)), ['2024-01-01', '2024-01-02', '2024-01-03'], 'OFF: A Mon, B Tue, C Wed (ties by order)');
   eq(allSF(none.run), allSF(off.run), 'false = absent: byte for byte');
   eq([sfl(on.run, 'B'), sfl(on.run, 'C'), sfl(on.run, 'A')].map(x => x.slice(0, 10)), ['2024-01-01', '2024-01-02', '2024-01-03'], 'ON: B Mon, C Tue (inherits 5), A Wed');
-  eq(on.h.app.calcState().level.priorityModel, { phase: { B: 5, C: 5 } }, 'kept with the version record (engine form)');
+  eq(on.h.app.calcState().level.priorityModel, { effective: false, phase: { B: 5, C: 5 } }, 'kept with the version record (engine form)');
   on.h.app.spiderLevelRun({}); eq(sfl(on.h.app.spiderRunOf(on.h.app.leveled), 'B').slice(0, 10), '2024-01-01', 're-run from the saved record repeats it');
-  eq(levelWith(RXP({ acts: [act('A', 8), act('B', 8)], assigns: [asg('A', 'RX'), asg('B', 'RX')] }), { ...O, phasePriority: true }).h.app.calcState().level.priorityModel, undefined, 'a project with no phase value saves no model');
+  eq(levelWith(RXP({ acts: [act('A', 8), act('B', 8)], assigns: [asg('A', 'RX'), asg('B', 'RX')] }), { ...O, phasePriority: true }).h.app.calcState().level.priorityModel, { effective: false }, 'a project with no phase value saves no phase (effective stays explicit: off)');
   const both = levelWith(PHP(), { ...O, phasePriority: true, effectivePriority: true });
   eq(both.h.app.calcState().level.priorityModel, { effective: true, phase: { B: 5, C: 5 } }, 'effective + phase travel together');
   const h = headless(PHP(), { custom: true }); startLevel(h.api, { ...O, phasePriority: true }, {}); startLevel(h.api, O, {});
