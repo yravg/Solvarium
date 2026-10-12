@@ -31,7 +31,14 @@ export default function MiniToolbar({ app, ids }) {
       setPos(prev => (prev && prev.x === c.x && prev.y === c.y ? prev : c));
       return;
     }
-    const c = clampPos((r.left + r.right) / 2 - w / 2, r.top - h - 6 < 8 ? r.bottom + 6 : r.top - h - 6, w, h, window.innerWidth, window.innerHeight);
+    // too narrow for one row: stay between the navigator and the dock and wrap (the bar already flex-wraps), never cover a docked pane
+    const edge = (sel, side) => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect()[side] : null; };
+    const minX = edge('[data-testid="nav-panel"]', 'right') ?? edge('[data-testid="ws-rail"]', 'right') ?? 0, maxX = edge('[data-testid="insp-panel"]', 'left') ?? window.innerWidth;
+    el.style.maxWidth = Math.max(160, maxX - minX - 16) + 'px';
+    const w2 = el.offsetWidth, h2 = el.offsetHeight;
+    const x = Math.max(minX + 8, Math.min((r.left + r.right) / 2 - w2 / 2, maxX - w2 - 8));
+    const y = r.top - h2 - 6 < 8 ? r.bottom + 6 : r.top - h2 - 6;
+    const c = { x, y: Math.max(8, Math.min(y, window.innerHeight - h2 - 8)) };
     setPos(prev => (prev && prev.x === c.x && prev.y === c.y ? prev : c));
   };
   useLayoutEffect(place, [key, pop, app.state.editRev]);
@@ -40,7 +47,9 @@ export default function MiniToolbar({ app, ids }) {
     const on = () => place();
     if (sc) sc.addEventListener('scroll', on, { passive: true });
     window.addEventListener('resize', on);
-    return () => { if (sc) sc.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(on) : null; // a pane or the dock opening resizes the chart: place again
+    if (ro) for (const e of [sc, document.querySelector('[data-testid="insp-panel"]')]) if (e) ro.observe(e);
+    return () => { if (sc) sc.removeEventListener('scroll', on); window.removeEventListener('resize', on); if (ro) ro.disconnect(); };
   }, [key]);
   useEffect(() => { setPop(null); }, [key]);
   // a context-menu item asked for one of the popovers (Assign, Duration, Delay)

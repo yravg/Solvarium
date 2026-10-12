@@ -1,6 +1,8 @@
 import { BrandLogo } from './BrandMark.jsx';
 import ParityBadge from '../projects/ParityBadge.jsx';
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+import ContextMenu from '../workspace/quick/ContextMenu.jsx';
 import { LangPick, LangSettings, LangToggle } from './LangPick.jsx';
 import { SheetAskSetting, LearnedExport } from './SheetPick.jsx';
 import AccountSettings from './AccountSettings.jsx';
@@ -15,7 +17,8 @@ import { modelLabel } from '../agent/models.js';
 import { ProfileChip, ProfileChoice, SpiderLevelMenu, VarLoadChip } from './SpiderBits.jsx';
 import { HeaderButtons } from '../workspace/ShellChrome.jsx';
 import { LayoutMenu, SearchButton } from '../workspace/shell/HeaderNav.jsx';
-import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonMode } from '../workspace/shell/Ribbon.jsx';
+import { Ribbon, GroupTabs, MetaBar, KpiChips, RibbonMode, RibbonMenus, RibbonControls } from '../workspace/shell/Ribbon.jsx';
+import { useBar } from '../workspace/shell/ShellBar.jsx';
 import LayoutPresets from '../workspace/shell/LayoutPresets.jsx';
 import QuickPins from '../workspace/shell/QuickPins.jsx';
 import { ToastStack } from '../workspace/shell/ActivityCentre.jsx';
@@ -27,7 +30,7 @@ import TrialExpired from './TrialBits.jsx';
 const RULES = [['LST', 'LST — latest start'], ['LFT', 'LFT — latest finish'], ['SLK', 'SLK — min slack'], ['ES', 'ES — earliest start'], ['MTS', 'MTS — most total successors']];
 
 // Who answers the chat, at a glance: provider and model, changed in place (the same values as the Models tab and the chat composer).
-function ModelReadout({ c, onSetup }) {
+function ModelReadout({ c, onSetup, short }) {
   const [open, setOpen] = useState(false);
   if (!c) return null;
   const cur = c.options.find(o => o.id === c.value) || c.options[0], pick = { width: '100%', marginTop: 2 }, fld = { display: 'block', fontSize: 11, marginBottom: 8 };
@@ -35,11 +38,13 @@ function ModelReadout({ c, onSetup }) {
   const full = cur.label.replace(/ — .*/, '') + (model ? ' · ' + model : ''); // the button shows the model only; provider and model are in the tip and the panel
   const conn = c.value === 'rules' ? '' : ' · ' + tr(cur.ok ? 'ws.a11y.connected' : 'ws.a11y.not_connected'); // QA-19: the state in words, not only the dot colour
   return (
-    <div style={{ position: 'relative' }}>
-      <button type="button" className="btn ghost" data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} aria-label={full + conn} title={full + conn} onClick={() => setOpen(o => !o)}
-        style={{ maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11.5, padding: '5px 8px' }}>
-        {(on.length ? on : [null]).map((o, i) => <span key={i} data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', marginRight: 4, background: o ? '#3FB27F' : 'transparent', boxShadow: o ? undefined : 'inset 0 0 0 1.5px #7D8F86' }} />)}
-        {model || full}</button>
+    <div className="hdr-model-wrap" style={{ position: 'relative' }}>
+      <button type="button" className={short ? 'btn hdr-model' : 'btn ghost'} data-testid="model-readout" aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} aria-label={full + conn} title={full + conn} onClick={() => setOpen(o => !o)}
+        style={short ? undefined : { maxWidth: 190, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 11.5, padding: '5px 8px' }}>
+        {(on.length ? on : [null]).map((o, i) => short
+          ? <span key={i} className="hdr-dot" data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined}>&bull;</span> // the mock's "• Sonnet": one bullet per connected provider, green when connected
+          : <span key={i} data-on={o ? '1' : '0'} aria-hidden="true" title={o ? o.label : undefined} style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', marginRight: 4, background: o ? '#3FB27F' : 'transparent', boxShadow: o ? undefined : 'inset 0 0 0 1.5px #7D8F86' }} />)}
+        {short ? <> <span className="hdr-model-t">{(model || full).replace(/^Claude\s+/, '').replace(/\s*\(.*\)$/, '')}</span></> : model || full}</button>
       {open ? (
         <div className="export-menu" role="dialog" aria-label={tr('modelsetuptab.readout_title')} data-testid="model-readout-panel" style={{ width: 260 }}>
           <div className="menu-hd">{tr('modelsetuptab.readout_title')}</div>
@@ -77,17 +82,24 @@ function SettingsMenu() {
 }
 
 function SearchSettings({ v, lead }) {
+  const sp = v.spider;
   return (
     <div className="pop">
       {lead}
-      <div className="hd" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{tr('ws.kpi.search_hd')} <HelpDot to="airl-search#search" /></div>
-      {v.spider && v.spider.canSwitch ? (
+      {sp && sp.canSwitch ? (
         <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--ink-line)' }} data-testid="settings-calc-profile">
           <div className="hd" style={{ marginBottom: 6 }}>{tr('spider.profile_hd')}</div>
-          <ProfileChoice s={v.spider} testid="settings-profile" />
+          <ProfileChoice s={sp} testid="settings-profile" />
           <div className="note" style={{ marginTop: 6 }}>{tr('spider.profile_note')}</div>
         </div>
+      ) : sp && sp.profileLabel ? (
+        <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--ink-line)' }} data-testid="settings-calc-profile">
+          <div className="hd" style={{ marginBottom: 6 }}>{tr('spider.profile_hd')}</div>
+          <div className="note">{sp.profileLabel}</div>
+        </div>
       ) : null}
+      <div className="hd" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{tr('ws.a11y.search_settings')} <HelpDot to="airl-search#search" /></div>
+      <div className="note" style={{ marginBottom: 10 }}>{tr('ws.kpi.search_hd')}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="row">
           <span className="lbl">Objective</span>
@@ -188,7 +200,7 @@ export default function Header({ v, pv, app }) {
             {v.twOpen ? <SearchSettings v={v} /> : null}
           </div>
           <div className="vrule" />
-          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} />{tr('shell.share')}</button>
+          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>
           <div style={{ position: 'relative' }}>
             <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn' + (v.exportOpen ? ' on' : '')}><G n="dl" s={14} /> Export</button>
             {v.exportOpen ? (
@@ -231,19 +243,34 @@ export default function Header({ v, pv, app }) {
 
 // Option A (default): row 1 dark (brand, switcher, search, KPI chips, Level / Optimize, Export, More, Help, avatar), row 2 group tabs with the
 // start date and status, row 3 the ribbon of the active group (workspace/shell/Ribbon.jsx). Same actions and test ids as the flat header.
+// The project pill reads like the mock: "Project · Update N" with no leading marker glyph; the version comes from the open store project.
+// The mock row has five readouts (DUR, COST, OVERLOAD, Δ CPM, FINISH). A crash scenario's finish is the sixth the app can add: it moves into the FINISH tooltip.
+const kpiFive = (v) => {
+  const crash = v.kpis.find(k => k.key === 'crash');
+  if (!crash) return v;
+  return { ...v, kpis: v.kpis.filter(k => k !== crash).map(k => (k.key === 'finish' ? { ...k, sub: k.sub + ' · ' + crash.label + ' ' + crash.value } : k)) };
+};
+const projPill = (label, app) => {
+  const act = app && app.projActive && app.projActive(), ver = act ? (act.cutoff.label || '') : tr('ws.q.bc_unsaved'); // 'Update N' of the open saved version (what the Projects tab version picker lists); a dataset that is not a saved version says so
+  const name = String(label || '').replace(/^[▤⬆]\s*/, '');
+  return ver && !name.includes(ver) ? name + ' · ' + ver : name;
+};
+
 function GroupedHeader({ v, pv, app, ro, tabMap }) {
+  const m = useBar(app, v);
   const nk = (v.kpis || []).find(k => k.action), nl = nk ? nk.action.label : '';
   const nextLevel = nl === 'Level now', nextOpt = nl === 'Optimize', nextAsk = !!nk && !nextLevel && !nextOpt;
   const lv = v.spider && v.spider.level && v.spider.level.available ? v.spider.level : null;
+  // the mock's Level now / Optimize menus: the chevron of each button opens its menu (the Spider profile keeps its own Level menu behind the same caret)
+  const [hm, setHm] = useState(null);
+  const hmOpen = (kind, items) => (e) => { if (hm && hm.kind === kind) { setHm(null); return; } const r = e.currentTarget.getBoundingClientRect(); setHm({ kind, x: r.left, y: r.bottom + 4, label: items[0].title, testid: 'hdr-menu-' + kind, width: 290, anchor: e.currentTarget, items }); }; // the mock's Level and Optimize popovers are 290 px wide
+  const levelNow = tr('ws.rb.level_now').replace(/\s*▸$/, ''), optLabel = String(v.optimizeLabel).replace(/\s*▸$/, '');
   const extra = [
     <ParityChip key="parity" v={v} />,
-    v.spider ? <ProfileChip key="profile" s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} /> : null,
     v.spider ? <VarLoadChip key="varload" s={v.spider} /> : null,
-    v.unitsSwitch ? <div key="units" className="seg" title={tr('nav.units_switch_title')} data-testid="units-switch">{v.unitsSwitch.map(u => <button key={u.key} type="button" onClick={u.onClick} className={'pill' + (u.on ? ' on' : '')} data-testid={'units-' + u.key}>{u.label}</button>)}</div> : null,
     v.playChip ? <button key="play" type="button" onClick={v.playChip.onClick} className="pill on" data-testid="header-playback" title="Time–Cost playback day · open Time–Cost">{v.playChip.label}</button> : null,
     v.viewChips ? <div key="view" className="seg" title="Show / export the CPM (unleveled) or the AIRL leveled schedule" data-testid="view-chips">{v.viewChips.map(c => <button key={c.key} onClick={c.onClick} className={'pill' + (c.on ? ' on' : '')}>{c.label}</button>)}</div> : null,
     v.domainBadge ? <span key="domain" className="tag" title={v.domainBadge.sub} style={{ background: v.domainBadge.bg, color: v.domainBadge.color, borderColor: 'transparent' }}>{v.domainBadge.icon} {v.domainBadge.label}</span> : null,
-    v.classText ? <span key="class" className="tag" title="Detected problem class">{v.classText}</span> : null,
     pv && pv.activeCutoff ? <VersionPicker key="ver" pv={pv} /> : null,
     v.importError ? <div key="imperr" style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#B4451F', maxWidth: 230, lineHeight: 1.35 }}>{v.importError}</div> : null,
   ].filter(Boolean);
@@ -254,10 +281,10 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
       <div className="gt-island">
         <div className="gt-row">
           <BrandLogo id="sv-g-hdr" />
-          <div style={{ position: 'relative', flex: 'none' }}>
-            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title="Switch project or dataset" data-testid="switcher">{v.switchLabel} <G n="chevd" s={12} /></button>
+          <div className="switcher-box" style={{ position: 'relative' }}>
+            <button onClick={v.onSwitchToggle} className={'pill on switcher' + (v.switchOpen ? ' open' : '')} title={tr('ws.hdr.switch_tip')} data-testid="switcher"><span className="sw-t">{projPill(v.switchLabel, app)}</span> <G n="chevd" s={12} /></button>
             {v.switchOpen ? (
-              <div className="export-menu left" data-testid="switch-menu" style={{ width: 340 }}>
+              <div className="export-menu left" data-testid="switch-menu" style={{ width: 330 }}>
                 {v.switchGroups.map(g => (
                   <React.Fragment key={g.key}>
                     <div className="menu-hd">{g.label}</div>
@@ -270,23 +297,22 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             ) : null}
           </div>
           {app && app.wsOpen ? <SearchButton app={app} /> : null}
-          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           {app && app.wsOpen ? <LayoutPresets app={app} tabs={tabMap} /> : null}
+          {app && app.wsOpen ? <QuickPins app={app} v={v} tabs={tabMap} /> : null}
           <input type="file" accept=".sm,.SM,.txt,.xer,.XER,.xml,.XML,.p6xml,.P6XML,.json,.xlsx,.xlsm,.csv" ref={v.smFileRef} onChange={v.onImportFile} style={{ display: 'none' }} data-testid="import-input" />
-          <div className="spacer" />
-          {v.kpiVisible ? <KpiChips v={v} /> : null}
-          <div className="split" style={{ position: 'relative' }}>
-            <button onClick={v.onLevel} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} title={viewOnlyTitle(ro, 'level') || (nextLevel ? tr('ws.rb.level_now').replace(/\s*▸$/, '') + ': ' + tr('ws.rb.next_step') : undefined)}>{tr('ws.rb.level_now').replace(/\s*▸$/, '')} <G n="chevd" s={12} /></button>
-            {lv ? <button onClick={lv.onToggle} className="btn primary caret" data-testid="level-caret" title={tr('spider.level_caret_title')} aria-label={tr('ws.a11y.level_menu')}><G n="chevd" s={12} /></button> : null}
-            {lv && lv.open ? <SpiderLevelMenu lv={lv} /> : null}
+          {v.kpiVisible ? <KpiChips v={kpiFive(v)} /> : null}
+          <div style={{ position: 'relative' }}>
+            <button type="button" onClick={lv ? lv.onToggle : hmOpen('level', [{ type: 'head', title: tr('ws.hdr.menu_level') }, { type: 'item', key: 'level', testid: 'hdr-menu-level-now', label: levelNow, hint: 'Ctrl+F9', run: v.onLevel }, { type: 'item', key: 'reset', testid: 'hdr-menu-level-reset', label: tr('ws.rb.back_cpm'), run: v.onReset }])} className={'btn primary' + (nextLevel ? ' next' : '')} data-testid="level-airl" disabled={ro} aria-haspopup="menu" aria-expanded={(lv ? lv.open : hm && hm.kind === 'level') ? 'true' : 'false'} title={viewOnlyTitle(ro, 'level') || (nextLevel ? levelNow + ': ' + tr('ws.rb.next_step') : tr('ws.kpi.level_tip'))}>{levelNow}<span className="caret-ic" data-testid="level-caret" title={lv ? tr('spider.level_caret_title') : tr('ws.a11y.level_menu')}><G n="chevd" s={12} /></span></button>
+            {lv && lv.open ? <SpiderLevelMenu lv={lv} lead={{ label: levelNow, run: v.onLevel, disabled: ro }} /> : null}
+            {hm ? createPortal(<ContextMenu menu={hm} onClose={() => setHm(null)} />, document.body) : null}
           </div>
-          <div style={{ position: 'relative', display: 'flex', gap: 6, alignItems: 'center' }}>
-            {v.optimizeShown === false ? null : <button onClick={v.onOptimize} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.optimize_tip')}>{v.optimizeLabel} <G n="chevd" s={12} /></button>}
+          <div style={{ position: 'relative', display: 'flex', gap: 8, alignItems: 'center' }}>
+            {v.optimizeShown === false ? null : <button type="button" onClick={hmOpen('optimize', [{ type: 'head', title: optLabel }, { type: 'item', key: 'opt', testid: 'hdr-menu-optimize-run', label: tr('ws.a11y.opt_run'), hint: tr('ws.kpi.optimize_tip'), disabled: ro, run: v.onOptimize }, { type: 'item', key: 'set', testid: 'hdr-menu-search-settings', label: tr('ws.a11y.search_settings'), run: v.onTwToggle }])} className={'btn' + (nextOpt ? ' next' : '')} data-testid="optimize" disabled={ro} aria-haspopup="menu" aria-expanded={hm && hm.kind === 'optimize' ? 'true' : 'false'} title={viewOnlyTitle(ro, 'optimize') || (nextOpt ? v.optimizeLabel + ': ' + tr('ws.rb.next_step') + ' · ' : '') + tr('ws.kpi.optimize_tip')}>{optLabel}<span className="caret-ic" data-testid="optimize-caret"><G n="chevd" s={12} /></span></button>}
             <button onClick={v.onTwToggle} title={(nextAsk ? nk.action.label + ' · ' : '') + tr('ws.a11y.search_settings_tip')} aria-label={tr('ws.a11y.search_settings')} aria-expanded={v.twOpen ? 'true' : 'false'} data-testid="search-settings" className={'btn icon' + (v.twOpen ? ' on' : '') + (nextAsk ? ' next-narrow' : '')}><G n="sliders" s={14} /></button>
             {v.twOpen ? <SearchSettings v={v} lead={nextAsk ? <button type="button" className="btn next hdr-narrow" data-testid="kpi-action-menu" style={{ width: '100%', marginBottom: 10 }} onClick={() => { v.onTwToggle(); nk.action.onClick(); }}>{nk.action.label} ▸</button> : null} /> : null}
           </div>
           {nextAsk ? <button type="button" className="btn next hdr-wide" data-testid="kpi-action" onClick={nk.action.onClick} title={tr('ws.rb.next_step')}>{nk.action.label} ▸</button> : null}
-          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} />{tr('shell.share')}</button>
+          <button type="button" onClick={v.onShare} className="btn" data-testid="share-toggle" title={tr('shell.share_tip')}><G n="share" s={14} /><span className="hdr-lbl">{tr('shell.share')}</span></button>
           <div style={{ position: 'relative' }}>
             <button onClick={v.onExportToggle} title={viewOnlyTitle(ro, 'export') || tr('ws.a11y.export_tip')} disabled={ro} data-testid="export-toggle" className={'btn icon' + (v.exportOpen ? ' on' : '')} aria-label={tr('ws.a11y.export')} aria-expanded={v.exportOpen ? 'true' : 'false'}><G n="dl" s={14} /></button>
             {v.exportOpen ? (
@@ -302,7 +328,7 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
             {v.moreOpen ? <Menu items={v.moreItems} testid="more" /> : null}
           </div>
           <button type="button" onClick={() => openHelp('help')} className="btn icon" data-testid="help-link" title={tr('help.help_link_title')} aria-label={tr('help.help')}><G n="help" s={14} /></button>
-          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} />
+          <ModelReadout c={v.agChat} onSetup={v.onAgOpenModels} short />
           <LangToggle testid="header-lang-toggle" />
           <SettingsMenu />
           <AccountMenu />
@@ -310,10 +336,12 @@ function GroupedHeader({ v, pv, app, ro, tabMap }) {
         <div className="gt-tabs" data-nav="groups">
           <HeaderButtons app={app} v={v} />
           <GroupTabs app={app} v={v} tabs={tabMap} />
-          <MetaBar app={app} v={v} />
+          <MetaBar app={app} v={v} m={m} tabs={tabMap} />
+          <RibbonControls />
+          <RibbonMenus app={app} m={m} tabs={tabMap} />
           <RibbonMode />
         </div>
-        <Ribbon app={app} v={v} tabs={tabMap} extra={extra.length ? extra : null} />
+        <Ribbon app={app} v={v} tabs={tabMap} m={m} extra={extra.length ? extra : null} />
       </div>
       <ViewerBanner />
       <TrialExpired />

@@ -2,19 +2,59 @@
 // rail pins (logic/pins.js) and their drop slot. W2 owns the real left rail; until it lands this stub keeps the pin contract visible.
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { tr } from '../i18n/index.js';
+import { tr, useLocale, setLocale } from '../i18n/index.js';
 import { APP_VERSION, APP_COMMIT } from '../version.js';
 import { buildViewMenu } from './logic/viewMenu.js';
 import './logic/viewGroups.js'; // registers the twelve screen groups in the View menu
 import { getPins } from './logic/pins.js';
+import { getPanels, INSP_PANES, INSP_KEYS, togglePane } from './logic/panels.js';
+import { setRibbon, useRibbonPref } from './logic/ribbonPref.js';
+import { toggleNav, toggleBottom } from './shell/keys.js';
+import { PANE_KEY } from './shell/InspectorPanel.jsx';
 import { ROLE_PRESETS, presetForRole } from './logic/layouts.js';
 import { Icon } from './icons.jsx';
 import { ActivityBell } from './shell/ActivityCentre.jsx';
 import CalcIndicator from './shell/CalcIndicator.jsx';
 import { useBus } from './components/useBus.js';
 import { runAct } from './shell/barActions.js';
+import TourLaunch from '../onboarding/TourLaunch.jsx';
 
 const usePins = () => { const p = getPins(); useSyncExternalStore(p.subscribe, p.version, p.version); return p; };
+
+// The mock's View popover (four-panel-layout-mock.html, popHtml 'view'): the same rows in the same order, each one doing the real thing.
+// The registry sections below it (windows, layouts, panels, views ...) stay after a divider.
+function MockViewRows({ app, close }) {
+  const rp = useRibbonPref(), loc = useLocale(), P = getPanels(), nav = P.get('nav'), bottom = P.get('bottom'), insp = P.get('insp');
+  const paneOpen = (k) => insp.open && insp.panes.includes(k);
+  const paneClick = (k) => { // same as the icon column of the inspector
+    if (paneOpen(k)) { P.patch('insp', togglePane(insp, k)); return; }
+    if (!insp.open) P.patch('insp', { panes: [k], fold: [] });
+    P.patchView('insp', app.state.tab, { tab: k });
+    P.patch('insp', { open: true, folded: false });
+  };
+  const row = (key, label, hint, on, run) => (
+    <button type="button" role="menuitem" key={key} className="export-item" data-testid={'ws-view-m-' + key} onClick={() => { close(); run(); }}>
+      <span className="ck">{on ? <Icon n="check" s={12} /> : null}</span><span className="lb">{label}</span>{hint ? <span className="ht">{hint}</span> : null}
+    </button>
+  );
+  return (
+    <>
+      <div className="menu-hd">{tr('ws.view.m_hd')}</div>
+      {row('nav', tr('ws.view.m_nav'), '', nav.open && !nav.folded, () => toggleNav(P))}
+      {row('det', tr('ws.view.m_det'), 'Ctrl+J', bottom.open, () => toggleBottom(P))}
+      {row('fold', tr('ws.view.m_fold'), '', rp.collapsed, () => setRibbon({ collapsed: !rp.collapsed }))}
+      <div className="msep" />
+      {row('lab', tr('ws.view.m_lab'), '', !rp.icons, () => setRibbon({ icons: false }))}
+      {row('ico', tr('ws.view.m_ico'), '', rp.icons, () => setRibbon({ icons: true }))}
+      <div className="msep" />
+      {INSP_PANES.map(k => { const key = Object.keys(INSP_KEYS).find(x => INSP_KEYS[x] === k); return row('pane-' + k, tr(PANE_KEY[k]), key ? 'Ctrl+Alt+' + key : '', paneOpen(k), () => paneClick(k)); })}
+      <div className="msep" />
+      {row('lang', tr('ws.view.m_lang'), loc.slice(0, 2).toUpperCase(), false, () => setLocale(loc === 'en' ? 'id' : 'en'))}
+      {row('pres', tr('ws.view.m_pres'), tr('ws.view.m_esc'), false, () => window.dispatchEvent(new CustomEvent('ws-apply-layout', { detail: 'presenting' })))}
+      <div className="msep" />
+    </>
+  );
+}
 
 function ViewMenu({ app, v, anchor }) {
   const [pos, setPos] = useState(null);
@@ -24,7 +64,8 @@ function ViewMenu({ app, v, anchor }) {
   const close = () => app.setState({ menu: null });
   if (!pos) return null;
   return createPortal(
-    <div className="export-menu ws-viewmenu" role="menu" data-testid="ws-view-menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95 }}>
+    <div className="export-menu ws-viewmenu" role="menu" data-testid="ws-view-menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, maxHeight: 'calc(100vh - 80px)', overflowY: 'auto' }}>
+      <MockViewRows app={app} close={close} />
       {menu.map(sec => (
         <React.Fragment key={sec.id}>
           <div className="menu-hd">{sec.title}</div>
@@ -41,6 +82,8 @@ function ViewMenu({ app, v, anchor }) {
           ))}
         </React.Fragment>
       ))}
+      <div className="msep" />
+      <TourLaunch app={app} />
     </div>,
     document.body,
   );
@@ -55,9 +98,28 @@ function LayoutMenu({ app, anchor }) {
   const layouts = app.wsLayouts(), cur = app.wsLayoutName(), auto = app.wsAutoInfo(), prev = app.wsLastAuto(), role = app.wsRole(), mine = presetForRole(role);
   const when = (at) => (at ? new Date(at).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
   const act = (fn) => () => { close(); fn(); };
+  // the mock's rows (Layout of the Gantt) first, each on the real Gantt layout command; the window layouts follow after the divider
+  const gl = (app.state.gantt || {}).layoutId || '';
+  const gApply = (id) => { app.gtApplyLayout(id); app.setState({ tab: 'gantt' }); };
+  const gRow = (k, label, on, run, disabled) => (
+    <button type="button" role="menuitem" key={k} className="export-item" disabled={!!disabled} data-testid={'ws-glayout-' + k} onClick={act(run)}>
+      <span className="ck">{on ? <Icon n="check" s={12} /> : null}</span><span className="lb">{label}</span>
+    </button>
+  );
   const saveNew = () => { const n = name.trim(); if (!n) return; if (app.wsSaveLayout(n)) { app.wsToast(tr('ws.lay.saved', { name: n })); setName(''); close(); } };
   return createPortal(
     <div className="export-menu ws-layoutmenu" role="menu" data-testid="ws-layout-menu" style={{ position: 'fixed', left: pos.left, top: pos.top, right: 'auto', zIndex: 95, width: 320 }}>
+      <div className="menu-hd">{tr('ws.lay.g_hd')}</div>
+      {gRow('auto', tr('ws.lay.g_auto'), !gl, () => {})}
+      {gRow('planner', tr('ws.lay.g_planner'), gl === 'b:planner', () => gApply('b:planner'))}
+      {gRow('crit', tr('ws.lay.g_crit'), gl === 'b:critical', () => gApply('b:critical'))}
+      {gRow('res', tr('ws.lay.g_res'), gl === 'b:resource', () => gApply('b:resource'))}
+      {gRow('look', tr('ws.lay.g_look'), false, () => app.wsOpen('F24'))}
+      <div className="msep" />
+      {gRow('save', tr('ws.lay.g_save'), false, () => app.gtSaveLayout(false))}
+      {gRow('pub', tr('ws.lay.g_pub'), false, () => app.gtPublish(), !app.gtIsAdmin())}
+      {gRow('reset', tr('ws.lay.g_reset'), false, () => app.gtResetSettings())}
+      <div className="msep" />
       <div className="menu-hd">{tr('ws.lay.hd_saved', { role: tr('ws.lay.p_' + mine) })}</div>
       <div className="export-item cur" aria-disabled="true"><span className="lb">{cur || tr('ws.lay.auto')}</span><span className="ht">{auto ? tr('ws.lay.auto').toLowerCase() + ' ' + when(auto.at) : ''}</span></div>
       {layouts.map(l => (
@@ -93,9 +155,9 @@ export function LayoutChip({ app }) {
   const lanchor = useRef(null), lopen = app.state.menu === 'ws-layout';
   return (
     <>
-      <button type="button" ref={lanchor} className={'ws-hbtn' + (lopen ? ' open' : '')} data-testid="ws-layout-chip" title={tr('ws.lay.chip_title')} aria-haspopup="menu" aria-expanded={lopen ? 'true' : 'false'}
+      <button type="button" ref={lanchor} className={'ws-hbtn tchip' + (lopen ? ' open' : '')} data-testid="ws-layout-chip" title={tr('ws.lay.chip_title')} aria-haspopup="menu" aria-expanded={lopen ? 'true' : 'false'}
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-layout' ? null : 'ws-layout', exportOpen: false, twOpen: false }))}>
-        {tr('ws.lay.chip', { name: app.wsLayoutName() || tr('ws.lay.auto') })}<Icon n="down" s={10} />
+        {tr('ws.lay.chip', { name: app.wsLayoutName() || tr('ws.lay.auto') })}
       </button>
       {lopen ? <LayoutMenu app={app} anchor={lanchor} /> : null}
     </>
@@ -110,13 +172,12 @@ export function HeaderButtons({ app, v }) {
   const pwOpen = app.wsIsOpen('U01');
   return (
     <>
-      <span className="ws-hsep" />
       <button type="button" className={'ws-hbtn' + (pwOpen ? ' open' : '')} data-testid="ws-pw-open" title={tr('ws.view.pw_title')} onClick={() => app.wsOpen('U01')}>
-        <Icon n="grid" s={13} />{tr('ws.view.project_window')}
+        <Icon n="grid" s={14} />{tr('ws.view.project_window')}
       </button>
       <button type="button" ref={anchor} className={'ws-hbtn' + (open ? ' open' : '')} data-testid="ws-view-toggle" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}
         onClick={() => app.setState(s => ({ menu: s.menu === 'ws-view' ? null : 'ws-view', exportOpen: false, twOpen: false }))}>
-        {tr('ws.view.menu')}<Icon n="down" s={10} />
+        {tr('ws.view.menu')}<Icon n="down" s={11} />
       </button>
       {open ? <ViewMenu app={app} v={v} anchor={anchor} /> : null}
       <span className="ws-hsep" />
@@ -143,14 +204,18 @@ export function StatusBar({ app, v }) {
       <span className="it" data-testid="ws-sb-sel">{tr('ws.sb.selected', { n: i.selected })}</span>
       {filter ? <span className="it" data-testid="ws-sb-filter" title={filterText}>{filterText}</span> : null}
       {filter && filter.links ? <span className="it" data-testid="ws-sb-linkfilter">{tr('ws.sb.link_filter', { n: filter.links.length })}</span> : null}
-      <button type="button" className="it lnk" data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} title={tr('ws.sb.rerun')} style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><i className={'dot' + (i.dirty ? ' dirty' : '')} />{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : tr('ws.sb.clean')}</button>
+      <button type="button" className={'it' + (i.dirty ? '' : ' ok')} data-testid="ws-sb-dirty" data-dirty={i.dirty ? '1' : '0'} title={tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}>{i.dirty ? tr('ws.sb.dirty') + (dirtyAt.current ? ' ' + hms(dirtyAt.current) : '') : tr('ws.sb.clean')}</button>
       <span className="it" data-testid="ws-sb-engine">{v.statusText}</span>
-      <CalcIndicator app={app} />
-      {nWin ? <button type="button" className="it lnk" data-testid="ws-sb-windows" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
-      <button type="button" className="it lnk" data-testid="ws-sb-stamp" title={stamp + ' \u00b7 ' + tr('ws.sb.rerun')} style={{ borderRight: 0, minWidth: 0, flex: '0 1 auto', border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
+      {nWin ? <button type="button" className="it" data-testid="ws-sb-windows" onClick={() => app.wsOpen('U02')}>{tr('ws.sb.windows', { n: nWin })}</button> : null}
+      <span className="xtra">
+        {v.classText ? <span className="it" data-testid="ws-sb-class" title={'Detected problem class: ' + v.classText}>{v.classText}</span> : null}
+        <CalcIndicator app={app} />
+        <ActivityBell app={app} v={v} />
+        <span className="ver" data-testid="app-version" title={ver}>{ver}</span>
+      </span>
       <span className="sp" />
-      <ActivityBell app={app} v={v} />
-      <span className="ver" data-testid="app-version" title={ver}>{ver}</span>
+      <span className="it" data-testid="ws-sb-shown">{tr('ws.sb.shown', { n: filter && filter.ids ? filter.ids.length : i.count, m: i.count })}</span>
+      <button type="button" className="it" data-testid="ws-sb-stamp" title={stamp + ' · ' + tr('ws.sb.rerun')} onClick={() => runAct(app, { do: 'calc', cmd: 'cpm' })}><span className="stamp">{stamp}</span></button>
     </div>
   );
 }

@@ -17,7 +17,7 @@ export function ctxOf(app, v, P) {
   try { const i = app.histInfo ? app.histInfo() : null; if (i) h = { canUndo: !!i.canUndo || !!app._undo, canRedo: !!i.canRedo }; } catch { /* history not ready */ }
   const p = P.all();
   return {
-    t: tr, features: reg, nameOf: (id) => (reg.get(id) ? reg.get(id).name : (app.wsFeatureName ? app.wsFeatureName(id) : id)), role: app.wsRole(), ...h,
+    t: tr, features: reg, nameOf: (id) => (reg.get(id) ? reg.get(id).name : (app.wsFeatureName ? app.wsFeatureName(id) : id)), role: app.wsRole(), ...h, fillCell: app.gtFillReady && app.gtFillReady(),
     windows: D.visibleOrder(ws).map(k => ({ key: k, id: ws.wins[k].id, name: app.wsFeatureName(ws.wins[k].id), on: ws.focus === k })),
     panels: { nav: p.nav.open && !p.nav.folded, insp: p.insp.open, bottom: p.bottom.open, status: ws.panels.status !== false, max: !!p.header.max }, tab: app.state.tab, focusKey: ws.focus,
   };

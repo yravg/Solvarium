@@ -5,7 +5,7 @@ import { tr } from '../../i18n/index.js';
 import { buildCommands, overlayColumns, AREAS } from '../logic/commands.js';
 import * as K from '../logic/keys.js';
 import { getQuick } from '../logic/quick.js';
-import { probeEmpty, EMPTY_KINDS, checklistState, readFlags, TIPS } from '../logic/discover.js';
+import { probeEmpty, EMPTY_KINDS, checklistState, readFlags, TIPS, nextTip } from '../logic/discover.js';
 import { readOnboarding } from '../../onboarding/checklist.js';
 import { parseChangelog } from '../../help/releases.js';
 import { openHelp } from '../../help/open.js';
@@ -99,6 +99,7 @@ function Settings({ prefs, set }) {
       {sw('reduce', false, 'ws.dc.set_reduce', 'ws.dc.set_reduce_h')}
       <div className="row">
         <span className="note" data-testid="u12-dismissed">{tr('ws.dc.tips_seen', { n: dismissed.length, m: TIPS.length })}</span>
+        <button type="button" className="btn sm" data-testid="u12-tips-next" disabled={!nextTip(dismissed)} onClick={() => set('tipsDismissed', [...dismissed, nextTip(dismissed).id])}>{tr('ws.dc.tips_next')}</button>
         <button type="button" className="btn sm" data-testid="u12-tips-reset" disabled={!dismissed.length} onClick={() => set('tipsDismissed', [])}>{tr('ws.dc.tips_reset')}</button>
       </div>
     </div>

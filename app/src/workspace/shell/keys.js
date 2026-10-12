@@ -1,4 +1,4 @@
-// Keyboard of the shell panels. Alt+1..9 jump to the numbered rail slot, Alt+I toggles the inspector, Ctrl+J the bottom dock.
+// Keyboard of the shell panels. Alt+1..9 jump to the numbered rail slot (with the focus in the right dock they toggle its nine panes), Alt+I toggles the inspector, Ctrl+J the bottom dock.
 // The window host owns F2, F6, Alt(+Shift)+arrows, Ctrl+Alt+1..9, Alt+Shift+Enter and Esc: none of those are used here.
 import { useEffect } from 'react';
 import { getPanels, BOTTOM_TABS, INSP_KEYS, nextHeight } from '../logic/panels.js';
@@ -14,20 +14,22 @@ export function toggleNav(P) {
 export const toggleInspector = (P) => P.patch('insp', { open: !P.get('insp').open, folded: false });
 export const toggleBottom = (P) => P.patch('bottom', { open: !P.get('bottom').open });
 
-export const BOTTOM_KEYS = { D: 'pred', F: 'succ', A: 'assign', R: 'report', P: 'problems', L: 'log', S: 'resources', E: 'eva', C: 'console', N: 'notes' };
+export const BOTTOM_KEYS = { D: 'pred', F: 'succ', A: 'assign', G: 'general', T: 'status', R: 'report', P: 'problems', L: 'log', S: 'resources', E: 'eva', C: 'console', N: 'notes' };
 // Ctrl+J then 1..7 keep the board's order (Report .. Notes); the three activity-detail tabs added later take 8, 9 and 0.
-export const chordTab = (k) => [...BOTTOM_TABS.slice(3), ...BOTTOM_TABS.slice(0, 3)][(Number(k) + 9) % 10];
+const CHORD = ['report', 'problems', 'log', 'resources', 'eva', 'console', 'notes', 'pred', 'succ', 'assign'];
+export const chordTab = (k) => CHORD[(Number(k) + 9) % 10];
 const typing = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
 // Pure: which action a key event means (null for none). Node tests use it.
-// ctx.chord: Ctrl+J was pressed a moment ago, so a number 1-7 picks a tab (the board's "Ctrl+J then a number").
+// ctx.chord: Ctrl+J was pressed a moment ago, so a number 1-7 picks a tab (the board's "Ctrl+J then a number"); ctx.inDock: the focus is inside the right dock.
 export function matchPanelKey(e, ctx = {}) {
   const k = e.key, c = !!(e.ctrlKey || e.metaKey), a = !!e.altKey, s = !!e.shiftKey;
   if (ctx.chord && !c && !a && !s && /^[0-9]$/.test(k)) return { do: 'bottom-tab', tab: chordTab(k) };
   if (c && s && !a && (k === 'j' || k === 'J')) return { do: 'bottom-cycle' };
   if (c && a && !s && e.code && /^Key[A-Z]$/.test(e.code) && INSP_KEYS[e.code.slice(3)]) return { do: 'insp-tab', tab: INSP_KEYS[e.code.slice(3)] };
   if (s && !c && !a && k === 'Escape') return { do: 'bottom-max' };
-  if (a && !c && !s && /^[1-9]$/.test(k)) return { do: 'rail', n: Number(k) };
+  if (a && !c && !s && k === '0') return { do: 'nav' }; // the mock's Navigator shortcut (the Project Window keeps F2 and Ctrl+Shift+P)
+  if (a && !c && !s && /^[1-9]$/.test(k)) return ctx.inDock ? { do: 'pane', n: Number(k) } : { do: 'rail', n: Number(k) }; // in the right dock the digit is its pane (the mock's Alt+1..9), elsewhere the left rail slot
   if (a && !c && !s && (k === 'i' || k === 'I')) return { do: 'inspector' };
   if (c && !a && !s && (k === 'j' || k === 'J')) return { do: 'bottom' };
   if (c && !a && !s && (k === 'm' || k === 'M')) return { do: 'materials' }; // F59 Expand materials: on the Gantt rows from any screen
@@ -53,7 +55,7 @@ export function useShellKeys(app) {
         if (Date.now() < goUntil && /^[a-zA-Z]$/.test(e.key)) { goUntil = 0; const t = goTab(e.key); if (t) { e.preventDefault(); app.setState({ tab: t, menu: null }); } return; }
         if ((e.key === 'g' || e.key === 'G') && !e.shiftKey) { goUntil = Date.now() + 1500; return; }
       }
-      const m = matchPanelKey(e, { chord: Date.now() < chordUntil });
+      const m = matchPanelKey(e, { chord: Date.now() < chordUntil, inDock: !!(e.target && e.target.closest && e.target.closest('.ws-insp')) });
       if (!m) return;
       if (m.do !== 'bottom' && typing(e.target)) return; // Alt+digit types characters on some layouts
       if (m.do === 'materials') { // the Gantt tab handles it itself in its activity / material views; elsewhere flip the same switch
@@ -62,7 +64,9 @@ export function useShellKeys(app) {
         return;
       }
       const P = getPanels();
-      if (m.do === 'rail') { if (app._wsRailGo && app._wsRailGo(m.n)) e.preventDefault(); }
+      if (m.do === 'pane') { if (app._wsPaneToggle) { e.preventDefault(); app._wsPaneToggle(m.n); } }
+      else if (m.do === 'nav') { e.preventDefault(); toggleNav(P); }
+      else if (m.do === 'rail') { if (app._wsRailGo && app._wsRailGo(m.n)) e.preventDefault(); }
       else if (m.do === 'inspector') { e.preventDefault(); toggleInspector(P); }
       else if (m.do === 'bottom-tab') { e.preventDefault(); chordUntil = 0; P.patchView('bottom', app.state.tab, { tab: m.tab }); P.patch('bottom', { open: true }); }
       else if (m.do === 'insp-tab') { e.preventDefault(); P.patchView('insp', app.state.tab, { tab: m.tab }); P.patch('insp', { open: true, folded: false }); }

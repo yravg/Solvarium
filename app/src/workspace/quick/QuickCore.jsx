@@ -10,6 +10,7 @@ import './quick.css';
 import { tr } from '../../i18n/index.js';
 import '../../i18n/ws/w3reg.js';
 import LazyBoundary from '../../views/LazyBoundary.jsx';
+import { bestEffort } from '../../util/safe.js';
 import { getQuick } from '../logic/quick.js';
 import { buildCommands, stateOf } from '../logic/commands.js';
 import * as K from '../logic/keys.js';
@@ -92,6 +93,7 @@ export default function QuickAccess({ app, v }) {
       if (s.open && !OVERLAY_KEYS.includes(combo)) return; // an overlay owns the keyboard
       if (s.menu) return;
       if (K.isShellKey(combo) && combo !== 'Alt+Left' && combo !== 'Alt+Right') return; // the window host owns it
+      if (document.querySelector('[data-pin-combo="' + combo + '"]') && !(e.target && e.target.closest && e.target.closest('[data-testid="f24"]'))) return; // a pinned Quick button owns its key (QuickPins.jsx): Alt+C, Alt+T, Alt+M, Ctrl+E
       if (matchPanelKey(e)) return; // the panel keys (Alt+1..9, Alt+I, Ctrl+J, Alt+Shift+letter) belong to the shell (shell/keys.js)
       if (!/\+/.test(combo) && combo.length === 1 && combo !== '?') return; // plain typing
       const typing = K.isTypingTarget(e.target);
@@ -218,11 +220,16 @@ export default function QuickAccess({ app, v }) {
   useEffect(() => {
     // only on a workspace with nothing open: a role change in a busy workspace locks the layout (above) but moves nothing
     if (!ready || effRole !== 'viewer' || Object.keys((app.state.ws && app.state.ws.wins) || {}).length) return;
-    let done = false; try { done = !!sessionStorage.getItem('airl.ws.U09.viewer'); sessionStorage.setItem('airl.ws.U09.viewer', '1'); } catch { /* no session storage: apply once per mount */ }
+    let done = false; try { done = !!sessionStorage.getItem('airl.ws.U09.viewer'); sessionStorage.setItem('airl.ws.U09.viewer', '1'); } catch (e) { bestEffort('no session storage: apply once per mount')(e); }
     if (!done && app.wsApi().prefs('U09').get('active', null) !== 'viewer') applyBuiltin(app, 'viewer');
   }, [ready, effRole]);
 
   const { tip } = useDiscover({ app, build, keymap, platform, ready, qs });
+  useEffect(() => { // the first-run tip lives in the tooltip of Search (the mock has no tip pill in the strip)
+    const b = document.querySelector('[data-testid="hdr-search"]'); if (!b) return;
+    const base = tr('ws.hdr.search_title');
+    b.title = tip ? base + ' · ' + tr('ws.dc.tip_' + tip.id, { key: tip.key ? K.formatCombo(tip.key) : '' }) : base;
+  });
 
   if (!ready) return null;
   const prefs = app.wsApi().prefs('U06');

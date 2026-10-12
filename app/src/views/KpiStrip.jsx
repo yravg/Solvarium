@@ -11,7 +11,7 @@ export function StartDate({ v }) {
   return (
     <span className="start-date" style={{ position: 'relative' }}>
       <span className="k">{tr('kpistrip.project_start')}</span>
-      <button type="button" className="kpi-date" onClick={openPicker} title={tr('kpistrip.change_the_project_start_date')}>{v.startLabel} {'▾'}</button>
+      <button type="button" className="kpi-date" onClick={openPicker} title={tr('kpistrip.change_the_project_start_date')}>{v.startLabel}</button>
       <input ref={dateRef} type="date" value={v.startDate} onChange={v.onStartDate} tabIndex={-1} aria-hidden="true" aria-label={tr('kpistrip.change_the_project_start_date')} className="kpi-date-input" />
     </span>
   );

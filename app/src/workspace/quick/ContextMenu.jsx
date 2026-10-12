@@ -67,7 +67,7 @@ export default function ContextMenu({ menu, onClose, onDone }) {
   // one object per opened submenu: a new object on every render would re-run its layout effect and pull focus back to the menu box
   const subMenu = React.useMemo(() => (subOf && subOf.sub ? { x: sub.x, y: sub.y, flipX: sub.flipX, items: subOf.sub, label: subOf.label, testid: subOf.subTestid, nested: true, scroll: true } : null), [sub, subOf]);
   return (
-    <div ref={ref} className="wq-cm" role="menu" tabIndex={-1} data-testid={menu.testid || 'wq-cm'} aria-label={menu.title || menu.label || undefined} style={menu.scroll ? { left: pos.x, top: pos.y, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' } : { left: pos.x, top: pos.y }} onKeyDown={onKey} onContextMenu={e => e.preventDefault()}>
+    <div ref={ref} className="wq-cm" role="menu" tabIndex={-1} data-testid={menu.testid || 'wq-cm'} aria-label={menu.title || menu.label || undefined} style={{ left: pos.x, top: pos.y, ...(menu.scroll ? { maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' } : null), ...(menu.width ? { width: menu.width } : null) }} onKeyDown={onKey} onContextMenu={e => e.preventDefault()}>
       {menu.title ? <div className="wq-cm-title" data-testid="wq-cm-title">{menu.title}</div> : null}
       {menu.items.map((it, i) => it.type === 'head'
         ? <div key={'h' + i} className="wq-cm-head" role="presentation">{it.title}</div>

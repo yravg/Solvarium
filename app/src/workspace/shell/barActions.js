@@ -17,7 +17,23 @@ export function runAct(app, act, o = {}) {
     case 'tab': return app.setState({ tab: act.tab, menu: null });
     case 'sub': return app.setState(s => ({ tab: act.tab, menu: null, sub: { ...s.sub, [act.tab]: act.sub } }));
     case 'gantt-view': return app.setState(s => ({ tab: 'gantt', menu: null, gantt: { ...(s.gantt || {}), view: act.view } }));
+    case 'gantt-dd': app.setState({ tab: 'gantt', menu: null }); return app.gtSet && app.gtSet('zoom', 'fromDD'); // the Gantt's "from data date" view
     case 'calc': return import('../windows/F10Window.jsx').then(m => m.shellCalc(app.wsApi(), act.cmd, null, null));
+    case 'gantt-opts': return app.setState(s => ({ tab: 'gantt', menu: null, gtOptsOpen: !s.gtOptsOpen }));
+    case 'gantt-columns': return app.setState({ tab: 'gantt', menu: null, gtColsOpen: true }); // GanttTab opens the chooser (Spider columns in the options popover, else the Table window)
+    case 'fill-down': return app.gtFillDown && app.gtFillDown();
+    case 'gantt-panel': // the Gantt settings panel, on one of its tabs when given
+      app.setState({ tab: 'gantt', menu: null });
+      return setTimeout(() => { if (app.gtOpenPanel) app.gtOpenPanel(); if (act.tab && app.gtSetTab) app.gtSetTab(act.tab); }, 0);
+    case 'cmd': // a command of the registry: the same run and enabled check as the palette; a refused one says why
+      return import('../logic/commands.js').then(m => {
+        const c = m.buildCommands({ app, features: [], views: [], role: app.wsRole ? app.wsRole() : 'planner' }).find(x => x.id === act.id);
+        const why = c && c.enabled ? c.enabled(app) : null;
+        if (!c || !c.run) return null;
+        if (why) { app.wsToast(tr('ws.rb.cmd_off', { name: c.label, why })); return null; }
+        return c.run(app);
+      });
+    case 'export': return app.setState(st => ({ exportOpen: !st.exportOpen })); // the header's Export menu
     case 'undo': return app.undo && app.undo();
     case 'redo': return app.redo && app.redo();
     case 'save': {

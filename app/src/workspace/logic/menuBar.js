@@ -55,6 +55,7 @@ export function buildMenuBar(ctx) {
       { key: 'gv:res', label: t('ws.bar.gantt_res'), act: { do: 'gantt-view', view: 'res' } },
       { key: 'gv:tl', label: t('ws.bar.gantt_tl'), act: { do: 'gantt-view', view: 'tl' } },
       sep(m.feature('F07')), m.feature('F06'), m.feature('F22'), m.feature('F52'),
+      sep({ key: 'gtopts', label: t('ws.rb.c_gtopts'), act: { do: 'gantt-opts' } }),
     ],
     action: [
       { key: 'undo', label: t('ws.bar.undo'), hint: 'Ctrl+Z', act: { do: 'undo' }, ...m.undo() },

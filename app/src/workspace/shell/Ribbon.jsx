@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../../i18n/index.js';
 import * as HN from '../logic/headerNav.js';
-import { ribbonModel, fuseStrip, barOrder, moveBar, dropEdge } from '../logic/ribbon.js';
+import { ribbonModel, fuseStrip, barOrder, moveBar, dropEdge, ribbonGroup, tbId, maintainOn, toolbarBars } from '../logic/ribbon.js';
 import { G } from './glyphs.jsx';
 import { dockItems } from '../logic/menuBar.js';
 import { runAct, itemClick } from './barActions.js';
@@ -12,6 +12,7 @@ import { usePinMenu } from './QuickPins.jsx';
 import { useBar, Pop } from './ShellBar.jsx';
 import { LayoutChip } from '../ShellChrome.jsx';
 import { LayoutMenu } from './HeaderNav.jsx';
+import ToolbarList from './ToolbarList.jsx';
 import UndoMenu from '../../views/UndoMenu.jsx';
 import { StartDate } from '../../views/KpiStrip.jsx';
 import { useFuse } from '../logic/fusePref.js';
@@ -20,23 +21,23 @@ import { getPanels } from '../logic/panels.js';
 import { menusDropdown } from '../logic/ribbonMenus.js';
 import { reportsGroup } from '../logic/reportsMenu.js';
 import ContextMenu from '../quick/ContextMenu.jsx';
+import { getQuick } from '../logic/quick.js';
+import { ProfileChip } from '../../views/SpiderBits.jsx';
 
-// The group whose ribbon shows: the one picked on the tab row (valid while you stay on that screen), else the active screen's group.
-export const ribbonGroup = (app) => {
-  const r = app.state.ribbonGrp, cur = app.state.tab;
-  return r && r.tab === cur ? r.g : HN.groupOf(cur) || 'plan';
-};
+// The open group, the ribbon context and the toolbars the ribbon shows: with Maintain (default in Ribbon mode) the toolbars of every group, as Primavera P6.
+export function ribbonBars(app, m, tabs, rp) {
+  const gid = ribbonGroup(app), base = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner' };
+  const ctx = { ...base, tab: app.state.tab, sub: app.state.sub };
+  return { gid, ctx, bars: toolbarBars(gid, ctx, tabs, maintainOn(rp)) };
+}
 
 const IC = {
   cpm: 'cpm', level: 'level', peaks: 'peaks', costs: 'dollar', opt: 'spark', reset: 'history', gantt: 'gantt', tl: 'clock', sim: 'play',
   res: 'users', proj: 'folder', dash: 'bars', data: 'doc', drag: 'trend', valid: 'check', cmp: 'sort', mc: 'shield', ag: 'spark', mod: 'sliders',
-  how: 'help', rep: 'doc', lay: 'views', und: 'undo', rdo: 'redo', save: 'save', dock: 'panes', all: 'layers', fx: 'clip', m_project: 'folder',
-  m_gantt: 'gantt', m_action: 'flag', m_filter: 'filter', m_calc: 'calc', m_view: 'eye', m_window: 'panes', m_help: 'help', feat: 'layers',
+  how: 'help', rep: 'doc', lay: 'views', und: 'undo', rdo: 'redo', save: 'save', dock: 'panes', all: 'layers', fx: 'clip', m_project: 'tag',
+  m_gantt: 'gantt', m_action: 'flag', m_filter: 'filter', m_calc: 'calc', m_view: 'eye', m_window: 'max', m_help: 'info', feat: 'layers',
 };
-const Ico = ({ n, s = 18 }) => <G n={IC[n] || 'clip'} s={s} />;
-
-// the tiles' dark-on-cream value colours, lightened for the dark row (the neutral dark ink takes the row's default)
-const KC = { '#2F6B4F': '#8FD6B0', '#B4451F': '#FFA27F', '#C88A2D': '#E9B866', '#D9482B': '#FF8A6B' };
+const Ico = ({ n, s = 18 }) => <G n={IC[n] || n} s={s} />;
 
 // UX-09: short chip labels (DUR, COST, OVERLOAD, Δ CPM, FINISH); the full label stays in the tooltip and the accessible name
 const KSHORT = { dur: 'ws.rvux.kpi_dur', cost: 'ws.rvux.kpi_cost', over: 'ws.rvux.kpi_over', cpm: 'ws.rvux.kpi_cpm', finish: 'ws.rvux.kpi_finish', crash: 'ws.rvux.kpi_crash' };
@@ -45,8 +46,8 @@ export function KpiChips({ v }) {
   return (
     <div className="kpis kpis-chips" data-testid="kpi-chips">
       {v.kpis.map(k => (
-        <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + (k.p6 ? ' · ' + k.p6.text : '') + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
-          <span className="k">{KSHORT[k.key] ? tr(KSHORT[k.key]) : k.label}</span><span className="v" style={KC[k.color] ? { color: KC[k.color] } : undefined}>{k.value}<small>{k.unit}</small></span>
+        <button type="button" key={k.key} className={'kc' + (k.action ? ' next' : '') + (k.key === 'over' && +k.value > 0 ? ' warn' : '')} data-testid={'kpi-' + k.key} aria-label={k.label + ': ' + k.value + (k.unit || '')} title={k.label + ' · ' + k.sub + (k.p6 ? ' · ' + k.p6.text : '') + (k.action ? ' · ' + tr('ws.rb.next_step') + ': ' + k.action.label : '')} onClick={k.onClick}>
+          <span className="k">{KSHORT[k.key] ? tr(KSHORT[k.key]) : k.label}</span><span className="v">{k.value}{k.unit ? ' ' + k.unit : ''}</span>
           {k.p6 ? <span className="v" data-testid={'kpi-' + k.key + '-p6'} data-differs={k.p6.differs ? '1' : '0'} style={{ fontSize: '0.72em', fontWeight: 600, color: k.p6.differs ? '#F2B38F' : undefined, marginInlineStart: 6 }}>{k.p6.short}</span> : null}
         </button>
       ))}
@@ -65,6 +66,12 @@ export function GroupTabs({ app, v, tabs }) {
     const next = HN.groupPick(gid, app.state.tab, last);
     app.setState({ ribbonGrp: { g: next.g, tab: next.tab }, menu: null, exportOpen: false, twOpen: false });
     if (next.tab !== app.state.tab && tabs[next.tab]) tabs[next.tab].onClick();
+    // Maintain: the ribbon keeps its groups; the tab marks its own, and opens the overflow list when they sit behind it
+    if (maintainOn(rp)) setTimeout(() => {
+      if (document.querySelector('.ribbon .tbx[data-gid="' + next.g + '"]')) return;
+      const o = document.querySelector('[data-testid="rb-overflow"]');
+      if (o && o.getAttribute('aria-expanded') !== 'true') o.click();
+    }, 60);
   };
   const key = (e) => {
     const row = [...e.currentTarget.closest('.hdr-groups').querySelectorAll('button.grp')], i = row.indexOf(e.currentTarget);
@@ -95,48 +102,58 @@ export function GroupTabs({ app, v, tabs }) {
   );
 }
 
-// Ribbon / Icons and the fold, after the status chips (the mock's tab row: groups, chips, then the switch).
+// Controls: the shortcut overlay (every bound control and key of the app, by area, searchable) -- the closest live thing to the mock's control sheet.
+export function RibbonControls() {
+  return <button type="button" className="gtab rb-controls" data-testid="rb-controls" title={tr('ws.rb.controls_tip')} aria-label={tr('ws.rb.controls_tip')} onClick={() => getQuick().toggle('overlay')}><G n="clip" s={14} /> {tr('ws.rb.c_controls')}</button>;
+}
+
+// Ribbon | Icons switch (the mock's .rseg) and the fold, after the status chips and Menus (the mock's tab row order).
 export function RibbonMode() {
   const rp = useRibbonPref();
   return (
     <>
-      <span className="rb-mode" role="group" aria-label={tr('ws.rb.mode')}>
-        <button type="button" className={!rp.icons ? 'on' : ''} data-testid="rb-mode-ribbon" aria-pressed={!rp.icons ? 'true' : 'false'} title={tr('ws.rb.mode_ribbon_tip')} onClick={() => setRibbon({ icons: false })}>{tr('ws.rb.mode_ribbon')}</button>
-        <button type="button" className={rp.icons ? 'on' : ''} data-testid="rb-mode-icons" aria-pressed={rp.icons ? 'true' : 'false'} title={tr('ws.rb.mode_icons_tip')} onClick={() => setRibbon({ icons: true, collapsed: false })}>{tr('ws.rb.mode_icons')}</button>
-      </span>
+      <div className="rb-seg" role="group" aria-label={tr('ws.rb.style')} title={tr('ws.rb.mode')} data-testid="rb-seg">
+        {[['ribbon', false], ['icons', true]].map(([k, ic]) => (
+          <button type="button" key={k} className={rp.icons === ic ? 'on' : ''} aria-pressed={rp.icons === ic ? 'true' : 'false'} data-testid={'rb-mode-' + k} title={tr('ws.rb.mode_' + k + '_tip')} onClick={() => setRibbon(ic ? { icons: true, collapsed: false } : { icons: false })}>{tr('ws.rb.seg_' + k)}</button>
+        ))}
+      </div>
       <button type="button" className="gtab rb-collapse" data-testid="rb-collapse" aria-pressed={rp.collapsed ? 'true' : 'false'} title={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} aria-label={rp.collapsed ? tr('ws.rb.expand') : tr('ws.rb.collapse')} onClick={() => setRibbon({ collapsed: !rp.collapsed })}><G n={rp.collapsed ? 'chevd' : 'chevu'} s={14} /></button>
     </>
   );
 }
 
 // Right side of the tab row: project start (the KPI date picker), status, stages, calculation stamp, workspace layout and header layout options.
-export function MetaBar({ app, v }) {
+export function MetaBar({ app, v, m, tabs }) {
+  const rp = useRibbonPref();
   return (
     <div className="hdr-meta">
       <StartDate v={v} />
-      <span className="sep" />
-      <span className="st" data-testid="hdr-status" title={v.refChip || v.engineStatus} style={{ background: v.statusBg, color: v.statusColor }}>{v.statusText}</span>
-      {v.replaying && !v.simVisible ? <button type="button" className="st" data-testid="hdr-skip-replay" onClick={v.onSkipPhase} style={{ cursor: 'pointer', border: 'none' }}>{tr('shell.level_skip')}</button> : null}
-      {v.stages.length ? (
-        <span className="stages" data-testid="stages">
-          {v.stages.map((g, i) => <React.Fragment key={g.key}>{i ? <span className="arr">{'→'}</span> : null}<span className={g.on ? 'on' : g.done ? 'done' : ''}>{g.label}</span></React.Fragment>)}
+      <span className="st tchip" data-testid="hdr-status" title={v.refChip || v.engineStatus}>{v.statusText}</span>
+      {v.replaying && !v.simVisible ? <button type="button" className="st tchip" data-testid="hdr-skip-replay" onClick={v.onSkipPhase}>{tr('shell.level_skip')}</button> : null}
+      {v.stages.length > 1 ? (
+        <span className="stages tchip" data-testid="stages">
+          {v.stages.slice(1).map((g, i) => <React.Fragment key={g.key}>{i ? <span className="arr">{'·'}</span> : null}<span className={g.on ? 'on' : g.done ? 'done' : ''}>{g.label}</span></React.Fragment>)}
         </span>
       ) : null}
-      {v.calcStamp ? <><span className="sep" /><span className="stamp" data-testid="calc-stamp" title={v.calcStamp}>{v.calcStamp}</span></> : null}
-      <span className="sep" />
+      {v.spider ? <ProfileChip s={v.spider} open={v.calcOpen} onToggle={v.onCalcToggle} full />
+        : v.calcStamp ? <button type="button" className="stamp tchip" data-testid="calc-stamp" title={v.calcStamp} aria-expanded={v.twOpen ? 'true' : 'false'} onClick={v.onTwToggle}>{v.calcStamp}</button> : null}
       {app && app.wsOpen ? <LayoutChip app={app} /> : null}
-      {app && app.wsOpen ? <LayoutMenu app={app} iconOnly /> : null}
+      {app && app.wsOpen ? <LayoutMenu app={app} iconOnly getBars={m ? () => ribbonBars(app, m, tabs, rp).bars : null} /> : null}
     </div>
   );
 }
+
+// the mock's short(): a visible label of up to 10 characters stays, a longer one keeps its first word (title and aria-label keep the full name)
+const SHORT = { 'Schedule (CPM)': 'CPM', 'Calculation options': 'Options', 'Bar styles': 'Bars', 'Network logic': 'Logic', 'Monte Carlo': 'Simulate', 'Add activity': 'Add', 'Open project': 'Open', 'Critical path': 'Critical', 'Back to CPM': 'Back', 'Group and sort': 'Group', 'Link activities': 'Link', 'Unlink activities': 'Unlink', 'Level resources': 'Level', 'DCMA 14-point': 'DCMA', 'DCMA check': 'DCMA', 'Calculation log': 'Log', 'Activity codes': 'Codes' };
+const short = (l) => (typeof l !== 'string' ? l : SHORT[l] || (l.length <= 10 ? l : l.split(/[ ,·]/)[0]));
 
 function Cmd({ it, app, tabs, dis, m }) {
   if (it.rows) {
     const k = 'rb:' + it.key, open = m.open === k;
     return (
       <React.Fragment>
-        <button type="button" ref={el => { m.refs.current[k] = el; }} className={'cmd rb-cmd rb-sub' + (open ? ' on' : '')} data-testid={it.testid} title={it.tip} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>
-          <Ico n={it.icon} /><span>{it.label} {'▾'}</span>
+        <button type="button" ref={el => { m.refs.current[k] = el; }} className={'cmd rb-cmd rb-sub' + (open ? ' on' : '')} data-testid={it.testid} title={it.tip} aria-label={it.label} aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'} onClick={() => m.toggle(k)}>
+          <Ico n={it.icon} /><span>{short(it.label)}</span>
         </button>
         {open ? <Pop anchor={{ current: m.refs.current[k] }} items={it.rows} onPick={m.pick} onClose={m.close} testid={'rb-menu-' + it.key} width={250} /> : null}
       </React.Fragment>
@@ -144,8 +161,8 @@ function Cmd({ it, app, tabs, dis, m }) {
   }
   const click = itemClick(it, app, tabs);
   return (
-    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '')} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} disabled={it.disabled || dis} title={it.disabled ? it.reason : it.tip} onClick={click}>
-      <Ico n={it.icon} /><span>{it.label}</span>{it.hint ? <kbd>{it.hint}</kbd> : null}
+    <button type="button" className={'cmd rb-cmd' + (it.on ? ' on' : '')} data-testid={it.testid} data-pin={it.key.startsWith('sub:') ? undefined : it.key} aria-selected={it.on ? 'true' : undefined} aria-current={it.on ? 'page' : undefined} disabled={it.disabled || dis} title={it.disabled ? it.reason : it.tip} aria-label={it.label} onClick={click}>
+      <Ico n={it.icon} /><span>{short(it.label)}</span>{it.hint ? <kbd>{it.hint}</kbd> : null}
     </button>
   );
 }
@@ -153,12 +170,12 @@ function Cmd({ it, app, tabs, dis, m }) {
 // T-02-08 (UX-12): the 11 classic menus (and the group's Features submenu) behind ONE '☰ Menus' button. The dropdown is the shared
 // keyboard menu (quick/ContextMenu.jsx): Enter / Space / Down open it, arrows walk the menus and their submenus, Esc closes and gives
 // focus back to the button. Entries keep their bar-* test ids and run through the same pick -> runAct path.
-function MenusButton({ m, featItem }) {
+function MenusButton({ m, feat }) {
   const btn = React.useRef(null), open = m.open === 'rb:menus';
   const menu = React.useMemo(() => {
     if (!open || !btn.current) return null;
     const r = btn.current.getBoundingClientRect();
-    return { x: Math.max(8, r.right - 250), y: r.bottom + 2, items: menusDropdown(m.bar, featItem, m.pick, reportsGroup({ t: tr, features: (m.ctx && m.ctx.features) || new Map(), role: (m.ctx && m.ctx.role) || 'planner', pick: (act) => m.pick({ act }) })), label: tr('ws.rb.menus_aria'), testid: 'rb-menus-menu', anchor: btn.current };
+    return { x: Math.max(8, r.right - 250), y: r.bottom + 2, items: menusDropdown(m.bar, feat(), m.pick, reportsGroup({ t: tr, features: (m.ctx && m.ctx.features) || new Map(), role: (m.ctx && m.ctx.role) || 'planner', pick: (act) => m.pick({ act }) })), label: tr('ws.rb.menus_aria'), title: tr('ws.rb.menus_hd'), testid: 'rb-menus-menu', anchor: btn.current };
   }, [open]); // built when it opens: a re-render of the ribbon never moves focus out of the open menu
   const key = (e) => { if ((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') && !open) { e.preventDefault(); m.toggle('rb:menus'); } };
   return (
@@ -171,24 +188,62 @@ function MenusButton({ m, featItem }) {
   );
 }
 
-// `extra` = the conditional project chips (parity, profile, units, playback, version ...) that sit at the end of the ribbon.
-// Icons mode: every group is its own toolbar (Primavera), dragged by the grip, with a chevron to hide buttons and a Toolbars list to hide groups.
-function IconBars({ app, tabs, m, ctx, rp, special, gid }) {
+// The Menus button at the right of the tab row (it stays when the ribbon is folded); › hides it, ‹ brings it back.
+export function RibbonMenus({ app, m, tabs }) {
+  const rp = useRibbonPref();
+  if (!m.ready) return null;
+  if (rp.menusHidden) return <button type="button" className="gtab rb-menus-show" data-testid="rb-menus-show" title={tr('ws.rb.menus_show')} aria-label={tr('ws.rb.menus_show')} onClick={() => setRibbon({ menusHidden: false })}>{'‹'} {tr('ws.rb.c_menus')}</button>;
+  return (
+    <>
+      <MenusButton m={m} feat={() => ribbonModel(ribbonGroup(app), { ...m.ctx, tab: app.state.tab, sub: app.state.sub }, tabs).featItem} />
+      <button type="button" className="gtab rb-menus-hide" data-testid="rb-menus-hide" title={tr('ws.rb.menus_hide')} aria-label={tr('ws.rb.menus_hide')} onClick={() => setRibbon({ menusHidden: true })}>{'›'}</button>
+    </>
+  );
+}
+
+// Every cluster of the open group is its own toolbar: a grip (drag to reorder, drop on a screen edge to dock), the buttons and a caret that adds or
+// removes buttons. Ribbon mode labels the buttons and names the toolbar under them; Icons mode is 26 px icons. A toolbar id is group.cluster
+// ('schedule.calc'); Edit is one toolbar for every group. Saved per browser (ribbonPref): order, hidden toolbars, hidden buttons, docked edges.
+// `extra` = the conditional project chips (parity, playback, version ...); the Toolbars checklist is in the Layout popover and on right-click of the ribbon.
+const barLabel = (it) => it.label || (it.special ? tr('ws.bar.' + it.key) : it.key);
+const flip = (list, k) => (list.includes(k) ? list.filter(x => x !== k) : [...list, k]);
+
+function Bars({ app, tabs, m, ctx, rp, special, gid, bars, extra }) {
   const [menu, setMenu] = React.useState(null);
   const [hosts, setHosts] = React.useState(null);
+  const [ctxMenu, setCtxMenu] = React.useState(null); // Icons mode: the project chips beyond the calculation profile sit behind one button
   React.useLayoutEffect(() => {
     const q = (edge) => document.querySelector('[data-edge="' + edge + '"]');
     const next = { left: q('left'), right: q('right'), bottom: q('bottom') };
     if (next.left && next.right && next.bottom) setHosts(next);
   }, []);
-  const order = barOrder(rp.order), edges = rp.edges || {}, shown = order.filter(id => !rp.hidden.includes(id) && !edges[id] && (id === gid || id === 'edit'));
-  const itemsOf = (gid) => (gid === 'edit' ? ribbonModel('schedule', ctx, tabs).filter(c => c.id === 'edit') : ribbonModel(gid, ctx, tabs).filter(c => c.id !== 'edit')).flatMap(c => c.items);
+  const maintain = maintainOn(rp), edges = rp.edges || {}, ids = bars.map(b => b.id);
+  const order = barOrder(rp.order, ids), shown = order.filter(id => !rp.hidden.includes(id) && !edges[id]);
+  // Maintain: at most two rows of toolbars, the rest behind the » button. lim = how many fit (null = measuring)
+  const [lim, setLim] = React.useState(null), [vw, setVw] = React.useState(() => (typeof window === 'undefined' ? 0 : window.innerWidth));
+  React.useEffect(() => { const f = () => setVw(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const sig = maintain + '|' + vw + '|' + rp.icons + '|' + shown.map(id => id + ':' + (bars.find(b => b.id === id) || { c: { items: [] } }).c.items.length).join();
+  React.useLayoutEffect(() => { setLim(null); }, [sig]);
+  React.useLayoutEffect(() => {
+    if (!maintain || lim !== null) return;
+    const box = document.querySelector('[data-testid="ribbon"]');
+    if (!box) return;
+    const els = [...box.querySelectorAll(':scope > .tbx')];
+    let cut = -1, rows = 1; // a new row starts where a toolbar sits left of (or at) the one before it
+    els.forEach((el, i) => { if (i && el.offsetLeft <= els[i - 1].offsetLeft) rows++; if (rows > 2 && cut < 0) cut = i; });
+    setLim(cut < 0 ? els.length : Math.max(1, cut - 1)); // one more goes behind », so the button itself never opens a third row
+  }, [lim, sig]);
+  const inlineIds = maintain && lim !== null ? shown.slice(0, lim) : shown, restIds = shown.slice(inlineIds.length);
+  // a docked toolbar of another group still shows on its edge: its cluster comes from that group's model
+  const byId = new Map([...(Object.keys(edges).length ? HN.GROUPS.flatMap(g => ribbonModel(g.id, ctx, tabs).map(c => ({ id: tbId(g.id, c), gid: g.id, c }))) : []), ...bars].map(b => [b.id, b]));
   const drag = (id) => (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    const box = document.querySelector('.ribbon.icons') || e.currentTarget.closest('.ribbon');
+    const box = document.querySelector('.ribbon'), me = e.currentTarget.closest('.tbx');
     if (!box) return;
+    if (me) me.classList.add('dragging');
     let tgt = null, after = false;
+    const clear = () => box.querySelectorAll('.tbx').forEach(x => x.classList.remove('drop-before', 'drop-after'));
     const mv = (ev) => {
       let best = null, bd = 1e12;
       box.querySelectorAll('.tbx').forEach(x => {
@@ -196,69 +251,108 @@ function IconBars({ app, tabs, m, ctx, rp, special, gid }) {
         const r = x.getBoundingClientRect(), dx = ev.clientX < r.left ? r.left - ev.clientX : ev.clientX > r.right ? ev.clientX - r.right : 0, dy = ev.clientY < r.top ? r.top - ev.clientY : ev.clientY > r.bottom ? ev.clientY - r.bottom : 0, d = dx * dx + dy * dy * 4;
         if (d < bd) { bd = d; best = x; }
       });
-      box.querySelectorAll('.tbx').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+      clear();
       if (!best) { tgt = null; return; }
       tgt = best.dataset.tb; const r = best.getBoundingClientRect(); after = ev.clientX > r.left + r.width / 2; best.classList.add(after ? 'drop-after' : 'drop-before');
     };
     const up = (ev) => {
       window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
-      box.querySelectorAll('.tbx').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+      clear(); if (me) me.classList.remove('dragging');
       const edge = dropEdge({ x: ev.clientX, y: ev.clientY }, box.getBoundingClientRect(), window.innerWidth);
       const next = { ...edges };
       if (edge) { next[id] = edge; setRibbon({ edges: next }); return; }
       if (next[id]) delete next[id];
-      if (tgt) setRibbon({ order: moveBar(rp.order, id, tgt, after), edges: next });
+      if (tgt) { const o = moveBar(rp.order, id, tgt, after, ids); setRibbon({ order: [...o, ...rp.order.filter(x => !o.includes(x))], edges: next }); }
       else if (edges[id]) setRibbon({ edges: next });
     };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   };
   React.useEffect(() => {
     if (!menu) return undefined;
-    const away = (e) => { if (!e.target.closest || !e.target.closest('.rb-tb-pop, .tbd')) setMenu(null); };
+    const away = (e) => { if (!e.target.closest || !e.target.closest('.rb-tb-pop, .rb-ov-pop, .tbd, .pop, [role=menu]')) setMenu(null); };
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
   }, [menu]);
+  React.useEffect(() => {
+    if (!ctxMenu) return undefined;
+    const away = (e) => { if (!e.target.closest || !e.target.closest('.rb-ctx-pop, .rb-more, .export-menu, .pop')) setCtxMenu(null); };
+    const esc = (e) => { if (e.key === 'Escape') setCtxMenu(null); };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [ctxMenu]);
+  const chips = extra || [], inline = rp.icons ? chips.filter(e => e.key === 'profile' || e.key === 'ver') : chips, more = rp.icons ? chips.filter(e => e.key !== 'profile' && e.key !== 'ver') : [];
   const seen = new Set();
-  const rows = menu && menu.id !== 'all' ? itemsOf(menu.id) : [];
+  const openAt = (key) => (e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === key ? null : { id: key, x: r.left, y: r.bottom + 4 }); };
+  const bar = (b, edge) => {
+    const items = b.c.items.filter(it => !rp.off.includes(b.id + '|' + it.key) && (edge || it.special || (!seen.has(it.key) && seen.add(it.key))));
+    return (
+      <div className={'tbx' + (b.c.id === 'subs' ? ' rb-cl-subs' : '') + (maintain && b.gid === gid ? ' grp-cur' : '')} key={b.id} data-tb={b.id} data-gid={b.gid} data-testid={(edge ? 'rb-edge-tb-' : 'rb-tb-') + b.id.replace('.', '-')}>
+        <span className="grip" title={tr('ws.rb.drag', { name: b.c.label })} onPointerDown={drag(b.id)} />
+        <div className="tb-col">
+          <div className="rb-items">{items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />))}</div>
+          {rp.icons || edge ? null : <div className="cl">{b.c.label}</div>}
+        </div>
+        {edge ? null : <button type="button" className={'tbd' + (menu && menu.id === b.id ? ' on' : '')} data-testid={'rb-tb-menu-' + b.id.replace('.', '-')} title={tr('ws.rb.buttons')} aria-label={tr('ws.rb.buttons')} aria-haspopup="menu" aria-expanded={menu && menu.id === b.id ? 'true' : 'false'} onClick={openAt(b.id)}><G n="chevd" s={10} /></button>}
+      </div>
+    );
+  };
+  const cur = menu && menu.id !== 'overflow' ? byId.get(menu.id) : null;
   return (
     <>
-      {shown.map(gid => {
-        const items = itemsOf(gid).filter(it => { const k = gid + '|' + it.key; if (rp.off.includes(k) || seen.has(it.key)) return false; seen.add(it.key); return true; });
-        return (
-          <div className="tbx" key={gid} data-tb={gid} data-testid={'rb-tb-' + gid}>
-            <span className="grip" title={tr('ws.rb.drag', { name: gid === 'edit' ? tr('ws.rb.c_edit') : tr('ws.hdr.g_' + gid) })} onPointerDown={drag(gid)} />
-            {items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />))}
-            <button type="button" className={'tbd' + (menu && menu.id === gid ? ' on' : '')} data-testid={'rb-tb-menu-' + gid} title={tr('ws.rb.buttons')} aria-label={tr('ws.rb.buttons')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === gid ? null : { id: gid, x: r.left, y: r.bottom + 4 }); }}><G n="chevd" s={10} /></button>
-          </div>
-        );
-      })}
-      <button type="button" className={'tbd all' + (menu && menu.id === 'all' ? ' on' : '')} data-testid="rb-toolbars" title={tr('ws.rb.toolbars')} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu && menu.id === 'all' ? null : { id: 'all', x: r.left, y: r.bottom + 4 }); }}><G n="sliders" s={14} />{tr('ws.rb.toolbars')} <G n="chevd" s={10} /></button>
-      {menu ? createPortal(
-        <div className="export-menu rb-tb-pop" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.min(menu.x, window.innerWidth - 240), top: menu.y, zIndex: 80, maxHeight: 360, overflow: 'auto' }}>
-          {(menu.id === 'all' ? order.map(id => ({ k: id, label: id === 'edit' ? tr('ws.rb.c_edit') : tr('ws.hdr.g_' + id), on: !rp.hidden.includes(id) })) : rows.map(it => ({ k: menu.id + '|' + it.key, label: it.label || it.key, on: !rp.off.includes(menu.id + '|' + it.key) }))).map(r => (
-            <button type="button" role="menuitem" key={r.k} className="export-item" data-testid={'rb-tb-item-' + r.k.replace(/[^a-z0-9]+/gi, '-')} onClick={() => (menu.id === 'all' ? setRibbon({ hidden: r.on ? [...rp.hidden, r.k] : rp.hidden.filter(x => x !== r.k) }) : setRibbon({ off: r.on ? [...rp.off, r.k] : rp.off.filter(x => x !== r.k) }))}>{r.on ? '✓ ' : ''}{r.label}</button>
-          ))}
+      {inlineIds.map(id => bar(byId.get(id), false))}
+      {restIds.length ? <button type="button" className={'tbd all rb-overflow' + (menu && menu.id === 'overflow' ? ' on' : '')} data-testid="rb-overflow" title={tr('ws.rb.more_rows')} aria-label={tr('ws.rb.more_rows')} aria-haspopup="dialog" aria-expanded={menu && menu.id === 'overflow' ? 'true' : 'false'} onClick={openAt('overflow')}><G n="chevr" s={12} /> {restIds.length}</button> : null}
+      <div className="rb-sp" />
+      {chips.length ? (
+        <div className="rb-ctx" data-testid="rb-cl-context">
+          {inline}
+          {more.length ? <button type="button" className={'tbd all rb-more' + (ctxMenu ? ' on' : '')} data-testid="rb-ctx-more" title={tr('ws.rb.chips_tip')} aria-label={tr('ws.rb.chips_tip')} aria-haspopup="dialog" aria-expanded={ctxMenu ? 'true' : 'false'} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setCtxMenu(ctxMenu ? null : { right: Math.max(8, window.innerWidth - r.right), top: r.bottom + 4 }); }}>{tr('ws.rb.chips')} <G n="chevd" s={10} /></button> : null}
+        </div>
+      ) : null}
+      {ctxMenu ? createPortal(<div className="rb-ctx-pop" role="dialog" data-testid="rb-ctx-pop" aria-label={tr('ws.rb.chips_tip')} style={{ position: 'fixed', right: ctxMenu.right, top: ctxMenu.top, zIndex: 80 }}>{more}</div>, document.body) : null}
+      {menu && menu.id === 'overflow' ? createPortal(
+        <div className="ribbon rb-ov-pop" role="dialog" aria-label={tr('ws.rb.more_rows')} data-testid="rb-overflow-pop" style={{ position: 'fixed', right: 8, top: menu.y, zIndex: 80 }}>
+          {restIds.map(id => bar(byId.get(id), false))}
+        </div>, document.body) : null}
+      {cur ? createPortal(
+        <div className="export-menu rb-tb-pop" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.max(8, Math.min(menu.x, window.innerWidth - 330)), top: menu.y, zIndex: 80, maxHeight: 380, overflow: 'auto' }}>
+          <>
+              <div className="menu-hd">{tr('ws.rb.tb_buttons')}</div>
+              {cur.c.items.map(it => { const k = cur.id + '|' + it.key, on = !rp.off.includes(k); return (
+                <button type="button" role="menuitemcheckbox" aria-checked={on ? 'true' : 'false'} key={it.key} className="export-item rb-tb-row" data-testid={'rb-tb-item-' + k.replace(/[^a-z0-9]+/gi, '-')} onClick={() => setRibbon({ off: flip(rp.off, k) })}>
+                  <span className="ck">{on ? '✓' : ''}</span>{it.icon ? <Ico n={it.icon} s={14} /> : <span className="ic0" />}<span>{barLabel(it)}</span>{it.hint ? <kbd className="rt">{it.hint}</kbd> : null}
+                </button>
+              ); })}
+              <div className="msep" />
+              <button type="button" role="menuitem" className="export-item rb-tb-row" data-testid="rb-tb-reset" onClick={() => { setRibbon({ off: rp.off.filter(x => !x.startsWith(cur.id + '|')) }); setMenu(null); }}><span className="ck" /><span>{tr('ws.rb.tb_reset')}</span></button>
+          </>
         </div>, document.body) : null}
       {hosts ? ['left', 'right', 'bottom'].map(edge => {
-        const ids = order.filter(id => edges[id] === edge && !rp.hidden.includes(id));
-        if (!ids.length) return null;
-        return createPortal(ids.map(id => {
-          const items = itemsOf(id).filter(it => !rp.off.includes(id + '|' + it.key));
-          return (
-            <div className="tbx" key={id} data-tb={id} data-testid={'rb-edge-tb-' + id}>
-              <span className="grip" title={tr('ws.rb.drag', { name: id === 'edit' ? tr('ws.rb.c_edit') : tr('ws.hdr.g_' + id) })} onPointerDown={drag(id)} />
-              {items.map(it => (it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />))}
-            </div>
-          );
-        }), hosts[edge]);
+        const list = order.concat([...byId.keys()].filter(id => !order.includes(id))).filter(id => edges[id] === edge && byId.has(id) && !rp.hidden.includes(id));
+        return list.length ? <React.Fragment key={edge}>{createPortal(list.map(id => bar(byId.get(id), true)), hosts[edge])}</React.Fragment> : null;
       }) : null}
     </>
   );
 }
 
-export function Ribbon({ app, v, tabs, extra }) {
-  const m = useBar(app, v), gid = ribbonGroup(app), ready = m.ready, fuse = useFuse(), rp = useRibbonPref();
+// The Toolbars checklist opened where you right-click the ribbon (the same list as in the Layout popover)
+function ToolbarsPop({ at, bars, rp, onClose }) {
+  React.useEffect(() => {
+    const away = (e) => { if (!e.target.closest || !e.target.closest('.rb-tb-ctx')) onClose(); };
+    const esc = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, []);
+  return createPortal(
+    <div className="export-menu rb-tb-pop rb-tb-ctx" role="menu" data-testid="rb-tb-pop" style={{ position: 'fixed', left: Math.max(8, Math.min(at.x, window.innerWidth - 330)), top: at.y, zIndex: 80, maxHeight: 380, overflow: 'auto' }}>
+      <ToolbarList bars={bars} rp={rp} withStyle onDone={onClose} />
+    </div>, document.body);
+}
+
+export function Ribbon({ app, v, tabs, extra, m }) {
+  const ready = m.ready, fuse = useFuse(), rp = useRibbonPref();
   const [pinCm, pinMenu] = usePinMenu();
+  const [tbAt, setTbAt] = React.useState(null); // right-click on the ribbon: the Toolbars checklist, as Primavera P6
+  const { gid, ctx, bars } = ribbonBars(app, m, tabs, rp);
   const slim = rp.collapsed && !rp.peek;
   React.useEffect(() => {
     if (!rp.peek) return undefined;
@@ -267,13 +361,11 @@ export function Ribbon({ app, v, tabs, extra }) {
     document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, [rp.peek]);
-  const ctx = m.ctx || { t: tr, features: new Map(), nameOf: (id) => id, role: app.wsRole ? app.wsRole() : 'planner', tab: app.state.tab };
-  const model = ribbonModel(gid, { ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs);
   const tbOf = (k) => m.tb.find(b => b.key === k) || {};
   const rd = ready && ctx.canRedo, save = tbOf('save'), dock = tbOf('dock');
   const special = (it) => {
     if (it.special === 'undo') return app ? <UndoMenu key="undo" app={app} ribbon /> : null;
-    if (it.special === 'redo') return <button key="redo" type="button" className="cmd rb-cmd" data-testid="rb-redo" disabled={!rd} title={tr('ws.bar.redo') + ' (Ctrl+Y)'} onClick={() => runAct(app, { do: 'redo' })}><G n="redo" s={18} /><span>{tr('ws.bar.redo')}</span></button>;
+    if (it.special === 'redo') return <button key="redo" type="button" className="cmd rb-cmd" data-testid="rb-redo" disabled={!rd} aria-label={tr('ws.bar.redo')} title={tr('ws.bar.redo') + ' (Ctrl+Y)'} onClick={() => runAct(app, { do: 'redo' })}><G n="redo" s={18} /><span>{tr('ws.bar.redo')}</span></button>;
     if (it.special === 'save') return <button key="save" type="button" className="cmd rb-cmd" data-testid="bar-tb-save" disabled={!ready || save.disabled} title={save.disabled ? save.reason : tr('ws.bar.save')} onClick={() => runAct(app, { do: 'save' })}><G n="save" s={18} /><span>{tr('ws.bar.save')}</span></button>;
     return (
       <React.Fragment key="dock">
@@ -285,26 +377,16 @@ export function Ribbon({ app, v, tabs, extra }) {
   return (
     <>
     {pinMenu}
-    <div className={'ribbon' + (slim ? ' slim' : '') + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={pinCm} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
-      {!slim && rp.icons ? <IconBars app={app} tabs={tabs} m={m} ctx={{ ...ctx, tab: app.state.tab, sub: app.state.sub }} rp={rp} special={special} gid={gid} /> : null}
-      {!slim && !rp.icons && model.map(c => (
-        <div className={'rb-cl rb-cl-' + c.id} key={c.id} data-testid={'rb-cl-' + c.id}>
-          <div className="rb-items">{c.items.map(it => it.special ? special(it) : <Cmd key={it.key} it={it} app={app} tabs={m.tabs} m={m} />)}</div>
-          <div className="cl">{c.label}</div>
-        </div>
-      ))}
-      {extra && !slim ? <div className="rb-cl rb-ctx" data-testid="rb-cl-context"><div className="rb-items rb-wrap">{extra}</div>{rp.icons ? null : <div className="cl">{tr('ws.rb.c_context')}</div>}</div> : null}
-      <div className="rb-sp" />
-      {ready ? (rp.menusHidden
-        ? <button type="button" className="rb-menus-show" data-testid="rb-menus-show" title={tr('ws.rb.menus_show')} aria-label={tr('ws.rb.menus_show')} onClick={() => setRibbon({ menusHidden: false })}>{'‹'} {tr('ws.rb.c_menus')}</button>
-        : <div className="rb-cl rb-menus" data-testid="rb-cl-menus"><div className="rb-items rb-menus-one"><MenusButton m={m} featItem={model.featItem} /></div><div className="cl">{tr('ws.rb.c_menus')}<button type="button" className="rb-menus-hide" data-testid="rb-menus-hide" title={tr('ws.rb.menus_hide')} aria-label={tr('ws.rb.menus_hide')} onClick={() => setRibbon({ menusHidden: true })}>{'›'}</button></div></div>) : null}
-    </div>
     {fuse ? <div className="fuse" data-testid="fuse-strip" role="navigation" aria-label={tr('ws.rb.flow_tip')} title={tr('ws.rb.flow_tip')}>
-      <span className="cl">{tr('ws.rb.flow')}</span>
+      <span className="cl">{tr('ws.v3q.fuse')}</span>
       {fuseStrip({ ...ctx, tab: app.state.tab, sub: app.state.sub }, tabs).map(it => (
         <button type="button" key={it.key} className={it.on ? 'on' : ''} aria-current={it.on ? 'page' : undefined} title={it.tip} data-testid={'fuse-' + it.key} onClick={() => runAct(app, it.act, { tabs: m.tabs })}>{it.label}</button>
       ))}
     </div> : null}
+    {slim ? null : <div className={'ribbon' + (rp.icons ? ' icons' : '')} data-testid="ribbon" data-mode={rp.icons ? 'icons' : 'ribbon'} data-group={gid} role="toolbar" aria-label={tr('ws.rb.aria', { group: tr('ws.hdr.g_' + gid) })} onContextMenu={(e) => { if (e.target.closest && e.target.closest('[data-pin]')) pinCm(e); else { e.preventDefault(); setTbAt({ x: e.clientX, y: e.clientY }); } }} onClick={(e) => { if (rp.peek && e.target.closest && e.target.closest('.rb-items .cmd:not(.rb-sub)')) setTimeout(() => setPeek(false), 0); }}>
+      <Bars app={app} tabs={tabs} m={m} ctx={ctx} rp={rp} special={special} gid={gid} bars={bars} extra={extra} />
+    </div>}
+    {tbAt ? <ToolbarsPop at={tbAt} bars={bars} rp={rp} onClose={() => setTbAt(null)} /> : null}
     </>
   );
 }

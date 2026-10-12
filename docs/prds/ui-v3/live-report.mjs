@@ -75,6 +75,16 @@ writeFileSync(new URL('./live-record.json', import.meta.url), JSON.stringify({
 const pill = (m) => m === true ? '<span class="p yes">in mock</span>' : m === false ? '<span class="p missing">missing</span>' : '<span class="p n">n/a</span>';
 const tableOf = (list) => `<table><tr><th>Kind</th><th>Label</th><th>Test id</th><th>Revealed by</th><th>Mock</th></tr>${list.map(c => `<tr><td>${esc(c.kind)}</td><td>${esc(c.label)}${c.options ? ` <span class="n">options: ${esc(c.options.slice(0, 12).join(', '))}${c.options.length > 12 ? ', ...' : ''}</span>` : ''}</td><td><code>${esc(c.testid)}</code></td><td>${esc(c.via)}</td><td>${pill(c.mock)}</td></tr>`).join('')}</table>`;
 const shellMissing = shellReal.filter(c => c.mock === false).length;
+const FRAME = [
+  { what: 'Header groups switch the screen and that group\'s toolbar', have: true },
+  { what: 'Quick strip next to the project name', have: true },
+  { what: 'Today, Planner, Reviewer and Presenting next to Quick, with a drill-down of what each opens', have: true },
+  { what: 'Left rail and Navigator: category icons, activity-details toggle, Structure and Level in the scope block, progress, critical and overload cues on each phase', have: true },
+  { what: 'Navigator and the bottom activity details sit flush, without a floating card margin', have: true },
+  { what: 'Right pane rail stays on the edge when the dock is closed, and marks the open pane', have: true },
+  { what: 'Properties and Agent stay open together on a window under about 1470 px', have: true },
+  { what: 'Dragging a toolbar off the row docks it on the left, right, or bottom edge', have: true },
+];
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Record of the live app (${esc(raw.url)})</title>
 <style>body{margin:0;font:14px/1.5 ui-sans-serif,system-ui,sans-serif;background:#f6f1e6;color:#1c2a24}main{max-width:1100px;margin:0 auto;padding:24px}a{color:#0b7f7e}h1{font-size:24px;margin:0 0 6px}h2{font-size:16px;margin:24px 0 6px}
 .meta{color:#6b6454;font-size:13px}table{border-collapse:collapse;width:100%;background:#fff;margin:6px 0 14px}th,td{border:1px solid #e0d6c2;padding:3px 8px;text-align:left;font-size:12.5px;vertical-align:top}th{background:#efe8d6}
@@ -84,6 +94,11 @@ details{background:#fff;border:1px solid #e0d6c2;border-radius:8px;margin:8px 0;
 <h1>Record of the live app</h1>
 <p>This is the reference. <code>crawl-live.mjs</code> opened ${esc(raw.url)} in a browser, visited every header group, screen, sub-screen, tab, popup, menu, rail flyout, panel and the Gantt settings, and wrote down every control it saw: ${names.length} states, ${total.n + shellReal.length} distinct controls. Crawled ${esc(raw.at)}. The crawl never clicks a control whose label sounds like it changes data (save, delete, apply, run, level, optimize ...); those are listed per screen as "not clicked". File names from the project folders are never recorded.</p>
 <p>"In mock" means the label can be reached in <code>four-panel-layout-mock.html</code> on the matching screen (<code>reach.mjs</code>). The mock redraws only the frame of most screens, so most screen content shows as missing: that is the real gap, not a counting error.</p>
+<h2>Frame checklist</h2>
+<p>This is the check against the mock frame, separate from the control crawl below. Update the list in <code>live-report.mjs</code> (<code>FRAME</code>) when a row changes.</p>
+<table class="big"><tr><th>Mock piece</th><th>App</th></tr>
+${FRAME.map(r => `<tr><td>${esc(r.what)}</td><td><span class="p ${r.have ? 'yes' : 'missing'}">${r.have ? 'in the app' : 'not yet'}</span></td></tr>`).join('')}
+</table>
 <h2>Summary</h2>
 <table class="big"><tr><th>Surface</th><th>States</th><th>Controls</th><th>Buttons</th><th>Fields</th><th>Columns</th><th>Headings</th><th>In mock</th><th>Missing</th><th>Not clicked</th></tr>
 <tr><td><b>Shell</b> (header, ribbon, rail, status bar: on every surface)</td><td></td><td>${shellReal.length}</td><td>${shellReal.filter(c => bucket(c) === 'button').length}</td><td>${shellReal.filter(c => bucket(c) === 'field').length}</td><td>${shellReal.filter(c => c.kind === 'column').length}</td><td>${shellReal.filter(c => c.kind === 'heading').length}</td><td>${shellIn}</td><td>${shellMissing}</td><td></td></tr>

@@ -23,29 +23,48 @@ await page.waitForSelector('[data-testid="hdr-quick"]');
 await page.waitForSelector('[data-testid="hdr-group-plan"]');
 
 const h0 = await hdrH(page);
+const row0 = await page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect().height)); // the header row itself; the ribbon below it follows its own fold state
 let cur = await ids(page);
-ok(cur.length >= 3 && cur.length <= 5, 'default pins drawn: ' + cur.join(', '));
-ok(cur.includes('hdr-pin-tab-gantt') && cur.includes('hdr-pin-calc-level'), 'defaults are real ribbon commands (Gantt, Level)');
+ok(JSON.stringify(cur) === JSON.stringify(['hdr-pin-cmd-insert-row', 'hdr-pin-cmd-link-selected', 'hdr-pin-cmd-critical-path', 'hdr-pin-cmd-data-date', 'hdr-pin-f-F66', 'hdr-pin-f-F47']), 'default pins are the mock six (Add, Link, Critical path, Data date, Monte Carlo, Export): ' + cur.join(', '));
 ok((await page.locator('[data-testid="hdr-pin-add"]').count()) === 1, 'dashed + button is there');
-const lbl = await page.locator('[data-testid="hdr-pin-calc-level"]').getAttribute('aria-label');
-ok(/\(.*\)/.test(lbl || ''), 'pin has an aria-label with its hotkey: ' + lbl);
+const lbl = await page.locator('[data-testid="hdr-pin-cmd-link-selected"]').getAttribute('aria-label');
+ok(/\(Ctrl\+L\)/.test(lbl || ''), 'pin has an aria-label with its real hotkey: ' + lbl);
+const TITLES = { 'hdr-pin-cmd-critical-path': 'Critical path only (Alt+C)', 'hdr-pin-cmd-data-date': 'Go to data date (Alt+T)', 'hdr-pin-f-F66': 'Run Monte Carlo (Alt+M)', 'hdr-pin-f-F47': 'Export report (Ctrl+E)' };
+for (const [id, t] of Object.entries(TITLES)) ok((await page.locator('[data-testid="' + id + '"]').getAttribute('title')) === t, 'mock title on ' + id + ': ' + t);
+// the keys run what the pin runs (not while typing)
+await page.click('body', { position: { x: 5, y: 400 } });
+await page.keyboard.press('Alt+t');
+await page.waitForFunction(() => document.querySelector('[data-testid="gantt-toolbar"]'), null, { timeout: 4000 }).catch(() => {});
+ok(await activeTab(page) === 'Gantt', 'Alt+T runs the Go to data date pin (opens the Gantt)');
+const wins = () => page.locator('[data-ws-gid]').count();
+let w0 = await wins();
+await page.keyboard.press('Alt+m');
+await page.waitForTimeout(600);
+ok((await wins()) > w0, 'Alt+M opens Run Monte Carlo like its pin');
+w0 = await wins();
+await page.keyboard.press('Control+e');
+await page.waitForTimeout(600);
+ok((await wins()) > w0, 'Ctrl+E opens Export report like its pin');
+await page.keyboard.press('Escape');
+await openTab(page, 'Projects');
 ok(await page.locator('[data-testid="hdr-quick"]').getAttribute('data-testid') === 'hdr-quick' && (await page.locator('.gt-row .qa-lbl').innerText()).trim().toUpperCase() === 'QUICK', 'QUICK label shown at 1920 px');
 
-// default Gantt pin opens the Gantt like the ribbon button does
+// the Go to data date pin opens the Gantt from the data date
 await openTab(page, 'Projects');
-await page.click('[data-testid="hdr-pin-tab-gantt"]');
-ok(await activeTab(page) === 'Gantt', 'default Gantt pin opens the Gantt screen');
+await page.click('[data-testid="hdr-pin-cmd-data-date"]');
+ok(await activeTab(page) === 'Gantt', 'the data-date pin opens the Gantt screen');
+await page.waitForSelector('#wq-tool-slot [data-testid="gantt-toolbar"]'); const hG = await hdrH(page); // the Gantt adds its 40 px tool row to the strip, so its header is taller than the other screens' (mock row 5)
 
 // unpin from the pin's own menu (right-click), Esc closes the menu
-await page.click('[data-testid="hdr-pin-tab-gantt"]', { button: 'right' });
+await page.click('[data-testid="hdr-pin-cmd-data-date"]', { button: 'right' });
 ok(await page.isVisible('[data-testid="hdr-pin-menu"]'), 'right-click on a pin opens its menu');
 await page.keyboard.press('Escape');
 ok(!(await page.isVisible('[data-testid="hdr-pin-menu"]')), 'Esc closes the pin menu');
-await page.click('[data-testid="hdr-pin-tab-gantt"]', { button: 'right' });
+await page.click('[data-testid="hdr-pin-cmd-data-date"]', { button: 'right' });
 await page.click('[data-testid="hdr-pin-menu"] >> text=Unpin from header');
 cur = await ids(page);
-ok(!cur.includes('hdr-pin-tab-gantt') && cur.length >= 2, 'Unpin from header removes the pin');
-ok((await hdrH(page)) === h0, 'header height unchanged after unpin (' + h0 + ')');
+ok(!cur.includes('hdr-pin-cmd-data-date') && cur.length >= 2, 'Unpin from header removes the pin');
+ok((await hdrH(page)) === hG, 'header height unchanged after unpin (' + hG + ')');
 
 // ribbon right-click -> Pin to header (Ribbon mode)
 await openTab(page, 'Projects');
@@ -58,7 +77,7 @@ ok(cur[cur.length - 1] === 'hdr-pin-tab-gantt', 'Pin to header adds the Gantt pi
 await page.click('[data-testid="hdr-item-gantt"]', { button: 'right' });
 ok((await page.innerText('[data-testid="rb-ctx-pin"]')).includes('Unpin'), 'a pinned item offers Unpin from header');
 await page.keyboard.press('Escape');
-ok((await hdrH(page)) === h0, 'header height unchanged after pin (' + h0 + ')');
+ok((await hdrH(page)) === hG, 'header height unchanged after pin (' + hG + ')');
 
 // pin from the Icons mode as well
 await page.click('[data-testid="rb-mode-icons"]');
@@ -112,7 +131,7 @@ await page.click('[data-testid="hdr-pin-menu"] >> text=Unpin from header');
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
 ok((await ids(page)).length === 0 && (await page.locator('[data-testid="hdr-pin-add"]').count()) === 1, 'an emptied list stays empty after reload (defaults only when never pinned)');
-ok((await hdrH(page)) === h0, 'header height unchanged with no pins');
+{ const at = await activeTab(page), rh = await page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect().height)); ok(rh === row0, 'header row height unchanged with no pins (' + rh + ' on ' + at + ', first seen ' + row0 + ')'); }
 
 // back to defaults, narrow window: label folds, header does not grow, strip does not overflow
 await page.evaluate(() => localStorage.removeItem('schedmate.ribbon'));
@@ -125,14 +144,29 @@ const rowH = () => page.$eval('.gt-row', e => Math.round(e.getBoundingClientRect
 const fits = () => page.$eval('[data-testid="hdr-quick"]', q => { const r = q.getBoundingClientRect(), p = q.parentElement.getBoundingClientRect(); return r.right <= p.right + 1 && q.querySelector('.qa-add').getBoundingClientRect().right <= r.right; });
 const withPins = await rowH();
 ok(await fits(), 'at 1500 px the strip stays inside the header and keeps its + button');
-ok((await page.$$eval('.qa-pins button', bs => { const box = bs[0].parentElement.getBoundingClientRect(); return bs.filter(b => b.getBoundingClientRect().bottom <= box.bottom + 1).length; })) >= 2, 'at 1500 px at least two whole pins are drawn (the rest are clipped, never cut in half)');
+ok(await page.$$eval('.hdr-quick .qa-pin:not([hidden])', bs => { const row = bs.length ? bs[0].closest('.gt-row').getBoundingClientRect() : null; return !row || bs.every(b => b.getBoundingClientRect().right <= row.right + 1); }), 'at 1500 px every pin still drawn is whole inside the row (the rest are shed to the chevron menu)');
 await page.evaluate(() => localStorage.setItem('schedmate.ribbon', JSON.stringify({ pins: [] })));
 await page.reload();
 await page.waitForSelector('[data-testid="hdr-quick"]');
 ok(withPins === await rowH(), 'header row is as high with the strip full as with it empty at 1500 px (' + withPins + ')');
 ok(await page.$eval('.gt-row', e => e.scrollWidth <= e.clientWidth), 'the header row does not overflow sideways at 1500 px');
-await page.setViewportSize({ width: 1180, height: 900 });
-ok(!(await page.locator('[data-testid="hdr-quick"]').isVisible()) && await page.$eval('.gt-row', e => e.scrollWidth <= e.clientWidth), 'under 1280 px the strip folds away and the row does not overflow');
+await page.evaluate(() => localStorage.removeItem('schedmate.ribbon'));
+await page.setViewportSize({ width: 1280, height: 800 });
+await page.reload();
+await page.waitForSelector('[data-testid="hdr-quick"]');
+ok(await page.$eval('.gt-row', e => e.scrollWidth <= e.clientWidth), 'at 1280 px the header row does not overflow sideways');
+ok((await page.$$eval('[data-testid="kpi-chips"] .kc', ks => ks.filter(k => k.offsetWidth > 0).length)) === 5, 'at 1280 px all five KPIs are drawn');
+ok((await page.locator('[data-testid="hdr-search"] .t').isVisible()) && (await page.locator('[data-testid="share-toggle"] .hdr-lbl').isVisible()), 'at 1280 px Search and Share keep their labels');
+ok(await page.$eval('[data-testid="hdr-quick"]', q => { const pins = [...q.querySelectorAll('.qa-pin')], shown = pins.filter(b => !b.hidden), more = q.querySelector('.qa-more'); return (shown.length < pins.length ? getComputedStyle(more).display !== 'none' : true) && shown.every(b => b.getBoundingClientRect().height === 30 && b.getBoundingClientRect().width === 30); }), 'at 1280 px pins are shed to the chevron menu, never stacked or clipped');
+await page.click('[data-testid="hdr-pin-more"]');
+ok((await page.locator('[data-testid^="hdr-pin-more-"]').count()) >= 6, 'the chevron menu lists the six pins (same clicks)');
+await page.keyboard.press('Escape');
+// layout pill: names the layout (Today first), Presenting hides the rail and the folded inspector strip, Esc brings back the name and the panels
+ok((await page.innerText('[data-testid="hdr-layouts-next"]')) === 'Today', 'the layout pill reads Today at the start');
+for (let i = 0; i < 3; i++) await page.click('[data-testid="hdr-layouts-next"]');
+ok((await page.innerText('[data-testid="hdr-layouts-next"]')) === 'Presenting' && !(await page.locator('[data-testid="ws-rail"]').isVisible()) && !(await page.locator('.ws-insp-closed').isVisible()), 'Presenting hides the left rail and the inspector strip');
+await page.keyboard.press('Escape');
+ok((await page.innerText('[data-testid="hdr-layouts-next"]')) === 'Reviewer' && (await page.locator('[data-testid="ws-rail"]').isVisible()), 'Esc restores the layout name and the rail');
 ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
 await browser.close();
 console.log(fails ? '\n' + fails + ' FAILED' : '\nall passed');

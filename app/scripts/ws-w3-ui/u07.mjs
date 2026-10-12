@@ -77,12 +77,12 @@ export default async function u07(h) {
   ok(await order() === order0 && await pg.locator('[data-ws-drop]').count() === 0, 'nothing moved');
 
   // ---- keyboard alternative for rows ----
-  await pg.click(T('gt-row-A9'));
-  await pg.keyboard.press('Control+Shift+ArrowUp');
-  await pg.waitForFunction(() => { const o = window.__wsApp.project.activities.map(a => a.id); return o.indexOf('A9') < o.indexOf('A8'); });
+  await app(() => window.__wsApp.setState({ selection: 'A9' })); // a row click toggles, and A9 may still be selected from the drops above
+  // the key dispatcher is a lazy chunk: press again until it is mounted and the row has moved
+  const pressUntil = async (key, cond, arg) => { for (let i = 0; i < 25 && !(await pg.evaluate(cond, arg)); i++) { await pg.keyboard.press(key); await pg.waitForTimeout(250); } await pg.waitForFunction(cond, arg); };
+  await pressUntil('Control+Shift+ArrowUp', () => { const o = window.__wsApp.project.activities.map(a => a.id); return o.indexOf('A9') < o.indexOf('A8'); });
   ok(await app(() => window.__wsApp.state.selection) === 'A9', 'Ctrl+Shift+Up moves the selected row up one place and keeps it selected');
-  await pg.keyboard.press('Control+Shift+ArrowDown');
-  await pg.waitForFunction((o) => window.__wsApp.project.activities.map(a => a.id).join(',') === o, order0);
+  await pressUntil('Control+Shift+ArrowDown', (o) => window.__wsApp.project.activities.map(a => a.id).join(',') === o, order0);
   ok(true, 'Ctrl+Shift+Down moves it back');
   await app(() => window.__wsApp.setState({ selection: null }));
 
@@ -116,7 +116,7 @@ export default async function u07(h) {
   ok(/phase row cannot take a resource/.test(await pg.innerText(T('wq-dndtip'))), 'a phase row refuses a resource, with the reason');
   await endDrag(T('u07-chip-LAB'));
   // a chip is also a button: the keyboard alternative
-  await pg.click(T('gt-row-A14'));
+  await app(() => window.__wsApp.setState({ selection: 'A14' })); // a row click toggles, so set the selection
   await pg.click(T('u07-chip-STL'));
   await pg.waitForTimeout(150);
   ok(/STL \+1 on A14/.test(await pg.innerText(T('u07-msg'))), 'clicking a chip assigns it to the selection and says the peak: ' + await pg.innerText(T('u07-msg')));

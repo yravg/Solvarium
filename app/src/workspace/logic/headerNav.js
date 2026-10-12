@@ -33,8 +33,8 @@ export function mappingTable(tabs = [...MAIN_TABS, ...LAB_TABS]) {
   return { rows, missing: rows.filter(r => !r.group).map(r => r.tab) };
 }
 
-// Narrow windows: how many groups the row shows before the rest fold into More. Calibrated so 1100 px shows four and 1340 px all seven.
-export const slotsFor = (width) => Math.max(2, Math.min(GROUPS.length, Math.floor((width - 620) / 100)));
+// Narrow windows: how many groups the row shows before the rest fold into More. Calibrated so 1100 px shows four and every width from 1280 px all seven.
+export const slotsFor = (width) => width >= 1280 ? GROUPS.length : Math.max(2, Math.min(GROUPS.length, Math.floor((width - 620) / 100)));
 export function visibleGroups(width, groups = GROUPS) {
   const n = slotsFor(width);
   return n >= groups.length ? { shown: groups.map(g => g.id), more: [] } : { shown: groups.slice(0, n).map(g => g.id), more: groups.slice(n).map(g => g.id) };
