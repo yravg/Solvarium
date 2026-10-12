@@ -45,10 +45,12 @@ export const REPORTS_MENU = [
   sub('sp3', 'R3', ['RSK-007'], [
     open('s3_trends', 'R3', ['RSK-007'], win('F63', { recreate: true })),
     open('s3_calc', 'R3', ['RSK-001', 'RSK-002'], win('F60', { tab: 'results' })),
+    open('s3_report', 'R3', ['RPT-001', 'RSK-007'], win('F63', { tab: 'export' })),
   ]),
   sub('spmc', 'R3', ['RSK-007', 'MC-003'], [
     open('sm_trends', 'R3', ['RSK-007'], win('F62', { tab: 'prob' })),
     open('sm_results', 'R3', ['MC-003'], win('F66', { tab: 'results' })),
+    open('sm_report', 'R3', ['RPT-001', 'RSK-007'], win('F62', { tab: 'reports', tpl: 'sp-trend' })),
   ]),
   sub('pdist', 'R3', ['MC-003'], [
     open('p_finish', 'R3', ['MC-003'], win('F66', { tab: 'results' })),
@@ -58,11 +60,11 @@ export const REPORTS_MENU = [
   sub('ddist', 'R3', ['MC-003'], []),
   open('overbar', 'R1', ['RES-001', 'HIS-001'], win('F14', { tab: 'gantt' })),
   open('stats', 'R1', ['RPT-002'], win('F47', { tab: 'stats' })),
-  soon('avail', 'R1', ['RPT-002', 'RES-005']),
+  open('avail', 'R1', ['RPT-002', 'RES-005'], win('F47', { tab: 'avail' })),
   open('overrep', 'R1', ['RPT-002'], win('F14', { tab: 'report' })),
   open('trunc', 'R4', ['CMP-004'], win('F54', { tab: 'trunc' })),
   open('copycrit', 'R4', ['RSK-006'], win('F63', { tab: 'critical' })),
-  soon('aggregate', 'R2', ['RPT-002']),
+  open('aggregate', 'R2', ['RPT-002'], win('F47', { tab: 'aggregate' })),
   open('pivot2d', 'R2', ['RPT-002'], win('F47', { tab: 'pivot' })),
   soon('transfer', 'R4', ['RPT-002']),
 ].map((it, i) => (i === 6 || i === 8 || i === 11 ? { ...it, sep: true } : it));
