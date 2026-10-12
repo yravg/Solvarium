@@ -125,7 +125,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 |---|---|---|---|
 | W-31 | **Only 16 of 77 Spider tables modelled on import (55 parked, 6 ignored).** Parked tables are carried raw but never loaded into window models: `oper_cost`, `res_cost`, `costcenter`, `mat`, `oper_mat`, `userfield`/`field`, `assignteam`, `assignhier`, `obs`/`rbs`/`mbs`, `user`/`access`, `trend`, `typedescr`, `area`, `montecarlo`. A real Spider file opens with empty F32, F58, F59, F49, F51, F74, F62 | `spiderSchema.js`, `spiderTsv.js`; targets `costModel.js`, `materials.js`, `userFields.js`, `crews.js`, `structures.js` | L |
 | W-32 | Same loss for native `.sprj`: `io/sprj.js` decodes teams, userFields, materials, costCenters, users, monteCarlo but only scheduling inputs reach `spiderToProject` | `sprj.js`, `sprjKnowledge.js` | L |
-| W-33 | TSV export not checked against Spider 23.08+ `CREATEPROJFILE` (EXP-001) | `spiderTsv.js`, `fidelity.js` | M |
+| W-33 | TSV export checked against the Spider doc and a real Spider 26 export (EXP-001, `test:spider-tsv-export`): carried sets written back byte for byte, Spider column order, padded day times, unknown-table warning. A CREATEPROJFILE load run is still not possible here | `spiderTsv.js`, `spiderColumns.js`, `exportFormats.js`, `fidelity.js` | M |
 | W-34 | Gantt "Oracle P6 file" export entry unconfirmed | `p6xmlWrite.js`, `xerExport.js` | S |
 | W-35 | MSP XML import lacks `ExtendedAttribute` / `OutlineCode` (IMP-002) | `mspxml.js` | M |
 | W-36 | Real sample datasets not shipped; House A is synthetic (APP-012) | `shippedTemplates.js` | M |
