@@ -134,5 +134,51 @@ t('(3) histogram.js (inspector / bottom panel): the same period capacity', () =>
   const g = H.histogramGeometry(row.series, row.cap, 140, 50, 2, row.avail);
   eq([g.bars.filter(b => b.over).length, g.steps.length > 1], [7, true], 'geometry flags the 7 bars and draws the stepped line');
 });
+
+// ================================================================= (4) teams in the Optimization verifier (W-29 / ASG-003): the verifier reads the run like the leveller does
+// Same synthetic file as test-teams-level: MWF = Mon, Wed, Fri as CAL. X is 16 h on CAL; its team T1 (RX, calendar MWF) works where CAL and MWF are both open:
+// Mon 08:00 > Wed 17:00 (8 h Mon + 8 h Wed). With a lag of 480 min (8 h) T1 books RX only from the 9th working hour of the overlap calendar = Wed 08:00 > 17:00.
+// Y (8 h, RX, no link) books RX Monday. RX has Number 1: X (team lag 8 h) and Y overlap on Monday without sharing RX, so both start Mon 08:00.
+// The shared volume 60 over T1 (RX x 1, prod 10) and T2 (RY x 1, prod 20, lag 8 h): shares 20 / 40 (rate 10 : 20).
+import { spiderOptimize, verifySpiderSchedule } from '../src/analysis/parity/spiderOptimize.js';
+const hrs4 = (days) => Object.fromEntries(days.map(d => [d, '8']));
+const rows4 = (week, nums) => nums.flatMap(n => [['8:00', '12:00'], ['13:00', '17:00']].map(([s, f]) => ({ WeekCode: week, DayNumber: String(n), Start: s, Fin: f })));
+const teamFile = (acts, assigns) => {
+  const b = build({ acts, over: { resources: [R('RX'), R('RY')], assigns } });
+  return { ...b, weeks: [...b.weeks, { Code: 'WM', Name: 'Mon Wed Fri', MeanWorkDay: '8', ...hrs4(['Mon', 'Wed', 'Fri']) }], days: [...b.days, ...rows4('WM', [2, 4, 6])],
+    calendars: [...b.calendars, { Code: 'MWF', Name: 'Mon Wed Fri', WeekCode: 'WM', MeanWorkDay: '8', ...hrs4(['Mon', 'Wed', 'Fri']) }] };
+};
+const runTeams = (spj, teams, it = 60) => {
+  const net = NW.networkFromSpider(spj), model = RSC.readSpiderResourceModel(spj), r = RSC.solveSpiderRsc(net, model, { teams });
+  return { net, model, r, opt: spiderOptimize(net, model, { iters: it, kernel: { teams } }), at: (c) => iso(r.S[net.tasks.findIndex(x => x.code === c)]) + ' > ' + iso(r.F[net.tasks.findIndex(x => x.code === c)]) };
+};
+t('(4) teams: a team calendar and a lag, the leveller output passes the verifier and the optimiser keeps it', () => {
+  const teams = { X: { teams: [{ id: 'T1', lag: 0, calendar: 'MWF', members: [{ res: 'RX', units: 1 }] }] } };
+  const a = runTeams(teamFile([act('X', 16)], []), teams);
+  eq(a.at('X'), '2024-01-01 08:00 > 2024-01-03 17:00', 'X works where CAL and MWF are open: Mon + Wed');
+  const v = verifySpiderSchedule(a.net, a.model, a.r);
+  ok(v.ok, 'the verifier accepts it (team calendar overlap)' + (v.ok ? '' : ': ' + v.problems.join('; ')));
+  ok(a.opt.ok, 'the optimiser returns a schedule' + (a.opt.ok ? '' : ': ' + a.opt.error));
+  const lag = { X: { teams: [{ id: 'T1', lag: 480, members: [{ res: 'RX', units: 1 }] }] } };
+  const b = runTeams(teamFile([act('X', 16), act('Y', 8)], [{ OperCode: 'Y', ResCode: 'RX', Number: '1', Load: '100' }]), lag);
+  eq([b.at('X'), b.at('Y')], ['2024-01-01 08:00 > 2024-01-02 17:00', '2024-01-01 08:00 > 2024-01-01 17:00'], 'X books RX from the 9th hour only: it starts Monday beside Y, which holds RX on Monday');
+  const vb = verifySpiderSchedule(b.net, b.model, b.r);
+  ok(vb.ok, 'the verifier counts the team member from its lag, no false overload' + (vb.ok ? '' : ': ' + vb.problems.join('; ')));
+  ok(b.opt.ok, 'the optimiser with that team passes its own verifier' + (b.opt.ok ? '' : ': ' + b.opt.error));
+});
+t('(4) teams: the verifier still refuses a real overload of a team member and a wrong volume share', () => {
+  const lag = { X: { teams: [{ id: 'T1', lag: 0, members: [{ res: 'RX', units: 1 }] }] } };
+  const b = runTeams(teamFile([act('X', 16), act('Y', 8)], [{ OperCode: 'Y', ResCode: 'RX', Number: '1', Load: '100' }]), lag);
+  const iy = b.net.tasks.findIndex(x => x.code === 'Y'), ix = b.net.tasks.findIndex(x => x.code === 'X');
+  eq([b.r.S[ix] !== b.r.S[iy], Math.min(b.r.S[ix], b.r.S[iy]) === Date.UTC(2024, 0, 1, 8)], [true, true], 'no lag: X and Y both need RX (Number 1) from the start, so one starts Monday and the other waits');
+  const bad = { ...b.r, S: b.r.S.slice(), F: b.r.F.slice() }; bad.S[iy] = b.r.S[ix]; bad.F[iy] = b.r.S[ix] + (b.r.F[iy] - b.r.S[iy]); // Y on top of X
+  ok(!verifySpiderSchedule(b.net, b.model, bad).ok, 'Y moved onto X: RX 2 of 1 is refused');
+  const vol = { X: { volume: 60, teams: [{ id: 'T1', lag: 0, members: [{ res: 'RX', units: 1, prod: 10 }] }, { id: 'T2', lag: 480, members: [{ res: 'RY', units: 1, prod: 20 }] }] } };
+  const c = runTeams(teamFile([act('X', 16)], []), vol);
+  eq(c.r.teams[c.net.tasks.findIndex(x => x.code === 'X')].map(x => [x.id, x.share]), [['T1', 20], ['T2', 40]], 'shares 20 / 40');
+  ok(verifySpiderSchedule(c.net, c.model, c.r).ok, 'the verifier accepts the shares');
+  const tw = JSON.parse(JSON.stringify(c.r.teams)); tw[c.net.tasks.findIndex(x => x.code === 'X')][0].share = 30;
+  ok(!verifySpiderSchedule(c.net, c.model, { ...c.r, teams: tw }).ok, 'a share of 30 instead of 20 is refused');
+});
 console.log(`\n${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
