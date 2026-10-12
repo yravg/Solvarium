@@ -1547,6 +1547,12 @@ export function scheduleCSV(project, cpm, leveled) {
   return rows.map(r => r.map(csvCell).join(',')).join('\n');
 }
 
+// Zero-duration activity kind: 'start' (P6 TT_Mile, dated by its start) or 'finish' (TT_FinMile, dated by its finish); null for work.
+// An imported a.p6.type wins; otherwise predecessors decide, the rule the MSP importer already uses.
+// ASSUMED: without an imported type a milestone with no predecessor is a start milestone (Spider has one Milestone type; its dates come from its own source).
+export const milestoneKind = (a) => (a.dur > 0 ? null
+  : a.p6 && a.p6.type === 'TT_FinMile' ? 'finish' : a.p6 && a.p6.type === 'TT_Mile' ? 'start' : (a.preds || []).length ? 'finish' : 'start');
+
 // Primavera P6 .xer (tab-separated). Project day 0 is mapped onto opts.start
 // (ISO date or Date; default: today). opts.hoursPerDay (default 8) sets
 // day_hr_cnt and the hour scale of every duration/lag/qty; opts.cpm supplies
@@ -1650,7 +1656,7 @@ export function toXER(project, res, opts = {}) {
   for (const a of project.activities) {
     taskIds[a.id] = ++ti;
     const S0 = res.S[a.id] || 0, F0 = res.F[a.id] || S0;
-    const type = a.dur > 0 ? 'TT_Task' : ((a.preds || []).length === 0 ? 'TT_Mile' : 'TT_FinMile');
+    const type = a.dur > 0 ? 'TT_Task' : milestoneKind(a) === 'finish' ? 'TT_FinMile' : 'TT_Mile';
     const ls = cpm ? (cpm.LS[a.id] ?? S0) : S0, lf = cpm ? (cpm.LF[a.id] ?? F0) : F0;
     const tf = cpm && cpm.TF && cpm.TF[a.id] != null ? HPD * cpm.TF[a.id] : '';
     R(taskIds[a.id], PROJ, taskWbs[a.id] || WBS, calIds[a.cal || project.defaultCal] || calIds[project.defaultCal], a.id, a.name, type, 'DT_FixedDrtn', 'TK_NotStart', 'CP_Drtn', 0,
