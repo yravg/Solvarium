@@ -79,7 +79,7 @@ export function planNewPhase(project, o = {}) {
   if (o.role === 'viewer') return { ok: false, reason: 'viewer' };
   let anchor = o.id && act(project, o.id) ? o.id : null;
   if (!anchor && o.wbs) { const last = [...project.activities].reverse().find(a => (a.wbs || '') === o.wbs || String(a.wbs || '').startsWith(o.wbs + ' / ')); anchor = last ? last.id : null; }
-  const r = newPhase(project, anchor, 'same');
+  const r = newPhase(project, anchor, o.below ? 'below' : 'same');
   return { ok: true, edited: r.project, id: r.id, wbs: r.wbs, label: 'New phase ' + r.wbs };
 }
 

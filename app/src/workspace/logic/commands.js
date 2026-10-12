@@ -28,8 +28,25 @@ const both = (...fs) => (app) => { for (const f of fs) { const r = f(app); if (r
 const needSel = (app) => (O.selIds(app).length ? null : tr('ws.cmd.reason_nosel'));
 const needGantt = (app) => (app.state.tab === 'gantt' ? null : tr('ws.cmd.reason_gantt'));
 
+// the Gantt cell last clicked (state.gtFillCell) is the target of the cell commands, like the ribbon's Fill down
+const needCell = (app) => (app.gtFillReady && app.gtFillReady() ? null : tr('ws.w60.reason_cell'));
 const goTab = (app, tab) => app.setState({ tab, menu: null });
 const na = (id, group, keys, reason) => mk({ id, group, keys, status: 'na', reason, run: null });
+
+// ---------- Gantt edit API commands (state/ganttEdit.js): the key does what the cell / area menu does ----------
+function newPhaseAt(app, below) {
+  const id = O.selIds(app)[0];
+  if (app._gtEd) app._gtEd.commitNewPhase(below ? { id, below } : id ? { id } : {});
+}
+function filterValue(app) {
+  const c = app.state.gtFillCell;
+  Promise.resolve(app._gtEd && app._gtEd.filterValue(c.id, c.col)).then(r => { if (r && r.label && app.wsToast) app.wsToast(r.label); });
+}
+function hideSelected(app) {
+  const sel = new Set(O.selIds(app)), rest = O.allIds(app).filter(id => !sel.has(id));
+  if (!rest.length) { app.toastUndo(tr('ws.w60.hide_all')); return; }
+  app.showInGantt(rest, tr('ws.w60.hide_label', { n: sel.size }));
+}
 
 // ---------- WBS expand / collapse (the Gantt's expandLevel / collapsed settings) ----------
 const gtLevel = (app, n) => { goTab(app, 'gantt'); app.setState(s => ({ gantt: { ...(s.gantt || {}), expandLevel: n, collapsed: {} } })); };
@@ -101,9 +118,9 @@ export const SPIDER_ROWS = [
   { n: 19, keys: ['F9'], cmds: ['cpm'], status: 'built' },
   { n: 20, keys: ['Ctrl+X', 'Shift+Del'], cmds: ['cut'], status: 'built' },
   { n: 21, keys: ['Ctrl+F9'], cmds: ['level'], status: 'built' },
-  { n: 22, keys: ['Ctrl+W'], cmds: ['autofit'], status: 'na' },
+  { n: 22, keys: ['Ctrl+W'], cmds: ['autofit'], status: 'alt', alt: ['Alt+W'] },
   { n: 23, keys: ['F10'], cmds: ['script'], status: 'built' },
-  { n: 24, keys: ['Ctrl+Shift+W'], cmds: ['autofit-all'], status: 'na' },
+  { n: 24, keys: ['Ctrl+Shift+W'], cmds: ['autofit-all'], status: 'alt', alt: ['Alt+Shift+W'] },
   { n: 25, keys: ['Shift+F10'], cmds: ['context-menu'], status: 'built' },
   { n: 26, keys: ['Ctrl+M'], cmds: ['materials'], status: 'built' },
   { n: 27, keys: ['F11'], cmds: ['focus-mode'], status: 'alt', alt: ['Ctrl+Alt+F'] },
@@ -112,21 +129,21 @@ export const SPIDER_ROWS = [
   { n: 30, keys: ['Ctrl+Plus', 'Ctrl+Minus'], cmds: ['wbs-expand-all', 'wbs-collapse-all'], status: 'alt', alt: ['Alt+Plus', 'Alt+Minus'] },
   { n: 31, keys: ['Del'], cmds: ['delete-rows'], status: 'built' },
   { n: 32, keys: ['Ctrl+Shift+Plus'], cmds: ['wbs-next-level'], status: 'alt', alt: ['Ctrl+Alt+Plus'] },
-  { n: 33, keys: ['Alt+Ins'], cmds: ['new-phase'], status: 'na' },
+  { n: 33, keys: ['Alt+Ins'], cmds: ['new-phase'], status: 'built' },
   { n: 34, keys: ['Ctrl+Star'], cmds: ['wbs-invert'], status: 'built' },
-  { n: 35, keys: ['Ctrl+Alt+Ins'], cmds: ['new-phase-below'], status: 'na' },
+  { n: 35, keys: ['Ctrl+Alt+Ins'], cmds: ['new-phase-below'], status: 'built' },
   { n: 36, keys: ['Alt+1'], cmds: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => 'wbs-level-' + i), status: 'built', range: 9 },
   { n: 37, keys: ['Alt+R'], cmds: ['formulas'], status: 'built' },
   { n: 38, keys: ['Shift+Alt+1'], cmds: ['wbs-level-sel'], status: 'na', range: 9 },
   { n: 39, keys: ['Alt+F'], cmds: ['filter'], status: 'built' },
   { n: 40, keys: ['Alt+O'], cmds: ['sort'], status: 'built' },
-  { n: 41, keys: ['Alt+V'], cmds: ['filter-value'], status: 'na' },
+  { n: 41, keys: ['Alt+V'], cmds: ['filter-value'], status: 'built' },
   { n: 42, keys: ['Alt+Shift+O'], cmds: ['sort-clear'], status: 'built' },
   { n: 43, keys: ['Alt+S'], cmds: ['filter-selection'], status: 'built' },
-  { n: 44, keys: ['Alt+D'], cmds: ['distribute'], status: 'na' },
-  { n: 45, keys: ['Alt+H'], cmds: ['hide-selected'], status: 'na' },
+  { n: 44, keys: ['Alt+D'], cmds: ['distribute'], status: 'built' },
+  { n: 45, keys: ['Alt+H'], cmds: ['hide-selected'], status: 'built' },
   { n: 46, keys: ['Alt+C'], cmds: ['filter-clear'], status: 'built' },
-  { n: 47, keys: ['Alt+I'], cmds: ['filter-invert'], status: 'na' },
+  { n: 47, keys: ['Alt+I'], cmds: ['filter-invert'], status: 'alt', alt: ['Ctrl+Alt+I'] },
   { n: 48, keys: ['Alt+X', 'Alt+F4'], cmds: ['exit'], status: 'na' },
   { n: 49, keys: ['Alt+Shift+E', 'Alt+Shift+R'], cmds: ['lang-en', 'lang-ru'], status: 'built' },
   { n: 50, keys: ['Shift+wheel'], cmds: [], status: 'built', native: true },
@@ -183,10 +200,10 @@ function builtins() {
     mk({ id: 'script', group: 'calc', keys: ['F10'], run: (app) => app.wsOpen('F30') }),
     mk({ id: 'materials', group: 'calc', keys: ['Ctrl+M'], owner: 'shell', run: null }), // Ctrl+M toggles the Gantt material rows (shell/keys.js)
     // Rows and filter
-    na('autofit', 'rows', ['Ctrl+W'], naText('autofit')),
-    na('autofit-all', 'rows', ['Ctrl+Shift+W'], naText('autofit-all')),
-    na('new-phase', 'rows', ['Alt+Ins'], naText('new-phase')),
-    na('new-phase-below', 'rows', ['Ctrl+Alt+Ins'], naText('new-phase-below')),
+    mk({ id: 'autofit', group: 'rows', keys: ['Alt+W'], run: (app) => app._gtEd && app._gtEd.autofitCol(app.state.gtFillCell.col), enabled: needCell }), // Ctrl+W is the browser's
+    mk({ id: 'autofit-all', group: 'rows', keys: ['Alt+Shift+W'], run: (app) => app.setState(s => ({ gantt: { ...(s.gantt || {}), colW: {} } })), enabled: both(needProject, needGantt) }), // Ctrl+Shift+W is the browser's
+    mk({ id: 'new-phase', group: 'rows', keys: ['Alt+Ins'], run: (app) => newPhaseAt(app, false), enabled: both(needEdit, needGantt) }),
+    mk({ id: 'new-phase-below', group: 'rows', keys: ['Ctrl+Alt+Ins'], run: (app) => newPhaseAt(app, true), enabled: both(needEdit, needGantt, needSel) }),
     na('wbs-level-sel', 'rows', ['Shift+Alt+1'], naText('wbs-level-sel')),
     ...wbsLevels,
     mk({ id: 'wbs-expand-all', group: 'rows', keys: ['Alt+Plus'], run: (app) => gtLevel(app, 12) }),
@@ -197,10 +214,10 @@ function builtins() {
     mk({ id: 'critical-path', group: 'rows', run: (app) => { goTab(app, 'gantt'); if (app.gtApplyLayout) app.gtApplyLayout('b:critical'); }, enabled: needProject }), // UX-15: the built-in Critical path layout
     mk({ id: 'filter-clear', group: 'rows', keys: ['Alt+C'], run: O.clearFilter }),
     mk({ id: 'filter-selection', group: 'rows', keys: ['Alt+S'], run: O.filterToSelection, enabled: needSel }),
-    na('filter-invert', 'rows', ['Alt+I'], naText('filter-invert')),
-    na('filter-value', 'rows', ['Alt+V'], naText('filter-value')),
-    na('hide-selected', 'rows', ['Alt+H'], naText('hide-selected')),
-    na('distribute', 'rows', ['Alt+D'], naText('distribute')),
+    mk({ id: 'filter-invert', group: 'rows', keys: ['Ctrl+Alt+I'], run: (app) => { goTab(app, 'gantt'); app.gtSet('invertFilter', !(app.state.gantt || {}).invertFilter); }, enabled: needProject }), // Alt+I is the inspector (shell keys)
+    mk({ id: 'filter-value', group: 'rows', keys: ['Alt+V'], run: filterValue, enabled: needCell }),
+    mk({ id: 'hide-selected', group: 'rows', keys: ['Alt+H'], run: hideSelected, enabled: needSel }),
+    mk({ id: 'distribute', group: 'rows', keys: ['Alt+D'], run: (app) => app.gtFillDown(), enabled: both(needEdit, needCell) }),
     mk({ id: 'sort', group: 'rows', keys: ['Alt+O'], run: cycleSort, enabled: needProject }),
     mk({ id: 'sort-clear', group: 'rows', keys: ['Alt+Shift+O'], run: (app) => app.gtSet('sortKey', null), enabled: needProject }),
     // FEAT-04: show / hide the dates of the imported P6 file (on by default)

@@ -85,7 +85,7 @@ export const SHELL_KEYS = [
 export const isShellKey = (combo) => SHELL_KEYS.some(k => sameCombo(k.combo, combo));
 
 // Keys the browser keeps for itself (a page cannot take them): refused for a remap, shown in the platform table.
-export const BROWSER_KEYS = ['Ctrl+W', 'Ctrl+T', 'Ctrl+N', 'Ctrl+Shift+N', 'Ctrl+Shift+T', 'Ctrl+Tab', 'Ctrl+Shift+Tab', 'F5', 'Ctrl+R', 'Ctrl+F5', 'F12', 'Alt+F4', 'Ctrl+L', 'Ctrl+Plus', 'Ctrl+Minus', 'Ctrl+0', 'Alt+Home'];
+export const BROWSER_KEYS = ['Ctrl+W', 'Ctrl+Shift+W', 'Ctrl+T', 'Ctrl+N', 'Ctrl+Shift+N', 'Ctrl+Shift+T', 'Ctrl+Tab', 'Ctrl+Shift+Tab', 'F5', 'Ctrl+R', 'Ctrl+F5', 'F12', 'Alt+F4', 'Ctrl+L', 'Ctrl+Plus', 'Ctrl+Minus', 'Ctrl+0', 'Alt+Home'];
 export const isBrowserKey = (combo) => BROWSER_KEYS.some(k => sameCombo(k, combo));
 
 // ---------- user keymap: { commandId: ['Ctrl+Alt+P'] } per user ----------
