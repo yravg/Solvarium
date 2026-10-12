@@ -28,19 +28,22 @@
 //     ascending unless told otherwise: 'start' = Start [ALAP] (the early start of an ASAP activity, the late start of an ALAP one; the
 //     default), 'alapStart', 'asapStart', 'alapFinish', 'asapFinish', or the values the file itself exported ('exportedAlapStart' /
 //     'exportedAsapStart', the state of a project that was levelled before). Prior is the Spider activity priority, HIGHER FIRST, and
-//     breaks ties of the field. It does NOT outrank the field (Prior first fails the 11-activity sample) and it is NOT propagated to
-//     predecessors (propagating max(own, successors) fails the Bridge export that carries Prior on its tail activities: 1 of 36).
+//     breaks ties of the field. By default it does NOT outrank the field and is NOT propagated (spider-rsc-e behaves as PRIOROPER N).
+//     Opt-in priorityModel.first = PRIOROPER Y as the Bridge probes show it: the Prior of a successor, propagated to its predecessors
+//     (max over the successors, ASSUMED), outranks the field (Start / Fin of all 36 Bridge activities exact in 4 runs).
 //     The field values come from the CPM of the logic network PLUS the resource dependencies the file already carries
 //     (f_ResourLink = Yes): the late start of a project that was levelled before is resource-aware, and re-levelling it reproduces it.
 //   * resource demand = Number x Load / 100 per assignment; a crew (resourcesMults) expands to its members, a skill pool (kind P) takes
 //     units from the first allowed member that fits the whole duration, members the activity is assigned to first. A resource flagged
 //     f_UseInSched = No is not levelled (unlimited). Capacity = Number of the resource.
 //   * a Hammock never drives and uses nothing: its dates come from the levelled predecessors afterwards.
-//   * after placement, a backward pass on FS links only (logic FS, plus the generated resource links): an activity with none of
-//     those successors has late finish = project finish (max early finish); any other late finish is the earliest successor late
-//     start, lag shifted on the link calendar, kept with finish semantics. Late start = that late finish minus the placed duration
-//     on the activity calendar. Total float = late start minus early start, working hours of the activity calendar, clamped at 0.
-//     Hammocks are left unset. SS / FF / SF are not constraints of this pass. Priority is not changed here.
+//   * after placement, a backward pass gives the late dates. Late finish of an activity with no FS successor = project finish; any other
+//     late finish is the earliest successor late start (FS logic plus the generated resource links), lag shifted on the link calendar,
+//     with finish semantics. Late start = late finish minus the placed duration on the activity calendar. Total float = late start minus
+//     early start, working hours of the activity calendar, clamped at 0. Hammocks are left unset. SS / FF / SF are not constraints of this
+//     pass. Activities go latest levelled finish first and the late dates are RESOURCE-FEASIBLE (lateFeasible): a late slot that overlaps a
+//     later-placed activity on a resource without spare capacity moves earlier (Spider: Bridge 13 late dates exact). o.resourceLate=false
+//     or a drag run (o.dur) keeps the plain FS pass. Priority is not changed here.
 
 import { parseSpiderJSON } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
@@ -440,8 +443,14 @@ export function solveSpiderRsc(net, model, opts = {}) {
   for (let i = 0; i < n; i++) for (const l of fsSucc[i]) { fsPred[l.to].push(i); pend[i]++; }
   for (let i = 0; i < n; i++) if (!isHam(i) && pend[i] === 0) ready.push(i);
   const projF = finish === -Infinity ? net.dataDate : finish, Uh = 3600000 / net.unit;
+  // Resource-feasible late dates (Bridge probe, 36/36 late starts and finishes of rsc_adv/std/stored): the activities are taken latest levelled finish first and each is
+  // placed as late as the resources allow, given the late dates already placed. Mirror of the forward search: a conflict moves the late finish back to the latest late
+  // start among the blockers at the last violated instant. Off for a what-if duration (drag needs the finish only). ASSUMED: fixed demands, no availability periods.
+  const feas = !o.dur && o.resourceLate !== false, lateOcc = new Map();
   while (ready.length) {
-    const i = ready.pop(), c = calOf(i), d = durOf(i), outs = fsSucc[i];
+    let k = ready.length - 1;
+    if (feas) for (let j = 0; j < ready.length; j++) { const a = ready[j], b = ready[k]; if (F[a] > F[b] || (F[a] === F[b] && S[a] > S[b])) k = j; }
+    const i = ready.splice(k, 1)[0], c = calOf(i), d = durOf(i), outs = fsSucc[i];
     if (tasks[i].status === 'Complete') continue; // no late dates behind the data date (its predecessor links were left out above)
     const anchors = outs.filter(l => LS[l.to] != null);
     let wLF = c.idx(projF);
@@ -451,12 +460,29 @@ export function solveSpiderRsc(net, model, opts = {}) {
     } else {
       LF[i] = c.finishAt(wLF);
       LS[i] = c.add(LF[i], -d, true);
+      if (feas && assigned[i] && assigned[i].length) {
+        for (let guard = 0; guard < 10000; guard++) {
+          let jump = null;
+          for (const a of assigned[i]) {
+            const cap = (model.resources.get(a.res) || {}).capacity, ov = (lateOcc.get(a.res) || []).filter(b => b.ls < LF[i] && b.lf > LS[i]);
+            if (!(cap > 0) || !ov.length) continue;
+            for (const t of [LS[i], ...ov.map(b => b.ls).filter(x => x > LS[i])].sort((x, y) => y - x)) {
+              const act = ov.filter(b => b.ls <= t && b.lf > t);
+              if (act.reduce((q, b) => q + b.u, 0) + a.units > cap + 1e-9) { const m = Math.max(...act.map(b => b.ls)); jump = jump == null ? m : Math.min(jump, m); break; }
+            }
+          }
+          const nf = jump == null ? null : c.finishAt(c.idx(jump));
+          if (nf == null || nf >= LF[i]) break;
+          LF[i] = nf; LS[i] = c.add(nf, -d, true);
+        }
+        for (const a of assigned[i]) { if (!lateOcc.has(a.res)) lateOcc.set(a.res, []); lateOcc.get(a.res).push({ ls: LS[i], lf: LF[i], u: a.units }); }
+      }
     }
     const rawH = S[i] == null ? 0 : (c.idx(LS[i]) - c.idx(S[i])) / Uh;
     TF[i] = rawH < 0 ? 0 : rawH;
     for (const p of fsPred[i]) { pend[p]--; if (pend[p] === 0 && !isHam(p)) ready.push(p); }
   }
-  return { ok: true, S, F, LS, LF, TF, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
+  return { ok: true, S, F, LS, LF, TF, lateFeasible: feas, start: start0, finish, delay, assigned, links: gen, order, priority: { field: o.field, direction: o.direction, values: fv, own, ...(eff ? { eff } : {}) }, cpm: logic, augmented: aug, options: o, pieces, interruptions, ...(teamInfo.length ? { teams: teamInfo } : {}) };
 }
 
 // Spider JSON (text or object) -> net + resource model + levelling. opts.net = networkFromSpider options ({ unit: 1000 } for seconds).
