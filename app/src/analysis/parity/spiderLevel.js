@@ -129,6 +129,7 @@ export function runSpiderLevel(project, o = {}) {
     return {
       ok: true, options, picked, variants, optimised, net, model, res, rows, links, unit, source: src, // source: what the drag workers rebuild the net from
       start: res.start, finish: res.finish, cpmFinish: res.cpm.finish,
+      limitWarnings: res.limitWarnings || [], // starts a stock or funding limit could not hold back for good (RCS-004, MAT-003)
       workingH: (pc.idx(res.finish) - pc.idx(res.start)) / U, // the levelled window in working hours of the project calendar
       cpmWorkingH: (pc.idx(res.cpm.finish) - pc.idx(res.start)) / U, // the same window of the unlevelled CPM
       summary, // { durPlanH, durPlanD, numDays ... } of the levelled plan

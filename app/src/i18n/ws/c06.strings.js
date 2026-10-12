@@ -420,6 +420,7 @@ const ROWS = [
   ['ws.bal.rcs', 'RCS: cost and materials', 'RCS: biaya dan material'],
   ['ws.bal.rcs_sub', 'what the levelling respects', 'apa yang dihormati peratanan'],
   ['ws.bal.rcs_materials', 'Materials', 'Material'],
+  ['ws.bal.rcs_spider', 'On the Spider profile the leveller itself holds back the activities that would overdraw a stock or pass the funding, trading them in priority order: switch it on in F18 (Level materials, Level funding). The preview above stays the day-grid fallback.', 'Pada profil Spider leveller sendiri menahan aktivitas yang akan menghabiskan stok atau melewati pendanaan, menukarnya menurut urutan prioritas: aktifkan di F18 (Leveling material, Leveling pendanaan). Pratinjau di atas tetap menjadi cadangan kisi-hari.'],
   ['ws.bal.rcs_materials_sub', 'stock never negative (the switch above)', 'stok tidak pernah negatif (sakelar di atas)'],
   ['ws.bal.rcs_sets', 'Material sets', 'Set material'],
   ['ws.bal.rcs_sets_sub', '{n} set: a kit counts on each member, so it is levelled with them', '{n} set: paket dihitung pada tiap anggota, jadi ikut diratakan'],

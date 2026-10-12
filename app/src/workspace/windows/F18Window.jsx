@@ -84,6 +84,7 @@ export default function F18Window({ api, close }) {
               extra: result.cancelled || result.timedOut ? t('ws.rcs.stopped', { n: result.variantsDone ?? result.iterations ?? '?', total: result.variantsTotal ?? '' }) : '',
             })}
             {result.status === 'ok' ? <> <Btn kind="link" onClick={() => api.open('F44')} data-testid="f18-open-f44">F44</Btn><Btn kind="link" onClick={() => api.open('F10')}>F10</Btn></> : null}
+            {result.status === 'ok' && result.warnings ? <div className="c4-note c4-bad" role="alert" data-testid="f18-limit-warn">{t('ws.rcs.warn_limits', { n: result.warnings, acts: result.limitWarnings.map(w => w.act + ' (' + w.limit + ')').join(', ') })}</div> : null}
           </Sec>
         ) : null}
         {page === 'method' ? (
@@ -185,6 +186,8 @@ export default function F18Window({ api, close }) {
             <Check off checked={false} label={t('ws.rcs.no_interrupt')} sub={t('ws.c4.not_in_engine')} />
             <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-min-parallel" />
             <Check off={!spider} checked={d.teams} onChange={(v) => set({ teams: v })} label={t('ws.rcs.teams_opt')} sub={spider ? t('ws.rcs.teams_note') : t('ws.opts.spider_only')} testid="f18-teams-opt" />
+            <Check off={!spider} checked={d.materials} onChange={(v) => set({ materials: v })} label={t('ws.rcs.mat_opt')} sub={spider ? t('ws.rcs.mat_note') : t('ws.opts.spider_only')} testid="f18-materials-opt" />
+            <Check off={!spider} checked={d.funding} onChange={(v) => set({ funding: v })} label={t('ws.rcs.fund_opt')} sub={spider ? t('ws.rcs.fund_note') : t('ws.opts.spider_only')} testid="f18-funding-opt" />
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
           </Sec>
           <F18Limits api={api} spider={spider} limits={d.limits} onChange={(limits) => { set({ limits }); save({ ...d, limits }); }} />

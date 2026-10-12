@@ -36,7 +36,8 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
   };
   const record = (extra) => {
     const k = extra.status === 'ok' ? 'level' : undefined, ev = evaluate(app, { kind: k });
-    const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, ...(calc.chainPeaks ? { peaks: peaksOf(app, k) } : {}), ...(calc.chainCosts && extra.status === 'ok' ? { costs: costsOf(app, k) } : {}) };
+    const lw = extra.status === 'ok' && app.spiderRunOf ? (app.spiderRunOf(app.leveled) || {}).limitWarnings : null; // starts a stock or funding limit could not hold back (RCS-004, MAT-003)
+    const r = { ...ev.snap, cmd: 'level', method: rcs.method, ...extra, ...(lw && lw.length ? { warnings: lw.length, limitWarnings: lw } : {}), ...(calc.chainPeaks ? { peaks: peaksOf(app, k) } : {}), ...(calc.chainCosts && extra.status === 'ok' ? { costs: costsOf(app, k) } : {}) };
     return o.log ? o.log.push(r) : r;
   };
   const pre = evaluate(app);
@@ -52,7 +53,7 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
     }
   }
   const seed = (app.tw ? app.tw().seed : null) ?? 12;
-  const extras = profile === 'spider' ? rcsLevelExtras(rcs, limitsForEngine(rcs.limits, api), { phase: rcs.phasePriority ? phaseValues(app.project) : null, teams: rcs.teams ? teamsForEngine(app.project) : null }) : {};
+  const extras = profile === 'spider' ? rcsLevelExtras(rcs, limitsForEngine(rcs.limits, api, rcs), { phase: rcs.phasePriority ? phaseValues(app.project) : null, teams: rcs.teams ? teamsForEngine(app.project) : null }) : {};
   const from = rcs.method === 'previous' && prevRun ? { previous: previousVersionOf(prevRun) } : {};
   const t0 = now();
   const big = app.project.activities.length >= 2000;

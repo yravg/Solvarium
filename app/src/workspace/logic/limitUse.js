@@ -1,10 +1,15 @@
 // F18 funding / material limits (RCS-015): the saved window record -> the engine's opts.limits (analysis/parity/spiderRsc.js).
 // A record is { id, kind: 'funding' | 'material', mat?, cumulative, periods: [{ from: 'YYYY-MM-DD', to, cap }] }. The amount an activity draws comes from data
 // the project already holds: funding = its cost in the F32 components flagged use-in-scheduling (never a funding component); material = its F59 consumption.
+// Derived limits (RCS-004, RCS-015, FIN-002, MAT-003; flags { materials, funding } of the F18 record): the F59 stock balance (opening + deliveries - consumption >= 0, per
+// material, a set counts through its members) and the F64 funding (cumulative expense <= cumulative tranches, the periodic limit included) as one cumulative limit each; the
+// last period never ends (LIMIT_OPEN), so a stock or fund that is not replenished warns in the leveller instead of delaying for ever.
 // Pure: no React, no app state beyond what `api` returns (project, cpm, startUTC, ext).
 import { calcModel, normalizeModel } from './costModel.js';
 import { consumptionEvents, normalizeMaterials } from './materials.js';
 import { makeCtx, isoToMs, validIso, num } from './ctx.js';
+import { normalizeFunding, fundingSchedule } from './finance.js';
+import { LIMIT_OPEN } from '../../analysis/parity/spiderRsc.js';
 
 export const LIMIT_KINDS = ['funding', 'material'];
 
@@ -26,10 +31,19 @@ export function normalizeLimits(raw) {
   return out;
 }
 
+/** Supply steps [{ at: ms, add }] on top of an opening level -> cumulative-limit periods: the cap is the level in force, the first period starts and the last never ends. */
+const stepPeriods = (opening, steps) => {
+  const at = new Map(); for (const s of steps) at.set(s.at, (at.get(s.at) || 0) + s.add);
+  const out = []; let cap = opening, from = -LIMIT_OPEN;
+  for (const t of [...at.keys()].sort((a, b) => a - b)) { out.push({ from, to: t, cap: Math.max(0, cap) }); cap += at.get(t); from = t; }
+  out.push({ from, to: LIMIT_OPEN, cap: Math.max(0, cap) });
+  return out;
+};
+
 /** The records as the engine reads them: { id, use: { activityCode: amount }, cumulative, periods: [{ from, to, cap }] } with UTC instants. [] when nothing is set or no schedule is on screen. */
-export function limitsForEngine(limits, api) {
+export function limitsForEngine(limits, api, { materials = false, funding: fund = false } = {}) {
   const L = normalizeLimits(limits);
-  if (!L.length) return [];
+  if (!L.length && !materials && !fund) return [];
   const project = api.project(), cpm = api.cpm();
   if (!project || !cpm || !cpm.S) return [];
   let startIso; try { startIso = new Date(api.app.startUTC()).toISOString().slice(0, 10); } catch { startIso = '2024-07-15'; }
@@ -44,10 +58,22 @@ export function limitsForEngine(limits, api) {
     return fundUse;
   };
   const events = consumptionEvents(mats, ctx);
-  return L.map(l => {
+  const derived = [];
+  if (materials) for (const mat of mats.materials) { // ASSUMED: consumption only; supply made by activities (negative F59 quantities) is not credited
+    const use = {};
+    for (const e of events) if (e.mat === mat.id && e.act && e.qty > 0) use[e.act] = (use[e.act] || 0) + num(e.qty);
+    if (!Object.keys(use).length) continue;
+    const steps = mats.deliveries.filter(d => d.mat === mat.id && validIso(d.date)).map(d => ({ at: isoToMs(d.date), add: num(d.qty) }));
+    derived.push({ id: 'stock:' + mat.code, use, cumulative: true, periods: stepPeriods(num(mat.opening), steps) });
+  }
+  if (fund) {
+    const use = funding(), t0 = isoToMs(startIso), steps = fundingSchedule(normalizeFunding(ext('F64')), startIso, 3650).map(f => ({ at: t0 + f.day * 86400000, add: f.amount }));
+    if (steps.length && Object.keys(use).length) derived.push({ id: 'funds', use, cumulative: true, periods: stepPeriods(0, steps) });
+  }
+  return [...L.map(l => {
     let use = {};
     if (l.kind === 'funding') use = { ...funding() };
     else for (const e of events) if (e.mat === l.mat && e.act && e.qty > 0) use[e.act] = (use[e.act] || 0) + num(e.qty);
     return { id: l.id, use, cumulative: l.cumulative, periods: l.periods.map(p => ({ from: isoToMs(p.from), to: isoToMs(p.to), cap: p.cap })) };
-  });
+  }), ...derived];
 }

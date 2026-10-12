@@ -133,6 +133,8 @@ jobs:
       - run: npm run test:spider-rsc
       # availability periods (F57, W-04): the leveller, its verifier and the day-grid adapter use the Number of the period (5 -> 3 mid-project, repeats, raised Number); synthetic
       - run: npm run test:spider-avail
+      # material balance and funding inside the leveller (F59 / F64 flags of F18, RCS-004 / RCS-015)
+      - run: npm run test:spider-matfund
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj
