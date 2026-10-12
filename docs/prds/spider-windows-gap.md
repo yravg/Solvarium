@@ -157,8 +157,8 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-45 | Curve shapes unpublished (G-05, missing) | `analysis/risk/sample.js` | M |
-| W-46 | Per-phase distributions for centres, materials, user fields; cost buffers per phase (RSK-002, RSK-005; not verified) | F43, F63 | M |
+| W-45 | Curve shapes unpublished (G-05, missing) | `analysis/risk/sample.js` | M | **OPEN 2026-10-13** (parity/scripts): the Spider doc gives no shape statement, so nothing can be matched; the app keeps its own documented, selectable models (spider-calibrated, tri, pert, uniform; RSK-008). Needs a real Spider export or doc text. |
+| W-46 | Per-phase distributions for centres, materials, user fields; cost buffers per phase (RSK-002, RSK-005; not verified) | F43, F63 | M | **DONE 2026-10-13** (parity/scripts): `riskParams.extraTriples` gives O/ML/P for cost components, centres, materials, sets, centre groups and user fields on project, phases and activities (opt/pes from the F60 overrides); suite `test:risk-parity` (hand-computed). ASSUMED: a material parameter is the consumed quantity, a set or centre is the unconverted sum of its members, a user field is summed over a phase and the project. Cost buffers and phase consumption (ok < 50, watch < 100, over) are covered by the same suite. |
 | W-47 | `PROJCALCPROB`, `PROJCALCPROBMC` unsupported (RSK-009) | F43 | M | **PARTIAL 2026-10-13** (parity/scripts): `PROJCALCPROB` (analytic, model from `PROJSETRISK`) and `PROJCALCPROBMC` (Monte Carlo, whole-day durations) work on the F60 versions; hand-computed on a triangle. Reading of `PROBOPT`, `USEDIRFIN` and the default curve is ASSUMED; not compared with a Spider run |
 | W-48 | "Select most likely schedule" has no engine | `switches.js` | M |
 | W-49 | Opt / ML / Pess reference books (REF-005); scenarios by factor | F60, F48 | M |
