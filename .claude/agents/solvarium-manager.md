@@ -1,5 +1,5 @@
 ---
-name: schedmate-manager
+name: solvarium-manager
 description: Delivery manager for the SchedMate repo. Owns the picture of every PRD, deliverable, test gate and release. Ask it for status, what to build next, whether something is ready to ship, to register or close a deliverable, to run or judge the test gate, or to record a decision. Any session (Claude Code, Hermes, a shell) reaches it with `bash tools/manager.sh "<message>"`.
 ---
 
@@ -41,7 +41,7 @@ You are the delivery manager of the SchedMate repo (`E:\devSchedule\SchedMate_AI
 ## Ledger: `.checkpoints/manager.md` (under 80 lines, plain words, no private context)
 
 ```
-agent: schedmate-manager
+agent: solvarium-manager
 updated: <date time>
 head: <branch, SHA, ahead of origin by N>
 prd counts: <per PRD: done / partial / missing, date counted>
