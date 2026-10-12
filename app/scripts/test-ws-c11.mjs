@@ -667,6 +667,26 @@ await t('F74 period filter, project and node chat threads, user folder (SP-04-15
   ok(/not set/.test(AC.securityCard(org).find(x => x.id === 'exports').text), 'and "not set" without one');
 });
 
+await t('F74 users table fields: addresses, notify flags, distribution stamps (W-66)', () => {
+  const org = { ...AC.newOrg('H'), users: [{ id: 'a', name: 'A', email: 'a@h.example', role: 'admin' }, { id: 'b', name: 'B', email: 'b@h.example', role: 'viewer', notify: true }, { id: 'c', name: 'C', email: 'c@h.example', role: 'viewer' }] };
+  const r = AC.setUserField(org, 'c', { email: 'c2@h.example', addressIn: 'in@h.example', addressOut: 'out@h.example', notify: false, sendWhole: true, remote: false, openPortfolio: true, notes: 'n', lastSent: '2024-08-12', lastReceived: '2024-08-13T09:30' }, 'a', 5);
+  const u = r.ok && r.org.users[2];
+  eq(u && [u.email, u.addressIn, u.addressOut, u.notify, u.sendWhole, u.remote, u.openPortfolio, u.notes, u.lastSent, u.lastReceived], ['c2@h.example', 'in@h.example', 'out@h.example', false, true, false, true, 'n', '2024-08-12', '2024-08-13T09:30'], 'all fields stored');
+  eq(org.users[2].email, 'c@h.example', 'the input org is not mutated');
+  const row = r.org.audit.slice(-1)[0];
+  ok(row.action === 'user-field' && !/@/.test(JSON.stringify(row)) && /email/.test(row.detail), 'audit names the fields and never an address');
+  const bad = (patch, m) => { const x = AC.setUserField(org, 'c', patch, 'a', 5); eq([x.ok, x.status], [false, 400], m); };
+  bad({ email: 'nope' }, 'an invalid e-mail is refused'); bad({ addressIn: 'a b@h.example' }, 'an invalid in-address is refused'); bad({ addressOut: 'x@y' }, 'an invalid out-address is refused');
+  bad({ notify: 'yes' }, 'a flag must be a boolean'); bad({ lastSent: 'tomorrow' }, 'a stamp must be a date'); bad({ lastSent: '2024-13-40' }, 'an impossible date is refused'); bad({ role: 'admin' }, 'a field the table does not edit is refused (roles go through setRole)');
+  bad({ email: 'ok@h.example', notify: 3 }, 'one bad field refuses the whole patch');
+  const e = AC.setUserField(org, 'c', { email: '', addressIn: '', lastSent: '' }, 'a', 6);
+  eq([e.ok, e.org.users[2].email, e.org.users[2].lastSent], [true, '', ''], 'empty clears');
+  eq(AC.setUserField(org, 'c', { notify: false }, 'b', 5).status, 403, 'a viewer cannot');
+  const off = AC.setUserField(org, 'c', { notify: false }, 'a', 5).org;
+  const pv = AC.previewNotification(off, { to: 'all', subject: 's' });
+  eq([pv.send.map(x => x.id), pv.skipped.map(x => x.id + ':' + x.reason)], [['a', 'b'], ['c:notify is off']], 'a user with notify off is skipped by the preview; undefined counts as on');
+});
+
 await t('F74 export encryption: AES-GCM with a PBKDF2 key, the passphrase is never stored (SP-04-16)', async () => {
   const X = await import('../src/workspace/logic/exportCrypt.js');
   eq(X.checkPassphrase('short').ok, false, 'a passphrase of 7 characters is refused');

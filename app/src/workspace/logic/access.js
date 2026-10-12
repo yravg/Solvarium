@@ -157,7 +157,8 @@ export function previewNotification(org, n) {
   const ids = n.to === 'all' || !n.to ? org.users.map(u => u.id) : n.to, send = [], skipped = [];
   for (const id of ids) {
     const u = userOf(org, id); if (!u) { skipped.push({ id, name: String(id), reason: 'not a user' }); continue; }
-    if (!u.email) skipped.push({ id: u.id, name: u.name, reason: 'no e-mail address' });
+    if (u.notify === false) skipped.push({ id: u.id, name: u.name, reason: 'notify is off' });
+    else if (!u.email) skipped.push({ id: u.id, name: u.name, reason: 'no e-mail address' });
     else if (!EMAIL_RE.test(u.email)) skipped.push({ id: u.id, name: u.name, reason: 'e-mail address is not valid' });
     else if (n.node && !nodeVisible(org, u.id, n.node)) skipped.push({ id: u.id, name: u.name, reason: 'cannot see ' + n.node });
     else send.push({ id: u.id, name: u.name, email: u.email });
@@ -224,12 +225,24 @@ export function postMessage(org, m, project, now = Date.now()) {
   const msg = { user: m.user, text: String(m.text), at: new Date(now).toISOString() };
   return { ok: true, org: { ...org, chat: { ...org.chat, threads: threads.map(x => (x === t ? { ...t, messages: [...t.messages, msg] } : x)) } } };
 }
-/** the one editable field of a user the window keeps: the remote folder their notices and files go to (admin only, audited) */
+/** what an admin edits in the users table (W-66). email / addressIn / addressOut: an address or empty; flags: booleans; lastSent / lastReceived: stored distribution stamps, YYYY-MM-DD[THH:MM] or empty (nothing here sends or consolidates; GRP-002). Audit names the fields, never an address. */
+const USER_TEXT = ['folder', 'notes'], USER_ADDR = ['email', 'addressIn', 'addressOut'], USER_FLAG = ['notify', 'sendWhole', 'remote', 'openPortfolio'], USER_STAMP = ['lastSent', 'lastReceived'];
+const STAMP_RE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/;
+const stampOk = (s) => { const m = STAMP_RE.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3] && (m[4] == null || (+m[4] < 24 && +m[5] < 60)); };
 export function setUserField(org, userId, patch, by, now = Date.now()) {
   if (!isAdmin(org, by)) return denied('only an admin edits a user');
   const u = userOf(org, userId); if (!u) return { ok: false, status: 404, error: 'no such user' };
-  const folder = String(patch.folder == null ? u.folder || '' : patch.folder).trim();
-  return { ok: true, org: withAudit(org, { users: org.users.map(x => (x.id === u.id ? { ...x, folder } : x)) }, rowOf(org, by, 'user-field', u.id, 'folder: ' + (folder || '(none)'), now)) };
+  const next = {}, bad = (m) => ({ ok: false, status: 400, error: m });
+  for (const [k, raw] of Object.entries(patch || {})) {
+    if (USER_FLAG.includes(k)) { if (typeof raw !== 'boolean') return bad(k + ' must be true or false'); next[k] = raw; continue; }
+    const v = String(raw == null ? '' : raw).trim();
+    if (USER_TEXT.includes(k)) next[k] = v;
+    else if (USER_ADDR.includes(k)) { if (v && !EMAIL_RE.test(v)) return bad(k + ' is not an e-mail address'); next[k] = v; }
+    else if (USER_STAMP.includes(k)) { if (v && !stampOk(v)) return bad(k + ' must be a date like 2024-08-12 or 2024-08-12T09:30'); next[k] = v; }
+    else return bad('the users table does not edit "' + k + '"');
+  }
+  const detail = Object.keys(next).map(k => (k === 'folder' ? 'folder: ' + (next.folder || '(none)') : k)).join(', ');
+  return { ok: true, org: withAudit(org, { users: org.users.map(x => (x.id === u.id ? { ...x, ...next } : x)) }, rowOf(org, by, 'user-field', u.id, detail, now)) };
 }
 /** a user sees the threads of the nodes where they can read the notes */
 export const visibleThreads = (org, userId) => (org.chat.enabled ? org.chat.threads.filter(t => levelOf(org, userId, t.node, 'notes') !== 'none') : []);
