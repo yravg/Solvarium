@@ -37,6 +37,10 @@ check(ext.F59 && ext.F59.materials[0].price === 90 && ext.F59.entries.length ===
 check(ext.F49 && ext.F49.fields[0].options.length === 2 && ext.F49.values.A.Zone === 'North', 'F49: user field, enumerated values, value on the activity');
 check(ext.F51 && ext.F51.teams.A['1'].name === 'Day crew' && ext.F11.asg['A|r|crane'].team === '1', 'F51 teams and the team of the assignment');
 
+console.log('— structures of a native .sprj: the decoder gives the node rows no StructCode —');
+const nat = spiderModelExt({ obs: [row({ Code: 'struct_main', Name: 'Structure Main' })], obsCont: [row({ Code: 'P1', Name: 'Project 1', Level: 1 }), row({ Code: 'D1', Name: 'Site', Level: 2 })], obsObjects: [row({ StructCode: 'struct_main', ObjCode: 'A', ParentCode: 'D1' })] }, project);
+check(nat.ext.F21 && nat.ext.F21.structures.length === 1 && nat.ext.F21.structures[0].nodes.map(n => n.code).join() === 'P1,D1' && nat.ext.F21.structures[0].nodes[1].objs.join() === 'A', 'F21: OBS nodes without a StructCode belong to the main structure');
+
 console.log('— Spider change log (actionsLog) —');
 const logged = spiderModelExt({ ...sp, actionsLog: [row({ ActionTime: '01/13/20  22:47:39', Person: 'Admin', ActionName: 'Transfer actual data into the project' }), row({ ActionTime: '01/13/20  21:54:12', Person: 'Ann', ActionName: 'Properties changed' })] }, project);
 check(logged.ext.F31 && logged.ext.F31.spiderLog.length === 2 && logged.ext.F31.spiderLog[0].time === '2020-01-13T22:47:39' && logged.ext.F31.spiderLog[1].person === 'Ann', 'F31: the Spider change log is kept (time as ISO, person, action)');
@@ -54,10 +58,10 @@ check(!spiderModelExt(sp, project).report.warnings.some(w => /F49/.test(w)), 'cl
 console.log('— tables that stay parked —');
 const why = (k) => SPIDER_IMPORT_MAP[k] && SPIDER_IMPORT_MAP[k].status === 'parked' && SPIDER_IMPORT_MAP[k].why;
 check(!/time-phased/.test(why('assignsResourcesSkills')) && /skill/i.test(why('assignsResourcesSkills')), 'assignsResourcesSkills says why it is parked (skill assignment, not "time-phased")');
-check(/root row/.test(why('structure_5')) && /root row/.test(why('structure_6')), 'structure_5 / structure_6 (decoder tables outside the Spider JSON key list) are in the map and say what they are');
+check(['structure_3', 'structure_5', 'structure_6'].every((k) => /root row/.test(why(k))), 'structure_3 / 5 / 6 (decoder tables outside the Spider JSON key list) are in the map and say what they are');
 check(/Monte Carlo/.test(why('monteCarlo')) && /trend/.test(why('trendsProbability')), 'monteCarlo and trends say they are Spider\'s own results (F43 / F62 compute theirs)');
 const counts = {}; for (const v of Object.values(SPIDER_IMPORT_MAP)) counts[v.status] = (counts[v.status] || 0) + 1;
-check(counts.schedule === 19 && counts.imported === 41 && counts.parked === 104, `import map totals 19 / 41 / 104 (docs/prds/spider-import-map.md: the 161 Spider JSON keys, the change log and the two decoder tables structure_5 / structure_6), got ${counts.schedule} / ${counts.imported} / ${counts.parked}`);
+check(counts.schedule === 19 && counts.imported === 41 && counts.parked === 105, `import map totals 19 / 41 / 105 (docs/prds/spider-import-map.md: the 161 Spider JSON keys, the change log and the three decoder tables structure_3 / 5 / 6), got ${counts.schedule} / ${counts.imported} / ${counts.parked}`);
 
 console.log('— real .sprj files —');
 const DIR = process.env.AIRL_SPRJ_DIR || 'E:/devReference/Spider Import/Grok files/Spider-Probes-Pack/Spider-Probes-Pack';
