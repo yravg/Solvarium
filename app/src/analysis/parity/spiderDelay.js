@@ -10,7 +10,7 @@
 // a started activity reads its remaining work like the forward pass does; a volume link with no link calendar prints a blank calendar (probe CPM10 / CPM34, whose link had none).
 // Real exports (1km road, FinMat, Thesis BRIDGE and ALICE: 100+ reasons): the link calendar is printed for every lag type, '% of volume' is kept as is, 'Unit of volume' reads 'volume units',
 // and the export trims the text, so an empty lag ends 'Lag:' (the probe JSON kept the blank after it; inside a double lag the blank stays).
-// Not covered: the per-activity ALAP flag ('ALAP; 1 days', CPM21 B) and the RSC delay (spiderRsc.js has its own driver).
+// The per-activity ALAP flag reads 'ALAP; N days' (CPM21 B). Not covered: the RSC delay (spiderRsc.js has its own driver).
 const lagText = (lag, unit, type) => {
   const v = Number(lag);
   if (!Number.isFinite(v) || v === 0) return '';
@@ -60,6 +60,8 @@ export function spiderDelayReasons(net, res) {
     // ASSUMED (1km road in-progress export CPM_5, stb): an unstarted activity that sits at the data date with no link binding there (its started predecessors' links lie in the past) names the first link of the table from a started predecessor
     if (!best && !isHam(i) && t.status === 'NotStart' && cals[t.cal].idx(ES[i]) === cals[t.cal].idx(dd)) best = byTo[i].find((l) => l.from >= 0 && tasks[l.from].status !== 'NotStart') || null;
     if (best) out[i] = reason(best);
+    // ALAP flag (probe CPM21 B, "ALAP; 1 days"): an activity slid late from its ASAP start (res.es0) reads the slide. ASSUMED: calendar days like the resource delay (one sample, Mon to Tue = 1), no rounding
+    if (res.es0 && res.es0[i] != null && ES[i] > res.es0[i] && String(t.spider && t.spider.alap).toUpperCase() === 'ALAP') out[i] = { kind: 'alap', pred: null, type: null, text: `ALAP; ${+((ES[i] - res.es0[i]) / 86400000).toFixed(5)} days` };
   }
   return out;
 }
