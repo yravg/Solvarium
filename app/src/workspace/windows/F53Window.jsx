@@ -7,7 +7,7 @@ import { reasonText, workingIntervals } from '../logic/whyTrace.js';
 import { normalizeSettings } from '../../analysis/gantt/settings.js';
 import { Seg, Badge, Section, WinFrame, inputStyle, C, mono, useAppRev, thStyle, tdStyle } from './c03ui.jsx';
 
-const REASONS = ['resource', 'link', 'constraint', 'empty'];
+const REASONS = ['resource', 'limit', 'link', 'constraint', 'empty'];
 
 export default function F53Window({ api, props }) {
   const t = api.t, app = api.app;
@@ -67,7 +67,7 @@ export default function F53Window({ api, props }) {
             <Section title={t('ws.f53.summary')} hint={t('ws.f53.summary_hint', { n: counts ? counts.total : 0 })}>
               {counts ? (
                 <div data-testid="f53-counts" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {REASONS.map(k => <Badge key={k} tone={k === 'resource' ? 'bad' : k === 'constraint' ? 'warn' : k === 'link' ? 'muted' : 'ok'} testid={'f53-count-' + k}>{t('ws.f53.r_' + (k === 'empty' ? 'none_short' : k))} {counts[k]}</Badge>)}
+                  {REASONS.map(k => <Badge key={k} tone={k === 'resource' || k === 'limit' ? 'bad' : k === 'constraint' ? 'warn' : k === 'link' ? 'muted' : 'ok'} testid={'f53-count-' + k}>{t('ws.f53.r_' + (k === 'empty' ? 'none_short' : k))} {counts[k]}</Badge>)}
                 </div>) : null}
               <div style={{ fontSize: 11.5, color: C.muted, marginTop: 8 }}>{t('ws.f53.summary_note')}</div>
             </Section>
@@ -92,7 +92,7 @@ export default function F53Window({ api, props }) {
                 <tr key={a.id} data-testid={'f53-row-' + a.id} data-reason={r.kind || ''} onClick={() => jump(a.id)} style={{ cursor: 'pointer' }}>
                   <td style={{ ...td, fontFamily: mono, fontWeight: 600 }}>{a.id}</td><td style={td}>{a.name}</td>
                   <td style={{ ...td, fontFamily: mono }}>{w ? fmt(w.plan.S[a.id]) : ''}</td>
-                  <td style={{ ...td, fontFamily: mono, fontSize: 11, color: r.kind === 'resource' ? '#B4451F' : r.kind === 'constraint' ? '#7A5314' : C.soft }} data-testid={'f53-reason-' + a.id}>{reasonText(r, fmt) || '—'}</td>
+                  <td style={{ ...td, fontFamily: mono, fontSize: 11, color: r.kind === 'resource' || r.kind === 'limit' ? '#B4451F' : r.kind === 'constraint' ? '#7A5314' : C.soft }} data-testid={'f53-reason-' + a.id}>{reasonText(r, fmt) || '—'}</td>
                 </tr>))}
               </tbody>
             </table>

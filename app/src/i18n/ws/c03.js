@@ -499,6 +499,7 @@ const ROWS = [
   ['ws.f53.placed_later', 'placed +{n} wd later', 'ditempatkan +{n} hk lebih lambat'],
   ['ws.f53.reason_is', 'reason:', 'alasan:'],
   ['ws.f53.r_resource', 'resource', 'sumber daya'],
+  ['ws.f53.r_limit', 'limit', 'batas'],
   ['ws.f53.r_link', 'link', 'relasi'],
   ['ws.f53.r_constraint', 'constraint', 'kendala'],
   ['ws.f53.r_none', 'none (it starts at the project start)', 'tidak ada (mulai di awal proyek)'],

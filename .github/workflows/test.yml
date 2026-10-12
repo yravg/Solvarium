@@ -349,6 +349,9 @@ jobs:
       - name: "e2e: Project folders shelf with a Spider file (test-spider-library-ui.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-spider-library-ui.mjs
+      - name: "e2e: F18 limits, why-trace and F10 / Alt+R keys (test-f18-why-ui.mjs)"
+        if: ${{ !cancelled() }}
+        run: node scripts/test-f18-why-ui.mjs
       - name: "e2e flow: import (test-e2e-import.mjs)"
         if: ${{ !cancelled() }}
         run: node scripts/test-e2e-import.mjs
