@@ -33,7 +33,7 @@ const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const cleanPriorityModel = (m) => {
   if (!m || typeof m !== 'object') return null;
   const phase = {}; if (m.phase && typeof m.phase === 'object') for (const [k, v] of Object.entries(m.phase)) if (fin(v)) phase[k] = v;
-  const out = { ...(m.effective === true ? { effective: true } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
+  const out = { ...(m.effective === true ? { effective: true } : {}), ...(m.first === true ? { first: true } : {}), ...(Object.keys(phase).length ? { phase } : {}) };
   return Object.keys(out).length ? out : null;
 };
 const cleanTeams = (t) => {

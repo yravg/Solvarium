@@ -441,6 +441,18 @@ t('priority model: relative Prior outranks the field and does not propagate; pha
   eq(sf(ph2, 'D') + ' | ' + sf(ph2, 'A'), sf(rel, 'D') + ' | ' + sf(rel, 'A'), 'phase {D: 3} alone puts D first, as the relative value did');
 });
 
+// first: the propagated Prior OUTRANKS the field (Bridge probe, Spider v26, PRIOROPER Y: 1.1.1 waits behind the 4.x chain that leads to 8.1.2 with Prior 10, all 5 priority fields).
+// P (4 h) -> A (8 h, Prior 9); B (8 h, no Prior) independent; A and B share RX. Field: B first (Mon 08:00 vs A logic start Mon 13:00). first: A (inherited 9) goes first.
+const PRI3 = () => build({ acts: [act('P', 4), act('A', 8, { Prior: '9' }), act('B', 8)], links: [link('P', 'A')], over: { ...RX(), assigns: [asg('A', 'RX'), asg('B', 'RX')] } });
+t('priority model: first = the effective (propagated) Prior outranks the field; default and effective keep the field first', () => {
+  const dflt = level(PRI3()), eff = level(PRI3(), { priorityModel: { effective: true } }), first = level(PRI3(), { priorityModel: { first: true } });
+  eq(sf(dflt, 'B') + ' | ' + sf(dflt, 'A'), '2024-01-01 08:00 > 2024-01-01 17:00 | 2024-01-02 08:00 > 2024-01-02 17:00', 'default: B first (field), A Tue');
+  eq(sf(eff, 'B'), sf(dflt, 'B'), 'effective alone only breaks ties of the field: B still first');
+  eq(sf(first, 'A') + ' | ' + sf(first, 'B'), '2024-01-01 13:00 > 2024-01-02 12:00 | 2024-01-02 13:00 > 2024-01-03 12:00', 'first: A (inherited 9) Mon 13:00 -> Tue 12:00, B after it');
+  eq(sf(first, 'P'), '2024-01-01 08:00 > 2024-01-01 12:00', 'P (A predecessor, no shared resource) is not moved');
+  eq(JSON.stringify(first.r.priority.eff), JSON.stringify([9, 9, 0]), 'effective Prior is reported: P 9, A 9, B 0');
+});
+
 // ---------------------------------------------------------------- 6e. minimize parallel activities (RCS-013): opts.minimizeParallel
 // ASSUMPTION (PRD 6.9 names the option, "Minimize parallel activities (variable workload)", and gives no rule; nothing in the exports uses it): when ON the leveller
 // places the activities as a sequence: no activity starts before the start of the one placed just before it, so a lower-priority activity never fills a hole that

@@ -89,7 +89,10 @@ function optionsOf(row) {
   if (!type) { type = /std/.test(run) ? 'STANDARD' : 'ADVANCED'; assumed.push(`TYPE ${type}: the row has no PROJSETSCHED line, taken from the run name`); }
   // a run named *_noprior ran with PRIOROPER N (the Prior of an activity is not a criterion): the engine's switch is to read every Prior as 0
   const priorOper = kv.PRIOROPER ? kv.PRIOROPER === 'Y' : !/noprior/.test(run);
-  const field = kv.PRIOR ? SCRIPT_FIELD[kv.PRIOR] : 'start';
+  // a bridge run sets TYPE and PRIOROPER only and keeps the priority field stored in the project: AlapStart (ASSUMED; Bridge_noreslinks rsc_adv_noprior is 32/36 with it, 0/36 with Start)
+  const stored = !kv.PRIOR && /as stored in project/.test(row.gui_only_options || '');
+  if (stored) assumed.push('PRIOR AlapStart: the run keeps the priority field stored in the project, taken as AlapStart');
+  const field = kv.PRIOR ? SCRIPT_FIELD[kv.PRIOR] : stored ? 'alapStart' : 'start';
   if (kv.PRIOR && !field) unmodelled.push(`PRIOR: ${kv.PRIOR} (the engine's priority fields are Start, AlapStart, AsapStart, AlapFin, AsapFin)`);
   for (const [k, v, why] of [['PRIORPHASE', 'Y', 'phase priority needs the phase values of the project'], ['DIRFORW', 'N', 'backward levelling'], ['SPLITDIS', 'Y', 'splitting disabled'], ['WORKMIN', 'Y', 'work minimisation'],
     ['IGNFACTLINK', 'Y', 'ignore links of actual dates'], ['WITHOUTFLOAT', 'Y', 'calculation without floats'], ['PRIORPOOL', 'Y', 'skill pool priority'], ['MINPARALL', 'N', 'parallel minimisation off: the engine levels as MINPARALL Y']]) if (kv[k] === v) unmodelled.push(`${k}: ${v} (${why})`);
@@ -150,8 +153,10 @@ function reasonOf(s) {
 
 function compareRsc(L, spj, exp, ctx) {
   const o = ctx.opt, notes = [];
-  const src = o.priorOper ? spj : { ...spj, activities: spj.activities.map(a => ({ ...a, Prior: '' })) };
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000 });
+  // PROJCALCSCHEDRES recalculates from scratch: the resource dependencies stored by an earlier levelling are dropped (bridge README), they must not feed the priority field
+  const fresh = { ...spj, links: (spj.links || []).filter(l => l.f_ResourLink !== 'Yes') };
+  const src = o.priorOper ? fresh : { ...fresh, activities: fresh.activities.map(a => ({ ...a, Prior: '' })) };
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, ...(o.priorOper ? { priorityModel: { first: true } } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
   const byCode = new Map(exp.map(r => [r.Code, r]));
   const gui = ctx.gui;
