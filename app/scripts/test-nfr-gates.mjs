@@ -5,7 +5,8 @@
 //     the minute CPM does not depend on the order of the rows in the file, and the Spider engine modules use no clock, random or locale API.
 //  3. budgets: 10k CPM <= 1 s, 100k CPM <= 10 s, a one-activity edit echo <= 50 ms (day grid at 5,000 and Spider minute CPM at 2,000, median),
 //     RCS 5,000 x 100 <= 5 s on the day grid and on the Spider minute levelling.
-//     The Spider edit-echo gate runs at 2,000 activities, NOT the PRD's 5,000 (5,000 has not been measured), and the budgets are
+//     The Spider edit-echo gate runs at 2,000 activities against the PRD's 50 ms, and at 5,000 against 4x that (the Spider minute CPM has no
+//     incremental kernel yet: a 5,000-activity re-solve takes about 70 ms, so the PRD's 50 ms at 5,000 is NOT met and the output says so). The budgets are
 //     wall-clock, so they are not part of the OS/Node matrix: that job sets NFR_BUDGETS=off and the single-runner nfr-speed job runs them with NFR_SLACK=3.
 // Usage: node scripts/test-nfr-gates.mjs      (on a slow or loaded machine, NFR_SLACK=3 widens every budget threefold; NFR_BUDGETS=off skips them)
 import { readFileSync } from 'node:fs';
@@ -69,6 +70,13 @@ else {
   {
     const text = SP.projectToSpiderJSON(synthDayProject(E, 2000), null, { day0: '2024-07-15', hoursPerDay: 8 }), src = SP.spiderToProject(text).project.spiderSource;
     within('edit echo, Spider minute CPM with floats, 2,000 activities (median of 21)', med(() => solveTimeCpm(networkFromSpider(src, { unit: 1000 }))), 50);
+  }
+  {
+    // the net is rebuilt from the parsed source in memory: above ~2,000 activities the app does not keep the Spider source (io/spider.js reduceSpiderSource), so this is the engine path, not a screen
+    const src = SP.parseSpiderJSON(SP.projectToSpiderJSON(synthDayProject(E, 5000), null, { day0: '2024-07-15', hoursPerDay: 8 }));
+    const ms = med(() => solveTimeCpm(networkFromSpider(src, { unit: 1000 })));
+    within('edit echo, Spider minute CPM with floats, 5,000 activities (median of 21; 4x the PRD 50 ms)', ms, 200);
+    console.log('  note NFR-003 / SCH-014 at 5,000 Spider activities: ' + (ms <= 50 * SLACK ? 'PRD 50 ms met' : 'PRD 50 ms NOT met (full re-solve, ' + Math.round(ms) + ' ms)'));
   }
   {
     const text = SP.projectToSpiderJSON(synthDayProject(E, 5000, { resources: 100 }), null, { day0: '2024-07-15', hoursPerDay: 8 });
