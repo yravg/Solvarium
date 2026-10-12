@@ -277,6 +277,25 @@ export function readTeams(project, act) {
   const ids = [...new Set(rows.map(r => r.team))];
   return ids.map((id, i) => { const p = tm[id] || {}; return { id, name: str(p.name) || id, rows: rows.filter(r => r.team === id), lag: num(p.lag, 0), prio: p.prio != null ? num(p.prio) : i + 1, calendar: str(p.calendar), share: p.share != null ? num(p.share) : null }; });
 }
+/**
+ * The F51 teams of the activities as the leveller reads them (opts.teams, spiderRsc.js): the F11 team labels group the plain resource assignments, the F51 lag (hours) becomes engine
+ * units (perHour = 3600 for the 1 s unit of runSpiderLevel), the engine takes the HIGHER priority first so a lower F51 number is the negative. The engine replaces ALL demands of the activity by
+ * its teams, so an activity with an assignment that has no team (or is a crew / skill pool) is left out and levels flat. { code: { volume?, maxTeams?, teams } } | null
+ */
+export function teamsForEngine(project, perHour = 3600) {
+  const byAct = new Map();
+  for (const r of readAssignments(project).rows) (byAct.get(r.act) || byAct.set(r.act, []).get(r.act)).push(r);
+  const out = {};
+  for (const [act, rows] of byAct) {
+    if (!rows.some(r => r.team) || rows.some(r => !r.team || r.kind !== 'res')) continue;
+    const rule = teamRule(project, act), vol = volumeOf(project, act);
+    out[act] = {
+      ...(vol && vol.vol > 0 ? { volume: vol.vol } : {}), ...(rule.maxTeams ? { maxTeams: rule.maxTeams } : {}),
+      teams: readTeams(project, act).map(t => ({ id: t.id, lag: t.lag * perHour, priority: -t.prio, members: t.rows.map(r => ({ res: r.code, units: r.number * r.load / 100 })) })),
+    };
+  }
+  return Object.keys(out).length ? out : null;
+}
 export function setTeam(project, act, id, patch) {
   if (!project.activities.some(a => a.id === act)) return { error: 'unknown' };
   if (patch.lag !== undefined && !(Number.isFinite(+patch.lag) && +patch.lag >= 0)) return { error: 'lag' };
