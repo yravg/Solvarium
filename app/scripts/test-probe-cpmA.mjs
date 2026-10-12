@@ -71,10 +71,11 @@ t('super reserve and flex finish stop at a driving volume SS lag; a time SS lag 
 });
 
 // ---------------------------------------------------------------- 3. zero-duration Duration activity (CPM17)
-t('a Duration activity of length 0 keeps its reserves; a Milestone has none', () => {
-  const r = run([act('Z', 0, { DPH: 'Duration', DurPlan: '0' }), act('M', 0), act('L', 40)]);
+t('a Duration activity of length 0 keeps its reserves; a linked Milestone has none, an isolated one reserves to the finish (MAT02 S, COST02 F1)', () => {
+  const r = run([act('Z', 0, { DPH: 'Duration', DurPlan: '0' }), act('M', 0), act('L', 40), act('I', 0)], [link('M', 'L')]);
+  ok(r.get('I').x.ReservSuperH > 0, 'isolated Milestone: super = room to the project finish');
   ok(r.get('Z').x.ReservSuperH > 0 && r.get('Z').x.f_FlexFinH > 0, 'Duration of 0 h: super and flex finish are the room to the project finish');
-  eq(r.get('M').x.ReservSuperH, 0, 'Milestone: super 0');
+  eq(r.get('M').x.ReservSuperH, 0, 'linked Milestone: super 0');
 });
 
 // ---------------------------------------------------------------- 4. hammock (CPM22, Academy 23.08)
