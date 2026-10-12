@@ -49,7 +49,7 @@ export function analysisDates(ctx, o = {}) {
   if (hit && hit.xer === xer && hit.spider === spider && hit.unit === unit && hit.startDate === ctx.startDate) return hit.out;
   let out;
   if (!xer && spider) {
-    const net = networkFromSpider(spider, { unit });
+    const net = networkFromSpider(spider, { unit, cpmPools: true });
     out = build('spider', net, solveTimeCpm(net), { state: 'unknown', mismatches: null, reason: 'Spider export: dates are Spider CPM, there is no P6 file to compare against' }, unit);
   } else if (xer) {
     const p = parityFor(xer, unit);
@@ -126,7 +126,7 @@ export function spiderAnalysis(project, o = {}) {
   if (hit && hit.src === src && hit.unit === unit && hit.sig === sig) return hit.out;
   let out;
   try {
-    const net = networkFromSpider(src, { unit });
+    const net = networkFromSpider(src, { unit, cpmPools: true });
     Object.assign(net.options, f19);
     const res = f19.adjust ? makeSpiderSolver(net).solve() : solveTimeCpm(net);
     if (!res.ok) out = { ok: false, source: 'spider', unit, error: res.error, loops: res.loops || [] };
