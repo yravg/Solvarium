@@ -57,8 +57,8 @@ t('CPM40: the lag runs back in the link calendar to the latest instant (6-day ac
 });
 
 t('1km_road ct1: a Productivity activity runs on DurPlanD x MeanWorkDay (3.24325 d), not on the DurPlan hours Spider writes a few seconds short', () => {
-  const g = run([act('P', 8, { DPH: 'Productivity', DurPlanD: '1.25' }), act('D', 8, { DurPlanD: '1.25' })], []);
-  eq(g('P').EF, '2024-01-02 10:00', 'Productivity: 1.25 d x 8 h = 10 h, ends Tue 10:00');
+  const g = run([act('P', 7.99972222222222, { DPH: 'Productivity', DurPlanD: '1' }), act('D', 8, { DurPlanD: '1.25' })], []);
+  eq(g('P').EF, '2024-01-01 17:00', 'Productivity: 1 d x 8 h = 8 h (DurPlan 1 s short), ends Mon 17:00 (16:59 on DurPlan)');
   eq(g('D').EF, '2024-01-01 17:00', 'Duration: DurPlan 8 h stays the input, ends Mon 17:00');
 });
 

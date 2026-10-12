@@ -270,10 +270,11 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     const code = String(a.Code), dph = String(a.DPH || (a.DurPlan !== undefined ? 'Duration' : 'Milestone'));
     const cal = calOfAct(a);
     const cancelled = bs.cancelled.has(code);
-    // A Productivity activity is calculated in DAYS: its dates follow DurPlanD x MeanWorkDay when both are stored, DurPlan (hours, a display value Spider writes a few seconds
-    // short, probe cpm_v2_check 1km_road ct1 / ct2: 32.43222 h against 3.24325 d = 32.4325 h) is only the fallback. ASSUMED for the other duration types (kept on DurPlan).
-    const prodDays = dph === 'Productivity' && a.DurPlanD !== undefined && a.DurPlanD !== '';
-    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : prodDays ? nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8) : a.DurPlan !== undefined && a.DurPlan !== '' ? nm(a.DurPlan) : a.DurPlanD === undefined ? prodH(a) : nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8);
+    // Spider writes DurPlan one second short of the duration it schedules with on some Productivity rows (1 km road ct1 / ct2: DurPlan 32.43222 h, DurPlanD 3.24325 d x MeanWorkDay 10 h
+    // = 116757 s, and the dates span 116757 s): DurPlanD x MeanWorkDay of the activity calendar wins when it is within a second of DurPlan, else DurPlan stays the input.
+    // ASSUMED (cause d): evidence is two rows of one export; the pack never shows the two disagreeing by more than that second.
+    const durDays = a.DurPlanD !== undefined && a.DurPlanD !== '' ? nm(a.DurPlanD) * (calMeta[cal].hoursPerDay || 8) : null;
+    const durH = dph === 'Milestone' || dph === 'Switch' || dph === 'Trigger' || cancelled ? 0 : a.DurPlan !== undefined && a.DurPlan !== '' ? (durDays != null && Math.abs(durDays - nm(a.DurPlan)) * 3600 <= 1.01 ? durDays : nm(a.DurPlan)) : durDays != null ? durDays : prodH(a);
     const factS = ms(a.FactStart), factF = ms(a.FactFin);
     let status = 'NotStart', actStart = null, actEnd = null, durU = Math.round(durH * U);
     const timed = dph === 'Duration' || dph === 'Productivity';
