@@ -75,8 +75,8 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | # | Missing | Exists | Size |
 |---|---|---|---|
 | W-12 | Component flags `f_CalcOvertime`, `f_DoMC` as separate switches | `costModel.js` | S | **DONE 2026-10-13** (parity-structs): `calcOvertime` (OT column in F32; off = the F57 overtime tiers do not raise that cost line) and `doMC` (MC column; the cost-risk run samples a component only when Risk and MC are both on) are separate switches, default on, read from `f_CalcOvertime` / `f_DoMC` on import. Checked against a real cost.txt (Yes / No / No / No). ASSUMED: the Risk and MC switches are an AND |
-| W-13 | "Save without costs as": `PROJSAVEWITHOUTCOSTS` is a stub (CST-007) | `cmdRegistry.js` | S |
-| W-14 | Cost components, centres, materials, sets, users are not table views in F09 | F32, F58, F59 own tables | M |
+| W-13 | "Save without costs as": `PROJSAVEWITHOUTCOSTS` is a stub (CST-007) | `cmdRegistry.js` | S | **DONE 2026-10-13** (parity-structs): `PROJSAVEWITHOUTCOSTS (code, ver, storage)` writes a `.sprj.json` through `versions.js` `stripCosts` and keeps the open project untouched. `stripCosts` now also drops the activity fixed cost, the F17 cost per hour, F59 prices, budgets and delivered costs. ASSUMED: the command refuses the open code and version (the copy has no costs). The nightly demo uses `PROJSETSCHEDCOST` as its second warning. `test:cost-tables` |
+| W-14 | Cost components, centres, materials, sets, users are not table views in F09 | F32, F58, F59 own tables | M | **PARTIAL 2026-10-13** (parity-structs): F09 has three new views, cost components, cost centres and materials, with edits through the F32 / F58 / F59 model rules, and a `CentCost:<code>` column per cost centre in the activity table (ASSUMED name). Material sets and users are still not table views. `test:cost-tables` |
 
 ### F59 Materials, F68 Material balance
 

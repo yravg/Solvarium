@@ -35,7 +35,8 @@ export const validIso = (s) => ISO.test(s || '') && !isNaN(Date.parse(s + 'T00:0
 
 // ---------------------------------------------------------------- Save without costs
 // Cost-bearing data of the day-grid project: resource rates, day cost and delay penalty, activity cost, crash costs, and the cost records of the
-// cost screens (project.ext keys) and the actual costs of the performance archive. The Spider source never holds costs (io/spider.js drops them).
+// cost screens (project.ext keys), the fixed cost of an activity, the cost per hour of a resource (F17), material prices and delivered costs (F59), and the actual
+// costs of the performance archive. The Spider source never holds costs (io/spider.js drops them).
 export const COST_EXT_KEYS = ['F32', 'F58', 'F64', 'F73'];
 export function costFields(project) {
   const out = [], acts = project.activities || [];
@@ -45,8 +46,14 @@ export function costFields(project) {
   if (+project.penaltyPerDay > 0) out.push({ id: 'penalty', field: 'Delay penalty per day', count: 1, sample: String(project.penaltyPerDay) });
   const costed = acts.filter(a => +a.cost > 0);
   if (costed.length) out.push({ id: 'cost', field: 'Activity cost', count: costed.length, sample: costed.slice(0, 3).map(a => a.id + ' ' + a.cost).join(', ') });
+  const fixed = acts.filter(a => +a.fixedCost > 0);
+  if (fixed.length) out.push({ id: 'fixedCost', field: 'Fixed cost on activities', count: fixed.length, sample: fixed.slice(0, 3).map(a => a.id + ' ' + a.fixedCost).join(', ') });
   const crash = acts.filter(a => a.crash);
   if (crash.length) out.push({ id: 'crash', field: 'Crash costs', count: crash.length, sample: crash.slice(0, 3).map(a => a.id + ' ' + a.crash.costPerDay + '/d').join(', ') });
+  const hire = Object.entries((project.ext && project.ext.F17 && project.ext.F17.res) || {}).filter(([, r]) => r && r.costs);
+  if (hire.length) out.push({ id: 'resCost', field: 'Resource cost per hour', count: hire.length, sample: hire.slice(0, 3).map(([id]) => id).join(', ') });
+  const mat = project.ext && project.ext.F59, priced = mat ? (mat.materials || []).filter(m => +m.price > 0).length + Object.keys(mat.prices || {}).length + (mat.actuals || []).filter(a => a.cost != null).length + Object.keys(mat.budgets || {}).length : 0;
+  if (priced) out.push({ id: 'matPrice', field: 'Material prices, costs and budgets', count: priced, sample: '' });
   const ext = COST_EXT_KEYS.filter(k => project.ext && project.ext[k] != null);
   if (ext.length) out.push({ id: 'ext', field: 'Cost records', count: ext.length, sample: ext.join(', ') });
   const arch = project.ext && project.ext.F34 && Array.isArray(project.ext.F34.archive) ? project.ext.F34.archive : [];
@@ -57,11 +64,13 @@ export function costFields(project) {
 export function stripCosts(project) {
   const ext = { ...(project.ext || {}) };
   for (const k of COST_EXT_KEYS) delete ext[k];
+  if (ext.F17 && ext.F17.res) ext.F17 = { ...ext.F17, res: Object.fromEntries(Object.entries(ext.F17.res).map(([id, r]) => { const { costs, ...rest } = r || {}; return [id, rest]; })) };
+  if (ext.F59) ext.F59 = { ...ext.F59, materials: (ext.F59.materials || []).map(m => ({ ...m, price: 0 })), prices: {}, budgets: {}, actuals: (ext.F59.actuals || []).map(({ cost, ...rest }) => rest) };
   if (ext.F34 && Array.isArray(ext.F34.archive)) ext.F34 = { ...ext.F34, archive: ext.F34.archive.map(p => ({ ...p, rows: (p.rows || []).map(r => { const { actualCost, matCost, ...rest } = r; return rest; }) })) };
   const out = {
     ...project, dayCost: 0, penaltyPerDay: 0,
     resources: (project.resources || []).map(r => (r.rate ? { ...r, rate: 0 } : r)),
-    activities: (project.activities || []).map(a => { if (!(+a.cost > 0) && !a.crash) return a; const { cost, ...rest } = a; return { ...rest, crash: null }; }),
+    activities: (project.activities || []).map(a => { if (!(+a.cost > 0) && !a.crash && a.fixedCost === undefined) return a; const { cost, fixedCost, ...rest } = a; return { ...rest, crash: null }; }),
   };
   if (Object.keys(ext).length) out.ext = ext; else delete out.ext;
   return out;

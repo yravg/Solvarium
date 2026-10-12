@@ -232,7 +232,7 @@ await t('F30 demo scripts and the golden replay on the stand-in (SP-15-04, SP-15
   r = runDemo(SCRIPT_2);
   eq([r.exit, r.reports[0].makespan, r.reports[0].finish], [0, 7, '2024-01-09 17:00'], 'script 2 Standard: 7 wd, Tue 2024-01-09 17:00');
   r = runDemo(NIGHTLY);
-  eq([r.exit, r.stats.warnings, r.stats.executed], [1, 2, 7], 'the nightly Riverside run: exit 1 with exactly 2 warnings (backward scheduling, shortened save)');
+  eq([r.exit, r.stats.warnings, r.stats.executed], [1, 2, 7], 'the nightly Riverside run: exit 1 with exactly 2 warnings (backward scheduling, shortened cost setting)');
   r = runDemo(MONTHLY);
   eq([r.exit, r.reports.length], [0, 1], 'the monthly control runs clean [' + r.log.filter(e => e.status !== 'ok').map(logLine).join(' / ') + ']');
   const g = goldenReplay(E);
@@ -263,7 +263,7 @@ await t('F71 editor: diagnostics, completion, recorder (SP-15-01, SP-15-08, SP-1
   const d = SL.diagnose('PROJCALCSCHED ();\nFOO ();\nCLOSEALL (SAVE : maybe);\n');
   eq(d.map(x => x.line + ':' + x.severity), ['2:error', '3:error'], 'errors are linked to their line: an unknown command (2), a bad Y/N value (3)');
   eq(SL.diagnose('PROJCALCSCHED PROJCALCCOST').map(x => x.severity), ['error'], 'a syntax error is an error');
-  ok(SL.diagnose('PROJSAVEWITHOUTCOSTS ();').some(x => x.severity === 'warning'), 'a shortened command is a warning');
+  ok(SL.diagnose('PROJSETSCHEDCOST (FX);').some(x => x.severity === 'warning'), 'a shortened command is a warning');
   eq(SL.completions('PROJCALCS', 9).map(x => x.label), ['PROJCALCSCHED', 'PROJCALCSCHEDRES'], 'completion by prefix at a statement start');
   eq(SL.completions('PROJMONITORINCLUDE (ST', 22).map(x => x.label), ['START'], 'inside the brackets: the keys of that command');
   eq(SL.completions('PROJMONITORINCLUDE (START : 1, ', 31).map(x => x.label), ['FINISH', 'SCHEDULING', 'PERIOD'], 'a key already used is not offered again');

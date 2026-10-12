@@ -21,6 +21,7 @@ import { spiderCostRollup } from '../../analysis/parity/spiderProject.js';
 import { readSkills, fixSkills } from './crews.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { serializeProject, reviveProject } from '../../projects/store.js';
+import { costFields, stripCosts } from './versions.js';
 import { simulate } from '../../analysis/risk/mc.js';
 import { pct } from '../../analysis/risk/sample.js';
 import { readMember, consolidate } from './portfolio.js';
@@ -198,7 +199,13 @@ export function createSession(env = {}) {
     },
     PROJSAVEAS: (st) => { const P = cur(), code = st.pos[0] || S.code, ver = st.pos[1] || S.ver; return save(P, code, ver, st.pos[2]); },
     PROJSAVE: () => save(cur(), S.code, S.ver),
-    PROJSAVEWITHOUTCOSTS: () => save(cur(), S.code, S.ver),
+    PROJSAVEWITHOUTCOSTS: (st) => {
+      const P = cur(), code = st.pos[0] || S.code, ver = String(st.pos[1] || S.ver);
+      // ASSUMED: the docs do not say; the copy has no costs, so it never replaces the open version (give another code or version)
+      if (code === S.code && ver === S.ver) fail('this would overwrite the open version ' + code + '.' + ver + ' with a copy that has no costs: give another code or version');
+      const gone = costFields(P).map(f => f.field), path = writeProj(stripCosts(P), code, ver, st.pos[2]);
+      return { notes: ['saved ' + path + (gone.length ? ' without: ' + gone.join(', ') : ' (the project held no costs)') + '; the open project keeps its costs'] };
+    },
     CLOSE: () => { if (S.project) delete S.open[S.code]; S.project = null; S.plan = null; return {}; },
     PROJCLOSE: () => KNOWN.CLOSE(),
     CLOSEALL: (st) => { const yes = /^Y/i.test(st.opts.SAVE || st.pos[0] || ''); if (yes) for (const [code, o] of Object.entries(S.open)) save(o.project, code, o.ver); S.open = {}; S.project = null; S.plan = null; return {}; },
@@ -374,9 +381,13 @@ export function createSession(env = {}) {
   const intOf = (v, what) => { const n = Number(v); if (!Number.isInteger(n)) fail(what + ' must be a whole number of working days, not "' + v + '"'); return n; };
   const actOf = (code) => cur().activities.find(a => a.id === code) || fail('no activity ' + code);
   const monitorPath = (p) => { const raw = String(p || '').replace(/\\/g, '/'); return (raw && !raw.endsWith('/') ? raw : raw) + (S.code || 'PROJ') + '_monit.txt'; };
-  function save(P, code, ver, storage) {
+  function writeProj(P, code, ver, storage) {
     const path = joinPath(storage || 'storage', code + '.' + ver + '.sprj.json');
     writeB(path, JSON.stringify({ kind: 'schedmate-project', code, ver: String(ver), saved: new Date(now()).toISOString(), project: JSON.parse(serializeProject(P)) }));
+    return path;
+  }
+  function save(P, code, ver, storage) {
+    const path = writeProj(P, code, ver, storage);
     S.code = code; S.ver = String(ver); S.open[code] = { project: P, ver: S.ver }; return { notes: ['saved ' + path] };
   }
   function c07ctx() { const P = S.project; return { project: P, cpm: P ? E.solveCPM(P) : null, E, state: S.c07, readFile: readB, readDir: readDirB, stamp: '', startISO: P && P.startDate }; }

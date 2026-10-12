@@ -3,7 +3,7 @@
 // validation (the same rules as the property dialog: activityProps.applyProps), autofit and selection statistics. Pure; the window renders it.
 //
 //   catalog(view, project, ctx)         -> [field]  field = { key, name, alt, group, type, num, unit, editable, w, mods: { exp, cmp, risk }, get(row, mod) }
-//   rowsOf(view, project)               -> the object rows (activities, link rows, resources, calendars, assignment rows), each with a stable `id`
+//   rowsOf(view, project)               -> the object rows (activities, link rows, resources, calendars, assignment rows, cost components, cost centres, materials), each with a stable `id`
 //   buildRows(view, project, opts, ctx) -> [{ kind: 'row' | 'group', ... }]   opts = { filterIds, sort: { key, dir }, structure: 'wbs'|'none', collapsed, level }
 //   editCell(view, project, rowId, key, text, ctx) -> { project, error }   project = the edited copy (or the input with an error)
 //   colId / parseCol                   'cost|actual|baseline' <-> { key, exp, cmp }
@@ -15,8 +15,14 @@ import { extOf, setUserValue, coerce, display as ufDisplay } from './userFields.
 import { pathChain, levelOf, groupKeyOf } from '../../analysis/gantt/filters.js';
 import { drivingPreds } from '../../analysis/forensics/windows.js';
 import { isoOfDay } from '../../util/dates.js';
+import { makeCtx } from './ctx.js';
+import * as CM from './costModel.js';
+import * as CC from './costCentres.js';
+import * as MT from './materials.js';
+import { withExt } from './resModel.js';
 
-export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments'];
+export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignments', 'costComponents', 'costCentres', 'materials'];
+const COST_VIEWS = ['costComponents', 'costCentres', 'materials'];
 export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other', 'user'];
 export const EXP_MODS = ['plan', 'remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];
 export const CMP_MODS = ['current', 'baseline', 'compared', 'difference'];
@@ -31,6 +37,23 @@ const rem = (a) => (a.status === 'Complete' ? 0 : a.status === 'Active' ? (a.rem
 const costPlan = (p, a) => Object.entries(a.req || {}).reduce((s, [r, u]) => { const res = (p.resources || []).find(x => x.id === r); return s + u * ((res && res.rate) || 0) * (a.dur || 0); }, 0);
 const volOf = (a) => (a.volume != null ? a.volume : a.spider && a.spider.volPlan != null ? a.spider.volPlan : null);
 const calOf = (p, a) => (p.calendars || {})[a.cal || p.defaultCal] || (p.calendars || {})[p.defaultCal];
+
+// The cost calculation behind the cost views and the cost-centre columns: F32 cost model, F58 centres, F59 materials on the schedule the screens show
+// (ctx.cpm, day 0 = ctx.day0). Cached on the project object, so the activity table pays for it only when a cost column is on screen; null without a schedule.
+const costCache = new WeakMap();
+function costOf(project, ctx) {
+  const cpm = ctx.cpm;
+  if (!cpm || !cpm.S) return null;
+  const hit = costCache.get(project);
+  if (hit && hit.cpm === cpm) return hit;
+  const ext = project.ext || {}, cx = makeCtx(project, cpm, ctx.day0 != null ? isoOfDay(ctx.day0, 0) : project.startDate);
+  const cm = CM.normalizeModel(ext.F32, project), cent = CC.normalizeCentres(ext.F58), mats = MT.normalizeMaterials(ext.F59);
+  const calc = CM.calcModel(cm, cx, { materials: mats });
+  const out = { cpm, cx, cm, cent, mats, calc, cv: CC.centreValues(calc, cent), roll: new Map(CC.rollup(calc, cent, 'activity').rows.map(r => [r.key, r.cells])) };
+  costCache.set(project, out); return out;
+}
+const yn = (v) => (v ? 'Yes' : 'No');
+const YN = [{ value: 'Yes', label: 'Yes' }, { value: 'No', label: 'No' }];
 
 /** Which modifier families a project can honour, with the reason when not (shown disabled in the chooser). */
 export function modAvailability(project, ctx = {}) {
@@ -123,6 +146,9 @@ export function catalog(view, project, ctx = {}) {
     const sv = list.find(f => f.key === 'sv'); sv.get = (a) => { const ev = list.find(f => f.key === 'ev').get(a, {}), pv = list.find(f => f.key === 'pv').get(a, {}); return ev - pv; };
     for (const r of project.resources || []) list.push(F('req.' + r.id, r.id + ' u', 'Number:' + r.id, 'assign', 'number', { editable: true, w: 56, res: r.id, get: (a) => (a.req || {})[r.id] || 0 }));
     for (const k of ['materials']) if ((project.materials || []).length) list.push(F('mat', 'Materials', 'Materials', k, 'text', { w: 120, get: () => '' }));
+    // CST-004: one money column per base cost centre (Spider CentCost); the mark says whether the centre applies the unit cost or ignores it (quantity)
+    for (const c of CC.normalizeCentres((project.ext || {}).F58).centres) if (!c.derived) list.push(F('cent.' + c.id, c.name, 'CentCost:' + c.code, 'investment', 'money', {
+      w: 90, unitCost: c.ignoreUnitCost ? 'ignored' : 'applied', get: (a) => { const k = costOf(project, ctx), v = k && (k.roll.get(a.id) || {})[c.id]; return v == null ? null : v; } }));
     const ext = extOf(project);
     for (const d of ext.fields) list.push(F('uf.' + d.code, d.name, d.code, 'user', d.type === 'number' || d.type === 'signal' ? 'number' : d.type === 'date' ? 'isodate' : d.type === 'enum' ? 'enum' : 'text', {
       editable: !d.byFormula, w: 96, uf: d, options: d.type === 'enum' ? (d.options || []).map(o => ({ value: String(o.value), label: o.label || String(o.value) })) : undefined,
@@ -156,6 +182,33 @@ export function catalog(view, project, ctx = {}) {
     F('res', 'Resource', 'ResCode', 'primary', 'text', { w: 70 }), F('units', 'Units', 'Number', 'primary', 'number', { editable: true, w: 60 }),
     F('dur', 'Days', 'DurPlan', 'primary', 'duration', { w: 56, unit }), F('unitDays', 'Unit-days', 'Work', 'primary', 'number', { w: 76 }), F('cost', 'Cost', 'Cost', 'investment', 'money', { w: 90 }),
   ];
+  // the cost tables (W-14): the columns mirror the F32 / F58 / F59 windows; unitCost = whether the column is money with the unit cost applied or the quantity before it
+  const yesNo = (key, name, alt) => F(key, name, alt, 'primary', 'enum', { editable: true, w: 70, options: YN });
+  if (view === 'costComponents') return [
+    F('code', 'Code', 'Code', 'primary', 'text', { editable: true, w: 70, frozen: true }), F('name', 'Cost component', 'Name', 'primary', 'text', { editable: true, w: 200, frozen: true }),
+    F('basis', 'Basis', 'Basis', 'primary', 'enum', { editable: true, w: 80, options: CM.BASES.map(v => ({ value: v, label: v })) }),
+    F('unitCost', 'Unit cost', 'Cost', 'investment', 'number', { editable: true, w: 80 }), F('quantity', 'Quantity', 'Quantity', 'investment', 'number', { editable: true, w: 80 }),
+    F('discount', 'Discount %', 'Discount', 'investment', 'number', { editable: true, w: 76 }), F('formula', 'Formula', 'Formula', 'investment', 'text', { editable: true, w: 180 }),
+    yesNo('capital', 'Capital', 'Capital'), yesNo('sched', 'In scheduling', 'f_UseInSched'), yesNo('risk', 'In risk', 'f_UseInRisk'), yesNo('doMC', 'In Monte Carlo', 'f_DoMC'), yesNo('calcOvertime', 'Overtime', 'f_CalcOvertime'),
+    F('planned', 'Planned', 'CostPlan', 'investment', 'money', { w: 90, unitCost: 'applied' }), F('actual', 'Actual', 'CostFact', 'investment', 'money', { w: 90, unitCost: 'applied' }),
+    F('total', 'Total', 'CostTotal', 'investment', 'money', { w: 90, unitCost: 'applied' }),
+    F('qty', 'Quantity, unit cost ignored', 'QtyTotal', 'investment', 'number', { w: 90, unitCost: 'ignored' }), F('formulaTotal', 'Formula result', 'FormulaTotal', 'investment', 'number', { w: 90, unitCost: 'ignored' }),
+  ];
+  if (view === 'costCentres') return [
+    F('code', 'Code', 'Code', 'primary', 'text', { editable: true, w: 70, frozen: true }), F('name', 'Cost centre', 'Name', 'primary', 'text', { editable: true, w: 180, frozen: true }),
+    F('short', 'Short name', 'ShortName', 'primary', 'text', { editable: true, w: 80 }), yesNo('incSpend', 'In spending', 'IncSpend'), yesNo('incProfit', 'In profit', 'IncProf'),
+    F('mode', 'Unit cost', 'IgnoreUnitCost', 'primary', 'enum', { editable: true, w: 80, options: [{ value: 'Applied', label: 'Applied' }, { value: 'Ignored', label: 'Ignored' }] }),
+    F('members', 'Members', 'Members', 'primary', 'text', { w: 180 }), F('derived', 'Derived from', 'Derived', 'primary', 'text', { w: 180 }),
+    F('value', 'Value, unit cost applied', 'CostValue', 'investment', 'money', { w: 100, unitCost: 'applied' }), F('qty', 'Quantity, unit cost ignored', 'QtyValue', 'investment', 'number', { w: 100, unitCost: 'ignored' }),
+    F('formulaTotal', 'Formula result', 'FormulaTotal', 'investment', 'number', { w: 90, unitCost: 'ignored' }), F('shown', 'Shown', 'CostShown', 'investment', 'number', { w: 100 }),
+  ];
+  if (view === 'materials') return [
+    F('code', 'Code', 'Code', 'primary', 'text', { editable: true, w: 70, frozen: true }), F('name', 'Material', 'Name', 'primary', 'text', { editable: true, w: 180, frozen: true }),
+    F('unit', 'Unit', 'Unit', 'primary', 'text', { editable: true, w: 60 }), F('type', 'Type', 'Type', 'primary', 'enum', { editable: true, w: 90, options: MT.TYPES.map(v => ({ value: v, label: v })) }),
+    F('opening', 'Opening stock', 'Opening', 'materials', 'number', { editable: true, w: 80 }), F('price', 'Price', 'Price', 'materials', 'money', { editable: true, w: 80 }),
+    F('consumption', 'Consumption', 'Consumption', 'materials', 'number', { w: 90 }), F('supply', 'Supply', 'Supply', 'materials', 'number', { w: 80 }),
+    F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }), F('deficit', 'Deficit', 'Deficit', 'materials', 'number', { w: 80 }),
+  ];
   return [];
 }
 
@@ -183,6 +236,25 @@ export function rowsOf(view, project, ctx = {}) {
     const out = [];
     for (const a of acts) for (const [r, u] of Object.entries(a.req || {})) if (u > 0) { const res = (project.resources || []).find(x => x.id === r) || {}; out.push({ id: a.id + '|' + r, act: a.id, actName: a.name, res: r, units: u, dur: a.dur, unitDays: u * a.dur, cost: u * a.dur * (res.rate || 0), wbs: a.wbs }); }
     return out;
+  }
+  if (COST_VIEWS.includes(view)) {
+    const ext = project.ext || {}, k = costOf(project, ctx);
+    if (view === 'costComponents') return CM.normalizeModel(ext.F32, project).components.map(c => {
+      const r = (k && k.calc.components[c.id]) || {};
+      return { id: c.id, code: c.code, name: c.name, basis: c.basis, unitCost: c.unitCost, quantity: c.quantity, discount: c.discount, formula: c.formula || '', capital: yn(c.capital), sched: yn(c.sched), risk: yn(c.risk), doMC: yn(c.doMC), calcOvertime: yn(c.calcOvertime),
+        planned: k ? r.planned : null, actual: k ? r.actual : null, total: k ? r.total : null, qty: k ? r.qty : null, formulaTotal: r.formulaTotal == null ? null : r.formulaTotal };
+    });
+    if (view === 'costCentres') {
+      const cent = CC.normalizeCentres(ext.F58), cm = CM.normalizeModel(ext.F32, project), mats = MT.normalizeMaterials(ext.F59);
+      const codeOf = (m) => (m.type === 'component' ? (cm.components.find(c => c.id === m.id) || {}).code : m.type === 'material' ? (mats.materials.find(x => x.id === m.id) || {}).code : m.id) || m.id;
+      return cent.centres.map(c => { const v = (k && k.cv[c.id]) || {};
+        return { id: c.id, code: c.code, name: c.name, short: c.short, incSpend: yn(c.incSpend), incProfit: yn(c.incProfit), mode: c.ignoreUnitCost ? 'Ignored' : 'Applied',
+          members: (c.members || []).map(codeOf).join(', '), derived: (c.derived || []).map((d, i) => { const o = cent.centres.find(x => x.id === d.centre); return (d.sign < 0 ? '- ' : i ? '+ ' : '') + (o ? o.code : d.centre); }).join(' '),
+          value: k ? v.value : null, qty: k ? v.qty : null, formulaTotal: v.formulaTotal == null ? null : v.formulaTotal, shown: k ? v.shown : null }; });
+    }
+    const sum = k ? new Map(MT.summarize(k.mats, k.cx).map(r => [r.id, r])) : new Map();
+    return MT.normalizeMaterials(ext.F59).materials.map(m => { const r = sum.get(m.id);
+      return { id: m.id, code: m.code, name: m.name, unit: m.unit, type: m.type, opening: m.opening, price: m.price, consumption: r ? r.consumption : null, supply: r ? r.supply : null, cost: r ? r.cost : null, deficit: r ? r.deficit : null }; });
   }
   return [];
 }
@@ -263,7 +335,26 @@ export function editCell(view, project, rowId, key, text, ctx = {}) {
     const r = applyProps(project, act, { ...form, req: { ...form.req, [res]: t } }, ctx);
     return r.errors.length ? fail(r.errors[0].msg) : { project: r.project, error: '' };
   }
+  if (COST_VIEWS.includes(view)) return editCostRow(view, project, rowId, key, t, ctx);
   return fail('This table is read-only');
+}
+
+// A cost-table cell goes through the model's own update function, so the table refuses what the F32 / F58 / F59 windows refuse; the whole model is written back.
+function editCostRow(view, project, rowId, key, t, ctx) {
+  const fail = (error) => ({ project, error });
+  const f = catalog(view, project, ctx).find(x => x.key === key);
+  if (!f || !f.editable) return fail((f ? f.name : key) + ' is computed: it cannot be edited here');
+  const ext = project.ext || {};
+  if (f.type === 'number' || f.key === 'price') { const n = Number(t); if (t === '' || !Number.isFinite(n)) return fail(f.name + ' must be a number'); if (view === 'materials' && n < 0) return fail(f.name + ' must be 0 or more'); }
+  if (f.options === YN && !/^(yes|no)$/i.test(t)) return fail(f.name + ' is Yes or No');
+  if (key === 'mode' && !/^(applied|ignored)$/i.test(t)) return fail('Unit cost is Applied or Ignored');
+  if ((key === 'name' || (view === 'costComponents' && key === 'code')) && !t) return fail('A ' + (key === 'name' ? 'name' : 'code') + ' is required');
+  const val = f.options === YN ? /^y/i.test(t) : f.type === 'number' || key === 'price' ? Number(t) : t;
+  let id, r;
+  if (view === 'costComponents') { id = 'F32'; r = CM.updateComponent(CM.normalizeModel(ext.F32, project), rowId, { [key]: val }); }
+  else if (view === 'costCentres') { id = 'F58'; r = CC.updateCentre(CC.normalizeCentres(ext.F58), rowId, key === 'mode' ? { ignoreUnitCost: /^i/i.test(t) } : { [key]: val }); }
+  else { id = 'F59'; r = MT.updateMaterial(MT.normalizeMaterials(ext.F59), rowId, { [key]: val }); }
+  return r.ok ? { project: withExt(project, id, r.model), error: '' } : fail(r.error);
 }
 
 /**
@@ -342,4 +433,7 @@ export const DEFAULT_COLS = {
   resources: ['id', 'name', 'cap', 'rate', 'acts', 'unitDays', 'cost'],
   calendars: ['id', 'name', 'week', 'days', 'exceptions', 'used'],
   assignments: ['act', 'actName', 'res', 'units', 'dur', 'unitDays', 'cost'],
+  costComponents: ['code', 'name', 'basis', 'unitCost', 'quantity', 'discount', 'formula', 'planned', 'actual', 'total', 'qty', 'formulaTotal'],
+  costCentres: ['code', 'name', 'incSpend', 'incProfit', 'mode', 'members', 'derived', 'value', 'qty', 'formulaTotal', 'shown'],
+  materials: ['code', 'name', 'unit', 'type', 'opening', 'price', 'consumption', 'supply', 'cost', 'deficit'],
 };
