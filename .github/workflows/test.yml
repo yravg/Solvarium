@@ -133,6 +133,7 @@ jobs:
       - run: npm run test:spider-rsc
       - run: npm run test:hammock-min
       - run: npm run test:teams-level
+      - run: npm run test:spider-interrupt
       # the Spider engine inside the app: edits that keep the Spider source live, the RSC run and its day-grid adapter, the parity card model, the Gantt columns, the saved profile
       - run: npm run test:spider-app
       - run: npm run test:sprj
