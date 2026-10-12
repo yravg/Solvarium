@@ -21,7 +21,7 @@ export const REPORTS_MENU = [
     open('g_gantt', 'R1', ['GNT-001'], cmd({ do: 'tab', tab: 'gantt' })),
     open('g_scurve', 'R1', ['HIS-001'], cmd({ do: 'tab', tab: 'timecost' })),
     open('g_costhist', 'R1', ['HIS-001'], win('F14', { tab: 'hist', htype: 'cost' })),
-    open('g_cashflow', 'R1', ['HIS-001', 'CST-001'], win('F64')),
+    open('g_cashflow', 'R1', ['HIS-001', 'CST-001'], win('F64', { tab: 'cash' })),
     open('g_reshist', 'R1', ['HIS-001', 'RES-001'], win('F14', { tab: 'hist', htype: 'resource' })),
     open('g_mathist', 'R1', ['HIS-001', 'MAT-001'], win('F68')),
     open('g_wbs', 'R1', ['NET-001'], win('F55', { view: 'wbs' })),
