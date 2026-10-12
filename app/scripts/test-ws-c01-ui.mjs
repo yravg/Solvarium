@@ -416,6 +416,11 @@ if (want('F49')) {
   ok(await app(() => window.__wsApp.project.ext.F49.values.A5.Discipline) === 'Earthworks', 'Excavation -> Earthworks everywhere');
   await pg.click('[data-testid="f49-tab-formula"]');
   ok(await T('[data-testid="f49-tam-U1"]') === '300' && await T('[data-testid="f49-tam-U2"]') === '900', 'TAM worked example: 300 and 900');
+  await pg.click('[data-testid="f49-tab-matrix"]');
+  ok(await pg.getAttribute('[data-testid="f49-mx-10-30"]', 'data-cls') === 'S' && await pg.getAttribute('[data-testid="f49-mx-30-30"]', 'data-cls') === 'C', 'stakeholder matrix: 10 x 30 class S, 30 x 30 class C');
+  ok(/U2/.test(await T('[data-testid="f49-mx-30-30"]')) && /U1/.test(await T('[data-testid="f49-mx-10-30"]')), 'stakeholder matrix: worked-example users sit in their cells');
+  await shot('f49-matrix');
+  await pg.click('[data-testid="f49-tab-formula"]');
   await pg.fill('[data-testid="f49-editor"]', 'Work / 2');
   ok(await pg.isVisible('[data-testid="f49-valid"]') && await T('[data-testid="f49-live-A4"]') === '8', 'live result: A4 Work 16 / 2 = 8');
   await shot('f49-formula');

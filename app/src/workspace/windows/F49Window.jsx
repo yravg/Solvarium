@@ -7,23 +7,16 @@ import { useC01Css } from '../components/c01css.js';
 import { bus } from '../components/useBus.js';
 import { TYPES, STANDARD, extOf, checkField, saveField, removeField, computeTable, rollup, display, signalOf, fillPreview, fillApply, changePreview, changeApply, codesToMigrate, migrateCodes, setRename } from '../logic/userFields.js';
 import { compile, FUNCTIONS, AGGREGATES } from '../logic/formula.js';
+import { TAM_ROWS, TAM_FIELDS, CLASS_LETTER, CLASS_COLOR, matrixGrid, place, classCounts, rowsFromValues } from '../logic/stakeholderMatrix.js';
 
 const DAY0 = Date.UTC(2024, 6, 15);
-const TABS = ['fields', 'formula', 'fill', 'change', 'standard'];
+const TABS = ['fields', 'formula', 'fill', 'change', 'standard', 'matrix'];
 const RENAMABLE = [['Duration', 'DurPlan'], ['Start', 'Start'], ['Finish', 'Fin'], ['Total float', 'Reserv'], ['Free float', 'f_FreeReservH'], ['Volume', 'VolPlan'], ['Priority', 'Prior'], ['Name', 'Name'], ['Calendar', 'Calen'], ['Cost', 'CostPlan'], ['State', 'State'], ['Type', 'DPH'], ['Scheduling', 'Alap']];
 // enumerated standard fields: the standard values a project may label (SP-05-26, e.g. State: Not started / In progress / Completed)
 const ENUM_VALUES = { State: ['Not started', 'In progress', 'Interrupted', 'Completed', 'Cancelled'], DPH: ['Duration', 'Productivity', 'Milestone', 'Hammock'], Alap: ['ASAP', 'ALAP'] };
 const blankField = () => ({ code: '', name: '', type: 'number', options: [], byFormula: false, formula: '', sumToPhase: '', signal: false, monteCarlo: false, useInRisk: false, changeInTables: true, role: '' });
 
-// the TAM worked example of the PRD on synthetic rows (the users table): Interest x Authority = Score, nested if = Class, Class -> signal
-const TAM_ROWS = [['U1', 'A. Okafor · Sponsor', '10', '30'], ['U2', 'M. Reyes · Site manager', '30', '30'], ['U3', 'P. Haldane · Consent officer', '05', '03'], ['U4', 'L. Tran · Package lead', '10', '10']];
-const ENUM5 = ['30', '10', '05', '03', '01'].map(v => ({ value: v, label: v }));
-const TAM_FIELDS = [
-  { code: 'COD_US030', name: 'Interest', type: 'enum', options: ENUM5 }, { code: 'COD_US040', name: 'Authority', type: 'enum', options: ENUM5 },
-  { code: 'COD_US050', name: 'Score', type: 'number', byFormula: true, formula: 'COD_US030 × COD_US040' },
-  { code: 'COD_US060', name: 'Class', type: 'number', byFormula: true, formula: 'if(COD_US050 >= 900, 3, if(COD_US050 >= 300, 2, if(COD_US050 >= 100, 4, 1)))' },
-  { code: 'COD_SIG01', name: 'Signal', type: 'signal', byFormula: true, formula: 'COD_US060', options: [{ value: '1', label: 'M', color: '#E0B000' }, { value: '2', label: 'S', color: '#2F6B4F' }, { value: '3', label: 'C', color: '#B4451F' }, { value: '4', label: 'I', color: '#3E7CB1' }] },
-];
+// the TAM worked example (TAM_ROWS, TAM_FIELDS) lives in logic/stakeholderMatrix.js
 
 export default function F49Window({ api, props, close }) {
   useC01Css();
@@ -215,7 +208,28 @@ export default function F49Window({ api, props, close }) {
     </>
   );
 
-  const body = { fields: fieldsTab, formula: formulaTab, fill: fillTab, change: changeTab, standard: standardTab };
+  // stakeholder matrix (PRD 18.3): the project's own stakeholders when it has the Interest / Authority values, else the synthetic worked example
+  const matrixTab = () => {
+    const mine = rowsFromValues(project.activities, ext.values), live = mine.length > 0, rows = live ? mine : TAM_ROWS;
+    const pl = place(rows), cnt = classCounts(rows), name = (id) => (rows.find(r => r[0] === id) || [])[1] || id;
+    return (
+      <div data-testid="f49-matrix">
+        <p className="c01-muted" style={{ margin: '0 0 6px' }}>{T('mx_sub')}{live ? '' : ' ' + T('mx_empty')}</p>
+        <table className="c01-tbl" style={{ tableLayout: 'fixed' }}>
+          <thead><tr><th>{T('mx_axis_i')}  {T('mx_axis_a')}</th>{matrixGrid()[0].cells.map(c => <th key={c.authority} className="num">{c.authority}</th>)}</tr></thead>
+          <tbody>{matrixGrid().map(r => (
+            <tr key={r.interest}><th className="num">{r.interest}</th>{r.cells.map(c => { const ids = pl.cells[r.interest + '|' + c.authority] || []; return (
+              <td key={c.authority} data-testid={'f49-mx-' + r.interest + '-' + c.authority} data-cls={CLASS_LETTER[c.cls]} style={{ borderLeft: '4px solid ' + CLASS_COLOR[c.cls], verticalAlign: 'top' }}>
+                <div className="c01-mono" style={{ fontSize: 11 }}>{c.score} · <b>{CLASS_LETTER[c.cls]}</b></div>
+                {ids.map(id => <div key={id} className="c01-chip" title={name(id)} style={{ marginTop: 2 }} data-testid={'f49-mx-user-' + id}>{id}</div>)}
+              </td>); })}</tr>))}</tbody></table>
+        <div className="c01-row" style={{ marginTop: 8 }} data-testid="f49-mx-legend">{[3, 2, 4, 1].map(k => <span key={k} className="c01-chip"><span style={{ color: CLASS_COLOR[k] }}>●</span> {T('mx_cls_' + k)} · {cnt[k]}</span>)}</div>
+        <div className="c01-muted" style={{ marginTop: 4, fontSize: 11 }}>{T('mx_legend')} · {T('mx_counts', { n: rows.length - pl.outside.length })}</div>
+        {pl.outside.length ? <div className="c01-msg" data-testid="f49-mx-outside">{T('mx_outside', { list: pl.outside.join(', ') })}</div> : null}
+      </div>
+    );
+  };
+  const body = { fields: fieldsTab, formula: formulaTab, fill: fillTab, change: changeTab, standard: standardTab, matrix: matrixTab };
   return (
     <div className="c01" tabIndex={0} onKeyDown={onKey} data-testid="f49" style={{ outline: 'none' }}>
       <div className="c01-head"><b>{T('title')}</b><span className="sub">{T('sub')}</span><span className="grow" />{close ? <button type="button" className="x" aria-label={T('close')} onClick={close}>×</button> : null}</div>

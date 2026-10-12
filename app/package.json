@@ -135,6 +135,8 @@
     "test:ws-c08": "node scripts/test-ws-c08.mjs",
     "test:ws-c08-ui": "node scripts/test-ws-c08-ui.mjs",
     "test:ws-c10": "node scripts/test-ws-c10.mjs",
+    "test:stakeholder-matrix": "node scripts/test-stakeholder-matrix.mjs",
+    "test:sample-sets": "node scripts/test-sample-sets.mjs",
     "test:ws-u08-bring": "node scripts/test-ws-u08-bring.mjs",
     "test:acceptance": "node scripts/test-acceptance.mjs",
     "test:ws-c10-ui": "node scripts/test-ws-c10-ui.mjs",

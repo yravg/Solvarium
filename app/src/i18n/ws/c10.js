@@ -422,7 +422,7 @@ const P = {
   'ws.f42.ws_tsvio': ['Spider tables (TSV)', 'Tabel Spider (TSV)'],
   'ws.f42.partial': ['partial', 'sebagian'],
   'ws.f42.missing': ['Missing step: {s}', 'Langkah yang belum ada: {s}'],
-  'ws.f42.missing_matrix': ['a stakeholder-matrix screen (10 x 30 and 30 x 30 matrices); the user fields, signals and filters above are the part that exists', 'layar matriks pemangku kepentingan (matriks 10 x 30 dan 30 x 30); kolom pengguna, sinyal, dan filter di atas adalah bagian yang sudah ada'],
+  'ws.f42.ws_matrix': ['Stakeholder matrix (Interest x Authority)', 'Matriks pemangku kepentingan (Minat x Wewenang)'],
   'ws.f42.missing_mpparts': ['the shapes of the FinMat financing instalments (negative cost entries, read as F64 tranches) and Time x Location layout (name only) are assumed, no real export was available; materials are imported', 'bentuk cicilan pembiayaan FinMat (entri biaya negatif, dibaca sebagai tahap F64) dan layout Waktu x Lokasi (hanya nama) diasumsikan, tanpa ekspor asli; material diimpor'],
   'ws.f72.spider_layouts': ['Spider layouts: {n}', 'Layout Spider: {n}'],
   'ws.f42.expected': ['Expected', 'Diharapkan'], 'ws.f42.open_wf': ['Open the steps', 'Buka langkah'],

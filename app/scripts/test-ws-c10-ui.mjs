@@ -44,7 +44,7 @@ if (want('F08')) {
   ok((await text('f08-status-AT-004')).includes('PASS'), 'AT-004 golden counts pass on the synthetic set');
   ok((await text('f08-status-AT-S01')).includes('PASS'), 'AT-S01 j30 optimum 43 pass');
   ok((await text('f08-status-AT-S02')).includes('PASS'), 'AT-S02 j12051 replay 227 pass');
-  ok((await text('f08-status-AT-W02')).includes('SKIP'), 'AT-W02 is skipped with its reason (no matrix feature)');
+  ok((await text('f08-status-AT-W02')).includes('PASS'), 'AT-W02 passes on the stakeholder matrix, no fixture needed');
   ok((await pg.$$('[data-testid^="f08-row-"]')).length === 119, 'the register lists AT-001..AT-110 and the workflow, engine and 003b rows (119)');
   ok((await text('f08-status-AT-100')).toLowerCase().includes('not automated'), 'an id with no test shows not yet automated, never a pass');
   ok((await text('f08-status-AT-006')).includes('SKIP'), 'a row covered by a test script waits for npm run test:acceptance in the browser');
@@ -258,7 +258,7 @@ if (want('F42')) {
   await pg.click(T('f42-replay'));
   // gallery
   await pg.click(T('tab-gallery'));
-  ok((await pg.$$('[data-testid^="f42-wf-"]')).length === 4, 'four walkthroughs');
+  ok((await pg.$$('[data-testid^="f42-wf-"]')).length === 15, 'fifteen walkthroughs');
   ok((await text('f42-wf-cf1')).includes('82 wd'), 'House A walkthrough states its expected 82 wd');
   ok((await text('f42-wf-ctl')).includes('needs the real file'), 'control walkthrough says it needs the real file');
   await pg.click(T('f42-open-lvl'));

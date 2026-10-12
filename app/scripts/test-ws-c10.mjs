@@ -60,7 +60,8 @@ section('F08 acceptance register and runner');
   eq(new Set(ids).size, ids.length, 'ids are never reused');
   ok(AC.REGISTER.every(t => /^AT-/.test(t.id) && t.req && t.check && t.expected && ['exact', 'tolerance', 'behaviour', 'render'].includes(t.cls) && ['RUN', 'BOOK', 'DOC', 'APP', 'OURS'].includes(t.basis)), 'register columns');
   for (const id of ['AT-001', 'AT-002', 'AT-003', 'AT-003b', 'AT-004', 'AT-005', 'AT-S01', 'AT-S02', 'AT-S03', 'AT-S04', 'AT-S05']) eq([id, by[id].status], [id, 'pass'], id + ' ' + by[id].detail);
-  for (const id of ['AT-010', 'AT-011', 'AT-W01', 'AT-W02', 'AT-W03']) eq([id, by[id].status], [id, 'skip'], id + ' skips without the fixture');
+  for (const id of ['AT-010', 'AT-011', 'AT-W01', 'AT-W03']) eq([id, by[id].status], [id, 'skip'], id + ' skips without the fixture');
+  eq(by['AT-W02'].status, 'pass', 'AT-W02 runs on the stakeholder matrix, no fixture');
   // the whole catalogue AT-001..AT-110 (SP-20-38): every id once, each with a title, and no PASS without evidence
   for (let i = 1; i <= 110; i++) { const id = 'AT-' + String(i).padStart(3, '0'); ok(by[id] && AC.REGISTER.find(t => t.id === id).check.length > 3, id + ' is in the register with a title'); }
   eq(AC.integrity(res, (n) => { try { return readFileSync(join(root, 'scripts', n), 'utf8'); } catch { return null; } }), [], 'register integrity: ids, cited tests and markers exist');
@@ -458,11 +459,11 @@ section('tutorials: stages, asserted values, gallery, walk, FinMat, personas');
   // W-63: every section of PRD 18 has a guide (18.1 is the first-project tutorial above); order = the PRD's order of sections
   eq(TU.WORKFLOWS.map(w => w.id), ['u1', 'tam', 'u3', 'u4', 'u5', 'u6', 'u7', 'cf1', 'lvl', 'ctl', 'u11', 'sdpm', 'finmat', 'batch', 'tsv'], 'fifteen walkthroughs for sections 18.2 to 18.15 (18.9 has two)');
   eq(['18.1', ...new Set(TU.WORKFLOWS.map(w => w.prd))], Array.from({ length: 15 }, (_, i) => '18.' + (i + 1)), 'all 15 sections of PRD 18 are guided');
-  eq(TU.WORKFLOWS.filter(w => w.fixture).map(w => w.id), ['cf1', 'lvl'], 'only the two House A walkthroughs have a fixture');
-  eq(TU.WORKFLOWS.filter(w => w.partial).map(w => [w.id, w.partial]), [['tam', 'matrix'], ['finmat', 'mpparts']], 'two are partial and name the missing step');
+  eq(TU.WORKFLOWS.filter(w => w.fixture).map(w => w.id), ['cf1', 'lvl'], 'only the two House A walkthroughs have a fixture (the others have a synthetic sample: test-sample-sets.mjs)');
+  eq(TU.WORKFLOWS.filter(w => w.partial).map(w => [w.id, w.partial]), [['finmat', 'mpparts']], 'only FinMat is partial and names the missing step (TAM has its matrix screen: test-stakeholder-matrix.mjs)');
   // hand-written step order per new workflow: each step opens a window that exists (features/<ID>.js) or a tab of the app
   const want = {
-    u1: ['F40', 'projects', 'F23', 'F19'], tam: ['F49', 'F52', 'F24'], u3: ['F21', 'F15', 'F61'], u4: ['F03', 'F01', 'F48', 'F06'], u5: ['F17', 'F51', 'F57', 'F59', 'F58'],
+    u1: ['F40', 'projects', 'F23', 'F19'], tam: ['F49', 'F52', 'F24', 'F49'], u3: ['F21', 'F15', 'F61'], u4: ['F03', 'F01', 'F48', 'F06'], u5: ['F17', 'F51', 'F57', 'F59', 'F58'],
     u6: ['F11', 'F14', 'F68', 'F32'], u7: ['F32', 'F64', 'F73'], u11: ['F54', 'F84', 'F36', 'F62'], finmat: ['F16', 'F45', 'F10'], batch: ['F30', 'F71', 'F65'], tsv: ['F13', 'F45'],
   };
   for (const [id, order] of Object.entries(want)) eq(TU.WORKFLOWS.find(w => w.id === id).steps.map(x => x.win || x.tab), order, 'steps of ' + id);
