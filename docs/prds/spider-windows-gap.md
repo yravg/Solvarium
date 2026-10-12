@@ -161,7 +161,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 | W-46 | Per-phase distributions for centres, materials, user fields; cost buffers per phase (RSK-002, RSK-005; not verified) | F43, F63 | M | **DONE 2026-10-13** (parity/scripts): `riskParams.extraTriples` gives O/ML/P for cost components, centres, materials, sets, centre groups and user fields on project, phases and activities (opt/pes from the F60 overrides); suite `test:risk-parity` (hand-computed). ASSUMED: a material parameter is the consumed quantity, a set or centre is the unconverted sum of its members, a user field is summed over a phase and the project. Cost buffers and phase consumption (ok < 50, watch < 100, over) are covered by the same suite. |
 | W-47 | `PROJCALCPROB`, `PROJCALCPROBMC` unsupported (RSK-009) | F43 | M | **PARTIAL 2026-10-13** (parity/scripts): `PROJCALCPROB` (analytic, model from `PROJSETRISK`) and `PROJCALCPROBMC` (Monte Carlo, whole-day durations) work on the F60 versions; hand-computed on a triangle. Reading of `PROBOPT`, `USEDIRFIN` and the default curve is ASSUMED; not compared with a Spider run |
 | W-48 | "Select most likely schedule" has no engine | `switches.js` | M |
-| W-49 | Opt / ML / Pess reference books (REF-005); scenarios by factor | F60, F48 | M |
+| W-49 | Opt / ML / Pess reference books (REF-005); scenarios by factor | F60, F48 | M | **PARTIAL 2026-10-13** (parity/ff-print): cost factor scales the day cost too (`riskScenarios.setDayCost`, ASSUMED like the rates); proj Pes / Exp / Opt Code, Ver, Path read and re-exported (`project.spiderRefs`, test:p2-scenarios). Not done: Spider's book matching rules (no spec), a book per scenario (spec does not ask) |
 
 ### F47 Reports
 

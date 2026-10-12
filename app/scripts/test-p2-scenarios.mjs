@@ -17,6 +17,8 @@ import { executeCommand } from '../src/workspace/logic/cmdRef.js';
 import { scenarioTrendPanel } from '../src/workspace/logic/ganttPanes.js';
 import { finishTriples } from '../src/workspace/logic/riskScenarios.js';
 import { createStore } from '../src/projects/store.js';
+import { spiderToProject, projectToSpiderJSON } from '../src/io/spider.js';
+import { build, act } from './spider-synth.mjs';
 
 let fails = 0, passes = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); c ? passes++ : fails++; };
@@ -126,6 +128,18 @@ await t('the cost factor also scales the indirect day cost (REF-005); factor 1 o
   eq(scenOf(generateFromBooks(p, { opt: { mult: 0.5 }, pes: { mult: 2 } }).project).opt.dayCost == null, true, 'a duration-only scenario keeps the ML day cost');
   eq(scenOf(generateFromBooks(base(), { pes: { cost: 2 } }).project).pes.dayCost == null, true, 'no day cost on the project: nothing to scale');
   eq(variantProject(generateFromBooks({ ...p, dayCost: 10.555 }, { pes: { cost: 2 } }).project, 'pes').dayCost, 21.11, 'a scaled day cost is rounded to cents (assumed, like the rates)');
+});
+
+await t('the scenario project references of the proj header (Pes / Exp / Opt Code, Ver, Path) are read on import and written on export (REF-005)', () => {
+  // values of probe cpm_v2_check 1km_road raw/proj.txt (the SDPM versions are linked projects 1km_road_opt / _exp / _pes, version 2)
+  const PATH = 'C:\\Program Files (x86)\\English Spider\\Professional\\Projects', refs = { PesCode: '1km_road_pes', PesVer: '2', PesPath: PATH, ExpCode: '1km_road_exp', ExpVer: '2', ExpPath: PATH, OptCode: '1km_road_opt', OptVer: '2', OptPath: PATH };
+  const src = build({ acts: [act('A', 16)] }), withRefs = { ...src, project: { ...src.project, ...refs } };
+  eq(spiderToProject(withRefs).project.spiderRefs, refs, 'all nine references are kept on the imported project');
+  eq(spiderToProject(src).project.spiderRefs, undefined, 'a file without them leaves the project without the field');
+  const out = JSON.parse(projectToSpiderJSON(spiderToProject(withRefs).project, null, { day0: '2024-01-01' }).replace(/^\uFEFF/, '')).project;
+  eq(Object.fromEntries(Object.keys(refs).map(k => [k, out[k]])), refs, 'the export writes them back unchanged');
+  eq(Object.keys(JSON.parse(projectToSpiderJSON(spiderToProject(src).project, null, { day0: '2024-01-01' }).replace(/^\uFEFF/, '')).project).some(k => /^(Pes|Exp|Opt)/.test(k)), false, 'no references to write: none are invented');
+  // ASSUMED: nothing matches or loads the linked projects; the app keeps the references so a re-export does not lose the link to the Spider scenario projects
 });
 
 await t('a duration is rounded once: volume factor and duration factor on a volume without productivity', () => {
