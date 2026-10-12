@@ -217,6 +217,7 @@ export function createSession(env = {}) {
       const code = st.pos[0], ver = st.pos[1] || '1'; if (!code) fail('PROJADDPROJ needs a project code');
       const path = joinPath(st.pos[2] || 'storage', code + '.' + ver + '.sprj.json');
       const f = readMember(E, { id: code, name: code, version: ver }, () => { const t = readText(path); if (!t) throw new Error('file not found: ' + path); return reviveProject(E, JSON.stringify(JSON.parse(t).project)); });
+      f.ref = { code, ver: String(ver), dir: st.pos[2] || 'storage' }; // where PROJPORTFOLIODISTRIBUTE* writes the member back
       S.portfolio.members.push(f);
       return { warnings: f.status === 'ok' ? [] : ['project ' + code + ' could not be read (' + f.error + '): kept as a failed row, no figure is counted'], notes: [f.status === 'ok' ? code + ' read: ' + f.start + ' to ' + f.finish : code + ' failed read'] };
     },

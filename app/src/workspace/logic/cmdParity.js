@@ -11,6 +11,7 @@ import { normalizeMaterials } from './materials.js';
 import { MAIN, mainTree } from './structures.js';
 import { splitPhase, mergePreview, applyMerge } from './measure.js';
 import { defaultOptions, planPayments, addMilestones, rerun } from './payments.js';
+import { newProgramme, programmeDates, sharedLevel } from './portfolio.js';
 import { revisions, trendObjects, trendTable, varianceTable } from './trendTable.js';
 import { syncSpiderSource } from '../../io/spiderEdit.js';
 import { reviveProject } from '../../projects/store.js';
@@ -174,7 +175,36 @@ export function parityHandlers(a) {
     return { warnings: w, report: { payments: { phases: nodes.length, contract, total: plan.total, created: r.rows.filter(x => x.source === 'generated').map(x => x.id) } }, notes: [r.rows.length + ' payment milestones in phase ' + opts.phaseName] };
   };
 
+  // ------------------------------------------------ PROJPORTFOLIODISTRIBUTECURR / NEW
+  // Spider doc: "distribute the portfolio projects as the current / the new version"; PROJSETSCHED PORTFOLIO : Y = "schedule as a part of project portfolio".
+  // ASSUMED reading: the members share their resource pools (sharedLevel, portfolio.js); each member that the shared plan starts later gets a start-no-earlier-than
+  // at that offset on its first activities, and is written back (CURR: same version, NEW: the next version of every member). Without PORTFOLIO : Y a session portfolio
+  // has no cross-project links, so no member moves.
+  const distributePortfolio = (next) => () => {
+    const pf = S.portfolio || fail('no portfolio: CREATEPORTFOLIONEW first'), w = [], ok = pf.members.filter(m => m.status === 'ok');
+    for (const m of pf.members) if (m.status !== 'ok') w.push('project ' + m.id + ' could not be read (' + m.error + '): skipped');
+    if (!ok.length) fail('the portfolio holds no readable project');
+    const shared = String(S.sched.PORTFOLIO || 'N').toUpperCase() === 'Y', facts = Object.fromEntries(ok.map(m => [m.id, m]));
+    const prog = { ...newProgramme(pf.code), members: ok.map(m => ({ id: m.id })), sharedLevelling: shared };
+    const plan = shared ? sharedLevel(prog, facts) : programmeDates(prog, facts); if (!plan.ok) fail(plan.error);
+    if (!shared) w.push('PROJSETSCHED PORTFOLIO : Y is not set and a session portfolio has no cross-project links: no member moves');
+    const moved = [], written = [];
+    for (const m of ok) {
+      const off = (plan.dates[m.id] || {}).offset | 0, path = a.joinPath(m.ref.dir, m.ref.code + '.' + m.ref.ver + '.sprj.json');
+      if (!off && !next) continue;
+      let P; try { P = reviveProject(a.E, JSON.stringify(JSON.parse(a.readText(path)).project)); } catch { w.push('project ' + m.id + ' could not be read again: skipped'); continue; }
+      if (off) {
+        moved.push({ member: m.id, offset: off });
+        P = { ...P, activities: P.activities.map(x => ((x.preds || []).length || (x.cstr && x.cstr.type !== 'SNET') ? x : { ...x, cstr: { type: 'SNET', day: Math.max(off, (x.cstr && x.cstr.day) | 0) } })) };
+      }
+      const ver = next ? String(+m.ref.ver + 1 || m.ref.ver + '.1') : m.ref.ver, out = a.joinPath(m.ref.dir, m.ref.code + '.' + ver + '.sprj.json');
+      a.writeB(out, a.projectText(P, m.ref.code, ver)); written.push(out); if (next) m.ref = { ...m.ref, ver };
+    }
+    return { warnings: w, report: { distribute: { mode: next ? 'NEW' : 'CURR', moved, written } }, notes: [moved.length + ' of ' + ok.length + ' projects moved, ' + written.length + ' file(s) written'] };
+  };
+
   const kept = (st) => { Object.assign(S.fileOptions, st.opts); return { notes: ['options kept'] }; }; // replaced in the selector stage
   return { PROJSETSCHEDCOST: kept, PROJSETSCHEDCOSTCENT: kept, PROJSETSCHEDMAT: kept, PROJSETSCHEDMATCENT: kept, PROJSETSCHEDMATSET: kept, PROJSETCOST: setCost, PROJCALCEVA: calcEva, PROJTRUNCATE: truncateCmd, PROJRECREATETRENDVAR: trendVar,
-    SETDISTRPROJ: setDistr, SETPROJMERGEOPTIONS: setMerge, PROJDISTRIBUTEPHASE: distribute, PROJCONSOLIDATEPHASE: consolidatePhase, PROJCREATEPAYMENTPHASE: paymentPhase };
+    SETDISTRPROJ: setDistr, SETPROJMERGEOPTIONS: setMerge, PROJDISTRIBUTEPHASE: distribute, PROJCONSOLIDATEPHASE: consolidatePhase, PROJCREATEPAYMENTPHASE: paymentPhase,
+    PROJPORTFOLIODISTRIBUTECURR: distributePortfolio(false), PROJPORTFOLIODISTRIBUTENEW: distributePortfolio(true) };
 }

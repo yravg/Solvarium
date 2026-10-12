@@ -482,7 +482,7 @@ await t('F75 portfolio commands in a script never change a member (SP-AB-17)', (
   const files = r.files.map(f => f.path).sort();
   eq(files, ['storage/FIG.1.sprj.json', 'storage/PRG.1.portfolio.json', 'storage/PRG.2.portfolio.json'], 'a consolidation writes the portfolio file (next version for NEW); the member file was written once, by PROJSAVEAS');
   const dist = createSession({ E, fs: memFs({}), user: 'u' }).run('PROJPORTFOLIODISTRIBUTECURR ();');
-  eq([dist.exit, dist.log[0].status], [2, 'unsupported'], 'distribute would write into members: refused, named');
+  eq([dist.exit, dist.log[0].status], [2, 'error'], 'distribute without a portfolio: an error, not a silent pass');
   const viewer = createSession({ E, fs: memFs({}), role: 'viewer', user: 'v' }).run('CREATEPORTFOLIONEW (X, 1, storage);');
   eq([viewer.exit, viewer.log[0].code], [2, 403], 'a viewer cannot start a portfolio');
 });
