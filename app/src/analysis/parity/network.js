@@ -217,7 +217,8 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     for (let i = 0; i < wc.starts.length; i++) { const d = Math.floor(wc.starts[i] / DAY); if (d * DAY < dataDate - DAY) continue; if (d * DAY > dataDate + 364 * DAY) break; byDay.set(d, (byDay.get(d) || 0) + (wc.ends[i] - wc.starts[i])); }
     const v = [...byDay.values()]; return v.length ? v.reduce((a, b) => a + b, 0) / v.length / 3600000 : 0;
   };
-  const calFor = (codes) => {
+  const calCodes = {}; // effective calendar key -> the calendar codes it intersects (calWith)
+  const calFor = (codes, quiet = false) => {
     const key = codes.join('+');
     if (cals[key]) return key;
     let wc;
@@ -225,9 +226,9 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     else {
       const fns = codes.map(shiftsFn);
       wc = new WorkCalendar((d) => { let acc = fns[0](d); for (let k = 1; k < fns.length && acc.length; k++) acc = intersectShifts(acc, fns[k](d)); return acc; }, from, to, unit);
-      if (!wc.total) { warnings.push(`calendars ${key} never work at the same time: the activity calendar ${codes[0]} is used alone`); return calFor([codes[0]]); }
+      if (!wc.total) { if (quiet) return null; warnings.push(`calendars ${key} never work at the same time: the activity calendar ${codes[0]} is used alone`); return calFor([codes[0]]); }
     }
-    cals[key] = wc;
+    cals[key] = wc; calCodes[key] = codes;
     const c0 = model.calendars[codes[0]];
     calMeta[key] = { id: key, name: codes.length === 1 ? c0.name : codes.map(c => model.calendars[c].name).join(' AND '), hoursPerDay: codes.length === 1 ? c0.meanWorkDay : Math.round(meanHours(wc) * 1e6) / 1e6, week: c0.hours, exceptions: [...new Set(codes.flatMap(c => model.calendars[c].exceptions.map(e => e.code)))].length, effective: codes.length > 1 };
     return key;
@@ -329,7 +330,13 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
   }
   const hasSucc = new Uint8Array(tasks.length), hasPred = new Uint8Array(tasks.length);
   for (const l of links) { hasSucc[l.from] = 1; hasPred[l.to] = 1; }
-  return {
+  // the effective calendar `key` AND the calendar `code` (ASG-003: the calendar of a team joins the overlap in the leveller); null when `code` is not in the file or never works with it
+  const calWith = (key, code) => {
+    const base = calCodes[key]; if (!base || !known(code)) return null;
+    const codes = [...new Set([...base, String(code)])].sort();
+    return codes.length === base.length ? key : calFor(codes, true);
+  };
+  const net = {
     source: 'Spider', unit, dataDate, cals, calMeta, tasks, links, resourceLinks, warnings,
     options: { profile: 'spider', lagCal: 'rcal_Predecessor', projCal, floatType: 'FT_SF', criticalType: 'CT_TotFloat', criticalUnits: Math.floor(0.01 * U), retained: true, progress: 'Retained logic',
       // F69 scheduling option (source.schedmate.interruptions): null = interruptions disabled (every activity continuous, the default);
@@ -338,4 +345,6 @@ export function networkFromSpider(input, { unit = 60000, forced = null } = {}) {
     optionRows: null,
     info: { project: String(obs.Name || (sp.project && sp.project.Name) || ''), projId: String((sp.project && sp.project.Code) || ''), version: String((sp.project && sp.project.Version) || ''), dataDate, external: 0, openEnds: tasks.filter((t, i) => t.type !== 'hammock' && (!hasSucc[i] || !hasPred[i])).length },
   };
+  Object.defineProperty(net, 'calWith', { value: calWith }); // not enumerable: a net stays plain data
+  return net;
 }
