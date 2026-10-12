@@ -77,7 +77,7 @@ export function spiderModelExt(sp, project) {
       const code = str(r.Code); if (!code) continue;
       const id = 'sp_' + safe(code), unit = num(r.Cost, 1);
       compOf.set(code, id);
-      m.components.push({ id, code: taken.has(code.toLowerCase()) ? 'sp_' + code : code, name: str(r.Name, code), basis: 'fixed', unitCost: unit, sched: yes(r.f_UseInSched), risk: yes(r.f_UseInRisk), system: null,
+      m.components.push({ id, code: taken.has(code.toLowerCase()) ? 'sp_' + code : code, name: str(r.Name, code), basis: 'fixed', unitCost: unit, sched: yes(r.f_UseInSched), risk: yes(r.f_UseInRisk), calcOvertime: yes(r.f_CalcOvertime), doMC: yes(r.f_DoMC), system: null,
         discount: 0, capital: false, quantity: 0, formula: '', funding: unit < 0, currency: '', ...(yes(r.ByFormula, false) ? { spiderByFormula: true } : {}) });
     }
     const add = (e) => { m.seq += 1; m.entries.push({ id: 'E' + m.seq, fix: 0, hour: null, vol: null, volume: null, fact: null, ...e }); };
@@ -150,12 +150,15 @@ export function spiderModelExt(sp, project) {
     for (const r of rowsOf(sp, 'userFields')) {
       let code = safe(str(r.Code)); if (!code) continue; if (/^[0-9]/.test(code)) code = 'F_' + code; while (seen.has(code.toLowerCase())) code += '_';
       seen.add(code.toLowerCase());
-      fields.push({ code, name: str(r.Name, code), type: TYPE[str(r.Type).toLowerCase()] || 'text', options: [], byFormula: false, formula: '', sumToPhase: '', signal: false, monteCarlo: yes(r.f_DoMC, false), useInRisk: yes(r.f_UseInRisk, false), changeInTables: yes(r.f_ChangeValuesInTables, false), role: '', spiderCode: str(r.Code) });
+      const base = TYPE[str(r.Type).toLowerCase()] || 'text', flag = base === 'text' ? [['f_IsColor', 'color'], ['f_IsLink', 'link'], ['f_IsNote', 'note']].find(([k]) => yes(r[k], false)) : null; // the flags of a text field are its colour / link / note types
+      fields.push({ code, name: str(r.Name, code), type: flag ? flag[1] : base, options: [], byFormula: false, formula: '', sumToPhase: '', signal: false, monteCarlo: yes(r.f_DoMC, false), useInRisk: yes(r.f_UseInRisk, false), useInComparison: yes(r.f_UseInCompare, false), changeInTables: yes(r.f_ChangeValuesInTables, false), role: '', spiderCode: str(r.Code) });
     }
     const byCode = new Map(fields.map(f => [f.spiderCode, f])), values = {}, enums = {};
     for (const r of rowsOf(sp, 'userFieldsValues')) {
       const f = byCode.get(str(r.Code)), obj = str(r.ObjCode); if (!f || str(r.ObjType, 'O') !== 'O' || !acts.has(obj) || r.Value === undefined || r.Value === '') continue;
-      const v = f.type === 'number' ? Number(String(r.Value).replace(',', '.')) : String(r.Value); if (f.type === 'number' && !Number.isFinite(v)) continue;
+      let v = f.type === 'number' ? Number(String(r.Value).replace(',', '.')) : String(r.Value); if (f.type === 'number' && !Number.isFinite(v)) continue;
+      // ASSUMED: a colour value written as a whole number is Spider's BGR integer (the same form as the Color column of excepts)
+      if (f.type === 'color' && /^\d+$/.test(v)) v = '#' + [v & 255, v >> 8 & 255, v >> 16 & 255].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
       (values[obj] = values[obj] || {})[f.code] = v;
     }
     for (const r of rowsOf(sp, 'fieldsEnumerableValues')) {
@@ -226,6 +229,10 @@ export function spiderModelExt(sp, project) {
     }) })).sort((x, y) => (x.finish < y.finish ? -1 : x.finish > y.finish ? 1 : 0)).map((p, i) => ({ id: i + 1, fromVer: null, toVer: null, ...p }));
     if (archive.length) { ext.F34 = { plan: {}, input: { periodEnd: '', volMode: 'cum', ids: [], rows: {} }, archive }; mark('performance'); imported.push('performance'); }
   }
+
+  // ---- project properties (F23): the default team name of the project table
+  const defTeam = str((rowsOf(sp, 'project')[0] || {}).DefTeamName).trim();
+  if (defTeam) ext.F23 = { defaultTeam: defTeam };
 
   // ---- size guard: a piece too large for the saved version is dropped whole, never half written
   for (const k of Object.keys(ext)) if (JSON.stringify(ext[k]).length > MODEL_EXT_MAX_CHARS) { delete ext[k]; warnings.push(`${k}: Spider model data too large to keep with the project, not loaded (the file still holds it)`); }

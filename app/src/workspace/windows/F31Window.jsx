@@ -4,7 +4,7 @@
 import React from 'react';
 import { useWatch, useAppRev, Btn, Chip, Sec, Tabs, hhmm, stamp } from './c08kit.jsx';
 import AuditLogView from '../../views/AuditLogView.jsx';
-import { restoreRows } from '../logic/undoHistory.js';
+import { restoreRows, normDepth } from '../logic/undoHistory.js';
 import { projectHash } from '../logic/refBooks.js';
 
 const KIND_CHIP = { calc: 'warn', accept: 'good', alert: 'bad', import: 'na', edit: '', data: '' };
@@ -28,7 +28,7 @@ export default function F31Window({ api }) {
   const revert = () => { if (selRow) { app.undoTo(selRow.index); setSel(null); } };
   const total = rows.length, kinds = ['all', 'edit', 'calc', 'accept', 'alert', 'import'];
   const log = tab === 'log' ? app.histLogbook(depth) : [];
-  const setDepth = (v) => { const d = Math.max(1, Math.min(100000, Math.round(+v) || 200)); api.setExt('F31', { ...rec, depth: d }, t('ws.undo.depth_label')); };
+  const setDepth = (v) => { api.setExt('F31', { ...rec, depth: normDepth(v) }, t('ws.undo.depth_label')); };
   const proj = app.histProjectKey();
   // what restoring the selected step brings back, next to the live state (display, finish, overloaded days, logic hash)
   const facts = (o) => { let over = null; try { if (o.leveled && o.leveled.usage) over = app.overloadCount({ usage: o.leveled.usage, makespan: o.leveled.makespan }); } catch { over = null; } return { display: o.display === 'airl' ? t('ws.undo.levelled') : 'CPM', finish: o.before != null ? o.before + ' ' + unit : null, overloaded: over, logic: o.project ? projectHash(o.project) : null }; };

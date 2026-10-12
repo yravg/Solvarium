@@ -20,7 +20,8 @@ export const VIEWS = ['activities', 'links', 'resources', 'calendars', 'assignme
 export const GROUPS = ['primary', 'assign', 'materials', 'reserves', 'investment', 'eva', 'risk', 'other', 'user'];
 export const EXP_MODS = ['plan', 'remaining', 'actual', 'cumulative', 'fixed', 'perHour', 'perVolume', 'profile'];
 export const CMP_MODS = ['current', 'baseline', 'compared', 'difference'];
-export const RISK_MODS = ['probable', 'optimistic', 'pessimistic'];
+// the first three are the three-point values; the last five are Spider's Select-fields risk modifiers (PRD 12.1). All need a Monte Carlo run (modAvailability.risk): names only.
+export const RISK_MODS = ['probable', 'optimistic', 'pessimistic', 'critical', 'target', 'prob3', 'probMC', 'mcOptExpPess'];
 
 export const colId = (c) => [c.key, c.exp && c.exp !== 'plan' ? c.exp : '', c.cmp && c.cmp !== 'current' ? c.cmp : ''].join('|').replace(/\|+$/, '');
 export const parseCol = (id) => { const [key, exp, cmp] = String(id).split('|'); return { key, exp: exp || 'plan', cmp: cmp || 'current' }; };

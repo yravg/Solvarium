@@ -91,8 +91,10 @@ function bookFromGrid(project, startIso) {
 function bookFromSpider(src) {
   const m = readSpiderCalendarModel(src);
   const weeks = Object.values(m.weeks).map(w => ({ code: w.code, name: w.name, days: w.days.map(d => d.map(x => x.slice())) }));
+  const rowOf = new Map((src.calendars || []).map(r => [String(r.Code), r]));
   const calendars = Object.values(m.calendars).map(c => ({
     code: c.code, name: c.name, weekCode: c.weekCode, main: c.code === m.defaultCal,
+    folder: String((rowOf.get(c.code) || {}).Folder || ''), notes: String((rowOf.get(c.code) || {}).Notes || ''), // calen.txt Folder / Notes
     exceptions: c.exceptions.map(e => {
       const fin = new Date(e.fin), midnight = fin.getUTCHours() + fin.getUTCMinutes() + fin.getUTCSeconds() === 0;
       return { code: e.code, name: e.name, from: iso(e.start), to: iso(midnight && e.fin > e.start ? e.fin - DAY : e.fin), weekCode: e.weekCode, repeat: e.repeat ? { n: e.repeat.n, unit: e.repeat.unit } : null };
@@ -235,6 +237,12 @@ export const duplicateCalendar = (book, code) => edit(book, b => {
   b.calendars.push({ ...clone(src), code: c, name: src.name + ' (copy)', weekCode: wc, main: false });
 });
 export const renameCalendar = (book, code, name) => edit(book, b => { const c = C(b, code); if (!c) return 'no calendar ' + code; c.name = String(name || '').trim() || c.name; });
+/** folder (a group name, up to 120 characters) and notes (free text) of a calendar: Spider's Folder / Notes columns */
+export const setCalendarMeta = (book, code, { folder, notes }) => edit(book, b => {
+  const c = C(b, code); if (!c) return 'no calendar ' + code;
+  if (folder !== undefined) { const f = String(folder).trim(); if (f.length > 120) return 'a folder name is up to 120 characters'; c.folder = f; }
+  if (notes !== undefined) c.notes = String(notes);
+});
 export const setCalendarWeek = (book, code, weekCode) => edit(book, b => { const c = C(b, code); if (!c) return 'no calendar ' + code; if (!W(b, weekCode) && weekCode !== '0') return 'no week ' + weekCode; c.weekCode = weekCode; });
 export const setMain = (book, code) => edit(book, b => { if (!C(b, code)) return 'no calendar ' + code; b.calendars.forEach(c => { c.main = c.code === code; }); });
 // rule 'code' (by calendar code): `codes` = the calendar codes whose resources join the intersection (default: every resource calendar in use)
@@ -317,7 +325,8 @@ function spiderTables(book, src) {
   out.calendars = book.calendars.map(c => {
     const w = W(book, c.weekCode) || PRESETS.blank, row = { ...(oldCal.get(c.code) || {}) };
     delete row.ContentCodes; // the relation is written once, in calendarsExcepts
-    return { ...row, Code: c.code, Name: c.name, WeekCode: c.weekCode, WeekName: w.name || '', ...hoursCols(w), ...counts(w), Main: c.main ? 'Main' : 'No' };
+    const meta = {}; for (const [k, v] of [['Folder', c.folder], ['Notes', c.notes]]) if (v || k in row) meta[k] = v || ''; // written when set, or to clear one the file had
+    return { ...row, Code: c.code, Name: c.name, WeekCode: c.weekCode, WeekName: w.name || '', ...hoursCols(w), ...counts(w), ...meta, Main: c.main ? 'Main' : 'No' };
   });
   const risk = (src.excepts || []).filter(e => String(e.f_IsRisk || '').toLowerCase() === 'yes'); // risk exceptions are not working time: kept as they were
   out.excepts = [...risk, ...book.calendars.flatMap(c => c.exceptions.map(e => ({
