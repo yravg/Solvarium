@@ -13,7 +13,7 @@
 //   gridVsMinute(project)          -> { n, tfDiff, critDiff, critical, makespanWd }
 //   summarize(results) / metrics(results, rcsRows) / resolveReq(id, features, retired) / LICENCES / toMarkdown(results)
 import * as E from '../../engine/engine.js';
-import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
+import { spiderToProject, parseSpiderDate, spiderLoad } from '../../io/spider.js';
 import { spiderAnalysis } from '../../analysis/parity/api.js';
 import { runHealth } from '../../agent/dcma.js';
 import { houseALike } from './goldenSet.js';
@@ -67,7 +67,7 @@ function hoursOfAssignments(json, a) {
   const dur = {}; for (const r of rowsOf(json, 'activities')) dur[r.Code] = r.DPH === 'Hammock' ? ((a.byCode.get(r.Code) || {}).numDays || 0) * ((a.byCode.get(r.Code) || {}).dayH || 8) : num(r.DurPlan);
   const byRes = {}, byAct = {};
   for (const s of rowsOf(json, 'assigns')) {
-    const h = (dur[s.OperCode] || 0) * num(s.Number) * (s.Load == null || s.Load === '' ? 100 : num(s.Load)) / 100;
+    const h = (dur[s.OperCode] || 0) * num(s.Number) * spiderLoad(s) / 100;
     byRes[s.ResCode] = (byRes[s.ResCode] || 0) + h; byAct[s.OperCode] = (byAct[s.OperCode] || 0) + h;
   }
   return { byRes, byAct };

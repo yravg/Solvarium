@@ -239,7 +239,10 @@ function decodeRows(d, t, keyname) {
       for (const [f, v] of Object.entries(mv)) if (!(f in row)) row[f] = v;
       row.f_Double = dbl ? 'Yes' : 'No';
       if (dbl && !('f_LagUnit2' in row)) row.f_LagUnit2 = mv.LagUnit; // ASSUMED: an absent second unit equals the first (CPM27: both Day, export f_LagUnit2 Day; the knowledge default Hour is wrong there)
-    } else if (keyname === 'assigns') row.Variable = rec.marker[0] & 0x02 ? 'Yes' : 'No';
+    } else if (keyname === 'assigns') {
+      row.Variable = rec.marker[0] & 0x02 ? 'Yes' : 'No';
+      if (!('Load' in row)) row.Load = '0'; // no Load stored: Spider reports LoadPlan 0 and the assignment books nothing (probes RSC09 / RSC40 / RSC41)
+    }
     if (row.DPH === undefined) delete row.DPH;
     for (const k of ['tag_1_5', 'tag_2_5', 'tag_19_5']) delete left[k];
     return { row, user, left, blob: blobInts(rec.blob), marker: rec.marker };
