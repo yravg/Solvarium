@@ -161,7 +161,8 @@ function reasonOf(s) {
 function compareRsc(L, spj, exp, ctx) {
   const o = ctx.opt, notes = [];
   const src = o.priorOper ? spj : { ...spj, activities: spj.activities.map(a => ({ ...a, Prior: '' })) };
-  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000 });
+  // (d) ASSUMED: PRIOROPER Y = the Prior of an activity outranks the priority field (RSC02); the engine default keeps Prior as a tie-break (the owner's earlier exports never separate the two), so it is passed as the opt-in priorityModel.relative
+  const run = runSpiderLevel({ spiderSource: src }, { field: o.field, direction: o.direction, variant: 'advance', unit: 1000, ...(o.priorOper ? { priorityModel: { relative: Object.fromEntries(spj.activities.filter(a => +a.Prior).map(a => [String(a.Code), +a.Prior])) } } : {}) });
   if (!run.ok) throw new Error('RSC failed: ' + run.error);
   const byCode = new Map(exp.map(r => [r.Code, r]));
   const gui = ctx.gui;

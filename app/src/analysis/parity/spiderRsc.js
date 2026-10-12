@@ -42,7 +42,7 @@
 //     on the activity calendar. Total float = late start minus early start, working hours of the activity calendar, clamped at 0.
 //     Hammocks are left unset. SS / FF / SF are not constraints of this pass. Priority is not changed here.
 
-import { parseSpiderJSON } from '../../io/spider.js';
+import { parseSpiderJSON, spiderLoad } from '../../io/spider.js';
 import { networkFromSpider } from './network.js';
 import { solveTimeCpm, fitContinuous } from './timeCpm.js';
 
@@ -95,7 +95,7 @@ export function readSpiderResourceModel(input) {
       pools.push({ pool, allowed: [...new Set([...preferred, ...p.allowed])], units: u });
     };
     for (const mr of multRows[code] || []) for (const it of mults.get(String(mr.Code)) || []) { if (it.kind === 'R') addFixed(it.code, it.units, it.load); else if (it.kind === 'P') addPool(it.code, it.units, it.load); }
-    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '') continue; addFixed(String(r.ResCode), num(r.Number, 1), num(r.Load, 100)); }
+    if (!(multRows[code] || []).length) for (const r of assignRows[code] || []) { if (r.Number === undefined || r.Number === '' || spiderLoad(r) <= 0) continue; addFixed(String(r.ResCode), num(r.Number, 1), spiderLoad(r)); } // Load 0 books nothing
     demands.set(code, { fixed, pools });
   }
   return { resources, skills, demands, prior, alap };
@@ -296,7 +296,7 @@ export function solveSpiderRsc(net, model, opts = {}) {
     for (const l of pred[i]) {
       const x = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? F[l.from] : startOf(l), l.lag, lagCal(l)));
       const v = l.type === 'FF' || l.type === 'SF' ? x - dd : x;
-      if (v > w || (v === w && drv == null)) { w = v; drv = l; }
+      if (v >= w) { w = v; drv = l; } // ASSUMED (d): a tie between logic links shows the last one in the table (RSC05); the pack cannot tell it from the highest predecessor code
     }
     driver[i] = drv;
     return w;
