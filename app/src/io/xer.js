@@ -670,6 +670,7 @@ export function writeBackXER(xer, project, opts = {}) {
     row.target_drtn_hr_cnt = s && same(s.target_drtn_hr_cnt, a.dur) ? s.target_drtn_hr_cnt : h * a.dur;
     row.remain_drtn_hr_cnt = s && same(s.remain_drtn_hr_cnt, remDays) ? s.remain_drtn_hr_cnt : h * remDays;
     if (s && s.task_type) row.task_type = s.task_type;
+    for (const f of ['duration_type', 'complete_pct_type', 'priority_type']) if (s && s[f]) { field(task, f); row[f] = s[f]; } // P6 settings the day grid does not change
     if (s && s.phys_complete_pct != null) row.phys_complete_pct = s.phys_complete_pct;
     else row.phys_complete_pct = st === 'TK_Complete' ? 100 : 0;
     // planned (target) dates: the engine export stamps the scheduled dates here, which would read back as a baseline. Write the planned dates the
@@ -695,6 +696,24 @@ export function writeBackXER(xer, project, opts = {}) {
     if (p6r) for (const [f, key, fin] of [['early_start_date', 'ES', false], ['early_end_date', 'EF', true], ['late_start_date', 'LS', false], ['late_end_date', 'LF', true]]) {
       const d = row[f] ? parseP6Date(row[f]) : null;
       if (d && p6r[key] != null && p6Day(p6r[key], fin && a.dur > 0) === Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())) row[f] = p6ExactStamp(p6r[key]);
+    }
+  }
+
+  // P6 fields the importer reads, written from what it kept: the type and default units of each resource, the actual quantity of each assignment, and the
+  // remaining quantity of an assignment that has started (rate x remaining hours, as P6 computes it; 0 when the activity is complete)
+  const RSt = px.tables.RSRC, TRt = px.tables.TASKRSRC, shortOf = {};
+  if (RSt) {
+    field(RSt, 'def_qty_per_hr');
+    const resOf = {}; for (const r of project.resources || []) resOf[r.id] = r;
+    for (const row of RSt.rows) { shortOf[row.rsrc_id] = row.rsrc_short_name; const r = resOf[row.rsrc_short_name]; if (r) { if (r.type) row.rsrc_type = r.type; row.def_qty_per_hr = r.cap; } }
+  }
+  if (TRt) {
+    field(TRt, 'act_reg_qty');
+    const taskOf = {}; for (const t of task.rows) taskOf[t.task_id] = t;
+    for (const row of TRt.rows) {
+      const a = actOf[codeOfTaskId[row.task_id]]; if (!a) continue;
+      row.act_reg_qty = (a.actQty && a.actQty[shortOf[row.rsrc_id]]) || 0;
+      if (a.status === 'Complete') row.remain_qty = 0; else if (a.status === 'Active') row.remain_qty = +(num(row.remain_qty_per_hr) * num(taskOf[row.task_id].remain_drtn_hr_cnt)).toFixed(4);
     }
   }
 

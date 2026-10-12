@@ -7,7 +7,7 @@
 import { guardUpload, sizeProblem } from '../../io/uploadGuard.js';
 import { decodeXERBytes, parseXER, xerToProject, parseP6Date, writeXER, CSTR_ENGINE } from '../../io/xer.js';
 import { mspxmlToProject, isMSPXML } from '../../io/mspxml.js';
-import { p6xmlToProject, parseXML, kid, kidsOf, txt, findAll } from '../../io/p6xml.js';
+import { p6xmlToProject } from '../../io/p6xml.js';
 import { xmlProblem, noActivities } from '../../io/importCheck.js';
 import { spiderToProject, parseSpiderDate } from '../../io/spider.js';
 import { listWorkbookSheets } from '../../io/xlsxGantt.js';
@@ -131,19 +131,10 @@ export function xerUserData(px, idOf = {}, pid = null) {
   if (!nv && !nc && !risks.length) return null;
   return { v: 1, source: 'XER', userFields: types.map(t => ({ id: t.udf_type_id, label: label.get(t.udf_type_id), type: t.logical_data_type || '' })), values, codeTypes: [...ctype.entries()].map(([id, name]) => ({ id, name, values: cvals(id) })), codes, ...(risks.length ? { risks } : {}), counts: { udfValues: nv, activityCodes: nc, ...(risks.length ? { risks: risks.length } : {}) } };
 }
-/** MS Project XML -> { uids: { activityId: UID }, userFields, values } (task UID kept as the alternate key; extended attributes as user fields) */
-export function mspUserData(text, px) {
-  const P = findAll(parseXML(text), 'Project')[0]; if (!P) return null;
-  const defs = new Map();
-  for (const d of kidsOf(kid(P, 'ExtendedAttributes'), 'ExtendedAttribute')) defs.set(txt(d, 'FieldID'), txt(d, 'Alias') || txt(d, 'FieldName') || txt(d, 'FieldID'));
-  const code = new Map(px.tables.TASK.rows.map(t => [t.task_id, t.task_code]));
-  const uids = {}, values = {}; let nv = 0;
-  for (const t of kidsOf(kid(P, 'Tasks'), 'Task')) {
-    const uid = txt(t, 'UID'), id = code.get(uid); if (id == null) continue;
-    uids[id] = uid;
-    for (const e of kidsOf(t, 'ExtendedAttribute')) { const v = txt(e, 'Value'), lab = defs.get(txt(e, 'FieldID')); if (v === '' || lab == null) continue; (values[id] || (values[id] = {}))[lab] = v; nv++; }
-  }
-  return { v: 1, source: 'MSP', uids, userFields: [...defs.entries()].map(([id, label]) => ({ id, label })), values, codeTypes: [], codes: {}, counts: { uids: Object.keys(uids).length, udfValues: nv } };
+/** MS Project XML tables -> the XER user data (extended attributes arrive as UDF tables, outline codes as activity codes) plus { uids: { activityId: UID } }, the task UID kept as the alternate key */
+export function mspUserData(px, idOf = {}) {
+  const uids = Object.fromEntries(Object.entries(idOf).map(([uid, id]) => [id, uid])), ud = xerUserData(px, idOf) || { userFields: [], values: {}, codeTypes: [], codes: {}, counts: {} };
+  return { ...ud, v: 1, source: 'MSP', uids, counts: { ...ud.counts, uids: Object.keys(uids).length } };
 }
 
 // ---------------------------------------------------------------- Excel mapping
@@ -241,7 +232,7 @@ function analyzeXml(A, file, bytes, opts) {
   A.kind = msp ? 'MSPXML' : 'P6XML'; A.label = FORMAT_LABEL[A.kind];
   const { project, meta, px } = msp ? mspxmlToProject(text, {}) : p6xmlToProject(text, opts.projId != null ? { projId: opts.projId } : {});
   const pid = meta.projId != null ? String(meta.projId) : null;
-  const userData = msp ? mspUserData(text, px) : null;
+  const userData = msp ? mspUserData(px, meta.taskIdMap || {}) : null;
   if (userData) project.ext = { ...(project.ext || {}), F16: userData };
   A.findings = xerFindings(px, pid); A.userData = userData; A.projects = projectList(meta);
   xerLike(A, px, project, meta, userData);
