@@ -375,6 +375,18 @@ try {
     ok(await n(pg, '[data-testid="f74-mail-0"]') === 1, 'the mail log lists it');
     await tipsOf(pg, '[data-testid="f74"]', 'F74 notify');
     await ctxOpen(pg, '[data-testid="f74-mail-0"]', 'F74 mail row'); await pg.keyboard.press('Escape');
+    // distribution and areas (GRP-002): previews and stored data, nothing sent
+    await pg.click('[data-testid="f74-tab-dist"]');
+    const nu = await pg.evaluate(() => window.__wsApi.ext('F74').org.users.length);
+    ok(await n(pg, '[data-testid="f74-dist-table"] tbody tr') === nu && await n(pg, '[data-testid="f74-cons-table"] tbody tr') === nu, 'distribution and consolidation list every user');
+    ok(await n(pg, '[data-testid="f74-conflict-none"]') + await n(pg, '[data-testid="f74-conflicts"]') === 1, 'the conflict report is shown');
+    ok(await n(pg, '[data-testid^="f74-dist-why-"]') >= 1, 'a user the preview would skip carries the reason');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 distribution');
+    await pg.click('[data-testid="f74-tab-areas"]');
+    ok(await n(pg, '[data-testid="f74-area-none"]') === 1, 'no areas on the demo organisation');
+    await pg.fill('[data-testid="f74-area-code"]', 'LONG'); await pg.fill('[data-testid="f74-area-bound"]', '5'); await pg.click('[data-testid="f74-area-add"]');
+    ok(await n(pg, '[data-testid="f74-area-LONG"]') === 1 && Number(await text(pg, '[data-testid="f74-area-n-LONG"]')) > 0, 'an area added from the screen matches activities');
+    await tipsOf(pg, '[data-testid="f74"]', 'F74 areas');
     // security
     await pg.click('[data-testid="f74-tab-security"]');
     ok(await n(pg, '[data-testid^="f74-sec-"][data-ok]') >= 3 && await n(pg, '[data-testid="f74-tr-enc"]') === 1, 'the security card and the transport items are listed');

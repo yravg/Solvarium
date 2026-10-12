@@ -295,6 +295,88 @@ export function setUserField(org, userId, patch, by, now = Date.now()) {
   const detail = Object.keys(next).map(k => (k === 'folder' ? 'folder: ' + (next.folder || '(none)') : k)).join(', ');
   return { ok: true, org: withAudit(org, { users: org.users.map(x => (x.id === u.id ? { ...x, ...next } : x)) }, rowOf(org, by, 'user-field', u.id, detail, now)) };
 }
+// ---------------------------------------------------------------- areas, distribution and consolidation (GRP-002), stored data and previews only
+// The app has no mail transport: nothing here sends or merges. distributionPreview / consolidationPreview say what WOULD go to or come back from each user, recordDistribution stores
+// the stamps once you did it yourself. Rules are stated in test-ws-c11.mjs. Addresses appear only in the preview rows (the window shows them to the admin), never in the log or audit.
+export const AREA_CONDS = ['=', '<>', '<', '<=', '>', '>='];
+const FIELD_ALIAS = { id: 'id', Code: 'id', code: 'id', Name: 'name', name: 'name', wbs: 'wbs', Wbs: 'wbs', dur: 'dur', DurPlan: 'dur', DurPlanD: 'dur', DurSum: 'dur', DurSumD: 'dur' };
+const fieldOf = (acts, f) => FIELD_ALIAS[f] || (acts.some(a => Object.prototype.hasOwnProperty.call(a, f)) ? f : null);
+const condHolds = (v, cond, bound) => {
+  if (v == null) return false;
+  if (typeof bound === 'number') { const n = Number(v); if (!Number.isFinite(n)) return false; return cond === '=' ? n === bound : cond === '<>' ? n !== bound : cond === '<' ? n < bound : cond === '<=' ? n <= bound : cond === '>' ? n > bound : n >= bound; }
+  const same = String(v).toLowerCase() === String(bound).toLowerCase(); return cond === '=' ? same : cond === '<>' ? !same : false;
+};
+const nodesOf = (project) => [...new Set((project.activities || []).map(a => a.wbs || ''))];
+const planners = (org, by) => isAdmin(org, by) || (userOf(org, by) && userOf(org, by).role === 'planner');
+const stampOf = (now) => new Date(now).toISOString().slice(0, 16);
+
+export function setArea(org, a, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin edits areas');
+  const code = String(a && a.code || '').trim(), bad = (m) => ({ ok: false, status: 400, error: m });
+  if (!code) return bad('an area needs a code');
+  const conds = [];
+  for (const c of a.conds || []) {
+    const field = String(c && c.field || '').trim(); if (!field) return bad('a condition needs a field');
+    if (!AREA_CONDS.includes(c.cond)) return bad('a condition is one of ' + AREA_CONDS.join(' '));
+    const raw = String(c.bound == null ? '' : c.bound).trim(), n = raw === '' ? NaN : Number(raw);
+    if (c.cond !== '=' && c.cond !== '<>' && !Number.isFinite(n)) return bad('a numeric comparison needs a number');
+    conds.push({ field, cond: c.cond, bound: Number.isFinite(n) ? n : raw });
+  }
+  const area = { code, name: String(a.name || code).trim() || code, conds };
+  return { ok: true, org: withAudit(org, { areas: [...(org.areas || []).filter(x => x.code !== code), area] }, rowOf(org, by, 'area', code, conds.length + ' condition(s)', now)) };
+}
+export function removeArea(org, code, by, now = Date.now()) {
+  if (!isAdmin(org, by)) return denied('only an admin edits areas');
+  if (!(org.areas || []).some(x => x.code === code)) return { ok: false, status: 404, error: 'no such area' };
+  return { ok: true, org: withAudit(org, { areas: org.areas.filter(x => x.code !== code) }, rowOf(org, by, 'area-remove', code, '', now)) };
+}
+/** per area: the activities that meet every condition (an unknown field matches nothing and is named), their nodes, and how many of them each user can see */
+export function areaReport(org, project) {
+  const acts = project.activities || [];
+  return (org.areas || []).map(ar => {
+    const fields = ar.conds.map(c => fieldOf(acts, c.field)), unknown = ar.conds.filter((c, i) => !fields[i]).map(c => c.field);
+    const hit = unknown.length ? [] : acts.filter(a => ar.conds.every((c, i) => condHolds(a[fields[i]], c.cond, c.bound)));
+    return { code: ar.code, name: ar.name, conds: ar.conds, unknown, activities: hit.length, nodes: [...new Set(hit.map(a => a.wbs || ''))],
+      users: org.users.map(u => ({ id: u.id, name: u.name, sees: hit.filter(a => nodeVisible(org, u.id, a.wbs || '')).length })) };
+  });
+}
+/** the grants of the organisation by node ('*' = every node), in the order they were given */
+export function nodeGrants(org) {
+  const by = new Map(); for (const g of org.grants) { if (!by.has(g.node)) by.set(g.node, []); by.get(g.node).push({ user: g.user, group: g.group, level: g.level }); }
+  return [...by].map(([node, grants]) => ({ node, grants }));
+}
+const addrProblem = (v, label) => (!v ? 'no address ' + label : !EMAIL_RE.test(v) ? 'address ' + label + ' is not valid' : null);
+/** -> one row per user: { id, name, status: 'send' | 'skip', reason, to, scope: 'whole' | 'part', nodes, activities, exposes, lastSent } */
+export function distributionPreview(org, project) {
+  const acts = project.activities || [], all = nodesOf(project);
+  return org.users.map(u => {
+    const reason = u.notify === false ? 'notify is off' : addrProblem(u.addressOut, 'out'), seen = all.filter(n => nodeVisible(org, u.id, n)), whole = u.sendWhole === true;
+    const n = whole ? all : seen, count = acts.filter(a => n.includes(a.wbs || '')).length;
+    return { id: u.id, name: u.name, status: reason ? 'skip' : 'send', reason: reason || '', to: reason ? '' : u.addressOut, scope: whole ? 'whole' : 'part', nodes: n, activities: count,
+      exposes: whole ? acts.filter(a => !seen.includes(a.wbs || '')).length : 0, lastSent: u.lastSent || '' };
+  });
+}
+/** -> { users: [{ id, name, status: 'receive' | 'skip', reason, from, nodes (writable), lastReceived }], conflicts: [{ node, users }] } */
+export function consolidationPreview(org, project) {
+  const all = nodesOf(project);
+  const users = org.users.map(u => {
+    const nodes = all.filter(n => GROUPS.some(g => levelOf(org, u.id, n, g) === 'write')), reason = addrProblem(u.addressIn, 'in') || (nodes.length ? '' : 'no write right');
+    return { id: u.id, name: u.name, status: reason ? 'skip' : 'receive', reason, from: reason ? '' : u.addressIn, nodes: reason ? [] : nodes, lastReceived: u.lastReceived || '' };
+  });
+  const conflicts = all.map(node => ({ node, users: users.filter(r => r.nodes.includes(node)).map(r => r.id) })).filter(c => c.users.length > 1);
+  return { users, conflicts };
+}
+/** after you sent (kind 'sent') or merged (kind 'received') the files yourself: stamp lastSent / lastReceived of the eligible users and keep one log row. Planner or admin. */
+export function recordDistribution(org, kind, ids, project, by, now = Date.now()) {
+  if (!planners(org, by)) return denied('only a planner or admin records a distribution');
+  if (kind !== 'sent' && kind !== 'received') return { ok: false, status: 400, error: 'kind is sent or received' };
+  const ok = new Set((kind === 'sent' ? distributionPreview(org, project) : consolidationPreview(org, project).users).filter(r => r.status === 'send' || r.status === 'receive').map(r => r.id));
+  const list = [...new Set(ids || [])];
+  if (!list.length || list.some(id => !ok.has(id))) return { ok: false, status: 400, error: 'only users the preview would ' + (kind === 'sent' ? 'send to' : 'receive from') + ' can be recorded' };
+  const at = stampOf(now), key = kind === 'sent' ? 'lastSent' : 'lastReceived';
+  return { ok: true, org: withAudit(org, { users: org.users.map(u => (list.includes(u.id) ? { ...u, [key]: at } : u)), distributions: [...(org.distributions || []), { at, kind, users: list, by }] }, rowOf(org, by, 'distribution', kind, list.length + ' user(s)', now)) };
+}
+
 /** a user sees the threads of the nodes where they can read the notes */
 export const visibleThreads = (org, userId) => (org.chat.enabled ? org.chat.threads.filter(t => levelOf(org, userId, t.node, 'notes') !== 'none') : []);
 
