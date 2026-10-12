@@ -17,9 +17,12 @@ import { bestOfDispatchVariants, readSpiderResourceModel } from '../src/analysis
 import { runSpiderLevel, cpmForApp } from '../src/analysis/parity/spiderLevel.js';
 import { benchSpiderFile } from './spider-bench-synth.mjs';
 import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../src/workspace/logic/priorityModel.js';
-import { normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, RCS_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
+import { normalizeLimits, normalizeCalcOptions, normalizeRcsOptions, rcsMethod, rcsScriptLine, setResourceLevelling, levelledResources, p6Options, p6WhatIf, CALC_SUPPORT, RCS_SUPPORT, PROFILE_DIFFS } from '../src/workspace/logic/calcOptions.js';
 import { projectToXER } from '../src/io/xer.js';
 import { startLevel } from '../src/workspace/logic/levelRun.js';
+import { limitsForEngine } from '../src/workspace/logic/limitUse.js';
+import * as C from '../src/workspace/logic/costModel.js';
+import * as M from '../src/workspace/logic/materials.js';
 import { levelResults, withResourceLinks, withoutResourceLinks, storedResourceLinks, replayJ12051, storeSpiderResourceLinks, dropSpiderResourceLinks, spiderStoredLinks } from '../src/workspace/logic/levelResults.js';
 import { spiderAnalysis } from '../src/analysis/parity/api.js';
 import { limitStrip, LIMIT_STEPS, dcmaBands, timeUnits, rebandTable, portfolioView, normalizeProps, dayOf, isoOf, deadlineWdOf, finishDayOfWd, floatRows, criticalCount, thresholdCounts, riskClass, rebandRegister, newProjectPayload } from '../src/workspace/logic/projectProps.js';
@@ -726,6 +729,42 @@ await t('F18 Previous version: levels from the plan on screen; without one it st
   eq([pv.status, pv.engineRun, allSF(h.app.spiderRunOf(h.app.leveled))], ['ok', 'spider-advance', allSF(ref)], 'Previous: the order of the plan on screen wins over the ascending field (replay)');
   ok(!('previous' in h.app.calcState().level), 'the starts are not saved with the version (a reopened version levels with its field and direction)');
   eq(RCS_SUPPORT.previousVersion, 'yes', 'previous version: wired, flag yes');
+});
+
+// ---- RCS-015 in the window: funding / material limits from the F18 record reach the leveller (hand calculation: test-spider-rsc.mjs 6i)
+const FDP = () => {
+  const p = SP.spiderToProject(build({ acts: [act('A', 8), act('B', 8), act('C', 8)], links: [] })).project;
+  let cm = C.seedModel(p); for (const [a, v] of [['A', 60], ['B', 50], ['C', 30]]) cm = C.addEntry(cm, { kind: 'activity', comp: 'FX', obj: a, fix: v }).model;
+  let mm = M.emptyMaterials(); mm = M.addMaterial(mm, { code: 'CEM', name: 'Cement' }).model;
+  for (const [a, q] of [['A', 60], ['B', 50], ['C', 30]]) mm = M.addEntry(mm, { mat: mm.materials[0].id, kind: 'activity', obj: a, mode: 'fixed', qty: q }).model;
+  return { ...p, ext: { ...(p.ext || {}), F32: cm, F59: mm } };
+};
+const LW = [{ from: '2024-01-01', to: '2024-01-08', cap: 100 }, { from: '2024-01-08', to: '2024-01-15', cap: 100 }];
+const FUNDL = { id: 'fund', kind: 'funding', cumulative: false, periods: LW };
+const abc = (run) => ['A', 'B', 'C'].map(c => sfl(run, c).slice(0, 10)).join(' ');
+await t('F18 limits: validated at the boundary, amounts read from the F32 / F59 data, the plan moves through the UI path, kept with the version', () => {
+  const n = normalizeLimits([FUNDL, { id: 'fund', kind: 'funding', periods: LW }, { id: '', kind: 'funding', periods: LW }, { id: 'x', kind: 'gold', periods: LW }, { id: 'm', kind: 'material', periods: LW },
+    { id: 'bad', kind: 'funding', periods: [{ from: '2024-01-08', to: '2024-01-01', cap: 5 }, { from: '2024-01-01', to: '2024-01-08', cap: -1 }, { from: '2024-13-01', to: '2024-01-08', cap: 1 }, { from: '2024-01-01', to: '2024-01-08', cap: 'x' }] }, 'junk']);
+  eq(n.map(x => x.id), ['fund'], 'duplicate id, empty id, unknown kind, material without material, no valid period and junk are dropped');
+  eq(normalizeLimits([{ id: 'ok', kind: 'funding', periods: [{ from: '2024-01-01', to: '2024-01-08', cap: 0 }, { from: '2024-01-01', to: '2024-01-08', cap: '7.5' }] }])[0].periods.map(p => p.cap), [0, 7.5], 'cap 0 and numeric strings pass');
+  eq([normalizeRcsOptions(null).limits, normalizeRcsOptions({ limits: [FUNDL] }).limits.length], [[], 1], 'F18 record: none by default');
+  const p = FDP(), h0 = headless(p, { custom: true }), eng = limitsForEngine([FUNDL, { id: 'cem', kind: 'material', mat: p.ext.F59.materials[0].id, cumulative: true, periods: LW }], h0.api);
+  eq([eng[0].use, eng[1].use, eng[0].periods[0], eng[1].cumulative], [{ A: 60, B: 50, C: 30 }, { A: 60, B: 50, C: 30 }, { from: Date.UTC(2024, 0, 1), to: Date.UTC(2024, 0, 8), cap: 100 }, true], 'F32 sched components and F59 consumption per activity; dates as UTC instants');
+  const O = { method: 'standard' }, off = levelWith(FDP(), O), none = levelWith(FDP(), { ...O, limits: [] }), on = levelWith(FDP(), { ...O, limits: [FUNDL] });
+  eq(abc(off.run), '2024-01-01 2024-01-01 2024-01-01', 'OFF: A, B, C all Monday 1 Jan');
+  eq(allSF(none.run), allSF(off.run), 'no limits = byte for byte');
+  eq(abc(on.run), '2024-01-01 2024-01-08 2024-01-01', 'ON: B (60+50 > 100) moves to Mon 8, C fills week 1 (60+30)');
+  eq([on.run.rows.get('B').delay.kind, on.run.rows.get('B').delay.resource], ['limit', 'fund'], 'delay reason kind limit, names the limit');
+  eq(on.h.app.spiderDelayText(on.run.rows.get('B')), 'limit fund reached: waits 7 d', 'the delay text names the limit');
+  eq(on.h.app.calcState().level.limits.map(l => l.id), ['fund'], 'the limits travel with the version record (engine form)');
+  on.h.app.spiderLevelRun({}); eq(abc(on.h.app.spiderRunOf(on.h.app.leveled)), '2024-01-01 2024-01-08 2024-01-01', 're-run from the saved record (a reopened version) repeats it');
+  const h = headless(FDP(), { custom: true }); startLevel(h.api, { ...O, limits: [FUNDL] }, {}); startLevel(h.api, O, {});
+  eq(abc(h.app.spiderRunOf(h.app.leveled)), '2024-01-01 2024-01-01 2024-01-01', 'a run without limits clears them');
+  const mat = levelWith(FDP(), { ...O, limits: [{ id: 'cem', kind: 'material', mat: FDP().ext.F59.materials[0].id, cumulative: true, periods: [{ ...LW[0], cap: 100 }, { ...LW[1], cap: 150 }] }] });
+  eq(abc(mat.run), '2024-01-01 2024-01-08 2024-01-01', 'material stock (cumulative 100 / 150): same plan');
+  const best = { r: null, h: headless(FDP(), { custom: true }) }; startLevel(best.h.api, { method: 'optimization', limits: [FUNDL] }, { onDone: (x) => { best.r = x; } }, { defer: (f) => f() });
+  ok(best.r.status === 'ok' && abc(best.h.app.spiderRunOf(best.h.app.leveled)) === '2024-01-01 2024-01-08 2024-01-01', 'Optimization (best of variants) keeps them');
+  eq(RCS_SUPPORT.limits, 'yes', 'flag yes: proven above through startLevel');
 });
 
 // ================================================================ strings

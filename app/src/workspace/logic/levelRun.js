@@ -7,6 +7,7 @@
 import { evaluate, runCommand, peaksOf, costsOf } from './calcCommands.js';
 import { normalizeRcsOptions, normalizeCalcOptions, rcsMethod, rcsLevelExtras, setResourceLevelling, levelledResources } from './calcOptions.js';
 import { previousVersionOf } from '../../analysis/parity/spiderLevel.js';
+import { limitsForEngine } from './limitUse.js';
 import { startVariantSearch, searchOptions } from './rscSearch.js';
 
 /** What a levelling run switches on afterwards: [{ do: 'gantt', key, value } | { do: 'open', id, props }]. Fill reason of delay (F19) = the F53 reason column of the Gantt. */
@@ -49,7 +50,7 @@ export function startLevel(api, rcs0, hooks = {}, o = {}) {
     }
   }
   const seed = (app.tw ? app.tw().seed : null) ?? 12;
-  const extras = profile === 'spider' ? rcsLevelExtras(rcs) : {};
+  const extras = profile === 'spider' ? rcsLevelExtras(rcs, limitsForEngine(rcs.limits, api)) : {};
   const from = rcs.method === 'previous' && prevRun ? { previous: previousVersionOf(prevRun) } : {};
   const t0 = now();
   const big = app.project.activities.length >= 2000;

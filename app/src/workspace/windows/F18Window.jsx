@@ -10,6 +10,7 @@ import { effectivePriorities, phasePriorities, mapUrgencyToPrior } from '../logi
 import { startLevel } from '../logic/levelRun.js';
 import { LEVEL_FIELDS } from '../../analysis/parity/spiderLevel.js';
 import { spiderVariableLoad } from '../../io/spider.js';
+import F18Limits from './F18Limits.jsx';
 import { useAppRev, Chip, Btn, Sec, Check, Radio, Tabs, Bar, runKey } from './c04kit.jsx';
 
 const lc = (s) => String(s).toLowerCase().replace(/-/g, '_');
@@ -184,6 +185,7 @@ export default function F18Window({ api, close }) {
             <Check off={!spider} checked={d.minimizeParallel} onChange={(v) => set({ minimizeParallel: v })} label={t('ws.rcs.min_parallel')} sub={spider ? '' : t('ws.opts.spider_only')} testid="f18-min-parallel" />
             <Check off checked label={t('ws.rcs.create_deps')} sub={t('ws.c4.always') + ' · ' + t('ws.rcs.create_deps_sub')} />
           </Sec>
+          <F18Limits api={api} spider={spider} limits={d.limits} onChange={(limits) => { set({ limits }); save({ ...d, limits }); }} />
         </>) : null}
         {page === 'res' ? (
           <Sec title={t('ws.rcs.p_res')} testid="f18-res">

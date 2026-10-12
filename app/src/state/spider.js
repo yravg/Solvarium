@@ -338,6 +338,7 @@ export const spiderActions = {
   spiderDelayText(row) {
     const d = row && row.delay; if (!d) return '';
     if (d.kind === 'resource') return tr('spider.delay_res', { res: d.resourceName || d.resource, by: d.blocker, d: Math.round((d.delayMs / 86400000) * 10) / 10 });
+    if (d.kind === 'limit') return tr('ws.sb.delay_limit', { id: d.resource, d: Math.round((d.delayMs / 86400000) * 10) / 10 });
     return d.driver ? tr('spider.delay_logic', { pred: d.driver.pred, type: d.driver.type }) : '';
   },
 
