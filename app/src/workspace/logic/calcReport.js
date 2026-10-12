@@ -67,7 +67,7 @@ export function checkAborts(project, ctx = {}) {
   rules.push(rule('linkCycle', 'check', loops.map(l => ({ ids: l.slice(), vals: { path: [...l, l[0]].join(' -> '), n: l.length } }))));
   rules.push(ctx.method === 'previous'
     ? rule('prevVersionMissing', 'check', ctx.previousVersion ? [] : [{ ids: [], vals: {} }])
-    : rule('prevVersionMissing', 'na', [], 'only for the Previous version levelling method, which Solvarium does not have'));
+    : rule('prevVersionMissing', 'na', [], 'only for the Previous version levelling method'));
   // the portfolio flag of the project properties (F23, project.ext.F23.portfolio): a member of a portfolio that names none
   const pf = project && project.ext && project.ext.F23 && project.ext.F23.portfolio;
   rules.push(rule('portfolioNoPortfolio', 'check', pf && pf.member && !String(pf.name || '').trim() ? [{ ids: [], vals: {} }] : []));
