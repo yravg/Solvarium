@@ -13,7 +13,6 @@ import { fileURLToPath } from 'url';
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(APP, 'src');
 const rel = (f) => relative(APP, f).split(sep).join('/');
-const MEMORY_WHY = 'Stream D agent memory (docs/superpowers/specs/2026-10-12-agent-memory-design.md): written and tested by test-agent-memory, not wired into the agent chat yet; remove these five entries when it is wired';
 
 // Unreachable from the page on purpose. Each entry says who uses it.
 export const KEEP = {
@@ -26,7 +25,6 @@ export const KEEP = {
   'src/views/analysis/areas.eager.js': 'eager twin of areas.lazy.js (perf.config.mjs alias)',
   'src/views/tabs.eager.js': 'eager twin of tabs.lazy.js (perf.config.mjs alias)',
   'src/workspace/logic/opc.js': 'IMP-005 OPC connector contract + stub; partial until an OPC tenant exists (test-ws-pls)',
-  ...Object.fromEntries(['index', 'similarity', 'recall', 'store', 'seed'].map(n => ['src/agent/memory/' + n + '.js', MEMORY_WHY])),
 };
 // Dead exports kept on purpose ('<file>:<name>').
 export const KEEP_EXPORTS = new Set([]);

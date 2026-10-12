@@ -9,6 +9,8 @@ import { LIVE_TRAIN_VERSION, writeLiveTrainOn } from '../agent/trainMeta.js';
 import { PRESETS, buildPrompt } from '../agent/presets.js';
 import { PROVIDER_PRESETS, activeProvider, buildGrounding, chatHistory, normalizeArgs, providerFor, providerReady, readModelConfig, generativeFromModel, isDecisionProvider } from '../agent/models.js';
 import { jevEdit } from '../agent/jevEdit.js';
+import { memoryLine } from '../agent/memory/index.js';
+import { memFor, memLink, memRecordFor } from '../agent/memoryChat.js';
 import { agoLabel, bucketSessions, providerOf } from '../agent/sessions.js';
 import { buildMatchGroups, buildProcessingSteps, chatToMarkdown } from '../agent/steps.js';
 import { buildProjectSummary, inferSoftCodes } from '../agent/projectSummary.js';
@@ -81,7 +83,7 @@ export const agentChatActions = {
     this.agentPush({ role: 'user', text: msg });
     tickOnboarding('agent');
     const busySteps = buildProcessingSteps(msg, {});
-    this._agentTurn = { t0: Date.now(), text: msg, steps: busySteps };
+    this._agentTurn = { t0: Date.now(), text: msg, steps: busySteps, mem: memFor(this, p, msg) };
     this.setState(s => ({ agent: { ...s.agent, busy: true, busySteps } }));
     // AGT-002: every turn names its tool before it runs; a caller below the tool's tier gets a refusal, nothing runs (agent/tiers.js)
     const gate = (tool) => { const g = toolGate(tool, by); Object.assign(this._agentTurn, { tool, tier: g.tier }); if (!g.ok) throw g; };
@@ -152,7 +154,7 @@ export const agentChatActions = {
         try {
           const tag = this.agentProjectTag();
           const lessons = this.lessons ? this.lessons.forNodes(chipNodeIds(tag.project, Agent.collectChips(p, msg))).slice(-5) : [];
-          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm() });
+          const grounding = buildGrounding({ project: p, message: msg, projectCode: tag.project, brain: this._brain, lessons, memory: (this._agentTurn.mem || []).map(memoryLine), trainVersion: LIVE_TRAIN_VERSION, cpm: this.agentCpm() });
           // NFR-007: the text shows while the model writes it (at most one paint per 60 ms); JSON meant for the rules is not shown
           let said = '', due = 0;
           const onDelta = (t) => {
@@ -379,6 +381,7 @@ export const agentChatActions = {
         if (i >= 0) msgs[i] = { ...msgs[i], proposal: { ...msgs[i].proposal, status: 'rejected' } };
         return { agent: { ...s.agent, msgs } };
       });
+      memRecordFor(this, prop, ag, idx, 'rejected');
       this.agentPush({ role: 'agent', text: 'Proposal rejected — schedule unchanged.', chips: [], mode: 'rules' });
       this.pushUpdate('rejected', 'Proposal rejected', prop.summary);
       return;
@@ -498,10 +501,11 @@ export const agentChatActions = {
     this.parityStale('agent proposal accepted');
     this.pushUpdate('accepted', (auto ? 'Auto · ' : '') + (draft ? 'Draft · ' : 'Scenario · ') + landed, `${prop.summary} · ${before}${unit} → ${after}${unit}`, auto ? 'auto' : undefined);
     { const t = this.agentProjectTag(); (this.auditLog || (this.auditLog = createAuditLog())).append({ user: 'local user', project: t.project, version: t.version, text: prop.summary, before: before + unit, after: after + unit, changes: auditChanges, ...(auto ? { tag: 'auto' } : {}) }); }
+    let lesson = null;
     if (this.lessons) {
       const userMsg = ag.msgs.slice(0, idx).reverse().find(m => m.role === 'user');
       const tag = this.agentProjectTag();
-      this.lessons.add({
+      lesson = this.lessons.add({
         project: tag.project, version: tag.version, session: ag.sessionId,
         request: userMsg ? userMsg.text : prop.summary, summary: prop.summary,
         impact: `${before}${unit} → ${after}${unit} (${d >= 0 ? '+' : '−'}${Math.abs(d)}${unit})`,
@@ -509,6 +513,7 @@ export const agentChatActions = {
       });
       this.setState(s => ({ agent: { ...s.agent, brainRev: s.agent.brainRev + 1 } }));
     }
+    memLink(this, memRecordFor(this, prop, ag, idx, 'accepted', { before: { finish: before }, after: { finish: after }, unit }, lesson && lesson.id), auto ? 'Auto-apply' : 'Accept');
     if (this.state.dcma) this.runDcmaChecks();
   },
   // ---------- AGT-003 Agent auto-apply (agent/autoApply.js): a per-user setting, 'accept' (default) | 'auto' ----------

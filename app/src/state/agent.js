@@ -3,6 +3,7 @@ import * as Agent from '../agent/agent.js';
 import { MODES_SAMPLE } from '../agent/samples/modesSample.js';
 import { buildAssuranceNarrative, dcmaHealthScore, runHealth } from '../agent/dcma.js';
 import { buildBrain, chipNodeIds, refsFor } from '../agent/brain.js';
+import { memoryRefs } from '../agent/memory/index.js';
 import { buildGrounding, normalizeArgs, providerFor } from '../agent/models.js';
 import { buildProcessingSteps, modeReply } from '../agent/steps.js';
 import { buildProjectSummary } from '../agent/projectSummary.js';
@@ -29,6 +30,8 @@ export const agentActions = {
       const text = lessons.length ? `Earlier on this scope: ${lessons.length} accepted change${lessons.length > 1 ? 's' : ''} (see references).\n` + msg.text : msg.text;
       m = { ...msg, text, refs: refsFor({ tag, chips: msg.chips || [], lessons, text: msg.text }) };
     }
+    const mem = msg.role === 'agent' && msg.proposal && this._agentTurn && this._agentTurn.mem || []; // agent memory: similar earlier edits on similar projects
+    if (mem.length) m = { ...m, text: `Earlier on similar projects: ${mem.length} edit${mem.length > 1 ? 's' : ''} (see references).\n` + m.text, refs: [...(m.refs || []), ...memoryRefs(mem)] };
     const t = m.t || Date.now() + Math.random();
     this.setState(s => ({ agent: { ...s.agent, msgs: [...s.agent.msgs, { ...m, t }] } }));
     // AGT-010 / AST-013: every number of the reply gets its source; a model's number that has none is flagged (agent/sources.js)
