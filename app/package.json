@@ -21,6 +21,8 @@
     "test:g:analysis": "node scripts/run-tests.mjs --group analysis",
     "test:g:ui-browser": "node scripts/run-tests.mjs --group ui-browser",
     "test:g:perf": "node scripts/run-tests.mjs --group perf",
+    "test:determinism-x": "node scripts/test-determinism-x.mjs",
+    "test:gap-status": "node scripts/test-gap-status.mjs",
     "test:ci-suites": "node scripts/test-ci-suites.mjs",
     "test:dead": "node scripts/check-dead.mjs",
     "test:ids": "node scripts/test-ids.mjs",
