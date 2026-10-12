@@ -84,7 +84,7 @@ export function reviewModel(project, startDate, opts = {}) {
   const U = 3600000 / net.unit;
   const byId = new Map(project.activities.map(a => [a.id, a]));
   let drag = null;
-  if (opts.withDrag !== false) drag = computeSpiderDrag(net, { calendar: s.dragCal });
+  if (opts.withDrag !== false) drag = computeSpiderDrag(net, { calendar: s.dragCal, adjust: !!net.options.adjust });
   const flags = net.tasks.map((t, i) => {
     const f = res.floats ? res.floats[i] : null;
     if (f) return (s.basis === 'finish' ? f.finFloatH : f.tfH) <= s.thresholdH + 1e-9;

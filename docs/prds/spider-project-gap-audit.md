@@ -4,7 +4,7 @@ Source: `E:\devReference\grok-review Spider Project\PRD Spider Project.html` (21
 
 Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/plans/spider-gantt-parity.prd.md`) was written from the help file and covered only the Gantt pages. The Spider PRD was never audited row by row against the repo until now.
 
-**Totals:** done 111, partial 94, missing 8 of 213.
+**Totals:** done 111, partial 95, missing 7 of 213.
 
 ## Not done, by track
 
@@ -31,7 +31,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | RSK-002 | P0 | partial | Analyze risks: calculate all three and build per-parameter distributions for project, phases and activities (dates, durations, costs, materials, centres, numeri | Per-phase/activity distributions for centres/materials/user fields unverified |
 | RSK-007 | P0 | partial | Success-probability trends per version (dates and costs), re-creatable; lower-pane chart in the Gantt window. | Lower-pane rendering in Gantt window not confirmed |
 | RSK-005 | P1 | partial | Buffers (time, cost) per activity, phase and project; buffer consumption indicators. | Cost buffers/phase consumption indicators unverified |
-| MC-002 | P2 | partial | Triggers (probabilistic events) and “Select most likely schedule”. | F19 Select most likely now bakes the F61 rule (p>50 % or threshold) into the schedule, Spider minute CPM and day grid (test:adjust-mostlikely, hand-computed); no owner export compares both |
+| MC-002 | P2 | partial | Triggers (probabilistic events) and “Select most likely schedule”. | F19 Select most likely bakes the F61 rule into the schedule, Spider minute CPM and day grid (test:adjust-mostlikely, hand-computed). ASSUMED, not from a Spider source: the rule (p above 50 %, or at least the F61 threshold; off = only 100 % occurs) is the existing branches.js reading; the PRD only says the option applies when triggers exist. No owner export compares both |
 | REF-005 | P2 | partial | Opt/ML/Pess reference books to generate scenario versions. | No Opt/ML/Pess reference BOOKS (refBooks has none); generation by factors, not by book |
 
 ### R4 (2)
@@ -83,7 +83,7 @@ Why the Reports and diagrams menu was missed: the earlier Spider work (`docs/pla
 | RCS-013 | P1 | missing | Minimize parallel activities (RCS scheduling option, with variable workload): run fewer activities at once instead of many at reduced load. | Not in the leveller; Spider gives only the option name (PRD 6.9), rule assumed in spiderRsc.js (eng-rsc) |
 | RCS-014 | P1 | missing | Variable workload (Variable, NumberMin, LoadMin): the leveller tries max, then lower load with longer duration. | Levelled at Number x Load for the whole duration (spiderVariableLoad counts, import warns). Engine option `loadProfile` exists (25784fce) but no source in the app carries a load-over-time table (the import keeps only the Variable flag), so nothing is wired and `variableLoad` stays no |
 | RCS-015 | P1 | partial | Funding limits (cost per period) as a constraint inside the leveller, trading activities against each other. | In the app since 0a753120: F18 "Funding and material limits" (id, funding or material, cumulative, from/to/cap rows), checked by `normalizeLimits`, saved in ext F18 and the version level record, re-run on open, Spider profile only; amounts from F32 cost components flagged use-in-scheduling and F59 consumption; delay reason kind 'limit' in the Gantt delay text; `RCS_SUPPORT.limits` yes; test-ws-c04. Still open: rules assumed (whole amount drawn at start, no Spider spec), outer SNET loop in constrain.js stays the default, `whyTrace.js` does not name a limit delay |
-| SCH-012 | P2 | missing | Adjustable durations (start earlier / last longer at reduced workload) with Cancel adjustment. | F19 Adjust durations applies the f_Adjusted stretch in the Spider minute CPM; Cancel adjustment = source durations (ASSUMED); day-grid projects have no per-activity flag so no effect there |
+| SCH-012 | P2 | partial | Adjustable durations (start earlier / last longer at reduced workload) with Cancel adjustment. | F19 Adjust durations applies the f_Adjusted stretch in the Spider minute CPM view only (dates, floats, DRAG follow the option); NOT in Level / RSC (the levelled stretch rule is not derivable from the one export, so the level run and its logic bound ignore it). Floor without a workload = stored duration (ASSUMED). Cancel adjustment = the durations stored in the source (ASSUMED, unverified: the Duration Adjustment export stores the adjusted 64 h, so it cannot restore the unadjusted one). Real-export gate: that CPM export reproduces its dates with Adjust on or off and its exported DRAG 8, -, 8 only with Adjust on. Day-grid projects have no per-activity flag so no effect there |
 
 ### UI (28)
 

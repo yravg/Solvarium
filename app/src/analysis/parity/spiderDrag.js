@@ -18,7 +18,7 @@
 //      matches 10 / 17, with them 17 / 17.
 //   4. Duration adjustment: an activity flagged f_Adjusted with BOTH a start-side (FS / SS) and a finish-side (FF / SF) predecessor is
 //      stretched between them: its duration is the working time between the start bound and the finish bound, never below its workload
-//      at the highest load (task.spider.minDurH). On the plan it equals DurPlan (Duration Adjustment export: activity 2, 64 h = the window).
+//      at the highest load (task.spider.minDurH; ASSUMED: without a workload, never below its own stored duration). On the plan it equals DurPlan (Duration Adjustment export: activity 2, 64 h = the window).
 //      After a removal upstream the window shrinks and so does the activity: that is why Spider drags activities 1 and 3 of that export
 //      8 h each and activity 2 nothing (plain removal gives 0 / -56 / 0). `adjust: false` switches the stretch off.
 //   5. Hammocks and milestones (zero duration) have drag 0; a hammock never drives, the finish ignores it.
@@ -57,7 +57,8 @@ export function makeSpiderSolver(net, { adjust = true } = {}) {
           const w = c.idx(shift(l.type === 'FS' || l.type === 'FF' ? res.EF[l.from] : res.ES[l.from], l.lag, lagCal(l)));
           if (l.type === 'FS' || l.type === 'SS') sb = Math.max(sb, w); else fb = fb == null ? w : Math.max(fb, w);
         }
-        const floor = i === removed ? 0 : Math.round((tasks[i].spider.minDurH || 0) * U);
+        // ASSUMED: no workload (no resource assignment) = no known shortest duration, so the activity never goes below its own stored one (no source says it can shrink to nothing)
+        const floor = i === removed ? 0 : tasks[i].spider.minDurH ? Math.round(tasks[i].spider.minDurH * U) : tasks[i].dur;
         const want = Math.max(floor, fb == null ? 0 : fb - sb);
         const cur = i in dur ? dur[i] : tasks[i].dur;
         if (want !== cur) { dur[i] = want; changed = true; }
