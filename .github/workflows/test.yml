@@ -146,6 +146,9 @@ jobs:
       - run: npm run test:cpm-float-calendars
       # Spider Project CPM on the minute CPM: synthetic Spider JSON, hand-computed moments (real exports are optional and skip here)
       - run: npm run test:spider-minute-cpm
+      # the minute CPM reproduces itself from inputs alone (no calculated Spider result leaks in) and honours progress / data date
+      - run: npm run test:spider-noleak
+      - run: npm run test:spider-progress
       - run: npm run test:sch002
       - run: npm run test:sch003
       - run: npm run test:sch005-013-007
@@ -284,6 +287,8 @@ jobs:
       - run: npm run test:timelapse
       - run: npm run test:portfolio
       - run: npm run test:portfolio-shared
+      # W-69: portfolio levelling at activity level (opt-in levelMode)
+      - run: npm run test:portfolio-activity
       - run: npm run test:nfr-journal
       - run: npm run test:guards
       - run: npm run test:metrics
