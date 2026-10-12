@@ -42,7 +42,7 @@ export const DEFAULT_OPTIONS = {
   xlsx: { scope: 'gantt', table: 'activities' },
   csv: { scope: 'schedule', table: 'activities' },
   json: { scope: 'auto', table: 'activities' }, // auto = the kept Spider file when the project has one, else the day grid
-  tsv: { delimiter: '\t', encoding: 'utf-8', dateOrder: 'MDY', minimal: false, eol: 'CRLF', prefix: null },
+  tsv: { delimiter: null, encoding: null, dateOrder: null, minimal: false, eol: null, prefix: null }, // null = what the table set was read as, else Spider's own (spiderTsv tsvEffective)
   html: { scope: 'gantt', table: 'activities' },
   svg: { page: '' },
   ics: { resources: null, from: null, to: null, tz: '', zip: true, dates: 'auto' },
@@ -258,7 +258,7 @@ export function exportRoundTrip(ctx, fmt, options, built) {
     else if (fmt === 'p6xml') back = p6xmlToProject(built.text).project;
     else if (fmt === 'msp') back = mspxmlToProject(built.text).project;
     else if (fmt === 'json' && o.scope !== 'table') back = spiderToProject(built.text.replace(/^﻿/, '')).project;
-    else if (fmt === 'tsv') { const z = safeUnzip(built.bytes); back = readTsvSet(Object.entries(z).map(([name, bytes]) => ({ name, bytes })), { dateOrder: o.dateOrder }).project; }
+    else if (fmt === 'tsv') { const z = safeUnzip(built.bytes); back = readTsvSet(Object.entries(z).map(([name, bytes]) => ({ name, bytes })), { dateOrder: built.tsv && built.tsv.order, delimiter: built.tsv && built.tsv.delimiter }).project; }
     else return { ok: null, text: 'no reader for this format' };
   } catch (e) { return { ok: false, text: 'the file could not be read back: ' + ((e && e.message) || e), mismatches: null }; }
   if (!back) return { ok: false, text: 'the file could not be read back', mismatches: null };
