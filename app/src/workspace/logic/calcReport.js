@@ -64,9 +64,9 @@ export function checkAborts(project, ctx = {}) {
     const why = 'no Spider source: the day grid has no productivity, hammock or team calendars';
     for (const id of ['negProductivity', 'prodNoProductivity', 'hammockNoFinish', 'teamCalendar']) rules.push(rule(id, 'na', [], why));
   }
-  // a skill of productivity type (F51) whose members carry no productivity cannot derive a duration (Spider PRD 6.1). ASSUMED: "no productivity" = no member has one.
+  // a skill of productivity type (F51) whose members carry no productivity cannot derive a duration (Spider PRD 6.1). ASSUMED: "no productivity" = no member has one, and only a skill some activity uses can abort (an unused one derives no duration, and its item would select nothing).
   const noProd = readSkills(project).filter(k => k.type === 'productivity' && !k.members.some(m => m.prod > 0))
-    .map(k => ({ ids: [...new Set(whereUsed(project, 'skill', k.code).map(u => u.act))], k: k.code + ':', vals: { skill: k.code, name: k.name } }));
+    .map(k => ({ ids: [...new Set(whereUsed(project, 'skill', k.code).map(u => u.act))], k: k.code + ':', vals: { skill: k.code, name: k.name } })).filter(it => it.ids.length);
   rules.push(rule('skillNoProductivity', 'check', noProd));
   const loops = acts.length ? findLoops(project) : [];
   rules.push(rule('linkCycle', 'check', loops.map(l => ({ ids: l.slice(), vals: { path: [...l, l[0]].join(' -> '), n: l.length } }))));
