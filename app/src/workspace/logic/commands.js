@@ -27,6 +27,7 @@ const needProject = (app) => (app.project ? null : tr('ws.cmd.reason_noproject')
 const both = (...fs) => (app) => { for (const f of fs) { const r = f(app); if (r) return r; } return null; };
 const needSel = (app) => (O.selIds(app).length ? null : tr('ws.cmd.reason_nosel'));
 const needGantt = (app) => (app.state.tab === 'gantt' ? null : tr('ws.cmd.reason_gantt'));
+const needFloat = (app) => ((app.state.ws && app.state.ws.groups || []).some(g => g.mode === 'float' && !g.min) ? null : tr('ws.bar.no_windows'));
 
 // the Gantt cell last clicked (state.gtFillCell) is the target of the cell commands, like the ribbon's Fill down
 const needCell = (app) => (app.gtFillReady && app.gtFillReady() ? null : tr('ws.w60.reason_cell'));
@@ -123,7 +124,7 @@ export const SPIDER_ROWS = [
   { n: 24, keys: ['Ctrl+Shift+W'], cmds: ['autofit-all'], status: 'alt', alt: ['Alt+Shift+W'] },
   { n: 25, keys: ['Shift+F10'], cmds: ['context-menu'], status: 'built' },
   { n: 26, keys: ['Ctrl+M'], cmds: ['materials'], status: 'built' },
-  { n: 27, keys: ['F11'], cmds: ['focus-mode'], status: 'alt', alt: ['Ctrl+Alt+F'] },
+  { n: 27, keys: ['F11'], cmds: ['main-window'], status: 'built' },
   { n: 28, keys: ['Ctrl+Shift+C'], cmds: ['copy-total'], status: 'built' },
   { n: 29, keys: ['Ins'], cmds: ['insert-row'], status: 'built' },
   { n: 30, keys: ['Ctrl+Plus', 'Ctrl+Minus'], cmds: ['wbs-expand-all', 'wbs-collapse-all'], status: 'alt', alt: ['Alt+Plus', 'Alt+Minus'] },
@@ -223,21 +224,24 @@ function builtins() {
     // FEAT-04: show / hide the dates of the imported P6 file (on by default)
     mk({ id: 'p6-dates', group: 'view', run: (app) => app.p6DatesToggle(), enabled: (app) => (app.p6DatesHas && app.p6DatesHas() ? null : tr('ws.p6d.reason_none')), keywords: ['p6 dates', 'p6 exact', 'primavera dates', 'tanggal p6', 'show p6', 'hide p6'] }),
     // Window and help
-    mk({ id: 'palette', group: 'window', keys: ['Ctrl+K'], covers: 'F28', run: () => getQuick().toggle('palette') }),
+    mk({ id: 'palette', group: 'window', keys: ['Ctrl+K', 'Ctrl+Shift+P'], covers: 'F28', run: () => getQuick().toggle('palette') }),
     mk({ id: 'hotkeys', group: 'help', run: (app) => app.wsOpen('F28') }),
     mk({ id: 'shortcut-overlay', group: 'help', keys: ['?'], run: () => getQuick().toggle('overlay'), plainOnly: true }),
-    mk({ id: 'focus-mode', group: 'window', keys: ['F11', 'Ctrl+Alt+F'], run: () => getQuick().focus() }),
+    mk({ id: 'focus-mode', group: 'window', keys: ['Ctrl+Alt+F'], run: () => getQuick().focus() }), // F11 is Spider's Main window
     mk({ id: 'fold-ribbon', group: 'window', keys: ['Ctrl+F1'], run: () => setRibbon({ collapsed: !readRibbon().collapsed }) }), // the Fold button's key (tab row)
     mk({ id: 'back', group: 'window', keys: ['Alt+Left'], owner: 'quick-history', run: null }),
     mk({ id: 'forward', group: 'window', keys: ['Alt+Right'], owner: 'quick-history', run: null }),
     mk({ id: 'help', group: 'help', keys: ['F1'], run: () => { const h = getQuick().hooks.helpAt; if (h) h(); else openHelp('help'); } }),
     mk({ id: 'whats-new', group: 'help', run: () => openHelp('notes') }),
     mk({ id: 'split-compare', group: 'window', run: (app) => { const a = app.projActive && app.projActive(), t = a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id); if (t != null) openBeside(app, '$cur', t); }, enabled: (app) => { const a = app.projActive && app.projActive(); return a && compareTarget(getDocTabs(app.wsUser ? app.wsUser() : 'local'), a.cutoff.id) != null ? null : tr('ws.dt.m_need2'); } }),
-    mk({ id: 'close-all-windows', group: 'window', run: (app) => Object.keys((app.state.ws && app.state.ws.wins) || {}).forEach(k => app.wsClose(k)), enabled: (app) => (Object.keys((app.state.ws && app.state.ws.wins) || {}).length ? null : tr('ws.bar.no_windows')) }), // UX-13
+    mk({ id: 'close-all-windows', group: 'window', run: (app) => app.wsCloseAll(), enabled: (app) => (Object.keys((app.state.ws && app.state.ws.wins) || {}).length ? null : tr('ws.bar.no_windows')) }), // UX-13
+    mk({ id: 'window-cascade', group: 'window', run: (app) => app.wsArrange('cascade'), enabled: needFloat }), // APP-004
+    mk({ id: 'window-tile', group: 'window', run: (app) => app.wsArrange('tile'), enabled: needFloat }),
+    mk({ id: 'main-window', group: 'window', keys: ['F11'], owner: 'shell', run: (app) => goTab(app, 'projects') }), // Spider: F11 returns to the main window (the tree of projects)
     mk({ id: 'windows-all', group: 'window', keys: ['Shift+F5', 'Ctrl+F5'], run: (app) => app.wsOpen('U02') }),
-    mk({ id: 'project-window', group: 'window', keys: ['F2', 'Ctrl+Shift+P'], covers: 'U01', owner: 'shell', run: (app) => app.wsOpen('U01') }),
+    mk({ id: 'project-window', group: 'window', keys: ['F2', 'Ctrl+Alt+U'], covers: 'U01', owner: 'shell', run: (app) => app.wsOpen('U01') }),
     mk({ id: 'next-view', group: 'window', keys: ['F6'], owner: 'shell', run: null }),
-    mk({ id: 'prev-view', group: 'window', keys: ['Shift+F6'], owner: 'shell', run: null }),
+    mk({ id: 'prev-view', group: 'window', keys: ['Ctrl+F6', 'Shift+F6'], owner: 'shell', run: null }),
     mk({ id: 'maximise', group: 'window', keys: ['Alt+Shift+Enter'], owner: 'shell', run: null }),
   ];
 }

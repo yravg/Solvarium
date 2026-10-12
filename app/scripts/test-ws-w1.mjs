@@ -297,7 +297,7 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   ok(SH.isDirty({ cutoffId: 1, rev: 3 }, { cutoffId: 1, rev: 4 }) && !SH.isDirty({ cutoffId: 1, rev: 3 }, { cutoffId: 1, rev: 3 }) && !SH.isDirty(null, { cutoffId: 1, rev: 9 }), 'dirty = edited since the version was opened or saved');
   eq(SH.selectionCount(null), 0, 'no selection'); eq(SH.selectionCount('A1'), 1, 'one'); eq(SH.selectionCount(['A1', 'A2']), 2, 'many');
   const keys = SH.matchShellKey;
-  ok(keys({ key: 'F2' }) === 'project-window' && keys({ key: 'P', ctrlKey: true, shiftKey: true }) === 'project-window', 'F2 / Ctrl+Shift+P open the Project Window');
+  ok(keys({ key: 'F2' }) === 'project-window' && keys({ key: 'U', ctrlKey: true, altKey: true }) === 'project-window' && keys({ key: 'P', ctrlKey: true, shiftKey: true }) === null, 'F2 / Ctrl+Alt+U open the Project Window; Ctrl+Shift+P is the command palette (KEY-002)');
   ok(keys({ key: 'F6' }) === 'next-view' && keys({ key: 'F6', shiftKey: true }) === 'prev-view', 'F6 / Shift+F6 cycle the views');
   ok(keys({ key: 'ArrowLeft', altKey: true, shiftKey: true }) === 'snap-left' && keys({ key: 'ArrowUp', altKey: true }) === 'snap-up', 'Alt(+Shift)+arrows snap');
   ok(keys({ key: '3', ctrlKey: true, altKey: true }) === 'focus-3' && keys({ key: 'Enter', altKey: true, shiftKey: true }) === 'max', 'Ctrl+Alt+n focus, Alt+Shift+Enter maximise');
@@ -346,8 +346,8 @@ const feat = (id, extra = {}) => defineFeature({ id, name: 'Feature ' + id, cate
   const keys = SH.matchShellKey;
   ok(keys({ key: 'F11' }) === 'home' && keys({ key: 'F11', ctrlKey: true }) === null, 'F11 = back to Projects home');
   ok(keys({ key: 'F5' }) === 'maximise-ui' && keys({ key: 'F5', ctrlKey: true }) === null, 'F5 = maximise (fold rails and KPI strip) / restore; Ctrl+F5 stays the browser\'s');
-  ok(keys({ key: 'F6', ctrlKey: true }) === 'next-view' && keys({ key: 'F6', ctrlKey: true, shiftKey: true }) === 'prev-view', 'Ctrl+F6 cycles views like F6');
-  ok(keys({ key: '0', altKey: true }) === null && keys({ key: 'F2' }) === 'project-window', 'Alt+0 is the Navigator (shell/keys.js); the Project Window keeps F2 and Ctrl+Shift+P');
+  ok(keys({ key: 'F6', ctrlKey: true }) === 'prev-view' && keys({ key: 'F6', shiftKey: true }) === 'prev-view', 'Spider: Next F6, Previous Ctrl+F6 (Shift+F6 also goes back)');
+  ok(keys({ key: '0', altKey: true }) === null && keys({ key: 'F2' }) === 'project-window', 'Alt+0 is the Navigator (shell/keys.js); the Project Window keeps F2 and Ctrl+Alt+U');
   eq([keys({ key: 'F9' }), keys({ key: 'F9', ctrlKey: true }), keys({ key: 'F8', ctrlKey: true }), keys({ key: 'F8' })], ['calc-cpm', 'calc-level', 'calc-peaks', 'calc-costs'], 'F9 CPM, Ctrl+F9 Level, Ctrl+F8 Peaks, F8 Costs');
   ok(keys({ key: '!', code: 'Digit1', altKey: true, shiftKey: true }) === 'group-1' && keys({ key: '^', code: 'Digit6', altKey: true, shiftKey: true }) === 'group-6' && keys({ key: '&', code: 'Digit7', altKey: true, shiftKey: true }) === null, 'Alt+Shift+1..6 open a header group');
   eq(SH.panelOrder({ nav: true, insp: true, bottom: true }), ['nav', 'main', 'insp', 'bottom'], 'panels in the board order: 1 Nav, 2 Gantt (the main view), 3 Inspector, 4 Report');

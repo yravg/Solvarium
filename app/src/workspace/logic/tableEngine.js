@@ -6,6 +6,7 @@
 //   rowsOf(view, project)               -> the object rows (activities, link rows, resources, calendars, assignment rows, cost components, cost centres, materials), each with a stable `id`
 //   buildRows(view, project, opts, ctx) -> [{ kind: 'row' | 'group', ... }]   opts = { filterIds, sort: { key, dir }, structure: 'wbs'|'none', collapsed, level }
 //   editCell(view, project, rowId, key, text, ctx) -> { project, error }   project = the edited copy (or the input with an error)
+// opts.sort is one { key, dir, col } or a list of them (multi-column).
 //   colId / parseCol                   'cost|actual|baseline' <-> { key, exp, cmp }
 //   autofit(field, rows, fmt), stats(values), formatValue(field, v)
 // ctx = { E, cpm, day0, fmtDay(day), unit, compared (a CPM-shaped { S, F } to compare with), spider (true with a Spider source), uf (userFields.computeTable) }
@@ -207,7 +208,7 @@ export function catalog(view, project, ctx = {}) {
     F('unit', 'Unit', 'Unit', 'primary', 'text', { editable: true, w: 60 }), F('type', 'Type', 'Type', 'primary', 'enum', { editable: true, w: 90, options: MT.TYPES.map(v => ({ value: v, label: v })) }),
     F('opening', 'Opening stock', 'Opening', 'materials', 'number', { editable: true, w: 80 }), F('price', 'Price', 'Price', 'materials', 'money', { editable: true, w: 80 }),
     F('consumption', 'Consumption', 'Consumption', 'materials', 'number', { w: 90 }), F('supply', 'Supply', 'Supply', 'materials', 'number', { w: 80 }),
-    F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }), F('deficit', 'Deficit', 'Deficit', 'materials', 'number', { w: 80 }),
+    F('cost', 'Cost', 'CostPlan', 'materials', 'money', { w: 90 }), F('deficit', 'Deficit', 'Deficit', 'materials', 'number', { w: 80 }), F('flag', 'Flag', 'Flag', 'materials', 'text', { editable: true, w: 80 }),
   ];
   return [];
 }
@@ -254,7 +255,7 @@ export function rowsOf(view, project, ctx = {}) {
     }
     const sum = k ? new Map(MT.summarize(k.mats, k.cx).map(r => [r.id, r])) : new Map();
     return MT.normalizeMaterials(ext.F59).materials.map(m => { const r = sum.get(m.id);
-      return { id: m.id, code: m.code, name: m.name, unit: m.unit, type: m.type, opening: m.opening, price: m.price, consumption: r ? r.consumption : null, supply: r ? r.supply : null, cost: r ? r.cost : null, deficit: r ? r.deficit : null }; });
+      return { id: m.id, code: m.code, name: m.name, unit: m.unit, type: m.type, opening: m.opening, price: m.price, consumption: r ? r.consumption : null, supply: r ? r.supply : null, cost: r ? r.cost : null, deficit: r ? r.deficit : null, flag: m.flag || '' }; });
   }
   return [];
 }
@@ -365,19 +366,19 @@ export function buildRows(view, project, opts = {}, ctx = {}) {
   let rows = rowsOf(view, project, ctx);
   if (opts.filterIds) rows = rows.filter(r => opts.filterIds.has(r.id));
   const fields = opts.fields || catalog(view, project, ctx);
-  if (opts.sort && opts.sort.key) {
-    const f = fields.find(x => x.key === opts.sort.key);
-    if (f) {
-      const col = opts.sort.col || {}, dir = opts.sort.dir === 'desc' ? -1 : 1, idx = new Map(rows.map((r, i) => [r.id, i]));
-      const key = (r) => { const v = valueOf(f, r, col); return v instanceof Error ? null : v; };
-      rows = rows.slice().sort((x, y) => {
-        const a = key(x), b = key(y);
-        if (a == null || a === '') return b == null || b === '' ? idx.get(x.id) - idx.get(y.id) : 1;
-        if (b == null || b === '') return -1;
-        const c = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), undefined, { numeric: true });
-        return c ? c * dir : idx.get(x.id) - idx.get(y.id);
-      });
-    }
+  const keys = [].concat(opts.sort || []).filter(s => s && s.key).map(s => ({ f: fields.find(x => x.key === s.key), col: s.col || {}, dir: s.dir === 'desc' ? -1 : 1 })).filter(k => k.f);
+  if (keys.length) { // blanks last whatever the direction; a tie on every key keeps the initial order
+    const vals = new Map(rows.map((r, i) => [r.id, { i, v: keys.map(k => { const v = valueOf(k.f, r, k.col); return v instanceof Error || v === '' ? null : v; }) }]));
+    rows = rows.slice().sort((x, y) => {
+      const a = vals.get(x.id), b = vals.get(y.id);
+      for (let j = 0; j < keys.length; j++) {
+        const p = a.v[j], q = b.v[j];
+        if (p == null || q == null) { if (p == null && q == null) continue; return p == null ? 1 : -1; }
+        const c = typeof p === 'number' && typeof q === 'number' ? p - q : String(p).localeCompare(String(q), undefined, { numeric: true });
+        if (c) return c * keys[j].dir;
+      }
+      return a.i - b.i;
+    });
   }
   // one-level grouping by activity code, main resource (OBS) or an enumerated user field (the selector bar's code dimensions)
   if (view === 'activities' && opts.structure && opts.structure !== 'wbs' && opts.structure !== 'none') {

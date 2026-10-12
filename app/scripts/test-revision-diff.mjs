@@ -44,6 +44,11 @@ const pairs = {
   general: null,
   inputs: edit(base, (q, A) => { A('A1200').dur = 12; }),
   outputs: edit(base, (q, A) => { A('A1200').dur = 12; }),
+  // W-42 object tables (test:compare-objects has the field-level cases)
+  resperiods: edit(base, (q) => { q.ext = { F57: { avail: { R: [{ id: 'p1', start: '2024-08-01', finish: '2024-08-02', qty: 1, repeat: 'none' }] } } }; }),
+  overtime: edit(base, (q) => { q.ext = { F57: { ot: { tiers: [{ comp: '*', from: '16:00', to: '22:00', days: [0], pct: 20 }], weekly: { regular: 40, pct: 0 } } } }; }),
+  costs: edit(base, (q) => { q.ext = { F32: { components: [{ id: 'C1', code: 'C1', name: 'Cable' }] } }; }),
+  materials: edit(base, (q) => { q.ext = { F59: { materials: [{ id: 'M1', code: 'CEM', name: 'Cement' }] } }; }),
 };
 for (const [cat] of CATS) {
   const d = cat === 'general' ? diffRevisions(r1, rev('Update 2', base, { progressOverride: true })) : diffRevisions(r1, rev('Update 2', pairs[cat]));
