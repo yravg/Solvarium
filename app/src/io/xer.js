@@ -65,6 +65,8 @@ export function parseXER(text) {
 
 // ------------------------------------------------------------ helpers
 const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+// the day-grid capacity of a P6 resource: the largest rate-table limit, else the default units, whole units and at least 1
+const rsrcCap = (r, rateMax) => Math.max(1, Math.round(rateMax || num(r.def_qty_per_hr, 0) || 1));
 const pad = (n) => String(n).padStart(2, '0');
 const isoDate = (d) => d ? d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) : null;
 const isoDT = (d) => d ? isoDate(d) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) : null;
@@ -253,9 +255,9 @@ export function xerToProject(textOrParsed, opts = {}) {
     let rid = (r.rsrc_short_name || r.rsrc_name || 'R' + r.rsrc_id).trim() || 'R' + r.rsrc_id;
     if (usedRids.has(rid)) { let k = 2; while (usedRids.has(rid + '~' + k)) k++; rid = rid + '~' + k; }
     usedRids.add(rid); rsrcIdMap[r.rsrc_id] = rid;
-    const cap = rateMax[r.rsrc_id] || num(r.def_qty_per_hr, 0) || 1;
+    const cap = rsrcCap(r, rateMax[r.rsrc_id]);
     const hpd = hpdOf(r.clndr_id) || 8;
-    resources.push({ id: rid, name: r.rsrc_name || rid, cap: Math.max(1, Math.round(cap)), rate: Math.round((rateCost[r.rsrc_id] || 0) * hpd), color: PALETTE[i % PALETTE.length], p6Id: r.rsrc_id, type: r.rsrc_type || '' });
+    resources.push({ id: rid, name: r.rsrc_name || rid, cap, rate: Math.round((rateCost[r.rsrc_id] || 0) * hpd), color: PALETTE[i % PALETTE.length], p6Id: r.rsrc_id, type: r.rsrc_type || '' });
   });
 
   // ---- baseline: another project of the file that is this project's baseline (PROJECT.sum_base_proj_id, else a copy whose
@@ -705,7 +707,9 @@ export function writeBackXER(xer, project, opts = {}) {
   if (RSt) {
     field(RSt, 'def_qty_per_hr');
     const resOf = {}; for (const r of project.resources || []) resOf[r.id] = r;
-    for (const row of RSt.rows) { shortOf[row.rsrc_id] = row.rsrc_short_name; const r = resOf[row.rsrc_short_name]; if (r) { if (r.type) row.rsrc_type = r.type; row.def_qty_per_hr = r.cap; } }
+    // def_qty_per_hr is the source's own unless the capacity derived from it changed (or the source has none): the day grid rounds it, P6 may hold 0.5
+    const srcOf = {}, rateMax = {}; for (const r of S('RSRC')) srcOf[r.rsrc_short_name] = r; for (const rr of S('RSRCRATE')) rateMax[rr.rsrc_id] = Math.max(rateMax[rr.rsrc_id] || 0, num(rr.max_qty_per_hr, 0));
+    for (const row of RSt.rows) { shortOf[row.rsrc_id] = row.rsrc_short_name; const r = resOf[row.rsrc_short_name]; if (r) { if (r.type) row.rsrc_type = r.type; const o = srcOf[row.rsrc_short_name]; row.def_qty_per_hr = o && num(o.def_qty_per_hr, 0) && rsrcCap(o, rateMax[o.rsrc_id]) === r.cap ? o.def_qty_per_hr : r.cap; } }
   }
   if (TRt) {
     field(TRt, 'act_reg_qty');
