@@ -4,6 +4,9 @@
 // Usage: npm run test:fix-cpm
 import * as NW from '../src/analysis/parity/network.js';
 import { solveTimeCpm } from '../src/analysis/parity/timeCpm.js';
+import * as E from '../src/engine/engine.js';
+import * as AT from '../src/workspace/logic/activityTypes.js';
+import { checkWarnings, WARNING_RULES } from '../src/workspace/logic/calcReport.js';
 import { spiderExportFields } from '../src/analysis/parity/spiderFloats.js';
 
 let fails = 0, passes = 0;
@@ -63,6 +66,18 @@ t('hammockCritical = false (v26): a zero-float hammock is not critical; default 
   const v26 = run(acts, L, {}, {}, (net) => { net.options = { ...(net.options || {}), hammockCritical: false }; })('H');
   ok(v26.x.f_Critical !== '1', 'v26: f_Critical blank, got ' + JSON.stringify(v26.x.f_Critical));
   eq(run(acts, L, {}, {}, (net) => { net.options = { ...(net.options || {}), hammockCritical: false }; })('P').x.f_Critical, '1', 'the driving activity stays critical');
+});
+
+t('SCH-008 day grid: a Duration activity whose entered productivity cannot deliver the volume gets a workloadOver warning (125 %), 75 % none', () => {
+  const R = (r) => { if (r.error) throw new Error(r.error); return r.project; };
+  let p = R(AT.setVolume(E.buildConstruction(), 'A10', { plan: 300, unit: 'm2' }));
+  p = R(AT.setQuantity(p, 'A10', 'LAB', 2)); p = R(AT.setQuantity(p, 'A10', 'CRP', 0));
+  p = { ...p, activities: p.activities.map(a => (a.id === 'A10' ? { ...a, dur: 5 } : a)) };
+  const rule = (q) => checkWarnings(q, { usage: {}, makespan: 0 }).rules.find(r => r.id === 'workloadOver');
+  ok(WARNING_RULES.includes('workloadOver'), 'listed in WARNING_RULES');
+  eq(rule(R(AT.setProductivity(p, 'A10', 'LAB', 5))).state, 'pass', '2 x 5 = 10 m2/h for 7.5 needed: 75 %, pass');
+  const bad = rule(R(AT.setProductivity(p, 'A10', 'LAB', 3)));
+  eq(bad.state + ' ' + bad.items[0].ids[0] + ' ' + bad.items[0].vals.workload + ' ' + bad.items[0].vals.hours, 'fail A10 125 40', '2 x 3 = 6 m2/h: 125 % of 40 h');
 });
 
 console.log(`\n${fails ? '✗' : '✓'} fix-cpm suite: ${passes} passed, ${fails} failed`);

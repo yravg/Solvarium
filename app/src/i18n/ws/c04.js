@@ -96,6 +96,7 @@ const S = {
   'ws.calc.rule_variableload': ['Variable load (not modelled)', 'Beban variabel (tidak dimodelkan)'],
   'ws.calc.rule_spidernote': ['Spider import note', 'Catatan impor Spider'],
   'ws.calc.rule_materialoverrun': ['Material or cost overrun', 'Kelebihan material atau biaya'],
+  'ws.calc.rule_workloadover': ['Workload above 100 %', 'Beban kerja di atas 100 %'],
   'ws.calc.item_negduration': ['{id} {name}: negative duration {dur} {unit}', '{id} {name}: durasi negatif {dur} {unit}'],
   'ws.calc.item_negvolume': ['{id} {name}: {what} = {value}', '{id} {name}: {what} = {value}'],
   'ws.calc.item_negproductivity': ['{id}: {what} = {value}', '{id}: {what} = {value}'],
@@ -112,6 +113,7 @@ const S = {
   'ws.calc.item_variableload': ['{activity} / {resource}: booked at Number x Load for the whole duration', '{activity} / {resource}: dipesan Number x Load untuk seluruh durasi'],
   'ws.calc.item_spidernote': ['{text}', '{text}'],
   'ws.calc.item_materialoverrun': ['{limit}: {used} drawn against a limit of {cap} ({from} to {to})', '{limit}: {used} terpakai dari batas {cap} ({from} sampai {to})'],
+  'ws.calc.item_workloadover': ['{id} {name}: needs {workload} % of the entered productivity to finish {vol} in {hours} h', '{id} {name}: butuh {workload} % dari produktivitas yang dimasukkan untuk menyelesaikan {vol} dalam {hours} jam'],
   'ws.calc.item_portfolionoportfolio': ['The project is flagged as a portfolio member but names no portfolio (Project properties)', 'Proyek ditandai anggota portofolio tetapi tidak menyebut portofolio (Properti proyek)'],
   // ---- F19 scheduling options
   'ws.opts.title': ['Scheduling options', 'Opsi penjadwalan'],
