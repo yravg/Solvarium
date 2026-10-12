@@ -534,6 +534,14 @@ t('variable load: B starts the day the load of A drops; no profile = flat load',
   eq(JSON.stringify([off.r.S, off.r.F]), JSON.stringify([none.r.S, none.r.F]), 'empty profile = option absent');
 });
 
+// Late dates of a ranged variable load (RSC23): the backward pass books the FLOOR of the range, like the forward pass, so B (1 unit) shares R (capacity 2) with A (2, min 1).
+// A 32 h (R 2, min 1) -> C 8 h; B 16 h (R 1), B -> C. Mon 1 Jan: A Mon-Thu (1 unit beside B, 2 alone), B Mon-Tue, C Fri. B late: Wed 3 - Thu 4 Jan, float 16 h (not before A).
+t('variable load: the late dates of a ranged load book its floor (B late beside A, not before it)', () => {
+  const spj = build({ acts: [act('A', 32), act('B', 16), act('C', 8)], links: [link('A', 'C'), link('B', 'C')], over: { resources: [res('R', 2)], assigns: [{ ...asg('A', 'R', 2), Variable: 'Yes', NumberMin: '1', LoadMin: '50' }, asg('B', 'R')] } });
+  const { r, ix } = level(spj);
+  eq(iso(r.LS[ix.B]) + ' tf ' + r.TF[ix.B], '2024-01-03 08:00 tf 16', 'B late Wed 3 Jan 08:00, float 16 h');
+});
+
 // ---------------------------------------------------------------- 6g. teams (ASG-003): opts.teams
 // ASSUMPTIONS (PRD 6.9: "the fixed duration or volume share is distributed first; start lags from the first team; team priority applies when the Quantity column caps the
 // number of teams"; no numbers given, no export uses teams): opts.teams = { activityCode: { volume?, maxTeams?, teams: [{ id, lag, priority, members: [{ res, units }] }] } }.
