@@ -6,7 +6,7 @@
 export const FAST = [
   'test:engine', 'test:agent', 'test:system-one', 'test:shell', 'test:agent-sessions', 'test:agent-apply',
   'test:timeline', 'test:xer', 'test:spider', 'test:xlsx', 'test:progress', 'test:projects', 'test:arcl', 'test:engine-guards',
-  'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-portfolio', 'test:spider-floats', 'test:spider-rsc',
+  'test:cpm-float-calendars', 'test:spider-minute-cpm', 'test:spider-golden', 'test:spider-p6-import', 'test:spider-import-portfolio', 'test:spider-floats', 'test:spider-rsc', 'test:spider-avail',
   'test:spider-app', 'test:sprj', 'test:agent-spider', 'test:p6-wiring', 'test:generative', 'test:network',
   'test:roles', 'test:plan-api', 'test:remote-store',
   'test:ci-suites', 'test:dead', 'test:ids', 'test:safe',

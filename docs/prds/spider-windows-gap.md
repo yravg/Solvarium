@@ -51,7 +51,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 
 | # | Missing | Exists | Size |
 |---|---|---|---|
-| W-04 | Availability periods reach the leveller only as zero-quantity exceptions. A period that lowers Number (3 of 5) is shown but not enforced (`periods.js` header) | `periods.js`, `spiderRsc.js` reads constant Number | L |
+| W-04 | CLOSED 13 Oct 2026 (the older text was stale: dce4c2af already levelled against F57 periods). A period that lowers Number (5 to 3) holds activities back exactly, and now the Optimization verifier and the day-grid overloads read the Number of the period too (`capacityAt`, `test:spider-avail`). Open: the Spider-native `resourcesPeriods` table (no rows in any export, columns unknown), the F14 / Peak workload overload counts still use the base Number (`calcCommands capOf`) | `periods.js`, `spiderRsc.js`, `spiderOptimize.js`, `spiderLevel.js` | - |
 | W-05 | `NumPlan` / `NumFact`, `WorkLoadAvailability`, `f_NumberDeficit` as columns. Deficit only in `loading.js` | `loading.js` | S |
 
 ### F57 Resource periods and overtime
@@ -60,7 +60,7 @@ Columns: id, missing against PRD, model or engine that exists, size.
 |---|---|---|---|
 | W-06 | Overtime "cost-time" mode stored and shown, no engine reads it (`overtime.js`) | `overtime.js` | M |
 | W-07 | Productivity periods: month % and dated only, no general recurring periods (RES-005) | `periods.js` | M |
-| W-08 | Cost periods reach cost, availability periods do not reach RCS | see W-04 | - |
+| W-08 | Cost periods reach cost; availability periods reach the Spider RCS (W-04 closed) | see W-04 | - |
 
 ### F21 WBS and structures
 
@@ -204,7 +204,7 @@ Second pass: see the section at the end.
 | Rank | Gap | Why | Size |
 |---|---|---|---|
 | 1 | W-31 / W-32 Spider TSV and .sprj import load 16 of 77 tables | Real Spider projects open with empty costs, materials, user fields, teams, OBS/RBS/MBS. Models exist in 5 sibling windows | L |
-| 2 | W-04 Availability periods not enforced by levelling | Silent wrong schedule. Periods model exists | L |
+| 2 | W-04 Availability periods not enforced by levelling (closed 13 Oct 2026) | was a silent wrong schedule; see the W-04 row | - |
 | 3 | W-20 Backward scheduling and ALAP | Core Spider feature; disabled in F19 | L |
 | 4 | RCS priorities: effective, relative, phase | Changes who gets scarce resources; results differ from Spider | M |
 | 5 | W-15 / W-17 / W-24 Material, cost, funding limits inside RCS | Outer SNET loop cannot trade activities against each other | L |
