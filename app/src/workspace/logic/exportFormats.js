@@ -22,6 +22,7 @@ import { projectToTsv, tsvZip, readTsvSet } from './spiderTsv.js';
 import { resourceIcs, icsResources, icsSched } from './ics.js';
 import { simpleGanttModel } from './ganttModel.js';
 import { tableToCsv, tableToJson, tableToHtml, tableToXlsx, projectTables } from './tableExport.js';
+const localDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }; // the F47 print preview's local day (c10kit today)
 
 export const FORMATS = [
   { id: 'msp', label: 'MS Project XML', ext: '.xml', mime: 'application/xml', family: 'schedule' },
@@ -254,7 +255,7 @@ export function buildExport(ctx, fmt, options) {
     else out.text = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + (ctx.project.name || 'Schedule').replace(/[<&]/g, '') + '</title><style>body{margin:16px;background:#fbf7ee}svg{max-width:100%;height:auto}</style></head><body>' + svgs.join('\n') + '</body></html>';
   } else if (fmt === 'png' || fmt === 'jpeg' || fmt === 'pdf') {
     // the pictures are drawn by the browser: finishRaster(built) (exportRaster.js) fills `bytes`
-    out.raster = rasterJob(ganttViewModel(ctx, p), fmt, o, { project: ctx.project.name || 'Schedule', date: new Date().toISOString().slice(0, 10) });
+    out.raster = rasterJob(ganttViewModel(ctx, p), fmt, o, { project: ctx.project.name || 'Schedule', date: localDay() });
     out.raster.title = (ctx.project.name || 'Schedule') + (ctx.stamp ? ' - ' + ctx.stamp : '');
     if (fmt !== 'pdf' && out.raster.pages.length > 1) { out.raster.names = out.raster.pages.map((_, i) => name.replace(/.(png|jpg)$/, '-p' + (i + 1) + '.$1')); name = name.replace(/.(png|jpg)$/, '.zip'); out.mime = 'application/zip'; }
   } else if (fmt === 'tsv') {
